@@ -19,11 +19,6 @@ namespace Rsf.Tap
     /// </summary>
     internal static partial class ProbeTap
     {
-        /// `RSF_PROBE_MAX_MB` (default 1024): probe.jsonl stops growing past it (vector probes with
-        /// big graphs over a long scenario need more).
-        private static readonly long MaxBytes =
-            (long.TryParse(Environment.GetEnvironmentVariable("RSF_PROBE_MAX_MB"), out var mb) && mb > 0 ? mb : 1024) << 20;
-
         private sealed class Bound
         {
             public string Fn;
@@ -38,6 +33,7 @@ namespace Rsf.Tap
             /// `when.args` keys → (root, members) as `Watch`.
             public Dictionary<string, (int Root, string[] Members)> WhenPaths;
             public int Stack;
+            public bool Frame;
             /// Calls in flight of this fn, when some spec is `within` it; the parent's, for that spec.
             public Flight Own, Within;
             public string SpecFn, WithinFn;
@@ -60,11 +56,20 @@ namespace Rsf.Tap
             public ulong Ent;
             /// A console command's Arg: its Reply is recorded as `ret`.
             public ConsoleSystem.Arg Console;
+            /// A vector probe's SaveInfo msg: written as the record's `msg` after the call (ProbeSave).
+            public ProtoBuf.Entity Msg;
+            /// A `max` probe's skipped call: `Sb` is null and its skip line is written at exit only when
+            /// a record was written while it ran (`_records` moved past this).
+            public long RecordsAtEntry;
+            public long Seq;
+            public int Depth;
         }
 
         private sealed class Budget
         {
             public int Cap;
+            /// `max`: records per arm; `Recorded` counts them.
+            public int Max, Recorded;
             public long Second = -1;
             public int Count;
             /// `changes`: each entity's last written `ret` text; emptied at every rsf.mark (`Mark`).
@@ -77,8 +82,8 @@ namespace Rsf.Tap
         private static readonly object Gate = new object();
         private static StreamWriter _out;
         private static int _mainThread;
-        private static int _depth;
-        private static long _seq, _records, _bytes, _dropped, _capped, _ticks;
+        private static int _depth, _open;
+        private static long _seq, _records, _bytes, _dropped, _capped, _maxed, _ticks;
 
         public static bool Armed => _out != null;
 
@@ -94,7 +99,8 @@ namespace Rsf.Tap
                 return i == Missing && !m.IsStatic && s[0] != "this" ? (This, new[] { "this" }.Concat(s).ToArray()) : (i, s);
             }
             var args = spec.Args?.Select(a => (a, Index(a)))
-                ?? ps.Where(p => ProbeValue.IsArg(p.ParameterType)).Select(p => (p.Name, p.Position));
+                ?? ps.Where(p => ProbeValue.IsArg(p.ParameterType) || (vector != null && p.ParameterType == typeof(BaseNetworkable.LoadInfo)))
+                    .Select(p => (p.Name, p.Position));
             return new Bound
             {
                 Fn = fn,
@@ -106,6 +112,7 @@ namespace Rsf.Tap
                 When = spec.When,
                 WhenPaths = spec.When?.Args.ToDictionary(a => a.Key, a => Rooted(a.Key)),
                 Stack = spec.Stack,
+                Frame = spec.Frame,
                 SpecFn = spec.Fn,
                 WithinFn = spec.Within,
             };
@@ -123,7 +130,7 @@ namespace Rsf.Tap
         private static void Prefix(object __instance, object[] __args, MethodBase __originalMethod, out Call __state)
         {
             __state = null;
-            if (_out == null || EntitySave.Saving || Thread.CurrentThread.ManagedThreadId != _mainThread || !Bounds.TryGetValue(__originalMethod, out var b)) return;
+            if (_held || _out == null || EntitySave.Saving || Thread.CurrentThread.ManagedThreadId != _mainThread || !Bounds.TryGetValue(__originalMethod, out var b)) return;
             if (b.Within != null && b.Within.N == 0) return;
             var t0 = Stopwatch.GetTimestamp();
             if (b.Own != null) b.Own.N++;
@@ -133,7 +140,10 @@ namespace Rsf.Tap
             {
                 // A vector probe's skipped call still nests: `replay vectors` must not hand its
                 // children to the next record of this depth.
-                if (b.Vector != null)
+                // under an open record it is that record's callee: its line is written now, as without `max`
+                if (b.Vector != null && b.Budget.Max > 0 && _open == 0)
+                    __state = new Call { B = b, Skip = true, RecordsAtEntry = _records, Seq = _seq++, Depth = _depth++ };
+                else if (b.Vector != null)
                 {
                     var skip = new StringBuilder(96);
                     skip.Append("{\"seq\":").Append(_seq++).Append(",\"fn\":");
@@ -148,7 +158,11 @@ namespace Rsf.Tap
             var sb = new StringBuilder(192);
             sb.Append("{\"t\":").Append(TapWriter.Format(now)).Append(",\"seq\":").Append(_seq++).Append(",\"fn\":");
             ProbeValue.Str(sb, b.Fn);
-            sb.Append(",\"depth\":").Append(_depth++).Append(",\"ent\":");
+            sb.Append(",\"depth\":").Append(_depth++);
+            if (b.Frame)
+                sb.Append(",\"f\":").Append(UnityEngine.Time.frameCount.ToString(CultureInfo.InvariantCulture))
+                    .Append(",\"tt\":").Append(((uint)BitConverter.SingleToInt32Bits(UnityEngine.Time.time)).ToString(CultureInfo.InvariantCulture));
+            sb.Append(",\"ent\":");
             var owner = ProbeTargets.OwnerOf(__instance);
             if (owner == null && b.Vector != null && __instance is UnityEngine.Component comp) owner = ProbeLocate.Host(comp);
             ProbeValue.Append(sb, owner);
@@ -159,12 +173,14 @@ namespace Rsf.Tap
             sb.Append(",\"v\":{");
             var first = true;
             foreach (var (name, i) in b.Args)
-                Arg(sb, ref first, name, i == Missing ? null : i == This ? __instance : __args[i]);
+                Arg(sb, ref first, name, i == Missing ? null : i == This ? __instance : __args[i], b.Vector != null);
             foreach (var (key, root, members) in b.Watch)
                 Field(sb, ref first, key, root == Missing ? null : ProbeValue.Walk(root == This ? __instance : __args[root], members, 1));
             __state = new Call { Sb = sb, B = b, Ent = owner?.net?.ID.Value ?? 0, Console = Array.Find(__args, a => a is ConsoleSystem.Arg) as ConsoleSystem.Arg };
+            _open++;
             if (b.Vector != null)
             {
+                if (Array.Find(__args, a => a is BaseNetworkable.SaveInfo) is BaseNetworkable.SaveInfo si) __state.Msg = si.msg;
                 var pre = new StringBuilder(512);
                 __state.Ids = new Dictionary<object, ulong>(RefEq.Instance);
                 __state.Nodes = ProbeState.Snapshot(pre, b.Vector, ProbeState.Roots(b.Vector, __instance, __args), "pre", entry: true, __state.Ids);
@@ -177,6 +193,20 @@ namespace Rsf.Tap
         /// records nothing. Det runs count det-clock seconds, the whole boot before det frame 0 as one
         /// (docs/net/PROBES.md § Caps).
         private static bool OverBudget(Bound b, double now)
+        {
+            var bu = b.Budget;
+            if (bu.Max <= 0) return OverCap(b, now);
+            if (bu.Recorded >= bu.Max)
+            {
+                _maxed++;
+                return true;
+            }
+            if (OverCap(b, now)) return true;
+            bu.Recorded++;
+            return false;
+        }
+
+        private static bool OverCap(Bound b, double now)
         {
             var bu = b.Budget;
             if (bu.Cap <= 0) return false;
@@ -213,11 +243,14 @@ namespace Rsf.Tap
             ProbeValue.Append(sb, value);
         }
 
-        /// An arg: a plain struct as its fields (`ProbeStruct`), else as a state value.
-        private static void Arg(StringBuilder sb, ref bool first, string key, object value)
+        /// An arg: a plain struct as its fields (`ProbeStruct`), a vector probe's SaveInfo with its
+        /// msg, else as a state value.
+        private static void Arg(StringBuilder sb, ref bool first, string key, object value, bool vector)
         {
             Key(sb, ref first, key);
-            if (value != null && ProbeStruct.Is(value.GetType())) ProbeStruct.Append(sb, value);
+            if (vector && value is BaseNetworkable.SaveInfo si) ProbeSave.Append(sb, si, msg: true);
+            else if (vector && value is BaseNetworkable.LoadInfo li) ProbeSave.AppendLoad(sb, li);
+            else if (value != null && ProbeStruct.Is(value.GetType())) ProbeStruct.Append(sb, value);
             else ProbeValue.Append(sb, value);
         }
 
@@ -245,7 +278,20 @@ namespace Rsf.Tap
             if (call.Silent) return;
             var t0 = Stopwatch.GetTimestamp();
             _depth--;
+            if (!call.Skip) _open--;
             var sb = call.Sb;
+            if (call.Skip && sb == null)
+            {
+                if (_records != call.RecordsAtEntry)
+                {
+                    var skip = new StringBuilder(96);
+                    skip.Append("{\"seq\":").Append(call.Seq).Append(",\"fn\":");
+                    ProbeValue.Str(skip, call.B.Fn);
+                    Write(skip.Append(",\"depth\":").Append(call.Depth).Append(",\"skip\":true}\n"));
+                }
+                _ticks += Stopwatch.GetTimestamp() - t0;
+                return;
+            }
             if (call.Skip)
             {
                 Write(sb.Append("}\n"));
@@ -271,6 +317,11 @@ namespace Rsf.Tap
                 }
             }
             sb.Append('}');
+            if (call.Msg != null)
+            {
+                sb.Append(",\"msg\":");
+                ProbeSave.Msg(sb, call.Msg);
+            }
             if (call.Pre != null)
             {
                 sb.Append(call.Pre);

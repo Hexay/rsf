@@ -5,18 +5,18 @@
 use std::collections::{HashMap, VecDeque};
 
 use bevy_ecs::prelude::*;
+use rsf_deploy::turrets::auto::{action_send_aim_dir, action_server_do, action_server_think};
 
 use super::{Brain, aim, realtime, replaying, scan, time, weapon, with_brain};
 use crate::deployable::ctx;
 use crate::entity::invoke_handler::{InvokeHandler, invoke_randomized};
 
-pub const SERVER_THINK: &str = "AutoTurret.ServerThink";
-pub const SERVER_DO: &str = "AutoTurret.ServerDo";
-pub const SEND_AIM_DIR: &str = "AutoTurret.SendAimDir";
+pub use rsf_deploy::turrets::auto::{SEND_AIM_DIR, SERVER_DO, SERVER_THINK};
 pub const UPDATE_ATTACHED_WEAPON: &str = "AutoTurret.UpdateAttachedWeapon";
 
-/// (method, repeat, random) of `ServerInit`'s invokes, in its order.
-const INVOKES: [(&str, f32, f32); 3] = [(SERVER_THINK, 0.2, 0.0), (SERVER_DO, 0.03, 0.05), (SEND_AIM_DIR, 0.2, 0.05)];
+/// (repeat, random) of `ServerInit`'s invokes, in its order: [`METHODS`].
+const TIMING: [(f32, f32); 3] = [(0.2, 0.0), (0.03, 0.05), (0.2, 0.05)];
+const METHODS: [&str; 3] = [SERVER_THINK, SERVER_DO, SEND_AIM_DIR];
 
 /// `updateAutoTurretScanQueue` (persistent), `updateAutoTurretAmmoQueue`, `updateTurretTick`;
 /// without lockstep, each turret's own invoke dues.
@@ -27,6 +27,10 @@ pub struct Queues {
     tick: VecDeque<Entity>,
     own: HashMap<Entity, [f64; 3]>,
     weapon_due: HashMap<Entity, f64>,
+    /// `GunTrap.updateGunTrapWorkQueue` (a ListHashSet: insertion order, swap-remove), net ids.
+    pub(crate) gun_traps: Vec<u64>,
+    /// `FlameTurret.updateFlameTurretQueueServer`, as `gun_traps`.
+    pub(crate) flame_turrets: Vec<u64>,
 }
 
 impl Queues {
@@ -49,7 +53,8 @@ pub(super) fn scan_list(world: &World) -> Vec<Entity> {
 }
 
 /// port: AutoTurret.ServerInit — the scheduling half (power and interference: `io::spawn`); the
-/// loaded `aimDir` (`Load`). A restored turret's invokes are lockstep's boot list. Replays: no
+/// loaded `aimDir` (`Load`). A restored turret's invokes are lockstep's boot list, else its own
+/// dues (a replay of a capture without ClockTap's turret ticks: hackcrate-hackprogress' sentry). Replays: no
 /// invokes (`autoturret::replay`), and the sentries are `clocks::sentry`'s.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
@@ -67,13 +72,22 @@ pub fn server_init(world: &mut World, e: Entity) {
     if !q.scan.contains(&e) {
         q.scan.push(e);
     }
-    if world.get_resource::<crate::stability::LoadingSave>().is_some() || replaying(world) {
+    let lockstep = world.contains_resource::<InvokeHandler>();
+    let restored = world.get_resource::<crate::stability::LoadingSave>().is_some();
+    if (restored && lockstep) || replaying(world) {
         return;
     }
-    let lockstep = world.contains_resource::<InvokeHandler>();
     let mut dues = [0.0; 3];
-    for (i, (method, repeat, random)) in INVOKES.into_iter().enumerate() {
-        let initial = crate::rand::range(world, "AutoTurret.ServerInit", 0.0, 1.0);
+    let actions = [action_server_think(), action_server_do(), action_send_aim_dir()];
+    for (i, (method, (repeat, random))) in actions.into_iter().zip(TIMING).enumerate() {
+        // TODO(exact): heuristic phase; vanilla drew a restored turret's at its boot, before the save.
+        // Own stream: sharing the site's shifts an in-window turret's draws (vehicles-ramupdate).
+        // det boots like vanilla, so its restored turrets draw at their boot ServerInit (pinned)
+        let initial = if restored && !crate::determinism::det(world) {
+            crate::rand::unpinned_range(world, "AutoTurret.ServerInit.restored", 0.0, 1.0)
+        } else {
+            crate::rand::range(world, "AutoTurret.ServerInit", 0.0, 1.0)
+        };
         if lockstep {
             invoke_randomized(world, e, method, initial, repeat, random);
         }
@@ -158,14 +172,14 @@ fn send_aim_dir(world: &mut World, e: Entity) {
 
 /// port: AutoTurret.RunScheduledTick
 #[crate::probe::hit]
-fn run_scheduled_tick(world: &mut World, e: Entity) {
+pub(crate) fn run_scheduled_tick(world: &mut World, e: Entity) {
     let now = time(world);
     with_brain(world, e, |w, b| {
         if b.last_tick_time == 0.0 {
             b.last_tick_time = now;
         }
         if !scan::is_online(w, e) {
-            b.aim_dir = rsf_physics::Vec3::UP;
+            aim::offline_tick(b);
         } else if !super::is_being_controlled(b) {
             if scan::has_target(w, b) {
                 super::tick::target_tick(w, e, b);
@@ -181,8 +195,13 @@ fn run_scheduled_tick(world: &mut World, e: Entity) {
 #[crate::probe::hit]
 fn scan_job(world: &mut World, entity: Entity) {
     if crate::entity::is_valid(world, Some(entity)) {
-        with_brain(world, entity, |w, b| scan::target_scan(w, entity, b));
+        target_scan(world, entity);
     }
+}
+
+/// `AutoTurret.TargetScan` over the turret's `Brain`.
+pub(crate) fn target_scan(world: &mut World, e: Entity) {
+    with_brain(world, e, |w, b| scan::target_scan(w, e, b));
 }
 
 /// port: AutoTurret.UpdateAutoTurretAmmoQueue.RunJob (`ShouldAdd`: `IsValid`)
@@ -239,7 +258,7 @@ fn run_own_invokes(world: &mut World) {
         weapon::update_attached_weapon(world, e);
     }
     for (e, mut dues) in own {
-        for (i, (method, repeat, random)) in INVOKES.into_iter().enumerate() {
+        for (i, (method, (repeat, random))) in METHODS.into_iter().zip(TIMING).enumerate() {
             if dues[i] > now || world.get::<Brain>(e).is_none() {
                 continue;
             }

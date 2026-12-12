@@ -42,12 +42,16 @@ fn moved_body(world: &World, prefab: u32) -> bool {
     world.get_resource::<crate::truth::Prefabs>().and_then(|p| p.get(prefab)).is_some_and(|i| MOVED_BODY.iter().any(|t| i.is(t)))
 }
 
-/// [`root_body`] for entities restored before the `Prefabs` resource exists.
+/// A restored entity's root Rigidbody ([`super::collider_bodies::root_rigidbody`]), kept because the
+/// save load runs before the `Prefabs` resource exists; `compound`: [`root_body`].
 #[derive(Component, Debug, Clone, Copy)]
-pub struct RootBody;
+pub struct RootBody {
+    pub compound: bool,
+}
 
 fn on_body(world: &World, e: Entity, prefab: u32) -> bool {
-    world.get::<RootBody>(e).is_some() || world.get_resource::<crate::truth::Prefabs>().and_then(|p| p.get(prefab)).is_some_and(root_body)
+    world.get::<RootBody>(e).is_some_and(|b| b.compound)
+        || world.get_resource::<crate::truth::Prefabs>().and_then(|p| p.get(prefab)).is_some_and(root_body)
 }
 
 /// Instantiates `e`'s prefab colliders and triggers where it stands (nothing for a prefab without
@@ -61,8 +65,37 @@ fn add_own_colliders(world: &mut World, e: Entity) {
     let Some(phys) = world.get_resource::<Physics>().cloned() else {
         return;
     };
-    let (Some(net), Some(_)) = (world.get::<Networkable>(e), world.get::<Transform>(e)) else {
+    let Some(own) = own_parts(world, e, &phys) else { return };
+    add_triggers(world, e, &phys, own.triggers);
+    if own.parts.is_empty() {
         return;
+    }
+    let handles = own.parts.into_iter().map(|c| super::collider_bodies::add(world, e, &phys, c)).collect();
+    let mut ent = world.entity_mut(e);
+    ent.insert(EntityColliders(handles));
+    if let Some(s) = own.shape {
+        ent.insert(s);
+    }
+}
+
+pub(super) fn add_triggers(world: &mut World, e: Entity, phys: &Physics, triggers: Vec<Collider>) {
+    if !triggers.is_empty() {
+        let handles = triggers.into_iter().map(|c| phys.world.add_trigger(c)).collect();
+        world.entity_mut(e).insert(EntityTriggers(handles));
+    }
+}
+
+/// What `add_own_colliders` instantiates for `e` where it stands, not yet in the world.
+pub(super) struct OwnParts {
+    pub parts: Vec<Collider>,
+    pub triggers: Vec<Collider>,
+    /// The player capsule's shape, when `parts` is it.
+    pub shape: Option<PlayerShape>,
+}
+
+pub(super) fn own_parts(world: &World, e: Entity, phys: &Physics) -> Option<OwnParts> {
+    let (Some(net), Some(tf)) = (world.get::<Networkable>(e), world.get::<Transform>(e)) else {
+        return None;
     };
     let mut parts = Vec::new();
     let ((at, rot), scale, stage) = (super::child_colliders::pose(world, e), scale_of(world, e), world.get::<ColliderStage>(e).map_or(0, |s| s.0));
@@ -74,46 +107,29 @@ fn add_own_colliders(world: &mut World, e: Entity) {
         phys.library.instantiate_triggers(cell, p, q, one, owner(net.id), &mut triggers);
         phys.library.instantiate_stage(cell, p, q, one, owner(net.id), 0, &mut parts);
     }
-    if !triggers.is_empty() {
-        let handles = triggers.into_iter().map(|c| phys.world.add_trigger(c)).collect();
-        world.entity_mut(e).insert(EntityTriggers(handles));
-    }
-    let (Some(net), Some(tf)) = (world.get::<Networkable>(e), world.get::<Transform>(e)) else {
-        return;
-    };
     if moved_body(world, net.prefab_id) {
         phys.library.instantiate_moved_body(net.prefab_id, at, rot, scale, owner(net.id), stage, &mut parts);
     } else if on_body(world, e, net.prefab_id) {
         phys.library.instantiate_body(net.prefab_id, at, rot, scale, owner(net.id), stage, &mut parts);
     } else if let Some(keep) = crate::vehicle::conditionals::keep(world, e, &phys.library) {
         let root = Trs { position: at, rotation: normalize_on_store(rot), scale };
-        for p in phys.library.prefab(net.prefab_id).unwrap_or_default().iter().filter(|p| keep(p)) {
-            if let Some(geom) = phys.library.place_part(p, &root, None) {
-                parts.push(Collider { geom, layer: p.layer, owner: owner(net.id) });
-            }
-        }
+        let all = phys.library.prefab(net.prefab_id).unwrap_or_default();
+        parts.extend(all.iter().filter(|p| keep(p)).filter_map(|p| phys.library.place_collider(p, &root, None, owner(net.id))));
     } else if let Some(door) = crate::base::door_colliders::parts(world, e, &phys.library) {
         let root = Trs { position: at, rotation: normalize_on_store(rot), scale };
-        parts.extend(door.iter().filter_map(|p| phys.library.place_part(p, &root, None).map(|geom| Collider { geom, layer: p.layer, owner: owner(net.id) })));
-    } else if let Some(target) = crate::deployable::electric::target_colliders::parts(world, e, &phys.library) {
+        parts.extend(door.iter().filter_map(|p| phys.library.place_collider(p, &root, None, owner(net.id))));
+    } else if let Some(posed) = crate::deployable::electric::target_colliders::parts(world, e, &phys.library).or_else(|| crate::vehicle::crane_colliders::parts(world, e, &phys.library)) {
         let root = Trs { position: at, rotation: normalize_on_store(rot), scale };
-        parts.extend(target.iter().filter_map(|p| phys.library.place_part(p, &root, None).map(|geom| Collider { geom, layer: p.layer, owner: owner(net.id) })));
+        parts.extend(posed.iter().filter_map(|p| phys.library.place_collider(p, &root, None, owner(net.id))));
     } else if let Some(keep) = crate::deployable::elevator::colliders::keep(world, e) {
         let root = Trs { position: at, rotation: normalize_on_store(rot), scale };
-        for p in phys.library.prefab(net.prefab_id).unwrap_or_default().iter().filter(|p| keep(p)) {
-            if let Some(geom) = phys.library.place_part(p, &root, None) {
-                parts.push(Collider { geom, layer: p.layer, owner: owner(net.id) });
-            }
-        }
+        let all = phys.library.prefab(net.prefab_id).unwrap_or_default();
+        parts.extend(all.iter().filter(|p| keep(p)).filter_map(|p| phys.library.place_collider(p, &root, None, owner(net.id))));
     } else {
         phys.library.instantiate_stage(net.prefab_id, at, rot, scale, owner(net.id), stage, &mut parts);
     }
     let root = Trs { position: at, rotation: normalize_on_store(rot), scale };
-    for p in crate::deep_sea_terrain::runtime_parts(net.prefab_id) {
-        if let Some(geom) = phys.library.place_part(&p, &root, None) {
-            parts.push(Collider { geom, layer: p.layer, owner: owner(net.id) });
-        }
-    }
+    parts.extend(crate::deep_sea_terrain::runtime_parts(net.prefab_id).iter().filter_map(|p| phys.library.place_collider(p, &root, None, owner(net.id))));
     let is_player = net.prefab_id == super::player::PLAYER_PREFAB || crate::npc::is(world, e);
     let mut shape = None;
     if parts.is_empty() && is_player {
@@ -127,18 +143,7 @@ fn add_own_colliders(world: &mut World, e: Entity) {
     if let Some(b) = corpse.filter(|_| parts.is_empty()) {
         parts.push(b.collider(tf.position.into(), rotation_of(world, e), owner(net.id)));
     }
-    if parts.is_empty() {
-        return;
-    }
-    let handles = parts
-        .into_iter()
-        .map(|c| phys.world.add_dynamic(c))
-        .collect();
-    let mut ent = world.entity_mut(e);
-    ent.insert(EntityColliders(handles));
-    if let Some(s) = shape {
-        ent.insert(s);
-    }
+    Some(OwnParts { parts, triggers, shape })
 }
 
 /// `BasePlayer.playerCollider`'s `CapsuleColliderInfo` as its last `RefreshColliderSize` set it
@@ -193,7 +198,7 @@ pub fn refresh_due_with(world: &mut World, e: Entity, forced: bool, enabled: boo
     true
 }
 
-/// port: BasePlayer.RefreshColliderSize(forced) — the shape for the player's state now, if its
+/// port: BasePlayer.RefreshColliderSize(bool,bool?) (forced) — the shape for the player's state now, if its
 /// collider is enabled.
 #[crate::probe::hit]
 pub fn refresh_player_collider(world: &mut World, e: Entity) {
@@ -232,6 +237,7 @@ fn player_collider(shape: PlayerShape, at: rsf_physics::Vec3, owner: Owner) -> C
             physx: None,
         },
         layer: rsf_physics::layers::layer::PLAYER_SERVER,
+        px: None,
         owner,
     }
 }
@@ -270,9 +276,13 @@ pub fn rebuild_colliders(world: &mut World, e: Entity) {
     add_colliders(world, e);
 }
 
-/// After a transform change: the prefab colliders and triggers follow (rebuilt; entities have few parts).
+/// After a transform change: the prefab colliders and triggers follow (rebuilt; entities have few
+/// parts), a Rigidbody's colliders moved in place (`collider_bodies::move_in_place`).
 pub fn move_colliders(world: &mut World, e: Entity) {
     if world.get::<EntityColliders>(e).is_some() || world.get::<EntityTriggers>(e).is_some() {
+        if super::collider_bodies::move_in_place(world, e) {
+            return super::child_colliders::follow(world, e);
+        }
         remove_prefab_colliders(world, e);
         add_colliders(world, e);
     }

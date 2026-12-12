@@ -15,7 +15,7 @@ fn is_plain_liquid(world: &World, id: u64) -> bool {
     matches!(world.resource::<IoState>().io.nodes.get(&id).map(|n| &n.kind), Some(Kind::Liquid(x)) if x.purifier.is_none())
 }
 
-/// port: WaterPurifier.SpawnStorageEnt(false) — a fresh liquid child of a purifier's spawn is
+/// port: WaterPurifier.SpawnStorageEnt(bool) — `false`: a fresh liquid child of a purifier's spawn is
 /// its `purifiedWaterStorage`.
 #[crate::probe::hit]
 pub fn link_spawned(world: &mut World, child: Entity, child_id: u64) {
@@ -26,12 +26,13 @@ pub fn link_spawned(world: &mut World, child: Entity, child_id: u64) {
     }
 }
 
-/// port: WaterPurifier.SpawnStorageEnt(true) —
+/// port: WaterPurifier.SpawnStorageEnt(bool) — `true`:
 /// restored purifiers: a liquid child of the purifier (powered) or of its parent (campfire).
 /// port: PoweredWaterPurifier.SpawnStorageEnt (true)
 #[crate::probe::hit]
 pub fn link_restored(world: &mut World) {
-    let ents: Vec<(u64, Entity)> = world.resource::<IoState>().ents.iter().map(|(&id, &e)| (id, e)).collect();
+    let mut ents: Vec<(u64, Entity)> = world.resource::<IoState>().ents.iter().map(|(&id, &e)| (id, e)).collect();
+    ents.sort_unstable_by_key(|x| x.0);
     let purifiers: Vec<(u64, Entity)> = ents.iter().copied().filter(|(id, _)| is_purifier(world, *id)).collect();
     for (pid, pe) in purifiers {
         let powered = matches!(&world.resource::<IoState>().io.n(pid).kind, Kind::Liquid(x) if rsf_io::virt::powered_purifier(x));

@@ -1,0 +1,67 @@
+note = "hunt-3 s13: seven bot deaths pile corpses/bags at the (700, 4.5, -677) spawn; fresh corpse and bag rest poses (item_physics::settle), PHYSICS.md § Dropped bodies; re-capture (ClockTap frames/needs) of physics-corpse-settle"
+source = "/srv/agents/work/rustframework/out/botfarm/t1-physics-corpse-settle/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "94abda5febdd3a203f61f5403566a57b04b5ad374549cf4907f6a348a249db61"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "9ae624453a4d647fb9f34eb2263cbdcedc7d8fe0ef71a70664b7abace4085414"
+"tap.jsonl" = "62e423cffe6afa0fc31adc7b0a007871e2b3f92c027909539ea5c8e915d94ab8"
+"vanilla.log" = "0656c9f38f807894c8cbd1f851f8a2994ae60985d3c2ca356532ee0cc60d86fe"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "ccc0f7b80ae185adc2d9b7c16d58557149dd8dd4c58b3a9982a01c2e00e99caf"
+"window.end.sav" = "a572edcbf416396f6e3ed3cc9de83e6266b0e364fce80dc6422e83786eead88c"
+"window.navmesh" = "2d6ffe807eb608654e68231097de30d77a64955587b5fb201dbc8506f9344d31"
+"window.sav" = "750195f0275b6d0694aef53d821dbb06fbde31054ec744e261299e73344ebb7f"
+
+[expect]
+max_differ = 26
+max_unmapped = 3
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 49
+absent = [
+    "ConsoleCommand extra rpc client_setjustattacked @ -: -",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc requestparachutedeploy extra rpc client_setjustattacked @ -: -",
+    "rpc server_acceptinvitation extra rpc client_setjustattacked @ clan_manager: ClanManager.Server_AcceptInvitation: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
+    "rpc server_requesttrees missing rpc client_recievelocalrelationships @ tree_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_swaproles extra rpc client_setjustattacked @ rock.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc togglefiremode missing destroy @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+]
+causes = [
+    "ConsoleCommand extra console chat.add @ -: -",
+    "ConsoleCommand extra destroy @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra destroy drone.deployed @ -: -",
+    "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing console chat.add @ -: -",
+    "ConsoleCommand missing console player.cinematic_play @ -: -",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc destroyui @ -: -",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc itemcmd extra rpc signalfromserverex @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "rpc itemcmd missing rpc client_domugshot @ -: player hurt: # type # health # [player #]",
+    "rpc itemcmd missing rpc forcepositiontoparentoffset @ -: PlayerInventory.UpdateAccessoryOnItem: CallsPerSecond(#)",
+    "rpc itemcmd missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc onplayerlanded missing rpc client_domugshot @ -: -",
+    "rpc rpc_hack extra console chat.add @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
+    "rpc rpc_reqforcemountnearest missing rpc forcepositiontoparentoffset @ -: -",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "rpc server_getclanmetadata missing rpc client_getclanmetadataresponse @ clan_manager: ClanManager.Server_GetClanMetadata: CallsPerSecond(#)",
+    "rpc server_getlogs missing console chat.add @ clan_manager: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "rpc server_requesttrees missing rpc client_receivevalidmissionstates @ tree_manager: -",
+    "rpc togglefiremode extra destroy player @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+]

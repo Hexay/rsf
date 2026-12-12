@@ -2,7 +2,7 @@
 //! opt-in (`+rsf.framegrid 1`): once a window opens, the sim steps once per vanilla frame at its `deltaTime` and nowhere
 //! between, so a step added or dropped elsewhere moves no later frame. Packets, pinned events and
 //! ours' own timers due between two frames run in the later one. Captures without frame records
-//! (or past the last one) keep the free 240 fps clock. See docs/net/REPLAY.md § Frame grid.
+//! (or past the last one) keep the free 240 fps clock. See docs/net/replay/SESSIONS.md § Frame grid.
 
 use std::time::Duration;
 
@@ -15,14 +15,14 @@ use crate::gather::pins::SpawnPins;
 /// stamps; vanilla's shortest frames are ~3.9 ms).
 pub const REACH: Duration = Duration::from_micros(500);
 
-/// Each recorded frame as (its `Time.time`, its `deltaTime`): a run's first frame at its `tt`,
-/// each later one the previous plus its own dt.
+/// Each recorded frame as (its `Time.time`, its `deltaTime`): a run's first frame at its `tt` plus
+/// its `frame_run_shift`, each later one the previous plus its own dt.
 pub fn recorded(c: &ClockPins) -> Vec<(f64, f32)> {
     let dts: Vec<f32> = c.frames.iter().map(|&d| f32::from_bits(d)).collect();
     let mut out = Vec::with_capacity(dts.len());
     for (i, &[at, tt]) in c.frame_runs.iter().enumerate() {
         let end = c.frame_runs.get(i + 1).map_or(dts.len(), |r| r[0] as usize).min(dts.len());
-        let mut t = f64::from(f32::from_bits(tt));
+        let mut t = f64::from(f32::from_bits(tt)) + c.frame_run_shift.get(i).copied().unwrap_or(0.0);
         for (k, &dt) in dts.iter().enumerate().take(end).skip(at as usize) {
             if k > at as usize {
                 t += f64::from(dt);
@@ -88,6 +88,11 @@ pub fn between_frames(world: &World) -> bool {
 }
 
 impl FrameGrid {
+    /// The first frame whose f32 `Time.time` is at or past `due`: the one InvokeHandler runs it in.
+    fn invoke_frame(&self, due: f32) -> usize {
+        self.at.partition_point(|a| ((a.as_secs_f64() - self.shift) as f32) < due)
+    }
+
     /// The first frame after `now`, while the grid lasts.
     pub fn next_after(&self, now: Duration) -> Option<Duration> {
         self.at.get(self.at.partition_point(|&a| a <= now)).copied()
@@ -113,7 +118,7 @@ impl FrameGrid {
     }
 
     /// The `deltaTime` of the frame `now` is on (within [`REACH`] after it), when the step before
-    /// (`prev`) was the frame before it: a step between (a join's handshake) splits the frame.
+    /// (`prev`) was the frame before it (a split step leaves the clock there: `Sim::split_step`).
     pub fn dt_at(&self, prev: Duration, now: Duration) -> Option<f32> {
         let k = self.at.partition_point(|&a| a <= now).checked_sub(1)?;
         let whole = k.checked_sub(1).is_some_and(|j| prev.abs_diff(self.at[j]) <= REACH);
@@ -153,6 +158,43 @@ pub fn steps_frame_of(world: &World, times: &[f32]) -> Option<bool> {
         let k = times.partition_point(|&x| f64::from(x) < t - reach);
         times.get(k).is_some_and(|&x| f64::from(x) <= t + reach)
     }))
+}
+
+/// Whether the step now is at or past vanilla's frame at `Time.time` `time`; `None` without a grid
+/// (stepping or placing only).
+pub fn reached(world: &World, time: f32) -> Option<bool> {
+    let g = world.get_resource::<FrameGrid>()?;
+    let now = world.resource::<crate::sim::SimTime>().now;
+    Some((now + REACH).as_secs_f64() >= g.shift + f64::from(time))
+}
+
+/// Whether an invoke due at `due` (`Time.time`) runs this step: InvokeHandler tests `Time.time >= due` on
+/// vanilla's frames only, so on the grid it waits for the step reaching the first frame whose f32
+/// `Time.time` is at or past `due`; a free step between vanilla frames is too early. "Reaching" is
+/// admission's test (`puppet::frame_started`), so a frame's pinned updates run before its late invokes.
+/// Without a grid, or with no recorded frame before `due` (the window's opening), any step at or past `due`.
+pub fn invoke_frame_reached(world: &World, due: f32) -> bool {
+    let Some(g) = world.get_resource::<FrameGrid>() else { return true };
+    let k = g.invoke_frame(due);
+    match (k, g.at.get(k)) {
+        (1.., Some(&f)) => crate::animal::puppet::frame_started(world, f),
+        _ => true,
+    }
+}
+
+/// Vanilla's `Time.time` `after` frames past the one an invoke due at `due` ran in (as
+/// [`invoke_frame_reached`]); `None` without a grid, before its first frame or past its last.
+pub fn invoke_frame_time(world: &World, due: f32, after: usize) -> Option<f32> {
+    let g = world.get_resource::<FrameGrid>()?;
+    let k = g.invoke_frame(due);
+    (k >= 1).then(|| g.at.get(k + after)).flatten().map(|a| (a.as_secs_f64() - g.shift) as f32)
+}
+
+/// Whether a step at `now` is a split inside the stepping grid (a joining member's handshake,
+/// replay `multi_drive::next_step`): no vanilla frame (`Sim::step` runs only the handshake).
+pub fn split(world: &World, now: Duration) -> bool {
+    let Some(g) = stepping(world) else { return false };
+    g.at.first().is_some_and(|&a| now > a + REACH) && g.next_after(now).is_some() && g.time_of(now).is_none()
 }
 
 /// The `deltaTime` of a step at `now` (`Sim::step`): its frame's, when it is one whole.

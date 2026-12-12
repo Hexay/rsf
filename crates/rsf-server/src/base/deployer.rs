@@ -152,7 +152,7 @@ fn deploy_slot(
     use_item_amount(world, player, held, uid, item.amount);
 }
 
-/// port: HeldEntity.UseItemAmount(1) — the last unit: `Client_OnPreDestroyViaItemSpent` to the
+/// port: HeldEntity.UseItemAmount(int,bool) (1) — the last unit: `Client_OnPreDestroyViaItemSpent` to the
 /// held entity's group before the item goes (`DestroyThis`).
 #[crate::probe::hit]
 fn use_item_amount(world: &mut World, player: Entity, held: Entity, uid: u64, amount: i32) {
@@ -196,8 +196,8 @@ fn spawn_child(
     crate::lifecycle::server_init(world, e);
     // Before Spawn, KeyLock.Lock's SendNetworkUpdate reaches nobody.
     world.entity_mut(e).remove::<NetworkDirty>();
-    network::send_network_update_immediate(world, e);
-    crate::children::spawn_for(world, e);
+    crate::children::spawn_with_first_update(world, e, |w| network::send_network_update_immediate(w, e));
+    crate::entity::components_port::broadcast_on_parent_spawning(world, e);
     Some(e)
 }
 

@@ -27,7 +27,7 @@ max_differ = 24
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 94
+max_state_diffs = 93
 absent = [
     "ConsoleCommand extra effect genericdig @ -: -",
     "ConsoleCommand extra position generic_world @ -: -",
@@ -77,9 +77,11 @@ absent = [
     "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: ConfettiCannon.Blast: IsVisible(#.#)",
     "ConsoleCommand missing spawn confetticannon.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd extra spawn codelockedhackablecrate_ghostship @ -: -",
+    "ConsoleCommand extra rpc client_receiveteaminfo @ -: player hurt: # type # health # [player #]",
+    "rpc dothrow missing rpc updateditemcontainer @ cassetterecorder.weapon: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 causes = [
-    "ConsoleCommand extra rpc client_receiveteaminfo @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand extra rpc client_receiveteaminfo @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra spawn playerboat_privilege @ -: -",
     "ConsoleCommand missing destroy @ -: -",
@@ -90,7 +92,7 @@ causes = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# })))",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc clentitythrow extra destroy carvable.pumpkin @ industrial_torch.entity: AntiHack ProjectileHack: Not throwable (industrial_torch.entity)",
-    "rpc dothrow missing rpc updateditemcontainer @ cassetterecorder.weapon: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc dothrow missing rpc updateditemcontainer @ cassetterecorder.weapon: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc playerattack missing rpc updateditemcontainer @ player: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# })))",
     "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
     "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
@@ -104,4 +106,5 @@ accepted = [
     "frame batching: a batched frame's window shows pumpkin and scientist destroys — let through: differ 29>28",
     "subscription-pass pin: viewer passes now in vanilla's phase (passmatch 5/11->11/11 car2, 20/68->64/69 inv5, 103/180->171/179 mount); exposed visibility edges at pass boundaries — let through: state≠ 100>99",
     "differ 22 -> 28: same 30 MeleeHack LOS rejects in both; the mine-only rows are updateditemcontainer re-pairs (…4787 #45 14.803s) and the respawn row moving one action (…8010 #134 vs base #135) [fix-gatherfarm34-pin] — let through: differ 28>22; cause back: ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# }))); cause back: rpc dothrow missing rpc updateditemcontainer @ cassetterecorder.weapon: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]; cause back: rpc playerattack missing rpc updateditemcontainer @ player: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# })))",
+    "differ 24, state≠ 93 (was 24, 92); critter wakes near viewer per snapshot; vanilla's unseen re-deactivation needs live critters; previous match was accidental via save flag; owner fix-livestock [fix-critters] — let through: state≠ 93>92",
 ]

@@ -8,6 +8,7 @@
 
 pub mod check;
 pub mod cli;
+pub mod cover;
 pub mod cs_format;
 pub mod cs_parse;
 pub mod extract;
@@ -17,6 +18,7 @@ pub mod oracle;
 pub mod proto;
 pub mod run;
 pub mod save;
+pub mod step;
 
 pub use check::{Outcome, Report, Trace};
 pub use format::{Call, Node, Snap, Vector};

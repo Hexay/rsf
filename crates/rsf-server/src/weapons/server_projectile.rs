@@ -46,13 +46,28 @@ pub fn initialize_velocity(world: &mut World, e: Entity, v: PVec3) -> Body {
 /// `ServerInitPostNetworkGroupAssign` (the spawn hit check), then `SendNetworkUpdateImmediate`
 /// unless that check blew it up. Returns whether it still exists.
 pub fn spawn(world: &mut World, e: Entity) -> bool {
-    super::explosive::server_init(world, e);
-    server_init_post_network_group_assign(world, e);
-    if world.get_entity(e).is_err() {
+    if !init(world, e) {
         return false;
     }
     network::send_network_update_immediate(world, e);
     true
+}
+
+fn init(world: &mut World, e: Entity) -> bool {
+    super::explosive::server_init(world, e);
+    server_init_post_network_group_assign(world, e);
+    world.get_entity(e).is_ok()
+}
+
+/// [`spawn`]'s `ServerInit` and spawn hit check for a `TimedExplosive` whose spawner left its type
+/// state to `lifecycle::server_init` (console `entity.spawn`, `spawn::finish_entity`): a rocket
+/// spawned at rest falls (`flight::Body::new`). A restored or already armed one is not this path's.
+pub fn server_init_spawned(world: &mut World, e: Entity) {
+    let armed = world.get::<super::explosive::Explosive>(e).is_some();
+    if armed || world.get::<crate::entity::saved::Restored>(e).is_some() || super::explosive::fields(world, e).is_none() {
+        return;
+    }
+    init(world, e);
 }
 
 /// port: ServerProjectile.ServerInitPostNetworkGroupAssign
@@ -136,11 +151,18 @@ fn velocity_step(world: &World, e: Entity, b: &mut Body, sp: &ServerProjectileDe
     probe::ret(probe, step)
 }
 
+/// port: ServerProjectile.FixedUpdate — `DoMovement` each fixed step of a spawned server
+/// projectile; the caller's step clock stops at `impacted` (`Body::moving`).
+#[crate::probe::hit]
+pub(super) fn fixed_update(world: &mut World, e: Entity, b: Body, sp: ServerProjectileDef, pos: PVec3) {
+    projectile_step(world, e, b, sp, pos);
+}
+
 /// port: ServerProjectile.DoMovement (no swim, no AI filter): the velocity step,
 /// the cast along the new velocity, the move along the old facing, then the new facing.
 /// port: ServerProjectile.DoHitDetection
 #[crate::probe::hit]
-pub(super) fn projectile_step(world: &mut World, e: Entity, mut b: Body, sp: ServerProjectileDef, pos: PVec3) {
+fn projectile_step(world: &mut World, e: Entity, mut b: Body, sp: ServerProjectileDef, pos: PVec3) {
     let probe = probe::call(world, "ServerProjectile.DoMovement", |w| Site {
         ent: None,
         user: None,
@@ -182,7 +204,7 @@ pub(super) fn projectile_step(world: &mut World, e: Entity, mut b: Body, sp: Ser
 }
 
 /// port: ServerProjectile.ProcessHit → TimedExplosive.ProjectileImpact: forward to 0.1 m short of
-/// the hit, the hit normal, then `Explode`.
+/// the hit, the hit normal, then `Explode`, then NpcNoiseManager.OnServerProjectileHit.
 #[crate::probe::hit]
 fn process_hit(world: &mut World, e: Entity, mut b: Body, pos: PVec3, h: &Hit) {
     let at = pos + b.forward * mathf::max(0.0, h.distance - 0.1);
@@ -192,5 +214,9 @@ fn process_hit(world: &mut World, e: Entity, mut b: Body, pos: PVec3, h: &Hit) {
     if let Some(mut x) = world.get_mut::<super::explosive::Explosive>(e) {
         x.hit_normal = Some(h.normal);
     }
+    let id = world.get::<crate::entity::Networkable>(e).map(|n| n.id.0);
     super::explosive::dud::explode(world, e);
+    if let Some(id) = id {
+        crate::animal::brain::noise::server_projectile_hit(world, id, at.into());
+    }
 }

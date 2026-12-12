@@ -66,8 +66,10 @@ pub fn queue(world: &mut World, e: Entity, id: u8, layout: Layout) {
 /// `HandleCache` (every var ported so far `ShouldInvalidateCache`).
 #[crate::probe::hit]
 pub fn send_queue(world: &mut World, e: Entity) {
+    // vanilla returns on `net == null` with the queue kept; a null group throws after clearing it
+    let Some(net) = world.get::<Networkable>(e).cloned() else { return };
     let Some(Queued { mask, layout }) = world.entity_mut(e).take::<Queued>() else { return };
-    let (Some(net), Some(b)) = (world.get::<Networkable>(e).cloned(), values(world, e)) else { return };
+    let Some(b) = values(world, e) else { return };
     let (Some(r), Some(g)) = (layout(&b), net.group) else { return };
     let values: Vec<u8> = (0..r.len()).filter(|&i| mask & 1 << i != 0).flat_map(|i| b[r[i].clone()].to_vec()).collect();
     if let Some(mut log) = world.get_resource_mut::<SentLog>() {

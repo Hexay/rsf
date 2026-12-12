@@ -10,19 +10,19 @@ use crate::entity::bounds::{center_point, eyes_position, position, world_eye_pos
 use crate::entity::guards::{VISIBLE_MASK, visible_specific_layers};
 use crate::entity::close_connections::close_connections;
 use crate::entity::network::subscribers_in_order;
-use crate::entity::player::{Player, flags, life};
+use crate::combat::health_port::is_alive;
+use crate::entity::player::{Player, life};
+use crate::entity::player_flags::is_sleeping;
 use crate::entity::Networkable;
 use crate::math::Vec3;
-use crate::sim::SimTime;
 
 /// `relationshipmanager.seendistance`.
-const SEEN_DISTANCE: f32 = 10.0;
+pub(super) const SEEN_DISTANCE: f32 = 10.0;
 /// `relationshipmanager.mugshotupdateinterval`.
 const MUGSHOT_INTERVAL: f32 = 300.0;
 /// `RelationshipUpdateQueue.RunJob`: a player waits this long between updates.
 const UPDATE_EVERY: f32 = 1.0;
-/// `BasePlayer.PlayerFlags.Aiming` / `SafeZone`.
-const AIMING: i32 = 0x4000;
+/// `BasePlayer.PlayerFlags.SafeZone`.
 const SAFE_ZONE: i32 = 0x20000;
 /// Acquaintance weight that stops further increments.
 const WEIGHT_CAP: i32 = 60;
@@ -37,7 +37,7 @@ pub fn update_queue(world: &mut World) {
     if let Some(runs) = crate::clocks::relation_runs(world) {
         return recorded_runs(world, runs);
     }
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::determinism::start::time(world);
     let first = first_age(world, now);
     let realtime = crate::sim::real_time(world, now);
     for p in subscribers_in_order(world) {
@@ -57,7 +57,7 @@ pub fn update_queue(world: &mut World) {
 /// player's phase are vanilla's; with its writes recorded (`seen`), who it saw and their
 /// `lastSeenTime` are too (`pairs`), else its realtime.
 fn recorded_runs(world: &mut World, runs: Vec<(u64, crate::clocks::pins::Tick)>) {
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::determinism::start::time(world);
     let realtime = crate::sim::real_time(world, now);
     for (user, tick) in runs {
         let Some(dt) = tick.dt() else { continue };
@@ -118,12 +118,10 @@ fn update_acquaintances_for(world: &mut World, player: Entity, delta: f32, now: 
             .collect(),
     };
     for other in close {
-        let Some((userid, name, ok)) = world
-            .get::<Player>(other)
-            .map(|p| (p.userid, p.name.clone(), p.lifestate == life::ALIVE && !p.has(flags::SLEEPING)))
-        else {
+        let Some((userid, name)) = world.get::<Player>(other).map(|p| (p.userid, p.name.clone())) else {
             continue;
         };
+        let ok = is_alive(world, other) && !is_sleeping(world, other);
         if !ok && writes.is_none() {
             continue;
         }
@@ -140,7 +138,7 @@ fn update_acquaintances_for(world: &mut World, player: Entity, delta: f32, now: 
             continue;
         }
         let in_safe = |e| world.get::<Player>(e).is_some_and(|p| p.has(SAFE_ZONE));
-        let n = if in_safe(player) || in_safe(other) { 0 } else { delta.ceil() as i32 };
+        let n = if in_safe(player) || in_safe(other) { 0 } else { crate::math::mathf::ceil_to_int(delta) };
         if r.kind != kind::ACQUAINTANCE || (r.weight < WEIGHT_CAP && n > 0) {
             set_relationship(world, player, other, kind::ACQUAINTANCE, n, false);
         }
@@ -161,7 +159,8 @@ pub(super) fn set_relationship(world: &mut World, player: Entity, other: Entity,
         return;
     }
     super::contacts::get_relations(world, owner, userid);
-    let now = world.resource::<SimTime>().seconds();
+    // `lastMugshotTime` is realtime, not `Time.time`
+    let now = crate::sim::real_time(world, crate::determinism::start::time(world));
     let r = {
         let mut c = world.resource_mut::<Contacts>();
         let r = c.relation(owner, userid, None);
@@ -194,7 +193,7 @@ pub(super) fn set_relationship(world: &mut World, player: Entity, other: Entity,
 fn wants_mugshot(world: &World, player: Entity, other: Entity) -> bool {
     let alive = world.get::<Player>(other).is_some_and(|p| p.lifestate == life::ALIVE);
     let Some(p) = world.get::<Player>(player) else { return false };
-    let calm = crate::combat::hurt::seconds_since_attacked(world, player) > 10.0 && !p.has(AIMING);
+    let calm = crate::combat::hurt::seconds_since_attacked(world, player) > 10.0 && !crate::emit::live::player::is_aiming(world, player);
     if !calm || !player_visible_to_us(world, player, other) {
         return false;
     }
@@ -208,7 +207,7 @@ fn wants_mugshot(world: &World, player: Entity, other: Entity) -> bool {
     alive && flat < 100.0 && facing
 }
 
-/// port: BasePlayer.IsPlayerVisibleToUs(other, Vector3.zero, mask) — from our eyes to any of
+/// port: BasePlayer.IsPlayerVisibleToUs(BasePlayer,Vector3,int) — `(other, Vector3.zero, mask)`: from our eyes to any of
 /// the other's centre, feet or eyes, and back from any of them to our eyes.
 #[crate::probe::hit]
 fn player_visible_to_us(world: &World, player: Entity, other: Entity) -> bool {

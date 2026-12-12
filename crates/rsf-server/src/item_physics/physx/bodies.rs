@@ -1,9 +1,6 @@
 //! Body life: a launch (`launch`, `settle`) or a saved body at rest (`adopt_saved`) joins the
 //! scene at the next step as its `kinds` body; poses go back into `Transform`.
 
-use std::collections::HashMap;
-use std::path::Path;
-
 use bevy_ecs::prelude::*;
 use rsf_physics::quat;
 
@@ -15,45 +12,6 @@ use crate::entity::saved::Restored;
 use crate::item_physics::ItemBody;
 use crate::item_physics::net_position::{self, PositionTick};
 use crate::math::unity::euler_angles;
-
-/// `itemid` → world model prefab ids from `minStackSize` up: items.json's `worldModelPrefab`
-/// (from `i32::MIN`), then each `worldModelOverrides` entry, through stringpool.json (world
-/// models are not entity prefabs, so `Prefabs` lacks them). Key `GENERIC`: the fallback,
-/// generic_world.prefab.
-pub fn item_models(truth: &Path) -> Result<HashMap<i32, Vec<(i32, u32)>>, String> {
-    let read = |name: &str| {
-        let p = truth.join(name);
-        std::fs::read_to_string(&p).map_err(|e| format!("{}: {e}", p.display()))
-    };
-    let pool = rsf_physics::library::read_stringpool(&read("stringpool.json")?).map_err(|e| e.to_string())?;
-    let by_path: HashMap<&str, u32> = pool.iter().map(|(id, p)| (p.as_str(), *id)).collect();
-    let list: Vec<serde_json::Value> = serde_json::from_str(&read("items.json")?).map_err(|e| format!("items.json: {e}"))?;
-    let generic = by_path.get(crate::entity::world_item::GENERIC_WORLD_PREFAB).map(|&id| (GENERIC, vec![(i32::MIN, id)]));
-    Ok(list
-        .iter()
-        .filter_map(|i| {
-            let id = i.get("itemid")?.as_i64()? as i32;
-            let path = i.get("worldModelPrefab")?.as_str()?;
-            let mut models = vec![(i32::MIN, *by_path.get(path)?)];
-            for o in i.get("worldModelOverrides").and_then(|o| o.as_array()).into_iter().flatten() {
-                let min = o.get("minStackSize")?.as_i64()? as i32;
-                models.push((min, *by_path.get(o.get("worldModel")?.as_str()?)?));
-            }
-            Some((id, models))
-        })
-        .chain(generic)
-        .collect())
-}
-
-/// port: ItemDefinition.GetWorldModel — of `item_models`' list, the last whose size `amount`
-/// reaches.
-#[crate::probe::hit]
-pub fn world_model(models: &[(i32, u32)], amount: i32) -> Option<u32> {
-    models.iter().rev().find(|&&(min, _)| amount >= min).map(|&(_, id)| id)
-}
-
-/// `item_models` key of the fallback model (no item has id 0).
-pub const GENERIC: i32 = 0;
 
 /// A launch (`item_physics::launch_spinning`, `settle`) in PhysX mode: the body joins at the next step.
 pub fn launch_spinning(world: &mut World, e: Entity, v: rsf_physics::Vec3, w: rsf_physics::Vec3) {
@@ -90,10 +48,16 @@ pub fn adopt_saved(world: &mut World) {
 /// A body waiting to join: entity, its kind, velocity, angular velocity, asleep, position, rotation.
 type Pending = (Entity, Kind, [f32; 3], [f32; 3], bool, [f32; 3], rsf_physics::Quat);
 
-fn add(s: &mut Scene, (_, kind, v, w, asleep, p, r): Pending, rid: Option<u32>) -> Result<u32, String> {
-    let built = kinds::build(s, kind, p, [r.x, r.y, r.z, r.w], v, w)?;
+fn add(s: &mut Scene, (_, kind, v, w, asleep, p, r): Pending, kids: &[super::boat::ChildPart], rid: Option<u32>) -> Result<u32, String> {
+    let built = kinds::build(s, kind, kids, p, [r.x, r.y, r.z, r.w], v, w)?;
     super::ids::force(&mut s.world, rid);
-    let id = s.world.add_dynamic([p[0], p[1], p[2], r.x, r.y, r.z, r.w], &built.shapes, &built.body)?;
+    let id = s.world.add_dynamic_synced([p[0], p[1], p[2], r.x, r.y, r.z, r.w], &built.shapes(), &built.body, &built.sync)?;
+    if built.lock != 0 {
+        s.world.set_lock_flags(id, built.lock);
+    }
+    if built.reports {
+        s.world.set_reports(id);
+    }
     if asleep {
         s.world.sleep(id);
     }
@@ -132,9 +96,15 @@ pub fn add_pending(world: &mut World, now: f32) {
             tracing::debug!(target: "physx_trace", "add uid {uid} {kind:?} at {p:?} q {:?} v {v:?} w {w:?} asleep {asleep} tracked {tracked}", pend.6);
         }
         let rid = super::ids::vanilla(world, e);
-        let Some(added) = world.get_non_send_mut::<Scene>().map(|mut s| add(&mut s, pend, rid)) else { return };
+        let kids = if matches!(kind, Kind::Boat { .. }) { super::boat::child_parts(world, e) } else { Vec::new() };
+        let Some(added) = world.get_non_send_mut::<Scene>().map(|mut s| add(&mut s, pend, &kids, rid)) else { return };
         match added {
             Ok(id) => {
+                if tracing::enabled!(target: "physx_trace", tracing::Level::DEBUG)
+                    && let Some(s) = world.get_non_send::<Scene>()
+                {
+                    tracing::debug!(target: "physx_trace", "added body {id} rid {:?}", s.world.rigid_id(id, false));
+                }
                 if let Some(dv) = world.entity_mut(e).take::<crate::item_physics::VelocityChange>()
                     && let Some(mut s) = world.get_non_send_mut::<Scene>()
                 {
@@ -154,17 +124,23 @@ pub fn add_pending(world: &mut World, now: f32) {
     }
 }
 
-/// Bodies whose entity was killed, picked up or emptied leave the scene.
+/// Bodies whose entity was killed, picked up or emptied leave the scene; one still alive (a boat
+/// parented: `SetToKinematic`) loses its `PhysxBody`, so its colliders become an actor again.
 pub fn remove_gone(world: &mut World) {
     let Some(live) = world.get_non_send_mut::<Scene>().map(|mut s| std::mem::take(&mut s.bodies)) else { return };
     let mut q = world.query::<(Entity, &PhysxBody)>();
-    let kept: Vec<u32> = q
-        .iter(world)
-        .filter_map(|(e, b)| match *b {
-            PhysxBody::Live { id, .. } => kinds::kind(world, e).map(|_| id),
-            _ => None,
-        })
-        .collect();
+    let (mut kept, mut left) = (Vec::new(), Vec::new());
+    for (e, b) in q.iter(world) {
+        if let PhysxBody::Live { id, .. } = *b {
+            match kinds::kind(world, e) {
+                Some(_) => kept.push(id),
+                None => left.push(e),
+            }
+        }
+    }
+    for e in left {
+        world.entity_mut(e).remove::<PhysxBody>();
+    }
     let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
     for id in live.into_iter().filter(|id| !kept.contains(id)) {
         s.world.remove_dynamic(id);
@@ -197,17 +173,22 @@ pub fn write_back(world: &mut World, now: f32) {
         }
         let pos = crate::math::Vec3::new(st.p[0], st.p[1], st.p[2]);
         let rot: crate::math::Vec3 = euler_angles(quat(st.q[0], st.q[1], st.q[2], st.q[3])).into();
+        let mut changed = false;
         if let Some(mut tf) = world.get_mut::<Transform>(e)
             && (tf.position != pos || tf.rotation != rot)
         {
             tf.position = pos;
             tf.rotation = rot;
             moved.push(e);
+            changed = true;
             if let Some(mut tick) = world.get_mut::<PositionTick>(e) {
                 tick.changed = true;
             }
         }
         world.entity_mut(e).insert(PhysxBody::Live { id, asleep });
+        if super::thrown::after_step(world, e, &st, changed, asleep && !was_asleep) || super::boat::after_step(world, e, st.p, asleep && !was_asleep) {
+            continue;
+        }
         super::reference::record(world, e, st.p);
         if asleep && !was_asleep {
             super::reference::report(world, e, now, &st);

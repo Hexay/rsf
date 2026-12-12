@@ -46,8 +46,7 @@ pub fn sink_and_destroy(world: &mut World, pile: Entity, group: &[Entity]) {
     world.get_resource_or_insert_with(Sinking::default).0.push((at, pile));
 }
 
-/// port: JunkPile.KillMe — the piles whose 22 s are up.
-#[crate::probe::hit]
+/// `KillMe` of the piles whose 22 s are up.
 pub fn tick(world: &mut World, now: f32) {
     let Some(mut s) = world.get_resource_mut::<Sinking>() else { return };
     if s.0.is_empty() {
@@ -57,7 +56,13 @@ pub fn tick(world: &mut World, now: f32) {
     s.0.retain(|(t, _)| *t > now);
     for e in due {
         if world.get_entity(e).is_ok() {
-            kill::kill(world, e);
+            kill_me(world, e);
         }
     }
+}
+
+/// port: JunkPile.KillMe
+#[crate::probe::hit]
+fn kill_me(world: &mut World, pile: Entity) {
+    kill::kill(world, pile);
 }

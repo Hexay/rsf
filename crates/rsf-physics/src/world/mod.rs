@@ -4,6 +4,7 @@
 mod box_cast;
 mod build;
 mod dynamic;
+mod map_entities;
 mod filter;
 mod ignores;
 mod margin;
@@ -18,13 +19,14 @@ pub use build::{MapBuild, MapPlacement, map_placements};
 pub use dynamic::DynamicHandle;
 pub use filter::QueryFilter;
 pub use owners::OwnersCache;
-pub use pruner::{StaticTree, TreeStats};
+pub use pruner::{EntityStats, StaticTree, TreeStats};
 pub use query::Visit;
 
 use std::sync::{PoisonError, RwLock, RwLockReadGuard};
 
 use crate::bvh::Bvh;
 use crate::layers::{self, Layer};
+use crate::math::px_bounds::PxShape;
 use crate::math::{Aabb, Vec3};
 use crate::shape::{Collider, Geom, Owner};
 use crate::terrain::Terrain;
@@ -70,15 +72,18 @@ pub struct PhysicsWorld {
     /// The layers any static is on: a query masking all of them out skips the static BVH.
     static_layers: i32,
     static_bvh: Bvh,
-    /// Vanilla's static pruner tree: casts visit terrain and statics in its order (`pruner`).
+    /// Vanilla's static pruner tree as dumped; queries walk the `DynamicSet`'s copy, which holds our entity colliders.
     static_tree: Option<StaticTree>,
     /// `Collider.excludeLayers` of the statics that have any, by index.
     static_excludes: std::collections::HashMap<u32, i32>,
     ignores: ignores::TerrainIgnores,
     prevent: prevent::PreventVolumes,
     triggers: triggers::Triggers,
+    map_entities: map_entities::MapEntities,
     dynamic: RwLock<DynamicSet>,
     ocean: Option<crate::water::Ocean>,
+    /// `GamePhysics::outer_bounds` for every `GamePhysics::new` on this world.
+    pub outer_bounds: Option<Aabb>,
     queries: std::sync::atomic::AtomicU64,
     /// Unique per world in the process (`OwnersCache` keys).
     id: u64,
@@ -108,8 +113,10 @@ impl PhysicsWorld {
             ignores: ignores::TerrainIgnores::new(Vec::new()),
             prevent: Default::default(),
             triggers: Default::default(),
+            map_entities: Default::default(),
             dynamic: RwLock::default(),
             ocean: None,
+            outer_bounds: None,
             queries: Default::default(),
             id: dynamic::next_stamp(),
         }
@@ -120,18 +127,20 @@ impl PhysicsWorld {
     pub fn set_static_tree(&mut self, dump: &str) -> Result<TreeStats, String> {
         let (tree, stats) = StaticTree::parse(dump, &self.statics)?;
         self.static_tree = Some(tree);
+        self.write_dynamic(|set| set.set_static_tree(self.static_tree.clone()));
         Ok(stats)
     }
 
     pub fn clear_static_tree(&mut self) {
         self.static_tree = None;
+        self.write_dynamic(|set| set.set_static_tree(None));
     }
 
     pub fn set_ocean(&mut self, ocean: Option<crate::water::Ocean>) {
         self.ocean = ocean;
     }
 
-    /// port: WaterSystem.Trace — the calm sea's hit point (`water::Ocean::trace`); `None` without
+    /// port: WaterSystem.Trace(Ray,Vector3,float) — the calm sea's hit point (`water::Ocean::trace`); `None` without
     /// a terrain or the map's topology.
     pub fn water_trace(&self, origin: Vec3, direction: Vec3, max_distance: f32) -> Option<Vec3> {
         self.ocean.as_ref()?.trace(self.terrain.as_ref()?, origin, direction, max_distance)
@@ -146,7 +155,7 @@ impl PhysicsWorld {
         self.ignores.len()
     }
 
-    /// port: TerrainCollision.GetIgnore(pos, radius) — inside a terrain-ignore volume, where the
+    /// port: TerrainCollision.GetIgnore(Vector3,float) — at `pos`, `radius`: inside a terrain-ignore volume, where the
     /// terrain collider does not collide.
     pub fn terrain_ignored(&self, pos: Vec3, radius: f32) -> bool {
         self.ignores.touches(pos, radius)
@@ -186,6 +195,14 @@ impl PhysicsWorld {
         &self.statics
     }
 
+    /// An entity collider's world AABB, if it still exists (names the part behind a log line).
+    pub fn dynamic_bounds(&self, collider: ColliderRef) -> Option<Aabb> {
+        match collider {
+            ColliderRef::Dynamic(h) => self.read_dynamic().get(h).map(|c| c.geom.aabb()),
+            _ => None,
+        }
+    }
+
     /// The layer and owner behind a reference, if it still exists.
     pub fn describe(&self, collider: ColliderRef) -> Option<(Layer, Owner)> {
         match collider {
@@ -198,12 +215,28 @@ impl PhysicsWorld {
     }
 
     pub fn add_dynamic(&self, collider: Collider) -> DynamicHandle {
-        self.write_dynamic(|set| set.insert(collider))
+        self.write_dynamic(|set| set.insert(collider, false))
     }
 
-    /// Moves (or reshapes) a dynamic collider. `false` if the handle is stale.
-    pub fn set_dynamic_geom(&self, handle: DynamicHandle, geom: Geom) -> bool {
-        self.write_dynamic(|set| set.set_geom(handle, geom))
+    /// [`Self::add_dynamic`] for a collider on a Rigidbody: it sits in the dynamic pruner, after
+    /// every static in a query's order and moved by `set_dynamic_geom` as PhysX's `markForUpdate`.
+    pub fn add_dynamic_body(&self, collider: Collider) -> DynamicHandle {
+        self.write_dynamic(|set| set.insert(collider, true))
+    }
+
+    /// Whether a dynamic collider sits in the dynamic pruner (`add_dynamic_body`).
+    pub fn on_body(&self, handle: DynamicHandle) -> bool {
+        self.read_dynamic().on_body(handle)
+    }
+
+    /// PhysX:SceneQueryManager.afterSync's dynamic-pruner part: once per simulation step.
+    pub fn dynamic_after_sync(&self) {
+        self.write_dynamic(DynamicSet::after_sync);
+    }
+
+    /// Moves (or reshapes) a dynamic collider; `px` replaces its `Collider::px`. `false` if the handle is stale.
+    pub fn set_dynamic_geom(&self, handle: DynamicHandle, geom: Geom, px: Option<PxShape>) -> bool {
+        self.write_dynamic(|set| set.set_geom(handle, geom, px))
     }
 
     pub fn remove_dynamic(&self, handle: DynamicHandle) -> Option<Collider> {
@@ -213,7 +246,15 @@ impl PhysicsWorld {
     /// Drops every dynamic collider. Sims share a loaded world through an `Arc`, so one sim
     /// after another in a process (tools/fuzz) must start from none.
     pub fn clear_dynamics(&self) {
-        self.write_dynamic(|set| *set = DynamicSet::default());
+        self.write_dynamic(|set| {
+            *set = DynamicSet::default();
+            set.set_static_tree(self.static_tree.clone());
+        });
+    }
+
+    /// How entity colliders joined the static pruner tree so far (`None`: no tree).
+    pub fn static_tree_entities(&self) -> Option<EntityStats> {
+        self.read_dynamic().static_tree().map(|t| t.entities)
     }
 
     pub fn dynamic_count(&self) -> usize {

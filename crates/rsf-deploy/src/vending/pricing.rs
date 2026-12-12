@@ -30,16 +30,7 @@ pub fn interval_seconds(cfg: &PricingConfig) -> f32 {
     clamp(cfg.frequency_hours, 0.5, 72.0) * 60.0 * 60.0
 }
 
-/// `Mathf.Clamp(float)`: min first, so an inverted range yields `min` (no panic, as f32::clamp would).
-pub(crate) fn clamp(v: f32, min: f32, max: f32) -> f32 {
-    if v < min {
-        min
-    } else if v > max {
-        max
-    } else {
-        v
-    }
-}
+pub(crate) use rsf_unity::mathf::clamp;
 
 /// `NPCVendingMachine.SalesData`.
 #[derive(Debug, Clone, Copy, PartialEq)]

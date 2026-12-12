@@ -21,11 +21,11 @@ console = false
 "window.sav" = "63ca71caf33f438ab05fc47170542bc0bf17c7557fefe297e560b5a136169389"
 
 [expect]
-max_differ = 42
+max_differ = 44
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 212
-max_state_diffs = 945
+max_unequal_probes = 2
+max_state_diffs = 808
 absent = [
     "ConsoleCommand extra rpc cl_playadditivemontage @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -140,9 +140,15 @@ absent = [
     "ConsoleCommand missing spawn ridablehorse @ -: -",
     "rpc onprojectileupdate extra destroy calfmale @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc sv_requestfile missing destroy calfmale @ advendcalendar.deployed: -",
+    "ConsoleCommand extra spawn slotmachinestorage @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
+    "ConsoleCommand missing rpc cl_updatenearest @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
+    "rpc itemcmd extra rpc updateditemcontainer @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
+    "rpc sv_requestfile missing spawn pooltable.mountable @ homing_missile_launcher.entity: -",
+    "rpc doimmediatedemolish missing destroy sheep.corpse @ drone.storage: -",
 ]
 causes = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: bite # → #: target not spawned",
     "ConsoleCommand extra spawn slotmachinestorage @ -: -",
@@ -155,7 +161,6 @@ causes = [
     "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: AntiHack ProjectileHack: Missing ID (#)",
     "rpc consume missing rpc updateditemcontainer @ food_pie_generic.entity: DoDemolish rejected: CanDemolish",
-    "rpc doimmediatedemolish missing destroy sheep.corpse @ drone.storage: -",
     "rpc doplace missing effect handcuffs-break @ building_planner.entity: RPC_StartClimb: not mounted",
     "rpc itemcmd extra rpc updateditemcontainer @ -: -",
     "rpc itemcmd missing destroy calfmale @ -: -",
@@ -170,16 +175,20 @@ causes = [
     "rpc rpc_takelock missing destroy calfmale @ lock.code.a.pilot: -",
     "rpc rpc_takelock missing rpc updateditemcontainer @ lock.code: -",
     "rpc rpc_wantsmount extra destroy calfmale @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount extra effect decal_bullet_flesh_entry_01 @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc rpc_triggeralarm @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_cancelgesture missing effect handcuffs-break @ -: -",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc sv_requestfile missing rpc updateditemcontainer @ slotmachine: -",
     "rpc sv_requestfile missing spawn building_planner.entity @ handcuffs.entity: -",
-    "rpc sv_requestfile missing spawn pooltable.mountable @ homing_missile_launcher.entity: -",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc togglefiremode extra effect decal_bullet_flesh_entry_01 @ homing_missile_launcher.entity: -",
+    "rpc useother extra effect decal_bullet_flesh_entry_01 @ honeybandage.entity: player hurt: # type # health # [player #]",
 ]
 accepted = [
     "gun capsule sweep: mountAnchor now equals vanilla more often; residual aimDir ulps spread over more probe fields — let through: probes≠ 1720>1504",
     "IsSeatClipping now probed under mount pins: exposes vanilla-only CheckSeatsForClipping/refused-mount calls (unported), previously unprobed — let through: probes≠ 468>467",
     "its 1034 came with the native placement eulerAngles, now dropped (handover Open 2) — let through: state≠ 1035>1034",
+    "action rows identical to master; label lost because uid 39446 is now lock.code as vanilla (vanilla 42.151, ours 42.854; master gave it a sack at 39.69); probes≠ 212→2, state≠ 934→814 [fix-subs6] — let through: cause back: ConsoleCommand extra spawn slotmachinestorage @ -: -",
+    "differ 44, state≠ 811 (was 40, 810); restored bandit sentries now run (were inert): extra flesh-hit effects and 1 bear corpse, wall-clock residual; owner fix-snapqueue [fix-sentrywake] — let through: differ 44>40; state≠ 811>810",
 ]

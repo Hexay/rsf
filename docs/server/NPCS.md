@@ -28,7 +28,7 @@ snapshots carry vanilla's wear: `snaps`), `HumanNPC` mounting.
 
 ## Live brains (`npc/brain/`, `+rsf.npc.live 1`)
 
-Off by default: replays keep puppeting NPCs. With the flag, every NPC whose prefab truth
+Off by default: replays keep puppeting NPCs. Det runs turn it on (docs/net/replay/DET.md § Pin and run). With the flag, every NPC whose prefab truth
 `npcs.json` covers (`+rsf.npcs <file>`, default the truth dir's; designs from
 `+rsf.npc.designs <cfg/ai>`, default beside `+rsf.rustnative`'s install; navmesh `+rsf.navmesh`)
 gets a `NpcBrain` at its first frame, spawn-group NPCs the frame they spawn (`attach_spawned`,
@@ -106,6 +106,18 @@ only the dump count. The harness runs the start invokes and the spawn-group tick
 spawn-group NPCs (tunnel/underwater dwellers, scarecrows) pair up too. Scenario `Hurt`,
 `_health` and `EndSleeping` on NPCs/players: `npc/scenario.rs`.
 
+### Player world check
+
+`task player:world` (`tests/player_world.rs`): data/scenarios/player-world.txt on ours vs vanilla's
+det run `out/vectors/playerw1` (capture command in the scenario's header). Connectionless
+scenario players, driven by frame-locked scenario steps (`rsf.call`, `rsf.give`, `rsf.input`), so a
+player-side clock can be judged under lockstep. Regress replays and the vector bench can't show
+this: their `Time.time` is SimTime. Compares every `rsf.call` reply and each `rsf.dumpplayer` line
+(tools/tap `ScenarioPlayers.cs`, ours `scenario/player.rs`). The clock fields are raw: a field on
+the wrong domain prints its gap, either the boot frames (SimTime vs `Time.time`) or ~3600 s
+(`realtimeSinceStartup`/`unscaledTime` = DetClock's). To add a site, put its call/field on both
+sides and re-capture.
+
 ### Mine dungeon and group spawns
 
 The portal mine dungeon (`minedungeon.prefab`, a `ProceduralDynamicDungeon`) instantiates its
@@ -126,7 +138,7 @@ Comparing a fresh 1000/12345 boot (cached `.map`) with vanilla's det-mode boot: 
 draws come from `Random.InitState(1)` at StartServer, which ours can't reproduce, so the draws that
 pick ids and state are pinned. Vanilla records the extra sites with
 `RSF_TAP_RAND_SITES=NPCPlayer.EquipLoadout,BasePlayer.StartHealth,DensitySpawnPopulation.SubFill`
-(docs/net/TAP.md). `replay bootpins <vanilla dir> <pins.json> [sites]` turns its rand.jsonl into a
+(docs/net/TAP-CLOCKS.md). `replay bootpins <vanilla dir> <pins.json> [sites]` turns its rand.jsonl into a
 draws-only pins file (outermost calls, untagged). Ours runs with `+rsf.pins <pins.json>`; a
 recording with SubFill calls makes the initial fill draw through `populate::rng` (every
 draw inside a SubFill call, the call ended at each `enter`) instead of the seeded spawner stream.
@@ -141,7 +153,7 @@ spawns.json `prefabWeights` (all 1 without it). The static mic stand's speaker o
 pruner order, measured into `data/fresh/mic-chains.toml`. ElevatorStatic shafts of a fresh world
 carry `StaticFloors`/`StaticOwner` (`deployable/elevator/statics.rs`). The minedungeon grid from
 `baseseed` is `spawn_group::dungeon_grid::generate` (checked against a truth layout); wiring it
-into the fresh boot is open (research/npc-handover.md § fix-npc54).
+into the fresh boot is open (fix-npc54; `git show 92a0f95e8^:research/npc-handover-1.md`).
 
 ## Pins (`rsf.pins` → `npcs`)
 

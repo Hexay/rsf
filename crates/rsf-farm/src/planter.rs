@@ -2,6 +2,7 @@
 //! growables' water-quality work queue.
 
 use crate::cache::TimeCached;
+use rsf_cast::MonoClamp;
 use crate::growth::fertilize;
 use crate::math::{round_to_int, w};
 use crate::model::{Effect, Env, Farm, Leaf};
@@ -11,6 +12,7 @@ use crate::trace::{int, none, traced};
 /// port: PlanterBox.SetupTimeCaches (PlanterBoxStatic: none) — the rain invoke is the host's
 /// (`InvokeRandomized(CalculateRainFactor, 20, 30, 15)`).
 pub fn setup_time_caches(fm: &mut Farm, p: u64) {
+    crate::trace::mark("PlanterBox.SetupTimeCaches");
     let now = fm.time;
     let pl = fm.pm(p);
     if pl.is_static {
@@ -142,7 +144,7 @@ pub fn calculate_rain_factor(fm: &mut Farm, env: &mut dyn Env, p: u64) {
             let since = fm.time - fm.p(p).last_rain_check;
             let add = round_to_int((w(4.0) * w(rain) * w(since)) as f32);
             let pl = fm.pm(p);
-            pl.soil_saturation = (pl.soil_saturation + add).clamp(0, pl.soil_saturation_max);
+            pl.soil_saturation = (pl.soil_saturation + add).mono_clamp(0, pl.soil_saturation_max);
             refresh_growables(fm, env, p, None);
             fm.effects.push(Effect::Dirty(p));
         }

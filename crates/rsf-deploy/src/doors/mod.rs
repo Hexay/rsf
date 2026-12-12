@@ -3,7 +3,14 @@
 //! `Save` writes. The animator is the engine's: the port decides when `Busy` starts, the server
 //! clears it at the clip's end (docs/server/BASE.md § Doors).
 
+pub mod bounds;
 mod closer;
+pub mod colliders;
+pub mod lifecycle;
+pub mod navgate;
+pub mod navgate_init;
+#[cfg(test)]
+mod navgate_tests;
 pub mod npc_trigger;
 mod open;
 pub mod push;

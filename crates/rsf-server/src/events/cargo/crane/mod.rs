@@ -91,7 +91,7 @@ pub fn all(world: &World) -> Vec<Entity> {
 /// `startForward` (a loaded crane takes its save's: `load`).
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
-    if !super::super::is(world, e, "HarborCraneContainerPickup") || world.get::<Crane>(e).is_some() {
+    if world.get::<Crane>(e).is_some() {
         return;
     }
     let pos = crate::entity::bounds::position(world, e).unwrap_or_default();
@@ -162,7 +162,7 @@ pub fn save(world: &World, e: Entity, info: crate::entity::save::SaveInfo, msg: 
         has_target: m.has_target,
     };
     msg.harbor_crane = Some(Box::new(HarborCrane {
-        time: info.time,
+        time: info.game_time(world),
         depth: c.grab_local.z,
         height: c.grab_local.y,
         max_move_height: c.max_target_height,
@@ -187,7 +187,7 @@ pub fn replenish(world: &mut World, e: Entity) {
 /// random stack on, one container per free unblocked stack slot (at most 50 tries); the queue
 /// reversed.
 #[crate::probe::hit]
-fn replenish_containers(world: &mut World, e: Entity, mut total: i32) {
+fn replenish_containers(world: &mut World, e: Entity, mut total_containers: i32) {
     let Some(mut c) = world.get::<Crane>(e).cloned() else { return };
     for s in &mut c.stacks {
         s.1 = 0;
@@ -200,7 +200,7 @@ fn replenish_containers(world: &mut World, e: Entity, mut total: i32) {
     }
     let mut i = crate::rand::range_int(world, "HarborCraneContainerPickup.ReplenishContainers", 0, count);
     let mut tries = 0;
-    while total > 0 && tries < 50 {
+    while total_containers > 0 && tries < 50 {
         tries += 1;
         i += 1;
         if i >= count {
@@ -209,7 +209,7 @@ fn replenish_containers(world: &mut World, e: Entity, mut total: i32) {
         let (stack, size) = c.stacks[i as usize];
         if let Some(id) = container::spawn_on_stack(world, &stack, size) {
             c.stacks[i as usize].1 += 1;
-            total -= 1;
+            total_containers -= 1;
             c.moves.push(Move { target: id.0, ..Default::default() });
         }
     }

@@ -23,7 +23,7 @@ pub fn anim_hash(name: &str) -> i32 {
 }
 
 impl Host {
-    /// port: WaterLevel.GetWaterDepth(p, waves: false, volumes: false) — `currentDepth` (no
+    /// port: WaterLevel.GetWaterDepth (waves, volumes false) — `currentDepth` (no
     /// `WaterSystem.Collision` ignore volumes). Also stands in for `overallDepth`, which no
     /// covered class reads (waterAvoidance 0).
     #[crate::probe::hit]
@@ -38,17 +38,40 @@ impl Host {
 
     /// `PlayServer`: stops what played, starts the clock, `CL_PlayMontageDelayed`.
     fn play(&mut self, clip: &Clip, speed: f32, pause: bool) -> MontageId {
+        self.play_server(clip, speed, pause, None)
+    }
+
+    /// `PlayServerAndTakeFromPool(rmData)`: `TakeFromPool` at the owner's pose (seeding the
+    /// accumulators), then `PlayServer` (speed 1, pausing). A null `inPlaceAnimation` throws in
+    /// vanilla's `GetAnimHash`; ours plays an empty clip.
+    pub(super) fn play_root_motion_data(&mut self, data: rsf_ai::root_motion::RootMotionData) -> MontageId {
+        let (p, q) = self.parts.agent.as_ref().map_or(self.pose, |a| (a.position, a.rotation));
+        let mut s = rsf_ai::root_motion::PlayServerState::default();
+        s.leave_pool();
+        let clip = data.in_place.clone().unwrap_or(Clip { name: String::new(), length: 0.0 });
+        s.initial_location = p;
+        s.initial_rotation = q;
+        let name = data.name.clone();
+        s.rm = Some(data);
+        s.seed_motion_accumulators(&mut super::host::RmCurves::of(&self.parts.prefab.curves, &name));
+        self.play_server(&clip, 1.0, true, Some(Box::new(s)))
+    }
+
+    fn play_server(&mut self, clip: &Clip, speed: f32, pause: bool, rm: Option<Box<rsf_ai::root_motion::PlayServerState>>) -> MontageId {
         if let Some(c) = self.parts.current.take() {
             self.parts.clips[c].m.playing = false;
+            self.montage_invokes.push(false);
             self.unpause(c);
+            self.sends.push(("CL_StopMontage", Vec::new()));
         }
-        self.parts.clips.push(super::Clip { m: Montage::start(clip.length, speed), pauses: pause });
+        self.parts.clips.push(super::Clip { m: Montage::start(clip.length, speed), pauses: pause, rm });
         let id = self.parts.clips.len() - 1;
         self.parts.current = Some(id);
         self.sends.push(("CL_PlayMontageDelayed", anim_hash(&clip.name).to_le_bytes().to_vec()));
         if pause && let Some(a) = &mut self.parts.agent {
             a.pause();
         }
+        self.montage_invokes.push(true);
         id as MontageId
     }
 }
@@ -60,31 +83,39 @@ impl AnimalEnv for Host {
 
     fn draw_range(&mut self, site: &'static str, min: f32, max: f32) -> f32 {
         match &mut self.forced {
-            Some(g) => g.range(min, max),
+            Some(f) => f.draw(&mut self.rand.0, site, |g| g.range(min, max)),
             None => crate::rand::range(&mut self.rand.0, site, min, max),
         }
     }
 
     fn draw_int(&mut self, site: &'static str, min: i32, max: i32) -> i32 {
         match &mut self.forced {
-            Some(g) => g.range_int(min, max),
+            // an empty range draws nothing, so it opens no pinned call (`rand::range_int_as`)
+            Some(_) if min == max => min,
+            Some(f) => f.draw(&mut self.rand.0, site, |g| g.range_int(min, max)),
             None => crate::rand::range_int(&mut self.rand.0, site, min, max),
         }
     }
 
     fn draw_value(&mut self, site: &'static str) -> f32 {
         match &mut self.forced {
-            Some(g) => g.value(),
+            Some(f) => f.draw(&mut self.rand.0, site, crate::rand::UnityRandom::value),
             None => crate::rand::value(&mut self.rand.0, site),
         }
+    }
+
+    fn recorded(&mut self, site: &'static str) -> bool {
+        crate::rand::recorded(&self.rand.0, site)
     }
 
     fn position(&mut self) -> V3 {
         self.parts.agent.as_ref().map_or(self.pose.0, |a| a.position)
     }
 
+    /// No `Blackboard.Clear`: the basic and critter graphs keep no blackboard.
     fn roam_reset(&mut self) {
         self.parts.senses.clear_target();
+        rsf_ai::fsm::states::generic::roam_heal(self, rsf_ai::fsm::states::generic::HEALS_WHEN_UNDISTURBED);
     }
 
     fn nav_position(&mut self) -> V3 {
@@ -164,6 +195,7 @@ impl AnimalEnv for Host {
         c.m.playing = false;
         if self.parts.current == Some(id) {
             self.parts.current = None;
+            self.montage_invokes.push(false);
             self.unpause(id);
             if interrupt {
                 self.sends.push(("CL_StopMontage", Vec::new()));
@@ -191,6 +223,7 @@ impl AnimalEnv for Host {
     fn invoke_bite(&mut self, delay: Option<f32>) {
         match delay {
             Some(d) => self.parts.bite_at = Some(self.now + f64::from(d)),
+            // TODO(exact): vanilla's DoDamage() is inline here (State_AnimalBite.cs:104); unreached: research/ai/gen2fsm.md § Item (c)
             None => self.bite_now = true,
         }
     }

@@ -6,22 +6,19 @@
 use bevy_ecs::prelude::*;
 
 use super::hurt_contents::Contents;
+use super::hurt_tick::tick;
 use super::hurt_volume::{collider_on, hosts, hurt_prefab, occupants, speed_gated, triggers};
-use super::track::Track;
-use crate::combat::effects::impact_effect;
-use crate::combat::hit::HitInfo;
-use crate::entity::bounds::rotation_of;
-use crate::entity::{Networkable, Transform};
+use crate::entity::Networkable;
 use crate::sim::SimTime;
-use crate::truth::StringPool;
 use crate::truth::vehicle_parts::HurtTrigger;
 
-/// Per trigger of the entity: the occupants' entry times and the repeating `OnTick`'s next run.
+/// Per trigger of the entity: the occupants' entry times and the repeating `OnTick`'s next run;
+/// then its HurtEx / Movement records' ([`super::hurt_ex`]).
 #[derive(Component, Debug, Default)]
-pub struct HurtState(Vec<TriggerState>);
+pub struct HurtState(pub(super) Vec<TriggerState>, pub(super) Vec<super::hurt_ex::Slot>);
 
 #[derive(Debug, Default, Clone)]
-struct TriggerState {
+pub(super) struct TriggerState {
     entered: Contents,
     /// Inside but refused by a plugin's OnEntityEnter.
     refused: Vec<Entity>,
@@ -37,7 +34,7 @@ fn put_state(world: &mut World, host: Entity, state: Vec<TriggerState>) {
     if let Some(mut s) = world.get_mut::<HurtState>(host) {
         s.0 = state;
     } else if world.get_entity(host).is_ok() {
-        world.entity_mut(host).insert(HurtState(state));
+        world.entity_mut(host).insert(HurtState(state, Vec::new()));
     }
 }
 
@@ -88,10 +85,10 @@ pub(crate) fn physics_stepped(world: &World) -> bool {
 /// port: TriggerBase.OnEntityEnter (each physics step) + OnObjects/OnEmpty. The `OnTick`
 /// invokes they start run later in the frame ([`ticks`]). Runs before the frame's messages: a car
 /// spawned in a step's frame is entered at the next step (phase-terrainslice-s1).
-/// port: TriggerBase.Leave
+/// port: TriggerBase.OnEntityLeave
 #[crate::probe::hit]
 pub fn frame(world: &mut World) {
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::determinism::start::time(world);
     if !physics_step_due(world) {
         return;
     }
@@ -101,6 +98,11 @@ pub fn frame(world: &mut World) {
     for (_, host) in hosts(world) {
         let mut state = world.get_mut::<HurtState>(host).map(|mut s| std::mem::take(&mut s.0)).unwrap_or_default();
         let list = triggers(world, host);
+        for suffix in ["FrontTrigger", "RearTrigger"] {
+            if let Some((_, on)) = list.iter().find(|(t, _)| t.path.ends_with(suffix) && speed_gated(world, host, t)) {
+                super::car_body_detach::hurt_trigger(world, host, suffix == "FrontTrigger", *on);
+            }
+        }
         state.resize(list.len(), TriggerState::default());
         for ((t, on), st) in list.iter().zip(state.iter_mut()) {
             let first = if st.stepped { now } else { f32::NEG_INFINITY };
@@ -147,11 +149,11 @@ pub fn frame(world: &mut World) {
 /// the player left drop it, newly overlapped ones take it at once (a teleport onto a heli whose kill
 /// triggers are on dies in that frame's `OnTick`).
 #[crate::probe::hit]
-pub fn force_update(world: &mut World, player: Entity) {
+pub fn force_update(world: &mut World, player: Entity, enter: bool, exit: bool) {
     if !collider_on(world, player) {
         return;
     }
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::determinism::start::time(world);
     for (_, host) in hosts(world) {
         let mut state = world.get_mut::<HurtState>(host).map(|mut s| std::mem::take(&mut s.0)).unwrap_or_default();
         let list = triggers(world, host);
@@ -159,9 +161,9 @@ pub fn force_update(world: &mut World, player: Entity) {
         for ((t, on), st) in list.iter().zip(state.iter_mut()) {
             let inside = *on && occupants(world, host, t).contains(&player);
             let was = st.entered.contains(player);
-            if was && !inside {
+            if was && !inside && exit {
                 st.entered.retain(|p| p != player);
-            } else if inside && !was && !st.refused.contains(&player) {
+            } else if enter && inside && !was && !st.refused.contains(&player) {
                 let contents: Vec<Entity> = st.entered.iter().map(|(p, _)| p).collect();
                 let mut refused = Vec::new();
                 let kind = crate::plugins::trigger_hooks::TriggerKind::HurtNotChild;
@@ -181,6 +183,8 @@ pub fn force_update(world: &mut World, player: Entity) {
 /// sleeper is not hurt; waking re-enters, restarting `DamageDelay`).
 #[crate::probe::hit]
 pub fn remove_from_triggers(world: &mut World, player: Entity) {
+    super::hurt_ex::remove_from_triggers(world, player);
+    crate::world::monument_ladders::remove_from_triggers(world, player);
     let Some(mut q) = world.try_query::<&mut HurtState>() else { return };
     for mut s in q.iter_mut(world) {
         for st in s.0.iter_mut() {
@@ -199,7 +203,7 @@ pub fn ticks(world: &mut World) {
     if crate::clocks::grid::between_frames(world) {
         return;
     }
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::determinism::start::time(world);
     for (_, host) in hosts(world) {
         let Some(mut state) = world.get_mut::<HurtState>(host).map(|mut s| std::mem::take(&mut s.0)) else { continue };
         let count = hurt_prefab(world, host).map_or(0, |p| p.components.hurt_triggers.len());
@@ -237,69 +241,5 @@ pub fn in_hurt_trigger(world: &World, player: Entity) -> bool {
         return true;
     }
     let Some(mut q) = world.try_query::<&HurtState>() else { return false };
-    q.iter(world).any(|s| s.0.iter().any(|st| st.entered.contains(player)))
-}
-
-/// port: TriggerHurtNotChild.IsInterested + the OnTick body for one occupant.
-#[crate::probe::hit]
-fn tick(world: &mut World, host: Entity, t: &HurtTrigger, player: Entity, entered: f32, now: f32) {
-    let mounted_here = world
-        .get::<super::Mounted>(player)
-        .is_some_and(|m| super::vehicle_of(world, m.seat) == Some(host) || m.root == host);
-    let mounted_any = world.get::<super::Mounted>(player).is_some();
-    if (t.has_source && (mounted_here || crate::children::has_entity_in_parents(world, player, host))) || (t.ignore_all_vehicle_mounted && mounted_any) {
-        return;
-    }
-    if t.damage_delay > 0.0 && entered + t.damage_delay > now {
-        return;
-    }
-    // A player stands upright: its up is world up.
-    let y = rsf_physics::v3(0.0, 1.0, 0.0);
-    let up = rotation_of(world, host).mul_native(t.rotation).rotate(y);
-    let player_type = world.get::<crate::entity::player::Player>(player).is_some();
-    let own_up = if player_type { y } else { rotation_of(world, player).rotate(y) };
-    if t.require_up_axis && up.dot(own_up) < 0.0 {
-        return;
-    }
-    let mut amount = t.damage_per_second / t.tick_rate;
-    // `IHurtTriggerUser` (the multiplier, the driver as initiator): ground vehicles and horses
-    // (hunt-12 s30: a standing horse's front trigger hurt for 0).
-    let user = t.has_source && super::prefab(world, host).is_some_and(|p| p.is("GroundVehicle") || p.is("RidableHorse"));
-    if t.use_source_multiplier && user {
-        amount *= speed(world, host).abs();
-    }
-    if super::hurt_volume::is_npc(world, player) {
-        amount *= t.npc_multiplier;
-    }
-    let Some(pos) = world.get::<Transform>(player).map(|tf| rsf_physics::Vec3::from(tf.position)) else { return };
-    let at = pos + y;
-    // `item is BasePlayer || item is BaseNpc`: a Gen2 animal (`BaseNPC2`) hits no material.
-    let flesh_hit = player_type || crate::npc::is(world, player) || super::prefab(world, player).is_some_and(|p| p.is("BaseNpc"));
-    let flesh = if flesh_hit { world.resource::<StringPool>().get("Flesh") } else { 0 };
-    let initiator = if user { super::base_vehicle::player_damage_initiator(world, host) } else { None };
-    tracing::debug!(
-        "hurt trigger {} of {:?} on player {:?}: {amount}",
-        t.path,
-        world.get::<Networkable>(host).map(|n| n.id.0),
-        world.get::<Networkable>(player).map(|n| n.id.0)
-    );
-    let mut info = HitInfo::new_damage(Some(initiator.unwrap_or(host)), player, t.damage_type, amount, at, rsf_physics::Vec3::ZERO);
-    info.hit_position_local = rsf_physics::v3(0.0, 1.0, 0.0);
-    info.hit_normal_world = rsf_physics::v3(0.0, 1.0, 0.0);
-    info.hit_material = flesh;
-    crate::melee::on_attacked(world, player, &mut info);
-    if t.hit_impacts && world.get_entity(player).is_ok() {
-        impact_effect(world, &info, None);
-    }
-}
-
-/// port: GroundVehicle.GetSpeed — the pinned body's velocity along its forward.
-#[crate::probe::hit]
-pub fn speed(world: &World, e: Entity) -> f32 {
-    if let Some(v) = super::track_pins::pinned_speed(world, e) {
-        return v;
-    }
-    let Some(v) = world.get::<Track>(e).and_then(Track::velocity) else { return 0.0 };
-    let fwd = rotation_of(world, e).rotate(rsf_physics::v3(0.0, 0.0, 1.0));
-    v.dot(fwd)
+    q.iter(world).any(|s| s.0.iter().any(|st| st.entered.contains(player)) || s.1.iter().any(|x| x.hurts(player)))
 }

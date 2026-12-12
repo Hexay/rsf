@@ -3,25 +3,20 @@
 # usage: remote-build-host.sh probe | start <id> <dir> <commit> <dirty> <slots> <cargo args…> | wait <id> [new]
 #        | cancel <id>
 # Jobs run detached (setsid nohup) so a dropped ssh never kills a build; files in ~/rsf-build/jobs/<id>.*.
+# Orphans: `wait` holds a shared flock on <id>.attach until its stdin hits EOF (remote-build.sh keeps it open
+# while it lives), and a job with no client attached for RBUILD_ORPHAN_S cancels itself, so a SIGKILLed client,
+# a "job lost" fallback or an unreachable box leaves no build running (2026-11-27: two orphaned replay builds
+# overlapped another build and buildbox stopped answering ssh). Bench locks: tools/remote-host-lib.sh.
 # Exit 74 = unusable (bench lock held, toolchain missing, all slots busy, job lost).
 set -uo pipefail
 self=$(realpath "$0")
 R=$HOME/rsf-build
 J=$R/jobs
-# Other projects' benchmarks hold ~/bench*.lock (flock) while they run: start nothing then, and
-# SIGSTOP a running build until the lock is released.
-benched() {
-  local f d k
-  for f in "$HOME"/bench*.lock; do
-    [ -e "$f" ] || continue
-    d=$(stat -c %d "$f")
-    k=$(printf '%02x:%02x:%s' $((d >> 8)) $((d & 255)) "$(stat -c %i "$f")")
-    awk -v k="$k" '$2 != "->" && $6 == k {f = 1} END {exit !f}' /proc/locks && return 0
-  done
-  return 1
-}
+# a probe arrives on stdin with the lib prepended
+declare -F benched >/dev/null || . "${self%/*}/remote-host-lib.sh"
 export PATH=$HOME/.cargo/bin:$PATH RUSTUP_TOOLCHAIN=1.99.0 CARGO_HOME=$R/.cargo SCCACHE_DIR=$R/sccache \
-  SCCACHE_SERVER_PORT=4227 SCCACHE_CACHE_SIZE=25G
+  SCCACHE_SERVER_PORT=4227 SCCACHE_CACHE_SIZE=25G RSF_RUSTC_SLOT=remote \
+  RSF_REMOTE_HEAVY=$R/heavy.lock RSF_REMOTE_HEAVY_LOG=$J/heavy.log
 mode=${1:-}
 shift
 case $mode in
@@ -32,6 +27,10 @@ probe)
 start)
   id=$1 dir=$(realpath -m "$2") commit=$3 dirty=$4 slots=$5
   shift 5
+  # the host's cap, 1 job: a job peaks near 16 GB (rsf_server rustc 13.7-16.0 GB RSS), two don't fit in
+  # user-1000.slice's MemoryHigh=26G (2026-11-27 livelock) nor the 20 GB agreed for buildbox; a client's
+  # REMOTE_SLOTS can't raise it
+  slots=1
   benched && { echo "bench lock held" >&2; exit 74; }
   mkdir -p "$J"
   cd "$dir" || exit 74
@@ -69,6 +68,15 @@ start)
     flock -n 9 && break
   done
   [ "$i" -le "$slots" ] || { echo "all $slots buildbox slots busy" >&2; exit 74; }
+  # a remote gate without the slot runs at the -j left beside a build (remote-gate-host.sh); the build's reserve
+  # must still leave RBUILD_MEM_MIN_GB
+  g=$HOME/rsf-gate/gate.lock
+  if [ -e "$g" ] && ! flock -n "$g" true; then
+    mem=$(mem_avail_mb)
+    [ "$mem" -ge $(((${BB_BUILD_GB:-16} + ${RBUILD_MEM_MIN_GB:-4}) * 1024)) ] ||
+      { echo "MemAvailable $((mem / 1024)) GB beside the remote gate" >&2; exit 74; }
+  fi
+  : >"$J/$id.attach"
   # the job inherits fds 8 (checkout lock) and 9 (slot)
   RSF_BUILD_COMMIT=$commit RSF_BUILD_DIRTY=$dirty setsid nohup "$self" job "$id" "$@" >"$J/$id.log" 2>&1 </dev/null &
   echo $! >"$J/$id.pid"
@@ -79,29 +87,27 @@ job)
   setsid nice -n 10 cargo "$@" > >(awk -v j="$J/$id.json" '/^\{"reason":/ {print > j; next} {print; fflush()}') 9>&- &
   cpid=$!
   echo "$cpid" >"$J/$id.cpid"
-  ( while sleep 2; do benched && { kill -STOP -- -"$cpid"; while benched; do sleep 2; done; kill -CONT -- -"$cpid"; }; done ) 9>&- &
+  orphan_watch "$cpid" "$J/$id.attach" remote-build-host 9>&- &
   watch=$!
   wait "$cpid"
   rc=$?
-  kill "$watch"
+  kill "$watch" 2>/dev/null
   wait
-  grep -o '"executable":"[^"]*"' "$J/$id.json" 2>/dev/null | sed "s#\"executable\":\"$PWD/target/##; s#\"\$##" >"$J/$id.exe"
+  # the target dir: target/, or crates/<c>/target/ for a crate outside the root workspace (rsf-physx)
+  t=$(grep -o "\"executable\":\"$PWD/[^\"]*\"" "$J/$id.json" 2>/dev/null | head -n 1 |
+    sed -n "s#\"executable\":\"$PWD/\(\(crates/[^/]*/\)\{0,1\}target\)/.*#\1#p")
+  t=${t:-target}
+  grep -o '"executable":"[^"]*"' "$J/$id.json" 2>/dev/null | sed "s#\"executable\":\"$PWD/$t/##; s#\"\$##" >"$J/$id.exe"
   # "<exe> <package dir>" (relative): remote-build.sh runs `cargo test` executables locally from there
-  sed -n "s#.*\"manifest_path\":\"$PWD/\?\([^\"]*\)Cargo.toml\".*\"executable\":\"$PWD/target/\([^\"]*\)\".*#\2 ./\1#p" \
+  sed -n "s#.*\"manifest_path\":\"$PWD/\?\([^\"]*\)Cargo.toml\".*\"executable\":\"$PWD/$t/\([^\"]*\)\".*#\2 ./\1#p" \
     "$J/$id.json" >"$J/$id.man" 2>/dev/null
   # libsteam_api.so stays in steamworks-sys's OUT_DIR; executables load it from beside themselves
   for p in $(sed 's#/.*##' "$J/$id.exe" | sort -u); do
-    ls -t target/"$p"/build/steamworks-sys-*/out/libsteam_api.so 2>/dev/null | head -n 1 | sed 's#^target/##'
+    ls -t "$t/$p"/build/steamworks-sys-*/out/libsteam_api.so 2>/dev/null | head -n 1 | sed "s#^$t/##"
   done >"$J/$id.steam"
   echo "$rc" >"$J/$id.rc"
   ;;
-wait)
-  id=$1
-  pid=$(cat "$J/$id.pid") || exit 74
-  tail -n "$([ "${2:-}" = new ] && echo 0 || echo +1)" -f --pid="$pid" "$J/$id.log"
-  [ -s "$J/$id.rc" ] || exit 74
-  exit "$(cat "$J/$id.rc")"
-  ;;
+wait) attach_wait "$J/$1" "${2:-}" ;;
 cancel)
   kill -TERM -- -"$(cat "$J/$1.cpid")" 2>/dev/null
   ;;

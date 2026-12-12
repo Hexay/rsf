@@ -15,8 +15,7 @@ use crate::net::Outbox;
 use crate::truth::StringPool;
 
 /// port: BaseMountable.RPC_WantsDismount — `HasValidDismountPosition` (ours; a
-/// replay takes the recording's verdict and logs where ours differs).
-/// port: BaseMountable.AttemptDismount
+/// replay takes the recording's verdict and logs where ours differs), then `AttemptDismount`.
 #[crate::probe::hit]
 pub(super) fn rpc_wants_dismount(world: &mut World, player: Entity, seat: Entity) {
     if world.get::<Mounted>(player).is_none_or(|m| m.seat != seat) {
@@ -41,7 +40,32 @@ pub(super) fn rpc_wants_dismount(world: &mut World, player: Entity, seat: Entity
         }
         Outcome::Unpinned => None,
     };
-    dismount_player(world, player, seat, res);
+    attempt_dismount(world, player, seat, res);
+}
+
+/// port: BaseMountable.AttemptDismount — not while transferring, both the seat and its vehicle
+/// parent allow it, then `DismountPlayer` (the caller checked `player == _mounted`).
+#[crate::probe::hit]
+fn attempt_dismount(world: &mut World, player: Entity, seat: Entity, pinned: Option<Vec3>) -> bool {
+    if crate::entity::flags_port::is_transferring(world, seat) {
+        return false;
+    }
+    let parent = crate::children::parent_of(world, seat).filter(|&p| super::prefab(world, p).is_some_and(|i| i.is("BaseVehicle")));
+    if !allows_player_dismount(world, seat, player) || parent.is_some_and(|v| !allows_player_dismount(world, v, player)) {
+        return false;
+    }
+    dismount_player(world, player, seat, pinned);
+    true
+}
+
+/// `AllowPlayerInstigatedDismount` (virtual): BaseRagdoll's is false. TODO(exact): Parachute's
+/// (`mountTime < 1.5` → false) is not ported: it allows.
+fn allows_player_dismount(world: &World, e: Entity, player: Entity) -> bool {
+    if super::prefab(world, e).is_some_and(|i| i.is("BaseRagdoll")) {
+        return false;
+    }
+    let overridden = super::prefab(world, e).is_some_and(|i| i.is("Parachute"));
+    overridden || super::mountable_port::allow_player_instigated_dismount(world, e, player)
 }
 
 /// The dismount point vanilla recorded for this player now; `None` unpinned or unrecorded.
@@ -94,6 +118,10 @@ fn invalid_dismount(world: &mut World, player: Entity, seat: Entity) {
 }
 
 fn leave_seat(world: &mut World, player: Entity, seat: Entity) {
+    if super::base_vehicle::vehicle_parent(world, seat).is_some() {
+        super::base_vehicle::pre_player_dismount();
+    }
+    // TODO(exact): BaseCardGameEntity.PrePlayerDismount (the seat's card back to the player).
     super::engine::attack::pre_player_dismount(world, player, seat);
     world.entity_mut(player).remove::<Mounted>();
     crate::entity::colliders::refresh_player_collider(world, player);
@@ -121,7 +149,7 @@ pub fn on_start_sleeping(world: &mut World, player: Entity) {
     }
 }
 
-/// port: DismountPlayer's `GetDismountPosition(player, out res) && Distance(res) <= 10`: ours;
+/// port: BaseMountable.DismountPlayer(BasePlayer,bool) — its `GetDismountPosition(player, out res) && Distance(res) <= 10`: ours;
 /// in a replay, vanilla's recorded point (`pinned`) — see [`resolve`]. `None`: the kill branch.
 #[crate::probe::hit]
 fn dismount_point(world: &mut World, player: Entity, seat: Entity, pinned: Option<Vec3>) -> Option<Vec3> {
@@ -155,7 +183,7 @@ fn resolve(world: &mut World, seat: Entity, ours: Option<Vec3>, vanilla: Vec3) -
 /// The recorded point's precision: snapshot positions and a vehicle's pinned pose drift by mm.
 const SAME_POINT: f32 = 0.05;
 
-/// port: DismountPlayer's `TestNoClipping(res, res, overlapVehicleLayer)` →
+/// port: BaseMountable.DismountPlayer(BasePlayer,bool) — its `TestNoClipping(res, res, overlapVehicleLayer)` →
 /// `PauseVehicleNoClipDetection(5)`, then `BasePlayer.DismountObject`'s speed and tick-distance
 /// pauses: the client's ticks from before it saw the dismount must not be judged.
 #[crate::probe::hit]
@@ -233,7 +261,9 @@ pub fn dismount_player(world: &mut World, player: Entity, seat: Entity, pinned: 
     super::mount::rider_pose::send_unparented(world, player);
     let Some(res) = dismount_point(world, player, seat, pinned) else {
         invalid_dismount(world, player, seat);
-        return crate::plugins::action_hooks::dismounted(world, seat, player);
+        crate::plugins::action_hooks::dismounted(world, seat, player);
+        super::ragdoll::on_player_dismounted(world, seat, player);
+        return crate::deployable::games::pool_player_dismounted(world, seat, player);
     };
     pause_antihack(world, player, res);
     leave_seat(world, player, seat);
@@ -254,4 +284,7 @@ pub fn dismount_player(world: &mut World, player: Entity, seat: Entity, pinned: 
     update_mount_flags(world, seat);
     world.entity_mut(seat).insert(NetworkDirty);
     crate::plugins::action_hooks::dismounted(world, seat, player);
+    // vanilla's OnPlayerDismounted runs after ForcePositionTo; these overrides kill the seat
+    super::ragdoll::on_player_dismounted(world, seat, player);
+    crate::deployable::games::pool_player_dismounted(world, seat, player);
 }

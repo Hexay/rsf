@@ -7,8 +7,6 @@ use serde_json::Value;
 
 use crate::math::Vec3;
 
-/// `minedungeon.prefab`'s `gridSpacing`.
-const SPACING: f32 = 12.0;
 pub const DIR: &str = "assets/prefabs/missions/portal/proceduraldungeon/minetunnels/";
 
 /// The dungeon entity's cells: (prefab, world position); identity rotation and scale.
@@ -22,8 +20,8 @@ fn at(cells: &[Vec3], p: Vec3, dx: f32, dz: f32) -> bool {
 #[crate::probe::hit]
 /// port: ProceduralDynamicDungeon.GenerateGrid — the first `cellPrefabReferences` cell whose
 /// north/south/west/east/entrance flags equal the grid's (north = +z, east = +x).
-pub fn cell_path(cells: &[Vec3], p: Vec3, entrance: bool) -> String {
-    let open = [at(cells, p, 0.0, SPACING), at(cells, p, SPACING, 0.0), at(cells, p, 0.0, -SPACING), at(cells, p, -SPACING, 0.0)];
+pub fn cell_path(cells: &[Vec3], p: Vec3, entrance: bool, spacing: f32) -> String {
+    let open = [at(cells, p, 0.0, spacing), at(cells, p, spacing, 0.0), at(cells, p, 0.0, -spacing), at(cells, p, -spacing, 0.0)];
     let letters: String = "nesw".chars().zip(open).filter(|x| x.1).map(|x| x.0).collect();
     let name = match (entrance, letters.as_str()) {
         (true, l) => format!("mine_tnl_exit_{l}"),
@@ -72,8 +70,9 @@ pub fn post_server_load(world: &mut World) {
             continue;
         }
         let is_entrance = |c: &Vec3| entrance.is_some_and(|x| (x.x - c.x).abs() < 0.01 && (x.z - c.z).abs() < 0.01);
+        let Some(spacing) = super::dungeon_fresh::spacing(world, e) else { continue };
         let pool = world.resource::<crate::truth::StringPool>();
-        let placed: Vec<(u32, Vec3)> = cells.iter().map(|&c| (pool.get(&cell_path(&cells, c, is_entrance(&c))), c)).collect();
+        let placed: Vec<(u32, Vec3)> = cells.iter().map(|&c| (pool.get(&cell_path(&cells, c, is_entrance(&c), spacing)), c)).collect();
         world.entity_mut(e).insert(DungeonCells(placed));
         crate::entity::colliders::rebuild_colliders(world, e);
         let parts = world.get::<crate::entity::colliders::EntityColliders>(e).map_or(0, |c| c.0.len());

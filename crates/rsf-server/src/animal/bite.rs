@@ -6,13 +6,13 @@ use bevy_ecs::prelude::*;
 use super::pins::BitePin;
 use crate::combat::hit::HitInfo;
 use crate::entity::player::Player;
-use crate::entity::{NetId, NetIndex, Networkable, Transform};
+use crate::entity::{Networkable, Transform};
 
 /// The bite's target: a pinned net id, or (0) the pinned userid's player: vanilla's victim id when
 /// it is that player here (a saved one keeps its id), else the one nearest the pinned position
 /// (a userid can own several players: hunt-2/s28 user 1), else the first.
 fn target(world: &mut World, b: &BitePin) -> Option<Entity> {
-    let index = |w: &World, uid: u64| w.resource::<NetIndex>().0.get(&NetId(uid)).copied();
+    let index = crate::entity::id_pins::pinned_entity;
     if b.target != 0 {
         return index(world, b.target);
     }
@@ -36,7 +36,10 @@ fn target(world: &mut World, b: &BitePin) -> Option<Entity> {
 /// saw (not spawned here) still bites: no initiator, `PointStart` the target's.
 #[crate::probe::hit]
 pub fn bite(world: &mut World, b: &BitePin) {
-    let attacker = world.resource::<NetIndex>().0.get(&NetId(b.attacker)).copied();
+    if herd_blown(world, b) {
+        return;
+    }
+    let attacker = crate::entity::id_pins::pinned_entity(world, b.attacker);
     let Some(t) = target(world, b) else {
         tracing::debug!(target: "rsf_server::validate", "bite {} → {}: target not spawned", b.attacker, b.target);
         return;
@@ -45,6 +48,18 @@ pub fn bite(world: &mut World, b: &BitePin) {
     let from = pos(attacker.unwrap_or(t));
     let mut info = HitInfo::new_damage(attacker, t, b.damage_type, b.damage, pos(t), from);
     crate::melee::on_attacked(world, t, &mut info);
+}
+
+/// A livestock attacker with `herd_blow` records: `livestock::kick` lands its blows, so its probed
+/// hit pinned here would land twice (siege-wire-s2-t1 wolf 26453). `LivestockAnimalFSM` has no
+/// `State_AnimalBite`; its only hits are kick/kickBehind/headbutt `DoDamage`, all kick's.
+fn herd_blown(world: &mut World, b: &BitePin) -> bool {
+    let recorded = world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.clocks.herd_blow.contains_key(&b.attacker.to_string()));
+    recorded
+        && crate::entity::id_pins::pinned_entity(world, b.attacker)
+            .and_then(|e| world.get::<Networkable>(e))
+            .and_then(|n| world.resource::<crate::truth::Prefabs>().get(n.prefab_id))
+            .is_some_and(|p| p.is("LivestockAnimal"))
 }
 
 /// How far from the recording's corpse position a corpse of ours (no ragdoll physics) may lie.
@@ -60,7 +75,7 @@ fn is_corpse(world: &World, e: Entity) -> bool {
 /// The pinned net id when it is a corpse here (one from the save), else the corpse nearest the
 /// pinned position.
 fn eaten_corpse(world: &mut World, b: &BitePin) -> Option<Entity> {
-    let by_id = world.resource::<NetIndex>().0.get(&NetId(b.target)).copied();
+    let by_id = crate::entity::id_pins::pinned_entity(world, b.target);
     if let Some(c) = by_id.filter(|&c| is_corpse(world, c)) {
         return Some(c);
     }

@@ -55,7 +55,7 @@ fn transform_vector(s: &Spline, v: Vec3) -> Vec3 {
     s.chain.iter().rev().fold(v, |v, n| rotate_native(n.rotation, v.mul_elem(n.scale)))
 }
 
-/// port: WorldSpline.GetPointAndTangentCubicHermiteWorld
+/// port: WorldSpline.GetPointAndTangentCubicHermiteWorld(float,Vector3)
 #[crate::probe::hit]
 pub fn point_and_tangent_world(t: &TrainTracks, s: usize, distance: f32) -> (Vec3, Vec3) {
     let sp = &t.splines[s];
@@ -90,7 +90,7 @@ pub fn distance_to(t: &TrainTracks, s: usize, position: Vec3, max_error: f32) ->
             i += 10;
         }
         lo = floor_to_int((at - 10.0 + 1.0).max(0.0)) as usize;
-        hi = (at + 10.0 - 1.0).min(d.lut.len() as f32).ceil() as usize;
+        hi = crate::math::mathf::ceil_to_int((at + 10.0 - 1.0).min(d.lut.len() as f32)) as usize;
     }
     'entries: for entry in d.lut.iter().take(hi).skip(lo) {
         for &(dist, pos) in entry {
@@ -138,7 +138,7 @@ pub fn is_forward(t: &TrainTracks, s: usize, asker_forward: Vec3, at: f32) -> bo
     u::dot_v(asker_forward, w) >= 0.0
 }
 
-/// port: TrainTrackSpline.MoveAlongSpline(prevSplineDist, askerForward, distMoved) with the
+/// port: TrainTrackSpline.MoveAlongSpline(float,Vector3,float,TrackRequest,SplineAction) with the
 /// default track selection and no preferred alternatives (a spawn's walk).
 #[crate::probe::hit]
 pub fn move_along(t: &TrainTracks, s: usize, prev_dist: f32, asker_forward: Vec3, moved: f32) -> Moved {
@@ -159,28 +159,45 @@ pub struct SplineStep {
 /// [`move_along`] with `MoveAlongSpline`'s `onSpline` callback, run on each spline walked.
 pub fn move_along_with(t: &TrainTracks, s: usize, prev_dist: f32, asker_forward: Vec3, moved: f32, on: &mut dyn FnMut(&mut SplineStep)) -> Moved {
     let fwd = is_forward(t, s, asker_forward, prev_dist);
-    walk(t, s, prev_dist, moved, fwd, 0.0, on)
+    move_along_request(t, s, prev_dist, moved, fwd, 0.0, on)
 }
 
-fn walk(t: &TrainTracks, s: usize, from: f32, max_move: f32, fwd: bool, total: f32, on: &mut dyn FnMut(&mut SplineStep)) -> Moved {
+/// port: TrainTrackSpline.MoveAlongSpline(MoveRequest,Boolean,Single) — the request starts at
+/// `from`; `onSpline` sees the projected end (and may pull it in) before the spline is left.
+#[crate::probe::hit]
+fn move_along_request(t: &TrainTracks, s: usize, from: f32, max_move: f32, fwd: bool, total: f32, on: &mut dyn FnMut(&mut SplineStep)) -> Moved {
     let length = t.datas[t.splines[s].data].length;
     let mut step = SplineStep { spline: s, from, to: if fwd { from + max_move } else { from - max_move }, total, length };
     on(&mut step);
-    let dist = step.to;
+    if step.to < 0.0 {
+        step.total += from;
+        return move_to_prev(t, s, &step, fwd, on);
+    }
+    if step.to > length {
+        step.total += length - from;
+        return move_to_next(t, s, &step, fwd, on);
+    }
+    Moved { spline: s, dist: step.to, at_end_of_line: false }
+}
+
+/// port: TrainTrackSpline.MoveToNextSpline — the rest of the move on the selected next track.
+#[crate::probe::hit]
+fn move_to_next(t: &TrainTracks, s: usize, step: &SplineStep, fwd: bool, on: &mut dyn FnMut(&mut SplineStep)) -> Moved {
     let sp = &t.splines[s];
-    if dist < 0.0 {
-        let Some(l) = select(&sp.prev, sp.straightest_prev) else { return Moved { spline: s, dist: 0.0, at_end_of_line: true } };
-        let (rest, total) = (if fwd { dist } else { -dist }, total + from);
-        let len = t.datas[t.splines[l.track].data].length;
-        return if l.reverse { walk(t, l.track, 0.0, rest, !fwd, total, on) } else { walk(t, l.track, len, rest, fwd, total, on) };
-    }
-    if dist > length {
-        let Some(l) = select(&sp.next, sp.straightest_next) else { return Moved { spline: s, dist: length, at_end_of_line: true } };
-        let (rest, total) = (if fwd { dist - length } else { -(dist - length) }, total + (length - from));
-        let len = t.datas[t.splines[l.track].data].length;
-        return if l.reverse { walk(t, l.track, len, rest, !fwd, total, on) } else { walk(t, l.track, 0.0, rest, fwd, total, on) };
-    }
-    Moved { spline: s, dist, at_end_of_line: false }
+    let Some(l) = select(&sp.next, sp.straightest_next) else { return Moved { spline: s, dist: step.length, at_end_of_line: true } };
+    let rest = if fwd { step.to - step.length } else { 0.0 - (step.to - step.length) };
+    let len = t.datas[t.splines[l.track].data].length;
+    if l.reverse { move_along_request(t, l.track, len, rest, !fwd, step.total, on) } else { move_along_request(t, l.track, 0.0, rest, fwd, step.total, on) }
+}
+
+/// port: TrainTrackSpline.MoveToPrevSpline — the rest of the move on the selected previous track.
+#[crate::probe::hit]
+fn move_to_prev(t: &TrainTracks, s: usize, step: &SplineStep, fwd: bool, on: &mut dyn FnMut(&mut SplineStep)) -> Moved {
+    let sp = &t.splines[s];
+    let Some(l) = select(&sp.prev, sp.straightest_prev) else { return Moved { spline: s, dist: 0.0, at_end_of_line: true } };
+    let rest = if fwd { step.to } else { 0.0 - step.to };
+    let len = t.datas[t.splines[l.track].data].length;
+    if l.reverse { move_along_request(t, l.track, 0.0, rest, !fwd, step.total, on) } else { move_along_request(t, l.track, len, rest, fwd, step.total, on) }
 }
 
 /// port: TrainTrackSpline.GetTrackSelection under `TrackSelection.Default`: the only option,

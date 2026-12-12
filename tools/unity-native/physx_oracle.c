@@ -6,10 +6,23 @@
 //   "rc origin dir p0 p1 r"                            Gu::intersectRayCapsule
 //   "bx half q p origin r dir length flags"            sweepCapsule_BoxGeom, a sphere (q: xyzw)
 //   "hf q p origin r dir length flags"                 sweepCapsule_HeightFieldGeom, a sphere
+//   "ef force pos radius up mode bmin bmax q p com"    Rigidbody.AddExplosionForce (oracle_rigid.c)
+//   "cp pos actor-pose cmass n shapes…"                Rigidbody.ClosestPointOnBounds (oracle_rigid.c)
+//   "wb pos actor-pose cmass n shapes…"                NpRigidDynamic::getWorldBounds(1.01) (oracle_rigid.c)
+//   "ac invMass invI cmass body2World accs F T step"   PxRigidDynamic eFORCE + Rigidbody reads (oracle_rigid.c)
+//   "sg cmass pose"                                    PxRigidDynamic::setGlobalPose (oracle_rigid.c)
+//   "sc cmass body2World newCmass"                     PxRigidDynamic::setCMassLocalPose (oracle_rigid.c)
+//   "ma mass com? com n shapes… [bounds pose]"         PxRigidBodyExt::setMassAndUpdateInertia (oracle_mass.c)
+//   "rp center nc levels… nb levels…"                  BoxCollider's shape pose in its body (oracle_pose.c)
+//   "bn/bc/bd/bm/bh/bq …"                              BVHPruner's b2 tree insert/remove/move (oracle_b2.c)
+//   "cb type a b c q p inflation"                      Gu::computeBounds of a sphere/capsule/box geometry
+//   "cm type tight scale center extents q p infl n v…" Gu::computeBounds of a convex/triangle mesh geometry
 // The hf line needs `physx_oracle <so> <answers.samples> <answers.terrain>` (tools/truth PxTerrain):
 // the live Gu::HeightField and geometry words, the samples pointer patched to our copy.
 #define _GNU_SOURCE
 #include <dlfcn.h>
+#include <setjmp.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -129,6 +142,11 @@ static int load_hf(const char* samples_path, const char* terrain_path) {
     return 1;
 }
 
+#include "oracle_rigid.c"
+#include "oracle_mass.c"
+#include "oracle_pose.c"
+#include "oracle_b2.c"
+
 int main(int argc, char** argv) {
     const char* so = argc > 1 ? argv[1] : "/srv/agents/work/rust-builds/26139947/UnityPlayer.so";
     void* h = dlopen(so, RTLD_LAZY | RTLD_LOCAL);
@@ -147,13 +165,15 @@ int main(int argc, char** argv) {
     if (have_tree && !load_tree(argv[3])) { fprintf(stderr, "cannot load %s\n", argv[3]); return 1; }
     int have_hf = !have_tree && argc > 3 && load_hf(argv[2], argv[3]);
     if (!have_tree && argc > 3 && !have_hf) { fprintf(stderr, "cannot load %s / %s\n", argv[2], argv[3]); return 1; }
-    char line[4096];
+    static char line[1 << 17];
     while (fgets(line, sizeof line, stdin)) {
-        char* tok[64]; int n = 0;
-        for (char* t = strtok(line, " \t\n"); t && n < 64; t = strtok(0, " \t\n")) tok[n++] = t;
+        static char* tok[1 << 14]; int n = 0;
+        for (char* t = strtok(line, " \t\n"); t && n < (1 << 14); t = strtok(0, " \t\n")) tok[n++] = t;
         if (n == 0) continue;
         if (have_tree && tok[0][0] == 't') {
             tree_line(tok, n, base);
+        } else if (tok[0][0] == 'b' && tok[0][1] != 'x') {
+            b2_line(tok, n, base);
         } else if (!strcmp(tok[0], "cc") && n >= 20) {
             Capsule c0, c1; float dir[3], dist = 0, ip[3] = {0}, nrm[3] = {0}; unsigned short of = 0;
             for (int i = 0; i < 3; i++) { c0.p0[i] = f(tok[1 + i]); c0.p1[i] = f(tok[4 + i]); }
@@ -190,6 +210,65 @@ int main(int argc, char** argv) {
             int r = sweep_hf((const Geom*)hf_geom, &hp, &cap, &cp, &lss, dir, f(tok[15]), &hit, &fl, 0.0f);
             unsigned face; memcpy(&face, hit.head + 0x10, 4);
             printf("%d %08x %08x %08x %08x %08x %08x %08x %u  %.9g\n", r & 1, b(hit.dist), b(hit.pos[0]), b(hit.pos[1]), b(hit.pos[2]), b(hit.nrm[0]), b(hit.nrm[1]), b(hit.nrm[2]), face, hit.dist);
+        } else if (!strcmp(tok[0], "ef") && n >= 24) {
+            ef_line(tok, base);
+        } else if (!strcmp(tok[0], "cp") && n >= 15) {
+            cp_line(tok, n, base);
+        } else if (!strcmp(tok[0], "wb") && n >= 15) {
+            wb_line(tok, n, base);
+        } else if (!strcmp(tok[0], "ac") && n >= 38) {
+            ac_line(tok, base);
+        } else if (!strcmp(tok[0], "sg") && n >= 15) {
+            sg_line(tok, base);
+        } else if (!strcmp(tok[0], "sc") && n >= 22) {
+            sc_line(tok, base);
+        } else if (!strcmp(tok[0], "ma") && n >= 7) {
+            ma_line(tok, n, base);
+        } else if (!strcmp(tok[0], "rp") && n >= 25) {
+            rp_line(tok, n, base);
+        } else if (!strcmp(tok[0], "cb") && n >= 13) {
+            // "cb type a b c q p inflation": Gu::computeBounds (0x201ec50, contactOffset 0, no local bounds),
+            // the static pruner's input (SQ_PRUNER_INFLATION 1.01 at add; research/physics/query-order.md)
+            typedef void (*bounds_t)(float*, const Geom*, const Pose*, float, const void*, float);
+            Geom g = {(int)strtol(tok[1], 0, 10), f(tok[2]), f(tok[3]), f(tok[4])};
+            static Pose p __attribute__((aligned(16)));
+            float out[6] __attribute__((aligned(16)));
+            for (int i = 0; i < 4; i++) p.q[i] = f(tok[5 + i]);
+            for (int i = 0; i < 3; i++) p.p[i] = f(tok[9 + i]);
+            ((bounds_t)(base + 0x201ec50))(out, &g, &p, 0.0f, 0, f(tok[12]));
+            printf("%08x %08x %08x %08x %08x %08x\n", b(out[0]), b(out[1]), b(out[2]), b(out[3]), b(out[4]), b(out[5]));
+        } else if (!strcmp(tok[0], "cm") && n >= 21 && n >= 21 + 3 * atoi(tok[20])) {
+            // "cm type tight scale3 center3 extents3 q p inflation nverts verts…": computeBounds of a convex (4)
+            // or triangle mesh (5) geometry over fake meshes: PxMeshScale rotation identity; ConvexMesh hull data
+            // at +0x20 (padded bounds, mNbHullVertices +0x46, mNbPolygons +0x47 = 0, mPolygons +0x48 then the
+            // vertices), TriangleMesh padded bounds at +0x38; geometry: scale +4, convex ptr +0x20 / flags +0x28,
+            // triangle mesh flags +0x20 / ptr +0x28.
+            typedef void (*bounds_t)(float*, const void*, const Pose*, float, const void*, float);
+            static unsigned char geom[0x30] __attribute__((aligned(16)));
+            static unsigned char mesh[0x60] __attribute__((aligned(16)));
+            static float verts[3 * 256 + 4] __attribute__((aligned(16)));
+            static Pose p __attribute__((aligned(16)));
+            float out[6] __attribute__((aligned(16)));
+            memset(geom, 0, sizeof geom); memset(mesh, 0, sizeof mesh);
+            int type = atoi(tok[1]), nv = atoi(tok[20]);
+            if (nv > 255) nv = 255;
+            float sc[7] = {f(tok[3]), f(tok[4]), f(tok[5]), 0, 0, 0, 1}, ce[6];
+            for (int i = 0; i < 6; i++) ce[i] = f(tok[6 + i]);
+            for (int i = 0; i < 3 * nv; i++) verts[i] = f(tok[21 + i]);
+            memcpy(geom, &type, 4); memcpy(geom + 4, sc, 28);
+            void* mp = mesh;
+            if (type == 4) {
+                memcpy(mesh + 0x20, ce, 24); mesh[0x46] = (unsigned char)nv; mesh[0x47] = 0;
+                void* vp = verts; memcpy(mesh + 0x48, &vp, 8);
+                memcpy(geom + 0x20, &mp, 8); geom[0x28] = (unsigned char)atoi(tok[2]);
+            } else {
+                memcpy(mesh + 0x38, ce, 24);
+                memcpy(geom + 0x28, &mp, 8);
+            }
+            for (int i = 0; i < 4; i++) p.q[i] = f(tok[12 + i]);
+            for (int i = 0; i < 3; i++) p.p[i] = f(tok[16 + i]);
+            ((bounds_t)(base + 0x201ec50))(out, geom, &p, 0.0f, 0, f(tok[19]));
+            printf("%08x %08x %08x %08x %08x %08x\n", b(out[0]), b(out[1]), b(out[2]), b(out[3]), b(out[4]), b(out[5]));
         } else {
             printf("? bad line\n");
         }

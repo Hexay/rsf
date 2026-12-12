@@ -20,19 +20,23 @@ public class PacketTests
         [[system]]
         name = "spawn"
         types = ["SpawnHandler"]
+        """;
 
-        [[pin]]
-        name = "world"
-        methods = ["SpawnGroup.Spawn*"]
+    // pins come from the pins.toml beside systems.toml
+    private const string PinsToml = """
+        [pins]
+        "world" = ["SpawnGroup.Spawn*"]
         """;
 
     [Fact]
     public void ParsesSystemsSubset()
     {
-        var path = Path.GetTempFileName();
+        var dir = Directory.CreateTempSubdirectory("rsre-systems-").FullName;
+        var path = Path.Combine(dir, "systems.toml");
         File.WriteAllText(path, Toml);
+        File.WriteAllText(Path.Combine(dir, "pins.toml"), PinsToml);
         var cfg = SystemsConfig.Load(path);
-        File.Delete(path);
+        Directory.Delete(dir, true);
         Assert.Equal(3, cfg.Depth);
         Assert.Equal(["BaseNetworkable.*", "Item.*"], cfg.Shared);
         Assert.Equal(["electricity", "spawn"], cfg.Systems.Select(s => s.Name));

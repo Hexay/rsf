@@ -24,13 +24,13 @@ pub fn is_on_ground(world: &World, player: Entity) -> bool {
     model_flags_of(world, player) & model_flags::ON_GROUND != 0
 }
 
-/// port: BasePlayer.IsFlying — `modelState.flying`.
+/// port: BasePlayer.get_IsFlying — `modelState.flying`.
 #[crate::probe::hit]
 pub fn is_flying(world: &World, player: Entity) -> bool {
     model_flags_of(world, player) & model_flags::FLYING != 0
 }
 
-/// port: BasePlayer.IsSwimming — `EvaluateSwimming(WaterFactor(), swimmingState)`. TODO
+/// port: BasePlayer.IsSwimming() — `EvaluateSwimming(WaterFactor(), swimmingState)`. TODO
 /// `swimmingState`'s hysteresis (0.9 m once swimming): ours always takes the 1.17 m entry bar.
 #[crate::probe::hit]
 pub fn is_swimming(world: &World, player: Entity) -> bool {
@@ -43,12 +43,11 @@ pub fn is_swimming(world: &World, player: Entity) -> bool {
     wf * rsf_antihack::player_height(ducked) >= 1.17
 }
 
-/// port: BasePlayer.OnLadder — TODO `FindTrigger<TriggerLadder>` (ladder trigger membership):
-/// the model state's bit, not wounded.
+/// port: BasePlayer.OnLadder — the model state's bit, not wounded, in a ladder trigger.
 #[crate::probe::hit]
 pub fn on_ladder(world: &World, player: Entity) -> bool {
     let wounded = world.get::<Player>(player).is_some_and(|p| p.flags & crate::combat::wounded::WOUNDED != 0);
-    model_flags_of(world, player) & ON_LADDER != 0 && !wounded
+    model_flags_of(world, player) & ON_LADDER != 0 && !wounded && super::player_triggers::in_ladder(world, player)
 }
 
 /// port: BasePlayer.GetStandingOnEntity — on the ground, a 0.475 m sphere cast 4 m down from
@@ -58,7 +57,7 @@ pub fn standing_on_entity(world: &World, player: Entity, mask: i32) -> Option<En
     if !is_on_ground(world, player) {
         return None;
     }
-    let r = rsf_antihack::PLAYER_RADIUS;
+    let r = crate::emit::live::getters::player_radius(world);
     let origin = position(world, player) + v3(0.0, 0.25 + r, 0.0);
     let phys = world.get_resource::<Physics>()?;
     let hit = phys.world.spherecast(origin, v3(0.0, -1.0, 0.0), r * 0.95, 4.0, &QueryFilter::mask(mask))?;

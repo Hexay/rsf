@@ -38,6 +38,7 @@ pub struct Reparent {
 #[derive(Debug, Clone)]
 pub struct Kill {
     pub frame: i64,
+    pub id: u64,
     pub prefab: u32,
 }
 
@@ -107,7 +108,7 @@ pub fn load(path: &Path, offset: i64, frames: i64) -> Result<Stream, String> {
                     _ => s.reparents.push(Reparent { frame, id: l.id, parent: l.parent }),
                 }
             }
-            "kill" => s.kills.push(Kill { frame, prefab: l.prefab }),
+            "kill" => s.kills.push(Kill { frame, id: l.id, prefab: l.prefab }),
             _ => {}
         }
     }

@@ -25,7 +25,8 @@ use crate::world::spawn::find_spawn_point;
 
 /// port: BasePlayer.StartHealth — `Random.Range(50, 60)`, or the recording's (`combat::pins`).
 #[crate::probe::hit]
-fn start_health(world: &mut World, userid: u64) -> f32 {
+fn start_health(world: &mut World, player: Entity) -> f32 {
+    let userid = world.get::<Player>(player).map_or(0, |p| p.userid);
     crate::combat::pins::take_start_health(world, userid)
         .unwrap_or_else(|| crate::rand::range(world, "BasePlayer.StartHealth", 50.0, 60.0))
 }
@@ -66,10 +67,11 @@ pub fn find_spawn(world: &mut World, userid: u64) -> SpawnPoint {
 
 /// port: ServerMgr.SpawnNewPlayer — created dead at a spawn point, PlayerInit (Limbo), then
 /// `Respawn` unless it has respawn options (bags) or a previous life (it died before: it waits
-/// dead on its death screen for the `respawn` command); no game mode. Gotcha:
-/// vanilla's `Spawn` first puts it in the spawn point's cell and `OnNetworkLimitEnd` queues it
-/// for that cell's viewers before PlayerInit's switch to Limbo destroys it on them; M1 spawns
-/// straight into Limbo, so other players never see the dead body.
+/// dead on its death screen for the `respawn` command); no game mode. `Spawn` under
+/// `limitNetworking` puts it in Limbo; clearing the flag (`OnNetworkLimitEnd`, `UpdateNetworkGroup`)
+/// moves it to the spawn point's cell (GroupChange to its viewers), and PlayerInit's switch back to
+/// Limbo destroys it on them.
+/// inlines: BaseNetworkable.Spawn, BasePlayer.ServerInit
 #[crate::probe::hit]
 pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) -> Entity {
     let pinned = world.get_resource_mut::<SpawnPins>().and_then(|mut p| p.take_new_player(who.userid));
@@ -92,7 +94,7 @@ pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) ->
         view_angles: Vec3::ZERO,
         transform_yaw: point.yaw,
         // port: BasePlayer.ServerInit's `eyes.bodyRotation = transform.rotation` (the spawn point's).
-        body_rotation: rsf_physics::math::unity::euler(0.0, point.yaw, 0.0),
+        body_rotation: crate::math::unity::builtins::euler3(0.0, point.yaw, 0.0),
         // The player prefab's modelState is on the ground: vanilla's dead first snapshot has 4.
         model_state: ModelState {
             flags: model_flags::ON_GROUND,
@@ -110,6 +112,9 @@ pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) ->
         parent: None,
         parent_triggers: Default::default(),
         safe_zones: Default::default(),
+        ladders: Default::default(),
+        underground: Default::default(),
+        loot_rads: Default::default(),
         fall: None,
         grid_cell: Some(super::player_grid::cell(point.pos)),
         heavy_landing: false,
@@ -133,9 +138,10 @@ pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) ->
     crate::plugins::player_hooks::enable_player_collider(world, e);
     crate::metabolism::reset(world, e);
     switch_group(world, e, LIMBO_GROUP);
+    update_network_group(world, e);
     player_init(world, e, conn, &who);
-    let options = !crate::base::respawn::spawn_options(world, who.userid).is_empty();
-    let previous = world.get::<crate::combat::state::CombatState>(e).is_some_and(|s| s.previous_life.is_some());
+    let options = super::player_clothing::has_respawn_options(world, e);
+    let previous = crate::emit::live::player::has_previous_life(world, e);
     if !options && !previous {
         respawn(world, e);
     }
@@ -166,7 +172,9 @@ pub fn respawn(world: &mut World, e: Entity) {
 /// then the snapshot to the group and RPC StartLoading. No metabolism or modifiers yet (TODO);
 /// `respawnId` is disk-only. Still at a position where `UpdateNetworkGroup` throws (an
 /// `OnInvalidPosition` death there): `SetParent(null)`'s throws after the first flags, the
-/// player stays dead and EnterGame follows.
+/// player stays dead and EnterGame follows. Its own `RemovePlayerRigidbody` before StartSleeping
+/// is StartSleeping's (`remove_from_triggers`).
+/// inlines: BasePlayer.RemovePlayerRigidbody
 #[crate::probe::hit]
 pub fn respawn_at(world: &mut World, e: Entity, point: SpawnPoint) {
     let throws = world
@@ -212,7 +220,7 @@ pub fn respawn_at(world: &mut World, e: Entity, point: SpawnPoint) {
         p.lifestate = life::ALIVE;
     }
     crate::combat::respawn::on_respawn_at(world, e);
-    let health = start_health(world, userid);
+    let health = start_health(world, e);
     if let Some(mut p) = world.get_mut::<Player>(e) {
         p.health = health;
     }
@@ -220,6 +228,33 @@ pub fn respawn_at(world: &mut World, e: Entity, point: SpawnPoint) {
     send_network_update_immediate(world, e);
     loading::start_loading(world, e);
     crate::plugins::hooks::player_respawned(world, e);
+}
+
+pub const SCHEDULED_DEATH: &str = "BasePlayer.ScheduledDeath";
+
+/// port: BasePlayer.StartSleeping's safe-zone part for a record `Load(fromDisk)` puts to sleep:
+/// no trigger holds it while the save loads, so its bounds decide, at 4 × `sleeperhostiledelay`.
+/// TODO(exact): ScheduledDeath's action (safezone suicide) is cadence only.
+#[crate::probe::hit]
+pub fn loaded_sleeper_scheduled_death(world: &mut World, e: Entity) {
+    let asleep = world.get::<Player>(e).is_none_or(|p| p.has(flags::SLEEPING));
+    let is_player = world
+        .get::<Networkable>(e)
+        .and_then(|n| world.resource::<crate::truth::Prefabs>().get(n.prefab_id))
+        .is_some_and(|i| i.is("BasePlayer"));
+    if !is_player || !asleep || world.get::<super::saved::Restored>(e).is_none() {
+        return;
+    }
+    let n = if crate::world::safe_zone_trigger::in_safe_zone(world, e) {
+        1.0
+    } else if super::bounds::world_bounds(world, e).is_some_and(|b| crate::world::safe_zones::is_bounds_inside(world, &b)) {
+        4.0
+    } else {
+        return;
+    };
+    if !super::invoke_handler::is_invoking(world, e, SCHEDULED_DEATH) {
+        super::invoke_handler::invoke_randomized(world, e, SCHEDULED_DEATH, crate::clocks::sentry::scan::SLEEPER_HOSTILE_DELAY * n, -1.0, 0.0);
+    }
 }
 
 /// port: BasePlayer.StartSleeping (flags; `SetServerFall(true)` arms the fall invoke;

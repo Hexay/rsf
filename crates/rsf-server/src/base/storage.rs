@@ -4,7 +4,7 @@
 
 use bevy_ecs::prelude::*;
 
-use super::flags::{self, LOCKED, OPEN};
+use crate::entity::flags_port::{is_locked, is_open, is_transferring};
 use super::{cook, oven};
 use crate::entity::NetIds;
 use crate::entity::bounds::{distance, eyes_position};
@@ -23,7 +23,7 @@ pub(crate) const CONTAINER_LOCKED: Phrase = ("error_containerlocked", "Container
 /// (Error "Container locked"). No transfers or vehicle parents.
 #[crate::probe::hit]
 pub fn can_open(world: &mut World, player: Entity, e: Entity) -> bool {
-    if flags::has(world, e, LOCKED) {
+    if is_locked(world, e) || is_transferring(world, e) {
         super::toast(world, player, 1, LOCKED_MESSAGE);
         return false;
     }
@@ -34,7 +34,7 @@ pub fn can_open(world: &mut World, player: Entity, e: Entity) -> bool {
     else {
         return true;
     };
-    if base.only_one_user && flags::has(world, e, OPEN) {
+    if base.only_one_user && is_open(world, e) {
         super::toast(world, player, 1, IN_USE);
         return false;
     }

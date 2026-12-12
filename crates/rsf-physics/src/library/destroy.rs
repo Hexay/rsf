@@ -25,7 +25,7 @@ pub struct Destroyer {
 }
 
 /// Part indices a placement loses, per list, sorted and distinct.
-#[derive(Default, Debug, PartialEq)]
+#[derive(Clone, Default, Debug, PartialEq)]
 pub struct Destroyed {
     pub solids: Vec<u32>,
     pub ignores: Vec<u32>,
@@ -58,9 +58,10 @@ fn fires(kind: DestroyKind, at: Vec3, world_seed: u32, no_build: &impl Fn(Vec3) 
     }
 }
 
-/// port: SeedEx.Seed(Vector3,uint) — a negative sum wraps as Mono's float→uint does.
+/// port: SeedEx.Seed(Vector3,uint) — Mono sums in f64 and converts that unrounded.
 pub fn position_seed(pos: Vec3, base: u32) -> u32 {
-    base.wrapping_add((pos.x * 10.0 + pos.y * 100.0 + pos.z * 1000.0) as i64 as u32)
+    let sum = f64::from(pos.x) * 10.0 + f64::from(pos.y) * 100.0 + f64::from(pos.z) * 1000.0;
+    base.wrapping_add(rsf_cast::f64_u32(sum))
 }
 
 /// port: SeedRandom.Xorshift01
@@ -70,7 +71,6 @@ pub fn seed_value(seed: &mut u32) -> f32 {
     *seed ^= *seed << 5;
     *seed as f32 * 2.328_306_4e-10
 }
-
 impl ColliderLibrary {
     pub fn destroyers(&self, id: u32) -> &[Destroyer] {
         self.destroyers.get(&id).map_or(&[], Vec::as_slice)
@@ -112,11 +112,26 @@ impl ColliderLibrary {
                 out.triggers.extend(&d.triggers);
             }
         }
-        for v in [&mut out.solids, &mut out.ignores, &mut out.prevent, &mut out.triggers] {
+        out.normalize();
+        out
+    }
+}
+
+impl Destroyed {
+    /// Adds `other`'s removals, keeping every list sorted and deduplicated.
+    pub fn merge(&mut self, other: Destroyed) {
+        self.solids.extend(other.solids);
+        self.ignores.extend(other.ignores);
+        self.prevent.extend(other.prevent);
+        self.triggers.extend(other.triggers);
+        self.normalize();
+    }
+
+    fn normalize(&mut self) {
+        for v in [&mut self.solids, &mut self.ignores, &mut self.prevent, &mut self.triggers] {
             v.sort_unstable();
             v.dedup();
         }
-        out
     }
 }
 

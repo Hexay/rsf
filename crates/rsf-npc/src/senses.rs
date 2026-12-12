@@ -106,6 +106,8 @@ pub trait SenseHost {
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Senses {
     pub p: Params,
+    /// port: AIBrainSenses.get_Memory
+    /// port: AIBrainSenses.set_Memory
     pub memory: SenseMemory,
     pub next_update_time: f32,
     pub next_known_players_los_update_time: f32,
@@ -113,6 +115,24 @@ pub struct Senses {
 }
 
 impl Senses {
+    /// port: AIBrainSenses.Init
+    /// `p` carries the arguments and the owner-type picks (`knownPlayersLOSUpdateInterval`, the
+    /// `IAISenses` kind); owner / brain references are the host's.
+    pub fn init(&mut self, p: Params, realtime: f32) {
+        self.p = p;
+        self.last_threat_timestamp = realtime;
+    }
+
+    /// port: AIBrainSenses.ignoreSafeZonePlayers
+    pub fn ignore_safe_zone_players(&self) -> bool {
+        self.p.ignore_safe_zone_players
+    }
+
+    /// port: AIBrainSenses.TargetLostRange
+    pub fn target_lost_range(&self) -> f32 {
+        self.p.target_lost_range
+    }
+
     /// port: AIBrainSenses.Update
     pub fn update(&mut self, h: &mut dyn SenseHost) {
         self.update_senses(h);

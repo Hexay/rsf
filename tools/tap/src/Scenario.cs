@@ -100,6 +100,7 @@ namespace Rsf.Tap
             ScenarioParse.Register(add, Cmd);
             ScenarioTalk.Register(add, Cmd);
             ScenarioPhys.Register(add, Cmd);
+            ScenarioPlayers.Register(add, Cmd);
         }
 
         /// The player's userID into the turret's `authorizedPlayers` (AddSelfAuthorize without
@@ -135,6 +136,7 @@ namespace Rsf.Tap
             bool ok;
             if (e is BasePlayer p) ok = p.inventory.GiveItem(item);
             else if (e is ShopFront sf && arg.GetString(3) == "customer") ok = item.MoveToContainer(sf.customerInventory);
+            else if (e is BaseModularVehicle mv) ok = mv.TryAddModule(item, arg.GetInt(3, -1));
             else if (e is Mailbox mb && arg.GetString(3) == "input") ok = item.MoveToContainer(mb.InputContainer);            else if (e is IItemContainerEntity ic && ic.inventory != null) ok = item.MoveToContainer(ic.inventory, arg.GetInt(3, -1));
             else if (e is PowergridFuseBox fb) ok = item.MoveToContainer((ItemContainer)AccessTools.Field(typeof(PowergridFuseBox), "inventory").GetValue(fb), arg.GetInt(3, -1));
             else if (e is ItemBasedFlowRestrictor fr) ok = item.MoveToContainer((ItemContainer)AccessTools.Field(typeof(ItemBasedFlowRestrictor), "inventory").GetValue(fr), arg.GetInt(3, -1));
@@ -261,6 +263,7 @@ namespace Rsf.Tap
             if (t == typeof(Item)) return FindItem(s);
             // UpdateActiveItem's argument: the item's uid
             if (t == typeof(ItemId)) return FindItem(s)?.uid ?? default(ItemId);
+            if (t == typeof(HitInfo) && s == "null") return null;
             if (t == typeof(BaseEntity.RPCMessage)) return ScenarioRpcBody.Message(s);
             if (t == typeof(Vector3))
             {

@@ -1,0 +1,61 @@
+note = "repro template siege: ballista deploy, mount, aim, ammo switch, reload, fire, dismount; tier-1 re-capture (ClockTap, frames, occl_seen) of ballista-r2"
+source = "/srv/agents/work/rustframework/out/botfarm/t1-ballista-r2/s1"
+area = "siege"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+frame_grid = true
+
+[files]
+"probe.jsonl" = "32f98360dcde6dcf5be8f642cd462efcdada9a0583b88f66a72bb56566d4e908"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "f30e58a66e5924ede955099c01011f70b46089d03dbe2ccef19114b6648a0780"
+"tap.jsonl" = "f38dee267bfad6ed15a9928b1a9542c6735f9755617edc8034cc6498855f3279"
+"vanilla.log" = "511e44ee3a001b6476de832bef2c44f28bc92c29986efa98f2da8789ca5f4cc6"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "382278f06cda4b9dfdb3f810d49af49f20f906ae5ff92ab819ac50da95c49a1b"
+"window.end.sav" = "58f4b790ddee02ba980506d302a30c049ac7b5e457de8bc8dd8259953904a914"
+"window.navmesh" = "0a40db04f58ecc22af2a040df87bfcb6caf70b92574ed2ec0b5894fbf11407c8"
+"window.sav" = "52860e3b83376cf21f3897459e7584bcbf573e731e0b07868218c7d25e88e569"
+
+[expect]
+max_differ = 17
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 106
+max_state_diffs = 108
+absent = [
+    "ConsoleCommand missing spawn building_planner.entity @ -: -",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing destroy @ -: -",
+    "ConsoleCommand extra spawn halloween-stone-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    'rpc doplace extra spawn foundation @ building_planner.entity: DoPlace rejected: placement Some(("", "Too close to Foundation"))',
+]
+causes = [
+    "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None  part None at None, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand missing effect explosion_underwater_surface_medium @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Underground Cave"))',
+    "ConsoleCommand missing rpc setinheritedvelocity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None  part None at None, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc doplace extra rpc forcepositiontoparentoffset @ building_planner.entity: DoPlace rejected: movement antihack",
+    'rpc doplace missing effect explosion_underwater_surface_medium @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Underground Cave"))',
+    "rpc moveitem extra destroy building_planner.entity @ -: -",
+    "rpc moveitem missing destroy stag @ -: -",
+    "rpc server_reloadstart missing destroy @ ballistagun.static.entity: SERVER_ReloadStart: attribute guard",
+    "rpc server_reloadstart missing effect decal_bullet_flesh_entry_01 @ mortar.entity: -",
+]

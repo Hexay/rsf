@@ -1,0 +1,50 @@
+note = "botfarm siege-wire scenario 3 (6 bots): ballista + mortar, mounts, ammo switches; tier-1 re-capture (ClockTap, frames, occl_seen) of siege-wire-s3"
+source = "/srv/agents/work/rustframework/out/botfarm/t1-siege-wire-s3/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "a3d1c6542c6c93c127b8a459a89f610fc69727fff5ca74106d6103e6b2c895a2"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "209ff335c423d20a48845b667193706b882b36c6838d07441ca3f50e713c19eb"
+"tap.jsonl" = "4982cd466f438fe133d6aab8662109e281ec8f29b8992d971ee1fcc3004a8873"
+"vanilla.log" = "6ca0e451c21751f66eb598498148001cf388147c629eb55506811212c1ab42de"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "0c5d405c7ace539323d2bccaeb830d384fc1d8680b3767c32a88b9b101dc0b4f"
+"window.end.sav" = "e2d485fa80e47f418e9882550e28d7f3d32de0c73bc421a8cca3c7b41abda65c"
+"window.navmesh" = "023996cb8cb94b9bc57bd172395147e4f99bdf514a5ee42a35eb9b57356c061f"
+"window.sav" = "7441be745b6979df85d6a943b3563d7133c18094fd0df6d06479d87d3218983c"
+
+[expect]
+max_differ = 13
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 2516
+max_state_diffs = 40
+absent = [
+    'rpc doplace missing destroy @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    'rpc moveitem missing destroy @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+]
+causes = [
+    "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect attack @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing rpc client_treedestroyed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc doplace extra spawn creosote_bush_c @ building_planner.entity: -",
+    "rpc doplace missing effect attack @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
+    "rpc doplace missing rpc client_treedestroyed @ building_planner.entity: -",
+    "rpc milkcow extra destroy building_planner.entity @ calf: -",
+]

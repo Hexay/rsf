@@ -26,7 +26,22 @@ public class LedgerTests
         M("Checksum::Add(System.Int32)"),
         M("Checksum::Get()"),
         M("A.Server::Run()"),
-        M("B.Server::Run()"));
+        M("B.Server::Run()"),
+        M("TimeCachedValue`1::Get(System.Boolean)"),
+        M("SpawnDistribution::.ctor(System.Int32)"),
+        M("Item::Facepunch.Pool.IPooled.EnterPool()"),
+        M("BasePlayer::CanBuild(System.Boolean)"),
+        M("Rb::Move(System.Nullable`1<System.Single>,UnityEngine.Vector3&)"),
+        M("Q::Sum(System.Single[])"),
+        M("Q::Sum(System.Int32)"),
+        M("BasePlayer::<ConnectedPlayersUpdate>g__UpdateMetabolism|#_#(System.Single)", generated: true),
+        M("BaseAIBrain::IAISleepable.SleepAI()"),
+        M("BaseNetworkable::GetNetworkTime(BaseNetworkable/ThreadSafeTime& modreq(System.Runtime.InteropServices.InAttribute))"),
+        M("BaseNetworkable::GetNetworkTime()"),
+        M("UnityEngine.Vector3::Dot(UnityEngine.Vector3,UnityEngine.Vector3)"),
+        M("UnityEngine.Vector3::Dot(UnityEngine.Vector3&,UnityEngine.Vector3&)"),
+        M("Pool::Get(Prefab`1<T>,System.Int32)"),
+        M("Pool::Get(System.String)"));
 
     private static PortTag Tag(string line) => PortTags.Parse(line, "x.rs", 1)!;
 
@@ -79,7 +94,22 @@ public class LedgerTests
     [InlineData("/// port: TerrainHeightMapJobs+HeightMapData.GetHeight01(int,int)", "method", "TerrainHeightMapJobs/HeightMapData::GetHeight01(System.Int32,System.Int32)")]
     [InlineData("/// port: OBB.Trace(Ray,out RaycastHit,float)", "method", "OBB::Trace(UnityEngine.Ray,UnityEngine.RaycastHit&,System.Single)")]
     [InlineData("/// port: BasePlayer.IsSleeping", "method", "BasePlayer::get_IsSleeping()")]
-    [InlineData("/// port: Checksum", "type", "Checksum::Add(System.Int32),Checksum::Get()")]
+    [InlineData("/// port: Network.Server.OnNewConnection(UInt64, String)", "method", "Network.Server::OnNewConnection(System.UInt64,System.String)")]
+    [InlineData("/// port: TimeCachedValue.Get", "method", "TimeCachedValue`1::Get(System.Boolean)")]
+    [InlineData("/// port: SpawnDistribution..ctor", "method", "SpawnDistribution::.ctor(System.Int32)")]
+    [InlineData("/// port: Item.Facepunch.Pool.IPooled.EnterPool", "method", "Item::Facepunch.Pool.IPooled.EnterPool()")]
+    [InlineData("/// port: BasePlayer.CanBuild(bool cached)", "method", "BasePlayer::CanBuild(System.Boolean)")]
+    [InlineData("/// port: Rb.Move(float?, Vector3)", "method", "Rb::Move(System.Nullable`1<System.Single>,UnityEngine.Vector3&)")]
+    [InlineData("/// port: Rb.Move(Nullable`1,out Vector3 v)", "method", "Rb::Move(System.Nullable`1<System.Single>,UnityEngine.Vector3&)")]
+    [InlineData("/// port: Q.Sum(params float[] xs)", "method", "Q::Sum(System.Single[])")]
+    [InlineData("/// port: BasePlayer.ConnectedPlayersUpdate.UpdateMetabolism", "method", "BasePlayer::<ConnectedPlayersUpdate>g__UpdateMetabolism|#_#(System.Single)")]
+    [InlineData("/// port: BaseAIBrain.SleepAI", "method", "BaseAIBrain::IAISleepable.SleepAI()")]
+    [InlineData("/// port: BaseNetworkable.GetNetworkTime(in ThreadSafeTime)", "method",
+        "BaseNetworkable::GetNetworkTime(BaseNetworkable/ThreadSafeTime& modreq(System.Runtime.InteropServices.InAttribute))")]
+    [InlineData("/// port: Vector3.Dot", "method", "UnityEngine.Vector3::Dot(UnityEngine.Vector3,UnityEngine.Vector3)")]
+    [InlineData("/// port: Vector3.Dot(Vector3,Vector3)", "method", "UnityEngine.Vector3::Dot(UnityEngine.Vector3,UnityEngine.Vector3)")]
+    [InlineData("/// port: Vector3.Dot(in Vector3,in Vector3)", "method", "UnityEngine.Vector3::Dot(UnityEngine.Vector3&,UnityEngine.Vector3&)")]
+    [InlineData("/// port: Pool.Get(Prefab,int)", "method", "Pool::Get(Prefab`1<T>,System.Int32)")]
     public void Resolves(string line, string kind, string keys)
     {
         var r = Resolve(line);
@@ -93,13 +123,36 @@ public class LedgerTests
     [InlineData("/// port: Server.Run", "ambiguous: A.Server, B.Server")]
     [InlineData("/// port: BasePlayer.Nope", "no such method or type")]
     [InlineData("/// port: BasePlayer.PlayerInit(int)", "no overload matches")]
+    [InlineData("/// port: Checksum", "names a type, not a method")]
+    [InlineData("/// port: ServerMgr's `SaveRestore.SpawnMapEntities`", "no such method or type")]
+    [InlineData("/// port: Network.Visibility.Group", "names a type, not a method")]
+    [InlineData("/// port: Pool.Get", "add a hint: (Prefab,int) | (string)")]
     public void Reports_errors(string line, string error) => Assert.Contains(error, Resolve(line).Error);
+
+    [Theory]
+    [InlineData("System.Collections.Generic.List`1<UnityEngine.Vector3>", "List")]
+    [InlineData("System.Nullable`1<System.Single>", "float?")]
+    [InlineData("UnityEngine.Ray&", "ref Ray")]
+    [InlineData("BaseNetworkable/ThreadSafeTime& modreq(System.Runtime.InteropServices.InAttribute)", "ref ThreadSafeTime")]
+    [InlineData("System.Collections.Generic.Dictionary`2<System.String,System.Collections.Generic.List`1<Item>>[]", "Dictionary[]")]
+    public void Hints_spell_short_names_without_generics(string actual, string hint)
+    {
+        Assert.Equal(hint, MemberQuery.HintOf(actual));
+        Assert.True(MemberQuery.ParamsMatch([actual], [hint]));
+    }
+
+    [Fact]
+    public void A_type_tag_ports_nothing()
+    {
+        var r = Ledger.Compute(New, [Tag("/// port: Checksum")], null);
+        Assert.Equal((0, 1, 0), (r.Resolved, r.Unresolved, r.PortedMethods));
+    }
 
     [Fact]
     public void Generated_methods_are_neither_tag_targets_nor_coverage()
     {
         var r = Ledger.Compute(New, [Tag("/// port: BasePlayer.Respawn")], null);
-        Assert.Equal(new Coverage("BasePlayer", 1, 3), r.Types.Single());
+        Assert.Equal(new Coverage("BasePlayer", 1, 4), r.Types.Single());
     }
 
     [Fact]

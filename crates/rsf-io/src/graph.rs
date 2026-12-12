@@ -21,6 +21,7 @@ pub const RESERVED7: i32 = 0x8000;
 pub const RESERVED8: i32 = 0x10000;
 pub const RESERVED9: i32 = 0x20000;
 pub const RESERVED10: i32 = 0x40000;
+pub const RESERVED18: i32 = 0x4000_0000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum IoType {
@@ -236,6 +237,7 @@ impl Io {
     /// port: IOEntity.IORef.Get — `id`'s slot's `connectedTo.Get()`. Vanilla's `ioEnt` cache
     /// isn't modelled: it only outlives a neighbour killed this frame, whose kill cleared the ref.
     pub fn connected(&self, id: u64, slot: usize, input: bool) -> Option<u64> {
+        crate::trace::mark("IOEntity.IORef.Get");
         let n = self.n(id);
         let s = if input { n.inputs.get(slot) } else { n.outputs.get(slot) }?;
         // EntityRef.IsValid: null for a destroyed entity

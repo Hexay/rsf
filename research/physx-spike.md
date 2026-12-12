@@ -205,7 +205,7 @@ In time order, the first sample where each body leaves vanilla's path:
 Item launches were already exact; the client saw drops 1–2 only at a late group snapshot, so
 their spawn time, place and identity were wrong. Fixed by recording each spawn. Corpses lacked
 `OnKilled`'s velocity push. Every launch now equals vanilla's bit for bit; numbers: docs PHYSX.md.
-Stage 9 (centre of mass exact; piles split at each item's first terrain contact): physx-stage9.md.
+Stage 9 (centre of mass exact; piles split at each item's first terrain contact): docs/archive/physx/physx-stage9.md.
 
 Terrain: in the two dumped 17×17 patches, 552 of 578 read-back heights equal `short/32766` bit for
 bit. The other 26 differ only in the last bit and still round to the same `.map` short. The PxHeightField takes the
@@ -218,7 +218,7 @@ shorts themselves, and terr-slope17's exact replay confirms it.
   `rb.worldCenterOfMass` and the collider's `localToWorldMatrix` for rotated drops at several
   positions, or read Unity's shape-pose code in `UnityPlayer.so` (`tools/il2cpp` Ghidra setup).
 - **25° friction ulps**: vanilla itself differs per boot here (three boots, three paths): solver
-  batching with other awake bodies, not a fork patch or a flag (physx-stage10.md).
+  batching with other awake bodies, not a fork patch or a flag (docs/archive/physx/physx-stage10.md).
 - **Static geometry: nearly closed.** Road meshes and materials are now baked, and capsules
   are mapped. Autospawn entities come from the library at the pose vanilla dumped (on the server:
   the entity's own transform). `scene-diff` still lists these gaps:
@@ -235,12 +235,12 @@ shorts themselves, and terr-slope17's exact replay confirms it.
   capsule yet.
 - **Server impact of the road meshes** (`PhysicsWorld::from_map` adds `WRLD` parts as layer-16
   statics): § Server.
-- **Multi-body piles**: scene history (co-batched awake bodies, RigidSim ID reuse), physx-stage10.md;
-  IDs recorded and forced, the wake-up narrowphase gap open: physx-stage11.md.
+- **Multi-body piles**: scene history (co-batched awake bodies, RigidSim ID reuse), docs/archive/physx/physx-stage10.md;
+  IDs recorded and forced, the wake-up narrowphase gap open: docs/archive/physx/physx-stage11.md.
 - **Loaded saves**: a `.sav` has no velocities, wake counters or contact caches.
 - **Callbacks**: OnCollisionEnter order drives merges and PhysicsEffects; pins stay until contacts match.
 - **Build**: ~4 min cold C++ build; `rsf-physx` stays a standalone workspace (path deps on
-  rsf-map and rsf-physics only), so master's build and the gate never compile it.
+  rsf-map and rsf-physics only). Since 2026-12-11 replay builds it (docs/server/PHYSX.md); rsf-server alone doesn't.
 
 ## Server
 
@@ -250,19 +250,11 @@ map (`library::map_key`), loaded by the server. The earlier "regress identical" 
 proved nothing. The fix-physbake gate is the real measurement. Down rays onto the road hit our
 `Road_Mesh` at vanilla's point bit for bit (terr-flat, `check::world`).
 
-## Integration estimate (revised)
-
-1. Mass properties: done for uniform-scale bodies. Rotated/scaled child poses need 1–2 days.
-2. Static scene: done for the map (road meshes, materials, capsules, autospawn entities via the
-   library). Left: the 45/101 `scene-diff` gaps, the two contact gaps on bit-equal inputs, and
-   rails/rivers on a map that has them (same `--scene` path, untested). 1–2 days.
-3. Server integration (world resource, 16 Hz step on `Time.fixedTime`, DroppedItem/corpse/bag
-   bodies replacing `item_physics`, kinematic entity colliders, contact callbacks, pins as
-   fallback): 1–2 weeks.
-4. Piles and insertion order: measure on botfarm windows. Open-ended.
-5. Vehicles: separate project, 4–6 weeks or more.
-
 ## Integration design
+
+The spike's estimate and "Go" recommendation (2026-11-10) are in git history; the integration that
+followed is docs/server/PHYSX.md.
+
 
 - **Ownership.** One `PxScene` (behind `rsf_physx::World`, `!Send`) lives on the sim thread as a
   non-send bevy resource. It is created at `ServerInit`, after the map, `colliders4.bin` and the
@@ -294,8 +286,3 @@ proved nothing. The fix-physbake gate is the real measurement. Down rays onto th
   simulate yet (terr-flat-box). Broadphase pair-count parity for colliders we lack or add
   (`scene-diff` 45/101). The ~4 min C++ build moving into the server's build. Determinism
   across glibc/MSVC builds of PhysX itself (Linux vs Windows vanilla: unmeasured).
-
-## Recommendation
-
-**Go.** Every single-body mapping question that decides exactness is answered: mass frame, CCD
-modes, terrain heightfield and mesh cooking. Do step 2's bake work next, then step 3.

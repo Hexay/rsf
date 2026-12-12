@@ -32,12 +32,20 @@ const SPAWN_MASK: i32 = 1_237_003_025;
 /// port: AimConeUtil.GetModifiedAimConeDirection (anywhere inside the cone)
 #[crate::probe::hit]
 pub fn aim_cone_direction(world: &mut World, cone: f32, dir: PVec3) -> PVec3 {
+    let call = crate::probe::call(world, AIM_CONE, |_| crate::probe::Site {
+        ent: None,
+        user: None,
+        v: vec![("aimCone", cone.into()), ("inputVec", dir.into()), ("anywhereInside", true.into())],
+    });
     let q = look_rotation(dir, PVec3::UP);
     let cone = cone.max(0.0);
-    let (x, y) = rand::inside_unit_circle(world, "AimConeUtil.GetModifiedAimConeDirection");
+    let (x, y) = rand::inside_unit_circle(world, AIM_CONE);
     let spread = euler(rsf_physics::v3(x * cone * 0.5, y * cone * 0.5, 0.0));
-    rot(mul(q, spread), rsf_physics::v3(0.0, 0.0, 1.0))
+    crate::probe::ret(call, rot(mul(q, spread), rsf_physics::v3(0.0, 0.0, 1.0)))
 }
+
+const AIM_CONE: &str = "AimConeUtil.GetModifiedAimConeDirection";
+crate::probe::inventory::submit! { crate::probe::Port(AIM_CONE) }
 
 /// port: BaseLauncher.SV_Launch (guard `IsActiveItem`) — args eye position, direction, "use my
 /// eyes" bit; a read failure kicks "RPC Error in SV_Launch". The server's aim cone is the

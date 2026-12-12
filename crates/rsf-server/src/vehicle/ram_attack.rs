@@ -27,26 +27,33 @@ const HEAD_BROKEN: f32 = 20.0;
 #[derive(Component, Debug, Clone, Default)]
 pub struct RamSwing {
     scan_at: Option<(f32, Option<Entity>)>,
+    unbusy_at: Option<f32>,
     impact_at: Option<(f32, Option<Entity>, Vec<Entity>)>,
 }
 
-/// `SERVER_WantsAttack`'s `Invoke(ScanEntities, SwingDelay(2))`.
-pub fn start(world: &mut World, ram: Entity, driver: Entity) {
+/// `SERVER_WantsAttack`'s `Invoke(ScanEntities, SwingDelay(2))` and `Invoke(Busy off, timeBetweenFire)`.
+pub fn start(world: &mut World, ram: Entity, driver: Entity, time_between_fire: f32) {
     let now = world.resource::<SimTime>().seconds();
-    world.entity_mut(ram).insert(RamSwing { scan_at: Some((now + SCAN_DELAY, Some(driver))), impact_at: None });
+    let s = RamSwing { scan_at: Some((now + SCAN_DELAY, Some(driver))), unbusy_at: Some(now + time_between_fire), ..Default::default() };
+    world.entity_mut(ram).insert(s);
 }
 
-/// Per frame: the due scans and impacts, in net id order.
-pub fn frame(world: &mut World) {
+/// InvokeHandler.LateUpdate's slot (after the frame's scenario step): the due scans, `Busy`
+/// resets and impacts, in net id order.
+pub fn late_update(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
     let mut due: Vec<(u64, Entity)> = with_query::<(Entity, &Networkable, &RamSwing), (), _>(world, |q, w| q.iter(w).map(|(e, n, _)| (n.id.0, e)).collect());
     due.sort_unstable_by_key(|d| d.0);
     for (_, e) in due {
         let Some(mut s) = world.get::<RamSwing>(e).cloned() else { continue };
-        if let Some((at, driver)) = s.scan_at.filter(|(at, _)| *at <= now) {
+        if let Some((_, driver)) = s.scan_at.filter(|(at, _)| *at <= now) {
             s.scan_at = None;
             let hits = scan_entities(world, e, driver);
-            s.impact_at = Some((at + IMPACT_DELAY, driver, hits));
+            s.impact_at = Some((now + IMPACT_DELAY, driver, hits));
+        }
+        if s.unbusy_at.is_some_and(|at| at <= now) {
+            s.unbusy_at = None;
+            flags::set(world, e, flags::BUSY, false);
         }
         if let Some((_, driver, hits)) = s.impact_at.take_if(|(at, ..)| *at <= now) {
             on_ram_impact(world, e, driver, &hits);
@@ -172,7 +179,7 @@ fn head_take_damage(world: &mut World, ram: Entity, head: Entity, amount: f32) {
 /// port: BatteringRamHead.UpdateDamageFlags — `Reserved8` ≤ 10 %, `Reserved7` ≤ 50 %, `Reserved6` ≤ 75 %.
 #[crate::probe::hit]
 fn update_damage_flags(world: &mut World, head: Entity) {
-    let max = crate::privilege::decay::max_health(world, head);
+    let max = crate::combat::health_port::max_health(world, head);
     let frac = if max > 0.0 { crate::combat::state::health(world, head) / max } else { 0.0 };
     let pick = if frac <= 0.1 { RESERVED8 } else if frac <= 0.5 { RESERVED7 } else if frac <= 0.75 { RESERVED6 } else { 0 };
     for f in [RESERVED6, RESERVED7, RESERVED8] {

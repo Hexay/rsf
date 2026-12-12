@@ -2,7 +2,7 @@
 //! sits in (`rand::range(world, "AimConeUtil.GetModifiedAimConeDirection", a, b)`). A replay of a
 //! recording made with tools/tap's rand records (`rsf.pins` `draws`) re-runs Unity's generator from
 //! the state vanilla had when that method's call began, so the draws are vanilla's bit for bit;
-//! anything else draws from the site's own [`SimRng`] ([`SimStreams`]). See docs/net/REPLAY.md.
+//! anything else draws from the site's own [`SimRng`] ([`SimStreams`]). See docs/net/replay/HOW-IT-WORKS.md § How it works (Pins).
 //! Every draw goes to the draw log when `+rsf.randlog` is set ([`log`]).
 //!
 //! A recorded call is `(s0, s1)`: the state before and after. The first draw of a site opens its
@@ -27,7 +27,7 @@ use std::panic::Location;
 
 use bevy_ecs::prelude::*;
 
-pub use draws::{Call, Draws};
+pub use draws::{Call, Draws, short_site};
 use draws::MAX_CALL_DRAWS;
 pub use calls::{nested_open, on_unit_sphere, range_then_int, range2, rotation, vector3_range, with_nested};
 pub use site_rng::{Draw, SiteRng, put, take};
@@ -54,11 +54,7 @@ pub fn end_call(world: &mut World, site: &str) {
 }
 
 /// `f` as one vanilla call of `site`, recorded iff it draws (untagged sites): `Draws::begin_span`.
-/// Fresh boots only: a window's loot calls keep their old pin pairing (social2-lootcountdowns-s23).
 pub fn with_span<R>(world: &mut World, site: &str, f: impl FnOnce(&mut World) -> R) -> R {
-    if !crate::determinism::start::boots_fresh(world) {
-        return f(world);
-    }
     if let Some(mut d) = world.get_resource_mut::<Draws>() {
         d.begin_span(site);
     }
@@ -80,9 +76,23 @@ pub fn with_scope<R>(world: &mut World, tag: Option<u64>, f: impl FnOnce(&mut Wo
     r
 }
 
+/// The index of `site`'s open recorded call (`None` when none is open).
+pub fn open_call(world: &World, site: &str) -> Option<usize> {
+    let s = world.get_resource::<Draws>()?.sites.get(site)?;
+    s.live.as_ref().map(|_| s.opened - 1)
+}
+
 /// Whether the recording has calls of `site` (its draws replay; snapshot pins are then moot).
 pub fn recorded(world: &World, site: &str) -> bool {
     world.get_resource::<Draws>().is_some_and(|d| d.sites.contains_key(site))
+}
+
+/// `site`'s pinned draw alone (`None`: no recorded call of it to draw from) and the state after it.
+#[track_caller]
+pub fn pinned<R>(world: &mut World, site: &str, pin: impl FnOnce(&mut UnityRandom) -> R) -> Option<(R, [u32; 4])> {
+    let (r, call, s0, s1) = world.get_resource_mut::<Draws>()?.draw(site, pin)?;
+    log::record(world, site, Gen::Pin(call), s0, s1, Location::caller());
+    Some((r, s1))
 }
 
 /// `site`'s pinned draw when the recording has its calls, else [`sim_draw`] under lockstep fill
@@ -102,6 +112,12 @@ fn draw_keyed<R>(
 #[track_caller]
 pub fn range_as(world: &mut World, site: &str, key: &str, min: f32, max: f32) -> f32 {
     draw_keyed(world, site, key, Location::caller(), |g| g.range(min, max), |g| g.range(min, max))
+}
+
+/// [`value`] filled as census key `key` under lockstep ([`draw_keyed`]).
+#[track_caller]
+pub fn value_as(world: &mut World, site: &str, key: &str) -> f32 {
+    draw_keyed(world, site, key, Location::caller(), UnityRandom::value, SimRng::value)
 }
 
 /// [`range_int`] filled as census key `key` under lockstep ([`draw_keyed`]).
@@ -174,16 +190,31 @@ pub fn unpinned_value(world: &mut World, site: &str) -> f32 {
 /// from the cursor (`Draws::advance_within_live`); before any pinned draw it is the site's own stream.
 #[track_caller]
 pub fn range_after_recorded(world: &mut World, site: &str, min: f32, max: f32) -> f32 {
-    let at = Location::caller();
+    after_recorded(world, site, Location::caller(), |g| g.range(min, max), |g| g.range(min, max))
+}
+
+/// `Random.value` as [`range_after_recorded`] (`Wolf2FSM.Hurt` after `SenseComponent.Hurt`).
+#[track_caller]
+pub fn value_after_recorded(world: &mut World, site: &str) -> f32 {
+    after_recorded(world, site, Location::caller(), UnityRandom::value, SimRng::value)
+}
+
+fn after_recorded<R>(
+    world: &mut World,
+    site: &str,
+    at: &Location,
+    unity: impl Fn(&mut UnityRandom) -> R,
+    sim: impl FnOnce(&mut SimRng) -> R,
+) -> R {
     if let Some(c) = world.get_resource::<Draws>().and_then(|d| d.cursor) {
         let mut g = UnityRandom::from_state(c);
-        let r = g.range(min, max);
+        let r = unity(&mut g);
         log::record(world, site, Gen::Cursor, c, g.s, at);
         let outer = calls::nested_outer(world);
         world.resource_mut::<Draws>().advance_within_live(outer, g.s);
         return r;
     }
-    sim_draw(world, site, site, at, |g| g.range(min, max), |g| g.range(min, max))
+    sim_draw(world, site, site, at, unity, sim)
 }
 
 /// `Random.Range(int, int)` in `site`.

@@ -10,24 +10,15 @@ use crate::truth::Prefabs;
 /// `antihack.maxdesync`.
 pub const MAX_DESYNC: f32 = 0.8;
 
-/// `AttackEntity.nextAttackTime` (sim seconds; starts at −∞).
+/// `AttackEntity.nextAttackTime` (`Time.time`; starts at −∞).
 #[derive(Component, Debug, Clone, Copy)]
 pub struct AttackCooldown {
     pub next_attack_time: f32,
 }
 
-/// On an owner whose weapons' `nextAttackTime` runs on lockstep's `Time.time`
-/// (`determinism::start::time`) instead of the sim clock: live NPC brains, which think on it.
-#[derive(Component, Debug, Clone, Copy)]
-pub struct LockstepAttackClock;
-
-/// `Time.time` for `owner`'s attack clock.
-pub fn attack_time(world: &World, owner: Option<Entity>) -> f32 {
-    if owner.is_some_and(|o| world.get::<LockstepAttackClock>(o).is_some()) {
-        crate::determinism::start::time(world)
-    } else {
-        world.resource::<SimTime>().seconds()
-    }
+/// `Time.time`, the attack clock of every owner (players' ticks stamp `lastTickTime` on it too).
+pub fn attack_time(world: &World) -> f32 {
+    crate::determinism::start::time(world)
 }
 
 impl Default for AttackCooldown {
@@ -59,7 +50,7 @@ pub fn desync_clamped(world: &World, player: Option<Entity>) -> Option<f32> {
     Some(raw.min(MAX_DESYNC))
 }
 
-/// port: BasePlayer.desyncTimeRaw — the frame's cached value (`Player::desync_time_raw`).
+/// port: BasePlayer.get_desyncTimeRaw —the frame's cached value (`Player::desync_time_raw`).
 #[crate::probe::hit]
 pub fn desync_raw(world: &World, player: Entity) -> Option<f32> {
     Some(world.get::<Player>(player)?.desync_time_raw)
@@ -68,13 +59,9 @@ pub fn desync_raw(world: &World, player: Entity) -> Option<f32> {
 /// port: BasePlayer.GatherPlayersToUpdate's `desyncTimeRaw = max(timeSinceLastTick - deltaTime, 0)`.
 #[crate::probe::hit]
 pub fn cache_desync(world: &mut World, player: Entity) {
-    let (now, delta) = {
-        let t = world.resource::<SimTime>();
-        (t.seconds(), t.delta)
-    };
-    if let Some(mut p) = world.get_mut::<Player>(player) {
-        let since = p.last_tick_time.map_or(0.0, |t| now - t);
-        p.desync_time_raw = (since - delta).max(0.0);
+    let (now, delta) = (attack_time(world), world.resource::<SimTime>().delta);
+    if let Some(since) = world.get::<Player>(player).map(|p| p.last_tick_time.map_or(0.0, |t| now - t)) {
+        crate::emit::live::player::set_desync_time_raw(world, player, (since - delta).max(0.0));
     }
 }
 
@@ -94,7 +81,7 @@ pub fn start_attack_cooldown(
         .copied()
         .unwrap_or_default()
         .next_attack_time;
-    let next = calculate_cooldown_time(next, cooldown, attack_time(world, owner), desync, delta);
+    let next = calculate_cooldown_time(next, cooldown, attack_time(world), desync, delta);
     world.entity_mut(weapon).insert(AttackCooldown {
         next_attack_time: next,
     });
@@ -130,7 +117,7 @@ pub fn reset_attack_cooldown(world: &mut World, weapon: Entity) {
 /// port: AttackEntity.HasAttackCooldown
 #[crate::probe::hit]
 pub fn has_attack_cooldown(world: &World, weapon: Entity) -> bool {
-    let now = attack_time(world, super::held::owner_player(world, weapon));
+    let now = attack_time(world);
     world
         .get::<AttackCooldown>(weapon)
         .is_some_and(|c| now < c.next_attack_time)

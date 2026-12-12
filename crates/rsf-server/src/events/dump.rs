@@ -8,10 +8,10 @@ use super::cargo_plane::CargoPlane;
 use super::supply_drop::SupplyDrop;
 use crate::entity::Networkable;
 
-const TYPES: [&str; 21] = [
+const TYPES: [&str; 23] = [
     "CargoPlane", "SupplyDrop", "SupplySignal", "PatrolHelicopter", "LockedByEntCrate", "HelicopterDebris", "FireBall", "BasePlayer",
     "TimedExplosive", "FlameExplosive", "BoxStorage", "CargoShip", "CH47HelicopterAIController", "BradleyAPC", "ServerGib", "F15",
-    "DieselEngine", "ExcavatorArm", "ExcavatorOutputPile", "HarborCraneContainerPickup", "CargoShipContainer",
+    "DieselEngine", "ExcavatorArm", "ExcavatorOutputPile", "HarborCraneContainerPickup", "CargoShipContainer", "GunTrap", "FlameTurret",
 ];
 
 /// Every dump's lines, kept when present (the events world check).
@@ -144,6 +144,12 @@ pub fn dump(w: &mut World) -> usize {
         }
         if v[1] == "BoxStorage" {
             v.push(bits(crate::combat::state::health(w, e)));
+        }
+        if v[1] == "GunTrap" {
+            v.push(super::turret_dump::gun_trap(w, e));
+        }
+        if v[1] == "FlameTurret" {
+            v.push(super::turret_dump::flame(w, e));
         }
         let line = v.join(" ");
         tracing::info!("[rsf-tap] ev {line}");

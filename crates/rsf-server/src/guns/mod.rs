@@ -6,6 +6,7 @@
 
 pub mod ammo;
 pub mod attachments;
+pub mod weapon_mod_port;
 pub mod attack;
 pub mod attack_check;
 pub mod broadcast;
@@ -18,8 +19,10 @@ pub mod los;
 pub mod magazine;
 pub mod math;
 pub mod paintball;
+pub mod projectile_port;
 pub mod reload;
 pub mod update;
+mod vector_fields;
 pub mod verify;
 
 use bevy_ecs::prelude::*;

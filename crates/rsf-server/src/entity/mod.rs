@@ -13,20 +13,32 @@ pub mod attack;
 pub mod body_facing;
 pub mod bot_colliders;
 pub mod bounds;
+pub mod ext_port;
+pub mod misc_world_port;
 pub mod broadcast;
 pub mod cast_noclip;
 pub mod child_colliders;
+pub mod collider_bodies;
+pub mod base_misc_port;
 pub mod close_connections;
+pub mod networkable_groups_port;
 pub mod colliders;
+pub mod components_port;
+pub mod force_triggers;
+pub mod entity_tree_port;
 pub mod entity_updates;
 pub mod estimated;
 pub mod file_request;
 pub mod global;
+pub mod global_handler_port;
 pub mod group_pins;
+pub mod flags_port;
 pub mod groups;
+pub mod hierarchy_port;
 pub mod guards;
 pub mod held;
 pub mod held_parent;
+pub mod held_port;
 pub mod holster;
 pub mod id_pins;
 pub mod init_flags;
@@ -45,15 +57,40 @@ pub mod loading;
 pub mod map_entities;
 pub mod map_post;
 pub mod map_spawn;
+pub mod msg_pool;
 pub mod net_cache;
+pub mod net_queue;
 pub mod net_cached;
 pub mod network;
+pub mod networkable_port;
 pub mod player;
 mod player_consts;
+pub mod player_belt;
+pub mod player_cleanup;
+pub mod player_clothing;
+pub mod player_eyes;
+pub mod player_flags;
+pub mod player_move;
+pub mod player_net;
+pub mod player_stall;
+pub mod player_state;
+pub mod player_triggers;
+pub mod underground;
+pub mod loot_rads;
 pub mod player_grid;
+pub mod player_held;
+pub mod player_inv_events;
+pub mod player_inv_find;
+pub mod player_life;
+pub mod player_lookup;
+pub mod player_misc;
+pub mod player_missions;
+pub mod rust_log;
+pub mod player_model;
+pub mod player_mount;
 pub mod position_net;
 pub mod position_tick;
-mod position_tick_vector;
+pub(crate) mod position_tick_vector;
 pub mod regroup;
 pub mod respawn;
 pub mod rpc;
@@ -71,16 +108,28 @@ pub mod saved;
 pub mod snapshot_spawn;
 pub mod spawn;
 pub mod standing;
+pub mod input_state_port;
+pub mod scriptable_port;
+pub mod state_port;
 pub mod sync_vars;
 pub mod tick;
 pub mod tick_history;
 pub mod tiles;
+pub mod transfer_port;
+pub mod trigger_base_misc_port;
+pub mod trigger_overrides_port;
+pub mod trigger_frame;
+pub mod trigger_port;
+pub mod trigger_subclass_port;
+pub mod work_queue_port;
 pub mod time_average;
 pub mod torch;
 pub mod tree_spawn;
 pub mod trees;
 pub mod valid_bounds;
 pub mod visibility;
+pub mod warm_cache;
+pub mod player_pins;
 pub mod world_item;
 
 use bevy_ecs::prelude::*;
@@ -94,7 +143,7 @@ pub struct NetId(pub u64);
 
 /// `Network.Server.TakeUID`: ids start after 1024 (Facepunch.Network/Network/Server.cs:59, 118-139).
 /// A replay also knows ids vanilla gave out later (`reserve`) or earlier (`rebase`): see
-/// docs/net/REPLAY.md § How it works (uid sequence).
+/// docs/net/replay/HOW-IT-WORKS.md § How it works (uid sequence).
 #[derive(Resource, Debug, Clone)]
 pub struct NetIds {
     last: u64,
@@ -104,30 +153,45 @@ pub struct NetIds {
     outer: Option<u64>,
     /// Ids taken or registered within `ISSUED_SPAN` of `last` (`take_next_as`).
     issued: std::collections::BTreeSet<u64>,
+    /// Highest `last` a `rewind` set back from: ids up to it may be given again, as vanilla's would.
+    rewound: u64,
 }
 
 impl Default for NetIds {
     fn default() -> Self {
-        Self { last: 1024, known: FxHashSet::default(), outer: None, issued: Default::default() }
+        Self { last: 1024, known: FxHashSet::default(), outer: None, issued: Default::default(), rewound: 0 }
     }
 }
 
 const ISSUED_SPAN: u64 = 1 << 16;
 
 impl NetIds {
-    /// port: Network.Server.TakeUID
-    #[crate::probe::hit]
+    /// [`aside`](Self::aside)'s ids start past this.
+    pub const ASIDE: u64 = 1 << 40;
+
+    /// [`take_uid`](Self::take_uid), logged with this call's site.
     #[track_caller]
     pub fn take(&mut self) -> NetId {
+        // outside #[hit]: its body runs in a closure, where Location::caller() is the closure's own
+        let at = std::panic::Location::caller();
+        let id = self.take_uid();
+        crate::determinism::spawnlog::took(id.0, at);
+        id
+    }
+
+    /// port: Network.Server.TakeUID
+    #[crate::probe::hit]
+    fn take_uid(&mut self) -> NetId {
         self.last += 1;
-        while self.known.contains(&self.last) {
+        // Rebased below ids already given out (a pin spawned after a later uid): never reissue one.
+        while self.known.contains(&self.last) || (self.outer.is_some() && self.issued.contains(&self.last)) {
             self.last += 1;
         }
         if self.outer.is_some() {
             self.known.insert(self.last);
         }
+        debug_assert!(self.last <= self.rewound || !self.issued.contains(&self.last), "NetIds::take reissued uid {}", self.last);
         self.issue(self.last);
-        crate::determinism::spawnlog::took(self.last, std::panic::Location::caller());
         NetId(self.last)
     }
 
@@ -168,7 +232,7 @@ impl NetIds {
     }
 
     /// Takes continue after `base` (an entity vanilla spawned back then) until `restore`, passing
-    /// over every known id.
+    /// over every known or issued id.
     pub fn rebase(&mut self, base: u64) {
         self.outer.get_or_insert(self.last);
         self.last = base;
@@ -187,18 +251,18 @@ impl NetIds {
 
     /// Takes continue after `last` again; ids registered past it stay known (taken over).
     pub fn rewind(&mut self, last: u64) {
+        self.rewound = self.rewound.max(self.last);
         self.last = self.last.min(last);
     }
 
     /// Runs `f` with takes far past any id vanilla gives in a window, then resumes where they
     /// were: entities vanilla had made before the window that ours makes at startup.
     pub fn aside<R>(world: &mut World, f: impl FnOnce(&mut World) -> R) -> R {
-        const ASIDE: u64 = 1 << 40;
-        let last = std::mem::replace(&mut world.resource_mut::<NetIds>().last, ASIDE);
+        let last = std::mem::replace(&mut world.resource_mut::<NetIds>().last, Self::ASIDE);
         let r = f(world);
         let mut ids = world.resource_mut::<NetIds>();
         let taken = ids.last;
-        ids.known.extend(ASIDE + 1..=taken);
+        ids.known.extend(Self::ASIDE + 1..=taken);
         ids.last = last;
         r
     }
@@ -215,9 +279,11 @@ impl NetIds {
     }
 }
 
-/// Every spawned networkable by id, and the scans kept over them (`net_cached`).
+/// Every spawned networkable by id, the scans kept over them (`net_cached`), and each Gen2 NPC's
+/// `NPCNetworking` (`npc::networking`; not a component: its first insert would move the NPC to a
+/// new archetype and reorder other queries' output).
 #[derive(Resource, Debug, Default)]
-pub struct NetIndex(pub FxHashMap<NetId, Entity>, pub net_cached::Caches);
+pub struct NetIndex(pub FxHashMap<NetId, Entity>, pub net_cached::Caches, pub FxHashMap<NetId, rsf_ai::networking::NpcNetworking>);
 
 /// `BaseNetworkable` + its `Networkable`. Spawning one enters `BaseEntity.saveList` (`persist`).
 #[derive(Component, Debug, Clone)]
@@ -250,14 +316,20 @@ fn networkable_added(mut world: bevy_ecs::world::DeferredWorld, ctx: bevy_ecs::l
     global::note_spawning(&mut world, ctx.entity);
     crate::npc::navbuild::hooks::on_spawn(&mut world, ctx.entity);
     regroup::insert_prefab_global_broadcast(&mut world, ctx.entity);
+    crate::base::room_occlusion::on_entity_spawned(&mut world, ctx.entity);
     crate::persist::save_list::on_add(world, ctx);
 }
 
 fn networkable_removed(mut world: bevy_ecs::world::DeferredWorld, ctx: bevy_ecs::lifecycle::HookContext) {
     if let Some(n) = world.get::<Networkable>(ctx.entity) {
         crate::determinism::spawnlog::killed(n);
+        let id = n.id;
+        if let Some(mut index) = world.get_resource_mut::<NetIndex>() {
+            index.2.remove(&id);
+        }
     }
     crate::npc::navbuild::hooks::on_kill(&mut world, ctx.entity);
+    crate::animal::brain::queue::on_kill(&mut world, ctx.entity);
     global::drop_spawning(&mut world, ctx.entity);
     crate::persist::save_list::on_remove(world, ctx);
 }

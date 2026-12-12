@@ -14,7 +14,7 @@ pub fn print(s: &Session, names: &Names, only: &[u64]) {
     let mut lines: BTreeMap<u64, Vec<(f64, String)>> = BTreeMap::new();
     let mut impacted = Vec::new();
     for p in s.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
-        let Some(packet) = &p.packet else { continue };
+        let Some(packet) = p.packet()else { continue };
         let (id, line) = match packet {
             Packet::Entities(e) => {
                 let Some(n) = &e.entity.base_networkable else { continue };

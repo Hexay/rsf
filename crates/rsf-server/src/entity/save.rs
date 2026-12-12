@@ -2,7 +2,7 @@
 //! Field choices are checked against a vanilla owner snapshot in docs/server/SERVER.md.
 
 use bevy_ecs::prelude::*;
-use rsf_net::Entities;
+use rsf_net::CachedEntities;
 use rsf_proto::generated::global::NetworkableId;
 use rsf_proto::generated::protobuf::{BaseEntity, BaseNetworkable, Entity as ProtoEntity};
 
@@ -37,12 +37,29 @@ impl SaveInfo {
             for_disk: true,
         }
     }
+
+    /// `cachedTime.Time`: vanilla's `Time.time` at the save. `time` is `SimTime`'s, which lockstep
+    /// counts from boot, not from its start frame (`determinism::start::time`).
+    pub fn game_time(self, world: &World) -> f32 {
+        let Some(s) = world.get_resource::<crate::determinism::start::StartFrame>() else { return self.time };
+        if self.frame == world.resource::<SimTime>().frame {
+            return crate::determinism::start::time(world);
+        }
+        (self.frame.saturating_sub(s.frame) as f64 * s.dt) as f32
+    }
+
+    /// `cachedTime.RealTimeSinceStartup`, as [`Self::game_time`].
+    pub fn real_time(self, world: &World) -> f32 {
+        crate::sim::real_time(world, self.game_time(world))
+    }
 }
 
 /// The whole `Save` chain for one networkable as `info.for_connection` sees it, or its disk form
 /// (`persist::disk` brackets the parts; a part with disk-only fields branches on `for_disk`).
 pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
     let net = world.get::<Networkable>(e)?;
+    // the `Save` parts' vanilla `this` (`#[hit(host = true)]`)
+    let _host = crate::probe::host_scope(Some(net.id.0));
     let mut msg = world
         .get::<Restored>(e)
         .map(|r| r.0.clone())
@@ -51,8 +68,13 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
         crate::persist::disk::begin(world, e, &mut msg);
     }
     save_base_networkable(net, info, &mut msg);
-    let real = crate::sim::real_time(world, info.time);
-    stamp_times(&mut msg, info, world.get::<PinnedEngineTime>(e).map_or(real, |p| p.0));
+    let (time, real) = (info.game_time(world), info.real_time(world));
+    let engine = match world.get::<PinnedEngineTime>(e) {
+        Some(p) => p.0,
+        None if msg.environment.is_some() => engine_time(world, time, real),
+        None => real,
+    };
+    stamp_times(&mut msg, time, engine);
     if let Some(env) = msg.environment.as_mut()
         && let Some(dt) = crate::metabolism::tod::save_binary(world, info.time)
     {
@@ -60,7 +82,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
     }
     if let Some(tf) = world.get::<Transform>(e) {
         let scale = (!info.for_disk && world.get::<super::bounds::NetworkEntityScale>(e).is_some()).then(|| super::bounds::scale_of(world, e));
-        save_base_entity(tf, scale, info, &mut msg);
+        save_base_entity(tf, scale, info, time, &mut msg);
     }
     if let Some(h) = world.get::<Held>(e) {
         save_held(world, e, h, &mut msg);
@@ -80,7 +102,10 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
     crate::deployable::save(world, e, info, &mut msg);
     crate::io::save::save(world, e, info, &mut msg);
     crate::loot::hackable::save(world, e, info, &mut msg);
-    crate::npc::save(world, e, info.time, &mut msg);
+    crate::npc::save(world, e, time, &mut msg);
+    crate::npc::networking::save(world, e, info, &mut msg);
+    crate::animal::critter_save(world, e, &mut msg);
+    crate::livestock::record::save(info, &mut msg);
     crate::events::heli::save(world, e, &mut msg);
     crate::item_physics::gib::save(world, e, &mut msg);
     if !info.for_disk {
@@ -100,7 +125,8 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
     if info.for_disk {
         crate::persist::disk::finish(world, e, info, &mut msg);
     }
-    crate::vehicle::engine::boat::save_balloon(world, e, info.time, &mut msg);
+    crate::vehicle::engine::boat::save_balloon(world, e, time, &mut msg);
+    crate::vehicle::shore_drift::save(world, e, time, &mut msg);
     Some(msg)
 }
 
@@ -108,18 +134,48 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
 /// (HarborCraneContainerPickup.Save) and `environment.engineTime = RealTimeSinceStartup`
 /// (EnvSync.Save; ours is `sim::real_time`, or [`PinnedEngineTime`]); `dateTime`:
 /// `metabolism::tod`.
-fn stamp_times(msg: &mut ProtoEntity, info: SaveInfo, engine_time: f32) {
+fn stamp_times(msg: &mut ProtoEntity, time: f32, engine_time: f32) {
     // Only HarborCraneContainerPickup writes it: the other cranes' records load without one.
     if let Some(h) = msg.harbor_crane.as_mut().filter(|h| h.time != 0.0) {
-        h.time = info.time;
+        h.time = time;
     }
     if let Some(env) = msg.environment.as_mut() {
         env.engine_time = engine_time;
     }
+    // Ragdoll.SaveComponent (a temp ragdoll's): `ragdoll.time = GetNetworkTime`.
+    if let (Some(r), true) = (msg.ragdoll.as_mut(), msg.temporary_ragdoll.is_some()) {
+        r.time = time;
+    }
+    // MagnetCrane.Save: `crane.time = GetNetworkTime`.
+    if let Some(c) = msg.crane.as_mut() {
+        c.time = time;
+    }
     // TrainCar.Save: `baseTrain.time = GetNetworkTime`, disk saves too.
     if let Some(t) = msg.base_train.as_mut() {
-        t.time = info.time;
+        t.time = time;
     }
+}
+
+/// EnvSync.Save's `engineTime`, a wall clock (`cachedTime.RealTimeSinceStartup`): vanilla's for
+/// its snapshot at the same `time` (`clock_ticks.engine_times`; the read's place in the frame),
+/// else `real` when `clock_ticks.rt_steps` follow vanilla's frames, else `time` plus the skew of the
+/// latest snapshot before (a frameless tap's only view of its stalls), else `real`.
+fn engine_time(world: &World, time: f32, real: f32) -> f32 {
+    let Some(pins) = world.get_resource::<crate::gather::pins::SpawnPins>() else { return real };
+    let mut before: Option<(f32, f32)> = None;
+    for &(t, v) in &pins.clocks.engine_times {
+        if t == time.to_bits() {
+            return f32::from_bits(v);
+        }
+        let (t, v) = (f32::from_bits(t), f32::from_bits(v));
+        if t < time && before.is_none_or(|(b, _)| t > b) {
+            before = Some((t, v));
+        }
+    }
+    if !pins.clocks.rt_steps.is_empty() {
+        return real;
+    }
+    before.map_or(real, |(t, v)| time + (v - t))
 }
 
 /// The fidelity director's fixed `environment.engineTime` (the client's cloud-scroll clock).
@@ -127,7 +183,7 @@ fn stamp_times(msg: &mut ProtoEntity, info: SaveInfo, engine_time: f32) {
 pub struct PinnedEngineTime(pub f32);
 
 /// port: BaseNetworkable.Save
-#[crate::probe::hit]
+#[crate::probe::hit(host = true)]
 fn save_base_networkable(net: &Networkable, info: SaveInfo, msg: &mut ProtoEntity) {
     msg.base_networkable = Some(Box::new(BaseNetworkable {
         uid: NetworkableId(net.id.0),
@@ -139,14 +195,14 @@ fn save_base_networkable(net: &Networkable, info: SaveInfo, msg: &mut ProtoEntit
 
 /// port: BaseEntity.Save — the pose over what the entity carries; `time` (and `scale`, cleared
 /// by `persist::disk::begin`) are network-only; `scale` = `localScale` when `networkEntityScale`.
-#[crate::probe::hit]
-fn save_base_entity(tf: &Transform, scale: Option<rsf_physics::Vec3>, info: SaveInfo, msg: &mut ProtoEntity) {
+#[crate::probe::hit(host = true)]
+fn save_base_entity(tf: &Transform, scale: Option<rsf_physics::Vec3>, info: SaveInfo, time: f32, msg: &mut ProtoEntity) {
     let b = msg
         .base_entity
         .get_or_insert_with(|| Box::new(BaseEntity::default()));
     b.pos = tf.position.proto();
     b.rot = tf.rotation.proto();
-    b.time = if info.for_disk { 0.0 } else { info.time };
+    b.time = if info.for_disk { 0.0 } else { time };
     if let Some(s) = scale {
         b.scale = crate::math::Vec3::new(s.x, s.y, s.z).proto();
     }
@@ -202,19 +258,41 @@ pub fn send_asked_snapshot(world: &mut World, viewer: Entity, target: Entity, or
     let Some(conn) = world.get::<Subscriber>(viewer).map(|s| s.conn) else {
         return;
     };
-    let info = SaveInfo {
-        for_connection: conn,
-        time: clock.seconds(),
-        frame: clock.frame,
-        for_disk: false,
-    };
-    let Some(mut entity) = save(world, target, info) else {
-        return;
-    };
-    super::net_cache::plugin_saved(world, target, viewer, conn, &mut entity);
-    if world.get::<super::net_cache::NetCache>(target).is_none() && super::net_cache::can_use(world, target, viewer, conn) {
-        world.entity_mut(target).insert(super::net_cache::NetCache);
+    let usable = super::net_cache::can_use(world, target, viewer, conn);
+    if super::warm_cache::pending(world, target) {
+        super::warm_cache::install_one(world, target);
+        super::warm_cache::consume(world, target);
     }
+    if world.get::<super::net_cache::NetCache>(target).is_some() && super::net_cache::live(world, target).is_none() {
+        super::net_cache::invalidate(world, target);
+    }
+    let cached = super::net_cache::live(world, target).filter(|_| usable).map(|c| c.0.clone());
+    let entity = match cached {
+        Some(bytes) => bytes,
+        None => {
+            let info = SaveInfo {
+                for_connection: conn,
+                time: clock.seconds(),
+                frame: clock.frame,
+                for_disk: false,
+            };
+            let Some(mut entity) = save(world, target, info) else {
+                return;
+            };
+            crate::plugins::net_hooks::entity_saved(world, target, viewer, &mut entity);
+            let bytes: std::sync::Arc<[u8]> = match rsf_proto::Message::to_bytes(&entity) {
+                Ok(b) => b.into(),
+                Err(e) => {
+                    tracing::warn!("entity {target:?} snapshot did not encode: {e:?}");
+                    return;
+                }
+            };
+            if usable {
+                super::net_cache::fill(world, target, bytes.clone());
+            }
+            bytes
+        }
+    };
     let Some(mut sub) = world.get_mut::<Subscriber>(viewer) else {
         return;
     };
@@ -224,7 +302,7 @@ pub fn send_asked_snapshot(world: &mut World, viewer: Entity, target: Entity, or
     } else {
         rsf_net::UNORDERED
     };
-    let msg = Entities { num, entity };
+    let msg = CachedEntities { num, entity };
     world
         .resource_mut::<Outbox>()
         .send_payload(conn, &msg, SendInfo::RELIABLE);

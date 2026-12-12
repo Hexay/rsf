@@ -98,7 +98,7 @@ pub fn force_reset(world: &mut World, entity: Entity) {
     let Some(PuzzleOf(sender)) = world.get::<PuzzleOf>(entity).copied() else { return };
     let Some(cfg) = world.get::<super::puzzle_tick::Timer>(sender).map(|t| t.cfg.clone()) else { return };
     if let Some(origin) = cfg.origin
-        && super::puzzle_tick::any_players_within(world, origin, cfg.radius, cfg.min_height, true)
+        && super::puzzle_tick::any_players_within(world, origin, cfg.radius, cfg.min_height, cfg.ignore_above_ground, true)
     {
         if should_restart_radiation(world, entity) {
             let spheres: Vec<Entity> = world.get::<ResetObjects>(sender).map_or_else(Vec::new, |o| {
@@ -133,7 +133,7 @@ pub fn puzzlereset_command(world: &mut World, arg: &crate::console::Arg) -> Stri
     tracing::debug!("debug.puzzlereset: caller {caller:?}, {} resets", resets.len());
     let mut reply = String::new();
     for (sender, cfg) in resets {
-        let d = |a: crate::math::Vec3, b: crate::math::Vec3| ((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y) + (a.z - b.z) * (a.z - b.z)).sqrt();
+        let d = |a: crate::math::Vec3, b: crate::math::Vec3| crate::math::unity::distance_v(rsf_physics::v3(a.x, a.y, a.z), rsf_physics::v3(b.x, b.y, b.z));
         if within.is_some_and(|(at, r)| d(at, cfg.position) > r) {
             continue;
         }
@@ -165,13 +165,13 @@ pub fn reset_timer(world: &mut World, sender: Entity) {
 pub fn do_reset(world: &mut World, sender: Entity, cfg: &super::puzzle_tick::Cfg, skip_alerts: bool) {
     let objects = world.get::<ResetObjects>(sender).map_or(0, |o| o.0.len());
     tracing::debug!("puzzle reset at {:?} (skip alerts {skip_alerts}, {objects} reset objects)", cfg.position);
-    let can_rad = cfg.radiation_reset && world.get_resource::<super::puzzle_tick::Convars>().copied().unwrap_or_default().radiation;
+    let can_rad = super::puzzle_tick::can_use_radiation_reset(cfg, &world.get_resource::<super::puzzle_tick::Convars>().copied().unwrap_or_default());
     super::puzzle_rad::set_amount(world, sender, cfg, can_rad, 0.0);
     if let Some(mut t) = world.get_mut::<super::puzzle_tick::Timer>(sender) {
         t.last_rad = 0.0;
     }
     if let Some(origin) = cfg.origin {
-        cleanup_sleepers(world, origin, cfg.radius);
+        cleanup_sleepers(world, origin, cfg.radius, cfg.ignore_above_ground);
     }
     let carrier = world.query::<(Entity, &PuzzleOf)>().iter(world).find(|(_, p)| p.0 == sender).map(|(e, _)| e);
     super::puzzle_io::reset_io(world, carrier, &cfg.reset_world);
@@ -194,15 +194,17 @@ pub fn do_reset(world: &mut World, sender: Entity, cfg: &super::puzzle_tick::Cfg
     on_puzzle_reset(world, sender, skip_alerts);
 }
 
-/// port: PuzzleReset.CleanupSleepers — sleepers within the radius die (Hurt 1000, Suicide, no
-/// protection).
+/// port: PuzzleReset.CleanupSleepers — sleepers within the radius (underground ones only with
+/// `ignoreAboveGroundPlayers`) die (Hurt 1000, Suicide, no protection).
 #[crate::probe::hit]
-fn cleanup_sleepers(world: &mut World, origin: crate::math::Vec3, radius: f32) {
+fn cleanup_sleepers(world: &mut World, origin: crate::math::Vec3, radius: f32, ignore_above_ground: bool) {
     use crate::entity::player::{Player, flags};
     let mut q = world.query::<(Entity, &Player, &crate::entity::Transform)>();
+    let w = &*world;
+    let under = |e| !ignore_above_ground || crate::entity::underground::is_underground(w, e, true);
     let sleepers: Vec<Entity> = q
-        .iter(world)
-        .filter(|(_, p, t)| p.flags & flags::SLEEPING != 0 && crate::events::heli::flight::distance(t.position.into(), origin.into()) <= radius)
+        .iter(w)
+        .filter(|(e, p, t)| p.flags & flags::SLEEPING != 0 && crate::events::heli::flight::distance(t.position.into(), origin.into()) <= radius && under(*e))
         .map(|(e, ..)| e)
         .collect();
     for e in sleepers.into_iter().rev() {
@@ -280,10 +282,13 @@ pub fn respawn_carried(world: &mut World, carrier: Entity) {
 }
 
 #[crate::probe::hit]
-/// port: PuzzleReset.RespawnGroups — `Spawn()` on each group.
+/// port: PuzzleReset.RespawnGroups — `Spawn()` on each group, then the entity's `InvalidateNetworkCache`.
 pub fn respawn_groups(world: &mut World, sender: Entity) {
     let groups = world.get::<Puzzle>(sender).map(|p| p.0.clone()).unwrap_or_default();
     for g in groups {
         spawn::spawn_tick(world, g);
+    }
+    if world.get::<crate::entity::Networkable>(sender).is_some() {
+        crate::entity::net_cache::invalidate(world, sender);
     }
 }

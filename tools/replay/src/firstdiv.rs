@@ -1,6 +1,6 @@
 //! `replay firstdiv <vanilla dir | ours A dir> <ours dir> [--offset N] [--pos-tol M] [--names F]`:
 //! every frame-stamped stream both dirs hold, each stream's first divergence and the earliest
-//! overall with a few records around it. Exit 0 when nothing differs. See docs/net/REPLAY.md
+//! overall with a few records around it. Exit 0 when nothing differs. See docs/net/replay/STREAMS.md
 //! § First divergence. `firstdiv out/regress/<e>` = against this checkout's newest run of it
 //! (`<e>/mine`, `regress/rundir.rs`).
 //!

@@ -1,0 +1,72 @@
+note = "recap6-gaps s1 (template gaps, seed 17 as hunt-6 s16 = combat4-hurtparent-s16; gather clock): a console-spawned calfmale's first snapshot to existing conns"
+source = "out/recapture/firstsnap/gaps-s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "cbbd17e7791a956315fba62969f7eb32b661ebcd59fbd0ec142b073414f1cc5e"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "e0070b035d112604fb98def1466796920f7cb8a33657f9128f3e722a4e43114b"
+"tap.jsonl" = "ece461e76c7cd43abfdbd06dad31e249edbc400d4ac0618b44985feff7f4c7c5"
+"vanilla.log" = "c9b1f85f4104282b2ce0063c17286536e23407a7c383142d36b76c52da35ac7d"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "3773bf6be4cb2a11b35dfa1ebd957135595394243eab893d7c42e03db1cfb4b5"
+"window.end.sav" = "69b8dccbbf19eead0777515d5d1d9ec0e71d8cc84e2fea18692df0a32b2745f0"
+"window.navmesh" = "bc5e525a329bbc16992a817fa198413b29e09d87b91f7d2b25669e52f6fe72d7"
+"window.sav" = "f0f11792abe14310812c31c5c789204031abae197d0e430ed5f0500bf763e463"
+
+[expect]
+max_differ = 24
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 99
+absent = [
+    "ConsoleCommand extra spawn woodenshield.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc endhosting @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc moveitem missing rpc cl_updatenearest @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_openloot extra rpc updateditemcontainer @ cardgameplayerstorage: -",
+    "rpc serverfractionalreloadinsert extra rpc updateditemcontainer @ paintballgun.entity: AntiHack ReloadHack: Fractional reload not allowed (paintballgun.entity)",
+    "rpc broadcastsignalfromclient missing update @ magnetcrane.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc rpc_openfuel missing update @ magnetcrane.entity: -",
+    "rpc rpc_wantsdismount missing update @ magnetcrane.entity: -",
+    "rpc rpc_wantsmount missing update @ magnetcrane.entity: -",
+    "rpc rpc_wantsmount missing update @ magnetcrane.entity: BasePlayer.RPC_KeepAlive: IsVisible(#.#)",
+    "rpc sv_requestfile missing update @ magnetcrane.entity: -",
+    "ConsoleCommand extra destroy woodenshield.entity @ -: -",
+    "ConsoleCommand extra spawn woodenshield.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc sv_requestfile missing destroy @ lock.code: -",
+]
+causes = [
+    "ConsoleCommand extra destroy fuel_storage @ -: -",
+    "ConsoleCommand missing destroy fuel_storage @ -: RPC # rejected: MaxDistance(#)",
+    "ConsoleCommand missing rpc cl_updatenearest @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing rpc endhosting @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: Door.Server_NotifyWoundedClose: IsVisible(#.#)",
+    "rpc doimmediatedemolish missing console gametip.showtoast_translated @ fuel_storage: RPC # rejected: MaxDistance(#)",
+    "rpc moveitem extra destroy fuel_storage @ -: -",
+    "rpc moveitem missing rpc cl_updatenearest @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_hack extra rpc updateditemcontainer @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
+    "rpc rpc_openloot missing rpc updateditemcontainer @ cardgameplayerstorage: -",
+    "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
+    "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc rpc_wantsmount missing rpc beginhosting @ chippyarcademachine: -",
+    "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
+    "rpc startfiring extra rpc updateditemcontainer @ waterpistol.entity: -",
+    "rpc sv_requestfile missing destroy fuel_storage @ boomboxportable.weapon: RPC # rejected: MaxDistance(#)",
+    "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc throwcontents missing rpc updateditemcontainer @ waterpistol.entity: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
+]

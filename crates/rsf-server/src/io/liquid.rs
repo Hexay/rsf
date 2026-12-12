@@ -29,10 +29,7 @@ pub fn crude_request(world: &mut World, e: Entity, id: u64, lock: bool) {
 
 /// `inventory.itemList[0]` as (shortname, amount).
 pub fn slot0(world: &World, e: Entity) -> Slot {
-    let c = &world.get::<LootInventory>(e)?.0;
-    let item = c.slot(0).map(|i| &c.items[i])?;
-    let def = world.resource::<ItemDefinitions>().get(item.itemid)?;
-    Some((def.shortname.clone(), item.amount))
+    slot0_ref(world, e).map(|(s, a)| (s.to_owned(), a))
 }
 
 /// The graph's liquid as the node is created: a loaded inventory as it stands (no callbacks);
@@ -148,7 +145,7 @@ pub fn refresh_water_level(world: &mut World, e: Entity, queue: bool) {
     if !replicate || max <= 0 {
         return;
     }
-    let level = if count > 0 { ((count as f32 / max as f32 * 255.0).ceil() as i32).clamp(1, 255) as u8 } else { 0 };
+    let level = if count > 0 { crate::math::mathf::ceil_to_int(count as f32 / max as f32 * 255.0).clamp(1, 255) as u8 } else { 0 };
     if b[0] == level {
         return;
     }
@@ -171,22 +168,41 @@ pub fn mirror(world: &mut World, e: Entity) {
 
 /// Per frame, before the IO queues: a container whose slot 0 changed outside the graph tells it.
 pub fn poll(world: &mut World) {
-    let nodes: Vec<(u64, Entity, Slot)> = {
+    let nodes: Vec<(u64, Entity)> = {
         let s = world.resource::<IoState>();
         s.io.nodes
             .of(|k| matches!(k, Kind::Liquid(_)))
             .filter_map(|n| match &n.kind {
-                Kind::Liquid(x) if !x.item.as_ref().is_some_and(|i| i.removing) => {
-                    Some((n.id, *s.ents.get(&n.id)?, x.item.as_ref().map(|i| (i.short.clone(), i.amount))))
-                }
+                Kind::Liquid(x) if !x.item.as_ref().is_some_and(|i| i.removing) => Some((n.id, *s.ents.get(&n.id)?)),
                 _ => None,
             })
             .collect()
     };
-    for (id, e, had) in nodes {
-        let has = slot0(world, e);
-        if has != had {
-            with_io(world, |io| rsf_io::liquid::set_item(io, id, has));
+    // the items as the poll began, copied once the first set may change them
+    let mut had: Option<Vec<Slot>> = None;
+    for (k, &(id, e)) in nodes.iter().enumerate() {
+        let same = match &had {
+            Some(h) => slot0_ref(world, e) == h[k].as_ref().map(|(s, a)| (s.as_str(), *a)),
+            None => slot0_ref(world, e) == node_item(world, id),
+        };
+        if same {
+            continue;
         }
+        had.get_or_insert_with(|| nodes.iter().map(|&(id, _)| node_item(world, id).map(|(s, a)| (s.to_owned(), a))).collect());
+        let has = slot0(world, e);
+        with_io(world, |io| rsf_io::liquid::set_item(io, id, has));
     }
+}
+
+fn node_item(world: &World, id: u64) -> Option<(&str, i32)> {
+    match &world.resource::<IoState>().io.nodes.get(&id)?.kind {
+        Kind::Liquid(x) => x.item.as_ref().map(|i| (i.short.as_str(), i.amount)),
+        _ => None,
+    }
+}
+
+fn slot0_ref(world: &World, e: Entity) -> Option<(&str, i32)> {
+    let c = &world.get::<LootInventory>(e)?.0;
+    let item = c.slot(0).map(|i| &c.items[i])?;
+    Some((world.resource::<ItemDefinitions>().get(item.itemid)?.shortname.as_str(), item.amount))
 }

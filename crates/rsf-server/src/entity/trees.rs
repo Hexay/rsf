@@ -3,6 +3,7 @@
 //! ordinary networkables in their grid groups (`saved`); this is the extra far-LOD channel.
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 use rsf_proto::Message;
 use rsf_proto::generated::global::NetworkableId;
 use rsf_proto::generated::protobuf::{Half3, Tree, TreeList};
@@ -55,9 +56,9 @@ impl TreeManager {
     #[crate::probe::hit]
     pub(super) fn cell_of(&self, pos: Vec3) -> (i32, i32) {
         let half = self.world_size / 2.0;
-        let x = (pos.x + half).clamp(0.0, self.world_size - 1.0);
-        let z = (pos.z + half).clamp(0.0, self.world_size - 1.0);
-        ((x / self.cell_size) as i32, (z / self.cell_size) as i32)
+        let x = (pos.x + half).mono_clamp(0.0, self.world_size - 1.0);
+        let z = (pos.z + half).mono_clamp(0.0, self.world_size - 1.0);
+        (crate::math::cast::f32_i32(x / self.cell_size), crate::math::cast::f32_i32(z / self.cell_size))
     }
 
     pub fn trees_in_cell(&self, index: usize) -> Option<&[u8]> {
@@ -86,8 +87,8 @@ pub(super) fn tree_record(net: &Networkable, pos: Vec3, scale: f32) -> Tree {
 #[crate::probe::hit]
 pub fn init_tree_grid(world: &mut World) {
     let size = world.resource::<WorldInfo>().size as f32;
-    let mut grid = (size / CELL_SIZE).ceil() as i32;
-    grid = grid.clamp(1, MAX_GRID);
+    let mut grid = crate::math::mathf::ceil_to_int(size / CELL_SIZE);
+    grid = grid.mono_clamp(1, MAX_GRID);
     let cell_size = if grid == MAX_GRID {
         (size / grid as f32).ceil()
     } else {
@@ -203,9 +204,11 @@ pub fn start_trees_batch(world: &mut World, player: Entity) {
 
 /// port: TreeManager.SendPendingTrees — every frame, rings outward from each player's cell.
 /// Vanilla stops a player's turn once `PlayerBudgetMS` (0.01 ms) is spent, which in practice is
-/// after the first non-empty cell; this sends exactly one per player per frame [inferred].
+/// after the first non-empty cell; this sends exactly one per player per frame [inferred]. Under
+/// lockstep the budget never runs out (`determinism::unbudgeted`): every pending cell goes now.
 #[crate::probe::hit]
 pub fn send_pending_trees(world: &mut World) {
+    let unbudgeted = crate::determinism::unbudgeted(world);
     let Some(mut tm) = world.remove_resource::<TreeManager>() else {
         return;
     };
@@ -229,6 +232,9 @@ pub fn send_pending_trees(world: &mut World) {
         while rec.left > 0 {
             if let Some(b) = ring(&tm, &mut rec, cx, cy, num) {
                 sends.push((rec.player, b));
+                if unbudgeted {
+                    continue;
+                }
                 break;
             }
             num += 1;

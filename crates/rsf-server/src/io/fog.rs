@@ -63,9 +63,9 @@ pub fn player_stopped_looting(world: &mut World, e: Entity) {
 }
 
 /// Every machine's PostServerLoad (`rsf_io::fog::post_server_load`) on its fuel as loaded; not in
-/// a replayed window (`persist::live_snapshot`).
+/// a running vanilla's save (`live_save`: a replay's window, a vector's pre).
 pub fn post_server_load(world: &mut World) {
-    if crate::persist::live_snapshot(world) {
+    if world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save) {
         return;
     }
     poll(world);
@@ -75,24 +75,18 @@ pub fn post_server_load(world: &mut World) {
     }
 }
 
-/// fogmachine.prefab's `MotionTrigger` (local z 3) SphereCollider radius 3 and its TriggerBase
-/// `interestLayers` (Player Server); client bundles of 26139947. SnowMachine has none.
-const MOTION_CENTER_Z: f32 = 3.0;
-const MOTION_RADIUS: f32 = 3.0;
-const MOTION_LAYERS: i32 = 131_072;
-
 /// port: FogMachine.CheckTrigger's loop — the trigger's contents taken when it runs; GetCachedTc's
 /// 3 s cache is not kept (the same cupboard unless one comes or goes within it).
 #[crate::probe::hit]
-pub fn motion_sees(world: &World, ents: &std::collections::BTreeMap<u64, Entity>, id: u64) -> bool {
+pub fn motion_sees(world: &World, ents: &super::Ents, id: u64) -> bool {
     let Some(&e) = ents.get(&id) else { return false };
-    if !ctx::is(world, e, "FogMachine") || ctx::is(world, e, "SnowMachine") {
+    if !ctx::is(world, e, "FogMachine") {
         return false;
     }
+    // CheckTrigger's `motionTrigger == null` (SnowMachine's)
+    let Some((volume, layers)) = crate::entity::trigger_port::prefab_trigger(world, e, "motionTrigger") else { return false };
     let Some(p) = crate::entity::bounds::position(world, e) else { return false };
-    let center = p + crate::entity::bounds::rotation_of(world, e).rotate(rsf_physics::v3(0.0, 0.0, MOTION_CENTER_Z));
-    let volume = rsf_physics::Volume::Sphere { center, radius: MOTION_RADIUS };
-    let mut inside = world.resource::<crate::physics::Physics>().world.overlap_owners(&volume, &rsf_physics::QueryFilter::mask(MOTION_LAYERS));
+    let mut inside = world.resource::<crate::physics::Physics>().world.overlap_owners(&volume, &rsf_physics::QueryFilter::mask(layers));
     inside.sort_unstable();
     inside.dedup();
     if inside.is_empty() {

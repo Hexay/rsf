@@ -1,0 +1,31 @@
+note = "repro template siege seed 12: mortar deploy, mount, aim, ammo switch, reload, fire, dismount; ClockTap re-capture of mortar-r12"
+source = "/srv/agents/work/rustframework/out/botfarm/clocks5/r14"
+area = "siege"
+
+[replay]
+from_mark = "start-11"
+to_mark = "end-11"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "9109bece6841ca123644bc26b3cb1e57211216fc90f66243231425230ca4bf18"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "0c73abf1d058abadb59db9c91cc8f003a2a84b867eb025be3c5f3d4f504e9ec4"
+"tap.jsonl" = "737d67fbe48bb02db5230051e457c1bb4d79a4b68b683cce55a0d9b9ab0c504f"
+"vanilla.log" = "7d3651f8e9691dec7f16e3da9a6166e18a77f34ec63df13f31a75ced05f6c67e"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "070fe3101220d8d13d7887ba15c7dfaf902570cdeb3828c8efba54063f184587"
+"window.end.sav" = "c9f847492eaef5317a6062d2a82f1aa64bc65a6044566b83a0496404d15b51e8"
+"window.navmesh" = "91936ad441b4d17a43a41a6635d7eee730af6db7229d4bcf39ee8d9b30d49ab3"
+"window.sav" = "0da85d70621b7d5ef5998fcb493fc485e6f6fec06729b57a418c782a99802558"
+
+[expect]
+max_differ = 1
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 35
+max_state_diffs = 15
+absent = []
+causes = ["rpc moveitem extra destroy building_planner.entity @ -: -"]

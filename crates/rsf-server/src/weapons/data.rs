@@ -50,6 +50,23 @@ pub struct BodyDef {
     pub drag: f32,
     /// Half the smallest extent of the root collider: the swept sphere standing in for it.
     pub radius: f32,
+    /// The root GameObject's layer.
+    pub layer: Option<u32>,
+    /// The root `Rigidbody` (a PhysX body's, `item_physics::physx`).
+    pub rigidbody: Option<RigidbodyDef>,
+}
+
+/// A prefab `Rigidbody`'s serialized fields a dynamic body needs (implicit centre of mass and
+/// inertia in every explosive prefab).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RigidbodyDef {
+    pub mass: f32,
+    pub drag: f32,
+    pub angular_drag: f32,
+    /// `CollisionDetectionMode`: 0 Discrete, 1 Continuous, 2 ContinuousDynamic, 3 ContinuousSpeculative.
+    pub collision: u32,
+    /// `RigidbodyConstraints` bits.
+    pub constraints: u32,
 }
 
 impl Default for BodyDef {
@@ -59,6 +76,8 @@ impl Default for BodyDef {
             use_gravity: true,
             drag: 0.0,
             radius: 0.05,
+            layer: None,
+            rigidbody: None,
         }
     }
 }
@@ -95,7 +114,7 @@ pub fn parse(json: &str) -> Result<HashMap<u32, BodyDef>, String> {
         let Some(id) = p["prefabID"].as_u64() else {
             continue;
         };
-        let mut b = BodyDef::default();
+        let mut b = BodyDef { layer: p["layer"].as_u64().and_then(|l| u32::try_from(l).ok()).filter(|&l| l < 32), ..BodyDef::default() };
         if let Some(sp) = p.get("serverProjectile") {
             let d = ServerProjectileDef::default();
             b.server_projectile = Some(ServerProjectileDef {
@@ -115,6 +134,14 @@ pub fn parse(json: &str) -> Result<HashMap<u32, BodyDef>, String> {
         if let Some(rb) = p.get("rigidbody") {
             b.use_gravity = rb.get("m_UseGravity").and_then(Value::as_bool).unwrap_or(true);
             b.drag = f(rb, "m_LinearDamping").or(f(rb, "m_Drag")).unwrap_or(0.0);
+            let int = |k: &str| rb.get(k).and_then(Value::as_u64).and_then(|x| u32::try_from(x).ok()).unwrap_or(0);
+            b.rigidbody = Some(RigidbodyDef {
+                mass: f(rb, "m_Mass").unwrap_or(1.0),
+                drag: b.drag,
+                angular_drag: f(rb, "m_AngularDamping").or(f(rb, "m_AngularDrag")).unwrap_or(0.05),
+                collision: int("m_CollisionDetection"),
+                constraints: int("m_Constraints"),
+            });
         }
         if let Some(r) = p["colliders"].as_array().and_then(|c| c.first()).and_then(collider_radius) {
             b.radius = r;

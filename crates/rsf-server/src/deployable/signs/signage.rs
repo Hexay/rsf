@@ -23,7 +23,7 @@ fn read_color(r: &mut NetReader, rpc: &Rpc) -> Result<[f32; 4], RpcError> {
     Ok([r.f32().or_kick(rpc)?, r.f32().or_kick(rpc)?, r.f32().or_kick(rpc)?, r.f32().or_kick(rpc)?])
 }
 
-/// port: Signage.LockSign — also PhotoFrame.LockSign and PartyBalloon.LockBalloon: `Locked`
+/// port: Signage.LockSign(RPCMessage) — also PhotoFrame.LockSign and PartyBalloon.LockBalloon: `Locked`
 /// (local), an update, `OwnerID` = the locker.
 #[crate::probe::hit]
 pub fn lock_sign(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
@@ -66,7 +66,7 @@ pub fn update_sign(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
         return Ok(());
     }
     let image = bytes_or_null(&mut r, rpc)?;
-    if r.remaining() > 0 && r.bool().or_kick(rpc)? && !access::is_admin(world, rpc.player) {
+    if r.remaining() > 0 && r.bool().or_kick(rpc)? && !crate::entity::player_flags::is_admin(world, rpc.player) {
         return Ok(());
     }
     if let Some(png) = &image {

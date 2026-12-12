@@ -40,20 +40,46 @@ pub fn can_stick_to(world: &World, e: Entity, target: Entity) -> bool {
 /// parent, the stick effect.
 #[crate::probe::hit]
 pub fn do_stick(world: &mut World, e: Entity, position: PVec3, normal: PVec3, ent: Entity, collider: Option<HitCollider>) {
-    let (mut target, mut position) = (ent, position);
-    if world.get::<Explosive>(target).is_some() {
-        let Some(p) = world.get::<Parented>(target).copied() else {
-            return;
-        };
-        position = world.get::<Transform>(target).map_or(position, |t| t.position.into());
-        target = p.parent;
-    }
+    let Some((target, position)) = through_explosive(world, ent, position) else {
+        return;
+    };
     if let Some(mut b) = world.get_mut::<Body>(e) {
         b.stop();
     }
-    if target == e || world.get::<Parented>(target).is_some_and(|p| p.parent == e) {
+    #[cfg(feature = "physx")]
+    crate::item_physics::physx::thrown::set_motion(world, e, false);
+    if is_own_child(world, e, target) {
         return;
     }
+    place_on(world, e, position, normal, target, collider);
+    if world.get::<crate::combat::hurt::Combat>(target).is_some() {
+        crate::combat::hurt::set_just_attacked(world, target);
+    }
+    if let Some(fx) = fields(world, e).and_then(|f| f.stick_effect) {
+        let at = position;
+        super::super::effects::run_broadcast(world, &fx, at, PVec3::UP);
+    }
+}
+
+/// `DoStick`'s hop: hitting an explosive sticks onto its parent at its position; an unparented
+/// one takes nothing (`None`).
+pub(crate) fn through_explosive(world: &World, ent: Entity, position: PVec3) -> Option<(Entity, PVec3)> {
+    if world.get::<Explosive>(ent).is_none() {
+        return Some((ent, position));
+    }
+    let p = world.get::<Parented>(ent).copied()?;
+    Some((p.parent, world.get::<Transform>(ent).map_or(position, |t| t.position.into())))
+}
+
+/// `HasChild(ent)` (or itself).
+pub(crate) fn is_own_child(world: &World, e: Entity, target: Entity) -> bool {
+    target == e || world.get::<Parented>(target).is_some_and(|p| p.parent == e)
+}
+
+/// `DoStick`'s placement: at `position` facing `normal` (`LookRotation(normal, transform.up)`),
+/// `SetParent(target, FindBoneID(collider), worldPositionStays)` (no collider: `closest`; a
+/// MotorRowboat's `closest`: its root).
+pub(crate) fn place_on(world: &mut World, e: Entity, position: PVec3, normal: PVec3, target: Entity, collider: Option<HitCollider>) {
     let up = rotation_of(world, e).rotate(PVec3::UP);
     let world_rot = look_rotation(normal, up);
     let parent_rot = rotation_of(world, target);
@@ -80,13 +106,6 @@ pub fn do_stick(world: &mut World, e: Entity, position: PVec3, normal: PVec3, en
         world.entity_mut(e).insert((p, Transform { position: position.into(), rotation: rotation.into() }, NetworkDirty));
     }
     crate::entity::colliders::move_colliders(world, e);
-    if world.get::<crate::combat::hurt::Combat>(target).is_some() {
-        crate::combat::hurt::set_just_attacked(world, target);
-    }
-    if let Some(fx) = fields(world, e).and_then(|f| f.stick_effect) {
-        let at = position;
-        super::super::effects::run_broadcast(world, &fx, at, PVec3::UP);
-    }
 }
 
 /// `TimedExplosive.DoBounceEffect`'s spacing.
@@ -96,6 +115,14 @@ const BOUNCE_SPACING: f32 = 0.2;
 /// entity: no stick), a contact explosion 15 ms later, else the bounce effect.
 #[crate::probe::hit]
 pub fn on_collision(world: &mut World, e: Entity, h: &rsf_physics::Hit, target: Option<Entity>, speed: f32, last_bounce: f32) {
+    let c = HitCollider::of(world, h.collider);
+    on_contact(world, e, (h.point, h.normal, c), target, speed, last_bounce);
+}
+
+/// [`on_collision`] at a contact (point, normal out of the surface hit, its collider); `speed`:
+/// the body's speed for the bounce effect. Motion off for a contact explosion
+/// (`SetMotionEnabled(false)`; a stick's is `do_stick`'s).
+pub fn on_contact(world: &mut World, e: Entity, (point, normal, collider): (PVec3, PVec3, Option<HitCollider>), target: Option<Entity>, speed: f32, last_bounce: f32) {
     let Some(f) = fields(world, e) else {
         return;
     };
@@ -103,19 +130,35 @@ pub fn on_collision(world: &mut World, e: Entity, h: &rsf_physics::Hit, target: 
         && world.get::<Parented>(e).is_none()
         && let Some(t) = target.filter(|&t| can_stick_to(world, e, t))
     {
-        let c = HitCollider::of(world, h.collider);
-        do_stick(world, e, h.point, h.normal, t, c);
+        do_stick(world, e, point, normal, t, collider);
     }
-    let now = world.resource::<crate::sim::SimTime>().seconds();
     if f.explode_on_contact {
+        let fuse_now = crate::determinism::start::time(world);
         if let Some(mut x) = world.get_mut::<Explosive>(e) {
-            x.hit_normal = Some(h.normal);
-            x.explode_at = Some(now + 0.015);
+            x.hit_normal = Some(normal);
+            x.explode_at = Some(fuse_now + 0.015);
         }
+        #[cfg(feature = "physx")]
+        crate::item_physics::physx::thrown::set_motion(world, e, false);
         return;
     }
+    bounce(world, e, f, point, speed, last_bounce);
+}
+
+/// port: TimedExplosive.OnCollision — its bounce effect alone: a recorded fall's first contact
+/// (`body_pins`), where vanilla neither stuck nor exploded.
+#[crate::probe::hit]
+pub fn on_pinned_contact(world: &mut World, e: Entity, speed: f32, last_bounce: f32) {
+    let (Some(f), Some(at)) = (fields(world, e), world.get::<Transform>(e).map(|t| PVec3::from(t.position))) else {
+        return;
+    };
+    bounce(world, e, f, at, speed, last_bounce);
+}
+
+fn bounce(world: &mut World, e: Entity, f: crate::truth::weapon::ExplosiveFields, fallback: PVec3, speed: f32, last_bounce: f32) {
+    let now = world.resource::<crate::sim::SimTime>().seconds();
     if let Some(fx) = f.bounce_effect.filter(|_| now - last_bounce >= BOUNCE_SPACING && speed >= 1.0) {
-        let at: PVec3 = world.get::<Transform>(e).map_or(h.point, |t| t.position.into());
+        let at: PVec3 = world.get::<Transform>(e).map_or(fallback, |t| t.position.into());
         super::super::effects::run_broadcast(world, &fx, at, PVec3::UP);
         if let Some(mut b) = world.get_mut::<Body>(e) {
             b.last_bounce = now;
@@ -135,19 +178,10 @@ pub fn server_init_loaded(world: &mut World, e: Entity) {
     super::server_init(world, e);
     let Some((uid, bone)) = parent else { return };
     let Some(&p) = world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(uid)) else { return };
-    let Some(t) = world.get::<Transform>(e).copied() else { return };
-    let r = t.rotation;
-    let local_rot = crate::math::unity::transform::store(rsf_physics::math::unity::euler(r.x, r.y, r.z));
     let (bone, at) = crate::children::parenting::bone_pose(world, p, bone);
-    world.entity_mut(e).insert(Parented { parent: p, bone, local_pos: t.position.into(), local_rot });
-    if bone != 0 {
-        world.entity_mut(e).insert(crate::children::parenting::BonePose(at));
-    }
+    crate::children::parenting::attach_restored(world, e, p, bone, at);
     if let Some(mut b) = world.get_mut::<Body>(e) {
         b.stop();
-    }
-    if let Some((at, q)) = crate::children::parenting::world_pose(world, e) {
-        world.entity_mut(e).insert(Transform { position: at.into(), rotation: euler_of(q).into() });
     }
 }
 
@@ -202,5 +236,7 @@ pub fn unstick(world: &mut World, e: Entity) {
         b.resume();
         b.next_step = next;
     }
+    #[cfg(feature = "physx")]
+    crate::item_physics::physx::thrown::set_motion(world, e, true);
     world.entity_mut(e).insert(NetworkDirty);
 }

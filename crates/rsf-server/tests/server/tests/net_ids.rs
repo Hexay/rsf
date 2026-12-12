@@ -38,7 +38,7 @@ fn an_earlier_free_id_is_given_and_ours_are_passed_over() {
 #[test]
 fn a_doplace_takes_the_nearest_fresh_pin_of_its_prefab_once() {
     use crate::gather::pins::{SpawnPins, WorldPin};
-    let pin = |uid, prefab, x, at: Option<f64>| WorldPin { uid, prefab, pos: [x, 0.0, 0.0], rot: [0.0; 3], at, sink: None, sink_group: vec![], unsaved: false, held: vec![], snapshot: String::new(), children: vec![] };
+    let pin = |uid, prefab, x, at: Option<f64>| WorldPin { uid, prefab, pos: [x, 0.0, 0.0], rot: [0.0; 3], at, sink: None, sink_group: vec![], unsaved: false, held: vec![], snapshot: String::new(), children: vec![], population: None, group_spawn: false };
     let mut world = bevy_ecs::world::World::new();
     let (ids, _) = taken(3);
     world.insert_resource(ids);

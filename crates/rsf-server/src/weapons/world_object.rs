@@ -68,8 +68,10 @@ pub fn create_world_object(
         position: pos.into(),
         rotation: rot.into(),
     };
-    let e = world.spawn((net, tf, WorldItem(item))).id();
+    let e = world.spawn((net, tf, WorldItem::created(item))).id();
     world.resource_mut::<NetIndex>().0.insert(id, e);
+    // WorldItem.InitializeItem's NpcFoodManager.Add, before Spawn
+    crate::animal::brain::food::server_init(world, e);
     let group = match parent.and_then(|p| world.get::<Networkable>(p.parent)?.group) {
         Some(g) => g,
         None => {
@@ -89,6 +91,7 @@ pub fn create_world_object(
     switch_group(world, e, group);
     // Spawn's SendNetworkUpdateImmediate.
     crate::entity::network::send_network_update_immediate(world, e);
+    crate::entity::world_item::set_world_entity(world, e);
     crate::entity::invoke_lockstep::send_item_update(world, e);
     crate::entity::world_item::start_despawn(world, e);
     Some(e)

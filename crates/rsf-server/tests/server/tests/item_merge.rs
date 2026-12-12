@@ -49,7 +49,7 @@ fn amount(p: &Player, e: Entity) -> Option<i32> {
 
 fn idle_destroy_at(p: &Player, e: Entity) -> f32 {
     let inv = p.h.sim.world().get::<Invokes>(e).unwrap();
-    inv.0.iter().find(|(_, k)| *k == Invoke::IdleDestroy).unwrap().0
+    inv.0.iter().find(|(_, k, _)| *k == Invoke::IdleDestroy).unwrap().0
 }
 
 #[test]
@@ -81,6 +81,7 @@ fn a_merge_crossing_a_world_model_size_redrops_the_stack() {
         .map(|mut d| {
             if d.itemid == SCRAP {
                 d.world_model_sizes = vec![5, 9];
+                d.world_model_overrides = vec![0, 0];
             }
             d
         })

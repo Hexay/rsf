@@ -37,7 +37,7 @@ internal static partial class PortTags
         return new PortTag(file, lineNo, m.Groups["tag"].Value, hint);
     }
 
-    /// <summary>Every tag under <c>&lt;repo&gt;/crates</c>, skipping cargo <c>target</c> dirs.</summary>
+    /// <summary>Every tag under <c>&lt;repo&gt;/crates</c>, skipping cargo <c>target</c> dirs and <c>tests</c> (macro fixtures like <c>A.Ported</c>).</summary>
     public static List<PortTag> Scan(string repo)
     {
         var tags = new List<PortTag>();
@@ -46,7 +46,7 @@ internal static partial class PortTags
         foreach (var path in Directory.EnumerateFiles(crates, "*.rs", SearchOption.AllDirectories).Order(StringComparer.Ordinal))
         {
             var rel = Path.GetRelativePath(repo, path).Replace('\\', '/');
-            if (rel.Split('/').Contains("target")) continue;
+            if (rel.Split('/') is var parts && (parts.Contains("target") || parts.Contains("tests"))) continue;
             var lines = File.ReadAllLines(path);
             for (var i = 0; i < lines.Length; i++)
             {
@@ -67,23 +67,42 @@ internal static partial class PortTags
 
 /// <summary>
 /// Resolves tags to index entries: <c>A.B.C</c> is method <c>C</c> of a type whose dotted full name is
-/// (or ends with) <c>A.B</c>; failing that, the whole tag as a type ports all its methods.
+/// (or ends with) <c>A.B</c>. A tag naming only a type resolves to nothing (an error): prose like
+/// "ServerMgr's …" would otherwise port every method of the type. Spellings that name the same
+/// method also resolve: a generic type without its arity (<c>TimeCachedValue.Get</c>),
+/// <c>T..ctor</c>, an explicit interface method in full or by its member
+/// (<c>Item.Facepunch.Pool.IPooled.EnterPool</c>, <c>BaseAIBrain.SleepAI</c>), a local function
+/// (<c>BasePlayer.ConnectedPlayersUpdate.UpdateMetabolism</c>); hint spellings: <see cref="MemberQuery.ParamsMatch"/>.
 /// </summary>
-internal sealed class TagResolver
+internal sealed partial class TagResolver
 {
     private const int MaxListed = 6;
 
     private sealed record Method(MethodEntry Entry, string Name, string[] Params);
 
+    /// <summary>Dotted type name without generic arity → its methods (a generic and a plain type of one name share a key).</summary>
     private readonly Dictionary<string, List<Method>> _byType = new();
+
+    [GeneratedRegex(@"`\d+")]
+    private static partial Regex Arity();
+
+    // `<Outer>g__Local|n_m`: C#'s name for local function `Local` of `Outer`
+    [GeneratedRegex(@"^<(?<outer>\w+)>g__(?<local>\w+)\|")]
+    private static partial Regex LocalFunction();
 
     public TagResolver(BuildIndex index)
     {
-        foreach (var e in index.Methods.Where(m => !m.Generated))
+        foreach (var e in index.Methods)
         {
-            var dotted = e.Type.Replace('/', '.');
-            if (!_byType.TryGetValue(dotted, out var list)) _byType[dotted] = list = new List<Method>();
             var (name, ps) = ParseKey(e.Key);
+            if (e.Generated)
+            {
+                // a local function resolves as `Outer.Local` (generated: it counts toward no coverage)
+                if (e.Type.Contains('<') || LocalFunction().Match(name) is not { Success: true } lf) continue;
+                name = lf.Groups["outer"].Value + "." + lf.Groups["local"].Value;
+            }
+            var dotted = Arity().Replace(e.Type.Replace('/', '.'), "");
+            if (!_byType.TryGetValue(dotted, out var list)) _byType[dotted] = list = new List<Method>();
             list.Add(new Method(e, name, ps));
         }
     }
@@ -91,33 +110,69 @@ internal sealed class TagResolver
     public Resolution Resolve(PortTag tag)
     {
         var dotted = tag.Tag.Replace('+', '.');
-        var dot = dotted.LastIndexOf('.');
-        if (dot > 0)
+        foreach (var (type, member) in Splits(dotted))
         {
-            var types = MatchTypes(dotted[..dot]);
-            var member = dotted[(dot + 1)..];
-            var named = types.SelectMany(t => _byType[t]).Where(m => m.Name == member).ToList();
-            if (named.Count == 0)
-                named = types.SelectMany(t => _byType[t]).Where(m => m.Name == "get_" + member || m.Name == "set_" + member).ToList();
-            var hits = tag.Hint is null ? named : named.Where(m => MemberQuery.ParamsMatch(m.Params, tag.Hint)).ToList();
-            var owners = hits.Select(m => m.Entry.Type).Distinct().ToList();
-            if (owners.Count > 1)
-                return Fail(tag, "ambiguous: " + string.Join(", ", owners));
-            if (hits.Count > 1 && tag.Hint is null && !hits.All(m => m.Name.StartsWith("get_") || m.Name.StartsWith("set_")))
-                return Fail(tag, $"ambiguous: {hits.Count} overloads; add a hint: " + string.Join(" | ", hits.Take(MaxListed).Select(m => "(" + string.Join(",", m.Params) + ")"))
-                                 + (hits.Count > MaxListed ? " | …" : ""));
-            if (hits.Count > 0) return new Resolution(tag, "method", hits.Select(m => m.Entry).ToList(), null);
-            if (named.Count > 0) return Fail(tag, "no overload matches the hint");
+            var types = MatchTypes(type);
+            if (types.Count > 0 && ResolveIn(tag, types, member) is { } r) return r;
         }
-
-        var whole = MatchTypes(dotted);
-        return whole.Count switch
-        {
-            1 => new Resolution(tag, "type", _byType[whole[0]].Select(m => m.Entry).ToList(), null),
-            > 1 => Fail(tag, "ambiguous type: " + string.Join(", ", whole)),
-            _ => Fail(tag, "no such method or type"),
-        };
+        return MatchTypes(dotted).Count > 0
+            ? Fail(tag, TypeOnly)
+            : Fail(tag, "no such method or type");
     }
+
+    public const string TypeOnly = "names a type, not a method: tag each ported method, or reword the line (not a tag)";
+
+    /// <summary>(type, member) readings of a dotted tag, the last dot first; <c>T..ctor</c> is T's constructor.</summary>
+    private static IEnumerable<(string Type, string Member)> Splits(string dotted)
+    {
+        foreach (var ctor in new[] { ".ctor", ".cctor" })
+            if (dotted.EndsWith("." + ctor, StringComparison.Ordinal) && dotted.Length > ctor.Length + 1)
+            {
+                yield return (dotted[..^(ctor.Length + 1)], ctor);
+                yield break;
+            }
+        for (var dot = dotted.LastIndexOf('.'); dot > 0; dot = dotted.LastIndexOf('.', dot - 1))
+            yield return (dotted[..dot], dotted[(dot + 1)..]);
+    }
+
+    /// <summary>The tag's method among <paramref name="types"/>' <paramref name="member"/>s; null when none is so named.</summary>
+    private Resolution? ResolveIn(PortTag tag, List<string> types, string member)
+    {
+        var all = types.SelectMany(t => _byType[t]).ToList();
+        var named = all.Where(m => m.Name == member).ToList();
+        if (named.Count == 0)
+            named = all.Where(m => m.Name == "get_" + member || m.Name == "set_" + member).ToList();
+        if (named.Count == 0)
+            named = all.Where(m => m.Name.EndsWith("." + member, StringComparison.Ordinal)).ToList();
+        if (named.Count == 0) return null;
+        var hits = ByValueFirst(tag.Hint is null ? named : named.Where(m => MemberQuery.ParamsMatch(m.Params, tag.Hint)).ToList());
+        var owners = hits.Select(m => m.Entry.Type).Distinct().ToList();
+        if (owners.Count > 1)
+            return Fail(tag, "ambiguous: " + string.Join(", ", owners));
+        if (hits.Count > 1 && tag.Hint is null && !hits.All(m => m.Name.StartsWith("get_") || m.Name.StartsWith("set_")))
+            return Fail(tag, $"ambiguous: {hits.Count} overloads; add a hint: " + Overloads(hits));
+        if (hits.Count > 0) return new Resolution(tag, "method", hits.Select(m => m.Entry).ToList(), null);
+        return Fail(tag, "no overload matches the hint: " + Overloads(named));
+    }
+
+    /// <summary>
+    /// Of overloads that differ only in by-ref parameters, the one with the fewest: Unity pairs many
+    /// statics with an <c>in</c> twin (<c>Vector3.Dot(Vector3,Vector3)</c> / <c>(in Vector3,in Vector3)</c>),
+    /// and a hint that doesn't spell <c>in</c>/<c>ref</c> names the by-value one.
+    /// </summary>
+    private static List<Method> ByValueFirst(List<Method> hits)
+    {
+        if (hits.Count < 2) return hits;
+        static string Twin(Method m) => m.Entry.Type + "::" + m.Name + "(" + string.Join(",", m.Params.Select(MemberQuery.ByValue)) + ")";
+        var fewest = hits.GroupBy(Twin).ToDictionary(g => g.Key, g => g.Min(RefCount));
+        return hits.Where(m => RefCount(m) == fewest[Twin(m)]).ToList();
+    }
+
+    private static int RefCount(Method m) => m.Params.Count(p => MemberQuery.ByValue(p) != p);
+
+    /// <summary>The overloads as hints spell them (<see cref="MemberQuery.HintOf"/>), for an error to copy from.</summary>
+    private static string Overloads(List<Method> ms) =>
+        string.Join(" | ", ms.Take(MaxListed).Select(m => "(" + string.Join(",", m.Params.Select(MemberQuery.HintOf)) + ")")) + (ms.Count > MaxListed ? " | …" : "");
 
     private static Resolution Fail(PortTag tag, string error) => new(tag, "-", new List<MethodEntry>(), error);
 

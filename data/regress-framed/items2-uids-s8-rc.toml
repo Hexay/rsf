@@ -1,0 +1,119 @@
+note = "hunt-6 s8: corpse container UIDs follow vanilla's uid sequence (in-window pins, NPC rewind, markers aside, probe-only spawns); state 1388->1053; re-capture (ClockTap frames/needs) of items2-uids-s8; captured 2026-12-08/09 (PlayerInventory.IsBirthday spawn items; re-pinned on fix-heal)"
+source = "/srv/agents/work/rustframework/out/botfarm/rc-items2-uids-s8/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "e1fcaaf11eaa4936b83c22347829a783af95c29e2a28b248f3b24a5a9df65d28"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "512abf30a7856c88905c3b775b6173819aad937dfcff796f461798ce9182c300"
+"tap.jsonl" = "88c560642cfad6033db5408661969c1fc5ac81cac99db8f30b744c391e0e2684"
+"vanilla.log" = "f47e85a1053d37d6c25be986ea703c9bb056e40bef0625a8a0e929e1453eb6de"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "aab8b3d982b686bad556c8a3072cb084714eca476dca5a13fec8dbac8e806fb7"
+"window.end.sav" = "c2f774a5c9ea833ca76121fb690a1fd795a00ee3a6dd7e88e77946181925dcc6"
+"window.navmesh" = "4bc186bc2c1d8901f959ad2b6f12e5692bcb238380669955e305442fc234b088"
+"window.sav" = "6da61a87547421456656f54fb3239918887ad27a651db491962dc30ecfb1cb36"
+
+[expect]
+max_differ = 80
+max_unmapped = 1
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 42
+absent = [
+    "ConsoleCommand extra console chat.add @ -: -",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing destroy @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing destroy cake.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy cake.entity @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy cake.entity @ -: MoveItem: no item #",
+    "ConsoleCommand missing destroy cake.entity @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy spear_wooden.entity @ -: -",
+    "ConsoleCommand missing destroy spear_wooden.entity @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand missing destroy spear_wooden.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy spear_wooden.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy spear_wooden.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc extinguish missing spawn pistol_revolver.entity @ torch.entity: -",
+    "rpc moveitem extra rpc updateditemcontainer @ -: -",
+    "rpc moveitem missing destroy @ -: MoveItem: no item #",
+    "rpc moveitem missing destroy bandage.entity @ -: -",
+    "rpc moveitem missing destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc moveitem missing destroy hatchet.entity @ -: MoveItem: no item #",
+    "rpc performancereport missing destroy spear_wooden.entity @ -: player hurt: # type # health # [player #]",
+    "rpc requestrespawninformation missing destroy @ -: -",
+    "rpc rpc_destroylock missing destroy @ 1module_cockpit_armored: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc rpc_hack missing destroy @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
+    "rpc rpc_open missing destroy @ 1module_taxi: player hurt: # type # health # [player #]",
+    "rpc rpc_togglehatch missing destroy pistol_revolver.entity @ door.hinged.industrial_a_c: player hurt: # type # health # [player #]",
+    "rpc server_changerelationship missing destroy @ relationship_manager: -",
+    "rpc swaphotbar missing destroy cake.entity @ -: -",
+]
+causes = [
+    "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: RPC_StartClimb: not mounted",
+    "ConsoleCommand missing console player.cinematic_play @ -: -",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc addui @ -: ClanManager.Server_GetInvitations: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
+    "ConsoleCommand missing rpc destroyui @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: BasePlayer.RPC_ReqDoRestrainedPush: CallsPerSecond(#)",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: BasePlayer.UpdateSpectatePositionFromDebugCamera: CallsPerSecond(#)",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: ClanManager.Server_SetPlayerRole: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: MoveItem: no item #",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing rpc updateloot @ -: -",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn player @ -: MoveItem: no item #",
+    "World missing destroy @ -: player hurt: # type # health # [player #]",
+    "rpc droprpc extra rpc updateditemcontainer @ community: -",
+    "rpc ignite extra rpc updateditemcontainer @ torch.entity: -",
+    "rpc itemcmd extra rpc updateditemcontainer @ -: -",
+    "rpc moveitem extra rpc updateditemcontainer @ -: MoveItem: no item #",
+    "rpc moveitem extra rpc updateditemcontainer @ -: RPC #: IsActiveItem failed",
+    "rpc moveitem missing rpc client_currentclanchanged @ -: MoveItem: no item #",
+    "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "rpc moveitem missing rpc updateditemcontainer @ -: MoveItem: no item #",
+    "rpc onplayerreported missing rpc updateditemcontainer @ -: -",
+    "rpc onprojectileupdate missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc performancereport missing rpc updateditemcontainer @ -: player hurt: # type # health # [player #]",
+    "rpc rpc_destroylock missing rpc updateditemcontainer @ 1module_cockpit_armored: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc rpc_hack extra rpc updateditemcontainer @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
+    "rpc rpc_hack missing rpc updateditemcontainer @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
+    "rpc rpc_open missing rpc rpc_openlootpanel @ 1module_engine: -",
+    "rpc rpc_open missing rpc updateditemcontainer @ 1module_taxi: player hurt: # type # health # [player #]",
+    "rpc rpc_togglehatch missing rpc updateditemcontainer @ door.hinged.industrial_a_c: player hurt: # type # health # [player #]",
+    "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: -",
+    "rpc server_createrole extra rpc updateditemcontainer @ clan_manager: ClanManager.Server_CreateRole: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
+    "rpc server_getleaderboard missing spawn player @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_requesttrees extra rpc updateditemcontainer @ tree_manager: -",
+    "rpc server_requestvalidmissionsupdate extra rpc updateditemcontainer @ -: -",
+    "rpc server_swaproles extra rpc updateditemcontainer @ unknown: -",
+    "rpc serverrequestemojidata missing rpc updateditemcontainer @ player: player hurt: # type # health # [player #]",
+    "rpc sv_requestfile missing rpc updateditemcontainer @ vending_mapmarker: player hurt: # type # health # [player #]",
+    "rpc updatesteaminventory missing rpc client_receiveteaminfo @ -: -",
+]

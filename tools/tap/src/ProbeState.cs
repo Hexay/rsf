@@ -98,7 +98,7 @@ namespace Rsf.Tap
             return nodes;
         }
 
-        /// Entry roots: `self` and entity args; a static fn's graph starts at the entities its
+        /// Entry roots: `self`, entity args and a HitInfo's entities; a static fn's graph starts at the entities its
         /// statics hold (a queue's members). Exit passes the entry's nodes back in, since the fn
         /// may have emptied those statics or cut those edges.
         public static IEnumerable<object> Roots(VectorSpec v, object self, object[] args)
@@ -109,6 +109,10 @@ namespace Rsf.Tap
             foreach (var a in args)
                 if (a is BaseNetworkable) yield return a;
                 else if (a is BaseEntity.RPCMessage m && m.player != null) yield return m.player;
+                else if (ProbeSave.Viewer(a) is BaseNetworkable viewer) yield return viewer;
+                else if (a is HitInfo h)
+                    foreach (var e in ProbeHit.Roots(h))
+                        yield return e;
             foreach (var r in v.Roots)
                 foreach (var t in Targets(r()))
                     yield return t;
@@ -143,6 +147,8 @@ namespace Rsf.Tap
             {
                 case null: yield break;
                 case BaseNetworkable n:
+                    // A prefab template (`_prefab`, LookupPrefab's cache) is no world entity: no net, never built.
+                    if (IsPrefabTemplate(n)) yield break;
                     // Killed but not yet gone (DoServerDestroy's cascade) still answers IORef.Get().
                     yield return n;
                     yield break;
@@ -176,6 +182,21 @@ namespace Rsf.Tap
                             yield return t;
                     yield break;
             }
+        }
+
+        private static readonly AccessTools.FieldRef<GameManager, PrefabPreProcess> PreProcessed =
+            AccessTools.FieldRefAccess<GameManager, PrefabPreProcess>("preProcessed");
+        private static readonly AccessTools.FieldRef<PrefabPreProcess, Dictionary<string, GameObject>> PrefabList =
+            AccessTools.FieldRefAccess<PrefabPreProcess, Dictionary<string, GameObject>>("prefabList");
+
+        /// `n` is the server GameManager's preprocessed prefab for its prefab id (LookupPrefab's answer).
+        private static bool IsPrefabTemplate(BaseNetworkable n)
+        {
+            if (n.net != null) return false;
+            var pre = GameManager.server == null ? null : PreProcessed(GameManager.server);
+            var name = StringPool.Get(n.prefabID);
+            return pre != null && !string.IsNullOrEmpty(name) && PrefabList(pre).TryGetValue(name, out var go)
+                && go != null && ReferenceEquals(go.ToBaseEntity(), n);
         }
 
         private static void Id(StringBuilder sb, BaseNetworkable n, Dictionary<object, ulong> ids, bool entry)
@@ -217,7 +238,15 @@ namespace Rsf.Tap
             if (v.Save && o is BaseNetworkable n)
             {
                 if (n.IsDestroyed || n.net == null) sb.Append(",\"destroyed\":true");
-                else sb.Append(",\"save\":\"").Append(EntitySave.Base64(n)).Append('"');
+                else
+                {
+                    // Save before ServerInit can throw (LivestockAnimal's timers); see docs/net/PROBES.md (save_error).
+                    string save = null, err = null;
+                    try { save = EntitySave.Base64(n); }
+                    catch (Exception e) { err = e.GetType().Name; }
+                    if (save != null) sb.Append(",\"save\":\"").Append(save).Append('"');
+                    else sb.Append(",\"save_error\":\"").Append(err).Append('"');
+                }
             }
             if (inv != null)
             {

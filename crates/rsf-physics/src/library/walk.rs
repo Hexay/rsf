@@ -61,6 +61,17 @@ pub(super) struct RawPart {
     /// collider's place among the GameObject's kept colliders in `m_Component` order (`u8::MAX`:
     /// not a collider component of its own).
     pub key: (Vec<Level>, u8),
+    pub order: super::creation_order::CreationKey,
+    /// The innermost `BiomeVisuals` variant holding it: (switch, variant) of the walk's switches.
+    pub biome: Option<(u16, u8)>,
+}
+
+/// The walk's `BiomeVisuals` switches and the solids of their inactive variants (not in the
+/// walk's part list: a placement wakes at most one variant per switch).
+#[derive(Default)]
+pub(super) struct BiomeWalk {
+    pub switches: Vec<super::biome_visuals::BiomeSwitch>,
+    pub variant_parts: Vec<RawPart>,
 }
 
 /// A GameObject's name, how many earlier siblings share it, and how many siblings share it in all

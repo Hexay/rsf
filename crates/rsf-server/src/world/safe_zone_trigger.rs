@@ -15,10 +15,6 @@ use crate::entity::{NetId, NetIndex};
 use crate::physics::Physics;
 use crate::vehicle::Vehicle;
 
-/// Every monument `TriggerSafeZone`'s `interestLayers`: Vehicle World (15) + Player Server (17)
-/// (`rsf-assets-scan --behaviour TriggerSafeZone`; the `IncludePlayerBoats` ones are bootstrap's).
-const INTEREST: i32 = 163_840;
-
 /// The `allSafeZones` indices whose trigger holds the entity, and the previous step's overlap.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Contacts {
@@ -53,12 +49,12 @@ fn volume(z: &SafeZone) -> Volume {
 /// Each entity whose colliders on the zones' interest layers overlap a zone's trigger, with the
 /// zone's `allSafeZones` index.
 pub fn overlaps(world: &World) -> Vec<(Entity, usize)> {
-    let zones: Vec<Volume> = world.get_resource::<SafeZones>().map(|z| z.0.iter().map(volume).collect()).unwrap_or_default();
+    let zones: Vec<(Volume, i32)> = world.get_resource::<SafeZones>().map(|z| z.0.iter().map(|z| (volume(z), z.interest_layers)).collect()).unwrap_or_default();
     let phys = world.resource::<Physics>().clone();
     let mut found: Vec<(Entity, usize)> = Vec::new();
-    for (i, v) in zones.iter().enumerate() {
+    for (i, (v, layers)) in zones.iter().enumerate() {
         let mut refs = Vec::new();
-        phys.world.trigger_overlap(v, &QueryFilter::mask(INTEREST), &mut refs);
+        phys.world.trigger_overlap(v, &QueryFilter::mask(*layers), &mut refs);
         for owner in refs.into_iter().filter_map(|r| phys.world.describe(r).map(|(_, o)| o)) {
             if let Some(&p) = world.resource::<NetIndex>().0.get(&NetId(owner))
                 && !found.contains(&(p, i))

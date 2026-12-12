@@ -22,6 +22,7 @@ pub struct Gate {
 
 /// port: Door.RefreshNavAperture
 pub fn aperture_of(raw: &Bounds) -> Bounds {
+    rsf_vectors::cover::hit("Door.RefreshNavAperture");
     let mut e = raw.extents;
     if e[0] <= e[2] {
         e[0] = e[0].max(APERTURE_HALF_THICKNESS);
@@ -34,6 +35,12 @@ pub fn aperture_of(raw: &Bounds) -> Bounds {
     let mut b = Bounds::default();
     b.set_min_max(min, max);
     b
+}
+
+/// port: Door.IsNavGateMovingCollider
+/// `moving` is the door's `navGateMovingColliders` (`None` while unset); `C` is the host's collider handle.
+pub fn is_nav_gate_moving_collider<C: PartialEq>(moving: Option<&[C]>, col: &C) -> bool {
+    moving.is_some_and(|m| m.contains(col))
 }
 
 /// port: Door.TryGetNavDoorwayBakeVolume

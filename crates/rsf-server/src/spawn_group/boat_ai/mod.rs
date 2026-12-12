@@ -8,6 +8,7 @@ pub mod context;
 pub mod coordination;
 mod fuel;
 pub mod load;
+pub mod point_target_port;
 mod load_fields;
 pub mod states;
 pub mod target;
@@ -139,8 +140,7 @@ pub fn run_queue(world: &mut World) {
     }
 }
 
-/// port: BoatAI.OnTick — `AI.move` (default on) and the sleep gate (`allow_sleeping` default
-/// off) hold. Gotcha: `HasCloseConnections` is any connected player within 750 m, not the
+/// port: BoatAI.OnTick — the sleep gate (`allow_sleeping` default off) holds. Gotcha: `HasCloseConnections` is any connected player within 750 m, not the
 /// network group's subscribers; mounted player sync is not ported.
 #[crate::probe::hit]
 fn on_tick(world: &mut World, boat: Entity, b: &mut Brain, delta: f32) {
@@ -155,6 +155,9 @@ fn on_tick(world: &mut World, boat: Entity, b: &mut Brain, delta: f32) {
         return;
     }
     if !has_close_connections(world, pose(world, boat).0, 750.0) && !target::valid(world, boat, b) {
+        return;
+    }
+    if !crate::npc::ai_move(world) {
         return;
     }
     b.ctx = context::Context::default();
@@ -207,7 +210,7 @@ fn has_close_connections(world: &World, at: Vec3, dist: f32) -> bool {
     c.0.values().any(|&e| world.get::<crate::entity::player::Player>(e).is_some() && unity::magnitude(pose(world, e).0 - at) <= dist)
 }
 
-/// port: BoatAI.KillAllRemainingScientists(skipLoot: false), the boat's `OnDismountAll` — each
+/// port: BoatAI.KillAllRemainingScientists(bool) (skipLoot: false),the boat's `OnDismountAll` — each
 /// living NPC on its seats dies with a corpse. Gotcha: `RemoveAI` leaves the handler subscribed.
 /// TODO: `BoatDied` (the boat's `Died`) calls it too.
 #[crate::probe::hit]

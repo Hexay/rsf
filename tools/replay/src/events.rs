@@ -37,7 +37,7 @@ fn fresh_items(s: &Session, names: &Names) -> HashSet<u64> {
     let mut spawned: HashMap<u64, f64> = HashMap::new();
     let mut fresh = HashSet::new();
     for p in s.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
-        match &p.packet {
+        match p.packet(){
             Some(Packet::Entities(e)) => {
                 if let Some(n) = &e.entity.base_networkable {
                     spawned.entry(n.uid.0).or_insert(p.t);
@@ -131,12 +131,12 @@ pub fn collect(s: &Session, names: &Names) -> Events {
     let fresh = fresh_items(s, names);
     for p in s.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
         let mut ev = |kind: String, entity: u64| events.push(Event { t: p.t, kind, entity, dist: 0.0 });
-        if let Some(Packet::EntityPosition(e)) = &p.packet
+        if let Some(Packet::EntityPosition(e)) = p.packet()
             && let Some(at) = placed.get_mut(&e.id)
         {
             at.0 = [e.position.x, e.position.y, e.position.z];
         }
-        match &p.packet {
+        match p.packet(){
             Some(Packet::EntityPosition(e)) if Some(e.id) == own => {
                 own_pos = [e.position.x, e.position.y, e.position.z];
             }
@@ -244,19 +244,30 @@ impl Events {
 
     /// [`keys`](Self::keys) in send order with their times (seconds after `from`).
     pub fn timed(&self, from: f64, to: f64, target: Option<u64>) -> Vec<(f64, String)> {
-        self.events
-            .iter()
-            .filter(|e| e.t >= from && e.t < to && e.dist <= NEAR_SPAWN)
-            .filter_map(|e| {
-                let role = self.role(e.entity, target);
-                let key = match e.kind.as_str() {
-                    "update" if role != "target" => return None,
-                    k if k.starts_with("spawn ") || k.starts_with("note.inv") || k.starts_with("console") => e.kind.clone(),
-                    _ => format!("{}({role})", e.kind),
-                };
-                Some((e.t - from, key))
-            })
-            .collect()
+        self.window(from, to).filter_map(|e| Some((e.t - from, self.key(e, target)?))).collect()
+    }
+
+    /// The first event in `[from, to)` whose key is `key`.
+    pub fn find(&self, from: f64, to: f64, target: Option<u64>, key: &str) -> Option<&Event> {
+        self.window(from, to).find(|e| self.key(e, target).as_deref() == Some(key))
+    }
+
+    /// The short prefab of `id` when its spawn was seen.
+    pub fn prefab(&self, id: u64) -> Option<&str> {
+        self.events.iter().filter(|e| e.entity == id).find_map(|e| e.kind.strip_prefix("spawn "))
+    }
+
+    fn window(&self, from: f64, to: f64) -> impl Iterator<Item = &Event> {
+        self.events.iter().filter(move |e| e.t >= from && e.t < to && e.dist <= NEAR_SPAWN)
+    }
+
+    fn key(&self, e: &Event, target: Option<u64>) -> Option<String> {
+        let role = self.role(e.entity, target);
+        Some(match e.kind.as_str() {
+            "update" if role != "target" => return None,
+            k if k.starts_with("spawn ") || k.starts_with("note.inv") || k.starts_with("console") => e.kind.clone(),
+            _ => format!("{}({role})", e.kind),
+        })
     }
 
     /// `(t, kind)` of own ForcePosition* RPCs.

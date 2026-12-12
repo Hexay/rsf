@@ -1,6 +1,7 @@
 //! Vanilla's `Time.realtimeSinceStartup`: per frame (SaveClockTap `frames` `rt` + `drts`) and as
 //! `BasePlayer.UpdateSubscriptions` read it on each timed pass (SubsClockTap `subs`). Exposed to
-//! the replay through its loaded clock records; nothing pins it yet (docs/net/TAP.md).
+//! the replay through its loaded clock records; nothing pins it yet (docs/net/TAP.md). Each
+//! player's admitted update frames (GatherClockTap `gather`) are pinned: [`update_frames`].
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -32,11 +33,14 @@ pub fn print(tap: &Path, top: usize) -> Result<(), String> {
 /// Each frame's realtime (f32 bits) at `HalloweenDungeon.Update`, index for index with
 /// `clock_ticks`' `frames`; empty when a run predates the field.
 pub fn frame_realtimes(recs: &[Rec]) -> Vec<u32> {
+    let all: Vec<&Rec> = recs.iter().collect();
+    let pre = super::pre_roll::selected(&all);
+    let slice = recs.iter().filter(|r| r.clock == "frames" && r.tt.is_some()).map(|r| (r, r.dts.len()));
     let mut out = Vec::new();
-    for r in recs.iter().filter(|r| r.clock == "frames" && r.tt.is_some()) {
+    for (r, n) in pre.into_iter().chain(slice) {
         let Some(mut rt) = r.rt.filter(|_| r.drts.len() + 1 == r.dts.len()) else { return Vec::new() };
         out.push(rt);
-        for d in &r.drts {
+        for d in r.drts.iter().take(n.saturating_sub(1)) {
             rt = rt.wrapping_add(*d);
             out.push(rt);
         }
@@ -69,6 +73,20 @@ pub fn subscription_passes(recs: &[Rec], origin: f64) -> BTreeMap<u64, Vec<SubsP
     out
 }
 
+/// `update_frames_by_user`: per SteamID, the `Time.time` (f32 bits) of each frame whose
+/// GatherPlayersToUpdate admitted the player (GatherClockTap `gather`), in frame order; empty
+/// when the capture predates the record (rsf_server::entity::admission then keeps the phases).
+pub fn update_frames(recs: &[Rec]) -> BTreeMap<String, Vec<u32>> {
+    let mut out: BTreeMap<String, Vec<u32>> = BTreeMap::new();
+    for r in recs.iter().filter(|r| r.clock == "gather") {
+        let Some(tt) = r.tt else { continue };
+        for &(user, _) in &r.users {
+            out.entry(user.to_string()).or_default().push(tt);
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -85,5 +103,14 @@ mod tests {
         assert_eq!(v.len(), 2);
         let pinned = serde_json::to_value(super::super::clock_ticks(&[Rec { clock: "subs".into(), tt: Some(1), user: Some(76), ..Default::default() }], 0.0));
         assert_eq!(pinned.ok().and_then(|p| p.get("subs").cloned()), None);
+    }
+
+    #[test]
+    fn gather_records_list_each_admitted_players_frames() {
+        let gather = |tt: u32, users: Vec<(u64, u64)>| Rec { tt: Some(tt), clock: "gather".into(), users, ..Default::default() };
+        let v = update_frames(&[gather(10, vec![(76, 1), (77, 2)]), gather(11, vec![(77, 3)])]);
+        assert_eq!(v["76"], vec![10]);
+        assert_eq!(v["77"], vec![10, 11]);
+        assert!(update_frames(&[]).is_empty());
     }
 }

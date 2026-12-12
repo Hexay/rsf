@@ -1,0 +1,62 @@
+note = "fix-recapture recap1 s1: 3 bots, botfarm auto template (bigmap, fresh boot, probes.auto); tap with gather clock (update_frames_by_user) and sf/stt"
+source = "/srv/agents/work/rustframework/out/botfarm/recap1/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "0424826a9ffe0937e402eecb368e701ec107c93b80d3633fe24fed63abf9e275"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "e5841bfa1c577a1db7f76d28c7576a78020bb9d3ed81e5e59408a1d7bd1a651a"
+"tap.jsonl" = "6489168dba14434ae6b3116fc8ce633a0a0872a89262e672909a23cd5564b28b"
+"vanilla.log" = "8b99a831fcd9592a6c6d1a060f301098a85c527fd25aabf62f25914054f3d214"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "d4e320ad76a75dbfd7619c3a20e71f80db8bfa749bcba584abcc74363154b494"
+"window.end.sav" = "31582c9061f4aa568392b78276c264a0ce706c1141bb3b720b96c925b98b3bec"
+"window.navmesh" = "c2909ce5dacfd8553e08570b5ddbe103620e521bda604098dc690946ed9aa568"
+"window.sav" = "a623132a2a7d69dfa30d93df476d5cc00c80a938cad1c2866944246dece18916"
+
+[expect]
+max_differ = 15
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 1139
+max_state_diffs = 36
+absent = [
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc rename extra update @ modular_car_sleepingbag_campervan: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: -#.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc sv_requestfile extra rpc updateditemcontainer @ lamb: -",
+    "rpc moveitem missing destroy @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc moveitem missing destroy @ -: -",
+    "rpc server_updateplayernote missing destroy @ relationship_manager: -",
+    "ConsoleCommand missing destroy @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
+    "rpc onprojectileupdate missing destroy @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc rpc_lead missing destroy @ cow: AntiHack ProjectileHack: Missing ID (#)",
+]
+causes = [
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    'ConsoleCommand extra spawn goldframe.xxl @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing spawn spear_wooden.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc broadcastsignalfromclient extra rpc updateditemcontainer @ tambourine.weapon: -",
+    "rpc moveitem missing effect explosion_underwater_surface_medium @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "rpc rename extra update @ modular_car_sleepingbag_campervan: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: -#.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ metalshield.entity: -",
+    "rpc startreload missing effect explosion_underwater_surface_medium @ pistol_revolver.entity: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc sv_requestfile extra update @ cupboard.tool.deployed: -",
+    "rpc sv_requestfile missing effect explosion_underwater_surface_medium @ metalshield.entity: -",
+]

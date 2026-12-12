@@ -21,11 +21,11 @@ console = false
 "window.sav" = "f935e6bd104c18fe3f02dcdc21d45fcce6d30d08e0d0d72515a92bc0b7ad3d10"
 
 [expect]
-max_differ = 61
-max_unmapped = 20
+max_differ = 55
+max_unmapped = 6
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 575
+max_state_diffs = 565
 absent = [
     "ConsoleCommand missing rpc client_clearteam @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn cannon.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -312,7 +312,6 @@ absent = [
     "rpc server_getlogs missing rpc client_receiveclanlogs @ clan_manager: player hurt: # type # health #.# [player #]",
     "rpc addselfauthorize missing update @ industrial_autoturret_deployed: player hurt: #.# type # health #.# [player #]",
     "rpc removeselfauthorize missing update @ industrial_autoturret_deployed: player hurt: #.# type # health #.# [player #]",
-    "rpc server_requesttrees missing rpc signalfromserverex @ tree_manager: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc updateloot @ -: -",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: -",
@@ -320,18 +319,25 @@ absent = [
     "rpc rpc_startclimb missing rpc client_setjustattacked @ player: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_assist extra update @ player: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra destroy crocodile @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc rpc_startclimb extra update @ player: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand extra rpc cl_stopmontage @ -: ResearchTable.DoResearch: no item in slot #",
+    "rpc issuepetcommand missing destroy @ player: player hurt: #.# type # health # [player #]",
+    "rpc sv_requestfile extra rpc cl_stopmontage @ researchtable_deployed: -",
+    "ConsoleCommand missing spawn pooltable.mountable @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc server_requesttrees missing rpc client_receivevalidmissionstates @ tree_manager: -",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc pickup missing spawn metal_detector.entity @ generic_world: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra note.inv @ -: -",
-    "ConsoleCommand extra rpc cl_stopmontage @ -: ResearchTable.DoResearch: no item in slot #",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: BasePlayer.Server_AddPing: CallsPerSecond(#)",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand extra spawn generic_world @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
-    "ConsoleCommand missing destroy @ -: -",
-    "ConsoleCommand missing destroy @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing effect fleshbloodimpact @ -: -",
     "ConsoleCommand missing effect fleshbloodimpact @ -: player hurt: #.# type # health # [player #]",
     "ConsoleCommand missing effect fleshbloodimpact @ -: player hurt: #.# type # health #.# [player #]",
@@ -346,17 +352,13 @@ causes = [
     "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: #.# type # health # [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: -",
-    "ConsoleCommand missing spawn pooltable.mountable @ -: player hurt: #.# type # health #.# [player #]",
     "EAC missing rpc signalfromserverex @ -: -",
     "World missing effect fleshbloodimpact @ -: player hurt: #.# type # health # [player #]",
     "rpc droprpc missing rpc signalfromserverex @ community: player hurt: #.# type # health #.# [player #]",
-    "rpc issuepetcommand missing destroy @ player: player hurt: #.# type # health # [player #]",
     "rpc itemcmd missing effect metal1 @ -: -",
     "rpc itemcmd missing effect metal1 @ -: RPC_WantsMount: CanInteract",
     "rpc moveitem extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "rpc onprojectileupdate extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc pickup missing spawn metal_detector.entity @ generic_world: player hurt: #.# type # health #.# [player #]",
-    "rpc rpc_startclimb extra update @ player: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_wantsdismount missing rpc signalfromserverex @ chair.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_wantsdismount missing rpc updateditemcontainer @ chair.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_wantsmount extra rpc signalfromserverex @ slotmachine: RPC_WantsMount: CanInteract",
@@ -365,8 +367,7 @@ causes = [
     "rpc server_addping extra rpc client_currentclanchanged @ -: BasePlayer.Server_AddPing: CallsPerSecond(#)",
     "rpc server_getclan missing rpc directionaldamage @ clan_manager: player hurt: #.# type # health #.# [player #]",
     "rpc server_getlogs missing rpc client_receiveclanlogs @ clan_manager: player hurt: #.# type # health #.# [player #]",
-    "rpc server_requesttrees missing rpc client_receivevalidmissionstates @ tree_manager: -",
-    "rpc sv_requestfile extra rpc cl_stopmontage @ researchtable_deployed: -",
+    "rpc server_requesttrees missing rpc signalfromserverex @ tree_manager: -",
 ]
 accepted = [
     "corpses now fall and settle; statediff re-pairs same-player corpses by rest position, moving content fields between pairs (34710/34744/34752/34588 re-paired on the fix-uids base) — let through: state≠ 1985>1698",
@@ -378,4 +379,6 @@ accepted = [
     "metab: offline ticks and estimatedVelocity reset move player health/metabolism; the same action divergences carry other rejection reasons (differ -7 over these six, utf8tp +1) — let through: cause back: ConsoleCommand extra destroy catapult.ammo_storage @ -: -; cause back: ConsoleCommand extra effect fleshbloodimpact @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "metab: offline ticks and estimatedVelocity reset move player health/metabolism; the same action divergences carry other rejection reasons (fleshbloodimpact now labelled player hurt; differ 77->75) [fix-metab] — let through: cause back: ConsoleCommand missing effect fleshbloodimpact @ -: player hurt: # type # health #.# [player #]",
     "exact probed NPC hit amounts (DirectionalDamage is whole hp): players live/die as vanilla's, more calls pair; causes shift — let through: cause back: ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]; cause back: ConsoleCommand missing effect fleshbloodimpact @ -: player hurt: #.# type # health #.# [player #]",
+    "state≠ up from pairing: missing/extra 11/13→7/11; squirrel 34324 at 6.428 s (vanilla InitEntityLinks 6.4288) [fix-subs6] — let through: state≠ 574>571",
+    "differ 57, state≠ 574 (was 57, 574); cause swap in server_requesttrees' window: signalfromserverex now misses, client_receivevalidmissionstates now lands (EnterGame frame); owner admission timing (fix-gridphase follow-up b) [fix-gridphase] — let through: cause back: rpc server_requesttrees missing rpc signalfromserverex @ tree_manager: -",
 ]

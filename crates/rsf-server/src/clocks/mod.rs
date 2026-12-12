@@ -9,6 +9,7 @@
 pub(crate) mod decay;
 mod due;
 pub mod fixed;
+pub mod persistent_timer_port;
 pub mod frames;
 pub mod grid;
 mod horse;
@@ -34,13 +35,13 @@ use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::{Entity as ProtoEntity, LivestockNeed};
 use rsf_proto::generated::unityengine::Vector3;
 
-use crate::entity::{NetId, NetIndex, Networkable};
+use crate::entity::Networkable;
 use crate::gather::pins::SpawnPins;
 use crate::truth::Prefabs;
 use pins::{ClockPins, Now, Tick, due};
 
 fn entity(world: &World, id: u64) -> Option<Entity> {
-    world.resource::<NetIndex>().0.get(&NetId(id)).copied()
+    crate::entity::id_pins::pinned_entity(world, id)
 }
 
 fn now(world: &World) -> Now {
@@ -106,7 +107,7 @@ pub fn loot_countdown(world: &mut World, id: u64, min: f32, max: f32) -> Option<
 pub fn loot_items(world: &World, id: u64) -> Vec<(u64, i32)> {
     let now = now(world);
     let at = |t: &Tick| t.tt.map_or(f32::NEG_INFINITY, f32::from_bits);
-    let Some(q) = world.get_resource::<SpawnPins>().and_then(|p| p.clocks.loot.get(&id.to_string())) else {
+    let Some(q) = world.get_resource::<SpawnPins>().filter(|_| crate::entity::id_pins::vanilla_rows(world, id)).and_then(|p| p.clocks.loot.get(&id.to_string())) else {
         return Vec::new();
     };
     q.iter()
@@ -133,6 +134,7 @@ pub fn alias_spoil(world: &mut World, vanilla: u64, ours: u64) {
 #[crate::probe::hit]
 pub fn dung_restart(world: &World, id: u64, save: f32) -> Option<(f32, f32)> {
     let loaded = now(world).loaded;
+    crate::entity::id_pins::vanilla_rows(world, id).then_some(())?;
     let q = world.get_resource::<SpawnPins>()?.clocks.dung.get(&id.to_string())?;
     q.iter()
         .rev()
@@ -143,7 +145,7 @@ pub fn dung_restart(world: &World, id: u64, save: f32) -> Option<(f32, f32)> {
 /// `e`'s livestock needs (`TickableNeed` value, next tick): as the recorded ticks moved them, else
 /// as loaded.
 pub fn needs(world: &World, e: Entity) -> pins::Needs {
-    let id = world.get::<Networkable>(e).map(|n| n.id.0);
+    let id = world.get::<Networkable>(e).map(|n| n.id.0).filter(|&id| crate::entity::id_pins::vanilla_rows(world, id));
     let ticked = world.get_resource::<SpawnPins>().zip(id).and_then(|(p, id)| p.clocks.animals.get(&id).cloned());
     ticked.unwrap_or_else(|| queues::loaded_needs(world, e))
 }
@@ -175,7 +177,8 @@ pub fn frame(world: &mut World) {
         crate::livestock::overgrazed::expire_loaded(world, now.loaded);
     }
     if !world.get_resource_mut::<SpawnPins>().is_some_and(|mut p| p.clocks.spoil_recorded()) {
-        spoil_queue::run(world, spoil_queue::JOBS_PER_FRAME, None);
+        let budget = if crate::determinism::unbudgeted(world) { usize::MAX } else { spoil_queue::JOBS_PER_FRAME };
+        spoil_queue::run(world, budget, None);
     }
     let pins = world.get_resource_mut::<SpawnPins>().filter(|p| p.clocks.recorded || !p.clocks.vehicle_decay.is_empty());
     let Some(mut c) = pins.map(|mut p| std::mem::take(&mut p.clocks)) else {
@@ -234,16 +237,17 @@ fn run(world: &mut World, c: &mut ClockPins, now: Now) {
     let familiar = c.familiar_recorded();
     for (at, id, tick) in due(&mut c.needs, now) {
         let (Some(e), Some(dt)) = (entity(world, id), tick.dt()) else { continue };
-        let Some(f) = world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)).and_then(|p| p.fields.livestock.as_ref()) else {
+        let Some(f) = world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)).and_then(|p| p.fields.livestock.clone()) else {
             continue;
         };
         let needs = c.animals.entry(id).or_insert_with(|| queues::loaded_needs(world, e));
-        queues::tick_needs(needs, f, &tick, dt);
-        // LivestockNeedsQueue.RunJob: TickFrailty is not ported.
+        crate::livestock::condition::tick(world, e, &mut c.conditions, c.livestock_cond.get(&id).copied(), id, needs, dt);
+        queues::tick_needs(needs, &f, &tick, dt);
         if !crate::livestock::milk::animal_dead(world, e) {
             if familiar {
                 crate::livestock::familiarity::tick(world, e, at, dt);
             }
+            crate::animal::brain::livestock_tick_frailty(world, id, at);
             crate::livestock::lead::tick_lead(world, e);
         }
     }
@@ -262,16 +266,18 @@ fn run(world: &mut World, c: &mut ClockPins, now: Now) {
     decay::run(world, c, now);
     for (_, id, tick) in due(&mut c.car_damage, now) {
         let (Some(v), Some(hit), Some(d)) = (entity(world, id), tick.other.and_then(|h| entity(world, h)), tick.dt()) else { continue };
-        crate::rand::with_scope(world, Some(id), |w| crate::vehicle::car_damage::do_collision_damage(w, v, hit, d));
+        crate::rand::with_scope(world, Some(id), |w| crate::vehicle::collision_damage::do_collision_damage(w, v, hit, d));
     }
     for (_, id, tick) in due(&mut c.heli_damage, now) {
         let (Some(h), Some(d)) = (entity(world, id), tick.dt()) else { continue };
         let max = tick.max.map(f32::from_bits);
         crate::rand::with_scope(world, Some(id), |w| crate::vehicle::heli_damage::delayed_impact_damage(w, h, d, max));
     }
-    for (_, id, tick) in due(&mut c.herd_state, now) {
+    for (at, id, tick) in due(&mut c.herd_state, now) {
         crate::livestock::herd::enter_state(world, id, &tick);
+        crate::livestock::kick::on_state(world, &mut c.kicks, id, &tick, at);
     }
+    crate::livestock::kick::land_due(world, &mut c.kicks, &mut c.herd_blow, now.game);
     for (_, id, tick) in due(&mut c.herd_flag, now) {
         crate::livestock::herd::set_flag(world, id, &tick);
     }

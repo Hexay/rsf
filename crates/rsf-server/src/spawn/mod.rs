@@ -8,10 +8,14 @@ pub mod def;
 pub mod distribution;
 pub mod filter;
 pub mod handler;
+pub mod spawnable_port;
 pub mod population;
 pub mod prefabs;
+pub mod checks_port;
+pub mod nav_ready_port;
 pub mod quadtree;
 pub mod quat;
+pub mod spawn_point_pop;
 
 pub use def::PopulationDef;
 pub use distribution::SpawnDistribution;
@@ -41,6 +45,16 @@ pub trait SpawnRng {
     fn label(&mut self, _name: &str) {}
 }
 
+/// Where in a `SubFill` a [`SpawnWorld::fill_check`] runs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FillAt {
+    Start,
+    Sample,
+    /// The sample's spawn attempt (density check and `TrySpawn`) ended; true when it placed one.
+    Spawned(bool),
+    End,
+}
+
 /// `TerrainMeta` and `UnityEngine.Physics` as spawning sees them.
 pub trait SpawnWorld {
     fn layers(&self) -> &TerrainLayers;
@@ -55,6 +69,23 @@ pub trait SpawnWorld {
     fn placement_cast(&self, origin: Vec3, dist: f32, radius: f32, mask: u32) -> Option<(f32, u8)>;
     /// `Physics.CheckSphere`.
     fn check_sphere(&self, pos: Vec3, radius: f32, mask: u32) -> bool;
+    /// `BaseEntity.Query.Server.GetBrainsInSphere<BaseNPC2>` (by centre): each one's
+    /// `Spawnable.Population`.
+    fn brains_in_sphere(&self, _pos: Vec3, _radius: f32) -> Vec<Option<u32>> {
+        Vec::new()
+    }
+    /// `TerrainTexturing.Instance.GetCoarseDistanceToShore` (`None`: no shore map loaded).
+    fn coarse_distance_to_shore(&self, _pos: Vec3) -> Option<f32> {
+        None
+    }
+    /// `+rsf.fillcheck`: checks vanilla's recorded samples against `pop` (`populate::fillcheck`).
+    fn fill_check(&self, _pop: &population::Population, _handler: &HandlerSettings, _at: FillAt) {}
+    /// `BaseSpawnPoint.IsAvailableTo(prefab)` on the live world (`false` without one).
+    fn spawn_point_available(&self, _point: &crate::truth::spawn_points::SpawnPoint, _prefab: u32, _handler_mask: u32) -> bool {
+        false
+    }
+    /// `BaseSpawnPoint.DropToGround` on the live world.
+    fn drop_to_ground(&self, _pos: &mut Vec3, _rot: &mut Quat) {}
 }
 
 /// `ConVar.Spawn` values the populations read, plus `server.maxplayers`. Defaults are vanilla's
@@ -69,6 +100,9 @@ pub struct SpawnConvars {
     pub population_cap_rate: i32,
     pub tick_populations: f32,
     pub max_players: i32,
+    /// The groups' respawn delay divisor's scalar (`SpawnGroup.GetSpawnDelta`).
+    pub player_scale: f32,
+    pub loot_population_test: i32,
 }
 
 impl Default for SpawnConvars {
@@ -82,6 +116,8 @@ impl Default for SpawnConvars {
             population_cap_rate: 300,
             tick_populations: 60.0,
             max_players: 500,
+            player_scale: 2.0,
+            loot_population_test: 0,
         }
     }
 }
@@ -100,7 +136,7 @@ impl SpawnConvars {
     /// port: SpawnHandler.PlayerLerp
     #[crate::probe::hit]
     pub fn player_lerp(&self, min: f32, max: f32, players: u32) -> f32 {
-        min + (max - min) * self.player_fraction(players)
+        crate::math::mathf::lerp(min, max, self.player_fraction(players))
     }
 
     /// port: SpawnHandler.PlayerExcess
@@ -161,10 +197,7 @@ pub struct SpawnContext<'a> {
     pub players: u32,
 }
 
-/// `Mathf.RoundToInt`: banker's rounding.
-pub(crate) fn round_to_int(v: f32) -> i32 {
-    v.round_ties_even() as i32
-}
+pub(crate) use crate::math::mathf::round_to_int;
 
 /// A [`SpawnRng`] over `SeedRandom.Xorshift`; not Unity's generator, so streams differ.
 #[derive(Debug, Clone)]

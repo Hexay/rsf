@@ -74,6 +74,7 @@ pub fn spawn_construction(
             grade: g.map_or(0, |g| g.grade),
             skin: 0,
             model_state: 0,
+            custom_colour: 0,
         }
     });
     let decay = is(world, c.prefab_id, "DecayEntity");
@@ -119,8 +120,8 @@ pub fn spawn_construction(
     crate::lifecycle::server_init(world, e);
     // After ServerInit: hurt's would clamp a block's grade health to the prefab's start health.
     init_health(world, e, c, block, b.condition);
-    crate::entity::network::send_network_update_immediate(world, e);
-    crate::children::spawn_for(world, e);
+    crate::children::spawn_with_first_update(world, e, |w| crate::entity::network::send_network_update_immediate(w, e));
+    crate::entity::components_port::broadcast_on_parent_spawning(world, e);
     if block.is_some() {
         let fx = c.place_effect.as_deref().unwrap_or(FRAME_PLACE);
         crate::combat::effects::run_on(world, fx, e, 0, Vec3::ZERO, Vec3::ZERO, 0, 0);

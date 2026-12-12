@@ -23,11 +23,11 @@ console = false
 "window.sav" = "d62eb9439ba7d2889eac022e40eecde33227176d4541a39c17670adee73027e3"
 
 [expect]
-max_differ = 21
-max_unmapped = 4
+max_differ = 20
+max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 138
+max_state_diffs = 134
 absent = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: MoveItem: no item #",
@@ -88,6 +88,7 @@ absent = [
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ item_drop_backpack: -",
     "rpc extinguish extra rpc client_receivevalidmissionstates @ torch.entity: RPC #: IsActiveItem failed",
     "rpc server_requestvalidmissionsupdate extra rpc client_clearteam @ -: -",
+    "rpc server_createclan missing spawn survey_crater @ clan_manager: RPC_WantsMount: CanInteract",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: MoveItem: no container #",
@@ -106,7 +107,6 @@ causes = [
     "rpc moveitem extra rpc updateditemcontainer @ -: -",
     "rpc moveitem missing effect confetticannon blast @ -: MoveItem: no item #",
     "rpc removeselfauthorize missing update @ playerboat_privilege: ShopFront.AcceptClicked: IsVisible(#.#)",
-    "rpc server_createclan missing spawn survey_crater @ clan_manager: RPC_WantsMount: CanInteract",
     "rpc server_requesttrees extra spawn smallengine.deployed @ tree_manager: -",
     "rpc trycreateteam extra rpc client_receiveteaminfo @ relationship_manager: -",
 ]

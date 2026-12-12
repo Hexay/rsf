@@ -23,7 +23,7 @@ pub fn exit_current_state(world: &mut World, h: &mut PatrolHeli) {
     h.state = State::Idle;
 }
 
-/// port: PatrolHelicopterAI.OnCurrentStateExit — Idle, Move and Patrol leave nothing.
+/// port: PatrolHelicopterAI.OnCurrentStateExit — Move (and Death's default) leave nothing.
 #[crate::probe::hit]
 fn on_current_state_exit(world: &mut World, h: &mut PatrolHeli) {
     match h.state {
@@ -31,8 +31,22 @@ fn on_current_state_exit(world: &mut World, h: &mut PatrolHeli) {
         State::Strafe => strafe::strafe_leave(world, h),
         State::OrbitStrafe => strafe::orbit_strafe_leave(world, h),
         State::Flee => super::flee::flee_leave(world, h),
-        State::Idle | State::Move | State::Patrol | State::Death => {}
+        State::Idle => crate::emit::live::hooks::heli_idle_leave(world),
+        State::Patrol => crate::emit::live::hooks::heli_patrol_leave(world),
+        State::Move | State::Death => {}
     }
+}
+
+/// port: PatrolHelicopterAI.State_Idle_Enter
+#[crate::probe::hit]
+fn idle_enter(h: &mut PatrolHeli) {
+    h.state = State::Idle;
+}
+
+/// port: PatrolHelicopterAI.GetTime
+#[crate::probe::hit]
+fn get_time(world: &World) -> f32 {
+    realtime(world)
 }
 
 /// port: PatrolHelicopterAI.SetInitialDestination — spawn offshore on the water, then move to
@@ -70,11 +84,12 @@ pub fn retire(world: &mut World, h: &mut PatrolHeli, e: Entity) {
 /// port: PatrolHelicopterAI.AIThink
 #[crate::probe::hit]
 pub fn think(world: &mut World, e: Entity, h: &mut PatrolHeli) {
-    let time = realtime(world);
+    let time = get_time(world);
     let passed = time - h.last_think_time;
     h.last_think_time = time;
     match h.state {
-        State::Move | State::Flee => update_move(world, h),
+        State::Move => move_think(world, h),
+        State::Flee => update_move(world, h),
         State::Orbit => orbit_think(world, h, passed),
         State::Patrol => patrol_think(world, h),
         State::Strafe => strafe::strafe_think(world, e, h),
@@ -91,6 +106,12 @@ fn idle_think(world: &mut World, h: &mut PatrolHeli) {
     patrol_enter(world, h);
 }
 
+/// port: PatrolHelicopterAI.State_Move_Think
+#[crate::probe::hit]
+fn move_think(world: &mut World, h: &mut PatrolHeli) {
+    update_move(world, h);
+}
+
 /// port: PatrolHelicopterAI.State_Move_Enter → TryMove
 #[crate::probe::hit]
 pub fn move_enter(world: &mut World, h: &mut PatrolHeli, to: PVec3) {
@@ -104,7 +125,7 @@ fn update_move(world: &mut World, h: &mut PatrolHeli) {
     h.target_throttle_speed = throttle_for_distance(distance(h.pos, h.destination));
     if at_destination(h) {
         exit_current_state(world, h);
-        h.state = State::Idle;
+        idle_enter(h);
     }
 }
 
@@ -206,7 +227,7 @@ pub(super) fn orbit_update(world: &mut World, h: &mut PatrolHeli, passed: f32, m
     if h.breaking_orbit {
         if at_destination(h) {
             exit_current_state(world, h);
-            h.state = State::Idle;
+            idle_enter(h);
         }
     } else {
         if distance_2d(h.pos, h.destination) > 15.0 {

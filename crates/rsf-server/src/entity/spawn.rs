@@ -5,14 +5,12 @@
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::{BaseCombat, BaseEntity, BaseResource, Entity as ProtoEntity};
 
-use super::groups::switch_group;
 use super::saved::Restored;
-use super::visibility::{NetworkRange, VisibilityGrid};
+use super::visibility::NetworkRange;
 use super::{NetIds, NetIndex, Networkable, Transform};
 use crate::math::Vec3;
 use crate::sim::SimTime;
 use crate::truth::{PrefabInfo, Prefabs};
-use crate::world::WorldInfo;
 
 /// The prefab an entity was created from, where its `Networkable::prefab_id` (wire, save,
 /// PrefabAttribute lookups) is another prefab's id ([`Prefabs::runtime_id`]): the hierarchy it
@@ -106,6 +104,8 @@ pub fn spawn_prefab_as(
     scale: Vec3,
 ) -> Option<Entity> {
     let e = create_prefab_as(world, id, prefab, position, rotation, scale)?;
+    // TODO(exact): Spawn runs all of ServerInit before this send; these callers (gather spots, markers, throws) run none (fill::place, finish_entity: ServerInit, then send)
+    crate::npc::networking::server_init(world, e);
     super::network::send_network_update_immediate(world, e);
     Some(e)
 }
@@ -154,8 +154,10 @@ pub fn finish_entity(world: &mut World, e: Entity) {
     crate::building::unplanned::before_server_init(world, e);
     crate::lifecycle::server_init(world, e);
     crate::spawn_group::npc_server_init(world, e);
-    super::network::send_network_update_immediate(world, e);
-    crate::children::spawn_for(world, e);
+    crate::children::spawn_with_first_update(world, e, |w| {
+        super::network::send_network_update_immediate(w, e);
+        crate::lifecycle::spawned(w, e);
+    });
 }
 
 /// [`create_prefab`] with a net id taken beforehand (`NetIds::register`), or a fresh one.
@@ -203,21 +205,13 @@ pub fn create_prefab_with(
         world.entity_mut(e).insert(PrefabTemplate(prefab));
     }
     world.resource_mut::<NetIndex>().0.insert(id, e);
-    let terrain = world
-        .resource::<WorldInfo>()
-        .height
-        .height(position.x, position.z);
-    let group = match info.global_broadcast {
-        Some(g) if world.get::<super::groups::GlobalBroadcast>(e).is_some() => g,
-        _ => world.resource::<VisibilityGrid>().group_id(position, terrain, network_range(&info)),
-    };
-    switch_group(world, e, group);
+    super::regroup::update_world_entity_group(world, e);
     super::colliders::add_colliders(world, e);
     crate::npc::navbuild::runtime::on_enable(world, e);
     Some(e)
 }
 
-/// port: CreateEntity + Spawn of a type whose `ServerInit` sets `limitNetworking` before the
+/// port: GameManager.CreateEntity(string,Vector3,Quaternion,bool) — then `Spawn`, of a type whose `ServerInit` sets `limitNetworking` before the
 /// first `UpdateNetworkGroup` (`OvergrazedArea`): it joins Limbo and is sent to no one.
 #[crate::probe::hit]
 pub fn create_limited(world: &mut World, prefab: u32, position: Vec3) -> Option<Entity> {

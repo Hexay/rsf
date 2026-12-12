@@ -1,7 +1,8 @@
 //! A replay's metabolism pins (`rsf.pins` `metabolism_ticks_by_user`, tools/replay
-//! `probe_metabolism`): when vanilla's `BaseMetabolism.ServerUpdate` ran each user's tick.
+//! `probe_metabolism`; unprobed users `metabolism_rpc_ticks_by_user`, `metab_cadence`): when
+//! vanilla's `BaseMetabolism.ServerUpdate` ran each user's tick.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use bevy_ecs::prelude::*;
 use serde::Deserialize;
@@ -17,10 +18,41 @@ pub struct MetabolismPins {
     /// Per userid (string keys: see `gather::pins::Full`): `[t, delta]`, pins' clock seconds.
     #[serde(default)]
     metabolism_ticks_by_user: HashMap<String, Vec<[f64; 2]>>,
+    /// Per userid not probed: the online ticks read off its `UpdateMetabolism` sends (tools/replay
+    /// `metab_cadence`), which miss ticks outside a send chain: see [`pinned_tick`].
+    #[serde(default)]
+    metabolism_rpc_ticks_by_user: HashMap<String, Vec<[f64; 2]>>,
     /// Per userid: vanilla's moving `UpdateEstimatedVelocity` calls, `(t, from, to, deltaTime)`
     /// (f32 bits, pins' clock), from its probe: see [`velocity_dt`].
     #[serde(default)]
     velocity_dts_by_user: HashMap<String, Vec<VelocityCall>>,
+    /// Userids whose first `UpdateMetabolism` in the window was a delta: vanilla had sent their
+    /// full snapshot before it (tools/replay `metab_cadence::sent_users`); see [`take_sent`].
+    #[serde(default)]
+    metabolism_sent_users: HashSet<String>,
+}
+
+/// In a replay, at `e`'s first EnterGame in the window: when vanilla had already sent its
+/// metabolism, ours takes it as sent too. Vanilla marks a full snapshot only at `ServerInit` and
+/// `RespawnAt`, and its player lived through the window's save: no full snapshot on a reconnect.
+/// The loaded one is dirty from its `Reset` and would send `Save` on its first tick. Gotcha: the
+/// changed-mask baselines become the loaded values, not vanilla's last-sent ones (unsaved), so an
+/// attribute that drifted under 0.01 since its last send can flag a tick late.
+pub fn take_sent(world: &mut World, e: Entity) {
+    let Some(p) = world.get::<Player>(e) else { return };
+    let (user, health) = (p.userid.to_string(), p.health);
+    let taken = world.get_resource_mut::<crate::gather::pins::SpawnPins>().is_some_and(|mut p| p.metabolism.metabolism_sent_users.remove(&user));
+    if !taken || world.get::<Metabolism>(e).is_none() {
+        return;
+    }
+    let mut m = super::get_mut(world, e);
+    m.needs_full_snapshot = false;
+    m.dirty = false;
+    m.sent_health = health;
+    for a in m.all_mut() {
+        a.last_value = a.value;
+        a.last_great_fraction = a.great_fraction();
+    }
 }
 
 /// `(t, from, to, deltaTime)`.
@@ -86,14 +118,27 @@ pub fn run_deferred(world: &mut World) {
     }
 }
 
+/// Before an RPC-read tick the own count holds this long: its cadence (17 admissions,
+/// `update::update_metabolism`) less half an admission, so the count still runs a silent tick one
+/// cadence after the last pinned one.
+const RPC_HOLD: f64 = 2.125 - 0.0625;
+
 /// In a replay whose pins hold `e`'s user (`None` otherwise): the latest pinned tick after `upto`
 /// due by this per-player update (at most `half` ahead, at most `STALE` behind) as `(t, delta)`.
+/// RPC-read ticks hold only `RPC_HOLD` before each pinned tick; elsewhere (a tick that sent
+/// nothing, after a chain's last tick) the player's own count runs (`None`).
 pub fn pinned_tick(world: &World, e: Entity, half: f32, upto: f64) -> Option<Option<(f64, f32)>> {
     let clock = crate::populate::pinned::clock(world)?;
     let pins = world.get_resource::<crate::gather::pins::SpawnPins>()?;
-    let user = world.get::<Player>(e)?.userid;
-    let ticks = pins.metabolism.metabolism_ticks_by_user.get(&user.to_string())?;
+    let user = world.get::<Player>(e)?.userid.to_string();
+    let (probed, ticks) = match pins.metabolism.metabolism_ticks_by_user.get(&user) {
+        Some(ticks) => (true, ticks),
+        None => (false, pins.metabolism.metabolism_rpc_ticks_by_user.get(&user)?),
+    };
     let end = ticks.partition_point(|t| t[0] <= clock + f64::from(half));
     let due = ticks[..end].last().filter(|t| t[0] > upto && t[0] >= clock - STALE);
-    Some(due.map(|t| (t[0], t[1] as f32)))
+    if due.is_some() || probed || ticks.get(end).is_some_and(|t| t[0] - clock < RPC_HOLD) {
+        return Some(due.map(|t| (t[0], t[1] as f32)));
+    }
+    None
 }

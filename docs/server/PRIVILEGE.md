@@ -1,8 +1,7 @@
 # Building privilege, upkeep and decay (M4 W1)
 
 `crates/rsf-server/src/privilege/`: the tool cupboard (`BuildingPrivlidge`), privilege lookups and
-the building-blocked checks, upkeep paid from the cupboard, `DecayEntity` decay. Decisions:
-docs/design/M4.md. Citations: build 26139947 (`out/decomp/26139947/src/Assembly-CSharp/`):
+the building-blocked checks, upkeep paid from the cupboard, `DecayEntity` decay. Citations: build 26139947 (`out/decomp/26139947/src/Assembly-CSharp/`):
 BuildingPrivlidge.cs, DecayEntity.cs, Decay.cs (+ BuildingBlockDecay, BuildingGradeDecay,
 DeployableDecay, Upkeep), ConVar/Decay.cs, BuildingManager.cs, ServerBuildingManager.cs,
 BaseEntity.cs (`GetBuildingPrivilege(OBB)`, `IsOutside`), BasePlayer.cs (`CanBuild`,
@@ -113,18 +112,7 @@ protect 14400 min (and the snapshot's `protectedMinutes` after the deposit), dec
 tick for twig/wood/stone (`Δt × scale / duration × max × variance`), upkeep at a 1-minute period
 paying 50 wood per 600 s and decay starting once unpaid.
 
-Replays (2026-10-24): `task replay:new N=1` 0/144 and `N=2 MODS=76561199362959075` 0/116
-differ, unchanged; session 2's cupboard now sends vanilla's update sequence (spawn, deployer
-without username, delayed update +1.04 s, one per building change, the loot-panel flag) and the
-`update(target)` allow-list entry for its own updates is gone. Its post-deposit
-`protectedMinutes` is 8313.6006 against vanilla's 8313.5996 (one f32 ulp: summation precision,
-open).
-
-## Vanilla oracle session (to record)
-
-Server convars: `decay.tick 5`, `decay.scale 100` (or `decay.upkeep_period_minutes 10` for
-cheap visible upkeep). Do: place a twig foundation and a wall without a cupboard (watch decay
-damage), place a TC on the foundation, deposit some wood, upgrade a block, wait for upkeep to be
-paid (TC inventory `note`/loot updates), authorise/deauthorise/clear (also `AddAuthorize` of a
-second account if possible), try to build while deauthorised (toast), demolish with and without
-auth, let the wood run out and watch decay resume, place a second TC nearby (stack toast).
+Replays: the cupboard sends vanilla's update sequence (spawn, deployer without username, delayed
+update +1.04 s, one per building change, the loot-panel flag). Open (2026-10-24): post-deposit
+`protectedMinutes` 8313.6006 vs vanilla's 8313.5996 (one f32 ulp, summation precision).
+Decay/upkeep was recorded in the M5 corpus session (`decay.tick 5`, `decay.scale 100`; docs/corpus/CORPUS.md).

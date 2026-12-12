@@ -47,9 +47,36 @@ namespace Rsf.Tap
             "BallistaGun.ServerInit", "BallistaGun.OnPlayerMounted", "Mortar.GetRandomFireOffset",
             "Mortar.ApplyServerPitchRecoil", "ItemContainer.RemoveFractionOfContainer",
             "BaseCorpse.SetupRigidBody", "EngineStorage.OnModuleDamaged", "ModularCar.PropagateDamageToModules",
+            "MotorRowboat.ServerInit",
             "State_Roam.TrySetRoamDestination", "Trans_RandomChance.OnStateEnter",
             "Trans_ElapsedTimeRandomized.OnStateEnter", "State_AnimalMontageLoop.OnStateEnter",
+            "State_AnimalMontageLoop.OnStateUpdate",
             "State_PlayRandomAnimation.OnStateEnter",
+            "State_Circle.OnStateEnter", "State_Attack.OnStateEnter", "State_PlayAnimLoop.OnStateEnter",
+            // Owner.Invoke callbacks (and OnStateEnter's direct calls): entry pins never see them
+            "State_CircleDynamic.UpdateAngle", "State_CircleDynamic.UpdateBurst", "State_CircleDynamic.EndBurst",
+            "State_CircleDynamic.OnStateEnter", "State_Bark.OnStateEnter",
+            "State_CrocCharge.Surprise", "State_CrocCharge.ResetSurprise",
+            "ClawMarkSpawner.SpawnClawMarks", "Chicken.CheckEggDrop",
+            // the NPC shot's spread and miss draws (sja/npcshots entries, too)
+            "NpcShootingComponent.CalculateSpreadOffset", "NpcShootingComponent.CheckIfShouldMiss",
+            "Rust.Ai.Gen2.LivestockAnimalFSM+State_ConsumeAtLocation.OnStateUpdate",
+            "Rust.Ai.Gen2.LivestockAnimalFSM+State_Frolic.StartStretch",
+            "Rust.Ai.Gen2.LivestockAnimalFSM+State_FriskyCanter.GetMoveDestination",
+            "Rust.Ai.Gen2.LivestockAnimalFSM+Trans_IsVeryHappy.EvaluateInternal",
+            "Rust.Ai.Gen2.LivestockAnimalFSM+Trans_WantsBedtimeRest.EvaluateInternal",
+            "Rust.Ai.Gen2.LivestockAnimalFSM+State_Rest.OnStateEnter",
+            "Rust.Ai.Gen2.LivestockAnimalFSM+Trans_WantsRest.RollBedtimeRest",
+            // LivestockAnimal.ServerInit's draws, in its order (research/ai/livestock.md § Open)
+            "Rust.Ai.Gen2.LivestockAnimal.ServerInit", "Rust.Ai.Gen2.LivestockGenome.RollAllele",
+            "Rust.Ai.Gen2.LivestockGenome.RollMarker", "Rust.Ai.Gen2.LivestockAnimal.TryGrantSpecial",
+            "Rust.Ai.Gen2.LivestockAnimal.PickSpecial", "Rust.Ai.Gen2.LivestockAnimal.ApplyGenes",
+            "Rust.Ai.Gen2.LivestockAnimal.RollAnimalName", "Rust.Ai.Gen2.LivestockLocaleWeights.PickFrom",
+            "Rust.Ai.Gen2.LivestockAnimal.DrawFrom", "Rust.Ai.Gen2.LivestockAnimal.StartAgeTimer",
+            "Rust.Ai.Gen2.LivestockAnimal.StartDungTimer", "Rust.Ai.Gen2.LivestockAnimal.InitSleep",
+            "Rust.Ai.Gen2.LivestockAnimal.InitFamiliarity",
+            "Rust.Ai.Gen2.JellyfishFSM+State_Drift.OnStateEnter",
+            "Rust.Ai.Gen2.SwimmingNPCFSM+State_RoamWater.TryPickDestination",
             "RustNavMeshAgent.SampleConnectedPositions", "SenseComponent.Hurt", "State_Dead.StartRagdoll",
             "EggHuntEvent.SpawnEggs", "EggHuntEvent.GetRandomSpawnPoint", "EggHuntEvent.SpawnEggAtPoint",
             "EggHuntEvent.OnEggCollected", "CollectableEasterEgg.ServerInit",
@@ -72,22 +99,25 @@ namespace Rsf.Tap
             var prefix = new HarmonyMethod(typeof(RandTap), nameof(Prefix));
             var finalizer = new HarmonyMethod(typeof(RandTap), nameof(Finalizer));
             var patched = 0;
-            // RSF_TAP_RAND_SITES: extra comma-separated sites (fresh-boot pins: EquipLoadout, StartHealth)
+            // RSF_TAP_RAND_SITES: extra comma-separated sites (fresh-boot pins: EquipLoadout, StartHealth); `*` adds RandTapAll's
             var extra = (Environment.GetEnvironmentVariable("RSF_TAP_RAND_SITES") ?? "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries);
-            foreach (var site in Sites.Concat(extra))
+            var done = new HashSet<MethodBase>();
+            foreach (var site in Sites.Concat(extra.Where(s => s != RandTapAll.Wildcard)))
             {
-                var dot = site.IndexOf('.');
+                // a nested type is named by its full name (`Ns.Outer+Inner.Method`)
+                var dot = site.LastIndexOf('.');
                 var type = AccessTools.TypeByName(site.Substring(0, dot));
                 var methods = type == null ? new List<MethodInfo>()
                     : AccessTools.GetDeclaredMethods(type).Where(m => m.Name == site.Substring(dot + 1) && !m.IsAbstract && !m.IsGenericMethodDefinition).ToList();
                 if (methods.Count == 0) Debug.LogWarning("[rsf-tap] rand site missing: " + site);
                 foreach (var m in methods)
                 {
-                    try { harmony.Patch(m, prefix: prefix, finalizer: finalizer); patched++; }
+                    try { harmony.Patch(m, prefix: prefix, finalizer: finalizer); patched++; done.Add(m); }
                     catch (Exception ex) { Debug.LogWarning($"[rsf-tap] rand site {site} not patched: {ex.Message}"); }
                 }
             }
             Debug.Log($"[rsf-tap] rand: {patched} methods patched");
+            if (extra.Contains(RandTapAll.Wildcard)) RandTapAll.Arm(harmony, prefix, finalizer, done);
             AimTickTap.Arm(harmony);
             ClockTap.Arm(harmony);
             SaveClockTap.Arm(harmony);
@@ -107,6 +137,10 @@ namespace Rsf.Tap
             _ticks += Stopwatch.GetTimestamp() - t0;
         }
 
+        // rsf-server's site names: `Outer+Inner` for a nested type (rsf-ai's ported sites)
+        private static string SiteType(Type t) =>
+            t?.DeclaringType != null ? t.DeclaringType.Name + "+" + t.Name : t?.Name;
+
         // A Gen2 AI draw's animal ("ent": rsf-server keys these calls per brain, draws.rs).
         private static ulong Gen2Owner(object instance)
         {
@@ -115,6 +149,7 @@ namespace Rsf.Tap
                 Rust.Ai.Gen2.FSMStateBase s => s.Owner,
                 Rust.Ai.Gen2.FSMTransitionBase t => t.Owner,
                 EntityComponent<BaseEntity> c => c.GetComponent<BaseEntity>(),
+                BaseEntity b => b,
                 _ => null,
             };
             return e?.net?.ID.Value ?? 0;
@@ -129,7 +164,7 @@ namespace Rsf.Tap
             var s1 = Random.state;
             if (!s1.Equals(__state))
             {
-                var site = __originalMethod.DeclaringType?.Name + "." + __originalMethod.Name;
+                var site = SiteType(__originalMethod.DeclaringType) + "." + __originalMethod.Name;
                 Write(new StringBuilder(160).Append("{\"t\":").Append(Now())
                     .Append(",\"site\":\"").Append(site).Append("\",\"depth\":").Append(_depth)
                     .Append(",\"s0\":").Append(Ints(__state)).Append(",\"s1\":").Append(Ints(s1))

@@ -7,11 +7,13 @@
 
 mod cook;
 mod items;
+mod lifecycle;
 mod slots;
 mod state;
 mod visual;
 
 pub use cook::{consume_fuel, cook, increase_cook_time, remove, run_job};
+pub use lifecycle::{do_server_destroy, on_parent_changing};
 pub use items::{base_on_item_added_or_removed, move_to_container, on_item_added_or_removed, purge};
 pub use slots::{
     automatically_start_cooking, can_run_with_no_fuel, can_run_with_no_fuel_unrouted, can_stack, cooking_temperature, find_burnable, get_ideal_slot,
@@ -252,6 +254,8 @@ pub trait OvenEnv: Env {
     fn invoke(&mut self, _oven: &Oven, _method: &'static str, _delay: f32) {}
     /// `OnFlagsChanged` + the update mode's send, after `oven.flags` changed from `old`.
     fn flags_changed(&mut self, _oven: &Oven, _old: i32, _update: Option<Update>) {}
+    /// `SingletonComponent<NpcFireManager>.Instance.Add(this)` (`on`) / `.Remove(this)`.
+    fn npc_fire(&mut self, _oven: &Oven, _on: bool) {}
     /// `SendNetworkUpdate` without a flag change.
     fn send_update(&mut self, _oven: &Oven) {}
     /// `SendNetworkUpdate_Flags` without a flag change.
@@ -272,6 +276,14 @@ pub trait OvenEnv: Env {
     fn route_can_run_with_no_fuel(&mut self, _oven: &Oven, native: bool) -> bool {
         native
     }
+    /// `StorageContainer.DoServerDestroy` (the base chain BaseOven's override calls first).
+    fn base_do_server_destroy(&mut self, _oven: &Oven) {}
+    /// `Sprinkler.SplashableGrid.DeregisterEntity(oven)`.
+    fn splashable_deregister(&mut self, _oven: &Oven) {}
+    /// `BaseEntity.OnParentChanging(old, new)` (net ids).
+    fn base_on_parent_changing(&mut self, _oven: &Oven, _old: Option<u64>, _new: Option<u64>) {}
+    /// `Sprinkler.SplashableGrid.OnParentChanged(oven, old, new)`.
+    fn splashable_on_parent_changed(&mut self, _oven: &Oven, _old: Option<u64>, _new: Option<u64>) {}
 }
 
 /// `body` as vanilla's `f` on the oven, traced.

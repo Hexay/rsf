@@ -4,7 +4,6 @@
 use bevy_ecs::prelude::*;
 
 use crate::building::Placed;
-use crate::entity::NetworkDirty;
 use crate::entity::saved::Restored;
 
 /// `BaseEntity.Flags` (all of it: modules import these rather than re-declaring bits).
@@ -86,42 +85,17 @@ pub fn has(world: &World, e: Entity, flag: i32) -> bool {
     get(world, e) & flag != 0
 }
 
-/// port: BaseEntity.SetFlag(flag, b, recursive, networkupdate: false) — `true` when it changed;
-/// a change runs `OnFlagsChanged` (`super::on_flags_changed`).
-#[crate::probe::hit]
+/// `SetFlagLocal(flag, on)` (`entity::flags_port::set_flag_local`); `true` when the flags changed.
 pub fn set_local(world: &mut World, e: Entity, flag: i32, on: bool) -> bool {
     let old = get(world, e);
-    let new = if on { old | flag } else { old & !flag };
-    if new == old {
-        return false;
-    }
-    if let Some(mut p) = world.get_mut::<Placed>(e) {
-        p.flags = new;
-    } else if let Some(mut f) = world.get_mut::<BaseFlags>(e) {
-        f.0 = new;
-    }
-    if let Some(mut r) = world.get_mut::<Restored>(e)
-        && let Some(b) = r.0.base_entity.as_mut()
-    {
-        b.flags = new;
-    }
-    crate::io::mirror_flags(world, e, new);
-    super::on_flags_changed(world, e, old, new);
-    true
+    crate::entity::flags_port::set_flag_local(world, e, flag, on, false);
+    get(world, e) != old
 }
 
-/// An entity with no flags store of its own (`Placed`, [`BaseFlags`]) gets a [`BaseFlags`] holding
-/// its current flags, so [`set_local`] has somewhere to write.
-pub fn ensure_store(world: &mut World, e: Entity) {
-    if world.get::<Placed>(e).is_none() && world.get::<BaseFlags>(e).is_none() {
-        let now = get(world, e);
-        world.entity_mut(e).insert(BaseFlags(now));
-    }
-}
-
-/// `SetFlag` with `FlagsUpdateMode.SendNetworkUpdate`: a change is sent with the next updates.
+/// `using (var s = StartSetFlags(FlagsUpdateMode.SendNetworkUpdate)) s.Set(flag, on)`, vanilla's
+/// flag write (this build has no `SetFlag`): a change is sent with the next updates.
 pub fn set(world: &mut World, e: Entity, flag: i32, on: bool) {
-    if set_local(world, e, flag, on) {
-        world.entity_mut(e).insert(NetworkDirty);
-    }
+    let scope = crate::entity::flags_port::start_set_flags(world, e, crate::entity::flags_port::FlagsUpdateMode::SendNetworkUpdate);
+    scope.set(world, flag, on, false);
+    scope.dispose(world);
 }

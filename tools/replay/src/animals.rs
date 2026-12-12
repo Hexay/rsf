@@ -5,7 +5,8 @@
 use std::collections::HashMap;
 
 use capdiff::names::Names;
-use rsf_net::{Direction, NetReader, Packet};
+use capdiff::session::Pkt;
+use rsf_net::{Direction, NetReader, Packet, TickStream};
 use rsf_proto::Limits;
 use rsf_proto::generated::protobuf::{PlayerAttack, PlayerProjectileAttack};
 use serde::Serialize;
@@ -15,7 +16,7 @@ use crate::regroups::{self, Regroup};
 
 #[path = "animals_classify.rs"]
 mod classify;
-use classify::{BITE_MONTAGE_WINDOW, directional, is_explosion, is_trigger_impact};
+use classify::{BITE_MONTAGE_WINDOW, IMMORTAL_BITE_REACH, bites_without_montage, is_explosion, is_trigger_impact};
 pub use classify::species_bite;
 
 #[cfg(test)]
@@ -29,8 +30,60 @@ pub struct Step {
     pub rot: [f32; 3],
     #[serde(skip_serializing_if = "Option::is_none")]
     pub group: Option<u32>,
+    /// A snapshot's recipient (userid; 0 unknown, or an `EntityPosition`).
+    #[serde(skip_serializing_if = "is_zero")]
+    pub viewer: u64,
+    /// A snapshot vanilla sent from its network cache (`is_cached`).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub cached: bool,
+    /// Its viewer's join snapshot (`multi_pins::mark_join_snapshots`).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub join: bool,
+    /// A snapshot's send frame `Time.time` (`Pkt::send_time`): ours delivers it on that frame.
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub alert: Option<bool>,
+    pub tt: Option<f32>,
+    /// A snapshot's `NPCTargetState` (`LookDirection`, `DesiredSwimDepth`): a puppet has no brain
+    /// to compute them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub look: Option<[f32; 3]>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub swim: Option<f32>,
+    /// A snapshot's `BaseEntity.flags`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub flags: Option<i32>,
+}
+
+impl Step {
+    /// An `EntityPosition` pose (no viewer: `SendNetworkUpdate_Position` reaches every subscriber).
+    pub fn position(t: f64, pos: [f32; 3], rot: [f32; 3]) -> Step {
+        Step { t, pos, rot, group: None, viewer: 0, cached: false, join: false, tt: None, look: None, swim: None, flags: None }
+    }
+
+    /// A snapshot pose `p` delivered (`users`: `capdiff::session::users`).
+    pub fn snapshot(t: f64, e: &rsf_net::Entities, p: &Pkt, users: &HashMap<u64, u64>) -> Option<Step> {
+        let (n, b) = (e.entity.base_networkable.as_ref()?, e.entity.base_entity.as_deref()?);
+        let target = e.entity.npc_target_state.as_deref();
+        Some(Step {
+            look: target.map(|s| [s.look_direction.x, s.look_direction.y, s.look_direction.z]),
+            swim: target.map(|s| s.desired_swim_depth),
+            flags: Some(b.flags),
+            t,
+            pos: [b.pos.x, b.pos.y, b.pos.z],
+            rot: [b.rot.x, b.rot.y, b.rot.z],
+            group: Some(n.group),
+            viewer: users.get(&p.conn).copied().unwrap_or(0),
+            cached: is_cached(e),
+            join: false,
+            tt: p.send_time,
+        })
+    }
+}
+
+/// A snapshot vanilla sent from its network cache (`num` uint.MaxValue): BasePlayer.SendEntitySnapshots
+/// sends a chain none of whose pairs `NeedsSerialization` unordered. The cache was valid, so no
+/// `SendNetworkUpdate` (whose `InvalidateNetworkCache` drops it) ran since its last serialization.
+pub fn is_cached(e: &rsf_net::Entities) -> bool {
+    e.num == rsf_net::UNORDERED
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -82,8 +135,12 @@ pub struct Animals {
 const AGENTS: &str = "assets/rust.ai/agents/";
 /// `DamageType.Bite`.
 pub const BITE: usize = 14;
-/// `DamageType.Suicide`: `kill` (PointStart = the player itself), whatever animal stands near.
-const SUICIDE: usize = 8;
+/// `DamageType.Blunt`: livestock's headbutt.
+const BLUNT: usize = 11;
+/// What an animal's attack deals (`State_AnimalBite.DamageType`, out/truth gen2.json: Bite, Blunt).
+/// Any other DirectionalDamage near an animal is someone else's (a player's spear Stab, a
+/// flamethrower's Heat, `kill`'s Suicide), already replayed: pinning it as a bite lands it twice.
+const ANIMAL_DAMAGE: [usize; 2] = [BITE, BLUNT];
 /// `PointStart` is the attacker's position; ours is its last pose seen, which may lag.
 const ATTACKER_RANGE: f32 = 3.0;
 /// How long after a life's end the replay still collects responses (`fast.rs` / `drive.rs`).
@@ -107,6 +164,13 @@ fn dist(a: [f32; 3], b: [f32; 3]) -> f32 {
     ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt()
 }
 
+/// `DirectionalDamage(Vector3 PointStart, int damageType, int amount)`.
+fn directional(args: &[u8]) -> Option<([f32; 3], usize, i32)> {
+    let mut r = NetReader::new(args);
+    let p = [r.f32().ok()?, r.f32().ok()?, r.f32().ok()?];
+    Some((p, r.i32().ok()? as usize, r.i32().ok()?))
+}
+
 /// The entity a client `PlayerAttack` / `OnProjectileAttack` hit.
 fn hit_id(name: &str, args: &[u8]) -> Option<u64> {
     let r = NetReader::new(args);
@@ -125,6 +189,7 @@ struct Seen {
     group: u32,
     observed: bool,
     killed: bool,
+    destroyed_at: f64,
 }
 
 /// The nearest animal in sight other than `not` within `range` of `p`, by last pose seen.
@@ -133,6 +198,19 @@ fn nearest(seen: &HashMap<u64, Seen>, p: [f32; 3], not: u64, range: f32) -> Opti
         .filter(|&(&u, s)| u != not && s.observed && dist(s.pos, p) <= range)
         .min_by(|a, b| dist(a.1.pos, p).total_cmp(&dist(b.1.pos, p)).then(a.0.cmp(b.0)))
         .map(|(&u, _)| u)
+}
+
+/// A god player's bite: the nearest montage-less biter (wolf) within reach of the player's last
+/// tick, else the last montage's animal. Other animals in reach are no biters (social-relationships-s2:
+/// a calf), and a far montage still stands alone (deaths-npchits-s14 51.2 s: a real bite).
+fn immortal_biter(seen: &HashMap<u64, Seen>, names: &Names, montage: Option<(f64, u64)>, own: Option<[f32; 3]>) -> Option<u64> {
+    let wolf = own.and_then(|own| {
+        seen.iter()
+            .filter(|(_, s)| s.observed && bites_without_montage(&names.get(s.prefab)) && dist(s.pos, own) <= IMMORTAL_BITE_REACH)
+            .min_by(|a, b| dist(a.1.pos, own).total_cmp(&dist(b.1.pos, own)).then(a.0.cmp(b.0)))
+            .map(|(&u, _)| u)
+    });
+    wolf.or(montage.map(|m| m.1))
 }
 
 pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
@@ -154,25 +232,33 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
     let mut last_montage: Option<(f64, u64)> = None;
     let mut immortal_bites = Vec::new();
     let mut trigger_hits: Vec<f64> = Vec::new();
+    let users = capdiff::session::users(&plan.session.packets);
+    let mut ticks = TickStream::default();
+    let mut own_pos: Option<[f32; 3]> = None;
     for p in &plan.session.packets {
-        let Some(packet) = &p.packet else { continue };
+        let Some(packet) = p.packet()else { continue };
         if p.dir == Direction::ClientToServer {
-            if let Packet::RpcMessage(r) = packet
+            if let Packet::Tick(body) = packet {
+                let mut raw = vec![rsf_net::MessageType::Tick.wire()];
+                raw.extend_from_slice(body);
+                if let Ok(t) = ticks.decode(&raw) {
+                    own_pos = Some([t.position.x, t.position.y, t.position.z]);
+                }
+            } else if let Packet::RpcMessage(r) = packet
                 && let Some(hit) = hit_id(&names.get(r.name_id), &r.args)
             {
                 client_attacked.insert(hit, p.t);
             }
             continue;
         }
-        let mut observe = |uid: u64, pos: [f32; 3], rot: [f32; 3], group: Option<u32>, alert: Option<bool>, seen: &mut HashMap<u64, Seen>| {
+        let mut observe = |uid: u64, step: Step, seen: &mut HashMap<u64, Seen>| {
             let s = seen.entry(uid).or_default();
-            s.pos = pos;
+            s.pos = step.pos;
             s.observed = true;
-            if let Some(g) = group {
+            if let Some(g) = step.group {
                 s.group = g;
             }
             let a = out.entry(uid).or_insert_with(|| Animal { uid, ..Default::default() });
-            let step = Step { t: p.t - t0, pos, rot, group, alert };
             if p.t <= t0 {
                 a.start = Some(Step { group: Some(s.group), ..step });
             } else if in_life(p.t) {
@@ -181,24 +267,30 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
         };
         match packet {
             Packet::Entities(e) => {
-                let (Some(n), Some(b)) = (&e.entity.base_networkable, e.entity.base_entity.as_deref()) else { continue };
+                let Some(n) = &e.entity.base_networkable else { continue };
                 if !is_animal(&names.get(n.prefab_id)) {
                     continue;
                 }
+                let Some(step) = Step::snapshot(p.t - t0, e, p, &users) else { continue };
                 seen.entry(n.uid.0).or_default().prefab = n.prefab_id;
-                let (pos, rot, alert) = ([b.pos.x, b.pos.y, b.pos.z], [b.rot.x, b.rot.y, b.rot.z], b.flags & rsf_server::base::flags::RESERVED6 != 0);
-                observe(n.uid.0, pos, rot, Some(n.group), Some(alert), &mut seen);
+                observe(n.uid.0, step, &mut seen);
             }
             Packet::EntityPosition(e) if seen.contains_key(&e.id) => {
                 let (q, r) = (&e.position, &e.rotation);
-                observe(e.id, [q.x, q.y, q.z], [r.x, r.y, r.z], None, None, &mut seen);
+                observe(e.id, Step::position(p.t - t0, [q.x, q.y, q.z], [r.x, r.y, r.z]), &mut seen);
             }
             Packet::EntityDestroy(d) => {
                 let Some(s) = seen.get_mut(&d.id).filter(|s| !s.killed) else { continue };
+                // A Kill sends a pair (TerminateOnClient, then OnNetworkSubscribersLeave's mode 0),
+                // a group switch one; a gib's mode marks a kill on its own (`entid kill`, replayed).
+                let pair = !s.observed && p.t - s.destroyed_at < SAME_FRAME;
                 s.observed = false;
-                // A gib and its mode-0 follow-up are a kill (`entid kill`, replayed), not a leave.
-                s.killed = d.mode != rsf_net::DestroyMode::NONE;
+                s.killed = d.mode != rsf_net::DestroyMode::NONE || pair;
+                s.destroyed_at = p.t;
                 if let Some(a) = out.get_mut(&d.id) {
+                    if pair {
+                        a.leaves.pop_if(|t| *t + t0 + SAME_FRAME > p.t);
+                    }
                     if p.t <= t0 {
                         a.start = None;
                     } else if in_life(p.t) && !s.killed {
@@ -237,7 +329,7 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
                     && Some(r.entity) == own
                     && p.t - last_explained > SAME_FRAME
                     && bite_in_life(p.t)
-                    && let Some((_, attacker)) = last_montage.filter(|&(t, _)| p.t - t <= BITE_MONTAGE_WINDOW)
+                    && let Some(attacker) = immortal_biter(&seen, names, last_montage.filter(|&(t, _)| p.t - t <= BITE_MONTAGE_WINDOW), own_pos)
                 {
                     // An immortal (god) player's Hurt returns before DirectionalDamage; OnAttacked
                     // still sends TakeDamageHit, right after the biter's montage.
@@ -245,7 +337,7 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
                 } else if (name == "directionaldamage" || name == "updatemetabolism") && Some(r.entity) == own {
                     last_explained = p.t;
                     let Some((at, kind, amount)) = directional(&r.args).filter(|_| name == "directionaldamage") else { continue };
-                    let Some(attacker) = nearest(&seen, at, 0, ATTACKER_RANGE).filter(|_| kind != SUICIDE) else { continue };
+                    let Some(attacker) = nearest(&seen, at, 0, ATTACKER_RANGE).filter(|_| ANIMAL_DAMAGE.contains(&kind)) else { continue };
                     player_bites.push((p.t, attacker, amount as f32, kind));
                 } else if name == "client_setjustattacked"
                     && bite_in_life(p.t)

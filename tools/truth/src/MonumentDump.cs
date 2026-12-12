@@ -45,6 +45,8 @@ namespace Rsf.Truth
                     rec["allowPatrolHeliCrash"] = m.AllowPatrolHeliCrash;
                     rec["displayToken"] = m.displayPhrase?.token;
                     rec["displayEnglish"] = m.displayPhrase?.english;
+                    // BasePlayer.UpdateTimeCategory's monument test; the live field after world load
+                    rec["shouldDisplayOnMap"] = m.shouldDisplayOnMap;
                     var p = tf.position;
                     rec["positionBits"] = new List<object> { Bits(p.x), Bits(p.y), Bits(p.z) };
                     list.Add(rec);
@@ -52,7 +54,9 @@ namespace Rsf.Truth
             }
             var tree = Out.Obj();
             tree["monuments"] = list;
+            // monuments.json: world::monuments' by-root lookup (any world); the per-world file keeps list order
             o.Write("monuments.json", tree, list.Count);
+            o.Write($"monuments.{World.Size}.{World.Seed}.json", tree, list.Count);
         }
     }
 }

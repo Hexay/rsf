@@ -10,13 +10,19 @@ fn scan(dir: &Path, names: &mut BTreeSet<String>, computed: &mut usize) -> io::R
     entries.sort();
     for p in entries {
         if p.is_dir() {
-            scan(&p, names, computed)?;
+            // the emit pilot's harness re-traces hand-port names under the emitted bodies
+            if !p.ends_with("emit") {
+                scan(&p, names, computed)?;
+            }
             continue;
         }
         if p.extension().is_none_or(|e| e != "rs") || p.ends_with("trace.rs") {
             continue;
         }
         for line in std::fs::read_to_string(&p)?.lines() {
+            if let Some((name, _)) = line.split_once("trace::mark(\"").and_then(|(_, r)| r.split_once('"')) {
+                names.insert(name.to_owned());
+            }
             let Some(i) = line.find("traced(") else { continue };
             let Some((_, rest)) = line[i + 7..].split_once(',') else { continue };
             match rest.trim_start().strip_prefix('"').and_then(|r| r.split_once('"')) {

@@ -12,7 +12,6 @@ use crate::entity::bounds::position;
 use crate::entity::player::Player;
 use crate::entity::{NetworkDirty, Networkable};
 use crate::entity::save::SaveInfo;
-use crate::sim::SimTime;
 use crate::truth::Prefabs;
 use crate::truth::base_fields::BagFields;
 
@@ -48,7 +47,7 @@ pub fn fields(world: &World, e: Entity) -> Option<BagFields> {
 }
 
 fn now(world: &World) -> f32 {
-    world.resource::<SimTime>().seconds()
+    crate::sim::realtime(world)
 }
 
 /// port: SleepingBag.EvaluatedSecondsBetweenReuses (the additions are 0)
@@ -130,7 +129,7 @@ pub fn set_bag_timer(world: &mut World, bag: Entity, at: rsf_physics::Vec3, why:
     };
     let t = now(world);
     let until = t + seconds_between_reuses(&f);
-    if why == Reset::Respawned && (at - pos).length() <= RESPAWN_RESET_RANGE {
+    if why == Reset::Respawned && crate::math::unity::distance_v(at, pos) <= RESPAWN_RESET_RANGE {
         let user = world.get::<Player>(player).map_or(0, |p| p.userid);
         if let Some(mut b) = world.get_mut::<Bag>(bag) {
             if f.per_player_respawn_cooldown {
@@ -152,7 +151,7 @@ pub fn set_bag_timer(world: &mut World, bag: Entity, at: rsf_physics::Vec3, why:
     let mut start = t;
     if deployer != 0 {
         for other in find_for_player(world, deployer) {
-            let near = position(world, other).is_some_and(|p| (p - at).length() <= RESPAWN_RESET_RANGE);
+            let near = position(world, other).is_some_and(|p| crate::math::unity::distance_v(p, at) <= RESPAWN_RESET_RANGE);
             let u = world.get::<Bag>(other).map_or(0.0, |b| b.unlock_time);
             if u >= t && u > t && near {
                 start = own;
@@ -195,22 +194,16 @@ pub fn on_placed(world: &mut World, bag: Entity, player: Entity) {
 /// deployer's list; the deployer told (`NotifyPlayer`) after a placement.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, bag: Entity) {
-    let Some(f) = fields(world, bag) else {
+    if fields(world, bag).is_none() {
         return;
-    };
+    }
     if world.get::<Bag>(bag).is_none() {
+        // only storage gets `Disk`; the network form keeps `sleepingBag` whole (`saved::network_form`)
         let saved = world
             .get::<crate::entity::saved::Disk>(bag)
-            .and_then(|d| d.0.sleeping_bag.as_deref().cloned());
-        world.entity_mut(bag).insert(Bag {
-            deployer: saved.as_ref().map_or(0, |s| s.deployer_id),
-            unlock_time: 0.0,
-            nice_name: saved.as_ref().and_then(|s| s.name.clone()).unwrap_or(f.nice_name),
-            show_on_compass: saved.as_ref().is_some_and(|s| s.show_on_compass),
-            favourite: saved.as_ref().is_some_and(|s| s.favourite),
-            player_cooldowns: Vec::new(),
-            notify_on_init: false,
-        });
+            .and_then(|d| d.0.sleeping_bag.as_deref().cloned())
+            .or_else(|| world.get::<crate::entity::saved::Restored>(bag).and_then(|r| r.0.sleeping_bag.as_deref().cloned()));
+        super::bag_load::apply(world, bag, saved.as_ref());
     }
     let mut bags = world.get_resource_or_init::<Bags>();
     if bags.all.contains(&bag) {

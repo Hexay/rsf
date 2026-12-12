@@ -23,10 +23,12 @@ mod sleep;
 mod strike;
 mod think;
 mod throw;
+pub(crate) mod vector;
 mod zones;
 
 pub use arms::{TRIGGER_DOWN, trigger_down};
-pub use sleep::{zone_exists_at, zone_sleeping_at};
+pub use sleep::{zone_exists_at, zone_index_sleeping, zone_sleeping_at};
+pub use zones::for_point as zone_for_point;
 pub use strike::{STRIKE, strike};
 pub use think::{SERVER_THINK, load_balanced, server_think};
 
@@ -193,7 +195,7 @@ fn attach(world: &mut World, ai: &mut NpcAi) {
             }
             sleep::register(kind, h);
         });
-        world.entity_mut(e).insert((brain, crate::entity::attack::LockstepAttackClock));
+        world.entity_mut(e).insert(brain);
         crate::entity::invoke_handler::invoke_randomized(world, e, TICK_MOVEMENT, delay, 0.1, 0.010_000_001);
     }
 }
@@ -216,6 +218,9 @@ fn load_design<B: Bodies>(b: &mut Brain<B>, h: &mut dyn Npc) {
 fn with_host<R>(world: &mut World, e: Entity, ai: &mut NpcAi, brain: &mut NpcBrain, f: impl FnOnce(&mut Kind, &mut Live) -> R) -> Option<R> {
     let mut body = brain.body.take()?.into_inner();
     let id = uid(world, e)?;
+    // the navigator reads these live (BaseNavigator.SetDestination / Think)
+    body.navigator.cv.move_ = crate::npc::ai_move(world);
+    body.navigator.cv.navthink = crate::conn::convars::flag(world, "ai.navthink", true);
     let NpcAi { data, nav, ind, used, zones } = ai;
     let before = dump::state_key(&brain.kind);
     let navs = crate::npc::navbuild::indnav::Navs::new(nav, ind);

@@ -5,6 +5,7 @@
 pub mod convars;
 pub mod grid;
 mod pairs;
+pub mod seed;
 pub(crate) mod send;
 pub mod trace;
 
@@ -147,11 +148,16 @@ pub fn cached_visibility(world: &World, this: u64, ent: u64) -> bool {
     world.get_resource::<Occlusion>().is_some_and(|o| o.frame.contains(&(this, ent)))
 }
 
-/// port: BasePlayer.ShouldNetworkTo's occlusion half (OcclusionGetCachedVisibility) for a
-/// player `target`; a held entity asks for its owner (BaseEntity.ShouldNetworkTo's inherit).
-#[crate::probe::hit]
+/// [`player_network_to`] for a player `target`; a held entity asks for its owner
+/// (BaseEntity.ShouldNetworkTo's inherit); any other entity passes.
 pub fn network_to(world: &World, target: Entity, viewer: Entity) -> bool {
     let target = crate::entity::held::owner_player(world, target).unwrap_or(target);
+    world.get::<Player>(target).is_none() || player_network_to(world, target, viewer)
+}
+
+/// port: BasePlayer.ShouldNetworkTo's occlusion half (OcclusionGetCachedVisibility).
+#[crate::probe::hit]
+pub fn player_network_to(world: &World, target: Entity, viewer: Entity) -> bool {
     if target == viewer {
         return true;
     }

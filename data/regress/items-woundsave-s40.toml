@@ -21,11 +21,11 @@ console = false
 "window.sav" = "955fe7f9912a017b0d5ed26e34391f0574fa1c95a6719f53754c878832df67ae"
 
 [expect]
-max_differ = 48
+max_differ = 36
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 338
+max_state_diffs = 275
 absent = [
     "ConsoleCommand extra destroy autoturret_deployed @ -: -",
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: -",
@@ -216,44 +216,50 @@ absent = [
     "rpc moveitem missing spawn megaphone.weapon @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc startfiring extra rpc updateditemcontainer @ waterpistol.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc togglefiremode extra rpc updateditemcontainer @ homing_missile_launcher.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing spawn pooltable.mountable @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy marketterminal @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc cl_updatenearest @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc sv_requestfile missing update @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc milkcow missing update @ cow: -",
+    "rpc requestanimalstats missing update @ cow: -",
+    "rpc rpc_lead missing update @ cow: AntiHack ReloadHack: Fractional reload not allowed (ak#u.glass.entity)",
+    "rpc rpc_pickupstart missing update @ cow: -",
+    "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
+    "rpc sv_requestfile missing update @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy marketterminal @ -: -",
+    "ConsoleCommand missing destroy marketterminal @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing spawn pooltable.mountable @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "ConsoleCommand missing spawn pooltable.mountable @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
+    "ConsoleCommand extra destroy metalshield.entity @ -: -",
+    "ConsoleCommand extra destroy metalshield.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.deployed @ -: -",
     "ConsoleCommand extra destroy cupboard.tool.deployed @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
-    "ConsoleCommand extra destroy metalshield.entity @ -: -",
-    "ConsoleCommand extra destroy metalshield.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
     "ConsoleCommand missing destroy junkpile_c @ -: player died: type None initiator # weapon # [player #]",
-    "ConsoleCommand missing destroy marketterminal @ -: -",
-    "ConsoleCommand missing destroy marketterminal @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing effect handcuffs-break @ -: -",
     "ConsoleCommand missing effect handcuffs-break @ -: Handcuffs: SV_HandcuffVictim is not ported",
-    "ConsoleCommand missing rpc cl_updatenearest @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc cl_updatenearest @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_resetline @ -: -",
-    "ConsoleCommand missing spawn pooltable.mountable @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing spawn pooltable.mountable @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "ConsoleCommand missing rpc client_resetline @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
     "rpc broadcastsignalfromclient missing effect handcuffs-break @ metal_detector.entity: -",
     "rpc doimmediatedemolish missing destroy cupboard.tool.deployed @ cupboard.tool.deployed: -",
-    "rpc milkcow missing update @ cow: -",
     "rpc moveitem extra destroy building_planner.entity @ -: -",
     "rpc moveitem missing effect handcuffs-break @ -: AntiHack ProjectileHack: Not throwable (handcuffs.entity)",
     "rpc onprojectileattack missing destroy cupboard.tool.deployed @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc onprojectileupdate missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc requestanimalstats missing update @ cow: -",
-    "rpc rpc_lead missing update @ cow: AntiHack ReloadHack: Fractional reload not allowed (ak#u.glass.entity)",
-    "rpc rpc_pickupstart missing update @ cow: -",
     "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
     "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
-    "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
+    "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ metalshield.entity: -",
     "rpc stopfiring extra rpc updateditemcontainer @ waterpistol.entity: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
     "rpc sv_requestfile extra rpc updateditemcontainer @ homing_missile_launcher.entity: -",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: Handcuffs: SV_HandcuffVictim is not ported",
     "rpc sv_requestfile missing rpc clientupdateshieldpowertime @ metalshield.entity: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc sv_requestfile missing update @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
 ]
 accepted = [

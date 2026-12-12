@@ -27,7 +27,7 @@ max_differ = 62
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 184
+max_state_diffs = 177
 absent = [
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     'ConsoleCommand extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel"))',
@@ -117,10 +117,12 @@ absent = [
     'ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))',
     'ConsoleCommand missing rpc client_firegun @ -: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))',
     'rpc doplace missing rpc client_firegun @ building_planner.entity: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))',
+    "ConsoleCommand extra console gametip.showtoast_translated @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
+    "rpc rpc_openloot extra rpc rpc_openlootpanel @ telephone.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: SERVER_WantsFire: CanFire",
-    "ConsoleCommand extra console gametip.showtoast_translated @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
+    "ConsoleCommand extra console gametip.showtoast_translated @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
     "ConsoleCommand extra destroy building_planner.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -165,7 +167,7 @@ causes = [
     "rpc rpc_assist extra destroy building_planner.entity @ -: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_lead missing update @ calfmale: -",
     "rpc rpc_open missing rpc client_setjustattacked @ 1module_storage: -",
-    "rpc rpc_openloot extra rpc rpc_openlootpanel @ telephone.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
+    "rpc rpc_openloot extra rpc rpc_openlootpanel @ telephone.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
     "rpc server_switchammoto extra rpc client_setjustattacked @ ballistagun.static.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc server_wantsfire extra destroy hatchet.entity @ catapult.entity: SERVER_WantsFire: CanFire",
 ]

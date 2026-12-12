@@ -30,6 +30,8 @@ pub fn set_parent(world: &mut World, e: Entity, parent: Option<Entity>, bone: u3
     if parent.is_some_and(|p| p == e || has_ancestor(world, p, e)) {
         return;
     }
+    let parent_id = parent.and_then(|p| world.get::<crate::entity::Networkable>(p)).map_or(0, |n| n.id.0);
+    crate::entity::rust_log::log_entry(world, e, crate::entity::rust_log::EntryType::Hierarchy, 2, &|| format!("SetParent {parent_id} {bone}"));
     let Some((pos, rot)) = pose(world, e) else { return };
     let old = world.get::<Parented>(e).copied();
     let old_parent = old.map(|o| o.parent).filter(|&o| Some(o) != parent);
@@ -39,6 +41,7 @@ pub fn set_parent(world: &mut World, e: Entity, parent: Option<Entity>, bone: u3
         crate::occlusion::send::destroy_on_client(world, e, conn);
     }
     crate::io::industrial::hopper::on_parent_changing(world, e, parent);
+    crate::base::oven_life::on_parent_changing(world, e, old.map(|o| o.parent), parent);
     // Without worldPositionStays the local pose is kept: the old local one, or the world pose of a root.
     let (lp, lr) = match old {
         Some(o) if !world_stays => (o.local_pos, o.local_rot),
@@ -77,6 +80,9 @@ pub fn set_parent(world: &mut World, e: Entity, parent: Option<Entity>, bone: u3
     }
     send_update(world, e, send_immediate);
     send_children_network_update(world, e, group, send_immediate);
+    if let Some(car) = parent.and_then(|p| crate::vehicle::car_body_live::car_above(world, p)) {
+        crate::vehicle::car_body_live::attach(world, car, e);
+    }
 }
 
 fn send_update(world: &mut World, e: Entity, immediate: bool) {
@@ -178,6 +184,21 @@ pub fn world_pose(world: &World, e: Entity) -> Option<(PVec3, Quat)> {
     let (par, frame) = parent_frame(world, e)?;
     let chain = [frame[0], frame[1], local(par.local_pos, par.local_rot)];
     Some((world_position(&chain), world_rotation(&chain)))
+}
+
+/// BaseEntity.Load's parenting of a restored child: its loaded `Transform` is its pose local to
+/// `parent`'s `bone` (`at` from [`bone_pose`]); `Transform` then takes the world pose.
+pub fn attach_restored(world: &mut World, e: Entity, parent: Entity, bone: u32, at: Pose) {
+    let Some(t) = world.get::<Transform>(e).copied() else { return };
+    let r = t.rotation;
+    let local_rot = crate::math::unity::transform::store(crate::math::unity::builtins::euler3(r.x, r.y, r.z));
+    world.entity_mut(e).insert(Parented { parent, bone, local_pos: t.position.into(), local_rot });
+    if bone != 0 {
+        world.entity_mut(e).insert(BonePose(at));
+    }
+    if let Some((pos, q)) = world_pose(world, e) {
+        world.entity_mut(e).insert(Transform { position: pos.into(), rotation: crate::weapons::world_object::euler_of(q).into() });
+    }
 }
 
 fn parent_frame(world: &World, e: Entity) -> Option<(Parented, [Local; 2])> {

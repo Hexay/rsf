@@ -23,7 +23,7 @@ pub(super) fn encode(lib: &ColliderLibrary) -> Vec<u8> {
     let mut w = Vec::new();
     w.extend_from_slice(MAGIC);
     put_str(&mut w, &lib.build);
-    put_meshes(&mut w, &lib.meshes);
+    put_meshes(&mut w, &lib.meshes[..lib.own_mesh_count()]);
     let mut ids: Vec<&u32> = lib.prefabs.keys().collect();
     ids.sort_unstable();
     put_u32(&mut w, ids.len() as u32);
@@ -205,11 +205,14 @@ pub(super) fn decode(bytes: &[u8]) -> io::Result<ColliderLibrary> {
         seeds: s.seeds,
         reroots: s.reroots,
         triggers: Default::default(),
+        creation: Default::default(),
+        biomes: Default::default(),
         root_scales: Default::default(),
         doors: Default::default(),
         bones: Default::default(),
         targets: Default::default(),
         sweeps: Default::default(),
+        cranes: Default::default(),
     })
 }
 

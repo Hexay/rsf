@@ -225,7 +225,7 @@ fn engine_off(world: &mut World, e: Entity) {
     broadcast(world, e, false);
 }
 
-/// port: BaseEntity.BroadcastEntityMessage("DieselEngineOn"/"DieselEngineOff") → the receivers'
+/// port: BaseEntity.BroadcastEntityMessage(string,float,int) ("DieselEngineOn"/"DieselEngineOff") →the receivers'
 /// `OnEntityMessage` (ExcavatorArm, ExcavatorSignalComputer).
 #[crate::probe::hit]
 fn broadcast(world: &mut World, from: Entity, on: bool) {

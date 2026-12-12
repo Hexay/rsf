@@ -33,7 +33,41 @@ pub struct BootClock {
     pub real: f64,
 }
 
-/// `realtimeSinceStartup` at sim time `time`.
+/// `realtimeSinceStartup` at sim time `time`: vanilla's skew then when a replay pins its steps
+/// (`clock_ticks.rt_steps`, frames after the start save's), else [`RealTimeSkew`].
 pub fn real_time(world: &World, time: f32) -> f32 {
-    time + world.get_resource::<RealTimeSkew>().map_or(0.0, |s| s.0)
+    time + real_skew(world, time)
+}
+
+/// `realtimeSinceStartup` − `Time.time` at sim time `time`, as [`real_time`] reads it.
+pub fn real_skew(world: &World, time: f32) -> f32 {
+    let steps = world.get_resource::<crate::gather::pins::SpawnPins>().map(|p| p.clocks.rt_steps.as_slice()).unwrap_or_default();
+    match steps.partition_point(|&(t, _)| f32::from_bits(t) <= time) {
+        0 => world.get_resource::<RealTimeSkew>().map_or(0.0, |s| s.0),
+        k => steps[k - 1].1,
+    }
+}
+
+/// Pins the skew `realtimeSinceStartup` reads from now on (a replay's end save), past any steps.
+pub fn pin_real_skew(world: &mut World, skew: f32) {
+    world.insert_resource(RealTimeSkew(skew));
+    let now = crate::determinism::start::time(world);
+    if let Some(mut p) = world.get_resource_mut::<crate::gather::pins::SpawnPins>() {
+        let steps = &mut p.clocks.rt_steps;
+        if !steps.is_empty() {
+            steps.retain(|&(t, _)| f32::from_bits(t) < now);
+            steps.push((now.to_bits(), skew));
+        }
+    }
+}
+
+/// `Time.realtimeSinceStartup` now: at vanilla's `Time.time` (`determinism::start::time`). The one
+/// port of it; `autoturret::realtime` is the separate `realtimeSinceStartupAsDouble`.
+pub fn realtime(world: &World) -> f32 {
+    real_time(world, crate::determinism::start::time(world))
+}
+
+/// `Time.unscaledTime`: the frame's realtime (tools/tap DetClock rewrites it to the same clock).
+pub fn unscaled_time(world: &World) -> f32 {
+    realtime(world)
 }

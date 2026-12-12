@@ -7,7 +7,7 @@
 use bevy_ecs::prelude::*;
 use serde_json::Value;
 
-use super::{SpawnGroups, data, spawn};
+use super::{SpawnGroups, create, data, spawn};
 use crate::math::Vec3;
 use crate::rand;
 use crate::spawn::quat::Quat;
@@ -78,23 +78,17 @@ pub struct GroupTick {
     at: At,
 }
 
-/// The walk's order and the scene groups' clocks, at the start frame: the coroutine's wait ends
+/// The walk's order at the start frame (clocks are the groups' Awake draws): the coroutine's wait ends
 /// 1 s in (vanilla det census: the first entry at frame 32). Order: a loaded save registers its
 /// groups in SpawnOrder's `{type}{place}` order; a fresh world in its map spawn order, the truth
 /// boot's `$handlerIndex` for that world (vanilla fresh boot: harbor_2 Crates_spawner first).
 pub fn install(world: &mut World) {
     let fresh = crate::determinism::start::boots_fresh(world);
-    let Some(mut s) = world.get_resource_mut::<SpawnGroups>() else { return };
+    let Some(s) = world.get_resource::<SpawnGroups>() else { return };
     let rank = |h: Option<i64>| if fresh { h.unwrap_or(i64::MAX) } else { 0 };
     let mut keyed: Vec<((i64, String), Entry)> = Vec::new();
-    for (i, l) in s.live.iter_mut().enumerate().filter(|(_, l)| l.def.registered) {
+    for (i, l) in s.live.iter().enumerate().filter(|(_, l)| l.def.registered) {
         let key = format!("{}{}", l.def.type_name, l.def.place);
-        if l.def.respawn_max != f32::INFINITY {
-            // GetSpawnDelta / GetSpawnVariance at PlayerScale 1 (no excess players)
-            let (delta, variance) = ((l.def.respawn_max + l.def.respawn_min) * 0.5, (l.def.respawn_max - l.def.respawn_min) * 0.5);
-            let phase = crate::determinism::start::phase(&format!("{key}#0"));
-            l.clock = Some(Clock { time: delta + (2.0 * phase - 1.0) * variance, delta, variance });
-        }
         keyed.push(((rank(l.def.handler_index), key), Entry::Group(i)));
     }
     keyed.extend(s.individuals.iter().enumerate().map(|(i, d)| ((rank(d.handler_index), format!("IndividualSpawner{}", d.place)), Entry::Individual(i))));
@@ -173,12 +167,14 @@ fn spawn_repeating(world: &mut World, e: Entry, time: f32) {
 }
 
 #[crate::probe::hit]
-/// port: SpawnGroup.SpawnRepeating — LocalClock.Tick: a due event spawns and redraws its time.
+/// port: SpawnGroup.SpawnRepeating — a due event takes the current spawn delta and variance; then
+/// LocalClock.Tick: it spawns and redraws its time.
 fn group_spawn_repeating(world: &mut World, i: usize, time: f32) {
-    let Some(c) = world.resource::<SpawnGroups>().live[i].clock else { return };
+    let Some(mut c) = world.resource::<SpawnGroups>().live[i].clock else { return };
     if time <= c.time {
         return;
     }
+    (c.delta, c.variance) = super::group_port::spawn_delta_variance(world, &world.resource::<SpawnGroups>().live[i].def);
     spawn::spawn_tick(world, i);
     let next = time + c.delta + rand::unpinned_range(world, "LocalClock.Tick", -c.variance, c.variance);
     world.resource_mut::<SpawnGroups>().live[i].clock = Some(Clock { time: next, ..c });
@@ -203,7 +199,7 @@ fn try_spawn_entity(world: &mut World, i: usize) {
     if d.spawned.is_some_and(|e| world.get_entity(e).is_ok()) {
         return;
     }
-    let e = spawn::create(world, d.prefab, d.position, d.rotation, !d.one_time);
+    let e = create::create(world, d.prefab, d.position, d.rotation, !d.one_time);
     world.resource_mut::<SpawnGroups>().individuals[i].spawned = e;
 }
 

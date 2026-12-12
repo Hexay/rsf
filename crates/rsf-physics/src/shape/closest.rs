@@ -2,6 +2,7 @@
 //! collider comes back unchanged. f32, not bit-exact on hulls (GJK).
 
 use super::Geom;
+use rsf_cast::MonoClamp;
 use super::posed_mesh::Hull;
 use crate::math::Vec3;
 use crate::narrow::gjk::{Support, distance};
@@ -21,14 +22,14 @@ impl Geom {
             Geom::Box(obb) => {
                 let local = obb.rotation.rotate_inv(p - obb.center);
                 let h = obb.half;
-                let clamped = Vec3 { x: local.x.clamp(-h.x, h.x), y: local.y.clamp(-h.y, h.y), z: local.z.clamp(-h.z, h.z) };
+                let clamped = Vec3 { x: local.x.mono_clamp(-h.x, h.x), y: local.y.mono_clamp(-h.y, h.y), z: local.z.mono_clamp(-h.z, h.z) };
                 if clamped == local { p } else { obb.center + obb.rotation.rotate(clamped) }
             }
             Geom::Sphere { center, radius } => around(p, *center, *radius),
             Geom::Capsule { a, b, radius, .. } => {
                 let ab = *b - *a;
                 let len = ab.dot(ab);
-                let t = if len > 0.0 { ((p - *a).dot(ab) / len).clamp(0.0, 1.0) } else { 0.0 };
+                let t = if len > 0.0 { ((p - *a).dot(ab) / len).mono_clamp(0.0, 1.0) } else { 0.0 };
                 around(p, *a + ab * t, *radius)
             }
             Geom::Mesh { mesh, position, rotation, scale, convex: true } => {

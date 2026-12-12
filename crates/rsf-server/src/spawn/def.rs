@@ -25,16 +25,21 @@ pub struct PopulationDef {
     pub align_to_normal: bool,
     pub enforce_population_limits: bool,
     pub spawn_rate: f32,
-    /// `_targetDensity`, per km²; a convar population's caller overwrites it with the convar.
+    /// port: DensitySpawnPopulation.get_TargetDensity — `_targetDensity`, per km²; a convar
+    /// population's caller overwrites it with the convar.
     pub target_density: f32,
     pub resource_folder: String,
     pub resource_list: Vec<String>,
     pub max_distance_from_water: f32,
     pub npc_radius_check_distance: f32,
+    /// `NpcRadiusCheckPopulations` as `FilenameStringId`s (empty: any brain blocks).
+    pub npc_radius_check_populations: Vec<u32>,
     pub filter_out_tutorial_islands: bool,
     pub filter_out_monuments: Vec<String>,
     /// `ConvarControlledSpawnPopulation.PopulationConvar`.
     pub population_convar: Option<String>,
+    /// `ConvarControlledSpawnPointPopulation.spawnPointType` (`Motorbike`, `Bicycle`).
+    pub spawn_point_type: Option<String>,
     /// Truth `prefabWeights`: lowercase path → (`PrefabParameters.Count`, era-active `PrefabWeight.Scale`).
     pub prefab_weights: std::collections::HashMap<String, (Option<f32>, Option<f32>)>,
 }
@@ -64,9 +69,11 @@ impl Default for PopulationDef {
             resource_list: Vec::new(),
             max_distance_from_water: 0.0,
             npc_radius_check_distance: 0.0,
+            npc_radius_check_populations: Vec::new(),
             filter_out_tutorial_islands: false,
             filter_out_monuments: Vec::new(),
             population_convar: None,
+            spawn_point_type: None,
             prefab_weights: Default::default(),
         }
     }
@@ -74,7 +81,7 @@ impl Default for PopulationDef {
 
 impl PopulationDef {
     /// Uses `DensitySpawnPopulation.SubFill` (the spawn-point and rail subclasses change only
-    /// [`Self::rejecting_override`] here).
+    /// `GetSpawnPosOverride` here).
     pub fn is_density(&self) -> bool {
         matches!(
             self.type_name.as_str(),
@@ -85,11 +92,28 @@ impl PopulationDef {
         )
     }
 
-    /// Whether `GetSpawnPosOverride` rejects every sample without drawing, as vanilla's spawn-point
-    /// and rail overrides do with no `BaseSpawnPoint` of the type / no `TrainTrackSpline.SidingSplines`.
-    /// TODO: the points and sidings (and the rail SubFill's per-siding engine pass).
+    /// port: DensitySpawnPopulation.AnyBlockingNpcInRadius — a `BaseNPC2` brain within
+    /// `NpcRadiusCheckDistance`, of a listed population when any are listed.
+    #[crate::probe::hit]
+    pub fn any_blocking_npc_in_radius(&self, world: &dyn super::SpawnWorld, pos: crate::math::Vec3) -> bool {
+        let brains = world.brains_in_sphere(pos, self.npc_radius_check_distance);
+        if self.npc_radius_check_populations.is_empty() {
+            return !brains.is_empty();
+        }
+        brains.iter().flatten().any(|p| self.npc_radius_check_populations.contains(p))
+    }
+
+    /// port: DensitySpawnPopulation.GetSpawnPosOverride — the base's `true` is `!rejecting_override()`.
+    /// Whether `GetSpawnPosOverride` rejects every sample without drawing, as vanilla's rail override
+    /// does with no `TrainTrackSpline.SidingSplines` (spawn-point populations: [`super::spawn_point_pop`]).
+    /// TODO: the sidings (and the rail SubFill's per-siding engine pass).
+    #[crate::probe::hit]
     pub fn rejecting_override(&self) -> bool {
-        matches!(self.type_name.as_str(), "ConvarControlledSpawnPointPopulation" | "ConvarControlledSpawnPopulationRail")
+        self.type_name == "ConvarControlledSpawnPopulationRail"
+    }
+
+    pub fn is_spawn_point(&self) -> bool {
+        self.type_name == "ConvarControlledSpawnPointPopulation"
     }
 
     fn density_scale(&self, c: &SpawnConvars, players: u32) -> f32 {

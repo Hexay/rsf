@@ -16,9 +16,9 @@ use crate::truth::Prefabs;
 
 #[derive(Debug, Clone, Copy)]
 pub enum Kind {
-    /// `DroppedItem.SetupRigidbody` over the item's world model (`itemid`, `amount`: the model
-    /// `PostInitShared` creates is `Item.GetWorldModel`'s).
-    Item(i32, i32),
+    /// `DroppedItem.SetupRigidbody` over the world model `PostInitShared` creates
+    /// (`world_model::item_model`).
+    Item(u32),
     /// The prefab's own Rigidbody (item_drop_backpack): ContinuousDynamic.
     Bag(u32),
     /// `BaseCorpse.SetupRigidBody`'s box.
@@ -30,13 +30,23 @@ pub enum Kind {
     /// `ServerGib.PhysicsInit`: the prefab's gib source piece `index` (worldmodels.bin), `group`'s
     /// pieces ignored (`item_physics::gib`).
     Gib { prefab: u32, index: u16, group: u32 },
+    /// A thrown `TimedExplosive`'s own Rigidbody (`thrown`), while it has one.
+    Thrown { prefab: u32, rb: crate::weapons::data::RigidbodyDef },
+    /// A dry boat's own Rigidbody (`boat`).
+    Boat { prefab: u32, rb: super::boat::BoatRb },
 }
 
 pub fn kind(world: &World, e: Entity) -> Option<Kind> {
     if let Some(w) = world.get::<WorldItem>(e) {
-        return Some(Kind::Item(w.0.itemid, w.0.amount));
+        return Some(Kind::Item(crate::item_physics::world_model::item_model(world, w.0.itemid, w.0.amount)));
     }
     let prefab = world.get::<Networkable>(e)?.prefab_id;
+    if let Some(b) = world.get::<crate::weapons::flight::Body>(e) {
+        return super::thrown::rigidbody(world, e, b).map(|rb| Kind::Thrown { prefab, rb });
+    }
+    if let Some(rb) = super::boat::held(world, e) {
+        return Some(Kind::Boat { prefab, rb });
+    }
     if let Some(g) = world.get::<crate::item_physics::gib::GibPiece>(e) {
         return Some(Kind::Gib { prefab, index: g.index, group: g.group });
     }
@@ -83,25 +93,36 @@ fn gib_mass(geom: &rsf_physics::Geom, q: [f32; 4]) -> f32 {
     let rsf_physics::Geom::Mesh { mesh, .. } = geom else { return 10.0 };
     let r = rsf_physics::quat(q[0], q[1], q[2], q[3]);
     let b = rsf_physics::Aabb::of_points(mesh.vertices().iter().map(|&v| r.rotate(v)));
-    let size = (b.max - b.min).length();
-    (size * size * 20.0).clamp(10.0, 2000.0)
+    let size = f64::from(crate::math::unity::magnitude(b.max - b.min));
+    ((size * size * 20.0) as f32).clamp(10.0, 2000.0)
 }
 
 /// The body's shapes (in its frame) and its Rigidbody.
 pub struct Built {
-    /// Own the mesh buffers `shapes` point into.
-    _buffers: Vec<StaticActor>,
-    pub shapes: Vec<Shape>,
+    parts: Vec<StaticActor>,
+    /// A shape with no mesh, in place of `parts`.
+    lone: Option<Shape<'static>>,
     pub body: Body,
+    /// `PxRigidDynamicLockFlags` (`Rigidbody.constraints`).
+    pub lock: u8,
+    /// A script hears its collisions (`thrown::on_reports`).
+    pub reports: bool,
+    /// Unity's mass reruns as the colliders join (`rsf_physx::World::add_dynamic_synced`); empty
+    /// for a kind whose creation path no trace has shown. TODO(exact): items, bags, gibs, thrown.
+    pub sync: Vec<u8>,
 }
 
-/// `kind`'s body at pose `p`, `q` launched at `v`, `w`.
-pub fn build(s: &Scene, kind: Kind, p: [f32; 3], q: [f32; 4], v: [f32; 3], w: [f32; 3]) -> Result<Built, String> {
+impl Built {
+    pub fn shapes(&self) -> Vec<Shape<'_>> {
+        self.lone.map_or_else(|| body_shapes(&self.parts), |s| vec![s])
+    }
+}
+
+/// `kind`'s body at pose `p`, `q` launched at `v`, `w`; a boat's `kids` add their colliders.
+pub fn build(s: &Scene, kind: Kind, kids: &[super::boat::ChildPart], p: [f32; 3], q: [f32; 4], v: [f32; 3], w: [f32; 3]) -> Result<Built, String> {
     let (actors, body) = match kind {
-        Kind::Item(itemid, amount) => {
-            let models = s.item_models.get(&itemid).or_else(|| s.item_models.get(&super::bodies::GENERIC));
-            let model = models.and_then(|m| super::bodies::world_model(m, amount));
-            let parts = model.map_or_else(Vec::new, |id| s.models.placed_parts(id, Vec3::ZERO, Quat::IDENTITY, Vec3::ONE));
+        Kind::Item(model) => {
+            let parts = s.models.placed_parts(model, Vec3::ZERO, Quat::IDENTITY, Vec3::ONE);
             // DroppedItem's drag 0.1/0.1, sleepThreshold max(0.05, global); mass 1 (`UpdateItemMass`).
             (body_parts(&parts, p, q, DROPPED_LAYER), rigidbody(1.0, (0.1, 0.1), 0.05, body_flag::ENABLE_SPECULATIVE_CCD, v, w))
         }
@@ -139,11 +160,69 @@ pub fn build(s: &Scene, kind: Kind, p: [f32; 3], q: [f32; 4], v: [f32; 3], w: [f
             (sh.static_friction, sh.dynamic_friction) = (0.4, 0.4);
             sh.layer = u32::from(b.layer);
             let body = rigidbody(10.0, (0.5, 0.5), 0.05, body_flag::ENABLE_SPECULATIVE_CCD, v, w);
-            return Ok(Built { _buffers: Vec::new(), shapes: vec![sh], body });
+            return Ok(Built { parts: Vec::new(), lone: Some(sh), body, lock: 0, reports: false, sync: Vec::new() });
+        }
+        Kind::Thrown { prefab, rb } => {
+            let parts = s.cells.library().placed_parts(prefab, Vec3::ZERO, Quat::IDENTITY, Vec3::ONE);
+            let mut actors = body_parts(&parts, p, q, 0);
+            for (a, pp) in actors.iter_mut().zip(&parts) {
+                a.shape.layer = u32::from(pp.part.layer);
+            }
+            // sleepThreshold = physics.sleepthreshold (no script sets it)
+            let body = rigidbody(rb.mass, (rb.drag, rb.angular_drag), 0.01, ccd_flags(rb.collision), v, w);
+            if actors.is_empty() {
+                return Err("no colliders".into());
+            }
+            return Ok(Built { parts: actors, lone: None, body, lock: lock_flags(rb.constraints), reports: true, sync: Vec::new() });
+        }
+        Kind::Boat { prefab, rb } => {
+            let lib = s.cells.library();
+            // Instantiate: one rerun per collider joining; SetActive: one for the Rigidbody and one per
+            // collider (gdb on UnityPlayer 0x15c2aa0, research/thrown-handover.md). TODO(exact): Instantiate
+            // joins them parent before children (pre-order), `creation_order` is the statics' post-order
+            let all = super::cells::placed_all(lib, prefab, Vec3::ZERO, Quat::IDENTITY, Vec3::ONE);
+            let mut sync: Vec<u8> = all.iter().map(|&(_, trigger)| u8::from(!trigger)).collect();
+            sync.extend(std::iter::repeat_n(0, 1 + all.len()));
+            let mut parts: Vec<_> = all.into_iter().filter(|&(_, trigger)| !trigger).map(|(pp, _)| pp).collect();
+            let mut actors = rsf_physx::dropped::unity_body_parts(&parts, p, q, 0);
+            // TODO(exact): a kid's colliders join after ServerInit, each with its own rerun and Unity pose
+            let own = parts.len();
+            for &(kid, pos, rot, scale) in kids {
+                parts.extend(lib.placed_parts(kid, pos, rot, scale));
+            }
+            actors.extend(body_parts(&parts[own..], p, q, 0));
+            for (a, pp) in actors.iter_mut().zip(&parts) {
+                a.shape.layer = u32::from(pp.part.layer);
+            }
+            let mut body = rigidbody(rb.mass, (rb.drag, rb.angular_drag), rb.sleep, ccd_flags(rb.collision), v, w);
+            (body.max_angular_velocity, (body.pos_iters, body.vel_iters)) = (rb.max_angular, rb.iters);
+            (body.compute_mass, body.com_pose) = (2, [rb.com[0], rb.com[1], rb.com[2], 0.0, 0.0, 0.0, 1.0]);
+            if actors.is_empty() {
+                return Err("no colliders".into());
+            }
+            return Ok(Built { parts: actors, lone: None, body, lock: 0, reports: rb.reports, sync });
         }
     };
     if actors.is_empty() {
         return Err("no colliders".into());
     }
-    Ok(Built { shapes: body_shapes(&actors), _buffers: actors, body })
+    Ok(Built { parts: actors, lone: None, body, lock: 0, reports: false, sync: Vec::new() })
+}
+
+/// `CollisionDetectionMode` → body flags, as the kinds above map theirs: ContinuousDynamic CCD,
+/// ContinuousSpeculative speculative CCD, Discrete none.
+fn ccd_flags(mode: u32) -> u32 {
+    match mode {
+        // TODO(exact): Continuous (1) taken as ContinuousDynamic; no explosive prefab uses it
+        1 | 2 => body_flag::ENABLE_CCD,
+        3 => body_flag::ENABLE_SPECULATIVE_CCD,
+        _ => 0,
+    }
+}
+
+/// `RigidbodyConstraints` (FreezePosition X/Y/Z 2/4/8, FreezeRotation 16/32/64) → PhysX lock
+/// flags (linear 1/2/4, angular 8/16/32).
+/// TODO(exact): Unity's constraints setter not read in UnityPlayer.so; taken as the lock flags
+fn lock_flags(constraints: u32) -> u8 {
+    ((constraints >> 1) & 0x3f) as u8
 }

@@ -1,6 +1,6 @@
 //! Several client sessions of one capture replayed together (`--session all|<list>`, a marker
 //! window): which connections take part, each one's cut of the window, and the one stream every
-//! shared pin is read from. See docs/net/REPLAY.md § Several sessions.
+//! shared pin is read from. See docs/net/replay/SESSIONS.md § Several sessions.
 
 use std::collections::HashSet;
 
@@ -63,6 +63,11 @@ impl Group {
     pub fn origin(&self) -> f64 {
         self.merged.session.start + self.span.finish_loading
     }
+
+    /// Frees `merged`'s packets (only the pins read them; its `start` stays for [`Self::origin`]).
+    pub fn drop_merged_packets(&mut self) {
+        self.merged.session.packets = Vec::new();
+    }
 }
 
 /// `all`, or a comma list of `first|last|#N|<conn>`.
@@ -91,7 +96,8 @@ pub fn build(
     saved: &HashSet<u64>,
     names: &Names,
 ) -> Result<Group, String> {
-    let merged = Plan { session: session::global(recs, names), ready: 0.0, join: Vec::new(), lives: Vec::new() };
+    let decoded = session::decode_all(recs);
+    let merged = Plan { session: session::global(recs, &decoded, names), ready: 0.0, join: Vec::new(), lives: Vec::new() };
     let first = merged.session.start;
     let t0 = window.0.unwrap_or(f64::NEG_INFINITY);
     let t1 = window.1.unwrap_or_else(|| first + merged.session.packets.last().map_or(0.0, |p| p.t));
@@ -99,7 +105,7 @@ pub fn build(
     for &c in conns {
         // One unplannable session (a rejoin whose own snapshot never showed it asleep) must not
         // cost the window's other members their replay.
-        let plan = match plan::build(session::select_shared(recs, Select::Conn(c), names, Shared::All)?, names) {
+        let plan = match plan::build(session::select_shared(recs, &decoded, Select::Conn(c), names, Shared::All)?, names) {
             Ok(p) => p,
             Err(e) => {
                 tracing::warn!("conn {c} left out of the replay: {e}");
@@ -179,7 +185,7 @@ fn asleep_at(plan: &Plan, t: f64) -> bool {
         .iter()
         .take_while(|p| p.t < t)
         .filter(|p| p.dir == Direction::ServerToClient)
-        .filter_map(|p| match &p.packet {
+        .filter_map(|p| match p.packet(){
             Some(Packet::Entities(e)) => e.entity.base_player.as_ref().filter(|b| crate::plan::is_own(b, s.userid)),
             _ => None,
         })

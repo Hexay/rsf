@@ -215,6 +215,7 @@ fn player_open_loot(world: &mut World, vm: Entity, player: Entity, panel_to_open
     panel::clear(world, player);
     panel::start_looting(world, player, vm);
     ctx::set_local(world, vm, OPEN, true);
+    crate::loot::player_loot::add_container(world, player, crate::loot::player_loot::LootRef::Inventory(vm));
     panel::send_update(world, player);
     panel::open_panel(world, player, panel_to_open);
     ctx::update(world, vm);
@@ -244,7 +245,7 @@ pub fn rpc_rotate_vm(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
         return Ok(());
     }
     if let Some(mut t) = world.get_mut::<Transform>(vm) {
-        use rsf_physics::math::unity::euler;
+        use crate::math::unity::builtins::euler3 as euler;
         let q = euler(t.rotation.x, t.rotation.y, t.rotation.z);
         let f = q.rotate(rsf_physics::v3(0.0, 0.0, 1.0));
         let up = q.rotate(rsf_physics::Vec3::UP);

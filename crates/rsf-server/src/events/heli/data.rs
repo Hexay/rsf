@@ -1,7 +1,8 @@
 //! The patrol helicopter's data: truth heli.json (tools/truth HeliDump: PatrolHelicopterAI's and
 //! its turrets' serialized fields, the muzzle/rocket tube pose chains) and the heli's view of
-//! `TerrainMeta.Path.Monuments` (truth monuments.json, list order: position, type, tier, safe
-//! zone, `AllowPatrolHeliCrash`, `GetWidest2DBound`). C# field defaults without the files.
+//! `TerrainMeta.Path.Monuments` (truth `monuments.<size>.<seed>.json` of the loaded world, list
+//! order: position, type, tier, safe zone, `AllowPatrolHeliCrash`, `GetWidest2DBound`; see
+//! docs/truth/TRUTH-EXTRACTOR.md § Files). C# field defaults without the files; no world, no monuments.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::{Quat, Vec3 as PVec3, quat, v3};
@@ -174,7 +175,10 @@ fn read(dir: &std::path::Path, name: &str) -> Value {
 pub fn install(world: &mut World) {
     let dir = world.resource::<crate::config::ServerConfig>().truth.clone();
     let heli = read(&dir, "heli.json");
-    let mons = read(&dir, "monuments.json");
+    let mons = match world.get_resource::<crate::world::WorldInfo>() {
+        Some(w) => read(&dir, &format!("monuments.{}.{}.json", w.size, w.seed)),
+        None => Value::Null,
+    };
     let monuments = mons.get("monuments").and_then(Value::as_array).into_iter().flatten().filter_map(monument).collect();
     world.insert_resource(HeliData { params: params(&heli), monuments });
 }

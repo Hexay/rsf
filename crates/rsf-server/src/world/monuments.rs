@@ -5,7 +5,7 @@
 use std::collections::HashMap;
 
 use bevy_ecs::prelude::*;
-use rsf_physics::math::unity::euler;
+use crate::math::unity::builtins::euler3 as euler;
 use rsf_physics::vanilla::{Bounds, Obb};
 use rsf_physics::{Quat, Vec3 as PVec3, v3};
 use serde_json::Value;
@@ -15,14 +15,44 @@ use crate::math::Vec3;
 use crate::truth::StringPool;
 
 #[derive(Resource, Debug, Default)]
-pub struct Monuments(pub Vec<Obb>);
+pub struct Monuments {
+    pub obbs: Vec<Obb>,
+    /// The `shouldDisplayOnMap` ones' `obbBounds`, from the world's own
+    /// `monuments.<size>.<seed>.json` (vanilla's transforms); empty without it.
+    pub displayed: Vec<Obb>,
+}
 
 impl Monuments {
     #[crate::probe::hit]
-    /// port: MonumentInfo.Distance — whether some monument's is under `dist`.
+    /// port: MonumentInfo.Distance(Vector3) — whether some monument's is under `dist`.
     pub fn any_within(&self, pos: Vec3, dist: f32) -> bool {
-        self.0.iter().any(|o| o.distance(v3(pos.x, pos.y, pos.z)) < dist)
+        self.obbs.iter().any(|o| o.distance(v3(pos.x, pos.y, pos.z)) < dist)
     }
+
+    /// UpdateTimeCategory's `monument.shouldDisplayOnMap && monument.IsInBounds(position)` over
+    /// `TerrainMeta.Path.Monuments`.
+    pub fn displayed_in_bounds(&self, pos: Vec3) -> bool {
+        self.displayed.iter().any(|o| crate::spawn_group::group_port::monument_is_in_bounds(o, v3(pos.x, pos.y, pos.z)))
+    }
+}
+
+/// The per-world file's `shouldDisplayOnMap` records as `OBB(position, rotation, Bounds)`.
+fn displayed(json: &Value) -> Vec<Obb> {
+    let bits = |m: &Value| -> Option<PVec3> {
+        let b: Vec<f32> = m.get("positionBits")?.as_array()?.iter().map(|h| Some(f32::from_bits(u32::from_str_radix(h.as_str()?, 16).ok()?))).collect::<Option<_>>()?;
+        Some(v3(*b.first()?, *b.get(1)?, *b.get(2)?))
+    };
+    json.get("monuments")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter(|m| m.get("shouldDisplayOnMap").and_then(Value::as_bool) == Some(true))
+        .filter_map(|m| {
+            let q = |k: &str| m.get("rotation").and_then(|o| o.get(k)).and_then(Value::as_f64).unwrap_or(0.0) as f32;
+            let bounds = Bounds { center: vec(m, "boundsCenter"), extents: vec(m, "boundsSize") * 0.5 };
+            Some(Obb::new(bits(m)?, v3(1.0, 1.0, 1.0), Quat { x: q("x"), y: q("y"), z: q("z"), w: q("w") }, bounds))
+        })
+        .collect()
 }
 
 /// One MonumentInfo in its prefab's root space.
@@ -80,6 +110,9 @@ pub fn load(world: &mut World) {
             obbs.push(Obb::new(at, v3(1.0, 1.0, 1.0), rot.mul_native(l.rotation), l.bounds));
         }
     }
-    tracing::info!("monuments: {} placed", obbs.len());
-    world.insert_resource(Monuments(obbs));
+    let info = world.resource::<WorldInfo>();
+    let own = world.resource::<crate::config::ServerConfig>().truth.join(format!("monuments.{}.{}.json", info.size, info.seed));
+    let displayed = std::fs::read_to_string(&own).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).map_or_else(Vec::new, |j| displayed(&j));
+    tracing::info!("monuments: {} placed, {} on the map ({})", obbs.len(), displayed.len(), own.display());
+    world.insert_resource(Monuments { obbs, displayed });
 }

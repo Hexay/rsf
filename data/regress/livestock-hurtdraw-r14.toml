@@ -1,0 +1,30 @@
+note = "fix-tapframes: fresh boot herd.txt at -258,440, probes data/probes-hurt.toml: cow 12639 bitten by wolves 26441/26442 once each, no SenseComponent.Hurt draw (CanTarget false: LivestockAnimal.RefusesToTarget = !IsSoreAt, RememberAggressor runs after base.Hurt)"
+source = "out/botfarm/tapframes/r14"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "f2327f2a22740f64b5e0341b424e8bb3914c34169fdfe82e19df6eacede107f6"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "73e7e1ae04b1d3b967880d6debe6895333fa852ed4fcf4aa99239e01e2461889"
+"tap.jsonl" = "c170979edb0ffebd62b1ef12aeaf1d7aec12c3517aa1cd78597a7d1285c86fae"
+"vanilla.log" = "bda8adf742aa24d29cb859415b3598f08d05817c65c152e317bdb68c6da1c7e4"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "780591668df0526df4d9812e587144c8afb076db812baf070d74ac7aa8840ba9"
+"window.end.sav" = "3520a14e0ff692969343972edcc40f6bd0335f4c8abcf199b2adb0f569075372"
+"window.navmesh" = "1e8193b4b4d67ee0847895b9353eeb3f3cc4599ae7d534c3e7f2243bfafaa60b"
+"window.sav" = "cac3a5e90606f802ab02c654886fa1e5f86c27be8d6a6245061faedd1b39d31e"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 18
+absent = []
+causes = []

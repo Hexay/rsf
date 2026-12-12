@@ -4,8 +4,10 @@
 //! foot, a player's head forward is its body rotation.
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 use rsf_ai::senses::{Facts, Senses};
 use rsf_ai::vision::{Body, Me, PlayerBody, SightWorld};
+use rsf_nav::NavMesh;
 use rsf_physics::Vec3 as PVec3;
 
 use super::{Ai, Parts};
@@ -25,17 +27,13 @@ const GRID_WORLD: f32 = 8096.0;
 const SPRINTING: i32 = 0x10;
 const AIMING: i32 = 0x80;
 
-/// Teams of senses-bearing classes no brain covers (puppets), as data/ai-lives/vision.jsonl
-/// records them: boars and stags fear wolves.
-const PUPPET_TEAMS: [(&str, &str); 1] = [("Wolf2", "NPCTeam_Wolf")];
-
 fn v(p: PVec3) -> [f32; 3] {
     [p.x, p.y, p.z]
 }
 
 fn cell(x: f32) -> i32 {
-    let n = (GRID_WORLD / CELL + 0.5) as i32;
-    (((x + GRID_WORLD * 0.5) / CELL) as i32).clamp(0, n - 1)
+    let n = (GRID_WORLD / CELL + 0.5) as i32; // as-ok: constants
+    crate::math::cast::f32_i32((x + GRID_WORLD * 0.5) / CELL).mono_clamp(0, n - 1)
 }
 
 /// The frame's player and brain grids: (is brain, cell x, cell z, net id), sorted. Brain-grid
@@ -54,6 +52,20 @@ impl Grids {
         Grids(v)
     }
 
+    /// `of` over a read-only world, every animal included.
+    pub fn of_read(world: &World) -> Grids {
+        let mut v: Vec<_> = world
+            .iter_entities()
+            .filter_map(|r| {
+                let (n, t) = (r.get::<Networkable>()?, r.get::<Transform>()?);
+                let brain = if r.contains::<Player>() { false } else { r.contains::<Npc>() || crate::animal::is(world, r.id()).then_some(true)? };
+                Some((brain, cell(t.position.x), cell(t.position.z), n.id.0))
+            })
+            .collect();
+        v.sort_unstable();
+        Grids(v)
+    }
+
     /// `GetPlayersAndBrainsInSphere(p, r, DistanceCheckType.None)`: every player, then every
     /// brain, in the grid cells the square around `p` touches, cell by cell (x outer, z inner).
     /// Within a cell vanilla's order is its HashSet's; ours goes by net id.
@@ -63,24 +75,44 @@ impl Grids {
     }
 }
 
-/// Before the FSM tick: a due bite invoke (`DoDamage`), then the sense tick when its refresh
-/// interval has passed.
-pub fn perceive(world: &mut World, e: Entity, ai: &Ai, grids: &Grids, parts: &mut Parts, pose: ([f32; 3], [f32; 4]), now: f64) {
-    if parts.bite_at.is_some_and(|t| now >= t) {
-        parts.bite_at = None;
-        if let Some(t) = target_facts(world, e, ai, &parts.senses).map(|f| f.id) {
-            super::bite::do_damage(world, e, t, &super::bite::params(&parts.prefab), pose);
-        }
+/// Before the FSM tick: the sense tick when its refresh interval has passed; true when its
+/// `onFireMelee` fired.
+pub fn perceive(world: &mut World, e: Entity, ai: &mut Ai, grids: &Grids, parts: &mut Parts, pose: ([f32; 3], [f32; 4]), now: f64) -> bool {
+    if now < parts.sight.next_refresh {
+        return false;
     }
+    let Some(me) = me(world, e, pose, now) else { return false };
+    let near = grids.near(me.position, parts.sight.params.long_rect[2]);
+    let asked = near.iter().copied().filter(|&id| id != me.id).chain(parts.senses.target);
+    super::npc_target::ask(world, ai, e, &parts.senses, asked.collect::<Vec<_>>(), now);
+    let mut nav = ai.nav.take();
+    let fire_melee = sense(world, e, ai, nav.as_mut().map(|n| &*n.get_mut()), parts, &me, &near, |_, _, _| {});
+    ai.nav = nav;
+    fire_melee
+}
+
+/// `perceive` without the OnNpcTarget asks (the answers given stand) or a navmesh (no food is on it).
+/// `observer(senses, player, deltaTime)` is the brain's `ISenseObserver`.
+#[allow(clippy::too_many_arguments)]
+pub fn sense_observed(world: &World, e: Entity, ai: &Ai, grids: &Grids, parts: &mut Parts, pose: ([f32; 3], [f32; 4]), now: f64, observer: impl FnMut(&mut Senses, u64, f32)) {
     if now < parts.sight.next_refresh {
         return;
     }
     let Some(me) = me(world, e, pose, now) else { return };
     let near = grids.near(me.position, parts.sight.params.long_rect[2]);
-    let asked = near.iter().copied().filter(|&id| id != me.id).chain(parts.senses.target);
-    super::npc_target::ask(world, ai, e, &parts.senses, asked.collect::<Vec<_>>(), now);
+    // onFireMelee's only listeners are Wolf2FSM's and TigerFSM's
+    let _ = sense(world, e, ai, None, parts, &me, &near, observer);
+}
+
+#[allow(clippy::too_many_arguments)]
+fn sense(world: &World, e: Entity, ai: &Ai, nav: Option<&NavMesh>, parts: &mut Parts, me: &Me, near: &[u64], observer: impl FnMut(&mut Senses, u64, f32)) -> bool {
     let mut sw = ServerSight { me: Some(e), ..ServerSight::new(world, ai) };
-    parts.sight.tick(&mut parts.senses, &mut sw, &me, &near);
+    let Parts { sight, senses, detect, agent, critter, .. } = parts;
+    let mut env = super::detect::ServerDetect { sight: ServerSight { me: Some(e), ..ServerSight::new(world, ai) }, agent: agent.as_ref(), nav };
+    let mut fire_melee = false;
+    let hearing = critter.as_mut().map(|c| &mut c.hearing);
+    sight.tick_observed(senses, &mut sw, me, near, observer, |sight, s| fire_melee = super::detect::run(detect, sight, s, &mut env, me, hearing));
+    fire_melee
 }
 
 /// The senses' target's facts, when it can still be targeted (else the tick's `FindTarget`
@@ -88,6 +120,11 @@ pub fn perceive(world: &mut World, e: Entity, ai: &Ai, grids: &Grids, parts: &mu
 pub fn target_facts(world: &mut World, e: Entity, ai: &Ai, senses: &Senses) -> Option<Facts> {
     let now = crate::clocks::vanilla::time(world);
     super::npc_target::ask(world, ai, e, senses, senses.target, now);
+    target_facts_read(world, e, ai, senses, now)
+}
+
+/// `target_facts` without the OnNpcTarget ask.
+pub fn target_facts_read(world: &World, e: Entity, ai: &Ai, senses: &Senses, now: f64) -> Option<Facts> {
     let f = ServerSight { me: Some(e), ..ServerSight::new(world, ai) }.facts(senses.target?)?;
     senses.can_target(Some(&f), now).then_some(f)
 }
@@ -110,14 +147,10 @@ impl ServerSight<'_> {
         self.world.resource::<NetIndex>().0.get(&NetId(id)).copied()
     }
 
-    /// The `SenseComponent` team of an animal's class.
+    /// The `SenseComponent` team of a Gen2 prefab (its `senses.team` asset in gen2.json).
     fn team(&self, e: Entity) -> Option<String> {
         let n = self.world.get::<Networkable>(e)?;
-        let p = self.world.resource::<Prefabs>().get(n.prefab_id)?;
-        match self.ai.prefabs.iter().find(|(c, _)| p.is(c)) {
-            Some((_, f)) => f.senses.team.as_ref().map(|t| t.name.clone()),
-            None => PUPPET_TEAMS.iter().find(|(c, _)| p.is(c)).map(|t| t.1.to_owned()),
-        }
+        self.ai.teams.get(&n.prefab_id).cloned()
     }
 }
 

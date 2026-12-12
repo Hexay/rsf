@@ -59,6 +59,7 @@ impl ServerConfig {
                 "rsf.watch" => cfg.watch = Some(value),
                 "rsf.query" => cfg.query = flag()?,
                 "rsf.physx" => cfg.physx = flag()? && (cfg!(feature = "physx") || Err(bad(&"needs the physx feature"))?),
+                "rsf.physx.rides" => cfg.physx_rides = flag()?,
                 "rsf.save" => cfg.save = Some(value.into()),
                 "rsf.truth" => cfg.truth = value.into(),
                 "rsf.climate" => cfg.climate = value.into(),
@@ -102,6 +103,8 @@ impl ServerConfig {
                 k if crate::determinism::DetermConvars::owns(k) => cfg.determ.set(k, &value).map_err(|e| bad(&e))?,
                 k if crate::plugins::PluginConvars::owns(k) => cfg.plugins.set(k, &value).map_err(|e| bad(&e))?,
                 k if crate::admin::is_command(k) => cfg.startup.push(format!("{k} {value}")),
+                // checked against convars.json at boot (sim::Sim::new)
+                k if k.contains('.') && !k.starts_with("rsf.") => cfg.convars.push((k.to_lowercase(), value)),
                 _ => return Err(format!("unknown setting {name}")),
             }
         }

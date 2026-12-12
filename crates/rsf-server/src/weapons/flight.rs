@@ -1,8 +1,8 @@
 //! How explosives move, one `Time.fixedDeltaTime` step at a time: a rocket's or shell's
 //! `ServerProjectile.DoMovement` (`weapons::server_projectile`), and a thrown satchel/C4/grenade's
 //! `Rigidbody` — a swept sphere under gravity and drag that sticks to the entity it meets
-//! (`TimedExplosive.OnCollision`) or comes to rest (TODO W4: bounces, rolling and settling belong
-//! to the dropped-item physics).
+//! (`TimedExplosive.OnCollision`) or comes to rest; with `+rsf.physx 1` that Rigidbody is a PhysX
+//! body (`item_physics::physx::thrown`).
 
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3 as PVec3;
@@ -25,9 +25,21 @@ pub const FIXED_DT: f32 = 0.0625;
 const GRAVITY: f32 = -9.81;
 /// `ServerProjectile.mask`.
 pub(super) const PROJECTILE_MASK: i32 = 1_237_003_025;
-/// What a thrown body collides with: the projectile mask without other physics projectiles
-/// [inferred: the layer collision matrix is not in the dump].
-const BODY_MASK: i32 = PROJECTILE_MASK & !(1 << 20);
+/// What a thrown body's Rigidbody collides with: its layer's row of the layer matrix. Its layer is
+/// explosives.json's root one, else its colliders' (a cassette recorder).
+fn body_mask(world: &World, e: Entity) -> i32 {
+    let combat = world.resource::<CombatData>();
+    let Some(m) = combat.layers else { panic!("thrown body without the layer matrix: CombatData not from combat::data::from_config") };
+    let id = world.get::<Networkable>(e).map_or(0, |n| n.prefab_id);
+    let own = combat.explosives.get(&id).and_then(|d| d.layer);
+    let layer = own.or_else(|| {
+        let parts = world.resource::<Physics>().library.prefab(id)?;
+        let l = parts.first()?.layer;
+        parts.iter().all(|p| p.layer == l).then_some(u32::from(l))
+    });
+    // TODO(exact): a body whose colliders span layers filters per shape; the sphere has one
+    layer.map_or(-1, |l| m[l as usize] as i32)
+}
 
 /// A moving explosive's velocity and step clock.
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
@@ -50,13 +62,16 @@ pub struct Body {
     pub lateral: Option<(PVec3, f32)>,
     /// `TimedExplosive.hadRB`: `SetMotionEnabled(false)` took its Rigidbody away once.
     pub had_rb: bool,
+    /// `transform.hasChanged` since its last position tick (a PhysX body's, `physx::thrown`).
+    pub changed: bool,
 }
 
 /// `NetworkPositionTick` keeps calling `TransformChanged` this many ticks after a stop.
 const STOPPED_TICKS: u8 = 6;
 
 impl Body {
-    /// `SetVelocity(v)` on a fresh entity (a rocket's `InitializeVelocity`).
+    /// `SetVelocity(v)` on a fresh entity (a rocket's `InitializeVelocity`); at rest it faces its
+    /// `transform.forward`.
     pub fn new(world: &World, e: Entity, velocity: PVec3) -> Self {
         let id = world.get::<Networkable>(e).map_or(0, |n| n.prefab_id);
         let def = world
@@ -64,18 +79,25 @@ impl Body {
             .and_then(|c| c.explosives.get(&id).copied())
             .unwrap_or_default();
         let now = world.resource::<SimTime>().seconds();
+        let forward = if velocity == PVec3::ZERO {
+            crate::math::unity::rotate(crate::entity::bounds::transform_rotation(world, e), crate::math::unity::FORWARD)
+        } else {
+            super::server_projectile::facing(velocity).1
+        };
         Self {
             velocity,
-            moving: velocity != PVec3::ZERO || def.server_projectile.is_none(),
+            // ServerProjectile.FixedUpdate moves it until `impacted`, even from rest (a console spawn)
+            moving: true,
             next_step: super::body_pins::next_fixed_step(world),
             def,
-            forward: if velocity == PVec3::ZERO { velocity } else { super::server_projectile::facing(velocity).1 },
+            forward,
             last_bounce: now,
             angular: PVec3::ZERO,
             stopped_ticks: 0,
             unstuck: false,
             lateral: None,
             had_rb: false,
+            changed: false,
         }
     }
 
@@ -131,12 +153,18 @@ pub fn tick(world: &mut World) {
                 super::body_pins::advance(world, e);
                 moved(world, e);
             } else if b.moving {
+                #[cfg(feature = "physx")]
+                if crate::item_physics::physx::thrown::position_tick(world, e) {
+                    continue;
+                }
                 step(world, e);
             } else if b.stopped_ticks < STOPPED_TICKS {
                 if let Some(mut b) = world.get_mut::<Body>(e) {
                     b.stopped_ticks += 1;
                 }
-                moved(world, e);
+                if world.get::<crate::item_physics::net_position::PositionTick>(e).is_none() {
+                    moved(world, e);
+                }
             }
         }
     }
@@ -175,7 +203,7 @@ fn step(world: &mut World, e: Entity) {
     };
     let pos: PVec3 = world.get::<Transform>(e).map_or(PVec3::ZERO, |t| t.position.into());
     match b.def.server_projectile {
-        Some(sp) => super::server_projectile::projectile_step(world, e, b, sp, pos),
+        Some(sp) => super::server_projectile::fixed_update(world, e, b, sp, pos),
         None => rigidbody_step(world, e, b, pos),
     }
     if world.get_entity(e).is_ok() {
@@ -184,15 +212,15 @@ fn step(world: &mut World, e: Entity) {
 }
 
 /// A rigidbody's step: gravity, PhysX damping `1 / (1 + drag·dt)`, a swept sphere; on contact
-/// `TimedExplosive.OnCollision` (stick, contact explosion, bounce effect). Unstuck, it loses
-/// its speed at the contact [stand-in for PhysX's response until W4's physics].
+/// `TimedExplosive.OnCollision` (stick, contact explosion, bounce effect). It loses its speed at
+/// the contact [stand-in for PhysX's response until W4's physics], unless a recorded fall
+/// (`body_pins`, replays only) takes over there.
 fn rigidbody_step(world: &mut World, e: Entity, mut b: Body, pos: PVec3) {
     // Vanilla's fall met its contact here, whether or not our sweep meets one: an unstick a
     // few centimetres off vanilla's misses the ledge vanilla's corner caught (M5 C4 8853).
     let last_step = b.next_step - 2.0 * FIXED_DT;
-    if b.unstuck && super::body_pins::start(world, e, pos, last_step, f64::from(FIXED_DT) / 2.0) {
-        world.entity_mut(e).insert(b);
-        return super::body_pins::advance(world, e);
+    if super::body_pins::pinned_contact(world, e, b, pos, last_step, f64::from(FIXED_DT) / 2.0) {
+        return;
     }
     if b.def.use_gravity {
         b.velocity.y += GRAVITY * FIXED_DT;
@@ -200,13 +228,12 @@ fn rigidbody_step(world: &mut World, e: Entity, mut b: Body, pos: PVec3) {
     b.velocity = b.velocity * (1.0 / (1.0 + b.def.drag * FIXED_DT));
     let len = crate::entity::tick_history::magnitude(b.velocity) * FIXED_DT;
     let dir = normalized(b.velocity);
-    let Some(h) = cast(world, e, pos, dir, b.def.radius, len, BODY_MASK) else {
+    let Some(h) = cast(world, e, pos, dir, b.def.radius, len, body_mask(world, e)) else {
         world.entity_mut(e).insert(b);
         return set_pose(world, e, pos + b.velocity * FIXED_DT, None);
     };
-    if b.unstuck && super::body_pins::start(world, e, pos, b.next_step - FIXED_DT, super::body_pins::MATCH_WINDOW) {
-        world.entity_mut(e).insert(b);
-        return super::body_pins::advance(world, e);
+    if super::body_pins::pinned_contact(world, e, b, pos, b.next_step - FIXED_DT, super::body_pins::MATCH_WINDOW) {
+        return;
     }
     let speed = crate::entity::tick_history::magnitude(b.velocity);
     let at = pos + dir * h.distance + h.normal * 0.005;
@@ -216,6 +243,9 @@ fn rigidbody_step(world: &mut World, e: Entity, mut b: Body, pos: PVec3) {
     world.entity_mut(e).insert(b);
     set_pose(world, e, at, None);
     let target = hit_entity(world, &h);
+    if crate::deployable::media::recorder::is_recorder(world, e) {
+        return crate::deployable::media::recorder::on_collision(world, e, &h, target);
+    }
     stick::on_collision(world, e, &h, target, speed, b.last_bounce);
 }
 
@@ -233,7 +263,15 @@ pub(super) fn set_pose(world: &mut World, e: Entity, at: PVec3, rotation: Option
 /// stuck one's Rigidbody is destroyed (`DoStick` → `SetMotionEnabled(false)`) and `UnStick`'s
 /// new one becomes it again.
 #[crate::probe::hit]
-fn moved(world: &mut World, e: Entity) {
+pub(crate) fn moved(world: &mut World, e: Entity) {
+    // a thrown non-fixed-time prefab (cassette recorder): its own 0.1 s invoke sends (`thrown::create`)
+    if let Some(mut tick) = world.get_mut::<crate::item_physics::net_position::PositionTick>(e) {
+        tick.changed = true;
+        colliders::move_colliders(world, e);
+        return;
+    }
+    // base.TransformChanged's InvalidateNetworkCache (BaseEntity.cs:3143)
+    crate::entity::net_cache::invalidate(world, e);
     colliders::move_colliders(world, e);
     network::send_network_update_position(world, e);
     if world.get::<Parented>(e).is_some() {

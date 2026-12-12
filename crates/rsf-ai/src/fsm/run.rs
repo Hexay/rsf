@@ -1,16 +1,17 @@
 //! `FSMComponent.Tick` / `SetState` / `EvaluateEndTransitions` / `TakeTransition`.
 
-use super::{Fsm, Host, MAX_STATE_CHANGES, SLOW_REFRESH, StateId, Status, TransId};
+use super::{Fsm, Host, MAX_STATE_CHANGES, StateId, Status, TransId};
 
 impl<H: Host> Fsm<H> {
     /// port: Rust.Ai.Gen2.FSMComponent.Tick
     pub fn tick(&mut self, host: &mut H) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.FSMComponent.Tick");
         let now = host.now();
         if now < self.next_refresh {
             return;
         }
-        self.next_refresh = now + if host.should_refresh_fast() { 0.0 } else { SLOW_REFRESH };
-        let last = *self.last_tick.get_or_insert(now);
+        self.next_refresh = now + f64::from(Self::refresh_interval(host.should_refresh_fast()));
+        let last = self.last_tick_time(now);
         let dt = (now - last) as f32;
         self.last_tick = Some(now);
         host.on_ticked(dt);
@@ -35,6 +36,7 @@ impl<H: Host> Fsm<H> {
 
     /// port: Rust.Ai.Gen2.FSMComponent.EvaluateEndTransitions
     fn end_transitions(&mut self, host: &mut H, status: Status) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.FSMComponent.EvaluateEndTransitions");
         if status == Status::NONE {
             return;
         }
@@ -56,13 +58,15 @@ impl<H: Host> Fsm<H> {
         }
     }
 
-    /// `IsInheritedSelfTransition`.
+    /// port: Rust.Ai.Gen2.FSMComponent.IsInheritedSelfTransition
     fn inherited_self(&self, declaring: StateId, dst: StateId) -> bool {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.FSMComponent.IsInheritedSelfTransition");
         self.current == Some(dst) && declaring != dst
     }
 
     /// port: Rust.Ai.Gen2.FSMComponent.TakeTransition
     fn take_transition(&mut self, host: &mut H, t: Option<TransId>, dst: StateId, payload: H::Payload) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.FSMComponent.TakeTransition");
         let to = host.redirect(dst);
         if to != dst {
             return self.set_state(host, to, payload, None);
@@ -83,6 +87,7 @@ impl<H: Host> Fsm<H> {
     fn set_state_body(&mut self, host: &mut H, new: StateId, payload: H::Payload, taken_by: Option<TransId>) {
         let new = host.redirect(new);
         self.pending = None;
+        self.taken = taken_by;
         self.history.push(new);
         if self.history.len() > MAX_STATE_CHANGES {
             self.pending = Some((new, payload, taken_by));

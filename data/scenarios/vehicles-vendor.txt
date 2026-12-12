@@ -6,8 +6,11 @@
 # CleanupConversingPlayers drops them: no other-player node, no nudge),
 # then begins at a busy pad (branch → startbusy) and buys again (!ProviderBusy → padbusy).
 # pb: 100 scrap, HasScrap fails for the rhib and the rowboat (failed node "" → end).
-# The bought rowboat's `rsf.dumpveh` lines: the world check (`task vendor:world`).
+# The bought rowboat's `rsf.dumpveh` lines: the world check (`task vendor:world`). It is tagged the
+# step after the purchase: its first fixed steps (stationary, submerged: pinned physics) need the tag.
 # Capture: docs/net/PROBES.md § Vectors with SEED=12345 RSF_SCENARIO=$PWD/data/scenarios/vehicles-vendor.txt FRAMES=400.
+# World check: OUT=out/vectors/vehicles-vendor FRAMES=400 TAP_BIN=out/tap-bin/clocks10 RSF_DET_RANDLOG=1
+# RSF_SCENARIO=$PWD/data/scenarios/vehicles-vendor.txt tools/locked.sh vanilla sh tools/determinism-run.sh
 1 ai.think false
 32 rsf.spawn pa assets/prefabs/player/player.prefab -4 -222
 32 rsf.spawn pb assets/prefabs/player/player.prefab -2 -222
@@ -24,7 +27,7 @@
 82 rsf.talk @boat_shopkeeper pb respond 7 0
 90 rsf.talk @boat_shopkeeper pa respond 6 0
 100 rsf.talk @boat_shopkeeper pa respond 1 0
-104 rsf.tag rb MotorRowboat
+101 rsf.tag rb MotorRowboat
 105-275/1 rsf.dumpveh
 130 rsf.talk @boat_shopkeeper pa begin
 140 rsf.talk @boat_shopkeeper pa respond 0 0

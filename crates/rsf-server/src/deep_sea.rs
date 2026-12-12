@@ -124,7 +124,8 @@ pub fn instance(world: &mut World) -> Option<Entity> {
 /// Vanilla's runs as its sends place them (sim seconds = its `Time.time`), when pinned.
 fn pinned_runs(world: &World, e: Entity) -> Vec<f32> {
     let id = ctx::net_id(world, e);
-    let sends = world.get_resource::<SpawnPins>().map_or(&[][..], |p| p.notify.sync_sends_of(id));
+    let pins = world.get_resource::<SpawnPins>().filter(|_| crate::entity::id_pins::vanilla_rows(world, id));
+    let sends = pins.map_or(&[][..], |p| p.notify.sync_sends_of(id));
     sends.iter().map(|&t| t as f32 - SEND_DELAY - SEND_LAG).collect()
 }
 

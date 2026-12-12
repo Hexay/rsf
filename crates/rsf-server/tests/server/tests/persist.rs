@@ -144,6 +144,14 @@ fn a_dropped_item_keeps_its_item_and_resting_place() {
     assert!((p.y - rest.y).abs() < 0.05, "{p:?} vs {rest:?}");
 }
 
+/// `recs` as a disk load saves them again: each rotation round-tripped (`entity::saved::loaded_euler`).
+fn as_loaded(mut recs: Vec<rsf_proto::generated::protobuf::Entity>) -> Vec<rsf_proto::generated::protobuf::Entity> {
+    for b in recs.iter_mut().filter_map(|e| e.base_entity.as_deref_mut()) {
+        b.rot = crate::entity::saved::loaded_euler(crate::math::Vec3::from_proto(&b.rot)).proto();
+    }
+    recs
+}
+
 #[test]
 fn a_base_and_its_builder_survive_a_restart_and_resave_byte_exact() {
     let (b, ids) = base();
@@ -163,13 +171,14 @@ fn a_base_and_its_builder_survive_a_restart_and_resave_byte_exact() {
     assert!(p.has(flags::SLEEPING) && !p.has(flags::CONNECTED) && p.owner.is_none());
     // Everything but the builder (connected then, a sleeper now) saves as it did.
     let type_of = |p: u32| p.to_string();
-    let r = compare(&records(w1), &records(w2), type_of);
+    let r = compare(&as_loaded(records(w1)), &records(w2), type_of);
     let others: Vec<_> = r.differ.iter().filter(|(u, _, _)| *u != me_id).collect();
     assert!(others.is_empty(), "{}", r.summary());
     assert!(r.only_a.is_empty() && r.only_b.is_empty() && r.same_order, "{}", r.summary());
-    // The restored world saves byte for byte as it loaded.
+    // The restored world saves as it loaded, each load round-tripping rotations once more.
     let h3 = restart(w2, content(&[]));
-    assert_eq!(to_bytes(h3.sim.world()).0, to_bytes(w2).0);
+    let r = compare(&as_loaded(records(w2)), &records(h3.sim.world()), type_of);
+    assert!(r.differ.is_empty() && r.only_a.is_empty() && r.only_b.is_empty() && r.same_order, "{}", r.summary());
     // The builder's next join resumes the sleeper: same id, same inventory.
     h2.join(1, ME);
     let w2 = h2.sim.world();

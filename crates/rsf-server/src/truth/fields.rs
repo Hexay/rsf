@@ -137,6 +137,9 @@ pub struct CombatFields {
 
 #[derive(Debug, Clone, Default)]
 pub struct Fields {
+    /// `InstrumentKeyController.Bindings.NotePlayedStatName` of the entity's `KeyController`
+    /// (`instruments`).
+    pub note_played_stat: Option<String>,
     /// Set for every `BaseCombatEntity` and `BaseMelee`.
     pub combat: Option<CombatFields>,
     pub melee: Option<MeleeFields>,
@@ -145,6 +148,8 @@ pub struct Fields {
     pub storage: Option<StorageFields>,
     /// `OreHotSpot.finishEffect` (and the resources' own, see `ResourceFields`).
     pub finish_effect: Option<String>,
+    /// `DroppedItem.itemModel`: the world model an item without a valid one drops as.
+    pub item_model: Option<String>,
     /// `Workbench.Workbenchlevel`.
     pub workbench_level: Option<i32>,
     pub repair: super::repair_fields::Repair,
@@ -283,6 +288,7 @@ impl Fields {
             collectible,
             storage,
             finish_effect: s(v, "finishEffect"),
+            item_model: is("DroppedItem").then(|| s(v, "itemModel")).flatten(),
             workbench_level: is("Workbench").then(|| f(v, "Workbenchlevel", 0.0) as i32),
             repair: super::repair_fields::parse(v),
             projectile: super::projectile::weapon(v, chain),
@@ -297,6 +303,7 @@ impl Fields {
             attack: super::attack_heli::parse(v, chain),
             livestock: super::livestock::parse(v, chain),
             npc: super::npc_fields::parse(v, chain),
+            note_played_stat: None,
         }
     }
 }

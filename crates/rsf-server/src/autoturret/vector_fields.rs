@@ -1,5 +1,7 @@
 //! A turret's non-saved fields by vanilla name (`watch::Field`, crate::vector): the `Brain`'s, the
 //! rsf-io node's `targetVisible`/`authDirty`, and the prefab constants ours reads.
+// the `/// field:` markers are the emit sheet's claim format, not rustdoc
+#![allow(unused_doc_comments)]
 
 use bevy_ecs::prelude::{Entity, World};
 
@@ -8,7 +10,14 @@ use crate::clocks::sentry::geom;
 use crate::probe::{V, inventory};
 use crate::vector::{FromValue, Json};
 
+/// field: AutoTurret.lastSentAimDir
+/// field: AutoTurret.gunAimInitialPitchOrTotalRot
+/// field: AutoTurret.gunAimInitialYawRot
+/// field: AutoTurret.<ViewerCount>k__BackingField
 crate::part_fields!(Brain {
+    "lastSentAimDir" => |b| b.last_sent;
+    "gunAimInitialPitchOrTotalRot" => |b| b.gun_init_pitch;
+    "gunAimInitialYawRot" => |b| b.gun_init_yaw;
     "nextIdleAimTime" => |b| b.next_idle_aim;
     "targetAimDir" => |b| b.target_aim_dir;
     "lastTickTime" => |b| b.last_tick_time;
@@ -87,6 +96,45 @@ inventory::submit! {
         path: "rotateMode",
         read: |w, e| brain(w, e).map(|_| V::Int(i64::from(geom::rig(w, e).is_none_or(|r| r.pitch.is_none())))),
         set: None,
+    }
+}
+
+/// The `TargetTrigger`'s contents (`inside`), as net ids in vanilla's set order.
+fn set_inside(w: &mut World, e: Entity, v: &Json) -> Result<(), String> {
+    let ids = v.as_array().ok_or_else(|| format!("entityContents: not a list: {v}"))?;
+    let inside = ids.iter().map(|id| crate::vector::net_entity(w, id)?.ok_or_else(|| "entityContents: null".to_owned())).collect::<Result<Vec<_>, _>>()?;
+    w.get_mut::<Brain>(e).ok_or("no Brain")?.inside = inside;
+    Ok(())
+}
+
+inventory::submit! {
+    crate::watch::Field {
+        path: "targetTrigger.entityContents",
+        // TriggerBase.OnEmpty nulls the set: an empty trigger reads null, as vanilla's
+        read: |w, e| brain(w, e).map(|b| if b.inside.is_empty() { V::Null } else { V::Json(Json::Array(b.inside.iter().map(|&t| V::ent(w, t).json()).collect())) }),
+        set: Some(set_inside),
+    }
+}
+
+/// `totalAmmo` lives on the rsf-io node; set without `UpdateTotalAmmo`'s output refresh. A turret
+/// without one (a map sentry) models no ammo: it must hold vanilla's value already.
+fn set_total_ammo(w: &mut World, e: Entity, v: &Json) -> Result<(), String> {
+    let total = i32::from_value(v).ok_or_else(|| format!("totalAmmo: can't decode {v}"))?;
+    let node = crate::io::node_id(w, e);
+    let mut io = w.get_resource_mut::<crate::io::IoState>();
+    match node.zip(io.as_mut()).and_then(|(id, io)| io.io.nodes.get_mut(&id)).map(|n| &mut n.kind) {
+        Some(rsf_io::kind::Kind::AutoTurret(t)) => t.total_ammo = total,
+        _ if total == 0 => {}
+        _ => return Err(format!("totalAmmo: not settable (no turret node, vanilla {total})")),
+    }
+    Ok(())
+}
+
+inventory::submit! {
+    crate::watch::Field {
+        path: "totalAmmo",
+        read: |w, e| brain(w, e).map(|_| V::Int(i64::from(super::weapon::total_ammo(w, e)))),
+        set: Some(set_total_ammo),
     }
 }
 

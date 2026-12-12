@@ -48,6 +48,8 @@ pub struct Components {
     /// A mountable's anchor and dismount points (newer dumps only).
     pub mount: Option<super::vehicle_parts::MountParts>,
     pub hurt_triggers: Vec<super::vehicle_parts::HurtTrigger>,
+    /// Every Rigidbody (`truth::rigidbody`; path `""` = root): colliders under one sit in the dynamic pruner (dumps since 2026-11-24).
+    pub rigidbodies: Vec<super::rigidbody::Body>,
     /// A ground vehicle's `waterloggedPoint` in prefab space (newer dumps only).
     pub waterlogged: Option<rsf_physics::Vec3>,
     /// A submarine's `torpedoFiringPoint` pose in prefab space (newer dumps only).
@@ -61,6 +63,27 @@ pub struct Components {
     pub ballista: Option<super::ballista_nodes::BallistaNodes>,
     /// A balloon equipment's `HealthThresholdToggle.entries` (newer dumps only).
     pub thresholds: Vec<super::hab_equipment::Threshold>,
+    /// The prefab carries an `NPCNetworking` (newer dumps only).
+    pub npc_networking: bool,
+    /// Its index in `BaseEntity.Components` (`$componentIndex`, dumps since 2026-11-23).
+    pub npc_networking_index: Option<u32>,
+    /// The `WorldSpline`s under the prefab (worldsplines.json: a pool table's walking spline).
+    pub world_splines: Vec<super::world_splines::PrefabSpline>,
+    /// Every other `TriggerBase` (tools/truth TriggerDump; dumps since 2026-12-02), as dumped: fields plus `$path`,
+    /// `$inactiveSelf`, `$enabled`, `$interestLayers`, `$colliders` in prefab space.
+    pub triggers: Vec<Value>,
+    /// `triggers` typed (`truth::triggers`).
+    pub trigger_records: Vec<super::triggers::TriggerRecord>,
+    /// The prefab root's `localScale` (`$rootScale`; the load fails when a prefab with trigger
+    /// records lacks it, its only reader being `entity::trigger_frame`).
+    pub root_scale: rsf_physics::Vec3,
+}
+
+impl Components {
+    /// The first TriggerDump record of type `ty` (e.g. a constructable's `PlayerDetectionTrigger`).
+    pub fn trigger(&self, ty: &str) -> Option<&Value> {
+        self.triggers.iter().find(|t| t.get("$type").and_then(Value::as_str) == Some(ty))
+    }
 }
 
 /// `RandomItemDispenser`: `Chances` in order, `OnlyAwardOne`.
@@ -205,8 +228,9 @@ fn parse_components(list: &[Value]) -> Components {
             "SphereCollider" if c.get("$path").and_then(Value::as_str) == Some("") => {
                 out.hotspot_radius = num(c, "radius");
             }
+            "Rigidbody" => out.rigidbodies.extend(super::rigidbody::parse(c)),
             "TreeMarkerData" => out.tree_markers = Some(c.clone()),
-            "TriggerWorkbench" => out.workbench_trigger = trigger_box(c),
+            "TriggerWorkbench" if c.get("$colliders").is_none() => out.workbench_trigger = trigger_box(c),
             "RandomItemDispenser" => out.random_items = Some(random_items(c)),
             "MountPoints" => out.mount = Some(super::vehicle_parts::mount_parts(c)),
             "Waterlogged" => out.waterlogged = super::vehicle_parts::vec3(c.get("position")),
@@ -214,12 +238,20 @@ fn parse_components(list: &[Value]) -> Components {
             "TriggerHurtNotChild" => out.hurt_triggers.extend(super::vehicle_parts::hurt_trigger(c)),
             "BallistaNodes" => out.ballista = super::ballista_nodes::parse(c),
             "HealthThresholds" => out.thresholds = super::hab_equipment::parse_thresholds(c).unwrap_or_default(),
+            "NPCNetworking" => {
+                out.npc_networking = true;
+                out.npc_networking_index = c.get("$componentIndex").and_then(Value::as_u64).map(|i| i as u32);
+            }
             t if t.starts_with("AttackHeli") || t == "TurretMuzzle" || t.ends_with("Nodes") => out.named_poses.extend(super::vehicle_parts::named_poses(c)),
-            t if t.starts_with("TriggerParent") => out.parent_triggers.extend(super::parent_triggers::parse(c)),
+            "TriggerParent" | "TriggerParentEnclosed" | "TriggerParentDelayedExit" | "TriggerParentElevator" => {
+                out.parent_triggers.extend(super::parent_triggers::parse(c))
+            }
             t if t.starts_with("Decor") => out.decor.push(c.clone()),
+            _ if c.get("$interestLayers").is_some() => out.triggers.push(c.clone()),
             _ => {}
         }
     }
+    out.trigger_records = super::triggers::parse(&out.triggers);
     out
 }
 
@@ -246,6 +278,9 @@ pub fn apply(json: &str, prefabs: &mut Prefabs) -> Result<Option<Value>, Error> 
         });
         info.impact_effect = text("impactEffect");
         info.global_broadcast = text("globalBroadcast").map(|b| crate::entity::visibility::global_network_group(&b));
+        info.global_network_behavior = rec.get("globalNetworkBehavior").and_then(Value::as_i64).map(|v| v as i32);
+        info.global_building_block = rec.get("globalBuildingBlock").and_then(Value::as_bool);
+        info.has_brain = rec.get("HasBrain").and_then(Value::as_bool);
         info.bounds = rec.get("bounds").and_then(|b| {
             Some(Bounds {
                 center: vec3(b.get("center")?)?,
@@ -255,6 +290,11 @@ pub fn apply(json: &str, prefabs: &mut Prefabs) -> Result<Option<Value>, Error> 
         if let Some(c) = rec.get("components").and_then(Value::as_array) {
             info.components = parse_components(c);
         }
+        info.components.root_scale = match rec.get("$rootScale").and_then(vec3) {
+            Some(s) => s,
+            None if info.components.trigger_records.is_empty() => rsf_physics::Vec3::ONE,
+            None => return Err(format!("components.json: prefab {id} has triggers but no $rootScale (pre-truthdata7 install)").into()),
+        };
     }
     Ok(root.get("resourceGatherItemConfig").cloned())
 }

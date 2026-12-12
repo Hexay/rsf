@@ -11,22 +11,32 @@ pub mod anchored;
 pub mod boat;
 pub mod boat_ai;
 mod chatter;
+pub mod counters_port;
+mod create;
 mod data;
 pub mod dungeon_cells;
 pub mod dungeon_fresh;
 pub mod dungeon_grid;
+pub mod dungeon_path_port;
+pub mod dungeon_port;
+pub mod group_port;
 mod invokes;
 pub mod junk;
+pub mod junk_water;
 mod loadout;
-mod members;
+pub mod members;
 mod npc;
+pub mod pinned;
 mod puzzle;
-mod puzzle_io;
+pub(crate) mod puzzle_io;
+pub mod puzzle_port;
 pub mod puzzle_rad;
 pub mod puzzle_scenario;
 pub mod puzzle_tick;
-mod spawn;
+pub(crate) mod spawn;
 pub mod tick;
+pub mod individual_port;
+pub mod spawn_point_port;
 
 use std::collections::HashMap;
 
@@ -36,9 +46,9 @@ pub use data::{Dwelling, Group};
 pub use invokes::run;
 pub use loadout::{NpcDefs, restored_kit};
 pub use npc::server_init_spawned as npc_server_init;
-pub use members::Instance;
-pub use npc::{DwellingGroups, awake};
-pub(crate) use spawn::create;
+pub use members::{Instance, retire};
+pub use npc::{DwellingGroups, awake, restored_dwelling, restored_server_init as npc_restored_server_init};
+pub(crate) use create::create_in_as;
 pub use spawn::{fill, spawn_initial, spawn_tick};
 pub use puzzle::{puzzlereset_command, respawn_carried};
 use crate::entity::invoke_handler::{InvokeAction, Key};
@@ -130,7 +140,8 @@ pub fn load_npc_defs(world: &mut World) {
     }
 }
 
-/// Reads spawngroups.json's groups when it is for this world; none otherwise.
+/// Reads spawngroups.json's groups when it is for this world (none otherwise), then the scene
+/// groups' Awake draws ([`npc::awake_scene`]).
 pub fn load(world: &mut World) {
     let Some(json) = read(world) else { return };
     let d = data::parse(&json, world.resource::<crate::truth::StringPool>());
@@ -140,11 +151,20 @@ pub fn load(world: &mut World) {
     }
     let individuals = tick::parse_individuals(&json, world.resource::<crate::truth::StringPool>());
     tracing::info!("spawn groups: {} scene groups, {} individual spawners, {} dwelling prefabs, {} puzzle resets", d.groups.len(), individuals.len(), d.dwellings.len(), d.tickers.len());
+    // dungeon cells' groups follow the scene's (`data::dungeons`)
+    let scene = d.dungeons.iter().flat_map(|x| &x.cells).flat_map(|c| c.1.iter().copied()).min().unwrap_or(d.groups.len());
     let live = d.groups.into_iter().map(Live::new).collect();
     world.insert_resource(SpawnGroups { live, dwellings: d.dwellings, dungeons: d.dungeons, individuals, boats: d.boats });
+    npc::awake_scene(world, scene);
     world.insert_resource(Tickers(d.tickers));
     dungeon_fresh::load(world, &json);
-    dungeon_fresh::post_server_load(world);
+}
+
+/// The groups' half of PostServerLoad, after the restored world: saved dungeons regenerate.
+pub fn post_server_load(world: &mut World) {
+    if world.contains_resource::<SpawnGroups>() {
+        dungeon_fresh::post_server_load(world);
+    }
 }
 
 /// The start list's scene invokes (`determinism::start`): `(type, method, place, action)`.
@@ -261,6 +281,6 @@ pub(crate) fn action(sender: Entity, method: &'static str, initial: f32, repeat:
 
 /// A non-group `CreateEntity` + `Spawn` with a group spawn's ServerInit (an NPC's draws, loadout).
 pub fn create_spawned(world: &mut World, prefab: u32, pos: crate::math::Vec3) -> Option<Entity> {
-    spawn::create(world, prefab, pos, crate::spawn::quat::Quat::IDENTITY, false)
+    create::create(world, prefab, pos, crate::spawn::quat::Quat::IDENTITY, false)
 }
 

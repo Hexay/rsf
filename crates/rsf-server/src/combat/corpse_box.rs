@@ -72,6 +72,7 @@ impl CorpseBox {
             }),
             layer: self.layer,
             owner,
+            px: None,
         }
     }
 }

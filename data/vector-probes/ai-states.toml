@@ -1,7 +1,7 @@
 # Gen2 state bodies' prefab fields on a warm repro vanilla (`botfarm repro up --probes`): each
 # state entry with the fields rsf-ai's bodies read, for the (class, state) pairs data/ai/prefabs
 # lacks (Sleep, Chicken Idle, Bear Flee, Dead). Same state list as ai.toml's OnStateEnter, plus
-# the owner's prefab (the class). Merge: research/ai-handover.md § Prefab states.
+# the owner's prefab (the class). Merge: research/ai-handover.md § Tools.
 
 [[probe]]
 fn = "Rust.Ai.Gen2.FSMStateBase.OnStateEnter"

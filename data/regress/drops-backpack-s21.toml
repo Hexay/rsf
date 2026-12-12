@@ -21,11 +21,11 @@ console = false
 "window.sav" = "6359349bdf78c3c4625bda3070232d174416c917daae88b2ec934af1b6e27467"
 
 [expect]
-max_differ = 66
-max_unmapped = 6
+max_differ = 59
+max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 685
+max_state_diffs = 674
 absent = [
     "rpc server_requestwaterclear extra spawn generic_world @ spraylinedecal: -",
     "rpc swaphotbar missing destroy building_planner.entity @ -: -",
@@ -303,15 +303,22 @@ absent = [
     "rpc server_setspinbutton missing update @ minigun.entity: -",
     "ConsoleCommand extra destroy lock.key @ -: -",
     "rpc rpc_takelock missing destroy lock.key @ lock.key: player hurt: # type # health #.# [player #]",
+    "rpc milkcow extra update @ cow: -",
+    "ConsoleCommand missing destroy chicken.corpse @ -: -",
+    "ConsoleCommand missing destroy chicken.corpse @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_updatesplinedistance missing destroy chicken.corpse @ pooltable.mountable: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
+    "rpc server_startarming missing destroy chicken.corpse @ tincan.alarm.deployed: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing spawn homing_missile_launcher.entity @ -: -",
+    "rpc pickup missing spawn homing_missile_launcher.entity @ generic_world: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy spinner.wheel.deployed @ -: -",
-    "ConsoleCommand missing destroy chicken.corpse @ -: -",
-    "ConsoleCommand missing destroy chicken.corpse @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
-    "ConsoleCommand missing destroy pistol_revolver.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy spinner.wheel.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy spinner.wheel.deployed @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
+    "ConsoleCommand missing rpc rpc_triggeralarm @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack ReloadHack: Fractional reload not allowed (minigun.entity)",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -319,16 +326,13 @@ causes = [
     "ConsoleCommand missing rpc signalfromserverex @ -: Planner.StartDurationPlace: IsActiveItem",
     "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing spawn homing_missile_launcher.entity @ -: -",
     "rpc changeitemskin missing rpc signalfromserverex @ spraycan.weapon: -",
     "rpc changewallpaper missing rpc signalfromserverex @ spraycan.weapon: SprayCan.ChangeWallpaper: MaxDistance { max: #.#, check_parent: false }",
     "rpc doimmediatedemolish missing rpc signalfromserverex @ recycler_static: DismountPlayer: invalid dismount point, killing the player",
     "rpc itemcmd missing rpc signalfromserverex @ -: -",
     "rpc itemcmd missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc milkcow extra update @ cow: -",
     "rpc moveitem missing spawn pistol_revolver.entity @ -: -",
     "rpc onplayerreported missing rpc signalfromserverex @ -: SprayCan.ChangeWallpaper: MaxDistance { max: #.#, check_parent: false }",
-    "rpc pickup missing spawn homing_missile_launcher.entity @ generic_world: player hurt: #.# type # health #.# [player #]",
     "rpc pickuptimer missing rpc rpc_triggeralarm @ generic_world: -",
     "rpc rpc_lead missing rpc signalfromserverex @ cow: player hurt: # type # health #.# [player #]",
     "rpc rpc_lock missing rpc signalfromserverex @ lock.key: player hurt: # type # health #.# [player #]",
@@ -341,7 +345,6 @@ causes = [
     "rpc server_cancelinvitation missing rpc signalfromserverex @ clan_manager: -",
     "rpc server_openammo missing update @ catapult.entity: -",
     "rpc server_setentitycolour missing rpc signalfromserverex @ spraycan.weapon: -",
-    "rpc server_startarming missing destroy chicken.corpse @ tincan.alarm.deployed: -",
     "rpc server_startengine missing update @ chainsaw.entity: -",
     "rpc server_startpulling missing rpc signalfromserverex @ catapult.entity: player hurt: # type # health #.# [player #]",
     "rpc setmode missing destroy mobileinventory.entity @ microphonestand.deployed: player hurt: #.# type # health #.# [player #]",
@@ -364,4 +367,6 @@ accepted = [
     "unmapped 5->7, one cause back; differ 174->120 [fix-cmds] — let through: cause back: rpc doimmediatedemolish missing destroy 50cal.left.entity @ recycler_static: -",
     "parented mount pin: the PT boat seat rider is placed through the seat frame, not at the map origin; vanilla 50cal destroy churn master matched by accident — let through: cause back: ConsoleCommand missing destroy 50cal.left.entity @ -: DismountPlayer: invalid dismount point, killing the player; cause back: rpc doimmediatedemolish missing destroy 50cal.left.entity @ recycler_static: DismountPlayer: invalid dismount point, killing the player; cause back: rpc svswitch missing rpc signalfromserverex @ recycler_static: -",
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: state≠ 797>793",
+    "PopulateLoot spans in windows (37b7b4e5a): same 8 wrong containers, rolled from different calls (trash-pile contents) — let through: state≠ 714>685",
+    "differ 66 (was 65), unmapped 0 (was 6); pool seats map, exposing vanilla's 2 chicken-corpse destroys ours doesn't do; owner fix-snapqueue [fix-prewin-ents] — let through: differ 66>65",
 ]

@@ -12,13 +12,19 @@ use crate::nav::Npc;
 pub trait Bodies {
     /// `states.ContainsKey`.
     fn has(&self, s: AiState) -> bool;
+    /// port: BaseAIBrain+BasicAIState.CanEnter
     fn can_enter(&mut self, _s: AiState, _core: &Core, _h: &mut dyn Npc) -> bool {
         true
     }
-    fn can_leave(&mut self, _s: AiState, _core: &Core, _h: &mut dyn Npc) -> bool {
+    /// port: BaseAIBrain+BasicAIState.CanInterrupt
+    fn can_interrupt(&mut self, _s: AiState, _core: &Core, _h: &mut dyn Npc) -> bool {
         true
     }
-    /// `AgrresiveState`.
+    /// port: BaseAIBrain+BasicAIState.CanLeave
+    fn can_leave(&mut self, s: AiState, core: &Core, h: &mut dyn Npc) -> bool {
+        self.can_interrupt(s, core, h)
+    }
+    /// port: BaseAIBrain+BasicAIState.AgrresiveState
     fn aggressive(&self, s: AiState) -> bool;
     fn enter(&mut self, s: AiState, core: &mut Core, h: &mut dyn Npc);
     fn leave(&mut self, s: AiState, core: &mut Core, h: &mut dyn Npc);
@@ -31,13 +37,20 @@ pub trait Bodies {
 #[derive(Debug, Clone, Default)]
 pub struct Core {
     pub owner: u64,
+    /// port: BaseAIBrain.get_AIDesign
+    /// port: BaseAIBrain.set_AIDesign
     pub design: Design,
     /// `Events.Memory`.
     pub memory: Memory,
-    /// Container of `Events` (`Events.Init`): index into `design.containers`.
+    /// port: BaseAIBrain.get_Events — the container `Events.Init` loaded: index into `design.containers`.
+    /// port: BaseAIBrain.set_Events
     pub events_of: Option<usize>,
+    /// port: BaseAIBrain.get_CurrentState
+    /// port: BaseAIBrain.set_CurrentState
     pub current: Option<AiState>,
     pub current_container: i32,
+    /// port: BaseAIBrain.get_Age
+    /// port: BaseAIBrain.set_Age
     pub age: f32,
     pub last_think_time: f32,
     pub think_rate: f32,
@@ -47,6 +60,8 @@ pub struct Core {
     pub time_in_aggressive: f32,
     pub can_be_blinded: bool,
     pub unblind_time: f32,
+    /// port: BaseAIBrain.get_PathFinder
+    /// port: BaseAIBrain.set_PathFinder
     /// `PathFinder != null`: false while `LoadAIDesign` enters the default state (ScientistBrain
     /// assigns it after `base.InitializeAI`).
     pub path_finder: bool,
@@ -57,6 +72,13 @@ pub struct Core {
 }
 
 impl Core {
+    /// port: BaseAIBrain+BasicAIState.IsInState
+    /// port: BaseAIBrain+BasicAIState.get_StateType — states are keyed by it ([`AiState`]).
+    /// port: BaseAIBrain+BasicAIState.set_StateType
+    pub fn is_in_state(&self, s: AiState) -> bool {
+        self.current == Some(s)
+    }
+
     /// port: BaseAIBrain.Blinded
     pub fn blinded(&self, time: f32) -> bool {
         time < self.unblind_time
@@ -79,14 +101,15 @@ impl<B: Bodies> Brain<B> {
     /// `AIDesign.Load` resets every container's events (each Timer draws), then the default
     /// container's state is entered (its events reset again).
     pub fn load_design(&mut self, design: Design, h: &mut dyn Npc) {
-        self.core.design = design;
+        let available = std::mem::take(&mut self.core.design.available_states);
+        self.core.design = Design { available_states: available, ..design };
         let time = h.time();
         self.core.design.reset_all(time, &mut |a, b| h.range("TimerAIEvent.Reset", a, b));
-        let d = self.core.design.default_container;
-        if let Some(ci) = self.core.design.container(d)
+        if let Some(ci) = self.core.design.default_state_container()
             && let Some(s) = self.core.design.containers[ci].state
         {
-            self.switch_to_state(s, d, h);
+            let id = self.core.design.containers[ci].id;
+            self.switch_to_state(s, id, h);
         }
     }
 
@@ -99,7 +122,7 @@ impl<B: Bodies> Brain<B> {
     /// port: BaseAIBrain.Think
     /// `UseAIDesign` brains. Gotcha: `lastThinkTime` is written before the sleeping check, so a
     /// sleeping brain's next delta stays one rate.
-    // TODO: UpdateGroup (MaxGroupSize > 0 brains).
+    // TODO: call brain_life::update_group after senses_update (needs a Life + LifeHost here).
     pub fn think(&mut self, delta: f32, h: &mut dyn Npc) {
         self.core.last_think_time = h.time();
         if self.core.sleeping || self.core.disabled {
@@ -139,7 +162,7 @@ impl<B: Bodies> Brain<B> {
         }
     }
 
-    /// port: BaseAIBrain.SwitchToState
+    /// port: BaseAIBrain.SwitchToState(AIState,int)
     /// The AIState overload: the switch, then `OnStateChanged` when it happened.
     pub fn switch_to_state(&mut self, s: AiState, container: i32, h: &mut dyn Npc) -> bool {
         let ok = self.switch_state(s, container, h);
@@ -169,6 +192,7 @@ impl<B: Bodies> Brain<B> {
     }
 
     /// port: AIEvents.Init
+    /// port: BaseAIBrain.AddEvents
     /// Via `BaseAIBrain.AddEvents`: each event of the container is `Reset` (a Timer redraws), the
     /// owner goes to entity slot 4. Gotcha: an unknown container id throws in vanilla
     /// (`stateContainer.InputMemorySlot` on null) after the old state left.

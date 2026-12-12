@@ -22,17 +22,20 @@ use crate::loot::{CustomerInventory, LootInventory};
 use crate::sim::SimTime;
 use crate::vehicle::horse_inventory::HorseInventories;
 
-/// Jobs per frame without recorded ones. Vanilla's RunList stops after
+/// Jobs per frame without recorded ones, outside lockstep (`determinism::unbudgeted`: the whole
+/// list once). Vanilla's RunList stops after
 /// `server.foodSpoilingBudgetMs` (0.05 ms) of wall time; the captures' recorded jobs put that at
 /// 2–17 items a frame (median ~7). Gotcha: the per-item interval sets the f32 rounding of each
 /// deduction (PERSISTENCE.md § Disk form).
 pub const JOBS_PER_FRAME: usize = 7;
 
-/// `FoodSpoilingWorkQueue.lastUpdated` (`TimeSince` = `Time.time` then, never pruned), the
-/// round-robin `currentIndex`, the holder scan's cache and the uids vanilla's records pin.
+/// `FoodSpoilingWorkQueue.lastUpdated` (`TimeSince` = `Time.time` then, never pruned), its
+/// `workList` and round-robin `currentIndex`, the holder scan's cache and the uids vanilla's
+/// records pin.
 #[derive(Resource, Debug, Default)]
 pub struct SpoilQueue {
     last: FxHashMap<u64, f32>,
+    list: Vec<u64>,
     current: usize,
     ix: Index,
     pinned: Option<FxHashSet<u64>>,
@@ -62,6 +65,25 @@ pub fn window(current: &mut usize, n: usize, budget: usize) -> Vec<usize> {
     let take = budget.min(n);
     *current = (start + take) % n.max(1);
     (0..take).map(|i| (start + i) % n).collect()
+}
+
+/// `workList` (a ListHashSet: `Add` appends at `OnItemCreated`, `Remove` at `OnRemove` swap-removes)
+/// brought to the food the holders hold now: the gone swap-removed in list order, the new appended
+/// in uid order (`Net.sv.TakeUID` order is creation order). Never scan or archetype order.
+/// TODO(exact): a save's food goes in in uid order, vanilla's in load order (`Item.Load` → OnItemCreated).
+fn sync_list(list: &mut Vec<u64>, present: &FxHashSet<u64>) {
+    let mut i = 0;
+    while i < list.len() {
+        if present.contains(&list[i]) {
+            i += 1;
+        } else {
+            list.swap_remove(i);
+        }
+    }
+    let known: FxHashSet<u64> = list.iter().copied().collect();
+    let mut new: Vec<u64> = present.iter().copied().filter(|u| !known.contains(u)).collect();
+    new.sort_unstable();
+    list.extend(new);
 }
 
 /// port: ItemModFoodSpoiling.FoodSpoilingWorkQueue.RunJob — the seconds since the item's last
@@ -148,33 +170,25 @@ pub fn run(world: &mut World, budget: usize, recorded: Option<Recorded>) {
         s.uids.extend_from_slice(uids);
         s.holders.push((e, h, s.uids.len()));
     });
-    let own = food_world_items(world);
-    // The round robin runs over the holders' food, then the world items' own.
-    let held = s.uids.len();
-    let at = |i: usize| match i.checked_sub(held) {
-        Some(o) => own[o],
-        None => (s.holders[s.holders.partition_point(|h| h.2 <= i)].0, s.uids[i]),
-    };
-    let due: Vec<(Entity, u64)> = window(&mut q.current, held + own.len(), budget).into_iter().map(at).filter(|(_, u)| !pinned.contains(u)).collect();
-    q.pinned = recorded.is_some().then_some(pinned);
-    let own: Vec<(Entity, u64)> = own.into_iter().filter(|o| due.contains(o)).collect();
-    let mut hs: Vec<(Entity, Holder, Vec<u64>)> = Vec::new();
+    // Where each food item is (a uid held twice: the last holder scanned); `true`: a world item's own.
+    let mut at: FxHashMap<u64, (Entity, Holder, bool)> = FxHashMap::default();
     let mut start = 0;
     for &(e, h, end) in &s.holders {
-        let range = start..end;
+        for &u in &s.uids[start..end] {
+            at.insert(u, (e, h, false));
+        }
         start = end;
-        let owns = own.iter().any(|&(o, _)| o == e);
-        if !owns && !due.iter().any(|&(d, _)| d == e) {
-            continue;
-        }
-        let uids: Vec<u64> = s.uids[range].iter().copied().filter(|&u| due.contains(&(e, u))).collect();
-        if !uids.is_empty() || owns {
-            hs.push((e, h, uids));
-        }
     }
     q.scratch = s;
-    for (e, h, uids) in &hs {
-        let (e, uids, q) = (*e, &uids[..], &mut q);
+    at.extend(food_world_items(world).into_iter().map(|(e, u)| (u, (e, Holder::World, true))));
+    let present: FxHashSet<u64> = at.keys().copied().collect();
+    sync_list(&mut q.list, &present);
+    let due: Vec<u64> = window(&mut q.current, q.list.len(), budget).into_iter().map(|i| q.list[i]).filter(|u| !pinned.contains(u)).collect();
+    q.pinned = recorded.is_some().then_some(pinned);
+    // RunList's jobs in list order, one item each
+    for uid in due {
+        let (e, h, own) = at[&uid];
+        let (uids, q) = (&[uid][..], &mut q);
         let spoiled = match h {
             Holder::Loot => run_in::<LootInventory>(world, e, uids, q, now, |c| vec![&mut c.0]),
             Holder::Customer => run_in::<CustomerInventory>(world, e, uids, q, now, |c| vec![&mut c.0]),
@@ -182,15 +196,11 @@ pub fn run(world: &mut World, budget: usize, recorded: Option<Recorded>) {
             Holder::Horse => run_in::<HorseInventories>(world, e, uids, q, now, |c| vec![&mut c.0, &mut c.1]),
             Holder::Player => run_in::<PlayerInventory>(world, e, uids, q, now, |c| c.containers.0.iter_mut().collect()),
             Holder::Corpse => run_in::<PlayerCorpse>(world, e, uids, q, now, |c| c.containers.iter_mut().collect()),
-            Holder::World => run_world(world, e, uids, own.iter().any(|&(o, _)| o == e), q, now),
+            Holder::World if own => run_world(world, e, &[], true, q, now),
+            Holder::World => run_world(world, e, uids, false, q, now),
         };
         for (uid, itemid) in spoiled {
-            swap(world, e, *h, uid, itemid);
-        }
-    }
-    for &(e, _) in own.iter().filter(|(e, _)| !hs.iter().any(|(h, _, _)| h == e)) {
-        for (uid, itemid) in run_world(world, e, &[], true, &mut q, now) {
-            swap(world, e, Holder::World, uid, itemid);
+            swap(world, e, h, uid, itemid);
         }
     }
     *world.resource_mut::<SpoilQueue>() = q;

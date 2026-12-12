@@ -11,7 +11,7 @@ use rsf_proto::generated::protobuf::{ComputerStation as ProtoStation, Entity as 
 
 use super::cctv_view;
 use super::{Timer, timer};
-use crate::base::flags::{ON, RESERVED2, RESERVED8};
+use crate::base::flags::{ON, RESERVED2};
 use crate::deployable::ctx::{self, Args};
 use crate::entity::save::SaveInfo;
 use crate::entity::secondary as groups;
@@ -82,7 +82,7 @@ pub fn gather_static_cameras(world: &mut World, e: Entity) {
     let pos = crate::entity::bounds::position(world, e).unwrap_or_default();
     let found = crate::building::vis::entities(world, phys, pos, s.gather_radius, GATHER_MASK);
     for c in found {
-        let Some(id) = world.get::<super::cctv::Camera>(c).filter(|c| c.is_static).map(|c| c.identifier.clone()) else { continue };
+        let Some(id) = world.get::<super::cctv::Camera>(c).filter(|_| crate::emit::live::rc::is_static(world, c)).map(|c| c.identifier.clone()) else { continue };
         if !world.get::<Station>(e).is_some_and(|s| s.bookmarks.contains(&id)) {
             force_add_bookmark(world, e, &id);
         }
@@ -147,6 +147,7 @@ pub fn control_check(world: &mut World, e: Entity) {
     let cam = controlling(world, e);
     let ok = match (cam, mounted) {
         (Some(c), Some(p)) => {
+            // TODO(exact): vanilla's camera range check unverified; f32 length_squared, Mono's sqrMagnitude is wide.
             let near = (crate::entity::bounds::position(world, e).unwrap_or_default() - crate::entity::bounds::position(world, c).unwrap_or_default()).length_squared() < 1e8;
             cctv_view::can_control(world, c) && near && {
                 let g = world.get::<crate::entity::Networkable>(c).and_then(|n| n.group);
@@ -215,7 +216,7 @@ pub fn player_server_input(world: &mut World, player: Entity, seat: Entity) {
     link_io(world, seat);
     let io = world.get::<Station>(seat).map_or(0, |s| s.spawned_io);
     if let Some(io) = crate::building::vis::entity_of(world, io)
-        && !ctx::has(world, io, RESERVED8)
+        && !crate::emit::live::getters::io_is_powered(world, io)
     {
         crate::vehicle::dismount::dismount_all_players(world, seat);
     }
@@ -236,7 +237,7 @@ pub fn add_remote_voice_listeners(world: &mut World, to: &mut Vec<crate::net::Co
     for (seat, cam) in seats {
         let Some(c) = crate::vehicle::mount::mounted_on(world, seat).and_then(|p| world.get::<crate::entity::player::Player>(p)?.owner) else { continue };
         let Some(at) = crate::entity::bounds::position(world, cam) else { continue };
-        if (at - pos.into()).length_squared() <= range * range && !to.contains(&c) {
+        if crate::math::unity::sqr_magnitude(at - pos.into()) <= range * range && !to.contains(&c) {
             to.push(c);
         }
     }

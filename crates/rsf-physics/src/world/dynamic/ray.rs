@@ -18,7 +18,7 @@ impl DynamicSet {
         // Exit of the extent along the ray: the entry of the reversed ray from far away.
         let far = max.min(enter + extent.extent().length() + 1.0);
         let start = origin + dir * enter;
-        let ring = (inflate / CELL).ceil() as i32;
+        let ring = (inflate / CELL).ceil() as i32; // as-ok: our own grid
         let (mut cx, mut cz) = (cell_of(start.x), cell_of(start.z));
         let axis = |d: f32, p: f32, c: i32| -> (i32, f32, f32) {
             if d > 0.0 {
@@ -53,5 +53,15 @@ impl DynamicSet {
             }
         }
         self.resolve(ids, |_| true)
+    }
+
+    /// The body colliders a ray (`radius` 0) or sphere sweep from `dist` meets, in the dynamic pruner's
+    /// order (`Bodies::cast`); `hit` may shrink the distance.
+    pub(crate) fn cast_bodies(&self, origin: Vec3, dir: Vec3, dist: f32, radius: f32, mut hit: impl FnMut(DynamicHandle, &Collider, &mut f32)) {
+        self.bodies.cast(origin, dir, dist, radius, |index, d| {
+            if let Some((h, c)) = self.live(index as u32) {
+                hit(h, c, d);
+            }
+        });
     }
 }

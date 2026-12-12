@@ -4,12 +4,16 @@
 //! medical tools (`medical`). Design and deviations: docs/server/METABOLISM.md.
 
 pub mod attribute;
+pub mod attribute_port;
+pub mod env_convars_port;
 pub mod climate;
 pub mod consume;
+pub mod env_sync;
 pub mod environment;
 pub mod medical;
 pub mod offline;
 pub mod pins;
+pub mod player_core;
 pub mod radiation;
 pub mod rain_grace;
 mod recovery;
@@ -23,6 +27,7 @@ pub mod update;
 pub mod weather;
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 use rsf_proto::generated::protobuf::PlayerMetabolism as ProtoMetabolism;
 
 pub use attribute::{Attribute, Kind};
@@ -192,7 +197,7 @@ pub fn reset(world: &mut World, e: Entity) {
     let mut m = get_mut(world, e);
     m.reset();
     for (a, v) in m.all_mut().into_iter().zip(rolls) {
-        a.value = v.clamp(a.min, a.max);
+        a.value = v.mono_clamp(a.min, a.max);
     }
     m.needs_full_snapshot = true;
 }

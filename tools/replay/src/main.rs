@@ -18,13 +18,16 @@
 //! `--vectors <system>`: data/vector-probes/server/<system>.toml (`probes_vectors.rs`).
 //! Exit 0 when no life diverges, 1 otherwise, 2 on bad input.
 //! `replay regress pin|run …`: the pinned regression set (`regress/mod.rs`).
+//! `replay det run …`: a det regress entry's child (`det/mod.rs`).
 //! `replay statediff …`: end-of-window world-state diff of two saves (`statediff/mod.rs`).
 //! `replay randdiff …`: where two draw logs part (`randdiff/mod.rs`).
+//! `replay calldiff …`: the first call where vanilla's and ours' port-tagged calls part (`calldiff/mod.rs`).
 //! `replay sav near <file.sav> x z r`: saved entities near a point (`sav.rs`).
 //! `replay groups …`: one-sided entity sends, subscription steps and passes (`groups.rs`).
+//! `replay sendcounts <run dir>…`: per paired entity, message counts one side sends ≥3× the other (`sendcounts.rs`).
 //! `replay actions <report.json | dir>`: both sides' messages per action, with times (`actions.rs`).
 //! The default subcommand's flow: `run.rs`.
-//! `replay --build-info`: `{commit, dirty, profile}` as built (botfarm's binary archive).
+//! `replay --build-info`: `{commit, dirty, profile, lto}` as built (botfarm's binary archive).
 
 mod actions;
 mod aicmp;
@@ -34,11 +37,13 @@ mod align;
 mod allow;
 mod animals;
 mod bodies;
+mod calldiff;
 mod causes;
 mod chicken_ticks;
 mod clock_ticks;
 mod decay_ticks;
 mod decode;
+mod det;
 mod client;
 mod drive;
 mod draws;
@@ -56,8 +61,10 @@ mod joins;
 mod frames;
 mod group;
 mod group_invokes;
+mod group_spawns;
 mod hack_ticks;
 mod plant_ticks;
+mod presence_sends;
 mod idmap;
 mod impacts;
 mod item_tracks;
@@ -82,16 +89,21 @@ mod pins;
 mod plan;
 mod probe_bites;
 mod probe_carry;
+mod probe_fields;
 mod probe_resplit;
 mod probe_conveyor;
 mod regroups;
+mod rest_pins;
 mod sub_passes;
+mod warm_caches;
+mod player_state;
 mod probe_fire;
 mod probe_grid;
 mod probe_hurt;
 mod probe_held;
 mod probe_sinks;
 mod probe_metabolism;
+mod metab_cadence;
 mod probe_npc_hits;
 mod probe_npc_shots;
 mod probe_relations;
@@ -101,6 +113,7 @@ mod probes;
 mod probes_gen;
 mod probes_vectors;
 mod rand_bites;
+mod silent_bites;
 mod randdiff;
 mod regress;
 mod remap;
@@ -114,16 +127,21 @@ mod save_gap;
 mod spawndiff;
 mod saved;
 mod server;
+mod signal_pins;
 mod standing;
 mod statediff;
 mod sync_sends;
+mod tap_spawns;
 mod teams;
 mod terrain_gate;
 mod terrain_gate_fit;
 mod ticks;
 mod triage;
+mod upstream;
+mod ragdoll_tracks;
 mod vehicle_deaths;
 mod send_rounds;
+mod sendcounts;
 mod vehicle_speeds;
 mod vehicle_tracks;
 mod vehicles;
@@ -149,19 +167,22 @@ fn main() -> ExitCode {
         Some("regress") => return regress::main(args[1..].to_vec()),
         Some("statediff") => return statediff::main(&args[1..]),
         Some("randdiff") => return randdiff::main(&args[1..]),
+        Some("calldiff") => return calldiff::main(&args[1..]),
         Some("aicmp") => return aicmp::main(&args[1..]),
         Some("spawndiff") => return spawndiff::main(&args[1..]),
         Some("bootpins") => return bootpins::main(&args[1..]),
         Some("actions") => return actions::main(&args[1..]),
         Some("firstdiv") => return firstdiv::main(&args[1..]),
+        Some("det") => return det::main(&args[1..]),
         Some("joins") => return joins::main(&args[1..]),
         Some("groups") => return groups::main(&args[1..]),
+        Some("sendcounts") => return sendcounts::main(&args[1..]),
         Some(sub @ ("probes" | "watch")) => return decode::main(sub, &args[1..]),
         Some("vectors") => return rsf_vectors::cli::main(&args[1..]),
         Some("sav") => return sav::main(&args[1..]),
         Some("--build-info") => {
             let dirty = env!("RSF_GIT_DIRTY") == "true";
-            println!("{}", serde_json::json!({ "commit": env!("RSF_GIT_COMMIT"), "dirty": dirty, "profile": env!("RSF_BUILD_PROFILE") }));
+            println!("{}", serde_json::json!({ "commit": env!("RSF_GIT_COMMIT"), "dirty": dirty, "profile": env!("RSF_BUILD_PROFILE"), "lto": env!("RSF_BUILD_LTO") }));
             return ExitCode::SUCCESS;
         }
         _ => {}

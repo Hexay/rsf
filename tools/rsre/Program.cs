@@ -8,11 +8,13 @@ internal static class Program
         rsre diff <old-build> <new-build> [--type <prefix>] [--generated] [--list] [--out <dir>]
         rsre show <build> <key-substring> [--il] [--out <dir>]
         rsre xref <build> <query> [arg] [--json] [--out <dir>]
-        rsre ledger <build> [--since <old-build>] [--repo <path>] [--types] [--out <dir>]
+        rsre ledger <build> [--since <old-build>] [--repo <path>] [--types] [--report <path>] [--out <dir>]
         rsre surface <build> [--check] [--repo <path>] [--out <dir>]
         rsre packet <build> <system|Type.Method|all> [--systems <toml>] [--repo <path>] [--out <dir>]
         rsre census <build> <census.json> [--systems <toml>] [--repo <path>] [--out <dir>]
         rsre queue <build> [<system|Type.Method>] [--ready] [--top <n>] [--census <json>] [--systems <toml>] [--repo <path>]
+        rsre emit <build> [<Type.Method>…] [--crate <name>] [--to <dir>] [--bind <dir> --bind-type <ty>] [--ilast] [--repo <path>]
+        rsre steptrace <build> <Type::Method key> [--depth <n>] [--to <dir>]
         """;
 
     public static int Main(string[] args)
@@ -33,11 +35,13 @@ internal static class Program
                 "show" => Show.Run(Load(outRoot, opts.Positional(0)), opts.Positional(1), opts.Flag("--il")),
                 "xref" => XrefCommand.Run(Load(outRoot, opts.Positional(0)), opts),
                 "ledger" => Ledger.Run(Load(outRoot, opts.Positional(0)),
-                    opts.Value("--since") is { } old ? Load(outRoot, old) : null, repo, opts.Flag("--types")),
+                    opts.Value("--since") is { } old ? Load(outRoot, old) : null, repo, opts.Flag("--types"), opts.Value("--report")),
                 "surface" => Surface.SurfaceCommand.Run(Load(outRoot, opts.Positional(0)), repo, opts.Flag("--check")),
                 "packet" => Packet.PacketCommand.Run(Load(outRoot, opts.Positional(0)), Path.Combine(outRoot, opts.Positional(0)), repo, opts),
                 "census" => Packet.CensusCommand.Run(Load(outRoot, opts.Positional(0)), Path.Combine(outRoot, opts.Positional(0)), repo, opts),
                 "queue" => Packet.QueueCommand.Run(Load(outRoot, opts.Positional(0)), Path.Combine(outRoot, opts.Positional(0)), repo, opts),
+                "emit" => Emit.EmitCommand.Run(Load(outRoot, opts.Positional(0)), repo, opts),
+                "steptrace" => StepTrace.StepTraceCommand.Run(Load(outRoot, opts.Positional(0)), outRoot, opts),
                 _ => Fail(Usage),
             };
         }
@@ -83,7 +87,7 @@ internal sealed class Options
     }
 
     private static bool IsValued(string name) =>
-        name is "--build" or "--out" or "--ilspycmd" or "--type" or "--since" or "--repo" or "--systems" or "--census" or "--top";
+        name is "--build" or "--out" or "--ilspycmd" or "--type" or "--since" or "--repo" or "--systems" or "--census" or "--top" or "--report" or "--crate" or "--to" or "--bind" or "--bind-type" or "--depth";
 
     public string Positional(int i) => PositionalOrNull(i) ?? throw new ArgumentException("missing argument " + (i + 1));
     public string? PositionalOrNull(int i) => i < _positional.Count ? _positional[i] : null;

@@ -1,0 +1,68 @@
+note = "fix-recapture recap1 s11: 3 bots, botfarm gaps template (bigmap, fresh boot, probes.auto); tap with gather clock (update_frames_by_user) and sf/stt"
+source = "/srv/agents/work/rustframework/out/botfarm/recap1/s11"
+
+[replay]
+from_mark = "start-11"
+to_mark = "end-11"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+frame_grid = true
+
+[files]
+"probe.jsonl" = "1cfe6e4e5193c62f2bbbed665fbb4cbc23386c773101c3b1a8965c72789b2f5d"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "4ba0e33951ee5288e1d0a6e30910eccc048420febbe2507c864737fbf74594e7"
+"tap.jsonl" = "5af4c456bdd07ad14ff0e291f546d59f0742d3f193365dd99e045fa6ce2d940d"
+"vanilla.log" = "8ba1cafb5f037a264920d34c5056d589f3385e0078e23688022c06c7e1eff236"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "9f26ee18039a7b8c0ef2a0326f8d6477297ac29356e40e8df943535727a29b4d"
+"window.end.sav" = "81f646140438d4e1266f8a9254c9939312e4be48095c45f86e1ee172d3e9d049"
+"window.navmesh" = "257428352b4ed42963b5acc500f3d1b41cf868624db719eabfce54568b1c194f"
+"window.sav" = "664e05e47162eec02e25d1511d494048739529ca596f914b72b5c64b8b374d01"
+
+[expect]
+max_differ = 28
+max_unmapped = 4
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 226
+absent = [
+    "ConsoleCommand missing destroy chickencoop.deployed @ -: -",
+    "ConsoleCommand missing destroy chickencoop.deployed @ -: RPC_StartClimb: not mounted",
+    "rpc rpc_startclimb missing destroy chickencoop.deployed @ -: RPC_StartClimb: not mounted",
+    "ConsoleCommand extra destroy metalshield.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc broadcastsignalfromclient missing update @ cassetterecorder.weapon: -",
+]
+causes = [
+    "ConsoleCommand extra destroy mobileinventory.entity @ -: -",
+    "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc signalfromserverex @ -: Door.DoSimpleUpgrade: IsVisible(#.#)",
+    "ConsoleCommand missing destroy dartboard.mountable @ -: -",
+    "ConsoleCommand missing rpc cl_updatenearest @ -: -",
+    "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
+    "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc doimmediatedemolish extra console gametip.showtoast_translated @ wall.frame.shopfront.metal: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
+    "rpc onfeedbackreport extra destroy mobileinventory.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc playerattack missing update @ player: player hurt: # type # health #.# [player #]",
+    "rpc reqlighttoggleentity missing rpc updateditemcontainer @ -: -",
+    "rpc rpc_openloot extra destroy mobileinventory.entity @ wall.frame.shopfront.metal: -",
+    "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "rpc server_setenginestatus missing rpc updateditemcontainer @ jackhammer.entity: AntiHack ReloadHack: Fractional reload not allowed (paintballgun.entity)",
+    "rpc serversetfireworkdesign missing update @ mortarpattern: -",
+    "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ metalshield.entity: -",
+    "rpc startopendesigner missing rpc opendesigner @ mortarpattern: -",
+    "rpc sv_requestfile missing rpc updateditemcontainer @ chainsaw.entity: -",
+    "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: player hurt: # type # health #.# [player #]",
+]
+accepted = ["DeployedRecorder.DoStick port: thrown recorders now stick/parent; paired recorders expose their other field diffs, gather8-gaps' 36105 lands on woodbox 32805 vs vanilla's terrain (flight contact) — let through: unmapped 4>0"]

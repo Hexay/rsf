@@ -7,6 +7,7 @@ use bevy_ecs::prelude::*;
 use bytes::Bytes;
 use rsf_net::{DestroyMode, EntityDestroy, GroupDestroy, GroupEnter, GroupLeave};
 
+use super::net_queue::NetworkQueue;
 use super::tiles::push_unique;
 use super::visibility::VisibilityGrid;
 use super::{NetId, Networkable};
@@ -48,6 +49,17 @@ impl Groups {
         push_unique(self.members.entry(group).or_default(), id);
     }
 
+    /// `id` to just before (or after) `anchor` when on its other side: a pinned slot order vanilla
+    /// reached through leaves a replay doesn't carry (`npc::AheadOfParent`).
+    pub fn move_next_to(&mut self, group: u32, id: NetId, anchor: NetId, before: bool) {
+        let Some(v) = self.members.get_mut(&group) else { return };
+        let (Some(i), Some(a)) = (v.iter().position(|&m| m == id), v.iter().position(|&m| m == anchor)) else { return };
+        if (i > a) == before {
+            let m = v.remove(i);
+            v.insert(a, m);
+        }
+    }
+
     /// port: Network.Visibility.Group.Leave (`networkables` is a ListHashSet)
     #[crate::probe::hit]
     pub fn leave(&mut self, group: u32, id: NetId) {
@@ -72,7 +84,7 @@ impl Groups {
     }
 }
 
-/// port: ListHashSet.Remove — the last element takes the removed one's place.
+/// port: ListHashSet.Remove(T) — the last element takes the removed one's place.
 #[crate::probe::hit]
 pub fn list_hash_set_remove<T: PartialEq>(v: &mut Vec<T>, x: T) {
     if let Some(i) = v.iter().position(|y| *y == x) {
@@ -97,15 +109,18 @@ pub struct Subscriber {
     pub subscribed: Vec<u32>,
     /// `Networkable.updateSubscriptions`.
     pub update: bool,
-    /// `BasePlayer.SnapshotQueue`: entities still to send, no duplicates.
-    pub snapshot_queue: Vec<NetId>,
+    /// `BasePlayer.SnapshotQueue`: entities still to send.
+    pub snapshot_queue: NetworkQueue,
     /// `BasePlayer.networkQueue[Update]`: `SendNetworkUpdate`s waiting for this player's next
-    /// update (`entity::admission`), no duplicates.
-    pub update_queue: Vec<NetId>,
+    /// update (`entity::admission`).
+    pub update_queue: NetworkQueue,
     /// `connection.validate.entityUpdates`: the `Entities` ordering counter.
     pub entity_updates: u32,
     /// `BasePlayer.lastSubscriptionTick`, seconds.
     pub last_subscription_tick: f32,
+    /// When (sim time) this player's last `SendEntityUpdates` ran and what it sent
+    /// (`animal::puppet::step`).
+    pub flushed: Option<(std::time::Duration, Vec<Entity>)>,
 }
 
 impl Subscriber {
@@ -114,17 +129,18 @@ impl Subscriber {
             conn,
             subscribed: Vec::new(),
             update: true,
-            snapshot_queue: Vec::new(),
-            update_queue: Vec::new(),
+            snapshot_queue: NetworkQueue::default(),
+            update_queue: NetworkQueue::default(),
             entity_updates: 0,
             last_subscription_tick: f32::NEG_INFINITY,
+            flushed: None,
         }
     }
 
     /// port: BasePlayer.SendSnapshots (one entity)
     #[crate::probe::hit]
     pub fn queue(&mut self, id: NetId) {
-        push_unique(&mut self.snapshot_queue, id);
+        self.snapshot_queue.add(id);
     }
 }
 
@@ -153,6 +169,12 @@ pub fn set_global_broadcast_in(world: &mut World, e: Entity, group: u32) {
 /// get it queued and viewers that lose sight get `EntityDestroy`.
 #[crate::probe::hit]
 pub fn switch_group(world: &mut World, e: Entity, new: u32) -> bool {
+    switch_group_then(world, e, new, |_| {})
+}
+
+/// [`switch_group`] with `on_change` (`handler.OnNetworkGroupChange`: children following) run
+/// after the join and before the viewers' transition.
+pub fn switch_group_then(world: &mut World, e: Entity, new: u32, on_change: impl FnOnce(&mut World)) -> bool {
     let Some(net) = world.get::<Networkable>(e) else {
         return false;
     };
@@ -172,6 +194,7 @@ pub fn switch_group(world: &mut World, e: Entity, new: u32) -> bool {
     }
     super::net_cache::invalidate(world, e);
     on_subscription_change(world, e);
+    on_change(world);
     let (entered, left) = {
         let g = world.resource::<Groups>();
         match old {
@@ -246,6 +269,7 @@ pub fn enter_visibility(world: &mut World, e: Entity, group: u32) {
         return;
     };
     let conn = sub.conn;
+    // TODO(exact): same-frame order of boot-spawned children (catapult seat/ammo_storage, clocks3-loot-w8) is their join order, which follows bevy table order; matches vanilla by luck (fix-snapqueue, det scenario)
     for id in members {
         sub.queue(id);
     }
@@ -261,14 +285,15 @@ pub fn leave_visibility(outbox: &mut Outbox, conn: ConnId, group: u32) {
     outbox.send_payload(conn, &GroupDestroy(group), SendInfo::RELIABLE);
 }
 
-/// port: BaseNetworkable.OnNetworkSubscribersEnter (QueueUpdate for one viewer)
+/// port: BaseNetworkable.OnNetworkSubscribersEnter (one viewer) — `QueueUpdate(NetworkQueue.Update)`:
+/// the update queue, not the SnapshotQueue.
 #[crate::probe::hit]
 pub fn queue_for(world: &mut World, conn: ConnId, id: NetId) {
     let Some(&viewer) = world.resource::<SubscriberIndex>().0.get(&conn) else {
         return;
     };
     if let Some(mut sub) = world.get_mut::<Subscriber>(viewer) {
-        sub.queue(id);
+        sub.update_queue.add(id);
     }
 }
 

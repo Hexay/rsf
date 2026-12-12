@@ -13,7 +13,6 @@ use crate::entity::held::{Held, owner_player};
 use crate::entity::invoke::{Invoke, cancel, schedule};
 use crate::entity::rpc_server::RpcError;
 use crate::entity::{NetworkDirty, Networkable};
-use crate::sim::SimTime;
 use crate::truth::Prefabs;
 use crate::truth::chainsaw::ChainsawFields;
 
@@ -157,7 +156,7 @@ pub fn burn(remainder: f32, firing_time: f32) -> (i32, f32) {
     if rest < 1.0 {
         return (0, rest);
     }
-    let mut n = rest.floor() as i32;
+    let mut n = crate::math::mathf::floor_to_int(rest);
     rest -= n as f32;
     if rest >= 1.0 {
         n += 1;
@@ -232,7 +231,7 @@ pub fn on_rpc(world: &mut World, w: Entity, msg: &RpcMessage) -> Result<(), RpcE
 /// port: Chainsaw.OnReceivedSignalServer — a client `Reload` signal opens `DoReload`'s window.
 #[crate::probe::hit]
 pub fn on_received_signal_server(world: &mut World, w: Entity, signal: i32) {
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::determinism::start::time(world);
     if signal == SIGNAL_RELOAD
         && let Some(mut s) = world.get_mut::<Chainsaw>(w)
     {

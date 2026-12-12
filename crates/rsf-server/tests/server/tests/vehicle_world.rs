@@ -162,7 +162,12 @@ fn vehicles_match_vanilla() {
         }
     }
     let ran = executed(&log);
-    let spawns: HashMap<String, u32> = ran.iter().filter(|(_, (_, id))| id.is_some()).filter_map(|(f, (cmd, _))| Some((cmd.split_whitespace().nth(1)?.to_owned(), *f))).collect();
+    // a spawn's frame, or an `rsf.tag`'s (a vendor's bought boat): its pins backfill from there
+    let spawns: HashMap<String, u32> = ran
+        .iter()
+        .filter(|(_, (cmd, id))| id.is_some() || cmd.starts_with("rsf.tag "))
+        .filter_map(|(f, (cmd, _))| Some((cmd.split_whitespace().nth(1)?.to_owned(), *f)))
+        .collect();
     backfill_first_dump(&mut flag_pins, &spawns);
     let vtags: HashMap<u64, String> = ran.into_iter().filter_map(|(_, (cmd, id))| Some((id?, cmd.split_whitespace().nth(1)?.to_owned()))).collect();
     let dir = std::path::Path::new(&path).parent().unwrap();

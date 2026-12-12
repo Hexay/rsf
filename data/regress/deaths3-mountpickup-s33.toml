@@ -24,11 +24,11 @@ frame_grid = true
 "window.sav" = "36bac9277e56d82950126884973011c7c01a15de8edb55350a273b8fb05dd9b8"
 
 [expect]
-max_differ = 38
+max_differ = 33
 max_unmapped = 2
 max_kicked = 0
-max_unequal_probes = 1446
-max_state_diffs = 85
+max_unequal_probes = 365
+max_state_diffs = 73
 absent = [
     "ConsoleCommand missing destroy mortar.entity @ -: -",
     "ConsoleCommand missing destroy mortar.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -45,17 +45,21 @@ absent = [
     "rpc rpc_wantsmount extra rpc client_receiveaimdir @ mortar.entity: -",
     'ConsoleCommand extra destroy @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-]
-causes = [
+    "rpc rpc_lead extra update @ calfmale: Rust.Ai.Gen#.LivestockAnimal.RPC_Lead: MaxDistance { max: #.#, check_parent: false }",
+    "ConsoleCommand extra rpc signalfromserverex @ -: RPC_WantsMount: seat taken",
+    "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    'ConsoleCommand missing destroy @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    'rpc doplace missing destroy @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy player @ -: player hurt: # type # health # [player #]",
+]
+causes = [
     "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: -",
-    "ConsoleCommand extra rpc signalfromserverex @ -: RPC_WantsMount: seat taken",
+    "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra rpc updatehackprogress @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
-    'ConsoleCommand missing destroy @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "ConsoleCommand missing destroy bandage.entity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing effect fleshbloodimpact @ -: -",
     "ConsoleCommand missing rpc addui @ -: -",
@@ -66,7 +70,6 @@ causes = [
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient extra rpc signalfromserverex @ mortar.entity: player hurt: # type # health # [player #]",
-    'rpc doplace missing destroy @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc itemcmd extra rpc client_receiveteaminfo @ -: -",
     "rpc onprojectileupdate extra rpc signalfromserverex @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc paste missing spawn 50cal.single.entity @ copy_paste: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
@@ -75,7 +78,6 @@ causes = [
     "rpc reqlighttoggle missing rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
     "rpc requestjoingesture missing update @ player: player hurt: # type # health #.# [player #]",
     "rpc requestlightfuse missing effect fleshbloodimpact @ mortar.entity: -",
-    "rpc rpc_lead extra update @ calfmale: Rust.Ai.Gen#.LivestockAnimal.RPC_Lead: MaxDistance { max: #.#, check_parent: false }",
     "rpc server_adminupdateidentifier extra rpc signalfromserverex @ 1module_taxi: ClanManager.Server_GetInvitations: CallsPerSecond(#)",
     "rpc server_getinvitations extra rpc signalfromserverex @ clan_manager: ClanManager.Server_GetInvitations: CallsPerSecond(#)",
     "rpc server_getlogs missing effect metal1 @ clan_manager: -",

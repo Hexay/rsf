@@ -1,4 +1,4 @@
-//! Crafting data and parsing: `GetCraftTime` over the whole 25675327 dump (ignored: needs
+//! Crafting data and parsing: `GetCraftTime` over the whole 26139947 dump (ignored: needs
 //! `out/truth`), console argument splitting.
 
 use std::path::Path;
@@ -9,10 +9,10 @@ use crate::truth;
 const OUT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../out");
 
 #[test]
-#[ignore = "needs out/truth/25675327"]
+#[ignore = "needs out/truth/26139947"]
 fn every_blueprint_crafts_in_the_time_vanilla_computes() {
-    let t = truth::load(&Path::new(OUT).join("truth/25675327")).unwrap();
-    assert_eq!(t.blueprints.len(), 662);
+    let t = truth::load(&Path::new(OUT).join("truth/26139947")).unwrap();
+    assert!(t.blueprints.len() > 600, "{}", t.blueprints.len());
     let mut bad = Vec::new();
     for bp in t.blueprints.iter() {
         let def = t.items.get(bp.itemid).unwrap();

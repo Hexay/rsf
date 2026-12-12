@@ -3,6 +3,7 @@
 //! `deployable/quarry/` owns the entities and children; docs/server/GATHER.md § Quarries.
 
 mod deposit;
+pub mod manager_port;
 mod process;
 pub mod survey;
 

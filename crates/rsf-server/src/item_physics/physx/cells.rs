@@ -1,105 +1,124 @@
-//! The static scene, loaded lazily: the terrain and world-generation meshes at once, map
-//! placements per 32 m cell around each body, entity colliders in loaded cells kept in step with
-//! their entities. Insertion order does not change a single body's result (research/physx-spike.md
-//! § Mapping 5); parts on layers a dropped item ignores are left out: Unity suppresses those pairs,
-//! so they neither touch nor count towards sleep (§ Sleep rule).
+//! The static scene: the terrain, world-generation meshes and every map placement at boot in map
+//! order, as vanilla creates its statics (RigidSim IDs, docs/physics/PHYSICS.md); entity colliders
+//! (`entity_actors`); saved bodies only in the 32 m cells around each body.
+//! Parts on layers a dropped item ignores are left out: Unity suppresses those pairs, so they
+//! neither touch nor count towards sleep (research/physx-spike.md § Sleep rule).
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::sync::Arc;
 
+use bevy_ecs::entity::EntityHashMap;
 use bevy_ecs::prelude::*;
-use rsf_physics::library::ColliderLibrary;
+use rsf_physics::library::{ColliderLibrary, PlacedPart};
 use rsf_physics::{Quat, Vec3};
-use rsf_physx::dropped::{DROPPED_LAYER, MATRIX_26139947, static_actor};
+use rsf_physx::dropped::{DROPPED_LAYER, static_actor, trigger_actor};
 
+use super::entity_actors::Placed;
 use super::{PhysxBody, Scene};
-use crate::entity::colliders::EntityColliders;
-use crate::entity::{Networkable, Transform};
+use crate::entity::Transform;
 
 const CELL: f32 = 32.0;
 const TERRAIN_LAYER: u8 = 23;
 
 type Cell = (i32, i32);
 
-struct Placement {
-    id: u32,
-    pos: Vec3,
-    rot: Quat,
-    scale: Vec3,
-}
-
-/// An entity's placed position, rotation (euler) and actors by part index.
-type Placed = (Vec3, Vec3, Vec<(usize, u32)>);
-
 pub struct Cells {
-    library: Arc<ColliderLibrary>,
-    placements: Vec<Placement>,
-    /// Cell → (placement, part) whose bounds touch it.
-    index: HashMap<Cell, Vec<(u32, u32)>>,
+    pub(super) library: Arc<ColliderLibrary>,
+    /// Cells around bodies: where saved bodies join.
     loaded_cells: HashSet<Cell>,
-    loaded: HashSet<(u32, u32)>,
-    /// Entity → the transform its actors were placed at, and the actors by part index.
-    entities: HashMap<Entity, Placed>,
+    pub(super) entities: EntityHashMap<Placed>,
+    /// `sync_entities` has run once (the boot save's colliders exist).
+    pub(super) synced: bool,
     /// Entity prefabs with a part PhysX refused (warned once).
-    failed: HashSet<u32>,
+    pub(super) failed: HashSet<u32>,
+    /// The layers a dropped item collides with (its row of the layer matrix).
+    pub(super) dropped_row: u32,
+    /// Map-nested entities (placement prefab, entity, its statics) in map order, until a save load
+    /// releases the paired ones (`entity_actors`).
+    pub(super) map_entities: Vec<(u32, rsf_physics::library::NestedEntity, Vec<u32>)>,
 }
 
-fn keeps(layer: u8) -> bool {
-    layer != TERRAIN_LAYER && MATRIX_26139947[DROPPED_LAYER as usize] & (1 << layer) != 0
+pub(super) fn keeps(dropped_row: u32, layer: u8) -> bool {
+    layer != TERRAIN_LAYER && dropped_row & (1 << layer) != 0
+}
+
+/// `pp`'s actor when kept: a trigger (`trigger_actor`) or a solid static.
+pub(super) fn part_actor(dropped_row: u32, pp: &PlacedPart, trigger: bool) -> Option<rsf_physx::statics::StaticActor> {
+    if !keeps(dropped_row, pp.part.layer) {
+        return None;
+    }
+    if trigger { trigger_actor(pp) } else { Some(static_actor(pp, String::new())) }
+}
+
+/// Prefab `prefab`'s solid and trigger (`true`) parts, placed, in creation order: one index space.
+pub(super) fn placed_all(library: &ColliderLibrary, prefab: u32, pos: Vec3, q: Quat, scale: Vec3) -> Vec<(PlacedPart<'_>, bool)> {
+    let mut solids: Vec<Option<PlacedPart<'_>>> = library.placed_parts(prefab, pos, q, scale).into_iter().map(Some).collect();
+    let mut triggers: Vec<Option<PlacedPart<'_>>> = library.placed_triggers(prefab, pos, q, scale).into_iter().map(Some).collect();
+    library
+        .creation_order(prefab)
+        .into_iter()
+        .filter_map(|(t, k)| {
+            let list = if t { &mut triggers } else { &mut solids };
+            list.get_mut(k as usize).and_then(Option::take).map(|pp| (pp, t))
+        })
+        .collect()
 }
 
 fn cell_of(x: f32, z: f32) -> Cell {
+    // as-ok: our own broadphase cells over finite world coords
     ((x / CELL).floor() as i32, (z / CELL).floor() as i32)
 }
 
 impl Cells {
-    /// Adds the terrain and this map's world-generation meshes; indexes the map placements.
-    pub fn new(map: &rsf_map::Map, library: Arc<ColliderLibrary>, px: &mut rsf_physx::World) -> Result<Cells, String> {
+    /// Adds the terrain, this map's world-generation meshes and its placements' kept parts.
+    pub fn new(map: &rsf_map::Map, library: Arc<ColliderLibrary>, px: &mut rsf_physx::World, collides: &crate::truth::layers::Matrix) -> Result<Cells, String> {
+        let row = collides[DROPPED_LAYER as usize];
         let t = rsf_physx::statics::terrain(map, rsf_physx::statics::TerrainOpts::default())?;
         px.add_static(t.pose, &[t.shape()])?;
         let key = rsf_physics::library::map_key(map);
-        for pp in library.placed_world(key).iter().filter(|pp| keeps(pp.part.layer)) {
+        let mut map_entities = Vec::new();
+        for pp in library.placed_world(key).iter().filter(|pp| keeps(row, pp.part.layer)) {
             let a = static_actor(pp, String::new());
             px.add_static(a.pose, &[a.shape()])?;
         }
-        let mut placements = Vec::new();
-        let mut index: HashMap<Cell, Vec<(u32, u32)>> = HashMap::new();
         for (i, p) in rsf_physics::map_placements(map, &library).0.into_iter().enumerate() {
-            let (pos, rot, scale) = (p.position, p.rotation, p.scale);
-            for (k, pp) in library.placed_parts(p.id, pos, rot, scale).iter().enumerate() {
-                if !keeps(pp.part.layer) || !p.keeps(k) {
+            let parts = library.placed_parts(p.id, p.position, p.rotation, p.scale);
+            let triggers = library.placed_triggers(p.id, p.position, p.rotation, p.scale);
+            let (mut ids, mut tids) = (vec![None; parts.len()], vec![None; triggers.len()]);
+            // BiomeVisuals: the asset's variant spawns with the prefab, the pick wakes after
+            let created = |list: &[u32], swapped: &[u32], k: usize| list.binary_search(&(k as u32)).is_err() || swapped.binary_search(&(k as u32)).is_ok();
+            for (trigger, k) in library.creation_order(p.id) {
+                let k = k as usize;
+                if trigger {
+                    let Some(pp) = triggers.get(k).filter(|_| created(&p.gone.triggers, &p.swapped.triggers, k)) else { continue };
+                    if let Some(a) = part_actor(row, pp, true) {
+                        tids[k] = px.add_static(a.pose, &[a.shape()]).ok();
+                    }
                     continue;
                 }
-                let b = pp.geom.aabb();
-                let (lo, hi) = (cell_of(b.min.x, b.min.z), cell_of(b.max.x, b.max.z));
-                for cx in lo.0..=hi.0 {
-                    for cz in lo.1..=hi.1 {
-                        index.entry((cx, cz)).or_default().push((i as u32, k as u32));
-                    }
+                let Some(pp) = parts.get(k).filter(|pp| keeps(row, pp.part.layer) && created(&p.gone.solids, &p.swapped.solids, k)) else { continue };
+                let a = static_actor(pp, String::new());
+                match px.add_static(a.pose, &[a.shape()]) {
+                    Ok(id) => ids[k] = Some(id),
+                    Err(e) => tracing::warn!("physx: placement {i} part {k}: {e}"),
                 }
             }
-            placements.push(Placement { id: p.id, pos, rot, scale });
-        }
-        Ok(Cells { library, placements, index, loaded_cells: HashSet::new(), loaded: HashSet::new(), entities: HashMap::new(), failed: HashSet::new() })
-    }
-
-    fn load(&mut self, cell: Cell, px: &mut rsf_physx::World) {
-        if !self.loaded_cells.insert(cell) {
-            return;
-        }
-        for &(i, k) in self.index.get(&cell).map_or(&[][..], Vec::as_slice) {
-            if !self.loaded.insert((i, k)) {
-                continue;
-            }
-            let p = &self.placements[i as usize];
-            let parts = self.library.placed_parts(p.id, p.pos, p.rot, p.scale);
-            if let Some(pp) = parts.get(k as usize) {
+            for pp in library.placed_variants(p.id, &p.woken, p.position, p.rotation, p.scale).iter().filter(|pp| keeps(row, pp.part.layer)) {
                 let a = static_actor(pp, String::new());
                 if let Err(e) = px.add_static(a.pose, &[a.shape()]) {
-                    tracing::warn!("physx: placement {i} part {k}: {e}");
+                    tracing::warn!("physx: placement {i} biome variant part: {e}");
                 }
             }
+            for (list, swapped) in [(&mut ids, &p.swapped.solids), (&mut tids, &p.swapped.triggers)] {
+                swapped.iter().filter_map(|&k| list.get_mut(k as usize)?.take()).for_each(|id| px.remove_static(id));
+            }
+            for n in library.nested_entities(p.id, p.position, p.rotation, p.scale) {
+                let solid = n.parts.iter().filter_map(|&k| ids.get(k as usize).copied().flatten());
+                let own = solid.chain(n.triggers.iter().filter_map(|&k| tids.get(k as usize).copied().flatten())).collect();
+                map_entities.push((p.id, n, own));
+            }
         }
+        Ok(Cells { library, loaded_cells: HashSet::new(), entities: EntityHashMap::default(), synced: false, failed: HashSet::new(), dropped_row: row, map_entities })
     }
 
     pub fn is_loaded(&self, p: Vec3) -> bool {
@@ -109,84 +128,22 @@ impl Cells {
     pub fn library(&self) -> &ColliderLibrary {
         &self.library
     }
-
-    /// `e`'s colliders at its new transform: each actor's `setGlobalPose`, as Unity syncs a moved
-    /// static collider (no wake), when the same parts are placed; else rebuilt.
-    fn place(&mut self, px: &mut rsf_physx::World, e: Entity, (prefab, pos, rot): (u32, Vec3, Vec3), (q, scale): (Quat, Vec3)) {
-        let parts = self.library.placed_parts(prefab, pos, q, scale);
-        if let Some(old) = self.entities.get_mut(&e)
-            && old.2.iter().all(|&(k, _)| parts.get(k).is_some_and(|pp| keeps(pp.part.layer)))
-        {
-            for &(k, id) in &old.2 {
-                px.set_static_pose(id, rsf_physx::statics::pose(&parts[k]));
-            }
-            (old.0, old.1) = (pos, rot);
-            return;
-        }
-        if let Some((_, _, ids)) = self.entities.remove(&e) {
-            ids.into_iter().for_each(|(_, id)| px.remove_static(id));
-        }
-        let mut ids = Vec::new();
-        for (k, pp) in parts.iter().enumerate().filter(|(_, pp)| keeps(pp.part.layer)) {
-            let a = static_actor(pp, String::new());
-            match px.add_static(a.pose, &[a.shape()]) {
-                Ok(id) => ids.push((k, id)),
-                Err(err) if self.failed.insert(prefab) => tracing::warn!("physx: entity prefab {prefab} at {pos:?}, part {:?}: {err}", pp.geom.aabb()),
-                Err(_) => {}
-            }
-        }
-        tracing::debug!(target: "physx_trace", "entity {e:?} prefab {prefab} at {pos:?} rot {rot:?}: {} statics", ids.len());
-        self.entities.insert(e, (pos, rot, ids));
-    }
 }
 
-/// The 3×3 cells around every body (pending ones included).
+/// Marks the 3×3 cells around every body (pending ones included) loaded for saved bodies.
 pub fn load_around_bodies(world: &mut World) {
     let mut q = world.query_filtered::<&Transform, With<PhysxBody>>();
-    let cells: Vec<Cell> = q.iter(world).map(|t| cell_of(t.position.x, t.position.z)).collect();
+    let mut cells: Vec<Cell> = q.iter(world).map(|t| cell_of(t.position.x, t.position.z)).collect();
+    cells.extend(super::cars::positions(world).into_iter().chain(super::rides::positions(world)).map(|p| cell_of(p.x, p.z)));
     let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
-    let Scene { world: px, cells: c, .. } = &mut *s;
     for (cx, cz) in cells {
         for dx in -1..=1 {
             for dz in -1..=1 {
-                c.load((cx + dx, cz + dz), px);
+                // a body flung to ±inf saturates its cell: neighbours past i32 hold nothing
+                if let (Some(x), Some(z)) = (cx.checked_add(dx), cz.checked_add(dz)) {
+                    s.cells.loaded_cells.insert((x, z));
+                }
             }
-        }
-    }
-}
-
-/// Entity colliders (`EntityColliders`) in loaded cells as statics: added, moved, removed with
-/// their entities. Bodies' own entities are skipped.
-pub fn sync_entities(world: &mut World) {
-    // a sphere body (`ItemBody`: a crate, a fireball) is a Rigidbody in vanilla, never a static
-    let mut q = world.query_filtered::<(Entity, &Networkable, &Transform), (With<EntityColliders>, Without<PhysxBody>, Without<crate::item_physics::ItemBody>)>();
-    let mut seen: Vec<(Entity, u32, Vec3, Vec3)> = q.iter(world).map(|(e, n, t)| (e, n.prefab_id, t.position.into(), t.rotation.into())).collect();
-    let mut extra = Vec::with_capacity(seen.len());
-    for s in &mut seen {
-        let (pos, q) = crate::entity::child_colliders::pose(world, s.0);
-        if world.get::<crate::entity::child_colliders::BodyChild>(s.0).is_some() {
-            // a body child's Transform is parent-local: key it by its world pose
-            (s.2, s.3) = (pos, rsf_physics::v3(q.x, q.y, q.z));
-        }
-        extra.push((q, crate::entity::bounds::scale_of(world, s.0)));
-    }
-    let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
-    let Scene { world: px, cells: c, .. } = &mut *s;
-    let mut alive = HashSet::new();
-    for ((e, prefab, pos, rot), (q, scale)) in seen.into_iter().zip(extra) {
-        if !c.is_loaded(pos) {
-            continue;
-        }
-        alive.insert(e);
-        if c.entities.get(&e).is_some_and(|(p, r, _)| *p == pos && *r == rot) {
-            continue;
-        }
-        c.place(px, e, (prefab, pos, rot), (q, scale));
-    }
-    let gone: Vec<Entity> = c.entities.keys().filter(|e| !alive.contains(e)).copied().collect();
-    for e in gone {
-        if let Some((_, _, ids)) = c.entities.remove(&e) {
-            ids.into_iter().for_each(|(_, id)| px.remove_static(id));
         }
     }
 }

@@ -21,6 +21,7 @@ pub mod container_io;
 pub mod debris;
 pub mod door_boxes;
 pub mod door_clips;
+pub mod instruments;
 pub mod fields;
 pub mod tree_fields;
 pub mod repair_fields;
@@ -28,6 +29,7 @@ pub mod fireball;
 pub mod firework;
 pub mod chainsaw;
 pub mod flamethrower;
+pub mod game_object_ref;
 pub mod gather_items;
 pub mod modifier_defs;
 pub mod item_container;
@@ -35,17 +37,26 @@ pub mod item_pickup;
 pub mod horse;
 pub mod items;
 pub mod landmine;
+pub mod layers;
+pub mod turret;
 pub mod liquid_weapon;
 pub mod excavator;
 pub mod mailbox;
 pub mod livestock;
+pub mod livestock_params;
+pub mod livestock_species;
+pub mod livestock_specials;
 pub mod loot;
 pub mod medical;
 pub mod quarry;
 pub mod missions;
 pub mod npc_fields;
+mod optional_tables;
 pub mod modular_car;
 pub mod parent_triggers;
+pub mod per_world;
+pub mod prefab_attributes;
+pub mod prefab_comps;
 pub mod prefabs;
 pub mod projectile;
 pub mod recoil;
@@ -58,13 +69,27 @@ pub mod spawns;
 pub mod talking_fields;
 pub mod terrain;
 pub mod trains;
+pub mod triggers;
 pub mod usernames;
+pub mod world_splines;
 pub mod vehicle;
 pub mod attack_heli;
 pub mod vehicle_engine;
+pub mod car_fields;
 pub mod vehicle_spawners;
 pub mod vehicle_parts;
 pub mod weapon;
+pub mod wear;
+pub mod world_bounds;
+pub mod color_swap;
+pub mod convex_hulls;
+pub mod env_volumes;
+pub mod spawn_points;
+pub mod field_poses;
+pub mod rigidbody;
+pub mod scriptables;
+pub mod clothing_movement;
+pub mod prefab_base;
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -101,6 +126,8 @@ pub struct Truth {
     pub conversations: conversations::Conversations,
     /// vehiclespawners.json, optional (without it a vendor's purchase spawns nothing).
     pub vehicle_spawners: vehicle_spawners::VehicleSpawners,
+    /// manifest.json's `BuildInfo.Scm` as `<Branch>#<ChangeId>`, optional (older dumps lack it).
+    pub build_version: Option<String>,
 }
 
 /// `StringPool.Get`, both ways: lowercase name ↔ pooled id (effects and materials travel by it).
@@ -175,6 +202,8 @@ pub fn load(dir: &Path) -> Result<Truth, Error> {
         truth.children = crate::children::ChildTemplates::from_json(&text, &truth.prefabs)?;
     }
     truth.convars = crate::conn::convars::ConsoleVars::from_json(&read("convars.json")?)?;
+    truth.prefabs.monument_triggers = triggers::MonumentTriggers::from_json(&read(triggers::MONUMENT_FILE)?)?.into();
+    truth.prefabs.scriptables = scriptables::Scriptables::from_json(&read(scriptables::FILE)?)?.into();
     if let Ok(text) = read("unsaved.json") {
         truth.prefabs.set_unsaved(&text)?;
     }
@@ -184,9 +213,13 @@ pub fn load(dir: &Path) -> Result<Truth, Error> {
     if let Ok(text) = read(door_boxes::FILE) {
         door_boxes::apply(&mut truth.prefabs, &text)?;
     }
+    if let Ok(text) = read(instruments::FILE) {
+        instruments::apply(&mut truth.prefabs, &text)?;
+    }
     if let Ok(text) = read("missions.json") {
         truth.missions = missions::MissionData::from_json(&text, &truth.prefabs)?;
     }
+    optional_tables::load(&mut truth, |name| read(name).ok())?;
     if let Ok(text) = read(usernames::FILE) {
         truth.usernames = usernames::RandomUsernames::from_json(&text)?;
     }
@@ -199,6 +232,12 @@ pub fn load(dir: &Path) -> Result<Truth, Error> {
     if let Ok(text) = read(vehicle_spawners::FILE) {
         truth.vehicle_spawners = vehicle_spawners::VehicleSpawners::from_json(&text, &truth.prefabs)?;
     }
+    if let Ok(text) = read(world_splines::FILE) {
+        world_splines::apply(&text, &mut truth.prefabs)?;
+    }
+    if let Ok(text) = read("manifest.json") {
+        truth.build_version = build_version(&text)?;
+    }
     Ok(truth)
 }
 
@@ -210,7 +249,8 @@ pub fn parse(texts: &[String]) -> Result<Truth, Error> {
     let pool = string_pool(pool)?;
     let mut prefabs = Prefabs::from_json(entities, &pool)?;
     let bypass = components::apply(comps, &mut prefabs)?;
-    let mut items = ItemDefinitions::from_json(items, &prefabs)?;
+    triggers::resolve_refs(&mut prefabs)?;
+    let mut items = ItemDefinitions::from_json(items, &prefabs, &pool)?;
     items.hotspot_bypass = gather_items::HotspotBypass::parse(bypass.as_ref(), &items);
     let protection = Protections::from_json(protection)?;
     Ok(Truth {
@@ -229,6 +269,17 @@ pub fn parse(texts: &[String]) -> Result<Truth, Error> {
         terrain: Default::default(),
         conversations: Default::default(),
         vehicle_spawners: Default::default(),
+        build_version: None,
+    })
+}
+
+/// ServerMgr.JoinGame's `approval.version`: `BuildInfo.Current.Scm.Branch + "#" + ChangeId`.
+pub fn build_version(json: &str) -> Result<Option<String>, Error> {
+    let v: serde_json::Value = serde_json::from_str(json).map_err(|e| format!("manifest.json: {e}"))?;
+    let scm = &v["buildInfo"]["Scm"];
+    Ok(match (scm["Branch"].as_str(), scm["ChangeId"].as_str()) {
+        (Some(b), Some(c)) => Some(format!("{b}#{c}")),
+        _ => None,
     })
 }
 

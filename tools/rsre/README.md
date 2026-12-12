@@ -1,7 +1,7 @@
 # rsre — Rust-server reverse-engineering index
 
 Per-build method index + decompiled source of the dedicated server's managed assemblies, and a
-differ between builds. Step 1 of `research/11-parity-tooling.md`. Output goes to `out/decomp/<build>/`
+differ between builds. Output goes to `out/decomp/<build>/`
 (gitignored: it is Facepunch's code and must never be committed).
 
 ```
@@ -9,7 +9,7 @@ rsre snapshot <server-or-archive-dir> [--build <id>] [--no-source] [--ilspycmd <
 rsre diff <old-build> <new-build> [--type <prefix>] [--generated] [--list]
 rsre show <build> <key-substring> [--il]
 rsre xref <build> <query> [arg] [--json]
-rsre ledger <build> [--since <old-build>] [--repo <path>] [--types]
+rsre ledger <build> [--since <old-build>] [--repo <path>] [--types] [--report <path>]
 rsre surface <build> [--check] [--repo <path>]
 rsre packet <build> <system|Type.Method|all> [--systems data/systems.toml] [--repo <path>]
 rsre census <build> <census.json> [--systems data/systems.toml] [--repo <path>]
@@ -26,6 +26,16 @@ rsre queue <build> [<system|Type.Method>] [--ready] [--top <n>] [--census <json>
 Build id: read from `<library>/steamapps/appmanifest_258550.acf` first — a steamcmd install can hold
 a stale manifest copy inside its own `steamapps/` — then the install's own manifest, then an
 archive's `BUILD.txt`.
+
+## New build
+
+Codecs and bakes are build-pinned: capture on the build they target. Install first (docs/truth/LINUX-INSTALL.md), then:
+
+1. `rsre snapshot`; `task ledger -- <new> --since <old>` and re-check every port it lists.
+2. `task proto:schema proto:gen proto:sav proto:gate`.
+3. `task truth`, `task tap capcheck` (`task tap` and `proto:sav` are pwsh: Windows only, not runnable on the Linux devbox).
+4. `task physics:bake building:bake`.
+5. Confirm the network protocol (`Rust.Protocol.network`, `rsf_net::PROTOCOL`).
 
 ## Method keys
 
@@ -56,8 +66,8 @@ re-checked first: a live install that has updated since the snapshot is refused,
 
 | query | arg | rows |
 |---|---|---|
-| `callers` / `callees` | `Type::Method` or `Type::Method(P1,P2)` | call, callvirt, newobj, ldftn sites |
-| `reads` / `writes` | `Type::field` | ldfld/stfld (static too); `ldflda` counts as both |
+| `callers` / `callees` | `Type::Method` or `Type::Method(P1,P2)`; `Type::*` = every member | call, callvirt, newobj, ldftn sites |
+| `reads` / `writes` | `Type::field`; `Type::*` = every field | ldfld/stfld (static too); `ldflda` counts as both |
 | `subclasses` | `Type` | transitive subclasses and interface implementers, with depth |
 | `strings` | .NET regex | every `ldstr` literal matching, with its method |
 | `convars` | — | members with a `ConsoleVar`-derived attribute (`ServerVar`, `ClientVar`, `ServerUserVar`, `ServerAllVar`, `ReplicatedVar`, `RconVar`) |
@@ -74,6 +84,8 @@ re-checked first: a live install that has updated since the snapshot is refused,
 - `rpcs`: guards are the method's `RPC_Server.Conditional` attributes with their arguments. The wire
   id is `StringPool.Get(name)` = `StringEx.ManifestHash` (Rust.Global): MD5 of the lowercased UTF-8
   name, first 4 bytes LE. `!not-dispatched` marks a hash missing from the type's `OnRpcMessage`.
+- `tools/port-callers.sh [--build B] Type::Method …`: `callers`, each with ours' `/// port:` site
+  (`file:line`, blank = unported) — the waiting callers to wire after porting a callee.
 
 ## surface
 
@@ -116,9 +128,27 @@ unresolved, so it can gate CI.
 
 - The tag is the first dotted token; `(P1,P2)` touching it is an overload hint (same matching as
   xref). Anything after a space is prose. `A.B.C` is method `C` of type `A.B` (full dotted name or a
-  trailing part); a property name matches its accessors; a tag that names a type ports all of its
-  methods.
-- Errors: no such method/type, more than one type, or several overloads and no hint.
+  trailing part); a property name matches its accessors.
+- Spellings of one method all resolve: a generic type without its arity (`TimeCachedValue.Get`),
+  `T..ctor` / `T..cctor`, an explicit interface method in full (`Item.Facepunch.Pool.IPooled.EnterPool`)
+  or by member (`BaseAIBrain.SleepAI`), a local function as `Outer.Local`
+  (`BasePlayer.ConnectedPlayersUpdate.UpdateMetabolism`; generated, so it adds no coverage). Hints:
+  spaces after commas, C# keywords or CLR names (`int`/`Int32`), arity backticks (`List`1`),
+  `Type name` pairs, `params T[]`, `T?`, and a by-ref parameter without `ref`/`out`. Of overloads
+  differing only in by-ref parameters (Unity's `Vector3.Dot(Vector3,Vector3)` / `(in Vector3,in Vector3)`)
+  a hint without `in`/`ref` names the by-value one. Write a generic parameter without arity or
+  arguments (`Prefab`, not ``Prefab`1``; rustdoc breaks on both); error messages list overloads so.
+- Operators by CLR name: `Vector3.op_Equality`, `Quaternion.op_Multiply(Quaternion,Vector3)`.
+- `crates/**/tests/` is skipped (macro fixtures such as `A.Ported`).
+- `assemblies.json` holds the game's, Rust.Clans*, the UnityEngine modules rsf-unity ports, mscorlib,
+  firstpass (TOD_*), Steamworks, Fleck and Facepunch.Unity (`Epoch`, `RealTimeSince`: DetClock rewrites it). Adding one takes a re-snapshot (`--no-source` is enough for the
+  ledger); coverage % is over all of them, so it isn't comparable across that change.
+- A tag naming only a type resolves to nothing (an error): `/// port: ServerMgr's …` used to port
+  all 57 ServerMgr methods. Tag each method, or word a type-level note so it isn't a `/// port:` line.
+- Errors: no such method/type, a type without a method, more than one type, or several overloads and no hint.
+- `--report <path>`: write the json there instead of `out/ledger/<build>.json` (regress's cache key
+  hashes `out/ledger`). `task port:ledger -- --report <path>` = at PROTO_BUILD; `porttags lint` runs it,
+  lists every unresolved tag (`NEW` = on a line new since the merge base) and fails on any.
 - Coverage counts non-generated methods (generated ones are folded into their owners' hashes).
 - `--since <old>`: ported methods whose hash changed (re-check these ports), and tags that resolve in
   the old build but not this one (removed).
@@ -180,6 +210,29 @@ vanilla actually runs, and how often.
   lambda calls, status, systems) and `.md` (per system, unported by calls). A method belongs to the
   systems whose types declare it, else to the one system whose closure reaches it; helpers several
   reach go to "no system".
+
+## emit
+
+`emit <build> [<Type.Method>…] [--crate <c>] [--to <dir>] [--bind <dir> --bind-type <ty>] [--ilast]`
+(pilot; design and results in research/emit/DESIGN.md, PILOT.md): vanilla bodies → Rust fns over
+generated per-type traits, from the decompiler's ILAst (`Emit/`).
+
+- Targets: the keys given, plus every `/// port:` tag under `crates/<c>/`.
+- Output `out/emit/<c>/` (default; untracked, never committed until approved): `emitted.rs`,
+  `traits.rs`, `table.rs` (vector harness rows), `report.json`, and with `--bind` `defaults.rs` (empty
+  impls for every trait the binding dir has no `impl T_X for` of; bound members are found by text
+  scan, so write impls out, not through macros).
+- Anything not translated exactly is `todo!("emit: <construct>")`; the summary ranks them.
+- `--ilast`: dump each target's ILAst instead (what the translator sees).
+- Unity math goes only to tagged rsf-unity fns (`UnityMap`); tag a property's accessor
+  (`Ray.get_origin`) or name the setter fn `set_…`.
+- rsf-io pilot: `tools/emit-io.sh` → `tools/emit-check.sh` → `tools/emit-ab.sh` (emitted vs hand on
+  every io vector; `--features emit`).
+- rsf-server: `tools/emit-server.sh` emits every tag and type-checks it (`tools/emit-check`);
+  `task emit:gen` (`tools/emit-gen.sh`) emits every fn the server vector suites name plus the live
+  wrappers' into the committed `crates/rsf-server/src/emit/generated/` (research/emit/DESIGN.md
+  § Committed, CORE.md).
+- Emitter tests: `tools/rsre.Tests/EmitTests.cs` over `EmitFixtures.cs`.
 
 ## queue
 

@@ -23,6 +23,10 @@ pub struct Inbound;
 #[derive(ScheduleLabel, Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Network;
 
+/// A split step's only work (`Sim::step`): a joining member's handshake messages and auth.
+#[derive(ScheduleLabel, Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Handshake;
+
 /// Timeouts and status, at 1 Hz.
 #[derive(ScheduleLabel, Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Housekeeping;
@@ -74,11 +78,15 @@ pub fn add_schedules(world: &mut World) {
             // A step holds the messages of vanilla's next frame, so its ServerCycle runs before them (a
             // RespawnAt's frame doesn't count); a lockstep step is one vanilla frame: Net.sv.Cycle first.
             (
+                crate::entity::warm_cache::install,
                 crate::item_physics::pose_sync::frame_start,
                 life_story::update.run_if(not(resource_exists::<StartFrame>)),
                 crate::metabolism::tod::update,
                 // FixedUpdate's trigger callbacks precede Update's messages (phase-terrainslice-s1)
                 crate::vehicle::hurt::frame,
+                crate::vehicle::hurt_ex::frame,
+                crate::world::monument_ladders::frame,
+                crate::deployable::turrets::trigger_step,
                 crate::base::door_push::frame,
                 dispatch::on_network_message,
                 life_story::update.run_if(resource_exists::<StartFrame>),
@@ -88,7 +96,7 @@ pub fn add_schedules(world: &mut World) {
                 crate::farming::frame,
             )
                 .chain(),
-            auth::auth_poll,
+            (auth::routine::advance, auth::auth_poll).chain(),
             crate::entity::antihack::antihack_frame,
             housekeeping::apply_pending_kicks,
             crate::stability::cycle,
@@ -104,8 +112,8 @@ pub fn add_schedules(world: &mut World) {
                 crate::vehicle::mlrs::fixed_update,
                 crate::deployable::sam::fixed_update,
                 crate::weapons::fixed_step,
+                crate::physics::after_sync_steps,
                 crate::vehicle::mount::player_sync_cycle,
-                invokes::run_invokes,
                 crate::item::removes::heartbeat_slot.run_if(resource_exists::<StartFrame>),
                 crate::metabolism::offline::run,
                 crate::populate::collider_pins::frame,
@@ -130,6 +138,8 @@ pub fn add_schedules(world: &mut World) {
             (
                 crate::animal::puppet::frame,
                 crate::animal::brain::frame,
+                // ServerMgr.Update: SwimmingNPC.BudgetedSwim follows CritterAnimalFSM.BudgetedUpdate
+                crate::animal::swim_tick::frame,
                 crate::npc::brain::frame,
                 crate::npc::sci2::frame,
                 crate::events::dump::late,
@@ -138,9 +148,13 @@ pub fn add_schedules(world: &mut World) {
                 crate::world::safe_zone_trigger::frame,
                 crate::plugins::zone_hooks::frame,
                 crate::vehicle::hurt::ticks,
+                crate::vehicle::hurt_ex_tick::ticks,
+                crate::vehicle::trigger_mount::ticks,
                 crate::deployable::elevator::triggers::frame,
                 crate::io::frame,
+                crate::deployable::turrets::flame::run_queue,
                 crate::autoturret::update,
+                crate::deployable::turrets::run_queue,
                 crate::deployable::sam::update,
                 // the tap steps in a ServerMgr.Update postfix, after its budgeted turret queues
                 crate::scenario::frame,
@@ -154,6 +168,7 @@ pub fn add_schedules(world: &mut World) {
                 network::send_network_positions,
                 admission::connected_players_update,
                 life_story::run_queue,
+                crate::spawn_group::junk_water::run_list,
                 crate::io::industrial::run_queue,
                 crate::notify::contacts::frame,
                 crate::teams::update::frame,
@@ -175,6 +190,7 @@ pub fn add_schedules(world: &mut World) {
                 crate::entity::server_fall::update,
                 crate::events::bradley::late_update,
                 crate::entity::invoke_tick::late_update_handlers,
+                crate::vehicle::ram_attack::late_update,
                 crate::npc::brain::attach_spawned,
                 crate::io::late_update,
                 // vanilla's det-spawns: junk piles' resumes come before SpawnGroupTick's
@@ -215,7 +231,11 @@ pub fn add_schedules(world: &mut World) {
             .chain(),
     );
 
+    let mut handshake = Schedule::new(Handshake);
+    handshake.add_systems((dispatch::on_network_message, auth::auth_poll).chain());
+
     let mut schedules = world.get_resource_or_init::<Schedules>();
+    schedules.insert(handshake);
     schedules.insert(inbound);
     schedules.insert(net);
     schedules.insert(hk);

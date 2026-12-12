@@ -8,8 +8,12 @@ use std::path::Path;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+pub use crate::probe_fields::Fields;
+
 #[derive(Debug, Clone, Deserialize)]
 pub struct Rec {
+    /// Absent only on a vector probe's `skip` record ([`load`] drops those).
+    #[serde(default)]
     pub t: f64,
     pub seq: u64,
     #[serde(rename = "fn")]
@@ -19,7 +23,7 @@ pub struct Rec {
     #[serde(default)]
     pub user: Option<u64>,
     #[serde(default)]
-    pub v: BTreeMap<String, Value>,
+    pub v: Fields,
     /// Probed callers on the stack.
     #[serde(default)]
     pub depth: u32,
@@ -29,6 +33,10 @@ pub struct Rec {
     /// Vanilla: a cap marker — `f` records nothing for the rest of this wall second.
     #[serde(default)]
     pub capped: bool,
+    /// Vanilla: a vector probe's call over its cap or turned down by `when`, kept only so the
+    /// vector extract's nesting holds; not a recorded call (docs/net/PROBES.md § Vectors).
+    #[serde(default)]
+    pub skip: bool,
     /// The end of a cap's wall second (moved with `t` by a warp).
     #[serde(skip)]
     pub cap_end: f64,
@@ -64,6 +72,7 @@ pub fn load(path: &Path) -> Result<Vec<Rec>, String> {
         .filter(|(_, l)| !l.trim().is_empty())
         .map(|(i, l)| serde_json::from_str::<Rec>(l).map_err(|e| format!("{}:{}: {e}", path.display(), i + 1)))
         .collect::<Result<Vec<_>, _>>()?;
+    recs.retain(|r| !r.skip);
     recs.sort_by_key(|r| r.seq);
     recs.iter_mut().for_each(|r| r.cap_end = r.t.floor() + 1.0);
     Ok(recs)
@@ -126,6 +135,8 @@ pub struct Totals {
     pub capped: usize,
     /// Vanilla records on entities ours cannot have (`Scope::unseen`); still compared.
     pub unseen_vanilla: usize,
+    /// Per probe site: `[unequal, unpaired vanilla, unpaired ours]`.
+    pub by_fn: BTreeMap<String, [usize; 3]>,
 }
 
 #[derive(Debug, Default, Serialize)]
@@ -235,13 +246,19 @@ fn pair(t: &mut Totals, vs: &[&Rec], os: &[&Rec], id: &dyn Fn(u64) -> Option<u64
     t.paired += n;
     t.unpaired_vanilla += vs.len() - n;
     t.unpaired_ours += os.len() - n;
+    if let Some(f) = vs.first().or(os.first()).map(|r| &r.f) && vs.len() != os.len() {
+        let site = t.by_fn.entry(f.clone()).or_default();
+        site[1] += vs.len() - n;
+        site[2] += os.len() - n;
+    }
     let mut first = None;
     for (a, b) in vs.iter().zip(os) {
         let fields = differing(&a.v, &b.v, id);
         let Some(field) = fields.first().cloned() else { continue };
         t.unequal += 1;
+        t.by_fn.entry(a.f.clone()).or_default()[0] += 1;
         if first.is_none() {
-            let get = |m: &BTreeMap<String, Value>| m.get(&field).cloned().unwrap_or(Value::Null);
+            let get = |m: &Fields| m.get(&field).cloned().unwrap_or(Value::Null);
             first = Some(Unequal {
                 f: a.f.clone(),
                 kind: "unequal",
@@ -276,20 +293,13 @@ fn pair(t: &mut Totals, vs: &[&Rec], os: &[&Rec], id: &dyn Fn(u64) -> Option<u64
 
 /// Fields both sides recorded whose values differ, inputs before `ret`. A field only one side has
 /// (a parameter ours names differently or cannot convert) is not compared.
-pub fn differing(a: &BTreeMap<String, Value>, b: &BTreeMap<String, Value>, id: &dyn Fn(u64) -> Option<u64>) -> Vec<String> {
-    let mut keys: Vec<&String> = a.keys().filter(|k| b.contains_key(*k)).collect();
-    keys.sort_by_key(|k| (k.as_str() == "ret", k.as_str()));
-    keys.into_iter().filter(|k| !same(&a[*k], &b[*k], id)).cloned().collect()
+pub fn differing(a: &Fields, b: &Fields, id: &dyn Fn(u64) -> Option<u64>) -> Vec<String> {
+    let mut both: Vec<(&str, &Value, &Value)> = a.iter().filter_map(|(k, x)| Some((k, x, b.get(k)?))).collect();
+    both.sort_by_key(|(k, _, _)| (*k == "ret", *k));
+    both.into_iter().filter(|(_, x, y)| !same(x, y, id)).map(|(k, _, _)| k.to_owned()).collect()
 }
 
-/// Identical, or a number that is vanilla's net id for ours' (an entity-valued field).
-pub fn same(a: &Value, b: &Value, id: &dyn Fn(u64) -> Option<u64>) -> bool {
-    match (a, b) {
-        (Value::Number(x), Value::Number(y)) => x == y || x.as_u64().and_then(id).is_some_and(|o| Some(o) == y.as_u64()),
-        (Value::Array(x), Value::Array(y)) => x.len() == y.len() && x.iter().zip(y).all(|(p, q)| same(p, q, id)),
-        _ => a == b,
-    }
-}
+pub use calldiff::same;
 
 #[cfg(test)]
 #[path = "probes_tests.rs"]

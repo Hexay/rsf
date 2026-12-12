@@ -39,8 +39,9 @@ pub fn wants_fire(world: &mut World, player: Entity, e: Entity) {
     fire(world, e, player, force);
     set_reload_progress(world, e, 0.0);
     let now = world.resource::<SimTime>().seconds();
+    let time = crate::determinism::start::time(world);
     if let Some(mut c) = world.get_mut::<Catapult>(e) {
-        c.last_fire = Some(now);
+        c.last_fire = Some(time);
         c.zero_at = Some(now + 0.5);
     }
     if let Some(fx) = firing_effect(world, e) {
@@ -70,7 +71,7 @@ fn muzzle(world: &World, e: Entity) -> (PVec3, Quat) {
 
 /// port: BaseVehicle.GetPassenger — the first non-driver seat's rider.
 #[crate::probe::hit]
-fn passenger(world: &mut World, e: Entity) -> Option<Entity> {
+pub(crate) fn passenger(world: &mut World, e: Entity) -> Option<Entity> {
     let seats = crate::vehicle::seats_of(world, e);
     seats.into_iter().filter(|&s| !crate::vehicle::is_driver_seat(world, e, s)).find_map(|s| crate::vehicle::mount::mounted_on(world, s))
 }

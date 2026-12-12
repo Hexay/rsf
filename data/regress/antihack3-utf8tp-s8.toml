@@ -24,11 +24,11 @@ console = false
 "window.sav" = "5b8b71aeb90d70226d5cbbd94e7cbbef92abc33cd6132d2f66fed77fda220fa3"
 
 [expect]
-max_differ = 30
+max_differ = 25
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 2
-max_state_diffs = 135
+max_state_diffs = 126
 absent = [
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing console chat.add @ -: -",
@@ -176,20 +176,24 @@ absent = [
     "rpc server_changewallpapertoolskin extra destroy hatchet.entity @ wallpaper.tool.entity: WallpaperPlanner.SERVER_ChangeWallpaperToolSkin: IsActiveItem",
     "rpc server_kick missing effect attack @ torch.entity: player hurt: #.# type # health # [player #]",
     "rpc startdurationplace extra rpc signalfromserverex @ wallpaper.tool.entity: Planner.StartDurationPlace: IsActiveItem",
-    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
     "rpc server_requesttrees extra spawn chair.deployed @ tree_manager: -",
     "rpc moveitem extra destroy m92.entity @ -: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_wantsmount extra destroy stag @ mortar.entity: -",
+    "rpc requestanimalstats extra update @ calf: -",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc sv_requestlongtermdata missing destroy @ vendingmachine.deployed: -",
+    "rpc itemcmd extra destroy player @ -: -",
+    "rpc rpc_wantsdismount extra destroy player @ chair.deployed: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy @ -: -",
-    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing destroy @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing effect attack @ -: player hurt: #.# type # health # [player #]",
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc addui @ -: MoveItem: no item #",
+    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
     "ConsoleCommand missing rpc destroyui @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
@@ -199,18 +203,14 @@ causes = [
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc dragrpc missing rpc forcepositiontoparentoffset @ community: -",
-    "rpc itemcmd extra destroy player @ -: -",
     "rpc moveitem extra destroy stonehatchet.entity @ -: -",
     "rpc reqlighttoggle missing rpc updateditemcontainer @ -: -",
-    "rpc requestanimalstats extra update @ calf: -",
     "rpc rpc_assist missing effect attack @ -: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_reqforcemountnearest extra rpc updateditemcontainer @ vehicle_parts: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc rpc_wantsdismount extra destroy player @ chair.deployed: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc server_kick missing effect attack @ torch.entity: player hurt: #.# type # health #.# [player #]",
     "rpc server_requesttrees extra effect pistolbullet @ tree_manager: -",
     "rpc server_requesttrees missing spawn player @ tree_manager: -",
     "rpc sv_drink missing effect attack @ -: SV_Drink refused at Vec# { x: #.#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
-    "rpc sv_requestlongtermdata missing destroy @ vendingmachine.deployed: -",
 ]
 accepted = [
     "life6: relationship queue runs moved onto the pins' clock tip one more relation a queue run late (timeSinceSeen 4 s short, the cause master already shows on 2 relations here) — let through: state≠ 325>324",
@@ -221,4 +221,6 @@ accepted = [
     "metab: offline ticks and estimatedVelocity reset move player health/metabolism; the same action divergences carry other rejection reasons (differ -7 over these six, utf8tp +1) [fix-metab] — let through: cause back: ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: RPC #: IsActiveItem failed; cause back: ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: rpc itemcmd missing rpc signalfromserverex @ -: -; cause back: rpc moveitem extra destroy stonehatchet.entity @ -: -; cause back: rpc updatesteaminventory missing effect pistolbullet @ -: -",
     "ServerFall port (casts + MovePosition per vanilla) shifts sleepers' network-group/AntiHack timing after teleports and respawns — let through: state≠ 189>188",
     "vehicles47 per-frame group invoke: conn 19 own switch Ready+5 ms (tap Ready+10, 16 Hz pass +12); missing spawn player follows ours' 2 other GroupChanges at Ready+8 ms that the tap has at +117 ms (pre-existing) — let through: cause back: rpc server_requesttrees missing spawn player @ tree_manager: -",
+    "differ 30, state≠ 126 (was 29, 126); join EnterGame admission one frame later (0.231 -> 0.236 s), client_receivevalidmissionstates leaves ConsoleCommand #2's window; owner admission timing (fix-gridphase follow-up b) [fix-gridphase] — let through: differ 30>29; cause back: ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
+    "differ 25, state≠ 126 (was 25, 125); critter wakes near viewer per snapshot; vanilla's unseen re-deactivation needs live critters; previous match was accidental via save flag; owner fix-livestock [fix-critters] — let through: state≠ 126>125",
 ]

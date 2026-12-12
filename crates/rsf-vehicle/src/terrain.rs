@@ -4,6 +4,7 @@
 
 use crate::env::{Env, traced};
 use crate::flags::RESERVED8;
+use crate::math::move_towards;
 use crate::{Kind, Vehicle};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -40,10 +41,16 @@ impl Terrain {
 
 const ROAD: [&str; 5] = ["rock", "concrete", "gravel", "metal", "path"];
 
+/// port: VehicleTerrainHandler.GetOnRoad(String)
+pub fn get_on_road(physic_mat: &str) -> bool {
+    rsf_vectors::cover::hit("VehicleTerrainHandler.GetOnRoad");
+    ROAD.contains(&physic_mat)
+}
+
 /// `DoTerrainCheck`'s surface for a hit collider's material `name` (lowercase).
 pub fn surface_of(name: &str, snow_as_ice: bool) -> Surface {
     match name {
-        n if ROAD.contains(&n) => Surface::Road,
+        n if get_on_road(n) => Surface::Road,
         "snow" if snow_as_ice => Surface::Ice,
         "snow" => Surface::Snow,
         "sand" => Surface::Sand,
@@ -55,6 +62,7 @@ pub fn surface_of(name: &str, snow_as_ice: bool) -> Surface {
 /// port: VehicleTerrainHandler.FixedUpdate — a check every 0.25 s (±0.025, drawn) while not
 /// stationary.
 pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
+    rsf_vectors::cover::hit("VehicleTerrainHandler.FixedUpdate");
     if v.flags & crate::base::RESERVED7 != 0 || env.time() - v.terrain.check <= 0.25 {
         return;
     }
@@ -101,10 +109,3 @@ pub fn snowmobile_drag(env: &mut dyn Env, v: &mut Vehicle) {
     v.terrain.water_check = Some(now);
 }
 
-/// `Mathf.MoveTowards`
-fn move_towards(current: f32, target: f32, max_delta: f32) -> f32 {
-    if (target - current).abs() <= max_delta {
-        return target;
-    }
-    (f64::from(current) + f64::from((target - current).signum()) * f64::from(max_delta)) as f32
-}

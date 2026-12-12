@@ -7,6 +7,8 @@ use bevy_ecs::prelude::*;
 use rsf_physics::Vec3;
 use serde_json::Value;
 
+use crate::math::unity::transform::Local;
+
 /// `ConditionalSocketSettings`.
 #[derive(Debug, Clone, Copy)]
 pub struct SocketSettings {
@@ -33,6 +35,27 @@ pub struct Conditional {
     pub lockable: bool,
     pub sockets: Vec<SocketSettings>,
     pub colliders: Vec<Vec3>,
+    pub seat_config: Option<SeatConfig>,
+    /// The conditional GameObject's path below the module.
+    pub path: Option<String>,
+}
+
+/// `CamperSeatConfig` on a conditional's GameObject: each target's local pose chain below the
+/// module (HeliDump.ChainOf).
+#[derive(Debug, Clone)]
+pub struct SeatConfig {
+    pub seats: Vec<Option<Vec<Local>>>,
+    pub stove: Option<Vec<Local>>,
+    pub storage: Option<Vec<Local>>,
+}
+
+fn seat_config(s: &Value) -> SeatConfig {
+    let chain = |v: &Value| (!v.is_null()).then(|| crate::events::heli::data::chain_of(v));
+    SeatConfig {
+        seats: s.get("seats").and_then(Value::as_array).into_iter().flatten().map(chain).collect(),
+        stove: s.get("stove").and_then(chain),
+        storage: s.get("storage").and_then(chain),
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -59,6 +82,10 @@ pub struct ModuleData {
     /// Per spawned-car prefab, `spawnSettings.configurationOptions`: each preset's module prefab per
     /// socket (`socketItemDefs[i]`'s `entityPrefab`; None = empty).
     pub presets: HashMap<u32, Vec<Vec<Option<u32>>>>,
+    /// Truth carbodies.json: per car-hierarchy prefab its colliders in attach order (`body_data`).
+    pub bodies: HashMap<u32, super::body_data::BodyPrefab>,
+    /// Truth vehiclebodies.json: helis', bikes' and horses' colliders and post-ServerInit Rigidbody (`ride_bodies`).
+    pub rides: HashMap<u32, super::ride_bodies::RideBody>,
 }
 
 fn bits(v: &Value) -> Option<f32> {
@@ -91,6 +118,8 @@ fn conditional(c: &Value) -> Option<Conditional> {
         lockable: b("lockableRestriction"),
         sockets: sockets.collect(),
         colliders: colliders.filter_map(|k| vec3(k.get("center")?)).collect(),
+        seat_config: c.get("seatConfig").map(seat_config),
+        path: c.get("path").and_then(Value::as_str).map(str::to_owned),
     })
 }
 
@@ -135,9 +164,35 @@ pub fn load(world: &mut World) {
     let Some(prefabs) = world.get_resource::<crate::truth::Prefabs>() else { return };
     match serde_json::from_str::<Value>(&text) {
         Ok(j) => {
-            let d = ModuleData::from_json(&j, |p| prefabs.id_of(p));
+            let mut d = ModuleData::from_json(&j, |p| prefabs.id_of(p));
+            d.bodies = load_bodies(world, &|p| prefabs.id_of(p));
+            d.rides = super::ride_bodies::load(world, &|p| prefabs.id_of(p));
             world.insert_resource(d);
         }
         Err(e) => tracing::warn!("{}: {e}", path.display()),
     }
+}
+
+/// `<truth>/carbodies.json` (`RSF_CARBODIES_JSON` overrides: a staged dump); none: cars keep no live body.
+fn load_bodies(world: &World, id_of: &dyn Fn(&str) -> Option<u32>) -> HashMap<u32, super::body_data::BodyPrefab> {
+    let path = std::env::var_os("RSF_CARBODIES_JSON")
+        .map_or_else(|| world.resource::<crate::config::ServerConfig>().truth.join("carbodies.json"), Into::into);
+    let Ok(text) = std::fs::read_to_string(&path) else {
+        tracing::debug!("car bodies: no {}", path.display());
+        return HashMap::new();
+    };
+    let mut bodies = match serde_json::from_str::<Value>(&text) {
+        Ok(j) => super::body_data::from_json(&j, id_of),
+        Err(e) => {
+            tracing::warn!("{}: {e}", path.display());
+            return HashMap::new();
+        }
+    };
+    // `<truth>/convexhulls.json`: without it a convex collider's car keeps no live body
+    let hulls = world.resource::<crate::config::ServerConfig>().truth.join("convexhulls.json");
+    match std::fs::read_to_string(&hulls).map_err(|e| e.to_string()).and_then(|t| crate::truth::convex_hulls::ConvexHulls::from_json(&t).map_err(|e| e.to_string())) {
+        Ok(h) => super::body_data::attach_hulls(bodies.values_mut(), &h),
+        Err(e) => tracing::debug!("convex hulls: {}: {e}", hulls.display()),
+    }
+    bodies
 }

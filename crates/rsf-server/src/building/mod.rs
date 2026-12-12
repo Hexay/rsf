@@ -6,8 +6,10 @@
 //! entity's `Links.links[i]` belongs to `Construction.sockets[i]` (one shared list, `source`).
 
 pub mod block;
+pub mod block_port;
 pub mod blocked_by;
 pub mod build;
+pub mod building_port;
 pub mod convars;
 pub mod defs;
 pub mod demolish;
@@ -15,6 +17,8 @@ pub mod entity_prevent;
 pub mod errors;
 pub mod geom;
 pub mod ground_watch;
+pub mod ground_watch_port;
+pub mod construction_port;
 pub mod hammer;
 pub mod inside;
 mod json;
@@ -22,6 +26,7 @@ pub mod load;
 mod load_bake;
 pub mod los;
 pub mod manager;
+pub mod monument_tag;
 pub mod pay;
 pub mod placement;
 pub mod planner;

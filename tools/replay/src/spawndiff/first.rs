@@ -24,6 +24,11 @@ pub struct First {
 pub fn firsts(vanilla: &Path, ours: &Path, offset: i64, tol: f32, pool: &Names) -> Result<Vec<First>, String> {
     let a = stream::load(vanilla, 0, i64::MAX)?;
     let b = stream::load(ours, offset, i64::MAX)?;
+    Ok(firsts_on(&a, &b, tol, pool))
+}
+
+/// [`firsts`] on loaded streams (whole, or scoped by `super::scope`).
+pub fn firsts_on(a: &Stream, b: &Stream, tol: f32, pool: &Names) -> Vec<First> {
     let n = Namer::new(&a.names, pool);
     let ops = align_split(&a.takes, &b.takes);
     let mv = moved(&ops, &a.takes, &b.takes);
@@ -34,20 +39,39 @@ pub fn firsts(vanilla: &Path, ours: &Path, offset: i64, tol: f32, pool: &Names) 
             Op::Extra(j) => (b.takes[j].frame, format!("extra in ours (or out of order): {}", n.take(&b.takes[j]))),
             Op::Pair(..) => unreachable!(),
         };
-        out.push(First { stream: "takes", frame, what, context: context(&a, &b, &n, frame) });
+        out.push(First { stream: "takes", frame, what, context: context(a, b, &n, frame) });
     }
-    let found = lineage::compare(&ops, &mv, &a, &b, &n, tol);
+    let found = lineage::compare(&ops, &mv, a, b, &n, tol);
     for (key, name) in [("parent", "parent"), ("pos", "position"), ("reparent", "reparent")] {
         let s = &found.json[key];
         if let (Some(frame), Some(what)) = (s["frame"].as_i64(), s["first"].as_str()) {
             let what = format!("{what} ({} in all)", s["count"]);
-            out.push(First { stream: name, frame, what, context: context(&a, &b, &n, frame) });
+            out.push(First { stream: name, frame, what, context: context(a, b, &n, frame) });
         }
     }
-    if let Some((frame, what)) = first_kill(&a, &b, &n) {
-        out.push(First { stream: "kills", frame, what, context: context(&a, &b, &n, frame) });
+    if let Some((frame, what)) = first_kill(a, b, &n) {
+        out.push(First { stream: "kills", frame, what, context: context(a, b, &n, frame) });
     }
-    Ok(out)
+    out
+}
+
+/// Boot progress while boot diverges (the exact prefix stays 0 then): the boot takes paired before
+/// the first unpaired one, and that take's id (vanilla's, or ours' when ours took extra).
+pub fn boot(vanilla: &Path, ours: &Path, offset: i64) -> Result<(usize, Option<u64>), String> {
+    let a = stream::load(vanilla, 0, i64::MAX)?;
+    let b = stream::load(ours, offset, i64::MAX)?;
+    let ops = align_split(&a.takes, &b.takes);
+    let boot = a.takes.partition_point(|t| t.frame < 0);
+    let mut matched = 0;
+    for o in &ops {
+        match *o {
+            Op::Pair(i, _) if i < boot => matched += 1,
+            Op::Missing(i) if i < boot => return Ok((matched, Some(a.takes[i].id))),
+            Op::Extra(j) if b.takes[j].frame < 0 => return Ok((matched, Some(b.takes[j].id))),
+            _ => break,
+        }
+    }
+    Ok((matched, None))
 }
 
 /// The first (frame, prefab) whose kill counts differ.

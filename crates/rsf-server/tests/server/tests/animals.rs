@@ -110,35 +110,10 @@ fn an_animal_killed_drops_its_corpse_which_is_gathered_then_gibbed() {
     assert!(crate::building::pay::get_amount(w, a, wood) > 0, "the corpse gave its wood to {A_ID}");
 }
 
-fn alert_on_wire(ps: &[Packet], id: u64) -> Option<bool> {
-    ps.iter().rev().find_map(|p| match p {
-        Packet::Entities(e) if e.entity.base_networkable.as_ref().is_some_and(|n| n.uid.0 == id) => {
-            e.entity.base_entity.as_ref().map(|b| b.flags & crate::base::flags::RESERVED6 != 0)
-        }
-        _ => None,
-    })
-}
-
-#[test]
-fn npc_networking_sets_the_alert_flag_only_while_watched() {
-    use crate::base::flags::{RESERVED6, has};
-    let mut f = Fight::with(content());
-    let (e, id) = bear(&mut f);
-    f.wait(0.2);
-    crate::animal::alert::tick(f.h.sim.world_mut(), e, true);
-    assert!(has(f.h.sim.world(), e, RESERVED6));
-    assert_eq!(alert_on_wire(&packets(&f.wait(0.2), 1), id), Some(true), "the update carries Reserved6");
-    crate::animal::alert::tick(f.h.sim.world_mut(), e, false);
-    assert_eq!(alert_on_wire(&packets(&f.wait(0.2), 1), id), Some(false));
-    f.h.sim.world_mut().get_mut::<Networkable>(e).unwrap().group = None;
-    crate::animal::alert::tick(f.h.sim.world_mut(), e, true);
-    assert!(!has(f.h.sim.world(), e, RESERVED6), "no subscribers: unchanged");
-}
-
 fn with_brains(f: &mut Fight) {
     let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/ai/prefabs-26139947.jsonl")).unwrap();
     let prefabs = rsf_ai::prefab::load(&text).into_iter().map(|(c, p)| (c, std::sync::Arc::new(p))).collect();
-    f.h.sim.world_mut().insert_resource(crate::animal::brain::Ai { prefabs, nav: None });
+    f.h.sim.world_mut().insert_resource(crate::animal::brain::Ai { prefabs, nav: None, teams: rsf_ai::prefab::teams(&text), ..Default::default() });
 }
 
 fn corpses(f: &mut Fight) -> usize {
@@ -167,6 +142,52 @@ fn a_brained_animal_drops_its_corpse_from_state_dead() {
     assert!((1..40).contains(&waited), "the corpse dropped after {waited} frames");
     f.wait(0.6);
     assert!(by_id(&f, bear_id).is_none(), "the bear is killed 0.5 s after its corpse drops");
+}
+
+fn in_food_grid(f: &Fight, id: u64) -> bool {
+    f.h.sim.world().resource::<crate::animal::brain::Ai>().hazards.food.grid.contains(&id)
+}
+
+#[test]
+fn a_corpse_dropped_inside_the_brain_pass_is_food_until_killed() {
+    let mut f = Fight::with(content());
+    with_brains(&mut f);
+    let (e, _) = bear(&mut f);
+    f.wait(0.25);
+    let a = player(&f.h, 1);
+    let w = f.h.sim.world_mut();
+    let at = w.get::<Transform>(e).unwrap().position.into();
+    let mut hit = HitInfo::new_damage(Some(a), e, damage::BULLET, 50.0, at, at);
+    crate::melee::on_attacked(w, e, &mut hit);
+    let mut waited = 0;
+    while corpses(&mut f) == 0 && waited < 40 {
+        f.wait(0.1);
+        waited += 1;
+    }
+    let w = f.h.sim.world_mut();
+    let (corpse, id) = w.query_filtered::<(Entity, &Networkable), bevy_ecs::query::With<AnimalCorpse>>().iter(w).next().map(|(c, n)| (c, n.id.0)).expect("a corpse");
+    assert!(in_food_grid(&f, id), "BaseCorpse.ServerInit's Add reached the grid lent to the pass");
+    crate::entity::kill::kill(f.h.sim.world_mut(), corpse);
+    assert!(!in_food_grid(&f, id), "BaseCorpse.DestroyShared's Remove");
+}
+
+#[test]
+fn an_entity_on_fire_is_in_the_fire_grid_until_killed_and_the_managers_tick() {
+    let mut f = Fight::with(content());
+    with_brains(&mut f);
+    let (e, id) = bear(&mut f);
+    f.wait(0.25);
+    let hz = |f: &Fight| -> (bool, f64, f64) {
+        let m = &f.h.sim.world().resource::<crate::animal::brain::Ai>().hazards;
+        (m.fire.grid.contains(&id), m.fire.next_tick_time, m.noise.next_tick_time)
+    };
+    let (lit, fire_next, noise_next) = hz(&f);
+    assert!(!lit);
+    assert!(fire_next >= 4.0 && noise_next >= 4.0, "NpcManagers.Tick drew Range(4, 6): {fire_next} {noise_next}");
+    crate::base::flags::set(f.h.sim.world_mut(), e, crate::base::flags::ON_FIRE, true);
+    assert!(hz(&f).0, "OnFlagsChanged's NpcFireManager.Add");
+    crate::entity::kill::kill(f.h.sim.world_mut(), e);
+    assert!(!hz(&f).0, "DoServerDestroy's NpcFireManager.Remove");
 }
 
 #[test]

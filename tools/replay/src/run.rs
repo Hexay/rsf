@@ -7,10 +7,10 @@ use capdiff::session::{self, Select};
 use rsf_server::config::{DEFAULT_COLLIDERS, DEFAULT_TRUTH};
 
 use crate::server::{LogSink, ServerOpts};
-use crate::{MAP, SAVE, allow, decay_ticks, frames, inject, inputs, life, loot_ticks, multi, plan, probe_report, probes_gen, report, server, warp, write};
+use crate::{MAP, SAVE, allow, decay_ticks, draws, frames, inject, inputs, life, loot_ticks, multi, plan, probe_report, probes_gen, report, server, warp, write};
 
 /// Flags that take no value.
-const SWITCHES: [&str; 2] = ["fast", "console"];
+const SWITCHES: [&str; 3] = ["fast", "console", "wide"];
 
 struct Args {
     capture: String,
@@ -74,7 +74,9 @@ pub fn run(sink: &LogSink) -> Result<bool, String> {
     if a.get("frames") != Some("false") {
         frames::derive(&mut recs, &clocks);
     }
-    clocks.extend([loot_ticks::derive(&a.capture, &clocks, &rand, |t| warp.at(t)), decay_ticks::derive(&a.capture, &clocks, |t| warp.at(t))].concat());
+    let loot = loot_ticks::derive(&a.capture, &clocks, &rand, |t| warp.at(t));
+    draws::tag_derived_loot(&mut rand, &loot);
+    clocks.extend([loot, decay_ticks::derive(&a.capture, &clocks, |t| warp.at(t))].concat());
     let out = a.path("out", "out/replay/latest");
     std::fs::create_dir_all(&out).map_err(|e| format!("{}: {e}", out.display()))?;
     let probes = probe_report::setup(&a.capture, a.get("probes"), &warp);
@@ -102,7 +104,7 @@ pub fn run(sink: &LogSink) -> Result<bool, String> {
         let probes = probes.as_ref();
         let mut cx = multi::Cx { names: &names, allow: &allow, opts: &opts, out: &out, sink, pins, console: console.as_ref(), replies, probes, aim: &aim, spawns: &spawns, clocks, wall: &wall };
         let save_end = a.get("save-end").map(|p| (Path::new(p), a.get("save-mark")));
-        return multi::run(&mut cx, &recs, &marks, &rand, &multi::Selection { which, from, to, until, save_end });
+        return multi::run(&mut cx, recs, &marks, &rand, &multi::Selection { which, from, to, until, save_end });
     }
     if a.get("save-end").is_some() {
         return Err("--save-end needs a marker window or several sessions".into());

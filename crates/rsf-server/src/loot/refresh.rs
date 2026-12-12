@@ -40,7 +40,7 @@ impl Countdown {
 }
 
 pub fn running(world: &World, e: Entity) -> Option<Countdown> {
-    world.get::<Invokes>(e)?.0.iter().find_map(|(_, k)| match k {
+    world.get::<Invokes>(e)?.0.iter().find_map(|(_, k, _)| match k {
         Invoke::SpawnLoot(c) => Some(*c),
         _ => None,
     })
@@ -92,7 +92,7 @@ fn start(world: &mut World, e: Entity, t: &LootTable, length: Option<f32>) {
         // Unity's Range lerps the bounds: equal ones (a hackable crate's ∞) come back as they are.
         if t.min_refresh == t.max_refresh { t.min_refresh } else { r }
     });
-    let started = world.resource::<crate::sim::SimTime>().seconds();
+    let started = crate::determinism::start::time(world);
     invoke_countdown(world, e, Countdown { started, length, action: SPAWN_LOOT },length);
 }
 
@@ -120,7 +120,7 @@ fn resume_recorded(world: &mut World, e: Entity, saved: f32) -> bool {
     let Some(id) = world.get::<Networkable>(e).map(|n| n.id.0) else {
         return false;
     };
-    let rec = world.get_resource::<crate::gather::pins::SpawnPins>().and_then(|p| {
+    let rec = world.get_resource::<crate::gather::pins::SpawnPins>().filter(|_| crate::entity::id_pins::vanilla_rows(world, id)).and_then(|p| {
         let u = p.clocks.save_loot.get(&id.to_string())?.iter().find_map(|t| t.unsaved.filter(|u| u[2] == saved.to_bits()))?;
         Some((f32::from_bits(u[0]), f32::from_bits(u[1])))
     });
@@ -222,8 +222,7 @@ pub fn spawn_loot(world: &mut World, e: Entity) {
 /// port: LootContainer.GetLootCountdownTimeRemaining — −1 when no countdown runs.
 #[crate::probe::hit]
 fn countdown_remaining(world: &World, e: Entity) -> f32 {
-    let now = world.resource::<crate::sim::SimTime>().seconds();
-    running(world, e).map_or(-1.0, |c| c.left(now).max(0.0))
+    running(world, e).map_or(-1.0, |c| c.left(crate::determinism::start::time(world)).max(0.0))
 }
 
 /// StringPool id of `Client_ReceiveLootCountdowns`.
@@ -253,7 +252,7 @@ pub fn request_loot_countdowns(world: &mut World, player: Entity, args: &[u8]) -
         if let Some(&e) = world.resource::<crate::entity::NetIndex>().0.get(&id)
             && table(world, e).is_some()
         {
-            found.push((id.0, countdown_remaining(world, e) as i32));
+            found.push((id.0, crate::math::cast::f32_i32(countdown_remaining(world, e))));
         }
     }
     let mut out = (found.len() as u16).to_le_bytes().to_vec();
@@ -273,7 +272,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     }
     msg.loot_container = running(world, e).map(|c| {
         Box::new(ProtoLootContainer {
-            countdown_time_remaining: c.left(info.time),
+            countdown_time_remaining: c.left(info.game_time(world)),
             ..Default::default()
         })
     });

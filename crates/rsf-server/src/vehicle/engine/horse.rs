@@ -40,24 +40,32 @@ pub struct Pin {
 /// port: RidableHorse.ServerInit — `SetBreed(Random.Range(0, breeds.Length))`, then (after
 /// base.ServerInit) `InvokeRandomized(UpdateClients, 0, 0.333, 0.1)` and
 /// `InvokeRandomized(HorseDecay, Random.Range(30, 60), 60, 6)` (lockstep's invoke list; else the
-/// vehicle's own `UpdateClients` cadence, `vehicle::frame`). A loaded horse stays a save record
-/// (`vehicle::restorable`).
+/// vehicle's own `UpdateClients` cadence, `vehicle::frame`). A loaded horse's `Load` follows
+/// (SaveRestore spawns before it loads): its saved breed and stamina replace ServerInit's.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
-    if world.get::<SavedRecord>(e).is_some() {
+    let loaded = world.get::<SavedRecord>(e).is_some();
+    let Some(id) = world.get::<Networkable>(e).map(|n| n.id.0) else { return };
+    // a live snapshot's horse was mid-run (no ServerInit draws or invokes): a replay pins its
+    // updates; elsewhere (the vector bench) it keeps its saved model
+    if loaded && world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save) {
+        if !crate::vehicle::pins::replaying(world) {
+            insert_engine(world, e, id, 0);
+        }
         return;
     }
-    let Some(id) = world.get::<Networkable>(e).map(|n| n.id.0) else { return };
     let breed = crate::rand::unpinned_range_int(world, SITE, 0, BREEDS as i32);
-    // SpawnWildSaddle → SetSeatCount(1)
-    flags::set_local(world, e, flags::RESERVED9, true);
+    // SpawnWildSaddle → SetSeatCount(1); a loaded horse's saved flags win (its Load follows)
+    if !loaded {
+        flags::set_local(world, e, flags::RESERVED9, true);
+    }
     let decay = crate::rand::unpinned_range(world, SITE, 30.0, 60.0);
     // a replay pins the body (`vehicle_tracks`) and the updates (`track::UpdatePins`): no model
     // Gotcha: every sim holds a (default) SpawnPins; a replay is its pins' clock running.
     if crate::vehicle::pins::replaying(world) {
         return;
     }
-    world.entity_mut(e).insert(Engine(Vehicle { id, kind: Kind::Horse, horse: Horse::new(breed), ..Default::default() }));
+    insert_engine(world, e, id, breed);
     if !world.contains_resource::<InvokeHandler>() {
         return;
     }
@@ -66,6 +74,16 @@ pub fn server_init(world: &mut World, e: Entity) {
     if let Some(mut v) = world.get_mut::<crate::vehicle::Vehicle>(e) {
         v.lockstep = true;
     }
+}
+
+/// The horse model as ServerInit leaves it (`breed`), a loaded horse's saved breed and stamina
+/// over it (the movement's part of RidableHorse.Load, rsf_vehicle::horse_save::horse_load).
+fn insert_engine(world: &mut World, e: Entity, id: u64, breed: i32) {
+    let mut horse = Horse::new(breed);
+    if let Some(saved) = world.get::<SavedRecord>(e).and_then(|r| r.0.horse.as_deref()) {
+        (horse.breed, horse.stamina, horse.max_stamina) = (saved.breed_index, saved.stamina, saved.max_stamina);
+    }
+    world.entity_mut(e).insert(Engine(Vehicle { id, kind: Kind::Horse, horse, ..Default::default() }));
 }
 
 /// port: RidableHorse.AttemptMount — a single saddle's seat is `mountPoints[0]`, a double's the
@@ -77,26 +95,30 @@ pub fn saddle(world: &mut World, e: Entity) -> Option<Option<Entity>> {
         return None;
     }
     let seats = super::car::seats(world, e);
-    if flags::has(world, e, flags::RESERVED9) {
+    if has_single_saddle(world, e) {
         return Some(seats.first().copied());
     }
-    if !flags::has(world, e, flags::RESERVED10) {
+    if !has_double_saddle(world, e) {
         return Some(None);
     }
     let driver = seats.get(1).is_some_and(|&s| crate::vehicle::mount::mounted_on(world, s).is_some());
     Some(seats.get(if driver { 2 } else { 1 }).copied())
 }
 
+/// port: RidableHorse.get_HasSingleSaddle — `Reserved9`.
+#[crate::probe::hit]
+pub fn has_single_saddle(world: &World, e: Entity) -> bool {
+    flags::has(world, e, flags::RESERVED9)
+}
+
+pub use crate::emit::live::getters::horse_has_double_saddle as has_double_saddle;
+
 /// port: RidableHorse.MaxMounted (`GetSeatCapacity`: double saddle 2, single 1, none 0); `None`
 /// for anything but a horse.
 #[crate::probe::hit]
 pub fn max_mounted(world: &World, e: Entity) -> Option<usize> {
     crate::vehicle::prefab(world, e).filter(|i| i.is("RidableHorse"))?;
-    Some(if flags::has(world, e, flags::RESERVED10) {
-        2
-    } else {
-        usize::from(flags::has(world, e, flags::RESERVED9))
-    })
+    usize::try_from(rsf_vehicle::horse_parts::seat_capacity(flags::get(world, e))).ok()
 }
 
 /// The pin at the scenario frame `k` frames on (0: the body before this step, 1: after it).

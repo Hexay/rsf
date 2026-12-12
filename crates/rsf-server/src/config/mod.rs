@@ -38,6 +38,8 @@ pub struct ServerConfig {
     /// `Application.loadedLevelName` for a procedural map.
     pub level: String,
     pub level_url: String,
+    /// Approved's `version`: the truth dump's build (`truth::build_version`), else ours'.
+    pub version: String,
     /// `server.leveltransfer` (vanilla true): the client asks for the map's prefabs and paths.
     pub level_transfer: bool,
     /// `nexus.endpoint`, sent in Approved and replicated.
@@ -64,12 +66,14 @@ pub struct ServerConfig {
     pub probes: Option<crate::probe::ProbeConfig>,
     /// `rsf.trace <toml>`: the same format armed at `#[hit]` fns too (`probe::trace`).
     pub trace: Option<crate::probe::ProbeConfig>,
-    /// `rsf.watch <spec>`: per-frame entity/statics trace (`watch`, docs/net/REPLAY.md § Watch).
+    /// `rsf.watch <spec>`: per-frame entity/statics trace (`watch`, docs/net/replay/STATEDIFF.md § Watch).
     pub watch: Option<String>,
     /// `rsf.query` (true): answer Steam A2S_INFO queries (`net::query`).
     pub query: bool,
     /// `rsf.physx` (cargo feature `physx`): dropped items are PhysX bodies (`item_physics::physx`).
     pub physx: bool,
+    /// `rsf.physx.rides` (with `rsf.physx`): helis are dynamic PhysX actors (`item_physics::physx::rides`).
+    pub physx_rides: bool,
     /// `server.queryport`; 0 (vanilla's default) answers on the game port.
     pub query_port: u16,
     /// `rsf.save <path>`: a vanilla `.sav` of this map whose world entities are restored.
@@ -95,6 +99,9 @@ pub struct ServerConfig {
     /// Command-line `+<admin command> <value>` lines (`+moderatorid <id>`), run as the server
     /// console after `ServerUsers.Load`.
     pub startup: Vec<String>,
+    /// Command-line `+<vanilla convar> <value>` pairs no setting above owns (`+bear.population 0`), set into
+    /// `ConsoleVars` before the spawn populations load, as vanilla's command line precedes its world load.
+    pub convars: Vec<(String, String)>,
     /// `rsf.director <scenes.toml>`: the fidelity scene director (`director`).
     pub director: Option<fidelity::scenes::SceneFile>,
     pub director_path: Option<PathBuf>,
@@ -118,7 +125,7 @@ pub struct ServerConfig {
     pub save_backup_count: i32,
     /// `antihack.server_occlusion_*`, `rsf.serverocclusion`, `rsf.occlusion <grid|none>`.
     pub occlusion: crate::occlusion::OcclusionConvars,
-    /// `rsf.epoch <unix seconds>`: the epoch at sim second 0 instead of the wall clock (lockstep
+    /// `rsf.epoch <unix seconds>`: the epoch at boot (sim second `rsf.clock`) instead of the wall clock (lockstep
     /// replays, so two runs are bit-identical).
     pub epoch: Option<f64>,
     /// `rsf.clock` / `rsf.realclock <seconds>`: `Time.time` / `realtimeSinceStartup` at boot (0).
@@ -146,6 +153,7 @@ impl ServerConfig {
             hostname: "My Untitled Rust Server".into(),
             level: "Procedural Map".into(),
             level_url: String::new(),
+            version: format!("rsf#{}", env!("CARGO_PKG_VERSION")),
             level_transfer: true,
             nexus_endpoint: "https://gw.facepunch.com/nexus/".into(),
             favorites_endpoint: String::new(),
@@ -161,6 +169,7 @@ impl ServerConfig {
             watch: None,
             query: true,
             physx: false,
+            physx_rides: false,
             query_port: 0,
             save: None,
             truth: PathBuf::from(DEFAULT_TRUTH),
@@ -171,6 +180,7 @@ impl ServerConfig {
             identity: "my_server_identity".into(),
             cfg_dir: None,
             startup: Vec::new(),
+            convars: Vec::new(),
             director: None,
             director_path: None,
             stability: Default::default(),

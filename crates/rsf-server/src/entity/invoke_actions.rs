@@ -14,6 +14,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         || crate::farming::run_method(world, e, a.key.method)
         || crate::weapons::fireball::run_method(world, e, a.key.method)
         || crate::deployable::run_method(world, e, a.key.method)
+        || crate::notify::contacts::run_method(world, a.key.method)
     {
         return;
     }
@@ -26,14 +27,21 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         crate::deep_sea_terrain::APPLY => crate::deep_sea_terrain::apply(world, e),
         crate::deployable::excavator::arm::PRODUCE => crate::deployable::excavator::arm::produce_resources(world, e),
         "NPCShopKeeper.DelayedSleepEnd" => npc_end_sleeping(world, a),
+        crate::npc::shopkeeper::GREETING => {
+            crate::npc::shopkeeper::greeting(world, e);
+        }
+        crate::dive_buoy::CHECK => crate::dive_buoy::check_for_nearby_players(world, e),
         crate::npc::poses::NPT => super::position_net::network_position_tick(world, e),
-        // isCallingUpdateNetworkGroup clears as the one-shot leaves the list; TODO net.UpdateGroups (ours regroups per frame)
-        super::position_net::UPDATE_NETWORK_GROUP | super::global::SEND_GLOBAL_NETWORK_UPDATE => {}
+        // TODO(exact): the regroup itself (ours regroups per frame / puppet pins; research/navwire-handover.md)
+        super::position_net::UPDATE_NETWORK_GROUP => super::network::group_update_ran(world, e),
+        super::global::SEND_GLOBAL_NETWORK_UPDATE => {}
         "PatrolHelicopterAI.UpdateWind" => crate::events::heli::update_wind(world, e),
+        crate::metabolism::env_sync::UPDATE_NETWORK => crate::metabolism::env_sync::update_network(world, e),
+        crate::vehicle::crane_params::UPDATE_PARAMS => crate::vehicle::crane_params::update_params(world, e),
         crate::deployable::electric::candle::BURN => crate::deployable::electric::candle::burn(world, e),
         crate::vehicle::engine::train::HAZARDS => crate::vehicle::engine::train::check_for_hazards(world, e),
         crate::vehicle::engine::train_signal::REFRESH => crate::vehicle::engine::train_signal::refresh_light_state(world, e),
-        crate::vehicle::update::HELI_UPDATE | crate::vehicle::engine::horse::UPDATE => crate::vehicle::update::lockstep_update_invoke(world, e),
+        crate::vehicle::update::HELI_UPDATE | crate::vehicle::update::SUB_UPDATE | crate::vehicle::engine::horse::UPDATE => crate::vehicle::update::lockstep_update_invoke(world, e),
         crate::vehicle::engine::turret::REFRESH => crate::vehicle::engine::turret::refresh_gun_state(world, e),
         crate::vehicle::engine::turret::ATTACH => crate::vehicle::engine::turret::update_attached_weapon(world, e),
         crate::vehicle::engine::kayak::DECAY => crate::vehicle::engine::kayak::boat_decay(world, e),
@@ -54,6 +62,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         m if super::invoke_lockstep::is_kill(m) => super::kill::kill(world, e),
         super::invoke_lockstep::IDLE_DESTROY => super::world_item::idle_destroy(world, e),
         super::invoke_lockstep::REMOVE_CORPSE => crate::combat::corpse::remove_corpse(world, e),
+        super::force_triggers::ACTION => super::force_triggers::action(world, e),
         super::invoke_lockstep::DROP_REMOVE_ME => crate::combat::drop_loot::remove_me(world, e),
         super::invoke_lockstep::STOP_BONUS_GAME => crate::gather::tree::stop_bonus_game(world, e),
         super::invoke_lockstep::RESPAWN_BONUS => crate::gather::ore::respawn_bonus(world, e),
@@ -72,9 +81,14 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
             crate::loot::fridge::on_loot_refresh_elapsed(world, e);
         }
         "NPCVendingMachine.InstallFromVendingOrders" => crate::deployable::display::lockstep_install(world, e),
+        crate::animal::brain::PLAY_SERVER_TICK => crate::animal::brain::run_montage(world, e),
+        m if crate::animal::brain::is_predator_invoke(m) => crate::animal::brain::run_predator_invoke(world, e, m, a.key.seq),
         "BasePlayer.TeamUpdate" if world.get::<super::player::Player>(e).is_some() => {
             crate::teams::update::team_update(world, e, false);
         }
+        super::loot_rads::INFLICT => super::loot_rads::inflict_rads_from_container(world, e),
+        super::loot_rads::CHECK => super::loot_rads::check_rads_in_container(world, e),
+        crate::clans::HANDLE_EVENTS => crate::clans::tracker::handle_events(world),
         "NPCVendingMachine.Refill" | "NPCVendingMachine.HourCheck" => crate::deployable::display::run_npc_invoke(world, e, a.key.method),
         m => {
             if !crate::deployable::sam::run_invoke(world, e, m) {

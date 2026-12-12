@@ -2,6 +2,7 @@
 //! pass on as the vibration level for 3 s while powered).
 
 use crate::base::{self, mark_dirty};
+use rsf_unity::cast::MonoClamp;
 use crate::device::Device;
 use crate::graph::{Io, ON, RESERVED8, Send};
 use crate::kind::Kind;
@@ -67,7 +68,7 @@ pub fn set_vibration_level(io: &mut Io, id: u64, value: i32) {
             return;
         }
         if num > vibration(io, id) as f32 {
-            set_vibration(io, id, num.round_ties_even() as i32);
+            set_vibration(io, id, rsf_unity::mathf::round_to_int(num));
             io.flags_scope(id, Some(Send::Update), |io| io.m(id).set(ON, true));
             mark_dirty(io, id);
         }
@@ -89,7 +90,7 @@ pub fn set_off(io: &mut Io, id: u64) {
 pub fn set_range(io: &mut Io, id: u64, value: i32) {
     traced(io, "SeismicSensor.SetRange", Some(id), || vec![("value", int(value))], |io| {
         if let Some(x) = seismic(io, id) {
-            x.range = value.clamp(1, MAX_RANGE);
+            x.range = value.mono_clamp(1, MAX_RANGE);
         }
     })
 }
@@ -104,7 +105,7 @@ pub fn notify(io: &mut Io, pos: [f32; 3], value: i32) {
     let hits: Vec<u64> = io
         .nodes
         .values()
-        .filter(|n| !n.destroyed && n.has(RESERVED8))
+        .filter(|n| filter_out_sensors(n))
         .filter_map(|n| match &n.kind {
             Kind::Device(Device::Seismic(s)) => {
                 let d2: f32 = (0..3).map(|k| (pos[k] - n.pos[k]) * (pos[k] - n.pos[k])).sum();
@@ -117,6 +118,12 @@ pub fn notify(io: &mut Io, pos: [f32; 3], value: i32) {
     for id in hits {
         set_vibration_level(io, id, value);
     }
+}
+
+/// port: SeismicSensor.FilterOutSensors — a live sensor with `Reserved8` (powered); the kind
+/// check is `notify`'s match.
+fn filter_out_sensors(n: &crate::node::Node) -> bool {
+    !n.destroyed && n.has(RESERVED8)
 }
 
 /// port: SeismicSensor.UpdateHasPower

@@ -1,0 +1,76 @@
+# shellcheck shell=bash
+# tools/locked.sh's lock and queue queries, sourced; they read its globals (name, locks, rstate, rprobe, queue,
+# ticket, l2q) at call time. Design: docs/net/LOCKS.md.
+
+# Pids holding lock $1: /proc/locks field 6 is major:minor:inode ("->" lines are waiters). Matched on
+# the inode plus an open fd: on btrfs, stat's device (the subvolume's) isn't the one listed there.
+holders() {
+  local ino p fd real
+  real=$(realpath "$1")
+  ino=$(stat -L -c %i "$1")
+  for p in $(awk -v i="$ino" '$2 != "->" && $6 ~ (":" i "$") {print $5}' /proc/locks); do
+    for fd in /proc/"$p"/fd/*; do
+      [ "$(readlink "$fd" 2>/dev/null)" = "$real" ] && { echo "$p"; break; }
+    done
+  done
+}
+is_ancestor() {
+  local p=$$
+  while [ "$p" -gt 1 ]; do
+    [ "$p" = "$1" ] && return 0
+    p=$(awk '/^PPid:/{print $2}' "/proc/$p/status" 2>/dev/null) || return 1
+    [ -n "$p" ] || return 1
+  done
+  return 1
+}
+# LOCK_SAME_TREE (tools/rustc-wrap.sh): a slot held from inside that tree counts as ours. That holder's
+# cargo may be blocked on the build-dir lock our cargo holds; waiting on it would deadlock both.
+same_tree() {
+  [ -n "${LOCK_SAME_TREE:-}" ] && [ "$name" != heavy ] || return 1
+  local l h c
+  for l in "${locks[@]}"; do
+    for h in $(holders "$l"); do
+      c=$(readlink "/proc/$h/cwd") || continue
+      case $c/ in "$LOCK_SAME_TREE"/*) return 0 ;; esac
+    done
+  done
+  return 1
+}
+
+remote_up() {
+  local age
+  age=$(($(date +%s) - $(stat -c %Y "$rstate" 2>/dev/null || echo 0)))
+  if [ "$age" -gt "$(grep -q '^up' "$rstate" 2>/dev/null && echo 30 || echo 60)" ]; then
+    timeout 20 "${rprobe[@]}" 2>/dev/null && echo up >"$rstate" || echo down probe >"$rstate"
+  fi
+  grep -q '^up' "$rstate"
+}
+is_remote() { case $1 in */.rbuild* | */.gate-remote.lock) return 0 ;; esac; return 1; }
+
+# A ticket's content is its lane: local, remote (remote-only while buildbox is up) or both; empty
+# (just written, or an older locked.sh) counts in both lanes. Rank: class, then request time (aging: LOCKS.md).
+lane_tickets() {
+  local f b k LC_ALL=C other=$([ "$1" = local ] && echo remote || echo local) old=$((($(date +%s) - ${LOCK_AGE_S:-3600}) * 1000000000))
+  for f in "$queue"/*; do
+    [ -e "$f" ] || continue
+    kill -0 "${f##*.}" 2>/dev/null || { rm -f "$f"; continue; }
+    [ "$(cat "$f" 2>/dev/null)" = "$other" ] && continue
+    b=${f##*/} k=${f##*/}
+    case $b in 2.*) b=${b#2.}; [ "${b%%.*}" -lt "$old" ] && k=1.$b ;; esac
+    echo "$k $f"
+  done | LC_ALL=C sort | cut -d' ' -f2-
+}
+lane_head() { lane_tickets "$1" | head -n 1; }
+# waiters ranked before ours in lane $1
+lane_ahead() { lane_tickets "$1" | awk -v t="$ticket" '$0 == t { print NR - 1; f = 1; exit } END { if (!f) print 0 }'; }
+# the oldest live lane2 taker's ticket: the small lane's head
+small_head() { # small_head [small]: with `small`, the oldest small taker (a pending wave's lane2)
+  local f LC_ALL=C
+  for f in "$l2q"/1.*; do
+    [ -e "$f" ] || continue
+    kill -0 "${f##*.}" 2>/dev/null || { rm -f "$f"; continue; }
+    [ -n "${1:-}" ] && [ "$(cat "$f" 2>/dev/null)" != "$1" ] && continue
+    echo "$queue/${f##*/}"
+    return
+  done
+}

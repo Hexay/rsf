@@ -3,6 +3,7 @@
 //! come with it (the skin's own plus each set, server-side model's: a wall skin has none of its
 //! own), and the neighbour refresh queue (`BuildingBlock.updateSkinQueueServer`).
 
+mod conditional_env;
 pub mod conditions;
 pub mod defs;
 
@@ -59,9 +60,10 @@ pub fn update_skin(world: &mut World, e: Entity, force: bool) {
     crate::entity::cast_noclip::mark_placed(world, e);
 }
 
-/// port: BuildingBlock.ChangeSkin — the grade's `skinObject` (else the default grade's), its
+/// port: BuildingBlock.ChangeSkin() — the grade's `skinObject` (else the default grade's), its
 /// `DetermineConditionalModelState`, a `Refresh` (colliders) when anything changed, the neighbours
 /// refreshed on a new skin, a network update on a new state.
+/// port: BuildingBlock.ChangeSkin(GameObjectRef)
 #[crate::probe::hit]
 fn change_skin(world: &mut World, e: Entity, force: bool) {
     let (Some(c), Some(b)) = (world.get::<Placed>(e).map(|p| p.construction.clone()), world.get::<Block>(e).copied())
@@ -81,15 +83,7 @@ fn change_skin(world: &mut World, e: Entity, force: bool) {
     let models = world
         .get_resource::<super::BuildingDefs>()
         .and_then(|d| d.conditional.0.get(&skin_id).cloned());
-    let state = match &models {
-        Some(m) => (0..m.len().min(64))
-            .filter(|&i| conditions::run_tests(world, e, m, i))
-            .fold(0u64, |s, i| s | (1 << i)),
-        None => 0,
-    };
-    if let Some(mut bl) = world.get_mut::<Block>(e) {
-        bl.model_state = state;
-    }
+    let state = conditional_env::apply(world, e, skin_id, models.as_deref().map(Vec::as_slice));
     let new_state = last.map_or(0, |l| l.model_state) != state;
     world.entity_mut(e).insert(Skin { grade: b.grade, skin: b.skin, model_state: state });
     if new_skin || new_state || force {
@@ -166,6 +160,36 @@ pub fn queue_neighbours_on_destroy(world: &mut DeferredWorld, e: Entity) {
     if let Some(mut q) = world.get_resource_mut::<SkinQueue>() {
         neighbours.into_iter().for_each(|n| q.add(n));
     }
+}
+
+/// port: SaveRestore.InitializeEntityConditionals — after the post-load links and supports, every
+/// block re-skins with force, now linked: a restored block's skin ran while its links were unlinked.
+/// `only`: as `stability::init_restored`'s.
+#[crate::probe::hit]
+pub fn init_restored_conditionals(world: &mut World, only: Option<&[Entity]>) {
+    let mut es: Vec<(u64, Entity)> = world
+        .query_filtered::<(Entity, &Networkable), With<Block>>()
+        .iter(world)
+        .filter(|(e, _)| only.is_none_or(|o| o.contains(e)))
+        .map(|(e, n)| (n.id.0, e))
+        .collect();
+    es.sort_unstable();
+    // a live window's save (regress, the vector bench) was skinned live: vanilla never ran this boot pass on it
+    let live = world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save);
+    // Vanilla walks serverEntities (registration order); order-free: no ModelConditionTest reads a neighbour's modelState.
+    for (_, e) in es {
+        if live {
+            relink_skin(world, e);
+        } else {
+            update_skin(world, e, true);
+        }
+    }
+}
+
+/// A live save's block skinned again now its links are linked, to the state vanilla had live: an
+/// unchanged state keeps its colliders and nothing is stamped (`timePlaced` is the live one).
+fn relink_skin(world: &mut World, e: Entity) {
+    change_skin(world, e, false);
 }
 
 /// port: ServerBuildingManager.Cycle's `updateSkinQueueServer.RunQueue` — each queued block that

@@ -25,8 +25,9 @@ pub struct FixedSteps {
 pub fn begin_frame(world: &mut World) {
     let now = f64::from(crate::determinism::start::time(world));
     let mut s = world.get_resource_or_insert_with(FixedSteps::default);
-    // a clock that went back (lockstep's start frame restarts `Time.time` at 0) restarts the grid
-    let mut next = s.next.filter(|&n| n <= now + FIXED_DT).unwrap_or_else(|| (now * 16.0).ceil() / 16.0);
+    // a clock that went back (lockstep's start frame restarts `Time.time` at 0) restarts the grid; Unity's
+    // `fixedTime` starts on the grid point at or below `time`, so a frame exactly on it runs no step
+    let mut next = s.next.filter(|&n| n <= now + FIXED_DT).unwrap_or_else(|| (now * 16.0).floor() / 16.0 + FIXED_DT);
     s.due.clear();
     while next <= now {
         if s.due.len() == MAX_STEPS {
@@ -43,6 +44,11 @@ pub fn begin_frame(world: &mut World) {
 pub fn fixed_time(world: &World) -> f32 {
     let Some(s) = world.get_resource::<FixedSteps>() else { return 0.0 };
     s.now.or_else(|| s.next.map(|n| (n - FIXED_DT) as f32)).unwrap_or(0.0)
+}
+
+/// How many fixed steps are due this frame.
+pub fn due_steps(world: &World) -> usize {
+    world.get_resource::<FixedSteps>().map_or(0, |s| s.due.len())
 }
 
 /// Runs `step` once per fixed step due this frame, `Time.time` reading that step's time.

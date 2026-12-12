@@ -24,6 +24,21 @@ impl Senses {
         }
         result
     }
+
+    /// port: AIBrainSenses.GetNearestPlayer
+    pub fn nearest_player(&self, range_fraction: f32, h: &mut dyn SenseHost) -> Option<u64> {
+        self.nearest(&self.memory.players, range_fraction, h)
+    }
+
+    /// port: AIBrainSenses.GetNearestThreat
+    pub fn nearest_threat(&self, range_fraction: f32, h: &mut dyn SenseHost) -> Option<u64> {
+        self.nearest(&self.memory.threats, range_fraction, h)
+    }
+
+    /// port: AIBrainSenses.GetNearestTarget
+    pub fn nearest_target(&self, range_fraction: f32, h: &mut dyn SenseHost) -> Option<u64> {
+        self.nearest(&self.memory.targets, range_fraction, h)
+    }
 }
 
 /// port: HumanNPC.GetBestTarget

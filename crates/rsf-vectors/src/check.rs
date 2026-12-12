@@ -34,6 +34,15 @@ pub struct Observed {
     pub this_node: Option<Map<String, Value>>,
     /// Located component nodes ([`Node::part`]) → modelled fields, compared as `nodes` are.
     pub parts: BTreeMap<(u64, String), Map<String, Value>>,
+    /// A Save port's msg after the call (encoded `ProtoBuf.Entity`), against [`Vector::msg`].
+    pub msg: Option<Vec<u8>>,
+    /// `msg` is ours' whole Save chain for `this`, not just the port's part: see [`compare_msg`].
+    pub msg_chain: bool,
+    /// Pre fields ours doesn't model, so the call ran without them. A pass stands, since ours reads
+    /// no such field. A fail is [`Outcome::FailUnmodelled`].
+    pub unmodelled: Vec<String>,
+    /// The port panicked on a run with `unmodelled` fields (caught there): a fail.
+    pub panicked: bool,
 }
 
 pub trait Port {
@@ -67,6 +76,10 @@ pub enum Outcome {
     Pass,
     Fail(String),
     Skip(String),
+    /// A fail with pre fields ours doesn't model ([`Observed::unmodelled`]): `<first field>; <fail>`.
+    /// Not a test failure (the cause may be the missing field), but it blocks the fn from counting
+    /// as verified, as a fail does.
+    FailUnmodelled(String),
 }
 
 /// Direct callees as vanilla sees them: only probed fns count and nest.
@@ -121,9 +134,11 @@ pub fn check(port: &dyn Port, v: &Vector, probed: &HashSet<String>) -> Outcome {
         Some(Err(why)) => return Outcome::Skip(why),
         Some(Ok(o)) => o,
     };
-    match compare(port, v, &obs) {
-        Ok(()) => Outcome::Pass,
-        Err(e) => Outcome::Fail(e),
+    let compared = if obs.panicked { Err("port panicked".into()) } else { compare(port, v, &obs) };
+    match (compared, obs.unmodelled.first()) {
+        (Ok(()), _) => Outcome::Pass,
+        (Err(e), Some(u)) => Outcome::FailUnmodelled(format!("{u}; {e}")),
+        (Err(e), None) => Outcome::Fail(e),
     }
 }
 
@@ -131,8 +146,11 @@ fn compare(port: &dyn Port, v: &Vector, obs: &Observed) -> Result<(), String> {
     if let Some(m) = &obs.this_node
         && let Some(n) = v.pre.nodes.iter().find(|n| n.id.is_none())
     {
-        let changed = v.post.nodes.iter().find(|p| p.id.is_none() && !p.destroyed);
-        compare_fields(port, &n.ty, "this", &n.v, changed.map(|c| &c.v), Some(m))?;
+        // an id-less post node is recorded whole, not as a diff: keep only what the call changed
+        let changed = v.post.nodes.iter().find(|p| p.id.is_none() && !p.destroyed).map(|c| {
+            c.v.iter().filter(|(k, x)| n.v.get(*k) != Some(*x)).map(|(k, x)| (k.clone(), x.clone())).collect::<Map<_, _>>()
+        });
+        compare_fields(port, &n.ty, "this", &n.v, changed.as_ref(), Some(m))?;
     }
     for n in &v.pre.nodes {
         let Some((host, at)) = n.part() else { continue };
@@ -150,7 +168,10 @@ fn compare(port: &dyn Port, v: &Vector, obs: &Observed) -> Result<(), String> {
         if killed {
             continue;
         }
-        compare_save(port, n, changed, obs)?;
+        // a Save's viewer is its input, not its output: its save moves with realtime between the snapshots
+        if v.save_viewer() != Some(id) {
+            compare_save(port, n, changed, obs)?;
+        }
         let ours = obs.nodes.get(&id);
         compare_fields(port, &n.ty, &id.to_string(), &n.v, changed.map(|c| &c.v), ours)?;
         if let (Some(got), Some(old)) = (obs.inv.get(&id), &n.inv) {
@@ -160,6 +181,7 @@ fn compare(port: &dyn Port, v: &Vector, obs: &Observed) -> Result<(), String> {
             }
         }
     }
+    compare_msg(port, v, obs)?;
     for (k, got) in &obs.statics {
         let Some(want) = v.post.s.get(k).or_else(|| v.pre.s.get(k)) else { continue };
         let want = &port.normalize_static(k, want);
@@ -181,7 +203,8 @@ fn compare(port: &dyn Port, v: &Vector, obs: &Observed) -> Result<(), String> {
         return Ok(());
     }
     if port.unordered_calls(&v.f) {
-        let key = |c: &Call| serde_json::to_string(c).unwrap_or_default();
+        // `Call::rng` is not compared (format.rs)
+        let key = |c: &Call| serde_json::to_string(&Call { rng: None, ..c.clone() }).unwrap_or_default();
         let mut want: Vec<String> = v.calls.iter().map(key).collect();
         let mut got: Vec<String> = obs.calls.iter().map(key).collect();
         want.sort();
@@ -254,6 +277,30 @@ fn compare_calls(want: &[Call], got: &[Call]) -> Result<(), String> {
 
 fn life(killed: bool) -> &'static str {
     if killed { "killed it" } else { "kept it" }
+}
+
+/// A Save's msg after the call equals vanilla's, leaf by leaf. A port that doesn't report it
+/// passes only a disk save, which the node saves already cover.
+/// Vanilla's msg holds the probed override's whole `base.Save` chain. A chain msg
+/// ([`Observed::msg_chain`]) skips top-level groups vanilla's lacks: a subclass of the override
+/// writes them after the probed call returns.
+fn compare_msg(port: &dyn Port, v: &Vector, obs: &Observed) -> Result<(), String> {
+    let Some(want) = &v.msg else { return Ok(()) };
+    let ty = v.this().map_or("this", |n| n.ty.as_str());
+    let Some(ours) = &obs.msg else {
+        let disk = v.save_info().and_then(|i| i.get("forDisk")).and_then(Value::as_bool).unwrap_or(true);
+        return if disk { Ok(()) } else { Err(format!("{ty} info.msg: vanilla wrote a network save, ours reported no msg")) };
+    };
+    let schema = port.schema().ok_or("info.msg, no proto schema")?;
+    let groups: BTreeSet<String> =
+        if obs.msg_chain { crate::save::decode(schema, want)?.keys().map(|k| top_group(k).to_owned()).collect() } else { BTreeSet::new() };
+    let later = |p: &str| obs.msg_chain && !groups.contains(top_group(p));
+    crate::save::compare_leaves(schema, &format!("{ty} info.msg"), want, ours, &|p| later(p) || port.ignored(ty, p))
+}
+
+/// A leaf path's top-level field: `baseEntity.pos.x` → `baseEntity`.
+fn top_group(path: &str) -> &str {
+    path.split(['.', '[']).next().unwrap_or(path)
 }
 
 /// A node with a vanilla save: ours' save after the call equals vanilla's post save.

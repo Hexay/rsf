@@ -6,6 +6,7 @@
 
 mod body;
 pub mod brain;
+pub mod controller_port;
 mod crew;
 pub mod data;
 pub mod dump;
@@ -14,6 +15,8 @@ pub(super) mod path;
 pub mod pins;
 pub mod reinforce;
 mod states;
+mod vector;
+pub mod weights;
 
 use bevy_ecs::prelude::*;
 use rsf_physics::{Quat, Vec3 as PVec3, v3};
@@ -82,7 +85,7 @@ impl Ch47 {
             hover_force_scale: 0.99,
             input: Input::default(),
             parented: Vec::new(),
-            brain: brain::Brain::default(),
+            brain: brain::initialize_ai(),
         }
     }
 }
@@ -110,7 +113,7 @@ pub fn triggered_event_spawn(world: &mut World, e: Entity) {
 /// children.json's.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
-    if !super::is(world, e, "CH47HelicopterAIController") || world.get::<Ch47>(e).is_some() {
+    if world.get::<Ch47>(e).is_some() {
         return;
     }
     let pos = crate::entity::bounds::position(world, e).unwrap_or_default();
@@ -218,7 +221,7 @@ fn parse_v3(s: &str) -> Option<PVec3> {
     (c.len() == 3).then(|| v3(c[0], c[1], c[2]))
 }
 
-/// port: WaterLevel.GetWaterOrTerrainSurface(pos, waves: false, volumes: false) — above the water
+/// port: WaterLevel.GetWaterOrTerrainSurface (waves, volumes false) — above the water
 /// the info is invalid, so the water level and the terrain height, whichever is higher.
 #[crate::probe::hit]
 pub fn water_or_terrain_surface(world: &World, p: PVec3) -> f32 {

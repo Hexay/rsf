@@ -22,11 +22,11 @@ console = false
 "window.sav" = "9d537e650916e7aa7d28264888837c5371f89f3bc1675919401a1a192c817e18"
 
 [expect]
-max_differ = 49
+max_differ = 48
 max_unmapped = 18
 max_kicked = 14
 max_unequal_probes = 0
-max_state_diffs = 507
+max_state_diffs = 461
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: BasePlayer.RPC_StartClimb: InputValidation([Bool, Vector#, NetworkableId])",
@@ -117,6 +117,8 @@ absent = [
     "rpc server_acceptinvitation missing rpc client_horseupdate @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc server_getclanmetadata missing rpc client_horseupdate @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc server_setplayernotes missing rpc client_horseupdate @ clan_manager: MoveItem: no container #",
+    "rpc requestanimalstats extra update @ calf: -",
+    "rpc rpc_wantsmount extra update @ ridablehorse: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -145,8 +147,9 @@ causes = [
     "rpc onplayerlanded missing spawn chair.deployed @ -: player hurt: # type # health # [player #]",
     "rpc pickupeat missing destroy player @ halloween-sulfur-collectible: -",
     "rpc playerrequestedtutorialstart missing spawn chair.deployed @ -: MoveItem: no item #",
-    "rpc requestanimalstats extra update @ calf: -",
-    "rpc rpc_wantsmount extra update @ ridablehorse: -",
+    "rpc rpc_wantsmount extra rpc client_horseupdate @ horsesaddle: -",
+    "rpc rpc_wantsmount extra rpc client_horseupdate @ ridablehorse: -",
+    "rpc rpc_wantsmount extra rpc client_horseupdate @ ridablehorse: MoveItem: no item #",
     "rpc server_addmarker missing console gametip.showtoast_translated @ -: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -164,4 +167,5 @@ accepted = [
     "AntiHack terrain_kill now suicides (vanilla Hurt(1000,Suicide)); life state follows vanilla's InsideTerrain kills, timeslice phase differs — let through: unmapped 31>30",
     "ServerFall landing: player pos.y 3 ulps from rsf-physics sphere-sweep distance at the 0.55 boundary — let through: state≠ 552>551",
     "frame batching: same-frame actions share one ours_t, so BallistaGun.ClampYaw probes pair to the later vanilla action — let through: probes≠ 16>6",
+    "PopulateLoot spans in windows (37b7b4e5a): trash pile 2605 fixed; 2619 still wrong, now with water-bottle contents (+player uid shift) — let through: state≠ 538>506",
 ]

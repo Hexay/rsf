@@ -32,6 +32,8 @@ pub struct PrefabInfo {
     pub holster: Option<HolsterInfo>,
     /// `HeldEntity.hostileScore`.
     pub hostile_score: f32,
+    /// `HeldEntity.canBeUsedWithShield`.
+    pub can_be_used_with_shield: bool,
     /// `BaseEntity.bounds` (components.json).
     pub bounds: Option<rsf_physics::vanilla::Bounds>,
     /// `BaseNetworkable.networkRange` ("Small"/"Medium"/"Large"; components.json).
@@ -40,6 +42,13 @@ pub struct PrefabInfo {
     pub position_tick: Option<(f32, bool)>,
     /// The prefab's `globalBroadcast`: `GetGlobalNetworkGroup(globalNetworkBehavior)`'s group (components.json).
     pub global_broadcast: Option<u32>,
+    /// `BaseNetworkable.globalNetworkBehavior` as its enum value (components.json; None before the field).
+    pub global_network_behavior: Option<i32>,
+    /// `BaseNetworkable.globalBuildingBlock` (components.json; None before the field).
+    pub global_building_block: Option<bool>,
+    /// `BaseEntity.HasBrain`'s serialized value (false on every 26139947 prefab: BaseNPC2.InitShared
+    /// and BaseAIBrain.InitializeAI set it at runtime).
+    pub has_brain: Option<bool>,
     /// `BaseEntity.impactEffect` (components.json): the entity's own impact particle.
     pub impact_effect: Option<String>,
     /// The serialized fields gameplay code reads (`truth::fields`).
@@ -50,6 +59,8 @@ pub struct PrefabInfo {
     pub io: Option<std::sync::Arc<serde_json::Map<String, serde_json::Value>>>,
     /// Components besides the entity (components.json).
     pub components: super::components::Components,
+    /// Its trigger reference fields, resolved against `components` (`PrefabInfo::trigger_ref`).
+    pub trigger_refs: super::triggers::TriggerRefs,
 }
 
 /// `HeldEntity.HolsterInfo.HolsterSlot`.
@@ -95,6 +106,20 @@ pub struct Prefabs {
     loaded: FxHashMap<u32, u32>,
     /// Prefabs whose chain holds [`ANIMAL_TYPE`] (`animal::is_animal`, per frame per networkable).
     animals: FxHashSet<u32>,
+    /// livestockspecials.json (`LivestockSpecialTable.Instance`); None = no file, or the asset didn't load.
+    pub livestock_specials: Option<rsf_ai::livestock::specials::SpecialTable>,
+    /// livestockspecies.json; empty = no file (an infant then never grows).
+    pub livestock_species: HashMap<rsf_ai::livestock::Species, super::livestock_species::LivestockSpecies>,
+    /// prefabcomps.json; empty = no file (no entity components, no `IOnParentSpawning` but children.json's).
+    pub comps: std::sync::Arc<super::prefab_comps::PrefabCompTable>,
+    /// prefabattributes.json (`PrefabAttribute.server`); empty = no file.
+    pub attributes: std::sync::Arc<super::prefab_attributes::PrefabAttributes>,
+    /// fieldposes.json; empty = no file.
+    pub field_poses: std::sync::Arc<super::field_poses::FieldPoses>,
+    /// monumenttriggers.json (required by `truth::load`).
+    pub monument_triggers: std::sync::Arc<super::triggers::MonumentTriggers>,
+    /// scriptables.json (required by `truth::load`).
+    pub scriptables: std::sync::Arc<super::scriptables::Scriptables>,
 }
 
 /// The base class of every animal (`Rust.Ai.Gen2.BaseNPC2`).
@@ -136,6 +161,8 @@ struct RawFields {
     holster_info: Option<serde_json::Value>,
     #[serde(rename = "hostileScore", default)]
     hostile_score: f32,
+    #[serde(rename = "canBeUsedWithShield", default)]
+    can_be_used_with_shield: bool,
 }
 
 fn float(v: &serde_json::Value) -> Option<f32> {
@@ -166,6 +193,7 @@ impl Prefabs {
                     bone: bone(&h.holster_bone).unwrap_or(0),
                 }),
                 hostile_score: fields.hostile_score,
+                can_be_used_with_shield: fields.can_be_used_with_shield,
                 hand_bone: fields.hand_bone.as_deref().and_then(bone),
                 can_throw_as_projectile: fields.can_throw_as_projectile,
                 only_throw_as_projectile: fields.only_throw_as_projectile,
@@ -176,6 +204,9 @@ impl Prefabs {
                 network_range: None,
                 position_tick: None,
                 global_broadcast: None,
+                global_network_behavior: None,
+                global_building_block: None,
+                has_brain: None,
                 impact_effect: None,
                 fields: super::fields::Fields::parse(&r.fields, &r.chain),
                 io: (rsf_io::kind::of_chain(&r.chain).is_some() || crate::events::RAW_FIELD_TYPES.contains(&r.type_name.as_str()))
@@ -184,6 +215,7 @@ impl Prefabs {
                     .map(|m| std::sync::Arc::new(m.clone())),
                 flags: r.flags,
                 components: Default::default(),
+                trigger_refs: super::triggers::TriggerRefs::parse(&r.fields),
                 type_name: r.type_name,
                 chain: r.chain,
                 start_health: fields.start_health.as_ref().and_then(float),
@@ -229,6 +261,10 @@ impl Prefabs {
 
     pub fn iter(&self) -> impl Iterator<Item = &PrefabInfo> {
         self.by_id.values()
+    }
+
+    pub fn iter_mut(&mut self) -> impl Iterator<Item = &mut PrefabInfo> {
+        self.by_id.values_mut()
     }
 
     pub fn id_of(&self, path: &str) -> Option<u32> {

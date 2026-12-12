@@ -1,6 +1,6 @@
 # rsf-server — M3 W1: crafting
 
-M3 workstream W1 (docs/design/M3.md): `ItemCrafter`'s queue with vanilla timing, cancel and
+M3 workstream W1: `ItemCrafter`'s queue with vanilla timing, cancel and
 refunds, ingredient checks, the default blueprints and workbench levels. Research, the tech tree
 and blueprint unlocks are deferred. Citations are build 25902425; every port carries
 `/// port: Type.Method`.
@@ -80,6 +80,6 @@ in life 2; `console note.craft_*` no longer allow-listed): life 2 went from 19 d
 of 139 to 14. The building plan, hammer and wooden spear match vanilla action for action (`note.craft_add`,
 `note.craft_start "15"`, `note.craft_done`, `note.inv itemid 1`, UpdatedItemContainer, the held
 entity spawn); done notes land within one Network run of vanilla's (our 0.1 s invoke fires on
-the 16 Hz Network schedule). With vanilla's runtime world pinned (docs/net/REPLAY.md § Pins) the
+the 16 Hz Network schedule). With vanilla's runtime world pinned (docs/net/replay/HOW-IT-WORKS.md § How it works (Pins)) the
 hemp pickup gives the cloth, and the bandage and burlap gloves match too (task uids included:
 they count per crafter, so the earlier 2-uid shift was the two failed crafts).

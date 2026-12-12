@@ -17,6 +17,10 @@ pub struct Vector {
     /// Absent: void or not recorded; null: the call threw or returned null.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ret: Option<Value>,
+    /// A Save override's `info.msg` after the call (base64 `ProtoBuf.Entity`); its entry form is
+    /// the SaveInfo arg's `msg` ([`Vector::save_info`]). Captures before 2026-11-23 lack both.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub msg: Option<String>,
     pub pre: Snap,
     pub post: Snap,
     /// Direct probed callees in call order (vanilla's probe set: a callee not probed is invisible).
@@ -28,6 +32,9 @@ pub struct Vector {
     /// `<run>#<seq>`.
     #[serde(default)]
     pub src: String,
+    /// The directory [`load`] read it from: with the run, its capture (run names repeat across dirs).
+    #[serde(skip)]
+    pub dir: std::path::PathBuf,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -107,6 +114,23 @@ impl Vector {
     pub fn this(&self) -> Option<&Node> {
         self.pre.nodes.first()
     }
+
+    /// The recorded `BaseNetworkable.SaveInfo` arg (`{forDisk, forTransfer, forConnection, time,
+    /// frame, msg}`, docs/net/PROBES.md § Record), when the fn takes one.
+    pub fn save_info(&self) -> Option<&Map<String, Value>> {
+        self.args.values().filter_map(Value::as_object).find(|o| o.contains_key("forDisk") && o.contains_key("forConnection"))
+    }
+
+    /// The recorded `BaseNetworkable.LoadInfo` arg (`{fromDisk, fromCopy, fromTransfer, msg}`), when
+    /// the fn takes one: `msg` is the record being loaded.
+    pub fn load_info(&self) -> Option<&Map<String, Value>> {
+        self.args.values().filter_map(Value::as_object).find(|o| o.contains_key("fromDisk") && o.contains_key("msg"))
+    }
+
+    /// The SaveInfo's connection's player (a graph root, so the bench can lend it the connection).
+    pub fn save_viewer(&self) -> Option<u64> {
+        self.save_info()?.get("forConnection")?.get("player")?.as_u64()
+    }
 }
 
 impl Snap {
@@ -143,6 +167,7 @@ pub fn load(path: &Path) -> Result<Vec<Vector>, String> {
         .enumerate()
         .map(|(i, l)| {
             let mut v: Vector = serde_json::from_str(l).map_err(|e| format!("{}:{}: {e}", path.display(), i + 1))?;
+            v.dir = path.parent().map(Path::to_path_buf).unwrap_or_default();
             crate::killed::pair(&mut v);
             Ok(v)
         })

@@ -70,6 +70,7 @@ namespace Rsf.Tap
             if (!Off("clock")) DetClock.Arm(h);
             if (!Off("queues")) WorkQueues.Arm(h);
             RandCensus.Arm(h, _dir);
+            FillTap.Arm(h, _dir);
             InvokeLog.Arm(h, _dir);
             InvokeRegLog.Arm(h, _dir);
             HeliRotTap.Arm(h);
@@ -105,9 +106,11 @@ namespace Rsf.Tap
                     SpawnOrder.Apply();
                     Reseed();
                 }
-                _out.WriteLine($"{{\"start\":{_startFrame},\"tt\":{Bits(Time.time)},\"wall\":{Time.realtimeSinceStartup.ToString(CultureInfo.InvariantCulture)},\"capture\":{Bits(Time.captureDeltaTime)},\"maxdt\":{Bits(Time.maximumDeltaTime)},\"fixed\":{Bits(Time.fixedDeltaTime)},\"todfrac\":{Bits(TodFraction())}}}");
+                ProbeTap.Release();
+                _out.WriteLine($"{{\"start\":{_startFrame},\"tt\":{Bits(Time.time)},\"wall\":{Time.realtimeSinceStartup.ToString(CultureInfo.InvariantCulture)},\"capture\":{Bits(Time.captureDeltaTime)},\"maxdt\":{Bits(Time.maximumDeltaTime)},\"fixed\":{Bits(Time.fixedDeltaTime)},\"todfrac\":{Bits(TodFraction())},\"navbuilding\":{UnityNavBuilding().Count}}}");
             }
             var f = Time.frameCount - _startFrame;
+            ProbeTap.AtFrame(f);
             var sb = new StringBuilder(128).Append("{\"f\":").Append(f).Append(",\"tt\":").Append(Bits(Time.time))
                 .Append(",\"dt\":").Append(Bits(Time.deltaTime)).Append(",\"ft\":").Append(Bits(Time.fixedTime)).Append(",\"s\":").Append(RandTap.Ints(Random.state))
                 .Append(",\"n\":").Append(BaseNetworkable.serverEntities.Count)
@@ -120,7 +123,25 @@ namespace Rsf.Tap
             // the navmesh once the start's dwellings and dungeons built their tiles (world checks load it)
             if (Environment.GetEnvironmentVariable("RSF_TAP_NAVSAVE") is string at && f.ToString() == at) NavTileTap.SaveStart(_dir);
             if (f == 0 || f >= _frames) Dump(f);
-            if (f >= _frames) Finish(f);
+            if (f < _frames) return;
+            if (!Boundary) Finish(f);
+            else if (!_finishing)
+            {
+                _finishing = true;
+                PreUpdateHook.StartOfFrame += FinishAtBoundary;
+            }
+        }
+
+        /// RSF_DET_ENDSAVE=boundary: the end save at the next frame's start (PreUpdateHook.StartOfFrame),
+        /// after the whole of frame FRAMES (its LateUpdate invokes too), where ours' step ends; default:
+        /// inside frame FRAMES' ServerMgr.Update.
+        private static readonly bool Boundary = Environment.GetEnvironmentVariable("RSF_DET_ENDSAVE") == "boundary";
+        private static bool _finishing;
+
+        private static void FinishAtBoundary()
+        {
+            PreUpdateHook.StartOfFrame -= FinishAtBoundary;
+            Finish(_frames);
         }
 
         private static float _navSince = -1;
@@ -135,10 +156,7 @@ namespace Rsf.Tap
             if (NavWaitMax <= 0) return false;
             var now = UnityEngine.Time.realtimeSinceStartup;
             if (_navSince < 0) _navSince = now;
-            var building = new List<string>();
-            foreach (var m in UnityEngine.Object.FindObjectsOfType<MonumentNavMesh>()) if (m.enabled && m.IsBuilding) building.Add(m.name);
-            foreach (var m in UnityEngine.Object.FindObjectsOfType<DungeonNavmesh>()) if (m.enabled && m.IsBuilding) building.Add(m.name);
-            foreach (var m in UnityEngine.Object.FindObjectsOfType<DynamicNavMesh>()) if (m.enabled && m.IsBuilding) building.Add(m.name);
+            var building = UnityNavBuilding();
             if (building.Count == 0 || now - _navSince > NavWaitMax)
             {
                 Debug.Log($"[rsf-det] start after {now - _navSince:F1} s navmesh wait, still building: {string.Join(",", building)}");
@@ -147,10 +165,21 @@ namespace Rsf.Tap
             return true;
         }
 
+        /// Unity (Gen1) navmeshes still building: their async builds land on wall-clock frames, so a
+        /// non-zero count in the start line is a run whose NPC navigation may not repeat.
+        private static List<string> UnityNavBuilding()
+        {
+            var building = new List<string>();
+            foreach (var m in UnityEngine.Object.FindObjectsOfType<MonumentNavMesh>()) if (m.enabled && m.IsBuilding) building.Add(m.name);
+            foreach (var m in UnityEngine.Object.FindObjectsOfType<DungeonNavmesh>()) if (m.enabled && m.IsBuilding) building.Add(m.name);
+            foreach (var m in UnityEngine.Object.FindObjectsOfType<DynamicNavMesh>()) if (m.enabled && m.IsBuilding) building.Add(m.name);
+            return building;
+        }
+
         private static void Reseed()
         {
             Random.InitState(DetClock.Seed);
-            DetClock.Guids = 0;
+            DetClock.ResetIds(_dir);
             RandIsolate.Reseed();
             var buried = AccessTools.Field(typeof(BuriedItems), "Random");
             // static readonly: FieldInfo.SetValue still writes it on Mono
@@ -165,10 +194,12 @@ namespace Rsf.Tap
             var ok = SaveTo("det-end.sav");
             _out.Dispose();
             RandCensus.Close();
+            FillTap.Close();
             InvokeLog.Close();
             InvokeRegLog.Close();
             SpawnLog.Close();
             InputLock.Close();
+            DetClock.CloseIds();
             File.WriteAllText(Path.Combine(_dir, "det-done.json"),
                 $"{{\"frames\":{f},\"saved\":{(ok ? "true" : "false")},\"tt\":{Time.time.ToString("R", CultureInfo.InvariantCulture)},\"wall\":{Time.realtimeSinceStartup.ToString(CultureInfo.InvariantCulture)},\"save_s\":{(Time.realtimeSinceStartup - t0).ToString(CultureInfo.InvariantCulture)},\"rewritten\":{DetClock.Rewritten}{InputLock.Summary()}}}");
             Debug.Log("[rsf-det] done at frame " + f);

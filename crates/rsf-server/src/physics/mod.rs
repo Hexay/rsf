@@ -13,10 +13,16 @@ use rsf_physics::{PhysicsWorld, Terrain};
 use crate::Error;
 use crate::math::Vec3;
 
+pub mod game_overloads_port;
+pub mod game_port;
+pub mod map_entities;
+
 #[derive(Resource, Clone)]
 pub struct Physics {
     pub world: Arc<PhysicsWorld>,
     pub library: Arc<ColliderLibrary>,
+    /// Item world models' colliders (worldmodels.bin, `task physics:worldmodels`).
+    pub world_models: Arc<ColliderLibrary>,
 }
 
 impl Physics {
@@ -25,6 +31,7 @@ impl Physics {
         Self {
             world: Arc::new(PhysicsWorld::new(None, Vec::new())),
             library: Arc::new(ColliderLibrary::default()),
+            world_models: Arc::default(),
         }
     }
 
@@ -43,6 +50,7 @@ impl Physics {
         Ok(Self {
             world: Arc::new(world),
             library: Arc::new(library),
+            world_models: Arc::default(),
         })
     }
 
@@ -52,6 +60,7 @@ impl Physics {
         Self {
             world: Arc::new(PhysicsWorld::new(terrain, Vec::new())),
             library: Arc::new(library),
+            world_models: Arc::default(),
         }
     }
 
@@ -73,6 +82,16 @@ impl Physics {
 }
 
 /// The `.map` again, parsed whole (physics and spawn layers need more than `WorldInfo`).
+/// The dynamic pruner's `afterSync` once per fixed step due this frame (`Physics.Simulate` closes
+/// each step). TODO(exact): vanilla runs each step's FixedUpdate moves before that step's sync;
+/// ours runs every step's fixed systems first.
+pub fn after_sync_steps(world: &mut bevy_ecs::prelude::World) {
+    let steps = crate::clocks::fixed::due_steps(world);
+    if let Some(phys) = world.get_resource::<Physics>() {
+        (0..steps).for_each(|_| phys.world.dynamic_after_sync());
+    }
+}
+
 pub fn parse_map(map_path: &Path) -> Result<rsf_map::Map, Error> {
     let bytes = std::fs::read(map_path).map_err(|e| format!("{}: {e}", map_path.display()))?;
     Ok(rsf_map::parse(&bytes).map_err(|e| format!("bad .map: {e:?}"))?)
@@ -93,6 +112,24 @@ pub fn load(map: &rsf_map::Map, colliders: Option<&Path>) -> Result<Physics, Err
             ColliderLibrary::default()
         }
     };
+    let world_models = match colliders {
+        Some(c) => {
+            let p = world_models_path(c);
+            ColliderLibrary::load(&p).map_err(|e| format!("{}: {e} (run `task physics:worldmodels`)", p.display()))?
+        }
+        None => ColliderLibrary::default(),
+    };
+    let mut physics = terrain_or_map(map, library)?;
+    physics.world_models = Arc::new(world_models);
+    Ok(physics)
+}
+
+/// worldmodels.bin beside `colliders`; `RSF_PX_WORLDMODELS`: a staged bake in its place.
+fn world_models_path(colliders: &Path) -> std::path::PathBuf {
+    std::env::var_os("RSF_PX_WORLDMODELS").map_or_else(|| colliders.with_file_name("worldmodels.bin"), Into::into)
+}
+
+fn terrain_or_map(map: &rsf_map::Map, library: ColliderLibrary) -> Result<Physics, Error> {
     if map.layer("terrain").is_none() {
         let heights = map
             .layer("height")
@@ -138,6 +175,16 @@ pub fn attach_tree(physics: &mut Physics, path: Option<&Path>) {
             world.clear_static_tree();
         }
         Err(e) => tracing::warn!("physics: pruner tree {}: {e}", path.display()),
+    }
+}
+
+/// How entity colliders off a Rigidbody joined the world's pruner tree (research/physics/query-order.md).
+pub fn log_tree_entities(world: &bevy_ecs::prelude::World) {
+    if let Some(s) = world.get_resource::<Physics>().and_then(|p| p.world.static_tree_entities()) {
+        tracing::info!(
+            "physics: pruner tree entities: {} took a capture leaf, {} new proxies, {} capture leaves untaken; AABB-bounded: {} proxies, {} moves, layers {:#x}",
+            s.claimed, s.created, s.unclaimed, s.aabb_proxies, s.aabb_moves, s.aabb_layers
+        );
     }
 }
 

@@ -5,15 +5,20 @@
 pub mod admin_entity;
 pub mod auth;
 pub mod chat;
+pub mod convar_engine_port;
+pub mod chat_history_port;
 pub mod chat_say;
+pub mod connection_queue_port;
 pub mod console;
 pub mod convars;
 pub mod dispatch;
+pub mod flood;
 pub mod give;
 pub mod handshake;
 pub mod housekeeping;
 pub mod ready;
 pub mod replicated;
+pub mod server_mgr_port;
 pub mod voice;
 pub mod world_transfer;
 
@@ -72,6 +77,7 @@ pub struct Connection {
     pub global_networking: bool,
     /// `connection.info`, from ClientReady.
     pub info: BTreeMap<String, String>,
+    pub packet_rates: flood::PacketRates,
 }
 
 impl Connection {
@@ -90,6 +96,7 @@ impl Connection {
             has_requested_world: false,
             global_networking: false,
             info: BTreeMap::new(),
+            packet_rates: Default::default(),
         }
     }
 
@@ -158,6 +165,8 @@ pub fn on_disconnected(world: &mut World, conn: ConnId, reason: &str) {
         return;
     };
     tracing::info!("{conn:?} disconnected: {reason}");
+    // Analytics.Azure.OnPlayerDisconnected's EventRecord guid: see determinism::det_ids
+    crate::determinism::det_ids::next_guid(world);
     auth::routine::on_disconnect(world, conn);
     world.resource_mut::<Connections>().0.remove(&conn);
     match world.resource::<crate::entity::groups::SubscriberIndex>().0.get(&conn).copied() {

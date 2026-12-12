@@ -16,12 +16,14 @@ fn pkt(t: f64, packet: Packet) -> Pkt {
         ty: String::new(),
         len: 0,
         raw: Vec::new(),
-        packet: Some(packet),
+        decoded: Some(std::sync::Arc::new(packet)),
         shared: false,
         label: String::new(),
         unheard: false,
         frame_t: None,
         frame_time: None,
+        send_time: None,
+        conn: 0,
     }
 }
 
@@ -177,9 +179,9 @@ fn a_recorded_spawn_time_replaces_the_first_seen_guess() {
     };
     let life = Life { index: 1, spawn: [0.0; 3], yaw: 0.0, finish_loading: 5.0, end: 20.0, end_reason: "test", dead: false };
     let mut w = runtime_world(&plan, &life, &[100].into(), &Names::default());
-    let spawn = |t: f64, uid: u64| Spawn { t: 1000.0 + t, uid, load: false };
-    super::apply_spawn_times(&mut w, &[spawn(9.5, 301), spawn(2.0, 302)], &plan, &life);
-    let got: Vec<(u64, Option<f64>)> = w.world.iter().map(|p| (p.uid, p.at)).collect();
+    let spawn = |t: f64, uid: u64, pop: Option<u32>| Spawn { t: 1000.0 + t, uid, prefab: 0, load: false, pop };
+    super::apply_spawn_records(&mut w, &[spawn(9.5, 301, Some(77)), spawn(2.0, 302, None)], &plan, &life);
+    let got: Vec<(u64, Option<f64>, Option<u32>)> = w.world.iter().map(|p| (p.uid, p.at, p.population)).collect();
     // 301 (first seen late, no guess) spawned at 4.5 s; 302, guessed fresh, existed at boot.
-    assert_eq!(got, vec![(300, Some(5.0)), (301, Some(4.5)), (302, None)]);
+    assert_eq!(got, vec![(300, Some(5.0), None), (301, Some(4.5), Some(77)), (302, None, None)]);
 }

@@ -3,17 +3,30 @@
 //! resource, made at the first step), stepped at the 16 Hz fixed step on `PhysicsClock`; statics
 //! load per cell around the bodies (`cells`). Design and limits: docs/server/PHYSX.md.
 
+mod actor_pose;
 mod bodies;
+pub mod boat;
 mod buoyancy;
+mod buoyancy_cycle;
+mod buoyancy_defs;
+mod water_volumes;
+pub mod car_shapes;
+pub mod cars;
 mod cells;
+mod contact_trace;
+mod entity_actors;
 mod grid;
 mod ids;
 pub mod interp;
 mod kinds;
 mod reference;
+mod rides;
 mod saved;
+mod sub_collision;
+pub mod thrown;
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use bevy_ecs::prelude::*;
 use rsf_physics::library::ColliderLibrary;
@@ -35,19 +48,34 @@ pub enum PhysxBody {
 
 /// The scene and what feeds it.
 pub struct Scene {
-    world: rsf_physx::World,
-    /// Item world models' colliders (`task physics:worldmodels`).
-    models: ColliderLibrary,
-    /// `itemid` → world model prefab id (`bodies::item_models`).
-    item_models: HashMap<i32, Vec<(i32, u32)>>,
+    /// Gotcha: before `world`: a car's vehicle must drop first.
+    pub cars: Vec<cars::CarPx>,
+    rides: Vec<rides::RidePx>,
+    /// Rides whose dynamic actor failed: entity_actors keeps them kinematic.
+    rides_failed: bevy_ecs::entity::EntityHashSet,
+    pub world: rsf_physx::World,
+    /// Unity's layer collision matrix (a wheel's raycast mask is its layer's row).
+    collides: crate::truth::layers::Matrix,
+    /// `Physics::world_models`.
+    models: Arc<ColliderLibrary>,
     cells: cells::Cells,
     /// Live body ids as of the last step (`bodies::remove_gone`).
     bodies: Vec<u32>,
+    /// Each held boat's `Buoyancy` state; here rather than a component, which would move the
+    /// boat's archetype and reorder queries (docs on Bevy order).
+    buoyancy: bevy_ecs::entity::EntityHashMap<buoyancy_defs::Buoyancy>,
+    /// Each submarine's hits since its last collision damage; here for the same reason.
+    sub_hits: bevy_ecs::entity::EntityHashMap<sub_collision::Hits>,
 }
 
 /// Whether `+rsf.physx` is on (and the feature built).
 pub fn enabled(world: &World) -> bool {
     world.get_resource::<ServerConfig>().is_some_and(|c| c.physx)
+}
+
+/// Whether the scene simulates `e` as a ride (`rides`): a replay's pinned poses don't move it.
+pub fn holds_ride(world: &World, e: Entity) -> bool {
+    world.get_non_send::<Scene>().is_some_and(|s| s.rides.iter().any(|r| r.e == e))
 }
 
 /// Whether PhysX takes `e`'s launch: a dropped item, bag or corpse (`kinds`).
@@ -57,50 +85,92 @@ pub fn takes(world: &World, e: Entity) -> bool {
 
 fn init(world: &mut World) -> Result<(), String> {
     let cfg = world.resource::<ServerConfig>().clone();
-    let colliders = cfg.colliders.clone().ok_or("rsf.physx needs rsf.colliders")?;
-    // RSF_PX_WORLDMODELS: a staged bake (out/physics-stage/…) in place of the shared one
-    let models_path = std::env::var_os("RSF_PX_WORLDMODELS").map_or_else(|| colliders.with_file_name("worldmodels.bin"), Into::into);
-    let models = ColliderLibrary::load(&models_path).map_err(|e| format!("{}: {e}", models_path.display()))?;
-    let item_models = bodies::item_models(&cfg.truth)?;
+    cfg.colliders.as_ref().ok_or("rsf.physx needs rsf.colliders")?;
     let map = crate::physics::parse_map(&cfg.map).map_err(|e| format!("{e:?}"))?;
-    let library = world.resource::<crate::physics::Physics>().library.clone();
-    let mut px = rsf_physx::World::new(&rsf_physx::dropped::scene_cfg()).ok_or("PhysX scene creation failed")?;
+    let physics = world.resource::<crate::physics::Physics>();
+    let (library, models) = (physics.library.clone(), physics.world_models.clone());
+    let collides = crate::truth::layers::load(&cfg.truth)?;
+    let mut px = rsf_physx::World::new(&rsf_physx::dropped::scene_cfg(collides)).ok_or("PhysX scene creation failed")?;
     ids::keep_apart(&mut px);
-    let cells = cells::Cells::new(&map, library, &mut px)?;
-    tracing::info!("physx: scene up ({} world models, {} item models)", models.prefab_count(), item_models.len());
-    world.insert_non_send(Scene { world: px, models, item_models, cells, bodies: Vec::new() });
+    let cells = cells::Cells::new(&map, library, &mut px, &collides)?;
+    tracing::info!("physx: scene up ({} world models)", models.prefab_count());
+    world.insert_non_send(Scene {
+        cars: Vec::new(),
+        rides: Vec::new(),
+        rides_failed: Default::default(),
+        world: px,
+        collides,
+        models,
+        cells,
+        bodies: Vec::new(),
+        buoyancy: Default::default(),
+        sub_hits: Default::default(),
+    });
     Ok(())
+}
+
+/// Vanilla's scene exists from boot: the first fixed step (or car FixedUpdate) makes ours, whatever the save
+/// holds. False when PhysX failed and is now off.
+fn ensure_scene(world: &mut World) -> bool {
+    if world.get_non_send::<Scene>().is_some() {
+        return true;
+    }
+    let Err(e) = init(world) else { return true };
+    tracing::error!("physx: {e}; PhysX off, later drops use the sphere");
+    if let Some(mut c) = world.get_resource_mut::<ServerConfig>() {
+        c.physx = false;
+    }
+    false
+}
+
+/// Before a fixed step's VehicleFixedUpdates: cars join the scene first, as a Unity car's Rigidbody exists when
+/// its scripts run (its first step brakes, not rolls free).
+pub fn cars_before_fixed_update(world: &mut World) {
+    if enabled(world) && !cars::wanted(world).is_empty() && ensure_scene(world) {
+        cars::sync(world);
+    }
 }
 
 /// One fixed step ending at physics time `now`: new bodies in, gone ones out, the statics
 /// around them loaded, the scene stepped, poses written back.
 pub fn simulate(world: &mut World, now: f32) {
-    buoyancy::pinned_wakes(world);
-    let awake = |b: &PhysxBody| matches!(b, PhysxBody::Pending { .. } | PhysxBody::Live { asleep: false, .. });
-    if !world.query::<&PhysxBody>().iter(world).any(awake) {
-        bodies::remove_gone(world);
+    if !ensure_scene(world) {
         return;
     }
-    if world.get_non_send::<Scene>().is_none()
-        && let Err(e) = init(world)
-    {
-        tracing::error!("physx: {e}; PhysX off, later drops use the sphere");
-        if let Some(mut c) = world.get_resource_mut::<ServerConfig>() {
-            c.physx = false;
-        }
+    buoyancy::pinned_wakes(world);
+    boat::position_ticks(world);
+    let awake = |b: &PhysxBody| matches!(b, PhysxBody::Pending { .. } | PhysxBody::Live { asleep: false, .. });
+    if !world.query::<&PhysxBody>().iter(world).any(awake) && cars::wanted(world).is_empty() && rides::wanted(world).is_empty() {
+        bodies::remove_gone(world);
+        cars::sync(world);
+        rides::sync(world);
+        entity_actors::sync_entities(world);
         return;
     }
     bodies::remove_gone(world);
     cells::load_around_bodies(world);
     bodies::adopt_saved(world);
     bodies::add_pending(world, now);
-    cells::sync_entities(world);
+    cars::sync(world);
+    rides::sync(world);
+    entity_actors::sync_entities(world);
+    cars::follow_transforms(world);
+    rides::follow_transforms(world);
+    cars::vehicle_updates(world, super::FIXED_DT);
+    buoyancy_defs::vehicle_drag(world, now);
+    buoyancy_cycle::cycle(world, now);
     if let Some(mut s) = world.get_non_send_mut::<Scene>() {
         s.world.step(super::FIXED_DT);
         ids::keep_apart(&mut s.world);
     }
+    contact_trace::log_step(world, now);
     bodies::write_back(world, now);
+    cars::write_back(world);
+    rides::write_back(world);
     on_touches(world);
+    let reports = world.get_non_send_mut::<Scene>().map(|mut s| s.world.reports()).unwrap_or_default();
+    thrown::on_reports(world, &reports);
+    sub_collision::on_reports(world, &reports);
 }
 
 /// port: EntityCollisionMessage.OnCollisionEnter — each pair of bodies that began touching calls

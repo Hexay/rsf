@@ -24,11 +24,11 @@ console = false
 "window.sav" = "39fc428f73263ab52fe0814abb6f374323ff4cf87c9e3653795d4e719f6c87c9"
 
 [expect]
-max_differ = 44
+max_differ = 35
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 374
-max_state_diffs = 412
+max_state_diffs = 404
 absent = [
     "ConsoleCommand extra destroy anchor.deployed @ -: -",
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: RPC_WantsMount: not mounted in the recording [user #]",
@@ -95,35 +95,42 @@ absent = [
     "rpc rpc_takelock missing destroy lock.key @ lock.key: -",
     "rpc sv_requestfile missing effect lock.code.updated @ counter: -",
     "rpc unlockwithcode missing update @ lock.code.a.pilot: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc milkcow extra update @ cow: -",
+    "rpc requestanimalstats extra update @ cow: AntiHack ProjectileHack: Missing ID (#)",
+    "ConsoleCommand extra destroy fuel_storage @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc updateitem @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc forceresetrotation @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc dosimpleupgrade missing rpc client_receiveteaminfo @ siegetower.drawbridge_01: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc updateitem @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc broadcastsignalfromclient missing rpc clientongamestarted @ mace.entity: -",
+    "rpc moveitem missing rpc clientongamestarted @ -: AntiHack CooldownHack: T-#.#s (mace.entity)",
+    "rpc rpc_startmultiplayergame missing rpc clientongamestarted @ pooltable.deployed: -",
+    "rpc changeitemskin missing console gametip.showtoast_translated @ spraycan.weapon: -",
+    "rpc itemcmd extra rpc client_receiveteaminfo @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
+    "rpc broadcastsignalfromclient missing update @ magnetcrane.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "ConsoleCommand missing destroy @ -: -",
 ]
 causes = [
-    "ConsoleCommand extra destroy fuel_storage @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra destroy fuel_storage @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra rpc updateitem @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing console gametip.showtoast_translated @ -: DoDemolish rejected: CanDemolish",
-    "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing effect barricade_spawn @ -: -",
+    "ConsoleCommand missing effect barricade_spawn @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
     "ConsoleCommand missing rpc client_receiveplayers @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
-    "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack ReloadHack: T-#.#s (minigun.entity)",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: bite # → #: target not spawned",
-    "ConsoleCommand missing rpc forceresetrotation @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc broadcastsignalfromclient missing rpc clientongamestarted @ mace.entity: -",
-    "rpc broadcastsignalfromclient missing update @ magnetcrane.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
-    "rpc changeitemskin missing console gametip.showtoast_translated @ spraycan.weapon: -",
+    "ConsoleCommand missing rpc forceresetrotation @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc doimmediatedemolish missing rpc client_receiveteaminfo @ counter: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc dosimpleupgrade missing rpc client_receiveteaminfo @ siegetower.drawbridge_01: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc dosimpleupgrade missing rpc client_receiveteaminfo @ siegetower.drawbridge_01: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc itemcmd extra rpc client_receiveteaminfo @ -: -",
-    "rpc milkcow extra update @ cow: -",
     "rpc moveitem missing effect electric-spotlight-reorient @ -: RPC_WantsMount: seat taken",
-    "rpc moveitem missing rpc clientongamestarted @ -: AntiHack CooldownHack: T-#.#s (mace.entity)",
-    "rpc requestanimalstats extra update @ cow: AntiHack ProjectileHack: Missing ID (#)",
     "rpc rpc_openfuel missing rpc client_receiveteaminfo @ magnetcrane.entity: fuelStoragePrefab loot RPC: out of fuel range",
     "rpc rpc_openloot missing rpc client_receiveplayers @ modular_car_1mod_trade: -",
     "rpc rpc_pickupstart missing rpc client_receiveteaminfo @ item_drop_backpack: -",
-    "rpc rpc_startmultiplayergame missing rpc clientongamestarted @ pooltable.deployed: -",
     "rpc rpc_wantsdismount extra rpc client_receiveteaminfo @ magnetcrane.entity: RPC_WantsPush: refused",
     "rpc rpc_wantsmount extra rpc client_receiveteaminfo @ 1module_taxi: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing effect electric-spotlight-reorient @ mortar.entity: RPC_WantsMount: seat taken",
@@ -140,4 +147,6 @@ accepted = [
     "pin made on hurt2's base without fix-ballmerge/fix-netids; +2 differ from their aim/id shifts, its fixed causes stay absent — let through: differ 72>70",
     "IsSeatClipping now probed under mount pins: exposes vanilla-only CheckSeatsForClipping/refused-mount calls (unported), previously unprobed — let through: probes≠ 375>374",
     "frame batching: the disconnect frame now also shows the hot air balloon fuel_storage/hab_storage destroys; probes 375->374 — let through: differ 57>56",
+    "same capture as corpse-gather-s1; rows equal master's minus #140; uid 29099 matches vanilla's prefab [fix-subs6] — let through: cause back: rpc itemcmd extra rpc client_receiveteaminfo @ -: -",
+    "differ 36, state≠ 405 (was 36, 400); ToD phase narrowed by probed inventory temperature steps (dateTime/metabolism temperature diffs drop) leaves the last inventory tick's container temperature one ToD step ahead (hour read at the tick, player-22723 item; pre-existing, masked by the old phase); owner fix-metabpin [fix-todphase] — let through: state≠ 405>400",
 ]

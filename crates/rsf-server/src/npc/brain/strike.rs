@@ -60,7 +60,7 @@ impl Live<'_> {
         let Some(to) = self.pos_of(target) else { return };
         let d = rsf_ai::math::sub(to, self.me());
         if rsf_ai::math::magnitude(d) > 0.001 {
-            let r = crate::weapons::world_object::look_euler(v3(d[0], d[1], d[2]).normalize_or_zero());
+            let r = crate::weapons::world_object::look_euler(crate::math::unity::normalized_v(v3(d[0], d[1], d[2])));
             if let Some(mut tf) = self.w.get_mut::<Transform>(self.e) {
                 tf.rotation = crate::math::Vec3::new(r.x, r.y, r.z);
             }

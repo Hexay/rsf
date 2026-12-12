@@ -1,9 +1,10 @@
 //! `SenseComponent`'s perception: the sense tick (who is near, sight per entity, the memory's
 //! upkeep, re-targeting), the sighting a hurt simulates. The host answers the engine: entity facts
 //! and bodies, line of sight, smoke ([`SightWorld`]). Not ported: hearing (no noise events),
-//! food and fire detection, allies.
+//! food and fire detection.
 
 pub mod body;
+pub mod dict;
 pub mod sight;
 pub mod status;
 
@@ -16,7 +17,9 @@ pub trait SightWorld {
     /// `None` = not valid (destroyed, no net).
     fn facts(&self, id: u64) -> Option<Facts>;
     fn body(&self, id: u64) -> Option<Body>;
-    /// `IsLineOccluded(a, b, 1218519041)`.
+    /// port: Rust.Ai.Gen2.SenseComponent.IsLineOccluded
+    /// port: Rust.Ai.Gen2.SenseComponent.Trace
+    /// `IsLineOccluded(a, b, 1218519041)`: `GamePhysics.Trace(ray(a, b - a), 0, |b - a|, mask)`.
     fn line_occluded(&mut self, a: V3, b: V3) -> bool;
     /// `IsSightLineBrokenBySmoke`.
     fn smoke_between(&self, a: V3, b: V3) -> bool;
@@ -27,14 +30,22 @@ pub trait SightWorld {
 pub struct Sight {
     pub params: Params,
     pub memory: Dict<Status>,
+    /// `_lastTickTime` (read through [`Sight::last_tick_time`]).
     pub last_tick: Option<f64>,
     pub next_refresh: f64,
+    /// port: Rust.Ai.Gen2.SenseComponent.get_HasPlayerInVicinity
+    /// port: Rust.Ai.Gen2.SenseComponent.set_HasPlayerInVicinity
     pub has_player: bool,
+    /// `_alliesWeAreAwareOf` and `spawnTime`.
+    pub allies: crate::sense::allies::Allies,
 }
 
 impl Sight {
-    fn forget(&mut self, id: u64) {
-        self.memory.remove(id);
+    /// port: Rust.Ai.Gen2.SenseComponent.Forget
+    /// (the pool's `Free` is the drop.)
+    pub fn forget(&mut self, id: u64) -> bool {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.SenseComponent.Forget");
+        self.memory.remove(id).is_some()
     }
 
     /// `FindTarget` (its `ClearTarget` forgets) then `FindLKP` with the height offset.
@@ -55,6 +66,7 @@ impl Sight {
     /// port: Rust.Ai.Gen2.SenseComponent.UpdateEntityVisibility
     /// Returns whether it touched the memory (`entitiesUpdatedThisFrame`).
     fn update_entity(&mut self, senses: &mut Senses, w: &mut impl SightWorld, me: &Me, id: u64, dt: f32) -> bool {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.SenseComponent.UpdateEntityVisibility");
         let Some(body) = w.body(id) else { return false };
         let look = if me.override_direction { None } else { self.target_look(senses, w, me.now) };
         let eye_rot = sight::eye_rotation(me.position, me.rotation, me.center, look);
@@ -95,6 +107,7 @@ impl Sight {
 
     /// port: Rust.Ai.Gen2.SenseComponent.SimulateSighting
     pub fn simulate_sighting(&mut self, w: &impl SightWorld, me: &Me, id: u64, guess: V3) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.SenseComponent.SimulateSighting");
         let Some(body) = w.body(id) else { return };
         let u = status::Update { me_pos: me.position, me_fwd: math::rotate(me.rotation, [0.0, 0.0, 1.0]), target: &body, now: me.now, watched_angle: self.params.watched_angle, aimed_at_angle: self.params.aimed_at_angle };
         match self.memory.get_mut(id) {
@@ -131,6 +144,27 @@ impl Sight {
     /// `near` = `GetPlayersAndBrainsInSphere(position, long range)` in the grid's order. Returns
     /// false when the refresh interval turned it away.
     pub fn tick(&mut self, senses: &mut Senses, w: &mut impl SightWorld, me: &Me, near: &[u64]) -> bool {
+        self.tick_with(senses, w, me, near, |_, _| {})
+    }
+
+    /// `tick` with `detect` = its TickHearing, TickFoodDetection and TickFireDetection, run after
+    /// the sight pass and before ForgetOldAttackers.
+    pub fn tick_with(&mut self, senses: &mut Senses, w: &mut impl SightWorld, me: &Me, near: &[u64], detect: impl FnOnce(&mut Self, &mut Senses)) -> bool {
+        self.tick_observed(senses, w, me, near, |_, _, _| {}, detect)
+    }
+
+    /// `tick_with` with `observer` = `Observer.OnPlayerSensed(player, deltaTime)` (the host's
+    /// `ISenseObserver`), called per non-NPC player in `near` before its visibility update.
+    pub fn tick_observed(
+        &mut self,
+        senses: &mut Senses,
+        w: &mut impl SightWorld,
+        me: &Me,
+        near: &[u64],
+        mut observer: impl FnMut(&mut Senses, u64, f32),
+        detect: impl FnOnce(&mut Self, &mut Senses),
+    ) -> bool {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.SenseComponent.Tick");
         let now = me.now;
         if now < self.next_refresh {
             return false;
@@ -141,7 +175,13 @@ impl Sight {
         let mut updated = Vec::new();
         for &id in near.iter().filter(|&&id| id != me.id) {
             let f = w.facts(id);
-            self.has_player |= f.as_ref().is_some_and(Facts::non_npc_player);
+            if f.as_ref().is_some_and(Facts::non_npc_player) {
+                self.has_player = true;
+                observer(senses, id, dt);
+            }
+            if let Some(f) = &f {
+                self.allies.note(senses, f, now);
+            }
             if senses.can_target(f.as_ref(), now) && self.update_entity(senses, w, me, id, dt) {
                 updated.push(id);
             }
@@ -166,7 +206,8 @@ impl Sight {
                 }
             }
         }
-        senses.recent_attackers.retain(|&(id, t)| w.facts(id).is_some() && now - t < f64::from(senses.forget_after));
+        detect(self, senses);
+        senses.forget_old_attackers(|id| w.facts(id).is_some(), now);
         self.tick_targeting(senses, w, me);
         let fast = senses.should_refresh_fast(self.has_player, senses.target.and_then(|t| w.facts(t)).is_some_and(|f| f.non_npc_player()));
         self.next_refresh = now + f64::from(if fast { self.params.min_refresh } else { self.params.max_refresh });
@@ -196,7 +237,5 @@ impl Sight {
 
 /// `Quaternion.AngleAxis(deg, Vector3.up) * Vector3.forward`.
 fn angle_axis_forward(deg: f32) -> V3 {
-    let h = deg * 0.5 * (std::f32::consts::PI / 180.0);
-    let q = [0.0, h.sin(), 0.0, h.cos()];
-    math::rotate(q, [0.0, 0.0, 1.0])
+    math::rotate(rsf_unity::arr::arr4(rsf_unity::unity::angle_axis(deg, rsf_physics::Vec3::UP)), [0.0, 0.0, 1.0])
 }

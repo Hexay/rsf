@@ -2,6 +2,7 @@
 //! (`TryQueuePathFollowing` → `MovementTransformJob` → `ApplyPathFollowingResult`).
 
 use rsf_nav::NavMesh;
+use rsf_unity::cast::MonoClamp;
 
 use super::Agent;
 use super::burst::{self, Speed};
@@ -22,6 +23,7 @@ pub struct Frame {
 impl Agent {
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.Tick
     pub fn tick(&mut self, nav: &NavMesh, fr: Frame) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.Tick");
         self.tick_inner(nav, fr);
         if !self.rebind_pending {
             self.prev = self.next;
@@ -31,7 +33,8 @@ impl Agent {
     /// The no-path branch's `currentSpeed` decay.
     pub(super) fn idle_speed(&mut self, fr: Frame) {
         let w = f64::from;
-        if self.speed == 0.0 && math::approx_eq(self.prev, self.next) {
+        // dt 0 only on the replay's first step, which lands on the save instant (no vanilla frame)
+        if fr.dt == 0.0 || (self.speed == 0.0 && math::approx_eq(self.prev, self.next)) {
             return;
         }
         let moved = (w(math::magnitude(math::sub(self.next, self.prev))) / w(fr.dt)) as f32;
@@ -121,6 +124,7 @@ impl Agent {
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.EnsureAnchorValidAfterTileRebuild
     fn ensure_anchor_valid_after_rebuild(&mut self, nav: &NavMesh) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.EnsureAnchorValidAfterTileRebuild");
         if self.anchor_data != nav.data_version && !self.paused {
             self.anchor_data = nav.data_version;
             if self.current_poly() != 0 {
@@ -131,6 +135,7 @@ impl Agent {
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.RefreshCorners
     fn refresh_corners(&mut self, nav: &NavMesh, time: f32) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.RefreshCorners");
         self.dirty = false;
         self.last_pull = self.next;
         self.last_pull_time = time;
@@ -160,6 +165,7 @@ impl Agent {
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.RemainingDistanceAlongCorners
     pub(super) fn remaining_along_corners(&self) -> f32 {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.RemainingDistanceAlongCorners");
         match self.corners.first() {
             None => 0.0,
             Some(&c) => (f64::from(math::distance(self.next, c)) + f64::from(self.tail)) as f32,
@@ -167,7 +173,8 @@ impl Agent {
     }
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.GetPathFollowingSpeed
-    fn following_speed(&self, remaining: f32, stopping: f32) -> Speed {
+    pub(super) fn following_speed(&self, remaining: f32, stopping: f32) -> Speed {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.GetPathFollowingSpeed");
         Speed {
             current: self.speed,
             desired: self.desired,
@@ -175,7 +182,7 @@ impl Agent {
             deceleration: self.deceleration,
             emergency: self.p.emergency_deceleration,
             walk: self.p.speeds[1],
-            brake_floor: 1f32.min(self.p.speeds[self.p.minimum_gait.clamp(0, 5) as usize] * 0.5),
+            brake_floor: 1f32.min(self.p.speeds[self.p.minimum_gait.mono_clamp(0, 5) as usize] * 0.5),
             slow_down_radius: if self.p.let_unity_move { 2.0 * self.p.agent_type_radius } else { 0.0 },
             unity_braking: self.p.let_unity_move,
             remaining,
@@ -187,6 +194,7 @@ impl Agent {
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.CalculatePathFollowing
     /// The queued job for this agent, run and applied at once (each agent's corridor is its own).
     fn follow(&mut self, nav: &NavMesh, waypoint: V3, remaining: f32, stopping: f32, steering: bool, dt: f32) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.CalculatePathFollowing");
         let sp = self.following_speed(remaining, stopping);
         let clamp = self.last_is_end && self.corners.len() == 1;
         let destination = self.path.destination();
@@ -197,15 +205,13 @@ impl Agent {
         let mag = burst::magnitude_mono(v);
         let mut step = current * dt;
         if clamp {
-            step = step.clamp(-mag, mag);
+            step = step.mono_clamp(-mag, mag);
         }
         let mut v2 = if mag > 1e-5 { burst::scale(v, step / mag) } else { [0.0; 3] };
         let velocity = [v2[0] / dt, v2[1] / dt, v2[2] / dt];
         let mut forward = self.cached_forward;
         if steering {
-            if self.deviation != 0.0 && (remaining - burst::magnitude(burst::sub(pos, destination))).abs() < 5.0 {
-                self.unported("RustNavMeshAgent: path deviation");
-            }
+            v2 = burst::deviate(self.deviation, remaining, pos, destination, v2);
             let radius = if self.auto_braking {
                 burst::remap_clamped(remaining, self.p.max_turn_radius * 2.0, 0.0, self.p.max_turn_radius, 0.001)
             } else {

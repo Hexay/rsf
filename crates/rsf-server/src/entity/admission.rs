@@ -4,8 +4,9 @@
 //! UpdateSubscriptions (before the frame's positions), then flushes its SnapshotQueue and its
 //! queue of `SendNetworkUpdate`s (`entity_updates`), then EnterGame, then its metabolism. A
 //! `SendNetworkUpdate` waits in each viewer's queue until that viewer's update. A replay pins each
-//! user's phase (`rsf.pins` `update_phases_by_user`); else the first update draws it, as vanilla's
-//! does.
+//! user's phase (`rsf.pins` `update_phases_by_user`), or, from captures with the tap's `gather`
+//! clock, the frames vanilla admitted it in (`update_frames_by_user`, exact: `pinned_frame`); else
+//! the first update draws it, as vanilla's does.
 
 use bevy_ecs::prelude::*;
 
@@ -14,7 +15,6 @@ use super::net_cached::with_query;
 use super::network::{subscribers_in_order, update_subscriptions_of};
 use super::player::{Player, flags, life};
 use super::save::should_network_to;
-use super::tiles::push_unique;
 use super::{NetworkDirty, Networkable};
 use crate::sim::SimTime;
 
@@ -44,18 +44,20 @@ pub fn gather_players_to_update(world: &mut World) {
     let mut admitted = Vec::new();
     for e in subscribers_in_order(world) {
         super::attack::cache_desync(world, e);
+        if let Some(admit) = pinned_frame(world, e) {
+            if admit {
+                world.entity_mut(e).insert(UpdateTick { last: now, pinned: true });
+                admitted.push(e);
+            }
+            continue;
+        }
         let segs = phases(world, e).map(<[_]>::to_vec);
         let on_clock = segs.is_some() && crate::populate::pinned::clock(world).is_some();
-        let tick = world.get::<UpdateTick>(e).map(|t| (t.last, t.pinned));
-        let mut last = tick.map_or(f64::NEG_INFINITY, |t| t.0);
-        if on_clock && tick.is_some_and(|t| !t.1) {
-            // Updated before the pins' clock (a window's rejoins): onto the grid from the first
-            // point at most half an interval back.
-            if let Some(g) = segs.as_deref().and_then(|s| grid_after(world, e, s, now - i / 2.0)) {
-                last = g - i;
-                world.entity_mut(e).insert(UpdateTick { last, pinned: true });
-            }
+        let (last, snapped) = gate_last(world, e, segs.as_deref(), now, i);
+        if snapped {
+            world.entity_mut(e).insert(UpdateTick { last, pinned: true });
         }
+        // TODO(exact): without frames a client packet vanilla read in the update's frame can land after it (frame_lag; multi_drive in_frame).
         if now < last + i {
             continue;
         }
@@ -83,7 +85,65 @@ pub fn gather_players_to_update(world: &mut World) {
     world.insert_resource(Admitted(admitted));
 }
 
-/// The pinned grid's first point after sim time `t`; `None` before the pins' clock. Vanilla's
+/// `e`'s `lastPlayerTick` for this step's gate, and whether it was just snapped: a player updated
+/// before the pins' clock (a window's rejoins) goes onto the grid from the first point at most half
+/// an interval back.
+fn gate_last(world: &World, e: Entity, segs: Option<&[[f64; 2]]>, now: f64, i: f64) -> (f64, bool) {
+    let on_clock = segs.is_some() && crate::populate::pinned::clock(world).is_some();
+    let tick = world.get::<UpdateTick>(e).map(|t| (t.last, t.pinned));
+    let last = tick.map_or(f64::NEG_INFINITY, |t| t.0);
+    if on_clock
+        && tick.is_some_and(|t| !t.1)
+        && let Some(g) = segs.and_then(|s| grid_after(world, e, s, now - i / 2.0))
+    {
+        return (g - i, true);
+    }
+    (last, false)
+}
+
+/// Whether this step's gather admits `e` off pinned frames (the phase grid or the drawn phase),
+/// read before it runs.
+pub fn grid_admits_now(world: &World, e: Entity) -> bool {
+    let now = f64::from(world.resource::<SimTime>().seconds());
+    let i = crate::config::ServerConfig::network_period(world.resource()).as_secs_f64();
+    now >= gate_last(world, e, phases(world, e), now, i).0 + i
+}
+
+/// Per userid, the index of its next pinned update frame not yet reached.
+#[derive(Resource, Debug, Default)]
+struct FrameCursor(std::collections::HashMap<u64, usize>);
+
+/// The realtime gate (`realtimeSinceStartupAsDouble >= lastPlayerTick + serverTickInterval`) as
+/// vanilla's frames recorded it: admitted at the first step reaching each frame vanilla admitted
+/// it in (`rsf.pins` `update_frames_by_user`). `None` without them, without a frame grid, or past
+/// the last: the phase grid stands in.
+fn pinned_frame(world: &mut World, e: Entity) -> Option<bool> {
+    let (user, at, n) = pinned_due(world, e)?;
+    if n > 0 {
+        world.get_resource_or_insert_with(FrameCursor::default).0.insert(user, at + n);
+    }
+    Some(n > 0)
+}
+
+/// `(userid, cursor, pinned frames reached now)` for [`pinned_frame`], without taking them.
+fn pinned_due(world: &World, e: Entity) -> Option<(u64, usize, usize)> {
+    let user = world.get::<Player>(e)?.userid;
+    let at = world.get_resource::<FrameCursor>().and_then(|c| c.0.get(&user).copied()).unwrap_or(0);
+    let frames = world.get_resource::<crate::gather::pins::SpawnPins>()?.update_frames.get(&user)?;
+    let grid = world.get_resource::<crate::clocks::grid::FrameGrid>()?;
+    frames.get(at)?;
+    let started = |t: f32| grid.at_time(t).map_or(crate::clocks::grid::reached(world, t) == Some(true), |f| crate::animal::puppet::frame_started(world, f));
+    Some((user, at, frames[at..].iter().take_while(|&&t| started(t)).count()))
+}
+
+/// Whether this step's gather admits `e` on its pinned update frames; `None` off them (see
+/// [`pinned_frame`]).
+pub fn pinned_admits_now(world: &World, e: Entity) -> Option<bool> {
+    pinned_due(world, e).map(|(_, _, n)| n > 0)
+}
+
+/// The pinned grid's first point after sim time `t`; `None` before the pins' clock. The pinned
+/// phase is already the admitting frames' start (tools/replay `phases.rs`), so no `SEND_LAG`. Vanilla's
 /// next update is `(now + i, now + 2i]` on its grid, so `t = now + i/2` absorbs frame jitter and
 /// a first update off the grid. The phase is the segment's in effect now, or at `t` for a player
 /// joining dead: a dead rejoin's segment starts at its first FinishLoading send, after the join
@@ -96,7 +156,7 @@ fn grid_after(world: &World, e: Entity, segs: &[[f64; 2]], t: f64) -> Option<f64
     let joining = world.get::<Player>(e).is_some_and(|p| p.has(flags::RECEIVING_SNAPSHOT) && p.lifestate != life::ALIVE);
     let at = if joining { clock + (t - now) } else { clock };
     let phase = segs.iter().rev().find(|s| s[0] <= at).or(segs.first())?[1];
-    let (period, base) = (2.0 * i, now - clock + phase - SEND_LAG);
+    let (period, base) = (2.0 * i, now - clock + phase);
     let k = ((t - base) / period).floor() + 1.0;
     Some(base + k * period)
 }
@@ -128,6 +188,11 @@ pub fn pinned_tie(world: &World, e: Entity, since: f32) -> Option<bool> {
     }
 }
 
+/// The connected player of `userid` (the newest connection's).
+pub fn viewer_of(world: &World, userid: u64) -> Option<Entity> {
+    subscribers_in_order(world).into_iter().rfind(|&e| world.get::<Player>(e).is_some_and(|p| p.userid == userid))
+}
+
 /// `e`'s pinned `[from, phase]` segments.
 fn phases(world: &World, e: Entity) -> Option<&[[f64; 2]]> {
     let pins = world.get_resource::<crate::gather::pins::SpawnPins>()?;
@@ -143,8 +208,11 @@ fn phases(world: &World, e: Entity) -> Option<&[[f64; 2]]> {
 pub fn connected_players_update(world: &mut World) {
     crate::privilege::refresh_protected_minutes(world);
     queue_network_updates(world);
+    crate::animal::puppet::deliver_held(world);
     let admitted = world.remove_resource::<Admitted>().unwrap_or_default().0;
+    crate::animal::puppet::count_flush_frame(world, &admitted);
     super::entity_updates::send_entity_updates(world, &admitted);
+    crate::animal::puppet::deliver_after_flush(world);
     let in_game: Vec<Entity> = admitted
         .iter()
         .copied()
@@ -187,8 +255,10 @@ pub fn queue_network_updates(world: &mut World) {
 }
 
 fn queue_update(world: &mut World, e: Entity, id: u64, group: Option<u32>) {
+    let filled_after = super::net_cache::live(world, e).is_some();
     world.entity_mut(e).remove::<NetworkDirty>();
-    super::net_cache::invalidate(world, e);
+    super::rust_log::log_entry(world, e, super::rust_log::EntryType::Network, 3, &|| "SendNetworkUpdate".into());
+    super::net_cache::invalidate_queued(world, e, filled_after);
     let Some(g) = group else { return };
     let viewers: Vec<Entity> = {
         let index = &world.resource::<SubscriberIndex>().0;
@@ -199,7 +269,7 @@ fn queue_update(world: &mut World, e: Entity, id: u64, group: Option<u32>) {
             continue;
         }
         if let Some(mut sub) = world.get_mut::<Subscriber>(v) {
-            push_unique(&mut sub.update_queue, super::NetId(id));
+            sub.update_queue.add(super::NetId(id));
         }
     }
 }

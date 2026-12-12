@@ -85,6 +85,6 @@ pub fn row(world: &World, a: InvokeAction) -> Option<Row> {
     let net = world.get::<Networkable>(a.key.sender)?;
     let info = world.resource::<Prefabs>().get(net.prefab_id)?;
     let place = super::place::entity_place(world, a.key.sender)?;
-    let site = format!("{}/{}/{place}", info.type_name, a.key.method);
+    let site = format!("{}/{}/{place}", super::place::sender_type(&info.type_name, a.key.method), a.key.method);
     Some((format!("{site}/{:020}", a.id), site, a))
 }

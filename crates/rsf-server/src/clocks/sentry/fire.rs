@@ -3,7 +3,7 @@
 //! (`autoturret::tick`) shares `fire_gun` and `angle_to_target`.
 
 use bevy_ecs::prelude::*;
-use rsf_physics::Vec3;
+use rsf_physics::{Quat, Vec3};
 
 use super::geom::{self, Rig};
 use super::scan::{aim_offset, base_player, blocks_projectiles, object_visible, on_target_seen, trace_all};
@@ -25,10 +25,10 @@ const RANGE: f32 = 300.0;
 /// `TargetTick`'s fallback-weapon refire.
 pub const REFIRE: f32 = 0.115;
 
-/// port: AutoTurret.AngleToTarget — always 2D.
+/// port: AutoTurret.AngleToTarget(BaseCombatEntity,bool) — always 2D.
 #[crate::probe::hit]
-pub fn angle_to_target(world: &World, e: Entity, rig: &Rig, aim: Vec3, t: Entity) -> f32 {
-    let (at, fwd) = geom::center_muzzle(world, e, rig, aim);
+pub fn angle_to_target(world: &World, e: Entity, rig: &Rig, gun: Quat, t: Entity) -> f32 {
+    let (at, fwd) = geom::center_muzzle(world, e, rig, gun);
     let to = aim_offset(world, t);
     let flat = |v: Vec3| unity::normalized_v(Vec3 { y: 0.0, ..v });
     unity::angle_v(flat(fwd), flat(to - at))
@@ -41,27 +41,27 @@ pub fn target_tick(world: &mut World, e: Entity, rig: &Rig, st: &Turret, s: &mut
     let Some(t) = s.target else { return };
     if now >= s.next_vis {
         s.next_vis = now + rand::range(world, "AutoTurret.TargetTick", 0.2, 0.3);
-        let seen = object_visible(world, e, rig, st, t, s.peek);
+        let seen = object_visible(world, e, rig, s.gun(st.aim), t, s.peek);
         s.visible = seen.is_some();
         if let Some(i) = seen {
             s.peek = i;
             on_target_seen(world, s, t, now);
         }
     }
-    if now < s.next_shot || !s.visible || angle_to_target(world, e, rig, st.aim, t).abs() >= MAX_ENGAGE_ANGLE {
+    if now < s.next_shot || !s.visible || angle_to_target(world, e, rig, s.gun(st.aim), t).abs() >= MAX_ENGAGE_ANGLE {
         return;
     }
-    fire_gun(world, e, rig, st.aim, t, s.visible, &mut s.misses);
+    fire_gun(world, e, rig, s.gun(st.aim), t, s.visible, &mut s.misses);
     s.next_shot = now + REFIRE;
 }
 
 /// port: NPCAutoTurret.FireGun — `AutoTurret.FireGun` from `muzzleRight`, then a blocked
 /// sleeping target still takes 5 (`forceDamageBlockedSleepers`).
 #[crate::probe::hit(vector = crate::autoturret::vector::fire_gun)]
-pub fn fire_gun(world: &mut World, e: Entity, rig: &Rig, aim: Vec3, t: Entity, visible: bool, misses: &mut u32) {
+pub fn fire_gun(world: &mut World, e: Entity, rig: &Rig, gun: Quat, t: Entity, visible: bool, misses: &mut u32) {
     let before = state::health(world, t);
     let pk = ctx::flags(world, e) & rsf_io::graph::RESERVED1 != 0;
-    let (muzzle, fwd) = geom::center_muzzle(world, e, rig, aim);
+    let (muzzle, fwd) = geom::center_muzzle(world, e, rig, gun);
     let from = muzzle - fwd * 0.25;
     let dir = crate::weapons::launcher::aim_cone_direction(world, rig.aim_cone, fwd);
     let mut end = from + dir * RANGE;

@@ -22,6 +22,8 @@ pub struct BakeInput {
     pub target_poses: Option<String>,
     /// The truth dump's `doorsweeps.json` text (`door_sweeps`); `None` bakes no swing samples.
     pub door_sweeps: Option<String>,
+    /// The truth dump's `craneposes.json` text (`crane_poses`); `None` bakes no crane poses.
+    pub crane_poses: Option<String>,
     /// `unity default resources`' meshes (`rsf_assets::builtin`): mesh colliders on Unity's
     /// primitives (a reactive target's Cylinder) name them outside the bundles.
     pub builtin_meshes: Vec<rsf_assets::builtin::BuiltinMesh>,
@@ -57,6 +59,9 @@ pub struct BakeReport {
     /// Prefabs with door swing samples, and per dumped door (id, colliders paired, unpaired).
     pub sweeps: usize,
     pub sweep_pairs: Vec<(u32, usize, usize)>,
+    /// Prefabs with crane poses, and per dumped crane (id, colliders paired, unpaired).
+    pub cranes: usize,
+    pub crane_pairs: Vec<(u32, usize, usize)>,
     /// Prevent_Building colliders (triggers too), and those naming their monument.
     pub prevent_building: usize,
     pub prevent_named: usize,
@@ -69,6 +74,12 @@ pub struct BakeReport {
     pub rerooted: usize,
     /// Trigger colliders (the `.trig` sidecar).
     pub triggers: usize,
+    /// `BiomeVisuals` switches kept (the `.biom` sidecar), their inactive variants' solids, those
+    /// variants' other colliders left out, and switches with `EnvironmentVolumeOverrides`.
+    pub biome_switches: usize,
+    pub biome_parts: usize,
+    pub biome_skipped: usize,
+    pub biome_env_overrides: usize,
     pub skipped: Skipped,
     /// Per gib source prefab, its pieces' renderer names (part order), or why it was left out.
     pub gibs: Vec<(u32, Result<Vec<String>, String>)>,

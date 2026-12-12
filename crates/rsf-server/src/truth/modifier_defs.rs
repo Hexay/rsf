@@ -52,6 +52,7 @@ impl Type {
     pub const COMFORT: i32 = 22;
     pub const RADIATION: i32 = 25;
     pub const DIGESTION_BOOST_TIME_MOD: i32 = 26;
+    pub const LIVESTOCK_HANDLING: i32 = 28;
 
     pub fn parse(v: &Value) -> Option<i32> {
         match v {

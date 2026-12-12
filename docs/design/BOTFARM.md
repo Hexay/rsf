@@ -70,7 +70,7 @@ orchestrator marks each scenario's start and end, and saves the world (`server.s
 the `.sav`) right before the start marker. The replay replays exactly that window from that save.
 
 ### Recipient lists (tap.jsonl)
-A packet with several recipients is written once, under its first; since the botfarm the line
+A packet with several recipients is written once, under its first; the line
 also lists every recipient's guid: `"conns":[g1,g2,…]` (`rsf_net::tap::Record::conns`), so each
 bot's replies can be cut out (`capdiff::session`). Older captures lack it; the replay then gives
 each such line to every session in game.
@@ -83,7 +83,7 @@ replay <tap.jsonl> --fast --session all [--from-mark <start> --to-mark <end>] --
 `DIR/report.json`: `totals`, `connections[]` (`conn`, `userid`, `start`, `first_divergence`,
 `first_cause`, `report` with every action), `causes[]` (`kind`, `target`, `reason`, `count`,
 `actions` = `[conn, n]`), most frequent first. Exit 0 = no connection diverged. Exact shape:
-docs/net/REPLAY.md § Several sessions.
+docs/net/replay/SESSIONS.md § Several sessions.
 
 ### coverage.json (written by the orchestrator, `out/botfarm/coverage.json`; read by the bots, § coverage.json (bot input))
 ```json
@@ -105,18 +105,18 @@ rsf-client bot --server 127.0.0.1:PORT --bots N [--groups G] --scenario <name|au
     --surface data/surface/<build>/surface.json [--coverage coverage.json] [--auth steam|loopback]
     [--duration SECS] [--out DIR] [--rallies rallies.json]
 ```
-`--groups G` (2026-10-29): G isolated groups of N bots, each at its own rally spot from
+`--groups G`: G isolated groups of N bots, each at its own rally spot from
 `--rallies` (`rsf-client rallies --map F.map --out F`, JSON `[[x, z], …]`); bot `i` (0 ≤ i < G·N)
 is in group `i % G`, so every bot id the server must know is `76561190000000000 + i` for all G·N.
 `--auth loopback` sends a fake SteamID (76561190000000000 + i) with a placeholder ticket of 32 zero
 bytes (DevAuth's; vanilla kicks an empty one at OnGiveUserInformation and one under 32 bytes at
 ConnectionAuth). Join bots ~2 s apart: vanilla's RakNet answers ID_IP_RECENTLY_CONNECTED to a
 second connect from 127.0.0.1 inside a short window. Bots are admins (the orchestrator puts their
-IDs in the server's users.cfg: `tap-run.ps1 -LoopbackAuth -Owners …`) so setup can use console
+IDs in the server's users.cfg: `LOOPBACK_AUTH=1 OWNERS=… tools/tap-run.sh`) so setup can use console
 commands. Also: `--auth dev` (rsf-server, `+rsf.auth dev` and `+moderatorid <id>` per id), `--map F.map` (terrain; needed
 to keep feet on the ground), `--rally x,z`, `--truth`, `--explore`; the surface defaults to
 `data/surface/26139947/surface.json`. Details and `bot.jsonl`: docs/client/HEADLESS-CLIENT.md § Bots.
-Setup commands (2026-10-29): besides `teleportpos` and `inventory.giveid`, bots run admin
+Setup commands: besides `teleportpos` and `inventory.giveid`, bots run admin
 `entity.spawn <prefab file name> <x,y,z> <dir>` and `entid kill <id>` inside the window, and query
 admin convars (no value). rsf-server runs both commands (`conn/admin_entity.rs`) and the replay
 remaps `entid`'s id, so a spawn replays from the same save. Scenario `reach` = mostly reach steps.

@@ -38,8 +38,7 @@ Never copy them into tracked files.
    brightness/contrast, halo power 1/HaloSize, ground blend, no HDR->LDR). TOD colours go in
    as stored (gamma): the client's SetGlobalColor is SetGlobalVector, and the 2026-10-25 capture
    uploads `TOD_SunSkyColor` (0.75, 0.839, 1), `TOD_GroundColor` = AmbientColor unconverted.
-   `TOD_Fogginess` is at least 0.25 (`sky::weather` MIN_FOGGINESS: captured with
-   `weather.fog 0`; the client code is untraced). Sun disc per the Sun
+   `TOD_Fogginess` has a per-biome floor (`sky/climate.rs`, § Approximated or missing). Sun disc per the Sun
    material (MeshScale 0.5 of the 8 tan(MeshSize/2) quad, brightness MeshBrightness x weather x
    (1 - fogginess)).
 6. Lighting (`lighting`): the Light gets TOD's colour and runtimeLightIntensity x visibility;
@@ -54,7 +53,7 @@ Never copy them into tracked files.
    face, as the environment map's diffuse map): Rust's deferred pixel shaders (Rust/Standard and
    Core/Foliage DXBC, the `ambient_SHA*` block) add `texCUBElod(probe, R or lerp(N, R), 5..6)` to the
    SH before multiplying by albedo (RRP's main camera runs the same term in its
-   `DeferredIndirectLighting` pass instead: `docs/client/FIDELITY.md` § Vanilla reference renderer).
+   `DeferredIndirectLighting` pass instead: `docs/client/FIDELITY-REFERENCE.md` § Vanilla reference renderer).
    Without that term shadowed and vertical surfaces (foliage,
    walls) went near black. Reflections = the sky cubemap (no Mie/halo, as the Skybox material).
 7. Post (`rust_post.wgsl`, `lighting::grade`): auto exposure (histogram 50-95 %, -0.75..5 EV,
@@ -76,7 +75,7 @@ Never copy them into tracked files.
   AutoExposure or adds an exposure or brightness factor (searched, medium confidence).
 - No light calibration remains: the former `SUN_SCALE` (0.66) stood in for the fogginess
   factor (sun visibility = 1 - fogginess) that the 0.25 floor now supplies.
-- The fogginess floor is per biome and time of day, not 0.25 (traced, research/il2cpp/sky-environment.md):
+- The fogginess floor is per biome and time of day, not 0.25 (traced, docs/archive/il2cpp/sky-environment.md):
   Climate.Update eases ClampsMin.Fogginess toward the camera's dominant biome's
   `ClimateParameters.FogDensity` (Dawn/Noon/Dusk/Night), then TOD fogginess = max(weather fog,
   floor). 0.25 is tundra noon; temperate noon 0.05 (ours −0.34 EV direct sun with `weather.fog 0`),
@@ -96,7 +95,7 @@ Never copy them into tracked files.
 - Not rendered: volumetric clouds (VolumeClouds, Clear_VClouds), the froxel biome/atmosphere fog,
   stars, moon mesh. VolumeClouds' client side (config pick by weather-seed hash, per-frame lerp,
   every pass global, quality step counts, shadow map, wind clock, 4x4 block march) is traced in
-  research/il2cpp/clouds.md. Ported from it: 8 shadow steps, the shadow eye on the R + 2500
+  docs/archive/il2cpp/clouds.md. Ported from it: 8 shadow steps, the shadow eye on the R + 2500
   sphere, the seed-hash config pick, the convar colour-scale override. The runtime tracer
   (2026-10-25, tools/il2cpp/tracer) corrected two points: the march uploads `_StepCount` 64 /
   `_StepCountLow` 64 (the user's client at QualityLevel Low; ported), and

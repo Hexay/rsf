@@ -18,8 +18,6 @@ const VEHICLE_HALF: Vec3 = v3(1.0, 1.0, 1.0);
 /// `HurtTrigger`'s transform and BoxCollider (2.2 × 0.13 × 2.2).
 const CRUSH_AT: Vec3 = v3(0.0, -1.15, 0.0);
 const CRUSH_HALF: Vec3 = v3(1.1, 0.065, 1.1);
-/// CrushTrigger `interestLayers` (AI, Player_Server).
-const CRUSH_LAYERS: i32 = 133_120;
 /// `DamagePerSecond`, `DamageTickRate`.
 const CRUSH_DPS: f32 = 300.0;
 const CRUSH_RATE: f32 = 0.25;
@@ -94,7 +92,7 @@ pub fn toggle_hurt_trigger(world: &mut World, l: Entity, on: bool) {
 /// port: TriggerBase.OnEntityEnter for the lifts'
 /// CrushTriggers: contents each physics step, `InvokeRepeating(OnTick, 0, 1 / DamageTickRate)`
 /// while any.
-/// port: TriggerBase.Leave
+/// port: TriggerBase.OnEntityLeave
 /// port: TriggerHurt.OnObjects
 /// port: TriggerHurt.OnEmpty
 /// port: TriggerHurt.OnTick
@@ -110,9 +108,11 @@ pub fn frame(world: &mut World) {
     let stepped = crate::vehicle::hurt::physics_stepped(world);
     let now = world.resource::<SimTime>().seconds();
     for (_, l) in lifts {
+        // SetHurtTriggerActive's `DescendingHurtTrigger != null`: no trigger, no OnTick
+        let Some(layers) = crate::entity::trigger_port::prefab_layers(world, l, "DescendingHurtTrigger") else { continue };
         let Some(mut s) = world.get::<Crush>(l).cloned() else { continue };
         if stepped {
-            let inside = obb(world, l, CRUSH_AT, CRUSH_HALF).map_or(Vec::new(), |b| overlapping(world, b, CRUSH_LAYERS));
+            let inside = obb(world, l, CRUSH_AT, CRUSH_HALF).map_or(Vec::new(), |b| overlapping(world, b, layers));
             s.contents = std::mem::replace(&mut s.seen, inside);
         }
         // a dead player's colliders go (`RemoveFromTriggers`): it leaves at once

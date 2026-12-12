@@ -23,11 +23,11 @@ console = false
 "window.sav" = "83fa9e0d3741b656d947e367bb0162d06d98f6872d1dcee4c0b9fa7485e3d21a"
 
 [expect]
-max_differ = 28
-max_unmapped = 1
+max_differ = 14
+max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 655
-max_state_diffs = 160
+max_state_diffs = 122
 absent = [
     "ConsoleCommand extra destroy frankensteintable.deployed @ -: AntiHack MeleeHack: Entity hit too far from collider",
     "ConsoleCommand extra destroy waterpurifier.deployed @ -: -",
@@ -126,32 +126,35 @@ absent = [
     "rpc rpc_pickupstart extra destroy stag @ modular_car_sleepingbag_campervan: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
-]
-causes = [
-    "ConsoleCommand extra destroy waterstorage @ -: -",
-    "ConsoleCommand extra destroy waterstorage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy pistol_revolver.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy pooltable.mountable @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_rear_seats.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing rpc client_receiveteaminfo @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_rear_seats.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc server_reloadstart missing rpc rpc_triggeralarm @ mortar.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_rear_seats.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: MoveItem: no item #",
-    "rpc clentitythrow extra rpc client_receiveteaminfo @ chainsaw.entity: -",
-    "rpc dodemolish missing rpc forcepositiontoparentoffset @ fuel_storage_scrapheli: RPC # rejected: MaxDistance(#)",
-    "rpc doimmediatedemolish extra destroy waterstorage @ waterpurifier.deployed: -",
-    'rpc doplace extra rpc signalfromserverex @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc moveitem missing rpc updateditemcontainer @ -: MoveItem: no item #",
     "rpc playerattack extra destroy pistol_revolver.entity @ player: player hurt: # type # health # [player #]",
     "rpc playerattack extra rpc client_setjustattacked @ player: player hurt: # type # health #.# [player #]",
     "rpc playerattack extra rpc signalfromserverex @ player: player hurt: # type # health # [player #]",
     "rpc rpc_assist missing update @ player: -",
+    "rpc setfiring missing destroy pistol_revolver.entity @ flamethrower.entity: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing destroy pooltable.mountable @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_rear_seats.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: -#.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc rpc_startsingleplayergame missing rpc clientongamestarted @ pooltable.deployed: -",
+    "rpc useother missing rpc clientongamestarted @ syringe_medical.entity: AntiHack CooldownHack: T-#.#s (syringe_medical.entity)",
+]
+causes = [
+    "ConsoleCommand extra destroy waterstorage @ -: -",
+    "ConsoleCommand extra destroy waterstorage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_receiveteaminfo @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing rpc rpc_triggeralarm @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_rear_seats.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: -#.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc clentitythrow extra rpc client_receiveteaminfo @ chainsaw.entity: -",
+    "rpc dodemolish missing rpc forcepositiontoparentoffset @ fuel_storage_scrapheli: RPC # rejected: MaxDistance(#)",
+    "rpc doimmediatedemolish extra destroy waterstorage @ waterpurifier.deployed: -",
+    'rpc doplace extra rpc signalfromserverex @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc rpc_makepublic extra update @ modular_car_sleepingbag_campervan: -",
     "rpc rpc_openloot missing rpc client_receiveplayers @ modular_car_1mod_trade: bite # → #: target not spawned",
-    "rpc rpc_startsingleplayergame missing rpc clientongamestarted @ pooltable.deployed: -",
-    "rpc server_reloadstart missing rpc rpc_triggeralarm @ mortar.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_rear_seats.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc server_reloadstart missing rpc rpc_triggeralarm @ mortar.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_rear_seats.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: -#.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc server_updatemarker missing rpc client_receivemarkers @ -: -",
-    "rpc setfiring missing destroy pistol_revolver.entity @ flamethrower.entity: player hurt: #.# type # health #.# [player #]",
     "rpc sv_requestfile extra update @ map: -",
-    "rpc useother missing rpc clientongamestarted @ syringe_medical.entity: AntiHack CooldownHack: T-#.#s (syringe_medical.entity)",
 ]
 accepted = ["probes≠ 655>654: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …5688 #91 79.004s rpc rpc_wantspush | missing: -  extra: rpc updateditemcontainer(other) [fix-gatherfarm34-pin] — let through: probes≠ 655>654"]

@@ -48,7 +48,7 @@ fn is_player(world: &World, x: Entity) -> bool {
 }
 
 #[crate::probe::hit]
-/// port: DeepSeaManager.GetAllDeepSeaEntities(skipParented) — the islands, ghost ships,
+/// port: DeepSeaManager.GetAllDeepSeaEntities(HashSet<BaseEntity>,bool) — `skipParented`: the islands, ghost ships,
 /// floating cities and RHIBs, the `DeepSeaGroup`'s members, the global and limbo groups' inside
 /// `DeepSeaBounds` (supply planes and drops), then the deep sea layer's cells (`ForEachGroup(5)`),
 /// each group's members in join order; unparented, not the manager or the portals. Then

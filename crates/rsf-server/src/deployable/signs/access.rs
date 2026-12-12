@@ -94,7 +94,7 @@ pub fn can_lock(world: &World, player: Entity, e: Entity) -> Option<bool> {
     Some(rsf_deploy::signs::can_lock_sign(&mut super::state::WorldEnv(world), &s, &p, ADMINS_CAN_ALWAYS_UPDATE_SIGNS))
 }
 
-/// port: ImageProcessing.IsValidPNG
+/// port: ImageProcessing.IsValidPNG(byte[],int,int)
 #[crate::probe::hit]
 pub fn is_valid_png(data: &[u8], max_w: i32, max_h: i32) -> bool {
     const SIG: [u8; 8] = [137, 80, 78, 71, 13, 10, 26, 10];
@@ -114,7 +114,7 @@ pub fn is_valid_png(data: &[u8], max_w: i32, max_h: i32) -> bool {
         && data[26..29] == [0, 0, 0]
 }
 
-/// port: ImageProcessing.IsValidJPG — the JFIF header checks only; the segment walk and
+/// port: ImageProcessing.IsValidJPG(byte[],int,int,bool) — the JFIF header checks only; the segment walk and
 /// baseline structure check are not ported (a header-valid image is taken).
 #[crate::probe::hit]
 pub fn is_valid_jpg_header(data: &[u8], max_w: i32, max_h: i32) -> bool {

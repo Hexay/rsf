@@ -37,6 +37,9 @@ pub struct Sentry {
     peek: usize,
     last_offset: Vec3,
     next_tick: f32,
+    /// `geom::gun_or`'s gun; the last `ServerDo` (sim clock).
+    gun: Option<rsf_physics::Quat>,
+    last_do: f32,
     /// The `TargetTrigger`'s contents last frame (`OnEntityEnterTrigger` sets `authDirty`).
     inside: Vec<Entity>,
     /// Inside but refused by a plugin's OnEntityEnter.
@@ -86,7 +89,7 @@ pub fn frame(world: &mut World, turrets: &mut HashMap<u64, Turret>, all: &mut Se
         let Some(rig) = geom::rig(world, e) else { continue };
         let s = all.by_id.entry(id).or_default();
         scan::target_scan(world, e, rig, st, s, now, &asleep_for);
-        update_facing(world, e, rig, st, s);
+        update_facing(world, e, rig, st, s, now);
         if scan::has_target(world, s) && s.next_tick > 0.0 && s.next_tick <= now {
             s.next_tick += TICK;
             fire::target_tick(world, e, rig, st, s, now);
@@ -94,17 +97,28 @@ pub fn frame(world: &mut World, turrets: &mut HashMap<u64, Turret>, all: &mut Se
     }
 }
 
-/// port: AutoTurret.UpdateFacingToTarget (no ballistic ammo on the sentries); `ServerDo` runs
-/// every 0.03–0.05 s, here every frame.
+/// port: AutoTurret.UpdateFacingToTarget (no ballistic ammo on the sentries) + `UpdateAiming`;
+/// `ServerDo` runs every 0.03–0.05 s, here every frame (det frames: vanilla's own).
 #[crate::probe::hit]
-fn update_facing(world: &World, e: Entity, rig: &geom::Rig, st: &mut Turret, s: &Sentry) {
-    let Some(t) = s.target.filter(|_| s.visible) else { return };
-    let eye = geom::eye(world, e, rig, st.aim);
-    let mut at = scan::aim_offset(world, t);
-    if s.peek != 0 {
-        at = at + unity::normalized_v(at - eye).cross(Vec3::UP) * scan::VISIBILITY_OFFSETS[s.peek];
+fn update_facing(world: &World, e: Entity, rig: &geom::Rig, st: &mut Turret, s: &mut Sentry, now: f32) {
+    if let Some(t) = s.target.filter(|_| s.visible) {
+        let eye = geom::eye(world, e, rig, geom::gun_or(s.gun, st.aim));
+        let mut at = scan::aim_offset(world, t);
+        if s.peek != 0 {
+            at = at + unity::normalized_v(at - eye).cross(Vec3::UP) * scan::VISIBILITY_OFFSETS[s.peek];
+        }
+        st.aim = unity::normalized_v(at - eye);
     }
-    st.aim = unity::normalized_v(at - eye);
+    let dt = now - s.last_do;
+    s.last_do = now;
+    let speed = geom::aim_speed(scan::has_target(world, s));
+    geom::update_aiming(&mut s.gun, st.aim, speed, dt);
+}
+
+impl Sentry {
+    pub(crate) fn gun(&self, aim: Vec3) -> rsf_physics::Quat {
+        geom::gun_or(self.gun, aim)
+    }
 }
 
 fn track_sleepers(world: &mut World, since: &mut HashMap<u64, f32>, now: f32) {
@@ -135,7 +149,7 @@ pub fn on_attacked(world: &mut World, e: Entity, info: &HitInfo) {
     if (!scan::has_target(world, &s) || !s.visible) && !excluded {
         let now = world.resource::<crate::sim::SimTime>().seconds();
         let combat = by.filter(|&i| world.get::<Player>(i).is_some() || world.get::<crate::combat::hurt::Combat>(i).is_some());
-        let aim = world.resource::<SpawnPins>().clocks.turrets.get(&id).map(|t| t.aim);
+        let aim = world.resource::<SpawnPins>().clocks.turrets.get(&id).filter(|_| crate::entity::id_pins::vanilla_rows(world, id)).map(|t| t.aim);
         scan::set_target(world, e, &mut s, combat, now, aim);
         s.damaged = now;
     }

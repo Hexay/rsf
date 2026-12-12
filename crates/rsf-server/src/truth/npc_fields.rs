@@ -16,6 +16,17 @@ pub struct NpcFields {
     /// `ScarecrowNPC.RoamAroundHomePoint` (Scarecrow_Dungeon).
     pub roam_around_home_point: bool,
     pub talking: Option<super::talking_fields::TalkingFields>,
+    pub swim: Option<SwimFields>,
+}
+
+/// `SwimmingNPC`'s serialized movement fields.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct SwimFields {
+    pub min_speed: f32,
+    pub max_speed: f32,
+    pub min_turn_speed: f32,
+    pub max_turn_speed: f32,
+    pub obstacle_detection_radius: f32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -61,6 +72,8 @@ pub struct ScientistFields {
     /// `radioChatterType == Idle`: SetChatterType(Idle) then never queues chatter.
     pub chatter_idle: bool,
     pub chatter_effects: Vec<String>,
+    /// `deathStatName`.
+    pub death_stat_name: String,
 }
 
 pub fn parse(v: &Value, chain: &[String]) -> NpcFields {
@@ -73,6 +86,7 @@ pub fn parse(v: &Value, chain: &[String]) -> NpcFields {
             idle_chatter: (c("x", 10.0), c("y", 15.0)),
             chatter_idle: v.get("radioChatterType").and_then(Value::as_str) == Some("Idle"),
             chatter_effects: effects.into_iter().flatten().filter_map(Value::as_str).map(str::to_owned).collect(),
+            death_stat_name: v.get("deathStatName").and_then(Value::as_str).unwrap_or_default().to_owned(),
         }),
         boat_scientist: is("BoatAI").then(|| v.get("_scientistPrefab")?.as_str().filter(|s| !s.is_empty()).map(str::to_owned)).flatten(),
         boat_ai: is("BoatAI").then(|| BoatAiFields {
@@ -101,5 +115,12 @@ pub fn parse(v: &Value, chain: &[String]) -> NpcFields {
         }),
         roam_around_home_point: v.get("RoamAroundHomePoint").and_then(Value::as_bool).unwrap_or(false),
         talking: super::talking_fields::parse(v, chain),
+        swim: is("SwimmingNPC").then(|| SwimFields {
+            min_speed: num(v, "minSpeed", 0.0),
+            max_speed: num(v, "maxSpeed", 0.0),
+            min_turn_speed: num(v, "minTurnSpeed", 0.25),
+            max_turn_speed: num(v, "maxTurnSpeed", 2.0),
+            obstacle_detection_radius: num(v, "obstacleDetectionRadius", 1.0),
+        }),
     }
 }

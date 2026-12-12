@@ -1,6 +1,6 @@
 //! Coverage bits: one per `#[hit]`/`#[port]` fn, set on its first call; [`write_hits`] lists the
 //! tags this process reached. `regress run` keeps one list per entry for the selective gate
-//! (docs/net/REPLAY.md § Selective gate).
+//! (docs/net/replay/REGRESS.md § Selective gate).
 
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -11,11 +11,17 @@ pub struct Hit {
     on: AtomicBool,
     /// `+rsf.trace` names this fn (`trace::install`).
     armed: AtomicBool,
+    /// Its `/// inlines:` tags: vanilla callees its body does itself.
+    pub(super) inlines: &'static [&'static str],
 }
 
 impl Hit {
     pub const fn new(tag: &'static str) -> Self {
-        Self { tag, on: AtomicBool::new(false), armed: AtomicBool::new(false) }
+        Self { tag, on: AtomicBool::new(false), armed: AtomicBool::new(false), inlines: &[] }
+    }
+
+    pub const fn inlining(self, inlines: &'static [&'static str]) -> Self {
+        Self { inlines, ..self }
     }
 
     #[inline]
@@ -57,6 +63,8 @@ pub fn write_hits(path: &Path) -> std::io::Result<()> {
     // rsf-io's traced fns (porttags maps rsf-io/device by them)
     let (io_all, io_hit) = rsf_io::cover::hits();
     hit.extend(io_hit);
-    let json = serde_json::json!({ "instrumented": all.len(), "io_instrumented": io_all, "hits": hit });
+    hit.extend(rsf_vectors::cover::hits());
+    // unity_cover: rsf-unity's `#[cover]` fns record here (porttags treats older files as uncovered for them)
+    let json = serde_json::json!({ "instrumented": all.len(), "io_instrumented": io_all, "unity_cover": true, "hits": hit });
     std::fs::write(path, json.to_string())
 }

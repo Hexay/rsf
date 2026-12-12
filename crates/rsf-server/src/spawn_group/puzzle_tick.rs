@@ -25,6 +25,7 @@ pub struct Cfg {
     pub radius: f32,
     pub min_height: f32,
     pub time_between: f32,
+    pub scale_with_server_population: bool,
     pub pause_until_looted: bool,
     pub radiation_reset: bool,
     pub ignore_above_ground: bool,
@@ -38,8 +39,7 @@ impl Cfg {
         let reset_world = p.get("$resetWorld").and_then(Value::as_array).map_or_else(Vec::new, |a| {
             a.iter().map(|v| Vec3::new(f(v, "x"), f(v, "y"), f(v, "z"))).collect()
         });
-        // TODO: scaleWithServerPopulation, broadcastResetMessage (no active reset of 26139947's
-        // sets them)
+        // TODO: broadcastResetMessage (no active reset of 26139947's sets it)
         Self {
             position: vec(p, "$position"),
             origin,
@@ -48,6 +48,7 @@ impl Cfg {
             radius: f(p, "playerDetectionRadius"),
             min_height: f(p, "minimumHeightOffset"),
             time_between: f(p, "timeBetweenResets"),
+            scale_with_server_population: b(p, "scaleWithServerPopulation"),
             pause_until_looted: b(p, "pauseUntilLooted"),
             radiation_reset: b(p, "radiationReset"),
             ignore_above_ground: b(p, "ignoreAboveGroundPlayers"),
@@ -153,12 +154,14 @@ impl Convars {
     }
 }
 
-/// port: PuzzleReset.AnyPlayersWithinDistance (`isInvisible`, `IsUnderground`: none here).
+/// port: PuzzleReset.AnyPlayersWithinDistance (`isInvisible`: none here). With
+/// `ignoreAboveGroundPlayers` an underground player is skipped (vanilla's test, as written).
 #[crate::probe::hit]
-pub fn any_players_within(world: &mut World, origin: Vec3, radius: f32, height_offset: f32, include_sleepers: bool) -> bool {
+pub fn any_players_within(world: &mut World, origin: Vec3, radius: f32, height_offset: f32, ignore_above_ground: bool, include_sleepers: bool) -> bool {
     let floor = origin.y - radius + height_offset;
-    let mut q = world.query::<(&Player, &Transform)>();
-    q.iter(world).any(|(p, t)| {
+    let mut q = world.query::<(Entity, &Player, &Transform)>();
+    let w = &*world;
+    q.iter(w).any(|(e, p, t)| {
         let sleeping = p.flags & flags::SLEEPING != 0;
         let listed = if include_sleepers { p.flags & flags::CONNECTED != 0 || sleeping } else { p.flags & flags::CONNECTED != 0 };
         listed
@@ -166,6 +169,7 @@ pub fn any_players_within(world: &mut World, origin: Vec3, radius: f32, height_o
             && (include_sleepers || !sleeping)
             && t.position.y >= floor
             && crate::events::heli::flight::distance(t.position.into(), origin.into()) < radius
+            && !(ignore_above_ground && crate::entity::underground::is_underground(w, e, true))
     })
 }
 
@@ -177,10 +181,26 @@ fn passes_reset_check(world: &mut World, cfg: &Cfg) -> bool {
         return true;
     }
     if cfg.check_aiz {
-        return crate::npc::brain::zone_sleeping_at(world, [cfg.position.x, cfg.position.y, cfg.position.z]);
+        let sleeping = crate::npc::brain::zone_sleeping_at(world, [cfg.position.x, cfg.position.y, cfg.position.z]);
+        if !sleeping {
+            try_ddraw_ai_zone();
+        }
+        return sleeping;
     }
     let origin = cfg.origin.unwrap_or(cfg.position);
-    !any_players_within(world, origin, cfg.radius, cfg.min_height, false)
+    !any_players_within(world, origin, cfg.radius, cfg.min_height, cfg.ignore_above_ground, false)
+}
+
+/// `server.drawpuzzleresets` (default off; not settable here).
+const DRAW_PUZZLE_RESETS: bool = false;
+
+/// port: PuzzleReset.TryDDrawAIZone — only with `server.drawpuzzleresets`.
+#[crate::probe::hit]
+fn try_ddraw_ai_zone() {
+    if !DRAW_PUZZLE_RESETS {
+        return;
+    }
+    // TODO(exact): the two DDraw boxes to admins inside the AI zone's first wake trigger.
 }
 
 fn is_npc_prefab(prefabs: &Prefabs, id: u32) -> bool {
@@ -217,6 +237,25 @@ fn has_partial_looted(world: &World, sender: Entity) -> bool {
     false
 }
 
+/// port: PuzzleReset.get_canUseRadiationReset
+#[crate::probe::hit]
+pub fn can_use_radiation_reset(cfg: &Cfg, c: &Convars) -> bool {
+    cfg.radiation_reset && c.radiation
+}
+
+/// port: PuzzleReset.GetResetSpacing — `PlayerCount` as the spawn fill's (`populate::fill`).
+#[crate::probe::hit]
+pub fn get_reset_spacing(world: &World, cfg: &Cfg) -> f32 {
+    let scale = if cfg.scale_with_server_population {
+        let c = crate::spawn::SpawnConvars::default();
+        let players = world.resource::<crate::entity::groups::SubscriberIndex>().0.len() as u32;
+        1.0 - c.player_lerp(c.min_rate, c.max_rate, players)
+    } else {
+        1.0
+    };
+    cfg.time_between * scale
+}
+
 /// port: PuzzleReset.ResetTick
 #[crate::probe::hit]
 pub fn reset_tick(world: &mut World, sender: Entity) {
@@ -229,7 +268,7 @@ pub fn reset_tick(world: &mut World, sender: Entity) {
         world.entity_mut(sender).insert(t);
         return;
     }
-    let can_rad = t.cfg.radiation_reset && c.radiation;
+    let can_rad = can_use_radiation_reset(&t.cfg, &c);
     if can_rad {
         let blocked = !passes_reset_check(world, &t.cfg);
         if blocked {
@@ -250,7 +289,7 @@ pub fn reset_tick(world: &mut World, sender: Entity) {
     } else {
         t.blocked += num;
     }
-    let spacing = t.cfg.time_between;
+    let spacing = get_reset_spacing(world, &t.cfg);
     if t.elapsed > spacing && (!can_rad || t.empty_with_rads > c.empty_time) {
         puzzle::do_reset(world, sender, &t.cfg, false);
         t.last_rad = 0.0;

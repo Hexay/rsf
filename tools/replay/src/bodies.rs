@@ -2,6 +2,8 @@
 //! entity whose position ticks went from parented to free with `Client_BodyVelocity` beside each
 //! — a stuck C4 whose block died. Its free fall is ours to compute; from the first step that
 //! is not plain gravity from rest (the contact) to the first standstill, the steps are pinned.
+//! A thrown body (free from its first tick) is pinned the same way from its first contact, only
+//! when it then comes to rest (W4: PhysX's contact response is not ported).
 
 use std::collections::HashMap;
 
@@ -37,8 +39,11 @@ const SAME_TICK: f64 = 0.002;
 struct Fall {
     /// Each tick since the unstick: life seconds and the step.
     steps: Vec<(f64, Step)>,
-    /// The last free position tick, waiting for its velocity.
-    pending: Option<(f64, [f32; 3], [f32; 3])>,
+    /// The last free position tick, waiting for its velocity, with its `Time.fixedTime`.
+    pending: Option<(f64, f32, [f32; 3], [f32; 3])>,
+    /// The last step's `Time.fixedTime`: a second tick in one fixed step (a frame's own
+    /// `TransformChanged`) is no step.
+    last_fixed: Option<f32>,
 }
 
 #[derive(Default)]
@@ -46,6 +51,17 @@ struct Track {
     prefab: u32,
     stuck: bool,
     fall: Option<Fall>,
+    /// A position tick was seen (a thrown fall starts at the first).
+    seen: bool,
+    /// The open fall began free, not from an unstick.
+    thrown: bool,
+}
+
+/// Unstick falls and thrown falls, each from its first contact.
+#[derive(Default)]
+struct Falls {
+    unstuck: Vec<BodyPin>,
+    thrown: Vec<BodyPin>,
 }
 
 fn f32s<const N: usize>(args: &[u8]) -> Option<[f32; N]> {
@@ -62,14 +78,20 @@ fn free_fall(prev: [f32; 3], v: [f32; 3]) -> bool {
     (0..3).all(|i| (v[i] - want[i]).abs() <= TOLERANCE)
 }
 
-fn pin(prefab: u32, fall: Fall) -> Option<BodyPin> {
+/// An unstuck fall starts from rest; a thrown one's first step is the throw's velocity.
+fn pin(prefab: u32, fall: Fall, thrown: bool) -> Option<BodyPin> {
     let s = &fall.steps;
-    let first = (0..s.len()).find(|&i| !free_fall(if i == 0 { [0.0; 3] } else { s[i - 1].1.vel }, s[i].1.vel))?;
+    let from = usize::from(thrown);
+    let first = (from..s.len()).find(|&i| !free_fall(if i == 0 { [0.0; 3] } else { s[i - 1].1.vel }, s[i].1.vel))?;
     if first == 0 {
         return None;
     }
     let rest = |x: &Step| x.vel.iter().chain(&x.ang).all(|&c| c == 0.0);
-    let end = (first..s.len()).find(|&i| rest(&s[i].1)).map_or(s.len(), |i| i + 1);
+    let settled = (first..s.len()).find(|&i| rest(&s[i].1));
+    if thrown && settled.is_none() {
+        return None;
+    }
+    let end = settled.map_or(s.len(), |i| i + 1);
     Some(BodyPin {
         prefab,
         at: s[first - 1].0,
@@ -78,10 +100,12 @@ fn pin(prefab: u32, fall: Fall) -> Option<BodyPin> {
     })
 }
 
-fn close(t: &mut Track, out: &mut Vec<BodyPin>) {
+fn close(t: &mut Track, out: &mut Falls) {
     if let Some(f) = t.fall.take() {
-        out.extend(pin(t.prefab, f));
+        let to = if t.thrown { &mut out.thrown } else { &mut out.unstuck };
+        to.extend(pin(t.prefab, f, t.thrown));
     }
+    t.thrown = false;
 }
 
 /// Where vanilla's `FixedUpdate` grid lay on the life's clock, per body that moved: (life
@@ -141,7 +165,7 @@ fn tick_runs(plan: &Plan, life: &Life, names: &Names) -> Vec<Vec<(f64, f64)>> {
     let packets = || plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient && p.t < life.end);
     // Thrown charges (their body velocity) and server projectiles.
     let bodies: std::collections::HashSet<u64> = packets()
-        .filter_map(|p| match &p.packet {
+        .filter_map(|p| match p.packet(){
             Some(Packet::RpcMessage(r)) if names.get(r.name_id) == "client_bodyvelocity" => Some(r.entity),
             Some(Packet::Entities(e)) => e
                 .entity
@@ -156,7 +180,7 @@ fn tick_runs(plan: &Plan, life: &Life, names: &Names) -> Vec<Vec<(f64, f64)>> {
     let mut runs: Vec<Vec<(f64, f64)>> = Vec::new();
     let mut open: HashMap<u64, usize> = HashMap::new();
     for p in packets() {
-        let Some(Packet::EntityPosition(e)) = &p.packet else { continue };
+        let Some(Packet::EntityPosition(e)) = p.packet()else { continue };
         if !bodies.contains(&e.id) {
             continue;
         }
@@ -182,16 +206,25 @@ fn server_projectile(prefab: &str) -> bool {
         || prefab == "assets/prefabs/deployable/boatbuilding/cannon/cannonball.prefab"
 }
 
-/// Each fall in the life, in order.
+/// Each unstick fall in the life, in order.
 pub fn bodies(plan: &Plan, life: &Life, names: &Names) -> Vec<BodyPin> {
+    falls(plan, life, names).unstuck
+}
+
+/// Each thrown fall in the life that came to rest after a contact, in order.
+pub fn thrown(plan: &Plan, life: &Life, names: &Names) -> Vec<BodyPin> {
+    falls(plan, life, names).thrown
+}
+
+fn falls(plan: &Plan, life: &Life, names: &Names) -> Falls {
     let mut tracks: HashMap<u64, Track> = HashMap::new();
-    let mut out = Vec::new();
+    let mut out = Falls::default();
     for p in plan.session.packets.iter().filter(|p| p.t < life.end) {
         if p.dir != Direction::ServerToClient {
             continue;
         }
         let t = p.t - life.finish_loading;
-        match &p.packet {
+        match p.packet(){
             Some(Packet::Entities(e)) => {
                 if let Some(n) = &e.entity.base_networkable {
                     tracks.entry(n.uid.0).or_default().prefab = n.prefab_id;
@@ -199,23 +232,25 @@ pub fn bodies(plan: &Plan, life: &Life, names: &Names) -> Vec<BodyPin> {
             }
             Some(Packet::EntityPosition(e)) => {
                 let tr = tracks.entry(e.id).or_default();
+                let first = !std::mem::replace(&mut tr.seen, true);
                 if e.parent.is_some_and(|p| p != 0) {
                     close(tr, &mut out);
                     tr.stuck = true;
-                } else if tr.stuck || tr.fall.is_some() {
+                } else if tr.stuck || tr.fall.is_some() || first {
+                    tr.thrown |= first;
                     tr.stuck = false;
                     let pose = ([e.position.x, e.position.y, e.position.z], [e.rotation.x, e.rotation.y, e.rotation.z]);
-                    tr.fall.get_or_insert_with(Fall::default).pending = Some((t, pose.0, pose.1));
+                    tr.fall.get_or_insert_with(Fall::default).pending = Some((t, e.time, pose.0, pose.1));
                 }
             }
             Some(Packet::RpcMessage(r)) if names.get(r.name_id) == "client_bodyvelocity" => {
                 let Some(fall) = tracks.get_mut(&r.entity).and_then(|tr| tr.fall.as_mut()) else {
                     continue;
                 };
-                let (Some((pt, pos, rot)), Some(v)) = (fall.pending.take(), f32s::<6>(&r.args)) else {
+                let (Some((pt, fixed, pos, rot)), Some(v)) = (fall.pending.take(), f32s::<6>(&r.args)) else {
                     continue;
                 };
-                if (t - pt).abs() <= SAME_TICK {
+                if (t - pt).abs() <= SAME_TICK && fall.last_fixed.replace(fixed) != Some(fixed) {
                     let step = Step { pos, rot, vel: [v[0], v[1], v[2]], ang: [v[3], v[4], v[5]] };
                     fall.steps.push((pt, step));
                 }
@@ -234,7 +269,9 @@ pub fn bodies(plan: &Plan, life: &Life, names: &Names) -> Vec<BodyPin> {
     for (_, mut tr) in open {
         close(&mut tr, &mut out);
     }
-    out.retain(|b| b.at >= 0.0);
-    out.sort_by(|a, b| a.at.total_cmp(&b.at));
+    for list in [&mut out.unstuck, &mut out.thrown] {
+        list.retain(|b| b.at >= 0.0);
+        list.sort_by(|a, b| a.at.total_cmp(&b.at));
+    }
     out
 }

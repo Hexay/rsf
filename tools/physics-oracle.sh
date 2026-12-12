@@ -9,6 +9,10 @@
 # ORACLE=drop: PROBES = rigid-body drop cases, ANSWERS = DropOracle's lines (crates/rsf-physx);
 #   SCENE=<file> also dumps every collider of the world first (SceneDump.cs).
 # ORACLE=scene: PROBES = -, ANSWERS = the scene dump alone (`task physics:scene`).
+# ORACLE=moveorder: PROBES = -, ANSWERS = MoveOrderOracle's cases (tools/truth/src/MoveOrderOracle.cs).
+# ORACLE=live: PROBES = a spawn script, ANSWERS = LiveSpawn's per-step lines (tools/truth/src/LiveSpawn.cs).
+# ORACLE=collpose: PROBES = prefab + root pose lines, ANSWERS = each collider's transform, bounds and pruner
+#   leaf (tools/truth/src/ColliderPoseOracle.cs).
 . tools/vanilla-lib.sh
 [ $# -eq 2 ] || die "usage: tools/physics-oracle.sh PROBES ANSWERS"
 vanilla_check_idle
@@ -16,7 +20,7 @@ build=$(vanilla_build)
 map=${MAP:-out/m2-$build/proceduralmap.1000.12345.289.map}
 port=${PORT:-28975}
 [ -f "$map" ] || die "no $map"
-[ "$ORACLE" = scene ] || [ -f "$1" ] || die "no $1"
+[ "$ORACLE" = scene ] || [ "$ORACLE" = moveorder ] || [ -f "$1" ] || die "no $1"
 # proceduralmap.<size>.<seed>.<protocol>.map: the server must generate the same name to take it.
 set -- "$(realpath -m "$1")" "$(realpath -m "$2")" $(basename "$map" | tr '.' ' ')
 probes=$1 answers=$2 size=$4 seed=$5
@@ -47,13 +51,19 @@ elif [ "$ORACLE" = drop ]; then
   [ -n "${SCENE:-}" ] && export RSF_SCENE_OUT="$(realpath -m "$SCENE")"
 elif [ "$ORACLE" = scene ]; then
   export RSF_SCENE_OUT="$answers"
+elif [ "$ORACLE" = moveorder ]; then
+  export RSF_MOVEORDER_OUT="$answers"
+elif [ "$ORACLE" = collpose ]; then
+  export RSF_COLLPOSE_IN="$probes" RSF_COLLPOSE_OUT="$answers"
+elif [ "$ORACLE" = live ]; then
+  export RSF_LIVE_IN="$probes" RSF_LIVE_OUT="$answers"
 else
   export RSF_PHYSICS_IN="$probes" RSF_PHYSICS_OUT="$answers"
 fi
 vanilla_start "$answers.server.log" \
   +server.identity $identity +server.seed "$seed" +server.worldsize "$size" +server.encryption 0 \
   +server.port "$port" +server.queryport $((port + 2)) +rcon.port $((port + 1))
-unset RSF_PHYSICS_IN RSF_PHYSICS_OUT RSF_MORTAR_IN RSF_MORTAR_OUT RSF_DROP_IN RSF_DROP_OUT RSF_SCENE_OUT
+unset RSF_PHYSICS_IN RSF_PHYSICS_OUT RSF_MORTAR_IN RSF_MORTAR_OUT RSF_DROP_IN RSF_DROP_OUT RSF_SCENE_OUT RSF_MOVEORDER_OUT RSF_COLLPOSE_IN RSF_COLLPOSE_OUT RSF_LIVE_IN RSF_LIVE_OUT
 vanilla_wait "${TIMEOUT:-1200}" test -f "$answers.done"
 grep -a -m 10 -E '\[rsf-truth\]|Loading World|cached' "$answers.server.log"
 [ -f "$answers.done" ] || die "no oracle answers within ${TIMEOUT:-1200}s; see $answers.server.log"

@@ -72,9 +72,10 @@ fn defer_reason(info: &PrefabInfo) -> Option<&'static str> {
 /// prefabs dropped, the uid registered (`InitLoad` → `RegisterUID`) so later ids follow the
 /// highest; spawned in file order into the saved group (`Spawn` → `UpdateNetworkGroup`
 /// recomputes the same cell for an entity that has not moved; a child inherits its parent's).
-/// Must run before anything else takes a net id.
+/// Must run before anything else takes a net id. `live_save`: a running server's snapshot
+/// (`SpawnPins::live_save`), whose dangling parent refs are live state, not a disk boot's orphans.
 #[crate::probe::hit]
-pub fn load(world: &mut World, sav: &SavFile, prefabs: &Prefabs) -> LoadReport {
+pub fn load(world: &mut World, sav: &SavFile, prefabs: &Prefabs, live_save: bool) -> LoadReport {
     let mut report = LoadReport::default();
     let time = world.resource::<crate::sim::SimTime>().seconds();
     let real = crate::sim::real_time(world, time);
@@ -110,6 +111,7 @@ pub fn load(world: &mut World, sav: &SavFile, prefabs: &Prefabs) -> LoadReport {
     world.insert_resource(chassis);
     let base = if records.is_empty() { 1024 } else { last };
     world.insert_resource(super::map_entities::MapEntityBase(base));
+    let orphans = if live_save { Default::default() } else { crate::persist::load::unparented_orphans(records.iter().map(|(e, _)| *e)) };    let records: Vec<_> = records.into_iter().map(|(e, info)| (e.base_networkable.as_deref().and_then(|b| orphans.get(&b.uid.0)).unwrap_or(e), info)).collect();
     let kept = kept_uids(&records);
     let npcs: HashSet<u64> = records.iter().filter(|(_, info)| crate::npc::restorable(info)).map(|(e, _)| e.base_networkable.as_deref().map_or(0, |b| b.uid.0)).collect();
     let mut billboards = 0;
@@ -118,6 +120,12 @@ pub fn load(world: &mut World, sav: &SavFile, prefabs: &Prefabs) -> LoadReport {
         if kept.contains(&uid) {
             let npc_held = e.parent.as_deref().is_some_and(|p| npcs.contains(&p.uid.0));
             let ent = spawn_record(world, e, info, npc_held);
+            if !live_save {
+                load_rotation(world, ent);
+                if npcs.contains(&uid) {
+                    crate::npc::spawn::start_life_story(world, ent);
+                }
+            }
             if info.is("TreeEntity") || (info.is("BushEntity") && info.global_billboard) {
                 world.entity_mut(ent).insert(Billboard(billboards));
                 billboards += 1;
@@ -170,6 +178,7 @@ fn kept_uids(records: &[(&ProtoEntity, &PrefabInfo)]) -> HashSet<u64> {
 /// comes later (`lifecycle::init_restored`, or `persist::load::spawn_records`). `npc_held`: its
 /// parent is a restored NPC.
 pub fn spawn_record(world: &mut World, e: &ProtoEntity, info: &PrefabInfo, npc_held: bool) -> Entity {
+    let e = &*crate::persist::load::base_entity_load(e);
     let ent = if crate::persist::sleeper::is_sleeper_record(e, info) {
         crate::persist::sleeper::spawn(world, e)
     } else {
@@ -180,6 +189,28 @@ pub fn spawn_record(world: &mut World, e: &ProtoEntity, info: &PrefabInfo, npc_h
         crate::npc::spawn::restored(world, ent);
     }
     ent
+}
+
+/// port: BaseEntity.Load — `transform.localRotation = Quaternion.Euler(rot)`: the Transform keeps
+/// it store-normalised, so its angles (Save's `localEulerAngles`) are that round trip. Disk loads
+/// only: a running vanilla's save (`live_save`, a vector's pre) carries its live angles already.
+#[crate::probe::hit]
+fn load_rotation(world: &mut World, e: Entity) {
+    let Some(raw) = world.get::<Transform>(e).map(|t| t.rotation) else { return };
+    let rotation = loaded_euler(raw);
+    if let Some(mut t) = world.get_mut::<Transform>(e) {
+        t.rotation = rotation;
+    }
+    if let Some(mut r) = world.get_mut::<super::bounds::RestoredEuler>(e).filter(|r| r.euler == raw) {
+        r.euler = rotation;
+    }
+}
+
+/// The angles a record's `rot` saves as after a disk load ([`load_rotation`]).
+pub fn loaded_euler(raw: Vec3) -> Vec3 {
+    use crate::math::unity;
+    let a = unity::euler_angles(unity::transform::store(unity::euler(rsf_physics::v3(raw.x, raw.y, raw.z))));
+    Vec3::new(a.x, a.y, a.z)
 }
 
 fn spawn(world: &mut World, disk: &ProtoEntity, info: &PrefabInfo, npc_held: bool) -> Entity {
@@ -201,19 +232,28 @@ fn spawn(world: &mut World, disk: &ProtoEntity, info: &PrefabInfo, npc_held: boo
         group: Some(bn.group),
         creation_frame: 0,
     };
+    let decor = crate::populate::has_decor_scale(info).then(|| super::bounds::EntityScale(super::bounds::prefab_scale(world, bn.prefab_id)));
     let mut ent = world.spawn((
         net,
         Transform { position, rotation },
         Restored(network_form(disk, info)),
     ));
+    // Gotcha: in at spawn so apply_restored_scale's overwrite moves no archetype (a move reorders tables: sends)
+    if let Some(s) = decor {
+        ent.insert(s);
+    }
     // Only `limitNetworking` puts an entity in Limbo (BaseEntity.UpdateNetworkGroup); a held
     // entity outside a player inventory is one (ItemModEntity.OnParentChanged). An NPC's held item
     // saved in a cell is held (`SetHeld(true)`): vanilla sends it with its NPC (frames-siege-r2).
     if bn.group == LIMBO_GROUP || (info.is("HeldEntity") && !npc_held) {
         ent.insert(LimitNetworking);
     }
-    if super::colliders::root_body(info) {
-        ent.insert(super::colliders::RootBody);
+    // Gotcha: the load runs before `Prefabs` is a resource, so `insert_prefab_global_broadcast`'s hook misses here.
+    if super::regroup::prefab_global_broadcast(info) {
+        ent.insert(super::groups::GlobalBroadcast);
+    }
+    if super::collider_bodies::root_rigidbody(info) {
+        ent.insert(super::colliders::RootBody { compound: super::colliders::root_body(info) });
     }
     if info.is("StorageContainer") || info.fields.base.container_io.is_some() || info.is("MiningQuarry") {
         ent.insert(Disk(Box::new(disk.clone())));
@@ -230,7 +270,7 @@ fn spawn(world: &mut World, disk: &ProtoEntity, info: &PrefabInfo, npc_held: boo
     world.resource_mut::<Groups>().join(bn.group, id);
     // A child's transform is parent-local; vehicle modules get theirs once linked (child_colliders).
     if disk.parent.as_deref().is_none_or(|p| p.uid.0 == 0) {
-        world.entity_mut(e).insert(super::bounds::RestoredEuler(rotation));
+        world.entity_mut(e).insert(super::bounds::RestoredEuler { raw: rotation, euler: rotation });
         super::colliders::add_colliders(world, e);
     }
     e
@@ -257,9 +297,11 @@ pub fn network_form(disk: &ProtoEntity, info: &PrefabInfo) -> ProtoEntity {
     e.storage_box = None;
     e.loot_container = None;
     e.base_vehicle = None;
-    // ModularCarCodeLock.Save: `lockCode` only for disk.
     if let Some(m) = e.modular_car.as_mut() {
-        m.lock_code = None;
+        let mut lock = rsf_vehicle::modular::CodeLock::default();
+        rsf_vehicle::modular::code_lock_load(&mut lock, m.lock_code.as_deref(), &m.whitelist_users);
+        let s = rsf_vehicle::car_save::code_lock_save(m.has_lock, &lock, false);
+        (m.has_lock, m.lock_code, m.whitelist_users) = (s.has_lock, s.lock_code, s.whitelist_users);
     }
     e.hackable_locked_crate = None;
     e.mining_quarry = None;

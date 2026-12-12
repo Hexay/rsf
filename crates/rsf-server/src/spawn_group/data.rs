@@ -32,9 +32,9 @@ pub struct Point {
     pub effect: Option<String>,
     /// An anchored group's pose chain under the anchor (root's child first; see `anchored`).
     pub chain: Vec<crate::math::unity::transform::Local>,
-    /// SpaceCheckingSpawnPoint's `customBoundsCheckMask` and `customBoundsCheckScale` when it
-    /// checks (`useCustomBoundsCheckMask`, scale ≠ 0). TODO: SpawnHandler.BoundsCheckMask's.
-    pub bounds_check: Option<(i32, f32)>,
+    /// SpaceCheckingSpawnPoint's check when `customBoundsCheckScale` ≠ 0: its `customBoundsCheckMask`
+    /// if `useCustomBoundsCheckMask`, else none (SpawnHandler's `BoundsCheckMask`), and the scale.
+    pub bounds_check: Option<(Option<i32>, f32)>,
 }
 
 #[derive(Debug, Clone)]
@@ -68,6 +68,8 @@ pub struct Group {
     pub reset_behavior: String,
     /// NPCSpawner / JunkPileWaterSpawner `attachToParent` (always its dwelling's root).
     pub attach_to_parent: bool,
+    /// NPCSpawner.AdditionalLOSBlockingLayer (0: none).
+    pub los_blocking_layer: i32,
 }
 
 impl Group {
@@ -183,8 +185,8 @@ fn point(v: &Value) -> Point {
         y_offset: b(v, "randomYAxisOffsetEnabled").then(|| (f(v, "yAxisOffsetMin"), f(v, "yAxisOffsetMax"))),
         effect: v.get("spawnEffect").and_then(Value::as_str).filter(|s| !s.is_empty()).map(str::to_owned),
         chain: Vec::new(),
-        bounds_check: (kind == PointKind::SpaceChecking && b(v, "useCustomBoundsCheckMask") && f(v, "customBoundsCheckScale") != 0.0)
-            .then(|| (i(v, "customBoundsCheckMask"), f(v, "customBoundsCheckScale"))),
+        bounds_check: (kind == PointKind::SpaceChecking && f(v, "customBoundsCheckScale") != 0.0)
+            .then(|| (b(v, "useCustomBoundsCheckMask").then(|| i(v, "customBoundsCheckMask")), f(v, "customBoundsCheckScale"))),
     }
 }
 
@@ -218,6 +220,7 @@ pub(crate) fn group(v: &Value, pool: &StringPool) -> Group {
         handler_index: handler_index(v),
         reset_behavior: v.get("resetBehavior").and_then(Value::as_str).unwrap_or("Default").to_owned(),
         attach_to_parent: v.get("attachToParent").and_then(Value::as_str).is_some_and(|a| !a.is_empty()),
+        los_blocking_layer: i(v, "AdditionalLOSBlockingLayer"),
     }
 }
 

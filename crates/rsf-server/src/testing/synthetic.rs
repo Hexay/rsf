@@ -26,16 +26,17 @@ pub fn rock_fields() -> &'static str {
 /// (components.json, protection.json).
 pub fn components_and_protection() -> (String, String) {
     let components = r#"{"prefabs":[
- {"prefabID":4108440852,"bounds":{"center":{"x":0.0,"y":0.9,"z":0.0},"extents":{"x":0.5,"y":0.9,"z":0.5}},"components":[]},
- {"prefabID":4124824587,"bounds":{"center":{"x":-0.008615971,"y":0.973053753,"z":-0.0182824135},"extents":{"x":2.2416544,"y":1.86918235,"z":2.38034678}},"components":[
+ {"prefabID":4108440852,"$rootScale":{"x":1.0,"y":1.0,"z":1.0},"bounds":{"center":{"x":0.0,"y":0.9,"z":0.0},"extents":{"x":0.5,"y":0.9,"z":0.5}},"components":[]},
+ {"prefabID":3337594668,"$rootScale":{"x":1.0,"y":1.0,"z":1.0},"components":[],"globalBroadcast":"Default","globalNetworkBehavior":0,"networkRange":"Medium"},
+ {"prefabID":4124824587,"$rootScale":{"x":1.0,"y":1.0,"z":1.0},"bounds":{"center":{"x":-0.008615971,"y":0.973053753,"z":-0.0182824135},"extents":{"x":2.2416544,"y":1.86918235,"z":2.38034678}},"components":[
   {"$type":"ResourceDispenser","$path":"","gatherType":"Ore","containedItems":[{"amount":750.0,"itemDef":"item:stones"}],"finishBonus":[{"amount":250.0,"itemDef":"item:stones"}],"maxDestroyFractionForFinishBonus":0.2,"forceFullFinishBonus":false},
   {"$type":"StagedDestructionEntityInfo","Stages":[{"Health":0.75},{"Health":0.5},{"Health":0.25},{"Health":0.0}]}]},
- {"prefabID":1254420552,"bounds":{"center":{"x":0.0,"y":26.0,"z":0.0},"extents":{"x":4.0,"y":26.0,"z":4.0}},"components":[
+ {"prefabID":1254420552,"$rootScale":{"x":1.0,"y":1.0,"z":1.0},"bounds":{"center":{"x":0.0,"y":26.0,"z":0.0},"extents":{"x":4.0,"y":26.0,"z":4.0}},"components":[
   {"$type":"ResourceDispenser","$path":"","gatherType":"Tree","containedItems":[{"amount":375.0,"itemDef":"item:wood"}],"finishBonus":[{"amount":375.0,"itemDef":"item:wood"}],"maxDestroyFractionForFinishBonus":1.0,"forceFullFinishBonus":false},
   {"$type":"TreeMarkerData","MinY":0.2,"Markers":[{"LocalPosition":{"x":0.3,"y":1.2,"z":0.0},"LocalNormal":{"x":1.0,"y":0.0,"z":0.0}},{"LocalPosition":{"x":-0.3,"y":1.4,"z":0.0},"LocalNormal":{"x":-1.0,"y":0.0,"z":0.0}}]}]},
- {"prefabID":3006540952,"bounds":{"center":{"x":0.01554662,"y":0.83,"z":0.0101339817},"extents":{"x":0.6278334,"y":0.92,"z":0.660168648}},"components":[]},
- {"prefabID":966676416,"bounds":{"center":{"x":0.0,"y":0.575346231,"z":0.0},"extents":{"x":0.3834449,"y":0.575347662,"z":0.38344425}},"components":[]},
- {"prefabID":1618627814,"bounds":{"center":{"x":0.0,"y":0.0,"z":0.0},"extents":{"x":1.0,"y":1.0,"z":1.0}},"components":[{"$type":"SphereCollider","$path":"","radius":0.15}]}
+ {"prefabID":3006540952,"$rootScale":{"x":1.0,"y":1.0,"z":1.0},"bounds":{"center":{"x":0.01554662,"y":0.83,"z":0.0101339817},"extents":{"x":0.6278334,"y":0.92,"z":0.660168648}},"components":[]},
+ {"prefabID":966676416,"$rootScale":{"x":1.0,"y":1.0,"z":1.0},"bounds":{"center":{"x":0.0,"y":0.575346231,"z":0.0},"extents":{"x":0.3834449,"y":0.575347662,"z":0.38344425}},"components":[]},
+ {"prefabID":1618627814,"$rootScale":{"x":1.0,"y":1.0,"z":1.0},"bounds":{"center":{"x":0.0,"y":0.0,"z":0.0},"extents":{"x":1.0,"y":1.0,"z":1.0}},"components":[{"$type":"SphereCollider","$path":"","radius":0.15}]}
 ],"resourceGatherItemConfig":null}"#;
     let prot = |name: &str, blunt: f32| {
         format!(
@@ -53,7 +54,7 @@ pub fn components_and_protection() -> (String, String) {
 
 /// stringpool.json `byName` entries the gather code looks up (vanilla ids).
 pub fn pool_entries() -> &'static str {
-    r#""cl_punch":471191426,"hotspothit":3363416995,"cracksound":1414662401,"treefall":2817179413,"playbonuslevelsound":3437749222,"hitnotify":3063539021,"client_setjustattacked":438642430,"pickupsound":1868777234,"signalfromserverex":2406343387,"rpc_openlootpanel":3394540410,"updateloot":1748134015,"wood":3642589474,"rock":2486181786,"assets/prefabs/weapons/rock/effects/strike.prefab":3788663834,"assets/bundled/prefabs/fx/collect/collect plant.prefab":3708768593,"updateitem":3559537971,"assets/bundled/prefabs/fx/gestures/eat_generic.prefab":3202306270,"assets/bundled/prefabs/fx/gestures/drink_generic.prefab":1520642403,"client_stopfillingsounds":1937391306,"dodrink":4013436649,"sendfilling":2781345828"#
+    r#""cl_punch":471191426,"hotspothit":3363416995,"cracksound":1414662401,"treefall":2817179413,"playbonuslevelsound":3437749222,"hitnotify":3063539021,"client_setjustattacked":438642430,"pickupsound":1868777234,"signalfromserverex":2406343387,"rpc_openlootpanel":3394540410,"updateloot":1748134015,"wood":3642589474,"rock":2486181786,"assets/prefabs/weapons/rock/effects/strike.prefab":3788663834,"assets/bundled/prefabs/fx/collect/collect plant.prefab":3708768593,"updateitem":3559537971,"assets/bundled/prefabs/fx/gestures/eat_generic.prefab":3202306270,"assets/bundled/prefabs/fx/gestures/drink_generic.prefab":1520642403,"client_stopfillingsounds":1937391306,"dodrink":4013436649,"sendfilling":2781345828,"assets/prefabs/misc/burlap sack/burlapsack.prefab":764921758"#
 }
 
 /// items.json: a mushroom with 26139947's eat action (menu option → ItemModConsume).
@@ -85,6 +86,12 @@ pub fn water_jug_entity() -> &'static str {
 /// spawns.json: vanilla's handler settings, no populations.
 pub fn spawns() -> String {
     r#"{"handler":{"PlacementMask":8388608,"PlacementCheckMask":-962362623,"PlacementCheckHeight":50.0,"RadiusCheckMask":2228224,"RadiusCheckDistance":5.0,"BoundsCheckMask":1277395713,"MinSpawnsPerTick":100,"MaxSpawnsPerTick":100,"TickInterval":60.0},"populations":[],"convarPopulations":[]}"#.to_owned()
+}
+
+/// layers.json: every layer pair collides.
+pub fn layers() -> String {
+    let rows = vec![u32::MAX.to_string(); 32].join(",");
+    format!(r#"{{"collides":[{rows}],"names":[]}}"#)
 }
 
 /// prefabs.json: the effect categories only.

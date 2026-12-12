@@ -21,11 +21,11 @@ console = false
 "window.sav" = "8098a87597031eb809e955f7e05e7b26b6f86515cde5899ca84903f624eaffe3"
 
 [expect]
-max_differ = 51
-max_unmapped = 3
+max_differ = 39
+max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2906
-max_state_diffs = 663
+max_state_diffs = 651
 absent = [
     "rpc rpc_wantsmount missing destroy drumkit.deployed @ drumkit.deployed: RPC_WantsMount: IsVisible(#)",
     "ConsoleCommand extra destroy stag @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -169,32 +169,33 @@ absent = [
     "ConsoleCommand extra destroy stag @ -: -",
     "rpc rpc_pickupstart missing destroy bear @ player: -",
     "rpc rpc_pickupstart missing spawn mortarpattern @ player: -",
+    "rpc starttutorial extra update @ player: -",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand missing rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
+    'rpc doplace missing rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
+    "rpc rpc_reqequiphood missing rpc client_setjustattacked @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn pooltable.mountable @ -: -",
+    "ConsoleCommand missing destroy chicken.corpse @ -: -",
+    "rpc moveitem missing destroy chicken.corpse @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy waterstorage @ -: -",
     "ConsoleCommand extra destroy waterstorage @ -: AntiHack ReloadHack: Request skipped (thompson.entity)",
     "ConsoleCommand extra rpc updatehackprogress @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing destroy chicken.corpse @ -: -",
     "ConsoleCommand missing destroy junkpile_a @ -: -",
     "ConsoleCommand missing destroy junkpile_e @ -: -",
     "ConsoleCommand missing destroy junkpile_g @ -: -",
     "ConsoleCommand missing effect damage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect handcuffs-break @ -: -",
     "ConsoleCommand missing rpc client_resetline @ -: -",
-    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    'ConsoleCommand missing rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn pooltable.mountable @ -: -",
-    'rpc doplace missing rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
-    "rpc moveitem missing destroy chicken.corpse @ -: -",
     "rpc moveitem missing destroy junkpile_g @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc onprojectileupdate missing destroy junkpile_h @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc reload extra destroy waterstorage @ thompson.entity: AntiHack ReloadHack: Request skipped (thompson.entity)",
     "rpc requestanimalstats missing destroy junkpile_c @ cow: AntiHack ProjectileHack: Missing ID (#)",
     "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
-    "rpc rpc_reqequiphood missing rpc client_setjustattacked @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc rpc_wantsdismount missing update @ catapult.entity: -",
     "rpc rpc_wantsmount missing rpc signalfromserverex @ drumkit.deployed: RPC_WantsMount: not mounted in the recording [user #]",
@@ -202,7 +203,6 @@ causes = [
     "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
     "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
     "rpc serversetfireworkdesign missing update @ mortarpattern: -",
-    "rpc starttutorial extra update @ player: -",
 ]
 accepted = [
     "rebased onto b54d7e7: pinned on the pre-merge base; master's uid/vehicle/physics changes move one action and one state field (169/1550), probes 3169->3025 — let through: differ 169>168; state≠ 1550>1549",

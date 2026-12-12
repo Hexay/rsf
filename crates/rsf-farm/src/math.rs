@@ -22,31 +22,27 @@ pub fn inverse_lerp(a: f32, b: f32, v: f32) -> f32 {
 
 /// port: Mathf.RoundToInt — `(int)Math.Round(f)`: half to even.
 pub fn round_to_int(f: f32) -> i32 {
-    cvt(f64::from(f).round_ties_even())
+    rsf_cast::f64_i32(f64::from(f).round_ties_even())
 }
 
 /// port: Mathf.CeilToInt
 pub fn ceil_to_int(f: f32) -> i32 {
-    cvt(f64::from(f).ceil())
+    rsf_cast::f64_i32(f64::from(f).ceil())
 }
 
-/// Mono's `(int)double` (x86 cvttsd2si): NaN and out-of-range give int.MinValue, not a saturated value.
-fn cvt(d: f64) -> i32 {
-    if (-2_147_483_648.0..2_147_483_648.0).contains(&d) { d as i32 } else { i32::MIN }
-}
-
-/// port: Mathf.Min (float): `a < b ? a : b` / `a > b ? a : b`.
-/// port: Mathf.Max
+/// port: Mathf.Min(float,float) — `a < b ? a : b`.
 pub fn min(a: f32, b: f32) -> f32 {
     if a < b { a } else { b }
 }
 
+/// port: Mathf.Max(float,float) — `a > b ? a : b`.
 pub fn max(a: f32, b: f32) -> f32 {
     if a > b { a } else { b }
 }
 
 /// port: GrowableEntity.RemapValue
 pub fn remap_value(v: f32, min_a: f32, max_a: f32, min_b: f32, max_b: f32) -> f32 {
+    crate::trace::mark("GrowableEntity.RemapValue");
     if v >= max_a {
         return max_b;
     }

@@ -46,6 +46,21 @@ impl PhysicsWorld {
         out
     }
 
+    /// The non-zero owners `overlap` lists for `volume` (triggers aside), each once at its first
+    /// collider in `scan_pruners` order (`Vis.Entities` keeps first-seen order).
+    pub fn overlap_owners_ordered(&self, volume: &Volume, filter: &QueryFilter) -> Vec<Owner> {
+        self.count_query();
+        let mut out = Vec::new();
+        let mut seen = rustc_hash::FxHashSet::default();
+        self.scan_pruners(volume, filter, &mut |_, owner| {
+            if owner != 0 && seen.insert(owner) {
+                out.push(owner);
+            }
+            false
+        });
+        out
+    }
+
     /// `overlap_owners` of a sphere through `cache`, sorted (still one query for `query_count`).
     pub fn overlap_owners_cached<'c>(&self, center: Vec3, radius: f32, filter: &QueryFilter, cache: &'c mut OwnersCache) -> &'c [Owner] {
         let volume = Volume::Sphere { center, radius };
@@ -70,7 +85,7 @@ mod tests {
     use crate::shape::Geom;
 
     fn ball(x: f32, owner: Owner) -> Collider {
-        Collider { geom: Geom::Sphere { center: v3(x, 0.0, 0.0), radius: 0.5 }, layer: layer::PLAYER_SERVER, owner }
+        Collider { geom: Geom::Sphere { center: v3(x, 0.0, 0.0), radius: 0.5 }, layer: layer::PLAYER_SERVER, owner, px: None }
     }
 
     #[test]
@@ -90,9 +105,9 @@ mod tests {
         let near = w.add_dynamic(ball(5.0, 1));
         let far = w.add_dynamic(ball(500.0, 2));
         assert_eq!(cached(&w), [1]);
-        assert!(w.set_dynamic_geom(far, ball(9.8, 2).geom));
+        assert!(w.set_dynamic_geom(far, ball(9.8, 2).geom, None));
         assert_eq!(cached(&w), [1, 2]);
-        assert!(w.set_dynamic_geom(near, ball(30.0, 1).geom));
+        assert!(w.set_dynamic_geom(near, ball(30.0, 1).geom, None));
         assert_eq!(cached(&w), [2]);
         w.remove_dynamic(far);
         assert!(cached(&w).is_empty());

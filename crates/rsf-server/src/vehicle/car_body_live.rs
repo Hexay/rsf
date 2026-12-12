@@ -1,0 +1,196 @@
+//! A live server's car Rigidbody shapes and mass (`Car::body`) from truth carbodies.json, as vanilla builds them
+//! (research/vehicles/car-sim.md § d2, the CarShapesTap history capture): the car's colliders at its creation, then each
+//! hierarchy parented under it appended, every collider in `GetComponentsInChildren<Collider>(true)` order, each attach
+//! one mass round; AddMass/RemoveMass through Unity's mass and centre-of-mass setters.
+//! TODO(exact): the actor pose is the car transform's, not PhysX integration's (no car simulation, step d2).
+//! Detaches (destroyed hierarchies, hurt-trigger toggles): car_body_detach.
+//! TODO(exact): a camper's heat/comfort source toggles at load are missing.
+
+use bevy_ecs::prelude::*;
+use rsf_physics::library::Trs;
+use rsf_physics::rigid::attach::{Primitive, owner_words, shape_words as primitive_words};
+use rsf_physics::rigid::body::Body;
+use rsf_physics::rigid::closest::Pose;
+
+use super::conditionals::body_data::{BodyCollider, BodyPrefab, BodyShape};
+use super::conditionals::data::{ModuleData, ModuleDef};
+use super::engine::Engine;
+use crate::entity::Networkable;
+
+/// `c`'s shape words on the body (`collider`: the collider's transform chain, root first; `body`: the car's).
+pub fn shape_words(c: &BodyCollider, collider: &[Trs], body: &[Trs]) -> Result<Vec<u32>, String> {
+    let prim = match c.shape {
+        BodyShape::Box { size, .. } => Primitive::Box { size },
+        BodyShape::Sphere { radius, .. } => Primitive::Sphere { radius },
+        BodyShape::Capsule { radius, height, direction, .. } => Primitive::Capsule { radius, height, direction },
+        BodyShape::Mesh { convex: true, hull: Some(ref tail), .. } => return rsf_physics::rigid::attach::convex_shape_words(c.trigger, collider, tail, body),
+        BodyShape::Mesh { .. } => return Err(format!("{}: MeshCollider without a cooked convex hull", c.path)),
+        BodyShape::Wheel => return Err(format!("{}: a WheelCollider has no shape", c.path)),
+    };
+    primitive_words(prim, c.trigger, collider, c.shape.center(), body)
+}
+
+/// Each conditional of `def` holding collider `i` of `cols` (its GameObject at or above the collider's) with the
+/// collider's index in that GameObject's `GetComponentsInChildren<Collider>(true)`: tools/tap PxShapes.Conditionals.
+pub(super) fn collider_conditionals(def: Option<&ModuleDef>, cols: &[BodyCollider], i: usize) -> Vec<(u32, u32)> {
+    let Some(def) = def else { return Vec::new() };
+    let under = |path: &str, go: &str| path == go || path.strip_prefix(go).is_some_and(|r| r.starts_with('/'));
+    let mut out = Vec::new();
+    for (k, c) in def.conditionals.iter().enumerate() {
+        let Some(go) = c.path.as_deref() else { continue };
+        if under(&cols[i].path, go) {
+            let order = cols[..i].iter().filter(|o| under(&o.path, go)).count();
+            out.push((k as u32, order as u32));
+        }
+    }
+    out
+}
+
+/// `e`'s collider record: carbodies.json's, else vehiclebodies.json's (a bike).
+pub(super) fn data(world: &World, e: Entity) -> Option<(u64, BodyPrefab, Option<ModuleDef>)> {
+    let n = world.get::<Networkable>(e)?;
+    let d = world.get_resource::<ModuleData>()?;
+    let prefab = d.bodies.get(&n.prefab_id).or_else(|| d.rides.get(&n.prefab_id).map(|r| &r.prefab))?;
+    Some((n.id.0, prefab.clone(), d.modules.get(&n.prefab_id).cloned()))
+}
+
+/// The kinds whose Rigidbody is a live `Car::body`: modular cars, and bikes in physx mode (`create`).
+fn lives(kind: rsf_vehicle::Kind) -> bool {
+    matches!(kind, rsf_vehicle::Kind::ModularCar | rsf_vehicle::Kind::Bike)
+}
+
+/// A bike's Rigidbody after `Bike.ServerInit` (`centerOfMass`, `inertiaTensor = customInertiaTensor`).
+fn ride_frame(world: &World, e: Entity) -> Option<super::conditionals::ride_bodies::RideFrame> {
+    let n = world.get::<Networkable>(e)?;
+    Some(world.get_resource::<ModuleData>()?.rides.get(&n.prefab_id)?.frame)
+}
+
+/// `e`'s own attached colliders appended to `body`, one mass round each; none when its shapes are there already. An
+/// entity outside carbodies.json adds none.
+/// TODO(exact): entities outside carbodies.json parented into a car (a camper's deployables) may carry colliders.
+fn append_owner(world: &World, body: &mut Body, body_chain: &[Trs], e: Entity) -> Result<(), String> {
+    let Some((id, prefab, def)) = data(world, e) else { return Ok(()) };
+    let mut words = body.owners.iter().chain(body.detached.iter().map(|(_, o)| o));
+    if words.any(|w| rsf_physics::rigid::shape_pose::owner(w).is_some_and(|o| o.entity == id)) {
+        return Ok(());
+    }
+    let owner_chain = super::car_sync::chain(world, e);
+    for (i, c) in prefab.colliders.iter().enumerate().filter(|(_, c)| c.attached()) {
+        let mut chain = owner_chain.clone();
+        chain.extend(c.levels.iter().copied());
+        body.shapes.push(shape_words(c, &chain, body_chain)?);
+        body.owners.push(owner_words(id, c.shape.kind(), c.shape.center(), &c.levels, &collider_conditionals(def.as_ref(), &prefab.colliders, i)));
+        body.update_mass_distribution_com(body.unity_com)?;
+    }
+    Ok(())
+}
+
+/// `e` and its parented descendants depth first. TODO(exact): children in net id order; vanilla's is their parenting
+/// order (a load's file order).
+fn append_hierarchy(world: &mut World, body: &mut Body, body_chain: &[Trs], e: Entity) -> Result<(), String> {
+    append_owner(world, body, body_chain, e)?;
+    for c in crate::children::parented_children(world, e) {
+        append_hierarchy(world, body, body_chain, c)?;
+    }
+    Ok(())
+}
+
+/// Built from the transforms as they stand, so synced now.
+fn store(world: &mut World, car: Entity, body: Body) {
+    let tick = world.increment_change_tick().get();
+    if let Some(mut en) = world.get_mut::<Engine>(car).filter(|en| lives(en.0.kind)) {
+        en.0.car.body = body;
+        en.0.car.live_body = true;
+        en.0.car.synced_tick = tick;
+    }
+}
+
+pub(super) fn car_body(world: &World, car: Entity) -> Option<Body> {
+    world.get::<Engine>(car).filter(|en| lives(en.0.kind)).map(|en| en.0.car.body.clone())
+}
+
+/// A modular car's or bike's Rigidbody as its instantiation leaves it: the prefab's mass, the actor at the car's pose,
+/// its own colliders and those of the hierarchies already parented under it; a bike's ServerInit then sets its
+/// centre of mass and tensor (vehiclebodies.json `live`). A car without a truth body keeps the default.
+pub fn create(world: &mut World, car: Entity) {
+    let Some((_, prefab, _)) = data(world, car) else { return };
+    let frame = ride_frame(world, car);
+    let chain = super::car_sync::chain(world, car);
+    let mut body = Body::default();
+    if let Some(root) = chain.first() {
+        body.set_global_pose(Pose { q: root.rotation, p: root.position });
+    }
+    let built = prefab
+        .rigidbody_mass
+        .or(frame.map(|f| f.mass))
+        .ok_or_else(|| "car prefab: no rigidbody mass".to_owned())
+        .and_then(|m| body.unity_set_mass(m))
+        .and_then(|()| append_hierarchy(world, &mut body, &chain, car));
+    match built {
+        Ok(()) => {
+            if let Some(f) = frame {
+                body.set_cmass_local_pose(Pose { q: f.inertia_rotation, p: f.centre_of_mass });
+                body.set_mass_space_inertia_tensor(f.inertia);
+            }
+            store(world, car, body);
+        }
+        Err(why) => tracing::debug!("car body: {why}"),
+    }
+    // InitShared's AddMass(Mass, CentreOfMass, transform.position): a chassis' Mass is its rigidBody.mass
+    change_mass(world, car, car, true);
+}
+
+/// `e` itself or its nearest ancestor that is a modular car with a model, or a bike with a live body.
+pub fn car_above(world: &World, mut e: Entity) -> Option<Entity> {
+    for _ in 0..8 {
+        if world.get::<Engine>(e).is_some_and(|en| en.0.kind == rsf_vehicle::Kind::ModularCar || (en.0.kind == rsf_vehicle::Kind::Bike && en.0.car.live_body)) {
+            return Some(e);
+        }
+        e = crate::entity::bounds::parent_entity(world, e)?;
+    }
+    None
+}
+
+/// `child`'s hierarchy now parented under `car` (`BaseEntity.SetParent`): its colliders join the car's actor.
+pub fn attach(world: &mut World, car: Entity, child: Entity) {
+    let Some(mut body) = car_body(world, car).filter(|b| !b.shapes.is_empty() && world.get::<Engine>(car).is_some_and(|en| en.0.car.live_body)) else {
+        return;
+    };
+    let chain = super::car_sync::chain(world, car);
+    match append_hierarchy(world, &mut body, &chain, child) {
+        Ok(()) => store(world, car, body),
+        Err(why) => super::car_sync::failed(world, car, &why),
+    }
+}
+
+/// `GetCOMMultiplier()`: airborne unless `carPhysics.IsGrounded() && IsOn()`.
+/// TODO(exact): IsGrounded is the WheelColliders' ground contact (not ported): an engine that is on counts as grounded.
+fn com_multiplier(world: &World, car: Entity) -> [f32; 3] {
+    if crate::entity::flags_port::is_on(world, car) { [0.25, 0.3, 0.25] } else { [0.25, 0.75, 0.25] }
+}
+
+/// AddMass (`add`) or RemoveMass of `e` (`Mass`, `CentreOfMass`, `transform.position`) on `car`: SetMass, then SetCOM's
+/// `rigidBody.centerOfMass = Scale(realLocalCOM, GetCOMMultiplier())`.
+pub fn change_mass(world: &mut World, car: Entity, e: Entity, add: bool) {
+    let Some((_, prefab, _)) = data(world, e) else { return };
+    let (Some(mass), Some(com)) = (prefab.mass.or(prefab.rigidbody_mass), prefab.centre_of_mass) else { return };
+    let Some(en) = world.get::<Engine>(car).filter(|en| en.0.kind == rsf_vehicle::Kind::ModularCar) else { return };
+    let (total, real) = (en.0.car.total_mass, en.0.car.real_local_com);
+    let at = crate::math::unity::transform::world_position(&super::ballista::pose::entity_chain(world, e));
+    let local = crate::math::unity::transform::inverse_transform_point(&super::ballista::pose::entity_chain(world, car), at);
+    let f = if add { rsf_vehicle::vehicle_base::add_mass } else { rsf_vehicle::vehicle_base::remove_mass };
+    let (total, real) = f(total, real, mass, [com.x, com.y, com.z], [local.x, local.y, local.z]);
+    let m = com_multiplier(world, car);
+    let Some(mut en) = world.get_mut::<Engine>(car) else { return };
+    let car_state = &mut en.0.car;
+    car_state.total_mass = total;
+    car_state.real_local_com = real;
+    if !car_state.live_body {
+        return;
+    }
+    let scaled = rsf_physics::v3(real[0] * m[0], real[1] * m[1], real[2] * m[2]);
+    let set = car_state.body.unity_set_mass(total).and_then(|()| car_state.body.unity_set_center_of_mass(scaled));
+    if let Err(why) = set {
+        super::car_sync::failed(world, car, &why);
+    }
+}

@@ -1,0 +1,61 @@
+note = "fix-recapture recap1 s2: 3 bots, botfarm siege template (bigmap, fresh boot, probes.auto); tap with gather clock (update_frames_by_user) and sf/stt"
+source = "/srv/agents/work/rustframework/out/botfarm/recap1/s2"
+
+[replay]
+from_mark = "start-2"
+to_mark = "end-2"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "898d01c9bc4776e95812e4cace73bca96e424fbe1069e9d41e6835644e91b73e"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "06fe0896514544a60f7acfe78b2d1c0cea67ea7b0f973bca31992b1d6f679959"
+"tap.jsonl" = "4308947afeb41adec19fa8a725574af47f2dd8d173cca66076bcd79d5da62662"
+"vanilla.log" = "c2904633e4e721d761065a6d0e8303116ef93f96ad9f777ce632138ca6338f69"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "0802746a0f3493269d44a884cb11ff126031cac2327fb295081c63f1b3851276"
+"window.end.sav" = "cc70d381d471d509ec744b8750bebde44cc7474a19e3cb5a1d1c3faf65c588c7"
+"window.navmesh" = "df50005c45070372867c90a91971ca9a76a40b26118d86e1cc0df81a7fe24534"
+"window.sav" = "7d3fe1a82ff0e7f4de1c1c92a5183d9420bf3fc6d8ac7c19c7f8cbe614b42013"
+
+[expect]
+max_differ = 22
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 1531
+max_state_diffs = 52
+absent = [
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand missing effect damage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing effect damage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+]
+causes = [
+    "ConsoleCommand extra destroy building_planner.entity @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy frog @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing effect attack @ -: player hurt: #.# type # health # [player #]",
+    "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: player hurt: #.# type # health # [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc doplace missing effect decal_bullet_flesh_exit_01 @ building_planner.entity: player hurt: #.# type # health # [player #]",
+    "rpc doplace missing rpc signalfromserverex @ building_planner.entity: -",
+    "rpc milkcow missing rpc updateditemcontainer @ calfmale: player hurt: #.# type # health # [player #]",
+    "rpc moveitem extra destroy building_planner.entity @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc moveitem extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_pickupstart extra destroy building_planner.entity @ calfmale: -",
+    "rpc server_reloadstart extra destroy building_planner.entity @ mortar.entity: player hurt: #.# type # health #.# [player #]",
+    "rpc server_switchammoto missing rpc updateditemcontainer @ mortar.entity: player hurt: #.# type # health #.# [player #]",
+]
+accepted = ["secondsInMonument after a teleport into a displayed monument: LifeStoryUpdate's 7-14 s nextTimeCategoryUpdate draw is unpinned_range, so ours samples the category at another time than vanilla (respawn-inside cases match bit-exact); owner fix-metabpin, TODO(exact) at the draw — let through: state≠ 65>62"]

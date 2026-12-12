@@ -21,11 +21,11 @@ console = false
 "window.sav" = "3acc97658d497dec6fc6cc063e976650f70228c698c554707f2c612007b07b6d"
 
 [expect]
-max_differ = 41
-max_unmapped = 1
+max_differ = 27
+max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 356
+max_state_diffs = 178
 absent = [
     "ConsoleCommand extra destroy rustigeegg_f.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -114,36 +114,44 @@ absent = [
     "rpc updateposter missing rpc updateditemcontainer @ wantedposter.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing console gametip.showtoast_translated @ -: -",
     "rpc server_openloot missing rpc rpc_openlootpanel @ ridablehorse: -",
+    "rpc rpc_lead extra update @ calfmale: Rust.Ai.Gen#.LivestockAnimal.RPC_Lead: MaxDistance { max: #.#, check_parent: false }",
+    "ConsoleCommand extra spawn submarineduo.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_passengers.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc rpcsyncjoints @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rename extra update @ modular_car_sleepingbag_campervan: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_passengers.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_lootplayer missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_opengunnerview missing rpc client_setjustattacked @ attackhelicopter.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_pickupstart missing rpc client_setjustattacked @ pooltable.mountable: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc sv_requestfile missing update @ magnetcrane.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/casino/slotmachine/slotmachine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_openfuel missing update @ magnetcrane.entity: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_pickupstart missing update @ magnetcrane.entity: -",
+    "rpc rpc_wantspush missing update @ magnetcrane.entity: -",
+    "rpc sv_requestfile missing update @ magnetcrane.entity: -",
+    "rpc sv_requestfile missing update @ magnetcrane.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/casino/slotmachine/slotmachine.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_pickupstart extra destroy chicken @ calfmale: RPC_PickupStart: MaxDistance(#)",
+    "ConsoleCommand missing destroy player_temp_ragdoll @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand missing rpc rpcsyncjoints @ -: -",
+    "ConsoleCommand missing rpc rpcsyncjoints @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc rpcsyncjoints @ -: RPC #: IsActiveItem failed",
+    "rpc dodemolish missing destroy player_temp_ragdoll @ spinner.wheel.deployed: DoDemolish rejected: CanDemolish",
+    "rpc switchammoto missing destroy player_temp_ragdoll @ pistol_revolver.entity: RPC #: IsActiveItem failed",
 ]
 causes = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra spawn submarineduo.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_passengers.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing destroy player_temp_ragdoll @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand extra spawn submarineduo.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_passengers.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc rpcsyncjoints @ -: -",
-    "ConsoleCommand missing rpc rpcsyncjoints @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing rpc rpcsyncjoints @ -: RPC #: IsActiveItem failed",
-    "rpc dodemolish missing destroy player_temp_ragdoll @ spinner.wheel.deployed: DoDemolish rejected: CanDemolish",
     "rpc doimmediatedemolish extra update @ wantedposter.deployed: -",
-    "rpc rename extra update @ modular_car_sleepingbag_campervan: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_passengers.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc rpc_lead extra update @ calfmale: Rust.Ai.Gen#.LivestockAnimal.RPC_Lead: MaxDistance { max: #.#, check_parent: false }",
-    "rpc rpc_lootplayer missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc rpc_openfuel missing update @ magnetcrane.entity: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc rpc_opengunnerview missing rpc client_setjustattacked @ attackhelicopter.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc rpc_pickupstart missing rpc client_setjustattacked @ pooltable.mountable: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc rpc_pickupstart missing update @ magnetcrane.entity: -",
+    "rpc rename extra update @ modular_car_sleepingbag_campervan: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_passengers.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_lootplayer missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_opengunnerview missing rpc client_setjustattacked @ attackhelicopter.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_pickupstart missing rpc client_setjustattacked @ pooltable.mountable: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsdismount missing rpc client_setjustattacked @ pooltable.mountable: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc rpc_wantspush missing update @ magnetcrane.entity: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: -",
     "rpc serverfractionalreloadinsert missing rpc forcepositionto @ pistol_revolver.entity: RPC #: IsActiveItem failed",
     "rpc sv_requestfile missing rpc client_setjustattacked @ pooltable.mountable: -",
-    "rpc sv_requestfile missing update @ magnetcrane.entity: -",
-    "rpc sv_requestfile missing update @ magnetcrane.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/casino/slotmachine/slotmachine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc switchammoto missing destroy player_temp_ragdoll @ pistol_revolver.entity: RPC #: IsActiveItem failed",
     "rpc updateaccessoryonitem extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc useother extra rpc forcepositiontoparentoffset @ bandage.entity: RPC #: IsActiveItem failed",
 ]
@@ -152,4 +160,5 @@ accepted = [
     "unsaved loot refreshes realign loot pins: differ 87->73; state churn only on oilrig/trash-pile loot rolls that differ either way — let through: state≠ 493>469",
     "found-condition roll back (PopulateLoot per-site stream re-aligned to vanilla: more pinned PopulateLoot/SpawnIntoContainer calls, first mismatch later or closer in time) — let through: state≠ 378>374",
     "found-condition roll, PopulateLoot stream re-aligned to vanilla [fix-turret2] — let through: state≠ 378>374; cause back: rpc rpc_lead extra update @ calfmale: Rust.Ai.Gen#.LivestockAnimal.RPC_Lead: MaxDistance { max: #.#, check_parent: false }",
+    "differ 41, state≠ 181 (was 40, 181); the trucks' group counts expose the same remove-pass divergence (a chicken's subscription leave at #32); owner fix-snapqueue [fix-trucks] — let through: differ 41>40",
 ]

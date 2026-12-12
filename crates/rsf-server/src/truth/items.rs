@@ -39,6 +39,8 @@ pub struct ItemDefinitions {
     order: Vec<i32>,
     /// Keyed by item, so kept with them (`truth::parse` fills it from components.json).
     pub hotspot_bypass: super::gather_items::HotspotBypass,
+    /// clothingmovement.json (`ItemModWearable.movementProperties`); empty = no file.
+    pub clothing_movement: super::clothing_movement::ClothingMovements,
 }
 
 #[derive(Deserialize)]
@@ -55,6 +57,8 @@ struct Raw {
     components: Vec<serde_json::Map<String, serde_json::Value>>,
     #[serde(default)]
     category: String,
+    #[serde(rename = "Traits", default)]
+    traits: String,
     #[serde(rename = "isRedirectOf")]
     is_redirect_of: Option<String>,
     #[serde(rename = "treatAsComponentForRepairs", default)]
@@ -79,14 +83,28 @@ struct Raw {
     align_on_drop: bool,
     #[serde(rename = "WorldModelDropOffset", default)]
     drop_offset: serde_json::Value,
+    #[serde(rename = "worldModelPrefab", default)]
+    world_model_prefab: Option<String>,
     #[serde(rename = "worldModelOverrides", default)]
     world_model_overrides: Option<Vec<RawOverride>>,
+    #[serde(default)]
+    volume: i32,
 }
 
 #[derive(Deserialize)]
 struct RawOverride {
     #[serde(rename = "minStackSize")]
     min_stack_size: i32,
+    #[serde(rename = "worldModel", default)]
+    world_model: Option<String>,
+}
+
+/// A world model path's pooled id; 0 for none (an invalid `GameObjectRef`).
+fn world_model_id(item: &str, path: Option<&str>, pool: &HashMap<String, u32>) -> Result<u32, Error> {
+    match path.filter(|p| !p.is_empty()) {
+        None => Ok(0),
+        Some(p) => pool.get(&p.to_ascii_lowercase()).copied().ok_or_else(|| format!("items.json {item}: world model {p} is not in stringpool.json").into()),
+    }
 }
 
 #[derive(Deserialize)]
@@ -122,8 +140,8 @@ fn mod_ref(components: &[serde_json::Map<String, serde_json::Value>], ty: &str, 
 }
 
 impl ItemDefinitions {
-    /// Held-entity prefabs resolve through `prefabs`; one that is not an entity prefab fails.
-    pub fn from_json(json: &str, prefabs: &Prefabs) -> Result<Self, Error> {
+    /// Held-entity prefabs resolve through `prefabs`, world models through `pool`; a miss fails.
+    pub fn from_json(json: &str, prefabs: &Prefabs, pool: &HashMap<String, u32>) -> Result<Self, Error> {
         let mut raw: Vec<Raw> = serde_json::from_str(json).map_err(|e| format!("items.json: {e}"))?;
         // Dumps before 2026-11-05 lack the index: itemid order stands in.
         if raw.iter().all(|r| r.item_list_index.is_some()) {
@@ -161,6 +179,10 @@ impl ItemDefinitions {
                 }
             }
             let base = super::base_items::parse(&r.components);
+            let world_model = world_model_id(&r.shortname, r.world_model_prefab.as_deref(), pool)?;
+            let world_model_overrides = (r.world_model_overrides.iter().flatten())
+                .map(|o| world_model_id(&r.shortname, o.world_model.as_deref(), pool))
+                .collect::<Result<Vec<u32>, Error>>()?;
             defs.push(ItemDefinition {
                 itemid: r.itemid,
                 flags: parse_flags(&r.flags),
@@ -177,8 +199,11 @@ impl ItemDefinitions {
                 // TODO: InstrumentTool.UsableByAutoTurrets
                 turret_weapon: held.and_then(|h| prefabs.get(h)?.fields.projectile.as_ref()).is_some_and(|w| w.usable_by_turret),
                 wearable: has("ItemModWearable"),
+                shield: has("ItemModShield"),
                 wear_protection: wear_ref(&r.components, "protectionProperties"),
                 wear_armor: wear_ref(&r.components, "armorProperties"),
+                wear: super::wear::parse(&r.components),
+                insert_speed: super::wear::insert_speed(&r.components),
                 spoil_hours: r
                     .components
                     .iter()
@@ -198,10 +223,13 @@ impl ItemDefinitions {
                 base: base.map(Box::new),
                 container: super::item_container::parse(&r.components, &r.item_mod_order).map(Box::new),
                 consume_contents: has("ItemModConsumeContents"),
+                volume: r.volume,
                 quick_despawn: r.quick_despawn,
                 despawn_multiplier: despawn,
                 associated: super::associated::parse(&r.components, prefabs),
                 world_model_sizes: r.world_model_overrides.iter().flatten().map(|o| o.min_stack_size).collect(),
+                world_model,
+                world_model_overrides,
                 drop_align: r.align_on_drop.then(|| ["x", "y", "z"].map(|k| r.drop_offset[k].as_f64().unwrap_or(0.0) as f32)),
                 bait: r.components.iter().any(|c| {
                     kind(c) == "ItemModCompostable"
@@ -238,6 +266,7 @@ impl ItemDefinitions {
                 redirect_of: None,
                 steam_dlc: !r.steam_dlc.is_null(),
                 display_name: r.display_name,
+                meat: r.traits.split(',').any(|t| t.trim() == "Meat"),
             });
         }
         let mut out = Self::new(defs);

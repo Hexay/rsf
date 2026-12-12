@@ -31,10 +31,7 @@ pub fn cross(a: PVec3, b: PVec3) -> PVec3 {
     v3((ay * bz - az * by) as f32, (az * bx - ax * bz) as f32, (ax * by - ay * bx) as f32)
 }
 
-/// `Vector3Ex.Direction2D(aimAt, aimFrom)`.
-pub fn direction_2d(aim_at: PVec3, aim_from: PVec3) -> PVec3 {
-    normalized_v(v3(aim_at.x - aim_from.x, 0.0, aim_at.z - aim_from.z))
-}
+pub use crate::math::rot::direction_2d;
 
 pub(super) fn forward(h: &Ch47) -> PVec3 {
     rotate(h.rot, v3(0.0, 0.0, 1.0))
@@ -65,12 +62,18 @@ pub fn fixed_update(world: &mut World) {
 fn step(world: &mut World, e: Entity, h: &mut Ch47) {
     let pinned = super::pins::take(world, e, h);
     let forces = vehicle_fixed_update(world, e, h);
-    super::brain::think(world, e, h, FIXED_DT);
+    brain_fixed_update(world, e, h);
     if pinned {
         super::pins::advance(world, e, h);
     } else {
         super::body::integrate(world, h, &forces);
     }
+}
+
+/// port: CH47AIBrain.FixedUpdate — `Think(Time.fixedDeltaTime)` on the server's brain.
+#[crate::probe::hit]
+fn brain_fixed_update(world: &mut World, e: Entity, h: &mut Ch47) {
+    super::brain::think(world, e, h, FIXED_DT);
 }
 
 /// port: CH47HelicopterAIController.VehicleFixedUpdate (with BaseHelicopter's and BaseVehicle's)

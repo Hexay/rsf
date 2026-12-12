@@ -42,6 +42,13 @@ pub fn install(world: &mut World, cfg: &ServerConfig) {
     let armed = arm(&tc);
     let missing: Vec<&str> = tc.0.values().map(|s| s.f.as_str()).filter(|f| !armed.contains(f)).collect();
     tracing::info!("trace: {} fns armed → {}; no #[hit]/#[port] fn for: {missing:?}", armed.len(), path.display());
+    // `replay calldiff`: a vanilla call of an armed fn ours never made is a missing call, not an unported one
+    let fns_path = path.with_file_name("trace.fns.json");
+    let inlines: std::collections::BTreeMap<&str, &[&str]> =
+        hit::all().filter(|h| !h.inlines.is_empty()).filter_map(|h| Some((tc.0.get(h.tag)?.f.as_str(), h.inlines))).collect();
+    if let Err(e) = std::fs::write(&fns_path, serde_json::json!({ "armed": armed, "inlines": inlines }).to_string()) {
+        tracing::error!("{}: {e}", fns_path.display());
+    }
     let epoch0 = world.resource::<crate::persist::Persist>().epoch0;
     let w = Box::new(std::io::BufWriter::with_capacity(1 << 16, file));
     world.insert_resource(Trace::new(tc, epoch0, w));
@@ -75,18 +82,26 @@ pub fn finish(world: &World) {
     }
 }
 
-/// Writes the step's trace records, each `Entity` as its net id (`"e<id>"` without one, as for a
-/// despawned target); a record without `ent` takes its first `Entity` param's.
+/// Writes the step's trace records, each `Entity` as its net id (a killed one's from [`note_killed`],
+/// `"e<id>"` without one); a record without `ent` takes its first `Entity` param's.
 pub fn flush(world: &World) {
     let Some(t) = world.get_resource::<Trace>() else { return };
     let mut o = t.0.out();
     let pending = std::mem::take(&mut o.pending);
+    let gone = std::mem::take(&mut o.gone);
     for p in pending {
         let resolved = p.ents.into_iter().map(|(n, e)| {
-            let id = super::ent(world, e).map_or_else(|| Value::String(format!("e{e}")), Value::from);
-            (n, id)
+            let id = super::ent(world, e).or_else(|| gone.get(&e).copied());
+            (n, id.map_or_else(|| Value::String(format!("e{e}")), Value::from))
         });
         write(&mut o.w, p.rec, resolved);
+    }
+}
+
+/// `kill`'s note, while a trace is armed, of `e`'s net id before it despawns (read by [`flush`]).
+pub fn note_killed(world: &World, e: Entity, id: u64) {
+    if let Some(t) = world.get_resource::<Trace>() {
+        t.0.out().gone.insert(e, id);
     }
 }
 

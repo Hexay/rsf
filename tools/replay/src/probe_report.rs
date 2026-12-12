@@ -31,8 +31,15 @@ pub fn setup(capture: &str, flag: Option<&str>, warp: &Warp) -> Option<Setup> {
 }
 
 impl Setup {
-    pub fn server_args(&self) -> [String; 2] {
-        ["+rsf.probes".into(), self.config.display().to_string()]
+    /// `+rsf.probes`; a `calldiff gen` file (`frame = true`) also arms ours' trace of it (`replay calldiff`).
+    pub fn server_args(&self) -> Vec<String> {
+        let cfg = self.config.display().to_string();
+        let calldiff = std::fs::read_to_string(&self.config).is_ok_and(|s| s.lines().any(|l| l.trim() == "frame = true"));
+        let mut v = vec!["+rsf.probes".into(), cfg.clone()];
+        if calldiff {
+            v.extend(["+rsf.trace".into(), cfg]);
+        }
+        v
     }
 
     /// Vanilla's records on the capture's warped clock (`warp.rs`).
@@ -133,6 +140,9 @@ pub fn text(d: &Diff, slots: &[Slot], members: &[Member]) -> String {
         t.paired, t.unequal, t.unpaired_vanilla, t.unpaired_ours, t.outside_vanilla, t.outside_ours, t.unprobed_vanilla, t.capped,
         t.unseen_vanilla
     );
+    for (f, [unequal, van, ours]) in &t.by_fn {
+        _ = writeln!(s, "  site {f}: {unequal} unequal, unpaired {van} vanilla / {ours} ours");
+    }
     for (&i, u) in &d.first {
         let (slot, m) = (&slots[i], &members[slots[i].member]);
         let a = &m.report.actions[slot.n];

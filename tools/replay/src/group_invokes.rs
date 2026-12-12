@@ -7,12 +7,12 @@
 //! invoke that fires without moving the player sends nothing and stays unseen.
 //! itemphys-poses-s40: 37667 and 45529 switch at +4.52 s, ours' first moves +0.41 / +2.89 s.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use capdiff::names::Names;
 use rsf_net::{Direction, Packet};
 
-use crate::group::Group;
+use crate::group::{Group, Member};
 
 /// `BaseEntity.TryScheduleUpdateNetworkGroup`'s delay (s).
 const DELAY: f64 = 5.0;
@@ -24,13 +24,14 @@ fn direct(rpc: &str) -> bool {
 }
 
 /// Per userid, each session's `[join, run]` on the pins' clock, in join order: the join, and the
-/// pending invoke's run (its first own GroupChange after FinishLoading with no direct
-/// `UpdateNetworkGroup` cause before it: a respawn or teleport command, [`direct`] RPCs).
+/// pending invoke's run ([`loading_switch`], else its first own GroupChange after FinishLoading
+/// with no direct `UpdateNetworkGroup` cause before it: a respawn or teleport command, [`direct`] RPCs).
 /// siege-wire-s4: a dead joiner's `respawn`. vehicles3-deepsea user 0: session 1's run at +1.15
 /// (after a `teleportpos`), session 5's at 81.81; one entry per user kept only the last.
 pub fn by_user(g: &Group, names: &Names) -> BTreeMap<String, Vec<[f64; 2]>> {
     let o = g.origin();
     let mut out: BTreeMap<String, Vec<[f64; 2]>> = BTreeMap::new();
+    let mut seen = HashSet::new();
     for m in &g.members {
         let s = &m.plan.session;
         let Some(own) = s.own_id else { continue };
@@ -39,7 +40,7 @@ pub fn by_user(g: &Group, names: &Names) -> BTreeMap<String, Vec<[f64; 2]>> {
         let change = after
             .iter()
             .enumerate()
-            .map_while(|(i, p)| match &p.packet {
+            .map_while(|(i, p)| match p.packet(){
                 Some(Packet::RpcMessage(r)) if direct(&names.get(r.name_id)) => None,
                 Some(Packet::ConsoleCommandC2S(c)) if ["respawn", "teleport"].iter().any(|k| c.0.trim_start().starts_with(k)) => None,
                 Some(Packet::GroupChange(c)) if p.dir == Direction::ServerToClient && c.id == own => Some(Some(i)),
@@ -47,8 +48,9 @@ pub fn by_user(g: &Group, names: &Names) -> BTreeMap<String, Vec<[f64; 2]>> {
             })
             .flatten()
             .next();
-        let first = change.map(|i| m.unix(switch_start(&after[..=i])));
-        if let Some(t) = first.filter(|&t| t - joined < DELAY) {
+        let from = if seen.insert(s.userid) { o } else { joined };
+        let first = loading_switch(g, m, own, from).or_else(|| change.map(|i| m.unix(switch_start(&after[..=i]))));
+        if let Some(t) = first.filter(|&t| t - if t < joined { o } else { joined } < DELAY) {
             out.entry(s.userid.to_string()).or_default().push([joined - o, t - o]);
         }
     }
@@ -56,6 +58,24 @@ pub fn by_user(g: &Group, names: &Names) -> BTreeMap<String, Vec<[f64; 2]>> {
         v.sort_by(|a, b| a[0].total_cmp(&b[0]));
     }
     out
+}
+
+/// A woken sleeper's invoke run between `from` (the window's start for a user's first session,
+/// else its join) and FinishLoading (unix s): its session isn't subscribed yet, so only the
+/// capture's GroupChange to the new group's viewers shows it. parent-balloon user 2: saved in a
+/// stale group, vanilla switched offline at +2.95 s (joined +6.85), ours kept it and subscribed
+/// round the stale cell. A run before the join is seeded at boot (rsf_server::entity::group_pins::seed).
+fn loading_switch(g: &Group, m: &Member, own: u64, from: f64) -> Option<f64> {
+    if crate::plan::new_player_point(&m.plan).is_some() {
+        return None;
+    }
+    let s = &g.merged.session;
+    let loaded = m.unix(m.life.finish_loading);
+    s.packets
+        .iter()
+        .filter(|p| p.dir == Direction::ServerToClient && s.start + p.t > from && s.start + p.t < loaded)
+        .find(|p| matches!(p.packet(), Some(Packet::GroupChange(c)) if c.id == own))
+        .map(|p| s.start + p.t)
 }
 
 /// A direct cause this long before a switch makes it the cause's, not the invoke's.
@@ -76,7 +96,7 @@ pub fn switches_by_user(g: &Group, names: &Names) -> BTreeMap<String, Vec<f64>> 
         let after: Vec<_> = s.packets.iter().filter(|p| p.t > m.life.finish_loading && p.t <= m.life.end).collect();
         let mut cause = f64::NEG_INFINITY;
         for (i, p) in after.iter().enumerate() {
-            match &p.packet {
+            match p.packet(){
                 Some(Packet::RpcMessage(r)) if direct(&names.get(r.name_id)) => cause = p.t,
                 Some(Packet::ConsoleCommandC2S(c)) if ["respawn", "teleport"].iter().any(|k| c.0.trim_start().starts_with(k)) => cause = p.t,
                 Some(Packet::GroupChange(c)) if p.dir == Direction::ServerToClient && c.id == own && p.t - cause > DIRECT_WINDOW => {
@@ -115,7 +135,7 @@ const UPDATE_FOLLOWS: f64 = 0.02;
 fn update_follows(rest: &[&capdiff::session::Pkt], start: f64, entered: &[u32], held: &HashMap<u64, u32>) -> bool {
     let mut players = Vec::new();
     rest.iter().filter(|p| p.dir == Direction::ServerToClient).take_while(|p| p.t - start < UPDATE_FOLLOWS).any(|p| {
-        let Some(Packet::Entities(e)) = &p.packet else { return false };
+        let Some(Packet::Entities(e)) = p.packet()else { return false };
         let Some(n) = &e.entity.base_networkable else { return false };
         if e.entity.base_player.is_some() {
             players.push(n.uid.0);
@@ -131,7 +151,7 @@ fn hold(held: &mut HashMap<u64, u32>, p: &capdiff::session::Pkt) {
     if p.dir != Direction::ServerToClient {
         return;
     }
-    match &p.packet {
+    match p.packet(){
         Some(Packet::Entities(e)) => {
             if let Some(n) = &e.entity.base_networkable {
                 held.insert(n.uid.0, n.group);
@@ -150,7 +170,7 @@ fn entered(before: &[&capdiff::session::Pkt]) -> Vec<u32> {
     before
         .iter()
         .rev()
-        .map_while(|p| match &p.packet {
+        .map_while(|p| match p.packet(){
             Some(Packet::GroupEnter(g)) if p.dir == Direction::ServerToClient => Some(g.0),
             _ => None,
         })
@@ -165,7 +185,7 @@ fn switch_start(upto: &[&capdiff::session::Pkt]) -> f64 {
     before
         .iter()
         .rev()
-        .take_while(|p| p.dir == Direction::ServerToClient && matches!(p.packet, Some(Packet::GroupEnter(_))))
+        .take_while(|p| p.dir == Direction::ServerToClient && matches!(p.packet(), Some(Packet::GroupEnter(_))))
         .last()
         .map_or(last, |p| p.t)
 }

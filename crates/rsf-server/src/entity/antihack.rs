@@ -74,12 +74,18 @@ fn force(world: &mut World, e: Entity, which: ForceRpc, pos: rsf_physics::Vec3) 
     rpc::client_rpc(&mut world.resource_mut::<Outbox>(), conn, id, name, args);
 }
 
+/// AntiHack's clock: every stamp it keeps (violations, admin cheat, in air) is `realtimeSinceStartup`.
+pub fn clock(world: &World) -> f32 {
+    crate::sim::realtime(world)
+}
+
 /// port: BasePlayer.UpdatePositionFromTick — the tick's position (in its parent's space) into the
 /// AntiHack tick path; a tick naming another parent is dropped. Riders are not parented to their
 /// seat: a tick whose model state (finalized or its own) says mounted is dropped, as vanilla drops
 /// a mounted player's.
 #[crate::probe::port(this = e)]
-pub fn receive_tick(world: &mut World, e: Entity, tick: &PlayerTick, now: f32) {
+pub fn receive_tick(world: &mut World, e: Entity, tick: &PlayerTick) {
+    let now = clock(world);
     let cfg = world.get_resource_or_init::<AntiHackConfig>().0.clone();
     let Some((who, mounted)) = world
         .get::<AntiHack>(e)
@@ -152,6 +158,7 @@ pub fn antihack_frame(world: &mut World) {
         let cached = p.owner.is_some();
         let (model_flags, ducking) = (p.model_state.flags, p.model_state.ducking);
         let who = subject(p, model_flags);
+        let on_ladder = super::player_triggers::in_ladder(world, e);
         // port: BasePlayer.UpdateModelState's `ms.mounted = isMounted` on the finalized state: a
         // stale tick right after a dismount is still dropped as mounted. Gotcha: a client's own
         // mounted bit is kept — ours finalizes between ticks vanilla takes in one frame, where a
@@ -161,7 +168,7 @@ pub fn antihack_frame(world: &mut World) {
         let parent = p.parent;
         let slice_due = match crate::clocks::terrain_check_due(world, p.userid) {
             Some(due) => due && cfg.terrain_protection > 0,
-            None => terrain_due(&cfg, time.frame, id),
+            None => terrain_due(&cfg, crate::determinism::start::frame_count(world), id),
         };
         let pos: rsf_physics::Vec3 = world
             .get::<Transform>(e)
@@ -178,7 +185,7 @@ pub fn antihack_frame(world: &mut World) {
             world.entity_mut(e).insert(ah);
             continue;
         }
-        let now = time.seconds();
+        let now = clock(world);
         let claimed = (ah.state.path.start(), ah.state.path.end());
         let (tick_dt, finalizing) = (ah.state.dt, ah.state.pending && active);
         let cast_before = ah.state.noclip.force_cast_time;
@@ -188,6 +195,7 @@ pub fn antihack_frame(world: &mut World) {
             let ctx = MoveContext {
                 model_flags,
                 ducking,
+                on_ladder,
                 who,
                 ..MoveContext::default()
             };
@@ -221,9 +229,11 @@ pub fn antihack_frame(world: &mut World) {
             for v in &out.violations {
                 let what = v.collider.and_then(|c| phys.world.describe(c));
                 let prefab = what.map_or("", |(_, owner)| super::antihack_log::owner_prefab(world, owner));
+                let part = v.collider.and_then(|c| phys.world.dynamic_bounds(c));
+                let at = what.and_then(|(_, owner)| super::antihack_log::owner_transform(world, owner));
                 tracing::debug!(
                     target: "rsf_server::validate",
-                    "AntiHack {:?} {} (level {}), collider (layer, owner) {what:?} {prefab}, path {:?} -> {:?}, dt {tick_dt} cast {cast_before} [player {id}]",
+                    "AntiHack {:?} {} (level {}), collider (layer, owner) {what:?} {prefab} part {part:?} at {at:?}, path {:?} -> {:?}, dt {tick_dt} cast {cast_before} [player {id}]",
                     v.kind,
                     v.amount,
                     v.level,
@@ -275,8 +285,7 @@ pub fn teleport_unrouted(world: &mut World, e: Entity, to: crate::math::Vec3) {
     }
     move_to(world, e, to.into(), now);
     super::player_grid::move_player(world, e);
-    crate::parent::trigger::force_update(world, e);
-    crate::vehicle::hurt::force_update(world, e);
+    super::force_triggers::force_update_triggers(world, e, true, true, true);
     force(world, e, ForceRpc::PositionTo, to.into());
 }
 

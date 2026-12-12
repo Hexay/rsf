@@ -25,11 +25,13 @@ pub const ADMIN_BONUS: &str = "ModularCar.HandleAdminBonus";
 #[derive(Component, Debug, Clone)]
 pub struct PresetModules(pub Vec<Option<u32>>);
 
-/// `ModularVehicleInventory.moduleContainer` / `chassisContainer` (never saved).
+/// `ModularVehicleInventory.moduleContainer` / `chassisContainer` (never saved), and the car's
+/// `AttachedModuleEntities` (`super::attached_modules`).
 #[derive(Component, Debug, Clone)]
 pub struct ModularInventory {
     pub modules: ItemContainer,
     pub chassis: ItemContainer,
+    pub attached: Vec<Entity>,
 }
 
 fn fields(world: &World, e: Entity) -> Option<ModularFields> {
@@ -61,7 +63,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     if let Some(item) = create(world, def, 1) {
         let _ = chassis.insert(item);
     }
-    world.entity_mut(e).insert(ModularInventory { modules, chassis });
+    world.entity_mut(e).insert(ModularInventory { modules, chassis, attached: Vec::new() });
     let Some(s) = m.spawn.filter(|s| s.configurations > 0) else { return };
     let roll = crate::rand::range_int(world, SPAWN_ROLLS, 0, s.configurations);
     let car = crate::entity::spawn::template_id(world, e);
@@ -88,7 +90,7 @@ pub fn decay_draw(world: &mut World) {
     crate::rand::unpinned_range(world, "ModularCar.ServerInit", 30.0, 60.0);
 }
 
-/// port: SpawnPreassignedModules' per-socket `ItemManager.Create` (condition × the start health
+/// port: ModularCar.SpawnPreassignedModules — its per-socket `ItemManager.Create` (condition × the start health
 /// roll) and `TryAddModule`, whose module entity is `module` — a template child of `car`, or the
 /// rolled preset's at `socket` (`modular_preset`). Returns the item's condition for `set_up_module`.
 #[crate::probe::hit]
@@ -127,6 +129,7 @@ pub fn set_up_module(world: &mut World, module: Entity, condition: f32) {
     }
     if let Some(car) = crate::entity::bounds::parent_entity(world, module) {
         super::conditionals::refresh_car(world, car);
+        super::conditionals::camper::post_conditional_refresh(world, module);
     }
 }
 

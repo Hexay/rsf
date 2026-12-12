@@ -1,6 +1,6 @@
 //! `--save-end <vanilla's end .sav>`: ours' world written as a `.sav` (`persist::write`, the
 //! `+rsf.persist` writer) at the moment vanilla saved at the window's end, for the world-state
-//! diff. See docs/net/REPLAY.md § World-state diff.
+//! diff. See docs/net/replay/STATEDIFF.md § World-state diff.
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -69,7 +69,7 @@ impl EndSave {
         if !self.pending() {
             return Ok(());
         }
-        world.insert_resource(rsf_server::sim::RealTimeSkew(self.real_skew.unwrap_or(0.0) as f32));
+        rsf_server::sim::pin_real_skew(world, self.real_skew.unwrap_or(0.0) as f32);
         rsf_server::livestock::save_pose::pin_save_poses(world);
         let (bytes, n) = rsf_server::persist::write::to_bytes(world);
         crate::write_bytes(&self.ours, &bytes)?;

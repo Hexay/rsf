@@ -13,7 +13,8 @@ use super::save::SaveInfo;
 /// `BaseCombatEntity.Save` → `BasePlayer.Save` and the parts that hang off a player.
 pub(super) fn save_player(world: &World, e: Entity, p: &Player, info: SaveInfo, msg: &mut ProtoEntity) {
     if !info.for_disk && let Some(b) = msg.base_entity.as_deref_mut() {
-        b.rot = p.network_rotation().proto();
+        let pinned = world.get::<super::player_pins::PreWindowView>(e).map(|v| v.0);
+        b.rot = pinned.unwrap_or_else(|| p.network_rotation()).proto();
     }
     // port: BaseEntity.Save's `localPosition` and `ParentInfo`; the disk form keeps the world
     // pose (our loader does not re-parent players).
@@ -36,10 +37,11 @@ pub(super) fn save_player(world: &World, e: Entity, p: &Player, info: SaveInfo, 
             .and_then(|s| s.0.get(&info.for_connection))
             .and_then(|&v| world.get::<Player>(v))
             .is_some_and(|v| v.has(flags::IS_ADMIN));
-    save_base_player(p, world.get::<PlayerInventory>(e), info, viewer_admin, msg);
+    save_base_player(p, world.get::<PlayerInventory>(e), (info, info.game_time(world)), viewer_admin, msg);
     let unredacted = info.for_disk || viewer_admin || p.owner == Some(info.for_connection);
     if let Some(bp) = msg.base_player.as_deref_mut() {
         bp.current_team = crate::teams::saved_current_team(world, p.userid, unredacted);
+        save_persisted(world, e, p, info, bp);
     }
     crate::clans::save(world, e, info, msg);
     if let Some(bp) = msg.base_player.as_mut()
@@ -54,8 +56,24 @@ pub(super) fn save_player(world: &World, e: Entity, p: &Player, info: SaveInfo, 
     }
 }
 
+/// port: BasePlayer.Save — `reputation` (BasePlayer.Load's, then UpdateReputations'); the owner's
+/// `persistantData`, `cachedPersistantPlayer` from PlayerInit's `GetPlayerInfo`: an empty
+/// PersistantPlayer, as for a user with no blueprints row; the owner's cached `missions` from
+/// before the window when pinned (`player_pins`).
+/// TODO(exact): a real user's unlocked blueprints (the blueprints DB is not captured).
+#[crate::probe::hit(host = true)]
+fn save_persisted(world: &World, e: Entity, p: &Player, info: SaveInfo, bp: &mut BasePlayer) {
+    bp.reputation = world.get::<crate::notify::relationship_port::Reputation>(e).map_or(0, |r| r.value);
+    if !info.for_disk && p.owner == Some(info.for_connection) {
+        bp.persistant_data = Some(Box::default());
+        if let Some(m) = super::player_pins::cached_missions(world, p.userid) {
+            bp.missions = Some(Box::new(m));
+        }
+    }
+}
+
 /// port: BaseCombatEntity.Save
-#[crate::probe::hit]
+#[crate::probe::hit(host = true)]
 fn save_base_combat(p: &Player, msg: &mut ProtoEntity) {
     msg.base_combat = Some(Box::new(BaseCombat {
         state: p.lifestate,
@@ -68,11 +86,11 @@ fn save_base_combat(p: &Player, msg: &mut ProtoEntity) {
 /// modifiers, the main container and the cached missions; everyone else gets the flag/health
 /// redactions (an admin viewer still sees health and the spectating flag). `heldEntity` is
 /// `svActiveItemID`.
-#[crate::probe::hit]
+#[crate::probe::hit(host = true)]
 fn save_base_player(
     p: &Player,
     inv: Option<&PlayerInventory>,
-    info: SaveInfo,
+    (info, time): (SaveInfo, f32),
     viewer_admin: bool,
     msg: &mut ProtoEntity,
 ) {
@@ -89,7 +107,7 @@ fn save_base_player(
         inventory: inv.map(|i| Box::new(i.save(owner, info.for_disk))),
         held_entity: ItemId(inv.map_or(0, |i| i.active_item)),
         // `mortarCooldown.LeftFrom(time)` of a never-set cooldown: minus the snapshot time.
-        mortar_cooldown: -info.time,
+        mortar_cooldown: -time,
         // Gotcha: set only for disk, but pooled protos reset strings to "" (ResetToPool), so the
         // wire always carries an empty respawnId (out/tap/25675327, every player snapshot).
         respawn_id: Some(String::new()),

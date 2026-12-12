@@ -15,6 +15,10 @@ pub struct Step {
     pub t: f64,
     pub pos: [f32; 3],
     pub rot: [f32; 3],
+    /// The send's frame `Time.time` (`Pkt::send_time`): the pose was the transform from that
+    /// frame's start on; `t` is the write thread's stamp, up to a frame later.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tt: Option<f32>,
 }
 
 #[derive(Debug, Serialize)]
@@ -56,7 +60,7 @@ pub fn item_tracks(plan: &Plan, life: &Life, names: &Names, saved: &HashSet<u64>
     let fl = life.finish_loading;
     let server = plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient && p.t >= fl);
     for p in server {
-        let (uid, pos, rot) = match &p.packet {
+        let (uid, pos, rot) = match p.packet(){
             Some(Packet::Entities(e)) => {
                 let (Some(n), Some(b)) = (&e.entity.base_networkable, e.entity.base_entity.as_deref()) else { continue };
                 let uid = n.uid.0;
@@ -89,7 +93,7 @@ pub fn item_tracks(plan: &Plan, life: &Life, names: &Names, saved: &HashSet<u64>
         if track.steps.last().is_some_and(|s| s.pos == pos && s.rot == rot) {
             continue;
         }
-        track.steps.push(Step { t: p.t - fl, pos, rot });
+        track.steps.push(Step { t: p.t - fl, pos, rot, tt: p.send_time });
     }
     out
 }

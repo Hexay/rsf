@@ -21,6 +21,17 @@ pub struct Outcome {
     /// `None`: the report has no `state` section (no end saves).
     pub state_diffs: Option<u64>,
     pub causes: Vec<String>,
+    /// Per-entity send-count gaps, judged against `sendcount::KNOWN` (`sendcount.rs`).
+    #[serde(default)]
+    pub sendcounts: crate::sendcounts::Measured,
+    /// A det entry's exact prefix (frames before the first divergence) and frame count (`crate::det`).
+    #[serde(default)]
+    pub det_prefix: Option<u64>,
+    #[serde(default)]
+    pub det_frames: Option<u64>,
+    /// Ours' boot draws no pin covered (`gen: sim`): det-summary fails on any (`crate::det` boot.rs).
+    #[serde(default)]
+    pub det_boot_sim: Option<u64>,
 }
 
 /// `<kind> @ <target>: <reason>` (digits already masked by `causes.rs`).
@@ -45,6 +56,10 @@ pub fn from_report(r: &Value) -> Outcome {
         unequal_probes: n(&r["probes"]["totals"]["unequal"]),
         state_diffs: r["state"]["totals"]["differences"].as_u64(),
         causes,
+        sendcounts: crate::sendcounts::Measured::default(),
+        det_prefix: r["det"]["prefix"].as_u64(),
+        det_frames: r["det"]["frames"].as_u64(),
+        det_boot_sim: r["det"]["boot_sim"].as_u64(),
     }
 }
 
@@ -67,6 +82,7 @@ pub fn baseline(o: &Outcome) -> Expect {
         max_kicked: o.kicked,
         max_unequal_probes: o.unequal_probes,
         max_state_diffs: o.state_diffs,
+        min_det_prefix: o.det_prefix,
         absent: Vec::new(),
         causes: o.causes.clone(),
         accepted: Vec::new(),
@@ -84,6 +100,9 @@ fn metrics(e: &Expect, o: &Outcome) -> [(&'static str, u64, u64); 4] {
 
 /// What got worse (empty = pass) and what got better (tighten with `--update`).
 pub fn judge(e: &Expect, o: &Outcome) -> (Vec<String>, Vec<String>) {
+    if e.min_det_prefix.is_some() {
+        return judge_det(e, o);
+    }
     let (mut worse, mut better) = (Vec::new(), Vec::new());
     for (k, now, max) in metrics(e, o) {
         if now > max {
@@ -99,6 +118,12 @@ pub fn judge(e: &Expect, o: &Outcome) -> (Vec<String>, Vec<String>) {
         (None, Some(now)) => better.push(format!("state≠ {now} unchecked")),
         _ => {}
     }
+    match (e.min_det_prefix, o.det_prefix) {
+        (Some(min), Some(now)) if now < min => worse.push(format!("prefix {now}<{min}")),
+        (Some(min), Some(now)) if now > min => better.push(format!("prefix {now}>{min}")),
+        (Some(_), None) => worse.push("prefix not measured".into()),
+        _ => {}
+    }
     for a in &e.absent {
         if let Some(c) = o.causes.iter().find(|c| c.contains(a.as_str())) {
             worse.push(format!("cause back: {c}"));
@@ -107,6 +132,25 @@ pub fn judge(e: &Expect, o: &Outcome) -> (Vec<String>, Vec<String>) {
     let gone = e.causes.iter().filter(|c| !o.causes.contains(c)).count();
     if gone > 0 {
         better.push(format!("{gone} cause(s) gone"));
+    }
+    (worse, better)
+}
+
+/// A det entry gates on one monotone number: its exact prefix may not shrink. A correct upstream
+/// fix can raise state diffs or bring a cause back (the next divergence surfaces), so those are
+/// reported, never worse (docs/net/replay/DET.md § Judge).
+fn judge_det(e: &Expect, o: &Outcome) -> (Vec<String>, Vec<String>) {
+    let (mut worse, mut better) = (Vec::new(), Vec::new());
+    match (e.min_det_prefix, o.det_prefix) {
+        (Some(min), Some(now)) if now < min => worse.push(format!("prefix {now}<{min}")),
+        (Some(min), Some(now)) if now > min => better.push(format!("prefix {now}>{min}")),
+        (Some(_), None) => worse.push("prefix not measured".into()),
+        _ => {}
+    }
+    if let (Some(max), Some(now)) = (e.max_state_diffs, o.state_diffs)
+        && now < max
+    {
+        better.push(format!("state≠ {now}<{max}"));
     }
     (worse, better)
 }
@@ -128,6 +172,10 @@ pub fn tighten(e: &Expect, o: &Outcome) -> Expect {
             (Some(max), Some(now)) => Some(max.min(now)),
             (max, now) => max.or(now),
         },
+        min_det_prefix: match (e.min_det_prefix, o.det_prefix) {
+            (Some(min), Some(now)) => Some(min.max(now)),
+            (min, now) => min.or(now),
+        },
         absent,
         causes: o.causes.clone(),
         accepted: e.accepted.clone(),
@@ -140,6 +188,7 @@ pub fn accept(e: &Expect, o: &Outcome, reason: &str, worse: &[String]) -> Expect
     let mut t = tighten(e, o);
     (t.max_differ, t.max_unmapped, t.max_kicked, t.max_unequal_probes) = (o.differ, o.unmapped, o.kicked, o.unequal_probes);
     t.max_state_diffs = o.state_diffs.or(t.max_state_diffs);
+    t.min_det_prefix = o.det_prefix.or(t.min_det_prefix);
     t.absent.retain(|a| !o.causes.iter().any(|c| c.contains(a.as_str())));
     if !worse.is_empty() {
         t.accepted.push(format!("{reason} — let through: {}", worse.join("; ")));
@@ -149,6 +198,10 @@ pub fn accept(e: &Expect, o: &Outcome, reason: &str, worse: &[String]) -> Expect
 
 pub fn summary(o: &Outcome) -> String {
     let state = o.state_diffs.map_or(String::new(), |n| format!(", {n} state≠"));
+    if let (Some(p), Some(n)) = (o.det_prefix, o.det_frames) {
+        let state = o.state_diffs.map_or(String::new(), |n| format!(", {n} state≠"));
+        return format!("det prefix {p}/{n}{state}, {} causes", o.causes.len());
+    }
     let van = if o.kicked_vanilla > 0 { format!(" (+{} as vanilla)", o.kicked_vanilla) } else { String::new() };
     format!(
         "{}/{} differ, {} unmapped, {} kicked{van}, {} probes≠{state}, {} causes",
@@ -174,6 +227,18 @@ mod tests {
         assert_eq!(tighten(&t, &out(5, &[])).max_differ, 2);
         let (worse, _) = judge(&t, &out(3, &["a @ -: x"]));
         assert_eq!(worse, ["differ 3>2", "cause back: a @ -: x"]);
+    }
+
+    #[test]
+    fn a_det_entry_gates_only_on_its_prefix_shrinking() {
+        let det = |prefix: u64, state: u64, causes: &[&str]| Outcome { det_prefix: Some(prefix), state_diffs: Some(state), ..out(0, causes) };
+        let mut e = baseline(&det(40, 100, &["det @ draws: x"]));
+        e.absent.push("det @ spawns: y".into());
+        // the next divergence surfaced: more state diffs, an old cause back, prefix up: not worse
+        let (worse, better) = judge(&e, &det(55, 300, &["det @ spawns: y"]));
+        assert!(worse.is_empty(), "{worse:?}");
+        assert_eq!(better, ["prefix 55>40"]);
+        assert_eq!(judge(&e, &det(39, 10, &[])).0, ["prefix 39<40"]);
     }
 
     #[test]

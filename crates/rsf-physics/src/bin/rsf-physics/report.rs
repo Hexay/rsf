@@ -17,6 +17,10 @@ pub fn print(r: &BakeReport, paths: &HashMap<u32, String>) {
     println!("meshes        {} ({} triangles), {} undecodable", r.meshes, r.triangles, r.broken_meshes);
     println!("staged        {} prefabs with destruction-stage colliders", r.staged);
     println!("ignores       {} terrain-ignore volumes (TerrainCollisionTrigger)", r.terrain_ignores);
+    println!(
+        "biomes        {} BiomeVisuals switches (.biom sidecar), {} inactive-variant solids, {} other variant colliders left out, {} with EnvironmentVolumeOverrides",
+        r.biome_switches, r.biome_parts, r.biome_skipped, r.biome_env_overrides
+    );
     println!("prevent       {} Prevent_Building colliders (triggers too), {} naming a monument", r.prevent_building, r.prevent_named);
     println!(
         "skipped       {} inactive objects, {} disabled, {} triggers, {} null meshes, {} realmed server colliders",
@@ -44,6 +48,8 @@ pub fn print(r: &BakeReport, paths: &HashMap<u32, String>) {
     for (id, _, u) in r.sweep_pairs.iter().filter(|s| s.2 > 0) {
         println!("  sweeps      {u:3} unpaired  {}", path(id));
     }
+    let (paired, unpaired) = totals(&r.crane_pairs);
+    println!("cranes        {} prefabs with crane poses; colliders {paired} paired by key, {unpaired} unpaired (--crane-poses, .crn sidecar)", r.cranes);
     println!("triggers      {} trigger colliders (.trig sidecar)", r.triggers);
     println!("destroyers    {} RandomDestroy/DestroyIfInMonumentNoBuildZone holding colliders", r.destroyers);
     for (id, g) in &r.gibs {

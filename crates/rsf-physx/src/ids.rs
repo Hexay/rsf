@@ -1,4 +1,4 @@
-//! PhysX's RigidSim ID pool (`cpp/ids.cpp`; research/physx-stage11.md). A dynamic pair's body
+//! PhysX's RigidSim ID pool (`cpp/ids.cpp`; docs/archive/physx/physx-stage11.md). A dynamic pair's body
 //! order follows these IDs (higher first), and vanilla's come from its whole actor history, so a
 //! body can be given vanilla's recorded ID instead.
 
@@ -59,15 +59,6 @@ impl World {
 /// Where unforced actors' IDs start once a scene forces vanilla's (`World::rigid_base`).
 pub const UNFORCED_BASE: u32 = 1 << 24;
 
-/// With `setup.vanilla_ids`, the next body added to a case's scene takes vanilla's ID for body
-/// `i` (0 = the case's own, i = extra i), if the oracle recorded one.
-pub fn force_vanilla(world: &mut World, case: &crate::oracle::Case, i: usize, setup: &crate::replay::Setup) {
-    let Some(&(_, id)) = case.rigid_ids.iter().find(|(b, _)| *b == i).filter(|_| setup.vanilla_ids) else { return };
-    if !world.force_rigid_id(id) {
-        println!("  body {i}: vanilla's RigidSim ID {id} is held by another of ours");
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -75,6 +66,7 @@ mod tests {
 
     #[test]
     fn forced_ids_stay_apart_from_unforced() {
+        let _one = crate::one_world();
         let mut w = World::new(&SceneCfg::default()).unwrap();
         w.rigid_base(UNFORCED_BASE);
         let shape = [Shape::new(Shape::BOX, 0.5, 0.5, 0.5)];

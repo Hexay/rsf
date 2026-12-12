@@ -27,6 +27,9 @@ fn main() {
         })
         .collect();
     let bytes = write_sidecar(&entries);
-    std::fs::write(&out, &bytes).expect("write the sidecar");
+    // Replays map the sidecar: replace it by rename, never rewrite it (PHYSICS.md § Installing a bake).
+    let tmp = out.with_extension(format!("bv4.tmp{}", std::process::id()));
+    std::fs::write(&tmp, &bytes).expect("write the sidecar");
+    std::fs::rename(&tmp, &out).expect("install the sidecar");
     println!("{}: {cooked}/{} meshes cooked, {tris} triangles, {nodes} nodes, {} MB", out.display(), entries.len(), bytes.len() >> 20);
 }

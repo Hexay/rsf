@@ -23,7 +23,7 @@ pub fn supports_child_deployables(world: &World, target_prefab: u32) -> bool {
     world.resource::<crate::truth::Prefabs>().get(target_prefab).is_some_and(|p| TRUE.iter().any(|c| p.is(c)))
 }
 
-/// port: BaseEntity.SetParent(entity, worldPositionStays: true) for a growable placed in a
+/// port: BaseEntity.SetParent(BaseEntity,bool,bool) (entity, worldPositionStays: true) for a growable placed in a
 /// planter — `AddChild`, then `GrowableEntity.OnParentChanging`.
 #[crate::probe::hit]
 pub fn set_parent(world: &mut World, e: Entity, parent: Entity) {

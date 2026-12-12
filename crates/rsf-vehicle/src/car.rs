@@ -35,11 +35,35 @@ pub struct Car {
     pub modules: Vec<Module>,
     pub last_engine_on_time: f32,
     pub last_set_engine_state: EngineState,
+    pub death: crate::modular_inventory::CarDeath,
+    /// The car Rigidbody's PhysX mass and force state: a vector's, or a live car's (rsf-server vehicle/car_body_live.rs).
+    pub body: rsf_physics::rigid::body::Body,
+    /// The server world's change tick at `body`'s last transform sync (rsf-server vehicle/car_sync.rs).
+    pub synced_tick: u32,
+    /// `body` was built by a live server, not set by a vector: its unported paths drop it instead of failing.
+    pub live_body: bool,
+    /// BaseModularVehicle `TotalMass` and `realLocalCOM` (AddMass/RemoveMass).
+    pub total_mass: f32,
+    pub real_local_com: crate::math::V3,
+    /// `carPhysics` once a live server simulates the car (rsf-server vehicle/car_px.rs).
+    pub physics: Option<crate::car_physics::State>,
 }
 
 impl Default for Car {
     fn default() -> Self {
-        Self { seats: Vec::new(), modules: Vec::new(), last_engine_on_time: 0.0, last_set_engine_state: EngineState::Off }
+        Self {
+            seats: Vec::new(),
+            modules: Vec::new(),
+            last_engine_on_time: 0.0,
+            last_set_engine_state: EngineState::Off,
+            death: Default::default(),
+            body: Default::default(),
+            synced_tick: 0,
+            live_body: false,
+            total_mass: 0.0,
+            real_local_com: [0.0; 3],
+            physics: None,
+        }
     }
 }
 

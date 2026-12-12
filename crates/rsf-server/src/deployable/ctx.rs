@@ -100,6 +100,13 @@ pub fn prefab(world: &World, e: Entity) -> Option<&PrefabInfo> {
     world.resource::<Prefabs>().get(id)
 }
 
+/// The root-relative position of the Transform/Component `e`'s prefab references in `field`
+/// (fieldposes.json); `None`: no such field, a null reference, or no fieldposes.json.
+pub fn field_point(world: &World, e: Entity, field: &str) -> Option<rsf_physics::Vec3> {
+    let id = world.get::<Networkable>(e)?.prefab_id;
+    Some(world.resource::<Prefabs>().field_poses.get(id, field)?.position)
+}
+
 /// `e is T` for the C# class `T`.
 pub fn is(world: &World, e: Entity, class: &str) -> bool {
     prefab(world, e).is_some_and(|p| p.is(class))

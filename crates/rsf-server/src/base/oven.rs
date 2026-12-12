@@ -9,7 +9,6 @@ use rsf_deploy::ovens::{self, CookingItem, CookInfo, OvenItem};
 use rsf_proto::generated::global::NetworkableId;
 use rsf_proto::generated::protobuf::{BaseOven as ProtoOven, BaseOvenCookingItem, Entity as ProtoEntity, SimpleUID};
 
-use super::flags::{self, ON};
 use super::oven_model::{info, item_of, with_model};
 use crate::item::Item;
 use crate::truth::base_fields::OvenFields;
@@ -41,7 +40,7 @@ pub fn fields(world: &World, e: Entity) -> Option<OvenFields> {
 }
 
 pub fn is_on(world: &World, e: Entity) -> bool {
-    flags::has(world, e, ON)
+    crate::entity::flags_port::is_on(world, e)
 }
 
 /// port: BaseOven.BuildMaterialOutputCache's set for one temperature: everything cookable (or
@@ -115,10 +114,9 @@ pub fn sv_switch_unrouted(world: &mut World, player: Entity, e: Entity, on: bool
 }
 
 /// port: BaseOven.ServerInit — capacity
-/// `fuel + input + output`; a new oven gets its `startupContents`; a restored one runs its auto
-/// state, and cooks if it was on.
+/// `fuel + input + output`; a new oven gets its `startupContents`; a restored one its
+/// [`post_server_load`].
 /// port: BaseOven.OnInventoryFirstCreated
-/// port: BaseOven.PostServerLoad
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity, restored: bool) {
     let Some(f) = fields(world, e) else {
@@ -131,7 +129,7 @@ pub fn server_init(world: &mut World, e: Entity, restored: bool) {
     if !restored {
         for (name, amount) in &f.startup_contents {
             let id = world.resource::<ItemDefinitions>().by_name(name).map(|d| d.itemid);
-            if let Some(item) = id.and_then(|id| crate::item_create::create(world, id, *amount as i32)) {
+            if let Some(item) = id.and_then(|id| crate::item_create::create(world, id, crate::math::cast::f32_i32(*amount))) {
                 // A startup item that does not fit is lost, as `MoveToContainer`'s false.
                 let _ = super::oven_items::move_into(world, e, item, -1, None);
             }
@@ -139,6 +137,13 @@ pub fn server_init(world: &mut World, e: Entity, restored: bool) {
         return;
     }
     electric_load(world, e);
+    post_server_load(world, e);
+}
+
+/// port: BaseOven.PostServerLoad — the auto state, and cooking if it was on (the splash grid's
+/// `RegisterEntity` is `io::splash_targets::post_server_load`'s).
+#[crate::probe::hit]
+pub fn post_server_load(world: &mut World, e: Entity) {
     with_model(world, e, |env, o| {
         if ovens::automatically_start_cooking(env, o) {
             ovens::update_auto_state(env, o);

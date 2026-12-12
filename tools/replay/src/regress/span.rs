@@ -1,5 +1,5 @@
 //! A checkpoint entry's replay against its parent's over the same span (`regress compare`): the
-//! re-sync check of docs/net/REPLAY.md § Checkpoints. Actions pair by userid, label and vanilla's
+//! re-sync check of docs/net/replay/CHECKPOINTS.md § Checkpoints. Actions pair by userid, label and vanilla's
 //! tap time; one differs "only here" when the other side has it equal, differently or not at all.
 
 use std::collections::{HashMap, HashSet};

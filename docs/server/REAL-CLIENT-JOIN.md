@@ -4,7 +4,7 @@ The user's game client was build 25902425 at M1 (network protocol 2634, the same
 25675327; the only schema difference is LivestockAnimal field 30, which M1 never sends). Since
 2026-10-24 it is 26140533 (protocol 2635, changeset 168909 = staging 26139947): run the server on
 its defaults with the `out/m2-26139947` world. rsf-server's default `steam` auth validates the
-client's ticket like vanilla (Steam running on this machine; docs/server/SERVER.md § Connection
+client's ticket like vanilla (Steam running on this machine; docs/server/SERVER-NET.md § Connection
 lifecycle). `+rsf.auth dev` trusts the SteamID instead: keep that on loopback.
 
 ## 1. Start our server
@@ -31,7 +31,7 @@ below: `+server.leveltransfer false`, `+rsf.query false`, `+server.queryport 280
 
 1. Start Rust from Steam (it launches `RustClient.exe` through the `Rust.exe` EAC wrapper), or
    start `RustClient.exe` directly: Facepunch's documented EAC-disabled mode, which joins only
-   non-EAC servers such as ours (the RenderDoc path, docs/client/FIDELITY.md § Vanilla client under
+   non-EAC servers such as ours (the RenderDoc path, docs/client/FIDELITY-RENDERDOC.md § Vanilla client under
    RenderDoc). Our Approved says encryption 0 and the server never speaks EAC.
 2. Main menu, press **F1**, type `client.connect 127.0.0.1:28015`, Enter.
 3. The client generates map 1000/12345 itself (no `levelUrl`); the first time this takes minutes.
@@ -71,7 +71,7 @@ diffs it against the real client's vanilla join (docs/net/CAPDIFF.md); capcheck 
 ## 4. Known risks and what to try
 
 - **Server-browser query / transport choice.** The client may query the server (Steam A2S) before
-  connecting and pick its transport from the `pt` gametag (research/10-transport.md §6). We answer
+  connecting and pick its transport from the `pt` gametag (docs/net/RAKNET.md § Transport choice). We answer
   A2S_INFO with `ptrak` in the keywords on the game port, like vanilla's `queryport 0`
   (ServerMgr.cs:1835). If the log shows no `transport connected` line at all, retry with
   `+server.queryport 28016` (the client then cannot find it by game port, which tells us whether

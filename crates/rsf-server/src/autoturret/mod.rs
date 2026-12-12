@@ -6,12 +6,13 @@
 
 pub mod aim;
 pub(crate) mod fire;
+pub mod interference_port;
 pub mod npc;
 pub mod probe_sites;
 pub mod replay;
 pub mod scan;
 pub mod scenario;
-mod schedule;
+pub(crate) mod schedule;
 pub mod spin;
 mod tick;
 pub(crate) mod vector;
@@ -41,11 +42,19 @@ pub struct Brain {
     gun_ls: Quat,
     /// `gunAimYawRotLS` (Separate rigs only).
     gun_yaw_ls: Quat,
+    /// `gunAimInitialPitchOrTotalRot` / `gunAimInitialYawRot`: the rig's baked local rotations, kept
+    /// for vectors only (TODO(exact): `geom::gun` takes both as identity).
+    gun_init_pitch: Quat,
+    gun_init_yaw: Quat,
+    /// A sentry's gun (`clocks::sentry::geom::gun_or`).
+    pub(crate) gun_ws: Option<Quat>,
     pub target: Option<Entity>,
     next_vis: f64,
     last_seen: f64,
     last_damage: f64,
     last_scan: f64,
+    /// port: AutoTurret.get_nextShotTime
+    /// port: AutoTurret.set_nextShotTime
     pub next_shot: f64,
     last_shot: f64,
     peek: usize,
@@ -60,11 +69,15 @@ pub struct Brain {
     pub weapon: weapon::Attached,
     /// `ViewerCount`, `ControllingViewerId` (the viewer's user id). Turret remote control
     /// (`InitializeControl`/`StopControl`) is not ported: they stay 0/None.
+    /// port: AutoTurret.get_ViewerCount
     pub viewer_count: i32,
     pub controlling_viewer: Option<u64>,
     /// `targetVisible`, `authDirty` of a turret with no rsf-io node (`NPCAutoTurret`).
     target_visible: bool,
     auth_dirty: bool,
+    /// `IOEntity.changedCount`, `lastChangeTime` of a turret with no rsf-io node.
+    pub(crate) io_changed_count: i32,
+    pub(crate) io_last_change_time: f32,
     /// `numConsecutiveMisses` (`FireGun`).
     misses: u32,
 }
@@ -81,6 +94,9 @@ impl Brain {
             last_server_tick: 0.0,
             gun_ls: Quat { x: 0.0, y: 0.0, z: 0.0, w: 0.0 },
             gun_yaw_ls: Quat { x: 0.0, y: 0.0, z: 0.0, w: 0.0 },
+            gun_init_pitch: Quat { x: 0.0, y: 0.0, z: 0.0, w: 1.0 },
+            gun_init_yaw: Quat { x: 0.0, y: 0.0, z: 0.0, w: 0.0 },
+            gun_ws: None,
             target: None,
             next_vis: 0.0,
             last_seen: 0.0,
@@ -99,6 +115,8 @@ impl Brain {
             controlling_viewer: None,
             target_visible: false,
             auth_dirty: false,
+            io_changed_count: 0,
+            io_last_change_time: 0.0,
             misses: 0,
         }
     }
@@ -115,9 +133,11 @@ pub fn time(world: &World) -> f32 {
     crate::determinism::start::time(world)
 }
 
-/// `Time.realtimeSinceStartupAsDouble`.
+/// `Time.realtimeSinceStartupAsDouble`: `Time.time` plus the realtime skew then (a replay's
+/// `rt_steps`, else [`crate::sim::RealTimeSkew`]).
 pub fn realtime(world: &World) -> f64 {
-    f64::from(time(world)) + f64::from(world.get_resource::<crate::sim::RealTimeSkew>().map_or(0.0, |s| s.0))
+    let t = time(world);
+    f64::from(t) + f64::from(crate::sim::real_skew(world, t))
 }
 
 /// Replays drive turrets from vanilla's recorded ticks instead.

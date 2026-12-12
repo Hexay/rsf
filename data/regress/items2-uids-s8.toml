@@ -23,11 +23,11 @@ console = false
 "window.sav" = "f9d08809cca06390163b7cfa713eab650f809b0f4f06883af290a8a3c691bd3f"
 
 [expect]
-max_differ = 21
+max_differ = 19
 max_unmapped = 3
-max_kicked = 1
+max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 138
+max_state_diffs = 131
 absent = [
     "ConsoleCommand extra destroy hatchet.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -135,6 +135,9 @@ absent = [
     "ConsoleCommand extra spawn creosote_bush_dry_a @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc doplace extra destroy pistol_revolver.entity @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc doplace missing spawn creosote_bush_dry_a @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
+    "rpc milkcow extra update @ calf: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand missing rpc addui @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc moveitem missing destroy @ -: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -142,17 +145,15 @@ causes = [
     "ConsoleCommand missing destroy frog @ -: -",
     "ConsoleCommand missing destroy spear_wooden.entity @ -: -",
     "ConsoleCommand missing effect confetticannon blast @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc addui @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc addui @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc addui @ -: Planner.StartDurationPlace: IsActiveItem",
     "ConsoleCommand missing rpc destroyui @ -: -",
     "ConsoleCommand missing spawn flamethrower.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc blast missing rpc updateditemcontainer @ confetticannon.deployed: -",
     "rpc doplace missing destroy spear_wooden.entity @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
-    "rpc milkcow extra update @ calf: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc moveitem extra rpc updateditemcontainer @ -: -",
     "rpc moveitem extra rpc updateditemcontainer @ -: MoveItem: no container #",
-    "rpc moveitem missing destroy @ -: -",
     "rpc moveitem missing destroy spear_wooden.entity @ -: -",
     "rpc rpc_reqequiphood missing rpc client_setjustattacked @ -: -",
     "rpc rpc_reqforcemountnearest missing update @ player: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",

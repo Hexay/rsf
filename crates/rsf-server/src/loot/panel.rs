@@ -7,6 +7,7 @@ use rsf_proto::generated::global::NetworkableId;
 use rsf_proto::generated::protobuf::PlayerUpdateLoot;
 
 use super::LootInventory;
+use super::player_loot::{LootRef, add_container, container};
 use super::pickup::can_interact;
 use crate::building::errors::show_toast;
 use crate::entity::bounds::{distance, eyes_position};
@@ -30,11 +31,12 @@ const OPEN: i32 = 8;
 const LOOTABLE_DOESNT_EXIST: crate::building::errors::Phrase =
     ("error_lootabledoesntexist", "The lootable container no longer exists!");
 
-/// `BasePlayer.inventory.loot`: the entity being looted and when the debounced update is due.
-#[derive(Component, Debug, Clone)]
+/// `BasePlayer.inventory.loot`: the source, its `containers`, when the debounced update is due.
+#[derive(Component, Debug, Clone, Default)]
 pub struct Looting {
     pub source: Option<Entity>,
     pub send_at: Option<f32>,
+    pub containers: Vec<LootRef>,
 }
 
 /// port: StorageContainer.RPC_OpenLoot (guard IsVisibleTwoWay(3)) → PlayerOpenLoot — lootable
@@ -89,6 +91,7 @@ pub fn open_loot_panel(world: &mut World, player: Entity, target: Entity, panel:
     clear(world, player);
     start_looting(world, player, target);
     set_open(world, target, true);
+    add_container(world, player, LootRef::Inventory(target));
     send_update(world, player);
     open_panel(world, player, panel.filter(|p| !p.is_empty()).unwrap_or(&s.panel_name));
     true
@@ -98,7 +101,7 @@ pub fn open_loot_panel(world: &mut World, player: Entity, target: Entity, panel:
 /// loot), then OnLootEntity.
 #[crate::probe::hit]
 pub fn start_looting(world: &mut World, player: Entity, source: Entity) {
-    world.entity_mut(player).insert(Looting { source: Some(source), send_at: None });
+    world.entity_mut(player).insert(Looting { source: Some(source), ..Default::default() });
     crate::plugins::hooks::loot_entity(world, player, source);
 }
 
@@ -118,9 +121,12 @@ pub(crate) fn open_panel(world: &mut World, player: Entity, panel: &str) {
 
 pub(crate) fn set_open(world: &mut World, e: Entity, open: bool) {
     if world.get::<crate::building::block::Placed>(e).is_some() {
-        crate::building::block::set_flag(world, e, OPEN, open);
-        // an IO node's flags overwrite the entity's at the next graph flush
-        crate::io::mirror_flags(world, e, crate::base::flags::get(world, e));
+        // PlayerOpenLoot's StartSetFlags scope; PlayerStoppedLooting's SetFlagLocal (+ the update below)
+        if open {
+            crate::base::flags::set(world, e, OPEN, true);
+        } else {
+            crate::base::flags::set_local(world, e, OPEN, false);
+        }
     } else {
         crate::deployable::ctx::set_local(world, e, OPEN, open);
     }
@@ -137,7 +143,7 @@ pub(crate) fn set_open(world: &mut World, e: Entity, open: bool) {
 }
 
 /// port: PlayerLoot.SendUpdate — `UpdateLoot(PlayerUpdateLoot)` to the looter: the source's id
-/// and containers (a sleeper's three: `persist::sleeper_loot`), or neither once it ended.
+/// and `containers`, or neither once it ended.
 #[crate::probe::hit]
 pub(crate) fn send_update(world: &mut World, player: Entity) {
     let source = world.get::<Looting>(player).and_then(|l| l.source);
@@ -147,15 +153,15 @@ pub(crate) fn send_update(world: &mut World, player: Entity) {
     let mut msg = PlayerUpdateLoot::default();
     if let Some(s) = source {
         msg.entity_id = NetworkableId(world.get::<Networkable>(s).map_or(0, |n| n.id.0));
-        if let Some(mut inv) = world.get_mut::<LootInventory>(s) {
+    }
+    for c in world.get::<Looting>(player).map(|l| l.containers.clone()).unwrap_or_default() {
+        if let LootRef::Inventory(e) = c
+            && let Some(mut inv) = world.get_mut::<LootInventory>(e)
+        {
             // Sent as it is now: earlier changes need no update of their own.
             super::nested::take_dirty(&mut inv.0);
-            msg.containers.push(save_container(&inv.0));
         }
-        msg.containers
-            .extend(crate::persist::sleeper_loot::containers(world, s));
-        msg.containers.extend(crate::combat::corpse_loot::containers(world, s));
-        msg.containers.extend(crate::vehicle::horse_inventory::loot::containers(world, player, s));
+        msg.containers.extend(container(world, c).map(save_container));
     }
     if let Some(mut l) = world.get_mut::<Looting>(player) {
         l.send_at = None;
@@ -189,9 +195,11 @@ pub fn clear(world: &mut World, player: Entity) {
     let Some(source) = world.get::<Looting>(player).and_then(|l| l.source) else {
         return;
     };
+    crate::entity::loot_rads::has_closed_loot(world, player);
     crate::plugins::player_hooks::loot_end(world, player);
     if let Some(mut l) = world.get_mut::<Looting>(player) {
         l.source = None;
+        l.containers.clear();
     }
     mark_dirty(world, player);
     if world.get_entity(source).is_err() || world.get::<Player>(source).is_some() {
@@ -243,21 +251,25 @@ pub fn loot_tick(world: &mut World) {
     // ItemContainer.MarkDirty → onDirty → every looter's PlayerLoot.MarkDirty (an upkeep payment,
     // an oven cycle, a backpack's contents inside it: `loot::nested`), once per container.
     let mut dirty: Vec<(Entity, bool)> = Vec::new();
+    // TODO(exact): only `LootInventory` containers report `onDirty` here.
     for &(_, p) in &looters {
-        let Some(src) = world.get::<Looting>(p).and_then(|l| l.source) else { continue };
-        let changed = match dirty.iter().find(|(s, _)| *s == src) {
-            Some(&(_, d)) => d,
-            None => {
-                let d = world.get_mut::<LootInventory>(src).is_some_and(|mut c| super::nested::take_dirty(&mut c.0));
-                if d {
-                    crate::deployable::display::on_loot_dirty(world, src);
+        let Some(l) = world.get::<Looting>(p) else { continue };
+        let invs: Vec<Entity> = l.containers.iter().filter_map(|c| if let LootRef::Inventory(e) = *c { Some(e) } else { None }).collect();
+        for src in invs {
+            let changed = match dirty.iter().find(|(s, _)| *s == src) {
+                Some(&(_, d)) => d,
+                None => {
+                    let d = world.get_mut::<LootInventory>(src).is_some_and(|mut c| super::nested::take_dirty(&mut c.0));
+                    if d {
+                        crate::deployable::display::on_loot_dirty(world, src);
+                    }
+                    dirty.push((src, d));
+                    d
                 }
-                dirty.push((src, d));
-                d
+            };
+            if changed {
+                mark_dirty(world, p);
             }
-        };
-        if changed {
-            mark_dirty(world, p);
         }
     }
     for (_, p) in looters {

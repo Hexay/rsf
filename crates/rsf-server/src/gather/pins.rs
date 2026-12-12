@@ -1,5 +1,5 @@
 //! `rsf.pins <file>`: what a recording's server rolled with `UnityEngine.Random`, for a replay
-//! (docs/net/REPLAY.md § Pins, which lists every section). `spots`: ore hotspots and tree X markers
+//! (docs/net/replay/HOW-IT-WORKS.md § How it works (Pins), which lists every section). `spots`: ore hotspots and tree X markers
 //! per owner in spawn order; `world`/`gone`: its population's entities (`populate::pinned`);
 //! `gives`/`consumes`: its `note.inv` per action, deciding the coin flips (`ActionGives`);
 //! `stream_pins`, `animal::pins`, `combat::pins` and `draws` (`crate::rand`) the rest. A bare
@@ -40,6 +40,8 @@ struct Full {
     #[serde(default)]
     bodies: Vec<crate::weapons::body_pins::BodyPin>,
     #[serde(default)]
+    thrown_bodies: Vec<crate::weapons::body_pins::BodyPin>,
+    #[serde(default)]
     fixed_grid: Vec<[f64; 2]>,
     #[serde(default)]
     game_lag: Vec<[f64; 2]>,
@@ -64,8 +66,12 @@ struct Full {
     missions: Vec<[u64; 3]>,
     #[serde(flatten)]
     vehicles: crate::vehicle::pins::VehiclePins,
+    #[serde(flatten)]
+    rest: crate::item_physics::rest_pins::RestPins,
     #[serde(default)]
     update_phases_by_user: HashMap<String, Vec<[f64; 2]>>,
+    #[serde(default)]
+    update_frames_by_user: HashMap<String, Vec<u32>>,
     #[serde(default)]
     subscription_passes_by_user: HashMap<String, Vec<f64>>,
     #[serde(default)]
@@ -96,6 +102,10 @@ struct Full {
     conveyors: crate::io::industrial::conveyor_frames::ConveyorPins,
     #[serde(flatten)]
     standing: super::standing::StandingPins,
+    #[serde(flatten)]
+    warm: crate::entity::warm_cache::WarmPins,
+    #[serde(flatten)]
+    players: crate::entity::player_pins::PlayerStatePins,
 }
 
 #[derive(Resource, Debug, Clone, Default)]
@@ -122,6 +132,8 @@ pub struct SpawnPins {
     pub stream: super::stream_pins::StreamPins,
     /// Falls of explosives knocked loose, after their first contact (`weapons::body_pins`).
     pub bodies: Vec<crate::weapons::body_pins::BodyPin>,
+    /// Thrown explosives' falls after their first contact, to rest (`weapons::body_pins`, W4).
+    pub thrown_bodies: Vec<crate::weapons::body_pins::BodyPin>,
     /// Where the recording's `FixedUpdate` grid lay on the pins' clock, (seconds, phase) per
     /// moving body (`weapons::body_pins`).
     pub fixed_grid: Vec<[f64; 2]>,
@@ -149,8 +161,12 @@ pub struct SpawnPins {
     pub missions: Vec<[u64; 3]>,
     /// Vehicle collisions and mount decisions (`crate::vehicle::pins`).
     pub vehicles: crate::vehicle::pins::VehiclePins,
+    /// Bodies vanilla had at rest when the window opened (`item_physics::rest_pins`).
+    pub rest: crate::item_physics::rest_pins::RestPins,
     /// Per userid, `[from, phase]` on the pins' clock (`entity::admission`).
     pub update_phases: HashMap<u64, Vec<[f64; 2]>>,
+    /// Per userid, the `Time.time` of each frame vanilla admitted its update in (`entity::admission`).
+    pub update_frames: HashMap<u64, Vec<f32>>,
     /// Per userid, the frames (pins' clock) vanilla's limited subscription passes sent in
     /// (tools/replay `sub_passes.rs`; `entity::network::update_subscriptions_of`'s tie).
     pub subscription_passes: HashMap<u64, Vec<f64>>,
@@ -177,6 +193,10 @@ pub struct SpawnPins {
     pub chickens: crate::deployable::farm::pins::ChickenPins,
     pub conveyors: crate::io::industrial::conveyor_frames::ConveyorPins,
     pub standing: super::standing::StandingPins,
+    /// Caches vanilla held from before the capture (`entity::warm_cache`).
+    pub warm: crate::entity::warm_cache::WarmPins,
+    /// Players' state from earlier sessions (`entity::player_pins`).
+    pub players: crate::entity::player_pins::PlayerStatePins,
 }
 
 pub use super::action_pins::{
@@ -226,6 +246,7 @@ impl SpawnPins {
             animals: f.animals,
             stream: f.stream,
             bodies: f.bodies,
+            thrown_bodies: f.thrown_bodies,
             fixed_grid: f.fixed_grid,
             game_lag: f.game_lag.into(),
             inventory: f.inventory,
@@ -238,7 +259,9 @@ impl SpawnPins {
             combat: f.combat,
             missions: f.missions,
             vehicles: f.vehicles,
+            rest: f.rest,
             update_phases: by_user(f.update_phases_by_user)?,
+            update_frames: by_user(f.update_frames_by_user)?.into_iter().map(|(u, v)| (u, v.into_iter().map(f32::from_bits).collect())).collect(),
             subscription_passes: by_user(f.subscription_passes_by_user)?,
             group_invokes: by_user(f.group_invokes_by_user)?,
             group_switches: by_user(f.group_switches_by_user)?,
@@ -254,6 +277,8 @@ impl SpawnPins {
             chickens: f.chickens,
             conveyors: f.conveyors,
             standing: f.standing,
+            warm: f.warm,
+            players: f.players,
         })
     }
 

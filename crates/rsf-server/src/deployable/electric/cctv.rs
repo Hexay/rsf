@@ -59,7 +59,7 @@ fn field<'a>(world: &'a World, e: Entity, name: &str) -> Option<&'a serde_json::
 /// first, so without fovScales 0 → -1 but -1 → 0 (a static camera flips on every restart).
 pub fn loaded_zoom(info: &crate::truth::PrefabInfo, zoom: f32) -> i32 {
     let scales = info.io.as_ref().and_then(|m| m.get("fovScales")?.as_array().map(Vec::len)).unwrap_or(0) as i32;
-    let z = zoom as i32;
+    let z = crate::math::cast::f32_i32(zoom);
     if z < 0 { 0 } else { z.min(scales - 1) }
 }
 
@@ -95,10 +95,8 @@ pub fn update_rc_access(world: &mut World, e: Entity, online: bool) {
     }
 }
 
-/// port: CCTV_RC.ServerInit (a static camera's `UpdateRCAccess(true)` → `InstallControllable`)
-/// port: PoweredRemoteControlEntity.Spawn (a static camera's `#ID` becomes its net id)
-/// port: CCTV_RC.Load (from disk)
-/// port: PoweredRemoteControlEntity.Load (from disk)
+/// port: CCTV_RC.ServerInit (a static camera's `UpdateRCAccess(true)` → `InstallControllable`);
+/// a restored camera's Load (from disk) and Spawn run here too.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     if !ctx::is(world, e, "CCTV_RC") {
@@ -108,34 +106,57 @@ pub fn server_init(world: &mut World, e: Entity) {
     let is_static = field(world, e, "isStatic").and_then(|v| v.as_bool()).unwrap_or(false);
     world.entity_mut(e).insert(Camera { identifier, is_static, installed: is_static, ..Default::default() });
     if let Some(rc) = world.get::<SavedRecord>(e).and_then(|r| r.0.rc_entity.as_deref().cloned()) {
-        // Gotcha: a window's live save never went through vanilla's Load: its zoom stays raw
-        let live = world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save);
-        let zoom = match ctx::prefab(world, e) {
-            Some(p) if !live => loaded_zoom(p, rc.zoom),
-            _ => rc.zoom as i32,
-        };
-        if let Some(mut c) = world.get_mut::<Camera>(e) {
-            (c.pitch, c.yaw, c.zoom) = (rc.aim.x, rc.aim.y, zoom);
-        }
-        if let Some(id) = rc.identifier.filter(|s| rsf_deploy::cctv::valid(s)) {
-            update_identifier(world, e, &id);
-        }
+        cctv_load(world, e, &rc);
+        powered_rc_load(world, e, &rc);
     }
+    powered_rc_spawn(world, e, is_static);
+    super::cctv_tick::server_init(world, e);
+}
+
+/// port: CCTV_RC.Load — aim and the clamped zoom index.
+#[crate::probe::hit]
+fn cctv_load(world: &mut World, e: Entity, rc: &RCEntity) {
+    // Gotcha: a window's live save never went through vanilla's Load: its zoom stays raw
+    let live = world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save);
+    let zoom = match ctx::prefab(world, e) {
+        Some(p) if !live => loaded_zoom(p, rc.zoom),
+        _ => crate::math::cast::f32_i32(rc.zoom),
+    };
+    if let Some(mut c) = world.get_mut::<Camera>(e) {
+        (c.pitch, c.yaw, c.zoom) = (rc.aim.x, rc.aim.y, zoom);
+    }
+}
+
+/// port: PoweredRemoteControlEntity.Load — a valid saved identifier.
+#[crate::probe::hit]
+fn powered_rc_load(world: &mut World, e: Entity, rc: &RCEntity) {
+    if let Some(id) = rc.identifier.as_deref().filter(|s| rsf_deploy::cctv::valid(s)) {
+        update_identifier(world, e, id);
+    }
+}
+
+/// port: PoweredRemoteControlEntity.Spawn — a static camera's `#ID` becomes its net id.
+#[crate::probe::hit]
+fn powered_rc_spawn(world: &mut World, e: Entity, is_static: bool) {
     let current = world.get::<Camera>(e).map(|c| c.identifier.clone()).unwrap_or_default();
     if is_static && let Some(k) = current.find("#ID") {
         let net = world.get::<Networkable>(e).map_or(0, |n| n.id.0);
         update_identifier(world, e, &format!("{}{net}", &current[..k]));
     }
-    super::cctv_tick::server_init(world, e);
 }
 
-/// port: CCTV_RC.Save — the identifier on disk or for a static camera; aim and zoom always;
-/// `password` "" (the pooled message's reset value).
-/// port: PoweredRemoteControlEntity.Save
+/// port: CCTV_RC.Save — after the base's: aim and zoom always; `password` "" (the pooled
+/// message's reset value).
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     let Some(c) = world.get::<Camera>(e) else { return };
-    let identifier = (info.for_disk || c.is_static).then(|| c.identifier.clone());
+    let identifier = powered_rc_save(c, info.for_disk);
     let aim = Vector3 { x: c.pitch, y: c.yaw, z: 0.0 };
     msg.rc_entity = Some(Box::new(RCEntity { aim, zoom: c.zoom as f32, identifier, password: Some(String::new()) }));
+}
+
+/// port: PoweredRemoteControlEntity.Save — the identifier on disk or for a static camera.
+#[crate::probe::hit]
+fn powered_rc_save(c: &Camera, for_disk: bool) -> Option<String> {
+    (for_disk || c.is_static).then(|| c.identifier.clone())
 }

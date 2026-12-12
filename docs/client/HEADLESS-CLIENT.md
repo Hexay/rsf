@@ -33,8 +33,7 @@ included) waits for its slot, 2.5 s after the previous one (vanilla's RakNet ref
 connect from 127.0.0.1). Bot `i` is SteamID `76561190000000000 + i`, name `rsfbotI`, in group
 `i % G`, so the groups' first bots join first. Groups never interact: each has its own rally and
 blackboard (locks, sleepers, duels). `--auth dev` is for rsf-server (start it with `+rsf.auth dev` and `+moderatorid <id>` per id); `--auth
-loopback` is for vanilla booted with `tools/tap-run.ps1 -LoopbackAuth -Owners <ids>` (pass the ids
-from `pwsh -Command`; `-File` hands `a,b` over as one string). Both send DevAuth's 32 zero bytes.
+loopback` is for vanilla booted with `LOOPBACK_AUTH=1 OWNERS=<ids> tools/tap-run.sh`. Both send DevAuth's 32 zero bytes.
 `--map` is the server's `.map`: without it the bots cannot follow the terrain or find dry ground.
 
 Code: `crates/rsf-client/src/bot/`.
@@ -110,7 +109,7 @@ client, so a corrected walk is logged (`move:walk`, `corrections`) and abandoned
   122 intents, no panic, no kick, no AntiHack line in the server log, ForcePosition only from the
   teleports and respawns. Boxes placed, opened, items moved in and out, a code lock deployed, coded and
   locked, a box picked up with the hammer, a revolver shot and reloaded, a duel to death and respawn.
-- **Vanilla 26139947** (staging, `tap-run.ps1 -LoopbackAuth -Owners`, seed 12345, 6 runs of 2 bots ×
+- **Vanilla 26139947** (staging, the tap runner with loopback auth and owners, seed 12345, 6 runs of 2 bots ×
   120 s): both join without Steam ("loopback auth: … approved", auth level 2), the kit arrives
   (`[ServerVar] giving …`). No movement kick in any run. Works on vanilla: teleport, giveid,
   `craft.add`, MoveItem, `BaseMelee.PlayerAttack` (players killed: "was killed by rsfbot1"),
@@ -123,13 +122,22 @@ client, so a corrected walk is logged (`move:walk`, `corrections`) and abandoned
 
 - **Placement**: seed 12345 has no buildable rally spot (Harbor's no-build volume), so on vanilla
   `DoPlace` mostly toasts and the box templates run on spawned boxes. `botfarm --world bigmap` (2000/2026)
-  has 233 build-OK rally spots and vanilla places there (docs/net/BOTFARM-RUN.md § bigmap). On rsf-server the same flow places,
+  has 233 build-OK rally spots and vanilla places there (docs/net/BOTFARM-RUN.md § Worlds). On rsf-server the same flow places,
   loots, locks and picks up.
 - **Wounding**: vanilla killed outright in every duel ("victim never wounded"); `RPC_Assist` was sent
   but never on a wounded player. rsf-server does not handle `RPC_Assist`.
 - **sleep / loot_sleeper** ran on rsf-server only (`RPC_LootPlayer` reply); not yet seen on vanilla.
 - No colliders on the client: rocks and monument meshes are found by being corrected (logged as
-  `move:walk` with `corrections`; the bot teleports back).
+  `move:walk` with `corrections`; the bot teleports back). Vanilla logs the collider only at
+  `+antihack.debuglevel 4` (an admin's violation amount is 0): e.g. `NoClip … cliff_hills_mid_d_temperate`,
+  `forklift_a (4)` inside Harbor. `walk_to` steers around networked entities only, so a corridor must be
+  checked against the `.map` prefab records; monument props aren't separate records, so walks inside a
+  monument can't be checked.
+- **Late ForcePosition after `teleport`** (open, 2026-12-11): a teleport sends ForcePositionTo plus a
+  ServerFinalizePlayers ForcePositionToParentOffset in one frame. Teleports after the first also got 1–2
+  more at the teleport point over 2 s later, which stopped the next `walk` at tick 1 (det-q-presence rev 4,
+  out/det/presence4). Unknown which antihack check sends them; find it at debuglevel 4 before trusting a
+  walk that follows a teleport.
 
 ## Policy: loopback only
 
@@ -186,7 +194,7 @@ or offline, `SteamAuth::init` reports that.
 
 ## Verified against vanilla (2026-10-17, staging 25675327, seed 1, size 1000, encryption 0)
 
-The server was started by `tools/tap-run.ps1 -CaptureSeconds 1500 -StopFile <flag>`, with the
+The server was started by the tap runner (today `CAPTURE_SECONDS=1500 STOP_FILE=<flag> tools/tap-run.sh`), with the
 RustRelay fake spectator on, using the user's Steam account. The server log shows:
 
 ```

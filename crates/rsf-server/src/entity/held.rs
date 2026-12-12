@@ -90,6 +90,7 @@ pub fn spawn_as(world: &mut World, prefab: u32, item_uid: u64, id: NetId) {
     world.resource_mut::<NetIndex>().0.insert(id, e);
     switch_group(world, e, LIMBO_GROUP);
     crate::guns::magazine::server_init(world, e);
+    crate::guns::magazine::invoke_delayed_mod_setup(world, e);
     crate::weapons::flamethrower::server_init(world, e, None);
     crate::weapons::chainsaw::server_init(world, e, None);
     super::network::send_network_update_immediate(world, e);
@@ -128,7 +129,14 @@ pub fn set_owner_player(world: &mut World, held: NetId, player: Entity) {
     {
         send_network_group_change(world, e);
     }
+    log_parent(world, e);
     set_held(world, e, false);
+}
+
+/// A held entity's `SetParent` in the det spawn log: ours' parent link is `Held.owner`.
+pub(crate) fn log_parent(world: &World, e: Entity) {
+    let owner = world.get::<Held>(e).and_then(|h| h.owner).and_then(|o| world.resource::<NetIndex>().0.get(&o).copied());
+    crate::determinism::spawnlog::parented(world, e, owner);
 }
 
 /// port: AutoTurret.TryAddWeaponToTurret's re-parent — onto `parent`'s `bone` (its group),
@@ -148,6 +156,7 @@ pub fn attach_to_entity(world: &mut World, e: Entity, parent: Entity, bone: u32)
     {
         send_network_group_change(world, e);
     }
+    log_parent(world, e);
     set_limit_networking(world, e, false);
     world.entity_mut(e).insert(NetworkDirty);
 }
@@ -162,7 +171,7 @@ pub fn clear_owner_player(world: &mut World, held: NetId) {
     unparent(world, e);
 }
 
-/// port: BaseEntity.SetParent(null) for a held entity — a limited one is destroyed on its old
+/// port: BaseEntity.SetParent(BaseEntity,bool,bool) (null) for a held entity — a limited one is destroyed on its old
 /// owner's client (`DestroyOnClient`), and limitNetworking moves it to Limbo
 /// (BaseEntity.UpdateNetworkGroup), destroying it on the old group's subscribers.
 #[crate::probe::hit]
@@ -181,6 +190,7 @@ pub fn unparent(world: &mut World, e: Entity) {
     if switch_group(world, e, LIMBO_GROUP) {
         send_network_group_change(world, e);
     }
+    log_parent(world, e);
 }
 
 /// port: HeldEntity.SetHeld — Reserved4 = held; not held is invisible (`UpdateVisiblity_Invis`:

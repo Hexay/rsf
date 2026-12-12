@@ -6,9 +6,17 @@
 
 pub mod build;
 pub mod corridor;
+pub mod default_nav;
+pub mod dict;
 pub mod edit;
+pub mod independant;
+pub mod managed;
+pub mod navigation;
+pub mod recast;
 pub mod replay;
 pub mod ffi;
+pub mod save;
+pub mod save_stats;
 
 use std::ffi::CString;
 use std::path::Path;
@@ -102,7 +110,12 @@ impl NavMesh {
         (ok != 0 && !at_origin).then_some((out.into(), poly))
     }
 
-    /// port: Rust.Ai.Gen2.Nav.RustNavmesh.Raycast
+    /// port: Rust.Ai.Gen2.Nav.RustNavmesh.SamplePosition
+    pub fn sample(&self, pos: [f32; 3], extents: [f32; 3], npc_doors: bool) -> Option<[f32; 3]> {
+        self.sample_position(pos, extents, false, npc_doors).map(|(p, _)| p)
+    }
+
+    /// port: Rust.Ai.Gen2.Nav.RustNavmesh.Raycast(ulong,NavVector3,NavVector3,NavHit,bool)
     pub fn raycast(&self, start_ref: &mut u64, start: [f32; 3], end: [f32; 3], npc_doors: bool) -> RayHit {
         let (s, e) = (V3::from(start), V3::from(end));
         let (mut at, mut n) = (V3::default(), V3::default());
@@ -111,27 +124,17 @@ impl NavMesh {
         RayHit { hit: hit != 0, position: at.into(), normal: n.into() }
     }
 
-    /// port: Rust.Ai.Gen2.Nav.RustNavmesh.CalculatePath
+    /// port: Rust.Ai.Gen2.Nav.RustNavmesh.CalculatePath(ulong,NavVector3,NavVector3,RustNavMeshPath,bool)
     pub fn calculate_path(&self, start_ref: &mut u64, start: [f32; 3], end: [f32; 3], npc_doors: bool) -> Option<Path3> {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.Nav.RustNavmesh.CalculatePath");
         let (s, e) = (V3::from(start), V3::from(end));
         let mut corners = vec![V3::default(); MAX_PATH];
         let mut polys = vec![0u64; MAX_PATH];
-        let (mut n, mut np) = (0i32, 0i32);
-        // SAFETY: buffers hold MAX_PATH entries, as FindPath requires.
-        let st = unsafe {
-            (self.api.find_path)(
-                self.handle,
-                start_ref,
-                &s,
-                &e,
-                corners.as_mut_ptr(),
-                &mut n,
-                polys.as_mut_ptr(),
-                &mut np,
-                PATH_MAX_ITERATIONS,
-                npc_doors.into(),
-            )
+        // SAFETY: handle from LoadNavMesh, of the library find_path came from.
+        let r = unsafe {
+            recast::find_path(self.api.find_path, self.handle, start_ref, &s, &e, &mut corners, &mut polys, PATH_MAX_ITERATIONS, npc_doors.into())
         };
+        let Ok((st, n, np)) = r else { return None };
         if st & DT_FAILURE != 0 || n <= 0 {
             return None;
         }
@@ -179,6 +182,19 @@ impl NavMesh {
             return Vec::new();
         }
         pts.into_iter().take((found.max(0) as usize).min(count)).map(Into::into).collect()
+    }
+
+    /// port: Rust.Ai.Gen2.Nav.RustNavmesh.IsValid
+    pub fn is_valid(&self) -> bool {
+        !self.handle.is_null()
+    }
+
+    /// port: Rust.Ai.Gen2.Nav.RustNavmesh.IsValidPolyRef
+    pub fn is_valid_poly_ref(&self, log: &impl navigation::NavLog, use_unity_navmesh: bool, poly: u64) -> bool {
+        if !independant::ensure_new_navmesh(log, use_unity_navmesh) || !self.is_valid() {
+            return false;
+        }
+        self.is_valid_poly(poly)
     }
 
     pub fn is_valid_poly(&self, poly: u64) -> bool {

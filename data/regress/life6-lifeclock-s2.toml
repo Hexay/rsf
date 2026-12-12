@@ -25,11 +25,11 @@ frame_grid = true
 "window.sav" = "53c27a85c3883f867d6ba70f6c8ce0b3290d1ab2b1989abeb10bad749b5ed7c1"
 
 [expect]
-max_differ = 48
+max_differ = 39
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 1477
-max_state_diffs = 655
+max_state_diffs = 646
 absent = [
     "ConsoleCommand extra rpc client_domugshot @ -: -",
     "ConsoleCommand missing destroy homing_missile_launcher.entity @ -: -",
@@ -51,17 +51,24 @@ absent = [
     "rpc rpc_keepalive missing rpc client_recievelocalrelationships @ -: -",
     "rpc rpc_pickupstart missing rpc client_domugshot @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_pickupstart missing rpc client_recievelocalrelationships @ fluidswitch: -",
+    'rpc doplace extra rpc updateitem @ building_planner.entity: DoPlace rejected: placement Some(("", "Too close to Foundation"))',
+    "rpc requestanimalstats missing update @ cow: -",
+    "ConsoleCommand missing effect pool-table-rack @ -: -",
+    "rpc doimmediatedemolish missing rpc clientongamestarted @ timer: -",
+    "rpc rpc_requestcancelgame missing effect pool-table-rack @ pooltable.deployed: -",
+    "rpc rpc_startmultiplayergame missing rpc clientongamestarted @ pooltable.deployed: -",
+    "ConsoleCommand missing destroy paintballgun.entity @ -: bite # → #: target not spawned",
+    "ConsoleCommand missing destroy @ -: AntiHack CooldownHack: T-#.#s (honeybandage.entity)",
+    "ConsoleCommand missing destroy @ -: -",
+    "rpc moveitem missing destroy @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy hammer.entity @ -: -",
     "ConsoleCommand extra rpc signalfromserverex @ -: -",
-    "ConsoleCommand missing destroy @ -: -",
-    "ConsoleCommand missing destroy @ -: AntiHack CooldownHack: T-#.#s (honeybandage.entity)",
     "ConsoleCommand missing destroy homing_missile_launcher.entity @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing destroy homing_missile_launcher.entity @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing destroy paintballgun.entity @ -: bite # → #: target not spawned",
+    "ConsoleCommand missing destroy paintballgun.entity @ -: -",
     "ConsoleCommand missing effect barricade_spawn @ -: -",
-    "ConsoleCommand missing effect pool-table-rack @ -: -",
     "ConsoleCommand missing rpc client_domugshot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_resetline @ -: -",
     "ConsoleCommand missing rpc clientrpc_receivepaintballcolorchanged @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -69,14 +76,11 @@ causes = [
     "ConsoleCommand missing spawn spear_wooden.entity @ -: -",
     "rpc dodeploy missing destroy generic_deploy @ generic_deploy: DoDeploy: no entity #",
     "rpc doimmediatedemolish extra destroy generic_deploy @ minecart.planter.deployed: player hurt: #.# type # health #.# [player #]",
-    "rpc doimmediatedemolish missing rpc clientongamestarted @ timer: -",
     "rpc doplace extra destroy @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
-    'rpc doplace extra rpc updateitem @ building_planner.entity: DoPlace rejected: placement Some(("", "Too close to Foundation"))',
     "rpc doplace extra spawn dartboard.deployed @ building_planner.entity: RPC_WantsMount: IsVisible(#)",
     "rpc doplace missing destroy building_planner.entity @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc moveitem extra destroy generic_deploy @ -: -",
     "rpc moveitem extra destroy hammer.entity @ -: -",
-    "rpc moveitem missing destroy @ -: -",
     "rpc moveitem missing destroy building_planner.entity @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc moveitem missing rpc clientrpc_receivepaintballcolorchanged @ -: DoDemolish rejected: CanDemolish",
     "rpc moveitem missing rpc updateditemcontainer @ -: -",
@@ -87,10 +91,7 @@ causes = [
     "rpc playerattack missing effect lock.code.updated @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack missing rpc updateditemcontainer @ player: player hurt: # type # health #.# [player #]",
     "rpc reload missing effect electric-spotlight-reorient @ paintballgun.entity: RPC #: IsActiveItem failed",
-    "rpc requestanimalstats missing update @ cow: -",
     "rpc rpc_pickupstart extra destroy woodbox_deployed @ woodbox_deployed: -",
-    "rpc rpc_requestcancelgame missing effect pool-table-rack @ pooltable.deployed: -",
-    "rpc rpc_startmultiplayergame missing rpc clientongamestarted @ pooltable.deployed: -",
     "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
     "rpc server_fireclientprojectile missing rpc updateditemcontainer @ ballistagun.static.entity: -",
     "rpc server_reloadstart missing rpc updateditemcontainer @ mortar.entity: CarvablePumpkin.UnLockSign: CanUnlockSign",
@@ -102,4 +103,7 @@ causes = [
     "rpc unlocksign missing effect barricade_spawn @ sign.post.single: -",
     "rpc unlocksign missing rpc updateditemcontainer @ carvable.pumpkin: CarvablePumpkin.UnLockSign: CanUnlockSign",
 ]
-accepted = ["client_recievelocalrelationships sends move with vanilla's sleeper half bounds (BasePlayer.WorldSpaceBounds; 999b62c7): 2 actions fixed (…848 #16, #36 mugshot), 2 new (…400 #3, #15); master+a1fad3c0 = 56 (out/b15-diag/b16) [fix-gatherfarm14b-pin] — let through: differ 57>56; cause back: ConsoleCommand extra destroy hammer.entity @ -: -; cause back: ConsoleCommand extra rpc client_recievelocalrelationships @ -: DoDemolish rejected: CanDemolish; cause back: rpc rpc_keepalive missing rpc client_recievelocalrelationships @ -: -"]
+accepted = [
+    "client_recievelocalrelationships sends move with vanilla's sleeper half bounds (BasePlayer.WorldSpaceBounds; 999b62c7): 2 actions fixed (…848 #16, #36 mugshot), 2 new (…400 #3, #15); master+a1fad3c0 = 56 (out/b15-diag/b16) [fix-gatherfarm14b-pin] — let through: differ 57>56; cause back: ConsoleCommand extra destroy hammer.entity @ -: -; cause back: ConsoleCommand extra rpc client_recievelocalrelationships @ -: DoDemolish rejected: CanDemolish; cause back: rpc rpc_keepalive missing rpc client_recievelocalrelationships @ -: -",
+    "differ 42, state≠ 654 (was 42, 651); ToD phase narrowed by probed inventory temperature steps (dateTime/metabolism temperature diffs drop) leaves the last inventory tick's container temperature one ToD step ahead (hour read at the tick, player-22723 item; pre-existing, masked by the old phase); owner fix-metabpin [fix-todphase] — let through: state≠ 654>651",
+]

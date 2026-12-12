@@ -11,6 +11,7 @@ use super::scene::intern;
 use super::walk::{RawKind, RawPart, Site, Sources};
 use super::destroy::Destroyer;
 use super::triggers::TriggerBake;
+use super::biome_bake::{BiomeBake, Listed};
 pub(super) use super::mesh_cache::MeshCache;
 use super::{ColliderLibrary, DoorGroups, NO_MESH, Part, PartShape};
 use crate::mesh::TriMesh;
@@ -58,6 +59,8 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
     // per prefab, each part's `RawPart::key` (only with door poses to pair)
     let mut door_keys = HashMap::new();
     let mut triggers = TriggerBake::default();
+    let mut creation = super::creation_order::CreationBake::default();
+    let mut biomes = BiomeBake::default();
     for (id, full, stem) in &keys {
         // The full path is unambiguous; a stem can name several prefabs in different folders.
         let Some(sites) = by_name.get(full).or_else(|| by_name.get(stem)) else {
@@ -66,6 +69,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
         };
         let mut best: Vec<RawPart> = Vec::new();
         let mut best_destroyers = Vec::new();
+        let mut best_biomes = Default::default();
         let mut best_site = sites[0];
         let solid = |parts: &[RawPart]| parts.iter().filter(|p| p.kind == RawKind::Solid).count();
         // Triggers never decide the site (the solid lists stay as before triggers were baked).
@@ -85,13 +89,12 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
             report.gibs.push((*id, Ok(names)));
         }
         for &site in sites.iter().filter(|_| !input.gib_sources.contains(id)) {
-            let (found, destroyers) = sources.walk(site, &mut report.skipped);
+            let (found, destroyers, biome_walk) = sources.walk(site, &mut report.skipped);
             if solid(&found) > solid(&best) || (!kept(&best) && kept(&found)) || (best.is_empty() && !found.is_empty()) {
-                best = found;
-                best_destroyers = destroyers;
-                best_site = site;
+                (best, best_destroyers, best_biomes, best_site) = (found, destroyers, biome_walk, site);
             }
         }
+        biomes.start(&sources, best_biomes);
         let mut destroyers: Vec<Destroyer> = best_destroyers
             .into_iter()
             .map(|(kind, chain)| Destroyer { kind, chain, solids: Vec::new(), ignores: Vec::new(), prevent: Vec::new() })
@@ -119,8 +122,13 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
         let mut door = DoorGroups::default();
         let pieces = best.len();
         for raw in best {
+            let (order, tag) = (raw.order.clone(), raw.biome);
             if raw.kind == RawKind::Trigger {
-                triggers.add(&sources, raw);
+                let k = triggers.pending();
+                if triggers.add(&sources, raw) {
+                    creation.trigger(order);
+                    biomes.listed(tag, Listed::Trigger, k);
+                }
                 continue;
             }
             let shape = match (raw.shape, raw.mesh) {
@@ -137,6 +145,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
                 RawKind::TerrainIgnore => {
                     report.terrain_ignores += 1;
                     note(&raw.destroyers, |d| &mut d.ignores, volumes.len());
+                    biomes.listed(tag, Listed::Ignore, volumes.len());
                     volumes.push(Part { layer: raw.layer, exclude_layers: 0, chain: raw.chain, shape });
                     continue;
                 }
@@ -146,6 +155,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
                     let part = Part { layer: raw.layer, exclude_layers: 0, chain: raw.chain, shape };
                     let list = prevent.entry(*id).or_insert_with(Vec::new);
                     note(&raw.destroyers, |d| &mut d.prevent, list.len());
+                    biomes.listed(tag, Listed::Prevent, list.len());
                     list.push((part, monument));
                     continue;
                 }
@@ -175,6 +185,8 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
             part_reroots.push(raw.entity);
             part_keys.push(raw.key);
             note(&raw.destroyers, |d| &mut d.solids, parts.len());
+            biomes.listed(tag, Listed::Solid, parts.len());
+            creation.solid(order);
             parts.push(Part {
                 layer: raw.layer,
                 exclude_layers: raw.exclude_layers,
@@ -183,6 +195,8 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
             });
         }
         triggers.finish(*id, &destroyers);
+        creation.finish(*id);
+        biomes.finish(*id);
         // a gib's part index is its piece's: an undecodable mesh would shift the rest
         if input.gib_sources.contains(id) && parts.len() != pieces {
             if let Some(last) = report.gibs.last_mut() {
@@ -214,7 +228,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
         } else {
             report.with_colliders += 1;
             prefabs.insert(*id, parts);
-            if input.door_poses.is_some() || input.bones.is_some() || input.target_poses.is_some() || input.door_sweeps.is_some() {
+            if input.door_poses.is_some() || input.bones.is_some() || input.target_poses.is_some() || input.door_sweeps.is_some() || input.crane_poses.is_some() {
                 door_keys.insert(*id, part_keys);
             }
         }
@@ -222,40 +236,10 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
     report.meshes = meshes.len();
     report.triangles = meshes.iter().map(|m: &Arc<TriMesh>| m.triangle_count()).sum();
     report.staged = stages.len();
-    if let Some(text) = &input.door_poses {
-        (report.door_poses, report.door_pairs) = super::door_poses::attach(&mut doors, &prefabs, &door_keys, text)?;
-    }
-    let bones = match &input.bones {
-        Some(text) => {
-            let (bones, pairs) = super::part_bones::attach(&prefabs, &door_keys, text)?;
-            (report.bones, report.bone_pairs) = (bones.len(), pairs);
-            bones
-        }
-        None => HashMap::new(),
-    };
-    let targets = match &input.target_poses {
-        Some(text) => {
-            let (targets, pairs) = super::target_poses::attach(&prefabs, &door_keys, text)?;
-            (report.targets, report.target_pairs) = (targets.len(), pairs);
-            targets
-        }
-        None => HashMap::new(),
-    };
-    let sweeps = match &input.door_sweeps {
-        Some(text) => {
-            let (sweeps, pairs) = super::door_sweeps::attach(&prefabs, &door_keys, text)?;
-            (report.sweeps, report.sweep_pairs) = (sweeps.len(), pairs);
-            sweeps
-        }
-        None => HashMap::new(),
-    };
     let mut lib = ColliderLibrary::new(input.build.clone(), prefabs, meshes);
-    lib.bones = bones;
-    lib.targets = targets;
-    lib.sweeps = sweeps;
+    super::bake_attach::attach(input, &mut lib, doors, &door_keys, &mut report)?;
     lib.stages = stages;
     lib.ignores = ignores;
-    lib.doors = doors;
     lib.prevent = prevent;
     lib.destroyers = destroy;
     report.materials = materials.len();
@@ -266,6 +250,11 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
     report.triggers = triggers.count();
     report.broken_meshes += triggers.broken_meshes;
     lib.triggers = triggers.set;
+    lib.creation = creation.done()?;
+    (report.biome_switches, report.biome_skipped, report.biome_env_overrides) = (biomes.set.switches.values().map(Vec::len).sum(), biomes.skipped, biomes.env_overrides);
+    report.biome_parts = biomes.set.switches.values().flatten().flat_map(|s| &s.variants).map(|v| v.parts.len()).sum();
+    report.broken_meshes += biomes.broken_meshes;
+    lib.biomes = super::biome_visuals::BiomeSet { pending: biomes.meshes, ..biomes.set };
     Ok((lib, report))
 }
 

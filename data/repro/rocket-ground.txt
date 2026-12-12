@@ -1,0 +1,15 @@
+# botfarm repro script (docs/net/REPRO.md), `run --seed 1` (regress rocket-spawn-ground): console-spawned
+# rocket_basic at rest, 2.2 m over open terrain (the seed puts the bot and its car elsewhere). Each falls
+# (ServerProjectile.FixedUpdate from rest: first step along transform.forward, then down) and explodes on the
+# terrain (ProcessHit → TimedExplosive.ProjectileImpact). Probes: data/probes-rocket.toml.
+god
+flat 0 0 16
+spawn car_2mod_01 7
+wait 3000
+console entity.spawn rocket_basic -17,33.5,-0.9
+console entity.spawn rocket_basic -17,33.5,0.5
+console entity.spawn rocket_basic -17,33.5,-0.2
+wait 6000
+console entity.spawn rocket_basic -17.6,33.6,7.85
+console entity.spawn rocket_basic -17.6,33.6,7.35
+wait 6000

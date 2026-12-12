@@ -14,17 +14,22 @@ mod flush;
 pub mod fuse;
 mod gearbox;
 pub mod grid;
+pub mod powergrid_port;
 pub mod grid_decay;
 pub mod grid_queue;
 pub mod grid_spawn;
 pub mod industrial;
 mod laser;
+mod life;
 pub mod liquid;
+mod load_class;
 pub mod map_wires;
 pub mod powergrid;
 pub mod purifier;
 pub mod queues;
+pub mod recycler_port;
 pub mod save;
+mod save_class;
 pub mod command_block;
 pub mod spawn;
 mod splash;
@@ -52,10 +57,13 @@ use rsf_io::graph::{Clock, Io};
 
 use crate::entity::Networkable;
 
+/// The graph's entities by net id: lookups only (iterate sorted: the hash order is no id order).
+pub type Ents = rustc_hash::FxHashMap<u64, Entity>;
+
 #[derive(Resource, Default)]
 pub struct IoState {
     pub io: Io,
-    pub ents: BTreeMap<u64, Entity>,
+    pub ents: Ents,
     /// Each StorageMonitor's parent inventory as last seen (`storage_monitor::poll`).
     pub monitors: BTreeMap<u64, Vec<(u64, i32)>>,
     /// Each node's flags as the last flush compared them (`flush::changed_flags`).
@@ -158,7 +166,7 @@ pub fn with_io_lent<R>(world: &mut World, always: bool, f: impl FnOnce(&mut Io) 
             }
             rsf_io::strobe::SELF_DAMAGE => {
                 let f = rsf_io::strobe::self_damage(&mut world.resource_mut::<IoState>().io, id);
-                let amount = f * crate::privilege::decay::max_health(world, e);
+                let amount = f * crate::combat::health_port::max_health(world, e);
                 crate::combat::hurt_call::hurt_amount(world, e, amount, crate::combat::damage::DECAY, Some(e), false);
             }
             rsf_io::purifier::CHECK_COOL_DOWN_METHOD => purifier::check_cool_down(world, e, id),
@@ -192,7 +200,7 @@ pub(super) fn clock(world: &World) -> Clock {
     let t = world.resource::<crate::sim::SimTime>();
     let time = t.seconds();
     let delta = t.delta;
-    Clock { realtime: crate::sim::real_time(world, time), time, frame: t.frame as i32, delta }
+    Clock { realtime: crate::sim::realtime(world), time, frame: t.frame as i32, delta }
 }
 
 /// port: IOEntity.SendAdditionalData (+ GetPassthroughAmountForAnySlot), ElectricBattery's —

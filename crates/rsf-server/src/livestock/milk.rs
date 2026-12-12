@@ -106,6 +106,18 @@ fn start_timer(world: &mut World, e: Entity, duration: f32) {
     set_networked_flag(world, e, MILK_READY, false);
 }
 
+/// `PersistentTimerSet.CopyTo`'s milk timer (`ReplaceWith`): only between cows (the only ones that
+/// register id 5); a start runs `onStarted`.
+pub(super) fn copy_timer(world: &mut World, from: Entity, to: Entity, now: f32) {
+    if cow(world, from).is_none() || cow(world, to).is_none() {
+        return;
+    }
+    let timer = super::timers::Persistent { id: MILK_TIMER, fire: ENABLE_MILKING };
+    if timer.copy(world, from, to, now) {
+        set_networked_flag(world, to, MILK_READY, false);
+    }
+}
+
 /// port: Cow.EnableMilking (the timer's `onElapsed`).
 #[crate::probe::hit]
 pub fn enable_milking(world: &mut World, e: Entity) {

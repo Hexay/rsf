@@ -28,7 +28,7 @@ impl<'w> GamePhysics<'w> {
     pub fn new(world: &'w PhysicsWorld) -> GamePhysics<'w> {
         GamePhysics {
             world,
-            outer_bounds: None,
+            outer_bounds: world.outer_bounds,
             terrain_ignore: None,
         }
     }
@@ -37,7 +37,7 @@ impl<'w> GamePhysics<'w> {
         self.terrain_ignore.map_or_else(|| self.world.terrain_ignored(p, IGNORE_RADIUS), |f| f(p))
     }
 
-    /// port: GamePhysics.HandleIgnoreCollision (GamePhysics.cs:1416). Water collision volumes are
+    /// port: GamePhysics.HandleIgnoreCollision(Vector3,Int32) (GamePhysics.cs:1416). Water collision volumes are
     /// not modelled, so the water bit is left as given.
     pub fn handle_ignore_collision(&self, position: Vec3, layer_mask: i32) -> i32 {
         if layer_mask & mask::TERRAIN != 0 && self.ignores_terrain(position) {
@@ -46,7 +46,7 @@ impl<'w> GamePhysics<'w> {
         layer_mask
     }
 
-    /// port: GamePhysics.CheckSphere (GamePhysics.cs:47); triggers ignored.
+    /// port: GamePhysics.CheckSphere(Vector3,Single,Int32,QueryTriggerInteraction) (GamePhysics.cs:47); triggers ignored.
     pub fn check_sphere(&self, position: Vec3, radius: f32, layer_mask: i32) -> bool {
         let m = self.handle_ignore_collision(position, layer_mask);
         self.world
@@ -59,7 +59,7 @@ impl<'w> GamePhysics<'w> {
         self.world.check_sphere(position, radius, &QueryFilter::mask(m).with_triggers())
     }
 
-    /// port: GamePhysics.CheckCapsule (GamePhysics.cs:74), with `ignoreEntity` as an owner.
+    /// port: GamePhysics.CheckCapsule(Vector3,Vector3,Single,Int32,QueryTriggerInteraction,BaseEntity) (GamePhysics.cs:74), with `ignoreEntity` as an owner.
     pub fn check_capsule(
         &self,
         start: Vec3,
@@ -219,7 +219,7 @@ impl<'w> GamePhysics<'w> {
         !blocked
     }
 
-    /// port: GamePhysics.LineOfSight(p0, p1, layerMask, padding0, padding1, ignoreEntity) (GamePhysics.cs:1300).
+    /// port: GamePhysics.LineOfSight(Vector3,Vector3,Int32,Single,Single,BaseEntity) (GamePhysics.cs:1300).
     pub fn line_of_sight(
         &self,
         p0: Vec3,

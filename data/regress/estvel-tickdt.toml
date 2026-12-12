@@ -25,11 +25,11 @@ frame_grid = true
 "window.sav" = "e8b9c1f4420f1f990041ee5ca3bfea6ab3302957f761e4dd08f29bf4fd56bc68"
 
 [expect]
-max_differ = 33
+max_differ = 31
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1589
-max_state_diffs = 473
+max_state_diffs = 439
 absent = [
     "ConsoleCommand extra rpc client_domugshot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc client_domugshot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -52,14 +52,15 @@ absent = [
     "rpc moveitem extra spawn cratemarker @ -: -",
     "rpc requestanimalstats extra update @ calf: -",
     "rpc server_requesttrees extra rpc updateitem @ tree_manager: -",
+    "rpc moveitem missing rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc updateitem @ -: -",
+    "ConsoleCommand extra rpc updateitem @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra console gametip.showtoast_translated @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra rpc updateitem @ -: -",
-    "ConsoleCommand extra rpc updateitem @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy building_planner.entity @ -: -",
     "ConsoleCommand missing effect barricade_spawn @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
@@ -73,7 +74,7 @@ causes = [
     "rpc moveitem extra rpc updateditemcontainer @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc moveitem extra rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
     "rpc moveitem missing rpc client_receiveteaminfo @ -: -",
-    "rpc moveitem missing rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc moveitem missing rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: -#.# }, max: Vec# { x: -#.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc onprojectileattack extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc reload extra rpc client_receiveteaminfo @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc rpc_openloot extra rpc client_receiveteaminfo @ gearbox: -",
@@ -88,4 +89,5 @@ causes = [
 accepted = [
     "subscription-pass pin / per-session group invokes: player visibility edges at re-phased pass boundaries (rows in commit trailers) — let through: differ 31>30",
     "differ 35>31; probes≠ 1593>1590; state≠ 476>475: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …1736 #81 66.344s rpc server_requestmarkers | missing: -  extra: rpc updateditemcontainer(other) [fix-gatherfarm34-pin] — let through: differ 35>31; probes≠ 1593>1590; state≠ 476>475",
+    "differ 31, state≠ 441 (was 31, 440); critter wakes near viewer per snapshot; vanilla's unseen re-deactivation needs live critters; previous match was accidental via save flag; owner fix-livestock [fix-critters] — let through: state≠ 441>440",
 ]

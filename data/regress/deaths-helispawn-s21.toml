@@ -24,11 +24,11 @@ frame_grid = true
 "window.sav" = "3a3bb498ed9577bf7f9b4a15b9e7020f6ef0ebbba73a44f40486280013cb8d3f"
 
 [expect]
-max_differ = 25
+max_differ = 17
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 120
+max_state_diffs = 96
 absent = [
     "ConsoleCommand extra destroy homing_missile_launcher.entity @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
@@ -185,30 +185,37 @@ absent = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "rpc rpc_changecode extra rpc updateditemcontainer @ lock.code: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/playerioents/commandblock/command.block.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
     "rpc sv_requestfile extra rpc updateditemcontainer @ waterpistol.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/playerioents/commandblock/command.block.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
+    "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/io/electric/switches/gearbox/gearbox.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc moveitem missing rpc cl_updatenearest @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc server_clearmapmarkers extra rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_rear_seats.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
+    "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc requestanimalstats missing update @ calf: -",
+    "rpc rpc_lead missing update @ calf: -",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
+    "ConsoleCommand extra destroy reinforcedwoodshield.entity @ -: PhotoFrame.UnLockSign: CanUnlockSign",
+    "ConsoleCommand extra spawn reinforcedwoodshield.entity @ -: -",
+    "ConsoleCommand missing destroy @ -: -",
+    "rpc sv_requestfile extra destroy reinforcedwoodshield.entity @ scrapframe.xl: -",
+    "rpc sv_requestfile missing destroy @ rustigeegg_g.deployed: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
 ]
 causes = [
     "ConsoleCommand extra console gametip.showtoast_translated @ -: -",
     "ConsoleCommand extra destroy @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
-    "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/io/electric/switches/gearbox/gearbox.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand extra destroy reinforcedwoodshield.entity @ -: PhotoFrame.UnLockSign: CanUnlockSign",
+    "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/io/electric/switches/gearbox/gearbox.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra spawn playerboat_privilege @ -: -",
-    "ConsoleCommand extra spawn reinforcedwoodshield.entity @ -: -",
-    "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
-    "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
     "rpc doimmediatedemolish extra console gametip.showtoast_translated @ crate_underwater_basic: -",
-    "rpc moveitem missing rpc cl_updatenearest @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc requestanimalstats missing update @ calf: -",
-    "rpc rpc_lead missing update @ calf: -",
+    "rpc moveitem missing rpc cl_updatenearest @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_opendoor missing update @ siegetower.drawbridge_01: door RPC #: MaxDistance(#)",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ crate_underwater_basic: -",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ marketterminal: -",
     "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: -",
-    "rpc server_clearmapmarkers extra rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_rear_seats.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc server_clearmapmarkers extra rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_rear_seats.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: -#.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: -",
-    "rpc sv_requestfile extra destroy reinforcedwoodshield.entity @ scrapframe.xl: -",
-    "rpc sv_requestfile missing destroy @ rustigeegg_g.deployed: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
 ]
+accepted = ["differ 24, state≠ 108 (was 23, 108); UpdatedVisibleHolsteredItems invoke runs in the update's frame, not vanilla's invoke frame (no step there); fixed by on_vanilla_frame for all kinds; owner fix-queue [fix-queue16] — let through: differ 24>23"]

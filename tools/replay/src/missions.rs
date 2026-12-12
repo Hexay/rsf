@@ -15,7 +15,7 @@ use crate::plan::{Life, Plan};
 pub fn missions(plan: &Plan, names: &Names) -> Vec<[u64; 3]> {
     let server = plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient);
     for p in server {
-        let Some(Packet::RpcMessage(r)) = &p.packet else { continue };
+        let Some(Packet::RpcMessage(r)) = p.packet()else { continue };
         if names.get(r.name_id) != "client_receivevalidmissionstates" {
             continue;
         }
@@ -40,7 +40,7 @@ pub fn mission_sends(plan: &Plan, life: &Life, names: &Names) -> Vec<(f64, bool)
             .packets
             .iter()
             .filter(|p| p.dir == Direction::ServerToClient)
-            .filter(|p| matches!(&p.packet, Some(Packet::RpcMessage(r)) if names.get(r.name_id) == name))
+            .filter(|p| matches!(p.packet(), Some(Packet::RpcMessage(r)) if names.get(r.name_id) == name))
             .map(|p| p.t)
             .collect()
     };
@@ -59,7 +59,7 @@ pub fn contacts_sends(plan: &Plan, names: &Names) -> Vec<f64> {
     let mut out: Vec<f64> = Vec::new();
     let sends = plan.session.packets.iter().filter(|p| {
         p.dir == Direction::ServerToClient
-            && matches!(&p.packet, Some(Packet::RpcMessage(r)) if names.get(r.name_id) == "client_recievelocalrelationships")
+            && matches!(p.packet(), Some(Packet::RpcMessage(r)) if names.get(r.name_id) == "client_recievelocalrelationships")
     });
     for p in sends {
         let t = plan.session.start + p.t;

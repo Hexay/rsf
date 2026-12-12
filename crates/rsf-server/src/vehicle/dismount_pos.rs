@@ -27,38 +27,58 @@ fn is(world: &World, e: Entity, class: &str) -> bool {
     super::prefab(world, e).is_some_and(|i| i.is(class))
 }
 
-/// port: BaseMountable.VehicleParent — the parent when it is a `BaseVehicle`.
+/// port: BaseMountable.VehicleParent — none when `ignoreVehicleParent`, else the parent when it is
+/// a `BaseVehicle`.
 #[crate::probe::hit]
-fn vehicle_parent(world: &World, e: Entity) -> Option<Entity> {
+pub(super) fn mountable_vehicle_parent(world: &World, e: Entity) -> Option<Entity> {
+    if ignores_vehicle_parent(world, e) {
+        return None;
+    }
     super::parent_of(world, e).filter(|&p| is(world, p, "BaseVehicle"))
 }
 
-/// The mountable whose points decide for `seat`: `BaseMountable.GetDismountPosition` defers to a
-/// vehicle parent that lists it among its mount points and does not leave them to its seats
-/// (`childMountableHandleDismountPoints`); `BaseVehicle`'s then defers up every vehicle parent.
+/// `ignoreVehicleParent`
+pub(super) fn ignores_vehicle_parent(world: &World, e: Entity) -> bool {
+    fields(world, e).ignore_vehicle_parent
+}
+
+/// The mountable whose points decide for `seat`: `BaseMountable.GetDismountPosition` defers to its
+/// `VehicleParent()` when that lists it among `allMountPoints` and does not leave them to its seats
+/// (`childMountableHandleDismountPoints`); `BaseVehicle.GetDismountPosition` defers to its own
+/// `VehicleParent()` (a module's car; none for a root).
 fn points_owner(world: &World, seat: Entity) -> Entity {
-    let mut at = match vehicle_parent(world, seat) {
-        Some(v) if is(world, seat, "BaseVehicle") => v,
-        Some(v) if !fields(world, v).child_handles && is_vehicle_mount_point(world, v, seat) => v,
-        _ => return seat,
-    };
-    for _ in 0..4 {
-        match vehicle_parent(world, at) {
-            Some(v) => at = v,
-            None => break,
+    use super::base_vehicle::vehicle_parent;
+    let mut at = seat;
+    if !is(world, seat, "BaseVehicle") {
+        match vehicle_parent(world, seat) {
+            Some(v) if !fields(world, v).child_handles && is_vehicle_mount_point(world, v, seat) => at = v,
+            _ => return seat,
         }
+    }
+    while let Some(v) = vehicle_parent(world, at) {
+        at = v;
     }
     at
 }
 
-/// port: BaseVehicle.IsVehicleMountPoint — by the seat's prefab among the vehicle's `mountPoints`.
+/// port: BaseVehicle.IsVehicleMountPoint — among `allMountPoints`: the seat's own vehicle lists
+/// its prefab in `mountPoints`, and that vehicle is `vehicle` or one of its child vehicles' (car
+/// modules', `childVehicles`) chain.
 #[crate::probe::hit]
 fn is_vehicle_mount_point(world: &World, vehicle: Entity, seat: Entity) -> bool {
-    let (Some(v), Some(s)) = (super::prefab(world, vehicle), super::prefab(world, seat)) else {
+    let Some(mut owner) = super::parent_of(world, seat) else { return false };
+    let (Some(v), Some(s)) = (super::prefab(world, owner), super::prefab(world, seat)) else {
         return false;
     };
     let path = s.path.to_lowercase();
-    v.fields.vehicle.as_ref().is_some_and(|f| f.mount_points.iter().any(|m| m.prefab == path))
+    if !v.fields.vehicle.as_ref().is_some_and(|f| f.mount_points.iter().any(|m| m.prefab == path)) {
+        return false;
+    }
+    while owner != vehicle {
+        let Some(p) = super::parent_of(world, owner).filter(|_| is(world, owner, "BaseVehicleModule")) else { return false };
+        owner = p;
+    }
+    true
 }
 
 /// `m`'s `dismountPositions` in world space, in prefab order. A gun's hang under its aimed node
@@ -128,7 +148,10 @@ fn failure(world: &mut World, m: Entity, dis: PVec3) -> Option<&'static str> {
     let (ignore, skip_vehicles) = if biofuel {
         (super::parent_of(world, m).and_then(|p| world.get::<Networkable>(p)).map_or(0, |n| owner(n.id)), false)
     } else {
-        (me, !is(world, m, "PlayerBoat"))
+        // TODO(exact): a PlayerBoat's `IgnoreChildEntitiesForDismountClipChecks` (true): rsf-antihack's
+        // dismount test has no child-entity ignore yet.
+        let _ignore_children = super::mountable_port::dismount_ignores_children(world, m);
+        (me, super::mountable_port::dismount_skips_vehicles(world, m))
     };
     let start = dismount_check_start(world, m);
     let cfg = world.get_resource_or_init::<AntiHackConfig>().0.clone();
@@ -184,9 +207,8 @@ pub fn first_point(world: &World, seat: Entity) -> Option<PVec3> {
     points(world, points_owner(world, seat)).first().copied()
 }
 
-/// port: MotorRowboat's `stationaryDismounts` in world space — only while the boat moves at most
+/// MotorRowboat's `stationaryDismounts` in world space — only while the boat moves at most
 /// 4 m/s (its pinned track's velocity; a boat without one is at rest).
-#[crate::probe::hit]
 fn stationary_points(world: &World, m: Entity) -> Vec<PVec3> {
     if !is(world, m, "MotorRowboat") {
         return vec![];
@@ -231,7 +253,7 @@ pub fn get_dismount_position(world: &mut World, seat: Entity, player: Entity) ->
 #[crate::probe::hit]
 fn vehicle_dismount_position(world: &mut World, m: Entity, at: PVec3) -> Option<PVec3> {
     let mut still: Vec<PVec3> = stationary_points(world, m).into_iter().filter(|&p| valid_dismount_position(world, m, p)).collect();
-    still.sort_by(|a, b| (*a - at).length().total_cmp(&(*b - at).length()));
+    still.sort_by(|a, b| crate::math::unity::sqr_magnitude(*a - at).total_cmp(&crate::math::unity::sqr_magnitude(*b - at)));
     if let Some(&p) = still.first() {
         return Some(p);
     }
@@ -239,7 +261,7 @@ fn vehicle_dismount_position(world: &mut World, m: Entity, at: PVec3) -> Option<
     if fields(world, m).closest {
         let tp = at + rsf_antihack::noclip::noclip_offset();
         // Gotcha: .NET's List.Sort is unstable; equal distances may order differently there.
-        pts.sort_by(|a, b| (*a - tp).length_squared().total_cmp(&(*b - tp).length_squared()));
+        pts.sort_by(|a, b| crate::math::unity::sqr_magnitude(*a - tp).total_cmp(&crate::math::unity::sqr_magnitude(*b - tp)));
     }
     pts.into_iter().find(|&p| valid_dismount_position(world, m, p))
 }

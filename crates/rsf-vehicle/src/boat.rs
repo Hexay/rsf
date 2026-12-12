@@ -6,7 +6,7 @@ use crate::env::{Env, is_driver, traced};
 use crate::flags::{ON, RESERVED6};
 use crate::fuel;
 use crate::input::{InputState, button};
-use crate::math::{clamp, clamp01};
+use crate::math::{clamp, inverse_lerp, move_towards};
 use crate::{Kind, Vehicle};
 
 const RESERVED2: i32 = 0x100;
@@ -28,7 +28,7 @@ pub struct Boat {
     pub last_had_driver: f32,
     /// `fuelPerSec`
     pub fuel_per_sec: f32,
-    /// `timeSinceLastUsedFuel`'s zero time (`BoatDecay`'s gate; not ported yet).
+    /// `timeSinceLastUsedFuel`'s zero time (`BoatDecay`'s gate: rsf-server `engine::boat_decay`).
     pub last_used_fuel: f32,
     /// A `Tugboat` (a MotorRowboat with its own fuel RPC, lights and horn).
     pub tug: bool,
@@ -37,20 +37,6 @@ pub struct Boat {
 /// `Tugboat.LightsAreOn` / `Flag_Horn`
 const RESERVED5: i32 = 0x800;
 const RESERVED18: i32 = 0x4000_0000;
-
-/// `Mathf.InverseLerp`
-fn inverse_lerp(a: f32, b: f32, v: f32) -> f32 {
-    if a != b { clamp01(((v as f64 - a as f64) / (b as f64 - a as f64)) as f32) } else { 0.0 }
-}
-
-/// `Mathf.MoveTowards`
-fn move_towards(current: f32, target: f32, max_delta: f32) -> f32 {
-    if (target - current).abs() <= max_delta {
-        return target;
-    }
-    let sign = if target - current >= 0.0 { 1.0 } else { -1.0 };
-    (current as f64 + sign * max_delta as f64) as f32
-}
 
 fn axis(input: &InputState, plus: i32, plus_v: f32, minus: i32, minus_v: f32) -> f32 {
     if input.is_down(plus) {
@@ -114,6 +100,19 @@ fn tug_fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
     })
 }
 
+/// port: MotorRowboat.DisableTransferProtection — a driven boat that is on drops its inputs and
+/// restamps `lastHadDriverTime`; the caller runs the base's after.
+/// TODO(exact): no caller (ours has no Nexus transfers); a check needs a transfer-protected boat
+/// (a Nexus arrival) dumped before and after.
+pub fn disable_transfer_protection(env: &mut dyn Env, v: &mut Vehicle) {
+    traced(env, "MotorRowboat.DisableTransferProtection", Some(v.id), &[], |env| {
+        if crate::env::has_driver(env, v.id) && v.flags & ON != 0 {
+            (v.boat.gas_pedal, v.boat.steering) = (0.0, 0.0);
+            v.boat.last_had_driver = env.time();
+        }
+    })
+}
+
 /// The owner's `EngineOn` (virtual).
 fn engine_on(v: &Vehicle) -> bool {
     if v.kind == Kind::Rhib { rhib_engine_on(v) } else { motor_rowboat_engine_on(v) }
@@ -121,11 +120,13 @@ fn engine_on(v: &Vehicle) -> bool {
 
 /// port: MotorRowboat.EngineOn
 fn motor_rowboat_engine_on(v: &Vehicle) -> bool {
+    rsf_vectors::cover::hit("MotorRowboat.EngineOn");
     v.flags & ON != 0
 }
 
 /// port: RHIB.EngineOn — MotorRowboat's.
 fn rhib_engine_on(v: &Vehicle) -> bool {
+    rsf_vectors::cover::hit("RHIB.EngineOn");
     motor_rowboat_engine_on(v)
 }
 
@@ -219,8 +220,9 @@ pub fn engine_toggle(env: &mut dyn Env, v: &mut Vehicle, wants_on: bool) {
 }
 
 /// port: MotorRowboat.VehicleFixedUpdate (RHIB's gas pedal easing first, then BaseBoat's input
-/// reset) — the steering drift without a driver, `SetFlags`, the fuel burn while on. Transfer
-/// protection and the flipped boat's `DismountAllPlayers` are not ported.
+/// reset, the flipped boat's `DismountAllPlayers`) — the steering drift without a driver, `SetFlags`,
+/// the fuel burn while on. Transfer protection is not ported.
+/// port: RHIB.VehicleFixedUpdate()
 pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
     if v.boat.tug {
         return tug_fixed_update(env, v);
@@ -245,6 +247,10 @@ pub fn rowboat_fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
         // BaseVehicle.VehicleFixedUpdate's own scope
         if let Some(s) = env.stationary(v.id) {
             apply(env, v, &[(RESERVED7, s)]);
+        }
+        // BaseBoat.VehicleFixedUpdate's tail (correction forces and thrust are the engine's)
+        if env.any_mounted(v.id) && is_flipped(env, v.id) {
+            env.dismount_all_players(v.id);
         }
         let since = env.time() - v.boat.last_had_driver;
         if since > 15.0 {

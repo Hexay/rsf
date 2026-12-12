@@ -42,9 +42,6 @@ pub fn global_broadcast(world: &mut World, e: Entity) {
 /// night light every 30 s; the Rigidbody starts falling.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
-    if !super::is(world, e, "SupplyDrop") {
-        return;
-    }
     if !world.contains_resource::<crate::stability::LoadingSave>() {
         flags::set(world, e, SHOW_PARACHUTE, true);
     }

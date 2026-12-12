@@ -25,7 +25,7 @@ pub struct Container {
 /// keeps its save's), the position tick.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
-    if !super::super::super::is(world, e, "CargoShipContainer") || world.get::<Container>(e).is_some() {
+    if world.get::<Container>(e).is_some() {
         return;
     }
     let saved = world.get::<crate::entity::saved::Restored>(e).and_then(|r| r.0.cargo_ship_container.as_deref().map(|c| c.dressing_variant));

@@ -11,6 +11,7 @@ use posed_mesh::{Hull, mesh_candidates};
 
 use crate::layers::Layer;
 use crate::math::physx;
+use crate::math::px_bounds::PxShape;
 use crate::math::{Aabb, Quat, Vec3};
 use crate::mesh::{TriMesh, raycast_physx_sided, sweep_sphere_scene};
 use crate::narrow::cast::{cast_convex, ray_capsule, ray_obb, ray_sphere};
@@ -67,6 +68,8 @@ pub struct Collider {
     pub geom: Geom,
     pub layer: Layer,
     pub owner: Owner,
+    /// The shape as the static pruner bounds it (`ColliderLibrary::part_px_shape`); `None`: `geom`'s AABB.
+    pub px: Option<PxShape>,
 }
 
 /// A query volume for overlaps: a convex core plus a radius.

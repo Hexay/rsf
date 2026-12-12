@@ -1,0 +1,32 @@
+# BaseEntity / BaseCombatEntity / DecayEntity / BaseNetworkable writers on a wooden box (vector probes
+# data/vector-probes/server/core-entity3.toml, `when` prefab "deployable"): health set, healed past max,
+# re-initialized; limitNetworking on and off; flags set locally (one change, one no-op) and through
+# SetFlag's scope users; demolish window started; state reset.
+# Capture: SYSTEM=core-entity3 FRAMES=auto PROBES=data/vector-probes/server/core-entity3.toml PORT=29580
+#   SERVER_DIR=/srv/agents/work/rust-builds/26139947-core-vec TAP_BIN=out/tap-bin/core-vec
+#   VEC_OUT=data/vectors/server/core-entity3 tools/locked.sh vanilla sh tools/vectors-run.sh
+1 env.time 12
+1 ai.think false
+32 rsf.spawn b1 assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab -44 -36
+32 rsf.spawn b2 assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab -40 -36
+40 rsf.call b1 SetHealth 50
+42 rsf.call b1 Heal 20
+44 rsf.call b1 Heal 500
+46 rsf.call b1 InitializeHealth 80 120
+48 rsf.call b1 OnHealthChanged 80 70
+50 rsf.call b1 RestoreCanSave
+52 rsf.call b1 set_limitNetworking true
+54 rsf.call b1 GetSubscribers
+56 rsf.call b1 set_limitNetworking false
+58 rsf.call b1 GetSubscribers
+60 rsf.call b1 SetFlagLocal Busy true
+60 rsf.call b1 SetFlagLocal Busy true
+62 rsf.call b1 SetFlagLocal Busy false
+64 rsf.call b1 HandleFlagsUpdateMode Local
+64 rsf.call b1 HandleFlagsUpdateMode SendNetworkUpdate
+66 rsf.call b1 OnFlagsChanged 0 8
+70 rsf.call b1 RemoveFromTriggers
+72 rsf.call b2 OnParentChanging b1 b1
+74 rsf.call b2 StartBeingDemolishable
+80 rsf.call b2 ResetState
+120 rsf.end

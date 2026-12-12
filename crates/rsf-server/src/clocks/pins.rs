@@ -21,6 +21,26 @@ pub struct Turret {
     pub last_sent: Vec3,
 }
 
+/// A `PersistentObjectWorkQueue`'s `workList` (net ids, 0 = none) and `currentIndex`.
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct FsmOrder {
+    pub at: usize,
+    pub ids: Vec<u64>,
+}
+
+/// A jittered invoke as the window save found it (f32 bits): `at` its due on the handler's curList,
+/// or `initial` while still on addList; its `repeat` and `random`.
+#[derive(Debug, Clone, Copy, Default, Deserialize)]
+pub struct InvokeAt {
+    pub at: Option<u32>,
+    pub initial: Option<u32>,
+    pub repeat: Option<u32>,
+    pub random: Option<u32>,
+    /// NetworkPositionTick's `ticksSinceStopped` and `transform.hasChanged` then.
+    pub stopped: Option<u8>,
+    pub changed: Option<bool>,
+}
+
 /// `TickableNeed` (needValue, NextTick) per need.
 pub type Needs = Vec<(f32, f32)>;
 
@@ -74,6 +94,12 @@ pub struct ClockPins {
     pub herd_state: HashMap<String, VecDeque<Tick>>,
     #[serde(default)]
     pub herd_flag: HashMap<String, VecDeque<Tick>>,
+    /// A livestock attack's `DoDamage` input: the senses' target and its pose then (`livestock::kick`).
+    #[serde(default)]
+    pub herd_blow: HashMap<String, VecDeque<Tick>>,
+    /// The pinned livestock attacks scheduled by `herd_state` entries (`livestock::kick`).
+    #[serde(skip)]
+    pub kicks: crate::livestock::kick::Kicks,
     /// Gen2 animals' FSM state entries, `s0` = the Random state before each
     /// (`animal::brain::restore`; later ones are vanilla's for `replay aicmp` only).
     #[serde(default)]
@@ -81,6 +107,12 @@ pub struct ClockPins {
     /// Gen2 FSMs vanilla's work queue budget left unrun in a frame (`animal::brain::queue`).
     #[serde(default)]
     pub fsm_skip: HashMap<String, VecDeque<Tick>>,
+    /// The window save's work queues by name (`default`, `critter`) (`animal::brain::queue::seed`).
+    #[serde(default)]
+    pub fsm_order: HashMap<String, FsmOrder>,
+    /// The window save's jittered invokes by `<handler>/<net id>/<Type.Method>` (`item_physics::net_position`).
+    #[serde(default)]
+    pub invoke_at: HashMap<String, InvokeAt>,
     /// A livestock animal's save cache built with its pose then (`livestock::save_pose`).
     #[serde(default)]
     pub herd_pose: HashMap<String, VecDeque<Tick>>,
@@ -104,6 +136,9 @@ pub struct ClockPins {
     /// A vehicle's `rigidBody.IsSleeping()` per net id (`on`), mounted or not (`vehicle::track_pins::tapped_sleeping`).
     #[serde(default)]
     pub veh_sleep: HashMap<String, VecDeque<Tick>>,
+    /// `NpcFoodManager.IsFoodImmobile` per net id (`on`): first read, flips, marks (`animal::brain::detect`).
+    #[serde(default)]
+    pub food_immobile: HashMap<String, VecDeque<Tick>>,
     /// Key "0": `Time.fixedTime` (`dt` bits) at each marker, `tt` = Time.time (tools/tap FixedGridTap.cs).
     #[serde(default)]
     pub fixed: HashMap<String, VecDeque<Tick>>,
@@ -134,6 +169,10 @@ pub struct ClockPins {
     pub set_seen: HashMap<String, VecDeque<Tick>>,
     #[serde(default)]
     pub save_seen: HashMap<String, VecDeque<Tick>>,
+    /// Per SteamID at each marker: `lastPlayerVisibility` as (other SteamID, `Time.time` bits)
+    /// `pairs` (`occlusion::seed`).
+    #[serde(default)]
+    pub occl_seen: HashMap<String, VecDeque<Tick>>,
     /// `BasePlayer.Save`'s `timeUntilLoadingExpires` per net id, and by SteamID like `save_rt_user`
     /// (`save_clock::loading_read`).
     #[serde(default)]
@@ -162,6 +201,10 @@ pub struct ClockPins {
     /// Each `frames` run as [its first index in `frames`, its first frame's `Time.time` bits].
     #[serde(default)]
     pub frame_runs: Vec<[u32; 2]>,
+    /// Per `frame_runs` entry, seconds added to its first frame's `Time.time`: vanilla's clock under
+    /// that f32 (replay `clock_ticks::run_shift`). Absent (older pins): 0.
+    #[serde(default)]
+    pub frame_run_shift: Vec<f64>,
     /// Vanilla's `Time.time` at the pins' clock origin: frames run on the pins' clock, as packets.
     #[serde(default)]
     pub frame_origin: Option<f64>,
@@ -171,6 +214,16 @@ pub struct ClockPins {
     /// The same as (send time on the pins' clock, value), for captures without `frames`.
     #[serde(default)]
     pub tod_t: Vec<(f64, i64)>,
+    /// ToD steps between one player's consecutive probed inventory ticks: (frame, frame, steps),
+    /// indices in `frames` (`tod_phase`).
+    #[serde(default)]
+    pub tod_steps: Vec<(u32, u32, i32)>,
+    /// EnvSync's networked `engineTime` by its snapshot's `time` (f32 bits) (`entity::save`).
+    #[serde(default)]
+    pub engine_times: Vec<(u32, u32)>,
+    /// Vanilla's realtime − `Time.time` from each `Time.time` (f32 bits) on (`sim::real_time`).
+    #[serde(default)]
+    pub rt_steps: Vec<(u32, f32)>,
     /// Each disk save's `TOD_Time.timeFraction` (f32 bits) with the `dateTime` it saved (ClockTap `tod_frac`).
     #[serde(default)]
     pub tod_frac: Vec<(u32, i64)>,
@@ -180,6 +233,14 @@ pub struct ClockPins {
     /// Each tag's `SpawnLoot` on the pins' clock (`loot::refresh::draw_scope`).
     #[serde(default)]
     pub draw_tag_times: HashMap<String, f64>,
+    /// At the window's start mark, per net id: (`conditionUnsentHealth` bits, unsaved;
+    /// `DecayStarted`, saved: a cross-check) (tools/replay clock_ticks/livestock.rs).
+    #[serde(default)]
+    pub livestock_cond: HashMap<u64, (u32, bool)>,
+    /// At the window's start mark, `OvergrazedArea.GrazedCells` (static, unsaved) in enumeration
+    /// order: (cell [x, z], Count, LastGrazed's Time.time bits) (tools/replay clock_ticks/graze.rs).
+    #[serde(default)]
+    pub overgraze_cell: Vec<([i32; 2], i32, u32)>,
     #[serde(skip)]
     pub turrets: HashMap<u64, Turret>,
     #[serde(skip)]
@@ -189,6 +250,8 @@ pub struct ClockPins {
     pub grace: HashMap<u64, f32>,
     #[serde(skip)]
     pub animals: HashMap<u64, Needs>,
+    #[serde(skip)]
+    pub conditions: HashMap<u64, crate::livestock::condition::Condition>,
     /// `NPCVendingMachine.timeToNextSalesUpdate` per net id.
     #[serde(skip)]
     pub sales: HashMap<u64, f32>,

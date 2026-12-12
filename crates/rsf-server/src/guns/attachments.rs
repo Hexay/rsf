@@ -3,9 +3,9 @@
 
 use bevy_ecs::prelude::*;
 
-use crate::base::flags::{ON, RESERVED4, RESERVED5};
+use crate::base::flags::ON;
 use crate::entity::held::Held;
-use crate::entity::{NetIndex, NetworkDirty, Networkable};
+use crate::entity::{NetIndex, Networkable};
 use crate::truth::Prefabs;
 use crate::truth::weapon::ModFields;
 
@@ -25,11 +25,10 @@ fn flags(world: &World, e: Entity) -> i32 {
 /// port: BaseProjectile.ShouldLightsBeOn
 #[crate::probe::hit]
 fn should_lights_be_on(world: &World, gun: Entity) -> bool {
-    let f = flags(world, gun);
-    if f & RESERVED5 == 0 {
+    if !crate::entity::held_port::lights_on(world, gun) {
         return false;
     }
-    if f & RESERVED4 != 0 {
+    if crate::entity::held_port::is_deployed(world, gun) {
         return true;
     }
     let parent = world.get::<Held>(gun).and_then(|h| h.owner).and_then(|o| world.resource::<NetIndex>().0.get(&o).copied());
@@ -46,7 +45,7 @@ pub fn update_attachments_state(world: &mut World, gun: Entity) {
         let f = if on { h.flags | ON } else { h.flags & !ON };
         if f != h.flags {
             h.flags = f;
-            world.entity_mut(e).insert(NetworkDirty);
+            crate::entity::network::send_network_update(world, e);
         }
     }
 }
@@ -65,4 +64,10 @@ pub fn sight_aim_cone(world: &mut World, gun: Entity) -> (f32, f32) {
         }
     }
     (scale, offset)
+}
+
+/// port: BaseProjectile.IsSilenced — a silencer child that isn't Broken.
+#[crate::probe::hit]
+pub fn is_silenced(world: &mut World, gun: Entity) -> bool {
+    mods(world, gun).into_iter().any(|(e, m)| m.is_silencer && flags(world, e) & crate::base::flags::BROKEN == 0)
 }

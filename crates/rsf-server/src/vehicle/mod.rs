@@ -1,17 +1,36 @@
 //! Vehicles and siege weapons (`BaseVehicle`, `BaseMountable`) without rigidbody physics: the
 //! `UpdateClients` RPCs on their cadence, seats, and a replay's collisions (docs/server/VEHICLES.md).
 
+pub mod attached_modules;
 pub mod ballista;
 pub mod balloon_equip;
 pub mod balloon_ground;
 pub mod base_vehicle;
 pub mod boat_load;
+pub mod car_body_detach;
+pub mod car_body_live;
+#[cfg(feature = "physx")]
+pub mod bike_px;
+#[cfg(feature = "physx")]
+pub mod car_px;
+#[cfg(feature = "physx")]
+mod car_px_env;
+mod car_body_vector;
+pub mod car_live;
+pub mod car_sync;
 pub mod car_damage;
+mod car_damage_vector;
+pub mod vehicle_hurt;
+pub(crate) mod car_pose_vector;
 pub mod catapult;
 pub mod climb;
 pub mod clipping;
+pub mod collision_damage;
 pub mod comfort;
 pub mod conditionals;
+pub mod crane_colliders;
+pub mod crane_params;
+pub(crate) mod crude_explosion;
 pub mod death;
 pub mod dismount;
 pub mod dismount_pos;
@@ -22,7 +41,12 @@ pub mod heli_damage;
 pub mod horse_inventory;
 pub mod hurt;
 pub mod hurt_contents;
+pub mod hurt_ex;
+mod hurt_ex_fields;
+pub mod hurt_ex_tick;
+pub mod trigger_mount;
 mod hurt_pins;
+pub mod hurt_tick;
 mod hurt_volume;
 pub mod keycode;
 pub mod loot;
@@ -31,6 +55,7 @@ pub mod modular_car;
 pub mod modular_load;
 pub mod modular_preset;
 pub mod mount;
+pub mod mountable_port;
 mod mount_anchor;
 mod mount_sync;
 pub mod mounted_weapon;
@@ -38,6 +63,7 @@ pub mod npc_mount;
 pub mod parachute;
 pub mod pins;
 pub mod push;
+pub mod ragdoll;
 mod push_rules;
 pub mod ram_attack;
 mod seats;
@@ -51,6 +77,7 @@ pub mod spawned;
 pub mod track;
 pub mod track_pins;
 pub mod track_sends;
+mod velocity_vector;
 pub mod update;
 pub mod vine;
 pub mod waterwheel;
@@ -60,7 +87,6 @@ use rsf_net::RpcMessage;
 
 use crate::entity::{Networkable, net_cached::with_query, rpc_server::RpcError, save::SaveInfo};
 use crate::rand::UnityRandom;
-use crate::sim::SimTime;
 use crate::truth::{PrefabInfo, Prefabs};
 
 pub use self::{base_vehicle::get_driver as driver, mount::Mounted, seats::{from_mounted, has_driver, is_driver_seat, seats_of, swap}};
@@ -131,6 +157,18 @@ pub struct Vehicle {
     lockstep: bool,
     /// Its `TriggerSafeZone` contacts (`world::safe_zone_trigger`).
     pub safe_zones: crate::world::safe_zone_trigger::Contacts,
+    /// A boat's `lastDriftCheckStatus` once a check set one (`shore_drift`); kept here so the
+    /// first check inserts no component (an archetype move reorders queries).
+    pub drift_status: Option<String>,
+    /// A boat's `shoreDriftTimer` as the invoke clock's time it read 0 (`shore_drift`), here for the same reason.
+    pub shore_drift_zero: f32,
+    /// A `VehicleModuleStorage`'s `lastExplosionSpawned`: the Time.time it was zeroed at
+    /// (`crude_explosion`), here for the same reason.
+    pub last_explosion_spawned: f32,
+    /// A magnet crane's Fixed-mode Animator steps since spawn (`crane_colliders`), here for the same reason.
+    pub animator_steps: u32,
+    /// A train engine's `EngineDamageOverTime.recentDamage` (time, amount), here for the same reason.
+    pub engine_damage: Vec<(f32, f32)>,
 }
 
 /// Types the runtime networks but whose movement is not simulated or pinned (AI-driven).
@@ -155,27 +193,32 @@ pub fn server_init(world: &mut World, e: Entity) {
     parachute::server_init(world, e);
     engine::turret::server_init(world, e);
     engine::rockets::server_init(world, e);
+    crane_params::server_init(world, e);
     let Some(info) = world.resource::<Prefabs>().get(net.prefab_id) else { return };
     let rowboat = info.is("MotorRowboat");
-    let fresh_boat = info.is("BaseBoat") && world.get::<crate::entity::saved::Restored>(e).is_none();
+    let boat = info.is("BaseBoat");
+    #[cfg(feature = "physx")]
+    let sub = info.is("BaseSubmarine");
     if info.is("BaseVehicle") {
         let kind = Kind::of(info);
-        let now = world.resource::<SimTime>().seconds();
+        let now = crate::determinism::start::time(world);
         let jitter = UnityRandom::init_state(net.id.0 as i32);
-        world.entity_mut(e).insert(Vehicle { kind, next_update: now, jitter, lockstep: false, safe_zones: Default::default() });
+        world.entity_mut(e).insert(Vehicle { kind, next_update: now, jitter, lockstep: false, safe_zones: Default::default(), drift_status: None, shore_drift_zero: 0.0, last_explosion_spawned: 0.0, animator_steps: 0, engine_damage: Vec::new() });
         if kind == Kind::PlayerHelicopter {
             update::heli_server_init(world, e);
+        }
+        if kind == Kind::Submarine {
+            update::sub_server_init(world, e);
         }
         if kind == Kind::Horse {
             engine::horse::server_init(world, e);
         }
     }
-    if fresh_boat {
+    if boat {
         shore_drift::server_init(world, e);
     }
     if rowboat {
-        // port: MotorRowboat.ServerInit's InvokeRandomized(BoatDecay, Random.Range(30, 60), …): the draw
-        crate::rand::unpinned_range(world, "MotorRowboat.ServerInit", 30.0, 60.0);
+        engine::boat_decay::server_init(world);
     }
     ballista::server_init(world, e);
     balloon_ground::server_init(world, e);
@@ -184,12 +227,16 @@ pub fn server_init(world: &mut World, e: Entity) {
     vine::server_init(world, e);
     // Any rigid body, not only vehicles (hackable crates settle too).
     track::claim_fresh(world, e);
+    #[cfg(feature = "physx")]
+    if boat || sub {
+        crate::item_physics::physx::boat::server_init(world, e);
+    }
 }
 
 /// Per frame (Inbound): due `UpdateClients` invokes (a replay's pinned runs in place of a pinned
 /// vehicle's schedule: `track::UpdatePins`) in net id order, then the replay's pinned collisions.
 pub fn frame(world: &mut World) {
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::determinism::start::time(world);
     let mut due: Vec<(u64, Entity, Option<usize>)> =
         with_query::<(Entity, &Networkable, &Vehicle), Without<track::UpdatePins>, _>(world, |q, world| {
             q.iter(world)
@@ -215,11 +262,11 @@ pub fn frame(world: &mut World) {
     engine::rockets::poll(world);
     track::frame(world);
     track_pins::apply_stationary(world);
+    ragdoll::frame(world);
     vine::frame(world);
     mount::sync(world);
     siege::frame(world);
     catapult::frame(world);
-    ram_attack::frame(world);
     ballista::frame(world);
     death::frame(world);
     pins::frame(world);
@@ -262,7 +309,10 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut rsf_proto::gener
     mlrs::save::save(world, e, msg);
     vine::save(world, e, msg);
     engine::save(world, e, msg);
+    boat_load::save(world, e, msg);
     balloon_equip::save(world, e, msg);
+    crane_params::save(world, e, info, msg);
+    ragdoll::save(world, e, info, msg);
 }
 
 /// port: BasePlayer.OnReceiveTick's `GetMounted().PlayerServerInput(serverInput, this)` — each override.

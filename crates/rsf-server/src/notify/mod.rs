@@ -8,8 +8,12 @@ pub mod contacts_rpc;
 pub mod contacts_save;
 mod contacts_seen;
 pub mod gesture;
+pub mod mission_instance_port;
+pub mod mission_point_port;
+pub mod mission_provider_port;
 pub mod missions;
 pub mod pins;
+pub mod relationship_port;
 
 use bevy_ecs::prelude::*;
 use rsf_net::RpcMessage;
@@ -30,7 +34,7 @@ pub fn on_player_rpc(world: &mut World, player: Entity, msg: &RpcMessage) -> boo
 }
 
 /// `entity.ClientRPC(RpcTarget.Player(name, player), args)`: to `player`'s connection, if any.
-fn rpc_to_player(world: &mut World, entity: Entity, player: Entity, name: &str, args: Vec<u8>) {
+pub(crate) fn rpc_to_player(world: &mut World, entity: Entity, player: Entity, name: &str, args: Vec<u8>) {
     let (Some(conn), Some(id)) = (
         world.get::<Player>(player).and_then(|p| p.owner),
         world.get::<Networkable>(entity).map(|n| n.id),

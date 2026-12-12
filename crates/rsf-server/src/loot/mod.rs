@@ -16,9 +16,14 @@ mod inventory_fields;
 pub mod nested;
 pub mod panel;
 pub mod pickup;
+pub mod player_loot;
 mod place;
 pub mod refresh;
 pub mod refresh_clock;
+pub mod dropped_container;
+pub mod loot_container;
+pub mod storage_container;
+pub mod storage_save;
 mod refresh_vector;
 mod scrap;
 pub mod swap;
@@ -164,9 +169,9 @@ pub(super) fn spawn_into(world: &mut World, spawn: &LootSpawn, c: &mut ItemConta
     }
     for ri in &spawn.items {
         let mut n = if ri.max_amount > ri.amount {
-            rand::range_as(world, SPAWN_INTO, "ItemAmountRanged.GetAmount", ri.amount, ri.max_amount) as i32
+            crate::math::cast::f32_i32(rand::range_as(world, SPAWN_INTO, "ItemAmountRanged.GetAmount", ri.amount, ri.max_amount))
         } else {
-            ri.amount as i32
+            crate::math::cast::f32_i32(ri.amount)
         };
         let Some(stack) = world
             .resource::<ItemDefinitions>()
@@ -237,7 +242,7 @@ pub fn on_died(world: &mut World, e: Entity, _initiator: Option<Entity>) {
     drop_items(world, e);
 }
 
-/// port: StorageContainer.DropItems — a `LootContainer` (`ShouldDropItemsIndividually`) or a
+/// port: StorageContainer.DropItems(IItemContainerEntity,BaseEntity) — a `LootContainer` (`ShouldDropItemsIndividually`) or a
 /// single item (not `dropFloats`) goes through DropUtil.DropItems (`server.dropitems`,
 /// OnContainerDropItems): each item
 /// at the drop position (+1 m, ±0.25 m), falling from rest (the throw's draws are not made); else

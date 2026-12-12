@@ -50,19 +50,35 @@ fn set_pose(world: &mut World, e: Entity, p: Pose) {
     }
 }
 
+/// The prefab's `rcControls` (`RemoteControllableControls` flags, dumped as their names); 0 without one.
+pub fn rc_controls(world: &World, e: Entity) -> i32 {
+    let Some(names) = ctx::prefab(world, e).and_then(|p| p.io.as_ref()?.get("rcControls")?.as_str().map(str::to_owned)) else { return 0 };
+    names.split(", ").map(|n| match n {
+        "Movement" => 1,
+        "Mouse" => 2,
+        "SprintAndDuck" => 4,
+        "Fire" => 8,
+        "Reload" => 0x10,
+        "Crosshair" => 0x20,
+        _ => 0,
+    }).fold(0, |a, b| a | b)
+}
+
 /// ServerInit: `timeSinceLastServerTick = 0`, the transforms at the prefab's identity; queued
 /// unless `skipMoveUpdate` (`rcControls` None: the fixed cameras never tick, never lock).
 pub fn server_init(world: &mut World, e: Entity) {
-    let controls = ctx::prefab(world, e).and_then(|p| p.io.as_ref()?.get("rcControls")?.as_str().map(|s| s != "None"));
-    if world.get::<Camera>(e).is_some() && controls == Some(true) {
+    if world.get::<Camera>(e).is_some() && !crate::emit::live::rc::skip_move_update(world, e) {
         let last = crate::autoturret::realtime(world);
         set_pose(world, e, Pose { yaw: Quat::IDENTITY, pitch: Quat::IDENTITY, last });
     }
 }
 
 fn ticking(world: &mut World) -> Vec<Entity> {
-    let Some(mut q) = world.try_query::<(Entity, &Camera)>() else { return Vec::new() };
-    q.iter(world).filter(|(_, c)| c.tick.is_some()).map(|(e, _)| e).collect()
+    // registering `Camera` here would renumber later components (try_query never registers)
+    if world.component_id::<Camera>().is_none() {
+        return Vec::new();
+    }
+    crate::entity::net_cached::with_query::<(Entity, &Camera), (), _>(world, |q, world| q.iter(world).filter(|(_, c)| c.tick.is_some()).map(|(e, _)| e).collect())
 }
 
 /// PostServerLoad's `UpdateRotation(10000)`: the transforms snap to the aim.

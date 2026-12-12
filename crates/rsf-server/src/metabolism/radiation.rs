@@ -1,9 +1,10 @@
-//! The monuments' `TriggerRadiation` volumes placed in this world (truth radiation.json ×
+//! The monuments' `TriggerRadiation` volumes placed in this world (truth radiation.<size>.<seed>.json ×
 //! the map's prefab records) and `BaseEntity.radiationLevel` over them. A trigger's contents
 //! are not tracked: outside its collider the dose formula is 0 already.
 
 use bevy_ecs::prelude::*;
-use rsf_physics::math::unity::euler;
+use crate::math::cast::MonoClamp;
+use crate::math::unity::builtins::euler3 as euler;
 use rsf_physics::{Quat, Vec3 as PVec3, v3};
 
 use crate::entity::Transform;
@@ -53,12 +54,14 @@ fn scale(a: PVec3, b: PVec3) -> PVec3 {
     v3(a.x * b.x, a.y * b.y, a.z * b.z)
 }
 
-/// Reads `<rsf.truth>/radiation.json` (optional: without it no monument irradiates) and
+/// Reads the world's `<rsf.truth>/radiation.<size>.<seed>.json` (`per_world::require`) and
 /// [`install`]s its volumes.
 pub fn load(world: &mut World) {
-    let path = world.resource::<crate::config::ServerConfig>().truth.join("radiation.json");
+    let Some(path) = crate::truth::per_world::require(world, "radiation") else {
+        return tracing::warn!("radiation: no truth dump — no radiation zones");
+    };
     let Ok(text) = std::fs::read_to_string(&path) else {
-        return tracing::warn!("radiation: {} missing — no radiation zones", path.display());
+        return tracing::warn!("radiation: {} unreadable — no radiation zones", path.display());
     };
     match serde_json::from_str(&text) {
         Ok(v) => {
@@ -161,7 +164,7 @@ fn box_fraction(z: &Zone, center: [f32; 3], size: [f32; 3], position: PVec3) -> 
     let (d, e) = box_axes(z, center, size, position);
     let inner: [f32; 3] = match z.v.per_axis {
         Some(f) => std::array::from_fn(|i| (e[i] - f[i]).max(0.0)),
-        None => e.map(|x| x * (1.0 - z.v.falloff.clamp(0.01, 1.0))),
+        None => e.map(|x| x * (1.0 - z.v.falloff.mono_clamp(0.01, 1.0))),
     };
     if (0..3).all(|i| d[i] <= inner[i]) {
         return 1.0;
@@ -173,13 +176,13 @@ fn box_fraction(z: &Zone, center: [f32; 3], size: [f32; 3], position: PVec3) -> 
     axis(0).min(axis(1).min(axis(2)))
 }
 
-/// port: TriggerRadiation.GetRadiationForPosition — TODO `IgnoreAboveGroundPlayers` (no
-/// `IsUnderground` here: every player counts as above ground).
+/// port: TriggerRadiation.GetRadiationForPosition — `for_entity`'s `IsUnderground` only when the
+/// height check passes and `IgnoreAboveGroundPlayers` is set (its 5 s cache refreshes on reads).
 #[crate::probe::hit]
-pub fn radiation_for_position(world: &World, z: &Zone, position: PVec3, protection: f32) -> f32 {
+pub fn radiation_for_position(world: &World, z: &Zone, position: PVec3, protection: f32, for_entity: Entity) -> f32 {
     let v = &z.v;
     if v.min_local_height.is_some_and(|h| scale_inv(z.rotation.rotate_inv(position - z.position), z.lossy_scale).y < h)
-        || v.ignore_above_ground
+        || (v.ignore_above_ground && !crate::entity::underground::is_underground(world, for_entity, true))
     {
         return 0.0;
     }
@@ -189,7 +192,7 @@ pub fn radiation_for_position(world: &World, z: &Zone, position: PVec3, protecti
     let fraction = match v.shape {
         Shape::Sphere(r) => {
             let d = if v.increase_near_center { distance(z.position, position) } else { 0.0 };
-            inverse_lerp(r, r * (1.0 - v.falloff.clamp(0.01, 1.0)), d)
+            inverse_lerp(r, r * (1.0 - v.falloff.mono_clamp(0.01, 1.0)), d)
         }
         Shape::Box { center, size } => box_fraction(z, center, size, position),
     };
@@ -198,7 +201,7 @@ pub fn radiation_for_position(world: &World, z: &Zone, position: PVec3, protecti
     } else if v.scale_by_armor {
         v.amount * (1.0 - clamp01(protection / (MAX_EXPOSURE_PROTECTION * 100.0)))
     } else {
-        (v.amount - protection).clamp(0.0, v.amount)
+        (v.amount - protection).mono_clamp(0.0, v.amount)
     };
     dose * fraction
 }
@@ -212,7 +215,7 @@ fn scale_inv(a: PVec3, s: PVec3) -> PVec3 {
 #[crate::probe::hit]
 pub fn radiation_protection(world: &World, player: Entity) -> f32 {
     let p = crate::combat::protection::base_protection(world, player);
-    p[RADIATION_EXPOSURE].clamp(-1.0, MAX_EXPOSURE_PROTECTION) * 100.0
+    p[RADIATION_EXPOSURE].mono_clamp(-1.0, MAX_EXPOSURE_PROTECTION) * 100.0
 }
 
 /// port: BaseEntity.radiationLevel — the strongest dose among the zones at its world position.
@@ -227,7 +230,7 @@ pub fn radiation_level(world: &World, e: Entity) -> f32 {
         return 0.0;
     }
     let protection = radiation_protection(world, e);
-    near.into_iter().map(|z| radiation_for_position(world, z, pos, protection)).fold(0.0, f32::max)
+    near.into_iter().map(|z| radiation_for_position(world, z, pos, protection, e)).fold(0.0, f32::max)
 }
 
 /// A bound on how far from its position a zone doses.

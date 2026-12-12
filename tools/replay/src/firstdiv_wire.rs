@@ -1,7 +1,7 @@
 //! firstdiv's `wire` stream: per connection, the server→client messages in send order, vanilla's
 //! `tap.jsonl` (window slice) or A's `ours.jsonl` against B's `ours.jsonl`. A connection parts at the
 //! first message whose type differs (order) or whose send time, relative to the first message's
-//! offset, moves by more than `--wire-tol` seconds (timing). See docs/net/REPLAY.md § First divergence.
+//! offset, moves by more than `--wire-tol` seconds (timing). See docs/net/replay/STREAMS.md § First divergence.
 
 use std::collections::BTreeMap;
 use std::io::BufRead;
@@ -28,14 +28,16 @@ pub struct Msg {
 }
 
 /// S2C messages per connection with `t` in `[from, to]`, times relative to `origin`.
-fn sends(p: &Path, (origin, from, to): (f64, f64, f64)) -> Result<BTreeMap<u64, Vec<Msg>>, String> {
+/// `clock` puts a raw tap's wall stamps on the window's warped clock (crate::warp); identity for ours.
+fn sends(p: &Path, (origin, from, to): (f64, f64, f64), clock: &dyn Fn(f64) -> f64) -> Result<BTreeMap<u64, Vec<Msg>>, String> {
     let f = std::fs::File::open(p).map_err(|e| format!("{}: {e}", p.display()))?;
     let mut out: BTreeMap<u64, Vec<Msg>> = BTreeMap::new();
     for line in std::io::BufReader::new(f).lines() {
         let line = line.map_err(|e| format!("{}: {e}", p.display()))?;
         let Ok(l) = serde_json::from_str::<Line>(&line) else { continue };
-        if l.dir == "out" && l.t >= from && l.t <= to {
-            out.entry(l.conn).or_default().push(Msg { t: l.t - origin, ty: l.ty });
+        let t = clock(l.t);
+        if l.dir == "out" && t >= from && t <= to {
+            out.entry(l.conn).or_default().push(Msg { t: t - origin, ty: l.ty });
         }
     }
     Ok(out)
@@ -96,7 +98,8 @@ pub fn stream(c: &Ctx) -> Result<Result<Vec<First>, String>, String> {
             (c.a.join("ours.jsonl"), None, (0.0, f64::MIN, f64::MAX), 0.0)
         }
     };
-    let (va, vb) = (sends(&a_file, a_span)?, sends(&ours, (b_origin, f64::MIN, f64::MAX))?);
+    let warp = if matches!(c.mode, Mode::Window) { crate::warp::Warp::of_capture(&a_file)? } else { crate::warp::Warp::default() };
+    let (va, vb) = (sends(&a_file, a_span, &|t| warp.at(t))?, sends(&ours, (b_origin, f64::MIN, f64::MAX), &|t| t)?);
     let pairs = pairs.unwrap_or_else(|| va.keys().filter(|k| vb.contains_key(k)).map(|&k| (k, k)).collect());
     let frames = crate::randdiff::load(&c.b.join("randlog.jsonl")).ok();
     let frame_at = |t: f64| {

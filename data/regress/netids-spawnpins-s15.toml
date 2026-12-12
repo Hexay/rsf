@@ -23,11 +23,11 @@ console = false
 "window.sav" = "e9393a14add8b683e013598d21c72eb8e06c49a514be9341df9bb7bac81f9a49"
 
 [expect]
-max_differ = 16
+max_differ = 14
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 345
-max_state_diffs = 136
+max_state_diffs = 131
 absent = [
     "rpc clentitythrow missing update @ chainsaw.entity: -",
     "rpc milkcow missing update @ cow: DoDemolish rejected: CanDemolish",
@@ -86,6 +86,8 @@ absent = [
     "rpc rpc_openloot missing rpc updateditemcontainer @ small_fuel_generator.deployed: DoDemolish rejected: CanDemolish",
     "rpc rpc_takelock missing destroy lock.code.a.pilot @ lock.code.a.pilot: -",
     "rpc server_requestopenpanel missing console gametip.showtoast_translated @ command.block.deployed: -",
+    "rpc requestanimalstats extra update @ calfmale: -",
+    "rpc rpc_lead extra update @ calfmale: -",
 ]
 causes = [
     "ConsoleCommand missing destroy smallcandleset @ -: -",
@@ -93,9 +95,7 @@ causes = [
     "ConsoleCommand missing rpc forceresetrotation @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
     "rpc onprojectileupdate missing rpc forceresetrotation @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc requestanimalstats extra update @ calfmale: -",
     "rpc rpc_changecode missing rpc updateditemcontainer @ lock.code: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc rpc_lead extra update @ calfmale: -",
     "rpc rpc_pickupstart missing rpc rpc_triggeralarm @ simplechicken.entity: -",
     "rpc rpc_wantsdismount missing rpc updateditemcontainer @ drumkit.deployed: AntiHack ReloadHack: T-#.#s (paintballgun.entity)",
     "rpc rpc_wantsmount missing rpc forcepositionto @ minicopter.entity: RPC_WantsMount: not mounted in the recording [user #]",

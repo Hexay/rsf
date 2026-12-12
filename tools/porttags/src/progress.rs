@@ -1,11 +1,11 @@
 //! `porttags progress`: how much of what vanilla calls (the census) a branch's `/// port:` tags
 //! cover, step by step over its first-parent history, which merges moved it, and what is left per
-//! system (docs/net/REPLAY.md § Port progress).
+//! system, split into covered and verified (verified.rs; docs/net/replay/REGRESS.md § Port progress).
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::vectors::Called;
-use crate::{diff, tagline, vectors};
+use crate::{census, coverage, diff, shared, tagline, vectors, verified};
 
 pub struct Opts<'a> {
     pub rev: &'a str,
@@ -14,6 +14,10 @@ pub struct Opts<'a> {
     pub step_h: u64,
     pub merges: bool,
     pub top: usize,
+    /// Only the per-system table, at `rev`.
+    pub systems: bool,
+    /// `--coverage`; `None` = the rev's merge wave (coverage.rs).
+    pub coverage: Option<&'a str>,
 }
 
 struct Commit {
@@ -28,38 +32,93 @@ pub fn progress(o: &Opts) -> Result<u8, String> {
         return Err("no out/census/<build>.json: run `rsre census` (tools/rsre/README.md § census)".into());
     }
     let total: u64 = census.values().map(|c| c.calls).sum();
+    println!("census: {} called methods, {} calls", census.len(), total);
+    let unobs = census::unobservable()?;
+    if o.systems {
+        let tags = tags_at(o.rev)?;
+        let (covered, ver) = proof(&tags, &census, o.rev, Some(o.coverage))?;
+        println!("{}: covered {}, verified {} ({:.1}%)", o.rev, covered.len(), ver.len(), pct(ver.len(), census.len()));
+        println!("{}", census::summary(&unobs, &census, &covered));
+        verified::print_systems(&verified::systems(&census, &covered, &ver, &unobs), usize::MAX);
+        return Ok(0);
+    }
     let log = diff::git(&["log", "--first-parent", "--format=%H %ct %s", &format!("--since={}", o.since), o.rev])?;
     let commits: Vec<Commit> = log.lines().rev().filter_map(parse_commit).collect();
     let Some(first) = commits.first() else { return Err(format!("no commits on {} since {}", o.rev, o.since)) };
 
     let mut prev = called(&tags_at(&format!("{}^1", first.sha))?, &census);
-    println!("census: {} called methods, {} calls", census.len(), total);
-    println!("{:<11}  {:>6}  {:>16}  {:>8}  {:>7}  merges", "until (UTC)", "tags", "called covered", "weighted", "+called");
+    let weighted = |s: &BTreeSet<&String>| pct_w(s.iter().map(|t| census[*t].calls).sum(), total);
+    println!(
+        "{:<11}  {:>6}  {:>16}  {:>8}  {:>15}  {:>8}  {:>11}  {:>7}  merges",
+        "until (UTC)", "tags", "called covered", "weighted", "verified", "w.verif", "TODO(exact)", "+called"
+    );
     let step = o.step_h.max(1) * 3600;
-    let mut last_tags = BTreeSet::new();
-    for bucket in commits.chunk_by(|a, b| a.time / step == b.time / step) {
+    let buckets: Vec<&[Commit]> = commits.chunk_by(|a, b| a.time / step == b.time / step).collect();
+    let (mut last_covered, mut last_ver) = (BTreeSet::new(), BTreeSet::new());
+    for (i, bucket) in buckets.iter().enumerate() {
         let tip = &bucket[bucket.len() - 1];
+        let last = i + 1 == buckets.len();
         let tags = tags_at(&tip.sha)?;
-        let now = called(&tags, &census);
-        let weight: u64 = now.iter().map(|t| census[*t].calls).sum();
+        let (now, ver) = proof(&tags, &census, &tip.sha, last.then_some(o.coverage))?;
         println!(
-            "{:<11}  {:>6}  {:>6} {:>8.1}%  {:>7.2}%  {:>7}  {}",
+            "{:<11}  {:>6}  {:>6} {:>8.1}%  {:>7.2}%  {:>6} {:>6.1}%{}  {:>7.2}%  {:>11}  {:>7}  {}",
             utc((tip.time / step + 1) * step),
             tags.len(),
             now.len(),
-            100.0 * now.len() as f64 / census.len() as f64,
-            100.0 * weight as f64 / total as f64,
+            pct(now.len(), census.len()),
+            weighted(&now),
+            ver.len(),
+            pct(ver.len(), census.len()),
+            if last { "*" } else { " " },
+            weighted(&ver),
+            verified::todo_exact_at(&tip.sha)?,
             now.difference(&prev).count(),
             bucket.iter().filter(|c| branch(&c.subject).is_some()).count(),
         );
-        prev = now;
-        last_tags = tags;
+        prev = now.clone();
+        if last {
+            (last_covered, last_ver) = (now, ver);
+        }
     }
+    println!("* verified: vectors at the rev; the last row also counts the coverage run named above, except shared fns' tags");
     if o.merges {
         merge_yield(&commits, &census)?;
     }
-    remaining(&last_tags, &census, o.top);
+    println!("{}", census::summary(&unobs, &census, &last_covered));
+    verified::print_systems(&verified::systems(&census, &last_covered, &last_ver, &unobs), o.top);
     Ok(0)
+}
+
+/// Covered called methods at `rev` and the verified ones; `Some(coverage)` adds that run's hits
+/// (coverage.rs) except those of shared fns' tags (shared.rs) and prints what they would have added.
+pub fn proof<'a>(
+    tags: &BTreeSet<String>,
+    census: &'a BTreeMap<String, Called>,
+    rev: &str,
+    coverage: Option<Option<&str>>,
+) -> Result<(BTreeSet<&'a String>, BTreeSet<&'a String>), String> {
+    let vectors = canonical(census_names(verified::vectors_at(rev)?), census);
+    let covered = called(tags, census);
+    let Some(arg) = coverage else {
+        return Ok((covered.clone(), verified::verified(&covered, &vectors)));
+    };
+    let cov = coverage::load(arg, rev)?;
+    println!("coverage: {}", cov.from);
+    let hits = canonical(census_names(cov.hits), census);
+    let suspect = canonical(census_names(shared::suspect_tags(Some(rev))?), census);
+    let honest: BTreeSet<String> = vectors.iter().chain(hits.difference(&suspect)).cloned().collect();
+    let ver = verified::verified(&covered, &honest);
+    let all = verified::verified(&covered, &vectors.union(&hits).cloned().collect());
+    println!("{rev}: verified {} counting shared fns' coverage hits, {} without (`porttags shared`)", all.len(), ver.len());
+    Ok((covered, ver))
+}
+
+fn pct(n: usize, of: usize) -> f64 {
+    100.0 * n as f64 / of as f64
+}
+
+fn pct_w(n: u64, of: u64) -> f64 {
+    100.0 * n as f64 / of as f64
 }
 
 fn parse_commit(line: &str) -> Option<Commit> {
@@ -76,19 +135,112 @@ fn branch(subject: &str) -> Option<&str> {
     Some(&rest[..rest.find(['\'', ' ']).unwrap_or(rest.len())])
 }
 
-/// Every method a `/// port:` line among `lines` names.
-fn line_tags<'a>(lines: impl Iterator<Item = &'a str>) -> BTreeSet<String> {
-    lines.filter_map(tagline::port_line).filter_map(|(_, rest)| tagline::split(rest)).flat_map(|(t, _)| t).collect()
+/// Every method a `/// port:` line among `lines` names, as the tag spells it (`Outer+Inner.M`).
+fn raw_line_tags<'a>(lines: impl Iterator<Item = &'a str>) -> BTreeSet<String> {
+    // census names carry no overload hint: `A.B(Int32)` counts as `A.B`
+    lines
+        .filter_map(tagline::port_line)
+        .filter_map(|(_, rest)| tagline::split(rest))
+        .flat_map(|(t, _)| t)
+        .map(|t| tagline::name(&t).to_owned())
+        .collect()
 }
 
-fn tags_at(rev: &str) -> Result<BTreeSet<String>, String> {
+fn line_tags<'a>(lines: impl Iterator<Item = &'a str>) -> BTreeSet<String> {
+    census_names(raw_line_tags(lines))
+}
+
+/// Tags, vectors and hits spell a nested type `Outer+Inner.M`; the census spells it `Outer.Inner.M`.
+pub fn census_name(t: &str) -> String {
+    t.replace('+', ".")
+}
+
+pub fn census_names(s: BTreeSet<String>) -> BTreeSet<String> {
+    s.iter().map(|t| census_name(t)).collect()
+}
+
+/// The tags at `rev` as their `/// port:` lines spell them.
+pub fn raw_tags_at(rev: &str) -> Result<BTreeSet<String>, String> {
     let mut args = vec!["grep", "-h", "-E", r"///\s*port:", rev, "--"];
     args.extend(tagline::ROOTS);
-    Ok(line_tags(diff::git(&args)?.lines()))
+    Ok(raw_line_tags(diff::git(&args)?.lines()))
 }
 
-fn called<'a>(tags: &BTreeSet<String>, census: &'a BTreeMap<String, Called>) -> BTreeSet<&'a String> {
-    census.keys().filter(|n| tags.contains(*n)).collect()
+/// The ported methods at `rev`: its tags and its `/// inlines:` callees.
+pub fn tags_at(rev: &str) -> Result<BTreeSet<String>, String> {
+    let mut args = vec!["grep", "-h", "-E", r"///\s*inlines:", rev, "--"];
+    args.extend(tagline::ROOTS);
+    // git grep exits 1 on no match
+    let inlined = diff::git(&args).unwrap_or_default();
+    let mut tags = raw_tags_at(rev)?;
+    tags.extend(inlined.lines().filter_map(tagline::inlines_line).flatten());
+    Ok(census_names(tags))
+}
+
+/// The spellings a tag may give census method `n` (`NS.T.get_P`), each with whether it drops a
+/// namespace: the full type or the type without leading namespaces (`T.get_P`), the member or a
+/// property accessor's property (`T.P`). rsre's TagResolver resolves the same spellings.
+fn spellings(n: &str) -> Vec<(String, bool)> {
+    let Some((ty, m)) = n.rsplit_once('.') else { return vec![(n.to_owned(), false)] };
+    let mut members = vec![m];
+    members.extend(m.strip_prefix("get_").or_else(|| m.strip_prefix("set_")));
+    let mut types = vec![(ty, false)];
+    types.extend(ty.match_indices('.').map(|(i, _)| (&ty[i + 1..], true)));
+    types.iter().flat_map(|&(t, short)| members.iter().map(move |m| (format!("{t}.{m}"), short))).collect()
+}
+
+/// Census methods by spelling; a namespace-dropped spelling names a method only when no other
+/// census method shares it (`Item.amount` must not count `ProtoBuf.Item.get_amount`).
+pub struct Spelled<'a>(BTreeMap<String, Vec<(&'a String, bool)>>);
+
+impl<'a> Spelled<'a> {
+    pub fn new(census: &'a BTreeMap<String, Called>) -> Self {
+        let mut by: BTreeMap<String, Vec<(&'a String, bool)>> = BTreeMap::new();
+        for n in census.keys() {
+            for (s, short) in spellings(n) {
+                by.entry(s).or_default().push((n, short));
+            }
+        }
+        Spelled(by)
+    }
+
+    /// The census methods `name` spells: those of its full type, else the namespace-dropped ones
+    /// when they share one type (a property's two accessors).
+    pub fn census_of(&self, name: &str) -> Vec<&'a String> {
+        let Some(c) = self.0.get(name) else { return Vec::new() };
+        let full: Vec<&'a String> = c.iter().filter(|(_, short)| !short).map(|(n, _)| *n).collect();
+        if !full.is_empty() {
+            return full;
+        }
+        let ty = |n: &str| n.rsplit_once('.').map(|(t, _)| t.to_owned());
+        let types: BTreeSet<_> = c.iter().map(|(n, _)| ty(n)).collect();
+        if types.len() == 1 { c.iter().map(|(n, _)| *n).collect() } else { Vec::new() }
+    }
+
+    /// `names` (tags, vectors, hits) plus the census methods each spells.
+    pub fn canonical(&self, names: BTreeSet<String>) -> BTreeSet<String> {
+        let matched: Vec<String> = names.iter().flat_map(|s| self.census_of(s)).cloned().collect();
+        names.into_iter().chain(matched).collect()
+    }
+
+    /// Census method → the first of `names` spelling it.
+    pub fn spelled_by<'n>(&self, names: &'n BTreeSet<String>) -> BTreeMap<&'a String, &'n String> {
+        let mut out = BTreeMap::new();
+        for s in names {
+            for n in self.census_of(s) {
+                out.entry(n).or_insert(s);
+            }
+        }
+        out
+    }
+}
+
+pub fn canonical(names: BTreeSet<String>, census: &BTreeMap<String, Called>) -> BTreeSet<String> {
+    Spelled::new(census).canonical(names)
+}
+
+pub fn called<'a>(tags: &BTreeSet<String>, census: &'a BTreeMap<String, Called>) -> BTreeSet<&'a String> {
+    Spelled::new(census).spelled_by(tags).into_keys().collect()
 }
 
 /// Per first-parent commit: tags it adds, how many of them vanilla calls, added lines.
@@ -102,7 +254,7 @@ fn merge_yield(commits: &[Commit], census: &BTreeMap<String, Called>) -> Result<
         let d = diff::git(&args.iter().map(String::as_str).collect::<Vec<_>>())?;
         let side = |s: char| d.lines().filter(move |l| l.starts_with(s) && !l.starts_with("+++") && !l.starts_with("---")).map(|l| &l[1..]);
         let new: BTreeSet<String> = line_tags(side('+')).difference(&line_tags(side('-'))).cloned().collect();
-        let hits = new.iter().filter(|t| census.contains_key(*t)).count();
+        let hits = called(&new, census).len();
         println!("{:<11}  {:<28} {:>5} {:>7} {:>6}", utc(c.time), b, new.len(), hits, side('+').count());
         n += 1;
         none += usize::from(hits == 0);
@@ -110,25 +262,6 @@ fn merge_yield(commits: &[Commit], census: &BTreeMap<String, Called>) -> Result<
     }
     println!("{n} merges, {none} tag no called method, {sum} called methods newly tagged");
     Ok(())
-}
-
-/// Called methods without a tag, per system (`(none)` = no system claims it), most first.
-fn remaining(tags: &BTreeSet<String>, census: &BTreeMap<String, Called>, top: usize) {
-    let none = BTreeSet::from(["(none)".to_owned()]);
-    let mut by: BTreeMap<&str, (usize, usize)> = BTreeMap::new();
-    for (name, c) in census {
-        for s in if c.systems.is_empty() { &none } else { &c.systems } {
-            let e = by.entry(s).or_default();
-            e.0 += 1;
-            e.1 += usize::from(!tags.contains(name));
-        }
-    }
-    let mut rows: Vec<_> = by.into_iter().collect();
-    rows.sort_by_key(|(_, (_, left))| std::cmp::Reverse(*left));
-    println!("\n{:<16} {:>7} {:>9}", "system", "called", "untagged");
-    for (s, (n, left)) in rows.into_iter().take(top) {
-        println!("{s:<16} {n:>7} {left:>9}");
-    }
 }
 
 /// `MM-DD HH:MM` of a unix time, UTC.
@@ -162,7 +295,33 @@ mod tests {
 
     #[test]
     fn tags_of_lines() {
-        let t = line_tags(["    /// port: BaseEntity.HasFlag", "/// port: A.B / C", "// port: X.Y"].into_iter());
-        assert_eq!(t, BTreeSet::from(["A.B".to_owned(), "A.C".to_owned(), "BaseEntity.HasFlag".to_owned()]));
+        let t = line_tags(
+            ["    /// port: BaseEntity.HasFlag", "/// port: A.B / C", "// port: X.Y", "/// port: M.Save(SaveInfo) — note"].into_iter(),
+        );
+        let want = ["A.B", "A.C", "BaseEntity.HasFlag", "M.Save"].map(str::to_owned);
+        assert_eq!(t, BTreeSet::from(want));
+    }
+
+    #[test]
+    fn tags_spell_census_names_loosely() {
+        let census: BTreeMap<String, Called> =
+            ["UnityEngine.QuaternionEx.LookRotationForcedUp", "DecayEntity.get_BypassInsideDecayMultiplier", "A.B.get_C", "NS.A.B.set_C", "X.Y", "Item.get_amount", "ProtoBuf.Item.get_amount", "P.Q.R", "S.Q.R"]
+                .into_iter()
+                .map(|n| (n.to_owned(), Called::default()))
+                .collect();
+        let tags = BTreeSet::from(["QuaternionEx.LookRotationForcedUp", "DecayEntity.BypassInsideDecayMultiplier", "A.B.C", "Y", "Item.amount", "Q.R"].map(str::to_owned));
+        let got: Vec<&str> = called(&tags, &census).into_iter().map(String::as_str).collect();
+        // `Q.R` is P's or S's: neither counts
+        assert_eq!(got, ["A.B.get_C", "DecayEntity.get_BypassInsideDecayMultiplier", "Item.get_amount", "UnityEngine.QuaternionEx.LookRotationForcedUp"]);
+        let lone: BTreeMap<String, Called> = ["NS.T.get_P", "NS.T.set_P"].into_iter().map(|n| (n.to_owned(), Called::default())).collect();
+        assert_eq!(called(&BTreeSet::from(["T.P".to_owned()]), &lone).len(), 2);
+        assert!(canonical(BTreeSet::from(["DecayEntity.BypassInsideDecayMultiplier".to_owned()]), &census).contains("DecayEntity.get_BypassInsideDecayMultiplier"));
+    }
+
+    #[test]
+    fn nested_types_match_census() {
+        let t = line_tags(["/// port: Rust.Ai.Gen2.Critter+State_Deactivate.Enter"].into_iter());
+        assert_eq!(t, BTreeSet::from(["Rust.Ai.Gen2.Critter.State_Deactivate.Enter".to_owned()]));
+        assert_eq!(census_names(BTreeSet::from(["A+B.C".to_owned()])), BTreeSet::from(["A.B.C".to_owned()]));
     }
 }

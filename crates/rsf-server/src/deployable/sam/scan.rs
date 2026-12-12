@@ -96,7 +96,7 @@ pub fn target_scan(world: &mut World, e: Entity) {
     let Some(s) = world.get::<Sam>(e).cloned() else { return };
     if !s.static_respawn {
         let num = crate::io::device::sam_ammo(world, e).unwrap_or(0);
-        let low = super::field_f32(world, e, "lowAmmoThreshold").map_or(0, |v| v as i32);
+        let low = super::field_f32(world, e, "lowAmmoThreshold").map_or(0, |v| v as i32); // as-ok: JSON decode
         if num != s.last_ammo_count && (s.last_ammo_count < low) != (num < low) {
             mark_io_dirty(world, e);
         }

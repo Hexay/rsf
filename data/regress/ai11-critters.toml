@@ -25,10 +25,13 @@ max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 81
+max_state_diffs = 78
 absent = [
     "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: -",
     "rpc server_requesttrees missing rpc client_receivevalidmissionstates @ tree_manager: -",
 ]
 causes = []
-accepted = ["new entry: baseline under live_animals (Gen2 brains live, critters pinned) — let through: differ 2>0; state≠ 86>84"]
+accepted = [
+    "new entry: baseline under live_animals (Gen2 brains live, critters pinned) — let through: differ 2>0; state≠ 86>84",
+    "differ 0, state≠ 82 (was 0, 81); unpinned sheep 12685 now runs its own LivestockAnimalFSM (server port) and ends Grazing where vanilla's doesn't, a divergence its old standstill hid; owner fix-livestock [fix-livespawn2] — let through: state≠ 82>81",
+]

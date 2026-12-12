@@ -2,7 +2,7 @@
 //! connection; its life packets run on one clock shared by all, so their relative timing is
 //! vanilla's: the lead's FinishLoading (or, for a marker window, the moment every player already
 //! in game has rejoined) is the pins' clock origin. Later joiners connect so that their Ready
-//! lands at vanilla's offset from the lead's. See docs/net/REPLAY.md § Several sessions.
+//! lands at vanilla's offset from the lead's. See docs/net/replay/SESSIONS.md § Several sessions.
 
 use std::net::{Ipv4Addr, SocketAddr};
 use std::time::Duration;
@@ -106,12 +106,22 @@ pub fn run(
 /// When `s` connects, sim seconds: at once for the lead and players already in game, else its
 /// vanilla Ready's frame start's offset from the reference Ready `(ours, vanilla unix)` once that
 /// is known, so the Ready lands one packet delay after it as every client packet does (earlier,
-/// LifeStoryUpdate counted the frame before the join).
-fn connect_at(s: &Seat, g: &Group, reference: Option<(f64, f64)>, lead: bool) -> Option<f64> {
+/// LifeStoryUpdate counted the frame before the join). On vanilla's frame grid the Ready lands on
+/// the frame that handled it instead: `frame_t` is an arrival stamp, up to a frame before that
+/// frame, and a Ready a hair early misses its pinned admit (pilot-s2-r2's 115.54 net_env send).
+/// It lands on that frame's step itself, so Net.sv.Cycle's ClientReady precedes the frame's work
+/// as in vanilla; a hair late gets its own step after it (clocks5-hunt-s3-tt's relations run).
+fn connect_at(s: &Seat, g: &Group, reference: Option<(f64, f64)>, lead: bool, w: &bevy_ecs::world::World) -> Option<f64> {
     if s.m.preconnected || (lead && !g.windowed) {
         return Some(0.0);
     }
     let (ours, van) = reference?;
+    let grid = w.get_resource::<rsf_server::clocks::grid::FrameGrid>();
+    if let Some(f) = s.m.plan.ready_time().and_then(|tt| grid?.at_time(tt)) {
+        // Gotcha: the handshake's hops add whole Durations to `secs` of this, which round-trips
+        // exactly here (f64 resolves ~1e-14 s), so the Ready arrives at `f` to the nanosecond.
+        return f.checked_sub(Duration::from_secs_f64(HANDSHAKE)).map(|c| c.as_secs_f64());
+    }
     Some((ours + s.m.plan.session.start + s.m.plan.ready_frame() - van - HANDSHAKE + LATENCY.as_secs_f64()).max(0.0))
 }
 
@@ -135,7 +145,7 @@ fn drive(ls: &mut Lockstep, g: &Group, seats: &mut [Seat], sink: &LogSink, mut s
         let mut due: Option<(usize, bool, f64)> = None;
         for (i, s) in seats.iter().enumerate() {
             let d = if !s.connected {
-                connect_at(s, g, reference, i == 0).map(|d| (i, true, d))
+                connect_at(s, g, reference, i == 0, ls.sim.world()).map(|d| (i, true, d))
             } else if s.gone {
                 None
             } else if s.next < s.queue.len() {
@@ -180,8 +190,14 @@ fn drive(ls: &mut Lockstep, g: &Group, seats: &mut [Seat], sink: &LogSink, mut s
                 s.connected = true;
                 wire.push(d, NetEvent::Connected { conn: s.conn, addr });
             } else if s.next < s.queue.len() {
+                let vanilla = s.arrival();
                 if let Some(raw) = s.c.bytes(s.queue[s.next].0, s.injects, ls.unix()) {
-                    wire.push(d + LATENCY, NetEvent::Message { conn: s.conn, data: Bytes::from(raw) });
+                    let ev = NetEvent::Message { conn: s.conn, data: Bytes::from(raw) };
+                    if vanilla.is_finite() {
+                        wire.push_vanilla(d + LATENCY, vanilla, ev);
+                    } else {
+                        wire.push(d + LATENCY, ev);
+                    }
                 }
                 s.next += 1;
             } else {
@@ -203,12 +219,20 @@ fn drive(ls: &mut Lockstep, g: &Group, seats: &mut [Seat], sink: &LogSink, mut s
         }
         ls.now = step_at;
         let reach = if grid == Some(step_at) { rsf_server::clocks::grid::REACH } else { Duration::ZERO };
-        let (inbound, closed) = ls.step(sink, wire.take_until(step_at + reach));
+        let events = if reach.is_zero() { wire.take_until(step_at) } else { wire.take_frame(step_at + reach) };
+        let (inbound, closed) = ls.step(sink, events);
         let arrive = step_at + LATENCY;
         for (conn, b) in inbound {
             let Some(s) = seats.iter_mut().find(|s| s.conn == conn) else { continue };
+            let ready_before = s.c.ready_at;
             if let Some(reply) = s.c.on_packet(&b, arrive.as_secs_f64())? {
-                wire.push(arrive + LATENCY, NetEvent::Message { conn, data: Bytes::from(reply) });
+                let ev = NetEvent::Message { conn, data: Bytes::from(reply) };
+                // the Ready (Approved's reply) keeps its place among its frame's packets
+                if s.c.ready_at != ready_before {
+                    wire.push_vanilla(arrive + LATENCY, s.m.plan.session.start + s.m.plan.ready, ev);
+                } else {
+                    wire.push(arrive + LATENCY, ev);
+                }
             }
         }
         for s in seats.iter_mut() {

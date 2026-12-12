@@ -1,0 +1,43 @@
+note = "repro hunt-bears.txt (god, stags/boars/polar bears cleared) on tap push 2: wolves 26127-26130 fight the bot (Approach/Bark/Charge/Attack/Combo circle, 3 State_Bark ally delay draws, 18 CircleDynamic enters), 26127 kills 12658; gated with wolf.live; frames_pre back to the oldest entry"
+source = "out/botfarm/gen2fsm-ai9w/r1"
+area = "ai"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+live_animals = true
+frame_grid = true
+server = ["+rsf.wolf.live 1"]
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "bd702a6a98439c91ee3275e0084283e2ebd43028ac10481d4af50259d04065a0"
+"tap.jsonl" = "b58654618d55338265d306442198c36a4560922ee76f422001c28619c9d40ecd"
+"vanilla.log" = "82fbd073babf14284891927d16861de31ffe7f6fe6929330277e9836828eda42"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "f6ee63c0cc19fd85a9dfd96e0ba83d498037f3fbc817a21a519e1bce21e8f9ba"
+"window.end.sav" = "c93e6ccf26431b2ff40ad51f47fbd478f5b425a61e5e73213cb790b043a077e9"
+"window.navmesh" = "bd3506efbfef5b59c7be157ace2d14903f36f1df7040d35d190ea3fd77bd7fb8"
+"window.sav" = "cf28645e7a7df045fa8d3b279ef3643de4fe6edbdfd624e60a3aff4e10822f36"
+
+[expect]
+max_differ = 19
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 42
+absent = []
+causes = [
+    "rpc clproject missing effect beancan_grenade_explosion @ pistol_revolver.entity: -",
+    "rpc onprojectileattack extra destroy sheep @ -: -",
+    "rpc onprojectileattack missing destroy sheep @ -: -",
+    "rpc onprojectileattack missing effect generic1 @ -: -",
+    "rpc onprojectileattack missing effect generic2 @ -: -",
+    "rpc onprojectileattack missing effect generic3 @ -: -",
+    "rpc onprojectileattack missing effect generic4 @ -: -",
+    "rpc startreload missing destroy sheep @ pistol_revolver.entity: -",
+]

@@ -12,7 +12,6 @@ use std::collections::HashMap;
 use bevy_ecs::prelude::*;
 
 use crate::entity::player::{Player, flags, life};
-use crate::sim::SimTime;
 
 /// `relationshipmanager.maxteamsize` (0 = teams disabled).
 pub const MAX_TEAM_SIZE: usize = 8;
@@ -25,7 +24,7 @@ pub struct Team {
     pub leader: u64,
     pub members: Vec<u64>,
     pub invites: Vec<u64>,
-    /// `teamStartTime`, sim seconds (0 for a loaded team, as vanilla's pooled default).
+    /// `teamStartTime`, realtime (0 for a loaded team, as vanilla's pooled default).
     pub start: f32,
 }
 
@@ -105,10 +104,10 @@ pub fn is_dead(world: &World, e: Entity) -> bool {
     world.get::<Player>(e).is_none_or(|p| p.lifestate == life::DEAD)
 }
 
-/// port: RelationshipManager.CreateTeam — the next `lastTeamIndex`.
+/// port: RelationshipManager.CreateTeam() — the next `lastTeamIndex`.
 #[crate::probe::hit]
 pub fn create_team(world: &mut World) -> u64 {
-    let start = world.resource::<SimTime>().seconds();
+    let start = crate::sim::realtime(world);
     let pinned = world.get_resource::<crate::gather::pins::SpawnPins>().map(|p| p.teams.team_ids.clone());
     let mut t = teams(world);
     // Gotcha: vanilla's counter lives in relationship.289.db, not the save; a replay takes the

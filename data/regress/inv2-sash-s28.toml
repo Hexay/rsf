@@ -21,11 +21,11 @@ console = false
 "window.sav" = "6ae5ab9a635cc25efd239f213795246806ee406c1a35cc134aa8dc204a2ae9fa"
 
 [expect]
-max_differ = 54
-max_unmapped = 6
-max_kicked = 2
+max_differ = 48
+max_unmapped = 0
+max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 637
+max_state_diffs = 733
 absent = [
     "rpc server_requestlootcountdowns missing rpc client_receivelootcountdowns @ -: -",
     "ConsoleCommand extra destroy lr300.entity @ -: -",
@@ -140,6 +140,12 @@ absent = [
     "rpc server_setattacking missing destroy @ chainsaw.entity: Chainsaw.Server_SetAttacking: IsActiveItem",
     "rpc rpc_open_rockets missing destroy player @ mlrs.entity: -",
     "rpc rpc_assist missing update @ player: RPC_Assist: IsVisible(#)",
+    "ConsoleCommand missing rpc client_batteringramupdate @ -: -",
+    "ConsoleCommand missing destroy @ -: -",
+    "rpc moveitem missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc rpc_openloot missing destroy @ codelockedhackablecrate: -",
+    "rpc server_setattacking missing destroy @ chainsaw.entity: Chainsaw: IsActiveItem failed",
+    "rpc moveitem extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -151,7 +157,6 @@ causes = [
     "ConsoleCommand missing console chat.add2 @ -: -",
     "ConsoleCommand missing console chat.add2 @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
-    "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy generic_world @ -: -",
     "ConsoleCommand missing destroy generic_world @ -: MoveItem: no item #",
     "ConsoleCommand missing destroy lr300.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -161,7 +166,6 @@ causes = [
     "ConsoleCommand missing destroy torch.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc addui @ -: player hurt: # type # health # [player #]",
-    "ConsoleCommand missing rpc client_batteringramupdate @ -: -",
     "ConsoleCommand missing rpc client_clearteam @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
     "ConsoleCommand missing rpc destroyui @ -: -",
@@ -175,15 +179,13 @@ causes = [
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn torch.entity @ -: -",
     "rpc itemcmd missing spawn torch.entity @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
-    "rpc moveitem missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_open_rockets missing destroy player @ mlrs.entity: rocketStoragePrefab loot RPC: no such child",
-    "rpc rpc_openloot missing destroy @ codelockedhackablecrate: -",
     "rpc rpc_reqdorestrainedpush missing rpc updateditemcontainer @ player: BasePlayer.RPC_ReqDoRestrainedPush: IsVisible(#.#)",
+    "rpc rpc_wantsmount missing destroy player @ pooltable.mountable: RPC_WantsMount: IsVisible(#)",
     "rpc rpc_wantsmount missing rpc signalfromserverex @ piano.deployed: RPC_WantsMount: IsVisible(#)",
     "rpc server_getclanmetadata missing rpc signalfromserverex @ clan_manager: -",
     "rpc server_invite extra rpc client_clearteam @ clan_manager: ClanManager.Server_Invite: CallsPerSecond(#)",
     "rpc server_playnote missing rpc signalfromserverex @ piano.deployed: StaticInstrument.Server_PlayNote: FromMounted",
-    "rpc server_setattacking missing destroy @ chainsaw.entity: Chainsaw: IsActiveItem failed",
     "rpc server_updatemarker extra rpc client_clearteam @ -: -",
     "rpc server_updateplayernote missing rpc client_recievelocalrelationships @ relationship_manager: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc setshellfuselength extra rpc client_recievelocalrelationships @ generic_deploy: -",
@@ -192,4 +194,6 @@ accepted = [
     "corpses now fall and settle (item_physics::settle); statediff re-pairs same-player corpses by position, so content fields move between pairs (inv2-sash-s28 39078: 37797→37726) or a missing+extra corpse becomes a pair — let through: state≠ 2285>2194",
     "social2 loot-countdowns: truncated request kicks 'RPC Error' as vanilla's tap shows (now pairs, differ -1) — let through: kicked 17>16",
     "gives batch replies bucket one action apart after the PickupEat pairing; state 1904->1834 — let through: differ 176>174",
+    "state≠ up from pairing: missing/extra 24/19→17/13, paired 8994→9001; new pair 37576/37530 shows the corpse-contents gap 37567 already shows on master [fix-subs6] — let through: state≠ 739>637",
+    "differ 54 (was 53), unmapped 0 (was 6); pool seats map, exposing vanilla's 2 chicken-corpse destroys ours doesn't do; owner fix-snapqueue [fix-prewin-ents] — let through: differ 54>53",
 ]

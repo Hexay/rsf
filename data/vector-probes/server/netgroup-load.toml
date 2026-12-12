@@ -1,0 +1,14 @@
+# BaseEntity.UpdateNetworkGroup (and overrides) over SaveRestore.Load's per-record pass and the
+# frames after it: branch inputs (global broadcast, parent, limit) and the group the save records after.
+# Scenario: data/scenarios/netgroup-load.txt.
+
+[[probe]]
+fn = "BaseEntity.UpdateNetworkGroup"
+overrides = true
+save = true
+clock = true
+state = ["globalBroadcast", "globalNetworkBehavior", "isCallingUpdateNetworkGroup", "_limitedNetworking", "transform.rotation"]
+graph = ["children", "parentEntity.uid"]
+statics = ["ConVar.RoomOcclusion.occlusion"]
+invokes = true
+cap = 20000

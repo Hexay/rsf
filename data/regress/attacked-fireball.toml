@@ -28,7 +28,7 @@ max_differ = 31
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 118
+max_state_diffs = 116
 absent = [
     "ConsoleCommand extra destroy hull.triangle @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand extra destroy player @ -: -",
@@ -161,14 +161,19 @@ absent = [
     "rpc server_toggleplaying missing rpc updateditemcontainer @ cassetterecorder.weapon: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc serverrequestemojidata extra rpc client_setjustattacked @ player: RPC #: IsActiveItem failed",
     "rpc servertoggleplay extra update @ boomboxportable.weapon: player hurt: #.# type # health #.# [player #]",
+    "rpc togglepilotlight extra spawn lamb @ militaryflamethrower.entity: -",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc rpcfire @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc rpcfire @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/npc/sam_site_turret/sam_site_turret_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc server_getleaderboard extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy mobileinventory.entity @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc cl_updatenearest @ -: Planner.StartDurationPlace: IsActiveItem",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
-    "ConsoleCommand missing rpc rpcfire @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing rpc rpcfire @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/npc/sam_site_turret/sam_site_turret_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc rpcfire @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc rpcfire @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/npc/sam_site_turret/sam_site_turret_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: DoUpgradeToGrade rejected: CanChangeToGrade",
     "ConsoleCommand missing rpc updateditemcontainer @ -: RPC_PickupStart: MaxDistance(#)",
     "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
@@ -185,11 +190,11 @@ causes = [
     "rpc rpc_requestgift missing rpc rpcfire @ advendcalendar.deployed: -",
     "rpc sendfilling missing rpc rpc_triggeralarm @ waterbucket.entity: -",
     "rpc server_addsavednumber missing rpc rpc_triggeralarm @ mobilephone.weapon: -",
-    "rpc server_getleaderboard extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc server_getleaderboard extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc sv_requestfile extra destroy stag @ researchtable_deployed: eat → #: no corpse there",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: DoDemolish rejected: CanDemolish",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
-    "rpc togglepilotlight extra spawn lamb @ militaryflamethrower.entity: -",
+    "rpc togglepilotlight extra spawn lamb @ militaryflamethrower.entity: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
     "rpc trylock missing destroy mortarpattern @ lock.code.a.pilot: -",
 ]
 accepted = ["differ 32 -> 54: player 33468's last fireball hurt tick (base 52.579, health 1.486 -> 0) misses in mine (the player is out of the trigger by that tick's frame), so no death at 52.58; conn …2739 #114 and …2016 #93 lose the death's destroys/respawn, the rest are cascade re-pairs [fix-gatherfarm34-pin] — let through: differ 54>32; state≠ 191>119; cause back: ConsoleCommand extra destroy minigun.entity @ -: -; cause back: ConsoleCommand missing destroy minigun.entity @ -: eat → #: no corpse there; cause back: rpc moveitem missing rpc updateditemcontainer @ -: -; cause back: rpc reload extra rpc client_setjustattacked @ pistol_revolver.entity: RPC #: IsActiveItem failed; cause back: rpc rpc_lead missing destroy instant_camera.entity @ calfmale: -; cause back: ConsoleCommand missing rpc updateditemcontainer @ -: -"]

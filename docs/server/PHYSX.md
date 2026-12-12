@@ -1,9 +1,19 @@
 # Dropped bodies with PhysX (`item_physics::physx`, `+rsf.physx 1`, cargo feature `physx`)
 
-Off by default. The default build does not compile PhysX: rsf-physx is excluded from the
-workspace, and the feature needs `out/physx/src` (`tools/physx-fetch.sh`). Build with
-`--features physx` on rsf-server (`rsf-server/physx` from tools/replay). The C++ PhysX core
-compiles once per OUT_DIR (~1 min); after that, a shim change rebuilds only the shim.
+Off at runtime by default. tools/replay always builds rsf-server with the feature (its Cargo.toml),
+so one replay binary serves plain runs (flag off: byte-identical to a featureless build on all 300
+regress entries, 2026-12-11) and det runs (`+rsf.physx 1`; tools/det-build.sh just copies it). The
+feature needs `out/physx/src` (`tools/physx-fetch.sh`); rsf-server alone (`-p rsf-server`, `task m1`)
+still builds without it. rsf-physx is excluded from the workspace. The C++ PhysX core compiles once
+per OUT_DIR (~1 min; each new worktree's build-dir pays it once); after that, a shim change rebuilds
+only the shim. Tests' PhysX branches: `RSF_TEST_PHYSX=1` with the feature (`event_world_cases.rs`).
+
+One PxFoundation per process: a second live `rsf_physx::World` is `None`. rsf-physx's tests that
+build a World hold `one_world()` (they segfaulted when run in parallel before it). The scene's
+layer matrix is truth `layers.json` (`truth::layers`).
+
+Modular cars join the same scene with a PxVehicleNoDrive (`physx::cars`): research/vehicles/wheelcollider.md
+§ Wiring.
 
 With the flag on, these are PhysX 4.1.2 bodies instead of the sphere
 (docs/server/METABOLISM.md § Dropped items), with vanilla's Rigidbody and colliders (`kinds`):
@@ -25,6 +35,29 @@ With the flag on, these are PhysX 4.1.2 bodies instead of the sphere
   § fix-npc29). A heli's / Bradley's flung wreck fireball ignores that wreck's gibs (`OnKilled`'s
   `IgnoreCollision`; `gib::IgnoresGibs`, filter word1 = the ignored group): without it two heli
   gibs rest on fireballs that vanilla's fall through (heli main 2072/2366, fix-events34).
+
+- a thrown `TimedExplosive` (`Kind::Thrown`, `thrown`): explosives.json's Rigidbody (mass, drags,
+  ContinuousDynamic, `m_Constraints` as lock flags: the survey charge's frozen rotation) over the
+  prefab's library colliders, launched at `DoThrowImpl`; `SetMotionEnabled(false)` (`DoStick`, a
+  contact explosion) takes it out of the scene, `UnStick` puts a fresh one in at rest without
+  constraints. Its shapes report touches (filter word2 bit 0, statics included,
+  `rsf_physx::reports`): each calls `TimedExplosive.OnCollision` with the hit entity
+  (`entity_actors::owner`), the first contact point and PhysX's normal turned out of the other
+  shape. `flight::tick` sends its pose as `NetworkPositionTick` does; `Client_BodyVelocity`
+  carries PhysX's velocities. A replay's `thrown_bodies` pins are only a reference: `physx-rest
+  … vanilla thrown` at its sleep. Open: interpolation, a hit car or body's collider, two fixed
+  steps in one frame (TODO(exact) in `physx/thrown.rs`).
+
+- a dry boat (`Kind::Boat`, `boat`): `BaseBoat.ServerInit` makes a fresh unparented boat's
+  Rigidbody non-kinematic; out of the water (`WaterFactor` 0) it is components.json's Rigidbody
+  (mass, drags, sleep threshold, solver iterations, collision mode) over the prefab's library
+  colliders, `centerOfMass` from fieldposes.json. Its `syncPosition` tick runs once per fixed step.
+  Its children's actors are released (`entity_actors`); a boat parented later loses its body. A
+  replay's boat with a recorded track follows it (push and driving aren't forces here);
+  `physx-boat-rest` logs the rest against the unclaimed track nearest. Its direct children's library
+  colliders are its shapes too. Open (`physx/boat.rs`): buoyancy (a boat in water, loaded or released
+  stays kinematic); the seats' MeshColliders (rhibdriver, smallboatpassenger) aren't in the library;
+  no player actors, so a boat spawned on players doesn't get pushed off them (thrown-rhib-s2's tumble).
 
 A body sphere-simulated in PhysX mode (`ItemBody`: crates) is a Rigidbody in vanilla,
 so its colliders are not added as statics. `RSF_PX_WORLDMODELS` points the scene at a staged bake.
@@ -69,11 +102,10 @@ fixed step that has a body. It holds:
 Only layers that collide with layer 31 are added: Unity suppresses every other pair, so those
 neither touch nor count toward sleep.
 
-World models come from `out/physics/<build>/worldmodels.bin`, baked from every
-`*.worldmodel.prefab` and generic_world.prefab (`task physics:worldmodels`), looked up through
-items.json's `worldModelPrefab`, or the `worldModelOverrides` entry its amount reaches at
-launch (`Item.GetWorldModel`). An item without a world model uses generic_world.prefab; one
-without colliders is left where it is (`PhysxBody::Left`). The scene steps at `FIXED_DT` on
+World models come from `out/physics/<build>/worldmodels.bin` (`Physics::world_models`), baked
+from every world model items.json names and the burlap sack (`task physics:worldmodels`); the
+model is the sphere path's (`item_physics::world_model::item_model`, docs/server/METABOLISM.md
+§ Dropped items). One without colliders is left where it is (`PhysxBody::Left`). The scene steps at `FIXED_DT` on
 `PhysicsClock`. An awake body's pose goes into `Transform` (rotation through
 `Quaternion.eulerAngles`), and its position tick sends it.
 
@@ -85,7 +117,7 @@ without colliders is left where it is (`PhysxBody::Left`). The scene steps at `F
 the scene's one callback (`cpp/events.cpp`, also the `RSF_PX_CONTACTS` dump) collects each
 actor pair whose touch began (`rsf_physx::World::touches`). After each step every pair calls
 actor 0's `OnCollision`, then actor 1's, each skipped once either is destroyed. Verified against
-vanilla (research/physx-stage14.md): actor 0, the higher RigidSim ID, is absorbed. A killed body leaves the scene at
+vanilla (docs/archive/physx/physx-stage14.md): actor 0, the higher RigidSim ID, is absorbed. A killed body leaves the scene at
 the next step (`bodies::remove_gone`). A replay with pins applies the recording's merges
 instead; with `RSF_PX_MERGES=1` it keeps the other pins (launches, forced IDs) and takes merges
 from the touches.
@@ -168,25 +200,25 @@ combine modes mapped), stage 8 → now:
 | itemphys-poses-s40 | 16, 4 → 4, 0.062 → 0.062 m | 1, 0, 0, 0.157 m |
 
 Bags unchanged (s10: 12, 9 < 1 cm, median 1.5 mm). Items still split at their first terrain
-contact, before any pile contact (research/physx-stage9.md).
+contact, before any pile contact (docs/archive/physx/physx-stage9.md).
 
 Stage 10: that split is scene history, not PhysX code. Ours matches Unity's compile flags, and
 vanilla's own result for the same case varies per boot. It depends on the other awake bodies
 solved in the same task and on RigidSim ID reuse, which decides a dynamic pair's order.
-Details: research/physx-stage10.md.
+Details: docs/archive/physx/physx-stage10.md.
 
 Stage 11: vanilla's RigidSim IDs come from ~81k actors' history (recycled LIFO), so they are
 recorded (BodyTap `rid`, read natively by `tools/truth/src/PxIds.cs`) and forced
 (`physx::ids`; unforced actors from 2²⁴ up). Dynamic pairs now take vanilla's body order; piles
 still split at the first pile contact (a narrowphase-input gap after a sleeping body wakes).
-Inventory and numbers: research/physx-stage11.md.
+Inventory and numbers: docs/archive/physx/physx-stage11.md.
 
 Stage 12: a sleeping body's body2World and cache entry are not re-rounded before the wake (read
 natively, `RSF_DROP_CORE=1`). The per-boot variance came from vehicles still settling after boot,
 which share the drop's solver task. Run the oracle with `RSF_DROP_QUIET` (`DropQuiet.cs`). In a
 quiet world pile-r1 is bit-exact through the pile contact (to step 46 in one boot). What is left:
 vanilla creates the wood–stones interaction two steps before ours (wider broadphase margin), which
-changes sleep timing. Details: research/physx-stage12.md.
+changes sleep timing. Details: docs/archive/physx/physx-stage12.md.
 
 Stage 13: contact distances and bounds are bit-identical to vanilla's. Unity's broadphase is
 not NVIDIA's: PhysX-Custom adds a BVH broadphase (type 4). Each dynamic shape keeps a stored fat
@@ -195,14 +227,14 @@ boxes. Ours ports that rule (`cpp/core/bvh_broadphase.cpp`, patched into AABBMan
 `RSF_PX_BVH=0` = stock). With it, and the oracle's merges modelled, pile-r1 is bit-exact over all
 261 steps in 4 of 7 quiet boots (two more up to step 96, where vanilla's woods jump away, one but a
 corpse's sleep step). physx11/r2 items: median 0.0042 → 0.0023 m.
-Details: research/physx-stage13.md.
+Details: docs/archive/physx/physx-stage13.md.
 
 Stage 14: vanilla's step-96 "jump" was the oracle misreading bodies after a merge (pooled
 DroppedItem, neighbour slot cached by `PxIds.Find`); fixed. pile-r1 now: 2 of 4 new boots
 bit-exact over all 261 steps, one off by 1 ulp at the merge step, one exact to 140 (a one-step
 sleep timing). In a touching pair the body with the higher RigidSim ID (PhysX's actor 0) is
 absorbed (13 of 13 merges). Vehicle port plan: research/physx-stage14-vehicles.md.
-Details: research/physx-stage14.md.
+Details: docs/archive/physx/physx-stage14.md.
 
 ## Not done
 
@@ -213,3 +245,43 @@ Details: research/physx-stage14.md.
 - Monument entities can be added twice: once as a placement part, once as an entity.
 - Vehicles are not bodies. Entity colliders under a kinematic Rigidbody are statics here.
 - A degenerate convex part fails to cook and is left out. Build 26139947's scrap heli has one.
+- A resting item can lose its terrain contact on waking and fall through. Details: § Open: sack through terrain.
+- itemact-throw-s31, physx mode: state≠ 224 against the ratchet's 223. Against default mode, the
+  end save pairs one entity fewer (10 missing, 1 extra): an overgrazedarea (vanilla 38513) that
+  default mode pairs goes unpaired, and the item_drop contents UID group goes away. Both modes drop
+  38513's pin identically ("no population, spawn group or live root"), so the pairing differs at
+  the end save. Pin drops at uids 38263/38265/38295/38356/38367 also flip between "uid taken" and
+  "no population". Physx mode spawns or kills something that shifts uid allocation. Not traced.
+- A replay's boot starts physics on the fixed grid in physx mode only (item_physics `step_fixed`).
+  Default mode still runs 50 catch-up steps (3.1 s) at boot; switching it moves item EntityPosition
+  stamps in 156 entries and hurt-fire-s33's probes≠ 644→660 (fix-car-sim18 A/B). In physx mode the
+  catch-up let parked cars roll without CarPhysics' brakes (combat4's 11967 slid 2.6 m).
+- A live save's car with `Reserved7` (ModularCar.DetermineIfStationary) joins the scene asleep. It is
+  the save's only trace of `IsSleeping`; a car awake in vanilla at the mark settles a few mm here.
+- combat4-climate-s38, physx mode: the body at x = 1e30 is vanilla's too: the player is moved to
+  1e30, dies, and corpse 43282 and backpack 43284 spawn there and die by `OnInvalidPosition`; ours
+  kills the backpack a step or two later (net_position), never networked.
+- `BiomeVisuals` `EnvironmentVolumeOverrides` read the biome map (TODO(exact)); no switch the bake
+  keeps has one.
+
+## Open: sack through terrain (rotport-canrotate-s36, 2026-12-05)
+
+This accounts for the entry's physx-mode differ 33 against the ratchet's 30. The 3 extra differs
+are the destroy of one burlap sack (generic_world, ours uid 41464, vanilla 41463) that vanilla
+never destroys. Master does the same (c. a3d4b5bbd), so it is not from creation order.
+
+- The sack lands at about 26 s and sleeps at y 4.146, near (705.53, −678.35). Vanilla's sleeps at
+  y 4.15 and stays there for the window.
+- While it rests, contact reports (`RSF_PX_CONTACTS=1`) show it touching the terrain (static 0):
+  about 6 points at separation −0.009 to +0.011 m. It also has a near pair with a module static
+  at about 0.018 m.
+- At step 1853.6581 (ours 31.1 s), still asleep and unmoved, the terrain pair reports touch lost
+  with no points. The next step the body is awake with v = (0, −0.609, 0), which is gravity less
+  drag 0.1: no contact at all. It passes y −100 and the kill-below-world destroys it at 36.1 s.
+- Ruled out by probe runs, each logging with a backtrace: none of our code calls a mover on the
+  body (`moves.rs`: pose, velocity, force, wake, sleep, kinematic). No static is posed (terrain
+  or within 3 m) and no static near it is removed. Nearby, no dynamic is removed or posed except
+  sack 41478, which is added at 1853.41 and touches 41464 only at 1853.97, after the fall began.
+  The buoyancy wake covers bags and corpses only.
+- So PhysX itself wakes the body and drops the terrain pair. Next: a PhysX-side repro (the sack's
+  shape resting on the heightfield cell at that point, woken), outside the replay.

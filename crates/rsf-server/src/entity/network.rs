@@ -32,26 +32,40 @@ type MovedPlayer = (
     Option<&'static PendingGroupUpdate>,
 );
 
-/// A scheduled `UpdateNetworkGroup` invoke, due at `at` sim seconds. `calling` is
-/// `isCallingUpdateNetworkGroup`: a direct `UpdateNetworkGroup` clears it without cancelling the
+/// `isCallingUpdateNetworkGroup` (`calling`) for every entity, and its invoke's due time `at` when
+/// `update_network_groups` runs it; `None`: a lockstep sender's, whose invoke is `InvokeHandler`'s
+/// (`position_net`). A direct `UpdateNetworkGroup` clears `calling` without cancelling the
 /// invoke, so the next move reschedules it (`Invoke` of a queued action replaces its time).
 #[derive(Component, Debug)]
 pub struct PendingGroupUpdate {
-    pub at: f32,
+    pub at: Option<f32>,
     pub calling: bool,
 }
 
-impl PendingGroupUpdate {
-    fn scheduled(pending: Option<&Self>) -> bool {
-        pending.is_some_and(|p| p.calling)
-    }
+/// `isCallingUpdateNetworkGroup`.
+pub fn is_calling_update_network_group(world: &World, e: Entity) -> bool {
+    calling(world.get::<PendingGroupUpdate>(e))
+}
+
+fn calling(p: Option<&PendingGroupUpdate>) -> bool {
+    p.is_some_and(|p| p.calling)
 }
 
 /// port: BaseEntity.TryScheduleUpdateNetworkGroup
 #[crate::probe::hit]
 pub fn try_schedule_group_update(ent: &mut EntityWorldMut, now: f32) {
-    if !PendingGroupUpdate::scheduled(ent.get::<PendingGroupUpdate>()) {
-        ent.insert(PendingGroupUpdate { at: now + GROUP_UPDATE_DELAY, calling: true });
+    if !calling(ent.get::<PendingGroupUpdate>()) {
+        ent.insert(PendingGroupUpdate { at: Some(now + GROUP_UPDATE_DELAY), calling: true });
+    }
+}
+
+/// A lockstep sender's `isCallingUpdateNetworkGroup = true` beside its `InvokeHandler` invoke (`position_net`).
+pub fn set_calling_invoked(world: &mut World, e: Entity) {
+    match world.get_mut::<PendingGroupUpdate>(e) {
+        Some(mut p) => p.calling = true,
+        None => {
+            world.entity_mut(e).insert(PendingGroupUpdate { at: None, calling: true });
+        }
     }
 }
 
@@ -68,7 +82,7 @@ pub fn update_network_groups(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
     let reach = now + super::group_pins::GUARD;
     let mut due: Vec<(Entity, u64, f32)> = super::net_cached::with_query::<(Entity, &PendingGroupUpdate, &Networkable), (), _>(world, |q, w| {
-        q.iter(w).filter(|(_, p, _)| p.at <= reach).map(|(e, p, n)| (e, n.id.0, p.at)).collect()
+        q.iter(w).filter_map(|(e, p, n)| p.at.filter(|&at| at <= reach).map(|at| (e, n.id.0, at))).collect()
     });
     due.sort_by_key(|&(_, id, _)| id);
     for (e, _, at) in due {
@@ -89,7 +103,7 @@ pub fn update_network_groups(world: &mut World) {
 /// port: BasePlayer.UpdateSubscriptions — one player, at its
 /// update (`admission`): unlimited while receiving the snapshot, else batch-limited once per
 /// `entitybatchtime`.
-/// port: Networkable.UpdateSubscriptions
+/// port: Networkable.UpdateSubscriptions(int,int)
 #[crate::probe::hit]
 pub fn update_subscriptions_of(world: &mut World, e: Entity) {
     let now = world.resource::<SimTime>().seconds();
@@ -153,10 +167,24 @@ pub(crate) fn update_batch(p: &Player) -> usize {
     if p.has(flags::RECEIVING_SNAPSHOT) { UPDATE_BATCH_SPAWN } else { UPDATE_BATCH }
 }
 
+/// `SendNetworkUpdate()` at its call site: the entity marked for admission's per-subscriber
+/// `QueueUpdate` (`queue_network_updates`, the tagged port), and its `GetSubscribers` read where vanilla
+/// reads it, past the loading and no-net guards.
+pub fn send_network_update(world: &mut World, e: Entity) {
+    if world.get::<Networkable>(e).is_none() {
+        return;
+    }
+    if !world.contains_resource::<crate::stability::LoadingSave>() {
+        let _ = super::transfer_port::get_subscribers(world, e);
+    }
+    world.entity_mut(e).insert(super::NetworkDirty);
+}
+
 /// port: BaseNetworkable.SendNetworkUpdateImmediate — the cache invalidated, the snapshot to every
 /// subscriber of its group, now.
 #[crate::probe::hit]
 pub fn send_network_update_immediate(world: &mut World, e: Entity) {
+    super::rust_log::log_entry(world, e, super::rust_log::EntryType::Network, 3, &|| "SendNetworkUpdateImmediate".into());
     super::net_cache::invalidate(world, e);
     crate::plugins::hooks::entity_spawned(world, e);
     super::global::spawn_finished(world, e);
@@ -181,6 +209,7 @@ pub fn send_network_update_immediate(world: &mut World, e: Entity) {
 /// gated on `serverTickInterval`), EntityPosition to the group's subscribers, the owner
 /// included (with server occlusion: its `unoccludedSubscribers`), ReliableUnordered + Immediate.
 /// Each also `TryScheduleUpdateNetworkGroup`s — a turn alone starts the 5 s group invoke too.
+/// TODO(exact): each one's `NpcFireManager.Move` (a burning player's fire stays where it was added).
 #[crate::probe::hit]
 pub fn send_network_positions(
     mut commands: Commands,
@@ -194,9 +223,9 @@ pub fn send_network_positions(
     moved.sort_by_key(|(_, n, _, _, _)| n.id);
     for (e, net, tf, p, pending) in moved {
         commands.entity(e).remove::<PositionDirty>();
-        if !PendingGroupUpdate::scheduled(pending) {
+        if !calling(pending) {
             commands.entity(e).insert(PendingGroupUpdate {
-                at: time.seconds() + GROUP_UPDATE_DELAY,
+                at: Some(time.seconds() + GROUP_UPDATE_DELAY),
                 calling: true,
             });
         }
@@ -214,6 +243,7 @@ pub fn send_network_positions(
 /// port: BaseNetworkable.SendNetworkUpdate_Position — one EntityPosition to the group, now.
 #[crate::probe::hit]
 pub fn send_network_update_position(world: &mut World, e: Entity) {
+    super::rust_log::log_entry(world, e, super::rust_log::EntryType::Network, 3, &|| "SendNetworkUpdate_Position".into());
     let now = world.resource::<SimTime>().seconds();
     send_position_at(world, e, now);
 }

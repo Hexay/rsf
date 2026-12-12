@@ -2,6 +2,8 @@
 
 use std::cmp::Ordering;
 
+use crate::math::cast::MonoClamp;
+
 use bevy_ecs::prelude::*;
 
 use super::adaptor::{Adaptor, parent};
@@ -55,7 +57,9 @@ fn custom(list: &[String], defs: &ItemDefinitions, x: &Item, y: &Item) -> Orderi
     a.cmp(&b)
 }
 
-/// port: CountComparer / ConditionComparer / CategoryComparer — ties by slot.
+/// port: IndustrialStorageAdaptor.CountComparer.Compare — ties by slot.
+/// port: IndustrialStorageAdaptor.ConditionComparer.Compare
+/// port: IndustrialStorageAdaptor.CategoryComparer.Compare
 #[crate::probe::hit]
 fn compare(mode: i32, defs: &ItemDefinitions, x: &Item, y: &Item) -> Ordering {
     if x.uid == y.uid {
@@ -113,7 +117,7 @@ fn sort_container(c: &mut crate::item::ItemContainer, settings: &rsf_proto::gene
                 continue;
             }
             let Some(&j) = open.iter().find(|&&j| c.items[j].can_stack(defs, max(&c.items[j]), &c.items[i])) else { continue };
-            let n = c.items[i].amount.clamp(0, max(&c.items[j]) - c.items[j].amount);
+            let n = c.items[i].amount.mono_clamp(0, max(&c.items[j]) - c.items[j].amount);
             c.items[j].amount += n;
             if crate::item::take::use_item(&mut c.items[i], n) {
                 used_up.push(c.items[i].uid);

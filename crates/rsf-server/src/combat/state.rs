@@ -3,6 +3,7 @@
 //! death blow and the previous life; and the health setters with `OnHealthChanged`.
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 use rsf_proto::generated::protobuf::PlayerLifeStory;
 
 use super::hit::HitInfo;
@@ -41,7 +42,7 @@ impl DeathBlow {
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Wounding {
     pub duration: f32,
-    /// `lastWoundedStartTime` (`None` = `NegativeInfinity`).
+    /// `lastWoundedStartTime`, on `realtimeSinceStartup` (`None` = `NegativeInfinity`).
     pub started: Option<f32>,
     pub by_fall: bool,
     pub healing_while_crawling: f32,
@@ -56,9 +57,9 @@ pub struct CombatState {
     pub last_damage: usize,
     pub last_dealt_damage: Option<f32>,
     pub last_dealt_damage_to: Option<Entity>,
-    /// `LastAttackedDir` (set on an attack with an attacker).
+    /// `LastAttackedDir` (set on an attack with an attacker); `None` is vanilla's zero vector.
     pub last_attacked_dir: Option<rsf_physics::Vec3>,
-    /// A non-player's `unHostileTime`, sim seconds (players': `UnHostile`).
+    /// A non-player's `unHostileTime`, realtime (`sim::realtime`; players': `UnHostile`).
     pub un_hostile: f32,
     pub wounding: Wounding,
     /// `nextRespawnTime`.
@@ -70,6 +71,28 @@ pub struct CombatState {
     pub previous_life: Option<PlayerLifeStory>,
     /// A player's `lastNotifyFrame` (non-players keep theirs in `Combat`).
     pub last_notify_frame: u64,
+}
+
+/// `CombatState.last_attacked_dir` for `LastAttackedDir = v`.
+pub fn attacked_dir(v: rsf_physics::Vec3) -> Option<rsf_physics::Vec3> {
+    (v != rsf_physics::Vec3::ZERO).then_some(v)
+}
+
+crate::probe::inventory::submit! {
+    crate::watch::Field {
+        path: "<LastAttackedDir>k__BackingField",
+        read: |w, e| {
+            w.get::<crate::entity::Networkable>(e)?;
+            let d = w.get::<CombatState>(e).and_then(|s| s.last_attacked_dir).unwrap_or(rsf_physics::Vec3::ZERO);
+            Some(crate::vector::Leaf::to_v(&d, w))
+        },
+        set: Some(|w, e, v| {
+            w.get::<crate::entity::Networkable>(e).ok_or("no Networkable")?;
+            let d: rsf_physics::Vec3 = crate::vector::Leaf::from_json(v, w)?;
+            state(w, e).last_attacked_dir = attacked_dir(d);
+            Ok(())
+        }),
+    }
 }
 
 /// The state of `e`, created on first use.
@@ -102,7 +125,7 @@ pub fn set_any_health(world: &mut World, e: Entity, value: f32) {
         return;
     };
     let old = p.health;
-    p.health = value.clamp(0.0, PLAYER_MAX_HEALTH);
+    p.health = value.mono_clamp(0.0, PLAYER_MAX_HEALTH);
     let new = p.health;
     if new == old || crate::plugins::hooks::player_health_change(world, e, old, new) {
         return;
@@ -136,12 +159,13 @@ pub fn mark_hostile_for(world: &mut World, e: Entity, duration: f32) {
     if crate::plugins::interact_hooks::mark_hostile(world, e, duration) {
         return;
     }
-    let now = world.resource::<SimTime>().seconds();
     let until = un_hostile(world, e);
     let Some(userid) = state_userid(world, e) else {
-        state(world, e).un_hostile = until.max(now + duration);
+        let b = crate::sim::realtime(world) + duration;
+        state(world, e).un_hostile = until.max(b);
         return;
     };
+    let now = world.resource::<SimTime>().seconds();
     let conn = world.get::<Player>(e).and_then(|p| p.owner);
     let duration = duration.max(until - now).max(0.0);
     world.get_resource_or_insert_with(UnHostile::default).0.insert(userid, now + duration);
@@ -152,11 +176,15 @@ pub fn mark_hostile_for(world: &mut World, e: Entity, duration: f32) {
 /// port: BasePlayer.IsHostile
 #[crate::probe::hit]
 pub fn is_hostile(world: &World, e: Entity) -> bool {
-    un_hostile(world, e) > world.resource::<SimTime>().seconds()
+    let now = match state_userid(world, e) {
+        Some(_) => world.resource::<SimTime>().seconds(),
+        None => crate::sim::realtime(world),
+    };
+    un_hostile(world, e) > now
 }
 
-/// A player's `State.unHostileTimestamp` (sim seconds) per userid: PlayerState outlives the
-/// player entity (a rejoin after death is a new player).
+/// A player's `State.unHostileTimestamp` (sim seconds stand in for `TimeEx.currentTimestamp`'s
+/// wall clock) per userid: PlayerState outlives the player entity (a rejoin after death is a new player).
 #[derive(Resource, Debug, Default)]
 pub struct UnHostile(std::collections::HashMap<u64, f32>);
 

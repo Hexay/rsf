@@ -1,4 +1,4 @@
-//! `replay randdiff`: where two draw logs part (docs/net/REPLAY.md § Draw log).
+//! `replay randdiff`: where two draw logs part (docs/net/replay/STREAMS.md § Draw log).
 //!
 //! ```text
 //! replay randdiff <vanilla rand.jsonl | dir> <ours randlog.jsonl | replay out dir> [--pins F] [--tol S] [--json F]
@@ -46,6 +46,8 @@ pub struct Rec {
     pub sys: Option<String>,
     /// Lockstep's fill key when not the site (a DoTick jitter draw's invoke).
     pub key: Option<String>,
+    /// Ours: the draw's scope tag (a Gen2 animal's net id, vanilla's `ent`; rsf-server `rand::log`).
+    pub tag: Option<u64>,
 }
 
 impl Rec {
@@ -99,7 +101,9 @@ pub fn load(p: &Path) -> Result<Log, String> {
             let v: serde_json::Value = serde_json::from_str(line).map_err(|e| format!("{}:{}: {e}", path.display(), n + 1))?;
             header = v["t"].as_f64();
         } else if line.contains("\"site\"") {
-            recs.push(serde_json::from_str::<Rec>(line).map_err(|e| format!("{}:{}: {e}", path.display(), n + 1))?);
+            let mut r = serde_json::from_str::<Rec>(line).map_err(|e| format!("{}:{}: {e}", path.display(), n + 1))?;
+            r.site = rsf_server::rand::short_site(&r.site).to_owned();
+            recs.push(r);
         }
     }
     let ours = header.is_some() || recs.iter().any(|r| r.source.is_some());

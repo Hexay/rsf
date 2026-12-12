@@ -123,7 +123,7 @@ fn tagged(world: &World, s: &str, find: Find) -> Option<Entity> {
 fn collide(world: &mut World, v: &str, hit: &str, bits: &str, find: Find) -> Option<String> {
     let (v, hit) = (tagged(world, v, find)?, tagged(world, hit, find)?);
     let damage = f32::from_bits(bits.parse().ok()?);
-    crate::vehicle::car_damage::do_collision_damage(world, v, hit, damage);
+    crate::vehicle::collision_damage::do_collision_damage(world, v, hit, damage);
     Some(format!("rsf.collide {damage}"))
 }
 
@@ -186,7 +186,7 @@ fn ideal_seat(world: &mut World, v: Entity, player: Entity) -> Option<Entity> {
         if crate::vehicle::mount::mounted_on(world, s).is_some() {
             continue;
         }
-        let d = (crate::vehicle::mount::anchor_position(world, s) - aim).length();
+        let d = crate::math::unity::distance_v(crate::vehicle::mount::anchor_position(world, s), aim);
         if d <= best.1 {
             best = (Some(s), d);
         }

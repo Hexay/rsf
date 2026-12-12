@@ -4,14 +4,18 @@
 //! Status and data: docs/server/PRIVILEGE.md.
 
 pub mod auth_list;
+pub mod cache_port;
 pub mod convars;
 pub mod cupboard;
 pub mod cycle;
 pub mod decay;
+pub mod decay_grade_port;
+pub mod decay_entity_port;
 pub mod defs;
 pub mod lookup;
 pub mod outside;
 pub mod pay;
+pub mod privilege_port;
 pub mod rpc;
 pub mod save;
 pub mod upkeep;

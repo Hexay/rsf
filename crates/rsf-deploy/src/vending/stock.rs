@@ -8,10 +8,7 @@ use super::flags::{RESERVED1, RESERVED5};
 use super::{BLUEPRINT_BASE, Machine, SCRAP, SellOrder, Stack, VendingEnv, marker, pending, pricing};
 use crate::env::{traced, traced_on};
 
-/// `Mathf.RoundToInt`: `Math.Round` on the double, ties to even.
-pub(crate) fn round_to_int(f: f32) -> i32 {
-    f64::from(f).round_ties_even() as i32
-}
+pub(crate) use rsf_unity::mathf::round_to_int;
 
 /// port: VendingMachine.GetTotalPriceForOrder(int, float) — a zero multiplier counts as 1.
 pub fn get_total_price_for_order(env: &mut dyn VendingEnv, amount: i32, multiplier: f32) -> i32 {
@@ -33,6 +30,7 @@ fn scaled(amount: i32, multiplier: f32) -> i32 {
 /// port: VendingMachine.GetItemsToSell — indices into `stock`: blueprints of the item for a BP
 /// order, else the item (with the order's skin, if any).
 pub fn get_items_to_sell(order: &SellOrder, stock: &[Stack]) -> Vec<usize> {
+    crate::env::mark("VendingMachine.GetItemsToSell");
     let hit = |s: &Stack| {
         if order.item_to_sell_is_bp {
             s.itemid == BLUEPRINT_BASE && s.blueprint_target == order.item_to_sell_id
@@ -119,6 +117,7 @@ pub fn refresh_sell_order_stock_level(env: &mut dyn VendingEnv, m: &mut Machine,
 
 /// port: VendingMachine.OnInventoryDirty — `FullUpdate` 0.2 s after the last change.
 pub fn on_inventory_dirty(env: &mut dyn VendingEnv, m: u64) {
+    crate::env::mark("VendingMachine.OnInventoryDirty");
     env.cancel_invoke(m, "FullUpdate");
     env.invoke(m, "FullUpdate", 0.2);
 }

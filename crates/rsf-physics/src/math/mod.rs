@@ -3,8 +3,10 @@
 
 pub mod lossy;
 pub mod physx;
+pub mod px_bounds;
 pub(crate) mod px_query;
 pub mod slerp;
+mod step;
 pub mod unity;
 mod vec;
 

@@ -1,0 +1,67 @@
+note = "mutate-scenario window r5 (RPC error parity); tier-1 re-capture (ClockTap, frames, occl_seen) of mutate-r5"
+source = "/srv/agents/work/rustframework/out/botfarm/t1-mutate-r5/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "e53a9e4a3a2ac5cb70a82e220a77258ab5aebfcd108cf1d1943bdd4a925ffe3f"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "29ac0696ae1d43a614bfec84352f1de38130231fef9350891f2f6448aef0b8b8"
+"tap.jsonl" = "76a50ff41177a5b1b9c15aeccfd1e2d9d5dd46705835023ed51cb6a67460be16"
+"vanilla.log" = "5e974320c972f4b62fb990c563d72e3ebae2e8430d2b617f7338d25481f2eb8c"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "d521ad491902bea067c376b1fb7d4e0683fa4c5ecc0ae005c61aef6fc16c3015"
+"window.end.sav" = "bb97a8a4b81f3e49571476747c589c943818da1b5e02aeeee4fd5beb79cae3ae"
+"window.navmesh" = "69262ec9283a3c4efd04cdf764779b878c993822aa63b57d4b61829a9653b88d"
+"window.sav" = "19860d57444fab94241969691452a92318da2ed5465a2b2e6da9d3d8e6a015a9"
+
+[expect]
+max_differ = 40
+max_unmapped = 3
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 136
+absent = ["ConsoleCommand missing destroy @ -: -"]
+causes = [
+    "ConsoleCommand extra destroy bandage.entity @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand extra rpc client_domugshot @ -: -",
+    "ConsoleCommand extra rpc forcepositionto @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: ClanManager.Server_SetPlayerRole: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
+    "ConsoleCommand extra spawn chair.deployed @ -: -",
+    "ConsoleCommand missing console echo @ -: -",
+    "ConsoleCommand missing console player.cinematic_play @ -: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc client_clearteam @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand missing rpc client_clearteam @ -: MoveItem: no item #",
+    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc destroyui @ -: -",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
+    'ConsoleCommand missing rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "VoiceData extra destroy hammer.entity @ -: -",
+    "rpc ignite missing destroy @ torch.entity: -",
+    "rpc itemcmd missing rpc updateditemcontainer @ -: -",
+    "rpc moveitem missing destroy @ -: MoveItem: no item #",
+    "rpc moveitem missing spawn chair.deployed @ -: -",
+    "rpc rpc_lead missing spawn player @ lamb: -",
+    "rpc rpc_lootplayer missing update @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_reqforceswapseat missing spawn spear_wooden.entity @ -: -",
+    "rpc rpc_wantsmount extra spawn spear_wooden.entity @ chair.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing rpc forcepositiontoparentoffset @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_addmarker missing console gametip.showtoast_translated @ -: -",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "rpc server_setplayerrole extra rpc updateditemcontainer @ clan_manager: ClanManager.Server_SetPlayerRole: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
+    "rpc sv_drink extra spawn lamb @ -: SV_Drink refused at Vec# { x: #.#e-#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
+]
+accepted = ["previousLife.weaponStats on an already-mismatched life: vanilla has an extra death/respawn at ~1796421377 so its previousLife is a 1.5 s life; ours' previousLife is the 67 s life whose revolver shot (bullet_fired 1, matched on both sides) now also records weaponStats — let through: state≠ 138>136"]

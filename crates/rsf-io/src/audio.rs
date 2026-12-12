@@ -38,6 +38,7 @@ pub fn is_listener(ty: &str) -> bool {
 /// Reserved8 change.
 /// port: ConnectedSpeaker.OnFlagsChanged
 pub fn on_flags_changed(io: &mut Io, id: u64, old: i32) {
+    crate::trace::mark("ConnectedSpeaker.OnFlagsChanged");
     let on = io.n(id).has(RESERVED8);
     if on == (old & RESERVED8 != 0) {
         return;
@@ -100,6 +101,7 @@ fn visualiser_source(io: &Io, this: u64, at: u64, depth: &mut i32) -> Option<u64
 
 /// port: ConnectedSpeaker.GetConnectionSource
 fn speaker_source(io: &Io, this: u64, at: u64, depth: &mut i32) -> Option<u64> {
+    crate::trace::mark("ConnectedSpeaker.GetConnectionSource");
     if *depth <= 0 {
         return None;
     }

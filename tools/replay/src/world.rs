@@ -33,14 +33,20 @@ pub struct WorldPin {
     /// `enableSaving` was off (a SpawnGroup's spawn).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub unsaved: bool,
-    /// An unsaved one's first snapshot (hex `ProtoBuf.Entity`): what the server places when no
-    /// population of ours spawns its type (deep sea portals, barricades, sharks).
+    /// An unsaved or in-window (`at`) one's first snapshot (hex `ProtoBuf.Entity`): what the
+    /// server places when no population of ours spawns its type (deep sea portals, barricades, sharks).
     #[serde(skip_serializing_if = "String::is_empty")]
     pub snapshot: String,
     /// An unsaved one's parented descendants vanilla sent (a dive site's crates and buoy), parents
     /// first, each as its first snapshot (local pose).
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub children: Vec<ChildPin>,
+    /// Its Spawnable.Population (FilenameStringId) from the tap's `spawn` record: no snapshot has it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub population: Option<u32>,
+    /// No record has its pose: ours places it at its SpawnGroup's free point (`group_spawns`).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub group_spawn: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -89,10 +95,15 @@ pub fn runtime_world(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Nam
 }
 
 /// Recorded spawn times (tap `spawn` records, warped to the plan's clock) replace the first-seen
-/// guess of each pin's `at`; captures without them keep the guess.
-pub fn apply_spawn_times(world: &mut World, spawns: &[capdiff::session::Spawn], plan: &Plan, life: &Life) {
+/// guess of each pin's `at`; captures without them keep the guess. Each record's population sets
+/// the pin's.
+pub fn apply_spawn_records(world: &mut World, spawns: &[capdiff::session::Spawn], plan: &Plan, life: &Life) {
     let at: HashMap<u64, f64> = spawns.iter().filter(|s| !s.load).map(|s| (s.uid, s.t - plan.session.start - life.finish_loading)).collect();
+    let pop: HashMap<u64, u32> = spawns.iter().filter_map(|s| Some((s.uid, s.pop?))).collect();
     for w in &mut world.world {
+        if let Some(&p) = pop.get(&w.uid) {
+            w.population = Some(p);
+        }
         match at.get(&w.uid) {
             Some(&t) if t > 0.0 => {
                 w.at = Some(t);
@@ -127,7 +138,7 @@ pub fn runtime_world_since(plan: &Plan, life: &Life, saved: &HashSet<u64>, names
         if p.t >= life.end {
             break;
         }
-        match &p.packet {
+        match p.packet(){
             Some(Packet::ConsoleMessage(m)) if p.t >= life.finish_loading => {
                 commanded.extend(crate::view::spawn_reply(&m.0).map(|(_, id)| id));
             }
@@ -185,6 +196,8 @@ pub fn runtime_world_since(plan: &Plan, life: &Life, saved: &HashSet<u64>, names
                     unsaved: false,
                     snapshot: hex(&e.entity),
                     children: Vec::new(),
+                    population: None,
+                    group_spawn: false,
                 };
                 let itemless_at = (new_uid && e.entity.world_item.is_none()).then_some(p.t);
                 seen.insert(uid, Seen { pin, fresh_at: fresh.then_some(p.t), itemless_at, destroyed_at: None });
@@ -224,7 +237,7 @@ pub fn runtime_world_since(plan: &Plan, life: &Life, saved: &HashSet<u64>, names
             s.pin.unsaved = s.pin.at.is_none() && s.pin.uid < newest_saved;
             if s.pin.unsaved {
                 s.pin.children = children.remove(&s.pin.uid).unwrap_or_default();
-            } else {
+            } else if s.pin.at.is_none() {
                 s.pin.snapshot.clear();
             }
             if let Some((t, group)) = sinks.remove(&s.pin.uid).filter(|&(t, _)| t >= start) {

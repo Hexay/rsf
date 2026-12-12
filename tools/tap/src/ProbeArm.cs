@@ -85,6 +85,7 @@ namespace Rsf.Tap
             Bounds.Clear();
             _mainThread = Thread.CurrentThread.ManagedThreadId;
             if (_out == null) Open(FileMode.Append);
+            NewWindow();
             Raw("rsf.probes", sb => { sb.Append("\"file\":"); ProbeValue.Str(sb, path); });
             var n = PatchAll(specs);
             var msg = $"rsf.probes: unpatched {old}, patched {n} methods from {path}";
@@ -124,7 +125,7 @@ namespace Rsf.Tap
                 var targets = methods.Select(m => (spec.Fn, m)).ToList();
                 // an abstract base (FSMSlowTransitionBase.EvaluateAtInterval) still names its overrides
                 if (spec.Overrides && type != null) targets.AddRange(ProbeTargets.Overrides(type, declared));
-                var budget = new Budget { Cap = spec.Cap, Last = spec.Changes ? new Dictionary<ulong, string>() : null };
+                var budget = new Budget { Cap = spec.Cap, Max = spec.Max, Last = spec.Changes ? new Dictionary<ulong, string>() : null };
                 var vector = VectorSpec.Bind(spec);
                 foreach (var (fn, m) in targets)
                 {

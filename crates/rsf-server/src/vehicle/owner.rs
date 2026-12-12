@@ -30,6 +30,12 @@ pub fn creator(world: &World, v: Entity) -> Option<Entity> {
     world.get::<OwnerEntry>(v).and_then(|o| o.creator)
 }
 
+/// `creatorEntity = creator`, the rest of the entry kept (or the field defaults).
+pub fn set_creator(world: &mut World, v: Entity, creator: Option<Entity>) {
+    let o = world.get::<OwnerEntry>(v).copied().unwrap_or_default();
+    world.entity_mut(v).insert(OwnerEntry { creator, ..o });
+}
+
 /// port: BaseVehicle.SetupOwner — no `BaseGameMode` in ours: `Locked` always on (sent).
 /// `OwnerID` goes to the disk record (`ownerInfo`).
 #[crate::probe::hit]
@@ -60,7 +66,7 @@ pub fn check_safe_area(world: &mut World, v: Entity) {
     // no entry: a live snapshot's Locked vehicle, whose real area ours never saw
     let Some(o) = world.get::<OwnerEntry>(v).copied() else { return };
     let pos = crate::entity::bounds::world_frame(world, v).0;
-    if only_owner_accessible(world, v) && o.safe_radius != -1.0 && (pos - o.safe_origin).length() > o.safe_radius {
+    if only_owner_accessible(world, v) && o.safe_radius != -1.0 && crate::math::unity::distance_v(pos, o.safe_origin) > o.safe_radius {
         clear_owner_entry(world, v);
     }
 }
@@ -75,8 +81,8 @@ pub fn clear_owner_entry(world: &mut World, v: Entity) {
 
 /// A loaded vehicle's `PostServerLoad` (`persist::load::post_load`).
 pub fn post_load(world: &mut World, v: Entity) {
-    // a replay's (or vector bench's) save is a live snapshot: vanilla's own boot cleared it long before
-    let live = crate::persist::live_snapshot(world) || world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save);
+    // a replay window's (or vector bench's) save is a running vanilla's: its own boot cleared it long before
+    let live = world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save);
     if !live && is(world, v, "BaseVehicle") {
         post_server_load(world, v);
     }
@@ -96,7 +102,7 @@ fn has_driver(world: &World, v: Entity) -> bool {
 
 /// `rigidBody.linearVelocity.magnitude` (`GetLocalVelocityServer`'s, without its call).
 fn speed(world: &World, v: Entity) -> f32 {
-    world.get::<super::super::track::Track>(v).and_then(|t| t.velocity()).map_or(0.0, |x| x.length())
+    world.get::<super::super::track::Track>(v).and_then(|t| t.velocity()).map_or(0.0, crate::math::unity::magnitude)
 }
 
 fn is(world: &World, v: Entity, t: &str) -> bool {

@@ -2,8 +2,6 @@
 //! sight, the shared random stream), and the solar panel / water wheel / water catcher entities get
 //! their host state at `ServerInit`. See docs/server/DEPLOYABLES.md § IO graph.
 
-use std::collections::BTreeMap;
-
 use bevy_ecs::prelude::*;
 use rsf_io::env::{Env, Splashable, Sun};
 use rsf_io::graph::Io;
@@ -15,8 +13,10 @@ use crate::entity::{Networkable, Transform};
 /// The world behind rsf-io's [`Env`], with the graph's entities by net id.
 pub struct ServerEnv<'w> {
     pub world: ScopeWorld<'w>,
-    pub ents: &'w BTreeMap<u64, Entity>,
+    pub ents: &'w super::Ents,
 }
+
+impl rsf_io::env::Host for ServerEnv<'_> {}
 
 impl Env for ServerEnv<'_> {
     fn sun(&mut self) -> Option<Sun> {
@@ -85,7 +85,7 @@ impl Env for ServerEnv<'_> {
         super::splash::splash(&mut self.world.get(), t, liquid, amount)
     }
 
-    // TODO: WaterResourceLocation's offset (a child transform, not in truth): the pump's origin
+    // WaterPump.WaterResourceLocation is the pump root (fieldposes.json: zero offset)
     fn water_at(&mut self, id: u64) -> Option<String> {
         let p = self.world.get().get::<Transform>(*self.ents.get(&id)?)?.position;
         let item = crate::liquid::water::type_at(&self.world.get(), rsf_physics::v3(p.x, p.y, p.z))?;
@@ -96,7 +96,7 @@ impl Env for ServerEnv<'_> {
 /// port: WaterCatcher.TestIsOutside — nothing on its mask straight above the offset point.
 #[crate::probe::hit]
 fn test_is_outside(world: &World, tf: &Transform, offset: [f32; 3], size: f32, distance: f32) -> bool {
-    use rsf_physics::math::unity::{euler, rotate_native};
+    use {crate::math::unity::builtins::euler3 as euler, rsf_physics::math::unity::rotate_native};
     const MASK: i32 = 161_546_513;
     let o = rotate_native(euler(tf.rotation.x, tf.rotation.y, tf.rotation.z), rsf_physics::v3(offset[0], offset[1], offset[2]));
     let origin = rsf_physics::v3(tf.position.x + o.x, tf.position.y + o.y, tf.position.z + o.z);
@@ -134,9 +134,11 @@ impl rsf_io::env::Draws for LentDraws {
 
 /// Lends the world's draws to `io` when it may draw (`always`: a work-queue run; else only with a
 /// RANDSwitch to roll); [`return_draws`] after.
+/// Detached (swapped in place): the world keeps poisoned stand-ins, so a world draw in an `Env`
+/// answer panics as a moved-out lend's would.
 pub fn lend_draws(world: &mut World, io: &mut Io, always: bool) {
     if always || io.nodes.any_of(|k| matches!(k, Kind::Rand(_))) {
-        io.draws = Some(rsf_io::env::HostDraws(Box::new(LentDraws(crate::rand::lend::lend(world), io.rng))));
+        io.draws = Some(rsf_io::env::HostDraws(Box::new(LentDraws(crate::rand::lend::lend_detached(world), io.rng))));
     }
 }
 
@@ -145,7 +147,7 @@ pub fn return_draws(world: &mut World, io: &mut Io) {
         && let Ok(l) = d.0.into_any().downcast::<LentDraws>()
     {
         io.rng = l.1;
-        crate::rand::lend::give_back(world, l.0);
+        crate::rand::lend::give_back_detached(world, l.0);
     }
 }
 
@@ -183,7 +185,7 @@ pub fn host_init(world: &World, e: Entity, kind: &mut Kind) {
         }
         Kind::Windmill(w) => {
             if let Some(tf) = world.get::<Transform>(e) {
-                use rsf_physics::math::unity::{euler, rotate_native};
+                use {crate::math::unity::builtins::euler3 as euler, rsf_physics::math::unity::rotate_native};
                 let p = tf.position;
                 let up = rotate_native(euler(tf.rotation.x, tf.rotation.y, tf.rotation.z), rsf_physics::v3(0.0, 1.0, 0.0));
                 (w.position, w.up) = ([p.x, p.y, p.z], [up.x, up.y, up.z]);
@@ -215,7 +217,7 @@ fn windmill_height(world: &World, e: Entity, p: [f32; 3]) -> f32 {
 
 /// `sunSampler`'s world forward and position (SolarPanel.Large: see [`SAMPLER_LOCAL`]).
 fn solar_sampler(tf: &Transform) -> ([f32; 3], [f32; 3]) {
-    use rsf_physics::math::unity::{euler, rotate_native};
+    use {crate::math::unity::builtins::euler3 as euler, rsf_physics::math::unity::rotate_native};
     let q = euler(tf.rotation.x, tf.rotation.y, tf.rotation.z);
     let ([fx, fy, fz], [ox, oy, oz]) = SAMPLER_LOCAL;
     let f = rotate_native(q, rsf_physics::v3(fx, fy, fz));

@@ -2,6 +2,7 @@
 //! `TerrainAlphaMap.AlphaSampler`. Mono evaluates each statement in double and narrows at the store.
 
 use crate::ffi::V3;
+use rsf_unity::cast::MonoClamp;
 
 /// `BitUtility.Short2Float`.
 const SHORT: f32 = 3.051944e-5;
@@ -27,9 +28,7 @@ impl TerrainMeta {
     }
 }
 
-fn clamp01(v: f32) -> f32 {
-    v.clamp(0.0, 1.0)
-}
+use rsf_unity::mathf::{clamp01, lerp_exact as lerp};
 
 struct Axis {
     scale: f32,
@@ -46,17 +45,13 @@ impl Axis {
     }
 }
 
-fn lerp(a: f32, b: f32, t: f32) -> f32 {
-    ((f64::from(b) - f64::from(a)) * f64::from(t) + f64::from(a)) as f32
-}
-
 /// port: TerrainHeightMap.HeightSampler.SampleRow
 /// Gotcha: Mono keeps the local `num` in double here (unlike `BeginRow`'s); `navbuild_terrain`
 /// rules out every other narrowing combination.
 fn height_row(h: &Layer<'_, i16>, m: &TerrainMeta, ax: &Axis, row: (usize, usize, f32), x: f32) -> f32 {
     let len = h.res - 1;
     let num = f64::from(x) * f64::from(ax.scale) + f64::from(ax.base);
-    let i = num as i32;
+    let i = rsf_unity::cast::f64_i32(num);
     let t = clamp01((num - f64::from(i)) as f32);
     let i = (i.max(0) as usize).min(len);
     let d = usize::from(num < len as f64);
@@ -71,7 +66,7 @@ fn height_row(h: &Layer<'_, i16>, m: &TerrainMeta, ax: &Axis, row: (usize, usize
 fn alpha_row(al: &Layer<'_, u8>, ax: &Axis, row: (usize, usize, f32), x: f32) -> f32 {
     let len = al.res - 1;
     let num = ax.at(x);
-    let i = (num as i32).clamp(0, len as i32) as usize;
+    let i = rsf_unity::cast::f32_i32(num).mono_clamp(0, len as i32) as usize;
     let j = (i + 1).min(len);
     let t = clamp01(num - i as f32);
     let s = |k: usize| f32::from(al.data[k]) * BYTE;
@@ -85,7 +80,7 @@ fn alpha_row(al: &Layer<'_, u8>, ax: &Axis, row: (usize, usize, f32), x: f32) ->
 pub const DEEP_SEA_MIN: [f32; 2] = [-7900.0, -2000.0];
 pub const DEEP_SEA_SIZE: f32 = 4000.0;
 
-/// port: DeepSeaManager.IsInsideDeepSea at y 0 (`Bounds.Contains`).
+/// port: DeepSeaManager.IsInsideDeepSea(Vector3) at y 0 (`Bounds.Contains`).
 pub fn inside_deep_sea(x: f32, z: f32) -> bool {
     (x + 5900.0).abs() <= 2000.0 && z.abs() <= 2000.0
 }
@@ -116,7 +111,7 @@ pub fn extract(h: &Layer<'_, i16>, m: &TerrainMeta, al: &Layer<'_, u8>, am: &Ter
         let z = (f64::from(corner[2]) + i as f64) as f32;
         let hrow = {
             let num = hz.at(z);
-            let r = num as i32;
+            let r = rsf_unity::cast::f32_i32(num);
             let wz = clamp01(num - r as f32);
             let r = (r.max(0) as usize).min(h.res - 1);
             let top = r * h.res;
@@ -124,7 +119,7 @@ pub fn extract(h: &Layer<'_, i16>, m: &TerrainMeta, al: &Layer<'_, u8>, am: &Ter
         };
         let arow = {
             let num = az.at(z);
-            let r = (num as i32).clamp(0, al.res as i32 - 1) as usize;
+            let r = rsf_unity::cast::f32_i32(num).mono_clamp(0, al.res as i32 - 1) as usize;
             let r2 = (r + 1).min(al.res - 1);
             (r * al.res, r2 * al.res, clamp01(num - r as f32))
         };

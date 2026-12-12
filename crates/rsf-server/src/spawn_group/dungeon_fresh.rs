@@ -48,7 +48,7 @@ pub fn load(world: &mut World, json: &Value) {
     for d in arr(json, "dungeons") {
         let (Some(p), Some(x)) = (d.get("prefab").and_then(Value::as_str), d.get("exitPortalPrefab").and_then(Value::as_str)) else { continue };
         let num = |k: &str| d.get(k).and_then(Value::as_f64).unwrap_or(0.0);
-        f.dungeons.insert(pool.get(p), DungeonPrefab { exit_portal: pool.get(x), resolution: num("gridResolution") as i32, spacing: num("gridSpacing") as f32 });
+        f.dungeons.insert(pool.get(p), DungeonPrefab { exit_portal: pool.get(x), resolution: num("gridResolution") as i32 /* as-ok: JSON decode */, spacing: num("gridSpacing") as f32 });
     }
     for c in arr(json, "prefabs").iter().filter(|p| p.get("$type").and_then(Value::as_str) == Some("ProceduralDungeonCell")) {
         let Some(path) = c.get("path").and_then(Value::as_str) else { continue };
@@ -88,6 +88,20 @@ pub fn server_init(world: &mut World, e: Entity) {
     }
     crate::rand::unpinned_range(world, "HalloweenDungeon.ServerInit", 0.0, 60.0);
     spawn_sub_entities(world);
+}
+
+/// port: HalloweenDungeon.PostServerLoad — `timeAlive += Random.Range(0, 60)` on the loaded
+/// record (`persist::clocks::advance` runs it on from there). Not on a running server's save.
+#[crate::probe::hit]
+pub fn portal_post_server_load(world: &mut World, e: Entity) {
+    let live_save = world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save);
+    if live_save || !is(world, e, "HalloweenDungeon") {
+        return;
+    }
+    let add = crate::rand::range(world, "HalloweenDungeon.PostServerLoad", 0.0, 60.0);
+    if let Some(io) = world.get_mut::<crate::entity::saved::Restored>(e).and_then(|r| r.into_inner().0.io_entity.as_deref_mut()) {
+        io.generic_float2 += add;
+    }
 }
 
 /// port: HalloweenDungeon.SpawnSubEntities — the dungeon at `TryFindFreeNetworkGroup`'s point,
@@ -157,13 +171,22 @@ pub fn post_server_load(world: &mut World) {
     for pos in at {
         let Some((e, ..)) = super::entity_at(world, pos) else { continue };
         let Some(seed) = saved_seed(world, e) else { continue };
-        let Some(prefab) = world.get::<crate::entity::Networkable>(e).map(|n| n.prefab_id) else { continue };
-        let def = world.get_resource::<FreshDungeons>().and_then(|f| f.dungeons.get(&prefab).cloned());
-        let def = def.unwrap_or(DungeonPrefab { exit_portal: 0, resolution: 6, spacing: 12.0 });
+        let Some(def) = def_of(world, e) else { continue };
         do_generation(world, e, pos, &def, seed);
         let cells = world.get::<DungeonCells>(e).map_or(0, |c| c.0.len());
         tracing::debug!(target: "rsf_server::spawn_group", "dungeon at {pos:?}: {cells} cells from saved seed {seed}");
     }
+}
+
+fn def_of(world: &World, e: Entity) -> Option<DungeonPrefab> {
+    let prefab = world.get::<crate::entity::Networkable>(e)?.prefab_id;
+    let def = world.get_resource::<FreshDungeons>().and_then(|f| f.dungeons.get(&prefab).cloned());
+    Some(def.unwrap_or(DungeonPrefab { exit_portal: 0, resolution: 6, spacing: 12.0 }))
+}
+
+/// The dungeon `e`'s `gridSpacing`.
+pub fn spacing(world: &World, e: Entity) -> Option<f32> {
+    def_of(world, e).map(|d| d.spacing)
 }
 
 /// port: ProceduralDynamicDungeon.DoGeneration → GenerateGrid: the cells (each cell's groups awake
@@ -180,7 +203,7 @@ fn do_generation(world: &mut World, e: Entity, pos: Vec3, def: &DungeonPrefab, s
     let mut record = Vec::new();
     let mut entrance = None;
     for (c, &p) in grid.iter().zip(&positions) {
-        let prefab = world.resource::<StringPool>().get(&cell_path(&positions, p, c.2));
+        let prefab = world.resource::<StringPool>().get(&cell_path(&positions, p, c.2, def.spacing));
         let groups = world.resource::<SpawnGroups>().dwellings.get(&prefab).map(|d| d.groups.clone()).unwrap_or_default();
         // InitSpawnGroups spawns them: no forced SpawnInitial, not SpawnHandler's
         let groups: Vec<_> = groups.into_iter().map(|g| super::data::Group { force_initial: false, registered: false, ..g }).collect();

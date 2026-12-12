@@ -45,7 +45,7 @@ impl<'a> Cx<'a> {
         super::part::host(self.world, self.v)
     }
 
-    fn entity(&self, id: u64) -> Result<Entity, String> {
+    pub(super) fn entity(&self, id: u64) -> Result<Entity, String> {
         self.world.resource::<NetIndex>().0.get(&NetId(id)).copied().ok_or_else(|| format!("net id {id} not built"))
     }
 

@@ -19,6 +19,7 @@ fn loss_per_sec(world: &World, e: Entity) -> f32 {
 }
 
 /// port: ItemBasedFlowRestrictor.HasPassthroughItem (GetPassthroughItem)
+/// port: ItemBasedFlowRestrictor.GetPassthroughItem — slot 0's item, valid and not broken.
 #[crate::probe::hit]
 fn has_passthrough_item(world: &World, e: Entity) -> bool {
     let Some(c) = world.get::<LootInventory>(e).map(|c| &c.0) else { return false };
@@ -26,7 +27,7 @@ fn has_passthrough_item(world: &World, e: Entity) -> bool {
     if !c.allowed_items.contains(&item.itemid) {
         return false;
     }
-    !(loss_per_sec(world, e) > 0.0 && item.condition.is_some_and(|(cond, _)| cond <= 0.0))
+    !(item.condition.is_some_and(|(cond, _)| cond <= 0.0) && loss_per_sec(world, e) > 0.0)
 }
 
 /// `PassthroughItemId`'s value: slot 0's item when it is a valid one (condition aside).
@@ -46,6 +47,10 @@ fn refresh_passthrough_item_id(world: &mut World, e: Entity, id: u64, gear: bool
     let item = passthrough_item_id(world, e);
     if gear {
         return super::gearbox::set_passthrough_item_id(world, id, item);
+    }
+    let held = world.get::<Restored>(e).and_then(|r| Some(r.0.base_entity.as_ref()?.sync_vars.as_ref()?.get(0..4)? == item.to_le_bytes()));
+    if held == Some(true) {
+        return;
     }
     let Some(b) = world.get_mut::<Restored>(e).and_then(|r| r.into_inner().0.base_entity.as_mut()) else { return };
     let v = b.sync_vars.get_or_insert_with(|| vec![0; 4]);

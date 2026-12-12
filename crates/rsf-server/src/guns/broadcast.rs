@@ -78,24 +78,24 @@ pub fn signal_broadcast_unrouted(
         let Some(&viewer) = index.get(c) else { continue };
         if should_network_to(world, e, viewer) {
             signal_to.push(*c);
-        } else {
+        } else if is_effect_visible_to(world, e, viewer) {
             effect_to.push(*c);
         }
     }
     let at = world_position(world, e);
     if max_distance > 0.0 {
-        let mut near: Vec<(u64, ConnId)> = world
-            .query::<(&Networkable, &Player, &crate::entity::Transform)>()
+        let mut near: Vec<(u64, ConnId, Entity)> = world
+            .query::<(Entity, &Networkable, &Player, &crate::entity::Transform)>()
             .iter(world)
-            .filter_map(|(n, p, t)| {
+            .filter_map(|(viewer, n, p, t)| {
                 let d = crate::entity::tick_history::magnitude(PVec3::from(t.position) - at);
                 p.owner
                     .filter(|c| d <= max_distance && !subs.contains(c))
-                    .map(|c| (n.id.0, c))
+                    .map(|c| (n.id.0, c, viewer))
             })
             .collect();
         near.sort_unstable();
-        effect_to.extend(near.into_iter().map(|(_, c)| c));
+        effect_to.extend(near.into_iter().filter(|&(_, _, viewer)| is_effect_visible_to(world, e, viewer)).map(|(_, c, _)| c));
     }
     if !signal_to.is_empty() {
         let name = world.resource::<StringPool>().get("SignalFromServerEx");
@@ -123,7 +123,13 @@ pub fn signal_broadcast_unrouted(
     }
 }
 
-/// port: Effect.server.Run(string,Vector3,Vector3,Connection,bool,List) with targets — a
+/// port: BaseEntity.IsEffectVisibleTo — an underground source's effect reaches underground players only.
+#[crate::probe::hit]
+fn is_effect_visible_to(world: &World, e: Entity, player: Entity) -> bool {
+    !crate::entity::underground::is_underground(world, e, true) || crate::entity::underground::is_underground(world, player, true)
+}
+
+/// port: Effect.server.Run(string,Vector3,Vector3,Connection,bool,List,int,Effect.Type) with targets — a
 /// generic effect at `at` facing up, to `to` only.
 #[crate::probe::hit]
 fn run_for(world: &mut World, path: &str, at: PVec3, source: u64, to: Vec<ConnId>) {
@@ -219,9 +225,13 @@ pub fn mark_hostile_for(world: &mut World, player: Entity) {
 /// port: BaseEntity.SendNetworkUpdate_Flags — `EntityFlags` to the subscribers it networks to.
 #[crate::probe::hit]
 pub fn send_flags(world: &mut World, e: Entity, flags: i32) {
+    if crate::entity::networkable_port::is_destroyed(world, e) {
+        return;
+    }
     let Some(net) = world.get::<Networkable>(e).cloned() else {
         return;
     };
+    crate::entity::rust_log::log_entry(world, e, crate::entity::rust_log::EntryType::Network, 3, &|| "SendNetworkUpdate_Flags".into());
     let Some(g) = net.group else { return };
     let index = world.resource::<SubscriberIndex>().0.clone();
     let subs = world.resource::<Groups>().subscribers(g).to_vec();

@@ -1,0 +1,4 @@
+# botfarm repro script (docs/net/REPRO.md): stand by the sheep a while so their senses credit the
+# bot (livestock familiarity; misc15-familiarity, its re-capture misc15-familiarity-r2).
+teleport -190 403
+wait 45000

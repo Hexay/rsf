@@ -3,6 +3,7 @@
 //! the host's ([`DISCHARGE`]); Reserved1/Reserved3 = weak/strong shorting.
 
 use crate::base;
+use rsf_unity::cast::MonoClamp;
 use crate::graph::{Io, ON, RESERVED1, RESERVED3, Send};
 use crate::kind::Kind;
 use crate::trace::{int, traced};
@@ -45,7 +46,8 @@ pub fn tesla(io: &mut Io, id: u64) -> Option<&mut Tesla> {
 
 /// port: TeslaCoil.ConsumptionAmount
 pub fn consumption(x: &Tesla) -> i32 {
-    (x.max_damage_output / x.power_to_damage_ratio).ceil() as i32
+    crate::trace::mark("TeslaCoil.ConsumptionAmount");
+    rsf_unity::mathf::ceil_to_int(x.max_damage_output / x.power_to_damage_ratio)
 }
 
 /// port: TeslaCoil.DesiredPower
@@ -53,7 +55,7 @@ pub fn desired_power(io: &mut Io, id: u64, input: i32) -> i32 {
     traced(io, "TeslaCoil.DesiredPower", Some(id), || vec![("inputIndex", int(input))], |io| {
         let energy = io.n(id).current_energy;
         match tesla(io, id) {
-            Some(x) if x.can_discharge => energy.clamp(0, consumption(x)),
+            Some(x) if x.can_discharge => energy.mono_clamp(0, consumption(x)),
             _ => 0,
         }
     })
@@ -88,7 +90,7 @@ pub fn discharge(io: &mut Io, id: u64) -> (f32, f32) {
     let energy = io.n(id).current_energy;
     let now = io.clock.time;
     let Some(x) = tesla(io, id) else { return (0.0, 0.0) };
-    let damage = (energy as f32 * x.power_to_damage_ratio).clamp(0.0, x.max_damage_output) * x.discharge_tick_rate;
+    let damage = (energy as f32 * x.power_to_damage_ratio).mono_clamp(0.0, x.max_damage_output) * x.discharge_tick_rate;
     x.last_discharge_time = now;
     (damage, x.discharge_tick_rate / x.max_discharge_self_damage_seconds)
 }

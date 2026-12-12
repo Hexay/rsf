@@ -24,11 +24,11 @@ frame_grid = true
 "window.sav" = "4408cb2b01a60dc58689b570934fa8df463dad340eb4cb937647b2eb67150765"
 
 [expect]
-max_differ = 36
+max_differ = 21
 max_unmapped = 5
-max_kicked = 3
+max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 457
+max_state_diffs = 444
 absent = [
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
@@ -148,41 +148,46 @@ absent = [
     "ConsoleCommand missing rpc destroyui @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc dosimpleupgrade missing destroy @ door.hinged.industrial_a_c: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc startreload missing destroy @ homing_missile_launcher.entity: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-]
-causes = [
-    "ConsoleCommand extra destroy player @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing console player.cinematic_play @ -: -",
-    "ConsoleCommand missing console player.cinematic_play @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy bandage.entity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing destroy @ -: -",
-    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy @ -: ClanManager.Server_DeleteRole: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
-    "ConsoleCommand missing destroy bandage.entity @ -: player hurt: # type # health # [player #]",
+    "rpc dosimpleupgrade missing destroy @ door.hinged.industrial_a_c: -",
+    "rpc itemcmd missing destroy @ -: ClanManager.Server_AcceptInvitation: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
+    "rpc requestrespawninformation missing destroy @ -: -",
+    "rpc server_getclan missing destroy @ clan_manager: -",
+    "rpc startreload missing destroy @ homing_missile_launcher.entity: -",
+    "rpc trylock missing destroy @ lock.code: -",
+    "ConsoleCommand extra destroy player @ -: -",
+    "rpc clentitythrow extra destroy player @ rock.entity: BaseMelee.CLEntityThrow: IsActiveItem",
+    "rpc dosimpleupgrade extra destroy player @ door.hinged.industrial_a_c: -",
+    "rpc startreload extra destroy player @ homing_missile_launcher.entity: -",
+]
+causes = [
+    "ConsoleCommand missing console player.cinematic_play @ -: -",
+    "ConsoleCommand missing console player.cinematic_play @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect barricade_spawn @ -: -",
     "ConsoleCommand missing effect barricade_spawn @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand missing rpc addui @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing rpc clientondialfailed @ -: -",
     "ConsoleCommand missing rpc clientondialfailed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc destroyui @ -: -",
+    "ConsoleCommand missing rpc destroyui @ -: ClanManager.Server_DeleteRole: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc clentitythrow extra destroy player @ rock.entity: BaseMelee.CLEntityThrow: IsActiveItem",
-    "rpc dosimpleupgrade missing destroy @ door.hinged.industrial_a_c: -",
+    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc dragrpc missing rpc clientondialfailed @ community: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc itemcmd missing destroy @ -: ClanManager.Server_AcceptInvitation: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "rpc itemcmd missing rpc client_receiveteaminfo @ -: -",
-    "rpc requestrespawninformation missing destroy @ -: -",
     "rpc rpc_knockdoor extra destroy @ door.hinged.industrial_a_c: player hurt: # type # health # [player #]",
     "rpc rpc_openloot missing rpc clientondialfailed @ telephone.deployed: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_changerelationship extra rpc client_receiveteaminfo @ relationship_manager: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
-    "rpc server_getclan missing destroy @ clan_manager: -",
     "rpc server_startdeploying missing rpc client_startdeploying @ xmas.advanced.lights.deployed: -",
     "rpc setcurrentuser missing rpc clientondialfailed @ telephone.deployed: -",
-    "rpc startreload missing destroy @ homing_missile_launcher.entity: -",
-    "rpc trylock missing destroy @ lock.code: -",
 ]
 accepted = [
     "label only: PhysX ray_obb (inside-origin no hit, as Unity raycasts) drops the Door.DoSimpleUpgrade IsVisible rejection, so #46's cause takes the terrain_kill line; outputs and counts unchanged, 2 fresh runs (out/b15-diag/b18b) [fix-npc39b-pin] — let through: cause back: rpc dosimpleupgrade missing destroy @ door.hinged.industrial_a_c: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "kicked 23->24 is vanilla's own in-window kick (hunt-14/s3 vanilla.log: rsfbot0 kicked: RPC Error in Server_RemoveSavedNumber); ours kicks with the same reason [fix-plugins43-pin] — let through: kicked 24>23",
+    "differ 33, state≠ 445 (was 33, 444); ToD phase narrowed by probed inventory temperature steps (dateTime/metabolism temperature diffs drop) leaves the last inventory tick's container temperature one ToD step ahead (hour read at the tick, player-22723 item; pre-existing, masked by the old phase); owner fix-metabpin [fix-todphase] — let through: state≠ 445>444",
 ]

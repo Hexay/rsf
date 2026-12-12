@@ -74,6 +74,7 @@ pub fn calculate_light_quality(fm: &mut Farm, env: &mut dyn Env, id: u64, force:
 
 /// port: GrowableEntity.CalculateSunExposure
 fn calculate_sun_exposure(fm: &mut Farm, env: &mut dyn Env, id: u64, force: bool) -> f32 {
+    crate::trace::mark("GrowableEntity.CalculateSunExposure");
     if fm.is_night {
         return 0.0;
     }
@@ -111,7 +112,7 @@ pub fn calculate_water_quality(fm: &mut Farm, env: &mut dyn Env, id: u64) {
             if frac > opt { remap_value(frac, opt, 1.0, 1.0, 0.6) } else { remap_value(frac, 0.0, opt, 0.0, 1.0) }
         } else {
             let pos = fm.g(id).pos;
-            let biome = traced(fm, env, "TerrainBiomeMap.GetBiomeMaxType", None, none, |_, env| env.leaf(Leaf::Biome, id, pos) as i32);
+            let biome = traced(fm, env, "TerrainBiomeMap.GetBiomeMaxType", None, none, |_, env| env.leaf(Leaf::Biome, id, pos) as i32); // as-ok: an enum the leaf carries as a float
             match biome {
                 8 => 0.1,
                 1 | 2 | 4 => 0.3,
@@ -124,7 +125,7 @@ pub fn calculate_water_quality(fm: &mut Farm, env: &mut dyn Env, id: u64) {
     })
 }
 
-/// port: GrowableEntity.CurrentTemperature
+/// port: GrowableEntity.get_CurrentTemperature
 fn current_temperature(fm: &mut Farm, env: &mut dyn Env, id: u64) -> f32 {
     if get_planter(fm, env, id).is_some()
         && let Some(p) = get_planter(fm, env, id)

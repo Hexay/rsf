@@ -21,11 +21,11 @@ console = false
 "window.sav" = "338beeb62f9232b2f54b3718a789779017e0f2cb34a8c3e11e87531e5e74594c"
 
 [expect]
-max_differ = 68
+max_differ = 57
 max_unmapped = 4
-max_kicked = 1
+max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 185
+max_state_diffs = 182
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_cockpit_armored.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -112,6 +112,15 @@ absent = [
     "rpc moveitem extra destroy stag @ -: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_openloot extra destroy chicken @ loot_barrel_2: player hurt: #.# type # health #.# [player #]",
     "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: -",
+    "rpc requestserveremoji extra update @ player: player hurt: # type # health #.# [player #]",
+    "rpc rpc_reqdorestrainedpush extra update @ player: player hurt: # type # health # [player #]",
+    "rpc moveitem missing rpc client_bodyvelocity @ -: eat → #: no corpse there",
+    "rpc rpc_switch missing rpc client_bodyvelocity @ simpleswitch_lightswitch: -",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc moveitem missing destroy @ -: MoveItem: no item #",
+    "rpc rpc_reqremovehood missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_wantsdismount missing destroy @ 1module_cockpit_armored: player hurt: # type # health # [player #]",
 ]
 causes = [
     "ConsoleCommand extra rpc client_currentclanchanged @ -: player hurt: # type # health #.# [player #]",
@@ -120,8 +129,6 @@ causes = [
     "ConsoleCommand extra rpc signalfromserverex @ -: eat → #: no corpse there",
     "ConsoleCommand extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing console player.cinematic_play @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy @ -: -",
-    "ConsoleCommand missing destroy @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing effect confetticannon blast @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect generic1 @ -: ClanManager.Server_SetMotd: CallsPerSecond(#)",
     "ConsoleCommand missing effect generic1 @ -: player hurt: # type # health # [player #]",
@@ -144,21 +151,14 @@ causes = [
     "rpc moveitem extra destroy mobileinventory.entity @ -: player hurt: # type # health #.# [player #]",
     "rpc moveitem extra rpc client_receiveteaminfo @ -: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem extra rpc signalfromserverex @ -: MoveItem: no container #",
-    "rpc moveitem missing destroy @ -: MoveItem: no item #",
     "rpc moveitem missing rpc client_bodyvelocity @ -: -",
     "rpc moveitem missing rpc client_bodyvelocity @ -: BasePlayer.RPC_ReqRemoveCuffs: CallsPerSecond(#)",
     "rpc moveitem missing rpc client_bodyvelocity @ -: MoveItem: no item #",
     "rpc moveitem missing rpc client_bodyvelocity @ -: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc moveitem missing rpc client_bodyvelocity @ -: eat → #: no corpse there",
     "rpc reqlighttoggleentity missing effect genericdig @ -: BasePlayer.Server_UpdateMarker: CallsPerSecond(#)",
-    "rpc requestserveremoji extra update @ player: player hurt: # type # health #.# [player #]",
     "rpc rpc_keepalive extra rpc signalfromserverex @ player: player hurt: # type # health # [player #]",
-    "rpc rpc_reqdorestrainedpush extra update @ player: player hurt: # type # health # [player #]",
     "rpc rpc_reqforceswapseat extra update @ player: BasePlayer.RPC_ReqForceSwapSeat: CallsPerSecond(#)",
-    "rpc rpc_reqremovehood missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_startclimb missing rpc client_bodyvelocity @ unknown: BasePlayer.RPC_ReqRemoveCuffs: CallsPerSecond(#)",
-    "rpc rpc_switch missing rpc client_bodyvelocity @ simpleswitch_lightswitch: -",
-    "rpc rpc_wantsdismount missing destroy @ 1module_cockpit_armored: player hurt: # type # health # [player #]",
     "rpc rpc_wantsdismount missing rpc forcepositiontoparentoffset @ xylophone.deployed: RPC # rejected: MaxDistance(#)",
     "rpc rpc_wantsmount missing effect genericdig @ chair.deployed: RPC_WantsMount: CanInteract",
     "rpc rpc_wantsmount missing rpc forcepositiontoparentoffset @ xylophone.deployed: RPC_WantsMount: not mounted in the recording [user #]",

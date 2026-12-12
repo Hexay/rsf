@@ -6,6 +6,7 @@
 //! by net id.
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 use rsf_physics::Vec3 as PVec3;
 
 use super::player::Player;
@@ -18,7 +19,7 @@ const CENTER: f32 = 4048.0;
 const CELLS: i32 = 253;
 
 fn clamp(v: f32) -> i32 {
-    (v as i32).clamp(0, CELLS - 1)
+    crate::math::cast::f32_i32(v).mono_clamp(0, CELLS - 1)
 }
 
 /// `Grid.GetNode`'s cell of a position.
@@ -45,7 +46,7 @@ pub fn move_dirty(world: &mut World) {
     }
 }
 
-/// port: BaseEntity.Query.Server.GetPlayersInSphere(pos, r, DistanceCheckType.None) — the grid
+/// port: BaseEntity.Query.EntityTree.GetPlayersInSphere(Vector3,float,List,DistanceCheckType,bool) (`Query.Server`'s; pos, r, DistanceCheckType.None) — the grid
 /// cells the square covers, x-major; NPCs excluded.
 #[crate::probe::hit]
 pub fn players_in_grid(world: &mut World, pos: PVec3, radius: f32) -> Vec<Entity> {

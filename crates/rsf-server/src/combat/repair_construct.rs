@@ -1,10 +1,10 @@
 //! ConstructableEntity's DoRepair (siege weapon build progress): each hammer hit adds up to
 //! `ceil(amount / hitsToComplete)` of each ingredient from the player; fully built, the
-//! constructable is replaced by `entityToSpawn`. Not modelled: CanRepair's PlayerDetectionTrigger
-//! (players or vehicles in the way; truth lacks the trigger volume); ContainerCorpse and
+//! constructable is replaced by `entityToSpawn`; CanRepair is `construct_block`. ContainerCorpse and
 //! RepairableVehiclePad (their own overrides) are not built here.
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 
 use super::hurt::set_health;
 use crate::entity::saved::Restored;
@@ -23,9 +23,12 @@ pub struct Construction(pub Vec<i32>);
 pub fn do_repair(world: &mut World, player: Entity, e: Entity, r: &Repair) {
     let Some(c) = r.construct.as_ref() else { return };
     let mut current = materials(world, e, c);
+    if !super::construct_block::can_repair(world, player, e, c, &current) {
+        return;
+    }
     let hits = c.hits_to_complete.max(1);
     let total = c.ingredients.iter().map(|(_, a)| a).sum::<f32>();
-    let max = crate::privilege::decay::max_health(world, e);
+    let max = crate::combat::health_port::max_health(world, e);
     let (mut added, mut health) = (false, 0.0f32);
     for (i, (name, amount)) in c.ingredients.iter().enumerate() {
         let Some(itemid) = world.resource::<ItemDefinitions>().by_name(name).map(|d| d.itemid) else { continue };
@@ -33,9 +36,9 @@ pub fn do_repair(world: &mut World, player: Entity, e: Entity, r: &Repair) {
         if remaining == 0.0 {
             continue;
         }
-        let per_hit = (amount / hits as f32).ceil() as i32;
+        let per_hit = crate::math::mathf::ceil_to_int(amount / hits as f32);
         let have = crate::building::pay::get_amount(world, player, itemid);
-        let n = per_hit.min(have).min(remaining.floor() as i32);
+        let n = per_hit.min(have).min(crate::math::mathf::floor_to_int(remaining));
         if n <= 0 {
             build_failed(world, player, itemid);
             continue;
@@ -90,7 +93,7 @@ fn state(c: &Construct, current: &[i32]) -> i32 {
     }
     let fraction = if total > 0.0 { have / total } else { 0.0 };
     let n = c.states as i32;
-    ((fraction * n as f32).floor() as i32).clamp(0, (n - 1).max(0))
+    crate::math::mathf::floor_to_int(fraction * n as f32).mono_clamp(0, (n - 1).max(0))
 }
 
 /// port: ConstructableEntity.OnBuildFailedResources
@@ -115,8 +118,7 @@ fn construction_complete(world: &mut World, e: Entity, c: &Construct) {
     crate::deployable::signs::access::set_owner(world, spawned, owner);
     crate::building::unplanned::before_server_init(world, spawned);
     crate::lifecycle::server_init(world, spawned);
-    crate::entity::network::send_network_update_immediate(world, spawned);
-    crate::children::spawn_for(world, spawned);
+    crate::children::spawn_with_first_update(world, spawned, |w| crate::entity::network::send_network_update_immediate(w, spawned));
     if let Some(fx) = &c.spawn_effect {
         let up = rsf_physics::v3(0.0, 1.0, 0.0);
         crate::combat::effects::run_at(world, fx, tf.position.into(), up, 0);

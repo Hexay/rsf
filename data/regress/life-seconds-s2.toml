@@ -24,11 +24,11 @@ console = false
 "window.sav" = "37e0cdfae78816d142bdb13f8b1cf85d888f3883b1254e15837341071d30b854"
 
 [expect]
-max_differ = 36
+max_differ = 30
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 500
+max_state_diffs = 475
 absent = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: SprayCan.ChangeWallpaper: MaxDistance { max: #.#, check_parent: false }",
     "rpc rpc_pickupstart missing rpc client_domugshot @ lamb: bite # → #: attacker or target not spawned",
@@ -61,28 +61,32 @@ absent = [
     "rpc requestanimalstats missing rpc client_domugshot @ lamb: -",
     "rpc rpc_pickupstart missing rpc client_domugshot @ lamb: RPC_PickupStart: MaxDistance(#)",
     'rpc rpc_lower missing update @ reactivetarget_deployed: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    'ConsoleCommand extra rpc updateitem @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    "rpc dodeploy extra rpc updateitem @ generic_deploy: -",
+    "rpc dodemolish extra rpc updateditemcontainer @ rfreceiver: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand extra destroy woodenshield.entity @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
+    "rpc dodrop extra destroy cassetterecorder.weapon @ cassetterecorder.weapon: -",
+    "rpc moveitem extra destroy building_planner.entity @ -: RPC # rejected: MaxDistance(#)",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: RPC # rejected: MaxDistance(#)",
+    "ConsoleCommand extra destroy woodenshield.entity @ -: -",
+    "rpc moveitem missing destroy @ -: -",
+    "rpc moveitem missing destroy @ -: AntiHack CooldownHack: T-#.#s (honeybandage.entity)",
 ]
 causes = [
-    "ConsoleCommand extra destroy woodenshield.entity @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     'ConsoleCommand extra rpc client_receiveteaminfo @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
-    'ConsoleCommand extra rpc updateitem @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "ConsoleCommand missing effect barricade_spawn @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     'ConsoleCommand missing rpc client_receiveteaminfo @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "rpc dodemolish extra rpc updateditemcontainer @ rfreceiver: DoDemolish rejected: CanDemolish",
     "rpc dodemolish missing effect barricade_spawn @ sign.post.single: DoDemolish rejected: CanDemolish",
-    "rpc dodeploy extra rpc updateitem @ generic_deploy: -",
-    "rpc dodrop extra destroy cassetterecorder.weapon @ cassetterecorder.weapon: -",
+    "rpc dodrop extra destroy cassetterecorder.weapon @ cassetterecorder.weapon: body #: quiet in vanilla, no whole-window subscriber; starts changed",
     "rpc doimmediatedemolish missing rpc client_receiveteaminfo @ codelockedhackablecrate_oilrig: RPC # rejected: MaxDistance(#)",
     "rpc doplace missing destroy @ building_planner.entity: -",
     "rpc dothrow extra rpc client_receiveteaminfo @ cassetterecorder.weapon: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
     'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
-    "rpc moveitem extra destroy building_planner.entity @ -: RPC # rejected: MaxDistance(#)",
-    "rpc moveitem missing destroy @ -: -",
-    "rpc moveitem missing destroy @ -: AntiHack CooldownHack: T-#.#s (honeybandage.entity)",
+    "rpc moveitem extra destroy building_planner.entity @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
     "rpc moveitem missing rpc client_receiveteaminfo @ -: -",
     "rpc playerattack missing update @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc reload missing rpc client_receiveteaminfo @ lr300.entity: AntiHack ReloadHack: T-#.#s (lr#.entity)",
@@ -91,7 +95,7 @@ causes = [
     "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc rpc_wantsmount missing update @ dpv.deployed: RPC_WantsMount: DPV water too shallow (# m)",
-    "rpc server_addmarker missing rpc client_receivemarkers @ -: RPC # rejected: MaxDistance(#)",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
     "rpc server_deleterole extra rpc client_receiveteaminfo @ clan_manager: -",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
     'rpc setstrobespeed missing rpc client_receiveteaminfo @ strobelight: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
@@ -103,4 +107,5 @@ accepted = [
     "subscription-pass pin: viewer passes now in vanilla's phase (passmatch 5/11->11/11 car2, 20/68->64/69 inv5, 103/180->171/179 mount); exposed visibility edges at pass boundaries — let through: differ 33>32",
     "differ 35>33: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …2627 #83 41.358s rpc moveitem | missing: -  extra: rpc updateditemcontainer(other) [fix-gatherfarm34-pin] — let through: differ 35>33",
     "differ 35 -> 36, unmapped 1 -> 0: #106 54.390s rpc doimmediatedemolish targets a CodelockedHackableCrate_Oilrig ours now sends as vanilla (all 4 oil rig crates first sent in group 0 like the vanilla tap: uids 14785 14881 23159 23748; before only 2), so the action maps; its one diff, missing rpc client_receiveteaminfo(own), is the same one the unmapped row showed before [fix-events3-pin] — let through: differ 36>35",
+    "row #48 identical to master; uid 24904 now vanilla's prefab 525502317 (vanilla 58.331, ours 58.34; master sacks at 44.98/61.49) [fix-subs6] — let through: cause back: ConsoleCommand extra destroy woodenshield.entity @ -: -",
 ]

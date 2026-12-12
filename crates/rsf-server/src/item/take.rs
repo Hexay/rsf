@@ -54,7 +54,7 @@ impl Want {
     }
 }
 
-/// port: ItemContainer.GetAmount (`onlyUsableAmounts` reads nothing in this build)
+/// port: ItemContainer.GetAmount(int,bool,bool) (`onlyUsableAmounts` reads nothing in this build)
 #[crate::probe::hit]
 pub fn amount(c: &ItemContainer, defs: &ItemDefinitions, itemid: i32, redirect: bool) -> i32 {
     count(c, defs, itemid, redirect, |_| true)

@@ -1,0 +1,52 @@
+note = "fix-tapframes: 3 bots, hunt.txt; tap with server-send frames (sf/stt), puppet deliveries pinned to their frame"
+source = "out/botfarm/tapframes/r11"
+
+[replay]
+from_mark = "start-3"
+to_mark = "end-3"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+frame_grid = true
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "eb810a8d04d94f4f0d156bab6ceecfd1b341940bf06888bdeaf9a6c6a9b83510"
+"tap.jsonl" = "9a64cef95246d1973173704f139676e5cfdf10ec1719c87dcf4f482c5ec338ba"
+"vanilla.log" = "7b864142b140878f950f71479a3b5c5e7539212c65699c2fc2031c4929eaee34"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "10beff363a56632431cee99b5cf0029ece94dc6f3dd3cdd2eae0e904e121b79c"
+"window.end.sav" = "f7b3be554f00c125b7fb7dcff04ee09332232fdde01366ad2e54daed46b6074f"
+"window.navmesh" = "2d8cb612bec4e324f5bc50e89c29fa463c49b8c3eecfc2be9f5363bbc6707426"
+"window.sav" = "0b8e85dd6149de58a2fa1743703e8fc4a8f1ff8ee05b6984e4c8e1400de9bf97"
+
+[expect]
+max_differ = 29
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 25
+absent = []
+causes = [
+    "ConsoleCommand missing effect fleshbloodimpact @ -: -",
+    "ConsoleCommand missing effect fleshbloodimpact @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect fleshbloodimpact @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
+    "rpc clproject missing effect generic4 @ pistol_revolver.entity: -",
+    "rpc moveitem missing effect fleshbloodimpact @ -: -",
+    "rpc onprojectileattack extra effect generic2 @ -: -",
+    "rpc onprojectileattack missing effect generic1 @ -: -",
+    "rpc onprojectileattack missing effect generic2 @ -: -",
+    "rpc onprojectileattack missing effect generic3 @ -: -",
+    "rpc onprojectileattack missing effect generic4 @ -: -",
+    "rpc reload missing effect fleshbloodimpact @ pistol_revolver.entity: -",
+    "rpc startreload missing effect fleshbloodimpact @ pistol_revolver.entity: -",
+    "rpc startreload missing effect fleshbloodimpact @ pistol_revolver.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc startreload missing effect fleshbloodimpact @ pistol_revolver.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc startreload missing effect fleshbloodimpact @ pistol_revolver.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+]

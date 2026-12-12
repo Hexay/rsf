@@ -3,6 +3,7 @@
 //! first insert moves the entity to a new archetype, which no untouched sign should.
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 use rsf_deploy::env::Env;
 use rsf_deploy::signs::{self, Class, Frame, Lights, Sign};
 use rsf_proto::generated::protobuf::Entity as ProtoEntity;
@@ -67,8 +68,8 @@ fn load(world: &World, s: &mut Sign, msg: &ProtoEntity) {
             bottom_left: color(&l.bottom_left),
             bottom_right: color(&l.bottom_right),
         }).collect());
-        n.current_frame = m.current_frame.clamp(0, s.texture_count as i32);
-        n.animation_speed = m.animation_speed.clamp(0.5, 5.0);
+        n.current_frame = m.current_frame.mono_clamp(0, s.texture_count as i32);
+        n.animation_speed = m.animation_speed.mono_clamp(0.5, 5.0);
     }
 }
 

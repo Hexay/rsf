@@ -45,6 +45,19 @@ pub fn ammo_def(world: &World, itemid: i32) -> Option<AmmoDef> {
         .cloned()
 }
 
+/// port: BaseProjectile.ServerInit's `Invoke(DelayedModSetup, 0.1)` (after [`server_init`]'s
+/// magazine). TODO(exact): DelayedModSetup's ModsChanged hookup is cadence only.
+#[crate::probe::hit]
+pub fn invoke_delayed_mod_setup(world: &mut World, weapon: Entity) {
+    let is_projectile = world
+        .get::<Networkable>(weapon)
+        .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
+        .is_some_and(|i| i.is("BaseProjectile"));
+    if is_projectile && crate::determinism::lockstep_on(world) {
+        crate::entity::invoke_handler::invoke_randomized(world, weapon, "BaseProjectile.DelayedModSetup", 0.1, -1.0, 0.0);
+    }
+}
+
 /// port: BaseProjectile.ServerInit → Magazine.ServerInit — a built-in size sets the capacity; the
 /// prefab's contents and ammo type stay.
 #[crate::probe::hit]
@@ -89,13 +102,14 @@ pub fn item_ammo_count(world: &World, held: u64) -> i32 {
         .map_or(0, |n| n + 1)
 }
 
-/// port: BaseProjectile.SetAmmoCount — `contents = n`, then `GetItem().MarkDirty()` (the
-/// container's next `UpdatedItemContainer` carries the new `ammoCount`).
+/// port: BaseProjectile.SetAmmoCount — `contents = n`, `InvalidateNetworkCache`, then
+/// `GetItem().MarkDirty()` (the container's next `UpdatedItemContainer` carries the new `ammoCount`).
 #[crate::probe::hit]
 pub fn set_ammo_count(world: &mut World, weapon: Entity, n: i32) {
     if let Some(mut m) = world.get_mut::<Magazine>(weapon) {
         m.contents = n;
     }
+    crate::entity::net_cache::invalidate(world, weapon);
     let (Some(owner), Some(uid)) = (
         owner_player(world, weapon),
         world.get::<Held>(weapon).map(|h| h.item_uid),

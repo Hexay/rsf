@@ -4,7 +4,8 @@
 //! `pausingSources`); it unpauses only when both let go.
 
 use rsf_ai::animal::Leaf;
-use rsf_ai::animal::critter::Mind;
+use rsf_ai::animal::critter::{Hearing, Mind};
+use rsf_ai::animal::critter_fsm::{self, ConnectionsEnv, CritterFsmEnv, NoPlayerConnections};
 use rsf_ai::animal::critter_states::{self as cs, CritterEnv, Deactivate, Interested};
 use rsf_ai::fsm::Status;
 use rsf_ai::life::record::Rec;
@@ -12,12 +13,9 @@ use rsf_ai::math::V3;
 use serde_json::Value;
 
 use super::host::Host;
-use crate::base::flags::{RESERVED8, RESERVED12};
 
 /// `BaseNetworkable.HasCloseConnections` radius of `Trans_NoPlayerConnectionsInRange`.
 const CLOSE: f32 = 128.0;
-/// Its `checkTimeout`.
-const CHECK_EVERY: f32 = 5.0;
 
 /// `HasCloseConnections(Owner.transform.position, 128f)`, only when a
 /// `Trans_NoPlayerConnectionsInRange` on the current state chain is due (its 5 s
@@ -25,9 +23,7 @@ const CHECK_EVERY: f32 = 5.0;
 /// chain before the tick is the one evaluated.
 pub(super) fn close_connections<H: rsf_ai::fsm::Host<Leaf = Leaf>>(world: &bevy_ecs::world::World, fsm: &rsf_ai::fsm::Fsm<H>, pos: [f32; 3], now: f32) -> Option<bool> {
     use rsf_ai::fsm::TransKind;
-    let due = |t: &rsf_ai::fsm::TransId| {
-        matches!(&fsm.trans[t.0 as usize].kind, TransKind::Leaf(Leaf::NoPlayerConnectionsInRange { checked_at, .. }) if checked_at.is_none_or(|c| now - c >= CHECK_EVERY))
-    };
+    let due = |t: &rsf_ai::fsm::TransId| matches!(&fsm.trans[t.0 as usize].kind, TransKind::Leaf(Leaf::NoPlayerConnectionsInRange(n)) if n.due(now));
     let mut s = fsm.current;
     while let Some(id) = s {
         let node = &fsm.states[id.0 as usize];
@@ -43,6 +39,7 @@ pub(super) fn close_connections<H: rsf_ai::fsm::Host<Leaf = Leaf>>(world: &bevy_
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Part {
     pub mind: Mind,
+    pub hearing: Hearing,
     pub interested: Option<Interested>,
     /// Deactivate holds the agent paused.
     pub deactivated: bool,
@@ -83,6 +80,7 @@ impl Host {
         let deact = self.parts.critter.as_ref().is_some_and(|c| c.deactivated);
         if !montage
             && !deact
+            && !self.state_pause
             && let (Some(a), Some(nav)) = (&mut self.parts.agent, &self.nav)
         {
             let was = a.paused;
@@ -111,12 +109,10 @@ impl Host {
     pub(super) fn critter_guard(&mut self, leaf: &mut Leaf) -> Option<bool> {
         let now = self.now as f32;
         Some(match leaf {
-            Leaf::NoPlayerConnectionsInRange { no_players, checked_at } => {
-                self.no_players_in_range(no_players, checked_at, now)
-            }
+            Leaf::NoPlayerConnectionsInRange(n) => self.no_players_in_range(n, now),
             Leaf::RecentlyHurt { threshold } => cs::recently_hurt(now, self.last_attacked, *threshold),
-            // hearing is not ported: no OnHeardNoise, so lastLoudNoise stays ServerInit's 100 s
-            Leaf::LoudNoiseNearby => false,
+            // no OnHeardNoise (hearing unported): lastLoudNoise stays ServerInit's 100 s
+            Leaf::LoudNoiseNearby => critter_fsm::loud_noise_nearby(&self.critter().hearing, now),
             Leaf::IsInterestingLocationInRange { search_radius, topology, timeout } => {
                 let mut mind = self.critter().mind;
                 let r = cs::interesting_location(self, &mut mind, *search_radius, *topology, *timeout);
@@ -129,15 +125,13 @@ impl Host {
 
     /// port: Rust.Ai.Gen2.CritterAnimalFSM+Trans_NoPlayerConnectionsInRange.EvaluateInternal
     #[crate::probe::hit]
-    fn no_players_in_range(&mut self, no_players: &mut bool, checked_at: &mut Option<f32>, now: f32) -> bool {
+    fn no_players_in_range(&mut self, n: &mut NoPlayerConnections, now: f32) -> bool {
         // None: due but not on the pre-tick chain (see `close_connections`); checked next tick
-        if checked_at.is_none_or(|t| now - t >= CHECK_EVERY)
-            && let Some(close) = self.close_connections
-        {
-            *no_players = !close;
-            *checked_at = Some(now);
+        if self.close_connections.is_none() {
+            return n.no_players_in_range;
         }
-        *no_players
+        let owner = self.pose.0;
+        n.evaluate(self, now, owner)
     }
 
     /// The host-run critter bodies (Deactivate, Interested); None = not one of them.
@@ -149,7 +143,7 @@ impl Host {
                 Deactivate::exit(self);
                 Status::NONE
             }
-            (Kind::Deactivate, _) => Status::NONE,
+            (Kind::Deactivate, _) => critter_fsm::deactivate_update(),
             (Kind::Interested, m) => {
                 let mut body = self.critter().interested.take().unwrap_or_else(|| interested(rec));
                 let mut mind = self.critter().mind;
@@ -176,33 +170,52 @@ impl Host {
 #[crate::probe::hit]
 pub(super) fn set_networked_flag(world: &mut bevy_ecs::world::World, e: bevy_ecs::entity::Entity, flag: i32, on: bool) {
     use crate::base::flags;
-    flags::ensure_store(world, e);
+    let stored = world.get::<crate::building::Placed>(e).is_some() || world.get::<flags::BaseFlags>(e).is_some();
+    if !stored {
+        let now = flags::get(world, e);
+        world.entity_mut(e).insert(flags::BaseFlags(now));
+    }
     flags::set(world, e, flag, on);
 }
 
 impl CritterEnv for Host {
     fn set_deactivated(&mut self, on: bool) {
-        self.set_flag(RESERVED12, on);
-        self.critter().deactivated = on;
-        if on {
-            if let Some(a) = &mut self.parts.agent {
-                a.pause();
-            }
-        } else {
-            self.release_pause();
-        }
+        critter_fsm::set_deactivated(self, on);
     }
 
-    fn set_interested(&mut self, on: bool) {
-        self.set_flag(RESERVED8, on);
+    fn set_networked_flag(&mut self, flag: i32, on: bool) {
+        self.set_flag(flag, on);
     }
 
     fn is_interested(&mut self) -> bool {
-        self.critter().flags & RESERVED8 != 0
+        let flags = self.critter().flags;
+        rsf_ai::animal::critter_sync::is_interested(|f| flags as u32 & f != 0)
     }
 
     fn topology(&mut self, p: V3) -> Option<i32> {
         let l = self.layers.as_ref()?;
         Some(l.topology.topology(l.normalize(p[0]), l.normalize(p[2])))
+    }
+}
+
+/// `Agent.Pause/Unpause(state)` for Deactivate, one of the two pausing sources ([`Host::release_pause`]).
+impl CritterFsmEnv for Host {
+    fn agent_pause(&mut self) {
+        self.critter().deactivated = true;
+        if let Some(a) = &mut self.parts.agent {
+            a.pause();
+        }
+    }
+
+    fn agent_unpause(&mut self) {
+        self.critter().deactivated = false;
+        self.release_pause();
+    }
+}
+
+/// The pre-tick `HasCloseConnections` answer ([`close_connections`], at the pre-tick pose).
+impl ConnectionsEnv for Host {
+    fn has_close_connections(&mut self, _p: V3, _radius: f32) -> bool {
+        self.close_connections.unwrap_or(false)
     }
 }

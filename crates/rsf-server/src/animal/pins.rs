@@ -34,9 +34,39 @@ pub struct Step {
     /// `EntityPosition`.
     #[serde(default)]
     pub group: Option<u32>,
-    /// An animal snapshot's `Reserved6` (`NPCNetworking.FLAG_IS_ALERT`, `animal::alert`).
+    /// A snapshot's recipient (userid; 0 unknown): the step is that viewer's delivery only.
     #[serde(default)]
-    pub alert: Option<bool>,
+    pub viewer: u64,
+    /// Vanilla sent it from its network cache (unordered): no `SendNetworkUpdate` ran since.
+    #[serde(default)]
+    pub cached: bool,
+    /// Its viewer's join snapshot (sent between its Ready and FinishLoading).
+    #[serde(default)]
+    pub join: bool,
+    /// A snapshot's send frame `Time.time` (captures since fix-tapframes): delivered on that frame.
+    #[serde(default)]
+    pub tt: Option<f32>,
+    /// A snapshot's `NPCTargetState`: vanilla's brain-computed look direction and swim depth.
+    #[serde(default)]
+    pub look: Option<[f32; 3]>,
+    #[serde(default)]
+    pub swim: Option<f32>,
+    /// A snapshot's `BaseEntity.flags`; a puppet takes its brain's networked bits ([`brain_flags`]).
+    #[serde(default)]
+    pub flags: Option<i32>,
+}
+
+/// The flags a critter's or swimming NPC's FSM sets (`SetNetworkedFlag`): CritterAnimal's
+/// Interested (Reserved8) and Deactivated (Reserved12), SwimmingNPC's Deactivated (Reserved12).
+pub fn brain_flags(p: &crate::truth::PrefabInfo) -> i32 {
+    use crate::base::flags::{RESERVED8, RESERVED12};
+    if p.is("CritterAnimal") {
+        RESERVED8 | RESERVED12
+    } else if p.is("SwimmingNPC") {
+        RESERVED12
+    } else {
+        0
+    }
 }
 
 /// A `GroupChange` vanilla sent, to no viewer too (tools/replay `Regroup`): a switch without a

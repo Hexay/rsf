@@ -1,6 +1,6 @@
 # rsf-antihack — vanilla movement AntiHack
 
-M2 workstream W4 (docs/design/M2.md): vanilla's movement checks ported over `rsf-physics` as a pure
+M2 workstream W4: vanilla's movement checks ported over `rsf-physics` as a pure
 library, verified against vanilla with a fuzz/replay oracle (acacia's physics loop:
 `C:\Users\Hexay\acacia\acacia\docs\testing.md` §"Movement physics").
 
@@ -54,6 +54,8 @@ Vanilla behaviour worth knowing (all reproduced):
 
 ## API for rsf-server (integration after W2)
 
+rsf-server depends on this crate with `default-features = false`.
+
 ```rust
 use rsf_antihack::{AntiHackState, Config, MoveContext, OceanOnly, Receipt, TickInput, terrain_due};
 use rsf_physics::game::GamePhysics;
@@ -93,12 +95,11 @@ entity `ShouldUseCastNoClipChecks`, other players under a flyhack probe); `Ocean
 
 ```
 cargo build -p rsf-antihack --features fuzz --bins
-pwsh tools/antihack-oracle.ps1 -Seeds '11,12,13' -Seconds 60 -Out out/antihack/<run>   # background
 ah-replay out/antihack/<run>/run-1.jsonl.gz [--resync] [--verbose]
 tools/antihack/hyp.sh "" "HYP_SLOPE_ALLOWANCE=1" "AH_CONVAR_noclip_margin=0.2"
 ```
 
-1. **Record.** `tools/antihack-oracle.ps1` deploys `tools/ahtap` (Harmony mod) into
+1. **Record** (Windows recorder `tools/antihack-oracle.ps1`, deleted; git history; no Linux port). It deployed `tools/ahtap` (Harmony mod) into
    `C:\rust-builds\staging-25675327`, boots identity `rsf-antihack` (ports 28985-28987,
    `+server.encryption 0 +server.seed 12345 +server.worldsize 1000 +antihack.debuglevel 4`, our .map
    pre-placed), refuses if any RustDedicated runs, and afterwards kills it, deletes the identity and
@@ -156,7 +157,7 @@ Owner bots (vanilla `ownerid`) and our `+moderatorid` are the same to AntiHack: 
   are 0 and the tap skipped zero-amount `AddViolation`s (it now logs them as `<type> rejection`).
   Compare ForcePosition RPCs instead (vanilla tap vs ours.jsonl, per connection): s1, s3, s7,
   s10, s11 match one for one; the harbor clutter the bots walk through rejects identically.
-- The vanilla physics oracle (`tools/physics-oracle.ps1`, 297 rays/sweeps at the divergent
+- The vanilla physics oracle (`tools/physics-oracle.sh`, 297 rays/sweeps at the divergent
   spots) agrees with our colliders.bin at every point but one sweep.
 - Remaining ForcePosition divergences start from a different world, not a check: boxes our
   `DoPlace` placed where vanilla's refused (the bot then walks into them), deployables vanilla
@@ -240,7 +241,7 @@ gets ticks or teleports the other side ignores. Fixed causes:
   under terrain, so the corpse stayed inside and a second terrain check kicked (s32).
 
 Not AntiHack: s27's teleport loop follows a scrap heli `TriggerHurtNotChild` kill during the heli's
-unrecorded spawn fall (docs/server/VEHICLES.md § Boundary); s38's 1e30 tick is accepted on both
+unrecorded spawn fall (docs/server/VEHICLES-BOUNDARY.md § TriggerHurtNotChild); s38's 1e30 tick is accepted on both
 sides (admin `ShouldIgnore` grace) and vanilla folds the correction tick into the same finalize
 (frame grouping). Dismount points: VEHICLES.md § Dismount points.
 

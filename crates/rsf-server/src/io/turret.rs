@@ -4,7 +4,7 @@
 
 use bevy_ecs::prelude::*;
 use rsf_io::kind::Kind;
-use rsf_proto::generated::protobuf::{AutoTurret as ProtoTurret, Entity as ProtoEntity, RCEntity};
+use rsf_proto::generated::protobuf::{AutoTurret as ProtoTurret, Entity as ProtoEntity};
 use rsf_proto::generated::unityengine::Vector3;
 
 use super::{IoState, with_io};
@@ -73,10 +73,51 @@ pub fn add_nearby_turrets(world: &mut World, id: u64) {
     with_io(world, |io| rsf_io::turret::add_nearby_turrets(io, id, &found));
 }
 
+/// `rsf_deploy::turrets::auto::post_server_load`'s engine on a loaded player turret.
+struct PostLoad<'w> {
+    world: &'w mut World,
+    e: Entity,
+    /// The IO base chain (`IOEntity.PostServerLoad`): io::spawn's per-node pass.
+    base: fn(&mut World, u64),
+}
+
+impl rsf_deploy::env::Env for PostLoad<'_> {
+    fn can_build(&mut self, player: u64) -> bool {
+        crate::farming::entity_of(self.world, player).is_some_and(|p| crate::privilege::lookup::can_build(self.world, p))
+    }
+}
+
+impl rsf_deploy::turrets::auto::AutoTurretEnv for PostLoad<'_> {
+    fn send_network_update(&mut self, _turret: u64) {
+        self.world.entity_mut(self.e).insert(crate::entity::NetworkDirty);
+    }
+
+    fn base_post_server_load(&mut self, turret: u64) {
+        (self.base)(self.world, turret);
+    }
+
+    fn reload(&mut self, _turret: u64) {
+        crate::autoturret::weapon::reload_loaded(self.world, self.e);
+    }
+
+    fn post_server_load_interference(&mut self, turret: u64) {
+        add_nearby_turrets(self.world, turret);
+    }
+}
+
+/// `AutoTurret.PostServerLoad` of the player turret on node `id` (a disk load; `base` = the IO
+/// base chain). `ShouldApplyInterference`: true (an IO node is never an `NPCAutoTurret`).
+pub fn post_server_load(world: &mut World, id: u64, base: fn(&mut World, u64)) {
+    let Some(e) = entity(world, id) else { return base(world, id) };
+    let mut dirty = false;
+    rsf_deploy::turrets::auto::post_server_load(&mut PostLoad { world, e, base }, id, &mut dirty, true);
+    crate::autoturret::weapon::set_total_ammo_dirty(world, e, dirty);
+}
+
 /// port: AutoTurret.IsAuthed(UInt64)
 #[crate::probe::hit]
 pub fn is_authed(world: &World, e: Entity, id: u64) -> bool {
-    world.get::<TurretAuth>(e).is_some_and(|a| a.0.contains(&id))
+    world.get::<TurretAuth>(e).is_some_and(|a| rsf_deploy::turrets::auto::is_authed(&a.0, id))
 }
 
 /// port: AutoTurret.Load (+ Load_Interference) — the authorized list, `PowerOrder` (raising
@@ -103,15 +144,16 @@ pub fn save(world: &World, e: Entity, info: crate::entity::save::SaveInfo, msg: 
     if let Some(b) = crate::autoturret::brain(world, e) {
         msg.autoturret.get_or_insert_with(fresh).aim_dir = Vector3 { x: b.aim_dir.x, y: b.aim_dir.y, z: b.aim_dir.z };
     }
-    // rcEntity on disk: a loaded record's passes through; no RC identifier is ported (`rcIdentifier` "")
-    if info.for_disk && msg.rc_entity.is_none() && crate::deployable::ctx::is(world, e, "AutoTurret") {
-        msg.rc_entity = Some(Box::new(RCEntity { identifier: Some(String::new()), password: Some(String::new()), ..Default::default() }));
+    // rcEntity on disk, a pooled message; the identifier is the loaded record's (no RC rename is ported)
+    if info.for_disk && crate::deployable::ctx::is(world, e, "AutoTurret") {
+        let identifier = msg.rc_entity.as_ref().and_then(|r| r.identifier.clone()).unwrap_or_default();
+        msg.rc_entity = Some(Box::new(crate::entity::msg_pool::pooled_rc_entity(world, Some(identifier))));
     }
     let Some(a) = world.get::<TurretAuth>(e) else { return };
     let t = msg.autoturret.get_or_insert_with(fresh);
     let uid = crate::base::viewer_userid(world, info.for_connection);
     t.users = if info.for_disk || a.0.contains(&uid) {
-        crate::privilege::save::pooled_name_ids(world, a.0.iter().copied())
+        crate::entity::msg_pool::pooled_name_ids(world, a.0.iter().copied())
     } else {
         Vec::new()
     };
@@ -119,7 +161,9 @@ pub fn save(world: &World, e: Entity, info: crate::entity::save::SaveInfo, msg: 
         && let Some(id) = super::node_id(world, e)
         && let Some(Kind::AutoTurret(k)) = world.get_resource::<IoState>().and_then(|s| s.io.nodes.get(&id)).map(|n| &n.kind)
     {
-        t.power_order = k.power_order;
-        t.interference_list = k.interfering.iter().map(|&n| rsf_proto::generated::global::NetworkableId(n)).collect();
+        let valid = |n: u64| crate::entity::is_valid(world, entity(world, n));
+        let s = rsf_deploy::turrets::auto::save_interference(k.power_order, &k.interfering, valid);
+        t.power_order = s.power_order;
+        t.interference_list = s.interference_list.into_iter().map(rsf_proto::generated::global::NetworkableId).collect();
     }
 }

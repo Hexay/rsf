@@ -26,6 +26,7 @@ fn f(b: u32) -> f32 {
 /// Puts vanilla's recorded pose at the start save on `e` (net id `uid`) and returns its motion.
 pub fn restore(world: &mut World, e: Entity, uid: u64) -> Option<Recorded> {
     let loaded = world.get_resource::<crate::persist::clocks::LoadedAt>()?.time;
+    crate::entity::id_pins::vanilla_rows(world, uid).then_some(())?;
     let pins = world.get_resource::<SpawnPins>()?;
     let ticks = pins.clocks.save_body.get(&uid.to_string())?;
     let t = ticks.iter().rev().find(|t| t.tt.is_some_and(|tt| f(tt) <= loaded + SAME_FRAME))?.clone();
@@ -35,7 +36,7 @@ pub fn restore(world: &mut World, e: Entity, uid: u64) -> Option<Recorded> {
     let mut tf = world.get_mut::<Transform>(e)?;
     let (moved, euler) = (tf.position != pos, tf.rotation);
     tf.position = pos;
-    let loaded = rsf_physics::math::unity::euler(euler.x, euler.y, euler.z);
+    let loaded = crate::math::unity::builtins::euler3(euler.x, euler.y, euler.z);
     tracing::debug!(
         "physx-saved uid {uid} moved {moved} q_exact {} angle {:.3e} asleep {:?}",
         loaded == q,

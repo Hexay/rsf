@@ -6,7 +6,28 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use super::{ENTRIES, STORE};
+/// Entries, one `<name>.toml` each.
+pub const ENTRIES: &str = "data/regress";
+/// The on-demand set (frame-recorded twins kept out of waves): `RSF_REGRESS_SET=data/regress-framed`.
+pub const FRAMED: &str = "data/regress-framed";
+
+/// The entry set this run reads: `RSF_REGRESS_SET` (e.g. [`FRAMED`]), else [`ENTRIES`].
+pub fn entries_dir() -> PathBuf {
+    std::env::var_os("RSF_REGRESS_SET").map_or_else(|| PathBuf::from(ENTRIES), PathBuf::from)
+}
+
+/// Both sets share the store (`out/regress/<name>/`, its inputs and cache), so a name lives in one set only.
+fn check_unique(name: &str) -> Result<(), String> {
+    let here = entries_dir();
+    let other = if here == Path::new(FRAMED) { ENTRIES } else { FRAMED };
+    let dup = Path::new(other).join(format!("{name}.toml"));
+    if dup.exists() {
+        return Err(format!("{name}: in both {} and {}; an entry name lives in one set", here.display(), dup.display()));
+    }
+    Ok(())
+}
+/// Pinned captures, `<name>/`, and each run's replay output (`rundir.rs`).
+pub const STORE: &str = "out/regress";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Entry {
@@ -38,12 +59,15 @@ pub struct Replay {
     pub moderators: Vec<u64>,
     #[serde(default)]
     pub console: bool,
-    /// Ours' animal AI runs instead of the `animals` pins (`run::ai_args`).
+    /// Ours' animal AI runs instead of the `animals` pins (`spawn::ai_args`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub live_animals: bool,
-    /// Ours' frames on vanilla's recorded frame times (`+rsf.framegrid 1`; REPLAY.md § Frame grid).
+    /// Ours' frames on vanilla's recorded frame times (`+rsf.framegrid 1`; docs/net/replay/SESSIONS.md § Frame grid).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub frame_grid: bool,
+    /// The entry's own server args, joined by spaces after `RSF_REGRESS_SERVER`'s (`["+rsf.wolf.live 1"]`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub server: Vec<String>,
     /// A checkpoint entry (`checkpoint.rs`): the store's save it opens from (else `window.sav`),
     /// the end save (else `window.end.sav` when pinned) and its marker.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -52,6 +76,9 @@ pub struct Replay {
     pub save_end: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub save_mark: Option<String>,
+    /// A det entry (`crate::det`): ours in lockstep from the det run's boot save; the marks are unused.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub det: Option<crate::det::Spec>,
 }
 
 /// Ceilings; `regress run --update` lowers them to the current numbers, never raises them;
@@ -66,6 +93,9 @@ pub struct Expect {
     /// not checked (a pin without end saves).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_state_diffs: Option<u64>,
+    /// A det entry's exact prefix floor (`crate::det`): fewer frames before the first divergence = regressed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min_det_prefix: Option<u64>,
     /// Cause keys (`outcome::cause_key`), matched as substrings: any present = regressed.
     #[serde(default)]
     pub absent: Vec<String>,
@@ -80,7 +110,7 @@ pub struct Expect {
 /// A checkpoint entry (`<entry>@<k>`) keeps its toml in its store, outside the gate set, until
 /// it is copied into `data/regress/`.
 pub fn toml_path(name: &str) -> PathBuf {
-    let tracked = Path::new(ENTRIES).join(format!("{name}.toml"));
+    let tracked = entries_dir().join(format!("{name}.toml"));
     if name.contains('@') && !tracked.exists() { store(name).join(DERIVED_TOML) } else { tracked }
 }
 
@@ -91,12 +121,14 @@ pub fn store(name: &str) -> PathBuf {
 }
 
 pub fn load(name: &str) -> Result<Entry, String> {
+    check_unique(name)?;
     let p = toml_path(name);
     let s = std::fs::read_to_string(&p).map_err(|e| format!("{}: {e}", p.display()))?;
     toml::from_str(&s).map_err(|e| format!("{}: {e}", p.display()))
 }
 
 pub fn save(name: &str, e: &Entry) -> Result<(), String> {
+    check_unique(name)?;
     let p = toml_path(name);
     if let Some(d) = p.parent() {
         std::fs::create_dir_all(d).map_err(|e| format!("{}: {e}", d.display()))?;
@@ -107,7 +139,7 @@ pub fn save(name: &str, e: &Entry) -> Result<(), String> {
 
 /// Every entry name, sorted.
 pub fn names() -> Result<Vec<String>, String> {
-    let Ok(rd) = std::fs::read_dir(ENTRIES) else { return Ok(Vec::new()) };
+    let Ok(rd) = std::fs::read_dir(entries_dir()) else { return Ok(Vec::new()) };
     let mut out: Vec<String> = rd
         .filter_map(Result::ok)
         .filter_map(|d| d.file_name().to_str()?.strip_suffix(".toml").map(str::to_owned))
@@ -146,6 +178,21 @@ pub fn checksum(p: &Path) -> Result<String, String> {
     }
 }
 
+/// `regress verify <entry>…`: each store against its toml's checksums, no replay (tools/regress-install.sh).
+pub fn verify_cli(names: &[String]) -> Result<u8, String> {
+    let mut bad = 0;
+    for name in names {
+        match load(name).and_then(|e| verify(name, &e)) {
+            Ok(()) => println!("OK      {name}"),
+            Err(err) => {
+                println!("BAD     {name} {err}");
+                bad += 1;
+            }
+        }
+    }
+    Ok(u8::from(bad > 0))
+}
+
 /// `Err` names the first pinned file that is missing or no longer matches its checksum.
 pub fn verify(name: &str, e: &Entry) -> Result<(), String> {
     let dir = store(name);
@@ -161,8 +208,8 @@ pub fn verify(name: &str, e: &Entry) -> Result<(), String> {
     Ok(())
 }
 
-/// `live_animals` wants a capture with HerdTap's `gen2_state` records in `rand.jsonl` (REPLAY.md
-/// § Regression set); `Err` = it lacks them.
+/// `live_animals` wants a capture with HerdTap's `gen2_state` records in `rand.jsonl`
+/// (docs/net/replay/REGRESS.md § Regression set); `Err` = it lacks them.
 pub fn check_live(name: &str, e: &Entry) -> Result<(), String> {
     use std::io::BufRead;
     if !e.replay.live_animals {
@@ -185,5 +232,17 @@ mod tests {
         assert_eq!(super::default_area("combat2-eats-s18"), "combat");
         assert_eq!(super::default_area("world-paint"), "world");
         assert_eq!(super::default_area("solo"), "solo");
+    }
+
+    // the cache key hashes the serialized `[replay]`: an entry without `server` keeps its key
+    #[test]
+    fn server_args_parse_and_an_absent_list_serializes_as_before() -> Result<(), String> {
+        let base = "from_mark = \"a\"\nto_mark = \"b\"\nmap = \"m\"\nmoderators = []\n";
+        let r: super::Replay = toml::from_str(base).map_err(|e| e.to_string())?;
+        assert!(r.server.is_empty());
+        assert!(!toml::to_string(&r).map_err(|e| e.to_string())?.contains("server"));
+        let r: super::Replay = toml::from_str(&format!("{base}server = [\"+rsf.wolf.live 1\"]\n")).map_err(|e| e.to_string())?;
+        assert_eq!(r.server, ["+rsf.wolf.live 1"]);
+        Ok(())
     }
 }

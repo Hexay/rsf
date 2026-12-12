@@ -2,7 +2,7 @@
 //! cache, `AIMovePointPath`s) and the zone pickers' engine (`rsf_npc::zone::ZoneHost`): point
 //! claims, players, `CanSeeTarget`, LOS.
 
-use rsf_ai::math::{V3, distance, sub};
+use rsf_ai::math::{V3, distance, sqr_magnitude, sub};
 use rsf_npc::zone::ZoneHost;
 
 use super::Live;
@@ -11,19 +11,14 @@ use crate::entity::bounds::{center_point, eyes_position, world_eye_position};
 use crate::entity::guards::visible_specific_layers;
 use crate::entity::{Networkable, Transform};
 
-/// `HumanNPC.CanSeeTarget`'s mask (`AdditionalLosBlockingLayer` 0).
+/// `HumanNPC.CanSeeTarget`'s mask; an `AdditionalLosBlockingLayer` adds its layer.
 const SEE_MASK: i32 = 1_218_519_041;
 const HUMAN_NPCS: [&str; 1] = ["HumanNPC"];
-
-/// `Vector3.SqrMagnitude`.
-fn sqr_magnitude(v: V3) -> f32 {
-    v[0] * v[0] + v[1] * v[1] + v[2] * v[2]
-}
 
 /// port: AIInformationZone.GetForPoint
 /// (fallBackToNearest: the nearest non-virtual zone by transform position, `zones[0]` first).
 #[crate::probe::hit]
-pub(super) fn for_point(zones: &[Zone], p: V3) -> Option<usize> {
+pub fn for_point(zones: &[Zone], p: V3) -> Option<usize> {
     if let Some(i) = zones.iter().position(|z| !z.virtual_ && z.contains(p)) {
         return Some(i);
     }
@@ -138,7 +133,11 @@ impl Live<'_> {
         let from = world_eye_position(self.w, me) + o;
         let feet = self.w.get::<Transform>(t).map_or(from, |tf| tf.position.into());
         let points = [center_point(self.w, t), feet, eyes_position(self.w, t)];
-        points.iter().any(|&p| visible_specific_layers(self.w, t, from, p, SEE_MASK)) && points.iter().any(|&p| visible_specific_layers(self.w, me, p, from, SEE_MASK))
+        let mask = match crate::spawn_group::members::los_blocking_layer(self.w, me) {
+            0 => SEE_MASK,
+            l => SEE_MASK | 1 << l,
+        };
+        points.iter().any(|&p| visible_specific_layers(self.w, t, from, p, mask)) && points.iter().any(|&p| visible_specific_layers(self.w, me, p, from, mask))
     }
 }
 

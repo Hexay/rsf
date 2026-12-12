@@ -2,7 +2,7 @@
 //! `data/surface/<build>/surface.json` (`rsre surface`): the conditionals the generated
 //! `OnRpcMessage` tests before the call, the handler's reads, and whether it is async. Ported
 //! families resolve through [`resolve`]; an unported handler still gets its conditionals and its
-//! reads ([`dispatch::unported`]). docs/server/SERVER.md § Client→server RPCs.
+//! reads ([`dispatch::unported`]). docs/server/SERVER-NET.md § Client→server RPCs.
 
 pub mod dispatch;
 pub mod guards;
@@ -95,7 +95,7 @@ struct RawArg {
 fn guard(g: &[Value]) -> Option<Guard> {
     let num = |i: usize| g.get(i).and_then(Value::as_f64);
     Some(match g.first()?.as_str()? {
-        "CallsPerSecond" => Guard::CallsPerSecond(num(1)? as u64),
+        "CallsPerSecond" => Guard::CallsPerSecond(num(1)? as u64), // as-ok: JSON decode
         "IsVisible" => Guard::IsVisible(num(1)? as f32),
         "IsVisibleTwoWay" => Guard::IsVisibleTwoWay(num(1)? as f32),
         "MaxDistance" => Guard::MaxDistance {

@@ -18,7 +18,7 @@ use crate::physics::Physics;
 /// `extendedLineOfSight`'s `GamePhysics.LineOfSight` mask.
 const EXTENDED_LOS_MASK: i32 = 1_218_519_041;
 
-/// `RadiusDamage`'s parameters (`useLineOfSight` always on, `ignoreAI` off).
+/// `RadiusDamage`'s parameters (`ignoreAI` off).
 #[derive(Debug, Clone, Default)]
 pub struct RadiusDamage {
     pub attacker: Option<Entity>,
@@ -33,6 +33,8 @@ pub struct RadiusDamage {
     pub extended_los: bool,
     pub ignore_attacking_player: bool,
     pub remove_wallpaper: bool,
+    /// `useLineOfSight: false`
+    pub no_line_of_sight: bool,
     /// `ignoreEntity`, and the source itself when it owns a collider on the mask.
     pub ignore: [Option<Entity>; 2],
 }
@@ -49,14 +51,14 @@ pub fn radius_damage(world: &mut World, p: &RadiusDamage) {
         }
         let closest = closest_point(world, t, pos);
         let d = crate::entity::tick_history::magnitude(closest - pos);
-        let falloff = ((d - min_r) / (r - min_r)).clamp(0.0, 1.0);
+        let falloff = crate::math::mathf::clamp01(((f64::from(d) - f64::from(min_r)) / (f64::from(r) - f64::from(min_r))) as f32);
         if p.remove_wallpaper && world.get::<Block>(t).is_some() {
             remove_wallpaper(world, t);
         }
         if p.extended_los && !extended_line_of_sight(world, t, pos) {
             continue;
         }
-        if !is_visible_from(world, t, pos, f32::INFINITY) {
+        if !p.no_line_of_sight && !is_visible_from(world, t, pos, f32::INFINITY) {
             continue;
         }
         let player = world.get::<Player>(t).is_some();
@@ -79,6 +81,17 @@ pub fn radius_damage(world: &mut World, p: &RadiusDamage) {
             crate::melee::on_attacked(world, t, &mut h);
         }
     }
+}
+
+/// `IBoatBuildingPiece`'s implementors.
+const BOAT_PIECES: [&str; 6] = ["Anchor", "Plank", "Sail", "SmallEngine", "SmallRamp", "SteeringWheel"];
+
+/// port: DamageUtil.ShouldSingleHitSharedParentEntity — a boat block or piece on a PlayerBoat.
+#[crate::probe::hit]
+pub fn should_single_hit_shared_parent_entity(world: &World, hit: Entity, parent: Option<Entity>) -> bool {
+    use crate::deployable::ctx::is;
+    let Some(parent) = parent else { return false };
+    is(world, parent, "PlayerBoat") && (is(world, hit, "BoatBuildingBlock") || BOAT_PIECES.iter().any(|c| is(world, hit, c)))
 }
 
 /// `GamePhysics.LineOfSight(target.CenterPoint(), pos, …, target)`.

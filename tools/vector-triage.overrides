@@ -1,0 +1,16 @@
+# Hand triage for tools/vector-triage.py: <fn> <src>|* <class> <cause> # why. Wins over every rule.
+BasePlayer.RadiationProtection * design radiation-not-connected # listed design gap: the bench player isn't Connected (PlayerFlags 256)
+AttackEntity.HasAttackCooldown * capture EncryptedValue-null # the probe records nextAttackTime (EncryptedValue<float>) as null
+OvergrazedArea.IsOvergrazed * capture static-list-root # the static OvergrazedArea list is no probe root: the bench has no areas
+OvergrazedArea.MarkOvergrazed * bench bench-spawn-net-ids # ret is the new area's net id; the bench's spawn ids aren't vanilla's
+BaseVehicle.get_allMountPoints * port seats-not-spawned # ours walks seat entities, which a save load doesn't spawn; vanilla counts the prefab's mountPoints
+CargoPlane.Initialize * bench serverinit-ran-initialize # the bench's ServerInit already ran Initialize (its dropPosition is set)
+AutoTurret.TargetScan * capture stale-capture # sentry-target predates the targetTrigger.entityContents probe key (4ea772d67): recapture SYSTEM=sentry-target
+AutoTurret.UpdateAutoTurretScanQueue.RunJob * capture stale-capture # turret-target predates the targetTrigger.entityContents probe key (4ea772d67): recapture SYSTEM=turret-target
+HarborCraneContainerPickup.IsDestinationValidForCrane * capture arg-not-encoded # ProbeValue.IsArg drops the CargoShipContainerDestination MonoBehaviour arg: encode its position, recapture
+RelationshipManager.SendRelationships * capture wall-clock-advanced # passive capture: realtime moved between the pre and post saves (1 ulp); recapture in det mode
+SamSite.SetTarget * capture currentEnergy-unrecorded # lastPassthroughEnergy derives from IOEntity.currentEnergy, not in sam.toml's state
+SamSite.TargetScan * capture currentEnergy-unrecorded # lastPassthroughEnergy derives from IOEntity.currentEnergy, not in sam.toml's state
+SamSite.WeaponTick * capture currentEnergy-unrecorded # lastPassthroughEnergy derives from IOEntity.currentEnergy, not in sam.toml's state
+SamSite.FixedUpdate * capture target-velocity-unrecorded # the target rocket's velocity (an interface call outside the closure) isn't recorded
+CargoShipContainer.ShouldInheritNetworkGroup cap-cargo-crane#58728 capture orphan-callees # extraction adopts other entities' callees: the tap writes no exit seq to bound them

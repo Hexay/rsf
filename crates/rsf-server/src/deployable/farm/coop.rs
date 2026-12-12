@@ -73,7 +73,8 @@ fn update_sun_value(world: &mut World, e: Entity) {
 }
 
 fn sun_value(world: &World, e: Entity) -> Option<f32> {
-    use rsf_physics::math::unity::{euler, mul_hierarchy, rotate_native, transform_point_native};
+    use crate::math::unity::builtins::euler3 as euler;
+    use rsf_physics::math::unity::{mul_hierarchy, rotate_native, transform_point_native};
     use rsf_physics::{quat, v3};
     if crate::metabolism::sun::is_night(world) {
         return Some(0.0);

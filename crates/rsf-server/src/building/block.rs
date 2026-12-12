@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::{
-    BuildingBlock as ProtoBlock, DecayEntity as ProtoDecay, Entity as ProtoEntity, Workbench as ProtoWorkbench,
+    BuildingBlock as ProtoBlock, DecayEntity as ProtoDecay, Entity as ProtoEntity, SimpleUInt, Workbench as ProtoWorkbench,
 };
 
 use super::defs::Construction;
@@ -50,6 +50,8 @@ pub struct Block {
     /// `modelState` (`ConstructionSkin.DetermineConditionalModelState`): 0, conditional models
     /// are not evaluated yet.
     pub model_state: u64,
+    /// `customColour`, 0 = none (only a load sets it: placement colours aren't ported).
+    pub custom_colour: u32,
 }
 
 /// `DecayEntity`. Removing it (any kill) leaves its building and re-checks the split.
@@ -94,6 +96,10 @@ pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
             wallpaper_health2: -1.0,
             ..Default::default()
         }));
+        // BuildingBlock.Save: `simpleUint` only for a non-zero colour
+        if b.custom_colour != 0 {
+            msg.simple_uint = Some(Box::new(SimpleUInt { value: b.custom_colour }));
+        }
     }
     if let Some(Extra::Workbench) = world.get::<Extra>(e) {
         msg.workbench = Some(Box::new(ProtoWorkbench {
@@ -112,28 +118,39 @@ fn upgrade_item_ids(world: &World, e: Entity) -> Vec<i32> {
     (2..c.capacity).map(|s| c.slot(s).map_or(0, |i| c.items[i].itemid)).collect()
 }
 
-/// Sets or clears flags; `SendNetworkUpdate` on a change.
-pub fn set_flag(world: &mut World, e: Entity, flag: i32, on: bool) {
-    let Some(mut p) = world.get_mut::<Placed>(e) else {
-        return;
-    };
-    let before = p.flags;
-    p.flags = if on { p.flags | flag } else { p.flags & !flag };
-    if p.flags != before {
-        world.entity_mut(e).insert(NetworkDirty);
-    }
+/// `StopBeingDemolishable`/`StopBeingRotatable`: `SetFlagLocal(flag, false); SendNetworkUpdate()`.
+pub fn stop_flag(world: &mut World, e: Entity, flag: i32) {
+    crate::base::flags::set_local(world, e, flag, false);
+    world.entity_mut(e).insert(NetworkDirty);
 }
 
 /// A live save's open placement windows (`persist::rehydrate::construction`) close when the
 /// recording's did (`stream_pins` `window_closes`, on the pins' clock, which starts now); unseen
-/// ones stay open.
+/// ones stay open. A window whose stop invoke the clock pins recorded closes there instead
+/// (`clocks::decay`): vanilla runs one `StopBeing*` per window.
 pub fn arm_window_closes(world: &mut World) {
-    let Some(pins) = world.get_resource::<crate::gather::pins::SpawnPins>().map(|p| p.stream.window_closes.clone()) else {
+    let Some((pins, clocked)) = world.get_resource::<crate::gather::pins::SpawnPins>().map(|p| {
+        let c = &p.clocks;
+        // clocks::frame's gate: otherwise the clock pins never fire
+        let runs = c.recorded || !c.vehicle_decay.is_empty();
+        let keys = |m: &std::collections::HashMap<String, _>| {
+            if runs { m.keys().cloned().collect() } else { std::collections::HashSet::<String>::new() }
+        };
+        (p.stream.window_closes.clone(), (keys(&c.demolish_stop), keys(&c.rotate_stop)))
+    }) else {
         return;
     };
     let now = world.resource::<SimTime>().seconds();
     for p in pins {
-        let e = world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(p.uid)).copied();
+        let by_clock = match p.flag {
+            flags::DEMOLISH => &clocked.0,
+            flags::CAN_ROTATE => &clocked.1,
+            _ => continue,
+        };
+        if by_clock.contains(&p.uid.to_string()) {
+            continue;
+        }
+        let e = crate::entity::id_pins::pinned_entity(world, p.uid);
         let Some(mut placed) = e.and_then(|e| world.get_mut::<Placed>(e)) else {
             continue;
         };
@@ -167,6 +184,6 @@ pub fn placed_timers(world: &mut World) {
     });
     due.sort_by_key(|d| (d.0, d.2));
     for (_, e, flag) in due {
-        set_flag(world, e, flag, false);
+        stop_flag(world, e, flag);
     }
 }

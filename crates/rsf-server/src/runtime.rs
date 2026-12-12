@@ -20,6 +20,7 @@ use crate::sim::Content;
 use crate::{Error, ServerConfig, Sim, world};
 
 mod preload;
+pub mod sim_thread;
 
 pub use preload::preload;
 use preload::joined;
@@ -99,25 +100,34 @@ impl RunningServer {
         let local_addr = ready_rx
             .blocking_recv()
             .map_err(|_| "net thread died before binding")??;
-        let mut sim = Sim::new(cfg, map, auth, content);
-        install_world_data(&mut sim, combat);
-        if let Some(state) = rcon_state {
-            sim.world_mut().insert_resource(state);
-        }
-        {
-            // a probe/trace scope, so the boot's initial spawns are recorded too
-            let _probes = crate::probe::scope(sim.world());
-            if let Some(l) = lockstep {
-                sim.world_mut().insert_resource(l);
-                crate::determinism::start::install(sim.world_mut(), l.0.as_secs_f64(), &determ);
-            } else {
-                crate::determinism::start::install_free(sim.world_mut());
+        let boot = move || {
+            let mut sim = Sim::new(cfg, map, auth, content);
+            install_world_data(&mut sim, combat);
+            sim.world_mut().resource_mut::<crate::persist::Persist>().host_date = true;
+            if let Some(state) = rcon_state {
+                sim.world_mut().insert_resource(state);
             }
-            crate::probe::trace::flush(sim.world());
-        }
-        let sim = thread::Builder::new()
-            .name("rsf-sim".into())
-            .spawn(move || sim_loop(&mut sim, &input_rx, &cmd_tx))?;
+            {
+                // a probe/trace scope, so the boot's initial spawns are recorded too
+                let _probes = crate::probe::scope(sim.world());
+                if let Some(l) = lockstep {
+                    sim.world_mut().insert_resource(l);
+                    crate::determinism::start::install(sim.world_mut(), l.0.as_secs_f64(), &determ);
+                } else {
+                    crate::determinism::start::install_free(sim.world_mut());
+                }
+                crate::probe::trace::flush(sim.world());
+            }
+            sim
+        };
+        let sim = match sim_thread::spawn(boot, move |mut sim| sim_loop(&mut sim, &input_rx, &cmd_tx)) {
+            Ok(sim) => sim,
+            Err(e) => {
+                // the boot's unwind dropped `cmd_tx`, which ends the net loop
+                _ = net.join();
+                return Err(e);
+            }
+        };
         Ok(Self {
             local_addr,
             rcon_addr,
@@ -172,7 +182,7 @@ pub fn install_world_data(sim: &mut Sim, combat: crate::combat::data::CombatData
     crate::metabolism::climate::load(sim.world_mut(), &climate);
     crate::world::monuments::load(sim.world_mut());
     crate::metabolism::radiation::load(sim.world_mut());
-    crate::spawn_group::load(sim.world_mut());
+    crate::spawn_group::post_server_load(sim.world_mut());
     crate::spawn_group::end_boot();
 }
 
@@ -185,7 +195,8 @@ pub fn load_world(
     thread::scope(|s| {
         // Logs nothing either (see `preload`).
         let pins = s.spawn(|| cfg.pins.as_deref().map(crate::gather::pins::SpawnPins::load).transpose());
-        let map = joined(started.map.join())?;
+        let mut map = joined(started.map.join())?;
+        map.valid_bounds = crate::truth::world_bounds::load_valid_bounds(&cfg.truth, map.size, map.seed)?;
         tracing::info!(
             "map {}: size {} seed {} checksum {} ({} prefabs, {} paths)",
             cfg.map.display(),
@@ -195,7 +206,13 @@ pub fn load_world(
             map.prefabs.len(),
             map.paths.len()
         );
-        let truth = joined(started.truth.join())?;
+        let mut truth = joined(started.truth.join())?;
+        for (k, v) in &cfg.convars {
+            if truth.convars.get(k).is_none() {
+                return Err(format!("+{k}: no such convar (truth convars.json)").into());
+            }
+            truth.convars.set(k, v);
+        }
         tracing::info!(
             "truth {}: {} item definitions, {} entity prefabs",
             cfg.truth.display(),
@@ -210,6 +227,7 @@ pub fn load_world(
             (physics, joined(building.join()))
         });
         let mut physics = physics?;
+        crate::entity::valid_bounds::install_outer(&mut physics, map.valid_bounds.as_ref());
         let tree = cfg.colliders.as_deref().and_then(|c| crate::physics::tree_path(c, &cfg.map));
         crate::physics::attach_tree(&mut physics, tree.as_deref());
         let layers = crate::world::layers::TerrainLayers::from_map(&parsed).ok();

@@ -96,11 +96,12 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> b
     true
 }
 
-/// port: the per-type RPC bodies' checks — `BaseVehicle.CanBeLooted` (a dead vehicle is already
+/// port: BaseVehicle.CanBeLooted — with the per-type RPC bodies' checks (a dead vehicle is already
 /// gone here), `Catapult.CanBeLooted`
 /// (not `Reserved11`), driver-only fuel (`Snowmobile`, `MotorRowboat`), a helicopter's driver or
 /// nobody, `PlayerHelicopterWithFlares` off and unmounted, `AttackHelicopter` unmounted, the
 /// submarine torpedo storage mounted.
+/// port: Catapult.CanBeLooted
 #[crate::probe::hit]
 fn can_open(world: &mut World, info: &PrefabInfo, rpc: Rpc, player: Entity, vehicle: Entity) -> bool {
     let mounted_here = world
@@ -186,6 +187,18 @@ pub fn drop_storage_unit(world: &mut World, vehicle: Entity) {
     }
 }
 
+/// port: VehicleModuleStorage.DoServerDestroy — `vehicle.vehiclesdroploot` (on): `GetContainer()`
+/// (its storage child) drops its items.
+#[crate::probe::hit]
+pub fn module_storage_do_server_destroy(world: &mut World, module: Entity) {
+    if !crate::deployable::ctx::is(world, module, "VehicleModuleStorage") {
+        return;
+    }
+    if let Some(&s) = super::engine::car::children(world, module, "StorageContainer").first() {
+        crate::loot::drop_items(world, s);
+    }
+}
+
 /// port: RHIB.AdminKillNoLoot — the storage's `dropsLoot` off: ours' drop of an undroppable
 /// container only discards its inventory, so that goes first; `killMountedNPCs` AdminKills each
 /// seat's HumanNPC (mount point order = seat net id order); then `AdminKill` (`Kill(Gib)`).
@@ -240,7 +253,12 @@ pub(super) fn storage_among(world: &World, want: &str, vehicle: Entity, kids: &[
 
 /// The fuel storage child's net id, read-only (a save's): a scan of the entities parented to it.
 pub fn fuel_storage_id(world: &World, vehicle: Entity) -> Option<u64> {
-    let want = storage_prefab(world.resource::<Prefabs>().get(world.get::<Networkable>(vehicle)?.prefab_id)?, "fuelStoragePrefab")?;
+    storage_id(world, vehicle, "fuelStoragePrefab")
+}
+
+/// The net id of the vehicle's child spawned from `field`'s prefab, read-only (as [`fuel_storage_id`]).
+pub fn storage_id(world: &World, vehicle: Entity, field: &str) -> Option<u64> {
+    let want = storage_prefab(world.resource::<Prefabs>().get(world.get::<Networkable>(vehicle)?.prefab_id)?, field)?;
     let mut q = world.try_query::<(Entity, &Networkable)>()?;
     q.iter(world)
         .find(|(e, n)| *e != vehicle && is_prefab(world, &want, n.prefab_id) && crate::children::parent_of(world, *e) == Some(vehicle))

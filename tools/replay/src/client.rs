@@ -70,7 +70,7 @@ pub enum Clock {
 
 /// Join packets after our Ready, then the life's packets and injects in vanilla time order. A
 /// packet is due at its vanilla frame's start when the capture has frames: one frame's packets
-/// reach one sim step (docs/net/REPLAY.md § One step per vanilla frame).
+/// reach one sim step (docs/net/replay/SESSIONS.md § Several sessions (One step per vanilla frame)).
 pub fn queue(plan: &Plan, life: &Life, until: Option<f64>, injects: &[Inject]) -> Vec<(Item, f64, Anchor)> {
     let at = |i: usize| plan.session.packets[i].frame_t.unwrap_or(plan.session.packets[i].t);
     let mut life_items: Vec<(Item, f64)> = plan
@@ -158,7 +158,7 @@ impl<'a> Client<'a> {
 
     fn first(&self, f: impl Fn(&Packet) -> bool) -> Result<Vec<u8>, String> {
         let p = self.plan.packet_by_type(f).ok_or("vanilla handshake packet missing")?;
-        match &p.packet {
+        match p.packet(){
             Some(Packet::GiveUserInformation(u)) => with_our_protocol(u),
             _ => Ok(p.raw.clone()),
         }
@@ -183,7 +183,7 @@ impl<'a> Client<'a> {
         let pk = &self.plan.session.packets;
         while self.cursor < i {
             let p = &pk[self.cursor];
-            match (&p.packet, p.dir) {
+            match (p.packet(), p.dir) {
                 (Some(Packet::Tick(body)), Direction::ClientToServer) => self.rw.skip_tick(body),
                 (Some(q), Direction::ServerToClient) => {
                     if let Packet::EntityDestroy(d) = q {
@@ -198,7 +198,7 @@ impl<'a> Client<'a> {
         self.cursor = i + 1;
         let p = &pk[i];
         let cx = Ctx { van: &self.van, ours: &self.ours, names: self.names };
-        match self.rw.rewrite(&p.raw, p.packet.as_ref(), &cx) {
+        match self.rw.rewrite(&p.raw, p.packet(), &cx) {
             Ok(raw) => {
                 self.out.sent.push(Sent { index: i, at });
                 Some(raw)
@@ -214,7 +214,7 @@ impl<'a> Client<'a> {
     /// this client can not map it itself (`remote_ids`).
     pub fn unmapped_target(&self, it: Item) -> Option<u64> {
         let Item::Packet(i) = it else { return None };
-        let id = match &self.plan.session.packets[i].packet {
+        let id = match self.plan.session.packets[i].packet() {
             Some(Packet::ConsoleCommandC2S(c)) => crate::rewrite::entid_target(&c.0)?,
             Some(Packet::RpcMessage(m)) if m.entity != 0 => m.entity,
             _ => return None,
@@ -241,7 +241,7 @@ impl<'a> Client<'a> {
     /// (`Remap::paired`).
     pub fn id_pairs(&mut self, end: f64) -> crate::idmap::IdPairs {
         for p in self.plan.session.packets[self.cursor..].iter().take_while(|p| p.t <= end) {
-            if let (Some(q), Direction::ServerToClient) = (&p.packet, p.dir) {
+            if let (Some(q), Direction::ServerToClient) = (p.packet(), p.dir) {
                 self.van.feed(q, self.names);
             }
             self.cursor += 1;

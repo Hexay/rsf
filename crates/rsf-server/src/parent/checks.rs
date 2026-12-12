@@ -3,7 +3,8 @@
 use bevy_ecs::prelude::*;
 use rsf_physics::{Obb, QueryFilter, Vec3 as PVec3, Volume};
 
-use crate::entity::player::{Player, flags};
+use crate::entity::player::Player;
+use crate::entity::player_flags;
 use crate::entity::{NetId, NetIndex, Networkable, Transform};
 use crate::physics::Physics;
 use crate::truth::parent_triggers::ParentTrigger;
@@ -41,10 +42,11 @@ fn entity_of(world: &World, owner: u64) -> Option<Entity> {
 
 /// `BaseEntity.HasEntityInParents`: `e` is `host` or below it.
 fn has_in_parents(world: &World, e: Entity, host: Entity) -> bool {
+    let id = world.get::<Networkable>(host).map(|n| n.id);
     let mut at = Some(e);
     for _ in 0..8 {
         match at {
-            Some(x) if x == host => return true,
+            Some(x) if x == host || id.is_some_and(|id| crate::entity::networkable_port::equal_net_id_value(world, x, id)) => return true,
             Some(x) => at = crate::children::parent_of(world, x),
             None => return false,
         }
@@ -98,10 +100,17 @@ pub(super) fn should_parent(world: &World, player: Entity, host: Entity, t: &Par
     if t.check_for_obj_under_feet && has_obj_under_feet(world, player, host, t) {
         return false;
     }
-    if (!t.parent_mounted_players && mounted) || (!t.parent_sleepers && p.has(flags::SLEEPING)) {
+    if !t.parent_mounted_players && player_flags::is_mounted(world, player) {
         return false;
     }
-    if t.parent_sleepers && p.has(flags::SERVER_FALL) && !p.has(flags::RECEIVING_SNAPSHOT) {
+    if !t.parent_sleepers && player_flags::is_sleeping(world, player) {
+        return false;
+    }
+    if t.parent_sleepers
+        && player_flags::is_server_falling(world, player)
+        && !player_flags::is_loading_after_transfer(world, player)
+        && !player_flags::is_receiving_snapshot(world, player)
+    {
         return false;
     }
     !t.enclosed() || is_inside(world, player, host, t)

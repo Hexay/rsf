@@ -1,7 +1,10 @@
 //! Colliders that move: server entities. A uniform XZ hash grid, because entities are small and
 //! churn (spawn, move, despawn) far more often than anything would rebuild a tree.
 
+mod bodies;
+mod near;
 mod ray;
+mod statics;
 
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -37,6 +40,12 @@ struct Slot {
     /// (`part_wins_tie`; slot indices are reused, so not the index).
     seq: u64,
     moved: bool,
+    /// Its handle in the dynamic pruner, when on a Rigidbody (`insert`).
+    body: Option<crate::pruner_aabb::Handle>,
+    /// Its node in the static pruner, when off a Rigidbody and the world has a tree (`statics`).
+    proxy: Option<i32>,
+    /// In `DynamicSet::moves`, awaiting the next transform sync.
+    queued: bool,
 }
 
 type Cell = (i32, i32);
@@ -69,6 +78,10 @@ pub(crate) struct DynamicSet {
     extent: Option<Aabb>,
     live: usize,
     inserted: u64,
+    bodies: bodies::Bodies,
+    tree: Option<super::pruner::StaticTree>,
+    /// Tree members whose bounds changed since the last transform sync (`statics::flush_static_moves`).
+    moves: Vec<u32>,
 }
 
 /// An exact nearest-hit distance tie between two parts (`DynamicSet::tie_order`) of one entity:
@@ -83,7 +96,7 @@ pub(crate) fn part_wins_tie(best: Option<(u64, bool)>, hit: Option<(u64, bool)>)
 }
 
 fn cell_of(v: f32) -> i32 {
-    (v / CELL).floor() as i32
+    (v / CELL).floor() as i32 // as-ok: our own grid
 }
 
 fn cells(aabb: &Aabb) -> impl Iterator<Item = Cell> {
@@ -101,7 +114,8 @@ impl DynamicSet {
         self.live
     }
 
-    pub(crate) fn insert(&mut self, collider: Collider) -> DynamicHandle {
+    /// `body`: the collider is on a Rigidbody (PhysX's dynamic pruner), else Unity's static pruner.
+    pub(crate) fn insert(&mut self, collider: Collider, body: bool) -> DynamicHandle {
         let index = match self.free.pop() {
             Some(i) => i,
             None => {
@@ -113,13 +127,18 @@ impl DynamicSet {
         let generation = self.generations[index as usize];
         let aabb = collider.geom.aabb();
         self.link(index, &aabb, collider.layer);
+        let body = body.then(|| self.bodies.add(index, &aabb));
         self.slots[index as usize] = Some(Slot {
             collider,
             aabb,
             generation,
             seq: self.inserted,
             moved: false,
+            body,
+            proxy: None,
+            queued: false,
         });
+        self.join_tree(index);
         self.inserted += 1;
         self.live += 1;
         DynamicHandle { index, generation }
@@ -136,7 +155,7 @@ impl DynamicSet {
             .filter(|s| s.generation == handle.generation)
     }
 
-    pub(crate) fn set_geom(&mut self, handle: DynamicHandle, geom: Geom) -> bool {
+    pub(crate) fn set_geom(&mut self, handle: DynamicHandle, geom: Geom, px: Option<crate::math::px_bounds::PxShape>) -> bool {
         let Some((old, layer)) = self.slot(handle).map(|s| (s.aabb, s.collider.layer)) else {
             return false;
         };
@@ -146,9 +165,32 @@ impl DynamicSet {
         if let Some(Some(slot)) = self.slots.get_mut(handle.index as usize) {
             slot.collider.geom = geom;
             slot.moved |= aabb != old;
+            slot.collider.px = px;
             slot.aabb = aabb;
+            if let Some(h) = slot.body {
+                self.bodies.mark(h, &aabb);
+            }
+            // TODO(exact): Unity marks a shape dirty on any transform change, same bounds or not.
+            if slot.proxy.is_some() && aabb != old && !slot.queued {
+                slot.queued = true;
+                self.moves.push(handle.index);
+            }
         }
         true
+    }
+
+    pub(crate) fn on_body(&self, handle: DynamicHandle) -> bool {
+        self.slot(handle).is_some_and(|s| s.body.is_some())
+    }
+
+    pub(crate) fn flush_queries(&self) {
+        self.bodies.flush();
+    }
+
+    /// The dynamic pruner's step (`Bodies::after_sync`).
+    pub(crate) fn after_sync(&mut self) {
+        self.flush_static_moves();
+        self.bodies.after_sync();
     }
 
     /// (insertion order, moved since insertion)
@@ -160,6 +202,13 @@ impl DynamicSet {
         let (aabb, layer) = self.slot(handle).map(|s| (s.aabb, s.collider.layer))?;
         self.unlink(handle.index, &aabb, layer);
         let slot = self.slots[handle.index as usize].take()?;
+        if let Some(h) = slot.body {
+            self.bodies.remove(h);
+        }
+        if slot.queued {
+            self.moves.retain(|&i| i != handle.index);
+        }
+        self.leave_tree(slot.proxy);
         self.generations[handle.index as usize] = handle.generation.wrapping_add(1);
         self.free.push(handle.index);
         self.live -= 1;
@@ -195,70 +244,6 @@ impl DynamicSet {
                 }
             }
         }
-    }
-
-    /// Live colliders on a layer of `mask` whose cells meet `query`, each once (others may come
-    /// with them).
-    pub(crate) fn near_box(&self, query: &Aabb, mask: i32) -> Vec<(DynamicHandle, &Collider)> {
-        let mut ids = Vec::new();
-        for c in cells(query) {
-            if let Some(list) = self.grid.get(&c).filter(|l| l.sees(mask)) {
-                ids.extend_from_slice(&list.ids);
-            }
-        }
-        self.resolve(ids, |aabb| aabb.intersects(query))
-    }
-
-    /// `f` once on each live collider on a layer of `mask` whose box meets `query` (no
-    /// allocation, no order).
-    pub(crate) fn for_each_near(&self, query: &Aabb, mask: i32, mut f: impl FnMut(&Collider)) {
-        let (x0, z0) = (cell_of(query.min.x), cell_of(query.min.z));
-        for c in cells(query) {
-            for &i in self.grid.get(&c).filter(|l| l.sees(mask)).into_iter().flat_map(|l| &l.ids) {
-                // Visit a collider only in its first cell shared with the query.
-                if let Some(slot) = &self.slots[i as usize]
-                    && layers::in_mask(mask, slot.collider.layer)
-                    && slot.aabb.intersects(query)
-                    && c == (cell_of(slot.aabb.min.x).max(x0), cell_of(slot.aabb.min.z).max(z0))
-                {
-                    f(&slot.collider);
-                }
-            }
-        }
-    }
-
-    /// The latest change to any cell `query` covers (0: none ever): equal stamps across two
-    /// calls mean no collider that could meet `query` was added, moved or removed in between.
-    pub(crate) fn region_stamp(&self, query: &Aabb) -> u64 {
-        let (x0, x1, z0, z1) = (cell_of(query.min.x), cell_of(query.max.x), cell_of(query.min.z), cell_of(query.max.z));
-        let mut latest = 0;
-        for z in z0..=z1 {
-            for x in x0..=x1 {
-                latest = latest.max(self.stamps.get(&(x, z)).copied().unwrap_or(0));
-            }
-        }
-        latest
-    }
-
-    fn resolve(
-        &self,
-        mut ids: Vec<u32>,
-        keep: impl Fn(&Aabb) -> bool,
-    ) -> Vec<(DynamicHandle, &Collider)> {
-        ids.sort_unstable();
-        ids.dedup();
-        ids.into_iter()
-            .filter_map(|i| {
-                let slot = self.slots[i as usize].as_ref()?;
-                keep(&slot.aabb).then_some((
-                    DynamicHandle {
-                        index: i,
-                        generation: slot.generation,
-                    },
-                    &slot.collider,
-                ))
-            })
-            .collect()
     }
 
     pub(crate) fn memory_bytes(&self) -> usize {

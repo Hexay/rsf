@@ -2,7 +2,7 @@
 //! collects (a re-request cancels the pending one and queues last), each collect builds at once
 //! and lands on the next `TickOnMainThread`, or at the boot save's gate lift
 //! (`rsf.navtiles.gate`). Vanilla's worker threads and ms budgets are wall-clock; ours lands every
-//! result one frame after its collect.
+//! result one frame after its collect, or at its request under `rsf.navtiles.sync`/lockstep (det).
 
 use std::sync::Arc;
 
@@ -103,7 +103,14 @@ impl TileBuilder {
 
     /// Whether a request builds and lands at once: synchronous and past the save gate.
     pub fn synchronous_at(&self, frame: u64) -> bool {
-        self.sync && !self.gate.is_some_and(|g| frame < g)
+        self.sync && !self.is_default_navmesh_save_gated(frame)
+    }
+
+    /// port: Rust.Ai.Gen2.Nav.BackgroundTileBuilder.IsDefaultNavmeshSaveGated — the boot save
+    /// (`IsNavmeshSaveInFlight`) runs until frame `gate`.
+    #[crate::probe::hit]
+    fn is_default_navmesh_save_gated(&self, frame: u64) -> bool {
+        self.gate.is_some_and(|g| frame < g)
     }
 
     /// port: Rust.Ai.Gen2.Nav.BackgroundTileBuilder.EnqueueOnMainThread
@@ -145,7 +152,7 @@ impl TileBuilder {
     /// Lands the due results: AddTile, or FailTile for a failed build. Appends the added tiles.
     fn land(&mut self, nav: &mut NavMesh, ind: &mut [IndMesh], frame: u64, added: &mut Vec<NavTile>) {
         // the det start save gates the default navmesh only (npcw7: rigs/lab land at f0–10)
-        let gated = self.gate.is_some_and(|g| frame < g);
+        let gated = self.is_default_navmesh_save_gated(frame);
         let (due, rest): (Vec<Built>, Vec<Built>) =
             std::mem::take(&mut self.built).into_iter().partition(|b| b.due <= frame && (b.tile.0.is_some() || !gated));
         self.built = rest;

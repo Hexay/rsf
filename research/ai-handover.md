@@ -1,202 +1,299 @@
-# AI port handover (branch fix-ai9, worktree /srv/agents/work/rf-ai9)
+# AI (Gen2 animals) handover
 
-Task: port the Gen2 animal AI decision layer exactly (research/porting-plan.md system 7).
-State, oracles, boundary, server wiring: docs/server/AI.md. Recon: research/ai/*.md.
+Worktree convention /srv/agents/work/rf-aiN. Gen2 animal decision layer (porting-plan system 7). State, oracles,
+boundary, server wiring: docs/server/AI.md; recon: research/ai/*.md. Gen1 NPCs: research/npc-handover.md.
+Finished passes fix-ai5 … fix-ai10: `git log -p -- research/ai-handover.md`. Line idle since 2026-11-12.
+Livestock host, live mode, NPCNetworking (fix-livestock): research/ai/livestock.md.
 
-## fix-ai10
+Work comes from `task port:queue` (callees first, `--ready`); ai is first with vehicles and electricity:
+`task port:queue -- ai --ready`. Hunt only for a merge-blocking regression. Branch from origin/master, keep
+branches big, land in batched merge waves. Measure with `porttags progress --merges`.
 
-- Frame grid (goal 1), opt-in: `+rsf.framegrid 1` / regress `frame_grid = true` /
-  `RSF_REGRESS_FRAME_GRID=1` (REPLAY.md § Frame grid, `clocks/grid.rs`). Trial on all 165 vs the
-  free clock (fix-ai9 binary): 111 unchanged (all free-clock entries + 9 grid ones), 10 better,
-  23 worse, 21 mixed; differ 7719 → 7812, state 35548 → 35777, probes 83672 → 85784. Opted in:
-  the 7 better with no action-level away-move (ai8-roam, ai8-roam2, corpse2-ownerpair-s28,
-  ids3-spoil, metab-respawn-s30, metab2-posy-s24, msgs-holster-s36).
-- Fixed on the way (each was an away-move): end save on the world clock (exact step kept; the
-  packets' clock is ours' late opening ahead, loot-countdown 72 ms: saving on the grid frame put
-  every timer 24 ms off); joiners' handshakes step on arrival (a 0.125 s save-hitch frame
-  delayed every join); member disconnects in the frame of their last send (+1 frame of life
-  seconds on 33 entries).
-- Left (away-moves, not accepted): mount-dpvshallow +38 (first: `destroy(other)` ×3 extra at
-  conn …4385's join, then other players' destroys/deaths), deaths4-sleeperwound-s23 +11 (a
-  PlayerRepelTrigger hurt tick 1 s early: the player enters the ram's trigger a physics step
-  earlier: fixed-step phase `body_pins::next_fixed_step` vs grid frames), deaths4-corpseorder-s8
-  +12/state +90, rotport-canrotate-s36 +11/state +36, probes on life6-lifeclock (+982),
-  proj2-pitchsetter, inv5-weaponmod, hurt-fire, build2-portal. Lead: the world clock (timers,
-  fixed steps, ClockTap ticks) and the packets' clock differ by ours' late opening (δ = open −
-  frame_origin mapping, tens of ms); on the free clock steps at every packet hid it, on the grid
-  frames sit on the packets' clock. Per-entry tools: `tools/regress-keep.sh <tag> <bin> <entries>`
-  (copies report.json before shared prunes), `tools/actdiff.py`, `tools/statemoves.py`,
-  `tools/replay-with.sh` (an entry with another binary).
-- mortar-r12 has no frame records (free clock, unchanged 1676); deaths4-sleeperwound-s23 and
-  hurt-chainsaw-s25 get worse on the grid (above), so they stay off it.
+## Exact pass
 
-## fix-ai9
+fix-exact-ai (2026-11-21, worktree /srv/agents/work/rf-exact-ai; playbook docs/server/EXACT-PASS.md).
+Baseline ai 715 called / 401 covered / 18 verified (`out/exactai/baseline.txt`; rsf-ai/-nav/-npc have no
+coverage hook until fix-exact-small's `rsf_vectors::cover::hit` lands).
 
-- Frame splits from pin deadlines, tried and reverted. (a) No pin deadlines (a step applies
-  events due earlier before its packets, those due at it after): mortar-r12 pinned 1676 → 1232,
-  but 48 of 165 entries moved by ±1–5 (35 better, 48 worse): the 240 fps grid restarts at every
-  step (`now + FRAME`), so dropping the deadline steps re-phases every frame after them (chicken
-  destroys, subscription updates move across action windows). (b) Keep the deadline steps but
-  skip ballista ServerTicks in them: mortar stays 1676, so its 1232 is grid phase, not the dt
-  split. The real fix is ours' frames on vanilla's frame times (`clocks::frames` data; only 63 of
-  167 entries have `save_rt` frame records; older ones only the packet frames `frames.rs`
-  derives) — expect a full-set re-ratchet. mortar-r12, deaths4-sleeperwound-s23 and
-  hurt-chainsaw-s25 are back on pins with accepts at their pinned numbers (1676 / 100 / 32).
-  Their pinned gaps: deaths4 conn …868 #89 one extra player hit (a projectile hit lands one
-  action early), chainsaw two extra `destroy chicken` (#7, #89).
-- Restore: after-save entries keep their own pose (28817 first roam dest 86.7 m → 0); FSM refresh
-  phase walked over vanilla's frames. aicmp states master → fix-ai9: ai7-roam 141→161/196,
-  ai8-roam2 116→152/207, ai8-herd 117→136/171, ai8-hunt 92→97/116, ai6-roam 78→82/119.
-- Tried, reverted: brains on vanilla's clock (hold at `frame_origin` until ours opens the window,
-  then o + pins' clock; ours opens 0.03–0.08 s late). Early entries became exact but roam
-  arrivals then cross a 0.5 s refresh later (ai6-roam 82→67). Roam walks still end up to ~1 s
-  early/late (28817: 13.1 s vanilla vs 12.0 s ours): the locomotion is the next lead, not timing.
-- Prefab records added (`data/repro/hunt-bears.txt`, god hunt with stags/boars/polar bears
-  cleared over RCON first): Bear/PolarBear Flee + Dead, PolarBear Sleep, Boar Attack/Cooldown.
-  Stag Chase/Attack missing: NPCTeam_Deer fears players and attackers, so a stag chases only when
-  every Flee point is in water (State_Flee failure); ~27 stag flees never failed.
-- `ai9-bears` (live, out/botfarm/ai9/r3): bears 27805/27807 die through vanilla State_Dead;
-  ours' 27807 keeps attacking (vanilla Flee 15.6 → Dead 19.9): the bot's hits miss ours' bear
-  (strays at 16 s). aicmp 83/142 (pinned with the reverted no-deadline build).
+- Rotation (done, eac09a44c): rsf-unity is right. ai `store_rotation` failed 26/250 MathOracle
+  `transform` root.rotation writes, `look_rotation_native` 30/305 up=Y rows (24 forward ∥ up, 6 zero
+  signs); both now delegate to rsf-unity (tests/rotation_cal.rs); lives.rs unchanged (22,924 ticks).
+- Guards: animal/brain/guard_env.rs (`GuardEnv` over the brain host). 6c4182985 (pure): HasTarget,
+  IsAfraid, TargetInSafeZone, IsHealthBelow, HasStraightPath, CanReach; byte A/B vs 836411172 on
+  ai8-hunt/ai9-bears/ai12-hunt/ai10-critters identical except files that also differ between two runs
+  of the same binary (below) and randlog `at` line labels. 99332a707 (vanilla): IsTargetInWater
+  (visibility status), IsInWater (canSwim → IsSwimming).
+- Coverage: an LLVM `-C instrument-coverage` build (rsf-ai/-nav/-npc/-server/replay; wrapper adds the
+  flag per `--crate-name`, separate worktree so the build dir is its own) over the 10 ai entries found
+  75 tagged unverified ai fns that run (`out/exactai/ran.txt`); 80eb84fb2 puts `rsf_vectors::cover::hit`
+  on them plus the 8 routed guards (81 tags). Not reached: 290, incl. every rsf-npc port.
 
-## fix-ai8
+### fix-wire-ai (2026-11-21): leaves, navready, Unity math
 
-- Corpse: vanilla's server State_Dead has no death clips; the corpse spawns at CenterPoint and
-  BaseCorpse.SetupRigidBody launches it (ported, `animal/corpse.rs`; replay pins animal corpse
-  tracks, claimed by parent id). Pinned: loot-countdown 70→64, tapclock-saveclock-r2 106→99.
-- The 3 WARN entries stay `live_animals`: pinned they still miss (mortar-r12 probes 1676 vs 1232:
-  RotateBallista dt follows frame splits from puppet deadlines, neither pins nor live match
-  vanilla's 3/446; deaths4 differ 100 vs 99, slotmachine cause; hurt-chainsaw chicken destroy
-  cause). Not the corpse. Tried: lerping puppets between EntityPosition steps (no gain, dropped).
-- God bot: script step `god` (`global.god` "True"). Hunts with probes got Stag/Boar Dead, Boar
-  Chase. Still missing: Bear/PolarBear Dead, Bear Flee, PolarBear Sleep, Stag Chase/Attack (needs
-  a bear-area god hunt with `--probes data/vector-probes/ai-states.toml`).
-- ai7-roam aicmp 141/196 states, 56/71 dests: 28806 chase 33.4 vs 32.1 (was 15 s early: hidden
-  puppets now shadow `gen2_state`), 28874/28877 flee at 54.4/56.4 vs 55.3/56.3. 28817 waits for its
-  first post-save entry but still enters at −1.0 and its roams end ~1 s early: check `take`'s clock.
-- HerdTap marks carry `sense` (SenseComponent tick phase); restore applies it. New live entries
-  on the sense tap: ai8-roam (16/41), ai8-roam2 (126/207), ai8-hunt (92/116, 16 differ),
-  ai8-herd (117/171) — aicmp state entries ±0.5 s.
+ai 91 → 96 verified (521 covered; porttags with the nested-name fix 2f7e20ca8). Regress 186/186 each push.
+- 3598a1684 (pure): critter leaves through `animal::critter_fsm` (NoPlayerConnections TimeSince
+  timer + `init_no_players`, LoudNoiseNearby, Deactivate, SetDeactivated, IsInterested); byte A/B
+  identical except coverage. Swimming leaves share the type but stay unwired: no swimming NPC host.
+- 8c903aaf1 (pure): IsNavmeshReady through `fsm::navready` (brain/nav_ready.rs); sci2 too since
+  a592c4fc0. `BaseStateEnv` over the animal host: not done, only livestock states call it.
+- 2966947ea + 45683ea2a (pure, all 186 entries byte-identical): 15 MathOracle ops (rsf-unity cal
+  rows, 48/48 bit-exact) and ~20 TODO(exact) sites delegating. Unity members aren't in the rsre
+  ledger: new rsf-unity fns name them in prose, not `port:` (lint fails NEW lines).
+- fa026145d (behaviour, quoted in its message): SampleReachTarget DistanceXZ, steering
+  NormalizeXZ/magnitude, DeadlyAttack wide locals, Vector3Ex.MagnitudeXZ. Byte-identical on the 17
+  ai entries: none reaches a flipped compare (moves.rs unwired, no player bite, no livestock host).
 
-## fix-ai7
+### fix-ai-hosts (2026-11-22, worktree /srv/agents/work/rf-ai-hosts, vanilla clone k=16 port 29420)
 
-- Old captures (no `gen2_state`) are back on pins; `live_animals` there = regress WARN and no
-  `--accept` (REPLAY.md § Regression set). 4 legacy holders still fail pinned (corpse ragdoll and
-  other pin gaps): converting them needs the ragdoll pose or accepts the coordinator approves.
-- Fixed: puppet teams (Wolf2 = NPCTeam_Wolf) so deer/boars fear pinned wolves; spent puppet
-  tracks follow `gen2_state` poses (`animal::shadow`); `attackOffset` in TargetInRange (bears
-  bite at vanilla's range). ai5-roam-warm back to 31.
-- `ai7-roam` (repro animals.txt, tap with `other`): `replay aicmp out/regress/ai7-roam/last-*`.
-  Left: 28806 (wolf-adjacent bear) chases 15 s early (vanilla Idle at 21.5 → Chase 32.1: a
-  target ours sees first; check `other` of vanilla's chase vs ours' sight memory); 28874/28877
-  vanilla Flee at 55–56 s ours misses (a predator out of view? shadows only move after the track
-  ends); restored roams in 28817 end ~3 s late (restore walk).
-- Hunt: `template hunt` (fight.rs) reloads correctly (StartReload → Reload ≥ 2.4 s later); the
-  bot still dies to bears (no god mode in rsf-client: `global.god` is a client convar sent in
-  ClientReady info — add it to the bot's info for hunts). Captures: out/botfarm/ai7/r*.
-- Hunt capture with 3 stag deaths: out/botfarm/ai7/r9 (not pinned: 17 differ on pins; no probes,
-  so no Stag `State_Dead` prefab record yet: `up --probes data/vector-probes/ai-states.toml`).
-- Vanilla clone (deleted; `cp -a --reflink=always` it again) `…/26139947-ai7`, port 29560, `BOTFARM_REPRO_RUN=ai7`,
-  `TAP_BIN=out/tap-bin/ai7`; rsf-client must be built (`-p rsf-client`) and libsteam_api.so copied
-  into target/sim (botfarm `stage_steam_lib` looks in target/sim/build, absent with the shared
-  build dir).
+- a592c4fc0 (pure): sci2's IsNavmeshReady through `fsm::navready` (animal/brain/nav_ready.rs
+  `BoundAgent`, Humanoid; the animal host uses it too). Byte A/B vs c0d5d0d00 on ai8-herd/ai10-critters/
+  ai9-bears/ai12-hunt: every file identical incl. coverage.json (control master×master identical).
+  No entry runs a ScientistNPC2 brain.
+- Gotcha: a window whose rand.jsonl has no Gen2 sites can't host an FSM: its draws aren't vanilla's.
+  livestock-herd, herd2-savepose and misc15-familiarity record only Loot/FindSpawnPoint sites, so the
+  livestock host needs re-captured windows (below), never these.
+- Capture push: RandTap gains the LivestockAnimalFSM / State_Circle / State_Attack / State_PlayAnimLoop /
+  Jellyfish Drift / RoamWater sites (nested types recorded `Outer+Inner.Method`, rsf-ai's site names).
+  `data/vector-probes/ai-livestock.toml`: each hosted FSM's InitShared with every serialized state
+  field (generated from the decompile by a scratch fields.py: SerializeField/public fields, bases
+  followed, clips as `.name`/`.length`), the owner's own fields and the livestock agent params via
+  `baseEntity.RestingAgent`. `ai-prefab-states` writes those records to `data/ai/livestock-26139947.jsonl`
+  (Cow, Sheep, Jellyfish, SeaTurtle; never into prefabs-*.jsonl, whose classes get a BasicAnimalFsm).
+- Prefab `_Name`s differ from kinds.rs's class defaults (Roam, Flee, FoodSearch, Charge,
+  StompApproach, Kick, KickBehind, TurnToFace, Observe, Hurt …) and match HerdTap's pin state names:
+  the host must take names from the InitShared record (kinds.rs TODO(exact)).
+- New entries beside the old (retiring the old is a separate push cleared with main):
+  livestock-herd-r2 (r1, herd.txt, 76 herd_state), herd2-savepose-r2 (r2, herd.txt, 65; 1 differ:
+  beancan destroy effect), misc15-familiarity-r2 (r3, data/repro/familiarity.txt, 116 herd_familiar).
+  Source out/botfarm/aihosts/r1-r3 (vanilla clone 26139947-aihosts, `--rally -258,440`, run probes
+  re-armed to an empty toml so windows carry no InitShared records). Pass on master c0d5d0d00,
+  det-twice identical. Not live_animals yet: the host push turns that on. Replaced by -r3 (below).
+- HerdTap push: livestock `herd_state` gains `s0`/`target` (as gen2_state); every rsf.mark rewrites
+  each animal's last one as `herd_last` (with `sense`/`fsm` phase) plus `herd_mind`
+  (tools/tap HerdMindTap.cs: the LivestockAnimalFSM's instance fields, its states' and transitions'
+  breadth first, shortest path each, and the owner's own leaves as `owner.*`; key `mind`, since the
+  replay's records use `v`). New kinds pass through `clock_ticks` unread by ours.
+- Window phase: on a fresh `up` the herd sits in WaitForNavMesh until vanilla's navmesh build ends
+  (~23 s Time.time vs a first window opening ~17–22 s): re-captures are each the first run after
+  their own `up` (scratch fresh-run.sh: down, up, run), so most livestock FSMs are seconds old.
+- Recapture push: livestock-herd-r3 / herd2-savepose-r3 / misc15-familiarity-r3 replace the -r2s
+  (out/botfarm/aihosts/r6-r8, fresh boot, HerdTap herd_last/herd_mind; 114/76 herd_state, 198
+  herd_familiar; LivestockAnimalFSM sites ConsumeAtLocation, Rest, IsVeryHappy, FriskyCanter). Each
+  0 differ (beancan cause gone), 23-24 state≠, det-twice identical. Originals stay until the host passes these.
+- Blocker, livestock host: the env is 132 LivestockFsmEnv + 37 AnimalEnv methods over
+  livestock/* plus senses, terrain splat/biome and agent moves. Not started this round. Next slice:
+  shadow mode (FSM built from livestock-26139947.jsonl, `_Name`s from it, restored from herd_last +
+  herd_mind, entries traced against herd_state, run-dir bytes untouched, proved by byte A/B).
+- Blocker, swimming host: ServerSwim port, a predator::Kind host. Prefab data is captured
+  (Jellyfish/SeaTurtle InitShared). No entry sees a swimmer outside Deactivate.
 
-## Roam destinations (fix-ai6)
+### fix-livestock: livestock FSM host (shadow mode) — see research/ai/livestock.md (§ The task)
 
-Entry `ai6-roam` (repro animals.txt, new tap): aicmp 79/119 vanilla state entries ±0.5 s,
-35/39 roam destinations < 1 cm (ai5-roam-warm was 29/163, 0/16). The draws were never the
-problem: ours consumed vanilla's tagged `TrySetRoamDestination`/`SampleConnectedPositions` calls
-state for state. Causes, all fixed:
+### fix-truth-gaps (2026-11-22): RootMotionData truth
 
-1. **Home.** The server took `State_Roam.spawnPosition` from the prefab record (the probed
-   oracle animal's spawn near the origin), so every animal was "away from home" and scored
-   candidates toward (−50, −40). prefab::load drops it; HerdTap's `gen2_state` now records
-   `home` (vanilla's real one, set at the animal's first roam) and restore sets it.
-2. **Navmesh.** Vanilla builds the navmesh at boot; ours' `out/nav` one differs enough to move
-   `FindDonutPointsInCircle` results. Repro windows now copy the identity's `.navmesh` as
-   `window.navmesh` (botfarm `copy_navmesh`), `regress pin` pins it and live runs use it.
-3. **Restore of a moving agent.** `warp` resets the path and desired speed, so restored roams
-   stood still forever; and jumping to the window's first pose put ours ~1 s ahead. Restore now
-   walks the agent over vanilla's recorded frames (`frames` clock) from the entry to the save.
-4. **Prefab states missing:** no class had a `Sleep` record, Chicken no `Idle` → those states
-   never ended. Merged from a warm-vanilla probe capture (`data/vector-probes/ai-states.toml`,
-   `ai-prefab-states <probe.jsonl> data/ai/prefabs-26139947.jsonl`). Still missing: PolarBear
-   Sleep, Bear/PolarBear Flee, Boar/Stag Chase/Attack, Dead for bear/boar/stag/polar bear.
-5. **Water.** `IsInWater` ignored the ocean (chickens picked points 0.3 m under sea level):
-   `TerrainLayers::water_level` = vanilla's `GetWaterLevel` (shared with populate).
+- livestock-26139947.jsonl now holds each RootMotionData field's `<f>.inPlaceAnimation.name/.length`
+  and `<f>.<x|y|z>MotionCurve.length`/`.yRotationCurve.length` (key counts), from truth gen2.json
+  (`Gen2RootMotion.cs`) via `ai-gen2-fill <gen2.json> <livestock.jsonl>`. Read with
+  `LsPrefab::root_motion("<f>")`. Cow: hurt.Stand/CanterKnockdown 2.9333 s, turnAndRun
+  TurnLeft/Right 1.8333, TurnAbout 2.0; sheep has no knockdowns, turns 1.3333. Curve keys (for
+  `AnimationCurve.Evaluate`) stay in out/truth/26139947/gen2.json `rootMotion`.
+- bodies.rs loader fixes: `kick` read `kick.Animation.length` (RootMotionData: never recorded, so
+  `kick_has_animation` was always false); `canter_turn` read `turnCantering.turnLeft` (wrong case).
+- ShouldStagger reads only Health/MaxHealth/StaggerRatio (StaggerRatio already recorded).
+- Teams (2026-11-23): gen2.json `teams` holds all 12 NPCTeam assets (the 6 in prefabs-26139947.jsonl
+  match it exactly); `ai-gen2-fill` writes the record's `Senses.team.*` (at_tick's shape) and
+  `LsPrefab::of` puts it in `gen2.senses.team`. Livestock: players Attack, attackers Attack, attacks
+  Bear/Wolf/BigCat/Crocodile, fears none. Jellyfish NPCTeam_Crabs, seaturtle NPCTeam_Critters.
 
-Left on ai6-roam: 26105's restored first roam (Chicken, after which it drifts), 27821's 5th roam
-(9 m), and Flee/Chase entries (below).
+### fix-npc-spawn (2026-11-22): unseen mid-window Gen2 spawns
 
-## Flee (fix-ai6, not finished)
+- Spawner: SpawnHandler's population tick (`SpawnTick` → `SpawnRepeating` → `SpawnPopulationBase.Fill`,
+  SpawnHandler.cs:323-432). In the -r3 windows (fresh boot) one burst at tt ≈63 s spawns every animal
+  population in order (bear, polarbear, boar, chicken, croc, panther, snake, stag, wolf2; herd2 uids
+  26158-26235). Not reproducible: the fill's draws (`SpawnDistribution` sampling, terrain filters) are no
+  RandTap site, and pinned runs skip populations. Not pinned before: world pins come from the client's
+  stream (440 m away) and `probe_spawns` needs probe.jsonl (empty in these windows).
+- Fix (tools/replay `tap_spawns.rs`): an unseen in-window spawn gets a world pin from the tap `spawn`
+  record (uid, prefab, time; rsf-net `Line::Spawn` now keeps `prefab`) plus its `gen2_state`
+  `WaitForNavmesh` entry in the same call (pose). herd2 47, livestock-herd 49, misc15 40 pins. Snakes,
+  sharks and Gen1 NPCs record no `gen2_state`, so they stay unpinned (no pose).
+- Effect, non-live (as the -r3s run): `rand_bites` now finds the biter's species, so a victim's
+  `SenseComponent.Hurt` draw lands: herd2 sheep 12683 150 → 123.75 (vanilla 97.5), livestock-herd cow
+  12643 450 → 427.5 (vanilla 405); cow 12642 none (no draw). state≠ counts unchanged (23/24/23):
+  the victims' health still differs, so no ratchet.
+- Bites without a `SenseComponent.Hurt` draw (sheep 2 bites / 1 draw, cow 12642 1 / 0, 12643 2 / 1): explained
+  in research/capture-handover.md § 3 (a non-sore victim's first bite draws nothing; tools/replay silent_bites.rs).
+- Live trial (`RSF_REGRESS_LIVE_ANIMALS=1`): bear 26161 runs its brain from the pin (Roam to vanilla's
+  destination, Chase 52.8 / Attack 53.8 vs vanilla ≈49.8 / 51.3 on the pins' clock) but its bites miss:
+  the livestock victims are stepped by `herd_state` pins (no walk), so `DoDamage`'s range check fails.
+  Same for the seen bear 26227 (livestock-herd: 26 state≠ > 24). Needs the livestock host.
+- Other entries: only the -r3 trio has tap `spawn` records. Older captures with unpinned in-window
+  Gen2 ids that attack (no prefab, so not pinnable): ai11-critters (28787, 28788, 28792), ai8-roam
+  (26200, 26203, 26205, 26292), events27-halloween (29028, 29099, 29101), gather-cooldown (26245,
+  26249, 28957), vehicles-samdip2 (26513). Survey scripts: scratchpad npcspawn/{unseen,orphans}.py,
+  output out/npcspawn/{unseen,orphans}-all.txt.
+- Re-capture push: livestock-herd-r4 (r6) and herd2-savepose-r4 (r7) beside the -r3s, from
+  out/botfarm/npcspawn (clone 26139947-npcspawn, k=22, removed), each the first run after its own `up`
+  (scratchpad npcspawn/{fresh-run,hunt}.sh), `--rally -258,440`, probes `data/probes-bites.toml`
+  (HitInfo.Init only). Fresh boots are random: 4 of 13 windows had a predator Attack on the herd; kept
+  the herd.txt ones with landed bites (r6: wolf2 26295 → 12710/12711, 26298 → 12668, 8 hits; r7: 26310 →
+  cow 12640 ×3 + its kick back). In both, every HitInfo.Init had its SenseComponent.Hurt draw.
+  probe_bites pins them: no health diff left, on master's binary too (an unspawned biter still bites).
+  The branch adds the biters (pins, det-spawns; herd2-r4 coverage + `BaseCombatEntity.MarkHostileFor`:
+  the cow's kick now hits a spawned wolf). 57 / 24 state≠ (r6's extra are a murderer corpse's loot),
+  det-twice identical. misc15 not re-captured: its -r3 bites never landed in vanilla (no health diff);
+  the familiarity.txt window with attacks (r13) had 166 state≠ (bot inventory), unpinned.
+- Landed in wave 80 (b33fa2985, 193/193). The -r3s stay (fix-livestock's shadow traces); main decides
+  their retirement at round end.
+- The -r3 hurt-draw shortfall: explained (capture-handover.md § 3). Older entries' unpinnable predators: list above.
 
-Vanilla 26091/27820 (Boar/Stag) were already in `Flee` when the window opened; ours restored them
-without a target, so the Flee failed at once. HerdTap now writes `other` = the senses' target at
-each entry and restore sets it, but no window was captured with that tap yet (tap-bin
-`out/tap-bin/ai6` has it). Next: capture with it (`data/repro/animals.txt`, `hunt.txt`) and
-check aicmp's Flee entries; 26072 (vanilla Chase/Attack at 4 s, ours none) is a sight/target gap.
-Death clips: `data/repro/hunt.txt` (`template shoot`) killed only chickens: the revolver reload
-is rejected (ReloadHack), so one magazine per run. A bear/boar/stag kill needs a better weapon
-(give + a template that reloads) or several runs.
+### TODO(exact) triage (rsf-ai/-nav/-npc + animal brain)
 
-## Why live animals wander differently (fix-ai5, superseded in part above)
+- Unity math, blocked (native, no managed body to port): Matrix4x4 TRS/`.rotation` (sight 70,
+  shooting 209, shoot_update 80), Quaternion.Inverse (shooting 199), AnimationCurve (root_motion);
+  Burst `quaternion.AxisAngle` (batch 346) needs a Burst oracle, not MathOracle.
+- .NET string formatting, log text only (13): moves 139/162, overgrazing, managed F2, claw_marks,
+  flight, save_stats ×2, status 90, shoot_update 16, npc_player, nav_move, names.
+- .NET collection order (4): noise, specials ×2, nav builder bag.
+- Host-side unported, blocked on wiring (12): mount, social TrustOf, life ReplaceWith, bark, gates
+  empty bake, move_host links, npc_rules SetAimDirection, guard_env ×2, prefab `_Name`s ×2, syncvars.
+- Vanilla throws, kept as notes (3): shark_states 87, react 59, growl 74.
 
-Tool: live regress runs write `aitrace.jsonl`; `replay aicmp <last-dir>` compares it with the
-window's vanilla (AI.md § Trace and mid-life restore). Findings, in order of weight:
+### Deferred: faithful RustNavMeshAgent movement
 
-1. **Mid-life state.** Vanilla saves no FSM state and a window opens on a running server; ours
-   started every animal fresh (`WaitForNavmesh` → `Roam` on the first tick, before the window's
-   clock). Old windows hold nothing to restore from. Fixed for new captures: HerdTap
-   `gen2_state` (+ snapshot at each `rsf.mark`) → `brain/restore.rs`. On ai5-roam-warm the
-   restored animals' Idle/Roam phases now match vanilla to ≤ 0.2 s until they diverge.
-2. **Draws.** Old windows' rand.jsonl has no Gen2 sites (RandTap lacked them), so ours drew from
-   per-site streams. Fixed for new captures: 7 Gen2 sites, tagged per animal (`ent`), replayed per
-   brain scope. Idle/Sleep lengths now equal vanilla's exactly.
-3. **Roam destinations still differ** (0/16 matched roams < 1 cm, typically 30–115 m apart) while
-   entry times match: the pinned `TrySetRoamDestination` / `SampleConnectedPositions` calls are
-   consumed differently (nesting? `outermost` keeps only outer calls of the same site; check
-   `SampleConnectedPositions` nested in `TrySetRoamDestination`), or the navmesh differs. Next
-   lead: compare ours' randlog per animal with the window's tagged calls for one roam.
-4. **Flee from the bot**: vanilla animals flee the player (Flee entries ours lacks) → the sight
-   capture with players (goal 2) is the next port check.
-5. Roam walks take ±0.5 s longer/shorter than vanilla's (locomotion inputs: frame dts, runtime
-   navmesh); minor next to 3.
-6. Spawned-in-window animals kept their pins under `rsf.ai.live` (init could not see them):
-   fixed (`puppet::release`).
+agent/moves.rs (`Moving`: Move/MoveInternal/TrySyncWorldPosWithNavPos) and batch.rs
+(`TransformBatch`) stay unwired: wiring means a 42-method `AgentEnv` over the server agent plus
+the batch flush, replacing `Agent::follow`, which is already bit-exact on tests/lives.rs (22,924
+ticks) and regress. No parity gain expected; worth it only with swimmers/door openers (both
+`unported` in agent/tick.rs).
 
-Old entries: the 120 failing live entries cannot improve from 1–2 (their captures lack the
-records); a re-trial after this branch is still worth running once (5 and 6 apply).
+## Start here
 
-## Captures
+Breadth pass fix-port-ai (2026-11-21, worktree /srv/agents/work/rf-port-ai): the `ai --ready` queue's Gen2/nav rows
+are ported, none wired into rsf-server. Where they landed:
+- rsf-ai: `livestock/` (LivestockAnimal queries, `LivestockEnv`), `noise.rs`, `hazards.rs` (fire/food),
+  `cover.rs`, `bark.rs`, `guards.rs` (near-fire, mount-protected), `spatial.rs` (Spatial.Grid, .NET HashSet
+  order via `rsf_nav::dict`), `timer.rs` (TimeSince/TimeUntil/PersistentTimer), `component.rs`, `pet.rs`,
+  encounter/path/targetting/Trans_Dead tags. Tests: `tests/livestock.rs`, `tests/managers.rs`.
+- rsf-nav: `build/{stats,builder,gates}.rs`, `save.rs`, `recast.rs`, `navigation.rs`, `dict.rs`.
+- rsf-npc: `event_exec.rs`, `designs.rs`, `zone_life.rs`, `human.rs` (Gen1 events, AIDesign(s), zone life cycle).
+- Env/host methods added: `LivestockEnv` (new), `CritterEnv::set_networked_flag` (rsf-server implements it),
+  `Host::dead_taken`, `NoiseEnv`/`HazardEnv`/`CoverEnv`/`BarkEnv`/`PetQueueEnv` (new); rsf-nav `Stopwatch`, `NavLog`;
+  rsf-npc `HumanBody`, `HumanSight`, `ZoneLifeHost` (new traits, unimplemented by rsf-server).
+- Open `TODO(exact)`: `git grep -n 'TODO(exact)' -- crates/rsf-ai crates/rsf-nav crates/rsf-npc`.
+- Left in the queue (not ai's to port here): CH47AIBrain states (rsf-server events/ch47 has them under the
+  combined tag "states' GetWeight"; DropCrate.GetWeight lacks `ActiveAirfieldCall`), AIThinkManager/AIPoint/
+  EntityTree brain grid (fix-port-npc), PreventBuildingMonumentTag, MeshCache, ArgEx, BaseCorpse.IsSleeping
+  (other systems), and owner `-` rows.
 
-- Own vanilla: clone `/srv/agents/work/rust-builds/26139947-ai5` (delete when done), port 29540,
-  `TAP_BIN=out/tap-bin/ai5 BOTFARM_REPRO_RUN=ai5 tools/locked.sh vanilla target/sim/botfarm repro
-  up --server-dir <clone> --port 29540`, then `repro run data/repro/animals.txt --reset` twice
-  (the first warms the population; a fresh boot has no animals at the save).
-- Gotcha: tools/tap-run.sh deploys the previous DLL when `dotnet build` fails (the grep hides the
-  error): compile the tap by hand first. Always pass `TAP_BIN` (the default bin is shared).
-- Gotcha: patching `BaseEntity.Save` from the tap runs FileStorage's initializer before the
-  identity exists (vanilla fails to load its save).
-- `ai5-roam` / `ai5-roam-warm` sources (`out/botfarm/ai5/r*`) were overwritten by later runs;
-  the regress copies in `out/regress/` are the reference.
+Creatures breadth pass fix-port-creatures (worktree /srv/agents/work/rf-port-creatures; census owner `-`, so
+queue by entry point: `task port:queue -- Rust.Ai.Gen2.LivestockAnimal.ServerInit`, `…FSMComponent.Tick`,
+`…SenseComponent.Tick`, `…RustNavMeshAgent.Tick`, `…LivestockAnimal.TickNeeds`):
+- rsf-ai `livestock/`: `config.rs` (flags/enums/convars/params moved out of mod.rs), `genome.rs`
+  (LivestockGenome, GeneScale(Of), TraitFor), `names.rs` (LivestockNames packs, LocaleWeights), `lineage.rs`
+  (naming, dynasties), `specials.rs` (SpecialTable, specials), `sync.rs` (sync-var setters, weaver ids),
+  `life.rs` (ServerInit, aging, frailty, home, sleep), `husbandry.rs` (condition, day budget, dung, water,
+  herd load), `herd.rs`/`herd_tick.rs` (herd-mate queries, calf watch, flee heading, packing, needs helpers;
+  `HerdEnv` + `Mate` snapshots), `footprint.rs` (LivestockFootprint, resting footprints, `RestEnv`),
+  `trust.rs` (TrustOf/IsSoreAt/credits, `TrustEnv`), `overgrazing.rs` (OvergrazedArea cell tally).
+  `animal/water.rs` (SwimmingNPC flags/CanSwimAt, Frog NavTarget). rsf-nav `independant.rs`
+  (IndependantNavmesh transforms, EnsureNewNavmesh). Tests `tests/livestock_{life,herd}.rs`, rsf-nav
+  `tests/independant.rs`. `rng::Draws` (site-named Random draws) is the new shared trait.
+- New traits: `LifeEnv` (health/die/timers/dung item/frailty agent), `NameEnv` (name files, languages,
+  frame count), `SyncQueue`. `LivestockEnv::gene_scale` removed (the genome is ported).
+- Left in ServerInit's queue: Cow/Sheep ServerInit + milk/shear sync, LivestockAnimal.OnFlagsChanged
+  (lead stash on mount), LivestockCensus.TallyAt. Tick queues' remaining callees are other owners'
+  (GameObjectEx, GameManifest, PlayerEyes, MapHelper, PersistentTimer.Fire) or thin RustNavigation
+  getters (DefaultNavmesh, IsDefaultNavmeshBuilt, FillPathFromPathBuffer).
+- Skipped: FIMSpace.* (LegsAnimator/FTools IK, ~320 methods, procedural leg animation).
 
-## Re-run the life/sight oracles
+Runtime breadth pass round 2 fix-port-airt (worktree /srv/agents/work/rf-port-airt; forks merged in:
+fix-port-airt-live livestock/animals, fix-port-airt-sense senses/FSM, fix-port-airt-npc Gen1):
+- Queue gotcha: `animals.pins`/`npcs` in data/pins.toml glob these whole types, so `port:queue` hides
+  them (pinned = not queued). Seed by name instead: scratchpad `types.py <worktree> <Type>…` lists
+  census-called methods with no resolving tag (multi-name lines, namespace suffixes, get_/set_).
+- rsf-nav: `managed/` (RustNavmesh tiles, versions, save window and flight; `MeshEnv`),
+  `save_stats.rs` (NavmeshSaveStats, CompletionLine), `default_nav.rs` (RustNavigation instance:
+  DefaultNavmesh, Tick, Save/Load/Rebuild, draw viewers; `NavEnv`). Left: `RustNavigation.Instance`
+  (the host's singleton). Tests `tests/managed.rs`.
+- rsf-ai `agent/`: `env.rs` (`AgentEnv`, `UnityNavAgent`), `props.rs` (`Ext` prefab/batch fields),
+  `sample.rs`, `moves.rs` (`Moving`: Move/MoveInternal through the batch), `batch.rs`
+  (`TransformBatch`, TickEnabledComponents). The wired `Agent::tick`/`follow` still run the merged
+  form; the faithful unbatched/batched path is unwired. No agent unit tests (needs libRustNative).
+- live: sync vars (Livestock/Sheep/Critter/Frog/Corpse), BaseNPC2, Chicken, LivestockCensus, defence/
+  save/shearing, SimpleShark. Fixed Critter/Swimming `Deactivated` = Reserved12 (0x200000), not InUse.
+  Env-routed: familiarity, timers, lead stash, `ValidTarget`, `GetPointOnCircle` (lives in rsf-npc).
+- sense: SenseComponent (all but Observer/Agent), VisibilityStatus, FSM core, Shooting, NpcZone, claw
+  marks, `fsm/guards.rs` (world-reading Trans_*), `fsm/states/`. Unwired: rsf-server `eval` should call
+  `fsm::guards`; animal/ duplicates of them to fold in. Left: Livestock/Critter/Frog/Animal FSM graph
+  builders, Tiger/Croc/Jellyfish/SeaTurtle `InitShared`, states needing State_MoveToTarget (Observe,
+  ApproachFood, FleeToHide, EatFood, GoBackToWater, TryAmbushUnderwater), `GetComponent` accessors.
+- states: `root_motion.rs` (RootMotionPlayer, PlayServerState pool), `predator/` (Wolf2/Tiger/Croc/
+  Jellyfish/SeaTurtle InitShared, Hurt, OnDied), `fsm/states/{movers,reachable,food,generic}.rs`.
+  `MoveToTarget`/`Flee` gained `*_to`/`*_with` variants for subclass destinations.
+- fsm: `livestock_fsm/` (LivestockAnimalFSM states/trans, InitShared, profiler), `animal/critter_fsm.rs`
+  (Critter, Frog), `swimming_fsm.rs`, `basic_hooks.rs`. Calls into generic states go through
+  `BaseStateEnv`; implement it over the `fsm/states` ports when wiring.
+- Host-owned, not ported: cached `GetComponent` accessors (`get_Senses`/`Agent`/`AnimPlayer`/
+  `Blackboard`, Patrol's `ClientAnim`/`Path`/`Shooting`/`NpcZoneComponent`). Nothing above is wired
+  into rsf-server; rsf-server `eval` should call `fsm::guards`.
+- Not in the brief, still open: RustNavDoorGates 7, BackgroundTileBuilder 7, IndependantNavmesh 5,
+  RustNavmeshModifierVolume 3, RustNavMeshHelpers 2.
 
-- Capture (≈4 min, background, needs a free install clone):
-  `RSF_PROBE_MAX_MB=3072 SERVER_DIR=<clone> PORT=29460 FRAMES=3200 VEC_OUT=out/vectors/ai/vec
-  SYSTEM=ai TAP_BIN=out/tap-bin/ai RSF_TAP_NAV=1 KEEP_NAVMESH=1 tools/locked.sh vanilla sh
-  tools/vectors-run.sh`. Lives are deterministic; the start navmesh is not, so replace lives data
-  and navmesh together. The sight data (vision.jsonl) stands alone.
-- Lives trim: `grep -v` depth-0 `SenseComponent.(CanTarget|ClearTarget)` → probe-f.jsonl →
+The open items below were found by live-animal replays (`replay aicmp`); treat them as ports only where they
+name a vanilla method (Flee, MoveInternal steering, Wolf2/critter FSMs).
+
+## Tools
+
+- Oracles: life `cargo test -p rsf-ai` (AI.md § Oracles), sight `cargo test -p rsf-ai --test ai vision -- --nocapture`.
+- Live compare: live regress runs write `aitrace.jsonl`; `replay aicmp out/regress/<entry>/last-*` vs the window's
+  vanilla (AI.md § Trace and mid-life restore). Live entries: ai6-roam, ai7-roam, ai8-roam, ai8-roam2, ai8-herd,
+  ai8-hunt, ai9-bears.
+- Re-capture the life/sight oracles (≈4 min, background, own install clone):
+  `RSF_PROBE_MAX_MB=3072 SERVER_DIR=<clone> PORT=29460 FRAMES=3200 VEC_OUT=out/vectors/ai/vec SYSTEM=ai
+  TAP_BIN=out/tap-bin/ai RSF_TAP_NAV=1 KEEP_NAVMESH=1 tools/locked.sh vanilla sh tools/vectors-run.sh`.
+  Lives are deterministic, the start navmesh is not: replace lives data and navmesh together; vision.jsonl
+  stands alone. Lives trim: `grep -v` depth-0 `SenseComponent.(CanTarget|ClearTarget)` → probe-f.jsonl →
   `ai-lives probe-f.jsonl data/ai-lives/basic.jsonl`; copy `start.navmesh` to
   `out/nav/ai3c-start-26139947.navmesh`. Sight trim: `ai-vision <probe.jsonl> <dir> 10`.
+- Prefab states (records the oracle capture lacks): warm-vanilla probe capture with
+  `data/vector-probes/ai-states.toml`, then `ai-prefab-states <probe.jsonl> data/ai/prefabs-26139947.jsonl`.
+  Hunts for Flee/Dead records: `data/repro/hunt-bears.txt` (god bot: script step `god`; clear stags/boars/polar
+  bears over RCON first), `data/repro/animals.txt`, `hunt.txt`.
+- Own vanilla for repro windows: reflink-clone an install (`cp -a --reflink=always`), own port,
+  `TAP_BIN=out/tap-bin/<run> BOTFARM_REPRO_RUN=<run> tools/locked.sh vanilla target/sim/botfarm repro up
+  --server-dir <clone> --port <p>`, then `repro run data/repro/animals.txt --reset` twice (the first warms the
+  population). rsf-client must be built and libsteam_api.so copied into target/sim.
 - Bigmap navmesh: `tools/map-sav.sh` on 2000/2026 → `out/nav/proceduralmap.2000.2026.289.navmesh`.
+
+## Live queue
+
+1. Port queue items for `ai` (above).
+2. Flee (fix-ai6, not finished): HerdTap writes `other` = the senses' target per entry and restore sets it, but no
+   window was captured with that tap. Capture (animals.txt, hunt.txt), then check aicmp's Flee entries.
+   26072 (vanilla Chase/Attack at 4 s, ours none) is a sight/target gap.
+3. Missing prefab records: Stag Chase/Attack (NPCTeam_Deer fears players; a stag chases only when every Flee point
+   is in water). fix-ai9 added Bear/PolarBear Flee + Dead, PolarBear Sleep, Boar Attack/Cooldown. Also open:
+   a sight capture with players (LOS, watched/aimed paths are unchecked).
+4. Locomotion: restored roams end ~1 s early/late (28817: 13.1 s vanilla vs 12.0 s ours); `MoveInternal`
+   steering (`RotateTowardsFlat`); Wolf2/critter FSMs (AI-PORTED.md § Next).
+5. ai9-bears: ours' 27807 keeps attacking (vanilla Flee 15.6 → Dead 19.9): the bot's hits miss ours' bear.
+
+Parked (hunt-era, frame grid): `+rsf.framegrid 1` is opt-in for 7 entries (docs/net/replay/SESSIONS.md § Frame grid). Away-moves
+left on the grid: mount-dpvshallow, deaths4-sleeperwound-s23, deaths4-corpseorder-s8, rotport-canrotate-s36,
+life6-lifeclock, proj2-pitchsetter, inv5-weaponmod, hurt-fire, build2-portal. Lead: the world clock (timers,
+fixed steps, ClockTap ticks) and the packets' clock differ by ours' late opening (tens of ms). mortar-r12,
+deaths4-sleeperwound-s23, hurt-chainsaw-s25 stay on pins with accepts.
 
 ## Gotchas
 
-- Never hold a whole capture in memory: stream it.
-- Probe `state` lands in `pre.nodes[*].v`; prefab fields not in `BasicParams` come from the guard
-  record; ai-lives writes records in completion order.
-- `OnDied` drops the agent; only Chicken has a captured `State_Dead` (others drop the corpse on
-  the tick entering Dead).
-- `brain::init` runs before `puppet::init`.
+- Negative results: dropping pin-deadline frame splits re-phases the 240 fps grid (48 of 165 entries moved);
+  brains on vanilla's clock made early entries exact but roam arrivals cross a 0.5 s refresh later. Both reverted.
+- tools/tap-run.sh deploys the previous DLL when `dotnet build` fails (the grep hides the error): compile the tap
+  by hand first. Always pass `TAP_BIN` (the default bin is shared).
+- Patching `BaseEntity.Save` from the tap runs FileStorage's initializer before the identity exists (vanilla
+  fails to load its save).
+- Never hold a whole capture in memory: stream it. Probe `state` lands in `pre.nodes[*].v`; prefab fields not in
+  `BasicParams` come from the guard record; ai-lives writes records in completion order.
+- `OnDied` drops the agent; only Chicken has a captured `State_Dead`. `brain::init` runs before `puppet::init`.
+- Old captures (no `gen2_state`) stay on pins; `live_animals` there = regress WARN and no `--accept`.

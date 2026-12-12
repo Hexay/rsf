@@ -36,6 +36,8 @@
     <Reference Include="Facepunch.System"><HintPath>$(RustManagedDir)\Facepunch.System.dll</HintPath><Private>false</Private></Reference>
     <!-- Physics.Raycast for the physics oracle. -->
     <Reference Include="UnityEngine.PhysicsModule"><HintPath>$(RustManagedDir)\UnityEngine.PhysicsModule.dll</HintPath><Private>false</Private></Reference>
+    <!-- WheelCollider for the icall dump. -->
+    <Reference Include="UnityEngine.VehiclesModule"><HintPath>$(RustManagedDir)\UnityEngine.VehiclesModule.dll</HintPath><Private>false</Private></Reference>
     <!-- TerrainCollider / TerrainData for the drop oracle's terrain dump. -->
     <Reference Include="UnityEngine.TerrainModule"><HintPath>$(RustManagedDir)\UnityEngine.TerrainModule.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="UnityEngine.TerrainPhysicsModule"><HintPath>$(RustManagedDir)\UnityEngine.TerrainPhysicsModule.dll</HintPath><Private>false</Private></Reference>

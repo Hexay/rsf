@@ -42,6 +42,11 @@ pub fn scope(world: &World) -> Scope {
     Scope(Some(CTX.with_borrow_mut(|c| c.replace(Ctx { probes, trace, at }))))
 }
 
+/// While alive, nothing on this thread records; dropping it restores the previous scope.
+pub fn muted() -> Scope {
+    Scope(Some(CTX.with_borrow_mut(Option::take)))
+}
+
 impl Drop for Scope {
     fn drop(&mut self) {
         if let Some(prev) = self.0.take() {
@@ -59,6 +64,16 @@ pub fn enter(tag: &str, loose: bool, site: impl FnOnce(&mut Site)) -> Option<Cal
 /// `#[port]`/`#[hit]`'s entry: a record into the probes, or with `trace` into `+rsf.trace`'s.
 /// `prefab` (of `this`) runs only for a `when.prefab` filter.
 pub fn open(tag: &str, trace: bool, loose: bool, prefab: impl FnOnce() -> Option<u32>, site: impl FnOnce(&mut Site)) -> Option<Call> {
+    open_as(tag, trace, loose, false, prefab, site)
+}
+
+/// rsf_vehicle's `traced` on the server (`vehicle::engine::env`): a `+rsf.trace` record of `tag`,
+/// as `#[hit]`'s but for a fn the port crate runs.
+pub fn open_bridged(tag: &str, site: impl FnOnce(&mut Site)) -> Option<Call> {
+    open_as(tag, true, true, true, || None, site)
+}
+
+fn open_as(tag: &str, trace: bool, loose: bool, bridged: bool, prefab: impl FnOnce() -> Option<u32>, site: impl FnOnce(&mut Site)) -> Option<Call> {
     let (p, spec, at) = CTX.with_borrow(|c| {
         let c = c.as_ref()?;
         let p = if trace { c.trace.as_ref() } else { c.probes.as_ref() }?;
@@ -67,7 +82,7 @@ pub fn open(tag: &str, trace: bool, loose: bool, prefab: impl FnOnce() -> Option
     })?;
     let mut s = Site::default();
     site(&mut s);
-    super::start(&p, &spec, at, s, loose, prefab)
+    super::start(&p, &spec, at, s, loose, bridged, prefab)
 }
 
 /// The `this.<field>` watch paths `tag`'s spec reads here (none when it would not record).

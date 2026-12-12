@@ -1,0 +1,106 @@
+use rsf_server::determinism::census;
+use rsf_server::rand::UnityRandom;
+
+fn ahead(s: [u32; 4], n: usize) -> [u32; 4] {
+    let mut g = UnityRandom::from_state(s);
+    (0..n).for_each(|_| _ = g.next_u32());
+    g.s
+}
+
+/// An outer call longer than 65,536 draws (a 250-attempt SubFill) keeps the draws its nested calls don't own.
+#[test]
+fn long_record_keeps_its_own_draws() {
+    let s0 = [1, 2, 3, 4];
+    let (inner0, inner1, end) = (ahead(s0, 10), ahead(s0, 70_010), ahead(s0, 70_020));
+    let rec = |site: &str, a: [u32; 4], b: [u32; 4]| {
+        serde_json::json!({ "f": 5, "site": site, "s0": a, "s1": b }).to_string()
+    };
+    let dir = std::env::temp_dir().join(format!("rsf-census-reach-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("det-rand.jsonl");
+    std::fs::write(&file, [rec("Inner.Draw", inner0, inner1), rec("Outer.Fill", s0, end)].join("\n")).unwrap();
+    let draws = census::load(&file);
+    std::fs::remove_dir_all(&dir).unwrap();
+    let draws = draws.unwrap();
+    let count = |site: &str| draws.iter().filter(|d| d.site == site).count();
+    assert_eq!((count("Inner.Draw"), count("Outer.Fill")), (70_000, 20));
+    assert_eq!(draws.first().map(|d| (d.site.as_str(), d.s0)), Some(("Outer.Fill", s0)));
+}
+
+fn line(f: Option<i64>, site: &str, s0: [u32; 4], s1: [u32; 4], ent: u64) -> String {
+    let mut v = serde_json::json!({ "site": site, "s0": s0, "s1": s1, "ent": ent });
+    if let Some(f) = f {
+        v["f"] = f.into();
+    }
+    v.to_string()
+}
+
+/// `det` as det-rand.jsonl and `rand` as rand.jsonl in a fresh dir, loaded.
+fn load_pair(tag: &str, det: &[String], rand: &[String]) -> Result<Vec<census::Draw>, String> {
+    let dir = std::env::temp_dir().join(format!("rsf-census-{tag}-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("det-rand.jsonl"), det.join("\n")).unwrap();
+    std::fs::write(dir.join("rand.jsonl"), rand.join("\n")).unwrap();
+    let draws = census::load(&dir);
+    std::fs::remove_dir_all(&dir).unwrap();
+    draws
+}
+
+/// det-rand's records match rand.jsonl's calls in order (a repeated state pairs with its own
+/// later call), keys stay `Inner.Method`, and the calls det-rand never hooks re-key the draws
+/// they hold or add theirs, unspanned, in the frame of the next match.
+#[test]
+fn rand_jsonl_refines_the_census() {
+    let s = [1, 2, 3, 4];
+    let (a1, a2, a3, a4) = (ahead(s, 2), ahead(s, 4), ahead(s, 5), ahead(s, 7));
+    let (b0, b1) = (ahead(s, 100), ahead(s, 103));
+    let det = [
+        line(Some(1), "State_Drift.OnStateEnter", s, a1, 0),
+        line(Some(2), "Brain.Think", a1, a4, 0),
+        line(Some(9), "State_Drift.OnStateEnter", s, a1, 0),
+    ];
+    let rand = [
+        line(None, "JellyfishFSM+State_Drift.OnStateEnter", s, a1, 0),
+        line(None, "ArrayEx.GetRandom", a2, a3, 42),
+        line(None, "Brain.Think", a1, a4, 0),
+        line(None, "SeaTurtleFSM+State_Idle.Tick", b0, b1, 0),
+        line(None, "JellyfishFSM+State_Drift.OnStateEnter", s, a1, 0),
+    ];
+    let draws = load_pair("refine", &det, &rand).unwrap();
+    let got: Vec<(i64, &str, u64, bool)> = draws.iter().map(|d| (d.f, d.site.as_str(), d.ent, d.unspanned)).collect();
+    let (drift, think) = ((1, "State_Drift.OnStateEnter", 0, false), (2, "Brain.Think", 0, false));
+    let idle = (9, "State_Idle.Tick", 0, true);
+    assert_eq!(got, [drift, drift, think, think, (2, "ArrayEx.GetRandom", 42, false), think, think, idle, idle, idle]);
+    assert!(draws.iter().all(|d| d.key == d.site));
+    assert_eq!(draws[7].s0, b0);
+}
+
+/// A record at a site rand.jsonl logs must match one of its calls; one at a site it never logs
+/// (a det-only frame wrapper, an unpatched site) is a gap.
+#[test]
+fn unmatched_record_at_a_logged_site_fails() {
+    let s = [5, 6, 7, 8];
+    let (a1, a2) = (ahead(s, 3), ahead(s, 6));
+    let gap = line(Some(0), "ServerMgr.Update", s, a2, 0);
+    let rand = [line(None, "Brain.Think", s, a1, 0)];
+    assert!(load_pair("gap", &[line(Some(0), "Brain.Think", s, a1, 0), gap.clone()], &rand).is_ok());
+    let err = load_pair("miss", &[line(Some(0), "Brain.Think", a1, a2, 0), gap], &rand).unwrap_err();
+    assert!(err.contains("1 det records at logged sites match no call"), "{err}");
+}
+
+/// A randomized invoke re-registered after its run (PuzzleReset.ResetTimer) lists a next due no
+/// jitter reaches: its DoTick draw is still its own, keyed by position.
+#[test]
+fn reregistered_invoke_keys_its_jitter() {
+    let s = [9, 10, 11, 12];
+    let dir = std::env::temp_dir().join(format!("rsf-census-rereg-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("det-rand.jsonl"), line(Some(1), census::DO_TICK, s, ahead(s, 1), 0)).unwrap();
+    let log = |f: i64, due: f32| format!("{f} InvokeHandler 0 {due} PuzzleReset.ResetTick PuzzleReset 0 10 0.5 /p@1");
+    std::fs::write(dir.join("det-invokes.txt"), [log(0, 0.03125), log(1, 0.03125), log(9, 3.0)].join("\n")).unwrap();
+    let draws = census::load(&dir);
+    std::fs::remove_dir_all(&dir).unwrap();
+    let draws = draws.unwrap();
+    let key = census::jitter_key("PuzzleReset.ResetTick", census::place_id("/p@1"));
+    assert_eq!(draws.iter().map(|d| d.key.as_str()).collect::<Vec<_>>(), [key.as_str()]);
+}

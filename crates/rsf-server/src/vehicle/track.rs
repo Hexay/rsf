@@ -53,6 +53,13 @@ pub struct TrackPin {
     /// Its `GetSpeed` per fixed step (`track_pins::SpeedPins`).
     #[serde(default)]
     pub speeds: VecDeque<(f64, f32)>,
+    /// A temp ragdoll's joint states and end (`ragdoll::Pins`).
+    #[serde(default)]
+    pub joints: VecDeque<super::ragdoll::JointPin>,
+    #[serde(default)]
+    pub ends: Option<f64>,
+    #[serde(default)]
+    pub spawn_rot: Option<[f32; 3]>,
 }
 
 pub use super::track_pins::{GunTicks, UpdatePins, due_updates};
@@ -62,7 +69,8 @@ fn claim(world: &mut World, e: Entity, k: TrackPin) {
     let spawn = k.at.map(|t| StepPin { t, pos: k.spawn, rot: [0.0; 3], group: None });
     let last_step = (!k.moving_at_save).then(|| k.steps.back().map(|s| s.t));
     let mut ent = world.entity_mut(e);
-    ent.insert((Track(k.steps, None, spawn, None, Default::default()), super::track_sends::OwnSend::default()));
+    let ragdoll = super::ragdoll::Pins::new(k.joints, k.ends);
+    ent.insert((Track(k.steps, None, spawn, None, Default::default(), ragdoll), super::track_sends::OwnSend::default()));
     if !k.updates.is_empty() {
         ent.insert(UpdatePins(k.updates));
     }
@@ -79,9 +87,17 @@ fn claim(world: &mut World, e: Entity, k: TrackPin) {
 }
 
 /// The poses still to come; the last one applied (pins' clock), the velocity it implies, and a
-/// helicopter body's sleep (`engine::pinned_wake`; kept here: no component insert mid-replay).
+/// helicopter body's sleep (`engine::pinned_wake`; kept here: no component insert mid-replay), a
+/// temp ragdoll's pins.
 #[derive(Component, Debug, Clone, Default)]
-pub struct Track(VecDeque<StepPin>, Option<f64>, Option<StepPin>, Option<rsf_physics::Vec3>, pub rsf_vehicle::body_sleep::BodySleep);
+pub struct Track(
+    VecDeque<StepPin>,
+    Option<f64>,
+    Option<StepPin>,
+    pub(super) Option<rsf_physics::Vec3>,
+    pub rsf_vehicle::body_sleep::BodySleep,
+    pub(super) super::ragdoll::Pins,
+);
 
 impl Track {
     /// The body's velocity while it moves (`None` at rest): the `linearVelocity` the next
@@ -129,6 +145,10 @@ fn take(world: &mut World, pick: impl Fn(&TrackPin) -> bool) -> Option<TrackPin>
 
 /// A fresh vehicle's `ServerInit` in a replay: the recorded spawn it is.
 pub fn claim_fresh(world: &mut World, e: Entity) {
+    // a thrown body (a recorder's whole ServerInit runs) falls by its own pins: weapons::body_pins
+    if world.get::<crate::weapons::flight::Body>(e).is_some() {
+        return;
+    }
     let Some(t) = crate::populate::pinned::clock(world) else { return };
     let (Some(n), Some(tf)) = (world.get::<Networkable>(e), world.get::<Transform>(e)) else { return };
     let (prefab, p, uid) = (n.prefab_id, tf.position, n.id.0);
@@ -265,6 +285,13 @@ fn take_due_steps<'a>(tracks: impl Iterator<Item = (Entity, &'a Networkable, Mut
 /// A recorded pose: moved there; a snapshot step moves it into its recorded group and is a
 /// `SendNetworkUpdate`, a position step a `SendNetworkUpdate_Position`.
 fn pose(world: &mut World, e: Entity, s: &StepPin) {
+    #[cfg(feature = "physx")]
+    if super::car_px::reference(world, e, s.t, s.pos, s.rot)
+        || crate::item_physics::physx::boat::reference(world, e, s.t, s.pos)
+        || crate::item_physics::physx::holds_ride(world, e)
+    {
+        return;
+    }
     if let Some(mut tf) = world.get_mut::<Transform>(e) {
         tf.position = Vec3::new(s.pos[0], s.pos[1], s.pos[2]);
         tf.rotation = Vec3::new(s.rot[0], s.rot[1], s.rot[2]);

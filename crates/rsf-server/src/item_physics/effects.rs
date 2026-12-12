@@ -34,10 +34,7 @@ impl PhysicsEffects {
     }
 }
 
-fn distance(a: PVec3, b: PVec3) -> f32 {
-    let d = a - b;
-    (d.x * d.x + d.y * d.y + d.z * d.z).sqrt()
-}
+use crate::math::unity::distance_v as distance;
 
 /// port: PhysicsEffects.OnCollisionEnter — `physics.sendeffects` on, no ignored layers, no
 /// rigidbody-weight filter, the transform's position (not the contact's). Returns the signal's
@@ -49,8 +46,8 @@ pub fn on_contact(fx: &mut PhysicsEffects, now: f32, contact: bool, impact: PVec
     if !entered || now < fx.enabled_at + ENABLE_DELAY || now < fx.last_effect + MIN_TIME_BETWEEN {
         return None;
     }
-    let speed = distance(impact, PVec3::ZERO);
-    let magnitude = speed * 0.055 * HARDNESS_SCALE;
+    let speed = f64::from(crate::math::unity::magnitude(impact));
+    let magnitude = (speed * f64::from(0.055f32) * f64::from(HARDNESS_SCALE)) as f32;
     let moved = distance(at, fx.last_pos) >= MIN_DIST_BETWEEN || fx.last_effect == 0.0;
     if magnitude <= IGNORE_BELOW || !moved {
         return None;
@@ -78,12 +75,14 @@ pub fn fire_pinned(world: &mut World) {
         let mut due = Vec::new();
         for (e, mut pin) in q.iter_mut(w) {
             while pin.0.front().is_some_and(|(t, _)| *t <= now) {
-                due.extend(pin.0.pop_front().map(|(_, arg)| (e, arg)));
+                due.extend(pin.0.pop_front().map(|(t, arg)| (t, e, arg)));
             }
         }
+        // pinned: the capture's send times order them. TODO(exact): live bodies' order is PhysX's contact dispatch (unported)
+        due.sort_by(|a, b| a.0.total_cmp(&b.0));
         due
     });
-    for (e, arg) in due {
+    for (_, e, arg) in due {
         broadcast(world, e, &arg);
     }
 }

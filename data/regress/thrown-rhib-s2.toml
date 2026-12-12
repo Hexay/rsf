@@ -1,0 +1,103 @@
+note = "clocks12-pilot s2 (auto; was pilot-s2-r2): RHIB 32086 spawned on land settles with no recorded spawn track (PhysX boat body, fix-rhib)"
+source = "/srv/agents/work/rustframework/out/botfarm/clocks12-pilot/s2"
+
+[replay]
+from_mark = "start-2"
+to_mark = "end-2"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+    76561190000000003,
+    76561190000000004,
+    76561190000000005,
+]
+console = false
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "f2b9ebfd3418b83faef96b9988f448a4ea187fa32516c7c3bb3f0c21f5b31ecc"
+"tap.jsonl" = "c71f2d48edc40ad89343305335c4e3fb7bcc2fc52ec67f7e9e7d73a617e20469"
+"vanilla.log" = "a473882cadd8828f7b4408a7597c6af1119ecc438a0e1089cabb5fa391ae1b6a"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "886e59754a502c0f750e1b265a0375ac55459859139bccf5d53d9adf8eac25ca"
+"window.end.sav" = "b77ab52fed5400294259672ad9ac9bf5b61ac62c0bd7e1beab1784f208c67e3b"
+"window.navmesh" = "034c603392862b694f273c9dcad95a8c69a91bfcd2451f95d9b162feaa189555"
+"window.sav" = "e22a48ea177a26ac9504d1f2d06c0ad8f684c0376cb59260eb647055d6f7dc2f"
+
+[expect]
+max_differ = 66
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 143
+absent = [
+    "ConsoleCommand extra console chat.add @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing spawn hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc dodemolish extra rpc client_setjustattacked @ electrical.branch.deployed: DoDemolish rejected: CanDemolish",
+    "rpc doimmediatedemolish missing rpc client_setjustattacked @ electrical.branch.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc doimmediatedemolish missing rpc client_setjustattacked @ turret_attackheli: player hurt: #.# type # health #.# [player #]",
+    'rpc doplace extra rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Biofuel Generator"))',
+    'rpc doplace missing rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Fishing Village"))',
+    'rpc doplace missing rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
+    "rpc playerattack missing update @ player: AntiHack CooldownHack: T-#.#s (hatchet.entity)",
+    "rpc rpc_openfuel missing update @ magnetcrane.entity: fuelStoragePrefab loot RPC: no such child",
+    "rpc rpc_pickupstart missing rpc updateditemcontainer @ carvable.pumpkin: player hurt: #.# type # health #.# [player #]",
+    "rpc rpc_wantsdismount missing update @ magnetcrane.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_wantspush missing update @ magnetcrane.entity: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc startreload extra rpc client_setjustattacked @ pistol_revolver.entity: fuelStoragePrefab loot RPC: no such child",
+    "rpc sv_requestfile missing update @ magnetcrane.entity: player hurt: #.# type # health #.# [player #]",
+]
+causes = [
+    "ConsoleCommand extra console chat.add @ -: -",
+    "ConsoleCommand extra destroy building_planner.entity @ -: -",
+    "ConsoleCommand extra destroy chicken @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    'ConsoleCommand extra rpc signalfromserverex @ -: DoPlace rejected: placement Some(("", "Blocked by Wood Storage Box"))',
+    "ConsoleCommand extra rpc signalfromserverex @ -: SERVER_FireClientProjectile: attribute guard",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand missing console gametip.showtoast_translated @ -: -",
+    "ConsoleCommand missing destroy hatchet.entity @ -: UseOther: refused (interact true, amount true, near false)",
+    "ConsoleCommand missing destroy internalmounteddouble50calturretseat @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc client_domugshot @ -: -",
+    'ConsoleCommand missing rpc signalfromserverex @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing spawn generic_deploy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn hatchet.entity @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing spawn lr300.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    'rpc consume extra destroy food_pie_generic.entity @ food_pie_generic.entity: DoPlace rejected: placement Some(("", "Blocked by Wood Storage Box"))',
+    'rpc doplace extra rpc updateditemcontainer @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    'rpc doplace missing rpc updateditemcontainer @ building_planner.entity: DoPlace rejected: placement Some(("error_tooclosetoroad", "Placing too close to road"))',
+    "rpc itemcmd missing console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc moveitem extra destroy building_planner.entity @ -: RPC_WantsMount: IsVisible(#)",
+    "rpc moveitem extra destroy hatchet.entity @ -: -",
+    "rpc playerattack extra destroy stag @ player: player hurt: # type # health # [player #]",
+    'rpc playerattack extra rpc signalfromserverex @ player: DoPlace rejected: placement Some(("", "Blocked by Wood Storage Box"))',
+    "rpc rpc_changecode extra rpc updateditemcontainer @ lock.code: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_open missing rpc rpc_openlootpanel @ 1module_engine: -",
+    "rpc rpc_pickupstart missing rpc updateditemcontainer @ carvable.pumpkin: -",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "rpc startreload missing rpc updateditemcontainer @ pistol_revolver.entity: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
+    "rpc starttutorial extra rpc updateditemcontainer @ player: -",
+    "rpc sv_requestfile extra rpc updateditemcontainer @ waterjug.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc throwcontents missing rpc updateditemcontainer @ waterjug.entity: -",
+    "rpc unlocksign extra rpc updateditemcontainer @ carvable.pumpkin: CarvablePumpkin.UnLockSign: CanUnlockSign",
+]

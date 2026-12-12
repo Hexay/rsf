@@ -2,6 +2,8 @@
 //! work queue, the engine leaves ([`Env`]) and the effects a host applies ([`Effect`]).
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
+
+use rsf_cast::MonoClamp;
 use std::sync::Arc;
 
 use rsf_vectors::Trace;
@@ -148,7 +150,7 @@ impl Growable {
 
     /// port: BaseCombatEntity.health (set) — clamped to [0, MaxHealth].
     pub fn set_health(&mut self, v: f32) {
-        self.health = v.clamp(0.0, self.max_health);
+        self.health = v.mono_clamp(0.0, self.max_health);
     }
 }
 
@@ -266,6 +268,7 @@ impl Farm {
 
     /// port: GrowableEntity.get_currentStage — `Properties.stages[State]`.
     pub fn stage(&self, id: u64) -> crate::props::Stage {
+        crate::trace::mark("GrowableEntity.get_currentStage");
         self.props(id).stages[self.g(id).state as usize]
     }
 

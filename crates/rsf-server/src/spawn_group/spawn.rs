@@ -5,7 +5,7 @@ use bevy_ecs::prelude::*;
 use rsf_physics::{QueryFilter, v3};
 
 use super::data::{Group, Point, PointKind};
-use super::{SpawnGroups, npc};
+use super::SpawnGroups;
 use crate::math::Vec3;
 use crate::rand;
 use crate::spawn::quat::{FORWARD, Quat, add};
@@ -20,19 +20,38 @@ fn def(world: &World, i: usize) -> Group {
     world.resource::<SpawnGroups>().live[i].def.clone()
 }
 
-#[crate::probe::hit]
-/// port: SpawnGroup.SpawnInitial — NPCSpawner's override takes `fillOnSpawn` from
-/// `shouldFillOnSpawn` and waits for a deep sea island's nav mesh (`deep_sea_nav`).
+/// The group's `SpawnInitial`: NPCSpawner's override, else SpawnGroup's.
 pub fn spawn_initial(world: &mut World, i: usize) {
     let g = def(world, i);
+    if g.type_name.ends_with("NPCSpawner") {
+        npc_spawn_initial(world, i, &g);
+    } else {
+        group_spawn_initial(world, i, &g, false);
+    }
+}
+
+#[crate::probe::hit]
+/// port: NPCSpawner.SpawnInitial — `fillOnSpawn = shouldFillOnSpawn`; LateSpawn in 10 s while a
+/// deep sea island's nav mesh builds (`deep_sea_nav`). The `npc_spawn_on_*` convars are vanilla's true.
+fn npc_spawn_initial(world: &mut World, i: usize, g: &Group) {
+    // TODO(exact): vanilla waits for the nav mesh before base.SpawnInitial's wantsInitialSpawn/isSpawnerActive check
     if !(g.wants_initial && g.active) {
         return;
     }
-    if g.type_name.ends_with("NPCSpawner") && crate::deep_sea_nav::waiting_for_nav_mesh(world, g.position) {
+    if crate::deep_sea_nav::waiting_for_nav_mesh(world, g.position) {
         crate::deep_sea_nav::invoke_late_spawn(world, i, 10.0);
         return;
     }
-    if g.type_name.ends_with("NPCSpawner") && g.fill_on_spawn {
+    group_spawn_initial(world, i, g, g.fill_on_spawn);
+}
+
+#[crate::probe::hit]
+/// port: SpawnGroup.SpawnInitial — `fill_on_spawn` is the protected `fillOnSpawn` (only NPCSpawner sets it).
+fn group_spawn_initial(world: &mut World, i: usize, g: &Group, fill_on_spawn: bool) {
+    if !(g.wants_initial && g.active) {
+        return;
+    }
+    if fill_on_spawn {
         spawn(world, i, g.max_population);
     } else {
         spawn_tick(world, i);
@@ -40,12 +59,14 @@ pub fn spawn_initial(world: &mut World, i: usize) {
 }
 
 #[crate::probe::hit]
-/// port: SpawnGroup.Spawn() — an active group's per-tick count.
+/// port: SpawnGroup.Spawn() — an active group's per-tick count; one recorded call each, ended with it.
 pub fn spawn_tick(world: &mut World, i: usize) {
+    const SITE: &str = "SpawnGroup.Spawn";
     let g = def(world, i);
     if g.active {
-        let n = rand::range_int(world, "SpawnGroup.Spawn", g.num_min, g.num_max + 1);
+        let n = rand::range_int(world, SITE, g.num_min, g.num_max + 1);
         spawn(world, i, n);
+        rand::end_call(world, SITE);
     }
 }
 
@@ -58,17 +79,23 @@ pub fn fill(world: &mut World, i: usize) {
     }
 }
 
-#[crate::probe::hit]
-/// port: SpawnGroup.Spawn(int) — a generic point stays taken after `ObjectSpawned`;
-/// JunkpileNPCSpawner's override spawns only within `ai.npc_junkpilespawn_chance`.
+/// The group's `Spawn(int)`: JunkpileNPCSpawner's override for a group with `UseSpawnChance`
+/// (only that class serializes it), else SpawnGroup's.
 fn spawn(world: &mut World, i: usize, n: i32) {
     let g = def(world, i);
     if g.use_spawn_chance && rand::value(world, "JunkpileNPCSpawner.Spawn") > NPC_JUNKPILE_SPAWN_CHANCE {
         return;
     }
-    let (alive, anchor, attach) = {
+    group_spawn(world, i, &g, n);
+}
+
+#[crate::probe::hit]
+/// port: SpawnGroup.Spawn(int) — a generic point stays taken after `ObjectSpawned`.
+/// port: JunkpileNPCSpawner.Spawn — the dispatcher's `ai.npc_junkpilespawn_chance` draw, then here.
+fn group_spawn(world: &mut World, i: usize, g: &Group, n: i32) {
+    let (alive, anchor) = {
         let l = &world.resource::<SpawnGroups>().live[i];
-        (l.spawned.len() as i32, l.anchor, l.attach)
+        (l.spawned.len() as i32, l.anchor)
     };
     if let Some(a) = anchor {
         super::anchored::place_colliders(world, a);
@@ -79,26 +106,54 @@ fn spawn(world: &mut World, i: usize, n: i32) {
         if world.resource::<Prefabs>().get(prefab).is_none() {
             continue;
         }
-        let Some((p, pos, rot)) = get_spawn_point(world, i, prefab) else { continue };
-        let unsaved = g.block_saving && g.points[p].kind != PointKind::SpaceChecking;
-        let Some(e) = create(world, prefab, pos, rot, unsaved) else { continue };
-        if let Some(a) = anchor {
-            super::anchored::parent(world, a, e, pos, rot);
-        }
-        // NPCSpawner / JunkPileWaterSpawner.PostSpawnProcess: SetParent(attachToParent, worldPositionStays)
-        if let Some(p) = attach.filter(|&p| world.get_entity(p).is_ok()) {
-            crate::children::parenting::set_parent(world, e, Some(p), 0, true, false);
-        }
-        world.entity_mut(e).insert(super::members::Instance { group: i, point: p });        let mut s = world.resource_mut::<SpawnGroups>();
-        let l = &mut s.live[i];
-        l.spawned.push((e, prefab));
-        if l.def.points[p].kind != PointKind::Radial {
-            l.free[p] = false;
-        }
-        if let Some(fx) = g.points[p].effect.clone() {
-            object_spawned_effect(world, e, &fx);
-        }
+        spawn_one(world, i, g, prefab, None);
     }
+}
+
+/// port: NPCSpawner.PostSpawnProcess
+/// `SetParent(attachToParent, worldPositionStays)` (JunkPileWaterSpawner's too). A HumanNPC's
+/// `AdditionalLosBlockingLayer` is its group's, read through `Instance` ([`super::members::los_blocking_layer`]).
+/// TODO(exact): `VirtualInfoZone` (Gen1 brains don't read npc::entity_zones) and the navigator's
+/// `Path` / `AStarGraph`; 26139947's spawners set no `Loadouts` and no `UseStatModifiers`.
+#[crate::probe::hit]
+fn post_spawn_process(world: &mut World, e: Entity, attach: Option<Entity>) {
+    attach_to_parent(world, e, attach);
+}
+
+fn attach_to_parent(world: &mut World, e: Entity, attach: Option<Entity>) {
+    if let Some(p) = attach.filter(|&p| world.get_entity(p).is_ok()) {
+        crate::children::parenting::set_parent(world, e, Some(p), 0, true, false);
+    }
+}
+
+/// One spawn of `group_spawn`'s loop from the point roll on; `id`: vanilla's recorded uid.
+pub(super) fn spawn_one(world: &mut World, i: usize, g: &Group, prefab: u32, id: Option<crate::entity::NetId>) -> Option<Entity> {
+    let (anchor, attach) = {
+        let l = &world.resource::<SpawnGroups>().live[i];
+        (l.anchor, l.attach)
+    };
+    let (p, pos, rot) = get_spawn_point(world, i, prefab)?;
+    let unsaved = g.block_saving && g.points[p].kind != PointKind::SpaceChecking;
+    let e = super::create::create_in_as(world, id, prefab, pos, rot, unsaved, None)?;
+    if let Some(a) = anchor {
+        super::anchored::parent(world, a, e, pos, rot);
+    }
+    if g.type_name.ends_with("NPCSpawner") {
+        post_spawn_process(world, e, attach);
+    } else {
+        attach_to_parent(world, e, attach);
+    }
+    world.entity_mut(e).insert(super::members::Instance { group: i, point: p });
+    let mut s = world.resource_mut::<SpawnGroups>();
+    let l = &mut s.live[i];
+    l.spawned.push((e, prefab));
+    if l.def.points[p].kind != PointKind::Radial {
+        l.free[p] = false;
+    }
+    if let Some(fx) = g.points[p].effect.clone() {
+        object_spawned_effect(world, e, &fx);
+    }
+    Some(e)
 }
 
 #[crate::probe::hit]
@@ -132,12 +187,21 @@ fn get_prefab(world: &mut World, i: usize) -> Option<u32> {
 #[crate::probe::hit]
 /// port: SpawnGroup.GetSpawnPoint — the first free point from a random start. A prefab needing
 /// the navmesh (`DoesRequireNavmeshToSpawn`) takes the point's 2 m navmesh sample, or tries the
-/// next point. TODO: `HasPlayersIntersecting`.
+/// next point. TODO: `HasPlayersIntersecting`. One recorded call of the site each (a point's
+/// rotation draw nests in it), ended with the pick.
 fn get_spawn_point(world: &mut World, i: usize, prefab: u32) -> Option<(usize, Vec3, Quat)> {
+    let r = first_free_point(world, i, prefab);
+    rand::end_call(world, SPAWN_POINT);
+    r
+}
+
+const SPAWN_POINT: &str = "SpawnGroup.GetSpawnPoint";
+
+fn first_free_point(world: &mut World, i: usize, prefab: u32) -> Option<(usize, Vec3, Quat)> {
     let l = &world.resource::<SpawnGroups>().live[i];
     let (points, free, anchor) = (l.def.points.clone(), l.free.clone(), l.anchor);
     let needs_nav = world.resource::<Prefabs>().get(prefab).is_some_and(|p| p.is("BaseNPC2")) || crate::npc::brain::events_api::requires_navmesh_to_spawn(world, prefab);
-    let start = rand::range_int(world, "SpawnGroup.GetSpawnPoint", 0, points.len() as i32) as usize;
+    let start = rand::range_int(world, SPAWN_POINT, 0, points.len() as i32) as usize;
     for p in (0..points.len()).map(|k| (start + k) % points.len()) {
         if !free[p] || (anchor.is_none() && !space_free(world, &points[p], prefab)) {
             tracing::debug!(target: "rsf_server::spawn_group", "spawn point {p} of group {i} taken (free {})", free[p]);
@@ -164,10 +228,14 @@ fn get_spawn_point(world: &mut World, i: usize, prefab: u32) -> Option<(usize, V
 /// mask (triggers too) in the prefab's bounds, scaled, at the point's own pose. TODO: anchored
 /// points (cargo).
 fn space_free(world: &World, p: &Point, prefab: u32) -> bool {
-    let Some((mask, scale)) = p.bounds_check else { return true };
+    p.bounds_check.is_none_or(|(custom, scale)| bounds_free(world, prefab, p.position, p.rotation, scale, custom.unwrap_or_else(|| crate::spawn::checks_port::handler_mask(world))))
+}
+
+/// `SpawnHandler.CheckBounds` with triggers (the spawn point callers' `UseGlobal`).
+pub(crate) fn bounds_free(world: &World, prefab: u32, pos: Vec3, rot: Quat, scale: f32, mask: i32) -> bool {
     let Some(b) = world.resource::<Prefabs>().get(prefab).and_then(|i| i.bounds) else { return true };
-    let rot = rsf_physics::Quat { x: p.rotation.x, y: p.rotation.y, z: p.rotation.z, w: p.rotation.w };
-    let center = v3(p.position.x, p.position.y, p.position.z) + crate::math::unity::rotate(rot, b.center * scale);
+    let rot = rsf_physics::Quat { x: rot.x, y: rot.y, z: rot.z, w: rot.w };
+    let center = v3(pos.x, pos.y, pos.z) + crate::math::unity::rotate(rot, b.center * scale);
     let filter = QueryFilter { hit_triggers: true, ..QueryFilter::mask(mask) };
     !world.resource::<crate::physics::Physics>().world.check_box(center, b.extents * scale, rot, &filter)
 }
@@ -192,7 +260,7 @@ fn location(world: &mut World, p: &Point) -> (Vec3, Quat) {
     let mut pos = p.position;
     let mut rot = p.rotation;
     if p.random_rot {
-        let steps = (360.0 / p.snap_degrees).floor() as i32;
+        let steps = crate::math::mathf::floor_to_int(360.0 / p.snap_degrees);
         let k = rand::range_int(world, "GenericSpawnPoint.GetRandomRotation", 0, steps);
         rot = rot * Quat::euler(Vec3::new(0.0, k as f32 * p.snap_degrees, 0.0));
     }
@@ -205,7 +273,7 @@ fn location(world: &mut World, p: &Point) -> (Vec3, Quat) {
 #[crate::probe::hit]
 /// port: BaseSpawnPoint.DropToGround — up to the terrain (outside terrain-ignore volumes: tunnels,
 /// labs), then the ground ray.
-fn drop_to_ground(world: &World, pos: &mut Vec3, rot: &mut Quat) {
+pub(crate) fn drop_to_ground(world: &World, pos: &mut Vec3, rot: &mut Quat) {
     let phys = world.resource::<crate::physics::Physics>();
     if phys.world.terrain().is_some() && !phys.world.terrain_ignored(v3(pos.x, pos.y, pos.z), 0.01) {
         pos.y = pos.y.max(phys.world.terrain_height(pos.x, pos.z));
@@ -216,52 +284,6 @@ fn drop_to_ground(world: &World, pos: &mut Vec3, rot: &mut Quat) {
         *pos = Vec3::new(hit.point.x, hit.point.y, hit.point.z);
         *rot = Quat::look_rotation(*rot * FORWARD, Vec3::new(hit.normal.x, hit.normal.y, hit.normal.z));
     }
-}
-
-#[crate::probe::hit]
-/// port: GameManager.CreateEntity of a group's spawn: the net id, then
-/// ServerInit (BaseEntity's position tick first, then the type's), `enableSaving` off when the
-/// group blocks it; a dwelling's groups wake (`AwakeFromInstantiate`) before it spawns.
-/// port: BaseEntity.Spawn
-pub(crate) fn create(world: &mut World, prefab: u32, pos: Vec3, rot: Quat, unsaved: bool) -> Option<Entity> {
-    let info = world.resource::<Prefabs>().get(prefab)?.clone();
-    let nested = info.is("NPCDwelling").then(|| npc::dwelling_awake(world, prefab, pos, rot));
-    let id = crate::populate::claim::claim(world, prefab, pos).map(crate::entity::NetId);
-    if let Some(id) = id {
-        // its contents' ids follow it, as vanilla's
-        world.resource_mut::<crate::entity::NetIds>().take_next_as(id.0);
-    }
-    // Gotcha: the Transform keeps CreateEntity's quaternion, not its Euler round trip (ulps that
-    // move ray hits by ~1e-3 at |x| ≈ 5000: a dock dwelling's deck).
-    let euler = rot.to_euler();
-    let q = crate::math::unity::transform::store(rsf_physics::quat(rot.x, rot.y, rot.z, rot.w));
-    let stored = crate::entity::bounds::StoredRotation { q, euler };
-    let e = crate::entity::spawn::create_prefab_with(world, id, prefab, pos, euler, Vec3::new(1.0, 1.0, 1.0), stored)?;
-    crate::npc::brain::agent::on_enable(world, e);
-    npc::position_tick(world, e, &info);
-    crate::lifecycle::server_init(world, e);
-    if info.is("NPCPlayer") {
-        npc::server_init(world, e, prefab);
-    } else if info.is("BaseNPC2") {
-        npc::gen2_init(world, e, prefab);
-    }
-    if let Some(groups) = nested {
-        crate::npc::brain::dwelling::add_points(world, e);
-        for &g in &groups {
-            world.resource_mut::<SpawnGroups>().live[g].owner = Some(e);
-        }
-        npc::dwelling_server_init(world, prefab, &groups);
-        world.entity_mut(e).insert(npc::DwellingGroups(groups));
-    }
-    crate::children::spawn_for_group(world, e);
-    if unsaved {
-        crate::persist::save_list::disable_saving(world, e);
-        if let Some(items) = world.get::<crate::loot::LootInventory>(e).map(|l| l.0.items.clone()) {
-            crate::persist::held_saving::forbid(world, &items);
-        }
-    }
-    crate::entity::network::send_network_update_immediate(world, e);
-    Some(e)
 }
 
 #[crate::probe::hit]

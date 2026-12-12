@@ -93,7 +93,7 @@ impl ColliderLibrary {
     pub fn instantiate_world(&self, map: u64, out: &mut Vec<crate::shape::Collider>, excludes: &mut Vec<i32>) {
         for w in self.world.iter().filter(|w| w.map == map) {
             if let Some(geom) = place::place(&self.meshes, &w.part, &w.root, None, place::Form::Static) {
-                out.push(crate::shape::Collider { geom, layer: w.part.layer, owner: 0 });
+                out.push(crate::shape::Collider { geom, layer: w.part.layer, owner: 0, px: None });
                 excludes.push(0);
             }
         }
@@ -104,9 +104,19 @@ impl ColliderLibrary {
         self.world.iter().filter(|w| w.map == map).filter_map(|w| self.placed(&w.part, &w.part, &w.root, self.material_at(w.material))).collect()
     }
 
+    /// Prefab `id`'s trigger colliders at a placement (`triggers` order), as `placed_parts`.
+    pub fn placed_triggers(&self, id: u32, position: Vec3, rotation: Quat, scale: Vec3) -> Vec<PlacedPart<'_>> {
+        let root = Trs { position, rotation: normalize_on_store(rotation), scale };
+        self.triggers(id).iter().filter_map(|p| self.placed_in(&self.triggers.meshes, p, p, &root, None)).collect()
+    }
+
     /// `stored` placed as `part` (itself, or re-rooted: `reroot`) under `root`.
     fn placed<'a>(&'a self, stored: &'a Part, part: &Part, root: &Trs, material: Option<PhysMaterial>) -> Option<PlacedPart<'a>> {
-        let geom = place::place(&self.meshes, part, root, None, place::Form::Static)?;
+        self.placed_in(&self.meshes, stored, part, root, material)
+    }
+
+    pub(super) fn placed_in<'a>(&'a self, meshes: &[std::sync::Arc<crate::mesh::TriMesh>], stored: &'a Part, part: &Part, root: &Trs, material: Option<PhysMaterial>) -> Option<PlacedPart<'a>> {
+        let geom = place::place(meshes, part, root, None, place::Form::Static)?;
         let (position, rotation, lossy) = place::transform(part, root);
         Some(PlacedPart { position, rotation, lossy, part: stored, material, geom })
     }

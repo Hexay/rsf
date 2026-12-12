@@ -125,18 +125,28 @@ impl<'a> NetReader<'a> {
         Ok(s)
     }
 
-    read_le!(u8: u8, u16: u16, u32: u32, u64: u64, i8: i8, i16: i16, i32: i32, i64: i64, f32: f32, f64: f64);
+    read_le!(u8: u8, u16: u16, u32: u32, u64: u64, i8: i8, i16: i16, i32: i32, i64: i64, f64: f64);
+
+    /// `NetRead.Float`: the value comes back through Mono's eval stack ([`rsf_cast::f32_load`]).
+    pub fn f32(&mut self) -> NetResult<f32> {
+        Ok(rsf_cast::f32_load(self.f32_raw()?))
+    }
+
+    fn f32_raw(&mut self) -> NetResult<f32> {
+        Ok(f32::from_bits(self.u32()?))
+    }
 
     /// `NetRead.Bool`: any nonzero byte is true.
     pub fn bool(&mut self) -> NetResult<bool> {
         Ok(self.u8()? != 0)
     }
 
+    /// `NetRead.Vector3`: a raw struct read, sNaN kept.
     pub fn vector3(&mut self) -> NetResult<Vector3> {
         Ok(Vector3 {
-            x: self.f32()?,
-            y: self.f32()?,
-            z: self.f32()?,
+            x: self.f32_raw()?,
+            y: self.f32_raw()?,
+            z: self.f32_raw()?,
         })
     }
 

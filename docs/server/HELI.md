@@ -9,8 +9,9 @@ store; `math::unity`).
 
 - truth `heli.json` (tools/truth `HeliDump.cs`): the AI's, both door guns' and the animation's
   serialized fields (floats as hex), the muzzle / rocket tube / rotor pose chains, the server gib
-  pieces (`gibs`) and `PatrolHelicopter`'s fields (`heli`). truth `monuments.json` (+ type, tier,
-  safe zone, `allowPatrolHeliCrash`, position bits): destinations and crash sites.
+  pieces (`gibs`) and `PatrolHelicopter`'s fields (`heli`). truth `monuments.<size>.<seed>.json` of the
+  loaded world (vanilla's list order; type, tier, safe zone, `allowPatrolHeliCrash`, position bits):
+  destinations and crash sites, also CH47's path.
 - `heli.*` convars (`[Factory("heli")]`): `heli::Convars` (`convars.rs`).
 
 ## Ported
@@ -31,7 +32,7 @@ store; `math::unity`).
   (`entity/player_grid.rs`: a cell moves on a moving tick or `MovePosition`, not on RespawnAt)
   covering 150 m (`GetPlayersInSphere`, no distance check) with `GetThreatLevel` > 0.5 (cached
   30 s: a belt gun 2, three worn items 1, asleep 0), not `InSafeZone` (new targets only;
-  SERVER.md § Safe zones) and `PlayerVisible` (a trace from 6 m under
+  SERVER-WORLD.md § Safe zones) and `PlayerVisible` (a trace from 6 m under
   the heli to the eyes, first hit the player; night: within 40 m of the interest zone); a
   line-of-sight check each second, dropped after 6 s unseen or dead. Each kept target makes
   `CanStrafe`/`CanUseNapalm`'s draws. With targets, patrol keeps its interest zone and orbits
@@ -64,11 +65,11 @@ store; `math::unity`).
 - `water.rs`: vanilla's sea has waves even at `weather.ocean_scale 0` (`OceanSimulation`, not
   ported); ours traces the calm plane unless `WaveHeights` pins vanilla's `GetHeight` returns.
 - Sphere sweeps against the terrain and static meshes (`GetAppropriatePosition`,
-  `TerrainPushback`) are PhysX-exact (docs/physics/PHYSICS.md § Sphere sweeps). Check one cast:
+  `TerrainPushback`) are PhysX-exact (docs/physics/ORACLE.md § Sphere sweeps). Check one cast:
   `mesh-sweep-check --cast "<origin> <dir> <radius> <max> <mask>"` (hex bits; radius 0 = ray).
 - Water junkpiles: vanilla boots the m2 save, whose `JunkPileWater`s sit in h1's casts from
   f1872; the world check restores that save. Their colliders are compound shapes of the root
-  Rigidbody (`entity::colliders::ROOT_BODY`, PHYSICS.md § Semantics).
+  Rigidbody (`entity::colliders::ROOT_BODY`, docs/physics/SEMANTICS.md).
 - Unity's native `Random` (`onUnitSphere`: wind) uses the platform libm: glibc on Linux captures.
 - **Dive sites**: the save holds none (`DiveSite` is not saved), so vanilla's `SpawnTick` places
   8 at f1932 (`divesites` population); their `junkpile_b` meshes (layer 16) are seabed colliders
@@ -98,8 +99,8 @@ store; `math::unity`).
     matches vanilla's interpolated dump poses (`Rigidbody.interpolation` Interpolate). The wreck's
     crates must not be PhysX statics: as statics they knocked 5812 at spawn and held 5807 up.
   - The harbor_2 pole's `TerrainPushback` capsule sweep is exact since static capsules sit on
-    Unity's actor pose (PHYSICS.md § Sphere sweeps, capsules); the guns check is exact.
-  - `GetAppropriatePosition`'s terrain sweeps are exact (PHYSICS.md § Native oracle, terrain vs
+    Unity's actor pose (docs/physics/ORACLE.md § Sphere sweeps, capsules); the guns check is exact.
+  - `GetAppropriatePosition`'s terrain sweeps are exact (docs/physics/NATIVE-ORACLE.md § Native oracle, terrain sweeps vs
     vanilla: Unity's heightfield bounds keep 0); `GetThrottleForDistance` widens `0.05f`.
   - Strafe box (exact): rocket 4787 takes the box 300 → 181.8 and kills the bot; the dead bot
     (no connection) runs `Invoke(KillMessage, 0)` in LateUpdate (`Invoke::KillMessage`, after the

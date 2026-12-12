@@ -87,7 +87,7 @@ pub fn console_line(message: &str, kind: LogType) {
     }
 }
 
-/// port: RCon.Broadcast — Identifier -1, blank messages skipped; while a command runs, only its
+/// port: RCon.Broadcast(LogType,string) — Identifier -1, blank messages skipped; while a command runs, only its
 /// client gets it.
 #[crate::probe::hit]
 pub fn broadcast(hub: &Hub, kind: LogType, message: &str) {

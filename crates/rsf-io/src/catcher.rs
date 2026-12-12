@@ -62,6 +62,7 @@ impl Default for Catcher {
 
 /// port: WaterCatcher.Load
 pub fn load(c: &mut Catcher, generic_float1: f32, from_disk: bool) {
+    crate::trace::mark("WaterCatcher.Load");
     if c.require_oil_switch_active && from_disk {
         c.saved_oil_production_warm_up = generic_float1;
     }
@@ -103,6 +104,7 @@ fn produce_blocked(io: &Io, id: u64) -> bool {
 /// `Spawn`, so the saved inventory and flags replace AddResource's item.
 // its uid (ReturnUID is a no-op) is taken at load: rsf-server `persist::spawn_takes`
 pub fn server_init(io: &mut Io, env: &mut dyn Env, id: u64, restored: bool) {
+    crate::trace::mark("WaterCatcher.ServerInit");
     if !restored {
         add_resource(io, id, 1);
     }
@@ -120,6 +122,7 @@ pub fn server_init(io: &mut Io, env: &mut dyn Env, id: u64, restored: bool) {
 
 /// port: WaterCatcher.WaterCatcherWorkQueue.RunJob — collects once `nextCollect` is due.
 pub fn run_job(io: &mut Io, env: &mut dyn Env, id: u64) {
+    crate::trace::mark("WaterCatcher.WaterCatcherWorkQueue.RunJob");
     if c(io, id).next_collect - io.clock.time <= 0.0 {
         collect_water(io, env, id);
     }
@@ -127,12 +130,14 @@ pub fn run_job(io: &mut Io, env: &mut dyn Env, id: u64) {
 
 /// port: WaterCatcher.IsFull
 pub(crate) fn is_full(io: &Io, id: u64) -> bool {
+    crate::trace::mark("WaterCatcher.IsFull");
     let x = l(io, id);
     x.item.as_ref().is_some_and(|i| i.amount >= x.max_stack)
 }
 
 /// port: WaterCatcher.hasResource
 pub(crate) fn has_resource(io: &Io, id: u64) -> bool {
+    crate::trace::mark("WaterCatcher.hasResource");
     l(io, id).item.as_ref().is_some_and(|i| i.amount > 0)
 }
 
@@ -163,7 +168,7 @@ pub fn collect_water(io: &mut Io, env: &mut dyn Env, id: u64) {
                 num2 += engine::climate(io, env, Climate::Snow, pos) * p.rates[3];
             }
         }
-        add_resource(io, id, (p.max_item_to_create * num2).ceil() as i32);
+        add_resource(io, id, rsf_unity::mathf::ceil_to_int(p.max_item_to_create * num2));
     })
 }
 
@@ -179,7 +184,7 @@ pub fn add_resource(io: &mut Io, id: u64, amount: i32) {
             if c(io, id).oil_production_warm_up - io.clock.time > 0.0 {
                 return;
             }
-            amount = (amount as f32 * c(io, id).current_oil_rig_multiplier).round_ties_even() as i32;
+            amount = rsf_unity::mathf::round_to_int(amount as f32 * c(io, id).current_oil_rig_multiplier);
         }
         let Some(short) = c(io, id).item_to_create.clone() else { return };
         if !io.n(id).outputs.is_empty() {
@@ -224,6 +229,7 @@ pub fn add_resource(io: &mut Io, id: u64, amount: i32) {
 
 /// port: WaterCatcher.CheckPushLiquid — the deepest liquid container with room down the chain.
 fn check_push_liquid(io: &mut Io, me: u64, connected: u64, short: &str, depth: i32, checked: &mut Vec<u64>) -> Option<u64> {
+    crate::trace::mark("WaterCatcher.CheckPushLiquid");
     if depth <= 0 {
         return None;
     }
@@ -252,6 +258,7 @@ fn check_push_liquid(io: &mut Io, me: u64, connected: u64, short: &str, depth: i
 
 /// port: WaterCatcher.ToggleProducing(Boolean) — `Reserved3`; an oil pump only with a rig multiplier.
 pub fn toggle_producing(io: &mut Io, id: u64, state: bool) {
+    crate::trace::mark("WaterCatcher.ToggleProducing");
     if c(io, id).treatment {
         return crate::treatment::toggle_producing(io, id);
     }

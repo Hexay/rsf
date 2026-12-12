@@ -1,0 +1,77 @@
+note = "botfarm siege-wire scenario 1 (gaps, 6 bots): mortar patterns, mounts; tier-1 re-capture (ClockTap, frames, occl_seen) of siege-wire-s1"
+source = "/srv/agents/work/rustframework/out/botfarm/t1-siege-wire-s1/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "b1994e5d484734a2d05f7078e33fd5511a224053dbf881cd231a2ec06d809438"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "9e7115f81aa9d66e7b16b324b6885dd2c5f85b2f8d307da6c5cf6537ef94b252"
+"tap.jsonl" = "1c8847624395d9e3c95fc8ade02db1a7a5b53e76fdb58110d3e09a5d39c8be7e"
+"vanilla.log" = "c79e10d9d728039760160355ea348d9ee72e7e85df9f81d57c7d107e598d4bae"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "d831b4f0d67b2af3009a75566f8a9e1d1b6178197c6ec7d7fbc26474d2691e49"
+"window.end.sav" = "484baf6d797abf03a5e7e2427bd87ef125ffbf7237b6934d45efb6f899ed0213"
+"window.navmesh" = "1b21b5bc966844df071a67279d3c77296c3e2b4c069b9b5865ec347ecd765890"
+"window.sav" = "05ea8fe3dc1910894fdb16cea5c750a139571d7bc0e100dedf641306410ce12e"
+
+[expect]
+max_differ = 28
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 106
+absent = [
+    "rpc broadcastsignalfromclient missing update @ magnetcrane.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc rpc_pickupstart missing update @ magnetcrane.entity: -",
+    "rpc rpc_wantsdismount missing update @ magnetcrane.entity: -",
+    "rpc rpc_wantsmount missing update @ magnetcrane.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_wantsmount missing update @ magnetcrane.entity: RPC_WantsMount: no free seat",
+    "rpc rpc_wantspush missing update @ magnetcrane.entity: RPC_WantsPush: refused",
+    "rpc sv_requestfile missing update @ magnetcrane.entity: -",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: -",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: DoDemolish rejected: CanDemolish",
+    "rpc broadcastsignalfromclient extra rpc client_setjustattacked @ chainsaw.entity: -",
+    "rpc dodemolish extra rpc client_setjustattacked @ laserlight.deployed: DoDemolish rejected: CanDemolish",
+    "rpc rpc_wantsmount extra rpc client_setjustattacked @ magnetcrane.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy @ -: RPC_WantsMount: not mounted in the recording [user #]",
+]
+causes = [
+    "ConsoleCommand extra destroy fuel_storage @ -: -",
+    "ConsoleCommand missing destroy crate_underwater_advanced @ -: RPC_StartClimb: not mounted",
+    "ConsoleCommand missing destroy fuel_storage @ -: RPC # rejected: MaxDistance(#)",
+    "ConsoleCommand missing effect electric-spotlight-reorient @ -: -",
+    "ConsoleCommand missing effect generic1 @ -: AntiHack CooldownHack: T-#.#s (mace.baseballbat)",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc doimmediatedemolish missing destroy fuel_storage @ fuel_storage: RPC # rejected: MaxDistance(#)",
+    "rpc doimmediatedemolish missing effect generic1 @ laserlight.deployed: -",
+    "rpc doimmediatedemolish missing effect handcuffs-break @ drone.storage: -",
+    "rpc moveitem missing rpc cl_updatenearest @ -: AntiHack ProjectileHack: Not throwable (flashlight.entity)",
+    "rpc playerattack missing effect generic1 @ crate_normal_2: -",
+    "rpc playerrequestedtutorialstart missing destroy crate_underwater_advanced @ -: -",
+    "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
+    "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
+    "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
+    "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc rpc_startclimb missing destroy crate_underwater_advanced @ -: RPC_StartClimb: not mounted",
+    "rpc rpc_wantsdismount missing update @ dpv.deployed: -",
+    "rpc server_changerelationship missing destroy fuel_storage @ relationship_manager: RPC # rejected: MaxDistance(#)",
+    "rpc server_changerelationship missing effect electric-spotlight-reorient @ relationship_manager: -",
+    "rpc server_clearmapmarkers missing effect handcuffs-break @ -: -",
+    "rpc server_setdir missing effect electric-spotlight-reorient @ electric.spotlight.deployed: -",
+    "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc updateaccessoryonitem missing rpc updateditemcontainer @ -: -",
+]

@@ -1,5 +1,5 @@
 //! `MonoBehaviour.Invoke` / `InvokeRepeating` for world and held entities: delayed calls,
-//! run when due by `schedule::invokes::run_invokes`.
+//! run when due by `schedule::invokes::run_late_invokes`, in `InvokeHandler.LateUpdate`'s slot.
 
 use bevy_ecs::prelude::*;
 
@@ -62,6 +62,10 @@ pub enum Invoke {
     Livestock(crate::livestock::Timer),
     /// `BaseEntity.SendPackedSyncVarQueue` (`super::sync_vars`)
     SendSyncVars,
+    /// `EnvSync.UpdateNetwork`, repeating (`metabolism::env_sync`)
+    EnvSyncUpdateNetwork,
+    /// `MagnetCrane.UpdateParams`, repeating (`vehicle::crane_params`)
+    CraneUpdateParams,
     /// `SpinUpWeapon.SetFullySpun` / `StopMainTrigger` / `UpdateConditionLoss` (repeating every
     /// second while held) (`autoturret::spin`)
     SetFullySpun,
@@ -97,6 +101,13 @@ pub enum Invoke {
     ForceUpdateOutputs,
     /// `TrainSignal.RefreshLightState` off lockstep (`vehicle::engine::train_signal`)
     TrainSignalRefresh,
+    /// `BaseEntity.ForceUpdateTriggersAction` (`entity::force_triggers`)
+    ForceUpdateTriggers,
+    /// `TrainEngine.ResetEngineToNormal` (`vehicle::engine::train_damage`)
+    ResetEngineToNormal,
+    /// `BasePlayer.InflictRadsFromContainer` / `CheckRadsInContainer`, repeating (`entity::loot_rads`)
+    InflictRads,
+    CheckRads,
 }
 
 impl Invoke {
@@ -105,62 +116,61 @@ impl Invoke {
         matches!(self, Self::UpdateNetworkStage | Self::SendItemUpdate)
     }
 
-    /// Run in `InvokeHandler.LateUpdate`'s slot (`schedule::invokes::run_late_invokes`), after the
-    /// frame's Update work, as vanilla's are; the rest still run early in the frame.
-    pub fn late(self) -> bool {
-        matches!(
-            self,
-            Self::KillMessage
-                | Self::FinishStartingEngine
-                | Self::CheckInvalidBoat
-                | Self::BoatActualDeath
-                | Self::DismountAllPlayers
-                | Self::BalloonScheduleOff
-                | Self::SiegeExplode
-                | Self::Deployable(crate::deployable::Timer::Elevator(_))
-                | Self::Event(crate::events::Timer::Hunt(_))
-                | Self::FlameTick
-                | Self::StopFlameState
-                | Self::ClearRecentDriver
-        )
+    /// Due only on vanilla's frames ([`crate::clocks::grid::invoke_frame_reached`]), not on a free step
+    /// between them. TODO: every InvokeHandler kind (out/clocks/earlyinv.txt).
+    pub fn on_vanilla_frame(self) -> bool {
+        matches!(self, Self::EnvSyncUpdateNetwork)
     }
 }
 
+/// Pending calls as `(due, kind, seq)`; `seq` is the scheduling order ([`take_due`]'s run order).
 #[derive(Component, Debug, Clone, Default)]
-pub struct Invokes(pub Vec<(f32, Invoke)>, Next);
+pub struct Invokes(pub Vec<(f32, Invoke, u64)>, Next, Fired);
 
-/// Per [`Invoke::late`] class, a lower bound on the earliest due time (`take_due` skips the
-/// entity while it is later than now); NaN times never fire, so `refresh` drops them.
+/// The due times of the kinds `take_due` last fired on the entity (`invoke_lockstep::rearm`'s phase).
+#[derive(Debug, Clone, Default)]
+struct Fired(Vec<(Invoke, f32)>);
+
+/// A lower bound on the earliest due time (`take_due` skips the entity while it is later than
+/// now); NaN times never fire, so `refresh` drops them.
 #[derive(Debug, Clone, Copy)]
-struct Next([f32; 2]);
+struct Next(f32);
 
 impl Default for Next {
     fn default() -> Self {
-        Self([f32::NEG_INFINITY; 2])
+        Self(f32::NEG_INFINITY)
     }
 }
 
 impl Invokes {
     fn refresh(&mut self) {
-        let mut next = [f32::INFINITY; 2];
-        for &(at, kind) in &self.0 {
-            let n = &mut next[kind.late() as usize];
-            *n = n.min(at);
-        }
-        self.1 = Next(next);
+        self.1 = Next(self.0.iter().fold(f32::INFINITY, |n, &(at, _, _)| n.min(at)));
     }
 }
+
+/// Scheduling order across entities: vanilla's `curList` slot order, approximated (see [`take_due`]).
+static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 /// `Invoke(action, delay)`. The callers that `CancelInvoke` first (`DelayedBonusSpawn`,
 /// `StartBonusGame`) replace a pending call.
 pub fn schedule(world: &mut World, e: Entity, kind: Invoke, delay: f32) {
     let at = world.resource::<SimTime>().seconds() + delay;
+    schedule_at(world, e, kind, at);
+}
+
+/// [`schedule`] from a caller's `Time.time` `now` (a pinned tick's `tt`, not this step's clock):
+/// due at `now + delay`.
+pub fn schedule_from(world: &mut World, e: Entity, kind: Invoke, now: f32, delay: f32) {
+    schedule_at(world, e, kind, now + delay);
+}
+
+fn schedule_at(world: &mut World, e: Entity, kind: Invoke, at: f32) {
     let mut inv = world.get::<Invokes>(e).cloned().unwrap_or_default();
-    if kind.keeps_first() && inv.0.iter().any(|(_, k)| *k == kind) {
+    if kind.keeps_first() && inv.0.iter().any(|(_, k, _)| *k == kind) {
         return;
     }
-    inv.0.retain(|(_, k)| *k != kind);
-    inv.0.push((at, kind));
+    inv.0.retain(|(_, k, _)| *k != kind);
+    inv.0.push((at, kind, SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed)));
     inv.refresh();
     world.entity_mut(e).insert(inv);
 }
@@ -168,39 +178,50 @@ pub fn schedule(world: &mut World, e: Entity, kind: Invoke, delay: f32) {
 /// `CancelInvoke(action)`.
 pub fn cancel(world: &mut World, e: Entity, kind: Invoke) {
     if let Some(mut inv) = world.get_mut::<Invokes>(e) {
-        inv.0.retain(|(_, k)| *k != kind);
+        inv.0.retain(|(_, k, _)| *k != kind);
     }
 }
 
 /// When `kind` is next due on `e` (`IsInvoking`), if pending.
 pub fn due_at(world: &World, e: Entity, kind: Invoke) -> Option<f32> {
-    world.get::<Invokes>(e)?.0.iter().find(|(_, k)| *k == kind).map(|(at, _)| *at)
+    world.get::<Invokes>(e)?.0.iter().find(|(_, k, _)| *k == kind).map(|(at, _, _)| *at)
 }
 
-/// Takes every invoke due at `now` whose [`Invoke::late`] is `late`: `(net id, due time, entity,
-/// kind)` in entity-id then time order.
-pub fn take_due(world: &mut World, late: bool) -> Vec<(u64, f32, Entity, Invoke)> {
+/// The due `kind` last fired at on `e`, while its run re-arms it.
+pub fn fired_at(world: &World, e: Entity, kind: Invoke) -> Option<f32> {
+    world.get::<Invokes>(e)?.2.0.iter().find(|(k, _)| *k == kind).map(|&(_, at)| at)
+}
+
+/// Takes every invoke due at `now`: `(due time, entity, kind)` in scheduling order. Vanilla's
+/// DoTick runs its `curList` in slot order, which is add order until a swap-remove moves the
+/// last slot; ours lacks vanilla's other invokes, so add order is as close as it gets.
+pub fn take_due(world: &mut World) -> Vec<(f32, Entity, Invoke)> {
     let now = world.resource::<SimTime>().seconds();
     let mut due = Vec::new();
-    let maybe: Vec<(Entity, u64)> = with_query::<(Entity, &super::Networkable, &Invokes), (), _>(world, |q, world| {
-        q.iter(world).filter(|(_, _, inv)| inv.1.0[late as usize] <= now).map(|(e, net, _)| (e, net.id.0)).collect()
+    let maybe: Vec<Entity> = with_query::<(Entity, &Invokes), With<super::Networkable>, _>(world, |q, world| {
+        q.iter(world).filter(|(_, inv)| inv.1.0 <= now).map(|(e, _)| e).collect()
     });
-    for (e, id) in maybe {
+    for e in maybe {
+        let held: Vec<f32> = world.get::<Invokes>(e).map_or(Vec::new(), |inv| {
+            inv.0.iter().filter(|&&(at, kind, _)| kind.on_vanilla_frame() && at <= now && !crate::clocks::grid::invoke_frame_reached(world, at)).map(|&(at, _, _)| at).collect()
+        });
         let Some(mut inv) = world.get_mut::<Invokes>(e) else { continue };
-        if inv.0.iter().all(|&(at, kind)| at > now || kind.late() != late) {
+        if inv.0.iter().all(|&(at, _, _)| at > now) {
             inv.bypass_change_detection().refresh();
             continue;
         }
-        inv.0.retain(|&(at, kind)| {
-            let fire = at <= now && kind.late() == late;
+        let mut fired = Vec::new();
+        inv.0.retain(|&(at, kind, seq)| {
+            let fire = at <= now && !(kind.on_vanilla_frame() && held.contains(&at));
             if fire {
-                due.push((id, at, e, kind));
+                due.push((seq, at, e, kind));
+                fired.push((kind, at));
             }
             !fire
         });
+        inv.2 = Fired(fired);
         inv.refresh();
     }
-    // Entities are unique per net id, so the query's order does not reach the result.
-    due.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)));
-    due
+    due.sort_by_key(|d| d.0);
+    due.into_iter().map(|(_, at, e, kind)| (at, e, kind)).collect()
 }

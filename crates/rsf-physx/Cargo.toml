@@ -12,6 +12,8 @@ publish = false
 [dependencies]
 rsf-map = { path = "../rsf-map" }
 rsf-physics = { path = "../rsf-physics" }
+rsf-unity = { path = "../rsf-unity" }
+serde_json = "1"
 
 [build-dependencies]
 cc = { version = "1", features = ["parallel"] }
@@ -19,6 +21,10 @@ cc = { version = "1", features = ["parallel"] }
 [[bin]]
 name = "bv4-bake"
 path = "src/bin/bv4_bake.rs"
+
+[[bin]]
+name = "convex-cook"
+path = "src/bin/convex_cook.rs"
 
 [[bin]]
 name = "drop-spike"
@@ -33,9 +39,17 @@ name = "hf-sweep-check"
 path = "src/bin/hf_sweep_check.rs"
 
 [[bin]]
+name = "pruner-order-check"
+path = "src/bin/pruner_order_check.rs"
+
+[[bin]]
 name = "mesh-sweep-check"
 path = "src/bin/mesh_sweep_check.rs"
 
 [[bin]]
 name = "scene-diff"
 path = "src/bin/scene_diff.rs"
+
+[[bin]]
+name = "car-spike"
+path = "src/bin/car_spike/main.rs"

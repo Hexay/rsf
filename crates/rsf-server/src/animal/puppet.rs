@@ -4,7 +4,7 @@
 //! Hidden = what no vanilla viewer could see: `limitNetworking` in Limbo, as vanilla parks such
 //! entities, until its next pose.
 
-use std::collections::VecDeque;
+use std::collections::{HashSet, VecDeque};
 use std::time::Duration;
 
 use bevy_ecs::prelude::*;
@@ -17,7 +17,7 @@ use crate::entity::regroup::grid_group;
 use crate::entity::rpc::rpc_to_group;
 use crate::entity::saved::LimitNetworking;
 use crate::entity::visibility::LIMBO_GROUP;
-use crate::entity::{NetId, NetIndex, NetworkDirty, Networkable, Transform, colliders};
+use crate::entity::{NetworkDirty, Networkable, Transform, colliders};
 use crate::gather::pins::SpawnPins;
 use crate::math::Vec3;
 use crate::sim::SimTime;
@@ -30,16 +30,23 @@ enum Event {
     Leave,
     Regroup(u32),
     Rpc(RpcPin),
-    /// An NPC's later snapshot (`npc::apply_snapshot`).
-    Snap(String),
+    /// An NPC's later snapshot (`npc::apply_snapshot`); whether it sends itself (else its step does).
+    Snap(String, bool),
     /// An NPC's grenade throw (`npc::throws`).
     Throw(Box<crate::npc::pins::ThrowPin>),
+    /// A held child's first vanilla send: its limitNetworking ends (`UpdatedVisibleHolsteredItems`),
+    /// in that send's frame (`tt`) once the grid is up.
+    Show(Option<f32>),
+    /// A held child's group slot ahead of its parent's from here, or behind it (`npc::set_ahead`).
+    Ahead(bool),
 }
 
 struct Puppet {
     uid: u64,
     /// Time order.
     events: VecDeque<(f64, Event)>,
+    /// Vanilla's frame (`Time.time`) of its first snapshot to anyone.
+    first_tt: Option<f32>,
 }
 
 #[derive(Resource, Default)]
@@ -47,8 +54,12 @@ pub struct Puppets {
     list: Vec<Puppet>,
     bites: VecDeque<BitePin>,
     eggs: VecDeque<EggPin>,
+    /// This frame's due DoDamage pins, for [`land_late_bites`].
+    late: Vec<BitePin>,
     /// The pins' clock origin: the first player's FinishLoading.
     start: Option<Duration>,
+    /// `pin_to_frames` ran.
+    framed: bool,
 }
 
 /// `BasePlayer.EnterGame` sent FinishLoading: the first one starts the pins' clock, unless the
@@ -71,6 +82,17 @@ pub fn start_clock(world: &mut World) {
 /// The pins' clock origin on the sim clock, once a window opened.
 pub fn clock_start(world: &World) -> Option<Duration> {
     world.get_resource::<Puppets>()?.start
+}
+
+/// Whether the step now is at or past grid frame `frame` on the puppets' clock: the instant
+/// `pin_to_frames`' steps on that frame fall due (`entity::admission` admits a pinned update then,
+/// so the frame's deliveries and its flush share one step).
+pub fn frame_started(world: &World, frame: Duration) -> bool {
+    let now = world.resource::<SimTime>().now;
+    match world.get_resource::<Puppets>().and_then(|p| p.start) {
+        Some(start) => at(start, frame.saturating_sub(start).as_secs_f64()) <= now,
+        None => frame <= now,
+    }
 }
 
 /// Pin time `t` on the sim clock; the one conversion both `next_due` and `frame` use, so a
@@ -104,7 +126,7 @@ pub fn release(world: &mut World, uid: u64) -> bool {
 }
 
 fn entity(world: &World, uid: u64) -> Option<Entity> {
-    world.resource::<NetIndex>().0.get(&NetId(uid)).copied()
+    crate::entity::id_pins::pinned_entity(world, uid)
 }
 
 /// Startup, after the pinned world and NPCs are placed: every pinned animal and NPC takes its pose
@@ -127,6 +149,17 @@ pub fn init(world: &mut World) {
     if pins.pins.is_empty() && npcs.is_empty() && pins.eggs.is_empty() {
         return;
     }
+    // A held child vanilla first sent after its parent: limited on its own until `Event::Show`.
+    for c in npcs.iter().filter(|c| c.parent != 0 && c.first.is_some()) {
+        if let Some(e) = entity(world, c.uid) {
+            world.entity_mut(e).insert(LimitNetworking);
+        }
+    }
+    for c in npcs.iter().filter(|c| c.parent != 0 && c.ahead.first().is_some_and(|a| a.1)) {
+        if let Some(e) = entity(world, c.uid) {
+            world.entity_mut(e).insert(crate::npc::AheadOfParent);
+        }
+    }
     let mut list = Vec::new();
     let roots = npcs.iter().filter(|n| n.parent == 0).map(|n| AnimalPin {
         uid: n.uid,
@@ -141,11 +174,20 @@ pub fn init(world: &mut World) {
             }
         }
     }
+    // Gotcha: an NPC root's track repeats its animal pin's steps; stepped twice, each delivery went out twice.
+    let animal_steps: HashSet<(u64, u64, u64)> =
+        pins.pins.iter().flat_map(|p| p.track.iter().map(|s| (p.uid, s.t.to_bits(), s.viewer))).collect();
     list.extend(pins.pins.into_iter().map(|p| puppet(p, Vec::new())));
     let n = npcs.len();
-    for p in npcs {
-        let mut extra: Vec<(f64, Event)> = p.snaps.into_iter().map(|s| (s.t, Event::Snap(s.snapshot))).collect();
+    for mut p in npcs {
+        // A root's state snapshot is its delivery step's: the step sends it.
+        let delivered: Vec<f64> = p.track.iter().filter(|s| delivers(s)).map(|s| s.t).collect();
+        p.track.retain(|s| !animal_steps.contains(&(p.uid, s.t.to_bits(), s.viewer)));
+        let mut extra: Vec<(f64, Event)> =
+            p.snaps.into_iter().map(|s| (s.t, Event::Snap(s.snapshot, !delivered.contains(&s.t)))).collect();
         extra.extend(throws.iter().filter(|t| t.thrower == p.uid).map(|t| (t.t, Event::Throw(Box::new(t.clone())))));
+        extra.extend(p.first.map(|t| (t, Event::Show(p.first_tt))));
+        extra.extend(p.ahead.iter().skip(1).map(|&(t, a)| (t, Event::Ahead(a))));
         let a = AnimalPin { uid: p.uid, start: p.start, track: p.track, leaves: p.leaves, regroups: p.regroups, rpcs: p.rpcs };
         list.push(puppet(a, extra));
     }
@@ -159,16 +201,67 @@ pub fn init(world: &mut World) {
     tracing::info!("pins: {} animals and npcs ({n} npc parts), {} bites, {} eggs", list.len(), bites.len(), eggs.len());
     let uids: Vec<u64> = list.iter().map(|p| p.uid).collect();
     super::shadow::init(world, &uids);
-    world.insert_resource(Puppets { list, bites: bites.into(), eggs: eggs.into(), start: None });
+    world.insert_resource(Puppets { list, bites: bites.into(), eggs: eggs.into(), late: Vec::new(), start: None, framed: false });
+    world.insert_resource(PuppetSends::default());
+}
+
+/// A snapshot step that is one viewer's delivery (`step`), not a SendNetworkUpdate to all.
+fn delivers(s: &Step) -> bool {
+    s.group.is_some() && s.viewer != 0
+}
+
+/// What `step` did with the pinned deliveries (`log_sends`, at shutdown).
+#[derive(Resource, Debug, Default)]
+pub struct PuppetSends {
+    /// Sent ordered (vanilla serialized it, or ours' cache was not valid for a cached one).
+    ordered: u32,
+    /// Sent unordered from ours' valid cache, as vanilla's.
+    cached: u32,
+    /// Vanilla sent it cached, ours had to serialize (sent ordered; counted in `ordered` too).
+    cached_but_serialized: u32,
+    /// A joiner's join snapshot: pose only.
+    join: u32,
+    /// The pose put it in its viewer's SnapshotQueue (it entered a group the viewer sees): pose only.
+    queued: u32,
+    /// Its viewer not connected in ours: pose only.
+    unconnected: u32,
+    /// No viewer known: SendNetworkUpdate to all (the old path).
+    unknown: u32,
+    /// Spawn's own immediate send, which ours' spawn made: pose only.
+    spawn: u32,
+    /// Direct sends in a frame where ours also flushed that viewer (they go out first).
+    flush_frame: u32,
+    /// This frame's direct sends' viewers, for `flush_frame`.
+    this_frame: Vec<(u64, Entity)>,
+}
+
+/// One line in server.log: the pinned deliveries' outcome counts.
+pub fn log_sends(world: &World) {
+    if let Some(s) = world.get_resource::<PuppetSends>() {
+        tracing::info!(
+            "puppet deliveries: ordered {} cached {} (cached-but-serialized {}) join-pose {} queued-pose {} unconnected {} unknown-viewer {} spawn-pose {} same-frame-as-flush {}",
+            s.ordered, s.cached, s.cached_but_serialized, s.join, s.queued, s.unconnected, s.unknown, s.spawn, s.flush_frame
+        );
+    }
+}
+
+/// `connected_players_update`'s admitted viewers: the direct sends that shared their frame.
+pub fn count_flush_frame(world: &mut World, admitted: &[Entity]) {
+    let frame = world.resource::<SimTime>().frame;
+    let Some(mut s) = world.get_resource_mut::<PuppetSends>() else { return };
+    let n = s.this_frame.iter().filter(|(f, v)| *f == frame && admitted.contains(v)).count();
+    s.flush_frame += n as u32;
+    s.this_frame.retain(|(f, _)| *f == frame);
 }
 
 fn puppet(p: AnimalPin, mut events: Vec<(f64, Event)>) -> Puppet {
+    let first_tt = p.track.iter().filter(|s| s.group.is_some()).min_by(|a, b| a.t.total_cmp(&b.t)).and_then(|s| s.tt);
     events.extend(p.track.into_iter().map(|s| (s.t, Event::Step(s))));
     events.extend(p.leaves.into_iter().map(|t| (t, Event::Leave)));
     events.extend(p.regroups.into_iter().map(|r| (r.t, Event::Regroup(r.group))));
     events.extend(p.rpcs.into_iter().map(|r| (r.t, Event::Rpc(r))));
     events.sort_by(|a, b| a.0.total_cmp(&b.0));
-    Puppet { uid: p.uid, events: events.into() }
+    Puppet { uid: p.uid, events: events.into(), first_tt }
 }
 
 /// When the next pinned event is due, as a loop deadline (`Sim::next_deadline`): vanilla's
@@ -184,21 +277,58 @@ pub fn next_due(world: &World) -> Option<Duration> {
     Some(at(start, t))
 }
 
+/// Once vanilla's frame grid is up: each snapshot step with its send frame (`tt`) moves from its
+/// stamp to that frame (the stamp is the write thread's, up to a frame or more after the send:
+/// research/core-handover.md § Snapshot order to later connections). Each queue is re-sorted
+/// (stable): `next_due` and `frame` need time order, and a step's frame can precede the stamps
+/// queued ahead of it.
+fn pin_to_frames(world: &mut World, start: Duration) {
+    let frames: Vec<Vec<Option<f64>>> = {
+        let Some(p) = world.get_resource::<Puppets>().filter(|p| !p.framed) else { return };
+        let Some(grid) = world.get_resource::<crate::clocks::grid::FrameGrid>() else { return };
+        let on_grid = |ev: &Event| match ev {
+            Event::Step(Step { tt: Some(tt), .. }) | Event::Show(Some(tt)) => grid.at_time(*tt).map(|f| f.saturating_sub(start).as_secs_f64()),
+            _ => None,
+        };
+        p.list.iter().map(|a| a.events.iter().map(|(_, ev)| on_grid(ev)).collect()).collect()
+    };
+    let mut p = world.resource_mut::<Puppets>();
+    p.framed = true;
+    let (mut framed, mut moved) = (0, 0);
+    for (a, frames) in p.list.iter_mut().zip(frames) {
+        if frames.iter().all(Option::is_none) {
+            continue;
+        }
+        let mut latest = f64::NEG_INFINITY;
+        for ((t, _), f) in a.events.iter_mut().zip(frames) {
+            if let Some(f) = f {
+                framed += 1;
+                moved += usize::from(f < latest);
+                *t = f;
+            }
+            latest = latest.max(*t);
+        }
+        a.events.make_contiguous().sort_by(|x, y| x.0.total_cmp(&y.0));
+    }
+    tracing::info!("puppet frames: {framed} steps on their send frame, {moved} re-sorted ahead of earlier-stamped events");
+}
+
 /// Each frame (Inbound): the pinned events now due, in time order per animal, then the bites.
 pub fn frame(world: &mut World) {
     let Some(start) = world.get_resource::<Puppets>().and_then(|p| p.start) else {
         return;
     };
+    pin_to_frames(world, start);
     let in_frame = crate::clocks::grid::due_in_frame(world);
     let due_at = |t: f64| in_frame(at(start, t));
-    let mut due: Vec<(u64, Event)> = Vec::new();
+    let mut due: Vec<(f64, u64, Event)> = Vec::new();
     let mut bites = Vec::new();
     let mut eggs = Vec::new();
     {
         let mut p = world.resource_mut::<Puppets>();
         for a in &mut p.list {
             while a.events.front().is_some_and(|(t, _)| due_at(*t)) {
-                due.extend(a.events.pop_front().map(|(_, ev)| (a.uid, ev)));
+                due.extend(a.events.pop_front().map(|(t, ev)| (sent_at(t, &ev), a.uid, ev)));
             }
         }
         while p.bites.front().is_some_and(|b| due_at(b.t)) {
@@ -208,27 +338,47 @@ pub fn frame(world: &mut World) {
             eggs.extend(p.eggs.pop_front());
         }
     }
-    for (uid, ev) in due {
+    // A step due in this step (moved onto its frame or not) keeps its stamp: vanilla's send order.
+    due.sort_by(|a, b| a.0.total_cmp(&b.0));
+    for (_, uid, ev) in due {
         let Some(e) = entity(world, uid) else { continue };
         match ev {
-            Event::Step(s) => pose(world, e, &s, true),
+            Event::Step(s) => step(world, e, &s),
             Event::Leave => hide(world, e),
             Event::Regroup(g) => regroup(world, e, g),
             Event::Rpc(r) => rpc_to_group(world, e, r.name, hex(&r.args)),
-            Event::Snap(s) => crate::npc::apply_snapshot(world, e, &s),
+            Event::Snap(s, dirty) => crate::npc::apply_snapshot(world, e, &s, dirty),
             Event::Throw(t) => crate::npc::throws::throw(world, e, &t),
+            Event::Show(_) => show_child(world, e),
+            Event::Ahead(a) => crate::npc::set_ahead(world, e, a),
         }
     }
-    for b in bites {
-        match b.attacker {
-            0 => super::bite::eat(world, &b),
-            _ => super::bite::bite(world, &b),
-        }
+    let (eats, late): (Vec<BitePin>, Vec<BitePin>) = bites.into_iter().partition(|b| b.attacker == 0);
+    world.resource_mut::<Puppets>().late.extend(late);
+    for b in eats {
+        super::bite::eat(world, &b);
     }
     for egg in eggs {
         spawn_egg(world, &egg);
     }
     super::shadow::frame(world, tracked);
+}
+
+/// An event's recorded time: a snapshot step's own stamp, else its queue time `t`.
+fn sent_at(t: f64, ev: &Event) -> f64 {
+    match ev {
+        Event::Step(s) if s.group.is_some() => s.t,
+        _ => t,
+    }
+}
+
+/// The due DoDamage pins, in `InvokeHandler.LateUpdate`'s slot (see `brain::land_due_bites`);
+/// `State_EatFood`'s corpse hurts stay in its tick.
+pub fn land_late_bites(world: &mut World) {
+    let late = world.get_resource_mut::<Puppets>().map(|mut p| std::mem::take(&mut p.late)).unwrap_or_default();
+    for b in late {
+        super::bite::bite(world, &b);
+    }
 }
 
 /// Pinned steps still to come for `uid` (its track is not spent).
@@ -238,19 +388,210 @@ fn tracked(world: &World, uid: u64) -> bool {
     })
 }
 
-/// A pinned pose: moved there, with a snapshot's alert flag; out of hiding into its group
-/// (vanilla's when the step came from a snapshot, else the grid's); a snapshot step is a
-/// `SendNetworkUpdate`, an `EntityPosition` one a `SendNetworkUpdate_Position`.
+fn count(world: &mut World, f: impl FnOnce(&mut PuppetSends)) {
+    if let Some(mut s) = world.get_resource_mut::<PuppetSends>() {
+        f(&mut s);
+    }
+}
+
+/// A pinned step. A snapshot vanilla sent one viewer is vanilla's `SendAsSnapshot` to it, at its
+/// stamp: queued updates, `SendNetworkUpdateImmediate`s (LivestockAnimal) and subscription sends
+/// alike, so it goes to that viewer alone, now. A serialized (ordered) one had an invalidation
+/// before it; a cached one goes unordered only if ours' cache is valid for that viewer
+/// (BasePlayer.SendEntitySnapshots.NeedsSerialization), else ordered: a divergence that shows.
+/// A joiner's join snapshot only poses (BasePlayer.SendSnapshots' SnapshotQueue, which ours' join
+/// fills itself), as does one the pose's group switch queued for that viewer (Networkable.SwitchGroup
+/// → OnNetworkSubscribersEnter: its update queue sends it) and one to a viewer ours has not
+/// connected (QueueUpdate: `if (!IsConnected) return;`); an unknown viewer falls back to `pose`'s
+/// SendNetworkUpdate to all.
+fn step(world: &mut World, e: Entity, s: &Step) {
+    if !delivers(s) {
+        if s.group.is_some() {
+            count(world, |c| c.unknown += 1);
+        }
+        return pose(world, e, s, true);
+    }
+    let spawning = spawn_step(world, e, s);
+    pose(world, e, s, false);
+    if spawning {
+        // Gotcha: vanilla's spawn pose, set before Spawn serialized: no TransformChanged after the fill.
+        crate::entity::net_cache::repose(world, e);
+    }
+    if s.join {
+        return count(world, |c| c.join += 1);
+    }
+    let Some((v, conn, queued)) = crate::entity::admission::viewer_of(world, s.viewer).and_then(|v| {
+        let sub = world.get::<crate::entity::groups::Subscriber>(v)?;
+        let id = world.get::<Networkable>(e).map(|n| n.id);
+        Some((v, sub.conn, id.is_some_and(|id| sub.snapshot_queue.contains(&id) || sub.update_queue.contains(&id))))
+    }) else {
+        return count(world, |c| c.unconnected += 1);
+    };
+    if spawn_sent(world, e, v, conn, s) {
+        return count(world, |c| c.spawn += 1);
+    }
+    if flushed_in_frame(world, e, v) {
+        if !s.cached {
+            crate::entity::net_cache::invalidate(world, e);
+        }
+        return count(world, |c| c.queued += 1);
+    }
+    match crate::entity::admission::pinned_admits_now(world, v) {
+        Some(true) => return world.get_resource_or_insert_with(HeldSteps::default).0.push((e, v, conn, s.cached)),
+        // Off the viewer's update frames vanilla's send was no flush (SendNetworkUpdateImmediate,
+        // a spawn): direct, whatever ours' queues hold.
+        Some(false) => return deliver(world, e, v, conn, s.cached),
+        // Gotcha: on the viewer's grid update the flush's subscriptions may queue `e` (entering its
+        // group), which vanilla's send was; a direct send now would precede that flush's copy.
+        None if crate::entity::admission::grid_admits_now(world, v) => {
+            return world.get_resource_or_insert_with(HeldSteps::default).0.push((e, v, conn, s.cached));
+        }
+        None => {}
+    }
+    if queued {
+        return count(world, |c| c.queued += 1);
+    }
+    deliver(world, e, v, conn, s.cached);
+}
+
+/// A serialized step of an in-window spawn on its first snapshot's frame, to a subscriber of its
+/// group, while ours' cache is still valid: Spawn's `SendNetworkUpdateImmediate`
+/// (BaseNetworkable.cs:803), which ours' spawn already sent that viewer. Vanilla serializes again
+/// only after an invalidation, which ours' port makes too (the cache then fails and the step
+/// delivers). The frame is vanilla's `Time.time`: ours splits a join's frame into several steps.
+fn spawn_sent(world: &World, e: Entity, v: Entity, conn: crate::net::ConnId, s: &Step) -> bool {
+    let Some(net) = world.get::<Networkable>(e) else { return false };
+    let subscribed = net.group.is_some_and(|g| world.get::<crate::entity::groups::Subscriber>(v).is_some_and(|sub| sub.subscribed.contains(&g)));
+    spawn_step(world, e, s) && subscribed && crate::entity::net_cache::cached_for(world, e, v, conn)
+}
+
+/// Whether `v`'s update flushed `e` at most [`FLUSH_SPREAD`] before this step: ours steps vanilla's
+/// sends at their stamps, after the admitting step, so vanilla's flush copy (sent from worker
+/// threads, stamps spread after the frame's start) is the one ours' flush sent (life-seconds-s2
+/// conn 3, 26284–26305 at 58.370 s, else a direct copy follows it), as in [`deliver_held`].
+fn flushed_in_frame(world: &World, e: Entity, v: Entity) -> bool {
+    let now = world.resource::<SimTime>().now;
+    let flushed = world.get::<crate::entity::groups::Subscriber>(v).and_then(|sub| sub.flushed.as_ref());
+    flushed.is_some_and(|(at, sent)| now.saturating_sub(*at) <= FLUSH_SPREAD && sent.contains(&e))
+}
+
+/// Sends trail their admitting frame's start by 0–4 ms (research/subs-handover.md § Round 3).
+const FLUSH_SPREAD: Duration = Duration::from_millis(4);
+
+/// A serialized step on an in-window spawn's first snapshot frame.
+fn spawn_step(world: &World, e: Entity, s: &Step) -> bool {
+    let Some(net) = world.get::<Networkable>(e) else { return false };
+    let first_tt = world.get_resource::<Puppets>().and_then(|p| p.list.iter().find(|a| a.uid == net.id.0)?.first_tt);
+    !s.cached && net.creation_frame != 0 && s.tt.is_some() && s.tt == first_tt
+}
+
+/// Deliveries to a viewer whose pinned update runs this frame, held for [`deliver_held`].
+#[derive(Resource, Debug, Default)]
+struct HeldSteps(Vec<(Entity, Entity, crate::net::ConnId, bool)>);
+
+/// Held steps ours' queues lacked, for [`deliver_after_flush`].
+#[derive(Resource, Debug, Default)]
+struct AfterFlush(Vec<(Entity, Entity, crate::net::ConnId, bool)>);
+
+/// A held step, once the frame's subscriptions and `SendNetworkUpdate`s have queued. One ours'
+/// viewer queues hold is that update's SendEntityUpdates copy (BasePlayer.cs:15774-15775
+/// UpdateSubscriptions, then 10938 ConnectedPlayersUpdate): pose only, the cache dropped if vanilla
+/// serialized it. Else it was the frame's direct send, after the flush ([`deliver_after_flush`]).
+/// A step whose descendants ours queued for that viewer roots their chain in that flush (vanilla
+/// sends it first, the chain ordered when any of it serializes: gather8-auto-s1 29007 → 29012 →
+/// 29180 at sf 72453, the children from cache): sent now, as that chain.
+pub fn deliver_held(world: &mut World) {
+    let Some(HeldSteps(held)) = world.remove_resource::<HeldSteps>() else { return };
+    let mut after = Vec::new();
+    for (e, v, conn, cached) in held {
+        if deliver_chain(world, e, v, cached) {
+            continue;
+        }
+        let id = world.get::<Networkable>(e).map(|n| n.id);
+        let queued = world
+            .get::<crate::entity::groups::Subscriber>(v)
+            .zip(id)
+            .is_some_and(|(sub, id)| sub.snapshot_queue.contains(&id) || sub.update_queue.contains(&id));
+        if !queued {
+            after.push((e, v, conn, cached));
+            continue;
+        }
+        if !cached {
+            crate::entity::net_cache::invalidate(world, e);
+        }
+        count(world, |c| c.queued += 1);
+    }
+    world.insert_resource(AfterFlush(after));
+}
+
+/// `deliver_held`'s chain case: false (nothing sent) when no descendant of `e` is queued for `v`.
+fn deliver_chain(world: &mut World, e: Entity, v: Entity, cached: bool) -> bool {
+    let kids = crate::entity::entity_updates::take_queued_descendants(world, v, e);
+    if kids.is_empty() {
+        return false;
+    }
+    if let (Some(id), Some(mut sub)) = (world.get::<Networkable>(e).map(|n| n.id), world.get_mut::<crate::entity::groups::Subscriber>(v)) {
+        sub.snapshot_queue.remove(id);
+        sub.update_queue.remove(id);
+    }
+    if !cached {
+        crate::entity::net_cache::invalidate(world, e);
+    }
+    let chain: Vec<Entity> = std::iter::once(e).chain(kids).collect();
+    let ordered = crate::entity::entity_updates::chain_ordered(world, v, &chain);
+    for t in chain {
+        crate::entity::save::send_as_snapshot(world, v, t, ordered);
+    }
+    count(world, |c| if ordered { c.ordered += 1 } else { c.cached += 1 });
+    true
+}
+
+/// The held steps no queue held, sent once the flush went out: vanilla's direct sends in an update
+/// frame follow its SendEntityUpdates (clans-roles-s18 12664 last in each of its viewer's frames).
+pub fn deliver_after_flush(world: &mut World) {
+    let Some(AfterFlush(after)) = world.remove_resource::<AfterFlush>() else { return };
+    for (e, v, conn, cached) in after {
+        deliver(world, e, v, conn, cached);
+    }
+}
+
+/// `step`'s direct send to `v`.
+fn deliver(world: &mut World, e: Entity, v: Entity, conn: crate::net::ConnId, cached: bool) {
+    if !cached {
+        crate::entity::net_cache::invalidate(world, e);
+    }
+    let ordered = !crate::entity::net_cache::cached_for(world, e, v, conn);
+    crate::entity::save::send_as_snapshot(world, v, e, ordered);
+    let frame = world.resource::<SimTime>().frame;
+    count(world, |c| {
+        if ordered {
+            c.ordered += 1;
+        } else {
+            c.cached += 1;
+        }
+        if ordered && cached {
+            c.cached_but_serialized += 1;
+        }
+        c.this_frame.push((frame, v));
+    });
+}
+
+/// A pinned pose: moved there; out of hiding into its group (vanilla's when the step came from
+/// a snapshot, else the grid's); a snapshot step is a `SendNetworkUpdate`, an `EntityPosition`
+/// one a `SendNetworkUpdate_Position`.
 fn pose(world: &mut World, e: Entity, s: &Step, send: bool) {
     let hidden = world.get::<LimitNetworking>(e).is_some();
     if let Some(mut tf) = world.get_mut::<Transform>(e) {
         tf.position = vec3(s.pos);
         tf.rotation = vec3(s.rot);
     }
-    colliders::move_colliders(world, e);
-    if let Some(on) = s.alert {
-        super::alert::set_alert(world, e, on);
+    if let (Some(look), Some(swim)) = (s.look, s.swim) {
+        crate::npc::networking::pin_target_state(world, e, look, swim);
     }
+    if let Some(f) = s.flags {
+        pin_brain_flags(world, e, f);
+    }
+    colliders::move_colliders(world, e);
     let group = s.group.unwrap_or_else(|| grid_group(world, e));
     if hidden {
         world.entity_mut(e).remove::<LimitNetworking>();
@@ -271,6 +612,17 @@ fn pose(world: &mut World, e: Entity, s: &Step, send: bool) {
     }
 }
 
+/// A snapshot's brain-set flags ([`super::pins::brain_flags`]) on the puppet, unsent: the step's own
+/// send carries them.
+fn pin_brain_flags(world: &mut World, e: Entity, f: i32) {
+    let Some(n) = world.get::<Networkable>(e) else { return };
+    let mask = world.resource::<crate::truth::Prefabs>().get(n.prefab_id).map_or(0, super::pins::brain_flags);
+    let cur = crate::base::flags::get(world, e);
+    for bit in (0..32).map(|i| 1i32 << i).filter(|b| mask & b != 0 && (cur ^ f) & b != 0) {
+        crate::base::flags::set_local(world, e, bit, f & bit != 0);
+    }
+}
+
 /// Vanilla's group switch where it sent no snapshot: viewers of `group` get the `GroupChange`,
 /// the others losing it its `EntityDestroy`.
 fn regroup(world: &mut World, e: Entity, group: u32) {
@@ -279,6 +631,18 @@ fn regroup(world: &mut World, e: Entity, group: u32) {
         send_network_group_change(world, e);
     }
     crate::npc::follow(world, e);
+}
+
+/// A pinned child's stand-in for HeldEntity.UpdateVisiblity_Holster/_Hand's `limitNetworking = false`;
+/// with its parent hidden it shows with the parent instead (`npc::follow`).
+fn show_child(world: &mut World, e: Entity) {
+    let parent = world.get::<crate::children::SpawnedBy>(e).map(|p| p.0);
+    let parent_hidden = parent.is_some_and(|p| world.get::<LimitNetworking>(p).is_some());
+    if parent_hidden {
+        world.entity_mut(e).insert(crate::npc::HiddenWithParent);
+    } else {
+        crate::entity::held::set_limit_networking(world, e, false);
+    }
 }
 
 /// Out of every viewer's sight: the viewers losing it get its `EntityDestroy`.

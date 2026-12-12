@@ -3,7 +3,7 @@
 //! mount hooks and `CLIENT_ReceiveAimDir` (`hooks`), reload and ammo (`reload`, `ammo`; RPCs in
 //! `rpc`), firing (`fire`, the Mortar's in `mortar`), the owner Ballista (`owner`), damage
 //! (`damage`), the load (`load`), the `ServerTick` and the save here.
-//! Port plan and status: docs/server/BALLISTA-PLAN.md.
+//! Status: docs/server/VEHICLES-SIEGE.md § Siege guns.
 
 pub mod aim;
 pub mod ammo;
@@ -22,6 +22,7 @@ pub mod pose;
 pub mod reload;
 pub mod rpc;
 pub mod tick_pins;
+mod vector_fields;
 
 use std::sync::Arc;
 

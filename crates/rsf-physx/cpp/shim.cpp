@@ -25,6 +25,9 @@ static PxFilterFlags filter_shader(PxFilterObjectAttributes a0, PxFilterData f0,
     flags = PxPairFlag::eCONTACT_DEFAULT | PxPairFlag::eDETECT_CCD_CONTACT;
     if (PxGetFilterObjectType(a0) == PxFilterObjectType::eRIGID_DYNAMIC && PxGetFilterObjectType(a1) == PxFilterObjectType::eRIGID_DYNAMIC)
         flags |= PxPairFlag::eNOTIFY_TOUCH_FOUND;
+    // word2 bit 0: a body whose collisions a script hears (`reports.cpp`); report flags leave the solver alone
+    if ((f0.word2 | f1.word2) & 1)
+        flags |= PxPairFlag::eNOTIFY_TOUCH_FOUND | PxPairFlag::eNOTIFY_CONTACT_POINTS;
     if (rsfpx_contacts_on())
         flags |= PxPairFlag::eNOTIFY_TOUCH_FOUND | PxPairFlag::eNOTIFY_TOUCH_PERSISTS | PxPairFlag::eNOTIFY_TOUCH_LOST |
                  PxPairFlag::eNOTIFY_CONTACT_POINTS;
@@ -84,7 +87,8 @@ static PxShape* shape_of(RsfWorld* w, const RsfShape& s) {
         d.points.count = s.nverts;
         d.points.stride = sizeof(float) * 3;
         d.points.data = s.verts;
-        d.flags = PxConvexFlags(PxU16(s.cook_flags)) | PxConvexFlag::eCOMPUTE_CONVEX;
+        // cook_flags are Unity's MeshColliderCookingOptions, not PxConvexFlags: vanilla's hulls cook with none (convex-cook)
+        d.flags = PxConvexFlag::eCOMPUTE_CONVEX;
         // PhysX 4.1.2 writes the result unchecked on a zero-area hull: a null pointer segfaults.
         PxConvexMeshCookingResult::Enum result;
         PxConvexMesh* cm = w->cooking->createConvexMesh(d, w->physics->getPhysicsInsertionCallback(), &result);
@@ -135,12 +139,22 @@ static PxShape* shape_of(RsfWorld* w, const RsfShape& s) {
     shape->setContactOffset(s.contact_offset);
     shape->setRestOffset(s.rest_offset);
     shape->setSimulationFilterData(PxFilterData(s.layer, s.ignores, 0, 0));
+    shape->setQueryFilterData(PxFilterData(s.layer, 0, s.trigger, 0));
+    if (s.trigger) {
+        shape->setFlag(PxShapeFlag::eSIMULATION_SHAPE, false);
+        shape->setFlag(PxShapeFlag::eTRIGGER_SHAPE, true);
+    }
     return shape;
 }
 
 RsfWorld* rsfpx_new(const RsfSceneCfg* c) {
     RsfWorld* w = new RsfWorld();
     w->foundation = PxCreateFoundation(PX_PHYSICS_VERSION, w->alloc, w->err);
+    // one PxFoundation per process: a second live World gets null
+    if (!w->foundation) {
+        delete w;
+        return nullptr;
+    }
     PxTolerancesScale tol;
     w->physics = PxCreatePhysics(PX_PHYSICS_VERSION, *w->foundation, tol);
     PxCookingParams cp(tol);
@@ -214,7 +228,24 @@ void rsfpx_remove_dynamic(RsfWorld* w, uint32_t id) {
     w->bodies[id] = nullptr;
 }
 
-int rsfpx_add_dynamic(RsfWorld* w, const float* pose, const RsfShape* shapes, uint32_t n, const RsfBody* b) {
+// port: Rigidbody mass sync (UnityPlayer 0x15c2aa0) — with a non-trigger, non-heightfield shape,
+// setMassAndUpdateInertia(getMass()); without one Unity's defaults (identity mass frame: no pose change).
+// Each is a setCMassLocalPose round trip that never renormalises the pose (research/thrown-handover.md).
+static void unity_mass_update(PxRigidDynamic* a, const PxVec3* com) {
+    PxShape* s[64];
+    for (PxU32 at = 0, n = a->getNbShapes(); at < n; at += 64) {
+        const PxU32 got = a->getShapes(s, 64, at);
+        for (PxU32 i = 0; i < got; i++) {
+            if (!(s[i]->getFlags() & PxShapeFlag::eTRIGGER_SHAPE) && s[i]->getGeometryType() != PxGeometryType::eHEIGHTFIELD) {
+                PxRigidBodyExt::setMassAndUpdateInertia(*a, a->getMass(), com);
+                return;
+            }
+        }
+    }
+}
+
+int rsfpx_add_dynamic(RsfWorld* w, const float* pose, const RsfShape* shapes, uint32_t n, const RsfBody* b,
+                      const uint8_t* sync, uint32_t n_sync) {
     PxRigidDynamic* a = w->physics->createRigidDynamic(pose_of(pose));
     // A kinematic actor (a Unity collider under an isKinematic Rigidbody): flag first, since
     // PhysX refuses a triangle mesh on a non-kinematic dynamic; no mass frame or velocities.
@@ -222,7 +253,10 @@ int rsfpx_add_dynamic(RsfWorld* w, const float* pose, const RsfShape* shapes, ui
         a->setRigidBodyFlags(PxRigidBodyFlags(PxU16(b->body_flags)));
         for (uint32_t i = 0; i < n; i++) {
             PxShape* s = shape_of(w, shapes[i]);
-            if (!s) return -1;
+            if (!s) {
+                a->release();
+                return -1;
+            }
             a->attachShape(*s);
             s->release();
         }
@@ -230,19 +264,36 @@ int rsfpx_add_dynamic(RsfWorld* w, const float* pose, const RsfShape* shapes, ui
         w->bodies.push_back(a);
         return int(w->bodies.size() - 1);
     }
-    for (uint32_t i = 0; i < n; i++) {
-        PxShape* s = shape_of(w, shapes[i]);
-        if (!s) return -1;
+    uint32_t next = 0;
+    auto attach_next = [&]() {
+        PxShape* s = next < n ? shape_of(w, shapes[next]) : nullptr;
+        if (!s) return false;
+        next++;
         a->attachShape(*s);
         s->release();
+        return true;
+    };
+    // sync: Unity's mass updates as the colliders join (see World::add_dynamic_synced); the rest attach after.
+    if (b->compute_mass && n_sync) a->setMass(b->mass);
+    for (uint32_t i = 0; i < n_sync && b->compute_mass; i++) {
+        if (sync[i] && next < n && !attach_next()) {
+            a->release();
+            return -1;
+        }
+        unity_mass_update(a, nullptr);
+    }
+    while (next < n) {
+        if (!attach_next()) {
+            a->release();
+            return -1;
+        }
     }
     if (b->compute_mass) {
-        PxRigidBodyExt::setMassAndUpdateInertia(*a, b->mass);
-        // 2: then Rigidbody.centerOfMass = com_pose.p (Item.Drop's AdjustCenterOfMassOnDrop).
+        if (!n_sync) PxRigidBodyExt::setMassAndUpdateInertia(*a, b->mass);
+        // 2: then Rigidbody.centerOfMass = com_pose.p; Unity retakes its automatic tensor about it
         if (b->compute_mass == 2) {
-            PxTransform c = a->getCMassLocalPose();
-            c.p = PxVec3(b->com_pose[0], b->com_pose[1], b->com_pose[2]);
-            a->setCMassLocalPose(c);
+            const PxVec3 com(b->com_pose[0], b->com_pose[1], b->com_pose[2]);
+            PxRigidBodyExt::setMassAndUpdateInertia(*a, b->mass, &com);
         }
     } else {
         a->setMass(b->mass);

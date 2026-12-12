@@ -3,6 +3,7 @@
 //! Water-collision ignore volumes (`WaterSystem.Collision`) are not modelled.
 
 use crate::math::{Vec3, v3};
+use rsf_cast::MonoClamp;
 use crate::terrain::Terrain;
 
 /// `WaterSystem.OceanLevel` at rest.
@@ -31,14 +32,14 @@ impl Ocean {
         Some(Ocean { res, cells })
     }
 
-    /// port: TerrainTopologyMap.GetTopology(Vector3, mask) for the ocean mask.
+    /// port: TerrainTopologyMap.GetTopology(Vector3,int) (Vector3, mask) for the ocean mask.
     fn contains(&self, terrain: &Terrain, p: Vec3) -> bool {
-        let index = |n: f32| ((n * self.res as f32) as i32).clamp(0, self.res as i32 - 1) as usize;
+        let index = |n: f32| rsf_cast::f32_i32(n * self.res as f32).mono_clamp(0, self.res as i32 - 1) as usize;
         let (x, z) = (index(terrain.normalize_x(p.x)), index(terrain.normalize_z(p.z)));
         self.cells[z * self.res + x]
     }
 
-    /// port: WaterSystem.Trace(ray, out position, out normal, maxDist) — `OceanSimulation.Trace`'s
+    /// port: WaterSystem.Trace(Ray,out Vector3,out Vector3,float) (ray, out position, out normal, maxDist) — `OceanSimulation.Trace`'s
     /// `Plane.Raycast` on the calm sea, kept where the point is ocean. `dir` is the `Ray`'s
     /// (normalised) direction. Returns the point (normal = up).
     pub fn trace(&self, terrain: &Terrain, origin: Vec3, dir: Vec3, max_distance: f32) -> Option<Vec3> {

@@ -1,4 +1,4 @@
-//! The cargo ship's data: truth cargo.json (tools/truth CargoDump): the prefab's pose chains
+//! The cargo ship's data: truth cargo.<size>.<seed>.json (tools/truth CargoDump): the prefab's pose chains
 //! (crate spawns, water line), `TerrainMeta.Path.OceanPatrolFar`, the registered harbors with
 //! their dumped approach node (`harbor::calculate_harbor_approach_nodes` recomputes it when the
 //! physics scene is loaded) and the FerryAvoid trigger spheres. World-dependent: dumped on the world it runs.
@@ -108,12 +108,11 @@ fn avoid(c: &Value) -> Option<Avoid> {
     Some(Avoid { center, radius: bits(c.get("radius")?)? * scale })
 }
 
-/// Startup: `<truth>/cargo.json` (empty without it: no patrol path, the ship stays put).
+/// Startup: the loaded world's `<truth>/cargo.<size>.<seed>.json` (`truth::per_world::require`;
+/// patrol path and harbors are per world). Without it: no patrol path, the ship stays put.
 pub fn install(world: &mut World) {
-    let path = world.resource::<crate::config::ServerConfig>().truth.join("cargo.json");
-    let data = CargoData::load(&path).unwrap_or_else(|e| {
-        tracing::debug!("cargo: {e}");
-        CargoData::default()
+    let data = crate::truth::per_world::require(world, "cargo").map_or_else(CargoData::default, |path| {
+        CargoData::load(&path).unwrap_or_else(|e| panic!("cargo: {e} (tools/truth CargoDump on this world)"))
     });
     world.insert_resource(data);
 }

@@ -2,6 +2,7 @@
 //! a fired projectile, validated (`projectile_protection` 6) and folded into its record.
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 use rsf_net::{NetError, NetReader};
 use rsf_physics::Vec3 as PVec3;
 use rsf_physics::layers::mask;
@@ -38,8 +39,8 @@ fn v(p: &rsf_proto::generated::unityengine::Vector3) -> PVec3 {
 /// The `(serverLifetime, desync)` pair both reports compute: the projectile's server age
 /// (ulp-padded, clamped to 8 s) and its gap to the client's `travelTime`.
 pub fn lifetime(world: &World, fired_time: f32, travel: f32) -> (f32, f32) {
-    let now = world.resource::<SimTime>().seconds();
-    let server = (increment(now) - decrement(fired_time)).clamp(0.0, fired::LIFETIME);
+    let now = crate::sim::realtime(world);
+    let server = (increment(now) - decrement(fired_time)).mono_clamp(0.0, fired::LIFETIME);
     (server, (server - travel).abs())
 }
 
@@ -83,7 +84,7 @@ pub fn on_projectile_update(
     let (mut position, mut velocity) = (p.position, p.velocity);
     let mut mismatch = p.trajectory_mismatch;
     let mut partial = p.partial_time;
-    let travel = u.travel_time.clamp(p.travel_time, fired::LIFETIME);
+    let travel = u.travel_time.mono_clamp(p.travel_time, fired::LIFETIME);
     let gravity = GRAVITY * def.gravity_modifier;
     let mut reported_vel = cur_vel;
     if p.protection > 0 {
@@ -212,8 +213,8 @@ fn speed_window(
     let (mut fast, mut slow) = (initial, current);
     let k = drag * MOVE_DELTA;
     let g = gravity * MOVE_DELTA;
-    let first = (min_time / MOVE_DELTA).floor() as i32;
-    let last = (max_time / MOVE_DELTA).ceil() as i32;
+    let first = crate::math::mathf::floor_to_int(min_time / MOVE_DELTA);
+    let last = crate::math::mathf::ceil_to_int(max_time / MOVE_DELTA);
     let advance = |x: &mut PVec3| {
         *x = *x + g;
         *x = *x - *x * k;

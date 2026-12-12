@@ -1,9 +1,14 @@
 # Scheduled events
 
-`events/`: the world's `EventSchedule`s and the airdrop. Data = truth `events.json`
+`events/`: the world's `EventSchedule`s and the events they run. Data = truth `events.json`
 (tools/truth `EventDump.cs`): each schedule (`EventSchedule.allEvents` order: name, type, key,
 hour range, its `TriggeredEvent`s) and the event Rigidbodies (`bodies`: mass, drag, colliders,
 and the spawned body's `centerOfMass`).
+
+Parts:
+- docs/server/EVENTS-AIRDROP.md — cargo plane, supply signal, supply drop, the drop's fall.
+- docs/server/EVENTS-COVERAGE.md — every vanilla event system: ported or not, and its check.
+- Patrol helicopter: docs/server/HELI.md. Bradley (`events/bradley/`): docs/server/BRADLEY.md.
 
 ## Schedules (`schedule.rs`)
 
@@ -21,28 +26,10 @@ and the spawned body's `centerOfMass`).
   "WipeTimer not found!"). `server.events` off stops them all.
 - Console: `eventschedule.triggerevent <name>` (admin table).
 
-## Airdrop
-
-- `CargoPlane` (`cargo_plane.rs`): `RandomDropPosition` (up to 100 `Vector3Ex.Range` tries against
-  the prefab's `SpawnFilter`; the monument `PlacementMap` is not checked) unless a supply signal
-  set one; `UpdateDropPosition`: a random heading, start/end 2 world sizes out at
-  `HighestPoint + 250`, `secondsToTake = distance / 50 × Range(0.95, 1.05)`. `Update` from the
-  frame after spawn, in net id order: at half way it spawns `prefabDrop` (global broadcast)
-  where it stands, then lerps; dies at the end. Global broadcast (no `ValidBounds` kill).
-- `SupplySignal` (`supply_signal.rs`): its fuse runs `Explode` (no blast): a cargo plane with
-  `InitDropPosition(position ± 20 m)`, smoke (On), `FinishUp` (kill) after 210 s.
-- `SupplyDrop` (`supply_drop.rs`): parachute (Reserved3) unless a save loads, locked 300 s,
-  `CheckNightLight` every 30 s; `OnCollisionEnter` (layer mask 0x40A10111) removes the
-  parachute and unlocks it. Loot is the `LootContainer`'s.
-- Fall (`fall.rs`): PhysX's free fall at the 1/16 s fixed step on vanilla's `Time.time` grid,
-  `v = (v + g·dt)(1 − drag·dt)` on the centre of mass, the transform `com − centerOfMass`: bit
-  exact. The landing is approximate (corner rays, rests level at the mean ground height): within
-  ~10 cm of vanilla, which tips and slides on contact.
-- Not ported: the `NetworkPositionTick` jitter (`InvokeRandomized`) of planes and drops.
-
 ## Cargo ship
 
-`events/cargo/`. Data = truth `cargo.json` (tools/truth `CargoDump.cs`): `OceanPatrolFar`, each
+`events/cargo/`. Data = truth `cargo.<size>.<seed>.json`, per world (tools/truth `CargoDump.cs`,
+`RSF_TRUTH_ONLY=cargo` with the world's `SEED`/`SIZE`; a real dump missing it panics): `OceanPatrolFar`, each
 harbor's approach node and path nodes (`maxVelocityOnApproach`), the FerryAvoid triggers, crate
 spawn chains, the hull's water line, layouts and crate prefabs. The first ServerInit recomputes the
 approach nodes over the physics scene (`CalculateHarborApproachNodes`; a mismatch with the dump
@@ -60,7 +47,7 @@ warns; checked in `a_saved_cargo_ship_restores`).
   the slot's stored world pose and parented keeping it; the horn (`PlayHorn`, repeating 8 s).
 - Invokes go on lockstep's `InvokeHandler` when there is one (LateUpdate order: a 0 s invoke queued
   by a running one waits a frame), else `entity::invoke` (`cargo/timers.rs`).
-- Scientists: the chosen layout's `NPCSpawner`s (cargo.json `spawnGroups`, 13 in layout 0, 15 in
+- Scientists: the chosen layout's `NPCSpawner`s (cargo `spawnGroups`, 13 in layout 0, 15 in
   layout 1) wake with the layout draw as anchored groups (`spawn_group::anchored`: `LocalClock.Add`,
   `SpawnInitial` at 1 s, run in reverse dump order as vanilla's net ids show). Points sit on their
   `$chain` under the ship's pose at spawn time; `DropToGround` hits the hull, the ship's library
@@ -97,7 +84,7 @@ fields (entities.json).
   check and replays pin vanilla's pose/velocities per fixed step from probe.jsonl's
   `VehicleFixedUpdate` records (`pins.rs`). Pin 2: `CalculateOverrideAltitude`'s return snaps to
   vanilla's when within 1 cm: over the oil rig its sphere sweeps hit boxes/capsules, whose PhysX
-  sweeps are not bit-exact (docs/physics/PHYSICS.md; 163 snaps of 2–8 ulps in `ch47a`).
+  sweeps are not bit-exact (docs/physics/PHYSICS.md; snaps of 2–8 ulps).
 - `DropCrate`: the hackable crate 5 m below at a random yaw, `SetWasDropped`, falling by
   `events::fall` (its `hasLanded` when it lands). Off the map it lands on the `TerrainMargin`
   planes (rsf-physics `world/margin.rs`).
@@ -106,20 +93,16 @@ fields (entities.json).
   (Vis.Entities 20 m, mask 257) reaches the oil rigs' `ReinforcementsListener` → `TryCall`: a
   landing CH47 `startDist` (500) out from the closest landing zone, away from the world centre.
   World check `ch47_reinforce_matches_vanilla` (data/scenarios/ch47-reinforce.txt, `out/ev29/reinf1`,
-  `rsf.call <crate> StartHacking` without a player): 1552/1552 over 435 dumps. Riders sit on
+  `rsf.call <crate> StartHacking` without a player). Riders sit on
   their anchors through `BaseMountable.PlayerSyncCycle` (`vehicle::mount::player_sync_cycle`,
   ServerMgr.Update: after the fixed steps, before invokes and the scenario postfix); synced only
-  late in the frame, the passengers lagged one fixed step of the climbing heli. Truth's
+  late in the frame, the passengers lag one fixed step of the climbing heli. Truth's
   landing zones are the 1000/12345 world's (bigmap's rigs need their own). The bot repro
   (`data/repro/oilrig-hack.txt`) never lists the spawned crate.
 - World check `ch47_matches_vanilla` (`out/events9/ch47a`, data/scenarios/ch47.txt, capture line
-  there): 6081/6081 over 1041 dumps. Gotcha: ch47.json's `landingZones` are world data: dump it on
-  1000/12345 (tools/truth-run.sh defaults to `SEED=1`; a seed-1 dump broke both ch47 checks at
+  there). Gotcha: ch47.json's `landingZones` are world data: dump it on
+  1000/12345 (tools/truth-run.sh defaults to `SEED=1`; a seed-1 dump breaks both ch47 checks at
   dump 21 `_aimDirection`). Riders by local pose (1 cm), the crate's rest pose to 25 cm.
-
-## Bradley
-
-Road-driving `BradleyAPC` (`events/bradley/`): see docs/server/BRADLEY.md.
 
 ## F15
 
@@ -144,12 +127,11 @@ data = truth entities.json raw fields (warmup 15 s, warn 20 s, `HuntablePrefab`,
   more in a 90° cone ahead (cast from 100 m), ≤ 25 per player.
 - `Update`: Reserved1 20 s before the end; at 180 s Reserved2, eggs killed, the winners
   broadcast/told, awards (PickedUp), `Cooldown` kill 10 s later. Hunt invokes (StartEvent, DoNetworkUpdate, Cooldown) run on lockstep's
-  handler (det A/B scenario `hunt-timers`: 4/4 adds match), else late on ours' clock.
+  handler (det A/B scenario `hunt-timers`), else late on ours' clock.
 - Gaps: `eggVision` and `isInvisible` read as 0/false; the coroutine's 1.5 ms frame budget is not
   modelled (all casts in one frame); `List.Sort` ties past 16 hunters.
-- Check: regress `events27-halloween` (botfarm repro `data/repro/halloween.txt`, bigmap): 0/33
-  actions differ, every candy mapped, the end messages equal. Its rand sites are new in tools/tap
-  (`EggHuntEvent.*`, `CollectableEasterEgg.ServerInit`).
+- Check: regress `events27-halloween` (botfarm repro `data/repro/halloween.txt`, bigmap). Its rand
+  sites are in tools/tap (`EggHuntEvent.*`, `CollectableEasterEgg.ServerInit`).
 
 ## Travelling vendor (`vendor.rs`)
 
@@ -159,9 +141,8 @@ has one (1000/12345: Road 0 hierarchy 1, Road 1 hierarchy 2; 2000/2026: 1 and 2 
 never spawns the vendor there; ours ports the gate, `SpawnTravellingVendorForEvent` up to the ring
 lookup and `travellingvendor.startevent`. The vehicle (WheelCollider drive, pullovers, patrons,
 `BuildingCheck`, lifetime) waits for a ring-road world (truth, physics and building bakes for it).
-Parity plan then: pin the rigid body's pose/velocity per fixed step from probe records as the CH47
-does (`ch47/pins.rs`); port `ProcessState`, pullover queries, `FetchTargets`, obstacle sweeps,
-indicators and the invokes on top; capture with bots (patrons need real connections).
+Plan: pin the body's pose/velocity per fixed step from probes (as `ch47/pins.rs`), port the rest
+on top; capture with bots (patrons need real connections).
 
 ## Puzzles (`spawn_group/puzzle*.rs`, `deployable/electric/card_reader.rs`)
 
@@ -175,12 +156,10 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
   Console: `debug.puzzlereset [m]`, the six `server.monumentpuzzle*` / `debug.puzzle*` convars.
 - Groups in `GetSpawnGroups` order: the dump's overlap order (one boot's broadphase), except at a
   det start, where tools/tap SpawnOrder sorts the list by `InvokeOrder.Where` ordinal and ours
-  does too (`puzzle::det_group_order`; probed on npcw1's rerun out/npc34/vsg, f160 respawns in
-  path order). Vanilla's uids follow it. Each spawn
-  carries a `SpawnPointInstance` (`spawn_group/members.rs`): retired when it dies (out of the
+  does too (`puzzle::det_group_order`; probed on out/npc34/vsg). Vanilla's uids follow it. Each
+  spawn carries a `SpawnPointInstance` (`spawn_group/members.rs`): retired when it dies (out of the
   group, its generic point free again); a generic point's `spawnEffect` runs on spawn (the
-  barricade's `barricade_spawn`). Outside lockstep `RespawnGroups` is an `Invoke::Event` on the
-  carrier.
+  barricade's `barricade_spawn`). Outside lockstep `RespawnGroups` is an `Invoke::Event` on it.
 - Windows: a live save holds no `SpawnPointInstance`s, so `install_tickers` adopts the window's
   entities of a group prefab standing at a point (`members::adopt_window`; moved mobile spawns
   are missed). A ported spawn takes the delayed pin of vanilla's same spawn (`populate::claim`):
@@ -198,16 +177,15 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
   `metabolism::radiation::OwnedZones`. 1000/12345 has one such reset (harbor_2, radius 7).
   Lockstep check `puzzle_radiation_matches_vanilla` (data/scenarios/puzzle-radiation.txt,
   capture out/ev31/puzrad3 with `RSF_DET_INVOKES`; `rsf.tag g ElectricGenerator x y z` = nearest,
-  `rsf.set` on the PuzzleReset timer, a `PuzzleReset` dump line while counting): 197/197.
+  `rsf.set` on the PuzzleReset timer, a `PuzzleReset` dump line while counting).
   `ResetTick`'s jitter is keyed by `census::place_id` of its place on both sides (`puzzle::tick_id`;
   vanilla logs id 0 for every one, generator-borne too, and the census skips its owner inference
-  for `PuzzleReset` lines). Toasts
-  aren't visible (no connection); the repro (data/repro/puzzle-radiation.txt) shows vanilla's
-  one toast, and windows don't tick.
+  for `PuzzleReset` lines). Toasts aren't visible (no connection); the repro
+  (data/repro/puzzle-radiation.txt) shows vanilla's one toast, and windows don't tick.
 - `CardReader.ServerCardSwiped`: powered, ≤ 1 m 2D, not busy/on; swipe effect, then GrantCard (card
   level = `ItemModKeycard.accessLevel`, 1 condition) or FailCard 0.5 s later; effects at `audioPos`.
 - Repro: data/repro/keycard.txt (fuse, switch, swipe, `debug.puzzlereset 10`); regress
-  `events28-keycard` 0/26.
+  `events28-keycard`.
 
 ## Deep sea (`deep_sea*.rs`)
 
@@ -232,10 +210,9 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
   its `IsBuilt` (`Invoke(LateSpawn, 10)`, then every 5 s), elsewhere `FindNavmeshAtPosition`'s.
   Without live navigation (`rsf.npc.live`) an island's is ready at once. 26139947's islands
   carry no NPCs (no NPCSpawner, dwellings spawn none): the deep sea's NPCs are the ghost ships'
-  `ScientistNPC2` (Scientist2FSM, unported), on a `buildOnEnable`/`canMove` navmesh built
+  `ScientistNPC2` (AI.md § Scientist2), on a `buildOnEnable`/`canMove` navmesh built
   synchronously at spawn (AI.md § Independent navmeshes). `RSF_DEEPSEA_NAV=1` runs the cycle
-  check with live navigation (33975/33975 on deepsea3, all 24 ghost scientists spawned and paired;
-  no vanilla tile record to compare).
+  check with live navigation (no vanilla tile record to compare).
 - Open (`deep_sea_life.rs`): entrance portal Open, exit portal, billboards (census
   `SpawnDeepSeaBillboards`), the ghost ship crate (`SpawnGhostShipHackableCrate`), Open, the
   open ServerTick (`TimeToWipe`, wipe steps' alarm effects, `Reserved1` and the wipe volume's
@@ -251,8 +228,8 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
   1 s, no heights baked) blits its `BakedShoreVectors` heights (truth deepseaheights.json) keeping
   the higher short. The nav tile builder samples it for tiles centred inside the bounds
   (`CreateSampler(deepSea)`); the manager's InitShared walls and y −50 floor cube are colliders and
-  nav sources. Island tiles: 3577/4117 byte-identical to vanilla's v1 geo dumps (out/ev41), the
-  rest ulp-level except ghost-ship door bits (TODO). `GetHeight`/`GetNormal(Vector3)` inside the
+  nav sources. Island tiles vs vanilla's v1 geo dumps (out/ev41): byte-identical or ulp-level,
+  except ghost-ship door bits (TODO). `GetHeight`/`GetNormal(Vector3)` inside the
   bounds sample this layer (`world::HeightMap::height` and rsf-physics `Terrain::height/normal`
   share it: `deep_sea_terrain::publish` is the one writer, rsf_physics::terrain::deep_sea the
   frame); `TerrainWaterMap.GetHeight` there is −50 (the ocean topology still raises the water
@@ -262,7 +239,7 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
   piles) parent each spawn (`SetParent(…, worldPositionStays)`, `children::parenting`): the kill
   list skips them, they die with the ship. A parented NPC's moves keep its local pose
   (`parenting::set_world_pose`) and its parent's group. Vanilla's yields per kind: tap
-  `RSF_DET_SPAWNS` (out/ev39/ds39); gaps in the handover (§ fix-events39).
+  `RSF_DET_SPAWNS` (out/ev39/ds39); open gaps: research/events-handover.md.
   Under lockstep `ServerTick` runs from the start list (the tap's boot phase).
 - Signal computers (`events/excavator_signal.rs`, `ExcavatorSignalComputer`; deepsea.json
   `excavatorSignalComputers`, drop points in prefab space): the islands' `DeepSeaSignalComputer`
@@ -271,25 +248,19 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
   drifts the charge an ulp), `RequestSupplies` (one supply) calls a cargo plane to a drop point
   ± 3 m. The dump's group spawn line adds `<flags> <chargePower>` (captures from out/ev34 on).
   `RequestSupplies` / `StopTransmitting`: data/scenarios/deepsea-supplies.txt (`rsf.set sc
-  chargePower 599.5`, then `rsf.call sc RequestSupplies`), capture out/ev35/supplies1: 46845/46850 (the close's end).
-  ChargeThink and StopTransmitting run on lockstep's handler (`events/lockstep.rs`; det A/B scenario
-  `excavator-timers`: 4/4 adds match).
-  TODO: notification,
+  chargePower 599.5`, then `rsf.call sc RequestSupplies`), capture out/ev35/supplies1 (diffs only
+  at the close's end). ChargeThink and StopTransmitting run on lockstep's handler
+  (`events/lockstep.rs`; det A/B scenario `excavator-timers`). TODO: notification,
   `NetworkTreesScale`, planter boxes, edge radiation volumes, toasts, `ServerRHIBS`.
 - Check `deepsea_cycle_matches_vanilla` (data/scenarios/deepsea-cycle.txt: open, then
   `deepsea.settimetowipe 20` at f4700; capture out/ev32/deepsea3, 7600 frames; the tap dumps every
-  group spawn as `<group>[.<inner>] <point>`): 33932/33937 (the close ends early: boat crews and
-  their corpses/backpacks, research/events-handover.md § fix-events39). An ore field's points stayed wrong
-  (33510) until gatherfarm's census fix for the planters' uncensused draws (`Shared::frame_span`,
-  `queue_draws`): the field's `GetSpawnPoint` draws were shifted, not its colliders.
-  Also exact on out/ev34/deepsea4 (33624/33624) since spawn groups keep CreateEntity's quaternion
-  (`StoredRotation`): its Euler round trip moved a dock dwelling's deck by ulps, so a
-  MetalDetectorSource dropped onto it lost every LOS to the ground and died.
-- Capture gotcha: vanilla's draws depend on the tap build itself. deepsea3 (tap 621de8fa) has a
-  Boar's (Gen2) post-hurt `SampleConnectedPositions` at f3235; a tap whose only change is the
-  signal computer's longer dump line moves it to f3251 (out/ev35 ds6/ds7/ds8: rerun, same install,
-  bisected). Deterministic per tap binary (likely heap layout: allocation-ordered hashes), so
-  neither capture is "more vanilla". Compare captures only from the same tap build.
+  group spawn as `<group>[.<inner>] <point>`): diffs only where the close ends early (boat crews
+  and their corpses/backpacks). Also run on out/ev34/deepsea4. Gotcha: spawn groups keep
+  CreateEntity's quaternion (`StoredRotation`): an Euler round trip moves a dock dwelling's deck by
+  ulps, so a MetalDetectorSource dropped onto it loses every LOS to the ground and dies.
+- Capture gotcha: vanilla's draws depend on the tap build itself (a dump-line-only tap change moved
+  a Boar's post-hurt `SampleConnectedPositions` f3235 → f3251, out/ev35 ds6–8; deterministic per tap
+  binary, likely heap layout). Compare captures only from the same tap build.
 
 ## Excavator (`deployable/excavator/`)
 
@@ -304,38 +275,9 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
   Not modelled: the world notification, `ExcavatorServerEffects`, clan score, achievements, a full
   pile's drop (the item is removed).
 - World check `excavator_matches_vanilla` (data/scenarios/excavator.txt, out/ev37/exc1, the
-  w3500 `RSF_WORLD_*`): engine and arm exact over 74 dumps (fuel time, flags, swing, throttle,
-  pending amounts). Vanilla's `Init` finds no pile on this world (piles stay empty, pending
-  amounts as ours). Remaining diffs: the piles' restored rotation (1 ulp in y and w) and the
-  launch-site AIZ `PuzzleReset` line (BRADLEY.md § Launch site).
-
-## Coverage (vanilla 26139947)
-
-| System | Ours | Check |
-|---|---|---|
-| `event_airdrop` (CargoPlane, SupplyDrop, SupplySignal) | ported; plane Save/Load (disk) | world check 67/67 |
-| `event_helicopter` (PatrolHelicopter) | ported | HELI.md world checks |
-| `event_cargoship` + scientists | ported (Load: `save.rs`); cranes, harbor containers, radiation volume not | 19128/19128 |
-| `event_cargoheli` (CH47) | ported | 6081/6081 |
-| `event_roadbradley` | ported; `WipeTimer` gate never passes (as vanilla here) | BRADLEY.md |
-| `event_f15e` | ported; `WipeTimer` gate never passes (as vanilla here) | 438/438 |
-| `event_halloween` (HalloweenHunt) | ported | regress `events27-halloween` |
-| `event_travellingvendor` | gate only (no ring road on our worlds) | — |
-| `EventScheduleWipeOffset` / `WipeTimer` | no instance on our worlds; cron wipe time missing | RCON `wipetimer.printwipe` |
-| Easter `EggHuntEvent` (no schedule; spawned by hand) | ported with the hunt | unchecked |
-| Oil rig hackable crate | ported | replays |
-| Oil rig CH47 reinforcements (`CH47ReinforcementListener`) | ported (`ch47/reinforce.rs`) | 1552/1552 |
-| Oil rig RHIBs (`ScientistBoatOilrigManager`, BoatAI) | ported | VEHICLES.md |
-| Monument puzzles: `PuzzleReset` | ported (§ Puzzles) with the pre-reset radiation zone (no reset toast: no active reset sets `broadcastResetMessage`) | regress `events28-keycard` 0/26 |
-| Keycard doors (`CardReader`, `FuseBox`) / `PressButton` | ported | repro `keycard.txt` |
-| `NoPlayersIOReset` | missing: only on `traincaboose.entity`/`.static` (its two light switches, 50 m, 180 s; truth spawngroups.json `noPlayersResets`); ours has no caboose | — |
-| Launch site Bradley (`BradleySpawner`) | ported (BRADLEY.md § Launch site); world 3500/12345 in `out/w3500-12345/` | 738/738 |
-| Excavator (`ExcavatorArm`, `DieselEngine`; `ExcavatorSignalComputer`) | ported (§ Excavator) | 366/366 |
-| MLRS | ported | VEHICLES.md § MLRS |
-| Deep sea (`DeepSeaManager`) | open/close cycle and island nav meshes ported (§ Deep sea); `ExcavatorSignalComputer` ported (§ Deep sea); notification, planter boxes missing | 33932/33937 |
-| Dive sites | populations ported | heli main check |
-| XMas refill, `SantaSleigh`, `AdventCalendar` (`xmas.enabled` off) | missing | — |
-| `ConvarTimedPrefabSpawner` (interval 0: off) | missing | — |
+  w3500 `RSF_WORLD_*`): engine and arm exact (fuel time, flags, swing, throttle, pending amounts).
+  Vanilla's `Init` finds no pile on this world. Remaining diffs: the piles' restored rotation (1 ulp
+  in y and w) and the launch-site AIZ `PuzzleReset` line (BRADLEY.md § Launch site).
 
 ## Checks
 
@@ -348,10 +290,10 @@ indicators and the invokes on top; capture with bots (patrons need real connecti
   `SYSTEM=airdrop FRAMES=12000 RSF_DET_RANDLOG=1 tools/locked.sh vanilla sh tools/vectors-run.sh`.
 - Cargo world check (`cargoship_matches_vanilla`): data/scenarios/cargoship.txt (docking test, 2 min
   loot rounds, 5 min event): ship state, crates by local pose and loot, exact; ship NPCs by local
-  pose to 1 cm, flags exact (19128/19128). Capture line in the scenario file (~7 min). Drift on a ship
+  pose to 1 cm, flags exact. Capture line in the scenario file (~7 min). Drift on a ship
   token: add a `<from>-<to>/1 rsf.dumpev` range around it and recapture.
 - F15 world check (`f15_matches_vanilla`, `RSF_F15_WORLD`, default out/ev26/f15a/server.log):
-  data/scenarios/f15.txt (two jets, j1 retired at f1700 and killed): 438/438. Capture line in the
+  data/scenarios/f15.txt (two jets, j1 retired at f1700 and killed). Capture line in the
   scenario file (~3 min).
 - A world check compares only dumps up to its census's end (det-done.json `frames`): past it,
   vanilla's draws are unknown (heli-f3's last wind dumps).

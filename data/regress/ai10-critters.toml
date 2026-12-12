@@ -9,6 +9,7 @@ moderators = [76561190000000000]
 console = false
 live_animals = true
 frame_grid = true
+server = ["+rsf.wolf.live 0"]
 
 [files]
 "probe.jsonl" = "a9a6f6ca43cb22caae3b4acea89fcfa83d24c39c31aebfc6d16520f7a84dd1b1"
@@ -26,6 +27,7 @@ max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 57
+max_state_diffs = 54
 absent = []
 causes = []
+accepted = ["differ 0, state≠ 58 (was 0, 57); unpinned sheep 12685 now runs its own LivestockAnimalFSM (server port) and ends Grazing where vanilla's doesn't, a divergence its old standstill hid; owner fix-livestock [fix-livespawn2] — let through: state≠ 58>57"]

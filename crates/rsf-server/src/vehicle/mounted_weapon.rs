@@ -26,7 +26,7 @@ pub const UPDATE_CLIENT: &str = "MountedWeapon.<ServerInit>b__124_1";
 /// `Snapshot`'s weaver id.
 const SNAPSHOT_VAR: u8 = 0;
 
-/// `_startTime` (sim seconds), `_worldYaw`, `_worldPitch`.
+/// `_startTime` (realtime), `_worldYaw`, `_worldPitch`.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct Aim {
     start: f32,
@@ -54,7 +54,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         return;
     }
     crate::entity::invoke_lockstep::invoke(world, e, Invoke::AttachWeapons, ATTACH_DELAY);
-    let start = world.resource::<crate::sim::SimTime>().seconds();
+    let start = crate::sim::realtime(world);
     let (yaw, pitch) = zero_in_world_angles(world, e);
     world.entity_mut(e).insert(Aim { start, yaw, pitch });
     crate::entity::invoke_lockstep::invoke(world, e, Invoke::MountedWeaponUpdateClient, UPDATE_CLIENT_DELAY);
@@ -88,7 +88,7 @@ fn turret_angle_to_world_angle(world: &World, e: Entity, turret_yaw: f32, turret
     let num = if flip_pitch(world, e).unwrap_or(false) { -1.0 } else { 1.0 };
     let dir = u::rotate(u::euler(rsf_physics::v3(-turret_pitch * num, turret_yaw, 0.0)), u::FORWARD);
     let rot = crate::children::parenting::world_pose(world, e).map_or_else(|| crate::entity::bounds::transform_rotation(world, e), |(_, r)| r);
-    let f = u::rotate(rot, dir).normalize_or_zero();
+    let f = u::normalized_v(u::rotate(rot, dir));
     // Mathf.Atan2/Asin are Math's double fns cast to float
     let yaw = (f.x as f64).atan2(f.z as f64) as f32;
     let pitch = -((f.y as f64).asin() as f32);
@@ -96,12 +96,11 @@ fn turret_angle_to_world_angle(world: &World, e: Entity, turret_yaw: f32, turret
 }
 
 /// port: MountedWeapon.UpdateClient — `Snapshot` = {time since `_startTime`, `_worldYaw`,
-/// `_worldPitch`, force}, sent at once (`SV_SyncVarSend`). Vanilla's time is realtime; ours' the
-/// sim clock.
+/// `_worldPitch`, force}, sent at once (`SV_SyncVarSend`).
 #[crate::probe::hit]
 pub fn update_client(world: &mut World, e: Entity, force: bool) {
     let Some(a) = world.get::<Aim>(e).copied() else { return };
-    let time = world.resource::<crate::sim::SimTime>().seconds() - a.start;
+    let time = crate::sim::realtime(world) - a.start;
     let snap = ServersideMountedWeaponSnapshot { time, pitch: a.pitch, yaw: a.yaw, force };
     let Ok(value) = snap.to_bytes() else { return };
     crate::entity::sync_vars::send_value(world, e, SNAPSHOT_VAR, value);

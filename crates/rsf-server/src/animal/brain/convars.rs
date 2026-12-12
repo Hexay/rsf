@@ -18,7 +18,7 @@ pub struct AiConvars {
     /// `OnNavmeshSaveGateLifted`, wall-clock in vanilla).
     pub navtiles_gate: Option<u64>,
     /// `rsf.navtiles.sync 1`: every rebuild builds and lands at its request (the det run's
-    /// tools/tap `DetMode` forces `synchronous`), not at the frame's end.
+    /// tools/tap `DetMode` forces `synchronous`), not at the frame's end. On under `rsf.lockstep`.
     pub navtiles_sync: bool,
     /// `rsf.rustnative <libRustNative.so>`: the player's install's library (never shipped).
     pub rustnative: Option<PathBuf>,
@@ -32,6 +32,31 @@ pub struct AiConvars {
     pub npcs: Option<PathBuf>,
     /// `rsf.npc.designs <cfg/ai dir>` (default: beside `rsf.rustnative`'s install).
     pub npc_designs: Option<PathBuf>,
+    /// `rsf.livestock <livestock.jsonl>`: the LivestockAnimalFSM prefab records (`ai-prefab-states`).
+    pub livestock: Option<PathBuf>,
+    /// `rsf.livestock.shadow <trace.jsonl>`: run ours' livestock FSM beside the replay's herd
+    /// pins, touching nothing, and trace its state entries against them (`brain::livestock`).
+    /// `rsf.livestock.live` runs it without one, untraced.
+    pub livestock_shadow: Option<PathBuf>,
+    /// `rsf.livestock.navmesh <file>` / `rsf.livestock.native <libRustNative.so>`: the shadow's
+    /// own navmesh (`rsf.navmesh` and `rsf.rustnative` also start other systems).
+    pub livestock_navmesh: Option<PathBuf>,
+    pub livestock_native: Option<PathBuf>,
+    /// `rsf.livestock.navtiles <probe.jsonl>`: a clocked nav capture's tile landings, landed on the
+    /// shadow's navmesh at their recorded `Time.time` (`brain::livestock` navtiles.rs).
+    pub livestock_navtiles: Option<PathBuf>,
+    /// `rsf.livestock.ai <prefabs.jsonl>`: the shadow's own `rsf.ai` prefab data for its senses
+    /// (`rsf.ai` also starts the brains).
+    pub livestock_ai: Option<PathBuf>,
+    /// `rsf.livestock.live 1`: the restored herd's FSMs drive it (pose, flags, sends) and its
+    /// `herd_state`/`herd_flag` pins are dropped (`brain::livestock`).
+    pub livestock_live: bool,
+    /// `rsf.wolf.live 0`: Wolf2 brains get no predator graph and stay pinned. On (the default) they
+    /// run it (with `rsf.ai.live`, their pins dropped). Open inputs: research/ai/gen2fsm.md § Live switch.
+    pub wolf_off: bool,
+    /// `rsf.croc.live 1`: crocodile brains run ours' CrocodileFSM graph, as `rsf.wolf.live` does
+    /// wolves. Off: crocodiles stay pinned. Open inputs: research/ai/gen2fsm.md § Croc.
+    pub croc_live: bool,
 }
 
 impl AiConvars {
@@ -50,6 +75,15 @@ impl AiConvars {
                 | "rsf.npc.live"
                 | "rsf.npcs"
                 | "rsf.npc.designs"
+                | "rsf.livestock"
+                | "rsf.livestock.shadow"
+                | "rsf.livestock.navmesh"
+                | "rsf.livestock.native"
+                | "rsf.livestock.navtiles"
+                | "rsf.livestock.ai"
+                | "rsf.livestock.live"
+                | "rsf.wolf.live"
+                | "rsf.croc.live"
         )
     }
 
@@ -68,6 +102,15 @@ impl AiConvars {
             "rsf.navtiles.gate" => self.navtiles_gate = Some(value.parse().map_err(|e| format!("rsf.navtiles.gate: {e}"))?),
             "rsf.navtiles.sync" => self.navtiles_sync = matches!(value, "1" | "true"),
             "rsf.rustnative" => self.rustnative = path,
+            "rsf.livestock" => self.livestock = path,
+            "rsf.livestock.shadow" => self.livestock_shadow = path,
+            "rsf.livestock.navmesh" => self.livestock_navmesh = path,
+            "rsf.livestock.native" => self.livestock_native = path,
+            "rsf.livestock.navtiles" => self.livestock_navtiles = path,
+            "rsf.livestock.ai" => self.livestock_ai = path,
+            "rsf.livestock.live" => self.livestock_live = matches!(value, "1" | "true"),
+            "rsf.wolf.live" => self.wolf_off = !matches!(value, "1" | "true"),
+            "rsf.croc.live" => self.croc_live = matches!(value, "1" | "true"),
             _ => return Err(format!("not an AI convar: {name}")),
         }
         Ok(())

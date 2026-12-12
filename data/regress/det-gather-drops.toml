@@ -1,0 +1,42 @@
+note = ""
+source = "out/det/batch-20261210/a/gather-drops"
+area = "gather"
+rng_canary = true
+
+[replay]
+from_mark = "start"
+to_mark = "end"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[replay.det]
+frames = 1400
+seed = 1
+dt = 0.03125
+
+[files]
+"det-end.sav" = "1ac1acc7d2e65e992436f2469f7ea6039e232230e596200871ca01d6cea383ad"
+"det-ids.jsonl" = "bc65b577f65a4a4a479af38bcc91d64f1744249dfd731ab02c72d56ff51434f7"
+"det-input.bin" = "47ecba438e5461a129e5cbc2bfcf1dd1a68e4dc09c22d94ac0525b90a518907f"
+"det-invokes.txt" = "bc3b56f746a68ff8346daa73c2fc4f134b7949c27af9c0bbad530cd4b624c312"
+"det-rand.jsonl" = "c6d2e2ddde66b8917bdfd1c160e99657335c89c03772beecc82ce5687542e4da"
+"det-spawns.jsonl" = "494fff472913e7fb0a04fa7dd02da16d20c22afc664cd2b454fe8a05e8bacfe3"
+"det.jsonl" = "c48532ddd259372a35c873317a2d26eb1ea8e777d2db947b9907648911df87b2"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "191cd949258350678abfe97f1fab4f32a780fcf355cac859ca7b3e2867471917"
+"scenario.txt" = "91944a5918277e94c3155351ac19bc88967e5782a229f7b4ae3b551089055912"
+"server.log" = "b01711a0058a711ce0955b657b1d3bbb82eb9296ca0ac0f9b6035a0fc2fa341b"
+"tap.jsonl" = "c1b5f7edf2cb47fb328a0e5cdcb0d8dc9b0df1624724350a83a671e6c42ac6d8"
+"window.navmesh" = "7a828c57dc56fd95120ac0df6532fc46aa5b50c199e701c387bc06980dec349b"
+"world.sav" = "db720f611df6203b6003000da708cf2d2bd6771e3b66520115768d273fb86d5f"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 835
+min_det_prefix = 0
+absent = ["det @ draws: first parting: vanilla frame #, draw # of ## (ours #): vanilla State_PlayRandomAnimation.OnStateEnter / ours -"]
+causes = ["det @ draws: first parting: vanilla frame #, draw # of ## (ours #): vanilla State_Drift.OnStateEnter / ours -"]

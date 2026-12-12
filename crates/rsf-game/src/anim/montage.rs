@@ -1,5 +1,5 @@
 //! Animal montage RPCs, as `NPCAnimController.OnRpcMessage` handles them
-//! (research/il2cpp/animal-animation.md §3): `CL_PlayMontageDelayed` cross-fades layer 0 to
+//! (docs/archive/il2cpp/animal-animation.md §3): `CL_PlayMontageDelayed` cross-fades layer 0 to
 //! the named state after the interpolation delay (a newer one replaces a pending one),
 //! `CL_PlayAdditiveMontage` cross-fades layer 1 at once, `CL_StopMontage` cancels the pending
 //! one and cross-fades to `Locomotion`. Every fade is 0.25 s in fixed time.

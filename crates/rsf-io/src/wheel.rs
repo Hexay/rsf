@@ -3,6 +3,7 @@
 //! host's, made at `ServerInit`.
 
 use crate::base::mark_dirty;
+use rsf_unity::cast::MonoClamp;
 use crate::env::Env;
 use crate::graph::{Io, Send};
 use crate::kind::{self, Kind};
@@ -83,14 +84,35 @@ impl Wheel {
     }
 }
 
+/// port: ElectricWaterWheel.GetWaterInfo — once: in water at `waterSamplePoint`, then its
+/// topology and the flow at `alignWithWaterDirectionAnchor`.
+pub fn get_water_info(io: &mut Io, env: &mut dyn Env, id: u64) {
+    traced(io, "ElectricWaterWheel.GetWaterInfo", Some(id), Vec::new, |io| {
+        if w(io, id).fetched_water_info {
+            return;
+        }
+        let p = w(io, id).sample_position;
+        let in_water = env.water_info_valid(id, p);
+        wm(io, id).is_in_water = in_water;
+        if in_water {
+            let topology = env.topology(p);
+            let flow = env.water_flow_direction(id, "alignWithWaterDirectionAnchor");
+            (wm(io, id).topology, wm(io, id).water_flow_direction) = (topology, flow);
+        }
+        wm(io, id).fetched_water_info = true;
+    })
+}
+
 /// port: ElectricWaterWheel.ServerInit (after the host's `GetWaterInfo`) — speed 1, queued.
 pub fn server_init(io: &mut Io, id: u64) {
+    crate::trace::mark("ElectricWaterWheel.ServerInit");
     wm(io, id).server_water_speed = 1.0;
     io.work.get(Which::Wheel).add(id);
 }
 
 /// port: ElectricWaterWheel.WaterWheelUpdateWorkQueue.RunJob
 pub fn run_job(io: &mut Io, env: &mut dyn Env, id: u64) {
+    crate::trace::mark("ElectricWaterWheel.WaterWheelUpdateWorkQueue.RunJob");
     power_update(io, env, id);
     if w(io, id).is_in_water {
         water_update(io, env, id);
@@ -100,6 +122,7 @@ pub fn run_job(io: &mut Io, env: &mut dyn Env, id: u64) {
 /// port: ElectricWaterWheel.get_waterWheelMountable — `wwm`, resolved from the ref while unset
 /// (or gone); `(AnyMounted(), HasFlag(Reserved11))` of it.
 fn water_wheel_mountable(io: &mut Io, env: &mut dyn Env, id: u64) -> Option<(bool, bool)> {
+    crate::trace::mark("ElectricWaterWheel.get_waterWheelMountable");
     let p = w(io, id);
     if let Some(s) = p.wwm.and_then(|m| env.wheel_mountable(m)) {
         return Some(s);
@@ -124,10 +147,7 @@ fn water_flow_alignment(io: &mut Io, id: u64) -> f32 {
     a
 }
 
-/// `Mathf.Lerp`.
-fn lerp(a: f32, b: f32, t: f32) -> f32 {
-    a + (b - a) * t.clamp(0.0, 1.0)
-}
+pub(crate) use rsf_unity::mathf::lerp_exact as lerp;
 
 /// port: ElectricWaterWheel.PowerUpdate — once a second: a turned wheel eases toward its manual
 /// maximum, an unmounted one in water takes flow × alignment, else it eases to 0.
@@ -145,7 +165,7 @@ pub fn power_update(io: &mut Io, env: &mut dyn Env, id: u64) {
         let (mounted, turning) = water_wheel_mountable(io, env, id).unwrap_or((false, false));
         let num = if mounted && turning {
             let dt = io.clock.delta * p.manual_power_lerp_speed;
-            lerp(cur as f32, p.max_power_generation_from_manual_use as f32, dt).ceil() as i32
+            rsf_unity::mathf::ceil_to_int(lerp(cur as f32, p.max_power_generation_from_manual_use as f32, dt))
         } else if !mounted && p.is_in_water {
             let mut n = water_flow_alignment(io, id).abs() * p.max_power_generation_from_water as f32;
             if !p.is_in_open_water {
@@ -156,9 +176,9 @@ pub fn power_update(io: &mut Io, env: &mut dyn Env, id: u64) {
             } else if !p.in_river() {
                 n = 0.0;
             }
-            n.clamp(0.0, p.max_power_generation_from_water as f32).ceil() as i32
+            rsf_unity::mathf::ceil_to_int(n.mono_clamp(0.0, p.max_power_generation_from_water as f32))
         } else {
-            lerp(cur as f32, 0.0, io.clock.delta * 5.0).floor() as i32
+            rsf_unity::mathf::floor_to_int(lerp(cur as f32, 0.0, io.clock.delta * 5.0))
         };
         let changed = cur != num;
         io.m(id).current_energy = num;
@@ -212,11 +232,7 @@ pub fn ocean_noise_speed(time: f32, position: [f32; 3], ocean_power_scaling: f32
     ((n as f64 - 0.5) * ocean_power_scaling as f64) as f32
 }
 
-/// `Vector3.normalized`.
-pub fn normalized(v: [f32; 3]) -> [f32; 3] {
-    let m = (f64::from(v[0] * v[0] + v[1] * v[1] + v[2] * v[2])).sqrt() as f32;
-    if m > 1e-5 { v.map(|x| x / m) } else { [0.0; 3] }
-}
+pub use rsf_unity::arr::normalized;
 
 /// port: ElectricWaterWheel.GetPassthroughAmount — output 0 carries `currentEnergy`.
 pub fn get_passthrough_amount(io: &mut Io, id: u64, slot: i32) -> i32 {

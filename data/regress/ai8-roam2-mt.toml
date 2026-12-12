@@ -1,0 +1,33 @@
+note = "repro animals.txt (3rd run), tap with sense + mark_target; recapture of ai8-roam2"
+source = "out/botfarm/gen2fsm/r6"
+
+[replay]
+from_mark = "start-3"
+to_mark = "end-3"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+live_animals = true
+frame_grid = true
+server = ["+rsf.wolf.live 0"]
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "373648796589d18606e9e86ee49a74e1874fad132ec32969ec143cff0cefdfb3"
+"tap.jsonl" = "3fc59e6624bdba193c4e7b36514f872d17085edcec24a1f1c640ee61cb0b7428"
+"vanilla.log" = "58b06b52837006ec4c5c7bcf90f81d294e605f7126c3f2a818046ea84d202ed5"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "cf82813c231c889e9c6069a7a799f98dc8d0b7b71b8d004f396fb373569a012b"
+"window.end.sav" = "b68335f8a6875131c11e384b97d436643c4467990159dc4fe4d60130be1832ac"
+"window.navmesh" = "3044cf55fe05d705ad29a63e9952f1a81ba3d5feecde4cea06109dfbf3b9611e"
+"window.sav" = "f06926a2f4dc66ab62a2941f4e358854994d4c268fca6794bd2e282a06234b95"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 21
+absent = ["ConsoleCommand extra rpc client_setjustattacked @ -: -"]
+causes = []

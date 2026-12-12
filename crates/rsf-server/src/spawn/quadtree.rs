@@ -24,8 +24,8 @@ impl ByteQuadtree {
     /// port: ByteQuadtree.UpdateValues — `base` is a square of side `size`, row-major.
     #[crate::probe::hit]
     pub fn new(base: &[u8]) -> Self {
-        let size = (base.len() as f32).sqrt().round() as usize;
-        let levels_n = (size.max(1) as f32).log2().max(0.0).round() as usize + 1;
+        let size = (base.len() as f32).sqrt().round() as usize; // as-ok: a data size
+        let levels_n = (size.max(1) as f32).log2().max(0.0).round() as usize + 1; // as-ok: a data size
         let mut upper: Vec<Vec<u32>> = Vec::with_capacity(levels_n.saturating_sub(1));
         for i in 1..levels_n {
             let side = 1usize << (levels_n - i - 1);
@@ -56,6 +56,8 @@ impl ByteQuadtree {
         self.size
     }
 
+    /// port: ByteQuadtree.get_Root
+    #[crate::probe::hit]
     pub fn root(&self) -> Node {
         Node {
             x: 0,

@@ -11,10 +11,9 @@ use crate::entity::bounds::{eyes_position, rotation_of, scale_of};
 use crate::entity::net_cached::{net_cached, with_query};
 use rustc_hash::FxHashSet;
 use crate::entity::player::Player;
-use crate::entity::{NetworkDirty, Networkable, Transform, guards, rpc};
+use crate::entity::{Networkable, Transform, guards, rpc};
 use crate::net::Outbox;
 use crate::physics::Physics;
-use crate::sim::SimTime;
 use crate::truth::Prefabs;
 use crate::truth::components::TriggerBox;
 
@@ -33,6 +32,12 @@ pub struct CraftLevel {
     bench: Option<Entity>,
     last_sent_bench: u64,
 }
+
+crate::default_fields!(CraftLevel, crate::entity::player::Player {
+    "cachedCraftLevel" => |h| h.cached;
+    "nextCheckTime" => |h| h.next_check;
+    "_cachedWorkbench" => |h| h.bench;
+});
 
 /// The trigger boxes of dumps made before components.json carried `TriggerWorkbench` (read from
 /// the client bundles' prefabs); a `task truth` re-run supersedes them.
@@ -165,7 +170,7 @@ pub fn update_triggers(world: &mut World) {
     }
 }
 
-/// port: BasePlayer.currentCraftLevel — the highest visible bench among the player's triggers,
+/// port: BasePlayer.get_currentCraftLevel — the highest visible bench among the player's triggers,
 /// re-evaluated at most every `Random.Range(0.4, 0.5)` s. No bench upgrades are modelled, so
 /// equal levels keep the first bench (`InstalledUpgradeCount` 0).
 #[crate::probe::hit]
@@ -178,7 +183,7 @@ pub fn current_craft_level(world: &mut World, player: Entity) -> f32 {
         world.entity_mut(player).insert(st);
         return 0.0;
     }
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::sim::realtime(world);
     if st.next_check > now {
         return st.cached;
     }
@@ -220,28 +225,15 @@ pub fn force_update_workbench_flags(world: &mut World, player: Entity) {
     if let Some(mut c) = world.get_mut::<CraftLevel>(player) {
         c.next_check = 0.0;
     }
-    let level = current_craft_level(world, player);
-    let Some(mut p) = world.get_mut::<Player>(player) else {
-        return;
-    };
-    let before = p.flags;
-    for (i, f) in WORKBENCH_FLAGS.iter().enumerate() {
-        p.set(*f, level == (i + 1) as f32);
+    if world.get::<Player>(player).is_some() {
+        crate::emit::live::player::update_workbench_flags(world, player);
     }
-    let (changed, owner) = (p.flags != before, p.owner);
-    if changed {
-        world.entity_mut(player).insert(NetworkDirty);
-    }
-    send_active_workbench_if_changed(world, player, owner);
 }
 
 /// port: BasePlayer.SendActiveWorkbenchIfChanged — `RPC_SetActiveWorkbench(NetworkableId)`.
 #[crate::probe::hit]
-fn send_active_workbench_if_changed(
-    world: &mut World,
-    player: Entity,
-    owner: Option<crate::net::ConnId>,
-) {
+pub(crate) fn send_active_workbench_if_changed(world: &mut World, player: Entity) {
+    let owner = world.get::<Player>(player).and_then(|p| p.owner);
     let bench = cached_bench(world, player)
         .and_then(|b| world.get::<Networkable>(b))
         .map_or(0, |n| n.id.0);

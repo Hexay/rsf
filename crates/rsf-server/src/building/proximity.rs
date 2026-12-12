@@ -58,7 +58,7 @@ fn proximity(c1: &Construction, p1: Pose, c2: &Construction, p2: Pose) -> Proxim
         for &q in &c2.proximities {
             let b = p2.position + rot(p2.rotation, q);
             let d = b - a;
-            let sqr = d.length_squared();
+            let sqr = crate::math::unity::sqr_magnitude(d);
             if sqr < r.sqr {
                 r.hit = true;
                 r.line = (a, b);

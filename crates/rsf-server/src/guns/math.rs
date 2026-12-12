@@ -54,30 +54,22 @@ pub fn sphere_trace(center: PVec3, radius: f32, origin: PVec3, dir: PVec3) -> Op
         return None;
     }
     let oc = origin - center;
-    let b = 2.0 * dir.dot(oc);
-    let c = oc.length_squared() - radius * radius;
-    let disc = b * b - 4.0 * c;
+    let b = 2.0 * crate::math::unity::dot_v(dir, oc);
+    let r = f64::from(radius);
+    let c = (f64::from(crate::math::unity::sqr_magnitude(oc)) - r * r) as f32;
+    let disc = (f64::from(b) * f64::from(b) - 4.0 * f64::from(c)) as f32;
     if disc < 0.0 {
         return None;
     }
-    let root = disc.sqrt();
-    let t = (-b - root) / 2.0;
+    let (nb, root) = (f64::from(-b), f64::from(disc.sqrt()));
+    let t = ((nb - root) / 2.0) as f32;
     if t >= 0.0 {
         return Some(origin + dir * t);
     }
-    ((-b + root) / 2.0 >= 0.0).then_some(origin)
+    ((nb + root) / 2.0 >= 0.0).then_some(origin)
 }
 
-/// port: Vector3.Angle (degrees, Unity's clamped acos of the normalised dot).
-#[crate::probe::hit]
-pub fn angle(a: PVec3, b: PVec3) -> f32 {
-    let denom = (f64::from(a.length_squared()) * f64::from(b.length_squared())).sqrt() as f32;
-    if denom < 1e-15 {
-        return 0.0;
-    }
-    let dot = (a.dot(b) / denom).clamp(-1.0, 1.0);
-    dot.acos().to_degrees()
-}
+pub use crate::math::unity::angle_v as angle;
 
 /// One 1/32 s step of `BasePlayer.SimulateProjectile`'s integrator.
 fn step(position: &mut PVec3, velocity: &mut PVec3, gravity: PVec3, drag: f32, dt: f32) {
@@ -110,7 +102,7 @@ pub fn simulate(
         step(position, velocity, gravity, drag, rest);
         travel_time -= rest;
     }
-    let steps = (travel_time / MOVE_DELTA).floor() as i32;
+    let steps = crate::math::mathf::floor_to_int(travel_time / MOVE_DELTA);
     for _ in 0..steps {
         prev = (*position, *velocity);
         step(position, velocity, gravity, drag, MOVE_DELTA);

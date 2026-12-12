@@ -45,7 +45,7 @@ pub struct Mounted {
 fn root_frame(world: &World, root: Entity) -> (rsf_physics::Vec3, rsf_physics::Quat) {
     let tf = world.get::<Transform>(root).copied().unwrap_or(Transform { position: Vec3::ZERO, rotation: Vec3::ZERO });
     let r = tf.rotation;
-    (tf.position.into(), rsf_physics::math::unity::euler(r.x, r.y, r.z))
+    (tf.position.into(), crate::math::unity::builtins::euler3(r.x, r.y, r.z))
 }
 
 impl Mounted {
@@ -68,11 +68,33 @@ impl Mounted {
 #[derive(Component, Debug, Clone, Copy)]
 pub struct Rider(pub Entity);
 
-fn is_mountable(world: &World, e: Entity) -> bool {
+pub(crate) fn is_mountable(world: &World, e: Entity) -> bool {
     super::prefab(world, e).is_some_and(|i| i.is("BaseMountable"))
 }
 
-/// `BaseMountable.GetMounted` — the player on `seat`.
+/// `GetMounted()` by class.
+pub fn get_mounted(world: &mut World, seat: Entity) -> Option<Entity> {
+    if super::prefab(world, seat).is_some_and(|i| i.is("Ballista")) { ballista_get_mounted(world, seat) } else { mountable_get_mounted(world, seat) }
+}
+
+/// port: BaseMountable.GetMounted — `_mounted` on the server.
+#[crate::probe::hit]
+fn mountable_get_mounted(world: &World, seat: Entity) -> Option<Entity> {
+    mounted_on(world, seat)
+}
+
+/// port: Ballista.GetMounted — `GetDriver()`.
+#[crate::probe::hit]
+fn ballista_get_mounted(world: &mut World, ballista: Entity) -> Option<Entity> {
+    // Gotcha: without mount points GetDriver asks GetMounted again (vanilla overflows the stack);
+    // every truth Ballista has one, only a test fixture's lacks it.
+    if !super::base_vehicle::has_mount_points(world, ballista) {
+        return None;
+    }
+    super::base_vehicle::get_driver(world, ballista)
+}
+
+/// `_mounted`: the player on `seat` (vanilla's field reads; `get_mounted` is the virtual).
 pub fn mounted_on(world: &World, seat: Entity) -> Option<Entity> {
     let p = world.get::<Rider>(seat)?.0;
     world.get::<Mounted>(p).is_some_and(|m| m.seat == seat).then_some(p)
@@ -112,33 +134,34 @@ fn wants_mount(world: &mut World, player: Entity, target: Entity) -> Result<(), 
     if super::dpv::refuses_mount(world, player, target) {
         return Ok(());
     }
-    let seat = match super::vehicle_of(world, target) {
-        Some(v) if !super::engine::car::seats(world, v).is_empty() => {
-            if mounted_on(world, v).is_some() {
-                return Ok(());
-            }
-            if !super::base_vehicle::owner::mount_eligable(world, v, player) {
-                tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: MountEligable");
-                return Ok(());
-            }
-            // port: Catapult.AttemptMount — refused while loaded (`Unused23`).
-            if super::catapult::is_catapult(world, v) && flags::has(world, v, flags::UNUSED23) {
-                tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: catapult loaded");
-                return Ok(());
-            }
-            let chosen = match super::snowmobile::seat(world, v, player) {
-                Some(s) => s,
-                None => super::engine::horse::saddle(world, v).unwrap_or_else(|| ideal_seat(world, v, player)),
-            };
-            match chosen {
-                Some(s) => s,
-                None => {
-                    tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: no free seat");
-                    return Ok(());
-                }
-            }
-        }
-        _ => target,
+    match super::vehicle_of(world, target) {
+        Some(v) if !super::engine::car::seats(world, v).is_empty() => vehicle_attempt_mount(world, player, v),
+        _ => attempt_mount(world, player, target),
+    }
+}
+
+/// BaseVehicle.AttemptMount: the ideal free seat of a vehicle with seats.
+pub(crate) fn vehicle_attempt_mount(world: &mut World, player: Entity, v: Entity) -> Result<(), RpcError> {
+    // `GetMounted() != null`
+    if get_mounted(world, v).is_some() {
+        return Ok(());
+    }
+    if !super::base_vehicle::owner::mount_eligable(world, v, player) {
+        tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: MountEligable");
+        return Ok(());
+    }
+    // port: Catapult.AttemptMount — refused while loaded (`Unused23`).
+    if super::catapult::is_catapult(world, v) && flags::has(world, v, flags::UNUSED23) {
+        tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: catapult loaded");
+        return Ok(());
+    }
+    let chosen = match super::snowmobile::seat(world, v, player) {
+        Some(s) => s,
+        None => super::engine::horse::saddle(world, v).unwrap_or_else(|| ideal_seat(world, v, player)),
+    };
+    let Some(seat) = chosen else {
+        tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: no free seat");
+        return Ok(());
     };
     attempt_mount(world, player, seat)
 }
@@ -230,6 +253,7 @@ pub(crate) fn mount_player_unrouted(world: &mut World, player: Entity, seat: Ent
     super::ballista::on_mounted(world, seat);
     super::engine::on_player_mounted(world, seat);
     super::parachute::player_mounted(world, seat);
+    super::ragdoll::on_player_mounted(world, seat);
     crate::deployable::electric::computer::on_player_mounted(world, seat);
     crate::plugins::action_hooks::mounted(world, seat, player);
     world.entity_mut(seat).insert(NetworkDirty);
@@ -273,14 +297,20 @@ pub(super) fn place(world: &mut World, player: Entity, to: Vec3, sent: bool) {
     crate::entity::player_grid::move_player(world, player);
 }
 
-/// port: BaseMountable.UpdateMountFlags — the seat's `Busy`; the
-/// vehicle's (a car's, not its module's) `InUse`, `Reserved11` (full), `Reserved17` (a driver).
-/// port: BaseVehicle.UpdateMountFlags
+/// port: BaseMountable.UpdateMountFlags — the seat's `Busy`, then its vehicle's (a car's, not its
+/// module's).
 #[crate::probe::hit]
 pub(super) fn update_mount_flags(world: &mut World, seat: Entity) {
     let busy = mounted_on(world, seat).is_some();
     flags::set(world, seat, BUSY, busy);
-    let Some(v) = super::engine::car::car_of(world, seat).filter(|&v| v != seat) else { return };
+    if let Some(v) = super::engine::car::car_of(world, seat).filter(|&v| v != seat) {
+        vehicle_update_mount_flags(world, v);
+    }
+}
+
+/// port: BaseVehicle.UpdateMountFlags — `InUse`, `Reserved11` (full), `Reserved17` (a driver).
+#[crate::probe::hit]
+fn vehicle_update_mount_flags(world: &mut World, v: Entity) {
     let seats = super::engine::car::seats(world, v);
     let n = seats.iter().filter(|&&s| mounted_on(world, s).is_some()).count();
     let driver = super::engine::car::has_driver(world, v);

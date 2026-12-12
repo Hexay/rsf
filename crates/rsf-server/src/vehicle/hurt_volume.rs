@@ -4,7 +4,7 @@
 use bevy_ecs::prelude::*;
 use rsf_physics::{Obb, QueryFilter, Volume};
 
-use super::hurt::speed;
+use super::hurt_tick::speed;
 use super::track::Track;
 use crate::entity::bounds::rotation_of;
 use crate::entity::net_cached::net_cached;
@@ -109,7 +109,8 @@ pub(super) fn occupants(world: &mut World, host: Entity, t: &HurtTrigger) -> Vec
     let mut refs = Vec::new();
     phys.world.trigger_overlap(&Volume::Box(b), &QueryFilter::mask(t.interest_layers), &mut refs);
     let mut owners: Vec<u64> = refs.into_iter().filter_map(|r| phys.world.describe(r).map(|(_, o)| o)).collect();
-    // Same-step enters in net id order: PhysX's pair order is not ported.
+    // Same-step enters in net id order: PhysX's pair order is not ported. Untested: vanilla's
+    // TriggerBase.OnEntityEnter probes don't name the trigger, so no corpus pair isolates one.
     owners.sort_unstable();
     owners.dedup();
     let index = &world.resource::<NetIndex>().0;

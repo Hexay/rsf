@@ -7,6 +7,7 @@ pub mod convars;
 pub mod defs;
 pub mod fixture;
 pub mod links;
+pub mod entity_link_port;
 pub mod queue;
 pub mod socket;
 
@@ -70,12 +71,14 @@ fn load(s: &mut Stability, saved: &ProtoStability) {
 
 /// port: SaveRestore.InitializeEntityLinks — after a save loaded,
 /// every socketed entity relinks and every stability entity builds its supports, in net id order.
+/// `only`: just these entities (records loaded into a running world, `persist::load::spawn_records`).
 /// port: SaveRestore.InitializeEntitySupports
 #[crate::probe::hit]
-pub fn init_restored(world: &mut World) {
+pub fn init_restored(world: &mut World, only: Option<&[Entity]>) {
     let mut es: Vec<(u64, Entity)> = world
         .query_filtered::<(Entity, &Networkable), With<Links>>()
         .iter(world)
+        .filter(|(e, _)| only.is_none_or(|o| o.contains(e)))
         .map(|(e, n)| (n.id.0, e))
         .collect();
     es.sort_unstable();

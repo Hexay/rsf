@@ -30,7 +30,7 @@ pub fn spawn_point(world: &mut World) -> Option<(Vec3, f32)> {
 /// port: SpawnHandler.GetSpawnPointStandard
 fn standard(world: &mut World, s: &Spawner) -> Option<(Vec3, f32)> {
     let phys = world.resource::<Physics>().clone();
-    let env = Env { phys: &phys, layers: &s.layers };
+    let env = Env { phys: &phys, layers: &s.layers, live: None };
     let settings = &s.handler.settings;
     let filter = (&settings.character_spawn, settings.character_spawn_cutoff);
     let world = RefCell::new(world);

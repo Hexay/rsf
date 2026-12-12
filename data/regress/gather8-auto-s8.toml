@@ -1,0 +1,128 @@
+note = "fix-recapture recap1 s8: 3 bots, botfarm auto template (bigmap, fresh boot, probes.auto); tap with gather clock (update_frames_by_user) and sf/stt"
+source = "/srv/agents/work/rustframework/out/botfarm/recap1/s8"
+
+[replay]
+from_mark = "start-8"
+to_mark = "end-8"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "6a980aaf6e70af203862fdf7a1fa4b1cb7f6faaff099c68933dad92cfe418e28"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "ff8fda868a51bb09780a124d024d2f3fc8c32a3638bb7ec138a7f06ccb39fc20"
+"tap.jsonl" = "c1f56a9bdd09c595a71ff75f80191b6ea91c98be6c847fa032e1c23ad1662986"
+"vanilla.log" = "7d91c482a74aa2d73da24a9d3828b234c8762445500eee0943017bbf576fefa7"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "21966616014b136a72c738af3ef1c5a3e3ef79567b91ff808c4d7b9317b017bb"
+"window.end.sav" = "103d4e7dfda91db8a652389b2cdef6ccaed4b2ad02afaebb2bbf3d39f0f9d882"
+"window.navmesh" = "cc9f25f5fd0637b3a4a9d8bb6bd3620040f70dbebe20b8450dc71d45b8936c22"
+"window.sav" = "8de818ec0ff8b859b9df567b3e9b882a23732b699263ea6f877af54858cc991b"
+
+[expect]
+max_differ = 77
+max_unmapped = 3
+max_kicked = 0
+max_unequal_probes = 374
+max_state_diffs = 355
+absent = [
+    "ConsoleCommand missing console chat.add @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab, path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing spawn survey_crater @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc requestjoingesture missing rpc updateditemcontainer @ player: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc server_addmarker missing destroy polarbear @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc server_getscoreevents missing rpc updateditemcontainer @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc startreload extra spawn scrapframe.ioent.small @ pistol_revolver.entity: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast #.# [player #]",
+    "rpc startreload extra spawn scrapframe.ioent.small @ pistol_revolver.entity: AntiHack SpeedHack # (level #), collider (layer, owner) None  part None at None, path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast #.# [player #]",
+    "ConsoleCommand missing spawn survey_crater @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand missing spawn survey_crater @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc requestserveremoji missing spawn survey_crater @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing destroy @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None  part None at None, path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    'ConsoleCommand missing destroy @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    "rpc dodemolish extra destroy woodenshield.entity @ spraylinedecal: -",
+    "ConsoleCommand missing spawn woodenshield.entity @ -: -",
+]
+causes = [
+    "ConsoleCommand extra destroy @ -: -",
+    "ConsoleCommand extra destroy submarineduo.entity @ -: -",
+    "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
+    "ConsoleCommand extra rpc signalfromserverex @ -: -",
+    "ConsoleCommand missing console chat.add @ -: -",
+    "ConsoleCommand missing console chat.add @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None  part None at None, path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy bear @ -: -",
+    "ConsoleCommand missing destroy mace.baseballbat @ -: -",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    'ConsoleCommand missing rpc cl_updatenearest @ -: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
+    "ConsoleCommand missing rpc client_bodyvelocity @ -: -",
+    "ConsoleCommand missing rpc client_bodyvelocity @ -: RPC_WantsMount: IsVisible(#)",
+    "ConsoleCommand missing rpc client_playnote @ -: InstrumentTool.Server_StopNote: IsActiveItem",
+    "ConsoleCommand missing rpc client_setpetprefabid @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: #.# }, max: Vec# { x: #.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: #.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing spawn cowbell.weapon @ -: -",
+    "ConsoleCommand missing spawn tool_camera @ -: -",
+    "ConsoleCommand missing spawn woodbox_deployed @ -: -",
+    "rpc broadcastsignalfromclient missing console echo @ submarineduo.entity: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc clproject missing destroy tool_camera @ pistol_revolver.entity: -",
+    "rpc clproject missing rpc client_bodyvelocity @ pistol_revolver.entity: -",
+    "rpc clproject missing rpc client_bodyvelocity @ pistol_revolver.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc clproject missing rpc signalfromserverex @ pistol_revolver.entity: -",
+    "rpc dodrop missing rpc client_bodyvelocity @ flare.weapon: -",
+    "rpc doimmediatedemolish missing rpc client_bodyvelocity @ electric.seismicsensor.deployed: -",
+    "rpc doplace missing console chat.add @ building_planner.entity: -",
+    "rpc fogimageupdate missing rpc client_bodyvelocity @ -: -",
+    "rpc itemcmd extra destroy door.double.hinged.bardoors @ -: -",
+    "rpc itemcmd missing console chat.add @ -: -",
+    "rpc itemcmd missing destroy mace.baseballbat @ -: -",
+    "rpc itemcmd missing destroy pistol_revolver.entity @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc moveitem missing destroy mace.baseballbat @ -: MoveItem: no item #",
+    "rpc moveitem missing destroy player @ -: -",
+    "rpc moveitem missing destroy tool_camera @ -: -",
+    "rpc moveitem missing rpc client_bodyvelocity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc moveitem missing rpc client_bodyvelocity @ -: SERVER_ReloadStart: attribute guard",
+    "rpc onprojectileattack missing rpc client_bodyvelocity @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "rpc performancereport missing rpc client_clearteam @ -: -",
+    "rpc playerattack missing effect generic1 @ player: -",
+    "rpc reload extra destroy @ pistol_revolver.entity: -",
+    "rpc reload missing rpc client_bodyvelocity @ homing_missile_launcher.entity: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
+    "rpc reload missing rpc client_bodyvelocity @ pistol_revolver.entity: -",
+    "rpc reload missing update @ pistol_revolver.entity: -",
+    "rpc requestjoingesture missing rpc updateditemcontainer @ player: AntiHack SpeedHack # (level #), collider (layer, owner) None  part None at None, path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc requestrespawninformation missing rpc client_bodyvelocity @ -: -",
+    "rpc rpc_changecode missing spawn cowbell.weapon @ lock.code: -",
+    "rpc rpc_pickupstart missing destroy cowbell.weapon @ 1module_rear_seats: -",
+    "rpc rpc_pickupstart missing rpc client_bodyvelocity @ electric.seismicsensor.deployed: -",
+    "rpc rpc_reqforceswapseat missing rpc client_bodyvelocity @ -: -",
+    "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc server_addmarker missing destroy polarbear @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: #.# }, max: Vec# { x: #.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc server_getscoreevents missing rpc updateditemcontainer @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: #.# }, max: Vec# { x: #.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc server_playnote missing rpc client_playnote @ cowbell.weapon: InstrumentTool.Server_PlayNote: IsActiveItem",
+    "rpc server_reloadstart missing console chat.add @ ballistagun.static.entity: MoveItem: no item #",
+    "rpc server_stopnote missing destroy bear @ cowbell.weapon: InstrumentTool.Server_StopNote: IsActiveItem",
+    "rpc serverfractionalreloadinsert missing rpc client_bodyvelocity @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+    "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
+    "rpc startreload missing rpc client_bodyvelocity @ pistol_revolver.entity: -",
+    "rpc startreload missing rpc updateditemcontainer @ pistol_revolver.entity: -",
+    "rpc sv_launch missing rpc client_bodyvelocity @ homing_missile_launcher.entity: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
+    "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc sv_requestfile missing rpc client_bodyvelocity @ homing_missile_launcher.entity: -",
+    "rpc sv_requestfile missing update @ cowbell.weapon: -",
+    "rpc sv_requestfile missing update @ tool_camera: -",
+    "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc switchammoto missing rpc client_bodyvelocity @ homing_missile_launcher.entity: -",
+    "rpc togglefiremode missing rpc client_bodyvelocity @ homing_missile_launcher.entity: -",
+    "rpc trycreateteam missing rpc client_receiveteaminfo @ relationship_manager: -",
+    "rpc trylock extra destroy pistol_revolver.entity @ lock.code: -",
+    "rpc trylock missing rpc client_stopnote @ lock.code: InstrumentTool.Server_StopNote: IsActiveItem",
+    "rpc updatespectatepositionfromdebugcamera missing rpc client_bodyvelocity @ -: -",
+]
+accepted = ["differ 78, state≠ 387 (was 80, 384); woodenshield 34567 flags/bone: vanilla's pickup equips it to invWear@7 (GetIdealPickupContainer equipOnPickup, unported, item/give.rs TODO) and holsters it; ours puts it in invBelt@5 (A too), where the IsShield filter hides it, so master matched only by lacking the filter; owner fix-queue [fix-shieldvis] — let through: state≠ 387>384"]

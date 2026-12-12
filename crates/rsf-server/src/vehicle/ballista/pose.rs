@@ -76,7 +76,8 @@ pub fn entity_chain(world: &World, e: Entity) -> Vec<Local> {
     let mut at = Some(e);
     while let Some(x) = at.filter(|_| chain.len() < 8) {
         let (pos, rot, parent) = level(world, x);
-        chain.push(transform::local(pos, rot));
+        let held = world.get::<Parented>(x).is_none().then(|| crate::entity::bounds::held_rotation(world, x)).flatten();
+        chain.push(held.map_or_else(|| transform::local(pos, rot), |q| Local { position: pos, rotation: q, scale: Vec3::ONE }));
         at = parent;
     }
     chain.reverse();

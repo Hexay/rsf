@@ -42,13 +42,14 @@ pub(super) struct TriggerBake {
 }
 
 impl TriggerBake {
-    pub fn add(&mut self, sources: &Sources<'_>, raw: RawPart) {
+    /// False when its mesh is broken (the part is dropped).
+    pub fn add(&mut self, sources: &Sources<'_>, raw: RawPart) -> bool {
         let shape = match (raw.shape, raw.mesh) {
             (PartShape::Mesh { convex, .. }, Some(site)) => {
                 let mut cache = MeshCache { index: &mut self.index, meshes: &mut self.set.meshes };
                 let Some(mesh) = cache.get(sources, site) else {
                     self.broken_meshes += 1;
-                    return;
+                    return false;
                 };
                 PartShape::Mesh { mesh, convex }
             }
@@ -56,6 +57,7 @@ impl TriggerBake {
         };
         self.parts.push(Part { layer: raw.layer, exclude_layers: raw.exclude_layers, chain: raw.chain, shape });
         self.raw_destroyers.push(raw.destroyers);
+        true
     }
 
     /// Files the parts added since the last call under prefab `id`; `destroyers` is the prefab's
@@ -80,6 +82,11 @@ impl TriggerBake {
         self.set.parts.insert(id, parts);
     }
 
+    /// The current prefab's trigger count so far: the next one's index.
+    pub fn pending(&self) -> usize {
+        self.parts.len()
+    }
+
     pub fn count(&self) -> usize {
         self.set.parts.values().map(Vec::len).sum()
     }
@@ -93,7 +100,7 @@ impl ColliderLibrary {
         let form = if owner == 0 { place::Form::Static } else { place::Form::Entity };
         for part in self.triggers.parts.get(&id).into_iter().flatten() {
             if let Some(geom) = place::place(&self.triggers.meshes, part, &root, None, form) {
-                out.push(Collider { geom, layer: part.layer, owner });
+                out.push(Collider { geom, layer: part.layer, owner, px: None });
             }
         }
     }

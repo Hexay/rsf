@@ -1,5 +1,6 @@
 //! One life of one session replayed against a fresh rsf-server, real time or lockstep.
 
+pub mod net_prefabs;
 pub mod spawn_ids;
 
 use std::collections::HashSet;
@@ -36,7 +37,7 @@ pub struct LifeCx<'a> {
 fn life_pins(cx: &LifeCx, life: &plan::Life) -> serde_json::Value {
     let LifeCx { plan, names, .. } = *cx;
     let mut world = world::runtime_world(plan, life, cx.saved, names);
-    world::apply_spawn_times(&mut world, cx.spawns, plan, life);
+    world::apply_spawn_records(&mut world, cx.spawns, plan, life);
     let impacts = impacts::impacts(plan, life, names);
     let merges = merges::merges(plan, life, names, &impacts.iter().map(|i| i.uid).collect());
     let npcs = npcs::npcs(plan, life, cx.saved, names);
@@ -50,7 +51,7 @@ fn life_pins(cx: &LifeCx, life: &plan::Life) -> serde_json::Value {
         "consumes": pins::consumes(plan, life, names),
         "launches": pins::launches(plan, life, names),
         "fireballs": fire::fireballs(plan, life, names),
-        "draws": draws::for_life(cx.rand, plan, life),
+        "draws": draws::for_life(cx.rand, plan, life, None),
         "ballista_ticks": crate::aim_ticks::for_life(cx.aim, plan, life),
         "ballista_sends": crate::aim_ticks::sends(cx.aim, plan, life, names),
         "animals": animals::animals(plan, life, names),
@@ -59,6 +60,7 @@ fn life_pins(cx: &LifeCx, life: &plan::Life) -> serde_json::Value {
         "impacts": impacts,
         "item_tracks": crate::item_tracks::item_tracks(plan, life, names, cx.saved),
         "bodies": bodies::bodies(plan, life, names),
+        "thrown_bodies": bodies::thrown(plan, life, names),
         "fixed_grid": bodies::fixed_grid(plan, life, names),
         "game_lag": bodies::game_lag(plan, life, names),
         "inventory_ticks": inventory_ticks,
@@ -72,8 +74,17 @@ fn life_pins(cx: &LifeCx, life: &plan::Life) -> serde_json::Value {
         "npcs": npcs,
     });
     pins["animals"]["eggs"] = serde_json::json!(crate::eggs::eggs(plan, life, names));
+    pins["warm_caches"] = serde_json::json!(crate::warm_caches::warm_caches(plan));
+    let (view, missions) = crate::player_state::player_state(plan);
+    (pins["player_view_angles"], pins["player_missions"]) = (serde_json::json!(view), serde_json::json!(missions));
     let spawned = spawn_ids::spawn_ids(plan, life).into_iter().map(|(_, a, id)| (a, id));
     pins["spawn_ids"] = serde_json::json!(spawned.collect::<Vec<_>>());
+    let mut prefabs = std::collections::BTreeMap::new();
+    net_prefabs::net_prefabs(plan, &mut prefabs);
+    pins["net_prefabs"] = serde_json::json!(prefabs);
+    let rest = crate::rest_pins::of_life(plan, life);
+    pins["at_rest"] = rest["at_rest"].clone();
+    pins["rest_unproven"] = rest["rest_unproven"].clone();
     pins["plant_ticks"] = serde_json::json!(crate::plant_ticks::plant_ticks(plan, plan.session.start + life.finish_loading));
     pins["chicken_ticks"] = serde_json::json!(crate::chicken_ticks::chicken_ticks(plan, plan.session.start + life.finish_loading));
     pins

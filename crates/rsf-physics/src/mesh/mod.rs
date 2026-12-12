@@ -2,6 +2,7 @@
 //! a triangle BVH in that space, and the cooking-time `geomEpsilon`.
 
 pub mod bv4;
+pub mod bv4_map;
 mod ray_capsule;
 mod raycast;
 pub(crate) mod sweep;
@@ -26,6 +27,8 @@ pub struct TriMesh {
     bvh: OnceLock<Bvh>,
     /// PhysX's cooked tree, from the library's `.bv4` sidecar: sweeps visit triangles in its order.
     bv4: OnceLock<bv4::Bv4>,
+    /// Where [`Self::bv4`] parses `bv4` from on first use (a mapped sidecar's entry).
+    bv4_src: OnceLock<bv4_map::Lazy>,
     cooked_bounds: OnceLock<Aabb>,
     local_bounds: Aabb,
     geom_epsilon: f32,
@@ -52,6 +55,7 @@ impl TriMesh {
             triangles,
             bvh: OnceLock::new(),
             bv4: OnceLock::new(),
+            bv4_src: OnceLock::new(),
             cooked_bounds: OnceLock::new(),
             local_bounds,
             geom_epsilon,
@@ -100,14 +104,22 @@ impl TriMesh {
     }
 
     pub fn bv4(&self) -> Option<&bv4::Bv4> {
-        self.bv4.get()
+        match self.bv4_src.get() {
+            Some(src) => Some(self.bv4.get_or_init(|| src.parse())),
+            None => self.bv4.get(),
+        }
     }
 
     /// False when one is already set. Its vertices (cooking keeps only referenced ones) become
     /// the local bounds.
     pub fn set_bv4(&self, tree: bv4::Bv4) -> bool {
         let bounds = Aabb::of_points(tree.vertices.iter().copied());
-        self.bv4.set(tree).is_ok() && self.cooked_bounds.set(bounds).is_ok()
+        self.bv4_src.get().is_none() && self.bv4.set(tree).is_ok() && self.cooked_bounds.set(bounds).is_ok()
+    }
+
+    /// [`Self::set_bv4`] parsed on first use; `bounds` = that tree's vertex bounds.
+    pub fn set_bv4_lazy(&self, src: bv4_map::Lazy, bounds: Aabb) -> bool {
+        self.bv4.get().is_none() && self.bv4_src.set(src).is_ok() && self.cooked_bounds.set(bounds).is_ok()
     }
 
     pub fn memory_bytes(&self) -> usize {

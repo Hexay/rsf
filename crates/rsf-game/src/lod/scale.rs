@@ -1,5 +1,5 @@
 //! The client's LOD quality settings and how they move each component's switch distances
-//! (vanilla's GetLOD overrides, research/il2cpp/lod-distance.md). Rust's own components ignore
+//! (vanilla's GetLOD overrides, docs/archive/il2cpp/lod-distance.md). Rust's own components ignore
 //! `graphics.lodbias`; only Unity LODGroups use it.
 
 use crate::prefab::Scaling;

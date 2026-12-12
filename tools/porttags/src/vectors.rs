@@ -1,4 +1,4 @@
-//! The port harness in the gate (research/port-harness-design.md § 6; docs/net/REPLAY.md §
+//! The port harness in the gate (research/port-harness-design.md § 6; docs/net/replay/REGRESS.md §
 //! Selective gate). Decision 1: `select --vectors` skips regress when every changed fn passes its
 //! vectors. Decision 2: `lint` fails a new rsf-server port fn vanilla calls (census) without
 //! vectors, unless a commit since the base carries `Vector-Skip: <Type.Method>: <why>`.
@@ -21,8 +21,13 @@ const TRAILER: &str = "Vector-Skip:";
 pub fn all_pass(status: &str, tags: &BTreeSet<String>) -> Result<bool, String> {
     let text = std::fs::read_to_string(status).map_err(|e| format!("{status}: {e}"))?;
     let v: Value = serde_json::from_str(&text).map_err(|e| format!("{status}: {e}"))?;
-    let n = |c: &Value, k: &str| c.get(k).and_then(Value::as_u64).unwrap_or(0) as usize;
-    Ok(tags.iter().all(|t| v.get(t).is_some_and(|c| n(c, "pass") >= MIN_PASS && n(c, "fail") == 0 && n(c, "skip") == 0)))
+    Ok(tags.iter().all(|t| v.get(t).is_some_and(passes)))
+}
+
+/// A status entry with [`MIN_PASS`] passes and no fail or skip.
+pub fn passes(c: &Value) -> bool {
+    let n = |k: &str| c.get(k).and_then(Value::as_u64).unwrap_or(0) as usize;
+    n("pass") >= MIN_PASS && n("fail") == 0 && n("fail_unmodelled") == 0 && n("skip") == 0
 }
 
 /// Decision 2 over the working tree against merge-base(`base`, HEAD); `tags` = every rsf-server
@@ -76,6 +81,8 @@ pub struct Called {
     pub calls: u64,
     /// The census' systems (data/systems.toml); empty when none claims it.
     pub systems: BTreeSet<String>,
+    /// The census keys (`Type::Method(params)`): one per overload vanilla called.
+    pub keys: BTreeSet<String>,
 }
 
 /// Census name → calls and systems, over every `out/census/<build>.json`.
@@ -94,6 +101,7 @@ pub fn census_methods() -> Result<BTreeMap<String, Called>, String> {
                 let c = out.entry(n.to_owned()).or_default();
                 c.calls += m["Total"].as_u64().unwrap_or(0);
                 c.systems.extend(m["Systems"].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_owned));
+                c.keys.extend(m["Key"].as_str().map(str::to_owned));
             }
         }
     }
@@ -114,7 +122,8 @@ fn vector_fns(dir: &Path) -> BTreeSet<String> {
     out
 }
 
-/// `Vector-Skip: <T.M>: <why>` trailers of the commits since `mb` (a reason is required).
+/// `Vector-Skip: <T.M>[(Params)]: <why>` trailers of the commits since `mb` (a reason is required);
+/// the hint is dropped, as fn tags drop it.
 fn trailers(mb: &str) -> Result<BTreeSet<String>, String> {
     Ok(parse_trailers(&diff::git(&["log", "--format=%B", &format!("{mb}..HEAD")])?))
 }
@@ -124,6 +133,6 @@ pub fn parse_trailers(log: &str) -> BTreeSet<String> {
         .filter_map(|l| l.trim().strip_prefix(TRAILER))
         .filter_map(|r| r.split_once(':'))
         .filter(|(_, why)| !why.trim().is_empty())
-        .map(|(t, _)| t.trim().to_owned())
+        .map(|(t, _)| crate::tagline::name(t.trim()).to_owned())
         .collect()
 }

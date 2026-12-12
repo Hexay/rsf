@@ -3,15 +3,15 @@
 //! putting items into a sleeper.
 
 use bevy_ecs::prelude::*;
-use rsf_proto::generated::protobuf::ItemContainer as ProtoContainer;
+use crate::math::cast::MonoClamp;
 
 use crate::entity::inventory::{PlayerInventory, server_update};
 use crate::entity::player::{Player, flags};
 use crate::item::Item;
 use crate::item::give::SplitAnswer;
 use crate::item::moves::{BELT, MAIN, MoveOpts, Moving, WEAR};
-use crate::item::save::save_container;
 use crate::loot::panel::{clear, mark_dirty};
+use crate::loot::player_loot::{LootRef, add_container};
 use crate::loot::pickup::can_interact;
 use crate::truth::ItemDefinitions;
 
@@ -38,15 +38,6 @@ fn can_be_looted_vanilla(world: &World, target: Entity, looter: Entity) -> bool 
         })
 }
 
-/// The containers `RPC_LootPlayer` adds, in its order: main, wear, belt.
-pub fn containers(world: &World, target: Entity) -> Vec<ProtoContainer> {
-    world
-        .get::<PlayerInventory>(target)
-        .filter(|_| world.get::<Player>(target).is_some())
-        .map(|inv| [MAIN, WEAR, BELT].map(|i| save_container(&inv.containers.0[i])).to_vec())
-        .unwrap_or_default()
-}
-
 /// port: BasePlayer.RPC_LootPlayer (guard IsVisible(3)) — `StartLootingEntity`, the three
 /// containers, `SendImmediate`, `RPC_OpenLootPanel("player_corpse")`. `false`: not a player.
 #[crate::probe::hit]
@@ -63,8 +54,12 @@ pub fn rpc_loot_player(world: &mut World, looter: Entity, target: Entity) -> boo
     clear(world, looter);
     crate::notify::contacts_rpc::on_start_being_looted(world, looter, target);
     crate::loot::panel::start_looting(world, looter, target);
+    for i in [MAIN, WEAR, BELT] {
+        add_container(world, looter, LootRef::Player(target, i));
+    }
     crate::plugins::world_hooks::loot_player(world, target, looter);
     crate::loot::panel::send_update(world, looter);
+    crate::entity::loot_rads::radioactive_loot_check(world, looter);
     crate::loot::panel::open_panel(world, looter, "player_corpse");
     true
 }
@@ -83,7 +78,7 @@ pub fn move_from(world: &mut World, looter: Entity, src: Entity, uid: u64, conta
     if slot < -1 {
         return true;
     }
-    let take = if amount <= 0 { item.amount } else { amount.clamp(1, item.amount) };
+    let take = if amount <= 0 { item.amount } else { amount.mono_clamp(1, item.amount) };
     let (had, answer) = (item.amount, crate::plugins::stack_hooks::item_split(world, src, &item, take));
     if take < item.amount {
         // Item.SplitItem: the part taken is a new item.

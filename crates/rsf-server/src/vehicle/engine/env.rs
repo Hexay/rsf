@@ -14,9 +14,32 @@ use crate::entity::Networkable;
 pub struct WorldEnv<'w> {
     pub world: &'w mut World,
     pub e: Entity,
+    /// The containers `InventoryEnv::create_container` made, by id (index); the caller takes them.
+    pub containers: Vec<crate::item::ItemContainer>,
+    /// The `+rsf.trace` records of the `traced` ports in flight (`trace_enter`).
+    traced: Vec<Option<crate::probe::Call>>,
+}
+
+impl<'w> WorldEnv<'w> {
+    pub fn new(world: &'w mut World, e: Entity) -> Self {
+        Self { world, e, containers: Vec::new(), traced: Vec::new() }
+    }
 }
 
 impl Env for WorldEnv<'_> {
+    fn trace_enter(&mut self, f: &str, ent: Option<u64>, args: &[(&'static str, serde_json::Value)]) {
+        let call = crate::probe::open_bridged(f, |s| {
+            s.ent = ent;
+            s.v.extend(args.iter().map(|(k, v)| (*k, crate::probe::V::Json(v.clone()))));
+        });
+        self.traced.push(call);
+    }
+
+    fn trace_exit(&mut self, ret: Option<serde_json::Value>) {
+        let call = self.traced.pop().flatten();
+        crate::probe::exit(call, || ret.map(crate::probe::V::Json));
+    }
+
     fn time(&self) -> f32 {
         crate::determinism::start::time(self.world)
     }
@@ -31,6 +54,10 @@ impl Env for WorldEnv<'_> {
 
     fn random_range_at(&mut self, site: &'static str, min: f32, max: f32) -> f32 {
         crate::rand::range(self.world, site, min, max)
+    }
+
+    fn random_end_call(&mut self, site: &'static str) {
+        crate::rand::end_call(self.world, site);
     }
 
     fn ground_material(&mut self, _ent: u64) -> Option<(String, bool)> {
@@ -102,7 +129,7 @@ impl Env for WorldEnv<'_> {
     }
 
     fn pinned_track_speed(&mut self, _ent: u64) -> Option<f32> {
-        Some(super::dump::pinned_depth(self.world, self.e).unwrap_or_else(|| crate::vehicle::hurt::speed(self.world, self.e)))
+        Some(super::dump::pinned_depth(self.world, self.e).unwrap_or_else(|| crate::vehicle::hurt_tick::speed(self.world, self.e)))
     }
 
     fn any_players_on_train(&mut self, ent: u64) -> bool {
@@ -127,7 +154,7 @@ impl Env for WorldEnv<'_> {
     }
 
     fn speed(&mut self, _ent: u64) -> f32 {
-        super::dump::pinned_speed(self.world, self.e).unwrap_or_else(|| crate::vehicle::hurt::speed(self.world, self.e))
+        super::dump::pinned_speed(self.world, self.e).unwrap_or_else(|| crate::vehicle::hurt_tick::speed(self.world, self.e))
     }
 
     fn engine_hook(&mut self, hook: rsf_vehicle::engine::EngineHook, _ent: u64, player: Option<u64>) -> bool {
@@ -169,8 +196,16 @@ impl Env for WorldEnv<'_> {
     }
 
     /// The world check's pinned `Reserved7` (velocity is physics); else as it is.
+    /// The pinned `Reserved7`; else a simulated actor's `IsSleeping() && !AnyMounted()`.
     fn stationary(&mut self, _ent: u64) -> Option<bool> {
-        super::dump::pinned_flags(self.world, self.e).map(|f| f & flags::RESERVED7 != 0)
+        if let Some(f) = super::dump::pinned_flags(self.world, self.e) {
+            return Some(f & flags::RESERVED7 != 0);
+        }
+        #[cfg(feature = "physx")]
+        if let Some(st) = crate::item_physics::physx::cars::state(self.world, self.e) {
+            return Some(st.sleeping == 1 && !crate::vehicle::mountable_port::is_mounted(self.world, self.e));
+        }
+        None
     }
 
     fn balloon_state(&mut self, _ent: u64) -> Option<(bool, bool)> {
@@ -179,7 +214,11 @@ impl Env for WorldEnv<'_> {
     }
 
     fn any_mounted(&mut self, _ent: u64) -> bool {
-        crate::vehicle::base_vehicle::any_mounted(self.world, self.e)
+        crate::vehicle::mountable_port::is_mounted(self.world, self.e)
+    }
+
+    fn dismount_all_players(&mut self, _ent: u64) {
+        crate::vehicle::boat_load::dismount_all_players(self.world, self.e);
     }
 
     /// The world check's pinned `Reserved6` (a DPV's `IsSleeping() && !AnyMounted()`); else as it is.

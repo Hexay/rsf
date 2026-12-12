@@ -1,7 +1,8 @@
-//! Coverage of the `traced` port fns, for the server's selective gate (docs/net/REPLAY.md
+//! Coverage of the `traced` port fns, for the server's selective gate (docs/net/replay/REGRESS.md
 //! § Selective gate): on when the process runs with `RSF_COVERAGE` set, a bit per name in
 //! [`crate::trace::names`], set on its first call.
 
+use std::cell::Cell;
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -25,14 +26,25 @@ fn table() -> Option<&'static Table> {
         .as_ref()
 }
 
+thread_local! {
+    /// Names already hit, direct-mapped by `f`'s address (a slot is checked by content, so any
+    /// `&str` is safe): spares the table's binary search on the hot repeat calls.
+    static SEEN: [Cell<Option<&'static str>>; 256] = const { [const { Cell::new(None) }; 256] };
+}
+
 /// `f` was called (a name outside the table, e.g. a splash target's, is not tracked).
 #[inline]
 pub fn hit(f: &str) {
     let Some(t) = table() else { return };
-    if let Ok(i) = t.names.binary_search(&f)
-        && !t.bits[i].load(Ordering::Relaxed)
-    {
-        t.bits[i].store(true, Ordering::Relaxed);
+    let slot = (f.as_ptr() as usize >> 3 ^ f.len()) & 255;
+    if SEEN.with(|s| s[slot].get() == Some(f)) {
+        return;
+    }
+    if let Ok(i) = t.names.binary_search(&f) {
+        if !t.bits[i].load(Ordering::Relaxed) {
+            t.bits[i].store(true, Ordering::Relaxed);
+        }
+        SEEN.with(|s| s[slot].set(Some(t.names[i])));
     }
 }
 

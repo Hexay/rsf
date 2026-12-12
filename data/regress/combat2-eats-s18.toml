@@ -22,11 +22,11 @@ console = false
 "window.sav" = "68327386beff72d6efad8e4c4ff6d02bf216ee61e57d16ffe075d0b587da431e"
 
 [expect]
-max_differ = 39
+max_differ = 33
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 453
+max_state_diffs = 411
 absent = [
     "ConsoleCommand missing rpc client_addnewdeathmarker @ -: -",
     "ConsoleCommand missing rpc client_addnewdeathmarker @ -: AntiHack ProjectileHack: Missing ID (#)",
@@ -264,16 +264,21 @@ absent = [
     "rpc setshellfuselength extra destroy panther @ unknown: -",
     "ConsoleCommand extra destroy @ -: MoveItem: no container #",
     'rpc doplace extra console gametip.showtoast_translated @ building_planner.entity: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))',
+    "rpc server_clearmapmarkers extra rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/boat building platform/boatbuildingstation.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra destroy ptz_cctv_deployed @ -: -",
+    "rpc requestanimalstats missing update @ lamb: -",
+    "rpc rpc_lead missing update @ lamb: ClanManager.Server_CreateClan: CallsPerSecond(#)",
+    "rpc rpc_pickupstart missing update @ lamb: -",
+    "rpc sv_requestfile missing update @ lamb: RPC_WantsPush: refused",
+    "ConsoleCommand missing destroy boar.corpse @ -: -",
 ]
 causes = [
-    "ConsoleCommand extra destroy ptz_cctv_deployed @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: RPC_WantsPush: refused",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: MoveItem: no container #",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: SV_Drink refused at Vec# { x: -#.#, y: #.#, z: -#.# } (player at Vec# { x: -#.#, y: #.#, z: -#.# })",
     "ConsoleCommand missing destroy @ -: -",
-    "ConsoleCommand missing destroy boar.corpse @ -: -",
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc rpc_playnpcattackimpactsound @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
@@ -287,20 +292,16 @@ causes = [
     "rpc moveitem extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc onprojectilericochet missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc playerattack missing rpc rpc_playnpcattackimpactsound @ player: player hurt: # type # health # [player #]",
-    "rpc requestanimalstats missing update @ lamb: -",
     "rpc rpc_assist missing update @ player: -",
-    "rpc rpc_lead missing update @ lamb: ClanManager.Server_CreateClan: CallsPerSecond(#)",
-    "rpc rpc_pickupstart missing update @ lamb: -",
     "rpc rpc_requestclear extra rpc updateditemcontainer @ pipetool.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "rpc server_clearmapmarkers extra rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/boat building platform/boatbuildingstation.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc server_clearmapmarkers extra rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/boat building platform/boatbuildingstation.deployed.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: -#.# }, max: Vec# { x: -#.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: ClanManager.Server_CreateClan: CallsPerSecond(#)",
     "rpc server_getlogs missing rpc client_receiveclanlogs @ clan_manager: -",
     "rpc server_invite missing rpc rpc_playnpcattackimpactsound @ clan_manager: -",
     "rpc server_receivemugshot missing rpc rpc_playnpcattackimpactsound @ relationship_manager: -",
-    "rpc sv_requestfile missing update @ lamb: RPC_WantsPush: refused",
 ]
 accepted = [
     "uids: id shift moves client_setjustattacked between adjacent playerattack/pickup actions (+2 differ), 1 cause gone — let through: differ 109>107",

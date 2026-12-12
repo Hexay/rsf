@@ -36,6 +36,15 @@ pub struct NpcPin {
     pub rpcs: Vec<RpcPin>,
     #[serde(default)]
     pub snaps: Vec<SnapPin>,
+    /// A child's first vanilla send, when later than its parent's: limited till then.
+    #[serde(default)]
+    pub first: Option<f64>,
+    /// That send's frame (`Time.time`).
+    #[serde(default)]
+    pub first_tt: Option<f32>,
+    /// From each time on, whether its group slot is ahead of its parent's (`npc::AheadOfParent`).
+    #[serde(default)]
+    pub ahead: Vec<(f64, bool)>,
 }
 
 /// A grenade an NPC's AI threw (`ThrownWeapon.ServerThrow`): spawned at vanilla's pose with

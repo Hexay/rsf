@@ -37,9 +37,7 @@ impl Default for GridConvars {
     }
 }
 
-fn lerp(a: f32, b: f32, t: f32) -> f32 {
-    a + (b - a) * t.clamp(0.0, 1.0)
-}
+use rsf_unity::mathf::{inverse_lerp_exact, lerp_exact as lerp};
 
 /// port: PowergridStageConfig.GetStageForFuseCount — the last stage whose `requiredFuses` the
 /// count reaches (stages are 1-based).
@@ -49,6 +47,7 @@ pub fn stage_for_fuse_count(required: &[i32], fuses: i32) -> i32 {
 
 /// port: PowergridManager.Server_GetPowerPlantInsertedFuses
 pub fn inserted_fuses(inserted: usize, c: &GridConvars) -> i32 {
+    crate::trace::mark("PowergridManager.Server_GetPowerPlantInsertedFuses");
     (inserted as i32 + c.simulate_fuses).max(0)
 }
 
@@ -67,7 +66,7 @@ pub fn powerline_energy(inserted: usize, sockets: i32, c: &GridConvars) -> i32 {
         return 0;
     }
     let t = if sockets > 1 { ((n - 1) as f32 / (sockets - 1) as f32).clamp(0.0, 1.0) } else { 0.0 };
-    lerp(c.base_output as f32, c.max_output as f32, t) as i32
+    rsf_unity::cast::f32_i32(lerp(c.base_output as f32, c.max_output as f32, t))
 }
 
 /// port: SeedRandom.Wanghash01
@@ -94,8 +93,7 @@ pub fn pop_decay_rate_scale(players: i32, c: &GridConvars) -> f32 {
         return 1.0;
     }
     let (a, b) = (c.low_pop as f32, c.high_pop as f32);
-    // Mathf.InverseLerp
-    let t = if a != b { ((players as f32 - a) / (b - a)).clamp(0.0, 1.0) } else { 0.0 };
+    let t = inverse_lerp_exact(a, b, players as f32);
     lerp(c.low_pop_scale, 1.0, t)
 }
 
@@ -127,6 +125,36 @@ pub fn fuse_condition_loss(max: f32, scale: f32, dt: f32, c: &GridConvars) -> Op
         return None;
     }
     Some(max / c.fuse_lifespan * scale * dt)
+}
+
+/// port: PowergridStageConfig.get_instance — loaded once from
+/// `assets/content/config/powergridstageconfig.asset` (the stages' `requiredFuses`).
+pub fn stage_config_instance<'a>(cache: &'a mut Option<Vec<i32>>, env: &mut dyn crate::env::Env) -> Option<&'a [i32]> {
+    if cache.is_none() {
+        *cache = env.powergrid_stage_config();
+    }
+    cache.as_deref()
+}
+
+/// PowergridManager's `spawnedPowergridAccessPoints` (a ListHashSet) and `noOfAccessPoints`.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct AccessPoints {
+    pub spawned: crate::workq::WorkQueue,
+    pub count: i32,
+}
+
+/// port: PowergridManager.Server_AddPowergridAccessPoint — the count rises even for a repeat.
+/// port: PowergridIOAccessPoint.ServerInit — after the base's.
+pub fn add_access_point(a: &mut AccessPoints, id: u64) {
+    a.spawned.add(id);
+    a.count += 1;
+}
+
+/// port: PowergridManager.Server_RemovePowergridAccessPoint
+/// port: PowergridIOAccessPoint.DoServerDestroy — after the base's.
+pub fn remove_access_point(a: &mut AccessPoints, id: u64) {
+    a.spawned.remove(id);
+    a.count -= 1;
 }
 
 #[cfg(test)]

@@ -13,7 +13,7 @@ pub mod templates;
 use bevy_ecs::prelude::*;
 
 pub use restored::spawn_for_restored;
-pub use spawn::{spawn_for, spawn_for_group, spawns_own};
+pub use spawn::{spawn_for, spawn_for_group, spawn_with_first_update, spawns_own};
 pub use templates::ChildTemplates;
 
 use crate::entity::saved::{LimitNetworking, Restored};
@@ -43,6 +43,19 @@ pub fn has_marker_template(world: &World, e: Entity) -> bool {
 /// `GetParentEntity`: a template child's parent, or a restored child's (its record's `parent`).
 pub fn parent_of(world: &World, e: Entity) -> Option<Entity> {
     parent_from(world.get_resource::<NetIndex>(), (world.get(e), world.get(e), world.get(e)))
+}
+
+/// [`parent_of`] with the bone it attached to (0 = the parent's root).
+pub fn parent_bone_of(world: &World, e: Entity) -> Option<(Entity, u32)> {
+    let index = world.get_resource::<NetIndex>();
+    let bone = if let Some(c) = world.get::<crate::base::slots::Child>(e) {
+        c.bone
+    } else if let Some(p) = world.get::<crate::weapons::world_object::Parented>(e) {
+        p.bone
+    } else {
+        world.get::<Restored>(e)?.0.parent.as_deref()?.bone
+    };
+    Some((parent_from(index, (world.get(e), world.get(e), world.get(e)))?, bone))
 }
 
 /// port: BaseEntityEx.HasEntityInParents — `ent` itself or an ancestor (a player's: its
@@ -81,6 +94,26 @@ pub fn parented_children(world: &mut World, parent: Entity) -> Vec<Entity> {
     v.sort_unstable();
     v.dedup();
     v.into_iter().map(|(_, e)| e).collect()
+}
+
+/// Every entity some entity's [`parent_of`] points to ([`parented_children`] inverted, all at once).
+pub fn parents(world: &mut World) -> std::collections::HashSet<Entity> {
+    type Linked = Or<(With<crate::base::slots::Child>, With<crate::weapons::world_object::Parented>)>;
+    let links = restored_links(world);
+    crate::entity::net_cached::with_query::<ParentParts, (), _>(world, |q, w| {
+        let index = w.get_resource::<NetIndex>();
+        let restored = links.iter().filter_map(|(uid, kids)| {
+            let p = index?.0.get(&NetId(*uid)).copied()?;
+            kids.iter().any(|&(_, e)| q.get(w, e).is_ok_and(|parts| parent_from(index, parts) == Some(p))).then_some(p)
+        });
+        restored.collect::<std::collections::HashSet<_>>()
+    })
+    .into_iter()
+    .chain(crate::entity::net_cached::with_query::<ParentParts, Linked, _>(world, |q, w| {
+        let index = w.get_resource::<NetIndex>();
+        q.iter(w).filter_map(|p| parent_from(index, p)).collect::<Vec<_>>()
+    }))
+    .collect()
 }
 
 #[derive(PartialEq)]

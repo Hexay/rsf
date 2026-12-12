@@ -74,6 +74,8 @@ fn unported(what: &str) -> ! {
     std::panic::panic_any(format!("{UNPORTED}{what}"))
 }
 
+impl crate::host::Host for VectorEnv {}
+
 impl Env for VectorEnv {
     fn sun(&mut self) -> Option<Sun> {
         Some(self.sun.unwrap_or_else(|| unported("TOD_Sky not recorded")))

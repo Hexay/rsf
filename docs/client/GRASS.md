@@ -63,11 +63,10 @@ up = `normalize(nx, 1, nz)`, X = `normalize(cross(up, (-cos θ, 0, sin θ)))`, Z
 - Albedo = `_BaseColorMap.rgb` times `_BaseColor` gamma-encoded in the shader (`cb0[299].yzw`,
   confirmed by the shader oracle, `out/oracle/FINDINGS.md`); rsf-game multiplies by
   `encode(serialized _BaseColor)` (about 0.37 on ground plants), which matched the captures, in
-  grass and prefab foliage alike (`material::base_color_multiplier`). Unity's documented upload
-  (Color properties linearised; `_BaseColor` is a plain Color, no `[HDR]`/`[Gamma]`; evidence
-  against the calibration: `out/oracle/FINDINGS.md` § Core/Foliage) would give the serialized value
-  (about 0.11): prefab ground plants used that until 2026-10-23 and rendered near black on
-  spawn_square (ΔE 15.9 → 12.6 with the switch). alpha =
+  grass and prefab foliage alike (`material::base_color_multiplier`): `_BaseColor` is HDR-flagged,
+  so it is uploaded unconverted (docs/client/FIDELITY-REFERENCE.md § Colour uploads). A linearised upload
+  would give the serialized value (about 0.11): prefab ground plants used that until 2026-10-23
+  and rendered near black on spawn_square (ΔE 15.9 → 12.6 with the switch). alpha =
   `saturate(map.a * edge)` clipped at `_OpacityMaskClip + 0.001`; edge = view-angle mask
   `saturate(|V·N| * 1.5 * (1 + 2c) - c) * 0.75 + 0.25`, c = `_EdgeMaskContrast`.
 - `_TintEnabled`: albedo and translucency times `lerp(_TintColor1, _TintColor2, h)`,
@@ -102,7 +101,7 @@ up = `normalize(nx, 1, nz)`, X = `normalize(cross(up, (-cos θ, 0, sin θ)))`, Z
 
 ## Not reproduced (assumptions)
 
-- Traced since (research/il2cpp/grass.md): `_quality` = `grass.distance × (0.5 + 0.5 ×
+- Traced since (docs/archive/il2cpp/grass.md): `_quality` = `grass.distance × (0.5 + 0.5 ×
   saturate(grass.quality / 100))` (the user's `client.cfg` → exactly 50 m, so `--grass-distance`
   is `_quality`, not `grass.distance`); vanilla has NO grass LOD: every placement draws mesh0 at
   all distances (ported: mesh1/mesh2 are no longer loaded); the 80-byte
@@ -111,8 +110,7 @@ up = `normalize(nx, 1, nz)`, X = `normalize(cross(up, (-cos θ, 0, sin θ)))`, Z
 - Vanilla's vertex shader also bends and squashes grass by the player displacement texture
   (`grass.displacement`; FoliageDisplacement quads, the player's sits in the nested player model)
   and, past 35 m, by `saturate((d - 35) / 40)` (flat at 75 m: 85.5° bend, height x 0.6): not
-  ported, so grass right at the camera stands where vanilla's is pushed down. The `_BaseColor` upload (serialized vs linearised) is
-  calibrated, not read; see Shading.
+  ported, so grass right at the camera stands where vanilla's is pushed down.
 - Instances also grow on terrain under map prefabs (rock outcrops): vanilla's hole/placement mask
   source is runtime-built and not reproduced.
 - Wind zones and the displacement texture are not read: a fixed gentle sway. Translucency and the

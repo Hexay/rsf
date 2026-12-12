@@ -48,7 +48,7 @@ pub fn spawn(world: &mut World, disk: &ProtoEntity) -> Entity {
         view_angles: Vec3::ZERO,
         transform_yaw: rot.y,
         // port: BasePlayer.ServerInit's `eyes.bodyRotation = transform.rotation` (Load's `Euler(rot)`).
-        body_rotation: rsf_physics::math::unity::euler(rot.x, rot.y, rot.z),
+        body_rotation: crate::math::unity::builtins::euler3(rot.x, rot.y, rot.z),
         model_state: bp.model_state.as_deref().cloned().unwrap_or_default(),
         owner: None,
         ticks: TickStream::default(),
@@ -62,6 +62,9 @@ pub fn spawn(world: &mut World, disk: &ProtoEntity) -> Entity {
         parent: None,
         parent_triggers: Default::default(),
         safe_zones: Default::default(),
+        ladders: Default::default(),
+        underground: Default::default(),
+        loot_rads: Default::default(),
         fall: None,
         grid_cell: Some(crate::entity::player_grid::cell(pos)),
         heavy_landing: false,
@@ -82,8 +85,8 @@ pub fn spawn(world: &mut World, disk: &ProtoEntity) -> Entity {
     e
 }
 
-/// port: BasePlayer.Load (fromDisk) — combat state, inventory, metabolism, life stories and the
-/// crafting queue; then `StartSleeping` (the fall lands), not Connected. A wounded one dies at
+/// port: BasePlayer.Load (fromDisk) — combat state, reputation, inventory, metabolism, life stories
+/// and the crafting queue; then `StartSleeping` (the fall lands), not Connected. A wounded one dies at
 /// the end of the load (`post_load`).
 #[crate::probe::hit]
 pub fn load(world: &mut World, e: Entity, rec: &ProtoEntity) {
@@ -110,6 +113,7 @@ pub fn load(world: &mut World, e: Entity, rec: &ProtoEntity) {
             ..Default::default()
         }),
     };
+    world.entity_mut(e).insert(crate::notify::relationship_port::Reputation { value: bp.reputation, requesting_update: false });
     if let Some(mut p) = world.get_mut::<Player>(e) {
         p.lifestate = lifestate;
         p.health = health;

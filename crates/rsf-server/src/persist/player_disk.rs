@@ -24,24 +24,25 @@ use crate::item::save::{load_item, save_item};
 use crate::truth::ItemDefinitions;
 
 /// A loaded player's `BasePlayer.Load` (fromDisk) timers: `timeUntilLoadingExpires` (a
-/// `RealTimeUntil`) and `mortarCooldown` (a `TimeUntil`), as sim times; saved as what is left of them.
+/// `RealTimeUntil`) and `mortarCooldown` (a `TimeUntil`), as targets on realtime and `Time.time`;
+/// saved as what is left of them.
 #[derive(Component, Debug, Clone, Copy)]
 pub struct LoadedTimers {
     pub loading_until: f32,
     pub mortar_until: f32,
-    /// The saved `loadingTimeout` and the sim time it loaded at (`clocks::save_clock`).
+    /// The saved `loadingTimeout` and the sim time it loaded at (`clocks::save_clock`'s key).
     pub loading_left: f32,
     pub loaded_at: f32,
 }
 
 impl LoadedTimers {
     pub fn of(world: &World, bp: &BasePlayer) -> Self {
-        let now = world.resource::<crate::sim::SimTime>().seconds();
+        let time = crate::determinism::start::time(world);
         Self {
-            loading_until: crate::sim::real_time(world, now) + bp.loading_timeout,
-            mortar_until: now + bp.mortar_cooldown,
+            loading_until: crate::sim::realtime(world) + bp.loading_timeout,
+            mortar_until: time + bp.mortar_cooldown,
             loading_left: bp.loading_timeout,
-            loaded_at: now,
+            loaded_at: world.resource::<crate::sim::SimTime>().seconds(),
         }
     }
 
@@ -55,8 +56,8 @@ impl LoadedTimers {
         let now = save_clock::loading_now(world, id, userid, info.time);
         bp.loading_timeout = target
             .zip(now)
-            .map_or_else(|| self.loading_until - crate::sim::real_time(world, info.time), |(t, n)| t - n);
-        bp.mortar_cooldown = self.mortar_until - info.time;
+            .map_or_else(|| self.loading_until - info.real_time(world), |(t, n)| t - n);
+        bp.mortar_cooldown = self.mortar_until - info.game_time(world);
     }
 }
 
@@ -94,14 +95,13 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     // A player of this run never sets `timeUntilLoadingExpires`: still `default`, 0.
     let id = world.get::<Networkable>(e).map_or(0, |n| n.id.0);
     let rt = save_clock::loading_now(world, id, p.userid, info.time);
-    bp.loading_timeout = -rt.unwrap_or_else(|| crate::sim::real_time(world, info.time));
+    bp.loading_timeout = -rt.unwrap_or_else(|| info.real_time(world));
     if let Some(t) = world.get::<LoadedTimers>(e) {
         t.save(world, (id, p.userid), info, bp);
     }
     // Kept by BasePlayer.Load, not run here; `persistantData` (cached) only while unowned.
     if let Some(l) = loaded {
         bp.respawn_id = respawned.or_else(|| l.respawn_id.clone());
-        bp.reputation = l.reputation;
         bp.current_team = l.current_team;
         bp.paintball_color = l.paintball_color;
         bp.tutorial_allowance = l.tutorial_allowance;
@@ -119,11 +119,9 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
         .get::<CombatState>(e)
         .and_then(|s| s.previous_life.clone())
         .map(Box::new);
-    bp.item_crafter = Some(Box::new(save_crafter(
-        world,
-        world.get::<ItemCrafter>(e),
-        info.time,
-    )));
+    // ItemCrafter.Save reads the live realtime, not cachedTime's
+    let real = save_clock::player_save_realtime(world, id, p.userid, info.time).unwrap_or_else(|| info.real_time(world));
+    bp.item_crafter = Some(Box::new(save_crafter(world, world.get::<ItemCrafter>(e), real)));
 }
 
 /// `lifeStory` — the save's `currentLife`, `LifeStoryEnd`'s `previousLife` (`LifeStoryStart`'s
@@ -143,6 +141,8 @@ pub(crate) fn life_story_proto(world: &World, s: &LifeStory) -> PlayerLifeStory 
     l.seconds_sleeping = s.seconds_sleeping;
     l.seconds_wilderness = s.seconds_wilderness;
     l.seconds_in_base = s.seconds_in_base;
+    l.seconds_in_monument = s.seconds_in_monument;
+    l.seconds_swimming = s.seconds_swimming;
     l.meters_walked = s.meters_walked;
     l.meters_run = s.meters_run;
     l.seconds_flying = s.seconds_flying;
@@ -151,6 +151,9 @@ pub(crate) fn life_story_proto(world: &World, s: &LifeStory) -> PlayerLifeStory 
     l.total_damage_taken = s.total_damage_taken;
     l.total_healing = s.total_healing;
     l.killed_players = s.killed_players;
+    l.killed_scientists = s.killed_scientists;
+    l.killed_animals = s.killed_animals;
+    l.weapon_stats = s.weapon_stats.clone();
     l.generic_stats = s.generic_stats.clone();
     l
 }
@@ -198,7 +201,7 @@ pub fn load_crafter(world: &World, p: &ProtoCrafter) -> Option<ItemCrafter> {
         return None;
     }
     let defs = world.resource::<ItemDefinitions>();
-    let now = world.resource::<crate::sim::SimTime>().seconds();
+    let now = crate::sim::realtime(world);
     let live = world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|s| s.live_save);
     let started = |r: f32| r > 0.0 || (live && r < 0.0);
     let mut c = ItemCrafter::default();

@@ -3,6 +3,7 @@
 //! a boot signal's refresh ([`start_invoke`]); later ones queue it; off lockstep ours' timer.
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 use rsf_physics::{Vec3, v3};
 
 use super::train_track::{self, SplineStep};
@@ -15,8 +16,8 @@ use crate::truth::trains::TrainTracks;
 
 pub const REFRESH: &str = "TrainSignal.RefreshLightState";
 const REFRESH_INITIAL: f32 = 1.0;
-const REFRESH_REPEAT: f32 = 1.0;
-const REFRESH_RANDOM: f32 = 0.1;
+pub(super) const REFRESH_REPEAT: f32 = 1.0;
+pub(super) const REFRESH_RANDOM: f32 = 0.1;
 /// `SetUpSignal`'s walk.
 const LOOKAHEAD: f32 = 500.0;
 /// `ProcessSplineSection`: a signal nearer the walk's start than this is not the next one.
@@ -166,8 +167,8 @@ fn process_spline_section(st: &mut SplineStep, others: &[(Entity, usize, f32, bo
         st.to = dist;
         *next = Some(o);
     }
-    let a = st.from.clamp(0.0, st.length);
-    let b = st.to.clamp(0.0, st.length);
+    let a = st.from.mono_clamp(0.0, st.length);
+    let b = st.to.mono_clamp(0.0, st.length);
     if b < a {
         sections.push((st.spline, b, a));
     } else if b > a {
@@ -200,6 +201,9 @@ pub fn refresh_light_state(world: &mut World, e: Entity) {
 #[crate::probe::hit]
 fn has_occupant(world: &mut World, e: Entity) -> bool {
     let Some(s) = world.get::<Signal>(e).cloned() else { return false };
+    if super::train_phantom::occupied(world, e) {
+        return true;
+    }
     let mut q = world.query::<&TrackUser>();
     let users: Vec<TrackUser> = q.iter(world).copied().collect();
     s.sections.iter().any(|&(spline, a, b)| users.iter().any(|u| u.spline == spline && u.dist >= a && u.dist <= b))

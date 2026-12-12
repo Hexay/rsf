@@ -86,6 +86,11 @@ pub struct InvokeHandler {
 }
 
 impl InvokeHandler {
+    /// The senders of `method`'s listed actions, in `curList` order.
+    pub fn listed_senders<'a>(&'a self, method: &'a str) -> impl Iterator<Item = Entity> + 'a {
+        self.keys.iter().filter(move |a| a.key.method == method).map(|a| a.key.sender)
+    }
+
     /// `curList.Add`, bypassing the queue: `determinism::start`'s normalized boot list.
     pub fn insert(&mut self, a: InvokeAction, due: f32) {
         self.remove(a.key);
@@ -157,12 +162,17 @@ impl InvokeHandler {
         self.keys.len()
     }
 
+    /// `curList` in order with each action's due time (det start-list dump).
+    pub fn listed_all(&self) -> impl Iterator<Item = (InvokeAction, f32)> + '_ {
+        self.keys.iter().copied().zip(self.dues.iter().copied())
+    }
+
     /// The listed action of `k`, if any.
     pub fn listed(&self, k: Key) -> Option<InvokeAction> {
         self.idx.get(&k).map(|&i| self.keys[i])
     }
 
-    /// port: InvokeHandlerBase.IsInvoking — listed or queued to be, and not queued for removal.
+    /// port: InvokeHandler.IsInvoking — listed or queued to be, and not queued for removal.
     #[crate::probe::hit]
     pub fn is_invoking(&self, sender: Entity, method: &'static str) -> bool {
         let k = Key::named(sender, method);
@@ -175,7 +185,7 @@ impl InvokeHandler {
 }
 
 #[crate::probe::hit]
-/// port: MonoBehaviourEx.InvokeRandomized — queued on `sender`'s list under lockstep (cadence
+/// port: InvokeHandler.InvokeRandomized — queued on `sender`'s list under lockstep (cadence
 /// only: `run` has the ported actions); nothing otherwise.
 pub fn invoke_randomized(world: &mut World, sender: Entity, method: &'static str, initial: f32, repeat: f32, random: f32) {
     let Some(id) = world.get::<super::Networkable>(sender).map(|n| n.id.0) else { return };
@@ -205,6 +215,12 @@ pub fn cancel_invoke(world: &mut World, sender: Entity, method: &'static str) {
     if let Some(a) = h.listed(Key::named(sender, method)) {
         h.queue_remove(a);
     }
+}
+
+/// `sender`'s listed `method` is due by `time` (this frame's DoTick has yet to run it).
+pub fn due_by(world: &World, sender: Entity, method: &'static str, time: f32) -> bool {
+    let k = Key::named(sender, method);
+    world.get_resource::<InvokeHandler>().is_some_and(|h| !h.del.contains(k) && h.idx.get(&k).is_some_and(|&i| h.dues[i] <= time))
 }
 
 /// `IsInvoking(method)` on `sender` (false without lockstep's handler).

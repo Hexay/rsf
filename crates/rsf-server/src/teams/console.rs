@@ -161,7 +161,7 @@ fn send_invite_cmd(world: &mut World, player: Entity, net_id: u64) {
     }
     let (a, b) = (position(world, other).unwrap_or_default(), position(world, player).unwrap_or_default());
     let id = userid(world, other);
-    if (a - b).length() <= INVITE_DISTANCE && !hooks::member_invite(world, team, player, id, false) {
+    if crate::math::unity::distance_v(a, b) <= INVITE_DISTANCE && !hooks::member_invite(world, team, player, id, false) {
         send_invite(world, team, Some(other), id);
     }
 }

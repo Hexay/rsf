@@ -16,12 +16,16 @@ pub struct FnItem {
     pub lines: (usize, usize),
     /// Where `#[hit]` goes: the signature's first line, below the attributes.
     pub sig_line: usize,
-    /// Carries `#[hit]` or `#[port]`.
+    /// Carries `#[hit]`, `#[port]` or (rsf-unity) `#[cover]`.
     pub instrumented: bool,
+    /// Carries `#[port]`: its calls are probe records named by the tag.
+    pub port: bool,
     /// const, or a trait declaration without a body: can't carry `#[hit]`.
     pub exempt: bool,
     /// Last path segments of the calls, method calls and paths in the body.
     pub refs: BTreeSet<String>,
+    /// A method's impl self type (last path segment).
+    pub owner: Option<String>,
 }
 
 impl FnItem {
@@ -37,13 +41,21 @@ pub struct FileFns {
     pub fns: Vec<FnItem>,
     /// Named non-fn items (struct, enum, const, static, type, trait) and struct fields.
     pub items: Vec<(String, (usize, usize))>,
-    /// `#[cfg(test)]` items, `use` and `mod x;` lines: changes there never move a replay by themselves.
+    /// `#[cfg(test)]` items and `mod x;` lines: changes there never move a replay by themselves. Not `use`
+    /// lines: a changed import can rebind which fn a name calls.
     pub inert: Vec<(usize, usize)>,
+    /// `impl Trait for X` blocks: a fn or const added there can change behaviour no changed line names.
+    pub trait_impls: Vec<(usize, usize)>,
+    owners: Vec<Option<String>>,
 }
 
 impl FileFns {
     pub fn inert(&self, line: usize) -> bool {
         self.inert.iter().any(|r| r.0 <= line && line <= r.1)
+    }
+
+    pub fn in_trait_impl(&self, line: usize) -> bool {
+        self.trait_impls.iter().any(|r| r.0 <= line && line <= r.1)
     }
 
     /// The innermost fn holding `line` that `keep` accepts.
@@ -54,6 +66,13 @@ impl FileFns {
     /// The innermost named item or field holding `line`.
     pub fn item(&self, line: usize) -> Option<&str> {
         self.items.iter().filter(|i| i.1.0 <= line && line <= i.1.1).min_by_key(|i| i.1.1 - i.1.0).map(|i| i.0.as_str())
+    }
+
+    /// Every named item or field holding `line`, innermost first (a field, then its struct).
+    pub fn items_at(&self, line: usize) -> Vec<&str> {
+        let mut v: Vec<_> = self.items.iter().filter(|i| i.1.0 <= line && line <= i.1.1).collect();
+        v.sort_by_key(|i| i.1.1 - i.1.0);
+        v.into_iter().map(|i| i.0.as_str()).collect()
     }
 
     pub fn hit_tags(&self) -> impl Iterator<Item = &str> {
@@ -83,7 +102,7 @@ pub fn doc_tag(attrs: &[Attribute]) -> Option<String> {
     })
 }
 
-fn is_cfg_test(attrs: &[Attribute]) -> bool {
+pub fn is_cfg_test(attrs: &[Attribute]) -> bool {
     attrs.iter().any(|a| a.path().is_ident("cfg") && matches!(&a.meta, Meta::List(l) if l.tokens.to_string() == "test"))
 }
 
@@ -136,9 +155,11 @@ impl FileFns {
             tag: doc_tag(attrs),
             lines: lines(span),
             sig_line,
-            instrumented: attrs.iter().any(|a| a.path().segments.last().is_some_and(|s| s.ident == "hit" || s.ident == "port")),
+            instrumented: attrs.iter().any(|a| a.path().segments.last().is_some_and(|s| matches!(s.ident.to_string().as_str(), "hit" | "port" | "cover"))),
+            port: attrs.iter().any(|a| a.path().segments.last().is_some_and(|s| s.ident == "port")),
             exempt: sig.constness.is_some() || body.is_none(),
             refs: refs.0,
+            owner: self.owners.last().cloned().flatten(),
         });
     }
 
@@ -175,11 +196,16 @@ impl<'a> Visit<'a> for FileFns {
 
     fn visit_item_impl(&mut self, i: &'a syn::ItemImpl) {
         self.inert_if(&i.attrs, i.span());
+        let owner = match &*i.self_ty {
+            syn::Type::Path(p) => p.path.segments.last().map(|s| s.ident.to_string()),
+            _ => None,
+        };
+        if i.trait_.is_some() {
+            self.trait_impls.push(lines(i.span()));
+        }
+        self.owners.push(owner);
         visit::visit_item_impl(self, i);
-    }
-
-    fn visit_item_use(&mut self, i: &'a syn::ItemUse) {
-        self.inert.push(lines(i.span()));
+        self.owners.pop();
     }
 
     fn visit_item(&mut self, i: &'a syn::Item) {

@@ -8,10 +8,12 @@ pub mod clan;
 pub mod db;
 mod db_members;
 pub mod db_roles;
+pub mod manager_port;
 pub mod model;
 pub mod ops;
 pub mod ops_roles;
 pub mod player;
+pub mod player_kill;
 pub mod rpc;
 pub mod rpc_edit;
 pub mod score;
@@ -84,7 +86,7 @@ pub struct Clans {
     pub convars: ClanConvars,
     /// The `HandleEvents` invoke's next run, sim seconds.
     next_events: f32,
-    /// `_leaderboardCache` and when it was read, sim seconds.
+    /// `_leaderboardCache` and when it was read, realtime.
     pub leaderboard: Option<(Vec<model::LeaderboardEntry>, f32)>,
     /// The invokes' jitter; private, not `SimRng` (see docs/server/CLANS.md § Determinism).
     jitter: crate::rand::unity::UnityRandom,
@@ -100,9 +102,8 @@ impl Clans {
     }
 }
 
-/// port: Bootstrap's `ClanManager.Initialize` + `LoadClanInfoForSleepers` — nothing when
+/// Bootstrap's `ClanManager.Initialize` + `LoadClanInfoForSleepers` — nothing when
 /// `clan.enabled` is off or the database will not open (logged).
-#[crate::probe::hit]
 pub fn init(world: &mut World) {
     let cfg = world.resource::<ServerConfig>();
     let (cv, path) = (cfg.clans.clone(), cfg.clans.path(cfg.cfg_dir.as_deref()));
@@ -140,7 +141,7 @@ pub fn init(world: &mut World) {
 pub fn now(world: &World) -> Now {
     let sim = world.resource::<SimTime>().seconds();
     let unix = world.get_resource::<crate::persist::Persist>().map_or_else(wall_clock, |p| p.epoch0 + f64::from(sim));
-    Now { ms: (unix * 1000.0) as i64, sim }
+    Now { ms: (unix * 1000.0) as i64, real: crate::sim::realtime(world) } // as-ok: wall clock
 }
 
 fn wall_clock() -> f64 {
@@ -161,13 +162,32 @@ pub fn can_modify_clan(world: &World, _player: Entity) -> bool {
     world.get_resource::<Clans>().is_some_and(|c| !c.convars.edits_require_clan_table)
 }
 
-/// The manager's `InvokeRandomized(HandleEvents, 1f, 0.25f, 0.1f)`.
+/// `ClanManager.Initialize`'s HandleEvents delegate, as vanilla's det census names it.
+pub const HANDLE_EVENTS: &str = "ClanManager.<Initialize>b__50_0";
+
+/// A fresh world's `ClanManager.Initialize` invoke on lockstep's `InvokeHandler`, after
+/// CreateImportantEntities (a loaded one's: `determinism::start` TABLE). See CLANS.md § Determinism.
+pub fn invoke_handle_events(world: &mut World) {
+    if !world.contains_resource::<Clans>() {
+        return;
+    }
+    let mut q = world.query::<(Entity, &crate::entity::Networkable)>();
+    let prefabs = world.resource::<crate::truth::Prefabs>();
+    let manager = q.iter(world).find(|(_, n)| prefabs.get(n.prefab_id).is_some_and(|i| i.is("ClanManager"))).map(|(e, _)| e);
+    if let Some(e) = manager {
+        crate::entity::invoke_handler::invoke_randomized(world, e, HANDLE_EVENTS, 1.0, 0.25, 0.1);
+    }
+}
+
+/// The manager's `InvokeRandomized(HandleEvents, 1f, 0.25f, 0.1f)` off lockstep's `InvokeHandler`,
+/// which runs it otherwise.
 pub fn frame(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
     let Some(due) = world.get_resource::<Clans>().map(|c| c.next_events) else {
         return;
     };
-    if now >= due {
+    let on_handler = world.contains_resource::<crate::entity::invoke_handler::InvokeHandler>();
+    if !on_handler && now >= due {
         let mut c = world.resource_mut::<Clans>();
         c.next_events = now + 0.25 + c.jitter(0.1);
         tracker::handle_events(world);

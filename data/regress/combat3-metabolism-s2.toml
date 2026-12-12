@@ -21,11 +21,11 @@ console = false
 "window.sav" = "371d95987c1e7a3e3f07e7bb8ff6dd56b814750197d96de27f407e5b520e2a30"
 
 [expect]
-max_differ = 18
+max_differ = 13
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 343
-max_state_diffs = 903
+max_state_diffs = 896
 absent = [
     "rpc rpc_openitemstorage missing rpc client_setjustattacked @ tomahasnowmobile: -",
     "rpc rpc_reqremovecuffs missing rpc client_setjustattacked @ player: -",
@@ -201,26 +201,27 @@ absent = [
     "rpc sv_requestfile extra rpc client_domugshot @ legacy.shelter.wood.small_privilege: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc sv_requestfile missing rpc client_domugshot @ hull.triangle: player hurt: # type # health #.# [player #]",
     "rpc svswitch extra rpc client_recievelocalrelationships @ mixingtable.deployed: MixingTable.SVSwitch: mixing recipes not ported",
+    "rpc rpc_lead extra update @ calf: AntiHack ProjectileHack: Missing ID (#)",
+    "ConsoleCommand missing effect barricade_spawn @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/drumkit/drumkit.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "rpc moveitem missing destroy @ -: StaticInstrument.Server_PlayNote: FromMounted",
+    "rpc rpc_wantsmount missing destroy @ drumkit.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_stopnote missing destroy @ drumkit.deployed: StaticInstrument.Server_StopNote: FromMounted",
 ]
 causes = [
     'ConsoleCommand extra rpc client_batteringramupdate @ -: DoPlace rejected: placement Some(("", "Blocked by Battering Ram"))',
-    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
-    "ConsoleCommand missing effect barricade_spawn @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/drumkit/drumkit.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing effect barricade_spawn @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/drumkit/drumkit.deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc doimmediatedemolish extra console gametip.showtoast_translated @ crate_underwater_advanced: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc locksign extra update @ reactivetarget_deployed: -",
-    "rpc moveitem missing destroy @ -: StaticInstrument.Server_PlayNote: FromMounted",
     "rpc moveitem missing rpc client_batteringramupdate @ -: player hurt: #.# type # health #.# [player #]",
     "rpc playerattack missing rpc client_receiveplayers @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
-    "rpc rpc_lead extra update @ calf: AntiHack ProjectileHack: Missing ID (#)",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ crate_underwater_advanced: -",
     "rpc rpc_openloot missing rpc client_receiveplayers @ modular_car_1mod_trade: player hurt: #.# type # health #.# [player #]",
-    "rpc rpc_wantsmount missing destroy @ drumkit.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing effect barricade_spawn @ drumkit.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: DoDemolish rejected: CanDemolish",
     "rpc server_startdeploying missing rpc client_startdeploying @ electric.fairylights.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc server_stopdeploying missing rpc client_stopdeploying @ electric.fairylights.deployed: HBHFSensor.SetConfig: IsVisible(#.#)",
-    "rpc server_stopnote missing destroy @ drumkit.deployed: StaticInstrument.Server_StopNote: FromMounted",
 ]
 accepted = [
     "per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned oilrig hackable-crate loot roll: state 1109→1142, all in codelockedhackablecrate_oilrig contents — let through: state≠ 1142>1109",
@@ -235,4 +236,6 @@ accepted = [
     "entity Prevent_Building fix: doplaces #44/#46 now match vanilla; ballista aim pairing shifts downstream — let through: probes≠ 1427>1222",
     "metab: offline ticks and estimatedVelocity reset move player health/metabolism; the same action divergences carry other rejection reasons (differ -7 over these six, utf8tp +1) — let through: cause back: ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
     "metab: offline ticks and estimatedVelocity reset move player health/metabolism; the same action divergences carry other rejection reasons (differ -7 over these six, utf8tp +1) [fix-metab] — let through: cause back: ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
+    "PopulateLoot spans in windows (37b7b4e5a): loot rolls unchanged in count (2); one keycard held entity more from a still-wrong container — let through: state≠ 904>903",
+    "oilrig crates 23158/23711 now spawn at vanilla's ServerInit 4.117 s (probe), not at boot; their loot rolls at another RNG position, wrong on both sides (crate item fields 102→103, weapon entities missing/extra 5→6); +2 are keycards 23014/23035 at vanilla's uids with identical fields that statediff leaves unpaired (fix-pairscore scores A 902 / B 904) [fix-subs6] — let through: state≠ 908>904",
 ]

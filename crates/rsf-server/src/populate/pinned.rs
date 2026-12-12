@@ -5,7 +5,7 @@
 use bevy_ecs::prelude::*;
 
 use super::Spawner;
-use super::pin_spawn::{placeable, spawn};
+use super::pin_spawn::{places, spawn};
 use crate::entity::player::{Player, flags};
 use crate::entity::invoke::Invoke;
 use crate::entity::{NetId, NetIds, NetIndex, Transform, kill};
@@ -25,13 +25,13 @@ pub struct Delayed {
 
 /// Startup: the saved entities the recording had destroyed are killed, the uids of the pins this
 /// places reserved, and the ones without `at` spawned, each one's own ids taken after its uid as
-/// vanilla's were (REPLAY.md § How it works (uid sequence)).
+/// vanilla's were (docs/net/replay/HOW-IT-WORKS.md § How it works (uid sequence)).
 pub fn init(world: &mut World) {
     // Not the whole SpawnPins: its clock pins run to hundreds of MB.
     let pins = world.resource::<SpawnPins>();
     let (gone, pinned, uid_base, hold_clock) = (pins.gone.clone(), pins.world.clone(), pins.uid_base, pins.hold_clock);
     for uid in &gone {
-        if let Some(e) = world.resource::<NetIndex>().0.get(&NetId(*uid)).copied() {
+        if let Some(e) = crate::entity::id_pins::pinned_entity(world, *uid) {
             kill::kill(world, e);
         }
     }
@@ -41,7 +41,7 @@ pub fn init(world: &mut World) {
         world.resource_mut::<NetIds>().register(NetId(max));
     }
     if let Some(s) = world.remove_resource::<Spawner>() {
-        let placed = |w: &World, p: &WorldPin| placeable(w, &s, p).is_some() || super::pin_live::is_root(w, p);
+        let placed = |w: &World, p: &WorldPin| places(w, &s, p);
         crate::entity::id_pins::reserve(world, &pinned, placed, &s.skipped_prefabs);
         world.insert_resource(s);
     }
@@ -51,6 +51,7 @@ pub fn init(world: &mut World) {
     let hosted = world.resource::<SpawnPins>().hosted.clone();
     let hosted = super::pin_live::place_all(world, &hosted);
     crate::gather::standing::place(world);
+    crate::entity::player_pins::apply_view_angles(world);
     world.resource_mut::<NetIds>().seal();
     tracing::info!(
         "pins: {placed}/{} recorded entities placed (+{hosted} junk pile children), {} later, {} saved ones removed",
@@ -71,6 +72,7 @@ pub fn start_clock(world: &mut World) {
     d.start = Some(now);
     d.held = false;
     crate::clocks::vanilla::start(world);
+    crate::occlusion::seed::seed(world);
     arm_saved_despawns(world);
     crate::farming::pins::phase_restored(world);
     crate::deployable::farm::pins::phase_restored(world);
@@ -88,7 +90,7 @@ fn arm_saved_despawns(world: &mut World) {
         return;
     };
     for p in pins {
-        let Some(e) = world.resource::<NetIndex>().0.get(&NetId(p.uid)).copied() else {
+        let Some(e) = crate::entity::id_pins::pinned_entity(world, p.uid) else {
             tracing::debug!("pins: saved despawn of {} not found", p.uid);
             continue;
         };

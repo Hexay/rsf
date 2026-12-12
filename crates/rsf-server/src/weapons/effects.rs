@@ -33,7 +33,7 @@ pub fn run_broadcast(world: &mut World, path: &str, pos: PVec3, normal: PVec3) {
     broadcast(world, path, fx);
 }
 
-/// port: Effect.server.Run(string,BaseEntity,uint,Vector3,Vector3,Connection,bool,…) with
+/// port: Effect.server.Run(string,BaseEntity,uint,Vector3,Vector3,Connection,bool,List,int,Type) with
 /// `broadcast`: on `entity` (bone 0) at its local `pos`.
 #[crate::probe::hit]
 pub fn run_broadcast_on(world: &mut World, path: &str, entity: Entity, pos: PVec3, normal: PVec3) {

@@ -10,7 +10,8 @@ namespace Rsf.Truth
     /// vehiclemodules.json (docs/server/VEHICLES.md § Module conditionals): `modules` per module
     /// prefab its `visualGroup`, sockets taken and live `conditionals` (BaseVehicleModule
     /// RefreshConditional's settings, and every Collider under the conditional's GameObject:
-    /// type, layer, isTrigger, module-space centre as f32 bits); `chassis` per car prefab its
+    /// type, layer, isTrigger, module-space centre as f32 bits; a CamperSeatConfig's `seatConfig`
+    /// chains); `chassis` per car prefab its
     /// sockets' (location, wheel); `cars`: spawned cars (ModuleEntityAdded run at once) with each
     /// module's socket and conditional `IsActive`, the check of a port.
     /// </summary>
@@ -75,6 +76,17 @@ namespace Rsf.Truth
                     cars.Add(rec);
                     car.Kill();
                 }
+            // modules no preset spawns (2module_fuel_tank): their def from a lone spawn, settings and paths being per prefab
+            foreach (var path in GameManifest.Current.entities)
+            {
+                var p = path.ToLowerInvariant();
+                if (!p.StartsWith("assets/content/vehicles/modularcar/module_entities/") || defs.ContainsKey(p)) continue;
+                var m = GameManager.server.CreateEntity(path, new Vector3(0f, 900f, 0f), Quaternion.identity) as BaseVehicleModule;
+                if (m == null) continue;
+                m.Spawn();
+                defs[m.PrefabName] = Def(m, (List<ConditionalObject>)conds.GetValue(m));
+                m.Kill();
+            }
             foreach (var n in new[] { 2, 3, 4 })
             {
                 var path = $"assets/content/vehicles/modularcar/car_chassis_{n}module.entity.prefab";
@@ -150,9 +162,22 @@ namespace Rsf.Truth
                         cols.Add(k);
                     }
                 e["colliders"] = cols;
+                if (c.gameObject != null && c.gameObject.TryGetComponent<CamperSeatConfig>(out var seat)) e["seatConfig"] = SeatConfig(seat, m.transform);
                 cl.Add(e);
             }
             d["conditionals"] = cl;
+            return d;
+        }
+
+        /// <summary>VehicleModuleCamper.PostConditionalRefresh's targets, each as its local pose chain below the module.</summary>
+        private static SortedDictionary<string, object> SeatConfig(CamperSeatConfig s, Transform module)
+        {
+            var d = Out.Obj();
+            var seats = new List<object>();
+            foreach (var t in s.SeatPositions ?? new Transform[0]) seats.Add(t == null ? null : HeliDump.ChainOf(t, module));
+            d["seats"] = seats;
+            d["stove"] = s.StovePosition == null ? null : HeliDump.ChainOf(s.StovePosition, module);
+            d["storage"] = s.StoragePosition == null ? null : HeliDump.ChainOf(s.StoragePosition, module);
             return d;
         }
     }

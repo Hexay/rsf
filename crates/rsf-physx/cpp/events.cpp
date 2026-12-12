@@ -1,6 +1,8 @@
 // The scene's one PxSimulationEventCallback, made with the scene and freed before it:
 // - touches: touch-found pairs of two dynamics, Unity's OnCollisionEnter (EntityCollisionMessage).
 //   Ids are body indices; a report naming a body released since is dropped.
+// - reports: touches found on a reporting shape (a thrown body's OnCollisionEnter), with the
+//   first contact point; any counterpart, statics included.
 // - contacts (RSF_PX_CONTACTS=1): every report with its points, the counterpart of tools/truth
 //   DropContacts.cs.
 #include "shim.h"
@@ -14,6 +16,15 @@ struct RsfContact {
     float p[3], n[3], sep, impulse[3];
 };
 
+// A touch found on a reporting shape (filter word2 bit 0): actor ids as RsfContact's, each
+// shape's index in its actor, the pair's first contact point; n points from shape b to shape a;
+// impulse: its points' impulses summed in point order (Unity's Collision.impulse).
+struct RsfReport {
+    int32_t a, b;
+    uint32_t sa, sb;
+    float p[3], n[3], impulse[3];
+};
+
 }  // extern "C"
 
 namespace {
@@ -22,6 +33,7 @@ struct Events : PxSimulationEventCallback {
     RsfWorld* w = nullptr;
     std::vector<uint32_t> touches;  // a0, a1 per pair, PhysX's report order
     std::vector<RsfContact> contacts;
+    std::vector<RsfReport> reports;
 
     int32_t body_of(const PxRigidActor* a) const {
         for (size_t i = 0; i < w->bodies.size(); i++)
@@ -62,9 +74,36 @@ struct Events : PxSimulationEventCallback {
         }
     }
 
+    static uint32_t shape_index(const PxRigidActor* a, const PxShape* s) {
+        PxShape* buf[1];
+        for (PxU32 i = 0, k = a->getNbShapes(); i < k; i++)
+            if (a->getShapes(buf, 1, i) == 1 && buf[0] == s) return i;
+        return UINT32_MAX;
+    }
+
+    void report(const PxContactPairHeader& h, const PxContactPair* pairs, PxU32 n) {
+        for (PxU32 i = 0; i < n; i++) {
+            const PxContactPair& c = pairs[i];
+            if (!(c.events & PxPairFlag::eNOTIFY_TOUCH_FOUND) || (c.flags & (PxContactPairFlag::eREMOVED_SHAPE_0 | PxContactPairFlag::eREMOVED_SHAPE_1))) continue;
+            if (!((c.shapes[0]->getSimulationFilterData().word2 | c.shapes[1]->getSimulationFilterData().word2) & 1)) continue;
+            PxContactPairPoint pt[64];
+            RsfReport r{id_of(h.actors[0]), id_of(h.actors[1]), shape_index(h.actors[0], c.shapes[0]), shape_index(h.actors[1], c.shapes[1]), {}, {}, {}};
+            const PxU32 k = c.extractContacts(pt, 64);
+            if (k > 0) {
+                r.p[0] = pt[0].position.x; r.p[1] = pt[0].position.y; r.p[2] = pt[0].position.z;
+                r.n[0] = pt[0].normal.x; r.n[1] = pt[0].normal.y; r.n[2] = pt[0].normal.z;
+            }
+            for (PxU32 j = 0; j < k; j++) {
+                r.impulse[0] += pt[j].impulse.x; r.impulse[1] += pt[j].impulse.y; r.impulse[2] += pt[j].impulse.z;
+            }
+            reports.push_back(r);
+        }
+    }
+
     void onContact(const PxContactPairHeader& h, const PxContactPair* pairs, PxU32 n) override {
         if (h.flags & (PxContactPairHeaderFlag::eREMOVED_ACTOR_0 | PxContactPairHeaderFlag::eREMOVED_ACTOR_1)) return;
         touch(h, pairs, n);
+        report(h, pairs, n);
         if (rsfpx_contacts_on()) dump(h, pairs, n);
     }
     void onConstraintBreak(PxConstraintInfo*, PxU32) override {}
@@ -113,6 +152,36 @@ uint32_t rsfpx_touches(RsfWorld* w, uint32_t* out, uint32_t cap) {
     for (uint32_t i = 0; i < 2 * n; i++) out[i] = v[i];
     v.erase(v.begin(), v.begin() + 2 * n);
     return n;
+}
+
+// Moves up to `cap` reports (RsfReport) gathered since the last call into `out`; returns their number.
+uint32_t rsfpx_reports(RsfWorld* w, RsfReport* out, uint32_t cap) {
+    Events* e = events_of(w);
+    if (!e) return 0;
+    std::vector<RsfReport>& v = e->reports;
+    const uint32_t n = uint32_t(v.size()) < cap ? uint32_t(v.size()) : cap;
+    for (uint32_t i = 0; i < n; i++) out[i] = v[i];
+    v.erase(v.begin(), v.begin() + n);
+    return n;
+}
+
+// Body `id`'s shapes report their touches (filter word2 bit 0); before its first step.
+void rsfpx_set_reports(RsfWorld* w, uint32_t id) {
+    PxRigidDynamic* a = id < w->bodies.size() ? w->bodies[id] : nullptr;
+    if (!a) return;
+    PxShape* buf[1];
+    for (PxU32 i = 0, k = a->getNbShapes(); i < k; i++) {
+        if (a->getShapes(buf, 1, i) != 1) continue;
+        PxFilterData f = buf[0]->getSimulationFilterData();
+        f.word2 |= 1;
+        buf[0]->setSimulationFilterData(f);
+    }
+}
+
+// PxRigidDynamicLockFlags on body `id`.
+void rsfpx_set_lock_flags(RsfWorld* w, uint32_t id, uint32_t flags) {
+    PxRigidDynamic* a = id < w->bodies.size() ? w->bodies[id] : nullptr;
+    if (a) a->setRigidDynamicLockFlags(PxRigidDynamicLockFlags(PxU8(flags)));
 }
 
 // Moves up to `cap` contact reports gathered since the last call into `out`; returns their number.

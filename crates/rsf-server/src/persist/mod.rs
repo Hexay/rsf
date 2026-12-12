@@ -3,6 +3,7 @@
 //! sleepers for players who left. Design, the vanilla comparison and how a new entity type
 //! opts in: docs/server/PERSISTENCE.md.
 
+pub mod boot_cache;
 pub mod clocks;
 pub mod compare;
 pub mod disk;
@@ -21,11 +22,10 @@ use std::path::PathBuf;
 use bevy_ecs::prelude::*;
 
 use crate::config::ServerConfig;
-use crate::sim::SimTime;
 use crate::world::sav::{SavFile, SaveExtraData};
 
 /// The world file and the save clock, plus what the header carries across saves.
-#[derive(Resource, Debug, Clone)]
+#[derive(Resource, Debug, Clone, Default)]
 pub struct Persist {
     /// `rsf.persist`: where the world is written; `None` saves nothing.
     pub path: Option<PathBuf>,
@@ -33,7 +33,7 @@ pub struct Persist {
     pub interval: f32,
     /// `server.savebackupcount`.
     pub backups: i32,
-    /// When `TimeSinceLastSave` was reset, sim seconds.
+    /// When `TimeSinceLastSave` (a `RealTimeSince`) was reset, realtime.
     pub last_save: f32,
     /// `WipeId` (kept from the loaded save, else `InitializeWipeId`) and the discovered specials.
     pub extra: SaveExtraData,
@@ -43,26 +43,24 @@ pub struct Persist {
     pub epoch0: f64,
     /// The world came from a save (`SaveRestore.Load`'s result).
     pub loaded: bool,
+    /// A live server: vanilla's `DateTime.Now` is this host's clock (`player_inv_find::vanilla_today`).
+    pub host_date: bool,
+    /// `IsBirthday`'s statics. Here, not a resource of their own: see entity/net_cached.rs.
+    pub birthday: crate::entity::player_inv_find::BirthdayCheck,
 }
 
 impl Persist {
     /// `Epoch.Current` at sim time `t`.
     pub fn epoch_at(&self, t: f32) -> u32 {
-        (self.epoch0 + f64::from(t)).max(0.0) as u32
+        (self.epoch0 + f64::from(t)).max(0.0) as u32 // as-ok: wall clock
     }
 }
 
-/// A replayed window's save: a live vanilla's snapshot, where no PostServerLoad ran (lockstep
-/// runs boot from theirs). PostServerLoad side effects skip it.
-pub fn live_snapshot(world: &World) -> bool {
-    let lockstep = world.get_resource::<ServerConfig>().is_some_and(|c| c.determ.lockstep > 0.0);
-    !lockstep && world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.clocks.frame_origin.is_some())
-}
-
 /// `Epoch.Current`: the startup wall clock plus sim time, so saved times stay comparable after a
-/// restart; sim seconds without [`Persist`].
+/// restart; sim seconds without [`Persist`]. Lockstep's is on vanilla's `Time.time`, which SimTime
+/// runs a step ahead of (DetClock's `UtcNow` is a function of the frame).
 pub fn epoch_now(world: &World) -> u32 {
-    epoch_at(world, world.resource::<SimTime>().seconds())
+    epoch_at(world, crate::determinism::start::frame_time(world))
 }
 
 /// `Epoch.Current` at sim time `t`: a replayed window's on vanilla's recorded wall clock (its
@@ -71,9 +69,9 @@ pub fn epoch_at(world: &World, t: f32) -> u32 {
     let wall = world.get_resource::<crate::gather::pins::SpawnPins>().map(|p| &p.clocks.wall);
     let t64 = f64::from(t);
     if let Some(&[_, off]) = wall.and_then(|w| w.iter().take_while(|p| p[0] <= t64).last().or(w.first())) {
-        return (t64 + off).max(0.0) as u32;
+        return (t64 + off).max(0.0) as u32; // as-ok: wall clock
     }
-    world.get_resource::<Persist>().map_or(t as u32, |p| p.epoch_at(t))
+    world.get_resource::<Persist>().map_or(t as u32, |p| p.epoch_at(t)) // as-ok: wall clock
 }
 
 fn unix_now() -> f64 {
@@ -116,9 +114,10 @@ pub fn init(world: &mut World, cfg: &ServerConfig, save: Option<&SavFile>) {
         backups: cfg.save_backup_count,
         last_save: 0.0,
         extra,
-        created: save.and_then(|s| s.created).unwrap_or(boot as i64 as i32),
+        created: save.and_then(|s| s.created).unwrap_or(boot as i64 as i32), // as-ok: wall clock
         epoch0,
         loaded: save.is_some(),
+        ..Default::default()
     });
     world.init_resource::<save_list::SaveList>();
 }
@@ -136,17 +135,20 @@ pub fn startup_save(cfg: &ServerConfig) -> Result<Option<SavFile>, crate::Error>
     Ok(Some(s))
 }
 
-/// port: SaveRestore.Save — the file, its backups shifted first; `false` (logged) without a
+/// port: SaveRestore.Save(bool) — the file, its backups shifted first; `false` (logged) without a
 /// path or on an IO error. Resets `TimeSinceLastSave`.
+/// port: SaveRestore.Save(string,bool)
 #[crate::probe::hit]
 pub fn save_now(world: &mut World) -> bool {
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::sim::realtime(world);
     let Some(p) = world.get_resource_mut::<Persist>().map(|mut p| {
         p.last_save = now;
         p.clone()
     }) else {
         return false;
     };
+    // EventRecord.New("save")'s guid: see determinism::det_ids
+    crate::determinism::det_ids::next_guid(world);
     let Some(path) = p.path.as_deref() else {
         return false;
     };
@@ -166,7 +168,7 @@ pub fn save_now(world: &mut World) -> bool {
 /// port: SaveRestore.SaveRegularly — checked once a second (Housekeeping).
 #[crate::probe::hit]
 pub fn save_regularly(world: &mut World) {
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::sim::realtime(world);
     let due = world
         .get_resource::<Persist>()
         .is_some_and(|p| p.path.is_some() && now - p.last_save >= p.interval);

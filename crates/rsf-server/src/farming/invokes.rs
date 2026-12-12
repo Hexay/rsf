@@ -79,6 +79,7 @@ pub fn run_update(world: &mut World, e: Entity) {
         if !fm.growables.contains_key(&id) {
             return None;
         }
+        // TODO(exact): in a window the farm Random is unseeded relative to vanilla's, so a run past the plant_ticks recording lands by chance; det scenarios decide it
         let jitter = fm.rng.range(-tick * 0.1, tick * 0.1);
         rsf_farm::growth::run_update(fm, env, id);
         Some(tick + jitter)

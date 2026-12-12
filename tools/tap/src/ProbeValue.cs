@@ -28,10 +28,12 @@ namespace Rsf.Tap
 
         /// A parameter type `args` records: IsSimple, plus hit colliders, bone transforms (not fields) and
         /// a Nullable of one (boxed, it is its value or null: StartLootRefreshCountdown's `float?`), and a
-        /// console command's Arg (its FullString; the Reply is the call's `ret`, ProbeTap.Finalizer).
+        /// console command's Arg (its FullString; the Reply is the call's `ret`, ProbeTap.Finalizer), a
+        /// HitInfo (ProbeHit), a Save's SaveInfo (ProbeSave).
         public static bool IsArg(Type t) =>
             IsSimple(t) || typeof(Collider).IsAssignableFrom(t) || t == typeof(Transform) || ProbeStruct.Is(t)
-            || t == typeof(ConsoleSystem.Arg) || (Nullable.GetUnderlyingType(t) is Type u && IsArg(u));
+            || t == typeof(ConsoleSystem.Arg) || t == typeof(HitInfo) || t == typeof(BaseNetworkable.SaveInfo)
+            || (Nullable.GetUnderlyingType(t) is Type u && IsArg(u));
 
         /// Follows `members` from `root`; null when any link is null, missing or throws. A `*` member
         /// maps the rest of the path over a collection (a list of results); an integer indexes one.
@@ -149,7 +151,9 @@ namespace Rsf.Tap
             var call = name.EndsWith("()", StringComparison.Ordinal) ? AccessTools.Method(type, name.Substring(0, name.Length - 2), Type.EmptyTypes) : null;
             var comp = name.StartsWith("~", StringComparison.Ordinal) ? AccessTools.TypeByName(name.Substring(1)) : null;
             var f = call == null && comp == null ? AccessTools.Field(type, name) : null;
-            if (call != null) g = o => call.Invoke(o, null);
+            var px = ProbePx.Getter(type, name);
+            if (px != null) g = px;
+            else if (call != null) g = o => call.Invoke(o, null);
             else if (comp != null) g = o => o is Component c ? c.GetComponent(comp) : null;
             else if (f != null) g = f.GetValue;
             else
@@ -180,6 +184,8 @@ namespace Rsf.Tap
                     return;
                 case BaseEntity.RPCMessage msg: Rpc(sb, msg); return;
                 case ConsoleSystem.Arg a: Str(sb, a.FullString.ToString()); return;
+                case HitInfo h: ProbeHit.Append(sb, h); return;
+                case BaseNetworkable.SaveInfo si: ProbeSave.Append(sb, si, msg: false); return;
                 // the hit collider (DoStick): its entity and world AABB (ours matches it to a baked part)
                 case Collider c:
                     sb.Append("{\"entity\":");
@@ -200,6 +206,7 @@ namespace Rsf.Tap
                 case AIMovePoint mp: AiPoint(sb, mp, mp.radius, mp.WaitTime); return;
                 case AIPoint p: AiPoint(sb, p, 0f, 0f); return;
                 case AIInformationZone z: AiPoint(sb, z, 0f, 0f); return;
+                case TrainTrackSpline s: SplineRef.Append(sb, s); return;
                 case AIMovePointPath path: AiPoint(sb, path, 0f, 0f); return;
                 // path nodes (BasePathNode, RuntimePathNode) by position: both sides resolve that in their path
                 case IAIPathNode pn:
@@ -220,6 +227,8 @@ namespace Rsf.Tap
                     return;
                 case IConvertible c when o.GetType().IsPrimitive:
                     sb.Append(c.ToInt64(CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture)); return;
+                case Rust.Ai.Gen2.SenseComponent.VisibilityStatus vs: ProbeSense.Status(sb, vs); return;
+                case System.Collections.IDictionary ed when ProbeSense.EntityKeyed(ed): ProbeSense.Dict(sb, ed); return;
                 case System.Collections.IDictionary d:
                     sb.Append('{');
                     var firstKey = true;

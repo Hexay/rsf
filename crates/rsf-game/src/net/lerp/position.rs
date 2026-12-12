@@ -5,7 +5,7 @@
 
 use bevy::prelude::*;
 
-/// `ILerpInfo` defaults for a non-admin client (research/il2cpp/interpolation.md); inertia is 0.
+/// `ILerpInfo` defaults for a non-admin client (docs/archive/il2cpp/interpolation.md); inertia is 0.
 pub const DELAY: f32 = 0.1;
 pub const SMOOTHING: f32 = 0.1;
 pub const EXTRAPOLATION: f32 = 1.0;

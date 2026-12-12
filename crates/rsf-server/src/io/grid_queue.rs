@@ -121,7 +121,7 @@ pub fn on_spawned(world: &mut World, e: Entity) {
 }
 
 /// `FlagsUpdateScope(SendNetworkUpdate_Flags).Set(flag, on)`.
-fn set_flag_sent(world: &mut World, e: Entity, flag: i32, on: bool) {
+pub(crate) fn set_flag_sent(world: &mut World, e: Entity, flag: i32, on: bool) {
     if ctx::set_local(world, e, flag, on) {
         let f = ctx::flags(world, e);
         crate::guns::broadcast::send_flags(world, e, f);
@@ -134,11 +134,11 @@ fn shop_stage_changed(world: &mut World, e: Entity, stage: i32) {
     set_flag_sent(world, e, RESERVED12, stage > 0);
 }
 
-fn recycler_layout(b: &[u8]) -> Option<Vec<std::ops::Range<usize>>> {
+pub(crate) fn recycler_layout(b: &[u8]) -> Option<Vec<std::ops::Range<usize>>> {
     (b.len() >= 8).then(|| vec![0..4, 4..8])
 }
 
-fn recycler_var(world: &World, e: Entity, k: usize) -> i32 {
+pub(crate) fn recycler_var(world: &World, e: Entity, k: usize) -> i32 {
     sync_vars::bytes(world, e).and_then(|b| b.get(k * 4..k * 4 + 4)).map_or(0, |s| i32::from_le_bytes([s[0], s[1], s[2], s[3]]))
 }
 

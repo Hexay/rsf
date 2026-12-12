@@ -27,7 +27,7 @@ pub fn in_direction(world: &mut World, e: Entity, dir: Dir) -> Option<Entity> {
     (o != e && super::is(world, o)).then_some(o)
 }
 
-/// port: BaseEntity.EntityLinkBroadcast (Elevator over Elevator-type ConstructionSockets) — `e`
+/// port: BaseEntity.EntityLinkBroadcast(Action,Func) (Elevator over Elevator-type ConstructionSockets) — `e`
 /// first, then every floor reached, in BFS order.
 #[crate::probe::hit]
 pub fn broadcast(world: &mut World, e: Entity) -> Vec<Entity> {

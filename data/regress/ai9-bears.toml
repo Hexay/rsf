@@ -1,10 +1,10 @@
-note = "repro hunt-bears.txt (god, stags/boars/polar bears cleared): 2 bears die through vanilla State_Dead"
-source = "out/botfarm/ai9/r3"
+note = "repro hunt-bears.txt (god, stags/boars/polar bears cleared): 1 bear dies through vanilla State_Dead; Wolf2FSM roam home recorded (HerdTap 0ae339747)"
+source = "out/botfarm/gen2fsm-ai9/r2"
 area = "ai"
 
 [replay]
-from_mark = "start-3"
-to_mark = "end-3"
+from_mark = "start-2"
+to_mark = "end-2"
 map = "proceduralmap.2000.2026.289.map"
 moderators = [76561190000000000]
 console = false
@@ -12,47 +12,57 @@ live_animals = true
 frame_grid = true
 
 [files]
-"probe.jsonl" = "e6da7204edd09d88c58d84a973c9b0382a703630989a5d676f4c7de2729796d3"
+"probe.jsonl" = "6313f703f93d12efab556fcf0e1dfec4dc331eea32ae6730dea21443ca9da333"
 "proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
-"rand.jsonl" = "a7f2cd8f7f3194b6eff1baaf5a9849f10aa219deab5e0065df40a75a077b04ee"
-"tap.jsonl" = "a91ab9211816e790c260df5bd5e3a71d45a66c46e054a701485ed043e78b7aae"
+"rand.jsonl" = "7f591238c15af6b50b8a7c94d74dbd03cfa60d490467627b2fc999cbceeb4ea2"
+"tap.jsonl" = "14d4d880b66c9f048b654ffd0d9d38bdc9818b109602ccbc4590a88d85288551"
+"vanilla.log" = "cc3a878534062379403b7d19ce070bb7f851ae0320d22a6e2ee795f857fdbbb9"
 "window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
-"window.clans.db-wal" = "bbae84e866e6cda448c9468462c2cf80c9be13812728230c663914b1262aa24f"
-"window.end.sav" = "4ac1f15cfeff45cb178a9c7ef387336bb0060fabe6ebed52fa7e4cfbc98de236"
-"window.navmesh" = "1d9c22536b3b695f203a09ec7883ebec3b9140f4b92edcf5aa4ae6db6daa65ba"
-"window.sav" = "90627895ef2b1e874c35c6b2aebd30a25ddcabbe5d87dafbd6581b77dacd107b"
+"window.clans.db-wal" = "8fd7628ab3e466bda51ca962ca01cffd7741f432afa6ac0ae326d3ebc609d093"
+"window.end.sav" = "ca147a6a453d93db2114d56f4bc5e5cdf516aa9d72869be5812cfe1422aad94f"
+"window.navmesh" = "7d2dc1bef153c87419c6e8817c958fe9a34155a94a86f8db5e54f92a98b436c6"
+"window.sav" = "96ef05bcca7df9589b884d77e4eb4eb95ad049c77a13e87d7486f5155cf292e7"
 
 [expect]
-max_differ = 25
+max_differ = 42
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 50
+max_state_diffs = 24
 absent = [
-    "rpc onprojectileattack missing effect generic1 @ -: AntiHack ProjectileHack: Entity out of network range",
-    "rpc onprojectileattack missing effect generic2 @ -: AntiHack ProjectileHack: Entity out of network range",
-    "rpc onprojectileattack missing destroy bear @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #.#m in #.#s)",
-    "rpc onprojectileattack missing destroy stag @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on stag with #.#m > #.#m in #.#s)",
-    "rpc onprojectileattack missing effect generic1 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #.#m in #.#s)",
-    "rpc onprojectileattack missing effect generic2 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #.#m in #.#s)",
-    "rpc onprojectileattack missing effect generic2 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on stag with #.#m > #.#m in #.#s)",
-    "rpc onprojectileattack missing effect generic4 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #.#m in #.#s)",
-    "rpc onprojectileattack missing effect generic4 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on stag with #.#m > #.#m in #.#s)",
-    "rpc clproject extra rpc signalfromserverex @ pistol_revolver.entity: -",
+    "rpc onprojectileattack missing destroy bear @ -: -",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc clproject extra rpc client_setjustattacked @ pistol_revolver.entity: -",
+    "rpc onprojectileattack missing effect generic2 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #m in #.#s)",
+    "rpc onprojectileattack missing effect generic4 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #m in #.#s)",
+    "rpc reload extra rpc client_setjustattacked @ pistol_revolver.entity: -",
+    "rpc startreload extra rpc client_setjustattacked @ pistol_revolver.entity: -",
+    "rpc onprojectileattack missing destroy bear @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #m in #.#s)",
+    "rpc onprojectileattack missing effect generic1 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #m in #.#s)",
+    "rpc onprojectileattack missing effect generic3 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #m in #.#s)",
+    "rpc onprojectileattack extra destroy chicken @ -: -",
 ]
 causes = [
-    "ConsoleCommand missing rpc sethostilelength @ -: -",
-    "rpc clproject missing destroy bear @ pistol_revolver.entity: -",
-    "rpc clproject missing destroy stag @ pistol_revolver.entity: -",
-    "rpc onprojectileattack missing destroy bear @ -: -",
-    "rpc onprojectileattack missing destroy stag @ -: -",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc clproject missing effect pistolbullet @ pistol_revolver.entity: -",
+    "rpc moveitem extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc onprojectileattack extra rpc signalfromserverex @ -: -",
+    "rpc onprojectileattack missing destroy bear @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #.#m in #.#s)",
     "rpc onprojectileattack missing effect generic1 @ -: -",
-    "rpc onprojectileattack missing effect generic1 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #m in #.#s)",
+    "rpc onprojectileattack missing effect generic1 @ -: AntiHack ProjectileHack: Entity out of network range",
+    "rpc onprojectileattack missing effect generic1 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #.#m in #.#s)",
     "rpc onprojectileattack missing effect generic2 @ -: -",
-    "rpc onprojectileattack missing effect generic2 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #m in #.#s)",
-    "rpc onprojectileattack missing effect generic2 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on stag with #.#m > #m in #.#s)",
+    "rpc onprojectileattack missing effect generic2 @ -: AntiHack ProjectileHack: Entity out of network range",
     "rpc onprojectileattack missing effect generic3 @ -: -",
+    "rpc onprojectileattack missing effect generic3 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #.#m in #.#s)",
     "rpc onprojectileattack missing effect generic4 @ -: -",
-    "rpc onprojectileattack missing effect generic4 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #m in #.#s)",
+    "rpc onprojectileattack missing effect generic4 @ -: AntiHack ProjectileHack: Entity out of network range",
+    "rpc reload extra rpc forcepositiontoparentoffset @ pistol_revolver.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc reload extra rpc signalfromserverex @ pistol_revolver.entity: -",
+    "rpc startreload extra rpc forcepositiontoparentoffset @ pistol_revolver.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc startreload extra rpc signalfromserverex @ pistol_revolver.entity: -",
+]
+accepted = [
+    "fix-clocks: antihack on realtime (AntiHack.cs:609/1790); the capture's per-frame realtime can't carry the mid-frame stamp/check reads: the 2 s UsedAdminCheat window is read at 2.00066 s, one tick early — let through: differ 42>0; state≠ 28>27; cause back: rpc onprojectileattack missing effect generic1 @ -: AntiHack ProjectileHack: Entity out of network range; cause back: rpc onprojectileattack missing effect generic1 @ -: -; cause back: rpc onprojectileattack missing effect generic2 @ -: -; cause back: rpc onprojectileattack missing effect generic3 @ -: -; cause back: rpc onprojectileattack missing effect generic4 @ -: -; cause back: rpc reload extra rpc signalfromserverex @ pistol_revolver.entity: -; cause back: rpc startreload extra rpc signalfromserverex @ pistol_revolver.entity: -",
+    "fix-clocks: antihack on realtime (AntiHack.cs:609/1790); the capture's per-frame realtime can't carry the mid-frame stamp/check reads: the 2 s UsedAdminCheat window is read at 2.00066 s, one tick early [fix-rtsources] — let through: cause back: rpc onprojectileattack missing effect generic1 @ -: AntiHack ProjectileHack: Entity out of network range; cause back: rpc onprojectileattack missing effect generic1 @ -: -; cause back: rpc onprojectileattack missing effect generic2 @ -: -; cause back: rpc onprojectileattack missing effect generic3 @ -: -; cause back: rpc onprojectileattack missing effect generic4 @ -: -; cause back: rpc reload extra rpc signalfromserverex @ pistol_revolver.entity: -; cause back: rpc startreload extra rpc signalfromserverex @ pistol_revolver.entity: -",
 ]

@@ -1,0 +1,30 @@
+note = "a console-spawned car lands on a hackable crate: ModularCar.DoCollisionDamage (ClockTap car_damage pin) -> module Hurt -> EngineStorage.OnModuleDamaged part wear, bit-exact; data/repro/car-spawn-wear.txt --seed 2"
+source = "out/botfarm/hurt/r3"
+
+[replay]
+from_mark = "start-3"
+to_mark = "end-3"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "62f8b84ac5057ed81142202848c573c11a68cf074a5d1bc097f672226885c66f"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "b76f2eb2bb75b427a693ab272fc742bd26330a95c889919c9f8aecc9866d1892"
+"tap.jsonl" = "d0ae1b0e9d99bd54c08b833e049b0017091497ef5079514dce6d0077a9cded18"
+"vanilla.log" = "8cf97670ab52988d2eab396de836420600742db646cac94db5786eefd9ffdc1a"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "d393ab9c198b06c7124f38eeaad9db369313ac0faf1b47965c24ae7fe129eda2"
+"window.end.sav" = "547fa5dda914c208c76559853cd25cea521ffb3b0e9de36b707a74e218a14d89"
+"window.navmesh" = "d9797ac0da4855fc9ef4c816aa996b00e58a760179a105a57c1d2f115f8f4fa0"
+"window.sav" = "e5023a3e06bfa23afd4c725e91d2f856244dc6dd4676f0c36c95c8a42b0bc747"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 38
+absent = []
+causes = []

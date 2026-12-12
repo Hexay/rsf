@@ -11,17 +11,23 @@ using UnityEngine;
 namespace Rsf.Tap
 {
     /// <summary>
-    /// JSONL sink, one line per packet: {t, conn, dir, type, len, to, fake?, conns?, f?, tt?, raw}. Called
-    /// from the network write thread and the main thread, hence the lock. Stops (never throws) at maxBytes.
+    /// JSONL sink, one line per packet: {t, conn, dir, type, len, to, fake?, conns?, f?, tt?, sf?, stt?, raw}.
+    /// Called from the network write thread and the main thread, hence the lock. Stops (never throws) at maxBytes.
     /// f/tt: Time.frameCount and Time.time bits of the frame whose Net.sv.Cycle handled a client packet.
+    /// sf/stt: the same of the frame whose NetWrite.Send/SendImmediate queued a server send (see Stamp).
     /// </summary>
     internal sealed class TapWriter
     {
         private const int LowestUserPacket = 140;
+        private const int MaxPendingSends = 1 << 16;
         private static readonly string[] Hex = Enumerable.Range(0, 256).Select(i => i.ToString("x2")).ToArray();
 
         private readonly object _gate = new object();
+        private readonly object _sendGate = new object();
+        // Keyed by instance: NetWrite is pooled, and with BaseNetwork.Multithreading ProcessWrite runs on the write thread.
+        private readonly Dictionary<NetWrite, string> _sendFrames = new Dictionary<NetWrite, string>(RefEq.Instance);
         private readonly int _mainThread = System.Threading.Thread.CurrentThread.ManagedThreadId;
+        private volatile string _mainFrame;
         private readonly long _maxBytes;
         private readonly Dictionary<string, long> _counts = new Dictionary<string, long>();
         private StreamWriter _out;
@@ -42,17 +48,51 @@ namespace Rsf.Tap
             var first = conns != null && conns.Count > 0 ? conns[0] : null;
             // Every recipient, so a broadcast can be attributed to each player (several replayed together).
             var all = conns != null && conns.Count > 1 ? string.Join(",", conns.Select(c => c.guid)) : null;
-            Record("out", buf, len, first?.guid ?? 0, conns?.Count ?? 0, first != null && RustRelay.IsFakeConnection(first), all, null);
+            string frame;
+            lock (_sendGate)
+            {
+                if (_sendFrames.TryGetValue(write, out frame)) _sendFrames.Remove(write);
+            }
+            Record("out", buf, len, first?.guid ?? 0, conns?.Count ?? 0, first != null && RustRelay.IsFakeConnection(first), all, frame);
         }
+
+        /// NetWrite.Send/SendImmediate prefix: the frame queuing `write`, for Out to write as sf/stt. An off-main
+        /// send takes the main thread's last stamp or `MainFrame` refresh: the thread-pool senders (BasePlayer
+        /// SendEntityUpdates, SendEntitySnapshots, OcclusionSendUpdates) spin in ThreadUtils.WaitForTasks before
+        /// returning, so they finish inside the frame that started them.
+        public void Stamp(NetWrite write)
+        {
+            var frame = Frame("sf", "stt");
+            if (frame != null) _mainFrame = frame;
+            else frame = _mainFrame;
+            lock (_sendGate)
+            {
+                if (_sendFrames.Count >= MaxPendingSends) _sendFrames.Clear();
+                _sendFrames[write] = frame;
+            }
+        }
+
+        /// Main thread, before a pass that sends from worker threads: the frame they send in.
+        public void MainFrame() => _mainFrame = Frame("sf", "stt") ?? _mainFrame;
 
         public void In(NetRead read)
         {
             var (buf, len) = read.GetBuffer();
-            // Time.* throws off the main thread; ServerMgr.Update → Net.sv.Cycle calls ProcessRead on it.
-            var frame = System.Threading.Thread.CurrentThread.ManagedThreadId != _mainThread ? null
-                : ",\"f\":" + Time.frameCount.ToString(CultureInfo.InvariantCulture)
-                  + ",\"tt\":" + ((uint)BitConverter.SingleToInt32Bits(Time.time)).ToString(CultureInfo.InvariantCulture);
-            Record("in", buf, len, read.connection?.guid ?? read.guid, 1, false, null, frame);
+            // ServerMgr.Update → Net.sv.Cycle calls ProcessRead on the main thread.
+            Record("in", buf, len, read.connection?.guid ?? read.guid, 1, false, null, Frame("f", "tt"));
+        }
+
+        /// `,"<f>":frameCount,"<tt>":Time.time bits`; null off the main thread (Time.* throws there).
+        private string Frame(string f, string tt) =>
+            System.Threading.Thread.CurrentThread.ManagedThreadId != _mainThread ? null
+                : ",\"" + f + "\":" + Time.frameCount.ToString(CultureInfo.InvariantCulture)
+                  + ",\"" + tt + "\":" + ((uint)BitConverter.SingleToInt32Bits(Time.time)).ToString(CultureInfo.InvariantCulture);
+
+        private sealed class RefEq : IEqualityComparer<NetWrite>
+        {
+            internal static readonly RefEq Instance = new RefEq();
+            public bool Equals(NetWrite a, NetWrite b) => ReferenceEquals(a, b);
+            public int GetHashCode(NetWrite w) => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(w);
         }
 
         private void Record(string dir, byte[] buf, int len, ulong conn, int to, bool fake, string conns, string frame)
@@ -112,10 +152,12 @@ namespace Rsf.Tap
             return t;
         }
 
-        /// `{"t","kind":"spawn","id","prefab","load"}` per BaseNetworkable.Spawn (load = a save record).
-        public void Spawn(ulong uid, uint prefab, bool load)
+        /// `{"t","kind":"spawn","id","prefab","load"[,"pop"]}` per BaseNetworkable.Spawn (load = a save record;
+        /// pop = its Spawnable.Population's FilenameStringId, absent when none).
+        public void Spawn(ulong uid, uint prefab, bool load, uint pop)
         {
-            var line = "{\"t\":" + Now() + ",\"kind\":\"spawn\",\"id\":" + uid + ",\"prefab\":" + prefab + ",\"load\":" + (load ? 1 : 0) + "}";
+            var line = "{\"t\":" + Now() + ",\"kind\":\"spawn\",\"id\":" + uid + ",\"prefab\":" + prefab + ",\"load\":" + (load ? 1 : 0)
+                + (pop != 0 ? ",\"pop\":" + pop : "") + "}";
             lock (_gate)
             {
                 if (_out == null || _bytes >= _maxBytes) return;

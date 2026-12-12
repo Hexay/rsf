@@ -1,6 +1,6 @@
 //! Firing: the ballista's client-flown bolt (`SERVER_FireClientProjectile`), a Cannon's fuse
 //! (`RequestLightFuse`) and server-flown shot (`Fire`; a Mortar's is in `mortar`), and the state
-//! every shot resets (`SERVER_OnProjectileFired`). Plan: docs/server/BALLISTA-PLAN.md §2(c).
+//! every shot resets (`SERVER_OnProjectileFired`). Status: docs/server/VEHICLES-SIEGE.md § Siege guns.
 
 use bevy_ecs::prelude::*;
 use rsf_net::NetReader;
@@ -82,7 +82,7 @@ fn cannon_fire(world: &mut World, e: Entity, player: Entity) {
 
 /// port: BallistaGun.SERVER_OnProjectileFired — the aim synced (`syncAimDirOnFire`), the shooter
 /// hostile, the `Attack` signal, the round spent (`Reserved5` off, progress 0). The owner's
-/// `RefreshLastUseTime`/`OnFired` (no fire effect on any Ballista) and NPC noise are not modelled.
+/// `RefreshLastUseTime`/`OnFired` (no fire effect on any Ballista) are not modelled; then NPC noise.
 #[crate::probe::hit]
 pub(super) fn on_projectile_fired(world: &mut World, e: Entity, player: Entity) {
     let _p = probe::call(world, "BallistaGun.SERVER_OnProjectileFired", |w| site(w, e, Some(player), vec![]));
@@ -97,6 +97,7 @@ pub(super) fn on_projectile_fired(world: &mut World, e: Entity, player: Entity) 
         g.reload_progress = 0.0;
     }
     flags::set(world, e, RESERVED5, false);
+    crate::animal::brain::noise::weapon_shot(world, player, None);
 }
 
 /// port: BallistaGun.CanFire — loaded, not reloading (no owner is ever waterlogged here).
@@ -223,6 +224,7 @@ pub fn fire_client_projectile(world: &mut World, player: Entity, e: Entity, args
         return Ok(());
     }
     cleanup_expired(world, player);
+    crate::determinism::det_ids::next_guid(world); // projectileGroupId: see determinism::det_ids
     let from = source(world, player);
     for p in &shoot.projectiles {
         if has_fired(world, player, p.projectile_id) {

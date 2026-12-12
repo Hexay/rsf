@@ -33,18 +33,22 @@ impl Blackboard {
         }
     }
 
+    /// port: Rust.Ai.Gen2.BlackboardComponent.Remove
     pub fn remove(&mut self, k: &str) {
         self.facts.retain(|f| f.0 != k);
     }
 
+    /// port: Rust.Ai.Gen2.BlackboardComponent.Clear
     pub fn clear(&mut self) {
         self.facts.clear();
     }
 
+    /// port: Rust.Ai.Gen2.BlackboardComponent.Has
     pub fn has(&self, k: &str) -> bool {
         self.facts.iter().any(|f| f.0 == k)
     }
 
+    /// port: Rust.Ai.Gen2.BlackboardComponent.Count
     pub fn count(&self, k: &str) -> Option<i32> {
         self.facts.iter().find(|f| f.0 == k).map(|f| f.1)
     }

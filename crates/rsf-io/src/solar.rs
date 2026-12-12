@@ -51,6 +51,7 @@ fn sm(io: &mut Io, id: u64) -> &mut Solar {
 
 /// port: SolarPanel.ServerInit — `lastSunUpdate = -4` (first update within a second), queued.
 pub fn server_init(io: &mut Io, id: u64) {
+    crate::trace::mark("SolarPanel.ServerInit");
     let t = io.clock.time;
     sm(io, id).last_sun_update = t - -4.0;
     io.work.get(Which::Solar).add(id);
@@ -58,6 +59,7 @@ pub fn server_init(io: &mut Io, id: u64) {
 
 /// port: SolarPanel.SunUpdateWorkQueue.RunJob — every 5–7 s (the next one jittered back up to 2 s).
 pub fn run_job(io: &mut Io, env: &mut dyn Env, id: u64) {
+    crate::trace::mark("SolarPanel.SunUpdateWorkQueue.RunJob");
     let t = io.clock.time;
     if t - s(io, id).last_sun_update < 5.0 {
         return;
@@ -83,7 +85,7 @@ pub fn sun_update(io: &mut Io, env: &mut dyn Env, id: u64) {
                         f = 0.0;
                     }
                 }
-                (p.maximal_power_output as f32 * f * p.health_fraction).floor() as i32
+                rsf_unity::mathf::floor_to_int(p.maximal_power_output as f32 * f * p.health_fraction)
             }
             _ => 0,
         };
@@ -101,15 +103,8 @@ pub fn is_visible(io: &mut Io, env: &mut dyn Env, id: u64, at: [f32; 3], max: f3
     traced(io, "BaseEntity.IsVisible", Some(id), args, |_| env.is_visible(id, at, max))
 }
 
-/// `Vector3.Dot`.
-pub fn dot(a: [f32; 3], b: [f32; 3]) -> f32 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-}
-
-/// `Mathf.InverseLerp`.
-pub fn inverse_lerp(a: f32, b: f32, v: f32) -> f32 {
-    if a != b { ((v - a) / (b - a)).clamp(0.0, 1.0) } else { 0.0 }
-}
+pub use rsf_unity::arr::dot;
+pub use rsf_unity::mathf::inverse_lerp_exact as inverse_lerp;
 
 /// port: SolarPanel.GetPassthroughAmount — output 0 carries `currentEnergy`.
 pub fn get_passthrough_amount(io: &mut Io, id: u64, slot: i32) -> i32 {

@@ -1,12 +1,11 @@
 # capdiff — one vanilla join vs one of ours
 
-Step 3b of the parity tooling (research/11-parity-tooling.md §6). Both sides are tap JSONL
+Both sides are tap JSONL
 (`rsf_net::tap`, docs/net/TAP.md): vanilla's from `tools/tap`, ours from `rsf-server +rsf.capture
 <path>` (net thread, transport boundary, `conn` = the client's RakNet GUID, one line per
 recipient). capcheck reads both.
 
 ```
-pwsh -File tools/capdiff-run.ps1                    # our server + one headless client + capdiff
 cargo run -p capdiff -- <vanilla.jsonl> <ours.jsonl> [--vanilla first|last|#N|<conn>] [--ours …]
                         [--allow data/capdiff-allow.toml] [--names out/truth/25675327/stringpool.json]
 cargo run -p capdiff -- out/tap/25675327-realclient/tap.jsonl out/capdiff/realclient.jsonl --vanilla last
@@ -34,7 +33,12 @@ StringPool name.
 session): an unmodified RustClient.exe joining staging as a brand-new player — spawn dead in
 Limbo, PlayerInit, Respawn (two StartLoadings, GroupLeave/Destroy of group 1), the path M1
 ports. The older out/tap/25675327 (our headless client on vanilla; session 3 a sleeper
-reconnect) stays for the codec and snapshot tests.
+reconnect) stays for the codec and snapshot tests. The capdiff reference is always a real client on
+vanilla, never our headless client.
+
+The Windows runner (`tools/capdiff-run.ps1`: our server + one headless client + capdiff) and its tasks
+(`capdiff`, `capdiff:real`, `capdiff:gather`) are deleted (git history); the results below came from it.
+Gather/melee changes are checked by replay (CLAUDE.md § Rules, Gates).
 
 ## Results (2026-10-18, our 1000/12345 + headless client vs the real-client reference)
 
@@ -98,3 +102,8 @@ what is on the wire (the generated codecs omit defaults and `None`). Allow-list
 (`data/capdiff-allow.toml`): `[[ignore]]` paths are not compared (run-dependent values; a value
 that may be its default may also be absent), `[[allow]]` keys accept a difference; each needs a
 one-line `reason`. Unused entries are reported.
+
+Snapshot order per (connection, entity) in a replay, ordered vs cached: `python3 -I tools/snapcount.py
+--cmp out/regress/<entry> <base run> <head run> [N]` (L1 distance to vanilla; other modes in its docstring).
+In-frame order of ordered sends (discordant pairs per vanilla send frame; reorders that counts miss):
+`python3 -I tools/orderdist.py out/regress/<entry> <run>…`, or `--ab <ab-bytes --keep-runs dir>` for A vs B totals.

@@ -8,7 +8,6 @@ use super::{Explosive, fields, has_flag, set_flag, set_fuse};
 use crate::entity::kill;
 use crate::gather::give::{GiveReason, create, give_item};
 use crate::rand;
-use crate::sim::SimTime;
 use crate::truth::ItemDefinitions;
 use crate::weapons::world_object::{Parented, flags};
 
@@ -43,7 +42,7 @@ pub fn become_dud(world: &mut World, e: Entity) {
     if let Some(fx) = fields(world, e).and_then(|f| f.dud).and_then(|d| d.fizzle_effect) {
         crate::combat::effects::run_on(world, &fx, e, 0, PVec3::ZERO, PVec3::ZERO, 0, 0);
     }
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::determinism::start::time(world);
     if let Some(mut x) = world.get_mut::<Explosive>(e) {
         x.kill_at = Some(now + DUD_LIFETIME);
     }

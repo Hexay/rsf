@@ -3,7 +3,7 @@
 Stages A (bind-pose skinned render), B (generic clip sampling) and C (animals: controller
 interpreter + drivers) of `research/client/skinning-animation.md` §4. Layouts and the stage 0
 census: `research/client/skinning-probe.md`. Vanilla's animal driving, traced in IL2CPP:
-`research/il2cpp/animal-animation.md`. Client build 26140533, Unity 6000.3.
+`docs/archive/il2cpp/animal-animation.md`. Client build 26140533, Unity 6000.3.
 
 Decisions (user): port Unity's Animator semantics ourselves (own clip sampler + controller
 interpreter, not Bevy `AnimationGraph`); Bevy GPU skinning; animals (bear, wolf2) first; clips load
@@ -20,7 +20,7 @@ layers deferred.
 | Mixer | `rsf-assets/src/anim/mix.rs` | Σ w·value per (target, property); quaternion sign alignment; normalized read |
 | Prefab walk | `rsf-game/src/prefab/{draws,skin,animator,components}.rs` | SMR draws with joints; Animator → `AnimatorDef` (graph, every clip bound to nodes, driven (node, property) set); `NPCAnimController` → `NpcAnim` (`animatorType`, `walkSpeedMultiplier`) |
 | Runtime | `rsf-game/src/anim/` | `spawn`: `SkinnedMesh` + `AnimatorPlayer` (+ `Locomotion`); `AnimSet::Drive` (`locomotion`, `montage`), then `AnimSet::Pose` (`pose`: step, mix, write bone `Transform`s) |
-| Net | `rsf-game/src/net/{entities,lerp/}`, `rsf-client/src/rpc.rs` | vanilla's lerp set and `PositionLerp` (prefab `syncPosition` + no bone parent, class overrides, BasePlayer rule; delay 0.1, smoothing 0.1, extrapolation per class: `research/il2cpp/interpolation.md`); prefab entities carry `NetFlags`; `ServerRpc::PlayMontage`/`StopMontage` → `PendingMontages` |
+| Net | `rsf-game/src/net/{entities,lerp/}`, `rsf-client/src/rpc.rs` | vanilla's lerp set and `PositionLerp` (prefab `syncPosition` + no bone parent, class overrides, BasePlayer rule; delay 0.1, smoothing 0.1, extrapolation per class: `docs/archive/il2cpp/interpolation.md`); prefab entities carry `NetFlags`; `ServerRpc::PlayMontage`/`StopMontage` → `PendingMontages` |
 | Shaders | `assets/shaders/rust_surface_io.wesl`, `rrp_caster.wesl` | `@if(SKINNED)` → Bevy `skin_model` / `skin_normals` |
 
 ## Interpreter
@@ -50,7 +50,7 @@ equal `dt` sequences (`tests_machine::deterministic_for_equal_steps`):
 
 ## Drivers (`NPCAnimController`, animatorType 0)
 
-Evidence and VAs: `research/il2cpp/animal-animation.md`.
+Evidence and VAs: `docs/archive/il2cpp/animal-animation.md`.
 - The prefab MonoBehaviour is `Rust.Ai.Gen2.NPCAnimController` (namespaced script name);
   `walkSpeedMultiplier` is 1.0 on bear, wolf2, boar, stag and chicken.
 - `walkSpeed` damps (0.1 s) toward `walkSpeedMultiplier × |Δ root position| / dt` (3D).
@@ -108,7 +108,8 @@ Bear.anim2 reuses wolf states (`wolf_*`); about 15 of their 83 channels exist on
   and ragdoll switches, root motion (`*_rm_InPlace` clips play in place; vanilla never applies it
   either), Animator culling modes, humanoid muscle clips (stage D), blend shapes,
   `DynamicSkinnedMeshBounds` (draws cull by bind-pose AABBs).
-- Prowl = Reserved6 (`FLAG_IS_ALERT`); rsf-server sets it like vanilla — see docs/server/ANIMALS.md.
+- Prowl = Reserved6 (`FLAG_IS_ALERT`); rsf-server sets it in its `NPCNetworking.Tick` port
+  (`rsf-server/src/npc/networking.rs`, `rsf_ai::networking`).
 - Montage hashes naming no state on the instance's controller are ignored (debug log).
 - No live run against rsf-server: the corpus sessions with animals are gone from `out/`; the
   vanilla tap replay above covers the RPC path. Framing a replayed animal for screenshots

@@ -7,7 +7,7 @@ use super::groups::Groups;
 use super::{NetIndex, Networkable};
 use crate::net::{SendInfo, encode};
 
-/// port: BaseNetworkable.Kill(DestroyMode.None)
+/// port: BaseNetworkable.Kill(DestroyMode,bool) — `DestroyMode.None`
 #[crate::probe::hit]
 #[track_caller]
 pub fn kill(world: &mut World, e: Entity) {
@@ -24,27 +24,47 @@ pub fn kill(world: &mut World, e: Entity) {
 #[crate::probe::hit]
 #[track_caller]
 pub fn kill_mode(world: &mut World, e: Entity, mode: DestroyMode) {
+    // IsDestroyed is set before DestroyShared, so a Kill from inside destroy (pool mountable's dismount) is a no-op
+    if world.get_resource::<NetIndex>().is_some_and(|i| i.1.dying.contains(&e)) {
+        return;
+    }
     if crate::plugins::hooks::entity_kill(world, e) {
         return;
     }
     let prev = crate::determinism::spawnlog::kill_site(Some(std::panic::Location::caller()));
+    if let Some(mut i) = world.get_resource_mut::<NetIndex>() {
+        i.1.dying.push(e);
+    }
     destroy(world, e, mode);
+    if let Some(mut i) = world.get_resource_mut::<NetIndex>() {
+        i.1.dying.retain(|&d| d != e);
+    }
     crate::determinism::spawnlog::kill_site(prev);
 }
 
 fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
+    if super::networkable_port::is_destroyed(world, e) {
+        return;
+    }
     let Some(id) = world.get::<Networkable>(e).map(|n| n.id) else {
         return;
     };
+    crate::deployable::boat_station::on_killed(world, e);
     crate::vehicle::loot::drop_storage_unit(world, e);
-    crate::vehicle::dismount::dismount_all_players(world, e);
+    crate::vehicle::loot::module_storage_do_server_destroy(world, e);
+    if crate::vehicle::mount::is_mountable(world, e) {
+        crate::vehicle::mountable_port::do_server_destroy(world, e);
+    }
     crate::io::tank::on_kill(world, e);
     crate::loot::fridge::do_server_destroy(world, e);
     crate::io::spawn::on_kill(world, e);
     crate::autoturret::on_kill(world, e);
     crate::deployable::sam::on_kill(world, e);
+    crate::deployable::turrets::on_kill(world, e);
     crate::deployable::elevator::on_kill(world, e);
     crate::vehicle::balloon_equip::on_kill(world, e);
+    crate::livestock::lifecycle::on_destroy(world, e);
+    crate::events::dungeon_destroy::before_base(world, e);
     for child in super::held::children_of(world, id) {
         kill(world, child);
     }
@@ -54,9 +74,15 @@ fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
     for child in crate::children::children_of(world, e) {
         kill(world, child);
     }
+    crate::vehicle::car_body_detach::destroyed(world, e);
+    crate::animal::brain::food::destroy_shared(world, e);
+    crate::deep_sea_portals::on_kill(world, e);
+    crate::animal::brain::fire::remove(world, e);
     crate::parent::on_parent_removed(world, e);
     crate::events::heli::on_parent_removed(world, e);
+    crate::events::dungeon_destroy::after_base(world, e);
     crate::spawn_group::on_destroy(world, e);
+    crate::base::oven_life::on_kill(world, e);
     crate::loot::on_destroy(world, e);
     crate::farming::on_kill(world, e);
     super::bot_colliders::remove(world, e);
@@ -65,7 +91,7 @@ fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
     if world.get::<super::saved::LimitNetworking>(e).is_some() && super::held::owner_player(world, e).is_some() {
         super::held::unparent(world, e);
     }
-    super::regroup::update_world_entity_group(world, e);
+    super::regroup::kill_regroup(world, e);
     let Some(net) = world.get::<Networkable>(e).cloned() else {
         return;
     };
@@ -83,6 +109,7 @@ fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
         world.resource_mut::<Groups>().leave(g, net.id);
     }
     world.resource_mut::<NetIndex>().0.remove(&net.id);
+    crate::probe::trace::note_killed(world, e, net.id.0);
     crate::stability::update_surroundings_on_destroy(world, e);
     super::colliders::remove_colliders(world, e);
     if world.get::<super::trees::Billboard>(e).is_some()

@@ -11,11 +11,18 @@ pub mod cargo_plane;
 pub mod ch47;
 pub mod data;
 pub mod dump;
+pub mod turret_dump;
 pub mod excavator_signal;
 pub mod f15;
 pub mod fall;
 pub mod hunt;
 pub mod lockstep;
+pub mod map_marker_port;
+pub mod convars_port;
+pub mod misc_port;
+pub mod halloween_dungeon_port;
+pub mod dungeon_destroy;
+pub mod seasonal_port;
 pub mod schedule;
 pub mod vendor;
 pub mod smoke_grenade;
@@ -33,7 +40,9 @@ use crate::truth::Prefabs;
 pub const PORTED: [&str; 6] = ["CargoPlane", "PatrolHelicopter", "CargoShip", "CH47HelicopterAIController", "F15", "EggHuntEvent"];
 
 /// Entity types whose raw prefab fields truth keeps for this module and others (`PrefabInfo::io`).
-pub const RAW_FIELD_TYPES: [&str; 24] = [
+pub const RAW_FIELD_TYPES: [&str; 26] = [
+    "Megaphone",
+    "Pooltable",
     "DeepSeaIsland",
     "DeepSeaFloatingCity",
     "ElevatorStatic",
@@ -112,20 +121,28 @@ pub fn load_data(world: &mut World) {
     bradley::install(world);
 }
 
-/// `ServerInit` of the event entities.
+/// `ServerInit` of the event entities, each entered only for its class (a `#[hit]` records on entry).
 pub fn server_init(world: &mut World, e: Entity) {
-    cargo_plane::server_init(world, e);
-    supply_drop::server_init(world, e);
+    type Init = fn(&mut World, Entity);
+    let inits: [(&str, Init); 10] = [
+        ("CargoPlane", cargo_plane::server_init),
+        ("SupplyDrop", supply_drop::server_init),
+        ("PatrolHelicopter", heli::server_init),
+        ("CargoShip", cargo::server_init),
+        ("HarborCraneContainerPickup", cargo::crane::server_init),
+        ("CargoShipContainer", cargo::crane::container::server_init),
+        ("CH47HelicopterAIController", ch47::server_init),
+        ("BradleyAPC", bradley::server_init),
+        ("F15", f15::server_init),
+        ("ExcavatorSignalComputer", excavator_signal::server_init),
+    ];
     smoke_grenade::server_init(world, e);
-    heli::server_init(world, e);
-    cargo::server_init(world, e);
-    cargo::crane::server_init(world, e);
-    cargo::crane::container::server_init(world, e);
-    ch47::server_init(world, e);
-    bradley::server_init(world, e);
-    f15::server_init(world, e);
+    for (ty, init) in inits {
+        if is(world, e, ty) {
+            init(world, e);
+        }
+    }
     hunt::server_init(world, e);
-    excavator_signal::server_init(world, e);
 }
 
 /// `TriggeredEventSpawn` (the `TriggeredEventPrefab`'s message before `Spawn`).
@@ -180,8 +197,10 @@ pub fn spawn_with(world: &mut World, path: &str, pos: Vec3, before_spawn: impl F
     let e = crate::entity::spawn::create_prefab(world, prefab, pos, Vec3::new(0.0, 0.0, 0.0), Vec3::new(1.0, 1.0, 1.0))?;
     before_spawn(world, e);
     crate::lifecycle::server_init(world, e);
-    crate::entity::network::send_network_update_immediate(world, e);
-    crate::children::spawn_for(world, e);
+    crate::children::spawn_with_first_update(world, e, |w| {
+        crate::entity::network::send_network_update_immediate(w, e);
+        crate::lifecycle::spawned(w, e);
+    });
     Some(e)
 }
 

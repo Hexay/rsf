@@ -6,6 +6,7 @@ pub mod dud;
 pub mod flame;
 pub mod radius;
 pub mod stick;
+pub mod timed_port;
 mod vector_fields;
 
 use bevy_ecs::prelude::*;
@@ -30,7 +31,7 @@ pub struct Explosive {
     pub creator: Option<Entity>,
     /// `Invoke(Explode, fuse)`: sim seconds.
     pub explode_at: Option<f32>,
-    /// `DudTimedExplosive.explodeTime` (the save's fuse time left).
+    /// `DudTimedExplosive.explodeTime`, realtime (the save's fuse time left).
     pub explode_time: f32,
     /// `Invoke(KillMessage, 1200)` of a dud.
     pub kill_at: Option<f32>,
@@ -136,12 +137,13 @@ fn random_timer_time(world: &mut World, f: &ExplosiveFields) -> f32 {
 /// port: DudTimedExplosive.SetFuse
 #[crate::probe::hit]
 pub fn set_fuse(world: &mut World, e: Entity, fuse: f32) {
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::determinism::start::time(world);
+    let real = crate::sim::realtime(world);
     let dud = fields(world, e).is_some_and(|f| f.dud.is_some());
     if let Some(mut x) = world.get_mut::<Explosive>(e) {
         x.explode_at = Some(now + fuse);
         if dud {
-            x.explode_time = now + fuse;
+            x.explode_time = real + fuse;
             x.kill_at = None;
         }
     }
@@ -151,16 +153,18 @@ pub fn set_fuse(world: &mut World, e: Entity, fuse: f32) {
     }
 }
 
-/// The next fuse or dud kill timer.
+/// The next fuse or dud kill timer, in sim seconds (the timers run on `Time.time`).
 pub fn next_due(world: &mut World) -> Option<f32> {
+    let shift = world.resource::<SimTime>().seconds() - crate::determinism::start::time(world);
     with_query::<&Explosive, (), _>(world, |q, world| {
         q.iter(world).flat_map(|x| [x.explode_at, x.kill_at]).flatten().min_by(f32::total_cmp)
     })
+    .map(|t| t + shift)
 }
 
 /// The fuses and dud kill timers due now (the frame's `Invoke` pass).
 pub fn tick(world: &mut World) {
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::determinism::start::time(world);
     let mut due: Vec<(u64, Entity, bool)> = with_query::<(Entity, &Networkable, &Explosive), (), _>(world, |q, world| {
         q.iter(world)
             .filter_map(|(e, n, x)| {
@@ -199,9 +203,24 @@ pub fn explode_virtual(world: &mut World, e: Entity) {
     }
 }
 
+/// A just-created `ServerProjectile` explosive `x` `Spawn`ed (its fuse drawn, its spawn check run),
+/// then given `creator` and `Explode()`d when it is still there; whether it was.
+pub fn spawn_and_explode(world: &mut World, x: Entity, creator: Option<Entity>) -> bool {
+    let body = Body::new(world, x, PVec3::ZERO);
+    world.entity_mut(x).insert((Explosive::new(None), body));
+    if !super::server_projectile::spawn(world, x) {
+        return false;
+    }
+    if let Some(mut ex) = world.get_mut::<Explosive>(x) {
+        ex.creator = creator;
+    }
+    explode_virtual(world, x);
+    true
+}
+
 /// port: TimedExplosive.Explode(Vector3) — the explosion effect (broadcast), the damage
-/// (`radius::damage`, `SeismicSensor.Notify`), then `Kill(Gib)`. No water (underwater/surface
-/// effects) or AI blinding.
+/// (`radius::damage`, `SeismicSensor.Notify`, NpcNoiseManager.OnExplosion), then `Kill(Gib)`. No
+/// water (underwater/surface effects) or AI blinding.
 #[crate::probe::hit]
 pub fn explode(world: &mut World, e: Entity) {
     let Some(f) = fields(world, e) else {
@@ -228,6 +247,8 @@ pub fn explode(world: &mut World, e: Entity) {
         let c = crate::entity::bounds::center_point(world, e);
         radius::damage(world, e, &f);
         crate::io::device::seismic_notify(world, [c.x, c.y, c.z], f.vibration_level);
+        let creator = world.get::<Explosive>(e).and_then(|x| x.creator).filter(|&c| world.get_entity(c).is_ok());
+        crate::animal::brain::noise::explosion(world, creator, pos.into());
     }
     if world.get_entity(e).is_ok() && !has_flag(world, e, flags::BROKEN) {
         kill::kill_mode(world, e, DestroyMode::GIB);
@@ -274,9 +295,8 @@ pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
         }));
     }
     if fields(world, e).is_some_and(|f| f.dud.is_some()) {
-        let now = world.resource::<SimTime>().seconds();
         msg.dud_explosive = Some(Box::new(DudExplosive {
-            fuse_time_left: x.explode_time - now,
+            fuse_time_left: x.explode_time - crate::sim::realtime(world),
         }));
     }
 }

@@ -71,7 +71,7 @@ namespace Rsf.Tap
             Debug.Log($"[rsf-det] rand census: {patched} callers, {msgs} messages ({failed} failed)");
         }
 
-        private static bool Game(Assembly a)
+        internal static bool Game(Assembly a)
         {
             var n = a.GetName().Name;
             return n == "Assembly-CSharp" || n == "Assembly-CSharp-firstpass" || n.StartsWith("Rust.") || n.StartsWith("Facepunch.");

@@ -98,7 +98,9 @@ fn is_grounded(env: &mut dyn Env, v: &mut Vehicle) -> bool {
 }
 
 impl Heli {
-    fn reset_input(&mut self) {
+    /// port: BaseHelicopter.HelicopterInputState.Reset — on `currentInputState`.
+    pub fn reset_input(&mut self) {
+        rsf_vectors::cover::hit("BaseHelicopter.HelicopterInputState.Reset");
         (self.throttle, self.roll, self.yaw, self.pitch, self.ground_control) = (0.0, 0.0, 0.0, 0.0, false);
     }
 }

@@ -16,7 +16,6 @@ use crate::entity::bounds::position;
 use crate::entity::player::{Player, life};
 use crate::entity::respawn::{SpawnPoint, respawn_at};
 use crate::entity::{NetId, NetIndex, Networkable, Transform, kill};
-use crate::sim::SimTime;
 
 /// `BasePlayer.MarkRespawn`'s default delay.
 const RESPAWN_DELAY: f32 = 5.0;
@@ -72,7 +71,7 @@ pub fn respawn_sleepingbag(world: &mut World, player: Entity, args: &str) -> Opt
     if id == 0 {
         return Some("Missing sleeping bag ID".into());
     }
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::sim::realtime(world);
     let next = world.get::<CombatState>(player).map_or(f32::NEG_INFINITY, |s| s.next_respawn);
     if now <= next {
         return Some("You can't respawn again so quickly, wait a while".into());
@@ -80,7 +79,7 @@ pub fn respawn_sleepingbag(world: &mut World, player: Entity, args: &str) -> Opt
     if !spawn_player(world, player, id) {
         return Some("Couldn't spawn in sleeping bag!".into());
     }
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::sim::realtime(world);
     state(world, player).next_respawn = now + RESPAWN_DELAY;
     None
 }
@@ -91,7 +90,7 @@ pub fn respawn_sleepingbag(world: &mut World, player: Entity, args: &str) -> Opt
 #[crate::probe::hit]
 fn spawn_player(world: &mut World, player: Entity, id: u64) -> bool {
     let userid = world.get::<Player>(player).map_or(0, |p| p.userid);
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::sim::realtime(world);
     let list = find_for_player(world, userid);
     let Some(b) = bag_by_id(world, id).filter(|&b| {
         list.contains(&b)

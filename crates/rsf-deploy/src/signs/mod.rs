@@ -4,7 +4,10 @@
 //! old value (docs/server/DEPLOYABLES.md § Signs).
 
 mod access;
+pub mod boombox;
 mod content;
+mod destroy;
+pub mod fish_mount;
 mod io_flag;
 mod neon;
 mod save;
@@ -14,6 +17,7 @@ pub use access::{can_lock_sign, can_unlock_sign, can_update_sign};
 pub use content::{
     clear_content, ensure_initialized, load_sign, log_edit, post_init_shared, server_init, set_texture_crcs, update_slot,
 };
+pub use destroy::{SignEnv, do_server_destroy, frame_server_init, parent_easel, remove_from_easel};
 pub use io_flag::{
     Notify, Toggle, do_update, flags_value, on_send_network_update, on_state_toggled, photo_flag_toggled,
     send_network_update,
@@ -102,6 +106,8 @@ pub struct Sign {
     pub edit_history: Vec<u64>,
     /// `EaselId` (sync var 0 of `Signage` and `PhotoFrame`).
     pub easel_id: u64,
+    /// `_cachedParentEasel` (kept across `EaselId` changes, as vanilla's).
+    pub cached_easel: Option<u64>,
     /// `OrnateFrame.FrameText` (sync var 1).
     pub frame_text: Option<String>,
     /// `OrnateFrame.TextColour` (sync var 2).
@@ -131,6 +137,7 @@ impl Sign {
             photo_entity: 0,
             edit_history: Vec::new(),
             easel_id: 0,
+            cached_easel: None,
             frame_text: None,
             text_colour: [0.0; 4],
             shutter_open: false,

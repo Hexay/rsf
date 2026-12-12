@@ -39,6 +39,8 @@ pub struct Grid {
     queue_running: bool,
     /// Containers seen at the last box scan.
     inventories: usize,
+    /// The `ConsoleVars::stamp` `conv` was read at.
+    conv_stamp: Option<u64>,
 }
 
 impl Grid {
@@ -171,9 +173,14 @@ fn set_graph_state(world: &mut World) {
 /// `IOEntity.ProcessQueue`: `grid_queue::run_stage_queue`).
 pub fn frame(world: &mut World) -> Option<i32> {
     let mut g = world.remove_resource::<Grid>()?;
-    g.conv = read_convars(world);
+    let stamp = world.get_resource::<crate::conn::convars::ConsoleVars>().map(|v| v.stamp());
+    if stamp.is_none() || stamp != g.conv_stamp {
+        g.conv = read_convars(world);
+        g.conv_stamp = stamp;
+    }
     with_query::<(Entity, &Networkable, &LootInventory), (), _>(world, |q, world| {
-        let n = q.iter(world).count();
+        // an archetypal query: the size hint is the exact count
+        let n = q.iter(world).size_hint().0;
         if n != g.inventories {
             // a fuse box's ServerInit (Server_AddPowergridFuseBox): rescan when containers come or go
             g.inventories = n;

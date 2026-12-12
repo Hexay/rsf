@@ -1,0 +1,102 @@
+note = "fix-tapframes: recapture of clocks3-loot-s30 (botfarm reach, 3 bots) with StopBeing* probes: 1 window close from a vanilla invoke, a loot countdown"
+source = "out/botfarm/tapframes-loot/s8"
+
+[replay]
+from_mark = "start-8"
+to_mark = "end-8"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "dc096a9a87508886175bed339aa33dec1da08981a8e2aebdfb4ccf8c8eff2ee7"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "b68957aa05ab7efdcb43f99a59dd6b3090e7c7dad0f89e9eefde72c4fcb67794"
+"tap.jsonl" = "bbbc21c6ccc80cea4955061c59595ba8435e0c8861bd579d1d8922f57436d7a8"
+"vanilla.log" = "69a8af27d5d355677f8b28ad7d33c0f3e5c0bafc3ffe349a947bf39794e24b60"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "a643e5ad5b42fe61d9a96457062600c5683f5bc8bae4e0cb1442e7618249640c"
+"window.end.sav" = "97a41008583a66691c812a31b3536b363483f8ec0e55530475d285a6d14eb140"
+"window.navmesh" = "b514ec0f230c11d6a98073f2c91e006bd46cd8afa368e5e3801e875addb85b70"
+"window.sav" = "4b6ec634330682d5f54c4981763e494e698246cf57aa428eee2a5dd2f25bac8c"
+
+[expect]
+max_differ = 59
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 296
+absent = [
+    "ConsoleCommand missing destroy boomboxportable.weapon @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "ConsoleCommand extra rpc signalfromserverex @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing destroy confetticannon.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy confetticannon.deployed @ -: player hurt: # type # health # [player #]",
+    "rpc playerattack extra rpc signalfromserverex @ player: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing rpc client_batteringramupdate @ -: -",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc playerattack extra rpc client_setjustattacked @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc playerattack missing rpc client_setjustattacked @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc moveitem missing destroy @ -: -",
+]
+causes = [
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra spawn switch @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing destroy @ -: Rust.Ai.Gen#.Cow.MilkCow: IsVisible(#.#)",
+    "ConsoleCommand missing destroy boomboxportable.weapon @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing effect generic1 @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing effect handcuffs-break @ -: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "ConsoleCommand missing position generic_world @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "ConsoleCommand missing rpc client_clearteam @ -: -",
+    "ConsoleCommand missing rpc client_getwoundedinformation @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing rpc client_setpetprefabid @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc directionaldamage @ -: -",
+    "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
+    "ConsoleCommand missing rpc rpc_triggeralarm @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc clproject extra spawn car_2mod_04 @ pistol_revolver.entity: -",
+    "rpc dodeploy extra spawn pistol_revolver.entity @ generic_deploy: -",
+    "rpc dodrink missing rpc client_setjustattacked @ watergun.entity: player hurt: # type # health #.# [player #]",
+    "rpc itemcmd missing effect generic1 @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc itemcmd missing rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
+    "rpc milkcow missing destroy @ calfmale: Rust.Ai.Gen#.Cow.MilkCow: IsVisible(#.#)",
+    "rpc moveitem missing rpc cl_updatenearest @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc playerattack missing destroy wolf2 @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc playerattack missing effect generic1 @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc reload extra rpc updateditemcontainer @ pistol_revolver.entity: -",
+    "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
+    "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc server_updatemarker extra rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc serverfractionalreloadinsert missing rpc client_setjustattacked @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+    "rpc startreload missing destroy pistol_revolver.entity @ pistol_revolver.entity: player hurt: # type # health #.# [player #]",
+    "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc sv_requestfile missing rpc rpc_triggeralarm @ watergun.entity: -",
+    "rpc sv_requestfile missing rpc signalfromserverex @ ptboat_turret_front: -",
+    "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc updatephonename extra rpc client_batteringramupdate @ telephone.deployed: player hurt: # type # health #.# [player #]",
+]

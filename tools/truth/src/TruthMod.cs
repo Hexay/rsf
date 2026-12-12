@@ -18,12 +18,14 @@ namespace Rsf.Truth
 
         public void OnLoaded(OnHarmonyModLoadedArgs args)
         {
-            if (Environment.GetEnvironmentVariable("RSF_TRUTH") != "1" && !PhysicsOracle.Armed && !MortarOracle.Armed && !DropOracle.Armed && !SceneDump.Armed && !PxPruner.Armed) return;
+            if (Environment.GetEnvironmentVariable("RSF_TRUTH") != "1" && !PhysicsOracle.Armed && !MortarOracle.Armed && !DropOracle.Armed && !SceneDump.Armed && !PxPruner.Armed && !MoveOrderOracle.Armed && !ColliderPoseOracle.Armed && !LiveSpawn.Armed) return;
             try
             {
                 _harmony = new Harmony(HarmonyId);
                 _harmony.Patch(AccessTools.Method(typeof(ServerMgr), "Update"), postfix: new HarmonyMethod(typeof(TruthMod), nameof(UpdatePostfix)));
                 if (Environment.GetEnvironmentVariable("RSF_TRUTH") == "1") MapSpawnDump.Arm(_harmony);
+                if (LiveSpawn.Armed) LiveSpawn.Arm(_harmony);
+                if (Environment.GetEnvironmentVariable("RSF_TRUTH") == "1" && MonumentTriggerDump.Selected) MonumentTriggerDump.Arm(_harmony);
                 Debug.Log("[rsf-truth] armed");
             }
             catch (Exception ex) { Debug.LogError("[rsf-truth] load failed: " + ex); }
@@ -86,6 +88,21 @@ namespace Rsf.Truth
                 try { DropOracle.Run(); }
                 catch (Exception ex) { Debug.LogError("[rsf-truth] drop oracle failed: " + ex); }
             }
+            if (MoveOrderOracle.Armed)
+            {
+                try { MoveOrderOracle.Run(); }
+                catch (Exception ex) { Debug.LogError("[rsf-truth] move order oracle failed: " + ex); }
+            }
+            if (LiveSpawn.Armed)
+            {
+                try { LiveSpawn.Run(); }
+                catch (Exception ex) { Debug.LogError("[rsf-truth] live spawn oracle failed: " + ex); }
+            }
+            if (ColliderPoseOracle.Armed)
+            {
+                try { ColliderPoseOracle.Run(); }
+                catch (Exception ex) { Debug.LogError("[rsf-truth] collider pose oracle failed: " + ex); }
+            }
         }
 
         private static void Dump()
@@ -101,6 +118,7 @@ namespace Rsf.Truth
             o.Run("stringpool", PrefabDump.StringPoolTable);
             o.Run("prefabs", PrefabDump.Manifest);
             o.Run("entities", PrefabDump.Entities);
+            o.Run("scriptables", ScriptableDump.Scriptables);
             o.Run("components", ComponentDump.Components);
             o.Run("convars", ConvarDump.Convars);
             o.Run("damagetypes", WorldDataDump.DamageTypes);
@@ -117,10 +135,24 @@ namespace Rsf.Truth
             o.Run("unitymath", MathOracle.Dump);
             o.Run("unitymath_icalls", MathIcalls.Dump);
             o.Run("radiation", RadiationDump.Radiation);
+            o.Run("monumenttriggers", MonumentTriggerDump.Triggers);
             o.Run("powergrid", PowergridDump.Powergrid);
             o.Run("powergridstages", PowergridDump.Stages);
             o.Run("powerlinespawns", PowergridDump.PowerlineSpawns);
             o.Run("monuments", MonumentDump.Monuments);
+            o.Run("monumenttags", WorldBoundsDump.MonumentTags);
+            o.Run("validbounds", WorldBoundsDump.ValidBoundsDump);
+            o.Run("spawnpoints", SpawnPointDump.SpawnPoints);
+            o.Run("envvolumes", EnvVolumeDump.Scene);
+            o.Run("envvolumeprefabs", EnvVolumeDump.Prefabs);
+            o.Run("colorswap", ColorSwapDump.ColorSwap);
+            o.Run("basefields", BaseFieldDump.BaseFields);
+            o.Run("fieldposes", BaseFieldDump.FieldPoses);
+            o.Run("clothingmovement", ClothingMovementDump.ClothingMovement);
+            o.Run("buoyancy", BuoyancyDump.Prefabs);
+            o.Run("instruments", InstrumentDump.Prefabs);
+            o.Run("prefabcomps", PrefabCompDump.PrefabComps);
+            o.Run("prefabattributes", PrefabCompDump.PrefabAttributes);
             o.Run("spawngroups", SpawnGroupDump.SpawnGroups);
             o.Run("vending", VendingDump.Vending);
             o.Run("mapentities", MapEntityDump.MapEntities);
@@ -139,14 +171,23 @@ namespace Rsf.Truth
             o.Run("cranes", CraneDump.Cranes);
             o.Run("ch47", Ch47Dump.Ch47);
             o.Run("vehiclemodules", VehicleModuleDump.Modules);
+            o.Run("carbodies", CarBodyDump.Bodies);
+            o.Run("vehiclebodies", VehicleBodyDump.Bodies);
+            o.Run("convexhulls", ConvexHullDump.Hulls);
             o.Run("horse", HorseDump.Horse);
+            o.Run("layers", LayerDump.Layers);
+            o.Run("legs", LegsDump.Legs);
             o.Run("trains", TrainDump.Trains);
+            o.Run("worldsplines", PrefabSplineDump.Splines);
             o.Run("bradley", BradleyDump.Bradley);
             o.Run("npcs", NpcDump.Npcs);
             o.Run("gen2", Gen2Dump.Gen2);
+            o.Run("livestockspecials", LivestockDump.Specials);
+            o.Run("livestockspecies", LivestockDump.Species);
             o.Run("bones", BoneDump.Bones);
             o.Run("doornav", DoorNavDump.DoorNav);
             o.Run("doorposes", DoorPoseDump.DoorPoses);
+            o.Run("craneposes", CranePoseDump.CranePoses);
             o.Run("targetposes", TargetPoseDump.TargetPoses);
             o.Run("doorsweeps", DoorSweepDump.DoorSweeps);
             o.Run("doorsettle", DoorSettleDump.Start);

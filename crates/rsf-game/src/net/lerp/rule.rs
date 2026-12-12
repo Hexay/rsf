@@ -1,6 +1,6 @@
 //! Which network entities vanilla's client interpolates, and with which delay and extrapolation
 //! limit: `BaseEntity`'s lerp predicate, `GetInterpolationDelay` and `GetExtrapolationTime` with
-//! their per-class overrides. Evidence, VAs and class families: research/il2cpp/interpolation.md.
+//! their per-class overrides. Evidence, VAs and class families: docs/archive/il2cpp/interpolation.md.
 
 use super::position::LerpParams;
 use crate::assets::AssetDb;

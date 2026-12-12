@@ -64,13 +64,21 @@ pub fn drop_as(
     world.entity_mut(e).insert((owner, LootInventory(c)));
     crate::lifecycle::server_init(world, e);
     network::send_network_update_immediate(world, e);
-    crate::item_physics::settle(world, e, (rsf_physics::Vec3::ZERO, rsf_physics::Vec3::ZERO), BAG,crate::item_physics::net_position::RATE);
+    let shape = bag(world, prefab);
+    crate::item_physics::settle(world, e, (rsf_physics::Vec3::ZERO, rsf_physics::Vec3::ZERO), shape, crate::item_physics::net_position::RATE);
     Some(e)
 }
 
-/// item_drop(_backpack).prefab's bounds (centre 0.257 above the pivot, half-height 0.304) as the
-/// bag's sphere; its prefab Rigidbody's drag is not in the truth dump [inferred: Unity's 0].
-const BAG: crate::item_physics::Shape = crate::item_physics::Shape { radius: 0.304, offset: 0.257, drag: 0.0 };
+/// The bag's `item_physics` sphere (`world_model::sphere_of` its prefab's colliders) with its root
+/// Rigidbody's drag; either missing panics.
+fn bag(world: &World, prefab: u32) -> crate::item_physics::Shape {
+    let lib = &world.resource::<crate::physics::Physics>().library;
+    let sphere = crate::item_physics::world_model::sphere_of(lib, prefab);
+    let (radius, offset) = sphere.unwrap_or_else(|| panic!("colliders library: prefab {prefab} has no colliders"));
+    let drag = world.resource::<Prefabs>().get(prefab).and_then(|p| p.components.root_body()?.drag);
+    let drag = drag.unwrap_or_else(|| panic!("components.json: prefab {prefab} has no root Rigidbody drag (truth predates truthdata7)"));
+    crate::item_physics::Shape { radius, offset, drag }
+}
 
 const REMOVE_FRACTION: &str = "ItemContainer.RemoveFractionOfContainer";
 
@@ -123,8 +131,9 @@ pub fn removal_time(world: &World, e: Entity) -> f32 {
     items.iter().map(|i| crate::entity::world_item::despawn_duration(world, i)).fold(ITEM_DESPAWN_QUICK, f32::max)
 }
 
-/// port: DroppedItemContainer.ResetRemovalTime — `RemoveMe` (`drop_loot::remove_me`) after
+/// port: DroppedItemContainer.ResetRemovalTime() — `RemoveMe` (`drop_loot::remove_me`) after
 /// `CalculateRemovalTime` (a replay's recorded lifetime when longer).
+/// port: DroppedItemContainer.ResetRemovalTime(float)
 #[crate::probe::hit]
 pub fn reset_removal_time(world: &mut World, e: Entity) {
     let nominal = removal_time(world, e);
@@ -168,7 +177,8 @@ pub fn load(world: &mut World, e: Entity, rec: &ProtoEntity) {
 pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
     if let Some(d) = world.get::<DroppedItemContainer>(e) {
         msg.lootable_corpse = Some(Box::new(ProtoLootable {
-            player_name: d.player_name.clone(),
+            // the `playerName` getter: "" when no player (a storage's drop)
+            player_name: d.player_name.clone().or_else(|| (d.player_steam_id == 0).then(String::new)),
             player_id: d.player_steam_id,
             streamer_name: Some(String::new()),
             ..Default::default()

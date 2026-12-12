@@ -18,6 +18,7 @@ pub fn clear_pending_order(env: &mut dyn VendingEnv, m: &mut Machine) {
 /// port: VendingMachine.set_PendingItemId — a changed value is sent at once (`SV_SyncVarSend`;
 /// network only: VendingMachine auto-saves no sync vars).
 pub fn set_pending_item_id(env: &mut dyn VendingEnv, m: &mut Machine, value: i32) {
+    crate::env::mark("VendingMachine.set_PendingItemId");
     if m.pending_item_id != value {
         m.pending_item_id = value;
         env.send_pending_item_id(m.id, value);
@@ -26,6 +27,7 @@ pub fn set_pending_item_id(env: &mut dyn VendingEnv, m: &mut Machine, value: i32
 
 /// port: VendingMachine.InstallDefaultSellOrders — a new, empty order list.
 pub fn install_default_sell_orders(m: &mut Machine) {
+    crate::env::mark("VendingMachine.InstallDefaultSellOrders");
     m.orders = Vec::new();
 }
 

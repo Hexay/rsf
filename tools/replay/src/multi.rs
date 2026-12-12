@@ -1,6 +1,6 @@
 //! Several sessions in one lockstep sim (`--session all|<list>`, `--from-mark`/`--to-mark`):
 //! one server, one capture, each connection diffed against vanilla's replies to it, one report
-//! with per-connection results, totals and grouped causes. See docs/net/REPLAY.md § Several sessions.
+//! with per-connection results, totals and grouped causes. See docs/net/replay/SESSIONS.md § Several sessions.
 
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write as _;
@@ -48,21 +48,25 @@ pub struct Selection<'a> {
 }
 
 /// Returns whether no connection diverged.
-pub fn run(cx: &mut Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], sel: &Selection) -> Result<bool, String> {
+pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec], sel: &Selection) -> Result<bool, String> {
     let all_clocks = std::mem::take(&mut cx.clocks);
     let save = rsf_server::world::sav::load(&cx.opts.save).map_err(|e| e.to_string())?;
     let saved: HashSet<u64> = save.entities.iter().filter_map(|e| e.base_networkable.as_ref().map(|n| n.uid.0)).collect();
-    let loaded = sel.save_end.map(|_| idmap::loaded_ids(&save.entities));
+    let loaded = idmap::loaded_ids(&save.entities);
     let start_clocks = save_gap::clocks(&save.entities);
+    let red_signals = crate::signal_pins::red(&save.entities, cx.names);
     drop(save);
     let mut window = marks::window(marks_, sel.from, sel.to)?;
-    let conns = group::conns(recs, sel.which)?;
-    let mut g = group::build(recs, &conns, window, &saved, cx.names)?;
+    let conns = group::conns(&recs, sel.which)?;
+    let mut g = group::build(&recs, &conns, window, &saved, cx.names)?;
     let marked_end = window.1;
     if let Some(u) = sel.until {
         window.1 = Some(window.1.map_or(g.origin() + u, |e| e.min(g.origin() + u)));
-        g = group::build(recs, &conns, window, &saved, cx.names)?;
+        g = group::build(&recs, &conns, window, &saved, cx.names)?;
     }
+    let seen_tts = crate::clock_ticks::run_shift::seen(&recs);
+    // freed before the boot, the replay's memory peak (research/speed/agent-time.md § Replay memory)
+    drop(recs);
     let mut text = String::new();
     for m in &g.members {
         let unsaved = m.preconnected && !m.plan.session.own_id.is_some_and(|u| saved.contains(&u));
@@ -106,11 +110,18 @@ pub fn run(cx: &mut Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], s
             b.extend(crate::probe_bites::eats(recs, g.origin()));
             b
         });
-        let uid_base = marks::uid_at(marks_, sel.from);
-        let mut pins = multi_pins::build(&g, &saved, (rand, cx.aim, cx.spawns), cx.names, (sel.from.is_some(), uid_base), probe_bites);
+        let probed_despawns = recs.as_ref().map_or_else(Vec::new, |r| crate::saved::probed_despawns(r, g.origin(), &saved));
+        // Markers without a uid (older captures): the live save's newest uid and any uid a probe
+        // record names before the window bound it from below (unsaved spawns follow the save).
+        let probed_before = recs.and_then(|r| crate::probe_spawns::last_uid_before(r, g.origin()));
+        let uid_base = marks::uid_at(marks_, sel.from).or_else(|| sel.from.and(saved.iter().max().copied().max(probed_before)));
+        let draws_from = save_gap::save_unix(&all_clocks, start_clocks).filter(|_| g.windowed);
+        let mut pins = multi_pins::build(&g, &saved, (rand, cx.aim, cx.spawns), cx.names, (sel.from.is_some(), uid_base), (probe_bites, probed_despawns), draws_from);
         if let Some((end, _)) = sel.save_end {
             multi_pins::spare_survivors(&mut pins, end);
         }
+        let end_at = end_save.as_ref().and_then(|e| e.at);
+        crate::signal_pins::pin(&mut pins, red_signals, sel.save_end.map(|(p, _)| (p, end_at)), g.origin(), cx.names);
         pins["standing"] = crate::standing::pins(&g, cx.names);
         if let Some(recs) = &recs {
             pins["metabolism_ticks_by_user"] = serde_json::json!(crate::probe_metabolism::ticks(recs, g.origin()));
@@ -121,7 +132,8 @@ pub fn run(cx: &mut Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], s
             crate::probe_npc_shots::pin(&mut pins, recs, g.origin());
             crate::probe_hurt::pin(&mut pins, recs, g.origin());
             crate::vehicle_speeds::pin(&mut pins, recs, g.origin());
-            crate::probe_grid::pin(&mut pins, recs, g.origin());            if crate::probe_conveyor::probed(recs) {
+            crate::probe_grid::pin(&mut pins, recs, g.origin());
+            if crate::probe_conveyor::probed(recs) {
                 pins["conveyor_frames"] = serde_json::json!(crate::probe_conveyor::stops(recs, g.origin()));
             }
             if let Some(world) = pins["world"].as_array_mut() {
@@ -132,14 +144,45 @@ pub fn run(cx: &mut Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], s
                 crate::probe_spawns::merge(world, recs, g.origin(), base, cx.names);
             }
         }
-        crate::rand_bites::pin(&mut pins, rand, &all_clocks, g.origin());
+        let probed: HashSet<String> = pins["metabolism_ticks_by_user"].as_object().map(|m| m.keys().cloned().collect()).unwrap_or_default();
+        pins["metabolism_rpc_ticks_by_user"] = serde_json::json!(crate::metab_cadence::ticks(&g, cx.names, &probed));
+        pins["metabolism_sent_users"] = serde_json::json!(crate::metab_cadence::sent_users(&g, cx.names));
+        if let (Some(base), Some(world)) = (uid_base, pins["world"].as_array_mut()) {
+            crate::tap_spawns::merge(world, cx.spawns, &all_clocks, g.origin(), base, cx.names);
+            let pre = crate::tap_spawns::pre_window(world, &saved, &all_clocks, g.origin(), cx.names);
+            if !pre.is_empty() {
+                tracing::info!("tap spawns: {} pre-window unsaved Gen2 animals pinned", pre.len());
+                world.extend(pre.iter().filter_map(|p| serde_json::to_value(p).ok()));
+                world.sort_by_key(|p| p["uid"].as_u64().unwrap_or(0));
+            }
+            let moved = crate::tap_spawns::seen_at_mark(world, &saved, &all_clocks, g.origin());
+            if moved > 0 {
+                tracing::info!("tap spawns: {moved} seen unsaved Gen2 animals booted at their start-mark pose");
+            }
+            crate::group_spawns::merge(world, cx.spawns, g.origin(), base, cx.names);
+            multi_pins::bound_by_later_uids(world);
+        }        crate::rand_bites::pin(&mut pins, rand, &all_clocks, g.origin());
+        let probed = recs.as_ref().filter(|r| crate::probe_bites::probed(r)).map(|r| crate::probe_bites::bites(r, g.origin()));
+        crate::silent_bites::pin(&mut pins, &all_clocks, rand, g.origin(), probed.as_deref());
         let save_at = end_save.as_ref().and_then(|e| e.at);
         if let Some(at) = save_at {
             crate::vehicle_tracks::mark_moving_at_save(&mut pins["vehicle_tracks"], at - g.origin());
         }
         let clocks = crate::decay_ticks::anchor(&all_clocks, start_clocks.time, g.origin(), save_at);
         let mut ct = crate::clock_ticks::clock_ticks(&clocks, g.origin());
+        let shift = ct.extra("frames").zip(ct.extra("frame_runs")).map_or_else(Vec::new, |(f, r)| crate::clock_ticks::run_shift::fit_pinned(f, r, seen_tts));
+        if !shift.is_empty() {
+            ct.set("frame_run_shift", serde_json::json!(shift));
+        }
         crate::probe_relations::pin(&mut ct, recs, g.origin());
+        let cond = crate::clock_ticks::livestock::at_mark(&all_clocks, sel.from);
+        if !cond.is_empty() {
+            ct.set(crate::clock_ticks::livestock::KIND, serde_json::json!(cond));
+        }
+        let cells = crate::clock_ticks::graze::at_mark(&all_clocks, sel.from);
+        if !cells.is_empty() {
+            ct.set(crate::clock_ticks::graze::KIND, serde_json::json!(cells));
+        }
         crate::launches::apply(&mut pins, ct.kind("launch"), &saved);
         let own: Vec<(u64, u64)> = g.members.iter().filter_map(|m| Some((m.plan.session.own_id?, m.plan.session.userid))).collect();
         ct.set("save_rt_user", crate::clock_ticks::by_user(&ct.kind("save_rt"), own.iter().copied()));
@@ -151,15 +194,29 @@ pub fn run(cx: &mut Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], s
             pins["sync_sends"] = serde_json::json!(crate::sync_sends::sync_sends(&g.merged, w[1]));
         }
         let s = &g.merged.session;
-        let sent = || s.packets.iter().filter(|p| p.dir == rsf_net::Direction::ServerToClient).filter_map(|p| Some((s.start + p.t, p.packet.as_ref()?)));
+        let sent = || s.packets.iter().filter(|p| p.dir == rsf_net::Direction::ServerToClient).filter_map(|p| Some((s.start + p.t, p.packet()?)));
         ct.set("tod", serde_json::json!(crate::clock_ticks::tod_samples(&all_clocks, sent(), cx.wall.first().map_or(0.0, |w| w[1]))));
         ct.set("tod_t", serde_json::json!(crate::clock_ticks::tod_times(sent(), g.origin())));
+        let tod_steps = crate::clock_ticks::tod_steps(&all_clocks, recs, cx.wall.first().map_or(0.0, |w| w[1]));
+        if !tod_steps.is_empty() {
+            ct.set("tod_steps", serde_json::json!(tod_steps));
+        }
+        let engine_times = crate::clock_ticks::engine_times(sent());
+        let steps = crate::clock_ticks::rt_steps(&all_clocks, &engine_times, start_clocks.time);
+        if !steps.is_empty() {
+            ct.set("rt_steps", serde_json::json!(steps));
+        }
+        ct.set("engine_times", serde_json::json!(engine_times));
         ct.set("terrain_checks", serde_json::json!(crate::terrain_gate::checks(&all_clocks, recs, g.origin())));
         ct.set("terrain_frames", serde_json::json!(crate::terrain_gate::frames(&all_clocks)));
         for k in ["draw_tags", "draw_tag_times"] {
             ct.set(k, pins.as_object_mut().and_then(|p| p.remove(k)).unwrap_or_else(|| serde_json::json!({})));
         }
         pins["uid_base"] = serde_json::json!(uid_base);
+        let update_frames = crate::clock_ticks::realtime::update_frames(&all_clocks);
+        if !update_frames.is_empty() {
+            pins["update_frames_by_user"] = serde_json::json!(update_frames);
+        }
         if all_clocks.iter().any(|r| r.clock == "frames" && r.tt.is_some()) {
             // TODO: derive the invoke's fire frame from the recorded frames (first Time.time ≥ due).
             pins.as_object_mut().map(|p| p.remove("group_switches_by_user"));
@@ -170,6 +227,7 @@ pub fn run(cx: &mut Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], s
         opts.extra.extend(["+rsf.pins".into(), pins_path.display().to_string()]);
     }
     drop(all_clocks);
+    g.drop_merged_packets();
     cx.sink.take();
     let started = std::time::Instant::now();
     let injects: Vec<Vec<inject::Inject>> = g
@@ -184,16 +242,17 @@ pub fn run(cx: &mut Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], s
     }
     let outcome = multi_drive::run(cfg, &g, (&injects, kept), cx.names, cx.sink, end_save.as_mut())?;
     tracing::info!("{} sessions replayed in {:.1}s", g.members.len(), started.elapsed().as_secs_f64());
-    let end_json = match (&end_save, &loaded) {
-        (Some(es), Some(loaded)) => {
-            let path = cx.out.join(statediff::IDMAP);
+    let path = cx.out.join(statediff::IDMAP);
+    let end_json = match &end_save {
+        Some(es) => {
             let load = |p: &Path| rsf_server::world::sav::load(p).map(|s| s.entities).map_err(|e| format!("{}: {e}", p.display()));
             let saves = if es.vanilla.exists() { Some((load(&es.vanilla)?, load(&es.ours)?)) } else { None };
-            let c = idmap::write(&path, &outcome.pairs, loaded, saves.as_ref().map(|(v, o)| (&v[..], &o[..])))?;
+            let c = idmap::write(&path, &outcome.pairs, &loaded, saves.as_ref().map(|(v, o)| (&v[..], &o[..])))?;
             _ = writeln!(text, "end save ({}): ours {}, vanilla {}, idmap {} {c:?}", es.how, es.ours.display(), es.vanilla.display(), path.display());
             Some(es.json(&path, &c))
         }
-        _ => None,
+        // no end save: the live pairs alone (regress send counts read them, regress/sendcount.rs)
+        None => idmap::write(&path, &outcome.pairs, &loaded, None).map(|_| None)?,
     };
     let logs = cx.sink.take();
     let log_text: String = logs.iter().map(|l| format!("{:.6} {} {}: {}\n", l.t, l.level, l.target, l.message)).collect();
@@ -244,7 +303,12 @@ pub fn run(cx: &mut Cx, recs: &[Record], marks_: &[Mark], rand: &[draws::Rec], s
     let kicked = reports.iter().filter(|r| r.kicked.is_some()).count();
     _ = writeln!(text, "\n== totals: {} connections, {actions} actions, {differ} differ, {unmapped} unmapped, {kicked} kicked", reports.len());
     for c in grouped.iter().take(20) {
-        _ = writeln!(text, "  {}× {} on {} — {}", c.count, c.key.kind, c.key.target, c.key.reason);
+        let why = match (c.key.reason.as_str(), c.upstream.first()) {
+            (r, None) => r.to_owned(),
+            ("-", Some((u, n))) => format!("upstream: {u} ({n})"),
+            (r, Some((u, n))) => format!("{r}; upstream: {u} ({n})"),
+        };
+        _ = writeln!(text, "  {}× {} on {} — {why}", c.count, c.key.kind, c.key.target);
     }
     let mut json = json!({
         "mode": "multi",

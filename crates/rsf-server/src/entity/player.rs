@@ -66,6 +66,9 @@ pub struct Player {
     pub parent: Option<crate::parent::Parent>,
     pub parent_triggers: crate::parent::trigger::Contacts,
     pub safe_zones: crate::world::safe_zone_trigger::Contacts,
+    pub ladders: super::player_triggers::Ladders,
+    pub underground: super::underground::Cache,
+    pub loot_rads: super::loot_rads::LootRads,
     /// The `ServerFall` invoke while it runs (`super::server_fall`).
     pub fall: Option<super::server_fall::Fall>,
     /// Its `PlayerGrid` cell (`super::player_grid`); `None` = not in the grid.
@@ -103,10 +106,11 @@ impl Player {
 /// any case, whitespace trimmed — `ServerSetGod`'s "1" reads false).
 #[crate::probe::hit]
 pub fn is_god(world: &World, e: Entity) -> bool {
-    let Some(p) = world.get::<Player>(e) else {
+    let Some(p) = world.get::<Player>(e) else { return false };
+    if !(super::player_flags::is_admin(world, e) || super::player_flags::is_developer(world, e)) {
         return false;
-    };
-    if !(p.has(flags::IS_ADMIN) || p.has(flags::IS_DEVELOPER)) {
+    }
+    if !crate::clans::tracker::is_connected(world, e) {
         return false;
     }
     p.owner
@@ -159,7 +163,7 @@ pub fn update_network_group(world: &mut World, e: Entity) {
 /// (`net.StartSubscriber`: own group, then the near ring), own snapshot, `net_global`'s
 /// snapshot, RPC StartLoading, the admin UI commands, the craft queue (`SendToOwner`);
 /// `previousLifeStory` from the user's persistence (`combat::persistence`), the StatSave invoke's
-/// draws (the save itself is not ported). No ocean patrol path
+/// draws (the save itself is not ported), `requestingReputationUpdate`. No ocean patrol path
 /// yet, so no ReceiveCargoPatrolPath (TODO BaseBoat.GenerateOceanPatrolPath). Harmony patches
 /// run first (`plugins::route_server`).
 #[crate::probe::hit]
@@ -203,6 +207,7 @@ fn player_init_unrouted(world: &mut World, e: Entity, conn: ConnId, who: &Player
     }
     crate::craft::crafter::send_to_owner(world, e);
     crate::teams::update::on_player_init(world, e);
+    crate::notify::relationship_port::set_requesting_reputation_update(world, e, true);
     crate::plugins::player_connected(world, e);
 }
 
@@ -213,6 +218,7 @@ fn player_init_unrouted(world: &mut World, e: Entity, conn: ConnId, who: &Player
 /// newest net id — never query order, which is archetype-hash order (a replayed window can hold
 /// a save's player and a pinned earlier life). Not ported: destroying any of the user's players
 /// clears the lookup (`Remove(userID)`), so vanilla then finds none.
+/// inlines: BasePlayer.FindSleeping
 #[crate::probe::hit]
 pub fn spawn_player_sleeping(
     world: &mut World,

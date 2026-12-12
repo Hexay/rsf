@@ -11,7 +11,7 @@ use super::ore_spot::HotspotOwner;
 use super::pins::SpawnPins;
 use super::tree::TreeState;
 use crate::entity::invoke::Invoke;
-use crate::entity::{NetId, NetIds, NetIndex, spawn};
+use crate::entity::{NetId, NetIds, spawn};
 use crate::math::Vec3;
 use crate::sim::SimTime;
 
@@ -55,7 +55,7 @@ struct Node {
 }
 
 fn node_entity(world: &World, uid: u64) -> Option<Entity> {
-    world.resource::<NetIndex>().0.get(&NetId(uid)).copied()
+    crate::entity::id_pins::pinned_entity(world, uid)
 }
 
 /// Startup (`populate::pinned::init`): the spots, linked, and the bonus counts.
@@ -92,11 +92,12 @@ pub fn start_clock(world: &mut World) {
     let Some(s) = world.get_resource::<SpawnPins>().map(|p| p.standing.standing.clone()) else { return };
     let now = world.resource::<SimTime>().seconds();
     let at = |t: f64| now + t as f32;
+    let real = crate::sim::real_time(world, now);
     for n in &s.nodes {
         let Some(e) = node_entity(world, n.node) else { continue };
         if let Some(mut t) = world.get_mut::<TreeState>(e) {
             t.last_hit_time = n.last_hit.map_or(0.0, at);
-            t.next_bird_time = n.next_birds.map_or(0.0, at);
+            t.next_bird_time = n.next_birds.map_or(0.0, |b| real + b as f32);
             if let Some(stop) = n.stop_at {
                 crate::entity::invoke_lockstep::invoke(world, e, Invoke::StopBonusGame, stop as f32);
             }

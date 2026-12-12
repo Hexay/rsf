@@ -12,14 +12,12 @@ use super::{NetworkDirty, Transform};
 const MASK: i32 = 1_537_286_401;
 /// `fallTickRate`; `InvokeRandomized`'s ±10 % jitter is taken at its mean.
 const TICK: f32 = 0.1;
-/// `GetRadius()`.
-const RADIUS: f32 = 0.5;
 /// `GetHeight(ducked: true) * 0.5`.
 const HALF_DUCKED: f32 = 1.1 * 0.5;
 /// `Physics.gravity.y`.
 const GRAVITY: f32 = -9.81;
 
-/// The running `ServerFall` invoke: `lastFallTime`, `fallVelocity` and its next run (sim seconds).
+/// The running `ServerFall` invoke: `lastFallTime`, `fallVelocity` and its next run (`Time.time`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Fall {
     last: f32,
@@ -27,12 +25,19 @@ pub struct Fall {
     next: f32,
 }
 
+impl Fall {
+    /// `lastFallTime`.
+    pub fn last(&self) -> f32 {
+        self.last
+    }
+}
+
 /// port: BasePlayer.SetServerFall — on: the flag and the invoke (first run this step), falling
 /// at `estimatedVelocity.y`; off: both cancelled.
 #[crate::probe::hit]
 pub fn set_server_fall(world: &mut World, e: Entity, on: bool) {
-    let now = world.resource::<crate::sim::SimTime>().seconds();
-    let vy = super::estimated::get(world, e).velocity.y;
+    let now = crate::determinism::start::time(world);
+    let vy =super::estimated::get(world, e).velocity.y;
     let Some(mut p) = world.get_mut::<Player>(e) else {
         return;
     };
@@ -49,8 +54,9 @@ pub fn set_server_fall(world: &mut World, e: Entity, on: bool) {
 /// respawn's delay-0 first run lands in its own frame.
 pub fn update(world: &mut World) {
     let now = world.resource::<crate::sim::SimTime>().seconds();
+    let invoke_now = crate::determinism::start::time(world);
     let mut due: Vec<(u64, Entity)> = super::net_cached::with_query::<(Entity, &Player, &super::Networkable), (), _>(world, |q, w| {
-        q.iter(w).filter(|(_, p, _)| p.fall.is_some_and(|f| f.next <= now)).map(|(e, _, n)| (n.id.0, e)).collect()
+        q.iter(w).filter(|(_, p, _)| p.fall.is_some_and(|f| f.next <= invoke_now)).map(|(e, _, n)| (n.id.0, e)).collect()
     });
     due.sort_unstable();
     for (_, e) in due {
@@ -75,9 +81,10 @@ fn server_fall(world: &mut World, e: Entity, now: f32) {
     fall.velocity += GRAVITY * 2.5 * 0.5 * num;
     let num5 = (fall.velocity * num).abs();
     let position: PVec3 = world.get::<Transform>(e).map_or(PVec3::ZERO, |t| t.position.into());
-    let vector = position + PVec3::UP * (RADIUS + HALF_DUCKED);
+    let radius = crate::emit::live::getters::player_radius(world);
+    let vector = position + PVec3::UP * (radius + HALF_DUCKED);
     let mut to = position;
-    let landed = match cast(world, vector, num5) {
+    let landed = match cast(world, vector, num5, radius) {
         Some(Cast::Sphere(d)) => {
             if d > HALF_DUCKED {
                 to = to + -PVec3::UP * (d - HALF_DUCKED);
@@ -85,8 +92,8 @@ fn server_fall(world: &mut World, e: Entity, now: f32) {
             true
         }
         Some(Cast::Ray(d)) => {
-            if d > HALF_DUCKED - RADIUS {
-                to = to + -PVec3::UP * (d - HALF_DUCKED - RADIUS);
+            if d > HALF_DUCKED - radius {
+                to = to + -PVec3::UP * (d - HALF_DUCKED - radius);
             }
             true
         }
@@ -118,7 +125,7 @@ enum Cast {
 
 /// `ServerFall`'s SphereCast, else its Raycast, down from `vector` (`HandleIgnoreCollision` at
 /// both ends). Without a terrain collider (no physics bake) it stands where it is.
-fn cast(world: &World, vector: PVec3, num5: f32) -> Option<Cast> {
+fn cast(world: &World, vector: PVec3, num5: f32, radius: f32) -> Option<Cast> {
     let Some(phys) = world.get_resource::<crate::physics::Physics>().filter(|p| p.world.terrain().is_some()) else {
         return Some(Cast::Sphere(HALF_DUCKED));
     };
@@ -127,10 +134,10 @@ fn cast(world: &World, vector: PVec3, num5: f32) -> Option<Cast> {
     mask = game.handle_ignore_collision(vector + -PVec3::UP * (num5 + HALF_DUCKED), mask);
     let filter = QueryFilter::mask(mask);
     let down = v3(0.0, -1.0, 0.0);
-    if let Some(h) = phys.world.spherecast(vector, down, RADIUS, num5 + HALF_DUCKED, &filter) {
+    if let Some(h) = phys.world.spherecast(vector, down, radius, num5 + HALF_DUCKED, &filter) {
         return Some(Cast::Sphere(h.distance));
     }
-    phys.world.raycast(vector, down, num5 + RADIUS + HALF_DUCKED, &filter).map(|h| Cast::Ray(h.distance))
+    phys.world.raycast(vector, down, num5 + radius + HALF_DUCKED, &filter).map(|h| Cast::Ray(h.distance))
 }
 
 /// `AntiHack.TestInsideTerrain`, printing its console line on a hit.
@@ -150,7 +157,7 @@ fn land(world: &mut World, e: Entity) {
     world.entity_mut(e).insert(NetworkDirty);
 }
 
-/// port: BasePlayer.MovePosition(newPos, forceUpdateTriggers: false) — `NetworkPositionTick`
+/// port: BasePlayer.MovePosition(Vector3,bool) — `forceUpdateTriggers: false`; `NetworkPositionTick`
 /// (`super::position_tick`) sends an EntityPosition and starts the 5 s group invoke.
 #[crate::probe::hit]
 fn move_position(world: &mut World, e: Entity, to: PVec3, now: f32) {

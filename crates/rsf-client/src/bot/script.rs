@@ -5,7 +5,7 @@
 //! `place <itemid> <prefab> [ahead]` · `socket <itemid> <prefab> <target prefab> <socket>` ·
 //! `spawn <prefab> [ahead]` · `flat <x> <z> <radius>` · `wet <prefab> <x> <z> <radius>` · `fill <prefab> <itemid> [amount]` · `rpc <prefab> <Type.Method> [id]`
 //! · `rpcs <prefab> <Type.Method> <text>` · `rpci <prefab> <Type.Method> <i32>` · `rpcx <prefab> <Type.Method> <hex>` (script_ent.rs) · `deploy <itemid> <prefab>` (script_deploy.rs) ·
-//! `swing <itemid> <prefab> [n] [centre] [bone=<id>] [at=x,y,z]` · `wire <out prefab> <slot> <in prefab> <slot>` (script_wire.rs) ·`voice <bytes>` (one raw VoiceData) · `only <bot> <step…>` ·
+//! `swing <itemid> <prefab> [n] [centre] [bone=<id>] [at=x,y,z]` · `throw <itemid> <prefab> [scale]` (script_throw.rs) · `wire <out prefab> <slot> <in prefab> <slot>` (script_wire.rs) ·`voice <bytes>` (one raw VoiceData) · `only <bot> <step…>` ·
 //! `wait <ms>` · `joined [ms]` (every bot's join done) · `god` (join with `global.god` on). After the steps the bot writes `placed-<bot>.json` to `--out`: the entities that
 //! appeared near it since its join, for the next run's reset.
 
@@ -31,13 +31,15 @@ const SETTLE_MS: u64 = 1000;
 pub enum Step {
     Template(Template),
     Teleport(f32, f32),
+    /// `walk <x> <z>`: on foot (`walk_to`), crossing network cells as a player does, not a Teleport.
+    Walk(f32, f32),
     Give(i32, i32),
     /// `drop <itemid> <amount>`: ItemCmd drop of the first stack holding that item.
     Drop(i32, i32),
     Console(String),
     PlaceBox,
     Open,
-    Place(i32, String, f32),
+    Place(i32, String, f32, Option<(f32, f32)>),
     Socket(i32, String, String, String),
     Deploy(i32, String),
     /// `spawn <prefab> [ahead] [x z]`: at (x, z) when given, else `ahead` m off in a random direction.
@@ -73,8 +75,9 @@ pub enum Step {
     Voice(usize),
     /// `swing <itemid> <prefab> [n] [centre] [bone=<StringPool id>] [at=x,y,z]` (script_ent.rs).
     Swing(i32, String, u32, super::templates::Aim),
-    /// `swipe <itemid> <prefab>` (script_ent.rs).
+    /// `swipe <itemid> <prefab>` (script_ent.rs); `throw <itemid> <prefab> [scale]` (script_throw.rs; scale default 1).
     Swipe(i32, String),
+    Throw(i32, String, f32),
     /// `wire|hose|pipe <out prefab> <out slot> <in prefab> <in slot>` (script_wire.rs); the last
     /// field is the tool's itemid.
     Wire(String, i32, String, i32, i32),
@@ -115,18 +118,28 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
             }
             "voice" => Step::Voice(num(w.next(), line)?),
             "swipe" => Step::Swipe(num(w.next(), line)?, word(w.next(), line)?),
+            "throw" => Step::Throw(num(w.next(), line)?, word(w.next(), line)?, w.next().map_or(Ok(1.0), |s| num(Some(s), line))?),
             "swing" => {
                 let (item, short, n) = (num(w.next(), line)?, word(w.next(), line)?, w.next().map_or(Ok(1), |s| num(Some(s), line))?);
                 Step::Swing(item, short, n, script_ent::swing_aim(&w.collect::<Vec<_>>(), line)?)
             }
             "template" => Step::Template(Template::by_name(rest.trim()).ok_or_else(|| format!("unknown template: {line}"))?),
             "teleport" => Step::Teleport(num(w.next(), line)?, num(w.next(), line)?),
+            "walk" => Step::Walk(num(w.next(), line)?, num(w.next(), line)?),
             "give" => Step::Give(num(w.next(), line)?, num(w.next(), line)?),
             "drop" => Step::Drop(num(w.next(), line)?, num(w.next(), line)?),
             "console" if !rest.trim().is_empty() => Step::Console(rest.trim().to_owned()),
             "box" => Step::PlaceBox,
             "open" => Step::Open,
-            "place" => Step::Place(num(w.next(), line)?, word(w.next(), line)?, w.next().map_or(Ok(4.0), |s| num(Some(s), line))?),
+            "place" => {
+                let (item, prefab) = (num(w.next(), line)?, word(w.next(), line)?);
+                let ahead = w.next().map_or(Ok(4.0), |s| num(Some(s), line))?;
+                let at = match w.next() {
+                    Some(x) => Some((num(Some(x), line)?, num(w.next(), line)?)),
+                    None => None,
+                };
+                Step::Place(item, prefab, ahead, at)
+            }
             "deploy" => Step::Deploy(num(w.next(), line)?, word(w.next(), line)?),
             "socket" => Step::Socket(num(w.next(), line)?, word(w.next(), line)?, word(w.next(), line)?, word(w.next(), line)?),
             "spawn" => {
@@ -183,6 +196,7 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
     match step {
         Step::Template(t) => t.run(bot).await,
         Step::Teleport(x, z) => bot.teleport(*x, 0.0, *z).await.map(drop),
+        Step::Walk(x, z) => bot.walk_step(*x, *z).await,
         Step::Give(id, n) => {
             let line = format!("inventory.giveid {id} {n}");
             bot.intent("setup", "inventory.giveid", json!([id, n]), 0, 700, |c| c.console(&line)).await.map(drop)
@@ -205,7 +219,7 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         }
         Step::PlaceBox => bot.place_box().await.map(drop),
         Step::Open => super::script_loot::open_nearest(bot).await,
-        Step::Place(item, prefab, ahead) => script_ent::place(bot, *item, prefab, *ahead).await,
+        Step::Place(item, prefab, ahead, at) => script_ent::place(bot, *item, prefab, *ahead, *at).await,
         Step::Socket(item, prefab, target, socket) => script_ent::place_socket(bot, *item, prefab, (target, socket)).await,
         Step::Deploy(item, target) => super::script_deploy::deploy(bot, *item, target).await,
         Step::Spawn(prefab, ahead, at) => script_ent::spawn(bot, prefab, *ahead, *at).await,
@@ -234,6 +248,7 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         }
         Step::Swing(item, prefab, n, how) => script_ent::swing(bot, *item, prefab, *n, how).await,
         Step::Swipe(item, prefab) => script_ent::swipe(bot, *item, prefab).await,
+        Step::Throw(item, prefab, scale) => super::script_throw::throw(bot, *item, prefab, *scale).await,
         Step::Wire(o, ok, i, ik, tool) => super::script_wire::wire(bot, (o, *ok), (i, *ik), *tool).await,
         Step::Drive(prefab, ms, buttons) => script_ent::drive(bot, prefab, *ms, *buttons).await,
         Step::Only(idx, step) if *idx == bot.idx => Box::pin(run_step(bot, step)).await,

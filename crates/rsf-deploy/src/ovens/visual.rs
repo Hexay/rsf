@@ -53,7 +53,7 @@ fn add_visual_food(env: &mut dyn OvenEnv, o: &mut Oven, item: &OvenItem, slot: i
     env.send_update(o);
 }
 
-/// port: BaseOven.TryRemoveVisualFood
+/// port: BaseOven.TryRemoveVisualFood(ItemId)
 fn try_remove_visual_food(env: &mut dyn OvenEnv, o: &mut Oven, uid: u64) {
     o.cooking_items.retain(|c| c.item != uid);
     env.send_update(o);

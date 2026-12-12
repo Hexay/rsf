@@ -5,29 +5,36 @@ use super::genes::{self, Gene};
 use crate::math::mathf::{clamp01, inverse_lerp_exact, lerp_exact};
 use crate::truth::livestock::LivestockFields;
 
-/// `Livestock.trustToFollow`, `trustToTolerate`, `trustToLead`, `maxTrust`.
-pub const TRUST: [f32; 4] = [5.0, 30.0, 300.0, 900.0];
+/// `Livestock.trustToFollow`, `trustToTolerate`, `trustToLead`, `maxTrust` (convars).
+pub fn trust(world: &bevy_ecs::world::World) -> [f32; 4] {
+    thresholds(&super::convars::of(world))
+}
 
-/// port: LivestockAnimal.TierFor — Stranger 0 … Herd 4.
+/// [`trust`] of a convar set.
+pub fn thresholds(c: &rsf_ai::livestock::Convars) -> [f32; 4] {
+    [c.trust_to_follow, c.trust_to_tolerate, c.trust_to_lead, c.max_trust]
+}
+
+/// port: LivestockAnimal.TierFor — Stranger 0 … Herd 4 (`trust`: the four thresholds).
 #[crate::probe::hit]
-pub fn tier_for(seconds: f32) -> i32 {
-    TRUST.iter().rposition(|&t| seconds >= t).map_or(0, |i| i as i32 + 1)
+pub fn tier_for(seconds: f32, trust: &[f32; 4]) -> i32 {
+    trust.iter().rposition(|&t| seconds >= t).map_or(0, |i| i as i32 + 1)
 }
 
 /// port: LivestockAnimal.ThresholdFor
 #[crate::probe::hit]
-fn threshold_for(tier: i32) -> f32 {
-    usize::try_from(tier - 1).ok().and_then(|i| TRUST.get(i)).copied().unwrap_or(0.0)
+fn threshold_for(tier: i32, trust: &[f32; 4]) -> f32 {
+    usize::try_from(tier - 1).ok().and_then(|i| trust.get(i)).copied().unwrap_or(0.0)
 }
 
 /// port: LivestockAnimal.ProgressInTier
 #[crate::probe::hit]
-pub fn progress_in_tier(seconds: f32) -> f32 {
-    let tier = tier_for(seconds);
+pub fn progress_in_tier(seconds: f32, trust: &[f32; 4]) -> f32 {
+    let tier = tier_for(seconds, trust);
     if tier == 4 {
         return 1.0;
     }
-    let (lo, hi) = (threshold_for(tier), threshold_for(tier + 1));
+    let (lo, hi) = (threshold_for(tier, trust), threshold_for(tier + 1, trust));
     if hi > lo { clamp01((seconds - lo) / (hi - lo)) } else { 0.0 }
 }
 
@@ -40,21 +47,19 @@ pub struct Yield {
     pub best_of_breed: f32,
 }
 
-/// `Mathf.RoundToInt` (banker's rounding).
-pub(super) fn round_to_int(v: f32) -> i32 {
-    v.round_ties_even() as i32
-}
+pub(super) use crate::math::mathf::round_to_int;
 
 pub struct Animal<'a> {
     pub f: &'a LivestockFields,
     pub genes: i32,
-    /// `Condition`: health over max health (the unsent part `TickCondition` holds back is not
-    /// ported, so 0).
+    /// `Condition`: health (plus `TickCondition`'s unsent part) over max health.
     pub condition: f32,
     /// `ageTimer.Remaining` while it runs.
     pub age_left: Option<f32>,
     /// `IsBred`: a mother is set.
     pub bred: bool,
+    /// `SpeciesSaleScale()`.
+    pub species_sale: f32,
 }
 
 impl Animal<'_> {
@@ -135,14 +140,17 @@ impl Animal<'_> {
         Some((item, next, if next > 0.0 { clamp01(best / next) } else { 0.0 }))
     }
 
-    /// port: LivestockAnimal.SaleValueScale — species (`LivestockSpecies.SaleValueScale`, 1 for
-    /// the cow's: hunt-10 s7's calf payload) × genes × condition × age × origin.
-    #[crate::probe::hit]
+    /// `SaleValueScale`'s product: species × genes × condition × age × origin (the port is
+    /// `stats::sale_value_scale`).
     pub fn sale_value(&self) -> f32 {
         let condition = lerp_exact(0.4, 1.0, inverse_lerp_exact(0.15, 0.8, self.condition));
         let age = lerp_exact(1.0, 0.5, inverse_lerp_exact(0.5, 1.0, self.age_fraction()));
         let origin = if self.bred { 1.0 } else { clamp01(1.0 - 0.85) };
-        let v = f64::from(genes::sale_scale(self.genes)) * f64::from(condition) * f64::from(age) * f64::from(origin);
+        let v = f64::from(self.species_sale)
+            * f64::from(genes::sale_scale(self.genes))
+            * f64::from(condition)
+            * f64::from(age)
+            * f64::from(origin);
         v as f32
     }
 }

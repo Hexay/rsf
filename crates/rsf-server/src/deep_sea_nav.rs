@@ -58,6 +58,20 @@ fn island_nav(world: &mut World, island: Entity) -> Option<usize> {
     runtime::add(world, n, can_move)
 }
 
+pub const GENERATE_NAV_MESH: &str = "DeepSeaIsland.GenerateNavMesh";
+
+#[crate::probe::hit]
+/// port: DeepSeaIsland.GenerateNavMesh — with `AI.move` off it asks again in 5 s, else builds (UpdateNavMesh's
+/// RustNav branch: [`update_nav_mesh`]).
+pub fn generate_nav_mesh(world: &mut World, island: Entity) {
+    if crate::npc::ai_move(world) {
+        return update_nav_mesh(world, island);
+    }
+    if let Some(mut h) = world.get_resource_mut::<InvokeHandler>() {
+        h.queue_add(InvokeAction { key: Key::named(island, GENERATE_NAV_MESH), id: 0, initial: 5.0, repeat: -1.0, random: 0.0 });
+    }
+}
+
 #[crate::probe::hit]
 /// port: MonumentNavMesh.UpdateNavMeshAndWait — RustNav: outside the default navmesh the island's
 /// `IndependantNavmesh` takes `GetBounds().size` and is added (`AddNavmesh`); returns at once.
@@ -95,13 +109,15 @@ pub fn waiting_for_nav_mesh(world: &World, pos: crate::math::Vec3) -> bool {
         Some(None) => true,
         Some(Some(IslandNav(None))) => false,
         Some(Some(IslandNav(Some(n)))) => !runtime::is_built(world, *n),
-        None => runtime::building_at(world, [pos.x, pos.y, pos.z]).unwrap_or(false),
+        // DungeonNavmesh.NavReady is true with ai.useunitynavmesh off, so `!AI.move` is the last word
+        None => runtime::building_at(world, [pos.x, pos.y, pos.z]).unwrap_or_else(|| !crate::npc::ai_move(world)),
     }
 }
 
-/// Present while a fresh world's InitialSpawn walks its groups: `RustNavigation`'s default
-/// navmesh is not built yet, so every NPCSpawner waits (vanilla fresh boot: all spawn at f32 from
-/// LateSpawn, none in the walk).
+/// Present while a fresh world's InitialSpawn walks its groups, or SaveRestore.Load its records:
+/// `RustNavigation`'s default navmesh is not built yet, so every NPCSpawner waits (vanilla fresh
+/// boot: all spawn at f32 from LateSpawn, none in the walk; det-ai-short's restored dwellings
+/// queue LateSpawn in 10 s).
 #[derive(Resource)]
 pub struct DefaultNavBuilding;
 
@@ -112,6 +128,7 @@ pub fn invoke_late_spawn(world: &mut World, i: usize, delay: f32) {
     if let Some(c) = crate::spawn_group::census_id(world, i) {
         world.entity_mut(sender).insert(c);
     }
+    // TODO(exact): no InvokeHandler outside lockstep, so a live server drops LateSpawn (fresh InitialSpawn's and restored dwellings' NPCs wait for the group tick)
     if let Some(mut h) = world.get_resource_mut::<InvokeHandler>() {
         h.queue_add(InvokeAction { key: Key::named(sender, LATE_SPAWN), id: 0, initial: delay, repeat: -1.0, random: 0.0 });
     }

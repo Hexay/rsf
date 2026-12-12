@@ -1,5 +1,5 @@
 //! `NPCAnimController.Update` for Gen2 animals (animatorType 0), from
-//! research/il2cpp/animal-animation.md §1: the instance root's speed (3D, over the frame) times
+//! docs/archive/il2cpp/animal-animation.md §1: the instance root's speed (3D, over the frame) times
 //! the prefab's `walkSpeedMultiplier` drives `walkSpeed`, the Reserved6 flag drives
 //! `prowlWeight`; both through Unity's damped `SetFloat` (0.1 s).
 

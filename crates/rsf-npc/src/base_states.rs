@@ -23,6 +23,28 @@ impl Common {
         self.time_in_state = 0.0;
     }
 
+    /// port: BaseAIBrain+BasicAIState.StateThink — the base: the clock, Running.
+    pub fn think(&mut self, delta: f32) -> Status {
+        self.time_in_state += delta;
+        Status::Running
+    }
+
+    /// port: BaseAIBrain+BasicAIState.get_TimeInState
+    pub fn time_in_state(&self) -> f32 {
+        self.time_in_state
+    }
+
+    /// port: BaseAIBrain+BasicAIState.Reset
+    pub fn reset(&mut self) {
+        self.time_in_state = 0.0;
+    }
+
+    /// port: BaseAIBrain+BasicAIState.TimeSinceState
+    /// `_lastStateExitTime` starts at 0 for a state never left.
+    pub fn time_since_state(&self, s: AiState, time: f32) -> f32 {
+        time - self.last_exit.iter().find(|(k, _)| *k == s).map_or(0.0, |e| e.1)
+    }
+
     /// port: BasicAIState.StateLeave
     pub fn leave(&mut self, s: AiState, time: f32) {
         self.time_in_state = 0.0;
@@ -57,6 +79,12 @@ impl Roam {
 /// port: BaseRoamState.GetRoamAnchorPosition
 pub fn roam_anchor(core: &Core, max_roam_from_home: f32, pos: V3) -> V3 {
     if max_roam_from_home > -1.0 { core.memory.position.get(4).unwrap_or_default() } else { pos }
+}
+
+/// port: BaseAIBrain+BaseMountedState.StateEnter
+/// After [`Common::enter`].
+pub fn mounted_enter(h: &mut dyn Npc) {
+    h.stop();
 }
 
 /// The NavigateHome / Dismounted / TakeCover tail: Error, else Running while moving.
@@ -178,6 +206,13 @@ impl FollowPath {
             let at = h.point_position(p);
             h.set_destination(at, Speed::Slow, 0.0);
         }
+    }
+
+    /// port: BaseAIBrain+BaseFollowPathState.StateLeave
+    /// After [`Common::leave`].
+    pub fn leave(&mut self, h: &mut dyn Npc) {
+        h.clear_facing_override();
+        h.set_braking(true);
     }
 
     /// port: BaseAIBrain+BaseFollowPathState.StateThink

@@ -3,6 +3,8 @@
 
 use std::path::Path;
 
+use rsf_unity::cast::MonoClamp;
+
 use crate::player_boat::drag::V3;
 
 /// `TerrainTexturing.ShoreData`.
@@ -47,10 +49,9 @@ impl ShoreData {
         let n = self.size as i32;
         let last = n - 1;
         let (x, z) = (u * last as f32, v * last as f32);
-        // C#'s (int) cast truncates toward zero; Rust's `as` saturates the same way in range
-        let (ix, iz) = (x as i32, z as i32);
+        let (ix, iz) = (rsf_unity::cast::f32_i32(x), rsf_unity::cast::f32_i32(z));
         let (fx, fz) = (x - ix as f32, z - iz as f32);
-        let (ix, iz) = (ix.clamp(0, last), iz.clamp(0, last));
+        let (ix, iz) = (ix.mono_clamp(0, last), iz.mono_clamp(0, last));
         let dx = i32::from(x < last as f32);
         let dz = if z < last as f32 { n } else { 0 };
         let i00 = iz * n + ix;
@@ -58,7 +59,7 @@ impl ShoreData {
         Taps { i00: i00 as usize, i10: (i00 + dx) as usize, i01: i01 as usize, i11: (i01 + dx) as usize, fx, fz }
     }
 
-    /// port: TerrainTexturing.ShoreData.GetCoarseDistanceToShore
+    /// port: TerrainTexturing.ShoreData.GetCoarseDistanceToShore(Vector3)
     pub fn coarse_distance(&self, pos: V3) -> f32 {
         let t = self.taps(self.uv(pos));
         let d = &self.distances;
@@ -67,7 +68,7 @@ impl ShoreData {
         ((b - a) * t.fz + a) * self.distance_scale
     }
 
-    /// port: TerrainTexturing.ShoreData.GetCoarseVectorToShore — (direction with y 0, distance).
+    /// port: TerrainTexturing.ShoreData.GetCoarseVectorToShore(Vector3) — (direction with y 0, distance).
     pub fn coarse_vector(&self, pos: V3) -> (V3, f32) {
         let t = self.taps(self.uv(pos));
         let v = &self.vectors;
@@ -85,7 +86,7 @@ impl Shore {
         (0..3).all(|k| self.deep_center[k] - self.deep_extents[k] <= p[k] && p[k] <= self.deep_center[k] + self.deep_extents[k])
     }
 
-    /// port: TerrainTexturing.GetMap
+    /// port: TerrainTexturing.GetMap(Vector3)
     pub fn map(&self, p: V3) -> &ShoreData {
         if self.in_deep_sea(p) { &self.deep } else { &self.mainland }
     }
@@ -97,6 +98,7 @@ impl Shore {
 
     /// port: TerrainTexturing.GetCoarseVectorToShore
     pub fn coarse_vector(&self, p: V3) -> (V3, f32) {
+        rsf_vectors::cover::hit("TerrainTexturing.GetCoarseVectorToShore");
         self.map(p).coarse_vector(p)
     }
 

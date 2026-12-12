@@ -3,6 +3,7 @@
 //! host's: it hands over the entity facts [`Facts`] and the memory entries [`Seen`].
 
 use crate::math::{self, V3};
+use crate::sense::lock::{LockHandle, LockState};
 
 /// `NPCStance`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -36,6 +37,7 @@ pub struct Team {
 impl Team {
     /// port: Rust.Ai.Gen2.NPCTeam.StanceToward
     pub fn stance_toward(&self, other: Option<&str>) -> Stance {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.NPCTeam.StanceToward");
         match other {
             None => Stance::Ignore,
             Some(o) if o == self.name => Stance::Ignore,
@@ -65,8 +67,20 @@ pub struct Facts {
 }
 
 impl Facts {
+    /// port: Rust.Ai.Gen2.BaseEntityTargettingExtensions.IsNonNpcPlayer
     pub fn non_npc_player(&self) -> bool {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.BaseEntityTargettingExtensions.IsNonNpcPlayer");
         self.player && !self.npc
+    }
+
+    /// port: Rust.Ai.Gen2.BaseEntityTargettingExtensions.IsNpcPlayer
+    pub fn npc_player(&self) -> bool {
+        self.player && self.npc
+    }
+
+    /// port: Rust.Ai.Gen2.BaseEntityTargettingExtensions.ToNonNpcPlayer
+    pub fn to_non_npc_player(&self) -> Option<u64> {
+        self.non_npc_player().then_some(self.id)
     }
 }
 
@@ -93,6 +107,10 @@ pub struct Senses {
     pub switch_cooldown: f32,
     /// `ai.ignoreplayers`.
     pub ignore_players: bool,
+    /// `lockState`.
+    pub locks: LockState,
+    /// `_agent != null`: its lazy `Agent` getter ran (GetEyeTransform with an LKP).
+    pub agent_cached: bool,
 }
 
 impl Default for Senses {
@@ -107,20 +125,53 @@ impl Default for Senses {
             targeting_cooldown: 5.0,
             switch_cooldown: 5.0,
             ignore_players: false,
+            locks: LockState::default(),
+            agent_cached: false,
         }
     }
 }
 
 impl Senses {
+    /// port: Rust.Ai.Gen2.SenseComponent.HurtUsRecently
     pub fn hurt_us_recently(&self, id: u64, now: f64) -> bool {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.SenseComponent.HurtUsRecently");
         self.recent_attackers.iter().find(|a| a.0 == id).is_some_and(|a| now - a.1 < f64::from(self.forget_after))
+    }
+
+    /// port: Rust.Ai.Gen2.SenseComponent.InSameTeam
+    /// `other.team` = its `SenseComponent`'s team (None: no component); teams compare by name.
+    pub fn in_same_team(&self, other: &Facts) -> bool {
+        self.in_same_team_as(other.team.as_deref())
+    }
+
+    /// `in_same_team` against the other's team name.
+    pub fn in_same_team_as(&self, other: Option<&str>) -> bool {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.SenseComponent.InSameTeam");
+        self.team.as_ref().is_some_and(|t| other == Some(t.name.as_str()))
+    }
+
+    /// port: Rust.Ai.Gen2.SenseComponent.ForgetOldAttackers
+    /// `valid(id)` = the attacker `IsValid`.
+    pub fn forget_old_attackers(&mut self, valid: impl Fn(u64) -> bool, now: f64) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.SenseComponent.ForgetOldAttackers");
+        let forget = f64::from(self.forget_after);
+        self.recent_attackers.retain(|&(id, t)| valid(id) && now - t < forget);
+    }
+
+    /// port: Rust.Ai.Gen2.SenseComponent.LockCurrentTarget
+    pub fn lock_current_target(&mut self) -> LockHandle {
+        self.locks.add_lock()
+    }
+
+    /// port: Rust.Ai.Gen2.SenseComponent.UnlockTarget
+    pub fn unlock_target(&mut self, handle: &mut Option<LockHandle>) -> bool {
+        self.locks.remove_lock(handle)
     }
 
     /// port: Rust.Ai.Gen2.SenseComponent.NoteAttacker
     /// (`BaseNPC2.Hurt`, before the damage); `me` = our net id.
     pub fn note_attacker(&mut self, a: &Facts, me: u64, now: f64) {
-        let same_team = self.team.as_ref().is_some_and(|t| a.team.as_deref() == Some(t.name.as_str()));
-        if a.id == me || same_team {
+        if a.id == me || self.in_same_team(a) {
             return;
         }
         match self.recent_attackers.iter_mut().find(|x| x.0 == a.id) {
@@ -131,6 +182,7 @@ impl Senses {
 
     /// port: Rust.Ai.Gen2.SenseComponent.StanceToward
     pub fn stance_toward(&self, e: &Facts, now: f64) -> Stance {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.SenseComponent.StanceToward");
         let Some(team) = &self.team else { return Stance::Ignore };
         let s = if e.non_npc_player() { team.players } else { team.stance_toward(e.team.as_deref()) };
         if s == Stance::Ignore && self.hurt_us_recently(e.id, now) { team.attackers } else { s }
@@ -139,6 +191,7 @@ impl Senses {
     /// port: Rust.Ai.Gen2.SenseComponent.CanTarget
     /// `e` None = not valid (null, or no `net`).
     pub fn can_target(&self, e: Option<&Facts>, now: f64) -> bool {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.SenseComponent.CanTarget");
         let Some(e) = e else { return false };
         if e.transfer_protected || e.destroyed || !(e.non_npc_player() || e.npc) || (e.player && e.npc) || e.dead {
             return false;
@@ -149,8 +202,7 @@ impl Senses {
         !(e.player && self.ignore_players) && !e.plugin_refused
     }
 
-    /// port: Rust.Ai.Gen2.SenseComponent.ClearTarget
-    /// (`forget`: the memory entry is the host's.)
+    /// `ClearTarget` without the validity check or `forget` (full port: `Sight::clear_target`).
     pub fn clear_target(&mut self) {
         if self.target.is_some() {
             self.last_target_time = None;
@@ -158,8 +210,7 @@ impl Senses {
         }
     }
 
-    /// port: Rust.Ai.Gen2.SenseComponent.FindTarget
-    /// `facts` = the current target's.
+    /// `FindTarget` over the facts alone (full port: `Sight::find_target`); `facts` = the target's.
     pub fn find_target(&mut self, facts: Option<&Facts>, now: f64) -> Option<u64> {
         if !self.can_target(facts, now) {
             self.clear_target();
@@ -170,20 +221,26 @@ impl Senses {
 
     /// port: Rust.Ai.Gen2.SenseComponent.get_ShouldRefreshFast
     pub fn should_refresh_fast(&self, has_player_in_vicinity: bool, target_is_non_npc_player: bool) -> bool {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.SenseComponent.get_ShouldRefreshFast");
         has_player_in_vicinity || (self.target.is_some() && target_is_non_npc_player)
     }
 
-    fn changed_recently(&self, now: f64) -> bool {
+    /// port: Rust.Ai.Gen2.SenseComponent.get_ChangedTargetRecently
+    pub fn changed_recently(&self, now: f64) -> bool {
         self.target.is_some() && self.last_target_time.is_some_and(|t| now - t < f64::from(self.targeting_cooldown))
     }
 
+    /// port: Rust.Ai.Gen2.SenseComponent.get_SwitchedTargetToFocusAggressorRecently
     pub fn switched_recently(&self, now: f64) -> bool {
         self.target.is_some() && self.last_switch_to_aggressor.is_some_and(|t| now - t < f64::from(self.switch_cooldown))
     }
 
     /// port: Rust.Ai.Gen2.SenseComponent.TrySetTarget
-    /// (never locked: animals take no target locks.)
     pub fn try_set_target(&mut self, new: Option<&Facts>, bypass_cooldown: bool, now: f64) -> bool {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.SenseComponent.TrySetTarget");
+        if self.locks.is_locked() {
+            return false;
+        }
         let Some(n) = new else {
             self.clear_target();
             return true;
@@ -203,6 +260,7 @@ impl Senses {
     /// `target` = the current target's facts; `memory` in the dictionary's order; `distance` =
     /// `baseEntity.Distance(p)` (to the closest point of our bounds).
     pub fn tick_targeting(&mut self, target: Option<&Facts>, memory: &[Seen], distance: impl Fn(V3) -> f32, now: f64) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.SenseComponent.TickTargeting");
         if self.target.is_some() && !self.can_target(target, now) {
             self.clear_target();
         }
@@ -211,7 +269,8 @@ impl Senses {
         }
         let mut best: Option<&Seen> = None;
         let mut best_score = f32::NEG_INFINITY;
-        for m in memory.iter().filter(|m| self.can_target(Some(&m.facts), now)) {
+        // Gotcha: vanilla scores every aware entity and TrySetTarget refuses an untargetable best; no fallback to the next
+        for m in memory {
             if m.clarity < 1.0 {
                 continue;
             }

@@ -38,6 +38,7 @@ fn w(io: &Io, id: u64) -> &Windmill {
 /// port: ElectricWindmill.ServerInit — `InvokeRandomized(WindUpdate, 1, 20, 2)`; `cachedHeight`
 /// (a ground trace) comes from the host.
 pub fn server_init(io: &mut Io, id: u64, cached_height: f32) {
+    crate::trace::mark("ElectricWindmill.ServerInit");
     if let Kind::Windmill(w) = &mut io.m(id).kind {
         w.cached_height = cached_height;
     }
@@ -54,16 +55,7 @@ pub fn wind_aim_dir(io: &mut Io, id: u64, time: f32) -> [f32; 3] {
     })
 }
 
-/// `Vector3.normalized` under Mono (rsf_physics::math::unity::normalized_managed).
-fn normalized(v: [f32; 3]) -> [f32; 3] {
-    let [x, y, z] = v.map(f64::from);
-    let m = (x * x + y * y + z * z).sqrt() as f32;
-    if m.is_nan() || m <= 1e-5 {
-        return [0.0; 3];
-    }
-    let m = m as f64;
-    [(x / m) as f32, (y / m) as f32, (z / m) as f32]
-}
+use rsf_unity::arr::normalized;
 
 fn add_scaled(a: [f32; 3], d: [f32; 3], s: f32) -> [f32; 3] {
     [0, 1, 2].map(|k| a[k] + d[k] * s)
@@ -105,7 +97,7 @@ pub fn wind_update(io: &mut Io, env: &mut dyn Env, id: u64) {
         if let Kind::Windmill(w) = &mut io.m(id).kind {
             w.server_wind_speed = speed;
         }
-        let num = (max as f32 * speed).floor() as i32;
+        let num = rsf_unity::mathf::floor_to_int(max as f32 * speed);
         let changed = io.n(id).current_energy != num;
         io.m(id).current_energy = num;
         if changed {

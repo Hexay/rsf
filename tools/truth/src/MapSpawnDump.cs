@@ -31,6 +31,7 @@ namespace Rsf.Truth
         {
             try
             {
+                SpawnPointDump.Snapshot();
                 _first = Network.Net.sv?.GetLastUIDGiven() ?? 0;
                 for (int i = 0; i < entities.Count; i++)
                 {
@@ -185,7 +186,7 @@ namespace Rsf.Truth
             tree["lastUid"] = _last;
             tree["entities"] = sorted;
             tree["spawned"] = spawned;
-            o.Write("mapspawn.json", tree, sorted.Count);
+            o.Write($"mapspawn.{World.Size}.{World.Seed}.json", tree, sorted.Count);
         }
 
         private static string Hex(float v) => BitConverter.SingleToInt32Bits(v).ToString("x8");

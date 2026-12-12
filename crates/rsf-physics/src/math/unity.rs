@@ -7,11 +7,11 @@
 
 use super::vec::{Quat, Vec3, quat, v3};
 
-/// `Quaternion.Euler(x, y, z)` in degrees. The degree-to-radian products are managed (wide, narrowed
-/// at the `Vector3` store); `EulerToQuaternion` is native f32 ZXY.
-pub fn euler(x: f32, y: f32, z: f32) -> Quat {
-    let radians = |degrees: f32| (degrees as f64 * (std::f32::consts::PI / 180.0) as f64) as f32;
-    euler_to_quaternion(radians(x), radians(y), radians(z))
+/// `Quaternion.Euler(x, y, z)` in degrees, for this crate's own placement and tests; every other
+/// crate calls rsf-unity's `builtins::euler3` (rsf-unity depends on this crate).
+pub(crate) fn euler(x: f32, y: f32, z: f32) -> Quat {
+    let k = std::f32::consts::PI / 180.0;
+    euler_to_quaternion(x * k, y * k, z * k)
 }
 
 // Gotcha: `sin`/`cos` must be the f32 libm entry points (UCRT on windows-msvc), not a wide spelling.
@@ -51,6 +51,11 @@ fn sin_turns(t: f32, off: f32) -> f32 {
 /// UnityPlayer.so, checked bit-exact on per-step cargo ship dumps): the axis normalized per lane,
 /// the half-angle quaternion via [`sin_turns`], premultiplied, normalized on store.
 pub fn rotate_around_root(q: Quat, axis: Vec3, rad: f32) -> Quat {
+    normalize_on_store(mul_hierarchy(rotate_around_quat(axis, rad), q))
+}
+
+/// [`rotate_around_root`]'s half-angle quaternion, before it premultiplies the world rotation.
+pub fn rotate_around_quat(axis: Vec3, rad: f32) -> Quat {
     let lanes = |m: [f32; 4]| [(m[2] + m[3]) + (m[0] + m[1]), (m[3] + m[0]) + (m[1] + m[2])];
     let a = [axis.x, axis.y, axis.z];
     let d = lanes([a[0] * a[0], a[1] * a[1], a[2] * a[2], 0.0]);
@@ -60,7 +65,7 @@ pub fn rotate_around_root(q: Quat, axis: Vec3, rad: f32) -> Quat {
     let s = sin_turns(turns(m[0]), -0.25);
     let lane = |i: usize| if m[i % 2] == 0.0 { 0.0 } else { (s * v[i]) / m[i % 2] };
     let w = if m[1] == 0.0 { 1.0 } else { sin_turns(turns(m[1]), 0.0) };
-    normalize_on_store(mul_hierarchy(quat(lane(0), lane(1), lane(2), w), q))
+    quat(lane(0), lane(1), lane(2), w)
 }
 
 /// The hierarchy's quaternion product `a * b` (`Transform.rotation` per level, Linux UnityPlayer.so

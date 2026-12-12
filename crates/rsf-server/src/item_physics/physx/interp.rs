@@ -53,8 +53,8 @@ fn lerp(a: Vec3, b: Vec3, t: f32) -> Vec3 {
     Vec3::new(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t)
 }
 
-/// port: Rigidbody interpolation (`PhysicsManager`'s pre-Update pose write)
-#[crate::probe::hit]
+/// Rigidbody interpolation (`PhysicsManager`'s pre-Update pose write; native, no managed method to tag)
+#[crate::probe::hit("Rigidbody")]
 pub fn apply(world: &mut World) {
     let t = (crate::determinism::start::time(world) - world.resource::<PhysicsClock>().0) / FIXED_DT;
     let frame = world.resource::<crate::sim::SimTime>().frame;

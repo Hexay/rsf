@@ -2,6 +2,7 @@
 //! microphone stands and instruments.
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 use rsf_proto::generated::protobuf::{BoomBox as ProtoBoomBox, Entity as ProtoEntity, MicrophoneStand};
 
 use super::{Timer, timer};
@@ -12,10 +13,7 @@ use crate::entity::save::SaveInfo;
 
 /// `BoomBox.ConditionLossRate` × `decay.scale` (1).
 const BOOMBOX_CONDITION_LOSS: f32 = 0.25;
-/// `Megaphone.VoiceDamageMinFrequency` / `VoiceDamageAmount` (megaphone.weapon.prefab).
-const MEGAPHONE_FREQUENCY: f32 = 2.0;
-const MEGAPHONE_DAMAGE: f32 = 0.5;
-/// `DeployableBoomBox.MinVolume` / `MaxVolume` / `VolumeStep`.
+/// `DeployableBoomBox.MinVolume` / `MaxVolume` / `VolumeStep` (consts).
 const VOLUME: (f32, f32, f32) = (0.2, 1.0, 0.2);
 
 /// `BoomBox` and `DeployableBoomBox.Volume` state beyond flags.
@@ -46,7 +44,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     }
 }
 
-/// port: BoomBox.ServerTogglePlay(RPCMessage, bypassPower) — a deployed box needs power (none
+/// port: BoomBox.ServerTogglePlay(RPCMessage,bool) — `bypassPower`: a deployed box needs power (none
 /// without a circuit, so it never reads the argument); held boxes and car radios play.
 #[crate::probe::hit]
 pub fn toggle_play(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
@@ -130,9 +128,14 @@ pub fn update_volume(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let up = rpc.read().bool().or_kick(rpc)?;
     let mut b = world.get::<BoomBox>(rpc.target).cloned().unwrap_or_default();
     let v = b.volume + if up { VOLUME.2 } else { -VOLUME.2 };
-    b.volume = ((v / VOLUME.2).round() * VOLUME.2).clamp(VOLUME.0, VOLUME.1);
+    b.volume = ((v / VOLUME.2).round() * VOLUME.2).mono_clamp(VOLUME.0, VOLUME.1);
     world.entity_mut(rpc.target).insert(b);
     Ok(())
+}
+
+/// The megaphone `e`'s prefab field (`VoiceDamageMinFrequency`, `VoiceDamageAmount`).
+fn megaphone_field(world: &World, e: Entity, name: &str) -> Option<f32> {
+    ctx::prefab(world, e)?.io.as_ref()?.get(name)?.as_f64().map(|v| v as f32)
 }
 
 /// port: Megaphone.Server_ToggleBroadcasting — `On`, and `UpdateItemCondition` every 2 s from now
@@ -143,8 +146,9 @@ pub fn toggle_broadcasting(world: &mut World, rpc: &Rpc) -> Result<(), RpcError>
     ctx::set(world, rpc.target, ON, on);
     let t = timer(Timer::MegaphoneCondition);
     if on {
+        let Some(every) = megaphone_field(world, rpc.target, "VoiceDamageMinFrequency") else { return Ok(()) };
         if !ctx::is_invoking(world, rpc.target, t) {
-            ctx::invoke_repeating(world, rpc.target, t, 0.0, MEGAPHONE_FREQUENCY);
+            ctx::invoke_repeating(world, rpc.target, t, 0.0, every);
         }
     } else {
         ctx::cancel(world, rpc.target, t);
@@ -155,8 +159,9 @@ pub fn toggle_broadcasting(world: &mut World, rpc: &Rpc) -> Result<(), RpcError>
 /// port: Megaphone.UpdateItemCondition
 #[crate::probe::hit]
 pub fn megaphone_condition(world: &mut World, e: Entity) {
-    lose_item_condition(world, e, MEGAPHONE_DAMAGE);
-    ctx::rearm(world, e, timer(Timer::MegaphoneCondition), MEGAPHONE_FREQUENCY);
+    let (Some(amount), Some(every)) = (megaphone_field(world, e, "VoiceDamageAmount"), megaphone_field(world, e, "VoiceDamageMinFrequency")) else { return };
+    lose_item_condition(world, e, amount);
+    ctx::rearm(world, e, timer(Timer::MegaphoneCondition), every);
 }
 
 /// port: MicrophoneStand.SetMode — only its mounted player.
@@ -173,17 +178,36 @@ pub fn set_mode(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
 }
 
-/// port: InstrumentTool.Server_PlayNote — `Client_PlayNote` to
-/// the group (the played-notes stats are not kept).
-/// port: StaticInstrument.Server_PlayNote
+/// port: InstrumentTool.Server_PlayNote — the owner's played-note stats, then `Client_PlayNote`
+/// to the group.
+/// port: StaticInstrument.Server_PlayNote — the same for the mounted player.
 #[crate::probe::hit]
 pub fn play_note(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let mut r = rpc.read();
     let (note, kind, octave) = (r.i32().or_kick(rpc)?, r.i32().or_kick(rpc)?, r.i32().or_kick(rpc)?);
     let velocity = r.f32().or_kick(rpc)?;
+    let player = if ctx::is(world, rpc.target, "StaticInstrument") {
+        crate::vehicle::mount::mounted_on(world, rpc.target)
+    } else {
+        crate::entity::held::owner_player(world, rpc.target)
+    };
+    process_server_played_note(world, rpc.target, player);
     let args = Args::new().i32(note).i32(kind).i32(octave).f32(velocity);
     ctx::rpc_group(world, rpc.target, "Client_PlayNote", args);
     Ok(())
+}
+
+/// port: InstrumentKeyController.ProcessServerPlayedNote — the binding's note stat, then
+/// `played_notes` (Steam and Life).
+#[crate::probe::hit]
+fn process_server_played_note(world: &mut World, instrument: Entity, for_player: Option<Entity>) {
+    let Some(p) = for_player else { return };
+    let prefabs = world.resource::<crate::truth::Prefabs>();
+    let stat = world.get::<crate::entity::Networkable>(instrument).and_then(|n| prefabs.get(n.prefab_id)?.fields.note_played_stat.clone());
+    if let Some(stat) = stat {
+        crate::entity::life_story::add_life_stat(world, p, &stat, 1);
+    }
+    crate::entity::life_story::add_life_stat(world, p, "played_notes", 1);
 }
 
 /// port: InstrumentTool.Server_StopNote

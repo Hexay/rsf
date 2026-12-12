@@ -16,7 +16,7 @@ pub fn save(world: &World, info: SaveInfo, msg: &mut ProtoEntity) {
         return;
     };
     let id = msg.base_networkable.as_ref().map_or(0, |n| n.uid.0);
-    let now = crate::clocks::save_clock::save_realtime(world, id, info.time).unwrap_or_else(|| crate::sim::real_time(world, info.time));
+    let now = crate::clocks::save_clock::save_realtime(world, id, info.time).unwrap_or_else(|| crate::sim::real_time(world, crate::determinism::start::time(world)));
     let n = c.owners.values().map(|l| l.len()).sum();
     let mut reads = super::contacts_clock::save_reads(world, id, info.time, n).unwrap_or_default().into_iter();
     rm.relationships = c

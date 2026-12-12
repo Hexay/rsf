@@ -8,6 +8,8 @@ pub mod contents;
 pub mod cooking;
 pub mod gate;
 pub mod give;
+pub mod graph;
+pub mod load;
 pub mod moves;
 pub mod removes;
 pub mod save;
@@ -16,6 +18,8 @@ pub mod take;
 
 pub use container::ItemContainer;
 use rsf_proto::generated::protobuf::{Item as ProtoItem, ItemInstanceData};
+
+use crate::math::cast::MonoClamp;
 
 /// `ItemContainer.Flag`.
 pub mod container_flags {
@@ -138,7 +142,7 @@ impl Item {
         };
         let old = *cond;
         let value = old - amount;
-        *cond = value.clamp(0.0, *max);
+        *cond = value.mono_clamp(0.0, *max);
         (value.ceil() != old.ceil(), *cond <= 0.0 && *cond < old)
     }
 

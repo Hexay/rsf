@@ -3,10 +3,13 @@
 //! Pure geometry; group membership lives in `groups`.
 
 use bevy_ecs::prelude::Resource;
+use crate::math::cast::MonoClamp;
 
 pub use super::tiles::tile_offsets;
 use crate::math::Vec3;
 
+pub mod grid_ids_port;
+pub mod grid_port;
 mod inside;
 mod visible;
 
@@ -57,12 +60,15 @@ impl Layer {
             cell_size,
             half_grid: grid_size / 2.0,
             half_cell: cell_size / 2.0,
-            cell_count: ((grid_size + cell_size - 0.5) / cell_size) as i32,
+            cell_count: crate::math::cast::f32_i32((grid_size + cell_size - 0.5) / cell_size),
         }
     }
 
+    /// port: NetworkVisibilityGrid+Layer.PositionToGrid — Mono evaluates the sum and quotient in double
+    /// (z 511.99976 + 8192 is 8704 in f32: cell 272 for vanilla's 271).
+    #[crate::probe::hit]
     fn position_to_grid(&self, v: f32) -> i32 {
-        (((v + self.half_grid) / self.cell_size) as i32).clamp(0, self.cell_count - 1)
+        crate::math::cast::f64_i32((f64::from(v) + f64::from(self.half_grid)) / f64::from(self.cell_size)).mono_clamp(0, self.cell_count - 1)
     }
 
     fn grid_to_position(&self, i: i32) -> f32 {
@@ -169,15 +175,15 @@ impl VisibilityGrid {
         let Some(l) = self.layer(li) else {
             return GLOBAL_GROUP;
         };
-        self.coord_to_id(l.position_to_grid(pos.x), l.position_to_grid(pos.z), li)
+        self.coord_to_id_checked(l.position_to_grid(pos.x), l.position_to_grid(pos.z), li as i32)
     }
 
-    /// port: NetworkVisibilityGrid.AddGroups(layer, area) over the xz square `[min, max]` of a
+    /// port: NetworkVisibilityGrid.AddGroups(int,Bounds,ListHashSet,bool) (layer, area) over the xz square `[min, max]` of a
     /// dungeon layer: each cell's id and its bounds' centre (xz) and floor (y), z-major.
     #[crate::probe::hit]
     pub fn dungeon_cells(&self, layer: usize, min: f32, max: f32) -> Vec<(u32, Vec3)> {
         let Some(l) = self.layer(layer).filter(|_| layer >= DUNGEON_LAYER) else { return Vec::new() };
-        let lo = (((min + l.half_grid) / l.cell_size).ceil() as i32).max(0);
+        let lo = crate::math::mathf::ceil_to_int((min + l.half_grid) / l.cell_size).max(0);
         let hi = crate::math::mathf::floor_to_int((max + l.half_grid) / l.cell_size).min(l.cell_count) - 1;
         let floor = self.dungeons_threshold + (layer - DUNGEON_LAYER) as f32 * self.dungeons_interval;
         let centre = |i: i32| l.grid_to_position(i) + l.half_cell;

@@ -1,0 +1,31 @@
+note = "repro animals.txt (2nd run, fresh vanilla), probes-wolfsense + herdkick DoDamage + every Gen2 Hurt; wolves 26442-26444 attack 26358 (live wolves: gen2fsm7's animal-on-animal Hurt)"
+source = "out/botfarm/gen2fsm/r32"
+
+[replay]
+from_mark = "start-2"
+to_mark = "end-2"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+live_animals = true
+
+[files]
+"probe.jsonl" = "cfa1c825213e66e9045c5d1b62266f078a30bff9a1d923115aee63c8b9a89448"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "208d631fe6c1e53f5d62c939d2b88f6f0cb7b557e10219f0c47dd8ae74257493"
+"tap.jsonl" = "89bfccf1d3f3376264584f436ebd067abe2521df239da6170225712c19bbb814"
+"vanilla.log" = "962434e51e0e1a72a30606f385dc68944b196b06fbb27bb4cddab60afe1db004"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "fe3b1925cd42c64342748f163ba2e5d319962bbc8cf752ff47b1a7b94a93b9ef"
+"window.end.sav" = "8c6484f8597ff0dd9f3a45d1b62be15796b968171026bd700316449073384985"
+"window.navmesh" = "a6e8ae71e0b3353134ccc9d86320539de2dfaa0348c5dff5e047f2d4d8d4928b"
+"window.sav" = "dee88fdfaee8c5ad65ba4c9c999dc82b87df90db5ec1b9cfcf5c34ee716e4a1f"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 57
+absent = []
+causes = []

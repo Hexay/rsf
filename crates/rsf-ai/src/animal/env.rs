@@ -43,6 +43,10 @@ pub trait AnimalEnv {
     fn draw_int(&mut self, site: &'static str, min: i32, max: i32) -> i32;
     /// `Random.value`.
     fn draw_value(&mut self, site: &'static str) -> f32;
+    /// Whether the recording has calls of `site` (rsf-server `rand::recorded`).
+    fn recorded(&mut self, _site: &'static str) -> bool {
+        false
+    }
     /// `Owner.transform.position`.
     fn position(&mut self) -> V3;
 

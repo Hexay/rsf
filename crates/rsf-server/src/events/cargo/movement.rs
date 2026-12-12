@@ -3,6 +3,7 @@
 //! directly; FerryAvoid (oil rig) triggers steer the egress and filter the initial node.
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 use rsf_physics::{Quat, Vec3 as PVec3, v3};
 
 use super::data::CargoData;
@@ -58,23 +59,26 @@ pub fn write_pose(world: &mut World, e: Entity, s: &CargoShip) {
     world.entity_mut(e).insert(stored);
 }
 
-/// port: CargoShip.FixedUpdate — every ship, on vanilla's fixed steps (`clocks::fixed`).
-#[crate::probe::hit]
+/// Every ship's `FixedUpdate`, on vanilla's fixed steps (`clocks::fixed`).
 pub fn fixed_update(world: &mut World) {
     crate::clocks::fixed::each_step(world, |world, _| {
         let ships: Vec<Entity> = with_query::<(Entity, &CargoShip), (), _>(world, |q, w| q.iter(w).map(|(e, _)| e).collect());
         for e in ships {
-            let kill = with_ship(world, e, |world, s| {
-                let kill = update_movement(world, e, s);
-                s.lifetime += FIXED_DT;
-                kill
-            });
+            let kill = with_ship(world, e, |world, s| fixed_update_ship(world, e, s));
             if kill == Some(true) {
                 crate::entity::kill::kill(world, e);
             }
         }
         crate::spawn_group::anchored::enter_triggers(world);
     });
+}
+
+/// port: CargoShip.FixedUpdate — true when the egress left the world.
+#[crate::probe::hit]
+fn fixed_update_ship(world: &mut World, e: Entity, s: &mut CargoShip) -> bool {
+    let kill = update_movement(world, e, s);
+    s.lifetime += FIXED_DT;
+    kill
 }
 
 /// port: CargoShip.UpdateMovement — true when the egress left the world (`Kill`).
@@ -145,7 +149,7 @@ fn update_ship(world: &World, e: Entity, s: &mut CargoShip, throttle: f32, desir
     s.pos = s.pos + scale(s.velocity, FIXED_DT);
 }
 
-/// port: Transform.Rotate(axis, angle, Space.World) → `RotateAroundInternal(axis, angle · Deg2Rad)`.
+/// port: Transform.Rotate(Vector3 axis, float angle, Space) with `Space.World` → `RotateAroundInternal(axis, angle · Deg2Rad)`.
 #[crate::probe::hit]
 fn rotate_world(rot: Quat, axis: PVec3, degrees: f32) -> Quat {
     rsf_physics::math::unity::rotate_around_root(rot, axis, (wide(degrees) * wide(0.017453292)) as f32)
@@ -200,7 +204,7 @@ fn hits_avoid(d: &CargoData, origin: PVec3, dir: PVec3, max: f32) -> bool {
     let (o, n) = ([wide(origin.x), wide(origin.y), wide(origin.z)], [wide(dir.x), wide(dir.y), wide(dir.z)]);
     d.avoid.iter().any(|a| {
         let c = [wide(a.center.x) - o[0], wide(a.center.y) - o[1], wide(a.center.z) - o[2]];
-        let t = (c[0] * n[0] + c[1] * n[1] + c[2] * n[2]).clamp(0.0, wide(max));
+        let t = (c[0] * n[0] + c[1] * n[1] + c[2] * n[2]).mono_clamp(0.0, wide(max));
         let p = [c[0] - n[0] * t, c[1] - n[1] * t, c[2] - n[2] * t];
         let r = wide(a.radius) + wide(AVOID_RADIUS);
         p[0] * p[0] + p[1] * p[1] + p[2] * p[2] <= r * r

@@ -24,6 +24,19 @@ inventory::submit! {
     }
 }
 
+// a root's kept quaternion (`set_ServerRotation`); one ours holds only as Euler stays unmodelled
+inventory::submit! {
+    Field {
+        path: "transform.rotation",
+        read: |w, e| {
+            let euler = w.get::<crate::entity::Transform>(e)?.rotation;
+            let held = w.get::<crate::entity::bounds::StoredRotation>(e).filter(|s| s.euler == euler)?;
+            crate::children::parent_of(w, e).is_none().then(|| V::from(held.q))
+        },
+        set: None,
+    }
+}
+
 /// Node keys the build itself answers (spawn from prefab and pose).
 pub const SPAWN_KEYS: &[&str] = &["prefabID", "transform.position", "transform.rotation", "IsDestroyed", "children"];
 
@@ -35,9 +48,36 @@ fn field(world: &World, e: Entity, path: &str) -> Option<&'static Field> {
         inventory::iter::<Field>().for_each(|f| m.entry(f.path).or_default().push(f));
         m
     });
-    let all = map.get(path)?;
-    all.iter().find(|f| (f.read)(world, e).is_some()).or(all.first()).copied()
+    let all = map.get(path);
+    let reads = |f: &Field| (f.read)(world, e).is_some();
+    all.and_then(|all| all.iter().copied().find(|f| reads(f)))
+        .or_else(|| POSE.iter().find(|f| f.path == path && reads(f)))
+        .or_else(|| all?.first().copied())
 }
+
+/// Any root's pose, below the type-specific registrations (a car's). Position is set because a
+/// mid-ServerInit pre (a swimming animal) holds an unclamped point its restore moved; scale isn't saved.
+static POSE: [Field; 2] = [
+    Field {
+        path: "transform.position",
+        read: |w, e| w.get::<crate::entity::Transform>(e).filter(|_| crate::children::parent_of(w, e).is_none()).map(|t| V::from(t.position)),
+        set: Some(|w, e, v| {
+            let p = <rsf_physics::Vec3 as super::FromValue>::from_value(v).ok_or_else(|| format!("can't decode {v}"))?;
+            w.get_mut::<crate::entity::Transform>(e).ok_or("no Transform")?.position = p.into();
+            crate::entity::colliders::move_colliders(w, e);
+            Ok(())
+        }),
+    },
+    Field {
+        path: "transform.localScale",
+        read: |w, e| w.get::<crate::entity::Transform>(e).map(|_| V::from(crate::entity::bounds::scale_of(w, e))),
+        set: Some(|w, e, v| {
+            let s = <rsf_physics::Vec3 as super::FromValue>::from_value(v).ok_or_else(|| format!("can't decode {v}"))?;
+            w.entity_mut(e).insert(crate::entity::bounds::EntityScale(s));
+            Ok(())
+        }),
+    },
+];
 
 fn static_(path: &str) -> Option<&'static Static> {
     static MAP: OnceLock<HashMap<&'static str, &'static Static>> = OnceLock::new();
@@ -63,12 +103,31 @@ pub fn read_static(world: &World, path: &str) -> Option<Value> {
     static_(path).map(|s| (s.read)(world).json())
 }
 
+/// The convar backed by C# field `path`; a property convar's backing field
+/// (`ConVar.Time._missiontimerscale`) has the property as source.
+fn convar_of<'v>(vars: &'v crate::conn::convars::ConsoleVars, path: &str) -> Option<&'v str> {
+    let property = path.rsplit_once("._").map(|(ty, f)| format!("{ty}.{f}"));
+    vars.name_of_source(path).or_else(|| vars.name_of_source(property.as_deref()?))
+}
+
+/// [`read_static`], else the convar backed by that C# field.
+pub fn read_static_or_convar(world: &World, path: &str) -> Option<Value> {
+    read_static(world, path).or_else(|| {
+        let vars = world.get_resource::<crate::conn::convars::ConsoleVars>()?;
+        vars.json(convar_of(vars, path)?)
+    })
+}
+
 fn held(got: Value, want: &Value) -> Result<(), String> {
     if &got == want { Ok(()) } else { Err(format!("not settable (ours {got}, vanilla {want})")) }
 }
 
+/// [`set`]'s and [`set_static`]'s error for a field ours has no reader or setter for (it isn't
+/// modelled), as opposed to a modelled one holding another value.
+pub const UNMODELLED: &str = "not settable";
+
 pub fn set(world: &mut World, e: Entity, path: &str, val: &Value) -> Result<(), String> {
-    let f = field(world, e, path).ok_or("not settable")?;
+    let f = field(world, e, path).ok_or(UNMODELLED)?;
     match f.set {
         Some(set) => set(world, e, val),
         None => held((f.read)(world, e).unwrap_or(V::Null).json(), val),
@@ -85,9 +144,7 @@ pub fn set_static(world: &mut World, path: &str, val: &Value, undo: &mut Vec<(St
         };
     }
     let vars = world.get_resource::<crate::conn::convars::ConsoleVars>().ok_or("no convars")?;
-    // a property convar's backing field (`ConVar.Time._missiontimerscale`) has the property as source
-    let property = path.rsplit_once("._").map(|(ty, f)| format!("{ty}.{f}"));
-    let name = vars.name_of_source(path).or_else(|| vars.name_of_source(property.as_deref()?)).ok_or("not settable")?.to_owned();
+    let name = convar_of(vars, path).ok_or(UNMODELLED)?.to_owned();
     let text = match val {
         Value::Bool(b) => b.to_string(),
         Value::Number(n) => n.to_string(),

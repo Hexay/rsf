@@ -8,22 +8,128 @@ fn w(x: f32) -> f64 {
     f64::from(x)
 }
 
+/// The `WaterLevel.WaterInfo` fields sense code reads.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct WaterInfo {
+    pub current_depth: f32,
+    pub surface_level: f32,
+    pub terrain_height: f32,
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Status {
     pub is_first_aware: bool,
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.get_clarity
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.set_clarity
     pub clarity: f32,
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.get_timeVisible
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.set_timeVisible
     pub time_visible: f32,
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.get_timeNotVisible
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.set_timeNotVisible
     pub time_not_visible: f32,
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.get_timeAwareAndVisible
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.set_timeAwareAndVisible
     pub time_aware_and_visible: f32,
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.get_timeNotAwareAndVisible
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.set_timeNotAwareAndVisible
     pub time_not_aware_and_visible: f32,
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.get_timeWatched
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.set_timeWatched
     pub time_watched: f32,
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.get_timeNotWatched
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.set_timeNotWatched
     pub time_not_watched: f32,
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.get_timeAimedAt
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.set_timeAimedAt
     pub time_aimed_at: f32,
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.get_timeNotAimedAt
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.set_timeNotAimedAt
     pub time_not_aimed_at: f32,
     pub last_known: V3,
     pub predicted: V3,
     pub last_time_surprised: Option<f64>,
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.get_IsCamping
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.set_IsCamping
     pub is_camping: bool,
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.get_lastWaterInfo
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.set_lastWaterInfo
+    pub last_water_info: Option<WaterInfo>,
+    pub last_time_in_water_updated: Option<f64>,
+}
+
+/// What `isInWaterCached` reads of the target: `ToNonNpcPlayer` (else false) and, per refresh,
+/// `GetMounted() is BaseMountable` and `WaterLevel.GetWaterInfo(position + offset, false, false)`.
+pub trait WaterProbe {
+    fn non_npc_player(&self) -> bool;
+    fn mounted(&self) -> bool;
+    fn position(&self) -> V3;
+    fn water_info(&mut self, at: V3) -> WaterInfo;
+}
+
+impl Status {
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.Reset
+    pub fn reset(&mut self) {
+        *self = Self::default();
+    }
+
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.EnterPool
+    pub fn enter_pool(&mut self) {
+        self.reset();
+    }
+
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.LeavePool
+    pub fn leave_pool(&mut self) {
+        self.reset();
+    }
+
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.GetFromPool
+    /// A fresh (reset) status for `u`'s pair, updated once. `valid` as [`Status::check_valid`].
+    pub fn get_from_pool(u: &Update, valid: bool, visible: bool, dt: f32, gain: f32, lkp_override: Option<V3>, min_clarity: Option<f32>) -> Self {
+        let mut st = Self::default();
+        if valid {
+            st.update(u, visible, dt, gain, lkp_override, min_clarity);
+        }
+        st
+    }
+
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.CheckValid
+    /// `UpdateVisibility` does nothing when this is false (owner or target not `IsValid`).
+    pub fn check_valid(owner_valid: bool, target_valid: bool, log_issues: bool, log_error: impl FnOnce(&str)) -> bool {
+        if !owner_valid || !target_valid {
+            if log_issues {
+                // TODO(exact): vanilla formats both entities' ToString(); ours has no names here.
+                log_error("SenseComponent:UpdateVisibility NRE");
+            }
+            return false;
+        }
+        true
+    }
+
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.get_isInWaterCached
+    /// `now` = `Time.timeAsDouble`; refreshes `last_water_info` at most once a second.
+    pub fn is_in_water_cached(&mut self, target: &mut impl WaterProbe, now: f64) -> bool {
+        if !target.non_npc_player() {
+            return false;
+        }
+        let stale = self.last_time_in_water_updated.is_none_or(|t| now - t > 1.0);
+        if self.last_water_info.is_none() || stale {
+            let off = if target.mounted() { [0.0, -0.5, 0.0] } else { [0.0; 3] };
+            self.last_water_info = Some(target.water_info(math::add(target.position(), off)));
+            self.last_time_in_water_updated = Some(now);
+        }
+        self.last_water_info.is_some_and(|w| w.current_depth >= 0.3)
+    }
+
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.Accuracy
+    pub fn accuracy(&self) -> f32 {
+        if !self.is_aware() { 0.0 } else { math::remap_clamped(self.clarity, 1.0, 2.0, 0.0, 1.0) }
+    }
+
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.TryConsumeSurprise
+    pub fn try_consume_surprise(&mut self) -> bool {
+        self.last_time_surprised.take().is_some()
+    }
 }
 
 impl Default for Status {
@@ -44,6 +150,8 @@ impl Default for Status {
             predicted: [0.0; 3],
             last_time_surprised: None,
             is_camping: false,
+            last_water_info: None,
+            last_time_in_water_updated: None,
         }
     }
 }
@@ -59,6 +167,7 @@ pub struct Update<'a> {
 }
 
 impl Status {
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.get_IsAware
     pub fn is_aware(&self) -> bool {
         self.clarity >= 1.0
     }
@@ -69,6 +178,7 @@ impl Status {
 
     /// port: Rust.Ai.Gen2.SenseComponent.VisibilityStatus.UpdateVisibility
     pub fn update(&mut self, u: &Update, visible: bool, dt: f32, gain: f32, lkp_override: Option<V3>, min_clarity: Option<f32>) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.SenseComponent.VisibilityStatus.UpdateVisibility");
         let was_aware = self.is_aware();
         let prev_lkp = self.last_known;
         if let Some(m) = min_clarity {
@@ -145,6 +255,7 @@ impl Status {
         self.is_first_aware = false;
     }
 
+    /// port: Rust.Ai.Gen2.SenseComponent+VisibilityStatus.ShouldBeSurprised
     fn should_be_surprised(&self, u: &Update, prev_lkp: V3) -> bool {
         if self.time_not_aware_and_visible <= 4.0 {
             return false;
@@ -153,63 +264,4 @@ impl Status {
     }
 }
 
-/// A `Dictionary<BaseEntity, V>` in its enumeration order: slot order, a removed slot reused by
-/// the next add (last freed first).
-#[derive(Debug, Clone, PartialEq)]
-pub struct Dict<V> {
-    slots: Vec<Option<(u64, V)>>,
-    free: Vec<usize>,
-}
-
-impl<V> Default for Dict<V> {
-    fn default() -> Self {
-        Self { slots: Vec::new(), free: Vec::new() }
-    }
-}
-
-impl<V> Dict<V> {
-    pub fn get(&self, k: u64) -> Option<&V> {
-        self.slots.iter().flatten().find(|e| e.0 == k).map(|e| &e.1)
-    }
-
-    pub fn get_mut(&mut self, k: u64) -> Option<&mut V> {
-        self.slots.iter_mut().flatten().find(|e| e.0 == k).map(|e| &mut e.1)
-    }
-
-    pub fn contains(&self, k: u64) -> bool {
-        self.get(k).is_some()
-    }
-
-    /// `Add`/`[k] =`: overwrites in place, else takes the last freed slot.
-    pub fn insert(&mut self, k: u64, v: V) {
-        if let Some(e) = self.get_mut(k) {
-            *e = v;
-        } else if let Some(i) = self.free.pop() {
-            self.slots[i] = Some((k, v));
-        } else {
-            self.slots.push(Some((k, v)));
-        }
-    }
-
-    pub fn remove(&mut self, k: u64) -> Option<V> {
-        let i = self.slots.iter().position(|e| e.as_ref().is_some_and(|e| e.0 == k))?;
-        self.free.push(i);
-        self.slots[i].take().map(|e| e.1)
-    }
-
-    pub fn keys(&self) -> Vec<u64> {
-        self.slots.iter().flatten().map(|e| e.0).collect()
-    }
-
-    pub fn iter(&self) -> impl Iterator<Item = (u64, &V)> {
-        self.slots.iter().flatten().map(|e| (e.0, &e.1))
-    }
-
-    pub fn len(&self) -> usize {
-        self.slots.iter().flatten().count()
-    }
-
-    pub fn is_empty(&self) -> bool {
-        self.len() == 0
-    }
-}
+pub use super::dict::Dict;

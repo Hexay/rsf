@@ -32,7 +32,7 @@ pub fn remove(world: &mut World, e: Entity) {
     }
 }
 
-/// port: PersistentObjectWorkQueue.RunList(botColliderFrameBudgetMs) → ServerUpdateBots — every bot
+/// port: PersistentObjectWorkQueue.RunList(double) — `botColliderFrameBudgetMs` → ServerUpdateBots — every bot
 /// from the cursor round; the 0.05 ms budget is taken as never hit (vanilla's draws fit one pass).
 #[crate::probe::hit]
 pub fn run(world: &mut World) {
@@ -41,9 +41,18 @@ pub fn run(world: &mut World) {
     let start = if q.current >= list.len() { 0 } else { q.current };
     for k in 0..list.len() {
         let e = list[(start + k) % list.len()];
-        if world.get_entity(e).is_ok() && refresh_due_with(world, e, false, true) {
-            set_player_shape(world, e);
+        if world.get_entity(e).is_ok() {
+            server_update_bots(world, e);
         }
     }
     world.resource_mut::<BotColliderQueue>().current = start;
+}
+
+/// port: BasePlayer.BotColliderWorkQueue.RunJob
+/// port: BasePlayer.ServerUpdateBots — `RefreshColliderSize(false)`; a bot's collider is always enabled.
+#[crate::probe::hit]
+pub fn server_update_bots(world: &mut World, e: Entity) {
+    if refresh_due_with(world, e, false, true) {
+        set_player_shape(world, e);
+    }
 }

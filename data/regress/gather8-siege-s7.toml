@@ -1,0 +1,56 @@
+note = "fix-recapture recap1 s7: 3 bots, botfarm siege template (bigmap, fresh boot, probes.auto); tap with gather clock (update_frames_by_user) and sf/stt"
+source = "/srv/agents/work/rustframework/out/botfarm/recap1/s7"
+
+[replay]
+from_mark = "start-7"
+to_mark = "end-7"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "89a53ead2f26d1ddc3a67f67c540c4e6d417c587fb9e2cc1b7426fce504e580f"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "0b6e4609f4f8a0f48d869ec5049cf8d85a299b65caed1e4acb6c08ecca3ff3f7"
+"tap.jsonl" = "5f6f4d0eb4347cee2c23f712fad78060caf68d19d937869d76d1b3140c64b858"
+"vanilla.log" = "5900be467ebe7f3903da7fc898de10c375f4e2c92e8efd15ca0e1f091711fa89"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "2bf9960bdf4014f9f21f3dcad66f8a90171b7d7ac62ff63b749ec97cf1533b4a"
+"window.end.sav" = "0e348cde6192691d92f1ff9c810aa5fa8865daf5dc6dba53d6e6994110bd07cf"
+"window.navmesh" = "068985e6a8ff842bdb8ff64bf2b46be8711a051d6db5e369fd0a968845381f82"
+"window.sav" = "447579f2b27db0513324f90fa773fd4833f71104f3edbba39ed645831059a239"
+
+[expect]
+max_differ = 21
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 2662
+max_state_diffs = 41
+absent = ["rpc moveitem missing destroy @ -: -"]
+causes = [
+    "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy mortar_shell_basic @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy pistol_revolver.entity @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn bush_spicebush_c_snow @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
+    'rpc doplace extra destroy building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("error_tooclosetoroad", "Placing too close to road"))',
+    "rpc doplace missing destroy @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc doplace missing effect frame_place @ building_planner.entity: -",
+    "rpc doplace missing spawn building_planner.entity @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem extra destroy building_planner.entity @ -: -",
+    "rpc moveitem extra destroy mortar_shell_basic @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc moveitem extra spawn bush_spicebush_c_snow @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc moveitem missing destroy building_planner.entity @ -: -",
+    "rpc onprojectilericochet extra spawn pistol_revolver.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc rpc_wantsdismount extra destroy building_planner.entity @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+]

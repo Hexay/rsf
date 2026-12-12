@@ -1,7 +1,7 @@
 //! Vanilla's `Time.time` in a replayed window. From the opening ours' clock runs `open − origin +
 //! lag` ahead of vanilla's (the frame grid's offset, `grid::start`): ~0 since the replay runs the
-//! save gap's end part after the mark (REPLAY.md § World-state diff, Clocks); before the opening
-//! vanilla's stands at `frame_origin`. Frame-phase ports (Gen2 brains) read this, not `SimTime`. Live: `SimTime`.
+//! save gap's end part after the mark (docs/net/replay/STATEDIFF.md § World-state diff (Clocks)); before the opening
+//! vanilla's stands at `frame_origin`. Frame-phase ports (Gen2 brains) read this, not `SimTime`. Live: `SimTime`; lockstep: `determinism::start::time`.
 
 use bevy_ecs::prelude::*;
 
@@ -21,8 +21,11 @@ pub fn start(world: &mut World) {
     world.insert_resource(Shift(shift));
 }
 
-/// Vanilla's `Time.time` now.
+/// Vanilla's `Time.time` now: under lockstep, `determinism::start::time`.
 pub fn time(world: &World) -> f64 {
+    if world.contains_resource::<crate::determinism::start::StartFrame>() {
+        return f64::from(crate::determinism::start::time(world));
+    }
     let now = world.resource::<SimTime>().now.as_secs_f64();
     if let Some(s) = world.get_resource::<Shift>() {
         return now - s.0;
@@ -33,7 +36,13 @@ pub fn time(world: &World) -> f64 {
     }
 }
 
-/// A `SimTime` instant (another system's stamp) on vanilla's clock.
+/// A `determinism::start::time` stamp (another system's) on vanilla's clock; they differ only by a
+/// window's `Shift`.
 pub fn at(world: &World, sim: f64) -> f64 {
     world.get_resource::<Shift>().map_or(sim, |s| sim - s.0)
+}
+
+/// [`at`]'s inverse: a vanilla `Time.time` instant on ours' `SimTime` (invokes, timers).
+pub fn sim_at(world: &World, vanilla: f64) -> f64 {
+    world.get_resource::<Shift>().map_or(vanilla, |s| vanilla + s.0)
 }

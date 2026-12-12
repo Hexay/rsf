@@ -1,16 +1,16 @@
 # tap + capcheck — real-traffic check of the game message codecs
 
-Step 3a of the parity tooling (research/11-parity-tooling.md §6). Three pieces:
+Three pieces:
 
 | Piece | Path | Role |
 |---|---|---|
 | Message codecs | `crates/rsf-net/` | `MessageType`, `NetReader`/`NetWriter`, one typed codec per message, `Packet` dispatch, `TickStream` |
-| Tap mod + runner | `tools/tap/`, `tools/tap-run.ps1` | Harmony mod recording every packet a vanilla server sends/receives, pre-encryption |
-| capcheck | `crates/rsf-net/src/bin/capcheck/` | decode → re-encode every captured packet, byte-compare, per-type table |
+| Tap mod + runner | `tools/tap/`, `tools/tap-run.sh` | Harmony mod recording every packet a vanilla server sends/receives, pre-encryption |
+| capcheck | `crates/rsf-net/src/bin/capcheck.rs` | decode → re-encode every captured packet, byte-compare, per-type table |
 
 ```
-pwsh -File tools/tap-run.ps1 [-ServerDir <install>] [-CaptureSeconds 120] [-MaxMB 256] [-Relay $true]
-    [-LoopbackAuth] [-Owners <steamid>,…] [-Port 28945] [-StopFile <path>]
+[SERVER_DIR=<install>] [CAPTURE_SECONDS=120] [MAX_MB=256] [RELAY=1] [LOOPBACK_AUTH=1] [OWNERS=<ids>] \
+    [PORT=28945] [STOP_FILE=<path>] tools/tap-run.sh          # all options: its header
 cargo run -p rsf-net --bin capcheck -- out/tap/<build>/tap.jsonl
 ```
 
@@ -65,76 +65,20 @@ Output `HarmonyMods/rsf-tap/tap.jsonl`, one line per packet:
 `{"t":<unix s>,"conn":<guid>,"dir":"out"|"in","type":"Entities","len":N,"to":<recipients>,"fake":true?,"raw":"<hex>"}`.
 A multi-recipient write is one line (`conn` = first recipient). An `in` line read on the main
 thread (always: `Net.sv.Cycle` calls `ProcessRead` there) adds `"f":<Time.frameCount>,
-"tt":<Time.time bits>`, the frame that handled it (replay groups by it: REPLAY.md § One step per
-vanilla frame). Writing stops at `RSF_TAP_MAX_MB`
+"tt":<Time.time bits>`, the frame that handled it (replay groups by it: docs/net/replay/SESSIONS.md § Several
+sessions (One step per vanilla frame)). An `out` line queued on the main thread (captures since
+fix-tapframes) adds `"sf":<Time.frameCount>,"stt":<Time.time bits>`, the frame whose `NetWrite.Send` /
+`SendImmediate` queued it (prefixes keyed by the pooled NetWrite; its `t` is the write thread's
+`ProcessWrite`, often a frame or more later); `rsf_net::tap::SendFrame`, the puppet pins' `tt`
+(`animal/puppet.rs::due`). Writing stops at `RSF_TAP_MAX_MB`
 (default 256; `done.json.dropped` counts the rest). After `RSF_TAP_SECONDS` (default 120) from server
 start it closes the file and writes `done.json` (per-type counts). Gotcha: `Message.Type.Last` aliases
 28, so the type name is special-cased to `PackedSyncVar`.
 
-Random draws (`RandTap.cs`; off with `RSF_TAP_RAND=0`): `UnityEngine.Random`'s draws are
-InternalCalls Harmony can't patch, so a prefix/finalizer on a curated list of vanilla methods (the
-sites rsf-server ports, `RandTap.Sites`; missing ones are logged) reads `Random.state` around each
-main-thread call and writes `HarmonyMods/rsf-tap/rand.jsonl` beside `tap.jsonl` (the packet format
-is untouched): `{"t":<unix s>,"site":"Type.Method","depth":<open recorded calls>,"s0":[4 u32],
-"s1":[4 u32]}` per call that drew. At server start one `{"t",…,"cal":[{"op","v":[f32 bits],"s"}]}`
-line holds seeded outputs of every Random API (state saved and restored), the test vectors for
-`rsf_server::rand::unity`. `rand-done.json`: calls, records, ms spent. Replay: docs/net/REPLAY.md
-§ Pins `draws`. `RSF_TAP_RAND_SITES=<Type.Method,…>` records extra sites for one capture (a fresh
-boot's `NPCPlayer.EquipLoadout`/`BasePlayer.StartHealth`, pinned into ours' fresh run as a
-draws-only `+rsf.pins`: docs/server/NPCS.md § Fresh boot). Cost (staging 26139947, M2 save, relay, boot + 120 s): 1,768 calls, 1,484 records,
-9.6 ms total. The same file takes BallistaGun's wall-clock aim timing (`AimTickTap.cs`):
-`{"t","aim":"tick","ent","user","dt":<f32 bits>}` per `RotateBallista` and `{"t","aim":"input",
-"ent","user"}` per `UpdateManualAim` (`user` = the rider, 0 = none) — pins `ballista_ticks`.
-And world clocks (`ClockTap.cs`, `{"t","clock":kind,…}`, dt as f32 bits): `turret` per
-`AutoTurret.IdleTick` (`ent`, `dt`, `aim0`/`target0`/`fwd`, a retarget's `s0` + `target`),
-`turret_send` per `SendAimDir` run, `decay` per `MonumentBlocker.DecayTick`, `vending` per
-`NPCVendingMachine.HourCheck` with dynamic pricing (`dt` = `lastHourCheck`), `horse_decay`,
-`relations` per `RelationshipUpdateQueue` job that updates (`user` SteamID, `dt`, `rt` =
-realtime), `loot` per `StartLootRefreshCountdown` (`dt` = length), `dung` per dung timer start
-(`dt` = duration), `terrain` per player in AntiHack's terrain time slice that frame (`user`,
-`ent`, `f` = frameCount; tools/replay terrain_gate.rs); the spoil and
-livestock-needs work queues batched per frame and dt (`ids`, needs `flags`) — pins
-`clock_ticks` (`rsf_server::clocks`, docs/server/PERSISTENCE.md § Disk form). `HerdTap.cs` adds
-the livestock FSM's decisions in the same format: `herd_state` (state entry + pose), `herd_flag`
-(a flag setter's change), `overgraze` spawns, `depleted_kill`, `herd_familiar` (the senses'
-`AddFamiliarity` credit: `other` player, `dt` seconds) (docs/server/ANIMALS.md § Livestock).
-Clocks read while serializing (`SaveClockTap.cs`): `save_rt` per entity whose `Save` reads
-realtime (BasePlayer, ResearchTable, MixingTable, DudTimedExplosive, RelationshipManager) as `GetSaveCache` serializes it
-(`ent`, `rt` = `realtimeSinceStartup` bits; one blocking save spans ~50 ms), and `frames`, each
-frame's `Time.deltaTime` as `HalloweenDungeon.Update` adds it (`f` = first frame, `dts` = bits, a
-run of ≤ 1024 consecutive frames, flushed before every `save_rt` so file order says which
-frames' Updates a save saw) — pins `clock_ticks.save_rt` (with `fi`, the frame index) and
-`clock_ticks.frames` + `frame_runs` (each run's start index and `tt`; `rsf_server::clocks::save_clock`,
-`clocks::frames`). The reads `Save` makes after that prefix (µs–ms later, captures after
-2026-11-10): `until`, BasePlayer.Save's `timeUntilLoadingExpires` (`until` = the RealTimeUntil's
-target, `rt` = the realtime it read; a transpiler); SeenClockTap's `seen` (an
-`UpdateAcquaintancesFor`'s `lastSeenTime` writes, `pairs` [other SteamID, bits], joined onto its
-`relations` run, which then carries `seen`: replays take who it saw from `pairs`), `set_seen` (a `SetSeen`'s write) and `save_seen` (a disk save's realtime per
-`ToProto`, `rts` in serialization order) — `notify::contacts_clock`, `save_clock::loading_read`.
-ClockTap `inventory` (`InventoryClockTap.cs`: each `BasePlayer.InventoryUpdate` run, `user`) and
-`tod_frac` (`TodClockTap.cs`, captures after 2026-11-18: `TOD_Time.timeFraction` bits at each disk
-save's `EnvSync.Save`, `date` = the saved dateTime) — `entity::inventory_tick`, `metabolism::tod_phase`.
-Realtime per frame and per subscription pass (captures after 2026-11-20): each `frames` run also
-carries `rt` (its first frame's `realtimeSinceStartup` bits, DetClock's when armed) and `drts`
-(each later frame's rt bits minus the previous frame's, so `len(drts) = len(dts) − 1`; floats
-grow, so the deltas are ≥ 0); `subs` (`SubsClockTap.cs`) per `BasePlayer.UpdateSubscriptions`
-call where any player passed its `entitybatchtime` gate, passes that send nothing included,
-snapshot passes not: `{"t","tt","clock":"subs","f","rt","prev","pass":[SteamID…]}` (`rt` = the
-`currTime` the gate read, FinalizeTickParallel's realtime mid-frame, µs–ms after the frame's;
-`prev` = the previous call's; `f` = frameCount). Not pinned: tools/replay
-`clock_ticks::realtime::{frame_realtimes, subscription_passes}`, `replay groups <dir> --passes`.
-Cost (bigmap, one bot, 300 s, ~245 fps): +303 KB on a 43.5 MB rand.jsonl (4.1 B/frame), `subs` 631 B.
-`BodyTap.cs` (captures after 2026-11-10): `body`, a player's `eyes.bodyRotation` (`q`, f32 bits;
-`user`; `state` = the reading site: `PlayerInventory.GetDropVelocity`, `BasePlayer.GetDropVelocity`,
-`BasePlayer.CreateCorpse`, or `mark` for every player at each `rsf.mark`) — `entity::body_facing`;
-`save_body`, each dropped item, bag and corpse Rigidbody as `SaveRestore.Save` starts (`ent`,
-`pos`, `q`, `v`, `w`, `on` = sleeping): the save keeps Euler angles only (docs/server/PHYSX.md);
-`launch`, each dropped item, bag and corpse as it spawns (`ent`, `item` = itemid or 0 for a
-corpse, world `pos`, `q`, `v`, `w`, `max` = mass bits; postfixes on `Item.Drop`,
-`ItemContainer.Drop`, `BasePlayer.CreateCorpse`, so a corpse's `v` precedes `OnKilled`'s push).
-The replay adds `save_rt_user` and `until_user` (each replayed player's `save_rt` by SteamID),
-`wall` (vanilla's wall − `Time.time` offsets, `warp::wall_offsets`: `Epoch.Current`) and
-`frame_lag` (its 1 ms packet delay).
+Random draws (`RandTap.cs`, `rand.jsonl`), the clock taps that share that file (aim, world,
+save, frame, subscription, body clocks) and `CarShapesTap.cs`: docs/net/TAP-CLOCKS.md.
+`tools/randchain.py <rand.jsonl>` walks the draw chain and classifies each break: unrecorded draws, a
+state set back to an earlier one, or a reseed. Clock records have no `s1` and are not draws.
 
 Function probes (`Probe*.cs`; on with `RSF_PROBES=<probes.toml>`, `tools/tap-run.sh PROBES=`,
 `botfarm --probes`): the fns in `data/probes.toml` get a prefix (args + watch paths, pre-call) and
@@ -196,22 +140,17 @@ read lines through `rsf_net::tap::parse_line` and skip non-packet records. Comma
 `ConsoleSystem.Index.Server.Dict` in a postfix of `ConsoleSystem.Index.Initialize`, because mods
 load before `Bootstrap.Init_Tier0` rebuilds the index.
 
-Runner `tools/tap-run.ps1` (truth-run pattern): staging default, identity `rsf-tap`, ports
+Runner `tools/tap-run.sh` (truth-run pattern): staging default, identity `rsf-tap`, ports
 28945/28946/28947, `+server.encryption 0 +server.seed 1 +server.worldsize 1000`; refuses if a server
 from that exe runs; clears the previous capture; builds per install into `out/tap-bin/<build>/`;
-always undeploys the DLL, `HarmonyMods/rsf-tap` and `server/rsf-tap` in `finally`; copies
+always undeploys the DLL, `HarmonyMods/rsf-tap` and `server/rsf-tap` on exit; copies
 `tap.jsonl`, `rand.jsonl`, `coverage.jsonl`, `done.json`, `relay-status.txt`, `server.log` to
-`out/tap/<build>/` (gitignored). Botfarm options: `-LoopbackAuth` (`+rsf.loopbackauth 1
-+server.maxconnectionsperip 64`; vanilla allows 5 per IP), `-Owners`/`-Moderators <steamids>`
-(users.cfg `ownerid`/`moderatorid`), `-Port`/`-RconPort`/`-QueryPort`, `-StopFile`.
+`out/tap/<build>/` (gitignored). Botfarm options: `LOOPBACK_AUTH=1` (`+rsf.loopbackauth 1
++server.maxconnectionsperip 64`; vanilla allows 5 per IP), `OWNERS`/`MODERATORS=<steamids>`
+(users.cfg `ownerid`/`moderatorid`), `PORT` (rcon +1, query +2), `STOP_FILE`.
 
-Verified 2026-10-28 (staging 26139947, `-LoopbackAuth -Owners 76561190000000000 -StopFile`): two
-DevAuth `rsf-client join … --userid 7656119000000000{0,1}` sessions 2 s apart overlapped (19.8 s /
-21.3 s, `capdiff sessions`), walked with 0 / 1 corrections and no kick; a third client reusing
-bot0's ID was kicked "You are already connected as a player!". coverage.jsonl: 11 lines, 3 rejects
-(`PermissionDenied` for the non-owner's `inventory.giveid`, `CommandNotFound`, the duplicate's
-`kick`), 4 guard tests; the owner's `inventory.giveid`, `rsf.loopbackauth` and two `rsf.mark`s ok;
-both markers in tap.jsonl; capcheck on that capture 14592/14592 exact.
+Two loopback-auth clients with distinct ids overlap; one reusing a connected id is kicked "You are
+already connected as a player!".
 
 ### Deterministic mode (`DetMode.cs`, `RSF_DETERMINISM=<seed>`; spike)
 
@@ -227,6 +166,12 @@ absolute (the server runs from its install). What it changes, what still differs
 numbers: research/determinism-spike.md § Stage 3. Boot and frame cost, the navmesh cache
 (`<save>.navmesh` + `.key`, written by the first det boot of a build/.sav/.map, `NAVCACHE=0` to
 build) and the parallel synchronous tile builds (`DetNavDefer.cs`): § Cost there.
+Clocks (`DetClock.cs`): `DateTime.Now/UtcNow` and `DateTimeOffset.Now/UtcNow` read 2026-01-01T01:00Z +
+frames·dt (ours: `LOCKSTEP_EPOCH`); `Time.frameCount` reads `(1<<24)` + frames since start; seeded
+`new System.Random()`/`Guid.NewGuid()` counters reset at start and log to `det-ids.jsonl`
+(`{f, kind, n, caller}`). `RSF_DET_ENDSAVE=boundary`: the end save at the start of frame N+1, where ours'
+lockstep saves (det scenarios use it). The start line's `navbuilding`: Unity navmeshes still building.
+Det scenarios as regress entries: docs/net/replay/DET.md.
 
 ## Traffic without a client: RustRelay fake spectator
 

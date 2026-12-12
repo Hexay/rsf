@@ -2,7 +2,7 @@
 //! save-less ones from their prefab, then registered setters, statics, clock, Random state),
 //! call, observe, and restore the bench whatever happened (a panic is re-raised after).
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::time::Duration;
 
 use base64::Engine as _;
@@ -34,8 +34,12 @@ struct Before {
     skew: Option<f32>,
     start: Option<StartFrame>,
     shared: bool,
+    /// Lockstep's `InvokeHandler`, which a non-player's `NetworkPositionTick` vector installs.
+    handler: bool,
     /// Per-site streams (`rand::SimStreams`): an unpinned draw must not see an earlier vector's.
     streams: Option<crate::rand::SimStreams>,
+    /// Net-id-keyed clock state (livestock `conditions`): a later vector reusing the id must not see it.
+    pins: Option<crate::gather::pins::SpawnPins>,
     /// Convars the vector set, with their bench values.
     undo: Vec<(String, String)>,
     parked: Vec<super::park::Parked>,
@@ -56,7 +60,9 @@ pub fn run(world: &mut World, v: &Vector, call: Call, cfg: Cfg) -> Result<Observ
         skew: world.get_resource::<RealTimeSkew>().map(|s| s.0),
         start: world.get_resource::<StartFrame>().copied(),
         shared: world.contains_resource::<Shared>(),
+        handler: world.contains_resource::<crate::entity::invoke_handler::InvokeHandler>(),
         streams: world.get_resource::<crate::rand::SimStreams>().cloned(),
+        pins: world.get_resource::<crate::gather::pins::SpawnPins>().cloned(),
         undo: Vec::new(),
         parked: Vec::new(),
     };
@@ -77,7 +83,9 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
         // lockstep's Time.time counts frames from its start frame: put that where pre's time is 0
         if let Some(s) = before.start {
             let k = (f64::from(t) / s.dt).round();
+            // as-ok: the vector harness's frame arithmetic
             if (k * s.dt - f64::from(t)).abs() < 1e-6 && k as i64 <= f {
+                // as-ok: as above
                 world.insert_resource(StartFrame { frame: (f - k as i64) as u64, dt: s.dt });
             } else {
                 world.remove_resource::<StartFrame>();
@@ -89,6 +97,10 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
     }
     super::park::park(world, v, &mut before.parked);
     build_nodes(world, v)?;
+    super::save_arg::connect_viewer(world, v)?;
+    super::save_arg::connect_players(world, v)?;
+    super::gen2::host(world, v)?;
+    let mut unmodelled = Vec::new();
     for n in &v.pre.nodes {
         // a non-entity `this` (a work queue) with nothing recorded: nothing to build
         if n.id.is_none() && n.v.iter().all(|(k, val)| val.is_null() || SPAWN_KEYS.contains(&k.as_str())) {
@@ -103,17 +115,35 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
             (None, None) => continue,
         };
         let e = e.ok_or_else(|| format!("node {} not built", n.ty))?;
-        for (k, val) in &n.v {
-            let path = at.map_or_else(|| k.clone(), |at| format!("{at}.{k}"));
+        let mut unset = Vec::new();
+        let path_of = |k: &String| at.map_or_else(|| k.clone(), |at| format!("{at}.{k}"));
+        // a held key (reader only) may derive from settable ones (rigidBody.GetAccumulatedForce()): check it after
+        let mut keys: Vec<_> = n.v.iter().collect();
+        keys.sort_by_cached_key(|(k, _)| !fields::settable(world, e, &path_of(k)));
+        for (k, val) in keys {
+            let path = path_of(k);
             // the build answers a pose key unless ours models it with a setter (the heli's rotation)
             let spawned = SPAWN_KEYS.contains(&k.as_str()) && !fields::settable(world, e, &path);
-            if !val.is_null() && !spawned && !cfg.excludes.field_excluded(k) {
-                fields::set(world, e, &path, val).map_err(|why| format!("pre {}.{k}: {why}", n.ty))?;
+            if !val.is_null() && !spawned && !cfg.excludes.field_excluded(k)
+                && let Err(why) = super::gen2::set_field(world, e, n, at.is_some(), k, &path, val)
+            {
+                let at = if why == fields::UNMODELLED { &mut unmodelled } else { &mut unset };
+                at.push(format!("pre {}.{k}: {why}", n.ty));
             }
+        }
+        // the skip names the first; RSF_VECTORS_UNSET lists every path a node lacks a setter for
+        if std::env::var_os("RSF_VECTORS_UNSET").is_some() && unset.len() > 1 {
+            eprintln!("{}: {}", v.src, unset.join("; "));
+        }
+        if let Some(first) = unset.into_iter().next() {
+            return Err(first);
         }
     }
     for (k, val) in v.pre.s.iter().filter(|(k, _)| !cfg.excludes.static_excluded(k)) {
-        fields::set_static(world, k, val, &mut before.undo).map_err(|why| format!("pre static {k}: {why}"))?;
+        match fields::set_static(world, k, val, &mut before.undo) {
+            Err(why) if why == fields::UNMODELLED => unmodelled.push(format!("pre static {k}: {why}")),
+            r => r.map_err(|why| format!("pre static {k}: {why}"))?,
+        }
     }
     if let Some(s) = v.pre.rng {
         world.insert_resource(Shared::at_state(s.map(|w| w as u32)));
@@ -122,16 +152,29 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
         let p = std::path::Path::new(&dir).join(format!("{}.jsonl", v.src.replace('#', "_")));
         crate::rand::log::install(world, Some(&p), 6);
     }
+    crate::vehicle::car_sync::mark_all_synced(world);
     let tracer = super::callees::install(world, cfg.probed)?;
+    super::save_arg::take_msg();
+    super::save_arg::take_chain_msg();
+    rsf_vectors::step::restart();
     let ret = {
         let _scope = crate::probe::scope(world);
         let _host = crate::probe::host_scope(v.ent);
-        call(world, v)?
+        // a state the unmodelled fields would have ruled out may panic the port: Observed::panicked
+        match (std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| call(world, v))), unmodelled.is_empty()) {
+            (Ok(r), _) => r?,
+            (Err(_), false) => return Ok(Observed { unmodelled, panicked: true, ..Default::default() }),
+            (Err(p), true) => std::panic::resume_unwind(p),
+        }
     };
     crate::rand::log::flush(world);
     world.remove_resource::<crate::rand::log::RandLog>();
     let calls = tracer.calls(world);
-    Ok(Observed { calls, ..observe(world, v, ret, cfg.excludes) })
+    let brains = super::gen2::observe(world, v);
+    let part = super::save_arg::take_msg();
+    let chain = super::save_arg::take_chain_msg().filter(|_| v.msg.is_some()).or_else(|| part.as_ref().and_then(|_| super::save_arg::chain_msg(world, v)));
+    let msg_chain = chain.is_some();
+    Ok(Observed { calls, msg: chain.or(part), msg_chain, unmodelled, ..observe(world, v, ret, cfg.excludes, brains) })
 }
 
 fn entity(world: &World, id: u64) -> Option<Entity> {
@@ -148,7 +191,7 @@ pub(super) fn decode(b64: &str) -> Result<ProtoEntity, String> {
 fn build_nodes(world: &mut World, v: &Vector) -> Result<(), String> {
     let records = v.pre.nodes.iter().filter_map(|n| n.save.as_deref()).map(decode).collect::<Result<Vec<_>, _>>()?;
     let users = records.iter().map(|r| r.autoturret.as_ref().map_or(0, |a| a.users.len()).max(r.building_privilege.as_ref().map_or(0, |b| b.users.len())));
-    crate::privilege::save::prime_name_id_pool(world, users.max().unwrap_or(0));
+    crate::entity::msg_pool::prime_name_ids(world, users.max().unwrap_or(0));
     // held before ServerInit, which may cache the rotation (a crane's, a ship's, the heli's)
     crate::persist::load::spawn_records(world, &records, &mut |world| {
         for n in v.pre.nodes.iter().filter(|n| n.save.is_some()) {
@@ -156,6 +199,8 @@ fn build_nodes(world: &mut World, v: &Vector) -> Result<(), String> {
         }
     })?;
     records.iter().for_each(|r| hold_no_group(world, r));
+    records.iter().for_each(|r| hold_active_item(world, r));
+    records.iter().for_each(|r| hold_server_fall(world, r));
     for n in v.pre.nodes.iter().filter(|n| n.save.is_none()) {
         let Some(id) = n.id else { continue };
         if entity(world, id).is_some() {
@@ -169,6 +214,7 @@ fn build_nodes(world: &mut World, v: &Vector) -> Result<(), String> {
         let e = crate::entity::spawn::create_prefab_as(world, Some(NetId(id)), prefab as u32, pos, euler, one)
             .ok_or_else(|| format!("node {}#{id}: prefab {prefab} not spawnable", n.ty))?;
         crate::lifecycle::server_init(world, e);
+        crate::lifecycle::spawned(world, e);
     }
     Ok(())
 }
@@ -180,9 +226,22 @@ fn hold_rotation(world: &mut World, n: &rsf_vectors::format::Node) {
         return;
     };
     let Some(e) = entity(world, id) else { return };
+    // the recorded rotation is the world one; a car hierarchy's restored child, and a seat on its
+    // vehicle's root, keep the load's parent-local `localRotation = Quaternion.Euler(rot)`
+    // (unwinding the world one is ulps off). TODO: other restored children (a crane's container,
+    // a saddle on a bone) still hold the world one, which their own readers rely on.
+    let root_seat = crate::children::parent_bone_of(world, e).is_some_and(|(_, bone)| bone == 0) && is_mountable(world, e);
+    if crate::vehicle::car_pose_vector::local_child(world, e) || root_seat {
+        return;
+    }
     if let Some(euler) = world.get::<crate::entity::Transform>(e).map(|t| t.rotation) {
         world.entity_mut(e).insert(crate::entity::bounds::StoredRotation { q, euler });
     }
+}
+
+fn is_mountable(world: &World, e: Entity) -> bool {
+    let prefab = world.get::<Networkable>(e).map(|n| n.prefab_id);
+    prefab.is_some_and(|p| world.resource::<crate::truth::Prefabs>().get(p).is_some_and(|i| i.is("BaseMountable")))
 }
 
 /// A save without a group was taken mid-spawn (inside ServerInit, before UpdateNetworkGroup); the
@@ -194,7 +253,29 @@ fn hold_no_group(world: &mut World, r: &ProtoEntity) {
     world.resource_mut::<crate::entity::groups::Groups>().leave(g, NetId(id));
 }
 
-fn observe(world: &World, v: &Vector, ret: Option<Json>, excludes: &Excludes) -> Observed {
+/// Bench shim, never server code: pre is a live player's runtime state, and its `svActiveItemID`
+/// reaches the save as `basePlayer.heldEntity` (BasePlayer.cs:10080) but no Load rebuilds it.
+fn hold_active_item(world: &mut World, r: &ProtoEntity) {
+    let (Some(bn), Some(bp)) = (r.base_networkable.as_ref(), r.base_player.as_ref()) else { return };
+    let Some(e) = entity(world, bn.uid.0).filter(|_| bp.held_entity.0 != 0) else { return };
+    if let Some(mut inv) = world.get_mut::<crate::entity::inventory::PlayerInventory>(e) {
+        inv.active_item = bp.held_entity.0;
+    }
+}
+
+/// Bench shim, never server code: pre is a live player's state, and the sleeper load drops the
+/// `ServerFall` it still had. The flag only: arming `Player.fall` would start its invoke.
+fn hold_server_fall(world: &mut World, r: &ProtoEntity) {
+    use crate::entity::player::flags::SERVER_FALL;
+    let (Some(bn), Some(bp)) = (r.base_networkable.as_ref(), r.base_player.as_ref()) else { return };
+    let Some(e) = entity(world, bn.uid.0).filter(|_| bp.player_flags & SERVER_FALL != 0) else { return };
+    if let Some(mut p) = world.get_mut::<crate::entity::player::Player>(e) {
+        p.set(SERVER_FALL, true);
+    }
+}
+
+/// `brains`: the brain components' fields (`gen2::observe`), by (host, `at`).
+fn observe(world: &World, v: &Vector, ret: Option<Json>, excludes: &Excludes, mut brains: HashMap<(u64, String), Map<String, Value>>) -> Observed {
     let mut obs = Observed { ret, ..Default::default() };
     let clock = world.resource::<SimTime>();
     let info = crate::entity::save::SaveInfo::disk(clock.seconds(), clock.frame);
@@ -214,7 +295,9 @@ fn observe(world: &World, v: &Vector, ret: Option<Json>, excludes: &Excludes) ->
     for n in &v.pre.nodes {
         let Some((host, at)) = n.part() else { continue };
         let Some(e) = entity(world, host) else { continue };
-        obs.parts.insert((host, at.to_owned()), read_fields(world, e, Some(at), n, v.post.part(host, at), excludes));
+        let mut fields = read_fields(world, e, Some(at), n, v.post.part(host, at), excludes);
+        fields.extend(brains.remove(&(host, at.to_owned())).unwrap_or_default().into_iter().filter(|(k, _)| !excludes.field_excluded(k)));
+        obs.parts.insert((host, at.to_owned()), fields);
     }
     for k in v.pre.s.keys().filter(|k| !excludes.static_excluded(k)) {
         if let Some(val) = fields::read_static(world, k) {
@@ -240,15 +323,22 @@ fn read_fields(world: &World, e: Entity, at: Option<&str>, pre: &Node, post: Opt
 }
 
 fn restore(world: &mut World, before: Before) {
+    super::gen2::release(world);
     for (name, old) in &before.undo {
         crate::conn::convars::get_or_set(world, name, Some(old));
     }
     if !before.shared {
         world.remove_resource::<Shared>();
     }
+    if !before.handler {
+        world.remove_resource::<crate::entity::invoke_handler::InvokeHandler>();
+    }
     match before.streams {
         Some(s) => world.insert_resource(s),
         None => _ = world.remove_resource::<crate::rand::SimStreams>(),
+    }
+    if let Some(p) = before.pins {
+        world.insert_resource(p);
     }
     world.remove_resource::<crate::probe::trace::Trace>();
     match before.skew {
@@ -285,6 +375,8 @@ fn restore(world: &mut World, before: Before) {
         None => _ = world.remove_resource::<FallbackErrorHandler>(),
     }
     super::park::unpark(world, before.parked);
+    super::save_arg::disconnect_viewers(world, &|e| before.entities.contains(&e));
+    super::subscribers::release(world);
     world.resource_mut::<NetIndex>().0.retain(|_, e| before.entities.contains(e));
     world.insert_resource(before.ids);
     world.insert_resource(Outbox::default());

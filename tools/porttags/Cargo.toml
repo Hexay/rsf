@@ -1,6 +1,6 @@
 [package]
 name = "porttags"
-description = "`/// port:` fn coverage: the #[hit] lint and the selective regress gate (docs/net/REPLAY.md § Selective gate)"
+description = "`/// port:` fn coverage: the #[hit] lint and the selective regress gate (docs/net/replay/REGRESS.md § Selective gate)"
 edition.workspace = true
 version.workspace = true
 publish.workspace = true

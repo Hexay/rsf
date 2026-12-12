@@ -1,8 +1,8 @@
 //! `RelationshipManager`'s contacts: acquaintances made by seeing other players up close
 //! (`contacts_seen`), each owner's list sent to its client (`CLIENT_RecieveLocalRelationships`)
 //! by the manager's 5 s `SendRelationships` invoke when it changed, the contact RPCs
-//! (`contacts_rpc`). Teams, reputation updates, mugshot uploads and old-contact eviction are not
-//! ported.
+//! (`contacts_rpc`), and the `UpdateReputations` invoke (`relationship_port`). Teams, mugshot
+//! uploads and old-contact eviction are not ported.
 
 use std::collections::HashMap;
 
@@ -13,7 +13,6 @@ use rsf_proto::generated::protobuf::{RelationshipManagerPlayerRelationshipInfo, 
 use super::contacts_list::Relations;
 use crate::entity::Networkable;
 use crate::entity::player::{Player, flags};
-use crate::sim::SimTime;
 
 /// `StringPool.Get("assets/bundled/prefabs/system/server/relationship_manager.prefab")`.
 pub const RELATIONSHIP_MANAGER_PREFAB: u32 = 827_927_784;
@@ -37,14 +36,15 @@ pub struct Relation {
     pub mugshot_crc: u32,
     /// `""` for a new relation.
     pub notes: Option<String>,
-    /// `lastSeenTime`, realtime seconds (`sim::real_time`).
+    /// `lastSeenTime`, realtime seconds (`sim::real_time` at `determinism::start::time`).
     pub last_seen: f32,
+    /// `lastMugshotTime`, realtime seconds as `last_seen`.
     pub last_mugshot: f32,
     pub awaiting_mugshot: bool,
 }
 
 impl Relation {
-    /// port: PlayerRelationshipInfo.ToProto — `realtime` = `realtimeSinceStartup`.
+    /// port: RelationshipManager.PlayerRelationshipInfo.ToProto() — `realtime` = `realtimeSinceStartup`.
     #[crate::probe::hit]
     pub fn to_proto(&self, realtime: f32) -> RelationshipManagerPlayerRelationshipInfo {
         RelationshipManagerPlayerRelationshipInfo {
@@ -125,7 +125,7 @@ impl Contacts {
 /// nearby bot pair starts over and is re-sent every 5 s.
 #[crate::probe::hit]
 pub fn load(world: &mut World, id: u64, saved: &rsf_proto::generated::protobuf::RelationshipManager) {
-    let time = world.resource::<SimTime>().seconds();
+    let time = crate::determinism::start::time(world);
     let now = crate::clocks::save_clock::save_realtime(world, id, time).unwrap_or_else(|| crate::sim::real_time(world, time));
     let n = saved.relationships.iter().map(|o| o.relations.len()).sum();
     let mut reads = super::contacts_clock::save_reads(world, id, time, n).unwrap_or_default().into_iter();
@@ -167,7 +167,7 @@ pub fn killed_by(world: &mut World, victim: Entity, killer: Entity) {
 /// realtime unless its type is None.
 #[crate::probe::hit]
 pub fn set_seen(world: &mut World, owner: u64, other: u64) {
-    let time = world.resource::<SimTime>().seconds();
+    let time = crate::determinism::start::time(world);
     let seen = super::contacts_clock::take_set_seen(world, owner, other, time).unwrap_or_else(|| crate::sim::real_time(world, time));
     let r = get_relations(world, owner, other);
     if r.kind != kind::NONE {
@@ -200,6 +200,9 @@ pub fn frame(world: &mut World) {
         world.insert_resource(Contacts::default());
     }
     super::contacts_seen::update_queue(world);
+    if on_handler(world) {
+        return;
+    }
     let pins = world.get_resource::<crate::gather::pins::SpawnPins>();
     let phase = pins.and_then(|p| p.contacts_phase);
     let sends = pins.map(|p| p.notify.contacts_sends.clone()).unwrap_or_default();
@@ -208,8 +211,9 @@ pub fn frame(world: &mut World) {
             Some(c) => c,
             None => return,
         },
-        None => f64::from(world.resource::<SimTime>().seconds()),
+        None => f64::from(crate::determinism::start::time(world)),
     };
+    super::relationship_port::reputation_frame(world, now, phase);
     let mut c = world.resource_mut::<Contacts>();
     let next = *c.next_send.get_or_insert_with(|| match phase {
         Some(p) => p + ((now - p) / SEND_PERIOD).ceil() * SEND_PERIOD,
@@ -232,6 +236,39 @@ fn pinned_run(sends: &[f64], next: f64) -> Option<f64> {
 /// How far before / after its nominal time a recorded run may be.
 const SEND_REACH: (f64, f64) = (0.5, 2.5);
 
+pub const UPDATE_REPUTATIONS: &str = "RelationshipManager.UpdateReputations";
+pub const SEND_RELATIONSHIPS: &str = "RelationshipManager.SendRelationships";
+
+/// port: RelationshipManager.ServerInit — with contacts on, `InvokeRepeating(UpdateReputations,
+/// 0, 0.05)` and `InvokeRepeating(SendRelationships, 0, 5)` (lockstep's handler; else [`frame`]).
+#[crate::probe::hit]
+pub fn server_init(world: &mut World, e: Entity) {
+    if super::relationship_port::CONTACTS && on_handler(world) && world.get::<Networkable>(e).is_some_and(|n| n.prefab_id == RELATIONSHIP_MANAGER_PREFAB) {
+        crate::entity::invoke_handler::invoke_randomized(world, e, UPDATE_REPUTATIONS, 0.0, 0.05, 0.0);
+        crate::entity::invoke_handler::invoke_randomized(world, e, SEND_RELATIONSHIPS, 0.0, SEND_PERIOD as f32, 0.0);
+    }
+}
+
+/// Whether lockstep's handler runs both invokes; free-clock worlds have a handler too.
+fn on_handler(world: &World) -> bool {
+    crate::determinism::lockstep_on(world) && world.contains_resource::<crate::entity::invoke_handler::InvokeHandler>()
+}
+
+/// An invoke [`server_init`] registered, run by lockstep's handler.
+pub fn run_method(world: &mut World, method: &str) -> bool {
+    match method {
+        UPDATE_REPUTATIONS => super::relationship_port::update_reputations(world),
+        SEND_RELATIONSHIPS => {
+            if !world.contains_resource::<Contacts>() {
+                world.insert_resource(Contacts::default());
+            }
+            send_relationships(world);
+        }
+        _ => return false,
+    }
+    true
+}
+
 /// port: RelationshipManager.SendRelationships — every dirty player still connected and awake.
 #[crate::probe::hit]
 fn send_relationships(world: &mut World) {
@@ -250,7 +287,7 @@ pub fn send_relationships_for(world: &mut World, player: Entity) {
     let (Some(userid), Some(rm)) = (world.get::<Player>(player).map(|p| p.userid), manager(world)) else {
         return;
     };
-    let now = crate::sim::real_time(world, world.resource::<SimTime>().seconds());
+    let now = crate::sim::real_time(world, crate::determinism::start::time(world));
     let mut c = world.resource_mut::<Contacts>();
     let relations = c.owner(userid).iter().map(|r| r.to_proto(now)).collect();
     let msg = RelationshipManagerPlayerRelationships { player_id: userid, relations };

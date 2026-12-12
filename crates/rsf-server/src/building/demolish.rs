@@ -5,7 +5,6 @@
 use bevy_ecs::prelude::*;
 
 use super::block::{Block, Decay, Placed, flags};
-use crate::entity::player::{Player, flags as player_flags};
 
 pub const DO_DEMOLISH: u32 = 2_858_062_413;
 pub const DO_IMMEDIATE_DEMOLISH: u32 = 216_608_990;
@@ -74,10 +73,7 @@ fn do_immediate_demolish(world: &mut World, player: Entity, e: Entity) {
     if !can_interact(world, player, "DoImmediateDemolish") {
         return;
     }
-    if !world
-        .get::<Player>(player)
-        .is_some_and(|p| p.has(player_flags::IS_ADMIN))
-    {
+    if !crate::entity::player_flags::is_admin(world, player) {
         tracing::debug!(target: "rsf_server::validate", "DoImmediateDemolish rejected: not admin");
         return;
     }

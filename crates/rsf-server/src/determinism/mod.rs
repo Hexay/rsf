@@ -2,17 +2,21 @@
 //! (`rsf.canary`). A canary changes only what a correct port can't depend on: archetype and
 //! resource ids (bevy's query order follows them), which entity index a spawn gets, and the
 //! base of ours' fresh net ids (the replay remaps those). A replay whose numbers move under one
-//! depends on such an order (`replay regress run --canary`; docs/net/REPLAY.md § Order canaries).
+//! depends on such an order (`replay regress run --canary`; docs/net/replay/STREAMS.md § Order canaries).
 
 pub mod boot_queue;
 pub mod census;
 mod census_chain;
+mod census_rand;
 pub mod census_pairs;
+pub mod det_ids;
 pub mod important;
+pub mod invoke_dump;
 pub mod input;
 mod place;
 pub mod spawnlog;
 pub mod start;
+pub mod start_list;
 
 use std::path::PathBuf;
 use std::time::Duration;
@@ -41,13 +45,18 @@ pub struct DetermConvars {
     pub input: Option<PathBuf>,
     /// Lockstep: a det run whose start-frame uid ours' net ids continue from ([`start`]).
     pub ids: Option<PathBuf>,
+    /// Lockstep: `rsf.fillcheck <det-fill.jsonl>[,<out.tsv>]` (`populate::fillcheck`).
+    pub fillcheck: Option<PathBuf>,
     /// `rsf.framegrid 1`: a replayed window steps on vanilla's recorded frames (`clocks::grid`).
     pub frame_grid: bool,
+    /// `rsf.detinvokes <file>` (+ `rsf.detinvokes.all 1`): see [`invoke_dump`].
+    pub invokes: Option<PathBuf>,
+    pub invokes_all: bool,
 }
 
 impl DetermConvars {
     pub fn owns(k: &str) -> bool {
-        matches!(k, "rsf.randlog" | "rsf.randstack" | "rsf.canary" | "rsf.lockstep" | "rsf.scenario" | "rsf.detseed" | "rsf.detfill" | "rsf.detinput" | "rsf.detids" | "rsf.framegrid")
+        matches!(k, "rsf.randlog" | "rsf.randstack" | "rsf.canary" | "rsf.lockstep" | "rsf.scenario" | "rsf.detseed" | "rsf.detfill" | "rsf.detinput" | "rsf.detids" | "rsf.fillcheck" | "rsf.framegrid" | "rsf.detinvokes" | "rsf.detinvokes.all")
     }
 
     pub fn set(&mut self, k: &str, v: &str) -> Result<(), String> {
@@ -60,7 +69,10 @@ impl DetermConvars {
             "rsf.detfill" => self.fill = Some(v.into()),
             "rsf.detinput" => self.input = Some(v.into()),
             "rsf.detids" => self.ids = Some(v.into()),
+            "rsf.fillcheck" => self.fillcheck = Some(v.into()),
             "rsf.framegrid" => self.frame_grid = crate::config::parse_bool(v).ok_or(format!("rsf.framegrid: {v}"))?,
+            "rsf.detinvokes" => self.invokes = Some(v.into()),
+            "rsf.detinvokes.all" => self.invokes_all = crate::config::parse_bool(v).ok_or(format!("rsf.detinvokes.all: {v}"))?,
             _ => self.canary = Canary::parse(v)?,
         }
         Ok(())
@@ -87,8 +99,27 @@ pub fn lockstep_defaults(cfg: &mut crate::ServerConfig) -> Option<Lockstep> {
     if cfg.clock.real == 0.0 {
         cfg.clock.real = cfg.clock.time + LOCKSTEP_REALTIME;
     }
-    cfg.epoch.get_or_insert(LOCKSTEP_EPOCH + LOCKSTEP_REALTIME - cfg.clock.time);
+    // `persist::init` takes `rsf.epoch` at sim second `clock.time`; lockstep's clocks count from 0
+    cfg.epoch.get_or_insert(LOCKSTEP_EPOCH + LOCKSTEP_REALTIME + cfg.clock.time);
     Some(Lockstep(Duration::from_secs_f64(cfg.determ.lockstep)))
+}
+
+/// Det mode's wall-clock budgets are unlimited: tools/tap DetMode pins Stopwatch elapsed at 0 and
+/// realtime within a frame, and forces every ObjectWorkQueue/PersistentObjectWorkQueue budget to ∞
+/// (out/det/handover.md, item 4). Under `rsf.lockstep` ours runs each budgeted loop to completion.
+pub fn unbudgeted(world: &World) -> bool {
+    world.get_resource::<crate::ServerConfig>().is_some_and(|c| c.determ.lockstep > 0.0)
+}
+
+/// `rsf.lockstep` is set (det, scenario and soak runs), not a free-clock world that also has a handler.
+pub fn lockstep_on(world: &World) -> bool {
+    world.get_resource::<crate::ServerConfig>().is_some_and(|c| c.determ.lockstep > 0.0)
+}
+
+/// The one det-run marker: `rsf.detseed`, set only by `replay det run` (lockstep alone is also scenario
+/// and soak runs). A det run boots like vanilla's det run, so its boot draws are pinned from vanilla's.
+pub fn det(world: &World) -> bool {
+    world.get_resource::<crate::ServerConfig>().is_some_and(|c| c.determ.seed.is_some())
 }
 
 /// The sim's frame step: `rsf.lockstep`'s, else `default`.

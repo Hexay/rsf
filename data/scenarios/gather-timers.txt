@@ -1,4 +1,4 @@
-# Gather bonus timers on the InvokeHandler (research/npc-handover.md § fix-npc63): a tree's
+# Gather bonus timers on the InvokeHandler (fix-npc63; git history: research/npc-handover-1.md): a tree's
 # StartBonusGame (StopBonusGame 60) and an ore's DelayedBonusSpawn (RespawnBonus 0.25), each from
 # a player-initiated hit after Time.time > 5 (TreeEntity.OnAttacked's `time - lastHitTime > 5`).
 # Fresh 1000/12345 world; compare det-invokereg.txt 'A' rows with ours' `invoke add` trace.

@@ -48,6 +48,10 @@ fn output(io: &Io, id: u64) -> i32 {
 
 /// The host's slot 0 amount into the node.
 pub fn set_fuel(io: &mut Io, id: u64, amount: i32) {
+    // read first: see media::set_in_call
+    if !matches!(&io.n(id).kind, Kind::Device(Device::FuelGenerator(x)) if x.fuel != amount) {
+        return;
+    }
     if let Some(x) = gen_mut(io, id) {
         x.fuel = amount;
     }
@@ -64,7 +68,7 @@ pub fn use_fuel(io: &mut Io, id: u64, seconds: f32) -> bool {
         let Some(x) = gen_mut(io, id).filter(|x| x.fuel >= 1) else { return false };
         x.pending_fuel = (f64::from(x.pending_fuel) + f64::from(seconds) * f64::from(x.fuel_per_sec)) as f32;
         if x.pending_fuel >= 1.0 {
-            let n = x.pending_fuel.floor() as i32;
+            let n = rsf_unity::mathf::floor_to_int(x.pending_fuel);
             x.fuel -= n;
             x.fuel_used += n;
             x.pending_fuel -= n as f32;

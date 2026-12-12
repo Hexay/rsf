@@ -1,0 +1,40 @@
+# data/ paths no replay ever opens: left out of the regress cache key (tools/replay/src/regress/cache.rs) and of
+# porttags select's ALL (tools/porttags/src/select.rs). Guard: porttags tests::replay_unread_data_unnamed.
+# Proof: strace of regress children (research/speed/gate-throughput.md § Unread data). One path per line.
+data/repro/
+data/scenarios/
+data/capdiff-allow.toml
+data/fuzz-allow.toml
+data/ai-lives/
+data/census/
+data/fidelity/
+data/fidelity-allow.toml
+data/fresh/
+data/legs/
+data/oracle/
+data/pins.toml
+data/plugins/
+data/surface/
+data/vector-probes/
+data/vectors/
+data/probes.auto.toml
+data/probes.exclude.txt
+data/probes-bites.toml
+data/probes-carhurt.toml
+data/probes-carshove.toml
+data/probes-cooldown.toml
+data/probes-farmyield.toml
+data/probes-heli.toml
+data/probes-hurt.toml
+data/probes-io.toml
+data/probes-jointick.toml
+data/probes-leave.toml
+data/probes-posparent.toml
+data/probes-respawngroup.toml
+data/probes-rocket.toml
+data/probes-sam-heli.toml
+data/probes-sam.toml
+data/probes-siegehurt.toml
+data/probes-subsplit.toml
+data/probes-windows.toml
+data/probes-wolfsense.toml

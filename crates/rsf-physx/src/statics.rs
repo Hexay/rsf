@@ -14,7 +14,7 @@ use crate::oracle::Case;
 /// One static actor. Owns the buffers its shape points into.
 pub struct StaticActor {
     pub pose: [f32; 7],
-    pub shape: Shape,
+    pub shape: Shape<'static>,
     pub what: String,
     /// A kinematic PxRigidDynamic instead of a PxRigidStatic (a collider under an isKinematic
     /// Rigidbody).
@@ -24,24 +24,17 @@ pub struct StaticActor {
 }
 
 impl StaticActor {
-    pub(crate) fn new(pose: [f32; 7], shape: Shape, what: String) -> StaticActor {
+    pub(crate) fn new(pose: [f32; 7], shape: Shape<'static>, what: String) -> StaticActor {
         StaticActor::with_mesh(pose, shape, what, Vec::new(), Vec::new())
     }
 
-    pub(crate) fn with_mesh(pose: [f32; 7], shape: Shape, what: String, verts: Vec<f32>, tris: Vec<u32>) -> StaticActor {
+    pub(crate) fn with_mesh(pose: [f32; 7], shape: Shape<'static>, what: String, verts: Vec<f32>, tris: Vec<u32>) -> StaticActor {
         StaticActor { pose, shape, what, kinematic: false, verts, tris }
     }
 
     /// The shape with its pointers into this actor's buffers.
-    pub fn shape(&self) -> Shape {
-        let mut s = self.shape;
-        if !self.verts.is_empty() {
-            s.verts = self.verts.as_ptr();
-        }
-        if !self.tris.is_empty() {
-            s.tris = self.tris.as_ptr();
-        }
-        s
+    pub fn shape(&self) -> Shape<'_> {
+        self.shape.mesh(&self.verts, &self.tris)
     }
 }
 
@@ -151,6 +144,7 @@ impl WorldSrc {
         for (i, p) in rsf_physics::map_placements(&self.map, &self.lib).0.into_iter().enumerate() {
             let parts = self.lib.placed_parts(p.id, p.position, p.rotation, p.scale);
             out.extend(parts.into_iter().enumerate().filter(|(k, _)| p.keeps(*k)).map(|(_, pp)| (i, p.id, pp)));
+            out.extend(self.lib.placed_variants(p.id, &p.woken, p.position, p.rotation, p.scale).into_iter().map(|pp| (i, p.id, pp)));
         }
         out
     }
@@ -169,6 +163,27 @@ fn near(g: &Geom, lo: [f32; 3], hi: [f32; 3]) -> bool {
     b.min.x <= hi[0] && b.max.x >= lo[0] && b.min.y <= hi[1] && b.max.y >= lo[1] && b.min.z <= hi[2] && b.max.z >= lo[2]
 }
 
+fn keep_part(pp: &PlacedPart, mask: u32, lo: [f32; 3], hi: [f32; 3]) -> bool {
+    let layer = u32::from(pp.part.layer);
+    layer != 23 && mask & (1 << layer) != 0 && near(&pp.geom, lo, hi)
+}
+
+/// The terrain, then every map placement and world-generation mesh overlapping `[lo, hi]` on a layer in `mask`.
+pub fn region(src: &WorldSrc, lo: [f32; 3], hi: [f32; 3], mask: u32, opts: TerrainOpts) -> Result<Vec<StaticActor>, String> {
+    let mut out = vec![terrain(&src.map, opts)?];
+    for (i, id, pp) in src.map_parts() {
+        if keep_part(&pp, mask, lo, hi) {
+            out.push(actor(&pp, format!("placement {i} ({id}) layer {}", pp.part.layer)));
+        }
+    }
+    for (pp, w) in src.world_parts() {
+        if keep_part(&pp, mask, lo, hi) {
+            out.push(actor(&pp, format!("{} layer {}", w.name, pp.part.layer)));
+        }
+    }
+    Ok(out)
+}
+
 /// A `world@` case's statics: the terrain, then every map placement, world-generation mesh and
 /// dumped entity collider within 2 m of vanilla's path of the body, on a layer in `mask` (`!0`:
 /// every layer, for a scene whose filter keeps ignored-layer pairs: `Setup::collides`).
@@ -180,25 +195,19 @@ pub fn for_case(case: &Case, src: &WorldSrc, mask: u32, opts: TerrainOpts) -> Re
             (lo[a], hi[a]) = (lo[a].min(s[a] - 2.0), hi[a].max(s[a] + 2.0));
         }
     }
-    let mut out = vec![terrain(&src.map, opts)?];
-    let terrain_layer = 23;
+    let mut out = region(src, lo, hi, mask, opts)?;
+    // Sibling MeshColliders share one transform (abovegroundpool: Pool/Metal/Wood_Collider), so
+    // layer and mesh are part of a part's identity.
     let same = |a: &StaticActor, b: &StaticActor| {
-        a.pose == b.pose && a.shape.kind == b.shape.kind && a.shape.pose == b.shape.pose
+        a.pose == b.pose
+            && a.shape.kind == b.shape.kind
+            && a.shape.pose == b.shape.pose
+            && a.shape.layer == b.shape.layer
+            && [a.shape.a, a.shape.b, a.shape.c] == [b.shape.a, b.shape.b, b.shape.c]
+            && a.verts == b.verts
+            && a.tris == b.tris
     };
-    let keep = |pp: &PlacedPart| {
-        let layer = u32::from(pp.part.layer);
-        layer != terrain_layer && mask & (1 << layer) != 0 && near(&pp.geom, lo, hi)
-    };
-    for (i, id, pp) in src.map_parts() {
-        if keep(&pp) {
-            out.push(actor(&pp, format!("placement {i} ({id}) layer {}", pp.part.layer)));
-        }
-    }
-    for (pp, w) in src.world_parts() {
-        if keep(&pp) {
-            out.push(actor(&pp, format!("{} layer {}", w.name, pp.part.layer)));
-        }
-    }
+    let keep = |pp: &PlacedPart| keep_part(pp, mask, lo, hi);
     // Entities nested in monuments are map placement parts too (scene-diff): add those once.
     for a in entity_actors(case, src, &keep) {
         if !out.iter().any(|b| same(&a, b)) {

@@ -1,0 +1,50 @@
+# BaseMountable / DecayEntity / BaseEntity / BaseNetworkable accessors on deployables (vector probes
+# data/vector-probes/server/core-entity2.toml, `when` prefab "deployable"): chair ch (empty, then pl
+# seated), wooden box b1 with a planted child c1 (root parent, pivot), moved between HasMovedInLS
+# frames; b1 disabled then enabled; LastAttackedDir set.
+# Capture: SYSTEM=core-entity2 FRAMES=auto PROBES=data/vector-probes/server/core-entity2.toml PORT=29580
+#   SERVER_DIR=/srv/agents/work/rust-builds/26139947-core-vec TAP_BIN=out/tap-bin/core-vec
+#   VEC_OUT=data/vectors/server/core-entity2 tools/locked.sh vanilla sh tools/vectors-run.sh
+1 env.time 12
+1 ai.think false
+32 rsf.spawn pl assets/prefabs/player/player.prefab -44 -32
+32 rsf.spawn ch assets/prefabs/deployable/chair/chair.deployed.prefab -47 -36
+32 rsf.spawn b1 assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab -44 -36
+34 rsf.plant c1 b1 assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab 0 0.6 0
+40 rsf.call ch ShouldRepositionPerFrame
+40 rsf.call ch IsMounted
+40 rsf.call ch CanHoldItems
+40 rsf.call ch get_BypassClothingMountBlocks
+40 rsf.call ch ClothingBlocksMounting pl
+40 rsf.call b1 GetBuilding
+40 rsf.call b1 GetEntityDecayDelay
+40 rsf.call b1 GetEntityDecayDuration
+40 rsf.call ch GetEntityDecayDelay
+40 rsf.call b1 HasMovedInLS 40
+40 rsf.call b1 HasMovedInLS 40
+40 rsf.call b1 get_PositionTickRate
+40 rsf.call b1 get_PositionTickFixedTime
+40 rsf.call b1 GetMovementModify
+40 rsf.call b1 get_radiationLevel
+40 rsf.call b1 IsDisabled
+40 rsf.call c1 IsDisabled
+40 rsf.call b1 get_ServerPosition
+40 rsf.call c1 get_ServerPosition
+40 rsf.call b1 PivotPoint
+40 rsf.call c1 PivotPoint
+40 rsf.call c1 GetRootParentEntity
+40 rsf.call b1 GetRootParentEntity
+40 rsf.call b1 IsFullySpawned
+40 rsf.call b1 get_ShortPrefabName
+40 rsf.call b1 set_LastAttackedDir 0,0,1
+44 rsf.call b1 set_ServerPosition -44.5,20,-36
+46 rsf.call b1 HasMovedInLS 46
+46 rsf.call b1 HasMovedInLS 47
+48 rsf.call b1 SetFlagLocal Disabled true
+50 rsf.call b1 IsDisabled
+50 rsf.call c1 IsDisabled
+56 rsf.call ch AttemptMount pl False
+60 rsf.call ch IsMounted
+60 rsf.call ch ShouldRepositionPerFrame
+60 rsf.call ch ClothingBlocksMounting pl
+120 rsf.end

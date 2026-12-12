@@ -27,14 +27,14 @@ const CONSTRUCTION: i32 = 2_097_152;
 /// `Explode`'s `splashWallpaperThroughWalls` radius around a parent-only blast.
 const WALLPAPER_SPLASH: f32 = 3.4;
 
-/// port: Vis.Entities — the entities owning a collider on `mask` within `radius`, once each (by
-/// net id: the overlap order is not Unity's).
+/// port: Vis.Entities(Vector3,float,List<T>,int,QueryTriggerInteraction) — the entities owning a collider on `mask` within `radius`, once each in
+/// first-seen order (`PhysicsWorld::overlap_owners_ordered`). TODO(exact): the dynamic pruner's
+/// boot-time state (vector worlds, a server's history before the window).
 #[crate::probe::hit]
 pub fn vis_entities(world: &World, pos: PVec3, radius: f32, mask: i32) -> Vec<Entity> {
     let phys = world.resource::<Physics>();
     let index = &world.resource::<NetIndex>().0;
-    let mut ids = phys.world.overlap_owners(&rsf_physics::Volume::Sphere { center: pos, radius }, &QueryFilter::mask(mask));
-    ids.sort_unstable();
+    let ids = phys.world.overlap_owners_ordered(&rsf_physics::Volume::Sphere { center: pos, radius }, &QueryFilter::mask(mask));
     ids.into_iter()
         .filter_map(|id| index.get(&NetId(id)).copied())
         .collect()
@@ -70,7 +70,7 @@ fn hit(world: &World, e: Entity, damage: &[(usize, f32)], scale: f32) -> HitInfo
     h
 }
 
-/// port: BuildingBlock.RemoveWallpaper(0) and (1) — our blocks never carry wallpaper, so only
+/// port: BuildingBlock.RemoveWallpaper(int) — sides 0 and 1; our blocks never carry wallpaper, so only
 /// what each side sends remains: `SendNetworkUpdateImmediate` and `RefreshSkin` to the group.
 #[crate::probe::hit]
 pub(crate) fn remove_wallpaper(world: &mut World, block: Entity) {
@@ -116,7 +116,7 @@ fn is_combat(world: &World, e: Entity) -> bool {
     world.get::<Combat>(e).is_some() || world.get::<Player>(e).is_some()
 }
 
-/// port: TimedExplosive.Explode's damage — around `ExplosionCenter` (its bounds' centre; no
+/// port: TimedExplosive.Explode(Vector3) — its damage, around `ExplosionCenter` (its bounds' centre; no
 /// vehicles or ballistas).
 #[crate::probe::hit]
 pub fn damage(world: &mut World, e: Entity, f: &ExplosiveFields) {
@@ -168,7 +168,7 @@ fn closest_block_damage(world: &mut World, e: Entity, f: &ExplosiveFields, cente
     let Some((b, d)) = best else {
         return;
     };
-    let scale = 1.0 - ((d - min_r) / (r - min_r)).clamp(0.0, 1.0);
+    let scale = 1.0 - crate::math::mathf::clamp01(((f64::from(d) - f64::from(min_r)) / (f64::from(r) - f64::from(min_r))) as f32);
     let mut h = hit(world, e, &damage_list(world, f, Some(b)), scale);
     h.hit_entity = Some(b);
     h.point_start = center;

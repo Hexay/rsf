@@ -3,16 +3,17 @@
 //! delay has passed. The cupboard's own `DecayTick` first checks it still stands on its building.
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 use rsf_physics::{Vec3, v3};
 
 use super::cupboard::{Privilege, recalculate_group_upkeep};
 use super::defs::{DecayDefs, DecayKind};
 use super::lookup::{building_id, dominating, privilege_at};
-use crate::building::{Block, Placed};
+use crate::building::Block;
+use crate::combat::health_port::max_health;
 use crate::combat::hurt::{Combat, seconds_since_attacked, set_health};
 use crate::config::ServerConfig;
 use crate::entity::Networkable;
-use crate::sim::SimTime;
 
 /// `DecayEntity`'s decay clocks.
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
@@ -57,7 +58,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     let h = net.id.0.wrapping_mul(0x9E37_79B9_7F4A_7C15) >> 40;
     let hashed = 0.95 + 0.05 * (h as f32 / (1u64 << 24) as f32);
     let variance = world.get::<DrawnVariance>(e).map_or(hashed, |v| v.0);
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::determinism::start::time(world);
     world.entity_mut(e).insert(DecayState {
         decay_timer: 0.0,
         upkeep_timer: 0.0,
@@ -81,22 +82,6 @@ fn kind(world: &World, e: Entity) -> Option<DecayKind> {
 
 fn block_grade(world: &World, e: Entity) -> Option<i32> {
     world.get::<Block>(e).map(|b| b.grade)
-}
-
-/// port: BaseCombatEntity.MaxHealth — a block's grade health, else the prefab's start health.
-#[crate::probe::hit]
-pub fn max_health(world: &World, e: Entity) -> f32 {
-    if let (Some(b), Some(p)) = (world.get::<Block>(e), world.get::<Placed>(e)) {
-        return p
-            .construction
-            .grade(b.grade, b.skin)
-            .map_or(0.0, |g| g.max_health);
-    }
-    world
-        .get::<Networkable>(e)
-        .and_then(|n| world.resource::<crate::truth::Prefabs>().get(n.prefab_id))
-        .and_then(|p| p.start_health)
-        .unwrap_or(0.0)
 }
 
 /// port: DecayEntity.GetBuildingPrivilege — the building's dominating cupboard (a block never
@@ -133,7 +118,7 @@ pub fn decay_tick(world: &mut World, e: Entity, force: bool) {
     } else {
         k.tick_override()
     };
-    let delta = world.resource::<SimTime>().seconds() - s.last_decay_tick;
+    let delta = crate::determinism::start::time(world) - s.last_decay_tick;
     if delta >= tick || force {
         on_decay(world, e, k, delta);
     }
@@ -214,7 +199,7 @@ fn has_parent(world: &World, e: Entity) -> bool {
 /// off.
 #[crate::probe::hit]
 fn on_decay(world: &mut World, e: Entity, k: DecayKind, delta: f32) {
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::determinism::start::time(world);
     let Some(mut s) = world.get::<DecayState>(e).copied() else {
         return;
     };
@@ -282,11 +267,11 @@ fn heal(
         return;
     }
     let amount = max * (delta / k.duration(cv, g) * scale);
-    set_health(world, e, (c.health + amount).clamp(0.0, max));
+    set_health(world, e, (c.health + amount).mono_clamp(0.0, max));
     world.entity_mut(e).insert(crate::entity::NetworkDirty);
 }
 
-/// port: BaseCombatEntity.Hurt(float, DamageType.Decay, attacker, useProtection) through the
+/// port: BaseCombatEntity.Hurt(float,DamageType,BaseEntity,bool) — `DamageType.Decay`, through the
 /// shared hurt path; a death runs `OnDied` (a storage's items, the debris, `Kill(Gib)`).
 #[crate::probe::hit]
 pub fn hurt_decay(world: &mut World, e: Entity, amount: f32, attacker: Option<Entity>, use_protection: bool) {

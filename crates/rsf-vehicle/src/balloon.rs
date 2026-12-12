@@ -17,7 +17,7 @@ pub struct Balloon {
 }
 
 impl Balloon {
-    /// `IsFullyInflated`
+    /// port: HotAirBalloon.get_IsFullyInflated()
     pub fn fully_inflated(&self) -> bool {
         self.inflation >= 1.0
     }

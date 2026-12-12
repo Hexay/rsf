@@ -15,7 +15,6 @@ use crate::entity::bounds::position;
 use crate::entity::rpc::{rpc_to_group, vector_arg};
 use crate::entity::{NetId, Networkable, kill};
 use crate::math::mathf::clamp;
-use crate::sim::SimTime;
 use crate::truth::{Prefabs, StringPool};
 
 const BIRDS: &str = "assets/prefabs/npc/birds/birdemission.prefab";
@@ -31,10 +30,18 @@ pub struct TreeState {
     pub bird_cycle: u32,
 }
 
-/// port: TreeEntity.ServerInit — `lastDirection` ±1 at random, then the tree addition.
+/// port: TreeEntity.ServerInit — `lastDirection` ±1 at random, then the tree addition; one recorded
+/// call of the site, as vanilla's tap records it.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
-    let dir = if crate::rand::range_int(world, "TreeEntity.ServerInit", 0, 2) != 0 {
+    crate::rand::with_span(world, SERVER_INIT, |world| server_init_draws(world, e));
+}
+
+/// [`server_init`]'s rand site: TryAddTreeAddition's draw is part of its call.
+pub(super) const SERVER_INIT: &str = "TreeEntity.ServerInit";
+
+fn server_init_draws(world: &mut World, e: Entity) {
+    let dir = if crate::rand::range_int(world, SERVER_INIT, 0, 2) != 0 {
         1.0
     } else {
         -1.0
@@ -56,7 +63,7 @@ pub fn server_init(world: &mut World, e: Entity) {
 /// scale, and no new marker); the first gathering hit starts the game and places a marker.
 #[crate::probe::hit]
 pub fn on_attacked(world: &mut World, e: Entity, info: &mut HitInfo) {
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::determinism::start::time(world);
     // Before the clone: the re-insert below would otherwise undo its bird cycle and time.
     do_birds(world, e);
     let Some(mut s) = world.get::<TreeState>(e).cloned() else {
@@ -105,7 +112,7 @@ pub fn on_attacked(world: &mut World, e: Entity, info: &mut HitInfo) {
     if bypass.is_none() {
         spawn_marker(world, e, from);
     }
-    let k = (health / info.damage_types.total()).ceil() as i32;
+    let k = crate::math::mathf::ceil_to_int(health / info.damage_types.total());
     let crack = match k {
         ..2 => Some(1i32),
         2..5 => Some(0),
@@ -152,10 +159,10 @@ pub(crate) fn seed_range(seed: u32, min: i32, max: i32) -> i32 {
 }
 
 /// port: TreeEntity.DoBirds — trees taller than 12 m, at most every 90 s, when the tree's
-/// seeded coin (`net id + birdCycleIndex`) says so.
+/// seeded coin (`net id + birdCycleIndex`) says so. `nextBirdTime` is realtime.
 #[crate::probe::hit]
 fn do_birds(world: &mut World, e: Entity) {
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::sim::realtime(world);
     let Some(mut s) = world.get::<TreeState>(e).cloned() else {
         return;
     };

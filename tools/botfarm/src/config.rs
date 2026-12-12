@@ -92,21 +92,17 @@ impl Config {
             .join(format!("{name}{}", std::env::consts::EXE_SUFFIX))
     }
 
-    /// Copies libsteam_api.so beside rsf-client/replay when missing: ELF has no delay-load and
-    /// steamworks-sys leaves it in its build dir (docs/client/HEADLESS-CLIENT.md). No-op elsewhere.
+    /// Puts libsteam_api.so beside rsf-client/replay (tools/steam-lib.sh). No-op off Linux.
     pub fn stage_steam_lib(&self) -> Result<(), String> {
-        const LIB: &str = "libsteam_api.so";
-        if !cfg!(target_os = "linux") || self.bin_dir.join(LIB).exists() {
+        if !cfg!(target_os = "linux") {
             return Ok(());
         }
-        let found = std::fs::read_dir(self.bin_dir.join("build"))
-            .map_err(|e| format!("{}: {e}", self.bin_dir.join("build").display()))?
-            .filter_map(Result::ok)
-            .filter(|d| d.file_name().to_string_lossy().starts_with("steamworks-sys-"))
-            .map(|d| d.path().join("out").join(LIB))
-            .find(|p| p.exists())
-            .ok_or_else(|| format!("no {LIB} under {}/build/steamworks-sys-*/out", self.bin_dir.display()))?;
-        std::fs::copy(&found, self.bin_dir.join(LIB)).map(drop).map_err(|e| format!("{}: {e}", found.display()))
+        let out = std::process::Command::new("tools/steam-lib.sh")
+            .arg(&self.bin_dir)
+            .stderr(std::process::Stdio::inherit())
+            .output()
+            .map_err(|e| format!("tools/steam-lib.sh: {e}"))?;
+        if out.status.success() { Ok(()) } else { Err(format!("tools/steam-lib.sh {} failed", self.bin_dir.display())) }
     }
 }
 

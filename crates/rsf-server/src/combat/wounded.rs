@@ -40,7 +40,7 @@ pub fn is_wounded(world: &World, e: Entity) -> bool {
     has(world, e, WOUNDED)
 }
 
-/// port: BasePlayer.IsCrawling — wounded, not incapacitated.
+/// port: BasePlayer.IsCrawling() — wounded, not incapacitated.
 #[crate::probe::hit]
 pub fn is_crawling(world: &World, e: Entity) -> bool {
     has(world, e, WOUNDED) && !has(world, e, INCAPACITATED)
@@ -50,12 +50,17 @@ pub(super) fn now(world: &World) -> f32 {
     world.resource::<SimTime>().seconds()
 }
 
-pub(super) fn since_wounded(world: &World, e: Entity) -> f32 {
-    let started = world.get::<CombatState>(e).and_then(|s| s.wounding.started).or_else(|| {
+/// `lastWoundedStartTime` (`realtimeSinceStartup`): ours, else a replay's pinned one; `None` = never.
+pub(crate) fn wounded_start(world: &World, e: Entity) -> Option<f32> {
+    world.get::<CombatState>(e).and_then(|s| s.wounding.started).or_else(|| {
+        // TODO(exact): a ResetWoundingVars without forget_wound (RecoverFromWounded) still reads the pin where vanilla reads -inf.
         let userid = world.get::<Player>(e)?.userid;
         super::pins::wounded_before(world, userid)
-    });
-    started.map_or(f32::INFINITY, |t| now(world) - t)
+    })
+}
+
+pub(super) fn since_wounded(world: &World, e: Entity) -> f32 {
+    crate::emit::live::player::time_since_wounded_started(world, e)
 }
 
 /// port: BasePlayer.WoundingCausingImmortality — the first 0.25 s after being downed, except
@@ -100,11 +105,7 @@ pub fn die(world: &mut World, e: Entity, info: Option<&HitInfo>) {
     if drop.unwrap_or(true) {
         super::death::drop_active(world, e);
     }
-    let eligible = |world: &mut World, i: &HitInfo| {
-        crate::plugins::world_hooks::can_be_wounded(world, e, i).unwrap_or_else(|| eligible_for_wounding(world, e, i))
-    };
-    if let Some(info) = info.filter(|i| eligible(world, i)) {
-        become_wounded(world, e, Some(info));
+    if info.is_some_and(|i| crate::emit::live::player::wound_instead_of_dying(world, e, i)) {
         return;
     }
     if crate::plugins::action_hooks::player_death(world, e, info) {
@@ -136,6 +137,11 @@ pub(crate) fn base_die_unrouted(world: &mut World, e: Entity, info: Option<&HitI
         p.lifestate = life::DEAD;
     }
     super::death::on_died(world, e, info);
+}
+
+/// `EligibleForWounding` behind its `CanBeWounded` hook.
+pub(crate) fn eligible_hooked(world: &mut World, e: Entity, info: &HitInfo) -> bool {
+    crate::plugins::world_hooks::can_be_wounded(world, e, info).unwrap_or_else(|| eligible_for_wounding(world, e, info))
 }
 
 /// port: BasePlayer.EligibleForWounding — awake, unmounted, not re-wounded within
@@ -242,9 +248,9 @@ fn wounded_start_shared(world: &mut World, e: Entity) {
 fn start_wounded_tick(world: &mut World, e: Entity, min: i32, max: i32) {
     let d = rand::range_int(world, "BasePlayer.StartWoundedTick", min, max + 1) as f32;
     let t = now(world);
+    crate::emit::live::player::apply_wounded_start_time(world, e);
     let mut s = state(world, e);
     s.wounding.duration = d;
-    s.wounding.started = Some(t);
     s.wounding.next_tick = Some(t + 1.0);
 }
 

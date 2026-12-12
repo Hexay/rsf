@@ -3,14 +3,30 @@
 //! `TerrainMeta.HeightMap`.
 
 pub mod checksum;
+pub mod env_volumes;
 pub mod height;
+pub mod map_helper_port;
+pub mod game_mode_port;
+pub mod destroy_outside_monument_port;
 pub mod layers;
 pub mod map;
+pub mod monument_ladders;
 pub mod monuments;
+pub mod player_checks_port;
 pub mod safe_zone_trigger;
 pub mod safe_zones;
 pub mod sav;
+pub mod statics_port;
 pub mod spawn;
+pub mod terrain_maps_port;
+pub mod terrain_meta_maps;
+pub mod terrain_meta_port;
+pub mod water_level_port;
+pub mod water_system_port;
+pub mod weather_convars;
+pub mod weather_convars_fog;
+pub mod world_misc_port;
+pub mod world_port;
 
 use bevy_ecs::prelude::Resource;
 use rsf_proto::generated::protobuf::{PathData, PrefabData};
@@ -28,4 +44,6 @@ pub struct WorldInfo {
     pub prefabs: Vec<PrefabData>,
     pub paths: Vec<PathData>,
     pub height: HeightMap,
+    /// validbounds.<size>.<seed>.json (`runtime::load_world`); None = no file, `worldBounds` unchecked.
+    pub valid_bounds: Option<crate::truth::world_bounds::ValidBoundsData>,
 }

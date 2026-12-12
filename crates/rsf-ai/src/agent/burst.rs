@@ -68,6 +68,7 @@ pub struct Speed {
 
 /// port: Rust.Ai.Gen2.RustNavMeshAgent.GetBrakingDistance
 pub fn braking_distance(speed: f32, dec: f32) -> f32 {
+    rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.GetBrakingDistance");
     let n = speed / dec.max(0.001);
     0.5 * dec * n * n
 }
@@ -103,6 +104,17 @@ impl Speed {
 pub fn remap_clamped(v: f32, a: f32, b: f32, c: f32, d: f32) -> f32 {
     let t = ((v - a) / (b - a)).clamp(0.0, 1.0);
     c + (d - c) * t
+}
+
+/// A steering step turned by the path's `deviation` degrees about up, as CalculatePathFollowing and
+/// AdjustMovementForSteering do while the path left is within 5 m of the straight distance to its end.
+/// TODO(exact): Burst math.mul(quaternion.AxisAngle(up, rad), v), not Unity's native AngleAxis.
+pub fn deviate(deviation: f32, remaining: f32, pos: V3, destination: V3, v: V3) -> V3 {
+    if deviation == 0.0 || (remaining - magnitude(sub(pos, destination))).abs() >= 5.0 {
+        return v;
+    }
+    let q = rsf_unity::arr::arr4(rsf_unity::unity::native::angle_axis(deviation, rsf_unity::arr::vec3([0.0, 1.0, 0.0])));
+    rsf_unity::arr::rotate(q, v)
 }
 
 /// port: Rust.Ai.Gen2.RustNavMeshAgent.RotateTowardsFlat

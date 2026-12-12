@@ -9,7 +9,8 @@ use bevy_ecs::prelude::*;
 
 use super::entity;
 use super::pins::{ClockPins, Now, due};
-use crate::building::block::{flags, set_flag};
+use crate::building::block::{flags, stop_flag};
+use crate::combat::health_port::max_health;
 use crate::entity::Networkable;
 use crate::entity::saved::Restored;
 use crate::privilege::decay::{hurt_decay, recorded_on_decay};
@@ -41,7 +42,7 @@ pub fn run(world: &mut World, c: &mut ClockPins, now: Now) {
     for (kinds, flag) in [(&mut c.demolish_stop, flags::DEMOLISH), (&mut c.rotate_stop, flags::CAN_ROTATE)] {
         for (_, id, _) in due(kinds, now) {
             if let Some(e) = restored(world, id) {
-                set_flag(world, e, flag, false);
+                stop_flag(world, e, flag);
             }
         }
     }
@@ -63,25 +64,36 @@ fn vehicle_decay(world: &mut World, e: Entity, outside: bool) {
     } else if info.is("PlayerHelicopter") {
         self_decay(world, e, 1.0 / if outside { HELI_OUTSIDE_MINUTES } else { HELI_INSIDE_MINUTES });
     } else if info.is("MotorRowboat") {
-        // port: MotorRowboat.BoatDecay — none while `IsDying` (Broken)
         if !crate::base::flags::has(world, e, crate::base::flags::BROKEN) {
-            water_vehicle_decay(world, e, outside);
+            let m = boat_minutes(world, "motorrowboat");
+            water_decay_past_gate(world, e, BOAT_DECAY_TICK, m.outside, m.deep, !outside);
         }
     } else if info.is("BaseSubmarine") {
-        water_vehicle_decay(world, e, outside);
+        let m = boat_minutes(world, "basesubmarine");
+        water_decay_past_gate(world, e, BOAT_DECAY_TICK, m.outside, m.deep, !outside);
     }
 }
 
 /// `bike.outsidedecayminutes`; `minicopter`/`PlayerHelicopter` `outsidedecayminutes`,
-/// `insidedecayminutes`; `motorrowboat` (and `basesubmarine`) `outsidedecayminutes`,
-/// `deepwaterdecayminutes`.
+/// `insidedecayminutes`.
 const BIKE_DECAY_MINUTES: f32 = 1440.0;
 const HELI_OUTSIDE_MINUTES: f32 = 480.0;
 const HELI_INSIDE_MINUTES: f32 = 2880.0;
-const BOAT_OUTSIDE_MINUTES: f32 = 180.0;
-const BOAT_DEEP_MINUTES: f32 = 120.0;
-/// `WaterVehicleDecay`'s `decayTickRate` (both callers pass 60).
-const BOAT_DECAY_TICK: f32 = 60.0;
+/// `WaterVehicleDecay`'s `decayTickRate` (every caller passes 60).
+pub(crate) const BOAT_DECAY_TICK: f32 = 60.0;
+
+/// A boat class's decay `[ServerVar]`s (`<class>.outsidedecayminutes`, `deepwaterdecayminutes`,
+/// `decaystartdelayminutes`), at their defaults when unset.
+pub(crate) struct BoatMinutes {
+    pub outside: f32,
+    pub deep: f32,
+    pub start_delay: f32,
+}
+
+pub(crate) fn boat_minutes(world: &World, class: &str) -> BoatMinutes {
+    let var = |name: &str, def| crate::conn::convars::float(world, &format!("{class}.{name}"), def);
+    BoatMinutes { outside: var("outsidedecayminutes", 180.0), deep: var("deepwaterdecayminutes", 120.0), start_delay: var("decaystartdelayminutes", 45.0) }
+}
 
 /// port: Bike.BikeDecay past their gates: `Hurt(MaxHealth × frac,
 /// Decay, this, useProtection: false)`.
@@ -92,66 +104,41 @@ fn self_decay(world: &mut World, e: Entity, frac: f32) {
     hurt_decay(world, e, amount, Some(e), false);
 }
 
-/// port: BaseBoat.WaterVehicleDecay past its gate (60 s ticks; MotorRowboat.BoatDecay,
-/// BaseSubmarine.SubmarineDecay): `IsOutside` (recorded) or never, and past 12 m of water the deep
-/// rate. Depth = ocean over terrain where `GetWaterInfo` is valid (no waves, rivers or lakes).
-#[crate::probe::hit]
-pub(crate) fn water_vehicle_decay(world: &mut World, e: Entity, outside: bool) {
-    let mut minutes = if outside { BOAT_OUTSIDE_MINUTES } else { f32::INFINITY };
+/// port: BaseBoat.WaterVehicleDecay(BaseCombatEntity,Single,Single,Single,Single,Single,Boolean)
+#[crate::probe::port(ent = None, user = None)]
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn water_vehicle_decay(
+    world: &mut World,
+    entity: Entity,
+    decay_tick_rate: f32,
+    time_since_last_used: f32,
+    outside_decay_minutes: f32,
+    deep_water_decay_minutes: f32,
+    decay_start_delay_minutes: f32,
+    prevent_decay_indoors: bool,
+) {
+    if crate::combat::health_port::health_fraction(world, entity) == 0.0 || time_since_last_used < 60.0 * decay_start_delay_minutes {
+        return;
+    }
+    let indoors = prevent_decay_indoors && !crate::privilege::outside::is_outside(world, entity);
+    water_decay_past_gate(world, entity, decay_tick_rate, outside_decay_minutes, deep_water_decay_minutes, indoors);
+}
+
+/// WaterVehicleDecay past its gate (a replay's recorded run passes the recorded `IsOutside`):
+/// none indoors, and past 12 m of water the deep rate. Depth = ocean over terrain where
+/// `GetWaterInfo` is valid (no waves, rivers or lakes).
+fn water_decay_past_gate(world: &mut World, e: Entity, decay_tick_rate: f32, outside_minutes: f32, deep_minutes: f32, indoors: bool) {
+    use crate::math::mathf::{inverse_lerp_exact, lerp_exact, min};
     let p = crate::entity::bounds::position(world, e).unwrap_or_default();
     let depth = if crate::liquid::water::test(world, p) { (-world.resource::<crate::world::WorldInfo>().height.height(p.x, p.z)).max(0.0) } else { 0.0 };
+    let mut minutes = if indoors { f32::INFINITY } else { outside_minutes };
     if depth > 12.0 {
-        let t = ((depth - 12.0) / 4.0).clamp(0.0, 1.0);
-        minutes = minutes.min(BOAT_DEEP_MINUTES / (0.1 + 0.9 * t));
+        let t = inverse_lerp_exact(12.0, 16.0, depth);
+        minutes = min(minutes, deep_minutes / lerp_exact(0.1, 1.0, t));
     }
-    if minutes.is_finite() {
-        self_decay(world, e, BOAT_DECAY_TICK / 60.0 / minutes);
+    if minutes != f32::INFINITY {
+        self_decay(world, e, decay_tick_rate / 60.0 / minutes);
     }
-}
-
-/// The saved `maxHealthOverride` (0: none).
-pub(crate) fn max_health_override(world: &World, e: Entity) -> f32 {
-    world.get::<Restored>(e).and_then(|r| r.0.base_combat.as_deref()).map_or(0.0, |c| c.max_health_override)
-}
-
-/// `maxHealthOverride`, else a balloon's equipment-set `_maxHealth`, else a module's item
-/// condition (`BaseVehicleModule.MaxHealth`), else the prefab's health.
-pub(crate) fn max_health(world: &World, e: Entity) -> f32 {
-    let over = max_health_override(world, e);
-    if over > 0.0 {
-        return over;
-    }
-    if let Some(m) = crate::vehicle::balloon_equip::max_health(world, e) {
-        return m;
-    }
-    let Some(info) = world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)) else {
-        return 0.0;
-    };
-    if (info.is("BaseVehicleModule") || info.is("ModularCar"))
-        && let Some(item) = info.fields.repair.item.as_deref()
-        && let Some(max) = world.resource::<crate::truth::ItemDefinitions>().by_name(item.strip_prefix("item:").unwrap_or(item)).map(|d| d.condition_max).filter(|&m| m > 0.0)
-    {
-        return max;
-    }
-    info.start_health.unwrap_or(0.0)
-}
-
-/// `AttachedModuleEntities`, in net id order.
-fn modules(world: &mut World, car: Entity) -> Vec<Entity> {
-    let mut v: Vec<(u64, Entity)> = world
-        .query_filtered::<(Entity, &Networkable), With<Restored>>()
-        .iter(world)
-        .map(|(e, n)| (n.id.0, e))
-        .collect();
-    v.sort_unstable();
-    v.into_iter()
-        .map(|(_, e)| e)
-        .filter(|&m| crate::children::parent_of(world, m) == Some(car))
-        .filter(|&m| {
-            let prefab = world.get::<Networkable>(m).map_or(0, |n| n.prefab_id);
-            world.resource::<Prefabs>().get(prefab).is_some_and(|p| p.is("BaseVehicleModule"))
-        })
-        .collect()
 }
 
 /// port: ModularCar.DecayTick past its gate (not destroyed, on, immune, dead or within 10 min of
@@ -162,7 +149,7 @@ fn car_decay(world: &mut World, e: Entity, outside: bool) {
     if !outside {
         num *= 0.1;
     }
-    let modules = modules(world, e);
+    let modules = crate::vehicle::attached_modules::attached(world, e);
     let max = if modules.is_empty() { max_health(world, e) } else { modules.iter().map(|&m| max_health(world, m)).fold(f32::MIN, f32::max) };
     let damage = max * num;
     for m in &modules {

@@ -29,8 +29,9 @@ pub fn belt_slot0(world: &World, npc: Entity) -> Option<Item> {
     world.get::<PlayerInventory>(npc)?.containers.0[BELT].items.iter().find(|i| i.position == 0).cloned()
 }
 
-/// port: NPCPlayer.EquipWeapon(skipDeployDelay) (+ ScientistNPC's override); every caller is
-/// `EquipTest` (skipDeployDelay true).
+/// port: NPCPlayer.EquipWeapon(Boolean)
+/// port: ScientistNPC.EquipWeapon(Boolean)
+/// Every caller is `EquipTest` (skipDeployDelay true).
 #[crate::probe::hit]
 pub fn equip_weapon(world: &mut World, npc: Entity) {
     let Some(mut item) = belt_slot0(world, npc) else { return };
@@ -81,7 +82,7 @@ pub fn light_check(world: &mut World, npc: Entity) {
     }
 }
 
-/// port: BasePlayer.LightToggle(mask true) — the held entity's lights flipped. TODO: emissive
+/// port: BasePlayer.LightToggle(bool) — `mask` true: the held entity's lights flipped. TODO: emissive
 /// wearables and the mounted seat's toggle.
 #[crate::probe::hit]
 pub fn light_toggle(world: &mut World, npc: Entity) {

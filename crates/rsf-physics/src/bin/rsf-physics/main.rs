@@ -3,12 +3,14 @@
 //!   rsf-physics bake --install <dir> --map <f.map> --stringpool <stringpool.json> --out <colliders.bin>
 //!                    [--build <id>] [--entity-prefixes <path prefix,…>]
 //!                    [--entity-suffixes <path suffix,…>] [--no-map-prefabs]
+//!                    [--item-world-models <truth items.json>]  (every world model an item names)
 //!                    [--entities <truth entities.json> [--skip-prefixes <path prefix,…>]]
 //!                    [--scene [<other.map>=]<scene dump>]…  (world-generation meshes per map)
 //!                    [--door-poses <truth doorposes.json>]  (open-state door chains, .door sidecar)
 //!                    [--bones <truth bones.json>]  (FindBoneID's bone parts, .bone sidecar)
 //!                    [--target-poses <truth targetposes.json>]  (knocked-down target chains, .targ sidecar)
 //!                    [--door-sweeps <truth doorsweeps.json>]  (door swing samples, .dswp sidecar)
+//!                    [--crane-poses <truth craneposes.json>]  (magnet crane fixed-step poses, .crn sidecar)
 //!   rsf-physics bench --map <f.map> --library <colliders.bin> [--rays N] [--seed S]
 //!   rsf-physics sample --map <f.map> --library <colliders.bin> --out <probes.bin> [--rays N] [--siege]
 //!   rsf-physics compare --map <f.map> --library <colliders.bin> --probes <probes.bin> --answers <answers.bin> [--dump <tsv>]
@@ -17,17 +19,32 @@
 //!   rsf-physics coast --map <f.map> --library <colliders.bin> --at x,z [--radius R] [--clear C] [--count N]
 //!   rsf-physics sweep-check < queries   (mesh sphere sweeps, hex f32 lines: sweep_check.rs)
 //!   rsf-physics box-sweep-check --oracle <physx_oracle> [--n N] [--seed S]   (box_check.rs)
+//!   rsf-physics force-check --oracle <physx_oracle> [--n N] [--seed S]       (force_check.rs)
+//!   rsf-physics closest-check --oracle <physx_oracle> [--n N] [--seed S]     (closest_check.rs)
+//!   rsf-physics body-check --oracle <physx_oracle> [--n N] [--seed S]        (body_check.rs)
+//!   rsf-physics mass-check --oracle <physx_oracle> [--n N] [--lines FILE]    (mass_check.rs)
+//!   rsf-physics pose-check --oracle <physx_oracle> [--n N] [--lines FILE]    (pose_check.rs)
 //!   rsf-physics terrain-sweep-check --oracle <physx_oracle> --samples F --terrain F --map M … (terrain_check.rs)
 //!   rsf-physics pruner-check --oracle <physx_oracle> --pruner <dump> [--n N]   (pruner_check.rs)
+//!   rsf-physics b2-check --oracle <physx_oracle> [--seeds N] [--ops N]          (b2_check.rs)
 //!   compare / probe take `--pruner <dump>`: vanilla's static pruner tree (tools/truth PxPruner.cs)
 
+mod b2_check;
 mod bench;
+mod body_check;
+mod mass_check;
+mod pose_check;
+mod bounds_check;
 mod box_check;
+mod closest_check;
 mod coast;
+mod collpose_check;
 mod compare;
+mod force_check;
 mod libdiff;
 mod list;
 mod oracle;
+mod oracle_lines;
 mod probe;
 mod pruner_check;
 mod report;
@@ -47,14 +64,22 @@ fn main() -> ExitCode {
         Some("bench") => bench::run(&argv),
         Some("sample") => bench::sample(&argv),
         Some("compare") => compare::compare(&argv),
+        Some("collpose-check") => collpose_check::run(&argv),
         Some("list") => list::run(&argv),
         Some("libdiff") => libdiff::run(&argv),
         Some("probe") => probe::run(&argv),
         Some("coast") => coast::run(&argv),
         Some("sweep-check") => sweep_check::run(),
         Some("box-sweep-check") => box_check::run(&argv),
+        Some("bounds-check") => bounds_check::run(&argv),
+        Some("force-check") => force_check::run(&argv),
+        Some("closest-check") => closest_check::run(&argv),
+        Some("body-check") => body_check::run(&argv),
+        Some("mass-check") => mass_check::run(&argv),
+        Some("pose-check") => pose_check::run(&argv),
         Some("terrain-sweep-check") => terrain_check::run(&argv),
         Some("pruner-check") => pruner_check::run(&argv),
+        Some("b2-check") => b2_check::run(&argv),
         _ => {
             Err("usage: rsf-physics <bake|bench|sample> … (see src/bin/rsf-physics/main.rs)".into())
         }
@@ -130,6 +155,28 @@ fn entity_ids(path: &str) -> Result<Vec<u32>, String> {
         .collect())
 }
 
+/// Every world model items.json names (`worldModelPrefab`, each `worldModelOverrides[].worldModel`),
+/// as stringpool ids; a path the pool lacks is an error.
+fn item_world_models(path: &str, pool: &std::collections::HashMap<u32, String>) -> Result<Vec<u32>, String> {
+    let text = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
+    let items: Vec<serde_json::Value> = serde_json::from_str(&text).map_err(|e| format!("{path}: {e}"))?;
+    let by_path: std::collections::HashMap<String, u32> = pool.iter().map(|(id, p)| (p.to_lowercase(), *id)).collect();
+    let mut wanted: Vec<&str> = Vec::new();
+    for i in &items {
+        wanted.extend(i.get("worldModelPrefab").and_then(|v| v.as_str()));
+        let overrides = i.get("worldModelOverrides").and_then(|v| v.as_array()).into_iter().flatten();
+        wanted.extend(overrides.filter_map(|o| o.get("worldModel")?.as_str()));
+    }
+    let mut ids: Vec<u32> = wanted
+        .into_iter()
+        .filter(|p| !p.is_empty())
+        .map(|p| by_path.get(&p.to_lowercase()).copied().ok_or_else(|| format!("{path}: world model {p} is not in the stringpool")))
+        .collect::<Result<_, _>>()?;
+    ids.sort_unstable();
+    ids.dedup();
+    Ok(ids)
+}
+
 /// `World.Seed` from a procedural map's file name, `proceduralmap.<size>.<seed>.<protocol>.map`.
 fn map_seed(path: &str) -> Option<u32> {
     let name = std::path::Path::new(path).file_name()?.to_str()?;
@@ -170,10 +217,12 @@ fn run_bake(argv: &[String]) -> Result<(), String> {
     } else {
         map.world.prefabs.iter().map(|p| p.id).collect()
     };
-    // Item world models (`--entity-suffixes .worldmodel.prefab`: rsf-physx's dropped bodies).
     if let Some(suffixes) = flag(argv, "--entity-suffixes") {
         let suffixes: Vec<String> = suffixes.split(',').map(str::to_lowercase).collect();
         ids.extend(paths.iter().filter_map(|(id, p)| suffixes.iter().any(|x| p.to_lowercase().ends_with(x)).then_some(*id)));
+    }
+    if let Some(items) = flag(argv, "--item-world-models") {
+        ids.extend(item_world_models(&items, &paths)?);
     }
     // Entity prefabs the server spawns at runtime (resource nodes, collectibles, loot): their
     // colliders become dynamic colliders, so they are baked by path prefix, not from the map.
@@ -216,6 +265,7 @@ fn run_bake(argv: &[String]) -> Result<(), String> {
         bones: text("--bones")?,
         target_poses: text("--target-poses")?,
         door_sweeps: text("--door-sweeps")?,
+        crane_poses: text("--crane-poses")?,
         // --no-builtin-meshes: what the built-ins add (libdiff against a bake without them)
         builtin_meshes: if argv.iter().any(|a| a == "--no-builtin-meshes") { Vec::new() } else { builtin_meshes(&install)? },
     };

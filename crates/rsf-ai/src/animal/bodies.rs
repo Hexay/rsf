@@ -32,7 +32,7 @@ fn random_idle(r: &Rec) -> RandomIdle {
     RandomIdle { clips: clips(r, "animations.*"), anim: None }
 }
 
-fn dead(r: &Rec) -> Dead {
+pub(crate) fn dead(r: &Rec) -> Dead {
     Dead {
         static_clip: clips(r, "staticDeathAnim.inPlaceAnimation").pop(),
         forward_clip: clips(r, "forwardMotionDeathAnim.inPlaceAnimation").pop(),
@@ -43,12 +43,12 @@ fn dead(r: &Rec) -> Dead {
     }
 }
 
-fn f(r: &Rec, k: &str, d: f32) -> f32 {
+pub(crate) fn f(r: &Rec, k: &str, d: f32) -> f32 {
     r.pre_f32(k).unwrap_or(d)
 }
 
 /// The clips of field `k` (`Animations.*` or `Animation`): lengths, and names when recorded.
-fn clips(r: &Rec, k: &str) -> Vec<Clip> {
+pub(crate) fn clips(r: &Rec, k: &str) -> Vec<Clip> {
     let list = |v: Option<&Value>| match v {
         Some(Value::Array(a)) => a.clone(),
         Some(v) => vec![v.clone()],
@@ -78,7 +78,7 @@ fn montage_loop(r: &Rec, random: bool) -> MontageLoop {
     }
 }
 
-fn roam(r: &Rec) -> Roam {
+pub(crate) fn roam(r: &Rec) -> Roam {
     let i = |k: &str, d: i64| r.pre.get(k).and_then(Value::as_i64).unwrap_or(d);
     let d = r.pre.get("distanceRange").and_then(Value::as_array);
     let d = |n: usize, x: f32| d.and_then(|a| f32_hex(a.get(n)?)).unwrap_or(x);
@@ -93,15 +93,15 @@ fn roam(r: &Rec) -> Roam {
     }
 }
 
-fn flag(r: &Rec, k: &str, d: bool) -> bool {
+pub(crate) fn flag(r: &Rec, k: &str, d: bool) -> bool {
     r.pre.get(k).and_then(Value::as_bool).unwrap_or(d)
 }
 
-fn int(r: &Rec, k: &str, d: i64) -> i64 {
+pub(crate) fn int(r: &Rec, k: &str, d: i64) -> i64 {
     r.pre.get(k).and_then(Value::as_i64).unwrap_or(d)
 }
 
-fn move_to(r: &Rec) -> MoveToTarget {
+pub(crate) fn move_to(r: &Rec) -> MoveToTarget {
     MoveToTarget {
         gait: int(r, "speed", 5) as i32,
         succeed_at_destination: flag(r, "succeedWhenDestinationIsReached", true),
@@ -113,7 +113,7 @@ fn move_to(r: &Rec) -> MoveToTarget {
     }
 }
 
-fn flee(r: &Rec) -> Flee {
+pub(crate) fn flee(r: &Rec) -> Flee {
     Flee {
         desired_distance: f(r, "desiredDistance", 50.0),
         distance: f(r, "distance", 20.0),
@@ -147,6 +147,16 @@ impl Bodies {
             }
         };
         &mut self.loops[i].1
+    }
+
+    /// Montage loop `name`'s `OnStateUpdate` time spent before ours restored it (one `remaining -= dt`
+    /// per vanilla tick); false when `name` is no montage loop.
+    pub fn elapse(&mut self, name: &str, dts: &[f32]) -> bool {
+        let Some((_, l)) = self.loops.iter_mut().find(|l| l.0 == name) else { return false };
+        for d in dts {
+            l.remaining -= d;
+        }
+        true
     }
 
     /// Sets the roam's home (`State_Roam.spawnPosition`) of an animal that roamed before ours runs it.

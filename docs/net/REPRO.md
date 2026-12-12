@@ -9,7 +9,7 @@ the same save / markers / slice / replay a botfarm scenario does (docs/net/BOTFA
 task repro:up -- [--probes data/probes.toml] [botfarm flags: --world --port --colliders …]   # background, ~minutes
 task repro:run -- data/repro/box-open.txt [--reset] [--duration 120] [--rally x,z]
 target/sim/botfarm repro status
-task repro:down                     # always, when done: the install is shared
+task repro:down                     # always, when done
 ```
 
 - `up` waits (30 min max) while any RustDedicated from the install runs, boots tap-run in its own
@@ -26,7 +26,7 @@ task repro:down                     # always, when done: the install is shared
   --script <file>` (joins, kit, rally teleport, the steps, leaves alive), `rsf.mark end-<n>`,
   `rsf.mark save-end-<n>` + `server.save` → `r<n>/window.end.sav`, slices, `replay … --from-mark
   start-<n> --to-mark end-<n> --save r<n>/window.sav --save-end r<n>/window.end.sav` (also
-  `replay/ours.end.sav`, `replay/idmap.json`: docs/net/REPLAY.md § World-state diff). Prints the
+  `replay/ours.end.sav`, `replay/idmap.json`: docs/net/replay/STATEDIFF.md § World-state diff). Prints the
   script steps with vanilla's toasts/errors and the window's rejected calls (coverage.jsonl), the
   replay's per-connection totals and top causes, and wall time per phase. Outputs:
   `out/botfarm/repro/r<n>/` (bots/, replay/, replay.log, tap/coverage slices; `n` continues past
@@ -43,23 +43,22 @@ task repro:down                     # always, when done: the install is shared
   `replay regress checkpoint` replays from one (docs/net/REPLAY.md § Checkpoints).
 - `down` writes tap-run's stop file (it stops the server and undeploys the mod).
 
-## Sharing one vanilla between agents
+## One vanilla per agent
 
-Wrap every `up`, `run` and `down` in `flock -o out/botfarm/repro.lock task repro:… -- …`.
-`-o` closes the lock fd before exec: without it the fd is inherited by tap-run, RustDedicated and
-VBCSCompiler, which outlive the command, so the lock stays held. `repro status` before `up`: reuse
-a running vanilla; `down` only when no other agent still needs it. An agent with its own install
-and port sets `BOTFARM_REPRO_RUN=<name>` (state in `out/botfarm/<name>/`, lock of its own).
+Each agent runs its own install clone and port (docs/net/FIX-AGENT-BRIEF.md § Vanilla): `up --server-dir <clone>
+--port <p>` with `BOTFARM_REPRO_RUN=<name>` (state in `out/botfarm/<name>/`), every `up`/`run`/`down` under
+`tools/locked.sh vanilla task repro:… -- …`, never a raw `flock`.
 
 ## Scripts
 
 One step per line, `#` comments (`crates/rsf-client/src/bot/script.rs`):
 `only <bot> <step>` (that step for bot index `<bot>` alone, under `up --bots N`; e.g.
 `data/repro/car-calf.txt` places 3 bots apart) · `template <name>` (any bot template: `siege`,
-`box_loot`, …) · `teleport <x> <z>` ·
+`box_loot`, …) · `teleport <x> <z>` · `walk <x> <z>` (on the terrain at walking speed, no teleport, so
+vanilla's subscription changes by cell crossing, not Teleport's reload; dry ground only, the bot does not swim) ·
 `give <itemid> <amount>` · `drop <itemid> <amount>` (ItemCmd drop) · `console <command…>` · `box`
 (place a wooden box) · `open` (open the nearest storage container, end loot) · aimed at a prefab
-file name (`script_ent.rs`): `place <itemid> <prefab> [ahead]` (DoPlace on the ground),
+file name (`script_ent.rs`): `place <itemid> <prefab> [ahead] [x z]` (DoPlace on the ground, at (x, z) when given),
 `socket <itemid> <prefab> <target prefab> <socket>` (DoPlace onto the nearest target's female
 socket), `spawn <prefab> [ahead] [x z]` (`entity.spawn`, at (x, z) on the terrain when given), `wet <prefab> <x> <z> <radius> [dry]`
 (teleport onto dry ground `dry` m (6) from the sea floor point nearest (x, z), spawn the prefab on that floor: a water pump;
@@ -87,18 +86,27 @@ so an earlier run's corpses, bags and drops start the window as saved bodies (`d
 `data/repro/siege.txt` = `template siege`: foundation, deploy a ballista or mortar, mount, aim,
 switch ammo, reload, fire, `ballistagun.reload` / `cannon.adminfire`, dismount. Run with
 `--probes data/probes.toml` on `up` to pair the gun's probes (docs/net/PROBES.md; status in
-docs/server/VEHICLES.md § Siege guns); `--probes data/probes.auto.toml` arms every ported fn.
+docs/server/VEHICLES-SIEGE.md § Siege guns); `--probes data/probes.auto.toml` arms every ported fn.
 `run`'s report.txt ends in `== triage`: each cause's first differing fn and an offline repro.
 
-## Timing (2026-11-03, staging 26139947, bigmap, warm)
+## det-twice
 
-`up` 25 s once. Per `run`: reset 0.1–0.4 s, save 0.6, capture 1.7, replay 4–7 s, plus play:
-`box-open` 14 s total (0/18 actions differ); `template siege` 25–30 s when it fails fast, 128 s
-when the template walks its three relocation rounds (play 86 s, replay 40 s). `task repro:run`
-adds cargo's up-to-date check (~1 s; a rebuild of ours when it changed).
-2026-11-20 (own install clone, port 29760): `up` 45–69 s with the post-load wait (14–19 s of it)
-against 67 s with the old fixed 15 s; capture 0.3 s (`rsf.flush`) instead of 1.7 s, so `box-open`
-8.6–14.8 s (was 13.2–13.6 s), `animals` 115–118 s (was 124–128 s; replay variance dominates).
+A capture is det-twice when two captures of it agree on the replay's pins (`replay/pins.json`: the
+same uids, start pose seen or not, step count and every step's `tt`) and on the per-send frames (each
+out record's `sf` relative to the run's first, in order, per message type). Live `repro run`s never
+do: the world, AI and join frames follow wall time, so the same script twice gives different uids
+and step times. Det vanilla does (docs/net/TAP.md § Deterministic mode): record the bot once
+(`RSF_DET_INPUT=record`), then two runs with `RSF_DET_INPUT=replay:<A>/det-input.bin` and the same
+FRAMES, `rsf.mark start-1` over RCON once det.jsonl has its `start` line and `end-1` after the bot
+leaves, `RSF_DET_START_SAVE=1`'s det-start.sav as `window.sav`. Those two are the pair; the
+replay-mode tap leaves out the live client's withheld packets (`InputLock.Withheld`), so the capture's
+input is the recording's. Seen to differ between the pair: only `app.serverid`'s ConsoleReplicatedVars
+value. Example: `livestock-npcsub-det` (`data/repro/npc-subscribe.txt`, research/ai/livestock.md
+§ Open).
+
+## Timing
+
+`up` ≈1 min once; a `run` ≈10–120 s (play time dominates; `task repro:run` adds cargo's up-to-date check).
 
 ## Limits
 

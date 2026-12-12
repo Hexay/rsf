@@ -1,6 +1,6 @@
 //! A body's PxsBodyCore poses (body2World, body2Actor) and its shapes' transform-cache entries
 //! (`cpp/core_probe.cpp`), printed per step as `core` lines in the format tools/truth/src/PxIds.cs
-//! writes for vanilla (`RSF_PX_CORE=1`; research/physx-stage12.md).
+//! writes for vanilla (`RSF_PX_CORE=1`; docs/archive/physx/physx-stage12.md).
 
 use std::ffi::c_void;
 

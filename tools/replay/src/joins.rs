@@ -6,7 +6,7 @@
 //! clock` line; vanilla's is estimated from the join-update pin (`enter_games_by_user`) less the
 //! raw Ready→first-send gap. Gotcha: vanilla's stamps are raw wall time, the pins' phases warped
 //! (Time.time lag): a lag step during the join shows as vanilla's raw phases ≠ the pinned phase
-//! while ours' equal it. docs/net/REPLAY.md § Joins.
+//! while ours' equal it. docs/net/replay/STREAMS.md § Joins.
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -137,7 +137,7 @@ fn join_of(s: &Session, names: &Names, span: f64) -> Option<Join> {
             j.frames.push(Frame { t: p.t - ready, ..Frame::default() });
         }
         last = p.t;
-        if let Some(Packet::Entities(e)) = &p.packet
+        if let Some(Packet::Entities(e)) = p.packet()
             && let Some(n) = &e.entity.base_networkable
             && !j.ents.iter().any(|x| x.id == n.uid.0)
         {

@@ -4,6 +4,7 @@
 //! entity's `OnAttacked` (`melee::on_attacked` — W3 owns what follows) and the impact effects run.
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 use rsf_net::{NetError, NetReader};
 use rsf_physics::Vec3 as PVec3;
 use rsf_proto::Limits;
@@ -38,7 +39,8 @@ pub struct ProjectileStrike {
 }
 
 /// port: BasePlayer.OnProjectileAttack (guard `FromOwner`) — a decode failure kicks; an invalid
-/// hit is dropped (`AddViolation(projectile_penalty 0)`).
+/// hit is dropped (`AddViolation(projectile_penalty 0)`); a valid one ends in
+/// NpcNoiseManager.OnProjectileHit.
 #[crate::probe::hit]
 pub fn on_projectile_attack(
     world: &mut World,
@@ -46,7 +48,9 @@ pub fn on_projectile_attack(
     args: &[u8],
 ) -> Result<(), NetError> {
     if let Some(s) = register_hit(world, player, args)? {
+        let (at, weapon) = (s.info.hit_position_world, s.info.weapon);
         apply(world, &s.projectile, s.info, s.hits);
+        crate::animal::brain::noise::projectile_hit(world, player, at.into(), weapon);
     }
     Ok(())
 }
@@ -92,7 +96,7 @@ pub fn register_hit(
     }
     info.weapon = p.weapon.filter(|&w| world.get_entity(w).is_ok());
     let report = Report {
-        travel: msg.travel_time.clamp(p.travel_time, fired::LIFETIME),
+        travel: msg.travel_time.mono_clamp(p.travel_time, fired::LIFETIME),
         hit_velocity,
         hit_distance: msg.hit_distance,
     };
@@ -197,21 +201,14 @@ pub fn calculate_damage(def: &ProjectileDef, info: &mut HitInfo, m: Modifier, sc
     info.damage_types.add(&scaled);
 }
 
-/// `Mathf.InverseLerp`
-fn inverse_lerp(a: f32, b: f32, x: f32) -> f32 {
-    if a == b {
-        0.0
-    } else {
-        ((x - a) / (b - a)).clamp(0.0, 1.0)
-    }
-}
+use crate::math::mathf::inverse_lerp;
 
 /// OnProjectileAttack's integrity rule: water costs `waterIntegrityLoss`; a world hit or a
 /// non-penetrating projectile stops; else `PenetrationResistance / penetrationPower` comes off.
 fn integrity_after(world: &World, def: &ProjectileDef, info: &HitInfo, integrity: f32) -> f32 {
     if is_water(world, info.hit_material) {
         return if def.water_integrity_loss > 0.0 {
-            (integrity - def.water_integrity_loss).clamp(0.0, 1.0)
+            (integrity - def.water_integrity_loss).mono_clamp(0.0, 1.0)
         } else {
             integrity
         };
@@ -219,7 +216,7 @@ fn integrity_after(world: &World, def: &ProjectileDef, info: &HitInfo, integrity
     let Some(t) = info.hit_entity.filter(|_| def.penetration_power > 0.0) else {
         return 0.0;
     };
-    (integrity - penetration_resistance(world, t) / def.penetration_power).clamp(0.0, 1.0)
+    (integrity - penetration_resistance(world, t) / def.penetration_power).mono_clamp(0.0, 1.0)
 }
 
 /// port: BaseEntity.PenetrationResistance — players and entities

@@ -31,8 +31,14 @@ pub struct Navigator {
     pub last_set_destination_time: f32,
     pub paused: bool,
     pub current_speed_fraction: f32,
+    /// port: BaseNavigator.get_Destination
+    /// port: BaseNavigator.set_Destination
     pub destination: V3,
+    /// port: BaseNavigator.get_CurrentNavigationType
+    /// port: BaseNavigator.set_CurrentNavigationType
     pub current: NavType,
+    /// port: BaseNavigator.get_LastUsedNavigationType
+    /// port: BaseNavigator.set_LastUsedNavigationType
     pub last_used: NavType,
     pub stuck_timer: f32,
     pub stuck_check_position: V3,
@@ -63,7 +69,7 @@ impl Navigator {
         interval <= 0.0 || f64::from(time) - f64::from(self.last_set_destination_time) >= f64::from(interval)
     }
 
-    /// port: BaseNavigator.SetDestination
+    /// port: BaseNavigator.SetDestination(Vector3,NavigationSpeed,float,float)
     /// The `NavigationSpeed` overload: the float one at `GetSpeedFraction(speed)`.
     pub fn set_destination_speed(&mut self, h: &mut dyn AgentHost, pos: V3, speed: Speed, interval: f32, sample: f32) -> bool {
         let fraction = self.speed_fraction(speed);
@@ -123,7 +129,7 @@ impl Navigator {
             h.agent_set_destination(pos)
         };
         if ok && self.speed_based_avoidance_priority {
-            let p = h.range_int(0, 21) + (fraction * 80.0).floor() as i32;
+            let p = h.range_int(0, 21) + rsf_unity::mathf::floor_to_int(fraction * 80.0);
             h.set_avoidance_priority(p);
         }
         ok

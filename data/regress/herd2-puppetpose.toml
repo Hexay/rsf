@@ -24,11 +24,11 @@ frame_grid = true
 "window.sav" = "8dc72c8417edc6194987bd5634424a27e8e56190bd20dff3bde5b2de84514b75"
 
 [expect]
-max_differ = 108
+max_differ = 34
 max_unmapped = 0
-max_kicked = 1
+max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 265
+max_state_diffs = 133
 absent = [
     "ConsoleCommand missing destroy 50cal.single.entity @ -: -",
     "rpc broadcastsignalfromclient missing destroy 50cal.single.entity @ chippyarcademachine: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -44,9 +44,6 @@ absent = [
     "ConsoleCommand extra destroy bear @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra spawn mortarpattern @ -: -",
     "ConsoleCommand missing spawn mortarpattern @ -: -",
-]
-causes = [
-    "ConsoleCommand extra destroy waterstorage @ -: -",
     "ConsoleCommand missing destroy attackhelicopter.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy attackhelicopter.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy cassetterecorder.deployed @ -: -",
@@ -58,11 +55,9 @@ causes = [
     "ConsoleCommand missing destroy electric.digitalclock.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy fuel_storage @ -: -",
     "ConsoleCommand missing destroy generic_world @ -: -",
-    "ConsoleCommand missing destroy lasersight.entity @ -: -",
     "ConsoleCommand missing destroy mixingtable.deployed @ -: -",
     "ConsoleCommand missing destroy modular_car_sleepingbag_campervan @ -: RPC # rejected: MaxDistance(#)",
     "ConsoleCommand missing destroy searchlight.deployed @ -: -",
-    "ConsoleCommand missing destroy slotmachinestorage @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing destroy spraylinedecal @ -: AntiHack ProjectileHack: Not throwable (handcuffs.entity)",
     "ConsoleCommand missing destroy waterpurifier.deployed @ -: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "ConsoleCommand missing rpc client_remotecancelledgesture @ -: eat → #: no corpse there",
@@ -88,8 +83,6 @@ causes = [
     "rpc clentitythrow missing destroy counter @ flashlight.entity: AntiHack ProjectileHack: Not throwable (flashlight.entity)",
     "rpc clentitythrow missing destroy spraylinedecal @ handcuffs.entity: AntiHack ProjectileHack: Not throwable (handcuffs.entity)",
     "rpc dodemolish missing rpc client_setjustattacked @ jukebox.deployed: DoDemolish rejected: CanDemolish",
-    "rpc dodrop extra rpc updateditemcontainer @ cassetterecorder.weapon: -",
-    "rpc doimmediatedemolish missing destroy slotmachinestorage @ slotmachinestorage: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc doimmediatedemolish missing rpc signalfromserverex @ drone.storage: -",
     "rpc doimmediatedemolish missing spawn searchlight.deployed @ locker.deployed: -",
     "rpc dothrow missing destroy searchlight.deployed @ cassetterecorder.weapon: -",
@@ -101,7 +94,6 @@ causes = [
     "rpc moveitem missing destroy door.double.hinged.bardoors @ -: -",
     "rpc moveitem missing destroy door.double.hinged.bardoors @ -: eat → #: no corpse there",
     "rpc moveitem missing destroy generic_world @ -: -",
-    "rpc moveitem missing rpc client_remotecancelledgesture @ -: -",
     "rpc moveitem missing rpc client_startgesture @ -: -",
     "rpc moveitem missing rpc clientondialfailed @ -: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc playerattack missing destroy waterpurifier.deployed @ woodbox_deployed: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
@@ -109,10 +101,7 @@ causes = [
     "rpc rpc_kickpassengers missing destroy circle_balloon.deployed @ 1module_taxi: -",
     "rpc rpc_leavetable missing destroy vineswingmountable @ cardtable.deployed: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_pickupstart missing destroy smartalarm @ sign.hanging: -",
-    "rpc rpc_pickupstart missing rpc client_remotecancelledgesture @ xmas.advanced.lights.deployed: -",
     "rpc rpc_pickupstart missing spawn rustigeegg_g.deployed @ slotmachine: -",
-    "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
-    "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc rpc_wantsdismount missing rpc client_setjustattacked @ chippyarcademachine: -",
     "rpc rpc_wantsmount extra console echo @ vineswingmountable: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsmount missing destroy rustigeegg_g.deployed @ slotmachine: -",
@@ -122,12 +111,10 @@ causes = [
     "rpc server_cancelinvitation missing destroy circle_balloon.deployed @ clan_manager: player hurt: #.# type # health #.# [player #]",
     "rpc server_clearmapmarkers missing destroy door.double.hinged.bardoors @ -: -",
     "rpc server_requesttrees missing destroy door.double.hinged.bardoors @ tree_manager: player hurt: #.# type # health #.# [player #]",
-    "rpc server_setanimationstyle missing update @ xmas.advanced.lights.deployed: -",
     "rpc serverrequestemojidata missing destroy electric.digitalclock.deployed @ player: -",
     "rpc startfiring missing destroy smartalarm @ watergun.entity: -",
     "rpc sv_descend missing console chat.add @ vineswingmountable: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_drink missing destroy vineswingmountable @ -: SV_Drink refused at Vec# { x: #.#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
-    "rpc sv_requestfile extra rpc updateditemcontainer @ easter_basket.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_requestfile missing destroy door.double.hinged.bardoors @ bandage.entity: -",
     "rpc sv_requestfile missing destroy door.double.hinged.bardoors @ building_planner.entity: -",
     "rpc sv_requestfile missing destroy door.double.hinged.bardoors @ homing_missile_launcher.entity: -",
@@ -135,8 +122,41 @@ causes = [
     "rpc sv_requestfile missing destroy door.double.hinged.bardoors @ slotmachine: -",
     "rpc sv_requestfile missing destroy door.double.hinged.bardoors @ watergun.entity: -",
     "rpc sv_requestfile missing rpc client_remotecancelledgesture @ flashlight.entity: -",
-    "rpc throwcontents missing destroy spray.decal @ smallwaterbottle.entity: -",
     "rpc updatesteaminventory missing destroy rustigeegg_g.deployed @ -: -",
     "rpc updatesteaminventory missing spawn rustigeegg_g.deployed @ -: -",
     "rpc useother missing rpc clientondialfailed @ bandage.entity: AntiHack CooldownHack: T-#.#s (bandage.entity)",
+]
+causes = [
+    "ConsoleCommand extra destroy twitchrivals2023_desk @ -: -",
+    "ConsoleCommand extra destroy waterstorage @ -: -",
+    "ConsoleCommand extra destroy waterstorage @ -: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "ConsoleCommand extra destroy waterstorage @ -: eat → #: no corpse there",
+    "ConsoleCommand missing console gametip.showtoast_translated @ -: -",
+    "ConsoleCommand missing destroy lasersight.entity @ -: -",
+    "ConsoleCommand missing destroy slotmachinestorage @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Not throwable (handcuffs.entity)",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: eat → #: no corpse there",
+    "rpc begincontrollingbookmark missing destroy spray.decal @ twitchrivals2023_desk: -",
+    "rpc dodrop extra rpc updateditemcontainer @ cassetterecorder.weapon: -",
+    "rpc doimmediatedemolish extra destroy waterstorage @ waterpurifier.deployed: -",
+    "rpc doimmediatedemolish missing console gametip.showtoast_translated @ turret_attackheli: -",
+    "rpc doimmediatedemolish missing destroy slotmachinestorage @ slotmachinestorage: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem extra destroy waterstorage @ -: eat → #: no corpse there",
+    "rpc moveitem extra rpc updateditemcontainer @ -: -",
+    "rpc moveitem missing rpc client_remotecancelledgesture @ -: -",
+    "rpc playerattack extra destroy waterstorage @ woodbox_deployed: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "rpc rpc_openloot missing console gametip.showtoast_translated @ turret_attackheli: -",
+    "rpc rpc_openturret missing rpc rpc_openlootpanel @ attackhelicopter.entity: -",
+    "rpc rpc_pickupstart missing rpc client_remotecancelledgesture @ xmas.advanced.lights.deployed: -",
+    "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
+    "rpc rpc_reqdorestrainedpush extra rpc updateditemcontainer @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "rpc server_setanimationstyle missing update @ xmas.advanced.lights.deployed: -",
+    "rpc sv_requestfile extra rpc updateditemcontainer @ easter_basket.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc sv_requestfile extra rpc updateditemcontainer @ searchlight.deployed: -",
+    "rpc sv_requestfile missing destroy slotmachinestorage @ 1module_taxi: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc sv_requestfile missing rpc client_remotecancelledgesture @ simplechicken.entity: -",
+    "rpc throwcontents missing destroy spray.decal @ smallwaterbottle.entity: -",
 ]

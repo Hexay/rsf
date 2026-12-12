@@ -19,7 +19,7 @@ const FILES: [&str; 9] = [
     crate::statediff::VANILLA_END,
     crate::server::CLANS_DB,
     "window.clans.db-wal",
-    run::WINDOW_NAVMESH,
+    super::spawn::WINDOW_NAVMESH,
     super::kicks::VANILLA_LOG,
 ];
 
@@ -73,9 +73,11 @@ pub fn pin(args: &[String]) -> Result<(), String> {
             console: source_report.get("console").is_some(),
             live_animals: flag(&flags, "live").is_some(),
             frame_grid: false,
+            server: Vec::new(),
             save: None,
             save_end: None,
             save_mark: None,
+            det: None,
         },
         files,
         expect: Default::default(),

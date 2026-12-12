@@ -4,6 +4,7 @@ pub mod batch;
 pub mod bv4;
 pub mod check;
 pub mod contacts;
+pub mod convex;
 pub mod core_probe;
 pub mod dropped;
 pub mod ids;
@@ -13,10 +14,19 @@ pub mod oracle;
 pub mod pile;
 pub mod query;
 pub mod replay;
+pub mod reports;
 pub mod statics;
 mod touches;
+pub mod vehicle;
 
 use std::ffi::c_void;
+
+/// Held by every test that builds a [`World`]: one PxFoundation per process (`rsfpx_new`).
+#[cfg(test)]
+pub(crate) fn one_world() -> std::sync::MutexGuard<'static, ()> {
+    static LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    LOCK.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+}
 
 /// PxSceneFlag bits used here.
 pub mod scene_flag {
@@ -87,9 +97,10 @@ impl Default for SceneCfg {
     }
 }
 
+/// `'a`: the mesh buffers `verts`/`tris` point into (`Shape::mesh`); a dropped owner is a compile error.
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
-pub struct Shape {
+pub struct Shape<'a> {
     pub kind: u32,
     pub a: f32,
     pub b: f32,
@@ -103,9 +114,9 @@ pub struct Shape {
     pub restitution_combine: u32,
     pub contact_offset: f32,
     pub rest_offset: f32,
-    pub verts: *const f32,
+    verts: *const f32,
     pub nverts: u32,
-    pub tris: *const u32,
+    tris: *const u32,
     pub ntris: u32,
     pub cook_flags: u32,
     /// Unity layer in the low 5 bits; above them an ignore group (same nonzero group: no contact).
@@ -115,9 +126,12 @@ pub struct Shape {
     /// ≠ 0: no contact with shapes of this ignore group (`Physics.IgnoreCollision` of one body
     /// against a `CreateGibs` call's pieces); filter word1.
     pub ignores: u32,
+    /// ≠ 0: a trigger shape (`Collider.isTrigger`): trigger pairs, no contacts.
+    pub trigger: u32,
+    mesh: std::marker::PhantomData<&'a [f32]>,
 }
 
-impl Shape {
+impl Shape<'_> {
     pub const BOX: u32 = 0;
     pub const SPHERE: u32 = 1;
     pub const CAPSULE: u32 = 2;
@@ -127,7 +141,7 @@ impl Shape {
     /// PxHeightFieldSample (i16 height, u8 material0 | tess bit 7, u8 material1) packed in `tris`.
     pub const HEIGHTFIELD: u32 = 5;
 
-    pub fn new(kind: u32, a: f32, b: f32, c: f32) -> Self {
+    pub fn new(kind: u32, a: f32, b: f32, c: f32) -> Shape<'static> {
         Shape {
             kind,
             a,
@@ -150,7 +164,22 @@ impl Shape {
             layer: 0,
             mesh_key: 0,
             ignores: 0,
+            trigger: 0,
+            mesh: std::marker::PhantomData,
         }
+    }
+
+    /// This shape over `verts`/`tris` (empty: none); `nverts`/`ntris` must already fit them.
+    /// ```compile_fail
+    /// let s = { let v = vec![0.0f32; 3]; rsf_physx::Shape::new(rsf_physx::Shape::CONVEX, 0.0, 0.0, 0.0).mesh(&v, &[]) };
+    /// ```
+    pub fn mesh<'b>(self, verts: &'b [f32], tris: &'b [u32]) -> Shape<'b> {
+        let rows = if self.kind == Self::HEIGHTFIELD { self.nverts as usize * self.ntris as usize } else { self.ntris as usize * 3 };
+        assert!(self.nverts as usize * 3 <= verts.len() || self.kind == Self::HEIGHTFIELD, "nverts past the buffer");
+        assert!(rows <= tris.len(), "ntris past the buffer");
+        let verts = if verts.is_empty() { std::ptr::null() } else { verts.as_ptr() };
+        let tris = if tris.is_empty() { std::ptr::null() } else { tris.as_ptr() };
+        Shape { verts, tris, mesh: std::marker::PhantomData, ..self }
     }
 }
 
@@ -173,7 +202,8 @@ pub struct Body {
     pub ang_vel: [f32; 3],
     pub wake_counter: f32,
     /// 1: PxRigidBodyExt::setMassAndUpdateInertia(mass) from the shapes; inertia/com_pose ignored.
-    /// 2: the same, then the centre of mass moved to `com_pose`'s position (`Rigidbody.centerOfMass`).
+    /// 2: the same, then `Rigidbody.centerOfMass = com_pose`'s position: mass and inertia retaken
+    /// about it, as Unity's automatic tensor is (SubmarineDuo's inertiaTensor matches bit for bit).
     pub compute_mass: u32,
 }
 
@@ -222,8 +252,8 @@ pub struct State {
 unsafe extern "C" {
     fn rsfpx_new(cfg: *const SceneCfg) -> *mut c_void;
     fn rsfpx_free(w: *mut c_void);
-    fn rsfpx_add_static(w: *mut c_void, pose: *const f32, shapes: *const Shape, n: u32) -> i32;
-    fn rsfpx_add_dynamic(w: *mut c_void, pose: *const f32, shapes: *const Shape, n: u32, b: *const Body) -> i32;
+    fn rsfpx_add_static(w: *mut c_void, pose: *const f32, shapes: *const Shape<'static>, n: u32) -> i32;
+    fn rsfpx_add_dynamic(w: *mut c_void, pose: *const f32, shapes: *const Shape<'static>, n: u32, b: *const Body, sync: *const u8, n_sync: u32) -> i32;
     fn rsfpx_step(w: *mut c_void, dt: f32);
     fn rsfpx_state(w: *mut c_void, id: u32, out: *mut State);
     fn rsfpx_mass(w: *mut c_void, id: u32, out: *mut MassFrame);
@@ -253,7 +283,7 @@ impl World {
     /// Shape pointers (verts/tris) must stay valid for the call only: PhysX cooks a copy. Returns
     /// the static's handle (its pair partner number − 1).
     pub fn add_static(&mut self, pose: [f32; 7], shapes: &[Shape]) -> Result<u32, String> {
-        let r = unsafe { rsfpx_add_static(self.0, pose.as_ptr(), shapes.as_ptr(), shapes.len() as u32) };
+        let r = unsafe { rsfpx_add_static(self.0, pose.as_ptr(), shapes.as_ptr().cast(), shapes.len() as u32) };
         if r < 0 { Err("static shape failed".into()) } else { Ok(r as u32) }
     }
 
@@ -266,7 +296,17 @@ impl World {
     }
 
     pub fn add_dynamic(&mut self, pose: [f32; 7], shapes: &[Shape], body: &Body) -> Result<u32, String> {
-        let r = unsafe { rsfpx_add_dynamic(self.0, pose.as_ptr(), shapes.as_ptr(), shapes.len() as u32, body) };
+        self.add_dynamic_synced(pose, shapes, body, &[])
+    }
+
+    /// `add_dynamic` with a `compute_mass` body's Unity mass sync: Unity reruns its automatic mass
+    /// (`setMassAndUpdateInertia`) as each collider joins and again on each enable, and every rerun is
+    /// a `setCMassLocalPose` round trip, `q·c·c⁻¹`, that never renormalises the actor pose: |q|² grows
+    /// by |c|⁴ a time (SubmarineDuo: 92 before ServerInit, |q|² 1+1.25e-5). Each `sync` entry is one
+    /// rerun, after attaching the next shape when 1; 0 is a trigger joining (no shape here, no mass)
+    /// or an enable. Shapes left over attach after; `compute_mass` 2's centre of mass rerun comes last.
+    pub fn add_dynamic_synced(&mut self, pose: [f32; 7], shapes: &[Shape], body: &Body, sync: &[u8]) -> Result<u32, String> {
+        let r = unsafe { rsfpx_add_dynamic(self.0, pose.as_ptr(), shapes.as_ptr().cast(), shapes.len() as u32, body, sync.as_ptr(), sync.len() as u32) };
         if r < 0 { Err("dynamic shape failed".into()) } else { Ok(r as u32) }
     }
 

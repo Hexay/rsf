@@ -8,7 +8,7 @@ namespace Rsf.Truth
     /// Holds DropOracle until the world is quiet: `RSF_DROP_QUIET=<Type,Type,…>` waits (up to
     /// `RSF_DROP_QUIET_S` s, default 600) until no dynamic Rigidbody owned by one of those entity
     /// types is awake. Awake bodies elsewhere share the drop's solver task and can put its contact
-    /// in a SIMD block (research/physx-stage12.md), so freshly spawned vehicles still settling
+    /// in a SIMD block (docs/archive/physx/physx-stage12.md), so freshly spawned vehicles still settling
     /// change vanilla's answer per boot.
     /// </summary>
     internal static class DropQuiet

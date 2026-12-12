@@ -5,7 +5,8 @@
 //! its own 5 s `timeSinceLastCheck`, which no save holds.
 
 use rsf_ai::animal::Leaf;
-use rsf_ai::fsm::{Fsm, SLOW_REFRESH, StateId, TransKind};
+use rsf_ai::fsm::{self, Fsm, SLOW_REFRESH, StateId, TransKind};
+use rsf_ai::timer::TimeSince;
 
 use super::host::Host;
 
@@ -14,7 +15,7 @@ const CHECK_EVERY: f32 = 5.0;
 
 /// Whether `s` was entered by an end transition: from `prev`'s chain when known, else when only
 /// end transitions lead to it.
-fn by_end(fsm: &Fsm<Host>, prev: Option<StateId>, s: StateId) -> bool {
+fn by_end<H: fsm::Host>(fsm: &Fsm<H>, prev: Option<StateId>, s: StateId) -> bool {
     let ends = |a: StateId| fsm.states[a.0 as usize].end.iter().any(|e| e.1 == s);
     match prev {
         Some(p) => fsm.ancestry(p).into_iter().any(ends),
@@ -27,7 +28,7 @@ fn by_end(fsm: &Fsm<Host>, prev: Option<StateId>, s: StateId) -> bool {
 
 /// Vanilla's ticks from the first entry of `hist` (state, `Time.time`) over `frames`, each with
 /// the state current while its transitions were evaluated; and the next tick's time.
-pub(super) fn ticks(fsm: &Fsm<Host>, hist: &[(StateId, f64)], frames: &[(f64, f32)]) -> (Vec<(f64, StateId)>, f64) {
+pub(super) fn ticks<H: fsm::Host>(fsm: &Fsm<H>, hist: &[(StateId, f64)], frames: &[(f64, f32)]) -> (Vec<(f64, StateId)>, f64) {
     let mut out = Vec::new();
     let Some(&(first, t0)) = hist.first() else { return (out, 0.0) };
     let mut cur = first;
@@ -56,19 +57,28 @@ fn within(fsm: &Fsm<Host>, s: StateId, a: StateId) -> bool {
 /// The mark's recorded phase (`Tick::fsm`, `Tick::checks`) over the simulated one, when the
 /// capture has it.
 pub(super) fn apply_mark(fsm: &mut Fsm<Host>, rec: &crate::clocks::pins::Tick) {
-    let Some([next, last]) = rec.fsm else { return };
-    fsm.next_refresh = f64::from_bits(next);
-    let last = f64::from_bits(last);
-    fsm.last_tick = (last >= 0.0).then_some(last);
+    if !apply_mark_clock(fsm, rec) {
+        return;
+    }
     for (name, bits, val) in &rec.checks {
         let Some(s) = fsm.find(name) else { continue };
         for (tid, _) in fsm.states[s.0 as usize].transitions.clone() {
-            if let TransKind::Leaf(Leaf::NoPlayerConnectionsInRange { no_players, checked_at }) = &mut fsm.trans[tid.0 as usize].kind {
-                *no_players = *val;
-                *checked_at = (*bits != 0).then(|| f32::from_bits(*bits));
+            // bits = timeSinceLastCheck's stamp as captured (0 = never Init'd: due)
+            if let TransKind::Leaf(Leaf::NoPlayerConnectionsInRange(n)) = &mut fsm.trans[tid.0 as usize].kind {
+                n.no_players_in_range = *val;
+                n.since_last_check = TimeSince(f32::from_bits(*bits));
             }
         }
     }
+}
+
+/// The mark's recorded FSM clock (`Tick::fsm`), if the capture has it.
+pub(super) fn apply_mark_clock<H: fsm::Host>(fsm: &mut Fsm<H>, rec: &crate::clocks::pins::Tick) -> bool {
+    let Some([next, last]) = rec.fsm else { return false };
+    fsm.next_refresh = f64::from_bits(next);
+    let last = f64::from_bits(last);
+    fsm.last_tick = (last >= 0.0).then_some(last);
+    true
 }
 
 /// Sets each `Trans_NoPlayerConnectionsInRange` on `last`'s chain to its last check before the
@@ -94,9 +104,9 @@ pub(super) fn restore_checks(fsm: &mut Fsm<Host>, hist: &[(StateId, f64)], ticks
             let tr = &mut fsm.trans[tid.0 as usize];
             // still current: every check left the guard false
             let inverted = tr.inverted;
-            if let TransKind::Leaf(Leaf::NoPlayerConnectionsInRange { no_players, checked_at }) = &mut tr.kind {
-                *no_players = inverted;
-                *checked_at = Some(at);
+            if let TransKind::Leaf(Leaf::NoPlayerConnectionsInRange(n)) = &mut tr.kind {
+                n.no_players_in_range = inverted;
+                n.since_last_check.set(at, 0.0);
             }
         }
     }

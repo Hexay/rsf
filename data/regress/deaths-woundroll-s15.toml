@@ -23,11 +23,11 @@ console = false
 "window.sav" = "f2caf700fbb1978f56c964972cf5f3451c9d4162d246b8f5d7c7823188c26552"
 
 [expect]
-max_differ = 23
+max_differ = 19
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 74
+max_state_diffs = 70
 absent = [
     "ConsoleCommand missing destroy building_planner.entity @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -110,19 +110,23 @@ absent = [
     "rpc rpc_wantsmount extra destroy stag @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc playerattack extra update @ player: player hurt: # type # health # [player #]",
+    "rpc milkcow extra rpc signalfromserverex @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc milkcow extra rpc signalfromserverex @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: -#.# }, max: Vec# { x: -#.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc playerattack extra rpc signalfromserverex @ player: player hurt: # type # health # [player #]",
+    "rpc sv_requestfile missing update @ jackhammer.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc throwegg missing spawn homing_missile_launcher.entity @ pumpkin_basket.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy sheep @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
     "ConsoleCommand missing rpc client_resetline @ -: -",
     "ConsoleCommand missing rpc rpc_playnpcattackimpactsound @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "rpc dodemolish missing rpc client_resetline @ woodbox_deployed: DoDemolish rejected: CanDemolish",
     'rpc doplace extra effect experiment-start @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
-    "rpc milkcow extra rpc signalfromserverex @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem extra destroy building_planner.entity @ -: -",
-    "rpc playerattack extra rpc signalfromserverex @ player: player hurt: # type # health # [player #]",
     "rpc rpc_cancelpendingwire missing update @ pipetool.entity: -",
     "rpc rpc_pickupstart missing rpc client_resetline @ woodbox_deployed: -",
     "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
@@ -130,6 +134,8 @@ causes = [
     "rpc server_reloadstart extra destroy mobileinventory.entity @ ballistagun.static.entity: -",
     "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
     "rpc server_requesttrees extra rpc updateditemcontainer @ tree_manager: -",
-    "rpc sv_requestfile missing update @ jackhammer.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "rpc throwegg missing spawn homing_missile_launcher.entity @ pumpkin_basket.entity: -",
+]
+accepted = [
+    "differ 19, state≠ 76 (was 19, 74); ToD phase narrowed by probed inventory temperature steps (dateTime/metabolism temperature diffs drop) leaves the last inventory tick's container temperature one ToD step ahead (hour read at the tick, player-22723 item; pre-existing, masked by the old phase); owner fix-metabpin [fix-todphase] — let through: state≠ 76>74",
+    "differ 19, state≠ 77 (was 19, 76); critter wakes near viewer per snapshot; vanilla's unseen re-deactivation needs live critters; previous match was accidental via save flag; owner fix-livestock [fix-critters] — let through: state≠ 77>76",
 ]

@@ -9,8 +9,7 @@ the same 990,700-record Random stream and end in bit-identical saves (1034 / 103
 deep-sea PhysX convoy included). With one scripted bot, a recorded input stream replayed at its
 recorded frames gives the same: three 75 s replays identical in draws and saves. The stage-1
 parting was boot order, not invokes: load-order state that survived into the start frame
-(§ Stage 2). Time warp keeps timer outcomes, not per-frame integrations. Stage-1 text below is
-kept for its numbers; § Stage 2 supersedes its open items.
+(§ Stage 2, which supersedes stage 1's open items). Time warp keeps timer outcomes, not per-frame integrations.
 
 ## What the mode does
 
@@ -62,24 +61,8 @@ Big map 600 s: backpack contents (corpse → backpack at despawn: item UIDs/orde
 loot (UIDs, cooktime), livestock (`overgrazedarea`, cow `needs`, positions), horses (pos.y ≤ 260
 ulps), relationship `timeSinceSeen`. Random stream parts at frame 2 (census not run there).
 
-Random stream (census, small map): runs stay draw-identical for 2–22 s, then part. First
-parting frame per pair: 10, 11, 145, 145, 146, 160, 292, 292, 708 (of 640–19200). After the
-census owned every draw (no `unlogged` records), the parting draw is always
-`InvokeHandlerBase.DoTick`: a different number of `InvokeRandomized` jitter draws that frame.
-`det-invokes.txt` (frames 140–300): the two runs' due lists differ in order and in due times
-(e.g. `AutoTurret.ServerDo` 1464 at 4.3718 vs 4.3624 s). Normalizing the lists at the start
-frame did not help (§ Invoke normalization).
-
-Entity hash at frame 0 differs in every pair: 28 oil-rig `sirenlightorange`, 2
-`oil_rig_radiation`, 1 `alarmsound` (unsaved transforms/flags); saves at frame 0 are equal.
-
-## Results: one scripted bot
-
-`box-open` script, `FPS=32` cap, loopback auth (2 runs). The bot's packets land on wall-clock
-frames: first `in` packet at frame 57 vs 67 after start, 164 vs 158 packets. Random parts at
-frame 64 (the join). End: 955 / 1005 paired equal, 41 / 44 missing/extra, 292 differences —
-same order as the passive baseline. With a client, vanilla needs frame-stamped input (a driver
-that holds each packet until its frame), the way the lockstep replay feeds ours.
+Stage 1's Random-stream partings (first `InvokeHandlerBase.DoTick` jitter-draw count) and its one-bot
+run (packets on wall-clock frames; fixed by § Frame-locked input) are in git history; § Stage 2 found the cause.
 
 ## Time warp
 
@@ -182,7 +165,7 @@ than recorded): 0–1 frames.
   QueueAdd/QueueRemove, LateUpdate's ApplyRemoves/ApplyAdds/DoTick/RemoveExpired, the jitter
   `Random.Range(-random, random)` in list order. Gotcha: Mono sums `time + repeat - late % repeat`
   in double and rounds once (`reschedule`; f32 math missed 2 of 6 sentries at frame 1).
-- **Start list**: `start::TABLE` (class → randomized repeating invokes registered unconditionally
+- **Start list**: `start_list::TABLE` (class → randomized repeating invokes registered unconditionally
   at spawn/load), sorted by vanilla's key, due = Phase(type/method/place) × repeat. 45 entries,
   all dues bit-equal to vanilla's and in the same relative order (l3 frame 0).
 - **Census fill** (`+rsf.detfill <det run>`): before each draw the stream takes the state vanilla
@@ -313,6 +296,5 @@ replay statediff out/det/A/det-end.sav out/det/B/det-end.sav --allow <empty file
 replay randdiff out/det/A <ours randlog.jsonl>   # ours: +rsf.lockstep 0.03125 +rsf.randlog <path>
 #   [+rsf.detfill out/det/A] [+rsf.detinput out/det/B/det-input.bin]; A needs RSF_DET_INVOKES=0-<frames>
 ```
-Run batches under one `locked.sh vanilla` hold: each run re-queues otherwise. Per-frame and
-census/registration pair compares (`det.jsonl` fields, record-by-record) are still scratch
-scripts; T4 proper should fold them into `replay` (`replay detdiff`).
+Run batches under one `locked.sh vanilla` hold: each run re-queues otherwise. Per-frame and census/registration
+pair compares (`det.jsonl` fields) are still scratch scripts; T4 proper should fold them into `replay detdiff`.

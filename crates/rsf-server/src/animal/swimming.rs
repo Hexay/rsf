@@ -11,9 +11,17 @@ use crate::truth::Prefabs;
 const MIN_FLOOR_DIST: f32 = 0.2;
 const MIN_SURFACE_DIST: f32 = 0.2;
 
-/// `SwimmingNPC.destination` (unsaved). TODO: the swim tick that steers to it.
+/// `SwimmingNPC`'s unsaved swim state; `ServerSwim` is [`super::swim_tick`].
 #[derive(Component, Clone, Copy, Default)]
-pub struct Destination(pub Vec3);
+pub struct Swim {
+    pub destination: Vec3,
+    pub current_speed: f32,
+    /// `lastSwimTick` (a TimeSince): the `Time.time` it was zeroed.
+    pub last_swim_tick: f32,
+    pub cached_obstacle_normal: Vec3,
+    pub obstacle_avoidance_scale: f32,
+    pub time_since_last_obstacle_check: f32,
+}
 
 fn is_swimming(world: &World, e: Entity) -> bool {
     world.get::<Networkable>(e).is_some_and(|n| world.resource::<Prefabs>().get(n.prefab_id).is_some_and(|p| p.is("SwimmingNPC")))
@@ -33,13 +41,22 @@ pub fn server_init(world: &mut World, e: Entity) {
         }
         colliders::move_colliders(world, e);
     }
-    world.entity_mut(e).insert(Destination(clamped));
+    let now = crate::clocks::vanilla::time(world) as f32;
+    world.entity_mut(e).insert(Swim { destination: clamped, last_swim_tick: now, ..Swim::default() });
+}
+
+/// `WaterLevel.GetOverallWaterDepth(point, waves: false, volumes: false)` — what `CanSwimAt` tests.
+/// TODO: `WaterSystem.Collision` ignore volumes, as [`water_clamp`].
+pub(super) fn water_depth(world: &World, point: Vec3) -> f32 {
+    let surface = world.get_resource::<crate::world::layers::TerrainLayers>().map_or(0.0, |l| l.water_level(point.x, point.z));
+    let terrain = world.get_resource::<crate::world::WorldInfo>().map_or(0.0, |w| w.height.height(point.x, point.z));
+    crate::math::mathf::max(0.0, surface - terrain)
 }
 
 /// port: SwimmingNPC.WaterClamp — `WaterLevel.GetWaterAndTerrainSurface(waves: false, volumes:
 /// false)`; TODO: `WaterSystem.Collision` ignore volumes, SeaTurtle's `forceSurfaceAmount` convar (0).
 #[crate::probe::hit]
-fn water_clamp(world: &World, _this: Entity, point: Vec3) -> Vec3 {
+pub(super) fn water_clamp(world: &World, _this: Entity, point: Vec3) -> Vec3 {
     let surface = world.get_resource::<crate::world::layers::TerrainLayers>().map_or(0.0, |l| l.water_level(point.x, point.z));
     let terrain = world.get_resource::<crate::world::WorldInfo>().map_or(0.0, |w| w.height.height(point.x, point.z));
     let top = surface - MIN_SURFACE_DIST;
@@ -68,33 +85,40 @@ fn server_init_vector(world: &mut World, v: &crate::vector::Vector) -> Result<Op
 }
 
 fn read_destination(w: &World, e: Entity) -> Option<V> {
-    let d = is_swimming(w, e).then(|| w.get::<Destination>(e).copied().unwrap_or_default())?;
-    Some(V::Floats(vec![d.0.x, d.0.y, d.0.z]))
+    let d = swim(w, e)?.destination;
+    Some(V::Floats(vec![d.x, d.y, d.z]))
+}
+
+fn swim(w: &World, e: Entity) -> Option<Swim> {
+    is_swimming(w, e).then(|| w.get::<Swim>(e).copied().unwrap_or_default())
+}
+
+fn update_swim(w: &mut World, e: Entity, f: impl FnOnce(&mut Swim)) {
+    let mut s = w.get::<Swim>(e).copied().unwrap_or_default();
+    f(&mut s);
+    w.entity_mut(e).insert(s);
 }
 
 fn set_destination(w: &mut World, e: Entity, v: &crate::vector::Json) -> Result<(), String> {
     let p = <rsf_physics::Vec3 as crate::vector::FromValue>::from_value(v).ok_or_else(|| format!("can't decode {v}"))?;
-    w.entity_mut(e).insert(Destination(p.into()));
+    update_swim(w, e, |s| s.destination = p.into());
     Ok(())
 }
 
-fn read_position(w: &World, e: Entity) -> Option<V> {
-    let p = w.get::<Transform>(e).filter(|_| is_swimming(w, e))?.position;
-    Some(V::Floats(vec![p.x, p.y, p.z]))
+fn read_current_speed(w: &World, e: Entity) -> Option<V> {
+    Some(V::from(swim(w, e)?.current_speed))
 }
 
-fn set_position(w: &mut World, e: Entity, v: &crate::vector::Json) -> Result<(), String> {
-    let p = <rsf_physics::Vec3 as crate::vector::FromValue>::from_value(v).ok_or_else(|| format!("can't decode {v}"))?;
-    w.get_mut::<Transform>(e).ok_or("no Transform")?.position = p.into();
-    colliders::move_colliders(w, e);
+fn set_current_speed(w: &mut World, e: Entity, v: &crate::vector::Json) -> Result<(), String> {
+    let x = rsf_vectors::format::f32_of(v).ok_or_else(|| format!("can't decode {v}"))?;
+    update_swim(w, e, |s| s.current_speed = x);
     Ok(())
+}
+
+inventory::submit! {
+    crate::watch::Field { path: "currentSpeed", read: read_current_speed, set: Some(set_current_speed) }
 }
 
 inventory::submit! {
     crate::watch::Field { path: "destination", read: read_destination, set: Some(set_destination) }
-}
-
-// a pose key with a setter: the bench sets a mid-ServerInit pre's unclamped point after its restore
-inventory::submit! {
-    crate::watch::Field { path: "transform.position", read: read_position, set: Some(set_position) }
 }

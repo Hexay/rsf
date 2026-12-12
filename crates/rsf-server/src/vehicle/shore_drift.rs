@@ -16,20 +16,59 @@ use crate::physics::Physics;
 use crate::truth::Prefabs;
 
 pub const CHECK: &str = "BaseBoat.CheckDriftToShore";
-/// `boat.seconds_until_shore_drift`, `boat.seconds_between_shore_drift`, `boat.drift_speed`.
-const SECONDS_UNTIL: f32 = 7200.0;
-const SECONDS_BETWEEN: f32 = 120.0;
-const DRIFT_SPEED: f32 = 1.0;
 const TRACE_MASK: i32 = 1_235_583_233;
+
+/// `BaseBoat.secondsUntilShoreDrift` / `secondsBetweenShoreDrift`: private statics the
+/// `baseboat.seconds_*_shore_drift` commands set.
+#[derive(Resource, Debug, Clone, Copy)]
+pub struct DriftSeconds {
+    pub until: i32,
+    pub between: i32,
+}
+
+impl Default for DriftSeconds {
+    fn default() -> Self {
+        Self { until: 7200, between: 120 }
+    }
+}
+
+fn seconds(world: &World) -> DriftSeconds {
+    world.get_resource::<DriftSeconds>().copied().unwrap_or_default()
+}
+
+fn set_seconds(world: &mut World, v: &serde_json::Value, f: fn(&mut DriftSeconds, i32)) -> Result<(), String> {
+    let n = v.as_i64().and_then(|n| i32::try_from(n).ok()).ok_or_else(|| format!("not an int: {v}"))?;
+    let mut s = seconds(world);
+    f(&mut s, n);
+    world.insert_resource(s);
+    Ok(())
+}
+
+crate::probe::inventory::submit! {
+    crate::watch::Static {
+        path: "BaseBoat.secondsUntilShoreDrift",
+        read: |w| crate::probe::V::Int(seconds(w).until.into()),
+        set: Some(|w, v| set_seconds(w, v, |s, n| s.until = n)),
+    }
+}
+
+crate::probe::inventory::submit! {
+    crate::watch::Static {
+        path: "BaseBoat.secondsBetweenShoreDrift",
+        read: |w| crate::probe::V::Int(seconds(w).between.into()),
+        set: Some(|w, v| set_seconds(w, v, |s, n| s.between = n)),
+    }
+}
 
 /// Truth's `shore.<size>.<seed>.bin` of the loaded world.
 #[derive(Resource, Debug)]
 pub struct ShoreMap(pub Shore);
 
-/// `shoreDriftTimer` as the invoke clock's time it last read 0.
-#[derive(Component, Debug, Clone, Copy)]
-pub struct ShoreDrift {
-    zero: f32,
+/// Sets `shoreDriftTimer` to read 0 at `zero` (the invoke clock's time): `Vehicle::shore_drift_zero`.
+fn set_zero(world: &mut World, e: Entity, zero: f32) {
+    if let Some(mut v) = world.get_mut::<super::Vehicle>(e) {
+        v.shore_drift_zero = zero;
+    }
 }
 
 /// Loads the world's shore map from the truth dir; without one boats never drift.
@@ -41,29 +80,42 @@ pub fn load(world: &mut World) {
         Ok(s) => {
             world.insert_resource(ShoreMap(s));
         }
-        Err(e) => tracing::info!("shore map: {e} (boats do not drift to shore)"),
+        Err(e) => tracing::warn!("shore map: {e} (boats do not drift to shore; spawn populations skip MaxDistanceFromWater)"),
     }
 }
 
-/// port: BaseBoat.ServerInit's fresh-boat drift invoke: `shoreDriftTimer = 0`,
-/// `InvokeRandomized(CheckDriftToShore, 7200, 120, 12)` (a loaded boat's: lockstep's start table).
+/// port: BaseBoat.ServerInit's drift timer: a fresh boat's `shoreDriftTimer = 0` and
+/// `InvokeRandomized(CheckDriftToShore, 7200, 120, 12)`; under `isLoadingSave`, `BaseBoat.Load`'s
+/// saved `shoreDriftTimerValue` as of now (its invoke: lockstep's start table).
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
-    let zero = crate::determinism::start::time(world);
-    world.entity_mut(e).insert(ShoreDrift { zero });
-    invoke_randomized(world, e, CHECK, SECONDS_UNTIL, SECONDS_BETWEEN, SECONDS_BETWEEN * 0.1);
+    let now = crate::determinism::start::time(world);
+    if world.contains_resource::<crate::stability::LoadingSave>() {
+        let saved = world.get::<Restored>(e).and_then(|r| r.0.base_boat.as_ref()).map_or(0.0, |b| b.shore_drift_timer_value);
+        set_zero(world, e, now - saved);
+        return;
+    }
+    set_zero(world, e, now);
+    let s = seconds(world);
+    invoke_randomized(world, e, CHECK, s.until as f32, s.between as f32, s.between as f32 * 0.1);
 }
 
 fn timer(world: &World, e: Entity, now: f32) -> f32 {
-    match world.get::<ShoreDrift>(e) {
-        Some(d) => now - d.zero,
-        // BaseBoat.Load: the saved `shoreDriftTimerValue` at time 0
-        None => now + world.get::<Restored>(e).and_then(|r| r.0.base_boat.as_ref()).map_or(0.0, |b| b.shore_drift_timer_value),
+    world.get::<super::Vehicle>(e).map_or(0.0, |v| now - v.shore_drift_zero)
+}
+
+/// port: BaseBoat.Save — `baseBoat.shoreDriftTimerValue = shoreDriftTimer.PassedSince(cachedTime.Time)`.
+/// Runs after `persist::clocks::advance` (which moves a record's), as `save_balloon`.
+#[crate::probe::hit]
+pub fn save(world: &World, e: Entity, time: f32, msg: &mut rsf_proto::generated::protobuf::Entity) {
+    if !super::prefab(world, e).is_some_and(|i| i.is("BaseBoat")) {
+        return;
     }
+    msg.base_boat.get_or_insert_with(Default::default).shore_drift_timer_value = timer(world, e, time);
 }
 
 fn reset_timer(world: &mut World, e: Entity, now: f32) {
-    world.entity_mut(e).insert(ShoreDrift { zero: now });
+    set_zero(world, e, now);
 }
 
 /// port: BaseEntity.WaterFactor — `WaterLevel.Factor(WorldSpaceBounds().ToBounds())` over the
@@ -78,7 +130,7 @@ pub(crate) fn water_factor(world: &World, e: Entity) -> f32 {
     if min > ocean || max < terrain - 1.0 { 0.0 } else { crate::math::mathf::inverse_lerp(min, max, ocean) }
 }
 
-/// port: BaseNetworkable.HasConnections(position) — a subscriber on the small-range group there.
+/// port: BaseNetworkable.HasConnections(Vector3) — a subscriber on the small-range group there.
 #[crate::probe::hit]
 fn has_connections(world: &World, p: PVec3) -> bool {
     let terrain = world.get_resource::<crate::world::WorldInfo>().map_or(0.0, |w| w.height.height(p.x, p.z));
@@ -89,7 +141,7 @@ fn has_connections(world: &World, p: PVec3) -> bool {
 
 /// Why the check stopped, as vanilla's `lastDriftCheckStatus`; `None` = it drifted.
 fn blocked(world: &mut World, e: Entity, now: f32) -> Option<&'static str> {
-    if timer(world, e, now) < SECONDS_UNTIL - 1.0 {
+    if timer(world, e, now) < seconds(world).until as f32 - 1.0 {
         return Some("Was too soon");
     }
     let reset = if flags::has(world, e, flags::ON) {
@@ -113,39 +165,56 @@ fn blocked(world: &mut World, e: Entity, now: f32) -> Option<&'static str> {
     reset
 }
 
-/// port: BaseBoat.CheckDriftToShore (`do_shore_drift` on; `DriftDelayed` and the kinematic
-/// check are PlayerBoat's and Tugboat's, neither run here).
+/// `BaseBoat.lastDriftCheckStatus` (only `GetDriftStatus` reads it): "Never checked" until a check sets one.
+fn drift_status(world: &World, e: Entity) -> Option<String> {
+    let v = world.get::<super::Vehicle>(e).filter(|_| super::prefab(world, e).is_some_and(|i| i.is("BaseBoat")))?;
+    Some(v.drift_status.clone().unwrap_or_else(|| "Never checked".to_owned()))
+}
+
+fn set_drift_status(world: &mut World, e: Entity, s: String) -> Result<(), String> {
+    world.get_mut::<super::Vehicle>(e).ok_or("no Vehicle")?.drift_status = Some(s);
+    Ok(())
+}
+
+/// port: BaseBoat.CheckDriftToShore (`DriftDelayed` is PlayerBoat's, the kinematic check
+/// PlayerBoat's and Tugboat's: neither runs here).
 #[crate::probe::hit]
 pub fn check_drift_to_shore(world: &mut World, e: Entity) {
+    if !crate::conn::convars::flag(world, "baseboat.do_shore_drift", true) {
+        return;
+    }
     let now = crate::determinism::start::time(world);
-    let status = blocked(world, e, now).or_else(|| {
-        let p = position(world, e)?;
-        if has_connections(world, p) {
-            return Some("Players were nearby");
-        }
-        drift(world, e, p, now)
-    });
+    let status = match blocked(world, e, now) {
+        Some(s) => Some(s.to_owned()),
+        None => match position(world, e) {
+            None => None,
+            Some(p) if has_connections(world, p) => Some("Players were nearby".to_owned()),
+            Some(p) => drift(world, e, p, now),
+        },
+    };
     if let Some(s) = status {
         tracing::trace!(target: "rsf_server::validate", "boat {:?} shore drift: {s}", world.get::<Networkable>(e).map(|n| n.id.0));
+        let _ = set_drift_status(world, e, s);
     }
 }
 
-fn drift(world: &mut World, e: Entity, pos: PVec3, now: f32) -> Option<&'static str> {
+/// The drift's status; `None` inside the deep sea (vanilla returns before setting one).
+fn drift(world: &mut World, e: Entity, pos: PVec3, now: f32) -> Option<String> {
     let map = &world.resource::<ShoreMap>().0;
     let p = [pos.x, pos.y, pos.z];
     if map.in_deep_sea(p) {
-        return Some("Inside deep sea");
+        return None;
     }
     let (dir, dist) = map.coarse_vector(p);
     let net = world.get::<Networkable>(e)?;
     let id = net.id.0;
     let b = world.resource::<Prefabs>().get(net.prefab_id)?.bounds?;
     let radius = b.extents.x.max(b.extents.y.max(b.extents.z)) + 2.0;
-    let travel = DRIFT_SPEED * SECONDS_BETWEEN;
+    let travel = crate::conn::convars::float(world, "baseboat.drift_speed", 1.0) * seconds(world).between as f32;
     let near = 2.0 * radius;
     if dist < near {
         reset_timer(world, e, now);
-        return Some("Was near shore already");
+        return Some("Was near shore already".to_owned());
     }
     let dir = v3(dir[0], dir[1], dir[2]);
     let base = pos + b.center;
@@ -159,7 +228,8 @@ fn drift(world: &mut World, e: Entity, pos: PVec3, now: f32) -> Option<&'static 
             continue;
         }
         if h.distance <= near {
-            return Some("Was blocked");
+            // TODO(exact): "Was blocked by {parent name}:{collider name} at {position}": ours' hits carry no transform names
+            return Some("Was blocked".to_owned());
         }
         target = h.point - dir * near;
         target.y = pos.y + b.center.y;
@@ -173,5 +243,23 @@ fn drift(world: &mut World, e: Entity, pos: PVec3, now: f32) -> Option<&'static 
     crate::entity::network::try_schedule_group_update(&mut world.entity_mut(e), now);
     crate::entity::network::send_network_update_position(world, e);
     tracing::debug!(target: "rsf_server::validate", "boat {id} drifted to shore: {pos:?} -> {to:?}");
-    None
+    // TODO(exact): `{0:F0}` rounds a midpoint away from zero, Rust's `{:.0}` to even
+    Some(format!("Drifted {:.0}m", crate::math::unity::distance_v(pos, to)))
+}
+
+crate::probe::inventory::submit! {
+    crate::watch::Field {
+        path: "lastDriftCheckStatus",
+        read: |w, e| drift_status(w, e).map(crate::probe::V::Str),
+        set: Some(|w, e, v| set_drift_status(w, e, v.as_str().ok_or_else(|| format!("not a string: {v}"))?.to_owned())),
+    }
+}
+
+crate::probe::inventory::submit! {
+    // only PlayerBoat's anchor sets it (SetDriftDelayAmount); 0 on every boat ours runs
+    crate::watch::Field {
+        path: "driftDelayedUntil",
+        read: |w, e| super::prefab(w, e).filter(|i| i.is("BaseBoat") && !i.is("PlayerBoat")).map(|_| crate::probe::V::F32(0.0)),
+        set: None,
+    }
 }

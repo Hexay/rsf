@@ -101,7 +101,7 @@ pub(crate) fn collectible_pickup_unrouted(world: &mut World, player: Entity, e: 
     let mut items: Vec<HookItem> = c
         .items
         .iter()
-        .map(|(name, amount, _tutorial)| HookItem { item_id: defs.by_name(name).map_or(0, |d| d.itemid), amount: *amount as i32, skin: 0 })
+        .map(|(name, amount, _tutorial)| HookItem { item_id: defs.by_name(name).map_or(0, |d| d.itemid), amount: crate::math::cast::f32_i32(*amount), skin: 0 })
         .collect();
     if crate::plugins::hooks::collectible_pickup(world, e, player, eat, &mut items) {
         return;
@@ -172,7 +172,7 @@ fn distribute_items(world: &mut World, player: Entity, e: Entity) {
 /// entity removed (`Item.RemoveFromWorld`), the player's `pickup_item` gesture.
 #[crate::probe::hit]
 fn world_item_pickup(world: &mut World, player: Entity, e: Entity) {
-    let Some(WorldItem(item)) = world.get::<WorldItem>(e).cloned() else {
+    let Some(WorldItem(item, _)) = world.get::<WorldItem>(e).cloned() else {
         return;
     };
     let hooked = rsf_plugins::HookItem { item_id: item.itemid, amount: item.amount, skin: item.skin };
@@ -182,6 +182,6 @@ fn world_item_pickup(world: &mut World, player: Entity, e: Entity) {
     let sound = world.resource::<StringPool>().get("PickupSound");
     rpc_to_group(world, e, sound, Vec::new());
     kill::kill(world, e);
-    give_item(world, player, item, GiveReason::PickedUp);
+    crate::gather::give::give_world_item(world, player, item);
     signal_broadcast(world, player, SIGNAL_GESTURE, "pickup_item", 0);
 }

@@ -1,0 +1,14 @@
+# Hand-written (as fridge.toml's load part): BaseOven.PostServerLoad from a disk load. Capture
+# data/scenarios/ovens-load.txt (FRAMES=64, SAVE= ovens.txt's det-end.sav as
+# proceduralmap.1000.12345.289.sav beside a copy of the m2 .map) into data/vectors/server/ovens-load.
+# PROBES.md § Vectors.
+
+[[probe]]
+fn = "BaseOven.PostServerLoad"
+save = true
+clock = true
+ret = true
+state = ["transform.rotation"]
+graph = ["children", "spawnedIo"]
+invokes = true
+cap = 200

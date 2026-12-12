@@ -113,7 +113,7 @@ pub fn seat_clip_throws(world: &World, this: Entity, mountable: Entity) -> bool 
 
 fn clipping(world: &World, this: Entity, mountable: Entity) -> bool {
     let (Some(c), Some(m)) = (clip(world, this), clip(world, mountable)) else { return false };
-    let eye_local = prefab(world, mountable).and_then(|i| i.components.mount.as_ref()).and_then(|m| m.eye);
+    let eye_local = prefab(world, mountable).and_then(|i| i.components.mount.as_ref()).and_then(|m| m.eye.map(|e| e.0));
     let (true, Some(eye_local), Some(phys)) = (c.checks, eye_local, world.get_resource::<Physics>()) else {
         return false;
     };
@@ -124,14 +124,9 @@ fn clipping(world: &World, this: Entity, mountable: Entity) -> bool {
     let start = eye - dir * (radius - 0.2);
     let end = seat + dir * (radius + 0.05);
     let mask = clip_check_mask(world, this, &c);
-    let game = phys.game();
     let is_vehicle = prefab(world, this).is_some_and(|i| i.is("BaseVehicle"));
     if !(is_vehicle && c.vehicle_clipping) {
-        return if c.head_only {
-            game.check_sphere(start, radius, mask)
-        } else {
-            game.check_capsule(start, end, radius, mask, None)
-        };
+        return seat_clipping_at(phys, c.head_only, start, radius, mask, seat, dir);
     }
     // port: BaseVehicle.IsSeatClipping — any collider but the vehicle's and the seat's own.
     if mountable == this {
@@ -145,7 +140,17 @@ fn clipping(world: &World, this: Entity, mountable: Entity) -> bool {
         rsf_physics::Volume::Capsule { a: start, b: end, radius }
     };
     let mut hits = Vec::new();
-    let filter = rsf_physics::QueryFilter::mask(game.handle_ignore_collision(start, mask));
+    let filter = rsf_physics::QueryFilter::mask(phys.game().handle_ignore_collision(start, mask));
     phys.world.overlap(&volume, &filter, &mut hits);
     hits.into_iter().any(|h| phys.world.describe(h).is_none_or(|(_, owner)| owner != own && owner != seat_id))
+}
+
+/// port: BaseMountable.IsSeatClipping(BaseMountable,Vector3,Single,Int32,Vector3,Vector3) — a sphere at
+/// `start` (HeadOnly), else a capsule from `start` to 0.05 past the radius beyond the seat.
+#[crate::probe::hit]
+pub fn seat_clipping_at(phys: &Physics, head_only: bool, start: rsf_physics::Vec3, radius: f32, mask: i32, seat: rsf_physics::Vec3, dir: rsf_physics::Vec3) -> bool {
+    if head_only {
+        return phys.game().check_sphere(start, radius, mask);
+    }
+    phys.game().check_capsule(start, seat + dir * (radius + 0.05), radius, mask, None)
 }

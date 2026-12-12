@@ -20,9 +20,32 @@ use crate::truth::Prefabs;
 
 pub const GENERIC_WORLD_PREFAB: &str = "assets/prefabs/misc/burlap sack/generic_world.prefab";
 
-/// `WorldItem.item`.
+/// `WorldItem.item`, and whether its `Item.worldEnt` is set: [`WorldItem::created`] leaves it unset
+/// until [`set_world_entity`].
 #[derive(Component, Debug, Clone)]
-pub struct WorldItem(pub Item);
+pub struct WorldItem(pub Item, pub bool);
+
+impl WorldItem {
+    pub fn new(item: Item) -> Self {
+        Self(item, true)
+    }
+
+    /// Item.CreateWorldObject's: InitializeItem's `SetWorldEntity(this)` runs before Spawn, while
+    /// the entity isn't valid, so it clears `worldEnt`.
+    pub fn created(item: Item) -> Self {
+        Self(item, false)
+    }
+}
+
+/// port: Item.SetWorldEntity — CreateWorldObject's, after Spawn (whose snapshot went without
+/// `worldEntity`); its MarkDirty → WorldItem.OnItemDirty's InvalidateNetworkCache.
+#[crate::probe::hit]
+pub fn set_world_entity(world: &mut World, e: Entity) {
+    if let Some(mut w) = world.get_mut::<WorldItem>(e) {
+        w.1 = true;
+    }
+    super::net_cache::invalidate(world, e);
+}
 
 /// `Item.Drop` at rest: falls from `pos` (`item_physics`).
 pub fn drop(world: &mut World, item: Item, pos: Vec3) -> Option<Entity> {
@@ -99,11 +122,13 @@ pub fn drop_turned(
         position: pos,
         rotation: stored.map_or(Vec3::ZERO, |s| s.euler),
     };
-    let e = world.spawn((net, tf, WorldItem(item.clone()))).id();
+    let e = world.spawn((net, tf, WorldItem::created(item.clone()))).id();
     if let Some(s) = stored {
         world.entity_mut(e).insert(s);
     }
     world.resource_mut::<NetIndex>().0.insert(id, e);
+    // WorldItem.InitializeItem's NpcFoodManager.Add, before Spawn
+    crate::animal::brain::food::server_init(world, e);
     let group = super::regroup::grid_group(world, e);
     switch_group(world, e, group);
     // SetWorldEntity → OnMovedToWorld.
@@ -111,6 +136,7 @@ pub fn drop_turned(
     crate::persist::held_saving::restore(world, &item);
     // Spawn's SendNetworkUpdateImmediate; the group enter's queued update follows.
     super::network::send_network_update_immediate(world, e);
+    set_world_entity(world, e);
     // WorldItem.InitializeItem → OnItemDirty → DoItemNetworking.
     super::invoke_lockstep::send_item_update(world, e);
     start_despawn(world, e);
@@ -144,8 +170,8 @@ const SETTLE_TRACE: f32 = 4.0;
 
 /// port: DroppedItem.SettleOnGround — a ray from 0.5 m above down `0.5 + traceDistance`
 /// (`item_physics::MASK`); on a hit the pivot goes the collider's bounds-bottom depth above it
-/// (ours: the stand-in sphere's radius), the body stops (`BecomeInactive`: kinematic, so no
-/// position ticks) and `SendSettledPosition` sends the pose. No hit: it keeps falling.
+/// (ours: the stand-in sphere's bottom, `world_model::item_sphere`), the body stops (`BecomeInactive`: kinematic, so no
+/// position ticks) and `SendSettledPosition` sends the pose. No collider or no hit: it keeps falling.
 #[crate::probe::hit]
 fn settle_on_ground(world: &mut World, e: Entity, rest: Option<Vec3>) -> bool {
     let Some(from) = world.get::<Transform>(e).map(|t| t.position) else {
@@ -157,11 +183,19 @@ fn settle_on_ground(world: &mut World, e: Entity, rest: Option<Vec3>) -> bool {
     let Some(hit) = game.trace(origin, down, 0.0, 0.5 + SETTLE_TRACE, crate::item_physics::MASK, None) else {
         return false;
     };
-    let at = rest.unwrap_or_else(|| Vec3::new(hit.point.x, hit.point.y + crate::item_physics::ITEM_RADIUS, hit.point.z));
+    let depth = match world.get::<WorldItem>(e) {
+        Some(w) => crate::item_physics::world_model::item_sphere(world, w.0.itemid, w.0.amount).map(|(radius, offset)| radius - offset),
+        None => Some(crate::item_physics::ITEM_RADIUS),
+    };
+    let Some(depth) = depth else {
+        return false;
+    };
+    let at = rest.unwrap_or_else(|| Vec3::new(hit.point.x, hit.point.y + depth, hit.point.z));
     if let Some(mut tf) = world.get_mut::<Transform>(e) {
         tf.position = at;
     }
     world.entity_mut(e).remove::<(crate::item_physics::ItemBody, crate::item_physics::net_position::PositionTick)>();
+    super::net_cache::invalidate(world, e);
     let stamp = world.get_resource::<crate::item_physics::PhysicsClock>().map_or(0.0, |c| c.0);
     super::network::send_position_at(world, e, stamp);
     true
@@ -189,7 +223,7 @@ pub fn spawn_pickup(world: &mut World, e: Entity) {
     };
     item.skin = f.skin;
     // Spawn's snapshot went out itemless; vanilla's next network tick carries one with the item.
-    world.entity_mut(e).insert((WorldItem(item), super::NetworkDirty));
+    world.entity_mut(e).insert((WorldItem::new(item), super::NetworkDirty));
     // At startup the update can reach no one; our first frames run only once a player joins
     // (lockstep's run from its start frame, with the invoke in its list).
     if super::invoke_lockstep::on_handler(world) || world.query::<&super::player::Player>().iter(world).any(|p| p.owner.is_some()) {
@@ -197,10 +231,13 @@ pub fn spawn_pickup(world: &mut World, e: Entity) {
     }
 }
 
-/// `Item.Save` of a world item: `worldEntity` is its WorldItem (`Item.SetWorldEntity`).
+/// `Item.Save` of a world item: `worldEntity` is its WorldItem once `Item.SetWorldEntity` set it.
 fn saved(world: &World, e: Entity) -> Option<rsf_proto::generated::protobuf::Item> {
-    let mut item = save_item(&world.get::<WorldItem>(e)?.0);
-    item.world_entity = NetworkableId(world.get::<Networkable>(e)?.id.0);
+    let w = world.get::<WorldItem>(e)?;
+    let mut item = save_item(&w.0);
+    if w.1 {
+        item.world_entity = NetworkableId(world.get::<Networkable>(e)?.id.0);
+    }
     Some(item)
 }
 
@@ -217,9 +254,18 @@ pub fn send_item_update(world: &mut World, e: Entity) {
     rpc_to_group(world, e, name, msg.to_bytes().unwrap_or_default());
 }
 
+/// Every entity's save passes here; only a `WorldItem` reaches the tagged [`save`].
+pub fn save_world_item(world: &World, e: Entity, msg: &mut ProtoEntity) {
+    if world.get::<WorldItem>(e).is_some() {
+        save(world, e, msg);
+    } else {
+        msg.world_item = None;
+    }
+}
+
 /// port: WorldItem.Save — `worldItem.item`.
 #[crate::probe::hit]
-pub fn save_world_item(world: &World, e: Entity, msg: &mut ProtoEntity) {
+fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
     msg.world_item = saved(world, e).map(|item| {
         Box::new(ProtoWorldItem {
             item: Some(Box::new(item)),

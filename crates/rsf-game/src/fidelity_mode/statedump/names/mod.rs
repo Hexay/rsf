@@ -37,7 +37,7 @@ const CLOUD_VECTORS: &[&str] = &[
 /// SetComputeInt parameters.
 const CLOUD_INTS: &[&str] = &["_StepCount", "_StepCountLow", "_RenderType", "_SizeDivisor", "_NumRadialLayers"];
 
-/// Cloud values VolumeClouds sets as shader globals (research/il2cpp/clouds.md § Per-frame
+/// Cloud values VolumeClouds sets as shader globals (docs/archive/il2cpp/clouds.md § Per-frame
 /// globals, shadow pass); the rest are compute parameters of our kernels.
 const CLOUD_GLOBALS: &[&str] = &[
     "_VolumeCloudsGroundRadius", "_VolumeCloudsSunColorScale", "_VolumeCloudsMoonColorScale",
@@ -67,7 +67,7 @@ fn typed(name: &str, v: [f32; 4], src: Source) -> Entry {
         Source::Clouds => !(CLOUD_VECTORS.contains(&name) || name.contains("ParamsA")),
     };
     if src == Source::Clouds && CLOUD_INTS.contains(&name) {
-        Entry::int(v[0] as i64)
+        Entry::int(v[0] as i64) // as-ok: render
     } else if float {
         Entry::float(v[0])
     } else {

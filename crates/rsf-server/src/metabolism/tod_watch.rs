@@ -1,4 +1,4 @@
-//! The sky clock as `watch` statics under vanilla's paths (docs/net/REPLAY.md § Watch).
+//! The sky clock as `watch` statics under vanilla's paths (docs/net/replay/STATEDIFF.md § Watch).
 
 use crate::probe::V;
 use crate::watch::Static;

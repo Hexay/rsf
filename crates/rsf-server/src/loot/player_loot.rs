@@ -1,0 +1,99 @@
+//! `PlayerLoot.containers` and the helpers over `panel::Looting`.
+
+use bevy_ecs::prelude::*;
+
+use super::panel::Looting;
+use crate::entity::Networkable;
+use crate::entity::player_missions::{MissionEventPayload, process_mission_event};
+use crate::item::ItemContainer;
+
+/// `BaseMission.MissionEventType.OPEN_STORAGE`.
+const OPEN_STORAGE: i32 = 16;
+
+/// An entry of `PlayerLoot.containers`: where that `ItemContainer` lives here.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LootRef {
+    /// The entity's `LootInventory` (`StorageContainer.inventory` and kin).
+    Inventory(Entity),
+    /// A player's `PlayerInventory.containers[i]` (`RPC_LootPlayer`).
+    Player(Entity, usize),
+    /// `PlayerCorpse.containers[i]`.
+    Corpse(Entity, usize),
+    /// A horse's storage (`true`) or equipment.
+    Horse(Entity, bool),
+}
+
+impl LootRef {
+    /// `ItemContainer.entityOwner`: a player's own containers have none.
+    fn entity_owner(self) -> Option<Entity> {
+        match self {
+            LootRef::Player(..) => None,
+            LootRef::Inventory(e) | LootRef::Corpse(e, _) | LootRef::Horse(e, _) => Some(e),
+        }
+    }
+}
+
+/// The container `c` names; `None` once its holder is gone.
+pub fn container(world: &World, c: LootRef) -> Option<&ItemContainer> {
+    match c {
+        LootRef::Inventory(e) => world.get::<super::LootInventory>(e).map(|i| &i.0),
+        LootRef::Player(e, i) => world
+            .get::<crate::entity::inventory::PlayerInventory>(e)
+            .filter(|_| world.get::<crate::entity::player::Player>(e).is_some())
+            .map(|inv| &inv.containers.0[i]),
+        LootRef::Corpse(e, i) => world.get::<crate::combat::corpse::PlayerCorpse>(e).map(|c| &c.containers[i]),
+        LootRef::Horse(e, storage) => world
+            .get::<crate::vehicle::horse_inventory::HorseInventories>(e)
+            .map(|inv| if storage { &inv.0 } else { &inv.1 }),
+    }
+}
+
+/// port: PlayerLoot.AddContainer — into `containers` (its `onDirty` → `MarkDirty` is
+/// `panel::loot_tick`'s scan), then `OPEN_STORAGE` for a container an entity owns.
+#[crate::probe::hit]
+pub fn add_container(world: &mut World, player: Entity, c: LootRef) {
+    if container(world, c).is_none() {
+        return;
+    }
+    let Some(mut l) = world.get_mut::<Looting>(player) else { return };
+    l.containers.push(c);
+    let Some(owner) = c.entity_owner() else { return };
+    let payload = MissionEventPayload {
+        uint_identifier: world.get::<Networkable>(owner).map_or(0, |n| n.prefab_id),
+        network_identifier: world.get::<Networkable>(owner).map_or(0, |n| n.id.0),
+        // TODO(exact): `transform.position` is the world position; this is the local one.
+        world_position: crate::entity::bounds::position(world, owner).unwrap_or_default(),
+        ..Default::default()
+    };
+    process_mission_event(world, player, OPEN_STORAGE, &payload, 0.0);
+}
+
+/// port: PlayerLoot.IsLooting() — `containers.Count > 0`.
+#[crate::probe::hit]
+pub fn is_looting(world: &World, player: Entity) -> bool {
+    world.get::<Looting>(player).is_some_and(|l| !l.containers.is_empty())
+}
+
+/// port: PlayerLoot.SendImmediate — cancel the debounced update and send now.
+#[crate::probe::hit]
+pub fn send_immediate(world: &mut World, player: Entity) {
+    if let Some(mut l) = world.get_mut::<Looting>(player)
+        && l.send_at.is_some()
+    {
+        l.send_at = None;
+    }
+    super::panel::send_update(world, player);
+}
+
+/// port: PlayerLoot.FindItem — the first valid item with `uid` in the looted containers.
+#[crate::probe::hit]
+pub fn find_item(world: &World, player: Entity, uid: u64) -> Option<&crate::item::Item> {
+    // TODO(exact): `Check()` first; ours runs it for every looter in `panel::loot_tick`.
+    // TODO(exact): needs ItemContainer.FindItemByUID (nested contents) / Item.IsValid.
+    world
+        .get::<Looting>(player)?
+        .containers
+        .iter()
+        .filter_map(|&c| container(world, c))
+        .find_map(|c| c.items.iter().find(|i| i.uid == uid))
+}

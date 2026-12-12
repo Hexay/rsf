@@ -21,7 +21,6 @@ pins for the classes it covers — docs/server/AI.md § Server.
 | Unseen animal-on-animal bites (no client, no `HitInfo.Init` probe; e.g. an unbrained panther on a rabbit): victim's `SenseComponent.Hurt` draw + the attacker's last `gen2_state` attack on it ≤ 3 s before, species bite | pinned: tools/replay `rand_bites.rs` |
 | Eating a corpse: `State_EatFood` → `baseCorpse.Hurt(2.5f)` (Generic, no attacker) | `animal::bite::eat` (when: pinned) |
 | Corpse rigidbody: `SetupRigidBody`'s launch draws, the `corpses.json` box, position ticks at 0.1 s | `item_physics::settle` (sphere of the box's middle half extent; PhysX box with `+rsf.physx 1`; a replay pins vanilla's poses, `item_tracks`) |
-| Alert flag: `NPCNetworking.Tick` (after the FSM tick in `TickFSMWorkQueue.RunJob`): `Reserved6` (`FLAG_IS_ALERT`, the client's `prowlWeight`) = `Senses.FindTarget`, set + `SendNetworkUpdate` only while its group has subscribers | `animal::alert` for BasicAnimalFsm brains (critters taken to lack the component: no prefab component list in the truth dump); puppets: pinned (`Step.alert`). Not ported: the look-direction / swim-depth trigger and `npcTargetState` in the snapshot |
 | Movement, animations, bite timing | pinned: `animal::puppet` |
 
 Not ported here (see AI.md for the brain): mounting; without a brain the death clip (FSM data not
@@ -43,8 +42,7 @@ across action windows).
 - `pins[]` per animal uid (`assets/rust.ai/agents/*`, corpses excluded):
   - `start`: its pose and group at FinishLoading if a viewer saw it then, else it hides;
   - `track`: every later pose — an `Entities` snapshot (with its group: the animal switches to
-    it, `SendNetworkUpdate`; and its `alert` = the snapshot's `Reserved6`, set before the send) or
-    an `EntityPosition` (`SendNetworkUpdate_Position`);
+    it, `SendNetworkUpdate`) or an `EntityPosition` (`SendNetworkUpdate_Position`);
   - `leaves`: vanilla `EntityDestroy`s of it (its group switch away from the viewer) → it hides;
   - `rpcs`: its `CL_*` animation RPCs, re-sent to its group.
   Hidden = `limitNetworking` in Limbo (no viewer); the next pose brings it back into a group.
@@ -57,7 +55,9 @@ across action windows).
   immortal (`global.god`) player's `Hurt` returns before `DirectionalDamage`, but `OnAttacked`
   still sends `TakeDamageHit` and a flinch: a lone `TakeDamageHit` (no `UpdateMetabolism` in
   its frame either: cold damage sends both, hunt-13 s31) ≤ 1 s after an animal's
-  `CL_PlayMontage*` is that animal's bite (damage: the species' bite seen elsewhere, else
+  `CL_PlayMontage*` is that animal's bite, unless a wolf stands within 6 m of the player's last
+  tick (Wolf2's `State_Attack` plays no montage: `animals::immortal_biter`)
+  (damage: the species' bite seen elsewhere, else
   `State_AnimalBite.Damage`'s default 20 — immaterial to an immortal target); on
   another animal a `Client_SetJustAttacked` no client attack on it explains (≤ 1 s), attacker = the
   nearest other animal (≤ 4 m), damage = the species' `State_AnimalBite.Damage` (bear 35, wolf2
@@ -88,6 +88,10 @@ across action windows).
   `IsNavmeshReady` false until its recorded next state (`restore.rs` `nav_ready`; none recorded:
   never): vanilla's async navmesh build finishes mid-window (ai5-roam's critters at tt 20.87,
   window t 4.7), which no save holds.
+- A save-loaded livestock's agent keeps the owner at its saved pose (`Agent::loaded`):
+  `SaveRestore.Load` spawns before the navmesh loads, and `RebindAgentsAfterNavmeshSwap` samples
+  only the nav position, so the first sync waits for a move (livestock-firstsnap-r4's sheep 12677:
+  saved y 12.780249, ours' sampled 12.793173 was an extra send).
 - `eggs[]` (`tools/replay/src/eggs.rs` → `animal::chicken`): `Chicken.CheckEggDrop`
   (`InvokeRandomized(30, 30, 15)`, `Random.Range(0, 100) > 50`, a connection within 100 m) lays
   `{t, itemid, pos, rest}`: a fresh `generic_world` whose first position comes in its spawn's
@@ -114,6 +118,7 @@ docs/net/TAP.md); seen animals stay with `animal::puppet` (§ Pins).
 | Part | Status |
 |------|--------|
 | Wander/graze/rest/breed decisions, movement, rotation | **pinned**: `herd_state` (each FSM state entry with the pose then) steps the animal there (`herd::enter_state`; a puppet takes the pose unsent: its last snapshot can be older); the navmesh walk between is not ported |
+| Attacks on animals: `State_ShovingAttack` (Kick, KickBehind) / `State_AttackWithTracking` (Headbutt) `DoDamage`, invoked `Delay`/`damageDelay` + 0.1 s after the entry, cancelled by the next | ported (`livestock::kick`; truth gen2.json fields): ours' port decides hit or miss; **pinned** input `herd_blow` (the senses' target; a puppet victim's server pose, its track being the client's; captures before fix-gen2fsm5 have none and land no blow); a player target is a pinned bite (§ Pins). Assumptions: pins.toml `clock_ticks.herd_blow` |
 | Pose in the save: vanilla's save cache, rebuilt at a save only after a `SendNetworkUpdate` (else the loaded pose) | **pinned**: `herd_pose` (each `GetSaveCache` build's pose; captures from 2026-11-08 on) → `livestock::save_pose`, the end save's builds taken at ours' save; older captures save the transform (hunt-12: ~85 sheep / 61 cow end poses mid-walk) |
 | FSM flags (Grazing, Sleeping, Mating, Drinking, Resting, Frisky, LyingIn) | **pinned** decision (`herd_flag`), ported setter (`herd::set_flag`: `SetNetworkedFlag`; animation timers not ported) |
 | Network-grid group as it moves | ported (`grid_group` after each pinned step) |
@@ -124,7 +129,7 @@ docs/net/TAP.md); seen animals stay with `animal::puppet` (§ Pins).
 | Stats panel `RequestAnimalStats` → `OnReceivedAnimalStats` | ported (`stats`, `husbandry`, `genes`) |
 | Sync vars (IsMale … LeadingPlayer, Genes): kept in the auto-saved `baseEntity.syncVars` bytes, a change sent as `PackedSyncVar` 0.0333 s later | ported (`sync`) |
 | Trust `TrustOf` / `TrustsToHandle` (≥ `trustToLead` 300) | ported from the acquaintances (`trust`) |
-| Familiarity: `CreditFamiliarity` (8 slots + probation), `TickFamiliarity` on the needs queue, the `IsLeadable` flag, `SaveFamiliarity` (as the save cache holds it) | ported (`familiarity`); the senses' credit (`OnPlayerSensed`: sense-tick dt, the walked pose) **pinned**: `herd_familiar` (captures from 2026-11-11 on; older ones keep the loaded acquaintances, no forgetting); live, trust never grows. Not ported: becoming leadable's `StartAgeTimerIfIdle`, `CopyAcquaintancesTo` (growing up, calving), the hurt penalties |
+| Familiarity: `CreditFamiliarity` (8 slots + probation), `TickFamiliarity` on the needs queue, the `IsLeadable` flag, `SaveFamiliarity` (as the save cache holds it) | ported (`familiarity`); the senses' credit (`OnPlayerSensed`: sense-tick dt, the walked pose) **pinned**: `herd_familiar` (captures from 2026-11-11 on; older ones keep the loaded acquaintances, no forgetting); live, trust never grows. `CopyAcquaintancesTo` ported for growing up (`grow`: GrowIntoAdult's ReplaceWith/TransferStateTo, the age timer's infant branch). Not ported: becoming leadable's `StartAgeTimerIfIdle`, calving's copy, the hurt penalties |
 | `Cow.MilkCow` → `TryMilk`: male/infant/dead/not `MilkReady` (Reserved9) refuse; an untrusting cow is grabbed; else `max(1, round(MilkAmount × Yield))` milk (`GiveItem`, `note.inv`), the `MilkEffect`, the cooldown `MilkCooldown / Yield` (`MilkReady` off, `EnableMilking` when it runs out; saved as timer 5, restarted on load) | ported (`milk`) |
 | `RPC_Lead` → `TryLead`: the `Leading` flag (Reserved7) + `LeadingPlayer`; the leader stops it; `TickLead` (needs queue) breaks it when the leader is gone, dead, asleep or past `leadBreakDistance` 7; a loaded lead stops | ported (`lead`); the taut lead's leader slowdown (`SlowLeaderWhenTaut`: PlayerModifiers, `UpdateModifiers`) and the mount stash are not |
 | `OnGrabbedBy` (untrusted milk/lead: spook, provoke, calf defence) and following the leader | FSM: **pinned** with the herd's decisions |
@@ -139,8 +144,8 @@ MilkCow/RPC_Lead rows are not these RPCs: bots are strangers, and the missing `u
 are the snapshots of a bot-spawned cow (`entity.spawn Cow`, s15) whose id ours allocates 10
 lower than vanilla's, so its pins (keyed by vanilla's id) never drive it.
 
-Stats gaps: `LivestockSpecies.SaleValueScale` is taken as 1 (the cow's, from hunt-10 s7's calf
-payload; the sheep's is unverified); not ported: remembered aggressors (`IsSoreAt`),
+Stats gaps: `LivestockSpecies.SaleValueScale` comes from livestockspecies.json (cow 1, sheep 0.6)
+and is 1 when that file is absent; not ported: remembered aggressors (`IsSoreAt`),
 `TickCondition`'s unsent health, `LivestockHandling` modifiers.
 
 ## Replay status

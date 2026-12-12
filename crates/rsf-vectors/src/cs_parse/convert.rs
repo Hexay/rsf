@@ -67,7 +67,7 @@ fn mul64_lossy(a: u64, b: u64, pexp: &mut i32) -> u64 {
     v
 }
 
-/// port: Number.NumberToDouble
+/// port: System.Number.NumberToDouble
 pub fn number_to_double(n: &Buffer) -> f64 {
     let len = (0..).take_while(|&i| n.d(i) != 0).count();
     let mut p = 0;
@@ -141,7 +141,7 @@ pub fn number_to_double(n: &Buffer) -> f64 {
     f64::from_bits(bits)
 }
 
-/// port: Number.NumberBufferToDecimal — `None` past decimal's range.
+/// port: System.Number.NumberBufferToDecimal — `None` past decimal's range.
 pub fn number_buffer_to_decimal(n: &Buffer) -> Option<Decimal> {
     let mut p = 0;
     let mut e = n.scale;

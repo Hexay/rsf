@@ -48,6 +48,7 @@ pub fn content(patch: impl FnOnce(&mut Value)) -> Content {
     let mut pool: Value = serde_json::from_str(&files[0]).unwrap();
     pool["byName"]["client_receiveaimdir"] = json!(RECEIVE_AIM_DIR);
     files[0] = pool.to_string();
+    super::base_fixture::pool_names(&mut files, &d["pool"]);
     for (i, key) in [(1, "entities"), (3, "items")] {
         let mut list: Vec<Value> = serde_json::from_str(&files[i]).unwrap();
         list.extend(d[key].as_array().unwrap().iter().cloned());
@@ -70,12 +71,14 @@ pub fn ground(at: Vec3, top: f32, extra: &[([f32; 3], [f32; 3])]) -> Physics {
         }),
         layer: 16,
         owner: 0,
+        px: None,
     };
     let mut statics = vec![bx([at.x, top - 0.5, at.z], [10.0, 1.0, 10.0])];
     statics.extend(extra.iter().map(|&(c, s)| bx(c, s)));
     Physics {
         world: Arc::new(PhysicsWorld::new(None, statics)),
         library: Arc::new(Default::default()),
+        world_models: Arc::default(),
     }
 }
 

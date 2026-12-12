@@ -1,13 +1,17 @@
 //! `replay probes-gen --vectors <system>`: data/vector-probes/server/<system>.toml, one `save = true`
 //! vector probe per fn, its keys read off the fn's `rsre packet` (research/port-harness-design.md §1):
-//! `state` = non-saved simple instance fields of entities read, `graph` = entity-holding fields
+//! `state` = simple instance fields of entities read, `graph` = entity-holding fields
 //! read (one level through a non-entity holder), `statics` = static scalars ∪ convars read,
 //! `rng` / `invokes` when the closure draws / touches invokes. docs/net/PROBES.md § Vectors.
 //!
 //! ```text
 //! replay probes-gen --vectors <system> [--fns A.B,C.D] [--packets out/packets/26139947]
-//!                   [--exclude data/vector-probes/server/exclude.txt] [--cap 200] [--out …/<system>.toml]
+//!                   [--exclude data/vector-probes/server/exclude.txt] [--include …/include.txt]
+//!                   [--cap 200] [--max N] [--when '{ prefab = "player.prefab" }'] [--out …/<system>.toml]
 //! ```
+//! `--max N`: each probe's `max` (records per arm; passive capture, docs/net/PROBES.md § Passive capture).
+//! `--when`: every probe's `when` (PROBES.md § When), verbatim: a hot fn records only the scenario's entities.
+//! `--wide`: a probe whose closure rsre cut records a superset (probes_vectors_wide.rs).
 //! Without `--fns`: the ported methods of `<packets>/<system>.json`. Each fn needs its own packet
 //! (`task rsre -- packet 26139947 A.B,C.D`): its closure is the fn's, not the system's.
 
@@ -21,6 +25,12 @@ use crate::probes_gen::{canonical, excludes, glob};
 #[path = "probes_vectors_parts.rs"]
 mod parts;
 use parts::{held, part_types};
+
+#[path = "probes_vectors_include.rs"]
+mod include;
+
+#[path = "probes_vectors_wide.rs"]
+mod wide;
 
 #[derive(Deserialize)]
 #[serde(rename_all = "PascalCase")]
@@ -49,6 +59,9 @@ struct Method {
     /// Callees outside Assembly-CSharp (`FacepunchBehaviour.Invoke`), as `Type.Method`.
     #[serde(default)]
     externals: Vec<String>,
+    /// Where rsre's walk stopped (`frontier`, `shared`); null = followed.
+    #[serde(default)]
+    stop: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -72,7 +85,9 @@ struct Field {
     entity: bool,
     edge: bool,
     simple: bool,
-    saved: bool,
+    /// A held class's base types (rsre FieldFacts); empty in packets from before it.
+    #[serde(default)]
+    bases: Vec<String>,
 }
 
 /// The probe keys for one fn's packet.
@@ -83,6 +98,8 @@ struct Keys {
     statics: BTreeSet<String>,
     /// Static entity holders read (`MLRSRocket.serverList`): their entities join the walk.
     roots: BTreeSet<String>,
+    /// include.txt `watch` paths only (values the default args skip).
+    watch: BTreeSet<String>,
     rng: bool,
     invokes: bool,
 }
@@ -122,9 +139,8 @@ fn type_name(t: &str) -> String {
     t.replace(['/', '+'], ".")
 }
 
-/// Entity-holding fields go to `state` even when a Save reads them (a Save may read one only for
-/// the network message, e.g. AutoTurret.target), unless the exclude file says the save rebuilds it.
-/// Fields of [`part_types`] count as entity fields; so do the closure's write-only fields of
+/// Saved fields go to `state` too (a Save may read one only for the network message, e.g.
+/// AutoTurret.target), unless the exclude file says the save rebuilds it. Fields of [`part_types`] count as entity fields; so do the closure's write-only fields of
 /// those and of entities, which the post snapshot must show.
 fn keys(p: &Packet, ex: &Excludes, this_ty: &str) -> Keys {
     let fields: Vec<&Field> = p.fields.iter().filter(|f| !Excludes::any(&ex.all, &f.key)).collect();
@@ -145,14 +161,13 @@ fn keys(p: &Packet, ex: &Excludes, this_ty: &str) -> Keys {
             if let Some(f) = p.written.iter().find(|f| f.key == *w && f.edge && f.item.is_none()) {
                 k.graph.insert(format!("{name}{}", ref_suffix(&f.ty)));
             }
-        } else if let Some((_, path)) = held.iter().find(|h| h.0 == ty) {
-            k.state.insert(format!("{path}.{name}"));
+        } else {
+            // every holder of the type: which instance the closure reads isn't in the packet
+            k.state.extend(held.iter().filter(|h| h.0 == ty).map(|(_, path)| format!("{path}.{name}")));
         }
     }
     for g in fields.iter().filter(|g| !g.is_static && g.simple && !g.edge && !Excludes::any(&ex.state, &g.key)) {
-        if let Some((_, path)) = held.iter().find(|h| h.0 == owner(&g.key)) {
-            k.state.insert(format!("{path}.{}", g.name));
-        }
+        k.state.extend(held.iter().filter(|h| h.0 == owner(&g.key)).map(|(_, path)| format!("{path}.{}", g.name)));
     }
     for f in &fields {
         if f.is_static {
@@ -170,7 +185,8 @@ fn keys(p: &Packet, ex: &Excludes, this_ty: &str) -> Keys {
             Some(_) => f.name.clone(),
             None => format!("{}{}", f.name, ref_suffix(&f.ty)),
         };
-        if node && f.simple && (!f.saved || f.edge) && !Excludes::any(&ex.state, &f.key) {
+        // saved ones too: a pre holds a save only when the record carried one (BallistaGun.aimDir)
+        if node && f.simple && !Excludes::any(&ex.state, &f.key) {
             k.state.insert(leaf.clone());
         }
         if !f.edge {
@@ -200,6 +216,11 @@ fn keys(p: &Packet, ex: &Excludes, this_ty: &str) -> Keys {
     if p.methods.iter().any(|m| m.externals.iter().any(|e| e == "UnityEngine.Transform.get_hasChanged")) {
         k.state.insert("transform.hasChanged".to_owned());
     }
+    // the save holds neither the scale nor (for the oracle) a usable position
+    const POSE_READS: &[&str] = &["TransformPoint", "InverseTransformPoint", "get_lossyScale"];
+    if p.methods.iter().any(|m| m.externals.iter().filter_map(|e| e.strip_prefix("UnityEngine.Transform.")).any(|e| POSE_READS.contains(&e))) {
+        k.state.extend(["transform.position".to_owned(), "transform.localScale".to_owned()]);
+    }
     k.rng = p.methods.iter().any(|m| !m.rng.is_empty());
     let invoke = |n: &str| n.starts_with("Invoke") || n == "CancelInvoke" || n == "IsInvoking";
     k.invokes = p.methods.iter().any(|m| {
@@ -214,12 +235,12 @@ fn list(items: &BTreeSet<String>) -> String {
     format!("[{}]", q.join(", "))
 }
 
-fn probe(fn_name: &str, k: &Keys, cap: u32) -> String {
+fn probe(fn_name: &str, k: &Keys, cap: u32, max: Option<u32>, when: Option<&str>) -> String {
     let mut s = format!("[[probe]]\nfn = \"{fn_name}\"\nsave = true\nclock = true\nret = true\n");
     // the save keeps Euler angles only; the harness holds the real quaternion (vector/scope.rs)
     let mut state = k.state.clone();
     state.insert("transform.rotation".to_owned());
-    for (name, items) in [("state", &state), ("graph", &k.graph), ("statics", &k.statics), ("roots", &k.roots)] {
+    for (name, items) in [("state", &state), ("graph", &k.graph), ("statics", &k.statics), ("roots", &k.roots), ("watch", &k.watch)] {
         if !items.is_empty() {
             _ = writeln!(s, "{name} = {}", list(items));
         }
@@ -230,7 +251,31 @@ fn probe(fn_name: &str, k: &Keys, cap: u32) -> String {
     if k.invokes {
         s.push_str("invokes = true\n");
     }
+    if let Some(w) = when {
+        _ = writeln!(s, "when = {w}");
+    }
+    if let Some(m) = max {
+        _ = writeln!(s, "max = {m}");
+    }
     _ = writeln!(s, "cap = {cap}\n");
+    s
+}
+
+/// The header's `# args:` line: what reproduces this file (tools/probes-regen.sh reads it back).
+fn regen_args(fns: &[String], cap: u32, max: Option<u32>, when: Option<&str>, wide: bool) -> String {
+    let mut s = format!("--fns {}", fns.join(","));
+    if wide {
+        s.push_str(" --wide");
+    }
+    if cap != 200 {
+        _ = write!(s, " --cap {cap}");
+    }
+    if let Some(m) = max {
+        _ = write!(s, " --max {m}");
+    }
+    if let Some(w) = when {
+        _ = write!(s, " --when '{w}'");
+    }
     s
 }
 
@@ -241,7 +286,12 @@ pub fn main(system: &str, args: &[(String, String)]) -> Result<(), String> {
     let dir = get("packets", "out/packets/26139947");
     let excl_path = get("exclude", "data/vector-probes/server/exclude.txt");
     let excl = Excludes::parse(&std::fs::read_to_string(&excl_path).unwrap_or_default());
+    let incl_path = get("include", "data/vector-probes/server/include.txt");
+    let incl = include::parse(&std::fs::read_to_string(&incl_path).unwrap_or_default()).map_err(|e| format!("{incl_path}: {e}"))?;
     let cap: u32 = get("cap", "200").parse().map_err(|_| "--cap: a count")?;
+    let max: Option<u32> = args.iter().rev().find(|a| a.0 == "max").map(|a| a.1.parse().map_err(|_| "--max: a count")).transpose()?;
+    let when = args.iter().rev().find(|a| a.0 == "when").map(|a| a.1.clone());
+    let wide = args.iter().any(|a| a.0 == "wide");
     let fns: Vec<String> = match args.iter().rev().find(|a| a.0 == "fns") {
         Some((_, v)) => v.split(',').map(str::trim).filter(|f| !f.is_empty()).map(str::to_owned).collect(),
         None => {
@@ -259,16 +309,23 @@ pub fn main(system: &str, args: &[(String, String)]) -> Result<(), String> {
     for f in &fns {
         let p = load(&format!("{dir}/{f}.json"))?;
         let this_ty = f.rsplit_once('.').map_or("", |(t, _)| t);
-        let k = keys(&p, &excl, &type_name(this_ty));
+        let mut k = keys(&p, &excl, &type_name(this_ty));
+        include::apply(&incl, f, &mut k);
+        if wide {
+            let entity_this = p.fields.iter().any(|f| f.entity && !f.is_static && type_name(owner(&f.key)) == type_name(this_ty));
+            wide::widen(&mut k, &p.methods, this_ty, entity_this);
+        }
         println!("{f}: state {} graph {} statics {} rng {} invokes {}", k.state.len(), k.graph.len(), k.statics.len(), k.rng, k.invokes);
-        body.push_str(&probe(f, &k, cap));
+        body.push_str(&probe(f, &k, cap, max, when.as_deref()));
         build = p.build;
     }
     let out = get("out", &format!("data/vector-probes/server/{system}.toml"));
     let head = format!(
         "# Generated by `replay probes-gen --vectors {system}` from {dir} (build {build}), {} fns. Do not edit:\n\
-         # fix data/vector-probes/server/exclude.txt or the packet. docs/net/PROBES.md § Vectors.\n\n",
-        fns.len()
+         # fix data/vector-probes/server/exclude.txt, include.txt or the packet. docs/net/PROBES.md § Vectors.\n\
+         # args: {}\n\n",
+        fns.len(),
+        regen_args(&fns, cap, max, when.as_deref(), wide)
     );
     if let Some(parent) = std::path::Path::new(&out).parent() {
         std::fs::create_dir_all(parent).map_err(|e| format!("{out}: {e}"))?;

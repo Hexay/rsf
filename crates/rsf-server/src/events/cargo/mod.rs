@@ -8,6 +8,8 @@ pub mod crane;
 pub mod data;
 pub mod dump;
 mod harbor;
+pub mod harbor_proximity_port;
+pub mod sub_entities_port;
 mod loot;
 mod movement;
 mod save;
@@ -86,7 +88,7 @@ pub fn install(world: &mut World) {
     world.init_resource::<Convars>();
 }
 
-/// port: WaterLevel.GetWaterSurface(pos, waves: false, volumes: false) — the water map, raised
+/// port: WaterLevel.GetWaterSurface (waves, volumes false) — the water map, raised
 /// to the ocean (level 0) over Ocean | Oceanside topology.
 #[crate::probe::hit]
 pub fn water_surface(world: &World, p: PVec3) -> f32 {
@@ -116,9 +118,10 @@ pub fn triggered_event_spawn(world: &mut World, e: Entity) {
 /// hull set on the water line, the crate slots, StartEgress when docking is done, the loot rounds.
 /// SpawnSubEntities and CreateMapMarker are children.json's; BuildingCheck is not ported. A saved
 /// ship (`Restored` with `cargoShip`) is `Load`ed after.
+// TODO(exact): split Spawn/ServerInit (vanilla runs Spawn's layout draw first) once a regress entry spawns a ship
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
-    if !super::is(world, e, "CargoShip") || world.get::<CargoShip>(e).is_some() {
+    if world.get::<CargoShip>(e).is_some() {
         return;
     }
     harbor::calculate_harbor_approach_nodes(world);

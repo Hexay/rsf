@@ -1,0 +1,37 @@
+note = "repro animals.txt, critter roam probes (data/vector-probes/ai.toml), mark_target; recapture of ai10-critters"
+source = "out/botfarm/gen2fsm/r8"
+
+[replay]
+from_mark = "start-5"
+to_mark = "end-5"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [76561190000000000]
+console = false
+live_animals = true
+frame_grid = true
+server = ["+rsf.wolf.live 0"]
+
+[files]
+"probe.jsonl" = "629ef79f94db5f1360c9bf54824add567623456571963c4944bad7f28ed46628"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "3e2ad2b5d5ce767bee65bde337515ca46268ae620f93fb7121dc0b5e475e4b8a"
+"tap.jsonl" = "1ed9a82b6b277c21dc11d602f7fb290e74343243700ed74dab184ad499ee5a0c"
+"vanilla.log" = "4c8f8c51aee21a930f4fb91accf31f32b0f96ea5226b921ae6a4cbb8f3fe6a0a"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "cf82813c231c889e9c6069a7a799f98dc8d0b7b71b8d004f396fb373569a012b"
+"window.end.sav" = "4baec689fdc61399bcf4a8306c4ef5703a1e55a3c5fef3ef89f3fd25e6c32786"
+"window.navmesh" = "4888202561478d5814aafc75d7436b1260a3c35aa08c41da27bdde72fcdb8be8"
+"window.sav" = "0c206a6f2ef0b4b3f0c9b0c9f4314cf6869a878ce2c2c70b61646483217b70ae"
+
+[expect]
+max_differ = 1
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 14
+absent = [
+    "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
+]
+causes = ["ConsoleCommand missing rpc client_receivevalidmissionstates @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]"]
+accepted = ["frame_grid + wolf.live 0, as the entries they recapture — let through: state≠ 19>17"]

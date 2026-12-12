@@ -176,19 +176,32 @@ impl PhysicsWorld {
             backfaces,
         };
         let statics = filter.mask & self.static_layers != 0;
+        let dynamic = self.read_dynamic();
+        let entity = |handle, c: &Collider, sink: &mut Sink| {
+            if filter.accepts(c.layer, c.owner)
+                && let Some(hit) = narrow(c, radius, origin, dir, sink.reach, backfaces)
+            {
+                sink.part = dynamic.tie_order(handle);
+                sink.record(hit, ColliderRef::Dynamic(handle), c.layer, c.owner);
+            }
+        };
         // The heightfield sweep depends on the distance an earlier hit shrank: vanilla's tree
         // order decides (PHYSICS.md § Native oracle); without a tree the terrain goes first.
-        let outside = if let Some(tree) = &self.static_tree {
+        let tree = dynamic.static_tree();
+        if let Some(tree) = tree {
             tree.walk(origin, dir, radius, sink.reach, |leaf| match leaf {
                 Leaf::Terrain => self.cast_terrain(filter, radius, origin, dir, &mut sink),
                 Leaf::Static(i) if statics => self.cast_static(i, filter, radius, origin, dir, &mut sink),
+                Leaf::Entity(i) => dynamic.live(i).and_then(|(h, c)| {
+                    entity(h, c, &mut sink);
+                    (sink.collect == Collect::Nearest).then_some(sink.reach)
+                }),
                 _ => None,
             });
-            Some(&tree.outside)
         } else {
             self.cast_terrain(filter, radius, origin, dir, &mut sink);
-            None
-        };
+        }
+        let outside = tree.map(|t| &t.outside);
         if statics {
             self.static_bvh.ray(origin, dir, sink.reach, radius, |i, _| {
                 if outside.is_some_and(|o| !o[i as usize]) {
@@ -197,15 +210,22 @@ impl PhysicsWorld {
                 self.cast_static(i, filter, radius, origin, dir, &mut sink)
             });
         }
-        let dynamic = self.read_dynamic();
-        for (handle, c) in dynamic.near_ray(origin, dir, sink.reach, radius, filter.mask) {
-            if filter.accepts(c.layer, c.owner)
-                && let Some(hit) = narrow(c, radius, origin, dir, sink.reach, backfaces)
-            {
-                sink.part = dynamic.tie_order(handle);
-                sink.record(hit, ColliderRef::Dynamic(handle), c.layer, c.owner);
+        if tree.is_none() {
+            // TODO(exact): without the world's tree, entity colliders off a Rigidbody come in slot order.
+            for (handle, c) in dynamic.near_ray(origin, dir, sink.reach, radius, filter.mask) {
+                if !dynamic.on_body(handle) {
+                    entity(handle, c, &mut sink);
+                }
             }
         }
+        // NpSceneQueries.cpp:736-738: a sweep's distance is clamped to PX_MAX_SWEEP_DISTANCE.
+        let start = if radius > 0.0 { sink.reach.min(1e8) } else { sink.reach };
+        dynamic.cast_bodies(origin, dir, start, radius, |handle, c, d| {
+            entity(handle, c, &mut sink);
+            if sink.collect == Collect::Nearest {
+                *d = d.min(sink.reach);
+            }
+        });
         let reach = sink.reach;
         for (r, hit, layer, owner) in self.cast_triggers(filter, |c| narrow(c, radius, origin, dir, reach, backfaces), origin, dir, reach, radius) {
             sink.part = None;
@@ -228,7 +248,7 @@ impl PhysicsWorld {
 
     fn cast_static(&self, i: u32, filter: &QueryFilter, radius: f32, origin: Vec3, dir: Vec3, sink: &mut Sink) -> Option<f32> {
         let c = &self.statics[i as usize];
-        if !filter.accepts(c.layer, c.owner) {
+        if !filter.accepts(c.layer, c.owner) || !self.static_live(i) {
             return None;
         }
         let hit = narrow(c, radius, origin, dir, sink.reach, sink.backfaces);

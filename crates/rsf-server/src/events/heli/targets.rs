@@ -224,12 +224,23 @@ pub struct ThreatCache {
     pub level: f32,
 }
 
+impl Default for ThreatCache {
+    fn default() -> Self {
+        Self { last_update: f32::NEG_INFINITY, level: 0.0 }
+    }
+}
+
+crate::default_fields!(ThreatCache, Player {
+    "lastUpdateTime" => |h| h.last_update;
+    "cachedThreatLevel" => |h| h.level;
+});
+
 /// port: BasePlayer.GetThreatLevel (EnsureUpdated: recomputed every 30 s) — 1 for more than two
 /// worn items, 2 for a belt projectile weapon that isn't a bow; 0 asleep.
 #[crate::probe::hit]
 pub fn threat_level(world: &mut World, ply: Entity) -> f32 {
     let now = realtime(world);
-    let cache = world.get::<ThreatCache>(ply).copied().unwrap_or(ThreatCache { last_update: f32::NEG_INFINITY, level: 0.0 });
+    let cache = world.get::<ThreatCache>(ply).copied().unwrap_or_default();
     if now - cache.last_update < 30.0 {
         return cache.level;
     }

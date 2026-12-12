@@ -1,7 +1,7 @@
 // Unity's PhysX-Custom broadphase (type 4, "BVH"; not in NVIDIA's 4.1.2), as far as it decides
 // which pairs exist: each dynamic/kinematic shape keeps a stored fat box, refitted only when its
 // box leaves it; pairs come from the stored boxes. Read from UnityPlayer.so
-// build 26139947 (research/physx-stage13.md). build.rs compiles this into the PhysX core and routes AABBManager::finalizeUpdate's
+// build 26139947 (docs/archive/physx/physx-stage13.md). build.rs compiles this into the PhysX core and routes AABBManager::finalizeUpdate's
 // bounds and contact distances through rsfpx_bvh_boxes; the stock broadphase then pairs the
 // stored boxes with zero contact distance. RSF_PX_BVH=0 turns it off.
 #include <cstdlib>
@@ -62,7 +62,7 @@ void update(std::vector<PxBounds3>& stored, const PxBounds3* bounds, const PxRea
         if ((groups[k] & 3) == 0) { stored[k] = t; continue; }
         const float m = margin(t);
         PxBounds3& s = stored[k];
-        // Unity's shrink refit (box > 2x tight + 4m + 0.001) is off in its scenes: research/physx-stage13.md.
+        // Unity's shrink refit (box > 2x tight + 4m + 0.001) is off in its scenes: docs/archive/physx/physx-stage13.md.
         if (added || !inside(t, s)) s = fat(t, m);
     }
 }

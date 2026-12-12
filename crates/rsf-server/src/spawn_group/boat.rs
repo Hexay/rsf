@@ -9,7 +9,7 @@ use rsf_physics::v3;
 use serde_json::Value;
 
 use super::data::{f, vec};
-use super::{SpawnGroups, action, boat_ai, spawn};
+use super::{SpawnGroups, action, boat_ai, create};
 use crate::entity::invoke_handler::{InvokeAction, InvokeHandler, invoke_randomized};
 use crate::math::{Vec3, unity};
 use crate::rand;
@@ -74,7 +74,7 @@ pub fn on_puzzle_reset(world: &mut World, m: &mut Manager) {
 }
 
 #[crate::probe::hit]
-/// port: BoatGroupSpawner.SpawnBoatGroup — `forward` is a Vector2 widened to (x, y, 0) with y
+/// port: BoatGroupSpawner.SpawnBoatGroup(HashSet<RHIB>,BoatAI.AILoadMode,bool,ScientistBoatOilrigManager) — `forward` is a Vector2 widened to (x, y, 0) with y
 /// then zeroed, so the group faces ±X. Each boat's AI then heads for the spawner (`MoveTo`,
 /// stop radius 80) and guards it (`SetProtectionArea`).
 fn spawn_boat_group(world: &mut World, i: usize) -> Vec<Entity> {
@@ -133,7 +133,7 @@ pub(crate) fn spawn_group_at(world: &mut World, at: (f32, f32), rot: rsf_physics
     for (i, o) in offsets.into_iter().enumerate() {
         let p = Vec3::new(at.0 + o.x, o.y, at.1 + o.z);
         let prefab = if spawns_pt && i == 0 { pt } else { rhib };
-        let Some(e) = spawn::create(world, prefab, p, q, false) else { continue };
+        let Some(e) = create::create(world, prefab, p, q, false) else { continue };
         if let Some(ai) = ai_of(world, e) {
             boat_ai::load::reset(world, ai);
         }
@@ -157,7 +157,9 @@ pub(crate) fn setup_ai(world: &mut World, boat: Entity) {
     let Some(ai) = ai_of(world, boat) else { return };
     let info = world.get::<crate::entity::Networkable>(ai).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id));
     let Some((scientist, fields)) = info.and_then(|i| Some((i.fields.npc.boat_scientist.clone(), i.fields.npc.boat_ai?))) else { return };
-    let scientist = scientist.and_then(|p| world.resource::<Prefabs>().id_of(&p));
+    // SpawnScientist's `_scientistPrefab.GetEntity().Is<HumanNPC>()` gate, settled once: the ref is fixed.
+    let prefabs = world.resource::<Prefabs>();
+    let scientist = scientist.filter(|p| prefabs.get_entity(p).is_some_and(|e| e.is("HumanNPC"))).and_then(|p| prefabs.id_of(&p));
     world.entity_mut(ai).insert(BoatAi { boat, scientist });
     world.entity_mut(boat).insert(boat_ai::Brain::new(ai, fields));
     let id = world.get::<crate::entity::Networkable>(ai).map_or(0, |n| n.id.0);
@@ -287,7 +289,7 @@ fn cache_important_scientists(world: &mut World, boat: Entity) {
 /// port: BoatAI.SpawnScientist — at the boat's mount anchor, then mounted without checks.
 fn spawn_scientist(world: &mut World, boat: Entity, seat: Entity, prefab: u32) {
     let at = crate::vehicle::npc_mount::mount_anchor(world, boat);
-    if let Some(npc) = spawn::create(world, prefab, at, Quat::IDENTITY, false) {
+    if let Some(npc) = create::create(world, prefab, at, Quat::IDENTITY, false) {
         crate::vehicle::npc_mount::attempt_mount_unchecked(world, npc, seat);
     }
 }

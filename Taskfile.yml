@@ -2,10 +2,10 @@
 version: '3'
 
 vars:
-  RUST_SERVER_DIR: '{{.RUST_SERVER_DIR | default "C:\\rust-builds\\staging-26139947"}}'
   # The build every per-build output (schema, codecs, truth, bakes) targets.
   PROTO_BUILD: '{{.PROTO_BUILD | default "26139947"}}'
-  # That build's world (tools/map-sav.ps1); 25675327's is out/m2/ (out/maps/ for the M1 join).
+  RUST_SERVER_DIR: '{{.RUST_SERVER_DIR | default (printf "/srv/agents/work/rust-builds/%s" .PROTO_BUILD)}}'
+  # That build's world (tools/map-sav.sh); 25675327's is out/m2/ (out/maps/ for the M1 join).
   MAP: '{{.MAP | default "out/m2-26139947/proceduralmap.1000.12345.289.map"}}'
   # Plugin host outputs; a worktree may build its own (STANDIN=out/x/standin PLUGINHOST=out/x/host).
   STANDIN: '{{.STANDIN | default (printf "out/standin/%s" .PROTO_BUILD)}}'
@@ -31,13 +31,17 @@ tasks:
     deps: [rsre:build]
     cmds: ['dotnet tools/rsre/bin/Release/net9.0/rsre.dll {{.CLI_ARGS}}']
 
+  emit:gen:
+    desc: 'regenerate crates/rsf-server/src/emit/generated (vector-suite fns + src/emit/live tags; research/emit/DESIGN.md § Committed)'
+    cmds: [tools/emit-gen.sh]
+
   surface:
     desc: 'client→server wire surface → data/surface/<build>/surface.json, checked against out/corpus (tools/rsre/README.md § surface)'
     deps: [rsre:build]
     cmds: ['dotnet tools/rsre/bin/Release/net9.0/rsre.dll surface {{.PROTO_BUILD}} --check']
 
   port:progress:
-    desc: 'census coverage of master''s port tags over time + what is left per system, e.g. task port:progress -- --since "3 days ago" --step 6 --merges (docs/net/REPLAY.md § Port progress)'
+    desc: 'census coverage of master''s port tags over time + what is left per system, e.g. task port:progress -- --since "3 days ago" --step 6 --merges (docs/net/replay/REGRESS.md § Port progress)'
     cmds: ['cargo run -q --profile sim -p porttags -- progress {{.CLI_ARGS}}']
 
   port:queue:
@@ -102,28 +106,14 @@ tasks:
       - dotnet test tools/protoschema.Tests/ProtoSchema.Tests.csproj -nologo -v q
       - cargo test -q -p rsf-proto -p protogen
 
-  proto:sav:
-    desc: boot staging to capture a .sav for the gate (slow; background it)
-    cmds: ['pwsh -NoProfile -File tools/proto-sav.ps1 -ServerDir "{{.RUST_SERVER_DIR}}"']
-
   proto:gate:
     desc: byte-exact round trip of every entity in a real .sav
     env: { RSF_PROTO_SAV: 'out/proto-sav/{{.PROTO_BUILD}}.sav' }
     cmds: [cargo test -q -p rsf-proto --test sav_gate -- --ignored --nocapture]
 
-  proto:demos:
-    desc: decode smoke test over client demos (unknown build; not a gate)
-    env: { RSF_PROTO_DEMOS: 'C:\Users\Hexay\rust-map-explorer\server-profiling\demos' }
-    cmds: [cargo test -q -p rsf-proto --test demo_decode -- --ignored --nocapture]
-
   raknet:test:
     desc: rsf-raknet unit + driver tests
     cmds: [cargo test -q -p rsf-raknet]
-
-  raknet:interop:
-    desc: interop against Facepunch's native RakNet.dll, both directions (headless, ~45 s; background it)
-    env: { RSF_RAKNET_DLL: '{{.RUST_SERVER_DIR}}\RustDedicated_Data\Plugins\x86_64\RakNet.dll' }
-    cmds: [cargo test -q -p rsf-raknet --test interop -- --ignored --nocapture]
 
   server:
     desc: 'run our server on the test map, dev auth (args after --; -- +rsf.auth steam for real tickets)'
@@ -137,10 +127,6 @@ tasks:
     desc: rsf-server tests that compare against vanilla captures/data in out/
     cmds: [cargo test -q --no-default-features -p rsf-server -- --ignored --nocapture]
 
-  capdiff:
-    desc: our server + one headless client vs the vanilla join; fails on non-allow-listed diffs (background it)
-    cmds: [pwsh -NoProfile -File tools/capdiff-run.ps1]
-
   capdiff:dump:
     desc: 'one session of a capture, e.g. task capdiff:dump -- out/capdiff/ours.jsonl'
     cmds: ['cargo run -q -p capdiff -- dump {{.CLI_ARGS}}']
@@ -153,10 +139,6 @@ tasks:
   replay:new:
     desc: 'replay a 26139947 corpus session on the default data, e.g. task replay:new N=2 MODS=76561199362959075 -- --life all (MODS = the session''s moderator SteamID, see docs/corpus/CORPUS.md); lockstep, RT=1 for real time'
     cmds: ['cargo run -q --profile sim -p replay -- out/corpus/2026-10-24-vanilla-build-realclient-{{.N}}/tap.jsonl --out out/replay/b26139947-{{.N}} {{if .MODS}}--server "+moderatorid {{.MODS}}"{{end}} {{if not .RT}}--fast{{end}} {{.CLI_ARGS}}']
-
-  replay:m5:
-    desc: 'replay the 2026-10-27 M5 session (console gives via its server.log, moderator); lockstep, RT=1 for real time'
-    cmds: ['cargo run -q --profile sim -p replay -- out/corpus/2026-10-27-vanilla-m5-realclient-1/tap.jsonl --out out/replay/m5-1 --server "+moderatorid 76561199362959075" --server-log out/corpus/2026-10-27-vanilla-m5-realclient-1/server.log {{if not .RT}}--fast{{end}} {{.CLI_ARGS}}']
 
   fuzz:
     desc: 'robustness fuzzer, ours only (docs/server/FUZZ.md), e.g. task fuzz -- --seconds 300 --jobs 3; findings in out/fuzz/ (background it)'
@@ -172,7 +154,7 @@ tasks:
     desc: 'the last hunts'' windows re-measured with this build, no vanilla (docs/net/BOTFARM-RUN.md § Rebank), e.g. task rebank -- --last 3 (background)'
     cmds:
       - tools/locked.sh build cargo build -q -j 4 --profile sim -p botfarm -p replay
-      - tools/locked.sh gate target/sim/botfarm rebank --probes data/probes.auto.toml {{.CLI_ARGS}}
+      - LOCK_CLASS=full tools/locked.sh gate target/sim/botfarm rebank --probes data/probes.auto.toml {{.CLI_ARGS}}
 
   repro:up:
     desc: 'warm vanilla for botfarm repro (docs/net/REPRO.md), e.g. task repro:up -- --probes data/probes.toml (background)'
@@ -190,10 +172,6 @@ tasks:
     desc: stop the warm repro vanilla
     cmds: ['target/sim/botfarm repro down']
 
-  gate:
-    desc: 'server gate: four corpus replays in parallel (skipped without out/corpus) + tests + clippy + task regress (sim profile); TAG names out/replay/gate-TAG-*'
-    cmds: ['sh tools/replay-gate.sh {{.TAG | default "main"}}']
-
   fixgate:
     desc: 'fix-branch/merge gate: build+test+clippy in one build-lock hold, then the full regress (docs/net/FIX-AGENT-BRIEF.md); background it'
     cmds: ['tools/fixgate.sh {{.CLI_ARGS}}']
@@ -202,7 +180,7 @@ tasks:
     desc: 'pinned botfarm/repro windows replayed against ours, -j 4; e.g. task regress -- [name…] [--update] (docs/net/REPLAY.md § Regression set)'
     cmds:
       - tools/locked.sh build cargo build -q -j 4 --profile sim -p replay
-      - 'tools/locked.sh gate ${CARGO_TARGET_DIR:-target}/sim/replay regress run {{.CLI_ARGS}}'
+      - 'tools/regress-run.sh {{.CLI_ARGS}}'
 
   regress:pin:
     desc: 'pin a run dir as a regression entry, e.g. task regress:pin -- out/botfarm/repro/r3 mortar-r3 --note "…"'
@@ -235,6 +213,14 @@ tasks:
     desc: 'data/oracle/*.toml (or NAMES) → one truth-only vanilla boot (world 1000/12345) → data/oracle/*.jsonl; SERVER_DIR = your install clone; background it'
     cmds: ['tools/locked.sh vanilla sh tools/oracle-run.sh {{.NAMES}}']
 
+  stepdiff:
+    desc: 'first differing statement of one fn, vanilla vs ours, on one vector: task stepdiff -- <Type.Method> --input <probe.jsonl#seq|vectors.jsonl#src|calldiff.first.json> (docs/oracle/STEPDIFF.md)'
+    cmds: ['STEPDIFF_CWD={{.USER_WORKING_DIR}} sh tools/stepdiff.sh {{.CLI_ARGS}}']
+
+  det-loop:
+    desc: 'det scenarios on a landed master → out/det/board/<sha>.tsv + out/det/queue.tsv (rows carry their stepdiff); task det-loop -- pass|board (docs/net/replay/DET-LOOP.md; background it)'
+    cmds: ['cargo run -q -j 4 --release -p det-loop -- {{.CLI_ARGS}}']
+
   vectors:capture:
     desc: 'deterministic vanilla + scenario + vector probes → data/vectors (SYSTEM=electricity; background it)'
     cmds: ['SYSTEM={{.SYSTEM}} tools/locked.sh vanilla sh tools/vectors-run.sh']
@@ -249,85 +235,67 @@ tasks:
 
   npc:world:
     desc: 'NPC world check: data/scenarios/npc-combat.txt with live brains vs vanilla''s out/vectors/npcw1 run (docs/server/NPCS.md § Live brains)'
-    cmds: ['cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test servernpc_world -- --ignored --nocapture {{.CLI_ARGS}}']
+    cmds: ['cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test server npc_world -- --ignored --nocapture {{.CLI_ARGS}}']
+
+  player:world:
+    desc: 'Player world check: data/scenarios/player-world.txt (attack/reload cooldowns, sleep, fall, wounding clocks) vs vanilla''s out/vectors/playerw1 run (docs/server/NPCS.md § Player world check)'
+    cmds: ['cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test server player_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
   bradley:world:
     desc: 'Bradley world checks: data/scenarios/bradley.txt, bradley-guns.txt, bradley-road.txt on ours vs vanilla''s out/events11/12 runs (docs/server/BRADLEY.md)'
-    cmds: ['cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test serverevent_world_cases::bradley -- --ignored --nocapture {{.CLI_ARGS}}']
+    cmds: ['cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test server event_world_cases::bradley -- --ignored --nocapture {{.CLI_ARGS}}']
 
   vehicles:world:
     desc: 'Vehicles world check: data/scenarios/vehicles.txt on ours vs vanilla''s out/vectors/vehicles run, per-frame dumps (docs/server/VEHICLES.md § World check)'
-    cmds: ['cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test servervehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
+    cmds: ['cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test server vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
   vehicles2:world:
     desc: 'Vehicles world check, part 2 (pedal bike, tugboat, DPV): data/scenarios/vehicles2.txt on ours vs vanilla''s out/vectors/vehicles2 run (docs/server/VEHICLES.md § World check)'
-    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/vehicles2/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test servervehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
+    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/vehicles2/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test server vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
   vehicles3:world:
     desc: 'Vehicles world check, part 3 (attack helicopter): data/scenarios/vehicles3.txt on ours vs vanilla''s out/vectors/vehicles3 run (docs/server/VEHICLES.md § World check)'
-    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/vehicles3/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test servervehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
+    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/vehicles3/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test server vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
   vehicles4:world:
     desc: 'Vehicles world check, part 4 (attack heli turret and gunner): data/scenarios/vehicles4.txt on ours vs vanilla''s out/vectors/vehicles4 run (docs/server/VEHICLES.md § World check)'
-    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/vehicles4/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test servervehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
+    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/vehicles4/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test server vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
   boats:world:
     desc: 'Boats world check: data/scenarios/boats.txt on ours vs vanilla''s out/vectors/boats run (docs/server/VEHICLES.md § World check)'
-    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/boats/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test servervehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
+    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/boats/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test server vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
   vendor:world:
     desc: 'Boat vendor world check: data/scenarios/vehicles-vendor.txt on ours vs vanilla''s out/vectors/vehicles-vendor run (docs/server/VEHICLES.md § World check)'
-    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/vehicles-vendor/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test servervehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
+    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/vehicles-vendor/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test server vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
   kayak:world:
     desc: 'Kayak world check: data/scenarios/kayak.txt on ours vs vanilla''s out/vectors/kayak run (docs/server/VEHICLES.md § World check)'
-    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/kayak/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test servervehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
+    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/kayak/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test server vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
   mlrs:world:
     desc: 'MLRS world check: data/scenarios/mlrs.txt on ours vs vanilla''s out/vectors/mlrs run (docs/server/VEHICLES.md § MLRS)'
-    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/mlrs/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test servervehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
+    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/mlrs/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test server vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
   ram:world:
     desc: 'Battering ram world check: data/scenarios/ram.txt on ours vs vanilla''s out/vectors/ram2 run (docs/server/VEHICLES.md § Siege engines)'
-    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/ram2/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test servervehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
+    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/ram2/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test server vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
   horse:world:
     desc: 'Horse world check: data/scenarios/horse.txt on ours vs vanilla''s out/vectors/horse run (docs/server/VEHICLES.md § Horses)'
-    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/horse/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test servervehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
+    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/horse/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test server vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
   sub:world:
     desc: 'Submarine world check: data/scenarios/submarine.txt on ours vs vanilla''s out/vectors/submarine run (docs/server/VEHICLES.md § World check)'
-    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/submarine/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test servervehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
+    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/submarine/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test server vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
   trains:world:
     desc: 'Trains world check: data/scenarios/trains.txt on ours vs vanilla''s out/vectors/trains run (docs/server/VEHICLES.md § World check)'
-    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/trains/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test servervehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
-
-  capcheck:real:
-    desc: capcheck both real-client captures (vanilla and ours)
-    cmds:
-      - cargo run -q -p rsf-net --bin capcheck -- out/tap/25675327-realclient/tap.jsonl
-      - cargo run -q -p rsf-net --bin capcheck -- out/capdiff/realclient.jsonl
-
-  capdiff:real:
-    desc: real client on vanilla vs real client on ours
-    cmds: [cargo run -q -p capdiff -- out/tap/25675327-realclient/tap.jsonl out/capdiff/realclient.jsonl --vanilla last]
+    cmds: ['RSF_VEH_WORLD={{.ROOT_DIR}}/out/vectors/trains/server.log cargo test -q -j 4 -p rsf-server --profile sim --no-default-features --test server vehicle_world -- --ignored --nocapture {{.CLI_ARGS}}']
 
   m2:sav:
     desc: boot staging on map 1000/12345, save, copy .sav/.map to out/m2-<build>/ (slow; background it; Linux also the occlusion grid — docs/truth/LINUX-INSTALL.md)
-    cmds:
-      - cmd: pwsh -NoProfile -File tools/map-sav.ps1
-        platforms: [windows]
-      - cmd: tools/map-sav.sh
-        platforms: [linux]
-
-  m2:ref:
-    desc: headless-client vanilla reference capture on the M2 save (background; needs Steam)
-    cmds: [pwsh -NoProfile -File tools/tap-client-run.ps1]
-
-  m2:vanilla-test:
-    desc: restored world entities vs vanilla snapshots (needs out/m2 and out/tap/m2-*)
-    cmds: [cargo test -q -p rsf-server --no-default-features --test server vanilla_world -- --ignored]
+    cmds: [tools/map-sav.sh]
 
   m1:
     desc: M1 CI test — in-process server + two DevAuth clients see each other walk
@@ -337,13 +305,9 @@ tasks:
     desc: headless client joins the local tap server and walks (vanilla needs Steam running + logged in)
     cmds: [cargo run -q -p rsf-client -- join 127.0.0.1:28945 --walk 5]
 
-  tap:session:
-    desc: long tap capture for interactive sessions; create out/tap/stop.flag to end it (background it)
-    cmds: ['pwsh -NoProfile -File tools/tap-run.ps1 -ServerDir "{{.RUST_SERVER_DIR}}" -CaptureSeconds 1500 -StopFile out/tap/stop.flag']
-
   tap:
     desc: capture vanilla traffic (RustRelay fake spectator, no client needed) to out/tap/<build>/ (slow; background it)
-    cmds: ['pwsh -NoProfile -File tools/tap-run.ps1 -ServerDir "{{.RUST_SERVER_DIR}}"']
+    cmds: ['SERVER_DIR={{.RUST_SERVER_DIR}} tools/locked.sh vanilla tools/tap-run.sh']
 
   capcheck:
     desc: decode + re-encode every captured message; fails on any non-exact
@@ -351,11 +315,7 @@ tasks:
 
   truth:
     desc: dump the game's runtime data to out/truth/<build>/ (slow; background it; no server from that install may run)
-    cmds:
-      - cmd: 'pwsh -NoProfile -File tools/truth-run.ps1 -ServerDir "{{.RUST_SERVER_DIR}}"'
-        platforms: [windows]
-      - cmd: tools/truth-run.sh
-        platforms: [linux]
+    cmds: [tools/truth-run.sh]
 
   bake:all:
     desc: every per-build bake (colliders, placement, extra, combat, explosives, corpses, climate) from a Linux install (docs/truth/LINUX-INSTALL.md)
@@ -387,7 +347,9 @@ tasks:
       TARGET_POSES: '{{.TARGET_POSES | default ""}}'
       # DOOR_SWEEPS=<doorsweeps.json>: the .dswp sidecar (off until truth has one)
       DOOR_SWEEPS: '{{.DOOR_SWEEPS | default ""}}'
-    cmds: ['cargo run -q -p rsf-physics --release -- bake --install "{{.RUST_SERVER_DIR}}" --build {{.PROTO_BUILD}} --door-poses {{.DOOR_POSES}} --bones {{.BONES}} {{if .TARGET_POSES}}--target-poses {{.TARGET_POSES}} {{end}}{{if .DOOR_SWEEPS}}--door-sweeps {{.DOOR_SWEEPS}} {{end}}--map {{.MAP}} --stringpool out/truth/{{.PROTO_BUILD}}/stringpool.json --out {{.PHYS_OUT}}/{{.PROTO_BUILD}}/colliders5.bin --entity-prefixes "assets/bundled/prefabs/autospawn/,assets/bundled/prefabs/radtown/,assets/prefabs/player/player.prefab,assets/prefabs/misc/burlap sack/,assets/prefabs/misc/item drop/,assets/prefabs/misc/orebonus/,assets/prefabs/building core/,assets/prefabs/building/,assets/prefabs/debris/,assets/prefabs/deployable/,assets/prefabs/plants/,assets/prefabs/missions/" --entities out/truth/{{.PROTO_BUILD}}/entities.json --scene out/m2-{{.PROTO_BUILD}}/proceduralmap.1000.12345.289.map=out/physics/{{.PROTO_BUILD}}/scene.1000.12345.txt --scene out/m2-{{.PROTO_BUILD}}-2000/proceduralmap.2000.2026.289.map=out/physics/{{.PROTO_BUILD}}/scene.2000.2026.txt']
+      # CRANE_POSES=<craneposes.json>: the .crn sidecar (off until truth has one)
+      CRANE_POSES: '{{.CRANE_POSES | default ""}}'
+    cmds: ['cargo run -q -p rsf-physics --release -- bake --install "{{.RUST_SERVER_DIR}}" --build {{.PROTO_BUILD}} --door-poses {{.DOOR_POSES}} --bones {{.BONES}} {{if .TARGET_POSES}}--target-poses {{.TARGET_POSES}} {{end}}{{if .DOOR_SWEEPS}}--door-sweeps {{.DOOR_SWEEPS}} {{end}}{{if .CRANE_POSES}}--crane-poses {{.CRANE_POSES}} {{end}}--map {{.MAP}} --stringpool out/truth/{{.PROTO_BUILD}}/stringpool.json --out {{.PHYS_OUT}}/{{.PROTO_BUILD}}/colliders5.bin --entity-prefixes "assets/bundled/prefabs/autospawn/,assets/bundled/prefabs/radtown/,assets/prefabs/player/player.prefab,assets/prefabs/misc/burlap sack/,assets/prefabs/misc/item drop/,assets/prefabs/misc/orebonus/,assets/prefabs/building core/,assets/prefabs/building/,assets/prefabs/debris/,assets/prefabs/deployable/,assets/prefabs/plants/,assets/prefabs/missions/" --entities out/truth/{{.PROTO_BUILD}}/entities.json --scene out/m2-{{.PROTO_BUILD}}/proceduralmap.1000.12345.289.map=out/physics/{{.PROTO_BUILD}}/scene.1000.12345.txt --scene out/m2-{{.PROTO_BUILD}}-2000/proceduralmap.2000.2026.289.map=out/physics/{{.PROTO_BUILD}}/scene.2000.2026.txt']
 
   physics:bv4:
     desc: cook every colliders5.bin mesh through PhysX 4.1.2 and write its BV4 tree to colliders5.bv4, the order mesh sphere sweeps visit triangles in (after physics:bake; docs/physics/PHYSICS.md § Sphere sweeps)
@@ -397,22 +359,11 @@ tasks:
 
   physics:worldmodels:
     desc: bake every item world model's colliders and the ServerGib pieces to worldmodels.bin (rsf-server `physx` feature; docs/server/PHYSX.md)
-    cmds: ['cargo run -q -p rsf-physics --release -- bake --install "{{.RUST_SERVER_DIR}}" --map {{.MAP}} --stringpool out/truth/{{.PROTO_BUILD}}/stringpool.json --out out/physics/{{.PROTO_BUILD}}/worldmodels.bin --no-map-prefabs --entity-suffixes ".worldmodel.prefab,/generic_world.prefab" --gib-sources "/servergibs_"']
-
-  occlusion:grid:
-    desc: boot staging on the test map to write vanilla's server-occlusion grid to out/occlusion/<build>/ (docs/server/OCCLUSION.md; background)
-    cmds: ['pwsh -NoProfile -File tools/occlusion-grid.ps1 -ServerDir "{{.RUST_SERVER_DIR}}" -Map {{.MAP}} -OutDir out/occlusion/{{.PROTO_BUILD}}']
+    cmds: ['cargo run -q -p rsf-physics --release -- bake --install "{{.RUST_SERVER_DIR}}" --map {{.MAP}} --stringpool out/truth/{{.PROTO_BUILD}}/stringpool.json --out out/physics/{{.PROTO_BUILD}}/worldmodels.bin --no-map-prefabs --item-world-models out/truth/{{.PROTO_BUILD}}/items.json --entity-suffixes "/generic_world.prefab,/burlap sack/burlapsack.prefab" --gib-sources "/servergibs_"']
 
   building:bake:
     desc: bake construction placement attributes (socket mods, deploy volumes) from the install's bundles (docs/server/BUILDING.md)
     cmds: ['cargo run -q -p placebake --release -- --bundles "{{.RUST_SERVER_DIR}}/Bundles" --building out/truth/{{.PROTO_BUILD}}/building.json --out out/building/{{.PROTO_BUILD}}/placement.json']
-
-  capdiff:gather:
-    desc: headless gather script on ours vs the same on vanilla (out/tap/w5-vanilla); note.inv amounts must match (background)
-    # -Command, not -File: only -Command turns the comma lists below into arrays. The moderator is
-    # rsf-client's dev userid (admin teleport puts it at the tree/ore). --walk 0: the reference never
-    # walked (its client.log: walking metres=0.0); a walk adds ~22 own EntityPosition/s.
-    cmds: ['pwsh -NoProfile -Command "& tools/capdiff-run.ps1 -Out out/capdiff-w5 -Vanilla out/tap/w5-vanilla/tap.jsonl -Map out/m2/proceduralmap.1000.12345.289.map -Spawn ''-115.97,158.68'' -ServerArgs +moderatorid,76561197960265728-ClientArgs --gather,--map,out/m2/proceduralmap.1000.12345.289.map,--start,''-43.5,0,-31.0'',--tree,2230,--ore,1635,--swings,4,--walk,0"']
 
   physics:test:
     desc: rsf-physics unit + golden tests
@@ -421,12 +372,6 @@ tasks:
   antihack:test:
     desc: rsf-antihack unit tests + pinned vanilla trace regression
     cmds: [cargo test -q -p rsf-antihack]
-
-  antihack:oracle:
-    desc: 'fuzz local vanilla and record its AntiHack verdicts, e.g. task antihack:oracle SEEDS=1,2,3 (background; needs Steam)'
-    cmds:
-      - cargo build -q -p rsf-antihack --features fuzz --bins
-      - pwsh -NoProfile -File tools/antihack-oracle.ps1 -Seeds '{{.SEEDS}}' -Seconds 60
 
   antihack:replay:
     desc: replay oracle traces against our port (args after --)
@@ -437,33 +382,10 @@ tasks:
     deps: [rsre:build]
     cmds: ['dotnet tools/rsre/bin/Release/net9.0/rsre.dll ledger {{.CLI_ARGS}}']
 
-  mods:
-    desc: build wasm mods (wasm32-wasip2)
-    cmds: [cargo build --release -q -p rsf-mod-hello --target wasm32-wasip2]
-
-  test:
-    desc: Rust unit + mod runtime tests
-    deps: [mods]
-    cmds: [cargo test -q --features rsf-host/wasm]
-
-  lint:
-    desc: clippy, warnings as errors
-    cmds: [cargo clippy --all-targets -q --features rsf-host/wasm -- -D warnings]
-
-  build:
-    desc: release host + bridge
-    env: { RUST_SERVER_DIR: '{{.RUST_SERVER_DIR}}' }
-    cmds:
-      - cargo build --release -q --features rsf-host/wasm
-      - dotnet build bridge/RsfBridge.csproj -c Release -nologo -v q
-
-  spike:
-    desc: boot the server with the interop spike and print results (slow; no server may be running)
-    cmds: ['pwsh -NoProfile -File tools/spike-run.ps1 -Mode spike -ServerDir "{{.RUST_SERVER_DIR}}"']
-
-  selftest:
-    desc: boot the server, load the world, run the hook-layer self-test (slow; background it)
-    cmds: ['pwsh -NoProfile -File tools/spike-run.ps1 -Mode selftest -ServerDir "{{.RUST_SERVER_DIR}}"']
+  port:ledger:
+    desc: 'the ledger at PROTO_BUILD, e.g. task port:ledger -- --report out/x/ledger.json (porttags lint runs it; exits 1 on unresolved tags)'
+    deps: [rsre:build]
+    cmds: ['dotnet tools/rsre/bin/Release/net9.0/rsre.dll ledger {{.PROTO_BUILD}} {{.CLI_ARGS}}']
 
   fidelity:
     desc: 'rendering fidelity CLI, e.g. task fidelity -- compare data/fidelity/tier1.toml out/fidelity/<run> (docs/client/FIDELITY.md)'
@@ -472,10 +394,6 @@ tasks:
   fidelity:statediff:
     desc: 'graphics state diff by name, e.g. task fidelity:statediff -- out/state/<build>/<label>/vanilla-objects/<scene>.json out/state/<build>/<label>/rsf/<scene>.json (docs/client/STATE-DUMP.md)'
     cmds: ['cargo run -q --release -p fidelity -- statediff --allow data/fidelity/state-allow.toml {{.CLI_ARGS}}']
-
-  fidelity:selftest:
-    desc: rsf-game vs itself plus perturbations; each must be caught by its metric (slow; background it)
-    cmds: [pwsh -NoProfile -File tools/fidelity/selftest.ps1]
 
   il2cpp:setup:
     desc: 'Ghidra project of the client GameAssembly.dll, e.g. task il2cpp:setup -- 26140533 (~10 min; background it; tools/il2cpp/README.md)'

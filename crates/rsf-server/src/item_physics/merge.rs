@@ -8,7 +8,7 @@ use rsf_physics::Vec3 as PVec3;
 
 use crate::entity::invoke::Invoke;
 use crate::entity::world_item::{WorldItem, despawn_duration, idle_destroy};
-use crate::entity::{NetId, NetIndex, Transform};
+use crate::entity::Transform;
 use crate::gather::stream_pins::MergePin;
 use crate::truth::ItemDefinitions;
 
@@ -53,8 +53,9 @@ pub fn on_dropped_on(world: &mut World, into: Entity, from: Entity) -> bool {
     idle_destroy(world, from);
     a.amount = sum;
     let despawn = despawn_duration(world, &a);
-    world.entity_mut(into).insert(WorldItem(a));
-    // Item.MarkDirty → WorldItem.OnItemDirty → DoItemNetworking.
+    world.entity_mut(into).insert(WorldItem::new(a));
+    // Item.MarkDirty → WorldItem.OnItemDirty: InvalidateNetworkCache, DoItemNetworking.
+    crate::entity::net_cache::invalidate(world, into);
     crate::entity::invoke_lockstep::send_item_update(world, into);
     crate::entity::invoke_lockstep::invoke(world, into, Invoke::IdleDestroy, despawn);
     crate::combat::effects::run_on(world, STACK_FX, into, 0, PVec3::ZERO, PVec3::ZERO, 0, 0);
@@ -94,18 +95,26 @@ pub fn on_contacts(world: &mut World, moved: &[(Entity, f32)]) {
     if crate::populate::pinned::active(world) {
         return;
     }
-    for &(e, radius) in moved {
-        let Some(p) = world.get::<Transform>(e).map(|t| PVec3::from(t.position)) else { continue };
-        if world.get::<WorldItem>(e).is_none_or(|w| w.0.stackable <= 1) {
+    // a world model without colliders touches nothing (`world_model::item_sphere`)
+    let centre = |world: &World, w: &WorldItem, t: &Transform| {
+        let (radius, offset) = super::world_model::item_sphere(world, w.0.itemid, w.0.amount)?;
+        Some((PVec3::from(t.position) + rsf_physics::v3(0.0, offset, 0.0), radius))
+    };
+    for &(e, _) in moved {
+        let (Some(t), Some(w)) = (world.get::<Transform>(e), world.get::<WorldItem>(e)) else { continue };
+        if w.0.stackable <= 1 {
             continue;
         }
-        let reach = radius + super::ITEM_RADIUS + CONTACT_SKIN;
-        let mut q = world.query_filtered::<(Entity, &Transform), With<WorldItem>>();
+        let Some((p, radius)) = centre(world, w, t) else { continue };
+        let mut q = world.query::<(Entity, &Transform, &WorldItem)>();
         let mut touching: Vec<(f32, Entity)> = q
             .iter(world)
-            .filter(|&(o, _)| o != e)
-            .map(|(o, t)| ((PVec3::from(t.position) - p).length(), o))
-            .filter(|&(d, _)| d <= reach)
+            .filter(|&(o, ..)| o != e)
+            .filter_map(|(o, t, w)| {
+                let (c, r) = centre(world, w, t)?;
+                Some(((c - p).length() - r, o))
+            })
+            .filter(|&(d, _)| d <= radius + CONTACT_SKIN)
             .collect();
         touching.sort_by(|x, y| x.0.total_cmp(&y.0));
         for (_, o) in touching {
@@ -156,6 +165,6 @@ fn resolve(world: &mut World, uid: u64, fresh: bool) -> Option<Entity> {
         let mut q = world.query::<(Entity, &PinnedBody)>();
         return q.iter(world).find(|(_, b)| b.0 == uid).map(|(e, _)| e);
     }
-    let e = world.resource::<NetIndex>().0.get(&NetId(uid)).copied()?;
+    let e = crate::entity::id_pins::pinned_entity(world, uid)?;
     (world.get::<WorldItem>(e).is_some() && world.get::<PinnedBody>(e).is_none()).then_some(e)
 }

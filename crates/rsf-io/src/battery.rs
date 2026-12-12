@@ -20,10 +20,7 @@ fn bm(io: &mut Io, id: u64) -> &mut Battery {
     }
 }
 
-/// `Mathf.FloorToInt`.
-fn floor_to_int(f: f32) -> i32 {
-    (f as f64).floor() as i32
-}
+use rsf_unity::mathf::floor_to_int;
 
 /// port: ElectricBattery.GetCurrentEnergy
 pub fn get_current_energy(io: &mut Io, id: u64) -> i32 {
@@ -192,11 +189,13 @@ pub fn check_discharge(io: &mut Io, id: u64) {
 
 /// port: ElectricBattery.SetDischarging
 fn set_discharging(io: &mut Io, id: u64, wants_on: bool) {
+    crate::trace::mark("ElectricBattery.SetDischarging");
     set_passthrough_on(io, id, wants_on);
 }
 
 /// port: ElectricBattery.DischargeWorkQueue.RunJob
 pub fn discharge_run_job(io: &mut Io, id: u64) {
+    crate::trace::mark("ElectricBattery.DischargeWorkQueue.RunJob");
     if io.clock.time - b(io, id).last_discharge_check >= 1.0 {
         bm(io, id).last_discharge_check = io.clock.time;
         check_discharge(io, id);
@@ -254,8 +253,7 @@ pub fn charge_changed(io: &mut Io, id: u64, old: f32) {
             n.set(RESERVED5, half);
             n.set(RESERVED6, very);
         }
-        // Mathf.RoundToInt = Math.Round: ties to even
-        let full = ((bt.rust_watt_seconds / 60.0) as f64).round_ties_even() as i32 as f32 >= bt.max_capactiy_seconds / 60.0;
+        let full = rsf_unity::mathf::round_to_int(bt.rust_watt_seconds / 60.0) as f32 >= bt.max_capactiy_seconds / 60.0;
         let was = n.has(RESERVED9);
         let flip = if full && !was {
             true

@@ -20,6 +20,22 @@ use crate::truth::Prefabs;
 #[derive(Component, Debug, Clone)]
 pub struct SavedRecord(pub Box<ProtoEntity>);
 
+/// The records whose saved parent is missing from the save, by uid, unparented: BaseEntity.Load's
+/// `SetParent(null)` leaves them roots, and Save writes no parent once `GetParentEntity` is null.
+pub fn unparented_orphans<'a>(records: impl Iterator<Item = &'a ProtoEntity> + Clone) -> std::collections::HashMap<u64, ProtoEntity> {
+    let uid = |e: &ProtoEntity| e.base_networkable.as_deref().map_or(0, |b| b.uid.0);
+    let saved: std::collections::HashSet<u64> = records.clone().map(uid).collect();
+    let orphan = |e: &&ProtoEntity| e.parent.as_deref().is_some_and(|p| p.uid.0 != 0 && !saved.contains(&p.uid.0));
+    records
+        .filter(orphan)
+        .map(|e| {
+            let mut e = e.clone();
+            e.parent = None;
+            (uid(&e), e)
+        })
+        .collect()
+}
+
 /// Every entity `entity::saved` creates from a record: its disk-only fields and the record.
 pub fn on_spawned(world: &mut World, e: Entity, disk: &ProtoEntity, info: &crate::truth::PrefabInfo) {
     world
@@ -33,6 +49,30 @@ pub fn on_spawned(world: &mut World, e: Entity, disk: &ProtoEntity, info: &crate
     if info.is("SearchLight") {
         crate::deployable::electric::search_light_aim::load(world, e, disk);
     }
+    if disk.rc_entity.is_some() {
+        crate::entity::msg_pool::note_loaded_rc(world);
+    }
+}
+
+/// port: BaseEntity.Load(LoadInfo) — fromDisk on the server: `Transferring` cleared, a NaN/∞
+/// position zeroed (in the record, as vanilla edits `info.msg`). The rest rides in the restored
+/// record (`entity::saved`: flags, skin, slots, parent, owner, sync vars) and each type's own Load.
+#[crate::probe::hit]
+pub fn base_entity_load(disk: &ProtoEntity) -> std::borrow::Cow<'_, ProtoEntity> {
+    let Some(b) = disk.base_entity.as_deref() else { return std::borrow::Cow::Borrowed(disk) };
+    let bad_pos = !(b.pos.x.is_finite() && b.pos.y.is_finite() && b.pos.z.is_finite());
+    if !bad_pos && b.flags & crate::base::flags::TRANSFERRING == 0 {
+        return std::borrow::Cow::Borrowed(disk);
+    }
+    let mut e = disk.clone();
+    if let Some(b) = e.base_entity.as_deref_mut() {
+        b.flags &= !crate::base::flags::TRANSFERRING;
+        if bad_pos {
+            tracing::warn!("load: {:?} has broken position {:?}", e.base_networkable.as_deref().map(|n| n.uid.0), b.pos);
+            b.pos = Default::default();
+        }
+    }
+    std::borrow::Cow::Owned(e)
 }
 
 /// The item containers a record carries (storage, a player's inventory, a corpse's).
@@ -114,6 +154,7 @@ pub fn spawn_records(world: &mut World, records: &[ProtoEntity], before_init: &m
     world.insert_resource(crate::stability::LoadingSave);
     for &e in &out {
         crate::lifecycle::server_init(world, e);
+        crate::entity::components_port::broadcast_on_parent_spawning(world, e);
     }
     post_load(world);
     if !loading {
@@ -123,6 +164,11 @@ pub fn spawn_records(world: &mut World, records: &[ProtoEntity], before_init: &m
     crate::children::link_restored(world);
     crate::entity::child_colliders::add_restored(world);
     crate::children::restored::spawn_for_records(world, &out);
+    if !loading {
+        // Bootstrap's post-load passes over these records (lifecycle::init_restored runs them for a boot)
+        crate::stability::init_restored(world, Some(&out));
+        crate::building::skin::init_restored_conditionals(world, Some(&out));
+    }
     Ok(out)
 }
 
@@ -153,7 +199,7 @@ fn is_staged(world: &World, e: Entity) -> bool {
         .is_some_and(|p| p.is("StagedResourceEntity"))
 }
 
-/// port: BaseEntity.PostServerLoad (+ the Load parts that land on `ServerInit`'s state): decay
+/// port: BaseNetworkable.PostServerLoad (+ the Load parts that land on `ServerInit`'s state): decay
 /// clocks (DecayEntity.Load), a cupboard's recent group members (BuildingPrivlidge.Load), a
 /// resource's saved health (ResourceEntity.Load; a staged one restarts full), health clamped to
 /// the grade's max (BaseCombatEntity.PostServerLoad), a siege gun's first turn
@@ -200,7 +246,7 @@ pub fn post_load(world: &mut World) {
         if world.get::<Block>(e).is_some() || world.get::<Placed>(e).is_some() {
             // MaxHealth: `maxHealthOverride` first; 0 = one the dump lacks (vehicle modules): no clamp.
             let over = rec.base_combat.as_deref().map_or(0.0, |c| c.max_health_override);
-            let max = if over > 0.0 { over } else { crate::privilege::decay::max_health(world, e) };
+            let max = if over > 0.0 { over } else { crate::combat::health_port::max_health(world, e) };
             let saved = rec.base_combat.as_deref().map(|c| c.health).filter(|_| max > 0.0);
             if let (Some(h), Some(_)) = (saved, world.get::<Combat>(e)) {
                 set_health(world, e, if h.is_nan() || h > max { max } else { h });
@@ -214,6 +260,6 @@ pub fn post_load(world: &mut World) {
         crate::vehicle::base_vehicle::owner::post_load(world, e);
         crate::io::disk_fields::post_server_load(world, e);
         crate::deployable::sam::heal::post_server_load(world, e);
-    }
+        crate::spawn_group::dungeon_fresh::portal_post_server_load(world, e);    }
     super::sleeper::post_load(world, &sleepers);
 }

@@ -10,6 +10,7 @@ BaseEntity::_serverSyncVarQueue # network sync bookkeeping
 BaseEntity::syncPosition # network sync
 BasePlayer::ActivePlayerInd # index into activePlayerList
 BasePlayer::UserIDString # userID's cached string; userid is in the save
+BasePlayer::basePlayer.loadingTimeout # save leaf: a RealTimeUntil read at save time (realtimeSinceStartup), wall clock, no exact value in a capture
 state: NPCShopKeeper::invisibleVendingMachineRef* # in the save (shopKeeper.vendingRef)
 state: InvisibleVendingMachine::cachedShopKeeper* # in the save (npcVendingMachine.attachedNpc)
 state: VendingMachine::customerPanel # prefab constant ("vendingmachine.customer")
@@ -26,6 +27,9 @@ Facepunch.Rust.Profiling.EntityProfiler::* # profiler counters, not game state
 BaseCombatEntity::clientLastAttackedTime # client-side only
 state: BaseCombatEntity::_maxHealth # prefab value (MaxHealth() is virtual): ours' max from truth shows in the post save's health
 state: BaseCombatEntity::startHealth # prefab constant, as _maxHealth
+state: BaseCombatEntity::ResetLifeStateOnSpawn # prefab constant (true); written only inside ServerInit's spawn path
+state: BaseBoat::preventDecayIndoors # prefab constant (true), never written
+state: BaseBoat::driftDelayedUntil # only DelayDrift writes it and nothing calls that: always 0
 state: BoxStorage::HopperMountType # prefab constant, no truth reader
 state: BaseNetworkable::children # rebuilt from the saves' parent links
 state: BaseNetworkable::parentEntity # in the save
@@ -46,3 +50,11 @@ RespawnableLootFridge::HasBeenLooted # NonSerialized, written by PopulateLoot/On
 state: BaseEntity::<IsForceUpdatingTriggers>k__BackingField # true only inside ForceUpdateTriggers' own body
 Parachute::AnimatorInput*Parameter # Animator.StringToHash constants for ColliderAnimator (not modelled)
 GestureCollection::HeavyLandingId # gesture id constant; the landing gesture waits on Parachute.LandingAnimations
+state: BaseVehicleModule::<Vehicle>k__BackingField # the parent car: rebuilt from the save's parent link (ModuleAdded)
+state: BaseVehicle::explosionForce* # prefab constants (BaseHelicopter zeroes one only inside its own call): DoExplosionForce's rigidbody push, not modelled
+state: VehicleModuleStorage::explosionThreshold # prefab constant (TrySpawnExplosion, not ported)
+state: VehicleModuleStorage::minimumTimeBetweenExplosions # prefab constant (TrySpawnExplosion, not ported)
+state: VehicleModuleStorage::oilToConsumePerExplosion # prefab constant (TrySpawnExplosion, not ported)
+state: VehicleModuleStorage::lastExplosionSpawned # written only by TrySpawnExplosion (not ported)
+state: VehicleModuleStorage::storageUnitInstance* # in the save (simpleUID): the storage child
+state: Rust.Ai.Gen2.SenseComponent::observer* # lazily cached `baseEntity as ISenseObserver`, no game state

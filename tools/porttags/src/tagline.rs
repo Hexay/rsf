@@ -24,7 +24,7 @@ fn token(s: &str) -> Option<(&str, &str)> {
     Some(s.split_at(end))
 }
 
-fn name(tag: &str) -> &str {
+pub fn name(tag: &str) -> &str {
     tag.split_once('(').map_or(tag, |(n, _)| n)
 }
 
@@ -66,6 +66,13 @@ pub fn port_line(line: &str) -> Option<(&str, &str)> {
     let body = line.trim_start();
     let indent = &line[..line.len() - body.len()];
     Some((indent, body.strip_prefix("///")?.trim_start().strip_prefix("port:")?.trim_start()))
+}
+
+/// The methods of a `/// inlines: T.M, …` line: vanilla callees a port fn's body does itself
+/// (rsf-port `doc_inlines`), ported though no fn carries their tag.
+pub fn inlines_line(line: &str) -> Option<Vec<String>> {
+    let rest = line.trim_start().strip_prefix("///")?.trim_start().strip_prefix("inlines:")?;
+    Some(rest.split(',').map(|t| t.trim().trim_end_matches('.').to_owned()).filter(|t| !t.is_empty()).collect())
 }
 
 /// The methods of a `/// port:` line when it names more than one.

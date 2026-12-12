@@ -6,6 +6,8 @@ mod axis;
 
 use rsf_map::biome_planes;
 
+use crate::math::cast::MonoClamp;
+
 pub use axis::Axis;
 use crate::Error;
 
@@ -17,7 +19,7 @@ pub const SPLAT_PLANES: usize = 8;
 /// port: TerrainMap.Index
 #[crate::probe::hit]
 pub fn index(res: usize, normalized: f32) -> usize {
-    ((normalized * res as f32) as i32).clamp(0, res as i32 - 1) as usize
+    crate::math::cast::f32_i32(normalized * res as f32).mono_clamp(0, res as i32 - 1) as usize
 }
 
 /// port: BitUtility.Byte2Float
@@ -70,7 +72,7 @@ impl TopologyMap {
         self.topology_at(index(self.res, norm_x), index(self.res, norm_z))
     }
 
-    /// port: TerrainTopologyMapJobUtil.GetTopologyRadius — every texel within `radius`, where
+    /// port: TerrainTopologyMapJobUtil.GetTopologyRadius(ReadOnly,int,float,float,float,float) — every texel within `radius`, where
     /// the distance is in texels but compared against metres squared (vanilla's).
     #[crate::probe::hit]
     pub fn topology_radius(&self, norm_x: f32, norm_z: f32, one_over_size: f32, radius: f32) -> i32 {
@@ -154,7 +156,7 @@ impl BiomeMap {
             .filter(|i| (1 << i) & mask != 0)
             .map(|i| i32::from(self.texel(i, x, z)))
             .sum();
-        byte_to_float(sum).clamp(0.0, 1.0)
+        byte_to_float(sum).mono_clamp(0.0, 1.0)
     }
 
     /// port: TerrainBiomeMap.GetBiome(float,float,int)
@@ -198,7 +200,7 @@ impl SplatMap {
             .filter(|i| (1 << i) & mask != 0)
             .map(|i| i32::from(self.texel(i, x, z)))
             .sum();
-        byte_to_float(sum).clamp(0.0, 1.0)
+        byte_to_float(sum).mono_clamp(0.0, 1.0)
     }
 
     /// port: TerrainSplatMap.GetSplat(float,float,int) — bilinear over texel corners (`res - 1`).
@@ -268,7 +270,7 @@ impl TerrainLayers {
         (v + self.size * 0.5) / self.size
     }
 
-    /// port: WaterLevel.GetWaterLevel(pos, waves: false) — the water map, raised to the ocean at
+    /// port: WaterLevel.GetWaterLevel (waves false) — the water map, raised to the ocean at
     /// rest over Ocean | Oceanside (topology mask 384).
     #[crate::probe::hit]
     pub fn water_level(&self, x: f32, z: f32) -> f32 {

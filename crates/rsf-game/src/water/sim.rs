@@ -51,7 +51,7 @@ impl OceanSim {
     /// Frames around `time` (seconds, looping).
     pub fn frames(time: f32) -> Pick {
         let t = time.rem_euclid(LOOP_SECONDS) * FRAME_RATE;
-        let f0 = (t.floor() as usize).min(FRAMES - 1);
+        let f0 = (t.floor() as usize).min(FRAMES - 1); // as-ok: render
         (f0, (f0 + 1) % FRAMES, t - f0 as f32)
     }
 

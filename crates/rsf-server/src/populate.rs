@@ -8,6 +8,7 @@ pub mod claim;
 pub mod collider_pins;
 mod env;
 mod fill;
+pub mod fillcheck;
 pub mod junkpile;
 pub mod pin_live;
 mod pin_spawn;
@@ -16,12 +17,14 @@ pub mod player_spawn;
 pub mod plugin;
 pub mod rejoin;
 mod rng;
+mod spawn_points;
 pub mod tick;
 mod validate;
 
 use bevy_ecs::prelude::*;
 use env::Env;
 use fill::place;
+pub use fill::fill_populations_command;
 pub use rng::SUB_FILL;
 
 use crate::entity::bounds::EntityScale;
@@ -102,7 +105,7 @@ pub fn init(world: &mut World, defs: SpawnPopulations, layers: TerrainLayers) {
     let checks = defs.checks.clone();
     let known: Vec<(u32, String)> = prefabs.iter().map(|p| (p.id, p.path.clone())).collect();
     let vars = world.get_resource::<crate::conn::convars::ConsoleVars>();
-    // port: ConvarControlledSpawnPopulation.TargetDensity — the convar's value
+    // port: ConvarControlledSpawnPopulation.get_TargetDensity — the convar's value
     let convar_density = |mut d: crate::spawn::PopulationDef| {
         let v = d.population_convar.as_deref().and_then(|n| vars?.get(&n.to_lowercase())?.parse().ok());
         d.target_density = v.unwrap_or(d.target_density);
@@ -150,6 +153,7 @@ pub fn init(world: &mut World, defs: SpawnPopulations, layers: TerrainLayers) {
     for (name, t) in &skipped {
         tracing::debug!("spawn: skipped {name} ({t})");
     }
+    spawn_points::initialize(world, &mut handler);
     let seed = world.resource::<WorldInfo>().seed;
     let slots = names.iter().map(|n| handler.populations.iter().position(|p| &p.def.name == n)).collect();
     let mut spawner = Spawner {
@@ -173,7 +177,6 @@ pub fn init(world: &mut World, defs: SpawnPopulations, layers: TerrainLayers) {
         }
     }
     world.insert_resource(spawner);
-    world.init_resource::<tick::PopulationTick>();
     enforce_limits(world, &saved);
     if world.get_resource::<SpawnPins>().is_some_and(SpawnPins::pins_world) {
         pinned::init(world);
@@ -195,7 +198,7 @@ pub fn initial_fill(world: &mut World) {
 #[crate::probe::hit]
 pub fn apply_restored_scale(world: &mut World, layers: &TerrainLayers) {
     let (Some(seed), Some(phys)) = (world.get_resource::<WorldInfo>().map(|w| w.seed), world.get_resource::<Physics>().cloned()) else { return };
-    let w = Env { phys: &phys, layers };
+    let w = Env { phys: &phys, layers, live: None };
     let mut q = world.query::<(Entity, &Networkable, &Transform)>();
     let list: Vec<_> = q
         .iter(world)
@@ -229,12 +232,17 @@ pub fn apply_spawned_scale(world: &mut World, e: Entity) {
         return;
     }
     let scale = world.resource_scope(|world, layers: Mut<TerrainLayers>| {
-        decor_scale(world, n, tf.position, tf.rotation, seed, &Env { phys: &phys, layers: &layers })
+        decor_scale(world, n, tf.position, tf.rotation, seed, &Env { phys: &phys, layers: &layers, live: None })
     });
     if let Some(scale) = scale {
         world.entity_mut(e).insert(EntityScale(scale.into()));
         colliders::move_colliders(world, e);
     }
+}
+
+/// A prefab whose InitShared applies a decor scale (ResourceEntity, BushEntity).
+pub fn has_decor_scale(info: &crate::truth::PrefabInfo) -> bool {
+    (info.is("ResourceEntity") || info.is("BushEntity")) && !info.components.decor.is_empty()
 }
 
 fn decor_scale(
@@ -246,7 +254,7 @@ fn decor_scale(
     w: &Env,
 ) -> Option<Vec3> {
     let info = world.resource::<Prefabs>().get(prefab)?;
-    if !(info.is("ResourceEntity") || info.is("BushEntity")) || info.components.decor.is_empty() {
+    if !has_decor_scale(info) {
         return None;
     }
     let decor: Vec<DecorComponent> = info
@@ -259,7 +267,8 @@ fn decor_scale(
     Some(scale_only(&decor, pos, Quat::euler(rot), root, seed, w))
 }
 
-/// port: SpawnHandler.EnforceLimits — the excess of each limited population killed, first ones first.
+/// port: SpawnHandler.EnforceLimits(bool) — the excess of each limited population killed, first ones first.
+/// port: SpawnHandler.EnforceLimits(SpawnPopulationBase,SpawnDistribution)
 #[crate::probe::hit]
 fn enforce_limits(world: &mut World, saved: &[(Entity, Spawnable)]) {
     for (id, n) in plugin::excess(world, false, 0) {
@@ -270,6 +279,8 @@ fn enforce_limits(world: &mut World, saved: &[(Entity, Spawnable)]) {
             .take(n as usize)
             .collect();
         for e in victims {
+            // runs before the boot's children::link_restored; vanilla's saved children die with the root
+            crate::children::link_restored_under(world, e);
             kill::kill(world, e);
         }
     }

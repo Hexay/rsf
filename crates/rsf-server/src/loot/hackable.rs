@@ -92,35 +92,60 @@ pub fn is_lootable(world: &World, e: Entity) -> Option<bool> {
     world.get::<HackCrate>(e).map(|h| h.lootable)
 }
 
-/// port: HackableLockedCrate.ServerInit → Init (after `Load`'s fromDisk
-/// `hackSeconds` / `originalHackerPlayerId`). The map marker is a children.json child.
-/// port: HackableLockedCrate.PostServerLoad
-#[crate::probe::hit]
+/// A crate's `Load` (a restored record) and `ServerInit`; nothing for anything else.
 pub fn server_init(world: &mut World, e: Entity) {
     if !ctx::is(world, e, "HackableLockedCrate") {
         return;
     }
-    let saved = world.get::<SavedRecord>(e).and_then(|r| r.0.hackable_locked_crate.as_deref()).cloned().unwrap_or_default();
-    let next = ctx::has(world, e, HACKING).then(|| first_run(world, e));
-    let lootable = ctx::has(world, e, FULLY_HACKED);
+    if let Some(saved) = world.get::<SavedRecord>(e).and_then(|r| r.0.hackable_locked_crate.as_deref()).cloned() {
+        load(world, e, &saved);
+    }
+    crate_server_init(world, e);
+}
+
+/// port: HackableLockedCrate.Load — fromDisk `hackSeconds` / `originalHackerPlayerId`.
+#[crate::probe::hit]
+fn load(world: &mut World, e: Entity, saved: &ProtoHack) {
+    world.entity_mut(e).insert(HackCrate { hack_seconds: saved.hack_seconds, original_hacker: saved.original_hacker_player_id, ..Default::default() });
+}
+
+/// port: HackableLockedCrate.ServerInit — `Init`; a loading save's crate too (ours runs each
+/// restored entity's ServerInit after its Load: the PostServerLoad `Init` happens here).
+/// port: HackableLockedCrate.PostServerLoad
+#[crate::probe::hit]
+fn crate_server_init(world: &mut World, e: Entity) {
+    init(world, e);
+}
+
+/// port: HackableLockedCrate.Init — `events::fall` stands in for the dropped crate's LandCheck
+/// invoke; the map marker is a children.json child.
+#[crate::probe::hit]
+fn init(world: &mut World, e: Entity) {
+    let next = is_being_hacked(world, e).then(|| first_run(world, e));
+    let lootable = is_fully_hacked(world, e);
     let was_dropped = world.get::<WasDropped>(e).is_some();
-    world.entity_mut(e).insert(HackCrate {
-        hack_seconds: saved.hack_seconds,
-        original_hacker: saved.original_hacker_player_id,
-        lootable,
-        next,
-        snapped: false,
-        was_dropped,
-        has_landed: false,
-    });
+    let loaded = world.get::<HackCrate>(e).cloned().unwrap_or_default();
+    world.entity_mut(e).insert(HackCrate { lootable, next, snapped: false, was_dropped, has_landed: false, ..loaded });
     refresh_decay(world, e);
+}
+
+/// port: HackableLockedCrate.IsBeingHacked
+#[crate::probe::hit]
+fn is_being_hacked(world: &World, e: Entity) -> bool {
+    ctx::has(world, e, HACKING)
+}
+
+/// port: HackableLockedCrate.IsFullyHacked
+#[crate::probe::hit]
+fn is_fully_hacked(world: &World, e: Entity) -> bool {
+    ctx::has(world, e, FULLY_HACKED)
 }
 
 /// port: HackableLockedCrate.RPC_Hack (guard IsVisible(3)).
 #[crate::probe::hit]
 pub fn rpc_hack(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let e = rpc.target;
-    if ctx::has(world, e, HACKING) || ctx::has(world, e, FULLY_HACKED) {
+    if is_being_hacked(world, e) || is_fully_hacked(world, e) {
         return Ok(());
     }
     if crate::plugins::world_hooks::can_hack_crate(world, rpc.player, e) {
@@ -151,7 +176,7 @@ pub(crate) fn start_hacking(world: &mut World, e: Entity) {
         h.snapped = snapped;
     }
     let required = required_hack_seconds(world);
-    ctx::rpc_group(world, e, "UpdateHackProgress", Args::new().i32(0).i32(required as i32));
+    ctx::rpc_group(world, e, "UpdateHackProgress", Args::new().i32(0).i32(crate::math::cast::f32_i32(required)));
     refresh_decay(world, e);
 }
 
@@ -236,14 +261,20 @@ fn hack_progress(world: &mut World, e: Entity) {
         ctx::set_local(world, e, HACKING, false);
         ctx::update(world, e);
     }
-    let args = Args::new().i32(seconds as i32).i32(required as i32);
+    let args = Args::new().i32(crate::math::cast::f32_i32(seconds)).i32(crate::math::cast::f32_i32(required));
     ctx::rpc_group(world, e, "UpdateHackProgress", args);
+}
+
+/// `HackableLockedCrate.Save` of a crate; nothing for anything else.
+pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
+    if let Some(h) = world.get::<HackCrate>(e) {
+        save_crate(h, info, msg);
+    }
 }
 
 /// port: HackableLockedCrate.Save — `hackableLockedCrate` on disk only.
 #[crate::probe::hit]
-pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
-    let Some(h) = world.get::<HackCrate>(e) else { return };
+fn save_crate(h: &HackCrate, info: SaveInfo, msg: &mut ProtoEntity) {
     msg.hackable_locked_crate = info.for_disk.then(|| {
         Box::new(ProtoHack { hack_seconds: h.hack_seconds, original_hacker_player_id: h.original_hacker })
     });

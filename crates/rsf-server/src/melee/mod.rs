@@ -5,6 +5,7 @@
 pub mod check;
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 use rsf_net::{DestroyMode, NetError, NetReader};
 use rsf_proto::Limits;
 use rsf_proto::generated::protobuf::PlayerAttack;
@@ -113,7 +114,7 @@ fn player_attack_checked(
 }
 
 /// port: BaseMelee.DoAttackShared — `GetAttackStats`, the hit entity's `OnAttacked`, the impact
-/// effects, `UpdateItemCondition` and `StartAttackCooldown(repeatDelay)`.
+/// effects (then NpcNoiseManager.OnMeleeHit), `UpdateItemCondition` and `StartAttackCooldown(repeatDelay)`.
 #[crate::probe::hit]
 fn do_attack_shared(world: &mut World, weapon: Entity, melee: &MeleeFields, info: &mut HitInfo) {
     if prefab_is(world, weapon, "Hammer") {
@@ -143,6 +144,9 @@ fn do_attack_shared(world: &mut World, weapon: Entity, melee: &MeleeFields, info
         // TorchWeapon.GetStrikeEffectPath: lit, its litStrikeFX when set (no materialStrikeFX).
         let lit = torch::is_lit_torch(world, weapon).then_some(melee.lit_strike_fx.as_deref());
         impact_effect(world, info, lit.flatten().or(melee.strike_fx.as_deref()));
+        if world.get_entity(weapon).is_ok() {
+            crate::animal::brain::noise::melee_hit(world, weapon);
+        }
     }
     if world.get_entity(weapon).is_err() {
         return;
@@ -207,7 +211,7 @@ fn update_item_condition(world: &mut World, weapon: Entity, melee: &MeleeFields,
         .damage_types
         .iter()
         .filter(|(_, a)| *a > 0.0)
-        .map(|&(t, a)| (a - info.damage_types.get(t)).clamp(0.0, a))
+        .map(|&(t, a)| (a - info.damage_types.get(t)).mono_clamp(0.0, a))
         .sum();
     owner_item_lose_condition(world, weapon, base + absorbed * 0.2);
 }
@@ -262,13 +266,18 @@ pub fn on_attacked(world: &mut World, target: Entity, info: &mut HitInfo) {
     let node = world.get::<HotspotOwner>(target).map(|h| h.0);
     crate::deployable::traps::on_attacked(world, target, info);
     crate::io::device::reactive_on_attacked(world, target, info);
+    let animal = crate::animal::is(world, target);
     match hurt::on_attacked(world, target, info).killed(target) {
         Some(dead) => on_died(world, dead, info),
         None => {
             crate::base::firework::on_attacked(world, target, info);
+            crate::deployable::electric::tin_can::on_attacked(world, target, info);
             crate::clocks::sentry::on_attacked(world, target, info);
             crate::autoturret::on_attacked(world, target, info);
         }
+    }
+    if animal {
+        crate::animal::life_stats::on_attacked(world, info);
     }
     if let Some(n) = node.filter(|&n| world.get_entity(n).is_ok()) {
         ore::on_attacked(world, n, info);

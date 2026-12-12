@@ -12,28 +12,19 @@ use crate::replay::BASE_FLAGS;
 use crate::statics::{StaticActor, actor};
 use crate::{IGNORED_SUPPRESS, SceneCfg, Shape};
 
-/// Unity's layer collision matrix of build 26139947 (DropOracle `setting collides`): bit l1 of
-/// `[l0]` = layers l0 and l1 collide.
-pub const MATRIX_26139947: [u32; 32] = [
-    0xc9f193c9, 0x000000c8, 0x000000c8, 0xffffffff, 0x000000c8, 0x000000c8, 0xffffffff, 0xffffffff,
-    0x885492c9, 0xc9b503c9, 0x000000c8, 0x000410c8, 0x5ba529c9, 0x801010c8, 0x000000c8, 0x49a581c9,
-    0x881092c9, 0x000400c8, 0xc8729bc8, 0x000000c8, 0x49a523c9, 0x885492c9, 0x002401c9, 0x881092c9,
-    0x881092c9, 0x000010c8, 0x000000c8, 0xc9b593c9, 0x800010c8, 0x000000c8, 0x881492c9, 0xd9a523c9,
-];
-
 /// `DroppedItem`'s layer (generic_world.prefab, applied to its world model: `SetLayerRecursive`).
 pub const DROPPED_LAYER: u32 = 31;
 
 /// Vanilla's scene (§ Facts): PCM + CCD, MBP, wake reset 0.4, bounce 2, ccdThreshold ≤ 0.1,
-/// ignored layer pairs suppressed.
-pub fn scene_cfg() -> SceneCfg {
+/// ignored layer pairs suppressed. `collides`: Unity's layer matrix (rsf-server `truth::layers`).
+pub fn scene_cfg(collides: [u32; 32]) -> SceneCfg {
     SceneCfg {
         bounce_threshold: 2.0,
         scene_flags: BASE_FLAGS,
         wake_counter_reset: 0.4,
         broadphase: 1,
         ccd_threshold: 0.01,
-        collides: MATRIX_26139947,
+        collides,
         ignored: IGNORED_SUPPRESS,
         ..SceneCfg::default()
     }
@@ -46,6 +37,13 @@ pub fn static_actor(pp: &PlacedPart, what: String) -> StaticActor {
         a.shape.mesh_key = (Arc::as_ptr(mesh) as u64) | u64::from(a.shape.kind == Shape::CONVEX);
     }
     a
+}
+
+/// `pp` (a trigger collider) as a trigger static; `None` for a concave mesh, which Unity refuses as a trigger.
+pub fn trigger_actor(pp: &PlacedPart) -> Option<StaticActor> {
+    let mut a = static_actor(pp, String::new());
+    a.shape.trigger = 1;
+    (a.shape.kind != Shape::TRIMESH).then_some(a)
 }
 
 /// A body's shapes: the world model's parts placed at the origin, each shape's local position
@@ -64,8 +62,38 @@ pub fn body_parts(parts: &[PlacedPart], at: [f32; 3], q: [f32; 4], layer: u32) -
         .collect()
 }
 
+/// `body_parts` for parts of the body's own prefab, posed as Unity's native collider setter does it
+/// (`rsf_physics::rigid::shape_pose`): each collider's chain from the body's root at `at`, `q` through world
+/// space into the body frame, with lossyScale-scaled primitives. A part it can't take keeps `body_parts`'.
+pub fn unity_body_parts(parts: &[PlacedPart], at: [f32; 3], q: [f32; 4], layer: u32) -> Vec<StaticActor> {
+    use rsf_physics::library::{PartShape, Trs};
+    use rsf_physics::rigid::attach::{Primitive, convex_shape_words, shape_words};
+    let root = Trs { position: rsf_physics::v3(at[0], at[1], at[2]), rotation: rsf_physics::quat(q[0], q[1], q[2], q[3]), scale: rsf_physics::Vec3::ONE };
+    let mut out = body_parts(parts, at, q, layer);
+    for (a, pp) in out.iter_mut().zip(parts) {
+        let chain: Vec<Trs> = std::iter::once(root).chain(pp.part.chain.iter().copied()).collect();
+        let body = [root];
+        let words = match pp.part.shape {
+            PartShape::Box { center, size } => shape_words(Primitive::Box { size }, false, &chain, center, &body),
+            PartShape::Sphere { center, radius } => shape_words(Primitive::Sphere { radius }, false, &chain, center, &body),
+            PartShape::Capsule { center, radius, height, direction } => shape_words(Primitive::Capsule { radius, height, direction }, false, &chain, center, &body),
+            PartShape::Mesh { .. } => convex_shape_words(false, &chain, &[], &body),
+        };
+        let Ok(w) = words else { continue };
+        let f = |i: usize| f32::from_bits(w[i]);
+        a.pose = [f(6), f(7), f(8), f(2), f(3), f(4), f(5)];
+        match pp.part.shape {
+            PartShape::Box { .. } => (a.shape.a, a.shape.b, a.shape.c) = (f(9), f(10), f(11)),
+            PartShape::Sphere { .. } => a.shape.a = f(9),
+            PartShape::Capsule { .. } => (a.shape.a, a.shape.b) = (f(9), f(10)),
+            PartShape::Mesh { .. } => {}
+        }
+    }
+    out
+}
+
 /// `body_parts`' shapes in the actor frame.
-pub fn body_shapes(parts: &[StaticActor]) -> Vec<Shape> {
+pub fn body_shapes(parts: &[StaticActor]) -> Vec<Shape<'_>> {
     parts
         .iter()
         .map(|a| {

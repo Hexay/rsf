@@ -29,9 +29,14 @@ struct ConVar {
     source: String,
 }
 
-/// `ConsoleSystem.Index` variables by lowercase full name.
+/// `ConsoleSystem.Index` variables by lowercase full name, and a [`ConsoleVars::stamp`].
 #[derive(Resource, Debug, Clone, Default)]
-pub struct ConsoleVars(HashMap<String, ConVar>);
+pub struct ConsoleVars(HashMap<String, ConVar>, u64);
+
+fn next_stamp() -> u64 {
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+    NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+}
 
 impl ConsoleVars {
     /// convars.json: `[{fullName, current, type, flags, variable}]`; commands are skipped.
@@ -66,6 +71,7 @@ impl ConsoleVars {
                     (r.full_name.to_lowercase(), v)
                 })
                 .collect(),
+            next_stamp(),
         ))
     }
 
@@ -73,15 +79,33 @@ impl ConsoleVars {
         self.0.get(name).map(|v| v.value.as_str())
     }
 
+    /// Equal stamps, equal values: every change takes a process-unique stamp (for per-frame
+    /// readers that cache what they parsed).
+    pub fn stamp(&self) -> u64 {
+        self.1
+    }
+
     /// The full name of the variable backed by C# field `source` (`BoomBox.BacktrackLength`).
     pub fn name_of_source(&self, source: &str) -> Option<&str> {
         self.0.iter().find(|(_, v)| v.source == source).map(|(k, _)| k.as_str())
+    }
+
+    /// Variable `name`'s value typed by its kind: a number, a bool, else the text.
+    pub fn json(&self, name: &str) -> Option<serde_json::Value> {
+        let v = self.0.get(name)?;
+        Some(match v.kind {
+            Kind::Int => v.value.parse::<i64>().map_or(serde_json::Value::Null, Into::into),
+            Kind::Float => rsf_vectors::cs_parse::single(&v.value).map_or(serde_json::Value::Null, |f| f64::from(f).into()),
+            Kind::Bool => to_bool(&v.value).into(),
+            Kind::Text => v.value.clone().into(),
+        })
     }
 
     /// The server's own `Command.Set` (no reply, no permission check); unknown names are ignored.
     pub fn set(&mut self, name: &str, raw: &str) {
         if let Some(v) = self.0.get_mut(name) {
             v.value = parse(v.kind, raw);
+            self.1 = next_stamp();
         }
     }
 }
@@ -123,7 +147,11 @@ pub fn get_or_set(world: &mut World, name: &str, set: Option<&str>) -> Option<St
     let Some(raw) = set else { return Some(var.value) };
     let v = parse(var.kind, raw);
     apply(world, name, &v);
-    world.resource_mut::<ConsoleVars>().0.get_mut(name)?.value = v.clone();
+    {
+        let mut vars = world.resource_mut::<ConsoleVars>();
+        vars.0.get_mut(name)?.value = v.clone();
+        vars.1 = next_stamp();
+    }
     let (before, after) = (display(var.kind, &var.value), display(var.kind, &v));
     if before != after {
         super::replicated::on_replicated_var_changed(world, name, &after);
@@ -141,6 +169,16 @@ pub fn parse(kind: Kind, raw: &str) -> String {
         Kind::Bool => if to_bool(raw) { "True" } else { "False" }.to_owned(),
         Kind::Text => raw.to_owned(),
     }
+}
+
+/// A float `[ServerVar]` field's live value; `def` when ours has no value for it.
+pub fn float(world: &World, name: &str, def: f32) -> f32 {
+    world.get_resource::<ConsoleVars>().and_then(|v| v.get(name)).and_then(rsf_vectors::cs_parse::single).unwrap_or(def)
+}
+
+/// A bool `[ServerVar]` field's live value; `def` when ours has no value for it.
+pub fn flag(world: &World, name: &str, def: bool) -> bool {
+    world.get_resource::<ConsoleVars>().and_then(|v| v.get(name)).filter(|s| !s.is_empty()).map_or(def, to_bool)
 }
 
 /// port: StringExtensions.ToBool(StringView)

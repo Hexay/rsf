@@ -29,17 +29,20 @@ impl Opt {
 
 /// The registration, inside the fn's body (nested items see the module's).
 pub fn register(tag: &str, f: &ItemFn, opt: &Opt) -> Tokens {
-    let (item, call) = match opt {
+    let (item, call, params) = match opt {
         Opt::Skip => return Tokens::new(),
-        Opt::Hand(p) => (Tokens::new(), p.to_token_stream()),
+        Opt::Hand(p) => (Tokens::new(), p.to_token_stream(), quote! { None }),
         Opt::Auto => match auto(f) {
-            Some(item) => (item, quote! { __rsf_invoke }),
+            Some((item, names)) => (item, quote! { __rsf_invoke }, quote! { Some(&[#(#names),*]) }),
             None => return Tokens::new(),
         },
     };
+    let name = f.sig.ident.to_string();
     quote! {
         #item
-        crate::probe::inventory::submit! { crate::vector::Invoker { tag: #tag, call: #call } }
+        crate::probe::inventory::submit! {
+            crate::vector::Invoker { tag: #tag, site: concat!(module_path!(), "::", #name), params: #params, call: #call }
+        }
     }
 }
 
@@ -51,7 +54,8 @@ pub(crate) fn has_word(s: &str, w: &str) -> bool {
     s.split(|c: char| !(c.is_alphanumeric() || c == '_')).any(|x| x == w)
 }
 
-fn auto(f: &ItemFn) -> Option<Tokens> {
+/// The invoker item and the args it decodes (by camelCase name), for overload choice.
+fn auto(f: &ItemFn) -> Option<(Tokens, Vec<String>)> {
     let sig = &f.sig;
     if sig.asyncness.is_some() || sig.constness.is_some() || sig.unsafety.is_some() || !sig.generics.params.is_empty() || sig.variadic.is_some() {
         return None;
@@ -63,7 +67,7 @@ fn auto(f: &ItemFn) -> Option<Tokens> {
     if out.is_some_and(|t| has_word(&words(t), "Self") || matches!(t, Type::Never(_))) {
         return None;
     }
-    let (mut decs, mut args, mut puts) = (Vec::new(), Vec::new(), Vec::new());
+    let (mut decs, mut args, mut puts, mut names) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     for (i, a) in sig.inputs.iter().enumerate() {
         let FnArg::Typed(t) = a else { return None };
         let Pat::Ident(p) = &*t.pat else { return None };
@@ -100,6 +104,9 @@ fn auto(f: &ItemFn) -> Option<Tokens> {
             }
             _ => return None,
         }
+        if decs.len() > names.len() {
+            names.push(name);
+        }
     }
     // `self::`: a parameter may share the fn's name (`fn motd(motd: &str)`).
     let ident = &sig.ident;
@@ -117,7 +124,7 @@ fn auto(f: &ItemFn) -> Option<Tokens> {
             Ok(None)
         }
     };
-    Some(quote! {
+    let item = quote! {
         #[allow(unused_mut, unused_variables, clippy::let_unit_value, clippy::unit_arg)]
         fn __rsf_invoke(__w: &mut crate::vector::World, __v: &crate::vector::Vector) -> Result<Option<crate::vector::Json>, String> {
             #[allow(unused_imports)]
@@ -128,5 +135,6 @@ fn auto(f: &ItemFn) -> Option<Tokens> {
             #(#decs)*
             #call
         }
-    })
+    };
+    Some((item, names))
 }

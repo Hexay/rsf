@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Which pin of a failed merge wave moves each failing entry (docs/net/REPLAY.md § Wave attribution).
+# Which pin of a failed merge wave moves each failing entry (docs/net/replay/MERGING.md § Wave attribution).
 # usage: tools/wave-attrib.sh <out/merge-wave/<stamp>> [--merged SHA] [--entries "a b"] [--no-bisect]
 # Builds base, merged and base + each pin (one at a time, worktree ../rf-attrib, binaries cached in
 # out/attrib/bin/<inputs key>/), runs the failing entries on each (`regress run -j 2`, judged by the
@@ -26,7 +26,7 @@ stamp=$(basename "$wave")
 work=out/attrib/$stamp
 mkdir -p "$work" out/attrib/bin
 log() { echo "[$(date +%H:%M:%S)] $*" | tee -a "$work/log.txt" >&2; }
-# Gotcha: both worktrees are shared by every run (REPLAY.md § Wave attribution).
+# Gotcha: both worktrees are shared by every run (docs/net/replay/MERGING.md § Wave attribution).
 exec 8>out/attrib/.wave-attrib.lock
 flock -n 8 || { log "waiting for another wave-attrib run (out/attrib/.wave-attrib.lock)"; flock 8; }
 
@@ -89,7 +89,7 @@ binary() {
   [ -x "out/bin/$sha/replay" ] && { echo "out/bin/$sha/replay"; return 0; }
   t=$(date +%s)
   git -C "$wt" reset -q --hard && git -C "$wt" checkout -q --detach "$sha" || return 1
-  (cd "$wt" && "$top/tools/locked.sh" build nice -n 10 cargo build -q -j 4 --profile sim -p replay) >"$work/build-${sha:0:10}.log" 2>&1 ||
+  (cd "$wt" && RBUILD_PREFER=remote-only "$top/tools/locked.sh" build nice -n 10 cargo build -q -j 4 --profile sim -p replay) >"$work/build-${sha:0:10}.log" 2>&1 ||
     { log "  build ${sha:0:10} FAILED ($work/build-${sha:0:10}.log)"; return 1; }
   [ "$(git -C "$wt" rev-parse HEAD)" = "$sha" ] && git -C "$wt" diff --quiet HEAD ||
     { log "  build ${sha:0:10}: worktree moved during the build, not cached"; return 1; }
@@ -120,7 +120,7 @@ regress() {
   [ -n "$keep" ] || return 0
   for e in "${E[@]}"; do
     d=$(run_dir "$e" "$pid" "$judge") || continue
-    mkdir -p "$work/runs/$keep" && rm -rf "${work:?}/runs/$keep/$e" &&
+    mkdir -p "$work/runs/$keep" && tools/rm-out.sh "${work:?}/runs/$keep/$e" &&
       mv "$d" "$work/runs/$keep/$e" && mv "$d.log" "$work/runs/$keep/$e.log" 2>/dev/null
   done
 }

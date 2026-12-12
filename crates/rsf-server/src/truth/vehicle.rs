@@ -2,6 +2,8 @@
 
 use serde_json::Value;
 
+pub mod crane_fields;
+
 /// `BaseVehicle.MountPointInfo`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct MountPoint {
@@ -43,6 +45,8 @@ pub struct VehicleFields {
     pub provides_comfort: f32,
     /// `PlayerHelicopter.fuelGaugeMax` (0: not a PlayerHelicopter).
     pub fuel_gauge_max: f32,
+    /// `BaseMountable.mountPose` (`PlayerModel.MountPoses`).
+    pub mount_pose: i32,
     /// `BaseMountable.mountTimeStatType` as its `currentTimeCategory` bit (Flying 8, Boating 16,
     /// Driving 64; None 0).
     pub mount_time_category: i32,
@@ -59,6 +63,9 @@ pub struct VehicleFields {
     pub mlrs: Option<super::mlrs_fields::MlrsFields>,
     pub ram: Option<super::ram_fields::RamFields>,
     pub catapult: Option<super::catapult::CatapultFields>,
+    pub crane: Option<crane_fields::CraneFields>,
+    /// `BaseBoat.preventDecayIndoors` (false off a boat; the Tugboat's is false).
+    pub prevent_decay_indoors: bool,
     /// `HotAirBalloonArmor.AdditionalHealth` (an equipment entity's only vehicle field).
     pub hab_armor_health: Option<f32>,
     pub clip: SeatClip,
@@ -68,6 +75,40 @@ pub struct VehicleFields {
     /// A helicopter's `wheels[].groundedFlag` (`Reserved1`..`3`) as flag bits; the attack heli
     /// has none (never `IsGrounded`).
     pub wheel_flags: Vec<i32>,
+    /// `BaseVehicle.explosionForceMultiplier` / `explosionForceMax`.
+    pub explosion_force: rsf_vehicle::mountable::ExplosionForce,
+    /// A modular car's or bike's `CarPhysics` settings and wheels (`truth::car_fields`).
+    pub car: Option<super::car_fields::CarFields>,
+    /// `MotorRowboat.UpdateDrag`'s fields (`item_physics::physx::buoyancy_defs`).
+    pub rowboat_drag: Option<RowboatDrag>,
+}
+
+/// `MotorRowboat`'s drag fields, C# initializers as defaults.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct RowboatDrag {
+    pub angular_base: f32,
+    pub angular_velocity: f32,
+    pub engine_off_angular: f32,
+    pub engine_off_water: f32,
+    pub land: f32,
+    pub off_axis: f32,
+    pub water: f32,
+}
+
+fn rowboat_drag(v: &Value, chain: &[String]) -> Option<RowboatDrag> {
+    if !chain.iter().any(|c| c == "MotorRowboat") {
+        return None;
+    }
+    let f = |k: &str, d: f64| v.get(k).and_then(Value::as_f64).unwrap_or(d) as f32;
+    Some(RowboatDrag {
+        angular_base: f("angularDragBase", 0.5),
+        angular_velocity: f("angularDragVelocity", 0.5),
+        engine_off_angular: f("engineOffAngularDragMultiplier", 1.0),
+        engine_off_water: f("engineOffWaterDragMultiplier", 1.0),
+        land: f("landDrag", 0.2),
+        off_axis: f("offAxisDrag", 1.0),
+        water: f("waterDrag", 0.8),
+    })
 }
 
 /// `BaseMountable` / `BaseVehicle` dismount fields (`vehicle::dismount_pos`).
@@ -83,6 +124,25 @@ pub struct Dismount {
     pub legacy: bool,
     /// `BaseVehicle.childMountableHandleDismountPoints`
     pub child_handles: bool,
+    /// `BaseMountable.ignoreVehicleParent`
+    pub ignore_vehicle_parent: bool,
+}
+
+/// `PlayerModel.MountPoses` in value order (0..=38); `Standing` is 128.
+const MOUNT_POSES: [&str; 39] = [
+    "Chair", "Driving", "Horseback", "HeliUnarmed", "HeliArmed", "HandMotorBoat", "MotorBoatPassenger", "SitGeneric",
+    "SitRaft", "StandDrive", "SitShootingGeneric", "SitMinicopter_Pilot", "SitMinicopter_Passenger", "ArcadeLeft",
+    "ArcadeRight", "SitSummer_Ring", "SitSummer_BoogieBoard", "SitCarPassenger", "SitSummer_Chair", "SitRaft_NoPaddle",
+    "Sit_SecretLab", "Sit_Workcart", "Sit_Cardgame", "Sit_Crane", "Sit_Snowmobile_Shooting", "Sit_RetroSnowmobile_Shooting",
+    "Driving_Snowmobile", "ZiplineHold", "Sit_Locomotive", "Sit_Throne", "Parachute", "Sit_DPV", "Standing_Ballista",
+    "Sit_BatteringRam", "VineSwinging", "Sit_Ejectorseat", "Sit_Beanbag", "Steering_Boat", "Run_WaterWheel",
+];
+
+fn mount_pose(name: &str) -> i32 {
+    if name == "Standing" {
+        return 128;
+    }
+    MOUNT_POSES.iter().position(|&n| n == name).map_or(0, |i| i as i32)
 }
 
 fn dismount(v: &Value) -> Dismount {
@@ -98,6 +158,7 @@ fn dismount(v: &Value) -> Dismount {
         closest: v.get("dismountStyle").and_then(Value::as_str) == Some("Closest"),
         legacy: b("legacyDismount"),
         child_handles: b("childMountableHandleDismountPoints"),
+        ignore_vehicle_parent: b("ignoreVehicleParent"),
     }
 }
 
@@ -198,6 +259,7 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<VehicleFields> {
             Some("ParentAIOnly") => Some(true),
             _ => None,
         },
+        mount_pose: v.get("mountPose").and_then(Value::as_str).map_or(0, mount_pose),
         mount_time_category: match v.get("mountTimeStatType").and_then(Value::as_str) {
             Some("Flying") => 8,
             Some("Boating") => 16,
@@ -222,6 +284,8 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<VehicleFields> {
         mlrs: super::mlrs_fields::parse(v, chain),
         ram: super::ram_fields::parse(v, chain),
         catapult: super::catapult::parse(v, chain),
+        crane: crane_fields::parse(v, chain),
+        prevent_decay_indoors: chain.iter().any(|c| c == "BaseBoat") && v.get("preventDecayIndoors").and_then(Value::as_bool).unwrap_or(true),
         hab_armor_health: chain.iter().any(|c| c == "HotAirBalloonArmor").then(|| v.get("AdditionalHealth").and_then(Value::as_f64).unwrap_or(100.0) as f32),
         clip: seat_clip(v),
         dismount: dismount(v),
@@ -231,5 +295,11 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<VehicleFields> {
             .and_then(Value::as_array)
             .map(|a| a.iter().filter_map(|w| Some(128 << (w.get("groundedFlag")?.as_str()?.strip_prefix("Reserved")?.parse::<i32>().ok()? - 1))).collect())
             .unwrap_or_default(),
+        explosion_force: rsf_vehicle::mountable::ExplosionForce {
+            multiplier: v.get("explosionForceMultiplier").and_then(Value::as_f64).unwrap_or(100.0) as f32,
+            max: v.get("explosionForceMax").and_then(Value::as_f64).unwrap_or(10000.0) as f32,
+        },
+        car: super::car_fields::parse(v, chain),
+        rowboat_drag: rowboat_drag(v, chain),
     })
 }

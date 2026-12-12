@@ -1,0 +1,142 @@
+#!/usr/bin/env bash
+# tools/locked.sh slot lanes and tools/rustc-wrap.sh's rsf_server gate on private copies (stub remote-build.sh, toy
+# crates, rustc slowed 4 s; no real slot, build dir lock or buildbox touched); sourced by tools/wave-tools-test.sh
+# (needs its $wt, $d, check). ~1.5 min.
+k=$d-slots
+rm -rf "${k:?}" && mkdir -p "$k/tools" "$k/out" || exit 2
+cp "$wt"/tools/{locked.sh,lock-lib.sh,out-check.sh,rustc-wrap.sh,lock-class.sh,disk-guard.sh,out-prune.sh,rm-out.sh,out-census.sh} "$k/tools/"
+printf '#!/bin/sh\n[ "$1" = --probe ] && exit 0\nexec "$@"\n' >"$k/tools/remote-build.sh"
+chmod +x "$k"/tools/*.sh
+
+# Lanes: one local, one remote slot. R0 holds the remote slot 8 s; R1 (remote-only) queues first, then L (local-only),
+# then R2. L gets the free local slot at once though R1 heads the queue; R1 still takes the remote slot before R2.
+job() { (cd "$k" && env BUILD_SLOTS=1 REMOTE_SLOTS=1 LOCK_REPORT_S=3600 "${@:2}" tools/locked.sh build sh -c "echo $1 \$(date +%s.%N) >>out/got; sleep \${HOLD:-1}") & }
+lanes() {
+  local t
+  (
+    unset LOCK_PRIO LOCK_SAME_TREE RBUILD_PREFER LOCK_REMOTE_OK RBUILD_SLOT RSF_HELD_LOCKS
+    : >"$k/out/got"
+    job R0 LOCK_REMOTE_OK=1 RBUILD_PREFER=remote-only HOLD=8; sleep 1
+    job R1 LOCK_REMOTE_OK=1 RBUILD_PREFER=remote-only; sleep 1
+    date +%s.%N >"$k/out/t"; job L; sleep 1
+    job R2 LOCK_REMOTE_OK=1 RBUILD_PREFER=remote-only
+    wait
+  )
+}
+got() { awk -v j="$1" '$1 == j { print $2 }' "$k/out/got"; }
+lanes
+check "slot lanes: a local-only waiter behind a remote-only head gets the local slot at once" 0 \
+  awk -v a="$(got L)" -v t="$(cat "$k/out/t")" 'BEGIN { exit !(a - t < 3) }'
+check "slot lanes: remote lane FIFO, R1 before R2" 0 awk -v a="$(got R1)" -v b="$(got R2)" 'BEGIN { exit !(a < b) }'
+check "slot lanes: remote-only jobs ran in the remote slot" 0 grep -q '\[remote\]' "$k/out/.locks.log"
+
+# Push class: one slot held 4 s; A (plain) queues, then P (LOCK_PUSH=1, prepush) passes it; nested calls don't inherit it
+(
+  unset LOCK_PRIO LOCK_SAME_TREE RBUILD_PREFER LOCK_REMOTE_OK RBUILD_SLOT RSF_HELD_LOCKS LOCK_PUSH
+  : >"$k/out/got"
+  job H HOLD=4; sleep 1
+  job A; sleep 1
+  (cd "$k" && env BUILD_SLOTS=1 REMOTE_SLOTS=0 LOCK_REPORT_S=3600 LOCK_PUSH=1 tools/locked.sh build \
+    sh -c 'echo P $(date +%s.%N) ${LOCK_PUSH:-unset} >>out/got') &
+  wait
+)
+check "push class: a prepush hold passes an earlier plain build" 0 awk -v a="$(got A)" -v p="$(got P)" 'BEGIN { exit !(p < a) }'
+check "push class: its command doesn't see LOCK_PUSH" 0 grep -q '^P .* unset$' "$k/out/got"
+check "push class: logged [push]" 0 grep -qE '^build [0-9]+ [0-9]+ [0-9]+ rc=0 [^ ]+ \[push\] sh -c' "$k/out/.locks.log"
+
+# detab: one holder; a second det A/B waits for it; detab under a held gate is refused (order detab → gate)
+(
+  unset LOCK_PRIO LOCK_SAME_TREE RBUILD_PREFER LOCK_REMOTE_OK RBUILD_SLOT RSF_HELD_LOCKS
+  : >"$k/out/got"
+  for j in 1 2; do (cd "$k" && LOCK_REPORT_S=3600 tools/locked.sh detab sh -c "echo s$j \$(date +%s.%N) >>out/got; sleep 3; echo e$j \$(date +%s.%N) >>out/got") & done
+  wait
+)
+check "detab: two det A/Bs don't overlap" 0 awk '{ t[$1] = $2 } END { exit !((t["s2"] >= t["e1"]) || (t["s1"] >= t["e2"])) }' "$k/out/got"
+check "detab: logged" 0 test "$(grep -c '^detab ' "$k/out/.locks.log")" = 2
+check "detab: requested under a held gate is refused (78)" 78 bash -c "cd '$k' && RSF_HELD_LOCKS=gate tools/locked.sh detab true"
+
+# A wave caps agents' local build slots (4 here): 1 while it builds, none once pending; WAVE_*_SLOTS override
+capped() { # capped <building|pending> [env…]: how many of 4 jobs (6 s each; waiters take a slot ~1 s apart) start in 5 s
+  local m t
+  sleep 60 & m=$!
+  mkdir -p "$k/out/regress" && : >"$k/out/regress/.merge-$1.$m"
+  : >"$k/out/got"; t=$(date +%s.%N)
+  (
+    unset LOCK_PRIO LOCK_SAME_TREE RBUILD_PREFER LOCK_REMOTE_OK RBUILD_SLOT RSF_HELD_LOCKS
+    for j in 1 2 3 4; do
+      (cd "$k" && env BUILD_SLOTS=4 REMOTE_SLOTS=0 LOCK_REPORT_S=3600 "${@:2}" timeout 14 tools/locked.sh build sh -c "echo c$j \$(date +%s.%N) >>out/got; sleep 6") &
+    done
+    wait
+  )
+  kill "$m"; rm -f "$k/out/regress/.merge-$1.$m"
+  awk -v t="$t" '$2 - t < 5 { n++ } END { print n + 0 }' "$k/out/got"
+}
+check "wave caps: no wave, all 4 slots" 0 test "$(capped none)" = 4
+check "wave caps: 1 agent build slot while a wave builds" 0 test "$(capped building)" = 1
+check "wave caps: none once it is pending (gate priority)" 0 test "$(capped pending)" = 0
+check "wave caps: WAVE_PENDING_SLOTS=3 restores the old 3" 0 test "$(capped pending WAVE_PENDING_SLOTS=3)" = 3
+check "wave caps: WAVE_BUILD_SLOTS=0 waits out the build" 0 test "$(capped building WAVE_BUILD_SLOTS=0)" = 0
+check "wave caps: WAVE_PENDING_SLOTS=1 lets 1 through" 0 test "$(capped pending WAVE_PENDING_SLOTS=1)" = 1
+
+# rustc-wrap gate: toy rsf-server trees w1-w3 and rsf-other o1-o2; peak concurrency from the slow rustc's own stamps.
+cat >"$k/slow-rustc" <<'EOF'
+#!/bin/bash
+case " $* " in *" --crate-name rsf_server "* | *" --crate-name rsf_other "*)
+  echo "start $(date +%s.%N)" >>"$SLOT_LOG"; sleep 4; echo "end $(date +%s.%N)" >>"$SLOT_LOG" ;; esac
+exec rustc "$@"
+EOF
+chmod +x "$k/slow-rustc"
+toy() {
+  mkdir -p "$k/$1/src" "$k/$1/.cargo"
+  printf '[package]\nname = "%s"\nversion = "0.1.0"\nedition = "2021"\n[workspace]\n' "$2" >"$k/$1/Cargo.toml"
+  echo 'pub fn f() {}' >"$k/$1/src/lib.rs"
+  printf '[build]\nrustc-wrapper = "%s"\n' "$k/tools/rustc-wrap.sh" >"$k/$1/.cargo/config.toml"
+}
+for i in 1 2 3; do toy "w$i" rsf-server; done
+for i in 1 2; do toy "o$i" rsf-other; done
+peak() { sort -k2,2n -k1,1 "$k/$1.times" | awk '$1 == "start" { n++; if (n > m) m = n } $1 == "end" { n-- } END { print m + 0 }'; }
+# scenario <name> <tree>:L|B…   L = inside `locked.sh build`, B = bare cargo; one heavy slot, two build slots
+scenario() {
+  local name=$1 spec
+  shift
+  (
+    export RUSTC=$k/slow-rustc REMOTE_SLOTS=0 BUILD_SLOTS=2 HEAVY_SLOTS=1 LOCK_REPORT_S=3600 SLOT_LOG=$k/$name.times
+    unset RSF_RUSTC_SLOT LOCK_PRIO LOCK_SAME_TREE RSF_HELD_LOCKS RSF_LTO
+    : >"$SLOT_LOG"
+    for spec in "$@"; do touch "$k/${spec%:*}/src/lib.rs"; done
+    for spec in "$@"; do
+      (
+        cd "$k/${spec%:*}" || exit
+        if [ "${spec#*:}" = L ]; then "$k/tools/locked.sh" build cargo build -q --offline; else cargo build -q --offline; fi
+      ) >"$k/$name.${spec%:*}.log" 2>&1 &
+    done
+    wait
+  )
+}
+scenario gated w1:L w2:B w3:B
+check "rustc-wrap: one rsf_server rustc at once, a slot holder's and two bare cargos'" 0 test "$(peak gated)" = 1
+check "rustc-wrap: every gated rustc ran" 0 test "$(grep -c ^start "$k/gated.times")" = 3
+scenario held w1:L w2:L
+check "rustc-wrap: two slot holders still run one rsf_server rustc at once (2026-11-23)" 0 test "$(peak held)" = 1
+scenario other o1:L o2:L
+check "rustc-wrap: other crates aren't gated" 0 test "$(peak other)" = 2
+
+# Both build slots busy; a bare cargo in w1 holds w1's build-dir lock and its rsf_server rustc queues; then two
+# LOCK_PRIO cargos in w1 take both slots and block on that build-dir lock. LOCK_SAME_TREE lets it finish (994b0daf5).
+deadlock() {
+  (
+    export RUSTC=$k/slow-rustc REMOTE_SLOTS=0 BUILD_SLOTS=2 HEAVY_SLOTS=1 LOCK_REPORT_S=3600 SLOT_LOG=$k/deadlock.times
+    unset RSF_RUSTC_SLOT LOCK_PRIO LOCK_SAME_TREE RSF_HELD_LOCKS RSF_LTO
+    : >"$SLOT_LOG"
+    touch "$k/w1/src/lib.rs"
+    for i in 1 2; do (cd "$k/w3" && "$k/tools/locked.sh" build sleep 6) & done
+    sleep 1
+    (cd "$k/w1" && cargo build -q --offline) >"$k/deadlock.bare.log" 2>&1 &
+    sleep 3
+    for i in 1 2; do (cd "$k/w1" && LOCK_PRIO=1 "$k/tools/locked.sh" build cargo build -q --offline) >"$k/deadlock.l$i.log" 2>&1 & done
+    wait
+  )
+}
+check "rustc-wrap: a bare and two locked cargos in one tree don't deadlock both slots" 0 timeout 90 bash -c "$(declare -f deadlock); k=$k; deadlock"
+# a timed-out deadlock leaves its cargos blocked
+for p in /proc/[0-9]*; do case $(readlink "$p/cwd" 2>/dev/null) in "$k"/w*) kill -9 "${p#/proc/}" 2>/dev/null ;; esac; done

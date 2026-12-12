@@ -2,7 +2,7 @@
 
 Code: `crates/rsf-game/src/water/` (data, waves, shore map, material, lighting, pass-dump entry),
 `assets/shaders/rust_ocean*.wesl`. Reference: `tools/shader-oracle/src/refscene/ocean/`
-(docs/client/FIDELITY.md § Ocean in the reference).
+(docs/client/FIDELITY-REFERENCE.md § Ocean in the reference).
 
 ## Data (client install)
 
@@ -51,7 +51,7 @@ whether or not time moved. Moving the synthesis to a compute pass is the next st
 Rivers and lakes, underwater rendering (back faces are a flat dim colour), the water body
 (only visible with colour alpha < 1), octave 1/2 FFT spectra, caustics, planar/SSR reflections
 (water.reflections > 0), cloud shadows and fog on the water, tropical shore colours, interaction
-ripples. Client globals, traced (research/il2cpp/water.md): `_Water_PrimaryLighting` = the TOD
+ripples. Client globals, traced (docs/archive/il2cpp/water.md): `_Water_PrimaryLighting` = the TOD
 light (sun or moon) colour.linear × intensity; `_Water_AmbientLighting` = TOD's linear ambient
 colour; the reflection probe = WaterSystem's own 256 px HDR probe of the sky dome (black clear,
 re-rendered every 1 s), `_Water_ReflProbe_HDR` (1, 1); `_TessellationLODRanges` is never set

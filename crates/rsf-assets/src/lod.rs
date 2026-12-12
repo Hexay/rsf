@@ -1,5 +1,5 @@
 //! Rust's LOD components and nested-prefab references, read from MonoBehaviour fields (switch
-//! formulas traced in research/il2cpp/lod-distance.md). Every `LODComponent`
+//! formulas traced in docs/archive/il2cpp/lod-distance.md). Every `LODComponent`
 //! measures the camera distance to its own transform per `DistanceMode`; states are sorted by
 //! `distance`, state `i` covering `[distance_i, distance_i+1)`, and a null renderer/mesh in a
 //! state means nothing draws there. `LODMasterMesh` is the monument HLOD: past its `Distance` it
@@ -54,7 +54,7 @@ pub enum Lod {
     },
 }
 
-/// Which quality convar scales a renderer LOD's distances (research/il2cpp/lod-distance.md).
+/// Which quality convar scales a renderer LOD's distances (docs/archive/il2cpp/lod-distance.md).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum RendererQuality {
     /// `RendererLOD`: `mesh.quality`, floored at `minDistanceMultiplier`.

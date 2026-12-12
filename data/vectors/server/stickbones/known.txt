@@ -1,4 +1,4 @@
-# Stick bones (research/deploy-handover.md § Doors d): S1 the garage door's pre is mid-animation (Busy); the bench's
+# Stick bones (fix-deploy2; git history: research/deploy-handover-1.md § Doors d): S1 the garage door's pre is mid-animation (Busy); the bench's
 # load runs UpdateAnimationParameters(init) → PutAnimatorToSleep, clearing Busy (the animator's progress isn't saved).
 # S3 ulps through the bone frame: the bone's pose is the animated chain folded (door_colliders::bone_pose), then
 # SetParent's local_pose (children::parenting); neither fold is traced against Unity's.

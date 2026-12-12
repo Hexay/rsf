@@ -28,6 +28,35 @@ pub struct Mind {
     pub last_interest: f32,
 }
 
+/// `CritterAnimal.lastLoudNoise` (`ServerInit` sets it to 100).
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+pub struct Hearing {
+    pub last_loud_noise: crate::timer::TimeSince,
+}
+
+impl Hearing {
+    /// port: Rust.Ai.Gen2.CritterAnimal.ServerInit — after `base.ServerInit()` (the host's).
+    pub fn server_init(now: f32) -> Self {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.CritterAnimal.ServerInit");
+        let mut h = Self::default();
+        h.last_loud_noise.set(now, 100.0);
+        h
+    }
+
+    /// port: Rust.Ai.Gen2.CritterAnimal.get_RecentlyHeardLoudNoise
+    pub fn recently_heard_loud_noise(&self, now: f32) -> bool {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.CritterAnimal.get_RecentlyHeardLoudNoise");
+        self.last_loud_noise.get(now) < 10.0
+    }
+
+    /// port: Rust.Ai.Gen2.CritterAnimal.OnHeardNoise
+    pub fn on_heard_noise(&mut self, now: f32, intensity: crate::noise::Intensity) {
+        if intensity >= crate::noise::Intensity::Medium {
+            self.last_loud_noise.set(now, 0.0);
+        }
+    }
+}
+
 /// The states' names: vanilla's `FSMStateBase.Name` (an empty serialized `_Name` falls back to the
 /// class name: tool5's watch shows `PlayRandomAnimation`); the containers' are InitShared's.
 pub mod names {
@@ -54,7 +83,7 @@ fn leaf<H: Host<Leaf = Leaf>>(f: &mut Fsm<H>, l: Leaf) -> TransId {
 }
 
 fn no_players<H: Host<Leaf = Leaf>>(f: &mut Fsm<H>) -> TransId {
-    leaf(f, Leaf::NoPlayerConnectionsInRange { no_players: false, checked_at: None })
+    leaf(f, Leaf::no_players())
 }
 
 fn hurt_or_noise<H: Host<Leaf = Leaf>>(f: &mut Fsm<H>) -> TransId {

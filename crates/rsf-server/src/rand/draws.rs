@@ -39,6 +39,14 @@ pub struct Draws {
     pending: Vec<String>,
 }
 
+/// A draw site's key: the method with its innermost type only (`LivestockAnimalFSM+State_Rest.OnStateEnter`
+/// → `State_Rest.OnStateEnter`). RandTap's rand.jsonl names nested types `Outer+Inner`, its det-rand
+/// census and ours' sites `Inner`; every reader of vanilla's names keys by this so both compare
+/// (no inner name maps to two outers in the det stores' rand.jsonl).
+pub fn short_site(site: &str) -> &str {
+    site.rsplit_once('+').map_or(site, |(_, inner)| inner)
+}
+
 /// Longest stretch of one recorded call searched for the cursor.
 pub(super) const MAX_CALL_DRAWS: usize = 4096;
 
@@ -63,22 +71,36 @@ impl Draws {
         Self::tagged(draws, &HashMap::new())
     }
 
-    /// `new` with `tags`: site → one tag per call (missing = 0).
+    /// `new` with `tags`: site → one tag per call (missing = 0). Sites key by [`short_site`].
     pub fn tagged(draws: HashMap<String, Vec<[u32; 8]>>, tags: &HashMap<String, Vec<u64>>) -> Self {
-        let sites = draws
-            .into_iter()
-            .map(|(site, calls)| {
-                let t = tags.get(&site).map_or(&[][..], Vec::as_slice);
-                let calls = calls
-                    .into_iter()
-                    .enumerate()
-                    .map(|(i, c)| (([c[0], c[1], c[2], c[3]], [c[4], c[5], c[6], c[7]]), t.get(i).copied().unwrap_or(0)))
-                    .collect();
-                let tagged = t.iter().any(|&x| x != 0);
-                (site, Site { calls, live: None, opened: 0, tagged, labels: Vec::new() })
+        let mut sites = HashMap::new();
+        for (site, calls) in draws {
+            let t = tags.get(&site).map_or(&[][..], Vec::as_slice);
+            let calls = calls
+                .into_iter()
+                .enumerate()
+                .map(|(i, c)| (([c[0], c[1], c[2], c[3]], [c[4], c[5], c[6], c[7]]), t.get(i).copied().unwrap_or(0)))
+                .collect();
+            let tagged = t.iter().any(|&x| x != 0);
+            if sites.insert(short_site(&site).to_owned(), Site { calls, live: None, opened: 0, tagged, labels: Vec::new() }).is_some() {
+                tracing::error!(target: "rsf_server::rand", "pins: {site}'s short key {} names two sites; one's calls are dropped", short_site(&site));
+            }
+        }
+        Self { sites, ..Self::default() }
+    }
+
+    /// A copy of `tag`'s unopened calls, as its own recording scoped to `tag`: a shadow host
+    /// draws vanilla's calls from it while the world's stay untouched.
+    pub fn tagged_copy(&self, tag: u64) -> Draws {
+        let sites = self
+            .sites
+            .iter()
+            .filter_map(|(k, s)| {
+                let calls: VecDeque<_> = s.calls.iter().filter(|c| c.1 == tag).copied().collect();
+                (!calls.is_empty()).then(|| (k.clone(), Site { calls, live: None, opened: 0, tagged: s.tagged, labels: Vec::new() }))
             })
             .collect();
-        Self { sites, ..Self::default() }
+        Draws { sites, scope: tag, ..Draws::default() }
     }
 
     /// Whether a call tagged `tag` is still unopened.
@@ -88,8 +110,8 @@ impl Draws {
 
     /// The generator for `site`'s current call and that call's index, opening the next one (of
     /// this scope's) when the last is done or another scope's. A labelled caller that drew its
-    /// call to the end and opens the next is a spill: ours draws more than vanilla's call did, so
-    /// the next caller lands a call late; it is logged and counted where it starts.
+    /// call to the end is a spill (ours draws more than vanilla's call did): it draws on past the
+    /// call's end, so the next caller (a SubFill's next population) still opens its own call.
     pub(super) fn generator(&mut self, site: &str) -> Option<(&mut UnityRandom, usize)> {
         for p in std::mem::take(&mut self.pending) {
             if p != site {
@@ -99,17 +121,18 @@ impl Draws {
         let (cursor, scope) = (self.cursor, self.scope);
         let s = self.sites.get_mut(site)?;
         let want = if s.tagged { scope } else { 0 };
-        if s.live.as_ref().is_none_or(|(g, end, tag)| g.s == *end || (s.tagged && *tag != want)) {
-            let ran_out = s.live.as_ref().is_some_and(|(g, end, _)| g.s == *end);
+        let ran_out = s.live.as_ref().is_some_and(|(g, end, _)| g.s == *end);
+        let spill = ran_out && self.label_site == site && !self.label.is_empty() && s.labels.last() == Some(&self.label);
+        if spill && let Some((_, end, _)) = s.live.as_mut() {
+            self.spills += 1;
+            tracing::warn!(target: "rsf_server::rand", "spill: {site} call {} ({}) drawn to its end; its caller draws on past it (not vanilla's draws) until the next opens", s.opened - 1, self.label);
+            // no xorshift state is all zeros: the call stays live until its caller's next `enter`
+            *end = [0; 4];
+        } else if s.live.as_ref().is_none_or(|(g, end, tag)| g.s == *end || (s.tagged && *tag != want)) {
             let i = if s.tagged { s.calls.iter().position(|c| c.1 == want)? } else { 0 };
             let ((s0, s1), tag) = s.calls.remove(i)?;
             s.live = Some((UnityRandom::from_state(s0), s1, tag));
             s.opened += 1;
-            let prev = s.labels.last().cloned().unwrap_or_default();
-            if ran_out && self.label_site == site && !self.label.is_empty() && prev == self.label {
-                self.spills += 1;
-                tracing::warn!(target: "rsf_server::rand", "spill: {site} call {} ({prev}) drawn to its end; {} draws on into call {}, so the next caller starts a call late", s.opened - 2, self.label, s.opened - 1);
-            }
             if self.label_site == site {
                 tracing::debug!(target: "subfill", "open {site} call {} for {}", s.opened - 1, self.label);
             }
@@ -133,7 +156,7 @@ impl Draws {
         Some((r, call, s0, s1))
     }
 
-    /// A vanilla call of `site` begins (untagged, fresh-boot sites only): the recorder writes it
+    /// A vanilla call of `site` begins (untagged sites only): the recorder writes it
     /// iff any draw lands in its span, its own or a nested call's, so the first such draw opens
     /// its next call ([`Draws::generator`]); [`Draws::end_span`] drops it when none did.
     pub(super) fn begin_span(&mut self, site: &str) {

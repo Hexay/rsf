@@ -15,6 +15,21 @@ pub struct Call {
     v: Map<String, Value>,
     /// Trace only: `Entity` params and result, resolved at the step's end (`trace::flush`).
     ents: Vec<(String, Entity)>,
+    /// Trace only: pushed on [`OPEN`].
+    open: bool,
+}
+
+thread_local! {
+    /// The trace records in flight, innermost last: their fn and whether rsf_vehicle's `traced`
+    /// opened it (`scope::open_bridged`).
+    static OPEN: std::cell::RefCell<Vec<(String, bool)>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// Gotcha: one vanilla call, two ports: a server `#[hit]` fn and rsf_vehicle's `traced` of the
+/// same fn directly inside each other (a wrapper around the port, or the port around its engine
+/// leaf). The inner one is the same call and records nothing.
+fn same_call(f: &str, bridged: bool) -> bool {
+    OPEN.with_borrow(|o| o.last().is_some_and(|(g, b)| g == f && *b != bridged))
 }
 
 /// Starts a record of `f` when it is configured; `site` runs only then.
@@ -25,7 +40,7 @@ pub fn call(world: &World, f: &'static str, site: impl FnOnce(&World) -> Site) -
     let s = site(world);
     let ent = s.ent;
     let of_ent = move || prefab(world, *world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(ent?))?);
-    start(probes, spec, At::now(world, probes.0.epoch0), s, false, of_ent)
+    start(probes, spec, At::now(world, probes.0.epoch0), s, false, false, of_ent)
 }
 
 /// The prefab id of `e`.
@@ -34,12 +49,16 @@ pub fn prefab(world: &World, e: Entity) -> Option<u32> {
 }
 
 /// `loose`: the site could not tell `ent`/`user` (docs/net/PROBES.md § Comparing). `None` when
-/// the spec's `when` turns the call down.
-pub(super) fn start(p: &Probes, spec: &Spec, at: At, s: Site, loose: bool, prefab: impl FnOnce() -> Option<u32>) -> Option<Call> {
+/// the spec's `when` turns the call down, or (trace) it is [`same_call`]'s inner one.
+pub(super) fn start(p: &Probes, spec: &Spec, at: At, s: Site, loose: bool, bridged: bool, prefab: impl FnOnce() -> Option<u32>) -> Option<Call> {
     if spec.within.as_deref().is_some_and(|p| !frames::in_flight(p))
         || spec.when.as_ref().is_some_and(|w| !w.admits(at, s.ent, s.user, prefab, &s.v))
+        || (p.0.trace && same_call(&spec.f, bridged))
     {
         return None;
+    }
+    if p.0.trace {
+        OPEN.with_borrow_mut(|o| o.push((spec.f.clone(), bridged)));
     }
     let (seq, depth) = {
         let mut o = p.out();
@@ -63,12 +82,14 @@ pub(super) fn start(p: &Probes, spec: &Spec, at: At, s: Site, loose: bool, prefa
     let (ents, given): (Vec<_>, Vec<_>) = s.v.into_iter().partition(|(_, v)| matches!(v, V::Ent(_)));
     let ents = if p.0.trace {
         head.insert("pt".into(), at.pt.into());
+        head.insert("f".into(), at.frame.into());
+        head.insert("vt".into(), at.vt.map(f32::to_bits).into());
         ents.into_iter().filter_map(|(n, v)| if let V::Ent(e) = v { Some((n.to_owned(), e)) } else { None }).collect()
     } else {
         Vec::new()
     };
     let v = select(spec, given);
-    Some(Call { p: p.clone(), ret: spec.ret, head, v, ents })
+    Some(Call { p: p.clone(), ret: spec.ret, head, v, ents, open: p.0.trace })
 }
 
 /// The fields `spec` asks for, from what the site provides; asked-for and not provided → null,
@@ -99,6 +120,9 @@ impl Call {
 
 impl Drop for Call {
     fn drop(&mut self) {
+        if self.open {
+            OPEN.with_borrow_mut(|o| _ = o.pop());
+        }
         let mut rec = std::mem::take(&mut self.head);
         rec.insert("v".into(), Value::Object(std::mem::take(&mut self.v)));
         let mut o = self.p.out();

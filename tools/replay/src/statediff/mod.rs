@@ -1,9 +1,9 @@
 //! End-of-window world-state diff: vanilla's save against ours, entity by entity, field by field
-//! (docs/net/REPLAY.md § World-state diff).
+//! (docs/net/replay/STATEDIFF.md § World-state diff).
 //!
 //! ```text
 //! replay statediff <vanilla.sav> <ours.sav> [--idmap F] [--start <window.sav>] [--allow F] [--json F]
-//!                  [--schema F] [--names F] [--top N] [--show <vanilla id | group | ours:<id>>] [--report F]
+//!                  [--schema F] [--names F] [--top N|all] [--show <vanilla id | group | ours:<id>>] [--report F]
 //! replay statediff <vanilla.sav> --roundtrip [--map F] [--server "+k v …"] [--out DIR] [...]
 //! replay statediff --watch <vanilla watch.jsonl> <ours watch.jsonl> [...]   # per frame (`watch/`)
 //! replay statediff --ab <ours run A dir> <ours run B dir> [...]   # two runs of one window
@@ -27,6 +27,7 @@ mod tests;
 pub(crate) mod tree;
 pub mod watch;
 
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -110,6 +111,27 @@ pub fn compare(i: &Inputs) -> Result<Report, String> {
     Ok(diff::report(&van, &ours, &ids, &allow, &name))
 }
 
+/// A det entry's end saves (docs/net/replay/DET.md): vanilla's net ids on both sides (no idmap), no allow-list.
+pub fn strict(vanilla: &Path, ours: &Path, start: &Path, names: &Names) -> Result<Report, String> {
+    let schema = Schema::load(Path::new(DEFAULT_SCHEMA))?;
+    let ids = IdMap::identity(Some(Loaded::of(&records(&schema, start)?)));
+    let (van, ours) = (records(&schema, vanilla)?, records(&schema, ours)?);
+    let name = |p: u32| crate::events::short(&names.get(p)).to_owned();
+    Ok(diff::report(&van, &ours, &ids, &allow::Allow::default(), &name))
+}
+
+/// [`strict`] on a subject: vanilla's entities in `keep`, ours' that `ours_of` (vanilla id → ours')
+/// pairs with them, compared under that map.
+pub fn strict_scoped(vanilla: &Path, ours: &Path, start: &Path, names: &Names, keep: &HashSet<u64>, ours_of: &HashMap<u64, u64>) -> Result<Report, String> {
+    let schema = Schema::load(Path::new(DEFAULT_SCHEMA))?;
+    let ids = IdMap::with_net(ours_of.clone(), Some(Loaded::of(&records(&schema, start)?)));
+    let ours_keep: HashSet<u64> = keep.iter().filter_map(|v| ours_of.get(v)).copied().collect();
+    let van: Vec<Record> = records(&schema, vanilla)?.into_iter().filter(|r| keep.contains(&r.uid)).collect();
+    let ours: Vec<Record> = records(&schema, ours)?.into_iter().filter(|r| ours_keep.contains(&r.uid)).collect();
+    let name = |p: u32| crate::events::short(&names.get(p)).to_owned();
+    Ok(diff::report(&van, &ours, &ids, &allow::Allow::default(), &name))
+}
+
 /// The replay report's `== state` section, when the window's end saves exist.
 pub fn section(start: &Path, out: &Path, names: &Names, text: &mut String) -> Result<Option<Report>, String> {
     let (vanilla, ours, idmap) = (start.with_file_name(VANILLA_END), out.join(OURS_END), out.join(IDMAP));
@@ -185,7 +207,10 @@ fn run(args: &[String]) -> Result<bool, String> {
         ab: ab.as_deref().map(|d| (d[0].as_path(), d[1].as_path())),
     };
     let r = compare(&inputs)?;
-    let top = get("top").map_or(Ok(TOP), str::parse).map_err(|e| format!("--top: {e}"))?;
+    let top = match get("top") {
+        Some("all") => usize::MAX,
+        t => t.map_or(Ok(TOP), str::parse).map_err(|e| format!("--top: {e}"))?,
+    };
     print!("{}", r.text(top));
     if let Some(j) = get("json") {
         crate::write(Path::new(j), &serde_json::to_string_pretty(&r).map_err(|e| e.to_string())?)?;

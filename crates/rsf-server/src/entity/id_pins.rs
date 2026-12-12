@@ -1,7 +1,9 @@
-//! Replay-only net id pins (docs/net/REPLAY.md § How it works (uid sequence)): where ours can't
+//! Replay-only net id pins (docs/net/replay/HOW-IT-WORKS.md § How it works (uid sequence)): where ours can't
 //! reproduce vanilla's `TakeUID` sequence, the recorded ids put ours' counter back on it.
 //! - `spawn_ids`: each `entity.spawn` line's id from vanilla's reply; ours' spawn of the same
 //!   line takes it, whatever ours allocated before.
+//! - `subfill_ids`: a fill's k-th spawn in SubFill call c takes the k-th uid vanilla's call c
+//!   spawned (`populate::fill`), even one reserved for its pin.
 //! - DoPlace: a placed entity takes the uid of vanilla's at the same spot (`before_place`).
 //! - Pins of entities ours never spawns at runtime (metal detector sources, grazed grass of
 //!   unrecorded herds, populations it doesn't run) keep their uid reserved, so ours' takes pass
@@ -19,9 +21,21 @@ pub struct IdPins {
     /// `[entity.spawn arguments, vanilla's id]`, in command order.
     #[serde(default)]
     spawn_ids: Vec<(String, u64)>,
+    /// Per recorded `DensitySpawnPopulation.SubFill` call, the uids of its spawns in uid order.
+    #[serde(default)]
+    subfill_ids: Vec<std::collections::VecDeque<u64>>,
+    /// Each id vanilla's stream snapshotted and its prefab ([`pinned_entity`]).
+    #[serde(default, deserialize_with = "uid_keys")]
+    net_prefabs: std::collections::HashMap<u64, u32>,
     /// Fresh world pins a DoPlace of ours already took (`before_place`).
     #[serde(skip)]
     placed: Vec<u64>,
+}
+
+/// Gotcha: under `#[serde(flatten)]` (`StreamPins::ids`) serde_json hands map keys over as strings only.
+fn uid_keys<'de, D: serde::Deserializer<'de>>(d: D) -> Result<std::collections::HashMap<u64, u32>, D::Error> {
+    let m = std::collections::HashMap::<String, u32>::deserialize(d)?;
+    m.into_iter().map(|(k, v)| k.parse().map(|k| (k, v)).map_err(serde::de::Error::custom)).collect()
 }
 
 /// How far ours' placement may land from vanilla's and still be the same DoPlace.
@@ -58,6 +72,34 @@ pub fn before_spawn(world: &mut World, args: &str) {
     let Some(i) = ids.iter().position(|(a, _)| a.trim() == args.trim()) else { return };
     let (_, id) = ids.remove(i);
     world.resource_mut::<NetIds>().take_next_as(id);
+}
+
+/// Ours' entity for a pin keyed by vanilla's net id: none when ours' entity under that id is of
+/// another prefab than vanilla's snapshots named (an id shift gave the id away: combat4-climate-s38's
+/// calf 45201 pins once posed a bandage). An id vanilla never snapshotted passes unchecked.
+pub fn pinned_entity(world: &World, vanilla_id: u64) -> Option<Entity> {
+    let e = world.get_resource::<crate::entity::NetIndex>()?.0.get(&NetId(vanilla_id)).copied()?;
+    let want = world.get_resource::<SpawnPins>().and_then(|p| p.stream.ids.net_prefabs.get(&vanilla_id).copied());
+    let ours = world.get::<crate::entity::Networkable>(e).map(|n| n.prefab_id);
+    want.is_none_or(|w| ours == Some(w)).then_some(e)
+}
+
+/// Whether pin rows keyed by `id` (vanilla's) may apply to ours' entity under `id`: false only when
+/// that entity is of another prefab ([`pinned_entity`]); no entity of ours there yet passes.
+pub fn vanilla_rows(world: &World, id: u64) -> bool {
+    world.get_resource::<crate::entity::NetIndex>().is_none_or(|ix| !ix.0.contains_key(&NetId(id))) || pinned_entity(world, id).is_some()
+}
+
+/// The uid of the next spawn vanilla's open SubFill call (`rand`'s index of `call`) made, taken
+/// off its queue.
+pub fn subfill_uid(world: &mut World, call: usize) -> Option<NetId> {
+    let mut pins = world.get_resource_mut::<SpawnPins>()?;
+    pins.stream.ids.subfill_ids.get_mut(call)?.pop_front().map(NetId)
+}
+
+/// Whether the recording lists its SubFill calls' spawns (`subfill_ids`).
+pub fn subfill_recorded(world: &World) -> bool {
+    world.get_resource::<SpawnPins>().is_some_and(|p| !p.stream.ids.subfill_ids.is_empty())
 }
 
 /// An id `ServerInit` takes for a loaded entity: in a replayed window vanilla took it at its own

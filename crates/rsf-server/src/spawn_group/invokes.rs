@@ -13,6 +13,7 @@ pub fn run(world: &mut World, method: &str, sender: Entity) -> bool {
             }
         }
         crate::deep_sea_nav::LATE_SPAWN => crate::deep_sea_nav::late_spawn(world, sender),
+        crate::deep_sea_nav::GENERATE_NAV_MESH => crate::deep_sea_nav::generate_nav_mesh(world, sender),
         "PuzzleReset.ResetTick" => puzzle_tick::reset_tick(world, sender),
         "PuzzleReset.RespawnGroups" => puzzle::respawn_groups(world, sender),
         "ElectricGenerator.ForcePuzzleReset" => puzzle::force_reset(world, sender),
@@ -24,6 +25,7 @@ pub fn run(world: &mut World, method: &str, sender: Entity) -> bool {
                 boat_ai::target::target_check(world, b);
             }
         }
+        super::junk_water::ENQUEUE => super::junk_water::enqueue_near_players_check(world, sender),
         "ScientistNPC.PlayRadioChatter" => chatter::play_radio_chatter(world, sender),
         "ScientistNPC.IdleCheck" => chatter::idle_check(world, sender),
         crate::npc::brain::TICK_MOVEMENT => crate::npc::brain::tick_movement(world, sender),

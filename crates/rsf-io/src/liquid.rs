@@ -84,6 +84,7 @@ impl Default for Liquid {
 
 /// port: LiquidContainer.SetConnectedTo
 pub fn set_connected_to(io: &mut Io, id: u64, entity: u64) {
+    crate::trace::mark("LiquidContainer.SetConnectedTo");
     lm(io, id).consider_connected_to = Some(entity);
 }
 
@@ -117,6 +118,7 @@ pub fn is_liquid(io: &Io, id: u64) -> bool {
 
 /// port: LiquidContainer.GetLiquidItem — `itemList[0]`; a removing item stays until DoRemoves.
 pub fn get_liquid_item(io: &Io, id: u64) -> Option<&Item> {
+    crate::trace::mark("LiquidContainer.GetLiquidItem");
     l(io, id).item.as_ref()
 }
 
@@ -238,6 +240,7 @@ pub fn on_item_added_or_removed(io: &mut Io, id: u64, added: bool) {
 
 /// port: LiquidContainer.UpdateOnFlag — On while slot 0 holds liquid.
 pub fn update_on_flag(io: &mut Io, id: u64) {
+    crate::trace::mark("LiquidContainer.UpdateOnFlag");
     let on = l(io, id).item.as_ref().is_some_and(|i| i.amount > 0);
     io.flags_scope(id, Some(Send::Update), |io| io.m(id).set(ON, on));
 }
@@ -279,6 +282,7 @@ pub fn on_circuit_changed(io: &mut Io, id: u64, force: bool) {
 
 /// port: LiquidContainer.RefreshDrainsAndPushTargets (also `OnOutputDisconnected`'s)
 pub fn refresh_drains_and_push_targets(io: &mut Io, id: u64) {
+    crate::trace::mark("LiquidContainer.RefreshDrainsAndPushTargets");
     clear_drains(io, id);
     io.invoke_in(id, UPDATE_DRAIN_AMOUNT, 0.1);
     if l(io, id).autofill_outputs && has_liquid_item(io, id) {
@@ -288,6 +292,7 @@ pub fn refresh_drains_and_push_targets(io: &mut Io, id: u64) {
 
 /// port: LiquidContainer.ClearDrains
 fn clear_drains(io: &mut Io, id: u64) {
+    crate::trace::mark("LiquidContainer.ClearDrains");
     for c in std::mem::take(&mut lm(io, id).connected_list) {
         if io.nodes.get(&c).is_some_and(|n| !n.destroyed) {
             virt::set_fuel_type(io, c, None, None);

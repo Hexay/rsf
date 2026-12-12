@@ -1,0 +1,171 @@
+# Keys `replay probes-gen --vectors` adds to every probe whose fn matches the glob, for state the
+# fn's packet can't show. `<fn glob> state|graph|statics|watch <path> # why`; tools/replay/src/probes_vectors_include.rs.
+
+# CH47 brain states: `this` is a plain BasicAIState; `brain` (a base-class field the part rule skips)
+# reaches the brain component and its CH47 host. Brain fields go by value on the state node.
+CH47AIBrain.* graph brain # the CH47 host joins the walk with its save
+CH47AIBrain.* state <TimeInState>k__BackingField # IsInState's TimeInState (an auto property)
+CH47AIBrain.* state _lastStateExitTime # TimeSinceLastStateExit
+CH47AIBrain.* state brain.mainInterestPoint # GetDestination
+CH47AIBrain.* state brain.<Age>k__BackingField # Egress/DropCrate weights
+CH47AIBrain.* state brain.<CurrentState>k__BackingField.<StateType>k__BackingField # IsInState, another state's weight
+CH47AIBrain.* state brain.<CurrentState>k__BackingField.<TimeInState>k__BackingField # DropCrate weight's Orbit time
+CH47AIBrain.* state numCrates # CanDropCrate, on the host
+CH47AIBrain.* state shouldLand # ShouldLand, on the host
+
+# Heli targets: `_targetList` holds plain targetinfo objects, which no graph edge makes nodes.
+PatrolHelicopterAI.* state _targetList.*.ply
+PatrolHelicopterAI.* graph _targetList.*.ply # the targeted players are built
+PatrolHelicopterAI.* state _targetList.*.lastSeenTime
+PatrolHelicopterAI.* state _targetList.*.visibleFor
+PatrolHelicopterAI.* state _targetList.*.nextLOSCheck
+
+# Turrets. Save_Interference writes the interferers that are still valid, so they must be built.
+AutoTurret.* graph interferringTurrets
+# TargetScan walks the trigger's contents (TriggerBase.entityContents, reached through the TargetTrigger
+# subclass field the holder rule misses); its set order is the scan order.
+AutoTurret.* graph targetTrigger.entityContents
+AutoTurret.* state targetTrigger.entityContents
+AutoTurret.* state totalAmmo # Reload's HasReserveAmmo, read past the closure's frontier
+ModularCar.PropagateDamageToModules graph children # the engine storages AcceptPropagatedDamage's OnModuleDamaged draws on
+ModularCar.ModuleHurt graph children # as PropagateDamageToModules
+ModularCar.ModuleHurt state rigidBody.GetAccumulatedForce() # DoExplosionForce's push as PhysX holds it: mass · (F · invMass) (research/vehicles/car-sim.md)
+ModularCar.ModuleHurt state rigidBody.GetAccumulatedTorque() # its torque, back through the world inertia
+ModularCar.ModuleHurt state rigidBody.mass # Unity's cached mass (PhysX keeps PxInvMass)
+ModularCar.ModuleHurt state rigidBody.PxInvMass # PhysX's raw state the Rigidbody getters derive from (tools/tap ProbePx.cs)
+ModularCar.ModuleHurt state rigidBody.PxInvInertia
+ModularCar.ModuleHurt state rigidBody.PxBody2WorldQ # the COM frame: the world inertia's rotation
+ModularCar.ModuleHurt state rigidBody.PxBody2WorldP
+ModularCar.ModuleHurt state rigidBody.PxLinAcc # the accumulators GetAccumulatedForce/Torque read
+ModularCar.ModuleHurt state rigidBody.PxAngAcc
+ModularCar.ModuleHurt state rigidBody.PxLinDv
+ModularCar.ModuleHurt state rigidBody.PxAngDv
+ModularCar.ModuleHurt state rigidBody.PxShapes # the shapes AddExplosionForce's ClosestPointOnBounds walks, getShapes order
+ModularCar.ModuleHurt state rigidBody.PxShapeOwners # each shape's collider and transform levels: a refresh's re-placed shapes
+ModularCar.ModuleHurt state rigidBody.inertiaTensor # GetAccumulatedTorque's inertia (diagonal)
+ModularCar.ModuleHurt state rigidBody.inertiaTensorRotation # and its frame
+ModularCar.ModuleHurt state rigidBody.centerOfMass # AddForceAtPosition's world COM (local)
+ModularCar.ModuleHurt state rigidBody.position # the actor pose the force calls and slot 0x28 read
+ModularCar.ModuleHurt state rigidBody.rotation # as rigidBody.position
+*VehicleModule*.Hurt state <AttachedModuleEntities>k__BackingField # the car (<Vehicle>) list PropagateDamageToModules walks, one draw per module
+*VehicleModule*.Hurt state transform.position # each car-hierarchy level's world position, against PostConditionalRefresh's re-place (vehicle/car_pose_vector.rs)
+*VehicleModule*.Hurt state rigidBody.GetAccumulatedForce() # DoExplosionForce's push on the car node (state keys record on every node), as ModularCar.ModuleHurt's
+*VehicleModule*.Hurt state rigidBody.GetAccumulatedTorque()
+*VehicleModule*.Hurt state rigidBody.mass
+*VehicleModule*.Hurt state rigidBody.PxInvMass
+*VehicleModule*.Hurt state rigidBody.PxInvInertia
+*VehicleModule*.Hurt state rigidBody.PxBody2WorldQ
+*VehicleModule*.Hurt state rigidBody.PxBody2WorldP
+*VehicleModule*.Hurt state rigidBody.PxLinAcc
+*VehicleModule*.Hurt state rigidBody.PxAngAcc
+*VehicleModule*.Hurt state rigidBody.PxLinDv
+*VehicleModule*.Hurt state rigidBody.PxAngDv
+*VehicleModule*.Hurt state rigidBody.PxShapes
+*VehicleModule*.Hurt state rigidBody.PxShapeOwners
+*VehicleModule*.Hurt state rigidBody.inertiaTensor
+*VehicleModule*.Hurt state rigidBody.inertiaTensorRotation
+*VehicleModule*.Hurt state rigidBody.centerOfMass
+*VehicleModule*.Hurt state rigidBody.position
+*VehicleModule*.Hurt state rigidBody.rotation
+*VehicleModule*.Hurt state lastExplosionSpawned # TrySpawnExplosion's 5 s gate (a TimeSince: its stamp)
+VehicleModuleStorage.TrySpawnExplosion state lastExplosionSpawned # the gate it reads and zeroes
+VehicleModuleStorage.TrySpawnExplosion graph <Vehicle>k__BackingField # the car: its blast hits the car and every sibling module
+VehicleModuleStorage.TrySpawnExplosion state <AttachedModuleEntities>k__BackingField # as *VehicleModule*.Hurt: the sibling modules the blast hits
+VehicleModuleStorage.TrySpawnExplosion graph children # as *Module*.Hurt
+VehicleModuleStorage.TrySpawnExplosion state transform.position # as *VehicleModule*.Hurt
+VehicleModuleStorage.TrySpawnExplosion state <PropagateDamage>k__BackingField # the blast's ModuleHurt reads it
+*Module*.Hurt graph children # the car's other modules ModuleHurt propagates to, and the engine's storage
+*Module*.Hurt state <PropagateDamage>k__BackingField # ModuleHurt reads the hurt module's (off inside AcceptPropagatedDamage)
+*Module*.Hurt state deathDamageCounter # ModuleHurt on a dead car
+*Module*.Hurt state timeSinceDeath # ModuleHurt on a dead car
+
+# Train splines: a TrainTrackSpline is no node and no default arg; the tap writes it as {"spline": <truth trains.json path>}.
+TrainTrackSpline.* watch this # the spline the call runs on
+TrainCar.SetTheRestFromFrontWheelData watch frontTS # ref: the front wheel's spline in
+TrainCar.SetTheRestFromFrontWheelData watch additionalAlt # the preferred alternative spline
+
+# Core bench gaps (research/core-bench-handover.md § Round-8 recapture items): nodes the bench must build too.
+BaseEntity.get_ServerWorldPosition graph parentEntity.uid # a child's world position is its parent's TransformPoint
+BaseEntity.PivotPoint graph parentEntity.uid # as get_ServerWorldPosition
+BaseProjectile.AmmoFraction graph parentEntity.uid # the owner: a held gun's magazine is rebuilt with its player
+BaseProjectile.TopUpAmmo graph parentEntity.uid # as AmmoFraction
+BuildingBlock.get_modelState graph links.*.connections.*.owner # socket neighbours: load's UpdateSkin recomputes the conditional model
+BuildingBlock.get_customColour graph links.*.connections.*.owner # as get_modelState (the node's model is compared too)
+
+# NPCNetworking: auto properties the packet shows only through their accessors; the disk save lacks npcTargetState
+NPCNetworking.* state <LookDirection>k__BackingField # Tick and SaveComponent read it, InitShared and Tick write it
+NPCNetworking.* state <DesiredSwimDepth>k__BackingField # Tick and SaveComponent read it, Tick writes it
+NPCNetworking.Tick state _agent.desiredSwimDepth.currentValue # DesiredSwimDepth's source (ResettableFloat.Value)
+NPCNetworking.Tick state net.group.subscribers.Count # the flag and send happen only with subscribers (host node; bench vector/subscribers.rs)
+
+# Gen2 sense memory: entity-keyed Dictionaries the packet's simple rule skips (tap ProbeSense.cs,
+# bench animal/brain/vector_sense.rs). FindLKP reads entitiesWeAreAwareOf, CanTarget recentAttackers.
+Rust.Ai.Gen2.SenseComponent.* state entitiesWeAreAwareOf
+Rust.Ai.Gen2.SenseComponent.* state recentAttackers
+NPCNetworking.Tick state entitiesWeAreAwareOf # GetEyeTransform on the _senses node
+NPCNetworking.Tick state recentAttackers
+
+# The viewers SendNetworkUpdate* snapshots to (per-viewer ShouldNetworkTo/SendAsSnapshot): bench vector/subscribers.rs.
+BaseNetworkable.SendNetworkUpdate* graph net.group.subscribers.*.player # the viewing players are built
+BaseNetworkable.SendNetworkUpdate* state net.group.subscribers.*.player
+BaseNetworkable.SendNetworkUpdate* graph parentEnt # a corpse's: BaseCorpse.Save writes parentID only while it's valid
+
+# BaseVehicle.GetLocalVelocityServer reads rigidBody.linearVelocity (vehicle/track.rs Track velocity on our side).
+BaseEntity.GetLocalVelocity state rigidBody.linearVelocity
+
+# GrowIntoAdult → ReplaceWith: CreateEntity takes the next net id, which its return names.
+Rust.Ai.Gen2.LivestockAnimal.GrowIntoAdult statics Network.Net.sv.lastValueGiven
+
+# Held non-entity classes reached through a property, which no packet field and no `@BaseEntity` shows
+# (tools/autoprobe-check.py on the hand probes' vectors: the misses left under --wide). The vehicle's
+# VehicleEngineController (declared on GroundVehicle, BaseSubmarine, PlayerHelicopter, DiverPropulsionVehicle,
+# TrainEngine) holds the EntityFuelSystem whose fuel check the engine ticks write.
+GroundVehicle.* state engineController.FuelSystem.nextFuelCheckTime
+GroundVehicle.* state engineController.FuelSystem.cachedHasFuel
+GroundVehicle.* state engineController.FuelSystem.pendingFuel
+GroundVehicle.* state engineController.engineStartupTime
+Bike.* state engineController.FuelSystem.nextFuelCheckTime
+Bike.* state engineController.FuelSystem.cachedHasFuel
+Bike.* state engineController.FuelSystem.pendingFuel
+Bike.* state engineController.engineStartupTime
+Snowmobile.* state engineController.FuelSystem.nextFuelCheckTime
+Snowmobile.* state engineController.FuelSystem.cachedHasFuel
+Snowmobile.* state engineController.FuelSystem.pendingFuel
+Snowmobile.* state engineController.engineStartupTime
+*Modular*.* state engineController.FuelSystem.nextFuelCheckTime
+*Modular*.* state engineController.FuelSystem.cachedHasFuel
+*Modular*.* state engineController.FuelSystem.pendingFuel
+*Modular*.* state engineController.engineStartupTime
+*Helicopter*.* state engineController.FuelSystem.nextFuelCheckTime
+*Helicopter*.* state engineController.FuelSystem.cachedHasFuel
+*Helicopter*.* state engineController.FuelSystem.pendingFuel
+*Helicopter*.* state engineController.engineStartupTime
+Minicopter.* state engineController.FuelSystem.nextFuelCheckTime
+Minicopter.* state engineController.FuelSystem.cachedHasFuel
+Minicopter.* state engineController.FuelSystem.pendingFuel
+Minicopter.* state engineController.engineStartupTime
+*Submarine*.* state engineController.FuelSystem.nextFuelCheckTime
+*Submarine*.* state engineController.FuelSystem.cachedHasFuel
+*Submarine*.* state engineController.FuelSystem.pendingFuel
+*Submarine*.* state engineController.engineStartupTime
+DiverPropulsionVehicle.* state engineController.FuelSystem.nextFuelCheckTime
+DiverPropulsionVehicle.* state engineController.FuelSystem.cachedHasFuel
+DiverPropulsionVehicle.* state engineController.FuelSystem.pendingFuel
+DiverPropulsionVehicle.* state engineController.engineStartupTime
+TrainEngine.* state engineController.FuelSystem.nextFuelCheckTime
+TrainEngine.* state engineController.FuelSystem.cachedHasFuel
+TrainEngine.* state engineController.FuelSystem.pendingFuel
+TrainEngine.* state engineController.engineStartupTime
+# A fuel system `this` (AddFuel, GetFuelAmount): its own fuel fields go by value on the part node.
+*FuelSystem.* state nextFuelCheckTime
+*FuelSystem.* state cachedHasFuel
+*FuelSystem.* state pendingFuel
+# AIBrainSenses' SimpleAIMemory (a plain class under `Memory`): the lists the sense updates write.
+AIBrainSenses.* state Memory.LOS.*
+AIBrainSenses.* state Memory.Players.*
+AIBrainSenses.* state Memory.Targets.*
+AIBrainSenses.* state Memory.Threats.*
+AIBrainSenses.* state Memory.Friendlies.*
+AIBrainSenses.* state Memory.All.*.Entity
+AIBrainSenses.* state Memory.All.*.Position
+AIBrainSenses.* state Memory.All.*.Timestamp

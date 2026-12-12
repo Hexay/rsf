@@ -2,6 +2,9 @@
 
 use std::collections::HashMap;
 
+use crate::math::cast::MonoClamp;
+use std::sync::Arc;
+
 use super::filter::SpawnFilter;
 use super::quadtree::{ByteQuadtree, Node};
 use super::quat::{FORWARD, Quat};
@@ -15,6 +18,20 @@ const COUNT_CELL: f32 = 20.0;
 /// `SpawnDistribution.Sample`'s tries per call.
 const SAMPLE_TRIES: usize = 15;
 
+/// Which check decided one of `Sample`'s tries ([`SpawnDistribution::try_once`]).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum TryOutcome {
+    /// The terrain height is at or below the distribution's origin.
+    BelowOrigin,
+    /// The filter's factor is at or below its cutoff.
+    Filter,
+    /// The placement cast hit a layer outside the placement mask.
+    Placement { layer: u8, y: f32 },
+    /// The radius check sphere hit something.
+    Radius,
+    Ok(Vec3),
+}
+
 /// `WorldSpaceGrid<int>`: counts in square cells centred on the world origin.
 #[derive(Debug, Clone)]
 struct CountGrid {
@@ -27,7 +44,7 @@ impl CountGrid {
     /// port: WorldSpaceGrid.CalculateCellCount — rounding up, at least a 1000 m grid.
     #[crate::probe::hit]
     fn new(grid_size: f32) -> Self {
-        let count = (grid_size.max(1000.0) / COUNT_CELL).ceil() as usize;
+        let count = crate::math::mathf::ceil_to_int(grid_size.max(1000.0) / COUNT_CELL) as usize;
         Self {
             cells: vec![0; count * count],
             count,
@@ -39,7 +56,7 @@ impl CountGrid {
     #[crate::probe::hit]
     fn index(&self, pos: Vec3) -> usize {
         let cell =
-            |v: f32| round_to_int(v / COUNT_CELL + self.offset).clamp(0, self.count as i32 - 1);
+            |v: f32| round_to_int(v / COUNT_CELL + self.offset).mono_clamp(0, self.count as i32 - 1);
         cell(pos.z) as usize * self.count + cell(pos.x) as usize
     }
 }
@@ -50,7 +67,8 @@ pub struct SpawnDistribution {
     pub density: f32,
     /// Live instances of this population.
     pub count: i32,
-    quadtree: ByteQuadtree,
+    /// Read-only once built: populations sharing a `(filter, cutoff)` share it ([`Self::for_filters`]).
+    quadtree: Arc<ByteQuadtree>,
     origin: Vec3,
     /// World extent of one quadtree leaf (y is the terrain height range).
     cell: Vec3,
@@ -62,7 +80,7 @@ impl SpawnDistribution {
     /// port: SpawnDistribution..ctor — `origin`/`size` are `TerrainMeta.Position`/`Size`.
     #[crate::probe::hit]
     pub fn new(base: &[u8], origin: Vec3, size: Vec3) -> Self {
-        let quadtree = ByteQuadtree::new(base);
+        let quadtree = Arc::new(ByteQuadtree::new(base));
         let sum: f32 = base.iter().map(|&b| f32::from(b)).sum();
         let side = quadtree.size().max(1) as f32;
         Self {
@@ -119,7 +137,7 @@ impl SpawnDistribution {
     }
 
     fn at_res(filter: &SpawnFilter, cutoff: f32, layers: &TerrainLayers, per_metre: f32) -> Self {
-        let res = ((layers.size * per_metre) as u32).next_power_of_two() as usize;
+        let res = crate::math::cast::f32_u32(layers.size * per_metre).next_power_of_two() as usize;
         let base = base_map_values(filter, cutoff, layers, res);
         // vs truth spawns.json `baseMapRows` (RSF_TRUTH_BASEMAPS=1)
         if tracing::enabled!(target: "basemap", tracing::Level::DEBUG) {
@@ -137,7 +155,7 @@ impl SpawnDistribution {
         self.quadtree.sample_leaf(rng)
     }
 
-    /// port: SpawnDistribution.Sample(Vector3,Quaternion,ByteQuadtree.Element,bool,float,float,SpawnFilter,float)
+    /// port: SpawnDistribution.Sample(Vector3&,Quaternion&,Element,Boolean,Single,Single,SpawnFilter,Single)
     /// — `Some((position, rotation))` within 15 tries of `node`.
     #[allow(clippy::too_many_arguments)]
     #[crate::probe::hit]
@@ -160,40 +178,7 @@ impl SpawnDistribution {
             z += rng.value() * self.cell.z;
             x += rng.range_f(-dithering, dithering);
             z += rng.range_f(-dithering, dithering);
-            let mut y = world.height(x, z);
-            if y <= self.origin.y {
-                continue;
-            }
-            if let Some((f, cutoff)) = filter
-                && f.factor_world(world.layers(), x, z) <= cutoff
-            {
-                continue;
-            }
-            if handler.placement_check_mask != 0 {
-                let h = handler.placement_check_height;
-                let from = Vec3::new(x, y + h, z);
-                if let Some((hit_y, layer)) =
-                    world.placement_cast(from, h, radius, handler.placement_check_mask)
-                {
-                    if (1u32 << layer) & handler.placement_mask == 0 {
-                        tracing::trace!(target: "rsf_server::spawn", "spawn_try {x} {z} node {} {}: placement layer {layer} at {hit_y}", node.x, node.y);
-                        continue;
-                    }
-                    y = hit_y;
-                }
-            }
-            let pos = Vec3::new(x, y, z);
-            if handler.radius_check_mask != 0
-                && world.check_sphere(
-                    pos,
-                    handler.radius_check_distance,
-                    handler.radius_check_mask,
-                )
-            {
-                tracing::trace!(target: "rsf_server::spawn", "spawn_try {x} {z} node {} {}: radius check", node.x, node.y);
-                continue;
-            }
-            tracing::trace!(target: "rsf_server::spawn", "spawn_try {x} {z} node {} {}: ok at {y} factor {:?}", node.x, node.y, filter.map(|(f, c)| (f.factor_world(world.layers(), x, z), c)));
+            let TryOutcome::Ok(pos) = self.try_once(world, handler, node, x, z, radius, filter) else { continue };
             let mut rot = Quat::euler(Vec3::new(0.0, rng.range_f(0.0, 360.0), 0.0));
             if align_to_normal {
                 rot = Quat::look_rotation_forced_up(rot * FORWARD, world.normal(x, z));
@@ -201,6 +186,48 @@ impl SpawnDistribution {
             return Some((pos, rot));
         }
         None
+    }
+
+    /// One try of `Sample`'s loop at its drawn `(x, z)`: the checks in vanilla's order, no draws
+    /// (so a fill checker can feed it vanilla's tries).
+    #[allow(clippy::too_many_arguments)]
+    pub fn try_once(
+        &self,
+        world: &dyn SpawnWorld,
+        handler: &HandlerSettings,
+        node: Node,
+        x: f32,
+        z: f32,
+        radius: f32,
+        filter: Option<(&SpawnFilter, f32)>,
+    ) -> TryOutcome {
+        let mut y = world.height(x, z);
+        if y <= self.origin.y {
+            return TryOutcome::BelowOrigin;
+        }
+        if let Some((f, cutoff)) = filter
+            && f.factor_world(world.layers(), x, z) <= cutoff
+        {
+            return TryOutcome::Filter;
+        }
+        if handler.placement_check_mask != 0 {
+            let h = handler.placement_check_height;
+            let from = Vec3::new(x, y + h, z);
+            if let Some((hit_y, layer)) = world.placement_cast(from, h, radius, handler.placement_check_mask) {
+                if (1u32 << layer) & handler.placement_mask == 0 {
+                    tracing::trace!(target: "rsf_server::spawn", "spawn_try {x} {z} node {} {}: placement layer {layer} at {hit_y}", node.x, node.y);
+                    return TryOutcome::Placement { layer, y: hit_y };
+                }
+                y = hit_y;
+            }
+        }
+        let pos = Vec3::new(x, y, z);
+        if handler.radius_check_mask != 0 && world.check_sphere(pos, handler.radius_check_distance, handler.radius_check_mask) {
+            tracing::trace!(target: "rsf_server::spawn", "spawn_try {x} {z} node {} {}: radius check", node.x, node.y);
+            return TryOutcome::Radius;
+        }
+        tracing::trace!(target: "rsf_server::spawn", "spawn_try {x} {z} node {} {}: ok at {y} factor {:?}", node.x, node.y, filter.map(|(f, c)| (f.factor_world(world.layers(), x, z), c)));
+        TryOutcome::Ok(pos)
     }
 
     /// port: SpawnDistribution.AddInstance — `pos` is the entity's spawn position.
@@ -254,7 +281,7 @@ pub fn base_map_values(
     for z in 0..res {
         for x in 0..res {
             let f = filter.factor_axes(layers, axes[x], axes[z]);
-            out[z * res + x] = if f > cutoff { (255.0 * f) as u8 } else { 0 };
+            out[z * res + x] = if f > cutoff { crate::math::cast::f32_u8(255.0 * f) } else { 0 };
         }
     }
     out

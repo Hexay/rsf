@@ -1,0 +1,53 @@
+note = "botfarm siege-wire scenario 2 (6 bots): ballista deploy, mount, reload; tier-1 re-capture (ClockTap, frames, occl_seen) of siege-wire-s2"
+source = "/srv/agents/work/rustframework/out/botfarm/t1-siege-wire-s2/s1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "a9b4fa44b84ef9c84da190976f71b7f026fd78af11c30ccafb28738eb18d7895"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "b21fade92c2973c045ba70677bd003aafcb6fd7eb46c89e570408e3b4cbef80a"
+"tap.jsonl" = "b6033dccebf7a6cfa9a1970b340a5dc6fe568d80296a315964d44de37e197993"
+"vanilla.log" = "a980f9baa2db344c96ca15fe03748aca2b3b2293f777a96f4de845ca1424f765"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "104a2eae30ea58d676ae6c835865c903aa1ec9d2e25f010889c3ad43e7fd65e4"
+"window.end.sav" = "a088539a7ba59284dcc119a9843d774b3bcf27f4f757bfef05daa3387987b49e"
+"window.navmesh" = "c093a72738b03d9e3ac299a14faae2ef877614d84a25c6df74161ce95a735ac2"
+"window.sav" = "c7ef1d4f60de55ee15f1fb7ab1f7c736501948efedfdc6ae5ef83321f3586ba7"
+
+[expect]
+max_differ = 12
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 2368
+max_state_diffs = 43
+absent = [
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem extra destroy wolf2 @ -: player hurt: # type # health #.# [player #]",
+    "rpc rpc_wantsmount missing destroy @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_receivemugshot missing destroy @ relationship_manager: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc serverfractionalreloadinsert missing destroy @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+]
+causes = [
+    "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: -",
+    'ConsoleCommand extra rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Blocked by Ballista"))',
+    "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    'ConsoleCommand missing effect explosion_underwater_surface_medium @ -: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc doplace missing rpc updateditemcontainer @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
+    "rpc moveitem extra destroy building_planner.entity @ -: -",
+    "rpc moveitem extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_requesttrees missing rpc client_receivevalidmissionstates @ tree_manager: -",
+]

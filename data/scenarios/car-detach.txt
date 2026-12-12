@@ -1,0 +1,14 @@
+# Car module removal (research/vehicles/car-sim.md § d2 (d)): a 3-socket car with cockpit+engine (0), rear seats
+# (1), storage (2); the seats then the storage are killed (BaseModularVehicle.ModuleEntityRemoved: RemoveMass, the
+# module's colliders leaving the car's actor). Capture with the shape history:
+#   RSF_TAP_CAR_SHAPES=1 RSF_TAP_CAR_SHAPES_HISTORY=1 RSF_TAP_CAR_PX_INIT=1 (tools/tap CarShapesTap.cs).
+1 ai.think false
+32 rsf.spawn c1 assets/content/vehicles/modularcar/car_chassis_3module.entity.prefab -50 -40
+40 rsf.give c1 vehicle.1mod.cockpit.with.engine 1 0
+40 rsf.give c1 vehicle.1mod.rear.seats 1 1
+40 rsf.give c1 vehicle.1mod.storage 1 2
+64 rsf.tag rs VehicleModuleSeating
+64 rsf.tag st VehicleModuleStorage
+96 rsf.call rs Kill
+160 rsf.call st Kill
+256 rsf.end

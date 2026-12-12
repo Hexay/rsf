@@ -84,9 +84,11 @@ pub trait Nav {
     fn point_wait_time(&mut self, point: u64) -> f32;
 
     /// `HumanNPC` actions.
+    /// `HumanNPC.SetDucked` ([`crate::human::set_ducked`] over a [`crate::human::HumanBody`]).
     fn set_ducked(&mut self, on: bool);
     fn start_gesture(&mut self, id: u32);
     fn cancel_gesture(&mut self);
+    /// `AmmoFractionRemaining` ([`crate::human::ammo_fraction_remaining`] for NPCPlayer's).
     fn ammo_fraction_remaining(&mut self) -> f32;
     fn attempt_reload(&mut self);
     /// `FindHealingItem` → `UseHealingItem` when the cover check passes; false: none held.

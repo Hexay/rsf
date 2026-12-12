@@ -38,7 +38,7 @@ pub fn deaths(plan: &Plan, life: &Life, names: &Names) -> Vec<Death> {
     let mut out = Vec::new();
     let server = plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient && p.t < life.end);
     for p in server {
-        match &p.packet {
+        match p.packet(){
             Some(Packet::Entities(e)) => {
                 let (Some(n), Some(b)) = (&e.entity.base_networkable, e.entity.base_entity.as_deref()) else { continue };
                 let root = e.entity.parent.as_deref().is_none_or(|q| q.uid.0 == 0);

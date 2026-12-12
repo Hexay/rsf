@@ -10,6 +10,7 @@ use crate::plan::{Life, Plan};
 
 const BEAR: u32 = 1;
 const SQUIRREL: u32 = 2;
+const WOLF: u32 = 3;
 const OWN: u64 = 500;
 
 fn pkt(t: f64, packet: Packet) -> Pkt {
@@ -19,12 +20,14 @@ fn pkt(t: f64, packet: Packet) -> Pkt {
         ty: String::new(),
         len: 0,
         raw: Vec::new(),
-        packet: Some(packet),
+        decoded: Some(std::sync::Arc::new(packet)),
         shared: false,
         label: String::new(),
         unheard: false,
         frame_t: None,
         frame_time: None,
+        send_time: None,
+        conn: 0,
     }
 }
 
@@ -55,6 +58,7 @@ fn animals_pin_start_track_leaves_montages_and_bites() {
         ent(6.0, 10, BEAR, 0.5),
         rpc(7.0, 10, 100, vec![0xab]),
         rpc(8.0, OWN, 101, directional(0.5, 14, 35)),
+        rpc(8.5, OWN, 101, directional(0.5, 15, 25)),
         rpc(9.0, 11, 102, Vec::new()),
         pkt(10.0, Packet::EntityDestroy(Box::new(EntityDestroy { id: 10, mode: DestroyMode::NONE }))),
         pkt(11.0, Packet::EntityDestroy(Box::new(EntityDestroy { id: 11, mode: DestroyMode::GIB }))),
@@ -83,30 +87,7 @@ fn animals_pin_start_track_leaves_montages_and_bites() {
     assert!(a.pins[1].leaves.is_empty(), "a gib is a kill");
     assert!(a.pins[2].start.is_none(), "destroyed before the life");
     let bites: Vec<(f64, u64, u64, f32)> = a.bites.iter().map(|b| (b.t, b.attacker, b.target, b.damage)).collect();
-    assert_eq!(bites, vec![(3.0, 10, 0, 35.0), (4.0, 10, 11, 35.0)]);
-}
-
-#[test]
-fn a_snapshot_pins_its_alert_flag_and_a_position_none() {
-    let mut alert = ent(6.0, 10, BEAR, 0.5);
-    if let Some(Packet::Entities(e)) = &mut alert.packet
-        && let Some(b) = e.entity.base_entity.as_mut()
-    {
-        b.flags = rsf_server::base::flags::RESERVED6;
-    }
-    let moved = rsf_net::EntityPosition { id: 10, position: Vector3::default(), rotation: Vector3::default(), time: 0.0, parent: None };
-    let packets = vec![ent(1.0, 10, BEAR, 0.0), alert, pkt(7.0, Packet::EntityPosition(Box::new(moved))), ent(8.0, 10, BEAR, 1.0)];
-    let plan = Plan {
-        session: Session { conn: 1, start: 0.0, userid: 1, own_id: Some(OWN), packets, notes: Vec::new() },
-        ready: 0.0,
-        join: Vec::new(),
-        lives: Vec::new(),
-    };
-    let life = Life { index: 1, spawn: [0.0; 3], yaw: 0.0, finish_loading: 5.0, end: 20.0, end_reason: "test", dead: false };
-    let names = Names::from_pairs([(BEAR, "assets/rust.ai/agents/bear/bear.prefab".to_owned())]);
-    let bear = &animals(&plan, &life, &names).pins[0];
-    assert_eq!(bear.start.and_then(|s| s.alert), Some(false));
-    assert_eq!(bear.track.iter().map(|s| s.alert).collect::<Vec<_>>(), vec![Some(true), None, Some(false)]);
+    assert_eq!(bites, vec![(3.0, 10, 0, 35.0), (4.0, 10, 11, 35.0)], "the bear's bite, not a player's Stab beside it");
 }
 
 fn effect(t: f64, name_id: u32) -> Pkt {
@@ -140,5 +121,76 @@ fn a_god_players_hit_in_an_explosions_frame_is_no_bite() {
     let a = animals(&plan, &life, &names);
     let bites: Vec<(f64, u64)> = a.bites.iter().map(|b| (b.t, b.attacker)).collect();
     assert_eq!(bites, vec![(2.5, 10)]);
+}
+
+#[test]
+fn a_god_players_bite_skips_a_far_montage_for_a_wolf_in_reach() {
+    let Ok(tick) = rsf_net::TickStream::default().encode(&rsf_proto::generated::global::PlayerTick {
+        position: Vector3 { x: 101.0, y: 0.0, z: 0.0 },
+        input_state: Some(Default::default()),
+        model_state: Some(Default::default()),
+        ..Default::default()
+    }) else {
+        unreachable!()
+    };
+    let mut own_tick = pkt(6.0, Packet::Tick(tick[1..].to_vec()));
+    own_tick.dir = Direction::ClientToServer;
+    let packets = vec![
+        ent(1.0, 10, BEAR, 0.0),
+        ent(1.0, 11, WOLF, 100.0),
+        ent(1.0, 12, SQUIRREL, 101.0),
+        own_tick,
+        rpc(7.0, 10, 100, Vec::new()),
+        rpc(7.5, OWN, 103, Vec::new()),
+    ];
+    let plan = Plan {
+        session: Session { conn: 1, start: 0.0, userid: 1, own_id: Some(OWN), packets, notes: Vec::new() },
+        ready: 0.0,
+        join: Vec::new(),
+        lives: Vec::new(),
+    };
+    let life = Life { index: 1, spawn: [0.0; 3], yaw: 0.0, finish_loading: 5.0, end: 20.0, end_reason: "test", dead: false };
+    let names = Names::from_pairs([
+        (BEAR, "assets/rust.ai/agents/bear/bear.prefab".to_owned()),
+        (WOLF, "assets/rust.ai/agents/wolf/wolf2.prefab".to_owned()),
+        (SQUIRREL, "assets/rust.ai/agents/squirrel/squirrel.prefab".to_owned()),
+        (100, "cl_playmontagedelayed".to_owned()),
+        (103, "takedamagehit".to_owned()),
+    ]);
+    let a = animals(&plan, &life, &names);
+    let bites: Vec<(f64, u64)> = a.bites.iter().map(|b| (b.t, b.attacker)).collect();
+    assert_eq!(bites, vec![(2.5, 11)]);
+}
+
+#[test]
+fn a_snapshot_step_names_its_viewer_and_whether_it_was_cached() {
+    let users = std::collections::HashMap::from([(7, 765)]);
+    let mut p = ent(1.0, 10, BEAR, 0.0);
+    p.conn = 7;
+    let Some(Packet::Entities(mut e)) = p.packet().cloned() else { unreachable!() };
+    let s = super::Step::snapshot(1.0, &e, &p, &users);
+    assert_eq!(s.map(|s| (s.viewer, s.cached, s.group)), Some((765, false, Some(42))));
+    e.num = rsf_net::UNORDERED;
+    p.conn = 8;
+    let s = super::Step::snapshot(1.0, &e, &p, &users);
+    assert_eq!(s.map(|s| (s.viewer, s.cached)), Some((0, true)));
+}
+
+#[test]
+fn a_mode0_destroy_pair_is_a_kill_and_a_single_one_a_leave() {
+    let destroy = |t: f64, id: u64| pkt(t, Packet::EntityDestroy(Box::new(EntityDestroy { id, mode: DestroyMode::NONE })));
+    let packets = vec![ent(1.0, 10, BEAR, 0.0), ent(1.0, 12, BEAR, 9.0), destroy(8.0, 12), destroy(10.0, 10), destroy(10.00001, 10)];
+    let plan = Plan {
+        session: Session { conn: 1, start: 0.0, userid: 1, own_id: Some(OWN), packets, notes: Vec::new() },
+        ready: 0.0,
+        join: Vec::new(),
+        lives: Vec::new(),
+    };
+    let life = Life { index: 1, spawn: [0.0; 3], yaw: 0.0, finish_loading: 5.0, end: 20.0, end_reason: "test", dead: false };
+    let names = Names::from_pairs([(BEAR, "assets/rust.ai/agents/bear/bear.prefab".to_owned())]);
+    let a = animals(&plan, &life, &names);
+    let leaves = |uid: u64| a.pins.iter().find(|p| p.uid == uid).map(|p| p.leaves.clone());
+    assert_eq!(leaves(12), Some(vec![3.0]), "one destroy: a group switch");
+    assert_eq!(leaves(10), Some(Vec::new()), "Kill's TerminateOnClient + OnNetworkSubscribersLeave pair");
 }
 

@@ -39,7 +39,15 @@ pub fn entity_of(world: &World, owner: u64) -> Option<Entity> {
         .flatten()
 }
 
-/// port: Vis.Entities(position, radius, list, layerMask) — distinct owners of the colliders a
+/// port: Vis.Buffer(Vector3,Single,Int32,QueryTriggerInteraction) — `colBuffer[..colCount]`: the
+/// sphere's colliders on `HandleIgnoreCollision`'s mask (the 32768 cap is never reached here).
+#[crate::probe::hit]
+pub fn buffer(phys: &Physics, position: Vec3, radius: f32, layer_mask: i32) -> Vec<Hit> {
+    let mask = phys.game().handle_ignore_collision(position, layer_mask);
+    colliders(phys, &Volume::Sphere { center: position, radius }, mask)
+}
+
+/// port: Vis.Entities(Vector3,float,List,int,QueryTriggerInteraction) (position, radius, list, layerMask) — distinct owners of the colliders a
 /// sphere overlaps.
 #[crate::probe::hit]
 pub fn entities(
@@ -50,7 +58,7 @@ pub fn entities(
     mask: i32,
 ) -> Vec<Entity> {
     let mut out = Vec::new();
-    for h in colliders(phys, &Volume::Sphere { center, radius }, mask) {
+    for h in buffer(phys, center, radius, mask) {
         if let Some(e) = entity_of(world, h.owner)
             && !out.contains(&e)
         {
@@ -60,7 +68,7 @@ pub fn entities(
     out
 }
 
-/// port: BaseEntity.Query.Server.GetInSphere — entities whose position is within `radius`, by id.
+/// port: BaseEntity.Query.EntityTree.GetInSphere(Vector3,float,List,DistanceCheckType) — `Query.Server`'s; entities whose position is within `radius`, by id.
 #[crate::probe::hit]
 pub fn in_sphere(world: &World, center: Vec3, radius: f32) -> Vec<Entity> {
     let mut found: Vec<(u64, Entity)> = Vec::new();

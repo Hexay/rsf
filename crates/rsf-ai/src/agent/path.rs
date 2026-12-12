@@ -11,6 +11,10 @@ pub struct DestParams {
     pub gait: Option<Gait>,
     pub acceleration: Option<f32>,
     pub deceleration: Option<f32>,
+    /// `currentDeviation` (the steering's `AngleAxis` turn near the destination).
+    pub deviation: Option<f32>,
+    /// `desiredSwimDepth.Value`.
+    pub swim_depth: Option<f32>,
     pub stopping: Option<f32>,
 }
 
@@ -22,6 +26,7 @@ impl Agent {
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.SamplePositionPoly
     pub fn sample_poly(&mut self, nav: &NavMesh, p: V3, max: f32, gated: bool) -> Option<(V3, u64)> {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.SamplePositionPoly");
         let hit = self.sample_inner(nav, p, max, gated)?;
         if max > 1.0 && (f64::from(hit.0[1]) - f64::from(p[1])).abs() as f32 > 1.0 {
             // the GamePhysics ground trace and its 1 m re-sample
@@ -38,6 +43,7 @@ impl Agent {
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.EnsureAnchorValid
     /// `defer`: the tick's call, whose rebind the host may resolve (bind.rs).
     pub(super) fn ensure_anchor_valid(&mut self, nav: &NavMesh, defer: bool) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.EnsureAnchorValid");
         let poly = self.current_poly();
         if poly != 0 && nav.is_valid_poly(poly) {
             return;
@@ -63,7 +69,7 @@ impl Agent {
         }
     }
 
-    /// port: Rust.Ai.Gen2.RustNavMeshAgent.CalculatePath
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.CalculatePath(NavVector3,RustNavMeshPath)
     pub fn calculate_path(&mut self, nav: &NavMesh, target: V3) -> Option<NavPath> {
         self.ensure_anchor_valid(nav, false);
         let mut start = self.current_poly();
@@ -75,8 +81,9 @@ impl Agent {
         Some(NavPath { corners: p.corners, polys: p.polys, complete: !p.partial })
     }
 
-    /// port: Rust.Ai.Gen2.RustNavMeshAgent.SetDestinationWithParams
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.SetDestinationWithParams(NavVector3,bool,Speeds?,float?,float?,float?,float?,float?)
     pub fn set_destination_with(&mut self, nav: &NavMesh, target: V3, auto_braking: bool, d: DestParams, time: f32) -> bool {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.SetDestinationWithParams");
         if !self.set_destination(nav, target, time) {
             return false;
         }
@@ -90,6 +97,12 @@ impl Agent {
         }
         if let Some(x) = d.deceleration {
             self.deceleration = x;
+        }
+        if let Some(x) = d.deviation {
+            self.deviation = x;
+        }
+        if let Some(x) = d.swim_depth {
+            self.ext.desired_swim_depth = x;
         }
         true
     }
@@ -105,6 +118,26 @@ impl Agent {
         if self.p.let_unity_move {
             self.deceleration = v;
         }
+    }
+
+    /// `_acceleration.Value = v`: the field, not the `acceleration` setter (no deceleration copy).
+    pub fn set_acceleration_field(&mut self, v: f32) {
+        self.acceleration = v;
+    }
+
+    /// `deceleration.Value = v`.
+    pub fn set_deceleration(&mut self, v: f32) {
+        self.deceleration = v;
+    }
+
+    /// `deceleration.Reset()`: the prefab's.
+    pub fn reset_deceleration(&mut self) {
+        self.deceleration = self.p.deceleration;
+    }
+
+    /// `currentDeviation = v`.
+    pub fn set_deviation(&mut self, v: f32) {
+        self.deviation = v;
     }
 
     /// Not vanilla: `warp` to `pos`, then the same destination re-pathed with the movement
@@ -131,8 +164,9 @@ impl Agent {
         ok
     }
 
-    /// port: Rust.Ai.Gen2.RustNavMeshAgent.SetDestination
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.SetDestination(NavVector3)
     pub fn set_destination(&mut self, nav: &NavMesh, target: V3, time: f32) -> bool {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.SetDestination");
         if self.following && math::approx_eq(self.path.destination(), target) {
             return true;
         }
@@ -183,6 +217,7 @@ impl Agent {
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.SetPath
     pub fn set_path(&mut self, nav: &NavMesh, mut p: NavPath, time: f32) -> bool {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.SetPath");
         let poly = self.current_poly();
         if p.polys.first().is_none_or(|&f| f != poly) {
             let mut start = poly;
@@ -204,7 +239,7 @@ impl Agent {
         true
     }
 
-    /// port: Rust.Ai.Gen2.RustNavMeshAgent.remainingDistance
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.get_remainingDistance — the new-navmesh branch.
     /// Along the steering corners, else the path's length (`GetPathLength`); 0 without a path.
     pub fn remaining_distance(&self) -> f32 {
         if !self.following {
@@ -216,7 +251,7 @@ impl Agent {
         self.path.corners.windows(2).fold(0.0, |s, c| s + math::distance(c[0], c[1]))
     }
 
-    /// port: Rust.Ai.Gen2.RustNavMeshAgent.SampleConnectedPositions
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.SampleConnectedPositions(NavVector3,float,float,int,List<NavVector3>,float)
     /// The centre overload, its angle already drawn; None = none found.
     pub fn donut(&self, nav: &NavMesh, center: V3, max: f32, min: f32, angle: f32, count: i32) -> Option<Vec<V3>> {
         let poly = self.current_poly();
@@ -225,22 +260,36 @@ impl Agent {
         (!pts.is_empty()).then_some(pts)
     }
 
-    /// port: Rust.Ai.Gen2.RustNavMeshAgent.CanReach
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.CanReach(NavVector3,bool)
     /// (`SampleReachTarget`: the 2 m sample must lie within 1 m in XZ, 0.35 m when well below.)
-    pub fn can_reach(&mut self, nav: &NavMesh, target: V3) -> bool {
+    /// `update_last_valid_path`: the computed path's corners replace `lastValidPath`, complete or not.
+    pub fn can_reach(&mut self, nav: &NavMesh, target: V3, update_last_valid_path: bool) -> bool {
         let Some(h) = self.sample(nav, target, 2.0) else { return false };
         let lim = if target[1] - h[1] > 0.75 { 0.35 } else { 1.0 };
         if math::distance([h[0], 0.0, h[2]], [target[0], 0.0, target[2]]) > lim {
             return false;
         }
-        self.calculate_path(nav, h).is_some_and(|p| p.complete)
+        let Some(p) = self.calculate_path(nav, h) else { return false };
+        if update_last_valid_path {
+            self.last_valid_path.clone_from(&p.corners);
+        }
+        p.complete
     }
 
-    /// port: Rust.Ai.Gen2.RustNavMeshAgent.Raycast
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.Raycast(NavVector3,out NavHit)
     /// From the next position on the current poly; true = the navmesh blocks the line.
     pub fn raycast_hits(&self, nav: &NavMesh, target: V3) -> bool {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.Raycast");
         let mut start = self.current_poly();
         nav.raycast(&mut start, self.next, target, self.npc_doors()).hit
+    }
+
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.Raycast(NavVector3,NavVector3,NavHit)
+    /// From `start` with no start poly; the hit's position, None = the line is clear.
+    pub fn raycast_between(&self, nav: &NavMesh, start: V3, end: V3) -> Option<V3> {
+        let mut start_ref = 0;
+        let r = nav.raycast(&mut start_ref, start, end, self.npc_doors());
+        r.hit.then_some(r.position)
     }
 
     /// `destination`: the current path's (`CurPathNS.GetDestinationNS`), or `next` without one.

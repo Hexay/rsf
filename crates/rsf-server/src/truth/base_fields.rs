@@ -63,6 +63,8 @@ pub struct BaseFields {
     pub use_cast_noclip_checks: bool,
     pub firework: Option<super::firework::FireworkFields>,
     pub landmine: Option<super::landmine::LandmineFields>,
+    pub gun_trap: Option<super::turret::GunTrapFields>,
+    pub flame_turret: Option<super::turret::FlameTurretFields>,
     pub mailbox: Option<super::mailbox::MailboxFields>,
     pub excavator_arm: Option<super::excavator::ExcavatorArmFields>,
     /// `DieselEngine.runningTimePerFuelUnit`.
@@ -96,6 +98,8 @@ pub struct BaseFields {
     pub hackable_no_decay: bool,
     /// `HeldEntity.canBeUsedWithShield`.
     pub held_shield: Option<bool>,
+    /// `DeepSeaManager.EndWipeProgressToWeatherLerp` (AnimationCurve keys).
+    pub deep_sea_weather_lerp: Option<Vec<[f32; 4]>>,
 }
 
 /// `DroppedItemContainer`: `ItemBasedDespawn`, `lootPanelName`, `onlyOwnerLoot`.
@@ -232,6 +236,8 @@ impl BaseFields {
             use_cast_noclip_checks: b(v, "useCastNoClipChecks", false),
             firework: super::firework::parse(v, chain),
             landmine: super::landmine::parse(v, chain),
+            gun_trap: super::turret::parse_gun_trap(v, chain),
+            flame_turret: super::turret::parse_flame(v, chain),
             mailbox: super::mailbox::parse(v, chain),
             excavator_arm: super::excavator::parse_arm(v, chain),
             diesel_engine: super::excavator::parse_engine(v, chain),
@@ -269,6 +275,7 @@ impl BaseFields {
             hopper_barrel_mount: is("BoxStorage") && s(v, "HopperMountType").as_deref() == Some("Barrel"),
             hackable_no_decay: is("HackableLockedCrate") && !b(v, "shouldDecay", true),
             held_shield: is("HeldEntity").then(|| b(v, "canBeUsedWithShield", false)),
+            deep_sea_weather_lerp: is("DeepSeaManager").then(|| super::weapon::curve(v, "EndWipeProgressToWeatherLerp")),
         }
     }
 }

@@ -43,7 +43,7 @@ pub struct SpeedPins(pub(super) VecDeque<(f64, f32)>);
 const HALF_STEP: f64 = 0.03125;
 
 /// The pinned `GetSpeed` at pins-clock `now`: the latest record by then, held (vanilla records
-/// changes only). None before the first: `hurt::speed` falls back to the track's velocity.
+/// changes only). None before the first: `hurt_tick::speed` falls back to the track's velocity.
 pub fn pinned_speed(world: &World, e: Entity) -> Option<f32> {
     let now = crate::populate::pinned::clock(world)?;
     let pins = world.get::<SpeedPins>(e)?;
@@ -67,7 +67,7 @@ pub fn tapped_sleeping(world: &World, e: Entity) -> Option<bool> {
         return None;
     }
     let id = world.get::<crate::entity::Networkable>(e)?.id.0;
-    let Some(q) = rows.get(&id.to_string()) else { return Some(false) };
+    let Some(q) = rows.get(&id.to_string()).filter(|_| crate::entity::id_pins::vanilla_rows(world, id)) else { return Some(false) };
     let now = crate::determinism::start::time(world);
     let off = |t: &crate::clocks::pins::Tick| t.tt.map(|b| (f32::from_bits(b) - now).abs());
     let scan = q.iter().filter(|t| t.state.as_deref() == Some("scan")).filter_map(|t| Some((off(t)?, t.on))).filter(|(d, _)| *d <= SCAN_MATCH);

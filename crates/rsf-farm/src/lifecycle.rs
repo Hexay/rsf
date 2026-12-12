@@ -86,6 +86,8 @@ pub fn load(fm: &mut Farm, env: &mut dyn Env, id: u64, saved: Option<Saved>) {
 /// port: GrowableEntity.Save
 /// port: GrowableGenes.Save
 pub fn save(fm: &Farm, id: u64) -> Saved {
+    crate::trace::mark("GrowableEntity.Save");
+    crate::trace::mark("GrowableGenes.Save");
     let g = fm.g(id);
     Saved {
         state: g.state,

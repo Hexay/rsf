@@ -10,13 +10,13 @@ use super::{Item, ItemContainer};
 use crate::truth::ItemDefinitions;
 use crate::truth::items::contents;
 
-/// port: Item.Save(true).
+/// port: Item.Save(bool,bool) — `bIncludeContainer` true.
 #[crate::probe::hit]
 pub fn save_item(item: &Item) -> ProtoItem {
     save_item_with(item, true)
 }
 
-/// port: Item.Save(bIncludeContainer) — `ammoCount` is mirrored on the item; what the server does
+/// port: Item.Save(bool,bool) — `bIncludeContainer`;`ammoCount` is mirrored on the item; what the server does
 /// not simulate comes back as it loaded (`Item.unmodelled`).
 #[crate::probe::hit]
 pub fn save_item_with(item: &Item, include_contents: bool) -> ProtoItem {
@@ -109,13 +109,13 @@ pub fn load_item(p: &ProtoItem, defs: &ItemDefinitions) -> Option<Item> {
     Some(item)
 }
 
-/// port: ItemContainer.Save(true).
+/// port: ItemContainer.Save(bool,bool) — `bIncludeContainer` true.
 #[crate::probe::hit]
 pub fn save_container(c: &ItemContainer) -> ProtoContainer {
     save_container_with(c, true)
 }
 
-/// port: ItemContainer.Save(bIncludeContainer) (no belt stripping: `antihack.hotbar_network_mode`
+/// port: ItemContainer.Save(bool,bool) — `bIncludeContainer` (no belt stripping: `antihack.hotbar_network_mode`
 /// is 0) — items without their own contents when `include_contents` is off.
 #[crate::probe::hit]
 pub fn save_container_with(c: &ItemContainer, include_contents: bool) -> ProtoContainer {

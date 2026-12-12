@@ -32,7 +32,7 @@ pub fn collisions(plan: &Plan, life: &Life, names: &Names) -> Vec<Collision> {
     let server = plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient);
     server
         .filter(|p| p.t >= life.finish_loading && p.t < life.end)
-        .filter_map(|p| match &p.packet {
+        .filter_map(|p| match p.packet(){
             Some(Packet::Effect(e)) if e.0.entity.0 == 0 => {
                 let name = names.get(e.0.pooledstringid);
                 let v = |v: &rsf_proto::generated::unityengine::Vector3| [v.x, v.y, v.z];
@@ -60,6 +60,9 @@ pub struct MountPin {
     pub dies: bool,
     /// The snapshot's parent prefab, 0 = none (`rsf_server::vehicle::pins::MountPin::parent_prefab`).
     pub parent_prefab: u32,
+    /// `Time.time` of the frame that handled the last client packet before the change
+    /// (`rsf_server::vehicle::pins::MountPin::after`); `None` without one or without frame stamps.
+    pub after: Option<f32>,
 }
 
 /// A `TriggerPlayerForce` push (`ApplyInheritedVelocity` → `SetInheritedVelocity`): pins'-clock
@@ -77,7 +80,7 @@ pub fn pushes(g: &Group, names: &Names) -> BTreeMap<String, Vec<Push>> {
     for m in &g.members {
         let s = &m.plan.session;
         for p in s.packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
-            let Some(Packet::RpcMessage(r)) = &p.packet else { continue };
+            let Some(Packet::RpcMessage(r)) = p.packet()else { continue };
             if p.t < m.life.finish_loading || p.t > m.life.end || names.get(r.name_id) != "setinheritedvelocity" {
                 continue;
             }
@@ -111,8 +114,12 @@ pub fn mounts(g: &Group) -> BTreeMap<String, Vec<MountPin>> {
         let s = &m.plan.session;
         let mut prefab: HashMap<u64, u32> = HashMap::new();
         let mut last = 0u64;
+        let mut handled: Option<f32> = None;
         for (i, p) in s.packets.iter().enumerate() {
-            if let (Some(Packet::Entities(e)), Direction::ServerToClient) = (&p.packet, p.dir)
+            if p.dir == Direction::ClientToServer {
+                handled = p.frame_time;
+            }
+            if let (Some(Packet::Entities(e)), Direction::ServerToClient) = (p.packet(), p.dir)
                 && let Some(n) = &e.entity.base_networkable
             {
                 prefab.insert(n.uid.0, n.prefab_id);
@@ -135,6 +142,7 @@ pub fn mounts(g: &Group) -> BTreeMap<String, Vec<MountPin>> {
                 seat_prefab: prefab.get(&seat).copied().unwrap_or(0),
                 dies: mounted == 0 && dies_after(s, i),
                 parent_prefab: e.parent.as_ref().and_then(|p| prefab.get(&p.uid.0)).copied().unwrap_or(0),
+                after: handled,
             });
         }
     }

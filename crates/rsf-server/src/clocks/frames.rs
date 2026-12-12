@@ -41,7 +41,7 @@ impl VanillaFrames {
 const FRAME_REACH: f64 = 0.0005;
 
 /// Vanilla's `Time.time` of the frame whose packets ours handles now: with `frame_origin`, on the
-/// pins' clock (a window opens late by its save gap, docs/net/REPLAY.md § Clocks, and packets
+/// pins' clock (a window opens late by its save gap, docs/net/replay/STATEDIFF.md § World-state diff (Clocks), and packets
 /// keep their offset from the origin), `None` while it is held; else the sim clock.
 pub fn vanilla_now(world: &World) -> Option<f64> {
     let origin = world.get_resource::<SpawnPins>().and_then(|p| p.clocks.frame_origin);

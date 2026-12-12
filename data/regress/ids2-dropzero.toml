@@ -24,11 +24,11 @@ console = false
 "window.sav" = "0cb5d1d5c23973e1a537dccdf33517a086c51e2e3b3f0a6c53fa04bc65dd51f2"
 
 [expect]
-max_differ = 21
+max_differ = 15
 max_unmapped = 0
-max_kicked = 3
+max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 145
+max_state_diffs = 140
 absent = [
     "ConsoleCommand extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc forcepositionto @ -: -",
@@ -58,25 +58,25 @@ absent = [
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_sendfreshcontacts missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "ConsoleCommand extra destroy wolf2 @ -: -",
+    "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
+    "rpc clientloadingcomplete missing destroy @ -: -",
+    "rpc rpc_reqforcemountnearest missing destroy @ player: -",
+    "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc itemcmd extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc itemcmd extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
 ]
 causes = [
-    "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: -",
     "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
-    "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc addui @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing rpc destroyui @ -: -",
-    "rpc clientloadingcomplete missing destroy @ -: -",
-    "rpc itemcmd extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "rpc itemcmd extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc itemcmd extra rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd extra rpc signalfromserverex @ -: MoveItem: no container #",
     "rpc itemcmd extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "rpc moveitem extra rpc signalfromserverex @ -: MoveItem: no container #",
     "rpc moveitem missing rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_freecrate extra rpc client_receiveteaminfo @ crate_underwater_advanced: -",
-    "rpc rpc_reqforcemountnearest missing destroy @ player: -",
 ]
 accepted = ["pin made on fix-ids2's base without fix-deaths; deaths' wound-roll/npc-hit changes move one action (state 620->611, 2 causes gone) — let through: differ 25>24"]

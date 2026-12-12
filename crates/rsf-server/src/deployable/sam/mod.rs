@@ -1,6 +1,6 @@
 //! SamSite targeting: ServerInit's target-type statics and TargetScan invoke, the scan, FixedUpdate's
 //! aim, WeaponTick's volleys, Save's aimDir. Power and outputs: rsf-io `device::sam`. Targets and
-//! what ours can't yet evaluate: `targets`. Plan and gaps: research/io-handover.md § io13 fix-io15b.
+//! what ours can't yet evaluate: `targets`. Plan and gaps: research/io-handover.md (fix-io15b notes: git history).
 
 pub mod aim;
 pub mod heal;

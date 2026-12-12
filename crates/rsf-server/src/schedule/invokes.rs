@@ -7,24 +7,29 @@ use crate::entity::{kill, torch, world_item};
 use crate::gather::{ore, stage, tree};
 use crate::sim::SimTime;
 
-pub fn run_invokes(world: &mut World) {
-    run(world, false);
-}
-
-/// The [`Invoke::late`] kinds, in `InvokeHandler.LateUpdate`'s slot of the frame.
+/// Every due `entity::invoke` call, in `InvokeHandler.LateUpdate`'s slot of the frame.
 pub fn run_late_invokes(world: &mut World) {
     crate::item_physics::pose_sync::resume(world);
-    run(world, true);
+    run(world);
+    crate::item_physics::net_position::run_late(world);
+    // TODO(exact): InvokeHandler runs its curList in add order; bites go after the other late kinds
+    crate::animal::puppet::land_late_bites(world);
+    crate::animal::brain::land_due_bites(world);
+    crate::animal::brain::land_due_predator_invokes(world);
+    crate::animal::brain::land_due_montages(world);
     crate::events::bradley::spawner::frame(world);
 }
 
-fn run(world: &mut World, late: bool) {
-    for (_, at, e, kind) in take_due(world, late) {
+fn run(world: &mut World) {
+    for (at, e, kind) in take_due(world) {
         if world.get_entity(e).is_err() {
             continue;
         }
         match kind {
-            Invoke::Kill(_) | Invoke::KillMessage => kill::kill(world, e),
+            Invoke::KillMessage | Invoke::Kill(crate::entity::invoke_lockstep::kill::KILL_MESSAGE) => {
+                crate::entity::networkable_port::kill_message(world, e);
+            }
+            Invoke::Kill(_) => kill::kill(world, e),
             Invoke::StopBonusGame => tree::stop_bonus_game(world, e),
             Invoke::RespawnBonus => ore::respawn_bonus(world, e),
             Invoke::UpdateNetworkStage => stage::update_network_stage(world, e),
@@ -47,6 +52,8 @@ fn run(world: &mut World, late: bool) {
             Invoke::TrainSignalRefresh => crate::vehicle::engine::train_signal::refresh_timer(world, e),
             Invoke::CheckInvalidBoat => crate::vehicle::boat_load::check_invalid_boat(world, e),
             Invoke::BoatActualDeath => crate::vehicle::boat_load::actual_death(world, e),
+            Invoke::ForceUpdateTriggers => crate::entity::force_triggers::action(world, e),
+            Invoke::ResetEngineToNormal => crate::vehicle::engine::train_damage::reset_engine_to_normal(world, e),
             Invoke::DismountAllPlayers => crate::vehicle::boat_load::dismount_all_players(world, e),
             Invoke::BalloonScheduleOff => crate::vehicle::engine::boat::balloon_schedule_off(world, e),
             Invoke::SiegeExplode => crate::vehicle::siege_explosive::actually_explode(world, e),
@@ -54,6 +61,8 @@ fn run(world: &mut World, late: bool) {
             Invoke::Livestock(t) => crate::livestock::run_timer(world, e, t),
             Invoke::Event(t) => crate::events::run_timer(world, e, t),
             Invoke::SendSyncVars => crate::entity::sync_vars::send_queue(world, e),
+            Invoke::EnvSyncUpdateNetwork => crate::metabolism::env_sync::update_network(world, e),
+            Invoke::CraneUpdateParams => crate::vehicle::crane_params::update_params(world, e),
             Invoke::SetFullySpun => crate::autoturret::spin::set_fully_spun(world, e),
             Invoke::StopMainTrigger => crate::autoturret::spin::stop_main_trigger(world, e),
             Invoke::SpinConditionLoss => {
@@ -61,6 +70,7 @@ fn run(world: &mut World, late: bool) {
                 schedule(world, e, kind, next);
                 crate::autoturret::spin::update_condition_loss(world, e);
             }
+            Invoke::InflictRads | Invoke::CheckRads => crate::entity::loot_rads::run_on_clock(world, e, kind, at),
             Invoke::DelayedHits => crate::autoturret::run_delayed_hits(world, e),
             Invoke::DebrisCooledDown => crate::item_physics::gib::on_cooled_down(world, e),
             Invoke::FlameTick => crate::weapons::flamethrower::flame_tick(world, e, at),

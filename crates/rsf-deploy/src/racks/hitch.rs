@@ -9,6 +9,7 @@ pub struct Hitch {
 
 /// port: HitchTrough.Save — (`genericEntRef1`, `genericEntRef2`).
 pub fn save_hitch(h: &Hitch) -> (u64, u64) {
+    crate::env::mark("HitchTrough.Save");
     (h.refs[0], h.refs[1])
 }
 

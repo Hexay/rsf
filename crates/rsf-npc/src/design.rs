@@ -45,6 +45,8 @@ pub struct Container {
 /// `AIDesign` after `Load`. Containers keep the file's order (vanilla's Dictionary has no removals).
 #[derive(Debug, Clone, Default)]
 pub struct Design {
+    /// `AvailableStates`: the brain's state list (`SetAvailableStates`), not the proto's.
+    pub available_states: Vec<AiState>,
     pub scope: i32,
     pub default_container: i32,
     pub containers: Vec<Container>,
@@ -70,7 +72,18 @@ impl Design {
                 events: c.events.iter().filter_map(Event::from_proto).collect(),
             })
             .collect();
-        Self { scope: d.scope, default_container: d.default_state_container, containers }
+        Self { available_states: Vec::new(), scope: d.scope, default_container: d.default_state_container, containers }
+    }
+
+    /// port: AIDesign.SetAvailableStates
+    pub fn set_available_states(&mut self, states: &[AiState]) {
+        self.available_states = Vec::new();
+        self.available_states.extend_from_slice(states);
+    }
+
+    /// port: AIDesign.GetDefaultStateContainer
+    pub fn default_state_container(&self) -> Option<usize> {
+        self.container(self.default_container)
     }
 
     /// The `Reset` of every event in load order (`AIStateContainer.Init`).

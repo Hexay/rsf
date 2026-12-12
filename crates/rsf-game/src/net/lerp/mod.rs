@@ -1,6 +1,6 @@
 //! Network entity poses: interpolated (vanilla's `PositionLerp`, `position`) for the entities
 //! vanilla interpolates (`rule`), placed as received otherwise.
-//! research/il2cpp/interpolation.md.
+//! docs/archive/il2cpp/interpolation.md.
 
 pub mod position;
 pub mod rule;

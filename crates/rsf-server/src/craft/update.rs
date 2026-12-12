@@ -12,7 +12,6 @@ use crate::entity::player::{Player, flags};
 use crate::entity::rpc::command;
 use crate::entity::world_item;
 use crate::item::take::use_item;
-use crate::sim::SimTime;
 use crate::truth::ItemDefinitions;
 use crate::truth::blueprints::{Blueprint, Blueprints};
 
@@ -46,7 +45,8 @@ pub fn float_arg(v: f32) -> String {
 /// port: ItemCrafter.ServerUpdate — a cancelled head is dropped with `note.craft_done uid 0`;
 /// an unstarted one starts (`note.craft_start uid duration amount`; an admin with
 /// `craft.instant` gets 1 s); a due one crafts one item and restarts or leaves. Workbench
-/// upgrades (`GetCraftSpeedMultiplier`) are not modelled: the multiplier is 1.
+/// upgrades (`GetCraftSpeedMultiplier`) are not modelled: the multiplier is 1. A crafted one
+/// ends with `owner.InvalidateNetworkCache()`.
 #[crate::probe::hit]
 pub fn server_update(world: &mut World, player: Entity) {
     let Some(head) = world
@@ -68,7 +68,7 @@ pub fn server_update(world: &mut World, player: Entity) {
         return;
     }
     let level = workbench::current_craft_level(world, player);
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::sim::realtime(world);
     if head.end_time > now {
         return;
     }
@@ -110,6 +110,7 @@ pub fn server_update(world: &mut World, player: Entity) {
             };
         }
     });
+    crate::entity::net_cache::invalidate(world, player);
 }
 
 fn with_crafter(world: &mut World, player: Entity, f: impl FnOnce(&mut ItemCrafter)) {
@@ -171,7 +172,7 @@ fn finish_crafting(world: &mut World, player: Entity, bp: &Blueprint, task: &mut
     give(world, player, item, amount);
 }
 
-/// port: PlayerInventory.GiveItem from FinishCrafting, with its toasts.
+/// port: PlayerInventory.GiveItem(Item,ItemContainer,GiveItemOptions) from FinishCrafting, with its toasts.
 #[crate::probe::hit]
 fn give(world: &mut World, player: Entity, item: crate::item::Item, amount: i32) {
     let itemid = item.itemid;

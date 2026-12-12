@@ -35,6 +35,7 @@ pub fn mark_dirty(io: &mut Io, id: u64) {
 
 /// port: IOEntity.TouchIOState (server side; no class overrides it)
 pub fn touch_io_state(io: &mut Io, id: u64) {
+    crate::trace::mark("IOEntity.TouchIOState");
     touch_internal(io, id);
 }
 
@@ -179,6 +180,7 @@ pub fn send_changed_to_root(io: &mut Io, id: u64, force: bool) {
 
 /// port: IOEntity.SendChangedToRootRecursive
 fn send_changed_to_root_recursive(io: &mut Io, id: u64, force: bool, existing: &mut Vec<u64>) {
+    crate::trace::mark("IOEntity.SendChangedToRootRecursive");
     let root = io.n(id).kind.is_root();
     if existing.contains(&id) {
         return;
@@ -269,24 +271,5 @@ pub fn process_queue(io: &mut Io) {
     })
 }
 
-/// `Mathf.Clamp(float, float, float)`: min wins when min > max (Rust's `clamp` panics).
-pub fn clamp_f(v: f32, min: f32, max: f32) -> f32 {
-    if v < min {
-        min
-    } else if v > max {
-        max
-    } else {
-        v
-    }
-}
-
-/// `Mathf.Clamp(int, int, int)`.
-pub fn clamp(v: i32, min: i32, max: i32) -> i32 {
-    if v < min {
-        min
-    } else if v > max {
-        max
-    } else {
-        v
-    }
-}
+pub use rsf_unity::mathf::clamp as clamp_f;
+pub use rsf_unity::mathf::clamp_int as clamp;

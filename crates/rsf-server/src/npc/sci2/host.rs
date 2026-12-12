@@ -7,6 +7,7 @@ use rsf_ai::agent::tick::Frame;
 use rsf_ai::agent::{Agent, NavPath};
 use rsf_ai::animal::eqs::EqsEnv;
 use rsf_ai::animal::env::Gait;
+use rsf_ai::fsm::navready::AgentType;
 use rsf_ai::fsm::{self, Status};
 use rsf_ai::math::V3;
 use rsf_ai::scientist::patrol::{self, Patrol, ScientistEnv};
@@ -28,7 +29,7 @@ const PATROL_MASK: i32 = 1_218_519_041;
 pub struct Host {
     w: World,
     e: Entity,
-    parts: Parts,
+    pub(super) parts: Parts,
     nav: Option<NavMesh>,
     now: f64,
     dt: f32,
@@ -152,7 +153,12 @@ impl fsm::Host for Host {
     /// every target branch short-circuits on it.
     fn eval(&mut self, leaf: &mut Leaf, _: &mut ()) -> bool {
         match leaf {
-            Leaf::IsNavmeshReady => self.agent().is_some_and(|(a, nav)| a.is_on_navmesh(nav)),
+            Leaf::IsNavmeshReady => {
+                let position = self.parts.agent.as_ref().map_or_else(|| self.pose(), |a| a.position);
+                let ai_move = crate::npc::ai_move(&self.w);
+                let (agent, nav) = (self.parts.agent.as_mut(), self.nav.as_ref());
+                crate::animal::brain::BoundAgent { agent_type: AgentType::Humanoid, position, agent, nav, ai_move }.evaluate()
+            }
             _ => false,
         }
     }
@@ -189,7 +195,7 @@ impl ScientistEnv for Host {
         let (a, nav) = self.agent()?;
         a.sample(nav, p, max_distance)
     }
-    /// port: Rust.Ai.Gen2.RustNavMeshAgent.IsInWater
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.IsInWater(Vector3)
     /// `WaterLevel.GetWaterDepth(waves: false, volumes: false) >= 0.3`; parented never.
     #[crate::probe::hit]
     fn in_water(&mut self, p: V3) -> bool {
@@ -276,11 +282,11 @@ impl ScientistEnv for Host {
         let ph = self.w.get_resource::<crate::physics::Physics>()?;
         let o = rsf_physics::v3(origin[0] + EYE_OFFSET[0], origin[1] + EYE_OFFSET[1], origin[2] + EYE_OFFSET[2]);
         let d = rsf_physics::v3(dir[0], dir[1], dir[2]);
-        let len = d.length();
+        let len = crate::math::unity::magnitude(d);
         if len <= 0.0 {
             return None;
         }
-        let h = ph.game().trace(o, d * (1.0 / len), 0.0, len, PATROL_MASK, None)?;
+        let h = ph.game().trace(o, crate::math::unity::normalized_v(d), 0.0, len, PATROL_MASK, None)?;
         Some([h.normal.x, h.normal.y, h.normal.z])
     }
     fn death_effect(&mut self) {}

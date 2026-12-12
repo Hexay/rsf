@@ -12,7 +12,7 @@ namespace Rsf.Truth
     /// (a bad address fails the read instead of crashing). Offsets = ours (`drop-spike --layout`,
     /// crates/rsf-physx/cpp/ids.cpp; env RSF_PX_LAYOUT overrides), except Sc::Scene's ID trackers,
     /// 16 bytes later in Unity's build (the `trackers` line), each walk checked by the RigidSim's
-    /// back-pointer to its core. See research/physx-stage11.md. tools/tap links this file alone.
+    /// back-pointer to its core. See docs/archive/physx/physx-stage11.md. tools/tap links this file alone.
     /// </summary>
     internal static class PxIds
     {
@@ -67,7 +67,7 @@ namespace Rsf.Truth
 
         /// Scans the native object for a pointer to an actor (or to a shape whose actor) passes SimOf.
         /// A Rigidbody's hit must also hold its worldCenterOfMass: a scan past the object's end
-        /// lands in a neighbouring Rigidbody and would cache that slot (research/physx-stage14.md).
+        /// lands in a neighbouring Rigidbody and would cache that slot (docs/archive/physx/physx-stage14.md).
         internal static long Find(UnityEngine.Object o, string kind)
         {
             var n = Native(o);
@@ -89,6 +89,14 @@ namespace Rsf.Truth
                 if (s != 0) { Slot[kind] = off; return s; }
             }
             return 0;
+        }
+
+        /// A Rigidbody's PxRigidDynamic*, 0 if unread (Find's slot must hold the actor itself, not a shape).
+        internal static long Actor(Rigidbody rb)
+        {
+            if (O == null || CachedPtr == null || Find(rb, "rb") == 0) return 0;
+            var a = P(Native(rb) + Slot["rb"]);
+            return SimOf(a, false) != 0 ? a : 0;
         }
 
         /// Whether RigidSim `sim`'s body2World position is `p` (to 1 mm).
@@ -168,8 +176,9 @@ namespace Rsf.Truth
         }
 
         /// Every enabled collider and Rigidbody of the world, counted per owner kind, with the ID range.
-        internal static void Census(StringBuilder sb)
+        internal static void Census(StringBuilder sb, bool layers = false)
         {
+            string L(Component c) => layers ? " L" + c.gameObject.layer : "";
             var groups = new SortedDictionary<string, long[]>(StringComparer.Ordinal);
             void Add(string key, long rid)
             {
@@ -181,14 +190,14 @@ namespace Rsf.Truth
             foreach (var rb in UnityEngine.Object.FindObjectsByType<Rigidbody>(FindObjectsSortMode.None))
             {
                 var ent = rb.GetComponentInParent<BaseEntity>();
-                Add("rb " + (rb.isKinematic ? "kin " : "dyn ") + (ent != null ? ent.GetType().Name : "-"), Rid(rb));
+                Add("rb " + (rb.isKinematic ? "kin " : "dyn ") + (ent != null ? ent.GetType().Name : "-") + L(rb), Rid(rb));
                 if (scene == 0) Body(new StringBuilder(), rb);
             }
             foreach (var c in UnityEngine.Object.FindObjectsByType<Collider>(FindObjectsSortMode.None))
             {
                 if (!c.enabled || c.attachedRigidbody != null) continue;
                 var ent = c.GetComponentInParent<BaseEntity>();
-                Add("static " + (c.isTrigger ? "trigger " : "") + (ent != null ? ent.GetType().Name : "map"), Rid(c));
+                Add("static " + (c.isTrigger ? "trigger " : "") + (ent != null ? ent.GetType().Name : "map") + L(c), Rid(c));
                 if (scene == 0) Body(new StringBuilder(), c);
             }
             foreach (var g in groups)

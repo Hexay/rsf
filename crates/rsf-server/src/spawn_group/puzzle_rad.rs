@@ -14,8 +14,6 @@ use crate::truth::radiation::Shape;
 pub const SPHERE_PATH: &str = "assets/prefabs/io/electric/generators/twotierradiationsphere.prefab";
 /// `PuzzleReset.BlockedWarningPhrase`
 const BLOCKED_WARNING: (&str, &str) = ("monument.blocked.warning", "This monument is resetting, please leave the area!");
-/// The zone triggers' `interestLayers` (Player (Server)).
-const PLAYER_MASK: i32 = 131_072;
 /// SetRadiusRadiationAmount's hurt at full level.
 const FULL_HURT: f32 = 25.0;
 
@@ -98,11 +96,10 @@ pub fn set_amount(world: &mut World, sender: Entity, cfg: &Cfg, can_rad: bool, a
     if n < 1.0 || !z.active {
         return;
     }
-    // IsUnderground: not modelled, every player is above ground
-    if cfg.ignore_above_ground {
-        return;
-    }
     for p in contents(world, &z.inner) {
+        if cfg.ignore_above_ground && !crate::entity::underground::is_underground(world, p, true) {
+            continue;
+        }
         crate::combat::hurt_call::hurt_amount(world, p, FULL_HURT, crate::combat::damage::RADIATION, None, false);
     }
 }
@@ -113,13 +110,11 @@ pub fn set_amount(world: &mut World, sender: Entity, cfg: &Cfg, can_rad: bool, a
 pub fn notify(world: &mut World, sender: Entity, cfg: &Cfg) {
     let enabled = world.get_resource::<Convars>().copied().unwrap_or_default().warnings;
     let Some(z) = world.get::<RadiationZone>(sender).filter(|z| z.active && enabled).cloned() else { return };
-    if cfg.ignore_above_ground {
-        return;
-    }
     let mut sent: Vec<Entity> = Vec::new();
     for t in [&z.inner, &z.outer] {
         for p in contents(world, t) {
-            if !crate::npc::is(world, p) && !sent.contains(&p) {
+            let shown = !cfg.ignore_above_ground || crate::entity::underground::is_underground(world, p, true);
+            if !crate::npc::is(world, p) && !sent.contains(&p) && shown {
                 sent.push(p);
                 crate::building::errors::show_toast(world, p, BLOCKED_WARNING, &[]);
             }
@@ -130,6 +125,6 @@ pub fn notify(world: &mut World, sender: Entity, cfg: &Cfg) {
 /// `TriggerRadiation.entityContents`: players whose colliders overlap the sphere.
 pub(super) fn contents(world: &World, t: &Zone) -> Vec<Entity> {
     let (Shape::Sphere(r), Some(phys)) = (t.v.shape, world.get_resource::<crate::physics::Physics>()) else { return Vec::new() };
-    let found = crate::building::vis::entities(world, phys, t.position, r, PLAYER_MASK);
+    let found = crate::building::vis::entities(world, phys, t.position, r, t.v.interest_layers);
     found.into_iter().filter(|&e| world.get::<crate::entity::player::Player>(e).is_some() || crate::npc::is(world, e)).collect()
 }

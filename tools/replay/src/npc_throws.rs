@@ -58,7 +58,7 @@ pub fn throws(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names, npc
         if p.t > life.end {
             break;
         }
-        match &p.packet {
+        match p.packet(){
             Some(Packet::RpcMessage(r)) if p.dir == Direction::ClientToServer => {
                 if matches!(names.get(r.name_id).as_str(), "dothrow" | "dodrop") {
                     last_client_throw = p.t;
@@ -74,7 +74,7 @@ pub fn throws(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names, npc
                     continue;
                 }
                 if let Some(t) = out.iter_mut().find(|t| t.uid == uid) {
-                    t.track.push(Step { t: p.t - t0, pos: at, rot: [b.rot.x, b.rot.y, b.rot.z], group: Some(n.group), alert: None });
+                    t.track.push(Step { group: Some(n.group), ..Step::position(p.t - t0, at, [b.rot.x, b.rot.y, b.rot.z]) });
                     continue;
                 }
                 if !seen.insert(uid) || saved.contains(&uid) || e.parent.is_some() || p.t <= t0 || !is_grenade(&names.get(n.prefab_id)) {
@@ -96,7 +96,7 @@ pub fn throws(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names, npc
                     *q = at;
                 } else if let Some(t) = out.iter_mut().find(|t| t.uid == e.id && t.boom.is_none()) {
                     let r = &e.rotation;
-                    t.track.push(Step { t: p.t - t0, pos: at, rot: [r.x, r.y, r.z], group: None, alert: None });
+                    t.track.push(Step::position(p.t - t0, at, [r.x, r.y, r.z]));
                 }
             }
             Some(Packet::EntityDestroy(d)) if d.mode == DestroyMode::GIB => {

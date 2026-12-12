@@ -1,15 +1,14 @@
 //! `regress run`: every entry (or the named ones) replayed in parallel, one line each.
 
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
-use super::{cache, child, rundir};
 use super::entry::{self, Entry};
 use super::outcome::{self, Outcome};
-use super::{DEFAULT_JOBS, flag, parse_flags};
+use super::spawn::{self, COVERAGE};
+use super::{cache, child, flag, parse_flags};
 
 /// The pinned window replayed by this binary, as botfarm's `replay::run` does; output in
 /// this process's run dir (`rundir.rs`), with ours' draw log `randlog.jsonl` (`replay randdiff`).
@@ -17,78 +16,18 @@ pub fn replay(name: &str, e: &Entry) -> Result<Outcome, String> {
     replay_in(name, e, "", "").map(|(o, _)| o)
 }
 
-/// A capture's own navmesh (vanilla builds it at boot, not bit-identical across boots): the
-/// identity's `.navmesh` copied beside the window, which live animals then use.
-pub const WINDOW_NAVMESH: &str = "window.navmesh";
-
-/// The server's live animal AI for a map: build 26139947's prefab data, the entry's
-/// [`WINDOW_NAVMESH`] else `out/nav/<map>.navmesh` (tools/map-sav.sh), the install's
-/// libRustNative (`RSF_RUSTNATIVE` overrides). The brains' trace goes to `<last>/aitrace.jsonl`
-/// (`replay aicmp`).
-fn ai_args(map: &str, dir: &std::path::Path, last: &std::path::Path) -> String {
-    let own = dir.join(WINDOW_NAVMESH);
-    let nav = if own.is_file() { own.display().to_string() } else { format!("out/nav/{}.navmesh", map.trim_end_matches(".map")) };
-    let lib = std::env::var("RSF_RUSTNATIVE").unwrap_or_else(|_| "/srv/agents/work/rust-builds/26139947/RustDedicated_Data/Plugins/libRustNative.so".into());
-    let trace = last.join("aitrace.jsonl");
-    format!("+rsf.ai data/ai/prefabs-26139947.jsonl +rsf.navmesh {nav} +rsf.rustnative {lib} +rsf.ai.live 1 +rsf.ai.trace {} ", trace.display())
-}
-
 /// [`replay`] into the run dir named with `tag` and `server` (`+k v …`) added; also returns the dir.
 pub fn replay_in(name: &str, e: &Entry, tag: &str, server: &str) -> Result<(Outcome, PathBuf), String> {
     let dir = entry::store(name);
-    let last = dir.join(rundir::name(tag));
-    _ = std::fs::remove_dir_all(&last);
+    let last = spawn::last(name, tag);
+    _ = super::rmguard::remove(&last);
     std::fs::create_dir_all(&last).map_err(|err| format!("{}: {err}", last.display()))?;
-    let mut mods: String = e.replay.moderators.iter().map(|id| format!("+moderatorid {id} ")).collect();
-    mods.push_str(&format!("+rsf.randlog {} {server} ", last.join("randlog.jsonl").display()));
-    // RSF_REGRESS_LIVE_ANIMALS: a trial of the live AI on every entry
-    if e.replay.live_animals || std::env::var_os("RSF_REGRESS_LIVE_ANIMALS").is_some() {
-        mods.push_str(&ai_args(&e.replay.map, &dir, &last));
-    }
-    // RSF_REGRESS_FRAME_GRID: a trial of the frame grid on every entry
-    if e.replay.frame_grid || std::env::var_os("RSF_REGRESS_FRAME_GRID").is_some() {
-        mods.push_str("+rsf.framegrid 1 ");
-    }
-    // RSF_REGRESS_SERVER: extra server args on every entry (`+rsf.trace F` for a filtered run)
-    if let Ok(s) = std::env::var("RSF_REGRESS_SERVER") {
-        mods.push_str(&format!("{s} "));
-    }
-    let mut cmd = Command::new(child::self_exe()?);
-    #[cfg(unix)]
-    std::os::unix::process::CommandExt::arg0(&mut cmd, std::env::current_exe().map_err(|err| err.to_string())?);
-    cmd.arg(dir.join("tap.jsonl"))
-        .args(["--fast", "--session", "all", "--from-mark", &e.replay.from_mark, "--to-mark", &e.replay.to_mark])
-        .arg("--save")
-        .arg(dir.join(e.replay.save.as_deref().unwrap_or("window.sav")))
-        .arg("--map")
-        .arg(dir.join(&e.replay.map))
-        .args(["--server", &format!("{mods}+rsf.maxconnectionsperip 64")])
-        .arg("--out")
-        .arg(&last)
-        .env("RSF_COVERAGE", last.join(COVERAGE));
-    // RSF_REGRESS_COLLIDERS: a trial library for entries on the default one (a bake change's impact).
-    if let Some(c) = e.replay.colliders.clone().or_else(|| std::env::var("RSF_REGRESS_COLLIDERS").ok()) {
-        cmd.args(["--colliders", &c]);
-    }
-    // RSF_REGRESS_TRUTH: a trial truth dump (a staged truth run's impact before installing it)
-    if let Ok(t) = std::env::var("RSF_REGRESS_TRUTH") {
-        cmd.args(["--truth", &t]);
-    }
-    if e.replay.console {
-        cmd.arg("--console");
-    }
-    let end = dir.join(e.replay.save_end.as_deref().unwrap_or(crate::statediff::VANILLA_END));
-    if end.exists() {
-        cmd.arg("--save-end").arg(end);
-        if let Some(m) = &e.replay.save_mark {
-            cmd.args(["--save-mark", m]);
-        }
-    }
+    super::lease::take(&last)?;
     let log_path = last.with_extension("log");
     let log = std::fs::File::create(&log_path).map_err(|err| format!("{}: {err}", log_path.display()))?;
-    let err_log = log.try_clone().map_err(|err| err.to_string())?;
-    let mut child = cmd.stdin(Stdio::null()).stdout(log).stderr(err_log).spawn().map_err(|err| format!("spawn {}: {err}", cmd.get_program().display()))?;
-    let limit = Duration::from_secs(TIMEOUT_S.load(Ordering::Relaxed));
+    let mut cmd = spawn::command(name, e, tag, server, log)?;
+    let mut child = cmd.spawn().map_err(|err| format!("spawn {}: {err}", cmd.get_program().display()))?;
+    let limit = Duration::from_secs(timeout_for(name));
     let Some(status) = child::wait_bounded(&mut child, limit, &log_path).map_err(|err| err.to_string())? else {
         return Err(format!("replay timed out after {} s, killed (see {})", limit.as_secs(), log_path.display()));
     };
@@ -106,12 +45,38 @@ pub fn replay_in(name: &str, e: &Entry, tag: &str, server: &str) -> Result<(Outc
     }
 }
 
-/// The `/// port:` tags the replay reached (`rsf_server::probe::write_hits`), kept per entry as
-/// `out/regress/<name>/coverage.json` from its newest plain replay (`tools/porttags select`).
-pub const COVERAGE: &str = "coverage.json";
-
 /// Per-entry replay limit (`--timeout S`): a hung replay must not hold the gate lock.
 pub(super) static TIMEOUT_S: AtomicU64 = AtomicU64::new(600);
+
+/// `RSF_REGRESS_TIMEOUTS`: a file of `<entry> <seconds>` lines (tools/ab-bytes.sh writes it from recorded
+/// durations); a listed entry's limit replaces `--timeout` but never exceeds it; any other keeps it.
+pub(super) const TIMEOUTS_ENV: &str = "RSF_REGRESS_TIMEOUTS";
+
+fn timeout_for(name: &str) -> u64 {
+    static MAP: std::sync::OnceLock<std::collections::HashMap<String, u64>> = std::sync::OnceLock::new();
+    let map = MAP.get_or_init(|| {
+        std::env::var_os(TIMEOUTS_ENV)
+            .and_then(|p| std::fs::read_to_string(p).ok())
+            .map(|s| parse_timeouts(&s))
+            .unwrap_or_default()
+    });
+    limit_in(map, name, TIMEOUT_S.load(Ordering::Relaxed))
+}
+
+/// An entry without a listed limit (no wave history, e.g. a new entry) keeps the global `--timeout`, never a floor.
+fn limit_in(map: &std::collections::HashMap<String, u64>, name: &str, global: u64) -> u64 {
+    map.get(name).map_or(global, |&t| t.min(global))
+}
+
+fn parse_timeouts(s: &str) -> std::collections::HashMap<String, u64> {
+    s.lines()
+        .filter_map(|l| {
+            let mut w = l.split_whitespace();
+            let (e, t) = (w.next()?, w.next()?.parse().ok()?);
+            (t > 0).then(|| (e.to_string(), t))
+        })
+        .collect()
+}
 
 pub(super) enum Status {
     Pass,
@@ -123,6 +88,7 @@ pub(super) enum Status {
 pub(super) struct Line {
     status: Status,
     text: String,
+    groups: Vec<String>,
 }
 
 #[derive(Clone, Copy)]
@@ -152,7 +118,7 @@ fn one(name: &str, mode: Mode, fresh: bool) -> Line {
     };
     let (o, cached, run) = match cache::get(name, &key).filter(|_| !fresh) {
         Some(o) => (o, " cached", String::new()),
-        None => match replay_in(name, &e, "", "") {
+        None => match replay_in(name, &e, "", "").and_then(super::sendcount::with_rows) {
             Ok((o, run)) => {
                 cache::put(name, &key, &o);
                 (o, "", format!(" {}", run.display()))
@@ -160,8 +126,9 @@ fn one(name: &str, mode: Mode, fresh: bool) -> Line {
             Err(err) => return fail(Status::Error, err),
         },
     };
-    let (worse, better) = outcome::judge(&e.expect, &o);
-    let mut note = String::new();
+    let (mut worse, better) = outcome::judge(&e.expect, &o);
+    worse.extend(super::sendcount::judge(o.sendcounts.rows()));
+    let mut note = super::sendcount::note(&o.sendcounts);
     let expect = match mode {
         Mode::Check => None,
         Mode::Update => Some(outcome::tighten(&e.expect, &o)),
@@ -172,34 +139,37 @@ fn one(name: &str, mode: Mode, fresh: bool) -> Line {
             return fail(Status::Error, err);
         }
         if !better.is_empty() {
-            note = format!(" — tightened: {}", better.join(", "));
+            note.push_str(&format!(" — tightened: {}", better.join(", ")));
         }
     } else if !better.is_empty() {
-        note = format!(" — better ({}; --update)", better.join(", "));
+        note.push_str(&format!(" — better ({}; --update)", better.join(", ")));
     }
     let accepted = matches!(mode, Mode::Accept(_));
     let status = if worse.is_empty() || accepted { Status::Pass } else { Status::Fail };
-    let worse = if worse.is_empty() || !accepted {
-        worse
-    } else {
-        vec![format!("accepted {}", worse.join("; "))]
-    };
+    let worse = if accepted && !worse.is_empty() { vec![format!("accepted {}", worse.join("; "))] } else { worse };
     let worse = if worse.is_empty() { String::new() } else { format!(" — WORSE: {}", worse.join("; ")) };
     if let Some(err) = legacy_live {
         note.push_str(&format!(" — WARN: {err}"));
     }
-    line(status, name, &format!("{}{worse}{note} [{:.1}s{cached}]{run}", outcome::summary(&o), t.elapsed().as_secs_f64()))
+    let groups = o.sendcounts.rows().iter().map(super::sendcount::group).collect();
+    Line { groups, ..line(status, name, &format!("{}{worse}{note} [{:.1}s{cached}]{run}", outcome::summary(&o), t.elapsed().as_secs_f64())) }
 }
 
 /// `--cached-only`: the names with no cached outcome for this binary (nothing is replayed).
 fn uncached(names: &[String]) -> Result<Vec<String>, String> {
     let mut out = Vec::new();
     for n in names {
-        if !cache::has(n, &cache::key(&entry::load(n)?)?) {
+        // a key that can't be made (a det entry without its physx child) is uncached, not a failed run
+        if !cache::key(&entry::load(n)?).is_ok_and(|k| cache::has(n, &k)) {
             out.push(n.clone());
         }
     }
     Ok(out)
+}
+
+/// Whether `name` has a cached outcome for this binary (`false` when its entry or key doesn't load).
+fn cached(name: &str) -> bool {
+    entry::load(name).and_then(|e| cache::key(&e)).is_ok_and(|k| cache::has(name, &k))
 }
 
 pub(super) fn line(status: Status, name: &str, text: &str) -> Line {
@@ -209,7 +179,7 @@ pub(super) fn line(status: Status, name: &str, text: &str) -> Line {
         Status::Missing => "MISSING",
         Status::Error => "ERROR",
     };
-    Line { text: format!("{label:<7} {name:<20} {text}"), status }
+    Line { text: format!("{label:<7} {name:<20} {text}"), status, groups: Vec::new() }
 }
 
 /// `Ok(true)` when every entry ran and none got worse.
@@ -222,7 +192,7 @@ pub fn run_all(args: &[String]) -> Result<u8, String> {
         (None, Some(_)) => Mode::Update,
         (None, None) => Mode::Check,
     };
-    let jobs = flag(&flags, "j").map_or(Ok(DEFAULT_JOBS), str::parse).map_err(|e| format!("-j: {e}"))?.max(1);
+    let j = flag(&flags, "j").map(str::parse).transpose().map_err(|e| format!("-j: {e}"))?;
     let keep = super::keep_flag(&flags)?;
     if let Some(s) = flag(&flags, "timeout") {
         TIMEOUT_S.store(s.parse().map_err(|e| format!("--timeout {s}: {e}"))?, Ordering::Relaxed);
@@ -235,7 +205,7 @@ pub fn run_all(args: &[String]) -> Result<u8, String> {
         Some(_) if !only.is_empty() => return Err("--quick picks the entries: no names".into()),
         Some(area) => entry::quick(area, &all)?,
         None if only.is_empty() => all,
-        None => only,
+        None => only.clone(),
     };
     if names.is_empty() {
         println!("regress: no entries in data/regress");
@@ -253,6 +223,8 @@ pub fn run_all(args: &[String]) -> Result<u8, String> {
             return Ok(UNCACHED);
         }
     }
+    let held = std::env::var_os(super::slot::GATE_ENV).is_some() || !(fresh || canary.is_some() || names.iter().any(|n| !cached(n)));
+    let (jobs, _slot) = super::slot::take(j, held, std::path::Path::new(super::slot::LOCK))?;
     let next = AtomicUsize::new(0);
     let lines = Mutex::new(Vec::new());
     std::thread::scope(|s| {
@@ -279,8 +251,32 @@ pub fn run_all(args: &[String]) -> Result<u8, String> {
         lines.len(),
         t.elapsed().as_secs_f64()
     );
+    let full = only.is_empty() && flag(&flags, "quick").is_none() && canary.is_none() && missing + error == 0;
+    super::sendcount::print_unseen(full, lines.iter().flat_map(|l| &l.groups));
     Ok(u8::from(fail + missing + error > 0))
 }
 
 /// `run --cached-only`'s exit code when some entry would need a replay.
 pub const UNCACHED: u8 = 3;
+
+#[cfg(test)]
+mod timeout_tests {
+    #[test]
+    fn parse_timeouts_skips_bad_lines() {
+        let m = super::parse_timeouts("a 120\nb x\nc 0\n\nd 300 extra\n");
+        assert_eq!((m.get("a"), m.get("b"), m.get("c"), m.get("d")), (Some(&120), None, None, Some(&300)));
+    }
+
+    #[test]
+    fn an_unlisted_entry_keeps_the_global_timeout() {
+        let m = super::parse_timeouts("a 120\n");
+        assert_eq!((super::limit_in(&m, "a", 600), super::limit_in(&m, "new-det-entry", 600)), (120, 600));
+        assert_eq!(super::limit_in(&Default::default(), "new-det-entry", 900), 900, "--timeout still applies");
+    }
+
+    #[test]
+    fn a_listed_limit_is_never_looser_than_the_global_timeout() {
+        let m = super::parse_timeouts("wolves 813\n");
+        assert_eq!((super::limit_in(&m, "wolves", 600), super::limit_in(&m, "wolves", 900)), (600, 813));
+    }
+}

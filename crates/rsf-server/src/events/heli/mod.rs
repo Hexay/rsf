@@ -13,6 +13,8 @@ pub(crate) mod flight;
 mod frame;
 mod guns;
 mod hits;
+pub mod init_port;
+pub mod sync_vars_port;
 pub mod parent;
 pub(crate) mod places;
 mod save;
@@ -202,11 +204,7 @@ impl PatrolHeli {
 
 const UPDATE_WIND: &str = "PatrolHelicopterAI.UpdateWind";
 
-/// `Time.realtimeSinceStartup`.
-pub(crate) fn realtime(world: &World) -> f32 {
-    let skew = world.get_resource::<crate::sim::RealTimeSkew>().map_or(0.0, |s| s.0);
-    (f64::from(crate::determinism::start::time(world)) + f64::from(skew)) as f32
-}
+pub(crate) use crate::sim::realtime;
 
 pub fn install(world: &mut World) {
     data::install(world);
@@ -218,7 +216,7 @@ pub fn install(world: &mut World) {
 /// port: PatrolHelicopter.ServerInit
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
-    if !super::is(world, e, "PatrolHelicopter") || world.get::<PatrolHeli>(e).is_some() {
+    if world.get::<PatrolHeli>(e).is_some() {
         return;
     }
     // lifetime 0: Awake returns after DestroyMe, but Update still runs (unset spawnTime: it retires)
@@ -230,6 +228,9 @@ pub fn server_init(world: &mut World, e: Entity) {
     let max_rot = world.resource::<data::HeliData>().params.max_rotation_speed;
     let spawn_time = if awake { realtime(world) } else { 0.0 };
     let mut h = PatrolHeli::new(pos, spawn_time, crate::determinism::start::time(world), max_rot);
+    if awake {
+        init_port::initialize_ai(world, &mut h);
+    }
     h.weakspots = hits::weakspots(world, e);
     // vanilla never saves a heli: one restored from a save (the vector bench's live snapshots)
     // keeps its pose instead of flying in from the map edge
@@ -244,6 +245,10 @@ pub fn server_init(world: &mut World, e: Entity) {
             let t = rsf_physics::v3(m.tilt_rot.x, m.tilt_rot.y, m.tilt_rot.z);
             h.anim.rotor_pivot = crate::math::unity::transform::store(crate::math::unity::euler(t));
             h.anim.restored_tilt = Some((h.anim.rotor_pivot, t));
+            // and its weakspots' health (Save writes it; the server's Load reads none)
+            for (w, &health) in h.weakspots.iter_mut().zip(&m.weakspothealths) {
+                w.health = health;
+            }
         }
     }
     world.entity_mut(e).insert(h);

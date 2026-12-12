@@ -15,7 +15,7 @@ pub const SYNTHETIC_RES: usize = 65;
 /// A `size` m map whose terrain rises linearly west → east from `low` to `high` metres, with two
 /// prefabs and one path. Heights encode as vanilla's shorts around `TerrainMeta.Position.y`.
 pub fn synthetic_map(size: u32, low: f32, high: f32) -> Vec<u8> {
-    let short = |y: f32| (((y + 500.0) / 1000.0) * 32766.0).round() as i16;
+    let short = |y: f32| (((y + 500.0) / 1000.0) * 32766.0).round() as i16; // as-ok: a test map
     let mut height = Vec::with_capacity(SYNTHETIC_RES * SYNTHETIC_RES * 2);
     for _z in 0..SYNTHETIC_RES {
         for x in 0..SYNTHETIC_RES {
@@ -71,7 +71,7 @@ pub fn synthetic_truth_json() -> (String, String, String) {
         r#"[
  {{"prefabID":3940068399,"path":"assets/prefabs/weapons/rock/rock.entity.prefab","type":"BaseMelee","typeChain":["BaseMelee","AttackEntity","HeldEntity","BaseEntity"],"fields":{rock}}},
  {{"prefabID":1543342082,"path":"assets/prefabs/weapons/torch/torch.entity.prefab","type":"TorchWeapon","typeChain":["TorchWeapon","ToggleableLightWeapon","BaseMelee","AttackEntity","HeldEntity","BaseEntity"],"fields":{{"handBone":"r_prop"}}}},
- {{"prefabID":3255145925,"path":"assets/prefabs/misc/burlap sack/generic_world.prefab","type":"DroppedItem","typeChain":["DroppedItem","WorldItem","BaseEntity"],"fields":{{}}}},
+ {{"prefabID":3255145925,"path":"assets/prefabs/misc/burlap sack/generic_world.prefab","type":"DroppedItem","typeChain":["DroppedItem","WorldItem","BaseEntity"],"fields":{{"itemModel":"assets/prefabs/misc/burlap sack/burlapsack.prefab"}}}},
  {{"prefabID":1308421945,"path":"assets/bundled/prefabs/system/tree_manager.prefab","type":"TreeManager","typeChain":["TreeManager","BaseEntity"],"fields":{{}}}},
  {{"prefabID":3337594668,"path":"assets/bundled/prefabs/system/net_global.prefab","type":"GlobalNetworkHandler","typeChain":["GlobalNetworkHandler","BaseEntity"],"fields":{{}}}},
  {{"prefabID":1817273498,"path":"assets/bundled/prefabs/system/server/clan_manager.prefab","type":"ClanManager","typeChain":["ClanManager","BaseEntity"],"fields":{{}}}},
@@ -125,6 +125,15 @@ pub fn synthetic_truth_json() -> (String, String, String) {
     (format!("[{}]", items.join(",")), entities, pool)
 }
 
+/// worldmodels.bin's burlap sack (`DroppedItem.itemModel`, every synthetic item's world model).
+pub fn synthetic_world_models() -> rsf_physics::library::ColliderLibrary {
+    use rsf_physics::library::{Part, PartShape};
+    let shape = PartShape::Box { center: rsf_physics::v3(0.001_199_767, 0.170_368_94, 0.005_998_954), size: rsf_physics::v3(0.241_738_41, 0.330_522_24, 0.239_338_9) };
+    let mut lib = rsf_physics::library::ColliderLibrary::default();
+    lib.insert_prefab(764_921_758, vec![Part { layer: 9, exclude_layers: 0, chain: Vec::new(), shape }]);
+    lib
+}
+
 /// The synthetic dump as `truth::FILES` texts.
 pub fn synthetic_truth_files() -> Vec<String> {
     let (items, entities, pool) = synthetic_truth_json();
@@ -152,6 +161,7 @@ pub fn write_synthetic_truth(dir: &Path) -> std::io::Result<PathBuf> {
         std::fs::write(dir.join(name), text)?;
     }
     std::fs::write(dir.join("spawns.json"), synthetic::spawns())?;
+    std::fs::write(dir.join("layers.json"), synthetic::layers())?;
     std::fs::write(dir.join("building.json"), r#"{"constructions":[]}"#)?;
     std::fs::write(
         dir.join("blueprints.json"),
@@ -159,6 +169,8 @@ pub fn write_synthetic_truth(dir: &Path) -> std::io::Result<PathBuf> {
     )?;
     std::fs::write(dir.join("decay.json"), "[]")?;
     std::fs::write(dir.join("convars.json"), "[]")?;
+    std::fs::write(dir.join(crate::truth::triggers::MONUMENT_FILE), r#"{"prefabs":[],"failed":[]}"#)?;
+    std::fs::write(dir.join(crate::truth::scriptables::FILE), "{}")?;
     Ok(dir.to_path_buf())
 }
 

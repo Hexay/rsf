@@ -26,17 +26,15 @@ pub struct Combat {
     pub last_notify_frame: u64,
 }
 
-/// `BaseCombatEntity.lastAttackedTime` (sim seconds; absent = `NegativeInfinity`), set by
-/// `SetJustAttacked` on every attack.
+/// `BaseCombatEntity.lastAttackedTime` (vanilla's `Time.time`, `determinism::start::time`; absent =
+/// `NegativeInfinity`), set by `SetJustAttacked` on every attack.
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
 pub struct LastAttacked(pub f32);
 
-/// port: BaseCombatEntity.SecondsSinceAttacked
+/// port: BaseCombatEntity.get_SecondsSinceAttacked
 #[crate::probe::hit]
 pub fn seconds_since_attacked(world: &World, e: Entity) -> f32 {
-    world.get::<LastAttacked>(e).map_or(f32::INFINITY, |a| {
-        world.resource::<SimTime>().seconds() - a.0
-    })
+    world.get::<LastAttacked>(e).map_or(f32::INFINITY, |a| crate::determinism::start::time(world) - a.0)
 }
 
 /// `health = value` of a non-player, with the network form's mirror (`baseCombat.health`).
@@ -53,7 +51,8 @@ pub fn set_health(world: &mut World, e: Entity, health: f32) {
     crate::farming::mirror_health(world, e, health);
     if let Some(old) = old.filter(|&o| o != health) {
         crate::vehicle::balloon_equip::on_health_changed(world, e, old, health);
-        crate::vehicle::conditionals::on_health_changed(world, e);
+        crate::vehicle::conditionals::on_health_changed(world, e, old, health);
+        crate::vehicle::engine::car::on_health_changed(world, e);
     }
 }
 
@@ -107,17 +106,38 @@ pub fn weapon_is(world: &World, info: &HitInfo, type_name: &str) -> bool {
         .is_some_and(|p| p.is(type_name))
 }
 
-/// port: BaseVehicleModule.MaxHealth — the associated item's `condition.max`
-/// (a module's item, a car's chassis); None for other entities.
-/// port: ModularCar.MaxHealth
-#[crate::probe::hit]
+/// `MaxHealth` (virtual) of a car or a vehicle module: its item's `condition.max`; None for other
+/// entities.
 pub(crate) fn vehicle_module_max_health(world: &World, prefab_id: u32) -> Option<f32> {
-    let defs = world.get_resource::<crate::truth::ItemDefinitions>()?;
-    let chassis = world.resource::<Prefabs>().get(prefab_id).filter(|p| p.is("ModularCar")).and_then(|p| p.fields.repair.item.as_deref());
-    match chassis {
-        Some(name) => defs.by_name(name.strip_prefix("item:").unwrap_or(name)).map(|d| d.condition_max).filter(|&m| m > 0.0),
-        None => defs.iter().find(|d| d.vehicle_module == Some(prefab_id)).and_then(|d| d.max_condition),
+    world.get_resource::<crate::truth::ItemDefinitions>()?;
+    let info = world.resource::<Prefabs>().get(prefab_id)?;
+    if info.is("ModularCar") {
+        car_max_health(world, prefab_id)
+    } else if info.is("BaseVehicleModule") {
+        module_max_health(world, prefab_id)
+    } else {
+        None
     }
+}
+
+/// `AssociatedItemDef.condition.max`; `AssociatedItemDef => repair.itemTarget` on both
+/// (BaseVehicleModule.cs:93, ModularCar.cs:217).
+fn associated_item_condition_max(world: &World, prefab_id: u32) -> Option<f32> {
+    let defs = world.get_resource::<crate::truth::ItemDefinitions>()?;
+    let name = world.resource::<Prefabs>().get(prefab_id)?.fields.repair.item.as_deref()?;
+    defs.by_name(name.strip_prefix("item:").unwrap_or(name)).map(|d| d.condition_max).filter(|&m| m > 0.0)
+}
+
+/// port: ModularCar.MaxHealth — the chassis item's `condition.max`.
+#[crate::probe::hit]
+fn car_max_health(world: &World, prefab_id: u32) -> Option<f32> {
+    associated_item_condition_max(world, prefab_id)
+}
+
+/// port: BaseVehicleModule.MaxHealth — the associated item's `condition.max`.
+#[crate::probe::hit]
+fn module_max_health(world: &World, prefab_id: u32) -> Option<f32> {
+    associated_item_condition_max(world, prefab_id)
 }
 
 /// port: BaseCombatEntity.Load — the saved health (clamped to `MaxHealth`: the
@@ -161,7 +181,7 @@ pub fn start_health(world: &World, prefab_id: u32, info: &crate::truth::PrefabIn
     module.unwrap_or(info.start_health.unwrap_or_default())
 }
 
-/// port: BaseCombatEntity.OnAttacked — `DoHitNotify` while alive, then `Hurt` (a non-player).
+/// port: BaseCombatEntity.OnAttacked(HitInfo) — `DoHitNotify` while alive, then `Hurt` (a non-player).
 #[crate::probe::port(this = e)]
 pub fn on_attacked(world: &mut World, e: Entity, info: &mut HitInfo) -> Outcome {
     if world.get::<Combat>(e).is_some_and(|c| !c.dead) {
@@ -212,7 +232,7 @@ pub fn do_hit_notify(world: &mut World, e: Entity, info: &HitInfo) {
     client_rpc(&mut world.resource_mut::<Outbox>(), conn, id, name, args);
 }
 
-/// port: BaseCombatEntity.Hurt — `scale` is the entity's `ScaleDamage`. Returns `Health() <= 0`
+/// port: BaseCombatEntity.Hurt(HitInfo) — `scale` is the entity's `ScaleDamage`. Returns `Health() <= 0`
 /// (the caller runs its `Die`). No raid windows, game modes or paintball overalls.
 #[crate::probe::port(this = e)]
 pub fn base_hurt(
@@ -237,29 +257,29 @@ pub fn base_hurt(
         d.scale(t, convars::MELEE_DAMAGE);
     }
     d.scale(damage::BLEEDING, convars::BLEEDING_DAMAGE);
+    crate::animal::brain::components_hurt(world, e, info);
+    let d = &mut info.damage_types;
     if world.get::<Player>(e).is_none() {
         d.scale(damage::FUN_WATER, 0.0);
     }
     let total = info.damage_types.total();
     set_any_health(world, e, num - total);
-    world.entity_mut(e).insert(NetworkDirty);
+    // Gotcha: a puppet's pinned snapshot steps are vanilla's deliveries, this SendNetworkUpdate's among them
+    if !world.get::<crate::entity::Networkable>(e).is_some_and(|n| crate::animal::puppet::is_puppet(world, n.id.0)) {
+        world.entity_mut(e).insert(NetworkDirty);
+    }
+    let left = health(world, e);
+    crate::entity::rust_log::log_entry(world, e, crate::entity::rust_log::EntryType::Combat, 2, &|| format!("hurt {}/{total} - {left} health left", info.damage_types.majority()));
     let last_damage = info.damage_types.majority();
     let attacker = info.initiator.filter(|a| world.get_entity(*a).is_ok());
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::determinism::start::time(world);
     {
         let mut s = state(world, e);
         s.last_damage = last_damage;
         s.last_attacker = attacker;
     }
-    if let Some(a) = attacker.filter(|&a| super::skeleton::is_combat_entity(world, a)) {
-        let mut s = state(world, a);
-        s.last_dealt_damage = Some(now);
-        s.last_dealt_damage_to = Some(e);
-        let mark = combat_fields(world, e).is_some_and(|f| f.mark_attacker_hostile);
-        if mark && a != e {
-            mark_hostile_for(world, a, 60.0);
-        }
-    }
+    let mark = combat_fields(world, e).is_some_and(|f| f.mark_attacker_hostile);
+    attacker_dealt_damage(world, attacker, Some(e), mark, now);
     if is_considered_an_attack(last_damage) {
         set_just_attacked(world, e);
         let at = |w: &World, x: Entity| w.get::<crate::entity::Transform>(x).map(|t| rsf_physics::Vec3::from(t.position));
@@ -270,10 +290,22 @@ pub fn base_hurt(
     health(world, e) <= 0.0
 }
 
+/// BaseCombatEntity.Hurt's attacker side: `lastDealtDamageTime` / `lastDealtDamageTo` (`target`;
+/// `None` for a destroyed one) and, with the target's `markAttackerHostile`, a minute's hostility.
+pub fn attacker_dealt_damage(world: &mut World, attacker: Option<Entity>, target: Option<Entity>, mark: bool, now: f32) {
+    let Some(a) = attacker.filter(|&a| world.get_entity(a).is_ok() && super::skeleton::is_combat_entity(world, a)) else { return };
+    let mut s = state(world, a);
+    s.last_dealt_damage = Some(now);
+    s.last_dealt_damage_to = target;
+    if mark && target != Some(a) {
+        mark_hostile_for(world, a, 60.0);
+    }
+}
+
 /// port: BaseCombatEntity.SetJustAttacked — `Client_SetJustAttacked` to the group.
 #[crate::probe::port(this = e)]
 pub fn set_just_attacked(world: &mut World, e: Entity) {
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::determinism::start::time(world);
     world.entity_mut(e).insert(LastAttacked(now));
     let name = world.resource::<StringPool>().get("Client_SetJustAttacked");
     rpc_to_group(world, e, name, Vec::new());

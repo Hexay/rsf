@@ -33,8 +33,8 @@ pub fn children(world: &mut World, parent: Entity, t: &str) -> Vec<Entity> {
     crate::children::parented_children(world, parent).into_iter().filter(|&e| is(world, e, t)).collect()
 }
 
-/// `AttachedModuleEntities` (net id order: the sockets' spawn order) among the car's `kids`
-/// (`children::parented_children`) with each engine's live `healthFraction` and its storage's loadout.
+/// The modules among `kids` (`AttachedModuleEntities`) with each engine's live `healthFraction`
+/// and its storage's loadout.
 pub fn modules_among(world: &mut World, kids: &[Entity]) -> Vec<Module> {
     let mut out = Vec::new();
     for m in kids.iter().copied().filter(|&e| is(world, e, "BaseVehicleModule")).collect::<Vec<_>>() {
@@ -49,7 +49,7 @@ pub fn modules_among(world: &mut World, kids: &[Entity]) -> Vec<Module> {
 /// A module's engine state with its live `healthFraction` (`Health() / MaxHealth()`).
 pub fn module_state(world: &World, m: Entity) -> Option<EngineModule> {
     let mut e = world.get::<ModuleEngine>(m)?.0;
-    let max = crate::clocks::decay::max_health(world, m);
+    let max = crate::combat::health_port::max_health(world, m);
     e.health_fraction = if max > 0.0 { crate::combat::state::health(world, m) / max } else { 0.0 };
     Some(e)
 }
@@ -62,6 +62,21 @@ pub fn store_modules(world: &mut World, v: &Vehicle) {
         if let Some(mut c) = world.get_mut::<ModuleEngine>(ent) {
             c.0 = e;
         }
+    }
+}
+
+/// port: VehicleModuleEngine.OnHealthChanged — `RefreshPerformanceStats` with its storage's loadout
+/// (the base chain is `conditionals::on_health_changed`'s).
+#[crate::probe::hit]
+pub fn on_health_changed(world: &mut World, e: Entity) {
+    let Some(mut m) = module_state(world, e) else { return };
+    let parts = children(world, e, "EngineStorage").first().and_then(|&s| world.get::<Loadout>(s)).map(|l| l.0);
+    let before = world.get::<ModuleEngine>(e).map(|x| x.0);
+    rsf_vehicle::module_engine::refresh_performance_stats(&mut super::env::WorldEnv::new(world, e), &mut m, parts);
+    if before != Some(m)
+        && let Some(mut c) = world.get_mut::<ModuleEngine>(e)
+    {
+        c.0 = m;
     }
 }
 

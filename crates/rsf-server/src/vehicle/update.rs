@@ -11,7 +11,6 @@ use crate::entity::invoke_handler;
 use crate::entity::net_cached::with_query;
 use crate::entity::rpc::rpc_to_group;
 use crate::loot::LootInventory;
-use crate::sim::SimTime;
 use crate::truth::{Prefabs, StringPool};
 
 /// `(throttle + 1) * 7 + (brake * 15) << 4` at rest.
@@ -68,7 +67,7 @@ fn fuel_fraction(world: &mut World, vehicle: Entity) -> f32 {
 
 /// `BaseVehicle.GetNetworkTime` (`Time.fixedTime`).
 fn network_time(world: &World) -> f32 {
-    world.resource::<SimTime>().seconds()
+    crate::clocks::fixed::fixed_time(world)
 }
 
 pub const HELI_UPDATE: &str = "PlayerHelicopter.UpdateNetwork";
@@ -91,7 +90,25 @@ pub fn heli_server_init(world: &mut World, e: Entity) {
     }
 }
 
-/// Lockstep's [`HELI_UPDATE`] / `RidableHorse.UpdateClients` invoke; a replay's pinned runs
+pub const SUB_UPDATE: &str = "BaseSubmarine.UpdateClients";
+
+/// port: BaseSubmarine.ServerInit — `InvokeRandomized(UpdateClients, 0, 0.15, 0.02)` and
+/// `InvokeRandomized(SubmarineDecay, Random.Range(30, 60), 60, 6)`, on the shared list under
+/// lockstep as [`heli_server_init`]'s (SubmarineDecay cadence only).
+#[crate::probe::hit]
+pub fn sub_server_init(world: &mut World, e: Entity) {
+    let decay = crate::rand::unpinned_range(world, "BaseSubmarine.ServerInit", 30.0, 60.0);
+    if !world.contains_resource::<invoke_handler::InvokeHandler>() {
+        return;
+    }
+    invoke_handler::invoke_randomized(world, e, SUB_UPDATE, 0.0, 0.15, 0.02);
+    invoke_handler::invoke_randomized(world, e, "BaseSubmarine.SubmarineDecay", decay, 60.0, 6.0);
+    if let Some(mut v) = world.get_mut::<Vehicle>(e) {
+        v.lockstep = true;
+    }
+}
+
+/// Lockstep's [`HELI_UPDATE`] / [`SUB_UPDATE`] / `RidableHorse.UpdateClients` invoke; a replay's pinned runs
 /// replace it (`track::UpdatePins`).
 pub fn lockstep_update_invoke(world: &mut World, e: Entity) {
     if world.get::<super::track::UpdatePins>(e).is_none() {
@@ -105,8 +122,8 @@ fn inputs(world: &mut World, e: Entity) -> (u8, f32, bool) {
     let Some(([throttle, brake, steer], handbrake)) = super::engine::driving_inputs(world, e) else {
         return (THROTTLE_AND_BRAKE_IDLE, 0.0, false);
     };
-    let t = ((f64::from(throttle) + 1.0) * 7.0) as u8;
-    let b = (f64::from(brake) * 15.0) as u8;
+    let t = crate::math::cast::f64_u8((f64::from(throttle) + 1.0) * 7.0);
+    let b = crate::math::cast::f64_u8(f64::from(brake) * 15.0);
     (t.wrapping_add(b << 4), steer, handbrake)
 }
 
@@ -118,17 +135,60 @@ fn horse_stamina(world: &World, e: Entity) -> (f32, f32) {
         .map_or((10.0, 10.0), |h| (h.stamina, h.max_stamina))
 }
 
-/// port: BatteringRam.UpdateClients — the ram's always, a horse's while ridden (`IsLeading` is not
-/// ported), the others' only with a driver (a mounted rider for the DPV).
-/// port: Bike.UpdateClients
-/// port: Snowmobile.UpdateClients
-/// port: BaseSubmarine.UpdateClients
-/// port: ModularCar.UpdateClients
-/// port: DiverPropulsionVehicle.SendClientUpdate
-/// port: RidableHorse.UpdateClients
-#[crate::probe::hit]
+/// The vehicle's `UpdateClients` invoke, per class: the ram's always, a horse's while ridden or
+/// led, the others' only with a driver (a mounted rider for the DPV).
 pub fn update_clients(world: &mut World, e: Entity) {
+    match world.get::<Vehicle>(e).map(|v| v.kind) {
+        Some(Kind::BatteringRam) => ram_update_clients(world, e),
+        Some(Kind::Bike { .. }) => bike_update_clients(world, e),
+        Some(Kind::Snowmobile) => snowmobile_update_clients(world, e),
+        Some(Kind::Submarine) => submarine_update_clients(world, e),
+        Some(Kind::ModularCar) => car_update_clients(world, e),
+        Some(Kind::Horse) => horse_update_clients(world, e),
+        _ => update_clients_forced(world, e, false),
+    }
+}
+
+/// port: BatteringRam.UpdateClients
+#[crate::probe::hit]
+fn ram_update_clients(world: &mut World, e: Entity) {
     update_clients_forced(world, e, false);
+}
+
+/// port: Bike.UpdateClients
+#[crate::probe::hit]
+fn bike_update_clients(world: &mut World, e: Entity) {
+    update_clients_forced(world, e, false);
+}
+
+/// port: Snowmobile.UpdateClients
+#[crate::probe::hit]
+fn snowmobile_update_clients(world: &mut World, e: Entity) {
+    update_clients_forced(world, e, false);
+}
+
+/// port: BaseSubmarine.UpdateClients
+#[crate::probe::hit]
+fn submarine_update_clients(world: &mut World, e: Entity) {
+    update_clients_forced(world, e, false);
+}
+
+/// port: ModularCar.UpdateClients
+#[crate::probe::hit]
+fn car_update_clients(world: &mut World, e: Entity) {
+    update_clients_forced(world, e, false);
+}
+
+/// port: RidableHorse.UpdateClients()
+#[crate::probe::hit]
+fn horse_update_clients(world: &mut World, e: Entity) {
+    horse_update_clients_force(world, e, false);
+}
+
+/// port: RidableHorse.UpdateClients(Boolean)
+#[crate::probe::hit]
+fn horse_update_clients_force(world: &mut World, e: Entity, force: bool) {
+    update_clients_forced(world, e, force);
 }
 
 /// port: RidableHorse.PlayerDismounted's `UpdateClients(force: true)` for a replay's pinned horse
@@ -137,7 +197,7 @@ pub fn update_clients(world: &mut World, e: Entity) {
 pub fn horse_dismounted(world: &mut World, seat: Entity) {
     let Some(h) = super::vehicle_of(world, seat) else { return };
     if world.get::<super::engine::Engine>(h).is_none() && world.get::<Vehicle>(h).is_some_and(|v| v.kind == Kind::Horse) {
-        update_clients_forced(world, h, true);
+        horse_update_clients_force(world, h, true);
     }
 }
 
@@ -167,7 +227,7 @@ fn update_clients_forced(world: &mut World, e: Entity, force: bool) {
     }
     let sends = match kind {
         Kind::BatteringRam => true,
-        Kind::Horse => force || super::base_vehicle::any_mounted(world, e),
+        Kind::Horse => force || super::base_vehicle::any_mounted(world, e) || crate::emit::live::getters::horse_is_leading(world, e),
         _ => super::engine::car::has_driver(world, e),
     };
     if !sends {
@@ -176,7 +236,7 @@ fn update_clients_forced(world: &mut World, e: Entity, force: bool) {
     let t = network_time(world);
     let (name, args) = match kind {
         Kind::BatteringRam => {
-            let fuel = (fuel_fraction(world, e) * 255.0) as u8;
+            let fuel = crate::math::cast::f32_u8(fuel_fraction(world, e) * 255.0);
             let (pedals, steer, _) = inputs(world, e);
             let a = Args(Vec::new()).f(t).f(steer).b(pedals).f(0.0).b(fuel).f(RAM_DOOR_CLOSED);
             ("CLIENT_BatteringRamUpdate", a)
@@ -199,11 +259,11 @@ fn update_clients_forced(world: &mut World, e: Entity, force: bool) {
         Kind::Submarine => {
             let fuel = fuel_amount(world, e);
             let [rudder, throttle, up_down, oxygen] = super::engine::sub_inputs(world, e).unwrap_or([0.0, 0.0, 0.0, 1.0]);
-            let byte = |x: f32| ((f64::from(x) + 1.0) * 7.0) as u8;
+            let byte = |x: f32| crate::math::cast::f64_u8((f64::from(x) + 1.0) * 7.0);
             ("SubmarineUpdate", Args(Vec::new()).f(rudder).b(byte(throttle).wrapping_add(byte(up_down) << 4)).i(fuel).f(oxygen))
         }
         Kind::ModularCar => {
-            let fuel = (fuel_fraction(world, e) * 255.0) as u8;
+            let fuel = crate::math::cast::f32_u8(fuel_fraction(world, e) * 255.0);
             let (tb, _, handbrake) = inputs(world, e);
             ("ModularCarUpdate", Args(Vec::new()).f(0.0).b(tb).f(0.0).b(fuel).bool(handbrake))
         }
@@ -220,9 +280,11 @@ fn update_clients_forced(world: &mut World, e: Entity, force: bool) {
     rpc_to_group(world, e, id, args.0);
 }
 
-/// port: Compression.PackVector3ToInt(Vector3.zero, -1, 1) — 10 bits per axis, x high.
+/// port: Compression.PackVector3ToInt(Vector3,float,float) (Vector3.zero, -1, 1) — 10 bits per axis, x high.
+/// port: DiverPropulsionVehicle.SendClientUpdate — its `CL_UpdateCosmetics` payload (a DPV only;
+/// unproven: no regress entry or vector reaches it).
 #[crate::probe::hit]
 fn pack_neutral_inputs() -> i32 {
-    let q = (0.5f32 * 1023.0) as i32;
+    let q = (0.5f32 * 1023.0) as i32; // as-ok: a constant
     (q << 20) | (q << 10) | q
 }

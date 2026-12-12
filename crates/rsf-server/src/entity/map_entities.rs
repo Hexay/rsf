@@ -1,5 +1,5 @@
-//! The map's own entities a save load keeps (truth `mapentities.json`: sirens, alarms, oil rig
-//! radiation spheres; one world's, off on any other): `SaveRestore.Load` spawns them after the save's records registered their
+//! The map's own entities a save load keeps (truth `mapentities.<size>.<seed>.json`: sirens,
+//! alarms, oil rig radiation spheres): `SaveRestore.Load` spawns them after the save's records registered their
 //! uids and before the records spawn, so they take the ids right after the highest record uid,
 //! in `FindMapEntities` order (tools/tap SpawnOrder sorts it by the dump's `key`).
 
@@ -24,6 +24,7 @@ struct Dump {
 
 #[derive(Deserialize)]
 struct Rec {
+    key: String,
     #[serde(rename = "prefabID")]
     prefab_id: u32,
     pos: [f32; 3],
@@ -38,7 +39,7 @@ struct Rec {
 #[crate::probe::hit]
 pub fn spawn(world: &mut World, boot_only: bool) -> u64 {
     let Some(MapEntityBase(base)) = world.get_resource::<MapEntityBase>().copied() else { return 0 };
-    let path = world.resource::<crate::config::ServerConfig>().truth.join("mapentities.json");
+    let Some(path) = crate::truth::per_world::require(world, "mapentities") else { return base };
     let dump: Dump = match std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| serde_json::from_str(&t).map_err(|e| e.to_string())) {
         Ok(r) => r,
         Err(e) => {
@@ -52,6 +53,8 @@ pub fn spawn(world: &mut World, boot_only: bool) -> u64 {
         return base;
     }
     let recs = dump.entities;
+    // still the scene's GameObjects (ClearMapEntities keeps them): their scene names stay
+    let go_paths = super::map_spawn::go_paths(world);
     let place = |world: &mut World| {
         let mut placed = 0;
         for (k, r) in recs.iter().enumerate() {
@@ -64,7 +67,8 @@ pub fn spawn(world: &mut World, boot_only: bool) -> u64 {
             let pos = Vec3::new(r.pos[0], r.pos[1], r.pos[2]);
             // kept map entities are the `DisableSave` ones (ClearMapEntities): never in the save list
             let unsaved = crate::persist::save_list::Unsaved;
-            if super::spawn::create_prefab_with(world, id, r.prefab_id, pos, rot.into(), Vec3::new(1.0, 1.0, 1.0), unsaved).is_some() {
+            let scene = super::map_spawn::SceneFields { go_path: go_paths.get(&r.key).cloned(), ..Default::default() };
+            if super::spawn::create_prefab_with(world, id, r.prefab_id, pos, rot.into(), Vec3::new(1.0, 1.0, 1.0), (unsaved, scene)).is_some() {
                 placed += 1;
             }
         }

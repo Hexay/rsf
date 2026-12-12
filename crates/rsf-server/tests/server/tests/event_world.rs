@@ -18,7 +18,7 @@ pub(super) const OUT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../out");
 const STEP: Duration = Duration::from_nanos(31_250_000);
 
 /// Dumped types older captures predate (tools/tap ScenarioEvents.Types gained them later).
-const NEWER_TYPES: [&str; 2] = ["HarborCraneContainerPickup", "CargoShipContainer"];
+const NEWER_TYPES: [&str; 4] = ["HarborCraneContainerPickup", "CargoShipContainer", "GunTrap", "FlameTurret"];
 
 /// One dump: `(type, fields after the type)` by net id.
 type Dump = BTreeMap<u64, (String, Vec<String>)>;
@@ -211,7 +211,7 @@ pub(super) fn run_scenario_until(log: &str, dir: &std::path::Path, cfg: impl FnO
     let data = crate::combat::data::from_config(w.resource::<crate::config::ServerConfig>(), w.resource::<crate::truth::StringPool>()).unwrap();
     w.insert_resource(data);
     let start = w.resource::<crate::sim::SimTime>().frame + 1;
-    crate::spawn_group::load(w);
+    crate::spawn_group::post_server_load(w);
     w.insert_resource(crate::determinism::start::StartFrame { frame: start, dt: STEP.as_secs_f64() });
     crate::spawn_group::junk::install(w);
     let draws = crate::determinism::census::load(dir).expect("the run's draw census");

@@ -1,0 +1,35 @@
+note = "recapture of data/repro/livestock-firstsnap.txt with FsmQueueTap fsm_order (window save: default at 37, critter at 3; booted save, net id order)"
+source = "out/botfarm/livestock-repro/r1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+frame_grid = true
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "d4daf612f7a87e4b4226e42b0a0a6a604199ebf210298fc16fff4db2ef9ab0db"
+"tap.jsonl" = "7dd241c6d1d44b21a49b7dafe82b624a785a1c944f16dd3f8080521307c4acec"
+"vanilla.log" = "4eb753ea936b25330864f5fb1bc1ec63a4a402298635875e4d300e697e7e7f70"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "63e7bb2d2fce54cdc6f142b176f3db4933e2aa3cfdfe6dae63c55754d4e07861"
+"window.end.sav" = "48b729fc40e4943cb470637df7fee22aa20e6216650a1f3a4ea901ee6acc9560"
+"window.navmesh" = "6e2be4bf2946eda80b48d19593b7ca279908d4f6116e53b58c3bfe1ae0fe2b1c"
+"window.sav" = "a38a27179ca2c221b485bc37259a6f887415cc2a42768afda224b1fb8a715ec4"
+
+[expect]
+max_differ = 1
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 45
+absent = []
+causes = ["ConsoleCommand missing destroy @ -: -"]

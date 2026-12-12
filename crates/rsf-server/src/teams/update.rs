@@ -7,7 +7,7 @@ use rsf_proto::Message;
 use rsf_proto::generated::protobuf::{PlayerTeam, PlayerTeamTeamMember};
 use rsf_proto::generated::unityengine::Vector3;
 
-use super::{MAX_TEAM_SIZE, current_team, find, find_player, is_dead, userid};
+use super::{MAX_TEAM_SIZE, current_team, find, find_player, userid};
 use crate::combat::state::PLAYER_MAX_HEALTH;
 use crate::deployable::ctx::Args;
 use crate::entity::player::{Player, flags};
@@ -21,11 +21,13 @@ const PERIOD: f32 = 4.0;
 const PERIOD_RANDOM: f32 = 1.0;
 const FIRST: f32 = 1.0;
 
-/// The player's pending team invokes, sim seconds.
+/// The player's pending team invokes, sim seconds, and the frame each was registered on.
 #[derive(Component, Debug, Clone, Copy, Default)]
 pub struct TeamInvokes {
     delayed: Option<f32>,
     periodic: Option<f32>,
+    delayed_reg: u64,
+    periodic_reg: u64,
 }
 
 /// `entity.ClientRPC(RpcTarget.Player(name, player), args)` on the player itself.
@@ -91,12 +93,13 @@ pub fn team_update(world: &mut World, player: Entity, full: bool) {
     let Some(team) = find(world, team_id).cloned() else {
         return;
     };
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::sim::realtime(world);
+    let start = start_time(world, &team, now);
     let mut msg = PlayerTeam {
         team_id,
         team_leader: team.leader,
         team_name: team.name.clone(),
-        team_lifetime: now - team.start,
+        team_lifetime: now - start,
         ..Default::default()
     };
     for &m in &team.members {
@@ -129,10 +132,10 @@ fn member(world: &World, userid: u64, found: Option<Entity>) -> PlayerTeamTeamMe
     PlayerTeamTeamMember {
         display_name: p.map(|p| p.name.clone()),
         user_id: userid,
-        health_fraction: if is_dead(world, e) { 0.0 } else { p.map_or(0.0, |p| p.health / PLAYER_MAX_HEALTH) },
+        health_fraction: if crate::combat::health_port::is_alive(world, e) { p.map_or(0.0, |p| p.health / PLAYER_MAX_HEALTH) } else { 0.0 },
         position: Vector3 { x: pos.x, y: pos.y, z: pos.z },
-        online: p.is_some_and(|p| !p.has(flags::SLEEPING)),
-        wounded: p.is_some_and(|p| p.has(crate::combat::wounded::WOUNDED)),
+        online: p.is_some() && !crate::entity::player_flags::is_sleeping(world, e),
+        wounded: crate::combat::wounded::is_wounded(world, e),
         team_id: 0,
     }
 }
@@ -164,8 +167,8 @@ pub fn on_enter_game(world: &mut World, player: Entity) {
     if crate::populate::rejoin::rejoining(world) {
         return;
     }
-    let at = world.resource::<SimTime>().seconds() + FIRST;
-    edit_invokes(world, player, |i| i.delayed = Some(at));
+    let (at, reg) = (world.resource::<SimTime>().seconds() + FIRST, world.resource::<SimTime>().frame);
+    edit_invokes(world, player, |i| (i.delayed, i.delayed_reg) = (Some(at), reg));
 }
 
 /// port: BasePlayer.EndSleeping's `InvokeRandomized(TeamUpdate, 1f, 4f, 1f)` (StartSleeping
@@ -175,23 +178,36 @@ pub fn on_enter_game(world: &mut World, player: Entity) {
 pub fn on_end_sleeping(world: &mut World, player: Entity) {
     let lockstep = world.contains_resource::<crate::entity::invoke_handler::InvokeHandler>();
     if MAX_TEAM_SIZE > 0 && !lockstep {
-        let at = world.resource::<SimTime>().seconds() + FIRST;
-        edit_invokes(world, player, |i| i.periodic = Some(at));
+        let (at, reg) = (world.resource::<SimTime>().seconds() + FIRST, world.resource::<SimTime>().frame);
+        edit_invokes(world, player, |i| (i.periodic, i.periodic_reg) = (Some(at), reg));
     }
 }
 
-/// Runs the due team invokes.
+/// Runs the due team invokes in vanilla's InvokeHandler list order — registration order, then net
+/// id — never query order. TODO(exact): another invoke's swap-remove moves one in vanilla's list.
 pub fn frame(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
-    let due: Vec<(Entity, TeamInvokes)> =
-        crate::entity::net_cached::with_query::<(Entity, &TeamInvokes), (), _>(world, |q, world| q.iter(world).map(|(e, t)| (e, *t)).collect());
-    for (e, t) in due {
+    let all: Vec<(Entity, TeamInvokes, u64)> = crate::entity::net_cached::with_query::<(Entity, &TeamInvokes), (), _>(world, |q, world| {
+        q.iter(world).map(|(e, t)| (e, *t, world.get::<Networkable>(e).map_or(u64::MAX, |n| n.id.0))).collect()
+    });
+    let mut due: Vec<((u64, u64), Entity, bool)> = Vec::new();
+    for (e, t, id) in all {
         if t.delayed.is_some_and(|at| now >= at) {
+            due.push(((t.delayed_reg, id), e, false));
+        }
+        if t.periodic.is_some_and(|at| now >= at) {
+            due.push(((t.periodic_reg, id), e, true));
+        }
+    }
+    due.sort_by_key(|d| d.0);
+    for (_, e, periodic) in due {
+        if !periodic {
             edit_invokes(world, e, |i| i.delayed = None);
             let team = current_team(world, e);
             update_team(world, e, team);
+            continue;
         }
-        let Some(at) = t.periodic.filter(|&at| now >= at) else {
+        let Some(at) = world.get::<TeamInvokes>(e).and_then(|t| t.periodic).filter(|&at| now >= at) else {
             continue;
         };
         if world.get::<Player>(e).is_none_or(|p| p.has(flags::SLEEPING)) {
@@ -213,6 +229,30 @@ fn next_periodic(world: &mut World, e: Entity, at: f32, now: f32) -> f32 {
         Some(pinned) => pinned.unwrap_or(nominal),
         None => nominal + crate::rand::range(world, "BasePlayer.TeamUpdate.invoke", -PERIOD_RANDOM, PERIOD_RANDOM),
     }
+}
+
+/// `teamStartTime`. A team loaded from a replay's save (start 0: vanilla's isn't saved) is anchored
+/// once on vanilla's first `teamLifetime` in the window (`TeamPins::first_lifetime`), shifted by
+/// how far this send is from that one.
+fn start_time(world: &mut World, team: &super::Team, now: f32) -> f32 {
+    if team.start != 0.0 {
+        return team.start;
+    }
+    let Some(clock) = crate::populate::pinned::clock(world) else { return 0.0 };
+    let Some([at, lifetime]) = world.get_resource::<crate::gather::pins::SpawnPins>().and_then(|p| p.teams.first_lifetime(team.id)) else {
+        return 0.0;
+    };
+    let start = anchored_start(now, clock, at, lifetime);
+    if let Some(t) = super::teams(world).find_mut(team.id) {
+        t.start = start;
+    }
+    start
+}
+
+/// The `teamStartTime` that makes a send at `now` (pins' `clock`) report vanilla's `lifetime`
+/// recorded at pins' `at`, plus the time between the two.
+pub fn anchored_start(now: f32, clock: f64, at: f64, lifetime: f64) -> f32 {
+    now - (lifetime + (clock - (at - f64::from(SEND_LAG)))) as f32
 }
 
 /// In a replay (`None` otherwise): the recorded `CLIENT_ReceiveTeamInfo` nearest `nominal`

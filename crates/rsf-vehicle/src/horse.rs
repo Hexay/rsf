@@ -20,6 +20,11 @@ pub const GALLOP: u8 = 3;
 /// staminaReplenishRatio)`.
 pub const GAITS: [(f32, f32, f32); 4] = [(0.0, 2.0, 1.0), (1.5, 4.5, 0.6), (4.0, 7.0, 0.4), (6.5, 14.0, 0.0)];
 
+/// port: RidableHorse.GetCurrentGait()
+pub fn current_gait(h: &Horse) -> (f32, f32, f32) {
+    GAITS[h.gait as usize]
+}
+
 /// `breeds[i].maxSpeed` (HorseBreed assets: tools/tap `rsf.breeds` in the horse capture). Their
 /// `maxHealth` (1.1 for breed 1) does not show: `base.ServerInit` resets `health` to 400 after
 /// `SetBreed`.
@@ -203,17 +208,17 @@ impl Horse {
 
     /// `CLIENT_HorseUpdate(currentStamina, currentMaxStamina, gait, inputs, normalVariation)`.
     pub fn update_payload(&self) -> (f32, f32, u8, u8, u8) {
-        let t = ((if self.duck_down { -1.0 } else { self.throttle }) + 1.0) as u8;
-        let s = (self.steer + 1.0) as u8;
+        let t = rsf_unity::cast::f32_u8((if self.duck_down { -1.0 } else { self.throttle }) + 1.0);
+        let s = rsf_unity::cast::f32_u8(self.steer + 1.0);
         let a = (self.avoid_steer + 1) as u8;
-        let nv = clamp((self.normal_variation as f64 / 100.0 * 255.0) as f32, 0.0, 255.0) as u8;
+        let nv = rsf_unity::cast::f32_u8(clamp((self.normal_variation as f64 / 100.0 * 255.0) as f32, 0.0, 255.0));
         (self.stamina, self.max_stamina, self.gait, t | (s << 2) | (a << 4), nv)
     }
 }
 
-/// port: RidableHorse.UpdateClients(force) — while ridden (leading not ported) or forced.
+/// port: RidableHorse.UpdateClients(Boolean) — while ridden, led (`IsLeading`: `Reserved16`) or forced.
 pub fn update_clients(env: &mut dyn Env, v: &Vehicle, force: bool) {
-    if force || env.any_mounted(v.id) {
+    if force || env.any_mounted(v.id) || v.flags & crate::flags::RESERVED16 != 0 {
         env.client_rpc_horse(v.id, v.horse.update_payload());
     }
 }

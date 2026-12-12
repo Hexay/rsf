@@ -11,7 +11,7 @@ use crate::persist::disk::DiskOnly;
 /// port: ModularCarCodeLock.PlayerCanUseThis — a door with central locking off is free.
 #[crate::probe::hit]
 pub fn player_can_use(world: &World, car: Entity, player: Entity, door: bool) -> bool {
-    if door && !flags::has(world, car, flags::RESERVED2) {
+    if door && !rsf_vehicle::modular::central_locking_is_on(Some(flags::get(world, car))) {
         return true;
     }
     has_lock_permission(world, car, player)

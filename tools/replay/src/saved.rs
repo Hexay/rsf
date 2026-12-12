@@ -14,6 +14,7 @@ use serde::Serialize;
 use crate::events::short;
 use crate::group::Group;
 use crate::plan::{Life, Plan};
+use crate::probes::Rec;
 
 #[cfg(test)]
 #[path = "saved_tests.rs"]
@@ -32,11 +33,43 @@ const TIMED: &[&str] = &[
     "codelockedhackablecrate_ghostship",
 ];
 
+/// A `TIMED` prefab or an animal's `BaseCorpse` (`chicken.corpse`, `bear.corpse`, …).
+fn timed(prefab: &str) -> bool {
+    TIMED.contains(&prefab) || prefab.ends_with(".corpse")
+}
+
 #[derive(Debug, Serialize, PartialEq)]
 pub struct SavedDespawn {
     pub uid: u64,
     /// Seconds on the pins' clock (after `life.finish_loading`).
     pub at: f64,
+}
+
+/// The despawn timers' own methods, as vanilla's probes name them.
+const TIMER_FNS: &[&str] = &["DroppedItem.IdleDestroy", "BaseCorpse.RemoveCorpse", "DroppedItemContainer.RemoveMe", "HackableLockedCrate.DelayedDestroy"];
+
+/// Each saved entity's despawn timer that vanilla's probes saw run at or after `origin` (the
+/// pins' clock origin, the probes' clock), on the pins' clock: one no client was subscribed to
+/// sends no destroy, yet left its group's member count (vehicles2-ramleave's dropped phone).
+pub fn probed_despawns(recs: &[Rec], origin: f64, saved: &HashSet<u64>) -> Vec<SavedDespawn> {
+    let mut out: Vec<SavedDespawn> = Vec::new();
+    for r in recs.iter().filter(|r| r.t >= origin && TIMER_FNS.contains(&r.f.as_str())) {
+        if let Some(uid) = r.ent.filter(|u| saved.contains(u) && !out.iter().any(|s| s.uid == *u)) {
+            out.push(SavedDespawn { uid, at: r.t - origin });
+        }
+    }
+    out
+}
+
+/// `despawns` ([`saved_despawns`]) plus the `probed` ones inside `life` they lack.
+pub fn with_probed(mut despawns: Vec<SavedDespawn>, probed: &[SavedDespawn], life: &Life) -> Vec<SavedDespawn> {
+    let window = life.end - life.finish_loading;
+    for p in probed.iter().filter(|p| p.at < window) {
+        if !despawns.iter().any(|s| s.uid == p.uid) {
+            despawns.push(SavedDespawn { uid: p.uid, at: p.at });
+        }
+    }
+    despawns
 }
 
 /// Each saved timed entity vanilla destroyed inside `life` that no client RPC had targeted
@@ -46,7 +79,7 @@ pub fn saved_despawns(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Na
     let mut touched = HashSet::new();
     let mut out: Vec<SavedDespawn> = Vec::new();
     for p in plan.session.packets.iter().take_while(|p| p.t < life.end) {
-        match (&p.packet, p.dir) {
+        match (p.packet(), p.dir) {
             (Some(Packet::Entities(e)), Direction::ServerToClient) => {
                 if let Some(n) = &e.entity.base_networkable {
                     prefab.entry(n.uid.0).or_insert_with(|| short(&names.get(n.prefab_id)).to_owned());
@@ -59,7 +92,7 @@ pub fn saved_despawns(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Na
                 if p.t >= life.finish_loading
                     && saved.contains(&d.id)
                     && !touched.contains(&d.id)
-                    && prefab.get(&d.id).is_some_and(|p| TIMED.contains(&p.as_str()))
+                    && prefab.get(&d.id).is_some_and(|p| timed(p))
                     && !out.iter().any(|s| s.uid == d.id) =>
             {
                 out.push(SavedDespawn { uid: d.id, at: p.t - life.finish_loading });
@@ -88,7 +121,7 @@ pub fn window_closes(plan: &Plan, life: &Life, saved: &HashSet<u64>) -> Vec<Wind
     let mut last: HashMap<u64, i32> = HashMap::new();
     let mut out: Vec<WindowClose> = Vec::new();
     for p in plan.session.packets.iter().take_while(|p| p.t < life.end) {
-        let (Some(Packet::Entities(e)), Direction::ServerToClient) = (&p.packet, p.dir) else {
+        let (Some(Packet::Entities(e)), Direction::ServerToClient) = (p.packet(), p.dir) else {
             continue;
         };
         let (Some(n), Some(b)) = (&e.entity.base_networkable, e.entity.base_entity.as_deref()) else {
@@ -130,7 +163,7 @@ pub fn previous_lives(g: &Group) -> Vec<u64> {
 pub fn previous_life_stories(g: &Group, names: &Names) -> BTreeMap<String, String> {
     let mut out = BTreeMap::new();
     for m in first_dead_members(g) {
-        let story = m.plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient).find_map(|p| match &p.packet {
+        let story = m.plan.session.packets.iter().filter(|p| p.dir == Direction::ServerToClient).find_map(|p| match p.packet(){
             Some(Packet::RpcMessage(r)) if names.get(r.name_id) == "onrespawninformation" => {
                 RespawnInformation::decode(&r.args, Limits::NONE).ok()?.previous_life?.to_bytes().ok()
             }

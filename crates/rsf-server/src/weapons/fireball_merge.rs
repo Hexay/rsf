@@ -5,6 +5,7 @@
 //! on (det-invokes: 4865 merges at f383 and is extinguished at f415; 4864 lives to its own due).
 
 use bevy_ecs::prelude::*;
+use crate::math::cast::MonoClamp;
 use rsf_physics::Vec3 as PVec3;
 
 use super::{EXTINGUISH, FireBall};
@@ -15,10 +16,7 @@ use crate::sim::SimTime;
 const MERGE_MASK: i32 = 512;
 const MERGE_RADIUS: f32 = 0.5;
 
-/// `Time.realtimeSinceStartup`.
-pub(super) fn realtime(world: &World) -> f32 {
-    crate::sim::real_time(world, crate::determinism::start::time(world))
-}
+pub(super) use crate::sim::realtime;
 
 /// port: FireBall.MaxLifeTime
 #[crate::probe::hit]
@@ -55,7 +53,7 @@ fn extinguish_in(world: &mut World, e: Entity, delay: f32) {
 #[crate::probe::hit]
 fn add_life(world: &mut World, e: Entity, amount: f32) {
     let Some(f) = world.get::<FireBall>(e) else { return };
-    let time = (f.death_time + amount).clamp(0.0, max_life_time(f));
+    let time = (f.death_time + amount).mono_clamp(0.0, max_life_time(f));
     extinguish_in(world, e, time);
     if let Some(mut f) = world.get_mut::<FireBall>(e) {
         f.death_time = time;

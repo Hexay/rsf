@@ -28,7 +28,10 @@ fn fixed_time(time: f32) -> f32 {
 
 /// A loaded record's clock fields at `info`'s save.
 pub fn advance(world: &World, info: SaveInfo, rec: &mut ProtoEntity) {
-    let Some(at) = world.get_resource::<LoadedAt>().copied() else {
+    let at = world.get_resource::<LoadedAt>().copied();
+    // the running timers are saved whether or not the world (or this record) came from a save
+    livestock_timers(world, info, at.map_or(0.0, |a| info.time - a.time), rec);
+    let Some(at) = at else {
         return;
     };
     let dt = info.time - at.time;
@@ -43,11 +46,11 @@ pub fn advance(world: &World, info: SaveInfo, rec: &mut ProtoEntity) {
     }
     // Bike.Save: `GetNetworkTime` (BaseVehicle: `FixedTime`), only `hasSidecar` (so saved non-zero).
     if let Some(b) = rec.bike.as_mut().filter(|b| b.time != 0.0) {
-        b.time = fixed_time(info.time);
+        b.time = fixed_time(info.game_time(world));
     }
     // BatteringRam.Save: `GetNetworkTime` (FixedTime), always.
     if let Some(r) = rec.battering_ram.as_mut() {
-        r.time = fixed_time(info.time);
+        r.time = fixed_time(info.game_time(world));
     }
     // InvisibleVendingMachine.Save: `nextOrderRefresh.LeftFrom`.
     if let Some(v) = rec.npc_vending_machine.as_mut() {
@@ -63,24 +66,11 @@ pub fn advance(world: &World, info: SaveInfo, rec: &mut ProtoEntity) {
     // BuriedItems.Save: `ExpiryTime − UtcNow` in ms (`Load` re-bases it on UtcNow); an item past
     // it is pruned (`PruneExpiredItems`).
     if let Some(b) = rec.buried_item_storage.as_mut() {
-        let ms = (f64::from(real_dt) * 1000.0).round() as i64;
+        let ms = (f64::from(real_dt) * 1000.0).round() as i64; // as-ok: our save clock
         b.buried_items.retain_mut(|i| {
             i.expiry_time_diff -= ms;
             i.expiry_time_diff > 0
         });
-    }
-    // LivestockAnimal.Save: `timers.Save` — the running ones, `RemainingFrom`; a dung timer that
-    // ran out restarts (`clocks::dung_restart`) where it stood.
-    if let Some(l) = rec.livestock_animal.as_mut() {
-        let dung = crate::clocks::dung_restart(world, uid, info.time);
-        l.timers.retain_mut(|t| {
-            match dung.filter(|_| t.id == DUNG_TIMER) {
-                Some((at, len)) => t.remaining = ((at + len) - info.time).max(0.0),
-                None => t.remaining -= dt,
-            }
-            t.remaining > 0.0
-        });
-        crate::livestock::milk::save(world, uid, info.time, &mut l.timers);
     }
     // HalloweenDungeon.Save: `secondsUsed` (once started) and `timeAlive`, which its `Update`
     // adds `deltaTime` to: the recorded frames' f32 sum, else the span.
@@ -96,4 +86,23 @@ pub fn advance(world: &World, info: SaveInfo, rec: &mut ProtoEntity) {
         }
         io.generic_float2 = alive(io.generic_float2);
     }
+}
+
+/// `LivestockAnimal.Save`'s `timers.Save`: the running ones, `RemainingFrom`; a loaded
+/// record's others moved on by `dt` since the load. A dung timer that ran out restarts
+/// (`clocks::dung_restart`) where it stood.
+fn livestock_timers(world: &World, info: SaveInfo, dt: f32, rec: &mut ProtoEntity) {
+    let uid = rec.base_networkable.as_deref().map_or(0, |n| n.uid.0);
+    let Some(l) = rec.livestock_animal.as_mut() else { return };
+    let dung = crate::clocks::dung_restart(world, uid, info.time);
+    l.timers.retain_mut(|t| {
+        match dung.filter(|_| t.id == DUNG_TIMER) {
+            Some((at, len)) => t.remaining = ((at + len) - info.time).max(0.0),
+            None => t.remaining -= dt,
+        }
+        t.remaining > 0.0
+    });
+    crate::livestock::dung::save(world, uid, info.time, &mut l.timers);
+    crate::livestock::age::save(world, uid, info.time, &mut l.timers);
+    crate::livestock::milk::save(world, uid, info.time, &mut l.timers);
 }

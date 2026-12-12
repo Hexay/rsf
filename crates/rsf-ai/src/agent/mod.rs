@@ -4,14 +4,21 @@
 //! navmeshes). Not ported: the unbatched Mono path (swimmers, door openers, scientists), swimming,
 //! the physics ground resample in `SamplePositionPoly` (docs/server/AI.md § Locomotion boundary).
 
+pub mod batch;
 mod bind;
 pub mod burst;
+pub mod env;
+pub mod moves;
 mod path;
+pub mod props;
 pub mod rotation;
+mod sample;
 pub mod space;
 pub mod tick;
+pub mod view;
 
 pub use path::DestParams;
+pub use sample::GROUND_LAYER_MASK;
 
 use rsf_nav::NavMesh;
 use rsf_nav::corridor::{Corridor, MovementQuery};
@@ -37,7 +44,8 @@ pub struct Params {
     pub can_steer: bool,
     /// `letUnityMoveAgentIfPossible`: Gen1 NPCs' agents; no steering, Unity-style braking.
     pub let_unity_move: bool,
-    /// `agentTypeRadius` (the agent type's NavMesh settings radius, 0.5 if unset).
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.get_agentTypeRadius — its lazy `_agentTypeRadius` cache, filled at load.
+    /// The agent type's NavMesh settings radius, 0.5 if unset (the host resolves `GetSettingsByID`).
     pub agent_type_radius: f32,
     pub can_swim: bool,
     pub can_open_doors: bool,
@@ -46,6 +54,8 @@ pub struct Params {
     pub update_position: bool,
     pub update_rotation: bool,
     pub npc_doors_open_for_entity: bool,
+    /// `desiredSwimDepth`'s default (`ResettableFloat`).
+    pub desired_swim_depth: f32,
 }
 
 /// `RustNavMeshPath`.
@@ -57,9 +67,25 @@ pub struct NavPath {
 }
 
 impl NavPath {
-    /// `GetDestinationNS`.
+    /// port: Rust.Ai.Gen2.RustNavMeshPath.GetDestinationNS
     pub fn destination(&self) -> V3 {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshPath.GetDestinationNS");
         self.corners.last().copied().unwrap_or_default()
+    }
+
+    /// port: Rust.Ai.Gen2.RustNavMeshPath.Reset
+    /// `status = PathInvalid` (= not complete); `unityPath` isn't modelled.
+    pub fn reset(&mut self) {
+        self.corners.clear();
+        self.complete = false;
+        self.polys.clear();
+    }
+
+    /// port: Rust.Ai.Gen2.RustNavMeshPath.CopyFrom
+    pub fn copy_from(&mut self, other: &NavPath) {
+        self.corners.clone_from(&other.corners);
+        self.complete = other.complete;
+        self.polys.clone_from(&other.polys);
     }
 }
 
@@ -70,7 +96,8 @@ pub struct Agent {
     /// `_nextPositionNS`.
     pub next: V3,
     prev: V3,
-    /// The owner's transform.
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.get_AgentTransform
+    /// The owner's transform (position, rotation).
     pub position: V3,
     pub rotation: Quat,
     /// `currentSpeed`.
@@ -117,6 +144,7 @@ pub struct Agent {
     pub rebind_pending: bool,
     /// `lastValidPath` (SetPath's corners).
     pub last_valid_path: Vec<V3>,
+    pub ext: props::Ext,
 }
 
 impl Agent {
@@ -173,6 +201,7 @@ impl Agent {
             defer_rebind: false,
             rebind_pending: false,
             last_valid_path: Vec::new(),
+            ext: props::Ext { desired_swim_depth: p.desired_swim_depth, ..Default::default() },
             p,
         };
         a.try_bind(nav);
@@ -185,22 +214,25 @@ impl Agent {
         self.unported.get_or_insert(what);
     }
 
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.get_npcDoorsWillOpen
     pub fn npc_doors(&self) -> bool {
         self.p.can_open_doors || self.p.npc_doors_open_for_entity
     }
 
-    /// `currentPolyRef`.
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.get_currentPolyRef — the corridor always exists here.
     pub fn current_poly(&self) -> u64 {
         self.corridor.first_poly()
     }
 
-    /// `nextPosition`.
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.get_nextPosition — the new-navmesh branch (`useUnityNavmesh` is a boot flag, off here).
+    /// `WorldToNavSpace` through `space`, the bound independent navmesh's (the host binds only a built one).
     pub fn next_position(&self) -> V3 {
         if self.current_poly() != 0 { self.next } else { space::to_nav(self.space.as_ref(), self.position) }
     }
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.ResetPath
     pub fn reset_path(&mut self) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.ResetPath");
         self.path = NavPath::default();
         self.following = false;
         self.corners.clear();
@@ -218,7 +250,7 @@ impl Agent {
         self.stopping_override = -1.0;
     }
 
-    /// port: Rust.Ai.Gen2.RustNavMeshAgent.isOnNavMesh
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.get_isOnNavMesh — the new-navmesh branch; `nav` = the bound mesh.
     pub fn is_on_navmesh(&mut self, nav: &NavMesh) -> bool {
         let poly = self.current_poly();
         if poly == 0 {
@@ -251,8 +283,9 @@ impl Agent {
         }
     }
 
-    /// port: Rust.Ai.Gen2.RustNavMeshAgent.Warp
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.Warp(NavVector3)
     pub fn warp(&mut self, nav: &NavMesh, pos: V3) -> bool {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.Warp");
         let Some((h, poly)) = self.sample_poly(nav, pos, 1.0, false) else { return false };
         self.next = h;
         self.anchor(poly, h);
@@ -261,25 +294,39 @@ impl Agent {
         true
     }
 
+    /// A restored agent's `currentSpeed` and its SmoothDamp `dampVelocity` (vanilla's, recorded).
+    pub fn set_current_speed(&mut self, speed: f32, damp: f32) {
+        self.speed = speed;
+        self.damp = damp;
+    }
+
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.SetGait
     pub fn set_gait(&mut self, gait: Gait) {
-        let g = (gait - self.gait_penalty).clamp(self.p.minimum_gait, 5);
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.SetGait");
+        let g = rsf_unity::mathf::clamp_int(gait - self.gait_penalty, self.p.minimum_gait, 5);
         self.desired = self.p.speeds[g as usize];
     }
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.SetSpeedRatio
     pub fn set_speed_ratio(&mut self, ratio: f32, min: Gait, max: Gait) {
-        let g = math::lerp(min as f32, max as f32, ratio).floor() as i32;
-        self.set_gait(g.clamp(min, max));
+        self.set_speed_ratio_offset(ratio, min, max, 0);
     }
 
-    /// `currentStoppingDistance`.
-    fn stopping(&self) -> f32 {
+    /// `SetSpeedRatio` with its `offset` (added before the clamp).
+    pub fn set_speed_ratio_offset(&mut self, ratio: f32, min: Gait, max: Gait, offset: i32) {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.SetSpeedRatio");
+        let g = rsf_unity::mathf::floor_to_int(math::lerp(min as f32, max as f32, ratio));
+        self.set_gait(rsf_unity::mathf::clamp_int(g + offset, min, max));
+    }
+
+    /// port: Rust.Ai.Gen2.RustNavMeshAgent.get_currentStoppingDistance
+    pub fn stopping(&self) -> f32 {
         if self.stopping_override >= 0.0 { self.stopping_override } else { self.p.stopping_distance }
     }
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.RestingDistance
-    fn resting(&self, stopping: f32) -> f32 {
+    pub fn resting(&self, stopping: f32) -> f32 {
+        rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.RestingDistance");
         if self.steers() { self.p.max_turn_radius.max(stopping) } else { stopping }
     }
 
