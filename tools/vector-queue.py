@@ -88,15 +88,16 @@ def server_status(path):
     return path, json.load(open(path))
 
 
-def vector_status():
-    """tools/vector-status.py, the one parser of the harnesses' per-fn counts."""
-    spec = importlib.util.spec_from_file_location('vector_status', os.path.join(os.path.dirname(__file__), 'vector-status.py'))
+def tool(name):
+    """A sibling tools/<name>.py as a module."""
+    spec = importlib.util.spec_from_file_location(name.replace('-', '_'), os.path.join(os.path.dirname(__file__), f'{name}.py'))
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
 
 
-VS = vector_status()
+VS = tool('vector-status')
+VT = tool('vector-triage')
 EF = VS.EF
 
 
@@ -170,6 +171,12 @@ def det_calls():
     return out, srcs
 
 
+def class_of(r, tri):
+    """Triage class of a queue row: its fn's in vector-triage, else by status (untested: no port invokes it)."""
+    hit = [tri[n] for n in (key(r['tag']), r['census']) if n in tri]
+    return hit[0] if hit else 'port' if r['status'] == 'untested' else 'capture'
+
+
 def status_of(c):
     p, f, fu, s = c.get('pass', 0), c.get('fail', 0), c.get('fail_unmodelled', 0), c.get('skip', 0)
     if f or fu or s:
@@ -223,17 +230,20 @@ def main():
     vf, pr = vector_files(), probes()
     caps = {} if a.no_scan else {p: {key(f) for f in scan(p)} for p in captures()}
     det, dsrcs = det_calls()
+    tri = {key(f): c for f, c in VT.fn_classes().items()}
     q = []
     for r in rows:
         k = classify(r, st, vf, pr, caps)
         if k:
-            q.append(dict(r, bucket=k[0], status=k[1], detail=k[2], next=k[3], group=group(r['site']), det=det.get(r['census'], 0)))
+            r = dict(r, bucket=k[0], status=k[1], detail=k[2], next=k[3], group=group(r['site']), det=det.get(r['census'], 0))
+            q.append(dict(r, cls=class_of(r, tri)))
     q.sort(key=lambda r: (r['group'], r['bucket'], -r['det'], -r['calls'], r['census']))
     os.makedirs(os.path.dirname(a.tsv), exist_ok=True)
+    cols = ('group', 'bucket', 'cls', 'status', 'det', 'calls', 'tag', 'site', 'detail', 'next')
     with open(a.tsv, 'w') as f:
-        f.write('group\tbucket\tstatus\tdet_calls\tcensus_calls\ttag\tsite\tdetail\tnext\n')
+        f.write('group\tbucket\tclass\tstatus\tdet_calls\tcensus_calls\ttag\tsite\tdetail\tnext\n')
         for r in q:
-            f.write('\t'.join(str(r[k]) for k in ('group', 'bucket', 'status', 'det', 'calls', 'tag', 'site', 'detail', 'next')) + '\n')
+            f.write('\t'.join(str(r[k]) for k in cols) + '\n')
     write_md(a.md, q, len(rows), spath, dsrcs, len(caps))
     tot = Counter(r['bucket'] for r in q)
     print(f'vector-queue: {len(rows)} covered, {len(rows) - len(q)} passing, queue {len(q)}: '
@@ -255,8 +265,14 @@ def write_md(path, q, ncov, spath, dsrcs, ncaps):
          f'- rsf-server status: `{spath}`; engine-free: rsf-{"/".join(EF)} vector tests; {ncaps} vanilla captures scanned.',
          f'- det calls: census replays {", ".join(f"`{s}`" for s in dsrcs) or "(none)"}; then census calls (out/census).',
          '- Status: `fail` / `fail-unmodelled` / `skip` (vector test), `untested` (vector file, no harness ports it),'
-         ' `extract` (capture has `pre` records, no data/vectors file), `thin` (clean, too few), `no-calls`, `no-probe`.', '',
-         '## Totals', '', '| group | a | b | c | total |', '|---|---:|---:|---:|---:|']
+         ' `extract` (capture has `pre` records, no data/vectors file), `thin` (clean, too few), `no-calls`, `no-probe`.',
+         '- Class (tools/vector-triage.py; out/vecfirst/triage.tsv has each vector and its cause): `port` (ours wrong or'
+         ' missing), `bench` (harness can\'t stage or read it), `capture` (vanilla\'s record lacks it), `design` (kept gap).'
+         ' A fn takes the class of most of its non-passing vectors; b and c rows are `capture`.', '',
+         '## Bucket a by class', '', '| class | fns |', '|---|---:|']
+    ca = Counter(r['cls'] for r in q if r['bucket'] == 'a')
+    L += [f'| {c} | {ca[c]} |' for c in VT.CLASSES]
+    L += ['', '## Totals', '', '| group | a | b | c | total |', '|---|---:|---:|---:|---:|']
     for g, rs in sorted(by.items(), key=lambda kv: -len(kv[1])):
         c = Counter(r['bucket'] for r in rs)
         L.append(f'| {g} | {c["a"]} | {c["b"]} | {c["c"]} | {len(rs)} |')
@@ -272,8 +288,8 @@ def write_md(path, q, ncov, spath, dsrcs, ncaps):
                 L += ['| det calls | calls | fn | site |', '|---:|---:|---|---|']
                 L += [f'| {r["det"]} | {r["calls"]} | `{r["tag"]}` | {r["site"]} |' for r in sub]
                 continue
-            L += ['| det calls | calls | fn | status | detail | site | next |', '|---:|---:|---|---|---|---|---|']
-            L += [f'| {r["det"]} | {r["calls"]} | `{r["tag"]}` | {r["status"]} | {r["detail"]} | {r["site"]} | {r["next"]} |'
+            L += ['| det calls | calls | fn | class | status | detail | site | next |', '|---:|---:|---|---|---|---|---|---|']
+            L += [f'| {r["det"]} | {r["calls"]} | `{r["tag"]}` | {r["cls"]} | {r["status"]} | {r["detail"]} | {r["site"]} | {r["next"]} |'
                   for r in sub]
     open(path, 'w').write('\n'.join(L) + '\n')
 
