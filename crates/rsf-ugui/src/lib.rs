@@ -1,5 +1,5 @@
 //! UnityEngine.UI's layout system (LayoutRebuilder, the layout groups, the fitters, LayoutElement,
-//! LayoutUtility, CanvasScaler), ported statement by statement and checked bit for bit against the
+//! LayoutUtility, CanvasScaler) and Rust.UI's RustLayout, which plugs into it, ported statement by statement and checked bit for bit against the
 //! install's own DLL: `tools/uioracle` runs the original over seeded scenarios, `tests/vectors.rs`
 //! replays them here (docs/client/UI-PORT.md). Float math is plain f32, as IL2CPP evaluates it.
 //!
@@ -15,6 +15,8 @@ mod group;
 mod hv;
 mod native;
 mod rebuild;
+mod rect_transform;
+mod rust_layout;
 mod scaler;
 mod tree;
 mod utility;
@@ -23,6 +25,9 @@ pub use fitters::{AspectMode, AspectRatioFitter, ContentSizeFitter, FitMode, Lay
 pub use grid::{Constraint, GridLayoutGroup};
 pub use group::{GroupKind, LayoutGroup, RectOffset};
 pub use hv::HorizontalOrVerticalLayoutGroup;
+pub use rebuild::LayoutException;
+pub use rect_transform::Edge;
+pub use rust_layout::{LayoutMode, RustLayout};
 pub use scaler::{Canvas, CanvasScaler, ScaleMode, ScreenMatchMode, Unit};
 pub use tree::{CompId, Component, Kind, Node, NodeId, Rect, RectTransform, Ui, Vec2};
 pub use utility::Property;

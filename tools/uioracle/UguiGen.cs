@@ -8,7 +8,7 @@ namespace UiOracle;
 /// Kept out on purpose (docs/client/UI-PORT.md § Hazards): a grid `m_ConstraintCount` under 1 and a cell + spacing within
 /// 0.5 of zero, where a float → int conversion overflows and CoreCLR disagrees with IL2CPP.
 /// </summary>
-internal static class UguiGen
+internal static partial class UguiGen
 {
     const int MaxNodes = 12;
     const int MaxDepth = 3;

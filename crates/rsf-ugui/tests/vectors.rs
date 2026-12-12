@@ -1,7 +1,7 @@
 //! Replays tools/uioracle's vectors (the install's UnityEngine.UI.dll run over seeded scenarios) and
 //! requires every record to match bit for bit. Format: docs/client/UI-PORT.md § Vectors.
-//! `RSF_UI_VECTORS=<file>` replays another layout file, `RSF_UI_SCALER_VECTORS=<file>` another
-//! scaler file, `RSF_VECTORS=<src>` one scenario.
+//! `RSF_UI_VECTORS=<file>` replays another layout file, `RSF_UI_RUST_VECTORS=<file>` another
+//! RustLayout file, `RSF_UI_SCALER_VECTORS=<file>` another scaler file, `RSF_VECTORS=<src>` one scenario.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 mod common;
@@ -35,7 +35,7 @@ fn first_difference(want: &Value, got: &[Vec<String>]) -> Option<String> {
 }
 
 fn scenarios(var: &str, name: &str) -> Vec<Value> {
-    let file = std::env::var_os(var).map_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data/vectors/ui/ugui").join(name), PathBuf::from);
+    let file = std::env::var_os(var).map_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data/vectors/ui").join(name), PathBuf::from);
     let text = std::fs::read_to_string(&file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
     let only = std::env::var("RSF_VECTORS").ok();
     let all: Vec<Value> = text.lines().filter(|l| !l.is_empty()).map(|l| serde_json::from_str(l).unwrap()).collect();
@@ -53,7 +53,16 @@ fn report(what: &str, scenarios: usize, records: usize, fails: &[String]) {
 
 #[test]
 fn layout_vectors() {
-    let all = scenarios("RSF_UI_VECTORS", "LayoutRebuilder.Rebuild.jsonl");
+    layout("ugui layout", "RSF_UI_VECTORS", "ugui/LayoutRebuilder.Rebuild.jsonl");
+}
+
+#[test]
+fn rust_layout_vectors() {
+    layout("Rust.UI layout", "RSF_UI_RUST_VECTORS", "rustui/RustLayout.DoLayout.jsonl");
+}
+
+fn layout(what: &str, var: &str, name: &str) {
+    let all = scenarios(var, name);
     let (mut records, mut fails) = (0, Vec::new());
     for scenario in &all {
         let src = scenario["src"].as_str().unwrap();
@@ -65,12 +74,12 @@ fn layout_vectors() {
             fails.push(format!("{src}: {difference}"));
         }
     }
-    report("ugui layout", all.len(), records, &fails);
+    report(what, all.len(), records, &fails);
 }
 
 #[test]
 fn scaler_vectors() {
-    let all = scenarios("RSF_UI_SCALER_VECTORS", "CanvasScaler.Handle.jsonl");
+    let all = scenarios("RSF_UI_SCALER_VECTORS", "ugui/CanvasScaler.Handle.jsonl");
     let (mut records, mut fails) = (0, Vec::new());
     for scenario in &all {
         let got = common::replay_scaler(scenario);

@@ -8,6 +8,9 @@ internal static class Cover
 {
     static readonly string[] Ugui = ["HorizontalLayoutGroup", "VerticalLayoutGroup", "GridLayoutGroup", "LayoutElement", "ContentSizeFitter", "AspectRatioFitter"];
 
+    /// Public fields the component overwrites in Awake: no scenario input.
+    static readonly string[] Derived = ["RustLayout.ParentLayout"];
+
     public static int Run(string managed, string vectors)
     {
         var seen = new Dictionary<string, HashSet<string>>();
@@ -36,6 +39,7 @@ internal static class Cover
             "FlexElementBase.PerformLayout" => ("Facepunch.Flexbox", (Func<TypeDefinition, bool>)(t => Chain(t).Any(c => c.Interfaces.Any(i => i.InterfaceType.Name == "IFlexNode")))),
             "LayoutRebuilder.Rebuild" => ("UnityEngine.UI", t => Ugui.Contains(t.Name)),
             "CanvasScaler.Handle" => ("UnityEngine.UI", t => t.Name == "CanvasScaler"),
+            "RustLayout.DoLayout" => ("Rust.UI", t => t.Name == "RustLayout"),
             _ => throw new ArgumentException("no cover rule for fn " + fn),
         };
         var resolver = new DefaultAssemblyResolver();
@@ -46,6 +50,7 @@ internal static class Cover
         {
             foreach (var (path, field) in Chain(type).Reverse().SelectMany(c => c.Fields).Where(Serialized).SelectMany(f => Leaves(f.Name, f)))
             {
+                if (Derived.Contains(type.Name + "." + path)) continue;
                 leaves++;
                 seen.TryGetValue(type.Name + "." + path, out var values);
                 var want = field.FieldType.Resolve() is { IsEnum: true } e

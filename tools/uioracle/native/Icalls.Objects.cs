@@ -74,6 +74,17 @@ public static unsafe partial class Icalls
     public static void UnityEngine_GameObject__TryGetComponentFastPath_Injected(IntPtr self, Type type, IntPtr oneFurtherThanResultValue) =>
         WriteResult(oneFurtherThanResultValue, Find(World.Get<NGameObject>(self), type));
 
+    /// Self first, then each ancestor; an inactive object is skipped unless asked for, a disabled component is not.
+    public static IntPtr UnityEngine_GameObject__GetComponentInParent_Injected(IntPtr self, Type type, bool includeInactive)
+    {
+        for (var t = World.Get<NGameObject>(self).Transform; t is not null; t = t.Parent)
+        {
+            if (!includeInactive && !t.Go.ActiveInHierarchy) continue;
+            if (Find(t.Go, type) is { } c) return World.HandleOf(c);
+        }
+        return IntPtr.Zero;
+    }
+
     public static Array UnityEngine_GameObject__GetComponentsInternal_Injected(IntPtr self, Type type, bool useSearchTypeAsArrayReturnType, bool recursive, bool includeInactive, bool reverse, object resultList)
     {
         if (recursive || resultList is null) throw Missing("GameObject.GetComponentsInternal(recursive or array form)");

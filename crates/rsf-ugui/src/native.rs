@@ -88,8 +88,13 @@ impl Ui {
     }
 
     fn enable(&mut self, c: CompId) {
+        if !self.comp(c).awake {
+            self.comp_mut(c).awake = true;
+            if let Kind::RustLayout(_) = self.comp(c).kind {
+                self.rust_layout_awake(c);
+            }
+        }
         let comp = self.comp_mut(c);
-        comp.awake = true;
         if !comp.enabled || comp.on_enable_called {
             return;
         }
@@ -170,6 +175,8 @@ impl Ui {
         match self.comp(c).kind {
             Kind::LayoutElement(_) => self.element_set_dirty(c),
             Kind::Group(_) => self.group_on_enable(c),
+            // Unity logs what a message throws and goes on.
+            Kind::RustLayout(_) => self.logged_exceptions += u32::from(self.rust_layout_do_layout(c).is_err()),
             Kind::ContentSizeFitter(_) => self.fitter_set_dirty(c),
             Kind::AspectRatioFitter(_) => self.aspect_on_enable(c),
         }
@@ -181,6 +188,7 @@ impl Ui {
         match self.comp(c).kind {
             Kind::LayoutElement(_) => self.element_set_dirty(c),
             Kind::Group(_) => self.group_on_disable(c),
+            Kind::RustLayout(_) => {}
             Kind::ContentSizeFitter(_) | Kind::AspectRatioFitter(_) => self.mark_layout_for_rebuild(c.node),
         }
     }
@@ -197,6 +205,7 @@ impl Ui {
         match self.comp(c).kind {
             Kind::LayoutElement(_) => {}
             Kind::Group(_) => self.group_on_rect_transform_dimensions_change(c),
+            Kind::RustLayout(_) => self.rust_layout_set_dirty(c),
             Kind::ContentSizeFitter(_) => self.fitter_set_dirty(c),
             Kind::AspectRatioFitter(_) => self.aspect_update_rect(c),
         }
@@ -206,6 +215,20 @@ impl Ui {
         if let Kind::Group(_) = self.comp(c).kind {
             self.group_on_child_rect_transform_dimensions_change(c);
         }
+    }
+
+    /// `GetComponentInParent(type)`: self first, then each ancestor; inactive objects are skipped, disabled components are not.
+    pub(crate) fn component_in_parent(&self, node: NodeId, of: fn(&Kind) -> bool) -> Option<CompId> {
+        let mut at = Some(node);
+        while let Some(n) = at {
+            if self.active_in_hierarchy(n)
+                && let Some(&found) = self.components_where(n, of).first()
+            {
+                return Some(found);
+            }
+            at = self.nodes[n].parent;
+        }
+        None
     }
 
     /// `MonoBehaviour.StartCoroutine(DelayedSetDirty(rectTransform))`: runs to its `yield return null` at once.

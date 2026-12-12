@@ -98,6 +98,12 @@ impl Ui {
             },
             // LayoutElement's inputs and AspectRatioFitter's SetLayout* are empty.
             Kind::LayoutElement(_) | Kind::AspectRatioFitter(_) => return Ok(()),
+            Kind::RustLayout(_) => {
+                return match action {
+                    Action::SetLayoutHorizontal | Action::SetLayoutVertical => self.rust_layout_do_layout(c),
+                    _ => Ok(()),
+                };
+            }
             Kind::ContentSizeFitter(_) => {
                 match action {
                     Action::SetLayoutHorizontal => self.handle_self_fitting_along_axis(c, 0),
@@ -121,6 +127,16 @@ impl Ui {
             (Action::SetLayoutVertical, None) => self.set_cells_along_axis(c, 1)?,
         }
         Ok(())
+    }
+
+    /// `ILayoutController.SetLayoutHorizontal` called outside a rebuild.
+    pub(crate) fn set_layout_horizontal(&mut self, c: CompId) -> Result<(), LayoutException> {
+        self.act(c, Action::SetLayoutHorizontal)
+    }
+
+    /// `ILayoutController.SetLayoutVertical` called outside a rebuild.
+    pub(crate) fn set_layout_vertical(&mut self, c: CompId) -> Result<(), LayoutException> {
+        self.act(c, Action::SetLayoutVertical)
     }
 
     /// port: LayoutRebuilder.MarkLayoutForRebuild

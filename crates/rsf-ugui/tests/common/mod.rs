@@ -105,6 +105,24 @@ fn component(c: &Value) -> Component {
             }
             Kind::AspectRatioFitter(a)
         }
+        "RustLayout" => {
+            let mut l = RustLayout::default();
+            for (name, v) in fields(c) {
+                match name.as_str() {
+                    "Mode" => l.mode = [LayoutMode::Top, LayoutMode::Left, LayoutMode::Right, LayoutMode::Bottom][int(v) as usize],
+                    "ReverseOrder" => l.reverse_order = flag(v),
+                    "Spacing" => l.spacing = float(v),
+                    "Padding" => l.padding = RectOffset { left: int(&v["left"]), right: int(&v["right"]), top: int(&v["top"]), bottom: int(&v["bottom"]) },
+                    "ChildrenFill" => l.children_fill = flag(v),
+                    "ResizeToChildren" => l.resize_to_children = flag(v),
+                    "ResizeToChildrenOpposite" => l.resize_to_children_opposite = flag(v),
+                    "IgnoreLayout" => l.ignore_layout = v.as_array().unwrap().iter().map(|i| i.as_u64().unwrap() as usize).collect(),
+                    "MaxHeight" => l.max_height = int(v),
+                    _ => panic!("{t} has no field {name}"),
+                }
+            }
+            Kind::RustLayout(l)
+        }
         other => panic!("component {other}"),
     };
     let mut component = Component::new(kind);

@@ -23,6 +23,19 @@ internal sealed class Scene
     {
         World.Reset();
         var scene = new Scene();
+        var fields = new List<(Component, JsonElement)>();
+        Component Add(GameObject go, JsonElement e)
+        {
+            var c = go.AddComponent(type(e.GetProperty("t").GetString()!));
+            if (e.TryGetProperty("f", out var f)) fields.Add((c, f));
+            if (e.TryGetProperty("enabled", out var enabled)) ((Behaviour)c).enabled = enabled.GetBoolean();
+            if (e.TryGetProperty("text", out var text))
+            {
+                ((TMP_Text)c).ShimTextWidth = Floats.Decode(text.GetProperty("w"));
+                ((TMP_Text)c).ShimLineHeight = Floats.Decode(text.GetProperty("h"));
+            }
+            return c;
+        }
         foreach (var n in nodes.EnumerateArray())
         {
             var go = new GameObject();
@@ -31,33 +44,22 @@ internal sealed class Scene
             if (n.TryGetProperty("active", out var active)) go.SetActive(active.GetBoolean());
             if (n.TryGetProperty("rt", out var rt)) SetRect((RectTransform)go.transform, rt);
             var components = new List<Component>();
-            if (n.TryGetProperty("t", out _)) components.Add(Add(go, n, type));
+            if (n.TryGetProperty("t", out _)) components.Add(Add(go, n));
             if (n.TryGetProperty("c", out var list))
             {
-                foreach (var c in list.EnumerateArray()) components.Add(Add(go, c, type));
+                foreach (var c in list.EnumerateArray()) components.Add(Add(go, c));
             }
             scene.Objects.Add(go);
             scene.Components.Add(components);
         }
+        // After every node exists: a field may name a later node (nothing is live yet, so the order is free).
+        foreach (var (c, f) in fields) SetFields(c, f, scene);
         return scene;
     }
 
     public void Activate()
     {
         foreach (var go in Objects.Where(g => g.transform.parent is null)) World.Activate(go);
-    }
-
-    static Component Add(GameObject go, JsonElement e, Func<string, Type> type)
-    {
-        var c = go.AddComponent(type(e.GetProperty("t").GetString()!));
-        if (e.TryGetProperty("f", out var f)) SetFields(c, f);
-        if (e.TryGetProperty("enabled", out var enabled)) ((Behaviour)c).enabled = enabled.GetBoolean();
-        if (e.TryGetProperty("text", out var text))
-        {
-            ((TMP_Text)c).ShimTextWidth = Floats.Decode(text.GetProperty("w"));
-            ((TMP_Text)c).ShimLineHeight = Floats.Decode(text.GetProperty("h"));
-        }
-        return c;
     }
 
     public static void SetRect(RectTransform rt, JsonElement e)
@@ -89,17 +91,19 @@ internal sealed class Scene
         return null;
     }
 
-    public static void SetFields(object target, JsonElement e)
+    /// `scene`: what a RectTransform[] field's node indices refer to.
+    public static void SetFields(object target, JsonElement e, Scene? scene = null)
     {
         foreach (var p in e.EnumerateObject())
         {
             var f = Field(target.GetType(), p.Name) ?? throw new ArgumentException($"{target.GetType().Name} has no field {p.Name}");
-            f.SetValue(target, Value(f.FieldType, p.Value));
+            f.SetValue(target, Value(f.FieldType, p.Value, scene));
         }
     }
 
-    static object Value(Type type, JsonElement e)
+    static object Value(Type type, JsonElement e, Scene? scene)
     {
+        if (type == typeof(RectTransform[])) return e.EnumerateArray().Select(i => scene!.Rect(i.GetInt32())).ToArray();
         if (type == typeof(float)) return Floats.Decode(e);
         if (type == typeof(int)) return e.GetInt32();
         if (type == typeof(bool)) return e.GetBoolean();
@@ -107,7 +111,7 @@ internal sealed class Scene
         if (type == typeof(RectOffset)) return new RectOffset(e.GetProperty("left").GetInt32(), e.GetProperty("right").GetInt32(), e.GetProperty("top").GetInt32(), e.GetProperty("bottom").GetInt32());
         if (!type.IsValueType) throw new ArgumentException("no JSON form for " + type);
         object boxed = Activator.CreateInstance(type)!;
-        SetFields(boxed, e);
+        SetFields(boxed, e, scene);
         return boxed;
     }
 }

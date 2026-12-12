@@ -72,7 +72,7 @@ internal static class Runner
     static IKind Kind(string fn) => fn switch
     {
         "FlexElementBase.PerformLayout" => new FlexKind(),
-        "LayoutRebuilder.Rebuild" => new UguiKind(),
+        "LayoutRebuilder.Rebuild" or "RustLayout.DoLayout" => new UguiKind(),
         "CanvasScaler.Handle" => new ScalerKind(),
         _ => throw new ArgumentException("no scenario kind for fn " + fn),
     };

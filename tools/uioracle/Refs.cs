@@ -97,7 +97,7 @@ internal static class Refs
         return kind.Values;
     }
 
-    static IEnumerable<TypeDefinition> AllTypes(ModuleDefinition module)
+    internal static IEnumerable<TypeDefinition> AllTypes(ModuleDefinition module)
     {
         var stack = new Stack<TypeDefinition>(module.Types.Reverse());
         while (stack.Count > 0)

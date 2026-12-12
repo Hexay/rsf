@@ -13,6 +13,7 @@ internal static class Gen
         {
             "flex" => FlexGen.Scenario,
             "ugui" => UguiGen.Scenario,
+            "rustui" => UguiGen.RustScenario,
             "scaler" => ScalerGen.Scenario,
             var k => throw new ArgumentException("no generator for kind " + k),
         };

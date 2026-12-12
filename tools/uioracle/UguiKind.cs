@@ -10,7 +10,10 @@ namespace UiOracle;
 /// <summary>UnityEngine.UI layout: the install's LayoutRebuilder / CanvasUpdateRegistry, one frame per pass.</summary>
 internal sealed class UguiKind : IKind
 {
-    static Type Type(string name) => typeof(LayoutRebuilder).Assembly.GetType("UnityEngine.UI." + name, throwOnError: true)!;
+    static readonly Lazy<System.Reflection.Assembly> RustUi = new(() => System.Reflection.Assembly.Load("Rust.UI"));
+
+    static Type Type(string name) =>
+        typeof(LayoutRebuilder).Assembly.GetType("UnityEngine.UI." + name) ?? RustUi.Value.GetType("Rust.UI." + name, throwOnError: true)!;
 
     public JsonArray Run(JsonElement scenario)
     {
