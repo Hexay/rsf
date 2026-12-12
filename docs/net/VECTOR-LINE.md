@@ -57,8 +57,21 @@ doubt it stops. A diff is fn-local when all of the following hold:
   on the `DENY` list, rsf-server's spawn, populate, schedule, sim, clocks, persist, conn, emit, net,
   physics, probe, rand and vector modules, `tools/`, and any data or build file.
 
-Then each changed port fn must pass its vectors in the combined status (tools/vector-status.py). A
-fn with no vectors at all stops the ship: a change only vectors can prove needs vectors.
+Editing the note after an unchanged `/// port:` tag is fine; changing the tag or an attribute is not.
+
+Then each changed port fn needs a proof in the combined status (tools/vector-status.py), checked by
+tools/porttags/src/fnproof.rs:
+
+- it passes: at least 2 pass, no fail, skip or fail-unmodelled; or
+- it improved: it passes strictly more than in the wave baseline, with no new skip or fail-unmodelled.
+  Its remaining fails must be known.txt lines, and no fn anywhere may lose a pass (the bench fails on
+  that); or
+- it's a caller: every changed line only calls a changed port fn that has a proof, or is a bare brace.
+  Use this when splitting a fused port to vanilla's shape changes the call site too.
+
+A fn with no vectors and no proven callee stops the ship: a change only vectors can prove needs vectors.
+On a base branch that hasn't landed yet, fnlocal against origin/master also sees that branch's diff, so
+ship --vector from master or a landed base.
 
 ## Fall back to replay
 
