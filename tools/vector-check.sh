@@ -19,7 +19,8 @@ fi
 bdir=$(cargo metadata -q --format-version 1 --no-deps | python3 -I -c 'import json,sys; d=json.load(sys.stdin); print(d.get("build_directory") or d["target_directory"])')
 steam=$(ls -td "$bdir"/sim/build/steamworks-sys-*/out/libsteam_api.so 2>/dev/null | head -n 1)
 [ -n "$steam" ] && export LD_LIBRARY_PATH="$(dirname "$steam")${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-[ -n "$base" ] && export RSF_VECTORS_BASELINE=$base
+# fnlocal --baseline reads the same file: a changed fn may pass strictly more than there (fnproof.rs)
+[ -n "$base" ] && export RSF_VECTORS_BASELINE=$base && cp "$base" "$out/baseline.json"
 RSF_VECTORS_STATUS=$out/server.json tools/locked.sh build nice -n 10 \
   cargo test -q -j 4 --profile sim --no-default-features -p rsf-server --test vectors -- --nocapture >"$out/server.log" 2>&1 ||
   { echo "vector-check: rsf-server vectors FAIL ($out/server.log)" >&2; rc=1; }
