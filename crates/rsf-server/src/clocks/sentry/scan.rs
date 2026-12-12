@@ -21,7 +21,7 @@ pub const TARGET_LOST: &str = "assets/prefabs/npc/autoturret/effects/targetlost.
 /// `ConVar.Sentry.scantimer`.
 pub const SCAN_TIMER: f32 = 1.0;
 /// `NPCAutoTurret.sleeperhostiledelay`.
-const SLEEPER_HOSTILE_DELAY: f32 = 1200.0;
+pub const SLEEPER_HOSTILE_DELAY: f32 = 1200.0;
 pub const VISIBILITY_OFFSETS: [f32; 3] = [0.0, 0.15, -0.15];
 const BLOCK_EYE: i32 = 136_314_880;
 const SOLID: i32 = rsf_physics::layers::mask::SOLID;
@@ -43,9 +43,15 @@ pub fn aim_offset(world: &World, t: Entity) -> Vec3 {
     }
 }
 
-/// port: NPCAutoTurret.IsEntityHostile — `asleep_for` is the sleeper's `secondsSleeping`.
+/// port: NPCAutoTurret.IsEntityHostile — `useSleeperHostile` always on (every sentry prefab's).
 #[crate::probe::hit]
-pub(crate) fn is_entity_hostile(world: &World, e: Entity, asleep_for: Option<f32>) -> bool {
+pub(crate) fn is_entity_hostile(world: &World, _turret: Entity, ent: Entity) -> bool {
+    let asleep_for = world.get::<Player>(ent).filter(|p| p.has(flags::SLEEPING)).map(|_| crate::entity::sleep_time::seconds_sleeping(world, ent));
+    hostile_for(world, ent, asleep_for)
+}
+
+/// [`is_entity_hostile`] with `asleep_for` the sleeper's `secondsSleeping` on the caller's clock.
+pub(crate) fn hostile_for(world: &World, e: Entity, asleep_for: Option<f32>) -> bool {
     if crate::npc::is_scarecrow(world, e) {
         return true;
     }
@@ -199,7 +205,7 @@ pub fn target_scan(world: &mut World, e: Entity, rig: &Rig, st: &mut Turret, s: 
             "unseen"
         } else if unity::magnitude(position(world, e).unwrap_or_default() - position(world, t).unwrap_or_default()) > rig.sight_range {
             "out of range"
-        } else if !is_entity_hostile(world, t, asleep_for(world, t)) {
+        } else if !hostile_for(world, t, asleep_for(world, t)) {
             "not hostile"
         } else {
             ""
@@ -229,7 +235,7 @@ pub fn target_scan(world: &mut World, e: Entity, rig: &Rig, st: &mut Turret, s: 
         if base_player(world, t) && ignore(world, e, t) {
             continue;
         }
-        if is_entity_hostile(world, t, asleep_for(world, t)) && alive(world, t) && should_target(world, e, t) && object_visible(world, e, rig, s.gun(st.aim), t, s.peek).is_some() {
+        if hostile_for(world, t, asleep_for(world, t)) && alive(world, t) && should_target(world, e, t) && object_visible(world, e, rig, s.gun(st.aim), t, s.peek).is_some() {
             tracing::debug!("sentry {e:?}: target {t:?} ({})", crate::deployable::ctx::net_id(world, t));
             set_target(world, e, s, Some(t), now, Some(st.aim));
             break;

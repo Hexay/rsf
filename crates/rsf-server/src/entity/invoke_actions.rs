@@ -14,6 +14,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         || crate::farming::run_method(world, e, a.key.method)
         || crate::weapons::fireball::run_method(world, e, a.key.method)
         || crate::deployable::run_method(world, e, a.key.method)
+        || crate::notify::contacts::run_method(world, a.key.method)
     {
         return;
     }

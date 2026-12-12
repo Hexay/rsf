@@ -6,8 +6,8 @@ use crate::rand::unity::UnityRandom;
 
 /// port: Radiation.GetRadiationAfterProtection
 #[crate::probe::hit]
-pub fn get_radiation_after_protection(amount: f32, protection: f32) -> f32 {
-    mathf::clamp(amount - protection, 0.0, amount)
+pub fn get_radiation_after_protection(radiation_amount: f32, radiation_protection: f32) -> f32 {
+    mathf::clamp(radiation_amount - radiation_protection, 0.0, radiation_amount)
 }
 
 /// port: Underwear.IsFemale — a draw from `InitState(4332 + userID)`; the global `Random.state`

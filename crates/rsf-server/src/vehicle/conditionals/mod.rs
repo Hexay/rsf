@@ -47,8 +47,8 @@ fn attached(world: &World, car: Entity, data: &ModuleData, sockets: &[Socket]) -
     let mut out = Vec::new();
     for e in crate::entity::child_colliders::body_children(world, car) {
         let (Some(p), Some(tf)) = (prefab(world, e), world.get::<crate::entity::Transform>(e)) else { continue };
-        let (Some(def), Some(first)) = (data.modules.get(&p), deduce_socket(sockets, tf.position.into())) else { continue };
-        out.push(Placed { e, prefab: p, first, taken: sockets_taken(def) });
+        let Some(first) = deduce_socket(sockets, tf.position.into()).filter(|_| data.modules.contains_key(&p)) else { continue };
+        out.push(Placed { e, prefab: p, first, taken: sockets_taken(world, e) });
     }
     out
 }
@@ -56,8 +56,9 @@ fn attached(world: &World, car: Entity, data: &ModuleData, sockets: &[Socket]) -
 /// port: BaseVehicleModule.GetNumSocketsTaken — its item's `ItemModVehicleModule.socketsTaken`
 /// (truth's module data; 1 without one).
 #[crate::probe::hit]
-fn sockets_taken(def: &ModuleDef) -> usize {
-    def.sockets
+fn sockets_taken(world: &World, module: Entity) -> usize {
+    let def = world.get_resource::<ModuleData>().zip(prefab(world, module)).and_then(|(d, p)| d.modules.get(&p));
+    def.map_or(1, |d: &ModuleDef| d.sockets)
 }
 
 /// port: BaseModularVehicle.GetSocket — `null` out of range.
@@ -227,10 +228,9 @@ pub(crate) fn first_socket_index(world: &World, module: Entity) -> i32 {
     car.and_then(|c| socket_of(world, c, module)).and_then(|s| i32::try_from(s).ok()).unwrap_or(-1)
 }
 
-/// `GetNumSocketsTaken()` of `module` (1 without truth data).
+/// [`sockets_taken`] as vanilla's `int`.
 pub(crate) fn num_sockets_taken(world: &World, module: Entity) -> i32 {
-    let def = world.get_resource::<ModuleData>().zip(prefab(world, module)).and_then(|(d, p)| d.modules.get(&p));
-    def.map_or(1, |d| i32::try_from(sockets_taken(d)).unwrap_or(i32::MAX))
+    i32::try_from(sockets_taken(world, module)).unwrap_or(i32::MAX)
 }
 
 /// `TryGetModuleAt(socket)` on `car`.

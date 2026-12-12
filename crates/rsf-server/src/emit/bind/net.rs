@@ -26,6 +26,7 @@ impl EcsCx<'_> {
 }
 
 impl T_Network_Networkable for EcsCx<'_> {
+    T_Network_Networkable_generated!();
     /// The id as the entity it names (`msg.rs`'s `NetworkableId` slot reads it back the same way).
     fn Network_Networkable__ID(&mut self, this: H) -> H {
         H::Ent(self.net_of(this))
@@ -44,6 +45,7 @@ impl T_Network_Networkable for EcsCx<'_> {
 }
 
 impl T_Visibility_Group for EcsCx<'_> {
+    T_Visibility_Group_generated!();
     fn Visibility_Group__ID(&mut self, this: H) -> u32 {
         let e = self.net_of(this);
         self.world.get::<Networkable>(e).and_then(|n| n.group).unwrap_or_else(|| rsf_emit::unbound("group of an ungrouped entity"))

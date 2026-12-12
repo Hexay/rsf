@@ -200,6 +200,7 @@ fn build_nodes(world: &mut World, v: &Vector) -> Result<(), String> {
     })?;
     records.iter().for_each(|r| hold_no_group(world, r));
     records.iter().for_each(|r| hold_active_item(world, r));
+    records.iter().for_each(|r| hold_server_fall(world, r));
     for n in v.pre.nodes.iter().filter(|n| n.save.is_none()) {
         let Some(id) = n.id else { continue };
         if entity(world, id).is_some() {
@@ -252,6 +253,14 @@ fn hold_active_item(world: &mut World, r: &ProtoEntity) {
     if let Some(mut inv) = world.get_mut::<crate::entity::inventory::PlayerInventory>(e) {
         inv.active_item = bp.held_entity.0;
     }
+}
+
+/// Bench shim: a live sleeper's `ServerFall` (StartSleeping's) reaches the save, but the disk
+/// load clears it (`persist::sleeper`); re-arm it as the live player had it.
+fn hold_server_fall(world: &mut World, r: &ProtoEntity) {
+    let (Some(bn), Some(bp)) = (r.base_networkable.as_ref(), r.base_player.as_ref()) else { return };
+    let Some(e) = entity(world, bn.uid.0).filter(|_| bp.player_flags & crate::entity::player_flags::pf::SERVER_FALL != 0) else { return };
+    crate::entity::server_fall::set_server_fall(world, e, true);
 }
 
 /// `brains`: the brain components' fields (`gen2::observe`), by (host, `at`).

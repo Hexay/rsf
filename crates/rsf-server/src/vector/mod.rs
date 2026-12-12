@@ -225,12 +225,13 @@ impl ServerPort {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
     }
 
-    /// The emitted bodies (`emit::harness::get`) in place of the hand ports, for every tag both have.
+    /// The emitted bodies (`emit::harness::get`) as the invokers of every tag the table has, in
+    /// place of a hand port's and where there is none.
     #[cfg(feature = "emit")]
     pub fn with_emitted(mut self) -> Self {
-        for (tag, invs) in self.invokers.iter_mut() {
+        for &tag in crate::emit::harness::tags() {
             if let Some(call) = crate::emit::harness::get(tag) {
-                *invs = vec![Box::leak(Box::new(Invoker { tag, site: "emit", params: None, call }))];
+                self.invokers.insert(tag, vec![Box::leak(Box::new(Invoker { tag, site: "emit", params: None, call }))]);
             }
         }
         self

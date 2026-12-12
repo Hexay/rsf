@@ -70,6 +70,7 @@ namespace Rsf.Tap
             if (!Off("clock")) DetClock.Arm(h);
             if (!Off("queues")) WorkQueues.Arm(h);
             RandCensus.Arm(h, _dir);
+            FillTap.Arm(h, _dir);
             InvokeLog.Arm(h, _dir);
             InvokeRegLog.Arm(h, _dir);
             HeliRotTap.Arm(h);
@@ -193,6 +194,7 @@ namespace Rsf.Tap
             var ok = SaveTo("det-end.sav");
             _out.Dispose();
             RandCensus.Close();
+            FillTap.Close();
             InvokeLog.Close();
             InvokeRegLog.Close();
             SpawnLog.Close();

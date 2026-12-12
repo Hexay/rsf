@@ -46,6 +46,7 @@ impl EcsCx<'_> {
 }
 
 impl T_DeepSeaManager for EcsCx<'_> {
+    T_DeepSeaManager_generated!();
     fn DeepSeaManager__PortalEntranceBounds(&mut self) -> H {
         let o = self.statics().entrance_bounds.unwrap_or(DEFAULT_OBB);
         self.hold_obb(o)
@@ -118,6 +119,7 @@ impl T_DeepSeaManager for EcsCx<'_> {
 }
 
 impl T_DeepSeaPortal for EcsCx<'_> {
+    T_DeepSeaPortal_generated!();
     fn DeepSeaPortal__PortalMode(&mut self, this: H) -> i32 {
         let e = self.e(this);
         self.world.get::<Portal>(e).map_or_else(|| unbound("DeepSeaPortal.PortalMode of a portal with no Portal"), |p| p.mode)

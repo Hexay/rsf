@@ -45,6 +45,8 @@ pub struct DetermConvars {
     pub input: Option<PathBuf>,
     /// Lockstep: a det run whose start-frame uid ours' net ids continue from ([`start`]).
     pub ids: Option<PathBuf>,
+    /// Lockstep: `rsf.fillcheck <det-fill.jsonl>[,<out.tsv>]` (`populate::fillcheck`).
+    pub fillcheck: Option<PathBuf>,
     /// `rsf.framegrid 1`: a replayed window steps on vanilla's recorded frames (`clocks::grid`).
     pub frame_grid: bool,
     /// `rsf.detinvokes <file>` (+ `rsf.detinvokes.all 1`): see [`invoke_dump`].
@@ -54,7 +56,7 @@ pub struct DetermConvars {
 
 impl DetermConvars {
     pub fn owns(k: &str) -> bool {
-        matches!(k, "rsf.randlog" | "rsf.randstack" | "rsf.canary" | "rsf.lockstep" | "rsf.scenario" | "rsf.detseed" | "rsf.detfill" | "rsf.detinput" | "rsf.detids" | "rsf.framegrid" | "rsf.detinvokes" | "rsf.detinvokes.all")
+        matches!(k, "rsf.randlog" | "rsf.randstack" | "rsf.canary" | "rsf.lockstep" | "rsf.scenario" | "rsf.detseed" | "rsf.detfill" | "rsf.detinput" | "rsf.detids" | "rsf.fillcheck" | "rsf.framegrid" | "rsf.detinvokes" | "rsf.detinvokes.all")
     }
 
     pub fn set(&mut self, k: &str, v: &str) -> Result<(), String> {
@@ -67,6 +69,7 @@ impl DetermConvars {
             "rsf.detfill" => self.fill = Some(v.into()),
             "rsf.detinput" => self.input = Some(v.into()),
             "rsf.detids" => self.ids = Some(v.into()),
+            "rsf.fillcheck" => self.fillcheck = Some(v.into()),
             "rsf.framegrid" => self.frame_grid = crate::config::parse_bool(v).ok_or(format!("rsf.framegrid: {v}"))?,
             "rsf.detinvokes" => self.invokes = Some(v.into()),
             "rsf.detinvokes.all" => self.invokes_all = crate::config::parse_bool(v).ok_or(format!("rsf.detinvokes.all: {v}"))?,
@@ -105,6 +108,11 @@ pub fn lockstep_defaults(cfg: &mut crate::ServerConfig) -> Option<Lockstep> {
 /// realtime within a frame, and forces every ObjectWorkQueue/PersistentObjectWorkQueue budget to ∞
 /// (out/det/handover.md, item 4). Under `rsf.lockstep` ours runs each budgeted loop to completion.
 pub fn unbudgeted(world: &World) -> bool {
+    world.get_resource::<crate::ServerConfig>().is_some_and(|c| c.determ.lockstep > 0.0)
+}
+
+/// `rsf.lockstep` is set (det, scenario and soak runs), not a free-clock world that also has a handler.
+pub fn lockstep_on(world: &World) -> bool {
     world.get_resource::<crate::ServerConfig>().is_some_and(|c| c.determ.lockstep > 0.0)
 }
 

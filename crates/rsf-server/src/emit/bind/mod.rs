@@ -3,6 +3,13 @@
 //! to the same component accessors the hand ports use, and calls to the hand ports, so a vector run
 //! checks one emitted body at a time (research/emit/CORE.md § Handles).
 
+// first: the hand impls below invoke its `T_X_generated!()` macros (textual scope)
+#[macro_use]
+#[allow(non_snake_case, clippy::all)]
+mod hand_fields {
+    include!("../generated/hand_fields.rs");
+}
+
 mod combat;
 mod deep_sea;
 mod entity;
@@ -188,11 +195,33 @@ impl<'w> EcsCx<'w> {
     }
 }
 
+/// The `+rsf.trace` record `#[port(this = …)]` opens for `tag`, so the emitted body's callees
+/// nest under it as the hand port's do (`rsf_vectors::check::Trace`).
+pub(crate) fn open_record(world: &World, tag: &'static str, this: H) -> Option<crate::probe::Call> {
+    let e = match this {
+        H::Ent(e) | H::Part(e, _) => Some(e),
+        _ => None,
+    };
+    crate::probe::open(tag, true, e.is_none(), || None, |s| {
+        if let Some(e) = e {
+            s.ent = crate::probe::ent(world, e);
+            s.user = crate::probe::user(world, e);
+        }
+    })
+}
+
 impl Core for EcsCx<'_> {
     type R = H;
 
     fn null() -> H {
         H::Null
+    }
+
+    // the callee's `+rsf.trace` record, as its hand port's `#[hit]` opens one (the vector check nests
+    // callees by it). TODO(emit): its args and return, as `#[hit]` records them
+    fn routed<T>(&mut self, tag: &'static str, this: Option<H>, f: impl FnOnce(&mut Self) -> T) -> T {
+        let _call = open_record(&self.world, tag, this.unwrap_or(H::Null));
+        f(self)
     }
 
     fn isinst(&mut self, x: H, ty: &'static str) -> H {

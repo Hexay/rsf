@@ -71,12 +71,32 @@ impl Leaf for State {
 /// `AIHelicopterAnimation.UpdateAnimation`'s invoker: the component's params from the heli data,
 /// `Time.time` and `Time.deltaTime` from the bench clock.
 pub fn update_animation(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
+    let time = crate::determinism::start::time(world);
+    on_anim(world, v, |p, h, dt| super::anim::update(p, h, time, dt))
+}
+
+/// `f` on the host's heli with the component's params and `Time.deltaTime`, as [`update_animation`].
+fn on_anim(world: &mut World, v: &Vector, f: impl FnOnce(&super::anim::AnimParams, &mut PatrolHeli, f32)) -> Result<Option<Json>, String> {
     let e = crate::vector::host(world, v)?;
     let p = world.resource::<HeliData>().params.anim;
-    let time = crate::determinism::start::time(world);
     let dt = world.resource::<crate::sim::SimTime>().delta;
-    super::with_heli(world, e, |_, h| super::anim::update(&p, h, time, dt)).ok_or("this: no PatrolHeli")?;
+    super::with_heli(world, e, |_, h| f(&p, h, dt)).ok_or("this: no PatrolHeli")?;
     Ok(None)
+}
+
+/// `AIHelicopterAnimation.UpdateForwardBackTilting`'s invoker.
+pub fn update_forward_back_tilting(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
+    on_anim(world, v, super::anim::update_forward_back_tilting)
+}
+
+/// `AIHelicopterAnimation.UpdateStrafeTilting`'s invoker.
+pub fn update_strafe_tilting(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
+    on_anim(world, v, super::anim::update_strafe_tilting)
+}
+
+/// `AIHelicopterAnimation.ModifyHelicopterAngles`'s invoker.
+pub fn modify_helicopter_angles(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
+    on_anim(world, v, |p, h, _| super::anim::modify_helicopter_angles(p, &mut h.anim))
 }
 
 // one GameObject: the host's transform is every part's

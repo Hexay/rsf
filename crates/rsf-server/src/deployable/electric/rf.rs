@@ -28,8 +28,8 @@ fn rf(world: &World, e: Entity) -> Rf {
 
 /// port: RFManager.ClampFrequency
 #[crate::probe::hit]
-fn clamp(f: i32) -> i32 {
-    f.mono_clamp(*FREQS.start(), *FREQS.end())
+fn clamp(freq: i32) -> i32 {
+    freq.mono_clamp(*FREQS.start(), *FREQS.end())
 }
 
 /// `RFManager.minFreq..=maxFreq`.

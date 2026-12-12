@@ -45,6 +45,19 @@ pub fn ammo_def(world: &World, itemid: i32) -> Option<AmmoDef> {
         .cloned()
 }
 
+/// port: BaseProjectile.ServerInit's `Invoke(DelayedModSetup, 0.1)` (after [`server_init`]'s
+/// magazine). TODO(exact): DelayedModSetup's ModsChanged hookup is cadence only.
+#[crate::probe::hit]
+pub fn invoke_delayed_mod_setup(world: &mut World, weapon: Entity) {
+    let is_projectile = world
+        .get::<Networkable>(weapon)
+        .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
+        .is_some_and(|i| i.is("BaseProjectile"));
+    if is_projectile && crate::determinism::lockstep_on(world) {
+        crate::entity::invoke_handler::invoke_randomized(world, weapon, "BaseProjectile.DelayedModSetup", 0.1, -1.0, 0.0);
+    }
+}
+
 /// port: BaseProjectile.ServerInit → Magazine.ServerInit — a built-in size sets the capacity; the
 /// prefab's contents and ammo type stay.
 #[crate::probe::hit]

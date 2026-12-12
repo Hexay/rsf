@@ -15,6 +15,7 @@ impl EcsCx<'_> {
 }
 
 impl T_BaseCombatEntity for EcsCx<'_> {
+    T_BaseCombatEntity_generated!();
     fn BaseCombatEntity__Save__nv(&mut self, this: H, _: H) {
         self.base_save(this)
     }

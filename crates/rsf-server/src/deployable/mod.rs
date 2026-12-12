@@ -82,6 +82,7 @@ impl Timer {
             Self::Media(t) => Some(t.method()),
             Self::Electric(t) => t.method(),
             Self::Display(t) => t.method(),
+            Self::Elevator(t) => Some(t.method()),
             Self::FlameMovement => Some(turrets::flame::MOVEMENT_UPDATE),
             _ => None,
         }
@@ -95,6 +96,7 @@ pub fn run_method(world: &mut World, e: Entity, method: &str) -> bool {
         .chain(electric::Timer::ALL.map(Timer::Electric))
         .chain(display::Timer::ALL.map(Timer::Display))
         .chain(media::Timer::ALL.map(Timer::Media))
+        .chain(elevator::lift::Timer::ALL.map(Timer::Elevator))
         .chain([Timer::FlameMovement]);
     let Some(t) = handled.into_iter().find(|t| t.method() == Some(method)) else { return false };
     run_timer(world, e, t);

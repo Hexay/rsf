@@ -140,4 +140,4 @@ pub fn base_train(world: &World, e: Entity, info: &crate::truth::PrefabInfo, kid
 }
 
 /// `TrainCar.decayTickSpacing`.
-const DECAY_TICK_SPACING: f32 = 60.0;
+pub const DECAY_TICK_SPACING: f32 = 60.0;

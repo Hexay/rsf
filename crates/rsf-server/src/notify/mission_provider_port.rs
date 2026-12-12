@@ -12,20 +12,6 @@ pub struct MissionProvider {
     cached_all_missions: Option<Vec<u32>>,
 }
 
-/// port: NPCMissionProvider.ProviderID
-/// port: NPCSimpleMissionProvider.ProviderID
-#[crate::probe::hit]
-pub fn provider_id(p: &MissionProvider) -> u64 {
-    p.net_id
-}
-
-/// port: NPCMissionProvider.ProviderPosition
-/// port: NPCSimpleMissionProvider.ProviderPosition
-#[crate::probe::hit]
-pub fn provider_position(p: &MissionProvider) -> Vec3 {
-    p.position
-}
-
 /// port: NPCMissionProvider.GetAllMissions — conversations' assignments, then the fallbacks; built once.
 #[crate::probe::hit]
 pub fn npc_get_all_missions<'a>(p: &'a mut MissionProvider, conversations: &[Vec<SpeechNode>], fallback: &[u32]) -> &'a [u32] {

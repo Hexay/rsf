@@ -26,15 +26,14 @@ pub fn health_sync(world: &World, e: Entity) -> Option<f32> {
     Some(f32::from_le_bytes(b.try_into().ok()?))
 }
 
-/// `HealthSync`'s weaver setter: unchanged (`IsSyncVarEqual`) or the value and `QueueSyncVar`.
-fn set_health_sync(world: &mut World, e: Entity, v: f32) {
+/// `HealthSync`'s weaver setter from `old`: unchanged (`IsSyncVarEqual`) or the value and `QueueSyncVar`.
+fn set_health_sync(world: &mut World, e: Entity, old: f32, v: f32) {
     let Some(mut rec) = world.get_mut::<crate::entity::saved::Restored>(e) else { return };
     let Some(base) = rec.0.base_entity.as_deref_mut() else { return };
     let b = base.sync_vars.get_or_insert_with(|| vec![0; 4]);
     if b.len() < 4 {
         b.resize(4, 0);
     }
-    let old = f32::from_le_bytes([b[0], b[1], b[2], b[3]]);
     // float.Equals: NaN equals NaN
     if old == v || (old.is_nan() && v.is_nan()) {
         return;
@@ -48,7 +47,9 @@ fn set_health_sync(world: &mut World, e: Entity, v: f32) {
 pub fn server_init(world: &mut World, e: Entity) {
     if is_blocker(world, e) {
         let health = world.get::<crate::gather::resource::Resource>(e).map_or(0.0, |r| r.health);
-        set_health_sync(world, e, health);
+        // gotcha: SaveRestore runs Spawn before Load, so even a loaded blocker's var is still the
+        // fresh object's 0 here: every blocker queues its send
+        set_health_sync(world, e, 0.0, health);
     }
 }
 

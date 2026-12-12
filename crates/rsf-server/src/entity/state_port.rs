@@ -62,8 +62,8 @@ pub fn owner_id(world: &World, e: Entity) -> u64 {
 
 /// port: BaseEntity.set_OwnerID
 #[crate::probe::hit]
-pub fn set_owner_id(world: &mut World, e: Entity, id: u64) {
-    crate::deployable::signs::access::set_owner(world, e, id);
+pub fn set_owner_id(world: &mut World, e: Entity, value: u64) {
+    crate::deployable::signs::access::set_owner(world, e, value);
 }
 
 /// port: BaseEntity.GetEntity — itself.

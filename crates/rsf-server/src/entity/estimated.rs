@@ -11,20 +11,48 @@ pub struct EstimatedVelocity {
     pub velocity: PVec3,
     /// `estimatedSpeed` (below 0.01: 0).
     pub speed: f32,
+    /// `estimatedSpeed2D`: stored, as vanilla's auto-property is (a pre may hold any value).
+    pub speed_2d: f32,
 }
 
+// pre keys apply in name order (Speed2D, Speed, Velocity): the velocity derives both speeds only
+// when neither was recorded, i.e. it creates the component
 crate::probe::inventory::submit! {
     crate::watch::Field {
         path: "<estimatedVelocity>k__BackingField",
-        read: |w, e| w.get::<super::player::Player>(e).map(|_| crate::probe::V::from(w.get::<EstimatedVelocity>(e).copied().unwrap_or_default().velocity)),
+        read: |w, e| w.get::<super::player::Player>(e).map(|_| crate::probe::V::from(stored(w, e).velocity)),
         set: Some(|w, e, v| {
             let velocity = <PVec3 as crate::vector::FromValue>::from_value(v).ok_or_else(|| format!("can't decode {v}"))?;
-            let speed = magnitude(velocity);
-            w.entity_mut(e).insert(EstimatedVelocity { velocity, speed: if speed < 0.01 { 0.0 } else { speed } });
+            match w.get_mut::<EstimatedVelocity>(e) {
+                Some(mut s) => s.velocity = velocity,
+                None => {
+                    let speed = magnitude(velocity);
+                    let speed = if speed < 0.01 { 0.0 } else { speed };
+                    w.entity_mut(e).insert(EstimatedVelocity { velocity, speed, speed_2d: speed_2d_of(velocity) });
+                }
+            }
             Ok(())
         }),
     }
 }
+
+macro_rules! speed_fields {
+    ($($path:literal => $f:ident),*) => {$(
+        crate::probe::inventory::submit! {
+            crate::watch::Field {
+                path: $path,
+                read: |w, e| w.get::<super::player::Player>(e).map(|_| crate::probe::V::F32(stored(w, e).$f)),
+                set: Some(|w, e, v| {
+                    let x = rsf_vectors::format::f32_of(v).ok_or_else(|| format!("not a float: {v}"))?;
+                    store(w, e, |s| s.$f = x);
+                    Ok(())
+                }),
+            }
+        }
+    )*};
+}
+
+speed_fields!("<estimatedSpeed>k__BackingField" => speed, "<estimatedSpeed2D>k__BackingField" => speed_2d);
 
 /// port: BasePlayer.UpdateEstimatedVelocity — the stores through the emitted setters.
 #[crate::probe::port(this = e)]
@@ -83,5 +111,5 @@ pub fn speed_2d(world: &World, e: Entity) -> f32 {
 /// `estimatedVelocity` and `estimatedSpeed`, through their emitted getters.
 pub fn get(world: &World, e: Entity) -> EstimatedVelocity {
     use crate::emit::live::player as live;
-    EstimatedVelocity { velocity: live::estimated_velocity(world, e), speed: live::estimated_speed(world, e) }
+    EstimatedVelocity { velocity: live::estimated_velocity(world, e), speed: live::estimated_speed(world, e), speed_2d: live::estimated_speed_2d(world, e) }
 }

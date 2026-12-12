@@ -37,6 +37,7 @@ impl EcsCx<'_> {
 }
 
 impl T_RespawnableLootFridge for EcsCx<'_> {
+    T_RespawnableLootFridge_generated!();
     fn RespawnableLootFridge__AdvanceRefreshCycle(&mut self, this: H, full_spawn: bool) {
         let e = self.e(this);
         fridge::advance_refresh_cycle(&mut self.world, e, full_spawn);
