@@ -52,7 +52,11 @@ while [ $# -gt 0 ]; do
     --no-fail-fast) nff=1 ;;
     --) targs=("${@:2}"); break ;;
   esac
-  [ "$1" = --manifest-path ] && manifest=$(realpath -m "${2:-}")
+  # a separate workspace (tools/mono-oracle): buildbox's checkout lives elsewhere, so the path goes over relative to it
+  case $1 in
+    --manifest-path) manifest=$(realpath -m "${2:-}"); args+=("$1" "${manifest#"$top"/}"); shift 2; continue ;;
+    --manifest-path=*) manifest=$(realpath -m "${1#*=}"); args+=(--manifest-path "${manifest#"$top"/}"); shift; continue ;;
+  esac
   case $valued in *" $1 "*) args+=("$1" "${2:-}"); shift 2; continue ;; esac
   [ "$sub" = test ] && [[ $1 != -* ]] && [ ${#filter[@]} = 0 ] && filter=("$1")
   args+=("$1")
