@@ -1,0 +1,16 @@
+entry = "ballista-r2-t1"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2026-12-12"
+
+[[seen]]
+when = "2026-12-12"
+kind = "internal"
+metric = "probes≠"
+before = 106
+after = 1838
+commit = "d9d5fd731"
+wave = "20261212-213709-exact-decayload-1"
+branches = ["exact-decayload-1"]
