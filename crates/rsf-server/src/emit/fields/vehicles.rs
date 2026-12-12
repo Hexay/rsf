@@ -13,12 +13,14 @@ use crate::probe::{V, inventory};
 use crate::vector::Leaf;
 use crate::vehicle::engine::Engine;
 
+/// A host without the model (a vector bench's bare entity) is unmodelled there, not a failed restore.
+const UNMODELLED: &str = crate::vector::fields::UNMODELLED;
+
 const BOAT: &[Kind] = &[Kind::Rowboat, Kind::Rhib];
 const CAR: &[Kind] = &[Kind::ModularCar];
 const BIKE: &[Kind] = &[Kind::Bike];
 const CRANE: &[Kind] = &[Kind::Crane];
 const TRAIN: &[Kind] = &[Kind::Train];
-const HORSE: &[Kind] = &[Kind::Horse];
 
 fn model<'w>(w: &'w World, e: Entity, kinds: &[Kind]) -> Option<&'w Vehicle> {
     w.get::<Engine>(e).map(|en| &en.0).filter(|v| kinds.contains(&v.kind))
@@ -30,10 +32,7 @@ fn get<T: Leaf>(w: &World, e: Entity, kinds: &[Kind], f: fn(&Vehicle) -> T) -> O
 
 fn set<T: Leaf>(w: &mut World, e: Entity, j: &Value, kinds: &[Kind], f: fn(&mut Vehicle, T)) -> Result<(), String> {
     let x = T::from_json(j, w)?;
-    let mut en = w.get_mut::<Engine>(e).ok_or("no Engine")?;
-    if !kinds.contains(&en.0.kind) {
-        return Err(format!("a {:?} engine", en.0.kind));
-    }
+    let mut en = w.get_mut::<Engine>(e).filter(|en| kinds.contains(&en.0.kind)).ok_or(UNMODELLED)?;
     f(&mut en.0, x);
     Ok(())
 }
@@ -161,51 +160,9 @@ inventory::submit! {
         read: |w, e| w.get::<crate::vehicle::engine::train_car::BogieYaws>(e).map(|y| V::F32(y.spawned)),
         set: Some(|w, e, j| {
             let x = f32::from_json(j, w)?;
-            w.get_mut::<crate::vehicle::engine::train_car::BogieYaws>(e).ok_or("no BogieYaws")?.spawned = x;
+            w.get_mut::<crate::vehicle::engine::train_car::BogieYaws>(e).ok_or(UNMODELLED)?.spawned = x;
             Ok(())
         }),
-    }
-}
-
-/// field: RidableHorse.lastRiddenTime
-inventory::submit! {
-    crate::watch::Field {
-        path: "lastRiddenTime",
-        read: |w, e| get(w, e, HORSE, |v| v.horse.last_ridden),
-        set: Some(|w, e, j| set(w, e, j, HORSE, |v, x| v.horse.last_ridden = x)),
-    }
-}
-
-/// field: RidableHorse.throttleInput
-inventory::submit! {
-    crate::watch::Field { path: "throttleInput", read: |w, e| get(w, e, HORSE, |v| v.horse.throttle), set: Some(|w, e, j| set(w, e, j, HORSE, |v, x| v.horse.throttle = x)) }
-}
-
-/// field: RidableHorse.steerInput
-inventory::submit! {
-    crate::watch::Field { path: "steerInput", read: |w, e| get(w, e, HORSE, |v| v.horse.steer), set: Some(|w, e, j| set(w, e, j, HORSE, |v, x| v.horse.steer = x)) }
-}
-
-/// field: RidableHorse.duckInputDown
-inventory::submit! {
-    crate::watch::Field { path: "duckInputDown", read: |w, e| get(w, e, HORSE, |v| v.horse.duck_down), set: Some(|w, e, j| set(w, e, j, HORSE, |v, x| v.horse.duck_down = x)) }
-}
-
-/// field: RidableHorse.normalVariation
-inventory::submit! {
-    crate::watch::Field {
-        path: "normalVariation",
-        read: |w, e| get(w, e, HORSE, |v| v.horse.normal_variation),
-        set: Some(|w, e, j| set(w, e, j, HORSE, |v, x| v.horse.normal_variation = x)),
-    }
-}
-
-/// field: RidableHorse.avoidanceSteeringInput
-inventory::submit! {
-    crate::watch::Field {
-        path: "avoidanceSteeringInput",
-        read: |w, e| get(w, e, HORSE, |v| v.horse.avoid_steer),
-        set: Some(|w, e, j| set(w, e, j, HORSE, |v, x| v.horse.avoid_steer = x)),
     }
 }
 
@@ -216,7 +173,7 @@ inventory::submit! {
         read: |w, e| w.get::<crate::building::block_port::BlockState>(e).map(|s| V::Bool(s.force_skin_refresh)),
         set: Some(|w, e, j| {
             let x = bool::from_json(j, w)?;
-            w.get_mut::<crate::building::block_port::BlockState>(e).ok_or("no BlockState")?.force_skin_refresh = x;
+            w.get_mut::<crate::building::block_port::BlockState>(e).ok_or(UNMODELLED)?.force_skin_refresh = x;
             Ok(())
         }),
     }
