@@ -100,15 +100,21 @@ def truth_fields(truth):
 
 def registry(repo):
     """The `watch::Field` and `watch::Static` paths registered: `Field {`/`Static {` literals (a `concat!`
-    path's literals joined) and the `"path" => |…|` entries of vector/part.rs's field macros."""
+    path's literals joined), the `"path" => |…|` entries of vector/part.rs's field macros and of the brain
+    accessors' `rows!` and `*_REFS` name lists, and a `*_field!("path", …)` / `*_cache!("path", …)` call's
+    leading path."""
     fields, statics, kind, in_macro = set(), set(), None, False
     for line in git(repo, "grep", "-h", "", "--", "crates/rsf-server/src").splitlines():
         if m := re.search(r"\b(Field|Static) \{", line):
             kind = m.group(1)
-        if re.search(r"\b\w+_(fields|consts)!\s*[({]", line) and "macro_rules" not in line:
+        if re.search(r"\b(\w+_(fields|consts)|rows)!\s*[({]", line) and "macro_rules" not in line:
             in_macro = True
         out = fields if kind == "Field" or in_macro else statics
-        if m := re.search(r'path:\s*"([^"]+)"', line):
+        if m := re.search(r"\bconst \w+_REFS: \[&str; \d+\] = \[(.*)\];", line):
+            fields.update(re.findall(r'"([^"]+)"', m.group(1)))
+        elif m := re.search(r'\b\w+_(?:field|cache)!\(\s*"([^"]+)"', line):
+            fields.add(m.group(1))
+        elif m := re.search(r'path:\s*"([^"]+)"', line):
             out.add(m.group(1))
         elif m := re.search(r"path:\s*concat!\(([^)]*)\)", line):
             out.add("".join(re.findall(r'"([^"]*)"', m.group(1))))
@@ -164,6 +170,8 @@ def components(path):
 BRAIN_PARTS = {"Rust.Ai.Gen2.SenseComponent", "Rust.Ai.Gen2.RustNavMeshAgent", "NPCNetworking"}
 # Gen1 brain components: ours keeps their state in npc/brain behind `Excl` too
 GEN1_BRAIN = {"BaseAIBrain", "BaseNavigator"}
+# npc/brain/vector.rs PARTS that are plain classes the Gen1 brain holds
+GEN1_BRAIN_PLAIN = {"AIBrainSenses"}
 
 
 def derives(ty, bases, comps):
@@ -181,7 +189,7 @@ def entry(ty, static, comps):
     """Where a hand entry for a field of `ty` goes (research/emit/FIELDS.md § Entry); None: a plain class."""
     if static:
         return "watch::Static"
-    if ty in BRAIN_PARTS or ty.startswith("Rust.Ai.Gen2.") and ty in comps or derives(ty, GEN1_BRAIN, comps):
+    if ty in BRAIN_PARTS | GEN1_BRAIN_PLAIN or ty.startswith("Rust.Ai.Gen2.") and ty in comps or derives(ty, GEN1_BRAIN, comps):
         return "brain::vector"
     return "watch::Field" if ty in comps or nested_path(ty, "", comps) else None
 
