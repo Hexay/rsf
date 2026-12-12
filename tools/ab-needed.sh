@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Whether a change needs a byte A/B (tools/ab-bytes.sh), from `porttags select` (docs/net/replay/REGRESS.md § Selective gate).
-# usage: tools/ab-needed.sh [--tripwire N] <base> <head>   (run inside the checkout; PORTTAGS=<bin> overrides the porttags binary)
+# usage: tools/ab-needed.sh [--tripwire N] [--cap S <times>] <base> <head>   (run inside the checkout; PORTTAGS=<bin> overrides the porttags binary)
+# --cap S <times>: the fast gate's sample: picks ranked by tools/sample-cap.py to fit S s of wall at -j 7 with the
+# tripwire (<times>: a full regress.txt for per-entry seconds); the rest as `ab-needed: capped: <e> <score>` lines.
 # --tripwire N: N more entries select didn't pick, drawn from <head>'s sha (same head, same draw): select's tripwire.
 # A/B needed: the entries to A/B on stdout, one per line, the reasons on stderr, exit 0.
 # When select says ALL: still a targeted set (its coverage picks + at least 10 tripwire), never every entry; the
@@ -17,8 +19,9 @@ if [ "${1:-}" = --draw ]; then
   draw "$2" "$(git rev-parse "$3")"
   exit
 fi
-trip=0
+trip=0 cap= times=
 [ "${1:-}" = --tripwire ] && { trip=$2; shift 2; }
+[ "${1:-}" = --cap ] && { cap=$2 times=$3; shift 3; }
 [ $# = 2 ] || { sed -n '3p' "$0" >&2; exit 2; }
 top=$(git rev-parse --show-toplevel) || exit 2
 cd "$top" || exit 2
@@ -75,10 +78,18 @@ if [ -n "$wide" ]; then
   echo "ab-needed: the wave measures the rest; a mover you didn't declare lands as WAVE MOVED <branch>: <entries> for you to explain (MERGING.md § Declared entries)" >&2
 fi
 [ ${#need[@]} = 0 ] || printf '%s\n' "${need[@]}" | sed 's/^/ab-needed: /' >&2
-[ ${#need[@]} = 0 ] || printf '%s\n' "${need[@]}" | cut -d' ' -f1
+twire=()
 if [ "$trip" -gt 0 ]; then
   h=$(git rev-parse "$2")
-  ls data/regress/*.toml | sed 's#.*/##; s#\.toml$##' | grep -vxF -f <(printf '%s\n' "${need[@]}" | cut -d' ' -f1) |
-    draw "$trip" "$h" | tee >(sed 's/^/ab-needed: tripwire /' >&2)
+  mapfile -t twire < <(ls data/regress/*.toml | sed 's#.*/##; s#\.toml$##' |
+    grep -vxF -f <(printf '%s\n' "${need[@]}" | cut -d' ' -f1) | draw "$trip" "$h")
 fi
+if [ ${#need[@]} -gt 0 ] && [ -n "$cap" ]; then
+  echo "ab-needed: tags: $tags" >&2
+  printf '%s\n' "${need[@]}" | python3 -I tools/sample-cap.py --budget "$cap" --tags "$tags" --times "$times" \
+    --reserve "${twire[@]}" 2> >(sed 's/^/ab-needed: /' >&2) || exit 2
+elif [ ${#need[@]} -gt 0 ]; then
+  printf '%s\n' "${need[@]}" | cut -d' ' -f1
+fi
+[ ${#twire[@]} = 0 ] || { printf '%s\n' "${twire[@]}"; printf 'ab-needed: tripwire %s\n' "${twire[@]}" >&2; }
 exit 0
