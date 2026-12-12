@@ -828,7 +828,7 @@ check "fixgate: its own (wave) run defaults to clippy level 2" 0 grep -qx 'regre
 # locked.sh lock dir: a worktree's locks resolve to the main checkout's out; a private out/ is refused
 m=$d-lock
 rm -rf "${m:?}" "$m"-w? && mkdir -p "$m/tools" "$m/out" || exit 2
-cp "$wt/tools/locked.sh" "$wt/tools/lock-class.sh" "$wt/tools/disk-guard.sh" "$wt/tools/out-prune.sh" "$wt/tools/rm-out.sh" "$wt/tools/out-census.sh" "$m/tools/"
+cp "$wt/tools/locked.sh" "$wt/tools/lock-lib.sh" "$wt/tools/build-admit.sh" "$wt/tools/lock-class.sh" "$wt/tools/disk-guard.sh" "$wt/tools/out-prune.sh" "$wt/tools/rm-out.sh" "$wt/tools/out-census.sh" "$m/tools/"
 cp "$wt/tools/out-check.sh" "$wt/tools/worktree-add.sh" "$wt/tools/rustc-wrap.sh" "$m/tools/"
 git -C "$m" init -q -b master && git -C "$m" config user.email t@t && git -C "$m" config user.name t
 git -C "$m" add tools && git -C "$m" commit -q -m base
@@ -910,6 +910,20 @@ check "locked.sh thin: 2 holders hold" 0 holding thin 2
 check "locked.sh thin: a third holder waits (124)" 124 timeout 1.5 bash -c "$(declare -f th); m=$m; th true"
 release
 check "locked.sh thin: requested under heavy is refused (78)" 78 env RSF_HELD_LOCKS=heavy bash -c "$(declare -f th); m=$m; th true"
+# gate priority: a live .merge-pending mark grants agents no local build slot; the gate itself (LOCK_PRIO) still gets one
+bl() { (cd "$m" && REMOTE_SLOTS=0 LOCK_REPORT_S=3600 tools/locked.sh build true); }
+mkdir -p "$m/out/regress" && : >"$m/out/regress/.merge-pending.$$"
+check "locked.sh build: a pending gate grants an agent no slot (124)" 124 timeout 3 bash -c "$(declare -f bl); m=$m; bl"
+check "locked.sh build: ... the gate's own request gets one" 0 timeout 30 env LOCK_PRIO=1 bash -c "$(declare -f bl); m=$m; bl"
+check "locked.sh build: ... WAVE_PENDING_SLOTS=1 restores one" 0 timeout 30 env WAVE_PENDING_SLOTS=1 bash -c "$(declare -f bl); m=$m; bl"
+rm -f "$m/out/regress/.merge-pending.$$"
+# admission: new slots wait while the build queue's live waiters fill the slots
+mkdir -p "$m/out/.locks.queue/build" && for i in 1 2 3 4; do : >"$m/out/.locks.queue/build/2.$i.$$"; done
+check "build-admit: 4 waiting, 5 slots: admitted" 0 env BUILD_SLOTS=4 REMOTE_SLOTS=1 "$m/tools/build-admit.sh"
+: >"$m/out/.locks.queue/build/2.5.$$"
+check "build-admit: 5 waiting, 5 slots: full (3)" 3 env BUILD_SLOTS=4 REMOTE_SLOTS=1 "$m/tools/build-admit.sh"
+check "build-admit: ADMIT_FORCE=1 admits" 0 env ADMIT_FORCE=1 "$m/tools/build-admit.sh"
+rm -f "$m/out/.locks.queue/build"/2.*."$$"
 # HEAVY_SLOTS=3: heavy admits 2 with a thin rustc in (rustc-wrap.sh holds heavy 3 shared); the fake rustc ignores the rsf_server args
 export HEAVY_SLOTS=3
 cp "$wt/tools/rustc-wrap.sh" "$m/tools/"

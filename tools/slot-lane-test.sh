@@ -4,7 +4,7 @@
 # (needs its $wt, $d, check). ~1.5 min.
 k=$d-slots
 rm -rf "${k:?}" && mkdir -p "$k/tools" "$k/out" || exit 2
-cp "$wt"/tools/{locked.sh,out-check.sh,rustc-wrap.sh,lock-class.sh,disk-guard.sh,out-prune.sh,rm-out.sh,out-census.sh} "$k/tools/"
+cp "$wt"/tools/{locked.sh,lock-lib.sh,out-check.sh,rustc-wrap.sh,lock-class.sh,disk-guard.sh,out-prune.sh,rm-out.sh,out-census.sh} "$k/tools/"
 printf '#!/bin/sh\n[ "$1" = --probe ] && exit 0\nexec "$@"\n' >"$k/tools/remote-build.sh"
 chmod +x "$k"/tools/*.sh
 
@@ -55,7 +55,7 @@ check "detab: two det A/Bs don't overlap" 0 awk '{ t[$1] = $2 } END { exit !((t[
 check "detab: logged" 0 test "$(grep -c '^detab ' "$k/out/.locks.log")" = 2
 check "detab: requested under a held gate is refused (78)" 78 bash -c "cd '$k' && RSF_HELD_LOCKS=gate tools/locked.sh detab true"
 
-# A wave caps agents' local build slots (4 here): 1 while it builds, 3 once pending; WAVE_*_SLOTS override
+# A wave caps agents' local build slots (4 here): 1 while it builds, none once pending; WAVE_*_SLOTS override
 capped() { # capped <building|pending> [env…]: how many of 4 jobs (6 s each; waiters take a slot ~1 s apart) start in 5 s
   local m t
   sleep 60 & m=$!
@@ -73,7 +73,8 @@ capped() { # capped <building|pending> [env…]: how many of 4 jobs (6 s each; w
 }
 check "wave caps: no wave, all 4 slots" 0 test "$(capped none)" = 4
 check "wave caps: 1 agent build slot while a wave builds" 0 test "$(capped building)" = 1
-check "wave caps: 3 once it is pending" 0 test "$(capped pending)" = 3
+check "wave caps: none once it is pending (gate priority)" 0 test "$(capped pending)" = 0
+check "wave caps: WAVE_PENDING_SLOTS=3 restores the old 3" 0 test "$(capped pending WAVE_PENDING_SLOTS=3)" = 3
 check "wave caps: WAVE_BUILD_SLOTS=0 waits out the build" 0 test "$(capped building WAVE_BUILD_SLOTS=0)" = 0
 check "wave caps: WAVE_PENDING_SLOTS=1 lets 1 through" 0 test "$(capped pending WAVE_PENDING_SLOTS=1)" = 1
 
