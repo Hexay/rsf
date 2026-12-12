@@ -78,6 +78,7 @@ impl TextState {
         let reference = &mut self.material_references[index];
         reference.index = index as i32;
         reference.font = font;
+        reference.has_font = true;
         reference.reference_count = 0;
         index as i32
     }

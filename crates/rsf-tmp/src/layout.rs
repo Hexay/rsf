@@ -137,7 +137,7 @@ impl TextState {
     fn layout_setup(&mut self) -> Locals {
         self.flow.current_font_asset = self.font_asset;
         self.flow.current_material_index = 0;
-        let reference = MaterialReference { index: 0, font: self.font_asset, is_fallback_material: false, padding: self.padding, reference_count: 0 };
+        let reference = MaterialReference { index: 0, font: self.font_asset, has_font: true, is_fallback_material: false, padding: self.padding, reference_count: 0 };
         self.flow.material_reference_stack.set_default(reference);
         let face = self.fonts.assets[self.font_asset].face;
         let ortho = 1.0f32;

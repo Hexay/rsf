@@ -42,7 +42,7 @@ impl TextState {
         let mut current_material = self.font_asset as i32;
         self.flow.current_material_index = 0;
         let mut material_index_pairs: HashMap<i32, i32> = HashMap::new();
-        let reference = MaterialReference { index: 0, font: self.font_asset, padding: self.padding, ..MaterialReference::default() };
+        let reference = MaterialReference { index: 0, font: self.font_asset, has_font: true, padding: self.padding, ..MaterialReference::default() };
         self.flow.material_reference_stack.set_default(reference);
         self.material_reference_index_lookup.clear();
         self.add_material_reference(current_material, self.font_asset);

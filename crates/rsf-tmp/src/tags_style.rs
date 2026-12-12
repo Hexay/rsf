@@ -87,10 +87,9 @@ impl TextState {
         if (self.font_style_internal & bit) != bit {
             return;
         }
-        // An empty stack pops `default(MaterialReference)`: a null font.
-        let has_font = self.material_reference_stack.index != 0;
-        let font = self.material_reference_stack.pop().font;
-        if self.font_scale_multiplier < 1.0 && has_font {
+        let reference = self.material_reference_stack.pop();
+        let font = reference.font;
+        if self.font_scale_multiplier < 1.0 && reference.has_font {
             self.baseline_offset = self.baseline_offset_stack.pop();
             let face = self.fonts.assets[font].face;
             let size = if subscript { face.subscript_size } else { face.superscript_size };

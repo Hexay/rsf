@@ -92,7 +92,7 @@ impl TextState {
     fn begin_preferred_pass(&mut self, l: &mut Locals) {
         self.flow.current_font_asset = self.font_asset;
         self.flow.current_material_index = 0;
-        let reference = MaterialReference { index: 0, font: self.flow.current_font_asset, padding: self.padding, ..MaterialReference::default() };
+        let reference = MaterialReference { index: 0, font: self.flow.current_font_asset, has_font: true, padding: self.padding, ..MaterialReference::default() };
         self.flow.material_reference_stack.set_default(reference);
         l.total_character_count = self.total_character_count;
         if l.total_character_count > self.internal_character_info.len() as i32 {

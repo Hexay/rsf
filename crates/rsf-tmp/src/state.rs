@@ -18,6 +18,8 @@ use crate::types::*;
 pub struct MaterialReference {
     pub index: i32,
     pub font: usize,
+    /// False = the original's null `fontAsset` (a default reference, as a popped stack slot holds).
+    pub has_font: bool,
     pub is_fallback_material: bool,
     pub padding: f32,
     pub reference_count: i32,
