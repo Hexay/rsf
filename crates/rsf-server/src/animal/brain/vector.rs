@@ -56,7 +56,7 @@ pub fn set(world: &mut World, e: Entity, ty: &str, field: &str, v: &Value) -> Op
     if let Some(r) = fields::parts_row(ty, field) {
         return Some(super::with_parts(world, e, |_, _, p| (r.2)(p, v)).unwrap_or_else(|| Err(NO_HOST.into())));
     }
-    if let Some(r) = fields::row(fields::AGENT, field).filter(|_| ty == "RustNavMeshAgent") {
+    if let Some(r) = fields::agent_row(field).filter(|_| ty == "RustNavMeshAgent") {
         return Some(with_gen2(world, e, |_, _, mut p| agent(&mut p).and_then(|a| (r.2)(a, v))).unwrap_or_else(|| Err(NO_HOST.into())));
     }
     if let Some(r) = fields::row(fields::SENSES, field).filter(|_| ty == "SenseComponent") {
@@ -101,7 +101,7 @@ fn read_one(p: Option<&Gen2>, ty: &str, field: &str) -> Option<V> {
         ("NPCNetworking", "_agent.desiredSwimDepth.currentValue") => f(agent.map(|a| a.ext.desired_swim_depth)),
         // SenseComponent's `_agent` is a lazy cache of the same agent (`agent_cached`)
         ("SenseComponent", "_agent.desiredSwimDepth.currentValue") => f(agent.filter(|_| p.is_some_and(|p| p.senses.agent_cached)).map(|a| a.ext.desired_swim_depth)),
-        ("RustNavMeshAgent", _) => fields::row(fields::AGENT, field).map(|r| agent.map_or(V::Null, |a| (r.1)(a)))?,
+        ("RustNavMeshAgent", _) => fields::agent_row(field).map(|r| agent.map_or(V::Null, |a| (r.1)(a)))?,
         ("SenseComponent", _) => fields::row(fields::SENSES, field).map(|r| p.map_or(V::Null, |p| (r.1)(p.senses)))?,
         _ => return None,
     })

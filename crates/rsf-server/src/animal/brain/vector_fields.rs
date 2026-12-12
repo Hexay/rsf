@@ -32,6 +32,15 @@ pub fn de_id(v: &Value) -> Result<Option<u64>, String> {
 
 /// A `&[Row<T>]` from `"name" => |x| place, kind;` lines (kinds: the `@to` arms).
 macro_rules! rows {
+    // before the `$t:ty` arm: `ro` would parse as a type there
+    (ro $t:ty { $($name:literal => |$x:ident| $place:expr, $kind:ident;)* }) => {
+        &[$((
+            $name,
+            (|$x: &$t| $crate::animal::brain::vector::fields::rows!(@to $kind, $place)) as fn(&$t) -> $crate::probe::V,
+            (|_: &mut $t, _: &::serde_json::Value| Err(concat!($name, ": read-only (ours has no setter)").to_owned()))
+                as fn(&mut $t, &::serde_json::Value) -> Result<(), String>,
+        )),*]
+    };
     ($t:ty { $($name:literal => |$x:ident| $place:expr, $kind:ident;)* }) => {
         &[$((
             $name,
@@ -40,6 +49,7 @@ macro_rules! rows {
                 as fn(&mut $t, &::serde_json::Value) -> Result<(), String>,
         )),*]
     };
+    (@to ov3, $e:expr) => { $e.map_or($crate::probe::V::Null, |x| $crate::probe::V::Floats(x.to_vec())) };
     (@to bool, $e:expr) => { $crate::probe::V::Bool($e) };
     (@to f32, $e:expr) => { $crate::probe::V::F32($e) };
     (@to i32, $e:expr) => { $crate::probe::V::Int(i64::from($e)) };
@@ -92,6 +102,31 @@ pub const AGENT: &[Row<Agent>] = rows!(Agent {
     "hasPendingTransform" => |a| a.ext.has_pending_transform, bool;
 });
 
+/// `RustNavMeshAgent`'s private fields, read through rsf-ai's `Agent::view`.
+pub const AGENT_VIEW: &[Row<Agent>] = rows!(ro Agent {
+    "previousPositionNS.Value" => |a| a.view().prev, v3;
+    "_acceleration.currentValue" => |a| a.view().acceleration, f32;
+    "deceleration.currentValue" => |a| a.view().deceleration, f32;
+    "_autoBraking" => |a| a.view().auto_braking, bool;
+    "remainingCornerTailDistance" => |a| a.view().tail, f32;
+    "lastCornerIsEnd" => |a| a.view().last_is_end, bool;
+    "cornersDirty" => |a| a.view().dirty, bool;
+    "lastCornerPullPositionNS.Value" => |a| a.view().last_pull, v3;
+    "lastCornerPullTime" => |a| a.view().last_pull_time, f32;
+    "lastSeenTileVersion" => |a| a.view().seen_tiles, i32;
+    "anchorCheckedTileDataVersion" => |a| a.view().anchor_data, i32;
+    "lastCheckedFlagStamp" => |a| a.view().stamp, i32;
+    "lastCheckedNpcDoors" => |a| a.view().last_npc_doors, bool;
+    "hasPendingOptimize" => |a| a.view().pending_optimize.is_some(), bool;
+    "pendingOptimizeTargetNS.Value" => |a| a.view().pending_optimize, ov3;
+    "_stoppingDistanceOverride" => |a| a.view().stopping_override, f32;
+    "lastFullPlanTime" => |a| a.view().last_full_plan, f32;
+    "currentDeviation" => |a| a.view().deviation, f32;
+    "hasCachedSteeringForward" => |a| a.view().cached_forward.is_some(), bool;
+    "cachedSteeringForwardNS.Value" => |a| a.view().cached_forward, ov3;
+    "_isStopped" => |a| a.view().stopped, bool;
+});
+
 /// `SenseComponent`'s fields on `Senses` (any Gen2 host).
 pub const SENSES: &[Row<Senses>] = rows!(Senses {
     "lastTimeSwitchedTargetToFocusAggressor" => |s| s.last_switch_to_aggressor, of64;
@@ -139,6 +174,10 @@ pub const LIVESTOCK: &[Row<rsf_ai::livestock::Livestock>] = rows!(rsf_ai::livest
 
 pub fn row<T>(rows: &'static [Row<T>], field: &str) -> Option<&'static Row<T>> {
     rows.iter().find(|r| r.0 == field)
+}
+
+pub fn agent_row(field: &str) -> Option<&'static Row<Agent>> {
+    row(AGENT, field).or_else(|| row(AGENT_VIEW, field))
 }
 
 /// The `Parts` table holding `ty.field`, if any.
