@@ -1,5 +1,6 @@
 # replay — merging and attribution
 How main's waves judge a pushed branch. Fix agents need § Declared entries and § Bisect only.
+v2 replaces waves with one push at a time once main switches over: FASTGATE.md.
 
 ## Merging (`tools/merge-regress.py`, `tools/merge-wave.sh`)
 

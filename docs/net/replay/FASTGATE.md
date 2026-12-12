@@ -1,0 +1,40 @@
+# Fast gate: one push → master
+
+v2's merge path (user, 2026-12-12; research/porting-workflow-v2.md § Lines → gate). Every pushed branch is gated alone
+and lands on master by itself when it passes. No batching, no agent A/B. The nightly (NIGHTLY.md) replays everything.
+
+## Steps (`tools/fastgate.sh [--dry] <branch> [<sha>]`)
+Under `out/coord/.wave.lock` (so never beside a merge wave), in the main checkout on a detached HEAD:
+1. origin/master, merge the queued sha (`--no-ff`); a conflict fails it.
+2. Trailer check (`prepush.sh --trailers`).
+3. Docs-only diff (`tools/docs-only.sh`): straight to step 8.
+4. `tools/prepush.sh`: clippy, build and unit/vector tests over the touched packages. This takes seconds when the
+   branch's own prepush passed the same tree (`out/prepush-pass/<key>`), which is the case whenever the branch
+   merged the current master before it shipped.
+5. Replay build (`-p replay`, local, LOCK_PRIO) and the det child.
+6. Wire-replay sample: `tools/ab-needed.sh --tripwire 10 <base> HEAD` (porttags select's picks plus 10 tripwire
+   entries; the targeted set plus tripwire when select says ALL; 5 tripwire when nothing is covered). It runs as
+   `regress run --update`, with one quiet rerun of timeouts, and the branch's `Regress-Accept` trailers are applied.
+7. `tools/wave-judge.sh` (WIRE-JUDGE.md): quarantined, internal and base-fails-too entries are tracked items. Anything
+   wire-visible fails the push.
+8. Ratchet commit (data/regress, data/tracked), `tools/bin-archive.sh` (for bisects), push `HEAD:master` and
+   `HEAD:ballista` (as merge-batch), then delete the branch unless it was pushed again meanwhile.
+
+Gate priority: `.merge-building.<pid>` during 4-5 and `.merge-pending.<pid>` during 6-7 (LOCKS.md § Gate priority).
+Last line, also appended to `out/fastgate/log`: `FASTGATE PASS|FAIL|DRY <branch> <sha> [<s>s] <detail>`.
+A `FAIL … infra: …` is the gate's own trouble (fetch, dirty checkout, archive).
+
+## Queue (`tools/fastgate-queue.sh`)
+- `enable` / `disable`: main's switch (`out/fastgate/enabled`). While enabled, `tools/ship.sh` queues every push it
+  makes (`add <branch>`). A branch already queued keeps its place at the new sha, so a re-push needs no rename.
+- `start` / `stop` / `status` / `once` / `ls` / `rm`. The daemon runs a copy from `out/fastgate/bin/` and gates the
+  queue's head, one at a time. A PASS or FAIL dequeues that sha. A push that came in during its gate runs next.
+  An infra failure disables the gate and keeps the push queued. A push refused because master moved stays queued.
+- Events: `out/fastgate/events.log` (QUEUED START PASS FAIL REQUEUED DISABLE …; NIGHTLY lines too).
+
+## Switching over from wave-daemon (main)
+1. `tools/wave-daemon.sh stop`, and wait for STOPPED.
+2. `tools/fastgate-queue.sh enable "v2"`, then `tools/fastgate-queue.sh start`.
+3. Re-add the wave queue's pins: `tools/wave-daemon.sh ls | while read b s; do tools/fastgate-queue.sh add "$b"; done`.
+Back: `tools/fastgate-queue.sh stop`, `disable`, then `tools/wave-daemon.sh start`. merge-batch's `--install` waves
+stay main's solo waves under the same wave lock.

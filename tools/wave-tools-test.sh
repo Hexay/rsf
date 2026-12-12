@@ -1012,6 +1012,7 @@ for t in out-guard remote-build lock-order gate-class trailers slot-lane det-bui
 . "$wt/tools/gate-class-test.sh"
 . "$wt/tools/trailers-test.sh"
 . "$wt/tools/ship-test.sh"
+. "$wt/tools/fastgate-test.sh"
 . "$wt/tools/slot-lane-test.sh"
 . "$wt/tools/det-build-test.sh"
 . "$wt/tools/det-repin-test.sh"

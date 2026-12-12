@@ -12,6 +12,7 @@
 # --vector: a fn-local change proven by vectors, no A/B (docs/net/VECTOR-LINE.md): `porttags fnlocal` must accept the
 # diff, then tools/vector-check.sh runs every vector test and each changed port fn must pass its vectors.
 # A branch queued at an older sha may be re-shipped under its name; only a branch inside the running wave waits.
+# While out/fastgate/enabled exists, the push queues itself for the fast gate (docs/net/replay/FASTGATE.md).
 # SHIP-STOP where judgement is needed: a merge conflict, a --det A/B with no result or an ERROR, a failed build or prepush.
 set -uo pipefail
 dry= det= vec=
@@ -132,4 +133,8 @@ fi
 git fetch -q origin
 git merge-tree --write-tree origin/master HEAD >/dev/null 2>&1 || end SHIP-STOP "conflicts with the new origin/master: ship again"
 git push -q origin "$br" 2>"$log/push.txt" || end SHIP-STOP "push failed ($log/push.txt)"
+# v2: while main has the fast gate enabled, every push queues itself (docs/net/replay/FASTGATE.md)
+if [ -s out/fastgate/enabled ]; then
+  if tools/fastgate-queue.sh add "$br" >"$log/fastgate.txt" 2>&1; then requeue="; fast gate queued"; else requeue="; fast gate add failed ($log/fastgate.txt)"; fi
+fi
 end SHIP "pushed${trailer:+; $trailer$note}${vec:+$note}$requeue"
