@@ -13,7 +13,7 @@ macro_rules! comp_fields {
                 read: |w, e| w.get::<$comp>(e).map(|$c| $crate::probe::V::from($place)),
                 set: Some(|w, e, v| {
                     let x = <$t as $crate::vector::FromValue>::from_value(v).ok_or_else(|| format!("can't decode {v}"))?;
-                    let mut c = w.get_mut::<$comp>(e).ok_or(concat!("no ", stringify!($comp)))?;
+                    let mut c = w.get_mut::<$comp>(e).ok_or($crate::vector::fields::UNMODELLED)?;
                     let $c = &mut *c;
                     $place = x;
                     Ok(())

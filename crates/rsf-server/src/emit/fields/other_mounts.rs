@@ -6,6 +6,7 @@ use bevy_ecs::prelude::{Entity, World};
 use rsf_vehicle::horse::Horse;
 
 use crate::probe::V;
+use crate::vector::fields::UNMODELLED;
 use crate::vector::{FromValue, Json};
 use crate::vehicle::engine::Engine;
 
@@ -14,9 +15,10 @@ fn horse(w: &World, e: Entity) -> Option<&Horse> {
 }
 
 fn set_horse<T: FromValue>(w: &mut World, e: Entity, v: &Json, put: fn(&mut Horse, T)) -> Result<(), String> {
-    horse(w, e).ok_or("not a horse")?;
+    // a horse ours runs without the vehicle model (no Engine) doesn't model these
+    horse(w, e).ok_or(UNMODELLED)?;
     let x = T::from_value(v).ok_or_else(|| format!("can't decode {v}"))?;
-    put(&mut w.get_mut::<Engine>(e).ok_or("no Engine")?.0.horse, x);
+    put(&mut w.get_mut::<Engine>(e).ok_or(UNMODELLED)?.0.horse, x);
     Ok(())
 }
 
@@ -53,7 +55,9 @@ macro_rules! horse_fields {
 /// field: RidableHorse.nextStandTime
 /// field: RidableHorse.wasSleeping
 /// field: RidableHorse.nextCollisionDamageTime
+/// field: RidableHorse.lastRiddenTime
 horse_fields! {
+    "lastRiddenTime": f32 => |h| h.last_ridden;
     "throttleInput": f32 => |h| h.throttle;
     "steerInput": f32 => |h| h.steer;
     "steerInputDownTime": f32 => |h| h.steer_down;

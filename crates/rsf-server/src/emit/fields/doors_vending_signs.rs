@@ -10,6 +10,7 @@ use crate::deployable::display::vending::Vending;
 use crate::deployable::signs::state;
 use crate::probe::{V, inventory};
 use crate::vector::Json;
+use crate::vector::fields::UNMODELLED;
 
 fn bool_of(v: &Json) -> Result<bool, String> {
     v.as_bool().ok_or_else(|| format!("not a bool: {v}"))
@@ -30,7 +31,7 @@ fn door(w: &World, e: Entity, f: fn(&DoorState) -> V) -> Option<V> {
 
 fn set_door(w: &mut World, e: Entity, v: &Json, put: fn(&mut DoorState, bool)) -> Result<(), String> {
     let x = bool_of(v)?;
-    put(&mut *w.get_mut::<DoorState>(e).ok_or("no DoorState")?, x);
+    put(&mut *w.get_mut::<DoorState>(e).ok_or(UNMODELLED)?, x);
     Ok(())
 }
 
@@ -57,7 +58,7 @@ fn machine(w: &World, e: Entity, f: fn(&Machine) -> V) -> Option<V> {
 }
 
 fn set_machine(w: &mut World, e: Entity, f: impl FnOnce(&mut Machine)) -> Result<(), String> {
-    f(&mut w.get_mut::<Vending>(e).ok_or("not a vending machine")?.m);
+    f(&mut w.get_mut::<Vending>(e).ok_or(UNMODELLED)?.m);
     Ok(())
 }
 
@@ -70,7 +71,7 @@ inventory::submit! {
         read: |w, e| w.get::<Vending>(e).map(|_| V::Bool(crate::base::flags::has(w, e, crate::base::flags::RESERVED3))),
         set: Some(|w, e, v| {
             bool_of(v)?;
-            w.get::<Vending>(e).map(|_| ()).ok_or_else(|| "not a vending machine".to_owned())
+            w.get::<Vending>(e).map(|_| ()).ok_or_else(|| UNMODELLED.to_owned())
         }),
     }
 }
@@ -99,7 +100,7 @@ fn sign(w: &World, e: Entity, classes: &[Class]) -> Option<Sign> {
 }
 
 fn set_sign(w: &mut World, e: Entity, f: impl FnOnce(&mut Sign)) -> Result<(), String> {
-    state::edit(w, e, |_, s| f(s)).then_some(()).ok_or_else(|| "not a sign".to_owned())
+    state::edit(w, e, |_, s| f(s)).then_some(()).ok_or_else(|| UNMODELLED.to_owned())
 }
 
 const EASEL: &[Class] = &[Class::Signage, Class::PhotoFrame];

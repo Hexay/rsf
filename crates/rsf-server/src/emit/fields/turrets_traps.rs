@@ -9,6 +9,7 @@ use crate::building::block_port::BlockState;
 use crate::deployable::turrets::GunTrapState;
 use crate::deployable::turrets::flame::FlameState;
 use crate::probe::{V, inventory};
+use crate::vector::fields::UNMODELLED;
 use crate::vector::{FromValue, Json};
 
 fn decode<T: FromValue>(v: &Json) -> Result<T, String> {
@@ -21,7 +22,7 @@ fn flame(w: &World, e: Entity, f: fn(&FlameState) -> V) -> Option<V> {
 
 fn set_flame<T: FromValue>(w: &mut World, e: Entity, v: &Json, put: fn(&mut FlameState, T)) -> Result<(), String> {
     let x = decode(v)?;
-    put(&mut *w.get_mut::<FlameState>(e).ok_or("no FlameState")?, x);
+    put(&mut *w.get_mut::<FlameState>(e).ok_or(UNMODELLED)?, x);
     Ok(())
 }
 
@@ -77,7 +78,7 @@ fn gun_trap(w: &World, e: Entity) -> Option<GunTrapState> {
 }
 
 fn set_gun_trap<T: FromValue>(w: &mut World, e: Entity, v: &Json, put: fn(&mut GunTrapState, T)) -> Result<(), String> {
-    let mut s = gun_trap(w, e).ok_or("not a GunTrap")?;
+    let mut s = gun_trap(w, e).ok_or(UNMODELLED)?;
     put(&mut s, decode(v)?);
     w.entity_mut(e).insert(s);
     Ok(())
@@ -128,7 +129,7 @@ inventory::submit! {
         },
         set: Some(|w, e, v| {
             let x: i32 = decode(v)?;
-            turret_node(w, e, |t| t.power_order = x).ok_or_else(|| "no AutoTurret io node".to_owned())
+            turret_node(w, e, |t| t.power_order = x).ok_or_else(|| UNMODELLED.to_owned())
         }),
     }
 }
@@ -141,7 +142,7 @@ inventory::submit! {
         read: |w, e| w.get::<Brain>(e).filter(|b| !b.player).map(|b| V::from(crate::clocks::sentry::geom::gun_or(b.gun_ws, b.aim_dir))),
         set: Some(|w, e, v| {
             let q: Quat = decode(v)?;
-            let mut b = w.get_mut::<Brain>(e).filter(|b| !b.player).ok_or("not a sentry Brain")?;
+            let mut b = w.get_mut::<Brain>(e).filter(|b| !b.player).ok_or(UNMODELLED)?;
             b.gun_ws = Some(q);
             Ok(())
         }),
@@ -190,7 +191,7 @@ inventory::submit! {
         read: |w, e| w.get::<BlockState>(e).map(|s| V::from(s.wallpaper_id)),
         set: Some(|w, e, v| {
             let x: u64 = decode(v)?;
-            w.get_mut::<BlockState>(e).ok_or("no BlockState")?.wallpaper_id = x;
+            w.get_mut::<BlockState>(e).ok_or(UNMODELLED)?.wallpaper_id = x;
             Ok(())
         }),
     }
@@ -203,7 +204,7 @@ inventory::submit! {
         read: |w, e| w.get::<BlockState>(e).map(|s| V::from(s.wallpaper_id2)),
         set: Some(|w, e, v| {
             let x: u64 = decode(v)?;
-            w.get_mut::<BlockState>(e).ok_or("no BlockState")?.wallpaper_id2 = x;
+            w.get_mut::<BlockState>(e).ok_or(UNMODELLED)?.wallpaper_id2 = x;
             Ok(())
         }),
     }

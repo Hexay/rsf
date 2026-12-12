@@ -12,6 +12,7 @@ use crate::events::bradley::spawner::LaunchSpawned;
 use crate::probe::V;
 use crate::spawn_group::boat::BoatAi;
 use crate::spawn_group::boat_ai::Brain as BoatBrain;
+use crate::vector::fields::UNMODELLED;
 use crate::vector::{FromValue, Json};
 
 /// field: BradleyAPC.brake
@@ -78,7 +79,7 @@ crate::probe::inventory::submit! {
         path: "RoadSpawned",
         read: |w, e| w.get::<Bradley>(e).map(|_| V::Bool(w.get::<LaunchSpawned>(e).is_none())),
         set: Some(|w, e, v| {
-            w.get::<Bradley>(e).ok_or("no Bradley")?;
+            w.get::<Bradley>(e).ok_or(UNMODELLED)?;
             match v.as_bool().ok_or_else(|| format!("not a bool: {v}"))? {
                 true => w.entity_mut(e).remove::<LaunchSpawned>(),
                 false => w.entity_mut(e).insert(LaunchSpawned),
@@ -94,9 +95,9 @@ fn boat_brain(w: &World, ai: Entity) -> Option<&BoatBrain> {
 }
 
 fn set_boat_brain<T: FromValue>(w: &mut World, ai: Entity, v: &Json, put: fn(&mut BoatBrain, T)) -> Result<(), String> {
-    let boat = w.get::<BoatAi>(ai).ok_or("not a BoatAI")?.boat;
+    let boat = w.get::<BoatAi>(ai).ok_or(UNMODELLED)?.boat;
     let x = T::from_value(v).ok_or_else(|| format!("can't decode {v}"))?;
-    put(&mut *w.get_mut::<BoatBrain>(boat).ok_or("BoatAI not set up")?, x);
+    put(&mut *w.get_mut::<BoatBrain>(boat).ok_or(UNMODELLED)?, x);
     Ok(())
 }
 
@@ -133,8 +134,8 @@ crate::probe::inventory::submit! {
         read: |w, e| boat_brain(w, e).map(|b| b.driver.map_or(V::Null, |d| V::ent(w, d))),
         set: Some(|w, e, v| {
             let d = crate::vector::net_entity(w, v)?;
-            let boat = w.get::<BoatAi>(e).ok_or("not a BoatAI")?.boat;
-            w.get_mut::<BoatBrain>(boat).ok_or("BoatAI not set up")?.driver = d;
+            let boat = w.get::<BoatAi>(e).ok_or(UNMODELLED)?.boat;
+            w.get_mut::<BoatBrain>(boat).ok_or(UNMODELLED)?.driver = d;
             Ok(())
         }),
     }
