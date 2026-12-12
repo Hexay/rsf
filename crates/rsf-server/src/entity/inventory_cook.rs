@@ -10,17 +10,18 @@ use crate::item::moves::{MoveOpts, Moving};
 use crate::truth::ItemDefinitions;
 use crate::truth::base_items::Cookable;
 
-/// port: PlayerInventory.UpdateContainer (temperature, `OnCycle`) for main, belt and wear.
+/// port: PlayerInventory.UpdateContainer (temperature, `OnCycle`) for the container of `type` (0 main, 1 belt, 2 wear).
 #[crate::probe::hit]
-pub fn update(world: &mut World, player: Entity, delta: f32, temperature: f32) {
-    for ty in 0..3 {
-        let Some(mut inv) = world.get_mut::<PlayerInventory>(player) else {
-            return;
-        };
-        inv.containers.0[ty].temperature = temperature;
-        if delta > 0.0 {
-            on_cycle(world, player, ty, delta);
-        }
+pub fn update(world: &mut World, player: Entity, r#type: i32, delta: f32, temperature: f32) {
+    let Some(ty) = usize::try_from(r#type).ok().filter(|&t| t < 3) else {
+        return;
+    };
+    let Some(mut inv) = world.get_mut::<PlayerInventory>(player) else {
+        return;
+    };
+    inv.containers.0[ty].temperature = temperature;
+    if delta > 0.0 {
+        on_cycle(world, player, ty, delta);
     }
 }
 

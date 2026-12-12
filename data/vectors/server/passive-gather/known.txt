@@ -62,11 +62,8 @@ OvergrazedArea.MarkOvergrazed r2#932596 # passive capture 2026-11-25, untriaged:
 OvergrazedArea.MarkOvergrazed r2#94954 # passive capture 2026-11-25, untriaged: ret: vanilla 29004 ours 1031
 PlayerInventory.Strip r2#48469 # passive capture 2026-11-25, untriaged: BasePlayer#28996 basePlayer.playerFlags: vanilla 262428 ours 28
 PlayerInventory.Strip r2#5493 # passive capture 2026-11-25, untriaged: call 0: vanilla ItemManager.DoRemoves ours none
-PlayerInventory.UpdateContainer r2#258703 # bench player isn't Connected (PlayerFlags 256): the capture's bot was
-PlayerInventory.UpdateContainer r2#258721 # bench player isn't Connected (PlayerFlags 256): the capture's bot was
-PlayerInventory.UpdateContainer r2#331888 # container temperature: ours computes it, the capture holds the default (untriaged)
-PlayerInventory.UpdateContainer r2#331890 # container temperature: ours computes it, the capture holds the default (untriaged)
-PlayerInventory.UpdateContainer r2#393334 # container temperature: ours computes it, the capture holds the default (untriaged)
+PlayerInventory.UpdateContainer r2#331888 # callee ItemContainer.OnCycle: ours records the player as ent (#[hit] takes the first Entity param), vanilla none (ItemContainer isn't networkable)
+PlayerInventory.UpdateContainer r2#331890 # as r2#331888
 PlayerMetabolism.Save r2#5620 # Save chain: vanilla records the override's base.Save callee, ours' save parts run flat (entity::save::save)
 PlayerMetabolism.Save r2#6947 # passive capture 2026-11-25, untriaged: call 0: vanilla none ours PlayerMetabolism.Reset
 RelationshipManager.SendRelationships r2#121075 # passive capture 2026-11-25, untriaged: RelationshipManager#15236 relationshipManager.relationships[0].relations[0].timeSinceSeen:
