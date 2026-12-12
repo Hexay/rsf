@@ -80,6 +80,13 @@ mkdir -p "$stage/out/regress" "$stage/old" || end REPIN-STOP "mkdir $stage"
   end REPIN-STOP "det child build failed ($stage/build.txt)"
 say built
 
+# fills first (docs/net/replay/FILLCHECK.md § Every capture): only the binary and the captures, so a fill regression stops in minutes
+fcargs=
+for f in "${physics[@]}"; do [ -f "${f%.*}.bin" ] && fcargs="$fcargs +rsf.colliders ${f%.*}.bin"; done
+(cd "$wt" && REPLAY=$wt/target/sim/replay FILLCHECK_ARGS=$fcargs tools/fillcheck-all.sh) >"$wt/repin-fillcheck.txt" 2>&1 ||
+  end REPIN-STOP "fillcheck: $(grep -v ' 0 outcome-changing' "$wt/repin-fillcheck.txt" | head -n 3 | tr '\n' ' ')($wt/repin-fillcheck.txt)"
+say "fillcheck: $(grep -c ' 0 outcome-changing' "$wt/repin-fillcheck.txt") captures clean"
+
 # the stage: data/tools from the branch, out/* shared but regress (and physics when files are listed)
 ln -s "$wt/data" "$stage/data" && ln -s "$wt/tools" "$stage/tools"
 sidecar=

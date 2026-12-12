@@ -1,0 +1,5 @@
+# Vanilla fill captures (tools/tap FillTap) that tools/fillcheck-all.sh checks: <name> <det entry> <capture dir> [server args]
+# A capture replays its entry's det-input.bin; its det-rand.jsonl equals the entry's through the captured frames.
+livestock out/regress/det-ai-livestock out/det/scen/fillcap-livestock
+q-presence out/regress/det-q-presence out/det/scen/fillcap-q-presence
+gather-nodes out/regress/det-gather-nodes out/det/scen/fillcap-gather-nodes
