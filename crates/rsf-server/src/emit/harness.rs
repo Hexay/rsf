@@ -6,7 +6,7 @@ use std::collections::HashSet;
 
 use bevy_ecs::prelude::{Entity, World};
 
-use super::bind::{EcsCx, H};
+use super::bind::{open_record, EcsCx, H};
 use super::emitted::*;
 use crate::probe::{RecArg as _, RecEnt as _, SkipArg as _, V};
 use crate::vector::{Json, Vector};
@@ -54,21 +54,6 @@ impl Ret for H {
         };
         (&crate::probe::Arg(&e)).probe_arg().or_else(|| (&crate::probe::EntOf(&e)).probe_ent())
     }
-}
-
-/// The `+rsf.trace` record `#[port(this = …)]` opens for `tag`, so the emitted body's callees
-/// nest under it as the hand port's do (`rsf_vectors::check::Trace`).
-pub(super) fn open_record(world: &World, tag: &'static str, this: H) -> Option<crate::probe::Call> {
-    let e = match this {
-        H::Ent(e) | H::Part(e, _) => Some(e),
-        _ => None,
-    };
-    crate::probe::open(tag, true, e.is_none(), || None, |s| {
-        if let Some(e) = e {
-            s.ent = crate::probe::ent(world, e);
-            s.user = crate::probe::user(world, e);
-        }
-    })
 }
 
 /// A decoded argument as the emitted fn takes it (`table.rs` kinds, `rsre emit`'s `Rt`); a value
