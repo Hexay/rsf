@@ -27,7 +27,14 @@ for in in "$queue" "$prio"; do
 done
 mkdir -p "$out" "$out/parts" || exit 1
 rm -f "$out"/parts/* "$out"/plan.tsv
-grep -rhoP '^fn = "\K[^"]+' data/vector-probes --include='*.toml' --exclude='auto-*.toml' | sort -u > "$out/probed.txt"
+# probed: hand tomls, plus the auto files of groups this run keeps (a fn stays in its first group's file)
+{ grep -rhoP '^fn = "\K[^"]+' data/vector-probes --include='*.toml' --exclude='auto-*.toml'
+  for f in "$dest"/auto-*.toml; do
+    [ -e "$f" ] || continue
+    g=$(basename "$f" .toml); g=${g#auto-}; g=${g%-*}
+    { [ -z "$only" ] || [[ ",$only," == *",$g,"* ]]; } || grep -hoP '^fn = "\K[^"]+' "$f"
+  done
+} | sort -u > "$out/probed.txt"
 # plan.tsv: fn, file group; queue.tsv's columns by its header (group, bucket, census_calls, tag)
 { [ "$prio" = none ] || awk -F'\t' '$3 == "ready" || $3 == "near" { print $2 "\temit-" $3 }' "$prio"
   awk -F'\t' -v h="${HOT:-2000000}" 'NR == 1 { for (i = 1; i <= NF; i++) c[$i] = i; next }
@@ -50,7 +57,7 @@ if [ -s "$out/packet-failed.txt" ]; then
   awk -F'\t' -v OFS='\t' 'NR == FNR { ok[$1] = 1; next } FILENAME ~ /map$/ { if (ok[$2]) to[$1] = $2; next }
     ($1 in to) { $1 = to[$1] } { print $1, $2 }' "$out/nested.txt" "$out/nested.map" "$out/plan.tsv" > "$out/plan.fixed"
   mv "$out/plan.fixed" "$out/plan.tsv"
-  cut -f1 "$out/plan.tsv" | grep -vxF -f "$out/packet-failed.txt" > "$out/fns.txt"
+  cut -f1 "$out/plan.tsv" | grep -vxF -f "$out/packet-failed.txt" | grep -vxF -f "$out/state-machines.txt" > "$out/fns.txt"
 fi
 awk -F'\t' -v o="$out/parts" 'NR == FNR { keep[$1] = 1; next } keep[$1] && !seen[$1]++ { print $1 > (o "/" $2 ".all") }' "$out/fns.txt" "$out/plan.tsv"
 gen() {
@@ -62,7 +69,7 @@ gen() {
 fail=0 files=0
 for all in "$out"/parts/*.all; do
   g=$(basename "$all" .all)
-  rm -f "$dest/auto-$g"-*.toml
+  rm -f "$dest/auto-$g"-[0-9]*.toml
   sort "$all" > "$out/parts/$g.sorted"
   split -d -a 2 -l "${CHUNK:-250}" "$out/parts/$g.sorted" "$out/parts/$g.c" || exit 1
   for c in "$out/parts/$g".c??; do
