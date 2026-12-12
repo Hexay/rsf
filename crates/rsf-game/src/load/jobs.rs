@@ -20,6 +20,8 @@ pub struct MeshJob {
     pub section: SectionId,
     pub path_id: i64,
     pub handles: Vec<Handle<Mesh>>,
+    /// Drawn by a SkinnedMeshRenderer: convert with joint attributes.
+    pub skinned: bool,
 }
 
 pub struct TextureJob {
@@ -74,7 +76,7 @@ pub fn run_mesh(db: AssetDb, job: MeshJob) -> Loaded {
         let at = located(db, job.section, job.path_id)?;
         let m: typed::Mesh = db.res.typed(at).map_err(io::Error::other)?;
         let bytes = m.vertex_bytes(db.res.bundle(at.section))?;
-        mesh::to_bevy(&m, &bytes)
+        mesh::to_bevy(&m, &bytes, job.skinned)
     };
     match convert() {
         Ok(meshes) => Loaded::Mesh {

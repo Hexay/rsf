@@ -20,6 +20,29 @@ impl Aabb {
     }
 }
 
+/// Mecanim's `xform`: translation, rotation (x, y, z, w), scale.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Xform {
+    pub t: [f32; 3],
+    pub q: [f32; 4],
+    pub s: [f32; 3],
+}
+
+impl Xform {
+    pub(crate) fn read(c: &mut Cursor<'_>) -> io::Result<Self> {
+        Ok(Self {
+            t: c.floats()?,
+            q: c.floats()?,
+            s: c.floats()?,
+        })
+    }
+}
+
+/// `m_TOS`: CRC32 of a transform path (relative to the Animator) or parameter name -> the name.
+pub(crate) fn read_tos<'a>(c: &mut Cursor<'a>) -> io::Result<Vec<(u32, Cow<'a, str>)>> {
+    c.vec(8, |c| Ok((c.u32()?, c.string()?)))
+}
+
 /// `m_StreamData`: where the bulk bytes live when they aren't inline.
 #[derive(Debug, Clone, PartialEq)]
 pub struct StreamInfo<'a> {

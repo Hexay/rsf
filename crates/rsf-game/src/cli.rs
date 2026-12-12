@@ -39,6 +39,9 @@ pub struct Args {
     pub everything: bool,
     /// Don't spawn the prefabs components nest (TreeEntity models, ...).
     pub no_nested: bool,
+    pub no_anim: bool,
+    /// `--anim-script` text (`anim::demo`).
+    pub anim_script: Option<String>,
     pub vertex_colors: bool,
     /// Hashed flat tints instead of textures.
     pub placeholder: bool,
@@ -113,6 +116,8 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
         material_report: false,
         everything: false,
         no_nested: false,
+        no_anim: false,
+        anim_script: None,
         vertex_colors: false,
         placeholder: false,
         screenshot: None,
@@ -161,6 +166,8 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
             "--material-report" => out.material_report = true,
             "--all" => out.everything = true,
             "--no-nested" => out.no_nested = true,
+            "--no-anim" => out.no_anim = true,
+            "--anim-script" => out.anim_script = Some(value()?),
             "--vertex-colors" => out.vertex_colors = true,
             "--placeholder" => out.placeholder = true,
             "--screenshot" => out.screenshot = Some(PathBuf::from(value()?)),
@@ -268,14 +275,7 @@ mod tests {
         assert!(eye[0] == 10.0 && eye[1].is_nan() && eye[2] == -20.0);
         assert_eq!(a.view.look, Some([1.0, 2.0, 3.0]));
         assert!(args(&["--eye", "1"]).is_err());
-        let a = args(&[
-            "--connect",
-            "127.0.0.1:1",
-            "--colliders",
-            "none",
-            "--autopilot",
-            "s.txt",
-        ])?;
+        let a = args(&["--connect", "127.0.0.1:1", "--colliders", "none", "--autopilot", "s.txt"])?;
         assert!(a.colliders.is_none() && a.autopilot.is_some());
         assert!(args(&[])?.colliders.is_some());
         let a = args(&["--fidelity", "s.toml", "--perturb", "fov=2"])?;

@@ -309,4 +309,7 @@ writes its number to `<shot-dir>/watch.txt`; `tools/fidelity/loop.sh --watch` dr
   billboards' runtime rotation, LOD cross-fades: not read.
 - `ConditionalModel` (building-block variants), `RandomStaticPrefab` (needs the world seed):
   not spawned.
-- SkinnedMeshRenderer, particles, lights, decals: not drawn.
+- Particles, lights, decals: not drawn. SkinnedMeshRenderers draw GPU-skinned; Animators run
+  their controller (state machine, blend trees, cross-fades), animals driven by their network
+  motion and montage RPCs (`--no-anim`: bind pose; `--anim-script`: offline driver demo);
+  docs/client/ANIMATION.md.

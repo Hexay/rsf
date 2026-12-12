@@ -123,6 +123,7 @@ pub struct MeshRenderer {
     pub sorting_layer: i16,
     pub sorting_order: i16,
     pub mask_interaction: i32,
+    /// Null on a SkinnedMeshRenderer, whose tree has neither stream.
     pub additional_vertex_streams: AssetRef,
     pub enlighten_vertex_stream: AssetRef,
 }
@@ -133,6 +134,20 @@ impl<'a> Decode<'a> for MeshRenderer {
     const HASHES: &'static [u64] = &[0x3134_01c2_0c4c_cf7d];
 
     fn decode(c: &mut Cursor<'a>) -> io::Result<Self> {
+        let mut r = Self::read_common(c)?;
+        r.additional_vertex_streams = c.pptr()?;
+        r.enlighten_vertex_stream = c.pptr()?;
+        Ok(r)
+    }
+}
+
+impl MeshRenderer {
+    /// The `Renderer` fields every renderer class starts with, through `m_MaskInteraction`.
+    pub(crate) fn read_common(c: &mut Cursor<'_>) -> io::Result<Self> {
+        let null = AssetRef {
+            file_id: 0,
+            path_id: 0,
+        };
         let game_object = c.pptr()?;
         let enabled = c.bool()?;
         let mut flags = [0u8; 12];
@@ -176,8 +191,8 @@ impl<'a> Decode<'a> for MeshRenderer {
             sorting_layer: c.i16()?,
             sorting_order: c.i16()?,
             mask_interaction: c.i32()?,
-            additional_vertex_streams: c.pptr()?,
-            enlighten_vertex_stream: c.pptr()?,
+            additional_vertex_streams: null,
+            enlighten_vertex_stream: null,
         })
     }
 }

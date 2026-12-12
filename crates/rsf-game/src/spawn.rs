@@ -3,6 +3,7 @@
 //! arrived, its nodes are spawned under that entity (one entity per GameObject, one child per
 //! submesh), with LOD components and further pending nested prefabs.
 
+use crate::anim::spawn::SkinSpawner;
 use crate::biome_switch::BiomeChoice;
 use crate::load::LoaderLink;
 use crate::load::receive::PrefabDefs;
@@ -30,6 +31,8 @@ pub struct SpawnOptions {
     pub lods: bool,
     /// Spawn nested prefabs (off with `--no-nested`).
     pub nested: bool,
+    /// Play Animators' clips (off with `--no-anim`: skins stay in bind pose).
+    pub animate: bool,
 }
 
 #[derive(Component)]
@@ -71,6 +74,7 @@ pub struct DrawOrigin(pub Arc<DrawSource>);
 #[derive(Resource, Default)]
 pub struct Tints(HashMap<u64, Handle<StandardMaterial>>);
 
+#[expect(clippy::too_many_arguments, reason = "Bevy system")]
 pub fn spawn_pending_prefabs(
     mut commands: Commands,
     pending: Query<(Entity, &PendingPrefab)>,
@@ -79,6 +83,7 @@ pub fn spawn_pending_prefabs(
     opts: Res<SpawnOptions>,
     mut tints: ResMut<Tints>,
     mut flat: ResMut<Assets<StandardMaterial>>,
+    mut skins: SkinSpawner,
 ) {
     for (e, p) in &pending {
         match defs.get_or_request(&p.path, &link) {
@@ -92,7 +97,7 @@ pub fn spawn_pending_prefabs(
                         .or_insert_with(|| flat.add(placeholder_material(key)))
                         .clone()
                 };
-                spawn_def(&mut commands, e, &def, p, *opts, &mut tint);
+                spawn_def(&mut commands, e, &def, p, *opts, &mut tint, &mut skins);
             }
         }
         commands
@@ -118,6 +123,7 @@ fn spawn_def(
     p: &PendingPrefab,
     opts: SpawnOptions,
     tint: &mut dyn FnMut(u64) -> Handle<StandardMaterial>,
+    skins: &mut SkinSpawner,
 ) {
     let mut nodes = Vec::with_capacity(def.nodes.len());
     let mut draws = Vec::with_capacity(def.nodes.len());
@@ -157,6 +163,7 @@ fn spawn_def(
     if opts.lods {
         spawn_lod_components(c, &def.lods, &nodes, &draws);
     }
+    skins.attach(c, def, root, &nodes, &draws, opts.animate);
     for s in &def.biomes {
         let variants: Vec<(usize, Entity)> = s.nodes().map(|n| (n, nodes[n])).collect();
         for (_, e) in &variants {

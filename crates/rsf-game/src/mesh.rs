@@ -3,7 +3,7 @@
 use crate::convert;
 use crate::material::vertex::{ATTRIBUTE_UV_2, ATTRIBUTE_UV_3};
 use bevy::asset::RenderAssetUsages;
-use bevy::mesh::{Indices, Mesh, PrimitiveTopology};
+use bevy::mesh::{Indices, Mesh, PrimitiveTopology, VertexAttributeValues};
 use rsf_assets::typed::{self, Attribute, SubMesh};
 use std::io;
 
@@ -20,10 +20,34 @@ struct Channels {
     /// UV2, UV3 (Blend 4-Way layers can pick them).
     uv23: [Option<Vec<[f32; 2]>>; 2],
     colors: Option<Vec<[f32; 4]>>,
+    /// Only for meshes a SkinnedMeshRenderer draws.
+    joints: Option<Joints>,
+}
+
+/// Per vertex: joint indices and normalised weights.
+type Joints = (Vec<[u16; 4]>, Vec<[f32; 4]>);
+
+/// Unity's up-to-4 blend indices/weights per vertex; no weight channel means one bone at 1.
+fn joints(v: &typed::Vertices<'_, '_>) -> Option<Joints> {
+    let idx = v.attribute(Attribute::BlendIndices)?;
+    let weights = v.attribute(Attribute::BlendWeight);
+    let indices = idx.to_u32::<4>().into_iter().map(|i| i.map(|j| j as u16));
+    let n = idx.components();
+    let weights = (0..idx.len()).map(|i| {
+        let mut w = weights.map_or([1.0, 0.0, 0.0, 0.0], |a| a.f32::<4>(i));
+        w.iter_mut().skip(n).for_each(|x| *x = 0.0);
+        let sum: f32 = w.iter().sum();
+        if sum > 0.0 {
+            w.map(|x| x / sum)
+        } else {
+            [1.0, 0.0, 0.0, 0.0]
+        }
+    });
+    Some((indices.collect(), weights.collect()))
 }
 
 impl Channels {
-    fn read(mesh: &typed::Mesh<'_>, vertex_bytes: &[u8]) -> io::Result<Self> {
+    fn read(mesh: &typed::Mesh<'_>, vertex_bytes: &[u8], skinned: bool) -> io::Result<Self> {
         let layout = mesh.layout()?;
         let v = layout.bind(vertex_bytes)?;
         let positions = v
@@ -55,6 +79,7 @@ impl Channels {
                     .map(|a| a.to_f32::<2>().into_iter().map(convert::uv).collect())
             }),
             colors: v.attribute(Attribute::Color).map(|a| a.to_f32::<4>()),
+            joints: if skinned { joints(&v) } else { None },
         })
     }
 
@@ -110,6 +135,11 @@ impl Channels {
         if let Some(v) = &self.colors {
             out.insert_attribute(Mesh::ATTRIBUTE_COLOR, v[range.clone()].to_vec());
         }
+        if let Some((indices, weights)) = &self.joints {
+            let indices = VertexAttributeValues::Uint16x4(indices[range.clone()].to_vec());
+            out.insert_attribute(Mesh::ATTRIBUTE_JOINT_INDEX, indices);
+            out.insert_attribute(Mesh::ATTRIBUTE_JOINT_WEIGHT, weights[range.clone()].to_vec());
+        }
         out.insert_indices(indices_for(indices, range.len()));
         if self.normals.is_none() {
             out.compute_smooth_normals();
@@ -127,9 +157,14 @@ fn indices_for(indices: Vec<u32>, vertex_count: usize) -> Indices {
     }
 }
 
-/// One Bevy mesh per submesh, `None` where a submesh isn't drawable as triangles.
-pub fn to_bevy(mesh: &typed::Mesh<'_>, vertex_bytes: &[u8]) -> io::Result<Vec<Option<Mesh>>> {
-    let ch = Channels::read(mesh, vertex_bytes)?;
+/// One Bevy mesh per submesh, `None` where a submesh isn't drawable as triangles; `skinned`
+/// adds joint attributes.
+pub fn to_bevy(
+    mesh: &typed::Mesh<'_>,
+    vertex_bytes: &[u8],
+    skinned: bool,
+) -> io::Result<Vec<Option<Mesh>>> {
+    let ch = Channels::read(mesh, vertex_bytes, skinned)?;
     Ok(mesh
         .submeshes
         .iter()
@@ -140,6 +175,24 @@ pub fn to_bevy(mesh: &typed::Mesh<'_>, vertex_bytes: &[u8]) -> io::Result<Vec<Op
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn joint_weights_normalise_and_default_to_one_bone() -> io::Result<()> {
+        use rsf_assets::typed::{ChannelInfo, VertexLayout};
+        let mut channels = vec![ChannelInfo::default(); Attribute::COUNT];
+        channels[12] = ChannelInfo { stream: 0, offset: 0, format: 0, dimension: 4 };
+        channels[13] = ChannelInfo { stream: 0, offset: 16, format: 6, dimension: 4 };
+        let layout = VertexLayout::new(&channels, 2)?;
+        let mut data = Vec::new();
+        for (w, i) in [([2.0f32, 2.0, 0.0, 0.0], [3u8, 7, 0, 0]), ([0.0; 4], [5, 0, 0, 0])] {
+            w.iter().for_each(|x| data.extend_from_slice(&x.to_le_bytes()));
+            data.extend_from_slice(&i);
+        }
+        let (idx, w) = joints(&layout.bind(&data)?).ok_or(io::ErrorKind::NotFound)?;
+        assert_eq!(idx, vec![[3, 7, 0, 0], [5, 0, 0, 0]]);
+        assert_eq!(w, vec![[0.5, 0.5, 0.0, 0.0], [1.0, 0.0, 0.0, 0.0]]);
+        Ok(())
+    }
 
     #[test]
     fn small_ranges_use_16_bit_indices() {

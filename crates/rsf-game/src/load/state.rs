@@ -9,17 +9,20 @@ use crate::terrain::binding::TerrainBinding;
 use bevy::asset::{AssetHandleProvider, Handle};
 use bevy::image::Image;
 use bevy::mesh::Mesh;
+use rsf_assets::anim::Clip;
 use rsf_assets::typed::{self, Aabb};
 use rsf_assets::{AssetRef, Located, SectionId};
 use std::collections::HashMap;
 use std::io;
 use std::sync::Arc;
 
-/// A Unity mesh: one handle per submesh, plus what bounds and `--tree` use.
+/// A Unity mesh: one handle per submesh, plus what bounds, `--tree` and skins use.
 pub struct MeshEntry {
     pub submeshes: Vec<Handle<Mesh>>,
     pub name: String,
     pub aabb: Aabb,
+    /// Unity's per-bone bind poses (row-major); empty unless loaded skinned.
+    pub bind_poses: Vec<[f32; 16]>,
 }
 
 /// Handle reservation for the asset types the loader creates.
@@ -42,7 +45,9 @@ pub struct LoadState {
     pub db: AssetDb,
     pub materials: material::Library,
     material_handles: HashMap<usize, Handle<RustMaterial>>,
-    meshes: HashMap<(SectionId, i64), Option<Arc<MeshEntry>>>,
+    /// Keyed by object and skinned-ness: a skinned load carries joint attributes.
+    meshes: HashMap<(SectionId, i64, bool), Option<Arc<MeshEntry>>>,
+    clips: HashMap<(SectionId, i64), Option<Arc<Clip>>>,
     scripts: HashMap<(SectionId, i64), Option<Arc<str>>>,
     providers: Providers,
     white: Handle<Image>,
@@ -71,6 +76,7 @@ impl LoadState {
             materials: material::Library::new(providers.images.clone()),
             material_handles: HashMap::new(),
             meshes: HashMap::new(),
+            clips: HashMap::new(),
             scripts: HashMap::new(),
             providers,
             white,
@@ -84,8 +90,8 @@ impl LoadState {
     }
 
     /// The mesh's entry, reserving its handles and queueing its conversion on first use.
-    pub fn mesh(&mut self, at: Located<'static>) -> io::Result<Arc<MeshEntry>> {
-        let key = (at.section, at.object.path_id);
+    pub fn mesh(&mut self, at: Located<'static>, skinned: bool) -> io::Result<Arc<MeshEntry>> {
+        let key = (at.section, at.object.path_id, skinned);
         if let Some(e) = self.meshes.get(&key) {
             return e
                 .clone()
@@ -112,14 +118,29 @@ impl LoadState {
             section: at.section,
             path_id: at.object.path_id,
             handles: handles.clone(),
+            skinned,
         });
         let e = Arc::new(MeshEntry {
             submeshes: handles,
             name: m.name.to_string(),
             aabb: m.local_aabb,
+            bind_poses: if skinned { m.bind_poses } else { Vec::new() },
         });
         self.meshes.insert(key, Some(e.clone()));
         Ok(e)
+    }
+
+    /// An AnimationClip decoded for sampling, once per clip.
+    pub fn clip(&mut self, at: Located<'static>) -> io::Result<Arc<Clip>> {
+        let res = self.db.res;
+        self.clips
+            .entry((at.section, at.object.path_id))
+            .or_insert_with(|| {
+                let typed: typed::AnimationClip = res.typed(at).ok()?;
+                Clip::from_typed(&typed).ok().map(Arc::new)
+            })
+            .clone()
+            .ok_or_else(|| io::Error::other(format!("clip {} did not decode", at.object.path_id)))
     }
 
     /// The Bevy material for a renderer slot, mapping it (and naming its textures) on first use.

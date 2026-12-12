@@ -1,11 +1,16 @@
 //! Mirrors the entity cache into Bevy: create on `Entities`, move on `EntityPosition` and on
 //! snapshot updates, despawn on `EntityDestroy` and on leaving a network group. Entities whose
-//! prefab doesn't resolve (or players, which are skinned and not drawn yet) get a marker; players
-//! move through `players::NetTarget` (interpolated). Server position corrections addressed to
-//! us are queued for the local player (`player::sync`).
+//! prefab doesn't resolve (or players, which are skinned and not drawn yet) get a marker. Every
+//! pose goes through `lerp::PoseUpdates`, interpolated where vanilla would (`lerp::rule`).
+//! Server position corrections addressed to us are queued for the local player (`player::sync`).
 
+use super::agents::{NetFlags, queue_montage};
+use super::lerp::position::LerpParams;
+use super::lerp::rule::{self, LerpClass, player_lerps};
+use super::lerp::{PoseUpdate, PoseUpdates};
 use super::markers::Markers;
-use super::players::{NetTarget, OwnPlayer};
+use super::players::OwnPlayer;
+use crate::anim::montage::PendingMontages;
 use crate::assets::AssetDb;
 use crate::convert;
 use crate::physics::{EntityColliders, Physics};
@@ -51,6 +56,8 @@ pub struct EntityFeed {
     pub convars: HashMap<String, String>,
     /// Our inventory and loot session.
     pub state: PlayerState,
+    /// Per prefab id, read from its root BaseEntity script once.
+    lerp_classes: HashMap<u32, LerpClass>,
 }
 
 impl EntityFeed {
@@ -73,7 +80,21 @@ impl EntityFeed {
             env_syncs: 0,
             convars: HashMap::new(),
             state: PlayerState::default(),
+            lerp_classes: HashMap::new(),
         }
+    }
+
+    /// The lerp parameters when vanilla interpolates `ce`'s current pose, else None.
+    fn lerp_of(&mut self, db: &AssetDb, ce: &CachedEntity) -> Option<LerpParams> {
+        if ce.player.is_some() {
+            return player_lerps(ce, self.own == Some(ce.id)).then_some(rule::PLAYER);
+        }
+        let class = *self.lerp_classes.entry(ce.prefab_id).or_insert_with(|| {
+            db.catalog
+                .pool_path(ce.prefab_id)
+                .map_or(LerpClass::NONE, |p| LerpClass::read(db, &p))
+        });
+        class.lerps(ce.parent_bone).then_some(class.params)
     }
 
     pub fn own_entity(&self) -> Option<&CachedEntity> {
@@ -115,9 +136,11 @@ struct Ctx<'a, 'w, 's> {
     db: &'a AssetDb,
     markers: &'a Markers,
     physics: Option<(&'a Physics, &'a mut EntityColliders)>,
+    poses: &'a mut PoseUpdates,
     now: f32,
 }
 
+#[expect(clippy::too_many_arguments, reason = "Bevy system")]
 pub fn apply_entity_packets(
     commands: Commands,
     mut feed: ResMut<EntityFeed>,
@@ -126,6 +149,8 @@ pub fn apply_entity_packets(
     physics: Option<Res<Physics>>,
     mut colliders: Option<ResMut<EntityColliders>>,
     time: Res<Time<Real>>,
+    mut montages: ResMut<PendingMontages>,
+    mut poses: ResMut<PoseUpdates>,
 ) {
     let Some(markers) = markers else { return };
     let mut ctx = Ctx {
@@ -133,6 +158,7 @@ pub fn apply_entity_packets(
         db: &db,
         markers: &markers,
         physics: physics.as_deref().zip(colliders.as_deref_mut()),
+        poses: &mut poses,
         now: time.elapsed_secs(),
     };
     feed.quiet_frames += 1;
@@ -144,6 +170,7 @@ pub fn apply_entity_packets(
         feed.quiet_frames = 0;
         feed.packets += 1;
         note_server_state(&mut feed, &p);
+        queue_montage(&p, |id| feed.spawned.get(&id).map(|s| s.0), &mut montages, ctx.now);
         let ids = touched(&p);
         feed.cache.apply(&p);
         let ids = ids.unwrap_or_else(|| {
@@ -215,24 +242,31 @@ fn sync_entity(ctx: &mut Ctx, feed: &mut EntityFeed, id: u64) {
     if feed.own == Some(id) {
         feed.own_updates += 1;
     }
-    let t = place(&ce.pos, &ce.rot);
-    if let Some((e, prefab)) = feed.spawned.get(&id).copied() {
-        if prefab == ce.prefab_id {
+    let to = place(&ce.pos, &ce.rot);
+    let lerp = feed.lerp_of(ctx.db, &ce);
+    let e = match feed.spawned.get(&id).copied() {
+        Some((e, prefab)) if prefab == ce.prefab_id => {
             // Through commands: an entity spawned earlier this frame isn't in the world yet.
-            if ce.player.is_some() {
-                ctx.commands.entity(e).insert(NetTarget {
-                    to: t,
-                    received: ctx.now,
-                });
-            } else {
-                ctx.commands.entity(e).insert(t);
+            if ce.player.is_none() {
+                ctx.commands.entity(e).insert(NetFlags(ce.flags));
             }
-            return;
+            e
         }
-        ctx.commands.entity(e).despawn();
-    }
-    let e = spawn_entity(ctx, feed, &ce, t);
-    feed.spawned.insert(id, (e, ce.prefab_id));
+        old => {
+            if let Some((e, _)) = old {
+                ctx.commands.entity(e).despawn();
+            }
+            let e = spawn_entity(ctx, feed, &ce, to);
+            feed.spawned.insert(id, (e, ce.prefab_id));
+            e
+        }
+    };
+    ctx.poses.0.push(PoseUpdate {
+        entity: e,
+        to,
+        server_time: ce.time,
+        lerp,
+    });
 }
 
 fn spawn_entity(ctx: &mut Ctx, feed: &mut EntityFeed, ce: &CachedEntity, t: Transform) -> Entity {
@@ -247,11 +281,7 @@ fn spawn_entity(ctx: &mut Ctx, feed: &mut EntityFeed, ce: &CachedEntity, t: Tran
         .filter(|p| ctx.db.catalog.find(p).is_some());
     match (&ce.player, path) {
         (Some(_), _) => {
-            e.insert(NetTarget {
-                to: t,
-                received: ctx.now,
-            })
-            .with_child((
+            e.with_child((
                 Mesh3d(ctx.markers.capsule.clone()),
                 MeshMaterial3d(ctx.markers.player.clone()),
                 Transform::from_xyz(0.0, super::markers::CAPSULE_CENTRE, 0.0),
@@ -261,11 +291,15 @@ fn spawn_entity(ctx: &mut Ctx, feed: &mut EntityFeed, ce: &CachedEntity, t: Tran
             }
         }
         (None, Some(path)) => {
-            e.insert(PendingPrefab {
-                path,
-                chain: Vec::new(),
-                root: RootPose::KeepScale,
-            });
+            debug!("entity {} {path} at {:?}", ce.id, ce.pos);
+            e.insert((
+                NetFlags(ce.flags),
+                PendingPrefab {
+                    path,
+                    chain: Vec::new(),
+                    root: RootPose::KeepScale,
+                },
+            ));
         }
         (None, None) => {
             *feed.unresolved.entry(ce.prefab_id).or_default() += 1;

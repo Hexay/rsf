@@ -181,7 +181,7 @@ fn mesh_states(
             levels.push((*distance, base_draws(w, node)));
             continue;
         }
-        let targets = match w.draws_for(section, at, &materials, shadows) {
+        let targets = match w.draws_for(section, at, &materials, shadows, false) {
             Ok((draws, _, _)) => {
                 let first = w.def.nodes[node].draws.len();
                 w.def.nodes[node].draws.extend(draws);

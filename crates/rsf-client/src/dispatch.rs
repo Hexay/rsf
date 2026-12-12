@@ -96,6 +96,8 @@ impl Client {
                     m.pos = pos;
                 }
             }
+            ServerRpc::PlayMontage { state, additive } => debug!(entity, state, additive, "RPC montage"),
+            ServerRpc::StopMontage => debug!(entity, "RPC StopMontage"),
             ServerRpc::Other(id) => debug!(entity, id, "RPC"),
         }
     }

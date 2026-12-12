@@ -1,16 +1,20 @@
 //! Walks a prefab's GameObject -> Transform tree through the resolver into a [`PrefabDef`]:
-//! nodes with Bevy local transforms, one draw per MeshFilter + MeshRenderer submesh, and the
-//! LOD and nested-prefab components found on the way (resolved by `lods`).
+//! nodes with Bevy local transforms, one draw per MeshFilter + MeshRenderer (or
+//! SkinnedMeshRenderer) submesh, and the LOD, nested-prefab, skin and Animator components found
+//! on the way (resolved by `lods` and `skin`).
 
-use super::{Node, PrefabDef, Shadows, biome, lods};
+use super::{Node, PrefabDef, Shadows, biome, lods, skin};
 use crate::convert;
 use crate::load::state::LoadState;
 use bevy::prelude::{Mat4, Transform};
 use rsf_assets::lod::Lod;
 use rsf_assets::serialized::{
-    CLASS_LODGROUP, CLASS_MESHFILTER, CLASS_MESHRENDERER, CLASS_MONOBEHAVIOUR, CLASS_TRANSFORM,
+    CLASS_ANIMATOR, CLASS_LODGROUP, CLASS_MESHFILTER, CLASS_MESHRENDERER, CLASS_MONOBEHAVIOUR,
+    CLASS_SKINNEDMESHRENDERER, CLASS_TRANSFORM,
 };
-use rsf_assets::typed::{GameObject, MeshFilter, MeshRenderer, Transform as UnityTransform};
+use rsf_assets::typed::{
+    GameObject, MeshFilter, MeshRenderer, SkinnedMeshRenderer, Transform as UnityTransform,
+};
 use rsf_assets::{AssetRef, Located, SectionId};
 use std::collections::{HashMap, HashSet};
 use std::io;
@@ -56,6 +60,8 @@ pub(super) struct Walker<'s> {
     pub variant_gos: HashSet<Key>,
     pub active_gos: HashSet<Key>,
     pub found_biomes: Vec<biome::FoundBiome>,
+    pub found_skins: Vec<skin::FoundSkin>,
+    pub found_animators: Vec<(usize, Located<'static>)>,
 }
 
 /// `foo_LOD2` / `LOD2` -> 2: the fallback when no LOD component claims a renderer.
@@ -87,6 +93,8 @@ pub fn build(
         variant_gos: HashSet::new(),
         active_gos: HashSet::new(),
         found_biomes: Vec::new(),
+        found_skins: Vec::new(),
+        found_animators: Vec::new(),
     };
     let mut stack = vec![(
         root.section,
@@ -119,6 +127,7 @@ pub fn build(
         }
     }
     lods::resolve(&mut w);
+    skin::resolve(&mut w);
     if !w.everything {
         biome::resolve(&mut w);
     }
@@ -152,7 +161,7 @@ impl Walker<'_> {
         self.lod_suffix
             .push(inherited || lod_level(&node.name).is_some_and(|l| l > 0));
         let (mut transform, mut filter, mut renderer) = (None, None, None);
-        let mut others = Vec::new();
+        let (mut skinned, mut others) = (None, Vec::new());
         // From here on errors are warnings: the node index is already handed out.
         for c in &go.components {
             let loc = match res.resolve(at.section, *c) {
@@ -167,6 +176,10 @@ impl Walker<'_> {
                 CLASS_TRANSFORM => transform = Some(res.typed::<UnityTransform>(loc)),
                 CLASS_MESHFILTER => filter = Some(res.typed::<MeshFilter>(loc)),
                 CLASS_MESHRENDERER => renderer = Some((loc, res.typed::<MeshRenderer>(loc))),
+                CLASS_SKINNEDMESHRENDERER => {
+                    skinned = Some((loc, res.typed::<SkinnedMeshRenderer>(loc)))
+                }
+                CLASS_ANIMATOR => self.found_animators.push((index, loc)),
                 CLASS_MONOBEHAVIOUR | CLASS_LODGROUP => others.push(loc),
                 _ => {}
             }
@@ -199,12 +212,17 @@ impl Walker<'_> {
         if let (Some(f), Some((rloc, r))) = (filter, renderer) {
             match (f, r) {
                 (Ok(f), Ok(r)) => {
-                    if let Err(e) = self.attach(&mut node, index, rloc, &f, &r, world) {
+                    if let Err(e) = self.attach(&mut node, rloc, f.mesh, &r, world, false) {
                         self.def.warnings.push(format!("{}: {e}", node.name));
                     }
                 }
                 (Err(e), _) | (_, Err(e)) => self.def.warnings.push(format!("{}: {e}", node.name)),
             }
+        }
+        match skinned {
+            Some((sloc, Ok(s))) => self.attach_skinned(&mut node, sloc, s, world),
+            Some((_, Err(e))) => self.def.warnings.push(format!("{}: {e}", node.name)),
+            None => {}
         }
         self.def.nodes.push(node);
 
@@ -219,49 +237,6 @@ impl Walker<'_> {
             }
         }
         Ok((children, world))
-    }
-
-    /// The node's base draws: one per material slot that has a submesh.
-    fn attach(
-        &mut self,
-        node: &mut Node,
-        index: usize,
-        rloc: Located<'static>,
-        filter: &MeshFilter,
-        renderer: &MeshRenderer,
-        world: Mat4,
-    ) -> io::Result<()> {
-        let section = rloc.section;
-        let shadows = Shadows::from_unity(renderer.cast_shadows);
-        let mut info = RendererInfo {
-            section,
-            materials: renderer.materials.clone(),
-            shadows,
-            enabled: renderer.enabled,
-            mesh: None,
-            base_draws: 0,
-        };
-        self.renderers.insert((section, rloc.object.path_id), index);
-        if let Some(mesh_at) = self.st.db.res.resolve(section, filter.mesh)? {
-            info.mesh = Some((mesh_at.section, mesh_at.object.path_id));
-            match self.draws_for(section, mesh_at, &renderer.materials, shadows) {
-                Ok((draws, name, aabb)) => {
-                    node.note = format!(
-                        "mesh {name} ({} draws, renderer {})",
-                        draws.len(),
-                        if renderer.enabled { "on" } else { "off" }
-                    );
-                    info.base_draws = draws.len();
-                    node.draws = draws;
-                    self.grow_bounds(aabb, world);
-                }
-                Err(e) => self.def.warnings.push(format!("{}: {e}", node.name)),
-            }
-        } else {
-            node.note = format!("[unresolved mesh {:?}]", filter.mesh);
-        }
-        self.infos.insert(index, info);
-        Ok(())
     }
 }
 

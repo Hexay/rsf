@@ -147,4 +147,13 @@ impl<'a> Cursor<'a> {
         self.align()?;
         Ok(out)
     }
+
+    /// `vector<int>`; 4-byte elements never need an align after them.
+    pub fn i32s(&mut self) -> io::Result<Vec<i32>> {
+        self.vec(4, Self::i32)
+    }
+
+    pub fn f32s(&mut self) -> io::Result<Vec<f32>> {
+        self.vec(4, Self::f32)
+    }
 }

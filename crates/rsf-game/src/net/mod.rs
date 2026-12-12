@@ -5,8 +5,10 @@
 //! of the prefab path, resolved through `manifest.asset`). A live join also drives the local
 //! player (`crate::player`).
 
+pub mod agents;
 pub mod entities;
 mod follow;
+pub mod lerp;
 pub mod live;
 pub mod markers;
 pub mod players;
@@ -17,8 +19,9 @@ use crate::physics::EntityColliders;
 use bevy::prelude::*;
 use crossbeam_channel::Receiver;
 use entities::{EntityFeed, apply_entity_packets};
+use lerp::position::LerpClock;
+use lerp::{PoseUpdates, apply_poses, cycle_lerps};
 use markers::{spawn_ground_plane, spawn_markers};
-use players::interpolate_players;
 use rsf_net::Packet;
 use std::sync::Mutex;
 
@@ -59,10 +62,12 @@ impl Plugin for EntityStreamPlugin {
         }
         app.insert_resource(EntityFeed::new(rx))
             .init_resource::<EntityColliders>()
+            .init_resource::<PoseUpdates>()
+            .init_resource::<LerpClock>()
             .add_systems(Startup, spawn_markers)
             .add_systems(
                 Update,
-                (apply_entity_packets, interpolate_players)
+                (apply_entity_packets, apply_poses, cycle_lerps)
                     .chain()
                     .before(receive_loaded_assets),
             );

@@ -3,7 +3,11 @@
 //! tree is an error, never a silent fallback. The generic [`crate::object::read`] stays the
 //! (slow) path for anything else.
 
+mod avatar;
+mod clip;
 mod common;
+mod controller;
+mod controller_states;
 mod cursor;
 mod format;
 mod hash;
@@ -11,10 +15,18 @@ mod material;
 mod mesh;
 mod mesh_parts;
 mod scene;
+mod skinned;
 mod texture;
 mod vertex;
 
-pub use common::{Aabb, StreamInfo, TextureSettings};
+pub use avatar::{Avatar, Axes, Human, HumanBone, HumanDescription, Skeleton, SkeletonBone};
+pub use clip::{AnimationClip, ClipEvent, DenseClip, GenericBinding, MuscleClip};
+pub use common::{Aabb, StreamInfo, TextureSettings, Xform};
+pub use controller::{AnimatorController, DefaultValues, Layer, ValueConstant};
+pub use controller_states::{
+    Blend2d, BlendNode, Condition, SelectorState, State, StateMachine, Transition,
+};
+pub use skinned::{Animator, SkinnedMeshRenderer};
 pub use cursor::Cursor;
 pub use format::{VertexFormat, half_to_f32};
 pub use hash::tree_hash;

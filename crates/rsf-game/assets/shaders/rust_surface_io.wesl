@@ -1,10 +1,11 @@
-// Vertex stage of rsf-game's RustSurface extension (our own code): Bevy's mesh vertex shader for
-// static meshes (no skinning or morph targets) plus Unity UV2/UV3, which Bevy's VertexOutput has
+// Vertex stage of rsf-game's RustSurface extension (our own code): Bevy's mesh vertex shader
+// (skinned under SKINNED, no morph targets) plus Unity UV2/UV3, which Bevy's VertexOutput has
 // no slots for. `src/material/vertex.rs` adds the attributes and the RSF_UV2/RSF_UV3 defs. Also
 // the deferred (G-buffer) prepass's vertex stage: PREPASS_PIPELINE picks Bevy's prepass layout.
 
 import bevy_pbr::render::{
     mesh_functions,
+    skinning,
     view_transformations::position_world_to_clip,
 };
 @if(PREPASS_PIPELINE)
@@ -47,8 +48,14 @@ struct RustVertexOutput {
 fn vertex(v: Vertex, extra: ExtraUvs) -> RustVertexOutput {
     var out: RustVertexOutput;
     let vtx = decompress_vertex(v, v.instance_index);
-    let world_from_local = mesh_functions::get_world_from_local(v.instance_index);
-    @if(VERTEX_NORMALS && (NORMAL_PREPASS_OR_DEFERRED_PREPASS || !PREPASS_PIPELINE))
+    let mesh_world_from_local = mesh_functions::get_world_from_local(v.instance_index);
+    @if(SKINNED)
+    let world_from_local = skinning::skin_model(vtx.joint_indices, vtx.joint_weights, v.instance_index);
+    @else
+    let world_from_local = mesh_world_from_local;
+    @if(VERTEX_NORMALS && SKINNED && (NORMAL_PREPASS_OR_DEFERRED_PREPASS || !PREPASS_PIPELINE))
+    out.world_normal = skinning::skin_normals(world_from_local, vtx.normal);
+    @if(VERTEX_NORMALS && !SKINNED && (NORMAL_PREPASS_OR_DEFERRED_PREPASS || !PREPASS_PIPELINE))
     out.world_normal = mesh_functions::mesh_normal_local_to_world(vtx.normal, v.instance_index);
     out.world_position = mesh_functions::mesh_position_local_to_world(world_from_local, vec4(vtx.position, 1.0));
     out.position = position_world_to_clip(out.world_position.xyz);
@@ -63,7 +70,7 @@ fn vertex(v: Vertex, extra: ExtraUvs) -> RustVertexOutput {
     @if(VERTEX_OUTPUT_INSTANCE_INDEX)
     out.instance_index = v.instance_index;
     @if(VISIBILITY_RANGE_DITHER)
-    out.visibility_range_dither = mesh_functions::get_visibility_range_dither_level(v.instance_index, world_from_local[3]);
+    out.visibility_range_dither = mesh_functions::get_visibility_range_dither_level(v.instance_index, mesh_world_from_local[3]);
     @if(RSF_UV2)
     out.uv_c = extra.uv_c;
     @if(RSF_UV3)

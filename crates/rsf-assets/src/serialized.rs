@@ -14,13 +14,18 @@ pub const CLASS_TEXTURE2D: i32 = 28;
 pub const CLASS_MESHFILTER: i32 = 33;
 pub const CLASS_MESH: i32 = 43;
 pub const CLASS_MESHCOLLIDER: i32 = 64;
+pub const CLASS_ANIMATIONCLIP: i32 = 74;
 pub const CLASS_CUBEMAP: i32 = 89;
+pub const CLASS_AVATAR: i32 = 90;
+pub const CLASS_ANIMATORCONTROLLER: i32 = 91;
+pub const CLASS_ANIMATOR: i32 = 95;
 pub const CLASS_MONOBEHAVIOUR: i32 = 114;
 pub const CLASS_MONOSCRIPT: i32 = 115;
 pub const CLASS_SKINNEDMESHRENDERER: i32 = 137;
 pub const CLASS_ASSETBUNDLE: i32 = 142;
 pub const CLASS_TEXTURE2DARRAY: i32 = 187;
 pub const CLASS_LODGROUP: i32 = 205;
+pub const CLASS_ANIMATOROVERRIDECONTROLLER: i32 = 221;
 
 pub struct Object {
     pub path_id: i64,

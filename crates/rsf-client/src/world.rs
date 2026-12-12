@@ -32,6 +32,10 @@ pub struct CachedEntity {
     pub rot: Vector3,
     pub flags: i32,
     pub parent: u64,
+    /// `ParentInfo.bone`; `EntityPosition` carries none, so the latest snapshot's.
+    pub parent_bone: u32,
+    /// Server time of `pos`/`rot` (`EntityPosition.time`, `BaseEntity.time`).
+    pub time: f32,
     pub player: Option<PlayerInfo>,
     /// A siege gun's `ballistaGun.aimDir`.
     pub aim_dir: Option<Vector3>,
@@ -72,6 +76,7 @@ impl EntityCache {
                 if let Some(e) = self.entities.get_mut(&m.id) {
                     e.pos = m.position.clone();
                     e.rot = m.rotation.clone();
+                    e.time = m.time;
                     e.parent = m.parent.unwrap_or(0);
                 }
             }
@@ -142,6 +147,8 @@ impl EntityCache {
                 rot: base.map(|b| b.rot.clone()).unwrap_or_default(),
                 flags: base.map_or(0, |b| b.flags),
                 parent: e.parent.as_deref().map_or(0, |p| p.uid.0),
+                parent_bone: e.parent.as_deref().map_or(0, |p| p.bone),
+                time: base.map_or(0.0, |b| b.time),
                 player,
                 aim_dir: e.ballista_gun.as_deref().map(|g| g.aim_dir.clone()),
             },

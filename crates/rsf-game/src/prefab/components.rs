@@ -1,5 +1,6 @@
-//! The non-geometry components a walk records: Rust's LOD scripts, Unity's LODGroup, and the
-//! scripts that instantiate a nested prefab. Fields are read (generic reader) only for those.
+//! The non-geometry components a walk records: Rust's LOD scripts, Unity's LODGroup, the
+//! scripts that instantiate a nested prefab, and `NPCAnimController`. Fields are read (generic
+//! reader) only for those.
 
 use super::Nested;
 use super::walk::{FoundLod, Walker};
@@ -13,7 +14,9 @@ impl Walker<'_> {
             return;
         };
         let biome = &*script == "BiomeVisuals";
+        let npc = &*script == "Rust.Ai.Gen2.NPCAnimController";
         let wanted = biome
+            || npc
             || lod::SCRIPTS.contains(&&*script)
             || lod::NESTED.iter().any(|(s, _)| **s == *script);
         if !wanted {
@@ -28,6 +31,8 @@ impl Walker<'_> {
         };
         if biome {
             self.record_biome_visuals(loc, node, &v);
+        } else if npc {
+            self.def.npc_anim = Some(super::animator::NpcAnim::read(&v));
         } else if let Some(lod) = lod::read(&script, &v) {
             self.found.push(FoundLod {
                 key: (loc.section, loc.object.path_id),

@@ -1,11 +1,11 @@
 //! Draws for a renderer's mesh and material slots, and the prefab bounds they grow.
 
-use super::walk::Walker;
-use super::{Draw, DrawSource, Shadows};
+use super::walk::{RendererInfo, Walker};
+use super::{Draw, DrawSource, Node, Shadows};
 use crate::convert;
 use bevy::prelude::{Mat4, Vec3};
 use fidelity::drawlist::AssetKey;
-use rsf_assets::typed::Aabb;
+use rsf_assets::typed::{Aabb, MeshRenderer};
 use rsf_assets::{AssetRef, Located, SectionId};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io;
@@ -18,6 +18,55 @@ fn hash_of(v: impl Hash) -> u64 {
 }
 
 impl Walker<'_> {
+    /// The node's base draws for a renderer (MeshRenderer + MeshFilter, or a
+    /// SkinnedMeshRenderer when `skinned`): one per material slot that has a submesh. Returns
+    /// the mesh it resolved.
+    pub(super) fn attach(
+        &mut self,
+        node: &mut Node,
+        rloc: Located<'static>,
+        mesh: AssetRef,
+        renderer: &MeshRenderer,
+        world: Mat4,
+        skinned: bool,
+    ) -> io::Result<Option<Located<'static>>> {
+        // `node` is pushed after its components attach.
+        let index = self.def.nodes.len();
+        let section = rloc.section;
+        let shadows = Shadows::from_unity(renderer.cast_shadows);
+        let mut info = RendererInfo {
+            section,
+            materials: renderer.materials.clone(),
+            shadows,
+            enabled: renderer.enabled,
+            mesh: None,
+            base_draws: 0,
+        };
+        self.renderers.insert((section, rloc.object.path_id), index);
+        let mesh_at = self.st.db.res.resolve(section, mesh)?;
+        if let Some(mesh_at) = mesh_at {
+            info.mesh = Some((mesh_at.section, mesh_at.object.path_id));
+            match self.draws_for(section, mesh_at, &renderer.materials, shadows, skinned) {
+                Ok((draws, name, aabb)) => {
+                    node.note = format!(
+                        "{}mesh {name} ({} draws, renderer {})",
+                        if skinned { "skinned " } else { "" },
+                        draws.len(),
+                        if renderer.enabled { "on" } else { "off" }
+                    );
+                    info.base_draws = draws.len();
+                    node.draws = draws;
+                    self.grow_bounds(aabb, world);
+                }
+                Err(e) => self.def.warnings.push(format!("{}: {e}", node.name)),
+            }
+        } else {
+            node.note = format!("[unresolved mesh {mesh:?}]");
+        }
+        self.infos.insert(index, info);
+        Ok(mesh_at)
+    }
+
     /// Draws for a mesh under a renderer's material slots (one per slot that has a submesh);
     /// also the mesh's name and AABB.
     pub(super) fn draws_for(
@@ -26,8 +75,9 @@ impl Walker<'_> {
         mesh_at: Located<'static>,
         materials: &[AssetRef],
         shadows: Shadows,
+        skinned: bool,
     ) -> io::Result<(Vec<Draw>, String, Aabb)> {
-        let entry = self.st.mesh(mesh_at)?;
+        let entry = self.st.mesh(mesh_at, skinned)?;
         let res = self.st.db.res;
         let key = |at: Located<'_>| AssetKey {
             cab: res.name(at.section).to_string(),
@@ -50,6 +100,7 @@ impl Walker<'_> {
                 tint_key: self.material_key(section, *material, slot),
                 shadows,
                 lod_controlled: false,
+                skin: None,
                 skipped: None,
             });
         }

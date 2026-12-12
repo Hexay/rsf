@@ -46,7 +46,7 @@ fn first_submesh(db: AssetDb, at: Located<'static>) -> Result<Mesh, String> {
     let bytes = m
         .vertex_bytes(db.res.bundle(at.section))
         .map_err(|e| e.to_string())?;
-    mesh::to_bevy(&m, &bytes)
+    mesh::to_bevy(&m, &bytes, false)
         .map_err(|e| e.to_string())?
         .into_iter()
         .flatten()

@@ -61,6 +61,7 @@ pub struct Options {
     pub gpu_timings: bool,
     /// `--bench`: the benchmark scene run (`crate::bench_mode`).
     pub bench: Option<crate::bench_mode::Bench>,
+    pub anim_script: Option<crate::anim::demo::Script>,
 }
 
 /// Rust's textures are BC-compressed and uploaded as-is.
@@ -196,6 +197,7 @@ pub fn run(opts: Options) -> AppExit {
         crate::sky::SkyPlugin(opts.sky),
         crate::lighting::LightingPlugin,
         crate::biome_switch::BiomeSwitchPlugin,
+        crate::anim::AnimPlugin,
     ));
     #[cfg(feature = "probe")]
     if deferred {
@@ -220,6 +222,12 @@ pub fn run(opts: Options) -> AppExit {
     }
     if let Some(bench) = opts.bench {
         app.add_plugins(crate::bench_mode::BenchPlugin::new(bench));
+    }
+    if let Some(script) = opts.anim_script {
+        app.insert_resource(script).add_systems(
+            Update,
+            crate::anim::demo::run_script.before(crate::anim::AnimSet::Drive),
+        );
     }
     if let Some(plan) = opts.screenshot {
         app.insert_resource(plan)

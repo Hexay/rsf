@@ -9,6 +9,10 @@ pub mod ids {
     pub const FORCE_VIEW_ANGLES_TO: u32 = 2_929_370_717;
     pub const FORCE_POSITION_TO: u32 = 3_278_437_942;
     pub const FORCE_POSITION_TO_PARENT_OFFSET: u32 = 616_869_704;
+    /// `RootMotionPlayer` (server) → `NPCAnimController.OnRpcMessage` (client).
+    pub const CL_PLAY_MONTAGE_DELAYED: u32 = 3_725_377_128;
+    pub const CL_PLAY_ADDITIVE_MONTAGE: u32 = 358_758_114;
+    pub const CL_STOP_MONTAGE: u32 = 520_200_773;
     /// C→S keep-alive (BasePlayer.cs:11383); Ticks already refresh `lastTickTime`.
     pub const CLIENT_KEEP_CONNECTION_ALIVE: u32 = 935_768_323;
 }
@@ -24,6 +28,12 @@ pub enum ServerRpc {
         pos: Vector3,
         parent: u64,
     },
+    /// An animal montage: `Animator.StringToHash` of a state name; `additive` plays on layer 1.
+    PlayMontage {
+        state: u32,
+        additive: bool,
+    },
+    StopMontage,
     Other(u32),
 }
 
@@ -42,6 +52,11 @@ impl ServerRpc {
                 pos: r.vector3()?,
                 parent: r.u64()?,
             },
+            ids::CL_PLAY_MONTAGE_DELAYED | ids::CL_PLAY_ADDITIVE_MONTAGE => Self::PlayMontage {
+                state: r.u32()?,
+                additive: m.name_id == ids::CL_PLAY_ADDITIVE_MONTAGE,
+            },
+            ids::CL_STOP_MONTAGE => Self::StopMontage,
             other => Self::Other(other),
         })
     }

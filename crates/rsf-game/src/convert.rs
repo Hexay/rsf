@@ -14,7 +14,7 @@
 //!   clockwise in a left-handed frame; Bevy: counter-clockwise in a right-handed one). The mirror
 //!   negates that cross product, so each triangle's winding is reversed.
 
-use bevy::prelude::{Quat, Transform, Vec3};
+use bevy::prelude::{Mat4, Quat, Transform, Vec3};
 
 pub fn position([x, y, z]: [f32; 3]) -> [f32; 3] {
     [x, y, -z]
@@ -58,6 +58,13 @@ pub fn transform(position: [f32; 3], rotation_xyzw: [f32; 4], scale: [f32; 3]) -
     }
 }
 
+/// A Unity `Matrix4x4f` (row-major, `eRC` at `R * 4 + C`, e.g. a bind pose) conjugated by the Z
+/// mirror, so it maps mirrored points as the original maps Unity ones.
+pub fn matrix(m: [f32; 16]) -> Mat4 {
+    let mirror = Mat4::from_scale(Vec3::new(1.0, 1.0, -1.0));
+    mirror * Mat4::from_cols_array(&m).transpose() * mirror
+}
+
 /// Reverses each triangle in place; a trailing partial triangle is left alone.
 pub fn flip_winding(indices: &mut [u32]) {
     for tri in indices.as_chunks_mut::<3>().0 {
@@ -68,7 +75,6 @@ pub fn flip_winding(indices: &mut [u32]) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use bevy::prelude::Mat4;
 
     const EPS: f32 = 1e-5;
 
@@ -91,6 +97,21 @@ mod tests {
         let ours = transform(pos, rot, scale).to_matrix();
         let expected = mirror * unity * mirror;
         assert!(ours.abs_diff_eq(expected, EPS), "{ours:?} != {expected:?}");
+    }
+
+    /// A row-major Unity TRS matrix converts to the matrix of the converted TRS.
+    #[test]
+    fn row_major_matrix_matches_the_converted_transform() {
+        let (pos, scale) = ([0.5, 2.0, -3.0], [1.0, 2.0, 0.5]);
+        let rot = unity_quat_axis_angle(Vec3::new(0.2, -0.9, 0.4).normalize(), 0.8);
+        let unity = Mat4::from_scale_rotation_translation(
+            Vec3::from_array(scale),
+            Quat::from_array(rot),
+            Vec3::from_array(pos),
+        );
+        let row_major = unity.transpose().to_cols_array();
+        let ours = transform(pos, rot, scale).to_matrix();
+        assert!(matrix(row_major).abs_diff_eq(ours, EPS));
     }
 
     /// Unity's Euler order: Euler(x, y, z) = Ry * Rx * Rz; a yaw of 90 turns +Z to +X in Unity,

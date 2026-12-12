@@ -3,10 +3,12 @@
 //! it nests. Built once per path on the loader thread and shared by every instance; the meshes,
 //! materials and images its handles name arrive separately as they finish loading.
 
+pub mod animator;
 pub mod biome;
 mod components;
 mod draws;
 mod lods;
+pub mod skin;
 pub mod tree;
 pub mod walk;
 
@@ -57,6 +59,8 @@ pub struct Draw {
     pub shadows: Shadows,
     /// Shown and hidden by a LOD component; starts hidden.
     pub lod_controlled: bool,
+    /// Index into `PrefabDef::skins` for a SkinnedMeshRenderer's draws.
+    pub skin: Option<usize>,
     /// Why this draw is not spawned at all.
     pub skipped: Option<&'static str>,
 }
@@ -139,6 +143,9 @@ pub struct PrefabDef {
     pub lods: Vec<LodSpec>,
     pub nested: Vec<Nested>,
     pub biomes: Vec<biome::BiomeSwitch>,
+    pub skins: Vec<skin::SkinDef>,
+    pub animators: Vec<Arc<animator::AnimatorDef>>,
+    pub npc_anim: Option<animator::NpcAnim>,
     /// Prefab-space (Bevy) bounds of every spawned draw's mesh AABB.
     pub bounds: Option<(Vec3, Vec3)>,
     pub warnings: Vec<String>,

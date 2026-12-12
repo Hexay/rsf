@@ -1,6 +1,7 @@
 //! rsf-game: the graphical client. A prefab viewer over the player's own client install and a
 //! viewer for a server's entity stream (recorded or live); see README.md.
 
+mod anim;
 mod app;
 mod assets;
 mod autopilot;
@@ -209,6 +210,7 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
             placeholder: args.placeholder,
             lods: !args.everything,
             nested: !args.no_nested,
+            animate: !args.no_anim,
         },
         lod: lod::LodSettings::resolve(args.lod, &dir),
         stream: stream::StreamSettings {
@@ -237,6 +239,9 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
         terrain_gbuffer: args.terrain_gbuffer,
         gpu_timings: args.gpu_timings,
         bench: bench.map(|(b, _)| b),
+        anim_script: (args.anim_script.as_deref())
+            .map(|s| anim::demo::parse(s, args.shot_dir.clone()))
+            .transpose()?,
     };
     Ok(match app::run(opts) {
         bevy::app::AppExit::Success => ExitCode::SUCCESS,

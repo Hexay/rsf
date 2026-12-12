@@ -2,6 +2,7 @@
 //! SerializedFile + type trees, and typed views for meshes, textures, materials and prefabs.
 //! Plan and audit: research/12-client-assets.md; crate notes: README.md.
 
+pub mod anim;
 pub mod assetbundle;
 pub mod bc1;
 pub mod behaviour;
