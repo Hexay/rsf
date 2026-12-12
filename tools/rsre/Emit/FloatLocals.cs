@@ -12,7 +12,7 @@ internal sealed class FloatLocals(string managedDir)
 {
     private readonly Dictionary<string, ModuleDefinition> _modules = new();
 
-    public List<string> Inlined(string assembly, int token, ILFunction fn)
+    public List<int> Inlined(string assembly, int token, ILFunction fn)
     {
         if (!_modules.TryGetValue(assembly, out var module))
         {
@@ -20,7 +20,7 @@ internal sealed class FloatLocals(string managedDir)
             resolver.AddSearchDirectory(managedDir);
             _modules[assembly] = module = ModuleDefinition.ReadModule(Path.Combine(managedDir, assembly + ".dll"), new ReaderParameters { AssemblyResolver = resolver });
         }
-        if (module.LookupToken(token) is not MethodDefinition { HasBody: true } m) return new List<string>();
+        if (module.LookupToken(token) is not MethodDefinition { HasBody: true } m) return new List<int>();
         var stored = new HashSet<int>();
         var loaded = new HashSet<int>();
         foreach (var ins in m.Body.Instructions)
@@ -31,7 +31,7 @@ internal sealed class FloatLocals(string managedDir)
         }
         var kept = fn.Descendants.OfType<StLoc>().Select(s => s.Variable)
             .Where(v => v.Kind != VariableKind.StackSlot && v.Index is not null).Select(v => v.Index!.Value).ToHashSet();
-        return stored.Where(i => loaded.Contains(i) && !kept.Contains(i)).Select(i => "V_" + i).ToList();
+        return stored.Where(i => loaded.Contains(i) && !kept.Contains(i)).ToList();
     }
 
     private static VariableDefinition? LocalOf(Instruction ins, MethodBody body) => ins.OpCode.Code switch

@@ -44,7 +44,14 @@ internal sealed class IlAstLoader
     }
 
     /// <summary>The method's body after the decompiler's full IL transform pipeline (what C# output is printed from).</summary>
-    public ILFunction Load(string assembly, int token)
+    public ILFunction Load(string assembly, int token) => Load(assembly, token, new HashSet<int>(), out _);
+
+    /// <summary>
+    /// The body with each store to an f32 IL local in <paramref name="roundLocals"/> wrapped in <c>conv.r4</c>
+    /// first, so the rounding Mono does at that <c>stloc</c> survives the decompiler inlining the local
+    /// (DESIGN.md § Floats). <paramref name="lost"/>: those locals whose <c>conv.r4</c> a transform dropped.
+    /// </summary>
+    public ILFunction Load(string assembly, int token, IReadOnlySet<int> roundLocals, out List<int> lost)
     {
         var (file, ts) = Module(assembly);
         var handle = (MethodDefinitionHandle)MetadataTokens.EntityHandle(token);
@@ -53,10 +60,20 @@ internal sealed class IlAstLoader
         var method = ts.MainModule.GetDefinition(handle);
         var reader = new ILReader(ts.MainModule) { UseDebugSymbols = false };
         var function = reader.ReadIL(handle, body, new GenericContext(method.DeclaringTypeDefinition?.TypeParameters, method.TypeParameters), ILFunctionKind.TopLevelFunction, CancellationToken.None);
+        var rounds = new List<(int Local, Conv Conv)>();
+        foreach (var st in function.Descendants.OfType<StLoc>().ToList())
+            if (st.Variable is { Kind: VariableKind.Local, Index: { } i } && roundLocals.Contains(i) && st.Value.ResultType == StackType.F4)
+            {
+                var c = new Conv(st.Value, PrimitiveType.R4, false, Sign.None);
+                st.Value = c;
+                rounds.Add((i, c));
+            }
         var context = new ILTransformContext(function, ts, null, Settings);
         SetDecompileRun(context);
         foreach (var transform in CSharpDecompiler.GetILTransforms())
             transform.Run(function, context);
+        var kept = rounds.Count == 0 ? [] : function.Descendants.OfType<Conv>().ToHashSet();
+        lost = rounds.Where(r => !kept.Contains(r.Conv)).Select(r => r.Local).Distinct().ToList();
         return function;
     }
 

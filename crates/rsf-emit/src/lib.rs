@@ -80,4 +80,9 @@ pub trait Core {
     fn default_of(&mut self, ty: &'static str) -> Self::R {
         unbound(&format!("default({ty})"))
     }
+
+    /// The exception object a `catch` binds, from the panic `message` its `try` body raised ([`rt::try_`]).
+    fn exception(&mut self, message: &str) -> Self::R {
+        unbound(&format!("exception {message:?}"))
+    }
 }
