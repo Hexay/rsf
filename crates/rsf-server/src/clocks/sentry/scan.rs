@@ -21,7 +21,7 @@ pub const TARGET_LOST: &str = "assets/prefabs/npc/autoturret/effects/targetlost.
 /// `ConVar.Sentry.scantimer`.
 pub const SCAN_TIMER: f32 = 1.0;
 /// `NPCAutoTurret.sleeperhostiledelay`.
-const SLEEPER_HOSTILE_DELAY: f32 = 1200.0;
+pub const SLEEPER_HOSTILE_DELAY: f32 = 1200.0;
 pub const VISIBILITY_OFFSETS: [f32; 3] = [0.0, 0.15, -0.15];
 const BLOCK_EYE: i32 = 136_314_880;
 const SOLID: i32 = rsf_physics::layers::mask::SOLID;

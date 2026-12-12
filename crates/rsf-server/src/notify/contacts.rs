@@ -200,6 +200,9 @@ pub fn frame(world: &mut World) {
         world.insert_resource(Contacts::default());
     }
     super::contacts_seen::update_queue(world);
+    if on_handler(world) {
+        return;
+    }
     let pins = world.get_resource::<crate::gather::pins::SpawnPins>();
     let phase = pins.and_then(|p| p.contacts_phase);
     let sends = pins.map(|p| p.notify.contacts_sends.clone()).unwrap_or_default();
@@ -232,6 +235,39 @@ fn pinned_run(sends: &[f64], next: f64) -> Option<f64> {
 
 /// How far before / after its nominal time a recorded run may be.
 const SEND_REACH: (f64, f64) = (0.5, 2.5);
+
+pub const UPDATE_REPUTATIONS: &str = "RelationshipManager.UpdateReputations";
+pub const SEND_RELATIONSHIPS: &str = "RelationshipManager.SendRelationships";
+
+/// port: RelationshipManager.ServerInit — with contacts on, `InvokeRepeating(UpdateReputations,
+/// 0, 0.05)` and `InvokeRepeating(SendRelationships, 0, 5)` (lockstep's handler; else [`frame`]).
+#[crate::probe::hit]
+pub fn server_init(world: &mut World, e: Entity) {
+    if super::relationship_port::CONTACTS && on_handler(world) && world.get::<Networkable>(e).is_some_and(|n| n.prefab_id == RELATIONSHIP_MANAGER_PREFAB) {
+        crate::entity::invoke_handler::invoke_randomized(world, e, UPDATE_REPUTATIONS, 0.0, 0.05, 0.0);
+        crate::entity::invoke_handler::invoke_randomized(world, e, SEND_RELATIONSHIPS, 0.0, SEND_PERIOD as f32, 0.0);
+    }
+}
+
+/// Whether lockstep's handler runs both invokes; free-clock worlds have a handler too.
+fn on_handler(world: &World) -> bool {
+    crate::determinism::lockstep_on(world) && world.contains_resource::<crate::entity::invoke_handler::InvokeHandler>()
+}
+
+/// An invoke [`server_init`] registered, run by lockstep's handler.
+pub fn run_method(world: &mut World, method: &str) -> bool {
+    match method {
+        UPDATE_REPUTATIONS => super::relationship_port::update_reputations(world),
+        SEND_RELATIONSHIPS => {
+            if !world.contains_resource::<Contacts>() {
+                world.insert_resource(Contacts::default());
+            }
+            send_relationships(world);
+        }
+        _ => return false,
+    }
+    true
+}
 
 /// port: RelationshipManager.SendRelationships — every dirty player still connected and awake.
 #[crate::probe::hit]

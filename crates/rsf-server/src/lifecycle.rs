@@ -47,6 +47,8 @@ pub fn server_init(world: &mut World, e: Entity) {
     crate::deep_sea_load::server_init(world, e);
     crate::radiation_sphere::server_init(world, e);
     crate::monument_blocker::server_init(world, e);
+    crate::guns::magazine::invoke_delayed_mod_setup(world, e);
+    crate::notify::contacts::server_init(world, e);
     crate::metal_detector_source::server_init(world, e);
     crate::metabolism::env_sync::server_init(world, e);
     crate::spawn_group::dungeon_fresh::server_init(world, e);
@@ -96,6 +98,9 @@ pub fn init_restored(world: &mut World) {
             takes.load(world, id);
         }
         crate::npc::spawn::restored_start_health(world, e);
+        crate::spawn_group::npc_restored_server_init(world, e);
+        // SaveRestore.Load's `Load(fromDisk)` after Spawn: its StartSleeping
+        crate::entity::respawn::loaded_sleeper_scheduled_death(world, e);
         // SaveRestore.Load's `Spawn()`: after ServerInit
         crate::entity::components_port::broadcast_on_parent_spawning(world, e);
     }
@@ -103,7 +108,7 @@ pub fn init_restored(world: &mut World) {
     crate::persist::load::post_load(world);
     // SaveRestore.Load's per-record UpdateNetworkGroup (before each PostServerLoad); a live snapshot keeps its saved groups.
     if !world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save) {
-        for (_, e) in es {
+        for &(_, e) in &es {
             if world.get_entity(e).is_ok() {
                 crate::entity::regroup::update_world_entity_group(world, e);
             }
@@ -123,4 +128,8 @@ pub fn init_restored(world: &mut World) {
     world.remove_resource::<crate::stability::LoadingSave>();
     crate::stability::init_restored(world, None);
     crate::building::skin::init_restored_conditionals(world, None);
+    // gotcha: after the per-record UpdateNetworkGroup above, which clears isCallingUpdateNetworkGroup
+    for &(_, e) in &es {
+        crate::entity::position_net::loaded_npc_first_tick(world, e);
+    }
 }

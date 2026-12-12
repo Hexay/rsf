@@ -90,6 +90,7 @@ pub fn spawn_as(world: &mut World, prefab: u32, item_uid: u64, id: NetId) {
     world.resource_mut::<NetIndex>().0.insert(id, e);
     switch_group(world, e, LIMBO_GROUP);
     crate::guns::magazine::server_init(world, e);
+    crate::guns::magazine::invoke_delayed_mod_setup(world, e);
     crate::weapons::flamethrower::server_init(world, e, None);
     crate::weapons::chainsaw::server_init(world, e, None);
     super::network::send_network_update_immediate(world, e);

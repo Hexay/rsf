@@ -66,13 +66,30 @@ pub fn server_init(world: &mut World, e: Entity, prefab: u32) {
         rand::end_call(world, "NPCPlayer.EquipLoadout");
         loadout::give(world, e, &loadouts[pick]);
     }
+    server_init_invokes(world, e, prefab);
+    super::chatter::server_init(world, e);
+}
+
+/// NPCPlayer.ServerInit's invokes: `ServerThink_Internal` unless load balanced, `EquipTest`,
+/// `TickMovement`.
+fn server_init_invokes(world: &mut World, e: Entity, prefab: u32) {
     if !crate::npc::brain::load_balanced(world, prefab) {
         invoke_randomized(world, e, crate::npc::brain::SERVER_THINK, 0.0, 0.1, 0.0);
     }
     invoke_randomized(world, e, "NPCPlayer.EquipTest", 0.25, -1.0, 0.0);
     // PositionTickRate 0.1, random = 0.1f * 0.1f rounded from double
     invoke_randomized(world, e, "NPCPlayer.TickMovement", 1.0, 0.1, f32::from_bits(0x3c23_d70b));
-    super::chatter::server_init(world, e);
+}
+
+/// port: NPCPlayer.ServerInit's invokes on a restored record (SaveRestore.Load spawns it before
+/// `Load`); its draws and loadout are the boot stream's, before lockstep starts.
+#[crate::probe::hit]
+pub fn restored_server_init(world: &mut World, e: Entity) {
+    let Some(prefab) = world.get::<crate::entity::Networkable>(e).map(|n| n.prefab_id) else { return };
+    let is_npc = world.resource::<crate::truth::Prefabs>().get(prefab).is_some_and(|i| i.is("NPCPlayer"));
+    if is_npc && world.get::<crate::entity::saved::Restored>(e).is_some() {
+        server_init_invokes(world, e, prefab);
+    }
 }
 
 /// The dwelling prefab's groups awake ([`awake`]) at `AwakeFromInstantiate`, before it spawns.
