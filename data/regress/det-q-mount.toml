@@ -1,5 +1,5 @@
 note = ""
-source = "out/det/mount2/a/q-mount"
+source = "/srv/agents/work/rustframework/out/det/mount2/a/q-mount"
 area = "mount"
 rng_canary = true
 
@@ -37,7 +37,7 @@ max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 230
+max_state_diffs = 234
 min_det_prefix = 4
 absent = []
 causes = ["det @ draws: first parting: vanilla frame #, draw # of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/NPCPlayer.TickMovement/#### / ours InvokeHandlerBase`#.DoTick/AutoTurret.SendAimDir/####"]

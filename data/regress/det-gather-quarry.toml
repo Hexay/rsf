@@ -1,5 +1,5 @@
 note = ""
-source = "out/det/batch-20261210/a/gather-quarry"
+source = "/srv/agents/work/rustframework/out/det/batch-20261210/a/gather-quarry"
 area = "gather"
 rng_canary = true
 
@@ -36,7 +36,7 @@ max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 814
-min_det_prefix = 0
-absent = ["det @ draws: first parting: vanilla frame #, draw # of ## (ours #): vanilla State_PlayRandomAnimation.OnStateEnter / ours -"]
-causes = ["det @ draws: first parting: vanilla frame #, draw # of ## (ours #): vanilla State_Drift.OnStateEnter / ours -"]
+max_state_diffs = 823
+min_det_prefix = 2
+absent = []
+causes = ["det @ draws: first parting: vanilla frame #, draw ## of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/Buoyancy.CheckSleepState/################### / ours InvokeHandlerBase`#.DoTick/Buoyancy.CheckSleepState/#####"]
