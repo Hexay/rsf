@@ -86,7 +86,7 @@ pub fn baseline(o: &Outcome) -> Expect {
         max_kicked: o.kicked,
         max_unequal_probes: o.unequal_probes,
         max_state_diffs: o.state_diffs,
-        max_payload_diffs: o.payload_diffs,
+        max_payload_diffs: seeded(None, o.payload_diffs),
         min_det_prefix: o.det_prefix,
         absent: Vec::new(),
         causes: o.causes.clone(),
@@ -117,7 +117,7 @@ pub fn judge(e: &Expect, o: &Outcome) -> (Vec<String>, Vec<String>) {
         }
     }
     optional("state≠", e.max_state_diffs, o.state_diffs, &mut worse, &mut better);
-    optional("payload≠", e.max_payload_diffs, o.payload_diffs, &mut worse, &mut better);
+    optional("payload≠", e.max_payload_diffs, seeded(e.max_payload_diffs, o.payload_diffs), &mut worse, &mut better);
     match (e.min_det_prefix, o.det_prefix) {
         (Some(min), Some(now)) if now < min => worse.push(format!("prefix {now}<{min}")),
         (Some(min), Some(now)) if now > min => better.push(format!("prefix {now}>{min}")),
@@ -145,6 +145,12 @@ fn optional(k: &str, max: Option<u64>, now: Option<u64>, worse: &mut Vec<String>
         (None, Some(now)) => better.push(format!("{k} {now} unchecked")),
         _ => {}
     }
+}
+
+/// payload≠ is report-only until its stability run: an entry without a ceiling gets none unless `RSF_PAYLOAD_SEED=1`
+/// (WIRE-JUDGE.md § payload≠); one already pinned is judged and ratcheted as usual.
+fn seeded(max: Option<u64>, now: Option<u64>) -> Option<u64> {
+    now.filter(|_| max.is_some() || std::env::var_os("RSF_PAYLOAD_SEED").is_some_and(|v| v == "1"))
 }
 
 fn lower(max: Option<u64>, now: Option<u64>) -> Option<u64> {
@@ -187,7 +193,7 @@ pub fn tighten(e: &Expect, o: &Outcome) -> Expect {
         max_kicked: e.max_kicked.min(o.kicked),
         max_unequal_probes: e.max_unequal_probes.min(o.unequal_probes),
         max_state_diffs: lower(e.max_state_diffs, o.state_diffs),
-        max_payload_diffs: lower(e.max_payload_diffs, o.payload_diffs),
+        max_payload_diffs: lower(e.max_payload_diffs, seeded(e.max_payload_diffs, o.payload_diffs)),
         min_det_prefix: match (e.min_det_prefix, o.det_prefix) {
             (Some(min), Some(now)) => Some(min.max(now)),
             (min, now) => min.or(now),
@@ -204,7 +210,7 @@ pub fn accept(e: &Expect, o: &Outcome, reason: &str, worse: &[String]) -> Expect
     let mut t = tighten(e, o);
     (t.max_differ, t.max_unmapped, t.max_kicked, t.max_unequal_probes) = (o.differ, o.unmapped, o.kicked, o.unequal_probes);
     t.max_state_diffs = o.state_diffs.or(t.max_state_diffs);
-    t.max_payload_diffs = o.payload_diffs.or(t.max_payload_diffs);
+    t.max_payload_diffs = seeded(e.max_payload_diffs, o.payload_diffs).or(t.max_payload_diffs);
     t.min_det_prefix = o.det_prefix.or(t.min_det_prefix);
     t.absent.retain(|a| !o.causes.iter().any(|c| c.contains(a.as_str())));
     if !worse.is_empty() {

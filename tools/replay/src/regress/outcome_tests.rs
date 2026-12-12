@@ -68,14 +68,14 @@ fn report_numbers_and_cause_keys() {
 }
 
 #[test]
-fn payload_ceiling_seeds_then_ratchets_and_a_rise_is_worse() {
+fn payload_is_report_only_until_pinned_then_ratchets_and_a_rise_is_worse() {
     let pay = |n: u64| Outcome { payload_diffs: Some(n), ..out(3, &[]) };
-    let old = baseline(&out(3, &[]));
-    let (worse, better) = judge(&old, &pay(5));
-    assert!(worse.is_empty());
-    assert_eq!(better, ["payload≠ 5 unchecked"]);
-    let t = tighten(&old, &pay(5));
-    assert_eq!(t.max_payload_diffs, Some(5));
+    let old = baseline(&pay(5));
+    assert_eq!(old.max_payload_diffs, None, "no seeding without RSF_PAYLOAD_SEED=1");
+    assert_eq!(judge(&old, &pay(5)), (Vec::new(), Vec::new()));
+    assert_eq!(tighten(&old, &pay(5)).max_payload_diffs, None);
+    assert_eq!(accept(&old, &pay(5), "r", &[]).max_payload_diffs, None);
+    let t = Expect { max_payload_diffs: Some(5), ..old };
     assert_eq!(tighten(&t, &pay(4)).max_payload_diffs, Some(4));
     assert_eq!(judge(&t, &pay(6)).0, ["payload≠ 6>5"]);
     assert_eq!(accept(&t, &pay(6), "r", &[]).max_payload_diffs, Some(6));

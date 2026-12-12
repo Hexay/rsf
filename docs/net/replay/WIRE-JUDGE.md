@@ -58,7 +58,8 @@ varints) and records the first pair whose bytes differ: `Action.payload` = `{rpc
 `payload≠ <rpc> @<offset> (vanilla 0x.., ours 0x..)` line in report.txt. Not part of `differ` or `allow` (RPCs whose key
 is missing or extra are not compared).
 - `totals.payload`: actions with a payload≠ (unmapped actions excluded).
-- Ceiling `max_payload_diffs`: absent = unchecked (`payload≠ N unchecked` under better); the first `--update` seeds it
-  at that run's level, later ones ratchet it down; a rise is `WORSE: payload≠ N>M` (wire).
+- Ceiling `max_payload_diffs`: absent = report-only (printed, never judged). Seeded only by an `--update` run with
+  `RSF_PAYLOAD_SEED=1`, on entries the 306×2 stability run found stable (unstable ones are tracked items: replay
+  determinism bugs); once pinned, `--update` ratchets it down and a rise is `WORSE: payload≠ N>M` (wire).
 - Nightly: `out/nightly/<stamp>/payload.tsv`, one line per action, `<entry> <conn>#<n> <rpc> <offset> <vanilla> <ours>`
   (`tools/wire-judge.py payload out/regress rf-nightly`): the exactness line's work list.
