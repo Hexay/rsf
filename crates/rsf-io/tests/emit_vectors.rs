@@ -47,7 +47,7 @@ struct Row {
 fn kind(o: &Outcome) -> Option<bool> {
     match o {
         Outcome::Pass => Some(true),
-        Outcome::Fail(_) => Some(false),
+        Outcome::Fail(_) | Outcome::FailUnmodelled(_) => Some(false),
         Outcome::Skip(_) => None,
     }
 }
