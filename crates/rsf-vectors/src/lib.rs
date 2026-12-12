@@ -15,6 +15,7 @@ pub mod extract;
 pub mod format;
 pub mod killed;
 pub mod oracle;
+pub mod paired;
 pub mod proto;
 pub mod run;
 pub mod save;

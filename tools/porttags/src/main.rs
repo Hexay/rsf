@@ -11,6 +11,8 @@
 //!                                                regress entries the diff merge-base(REV, head)..head can move;
 //!                                                --strict: port fn bodies only, else ALL (select.rs);
 //!                                                --targeted: on ALL, still the coverage picks (an agent's A/B)
+//! porttags changed [--base REV] [--head REV]     port tags the diff can change, or `ALL <why>` (select's
+//!                                                rules; the oracle batch's rerun set)
 //! porttags pins [--base REV]                     pinned vanilla methods: no unjustified additions since merge-base
 //! porttags fix-multi                             one method per `/// port:` line (tagline.rs)
 //! porttags progress [--rev REV] [--since WHEN] [--step HOURS] [--merges] [--top N] [--systems]
@@ -100,6 +102,7 @@ fn main() -> ExitCode {
             coverage: val("--coverage"),
             targeted: has("--targeted"),
         }),
+        Some("changed") => select::changed(base, val("--head")),
         Some("pins") => pins::pins(base),
         Some("fix-multi") => tagline::fix_multi(),
         Some("shared") => shared::shared(val("--rev")),

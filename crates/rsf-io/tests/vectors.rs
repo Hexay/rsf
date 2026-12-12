@@ -38,6 +38,7 @@ fn vectors() {
         let port = Both(ClimatePort::load(), PowergridPort, IoPort);
         let rep = rsf_vectors::check::run_dir(&dir, &port).unwrap_or_else(|e| panic!("{e}"));
         println!("== {}\n{}", dir.display(), rep.render());
+        rep.outcomes_to_env();
         fails += rep.per_fn.iter().map(|(f, c)| c.fail.saturating_sub(known_gap(f))).sum::<usize>();
     }
     assert_eq!(fails, 0, "vector failures (tables above)");

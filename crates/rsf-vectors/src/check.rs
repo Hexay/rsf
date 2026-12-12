@@ -124,21 +124,26 @@ impl Trace {
 }
 
 pub fn check(port: &dyn Port, v: &Vector, probed: &HashSet<String>) -> Outcome {
+    check_paired(port, v, probed).0
+}
+
+/// [`check`], and on a pass the values it proved (`paired::count`; 0 otherwise).
+pub fn check_paired(port: &dyn Port, v: &Vector, probed: &HashSet<String>) -> (Outcome, usize) {
     if let Some(why) = crate::killed::unpaired(v) {
-        return Outcome::Skip(why);
+        return (Outcome::Skip(why), 0);
     }
     let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| port.run(v, probed)));
-    let Ok(run) = run else { return Outcome::Fail("port panicked".into()) };
+    let Ok(run) = run else { return (Outcome::Fail("port panicked".into()), 0) };
     let obs = match run {
-        None => return Outcome::Skip("not ported".into()),
-        Some(Err(why)) => return Outcome::Skip(why),
+        None => return (Outcome::Skip("not ported".into()), 0),
+        Some(Err(why)) => return (Outcome::Skip(why), 0),
         Some(Ok(o)) => o,
     };
     let compared = if obs.panicked { Err("port panicked".into()) } else { compare(port, v, &obs) };
     match (compared, obs.unmodelled.first()) {
-        (Ok(()), _) => Outcome::Pass,
-        (Err(e), Some(u)) => Outcome::FailUnmodelled(format!("{u}; {e}")),
-        (Err(e), None) => Outcome::Fail(e),
+        (Ok(()), _) => (Outcome::Pass, crate::paired::count(port, v, &obs)),
+        (Err(e), Some(u)) => (Outcome::FailUnmodelled(format!("{u}; {e}")), 0),
+        (Err(e), None) => (Outcome::Fail(e), 0),
     }
 }
 
@@ -169,7 +174,7 @@ fn compare(port: &dyn Port, v: &Vector, obs: &Observed) -> Result<(), String> {
             continue;
         }
         // a Save's viewer is its input, not its output: its save moves with realtime between the snapshots
-        if v.save_viewer() != Some(id) {
+        if v.save_viewer() != Some(id) && !v.oracle {
             compare_save(port, n, changed, obs)?;
         }
         let ours = obs.nodes.get(&id);

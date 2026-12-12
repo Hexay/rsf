@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
 
-use crate::check::{Outcome, Port, check};
+use crate::check::{Outcome, Port, check_paired};
 use crate::format::{Vector, load};
 
 #[derive(Debug, Default)]
@@ -23,6 +23,8 @@ pub struct Report {
     pub per_fn: BTreeMap<String, Counts>,
     /// `src` → outcome, for comparing two runs (`--shuffle`).
     pub outcomes: BTreeMap<String, Outcome>,
+    /// Passing vectors' proving values ([`crate::paired::count`]), keyed as `outcomes`; absent = 0.
+    pub paired: BTreeMap<String, usize>,
 }
 
 impl Report {
@@ -64,6 +66,31 @@ impl Report {
         });
         serde_json::Value::Object(m.collect())
     }
+
+    /// Appends [`Self::outcomes_jsonl`] to `RSF_VECTORS_OUTCOMES` when it is set (every crate's vector test calls this).
+    pub fn outcomes_to_env(&self) {
+        let Some(path) = std::env::var_os("RSF_VECTORS_OUTCOMES") else { return };
+        let mut f = std::fs::OpenOptions::new().create(true).append(true).open(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+        std::io::Write::write_all(&mut f, self.outcomes_jsonl().as_bytes()).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    }
+
+    /// One `{fn, src, outcome, why, paired}` line per vector: what `tools/oracle/batch.py` reads (`RSF_VECTORS_OUTCOMES`).
+    pub fn outcomes_jsonl(&self) -> String {
+        let mut s = String::new();
+        for (k, o) in &self.outcomes {
+            let (f, src) = k.split_once(' ').unwrap_or((k, ""));
+            let (tag, why) = match o {
+                Outcome::Pass => ("pass", ""),
+                Outcome::Fail(w) => ("fail", w.as_str()),
+                Outcome::FailUnmodelled(w) => ("failu", w.as_str()),
+                Outcome::Skip(w) => ("skip", w.as_str()),
+            };
+            let paired = self.paired.get(k).copied().unwrap_or(0);
+            s.push_str(&serde_json::json!({ "fn": f, "src": src, "outcome": tag, "why": why, "paired": paired }).to_string());
+            s.push('\n');
+        }
+        s
+    }
 }
 
 /// Every vector of every `<fn>.jsonl` under `dir` (recursively), files in name order.
@@ -104,7 +131,16 @@ pub fn run_all(vectors: &[Vector], port: &dyn Port) -> Report {
     }
     let mut rep = Report::default();
     for v in vectors {
-        let out = crate::step::around(v, || check(port, v, &probed[&run_of(v)]));
+        let mut paired = 0;
+        // around logs the bare Outcome: stepdiff parses it
+        let out = crate::step::around(v, || {
+            let (o, n) = check_paired(port, v, &probed[&run_of(v)]);
+            paired = n;
+            o
+        });
+        if paired > 0 {
+            rep.paired.insert(format!("{} {}", v.f, v.src), paired);
+        }
         let c = rep.per_fn.entry(v.f.clone()).or_default();
         match &out {
             Outcome::Pass => c.pass += 1,

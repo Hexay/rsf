@@ -33,6 +33,7 @@ api! {
     mono_set_assemblies_path: fn(*const c_char);
     mono_dllmap_insert: fn(P, *const c_char, *const c_char, *const c_char, *const c_char);
     mono_jit_init_version: fn(*const c_char, *const c_char) -> P;
+    mono_runtime_unhandled_exception_policy_set: fn(c_int);
     mono_domain_assembly_open: fn(P, *const c_char) -> P;
     mono_assembly_get_image: fn(P) -> P;
     mono_class_from_name: fn(P, *const c_char, *const c_char) -> P;

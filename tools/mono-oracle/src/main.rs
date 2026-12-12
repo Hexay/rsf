@@ -1,7 +1,8 @@
 //! Differential oracle: vanilla's own managed methods, run by Unity's Mono embedded in-process,
 //! against our ports. See research/mono-oracle.md.
 //!
-//! usage: mono-oracle check|fuzz [N]|bench|floatcheck [case…]
+//! usage: mono-oracle check|fuzz [N]|bench|floatcheck [case…]; `synth` is the oracle batch's vanilla side
+//! (docs/oracle/BATCH.md).
 //!   RSF_MONO_INSTALL = the Rust install to read Mono + Managed from (default build 26139947's).
 
 mod api;
@@ -17,11 +18,14 @@ mod inputs;
 mod mono;
 mod objects;
 mod oracle;
+mod pose;
 mod reflect;
 mod report;
 mod randcheck;
+mod ranges;
 mod rows;
 mod stepdiff;
+mod synth;
 mod steplog;
 mod steppick;
 mod stepvanilla;
@@ -95,6 +99,9 @@ fn run() -> Result<bool, String> {
     if cmd == "stepdiff" {
         let [f, dir] = args.as_slice() else { return Err("stepdiff FN DIR (tools/stepdiff.sh runs it)".into()) };
         return stepdiff::run(&mono, f, std::path::Path::new(dir));
+    }
+    if cmd == "synth" {
+        return synth::run(&mono, args);
     }
     if cmd == "vfuzz" {
         return vfuzz::run(&mono, &vectors_root(), n, args);
