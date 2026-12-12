@@ -134,7 +134,7 @@ impl EcsCx<'_> {
     /// [`Self::part_get`] of a field declared on vanilla type `ty` (short name).
     pub(super) fn part_get_of<T: PartVal>(&mut self, this: H, ty: &str, name: &str) -> T {
         if let Some(e) = brain_part(this, ty)
-            && let Some(v) = crate::animal::brain::vector::read(self.world, e, ty, &[name]).remove(name)
+            && let Some(v) = crate::animal::brain::vector::read(&mut self.world, e, ty, &[name]).remove(name)
         {
             return T::from_json(self, &v, name);
         }
@@ -145,7 +145,7 @@ impl EcsCx<'_> {
     pub(super) fn part_set_of<T: PartVal>(&mut self, this: H, ty: &str, name: &str, v: T) {
         if let Some(e) = brain_part(this, ty) {
             let json = v.to_json(self);
-            match crate::animal::brain::vector::set(self.world, e, ty, name, &json) {
+            match crate::animal::brain::vector::set(&mut self.world, e, ty, name, &json) {
                 Some(r) => return r.unwrap_or_else(|err| unbound(&format!("brain field {ty}.{name}: {err}"))),
                 None => return self.part_set(this, name, T::from_json(self, &json, name)),
             }

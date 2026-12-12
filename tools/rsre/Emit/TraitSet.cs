@@ -60,7 +60,7 @@ internal sealed class TraitSet
         var ps = it.Params.Length == 0 ? "" : ", " + it.Params;
         var args = string.Concat(ArgNames(it.Params).Select(a => ", " + a));
         var tag = Names.Str(it.Vanilla[..it.Vanilla.IndexOf('(')].Replace('+', '.'));
-        return $"    fn {it.Name}(&mut self{ps}){ret} {{ self.routed({tag}, |cx| crate::emit::emitted::emit_{c}(cx{args})) }}\n";
+        return $"    fn {it.Name}(&mut self{ps}){ret} {{ rsf_emit::Core::routed(self, {tag}, |cx| crate::emit::emitted::emit_{c}(cx{args})) }}\n";
     }
 
     /// <summary>The names of a <c>name: Ty, …</c> param list, split at top-level commas only.</summary>
