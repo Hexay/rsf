@@ -225,6 +225,7 @@ while [ -z "$got" ]; do
   [ "$(cat "$ticket" 2>/dev/null)" = "$lane" ] || printf '%s' "$lane" >"$ticket"
   if [ "$lane" != remote ] && [ -z "$yielding" ] && [ "$(lane_head local)" = "$ticket" ]; then
     slots=("${locks[@]:0:$cap}")
+    [ "$name" = build ] && [ "$cap" = ${#locks[@]} ] && mapfile -t -O ${#slots[@]} slots < <(virtual_slots)
   fi
   # a small takes the small lane first, leaving the main slot to the holds behind; a med takes it only when the
   # main slot is busy (-j 3 there runs it ~2x slower than main's -j 7)

@@ -28,13 +28,23 @@ is_ancestor() {
 same_tree() {
   [ -n "${LOCK_SAME_TREE:-}" ] && [ "$name" != heavy ] || return 1
   local l h c
-  for l in "${locks[@]}"; do
+  for l in "${locks[@]}" $([ "$name" = build ] && vall); do
+    [ -e "$l" ] || continue
     for h in $(holders "$l"); do
       c=$(readlink "/proc/$h/cwd") || continue
       case $c/ in "$LOCK_SAME_TREE"/*) return 0 ;; esac
     done
   done
   return 1
+}
+
+# Virtual slots (docs/net/LOCKS.md § Virtual slots): each live heavy waiter (an rsf_server rustc parked in a build
+# hold) lends one extra build slot, at most BUILD_VIRTUAL (2); anything heavy-class there still queues for heavy.
+vall() { local i; for ((i = 1; i <= ${BUILD_VIRTUAL:-2}; i++)); do echo "$base/out/.build$((${#locks[@]} + i)).lock"; done; }
+virtual_slots() {
+  local n=0 f
+  for f in "$base/out/.locks.queue/heavy"/*; do [ -e "$f" ] && kill -0 "${f##*.}" 2>/dev/null && n=$((n + 1)); done
+  vall | head -n "$n" | while read -r f; do touch "$f" && echo "$f"; done
 }
 
 remote_up() {
