@@ -56,6 +56,7 @@ pub struct Options {
     pub fidelity: Option<Fidelity>,
     pub sky: crate::sky::SkyOptions,
     pub lighting: crate::rrp::RenderPath,
+    pub effects: crate::post_xlate::Effects,
     pub sun_shadows: bool,
     pub terrain_gbuffer: bool,
     pub gpu_timings: bool,
@@ -196,6 +197,7 @@ pub fn run(opts: Options) -> AppExit {
     app.add_plugins((
         crate::sky::SkyPlugin(opts.sky),
         crate::lighting::LightingPlugin,
+        crate::post_xlate::PostXlatePlugin(opts.effects),
         crate::biome_switch::BiomeSwitchPlugin,
         crate::anim::AnimPlugin,
     ));

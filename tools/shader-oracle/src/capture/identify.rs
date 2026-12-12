@@ -109,7 +109,8 @@ pub fn find_all<'a>(
             .enumerate()
             .map(|(r, (id, index, _))| {
                 let hits = assets::read_full(res, *id, *index)
-                    .and_then(|sh| in_shader_all(&sh, &by_ps, draws))
+                    .ok()
+                    .and_then(|sh| in_shader_all(&sh, &by_ps, draws).ok())
                     .unwrap_or_default();
                 (loose.len() + r, hits)
             })

@@ -25,6 +25,7 @@ mod perf;
 mod physics;
 mod play;
 mod player;
+mod post_xlate;
 mod prefab;
 #[cfg(feature = "probe")]
 mod probe;
@@ -235,6 +236,7 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
             clouds: args.clouds,
         },
         lighting: args.lighting,
+        effects: args.effects,
         sun_shadows: args.sun_shadows,
         terrain_gbuffer: args.terrain_gbuffer,
         gpu_timings: args.gpu_timings,

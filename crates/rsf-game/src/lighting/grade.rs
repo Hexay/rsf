@@ -76,22 +76,28 @@ fn trackball(v: Param, scale: f32, plus_one: bool) -> [f32; 3] {
     [0, 1, 2].map(|i| (v[i] - l + v[3]) * scale + base)
 }
 
-impl PostSettings {
-    /// Blends the Volumes in priority order, each overridden parameter lerped by the volume
-    /// weight (Unity's VolumeStack), over the pipeline defaults.
-    pub fn from_volumes(volumes: &[Volume]) -> Self {
-        let mut p: BTreeMap<&str, Param> = DEFAULTS.into_iter().collect();
-        for v in volumes.iter().filter(|v| v.weight > 0.0) {
-            for c in v.components.iter().filter(|c| c.active) {
-                for (name, val) in &c.params {
-                    let key = format!("{}.{name}", c.kind);
-                    if let Some(slot) = p.get_mut(key.as_str()) {
-                        let w = v.weight.min(1.0);
-                        *slot = [0, 1, 2, 3].map(|i| slot[i] + (val[i] - slot[i]) * w);
-                    }
+/// Blends the Volumes in priority order over `defaults` (keys `Component.param`), each
+/// overridden parameter lerped by the volume weight (Unity's VolumeStack).
+pub fn blend<'k>(volumes: &[Volume], defaults: &[(&'k str, Param)]) -> BTreeMap<&'k str, Param> {
+    let mut p: BTreeMap<&str, Param> = defaults.iter().copied().collect();
+    for v in volumes.iter().filter(|v| v.weight > 0.0) {
+        for c in v.components.iter().filter(|c| c.active) {
+            for (name, val) in &c.params {
+                let key = format!("{}.{name}", c.kind);
+                if let Some(slot) = p.get_mut(key.as_str()) {
+                    let w = v.weight.min(1.0);
+                    *slot = [0, 1, 2, 3].map(|i| slot[i] + (val[i] - slot[i]) * w);
                 }
             }
         }
+    }
+    p
+}
+
+impl PostSettings {
+    /// [`blend`] over the pipeline defaults.
+    pub fn from_volumes(volumes: &[Volume]) -> Self {
+        let p = blend(volumes, &DEFAULTS);
         let g = |k: &str| p[k];
         let f = |k: &str| p[k][0];
         let filter = g("AutoExposure.filtering");

@@ -25,7 +25,7 @@ pub const USAGE: &str = "usage: rsf-game [--prefab <path>] [--list <substr>] [--
                          [--settle-ms <n>] [--watch]] \
                          [--replay-capture <vanilla run>[/<scene>]] \
                          [--lighting rrp|pbr] [--no-sun-shadows] [--terrain-forward] [--gpu-timings] \
-                         [--no-clouds] \
+                         [--no-clouds] [--effects bloom,sharpen,vignet,aa|all] \
                          [--bench monument [--bench-secs <s>] [--bench-only <substr>] \
                          [--bench-points <a,b>] [--bench-out <report.json>]]";
 
@@ -93,6 +93,7 @@ pub struct Args {
     pub bench: crate::bench_mode::BenchArgs,
     /// Off: no volumetric clouds (`--no-clouds`, A/B).
     pub clouds: bool,
+    pub effects: crate::post_xlate::Effects,
 }
 
 /// `x,z` (y = NaN: on the ground) or `x,y,z`, Unity world coordinates.
@@ -155,6 +156,7 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
         gpu_timings: false,
         bench: Default::default(),
         clouds: true,
+        effects: Default::default(),
     };
     let mut it = args.into_iter();
     while let Some(flag) = it.next() {
@@ -225,6 +227,7 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
             "--terrain-forward" => out.terrain_gbuffer = false,
             "--gpu-timings" => out.gpu_timings = true,
             "--no-clouds" => out.clouds = false,
+            "--effects" => out.effects = crate::post_xlate::Effects::parse(&value()?)?,
             "--bench" => out.bench.scene = Some(value()?),
             "--bench-secs" => out.bench.secs = Some(number(&flag, &value()?)?),
             "--bench-only" => out.bench.only = Some(value()?.to_ascii_lowercase()),

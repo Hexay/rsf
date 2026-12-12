@@ -1,0 +1,21 @@
+[package]
+name = "rsf-shader-xlate"
+description = "Runs the client's own D3D11 shaders elsewhere: DXBC from the install -> SPIR-V (vkd3d, loaded at run time) -> WGSL (naga), with the Unity interface reflected"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[features]
+# `gpu`: translated passes as wgpu pipelines (rsf-game, shader-oracle).
+wgpu = ["dep:wgpu"]
+
+[dependencies]
+wgpu = { version = "30.0.1", default-features = false, features = ["std", "wgsl"], optional = true }
+blake3 = "1.8.7"
+# vkd3d-shader is LGPL: loaded as a DLL at run time, never linked (README § vkd3d).
+libloading = "0.8.9"
+naga = { version = "=30.0.1", features = ["spv-in", "wgsl-in", "wgsl-out"] }
+rsf-assets = { path = "../rsf-assets" }
+
+[lints]
+workspace = true

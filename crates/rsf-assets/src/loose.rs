@@ -19,7 +19,12 @@ fn data_dir() -> io::Result<PathBuf> {
 
 /// The bytes of `resources.assets`.
 pub fn resources_assets() -> io::Result<Vec<u8>> {
-    let path = data_dir()?.join("resources.assets");
+    data_file("resources.assets")
+}
+
+/// The bytes of a file in `RustClient_Data` (`resources.assets`, `globalgamemanagers.assets`).
+pub fn data_file(name: &str) -> io::Result<Vec<u8>> {
+    let path = data_dir()?.join(name);
     std::fs::read(&path).map_err(|e| io::Error::other(format!("{}: {e}", path.display())))
 }
 

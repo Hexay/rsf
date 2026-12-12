@@ -40,6 +40,7 @@ mod selftest;
 mod sweep;
 mod textures;
 mod values;
+mod xlate_post;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -175,6 +176,10 @@ fn run() -> assets::Res<bool> {
             flag(&args, "--shader"),
             flag(&args, "--sample").and_then(|s| s.parse().ok()).unwrap_or(0),
         ),
+        "xlate-post" => {
+            let dim = |name: &str, d: u32| flag(&args, name).and_then(|v| v.parse().ok()).unwrap_or(d);
+            xlate_post::cli(&res, (dim("--width", 640), dim("--height", 360)), warp, &out("out/post".into()))
+        }
         "kernels" => refscene::clouds::kernel::cli(&res, flag(&args, "--shader"), flag(&args, "--out").map(Path::new)),
         "run" => {
             let name = flag(&args, "--material").ok_or("run needs --material")?;

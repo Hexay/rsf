@@ -5,7 +5,7 @@
 //! `fidelity passes`. README § reference.
 
 mod analysis;
-mod bind;
+pub(crate) mod bind;
 mod camera;
 pub(crate) mod clouds;
 mod export;
@@ -18,7 +18,7 @@ mod mesh;
 mod ocean;
 mod output;
 mod post;
-mod program;
+pub(crate) mod program;
 mod shadow;
 mod sky;
 mod terrain;

@@ -77,17 +77,4 @@ pub fn load_from(
     })
 }
 
-/// `(sub-shader, pass)` of the first pass whose name or `LightMode` tag is `want`.
-pub fn find_pass(sh: &rsf_assets::shader::Shader, want: &str) -> Option<(usize, usize)> {
-    sh.sub_shaders.iter().enumerate().find_map(|(si, s)| {
-        s.passes
-            .iter()
-            .position(|p| {
-                p.name == want
-                    || p.tags.iter().any(|(k, v)| {
-                        k.eq_ignore_ascii_case("LightMode") && v.eq_ignore_ascii_case(want)
-                    })
-            })
-            .map(|pi| (si, pi))
-    })
-}
+pub use rsf_shader_xlate::find::find_pass;

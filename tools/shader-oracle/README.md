@@ -19,6 +19,7 @@ Build and run in the background with the oracle's own target dir:
 | `run --material <name\|cab:pathid> [--variant KW,-KW] [--size N] [--warp] [--override f.wgsl] [--raw-color _A,_B] [--set _P=v,...] [--out DIR]` | one material at its DEFERRED pass; `report.md`, annotated `ps.asm`/`vs.asm`, per-term `-ref/-ours/-heat.png`. `--set` forces reference-side property values (Terrain Blend: `_TerrainLayer_BlendFactor=-1` turns the terrain meld off, which `run` cannot feed) |
 | `sweep --family <shader name> [--sample N] ...` | `run` over an even sample of the materials on that shader; `summary.md` |
 | `devices --material <name>` | the reference on the hardware adapter vs WARP |
+| `xlate-post [--width W --height H] [--out DIR]` | vanilla's post chain (`rsf-game` `post_xlate::chain`) step by step: original DXBC on D3D11 vs `rsf-shader-xlate`'s translation on wgpu (Vulkan WGSL, Vulkan SPIR-V passthrough, DX12 + DXC when `RSF_DXC` names a `dxcompiler.dll`), differences in half-float ulps; `xlate-post.txt`. docs/client/POST.md § Verification |
 | `replay --draw <rdc-export>/draws/<eid> [--material <name>] [--shader <substr>] [--ours-inputs <inputs.json>]` | one draw from a RenderDoc capture: captured-input replay vs capture (floor), named constants vs the oracle's and rsf-game's (inputs), DXBC vs WGSL on the captured constants (maths); docs/client/FIDELITY.md § Captured draws |
 
 `scan --export <rdc-export> [--consts] [--shader <substr>] [--field _BaseColor] [--reg ps:cb0:299]`

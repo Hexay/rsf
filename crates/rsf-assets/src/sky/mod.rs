@@ -34,6 +34,8 @@ pub struct SkyData {
     pub presets: Vec<WeatherPreset>,
     /// Enabled global post Volumes, lowest priority first.
     pub volumes: Vec<post::Volume>,
+    /// The sharpen/vignette Volume the client toggles (`post::sharpen_vignette_volume`).
+    pub sharpen_vignette: Option<post::Volume>,
 }
 
 pub fn load<B: AsRef<[u8]>>(res: &Resolver<'_, B>) -> io::Result<SkyData> {
@@ -73,5 +75,6 @@ pub fn load<B: AsRef<[u8]>>(res: &Resolver<'_, B>) -> io::Result<SkyData> {
         climate: climate_v.as_ref().map(|(v, _)| Climate::read(v)),
         presets,
         volumes: post::scene_volumes(res, id)?,
+        sharpen_vignette: post::sharpen_vignette_volume(res, id)?,
     })
 }

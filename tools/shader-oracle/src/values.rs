@@ -7,7 +7,7 @@
 //! were set to.
 
 use crate::scene::{self, IDENTITY};
-use rsf_assets::shader::params::{CBuffer, Field, ParamType};
+use rsf_assets::shader::params::CBuffer;
 use rsf_assets::shader::{PropKind, Shader};
 use rsf_assets::typed::Material;
 use std::sync::OnceLock;
@@ -177,31 +177,7 @@ fn texture_derived(
     name.strip_suffix("_HDR").map(|_| v(1.0, 1.0, 0.0, 0.0))
 }
 
-pub fn put(buf: &mut [u8], f: &Field, values: &[[f32; 4]]) {
-    let regs = if f.rows > 1 { f.cols.max(f.rows) } else { 1 } * f.array.max(1);
-    for (r, val) in values.iter().take(regs as usize).enumerate() {
-        let at = (f.offset + 16 * r as u32) as usize;
-        let n = if f.rows > 1 || f.array > 1 {
-            4
-        } else {
-            f.cols as usize
-        };
-        for (c, x) in val.iter().take(n).enumerate() {
-            let bytes = match f.ty {
-                ParamType::Int | ParamType::Bool | ParamType::UInt | ParamType::Short => {
-                    (*x as i32).to_le_bytes()
-                }
-                _ => x.to_le_bytes(),
-            };
-            if let Some(dst) = buf.get_mut(at + 4 * c..at + 4 * c + 4) {
-                dst.copy_from_slice(&bytes);
-            }
-        }
-    }
-}
-
-/// Global values by name (`None` = zero).
-pub type Globals<'a> = &'a dyn Fn(&str) -> Option<Vec<[f32; 4]>>;
+pub use rsf_shader_xlate::fill::{Globals, put};
 
 /// The bytes of `cb` and where each field's value came from (the fixed globals).
 pub fn fill(
@@ -242,11 +218,5 @@ pub fn fill_scene(
 
 /// The bytes of a pass shader's `cb` (no material): every field from `globals`, else zero.
 pub fn fill_globals(cb: &CBuffer, globals: Globals<'_>) -> Vec<u8> {
-    let mut buf = vec![0u8; cb.size.max(16) as usize];
-    for f in &cb.fields {
-        if let Some(v) = globals(&f.name) {
-            put(&mut buf, f, &v);
-        }
-    }
-    buf
+    rsf_shader_xlate::fill::globals(cb, 0, globals)
 }
