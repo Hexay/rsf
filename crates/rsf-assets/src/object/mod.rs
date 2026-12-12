@@ -1,6 +1,7 @@
 //! Reads an object's bytes into a [`Value`] tree, driven by its type tree. Alignment is
 //! relative to the serialized file start, so `data` must be the whole file.
 
+pub mod json;
 mod value;
 
 pub use value::{AssetRef, Value};

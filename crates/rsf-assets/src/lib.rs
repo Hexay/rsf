@@ -32,6 +32,7 @@ pub mod sky;
 pub mod stringpool;
 pub mod terrain_meta;
 pub mod texture;
+pub mod tmpfont;
 pub mod transform;
 pub mod typed;
 pub mod typetree;

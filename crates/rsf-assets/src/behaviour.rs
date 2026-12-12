@@ -91,6 +91,32 @@ pub fn script_types<'r, B: AsRef<[u8]>>(
     Ok(out)
 }
 
+/// Every MonoBehaviour in the library running `script` (`Namespace.Class`), found through each
+/// section's type table: no object is read. Sections that fail to parse are skipped.
+pub fn of_script<'r, B: AsRef<[u8]>>(res: &'r Resolver<'_, B>, script: &str) -> Vec<Located<'r>> {
+    let mut out = Vec::new();
+    for id in res.ids() {
+        let Ok(s) = res.section(id) else { continue };
+        let runs = |t: &TypeInfo| {
+            let r = usize::try_from(t.script_type_index).ok();
+            let Some(&(file_id, path_id)) = r.and_then(|i| s.sf.script_refs.get(i)) else {
+                return false;
+            };
+            let at = res.resolve(id, AssetRef { file_id, path_id });
+            at.ok().flatten().and_then(|at| script_name(res, at).ok()).as_deref() == Some(script)
+        };
+        let types: Vec<bool> = s
+            .sf
+            .types
+            .iter()
+            .map(|t| t.class_id == CLASS_MONOBEHAVIOUR && runs(t))
+            .collect();
+        let hits = s.sf.objects.iter().filter(|o| types.get(o.type_index) == Some(&true));
+        out.extend(hits.map(|object| Located { section: id, object }));
+    }
+    out
+}
+
 /// A MonoBehaviour component: enabled flag, script name and the located object.
 pub struct Behaviour<'r> {
     pub at: Located<'r>,
