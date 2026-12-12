@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Every vector test, one combined per-fn status (docs/net/VECTOR-LINE.md): rsf-server's bench (RSF_VECTORS_STATUS,
+# against the merge base's wave baseline, so a caller's lost pass fails it) and the engine-free crates' tests.
+# Seconds once built. Prints the combined status path (tools/vector-status.py) last; exit 1 when a test fails.
+# usage: tools/vector-check.sh <out dir>   (from the checkout root)
+set -uo pipefail
+out=${1:?usage: tools/vector-check.sh <out dir>}
+mkdir -p "$out" || exit 2
+out=$(realpath "$out")
+rc=0
+base=
+if s=$(git merge-base HEAD origin/master 2>/dev/null); then
+  for _ in $(seq 0 50); do
+    [ -f "out/vectors-baseline/$s.json" ] && { base=$PWD/out/vectors-baseline/$s.json; break; }
+    s=$(git rev-parse -q --verify "$s^") || break
+  done
+fi
+# gotcha (fixgate.sh): with CARGO_BUILD_BUILD_DIR set, a test linking libsteam_api.so needs its OUT_DIR on the path
+bdir=$(cargo metadata -q --format-version 1 --no-deps | python3 -I -c 'import json,sys; d=json.load(sys.stdin); print(d.get("build_directory") or d["target_directory"])')
+steam=$(ls -td "$bdir"/sim/build/steamworks-sys-*/out/libsteam_api.so 2>/dev/null | head -n 1)
+[ -n "$steam" ] && export LD_LIBRARY_PATH="$(dirname "$steam")${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+[ -n "$base" ] && export RSF_VECTORS_BASELINE=$base
+RSF_VECTORS_STATUS=$out/server.json tools/locked.sh build nice -n 10 \
+  cargo test -q -j 4 --profile sim --no-default-features -p rsf-server --test vectors -- --nocapture >"$out/server.log" 2>&1 ||
+  { echo "vector-check: rsf-server vectors FAIL ($out/server.log)" >&2; rc=1; }
+for c in io farm deploy vehicle npc; do
+  nice -n 10 cargo test -q -j 4 -p "rsf-$c" --test vectors -- --nocapture >"$out/ef-$c.log" 2>&1 ||
+    { echo "vector-check: rsf-$c vectors FAIL ($out/ef-$c.log)" >&2; rc=1; }
+done
+[ -f "$out/server.json" ] || { echo "vector-check: no rsf-server status ($out/server.log)" >&2; exit 1; }
+python3 -I tools/vector-status.py "$out/server.json" "$out" >"$out/status.json" || exit 1
+echo "$out/status.json"
+exit $rc

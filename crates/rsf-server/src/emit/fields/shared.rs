@@ -1,215 +1,53 @@
-//! Hand registry entries for fields two or more groups use, and every base type's (research/emit/FIELDS.md).
-//! Claimed below until written: move a field's marker onto its `inventory::submit!` when you write it.
+//! Hand registry entries for fields two or more groups use, and every base type's (research/emit/FIELDS.md);
+//! the unclaimed ones are listed in `shared_claims.rs` (generated).
 
-/// field: AIInformationZone.navMeshLinks
-/// field: BaseCombatEntity.<LastNoisePosition>k__BackingField
-/// field: BaseCombatEntity.<LastNoiseVolume>k__BackingField
-/// field: BaseCombatEntity.ResetLifeStateOnSpawn
-/// field: BaseCombatEntity.baseProtection
-/// field: BaseCombatEntity.clientLastAttackedTime
-/// field: BaseCombatEntity.lastAttackedTime
-/// field: BaseCombatEntity.lastAttacker
-/// field: BaseCombatEntity.lastDamage
-/// field: BaseCombatEntity.lastDealtDamageTime
-/// field: BaseCombatEntity.lastDealtDamageTo
-/// field: BaseCombatEntity.lastNoiseTime
-/// field: BaseCombatEntity.markAttackerHostile
-/// field: BaseCombatEntity.pickup
-/// field: BaseCombatEntity.propDirection
-/// field: BaseCombatEntity.repair
-/// field: BaseCombatEntity.startHealth
-/// field: BaseCombatEntity.unHostileTime
-/// field: BaseEntity.<IsForceUpdatingTriggers>k__BackingField
-/// field: BaseEntity.<Weight>k__BackingField
-/// field: BaseEntity._autosaveBuffer
-/// field: BaseEntity._autosaveBufferPool
-/// field: BaseEntity._components
-/// field: BaseEntity._sendPackedSyncVarQueueAction
-/// field: BaseEntity._serverSyncVarQueue
-/// field: BaseEntity._transferProtectionRemaining
-/// field: BaseEntity._updateNetworkGroupCallback
-/// field: BaseEntity.cachedBuildingPrivilege
-/// field: BaseEntity.cachedBuildingPrivilegePosition
-/// field: BaseEntity.cachedBuildingPrivilegeTime
-/// field: BaseEntity.linkedToNeighbours
-/// field: BaseEntity.links
-/// field: BaseEntity.model
-/// field: BaseEntity.saveList
-/// field: BaseEntity.syncPosition
-/// field: BaseEntity.triggers
-/// field: BaseModularVehicle.immuneToDecay
-/// field: BaseModularVehicle.inEditableLocation
-/// field: BaseMountable.AllMountables
-/// field: BaseMountable.Mounted
-/// field: BaseMountable.customPlayerCollider
-/// field: BaseMountable.dismountPositions
-/// field: BaseMountable.eyeCenterOverride
-/// field: BaseMountable.eyePositionOverride
-/// field: BaseMountable.rigidBody
-/// field: BaseMountable.syncsMountedPlayers
-/// field: BaseNetworkable.<IsDestroyed>k__BackingField
-/// field: BaseNetworkable.EntityMemoryStreamPool
-/// field: BaseNetworkable._NetworkCache
-/// field: BaseNetworkable._SaveCache
-/// field: BaseNetworkable._limitedNetworking
-/// field: BaseNetworkable._prefabName
-/// field: BaseNetworkable.canTriggerParent
-/// field: BaseNetworkable.connectionsInSphereList
-/// field: BaseNetworkable.isSpawned
-/// field: BaseNetworkable.networkRange
-/// field: BaseNetworkable.serverEntities
-/// field: BasePlayer.<desyncTimeClamped>k__BackingField
-/// field: BasePlayer.<requestingReputationUpdate>k__BackingField
-/// field: BasePlayer.ActivePlayerInd
-/// field: BasePlayer.Belt
-/// field: BasePlayer.DeathIconOverride
-/// field: BasePlayer.LifeStoryBoating
-/// field: BasePlayer.LifeStoryDriving
-/// field: BasePlayer.LifeStoryFlying
-/// field: BasePlayer.LifeStoryInBase
-/// field: BasePlayer.LifeStoryInMonument
-/// field: BasePlayer.LifeStoryInWilderness
-/// field: BasePlayer.LifeStorySwimming
-/// field: BasePlayer.OcclusionFrameCache
-/// field: BasePlayer.PlayerStates
-/// field: BasePlayer.SnapshotQueue
-/// field: BasePlayer.UserIDString
-/// field: BasePlayer._activeMissionIndex
-/// field: BasePlayer._cachedWorkbench
-/// field: BasePlayer._displayName
-/// field: BasePlayer._lastSetName
-/// field: BasePlayer._missionsDirty
-/// field: BasePlayer.acceptedMissions
-/// field: BasePlayer.activePlayerList
-/// field: BasePlayer.activePlayerLookup
-/// field: BasePlayer.activeTalkingToNpc
-/// field: BasePlayer.activeTelephone
-/// field: BasePlayer.blockHeldInputTimer
-/// field: BasePlayer.blueprints
-/// field: BasePlayer.botColliderWorkQueue
-/// field: BasePlayer.botIdCounter
-/// field: BasePlayer.bots
-/// field: BasePlayer.cachedCraftLevel
-/// field: BasePlayer.cachedEntityBuildingPrivilege
-/// field: BasePlayer.cachedEntityBuildingPrivilegeBlocked
-/// field: BasePlayer.cachedEntityBuildingPrivilegePosition
-/// field: BasePlayer.cachedEntityBuildingPrivilegeTime
-/// field: BasePlayer.cachedNonSuicideHit
-/// field: BasePlayer.cachedOverrideDeathInfo
-/// field: BasePlayer.cachedThreatLevel
-/// field: BasePlayer.cachedVehicleBuildingPrivilege
-/// field: BasePlayer.cachedVehicleBuildingPrivilegeBlocked
-/// field: BasePlayer.cachedVehicleBuildingPrivilegePosition
-/// field: BasePlayer.cachedVehicleBuildingPrivilegeTime
-/// field: BasePlayer.clanSizeAchievementCheckDisabled
-/// field: BasePlayer.clothingMoveSpeedReduction
-/// field: BasePlayer.clothingWaterSpeedBonus
-/// field: BasePlayer.designingAIEntity
-/// field: BasePlayer.doubleParameterCommandArgs
-/// field: BasePlayer.equippingBlocked
-/// field: BasePlayer.fallTickRate
-/// field: BasePlayer.fallVelocity
-/// field: BasePlayer.firedProjectiles
-/// field: BasePlayer.freeBotIds
-/// field: BasePlayer.gestureFinishedTime
-/// field: BasePlayer.hasOpenedLoot
-/// field: BasePlayer.hasSentFogOfWar
-/// field: BasePlayer.hasSentPresenceState
-/// field: BasePlayer.hasUprightCollider
-/// field: BasePlayer.healingWhileCrawling
-/// field: BasePlayer.hostilePauseTime
-/// field: BasePlayer.inflictInventoryRadsAction
-/// field: BasePlayer.inflictRadsAction
-/// field: BasePlayer.inventoryRads
-/// field: BasePlayer.invisPlayers
-/// field: BasePlayer.isInvisible
-/// field: BasePlayer.lastAcquaintanceUpdate
-/// field: BasePlayer.lastFallTime
-/// field: BasePlayer.lastInputTime
-/// field: BasePlayer.lastModelState
-/// field: BasePlayer.lastSentActiveWorkbenchId
-/// field: BasePlayer.lastStallTime
-/// field: BasePlayer.lastSubscriptionTick
-/// field: BasePlayer.lastTick
-/// field: BasePlayer.lastTickTime
-/// field: BasePlayer.lifeStoryQueue
-/// field: BasePlayer.networkQueue
-/// field: BasePlayer.nextCheckTime
-/// field: BasePlayer.nextColliderRefreshTime
-/// field: BasePlayer.nextRespawnTime
-/// field: BasePlayer.nextSuicideTime
-/// field: BasePlayer.nextTimeCategoryUpdate
-/// field: BasePlayer.onLadderCount
-/// field: BasePlayer.playerColliderCrawling
-/// field: BasePlayer.playerColliderDucked
-/// field: BasePlayer.playerColliderLyingDown
-/// field: BasePlayer.playerColliderStanding
-/// field: BasePlayer.playerInjureState
-/// field: BasePlayer.quadParameterCommandArgs
-/// field: BasePlayer.recentWaveTargets
-/// field: BasePlayer.restraintItemId
-/// field: BasePlayer.rpcHistory
-/// field: BasePlayer.sentInstrumentTeamAchievement
-/// field: BasePlayer.sentSummerTeamAchievement
-/// field: BasePlayer.serverClan
-/// field: BasePlayer.singleParameterCommandArgs
-/// field: BasePlayer.sleepStartTime
-/// field: BasePlayer.sleepingPlayerList
-/// field: BasePlayer.sleepingPlayerLookup
-/// field: BasePlayer.stallProtectionTime
-/// field: BasePlayer.startTutorialCooldown
-/// field: BasePlayer.stats
-/// field: BasePlayer.swimmingState
-/// field: BasePlayer.ticksPerSecond
-/// field: BasePlayer.timeSinceLastStung
-/// field: BasePlayer.timeSinceLastStungRPC
-/// field: BasePlayer.timeSinceServerMissionThink
-/// field: BasePlayer.tripleParameterCommandArgs
-/// field: BasePlayer.tutorialKickTime
-/// field: BasePlayer.unoccludedSubscribers
-/// field: BasePlayer.viewAngles
-/// field: BasePlayer.waitingForLifeStoryUpdate
-/// field: BasePlayer.weaponDrawnDuration
-/// field: BasePlayer.weaponMoveSpeedScale
-/// field: BasePlayer.woundedByFallDamage
-/// field: BasePlayer.woundedDuration
-/// field: BaseVehicle.AIDriverUpdateAction
-/// field: BaseVehicle.BeenAttacked
-/// field: BaseVehicle.Died
-/// field: BaseVehicle.OnDismountAll
-/// field: BaseVehicle.aiInputProvider
-/// field: BaseVehicle.childVehicles
-/// field: BaseVehicle.clearRecentDriverAction
-/// field: BaseVehicle.explosionForceMultiplier
-/// field: BaseVehicle.lastNavmeshBuildBounds
-/// field: BaseVehicle.lastNavmeshMoveTime
-/// field: BaseVehicle.lastPosition
-/// field: BaseVehicle.navmeshRebuildPending
-/// field: BaseVehicle.nextCollisionFXTime
-/// field: BaseVehicle.pendingLoad
-/// field: BaseVehicle.prevSleeping
-/// field: BaseVehicle.savedCollisionDetectionMode
-/// field: BaseVehicle.timeSinceLastAIUpdate
-/// field: Door.navGateMovingColliders
-/// field: GameManager.server
-/// field: ItemDefinition.category
-/// field: ItemDefinition.stackable
-/// field: NPCDoorTriggerBox.AllDoors
-/// field: NPCDoorTriggerBox.door
-/// field: NpcFireManager.fireGrid
-/// field: PlayerInventory._updatedVisibleHolsteredItemsCallback
-/// field: PlayerInventory.containsRadioactiveItems
-/// field: PlayerInventory.hostileComparer
-/// field: PlayerInventory.inventoryRadioactivity
-/// field: PlayerInventory.loot
-/// field: PlayerInventory.nextCheckTime
-/// field: PlayerInventory.onRadioactivityChanged
-/// field: PlayerInventory.wasBirthday
-/// field: Rust.Ai.Gen2.Nav.RustNavDoorGates.allDoors
-/// field: Rust.Ai.Gen2.Nav.RustNavDoorGates.doorGrid
-/// field: Rust.Application.isLoadingSave
-/// field: ServerProjectile.speed
-/// field: TriggerBase.OnEntityEnterTrigger
-/// field: TriggerBase.entityContents
-#[allow(dead_code)]
-const TODO: () = ();
+use bevy_ecs::prelude::*;
+
+use crate::probe::V;
+use crate::truth::base_fields::PickupFields;
+
+/// `pickup.enabled = false` was set at runtime.
+// TODO(exact): nothing in ours sets it yet (BaseFirework.TryLightFuse, ApartmentRoom.MakeEntityStatic)
+#[derive(Component, Debug, Clone, Copy)]
+pub struct PickupDisabled;
+
+fn pickup(w: &World, e: Entity) -> Option<PickupFields> {
+    let n = w.get::<crate::entity::Networkable>(e)?;
+    let p = w.resource::<crate::truth::Prefabs>().get(n.prefab_id)?;
+    p.fields.base.pickup.clone().filter(|_| p.is("BaseCombatEntity"))
+}
+
+/// field: BaseCombatEntity.Pickup.enabled
+crate::probe::inventory::submit! {
+    crate::watch::Field {
+        path: "pickup.enabled",
+        read: |w, e| pickup(w, e).map(|p| V::Bool(p.enabled && w.get::<PickupDisabled>(e).is_none())),
+        set: Some(|w, e, v| {
+            let on = <bool as crate::vector::FromValue>::from_value(v).ok_or_else(|| format!("can't decode {v}"))?;
+            match (on, pickup(w, e).map(|p| p.enabled)) {
+                (false, Some(_)) => _ = w.entity_mut(e).insert(PickupDisabled),
+                (true, Some(true)) => _ = w.entity_mut(e).remove::<PickupDisabled>(),
+                _ => return Err(format!("pickup.enabled {on}: the prefab's is off")),
+            }
+            Ok(())
+        }),
+    }
+}
+
+macro_rules! pickup_consts {
+    ($($path:literal => |$p:ident| $val:expr;)*) => {$(
+        crate::probe::inventory::submit! {
+            crate::watch::Field { path: $path, read: |w, e| pickup(w, e).map(|$p| $val), set: None }
+        }
+    )*};
+}
+
+// field: BaseCombatEntity.Pickup.{itemCount, requireBuildingPrivilege, requireEmptyInv, requireHammer, setConditionFromHealth, subtractCondition}
+pickup_consts! {
+    "pickup.itemCount" => |p| V::Int(i64::from(p.item_count));
+    "pickup.requireBuildingPrivilege" => |p| V::Bool(p.require_building_privilege);
+    "pickup.requireEmptyInv" => |p| V::Bool(p.require_empty_inv);
+    "pickup.requireHammer" => |p| V::Bool(p.require_hammer);
+    "pickup.setConditionFromHealth" => |p| V::Bool(p.set_condition_from_health);
+    "pickup.subtractCondition" => |p| V::F32(p.subtract_condition);
+}

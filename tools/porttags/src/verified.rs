@@ -122,7 +122,7 @@ mod tests {
 
     #[test]
     fn rows_per_system() {
-        let c = |s: &[&str]| Called { calls: 1, systems: s.iter().map(|s| s.to_string()).collect() };
+        let c = |s: &[&str]| Called { calls: 1, systems: s.iter().map(|s| s.to_string()).collect(), ..Default::default() };
         let census: BTreeMap<String, Called> =
             [("A.a", c(&["io"])), ("A.b", c(&["io", "ai"])), ("A.c", c(&["ai"])), ("A.d", c(&[]))].into_iter().map(|(n, c)| (n.to_owned(), c)).collect();
         let names: Vec<&String> = census.keys().collect();
