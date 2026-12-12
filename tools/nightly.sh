@@ -8,7 +8,7 @@
 #                               lands it when enabled)
 #   wire / error                tools/regress-bisect.sh from the last nightly's tip (first 5): FIRST BAD → a revert
 #                               proposal for main; no FIRST BAD (it fails there too) → quarantine, in the same branch
-# Results: out/nightly/<stamp>/ (regress.txt, verdicts.tsv, bisect-<e>.txt, report.txt); one line per finding in
+# Results: out/nightly/<stamp>/ (regress.txt, verdicts.tsv, payload.tsv, bisect-<e>.txt, report.txt); one line per finding in
 # out/fastgate/events.log (NIGHTLY …) and the report's path last. --dry: no accept, branch or ship.
 set -uo pipefail
 top=$(git -C "$(dirname "$0")" rev-parse --show-toplevel) || exit 2
@@ -43,6 +43,8 @@ mapfile -t slow < <(awk '$1 == "ERROR" && /timed out/ { print $2 }' "$log/regres
 [ ${#slow[@]} -gt 0 ] && tools/locked.sh gate "$bin" regress run -j 2 "${slow[@]}" >"$log/regress-retry.txt" 2>&1
 say "$(grep -m1 '^regress:' "$log/regress.txt")"
 python3 -I tools/wire-judge.py verdicts "$log"/regress*.txt >"$log/verdicts.tsv"
+python3 -I tools/wire-judge.py payload "$base/out/regress" "$(basename "$wt")" >"$log/payload.tsv"
+say "payload≠: $(wc -l <"$log/payload.tsv") actions in $(cut -f1 "$log/payload.tsv" | sort -u | wc -l) entries ($log/payload.tsv)"
 mapfile -t quar < <(python3 -I tools/wire-judge.py quarantined data/tracked 2>/dev/null)
 prev=$(ls -d "$base"/out/nightly/2*/ 2>/dev/null | grep -v "/$stamp/" | sort | tail -n 1)
 prev=${prev%/}
