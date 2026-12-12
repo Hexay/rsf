@@ -10,6 +10,7 @@ use crate::events::ch47::Ch47;
 use crate::livestock::sync;
 use crate::probe::V;
 use crate::vector::FromValue;
+use crate::vector::fields::UNMODELLED;
 
 fn decode<T: FromValue>(v: &Value) -> Result<T, String> {
     T::from_value(v).ok_or_else(|| format!("can't decode {v}"))
@@ -23,16 +24,16 @@ fn livestock(w: &World, e: Entity) -> bool {
 /// send is queued (a vector `pre` restores state, it doesn't network it).
 fn write_var(w: &mut World, e: Entity, i: usize, bytes: &[u8]) -> Result<(), String> {
     if !livestock(w, e) {
-        return Err(crate::vector::fields::UNMODELLED.into());
+        return Err(UNMODELLED.into());
     }
-    let b = crate::entity::sync_vars::bytes_mut(w, e).ok_or("no sync var bytes")?;
-    let r = sync::ranges(b).ok_or("sync var bytes run short")?[i].clone();
-    b.get_mut(r.start..r.start + bytes.len()).ok_or("sync var out of range")?.copy_from_slice(bytes);
+    let b = crate::entity::sync_vars::bytes_mut(w, e).ok_or(UNMODELLED)?;
+    let r = sync::ranges(b).ok_or(UNMODELLED)?[i].clone();
+    b.get_mut(r.start..r.start + bytes.len()).ok_or(UNMODELLED)?.copy_from_slice(bytes);
     Ok(())
 }
 
 fn ch47<T>(w: &mut World, e: Entity, f: impl FnOnce(&mut Ch47) -> T) -> Result<T, String> {
-    Ok(f(&mut *w.get_mut::<Ch47>(e).ok_or("no Ch47")?))
+    Ok(f(&mut *w.get_mut::<Ch47>(e).ok_or(UNMODELLED)?))
 }
 
 /// field: Rust.Ai.Gen2.LivestockAnimal.__sync_IsMale
