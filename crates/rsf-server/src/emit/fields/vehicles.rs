@@ -166,6 +166,15 @@ inventory::submit! {
     }
 }
 
+/// field: TrainCar.decayTickSpacing
+inventory::submit! {
+    crate::watch::Field {
+        path: "decayTickSpacing",
+        read: |w, e| crate::deployable::ctx::is(w, e, "TrainCar").then_some(V::F32(crate::vehicle::engine::train_car::DECAY_TICK_SPACING)),
+        set: None,
+    }
+}
+
 /// field: BuildingBlock.forceSkinRefresh
 inventory::submit! {
     crate::watch::Field {
