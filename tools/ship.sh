@@ -107,7 +107,9 @@ if [ -n "$vec" ]; then
   say "vectors"
   st=$(tools/vector-check.sh "$log/vectors" 2>"$log/vector-check.txt") ||
     end SHIP-STOP "--vector: $(head -n 1 "$log/vector-check.txt" | sed 's/^vector-check: //')"
-  "$pt" fnlocal --status "$st" >"$log/fnlocal.txt" 2>&1 || end SHIP-STOP "--vector: $(stop1) ($log/fnlocal.txt)"
+  bl=$(dirname "$st")/baseline.json && [ -f "$bl" ] || bl=
+  "$pt" fnlocal --status "$st" ${bl:+--baseline "$bl"} >"$log/fnlocal.txt" 2>&1 ||
+    end SHIP-STOP "--vector: $(stop1) ($log/fnlocal.txt)"
   note="; vectors pass: $(grep -v '^fnlocal:' "$log/fnlocal.txt" | paste -sd, -)"
 fi
 

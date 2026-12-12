@@ -35,7 +35,8 @@
 //! porttags unverified --status FILE [--rev REV] [--emit-args]  covered census methods not
 //!                                                vector-passing in a tests/vectors.rs status
 //!                                                (unverified.rs): the emit set
-//! porttags fnlocal [--base REV] [--status F]    fn-local diff? changed port tags, or STOPs (fnlocal.rs; ship --vector)
+//! porttags fnlocal [--base REV] [--status F [--baseline B]]  fn-local diff? changed port tags (+ proof), or STOPs
+//!                                                (fnlocal.rs, fnproof.rs; ship --vector)
 //! porttags covered                               covered census methods: name, tag, site, calls, systems (covered.rs)
 //! ```
 //! `select` prints `ALL` or the entry names; without `--head` it diffs the working tree (untracked
@@ -51,6 +52,7 @@ mod dupes;
 mod entries;
 mod fnat;
 mod fnlocal;
+mod fnproof;
 mod fns;
 mod gated;
 mod graph;
@@ -108,7 +110,7 @@ fn main() -> ExitCode {
             val("--top").and_then(|s| s.parse().ok()).unwrap_or(200),
             has("--md"),
         ),
-        Some("fnlocal") => fnlocal::fnlocal(base, val("--status")),
+        Some("fnlocal") => fnlocal::fnlocal(base, val("--status"), val("--baseline")),
         Some("covered") => covered::covered(),
         Some("unvectored") => census::unvectored(val("--rev").unwrap_or("origin/master"), val("--coverage")),
         Some("unverified") => match val("--status") {
