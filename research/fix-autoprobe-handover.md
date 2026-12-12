@@ -13,3 +13,10 @@ Line: generated vector probes for unprobed fns (emit-ready, emit-near, vector-qu
   out/decomp/26139947/index.json types, not from the packet.
 - tools/autoprobe-check.py: generated vs hand probes; out/autoprobe/sample*.toml = the 31-fn sample.
 - Capture: tools/census-run.sh `PROBES=` (first window arms). Status of runs: out/autoprobe/capture-*.log.
+  One arm per session, so `max` caps a fn's records for the whole session: r1 held 230 of the 238 fns recorded.
+  Windows ran 260–1370 s (the replay of ours per window plus box load): 100 min = 10 of the 19 scripts.
+- Emit-ready (2026-12-12): 238/417 fns recorded, 1287 vectors (out/autoprobe/vec-er, 31 MB). Bench:
+  pass 128, fail 16, fail-unmodelled 9, skip 1134 (568 "not ported": emit candidates have no rsf-server port).
+  Installed data/vectors/server/auto-emit-ready/ (39 fns with a pass or fail; known.txt for the 16 fails).
+  The skip-only vectors stay in out/autoprobe/vec-er for fix-emit's emitted ports.
+- Clone /srv/agents/work/rust-builds/26139947-autoprobe (port 29380) kept for emit-near.
