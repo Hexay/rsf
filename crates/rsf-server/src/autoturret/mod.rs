@@ -42,6 +42,10 @@ pub struct Brain {
     gun_ls: Quat,
     /// `gunAimYawRotLS` (Separate rigs only).
     gun_yaw_ls: Quat,
+    /// `gunAimInitialPitchOrTotalRot` / `gunAimInitialYawRot`: the rig's baked local rotations, kept
+    /// for vectors only (TODO(exact): `geom::gun` takes both as identity).
+    gun_init_pitch: Quat,
+    gun_init_yaw: Quat,
     /// A sentry's gun (`clocks::sentry::geom::gun_or`).
     pub(crate) gun_ws: Option<Quat>,
     pub target: Option<Entity>,
@@ -87,6 +91,8 @@ impl Brain {
             last_server_tick: 0.0,
             gun_ls: Quat { x: 0.0, y: 0.0, z: 0.0, w: 0.0 },
             gun_yaw_ls: Quat { x: 0.0, y: 0.0, z: 0.0, w: 0.0 },
+            gun_init_pitch: Quat { x: 0.0, y: 0.0, z: 0.0, w: 1.0 },
+            gun_init_yaw: Quat { x: 0.0, y: 0.0, z: 0.0, w: 0.0 },
             gun_ws: None,
             target: None,
             next_vis: 0.0,
