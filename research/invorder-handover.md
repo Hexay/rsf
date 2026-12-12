@@ -53,8 +53,8 @@ start-list gap vs vanilla, in slices.
   SendRelationships InvokeRepeating under lockstep's handler (frame() keeps its own clock
   only without an InvokeHandler); run via entity/invoke_actions.rs.
 - spawn_group/junk.rs: a restored pile's StartTimeout (TimeOut, CheckEmpty) then Spawn's
-  KillIfOnSleepingBag. Their load-time draws come from vanilla's frame-0 list
-  (`census::start_dues`, det-invokes.txt beside det-input.bin): TODO(exact) fix-loadstream.
+  KillIfOnSleepingBag. Their load-time draws are pinned from vanilla's rand records
+  (research/loadstream-handover.md).
 - deployable/elevator: the four elevator timers run on lockstep's handler (ctx::invoke), so
   PostServerLoad's UpdateFloorPositions is on the start list.
 - entity/position_net.rs `loaded_npc_first_tick`: a loaded NPC's boot-frame first tick

@@ -233,17 +233,6 @@ pub fn invoke_order(dir: &Path) -> Option<InvokeOrder> {
     Some(InvokeOrder(out))
 }
 
-/// Vanilla's start list (det-invokes.txt in `path`'s run dir, or beside the file `path`, its
-/// first frame): each invoke's due by (method, net id).
-pub fn start_dues(path: &Path) -> HashMap<(String, u64), f32> {
-    let dir = if path.is_dir() { path } else { path.parent().unwrap_or(path) };
-    let Ok(text) = std::fs::read_to_string(dir.join("det-invokes.txt")) else { return HashMap::new() };
-    let lines = log_lines(&text);
-    let first = lines.first().map(|(p, _)| p[0]);
-    let start = lines.iter().take_while(|(p, _)| Some(p[0]) == first);
-    start.filter_map(|(p, id)| Some(((ported_name(p[4]).to_owned(), *id), p[3].parse().ok()?))).collect()
-}
-
 /// A closure invoke InvokeLog names by its compiler class (`<>c__DisplayClass159_0.<SetupAI>b__0`)
 /// under the `Type.Method` ours registers it as.
 fn ported_name(logged: &str) -> &str {
