@@ -1,0 +1,16 @@
+entry = "mortar-r6-t1"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2026-12-12"
+
+[[seen]]
+when = "2026-12-12"
+kind = "internal"
+metric = "probes≠"
+before = 1476
+after = 2061
+commit = "f5c780b9c"
+wave = "20261212-185629-oracle-batch-1"
+branches = ["oracle-batch-1"]
