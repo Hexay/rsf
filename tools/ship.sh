@@ -4,7 +4,9 @@
 # One wake: its last line, also appended to out/ship.log, is the one message for main.
 # usage: tools/ship.sh [--det] [--dry]   (in the branch's worktree, backgrounded; --dry stops before any commit or prepush)
 # --det: for a branch whose proof is det progress, `ab-bytes --base` over the det entries `tools/det-boot.sh select`
-# picks first and its AB-Entries trailer committed, so the wave counts those moves as declared.
+# picks first, with the live entries `tools/ab-needed.sh` picks for the diff (all live ones when it says ALL) in the
+# same run; a live entry B fails stops it (live WORSE); its AB-Entries trailer committed, so the wave counts those
+# moves as declared.
 # SHIP-STOP where judgement is needed: a merge conflict, a --det A/B with no result or an ERROR, a failed build or prepush.
 set -uo pipefail
 dry= det=
@@ -56,20 +58,37 @@ say "quickcheck"
 tools/quickcheck.sh >"$log/quickcheck.txt" 2>&1 ||
   end SHIP-STOP "quickcheck: $(grep -m1 -E 'FAIL' "$log/quickcheck.txt" | cut -c1-200) ($log/quickcheck.txt)"
 
+# The live (non-det) entries ab-needed picks for the diff, as the wave's select does; every live one when it says ALL
+live_entries() {
+  local picks rc e
+  picks=$(tools/ab-needed.sh --tripwire 10 "$(git merge-base origin/master HEAD)" HEAD 2>"$log/ab-needed.txt"); rc=$?
+  [ $rc = 3 ] && return 0
+  [ $rc = 0 ] || return 1
+  grep -q '^ab-needed: ALL:' "$log/ab-needed.txt" && picks=$(ls data/regress/*.toml | sed 's#.*/##; s#\.toml$##') && echo ALL
+  for e in $picks; do grep -q '^\[replay\.det\]' "data/regress/$e.toml" || echo "$e"; done
+}
+
 trailer= note=
 if [ -n "$det" ]; then
   entries=$(tools/det-boot.sh select 2>>"$log/build.txt")
   [ -n "$entries" ] || end SHIP-STOP "--det: no det entries in data/regress"
+  live=$(live_entries) || end SHIP-STOP "live selection failed ($log/ab-needed.txt)"
+  # shared code: every live entry (the coordinator's call, 2026-12-11), past ab-bytes' agent full-A/B refusal
+  full=; [ "${live%%$'\n'*}" = ALL ] && full=1 && live=${live#ALL} && live=${live#$'\n'}
   say "build B"
   tools/locked.sh build nice -n 10 cargo build -q -j 4 --profile sim -p replay >"$log/build.txt" 2>&1 ||
     end SHIP-STOP "build failed ($log/build.txt)"
   tools/det-build.sh "$root" target/sim/replay >>"$log/build.txt" 2>&1 || end SHIP-STOP "det child build failed ($log/build.txt)"
-  say "A/B: $(wc -w <<<"$entries") det entries"
-  tools/ab-bytes.sh --base target/sim/replay $entries >"$log/ab.txt" 2>&1
+  say "A/B: $(wc -w <<<"$entries") det entries, $(wc -w <<<"$live") live"
+  # shellcheck disable=SC2086
+  AB_FULL_OK=$full tools/ab-bytes.sh --base target/sim/replay $entries $live >"$log/ab.txt" 2>&1
   trailer=$(grep -o 'AB-Entries: .*' "$log/ab.txt" | tail -n 1 | sed 's/ *$//')
   sum=$(grep -E '^ab-bytes: [0-9]+ DIFF, [0-9]+ ERROR' "$log/ab.txt" | tail -n 1)
   [ -n "$trailer" ] && [ -n "$sum" ] || end SHIP-STOP "A/B gave no result: $(tail -n 1 "$log/ab.txt" | cut -c1-400) ($log/ab.txt)"
   [[ $sum =~ ,\ 0\ ERROR ]] || end SHIP-STOP "A/B: ${sum#ab-bytes: } ($log/ab.txt)"
+  # A is a seeded wave tip, where every entry passes: a live entry B fails is one this branch made worse
+  worse=$(awk '$1 ~ /^(FAIL|MISSING|ERROR)$/ { print $2 }' "${sum##*kept in }/b.regress.txt" 2>/dev/null | grep -xF -f <(printf '%s\n' $live) | paste -sd, -)
+  [ -z "$worse" ] || end SHIP-STOP "A/B: live WORSE: $worse (${sum##*kept in }/b.regress.txt)"
   # a det-boot entry's DIFF stands for its world's skipped entries
   changed=$(tools/det-boot.sh expand "$(sed 's/.*changed: *//' <<<"$trailer")")
   trailer=$(printf '%s, %s changed: %s' "${trailer%%,*}" "$(tr ',' '\n' <<<"$changed" | grep -c .)" "$changed" | sed 's/ *$//')
