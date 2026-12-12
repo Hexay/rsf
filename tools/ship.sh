@@ -2,15 +2,20 @@
 # One background chain from a finished fix to a pushed branch: merge origin/master, tools/prepush.sh, merge-tree, push.
 # No agent A/B: the wave judges bytes and reports movers to their branch (MERGING.md § Declared entries).
 # One wake: its last line, also appended to out/ship.log, is the one message for main.
-# usage: tools/ship.sh [--det] [--dry]   (in the branch's worktree, backgrounded; --dry stops before any commit or prepush)
+# usage: tools/ship.sh [--det|--vector] [--dry]   (in the branch's worktree, backgrounded; --dry stops before any commit or prepush)
 # --det: for a branch whose proof is det progress, `ab-bytes --base` over the det entries `tools/det-boot.sh select`
-# picks first and its AB-Entries trailer committed, so the wave counts those moves as declared.
+# picks first, with the live entries `tools/ab-needed.sh` picks for the diff (all live ones when it says ALL) in the
+# same run; a live entry B fails stops it (live WORSE); its AB-Entries trailer committed, so the wave counts those
+# moves as declared.
+# --vector: a fn-local change proven by vectors, no A/B (docs/net/VECTOR-LINE.md): `porttags fnlocal` must accept the
+# diff, then tools/vector-check.sh runs every vector test and each changed port fn must pass its vectors.
 # SHIP-STOP where judgement is needed: a merge conflict, a --det A/B with no result or an ERROR, a failed build or prepush.
 set -uo pipefail
-dry= det=
+dry= det= vec=
 for a in "$@"; do
-  case $a in --dry) dry=1 ;; --det) det=1 ;; *) sed -n '5p' "$0" >&2; exit 2 ;; esac
+  case $a in --dry) dry=1 ;; --det) det=1 ;; --vector) vec=1 ;; *) sed -n '5p' "$0" >&2; exit 2 ;; esac
 done
+[ -z "$det" ] || [ -z "$vec" ] || { echo "ship: --det or --vector, not both" >&2; exit 2; }
 root=$(git rev-parse --show-toplevel) || exit 2
 cd "$root" || exit 2
 br=$(git symbolic-ref --short -q HEAD) || { echo "ship: detached HEAD" >&2; exit 2; }
@@ -40,37 +45,75 @@ if [ -z "$qs" ]; then
 fi
 [ -z "$qs" ] || end SHIP-STOP "queued at $qs; ship to a new branch name"
 git fetch -q origin || end SHIP-STOP "fetch failed"
+self=$(git hash-object tools/ship.sh)
 if ! git merge -q --no-edit origin/master >"$log/merge.txt" 2>&1; then
   git merge --abort 2>/dev/null
   end SHIP-STOP "merging origin/master conflicts ($log/merge.txt)"
 fi
 say "merged origin/master"
+# gotcha: bash keeps running the pre-merge script, so master's new steps would skip this ship (fix-invorder4: no quickcheck)
+if [ "$(git hash-object tools/ship.sh)" != "$self" ] && [ -z "${SHIP_REEXEC:-}" ]; then
+  say "the merge changed tools/ship.sh: running the merged one"
+  SHIP_REEXEC=1 exec tools/ship.sh "$@"
+fi
 # minutes-long checks fail before any lock, B build or A/B (a lint FAIL once came after a 57 min A/B, 2026-12-11)
 say "quickcheck"
 tools/quickcheck.sh >"$log/quickcheck.txt" 2>&1 ||
   end SHIP-STOP "quickcheck: $(grep -m1 -E 'FAIL' "$log/quickcheck.txt" | cut -c1-200) ($log/quickcheck.txt)"
 
+# The live (non-det) entries ab-needed picks for the diff, as the wave's select does; every live one when it says ALL
+live_entries() {
+  local picks rc e
+  picks=$(tools/ab-needed.sh --tripwire 10 "$(git merge-base origin/master HEAD)" HEAD 2>"$log/ab-needed.txt"); rc=$?
+  [ $rc = 3 ] && return 0
+  [ $rc = 0 ] || return 1
+  grep -q '^ab-needed: ALL:' "$log/ab-needed.txt" && picks=$(ls data/regress/*.toml | sed 's#.*/##; s#\.toml$##') && echo ALL
+  for e in $picks; do grep -q '^\[replay\.det\]' "data/regress/$e.toml" || echo "$e"; done
+}
+
 trailer= note=
 if [ -n "$det" ]; then
   entries=$(tools/det-boot.sh select 2>>"$log/build.txt")
   [ -n "$entries" ] || end SHIP-STOP "--det: no det entries in data/regress"
+  live=$(live_entries) || end SHIP-STOP "live selection failed ($log/ab-needed.txt)"
+  # shared code: every live entry (the coordinator's call, 2026-12-11), past ab-bytes' agent full-A/B refusal
+  full=; [ "${live%%$'\n'*}" = ALL ] && full=1 && live=${live#ALL} && live=${live#$'\n'}
   say "build B"
   tools/locked.sh build nice -n 10 cargo build -q -j 4 --profile sim -p replay >"$log/build.txt" 2>&1 ||
     end SHIP-STOP "build failed ($log/build.txt)"
   tools/det-build.sh "$root" target/sim/replay >>"$log/build.txt" 2>&1 || end SHIP-STOP "det child build failed ($log/build.txt)"
-  say "A/B: $(wc -w <<<"$entries") det entries"
-  tools/ab-bytes.sh --base target/sim/replay $entries >"$log/ab.txt" 2>&1
+  say "A/B: $(wc -w <<<"$entries") det entries, $(wc -w <<<"$live") live"
+  # shellcheck disable=SC2086
+  AB_FULL_OK=$full tools/ab-bytes.sh --base target/sim/replay $entries $live >"$log/ab.txt" 2>&1
   trailer=$(grep -o 'AB-Entries: .*' "$log/ab.txt" | tail -n 1 | sed 's/ *$//')
   sum=$(grep -E '^ab-bytes: [0-9]+ DIFF, [0-9]+ ERROR' "$log/ab.txt" | tail -n 1)
   [ -n "$trailer" ] && [ -n "$sum" ] || end SHIP-STOP "A/B gave no result: $(tail -n 1 "$log/ab.txt" | cut -c1-400) ($log/ab.txt)"
   [[ $sum =~ ,\ 0\ ERROR ]] || end SHIP-STOP "A/B: ${sum#ab-bytes: } ($log/ab.txt)"
+  # A is a seeded wave tip, where every entry passes: a live entry B fails is one this branch made worse
+  worse=$(awk '$1 ~ /^(FAIL|MISSING|ERROR)$/ { print $2 }' "${sum##*kept in }/b.regress.txt" 2>/dev/null | grep -xF -f <(printf '%s\n' $live) | paste -sd, -)
+  [ -z "$worse" ] || end SHIP-STOP "A/B: live WORSE: $worse (${sum##*kept in }/b.regress.txt)"
   # a det-boot entry's DIFF stands for its world's skipped entries
   changed=$(tools/det-boot.sh expand "$(sed 's/.*changed: *//' <<<"$trailer")")
   trailer=$(printf '%s, %s changed: %s' "${trailer%%,*}" "$(tr ',' '\n' <<<"$changed" | grep -c .)" "$changed" | sed 's/ *$//')
   note=$(sed -n 's/^ab-bytes --base: A = [^,]*, \(replayed for .*\)/ (A \1)/p' "$log/ab.txt")
 fi
 
-[ -z "$dry" ] || end SHIP-DRY "would ${trailer:+commit '$trailer'$note, }prepush and push"
+if [ -n "$vec" ]; then
+  stop1() { grep -m1 '^fnlocal: STOP ' "$log/fnlocal.txt" | sed 's/^fnlocal: STOP //' | cut -c1-240; }
+  pt=$(tools/porttags-build.sh 2>"$log/porttags-build.txt") || end SHIP-STOP "--vector: porttags didn't build ($log/porttags-build.txt)"
+  "$pt" fnlocal >"$log/fnlocal.txt" 2>&1; rc=$?
+  [ $rc = 3 ] && end SHIP-STOP "--vector: no port fn changed: nothing for vectors to prove; ship without --vector"
+  [ $rc = 0 ] || end SHIP-STOP "--vector: not fn-local: $(stop1) ($log/fnlocal.txt)"
+  say "vectors"
+  st=$(tools/vector-check.sh "$log/vectors" 2>"$log/vector-check.txt") ||
+    end SHIP-STOP "--vector: $(head -n 1 "$log/vector-check.txt" | sed 's/^vector-check: //')"
+  bl=$(dirname "$st")/baseline.json && [ -f "$bl" ] || bl=
+  "$pt" fnlocal --status "$st" ${bl:+--baseline "$bl"} >"$log/fnlocal.txt" 2>&1 ||
+    end SHIP-STOP "--vector: $(stop1) ($log/fnlocal.txt)"
+  note="; vectors pass: $(grep -v '^fnlocal:' "$log/fnlocal.txt" | paste -sd, -)"
+fi
+
+[ -z "$dry" ] || end SHIP-DRY "would ${trailer:+commit '$trailer'$note, }prepush and push${vec:+$note}"
 if [ -n "$trailer" ]; then
   git commit -q --allow-empty -m "${trailer%%:*} for $br" -m "$trailer" || end SHIP-STOP "trailer commit failed"
 fi
@@ -80,4 +123,4 @@ tools/prepush.sh >"$log/prepush.txt" 2>&1 || end SHIP-STOP "prepush: $(grep -m1 
 git fetch -q origin
 git merge-tree --write-tree origin/master HEAD >/dev/null 2>&1 || end SHIP-STOP "conflicts with the new origin/master: ship again"
 git push -q origin "$br" 2>"$log/push.txt" || end SHIP-STOP "push failed ($log/push.txt)"
-end SHIP "pushed${trailer:+; $trailer$note}"
+end SHIP "pushed${trailer:+; $trailer$note}${vec:+$note}"

@@ -15,6 +15,7 @@ finished handovers worth reading: docs/archive/handovers/.
 - emit/CORE.md — rsre emit over the ECS as a hand-port bug finder
 - audit-2026-12-08.md — strategy audit
 - review-2026-12-09-speed-exactness.md — review: speed and the road to exactness
+- audit-2026-12-11-throughput.md — throughput audit: serial det signal, boot-contract entries, forced-mode work list
 
 ## Live line handovers
 - calldiff-handover.md — calldiff + det-loop
