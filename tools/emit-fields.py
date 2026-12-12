@@ -132,11 +132,24 @@ def nested_path(ty, fname, comps):
 KNOWN_FIELDS = set()  # every `Type.field` the build reads or writes (main fills it from the xref)
 
 
-def hand(key, fname, static, fields, statics, comps):
+def markers(repo):
+    """`Type.field`s a hand entry claims with its `/// field:` marker (the generated claims excluded)."""
+    out = set()
+    for l in git(repo, "grep", "-h", "-E", r"^\s*///\s*field:", "--", "crates/rsf-server/src", ":!**/shared_claims.rs").splitlines():
+        out.add(norm(l.split("field:", 1)[1].strip()))
+    return out
+
+
+def hand(key, fname, static, fields, statics, comps, marked, shared_name):
+    """`shared_name`: other sheet types have a field of this name, so a bare registered path doesn't say which."""
+    if key in marked:
+        return True
     if static:
         return any(key == p or key.endswith("." + p) for p in statics)
     if (p := nested_path(key.rsplit(".", 1)[0], fname, comps)) and p in fields:
         return True
+    if shared_name:
+        return False
     # a component's field registers per slot: `_components.<i>.<field>` (npc/networking.rs)
     return fname in fields or any(p.startswith("_components.") and p.endswith("." + fname) for p in fields)
 
@@ -222,6 +235,7 @@ def main():
     bind = git(o.repo, "grep", "-h", "", "--", "crates/rsf-server/src/emit/bind")
     bound = set(re.findall(r"\bfn (\w+)\s*[<(]", bind))
     reg_fields, reg_statics = registry(o.repo)
+    marked = markers(o.repo)
 
     F = {}
     for fn, called in body.items():
@@ -242,13 +256,14 @@ def main():
             if g := AGENT_GROUPS.get(system.get(tag, "")):
                 f["groups"].add(g)
 
+    names = collections.Counter(k.rsplit(".", 1)[1] for k in F)
     rows = []
     for key, f in F.items():
         ty, fname = key.rsplit(".", 1)
         kind, status = classify(key, reads, writes, truth, ty)
         if f["names"] & bound:
             status = "bound"
-        elif status == "todo" and hand(key, fname, f["static"], reg_fields, reg_statics, comps):
+        elif status == "todo" and hand(key, fname, f["static"], reg_fields, reg_statics, comps, marked, names[fname] > 1):
             status = "hand"
         elif status == "todo" and entry(ty, f["static"], comps) is None:
             # a plain class's `this` is H::Obj: reads come from the vector's pre (bind/obj.rs), no registry entry

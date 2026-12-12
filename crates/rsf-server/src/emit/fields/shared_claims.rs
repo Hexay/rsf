@@ -109,8 +109,10 @@
 /// field: BasePlayer.lastSentActiveWorkbenchId
 /// field: BasePlayer.lastSubscriptionTick
 /// field: BasePlayer.lastTick
+/// field: BasePlayer.lastTickTime
 /// field: BasePlayer.lifeStoryQueue
 /// field: BasePlayer.networkQueue
+/// field: BasePlayer.nextCheckTime
 /// field: BasePlayer.nextColliderRefreshTime
 /// field: BasePlayer.nextRespawnTime
 /// field: BasePlayer.nextSuicideTime

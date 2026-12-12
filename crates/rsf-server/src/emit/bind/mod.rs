@@ -3,6 +3,13 @@
 //! to the same component accessors the hand ports use, and calls to the hand ports, so a vector run
 //! checks one emitted body at a time (research/emit/CORE.md § Handles).
 
+// first: the hand impls below invoke its `T_X_generated!()` macros (textual scope)
+#[macro_use]
+#[allow(non_snake_case, clippy::all)]
+mod hand_fields {
+    include!("../generated/hand_fields.rs");
+}
+
 mod combat;
 mod deep_sea;
 mod entity;

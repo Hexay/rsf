@@ -13,7 +13,8 @@ internal sealed partial class Binding
     [GeneratedRegex(@"\bimpl\s+(?:<[^>]*>\s*)?(?<t>T_\w+)\s+for\b")]
     private static partial Regex Impl();
 
-    [GeneratedRegex(@"\bfn\s+(?<f>\w+)\s*\(")]
+    // also a macro's `impl T_X for <member>` (save.rs base_saves!), whose fn is spelled `fn $f(`
+    [GeneratedRegex(@"\bfn\s+(?<f>\w+)\s*\(|\bimpl\s+T_\w+\s+for\s+(?<f>\w+__\w+)")]
     private static partial Regex Fn();
 
     private readonly ConvarDefaults? _convars;
@@ -45,6 +46,8 @@ internal sealed partial class Binding
     public string Proto(TraitSet traits) => ProtoBind.Render(traits, _type);
 
     public string Fields(TraitSet traits, ISet<string> clean) => FieldBind.Render(traits, _type, _impls, Generated(traits), clean, _convars);
+
+    public string HandFields(TraitSet traits, ISet<string> clean) => FieldBind.RenderHand(traits, _impls, _fns, clean, _convars);
 
     /// <summary>Per bound trait: members the binding implements / members the emitted set uses.</summary>
     public SortedDictionary<string, Effort> Effort(TraitSet traits)

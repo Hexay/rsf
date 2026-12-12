@@ -7,6 +7,7 @@ use crate::emit::traits::*;
 use crate::entity::{flags_port, hierarchy_port, network, state_port};
 
 impl T_BaseNetworkable for EcsCx<'_> {
+    T_BaseNetworkable_generated!();
     fn BaseNetworkable__get_isServer(&mut self, _this: H) -> bool {
         true
     }
@@ -51,6 +52,7 @@ impl T_BaseNetworkableEx for EcsCx<'_> {
 }
 
 impl T_BaseEntity for EcsCx<'_> {
+    T_BaseEntity_generated!();
     fn BaseEntity__Save__nv(&mut self, this: H, _: H) {
         self.base_save(this)
     }
