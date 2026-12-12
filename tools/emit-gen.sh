@@ -22,7 +22,10 @@ declare -A hint=(
   [AutoTurret.IsAuthed]='AutoTurret.IsAuthed(ulong)'
 )
 fns=()
-for f in $(ls data/vectors/server/*/*.jsonl | xargs -n1 basename | sed 's/\.jsonl$//' | sort -u); do
+# EMIT_EXTRA: more vector dirs (space-separated) whose fns to emit too, e.g. out/autoprobe/vec-er
+extra=()
+for d in ${EMIT_EXTRA:-}; do extra+=("$d"/*.jsonl); done
+for f in $(ls data/vectors/server/*/*.jsonl "${extra[@]}" | xargs -n1 basename | sed 's/\.jsonl$//' | sort -u); do
   fns+=("${hint[$f]:-$f}")
 done
 mapfile -t live < <(grep -rhoP '^\s*/// port: \K[A-Za-z0-9_.`<>]+(\([^)]*\))?' crates/rsf-server/src/emit/live | sort -u)

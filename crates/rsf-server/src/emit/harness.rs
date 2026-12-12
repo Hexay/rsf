@@ -58,7 +58,7 @@ impl Ret for H {
 
 /// The `+rsf.trace` record `#[port(this = …)]` opens for `tag`, so the emitted body's callees
 /// nest under it as the hand port's do (`rsf_vectors::check::Trace`).
-fn open_record(world: &World, tag: &'static str, this: H) -> Option<crate::probe::Call> {
+pub(super) fn open_record(world: &World, tag: &'static str, this: H) -> Option<crate::probe::Call> {
     let e = match this {
         H::Ent(e) | H::Part(e, _) => Some(e),
         _ => None,
