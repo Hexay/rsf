@@ -116,8 +116,8 @@ fn server_throw(h: &mut Live, weapon: Entity, target: V3) {
     let fwd = crate::combat::player::body_forward(h.w, h.e);
     crate::entity::rpc::signal_broadcast(h.w, weapon, SIGNAL_THROW, "", 0);
     let lift = |deg: f32| {
-        let r = deg.to_radians();
-        fwd + rsf_physics::v3(0.0, r.cos(), r.sin())
+        use crate::math::unity::{angle_axis, rotate};
+        fwd + rotate(angle_axis(deg, rsf_physics::v3(1.0, 0.0, 0.0)), rsf_physics::Vec3::UP)
     };
     let mut aim = lift(10.0);
     let mut speed = throw_velocity(pv(eye), target, aim);

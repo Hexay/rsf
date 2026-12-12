@@ -1,6 +1,6 @@
 //! The vector harness's view of `NetworkPositionTick` (crate::vector): its invoker and the
 //! non-saved fields it reads and writes, by vanilla name. A player's runs from `MovePosition`
-//! (`super::position_tick`); any other non-physics sender's is lockstep's handler invoke
+//! (`super::position_tick`), a physics body's is `item_physics::net_position`'s; any other sender's is lockstep's handler invoke
 //! (`super::position_net`), whose state the fields then read.
 
 use bevy_ecs::prelude::{Entity, World};
@@ -10,6 +10,7 @@ use super::network::{GROUP_UPDATE_DELAY, PendingGroupUpdate, try_schedule_group_
 use super::player::Player;
 use super::position_net::{UPDATE_NETWORK_GROUP, install_ticks_since_stopped, ticks_since_stopped};
 use super::position_tick::{TicksSinceStopped, runs};
+use crate::item_physics::net_position::PositionTick;
 use crate::probe::{V, inventory};
 use crate::sim::SimTime;
 use crate::vector::{Cx, FromProbe, Json, Vector};
@@ -18,15 +19,11 @@ use crate::vector::{Cx, FromProbe, Json, Vector};
 /// the group invoke (its send is a message, not state).
 pub fn network_position_tick(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
     let e = Entity::from_probe(&mut Cx::new(world, v), "this")?;
-    if is_physics(world, e) {
-        return Err("physics body: its tick is item_physics::net_position's".into());
-    }
-    // TODO(exact): port BaseVehicle.TransformChanged and its subclasses' overrides
-    if prefab_field(world, e, |p| Some(p.is("BaseVehicle"))).unwrap_or(false) {
-        return Err("BaseVehicle.TransformChanged override not ported: lastGoodPos, lastPosition, lastNavmeshMoveTime (navmesh move clock), navmeshRebuildPending".into());
-    }
     let changed = v.this().and_then(|n| n.v.get("transform.hasChanged")).and_then(Json::as_bool).ok_or("transform.hasChanged not recorded")?;
-    if !is_player(world, e) {
+    if let Some(mut t) = world.get_mut::<PositionTick>(e) {
+        t.changed = changed;
+        crate::item_physics::net_position::tick_now(world, e);
+    } else if !is_player(world, e) {
         // off lockstep the bench has no handler: `vector::scope` drops the one put here
         world.get_resource_or_insert_with(InvokeHandler::default);
         super::position_net::tick(world, e, changed);
@@ -37,15 +34,24 @@ pub fn network_position_tick(world: &mut World, v: &Vector) -> Result<Option<Jso
     Ok(None)
 }
 
-/// `ticksSinceStopped`: the handler's for a non-player sender, else the player's component.
+/// `ticksSinceStopped`: a physics body's tick, the handler's for another non-player sender, else
+/// the player's component.
 pub(crate) fn ticks(w: &World, e: Entity) -> u8 {
-    let n = if on_handler(w, e) { ticks_since_stopped(w, e) } else { w.get::<TicksSinceStopped>(e).map(|t| t.0) };
+    let n = if let Some(t) = w.get::<PositionTick>(e) {
+        Some(t.stopped)
+    } else if on_handler(w, e) {
+        ticks_since_stopped(w, e)
+    } else {
+        w.get::<TicksSinceStopped>(e).map(|t| t.0)
+    };
     n.unwrap_or(0)
 }
 
 /// Sets [`ticks`]' source.
 pub(crate) fn set_ticks(w: &mut World, e: Entity, n: u8) {
-    if on_handler(w, e) {
+    if let Some(mut t) = w.get_mut::<PositionTick>(e) {
+        t.stopped = n;
+    } else if on_handler(w, e) {
         install_ticks_since_stopped(w, e, n);
     } else {
         w.entity_mut(e).insert(TicksSinceStopped(n));
@@ -57,7 +63,7 @@ fn is_player(w: &World, e: Entity) -> bool {
 }
 
 fn is_physics(w: &World, e: Entity) -> bool {
-    w.get::<crate::item_physics::net_position::PositionTick>(e).is_some()
+    w.get::<PositionTick>(e).is_some()
 }
 
 /// A sender whose tick state is the handler's (`super::position_net`).

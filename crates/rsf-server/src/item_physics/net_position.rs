@@ -139,6 +139,15 @@ fn run_due<F: bevy_ecs::query::QueryFilter + 'static>(world: &mut World) {
     }
 }
 
+/// One `NetworkPositionTick` of `e` now (the vector invoker's), its schedule untouched.
+pub fn tick_now(world: &mut World, e: Entity) {
+    let Some(mut t) = world.get_mut::<PositionTick>(e) else { return };
+    let (fixed, group) = (t.fixed_time, t.group);
+    if tick(&mut t) {
+        transform_changed(world, e, fixed, group);
+    }
+}
+
 /// port: BaseEntity.NetworkPositionTick — whether `TransformChanged` runs.
 #[crate::probe::hit(vector = skip("one invoker per tag: entity::position_tick_vector"))]
 pub fn tick(t: &mut PositionTick) -> bool {

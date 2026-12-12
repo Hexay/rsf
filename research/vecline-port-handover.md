@@ -31,8 +31,15 @@ Line: port-class vector failures (docs/net/VECTOR-LINE.md § Triage). Branch fix
 - All handed to fix-vecfirst.
 
 ## Open (sized)
-- BaseEntity.NetworkPositionTick (115): invoker skips physics bodies and BaseVehicle; needs per-class
-  TransformChanged overrides (DroppedItem lastGood*, BaseVehicle navmesh settle per tick = scheduling, --det).
+- NetworkPositionTick: 194 skips are bench (pre HasBrain not settable); position-tick/known.txt E1/E2.
+  ItemPickup (DroppedItem) lastGood*/hadParent: unmodelled (CheckValidPosition not ported).
 - S3 bone-frame ulps (TimedExplosive.DoStick/PostServerLoad, Door.ReparentDisabledExplosives): rsf-physics
   chain fold vs Unity's animated hierarchy; needs a native TransformHierarchy oracle.
-- spawn/decor.rs Decor::Flip uses its own `Quat::angle_axis` (to_radians): spawn path, not touched.
+
+## fix-vecport2 (--det)
+- spawn/quat.rs: every op wraps rsf-unity (was hand-written Euler/AngleAxis/LookRotation/eulerAngles/mul).
+  building/geom.rs re-exports rsf-unity's. math.rs `forward_from_euler` = Euler * forward.
+- Hand-written native math swapped: GetDropVelocity's AngleAxis, ThrownWeapon lift, Player.transform_forward
+  (FinishLoading, consume self-hit). Remaining `PI/180`/`to_radians` sites are managed Mathf.Deg2Rad (exact).
+- BaseVehicle.TransformChanged per NPT run (settle.rs, was frame-end scan) + its watch fields; the
+  NPT invoker runs vehicles and physics bodies: 64 → 157 pass.

@@ -58,10 +58,7 @@ fn self_hit(world: &mut World, e: Entity, amount: f32) {
     let pos: PVec3 = world
         .get::<Transform>(e)
         .map_or(PVec3::ZERO, |t| t.position.into());
-    let yaw = world
-        .get::<Player>(e)
-        .map_or(0.0, |p| p.transform_yaw.to_radians());
-    let forward = rsf_physics::v3(yaw.sin(), 0.0, yaw.cos());
+    let forward = world.get::<Player>(e).map_or(crate::math::unity::FORWARD, Player::transform_forward);
     let mut hit = HitInfo::new_damage(Some(e), e, damage::GENERIC, amount, pos + forward, pos);
     crate::combat::player::on_attacked(world, e, &mut hit);
 }

@@ -71,6 +71,7 @@ pub(crate) fn transform_changed(world: &mut World, e: Entity) {
         try_schedule_update_network_group(world, e);
     }
     crate::animal::brain::food::transform_changed(world, e);
+    crate::npc::navbuild::settle::transform_changed(world, e);
 }
 
 /// port: BaseEntity.TryScheduleUpdateNetworkGroup — the invoke is `InvokeHandler`'s; the flag is
