@@ -163,6 +163,20 @@ pub fn bounds_set_min_max(b: &mut Bounds, min: Vec3, max: Vec3) {
     b.center = v3(min.x + b.extents.x, min.y + b.extents.y, min.z + b.extents.z);
 }
 
+/// port: Bounds.set_min — `SetMinMax(value, max)`.
+#[cover]
+pub fn set_bounds_min(b: &mut Bounds, value: Vec3) {
+    let hi = bounds_max(*b);
+    bounds_set_min_max(b, value, hi);
+}
+
+/// port: Bounds.set_max — `SetMinMax(min, value)`.
+#[cover]
+pub fn set_bounds_max(b: &mut Bounds, value: Vec3) {
+    let lo = bounds_min(*b);
+    bounds_set_min_max(b, lo, value);
+}
+
 /// port: Bounds.Expand(float) — `amount *= 0.5f` rounds at the parameter store.
 #[cover]
 pub fn bounds_expand(b: &mut Bounds, amount: f32) {

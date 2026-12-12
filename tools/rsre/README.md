@@ -220,7 +220,8 @@ generated per-type traits, from the decompiler's ILAst (`Emit/`).
 - Targets: the keys given, plus every `/// port:` tag under `crates/<c>/`, plus `--keys <file>` (one
   method key per line, census spelling `T::M(sig)`). `tools/emit-census.sh` emits the whole census and ranks its `todo!`
   constructs by vectors (`tools/emit-blockers.py` → out/translator/blockers.md). `RSRE_EMIT_PROGRESS=N`
-  prints every Nth key to stderr (finds a hang).
+  prints every Nth key to stderr (finds a hang). `RSRE_EMIT_WHY=<substring>` prints the ILAst and stack
+  behind each matching `todo!`; `RSRE_ALIAS_DEBUG=1` prints each by-ref alias verdict (Emit/FieldAlias.cs).
 - Output `out/emit/<c>/` (default; untracked, never committed until approved): `emitted.rs`,
   `traits.rs`, `table.rs` (vector harness rows), `report.json`, and with `--bind` `defaults.rs` (empty
   impls for every trait the binding dir has no `impl T_X for` of; bound members are found by text

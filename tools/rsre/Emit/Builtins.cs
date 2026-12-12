@@ -15,7 +15,7 @@ internal static class Builtins
             "Max" when m.Parameters.Count == 2 => a => new RExpr($"std::cmp::max({Coerce.To(a[0], rt)}, {Coerce.To(a[1], rt)})", rt),
             "Min" when m.Parameters.Count == 2 => a => new RExpr($"std::cmp::min({Coerce.To(a[0], rt)}, {Coerce.To(a[1], rt)})", rt),
             // Math.Abs(int.MinValue) throws OverflowException
-            "Abs" when m.Parameters.Count == 1 => a => new RExpr($"{Coerce.To(a[0], rt)}.checked_abs().expect(\"vanilla throws: OverflowException\")", rt),
+            "Abs" when m.Parameters.Count == 1 => a => new RExpr($"{Coerce.To(a[0], rt)}.checked_abs().expect(\"vanilla throws: System.OverflowException\")", rt),
             _ => null,
         };
     }
