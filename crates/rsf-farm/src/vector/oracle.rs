@@ -35,8 +35,8 @@ impl<'a> Oracle<'a> {
     }
 
     fn field(&self, ent: u64, k: &str) -> Option<Value> {
-        let post = self.v.post.node(ent).and_then(|n| n.v.get(k));
-        post.or_else(|| self.v.pre.node(ent).and_then(|n| n.v.get(k))).cloned()
+        let post = super::node(&self.v.post, ent).and_then(|n| n.v.get(k));
+        post.or_else(|| super::node(&self.v.pre, ent).and_then(|n| n.v.get(k))).cloned()
     }
 
     fn answer(&mut self, leaf: Leaf, ent: u64) -> Option<f32> {
