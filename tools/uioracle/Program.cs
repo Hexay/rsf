@@ -15,6 +15,7 @@ try
             return Runner.Run(rest);
         case "cover": return Cover.Run(Install.Managed(rest), rest.Positional(0));
         case "overlay": return Overlay.List(Install.Managed(rest));
+        case "icalls": return Overlay.Icalls(Install.Managed(rest), rest.Positional(0));
         case "ported": return Ported.Run(Install.Managed(rest), rest.Positionals(), rest.Flag("--unresolved"));
         default: return Usage();
     }
@@ -35,6 +36,7 @@ static int Usage()
           run <scenarios.jsonl> [--out <vectors.jsonl>]          the install's own DLLs run each scenario; results as float bits
           cover <vectors.jsonl>                                  serialized fields / enum values of the DLL no scenario sets
           overlay                                                (re)build the icall overlay, list the modelled icalls
+          icalls <Type>                                          the stand-in signature of each InternalCall of a Unity type
           ported <crate src dir>… [--unresolved]                 per UI DLL: methods with a body, `/// port:` tags naming one
         """);
     return 2;

@@ -21,14 +21,23 @@ fn float_difference(names: &[&str], w: &str, g: &str) -> Option<String> {
     Some(format!("{}: vanilla {:?} ({:08x}), ours {:?} ({:08x})", names[i], f32::from_bits(bits(w)), bits(w), f32::from_bits(bits(g)), bits(g)))
 }
 
-fn first_difference(want: &Value, got: &[Vec<String>]) -> Option<String> {
+/// `nodes`: how many leading records of a pass are node records; the rest are a kind's own (state, events).
+fn first_difference(want: &Value, got: &[Vec<String>], nodes: usize) -> Option<String> {
     for (p, (want_pass, got_pass)) in want.as_array().unwrap().iter().zip(got).enumerate() {
-        for (n, (w, g)) in want_pass.as_array().unwrap().iter().zip(got_pass).enumerate() {
+        let want_pass = want_pass.as_array().unwrap();
+        if want_pass.len() != got_pass.len() {
+            return Some(format!("pass {p}: vanilla has {} records, ours {}", want_pass.len(), got_pass.len()));
+        }
+        for (n, (w, g)) in want_pass.iter().zip(got_pass).enumerate() {
             let w = w.as_str().unwrap();
-            if w != g {
-                let what = float_difference(&FIELDS, w, g).unwrap_or_else(|| format!("enabled flags: vanilla {}, ours {}", &w[144..], &g[144..]));
-                return Some(format!("pass {p} node {n} {what}"));
+            if w == g {
+                continue;
             }
+            if n >= nodes {
+                return Some(format!("pass {p} record {} past the nodes: vanilla {w}, ours {g}", n - nodes));
+            }
+            let what = float_difference(&FIELDS, w, g).unwrap_or_else(|| format!("enabled flags: vanilla {}, ours {}", &w[144..], &g[144..]));
+            return Some(format!("pass {p} node {n} {what}"));
         }
     }
     None
@@ -66,16 +75,25 @@ fn rust_layout_order_vectors() {
     layout("Rust.UI layout order", "RSF_UI_ORDER_VECTORS", "rustui/RustLayoutOrder.ApplyOrder.jsonl");
 }
 
+#[test]
+fn control_vectors() {
+    check("ugui control", "RSF_UI_CONTROL_VECTORS", "ugui/Slider.Set.jsonl", common::controls::replay);
+}
+
 fn layout(what: &str, var: &str, name: &str) {
+    check(what, var, name, common::replay);
+}
+
+fn check(what: &str, var: &str, name: &str, replay: fn(&Value) -> (Vec<Vec<String>>, rsf_ugui::Ui)) {
     let all = scenarios(var, name);
     let (mut records, mut fails) = (0, Vec::new());
     for scenario in &all {
         let src = scenario["src"].as_str().unwrap();
-        let (got, ui) = common::replay(scenario);
+        let (got, ui) = replay(scenario);
         records += got.iter().map(Vec::len).sum::<usize>();
         if ui.logged_exceptions != 0 {
             fails.push(format!("{src}: threw where the DLL did not"));
-        } else if let Some(difference) = first_difference(&scenario["post"], &got) {
+        } else if let Some(difference) = first_difference(&scenario["post"], &got, ui.nodes.len()) {
             fails.push(format!("{src}: {difference}"));
         }
     }

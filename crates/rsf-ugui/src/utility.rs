@@ -9,6 +9,25 @@ pub(crate) fn lerp(a: f32, b: f32, t: f32) -> f32 {
     a + (b - a) * mathf::clamp01(t)
 }
 
+/// port: Mathf.InverseLerp — strict f32, like [`lerp`].
+pub(crate) fn inverse_lerp(a: f32, b: f32, value: f32) -> f32 {
+    if a != b { mathf::clamp01((value - a) / (b - a)) } else { 0.0 }
+}
+
+/// port: Mathf.Round — `(float)Math.Round((double)f)`: halves go to the even neighbour.
+pub(crate) fn round(f: f32) -> f32 {
+    f64::from(f).round_ties_even() as f32
+}
+
+/// port: SetPropertyUtility.SetStruct — for a float: `float.Equals`, under which NaN equals NaN.
+pub(crate) fn set_struct(current_value: &mut f32, new_value: f32) -> bool {
+    if *current_value == new_value || (current_value.is_nan() && new_value.is_nan()) {
+        return false;
+    }
+    *current_value = new_value;
+    true
+}
+
 /// port: Mathf.Log(float,float) — `(float)Math.Log(f, p)`, whose body is `Math.Log(a) / Math.Log(newBase)` past its special cases.
 pub(crate) fn log(f: f32, p: f32) -> f32 {
     let (a, new_base) = (f64::from(f), f64::from(p));

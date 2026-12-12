@@ -76,10 +76,8 @@ internal static class Overlay
         foreach (var method in AllTypes(module).SelectMany(t => t.Methods).Where(m => !m.HasBody && !m.IsAbstract && !m.IsRuntime))
         {
             total++;
-            string name = method.DeclaringType.FullName.Replace('.', '_').Replace('/', '_') + "__" + method.Name;
-            var kept = new List<(int Arg, TypeReference Type)>();
-            if (method.HasThis) kept.Add((0, method.DeclaringType.IsValueType ? new ByReferenceType(method.DeclaringType) : method.DeclaringType));
-            foreach (var p in method.Parameters.Where(p => Public(p.ParameterType))) kept.Add((p.Index + (method.HasThis ? 1 : 0), p.ParameterType));
+            string name = StandInName(method);
+            var kept = Kept(method);
             bool has = standIns.TryGetValue(name, out int arity) && arity == kept.Count && !method.DeclaringType.HasGenericParameters && !method.HasGenericParameters;
             method.ImplAttributes = Mono.Cecil.MethodImplAttributes.IL | Mono.Cecil.MethodImplAttributes.Managed;
             // Cecil's PInvokeInfo setter raises the flag again: clear the flag last.
@@ -111,6 +109,34 @@ internal static class Overlay
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
         asm.Write(target);
         return (modelled, total);
+    }
+
+    static string StandInName(MethodDefinition method) => method.DeclaringType.FullName.Replace('.', '_').Replace('/', '_') + "__" + method.Name;
+
+    /// The arguments a stand-in receives: `this`, then every parameter of a public type.
+    static List<(int Arg, TypeReference Type)> Kept(MethodDefinition method)
+    {
+        var kept = new List<(int Arg, TypeReference Type)>();
+        if (method.HasThis) kept.Add((0, method.DeclaringType.IsValueType ? new ByReferenceType(method.DeclaringType) : method.DeclaringType));
+        foreach (var p in method.Parameters.Where(p => Public(p.ParameterType))) kept.Add((p.Index + (method.HasThis ? 1 : 0), p.ParameterType));
+        return kept;
+    }
+
+    /// The stand-in signature each InternalCall of a type expects (what to write in tools/uioracle/native).
+    public static int Icalls(string managed, string type)
+    {
+        var resolver = new DefaultAssemblyResolver();
+        resolver.AddSearchDirectory(managed);
+        foreach (var module in new[] { "UnityEngine.CoreModule", "UnityEngine.UIModule" })
+        {
+            using var asm = AssemblyDefinition.ReadAssembly(Path.Combine(managed, module + ".dll"), new ReaderParameters { AssemblyResolver = resolver });
+            foreach (var method in AllTypes(asm.MainModule).Where(t => t.FullName == type || t.Name == type).SelectMany(t => t.Methods).Where(m => !m.HasBody && !m.IsAbstract && !m.IsRuntime))
+            {
+                string dropped = string.Join(", ", method.Parameters.Where(p => !Public(p.ParameterType)).Select(p => p.ParameterType.Name + " " + p.Name));
+                Console.WriteLine($"{method.ReturnType.Name} {StandInName(method)}({string.Join(", ", Kept(method).Select(k => k.Type.Name))}){(dropped.Length > 0 ? "   dropped: " + dropped : "")}");
+            }
+        }
+        return 0;
     }
 
     static IEnumerable<TypeDefinition> AllTypes(ModuleDefinition module)

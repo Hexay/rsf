@@ -90,9 +90,7 @@ impl Ui {
     fn enable(&mut self, c: CompId) {
         if !self.comp(c).awake {
             self.comp_mut(c).awake = true;
-            if let Kind::RustLayout(_) = self.comp(c).kind {
-                self.rust_layout_awake(c);
-            }
+            self.awake(c);
         }
         let comp = self.comp_mut(c);
         if !comp.enabled || comp.on_enable_called {
@@ -169,53 +167,6 @@ impl Ui {
             self.mark_layout_for_rebuild(rect_transform);
         }
         self.perform_update();
-    }
-
-    fn on_enable(&mut self, c: CompId) {
-        match self.comp(c).kind {
-            Kind::LayoutElement(_) => self.element_set_dirty(c),
-            Kind::Group(_) => self.group_on_enable(c),
-            // Unity logs what a message throws and goes on.
-            Kind::RustLayout(_) => self.logged_exceptions += u32::from(self.rust_layout_do_layout(c).is_err()),
-            Kind::ContentSizeFitter(_) => self.fitter_set_dirty(c),
-            Kind::AspectRatioFitter(_) => self.aspect_note_parent_and_update_rect(c),
-            Kind::RustLayoutOrder(_) => self.rust_layout_order_on_enable(c),
-        }
-    }
-
-    /// port: ContentSizeFitter.OnDisable
-    /// port: AspectRatioFitter.OnDisable
-    fn on_disable(&mut self, c: CompId) {
-        match self.comp(c).kind {
-            Kind::LayoutElement(_) => self.element_set_dirty(c),
-            Kind::Group(_) => self.group_on_disable(c),
-            Kind::RustLayout(_) | Kind::RustLayoutOrder(_) => {}
-            Kind::ContentSizeFitter(_) | Kind::AspectRatioFitter(_) => self.mark_layout_for_rebuild(c.node),
-        }
-    }
-
-    fn start(&mut self, c: CompId) {
-        if let Kind::AspectRatioFitter(_) = self.comp(c).kind {
-            self.aspect_start(c);
-        }
-    }
-
-    /// port: ContentSizeFitter.OnRectTransformDimensionsChange
-    /// port: AspectRatioFitter.OnRectTransformDimensionsChange
-    fn on_rect_transform_dimensions_change(&mut self, c: CompId) {
-        match self.comp(c).kind {
-            Kind::LayoutElement(_) | Kind::RustLayoutOrder(_) => {}
-            Kind::Group(_) => self.group_on_rect_transform_dimensions_change(c),
-            Kind::RustLayout(_) => self.rust_layout_set_dirty(c),
-            Kind::ContentSizeFitter(_) => self.fitter_set_dirty(c),
-            Kind::AspectRatioFitter(_) => self.aspect_update_rect(c),
-        }
-    }
-
-    fn on_child_rect_transform_dimensions_change(&mut self, c: CompId) {
-        if let Kind::Group(_) = self.comp(c).kind {
-            self.group_on_child_rect_transform_dimensions_change(c);
-        }
     }
 
     /// `GetComponentInParent(type)`: self first, then each ancestor; inactive objects are skipped, disabled components are not.

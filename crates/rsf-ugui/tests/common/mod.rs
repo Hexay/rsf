@@ -1,5 +1,7 @@
 //! uioracle's `ugui` and `scaler` scenarios built on rsf-ugui and run the way `UguiKind` / `ScalerKind` run them.
 
+pub mod controls;
+
 use rsf_ugui::*;
 use serde_json::Value;
 
@@ -18,15 +20,15 @@ fn xy(v: &Value) -> Vec2 {
     [float(&v["x"]), float(&v["y"])]
 }
 
-fn int(v: &Value) -> i32 {
+pub fn int(v: &Value) -> i32 {
     i32::try_from(v.as_i64().unwrap()).unwrap()
 }
 
-fn flag(v: &Value) -> bool {
+pub fn flag(v: &Value) -> bool {
     v.as_bool().unwrap()
 }
 
-fn fields(c: &Value) -> impl Iterator<Item = (&String, &Value)> {
+pub fn fields(c: &Value) -> impl Iterator<Item = (&String, &Value)> {
     c.get("f").and_then(Value::as_object).into_iter().flatten()
 }
 
@@ -133,14 +135,14 @@ fn component(c: &Value) -> Component {
             }
             Kind::RustLayoutOrder(o)
         }
-        other => panic!("component {other}"),
+        _ => controls::kind(c, t),
     };
     let mut component = Component::new(kind);
     component.enabled = c.get("enabled").is_none_or(flag);
     component
 }
 
-fn build(scenario: &Value) -> Ui {
+pub fn build(scenario: &Value) -> Ui {
     let mut ui = Ui::new();
     let mut roots = Vec::new();
     for n in scenario["pre"]["nodes"].as_array().unwrap() {
@@ -171,7 +173,7 @@ fn build(scenario: &Value) -> Ui {
 }
 
 /// `UguiKind.Pass`: one frame, then one record per node.
-fn pass(ui: &mut Ui) -> Vec<String> {
+pub fn pass(ui: &mut Ui) -> Vec<String> {
     ui.frame();
     (0..ui.nodes.len())
         .map(|id| {
@@ -192,36 +194,48 @@ fn pass(ui: &mut Ui) -> Vec<String> {
 pub fn replay(scenario: &Value) -> (Vec<Vec<String>>, Ui) {
     let mut ui = build(scenario);
     let mut post = vec![pass(&mut ui)];
-    let list = |step: &'_ Value, key: &str| step.get(key).and_then(Value::as_array).cloned().unwrap_or_default();
     for step in scenario["steps"].as_array().unwrap() {
-        for r in list(step, "rt") {
-            let id = r[0].as_u64().unwrap() as usize;
-            // One property per entry (UguiGen): a JSON object's key order never matters here.
-            let (name, v) = r[1].as_object().unwrap().iter().next().unwrap();
-            match name.as_str() {
-                "sizeDelta" => ui.set_size_delta(id, vec2(v)),
-                "pivot" => ui.set_pivot(id, vec2(v)),
-                other => panic!("step rt.{other}"),
-            }
-        }
-        for a in list(step, "active") {
-            ui.set_active(a[0].as_u64().unwrap() as usize, int(&a[1]) != 0);
-        }
-        for e in list(step, "enabled") {
-            ui.set_enabled(CompId { node: e[0].as_u64().unwrap() as usize, index: e[1].as_u64().unwrap() as usize }, int(&e[2]) != 0);
-        }
-        for s in list(step, "sibling") {
-            ui.set_sibling_index(s[0].as_u64().unwrap() as usize, int(&s[1]));
-        }
-        for p in list(step, "parent") {
-            ui.set_parent(p[0].as_u64().unwrap() as usize, usize::try_from(p[1].as_i64().unwrap()).ok());
-        }
-        for i in list(step, "dirty") {
-            ui.mark_layout_for_rebuild(i.as_u64().unwrap() as usize);
-        }
+        apply(&mut ui, step);
         post.push(pass(&mut ui));
     }
     (post, ui)
+}
+
+pub fn list(step: &Value, key: &str) -> Vec<Value> {
+    step.get(key).and_then(Value::as_array).cloned().unwrap_or_default()
+}
+
+/// `UguiKind.Apply`
+pub fn apply(ui: &mut Ui, step: &Value) {
+    for r in list(step, "rt") {
+        let id = node(&r[0]);
+        // One property per entry (UguiGen): a JSON object's key order never matters here.
+        let (name, v) = r[1].as_object().unwrap().iter().next().unwrap();
+        match name.as_str() {
+            "sizeDelta" => ui.set_size_delta(id, vec2(v)),
+            "pivot" => ui.set_pivot(id, vec2(v)),
+            other => panic!("step rt.{other}"),
+        }
+    }
+    for a in list(step, "active") {
+        ui.set_active(node(&a[0]), int(&a[1]) != 0);
+    }
+    for e in list(step, "enabled") {
+        ui.set_enabled(CompId { node: node(&e[0]), index: node(&e[1]) }, int(&e[2]) != 0);
+    }
+    for s in list(step, "sibling") {
+        ui.set_sibling_index(node(&s[0]), int(&s[1]));
+    }
+    for p in list(step, "parent") {
+        ui.set_parent(node(&p[0]), usize::try_from(p[1].as_i64().unwrap()).ok());
+    }
+    for i in list(step, "dirty") {
+        ui.mark_layout_for_rebuild(node(&i));
+    }
+}
+
+pub fn node(v: &Value) -> usize {
+    v.as_u64().unwrap() as usize
 }
 
 fn scaler_fields(scaler: &mut CanvasScaler, f: &Value) {

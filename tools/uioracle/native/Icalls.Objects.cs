@@ -22,6 +22,8 @@ public static unsafe partial class Icalls
 
     public static void UnityEngine_Coroutine__ReleaseCoroutine(IntPtr ptr) { }
 
+    public static void UnityEngine_Object__MarkDirty_Injected(IntPtr self) { }
+
     public static void UnityEngine_GameObject__Internal_CreateGameObject_Injected(GameObject self)
     {
         var g = World.Register(new NGameObject(), self);

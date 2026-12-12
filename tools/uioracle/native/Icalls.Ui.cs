@@ -67,4 +67,6 @@ public static unsafe partial class Icalls
     public static void UnityEngine_UISystemProfilerApi__BeginSample(UISystemProfilerApi.SampleType type) { }
 
     public static void UnityEngine_UISystemProfilerApi__EndSample(UISystemProfilerApi.SampleType type) { }
+
+    public static void UnityEngine_UISystemProfilerApi__AddMarker_Injected(IntPtr obj) { }
 }

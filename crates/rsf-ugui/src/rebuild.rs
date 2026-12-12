@@ -97,7 +97,8 @@ impl Ui {
                 GroupKind::Grid(_) => None,
             },
             // LayoutElement's inputs and AspectRatioFitter's SetLayout* are empty.
-            Kind::LayoutElement(_) | Kind::AspectRatioFitter(_) | Kind::RustLayoutOrder(_) => return Ok(()),
+            Kind::LayoutElement(_) | Kind::AspectRatioFitter(_) => return Ok(()),
+            Kind::RustLayoutOrder(_) | Kind::Slider(_) | Kind::Scrollbar(_) | Kind::Toggle(_) | Kind::ToggleGroup(_) => panic!("component {c:?} takes no part in layout"),
             Kind::RustLayout(_) => {
                 return match action {
                     Action::SetLayoutHorizontal | Action::SetLayoutVertical => self.rust_layout_do_layout(c),

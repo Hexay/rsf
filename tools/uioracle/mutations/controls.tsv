@@ -1,0 +1,25 @@
+rsf-ugui	crates/rsf-ugui/src/slider.rs	zero[axis] = 1.0 - self.slider(c).normalized_value();	zero[axis] = self.slider(c).normalized_value();
+rsf-ugui	crates/rsf-ugui/src/slider.rs	let num2 = if reverse_value { 1.0 - normalized_value } else { normalized_value };	let num2 = normalized_value;
+rsf-ugui	crates/rsf-ugui/src/slider.rs	if mathf::approximately(self.min_value, self.max_value) {	if self.min_value == self.max_value {
+rsf-ugui	crates/rsf-ugui/src/slider.rs	num = round(num);	num = num.round();
+rsf-ugui	crates/rsf-ugui/src/slider.rs	fill_rect.filter(|&rect| rect != c.node)	fill_rect.filter(|_| true)
+rsf-ugui	crates/rsf-ugui/src/slider.rs	if self.slider(c).raw_value != num {	if self.slider(c).raw_value.to_bits() != num.to_bits() {
+rsf-ugui	crates/rsf-ugui/src/slider.rs	let value = lerp(slider.min_value, slider.max_value, value);	let value = slider.min_value + (slider.max_value - slider.min_value) * value;
+rsf-ugui	crates/rsf-ugui/src/slider.rs	if let Some(parent) = self.nodes[handle_transform].parent {	if let Some(parent) = self.nodes[handle_transform].parent.or(Some(c.node)) {
+# Equivalent, not listed: set_struct without its NaN clause (a NaN bound or size written twice re-runs a Set and an UpdateVisuals that change nothing).
+rsf-ugui	crates/rsf-ugui/src/utility.rs	f64::from(f).round_ties_even() as f32	f.round()
+rsf-ugui	crates/rsf-ugui/src/scrollbar.rs	if num != self.scrollbar(c).value() {	if num != input {
+rsf-ugui	crates/rsf-ugui/src/scrollbar.rs	/ (self.number_of_steps - 1) as f32;	/ self.number_of_steps as f32;
+rsf-ugui	crates/rsf-ugui/src/scrollbar.rs	if self.number_of_steps > 1 {	if self.number_of_steps > 0 {
+rsf-ugui	crates/rsf-ugui/src/scrollbar.rs	zero[axis] = 1.0 - num - scrollbar.size;	zero[axis] = 1.0 - (num + scrollbar.size);
+rsf-ugui	crates/rsf-ugui/src/scrollbar.rs	let num = mathf::clamp01(scrollbar.value()) * (1.0 - scrollbar.size);	let num = scrollbar.value() * (1.0 - scrollbar.size);
+rsf-ugui	crates/rsf-ugui/src/scrollbar.rs	if set_struct(&mut self.scrollbar_mut(c).size, mathf::clamp01(value)) {	if set_struct(&mut self.scrollbar_mut(c).size, value) {
+rsf-ugui	crates/rsf-ugui/src/scrollbar.rs	self.events.push(ValueChanged::Float(c.node, self.scrollbar(c).value()));	self.events.push(ValueChanged::Float(c.node, input));
+rsf-ugui	crates/rsf-ugui/src/toggle.rs	&& self.is_active_and_enabled(group)	&& true
+rsf-ugui	crates/rsf-ugui/src/toggle.rs	&& (self.toggle(c).is_on || (!self.any_toggles_on(group) && !self.toggle_group(group).allow_switch_off))	&& self.toggle(c).is_on
+rsf-ugui	crates/rsf-ugui/src/toggle.rs	if self.toggle(c).is_on && self.is_active_and_enabled(c) {	if self.is_active_and_enabled(c) {
+rsf-ugui	crates/rsf-ugui/src/toggle.rs	if Some(item) != first_active_toggle {	if Some(item) != None {
+rsf-ugui	crates/rsf-ugui/src/toggle.rs	self.toggle_group_mut(group).allow_switch_off = true;	self.toggle_group_mut(group).allow_switch_off = false;
+rsf-ugui	crates/rsf-ugui/src/toggle.rs	if self.is_active_and_enabled(c) && self.toggle(c).interactable {	if self.toggle(c).interactable {
+rsf-ugui	crates/rsf-ugui/src/toggle.rs	self.toggle_set(other, false, send_callback);	self.toggle_set(other, false, true);
+rsf-ugui	crates/rsf-ugui/src/toggle.rs	self.toggle_group_mut(group).toggles.retain(|&t| t != c);	let _ = group;

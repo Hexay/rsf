@@ -4,6 +4,9 @@ use crate::fitters::{AspectRatioFitter, ContentSizeFitter, LayoutElement};
 use crate::group::LayoutGroup;
 use crate::rust_layout::RustLayout;
 use crate::rust_layout_order::RustLayoutOrder;
+use crate::scrollbar::Scrollbar;
+use crate::slider::Slider;
+use crate::toggle::{Toggle, ToggleGroup};
 
 pub type NodeId = usize;
 
@@ -60,6 +63,17 @@ pub enum Kind {
     /// Rust.UI's, here because the rebuild dispatches over this enum.
     RustLayout(RustLayout),
     RustLayoutOrder(RustLayoutOrder),
+    Slider(Slider),
+    Scrollbar(Scrollbar),
+    Toggle(Toggle),
+    ToggleGroup(ToggleGroup),
+}
+
+/// A control's `onValueChanged` invocation: the node it sits on and the argument.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum ValueChanged {
+    Float(NodeId, f32),
+    Bool(NodeId, bool),
 }
 
 impl Kind {
@@ -127,6 +141,8 @@ pub struct Ui {
     pub(crate) coroutines: Vec<(CompId, NodeId)>,
     /// Exceptions PerformUpdate caught and logged.
     pub logged_exceptions: u32,
+    /// Value-changed callbacks in the order raised; the caller drains it.
+    pub events: Vec<ValueChanged>,
 }
 
 impl Ui {

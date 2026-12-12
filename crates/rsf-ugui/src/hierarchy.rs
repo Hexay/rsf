@@ -1,15 +1,9 @@
 //! A live hierarchy changing shape: sibling order, re-parenting, and the messages each sends. The
 //! order of events is a MODEL mirrored from tools/uioracle/native/Hierarchy.cs (UI-PORT.md § Native
-//! model); the handlers they reach are ports.
+//! model); the handlers they reach are ports (`messages`).
 
-use crate::tree::{CompId, Kind, NodeId, Ui};
-
-#[derive(Clone, Copy)]
-enum Message {
-    BeforeTransformParentChanged,
-    TransformParentChanged,
-    TransformChildrenChanged,
-}
+use crate::messages::HierarchyMessage as Message;
+use crate::tree::{CompId, NodeId, Ui};
 
 impl Ui {
     /// `Transform.SetSiblingIndex`: clamped; a move that changes nothing sends nothing.
@@ -72,7 +66,7 @@ impl Ui {
         }
         for index in 0..self.nodes[id].components.len() {
             if self.nodes[id].components[index].awake {
-                self.send(CompId { node: id, index }, message);
+                self.on_hierarchy_message(CompId { node: id, index }, message);
             }
         }
     }
@@ -84,18 +78,4 @@ impl Ui {
         }
     }
 
-    /// port: LayoutElement.OnBeforeTransformParentChanged
-    /// port: LayoutElement.OnTransformParentChanged
-    /// port: LayoutGroup.OnTransformChildrenChanged
-    /// port: RustLayout.OnTransformChildrenChanged
-    fn send(&mut self, c: CompId, message: Message) {
-        match (message, &self.comp(c).kind) {
-            (Message::BeforeTransformParentChanged | Message::TransformParentChanged, Kind::LayoutElement(_)) => self.element_set_dirty(c),
-            (Message::TransformParentChanged, Kind::RustLayout(_)) => self.rust_layout_awake(c),
-            (Message::TransformParentChanged, Kind::AspectRatioFitter(_)) => self.aspect_note_parent_and_update_rect(c),
-            (Message::TransformChildrenChanged, Kind::Group(_)) => self.group_set_dirty(c),
-            (Message::TransformChildrenChanged, Kind::RustLayout(_)) => self.rust_layout_set_dirty(c),
-            _ => {}
-        }
-    }
 }

@@ -41,6 +41,7 @@ internal static class Cover
             "CanvasScaler.Handle" => ("UnityEngine.UI", t => t.Name == "CanvasScaler"),
             "RustLayout.DoLayout" => ("Rust.UI", t => t.Name == "RustLayout"),
             "RustLayoutOrder.ApplyOrder" => ("Rust.UI", t => t.Name is "RustLayout" or "RustLayoutOrder"),
+            "Slider.Set" => ("UnityEngine.UI", t => t.Name is "Slider" or "Scrollbar" or "Toggle" or "ToggleGroup"),
             _ => throw new ArgumentException("no cover rule for fn " + fn),
         };
         var resolver = new DefaultAssemblyResolver();
@@ -49,7 +50,7 @@ internal static class Cover
         int leaves = 0, missing = 0;
         foreach (var type in asm.MainModule.Types.Where(t => t.IsClass && !t.IsAbstract && wanted(t)))
         {
-            foreach (var (path, field) in Chain(type).Reverse().SelectMany(c => c.Fields).Where(Serialized).SelectMany(f => Leaves(f.Name, f)))
+            foreach (var (path, field) in Chain(type).Reverse().SelectMany(c => c.Fields).Where(f => Serialized(f) && !OtherFamily(fn, f)).SelectMany(f => Leaves(f.Name, f)))
             {
                 if (Derived.Contains(type.Name + "." + path)) continue;
                 leaves++;
@@ -65,6 +66,15 @@ internal static class Cover
         }
         Console.WriteLine($"cover: {leaves} serialized leaves, {missing} uncovered");
         return missing == 0 ? 0 : 1;
+    }
+
+    /// Serialized, but no input of this family: an event's listeners, and for the value controls what only a graphic reads.
+    static bool OtherFamily(string fn, FieldDefinition f)
+    {
+        for (var t = f.FieldType.Resolve(); t is not null; t = t.BaseType?.Resolve())
+            if (t.Name == "UnityEventBase") return true;
+        if (fn != "Slider.Set") return false;
+        return (f.DeclaringType.Name == "Selectable" && f.Name != "m_Interactable") || f.Name == "graphic";
     }
 
     static void Component(JsonElement c, Dictionary<string, HashSet<string>> seen)

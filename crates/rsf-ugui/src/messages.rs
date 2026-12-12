@@ -1,0 +1,90 @@
+//! The Unity messages `native` and `hierarchy` send, dispatched to each component's handler.
+
+use crate::tree::{CompId, Kind, Ui};
+
+#[derive(Clone, Copy)]
+pub(crate) enum HierarchyMessage {
+    BeforeTransformParentChanged,
+    TransformParentChanged,
+    TransformChildrenChanged,
+}
+
+impl Ui {
+    pub(crate) fn awake(&mut self, c: CompId) {
+        if let Kind::RustLayout(_) = self.comp(c).kind {
+            self.rust_layout_awake(c);
+        }
+    }
+
+    pub(crate) fn on_enable(&mut self, c: CompId) {
+        match self.comp(c).kind {
+            Kind::LayoutElement(_) => self.element_set_dirty(c),
+            Kind::Group(_) => self.group_on_enable(c),
+            // Unity logs what a message throws and goes on.
+            Kind::RustLayout(_) => self.logged_exceptions += u32::from(self.rust_layout_do_layout(c).is_err()),
+            Kind::ContentSizeFitter(_) => self.fitter_set_dirty(c),
+            Kind::AspectRatioFitter(_) => self.aspect_note_parent_and_update_rect(c),
+            Kind::RustLayoutOrder(_) => self.rust_layout_order_on_enable(c),
+            Kind::Slider(_) => self.slider_on_enable(c),
+            Kind::Scrollbar(_) => self.scrollbar_on_enable(c),
+            Kind::Toggle(_) => self.toggle_on_enable(c),
+            Kind::ToggleGroup(_) => self.ensure_valid_state(c),
+        }
+    }
+
+    /// port: ContentSizeFitter.OnDisable
+    /// port: AspectRatioFitter.OnDisable
+    pub(crate) fn on_disable(&mut self, c: CompId) {
+        match self.comp(c).kind {
+            Kind::LayoutElement(_) => self.element_set_dirty(c),
+            Kind::Group(_) => self.group_on_disable(c),
+            Kind::ContentSizeFitter(_) | Kind::AspectRatioFitter(_) => self.mark_layout_for_rebuild(c.node),
+            Kind::Toggle(_) => self.toggle_on_disable(c),
+            Kind::RustLayout(_) | Kind::RustLayoutOrder(_) | Kind::Slider(_) | Kind::Scrollbar(_) | Kind::ToggleGroup(_) => {}
+        }
+    }
+
+    pub(crate) fn start(&mut self, c: CompId) {
+        match self.comp(c).kind {
+            Kind::AspectRatioFitter(_) => self.aspect_start(c),
+            Kind::ToggleGroup(_) => self.ensure_valid_state(c),
+            _ => {}
+        }
+    }
+
+    /// port: ContentSizeFitter.OnRectTransformDimensionsChange
+    /// port: AspectRatioFitter.OnRectTransformDimensionsChange
+    pub(crate) fn on_rect_transform_dimensions_change(&mut self, c: CompId) {
+        match self.comp(c).kind {
+            Kind::Group(_) => self.group_on_rect_transform_dimensions_change(c),
+            Kind::RustLayout(_) => self.rust_layout_set_dirty(c),
+            Kind::ContentSizeFitter(_) => self.fitter_set_dirty(c),
+            Kind::AspectRatioFitter(_) => self.aspect_update_rect(c),
+            Kind::Slider(_) => self.slider_on_rect_transform_dimensions_change(c),
+            Kind::Scrollbar(_) => self.scrollbar_on_rect_transform_dimensions_change(c),
+            Kind::LayoutElement(_) | Kind::RustLayoutOrder(_) | Kind::Toggle(_) | Kind::ToggleGroup(_) => {}
+        }
+    }
+
+    pub(crate) fn on_child_rect_transform_dimensions_change(&mut self, c: CompId) {
+        if let Kind::Group(_) = self.comp(c).kind {
+            self.group_on_child_rect_transform_dimensions_change(c);
+        }
+    }
+
+    /// port: LayoutElement.OnBeforeTransformParentChanged
+    /// port: LayoutElement.OnTransformParentChanged
+    /// port: LayoutGroup.OnTransformChildrenChanged
+    /// port: RustLayout.OnTransformChildrenChanged
+    pub(crate) fn on_hierarchy_message(&mut self, c: CompId, message: HierarchyMessage) {
+        use HierarchyMessage::*;
+        match (message, &self.comp(c).kind) {
+            (BeforeTransformParentChanged | TransformParentChanged, Kind::LayoutElement(_)) => self.element_set_dirty(c),
+            (TransformParentChanged, Kind::RustLayout(_)) => self.rust_layout_awake(c),
+            (TransformParentChanged, Kind::AspectRatioFitter(_)) => self.aspect_note_parent_and_update_rect(c),
+            (TransformChildrenChanged, Kind::Group(_)) => self.group_set_dirty(c),
+            (TransformChildrenChanged, Kind::RustLayout(_)) => self.rust_layout_set_dirty(c),
+            _ => {}
+        }
+    }
+}
