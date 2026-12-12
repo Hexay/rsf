@@ -1,0 +1,15 @@
+[package]
+name = "rsf-tmp"
+description = "TextMeshPro's text layout, bit-exact against the install's DLL (tools/uioracle/tmp); engine-free"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[lib]
+doctest = false
+
+[dev-dependencies]
+serde_json = "1"
+
+[lints]
+workspace = true

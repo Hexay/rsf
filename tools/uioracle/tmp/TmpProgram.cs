@@ -14,6 +14,7 @@ try
             return TmpRunner.Run(rest);
         case "synth": return TmpSynth.Run(rest);
         case "sig": return Sig(Install.Managed(rest), rest.Positional(0));
+        case "chars": return TmpChars.Run(rest);
         default: return Usage();
     }
 }
@@ -30,7 +31,8 @@ static int Usage()
           gen --seed <n> --count <n> [--font <stem>,…] [--level <n>] [--out <file>]   seeded text scenarios (JSONL)
           run <scenarios.jsonl> [--out <vectors.jsonl>]    the install's Unity.TextMeshPro.dll lays each scenario out
           synth --seed <n> --out <font.json>               a synthetic font table (ours, trackable)
-          sig <Type>                                       every InternalCall of a Unity type, any module, full signature
+          chars <out.bin>                                  this runtime's `char` categories and case maps (crates/rsf-tmp/data/chars.bin)
+          sig <Type>                                 every InternalCall of a Unity type, any module, full signature
         """);
     return 2;
 }

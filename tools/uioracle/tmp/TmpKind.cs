@@ -151,21 +151,47 @@ internal static class TmpKind
     }
 }
 
-/// <summary>Runs each scenario of a file; one that throws or logs is dropped by name.</summary>
+/// <summary>
+/// Runs each scenario of a file; one that throws or logs is dropped by name. The DLL never returns from
+/// some layouts (a negative text width under Ellipsis, ...): after `Limit` the process starts itself again
+/// past that scenario (`--resume`), since a spinning thread cannot be stopped and holds TMP's statics.
+/// </summary>
 internal static class TmpRunner
 {
+    static readonly TimeSpan Limit = TimeSpan.FromSeconds(8);
+
     public static int Run(Args args)
     {
-        using var o = args.Value("--out") is { } path ? new StreamWriter(path) { NewLine = "\n" } : new StreamWriter(Console.OpenStandardOutput()) { NewLine = "\n" };
-        int scenarios = 0, chars = 0, threw = 0;
+        int[] resume = (args.Value("--resume") ?? "0,0,0,0").Split(',').Select(int.Parse).ToArray();
+        string? path = args.Value("--out");
+        using var o = path is not null ? new StreamWriter(path, append: resume[0] > 0) { NewLine = "\n" } : new StreamWriter(Console.OpenStandardOutput()) { NewLine = "\n" };
+        int scenarios = resume[1], chars = resume[2], threw = resume[3], index = 0;
         foreach (var line in File.ReadLines(args.Positional(0)).Where(l => l.Length > 0))
         {
+            if (index++ < resume[0]) continue;
             var scenario = JsonNode.Parse(line)!.AsObject();
             scenario.Remove("post");
-            JsonObject post;
+            JsonObject? post = null;
             try
             {
-                post = TmpKind.Run(JsonDocument.Parse(line).RootElement);
+                Exception? failure = null;
+                var worker = new Thread(() =>
+                {
+                    try { post = TmpKind.Run(JsonDocument.Parse(line).RootElement); }
+                    catch (Exception e) { failure = e; }
+                }) { IsBackground = true };
+                worker.Start();
+                if (!worker.Join(Limit))
+                {
+                    Console.Error.WriteLine($"{scenario["src"]}: never returns (dropped)");
+                    o.Dispose();
+                    if (path is null) throw new InvalidOperationException("a hung scenario needs --out to resume past it");
+                    string[] again = [.. Environment.GetCommandLineArgs().TakeWhile(a => a != "--resume"), "--resume", $"{index},{scenarios},{chars},{threw + 1}"];
+                    using var next = System.Diagnostics.Process.Start(Environment.ProcessPath!, again);
+                    next.WaitForExit();
+                    Environment.Exit(next.ExitCode);
+                }
+                if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(failure);
             }
             catch (Exception e) when (e is not (NotSupportedException or MissingMethodException or TypeLoadException or FileNotFoundException) || !args.Flag("--strict"))
             {
@@ -182,7 +208,7 @@ internal static class TmpRunner
             }
             scenario["post"] = post;
             scenarios++;
-            chars += post["chars"]!.AsArray().Count;
+            chars += post!["chars"]!.AsArray().Count;
             o.WriteLine(scenario.ToJsonString());
         }
         Console.Error.WriteLine($"tmporacle: {scenarios} scenarios, {chars} characters, {threw} threw");
