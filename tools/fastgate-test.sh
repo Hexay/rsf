@@ -28,4 +28,15 @@ check "fastgate-queue: an infra FAIL keeps the push queued and disables the gate
   bash -c "grep -q '^y ' '$f/out/queue.txt' && [ ! -s '$f/out/enabled' ] && grep -q 'DISABLE gate infra failure' '$f/out/events.log'"
 fqx -- enable t 2>/dev/null; fqx FG_LINE="FAIL y [1s] wire: e1" -- once 2>/dev/null
 check "fastgate-queue: a wire FAIL dequeues it, logged" 0 bash -c "[ ! -s '$f/out/queue.txt' ] && grep -q 'FAIL y \[1s\] wire: e1' '$f/out/events.log'"
+# sample-cap: tag `spawn` in every entry, `rare` in b only; 10 s each (z unknown: the median), budget 40 at -j 1 fits 3 with the reserved t (3*10*1.12 ≤ 40 < 4*10*1.12)
+c=$f/cap
+for e in a b c t; do mkdir -p "$c/out/regress/$e"; done
+for e in a c t; do echo '{"hits":["spawn"]}' >"$c/out/regress/$e/coverage.json"; done
+echo '{"hits":["spawn","rare"]}' >"$c/out/regress/b/coverage.json"
+printf 'PASS    %s   x [10.0s] p\n' a b c t >"$c/times.txt"
+printf 'a covers a changed fn\nb covers a changed fn\nc covers a changed fn\nz toml changed\n' |
+  python3 -I "$wt/tools/sample-cap.py" --root "$c" --budget 40 --jobs 1 --tags "spawn rare" --times "$c/times.txt" \
+  --reserve t >"$c/out.txt" 2>"$c/err.txt"
+check "sample-cap: a toml change is always kept; the entry covering the rare tag ranks first; the rest capped" 0 \
+  bash -c "[ \"\$(paste -sd, '$c/out.txt')\" = z,b ] && grep -q '^capped: a ' '$c/err.txt' && grep -q '^capped: c ' '$c/err.txt'"
 unset -f fqx fg
