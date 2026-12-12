@@ -58,6 +58,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
     let (mut reroots, mut root_scales) = (HashMap::new(), HashMap::new());
     // per prefab, each part's `RawPart::key` (only with door poses to pair)
     let mut door_keys = HashMap::new();
+    let mut paths = HashMap::new();
     let mut triggers = TriggerBake::default();
     let mut creation = super::creation_order::CreationBake::default();
     let mut biomes = BiomeBake::default();
@@ -228,6 +229,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
         } else {
             report.with_colliders += 1;
             prefabs.insert(*id, parts);
+            paths.insert(*id, part_keys.iter().map(|k| super::part_paths::path(&k.0)).collect());
             if input.door_poses.is_some() || input.bones.is_some() || input.target_poses.is_some() || input.door_sweeps.is_some() || input.crane_poses.is_some() {
                 door_keys.insert(*id, part_keys);
             }
@@ -247,6 +249,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
     lib.part_materials = part_materials;
     lib.reroots = reroots;
     lib.root_scales = root_scales;
+    lib.paths = paths;
     report.triggers = triggers.count();
     report.broken_meshes += triggers.broken_meshes;
     lib.triggers = triggers.set;
