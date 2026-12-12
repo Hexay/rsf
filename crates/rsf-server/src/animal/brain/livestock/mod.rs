@@ -229,6 +229,14 @@ pub fn tick_frailty(world: &World, id: u64, at: f32) {
     });
 }
 
+/// `f` on entity `e`'s livestock owner state (vector.rs field reads and writes); `None`: not hosted.
+pub(super) fn with_owner<R>(world: &World, e: Entity, f: impl FnOnce(&mut rsf_ai::livestock::Livestock) -> R) -> Option<R> {
+    SHADOW.with_borrow_mut(|s| {
+        let (_, sh) = s.as_mut().filter(|(wid, _)| *wid == world.id())?;
+        sh.animals.iter_mut().find(|a| a.ls.entity == e).map(|a| f(&mut a.ls.own))
+    })
+}
+
 /// The live herd's pass done (`brain::frame`, after the work queues).
 pub(super) fn ran_queue(world: &World, now: f64) {
     SHADOW.with_borrow_mut(|s| {

@@ -120,21 +120,39 @@ impl PartVal for H {
     }
 }
 
-/// `this`'s entity when `ty` is a Gen2 brain part: its state is behind `Excl`, so its owner reads and
-/// writes it (`brain::vector`), not the registry (research/emit/FIELDS.md § Entry).
-// TODO(emit): sci2's npc/brain accessor, once it exists
-fn brain_part(this: H, ty: &str) -> Option<Entity> {
-    match this {
-        H::Ent(e) | H::Part(e, _) if crate::animal::brain::vector::PARTS.contains(&ty) => Some(e),
-        _ => None,
+/// A brain owner's by-name accessors (`animal::brain::vector`, `npc::brain::vector`).
+struct BrainOwner {
+    read: BrainRead,
+    set: BrainSet,
+}
+
+type BrainRead = fn(&mut World, Entity, &str, &[&str]) -> serde_json::Map<String, Value>;
+type BrainSet = fn(&mut World, Entity, &str, &str, &Value) -> Option<Result<(), String>>;
+
+const ANIMAL: BrainOwner = BrainOwner { read: crate::animal::brain::vector::read, set: crate::animal::brain::vector::set };
+const NPC: BrainOwner = BrainOwner { read: crate::npc::brain::vector::read, set: crate::npc::brain::vector::set };
+
+/// `this`'s entity and owner when `ty` is a Gen2 or Gen1 brain part: its state lives on the brain, so
+/// its owner reads and writes it, not the registry (research/emit/FIELDS.md § Entry).
+fn brain_part(this: H, ty: &str) -> Option<(Entity, BrainOwner)> {
+    let e = match this {
+        H::Ent(e) | H::Part(e, _) => e,
+        _ => return None,
+    };
+    if crate::animal::brain::vector::PARTS.contains(&ty) {
+        Some((e, ANIMAL))
+    } else if crate::npc::brain::vector::PARTS.contains(&ty) {
+        Some((e, NPC))
+    } else {
+        None
     }
 }
 
 impl EcsCx<'_> {
     /// [`Self::part_get`] of a field declared on vanilla type `ty` (short name).
     pub(super) fn part_get_of<T: PartVal>(&mut self, this: H, ty: &str, name: &str) -> T {
-        if let Some(e) = brain_part(this, ty)
-            && let Some(v) = crate::animal::brain::vector::read(&mut self.world, e, ty, &[name]).remove(name)
+        if let Some((e, o)) = brain_part(this, ty)
+            && let Some(v) = (o.read)(&mut self.world, e, ty, &[name]).remove(name)
         {
             return T::from_json(self, &v, name);
         }
@@ -143,9 +161,9 @@ impl EcsCx<'_> {
 
     /// [`Self::part_set`] of a field declared on vanilla type `ty` (short name).
     pub(super) fn part_set_of<T: PartVal>(&mut self, this: H, ty: &str, name: &str, v: T) {
-        if let Some(e) = brain_part(this, ty) {
+        if let Some((e, o)) = brain_part(this, ty) {
             let json = v.to_json(self);
-            match crate::animal::brain::vector::set(&mut self.world, e, ty, name, &json) {
+            match (o.set)(&mut self.world, e, ty, name, &json) {
                 Some(r) => return r.unwrap_or_else(|err| unbound(&format!("brain field {ty}.{name}: {err}"))),
                 None => return self.part_set(this, name, T::from_json(self, &json, name)),
             }

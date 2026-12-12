@@ -23,6 +23,7 @@ mod sleep;
 mod strike;
 mod think;
 mod throw;
+pub(crate) mod vector;
 mod zones;
 
 pub use arms::{TRIGGER_DOWN, trigger_down};
