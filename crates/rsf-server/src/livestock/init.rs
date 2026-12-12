@@ -1,5 +1,5 @@
-//! `LivestockAnimal.ServerInit` and its subclasses' on a fresh spawn, before `Spawn`'s first send
-//! (a loaded animal keeps its saved state, as `entity::init_flags`).
+//! `LivestockAnimal.ServerInit` and its subclasses' on a fresh spawn, before `Spawn`'s first send,
+//! and on a disk boot's loaded animal, its `Load` after (the saved state wins, as `entity::init_flags`).
 
 use bevy_ecs::prelude::*;
 use rsf_ai::livestock::life::Statics;
@@ -23,7 +23,8 @@ const RESERVED9: i32 = flags::RESERVED9;
 /// The record and timers: `record::write`, `start_timers`.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
-    if world.contains_resource::<crate::stability::LoadingSave>() {
+    let loading = world.contains_resource::<crate::stability::LoadingSave>();
+    if loading && !super::disk_boot(world) {
         return;
     }
     let Some(info) = world.get::<Networkable>(e).and_then(|n| world.get_resource::<Prefabs>()?.get(n.prefab_id)) else { return };
@@ -49,6 +50,14 @@ pub fn server_init(world: &mut World, e: Entity) {
         return;
     };
     let timers = out.timers.clone();
+    if loading {
+        // Load(fromDisk) then restores the saved syncVars, record and flags over ServerInit's
+        start_timers(world, e, &timers);
+        if let Some(disk) = world.get::<crate::persist::load::SavedRecord>(e).map(|r| r.0.clone()) {
+            super::load_record(world, e, &disk, true);
+        }
+        return;
+    }
     write_sync_vars(world, e, &l, sheep, out);
     super::record::write(world, e, &l);
     start_timers(world, e, &timers);
