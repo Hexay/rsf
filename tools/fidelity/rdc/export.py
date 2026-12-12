@@ -1,12 +1,13 @@
 """Exports a RenderDoc capture for the fidelity harness (docs/client/FIDELITY.md § RenderDoc).
 
-    fidelity rdc export <capture.rdc> [--out DIR] [--draws EID,top:N,instanced:N,consts:N] [--targets main|all]
+    fidelity rdc export <capture.rdc> [--out DIR] [--draws EID,top:N,instanced:N,consts:N] [--targets main|main+smaller|all]
 (which runs `qrenderdoc --python tools/fidelity/rdc/export.py` with the variables below).
 
 Environment: RDC_FILE (capture), RDC_OUT (default: the capture's path without .rdc),
-RDC_DRAWS (union of event ids, top:N, instanced:N, consts-instanced:N, consts:N, allconsts[:N];
-see pick_draws), RDC_TARGETS (`main` = only targets of the
-frame's main size, default; `all`), RDC_TOOLS (this directory, default tools/fidelity/rdc).
+RDC_DRAWS (union of event ids, top:N, instanced:N, consts-instanced:N, consts-blit:N, consts:N,
+allconsts[:N]; see pick_draws), RDC_TARGETS (`main` = only targets of the frame's main size,
+default; `main+smaller` = also targets no larger than it in either axis: bloom/SSAO pyramids,
+not shadow maps; `all`), RDC_TOOLS (this directory, default tools/fidelity/rdc).
 
 Writes under RDC_OUT: actions.json (every action with its marker path), passes.json and
 passes/<nnn>-<label>/<slot>.exr (each target at the end of each pass), draws/<eid>/,
@@ -31,9 +32,11 @@ import rdc_consts  # noqa: E402
 CAP = os.environ.get("RDC_FILE", "")
 OUT = os.environ.get("RDC_OUT") or os.path.splitext(CAP)[0]
 DRAWS_SPEC = os.environ.get("RDC_DRAWS", "")
-ALL_TARGETS = os.environ.get("RDC_TARGETS", "main") == "all"
+TARGETS = os.environ.get("RDC_TARGETS", "main")
 
 LEAF = rd.ActionFlags.Drawcall | rd.ActionFlags.Clear | rd.ActionFlags.Dispatch
+# Fullscreen triangle (DrawProcedural 3) or quad (Amplify's 6-index mesh).
+BLIT_MAX_INDICES = 6
 
 
 def walk(ctrl, actions, path, rows, leaves):
@@ -101,6 +104,16 @@ def bound_views(ctrl):
     return views
 
 
+def keep_target(info, size):
+    """RDC_TARGETS: whether a target of this size is saved."""
+    if TARGETS == "all" or size is None:
+        return True
+    wh = (info["width"], info["height"])
+    if TARGETS == "main+smaller":
+        return wh[0] <= size[0] and wh[1] <= size[1]
+    return wh == size
+
+
 def save_passes(ctrl, passes, tex, size):
     out = []
     for n, p in enumerate(passes):
@@ -117,7 +130,7 @@ def save_passes(ctrl, passes, tex, size):
             info = tex.info(r)
             if info is None:
                 continue
-            keep = ALL_TARGETS or size is None or (info["width"], info["height"]) == size
+            keep = keep_target(info, size)
             view = views.get(u.rid(r))
             cast = None
             if view is not None and info["format"].endswith("_TYPELESS"):
@@ -161,13 +174,20 @@ def pick_draws(leaves, tex, size):
     """RDC_DRAWS, a comma-separated union of: event ids; `top:N` = the N draws with the most
     vertices, `instanced:N` = the N with the most instances (foliage/grass), both among draws into
     a main-size colour target; `consts-instanced:N` = the N most instanced as constants-only dumps
-    (a full dump is ~0.3 GB: textures with mips and targets); `consts:N` (rdc_consts, in main).
-    Returns (full-dump eids, constants-only eids)."""
+    (a full dump is ~0.3 GB: textures with mips and targets); `consts-blit:N` = the frame's LAST N
+    fullscreen draws (one instance, at most BLIT_MAX_INDICES), any target size, as constants-only
+    dumps: the post stack, SSAO and bloom levels, each draw (consts:N keeps one per program);
+    `consts:N` (rdc_consts, in main). Returns (full-dump eids, constants-only eids)."""
     def main_target(a):
         return any((tex.info(o) or {}).get("width") == (size or [0])[0] for o in a.outputs if u.rid(o))
-    draws = [a for a, _ in leaves if a.flags & rd.ActionFlags.Drawcall and main_target(a)]
+    every = [a for a, _ in leaves if a.flags & rd.ActionFlags.Drawcall]
+    draws = [a for a in every if main_target(a)]
     picked, light = [], []
     for kind, n in spec_items():
+        if kind == "consts-blit":
+            blits = [a for a in every if a.numIndices <= BLIT_MAX_INDICES and a.numInstances <= 1]
+            light += [a.eventId for a in blits[-int(n):]]
+            continue
         if kind == "consts-instanced":
             ranked = sorted((a for a in draws if a.numInstances > 1), key=lambda a: a.numInstances,
                             reverse=True)

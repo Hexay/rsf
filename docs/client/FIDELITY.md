@@ -25,12 +25,11 @@ dumps contain Facepunch's content: never commit them.
 | Tier | Real client | rsf-game | Status |
 |---|---|---|---|
 | 1 | post-processing off (AO, bloom, lens dirt, motion blur, shafts, sharpen, vignette, DoF, AA 0, DLSS/DLAA off, render scale 1) | MSAA off, Bevy tonemapping, no post | built, self-tested |
-| 2 | post on (AO, bloom, shafts, sharpen, vignette; AA still 0) | `post = true`: warned and ignored until rsf-game has a post stack | config only (`presets.toml [tier2]`) |
+| 2 | post on (AO, bloom, shafts, sharpen, vignette; AA still 0) | `post = true`: warned and ignored until rsf-game has a post stack | session ready (`tier2.toml`, `vanilla-session.sh --tiers tier1,tier2`, post entries in `passes.toml`); no capture yet (2026-11-21) |
 | 3 | the user's own `client.cfg` unchanged | MSAA 4 | config only (`presets.toml [tier3]`) |
 
-To run tier 2 or 3: copy `tier1.toml` with `preset = "tier2"` (or pass `--tier tier2` to
-`fidelity settings`), loosen `[defaults.pass]`, and repeat the session below. Tier 2 becomes
-meaningful once rsf-game renders bloom/AO; tier 3 also needs the per-quality convars that are
+`tier2.toml` = `tier1.toml`'s scenes with `preset = "tier2"` (keep the scene lists in sync), so
+tier 1 vs tier 2 captures differ only by post. Tier 3 also needs the per-quality convars that are
 UNMAPPED today (see `fidelity settings`).
 
 ## What the server can set on the client, and what is manual
@@ -57,7 +56,8 @@ tier-1 lines were `effects.antialiasing 0`, `effects.sharpen False`, `graphics.f
 
 ## The capture session (user steps)
 
-Do not change anything in the client between scenes. Rust and our server run on this machine
+Window-grab path below; the RenderDoc session (tier 1 and 2 captures in one client launch, our
+side and per-pass diffs automatic) is § Vanilla session (one command). Do not change anything in the client between scenes. Rust and our server run on this machine
 only (loopback); the server needs no EAC (`docs/server/REAL-CLIENT-JOIN.md`).
 
 1. **Checklist** (once per session):
@@ -265,15 +265,17 @@ EAC process. The user starts the client; scripts never do.
 |---|---|
 | Executable Path | `C:\Program Files (x86)\Steam\steamapps\common\Rust\RustClient.exe` |
 | Working Directory | `C:\Program Files (x86)\Steam\steamapps\common\Rust` |
-| Command-line Arguments | `-logfile output_log.txt -timestamps -disable-gpu-skinning -rrp.enabled 1 +effects.antialiasing 0 +effects.sharpen False +graphics.hud False` |
+| Command-line Arguments | `-logfile output_log.txt -timestamps -disable-gpu-skinning -rrp.enabled 1` + the first tier's preset as `+convar value` (`fidelity client-args <scenes>`; the session prints the full line) + `+graphics.hud False` |
 
 The first arguments are what Steam's launch options (appinfo 252490) hand `Rust.exe`; without
 `-rrp.enabled 1` the client may skip the RRP path everything here maps (the session checks
-`rrp.enabled: "True"` in `output_log.txt`). The `+` convars are tier 1 (§ capture session);
-antialiasing and sharpen are saved, so they stay in `client.cfg` afterwards (the 2026-10-25 cfg
-had `effects.antialiasing 2`, `effects.sharpen True`). [unverified: that `+` arguments apply after
-`client.cfg` loads; the summary lists any AA/sharpen pass found in the capture.] Join with F1
-`connect 127.0.0.1:<port>`.
+`rrp.enabled: "True"` in `output_log.txt`). `+` convars are saved into `client.cfg` on quit; the
+session restores the user's copy afterwards (`<run>/client.cfg.before`, the session's in
+`client.cfg.session`). Facepunch's `CommandLine` (Facepunch.System) starts a new switch at any
+token beginning with `-`/`+`, so `+graphics.dlss -1` would run `graphics.dlss 1`: such values go
+in the F1 console instead (`client-args` prints them after the first line). [unverified: that `+`
+arguments apply after `client.cfg` loads; the summary lists any AA/sharpen pass found in the
+capture.] Join with F1 `connect 127.0.0.1:<port>`.
 
 Compatibility (2026-10-25): client 26140533 logs `Protocol: 2635.289.1`, changeset 168909, the
 same release as staging 26139947 (docs/truth/TRUTH-EXTRACTOR.md), which rsf-server's defaults
@@ -286,23 +288,39 @@ Build (background, own target dir): `CARGO_TARGET_DIR=target-capture cargo build
 --release` and `CARGO_TARGET_DIR=target-capture cargo fid`. Then:
 
 ```
-sh tools/fidelity/rdc/vanilla-session.sh   [--port 28015] [--scenes data/fidelity/tier1.toml] [--run DIR]
+sh tools/fidelity/rdc/vanilla-session.sh [--tiers tier1,tier2 | --scenes FILE] [--port 28015] [--run DIR]
 ```
 
-It checks binaries, port, disk and memory; writes `<run>/scenes.toml` (the scene file with the
-26139947 map, the run's own signal file, `hold_ms` 20000 since a capture freezes the client for
-seconds, `fov` = client.cfg's `graphics.fov`); starts rsf-server with the director and `fidelity
-rdc trigger`; prints the user steps (launch as above, `connect`, Space once in the world) and
-follows the join and the director. After `done` it waits for the captures, stops the server, asks
-the user to quit Rust and waits for its window to go (RustClient takes ~15 GB: ours never runs
-beside it); renders ours on the same scenes (`rsf-game --connect … --dump-passes --fov`, server
-restarted); exports each capture with `--draws top:3,instanced:3,consts-instanced:24,consts:400`
-(a full draw dump is ~0.3 GB, so the rest are constants-only) and deletes the `.rdc`
-(`--keep-rdc` keeps it); runs `shader-oracle runtime` over all exports, sets the run's
-`passes.toml` `[depth]` from the captured `_ProjectionParams`, runs `fidelity passes` and the
-foliage `scan` per scene; writes `<run>/SUMMARY.md`. `--skip-vanilla`/`--skip-ours` with `--run`
-re-process an earlier run; `--stand-in` puts rsf-game under `renderdoccmd` in the client's place
-(dry run, no user).
+`--tiers` (default `tier1`) = `data/fidelity/<tier>.toml` each; with several, outputs go to
+`<run>/<tier>/`, one alone (or `--scenes`) to `<run>/`. It checks binaries, port, disk and memory;
+builds the launch line from the first tier's preset (`fidelity client-args`); writes each tier's
+`scenes.toml` (the 26139947 map, the run's shared `signal.jsonl`, `hold_ms` 20000 since a capture
+freezes the client for seconds, `fov` = client.cfg's `graphics.fov`); starts rsf-server with the
+director (`<run>/director.toml`) and `fidelity rdc trigger`; prints the user steps (launch as
+above, `connect`, any F1 lines, Space once) and follows the join and the director. Each further
+tier runs on the same client: a new trigger connects, the script prints the F1 lines that switch
+presets (`client-args <next> --from <prev>`; tier1 → tier2 = `effects.ao/bloom/shafts/sharpen/
+vignet True`) and waits `--switch-s` (120 s; Enter here starts at once), then swaps
+`director.toml` and touches `signal.jsonl.rerun` (director re-run, no reconnect). After the last
+`done` it stops the server, asks the user to quit Rust, waits for its window to go (RustClient
+takes ~15 GB: ours never runs beside it) and restores `client.cfg`. Then per tier: renders ours on
+the same scenes (`rsf-game --connect … --dump-passes --fov`, server restarted); exports each
+capture with `--draws top:3,instanced:3,consts-instanced:24,consts:400,consts-blit:256 --targets
+main+smaller` (a full draw dump is ~0.3 GB, so the rest are constants-only; `consts-blit` = every
+fullscreen draw of the frame's tail: post, SSAO and each bloom level, with their constant buffers;
+`main+smaller` keeps the bloom/SSAO pyramid targets) and deletes the `.rdc` (`--keep-rdc` keeps
+it); runs `shader-oracle runtime`, sets the run's `passes.toml` `[depth]` from the captured
+`_ProjectionParams`, runs `fidelity passes` and the foliage `scan` per scene; writes
+`SUMMARY.md` (with the post shaders identified). `--skip-vanilla`/`--skip-ours` with `--run`
+re-process an earlier run; `--stand-in` (one tier) puts rsf-game under `renderdoccmd` in the
+client's place (dry run, no user). Script: `vanilla-session.sh` (capture) + `session-process.sh`
+(after capture).
+
+User steps for tier 1 + tier 2 (one RustClient launch): build as above; run
+`sh tools/fidelity/rdc/vanilla-session.sh --tiers tier1,tier2`; launch RustClient from RenderDoc
+with the printed arguments, F1 `connect 127.0.0.1:28015`, any printed F1 lines, close F1, Space,
+hands off; after tier 1's five captures, F1, the five printed `effects.* True` lines, close F1
+(Enter in the script terminal, or wait 120 s); after tier 2, quit Rust.
 
 `SUMMARY.md`: client build, protocol, `rrp.enabled`, a note when the client log has RustClient's
 bootstrap line "[EAC] Loading EasyAntiCheat" (logged in the documented non-EAC mode too), capture sizes and
@@ -324,7 +342,7 @@ free commit should be well above 20 GB (the preflight prints it and what runs).
 | Command | What |
 |---|---|
 | `fidelity rdc trigger --signals <signal.jsonl> --out <dir> [--connect-timeout s]` | waits for the program running under RenderDoc (force-connects, taking over from the RenderDoc UI), `TriggerCapture` on each director `capture`, copies `<scene>.rdc`, exits after `done` once every capture is in (`trigger.log`) |
-| `fidelity rdc export <x.rdc> [--draws eid,top:N,instanced:N,consts-instanced:N,consts:N] [--targets main\|all]` | `actions.json`; `passes.json` + `passes/<nnn>-<label>/<slot>.exr` (every target at the end of each pass, float EXR, main-resolution targets unless `all`); `present` = the presented buffer; `draws/<eid>/` (below); constants-only dumps in `consts/<eid>/` (bytecode, constant buffers, tiny textures' texel values: `rdc_consts.py`): `consts:N` = the first draw of each distinct VS/PS pair (at most N), `consts-instanced:N` = the N most-instanced draws |
+| `fidelity rdc export <x.rdc> [--draws eid,top:N,instanced:N,consts-instanced:N,consts-blit:N,consts:N] [--targets main\|main+smaller\|all]` | `actions.json`; `passes.json` + `passes/<nnn>-<label>/<slot>.exr` (every target at the end of each pass, float EXR, main-resolution targets; `main+smaller` adds targets no larger in either axis, e.g. bloom levels; `all`); `present` = the presented buffer; `draws/<eid>/` (below); constants-only dumps in `consts/<eid>/` (bytecode, constant buffers, tiny textures' texel values: `rdc_consts.py`): `consts:N` = the first draw of each distinct VS/PS pair (at most N), `consts-instanced:N` = the N most-instanced draws, `consts-blit:N` = the frame's last N fullscreen draws (≤ 6 indices, one instance, any target size) |
 | `shader-oracle runtime --export <dir>[,<dir>…] --out <md> --json <json>` | identifies every `draws/` and `consts/` dump in one pass over the install (bundles + resources.assets) and summarises the uploaded runtime values (tools/shader-oracle/README.md) |
 | `rsf-game --fidelity … --signals` | offline rsf-game writes the run's signal file itself (start/scene/capture/done, holds `hold_ms` after each capture and after `done`), so trigger.py and `fidelity capture` work without a server |
 | `renderdoccmd capture -w -d <repo> <exe> <args>` | launches a program under RenderDoc (env is inherited: `WGPU_BACKEND=dx12` for rsf-game) |
@@ -394,6 +412,9 @@ ours: the dome distance in `inputs.json`). Writes `report.md`, `report.json`, pe
 | Skybox | sky over the cleared accumulation | `hdr_prepost.exr`, sky mask | compared |
 | Opaque Geometry | opaque HDR | `hdr_prepost.exr`, geometry mask (ours includes water/transparent) | compared |
 | Transparent / Refractive Geometry | pre-post HDR | `hdr_prepost.exr` | compared |
+| Amplify Occlusion Occlusion/Blur, Apply (tier 2) | SSAO buffer, lit colour | — | gap: vanilla pass/eid reported |
+| BRP_Bloom p0-1 prefilter, p2-3 downsample, p4-5 upsample (tier 2) | bloom levels (`vanilla_any_size`) | — | gap |
+| Post FX Stack p17 OverlayUber; SharpenAndVignette p0-2 (tier 2) | pre-sharpen image; sharpened/vignetted | — | gap |
 | Post FX … Back Buffer Blit, present | post output | the scene PNG | compared |
 
 Our G-buffer and light-accumulation dumps exist on the RRP path (`crate::rrp`, default), in

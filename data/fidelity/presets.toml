@@ -25,9 +25,9 @@ game = { msaa = 1, tonemapping = true, post = false }
 "graphics.lodbias" = "1"
 "graphics.contactshadows" = "False"
 
-# Config-only until rsf-game has a post stack: the same scenes with the post effects on.
+# tier2.toml: tier 1's scenes with the post effects on (rsf-game has no post stack yet).
 [tier2]
-description = "Post-processing on (bloom, AO, sun shafts, sharpen; AA as tier 1)."
+description = "Post-processing on (AO, bloom, sun shafts, sharpen, vignette; AA as tier 1)."
 game = { msaa = 1, tonemapping = true, post = true }
 
 [tier2.client]
@@ -45,6 +45,7 @@ game = { msaa = 1, tonemapping = true, post = true }
 "graphics.dlaa" = "False"
 "graphics.renderscale" = "1"
 "graphics.lodbias" = "1"
+"graphics.contactshadows" = "False"
 
 # The user's own settings, unchanged: `fidelity settings` only reports the mapping.
 [tier3]

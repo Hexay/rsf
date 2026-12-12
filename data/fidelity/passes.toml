@@ -146,6 +146,73 @@ target = "rt0"
 decode = "hdr"
 ours = "hdr_prepost"
 
+# Tier-2 post targets (research/client/post-stack.md §1; shader/pass ids from the RRP decompile:
+# BRP_BloomPass.Pass, PostFXPass.Pass, SharpenAndVignettePass). No ours yet: the report gives
+# each one's vanilla pass and eid (presence and order). Matching needs the draws identified, i.e.
+# exported with `consts-blit:N`; pyramid levels need `--targets main+smaller`.
+# [unconfirmed: no tier-2 capture yet] Amplify's target slots/formats and which colour target
+# Apply writes; the bloom levels' slot rt0.
+
+[[pass]]
+# Amplify occlusion buffer after its blur passes (half res: SSAO Downsample on).
+name = "ssao_occlusion"
+vanilla = ["Hidden/Amplify Occlusion/Occlusion p", "Hidden/Amplify Occlusion/Blur p"]
+vanilla_any_size = true
+target = "rt0"
+decode = "rgb"
+gap = "SSAO not ported (post-stack.md §5 #4)"
+
+[[pass]]
+# ApplyMethod 0 = PostEffect: occlusion multiplied into the lit colour.
+name = "ssao"
+vanilla = ["Hidden/Amplify Occlusion/Apply p"]
+target = "rt0"
+decode = "hdr"
+gap = "SSAO not ported (post-stack.md §5 #4)"
+
+[[pass]]
+# Prefilter13 / Prefilter4 (fastMode): threshold + exposure, first level at half res.
+name = "bloom_prefilter"
+vanilla = ["Hidden/RustRenderPipeline/BRP_Bloom p0", "Hidden/RustRenderPipeline/BRP_Bloom p1"]
+vanilla_any_size = true
+target = "rt0"
+decode = "hdr"
+gap = "bloom not ported (post-stack.md §5 #2)"
+
+[[pass]]
+# Downsample13 / Downsample4: the last match is the smallest level.
+name = "bloom_downsample"
+vanilla = ["Hidden/RustRenderPipeline/BRP_Bloom p2", "Hidden/RustRenderPipeline/BRP_Bloom p3"]
+vanilla_any_size = true
+target = "rt0"
+decode = "hdr"
+gap = "bloom not ported (post-stack.md §5 #2)"
+
+[[pass]]
+# UpsampleTent / UpsampleBox: the last match is the bloom result OverlayUber composites.
+name = "bloom"
+vanilla = ["Hidden/RustRenderPipeline/BRP_Bloom p4", "Hidden/RustRenderPipeline/BRP_Bloom p5"]
+vanilla_any_size = true
+target = "rt0"
+decode = "hdr"
+gap = "bloom not ported (post-stack.md §5 #2)"
+
+[[pass]]
+# OverlayUber (Post FX Stack p17): bloom + LUT grade + overlays; the image before sharpen/vignette.
+name = "post_pre_sharpen"
+vanilla = ["Hidden/RustRenderPipeline/Post FX Stack p17"]
+target = "rt0"
+decode = "rgb"
+gap = "rsf-game dumps no post intermediate (RustPost output = the frame, sRGB-encoded)"
+
+[[pass]]
+# SharpenAndVignette p0 sharpen / p1 vignette / p2 both, after the LUT and FXAA.
+name = "post_sharpen_vignette"
+vanilla = ["Hidden/RustRenderPipeline/SharpenAndVignette p"]
+target = "rt0"
+decode = "rgb"
+gap = "sharpen/vignette not ported (post-stack.md §5 #1, #3)"
+
 [[pass]]
 name = "post_output"
 vanilla = []

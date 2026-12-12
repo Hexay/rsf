@@ -1,4 +1,5 @@
-//! `check` (scene file) and `settings` (client.cfg checklist and rsf-game mapping).
+//! `check` (scene file), `settings` (client.cfg checklist and rsf-game mapping) and `client-args`
+//! (a preset as RustClient launch arguments / F1 lines).
 
 use super::Args;
 use fidelity::clientcfg::{self, Mapping};
@@ -32,6 +33,35 @@ pub fn check(a: &Args) -> Result<u8, String> {
             s.weather.len(),
             s.masks.len()
         );
+    }
+    Ok(0)
+}
+
+fn scene_preset<'a>(
+    presets: &'a preset::Presets,
+    scenes: &str,
+) -> Result<&'a preset::Preset, String> {
+    preset::pick(presets, &SceneFile::load(Path::new(scenes))?.run.preset)
+}
+
+/// `client-args <scenes> [--from <scenes>] [--presets P]`: without `--from`, line 1 = the scene
+/// file's preset as RustClient launch arguments, further lines = `convar value` F1 lines the
+/// command line cannot carry (`preset::launch_args`); with `--from`, only the F1 lines switching
+/// from that file's preset.
+pub fn client_args(a: &Args) -> Result<u8, String> {
+    a.only(&["from", "presets"])?;
+    let presets = preset::load(Path::new(a.or("presets", "data/fidelity/presets.toml")))?;
+    let to = scene_preset(&presets, a.pos(0, "scenes file")?)?;
+    let lines = match a.get("from") {
+        Some(from) => preset::switch_lines(scene_preset(&presets, from)?, to),
+        None => {
+            let (args, rest) = preset::launch_args(to);
+            println!("{args}");
+            rest
+        }
+    };
+    for (k, v) in lines {
+        println!("{k} {v}");
     }
     Ok(0)
 }

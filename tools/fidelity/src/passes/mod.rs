@@ -81,6 +81,10 @@ pub struct PassSpec {
     /// The vanilla target is an SRGB view (`Export::load_target`).
     #[serde(default)]
     pub vanilla_srgb: bool,
+    /// Also match targets off the frame's main size (bloom/SSAO pyramids, saved by
+    /// `rdc export --targets main+smaller`); otherwise a smaller target never matches.
+    #[serde(default)]
+    pub vanilla_any_size: bool,
     pub target: String,
     pub decode: Decode,
     pub ours: Option<String>,
@@ -256,4 +260,13 @@ pub fn run(map: &PassMap, sides: &Sides) -> Result<Vec<PassResult>, String> {
             r
         })
         .collect())
+}
+
+#[cfg(test)]
+#[test]
+fn checked_in_pass_map_parses() -> Result<(), String> {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/fidelity/passes.toml");
+    let map = PassMap::load(&path)?;
+    assert!(map.passes.iter().any(|p| p.name == "bloom" && p.vanilla_any_size));
+    Ok(())
 }

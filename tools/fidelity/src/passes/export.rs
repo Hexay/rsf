@@ -13,6 +13,8 @@ pub struct Export {
     api: Option<String>,
     #[serde(default)]
     present: Option<TargetInfo>,
+    #[serde(default)]
+    main_size: Option<[u32; 2]>,
     passes: Vec<ExportPass>,
 }
 
@@ -46,6 +48,11 @@ pub struct TargetInfo {
     #[serde(default)]
     view_format: Option<String>,
     pub file: Option<String>,
+    /// 0 = unknown (reference exports).
+    #[serde(default)]
+    width: u32,
+    #[serde(default)]
+    height: u32,
 }
 
 fn f16_to_f32(h: u16) -> f32 {
@@ -155,10 +162,17 @@ impl Export {
         }
     }
 
+    fn size_ok(&self, spec: &PassSpec, t: &TargetInfo) -> bool {
+        spec.vanilla_any_size
+            || t.width == 0
+            || self.main_size.is_none_or(|m| m == [t.width, t.height])
+    }
+
     /// The last exported pass matching the spec that has the wanted target saved:
     /// `(label, last event id, target)`. `vanilla_before` bounds the search to passes before the
     /// first one matching any of its keys (unbounded when none does); `vanilla_resource_of`
-    /// requires the target resource another spec found (one level).
+    /// requires the target resource another spec found (one level); targets off the main size
+    /// count only with `vanilla_any_size`.
     pub fn find(&self, spec: &PassSpec, all: &[PassSpec]) -> Option<(String, u64, &TargetInfo)> {
         if spec.target == "present" {
             let t = self.present.as_ref().filter(|t| t.file.is_some())?;
@@ -183,6 +197,7 @@ impl Export {
                 let t = p.targets.iter().find(|t| {
                     t.slot == spec.target
                         && t.file.is_some()
+                        && self.size_ok(spec, t)
                         && resource.is_none_or(|r| r == t.resource)
                 })?;
                 Some((p, t))
@@ -194,11 +209,50 @@ impl Export {
 
 #[cfg(test)]
 mod tests {
-    use super::f16_to_f32;
+    use super::{Export, PassSpec, f16_to_f32};
+
+    #[test]
+    fn smaller_targets_need_any_size() -> Result<(), String> {
+        let target = |w, file: &str| {
+            format!(
+                r#"{{"slot":"rt0","width":{w},"height":{w},"format":"R16G16B16A16_FLOAT","file":"{file}"}}"#
+            )
+        };
+        let json = format!(
+            r#"{{"main_size":[64,64],"passes":[
+              {{"index":0,"label":"X","path":[],"targets":[{}]}},
+              {{"index":1,"label":"X","path":[],"targets":[{}]}}]}}"#,
+            target(64, "main.exr"),
+            target(32, "half.exr")
+        );
+        let ex: Export = serde_json::from_str(&json).map_err(|e| e.to_string())?;
+        let spec = |any: bool| -> Result<PassSpec, String> {
+            toml::from_str(&format!(
+                "name = \"p\"\nvanilla = [\"X\"]\ntarget = \"rt0\"\ndecode = \"hdr\"\nvanilla_any_size = {any}"
+            ))
+            .map_err(|e| e.to_string())
+        };
+        let (main, any) = (spec(false)?, spec(true)?);
+        assert_eq!(
+            ex.find(&main, &[]).map(|(l, _, _)| l).as_deref(),
+            Some("#0 X")
+        );
+        assert_eq!(
+            ex.find(&any, &[]).map(|(l, _, _)| l).as_deref(),
+            Some("#1 X")
+        );
+        Ok(())
+    }
 
     #[test]
     fn half_bits() {
-        for (bits, v) in [(0x3c00, 1.0), (0x4000, 2.0), (0x3800, 0.5), (0xc400, -4.0), (0, 0.0)] {
+        for (bits, v) in [
+            (0x3c00, 1.0),
+            (0x4000, 2.0),
+            (0x3800, 0.5),
+            (0xc400, -4.0),
+            (0, 0.0),
+        ] {
             assert_eq!(f16_to_f32(bits), v);
         }
         assert_eq!(f16_to_f32(1), (-24f32).exp2());

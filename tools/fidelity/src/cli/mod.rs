@@ -66,6 +66,7 @@ pub fn run(args: &[String]) -> Result<u8, String> {
     match cmd.as_str() {
         "check" => settings::check(&a),
         "settings" => settings::settings(&a),
+        "client-args" => settings::client_args(&a),
         "windows" => capture::windows(&a),
         "grab" => capture::grab(&a),
         "capture" => capture::capture(&a),

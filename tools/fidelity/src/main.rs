@@ -9,6 +9,7 @@ usage:
   fidelity check <scenes.toml>
   fidelity settings <scenes.toml> [--cfg <client.cfg>] [--presets data/fidelity/presets.toml]
                     [--tier <preset>] [--out <checklist.md>]
+  fidelity client-args <scenes.toml> [--from <scenes.toml>] [--presets data/fidelity/presets.toml]
   fidelity windows
   fidelity grab <out.png> --title <title> [--class <class>] [--method printwindow|screen]
   fidelity capture <scenes.toml> --run <dir> [--as vanilla] [--title Rust] [--class UnityWndClass]
@@ -16,7 +17,8 @@ usage:
   fidelity compare <scenes.toml> <run-dir> [--reference vanilla] [--ours ours]
                    [--allow data/fidelity-allow.toml] [--report compare]
                    [--reference-fov <deg>] [--ours-fov <deg>]
-  fidelity rdc export <capture.rdc> [--out <dir>] [--draws <eid,top:N,instanced:N,consts:N>] [--targets main|all]
+  fidelity rdc export <capture.rdc> [--out <dir>] [--draws <eid,top:N,instanced:N,consts:N,consts-blit:N>]
+                   [--targets main|main+smaller|all]
   fidelity rdc trigger [--signals <signal.jsonl>] [--out <dir>] [--timeout <s>] [--connect-timeout <s>]
                    (both: [--qrenderdoc <qrenderdoc.exe>])
   fidelity passes <rdc-export-dir> <rsf-game-shot-dir> --scene <name>

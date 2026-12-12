@@ -74,9 +74,59 @@ pub fn pick<'a>(presets: &'a Presets, name: &str) -> Result<&'a Preset, String> 
     })
 }
 
+/// The preset's client convars as RustClient launch arguments (`+convar value …`), and the ones a
+/// command line cannot carry: Facepunch's `CommandLine` takes any token starting with `-`/`+` as
+/// a new switch, so `+graphics.dlss -1` would run `graphics.dlss 1`. Those go in the F1 console.
+pub fn launch_args(p: &Preset) -> (String, Vec<(&str, &str)>) {
+    let (sendable, rest): (Vec<_>, Vec<_>) = p
+        .client
+        .iter()
+        .map(|(k, v)| (k.as_str(), v.as_str()))
+        .partition(|(_, v)| !v.starts_with(['-', '+']));
+    let args = sendable.iter().map(|(k, v)| format!("+{k} {v}"));
+    (args.collect::<Vec<_>>().join(" "), rest)
+}
+
+/// F1 console lines that take a client from preset `from` to `to` (convars `to` sets differently).
+pub fn switch_lines<'a>(from: &Preset, to: &'a Preset) -> Vec<(&'a str, &'a str)> {
+    to.client
+        .iter()
+        .filter(|(k, v)| from.client.get(*k) != Some(*v))
+        .map(|(k, v)| (k.as_str(), v.as_str()))
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn tier_switch_and_launch_args() -> Result<(), String> {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/fidelity/presets.toml");
+        let p = load(&path)?;
+        let (t1, t2) = (pick(&p, "tier1")?, pick(&p, "tier2")?);
+        let lines: Vec<String> = switch_lines(t1, t2)
+            .iter()
+            .map(|(k, v)| format!("{k} {v}"))
+            .collect();
+        assert_eq!(
+            lines,
+            [
+                "effects.ao True",
+                "effects.bloom True",
+                "effects.shafts True",
+                "effects.sharpen True",
+                "effects.vignet True"
+            ]
+        );
+        let (args, rest) = launch_args(t1);
+        assert!(
+            args.contains("+effects.antialiasing 0 ") && args.contains("+effects.sharpen False")
+        );
+        assert!(!args.contains("dlss -1"));
+        assert_eq!(rest, [("graphics.dlss", "-1")]);
+        Ok(())
+    }
 
     #[test]
     fn checked_in_presets_parse() -> Result<(), String> {
