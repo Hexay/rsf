@@ -81,9 +81,6 @@ inventory::submit! { Field { path: "currentEnergy", read: |w, e| node(w, e).map(
 /// field: IOEntity.cachedOutputsUsed
 inventory::submit! { Field { path: "cachedOutputsUsed", read: |w, e| node(w, e).map(|n| V::Int(n.cached_outputs_used.into())),
     set: Some(|w, e, v| { let x = arg(v)?; edit(w, e, |n| Some(n.cached_outputs_used = x)) }) } }
-/// field: IOEntity.lastChangeTime
-inventory::submit! { Field { path: "lastChangeTime", read: |w, e| node(w, e).map(|n| V::F32(n.last_change_time)),
-    set: Some(|w, e, v| { let x = arg(v)?; edit(w, e, |n| Some(n.last_change_time = x)) }) } }
 /// field: IOEntity.lastUpdateBlockedFrame
 inventory::submit! { Field { path: "lastUpdateBlockedFrame", read: |w, e| node(w, e).map(|n| V::Int(n.last_update_blocked_frame.into())),
     set: Some(|w, e, v| { let x = arg(v)?; edit(w, e, |n| Some(n.last_update_blocked_frame = x)) }) } }
