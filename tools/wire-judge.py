@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+"""Wire-exact judge for regress outputs (research/porting-workflow-v2.md § Decisions; docs/net/replay/WIRE-JUDGE.md).
+
+  wire-judge.py verdicts <regress log>...       final non-PASS verdict per entry (a later log wins), one per line:
+                                                <entry>\t<FAIL|ERROR|MISSING>\t<wire|internal|error>\t<reasons>
+  wire-judge.py quarantined <dir>               entries whose tracked item is an open quarantine
+  wire-judge.py track <entry> <kind> <reasons> [--wave W] [--commit C] [--branches a,b] [--cause X] [--owner O]
+                [--dir data/tracked] [--dry]    write or extend data/tracked/<entry>.toml (--dry: print it)
+
+A FAIL is `internal` when every WORSE reason is an internal metric (state≠, probes≠); anything else that is worse
+(differ, unmapped, kicked, cause back, sendcount, a det prefix shrinking, an unmeasured metric, an unknown reason)
+is `wire`. ERROR and MISSING lines are `error`: no output to judge.
+"""
+import re
+import sys
+from datetime import date
+from pathlib import Path
+
+INTERNAL = re.compile(r"^(state≠|probes≠) (\d+)>(\d+)$")
+METRIC = re.compile(r"^(\S+) (\d+)([<>])(\d+)$")
+LINE = re.compile(r"^(PASS|FAIL|ERROR|MISSING)\s+(\S+)\s*(.*)$")
+WORSE = re.compile(r" — WORSE: (.*?)(?: — | \[\d+(?:\.\d+)?s\]|$)")
+
+
+def reasons_of(rest):
+    m = WORSE.search(rest)
+    return [r.strip() for r in m.group(1).split("; ")] if m else []
+
+
+def classify(status, reasons):
+    if status != "FAIL":
+        return "error"
+    if reasons and all(INTERNAL.match(r) for r in reasons):
+        return "internal"
+    return "wire"
+
+
+def verdicts(logs):
+    final = {}
+    for log in logs:
+        p = Path(log)
+        if not p.is_file():
+            continue
+        for line in p.read_text(errors="replace").splitlines():
+            m = LINE.match(line)
+            if m:
+                final[m.group(2)] = (m.group(1), m.group(3))
+    for entry, (status, rest) in final.items():
+        if status == "PASS":
+            continue
+        rs = reasons_of(rest)
+        why = "; ".join(rs) if rs else rest[:300]
+        print(f"{entry}\t{status}\t{classify(status, rs)}\t{why}")
+
+
+def q(s):
+    return '"' + str(s).replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def num(s):
+    return s if s.isdigit() else q(s)
+
+
+def track(argv):
+    entry, kind, reasons = argv[:3]
+    opt = {"wave": "", "commit": "", "branches": "", "cause": "", "owner": "exactness", "dir": "data/tracked"}
+    dry = False
+    it = iter(argv[3:])
+    for a in it:
+        if a == "--dry":
+            dry = True
+        elif a.startswith("--") and a[2:] in opt:
+            opt[a[2:]] = next(it)
+        else:
+            sys.exit(f"wire-judge: unknown argument {a}")
+    moves = []
+    for r in reasons.split("; "):
+        m = METRIC.match(r)
+        moves.append((m.group(1), m.group(4), m.group(2)) if m else (r, "", ""))
+    path = Path(opt["dir"]) / f"{entry}.toml"
+    head = path.read_text() if path.is_file() else (
+        f"entry = {q(entry)}\nkind = {q(kind)}\nstatus = \"open\"\nowner = {q(opt['owner'])}\n"
+        f"cause = {q(opt['cause'] or 'unknown')}\nopened = {q(date.today().isoformat())}\n")
+    obs = "".join(
+        f"\n[[seen]]\nwhen = {q(date.today().isoformat())}\nkind = {q(kind)}\nmetric = {q(metric)}\n"
+        f"before = {num(before)}\nafter = {num(after)}\ncommit = {q(opt['commit'])}\nwave = {q(opt['wave'])}\n"
+        f"branches = [{', '.join(q(b) for b in opt['branches'].split(',') if b)}]\n"
+        for metric, before, after in moves)
+    if dry:
+        print(f"# {path}{' (exists: appended)' if path.is_file() else ''}\n{head}{obs}", end="")
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(head + obs)
+    print(path)
+
+
+def quarantined(d):
+    import tomllib
+    for p in sorted(Path(d).glob("*.toml")):
+        t = tomllib.loads(p.read_text())
+        if t.get("kind") == "quarantine" and t.get("status") == "open":
+            print(t.get("entry", p.stem))
+
+
+def main():
+    if len(sys.argv) >= 3 and sys.argv[1] == "verdicts":
+        verdicts(sys.argv[2:])
+    elif len(sys.argv) == 3 and sys.argv[1] == "quarantined":
+        quarantined(sys.argv[2])
+    elif len(sys.argv) >= 5 and sys.argv[1] == "track":
+        track(sys.argv[2:])
+    else:
+        sys.exit(__doc__.split("\n\n")[1])
+
+
+if __name__ == "__main__":
+    main()
