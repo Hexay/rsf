@@ -131,6 +131,12 @@ impl T_BaseCombatEntity_Repair for crate::emit::bind::EcsCx<'_> {
 impl T_BaseCorpse for crate::emit::bind::EcsCx<'_> {
     fn BaseCorpse___removeCorpseCallback(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseCorpse", "_removeCorpseCallback") }
     fn BaseCorpse__blockDamageIfNotGather(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseCorpse", "blockDamageIfNotGather") }
+    fn BaseCorpse__get_CorpseIsRagdoll(&mut self, this: Self::R) -> bool {
+        match self.dispatch(this, &["BaseCorpse", "PlayerCorpse"]) {
+            1 => rsf_emit::Core::routed(self, "PlayerCorpse.get_CorpseIsRagdoll", Some(this), |cx| crate::emit::emitted::emit_PlayerCorpse__get_CorpseIsRagdoll(cx, this)),
+            _ => rsf_emit::unbound("BaseCorpse.get_CorpseIsRagdoll(): an override with no emitted body"),
+        }
+    }
     fn BaseCorpse__resourceDispenser(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseCorpse", "resourceDispenser") }
     fn set_BaseCorpse___removeCorpseCallback(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseCorpse", "_removeCorpseCallback", v) }
     fn set_BaseCorpse__blockDamageIfNotGather(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BaseCorpse", "blockDamageIfNotGather", v) }
@@ -975,14 +981,19 @@ impl T_ItemCrafter for crate::emit::bind::EcsCx<'_> {
     fn set_ItemCrafter__queue(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemCrafter", "queue", v) }
 }
 impl T_ItemDefinition for crate::emit::bind::EcsCx<'_> {
+    fn ItemDefinition__condition(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemDefinition", "condition") }
     fn ItemDefinition__get_ItemModWearable(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "ItemDefinition.get_ItemModWearable", Some(this), |cx| cx.part_get_of(this, "ItemDefinition", "<ItemModWearable>k__BackingField")) }
     fn ItemDefinition__get_isHoldable(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "ItemDefinition.get_isHoldable", Some(this), |cx| cx.part_get_of(this, "ItemDefinition", "<isHoldable>k__BackingField")) }
     fn ItemDefinition__itemid(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "ItemDefinition", "itemid") }
     fn ItemDefinition__shortname(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemDefinition", "shortname") }
     fn ItemDefinition__stackable(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "ItemDefinition", "stackable") }
+    fn set_ItemDefinition__condition(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemDefinition", "condition", v) }
     fn set_ItemDefinition__itemid(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "ItemDefinition", "itemid", v) }
     fn set_ItemDefinition__shortname(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemDefinition", "shortname", v) }
     fn set_ItemDefinition__stackable(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "ItemDefinition", "stackable", v) }
+}
+impl T_ItemDefinition_Condition for crate::emit::bind::EcsCx<'_> {
+    fn ItemDefinition_Condition__max(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "ItemDefinition+Condition", "max") }
 }
 impl T_ItemManager for crate::emit::bind::EcsCx<'_> {
     fn ItemManager__DoRemoves(&mut self, force_: bool) { rsf_emit::Core::routed(self, "ItemManager.DoRemoves", None, |cx| crate::emit::emitted::emit_ItemManager__DoRemoves(cx, force_)) }
@@ -2008,6 +2019,12 @@ impl T_VehicleVendor for crate::emit::bind::EcsCx<'_> {
 }
 impl T_VendingMachine for crate::emit::bind::EcsCx<'_> {
     fn VendingMachine__IsInDeepSeaCached(&mut self, this: Self::R) -> bool { self.part_get_of(this, "VendingMachine", "IsInDeepSeaCached") }
+    fn VendingMachine__get_ShouldRecordStats(&mut self, this: Self::R) -> bool {
+        match self.dispatch(this, &["NPCVendingMachine", "RentableShopVendingMachine", "VendingMachine"]) {
+            0 => rsf_emit::Core::routed(self, "NPCVendingMachine.get_ShouldRecordStats", Some(this), |cx| crate::emit::emitted::emit_NPCVendingMachine__get_ShouldRecordStats(cx, this)),
+            _ => rsf_emit::unbound("VendingMachine.get_ShouldRecordStats(): an override with no emitted body"),
+        }
+    }
     fn VendingMachine__nameLastEditedBy(&mut self, this: Self::R) -> u64 { self.part_get_of(this, "VendingMachine", "nameLastEditedBy") }
     fn VendingMachine__purchaseHistory(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "VendingMachine", "purchaseHistory") }
     fn VendingMachine__sellOrders(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "VendingMachine", "sellOrders") }

@@ -1161,6 +1161,12 @@ pub fn emit_BaseCombatEntity__SetMaxHealth<C: Cx>(cx: &mut C, this: C::R, mut ne
     return;
 }
 
+/// emit: BaseCombatEntity.StartHealth — `BaseCombatEntity::StartHealth()` (IL hash 9bf8e8b8dbdc1c12fa205fb1acc9b813)
+pub fn emit_BaseCombatEntity__StartHealth<C: Cx>(cx: &mut C, this: C::R) -> f32 {
+    return cx.BaseCombatEntity__startHealth(this);
+    unreachable!()
+}
+
 /// emit: BaseCombatEntity.StartMaxHealth — `BaseCombatEntity::StartMaxHealth()` (IL hash 8f08ad3716dc13beed5e1332964d5e06)
 pub fn emit_BaseCombatEntity__StartMaxHealth<C: Cx>(cx: &mut C, this: C::R) -> f32 {
     return cx.BaseCombatEntity__StartHealth(this);
@@ -2551,6 +2557,12 @@ pub fn emit_BaseNetworkableEx__IsValid<C: Cx>(cx: &mut C, mut ent: C::R) -> bool
     unreachable!()
 }
 
+/// emit: BaseNpc.get_IsNpc — `BaseNpc::get_IsNpc()` (IL hash d45488425718e2060af26d9d1234242b)
+pub fn emit_BaseNpc__get_IsNpc<C: Cx>(cx: &mut C, this: C::R) -> bool {
+    return true;
+    unreachable!()
+}
+
 /// emit: BaseOven.PostServerLoad — `BaseOven::PostServerLoad()` (IL hash a3b48f86ed6e7f5634659d7fa8b02126)
 pub fn emit_BaseOven__PostServerLoad<C: Cx>(cx: &mut C, this: C::R) {
     cx.StorageContainer__PostServerLoad__nv(this);
@@ -2562,6 +2574,12 @@ pub fn emit_BaseOven__PostServerLoad<C: Cx>(cx: &mut C, this: C::R) {
     }
     { let t0 = cx.Sprinkler__SplashableGrid(); cx.PartialMobileStaticGrid_BaseEntity__RegisterEntity__BaseEntity(t0, this) };
     return;
+}
+
+/// emit: BasePet.StartHealth — `BasePet::StartHealth()` (IL hash 9bf8e8b8dbdc1c12fa205fb1acc9b813)
+pub fn emit_BasePet__StartHealth<C: Cx>(cx: &mut C, this: C::R) -> f32 {
+    return cx.BaseCombatEntity__startHealth(this);
+    unreachable!()
 }
 
 /// emit: BasePlayer.AirFactor — `BasePlayer::AirFactor()` (IL hash 4c71963f9f5c6ae954c36d30d119658d)
@@ -4921,6 +4939,12 @@ pub fn emit_BaseVehicleModule__Hurt<C: Cx>(cx: &mut C, this: C::R, mut info: C::
     }
     cx.BaseVehicle__Hurt__nv(this, info);
     return;
+}
+
+/// emit: BaseVehicleModule.StartHealth — `BaseVehicleModule::StartHealth()` (IL hash 70d6cacb06ef47d95e9afa0c571757d3)
+pub fn emit_BaseVehicleModule__StartHealth<C: Cx>(cx: &mut C, this: C::R) -> f32 {
+    return cx.BaseEntity__MaxHealth(this);
+    unreachable!()
 }
 
 /// emit: BaseVehicleModule.TryGetAdjacentModuleBehind — `BaseVehicleModule::TryGetAdjacentModuleBehind(BaseVehicleModule&)` (IL hash d1943020abba28a06b0b3254b0b57774)
@@ -8349,6 +8373,12 @@ pub fn emit_HumanNPC__IsThreat<C: Cx>(cx: &mut C, this: C::R, mut entity: C::R) 
     unreachable!()
 }
 
+/// emit: HumanNPC.StartHealth — `HumanNPC::StartHealth()` (IL hash 9bf8e8b8dbdc1c12fa205fb1acc9b813)
+pub fn emit_HumanNPC__StartHealth<C: Cx>(cx: &mut C, this: C::R) -> f32 {
+    return cx.BaseCombatEntity__startHealth(this);
+    unreachable!()
+}
+
 /// emit: IOEntity.Save — `IOEntity::Save(BaseNetworkable/SaveInfo)` (IL hash 8daab43251a77f4af601dfaebe9f4c9f)
 pub fn emit_IOEntity__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
     let mut array: C::R = C::null();
@@ -9605,6 +9635,12 @@ pub fn emit_ModularCar__PropagateDamageToModules<C: Cx>(cx: &mut C, this: C::R, 
         break 'c1;
     }
     return;
+}
+
+/// emit: ModularCar.StartHealth — `ModularCar::StartHealth()` (IL hash b78663c6afda40c19f6aed6286c7e76a)
+pub fn emit_ModularCar__StartHealth<C: Cx>(cx: &mut C, this: C::R) -> f32 {
+    return { let t0 = cx.ModularCar__get_AssociatedItemDef(this); { let t1 = cx.ItemDefinition__condition(t0); cx.ItemDefinition_Condition__max(t1) } };
+    unreachable!()
 }
 
 /// emit: ModularCar.UpdateClients — `ModularCar::UpdateClients()` (IL hash a569196ba78f212298066107d5ef7009)
@@ -12601,6 +12637,12 @@ pub fn emit_RidableHorse__get_IsLeading<C: Cx>(cx: &mut C, this: C::R) -> bool {
     unreachable!()
 }
 
+/// emit: RidableHorse.get_IsNpc — `RidableHorse::get_IsNpc()` (IL hash d45488425718e2060af26d9d1234242b)
+pub fn emit_RidableHorse__get_IsNpc<C: Cx>(cx: &mut C, this: C::R) -> bool {
+    return true;
+    unreachable!()
+}
+
 /// emit: RidableHorse.get_IsSwimming — `RidableHorse::get_IsSwimming()` (IL hash 0d0d72c148ab178e31818ec8aa5bb1e3)
 pub fn emit_RidableHorse__get_IsSwimming<C: Cx>(cx: &mut C, this: C::R) -> bool {
     return cx.BaseEntity__HasFlag(this, 4194304i32);
@@ -14169,6 +14211,12 @@ pub fn emit_ScarecrowNPC__IsThreat<C: Cx>(cx: &mut C, this: C::R, mut entity: C:
     unreachable!()
 }
 
+/// emit: ScarecrowNPC.StartHealth — `ScarecrowNPC::StartHealth()` (IL hash 9bf8e8b8dbdc1c12fa205fb1acc9b813)
+pub fn emit_ScarecrowNPC__StartHealth<C: Cx>(cx: &mut C, this: C::R) -> f32 {
+    return cx.BaseCombatEntity__startHealth(this);
+    unreachable!()
+}
+
 /// emit: ServerFileRequestQueue.Cycle — `ServerFileRequestQueue::Cycle()` (IL hash 07825663a1f58c2119f3fafcb72d0d7c)
 pub fn emit_ServerFileRequestQueue__Cycle<C: Cx>(cx: &mut C) {
     let mut current: C::R = C::null();
@@ -14448,6 +14496,12 @@ pub fn emit_SimpleShark_IdleState__State_Weight<C: Cx>(cx: &mut C, this: C::R) -
 pub fn emit_SimpleShark__UpdateSpeed<C: Cx>(cx: &mut C, this: C::R, mut delta: f32) {
     { let t0 = rsf_unity::mathf::lerp(cx.SimpleShark__currentSpeed(this), cx.SimpleShark__GetDesiredSpeed(this), (((delta as f64) * (4.0f32 as f64)) as f32)); cx.set_SimpleShark__currentSpeed(this, t0) };
     return;
+}
+
+/// emit: SimpleShark.get_IsNpc — `SimpleShark::get_IsNpc()` (IL hash d45488425718e2060af26d9d1234242b)
+pub fn emit_SimpleShark__get_IsNpc<C: Cx>(cx: &mut C, this: C::R) -> bool {
+    return true;
+    unreachable!()
 }
 
 /// emit: SkyLantern.SelfDestroy — `SkyLantern::SelfDestroy()` (IL hash 3c59ca03af438e74164325e3227f66a3)
@@ -15951,6 +16005,12 @@ pub fn emit_WaterTreatmentWaterTank__set_Pressure<C: Cx>(cx: &mut C, this: C::R,
         cx.BaseEntity__QueueSyncVar(this, nameID);
     }
     return;
+}
+
+/// emit: WildlifeHazard.get_IsNpc — `WildlifeHazard::get_IsNpc()` (IL hash d45488425718e2060af26d9d1234242b)
+pub fn emit_WildlifeHazard__get_IsNpc<C: Cx>(cx: &mut C, this: C::R) -> bool {
+    return true;
+    unreachable!()
 }
 
 /// emit: Workbench.SaveUpgrades — `Workbench::SaveUpgrades(ProtoBuf.Workbench)` (IL hash c51ac0b52192acf6fa58191a7822097d)

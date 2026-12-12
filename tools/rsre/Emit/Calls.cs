@@ -163,7 +163,9 @@ internal sealed partial class Translator
                 && x.Parameters.Zip(m.Parameters).All(z => z.First.Type.Equals(z.Second.Type));
             found = _s.Comp.MainModule.TypeDefinitions
                 .Where(t => t.Equals(decl) || t.IsDerivedFrom(decl))
-                .SelectMany(t => t.Methods.Where(x => same(x) && (t.Equals(decl) || x.IsOverride)))
+                // Methods leaves out property accessors (get_IsNpc)
+                .SelectMany(t => t.Methods.Concat(t.Properties.SelectMany(p => new[] { p.Getter, p.Setter }).OfType<IMethod>())
+                    .Where(x => same(x) && (t.Equals(decl) || x.IsOverride)))
                 .Select(x => (x.DeclaringTypeDefinition!.Name, x.DeclaringType.ReflectionName.Replace('+', '.') + "." + x.Name, Names.Method(x)))
                 .OrderBy(o => o.Item2, StringComparer.Ordinal)
                 .ToList();

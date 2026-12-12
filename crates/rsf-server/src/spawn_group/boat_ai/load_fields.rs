@@ -72,9 +72,12 @@ held!("_wanderState._timeToWait", |w, e| unset(w, e, V::Null));
 held!("_wanderState._wanderAngle", |w, e| unset(w, e, V::Null));
 // the BoatAI's own: a boat's storage is the boat's field, the AI's stays null
 held!("storageUnitInstance", |w, e| is_ai(w, e).then_some(V::Null));
+// a TimeSince: `Time.time` less the last loop's. TODO: a boat with no brain holds vanilla's spawn-time
+// stamp, which ours doesn't keep (its vectors skip here)
 held!("timeSinceLastAIUpdate", |w, e| {
     if is_ai(w, e) {
         return Some(V::Null);
     }
-    crate::deployable::ctx::is(w, e, "BaseBoat").then(|| V::F32(w.get::<Brain>(e).map_or(0.0, |b| b.last_ai_update)))
+    let last = w.get::<Brain>(e).map_or(0.0, |b| b.last_ai_update);
+    crate::deployable::ctx::is(w, e, "BaseBoat").then(|| V::F32(crate::determinism::start::time(w) - last))
 });
