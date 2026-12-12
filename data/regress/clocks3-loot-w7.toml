@@ -26,7 +26,7 @@ frame_grid = true
 "window.sav" = "542fd94f89a41a5fbd6ce7db92cad8ffb15fe99e388b0c265fc1c4b691dc6ff2"
 
 [expect]
-max_differ = 26
+max_differ = 25
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -57,10 +57,10 @@ absent = [
     "ConsoleCommand extra destroy reinforcedwoodshield.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/io/kinetic/wheelswitch.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra destroy reinforcedwoodshield.entity @ -: player hurt: # type # health #.# [player #]",
     "rpc updatephonename extra update @ mobilephone.weapon: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy mobileinventory.entity @ -: -",
-    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",

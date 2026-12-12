@@ -49,16 +49,37 @@ inventory::submit! {
 /// field: TerrainMeta.<Size>k__BackingField
 /// field: TerrainMeta.<OneOverSize>k__BackingField
 macro_rules! terrain_meta {
-    ($($path:literal => $f:ident;)*) => {$(
+    ($($path:literal => $f:ident, $size:expr;)*) => {$(
         inventory::submit! {
-            crate::watch::Static { path: $path, read: |w| TerrainMeta::of(w).map_or(V::Null, |t| V::from(t.$f)), set: None }
+            crate::watch::Static {
+                path: $path,
+                read: |w| TerrainMeta::of(w).map_or(V::Null, |t| V::from(t.$f)),
+                set: Some(|w, v| {
+                    let want = decode::<rsf_physics::Vec3>(v)?;
+                    let size: fn(rsf_physics::Vec3) -> f32 = $size;
+                    set_world_size(w, size(want), |t| t.$f == want)
+                }),
+            }
         }
     )*};
 }
 terrain_meta! {
-    "TerrainMeta.<Position>k__BackingField" => position;
-    "TerrainMeta.<Size>k__BackingField" => size;
-    "TerrainMeta.<OneOverSize>k__BackingField" => one_over_size;
+    "TerrainMeta.<Position>k__BackingField" => position, |p| -2.0 * p.x;
+    "TerrainMeta.<Size>k__BackingField" => size, |s| s.x;
+    "TerrainMeta.<OneOverSize>k__BackingField" => one_over_size, |o| 1.0 / o.x;
+}
+
+/// TerrainMeta's statics follow `World.Size`: the vector's world size, when it reproduces the value
+/// bit-exact (`vector::scope` restores the bench's).
+fn set_world_size(w: &mut World, size: f32, holds: impl Fn(&TerrainMeta) -> bool) -> Result<(), String> {
+    let n = size.round();
+    if !(1.0..=f32::from(u16::MAX)).contains(&n) || !holds(&TerrainMeta::new(n)) {
+        return Err(UNMODELLED.into());
+    }
+    #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
+    let n = n as u32; // as-ok: rounded and range-checked above
+    w.get_resource_mut::<crate::world::WorldInfo>().ok_or(UNMODELLED)?.size = n;
+    Ok(())
 }
 
 fn powergrid(w: &World, e: Entity) -> bool {

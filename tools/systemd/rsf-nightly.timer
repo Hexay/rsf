@@ -1,0 +1,9 @@
+[Unit]
+Description=rsf nightly regress at 02:30 (enable: systemctl --user enable --now rsf-nightly.timer)
+
+[Timer]
+OnCalendar=*-*-* 02:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

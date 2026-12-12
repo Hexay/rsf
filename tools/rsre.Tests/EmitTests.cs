@@ -15,13 +15,17 @@ public class EmitTests(ITestOutputHelper log)
         ("UnityEngine.Vector3::op_Addition(UnityEngine.Vector3,UnityEngine.Vector3)", new UnityFn("rsf_unity::unity::add_v", 2, [false, false], "test")),
         ("UnityEngine.Ray::.ctor(UnityEngine.Vector3,UnityEngine.Vector3)", new UnityFn("rsf_unity::unity::structs::ray", 2, [false, false], "test")),
         ("UnityEngine.Ray::get_origin()", new UnityFn("rsf_unity::unity::structs::ray_origin", 1, [false], "test")),
+        ("UnityEngine.Bounds::get_min()", new UnityFn("rsf_unity::unity::structs::bounds_min", 1, [false], "test")),
+        ("UnityEngine.Bounds::set_min(UnityEngine.Vector3)", new UnityFn("rsf_unity::unity::structs::set_bounds_min", 2, [true, false], "test")),
     ]);
+
+    private static readonly FieldAlias Alias = new(Path.GetDirectoryName(typeof(EmitTests).Assembly.Location)!);
 
     private (string Code, List<string> Todos, string Traits) Emit(string method)
     {
         var token = typeof(EmitFixtures.Shapes).GetMethod(method)!.MetadataToken;
         var traits = new TraitSet();
-        var tr = new Translator(traits, Unity, Loader.TypeSystem(Asm));
+        var tr = new Translator(traits, Unity, Loader.TypeSystem(Asm), _ => true, Alias);
         var code = tr.Translate(Loader.Load(Asm, token), Loader.Method(Asm, token), "");
         log.WriteLine(code);
         return (code, tr.Todos, traits.Render());
@@ -163,5 +167,41 @@ public class EmitTests(ITestOutputHelper log)
     public void Out_local_is_a_mut_borrow()
     {
         Assert.Contains("TryGetValue(d, 1i32, &mut value)", Clean("ByRefLocal").Code);
+    }
+
+    [Fact]
+    public void A_managed_math_helper_is_called_as_an_emitted_fn()
+    {
+        Assert.Contains("emit_Mathx__Twice(cx, x)", Clean("Helper").Code);
+    }
+
+    [Fact]
+    public void Catch_clauses_test_the_vanilla_exception_type()
+    {
+        var code = Clean("Guarded").Code;
+        Assert.Contains("rsf_emit::rt::try_(", code);
+        Assert.Contains("== \"vanilla throws: System.InvalidOperationException\"", code);
+    }
+
+    [Fact]
+    public void A_by_ref_field_is_copied_only_when_the_callee_cant_reach_it()
+    {
+        var code = Clean("BumpAmount").Code;
+        Assert.Matches(@"let mut (t\d+) = cx\.EmitFixtures_Item__amount\(i\);.*&mut \1\).*cx\.set_EmitFixtures_Item__amount\(i, \1\)", code);
+        Assert.Contains("by-ref argument LdFlda", Emit("BumpAliased").Todos);
+    }
+
+    [Fact]
+    public void Compound_assignment_to_a_unity_property_sets_a_copy_and_stores_it_back()
+    {
+        Assert.Contains("set_bounds_min(&mut s, t1); b = s", Clean("Shift").Code);
+    }
+
+    [Fact]
+    public void Params_mathf_min_loops_over_the_array()
+    {
+        var (code, traits) = Clean("MinOf");
+        Assert.Contains("cx.len(", code);
+        Assert.Contains("fn Arr_System_Int32__get(", traits);
     }
 }

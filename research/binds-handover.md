@@ -3,6 +3,24 @@
 Mission: emitted code reaches every object and field vanilla touches (out/coord/v2-line-brief.md).
 Slot `rf-slot-binds`; branches `binds-<topic>-<n>`. Run dirs: `out/binds/`.
 
+## Shipped: binds-handles-2 (on binds-handles-1 5779052ab)
+
+- TerrainMeta statics settable: the vector's `World.Size` when it reproduces Position/Size/OneOverSize
+  bit-exact (`emit/fields/other_world.rs set_world_size`); `vector/scope.rs` restores the bench's.
+- `flags_port::write_raw`: an entity with no flag holder (a held BaseMelee) gets `BaseFlags` on its first
+  write (the lock/door/junkpile pattern), so `flags` is settable on it.
+- Boats' `timeSinceLastAIUpdate` reads as a TimeSince (`Time.time - last`). Still held: a brainless
+  boat's spawn-time stamp isn't kept; a setter only turned its skips into fails on that field (tried).
+- rsre: the virtual-dispatch override scan includes property accessors (`get_IsNpc` was missed).
+  Override bodies added to data/emit/extra-fns.txt: StartHealth (BaseCombatEntity, BasePet,
+  BaseVehicleModule, HumanNPC, ModularCar, ScarecrowNPC), get_IsNpc (BaseNpc, RidableHorse,
+  SimpleShark, WildlifeHazard). Emit set 1119 fns; 61 dispatch members.
+- Gone from skip reasons: TerrainMeta statics (82), BaseMelee.flags (38), StartHealth (23), get_IsNpc (20).
+- emit_vectors emitted: 1015/47/1638 → 1093/46/1561 (pass/fail/skip). Server bench unchanged (2964, 0 fail,
+  0 fns below baseline). Logs: out/binds/after2-emitv.log, out/binds/vcheck2/.
+- Left: `BoatAI._boat` (43): ours nulls it until SetupAI's setup ran; settable only by faking setup.
+  `timeSinceLastAIUpdate` on brainless boats (65).
+
 ## Shipped: binds-handles-1 (base origin/master 0b2b182f7)
 
 - Field lookup (`vector/fields.rs`): a path no registration reads on `e` no longer falls back to
@@ -33,7 +51,7 @@ Slot `rf-slot-binds`; branches `binds-<topic>-<n>`. Run dirs: `out/binds/`.
   Log: out/binds/after-emitv.log.
 - Field sheet (out/binds/fields/sheet.tsv) `gen` column: ~900 → 1256 across groups.
 
-## Remaining skip reasons (after-emitv.log, top)
+## Skip reasons after binds-handles-1 (after-emitv.log; handles-2 cleared those it lists above)
 
 - `RHIB.timeSinceLastAIUpdate` not settable (61), `BoatAI._boat` (35), `BaseMelee.flags` (38).
 - `RustNavMeshAgent._agentTypeRadius`: no Gen2 brain (47).

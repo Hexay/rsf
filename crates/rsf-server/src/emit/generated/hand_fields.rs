@@ -197,6 +197,8 @@ macro_rules! T_BaseCombatEntity_generated { () => {
         }
     }
     #[allow(non_snake_case)]
+    fn BaseCombatEntity__NotDamagedError(&mut self) -> Self::R { self.static_get("BaseCombatEntity.NotDamagedError") }
+    #[allow(non_snake_case)]
     fn BaseCombatEntity__OnHealthChanged(&mut self, this: Self::R, oldvalue_: f32, newvalue_: f32) {
         match self.dispatch(this, &["AttackHelicopter", "BaseCombatEntity", "BasePlayer", "BaseVehicleModule", "BatteringRam", "BatteringRamHead", "BoatBuildingBlock", "BradleyAPC", "BuildingBlock", "HotAirBalloon", "ScrapTransportHelicopter", "VehicleModuleEngine"]) {
             1 => rsf_emit::Core::routed(self, "BaseCombatEntity.OnHealthChanged", Some(this), |cx| crate::emit::emitted::emit_BaseCombatEntity__OnHealthChanged(cx, this, oldvalue_, newvalue_)),
@@ -208,6 +210,8 @@ macro_rules! T_BaseCombatEntity_generated { () => {
     #[allow(non_snake_case)]
     fn BaseCombatEntity__OnHealthChanged__nv(&mut self, this: Self::R, oldvalue_: f32, newvalue_: f32) { rsf_emit::Core::routed(self, "BaseCombatEntity.OnHealthChanged", Some(this), |cx| crate::emit::emitted::emit_BaseCombatEntity__OnHealthChanged(cx, this, oldvalue_, newvalue_)) }
     #[allow(non_snake_case)]
+    fn BaseCombatEntity__RecentlyDamagedError(&mut self) -> Self::R { self.static_get("BaseCombatEntity.RecentlyDamagedError") }
+    #[allow(non_snake_case)]
     fn BaseCombatEntity__ResetLifeStateOnSpawn(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseCombatEntity", "ResetLifeStateOnSpawn") }
     #[allow(non_snake_case)]
     fn BaseCombatEntity__ResetState__nv(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "BaseCombatEntity.ResetState", Some(this), |cx| crate::emit::emitted::emit_BaseCombatEntity__ResetState(cx, this)) }
@@ -216,7 +220,13 @@ macro_rules! T_BaseCombatEntity_generated { () => {
     #[allow(non_snake_case)]
     fn BaseCombatEntity__StartHealth(&mut self, this: Self::R) -> f32 {
         match self.dispatch(this, &["BaseCombatEntity", "BasePet", "BasePlayer", "BaseVehicleModule", "HumanNPC", "ModularCar", "ScarecrowNPC"]) {
+            0 => rsf_emit::Core::routed(self, "BaseCombatEntity.StartHealth", Some(this), |cx| crate::emit::emitted::emit_BaseCombatEntity__StartHealth(cx, this)),
+            1 => rsf_emit::Core::routed(self, "BasePet.StartHealth", Some(this), |cx| crate::emit::emitted::emit_BasePet__StartHealth(cx, this)),
             2 => rsf_emit::Core::routed(self, "BasePlayer.StartHealth", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__StartHealth(cx, this)),
+            3 => rsf_emit::Core::routed(self, "BaseVehicleModule.StartHealth", Some(this), |cx| crate::emit::emitted::emit_BaseVehicleModule__StartHealth(cx, this)),
+            4 => rsf_emit::Core::routed(self, "HumanNPC.StartHealth", Some(this), |cx| crate::emit::emitted::emit_HumanNPC__StartHealth(cx, this)),
+            5 => rsf_emit::Core::routed(self, "ModularCar.StartHealth", Some(this), |cx| crate::emit::emitted::emit_ModularCar__StartHealth(cx, this)),
+            6 => rsf_emit::Core::routed(self, "ScarecrowNPC.StartHealth", Some(this), |cx| crate::emit::emitted::emit_ScarecrowNPC__StartHealth(cx, this)),
             _ => rsf_emit::unbound("BaseCombatEntity.StartHealth(): an override with no emitted body"),
         }
     }
@@ -248,6 +258,10 @@ macro_rules! T_BaseCombatEntity_generated { () => {
     fn BaseCombatEntity__startHealth(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BaseCombatEntity", "startHealth") }
     #[allow(non_snake_case)]
     fn BaseCombatEntity__unHostileTime(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BaseCombatEntity", "unHostileTime") }
+    #[allow(non_snake_case)]
+    fn set_BaseCombatEntity__NotDamagedError(&mut self, v: Self::R) { self.static_set("BaseCombatEntity.NotDamagedError", v) }
+    #[allow(non_snake_case)]
+    fn set_BaseCombatEntity__RecentlyDamagedError(&mut self, v: Self::R) { self.static_set("BaseCombatEntity.RecentlyDamagedError", v) }
     #[allow(non_snake_case)]
     fn set_BaseCombatEntity__ResetLifeStateOnSpawn(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BaseCombatEntity", "ResetLifeStateOnSpawn", v) }
     #[allow(non_snake_case)]
@@ -417,6 +431,19 @@ macro_rules! T_BaseEntity_generated { () => {
     #[allow(non_snake_case)]
     fn BaseEntity__entitySlots(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseEntity", "entitySlots") }
     #[allow(non_snake_case)]
+    fn BaseEntity__get_IsNpc(&mut self, this: Self::R) -> bool {
+        match self.dispatch(this, &["BaseEntity", "BaseNpc", "NPCPlayer", "RidableHorse", "BaseNPC2", "SimpleShark", "WildlifeHazard"]) {
+            0 => rsf_emit::Core::routed(self, "BaseEntity.get_IsNpc", Some(this), |cx| crate::emit::emitted::emit_BaseEntity__get_IsNpc(cx, this)),
+            1 => rsf_emit::Core::routed(self, "BaseNpc.get_IsNpc", Some(this), |cx| crate::emit::emitted::emit_BaseNpc__get_IsNpc(cx, this)),
+            2 => rsf_emit::Core::routed(self, "NPCPlayer.get_IsNpc", Some(this), |cx| crate::emit::emitted::emit_NPCPlayer__get_IsNpc(cx, this)),
+            3 => rsf_emit::Core::routed(self, "RidableHorse.get_IsNpc", Some(this), |cx| crate::emit::emitted::emit_RidableHorse__get_IsNpc(cx, this)),
+            4 => rsf_emit::Core::routed(self, "Rust.Ai.Gen2.BaseNPC2.get_IsNpc", Some(this), |cx| crate::emit::emitted::emit_Gen2_BaseNPC2__get_IsNpc(cx, this)),
+            5 => rsf_emit::Core::routed(self, "SimpleShark.get_IsNpc", Some(this), |cx| crate::emit::emitted::emit_SimpleShark__get_IsNpc(cx, this)),
+            6 => rsf_emit::Core::routed(self, "WildlifeHazard.get_IsNpc", Some(this), |cx| crate::emit::emitted::emit_WildlifeHazard__get_IsNpc(cx, this)),
+            _ => rsf_emit::unbound("BaseEntity.get_IsNpc(): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
     fn BaseEntity__get_Weight(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "BaseEntity.get_Weight", Some(this), |cx| cx.part_get_of(this, "BaseEntity", "<Weight>k__BackingField")) }
     #[allow(non_snake_case)]
     fn BaseEntity__hasMovedLS(&mut self, this: Self::R) -> u8 { self.part_get_of(this, "BaseEntity", "hasMovedLS") }
@@ -567,6 +594,13 @@ macro_rules! T_BaseMountable_generated { () => {
     #[allow(non_snake_case)]
     fn BaseMountable__dismountPositions(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseMountable", "dismountPositions") }
     #[allow(non_snake_case)]
+    fn BaseMountable__get_BypassClothingMountBlocks(&mut self, this: Self::R) -> bool {
+        match self.dispatch(this, &["BaseMountable", "BaseRagdoll", "Parachute", "ParachuteSeat"]) {
+            0 => rsf_emit::Core::routed(self, "BaseMountable.get_BypassClothingMountBlocks", Some(this), |cx| crate::emit::emitted::emit_BaseMountable__get_BypassClothingMountBlocks(cx, this)),
+            _ => rsf_emit::unbound("BaseMountable.get_BypassClothingMountBlocks(): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
     fn BaseMountable__ignoreVehicleParent(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseMountable", "ignoreVehicleParent") }
     #[allow(non_snake_case)]
     fn BaseMountable__isMobile(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseMountable", "isMobile") }
@@ -677,6 +711,8 @@ macro_rules! T_BasePlayer_generated { () => {
     #[allow(non_snake_case)]
     fn BasePlayer__ActivePlayerInd(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "BasePlayer", "ActivePlayerInd") }
     #[allow(non_snake_case)]
+    fn BasePlayer__CalculateRecoveryChance(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "BasePlayer.CalculateRecoveryChance", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__CalculateRecoveryChance(cx, this)) }
+    #[allow(non_snake_case)]
     fn BasePlayer__EndLooting(&mut self, this: Self::R) {
         match self.dispatch(this, &["BasePlayer"]) {
             0 => rsf_emit::Core::routed(self, "BasePlayer.EndLooting", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__EndLooting(cx, this)),
@@ -752,6 +788,13 @@ macro_rules! T_BasePlayer_generated { () => {
     fn BasePlayer__get_IsReceivingSnapshot(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "BasePlayer.get_IsReceivingSnapshot", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__get_IsReceivingSnapshot(cx, this)) }
     #[allow(non_snake_case)]
     fn BasePlayer__get_desyncTimeRaw(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "BasePlayer.get_desyncTimeRaw", Some(this), |cx| cx.part_get_of(this, "BasePlayer", "<desyncTimeRaw>k__BackingField")) }
+    #[allow(non_snake_case)]
+    fn BasePlayer__get_displayName(&mut self, this: Self::R) -> Self::R {
+        match self.dispatch(this, &["BasePlayer", "ScientistNPC", "TunnelDweller", "UnderwaterDweller"]) {
+            0 => rsf_emit::Core::routed(self, "BasePlayer.get_displayName", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__get_displayName(cx, this)),
+            _ => rsf_emit::unbound("BasePlayer.get_displayName(): an override with no emitted body"),
+        }
+    }
     #[allow(non_snake_case)]
     fn BasePlayer__get_estimatedSpeed(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "BasePlayer.get_estimatedSpeed", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__get_estimatedSpeed(cx, this)) }
     #[allow(non_snake_case)]
@@ -1107,6 +1150,13 @@ macro_rules! T_HeldEntity_generated { () => {
     fn HeldEntity__currentVisState(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "HeldEntity", "currentVisState") }
     #[allow(non_snake_case)]
     fn HeldEntity__forcedOwner(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "HeldEntity", "forcedOwner") }
+    #[allow(non_snake_case)]
+    fn HeldEntity__get_IsShield(&mut self, this: Self::R) -> bool {
+        match self.dispatch(this, &["HeldEntity", "Shield"]) {
+            0 => rsf_emit::Core::routed(self, "HeldEntity.get_IsShield", Some(this), |cx| crate::emit::emitted::emit_HeldEntity__get_IsShield(cx, this)),
+            _ => rsf_emit::unbound("HeldEntity.get_IsShield(): an override with no emitted body"),
+        }
+    }
     #[allow(non_snake_case)]
     fn HeldEntity__handBone(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "HeldEntity", "handBone") }
     #[allow(non_snake_case)]
