@@ -1,0 +1,86 @@
+//! Replays tools/uioracle's vectors (the install's UnityEngine.UI.dll run over seeded scenarios) and
+//! requires every record to match bit for bit. Format: docs/client/UI-PORT.md § Vectors.
+//! `RSF_UI_VECTORS=<file>` replays another layout file, `RSF_UI_SCALER_VECTORS=<file>` another
+//! scaler file, `RSF_VECTORS=<src>` one scenario.
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+
+mod common;
+
+use std::path::PathBuf;
+
+use serde_json::Value;
+
+const FIELDS: [&str; 18] = [
+    "anchoredPosition.x", "anchoredPosition.y", "sizeDelta.x", "sizeDelta.y", "anchorMin.x", "anchorMin.y", "anchorMax.x", "anchorMax.y",
+    "rect.x", "rect.y", "rect.width", "rect.height", "minWidth", "minHeight", "preferredWidth", "preferredHeight", "flexibleWidth", "flexibleHeight",
+];
+
+fn float_difference(names: &[&str], w: &str, g: &str) -> Option<String> {
+    let i = (0..names.len()).find(|i| w[i * 8..i * 8 + 8] != g[i * 8..i * 8 + 8])?;
+    let bits = |s: &str| u32::from_str_radix(&s[i * 8..i * 8 + 8], 16).unwrap();
+    Some(format!("{}: vanilla {:?} ({:08x}), ours {:?} ({:08x})", names[i], f32::from_bits(bits(w)), bits(w), f32::from_bits(bits(g)), bits(g)))
+}
+
+fn first_difference(want: &Value, got: &[Vec<String>]) -> Option<String> {
+    for (p, (want_pass, got_pass)) in want.as_array().unwrap().iter().zip(got).enumerate() {
+        for (n, (w, g)) in want_pass.as_array().unwrap().iter().zip(got_pass).enumerate() {
+            let w = w.as_str().unwrap();
+            if w != g {
+                let what = float_difference(&FIELDS, w, g).unwrap_or_else(|| format!("enabled flags: vanilla {}, ours {}", &w[144..], &g[144..]));
+                return Some(format!("pass {p} node {n} {what}"));
+            }
+        }
+    }
+    None
+}
+
+fn scenarios(var: &str, name: &str) -> Vec<Value> {
+    let file = std::env::var_os(var).map_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data/vectors/ui/ugui").join(name), PathBuf::from);
+    let text = std::fs::read_to_string(&file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
+    let only = std::env::var("RSF_VECTORS").ok();
+    let all: Vec<Value> = text.lines().filter(|l| !l.is_empty()).map(|l| serde_json::from_str(l).unwrap()).collect();
+    assert!(!all.is_empty(), "no vector in {}", file.display());
+    all.into_iter().filter(|s| only.as_deref().is_none_or(|o| o == s["src"].as_str().unwrap())).collect()
+}
+
+fn report(what: &str, scenarios: usize, records: usize, fails: &[String]) {
+    eprintln!("{what} vectors: {scenarios} scenarios, {records} records, {} differ", fails.len());
+    for fail in fails.iter().take(12) {
+        eprintln!("  {fail}");
+    }
+    assert!(fails.is_empty(), "{} of {scenarios} scenarios differ from the DLL", fails.len());
+}
+
+#[test]
+fn layout_vectors() {
+    let all = scenarios("RSF_UI_VECTORS", "LayoutRebuilder.Rebuild.jsonl");
+    let (mut records, mut fails) = (0, Vec::new());
+    for scenario in &all {
+        let src = scenario["src"].as_str().unwrap();
+        let (got, ui) = common::replay(scenario);
+        records += got.iter().map(Vec::len).sum::<usize>();
+        if ui.logged_exceptions != 0 {
+            fails.push(format!("{src}: threw where the DLL did not"));
+        } else if let Some(difference) = first_difference(&scenario["post"], &got) {
+            fails.push(format!("{src}: {difference}"));
+        }
+    }
+    report("ugui layout", all.len(), records, &fails);
+}
+
+#[test]
+fn scaler_vectors() {
+    let all = scenarios("RSF_UI_SCALER_VECTORS", "CanvasScaler.Handle.jsonl");
+    let (mut records, mut fails) = (0, Vec::new());
+    for scenario in &all {
+        let got = common::replay_scaler(scenario);
+        records += got.len();
+        let want = scenario["post"].as_array().unwrap();
+        assert_eq!(want.len(), got.len());
+        let difference = want.iter().zip(&got).enumerate().find_map(|(p, (w, g))| Some(format!("record {p} {}", float_difference(&["scaleFactor", "referencePixelsPerUnit"], w.as_str().unwrap(), g)?)));
+        if let Some(difference) = difference {
+            fails.push(format!("{}: {difference}", scenario["src"].as_str().unwrap()));
+        }
+    }
+    report("canvas scaler", all.len(), records, &fails);
+}

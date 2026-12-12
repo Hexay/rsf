@@ -1,0 +1,178 @@
+//! LayoutRebuilder and the layout half of CanvasUpdateRegistry. A LayoutRebuilder is its layout root:
+//! two are equal when their transforms are, and the pool they come from has no effect.
+
+use rsf_unity::dotnet_sort;
+
+use crate::group::GroupKind;
+use crate::tree::{CompId, Kind, NodeId, Ui};
+
+/// What a layout pass can throw; `CanvasUpdateRegistry.PerformUpdate` logs it and goes on.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LayoutException {
+    DivideByZero,
+}
+
+#[derive(Clone, Copy)]
+enum Action {
+    CalculateLayoutInputHorizontal,
+    SetLayoutHorizontal,
+    CalculateLayoutInputVertical,
+    SetLayoutVertical,
+}
+
+impl Ui {
+    /// port: LayoutRebuilder.ForceRebuildLayoutImmediate
+    pub fn force_rebuild_layout_immediate(&mut self, layout_root: NodeId) -> Result<(), LayoutException> {
+        self.rebuild(layout_root)
+    }
+
+    /// port: LayoutRebuilder.Rebuild — the `CanvasUpdate.Layout` stage; the other stages do nothing.
+    fn rebuild(&mut self, to_rebuild: NodeId) -> Result<(), LayoutException> {
+        self.perform_layout_calculation(to_rebuild, Action::CalculateLayoutInputHorizontal)?;
+        self.perform_layout_control(to_rebuild, Action::SetLayoutHorizontal)?;
+        self.perform_layout_calculation(to_rebuild, Action::CalculateLayoutInputVertical)?;
+        self.perform_layout_control(to_rebuild, Action::SetLayoutVertical)
+    }
+
+    /// port: LayoutRebuilder.StripDisabledBehavioursFromList
+    fn strip_disabled(&self, list: Vec<CompId>) -> Vec<CompId> {
+        list.into_iter().filter(|&c| self.is_active_and_enabled(c)).collect()
+    }
+
+    /// port: LayoutRebuilder.PerformLayoutControl
+    fn perform_layout_control(&mut self, rect: NodeId, action: Action) -> Result<(), LayoutException> {
+        let list = self.strip_disabled(self.components_where(rect, Kind::is_layout_controller));
+        if list.is_empty() {
+            return Ok(());
+        }
+        // ScrollRect, which this pass runs between the two groups, is not ported.
+        for self_controllers in [true, false] {
+            for &c in &list {
+                if self.comp(c).kind.is_self_controller() == self_controllers {
+                    self.act(c, action)?;
+                }
+            }
+        }
+        let mut k = 0;
+        while k < self.nodes[rect].children.len() {
+            self.perform_layout_control(self.nodes[rect].children[k], action)?;
+            k += 1;
+        }
+        Ok(())
+    }
+
+    /// port: LayoutRebuilder.PerformLayoutCalculation
+    fn perform_layout_calculation(&mut self, rect: NodeId, action: Action) -> Result<(), LayoutException> {
+        let list = self.strip_disabled(self.components_where(rect, Kind::is_layout_element));
+        if !list.is_empty() || self.nodes[rect].components.iter().any(|c| c.kind.is_layout_group()) {
+            let mut i = 0;
+            while i < self.nodes[rect].children.len() {
+                self.perform_layout_calculation(self.nodes[rect].children[i], action)?;
+                i += 1;
+            }
+            for c in list {
+                self.act(c, action)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// The `ILayoutElement` / `ILayoutController` call a Rebuild lambda makes.
+    /// port: HorizontalLayoutGroup.CalculateLayoutInputHorizontal
+    /// port: HorizontalLayoutGroup.CalculateLayoutInputVertical
+    /// port: HorizontalLayoutGroup.SetLayoutHorizontal
+    /// port: HorizontalLayoutGroup.SetLayoutVertical
+    /// port: VerticalLayoutGroup.CalculateLayoutInputHorizontal
+    /// port: VerticalLayoutGroup.CalculateLayoutInputVertical
+    /// port: VerticalLayoutGroup.SetLayoutHorizontal
+    /// port: VerticalLayoutGroup.SetLayoutVertical
+    /// port: GridLayoutGroup.SetLayoutHorizontal
+    /// port: GridLayoutGroup.SetLayoutVertical
+    /// port: ContentSizeFitter.SetLayoutHorizontal
+    /// port: ContentSizeFitter.SetLayoutVertical
+    fn act(&mut self, c: CompId, action: Action) -> Result<(), LayoutException> {
+        let vertical = match &self.comp(c).kind {
+            Kind::Group(g) => match g.kind {
+                GroupKind::HorizontalOrVertical(hv) => Some(hv.is_vertical),
+                GroupKind::Grid(_) => None,
+            },
+            // LayoutElement's inputs and AspectRatioFitter's SetLayout* are empty.
+            Kind::LayoutElement(_) | Kind::AspectRatioFitter(_) => return Ok(()),
+            Kind::ContentSizeFitter(_) => {
+                match action {
+                    Action::SetLayoutHorizontal => self.handle_self_fitting_along_axis(c, 0),
+                    Action::SetLayoutVertical => self.handle_self_fitting_along_axis(c, 1),
+                    _ => {}
+                }
+                return Ok(());
+            }
+        };
+        match (action, vertical) {
+            (Action::CalculateLayoutInputHorizontal, Some(is_vertical)) => {
+                self.group_calculate_layout_input_horizontal(c);
+                self.calc_along_axis(c, 0, is_vertical);
+            }
+            (Action::CalculateLayoutInputVertical, Some(is_vertical)) => self.calc_along_axis(c, 1, is_vertical),
+            (Action::SetLayoutHorizontal, Some(is_vertical)) => self.set_children_along_axis(c, 0, is_vertical),
+            (Action::SetLayoutVertical, Some(is_vertical)) => self.set_children_along_axis(c, 1, is_vertical),
+            (Action::CalculateLayoutInputHorizontal, None) => self.grid_calculate_layout_input_horizontal(c),
+            (Action::CalculateLayoutInputVertical, None) => self.grid_calculate_layout_input_vertical(c),
+            (Action::SetLayoutHorizontal, None) => self.set_cells_along_axis(c, 0)?,
+            (Action::SetLayoutVertical, None) => self.set_cells_along_axis(c, 1)?,
+        }
+        Ok(())
+    }
+
+    /// port: LayoutRebuilder.MarkLayoutForRebuild
+    pub fn mark_layout_for_rebuild(&mut self, rect: NodeId) {
+        let mut flag = true;
+        let mut rect_transform = rect;
+        let mut rect_transform2 = self.nodes[rect_transform].parent;
+        while let Some(parent) = rect_transform2.filter(|_| flag) {
+            flag = false;
+            if self.components_where(parent, Kind::is_layout_group).into_iter().any(|c| self.is_active_and_enabled(c)) {
+                flag = true;
+                rect_transform = parent;
+            }
+            rect_transform2 = self.nodes[parent].parent;
+        }
+        if rect_transform == rect && !self.valid_controller(rect_transform) {
+            return;
+        }
+        self.mark_layout_root_for_rebuild(rect_transform);
+    }
+
+    /// port: LayoutRebuilder.ValidController
+    fn valid_controller(&self, layout_root: NodeId) -> bool {
+        self.components_where(layout_root, Kind::is_layout_controller).into_iter().any(|c| self.is_active_and_enabled(c))
+    }
+
+    /// port: LayoutRebuilder.MarkLayoutRootForRebuild
+    /// port: CanvasUpdateRegistry.InternalRegisterCanvasElementForLayoutRebuild
+    fn mark_layout_root_for_rebuild(&mut self, controller: NodeId) {
+        if !self.layout_rebuild_queue.contains(&controller) {
+            self.layout_rebuild_queue.push(controller);
+        }
+    }
+
+    /// port: CanvasUpdateRegistry.PerformUpdate — the layout half; a rebuilder queued while the loop runs joins it.
+    pub(crate) fn perform_update(&mut self) {
+        self.performing_layout_update = true;
+        let mut queue = std::mem::take(&mut self.layout_rebuild_queue);
+        // port: CanvasUpdateRegistry.SortLayoutList
+        dotnet_sort::sort_by(&mut queue, |&x, &y| self.parent_count(x).cmp(&self.parent_count(y)));
+        self.layout_rebuild_queue = queue;
+        for i in 0..=2 {
+            let mut j = 0;
+            while j < self.layout_rebuild_queue.len() {
+                let canvas_element = self.layout_rebuild_queue[j];
+                if i == 1 && self.rebuild(canvas_element).is_err() {
+                    self.logged_exceptions += 1;
+                }
+                j += 1;
+            }
+        }
+        self.layout_rebuild_queue.clear();
+        self.performing_layout_update = false;
+    }
+}

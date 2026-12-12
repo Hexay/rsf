@@ -4561,6 +4561,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "rsf-ugui"
+version = "0.1.0"
+dependencies = [
+ "rsf-unity",
+ "serde_json",
+]
+
+[[package]]
 name = "rsf-unity"
 version = "0.1.0"
 dependencies = [

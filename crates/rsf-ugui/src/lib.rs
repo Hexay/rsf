@@ -1,0 +1,28 @@
+//! UnityEngine.UI's layout system (LayoutRebuilder, the layout groups, the fitters, LayoutElement,
+//! LayoutUtility, CanvasScaler), ported statement by statement and checked bit for bit against the
+//! install's own DLL: `tools/uioracle` runs the original over seeded scenarios, `tests/vectors.rs`
+//! replays them here (docs/client/UI-PORT.md). Float math is plain f32, as IL2CPP evaluates it.
+//!
+//! `native` is the exception: Unity's RectTransform and player loop are native code no DLL holds, so
+//! that module is a model shared with the oracle's stand-in, not a judged port (UI-PORT.md § Native model).
+
+// `!(a < b)` is the C# as written and differs from `a >= b` on NaN.
+#![allow(clippy::neg_cmp_op_on_partial_ord)]
+
+mod fitters;
+mod grid;
+mod group;
+mod hv;
+mod native;
+mod rebuild;
+mod scaler;
+mod tree;
+mod utility;
+
+pub use fitters::{AspectMode, AspectRatioFitter, ContentSizeFitter, FitMode, LayoutElement};
+pub use grid::{Constraint, GridLayoutGroup};
+pub use group::{GroupKind, LayoutGroup, RectOffset};
+pub use hv::HorizontalOrVerticalLayoutGroup;
+pub use scaler::{Canvas, CanvasScaler, ScaleMode, ScreenMatchMode, Unit};
+pub use tree::{CompId, Component, Kind, Node, NodeId, Rect, RectTransform, Ui, Vec2};
+pub use utility::Property;

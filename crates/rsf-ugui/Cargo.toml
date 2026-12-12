@@ -1,0 +1,18 @@
+[package]
+name = "rsf-ugui"
+description = "UnityEngine.UI's layout system, bit-exact against the install's DLL (tools/uioracle); engine-free"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[lib]
+doctest = false
+
+[dependencies]
+rsf-unity = { path = "../rsf-unity" }
+
+[dev-dependencies]
+serde_json = "1"
+
+[lints]
+workspace = true

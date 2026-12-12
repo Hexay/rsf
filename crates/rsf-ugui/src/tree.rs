@@ -1,0 +1,200 @@
+//! The hierarchy layout runs on: what GameObject, RectTransform and the component list hold for it.
+
+use crate::fitters::{AspectRatioFitter, ContentSizeFitter, LayoutElement};
+use crate::group::LayoutGroup;
+
+pub type NodeId = usize;
+
+/// Indexed by axis, like `Vector2`'s indexer.
+pub type Vec2 = [f32; 2];
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Rect {
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+    pub height: f32,
+}
+
+impl Rect {
+    pub fn size(&self) -> Vec2 {
+        [self.width, self.height]
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct RectTransform {
+    pub anchor_min: Vec2,
+    pub anchor_max: Vec2,
+    pub pivot: Vec2,
+    pub size_delta: Vec2,
+    pub anchored_position: Vec2,
+    pub local_scale: Vec2,
+    pub(crate) rect: Rect,
+    pub(crate) send_child_dimensions_change: bool,
+}
+
+impl Default for RectTransform {
+    fn default() -> Self {
+        Self {
+            anchor_min: [0.5; 2],
+            anchor_max: [0.5; 2],
+            pivot: [0.5; 2],
+            size_delta: [100.0; 2],
+            anchored_position: [0.0; 2],
+            local_scale: [1.0; 2],
+            rect: Rect::default(),
+            send_child_dimensions_change: false,
+        }
+    }
+}
+
+#[derive(Clone, Debug)]
+pub enum Kind {
+    LayoutElement(LayoutElement),
+    Group(LayoutGroup),
+    ContentSizeFitter(ContentSizeFitter),
+    AspectRatioFitter(AspectRatioFitter),
+}
+
+impl Kind {
+    /// `ILayoutElement`
+    pub(crate) fn is_layout_element(&self) -> bool {
+        matches!(self, Kind::LayoutElement(_) | Kind::Group(_))
+    }
+
+    /// `ILayoutController`
+    pub(crate) fn is_layout_controller(&self) -> bool {
+        !matches!(self, Kind::LayoutElement(_))
+    }
+
+    /// `ILayoutGroup`
+    pub(crate) fn is_layout_group(&self) -> bool {
+        matches!(self, Kind::Group(_))
+    }
+
+    /// `ILayoutSelfController`
+    pub(crate) fn is_self_controller(&self) -> bool {
+        matches!(self, Kind::ContentSizeFitter(_) | Kind::AspectRatioFitter(_))
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct Component {
+    pub enabled: bool,
+    pub kind: Kind,
+    pub(crate) awake: bool,
+    pub(crate) on_enable_called: bool,
+    pub(crate) started: bool,
+}
+
+impl Component {
+    pub fn new(kind: Kind) -> Self {
+        Self { enabled: true, kind, awake: false, on_enable_called: false, started: false }
+    }
+}
+
+/// One component of one node.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CompId {
+    pub node: NodeId,
+    pub index: usize,
+}
+
+#[derive(Clone, Debug)]
+pub struct Node {
+    pub parent: Option<NodeId>,
+    pub children: Vec<NodeId>,
+    pub active_self: bool,
+    pub rt: RectTransform,
+    pub components: Vec<Component>,
+    pub(crate) live: bool,
+}
+
+#[derive(Default)]
+pub struct Ui {
+    pub nodes: Vec<Node>,
+    /// CanvasUpdateRegistry.m_LayoutRebuildQueue: one LayoutRebuilder per layout root.
+    pub(crate) layout_rebuild_queue: Vec<NodeId>,
+    pub(crate) performing_layout_update: bool,
+    pub(crate) pending_start: Vec<CompId>,
+    /// LayoutGroup.DelayedSetDirty coroutines waiting on their `yield return null`: (owner, rectTransform).
+    pub(crate) coroutines: Vec<(CompId, NodeId)>,
+    /// Exceptions PerformUpdate caught and logged.
+    pub logged_exceptions: u32,
+}
+
+impl Ui {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// A node as a loaded prefab holds it: nothing runs until [`Ui::activate`].
+    pub fn add(&mut self, parent: Option<NodeId>, rt: RectTransform, components: Vec<Component>) -> NodeId {
+        let id = self.nodes.len();
+        self.nodes.push(Node { parent, children: Vec::new(), active_self: true, rt, components, live: false });
+        if let Some(p) = parent {
+            self.nodes[p].children.push(id);
+        }
+        self.nodes[id].rt.rect = self.compute_rect(id);
+        id
+    }
+
+    pub fn active_in_hierarchy(&self, id: NodeId) -> bool {
+        let mut at = Some(id);
+        while let Some(n) = at {
+            if !self.nodes[n].active_self {
+                return false;
+            }
+            at = self.nodes[n].parent;
+        }
+        true
+    }
+
+    pub(crate) fn comp(&self, c: CompId) -> &Component {
+        &self.nodes[c.node].components[c.index]
+    }
+
+    pub(crate) fn comp_mut(&mut self, c: CompId) -> &mut Component {
+        &mut self.nodes[c.node].components[c.index]
+    }
+
+    /// `Behaviour.isActiveAndEnabled` (= `UIBehaviour.IsActive()`).
+    pub fn is_active_and_enabled(&self, c: CompId) -> bool {
+        self.comp(c).enabled && self.active_in_hierarchy(c.node)
+    }
+
+    /// `GetComponents(typeof(I), list)`: the node's components of an interface, in order.
+    pub(crate) fn components_where(&self, node: NodeId, of: fn(&Kind) -> bool) -> Vec<CompId> {
+        let comps = &self.nodes[node].components;
+        (0..comps.len()).filter(|&index| of(&comps[index].kind)).map(|index| CompId { node, index }).collect()
+    }
+
+    pub fn rect(&self, id: NodeId) -> Rect {
+        self.nodes[id].rt.rect
+    }
+
+    /// port: RectTransform.GetParentSize
+    pub(crate) fn parent_size(&self, id: NodeId) -> Vec2 {
+        self.nodes[id].parent.map_or([0.0; 2], |p| self.nodes[p].rt.rect.size())
+    }
+
+    /// port: RectTransform.SetSizeWithCurrentAnchors
+    pub fn set_size_with_current_anchors(&mut self, id: NodeId, axis: usize, size: f32) {
+        let mut vector = self.nodes[id].rt.size_delta;
+        let rt = &self.nodes[id].rt;
+        vector[axis] = size - self.parent_size(id)[axis] * (rt.anchor_max[axis] - rt.anchor_min[axis]);
+        self.set_size_delta(id, vector);
+    }
+
+    /// `CanvasUpdateRegistry.ParentCount`
+    pub(crate) fn parent_count(&self, id: NodeId) -> i32 {
+        let mut parent = self.nodes[id].parent;
+        let mut num = 0;
+        while let Some(p) = parent {
+            num += 1;
+            parent = self.nodes[p].parent;
+        }
+        num
+    }
+}
