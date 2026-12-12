@@ -1,0 +1,6 @@
+# task client:gate ratchet: [floor] may not drop, [ceiling] may not rise. Written by --update only.
+[floor]
+"passed" = 74
+
+[ceiling]
+"failed" = 0

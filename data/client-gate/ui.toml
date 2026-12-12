@@ -1,0 +1,8 @@
+# task client:gate ratchet: [floor] may not drop, [ceiling] may not rise. Written by --update only.
+[floor]
+"flexbox.scenarios" = 600
+"passed" = 1
+
+[ceiling]
+"failed" = 0
+"flexbox.differ" = 0

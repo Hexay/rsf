@@ -161,12 +161,12 @@ mod tests {
         let b = bytes(&(0..64).map(|i| i as f32).collect::<Vec<_>>());
         assert_eq!(field(&f("s", 8, 1, 1, 0, ParamType::Float), &b), Some(("float", json!(2.0))));
         assert_eq!(field(&f("v", 16, 1, 3, 0, ParamType::Float), &b), Some(("vector", json!([4.0, 5.0, 6.0]))));
-        let (ty, m) = field(&f("m", 32, 4, 4, 0, ParamType::Float), &b).unwrap();
-        assert_eq!(ty, "matrix");
-        assert_eq!(m.as_array().unwrap().len(), 16);
-        assert_eq!(m[4], json!(12.0));
-        let (_, a) = field(&f("a", 0, 1, 2, 3, ParamType::Float), &b).unwrap();
-        assert_eq!(a, json!([[0.0, 1.0], [4.0, 5.0], [8.0, 9.0]]));
+        let column_major: Vec<f32> = (8..24).map(|i| i as f32).collect();
+        assert_eq!(field(&f("m", 32, 4, 4, 0, ParamType::Float), &b), Some(("matrix", json!(column_major))));
+        assert_eq!(
+            field(&f("a", 0, 1, 2, 3, ParamType::Float), &b),
+            Some(("vector", json!([[0.0, 1.0], [4.0, 5.0], [8.0, 9.0]])))
+        );
         let ib: Vec<u8> = (-3i32).to_le_bytes().to_vec();
         assert_eq!(field(&f("i", 0, 1, 1, 0, ParamType::Int), &ib), Some(("int", json!(-3))));
         assert_eq!(field(&f("past", 252, 1, 4, 0, ParamType::Float), &b), None);

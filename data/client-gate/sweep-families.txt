@@ -1,0 +1,6 @@
+# Shader families task client:gate sweeps (shader-oracle sweep --family, 10 materials each).
+Rust/Standard
+Rust/Standard (Specular setup)
+Rust/Standard Blend 4-Way
+Rust/Standard Blend Layer
+Core/Foliage

@@ -1,0 +1,24 @@
+# task client:gate ratchet: [floor] may not drop, [ceiling] may not rise. Written by --update only.
+[floor]
+"Core/Foliage.matching" = 2
+"Core/Foliage.ran" = 10
+"Core/Foliage.terms_ok" = 45
+"Rust/Standard (Specular setup).matching" = 6
+"Rust/Standard (Specular setup).ran" = 10
+"Rust/Standard (Specular setup).terms_ok" = 56
+"Rust/Standard Blend 4-Way.matching" = 8
+"Rust/Standard Blend 4-Way.ran" = 10
+"Rust/Standard Blend 4-Way.terms_ok" = 58
+"Rust/Standard Blend Layer.matching" = 8
+"Rust/Standard Blend Layer.ran" = 10
+"Rust/Standard Blend Layer.terms_ok" = 58
+"Rust/Standard.matching" = 6
+"Rust/Standard.ran" = 10
+"Rust/Standard.terms_ok" = 54
+
+[ceiling]
+"Core/Foliage.not_run" = 0
+"Rust/Standard (Specular setup).not_run" = 0
+"Rust/Standard Blend 4-Way.not_run" = 0
+"Rust/Standard Blend Layer.not_run" = 0
+"Rust/Standard.not_run" = 0

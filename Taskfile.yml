@@ -387,6 +387,14 @@ tasks:
     deps: [rsre:build]
     cmds: ['dotnet tools/rsre/bin/Release/net9.0/rsre.dll ledger {{.PROTO_BUILD}} {{.CLI_ARGS}}']
 
+  client:gate:
+    desc: 'every offline client check against the ratchets in data/client-gate/ (docs/client/CLIENT-AGENT-BRIEF.md § Gate; background it), e.g. task client:gate -- --only ui,assets'
+    cmds: ['bash tools/client-gate.sh {{.CLI_ARGS}}']
+
+  client:queue:
+    desc: 'client work queue out/client/queue.tsv from the last gate run (docs/client/CLIENT-AGENT-BRIEF.md § Queue)'
+    cmds: ['bash tools/client-queue.sh {{.CLI_ARGS}}']
+
   fidelity:
     desc: 'rendering fidelity CLI, e.g. task fidelity -- compare data/fidelity/tier1.toml out/fidelity/<run> (docs/client/FIDELITY.md)'
     cmds: ['cargo run -q --release -p fidelity -- {{.CLI_ARGS}}']

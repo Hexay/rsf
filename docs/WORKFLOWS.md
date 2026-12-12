@@ -2,6 +2,7 @@
 
 One playbook per job: fastest tool, step order, and why. Rules live in docs/net/FIX-AGENT-BRIEF.md only.
 Measured basis: research/iteration-speed-2026-11-24/REPORT.md, research/speed/iteration-2026-12-04.md.
+Client lanes (queue, gate, lanes, captures): docs/client/CLIENT-AGENT-BRIEF.md.
 
 ## 1. Port a method
 
