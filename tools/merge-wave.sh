@@ -44,7 +44,9 @@ man=$log/installs.tsv
 truth() { [ -s "$man" ] || return 0; tools/locked.sh gate tools/truth-install.sh "$1" "$man" "${@:2}" | sed 's/^/  /'; }
 landed=
 # a wave that doesn't land leaves out/truth as it found it
-finish() { [ -z "$landed" ] && [ -s "$man.applied" ] && truth revert; rm -f "out/regress/.merge-pending.$$" "out/regress/.merge-building.$$"; }
+finish() { [ -z "$landed" ] && [ -s "$man.applied" ] && truth revert; [ -z "$landed" ] && untrack; rm -f "out/regress/.merge-pending.$$" "out/regress/.merge-building.$$"; }
+# new tracked items of a try that doesn't land: reset --hard keeps untracked files, and a dirty checkout pauses the daemon
+untrack() { git ls-files -z --others --exclude-standard -- data/tracked | xargs -0 -r rm -f --; }
 building && trap finish EXIT
 accepts=$log/accepts.tsv
 t0=$(date +%s)
@@ -111,7 +113,7 @@ blame_regress() {
 undeclared() {
   local e b und=() moved=()
   blamed=()
-  tools/wave-declared.sh "$log/bytes.txt" "$base" "$man" $(for b in "${merged[@]}"; do echo "$b=${ref_of[$b]}"; done) >"$log/declared.txt"
+  tools/wave-declared.sh "$log/bytes.txt" "$base" "$man" $(pins) >"$log/declared.txt"
   local rc=$? l
   # moves an Oracle-Proof declared without an agent A/B: main reads them here (MERGING.md § Oracle proofs)
   while read -r _ b l; do stamp "oracle-proof $b moved: $l"; done < <(grep '^oracle-moved ' "$log/declared.txt")
@@ -160,11 +162,11 @@ retry_or_fail() {
   if [ ${#blamed[@]} -gt 0 ] && [ ${#blamed[@]} -lt ${#merged[@]} ]; then
     for b in "${merged[@]}"; do [[ " ${blamed[*]} " == *" $b "* ]] || keep+=("$b"); done
     try=$((try + 1))
-    mkdir -p "$log/try$try" && mv "$log"/{build,regress,regress-retry,accept,accepts-used,bytes,declared,declared-rerun}.txt "$log"/{accepts-used.tsv,attribution.md} "$log/try$try/" 2>/dev/null
+    mkdir -p "$log/try$try" && mv "$log"/{build,regress,regress-retry,accept,accepts-used,bytes,declared,declared-rerun,judge,judge-fails,base-rerun}.txt "$log"/{accepts-used.tsv,attribution.md} "$log/try$try/" 2>/dev/null
     stamp "$why failed on ${blamed[*]}: dropped; retrying ${keep[*]} (try $try's logs: $log/try$try)"
     truth revert "${blamed[@]}"
     todo=("${keep[@]}")
-    git reset -q --hard "$base"
+    git reset -q --hard "$base" && untrack
     building
     return 0
   fi
@@ -177,48 +179,11 @@ pass_push() {
   stamp "PASS; HEAD $(git rev-parse --short HEAD)"
   if [ -z "$push" ]; then landed=1; elif git push -q origin "HEAD:$push"; then landed=1; stamp "pushed to origin/$push"; fi
 }
+pins() { local b; for b in "${merged[@]}"; do echo "$b=${ref_of[$b]}"; done; }
 # $report: each branch's committed ceilings for the failing entries, and its own worktree binary's numbers (no rebuild)
 attribute() {
-  local e p b x info kb w k v bins=()
   report=$log/attribution.md
-  {
-    echo "# Wave failures: ${fails[*]}"
-    echo
-    grep -E '^(FAIL|ERROR)' "$log/regress.txt" "$log/regress-retry.txt" "$log/accept.txt" 2>/dev/null | sed 's/^[^:]*://; s/^/    /'
-    for e in "${fails[@]}"; do
-      p=data/regress/$e.toml
-      echo
-      echo "## $e"
-      echo
-      echo "- base $(git rev-parse --short "$base"): $(git show "$base:$p" 2>/dev/null | grep '^max_' | tr '\n' ' ')"
-      for b in "${merged[@]}"; do
-        if git diff --quiet "$base...${ref_of[$b]}" -- "$p"; then echo "- $b: untouched"; else
-          echo "- $b: $(git show "${ref_of[$b]}:$p" 2>/dev/null | grep '^max_' | tr '\n' ' ')"; fi
-      done
-    done
-  } >"$report"
-  declare -A wt_of
-  while read -r k v; do
-    case $k in worktree) w=$v ;; branch) wt_of[${v#refs/heads/}]=$w ;; esac
-  done < <(git worktree list --porcelain)
-  [ -x "out/bin/$base/replay" ] && bins+=("base=out/bin/$base/replay")
-  for b in "${merged[@]}"; do
-    x=${wt_of[$b]:-}/target/sim/replay
-    [ -n "${wt_of[$b]:-}" ] && [ -x "$x" ] || { echo "- $b: no worktree binary" >>"$report"; continue; }
-    info=$("$x" --build-info 2>/dev/null)
-    case $info in *"\"commit\":\"$(git rev-parse "${ref_of[$b]}")\""*'"dirty":false'*) ;;
-      *) echo "- $b: binary is not its pushed head ($info); numbers below are indicative" >>"$report" ;; esac
-    # det entries run $x-physx (det/mod.rs physx_exe), rebuilt independently of $x
-    if [ -x "$x-physx" ] && [ "$("$x-physx" --build-info 2>/dev/null | grep -o '"commit":"[0-9a-f]*"')" != "$(printf '%s' "$info" | grep -o '"commit":"[0-9a-f]*"')" ]; then
-      echo "- $b: $x-physx is not $x's commit; its det entries will ERROR (tools/det-build.sh)" >>"$report"
-    fi
-    bins+=("$b=$x")
-  done
-  printf '\n## Each binary on the failing entries (merged tree'"'"'s ceilings)\n\n' >>"$report"
-  for kb in "${bins[@]}"; do
-    echo "### ${kb%%=*}" >>"$report"
-    tools/locked.sh gate "${kb#*=}" regress run -j "$jobs" "${fails[@]}" 2>&1 | grep -E '^(PASS|FAIL|ERROR|MISSING)' | sed 's/^/    /' >>"$report"
-  done
+  tools/wave-attribution.sh "$log" "$base" "$jobs" "$(IFS=,; echo "${fails[*]}")" $(pins)
 }
 failing() { awk '$1 == "FAIL" || $1 == "ERROR" || $1 == "MISSING" { print $2 }' "$1"; }
 
@@ -282,6 +247,13 @@ if [ ${#fails[@]} -gt 0 ] && [ -s "$accepts" ]; then
     mapfile -t fails < <({ printf '%s\n' "${fails[@]}" | grep -vxF -f <(cut -f2 "$log/accepts-used.tsv"); failing "$log/accept.txt"; } | sort -u)
   fi
 fi
+# wire-exact bar: quarantined, internal-only and base-fails-too entries come off the failures (WIRE-JUDGE.md)
+if [ ${#fails[@]} -gt 0 ]; then
+  rm -f "$log/judge-fails.txt"
+  tools/wave-judge.sh --bin "$bin" -j "$jobs" "$log" "$base" $(pins) >"$log/judge.txt" 2>&1
+  grep -v '^  ' "$log/judge.txt" | while read -r l; do stamp "$l"; done
+  [ -f "$log/judge-fails.txt" ] && mapfile -t fails <"$log/judge-fails.txt"
+fi
 
 # the wave's coverage union + head: porttags progress verifies by it, as run dirs get pruned (tools/porttags/src/coverage.rs)
 mapfile -t covs < <(awk '$NF ~ /^out\/regress\// { print $NF "/coverage.json" }' "$log"/regress*.txt "$log/accept.txt" 2>/dev/null |
@@ -326,6 +298,7 @@ fi
 
 if [ ${#fails[@]} -eq 0 ]; then
   git add data/regress
+  [ -d data/tracked ] && git add data/tracked
   git diff --cached --quiet || git commit -q -m "regress: ratchet after merge wave (${merged[*]})"
   h=$(git rev-parse HEAD)
   mkdir -p out/wave-hashes && tools/rm-out.sh "out/wave-hashes/${h:?}" && cp -r "$log/hashes" "out/wave-hashes/.$h.$$" && mv -T "out/wave-hashes/.$h.$$" "out/wave-hashes/$h"

@@ -1,0 +1,50 @@
+# Wire-exact judge and tracked items
+
+The merge bar since 2026-12-12 (user; research/porting-workflow-v2.md § Decisions): an entry's wire-visible output
+(client messages, saves, plugin hooks) may not get worse than its ceiling, and no det entry's exact prefix may shrink.
+Internal-only divergence never fails a merge; it becomes a tracked item.
+
+## Classes (`tools/wire-judge.py verdicts <regress logs>`)
+A failing entry's `WORSE:` reasons decide (a later log wins per entry: regress, retry, accept):
+- **internal**: every reason is `state≠ N>M` or `probes≠ N>M`.
+- **wire**: anything else worse: differ, unmapped, kicked, `cause back`, `sendcount new|worse`, `prefix N<M` (det),
+  an unmeasured metric, or an unknown reason (unknown counts as wire).
+- **error**: ERROR / MISSING lines (no output to judge; timeouts are retried by the caller first).
+
+## Wave steps (`tools/wave-judge.sh`, run by merge-wave.sh after trailer accepts, before attribution)
+1. **QUARANTINED**: the entry's tracked item is an open quarantine: not a failure.
+2. **INTERNAL**: replayed once more with `--accept` (the ceiling follows, logged in the toml's `accepted`) and a
+   tracked item written. A wire move in that rerun (a flaky entry) fails it like any other.
+3. **UNATTRIBUTED**: a FAIL whose toml no branch of the wave touches is replayed with the base binary
+   (`tools/replay-at.sh <base>`, `<wave>/base-rerun.txt`). Base fails it too: the entry is quarantined (tracked
+   item, kind `quarantine`) and the wave goes on. Base passes: it stays a failure.
+4. What is left goes to attribution and blame as before (MERGING.md § Retries).
+
+Tracked items of a try that doesn't land are removed (untracked files survive `reset --hard`, and a dirty main
+checkout pauses the daemon). A landed wave commits them with its ratchet.
+
+`--dry` replays nothing and writes nothing: it prints the items, taking base verdicts from `<wave>/attribution.md`.
+Today's failed waves under it: 20261212-053154 → clans-roles-s18 UNATTRIBUTED (differ 50>48; base fails it too),
+20261212-075928 → livestock-spawninit INTERNAL (state≠ 73→79); both land.
+
+## Tracked items (`data/tracked/<entry>.toml`)
+```
+entry = "livestock-spawninit"
+kind = "internal"          # internal | quarantine
+status = "open"            # the exactness line closes it (status = "closed") or deletes the file
+owner = "exactness"
+cause = "unknown"          # filled in when known
+opened = "2026-12-12"
+
+[[seen]]                   # one per metric per judged run; later runs append
+when = "2026-12-12"
+kind = "internal"
+metric = "state≠"
+before = 73
+after = 79
+commit = "296ff6171"       # the gated (merged) commit
+wave = "20261212-075928"
+branches = ["fix-repin-20261212b"]
+```
+A quarantine holds until the item is closed or deleted: the entry still runs and its numbers still show, but its
+failures don't hold merges. Lift it once the entry passes on master again.
