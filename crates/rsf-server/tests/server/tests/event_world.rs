@@ -213,7 +213,7 @@ pub(super) fn run_scenario_until(log: &str, dir: &std::path::Path, cfg: impl FnO
     let start = w.resource::<crate::sim::SimTime>().frame + 1;
     crate::spawn_group::post_server_load(w);
     w.insert_resource(crate::determinism::start::StartFrame { frame: start, dt: STEP.as_secs_f64() });
-    crate::spawn_group::junk::install(w, &crate::determinism::census::start_dues(dir));
+    crate::spawn_group::junk::install(w);
     let draws = crate::determinism::census::load(dir).expect("the run's draw census");
     w.insert_resource(crate::rand::shared::Shared::new(1, start, draws));
     w.insert_resource(crate::entity::invoke_handler::InvokeHandler::default());

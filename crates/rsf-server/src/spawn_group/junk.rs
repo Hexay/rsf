@@ -3,8 +3,6 @@
 //! `waitForEndOfFrame` and its SpawnInitial, so one group per frame end. TODO: the pile's
 //! TimeOut / CheckEmpty / KillIfOnSleepingBag actions (registered, cadence only).
 
-use std::collections::HashMap;
-
 use bevy_ecs::prelude::*;
 
 use super::{SpawnGroups, npc, spawn};
@@ -37,10 +35,9 @@ struct Started;
 #[crate::probe::hit]
 /// port: JunkPile.ServerInit of the restored piles, in load order — the groups' Awake
 /// (load-time draws: call before lockstep's stream), StartTimeout and
-/// `StartCoroutine(SpawnInitialCoroutine)`, then Spawn's sleeping-bag check. `dues`: vanilla's
-/// start-list dues of their one-shots (`census::start_dues`), the load's draws.
-/// TODO(exact): fix-loadstream draws them on vanilla's seeded load stream instead.
-pub fn install(world: &mut World, dues: &HashMap<(String, u64), f32>) {
+/// `StartCoroutine(SpawnInitialCoroutine)`, then Spawn's sleeping-bag check. Their draws come before
+/// the start frame's InitState: initial state, pinned from the scenario's vanilla rand records.
+pub fn install(world: &mut World) {
     // saved::load spawns in file order, so the entity index is the load order
     let all: Vec<_> = world.query_filtered::<(Entity, &Networkable), Without<Started>>().iter(world).map(|(e, n)| (e.index(), e, n.prefab_id)).collect();
     let prefabs = world.resource::<Prefabs>();
@@ -61,34 +58,32 @@ pub fn install(world: &mut World, dues: &HashMap<(String, u64), f32>) {
     // lockstep's handler takes the invokes (elsewhere their draws would only shift sim streams)
     let lockstep = crate::determinism::lockstep_on(world);
     for e in spawned.into_iter().filter(|_| lockstep) {
-        let id = world.get::<Networkable>(e).map_or(0, |n| n.id.0);
-        let due = |m: &str| dues.get(&(m.to_owned(), id)).copied();
-        start_timeout(world, e, due(TIME_OUT));
-        sleeping_bag_check(world, e, due(KILL_IF_ON_SLEEPING_BAG));
+        start_timeout(world, e, crate::rand::range);
+        sleeping_bag_check(world, e, crate::rand::range);
     }
 }
 
-const TIME_OUT: &str = "JunkPile.TimeOut";
-const KILL_IF_ON_SLEEPING_BAG: &str = "JunkPile.KillIfOnSleepingBag";
+/// `Random.Range(float, float)` in a site: pinned at load ([`install`]), unpinned for a pile a
+/// population spawns ([`spawned`]).
+type Draw = fn(&mut World, &str, f32, f32) -> f32;
 
-/// port: JunkPile.StartTimeout — GhostShip's override is empty; `due` replaces the draw.
+/// port: JunkPile.StartTimeout — GhostShip's override is empty.
 #[crate::probe::hit]
-fn start_timeout(world: &mut World, e: Entity, due: Option<f32>) {
+fn start_timeout(world: &mut World, e: Entity, draw: Draw) {
     let ghost = world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)).is_some_and(|i| i.is("GhostShip"));
     if ghost {
         return;
     }
-    let timeout = due.unwrap_or_else(|| 1800.0 + crate::rand::unpinned_range(world, "JunkPile.StartTimeout", -30.0, 30.0));
-    invoke_randomized(world, e, TIME_OUT, timeout, -1.0, 0.0);
+    let timeout = 1800.0 + draw(world, "JunkPile.StartTimeout", -30.0, 30.0);
+    invoke_randomized(world, e, "JunkPile.TimeOut", timeout, -1.0, 0.0);
     invoke_randomized(world, e, "JunkPile.CheckEmpty", 10.0, 30.0, 5.0);
 }
 
-/// JunkPile.Spawn's `Invoke(KillIfOnSleepingBag, DestroyIfSpawnOnSleepingBagTime, half)`; `due`
-/// replaces the draw.
-fn sleeping_bag_check(world: &mut World, e: Entity, due: Option<f32>) {
+/// JunkPile.Spawn's `Invoke(KillIfOnSleepingBag, DestroyIfSpawnOnSleepingBagTime, half)`.
+fn sleeping_bag_check(world: &mut World, e: Entity, draw: Draw) {
     let half = SLEEPING_BAG_CHECK * 0.5;
-    let check = due.unwrap_or_else(|| SLEEPING_BAG_CHECK + crate::rand::unpinned_range(world, "FacepunchBehaviour.Invoke", -half, half));
-    invoke_randomized(world, e, KILL_IF_ON_SLEEPING_BAG, check, -1.0, 0.0);
+    let check = SLEEPING_BAG_CHECK + draw(world, "FacepunchBehaviour.Invoke", -half, half);
+    invoke_randomized(world, e, "JunkPile.KillIfOnSleepingBag", check, -1.0, 0.0);
 }
 
 /// The pile's groups awake (`npc::dwelling_awake`), each `attachToParent` group's on `e`.
@@ -120,14 +115,14 @@ pub fn spawned(world: &mut World, e: Entity) -> Vec<usize> {
     let Some(tf) = world.get::<Transform>(e).copied() else { return Vec::new() };
     world.entity_mut(e).insert(Started);
     let live = awake_attached(world, prefab, e, tf);
-    start_timeout(world, e, None);
+    start_timeout(world, e, crate::rand::unpinned_range);
     let groups = order.unwrap_or_default().iter().filter_map(|&g| live.get(g).copied()).collect();
     let until = crate::determinism::start::time(world) + 1.0;
     world.get_resource_or_init::<Coroutines>().0.push(Coroutine { until, groups, next: 0, last: None });
     if info.is("JunkPileWater") {
         invoke_randomized(world, e, "JunkPileWater.EnqueueNearPlayersCheck", 0.0, 0.75, 0.25);
     }
-    sleeping_bag_check(world, e, None);
+    sleeping_bag_check(world, e, crate::rand::unpinned_range);
     live
 }
 

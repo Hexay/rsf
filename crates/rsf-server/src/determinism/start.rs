@@ -95,9 +95,7 @@ pub fn install(world: &mut World, dt: f64, c: &super::DetermConvars) {
         world.insert_resource(Shared::new(seed, frame, draws));
     } else {
         // the piles' Awake draws are load-time: before the shared stream, and before tick::install
-        // det runs pass no rsf.detfill; det-invokes.txt sits beside det-input.bin
-        let dues = c.input.as_deref().or(c.fill.as_deref()).map(census::start_dues).unwrap_or_default();
-        crate::spawn_group::junk::install(world, &dues);
+        crate::spawn_group::junk::install(world);
         world.insert_resource(Shared::new(seed, frame, draws));
         if let Some(o) = order {
             world.insert_resource(o);
@@ -139,7 +137,7 @@ fn boot_world(world: &mut World, fresh: bool) {
         crate::populate::initial_fill(world);
         crate::animal::brain::boot_pose::snap_fresh(world);
     }
-    crate::spawn_group::junk::install(world, &Default::default());
+    crate::spawn_group::junk::install(world);
     install_start_invokes(world);
     crate::spawn_group::junk_water::boot(world);
     crate::spawn_group::tick::install(world);
