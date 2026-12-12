@@ -9,7 +9,11 @@
 // `!(a < b)` is the C# as written and differs from `a >= b` on NaN.
 #![allow(clippy::neg_cmp_op_on_partial_ord)]
 
+mod button;
+mod canvas_group;
+mod color_block;
 mod fitters;
+mod graphic;
 mod grid;
 mod group;
 mod hv;
@@ -20,6 +24,7 @@ mod hierarchy;
 mod messages;
 mod rust_layout;
 mod rust_layout_order;
+mod selectable;
 mod scroll_layout;
 pub mod scroll_math;
 mod scroll_rect;
@@ -32,6 +37,10 @@ mod scaler;
 mod tree;
 mod utility;
 
+pub use canvas_group::CanvasGroup;
+pub use color_block::ColorBlock;
+pub use graphic::{Color, Graphic};
+pub use selectable::{Selectable, SelectionState, Transition};
 pub use fitters::{AspectMode, AspectRatioFitter, ContentSizeFitter, FitMode, LayoutElement};
 pub use grid::{Constraint, GridLayoutGroup};
 pub use group::{GroupKind, LayoutGroup, RectOffset};

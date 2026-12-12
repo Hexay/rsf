@@ -18,7 +18,8 @@ internal sealed class Scene
 
     public RectTransform Rect(int node) => (RectTransform)Objects[node].transform;
 
-    /// A node carries one component inline (`t`, `f`, `enabled`, `text`) or a list of such under `c`.
+    /// A node carries one component inline (`t`, `f`, `set`, `enabled`, `text`) or a list of such under `c`. `set` writes
+    /// properties, for a component whose state is native (CanvasGroup).
     public static Scene Build(JsonElement nodes, Func<string, Type> type)
     {
         World.Reset();
@@ -28,6 +29,14 @@ internal sealed class Scene
         {
             var c = go.AddComponent(type(e.GetProperty("t").GetString()!));
             if (e.TryGetProperty("f", out var f)) fields.Add((c, f));
+            if (e.TryGetProperty("set", out var set))
+            {
+                foreach (var p in set.EnumerateObject())
+                {
+                    var property = c.GetType().GetProperty(p.Name)!;
+                    property.SetValue(c, Value(property.PropertyType, p.Value, scene));
+                }
+            }
             if (e.TryGetProperty("enabled", out var enabled)) ((Behaviour)c).enabled = enabled.GetBoolean();
             if (e.TryGetProperty("text", out var text))
             {

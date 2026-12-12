@@ -114,13 +114,15 @@ public static unsafe partial class Icalls
         for (var t = World.Get<NTransform>(self); t is not null; t = t.Parent) ret = Vector3.Scale(ret, t.LocalScale);
     }
 
+    public static bool UnityEngine_Canvas__get_overrideSorting_Injected(IntPtr self) => false;
+
     public static void UnityEngine_CanvasRenderer__SetMesh_Injected(IntPtr self, IntPtr mesh) { }
 
     public static void UnityEngine_CanvasRenderer__Clear_Injected(IntPtr self) { }
 
-    public static void UnityEngine_CanvasRenderer__SetColor_Injected(IntPtr self, ref Color color) { }
+    public static void UnityEngine_CanvasRenderer__SetColor_Injected(IntPtr self, ref Color color) => World.Get<NCanvasRenderer>(self).Color = color;
 
-    public static void UnityEngine_CanvasRenderer__GetColor_Injected(IntPtr self, out Color ret) => ret = Color.white;
+    public static void UnityEngine_CanvasRenderer__GetColor_Injected(IntPtr self, out Color ret) => ret = World.Get<NCanvasRenderer>(self).Color;
 
     public static void UnityEngine_CanvasRenderer__set_materialCount_Injected(IntPtr self, int value) { }
 

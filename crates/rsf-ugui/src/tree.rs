@@ -1,11 +1,14 @@
 //! The hierarchy layout runs on: what GameObject, RectTransform and the component list hold for it.
 
+use crate::canvas_group::CanvasGroup;
 use crate::fitters::{AspectRatioFitter, ContentSizeFitter, LayoutElement};
+use crate::graphic::{ColorTween, Graphic};
 use crate::group::LayoutGroup;
 use crate::rust_layout::RustLayout;
 use crate::rust_layout_order::RustLayoutOrder;
 use crate::scroll_rect::{ScrollRect, ScrollTuning};
 use crate::scrollbar::Scrollbar;
+use crate::selectable::Selectable;
 use crate::slider::Slider;
 use crate::toggle::{Toggle, ToggleGroup};
 
@@ -69,6 +72,23 @@ pub enum Kind {
     Toggle(Toggle),
     ToggleGroup(ToggleGroup),
     ScrollRect(ScrollRect),
+    /// Nothing of a Canvas is read here; it holds its place in the component list.
+    Canvas,
+    CanvasGroup(CanvasGroup),
+    Graphic(Graphic),
+    /// Selectable itself or a Button.
+    Selectable(Selectable),
+}
+
+/// A coroutine parked on `yield return null`.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum Routine {
+    /// LayoutGroup.DelayedSetDirty(rectTransform)
+    DelayedSetDirty(NodeId),
+    /// TweenRunner`1.Start on a Graphic's colour tween
+    ColorTween(ColorTween),
+    /// Button.OnFinishSubmit
+    FinishSubmit { fade_time: f32, elapsed_time: f32 },
 }
 
 /// A control's `onValueChanged` invocation: the node it sits on and the argument.
@@ -77,6 +97,8 @@ pub enum ValueChanged {
     Float(NodeId, f32),
     Bool(NodeId, bool),
     Vec2(NodeId, Vec2),
+    /// Button.onClick
+    Click(NodeId),
 }
 
 /// `ICanvasElement` in the layout rebuild queue. A LayoutRebuilder is its layout root (rebuild.rs).
@@ -157,8 +179,11 @@ pub struct Ui {
     pub(crate) layout_rebuild_queue: Vec<CanvasElement>,
     pub(crate) performing_layout_update: bool,
     pub(crate) pending_start: Vec<CompId>,
-    /// LayoutGroup.DelayedSetDirty coroutines waiting on their `yield return null`: (owner, rectTransform).
-    pub(crate) coroutines: Vec<(CompId, NodeId)>,
+    /// Parked coroutines in the order started: (owner, id, state).
+    pub(crate) coroutines: Vec<(CompId, u64, Routine)>,
+    /// Ids StopCoroutine named since the running frame began to step.
+    pub(crate) stopped_routines: Vec<u64>,
+    pub(crate) routine_ids: u64,
     /// Exceptions PerformUpdate caught and logged.
     pub logged_exceptions: u32,
     /// Value-changed callbacks in the order raised; the caller drains it.

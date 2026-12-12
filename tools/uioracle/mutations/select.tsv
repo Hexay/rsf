@@ -1,0 +1,80 @@
+rsf-ugui	crates/rsf-ugui/src/graphic.rs	a[i] + (b[i] - a[i]) * t	a[i] * (1.0 - t) + b[i] * t
+rsf-ugui	crates/rsf-ugui/src/graphic.rs	a[i] == b[i] || (a[i].is_nan() && b[i].is_nan())	a[i] == b[i]
+rsf-ugui	crates/rsf-ugui/src/graphic.rs	a[i] == b[i] || (a[i].is_nan() && b[i].is_nan())	(a[i] - b[i]).abs() < 1e-5 || (a[i].is_nan() && b[i].is_nan())
+rsf-ugui	crates/rsf-ugui/src/graphic.rs	ColorTweenMode::Alpha => arg[..3].copy_from_slice(&tween.start_color[..3]),	ColorTweenMode::Alpha => {}
+rsf-ugui	crates/rsf-ugui/src/graphic.rs	ColorTweenMode::Rgb => arg[3] = tween.start_color[3],	ColorTweenMode::Rgb => {}
+rsf-ugui	crates/rsf-ugui/src/graphic.rs	if tween.elapsed_time < tween.duration {	if tween.elapsed_time <= tween.duration {
+rsf-ugui	crates/rsf-ugui/src/graphic.rs	if tween.elapsed_time < tween.duration {	if !(tween.elapsed_time >= tween.duration) {
+rsf-ugui	crates/rsf-ugui/src/graphic.rs	tween.elapsed_time += self.unscaled_delta_time;\n            let float_percentage	let float_percentage
+rsf-ugui	crates/rsf-ugui/src/graphic.rs	self.color_tween_value(c, tween, 1.0);\n        false	false
+rsf-ugui	crates/rsf-ugui/src/graphic.rs	if let Some(id) = self.graphic_mut(c).tween.take() {	if let Some(id) = self.graphic_mut(c).tween.take().filter(|_| false) {
+rsf-ugui	crates/rsf-ugui/src/graphic.rs	self.graphic_stop_tween(c);\n        if !self.active_in_hierarchy(c.node) {	if !self.active_in_hierarchy(c.node) {
+rsf-ugui	crates/rsf-ugui/src/graphic.rs	if !self.active_in_hierarchy(c.node) {\n            self.color_tween_value(c, &tween, 1.0);\n            return;\n        }
+rsf-ugui	crates/rsf-ugui/src/graphic.rs	self.color_tween_value(c, &tween, 1.0);\n            return;	return;
+rsf-ugui	crates/rsf-ugui/src/graphic.rs	if !(use_rgb || use_alpha) {	if !(use_rgb && use_alpha) {
+rsf-ugui	crates/rsf-ugui/src/graphic.rs	if color_equals(start_color, target_color) {\n            self.graphic_stop_tween(c);\n            return;\n        }
+rsf-ugui	crates/rsf-ugui/src/graphic.rs	self.graphic_stop_tween(c);\n            return;\n        }\n        let mode	return;\n        }\n        let mode
+rsf-ugui	crates/rsf-ugui/src/graphic.rs	(true, false) => ColorTweenMode::Rgb,	(true, false) => ColorTweenMode::All,
+rsf-ugui	crates/rsf-ugui/src/graphic.rs	_ => ColorTweenMode::Alpha,	_ => ColorTweenMode::All,
+rsf-ugui	crates/rsf-ugui/src/graphic.rs	[0.0, 0.0, 0.0, alpha], duration, true, false	[0.0, 0.0, 0.0, alpha], duration, true, true
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	self.groups_allow_interaction && self.interactable	self.interactable
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	self.groups_allow_interaction && self.interactable	self.groups_allow_interaction
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	} else if self.is_pointer_down {\n            SelectionState::Pressed\n        } else if self.has_selection {\n            SelectionState::Selected	} else if self.has_selection {\n            SelectionState::Selected\n        } else if self.is_pointer_down {\n            SelectionState::Pressed
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	} else if self.has_selection {\n            SelectionState::Selected\n        } else if self.is_pointer_inside {\n            SelectionState::Highlighted	} else if self.is_pointer_inside {\n            SelectionState::Highlighted\n        } else if self.has_selection {\n            SelectionState::Selected
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	if self.selectable(c).target_graphic.is_none() {	if false {
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	if component.enabled && !group.interactable {	if !group.interactable {
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	if group.ignore_parent_groups {	if component.enabled && group.ignore_parent_groups {
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	if group.ignore_parent_groups {\n                        return true;\n                    }
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	if component.enabled && !group.interactable {\n                        return false;\n                    }\n                    if group.ignore_parent_groups {\n                        return true;\n                    }	if group.ignore_parent_groups {\n                        return true;\n                    }\n                    if component.enabled && !group.interactable {\n                        return false;\n                    }
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	let mut parent = Some(c.node);	let mut parent = self.nodes[c.node].parent;
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	if flag != self.selectable(c).groups_allow_interaction {	if true {
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	self.selectable_mut(c).is_pointer_down = false;\n        let allows	let allows
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	self.selectable_mut(c).groups_allow_interaction = allows;
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	self.selectable_do_state_transition(c, state, true);	self.selectable_do_state_transition(c, state, false);
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	self.selectable_instant_clear_state(c);\n        self.selectable_mut(c).enable_called = false;	self.selectable_mut(c).enable_called = false;
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	s.is_pointer_inside = false;\n        s.is_pointer_down = false;\n        s.has_selection = false;	s.is_pointer_down = false;\n        s.has_selection = false;
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	s.is_pointer_down = false;\n        s.has_selection = false;	s.is_pointer_down = false;
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	s.is_pointer_inside = false;\n        s.is_pointer_down = false;	s.is_pointer_inside = false;
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	self.selectable_start_color_tween(c, [1.0; 4], true);	self.selectable_start_color_tween(c, [1.0; 4], false);
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	if s.transition == Transition::ColorTint {\n            self.selectable_start_color_tween(c, [1.0; 4], true);\n        }	self.selectable_start_color_tween(c, [1.0; 4], true);
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	if !self.active_in_hierarchy(c.node) {\n            return;\n        }\n        let s = self.selectable(c);\n        let color	let s = self.selectable(c);\n        let color
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	SelectionState::Highlighted => s.colors.highlighted_color,	SelectionState::Highlighted => s.colors.selected_color,
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	SelectionState::Selected => s.colors.selected_color,	SelectionState::Selected => s.colors.highlighted_color,
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	SelectionState::Pressed => s.colors.pressed_color,	SelectionState::Pressed => s.colors.normal_color,
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	SelectionState::Disabled => s.colors.disabled_color,	SelectionState::Disabled => s.colors.normal_color,
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	if s.transition == Transition::ColorTint {\n            let multiplier	if s.transition != Transition::None {\n            let multiplier
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	color.map(|v| v * multiplier), instant	color, instant
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	let duration = if instant { 0.0 } else { s.colors.fade_duration };	let duration = s.colors.fade_duration;
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	self.graphic_cross_fade_color(graphic, target_color, duration, true, true);	self.graphic_cross_fade_color(graphic, target_color, duration, true, false);
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	if self.is_active_and_enabled(c) && self.selectable(c).is_interactable() {\n            self.selectable_on_set_property(c);	if self.selectable(c).is_interactable() {\n            self.selectable_on_set_property(c);
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	if self.is_active_and_enabled(c) && self.selectable(c).is_interactable() {\n            self.selectable_on_set_property(c);	if self.is_active_and_enabled(c) {\n            self.selectable_on_set_property(c);
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	if left {\n            self.selectable_mut(c).is_pointer_down = true;	{\n            self.selectable_mut(c).is_pointer_down = true;
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	if left {\n            self.selectable_mut(c).is_pointer_down = false;	{\n            self.selectable_mut(c).is_pointer_down = false;
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	if self.selectable(c).interactable != value {	if true {
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	if self.selectable(c).transition != value {	if true {
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	if !self.selectable(c).colors.equals(&value) {	if true {
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	if !self.selectable(c).colors.equals(&value) {	if self.selectable(c).colors != value {
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	if self.selectable(c).target_graphic != value {	if true {
+rsf-ugui	crates/rsf-ugui/src/color_block.rs	num * num + num2 * num2 + num3 * num3 + num4 * num4 < 9.999_999_4e-11	num == 0.0 && num2 == 0.0 && num3 == 0.0 && num4 == 0.0
+rsf-ugui	crates/rsf-ugui/src/color_block.rs	&& self.color_multiplier == other.color_multiplier
+rsf-ugui	crates/rsf-ugui/src/color_block.rs	&& self.fade_duration == other.fade_duration
+rsf-ugui	crates/rsf-ugui/src/color_block.rs	&& color_eq(self.disabled_color, other.disabled_color)
+rsf-ugui	crates/rsf-ugui/src/color_block.rs	color_eq(self.normal_color, other.normal_color)\n            &&
+rsf-ugui	crates/rsf-ugui/src/color_block.rs	disabled_color: c32(200, 200, 200, 128),	disabled_color: c32(200, 200, 200, 127),
+rsf-ugui	crates/rsf-ugui/src/color_block.rs	highlighted_color: c32(245, 245, 245, 255),	highlighted_color: c32(244, 245, 245, 255),
+rsf-ugui	crates/rsf-ugui/src/color_block.rs	fade_duration: 0.1,	fade_duration: 0.2,
+rsf-ugui	crates/rsf-ugui/src/button.rs	if self.is_active_and_enabled(c) && self.selectable(c).is_interactable() {\n            self.events.push	if self.selectable(c).is_interactable() {\n            self.events.push
+rsf-ugui	crates/rsf-ugui/src/button.rs	if self.is_active_and_enabled(c) && self.selectable(c).is_interactable() {\n            self.events.push	if self.is_active_and_enabled(c) {\n            self.events.push
+rsf-ugui	crates/rsf-ugui/src/button.rs	if left {\n            self.button_press(c);	{\n            self.button_press(c);
+rsf-ugui	crates/rsf-ugui/src/button.rs	self.selectable_do_state_transition(c, SelectionState::Pressed, false);	self.selectable_do_state_transition(c, SelectionState::Pressed, true);
+rsf-ugui	crates/rsf-ugui/src/button.rs	self.selectable_do_state_transition(c, SelectionState::Pressed, false);
+rsf-ugui	crates/rsf-ugui/src/button.rs	if *elapsed_time < *fade_time {	if *elapsed_time <= *fade_time {
+rsf-ugui	crates/rsf-ugui/src/button.rs	*elapsed_time += self.unscaled_delta_time;\n            return true;	return true;
+rsf-ugui	crates/rsf-ugui/src/button.rs	self.selectable_on_set_property(c);\n        false	false
+rsf-ugui	crates/rsf-ugui/src/canvas_group.rs	.filter(|&&child| self.nodes[child].active_self)
+rsf-ugui	crates/rsf-ugui/src/native.rs	if self.stopped_routines.contains(&id) {\n                continue;\n            }
+rsf-ugui	crates/rsf-ugui/src/native.rs	self.coroutines.retain(|&(_, parked, _)| parked != id);
+rsf-ugui	crates/rsf-ugui/src/native.rs	if let Kind::CanvasGroup(_) = self.comp(c).kind {\n            return self.canvas_group_changed(c.node);\n        }
+rsf-ugui	crates/rsf-ugui/src/messages.rs	(TransformParentChanged, Kind::Selectable(_)) => self.selectable_on_canvas_group_changed(c),\n
+# Equivalent, not listed: either clamp01 alone (TweenRunner clamps the percentage Color.Lerp clamps again).
+# Not reachable in the native model, not listed: OnEnable / OnDisable without the m_EnableCalled guard (the model never sends either twice in a row), the CanvasGroup broadcast without its awake test (every component of an active live object is awake).

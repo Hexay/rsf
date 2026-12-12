@@ -1,0 +1,136 @@
+//! Graphic's colour cross-fade: the canvas renderer's colour and the TweenRunner coroutine that drives it.
+//! TODO: the dirty / rebuild flow (SetVerticesDirty, the graphic rebuild queue, GraphicRegistry) lands with the `mesh` kind.
+
+use rsf_unity::mathf;
+
+use crate::tree::{CompId, Kind, Ui};
+
+/// `Color`, indexed r, g, b, a.
+pub type Color = [f32; 4];
+
+/// `ColorTween.ColorTweenMode`
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum ColorTweenMode {
+    All,
+    Rgb,
+    Alpha,
+}
+
+/// `ColorTween` plus the `elapsedTime` local of the TweenRunner coroutine running it.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct ColorTween {
+    start_color: Color,
+    target_color: Color,
+    mode: ColorTweenMode,
+    duration: f32,
+    elapsed_time: f32,
+}
+
+#[derive(Clone, Debug)]
+pub struct Graphic {
+    /// `CanvasRenderer.GetColor()`: native state, white on a new renderer.
+    pub renderer_color: Color,
+    /// `m_ColorTweenRunner.m_Tween`; it outlives the coroutine it names.
+    pub(crate) tween: Option<u64>,
+}
+
+impl Default for Graphic {
+    fn default() -> Self {
+        Self { renderer_color: [1.0; 4], tween: None }
+    }
+}
+
+/// port: Color.Lerp
+fn color_lerp(a: Color, b: Color, t: f32) -> Color {
+    let t = mathf::clamp01(t);
+    [0, 1, 2, 3].map(|i| a[i] + (b[i] - a[i]) * t)
+}
+
+/// port: Color.Equals — `Single.Equals`: a NaN equals a NaN.
+fn color_equals(a: Color, b: Color) -> bool {
+    (0..4).all(|i| a[i] == b[i] || (a[i].is_nan() && b[i].is_nan()))
+}
+
+impl Ui {
+    pub fn graphic(&self, c: CompId) -> &Graphic {
+        match &self.comp(c).kind {
+            Kind::Graphic(g) => g,
+            _ => panic!("not a Graphic"),
+        }
+    }
+
+    fn graphic_mut(&mut self, c: CompId) -> &mut Graphic {
+        match &mut self.comp_mut(c).kind {
+            Kind::Graphic(g) => g,
+            _ => panic!("not a Graphic"),
+        }
+    }
+
+    /// port: ColorTween.TweenValue
+    fn color_tween_value(&mut self, c: CompId, tween: &ColorTween, float_percentage: f32) {
+        let mut arg = color_lerp(tween.start_color, tween.target_color, float_percentage);
+        match tween.mode {
+            ColorTweenMode::Alpha => arg[..3].copy_from_slice(&tween.start_color[..3]),
+            ColorTweenMode::Rgb => arg[3] = tween.start_color[3],
+            ColorTweenMode::All => {}
+        }
+        self.graphic_mut(c).renderer_color = arg;
+    }
+
+    /// port: TweenRunner`1.Start — one MoveNext; false once the tween has run out.
+    pub(crate) fn color_tween_step(&mut self, c: CompId, tween: &mut ColorTween) -> bool {
+        if tween.elapsed_time < tween.duration {
+            tween.elapsed_time += self.unscaled_delta_time;
+            let float_percentage = mathf::clamp01(tween.elapsed_time / tween.duration);
+            self.color_tween_value(c, tween, float_percentage);
+            return true;
+        }
+        self.color_tween_value(c, tween, 1.0);
+        false
+    }
+
+    /// port: TweenRunner`1.StopTween
+    fn graphic_stop_tween(&mut self, c: CompId) {
+        if let Some(id) = self.graphic_mut(c).tween.take() {
+            self.stop_coroutine(id);
+        }
+    }
+
+    /// port: TweenRunner`1.StartTween
+    fn graphic_start_tween(&mut self, c: CompId, mut tween: ColorTween) {
+        self.graphic_stop_tween(c);
+        if !self.active_in_hierarchy(c.node) {
+            self.color_tween_value(c, &tween, 1.0);
+            return;
+        }
+        let id = self.next_routine_id();
+        self.graphic_mut(c).tween = Some(id);
+        if self.color_tween_step(c, &mut tween) {
+            self.coroutines.push((c, id, crate::tree::Routine::ColorTween(tween)));
+        }
+    }
+
+    /// port: Graphic.CrossFadeColor — always `ignoreTimeScale`.
+    pub fn graphic_cross_fade_color(&mut self, c: CompId, target_color: Color, duration: f32, use_alpha: bool, use_rgb: bool) {
+        if !(use_rgb || use_alpha) {
+            return;
+        }
+        let start_color = self.graphic(c).renderer_color;
+        if color_equals(start_color, target_color) {
+            self.graphic_stop_tween(c);
+            return;
+        }
+        let mode = match (use_rgb, use_alpha) {
+            (true, true) => ColorTweenMode::All,
+            (true, false) => ColorTweenMode::Rgb,
+            _ => ColorTweenMode::Alpha,
+        };
+        self.graphic_start_tween(c, ColorTween { start_color, target_color, mode, duration, elapsed_time: 0.0 });
+    }
+
+    /// port: Graphic.CrossFadeAlpha
+    /// port: Graphic.CreateColorFromAlpha
+    pub fn graphic_cross_fade_alpha(&mut self, c: CompId, alpha: f32, duration: f32) {
+        self.graphic_cross_fade_color(c, [0.0, 0.0, 0.0, alpha], duration, true, false);
+    }
+}

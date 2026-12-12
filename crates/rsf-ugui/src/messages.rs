@@ -13,8 +13,10 @@ pub(crate) enum HierarchyMessage {
 
 impl Ui {
     pub(crate) fn awake(&mut self, c: CompId) {
-        if let Kind::RustLayout(_) = self.comp(c).kind {
-            self.rust_layout_awake(c);
+        match self.comp(c).kind {
+            Kind::RustLayout(_) => self.rust_layout_awake(c),
+            Kind::Selectable(_) => self.selectable_awake(c),
+            _ => {}
         }
     }
 
@@ -32,6 +34,8 @@ impl Ui {
             Kind::Toggle(_) => self.toggle_on_enable(c),
             Kind::ToggleGroup(_) => self.ensure_valid_state(c),
             Kind::ScrollRect(_) => self.scroll_on_enable(c),
+            Kind::Selectable(_) => self.selectable_on_enable(c),
+            Kind::Canvas | Kind::CanvasGroup(_) | Kind::Graphic(_) => {}
         }
     }
 
@@ -44,7 +48,8 @@ impl Ui {
             Kind::ContentSizeFitter(_) | Kind::AspectRatioFitter(_) => self.mark_layout_for_rebuild(c.node),
             Kind::Toggle(_) => self.toggle_on_disable(c),
             Kind::ScrollRect(_) => self.scroll_on_disable(c),
-            Kind::RustLayout(_) | Kind::RustLayoutOrder(_) | Kind::Slider(_) | Kind::Scrollbar(_) | Kind::ToggleGroup(_) => {}
+            Kind::Selectable(_) => self.selectable_on_disable(c),
+            Kind::RustLayout(_) | Kind::RustLayoutOrder(_) | Kind::Slider(_) | Kind::Scrollbar(_) | Kind::ToggleGroup(_) | Kind::Canvas | Kind::CanvasGroup(_) | Kind::Graphic(_) => {}
         }
     }
 
@@ -68,7 +73,7 @@ impl Ui {
             Kind::Slider(_) => self.slider_on_rect_transform_dimensions_change(c),
             Kind::Scrollbar(_) => self.scrollbar_on_rect_transform_dimensions_change(c),
             Kind::ScrollRect(_) => self.scroll_set_dirty(c),
-            Kind::LayoutElement(_) | Kind::RustLayoutOrder(_) | Kind::Toggle(_) | Kind::ToggleGroup(_) => {}
+            Kind::LayoutElement(_) | Kind::RustLayoutOrder(_) | Kind::Toggle(_) | Kind::ToggleGroup(_) | Kind::Canvas | Kind::CanvasGroup(_) | Kind::Graphic(_) | Kind::Selectable(_) => {}
         }
     }
 
@@ -94,6 +99,7 @@ impl Ui {
             (BeforeTransformParentChanged | TransformParentChanged, Kind::LayoutElement(_)) => self.element_set_dirty(c),
             (TransformParentChanged, Kind::RustLayout(_)) => self.rust_layout_awake(c),
             (TransformParentChanged, Kind::AspectRatioFitter(_)) => self.aspect_note_parent_and_update_rect(c),
+            (TransformParentChanged, Kind::Selectable(_)) => self.selectable_on_canvas_group_changed(c),
             (TransformChildrenChanged, Kind::Group(_)) => self.group_set_dirty(c),
             (TransformChildrenChanged, Kind::RustLayout(_)) => self.rust_layout_set_dirty(c),
             _ => {}

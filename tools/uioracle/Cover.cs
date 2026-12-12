@@ -43,6 +43,7 @@ internal static class Cover
             "RustLayoutOrder.ApplyOrder" => ("Rust.UI", t => t.Name is "RustLayout" or "RustLayoutOrder"),
             "Slider.Set" => ("UnityEngine.UI", t => t.Name is "Slider" or "Scrollbar" or "Toggle" or "ToggleGroup"),
             "ScrollRect.LateUpdate" => ("UnityEngine.UI", t => t.Name == "ScrollRect"),
+            "Selectable.DoStateTransition" => ("UnityEngine.UI", t => t.Name is "Selectable" or "Button"),
             _ => throw new ArgumentException("no cover rule for fn " + fn),
         };
         var resolver = new DefaultAssemblyResolver();
@@ -74,6 +75,8 @@ internal static class Cover
     {
         for (var t = f.FieldType.Resolve(); t is not null; t = t.BaseType?.Resolve())
             if (t.Name == "UnityEventBase") return true;
+        // Navigation, sprite swap and animation triggers: not this family's.
+        if (fn == "Selectable.DoStateTransition") return f.Name is "m_Navigation" or "m_SpriteState" or "m_AnimationTriggers";
         if (fn != "Slider.Set") return false;
         return (f.DeclaringType.Name == "Selectable" && f.Name != "m_Interactable") || f.Name == "graphic";
     }
@@ -113,6 +116,7 @@ internal static class Cover
         if (type is not { IsValueType: true, IsEnum: false })
         {
             if (f.FieldType.FullName is "UnityEngine.Vector2") return new[] { "x", "y" }.Select(a => (path + "." + a, f));
+            if (f.FieldType.FullName is "UnityEngine.Color") return new[] { "r", "g", "b", "a" }.Select(a => (path + "." + a, f));
             if (f.FieldType.FullName is "UnityEngine.RectOffset") return new[] { "left", "right", "top", "bottom" }.Select(a => (path + "." + a, f));
             return [(path, f)];
         }

@@ -100,7 +100,7 @@ impl Ui {
             },
             // LayoutElement's inputs and AspectRatioFitter's SetLayout* are empty.
             Kind::LayoutElement(_) | Kind::AspectRatioFitter(_) => return Ok(()),
-            Kind::RustLayoutOrder(_) | Kind::Slider(_) | Kind::Scrollbar(_) | Kind::Toggle(_) | Kind::ToggleGroup(_) => panic!("component {c:?} takes no part in layout"),
+            Kind::RustLayoutOrder(_) | Kind::Slider(_) | Kind::Scrollbar(_) | Kind::Toggle(_) | Kind::ToggleGroup(_) | Kind::Canvas | Kind::CanvasGroup(_) | Kind::Graphic(_) | Kind::Selectable(_) => panic!("component {c:?} takes no part in layout"),
             Kind::ScrollRect(_) => {
                 return match action {
                     Action::SetLayoutHorizontal => self.scroll_set_layout_horizontal(c),

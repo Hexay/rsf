@@ -135,6 +135,7 @@ pub fn events(ui: &mut Ui) -> String {
             ValueChanged::Float(node, v) => format!("{node}={}", hex(v)),
             ValueChanged::Bool(node, v) => format!("{node}={}", u8::from(v)),
             ValueChanged::Vec2(node, v) => format!("{node}={}{}", hex(v[0]), hex(v[1])),
+            ValueChanged::Click(node) => node.to_string(),
         })
         .collect();
     events.join(",")

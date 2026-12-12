@@ -75,7 +75,6 @@ public static class World
     static readonly Dictionary<IntPtr, NObj> Objects = new();
     static readonly Dictionary<(Type, string), MethodInfo> Messages = new();
     static readonly List<NComponent> PendingStart = new();
-    static readonly List<(NComponent Owner, IEnumerator Routine)> Coroutines = new();
     static int _nextId = 1;
 
     /// Debug.Log* and swallowed exceptions since the last Reset.
@@ -124,7 +123,7 @@ public static class World
         Created.Clear();
         UnscaledDeltaTime = 0f;
         PendingStart.Clear();
-        Coroutines.Clear();
+        Routines.Clear();
         Canvas.ForceUpdateCanvases();
         Log.Clear();
     }
@@ -174,7 +173,7 @@ public static class World
     internal static void Deactivate(NGameObject g)
     {
         foreach (var c in g.Components.ToArray()) Disable(c);
-        Coroutines.RemoveAll(r => r.Owner.Go == g);
+        Routines.DropOwnedBy(g);
         foreach (var c in g.Transform.Children.ToArray())
             if (c.Go.ActiveSelf) Deactivate(c.Go);
     }
@@ -199,23 +198,28 @@ public static class World
         if (c.Enabled == value) return;
         c.Enabled = value;
         if (!c.Go.Live || !c.Go.ActiveInHierarchy) return;
+        if (c is NCanvasGroup)
+        {
+            CanvasGroupChanged(c.Go);
+            return;
+        }
         if (value) Enable(c);
         else Disable(c);
     }
 
-    internal static Coroutine StartCoroutine(NComponent owner, IEnumerator routine)
+    /// A CanvasGroup changed: its object and every active object under it, pre-order; each awake component hears OnCanvasGroupChanged.
+    internal static void CanvasGroupChanged(NGameObject g)
     {
-        if (Step(routine)) Coroutines.Add((owner, routine));
-        var handle = (Coroutine)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(Coroutine));
-        GC.SuppressFinalize(handle);
-        return handle;
-    }
+        if (!g.Live || !g.ActiveInHierarchy) return;
+        Broadcast(g);
 
-    static bool Step(IEnumerator routine)
-    {
-        if (!routine.MoveNext()) return false;
-        if (routine.Current is not null) throw new NotSupportedException("coroutine yields " + routine.Current.GetType().Name + ": only `yield return null` is modelled");
-        return true;
+        static void Broadcast(NGameObject g)
+        {
+            foreach (var c in g.Components.ToArray())
+                if (c.Awake) Send(c, "OnCanvasGroupChanged");
+            foreach (var c in g.Transform.Children.ToArray())
+                if (c.Go.ActiveSelf) Broadcast(c.Go);
+        }
     }
 
     /// One player-loop frame, as far as the UI sees it: Start, coroutines waiting on `yield return null`, LateUpdate, the canvas update.
@@ -229,19 +233,7 @@ public static class World
             c.Started = true;
             Send(c, "Start");
         }
-        var routines = Coroutines.ToArray();
-        Coroutines.Clear();
-        foreach (var r in routines)
-        {
-            try
-            {
-                if (Step(r.Routine)) Coroutines.Add(r);
-            }
-            catch (Exception e) when (e is not NotSupportedException)
-            {
-                Log.Add("coroutine: " + e.GetType().Name);
-            }
-        }
+        Routines.StepAll();
         var late = new List<NComponent>();
         foreach (var g in Created.Where(g => g.Transform.Parent is null)) Collect(g, late);
         foreach (var c in late)

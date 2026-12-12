@@ -51,7 +51,7 @@ public static unsafe partial class Icalls
         var g = World.Get<NGameObject>(self);
         if (typeof(Transform).IsAssignableFrom(componentType)) return World.HandleOf(g.Transform);
         var managed = (Component)Activator.CreateInstance(componentType, nonPublic: true);
-        var c = World.Register(managed is Canvas ? new NCanvas() : new NComponent(), managed);
+        var c = World.Register(managed switch { Canvas => new NCanvas(), CanvasGroup => new NCanvasGroup(), CanvasRenderer => new NCanvasRenderer(), _ => new NComponent() }, managed);
         c.Go = g;
         g.Components.Add(c);
         if (g.Live && g.ActiveInHierarchy) World.Enable(c);
@@ -123,5 +123,5 @@ public static unsafe partial class Icalls
     public static bool UnityEngine_MonoBehaviour__IsObjectMonoBehaviour_Injected(IntPtr obj) => World.Get<NObj>(obj).Managed is MonoBehaviour;
 
     public static Coroutine UnityEngine_MonoBehaviour__StartCoroutineManaged2_Injected(IntPtr self, IEnumerator enumerator) =>
-        World.StartCoroutine(World.Get<NComponent>(self), enumerator);
+        Routines.Start(World.Get<NComponent>(self), enumerator);
 }

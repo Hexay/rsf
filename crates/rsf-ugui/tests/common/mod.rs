@@ -4,6 +4,7 @@ pub mod calls;
 pub mod controls;
 pub mod scaler;
 pub mod scroll;
+pub mod select;
 
 use rsf_ugui::*;
 use serde_json::Value;
@@ -139,6 +140,7 @@ fn component(c: &Value) -> Component {
             Kind::RustLayoutOrder(o)
         }
         "ScrollRect" => scroll::kind(c),
+        "Canvas" | "CanvasGroup" | "Image" | "Selectable" | "Button" => select::kind(c, t),
         _ => controls::kind(c, t),
     };
     let mut component = Component::new(kind);

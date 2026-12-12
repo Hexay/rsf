@@ -44,15 +44,28 @@ before it is called parity.
   `GetComponentInParent` (self first, inactive objects skipped, disabled components returned),
   `isActiveAndEnabled` = enabled && activeInHierarchy.
 - RectTransform rect: size = sizeDelta + parentSize × (anchorMax − anchorMin), origin = −pivot × size.
-  Position, rotation and world corners are not modelled.
+- Position (`native/Space.cs`, `rsf-ugui/src/space.rs`): localPosition = anchoredPosition + the anchor
+  reference point (parent rect origin + parent size × (anchorMin + (anchorMax − anchorMin) × pivot));
+  world matrices are translation + scale only (world position = parent position + parent scale ×
+  local). No rotation; z is stored and never used.
 - A setter that changes the rect (compared as bits) sends, synchronously: `OnRectTransformDimensionsChange`
   to the object's awake components (disabled ones too) when it is active, then
   `OnChildRectTransformDimensionsChange` to the parent's if `sendChildDimensionsChange`, then recurses
   into the children. Unity defers some of these to the end of the frame.
 - Activation: per object, parents first; per component Awake, then OnEnable if enabled. `Start` before
   the first frame's canvas update. `SetActive` / `enabled` send OnEnable / OnDisable at once, pre-order.
-- Frame = Start, coroutines waiting on `yield return null` (nothing else is supported), then
-  `Canvas.ForceUpdateCanvases()`. Deactivating an object drops its coroutines. `Update` is not called.
+- Frame = Start, coroutines waiting on `yield return null` (nothing else is supported; stepped in the
+  order started, `StartCoroutine` runs to the first yield at once, `StopCoroutine` also reaches a
+  routine the frame has not stepped yet), `LateUpdate` (pre-order over the roots in creation order,
+  components in order, only enabled-and-started ones), then `Canvas.ForceUpdateCanvases()`.
+  Deactivating an object drops its coroutines; disabling a component does not. `Update` is not called.
+- `Time.unscaledDeltaTime` is a scenario input (`dt`); `Application.isPlaying` is true.
+- CanvasGroup: `interactable` / `ignoreParentGroups` / `alpha` / `blocksRaycasts` are plain stores. A
+  write that changes one, or `enabled` flipped, on a live active object sends `OnCanvasGroupChanged`
+  to every awake component of that object and of each active object under it, pre-order.
+- CanvasRenderer: `GetColor` / `SetColor` are a store (white at first, kept across `Clear`); cull is
+  false; mesh, material and texture setters are dropped. `Texture2D.whiteTexture` is a fresh 4×4,
+  the default canvas material null, `pixelPerfect` / `overrideSorting` false, `subMeshCount` 1.
 - Canvas: `isRootCanvas` = no Canvas on an ancestor; `renderingDisplaySize`, `Screen.dpi` are scenario
   inputs; `scaleFactor` / `referencePixelsPerUnit` are plain stores. `RectOffset` = four ints.
 - A logged message or exception drops the scenario (Unity would log and go on).
@@ -61,8 +74,8 @@ before it is called parity.
 - `SetParent(p, false)` (a cycle is refused): `OnBeforeTransformParentChanged` down the subtree, relink
   as last child, activation or deactivation if activeInHierarchy changed, `OnTransformParentChanged`
   down the subtree, `OnTransformChildrenChanged` to the old then the new parent, then the rect update.
-- Not modelled: `worldPositionStays`, position / scale / world matrices, `Update` / `LateUpdate`,
-  `Time`, `Display.displays`, destroying one object, CanvasRenderer / Mesh / Material / Sprite.
+- Not modelled: `worldPositionStays`, rotation, `Update`, scaled time, `Display.displays`, destroying
+  one object, EventSystem (`current` is null), Sprite, Animator, what a CanvasRenderer draws.
 
 ## Oracle kinds
 A kind = a generator, a runner hook and a snapshot encoder; the field-by-name loader, float encoding
@@ -77,14 +90,16 @@ and watchdog are shared. The scenario's `fn` selects it.
 | `RustLayoutOrder.ApplyOrder` | as above, RustLayoutOrder beside a RustLayout (`Order` = node indices, -1 = empty slot) | as above | as above |
 | `Slider.Set` | Slider / Scrollbar / Toggle / ToggleGroup among the uGUI components | as above + `ops` `[node, component, member, arg]`: a property write or a call | the node records, one state per control (Slider: m_Value, value, normalizedValue; Scrollbar: m_Value, value, size, steps; Toggle: isOn; ToggleGroup: AnyTogglesOn, registered count), then the `onValueChanged` calls since the last pass, in order |
 | `ScrollRect.InternalCalculateOffset` | static methods called directly: `pre.calls` `{m, a, i}` (`offset`, `adjust`, `bounds`, `rubber`, `damp`) | none | per call: the result and every ref argument written |
+| `ScrollRect.LateUpdate` | one ScrollRect among scrollbars and layout components; `pre.statics` = its static tuning fields | the control step + `dt` (`pre.dt` for the first frame); op `OnScroll` takes a scroll delta | the node records, one state per ScrollRect (velocity, content / view bounds, previous position, slider extents, 5 flags) and Scrollbar, every node's activeSelf, the `onValueChanged` calls |
+| `Selectable.DoStateTransition` | Selectable / Button tinting an Image under a Canvas and CanvasGroups (a component's `set` = property writes at build) | as above; `dt` is set before the step's changes (a coroutine an op starts reads it); ops: pointer / select / submit handlers, property writes, `CrossFadeColor` / `CrossFadeAlpha` | the node records, per Graphic the canvas renderer's colour, per Selectable isPointerInside / isPointerDown / hasSelection / m_GroupsAllowInteraction / IsInteractable / currentSelectionState, the Button clicks |
 
 Generator kinds: `flex`, `ugui`, `grid` (constrained grids), `hier` (sibling / parent steps), `rustui`,
-`rustpad` (padding + fractional sizes), `order`, `scaler`, `control`, `call`; `src` = `gen-<kind>:<seed>:<i>`
+`rustpad` (padding + fractional sizes), `order`, `scaler`, `control`, `call`, `scroll`, `select`; `src` = `gen-<kind>:<seed>:<i>`
 (`gen:` for the first four built).
 
 Planned kinds (none built): `mesh` (`OnPopulateMesh(VertexHelper)` / `ModifyMesh` called directly, the
-helper's streams read back; needs a Sprite stand-in), `text` (TMP), `writes` (property-write trace for
-style and control logic; needs CanvasRenderer colour and `Time`), `events` (scripted pointer events).
+helper's streams read back; needs a Sprite stand-in), `writes` (property-write trace for style and
+control logic), `events` (scripted pointer events through an EventSystem: drags, navigation, selection).
 
 ## Vectors
 `data/vectors/ui/<family>/<fn>.jsonl`, one JSON object per line: `fn`, `src`,
@@ -97,7 +112,8 @@ integral value as a number, else `"0x<bits>"`. Numbers and names only.
 
 Tests: `cargo test -p rsf-flexbox --test vectors`, `cargo test -p rsf-ugui --test vectors` (0 differ
 required; `RSF_UI_VECTORS` / `RSF_UI_RUST_VECTORS` / `RSF_UI_ORDER_VECTORS` / `RSF_UI_SCALER_VECTORS` /
-`RSF_UI_CONTROL_VECTORS` / `RSF_UI_CALL_VECTORS=<file>` replay another file,
+`RSF_UI_CONTROL_VECTORS` / `RSF_UI_CALL_VECTORS` / `RSF_UI_SCROLL_VECTORS` / `RSF_UI_SELECT_VECTORS=<file>`
+replay another file,
 `RSF_VECTORS=<src>` one scenario). Tracked files are the ratchets; soak sets are regenerated into
 `out/uioracle/` (`gen --seed 7 --count 5000`). A ratchet may grow, never lose a `src`. Per new game
 build: rerun `run` on the stored scenarios (`pre` is build-independent), diff `post`, re-port what moved.
@@ -120,7 +136,19 @@ build: rerun `run` on the stored scenarios (`pre` is build-independent), diff `p
 - **Server build variant**: the oracle runs the dedicated server's DLLs (`#if SERVER` exists: Flexbox's
   `IsServerEnvironment()` is true, so its queue is dead code there); the target is the client's IL2CPP
   build of the same source. One real-client capture per family is still owed.
-- **Vanilla non-termination**: § Flexbox guard.
+- **Vanilla non-termination**: § Flexbox guard. A ScrollRect whose content is its own ancestor recurses
+  without end in expand mode (`SetLayoutHorizontal` → `ForceRebuildLayoutImmediate(content)`); the
+  generator never names the root as content.
+- **UnityEngine.UI.dll is Facepunch's build**: ScrollRect carries static tuning (`GlobalSensitivity`,
+  `ScrollSpeed`, `ScrollDecay`, `ScrollMaxVelocity`; `m_ScrollSensitivity` is read by nothing) and a
+  wheel-velocity decay path stock uGUI lacks. Read the decompile, not Unity's source.
+- **ScrollRect**: a null content throws in `SetNormalizedPosition` and in expand-mode layout (the
+  oracle drops those scenarios); `UpdateBounds`' Clamped branch only writes locals; `Scrollbar`
+  dragging and `OnDrag` are not ported (`events` kind).
+- **`Color ==`** is approximate (squared distance < 9.9999994e-11), **`Color.Equals`** exact with NaN
+  equal to NaN: `CrossFadeColor` uses the second, `ColorBlock.Equals` the first.
+- **`TweenRunner.m_Tween`** outlives its coroutine; a tween started on an inactive object jumps to its
+  end value; `Selectable.OnEnable` / `OnDisable` are guarded by `m_EnableCalled`, not by Unity.
 
 ## Flexbox guard
 `FlexElement.LayoutMainAxis`'s grow/shrink loop never exits when a child with localScale > 1 sits
@@ -135,7 +163,8 @@ holds layouts vanilla finishes after 13,133,445 passes. Tests use cap 2^26.
 - Mutations: `py -3 tools/uioracle/mutate.py tools/uioracle/mutations/<list>.tsv [--test <filter>]
   [--show] [ENV=value…]` applies each line (crate, file, old, new; old must occur once) alone and
   counts it killed when the vector tests fail; `--show` prints the scenarios that kill. Every listed
-  mutation is killed by the tracked vectors (`grid`, `rust_layout`, `hierarchy`, `controls`, `calls`);
+  mutation is killed by the tracked vectors (`grid`, `rust_layout`, `hierarchy`, `controls`, `calls`,
+  `scroll`, `select`); in a line `\n` is a line break and a missing new text deletes;
   a mutation proven equivalent is a `#` line with the reason. A survivor is closed with generator
   weight first, then with the soak scenarios `--show` names, appended to the ratchet.
 - Older, untracked runs (ratchet / soak kills): Flexbox 8 → 5 / 6; uGUI + scaler 15 → 10 / 11;
@@ -150,18 +179,23 @@ Vector counts: the tests print them.
 |---|---|---|---|
 | Facepunch.Flexbox | 181 | 35 | 19.3% |
 | Rust.UI | 611 | 17 | 2.8% |
-| UnityEngine.UI | 1906 | 138 | 7.2% |
+| UnityEngine.UI | 1906 | 214 | 11.2% |
 | Unity.TextMeshPro | 1693 | 0 | 0.0% |
-| UnityEngine.CoreModule | 11531 | 19 | 0.2% |
+| UnityEngine.CoreModule | 11531 | 30 | 0.3% |
 
 Ported: Flexbox FlexElementBase / FlexElement / FlexColumnsElement / FlexAspectRatio / FlexText's
 IFlexNode half / FlexLayoutManager's queue (unjudged: dead in the server DLL); uGUI LayoutUtility,
 LayoutRebuilder, the layout queue of CanvasUpdateRegistry, LayoutGroup, Horizontal / Vertical /
 GridLayoutGroup, LayoutElement, ContentSizeFitter, AspectRatioFitter, CanvasScaler, Slider, Scrollbar,
-Toggle, ToggleGroup (value, visuals' anchors, event order; no pointer input, no graphic), ScrollRect's
-statics (`InternalCalculateOffset`, `AdjustBounds`, `InternalGetBounds`, `RubberDelta`); Rust.UI
-RustLayout, RustLayoutOrder and RectTransformEx.SetSize / SetWidth / SetHeight; CoreModule's managed
-RectTransform helpers, Bounds, `Mathf.SmoothDamp`.
+Toggle, ToggleGroup (value, visuals' anchors, event order; no pointer input, no graphic, none of
+Selectable's state), ScrollRect (statics; bounds, LateUpdate, wheel, normalized position, scrollbar
+coupling / visibility / viewport expand, its layout and canvas-element sides; no drag), Selectable
+(pointer / select handlers, CanvasGroup interactability, ColorTint through `Graphic.CrossFadeColor`;
+no navigation, no EventSystem, SpriteSwap / Animation change nothing), Button (click, submit and its
+coroutine), ColorBlock, ColorTween and TweenRunner's coroutine; Rust.UI RustLayout, RustLayoutOrder
+and RectTransformEx.SetSize / SetWidth / SetHeight; CoreModule's managed RectTransform helpers
+(corners, local / world matrices included), Bounds, Vector / Color equality and `Color.Lerp`,
+`Mathf.SmoothDamp`.
 Ported without a vector: `CanvasScaler.set_referenceResolution` (scenarios set the field), the
 `targetDisplay > 0` branch, AspectRatioFitter on a root canvas object.
 
@@ -186,11 +220,16 @@ judgeable with static atlases. Size (decompiled lines): `GenerateTextMesh` ≈ 1
   FlexText subclass TextMeshProUGUI, so every text-bearing Rust.UI control waits on preferred size.
 
 ## Next
-1. ScrollRect's instance half: positions and translation-only world matrices in the native model,
-   `LateUpdate` with `Time.unscaledDeltaTime` as a step input, ScrollRect as a canvas element in the
-   layout queue; then LayoutGroup under ScrollRect.
-2. Graphic foundation (CanvasRenderer colour / material / mesh stores, `Time`, coroutine steps with
-   dt): Selectable's transition state machine and ColorTween, then the `writes` kind and RustButton /
-   RustToggle / RustText style state, FlexTransition / FlexGraphicTransform.
-3. `mesh` kind: Image simple / sliced / tiled / filled, RawImage, RectMask2D rect math, Outline / Shadow.
+1. `writes` kind (ordered property writes on graphics: colour, sprite, enabled, text) and Rust.UI's
+   style controls: RustControl, RustButton, RustToggle, RustText / RustIcon / RustImage styles,
+   RustSlider / RustInput where pure; FlexTransition / FlexGraphicTransform (FloatTween rides the
+   coroutine model the colour tween uses). Selectable's state on Slider / Scrollbar / Toggle comes with it.
+2. `mesh` kind and the rest of Graphic: SetVerticesDirty / SetMaterialDirty, the graphic rebuild queue
+   of CanvasUpdateRegistry, GraphicRegistry, Graphic as a layout dirtier (it marks its rect for rebuild
+   on enable / disable / resize: unported, the `select` generator keeps graphics out of layout groups);
+   VertexHelper streams for Image simple / sliced / tiled / filled, RawImage, RectMask2D rect math,
+   Outline / Shadow / PositionAsUV1; sprite metrics as inputs. The oracle side already reaches
+   `VertexHelper.FillMesh` for an Image without a sprite.
+3. `events` kind: EventSystem selection, navigation (`FindSelectable`), ScrollRect / Scrollbar drags;
+   two ScrollRects on one scrollbar (the two `scroll` mutations parked as unobservable need it).
 4. TMP, in the order above.

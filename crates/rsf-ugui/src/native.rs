@@ -2,7 +2,7 @@
 //! activation messages and one frame of the player loop. A MODEL, mirrored from tools/uioracle/native
 //! (`RectModel`, `World`); no DLL judges it. Rules and open questions: docs/client/UI-PORT.md § Native model.
 
-use crate::tree::{CompId, Kind, NodeId, Rect, Ui, Vec2};
+use crate::tree::{CompId, Kind, NodeId, Rect, Routine, Ui, Vec2};
 
 impl Ui {
     pub(crate) fn compute_rect(&self, id: NodeId) -> Rect {
@@ -115,7 +115,7 @@ impl Ui {
         for index in 0..self.nodes[id].components.len() {
             self.disable(CompId { node: id, index });
         }
-        self.coroutines.retain(|(owner, _)| owner.node != id);
+        self.coroutines.retain(|(owner, ..)| owner.node != id);
         for child in self.nodes[id].children.clone() {
             if self.nodes[child].active_self {
                 self.deactivate_object(child);
@@ -151,6 +151,9 @@ impl Ui {
         if !self.nodes[c.node].live || !self.active_in_hierarchy(c.node) {
             return;
         }
+        if let Kind::CanvasGroup(_) = self.comp(c).kind {
+            return self.canvas_group_changed(c.node);
+        }
         if value { self.enable(c) } else { self.disable(c) }
     }
 
@@ -164,8 +167,22 @@ impl Ui {
             self.comp_mut(c).started = true;
             self.start(c);
         }
-        for (_, rect_transform) in std::mem::take(&mut self.coroutines) {
-            self.mark_layout_for_rebuild(rect_transform);
+        self.stopped_routines.clear();
+        for (owner, id, mut routine) in std::mem::take(&mut self.coroutines) {
+            if self.stopped_routines.contains(&id) {
+                continue;
+            }
+            let parked = match &mut routine {
+                Routine::DelayedSetDirty(rect_transform) => {
+                    self.mark_layout_for_rebuild(*rect_transform);
+                    false
+                }
+                Routine::ColorTween(tween) => self.color_tween_step(owner, tween),
+                Routine::FinishSubmit { fade_time, elapsed_time } => self.button_finish_submit_step(owner, fade_time, elapsed_time),
+            };
+            if parked {
+                self.coroutines.push((owner, id, routine));
+            }
         }
         let mut late = Vec::new();
         let mut stack: Vec<NodeId> = (0..self.nodes.len()).rev().filter(|&id| self.nodes[id].parent.is_none()).collect();
@@ -197,6 +214,18 @@ impl Ui {
 
     /// `MonoBehaviour.StartCoroutine(DelayedSetDirty(rectTransform))`: runs to its `yield return null` at once.
     pub(crate) fn start_delayed_set_dirty(&mut self, owner: CompId, rect_transform: NodeId) {
-        self.coroutines.push((owner, rect_transform));
+        let id = self.next_routine_id();
+        self.coroutines.push((owner, id, Routine::DelayedSetDirty(rect_transform)));
+    }
+
+    pub(crate) fn next_routine_id(&mut self) -> u64 {
+        self.routine_ids += 1;
+        self.routine_ids
+    }
+
+    /// `MonoBehaviour.StopCoroutine(routine)`: also reaches a routine the running frame has not stepped yet.
+    pub(crate) fn stop_coroutine(&mut self, id: u64) {
+        self.coroutines.retain(|&(_, parked, _)| parked != id);
+        self.stopped_routines.push(id);
     }
 }

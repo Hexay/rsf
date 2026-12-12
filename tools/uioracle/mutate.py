@@ -2,7 +2,8 @@
 """Mutation check of a UI port: applies each textual mutation alone, replays vectors, restores the file.
 
 usage: mutate.py <mutations.tsv> [--test <name filter>] [--show] [NAME=value ...]
-  A TSV line: crate, source file (repo-relative), old text, new text. `old` must occur exactly once.
+  A TSV line: crate, source file (repo-relative), old text, new text. `old` must occur exactly once;
+  `\n` in either is a line break, a missing new text deletes.
   NAME=value pairs go to the test's environment (RSF_UI_VECTORS=<soak file> and the like).
   --show prints the scenarios each mutation fails (a soak's killers are what a ratchet should gain).
 A mutation is killed when the vector test fails. Survivors are printed; exit 1 if any.
@@ -36,7 +37,7 @@ def main() -> int:
     for n, line in enumerate(Path(args[0]).read_text(encoding="utf-8").splitlines(), 1):
         if not line.strip() or line.startswith("#"):
             continue
-        crate, file, old, new = line.split("\t")
+        crate, file, old, new = [f.replace("\\n", "\n") for f in (line.split("\t") + [""])[:4]]
         path = ROOT / file
         source = path.read_bytes()
         if source.count(old.encode()) != 1:
@@ -48,7 +49,7 @@ def main() -> int:
             if show:
                 print(f"# line {n}: `{old}` -> `{new}`", flush=True)
             if not killed(crate, test, env, show):
-                survivors.append(f"  {file}: `{old}` -> `{new}`")
+                survivors.append(f"  {file}: `{old}` -> `{new}`".replace("\n", "\\n"))
         finally:
             path.write_bytes(source)
     print(f"mutations: {total}, killed {total - len(survivors)}, survived {len(survivors)}")

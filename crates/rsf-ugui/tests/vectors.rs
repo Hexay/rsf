@@ -85,6 +85,11 @@ fn scroll_vectors() {
     check("ugui scroll", "RSF_UI_SCROLL_VECTORS", "ugui/ScrollRect.LateUpdate.jsonl", common::scroll::replay);
 }
 
+#[test]
+fn select_vectors() {
+    check("ugui select", "RSF_UI_SELECT_VECTORS", "ugui/Selectable.DoStateTransition.jsonl", common::select::replay);
+}
+
 fn layout(what: &str, var: &str, name: &str) {
     check(what, var, name, common::replay);
 }
