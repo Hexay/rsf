@@ -145,6 +145,7 @@ case ${cls%% *} in small | med) prio=1 ;; esac
 [ "$name" = build ] && [ -n "${LOCK_PUSH:-}" ] && prio=1 ctag="[push] "
 unset LOCK_PUSH
 [ -n "${LOCK_PRIO:-}" ] && prio=0 ctag=${ctag:+[wave] }
+[ $prio = 2 ] && [ -n "${LOCK_IDLE:-}" ] && prio=3 ctag="[idle] "
 lane2=
 # LOCK_NO_LANE2: a det A/B (tools/ab-bytes.sh) at lane2's 3 replays held the gate 2x as long (rf-detclocks2, 2026-12-11)
 # lane2 is the gate's (lock-class.sh is sourced only for it): a prio-1 [push] build hold has none
