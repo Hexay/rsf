@@ -125,7 +125,7 @@ impl PassPipeline {
                         .iter()
                         .find(|s| s.1 == r.register as i32)
                         .map(|s| SamplerSpec::inline(s.0));
-                    let spec = paired.or(inline).unwrap_or(SamplerSpec::LINEAR_CLAMP);
+                    let spec = inputs.sampler.or(paired).or(inline).unwrap_or(SamplerSpec::LINEAR_CLAMP);
                     samplers.push(self.sampler(device, spec));
                     Bound::Sampler(samplers.len() - 1)
                 }

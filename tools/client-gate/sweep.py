@@ -1,7 +1,8 @@
 """shader-oracle sweep summaries -> gate rows (stdout), or the unmatched materials (--rows, for the queue).
 
-usage: sweep.py <sweep dir> [--rows]
+usage: sweep.py <sweep dir> [--rows] [--check <name>]
 A material matches when every G-buffer term's p99 abs error is within one 8-bit step.
+--check names the gate check the rows belong to (default sweep; xlate-sweep output: xlate).
 """
 import pathlib
 import sys
@@ -27,6 +28,7 @@ def materials(summary):
 def main():
     sys.stdout.reconfigure(newline="\n")
     root = pathlib.Path(sys.argv[1])
+    check = sys.argv[sys.argv.index("--check") + 1] if "--check" in sys.argv else "sweep"
     for summary in sorted(root.glob("*/summary.md")):
         family, rows, not_run = materials(summary)
         bad = [(name, {t: v for t, v in p99.items() if v > STEP}) for name, p99 in rows]
@@ -37,10 +39,10 @@ def main():
                     print(f"{family}\t{name}\t{len(over)} terms over {STEP:g}, worst {worst} p99 {over[worst]:.1e}")
             continue
         cells = sum(len(p99) for _, p99 in rows)
-        print(f"sweep\t{family}.ran\tfloor\t{len(rows)}")
-        print(f"sweep\t{family}.matching\tfloor\t{sum(1 for _, over in bad if not over)}")
-        print(f"sweep\t{family}.terms_ok\tfloor\t{cells - sum(len(over) for _, over in bad)}")
-        print(f"sweep\t{family}.not_run\tceiling\t{not_run}")
+        print(f"{check}\t{family}.ran\tfloor\t{len(rows)}")
+        print(f"{check}\t{family}.matching\tfloor\t{sum(1 for _, over in bad if not over)}")
+        print(f"{check}\t{family}.terms_ok\tfloor\t{cells - sum(len(over) for _, over in bad)}")
+        print(f"{check}\t{family}.not_run\tceiling\t{not_run}")
 
 
 if __name__ == "__main__":

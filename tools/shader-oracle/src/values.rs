@@ -8,7 +8,7 @@
 
 use crate::scene::{self, IDENTITY};
 use rsf_assets::shader::params::CBuffer;
-use rsf_assets::shader::{PropKind, Shader};
+use rsf_assets::shader::Shader;
 use rsf_assets::typed::Material;
 use std::sync::OnceLock;
 
@@ -26,8 +26,8 @@ pub fn is_raw_color(name: &str) -> bool {
         .is_some_and(|l| l.iter().any(|n| n == name))
 }
 
-/// Unity's ShaderPropertyFlags.HDR.
-const PROP_FLAG_HDR: u32 = 0x10;
+use material::{From, PROP_FLAG_HDR};
+use rsf_shader_xlate::material;
 
 /// A Color property the client uploads as serialized. Captures (client 26140533) show `[HDR]`
 /// colours unconverted (Core/Foliage `_BaseColor`, `_Translucency`) and the rest linearised
@@ -72,13 +72,7 @@ pub enum Source {
 /// `(field name, source, first 4 values written)`.
 pub type Record = (String, Source, [f32; 4]);
 
-pub fn srgb_to_linear(c: f32) -> f32 {
-    if c <= 0.04045 {
-        c / 12.92
-    } else {
-        ((c + 0.055) / 1.055).powf(2.4)
-    }
-}
+pub use material::srgb_to_linear;
 
 fn v(x: f32, y: f32, z: f32, w: f32) -> Vec<[f32; 4]> {
     vec![[x, y, z, w]]
@@ -116,33 +110,13 @@ fn property(m: &Material<'_>, sh: &Shader, name: &str) -> Option<(Source, Vec<[f
     if let Some(f) = forced(name) {
         return Some((Source::MaterialRaw, v(f, 0.0, 0.0, 0.0)));
     }
-    let p = sh.prop(name);
-    if let Some([r, g, b, a]) = m.color(name) {
-        let color = p.is_some_and(|p| p.kind == PropKind::Color);
-        return Some(if color && p.is_some_and(|p| uploads_raw(p, name)) {
-            (Source::MaterialRaw, v(r, g, b, a))
-        } else if color {
-            let lin = v(srgb_to_linear(r), srgb_to_linear(g), srgb_to_linear(b), a);
-            (Source::Material, lin)
-        } else {
-            (Source::Material, v(r, g, b, a))
-        });
-    }
-    if let Some(f) = m.float(name).or_else(|| m.int(name).map(|i| i as f32)) {
-        return Some((Source::Material, v(f, 0.0, 0.0, 0.0)));
-    }
-    let p = p?;
-    let [x, y, z, w] = p.default;
-    Some(match p.kind {
-        PropKind::Color if uploads_raw(p, name) => (Source::Default, v(x, y, z, w)),
-        PropKind::Color => (
-            Source::Default,
-            v(srgb_to_linear(x), srgb_to_linear(y), srgb_to_linear(z), w),
-        ),
-        PropKind::Vector => (Source::Default, v(x, y, z, w)),
-        PropKind::Texture => return None,
-        _ => (Source::Default, v(x, 0.0, 0.0, 0.0)),
-    })
+    let (from, value) = material::property(m, sh, name, &is_raw_color)?;
+    let source = match from {
+        From::Material => Source::Material,
+        From::MaterialRaw => Source::MaterialRaw,
+        From::Default => Source::Default,
+    };
+    Some((source, vec![value]))
 }
 
 /// A property's value as the reference side uploads it (zero when unknown).
@@ -159,22 +133,7 @@ fn texture_derived(
     name: &str,
     size: &dyn Fn(&str) -> Option<(u32, u32)>,
 ) -> Option<Vec<[f32; 4]>> {
-    if let Some(tex) = name.strip_suffix("_ST") {
-        let st = m
-            .tex_envs
-            .iter()
-            .rev()
-            .find(|(k, _)| k == tex)
-            .map_or([1.0, 1.0, 0.0, 0.0], |(_, e)| {
-                [e.scale[0], e.scale[1], e.offset[0], e.offset[1]]
-            });
-        return Some(vec![st]);
-    }
-    if let Some(tex) = name.strip_suffix("_TexelSize") {
-        let (w, h) = size(tex).unwrap_or((1, 1));
-        return Some(v(1.0 / w as f32, 1.0 / h as f32, w as f32, h as f32));
-    }
-    name.strip_suffix("_HDR").map(|_| v(1.0, 1.0, 0.0, 0.0))
+    material::texture_derived(m, name, size).map(|value| vec![value])
 }
 
 pub use rsf_shader_xlate::fill::{Globals, put};
@@ -190,6 +149,25 @@ pub fn fill(
     fill_scene(cb, m, sh, size, &|n| global(n, target.0, target.1))
 }
 
+/// What the field named `name` is filled with, and from where (the order in the module docs).
+pub fn value(
+    m: &Material<'_>,
+    sh: &Shader,
+    name: &str,
+    size: &dyn Fn(&str) -> Option<(u32, u32)>,
+    globals: Globals<'_>,
+) -> (Source, Vec<[f32; 4]>) {
+    if let Some(found) = property(m, sh, name) {
+        found
+    } else if let Some(v) = texture_derived(m, name, size) {
+        (Source::Texture, v)
+    } else if let Some(v) = globals(name) {
+        (Source::Global, v)
+    } else {
+        (Source::Zero, v(0.0, 0.0, 0.0, 0.0))
+    }
+}
+
 /// [`fill`] with the caller's globals in place of the fixed ones (`reference` scenes).
 pub fn fill_scene(
     cb: &CBuffer,
@@ -201,15 +179,7 @@ pub fn fill_scene(
     let mut buf = vec![0u8; cb.size.max(16) as usize];
     let mut rec = Vec::new();
     for f in &cb.fields {
-        let (src, vals) = if let Some((s, v)) = property(m, sh, &f.name) {
-            (s, v)
-        } else if let Some(v) = texture_derived(m, &f.name, size) {
-            (Source::Texture, v)
-        } else if let Some(v) = globals(&f.name) {
-            (Source::Global, v)
-        } else {
-            (Source::Zero, v(0.0, 0.0, 0.0, 0.0))
-        };
+        let (src, vals) = value(m, sh, &f.name, size, globals);
         put(&mut buf, f, &vals);
         rec.push((f.name.clone(), src, vals[0]));
     }

@@ -78,6 +78,8 @@ pub enum ImageKind {
     D2,
     Cube,
     Array,
+    /// 3D, `layers` slices, top mip only.
+    Volume,
 }
 
 /// One texture's mip chain (`mips` levels, 1 = top only) for every layer (layer-major), as both

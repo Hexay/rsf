@@ -120,6 +120,7 @@ pub fn run(g: &Gpu, job: &Job<'_>) -> Res<Vec<Target>> {
                         ImageKind::D2 => wgpu::TextureViewDimension::D2,
                         ImageKind::Cube => wgpu::TextureViewDimension::Cube,
                         ImageKind::Array => wgpu::TextureViewDimension::D2Array,
+                        ImageKind::Volume => wgpu::TextureViewDimension::D3,
                     },
                     multisampled: false,
                 },

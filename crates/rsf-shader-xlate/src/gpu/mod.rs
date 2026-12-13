@@ -3,10 +3,12 @@
 //! README § Backends.
 
 mod bind;
+mod mesh;
 mod sampler;
 
 use crate::fill::Globals;
 use crate::{Pass, Stage};
+pub use mesh::{Raster, VertexFeed};
 pub use sampler::SamplerSpec;
 use std::collections::HashMap;
 use std::sync::Mutex;
@@ -90,24 +92,41 @@ pub struct Inputs<'a> {
     pub texture: &'a dyn Fn(&str) -> Option<(&'a wgpu::TextureView, SamplerSpec)>,
     /// Bound to 2D slots `texture` does not know (Unity's default white).
     pub white: &'a wgpu::TextureView,
+    /// Every sampler slot gets this state, whatever Unity pairs it with (fixed-sampler runs).
+    pub sampler: Option<SamplerSpec>,
 }
 
-/// A fullscreen pass ready to draw: both stages' modules, layouts and the pipeline for one set
-/// of target formats.
+/// A pass ready to draw: both stages' modules, layouts and the pipeline for one set of target
+/// formats and one [`Raster`].
 pub struct PassPipeline {
     pub pass: Pass,
     pub routes: [Route; 2],
     layouts: [wgpu::BindGroupLayout; 2],
     pipeline: wgpu::RenderPipeline,
     samplers: Mutex<HashMap<SamplerSpec, wgpu::Sampler>>,
+    defaults: Option<wgpu::Buffer>,
 }
 
 impl PassPipeline {
-    /// Validation errors surface through the device's error scopes, as for any wgpu object.
+    /// A vertex-id fullscreen triangle without depth or culling.
     pub fn new(
         device: &wgpu::Device,
         pass: Pass,
         targets: &[wgpu::TextureFormat],
+        caps: &Caps,
+        prefer_spirv: bool,
+        label: &str,
+    ) -> Result<Self, String> {
+        Self::with_raster(device, pass, targets, &Raster::default(), caps, prefer_spirv, label)
+    }
+
+    /// Validation errors surface through the device's error scopes, as for any wgpu object.
+    /// A target the pixel shader does not write gets an empty write mask.
+    pub fn with_raster(
+        device: &wgpu::Device,
+        pass: Pass,
+        targets: &[wgpu::TextureFormat],
+        raster: &Raster<'_>,
         caps: &Caps,
         prefer_spirv: bool,
         label: &str,
@@ -126,14 +145,21 @@ impl PassPipeline {
         });
         let targets: Vec<Option<wgpu::ColorTargetState>> = targets
             .iter()
-            .map(|&format| {
+            .enumerate()
+            .map(|(i, &format)| {
+                let written = pass.ps.outputs.iter().any(|o| o.location == i as u32);
                 Some(wgpu::ColorTargetState {
                     format,
                     blend: None,
-                    write_mask: wgpu::ColorWrites::ALL,
+                    write_mask: if written { wgpu::ColorWrites::ALL } else { wgpu::ColorWrites::empty() },
                 })
             })
             .collect();
+        let attributes = match &raster.vertex {
+            Some(feed) => Some(mesh::attributes(&pass.vs, feed)?),
+            None => None,
+        };
+        let buffers = attributes.as_ref().map(|a| mesh::buffer_layouts(a, raster.vertex.as_ref().map_or(0, |f| f.stride)));
         let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some(label),
             layout: Some(&pl),
@@ -141,10 +167,14 @@ impl PassPipeline {
                 module: &vsm,
                 entry_point: Some("main"),
                 compilation_options: Default::default(),
-                buffers: &[],
+                buffers: buffers.as_ref().map_or(&[][..], |b| &b[..]),
             },
-            primitive: Default::default(),
-            depth_stencil: None,
+            primitive: wgpu::PrimitiveState {
+                front_face: raster.front_face,
+                cull_mode: raster.cull,
+                ..Default::default()
+            },
+            depth_stencil: raster.depth.clone(),
             multisample: Default::default(),
             fragment: Some(wgpu::FragmentState {
                 module: &psm,
@@ -161,7 +191,22 @@ impl PassPipeline {
             layouts,
             pipeline,
             samplers: Mutex::default(),
+            defaults: attributes.is_some().then(|| mesh::defaults(device)),
         })
+    }
+
+    pub fn pipeline(&self) -> &wgpu::RenderPipeline {
+        &self.pipeline
+    }
+
+    /// Vertex buffer 1 of a mesh pipeline: the values of streams the mesh lacks.
+    pub fn vertex_defaults(&self) -> Option<&wgpu::Buffer> {
+        self.defaults.as_ref()
+    }
+
+    /// The vertex (group 0) and fragment (group 1) bind groups for `inputs`.
+    pub fn bind_groups(&self, device: &wgpu::Device, inputs: &Inputs<'_>) -> Result<[wgpu::BindGroup; 2], String> {
+        Ok([self.group(device, 0, inputs)?, self.group(device, 1, inputs)?])
     }
 
     fn sampler(&self, device: &wgpu::Device, spec: SamplerSpec) -> wgpu::Sampler {
@@ -169,7 +214,7 @@ impl PassPipeline {
         cache.entry(spec).or_insert_with(|| spec.create(device)).clone()
     }
 
-    /// Draws the pass into `targets` (replacing their contents) with `inputs`.
+    /// Draws the fullscreen pass into `targets` (replacing their contents) with `inputs`.
     pub fn draw(
         &self,
         device: &wgpu::Device,
@@ -178,7 +223,7 @@ impl PassPipeline {
         targets: &[&wgpu::TextureView],
         label: &str,
     ) -> Result<(), String> {
-        let groups = [self.group(device, 0, inputs)?, self.group(device, 1, inputs)?];
+        let groups = self.bind_groups(device, inputs)?;
         let attachments: Vec<Option<wgpu::RenderPassColorAttachment<'_>>> = targets
             .iter()
             .map(|view| {
@@ -222,6 +267,7 @@ mod tests {
             resources: Vec::new(),
             inputs: Vec::new(),
             outputs: Vec::new(),
+            semantics: Vec::new(),
             wgsl,
             spirv: Vec::new(),
         };

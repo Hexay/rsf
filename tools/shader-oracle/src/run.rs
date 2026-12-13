@@ -31,7 +31,7 @@ pub struct Outcome {
 }
 
 /// G-buffer term and the register it lives in (both sides write the same register).
-const TERMS: [(&str, usize); 6] = [
+pub const TERMS: [(&str, usize); 6] = [
     ("diffuse rgb (RT0)", 0),
     ("occlusion (RT0.a)", 0),
     ("F0 rgb (RT1)", 1),
@@ -40,7 +40,7 @@ const TERMS: [(&str, usize); 6] = [
     ("emission+indirect (RT3.rgb)", 3),
 ];
 
-fn channels(t: &Target, keep: [bool; 4]) -> Target {
+pub fn channels(t: &Target, keep: [bool; 4]) -> Target {
     Target {
         width: t.width,
         height: t.height,
@@ -52,19 +52,7 @@ fn channels(t: &Target, keep: [bool; 4]) -> Target {
     }
 }
 
-/// The first DEFERRED pass as (sub-shader, pass).
-fn deferred_pass(sh: &rsf_assets::shader::Shader) -> Option<(usize, usize)> {
-    sh.sub_shaders.iter().enumerate().find_map(|(si, s)| {
-        s.passes
-            .iter()
-            .position(|p| {
-                p.tags
-                    .iter()
-                    .any(|(k, v)| k.eq_ignore_ascii_case("LightMode") && v == "DEFERRED")
-            })
-            .map(|pi| (si, pi))
-    })
-}
+use crate::xlate_gbuffer::route::deferred_pass;
 
 pub fn run_material<'a>(
     dx: &Dx,

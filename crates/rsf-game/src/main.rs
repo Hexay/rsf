@@ -18,6 +18,7 @@ mod lighting;
 mod load;
 mod lod;
 mod mapfind;
+mod mat_xlate;
 mod material;
 mod mesh;
 mod net;

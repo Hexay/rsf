@@ -86,7 +86,7 @@ pub fn texture_view(g: &Gpu, img: &Image) -> wgpu::TextureView {
         size,
         mip_level_count: 1,
         sample_count: 1,
-        dimension: wgpu::TextureDimension::D2,
+        dimension: if img.kind == ImageKind::Volume { wgpu::TextureDimension::D3 } else { wgpu::TextureDimension::D2 },
         format: format(img.format, img.srgb),
         usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
         view_formats: &[],
@@ -111,6 +111,7 @@ pub fn texture_view(g: &Gpu, img: &Image) -> wgpu::TextureView {
             ImageKind::D2 => wgpu::TextureViewDimension::D2,
             ImageKind::Cube => wgpu::TextureViewDimension::Cube,
             ImageKind::Array => wgpu::TextureViewDimension::D2Array,
+            ImageKind::Volume => wgpu::TextureViewDimension::D3,
         }),
         ..Default::default()
     })

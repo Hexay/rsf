@@ -59,6 +59,32 @@ pub struct Io {
     pub components: u8,
 }
 
+/// One element of a stage's DXBC input signature.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Semantic {
+    pub name: String,
+    pub index: u32,
+    /// The input register, which is the translated module's input location.
+    pub register: u32,
+}
+
+/// The ISGN elements of a DXBC container (empty when it has none).
+pub fn input_semantics(dxbc: &[u8]) -> Vec<Semantic> {
+    let chunks = rsf_assets::dxbc::chunks(dxbc).unwrap_or_default();
+    let Some((_, isgn)) = chunks.into_iter().find(|(tag, _)| tag == b"ISGN") else {
+        return Vec::new();
+    };
+    rsf_assets::dxbc::parse_signature(isgn)
+        .unwrap_or_default()
+        .into_iter()
+        .map(|e| Semantic {
+            name: e.semantic,
+            index: e.index,
+            register: e.register,
+        })
+        .collect()
+}
+
 /// vkd3d's `OpName` of a bound resource: `cb<reg>_<id>`, `t<reg>`, `s<reg>`.
 pub fn register(name: &str) -> Option<(char, u32)> {
     let (kind, rest) = if let Some(r) = name.strip_prefix("cb") {

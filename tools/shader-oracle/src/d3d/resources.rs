@@ -63,7 +63,41 @@ pub fn constant_buffer(d: &ID3D11Device, bytes: &[u8]) -> Res<ID3D11Buffer> {
     buffer(d, &b, D3D11_BIND_CONSTANT_BUFFER)
 }
 
+fn volume_view(d: &ID3D11Device, img: &Image) -> Res<ID3D11ShaderResourceView> {
+    let (_, _, pitch, rows) = img.level(0);
+    let slice = pitch * rows;
+    if img.data.len() < (slice * img.layers) as usize {
+        return Err(format!("{}: short image data", img.name).into());
+    }
+    let desc = D3D11_TEXTURE3D_DESC {
+        Width: img.width,
+        Height: img.height,
+        Depth: img.layers,
+        MipLevels: 1,
+        Format: dxgi_format(img.format, img.srgb),
+        Usage: D3D11_USAGE_IMMUTABLE,
+        BindFlags: D3D11_BIND_SHADER_RESOURCE.0 as u32,
+        ..Default::default()
+    };
+    let init = D3D11_SUBRESOURCE_DATA {
+        pSysMem: img.data.as_ptr() as *const _,
+        SysMemPitch: pitch,
+        SysMemSlicePitch: slice,
+    };
+    // SAFETY: `init` points into `img.data` (length checked above).
+    unsafe {
+        let mut t = None;
+        d.CreateTexture3D(&desc, Some(&init), Some(&mut t))?;
+        let mut v = None;
+        d.CreateShaderResourceView(&t.ok_or("texture")?, None, Some(&mut v))?;
+        Ok(v.ok_or("texture view")?)
+    }
+}
+
 pub fn texture_view(d: &ID3D11Device, img: &Image) -> Res<ID3D11ShaderResourceView> {
+    if img.kind == ImageKind::Volume {
+        return volume_view(d, img);
+    }
     let format = dxgi_format(img.format, img.srgb);
     let mips = img.mips.max(1);
     let desc = D3D11_TEXTURE2D_DESC {
@@ -131,6 +165,7 @@ pub fn texture_view(d: &ID3D11Device, img: &Image) -> Res<ID3D11ShaderResourceVi
                 ArraySize: img.layers,
             };
         }
+        ImageKind::Volume => unreachable!("volume_view"),
     }
     // SAFETY: `init` entries point into `img.data` (length checked above).
     unsafe {

@@ -73,7 +73,7 @@ pub fn from_gpu_chain(t: GpuTexture) -> Image {
 }
 
 /// Unity's built-in default texture `name` (`white`, `black`, `gray`/`grey`, `bump`, `red`,
-/// empty = gray) of dimension `dim` (2 = 2D, 4 = cube, 5 = 2D array).
+/// empty = gray) of dimension `dim` (2 = 2D, 3 = 3D, 4 = cube, 5 = 2D array).
 pub fn builtin(name: &str, dim: i32) -> Image {
     // gray is sRGB 0.5; bump is (0.5, 0.5, 1, 1) so both DXT5nm and BC5 unpacking give +z.
     let (rgba, srgb) = match name {
@@ -86,6 +86,7 @@ pub fn builtin(name: &str, dim: i32) -> Image {
     };
     let mut img = Image::solid(name, rgba, srgb);
     match dim {
+        3 => img.kind = ImageKind::Volume,
         4 => {
             img.kind = ImageKind::Cube;
             img.layers = 6;

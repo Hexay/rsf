@@ -36,7 +36,9 @@ pub fn create(backends: wgpu::Backends, compiler: Option<wgpu::Dx12Compiler>) ->
         && adapter.features().contains(wgpu::Features::PASSTHROUGH_SHADERS);
     let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
         label: Some("xlate-post"),
-        required_features: if passthrough { wgpu::Features::PASSTHROUGH_SHADERS } else { wgpu::Features::empty() },
+        required_features: (adapter.features()
+            & (wgpu::Features::TEXTURE_COMPRESSION_BC | wgpu::Features::FLOAT32_FILTERABLE | wgpu::Features::PRIMITIVE_INDEX))
+            | if passthrough { wgpu::Features::PASSTHROUGH_SHADERS } else { wgpu::Features::empty() },
         required_limits: adapter.limits(),
         // SAFETY: passthrough modules are only vkd3d's output for shaders this tool translated.
         experimental_features: unsafe { wgpu::ExperimentalFeatures::enabled() },
@@ -131,6 +133,7 @@ fn draw(
         globals: &|n| super::global(step, n),
         texture: &texture,
         white,
+        sampler: None,
     };
     let mut enc = device.create_command_encoder(&Default::default());
     pipeline.draw(device, &mut enc, &inputs, &[&target.create_view(&Default::default())], step.label)?;

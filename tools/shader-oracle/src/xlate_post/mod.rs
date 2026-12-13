@@ -11,7 +11,7 @@ pub mod chain;
 mod hable;
 mod inputs;
 mod reference;
-mod translated;
+pub mod translated;
 
 use crate::assets::{FullShader, Res};
 use crate::scene::Target;

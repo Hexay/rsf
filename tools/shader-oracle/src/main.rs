@@ -6,6 +6,7 @@
 //! shader-oracle kernels [--shader <substr>] [--out DIR]   (ComputeShader kernels, annotated asm)
 //! shader-oracle run --material <name|section:pathid> [--variant KW,-KW] [--size N] [--warp] [--out DIR]
 //! shader-oracle sweep --family <shader name> [--sample N] [--size N] [--warp] [--out DIR]
+//! shader-oracle xlate-sweep [--shader <name>] [--all] [--sample N] [--variant KW,-KW] [--out DIR]
 //! shader-oracle devices --material <name>          (reference on hardware vs WARP)
 //! run/sweep: [--override proposal.wgsl] tests proposed WGSL against the reference;
 //! [--raw-color _A,_B] uploads those Color properties unlinearised on the reference side.
@@ -40,6 +41,7 @@ mod selftest;
 mod sweep;
 mod textures;
 mod values;
+mod xlate_gbuffer;
 mod xlate_post;
 
 use std::path::{Path, PathBuf};
@@ -200,6 +202,18 @@ fn run() -> assets::Res<bool> {
                 overrides,
             };
             run::devices(&res, name, &opts)
+        }
+        "xlate-sweep" => {
+            let dir = out("out/oracle/xlate-sweep".into());
+            let sweep = xlate_gbuffer::Args {
+                sample: flag(&args, "--sample").and_then(|s| s.parse().ok()).unwrap_or(10),
+                shader: flag(&args, "--shader"),
+                all: args.iter().any(|a| a == "--all"),
+                size: (size, size),
+                keywords: &keywords,
+                out: &dir,
+            };
+            xlate_gbuffer::cli(&res, &sweep, warp)
         }
         "sweep" => {
             let family = flag(&args, "--family").ok_or("sweep needs --family")?;

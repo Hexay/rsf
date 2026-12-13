@@ -65,6 +65,38 @@ fn default_texture<'s>(sh: &'s FullShader<'_>, name: &str, dim: i32) -> &'s str 
     }
 }
 
+/// `(slot, property, image, how it was bound)` per texture slot of `layout`: the material's
+/// texture, uploaded raw, else Unity's default for the slot.
+pub fn material_textures(
+    res: &Resolver<'_>,
+    m: &FoundMaterial<'_>,
+    sh: &FullShader<'_>,
+    layout: &Layout,
+) -> Vec<(i32, String, Image, String)> {
+    layout
+        .textures
+        .iter()
+        .map(|t| {
+            let loaded = m.material.texture(&t.name).map(|env| textures::load(res, m.at, env, Role::Color));
+            let (img, how) = match loaded {
+                Some(Ok(img)) => {
+                    let how = format!("{} {}x{} {:?}", img.name, img.width, img.height, img.format);
+                    (img, how)
+                }
+                other => {
+                    let name = default_texture(sh, &t.name, t.dim);
+                    let why = match other {
+                        Some(Err(e)) => format!(" (load failed: {e})"),
+                        _ => String::new(),
+                    };
+                    (textures::builtin(name, t.dim), format!("builtin {name:?}{why}"))
+                }
+            };
+            (t.slot, t.name.clone(), img, how)
+        })
+        .collect()
+}
+
 #[allow(clippy::too_many_arguments)]
 pub fn run(
     dx: &Dx,
@@ -92,37 +124,7 @@ pub fn run(
     let ps_layout = params::variant(full, sub, pass, Stage::Fragment, &ps.program, &blob)?;
 
     // VS and PS have separate texture slots.
-    let bind = |layout: &Layout| -> Vec<(i32, String, Image, String)> {
-        layout
-            .textures
-            .iter()
-            .map(|t| {
-                let loaded = m
-                    .material
-                    .texture(&t.name)
-                    .map(|env| textures::load(res, m.at, env, Role::Color));
-                let (img, how) = match loaded {
-                    Some(Ok(img)) => {
-                        let how =
-                            format!("{} {}x{} {:?}", img.name, img.width, img.height, img.format);
-                        (img, how)
-                    }
-                    other => {
-                        let name = default_texture(sh, &t.name, t.dim);
-                        let why = match other {
-                            Some(Err(e)) => format!(" (load failed: {e})"),
-                            _ => String::new(),
-                        };
-                        (
-                            textures::builtin(name, t.dim),
-                            format!("builtin {name:?}{why}"),
-                        )
-                    }
-                };
-                (t.slot, t.name.clone(), img, how)
-            })
-            .collect()
-    };
+    let bind = |layout: &Layout| material_textures(res, m, sh, layout);
     let (vs_tex, ps_tex) = (bind(&vs_layout), bind(&ps_layout));
     let bound = vs_tex
         .iter()

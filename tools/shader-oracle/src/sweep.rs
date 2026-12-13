@@ -6,12 +6,15 @@ use crate::run::{self, Options, Outcome};
 use crate::{d3d, ours, slug};
 use rayon::prelude::*;
 use rsf_assets::{Resolver, SectionId, shader};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write as _;
 
-/// Materials whose shader is named `family`, as (section, path id, material name). Decodes every
+/// (section, path id, material name).
+pub type Member = (SectionId, i64, String);
+
+/// Every material by its shader's name, sorted and deduplicated by material name. Decodes every
 /// material and shader in the install, in parallel (serially it was most of a short sweep).
-fn members<'a>(res: &'a Resolver<'a>, family: &str) -> Vec<(SectionId, i64, String)> {
+pub fn grouped<'a>(res: &'a Resolver<'a>) -> BTreeMap<String, Vec<Member>> {
     let with_shader: Vec<_> = assets::materials(res)
         .into_par_iter()
         .filter_map(|(id, pid, name)| {
@@ -32,19 +35,32 @@ fn members<'a>(res: &'a Resolver<'a>, family: &str) -> Vec<(SectionId, i64, Stri
             Some(((at.section, at.object.path_id), name))
         })
         .collect();
-    let mut out: Vec<_> = with_shader
-        .into_iter()
-        .filter(|(at, _)| {
-            names.get(&(at.section, at.object.path_id)).map(String::as_str) == Some(family)
-        })
-        .map(|(_, m)| m)
-        .collect();
-    out.sort_by(|a, b| a.2.cmp(&b.2));
-    out.dedup_by(|a, b| a.2 == b.2);
+    let mut out: BTreeMap<String, Vec<Member>> = BTreeMap::new();
+    for (at, m) in with_shader {
+        if let Some(name) = names.get(&(at.section, at.object.path_id)) {
+            out.entry(name.clone()).or_default().push(m);
+        }
+    }
+    for list in out.values_mut() {
+        list.sort_by(|a, b| a.2.cmp(&b.2));
+        list.dedup_by(|a, b| a.2 == b.2);
+    }
     out
 }
 
-fn summary_row(o: &Outcome) -> String {
+fn members<'a>(res: &'a Resolver<'a>, family: &str) -> Vec<Member> {
+    grouped(res).remove(family).unwrap_or_default()
+}
+
+/// An even sample of `sample` members.
+pub fn pick(all: &[Member], sample: usize) -> Vec<&Member> {
+    let step = (all.len() / sample.max(1)).max(1);
+    all.iter().step_by(step).take(sample).collect()
+}
+
+pub const SUMMARY_HEAD: &str = "| material | variant | diffuse | occlusion | F0 | smoothness | normal | RT3 |";
+
+pub fn summary_row(o: &Outcome) -> String {
     let cells: Vec<String> = o
         .terms
         .iter()
@@ -70,8 +86,7 @@ pub fn run<'a>(
     if all.is_empty() {
         return Err(format!("no materials use {family:?}").into());
     }
-    let step = (all.len() / sample.max(1)).max(1);
-    let picked: Vec<_> = all.iter().step_by(step).take(sample).collect();
+    let picked = pick(&all, sample);
     let dx = d3d::device::create(warp)?;
     let gpu = ours::gpu::create(warp)?;
     let mut s = String::new();
@@ -86,11 +101,7 @@ pub fn run<'a>(
         "D3D11 {}; wgpu {}. Cells: max / p99 abs error.\n",
         dx.adapter, gpu.adapter
     );
-    let _ = writeln!(
-        s,
-        "| material | variant | diffuse | occlusion | F0 | smoothness | normal | RT3 |"
-    );
-    let _ = writeln!(s, "|---|---|---|---|---|---|---|---|");
+    let _ = writeln!(s, "{SUMMARY_HEAD}\n|---|---|---|---|---|---|---|---|");
     let mut failures = Vec::new();
     for (id, pid, name) in picked {
         let m = assets::material(res, *id, *pid)?;

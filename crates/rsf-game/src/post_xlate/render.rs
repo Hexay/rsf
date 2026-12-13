@@ -266,6 +266,7 @@ fn run_chain(
             globals: &globals,
             texture: &texture,
             white: &constants.white,
+            sampler: None,
         };
         if let Err(e) = pipeline.draw(device.wgpu_device(), ctx.command_encoder(), &inputs, &[&**output], step.label) {
             error!("post_xlate: effects off: {}: {e}", step.label);

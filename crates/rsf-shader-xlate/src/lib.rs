@@ -9,13 +9,14 @@ pub mod find;
 #[cfg(feature = "wgpu")]
 pub mod gpu;
 pub mod interface;
+pub mod material;
 pub mod nan;
 pub mod spirv;
 pub mod vkd3d;
 pub mod wgsl;
 
 use cache::Cache;
-use interface::{Io, Resource, StageKind};
+use interface::{Io, Resource, Semantic, StageKind};
 use rsf_assets::shader::params::Layout;
 use std::sync::OnceLock;
 
@@ -29,6 +30,8 @@ pub struct Stage {
     pub resources: Vec<Resource>,
     pub inputs: Vec<Io>,
     pub outputs: Vec<Io>,
+    /// The DXBC input signature: the semantic each input location (= register) carries.
+    pub semantics: Vec<Semantic>,
     /// Entry point `main`; Err = why naga could not produce WGSL (use [`Self::spirv`]).
     pub wgsl: Result<String, String>,
     /// vkd3d's module for SPIR-V passthrough on Vulkan, entry point `main`.
@@ -131,6 +134,7 @@ impl Translator {
             resources: r.resources,
             inputs: r.inputs,
             outputs: r.outputs,
+            semantics: interface::input_semantics(dxbc),
             wgsl,
             spirv: passthrough,
         })
