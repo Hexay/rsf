@@ -4,17 +4,37 @@ Mission: emitted code reaches every object and field vanilla touches (out/coord/
 Slot `rf-slot-binds` (+ `rf-slot-binds2` for work while a ship runs); branches `binds-<topic>-<n>`.
 Run dirs: `out/binds/`.
 
+## binds-canaccept-3
+
+- A param of ours with no vanilla arg decodes as null when every vanilla arg is recorded
+  (`Names::ours_only`), so CanAcceptItem's `callback: Option<bool>` runs. An enum return needs a
+  `ProbeArg` impl (`CanAccept`, `InjureState`), else the vector reads `ours none` and fails.
+- `player_flags::get`/`put` read `playerFlags` from an NPC's `Restored` record too, so every flag check
+  sees NPC flags (replays judge it).
+
+## Parked
+
+- `binds-itemtruth-1` (local branch, a8abd023c, on 6077a8334): items.json `itemModLinks` and
+  `wornOccupation` (ItemDump.cs), loaded by truth/item_mods.rs and mapped in vector/item_mods.rs;
+  ItemModConditionContainerFlag.Passes. The C# compiles; the Rust was never compiled, no dump taken.
+  Needs an items-only truth run (`RSF_TRUTH_ONLY=items`, clone rust-builds/26139947-binds: remove it
+  after) and a truth install through main. TODO(exact): ItemModConditionRefrigeratedTime.
+- `binds-oraclecmp-1` (da1d15a70, the strict post compare): held until main says the oracle's posts landed.
+- Oracle-side artifacts, with the oracle line: GroundVehicle.GetSpeed ×3 (save flags not applied),
+  CCTV_RC.get_skipMoveUpdate ×2 (`rcControls` mutated, though nothing writes it).
+- Why hand ports skip: `out/binds/hand.sh <slot> <log>`, then `skiprank.py <checkout> <outcomes>…`.
+
 ## Bench setup (out/coord/porting-workflow-v3.md part 2)
 
 - binds-invokers-2: generated invokers for the engine-free crates (docs/net/PROBES.md § Vectors, last item).
   Resolver and reasons: tools/invokers; decode/encode: crates/rsf-invoke/src/{run,dec}.rs. The arg-name table
-  moved to rsf-vectors/src/arg_names.rs (canaccept-2's `ours_only` change must be redone there).
+  is rsf-vectors/src/arg_names.rs.
 - Measure: `out/binds/invoke.sh <slot> <log>` (autoprobe vectors, causes ranked), `evidence.py` (board states),
   `corrupt.py` (negative control: every bent vector must fail).
 - Next, ranked over all tagged fns: private fns, env traits (record their calls, so callees compare), then
   private-field types and enums. `rsf_io::vector::run_with` takes plain fn pointers: the `Io` adapter.
 
-## Shipped: binds-argnames-1 (on origin/master + itemdef-1)
+## Shipped: binds-argnames-1 (landed, 7d3490f90)
 
 - Vector args carry vanilla's param names. A generated invoker's param that no arg names takes the
   next arg of vanilla's signature that none of ours' names claims, in vanilla's order, after a
@@ -30,11 +50,7 @@ Run dirs: `out/binds/`.
   GetDespawnDuration) decodes from the bench's convars; `MoveOpts` from vanilla's arg names.
 - rsf-vectors check: a Mono-oracle (`oracle`) id-less post holds only fields read back; a field it
   lacks is no longer compared as "kept" (MoveToContainer/Insert/ServerInitialize false fails).
-- Oracle item-graph vectors (out/binds/itemdef-in, 1893; hand): 1150 pass / 736 skip / 7 fail →
-  1858 / 28 / 7 (the 7 are DoItemSlotsConflict, fixed by itemdef-1). CanMoveTo +118,
-  GetDespawnDuration +117, Insert +115, MoveToContainer +112, SetParent +102, ServerInitialize +100,
-  CanStack +37, IsFull +7. Left: ItemContainer.CanAcceptItem ×28 (ours-only `callback` param).
-  vector-check: unchanged (3417 pass), 0 below baseline.
+- Oracle item-graph vectors: out/binds/itemdef-in (1893), all pass in the hand bench since canaccept-3.
 - Regen: `DOTNET_ROLL_FORWARD=Major dotnet tools/rsre/bin/Release/net9.0/rsre.dll xref 26139947
   param-names > out/binds/xref/param-names.tsv`; `… ledger 26139947 --report out/binds/ledger.json`;
   `python3 -I tools/port-params.py --ledger out/binds/ledger.json --names out/binds/xref/param-names.tsv
@@ -104,7 +120,6 @@ Run dirs: `out/binds/`.
 - Emitted: `H::Item(k)`, `H::Def(itemid)`, `H::DefCond` (emit/bind/item.rs); `Ref` args decode
   entity | item | itemid. A by-value `this` is compared with vanilla's post (`Observed::this_node`).
 - An item node without `info` is unmodelled (`items::unrecorded`).
-- rsf-port's unit tests don't run here (test binary can't load the libstd .so).
 
 ## Shipped: binds-handles-1..4
 
