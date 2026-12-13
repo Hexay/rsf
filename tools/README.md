@@ -73,6 +73,8 @@ Every delete is guarded and logged, so a lost shared dir names its deleter:
   top level with birth times; `changes.log` gets `<UTC> -|+ <name> <birth>` per change. No locked.sh call in
   5 min (idle box), no census: nothing changes then either, short of a manual delete.
 - `out/.locks.log` has a `got` line per acquisition (`locked.sh` header), so a killed holder is named.
+- `python3 -I tools/mem-admit.py status --out <main out>`: which heavy, vanilla and gate jobs hold memory, what they
+  still reserve, the room left and who waits for it (docs/net/LOCKS.md § Memory admission).
 
 ## The wave (coordinator)
 
