@@ -40,6 +40,13 @@ pub fn get_new_card_player_data(scrap_item_id: i32, mount_index: i32) -> CardPla
     CardPlayerData::new(scrap_item_id, mount_index, true)
 }
 
+crate::by_value!(TexasHoldEm, Self::default(), {
+    dealer_index => "dealerIndex", last_action => "<LastAction>k__BackingField",
+    last_action_target => "<LastActionTarget>k__BackingField", last_action_value => "<LastActionValue>k__BackingField",
+    biggest_raise_this_turn => "<BiggestRaiseThisTurn>k__BackingField",
+});
+
+#[crate::probe::methods]
 impl TexasHoldEm {
     /// port: Facepunch.CardGames.TexasHoldEmController.get_LastAction
     #[crate::probe::hit]

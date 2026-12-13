@@ -28,14 +28,26 @@ impl Opt {
     }
 }
 
+/// A method's receiver type and the fields it reaches (`a,b`), when `#[methods]` could tell.
+pub struct Recv {
+    pub ty: Type,
+    pub reads: Option<String>,
+}
+
+/// Why a signature has no invoker, as rsf-vectors `reason` spells it.
+fn no_invoker(what: &impl ToTokens, at: &str) -> String {
+    format!("no-invoker: {} | {at}", words(what).replace(' ', ""))
+}
+
 /// The registration, inside the fn's body (nested items see the module's).
-pub fn register(tag: &str, f: &ItemFn, opt: &Opt, recv: Option<&Type>) -> Tokens {
+pub fn register(tag: &str, f: &ItemFn, opt: &Opt, recv: Option<&Recv>) -> Tokens {
+    let refuse = |why: &str| quote! { crate::probe::inventory::submit! { crate::vector::Refused { tag: #tag, why: #why } } };
     let (item, call, params) = match opt {
         Opt::Skip => return Tokens::new(),
         Opt::Hand(p) => (Tokens::new(), p.to_token_stream(), quote! { None }),
         Opt::Auto => match auto(tag, f, recv) {
-            Some((item, names)) => (item, quote! { __rsf_invoke }, quote! { Some(&[#(#names),*]) }),
-            None => return Tokens::new(),
+            Ok((item, names)) => (item, quote! { __rsf_invoke }, quote! { Some(&[#(#names),*]) }),
+            Err(why) => return refuse(&why),
         },
     };
     let name = f.sig.ident.to_string();
@@ -58,24 +70,34 @@ pub(crate) fn has_word(s: &str, w: &str) -> bool {
 
 /// The invoker item and the args it decodes (by camelCase name, else vanilla's name in that
 /// position: rsf-server `vector::arg_names`), for overload choice.
-fn auto(tag: &str, f: &ItemFn, recv: Option<&Type>) -> Option<(Tokens, Vec<String>)> {
+fn auto(tag: &str, f: &ItemFn, recv: Option<&Recv>) -> Result<(Tokens, Vec<String>), String> {
     let sig = &f.sig;
     if sig.asyncness.is_some() || sig.constness.is_some() || sig.unsafety.is_some() || !sig.generics.params.is_empty() || sig.variadic.is_some() {
-        return None;
+        return Err("no-invoker: generic, const, async or unsafe fn".into());
     }
     let out = match &sig.output {
         ReturnType::Default => None,
         ReturnType::Type(_, t) => Some(&**t),
     };
-    if out.is_some_and(|t| has_word(&words(t), "Self") || matches!(t, Type::Never(_))) {
-        return None;
+    if let Some(t) = out.filter(|t| has_word(&words(t), "Self") || matches!(t, Type::Never(_))) {
+        return Err(no_invoker(t, "return"));
     }
     let (mut this, mut decs, mut args, mut puts, mut names) = (Tokens::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
     for (i, a) in sig.inputs.iter().enumerate() {
         if let FnArg::Receiver(r) = a {
+            let Some(Recv { ty: recv, reads }) = recv else { return Err("no-invoker: self | no #[methods] on the impl".into()) };
             // a borrow of the receiver can't outlive the put after the call
-            let recv = recv.filter(|_| r.reference.is_some() && r.colon_token.is_none() && !out.is_some_and(|t| words(t).contains('&')))?;
-            this = quote! { let mut __this = (&crate::vector::Dec::<#recv>::new()).dec(&mut __cx, "this")?; };
+            if r.reference.is_none() || r.colon_token.is_some() || out.is_some_and(|t| words(t).contains('&')) {
+                return Err(no_invoker(recv, "self taken or lent out"));
+            }
+            let reads = reads.as_ref().map(|r| {
+                let r = r.split(',').filter(|f| !f.is_empty());
+                quote! { __cx.reads = Some(&[#(#r),*]); }
+            });
+            this = quote! {
+                #reads
+                let mut __this = (&crate::vector::Dec::<#recv>::new()).dec(&mut __cx, "this")?;
+            };
             if r.mutability.is_some() {
                 args.push(quote! { &mut __this });
                 puts.push(quote! { (&crate::vector::Dec::<#recv>::new()).put(&mut *__w, __v, __this)?; });
@@ -84,12 +106,13 @@ fn auto(tag: &str, f: &ItemFn, recv: Option<&Type>) -> Option<(Tokens, Vec<Strin
             }
             continue;
         }
-        let FnArg::Typed(t) = a else { return None };
-        let Pat::Ident(p) = &*t.pat else { return None };
+        let FnArg::Typed(t) = a else { continue };
+        let refused = |at: &str| Err(no_invoker(&t.ty, &format!("param {at}")));
+        let Pat::Ident(p) = &*t.pat else { return refused("by pattern") };
         let (name, var) = (super::camel(&p.ident.to_string()), format_ident!("__a{i}"));
         let s = words(&t.ty);
         if ["Self", "impl", "dyn"].iter().any(|w| has_word(&s, w)) {
-            return None;
+            return refused(&name);
         }
         match &*t.ty {
             Type::Reference(r) if words(&r.elem).rsplit("::").next().map(str::trim) == Some("World") => {
@@ -102,7 +125,7 @@ fn auto(tag: &str, f: &ItemFn, recv: Option<&Type>) -> Option<(Tokens, Vec<Strin
             // a part of `this` (`&mut PatrolHeli`, `&mut Gun`) or a borrowed value: decoded owned,
             // lent to the call, a `&mut` one put back after (`vector::ToWorld`)
             // unsized std types can't decode owned (a `dyn` alias needs `vector = skip`)
-            Type::Reference(r) if ["Path", "OsStr", "CStr"].iter().any(|u| words(&r.elem).rsplit("::").next().map(str::trim) == Some(*u)) => return None,
+            Type::Reference(r) if ["Path", "OsStr", "CStr"].iter().any(|u| words(&r.elem).rsplit("::").next().map(str::trim) == Some(*u)) => return refused(&name),
             Type::Reference(r) if r.lifetime.is_none() && !words(&r.elem).contains('&') && !matches!(&*r.elem, Type::Slice(_)) && !name.is_empty() => {
                 let elem = &r.elem;
                 decs.push(quote! { let mut #var = (&crate::vector::Dec::<#elem>::new()).dec(&mut __cx, #name)?; });
@@ -117,7 +140,7 @@ fn auto(tag: &str, f: &ItemFn, recv: Option<&Type>) -> Option<(Tokens, Vec<Strin
                 decs.push(quote! { let #var = (&crate::vector::Dec::<#ty>::new()).dec(&mut __cx, #name)?; });
                 args.push(quote! { #var });
             }
-            _ => return None,
+            _ => return refused(&name),
         }
         if decs.len() > names.len() {
             names.push(name);
@@ -126,7 +149,7 @@ fn auto(tag: &str, f: &ItemFn, recv: Option<&Type>) -> Option<(Tokens, Vec<Strin
     // `self::`: a parameter may share the fn's name (`fn motd(motd: &str)`).
     let ident = &sig.ident;
     let ident = match recv {
-        Some(t) if !this.is_empty() => quote! { <#t>::#ident },
+        Some(Recv { ty, .. }) if !this.is_empty() => quote! { <#ty>::#ident },
         _ => quote! { self::#ident },
     };
     let call = if out.is_some_and(super::recordable) {
@@ -155,5 +178,5 @@ fn auto(tag: &str, f: &ItemFn, recv: Option<&Type>) -> Option<(Tokens, Vec<Strin
             #call
         }
     };
-    Some((item, names))
+    Ok((item, names))
 }

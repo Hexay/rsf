@@ -62,6 +62,12 @@ pub struct CardGameController {
     result_info: CardGameRoundResults,
 }
 
+crate::by_value!(CardGameController, Self::default(), {
+    owner => "<Owner>k__BackingField", active_player_index => "activePlayerIndex",
+    is_waiting_between_turns => "isWaitingBetweenTurns",
+});
+
+#[crate::probe::methods]
 impl CardGameController {
     /// `new CardGameController(owner)`: a seat per mount point from `new_player_data(i)`.
     pub fn new(owner: u64, scrap_item_id: i32, env: &dyn CardControllerEnv, new_player_data: impl Fn(i32) -> CardPlayerData) -> Self {

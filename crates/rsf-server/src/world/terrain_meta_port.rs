@@ -7,6 +7,7 @@ use rsf_physics::{Vec3 as PVec3, v3};
 
 use super::WorldInfo;
 use super::height::{TERRAIN_HEIGHT, TERRAIN_Y};
+use crate::vector::{Cx, FromProbe, Json, Vector};
 
 /// `TutorialIsland.TutorialBoundsSize`.
 pub const TUTORIAL_BOUNDS_SIZE: f32 = 400.0;
@@ -30,6 +31,24 @@ impl TerrainMeta {
     pub fn of(world: &World) -> Option<Self> {
         world.get_resource::<WorldInfo>().map(|w| Self::new(w.size as f32))
     }
+}
+
+/// The bench's world, once the vector's recorded `TerrainMeta` statics have sized it.
+impl FromProbe for TerrainMeta {
+    fn from_probe(cx: &mut Cx, _: &str) -> Result<Self, String> {
+        if !cx.v.pre.s.keys().any(|k| k.starts_with("TerrainMeta.<")) {
+            return Err(rsf_vectors::reason::unrecorded("TerrainMeta.Size"));
+        }
+        Self::of(cx.world).ok_or_else(|| "no WorldInfo".into())
+    }
+}
+
+/// `HeightMap::normalize` on a map of the recorded size (`TerrainMeta.NormalizeX`).
+pub fn normalize_x(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
+    let mut cx = Cx::new(world, v);
+    let (meta, x) = (TerrainMeta::from_probe(&mut cx, "t")?, f32::from_probe(&mut cx, "x")?);
+    let map = super::HeightMap::new(meta.size.x as u32, 2, vec![0; 4]).ok_or("no HeightMap")?;
+    Ok(Some(crate::probe::V::from(map.normalize(x)).json()))
 }
 
 /// port: TerrainMeta.get_Position
