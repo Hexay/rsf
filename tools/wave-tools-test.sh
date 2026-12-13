@@ -684,7 +684,7 @@ gp reset -q --hard origin/master && echo 'pub fn g() {}' >>"$p/crates/rsf-farm/s
 check "prepush: a crate porttags doesn't depend on still runs porttags' tests" 0 test "$(pp)" = "packages: porttags rsf-farm "
 gp reset -q --hard origin/master
 # the cargo stage runs inside one build hold on the touched set (a comment once swallowed the locked.sh line)
-printf '#!/usr/bin/env bash\necho "$1|$PKGS|$RBUILD_PREFER|$RBUILD_REMOTE_AHEAD|$LOCK_REMOTE_OK|$LOCK_PUSH|$*" >"$PP_LOG"\n' >"$p/tools/locked.sh"
+printf '#!/usr/bin/env bash\necho "$1|$PKGS|$RBUILD_PREFER|$RBUILD_REMOTE_AHEAD|$LOCK_REMOTE_OK|$LOCK_PUSH|$*" >"$PP_LOG"; echo "nobins=$FIXGATE_NO_BINS" >"$PP_LOG.nb"\n' >"$p/tools/locked.sh"
 mkdir -p "$p/target/sim" && printf '#!/bin/sh\necho "%s/target/sim/porttags"\n' "$p" >"$p/tools/porttags-build.sh"
 printf '#!/bin/sh\n[ "$1" = "$PT_FAIL" ] && { echo "lacks #[hit]"; exit 1; }\nexit 0\n' >"$p/target/sim/porttags"
 chmod +x "$p/tools/locked.sh" "$p/tools/porttags-build.sh" "$p/target/sim/porttags"
@@ -736,6 +736,12 @@ check "prepush: ... and leaves no marker" 0 test "$(ls "$p/out/prepush-pass" | w
 gp add -A crates && gp commit -q -m $'farm m\n\nAB-Entries: 3 selected, 1 changed: e1'
 ppc
 check "prepush: a code commit runs the hold" 0 test -e "$p.lk"
+# only replay_inputs.py's exit 3 skips the replay and botfarm build (stub; the real one: replay-inputs-test.sh)
+nb() { echo "import sys; sys.exit($1)" >"$p/tools/replay_inputs.py"; ppc "${@:2}"; cat "$p.lk.nb"; rm -f "$p/tools/replay_inputs.py"; }
+check "prepush: no replay input changed: its build is skipped" 0 test "$(nb 3)" = nobins=1
+check "prepush: ... not when one changed" 0 test "$(nb 0)" = nobins=
+check "prepush: ... nor when the check itself fails" 0 test "$(nb 1)" = nobins=
+check "prepush: ... nor under --all" 0 test "$(nb 3 --all)" = nobins=
 # fixgate --cargo lints rsf-server's opt-in features only at clippy level 2 (the wave) with rsf-server in the set (stub rcargo + porttags)
 cp "$wt/tools/fixgate.sh" "$wt/tools/floatcast.sh" "$wt/tools/floatcast.py" "$p/tools/"
 printf '#!/bin/sh\necho "$*" >>"$FG_REC"\n' >"$p/tools/rcargo.sh"
@@ -755,6 +761,10 @@ check "fixgate --cargo: (wave) clippy-features right after the build, before the
 fg '-p rsf-farm -p rsf-server ' 1
 check "fixgate --cargo: clippy level 1 (prepush) lints the features too, before its build" 0 \
   bash -c "grep -n '' '$p.fg' | grep -qE '^2:clippy .*-p rsf-server --features physx,steam' && sed -n 3p '$p.fg' | grep -q '^build '"
+check "fixgate --cargo: the build stage builds replay and botfarm" 0 grep -qx 'build -q -j 4 --profile sim -p replay -p botfarm -p porttags' "$p.fg"
+FIXGATE_NO_BINS=1 fg '-p porttags ' 1
+check "fixgate --cargo: FIXGATE_NO_BINS=1 builds porttags alone" 0 grep -qx 'build -q -j 4 --profile sim -p porttags' "$p.fg"
+fg '-p rsf-farm -p rsf-server ' 1
 check "fixgate --cargo: clippy level 1 (prepush) still runs clippy" 0 grep -q '^clippy .*-p rsf-server --all-targets' "$p.fg"
 check "fixgate --cargo: clippy level 1 (prepush) runs clippy first, plain once" 0 bash -c "head -n 1 '$p.fg' | grep -q '^clippy .*-D warnings' && test \$(grep -v features '$p.fg' | grep -c -- '-D warnings') = 1"
 check "fixgate --cargo: clippy level 1 force-warns floatcast's lint in that one run (no second clippy pass)" 0 \
@@ -1035,7 +1045,7 @@ DF_MARK=$m/out/area/old-runs
 check "disk guard: merge-wave calls it with 30" 0 grep -qx 'tools/disk-guard.sh 30 || exit' "$wt/tools/merge-wave.sh"
 
 # a syntax error ends a sourced file early with no FAIL line (gate-class-test.sh, 2026-12-04)
-for t in out-guard remote-build lock-order gate-class mem-admit trailers slot-lane det-build cache-prune; do check "tools: $t-test.sh parses" 0 bash -n "$wt/tools/$t-test.sh"; done
+for t in out-guard remote-build lock-order gate-class mem-admit trailers slot-lane det-build cache-prune replay-inputs; do check "tools: $t-test.sh parses" 0 bash -n "$wt/tools/$t-test.sh"; done
 . "$wt/tools/out-guard-test.sh"
 . "$wt/tools/remote-build-test.sh"
 . "$wt/tools/remote-share-test.sh"
@@ -1051,6 +1061,7 @@ for t in out-guard remote-build lock-order gate-class mem-admit trailers slot-la
 . "$wt/tools/det-repin-test.sh"
 . "$wt/tools/merge-wave-test.sh"
 . "$wt/tools/cache-prune-test.sh"
+. "$wt/tools/replay-inputs-test.sh"
 . "$wt/tools/det-boot-test.sh"
 check "truth-install: tools/truth-install-test.sh" 0 "$wt/tools/truth-install-test.sh"
 exit $bad
