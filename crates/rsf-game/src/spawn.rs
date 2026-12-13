@@ -220,6 +220,9 @@ fn spawn_draw(
         Some(m) if !opts.placeholder => e.insert(MeshMaterial3d(m.clone())),
         _ => e.insert(MeshMaterial3d(tint(d.tint_key))),
     };
+    if let (Some(source), false) = (&d.xlate, opts.placeholder) {
+        e.insert(crate::mat_xlate::XlateDraw(source.clone()));
+    }
     match d.shadows {
         Shadows::On => {}
         Shadows::Off => {

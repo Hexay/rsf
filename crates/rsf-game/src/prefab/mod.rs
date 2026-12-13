@@ -54,6 +54,8 @@ pub struct Draw {
     pub mesh: Handle<Mesh>,
     /// None when the slot's material didn't map; drawn with a placeholder tint then.
     pub material: Option<Handle<RustMaterial>>,
+    /// Set when the draw goes through its shader's translated pass (`crate::mat_xlate`).
+    pub xlate: Option<Arc<crate::mat_xlate::source::Source>>,
     /// Stable hash of the Unity material (or slot), for `--placeholder` tints.
     pub tint_key: u64,
     pub shadows: Shadows,

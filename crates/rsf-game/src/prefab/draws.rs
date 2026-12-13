@@ -93,10 +93,12 @@ impl Walker<'_> {
                 submesh: slot as u32,
                 material: res.resolve(section, *material).ok().flatten().map(key),
             };
+            let (handle, xlate) = self.st.material(section, *material, skinned).unzip();
             draws.push(Draw {
                 source: Arc::new(source),
                 mesh: mesh.clone(),
-                material: self.st.material(section, *material),
+                material: handle,
+                xlate: xlate.flatten(),
                 tint_key: self.material_key(section, *material, slot),
                 shadows,
                 lod_controlled: false,

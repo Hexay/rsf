@@ -14,7 +14,11 @@ install (rsf-assets) --find--> DXBC + Unity layout
 Result<String, String>`, `spirv`, and `resources` (constant buffers, textures, samplers).
 Constant-buffer field names and offsets come from the Unity layout (`Pass::vs_layout`,
 `ps_layout`); `fill::globals` builds a buffer's bytes from values by name. With the `wgpu`
-feature, `gpu::PassPipeline` builds and draws a fullscreen pass.
+feature, `gpu::PassPipeline` builds and draws a fullscreen pass, or with `with_raster` a mesh
+pass: `gpu::VertexFeed` places each VS input by semantic (`Stage::semantics`) in the caller's
+vertex buffer, streams the mesh lacks read a constant buffer (zero; white for COLOR), and
+`bind_groups_with` binds constant buffers the caller keeps across draws. `material::Constants`
+answers a material's constants by Unity name (property, `_ST`, `_TexelSize`, `_HDR`).
 
 `rsf-xlate <shader> [<pass name|index> [KEYWORD,..]]` lists a shader's passes or translates one
 and prints its interface.

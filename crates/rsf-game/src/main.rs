@@ -239,6 +239,7 @@ fn run() -> Result<ExitCode, Box<dyn Error>> {
         },
         lighting: args.lighting,
         effects: args.effects,
+        materials: args.materials,
         sun_shadows: args.sun_shadows,
         terrain_gbuffer: args.terrain_gbuffer,
         gpu_timings: args.gpu_timings,

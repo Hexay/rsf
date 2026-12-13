@@ -148,6 +148,17 @@ impl Library {
         i
     }
 
+    /// The shader `r` names from `from`, metadata only.
+    pub fn shader(&mut self, res: &Resolver<'_>, from: SectionId, r: AssetRef) -> Option<Arc<Shader>> {
+        self.shaders.get(res, from, r)
+    }
+
+    /// The image handle of a texture slot decoded under `role`, naming it on first use.
+    pub fn texture_handle(&mut self, res: &Resolver<'_>, from: SectionId, env: &TexEnv, role: Role) -> Option<Handle<Image>> {
+        let i = self.texture(res, from, env, role)?;
+        Some(self.textures[i].handle.clone())
+    }
+
     fn load_material(&mut self, res: &Resolver<'_>, at: Located<'_>) -> io::Result<SceneMaterial> {
         if at.object.class_id != CLASS_MATERIAL {
             return Err(io::Error::other(format!("class {}", at.object.class_id)));

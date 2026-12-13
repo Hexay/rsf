@@ -5,6 +5,9 @@ use super::names::{self, Source, objects};
 use crate::convert;
 use crate::fidelity_mode::passdump::FrameInputs;
 use crate::fidelity_mode::sun::SunClock;
+use crate::material::ext::flag::XLATE_DRAWN;
+use crate::material::gpu::RustMaterial;
+use crate::material::surface::Family;
 use bevy::camera::visibility::RenderLayers;
 use bevy::prelude::*;
 use fidelity::state::{Material, StateFile, Texture};
@@ -57,17 +60,39 @@ impl StateDump<'_, '_> {
         }
     }
 
+    /// The material of every camera-visible draw.
+    fn visible_draws(&self) -> impl Iterator<Item = AssetId<RustMaterial>> + '_ {
+        let probe_only = self.probe_only.as_deref();
+        self.draws.iter().filter_map(move |(e, m, inherited, view, layers)| {
+            let camera_layer = layers.is_none_or(|l| l.intersects(&RenderLayers::layer(0)));
+            let visible = view.get() && !crate::rrp::ProbeOnlyVisible::contains(probe_only, e);
+            (inherited.get() && visible && camera_layer).then(|| m.0.id())
+        })
+    }
+
+    /// Camera-visible draws of fallback-mapped materials: (drawn by our fallback mapping, drawn
+    /// by the shader's translated pass).
+    pub(super) fn fallback_draws(&self) -> (usize, usize) {
+        let mut count = (0, 0);
+        for id in self.visible_draws() {
+            let (Some(info), Some(mat)) = (self.infos.0.get(&id), self.materials.get(id)) else {
+                continue;
+            };
+            if info.family != Family::Fallback {
+                continue;
+            }
+            match mat.extension.params.flags2 & XLATE_DRAWN {
+                0 => count.0 += 1,
+                _ => count.1 += 1,
+            }
+        }
+        count
+    }
+
     /// Every material a camera-visible draw renders, once, sorted by name.
     pub(super) fn collect_materials(&self) -> Vec<Material> {
         let mut seen = HashMap::new();
-        let probe_only = self.probe_only.as_deref();
-        for (e, m, inherited, view, layers) in &self.draws {
-            let camera_layer = layers.is_none_or(|l| l.intersects(&RenderLayers::layer(0)));
-            let visible = view.get() && !crate::rrp::ProbeOnlyVisible::contains(probe_only, e);
-            if !inherited.get() || !visible || !camera_layer {
-                continue;
-            }
-            let id = m.0.id();
+        for id in self.visible_draws() {
             if seen.contains_key(&id) {
                 continue;
             }

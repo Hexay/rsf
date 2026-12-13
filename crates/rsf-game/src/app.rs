@@ -57,6 +57,7 @@ pub struct Options {
     pub sky: crate::sky::SkyOptions,
     pub lighting: crate::rrp::RenderPath,
     pub effects: crate::post_xlate::Effects,
+    pub materials: crate::mat_xlate::route::Force,
     pub sun_shadows: bool,
     pub terrain_gbuffer: bool,
     pub gpu_timings: bool,
@@ -115,6 +116,7 @@ pub fn run(opts: Options) -> AppExit {
             sun_shadows: opts.sun_shadows,
             terrain: opts.terrain_gbuffer,
         });
+        app.add_plugins(crate::mat_xlate::MatXlatePlugin);
     }
 
     let world = app.world_mut();
@@ -143,6 +145,7 @@ pub fn run(opts: Options) -> AppExit {
         everything: opts.everything,
         grey: opts.fidelity.as_ref().and_then(|f| f.perturb.grey.clone()),
         deferred,
+        materials: opts.materials,
         terrain,
     };
     let link = match spawn_loader_thread(opts.db, cfg) {
@@ -167,6 +170,7 @@ pub fn run(opts: Options) -> AppExit {
         .init_resource::<Tints>()
         .init_resource::<LoadGate>()
         .init_resource::<crate::material::MaterialInfos>()
+        .init_resource::<crate::mat_xlate::Twins>()
         .add_systems(
             Startup,
             (require_gpu_features, spawn_camera_and_lights).chain(),

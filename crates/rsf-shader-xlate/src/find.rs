@@ -6,7 +6,7 @@ use rsf_assets::shader::params::{self, Layout};
 use rsf_assets::shader::program::{Blob, Stage};
 use rsf_assets::shader::variant::{self, Selection};
 use rsf_assets::shader::{self, Shader};
-use rsf_assets::{Resolver, SectionId, dxbc};
+use rsf_assets::{Located, Resolver, SectionId, dxbc};
 use std::io;
 
 /// Loose serialized files that hold shaders, in search order.
@@ -45,6 +45,12 @@ pub fn read_full<'a>(res: &'a Resolver<'a>, id: SectionId, index: usize) -> io::
         meta: shader::read(s, o)?,
         full: object::read(&s.data, &s.sf, o)?,
     })
+}
+
+/// The full value (programs included) of the Shader object at `at`.
+pub fn full_at<'a>(res: &'a Resolver<'a>, at: Located<'_>) -> io::Result<Value<'a>> {
+    let s = res.section(at.section)?;
+    object::read(&s.data, &s.sf, at.object)
 }
 
 /// A bundle shader by exact name.

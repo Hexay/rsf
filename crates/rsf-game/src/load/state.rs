@@ -4,6 +4,8 @@
 
 use super::jobs::{MaterialReady, MeshJob, TextureJob};
 use crate::assets::AssetDb;
+use crate::mat_xlate::source::{Source, Translations};
+use rsf_assets::upload::Role;
 use crate::material::{self, gpu::RustMaterial, gpu::rust_material};
 use crate::terrain::binding::TerrainBinding;
 use bevy::asset::{AssetHandleProvider, Handle};
@@ -15,6 +17,8 @@ use rsf_assets::{AssetRef, Located, SectionId};
 use std::collections::HashMap;
 use std::io;
 use std::sync::Arc;
+
+const LAST_DEFERRED_QUEUE: i32 = 2500;
 
 /// A Unity mesh: one handle per submesh, plus what bounds, `--tree` and skins use.
 pub struct MeshEntry {
@@ -44,7 +48,10 @@ pub struct Jobs {
 pub struct LoadState {
     pub db: AssetDb,
     pub materials: material::Library,
-    material_handles: HashMap<usize, Handle<RustMaterial>>,
+    /// Keyed by material and whether it is the translated draws' copy.
+    material_handles: HashMap<(usize, bool), Handle<RustMaterial>>,
+    pub xlate: Translations,
+    xlate_sources: HashMap<usize, Option<Arc<Source>>>,
     /// Keyed by object and skinned-ness: a skinned load carries joint attributes.
     meshes: HashMap<(SectionId, i64, bool), Option<Arc<MeshEntry>>>,
     clips: HashMap<(SectionId, i64), Option<Arc<Clip>>>,
@@ -75,6 +82,8 @@ impl LoadState {
             db,
             materials: material::Library::new(providers.images.clone()),
             material_handles: HashMap::new(),
+            xlate: Translations::default(),
+            xlate_sources: HashMap::new(),
             meshes: HashMap::new(),
             clips: HashMap::new(),
             scripts: HashMap::new(),
@@ -143,11 +152,39 @@ impl LoadState {
             .ok_or_else(|| io::Error::other(format!("clip {} did not decode", at.object.path_id)))
     }
 
+    /// The translated draw of material `i` (`crate::mat_xlate`), built on first use.
+    fn xlate_source(&mut self, i: usize, from: SectionId, r: AssetRef) -> Option<Arc<Source>> {
+        if let Some(s) = self.xlate_sources.get(&i) {
+            return s.clone();
+        }
+        let res = self.db.res;
+        let (cull, queue) = (self.materials.materials[i].surface.cull, self.materials.materials[i].surface.queue);
+        // Unity draws a DEFERRED pass only up to queue 2500; later queues go forward.
+        if queue > LAST_DEFERRED_QUEUE {
+            self.xlate_sources.insert(i, None);
+            return None;
+        }
+        let materials = &mut self.materials;
+        let source = (|| {
+            let at = res.resolve(from, r).ok()??;
+            let m: typed::Material = res.typed(at).ok()?;
+            let sh = materials.shader(res, at.section, m.shader)?;
+            let mut load = |env: &typed::TexEnv| materials.texture_handle(res, at.section, env, Role::Color);
+            self.xlate.source(res, at, &m, &sh, cull, &mut load)
+        })();
+        self.xlate_sources.insert(i, source.clone());
+        source
+    }
+
     /// The Bevy material for a renderer slot, mapping it (and naming its textures) on first use.
-    pub fn material(&mut self, from: SectionId, r: AssetRef) -> Option<Handle<RustMaterial>> {
+    /// A static draw of a translated shader also gets its [`Source`], and a material of its own
+    /// that stops drawing once the translated pass does (`ext::flag::XLATE_DRAWN`).
+    pub fn material(&mut self, from: SectionId, r: AssetRef, skinned: bool) -> Option<(Handle<RustMaterial>, Option<Arc<Source>>)> {
         let i = self.materials.material(self.db.res, from, r)?;
-        if let Some(h) = self.material_handles.get(&i) {
-            return Some(h.clone());
+        let source = if skinned || !self.deferred { None } else { self.xlate_source(i, from, r) };
+        let key = (i, source.is_some());
+        if let Some(h) = self.material_handles.get(&key) {
+            return Some((h.clone(), source));
         }
         let entry = &self.materials.materials[i];
         let surface = &entry.surface;
@@ -167,18 +204,21 @@ impl LoadState {
             .materials
             .reserve_handle()
             .typed::<RustMaterial>();
-        let images = surface_images(surface)
+        let mut images: Vec<Handle<Image>> = surface_images(surface)
             .into_iter()
             .map(|t| textures[t].handle.clone())
             .collect();
+        let slots = source.iter().flat_map(|s| &s.slots);
+        images.extend(slots.filter_map(|s| Some(s.image.as_ref()?.0.clone())));
         self.jobs.materials.push(MaterialReady {
             handle: handle.clone(),
             material,
             images,
             info: Arc::new(material::MaterialInfo::of(entry)),
+            xlate: source.clone(),
         });
-        self.material_handles.insert(i, handle.clone());
-        Some(handle)
+        self.material_handles.insert(key, handle.clone());
+        Some((handle, source))
     }
 
     /// A MonoBehaviour's script name, cached by script.

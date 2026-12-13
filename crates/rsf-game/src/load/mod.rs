@@ -59,6 +59,8 @@ pub struct LoaderConfig {
     pub grey: Option<String>,
     /// Opaque materials render into the RRP G-buffer (`crate::rrp`) instead of forward PBR.
     pub deferred: bool,
+    /// Which shaders draw through their translated pass (deferred only).
+    pub materials: crate::mat_xlate::route::Force,
     pub terrain: TerrainBinding,
 }
 
@@ -75,6 +77,7 @@ pub fn spawn_loader_thread(db: AssetDb, cfg: LoaderConfig) -> io::Result<LoaderL
     let mut st = LoadState::new(db, cfg.providers, cfg.white, cfg.terrain, cfg.start_dim);
     st.grey = cfg.grey;
     st.deferred = cfg.deferred;
+    st.xlate.force = cfg.materials;
     std::thread::Builder::new()
         .name("rsf-loader".into())
         .spawn(move || serve_requests(st, &requests, &out, &busy, cfg.everything))?;
@@ -93,7 +96,8 @@ fn serve_requests(
             Request::Prefab(path) => {
                 let msg = match st.db.catalog.find(&path) {
                     Some(root) => {
-                        let def = walk::build(&mut st, &path, root, WalkOptions { everything });
+                        let mut def = walk::build(&mut st, &path, root, WalkOptions { everything });
+                        def.warnings.append(&mut st.xlate.warnings);
                         Loaded::Prefab(Arc::new(def))
                     }
                     None => Loaded::PrefabMissing(path, "not in the catalog".into()),

@@ -37,6 +37,8 @@ pub struct MaterialReady {
     /// Its images, so a replaced (re-streamed) image can re-prepare it.
     pub images: Vec<Handle<Image>>,
     pub info: std::sync::Arc<crate::material::MaterialInfo>,
+    /// Set on the copy that static draws of a translated shader use.
+    pub xlate: Option<std::sync::Arc<crate::mat_xlate::source::Source>>,
 }
 
 /// One decoded texture with what residency tracking needs.

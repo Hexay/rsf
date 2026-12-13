@@ -48,6 +48,8 @@ pub(crate) mod flag {
     pub const DETAIL2_OCCLUSION_ALPHA: u32 = 1 << 16;
     /// Terrain Blend `_UVSec` 1: both details' normals are in UV1's tangent frame.
     pub const DETAIL_UV1_FRAME: u32 = 1 << 17;
+    /// The translated vanilla pass draws this material's G-buffer (`crate::mat_xlate`); ours skips it.
+    pub const XLATE_DRAWN: u32 = 1 << 18;
 }
 
 fn linear([r, g, b, a]: [f32; 4]) -> Vec4 {

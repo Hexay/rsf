@@ -25,7 +25,7 @@ pub const USAGE: &str = "usage: rsf-game [--prefab <path>] [--list <substr>] [--
                          [--settle-ms <n>] [--watch]] \
                          [--replay-capture <vanilla run>[/<scene>]] \
                          [--lighting rrp|pbr] [--no-sun-shadows] [--terrain-forward] [--gpu-timings] \
-                         [--no-clouds] [--effects bloom,sharpen,vignet,aa|all] \
+                         [--no-clouds] [--effects bloom,sharpen,vignet,aa|all] [--materials auto|ported|xlate] \
                          [--bench monument [--bench-secs <s>] [--bench-only <substr>] \
                          [--bench-points <a,b>] [--bench-out <report.json>]]";
 
@@ -94,6 +94,8 @@ pub struct Args {
     /// Off: no volumetric clouds (`--no-clouds`, A/B).
     pub clouds: bool,
     pub effects: crate::post_xlate::Effects,
+    /// `--materials auto|ported|xlate`: which shaders draw through their translated vanilla pass.
+    pub materials: crate::mat_xlate::route::Force,
 }
 
 /// `x,z` (y = NaN: on the ground) or `x,y,z`, Unity world coordinates.
@@ -157,6 +159,7 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
         bench: Default::default(),
         clouds: true,
         effects: Default::default(),
+        materials: Default::default(),
     };
     let mut it = args.into_iter();
     while let Some(flag) = it.next() {
@@ -228,6 +231,7 @@ pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Args, String> {
             "--gpu-timings" => out.gpu_timings = true,
             "--no-clouds" => out.clouds = false,
             "--effects" => out.effects = crate::post_xlate::Effects::parse(&value()?)?,
+            "--materials" => out.materials = crate::mat_xlate::route::Force::parse(&value()?)?,
             "--bench" => out.bench.scene = Some(value()?),
             "--bench-secs" => out.bench.secs = Some(number(&flag, &value()?)?),
             "--bench-only" => out.bench.only = Some(value()?.to_ascii_lowercase()),

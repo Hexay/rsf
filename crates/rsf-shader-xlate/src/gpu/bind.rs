@@ -4,7 +4,7 @@ use super::{Inputs, PassPipeline, Route, SamplerSpec};
 use crate::Stage;
 use crate::fill;
 use crate::interface::{Resource, ResourceKind, Sample, Scalar, TexDim};
-use rsf_assets::shader::params::Layout;
+use rsf_assets::shader::params::{CBuffer, Layout};
 use wgpu::util::DeviceExt;
 
 pub(super) fn binding(stage: &Stage, route: Route, r: &Resource) -> u32 {
@@ -66,7 +66,32 @@ pub(super) fn layout(
     })
 }
 
+/// A constant buffer the caller keeps (and refills) for `(stage, b register)`; None = one made
+/// from the inputs' globals for this bind group only.
+pub type Kept<'a> = &'a dyn Fn(usize, i32) -> Option<wgpu::Buffer>;
+
 impl PassPipeline {
+    /// [`PassPipeline::bind_groups`] over constant buffers the caller keeps across draws.
+    pub fn bind_groups_with(
+        &self,
+        device: &wgpu::Device,
+        inputs: &Inputs<'_>,
+        kept: Kept<'_>,
+    ) -> Result<[wgpu::BindGroup; 2], String> {
+        Ok([self.group(device, 0, inputs, kept)?, self.group(device, 1, inputs, kept)?])
+    }
+
+    /// Every constant buffer the pass binds: `(stage, Unity layout, reflected bytes)`.
+    pub fn cbuffers(&self) -> impl Iterator<Item = (usize, &CBuffer, u32)> {
+        let stages = [(&self.pass.vs, &self.pass.vs_layout), (&self.pass.ps, &self.pass.ps_layout)];
+        stages.into_iter().enumerate().flat_map(|(i, (stage, unity))| {
+            stage.resources.iter().filter_map(move |r| match r.kind {
+                ResourceKind::CBuffer { bytes } => Some((i, unity.cbuffer_at(r.register as i32)?, bytes)),
+                _ => None,
+            })
+        })
+    }
+
     /// The bind group of stage `index` (0 vertex, 1 fragment). A sampler takes the state of the
     /// texture Unity pairs it with, else its inline state, else linear clamp.
     pub(super) fn group(
@@ -74,6 +99,7 @@ impl PassPipeline {
         device: &wgpu::Device,
         index: usize,
         inputs: &Inputs<'_>,
+        kept: Kept<'_>,
     ) -> Result<wgpu::BindGroup, String> {
         let (stage, unity): (&Stage, &Layout) = match index {
             0 => (&self.pass.vs, &self.pass.vs_layout),
@@ -92,15 +118,18 @@ impl PassPipeline {
         for r in &stage.resources {
             bound.push(match r.kind {
                 ResourceKind::CBuffer { bytes } => {
-                    let contents = match unity.cbuffer_at(r.register as i32) {
-                        Some(cb) => fill::globals(cb, bytes, inputs.globals),
-                        None => vec![0; bytes.max(16) as usize],
+                    let made = || {
+                        let contents = match unity.cbuffer_at(r.register as i32) {
+                            Some(cb) => fill::globals(cb, bytes, inputs.globals),
+                            None => vec![0; bytes.max(16) as usize],
+                        };
+                        device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+                            label: None,
+                            contents: &contents,
+                            usage: wgpu::BufferUsages::UNIFORM,
+                        })
                     };
-                    buffers.push(device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                        label: None,
-                        contents: &contents,
-                        usage: wgpu::BufferUsages::UNIFORM,
-                    }));
+                    buffers.push(kept(index, r.register as i32).unwrap_or_else(made));
                     Bound::Buffer(buffers.len() - 1)
                 }
                 ResourceKind::Texture { dim, .. } => {

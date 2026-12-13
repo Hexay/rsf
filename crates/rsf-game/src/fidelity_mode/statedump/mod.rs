@@ -65,6 +65,9 @@ impl StateDump<'_, '_> {
         }
         self.collect_scene(&mut f, inputs, clock);
         f.materials = self.collect_materials();
+        // Parsed by tools/client-gate.sh (statediff `fallback_draws`).
+        let (fallback, translated) = self.fallback_draws();
+        println!("fidelity: {scene}: fallback draws {fallback}, translated draws {translated}");
         let path = StateFile::path(root, &f.source, scene);
         match f.write(&path) {
             Ok(()) => println!("fidelity: {}", path.display()),

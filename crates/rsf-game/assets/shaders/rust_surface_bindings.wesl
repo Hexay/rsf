@@ -92,6 +92,7 @@ const TERRAIN_MASK_INVERT: u32 = 16384u;
 const DETAIL_OCCLUSION_ALPHA: u32 = 32768u;
 const DETAIL2_OCCLUSION_ALPHA: u32 = 65536u;
 const DETAIL_UV1_FRAME: u32 = 131072u;
+const XLATE_DRAWN: u32 = 262144u;
 
 // Unity's built-in "grey" (8-bit 128, sRGB) sampled in linear space, and Unity's
 // unity_ColorSpaceDouble.

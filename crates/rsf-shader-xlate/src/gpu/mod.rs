@@ -8,6 +8,7 @@ mod sampler;
 
 use crate::fill::Globals;
 use crate::{Pass, Stage};
+pub use bind::Kept;
 pub use mesh::{Raster, VertexFeed};
 pub use sampler::SamplerSpec;
 use std::collections::HashMap;
@@ -206,7 +207,7 @@ impl PassPipeline {
 
     /// The vertex (group 0) and fragment (group 1) bind groups for `inputs`.
     pub fn bind_groups(&self, device: &wgpu::Device, inputs: &Inputs<'_>) -> Result<[wgpu::BindGroup; 2], String> {
-        Ok([self.group(device, 0, inputs)?, self.group(device, 1, inputs)?])
+        self.bind_groups_with(device, inputs, &|_, _| None)
     }
 
     fn sampler(&self, device: &wgpu::Device, spec: SamplerSpec) -> wgpu::Sampler {
