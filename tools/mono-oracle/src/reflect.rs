@@ -57,8 +57,18 @@ impl Mono {
         }
         let (outer, nested) = name.split_once('+').map_or((name, None), |(a, b)| (a, Some(b)));
         let mut k = ASSEMBLIES.iter().find_map(|a| self.class(a, outer).ok());
+        if k.is_none() && !outer.contains('.') {
+            k = crate::typenames::full(self, outer).and_then(|f| self.class("Assembly-CSharp", f).ok());
+        }
         if let (Some(o), Some(inner)) = (k, nested) {
             k = self.nested(o, inner);
+        }
+        // fn names spell a nested type with '.' (`CH47AIBrain.PatrolState`): outer class, then the chain
+        if k.is_none() && nested.is_none() {
+            k = name.match_indices('.').rev().find_map(|(i, _)| {
+                let o = self.find_class(&name[..i])?;
+                name[i + 1..].split('.').try_fold(o, |o, n| self.nested(o, n))
+            });
         }
         CLASSES.with(|c| c.borrow_mut().insert(name.to_string(), k));
         k

@@ -267,7 +267,7 @@ impl MonoPort<'_> {
         let mut readable = Vec::new();
         for (n, o) in &objs {
             if let Err(e) = crate::pose::prime(&mut g, *o, n) {
-                unmodelled.push(format!("{}.transform.localPosition: {}", n.ty, short(&e)));
+                unmodelled.push(format!("{}.transform: {}", n.ty, short(&e)));
             }
             let mut ok = serde_json::Map::new();
             for (path, val) in &n.v {

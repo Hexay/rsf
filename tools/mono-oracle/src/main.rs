@@ -30,6 +30,8 @@ mod steplog;
 mod steppick;
 mod stepvanilla;
 mod transform;
+mod typenames;
+mod widen;
 mod unity_cases;
 mod value;
 mod vcmd;

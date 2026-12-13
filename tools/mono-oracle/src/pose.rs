@@ -1,6 +1,5 @@
-//! A saved node's local position for the oracle's Transform stub: ours builds a node from its `save`, the
+//! A saved node's local pose for the oracle's Transform stub: ours builds a node from its `save`, the
 //! oracle from its fields, so without `transform.*` keys vanilla saw (0,0,0) (HasMovedInLS's oldPosLS).
-//! TODO(exact): rotation too (`baseEntity.rot` is Euler degrees; Quaternion.Euler isn't routed here).
 
 use std::sync::OnceLock;
 
@@ -17,20 +16,32 @@ fn schema() -> Option<&'static Schema> {
         .as_ref()
 }
 
-/// Sets `transform.localPosition` from `n`'s save when `n` records no position. Err: why it couldn't.
+fn hex(words: &[u32]) -> Value {
+    Value::from(words.iter().map(|b| format!("0x{b:08x}")).collect::<Vec<_>>())
+}
+
+/// Sets `transform.localPosition` / `localRotation` from `n`'s save when `n` records neither spelling of
+/// it. Err: why it couldn't.
 pub fn prime(g: &mut Graph, o: P, n: &Node) -> Result<(), String> {
     let Some(save) = &n.save else { return Ok(()) };
-    if n.v.keys().any(|k| k == "transform.position" || k == "transform.localPosition") {
+    let has = |a: &str| n.v.contains_key(&format!("transform.{a}")) || n.v.contains_key(&format!("transform.local{}{}", a[..1].to_uppercase(), &a[1..]));
+    let (pos, rot) = (!has("position"), !has("rotation"));
+    if !pos && !rot {
         return Ok(());
     }
     let leaves = rsf_vectors::save::decode(schema().ok_or("no proto schema")?, save)?;
-    let axis = |a: &str| match leaves.get(&format!("baseEntity.pos.{a}")) {
+    let get = |v: &str| ["x", "y", "z"].map(|a| match leaves.get(&format!("baseEntity.{v}.{a}")) {
         Some(Val::F32(b)) => *b,
         _ => 0,
-    };
-    let pos = Value::from(["x", "y", "z"].map(|a| format!("0x{:08x}", axis(a))).to_vec());
-    if std::env::var_os("RSF_ORACLE_TRACE").is_some() {
-        eprintln!("pose {}#{:?}: {pos} of {:?}", n.ty, n.id, leaves.keys().filter(|k| k.starts_with("baseEntity")).collect::<Vec<_>>());
+    });
+    if pos {
+        g.set(o, "transform.localPosition", &hex(&get("pos")))?;
     }
-    g.set(o, "transform.localPosition", &pos)
+    if rot {
+        // vanilla's Load: localRotation = Quaternion.Euler(baseEntity.rot)
+        let [x, y, z] = get("rot").map(f32::from_bits);
+        let q = rsf_unity::unity::euler(rsf_physics::v3(x, y, z));
+        g.set(o, "transform.localRotation", &hex(&[q.x, q.y, q.z, q.w].map(f32::to_bits)))?;
+    }
+    Ok(())
 }
