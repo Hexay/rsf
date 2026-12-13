@@ -27,6 +27,8 @@ for a in "$area"/art/*/ready; do
   git -C "$base" diff --name-only --no-renames "$p" "$sha" | sort >"$area/.changed"
   grep -qE '^(crates/rsf-server/src/|data/)' <(grep -vE '^data/(vectors|regress|tracked|vector-probes|scenarios)/' "$area/.changed") && continue
   [ -n "$(sort "$area/art/$p/inputs.txt" | comm -12 - "$area/.changed")" ] && continue
+  # its tool/ is a copy; the lib is reused, so this one is quick
+  grep -q '^tools/fastloop/' "$area/.changed" && continue
   log "not built: nothing it compiles changed since ${p:0:9}"
   exit 0
 done
@@ -40,6 +42,8 @@ tmp=$area/art/.tmp
 mkdir -p "$tmp/tool" || die "mkdir"
 
 cargo build -q --release --manifest-path "$here/fastloop/Cargo.toml" || die "fastloop build"
+# an edit kind it must refuse may pass wrongly otherwise (overlay/gaps_test.rs)
+cargo test -q --manifest-path "$here/fastloop/Cargo.toml" >"$area/art-tool-test.log" 2>&1 || die "fastloop tests ($area/art-tool-test.log)"
 tdir=$(cargo metadata -q --format-version 1 --no-deps --manifest-path "$here/fastloop/Cargo.toml" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])')
 cp "$tdir/release/fastloop" "$here/fastloop/runner.rs" "$here/fastloop/unlink.rs" "$here/fastloop/ov-build.sh" "$here/fastloop/report.py" "$tmp/tool/" || die "tool copy"
 cp -r --reflink=auto "$src" "$tmp/src" && cp -r --reflink=auto "$wt/data" "$tmp/data" && ln -s "$base/out" "$tmp/out" || die "source copy"
