@@ -61,6 +61,9 @@ pub struct Snap {
     /// Entry only: `Time.deltaTime` bits.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dt: Option<Value>,
+    /// Entry only: `Time.fixedTime` bits (the fixed-step phase; captures since 2026-12-13).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fxt: Option<Value>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
