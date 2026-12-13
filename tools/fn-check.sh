@@ -138,7 +138,7 @@ fi
 python3 -I "$art/tool/report.py" "$b.jsonl" "$n.jsonl" "$b.obs" "$n.obs" $([ -n "$filter$vecs" ] || echo --all)
 rc=$?
 grep -q "^$src/emit/" "$d/changed.txt" && [ -z "$emit" ] && echo "fn-check: emit/ changed, and this ran the hand ports where both exist; --emit runs the emitted bodies"
-if grep -v '^data/vectors/' "$d/changed.txt" | grep -q '^data/'; then
+if grep -vE '^data/(vectors|regress|tracked|vector-probes|scenarios)/' "$d/changed.txt" | grep -q '^data/'; then
   echo "fn-check: data/ edits other than vectors aren't seen: the bench read the artifact's data/"
 fi
 echo "fn-check: $(ms) ms, of which overlay build $built ms"
