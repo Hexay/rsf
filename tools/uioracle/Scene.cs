@@ -127,6 +127,7 @@ internal sealed class Scene
         }
         // A reference to a component: [node, index in the node's declared components], or -1.
         if (typeof(Component).IsAssignableFrom(type)) return e.ValueKind == JsonValueKind.Array ? scene!.Components[e[0].GetInt32()][e[1].GetInt32()] : null!;
+        if (type == typeof(AnimationCurve)) return new AnimationCurve([.. e.EnumerateArray().Select(k => new Keyframe(Floats.Decode(k[0]), Floats.Decode(k[1]), Floats.Decode(k[2]), Floats.Decode(k[3])))]);
         if (type == typeof(float)) return Floats.Decode(e);
         if (type == typeof(int)) return e.GetInt32();
         if (type == typeof(bool)) return e.GetBoolean();

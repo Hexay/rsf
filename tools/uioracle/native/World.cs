@@ -86,6 +86,11 @@ public static class World
     /// `Time.unscaledDeltaTime` of the frame being run: a scenario input.
     public static float UnscaledDeltaTime;
 
+    /// `Time.deltaTime` of the frame being run, `Time.frameCount` (one per Frame), and the one `Update` a kind asks for (LeanTween's).
+    public static float DeltaTime;
+    public static int FrameCount;
+    public static Action Update;
+
     /// A `writes` scenario's sink: (GameObject, member, value) per SetActive / anchorMin / anchorMax / sizeDelta call, changed or not.
     public static Action<UnityEngine.Object, string, object> Trace;
 
@@ -129,6 +134,7 @@ public static class World
         Trace = null;
         (Renderers.Snapshot, Renderers.DefaultMaterial) = (null, null);
         UnscaledDeltaTime = 0f;
+        (DeltaTime, FrameCount, Update) = (0f, 0, null);
         PendingStart.Clear();
         Routines.Clear();
         Canvas.ForceUpdateCanvases();
@@ -232,6 +238,7 @@ public static class World
     /// One player-loop frame, as far as the UI sees it: Start, coroutines waiting on `yield return null`, LateUpdate, the canvas update.
     public static void Frame()
     {
+        FrameCount++;
         var starts = PendingStart.ToArray();
         PendingStart.Clear();
         foreach (var c in starts)
@@ -240,6 +247,7 @@ public static class World
             c.Started = true;
             Send(c, "Start");
         }
+        Update?.Invoke();
         Routines.StepAll();
         var late = new List<NComponent>();
         foreach (var g in Created.Where(g => g.Transform.Parent is null)) Collect(g, late);

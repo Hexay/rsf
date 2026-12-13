@@ -12,6 +12,7 @@
     <Reference Include="UnityEngine.CoreModule" HintPath="$(RustManaged)\UnityEngine.CoreModule.dll" Private="false" />
     <Reference Include="UnityEngine.UIModule" HintPath="$(RustManaged)\UnityEngine.UIModule.dll" Private="false" />
     <Reference Include="UnityEngine.UI" HintPath="$(RustManaged)\UnityEngine.UI.dll" Private="false" />
+    <Reference Include="Facepunch.UnityEngine" HintPath="$(RustManaged)\Facepunch.UnityEngine.dll" Private="false" />
   </ItemGroup>
 
 </Project>

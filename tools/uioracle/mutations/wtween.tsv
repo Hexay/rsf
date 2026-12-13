@@ -1,0 +1,21 @@
+# RustButton.ApplyStyle's tweening path against data/vectors/ui/rustui/RustButton.ApplyStyle.jsonl (run with --test writes_tween_vectors).
+rsf-ugui	crates/rsf-ugui/src/rust_button_tween.rs	.filter(|styles| styles.tween)	.filter(|_| true)
+rsf-ugui	crates/rsf-ugui/src/rust_button_tween.rs	if transition.ease == ANIMATION_CURVE {	if false {
+rsf-ugui	crates/rsf-ugui/src/rust_button_tween.rs	self.tweens.lean_tween.set_ease(tween, transition.ease);
+rsf-ugui	crates/rsf-ugui/src/rust_button_tween.rs	.set_from_color(from)	.set_from_color(target)
+rsf-ugui	crates/rsf-ugui/src/rust_button_tween.rs	self.rust_button_mut(c).pending_tween_ids.push(unique_id);
+rsf-ugui	crates/rsf-ugui/src/rust_button_tween.rs	from_start: from.color1,	from_start: style.bg_start,
+rsf-ugui	crates/rsf-ugui/src/rust_button_tween.rs	from_end: from.color2,	from_end: style.bg_end,
+rsf-ugui	crates/rsf-ugui/src/rust_button_tween.rs	from_offset: from.offset,	from_offset: style.bg_offset,
+rsf-ugui	crates/rsf-ugui/src/rust_button_tween.rs	self.tweens.lean_tween.value(gradient.node, 0.0, 1.0, transition.duration)	self.tweens.lean_tween.value(gradient.node, 0.0, 1.0, 0.0)
+rsf-ugui	crates/rsf-ugui/src/rust_button_tween.rs	self.tweens.lean_tween.color(graphic.node, target, transition.duration)	self.tweens.lean_tween.color(graphic.node, target, 0.0)
+rsf-ugui	crates/rsf-ugui/src/rust_button_tween.rs	a + (b - a) * clamp01(t)	a + (b - a) * t
+rsf-ugui	crates/rsf-ugui/src/rust_button_tween.rs	color_lerp(captured.from_end, captured.to_end, t)	color_lerp(captured.from_end, captured.to_end, clamp01(t) * clamp01(t))
+rsf-ugui	crates/rsf-ugui/src/rust_button_tween.rs	.set_on_update(TweenCallback::Gradient(Rc::new(captured)));\n        self.set_transition_ease(tween, transition);	.set_on_update(TweenCallback::Gradient(Rc::new(captured)));
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	gradient.filter(|&gradient| self.comp(gradient).enabled)	gradient.filter(|_| true)
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	gradient.filter(|&gradient| self.comp(gradient).enabled)	gradient.filter(|_| false)
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	self.ui_gradient_set_offset(gradient, style.bg_offset);
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	self.rust_button_set_color(c, text, self.graphic_color(text), style.fg, transition);	self.rust_button_set_color(c, text, style.bg, style.fg, transition);
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	self.rust_button_set_color(c, icon_image, self.graphic_color(icon_image), style.icon, transition);	self.rust_button_set_color(c, icon_image, style.icon, style.icon, transition);
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	let transition = self.rust_button_cancel_pending_tweens(c);	let transition = self.rust_control_styles(c).filter(|styles| styles.tween).map(|styles| styles.transition);
+# Equivalent, not listed: `cancel(id, false)` as `true` (these tweens carry no onComplete); cancelling without clearing `_pendingTweenIds` (a stale id's counter never matches its slot again).

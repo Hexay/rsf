@@ -43,13 +43,13 @@ rsf-ugui	crates/rsf-ugui/src/rust_button.rs	if !is_toggle && self.rust_control(c
 rsf-ugui	crates/rsf-ugui/src/rust_button.rs	if !is_toggle && self.rust_control(c).is_hovered() {	if self.rust_control(c).is_hovered() {
 rsf-ugui	crates/rsf-ugui/src/rust_button.rs	self.set_enabled(gradient, true);
 rsf-ugui	crates/rsf-ugui/src/rust_button.rs	self.ui_gradient_set_direction(gradient, style.gradient_direction);
-rsf-ugui	crates/rsf-ugui/src/rust_button.rs	self.ui_gradient_set_color1(gradient, style.bg_start);	self.ui_gradient_set_color1(gradient, style.bg_end);
+rsf-ugui	crates/rsf-ugui/src/rust_button_tween.rs	self.ui_gradient_set_color1(gradient, style.bg_start);	self.ui_gradient_set_color1(gradient, style.bg_end);
 rsf-ugui	crates/rsf-ugui/src/rust_button.rs	self.graphic_set_color(background, [1.0; 4]);
 rsf-ugui	crates/rsf-ugui/src/rust_button.rs	self.set_enabled(gradient, false);
-rsf-ugui	crates/rsf-ugui/src/rust_button.rs	self.graphic_set_color(background, style.bg);	self.graphic_set_color(background, style.fg);
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	self.rust_button_set_color(c, background, from, style.bg, transition);	self.rust_button_set_color(c, background, from, style.fg, transition);
 rsf-ugui	crates/rsf-ugui/src/rust_button.rs	color_lerp(style.bg, style.fg, 0.5)	color_lerp(style.bg, style.fg, 0.25)
-rsf-ugui	crates/rsf-ugui/src/rust_button.rs	self.text_set_color(icon, style.icon);	self.text_set_color(icon, style.fg);
-rsf-ugui	crates/rsf-ugui/src/rust_button.rs	self.graphic_set_color(icon_image, style.icon);	self.graphic_set_color(icon_image, style.fg);
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	self.graphic_color(icon), style.icon, transition);	self.graphic_color(icon), style.fg, transition);
+rsf-ugui	crates/rsf-ugui/src/rust_button.rs	self.graphic_color(icon_image), style.icon, transition);	self.graphic_color(icon_image), style.fg, transition);
 rsf-ugui	crates/rsf-ugui/src/rust_button.rs	== Some(0)) && button.icon_image.is_none();	== Some(0)) || button.icon_image.is_none();
 rsf-ugui	crates/rsf-ugui/src/rust_button.rs	if no_icon { button.text_margin_no_icon } else { button.text_margin }	if no_icon { button.text_margin } else { button.text_margin_no_icon }
 rsf-ugui	crates/rsf-ugui/src/rust_button.rs	if !vector4_eq(self.text(text).margin, vector) {	if self.text(text).margin != vector {

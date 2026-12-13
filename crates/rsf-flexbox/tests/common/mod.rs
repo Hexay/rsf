@@ -1,5 +1,7 @@
 //! A uioracle flex scenario built on `rsf_flexbox::Tree` and run the way `FlexKind` runs it.
 
+pub mod transition;
+
 use std::collections::HashMap;
 
 use rsf_flexbox::*;
@@ -185,17 +187,22 @@ pub fn replay(scenario: &Value, cap: Option<u32>) -> (Vec<Vec<String>>, Tree) {
     let mut tree = build(scenario, cap);
     let mut post = vec![pass(&mut tree)];
     for step in scenario["steps"].as_array().unwrap() {
-        if let Some(size) = step.get("size") {
-            tree.set_size_delta(0, vec2(size));
-        }
-        for id in step.get("dirty").and_then(Value::as_array).into_iter().flatten() {
-            let id = id.as_u64().unwrap() as usize;
-            if tree.nodes[id].flex.is_some() {
-                tree.set_layout_dirty(id, true);
-            }
-        }
+        apply(&mut tree, step);
         post.push(pass(&mut tree));
     }
     (post, tree)
+}
+
+/// `FlexKind.Apply`
+fn apply(tree: &mut Tree, step: &Value) {
+    if let Some(size) = step.get("size") {
+        tree.set_size_delta(0, vec2(size));
+    }
+    for id in step.get("dirty").and_then(Value::as_array).into_iter().flatten() {
+        let id = id.as_u64().unwrap() as usize;
+        if tree.nodes[id].flex.is_some() {
+            tree.set_layout_dirty(id, true);
+        }
+    }
 }
 

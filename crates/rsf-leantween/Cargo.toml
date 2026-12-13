@@ -1,0 +1,19 @@
+[package]
+name = "rsf-leantween"
+description = "LeanTween as Facepunch.UnityEngine ships it, bit-exact against the install's DLL (tools/uioracle); engine-free"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[lib]
+doctest = false
+
+[dependencies]
+rsf-farm = { path = "../rsf-farm" }
+rsf-unity = { path = "../rsf-unity" }
+
+[dev-dependencies]
+serde_json = "1"
+
+[lints]
+workspace = true

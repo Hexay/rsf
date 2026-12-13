@@ -8,6 +8,7 @@ members = [
     "crates/rsf-shader-xlate",
     "tools/fuzz", "tools/botfarm", "tools/porttags", "tools/calldiff", "tools/det-loop",
     "crates/rsf-tmp",
+    "crates/rsf-leantween",
 ]
 # Its own workspace (C++ PhysX build); rsf-server's `physx` feature path-depends on it.
 exclude = ["crates/rsf-physx"]

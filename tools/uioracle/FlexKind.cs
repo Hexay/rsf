@@ -36,21 +36,24 @@ internal sealed class FlexKind : IKind
         var post = new JsonArray { Pass(scene) };
         foreach (var step in scenario.GetProperty("steps").EnumerateArray())
         {
-            if (step.TryGetProperty("size", out var size)) scene.Rect(0).sizeDelta = Scene.Vec(size);
-            if (step.TryGetProperty("dirty", out var dirty))
-            {
-                foreach (var i in dirty.EnumerateArray())
-                {
-                    if (scene.Components[i.GetInt32()].FirstOrDefault() is { } c) _setLayoutDirty.Invoke(c, [true]);
-                }
-            }
+            Apply(scene, step);
             post.Add(Pass(scene));
         }
         return post;
     }
 
+    internal void Apply(Scene scene, JsonElement step)
+    {
+        if (step.TryGetProperty("size", out var size)) scene.Rect(0).sizeDelta = Scene.Vec(size);
+        if (!step.TryGetProperty("dirty", out var dirty)) return;
+        foreach (var i in dirty.EnumerateArray())
+        {
+            if (scene.Components[i.GetInt32()].FirstOrDefault() is { } c) _setLayoutDirty.Invoke(c, [true]);
+        }
+    }
+
     /// One frame's flush: every layout root (absolute, or no flex parent) in hierarchy order.
-    JsonArray Pass(Scene scene)
+    internal JsonArray Pass(Scene scene)
     {
         for (int i = 0; i < scene.Objects.Count; i++)
         {

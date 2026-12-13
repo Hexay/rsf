@@ -120,6 +120,11 @@ fn writes_vectors() {
 }
 
 #[test]
+fn writes_tween_vectors() {
+    check("Rust.UI tween writes", "RSF_UI_WRITES_TWEEN_VECTORS", "rustui/RustButton.ApplyStyle.jsonl", common::writes::replay);
+}
+
+#[test]
 fn mesh_vectors() {
     let all = scenarios("RSF_UI_MESH_VECTORS", "ugui/Graphic.DoMeshGeneration.jsonl");
     let (mut records, mut fails) = (0, Vec::new());
@@ -175,6 +180,20 @@ fn check_streams(what: &str, var: &str, name: &str, replay: fn(&Value) -> (Vec<V
         }
     }
     report(what, all.len(), records, &fails);
+}
+
+#[test]
+fn tween_vectors() {
+    let all = scenarios("RSF_UI_TWEEN_VECTORS", "leantween/LeanTween.update.jsonl");
+    let (mut records, mut fails) = (0, Vec::new());
+    for scenario in &all {
+        let got = common::tween::replay(scenario);
+        records += got.iter().map(Vec::len).sum::<usize>();
+        if let Some(difference) = stream_difference(&scenario["post"], &got) {
+            fails.push(format!("{}: {difference}", scenario["src"].as_str().unwrap()));
+        }
+    }
+    report("LeanTween update", all.len(), records, &fails);
 }
 
 fn layout(what: &str, var: &str, name: &str) {

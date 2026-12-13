@@ -71,13 +71,18 @@ internal sealed class WritesKind : IKind
         }
         World.Trace = (o, member, value) => _trace.Add($"n{_ids[o]}:{member}={Text(value)}");
         TMP_Text.ShimTrace = (o, member, value) => _trace.Add($"t{_ids[o]}:{member}={Text(value)}");
-        World.UnscaledDeltaTime = Floats.Decode(pre.GetProperty("dt"));
+        TweenStatics.Reset(0);
+        World.Update = TweenStatics.Update;
+        // Rust.Application.Startup sets it when the player loads; StyleAsset.ShouldTween reads it.
+        Assembly.Load("Rust.Global").GetType("Rust.Application", throwOnError: true)!.GetField("isPlaying")!.SetValue(null, true);
+        World.UnscaledDeltaTime = World.DeltaTime = Floats.Decode(pre.GetProperty("dt"));
         scene.Activate();
         Poll(scene);
         var post = new JsonArray { Pass(scene) };
         foreach (var step in scenario.GetProperty("steps").EnumerateArray())
         {
             World.UnscaledDeltaTime = Floats.Decode(step.GetProperty("dt"));
+            World.DeltaTime = step.TryGetProperty("sdt", out var sdt) ? Floats.Decode(sdt) : World.UnscaledDeltaTime;
             UguiKind.Apply(scene, step);
             Poll(scene);
             if (step.TryGetProperty("ops", out var ops))

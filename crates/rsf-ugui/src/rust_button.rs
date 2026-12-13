@@ -1,5 +1,5 @@
 //! Rust.UI's RustButton: press / toggle logic, sibling unpress, tab panels, and the style it writes onto its
-//! background (flat or UIGradient), texts and icons. TODO: a tweening style (LeanTween) is not ported.
+//! background (flat or UIGradient), texts and icons; a tweening style: rust_button_tween.rs.
 
 use crate::graphic::color_lerp;
 use crate::rust_control::{Control, HOVERED, PRESSED};
@@ -25,6 +25,8 @@ pub struct RustButton {
     pub text_margin_no_icon: [f32; 4],
     /// `_gradient`, cached by the `gradient` getter.
     pub(crate) gradient: Option<CompId>,
+    /// `_pendingTweenIds`: the colour tweens the last ApplyStyle started (rust_button_tween.rs).
+    pub(crate) pending_tween_ids: Vec<i32>,
 }
 
 impl Ui {
@@ -35,7 +37,7 @@ impl Ui {
         }
     }
 
-    fn rust_button_mut(&mut self, c: CompId) -> &mut RustButton {
+    pub(crate) fn rust_button_mut(&mut self, c: CompId) -> &mut RustButton {
         match &mut self.rust_control_mut(c).control {
             Control::Button(button) => button,
             _ => panic!("not a RustButton"),
@@ -216,6 +218,7 @@ impl Ui {
 
     /// port: RustButton.ApplyStyle
     pub(crate) fn rust_button_apply_style(&mut self, c: CompId, style: &StyleColorSet) {
+        let transition = self.rust_button_cancel_pending_tweens(c);
         let button = self.rust_button(c).clone();
         if let Some(background) = button.background {
             if style.use_gradient {
@@ -229,29 +232,32 @@ impl Ui {
                 };
                 self.set_enabled(gradient, true);
                 self.ui_gradient_set_direction(gradient, style.gradient_direction);
-                self.ui_gradient_set_color1(gradient, style.bg_start);
-                self.ui_gradient_set_color2(gradient, style.bg_end);
-                self.ui_gradient_set_offset(gradient, style.bg_offset);
+                self.rust_button_set_gradient_colors(gradient, style, transition);
                 self.ui_gradient_set_offset(gradient, style.bg_offset);
                 self.graphic_set_color(background, [1.0; 4]);
             } else {
-                if let Some(gradient) = self.rust_button_gradient(c, background) {
+                let gradient = self.rust_button_gradient(c, background);
+                let from = match gradient.filter(|&gradient| self.comp(gradient).enabled) {
+                    Some(gradient) => self.ui_gradient(gradient).color1,
+                    None => self.graphic_color(background),
+                };
+                if let Some(gradient) = gradient {
                     self.set_enabled(gradient, false);
                 }
-                self.graphic_set_color(background, style.bg);
+                self.rust_button_set_color(c, background, from, style.bg, transition);
             }
         }
         if let Some(text) = button.text {
-            self.text_set_color(text, style.fg);
+            self.rust_button_set_color(c, text, self.graphic_color(text), style.fg, transition);
         }
         if let Some(sub_text) = button.sub_text {
-            self.text_set_color(sub_text, color_lerp(style.bg, style.fg, 0.5));
+            self.rust_button_set_color(c, sub_text, self.graphic_color(sub_text), color_lerp(style.bg, style.fg, 0.5), transition);
         }
         if let Some(icon) = button.icon {
-            self.text_set_color(icon, style.icon);
+            self.rust_button_set_color(c, icon, self.graphic_color(icon), style.icon, transition);
         }
         if let Some(icon_image) = button.icon_image {
-            self.graphic_set_color(icon_image, style.icon);
+            self.rust_button_set_color(c, icon_image, self.graphic_color(icon_image), style.icon, transition);
         }
         let Some(text) = button.text else { return };
         let no_icon = button.icon.is_none_or(|icon| self.text(icon).icon == Some(0)) && button.icon_image.is_none();

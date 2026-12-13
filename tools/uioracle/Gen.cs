@@ -30,6 +30,10 @@ internal static class Gen
             "clip" => ClipGen.Scenario,
             "graphic" => GraphicGen.Scenario,
             "mask" => MaskGen.Scenario,
+            "ease" => EaseGen.Scenario,
+            "tween" => TweenGen.Scenario,
+            "wtween" => WritesTweenGen.Scenario,
+            "transition" => TransitionGen.Scenario,
             var k => throw new ArgumentException("no generator for kind " + k),
         };
         // The first four kinds predate the prefix: their tracked `src` values stay as they are.

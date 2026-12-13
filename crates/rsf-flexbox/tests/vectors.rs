@@ -87,6 +87,39 @@ fn vectors_capped() {
     assert!(most < CLIENT_PASS_CAP / 2, "a legitimate layout took {most} passes: too close to the cap");
 }
 
+/// FlexTransition (`RSF_UI_TRANSITION_VECTORS=<file>` replays another file).
+#[test]
+fn transition_vectors() {
+    let file = std::env::var_os("RSF_UI_TRANSITION_VECTORS").map_or_else(|| data("FlexTransition.SwitchState.jsonl"), PathBuf::from);
+    let text = std::fs::read_to_string(&file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
+    let only = std::env::var("RSF_VECTORS").ok();
+    let (mut scenarios, mut records, mut fails) = (0, 0, Vec::new());
+    for line in text.lines().filter(|l| !l.is_empty()) {
+        let scenario: Value = serde_json::from_str(line).unwrap();
+        let src = scenario["src"].as_str().unwrap();
+        if only.as_deref().is_some_and(|o| o != src) {
+            continue;
+        }
+        let got = common::transition::replay(&scenario);
+        scenarios += 1;
+        records += got.iter().map(Vec::len).sum::<usize>();
+        let want = scenario["post"].as_array().unwrap();
+        let differs = |(p, (w, g)): (usize, (&Value, &Vec<String>))| {
+            let w = w.as_array().unwrap();
+            (0..w.len().max(g.len())).find(|&n| w.get(n).and_then(Value::as_str) != g.get(n).map(String::as_str)).map(|n| {
+                format!("{src}: pass {p} record {n}: vanilla {}, ours {}", w.get(n).map_or("-", |w| w.as_str().unwrap()), g.get(n).map_or("-", String::as_str))
+            })
+        };
+        fails.extend(want.iter().zip(&got).enumerate().find_map(differs));
+    }
+    eprintln!("flexbox transition vectors: {scenarios} scenarios, {records} records, {} differ", fails.len());
+    for fail in fails.iter().take(12) {
+        eprintln!("  {}", &fail[..fail.len().min(300)]);
+    }
+    assert!(fails.is_empty(), "{} of {scenarios} scenarios differ from the DLL", fails.len());
+    assert!(scenarios > 0, "no vector in {}", file.display());
+}
+
 fn hang() -> Value {
     serde_json::from_str(std::fs::read_to_string(data("FlexElement.LayoutMainAxis.hang.jsonl")).unwrap().lines().next().unwrap()).unwrap()
 }

@@ -1,0 +1,74 @@
+# LeanTween's static easing functions against data/vectors/ui/leantween/LeanTween.linear.jsonl (crate rsf-leantween, test ease_vectors).
+rsf-leantween	crates/rsf-leantween/src/ease.rs	let num = 0.0 - (360.0 - to);	let num = -(360.0 - to);
+rsf-leantween	crates/rsf-leantween/src/ease.rs	if num3 < num4 && num3 < num5 {	if num3 <= num4 && num3 < num5 {
+rsf-leantween	crates/rsf-leantween/src/ease.rs	if num3 < num4 && num3 < num5 {	if num3 < num4 && num3 <= num5 {
+rsf-leantween	crates/rsf-leantween/src/ease.rs	if num4 < num5 {	if num4 <= num5 {
+rsf-leantween	crates/rsf-leantween/src/ease.rs	-diff * ratio_passed * (ratio_passed - 2.0) + start	-diff * (ratio_passed * (ratio_passed - 2.0)) + start
+rsf-leantween	crates/rsf-leantween/src/ease.rs	diff * ratio_passed * ratio_passed + start	diff * (ratio_passed * ratio_passed) + start
+rsf-leantween	crates/rsf-leantween/src/ease.rs	return diff / 2.0 * ratio_passed * ratio_passed + start;	return diff / 2.0 * (ratio_passed * ratio_passed) + start;
+rsf-leantween	crates/rsf-leantween/src/ease.rs	-diff / 2.0 * (ratio_passed * (ratio_passed - 2.0) - 1.0) + start	-diff / 2.0 * (ratio_passed * ratio_passed - 2.0 * ratio_passed - 1.0) + start
+rsf-leantween	crates/rsf-leantween/src/ease.rs	-diff_by2 * (val2 - 2.0 - 1.0) + start	-diff_by2 * (val2 - 3.0) + start
+rsf-leantween	crates/rsf-leantween/src/ease.rs	if val < 1.0 {\n        return diff_by2 * val2 + start;	if val <= 1.0 {\n        return diff_by2 * val2 + start;
+rsf-leantween	crates/rsf-leantween/src/ease.rs	start + (end - start) * clamp01(val)	start + (end - start) * val
+rsf-leantween	crates/rsf-leantween/src/ease.rs	if end - start < -num3 {	if end - start <= -num3 {
+rsf-leantween	crates/rsf-leantween/src/ease.rs	if end - start > num3 {	if end - start >= num3 {
+rsf-leantween	crates/rsf-leantween/src/ease.rs	let num5 = (num2 - start + end) * val;	let num5 = (num2 - (start - end)) * val;
+rsf-leantween	crates/rsf-leantween/src/ease.rs	let num5 = -(num2 - end + start) * val;	let num5 = -(num2 - (end - start)) * val;
+rsf-leantween	crates/rsf-leantween/src/ease.rs	let val = spring_curve(clamp01(val));	let val = spring_curve(val);
+rsf-leantween	crates/rsf-leantween/src/ease.rs	(0.2 + 2.5 * val * val * val)	(0.2 + 2.5 * (val * val * val))
+rsf-leantween	crates/rsf-leantween/src/ease.rs	* (1.0 + 1.2 * (1.0 - val))	* (2.2 - 1.2 * val)
+rsf-leantween	crates/rsf-leantween/src/ease.rs	end * val * val + start	end * (val * val) + start
+rsf-leantween	crates/rsf-leantween/src/ease.rs	-end * val * (val - 2.0) + start	-end * (val * (val - 2.0)) + start
+rsf-leantween	crates/rsf-leantween/src/ease.rs	return end / 2.0 * val * val + start;	return end / 2.0 * (val * val) + start;
+rsf-leantween	crates/rsf-leantween/src/ease.rs	-end / 2.0 * (val * (val - 2.0) - 1.0) + start	-end / 2.0 * (val * val - 2.0 * val - 1.0) + start
+rsf-leantween	crates/rsf-leantween/src/ease.rs	end * val * val * val + start	end * (val * val * val) + start
+rsf-leantween	crates/rsf-leantween/src/ease.rs	end * (val * val * val + 1.0) + start	end * (val * val * val) + end + start
+rsf-leantween	crates/rsf-leantween/src/ease.rs	return end / 2.0 * val * val * val + start;	return end / 2.0 * (val * val * val) + start;
+rsf-leantween	crates/rsf-leantween/src/ease.rs	end / 2.0 * (val * val * val + 2.0) + start	end / 2.0 * (val * val * val) + end + start
+rsf-leantween	crates/rsf-leantween/src/ease.rs	end * val * val * val * val + start	end * (val * val) * (val * val) + start
+rsf-leantween	crates/rsf-leantween/src/ease.rs	-end * (val * val * val * val - 1.0) + start	-end * (val * val * (val * val) - 1.0) + start
+rsf-leantween	crates/rsf-leantween/src/ease.rs	-end / 2.0 * (val * val * val * val - 2.0) + start	-end / 2.0 * (val * val * (val * val) - 2.0) + start
+rsf-leantween	crates/rsf-leantween/src/ease.rs	end * val * val * val * val * val + start	end * (val * val) * val * val * val + start
+rsf-leantween	crates/rsf-leantween/src/ease.rs	end * (val * val * val * val * val + 1.0) + start	end * (val * val * val * val * val) + end + start
+rsf-leantween	crates/rsf-leantween/src/ease.rs	end / 2.0 * (val * val * val * val * val + 2.0) + start	end / 2.0 * (val * val * (val * val * val) + 2.0) + start
+rsf-leantween	crates/rsf-leantween/src/ease.rs	-end * cos(val / 1.0 * PI_DIV2) + end + start	-end * cos(val / 1.0 * PI_DIV2) + (end + start)
+rsf-leantween	crates/rsf-leantween/src/ease.rs	end * sin(val / 1.0 * PI_DIV2) + start	end * cos((1.0 - val) * PI_DIV2) + start
+rsf-leantween	crates/rsf-leantween/src/ease.rs	-end / 2.0 * (cos(PI * val / 1.0) - 1.0) + start	-end / 2.0 * cos(PI * val / 1.0) + end / 2.0 + start
+rsf-leantween	crates/rsf-leantween/src/ease.rs	10.0 * (val / 1.0 - 1.0)	(10.0 * val - 10.0)
+rsf-leantween	crates/rsf-leantween/src/ease.rs	end * (-pow(2.0, -10.0 * val / 1.0) + 1.0) + start	-end * pow(2.0, -10.0 * val / 1.0) + end + start
+rsf-leantween	crates/rsf-leantween/src/ease.rs	end / 2.0 * (-pow(2.0, -10.0 * val) + 2.0) + start	-end / 2.0 * pow(2.0, -10.0 * val) + end + start
+rsf-leantween	crates/rsf-leantween/src/ease.rs	-end * (sqrt(1.0 - val * val) - 1.0) + start	-end * sqrt(1.0 - val * val) + end + start
+rsf-leantween	crates/rsf-leantween/src/ease.rs	end * sqrt(1.0 - val * val) + start	end * sqrt((1.0 - val) * (1.0 + val)) + start
+rsf-leantween	crates/rsf-leantween/src/ease.rs	end / 2.0 * (sqrt(1.0 - val * val) + 1.0) + start	end / 2.0 * sqrt(1.0 - val * val) + end / 2.0 + start
+rsf-leantween	crates/rsf-leantween/src/ease_bounce.rs	end - ease_out_bounce(0.0, end, num - val) + start	end + start - ease_out_bounce(0.0, end, num - val)
+# equivalent: `val < 0.363_636_37` as `<=` — both branches give a factor of exactly 1.0 at the threshold.
+rsf-leantween	crates/rsf-leantween/src/ease_bounce.rs	if val < 0.727_272_75 {	if val <= 0.727_272_75 {
+# Equivalent, not listed: the 10/11 threshold compared in f32 (no f32 equals the double; the nearest f32 is above it), `x / 2.0` as `x * 0.5`, `0.5 * (a * b)` as `0.5 * a * b`, `-a + 1.0` as `1.0 - a`, the in-out eases' `val < 1.0` (and in-out bounce's `val < 0.5`) as `<=`: both halves give end / 2 there.
+rsf-leantween	crates/rsf-leantween/src/ease_bounce.rs	if f64::from(val) < 0.909_090_909_090_909_1 {	if f64::from(val) < 0.954_545_454_545_454_5 {
+rsf-leantween	crates/rsf-leantween/src/ease_bounce.rs	return end * (7.5625 * val * val) + start;	return end * 7.5625 * val * val + start;
+rsf-leantween	crates/rsf-leantween/src/ease_bounce.rs	return end * (7.5625 * val * val + 0.75) + start;	return end * (7.5625 * (val * val) + 0.75) + start;
+rsf-leantween	crates/rsf-leantween/src/ease_bounce.rs	return end * (7.5625 * val * val + 0.9375) + start;	return end * (7.5625 * (val * val) + 0.9375) + start;
+rsf-leantween	crates/rsf-leantween/src/ease_bounce.rs	end * (7.5625 * val * val + 0.984_375) + start	end * (7.5625 * (val * val) + 0.984_375) + start
+# equivalent: easeInOutBounce halving `end` before easeInBounce instead of its result — a power of two commutes with every rounding short of the subnormals.
+rsf-leantween	crates/rsf-leantween/src/ease_bounce.rs	* 0.5 + end * 0.5 + start	* 0.5 + (end * 0.5 + start)
+rsf-leantween	crates/rsf-leantween/src/ease_bounce.rs	end * val * val * ((num + 1.0) * val - num) + start	end * (val * val) * ((num + 1.0) * val - num) + start
+rsf-leantween	crates/rsf-leantween/src/ease_bounce.rs	end * (val * val * ((num + 1.0) * val + num) + 1.0) + start	end * (val * val * (num * val + val + num) + 1.0) + start
+rsf-leantween	crates/rsf-leantween/src/ease_bounce.rs	if val < 1.0 {\n        num *= 1.525 * overshoot;	if val <= 1.0 {\n        num *= 1.525 * overshoot;
+rsf-leantween	crates/rsf-leantween/src/ease_bounce.rs	num *= 1.525 * overshoot;\n        return	num *= 1.525;\n        return
+rsf-leantween	crates/rsf-leantween/src/ease_bounce.rs	val -= 2.0;\n    num *= 1.525 * overshoot;	val -= 2.0;\n    num *= 1.525;
+rsf-leantween	crates/rsf-leantween/src/ease_bounce.rs	end / 2.0 * (val * val * ((num + 1.0) * val + num) + 2.0) + start	end / 2.0 * (val * val * ((num + 1.0) * val + num)) + end + start
+rsf-leantween	crates/rsf-leantween/src/ease_bounce.rs	if overshoot > 1.0 && val > 0.6 {	if overshoot > 1.0 && val >= 0.6 {
+rsf-leantween	crates/rsf-leantween/src/ease_bounce.rs	overshoot = 1.0 + (1.0 - val) / 0.4 * (overshoot - 1.0);	overshoot = 1.0 + (1.0 - val) * 2.5 * (overshoot - 1.0);
+rsf-leantween	crates/rsf-leantween/src/ease_bounce.rs	start - num2 * pow(2.0, 10.0 * val) * sin((val - num) * TAU / period) * overshoot	start - num2 * pow(2.0, 10.0 * val) * sin((val - num) * (TAU / period)) * overshoot
+rsf-leantween	crates/rsf-leantween/src/ease_bounce.rs	if val == 1.0 {\n        return start + end;\n    }\n    let (num2, num) = elastic_amplitude(end, period);\n    if overshoot > 1.0 && val > 0.6 {	let (num2, num) = elastic_amplitude(end, period);\n    if overshoot > 1.0 && val > 0.6 {
+rsf-leantween	crates/rsf-leantween/src/ease_bounce.rs	if val == 1.0 {\n        return start + end;\n    }\n    let (num2, num) = elastic_amplitude(end, period);\n    if overshoot > 1.0 && val < 0.4 {	let (num2, num) = elastic_amplitude(end, period);\n    if overshoot > 1.0 && val < 0.4 {
+# equivalent: easeOutElastic's `val < 0.4` as `<=` — at 0.4 the ramp is 1 + 1 * (overshoot - 1), which is overshoot.
+rsf-leantween	crates/rsf-leantween/src/ease_bounce.rs	overshoot = 1.0 + val / 0.4 * (overshoot - 1.0);	overshoot = 1.0 + val * 2.5 * (overshoot - 1.0);
+rsf-leantween	crates/rsf-leantween/src/ease_bounce.rs	start + end + num2 * pow(2.0, -10.0 * val) * sin((val - num) * TAU / period) * overshoot	start + (end + num2 * pow(2.0, -10.0 * val) * sin((val - num) * TAU / period) * overshoot)
+rsf-leantween	crates/rsf-leantween/src/ease_bounce.rs	if val == 2.0 {	if val == 1.0 {
+# equivalent: easeInOutElastic's `val < 0.2` as `<=` — at 0.2 the ramp is 1 + 1 * (overshoot - 1), which is overshoot.
+rsf-leantween	crates/rsf-leantween/src/ease_bounce.rs	} else if val > 0.8 {	} else if val >= 0.8 {
+rsf-leantween	crates/rsf-leantween/src/ease_bounce.rs	overshoot = 1.0 + val / 0.2 * (overshoot - 1.0);	overshoot = 1.0 + val * 5.0 * (overshoot - 1.0);
+rsf-leantween	crates/rsf-leantween/src/ease_bounce.rs	overshoot = 1.0 + (1.0 - val) / 0.2 * (overshoot - 1.0);	overshoot = 1.0 + (1.0 - val) * 5.0 * (overshoot - 1.0);
+rsf-leantween	crates/rsf-leantween/src/ease_bounce.rs	if val < 1.0 {\n        val -= 1.0;	if val <= 1.0 {\n        val -= 1.0;
+rsf-leantween	crates/rsf-leantween/src/ease_bounce.rs	return (end, period / 4.0);	return (end, period / 2.0);

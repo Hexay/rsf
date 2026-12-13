@@ -24,18 +24,27 @@ impl Ui {
         }
     }
 
-    /// `CanvasGroup.alpha = value`
-    pub fn canvas_group_set_alpha(&mut self, c: CompId, value: f32) {
-        if self.canvas_group_mut(c).alpha != value {
-            self.canvas_group_mut(c).alpha = value;
-            self.canvas_group_changed(c.node);
-        }
-    }
-
     /// `CanvasGroup.interactable = value`
     pub fn canvas_group_set_interactable(&mut self, c: CompId, value: bool) {
         if self.canvas_group_mut(c).interactable != value {
             self.canvas_group_mut(c).interactable = value;
+            self.canvas_group_changed(c.node);
+        }
+    }
+
+    /// `CanvasGroup.alpha`
+    pub fn canvas_group_alpha(&self, c: CompId) -> f32 {
+        match &self.comp(c).kind {
+            Kind::CanvasGroup(g) => g.alpha,
+            _ => panic!("not a CanvasGroup"),
+        }
+    }
+
+    /// `CanvasGroup.alpha = value`; gotcha: "unchanged" is the stand-in's `Equals` (NaN equals NaN, -0 equals 0 and is not stored).
+    pub fn canvas_group_set_alpha(&mut self, c: CompId, value: f32) {
+        let alpha = self.canvas_group_mut(c).alpha;
+        if !(alpha == value || (alpha.is_nan() && value.is_nan())) {
+            self.canvas_group_mut(c).alpha = value;
             self.canvas_group_changed(c.node);
         }
     }

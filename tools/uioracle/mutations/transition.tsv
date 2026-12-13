@@ -1,0 +1,41 @@
+# FlexTransition against data/vectors/ui/flexbox/FlexTransition.SwitchState.jsonl (run with --test transition_vectors).
+rsf-flexbox	crates/rsf-flexbox/src/transition.rs	if self.list[t].play_on_awake {\n            self.switch_state(t, true, true);	if true {\n            self.switch_state(t, true, true);
+rsf-flexbox	crates/rsf-flexbox/src/transition.rs	if self.list[t].play_on_awake {\n            self.switch_state(t, false, false);	if true {\n            self.switch_state(t, false, false);
+rsf-flexbox	crates/rsf-flexbox/src/transition.rs	self.switch_state(t, true, true);	self.switch_state(t, true, false);
+rsf-flexbox	crates/rsf-flexbox/src/transition.rs	self.switch_state(t, false, false);\n        }\n    }\n\n    /// port: FlexTransition.OnEnable	self.switch_state(t, true, false);\n        }\n    }\n\n    /// port: FlexTransition.OnEnable
+rsf-flexbox	crates/rsf-flexbox/src/transition.rs	self.list[t].current_state = enabled;\n        self.list[t].has_switched_state = true;	self.list[t].current_state = enabled;
+rsf-flexbox	crates/rsf-flexbox/src/transition.rs	self.switch_state(t, enabled, true);	self.switch_state(t, enabled, false);
+rsf-flexbox	crates/rsf-flexbox/src/transition.rs	self.switch_state_animated(t, !self.list[t].current_state);	self.switch_state_animated(t, self.list[t].current_state);
+rsf-flexbox	crates/rsf-flexbox/src/transition.rs	self.list[t].current_state = true;\n        self.list[t].has_switched_state = true;\n        self.run_transitions(t, true);	self.list[t].has_switched_state = true;\n        self.run_transitions(t, true);
+rsf-flexbox	crates/rsf-flexbox/src/transition.rs	self.run_transitions(t, true);	self.run_transitions(t, false);
+rsf-flexbox	crates/rsf-flexbox/src/transition.rs	for pending_id in std::mem::take(&mut self.list[t].pending_ids) {\n            rsf_leantween::cancel(self, pending_id, false);\n        }	self.list[t].pending_ids.clear();
+rsf-flexbox	crates/rsf-flexbox/src/transition.rs	self.list[t].pending_ids.push(unique_id);
+rsf-flexbox	crates/rsf-flexbox/src/transition.rs	if self.list[t].current_state { transition.to_float } else { transition.from_float }	if self.list[t].current_state { transition.from_float } else { transition.to_float }
+rsf-flexbox	crates/rsf-flexbox/src/transition.rs	SCALE_X => local_scale[0] = value,	SCALE_X => local_scale[1] = value,
+rsf-flexbox	crates/rsf-flexbox/src/transition.rs	SCALE_Y => local_scale[1] = value,	SCALE_Y => local_scale[0] = value,
+rsf-flexbox	crates/rsf-flexbox/src/transition.rs	_ => (local_scale[0], local_scale[1]) = (value, value),	_ => local_scale[0] = value,
+rsf-flexbox	crates/rsf-flexbox/src/transition.rs	if transition.property == SCALE_X { TweenAction::ScaleX } else { TweenAction::ScaleY }	if transition.property == SCALE_X { TweenAction::ScaleY } else { TweenAction::ScaleX }
+rsf-flexbox	crates/rsf-flexbox/src/transition.rs	TweenAction::Scale, [value, value, local_scale[2]]	TweenAction::Scale, [value, local_scale[1], local_scale[2]]
+rsf-flexbox	crates/rsf-flexbox/src/transition.rs	self.lean_tween.value(element, from, value, transition.duration)	self.lean_tween.value(element, value, value, transition.duration)
+rsf-flexbox	crates/rsf-flexbox/src/transition.rs	self.lean_tween.start(flex_element, action, [value, 0.0, 0.0], transition.duration)	self.lean_tween.start(flex_element, action, [value, 0.0, 0.0], 0.0)
+rsf-flexbox	crates/rsf-flexbox/src/transition.rs	if transition.ease == ANIMATION_CURVE {	if false {
+rsf-flexbox	crates/rsf-flexbox/src/transition.rs	self.lean_tween.set_ease(tween, transition.ease);
+rsf-flexbox	crates/rsf-flexbox/src/transition.rs	if definition.duration > num {	if definition.duration < num {
+rsf-flexbox	crates/rsf-flexbox/src/transition.rs	PADDING_LEFT => &mut el.padding.left,	PADDING_LEFT => &mut el.padding.right,
+rsf-flexbox	crates/rsf-flexbox/src/transition.rs	PADDING_TOP => &mut el.padding.top,	PADDING_TOP => &mut el.padding.bottom,
+rsf-flexbox	crates/rsf-flexbox/src/transition.rs	GAP => &mut el.gap,	GAP => &mut el.padding.bottom,
+rsf-flexbox	crates/rsf-flexbox/src/transition.rs	MIN_WIDTH => &mut flex.item.min_width.value,	MIN_WIDTH => &mut flex.item.min_height.value,
+rsf-flexbox	crates/rsf-flexbox/src/transition.rs	MAX_HEIGHT => &mut flex.item.max_height.value,	MAX_HEIGHT => &mut flex.item.max_width.value,
+rsf-flexbox	crates/rsf-flexbox/src/transition.rs	Some(Kind::Element(..))))	Some(Kind::Element(..) | Kind::Columns(..))))
+rsf-flexbox	crates/rsf-flexbox/src/transition.rs	self.time.frame_count += 1;
+rsf-flexbox	crates/rsf-flexbox/src/transition_host.rs	*value = new_value;	*value = new_value + 0.0 * new_value + 1.0;
+# Equivalent under this kind, not listed: Awake's `_hasSwitchedState` test (Awake runs first, once); the empty-`Transitions` early out (nothing is pending without one); `localScale.z` as 1 (no scenario sets it); the explicit no-tween arm for the Image / text / CanvasGroup / Transform / FlexGraphicTransform properties (they fall to `Property`, which answers None for them here and throws in the original only for a FlexElement object).
+rsf-flexbox	crates/rsf-flexbox/src/transition.rs	{ transition.to_color } else { transition.from_color }	{ transition.from_color } else { transition.to_color }
+rsf-flexbox	crates/rsf-flexbox/src/transition.rs	value_color(text, color, color2, transition.duration)	value_color(text, color2, color, transition.duration)
+rsf-flexbox	crates/rsf-flexbox/src/transition.rs	Some(Kind::Text(..))))?;	Some(Kind::Text(..) | Kind::Element(..))))?;
+rsf-flexbox	crates/rsf-flexbox/src/transition.rs	self.set_text_color(text, color2);\n	
+rsf-flexbox	crates/rsf-flexbox/src/transition.rs	if !color_eq(self.text_color(id), value) {	if self.text_color(id) != value {
+rsf-flexbox	crates/rsf-flexbox/src/transition.rs	unwrap_or([1.0; 4])	unwrap_or([0.0; 4])
+rsf-flexbox	crates/rsf-flexbox/src/transition.rs	set_on_update_param(Some(TransitionCallback::Text(text)))	set_on_update_param(None)
+rsf-flexbox	crates/rsf-flexbox/src/transition_host.rs	=> self.set_text_color(text, value),	=> self.set_text_color(text, [value[0], value[1], value[2], 1.0]),
+# equivalent: PlayOneOff without `_hasSwitchedState = true` — Awake has set it before anything can call PlayOneOff here.

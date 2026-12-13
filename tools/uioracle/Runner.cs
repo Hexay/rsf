@@ -78,12 +78,15 @@ internal static class Runner
         "ScrollRect.InternalCalculateOffset" => new CallKind(),
         "ScrollRect.LateUpdate" => new ScrollKind(),
         "Selectable.DoStateTransition" => new SelectKind(),
-        "RustControl.ApplyStyles" => new WritesKind(),
+        "RustControl.ApplyStyles" or "RustButton.ApplyStyle" => new WritesKind(),
         "Graphic.DoMeshGeneration" => new MeshKind(),
         "RectMask2D.PerformClipping" => new ClipKind(),
         "Graphic.Rebuild" => new GraphicKind(),
         "Mask.GetModifiedMaterial" => new MaskKind(),
         "Prefab.Layout" => new PrefabKind(),
+        "LeanTween.linear" => new EaseKind(),
+        "LeanTween.update" => new TweenKind(),
+        "FlexTransition.SwitchState" => new TransitionKind(),
         _ => throw new ArgumentException("no scenario kind for fn " + fn),
     };
 }

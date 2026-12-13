@@ -183,6 +183,7 @@ impl Ui {
             self.comp_mut(c).started = true;
             self.start(c);
         }
+        self.lean_tween_frame();
         self.stopped_routines.clear();
         for (owner, id, mut routine) in std::mem::take(&mut self.coroutines) {
             if self.stopped_routines.contains(&id) {

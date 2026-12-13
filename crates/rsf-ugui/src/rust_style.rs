@@ -40,9 +40,22 @@ impl Default for OverrideGroup {
     }
 }
 
-/// `StyleAsset`. TODO: `Tween` / `Transition` (LeanTween) — a tweening style is not ported.
+/// `StyleAsset.TweenGroup`
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct TweenGroup {
+    pub duration: f32,
+    /// A `LeanTweenType`.
+    pub ease: i32,
+    /// `Curve`: an index into [`crate::Tweens::curves`].
+    pub curve: Option<usize>,
+}
+
+/// `StyleAsset`
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct StyleAsset {
+    /// `ShouldTween`: the application is always playing here.
+    pub tween: bool,
+    pub transition: TweenGroup,
     pub normal: StyleGroup,
     pub hovered: OverrideGroup,
     pub pressed: OverrideGroup,

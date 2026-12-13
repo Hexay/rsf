@@ -9,6 +9,7 @@ publish.workspace = true
 doctest = false
 
 [dependencies]
+rsf-leantween = { path = "../rsf-leantween" }
 rsf-unity = { path = "../rsf-unity" }
 
 [dev-dependencies]

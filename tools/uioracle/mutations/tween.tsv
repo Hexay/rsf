@@ -1,0 +1,141 @@
+# LeanTween's pool, update loop, descr setters and LTDescr eases against data/vectors/ui/leantween/LeanTween.update.jsonl (run with --test tween_vectors).
+rsf-ugui	crates/rsf-leantween/src/update.rs	if lt.frame_rendered == time.frame_count {	if false {
+rsf-ugui	crates/rsf-leantween/src/update.rs	lt.dt_estimated = if lt.dt_estimated < 0.0 { 0.0 } else { time.unscaled_delta_time };	lt.dt_estimated = time.unscaled_delta_time;
+rsf-ugui	crates/rsf-leantween/src/update.rs	lt.dt_actual = time.delta_time;	lt.dt_actual = time.unscaled_delta_time;
+rsf-ugui	crates/rsf-leantween/src/update.rs	while i as i32 <= host.lean_tween().tween_max_search	while (i as i32) < host.lean_tween().tween_max_search
+rsf-ugui	crates/rsf-leantween/src/update.rs	max_tween_reached = i as i32;
+rsf-ugui	crates/rsf-leantween/src/update.rs	if lt.tweens[j].unique_id() != id {	if false {
+rsf-ugui	crates/rsf-leantween/src/update.rs	lt.remove_tween(j);\n        let (has_extra	let (has_extra
+rsf-ugui	crates/rsf-leantween/src/update.rs	if descr.uses_normal_dt {\n        lt.dt = lt.dt_actual;	if descr.uses_normal_dt {\n        lt.dt = lt.dt_estimated;
+rsf-ugui	crates/rsf-leantween/src/update.rs	} else if descr.use_estimated_time {\n        lt.dt = lt.dt_estimated;	} else if descr.use_estimated_time {\n        lt.dt = lt.dt_actual;
+rsf-ugui	crates/rsf-leantween/src/update.rs	lt.dt = if descr.optional.init_frame_count != 0 { 1.0 } else { 0.0 };	lt.dt = 1.0;
+rsf-ugui	crates/rsf-leantween/src/update.rs	descr.optional.init_frame_count = frame_count;\n    } else if descr.use_manual_time {	} else if descr.use_manual_time {
+rsf-ugui	crates/rsf-leantween/src/update.rs	lt.dt = lt.dt_manual;	lt.dt = 0.0;
+rsf-ugui	crates/rsf-leantween/src/update.rs	if !(descr.delay <= 0.0 && num != 0.0) {	if !(descr.delay < 0.0 && num != 0.0) {
+rsf-ugui	crates/rsf-leantween/src/update.rs	if !(descr.delay <= 0.0 && num != 0.0) {	if !(descr.delay <= 0.0) {
+rsf-ugui	crates/rsf-leantween/src/update.rs	descr.delay -= lt.dt;	descr.delay -= lt.dt * num;
+rsf-ugui	crates/rsf-leantween/src/update.rs	if !has_initialized {	if true {
+rsf-ugui	crates/rsf-leantween/src/update.rs	lt.dt *= num;\n    descr.passed += lt.dt;	descr.passed += lt.dt * num;
+rsf-ugui	crates/rsf-leantween/src/update.rs	descr.passed = descr.time;	descr.passed = descr.passed;
+rsf-ugui	crates/rsf-leantween/src/update.rs	descr.ratio_passed = descr.passed / descr.time;	descr.ratio_passed = descr.passed * (1.0 / descr.time);
+rsf-ugui	crates/rsf-leantween/src/update.rs	{ descr.passed >= descr.time }	{ descr.passed > descr.time }
+rsf-ugui	crates/rsf-leantween/src/update.rs	{ descr.passed <= 0.0 }	{ descr.passed < 0.0 }
+rsf-ugui	crates/rsf-leantween/src/update.rs	descr.loop_count = descr.loop_count.wrapping_sub(1);
+rsf-ugui	crates/rsf-leantween/src/update.rs	descr.direction = 0.0 - num;	descr.direction = num;
+rsf-ugui	crates/rsf-leantween/src/update.rs	descr.passed = mathf::EPSILON;	descr.passed = 0.0;
+rsf-ugui	crates/rsf-leantween/src/update.rs	if descr.loop_count == 0 {	if descr.loop_count <= 0 {
+rsf-ugui	crates/rsf-leantween/src/update.rs	let done = descr.loop_type == lean_tween_type::ONCE;	let done = false;
+rsf-ugui	crates/rsf-leantween/src/update.rs	if !done && descr.on_complete_on_repeat && descr.has_extra_on_completes {	if descr.on_complete_on_repeat && descr.has_extra_on_completes {
+rsf-ugui	crates/rsf-leantween/src/update.rs	if !done && descr.on_complete_on_repeat && descr.has_extra_on_completes {	if !done && descr.has_extra_on_completes {
+rsf-ugui	crates/rsf-leantween/src/update.rs	 && !descr.use_frames;	;
+rsf-ugui	crates/rsf-leantween/src/update.rs	if descr.time <= 0.0 {	if descr.time < 0.0 {
+rsf-ugui	crates/rsf-leantween/src/update.rs	descr.time = mathf::EPSILON;	descr.time = 0.0;
+rsf-ugui	crates/rsf-leantween/src/update.rs	descr.diff = sub(descr.to, descr.from);\n    descr.diff_div2	descr.diff = sub(descr.from, descr.to);\n    descr.diff_div2
+rsf-ugui	crates/rsf-leantween/src/update.rs	if host.lean_tween().tweens[i].on_complete_on_start {	if false {
+rsf-ugui	crates/rsf-leantween/src/update.rs	if descr.speed >= 0.0 {	if descr.speed > 0.0 {
+rsf-ugui	crates/rsf-leantween/src/update.rs	init(host, tween, trans);\n    }\n    host.lean_tween().tweens[tween].store_from(from);	let _ = trans;\n    }\n    host.lean_tween().tweens[tween].store_from(from);
+# Equivalent, not listed: CALLBACK_COLOR's init writing `diff` (init overwrites it at once), the `hasUpdateCallback` and `hasExtraOnCompletes` guards in the update loop (set with every callback they guard), `0 - num` as `-num` (num is never 0 there), `cancel`'s negative-id early out (a negative id's counter never matches), initSpeed's sqrt in f32 (correctly rounded either way).
+rsf-ugui	crates/rsf-leantween/src/update.rs	descr.from[0] = value[axis];	descr.from[axis] = value[axis];
+rsf-ugui	crates/rsf-leantween/src/update.rs	CanvasScale => (Property::LocalScale, 3),	CanvasScale => (Property::LocalScale, 0),
+rsf-ugui	crates/rsf-leantween/src/update.rs	[axis[0] + vector[0] * val,	[point[0] * val + axis[0] * (1.0 - val),
+rsf-ugui	crates/rsf-leantween/src/update.rs	descr.from[1] + num * val]	descr.from[1] + num * descr.ratio_passed]
+rsf-ugui	crates/rsf-leantween/src/update.rs	MoveLocal | Scale => {\n            lt.new_vect = eased;	MoveLocal | Scale => {
+rsf-ugui	crates/rsf-leantween/src/update.rs	lt.val = eased[0];\n            return;\n        }\n        Color | CallbackColor	return;\n        }\n        Color | CallbackColor
+rsf-ugui	crates/rsf-leantween/src/update.rs	if lt.dt != 0.0 && let Some(on_update_color) = 	if let Some(on_update_color) =
+rsf-ugui	crates/rsf-leantween/src/update.rs	} else if lt.dt != 0.0 && let Some(on_update_color_object) = 	} else if let Some(on_update_color_object) =
+rsf-ugui	crates/rsf-leantween/src/update.rs	value[axis] = eased[0];	value[axis] = eased[axis];
+rsf-ugui	crates/rsf-leantween/src/update.rs	CanvasMove => return host.set(trans, Property::AnchoredPosition3D, eased),	CanvasMove => return host.set(trans, Property::LocalPosition, eased),
+rsf-ugui	crates/rsf-leantween/src/update.rs	Arg::FloatRatio(val, ratio_passed)	Arg::FloatRatio(val, val)
+rsf-ugui	crates/rsf-leantween/src/update.rs	let (optional, new_vect) = (lt.tweens[i].optional.clone(), lt.new_vect);	let (optional, new_vect) = (lt.tweens[i].optional.clone(), [val, lt.new_vect[1], lt.new_vect[2]]);
+rsf-ugui	crates/rsf-leantween/src/tween.rs	if i as i32 + 1 >= self.tween_max_search {	if i as i32 + 1 > self.tween_max_search {
+rsf-ugui	crates/rsf-leantween/src/tween.rs	self.start_search = i as i32;\n        if i as i32 + 1	if i as i32 + 1
+rsf-ugui	crates/rsf-leantween/src/tween.rs	if !self.tweens[i].toggle {\n            return;	if false {\n            return;
+rsf-ugui	crates/rsf-leantween/src/tween.rs	if i + 1 > self.tween_max_search {	if true {
+rsf-ugui	crates/rsf-leantween/src/tween.rs	self.start_search = i + 1;	self.start_search = i;
+rsf-ugui	crates/rsf-leantween/src/tween.rs	if self.global_counter > 32768 {	if self.global_counter >= 32768 {
+rsf-ugui	crates/rsf-leantween/src/tween.rs	let mut i = self.start_search;	let mut i = 0;
+rsf-ugui	crates/rsf-leantween/src/tween.rs	(num < self.tweens.len() && i64::from(self.tweens[num].counter) == num2).then_some(num)	(num < self.tweens.len()).then_some(num)
+rsf-ugui	crates/rsf-leantween/src/tween.rs	i64::from(unique_id >> 16))	i64::from((unique_id as u32) >> 16))
+rsf-ugui	crates/rsf-leantween/src/tween.rs	(0..self.searched()).find(|&i| self.tweens[i].unique_id() == unique_id && i64::from(self.tweens[i].counter) == num2)	None
+rsf-ugui	crates/rsf-leantween/src/tween.rs	.is_some_and(|num| self.tweens[num].toggle)	.is_some()
+rsf-ugui	crates/rsf-leantween/src/tween.rs	self.tweens[tween].action = TweenAction::Callback;\n        self.tweens[tween].store_from([from, 0.0, 0.0]);\n        Some(self.push_new_tween(trans, [to, 0.0, 0.0], time, tween))	self.tweens[tween].action = TweenAction::Callback;\n        let tween = self.push_new_tween(trans, [to, 0.0, 0.0], time, tween);\n        self.tweens[tween].store_from([from, 0.0, 0.0]);\n        Some(tween)
+rsf-ugui	crates/rsf-leantween/src/tween.rs	usize::try_from(self.tween_max_search + 1)	usize::try_from(self.tween_max_search)
+rsf-ugui	crates/rsf-leantween/src/tween.rs	.set_from_color(from).set_has_initialized(false);	.set_from_color(from).set_has_initialized(true);
+rsf-ugui	crates/rsf-leantween/src/cancel.rs	if call_on_complete && let Some(on_complete) = on_complete {	if let Some(on_complete) = on_complete {
+rsf-ugui	crates/rsf-leantween/src/cancel.rs	host.lean_tween().remove_tween(i);
+rsf-ugui	crates/rsf-leantween/src/cancel.rs	if descr.toggle && descr.trans == Some(trans) {	if descr.trans == Some(trans) {
+rsf-ugui	crates/rsf-leantween/src/cancel.rs	if host.lean_tween().tweens[i].trans.is_some_and(|trans| host.exists(trans)) {	if host.lean_tween().tweens[i].toggle {
+rsf-ugui	crates/rsf-leantween/src/descr.rs	self.period = 0.3;	self.period = 0.0;
+rsf-ugui	crates/rsf-leantween/src/descr.rs	self.speed = -1.0;	self.speed = 0.0;
+rsf-ugui	crates/rsf-leantween/src/descr.rs	self.loop_type = lean_tween_type::ONCE;	self.loop_type = lean_tween_type::CLAMP;
+rsf-ugui	crates/rsf-leantween/src/descr.rs	self.optional.reset();
+rsf-ugui	crates/rsf-leantween/src/descr.rs	self.point = [0.0; 3];
+rsf-ugui	crates/rsf-leantween/src/descr.rs	self.init_frame_count = 0;
+rsf-ugui	crates/rsf-leantween/src/descr.rs	self.on_complete_param = None;
+rsf-ugui	crates/rsf-leantween/src/descr.rs	self.on_start = None;\n        self.point	self.on_start = None;\n        self.on_update_param = None;\n        self.point
+rsf-ugui	crates/rsf-leantween/src/descr.rs	self.on_start = None;\n        self.point	self.on_start = None;\n        self.axis = [0.0; 3];\n        self.point
+rsf-ugui	crates/rsf-leantween/src/descr.rs	self.on_start = None;\n        self.point	self.on_start = None;\n        self.on_update_color_object = None;\n        self.point
+rsf-ugui	crates/rsf-leantween/src/descr.rs	self.diff = [1.0, 0.0, 0.0];\n        self.optional.axis	self.optional.axis
+rsf-ugui	crates/rsf-leantween/src/descr.rs	if self.direction != 0.0 {	if true {
+rsf-ugui	crates/rsf-leantween/src/descr.rs	self.diff_div2 = scale(self.diff, 0.5);
+rsf-ugui	crates/rsf-leantween/src/descr_set.rs	self.to[0] += self.from[0];
+rsf-ugui	crates/rsf-leantween/src/descr_set.rs	Ease::InSine, Ease::OutSine,	Ease::OutSine, Ease::InSine,
+rsf-ugui	crates/rsf-leantween/src/descr_set.rs	if self.has_initialized {\n            self.diff = sub(to, self.from);	if true {\n            self.diff = sub(to, self.from);
+rsf-ugui	crates/rsf-leantween/src/descr_set.rs	self.passed = time * num;
+rsf-ugui	crates/rsf-leantween/src/descr_set.rs	if self.has_initialized {\n            self.init_speed();	if true {\n            self.init_speed();
+rsf-ugui	crates/rsf-leantween/src/descr_set.rs	 || (repeat < 0 && self.loop_type == lean_tween_type::ONCE)
+rsf-ugui	crates/rsf-leantween/src/descr_set.rs	if (repeat > 1 &&	if (repeat >= 1 &&
+rsf-ugui	crates/rsf-leantween/src/descr_set.rs	TweenAction::Callback | TweenAction::CallbackColor) {	TweenAction::Callback) {
+rsf-ugui	crates/rsf-leantween/src/descr_set.rs	self.use_estimated_time = use_estimated_time;\n        self.uses_normal_dt = false;	self.use_estimated_time = use_estimated_time;
+rsf-ugui	crates/rsf-leantween/src/descr_set.rs	self.use_frames = use_frames;\n        self.uses_normal_dt = false;	self.use_frames = use_frames;
+rsf-ugui	crates/rsf-leantween/src/descr_set.rs	self.use_manual_time = use_manual_time;\n        self.uses_normal_dt = false;	self.use_manual_time = use_manual_time;
+rsf-ugui	crates/rsf-leantween/src/descr_set.rs	self.loop_type = lean_tween_type::CLAMP;\n        self.loop_count = loop_count;	self.loop_count = loop_count;
+rsf-ugui	crates/rsf-leantween/src/descr_set.rs	self.loop_type = lean_tween_type::CLAMP;\n        if self.loop_count == 0 {	self.loop_type = lean_tween_type::CLAMP;\n        if true {
+rsf-ugui	crates/rsf-leantween/src/descr_set.rs	self.loop_type = lean_tween_type::PING_PONG;\n        if self.loop_count == 0 {	self.loop_type = lean_tween_type::PING_PONG;\n        if true {
+rsf-ugui	crates/rsf-leantween/src/descr_set.rs	if loops == -1 { loops } else { loops.wrapping_mul(2) }	loops.wrapping_mul(2)
+rsf-ugui	crates/rsf-leantween/src/descr_set.rs	-> &mut Self {\n        self.loop_count = loops;	-> &mut Self {\n        self.loop_type = lean_tween_type::CLAMP;\n        self.loop_count = loops;
+rsf-ugui	crates/rsf-leantween/src/descr_set.rs	if self.direction != direction && self.has_initialized {	if self.direction != direction {
+rsf-ugui	crates/rsf-leantween/src/descr_callbacks.rs	self.optional.on_complete = Some(on_complete);\n        self.has_extra_on_completes = true;	self.optional.on_complete = Some(on_complete);
+rsf-ugui	crates/rsf-leantween/src/descr_callbacks.rs	self.optional.on_complete_param = on_complete_param;\n        self.has_extra_on_completes = true;	self.optional.on_complete_param = on_complete_param;
+rsf-ugui	crates/rsf-leantween/src/descr_callbacks.rs	self.optional.on_complete_object = Some(on_complete);\n        self.has_extra_on_completes = true;\n        if on_complete_param.is_some() {	self.optional.on_complete_object = Some(on_complete);\n        self.has_extra_on_completes = true;\n        if true {
+rsf-ugui	crates/rsf-leantween/src/descr_callbacks.rs	self.optional.on_update_float_object = Some(on_update);\n        self.has_update_callback = true;\n        if on_update_param.is_some() {	self.optional.on_update_float_object = Some(on_update);\n        self.has_update_callback = true;\n        if true {
+rsf-ugui	crates/rsf-leantween/src/descr_callbacks.rs	self.optional.on_update_float = Some(on_update);\n        self.has_update_callback = true;	self.optional.on_update_float = Some(on_update);
+rsf-ugui	crates/rsf-leantween/src/descr_ease.rs	*val = r;\n                each(|i| from[i] + diff[i] * *val)	*val = clamp01(r);\n                each(|i| from[i] + diff[i] * *val)
+rsf-ugui	crates/rsf-leantween/src/descr_ease.rs	*val = spring_curve(clamp01(r));	*val = spring_curve(r);
+rsf-ugui	crates/rsf-leantween/src/descr_ease.rs	*val = r * r;	*val = r * r * r;
+rsf-ugui	crates/rsf-leantween/src/descr_ease.rs	*val = -*val * (*val - 2.0);	*val = -(*val * *val - 2.0 * *val);
+rsf-ugui	crates/rsf-leantween/src/descr_ease.rs	*val = (1.0 - *val) * (*val - 3.0) + 1.0;	*val = (1.0 - *val) * *val - (1.0 - *val) * 3.0 + 1.0;
+rsf-ugui	crates/rsf-leantween/src/descr_ease.rs	*val = r * r * r * r;	*val = (r * r) * (r * r);
+rsf-ugui	crates/rsf-leantween/src/descr_ease.rs	*val = -(*val * *val * *val * *val - 1.0);	*val = -(*val * *val * (*val * *val) - 1.0);
+rsf-ugui	crates/rsf-leantween/src/descr_ease.rs	let s = *val * *val * *val * *val - 2.0;	let s = *val * *val * (*val * *val) - 2.0;
+rsf-ugui	crates/rsf-leantween/src/descr_ease.rs	let s = *val * *val * *val * *val - 2.0;	*val = *val * *val * *val * *val - 2.0;\n                let s = *val;
+rsf-ugui	crates/rsf-leantween/src/descr_ease.rs	*val = r;\n                *val = *val * *val * *val * *val * *val;	*val = r;\n                *val = *val * *val * (*val * *val * *val);
+rsf-ugui	crates/rsf-leantween/src/descr_ease.rs	*val = *val * *val * *val * *val * *val + 1.0;	*val = *val * *val * (*val * *val * *val) + 1.0;
+rsf-ugui	crates/rsf-leantween/src/descr_ease.rs	*val = *val * *val * *val * *val * *val + 2.0;	*val = *val * *val * (*val * *val * *val) + 2.0;
+rsf-ugui	crates/rsf-leantween/src/descr_ease.rs	each(|i| diff[i] * *val + diff[i] + from[i])	each(|i| diff[i] * *val + (diff[i] + from[i]))
+rsf-ugui	crates/rsf-leantween/src/descr_ease.rs	*val = sin(r * PI_DIV2);	*val = cos((1.0 - r) * PI_DIV2);
+rsf-ugui	crates/rsf-leantween/src/descr_ease.rs	*val = -(cos(PI * r) - 1.0);	*val = -(cos(PI * r * r) - 1.0);
+rsf-ugui	crates/rsf-leantween/src/descr_ease.rs	*val = pow(2.0, 10.0 * (r - 1.0));	*val = pow(2.0, 10.0 * r - 10.0);
+rsf-ugui	crates/rsf-leantween/src/descr_ease.rs	*val = -pow(2.0, -10.0 * r) + 1.0;	*val = -pow(2.0, -10.5 * r) + 1.0;
+rsf-ugui	crates/rsf-leantween/src/descr_ease.rs	return self.at_half(pow(2.0, 10.0 * (*val - 1.0)));	return self.at_half(pow(2.0, 10.0 * *val - 10.0));
+rsf-ugui	crates/rsf-leantween/src/descr_ease.rs	*val -= 1.0;\n                self.at_half(-pow(2.0, -10.0 * *val) + 2.0)	self.at_half(-pow(2.0, -10.0 * (*val - 1.0)) + 2.0)
+rsf-ugui	crates/rsf-leantween/src/descr_ease.rs	*val = -(sqrt(1.0 - r * r) - 1.0);	*val = -(sqrt((1.0 - r) * (1.0 + r)) - 1.0);
+rsf-ugui	crates/rsf-leantween/src/descr_ease.rs	*val = sqrt(1.0 - *val * *val);	*val = sqrt((1.0 - *val) * (1.0 + *val));
+rsf-ugui	crates/rsf-leantween/src/descr_ease.rs	*val = sqrt(1.0 - *val * *val) + 1.0;	*val = sqrt((1.0 - *val) * (1.0 + *val)) + 1.0;
+rsf-ugui	crates/rsf-leantween/src/descr_ease.rs	each(|i| diff[i] - ease_out_bounce(0.0, diff[i], *val) + from[i])	each(|i| diff[i] + from[i] - ease_out_bounce(0.0, diff[i], *val))
+rsf-ugui	crates/rsf-leantween/src/descr_ease.rs	*val = 1.0 / num / num * *val * *val;	*val = *val * *val / (num * num);
+rsf-ugui	crates/rsf-leantween/src/descr_ease.rs	each(|i| ease_out_bounce(0.0, diff[i], *val) * 0.5 + diff_div2[i] + from[i])	each(|i| ease_out_bounce(0.0, diff[i], *val) * 0.5 + (diff_div2[i] + from[i]))
+rsf-ugui	crates/rsf-leantween/src/descr_ease.rs	each(|i| diff[i] * *val * *val * s + from[i])	each(|i| diff[i] * (*val * *val) * s + from[i])
+rsf-ugui	crates/rsf-leantween/src/descr_ease.rs	*val = *val * *val * ((num + 1.0) * *val + num) + 1.0;	*val = *val * *val * (num * *val + *val + num) + 1.0;
+rsf-ugui	crates/rsf-leantween/src/descr_ease.rs	num *= 1.525 * self.overshoot;\n            let s	num *= 1.525;\n            let s
+rsf-ugui	crates/rsf-leantween/src/descr_ease.rs	*val -= 2.0;\n        num *= 1.525 * self.overshoot;	*val -= 2.0;\n        num *= 1.525;
+rsf-ugui	crates/rsf-leantween/src/descr_ease.rs	let s = *val * *val * ((num + 1.0) * *val - num);\n            return self.at_half(s);	*val = *val * *val * ((num + 1.0) * *val - num);\n            return self.at_half(*val);
+rsf-ugui	crates/rsf-leantween/src/descr_ease.rs	Ease::InElastic => each(|i| ease_in_elastic(from[i], to[i],	Ease::InElastic => each(|i| ease_in_elastic(from[i], from[i] + diff[i],
+rsf-ugui	crates/rsf-leantween/src/descr_ease.rs	Ease::OutElastic => each(|i| ease_out_elastic(from[i], to[i], r, self.overshoot,	Ease::OutElastic => each(|i| ease_out_elastic(from[i], to[i], r, 1.0,
+rsf-ugui	crates/rsf-leantween/src/descr_ease.rs	Ease::InOutElastic => each(|i| ease_in_out_elastic(from[i], to[i], r, self.overshoot, self.period)),	Ease::InOutElastic => each(|i| ease_in_out_elastic(from[i], to[i], r, self.overshoot, 0.3)),
+rsf-ugui	crates/rsf-leantween/src/descr_ease.rs	each(|i| self.from[i] + self.diff[i] * value)	each(|i| self.to[i] - self.diff[i] * (1.0 - value))
+rsf-ugui	crates/rsf-leantween/src/descr_ease.rs	each(|i| self.diff_div2[i] * val + self.from[i])	each(|i| self.diff[i] * 0.5 * val + self.from[i])
+rsf-ugui	crates/rsf-ugui/src/lean_tween.rs	let mut local_position = self.local_position3(id);\n        local_position[2] = value[2];\n        self.set_local_position3(id, local_position);	self.tweens.z.entry(id).or_insert([1.0, 0.0])[1] = value[2];
+rsf-ugui	crates/rsf-leantween/src/update.rs	let trans = descr.trans.unwrap_or(trans);\n	
+# equivalent: `r * r * r` as `r * (r * r)` in the three cubic eases (one product, commuted); easeInOutBounce's `+ diff_div2 * 0.0` (finite diffs); `initialized()` as `true` in the frame (an update over no pool writes nothing a pass records); reset without `trans = None` (a free slot's `trans` is read only where the original throws).
+# parked, not observed in 9,288 soak scenarios: easeOutBounce's three thresholds as `overshoot * (k / 2.75)` (they differ by rounding only, and only off overshoot 1), its `(num + 1.0) / 2.0` as `num / 2.0 + 0.5`.

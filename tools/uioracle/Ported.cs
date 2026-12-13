@@ -6,7 +6,7 @@ namespace UiOracle;
 /// <summary>The coverage table of docs/client/UI-PORT.md: per UI DLL, its methods with a body and the `/// port:` tags naming one.</summary>
 internal static class Ported
 {
-    static readonly string[] Dlls = ["Facepunch.Flexbox", "Rust.UI", "UnityEngine.UI", "Unity.TextMeshPro", "UnityEngine.CoreModule"];
+    static readonly string[] Dlls = ["Facepunch.Flexbox", "Rust.UI", "UnityEngine.UI", "Unity.TextMeshPro", "Facepunch.UnityEngine", "UnityEngine.CoreModule"];
 
     static readonly Regex Tag = new(@"^\s*///\s*port:\s*([A-Za-z_][\w.`]*)\.(\w+)(\([^)]*\))?", RegexOptions.Compiled);
 

@@ -231,6 +231,8 @@ pub struct Ui {
     pub rust_is_dragging: bool,
     /// When set, what the controls write, in order (writes.rs).
     pub writes: Option<Vec<Write>>,
+    /// LeanTween and what it needs of the frame (lean_tween.rs).
+    pub tweens: crate::lean_tween::Tweens,
 }
 
 impl Ui {
@@ -284,16 +286,5 @@ impl Ui {
 
     pub fn rect(&self, id: NodeId) -> Rect {
         self.nodes[id].rt.rect
-    }
-
-    /// `CanvasUpdateRegistry.ParentCount`
-    pub(crate) fn parent_count(&self, id: NodeId) -> i32 {
-        let mut parent = self.nodes[id].parent;
-        let mut num = 0;
-        while let Some(p) = parent {
-            num += 1;
-            parent = self.nodes[p].parent;
-        }
-        num
     }
 }

@@ -35,7 +35,13 @@ fn override_group(f: &mut Fields<'_>) -> OverrideGroup {
 pub fn style(json: &mut Json) -> StyleAsset {
     let mut empty = Map::new();
     let mut f = Fields::new(json.as_object_mut().unwrap_or(&mut empty), &[]);
-    let mut asset = StyleAsset { normal: StyleGroup::default(), hovered: OverrideGroup::default(), pressed: OverrideGroup::default(), disabled: OverrideGroup::default() };
+    let mut asset = StyleAsset::default();
+    set(&mut asset.tween, f.flag("Tween"));
+    // TODO: `Curve` (the animation-curve ease) stays unread.
+    f.nested("Transition", |f| {
+        set(&mut asset.transition.duration, f.float("Duration"));
+        set(&mut asset.transition.ease, f.int("Ease"));
+    });
     f.nested("Normal", |f| style_group(f, &mut asset.normal));
     set(&mut asset.hovered, f.nested("Hovered", override_group));
     set(&mut asset.pressed, f.nested("Pressed", override_group));

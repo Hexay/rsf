@@ -145,7 +145,9 @@ pub fn replay(scenario: &Value) -> (Vec<Vec<String>>, Ui) {
     let pre = &scenario["pre"];
     let mut ui = Ui::new();
     ui.styles = pre["styles"].as_array().unwrap().iter().map(style).collect();
+    super::writes_tween::styles(&mut ui, &pre["styles"]);
     ui.unscaled_delta_time = float(&pre["dt"]);
+    super::writes_tween::delta_time(&mut ui, pre);
     ui.writes = Some(Vec::new());
     build_into(&mut ui, scenario);
     let nodes = pre["nodes"].as_array().unwrap();
@@ -157,6 +159,7 @@ pub fn replay(scenario: &Value) -> (Vec<Vec<String>>, Ui) {
     let mut post = vec![trace.pass(&mut ui)];
     for step in scenario["steps"].as_array().unwrap() {
         ui.unscaled_delta_time = float(&step["dt"]);
+        super::writes_tween::delta_time(&mut ui, step);
         apply(&mut ui, step);
         trace.poll(&mut ui);
         for o in list(step, "ops") {

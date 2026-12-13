@@ -46,7 +46,7 @@ fn override_group(v: &Value) -> OverrideGroup {
 pub fn style(v: &Value) -> StyleAsset {
     let mut normal = StyleGroup::default();
     group(&v["Normal"], &mut normal);
-    StyleAsset { normal, hovered: override_group(&v["Hovered"]), pressed: override_group(&v["Pressed"]), disabled: override_group(&v["Disabled"]) }
+    StyleAsset { normal, hovered: override_group(&v["Hovered"]), pressed: override_group(&v["Pressed"]), disabled: override_group(&v["Disabled"]), ..StyleAsset::default() }
 }
 
 fn text(c: &Value, t: &str) -> Text {
