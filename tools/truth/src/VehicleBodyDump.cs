@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Rsf.Truth
 {
     /// <summary>
-    /// vehiclebodies.json: per PlayerHelicopter, Bike and RidableHorse prefab its colliders in
+    /// vehiclebodies.json: per PlayerHelicopter, Bike, RidableHorse and BatteringRam prefab its colliders in
     /// `GetComponentsInChildren&lt;Collider&gt;(true)` order (CarBodyDump's record, wheels included) and, from one
     /// instance spawned at the origin and killed at once, the Rigidbody after ServerInit (its COM/inertia overrides:
     /// BaseHelicopter.com, ScrapTransportHelicopter's inertiaTensor, RidableHorse's centreOfMassTransform): mass,
@@ -29,17 +29,67 @@ namespace Rsf.Truth
                 var go = Game.Prefab(kv.Key);
                 if (go == null) continue;
                 var ent = go.GetComponent<BaseEntity>();
-                if (!(ent is PlayerHelicopter) && !(ent is Bike) && !(ent is RidableHorse)) continue;
+                if (!(ent is PlayerHelicopter) && !(ent is Bike) && !(ent is RidableHorse) && !(ent is BatteringRam)) continue;
                 var cols = new List<object>();
                 foreach (var c in go.GetComponentsInChildren<Collider>(true)) cols.Add(CarBodyDump.Collider(c, go.transform));
                 var rec = Out.Obj();
                 rec["type"] = ent.GetType().Name;
                 rec["colliders"] = cols;
                 rec["live"] = Live(kv.Key, origin);
+                var hinges = new List<object>();
+                foreach (var j in go.GetComponentsInChildren<HingeJoint>(true)) hinges.Add(Hinge(j, go.transform));
+                if (hinges.Count > 0) rec["hinges"] = hinges;
                 prefabs[kv.Key.ToLowerInvariant()] = rec;
             }
             Debug.Log($"[rsf-truth] vehiclebodies: {prefabs.Count} prefabs");
             o.Write("vehiclebodies.json", prefabs, prefabs.Count);
+        }
+
+        /// A HingeJoint as authored (a BatteringRam's door): bodies by path, frames, limits, spring, motor, as f32 bits.
+        private static SortedDictionary<string, object> Hinge(HingeJoint j, Transform root)
+        {
+            var k = Out.Obj();
+            k["path"] = VehicleDump.Path(j.transform, root);
+            k["connectedBody"] = j.connectedBody != null ? VehicleDump.Path(j.connectedBody.transform, root) : null;
+            k["levels"] = HeliDump.ChainOf(j.transform, root);
+            k["anchor"] = V(j.anchor);
+            k["axis"] = V(j.axis);
+            k["connectedAnchor"] = V(j.connectedAnchor);
+            k["autoConfigureConnectedAnchor"] = j.autoConfigureConnectedAnchor;
+            k["useLimits"] = j.useLimits;
+            k["limits"] = new List<object> { H(j.limits.min), H(j.limits.max), H(j.limits.bounciness), H(j.limits.bounceMinVelocity), H(j.limits.contactDistance) };
+            k["extendedLimits"] = j.extendedLimits;
+            k["useSpring"] = j.useSpring;
+            k["spring"] = new List<object> { H(j.spring.spring), H(j.spring.damper), H(j.spring.targetPosition) };
+            k["useMotor"] = j.useMotor;
+            k["motor"] = new List<object> { H(j.motor.targetVelocity), H(j.motor.force), j.motor.freeSpin };
+            k["useAcceleration"] = j.useAcceleration;
+            k["breakForce"] = H(j.breakForce);
+            k["breakTorque"] = H(j.breakTorque);
+            k["enableCollision"] = j.enableCollision;
+            k["enablePreprocessing"] = j.enablePreprocessing;
+            k["massScale"] = H(j.massScale);
+            k["connectedMassScale"] = H(j.connectedMassScale);
+            return k;
+        }
+
+        private static SortedDictionary<string, object> Body(Rigidbody rb)
+        {
+            var rec = Out.Obj();
+            rec["mass"] = H(rb.mass);
+            rec["centerOfMass"] = V(rb.centerOfMass);
+            rec["inertiaTensor"] = V(rb.inertiaTensor);
+            rec["inertiaTensorRotation"] = Q(rb.inertiaTensorRotation);
+            rec["drag"] = H(rb.linearDamping);
+            rec["angularDrag"] = H(rb.angularDamping);
+            rec["sleepThreshold"] = H(rb.sleepThreshold);
+            rec["maxAngularVelocity"] = H(rb.maxAngularVelocity);
+            rec["solverIterations"] = rb.solverIterations;
+            rec["solverVelocityIterations"] = rb.solverVelocityIterations;
+            rec["isKinematic"] = rb.isKinematic;
+            rec["automaticCenterOfMass"] = rb.automaticCenterOfMass;
+            rec["automaticInertiaTensor"] = rb.automaticInertiaTensor;
+            return rec;
         }
 
         private static SortedDictionary<string, object> Live(string path, Vector3 origin)
@@ -48,23 +98,14 @@ namespace Rsf.Truth
             if (e == null) return null;
             e.Spawn();
             var rec = Out.Obj();
+            // other Rigidbodies under the entity (a ram's door), keyed by path
+            var others = Out.Obj();
+            foreach (var o in e.GetComponentsInChildren<Rigidbody>(true))
+                if (o.gameObject != e.gameObject) others[VehicleDump.Path(o.transform, e.transform)] = Body(o);
+            if (others.Count > 0) rec["bodies"] = others;
             var rb = e.GetComponent<Rigidbody>();
             if (rb != null)
-            {
-                rec["mass"] = H(rb.mass);
-                rec["centerOfMass"] = V(rb.centerOfMass);
-                rec["inertiaTensor"] = V(rb.inertiaTensor);
-                rec["inertiaTensorRotation"] = Q(rb.inertiaTensorRotation);
-                rec["drag"] = H(rb.linearDamping);
-                rec["angularDrag"] = H(rb.angularDamping);
-                rec["sleepThreshold"] = H(rb.sleepThreshold);
-                rec["maxAngularVelocity"] = H(rb.maxAngularVelocity);
-                rec["solverIterations"] = rb.solverIterations;
-                rec["solverVelocityIterations"] = rb.solverVelocityIterations;
-                rec["isKinematic"] = rb.isKinematic;
-                rec["automaticCenterOfMass"] = rb.automaticCenterOfMass;
-                rec["automaticInertiaTensor"] = rb.automaticInertiaTensor;
-            }
+                foreach (var kv in Body(rb)) rec[kv.Key] = kv.Value;
             if (!e.IsDestroyed) e.Kill();
             return rec;
         }

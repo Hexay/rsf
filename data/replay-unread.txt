@@ -10,7 +10,6 @@ data/census/
 data/fidelity/
 data/fidelity-allow.toml
 data/fresh/
-data/legs/
 data/oracle/
 data/pins.toml
 data/plugins/

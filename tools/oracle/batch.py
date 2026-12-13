@@ -23,7 +23,8 @@ import table  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(ROOT, "out", "oracle")
-SEEDS = ["data/vectors", "out/autoprobe/vec-er", "out/autoprobe/vec-near", "out/autoprobe/vec-all"]
+# out/oracle/itemgen: `mono-oracle itemgen` seeds (docs/oracle/BATCH.md § Items)
+SEEDS = ["data/vectors", "out/autoprobe/vec-er", "out/autoprobe/vec-near", "out/autoprobe/vec-all", "out/oracle/itemgen"]
 MONO = os.path.join(ROOT, "tools/mono-oracle")
 # vanilla's outputs depend on these sources only (the install is fixed per build)
 ORACLE_SRCS = ["tools/mono-oracle/src", "crates/rsf-vectors/src", "crates/rsf-unity/src"]

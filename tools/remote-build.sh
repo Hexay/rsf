@@ -37,6 +37,11 @@ unavailable() {
 
 top=$(git rev-parse --show-toplevel) || exit 2
 wt=$(basename "$top")
+# out/ files the build include!s (out/emit/rsf-io/*.rs): gitignored, so the tree sync misses them
+for f in $(git -C "$top" grep -ohE 'include(_str|_bytes)?!\(concat!\(env!\("CARGO_MANIFEST_DIR"\), "(/\.\.)+/out/[^"]+"' -- '*.rs' |
+  sed -E 's#.*/out/([^"]+)"$#\1#' | sort -u); do
+  [ -e "$top/out/$f" ] && data+=" $f"
+done
 [ $# -gt 0 ] || { sed -n '4,5p' "$0" >&2; exit 2; }
 sub=$1
 shift
@@ -84,7 +89,7 @@ wsrel=${wsrel#"$top"}
 tdir=$(python3 -I -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])' <<<"$meta")
 bdir=$(python3 -I -c 'import json,sys; d=json.load(sys.stdin); print(d.get("build_directory") or d["target_directory"])' <<<"$meta")
 # tests: the cargo argv buildbox would get, and where the executables would land; no ssh
-[ -n "${RBUILD_DRY_ARGS:-}" ] && { printf '%s\n' "$sub ${args[*]}" "$tdir" "$bdir"; exit 0; }
+[ -n "${RBUILD_DRY_ARGS:-}" ] && { printf '%s\n' "$sub ${args[*]}" "$tdir" "$bdir" "data: $data"; exit 0; }
 dirty=$([ -n "$(git -C "$top" status --porcelain --untracked-files=no)" ] && echo true || echo false)
 id=$wt.$(date +%s%N)
 mb() { awk '/^Total bytes (sent|received)/ {gsub(",", "", $4); s += $4} END {printf "%.1f", s / 1e6}' "$@"; }

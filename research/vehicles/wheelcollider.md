@@ -60,7 +60,7 @@ spring 20500, damper 2500, targetPosition 0.25, center 0, forceAppPointDistance 
 | force app points | centre offset − up·radius (+ forceAppPointDistance) for both suspension and tyre |
 | sim flags | 0; substeps (1000, 1, 1); minLongSlipDenominator 4; tyre load filter defaults |
 
-## Results (`car-spike`, crates/rsf-physx/src/bin/car_spike.rs)
+## Results (`car-spike`, crates/rsf-physx/src/bin/car_spike/)
 
 Each step puts a shapeless body at vanilla's actor pose, mass frame and velocities, runs suspension raycasts +
 PxVehicleUpdates against the map's statics, and compares the velocities written with Unity's.
@@ -110,9 +110,60 @@ CarPhysics' forces + vehicle update + simulate against the next dump, with Unity
   WaterFactor, TriggerVehicleDrag, dragMod (0), a parented car (left static), the vehicle.disable_wheels_when_sleeping
   convar (its default, true), the statics' layer row (the dropped-item one).
 
+## Solver vs UnityPlayer (2026-12-13, exact-solver-2)
+
+hist17 car 4665, `--full --unity-inputs --b2w --b2a`: 85/172 steps velocity-exact (every miss has an active
+vehicle constraint; vehicle updates 173/173 exact).
+- **Batching, found**: PhysX batches 1D constraints 4-wide (setupSolverConstraint4 / solve1D4_Block) once ≥ 4 have
+  rows; hist17 has 5 cars. `--copies 3` (3 shapeless twins of the car) takes that path: 115/172. Union with the
+  scalar path: 123/172. Production needs nothing: our scene batches as vanilla's when it holds the same cars.
+- **Not our build, proven**: tools/unity-native/uexec.c swaps car-spike's functions for UnityPlayer's own machine
+  code; output stays bit-identical (copies 0 and 3) with Unity's setupSolverConstraint, preprocessRows,
+  setupSolverConstraint4, solve1DBlock / Conclude / WriteBack, solve1D4_Block / Conclude / WriteBack,
+  SolverCoreGeneral::solveV_Blocks, PxsPreIntegrateTask::runInternal, copyToSolverBodyData, integrateCore and
+  PxVehicle's vehicleSuspLimitConstraintSolverPrep. Unity addresses (26139947): 1f1e410, 1f1cec0, 1f21250, 1f420e0 /
+  1f42560 / 1f42a60, 1f49ae0 / 1f4a090 / 1f4a0e0, 1f45200, 1f31e80, 1f40e30, 1ee34d0, 1e19ff0 (found from the
+  gVTableSolve* tables at 0x2248bb0/c00/c50 and op-sequence matching). Gotcha: Unity's per-TU aos `gMaskXYZ` is
+  dynamically initialised (.bss); uexec runs those initialisers, without them the solver reads a zero mask.
+- Ruled out as well: PxConstraint flags (eDISABLE_PREPROCESSING, eIMPROVED_SLERP, eDRIVE_LIMITS_ARE_FORCES),
+  scene flags (only enhanced determinism matters: it cancels batching), friction type (`--friction`), threaded
+  solve (`--threads`, 40 copies), iteration counts 4/6/8 × 1/2/4, stabilization, inertia ±1 ulp (the tap's `it`
+  gives Unity's stored `inv` exactly), force-time body2World (equals the update's), seeded wheel state and hits.
+- **Residual**: 49/172 steps match neither path, 1–512 ulp (most ≤ 64), mostly angular velocity, nearly all
+  with CarPhysics forces; some have a single sticky row where both paths agree with each other but not with Unity.
+  With Unity's own code giving our numbers, the difference is in the step's inputs or scene: something the capture
+  doesn't record touches the car's solve (an extra constraint or contact on the body, its batch/island). Next:
+  recapture car-land with the car's per-step `getNbConstraints`, contact pairs and the solver's inputs (a detour at
+  setupSolverConstraint / PxsPreIntegrateTask in UnityPlayer dumping the PxSolverConstraintPrepDesc and
+  PxSolverBodyData for the car), then diff ours row by row.
+- **Found (exact-solver-3, car-land recapture carland-2)**: the missing input was body2World. `rsfpx_set_body2world`
+  wrote NpRigidDynamic+0x140, which is Scb::Body's `mBufferedBody2World`, not the PxsBodyCore the solver reads;
+  the core kept setGlobalPose's pose·body2Actor (1–2 ulp off in q and p). It now goes through
+  Scb::Body::setBody2World (buffer and core). The server's save-loaded cars (item_physics/physx/cars.rs) used the
+  same call. car-land (186 car steps, carland-2): copies 0 93 → 112, copies 3 121 → 171; union over copies 0–3
+  184/185. Steps that miss on one path are batching (Unity's island holds 2–5 vehicle constraints per step; the
+  dump's `hdr` strides say which). Left: step 80 (a 4-wide batch plus a scalar one, 1 ulp).
+- Tools: tools/unity-native/solverdump.c (LD_PRELOAD or dlopen; wraps SolverCoreGeneral::solveV_Blocks /
+  solveVParallelAndWriteBack via their vtable slots, dumps headers, descs, constraint words and the target car's
+  PxSolverBody/PxSolverBodyData per solve); the tap arms it with `RSF_TAP_SOLVER_DUMP=<so>` (SolverDumpTap.cs,
+  marks each car FixedUpdate). Ours: `RSFDUMP_AUTO=1 RSFDUMP_ALL=1 RSFDUMP_SOLVEV/P=<nm hex> LD_PRELOAD=… car-spike`.
+
+## Solve order (2026-12-13, exact-ram-1, ram + door + D6 hinge, ramland-3)
+- DyDynamics.cpp:1143 sorts an island's constraint descs by `Dy::Constraint::index`, descending (`ConstraintLess`);
+  island edge order, wake-up and kinematic↔dynamic switches don't reach the solve order.
+- The index comes from Sc's constraint ObjectIDTracker: a LIFO free list (Cm::IDPool `popBack`), and released ids
+  only rejoin it at the end of a step (ScScene.cpp:3585). Freeing the top id shrinks the range instead.
+- So a vehicle created from fresh ids solves its 4-wheel blocks last-first; one created after ≥ 2 ids were freed
+  (and a step passed) solves them first-first. The ram on a live server gets recycled ids (Unity's ramland-3 order:
+  joint, block 0, block 1, contact); server wiring must reproduce the scene's constraint create/free history.
+- car-spike `SPIKE_RECYCLE=1` (rig.rs) frees a throwaway vehicle's ids first: 12 → 38/174 exact; steps 0–16 exact.
+- Next residual, step 17 on: Unity batches the joint 4-wide (len 171) with three other world cars' 1D constraints
+  (merged islands); we solve it alone. Same shape as car-land's batching steps: needs those cars in the scene.
+  Runner: out/exactness/solver/ramspike.sh <tag> [ENV=val].
+
 ## Open
 
 - Known residual (2026-12-02, wired anyway: breadth then exact): steps with an active sticky-tyre or susp-limit
-  constraint differ by ≤ 512 ulp (≤ 2e-7 m/s) with bit-equal constraint data. Check first: 1D-constraint 4-wide
-  batch formation, constraint order in the island, joint vs contact path; then the 1D prep/solve arithmetic.
+  constraint differ by ≤ 512 ulp (≤ 2e-7 m/s) with bit-equal constraint data. Narrowed in § Solver vs UnityPlayer:
+  batching explains 38 steps; the rest was our body2World seed (fixed exact-solver-3); 1 step left at 1 ulp.
 - Wired breadth-first (§ Wiring); not yet compared against a captured driven session.

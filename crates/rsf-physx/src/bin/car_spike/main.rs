@@ -6,18 +6,52 @@
 //! Run from the checkout root (statics::MAP / LIBRARY / STRINGPOOL).
 
 mod parse;
+mod rig;
 
 use parse::{Step, WheelSetup, layers, parse, shapes, unity_inputs};
 use rsf_physx::dropped;
 use rsf_physics::{Quat, v3};
 use rsf_physx::statics::{self, TerrainOpts, WorldSrc};
-use rsf_physx::vehicle::{Wheel, sprung_masses};
+use rsf_physx::vehicle::{Vehicle, Wheel, sprung_masses};
 use rsf_physx::{Body, SceneCfg, World};
 use rsf_unity::unity::transform::Local;
 use rsf_unity::unity::wheel::{WheelSettings, suspension_frame};
 
 /// The car root at `s`'s Transform (scale one) and the chassis' Shared/WheelColliders levels (identity; truth
 /// carbodies.json) above the wheel.
+/// What of Unity's step state goes onto a body and its vehicle before the update.
+#[derive(Clone, Copy)]
+struct Seed {
+    b2w: bool,
+    b2a: bool,
+    seed_dyn: bool,
+    full: bool,
+    wheels: usize,
+}
+
+impl Seed {
+    fn load(&self, world: &mut World, id: u32, veh: &mut Vehicle, s: &Step) {
+        world.set_body_pose(id, s.gpose, false);
+        world.set_velocity(id, s.lv, s.av);
+        // --b2w: Unity's body2World at the update; --b2a also its body2Actor
+        if self.b2w && let Some((b, a)) = s.b2w_at_update {
+            world.set_body2world(id, b, self.b2a.then_some(a));
+        }
+        // --seed-dyn: Unity's wheel state (jounces = this update's prevJounces) instead of ours
+        if self.seed_dyn && !s.dyn_words.is_empty() {
+            veh.seed_dyn(&s.dyn_words[..24]);
+        }
+        if s.wheels.len() == self.wheels {
+            veh.controls(&s.wheels.iter().map(|w| (w.torque[0], w.torque[1], w.torque[2].to_radians())).collect::<Vec<_>>());
+        }
+        if self.full {
+            for (f, t) in &s.forces {
+                world.add_force_torque(id, *f, *t, 0);
+            }
+        }
+    }
+}
+
 fn chains(w: &WheelSetup, s: &Step) -> (Vec<Local>, Vec<Local>) {
     let q = |r: [f32; 4]| Quat { x: r[0], y: r[1], z: r[2], w: r[3] };
     let root = Local { position: v3(s.tf[0], s.tf[1], s.tf[2]), rotation: q([s.tf[3], s.tf[4], s.tf[5], s.tf[6]]), scale: v3(1.0, 1.0, 1.0) };
@@ -131,9 +165,28 @@ fn main() {
     } else {
         SceneCfg::default()
     };
+    // --scene-flags N: PxSceneFlags in place of the config's (solver experiments)
+    // --friction N: PxFrictionType (1/2 take PhysX's SolverCoreGeneralPF)
+    let cfg = SceneCfg {
+        scene_flags: opt("--scene-flags").map_or(cfg.scene_flags, |s| s.parse().unwrap()),
+        friction_type: opt("--friction").map_or(cfg.friction_type, |s| s.parse().unwrap()),
+        threads: opt("--threads").map_or(cfg.threads, |s| s.parse().unwrap()),
+        ..cfg
+    };
     let mut world = World::new(&cfg).expect("world");
     for a in &st {
         world.add_static(a.pose, &[a.shape()]).expect("static");
+    }
+    let (stab, pos_iters, vel_iters) = (
+        opt("--stab").map_or(0.01, |s| s.parse().unwrap()),
+        opt("--pos-iters").map_or(3, |s| s.parse().unwrap()),
+        opt("--vel-iters").map_or(1, |s| s.parse().unwrap()),
+    );
+    if let Some(i) = args.iter().position(|a| a == "--door") {
+        let seed = Seed { b2w: flag("--b2w"), b2a: flag("--b2a"), seed_dyn: flag("--seed-dyn"), full: true, wheels: usize::MAX };
+        let flags = opt("--flags").map(|s| s.parse().unwrap());
+        rig::run_pair(&mut world, path, (car, actor), (&args[i + 1], &args[i + 2]), &seed, flags, limit, with_shapes, |s| rig::body(s, stab, pos_iters, vel_iters));
+        return;
     }
     let s0 = &steps[0];
     let body = Body {
@@ -155,33 +208,30 @@ fn main() {
     eprintln!("{} car shapes", own.len());
     let id = world.add_dynamic(s0.gpose, &own, &body).expect("body");
     let mut veh = world.vehicle(id, &wheels, 0, mode).expect("vehicle");
+    // --copies N: N more shapeless bodies driven like the car, so the vehicle constraints batch as in a busy scene
+    let ncopies: usize = opt("--copies").map_or(0, |s| s.parse().unwrap());
+    assert!(ncopies == 0 || !with_shapes, "--copies needs shapeless bodies");
+    let mut copies: Vec<(u32, Vehicle)> = (0..ncopies)
+        .map(|_| {
+            let c = world.add_dynamic(s0.gpose, &[], &body).expect("copy body");
+            (c, world.vehicle(c, &wheels, 0, mode).expect("copy vehicle"))
+        })
+        .collect();
     let dt = 0.0625;
     let (mut exact, mut n) = (0, 0);
     let (full, verbose, unity_hits) = (flag("--full"), flag("--verbose"), flag("--unity-hits"));
     let (seed_dyn, b2w, b2a) = (flag("--seed-dyn"), flag("--b2w"), flag("--b2a"));
+    let seed = Seed { b2w, b2a, seed_dyn, full, wheels: setup.len() };
     for (k, s) in steps.iter().enumerate().take(limit) {
-        world.set_body_pose(id, s.gpose, false);
-        world.set_velocity(id, s.lv, s.av);
-        // --b2w: Unity's body2World at the update; --b2a also its body2Actor
-        if b2w && let Some((b, a)) = s.b2w_at_update {
-            world.set_body2world(id, b, b2a.then_some(a));
-        }
-        // --seed-dyn: Unity's wheel state (jounces = this update's prevJounces) instead of ours
-        if seed_dyn && !s.dyn_words.is_empty() {
-            veh.seed_dyn(&s.dyn_words[..24]);
-        }
-        if s.wheels.len() == setup.len() {
-            veh.controls(&s.wheels.iter().map(|w| (w.torque[0], w.torque[1], w.torque[2].to_radians())).collect::<Vec<_>>());
-        }
-        if full {
-            for (f, t) in &s.forces {
-                world.add_force_torque(id, *f, *t, 0);
-            }
-        }
         // --unity-hits: the next dump's GetGroundHit (this update's query) in place of our raycast's point/normal
         let hits: Option<Vec<Option<([f32; 3], [f32; 3])>>> = unity_hits.then(|| {
             steps.get(k + 1).map_or(Vec::new(), |x| x.wheels.iter().map(|w| w.hit.map(|h| ([h[0], h[1], h[2]], [h[3], h[4], h[5]]))).collect())
         });
+        for (c, cv) in &mut copies {
+            seed.load(&mut world, *c, cv, s);
+            world.vehicle_step(cv, dt, [0.0, -9.81, 0.0], hits.as_deref());
+        }
+        seed.load(&mut world, id, &mut veh, s);
         let (vo, out) = world.vehicle_step(&mut veh, dt, [0.0, -9.81, 0.0], hits.as_deref());
         if full && let Some(next) = steps.get(k + 1) {
             world.step(dt);

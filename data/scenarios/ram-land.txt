@@ -1,0 +1,6 @@
+# Battering ram on flat bare terrain (car-land's terr-flat spot, 13,-123), dropped 0.5 m: ram body, its 6 wheels,
+# the door's Rigidbody, 2 wheels and HingeJoint (research/vehicles/wheelcollider.md § Ram). Capture as car-land:
+#   RSF_TAP_CAR_SHAPES=1 RSF_TAP_CAR_SHAPES_HISTORY=1 RSF_TAP_CAR_PX_INIT=1 RSF_TAP_CAR_PX_VEL=1 (door: net id + 10^12).
+1 ai.think false
+32 rsf.spawn r1 assets/content/vehicles/siegeweapons/batteringram/batteringram.entity.prefab 13 -123 0 0.5
+320 rsf.end

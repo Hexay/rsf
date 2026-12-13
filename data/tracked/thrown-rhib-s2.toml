@@ -1,0 +1,16 @@
+entry = "thrown-rhib-s2"
+kind = "quarantine"
+status = "open"
+owner = "exactness"
+cause = "base eb3ebec79 fails it too (no branch touches its toml)"
+opened = "2026-12-13"
+
+[[seen]]
+when = "2026-12-13"
+kind = "quarantine"
+metric = "payload≠"
+before = 154
+after = 155
+commit = "4516319c4"
+wave = "20261213-062226-binds-saved-1"
+branches = ["binds-saved-1"]

@@ -2,6 +2,7 @@
 //! Unity's live PxVehicle sim data.
 
 use rsf_physx::Shape;
+use rsf_physx::joints::D6;
 use rsf_physx::vehicle::Wheel;
 
 #[derive(Default, Clone)]
@@ -22,6 +23,8 @@ pub struct Step {
     pub it: [f32; 3],
     pub lv: [f32; 3],
     pub av: [f32; 3],
+    /// Rigidbody drag, angularDrag.
+    pub damp: [f32; 2],
     pub wheels: Vec<UWheel>,
     pub set: Option<([f32; 3], [f32; 3])>,
     /// CarPhysics' AddForceAtPosition calls in this VehicleFixedUpdate: (force, torque), eFORCE.
@@ -97,6 +100,7 @@ pub fn parse(path: &str, car: &str, actor: &str) -> (Vec<WheelSetup>, Vec<Step>)
                     it: after::<3>(&t, "it"),
                     lv: after::<3>(&t, "lv"),
                     av: after::<3>(&t, "av"),
+                    damp: after::<2>(&t, "damp"),
                     forces: std::mem::take(&mut pending),
                     ..Step::default()
                 });
@@ -144,7 +148,8 @@ pub fn shapes(path: &str, car: &str) -> Vec<Shape<'static>> {
             if cur {
                 break;
             }
-            cur = t.first() == Some(&"fixed") && t.get(1) == Some(&car);
+            // a list prints only when it changes: an unchanged body's first full list is its init's
+            cur = matches!(t.first(), Some(&"fixed") | Some(&"init")) && t.get(1) == Some(&car);
             continue;
         }
         let field = |k: &str| t.iter().position(|x| *x == k).map(|i| t[i + 1]);
@@ -156,7 +161,10 @@ pub fn shapes(path: &str, car: &str) -> Vec<Shape<'static>> {
             0 => Shape::SPHERE,
             2 => Shape::CAPSULE,
             3 => Shape::BOX,
-            other => panic!("geometry type {other} not handled"),
+            other => {
+                eprintln!("{car}: skipped a shape of geometry type {other}");
+                continue;
+            }
         };
         let mut s = Shape::new(kind, g[1], g[2], g[3]);
         s.pose = pq(after::<7>(&t, "pose"));
@@ -164,6 +172,33 @@ pub fn shapes(path: &str, car: &str) -> Vec<Shape<'static>> {
         out.push(s);
     }
     out
+}
+
+/// The first live D6 joint (RamJointTap `joint d6` line: its D6JointData; the `jcon` line after it: its NpConstraint,
+/// flags at word 14, break force and torque at 31/32) and the fixed step of `car` it was dumped in, with the raw
+/// NpConstraint words.
+pub fn d6_joint(path: &str, car: &str) -> Option<(usize, D6, Vec<u32>)> {
+    let text = std::fs::read_to_string(path).ok()?;
+    let words = |t: &[&str]| t.iter().map(|x| u32::from_str_radix(x, 16).unwrap_or(0)).collect::<Vec<u32>>();
+    let (mut step, mut data, mut obj, mut local) = (0usize, None, None, None);
+    for line in text.lines() {
+        let t: Vec<&str> = line.split_whitespace().collect();
+        if t.first() == Some(&"fixed") && t.get(1) == Some(&car) {
+            step += 1;
+        } else if t.first() == Some(&"joint") && t.get(1) == Some(&"d6") && step > 0 && data.is_none() {
+            (data, obj) = (Some(words(&t[3..])), Some(t[2].to_owned()));
+        } else if t.first() == Some(&"jobj") && data.is_some() && obj.as_deref() == t.get(1).copied() {
+            // mLocalPose[2] at +0x28
+            let w = words(&t[2..]);
+            local = Some([0, 7].map(|o| std::array::from_fn(|i| f32::from_bits(w[10 + o + i]))));
+        } else if t.first() == Some(&"jcon") && data.is_some() && obj.as_deref() == t.get(1).copied() {
+            let con = words(&t[2..]);
+            let f = |i: usize| f32::from_bits(con[i]);
+            let d6 = D6 { local: local?, data: data?, flags: con[14] as u16, break_force: f(31), break_torque: f(32) };
+            return Some((step - 1, d6, con));
+        }
+    }
+    None
 }
 
 /// Unity's layer collision matrix (truth `layers.json`).

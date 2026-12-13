@@ -17,9 +17,13 @@ namespace Rsf.Tap
     {
         internal static bool On => System.Environment.GetEnvironmentVariable("RSF_TAP_CAR_PX_VEL") == "1";
 
-        internal static void Write(TextWriter o, Component car, bool setup)
+        /// `rb`'s own WheelColliders under `car` (a ram's door wheels belong to the door's Rigidbody).
+        private static WheelCollider[] Wheels(Component car, Rigidbody rb) =>
+            System.Array.FindAll(car.GetComponentsInChildren<WheelCollider>(true), w => w.attachedRigidbody == rb);
+
+        internal static void Write(TextWriter o, Component car, Rigidbody rb, bool setup)
         {
-            var wheels = car.GetComponentsInChildren<WheelCollider>(true);
+            var wheels = Wheels(car, rb);
             for (int i = 0; i < wheels.Length; i++)
             {
                 var w = wheels[i];
@@ -52,10 +56,9 @@ namespace Rsf.Tap
         private static readonly Dictionary<long, long> Vehicles = new Dictionary<long, long>();
 
         /// Each fixed step: finds the car's PxVehicleNoDrive once (`Find`), then dumps its dyn data (first block of 4 wheels).
-        internal static void Memory(TextWriter o, Component car)
+        internal static void Memory(TextWriter o, Component car, Rigidbody rb)
         {
-            var rb = car.GetComponent<Rigidbody>();
-            if (rb == null || car.GetComponentsInChildren<WheelCollider>(true).Length == 0) return;
+            if (rb == null || Wheels(car, rb).Length == 0) return;
             var actor = Rsf.Truth.PxIds.Actor(rb);
             if (actor == 0) return;
             if (!Vehicles.TryGetValue(actor, out var v))
