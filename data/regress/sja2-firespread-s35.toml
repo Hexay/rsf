@@ -277,6 +277,9 @@ absent = [
     "rpc updatesign missing destroy player_corpse @ carvable.pumpkin: CarvablePumpkin.UpdateSign: frame out of range",
     "rpc useother missing effect fire @ syringe_medical.entity: UseOther: refused (interact true, amount true, near false)",
     "rpc useself missing effect fire @ syringe_medical.entity: AntiHack CooldownHack: T-#.#s (syringe_medical.entity)",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc itemcmd missing rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc broadcastsignalfromclient missing rpc updateditemcontainer @ reinforcedwoodshield.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy fireball @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",

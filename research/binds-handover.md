@@ -3,6 +3,23 @@
 Mission: emitted code reaches every object and field vanilla touches (out/coord/v2-line-brief.md).
 Slot `rf-slot-binds`; branches `binds-<topic>-<n>`. Run dirs: `out/binds/`.
 
+## Shipped: binds-unbound-1 (on binds-items-1 e0a915e02)
+
+- Emitted calls to hand ports (emit/bind/entity.rs): `BaseEntity.SetFlagLocal`, `GetWorldVelocity`
+  (both non-virtual), `BaseNetworkable.get_IsDestroyed` (was an unregistered member path),
+  `Time.get_timeAsDouble` (`determinism::start::time_as_double`: lockstep's frame clock unrounded, else
+  the float time; SimTime's nanoseconds gave nextAmmoCheckTime ulps off).
+- `H::TurretQueue` (emit/bind/turret.rs): `AutoTurret.updateTurretTick` / `updateAutoTurretAmmoQueue`
+  statics, `ObjectWorkQueue<AutoTurret>.Add` → `autoturret::schedule::enqueue` (ServerThink's hand port
+  uses it too).
+- Oracle rows (out/binds/oracle-in, same 11 files): emitted 28/7/135 → 92/43/35. StopBeingDemolishable
+  0 → 43, AutoTurret.ServerThink 0 → 21 (via registry). ShouldUseCastNoClipChecks 36 skip → 36
+  fail-unmodelled: the CargoShip node has no save, and `lifetime`/`dockCount`/`currentHarborApproachNode`
+  are saved-only fields (read from ours' save, never set). Next: saved fields settable (set → ours' save
+  proto → the type's load), which the handles-3 gotcha (HarborCrane net ids) must survive.
+- emit_vectors ARTEFACTS: StopBeingDemolishable's hand port is the per-frame timer system
+  (building/block.rs `placed_timers`), so its 43 hand fails are the invoker's, not a port bug.
+
 ## Shipped: binds-items-1 (on binds-handles-4, landed 0f924d42e)
 
 - Format (docs/net/PROBES.md § Vectors, items; vector/items.rs): `Item`/`ItemContainer` = id-less by-value
@@ -26,7 +43,6 @@ Slot `rf-slot-binds`; branches `binds-<topic>-<n>`. Run dirs: `out/binds/`.
   Item vectors: vector-check unchanged (3066 pass / 84 skip), 0 fns below baseline. Full emit_vectors
   (88 suites, out/binds/items-full.log): no fail from the `this` compare.
 - rsf-port's unit tests don't run here (test binary can't load the libstd .so); build + vectors prove it.
-- Next (coordinator): SetFlagLocal (43), GetWorldVelocity (36), `<IsDestroyed>` path (21); rerun oracle rows.
 
 ## Shipped: binds-handles-4 (on binds-handles-3 c5d10597a)
 

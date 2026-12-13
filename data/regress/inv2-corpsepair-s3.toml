@@ -26,7 +26,7 @@ max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 306
-max_payload_diffs = 125
+max_payload_diffs = 111
 absent = [
     "rpc onplayerlanded missing rpc client_setjustattacked @ -: -",
     "rpc rpc_wantsdismount extra rpc client_setjustattacked @ drumkit.deployed: -",

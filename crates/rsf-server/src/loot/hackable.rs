@@ -58,6 +58,8 @@ pub struct HackCrate {
     next: Option<f32>,
     /// `next` was set while the pins' clock ran (a loaded crate's first run is set before).
     snapped: bool,
+    /// Runs made before the pins' clock started (see `snap_loaded`).
+    gap_done: u32,
     was_dropped: bool,
     has_landed: bool,
 }
@@ -187,12 +189,15 @@ fn first_run(world: &World, e: Entity) -> f32 {
 
 /// The recorded run nearest `next` (half a period), when the replay pins this crate's.
 fn pinned(world: &World, e: Entity, next: f32) -> f32 {
+    recorded_run(world, e, next).unwrap_or(next)
+}
+
+fn recorded_run(world: &World, e: Entity, next: f32) -> Option<f32> {
     let uid = ctx::net_id(world, e);
     world
         .get_resource::<crate::gather::pins::SpawnPins>()
         .and_then(|p| p.hack_ticks.get(&uid))
         .and_then(|ticks| crate::populate::pinned::nearest_tick(world, ticks, next, PERIOD / 2.0))
-        .unwrap_or(next)
 }
 
 /// port: HackableLockedCrate.RefreshDecay — `Invoke(DelayedDestroy, decaySeconds)` anew when
@@ -221,6 +226,7 @@ pub fn frame(world: &mut World) {
         if let Some(mut h) = world.get_mut::<HackCrate>(e) {
             h.next = Some(next);
             h.snapped = snapped;
+            h.gap_done += u32::from(!snapped);
         }
         hack_progress(world, e);
     }
@@ -236,12 +242,31 @@ fn snap_loaded(world: &mut World) {
         q.iter(world).filter(|(_, h)| !h.snapped).filter_map(|(e, h)| Some((e, h.next?))).collect()
     });
     for (e, next) in pending {
-        let next = pinned(world, e, next);
+        let recorded = recorded_run(world, e, next);
+        let vanilla = gap_runs(world, e);
         if let Some(mut h) = world.get_mut::<HackCrate>(e) {
+            // a run with no recorded one near it still fires before vanilla's next: it stands for the latest gap run
+            let ours = h.gap_done + u32::from(recorded.is_none());
+            let next = recorded.unwrap_or(next);
+            let missed = vanilla.saturating_sub(ours);
+            tracing::debug!("hack: crate {e:?} snapped, vanilla gap runs {vanilla}, ours {ours}, +{missed}");
             h.next = Some(next);
             h.snapped = true;
+            h.hack_seconds += f32::from(u16::try_from(missed).unwrap_or(u16::MAX));
         }
     }
+}
+
+/// The recorded runs between the load and the pins' clock start: vanilla's invoke kept running
+/// through the save gap (a live snapshot), ours' `Init` restarted it a period after the load;
+/// the caller subtracts ours' own runs in that gap (`gap_done`).
+fn gap_runs(world: &World, e: Entity) -> u32 {
+    let (Some(clock), Some(loaded)) = (crate::populate::pinned::clock(world), world.get_resource::<crate::persist::clocks::LoadedAt>()) else { return 0 };
+    let uid = ctx::net_id(world, e);
+    let Some(ticks) = world.get_resource::<crate::gather::pins::SpawnPins>().and_then(|p| p.hack_ticks.get(&uid)) else { return 0 };
+    let start = f64::from(world.resource::<crate::sim::SimTime>().seconds()) - clock;
+    let load = f64::from(loaded.time) - start;
+    u32::try_from(ticks.iter().filter(|&&t| t > load && t <= clock).count()).unwrap_or(u32::MAX)
 }
 
 /// port: HackableLockedCrate.HackProgress

@@ -34,6 +34,17 @@ pub fn time(world: &World) -> f32 {
     frame_time(world)
 }
 
+/// `Time.timeAsDouble`: lockstep's frame clock before its float rounding, else the float [`time`]
+/// (a fixed step's `fixedTime`; SimTime's nanoseconds aren't vanilla's double, and vectors record
+/// the float: passive-gather r2#111560's turret).
+pub fn time_as_double(world: &World) -> f64 {
+    let fixed = world.get_resource::<crate::clocks::fixed::FixedSteps>().is_some_and(|s| s.now.is_some());
+    match world.get_resource::<StartFrame>() {
+        Some(s) if !fixed => world.resource::<SimTime>().frame.saturating_sub(s.frame) as f64 * s.dt,
+        _ => f64::from(time(world)),
+    }
+}
+
 /// Vanilla's `Time.time` while the save loads: 0 on a det run (DetClock holds it there until the
 /// start frame), else [`time`].
 pub fn load_time(world: &World) -> f32 {

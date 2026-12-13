@@ -30,8 +30,8 @@ max_differ = 15
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1139
-max_state_diffs = 36
-max_payload_diffs = 96
+max_state_diffs = 33
+max_payload_diffs = 87
 absent = [
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",

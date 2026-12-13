@@ -28,12 +28,12 @@ console = false
 "window.sav" = "e22a48ea177a26ac9504d1f2d06c0ad8f684c0376cb59260eb647055d6f7dc2f"
 
 [expect]
-max_differ = 66
+max_differ = 64
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 142
-max_payload_diffs = 177
+max_payload_diffs = 154
 absent = [
     "ConsoleCommand extra console chat.add @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -55,6 +55,8 @@ absent = [
     "rpc server_addmarker missing rpc client_receivemarkers @ -: player hurt: #.# type # health #.# [player #]",
     "rpc startreload extra rpc client_setjustattacked @ pistol_revolver.entity: fuelStoragePrefab loot RPC: no such child",
     "rpc sv_requestfile missing update @ magnetcrane.entity: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc startreload missing rpc updateditemcontainer @ pistol_revolver.entity: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -71,7 +73,6 @@ causes = [
     "ConsoleCommand missing rpc client_domugshot @ -: -",
     'ConsoleCommand missing rpc signalfromserverex @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -96,7 +97,6 @@ causes = [
     "rpc rpc_open missing rpc rpc_openlootpanel @ 1module_engine: -",
     "rpc rpc_pickupstart missing rpc updateditemcontainer @ carvable.pumpkin: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
-    "rpc startreload missing rpc updateditemcontainer @ pistol_revolver.entity: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
     "rpc starttutorial extra rpc updateditemcontainer @ player: -",
     "rpc sv_requestfile extra rpc updateditemcontainer @ waterjug.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc throwcontents missing rpc updateditemcontainer @ waterjug.entity: -",

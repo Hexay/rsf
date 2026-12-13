@@ -1,0 +1,16 @@
+entry = "vines-descend-s11"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "client_receiveteaminfo teamLifetime (payload≠ @62/@64, 2,918 actions over the live entries in out/exactness/payload/seed-511a72df6.tsv): `realtimeSinceStartup - teamStartTime` at the send, so a live replay's realtime offset moves it (here vanilla 355.8137 0x43b1e858, ours 355.8157 0x43b1e873, ~2 ms). Timing in live replays, not a port bug; joinKey (the next field) is fixed in exact-payload-1"
+opened = "2026-12-13"
+
+[[seen]]
+when = "2026-12-13"
+kind = "internal"
+metric = "payload≠"
+before = 109
+after = 109
+commit = "e18876b9c"
+wave = "nightly-seed-511a72df6"
+branches = ["exact-payload-1"]
