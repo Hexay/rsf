@@ -2,8 +2,10 @@
 
 import json
 import os
+import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 import limits
@@ -19,6 +21,31 @@ if sys.argv[2] == "mem":
         x.append(bytearray(8 << 20)); time.sleep(0.01)
 time.sleep(60)
 """
+
+PID_THEN_SLEEP = """
+import os, sys
+open(sys.argv[1] + ".tmp", "w").write(str(os.getpid()))
+os.rename(sys.argv[1] + ".tmp", sys.argv[1])
+os.execlp("sleep", "sleep", "60")
+"""
+
+
+def running(pid):
+    """Whether `pid` is the stand-in's `sleep`, not yet killed."""
+    try:
+        with open(f"/proc/{pid}/stat") as f:
+            return f.read().split()[1:3] in (["(sleep)", "S"], ["(sleep)", "R"])
+    except OSError:
+        return False
+
+
+def within(secs, cond):
+    end = time.monotonic() + secs
+    while not cond():
+        if time.monotonic() > end:
+            return False
+        time.sleep(0.05)
+    return True
 
 
 class Limits(unittest.TestCase):
@@ -54,6 +81,30 @@ class Limits(unittest.TestCase):
 
     def test_time(self):
         self.assertEqual(self.stop("sleep", 4096, 1), "over 1 s")
+
+    def test_marker_removed_while_listing(self):
+        kept = f"{self.inputs}/vanilla/C.D.started"
+        with open(kept, "w") as f:
+            f.write("k1")
+        real, limits.glob.glob = limits.glob.glob, lambda _: [f"{self.inputs}/vanilla/gone.started", kept]
+        try:
+            self.assertEqual(limits.marker(self.inputs), kept)
+        finally:
+            limits.glob.glob = real
+
+    def test_synth_dies_with_its_wrapper(self):
+        pid_file = f"{self.inputs}/pid"
+        synth = [sys.executable, "-I", "-c", PID_THEN_SLEEP, pid_file]
+        wrapper = subprocess.Popen([sys.executable, "-I", limits.__file__, self.inputs, f"{self.inputs}/res", *synth])
+        try:
+            self.assertTrue(within(10, lambda: os.path.exists(pid_file)))
+            with open(pid_file) as f:
+                pid = int(f.read())
+            self.assertTrue(within(5, lambda: running(pid)))
+        finally:
+            wrapper.kill()
+            wrapper.wait()
+        self.assertTrue(within(5, lambda: not running(pid)))
 
     def lock(self, body):
         """`limits.locked` of a command that exits 5, with a stand-in locked.sh."""

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs a command under one of the shared locks (rules: docs/net/FIX-AGENT-BRIEF.md § Locks and waiting).
-# usage: tools/locked.sh build|gate|vanilla|detab|synth <command…>
+# usage: tools/locked.sh build|gate|vanilla|detab|synth|light <command…>
 # Slots, lanes, queue order, gate priority, admission and the log format: docs/net/LOCKS.md.
 set -u
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -28,6 +28,7 @@ case ${1:-} in
   detab) rels=(out/regress/.detab.lock) ;;
   vanilla) rels=(out/.vanilla.lock); for ((i = 2; i <= ${VANILLA_SLOTS:-2}; i++)); do rels+=("out/.vanilla${i/#2/b}.lock"); done ;;
   synth) rels=(out/.synth.lock) ;;
+  light) rels=(); for ((i = 1; i <= ${LIGHT_SLOTS:-8}; i++)); do rels+=("out/.light$i.lock"); done ;;
   *) sed -n '3p' "$0" >&2; exit 2 ;;
 esac
 name=$1; shift
@@ -145,8 +146,10 @@ if [ "$name" = gate ]; then
 fi
 prio=2
 case ${cls%% *} in small | med) prio=1 ;; esac
-[ "$name" = build ] && [ -n "${LOCK_PUSH:-}" ] && prio=1 ctag="[push] "
-unset LOCK_PUSH
+# of a push build's nested calls only heavy (its rustc) is a push too
+case $name in build) push=${LOCK_PUSH:-} ;; heavy) push=${LOCK_PUSH_HEAVY:-} ;; *) push= ;; esac
+unset LOCK_PUSH LOCK_PUSH_HEAVY
+[ -n "$push" ] && prio=1 ctag="[push] " && [ "$name" = build ] && export LOCK_PUSH_HEAVY=1
 [ -n "${LOCK_PRIO:-}" ] && prio=0 ctag=${ctag:+[wave] }
 [ $prio = 2 ] && [ -n "${LOCK_IDLE:-}" ] && prio=3 ctag="[idle] "
 lane2=
@@ -189,6 +192,8 @@ trap 'exit 129' HUP
   # killing the subshell alone orphans its sleep, which keeps the caller's cwd (a false holder to out-prune)
   trap 'kill "$s" 2>/dev/null; exit 0' TERM
   while sleep "${LOCK_REPORT_S:-300}" </dev/null >/dev/null 2>&1 & s=$!; wait "$s"; do
+    # age_heavy may have renamed it
+    ticket=$(echo "$queue"/*."$$")
     [ -e "$ticket" ] || exit 0
     ahead=0
     for f in "$queue"/*; do [ "$f" \< "$ticket" ] && ahead=$((ahead + 1)); done
@@ -213,6 +218,9 @@ reporter=$!
 disown
 got=
 rc=1
+# a light job runs ~5 s in all: a 1 s poll would be a fifth of it
+nap=1
+[ "$name" = light ] && nap=0.2
 while [ -z "$got" ]; do
   same_tree && { kill "$reporter" 2>/dev/null; rm -f "$ticket"; exec "$@"; }
   yielding= merge= up= slots=() lane=local cap=${#locks[@]}
@@ -222,6 +230,8 @@ while [ -z "$got" ]; do
   elif [ -n "$yield" ] && merging "$yield"; then
     yielding=1 merge=1
   fi
+  gate_first && yielding=1
+  age_heavy
   if [ ${#rlocks[@]} -gt 0 ]; then
     lane=both
     remote_up && up=1 && [ "$prefer" = remote-only ] && lane=remote
@@ -248,7 +258,7 @@ while [ -z "$got" ]; do
       *) slots+=("${rlocks[@]}") ;;
     esac
   fi
-  [ ${#slots[@]} -gt 0 ] || { sleep 1; continue; }
+  [ ${#slots[@]} -gt 0 ] || { sleep "$nap"; continue; }
   for l in "${slots[@]}"; do
     cmd=("$@") y=$yield rt=
     # a slot inside the building cap is kept when a wave starts building meanwhile
@@ -258,7 +268,7 @@ while [ -z "$got" ]; do
     [ "$l" = "$lane2" ] && lane2_cmd 3 "${cmd[@]}" && cmd=(env LOCK_GATE_JMAX=3 "${l2[@]}") rt='[lane2] '
     [ "$l" = "$lane2" ] && [ "${cls%% *}" = small ] && y=
     mem=
-    case $name in heavy | vanilla | gate | synth) is_remote "$l" || [ ! -f "$root/tools/mem-admit.py" ] || mem=$root/tools/mem-admit.py ;; esac
+    case $name in heavy | vanilla | gate | synth | light) is_remote "$l" || [ ! -f "$root/tools/mem-admit.py" ] || mem=$root/tools/mem-admit.py ;; esac
     # a slot won without the memory for its job is handed back (75) and asked for again; 79: it can't ever have it
     flock -n -E 76 -o "$l" sh -c '[ -n "$1" ] && "$2" pending "$1" && exit 75
       if [ -n "$7" ]; then
@@ -281,7 +291,7 @@ while [ -z "$got" ]; do
     : >"$ticket"
     continue
   fi
-  [ -z "$got" ] && sleep 1
+  [ -z "$got" ] && sleep "$nap"
 done
 kill "$reporter" 2>/dev/null
 printf '%s %s %s %s rc=%s %s %s\n' "$name" "$t0" "$(cat "$got.$$.got" 2>/dev/null || echo -)" "$(date +%s)" "$rc" \
