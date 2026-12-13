@@ -152,7 +152,7 @@ impl Ranges {
 
 /// Paths a mutation would make inconsistent: a pose (ours builds it from the node's save, so a mutated field
 /// is ignored there) and a collection member (`items.*.amount` and `items.*.uid` must keep one length).
-fn pinned(path: &str) -> bool {
+pub fn pinned(path: &str) -> bool {
     path.starts_with("transform.") || path.contains(".transform.") || path.split('.').any(|s| s == "*")
 }
 

@@ -27,5 +27,6 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 4
 max_state_diffs = 15
+max_payload_diffs = 12
 absent = []
 causes = ["rpc moveitem extra destroy building_planner.entity @ -: -"]

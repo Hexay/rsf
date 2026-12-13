@@ -14,6 +14,7 @@ use rsf_proto::generated::protobuf::{
 
 use crate::combat::corpse::PlayerCorpse;
 use crate::entity::save::SaveInfo;
+use crate::entity::save_chain::{SaveLink, flat};
 use crate::entity::spawn::Spawnable as LiveSpawnable;
 use crate::entity::{NetId, NetIndex, held::Held, player::Player};
 use crate::gather::resource::Resource;
@@ -101,12 +102,12 @@ pub fn finish(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     }
     if ctx::is(world, e, "ItemBasedFlowRestrictor") {
         restrictor_save(world, e, msg);
-    } else if ctx::is(world, e, "ContainerIOEntity") {
-        container_io_save(world, e, msg);
-    } else {
+    } else if !ctx::is(world, e, "ContainerIOEntity") {
         storage_box(world, e, msg);
     }
-    crate::loot::refresh::save(world, e, info, msg);
+    if flat(world, e, "LootContainer") {
+        crate::loot::refresh::save(world, e, info, msg);
+    }
     crate::loot::fridge_disk::save(world, e, info, msg);
     crate::io::grid::save(world, e, info, msg);
     crate::notify::contacts_save::save(world, info, msg);
@@ -268,9 +269,14 @@ fn storage_box(world: &World, e: Entity, msg: &mut ProtoEntity) {
 
 /// port: ContainerIOEntity.Save — forDisk `storageBox` from the `LootInventory`.
 #[crate::probe::hit]
-fn container_io_save(world: &World, e: Entity, msg: &mut ProtoEntity) {
-    storage_box(world, e, msg);
+pub fn container_io_save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
+    crate::entity::save_chain::base(world, e, info, msg, "ContainerIOEntity");
+    if info.for_disk {
+        storage_box(world, e, msg);
+    }
 }
+
+crate::probe::inventory::submit! { SaveLink { class: "ContainerIOEntity", run: container_io_save } }
 
 /// port: ItemBasedFlowRestrictor.Save — forDisk `storageBox` from the `LootInventory`.
 #[crate::probe::hit]

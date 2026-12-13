@@ -9,6 +9,8 @@ use rsf_proto::generated::protobuf::{ApartmentDoor as ProtoApartment, Door as Pr
 
 use super::flags::{self, BUSY, OPEN};
 use crate::deployable::ctx;
+use crate::entity::save::SaveInfo;
+use crate::entity::save_chain::SaveLink;
 use crate::entity::saved::Restored;
 use crate::entity::{Networkable, colliders};
 use crate::sim::SimTime;
@@ -220,7 +222,8 @@ pub fn closer_send_close(world: &mut World, c: Entity) {
 /// port: Door.Save
 /// port: ApartmentDoor.Save
 #[crate::probe::hit]
-pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
+pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
+    crate::entity::save_chain::base(world, e, info, msg, "Door");
     let Some(d) = model(world, e) else { return };
     let (door, apartment) = doors::save(&d);
     msg.door = Some(Box::new(ProtoDoor {
@@ -232,3 +235,5 @@ pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
         msg.apartment_door = Some(Box::new(ProtoApartment { room_number: a.room_number, apartment_id: NetworkableId(a.apartment_id) }));
     }
 }
+
+crate::probe::inventory::submit! { SaveLink { class: "Door", run: save } }

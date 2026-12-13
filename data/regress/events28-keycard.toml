@@ -26,5 +26,6 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 24
+max_payload_diffs = 3
 absent = ["ConsoleCommand missing destroy crate_normal_2 @ -: -"]
 causes = []
