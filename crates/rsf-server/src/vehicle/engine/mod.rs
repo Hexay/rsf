@@ -16,6 +16,7 @@ pub mod heli_flares;
 mod heli_save;
 mod ground;
 pub mod horse;
+pub mod horse_ground;
 mod horse_env;
 mod modular_env;
 mod mount_env;
