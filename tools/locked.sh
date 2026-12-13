@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs a command under one of the shared locks (rules: docs/net/FIX-AGENT-BRIEF.md § Locks and waiting).
-# usage: tools/locked.sh build|gate|vanilla|detab <command…>
+# usage: tools/locked.sh build|gate|vanilla|detab|synth|light <command…>
 # Slots, lanes, queue order, gate priority, admission and the log format: docs/net/LOCKS.md.
 set -u
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -17,14 +17,18 @@ fi
 xrels=()
 case ${1:-} in
   build) rels=(out/.build.lock); for ((i = 2; i <= ${BUILD_SLOTS:-4}; i++)); do rels+=("out/.build$i.lock"); done ;;
-  heavy) rels=(out/.heavy.lock); for ((i = 2; i <= ${HEAVY_SLOTS:-2}; i++)); do rels+=("out/.heavy$i.lock"); done ;;
+  # the 2nd heavy and vanilla slots are `b`, not `2`: copies of this script without the memory check know only `2`, which
+  # is a link to the first slot's lock, so they hold one slot of each at most (LOCKS.md § Memory admission)
+  heavy) rels=(out/.heavy.lock); for ((i = 2; i <= ${HEAVY_SLOTS:-2}; i++)); do rels+=("out/.heavy${i/#2/b}.lock"); done ;;
   thin) rels=(out/.thin.lock out/.thin2.lock) ;;
   # .gate-small.lock: the small lane, only for small ab-bytes/det-twice holds (LOCKS.md § Queue order)
   gate) rels=(out/regress/.gate.lock) xrels=(out/regress/.gate-small.lock) ;;
   pending) rels=() ;;
   # detab: one det A/B on the box at a time (tools/ab-bytes.sh, any det entry), taken before its gate hold
   detab) rels=(out/regress/.detab.lock) ;;
-  vanilla) rels=(out/.vanilla.lock); for ((i = 2; i <= ${VANILLA_SLOTS:-2}; i++)); do rels+=("out/.vanilla$i.lock"); done ;;
+  vanilla) rels=(out/.vanilla.lock); for ((i = 2; i <= ${VANILLA_SLOTS:-2}; i++)); do rels+=("out/.vanilla${i/#2/b}.lock"); done ;;
+  synth) rels=(out/.synth.lock) ;;
+  light) rels=(); for ((i = 1; i <= ${LIGHT_SLOTS:-8}; i++)); do rels+=("out/.light$i.lock"); done ;;
   *) sed -n '3p' "$0" >&2; exit 2 ;;
 esac
 name=$1; shift
@@ -142,8 +146,10 @@ if [ "$name" = gate ]; then
 fi
 prio=2
 case ${cls%% *} in small | med) prio=1 ;; esac
-[ "$name" = build ] && [ -n "${LOCK_PUSH:-}" ] && prio=1 ctag="[push] "
-unset LOCK_PUSH
+# of a push build's nested calls only heavy (its rustc) is a push too
+case $name in build) push=${LOCK_PUSH:-} ;; heavy) push=${LOCK_PUSH_HEAVY:-} ;; *) push= ;; esac
+unset LOCK_PUSH LOCK_PUSH_HEAVY
+[ -n "$push" ] && prio=1 ctag="[push] " && [ "$name" = build ] && export LOCK_PUSH_HEAVY=1
 [ -n "${LOCK_PRIO:-}" ] && prio=0 ctag=${ctag:+[wave] }
 [ $prio = 2 ] && [ -n "${LOCK_IDLE:-}" ] && prio=3 ctag="[idle] "
 lane2=
@@ -171,7 +177,7 @@ l2q=$queue.lane2
 if [ -n "$lane2" ]; then mkdir -p "$l2q" && printf '%s' "${cls%% *}" >"$l2q/${ticket##*/}" || exit 2; fi
 # the command drops the ticket once it holds a slot: a ticket still here at exit was never served
 left() {
-  rm -f "$l2q/${ticket##*/}"
+  rm -f "$l2q/${ticket##*/}" "$base/out/.mem/wait.$$"
   [ -e "$ticket" ] || return 0
   rm -f "$ticket"
   kill "${reporter:-}" 2>/dev/null
@@ -186,6 +192,8 @@ trap 'exit 129' HUP
   # killing the subshell alone orphans its sleep, which keeps the caller's cwd (a false holder to out-prune)
   trap 'kill "$s" 2>/dev/null; exit 0' TERM
   while sleep "${LOCK_REPORT_S:-300}" </dev/null >/dev/null 2>&1 & s=$!; wait "$s"; do
+    # age_heavy may have renamed it
+    ticket=$(echo "$queue"/*."$$")
     [ -e "$ticket" ] || exit 0
     ahead=0
     for f in "$queue"/*; do [ "$f" \< "$ticket" ] && ahead=$((ahead + 1)); done
@@ -210,6 +218,9 @@ reporter=$!
 disown
 got=
 rc=1
+# a light job runs ~5 s in all: a 1 s poll would be a fifth of it
+nap=1
+[ "$name" = light ] && nap=0.2
 while [ -z "$got" ]; do
   same_tree && { kill "$reporter" 2>/dev/null; rm -f "$ticket"; exec "$@"; }
   yielding= merge= up= slots=() lane=local cap=${#locks[@]}
@@ -219,6 +230,8 @@ while [ -z "$got" ]; do
   elif [ -n "$yield" ] && merging "$yield"; then
     yielding=1 merge=1
   fi
+  gate_first && yielding=1
+  age_heavy
   if [ ${#rlocks[@]} -gt 0 ]; then
     lane=both
     remote_up && up=1 && [ "$prefer" = remote-only ] && lane=remote
@@ -245,7 +258,7 @@ while [ -z "$got" ]; do
       *) slots+=("${rlocks[@]}") ;;
     esac
   fi
-  [ ${#slots[@]} -gt 0 ] || { sleep 1; continue; }
+  [ ${#slots[@]} -gt 0 ] || { sleep "$nap"; continue; }
   for l in "${slots[@]}"; do
     cmd=("$@") y=$yield rt=
     # a slot inside the building cap is kept when a wave starts building meanwhile
@@ -254,11 +267,21 @@ while [ -z "$got" ]; do
     # the command drops our ticket once it holds the slot, so the next waiter can try the other one
     [ "$l" = "$lane2" ] && lane2_cmd 3 "${cmd[@]}" && cmd=(env LOCK_GATE_JMAX=3 "${l2[@]}") rt='[lane2] '
     [ "$l" = "$lane2" ] && [ "${cls%% *}" = small ] && y=
-    flock -n -E 76 -o "$l" sh -c '[ -n "$1" ] && "$2" pending "$1" && exit 75; g=$(date +%s); echo "$g" >"$0"
-      s=${0##*/}; s=${s%%.lock*}; printf "got %s %s flock=%s pid=%s slot=%s %s\n" "$5" "$g" "$PPID" "$$" "${s#.}" "$6" >>"$4" 2>/dev/null; rm -f "$3" "${3%/*}.lane2/${3##*/}"; shift 6; exec "$@"' \
-      "$l.$$.got" "$y" "$0" "$ticket" "$ll" "$name $t0 locker=$$" "$tree $rt$ctag$(echo "$*" | cut -c1-120)" "${cmd[@]}"
+    mem=
+    case $name in heavy | vanilla | gate | synth | light) is_remote "$l" || [ ! -f "$root/tools/mem-admit.py" ] || mem=$root/tools/mem-admit.py ;; esac
+    # a slot won without the memory for its job is handed back (75) and asked for again; 79: it can't ever have it
+    flock -n -E 76 -o "$l" sh -c '[ -n "$1" ] && "$2" pending "$1" && exit 75
+      if [ -n "$7" ]; then
+        (m=$7 o=$8 t=${3##*/} k=${5%% *} p=${5##*=} w=${6%% *}; shift 8
+          exec python3 -I "$m" admit --out "$o" --class "$k" --rank "$t" --locker "$p" --tree "$w" -- "$@")
+        case $? in 0) ;; 75) exit 75 ;; *) exit 79 ;; esac
+      fi
+      g=$(date +%s); echo "$g" >"$0"
+      s=${0##*/}; s=${s%%.lock*}; printf "got %s %s flock=%s pid=%s slot=%s %s\n" "$5" "$g" "$PPID" "$$" "${s#.}" "$6" >>"$4" 2>/dev/null; rm -f "$3" "${3%/*}.lane2/${3##*/}"; shift 8; exec "$@"' \
+      "$l.$$.got" "$y" "$0" "$ticket" "$ll" "$name $t0 locker=$$" "$tree $rt$ctag$(echo "$*" | cut -c1-120)" "$mem" "$base/out" "${cmd[@]}"
     rc=$?
     [ -e "$l.$$.got" ] && { got=$l; break; }
+    [ $rc = 79 ] && { echo "locked.sh: $name refused by tools/mem-admit.py, not run: $(echo "$*" | cut -c1-120)" >&2; exit 79; }
   done
   if [ $rc = 74 ] && is_remote "$got"; then
     echo "down rc74 $(date -Is)" >"$rstate"
@@ -268,7 +291,7 @@ while [ -z "$got" ]; do
     : >"$ticket"
     continue
   fi
-  [ -z "$got" ] && sleep 1
+  [ -z "$got" ] && sleep "$nap"
 done
 kill "$reporter" 2>/dev/null
 printf '%s %s %s %s rc=%s %s %s\n' "$name" "$t0" "$(cat "$got.$$.got" 2>/dev/null || echo -)" "$(date +%s)" "$rc" \

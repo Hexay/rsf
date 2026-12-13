@@ -7,6 +7,8 @@ use serde_json::{Map, Value};
 
 use super::items::{self, CONTAINER, ITEM};
 use super::{Cx, FromProbe, FromValue, ToWorld};
+use crate::item::graph::item_move::MoveOpts;
+use crate::item::graph::item_tree::DespawnVars;
 use crate::item::graph::mods::ItemModKind;
 use crate::item::graph::{ConditionDef, ContainerRef, GContainer, GDef, GItem, ItemGraph, ItemRef};
 use crate::truth::ItemDefinitions;
@@ -119,6 +121,33 @@ impl FromProbe for ItemGraph {
             g.add_container(container_from(&n.v));
         }
         Ok(g)
+    }
+}
+
+/// The convars, as the bench holds them (the vector's statics set them first).
+impl FromProbe for DespawnVars {
+    fn from_probe(cx: &mut Cx, _: &str) -> Result<Self, String> {
+        fn var<T: FromValue>(cx: &Cx, name: &str) -> Result<T, String> {
+            let path = format!("ConVar.Server.{name}");
+            super::fields::read_static_or_convar(cx.world, &path).and_then(|v| T::from_value(&v)).ok_or_else(|| format!("{path}: no convar"))
+        }
+        Ok(Self { quick: var(cx, "itemdespawn_quick")?, base: var(cx, "itemdespawn")?, max_mult: var(cx, "itemdespawn_container_max_multiplier")? })
+    }
+}
+
+/// `MoveToContainer`'s optional args by vanilla's names; an unrecorded one keeps its default.
+impl FromProbe for MoveOpts {
+    fn from_probe(cx: &mut Cx, _: &str) -> Result<Self, String> {
+        fn opt<T: FromValue>(cx: &Cx, name: &str, or: T) -> Result<T, String> {
+            cx.v.args.get(name).map_or(Ok(or), |v| T::from_value(v).ok_or_else(|| format!("arg {name}: can't decode {v}")))
+        }
+        let d = MoveOpts::default();
+        Ok(Self {
+            allow_stack: opt(cx, "allowStack", d.allow_stack)?,
+            ignore_stack_limit: opt(cx, "ignoreStackLimit", d.ignore_stack_limit)?,
+            source: opt(cx, "sourcePlayer", d.source)?,
+            allow_swap: opt(cx, "allowSwap", d.allow_swap)?,
+        })
     }
 }
 

@@ -3,7 +3,7 @@
 Rules for agents: docs/net/FIX-AGENT-BRIEF.md § Locks and waiting. This page is the design and its history.
 
 ```
-tools/locked.sh build|gate|vanilla|detab <command…>
+tools/locked.sh build|gate|vanilla|detab|synth|light <command…>
 ```
 
 ## Re-entry and lock order
@@ -13,6 +13,9 @@ tools/locked.sh build|gate|vanilla|detab <command…>
   slots; budget: research/speed/build-memory.md § Budget) is taken only by tools/rustc-wrap.sh, per local rsf_server
   rustc, after its build slot; no remote slots, no same-tree grant, no merge yield (LOCK_PRIO still queues first).
   Buildbox has its own one heavy lock, taken there by rustc-wrap.sh (RSF_REMOTE_HEAVY).
+- rsf-server's bin target (src/main.rs, the same crate name as the library) takes no heavy slot unless RSF_LTO=thin
+  (not measured alone): 0.3 GiB of anon + shmem with its link, ~1 s. In the 24 h to 2026-12-13 12:30, 471 heavy holds of 5 s or less waited 7.5 h;
+  one took 13m42s to start 2 s of work (out/gate/compiles.py).
 - Lock order is build → thin → heavy: a holder exports RSF_HELD_LOCKS (its names, space-separated), and a build or
   gate request under a held heavy exits 78 unless an ancestor already holds it (re-entry). Heavy-then-build
   deadlocked the box ~1.5 h (2026-11-28: `locked.sh heavy tools/prepush.sh` waited for build while the build
@@ -42,8 +45,8 @@ tools/locked.sh build|gate|vanilla|detab <command…>
 
 ## Queue order
 - Every lock: merge waves and the fast gate (LOCK_PRIO=1), then gate's small and med classes and build's prepush
-  holds (LOCK_PUSH=1, tools/prepush.sh; not passed to nested calls; logged `[push]`), then everything else; FIFO
-  within a class. Prepush: 2026-12-10's 66 pushes waited median 510 s, mostly behind iterative agent builds.
+  holds (LOCK_PUSH=1, tools/prepush.sh and the fn-check artifact build; of its nested calls only heavy ranks as a
+  push, through LOCK_PUSH_HEAVY; logged `[push]`), then everything else; FIFO within a class. Prepush: 2026-12-10's 66 pushes waited median 510 s, mostly behind iterative agent builds.
 - Idle class (LOCK_IDLE=1, inherited by nested calls; logged `[idle]`): behind everything, never aged, not counted by
   tools/build-admit.sh. tools/vecstatus-after.sh runs in it: 2026-12-13 its vector sweeps held build slots ~930 s
   each while agents queued.
@@ -54,6 +57,9 @@ tools/locked.sh build|gate|vanilla|detab <command…>
 - Aging: a full waiting over LOCK_AGE_S (default 3600) ranks with small/med by request time, so later ones can't
   pass it (60 min kept ~83% of the smalls' saving when the 2026-11-10..28 gate log was replayed; the worst full
   delay stayed +316 s). A request that leaves the queue unserved (timeout, signal) logs a `left` line.
+- Heavy aging: a plain heavy waiting LOCK_HEAVY_AGE_S (default 1200) ranks with the pushes by request time. It renames
+  its ticket from `2.` to `1.`: each waiter ranks the queue with its own checkout's copy, and two copies with different
+  ages could each see the other at the head and both wait.
 - Small lane: gate has a second slot, out/regress/.gate-small.lock, for small and med ab-bytes.sh/det-twice.sh/
   `replay regress run|pin`/`task regress --` holds and small-1 one-vanilla `botfarm --run` captures only (not waves
   or full holds, or other commands), at most 3 replays (LOCK_GATE_JMAX=3, a regress run's -j capped:
@@ -72,9 +78,44 @@ tools/locked.sh build|gate|vanilla|detab <command…>
   gets the box. User decision 2026-12-12 (research/porting-workflow-v2.md § build admission); the audit's 100
   regress timeouts in 6 waves came while three 110-min agent builds ran (out/coord/workflow-audit.md § 7 #4).
 - History as WAVE_BUILD_SLOTS/WAVE_PENDING_SLOTS: 0/1 before 4bcf8f67a (55 of 87 waiter-h/day behind them); 2/3
-  there; 1/3 from 284e57d15 (2/3 raised memory.events `high`) to 2026-12-12; 1/0 since. A waiter that wins a slot
+  there; 1/3 from 284e57d15 (2/3 raised memory.events `high`, weak evidence: § Memory admission) to 2026-12-12; 1/0 since. A waiter that wins a slot
   past the cap hands it back (exit 75).
+- While the gate builds, everyone else together gets one heavy slot: a second one isn't granted while any other job
+  holds one. binds-invokers-2's gate (2026-12-13) waited ~490 of its 1,083 s of cargo for heavy slots.
+- An idle-class job (vecstatus) starts no build or heavy hold while a gate runs or one is queued with the daemon alive.
 - A slot held before a wave starts building is kept; only new grants stop.
+
+## Memory admission (`tools/mem-admit.py`)
+On 2026-12-13 at 11:20 two heavy rustcs, smaller builds and a vanilla server took the user slice's anon + shmem from 26
+to 52.7 GB in ~45 s; it sat at memory.high for 10 min with almost no progress and the box was reset. Likely cause, found
+later: an unlocked `mono-oracle synth` growing 1.3-1.9 GB/s beside them (fixed, oracle-widen-1). Slots count jobs, not
+memory, so a local heavy, vanilla, gate, synth or light slot is now granted only when
+`used + reserves of running holders + this job's peak <= memory.high - 4 GiB`.
+- used = the slice's anon + shmem. A holder reserves its peak minus what its process tree already has resident. Peaks:
+  heavy 16 GiB, vanilla 4 per server, gate 1.9 per replay at once (`-j` or the entry count), synth 2.5, light
+  1.5; source research/speed/build-memory.md § Admission.
+- `light` has LIGHT_SLOTS (8) slots for tools/fn-check.sh: one hold around its compile and its vector run, ~5 s. It needs
+  no build slot, doesn't yield to a merge, polls every 0.2 s, and passes a job that waits for memory unless that one has
+  waited 15 min.
+- Judge memory by anon + shmem and by memory.pressure (`full avg60`), never by memory.events `high`: page cache fills the
+  slice to memory.high and is reclaimed there, which counts as `high` events on an idle box (3,308 at 18.7 GB of anon +
+  shmem and 0.00 pressure, 2026-12-13).
+- `synth` is one slot for `mono-oracle synth`. tools/oracle/limits.py takes it per run; the binary started directly runs
+  itself again inside it (no per-fn limits there). The other mono-oracle commands take no slot.
+- A refused waiter hands the slot back and asks again every second, at its place in the queue. `out/.locks.log` gets
+  `mem wait <class> <epoch> locker=<pid> <tree> <s>: <reason>` at first and every LOCK_REPORT_S, then `mem got` or
+  `mem fail`. `mem-admit.py status` shows the current state.
+- Exit 79, command not run: the peak can never fit; or nothing that could free memory is left for MEM_STUCK_S (600);
+  or it waited MEM_MAX_S (5400).
+- No deadlock: the rest of the peak of a hold we run inside doesn't count, nor do the reserves of other holders when all
+  of them queue for a lock themselves.
+- A waiting gate, or anyone who waited 5 min, isn't passed by a job that would fit, unless that job runs inside a gated
+  hold or has itself waited 15 min.
+- Not gated: build and thin slots (the 4 GiB margin is for them), the filtered replay slot, remote slots, and cargo or
+  servers started outside locked.sh.
+- Checkouts with an older locked.sh don't ask. The second heavy and vanilla slots are named `b` for that reason:
+  `out/.heavy2.lock` and `out/.vanilla2.lock` are links to the first slot's lock, so older copies get one heavy and
+  one vanilla at most between them. Their holds count here with the whole peak. Their gate holds start unchecked.
 
 ## Virtual slots
 An rsf_server rustc waiting for one of the 2 heavy slots keeps its build slot idle. Measured 2026-12-12 (24 h):

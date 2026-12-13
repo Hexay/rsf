@@ -5,10 +5,34 @@
 use serde_json::{Map, Value};
 
 use crate::check::{Observed, Port};
-use crate::format::Vector;
+use crate::format::{Node, Vector};
+
+/// What vanilla's record shows the call did that a port run without a world ([`Observed::unobserved`]) can't.
+/// Any callee counts: the record doesn't say which of them only read.
+pub fn unseen(v: &Vector) -> Option<&'static str> {
+    let changed = |f: fn(&Node, &Node) -> bool| v.pre.nodes.iter().filter_map(|n| Some((n, v.post.node(n.id?)?))).any(|(a, b)| f(a, b));
+    if !v.calls.is_empty() || v.partial {
+        Some("callees")
+    } else if v.post.rng.is_some() && v.post.rng != v.pre.rng {
+        Some("random draws")
+    } else if v.post.nodes.iter().any(|n| n.destroyed) {
+        Some("a kill")
+    } else if v.msg.is_some() || changed(|a, b| b.save.is_some() && a.save != b.save) {
+        Some("a save change")
+    } else if changed(|a, b| b.inv.is_some() && a.inv != b.inv) {
+        Some("an invoke change")
+    } else if v.post.s.iter().any(|(k, x)| v.pre.s.get(k) != Some(x)) {
+        Some("a static write")
+    } else {
+        None
+    }
+}
 
 /// Values of `v`'s post that differ from its pre and that `obs` reported (call after a pass).
 pub fn count(port: &dyn Port, v: &Vector, obs: &Observed) -> usize {
+    if obs.unobserved && unseen(v).is_some() {
+        return 0;
+    }
     let mut n = 0;
     // the id-less node as check::compare picks it
     if let (Some(ours), Some(pre)) = (&obs.this_node, v.pre.nodes.iter().find(|n| n.id.is_none())) {
@@ -105,6 +129,18 @@ mod tests {
         let v = vector(Value::from(7), serde_json::json!([{ "id": 1, "type": "A", "v": { "x": 5 } }]));
         let (o, n) = check_paired(&ours(5, Value::from(7)), &v, &HashSet::new());
         assert_eq!((o, n), (crate::check::Outcome::Pass, 2));
+    }
+
+    #[test]
+    fn a_pass_with_an_effect_it_cant_see_proves_nothing() {
+        let mut v = vector(Value::from(7), serde_json::json!([]));
+        let alone = Observed { ret: Some(Value::from(7)), unobserved: true, ..Observed::default() };
+        let port = ours(1, Value::Null);
+        v.partial = false;
+        assert_eq!((unseen(&v), count(&port, &v, &alone)), (None, 1));
+        v.calls = vec![serde_json::from_value(serde_json::json!({ "fn": "A.C", "ent": 1 })).unwrap_or_else(|e| panic!("{e}"))];
+        assert_eq!((unseen(&v), count(&port, &v, &alone)), (Some("callees"), 0));
+        assert_eq!(count(&port, &v, &Observed { unobserved: false, ..alone }), 2);
     }
 
     #[test]

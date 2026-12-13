@@ -935,7 +935,7 @@ cp "$wt/tools/rustc-wrap.sh" "$m/tools/"
 tw() { (cd "$m" && RSF_RUSTC_SLOT=thin LOCK_REPORT_S=3600 tools/rustc-wrap.sh sh -c "$1" --crate-name rsf_server); }
 hv() { (cd "$m" && LOCK_REPORT_S=3600 tools/locked.sh heavy "$@"); }
 check "rustc-wrap thin: heavy 3 is held while it runs" 1 tw 'flock -n out/.heavy3.lock true'
-check "rustc-wrap thin: its rustc runs in heavy 1 or 2" 0 tw 'flock -n out/.heavy.lock true && flock -n out/.heavy2.lock true && exit 1; exit 0'
+check "rustc-wrap thin: its rustc runs in heavy 1 or 2" 0 tw 'flock -n out/.heavy.lock true && flock -n out/.heavyb.lock true && exit 1; exit 0'
 # the thin rustc first, so heavy 3 is its shared hold before the holder picks a slot
 tw "$hold" &
 check "locked.sh heavy: a thin rustc holds heavy 1 or 2" 0 holding heavy 1
@@ -959,8 +959,21 @@ wait
 (cd "$m" && flock out/.thin.lock sleep 3) & (cd "$m" && flock out/.thin2.lock sleep 3) & sleep 0.5
 check "rustc-wrap check: RSF_LTO=thin with both thin slots held still runs" 0 timeout 1.5 env RSF_LTO=thin bash -c "$(declare -f ck); m=$m; ck true"
 wait
-(cd "$m" && flock out/.heavy.lock sleep 3) & (cd "$m" && flock out/.heavy2.lock sleep 3) & sleep 0.5
+(cd "$m" && flock out/.heavy.lock sleep 3) & (cd "$m" && flock out/.heavyb.lock sleep 3) & sleep 0.5
 check "rustc-wrap check: both heavy slots held: it waits (124)" 124 timeout 1.5 bash -c "$(declare -f ck); m=$m; ck true"
+wait
+# the bin target (src/main.rs) needs no heavy slot; the library never passes for it
+(cd "$m" && flock out/.heavy.lock sleep 14) & (cd "$m" && flock out/.heavyb.lock sleep 14) & sleep 0.5
+bt() { (cd "$m" && RSF_RUSTC_SLOT=held LOCK_REPORT_S=3600 timeout 1.5 tools/rustc-wrap.sh true --crate-name rsf_server --edition=2024 "$@"); }
+p=crates/rsf-server/src
+check "rustc-wrap bin: runs with both heavy slots held" 0 bt $p/main.rs --crate-type bin --emit=dep-info,link
+check "rustc-wrap bin: with RSF_LTO=thin it waits (124)" 124 env RSF_LTO=thin bash -c "$(declare -f bt); m=$m; bt $p/main.rs --crate-type bin --emit=dep-info,link"
+check "rustc-wrap bin: ... its --test harness" 0 bt $p/main.rs --emit=dep-info,link --test
+check "rustc-wrap bin: ... its check" 0 bt $p/main.rs --crate-type bin --emit=dep-info,metadata
+check "rustc-wrap bin: the library waits (124)" 124 bt $p/lib.rs --crate-type lib --emit=dep-info,metadata,link
+check "rustc-wrap bin: the library's --test harness waits (124)" 124 bt $p/lib.rs --emit=dep-info,link --test
+check "rustc-wrap bin: crate type lib waits whatever its root file (124)" 124 bt $p/main.rs --crate-type lib --emit=dep-info,link
+check "rustc-wrap bin: a library naming main.rs in a flag waits (124)" 124 bt $p/lib.rs --crate-type lib --cfg /src/main.rs --crate-type bin
 wait
 
 # remote routing: a cargo command goes to buildbox (stub remote-build.sh) unless it brings its own --message-format
@@ -1022,13 +1035,14 @@ DF_MARK=$m/out/area/old-runs
 check "disk guard: merge-wave calls it with 30" 0 grep -qx 'tools/disk-guard.sh 30 || exit' "$wt/tools/merge-wave.sh"
 
 # a syntax error ends a sourced file early with no FAIL line (gate-class-test.sh, 2026-12-04)
-for t in out-guard remote-build lock-order gate-class trailers slot-lane det-build cache-prune; do check "tools: $t-test.sh parses" 0 bash -n "$wt/tools/$t-test.sh"; done
+for t in out-guard remote-build lock-order gate-class mem-admit trailers slot-lane det-build cache-prune; do check "tools: $t-test.sh parses" 0 bash -n "$wt/tools/$t-test.sh"; done
 . "$wt/tools/out-guard-test.sh"
 . "$wt/tools/remote-build-test.sh"
 . "$wt/tools/remote-share-test.sh"
 . "$wt/tools/ab-shard-test.sh"
 . "$wt/tools/lock-order-test.sh"
 . "$wt/tools/gate-class-test.sh"
+. "$wt/tools/mem-admit-test.sh"
 . "$wt/tools/trailers-test.sh"
 . "$wt/tools/ship-test.sh"
 . "$wt/tools/fastgate-test.sh"

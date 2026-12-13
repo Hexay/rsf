@@ -19,6 +19,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import limits  # noqa: E402
 import table  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -88,9 +89,13 @@ def vanilla(a):
     for i in range(MAX_RESTARTS):
         log(f"vanilla: synth over {len(seeds)} seed dirs (start {i + 1})")
         # cwd = logs: Mono drops mono_crash.*.json into its cwd
-        rc = run(cmd + seeds, "synth.log", env, cwd=os.path.join(OUT, "logs"))
+        with open(os.path.join(OUT, "logs", "synth.log"), "a") as f:
+            rc, hung, why = limits.locked(cmd + seeds, f"{OUT}/inputs", f, {**os.environ, **env}, os.path.join(OUT, "logs"))
         if rc == 0:
             return
+        if why:
+            log(f"vanilla: synth killed on {hung} ({why}); recorded hung, restarting")
+            continue
         if rc in (1, 2):
             sys.exit(f"batch: synth failed rc={rc} (out/oracle/logs/synth.log)")
         log(f"vanilla: synth died (rc {rc}); the fn it was on is recorded as crashed, restarting")

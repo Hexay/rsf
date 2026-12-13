@@ -1,65 +1,65 @@
-# Gate line handover (v2 merge path, 2026-12-12)
+# Gate line handover (2026-12-13)
 
-Plan: research/porting-workflow-v2.md. Rules (user, 2026-12-12): wire-exact merge bar; internal-only moves are
-tracked items; fast gate ~10 min after the build, nightly covers the rest; unattributed failures rerun on base and
-quarantine; gate priority over agent builds. Line numbers are at the branch tips named below.
+Porting is paused for a workflow redesign (user). The memory admission and synth slot below are done, the `emit`
+feature goes next (main), the rest is parked.
+Design docs: docs/net/replay/{FASTGATE,WIRE-JUDGE,NIGHTLY}.md, docs/net/LOCKS.md.
 
-## Shipped
-| milestone | branch @ sha | state 16:40 |
+## Landed or shipped 2026-12-13
+- gate-vecdetach @ 169572c61, landed 9e56f0d21: fastgate.sh's vecstatus child kept the gate's stdout, so the daemon
+  waited out each vector check.
+- gate-mem-admit, landed d7a2fcc80: tools/mem-admit.py, memory-gated heavy/vanilla/gate grants. LOCKS.md § Memory
+  admission. out/.heavy2.lock has linked to .heavy.lock since 12:21; .vanilla2.lock follows when its holder ends. A new
+  out/ needs both links, made while no hold of either `2` lock is live.
+- gate-synth-slot (this branch): the synth slot, 2.5 GiB reserve.
+
+## Parked, committed locally, not pushed
+| what | branch @ sha, slot | state |
 |---|---|---|
-| M1 ship order | gate-ship-order @ da494121c | landed |
-| M3+M4 judge/quarantine | gate-wire-judge @ e846e6b37 | landed (bootstrap wave 115234) |
-| M2 gate priority, admission | gate-lock-prio2 @ ed8f78bf0 | landed |
-| M5 fast gate | gate-fastgate @ a26caeb3c | landed (0b2b182f7); not enabled |
-| M5b sample cap | gate-fastcap @ 363c703ce | queued |
-| M6 nightly | gate-nightly (this branch) | timer not installed |
+| deterministic settle order | gate-settle-order @ 6a3256d37, rf-slot-gate | `cargo test -p replay remap` passed on buildbox once, 11:18; the two fresh full regress runs, ceiling moves and quarantine closing are not done |
+| one agent build beside the gate, sample 300 s | gate-trial-slots @ e5bce7939, rf-slot-gate3 | never passed its tests (below); off until main says so |
+| surface.json and mic-chains.toml through OUT_DIR | gate-step0 @ 8cd384ee2, rf-slot-speed | never compiled; toy move test passes |
+| test runs outside the build slot | gate-testrun2 @ 3104f8ad2, rf-slot-gate2 | old gate-testrun on newer master; no memory sample under load, TEST_SLOTS unset |
 
-## Where things are
-- tools/ship.sh:6-16 header: order is quickcheck → prepush → (--det A/B | --vector) → trailer commit + re-prepush
-  (seconds: cargo stage keyed on tree) → push. :41-49 a branch in the running wave stops; a queued one re-ships under
-  its name (SHIP line says re-queue). :136-139 with out/fastgate/enabled, the push queues itself.
-- tools/wire-judge.py:19-36 classes: state≠/probes≠ internal; anything else (differ, unmapped, kicked, cause, prefix,
-  unknown) wire. :64 `track` writes/extends data/tracked/<entry>.toml; :97 `quarantined` lists open quarantines.
-- tools/wave-judge.sh:2-10 per failing entry: QUARANTINED → skip; INTERNAL → `--accept` + tracked item;
-  FAIL with no branch touching its toml + base binary fails too → UNATTRIBUTED quarantine; else FAIL.
-  docs/net/replay/WIRE-JUDGE.md is the format.
-- tools/merge-wave.sh:253 calls it before attribution; :49 `untrack` clears tracked items of a failed/retried wave;
-  :302 ratchet commit adds data/tracked. Attribution moved to tools/wave-attribution.sh.
-- tools/locked.sh:42 WAVE_PENDING_SLOTS default 0: a pending gate (built, regress queued/running) grants agents no
-  local build slot; remote stays open. docs/net/LOCKS.md § Gate priority (history), § Admission.
-  tools/lock-lib.sh holds the queue queries; tools/build-admit.sh caps new --slot worktrees (4 local + 1 remote waiters).
-- tools/fastgate.sh: one branch, wave lock, detached origin/master in FG_ROOT; prepush, build, sample, regress
-  --update, Regress-Accept, wave-judge, ratchet, archive, push master + ballista, delete branch. --dry: no lock,
-  priority, marks or push. tools/fastgate-queue.sh: queue/daemon/enable; infra FAIL disables, wire FAIL dequeues.
-  docs/net/replay/FASTGATE.md (switch-over steps at the end).
-- Sample cap (gate-fastcap): tools/ab-needed.sh --cap S <times> → tools/sample-cap.py (docstring: ranking 1/reach
-  per covered changed tag, ALWAYS kept, wall = sum*1.12/jobs). fastgate.sh:77-87 picks the newest full regress for
-  times; :118 appends out/fastgate/capped.log `<landed sha> <branch> <entries>`.
-- tools/nightly.sh: copy of itself, detached worktree (NIGHTLY_WT, default ../rf-nightly), replay-at remote-only,
-  full regress; :51 suspects() reads capped.log; :70 NIGHTLY_BISECT_MAX=5; :71 regress-bisect; :85-97 tracked
-  items + accept shipped as nightly-<stamp>. tools/systemd/rsf-nightly.{service,timer}; docs/net/replay/NIGHTLY.md.
+Local gate-vecdetach carries the gate-testrun merge by mistake (a chained command); origin's and master's don't. Never
+ship that local branch.
 
-## Measured
-- Ship-order audit: prepush test FAILs found after the A/B: 11 stops, 521 min (median 38.8 min each).
-- 12-1x waves: 132 internal FAILs vs 85 wire FAILs. Dry judge: 053154 → clans-roles-s18 UNATTRIBUTED (differ 50>48,
-  base fails too); 075928 → livestock-spawninit INTERNAL (state≠ 73→79). Both now in data/tracked on master.
-- out/.locks.log since 12-01: 690 agent build grants (93 build-h) inside wave regress holds; 0 after M2.
-- Fast-gate dry runs: docs-only 1 s; fix-horse-known and fix-markerrot each picked all 306 (shared fns), regress
-  1095 s / 1121 s. Cap on fix-markerrot: 118 kept, est 600 s.
-- Nightly --dry on 0b2b182f7: regress cached (7.8 s), 1 failing = clans-roles-s18 (quarantined, skipped).
-  out/nightly/20261212-163509 is the first "previous nightly" a real run bisects from.
+### gate-settle-order
+- Cause: `finish()` settled leftover entities, and payload.rs `rewrite` applied pairs, in HashMap order. Also fixed:
+  upstream.rs's ours → vanilla map (`Remap::inverse`), where look-alikes share one ours id.
+- Next: merge master, build replay, two `regress run --fresh -j 7`, diff their report.json payload lists; then one line
+  per moved ceiling in the commit message ("settle order now deterministic").
+- Quarantines to close only if the fresh runs support it: thrown-rhib-s2, msgs-holster-s36, dropmove-eggs-s35-rc,
+  itemact-consume-s5, clocks3-loot-s30 (it also has state≠ 136→138, which this fix doesn't explain), hurt-chainsaw-s25
+  (opened 11:19 by gate-vecdetach's gate, payload≠ 64>62). combat6-bites-s25 had no item on master.
+- Not fixed: `rewrite` replaces one pair after another, so A→B then B→C turns an A into C. Deterministic now, still wrong
+  for such chains.
 
-## Open / for main
-- Enable fast gate: wave-daemon stop → `tools/fastgate-queue.sh enable v2` → `start` → re-add pins (FASTGATE.md).
-- Install timer: `cp tools/systemd/rsf-nightly.* ~/.config/systemd/user/ && systemctl --user daemon-reload &&
-  systemctl --user enable --now rsf-nightly.timer`. Buildbox ssh works from a non-interactive shell (key file).
-- det-repin-test: 3 FAILs on master at 0b2b182f7 (fill regression / no stage / clean fills), not from the gate line.
-- Agents on new locked.sh wait out a wave's regress for local builds (M2's own ship waited 20 min): by design.
-- A fast-gate dry run without priority still queues for the gate and can make the daemon log GATE-FIRST.
+### gate-trial-slots
+- Caps from out/.wave-slots, re-read each pass; a raised cap counts agent holders (a positional cap alone lets a second
+  agent in when the gate turns pending).
+- Its only test run was at 11:20, in the stall: 4 wave-cap cases failed, one of them with no wave, and locked.sh line 234
+  printed `[: : integer expected` (agent_holds returned nothing). Unknown whether that is the stall or a bug; rerun first.
+- It edits the same lines of locked.sh as gate-mem-admit.
+- out/gate/trialwatch.py <hours> writes out/fastgate/trial.tsv per gate run: peak anon + shmem and peak memory.pressure
+  `full avg60` during it (never memory.events `high`, LOCKS.md § Memory admission). It is not running.
+
+## Findings, not built
+- updateitem: the args are `UpdateItem{item}` but payload_uids.rs decodes a bare `Item`, so its field mapping never
+  applies (566 rows in the triage).
+- updateditemcontainer uid rows: out/gate/uidregion.py rebuilt 2,505 of 6,310 judged pairs (the rest need the replay's
+  clock warp). Of those, 1,101 first differ in a uid: 887 have the right pair in idmap.json (`Remap::paired`) but not in
+  `Remap::map`, which holds only ids the client had to rewrite; 176 are in neither; 35 differ in a length; 3 pair to
+  another id. No codec round-trip check was run. out/gate/paydiag.rs is an uncompiled draft that would get exact counts
+  from inside the judge.
+- Moved checkout: a build.rs with package-relative `rerun-if-changed` stays fresh after a reflink to a new path, an
+  absolute one doesn't (out/gate/bsmove/move-test.sh, result.txt). A file included from outside the package also goes on
+  reading the old checkout while that exists. 233 of 238 cache prefixes link to ext4 (no reflinks).
+- `emit` feature: cfg sites are emit/mod.rs:38, vector/mod.rs:239, tests/{vectors,emit_vectors,emit_fuzz}.rs; users are
+  vector-check.sh:38, oracle/batch.py:134, emit-gen.sh. rsf-io has its own `emit` feature. Nothing changed yet.
+- Clippy out of the gate: not started.
 
 ## Gotchas
-- A worktree's prepush uses that worktree's tools/locked.sh, not master's.
-- worktree-add --slot refuses while any process has cwd in the slot; remote-build probes leave an ssh mux
-  (`rbuild-*[mux]`) there. Kill only your own by pid.
-- wave-tools-test takes ~20 min; background it, no timeout. One sourced part: copy its check()/$wt/$d frame.
-- Local branch gate-lock-prio2 in rf-slot-gate has a stray unpushed merge (29f241972); origin's is the shipped one.
+- A worktree runs its own tools/locked.sh, not master's: a lock rule reaches a slot when it merges master.
+- worktree-add --slot refuses a slot with unpushed commits or a live process; tools/rbuild-close.sh closes an ssh mux.
+- wave-tools-test takes ~20 min; one part: copy its check()/$wt/$d frame. det-repin-test failed 3 cases on master
+  0b2b182f7.
