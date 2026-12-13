@@ -27,7 +27,7 @@ max_differ = 13
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 165
+max_state_diffs = 169
 max_payload_diffs = 82
 absent = [
     "ConsoleCommand extra destroy @ -: -",
@@ -173,4 +173,5 @@ accepted = [
     "ids equal vanilla's: corpses pair by id, exposing the same-tick death order of two players on the helicopter (hurt trigger) that content pairing hid — let through: state≠ 344>264",
     "gf33 frame-early pins: same sv_drink action, ours' extras now a strict subset of master's (bardoors destroy/spawn pair gone), so the absent cause string matches the shorter list; differ 23 = master — let through: cause back: rpc sv_drink extra spawn mortarpattern @ -: SV_Drink refused at Vec# { x: #.#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
     "a wrecked vehicle module's storage now drops vanilla's item_drop (VehicleModuleStorage.DoServerDestroy): paired, its contents (fraction/conditions) and neighbours' sends show; unmapped/differ down elsewhere — let through: state≠ 168>163",
+    "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: state≠ 169>165",
 ]

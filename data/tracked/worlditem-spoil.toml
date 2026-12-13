@@ -1,0 +1,16 @@
+entry = "worlditem-spoil"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2026-12-13"
+
+[[seen]]
+when = "2026-12-13"
+kind = "internal"
+metric = "state≠"
+before = 76
+after = 78
+commit = "0b033c428"
+wave = "20261213-091137-exact-rt-1"
+branches = ["exact-rt-1"]

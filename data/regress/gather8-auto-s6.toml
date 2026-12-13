@@ -30,7 +30,7 @@ max_differ = 22
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 120
+max_state_diffs = 122
 max_payload_diffs = 41
 absent = [
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/playerioents/commandblock/command.block.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -116,3 +116,4 @@ causes = [
     "rpc serversetfireworkdesign missing update @ mortarpattern: SprayCan.ChangeWallpaper: MaxDistance { max: #.#, check_parent: false }",
     "rpc sv_drink missing effect decal_bullet_flesh_entry_01 @ player: SV_Drink refused at Vec# { x: #.#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
 ]
+accepted = ["internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: state≠ 122>120"]

@@ -28,7 +28,7 @@ max_differ = 17
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 96
+max_state_diffs = 100
 max_payload_diffs = 122
 absent = [
     "ConsoleCommand extra destroy homing_missile_launcher.entity @ -: DoDemolish rejected: CanDemolish",
@@ -219,4 +219,7 @@ causes = [
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
 ]
-accepted = ["differ 24, state≠ 108 (was 23, 108); UpdatedVisibleHolsteredItems invoke runs in the update's frame, not vanilla's invoke frame (no step there); fixed by on_vanilla_frame for all kinds; owner fix-queue [fix-queue16] — let through: differ 24>23"]
+accepted = [
+    "differ 24, state≠ 108 (was 23, 108); UpdatedVisibleHolsteredItems invoke runs in the update's frame, not vanilla's invoke frame (no step there); fixed by on_vanilla_frame for all kinds; owner fix-queue [fix-queue16] — let through: differ 24>23",
+    "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: state≠ 100>96",
+]

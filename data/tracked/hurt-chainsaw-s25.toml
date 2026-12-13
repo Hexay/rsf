@@ -1,0 +1,16 @@
+entry = "hurt-chainsaw-s25"
+kind = "quarantine"
+status = "open"
+owner = "exactness"
+cause = "base 7d3490f90 fails it too (no branch touches its toml)"
+opened = "2026-12-13"
+
+[[seen]]
+when = "2026-12-13"
+kind = "quarantine"
+metric = "payload≠"
+before = 62
+after = 64
+commit = "8fdefa409"
+wave = "20261213-111750-gate-vecdetach"
+branches = ["gate-vecdetach"]
