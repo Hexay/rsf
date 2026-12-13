@@ -127,11 +127,27 @@ namespace Rsf.Tap
                 return sb.ToString();
             });
 
+        /// A throw out of a prefix makes Harmony skip the game's method, so a failed record is dropped here instead.
         private static void Prefix(object __instance, object[] __args, MethodBase __originalMethod, out Call __state)
         {
             __state = null;
             if (_held || _out == null || EntitySave.Saving || Thread.CurrentThread.ManagedThreadId != _mainThread || !Bounds.TryGetValue(__originalMethod, out var b)) return;
             if (b.Within != null && b.Within.N == 0) return;
+            var (depth, open, flights) = (_depth, _open, b.Own?.N ?? 0);
+            try { Enter(b, __instance, __args, out __state); }
+            catch (Exception ex)
+            {
+                __state = null;
+                _depth = depth;
+                _open = open;
+                if (b.Own != null) b.Own.N = flights;
+                Fail(b.Fn, "entry", ex);
+            }
+        }
+
+        private static void Enter(Bound b, object __instance, object[] __args, out Call __state)
+        {
+            __state = null;
             var t0 = Stopwatch.GetTimestamp();
             if (b.Own != null) b.Own.N++;
             var now = TapWriter.Seconds();
@@ -273,6 +289,12 @@ namespace Rsf.Tap
         }
 
         private static void Finish(Call call, bool hasRet, object ret, bool threw)
+        {
+            try { Exit(call, hasRet, ret, threw); }
+            catch (Exception ex) { Fail(call.B.Fn, "exit", ex); }
+        }
+
+        private static void Exit(Call call, bool hasRet, object ret, bool threw)
         {
             if (call.B.Own != null) call.B.Own.N--;
             if (call.Silent) return;

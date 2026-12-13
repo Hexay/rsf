@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
@@ -52,6 +53,16 @@ namespace Rsf.Tap
             }
         }
 
+        private static long _failed;
+        private static readonly HashSet<string> FailedFns = new HashSet<string>();
+
+        /// The tap threw while recording `fn`: counted, its stack logged once per fn and side.
+        private static void Fail(string fn, string side, Exception ex)
+        {
+            _failed++;
+            if (FailedFns.Add(fn + " " + side)) UnityEngine.Debug.LogWarning($"[rsf-tap] probe record failed at {side}: {fn}: {ex}");
+        }
+
         /// A re-arm opens a new window: its records count against a fresh `RSF_PROBE_MAX_MB`.
         private static void NewWindow()
         {
@@ -90,7 +101,8 @@ namespace Rsf.Tap
             var ms = _ticks * 1000.0 / Stopwatch.Frequency;
             // `maxed` only past a `max`, so captures without one keep their bytes
             var maxed = _maxed > 0 ? $",\"maxed\":{_maxed}" : "";
-            return $"{{\"records\":{_records},\"dropped\":{_dropped},\"capped\":{_capped}{maxed},\"bytes\":{_bytes},\"window_bytes\":{_windowBytes},\"ms\":{ms.ToString("F1", CultureInfo.InvariantCulture)}}}";
+            var failed = _failed > 0 ? $",\"failed\":{_failed}" : "";
+            return $"{{\"records\":{_records},\"dropped\":{_dropped},\"capped\":{_capped}{maxed}{failed},\"bytes\":{_bytes},\"window_bytes\":{_windowBytes},\"ms\":{ms.ToString("F1", CultureInfo.InvariantCulture)}}}";
         }
     }
 }
