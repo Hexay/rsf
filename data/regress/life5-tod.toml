@@ -28,7 +28,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 276
-max_payload_diffs = 90
+max_payload_diffs = 87
 absent = [
     "ConsoleCommand extra destroy building_planner.entity @ -: -",
     "ConsoleCommand extra destroy building_planner.entity @ -: bite # → #: attacker or target not spawned",

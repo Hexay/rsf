@@ -33,7 +33,7 @@ max_differ = 17
 max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 64
+max_state_diffs = 60
 max_payload_diffs = 30
 absent = [
     "EAC extra spawn reinforcedwoodshield.entity @ -: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",

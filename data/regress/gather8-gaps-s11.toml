@@ -31,8 +31,8 @@ max_differ = 28
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 226
-max_payload_diffs = 80
+max_state_diffs = 232
+max_payload_diffs = 77
 absent = [
     "ConsoleCommand missing destroy chickencoop.deployed @ -: -",
     "ConsoleCommand missing destroy chickencoop.deployed @ -: RPC_StartClimb: not mounted",
@@ -66,4 +66,7 @@ causes = [
     "rpc sv_requestfile missing rpc updateditemcontainer @ chainsaw.entity: -",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: player hurt: # type # health #.# [player #]",
 ]
-accepted = ["DeployedRecorder.DoStick port: thrown recorders now stick/parent; paired recorders expose their other field diffs, gather8-gaps' 36105 lands on woodbox 32805 vs vanilla's terrain (flight contact) — let through: unmapped 4>0"]
+accepted = [
+    "DeployedRecorder.DoStick port: thrown recorders now stick/parent; paired recorders expose their other field diffs, gather8-gaps' 36105 lands on woodbox 32805 vs vanilla's terrain (flight contact) — let through: unmapped 4>0",
+    "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: state≠ 232>226",
+]

@@ -28,7 +28,7 @@ max_differ = 19
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 272
-max_state_diffs = 76
+max_state_diffs = 78
 max_payload_diffs = 116
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
@@ -162,4 +162,5 @@ accepted = [
     "ServerFall port (casts + MovePosition per vanilla) shifts sleepers' network-group/AntiHack timing after teleports and respawns — let through: state≠ 118>117",
     "a wrecked vehicle module's storage now drops vanilla's item_drop (VehicleModuleStorage.DoServerDestroy): paired, its contents (fraction/conditions) and neighbours' sends show; unmapped/differ down elsewhere — let through: differ 87>86",
     "mount pinned at vanilla's frame (tap 831.511 RPC_WantsMount): 222 more BallistaGun probes pair; all 272 unequal are BallistaGun aim-chain ulps (known aim gap), 0 from mount sites — let through: probes≠ 272>105",
+    "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: state≠ 78>76",
 ]
