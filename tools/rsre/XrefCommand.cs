@@ -6,7 +6,7 @@ namespace Rsre;
 /// <summary><c>rsre xref &lt;build&gt; &lt;query&gt; [arg] [--json]</c>.</summary>
 internal static class XrefCommand
 {
-    public const string Usage = "rsre xref <build> callers|callees <Type::Method[(Params)]> | reads|writes <Type::field> | subclasses <Type> | strings <regex> | convars | rpcs  [--json]";
+    public const string Usage = "rsre xref <build> callers|callees <Type::Method[(Params)]> | reads|writes <Type::field> | subclasses <Type> | strings <regex> | convars | rpcs | clientrpcs  [--json]";
 
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
 
@@ -23,6 +23,7 @@ internal static class XrefCommand
             "strings" => b => Xref.Strings(b, new Regex(opts.Positional(2))),
             "convars" => Convars.All,
             "rpcs" => Rpcs.All,
+            "clientrpcs" => ClientRpcs.All,
             _ => throw new ArgumentException(Usage),
         };
 
@@ -45,6 +46,7 @@ internal static class XrefCommand
     {
         _ when rows.All(r => r is RpcRow) && rows.Count > 0 =>
             $"; {rows.Cast<RpcRow>().Count(r => r.Dispatched)} hash-verified against OnRpcMessage, {rows.Cast<RpcRow>().Count(r => r.Guards.Length == 0)} unguarded",
+        _ when rows.All(r => r is ClientRpcRow) && rows.Count > 0 => ClientRpcs.Summary(rows.Cast<ClientRpcRow>().ToList()),
         _ when rows.All(r => r is ConvarRow) && rows.Count > 0 =>
             $"; {rows.Cast<ConvarRow>().Count(r => r.InConsoleGen)} registered in ConsoleGen, {rows.Cast<ConvarRow>().Count(r => r.Kind == "command")} commands",
         _ => "",

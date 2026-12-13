@@ -1,0 +1,4513 @@
+[
+  {
+    "Name": "?",
+    "Hash": 0,
+    "Args": [],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BaseArcadeMachine.NearbyClientMessage"
+    ]
+  },
+  {
+    "Name": "?",
+    "Hash": 0,
+    "Args": [
+      "UInt32",
+      "UInt32",
+      "Bytes",
+      "UInt32",
+      "UInt8"
+    ],
+    "Targets": [
+      "SendInfo"
+    ],
+    "Callers": [
+      "BaseEntity.SendRequestedFile"
+    ]
+  },
+  {
+    "Name": "ActionFailed",
+    "Hash": 1201029899,
+    "Args": [
+      "UInt8",
+      "Bool"
+    ],
+    "Targets": [
+      "NetworkGroup",
+      "Player"
+    ],
+    "Callers": [
+      "CoalingTower.EndEmptyProcess",
+      "CoalingTower.RPC_Next",
+      "CoalingTower.RPC_Prev",
+      "CoalingTower.RPC_Unload"
+    ]
+  },
+  {
+    "Name": "AddUI",
+    "Hash": 804751572,
+    "Args": [
+      "String"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "cui.cui_test",
+      "cui.cui_test_update"
+    ]
+  },
+  {
+    "Name": "AdminReceivedPatternFirework",
+    "Hash": 4035033078,
+    "Args": [
+      "EntityID",
+      "Bytes"
+    ],
+    "Targets": [
+      "SendInfo"
+    ],
+    "Callers": [
+      "ConVar.Admin.AdminUI_RequestFireworkPattern"
+    ]
+  },
+  {
+    "Name": "AdminReceivedUGC",
+    "Hash": 3255738590,
+    "Args": [
+      "UInt32",
+      "UInt32",
+      "Bytes",
+      "UInt32",
+      "UInt8"
+    ],
+    "Targets": [
+      "SendInfo"
+    ],
+    "Callers": [
+      "ConVar.Admin.AdminUI_RequestUGCContent"
+    ]
+  },
+  {
+    "Name": "Attack",
+    "Hash": 2140700412,
+    "Args": [
+      "Vector3"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "BaseNpc.Attack",
+      "BaseNpc.StartAttack"
+    ]
+  },
+  {
+    "Name": "BaseTrainUpdate",
+    "Hash": 1950961424,
+    "Args": [
+      "Float",
+      "Float",
+      "Float"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "TrainCar.UpdateClients"
+    ]
+  },
+  {
+    "Name": "BeginHosting",
+    "Hash": 2309368220,
+    "Args": [],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BaseArcadeMachine.PlayerMounted"
+    ]
+  },
+  {
+    "Name": "BikeUpdate",
+    "Hash": 3127406688,
+    "Args": [
+      "Float",
+      "Float",
+      "UInt8",
+      "Float",
+      "Float"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "Bike.SendClientRPC"
+    ]
+  },
+  {
+    "Name": "BikeUpdateSC",
+    "Hash": 833747055,
+    "Args": [
+      "Float",
+      "Float",
+      "UInt8",
+      "Float",
+      "Float",
+      "Float"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "Bike.SendClientRPC"
+    ]
+  },
+  {
+    "Name": "BikeUpdateSP",
+    "Hash": 476774667,
+    "Args": [
+      "Float",
+      "Float",
+      "UInt8",
+      "Float",
+      "Float",
+      "Float"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "Bike.SendClientRPC"
+    ]
+  },
+  {
+    "Name": "CancelRPSGame",
+    "Hash": 1738879891,
+    "Args": [],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePlayer.MonitorRPSGame"
+    ]
+  },
+  {
+    "Name": "ClientChangeState",
+    "Hash": 3890451101,
+    "Args": [
+      "Int32"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "BaseAIBrain.OnStateChanged"
+    ]
+  },
+  {
+    "Name": "ClientFlareFireFailed",
+    "Hash": 3477581241,
+    "Args": [],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "PlayerHelicopterWithFlares.FlareFireFailed"
+    ]
+  },
+  {
+    "Name": "ClientKnock",
+    "Hash": 2329670328,
+    "Args": [
+      "Vector3"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "DoorKnocker.Knock"
+    ]
+  },
+  {
+    "Name": "ClientNotifyShopEvent",
+    "Hash": 2156334822,
+    "Args": [
+      "Int32"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "NPCShopKeeper.Greeting",
+      "NPCShopKeeper.NotifyEvent"
+    ]
+  },
+  {
+    "Name": "ClientOnCassetteChanged",
+    "Hash": 3571447270,
+    "Args": [
+      "EntityID"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "Telephone.OnCassetteInserted",
+      "Telephone.OnCassetteRemoved"
+    ]
+  },
+  {
+    "Name": "ClientOnDialFailed",
+    "Hash": 2348341491,
+    "Args": [
+      "Int32"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "PhoneController.OnDialFailed"
+    ]
+  },
+  {
+    "Name": "ClientOnGameEnded",
+    "Hash": 2483744864,
+    "Args": [
+      "UInt64"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "PoolTableGameController.EndGame"
+    ]
+  },
+  {
+    "Name": "ClientOnGameStarted",
+    "Hash": 3462023694,
+    "Args": [
+      "UInt64",
+      "UInt64"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "PoolTableGameController.AddSecondPlayer",
+      "PoolTableGameController.StartGame"
+    ]
+  },
+  {
+    "Name": "ClientOnGroupsAssigned",
+    "Hash": 3043158916,
+    "Args": [
+      "Int32",
+      "Int32"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "PoolTableGameController.EvaluateShot"
+    ]
+  },
+  {
+    "Name": "ClientOnPlayerBuiltConstruction",
+    "Hash": 429532948,
+    "Args": [],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "TutorialIsland.OnPlayerBuiltConstruction"
+    ]
+  },
+  {
+    "Name": "ClientOnPlayerLeft",
+    "Hash": 3979974768,
+    "Args": [
+      "UInt64"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "Facepunch.CardGames.BlackjackController.OnTurnTimeout",
+      "Facepunch.CardGames.CardGameController.LeaveTable"
+    ]
+  },
+  {
+    "Name": "ClientOnShotFired",
+    "Hash": 3387430366,
+    "Args": [
+      "Vector3",
+      "Float",
+      "UInt32"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "Pooltable.RPC_RequestShoot"
+    ]
+  },
+  {
+    "Name": "ClientPhysPush",
+    "Hash": 101495390,
+    "Args": [
+      "EntityID",
+      "Vector3",
+      "Vector3"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "CeilingLight.Hurt",
+      "CeilingLight.OnAttacked"
+    ]
+  },
+  {
+    "Name": "ClientPlayAnsweringMessage",
+    "Hash": 3157656914,
+    "Args": [
+      "EntityID",
+      "UInt32",
+      "UInt32",
+      "Int32",
+      "Int32"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "PhoneController.ServerPlayAnsweringMessage"
+    ]
+  },
+  {
+    "Name": "ClientPlayHoHoHo",
+    "Hash": 1273609064,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "SantaSleigh.SendHoHoHo"
+    ]
+  },
+  {
+    "Name": "ClientPlaySound",
+    "Hash": 1677421665,
+    "Args": [
+      "Int32"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "Facepunch.CardGames.CardGameController.ServerPlaySound"
+    ]
+  },
+  {
+    "Name": "ClientReceiveEmojiData",
+    "Hash": 155186080,
+    "Args": [
+      "UInt32",
+      "Bytes",
+      "String",
+      "UInt32",
+      "Int32"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePlayer.ServerRequestEmojiData"
+    ]
+  },
+  {
+    "Name": "ClientReceiveEmojiList",
+    "Hash": 2525210380,
+    "Args": [
+      "List:String"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePlayer.RequestServerEmoji"
+    ]
+  },
+  {
+    "Name": "ClientRPC_OnPowergridStageChanged",
+    "Hash": 241034214,
+    "Args": [
+      "Int32"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "PowergridFuseBox.Server_OnPowergridStageChanged"
+    ]
+  },
+  {
+    "Name": "ClientRPC_ReceivePaintballColorChanged",
+    "Hash": 2064289861,
+    "Args": [
+      "Int32"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "PaintballGun.OnHeldChanged"
+    ]
+  },
+  {
+    "Name": "ClientShieldHit",
+    "Hash": 1466895492,
+    "Args": [
+      "Bool",
+      "UInt64"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "Shield.ServerSideAttack"
+    ]
+  },
+  {
+    "Name": "ClientStartTurnTimer",
+    "Hash": 3437579185,
+    "Args": [
+      "Int32",
+      "Float"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "Facepunch.CardGames.CardGameController.StartTurnTimer"
+    ]
+  },
+  {
+    "Name": "ClientToggleVoicemail",
+    "Hash": 3879464316,
+    "Args": [
+      "Int32",
+      "UInt32"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "PhoneController.ServerPlayVoicemail"
+    ]
+  },
+  {
+    "Name": "ClientToggleVoicemail",
+    "Hash": 3879464316,
+    "Args": [
+      "Int32",
+      "Int32"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "PhoneController.ServerStopVoicemail"
+    ]
+  },
+  {
+    "Name": "ClientUpdateCraftTimeRemaining",
+    "Hash": 2025211404,
+    "Args": [
+      "Float",
+      "Float"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "IndustrialCrafter.RunJob"
+    ]
+  },
+  {
+    "Name": "ClientUpdateShieldPowerTime",
+    "Hash": 3588481014,
+    "Args": [
+      "Float"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "Shield.ServerSideAttack",
+      "Shield.ShieldBlockTick"
+    ]
+  },
+  {
+    "Name": "Client_AddNewDeathMarker",
+    "Hash": 1090824565,
+    "Args": [
+      "Proto:MapNote"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePlayer.Server_LogDeathMarker"
+    ]
+  },
+  {
+    "Name": "CLIENT_Attack",
+    "Hash": 829985960,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "BatteringRam.SERVER_WantsAttack"
+    ]
+  },
+  {
+    "Name": "CLIENT_AttackResult",
+    "Hash": 2796155134,
+    "Args": [
+      "Bool",
+      "Bool"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "BatteringRam.ScanEntities"
+    ]
+  },
+  {
+    "Name": "CLIENT_BatteringRamUpdate",
+    "Hash": 519360313,
+    "Args": [
+      "Float",
+      "Float",
+      "UInt8",
+      "Float",
+      "UInt8",
+      "Float"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "BatteringRam.UpdateClients"
+    ]
+  },
+  {
+    "Name": "Client_BodyVelocity",
+    "Hash": 2135077932,
+    "Args": [
+      "Vector3",
+      "Vector3"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "TimedExplosive.TransformChanged"
+    ]
+  },
+  {
+    "Name": "CLIENT_CancelVendingSounds",
+    "Hash": 3920571215,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "VendingMachine.ClearPendingOrder"
+    ]
+  },
+  {
+    "Name": "CLIENT_CanTow",
+    "Hash": 1222463793,
+    "Args": [
+      "Bool"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "RidableHorse.HandleTowTrigger",
+      "RidableHorse.HandleTowTriggerLeave",
+      "RidableHorse.TowDetach"
+    ]
+  },
+  {
+    "Name": "CLIENT_ChangeSkin",
+    "Hash": 306700635,
+    "Args": [
+      "UInt64",
+      "Int32"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "WallpaperPlanner.SERVER_ChangeWallpaperToolSkin"
+    ]
+  },
+  {
+    "Name": "Client_ChangeSprayColour",
+    "Hash": 1685296262,
+    "Args": [
+      "Int32"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "SprayCan.BeginFreehandSpray",
+      "SprayCan.ChangeItemSkin",
+      "SprayCan.CreateSpray"
+    ]
+  },
+  {
+    "Name": "CLIENT_ClearDeepSeaShoreData",
+    "Hash": 3374694394,
+    "Args": [],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "DeepSeaManager.KillAllEntitiesAsync"
+    ]
+  },
+  {
+    "Name": "CLIENT_ClearTeam",
+    "Hash": 3534739241,
+    "Args": [],
+    "Targets": [
+      "PlayerAndSpectators"
+    ],
+    "Callers": [
+      "BasePlayer.ClearTeam"
+    ]
+  },
+  {
+    "Name": "Client_CloseMarketUI",
+    "Hash": 1913629199,
+    "Args": [
+      "UInt64"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "MarketTerminal.RestrictToPlayer"
+    ]
+  },
+  {
+    "Name": "Client_CurrentClanChanged",
+    "Hash": 3630732723,
+    "Args": [],
+    "Targets": [
+      "Player",
+      "Players"
+    ],
+    "Callers": [
+      "ClanChangeTracker.HandleMembershipChanged",
+      "ClanManager.OnClanChanged"
+    ]
+  },
+  {
+    "Name": "Client_DoFlash",
+    "Hash": 3441384812,
+    "Args": [
+      "Vector3"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "Flashbang.Explode"
+    ]
+  },
+  {
+    "Name": "CLIENT_DoMugshot",
+    "Hash": 4047075254,
+    "Args": [
+      "UInt64"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "RelationshipManager.SetRelationship"
+    ]
+  },
+  {
+    "Name": "Client_DoWorldNotification",
+    "Hash": 3933702875,
+    "Args": [
+      "Int32",
+      "Vector3"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePlayer.Server_SendWorldNotification"
+    ]
+  },
+  {
+    "Name": "Client_EndConversation",
+    "Hash": 303583430,
+    "Args": [],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "NPCTalking.ForceEndConversation"
+    ]
+  },
+  {
+    "Name": "Client_EndHazard",
+    "Hash": 2002654372,
+    "Args": [],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "WildlifeHazard.OnHazardEnded"
+    ]
+  },
+  {
+    "Name": "CLIENT_EntityUpdates",
+    "Hash": 2906339164,
+    "Args": [
+      "Proto:GlobalEntityCollection"
+    ],
+    "Targets": [
+      "SendInfo"
+    ],
+    "Callers": [
+      "GlobalNetworkHandler.SendGlobalEntities"
+    ]
+  },
+  {
+    "Name": "CLIENT_Fire",
+    "Hash": 1657440890,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "Catapult.SERVER_WantsFire"
+    ]
+  },
+  {
+    "Name": "CLIENT_FireGun",
+    "Hash": 1127653975,
+    "Args": [
+      "Vector3"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "GunTrap.FireBullet"
+    ]
+  },
+  {
+    "Name": "CLIENT_FireGun",
+    "Hash": 1127653975,
+    "Args": [
+      "UInt32",
+      "Vector3"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "AutoTurret.FireGun"
+    ]
+  },
+  {
+    "Name": "CLIENT_FireGun",
+    "Hash": 1127653975,
+    "Args": [
+      "Bool",
+      "Vector3"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "BradleyAPC.FireGun"
+    ]
+  },
+  {
+    "Name": "Client_ForceSpeechNode",
+    "Hash": 2681673177,
+    "Args": [
+      "Int32",
+      "Proto:ConversationResponseStatesList"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "NPCTalking.ForceSpeechNode"
+    ]
+  },
+  {
+    "Name": "Client_FuseExpended",
+    "Hash": 4233498974,
+    "Args": [
+      "Int32"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "PowergridFuseBox.Server_DeteriorateFuse"
+    ]
+  },
+  {
+    "Name": "Client_GetClanMetadataResponse",
+    "Hash": 3207269006,
+    "Args": [
+      "Int64",
+      "String",
+      "Int32",
+      "Color32"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "ClanManager.Server_GetClanMetadata"
+    ]
+  },
+  {
+    "Name": "CLIENT_GetWoundedInformation",
+    "Hash": 337840744,
+    "Args": [
+      "Float",
+      "Float",
+      "Float"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePlayer.SendWoundedInformation"
+    ]
+  },
+  {
+    "Name": "Client_HookedSomething",
+    "Hash": 4226128848,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "BaseFishingRod.CatchProcessBudgeted"
+    ]
+  },
+  {
+    "Name": "CLIENT_HorseEat",
+    "Hash": 1771029182,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "RidableHorse.ReplenishFromFood"
+    ]
+  },
+  {
+    "Name": "CLIENT_HorseUpdate",
+    "Hash": 3433865087,
+    "Args": [
+      "Float",
+      "Float",
+      "UInt8",
+      "UInt8",
+      "UInt8"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "RidableHorse.UpdateClients"
+    ]
+  },
+  {
+    "Name": "Client_MissionComplete",
+    "Hash": 1997051135,
+    "Args": [
+      "UInt32"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BaseMission.MissionComplete"
+    ]
+  },
+  {
+    "Name": "Client_OnCassetteInserted",
+    "Hash": 485388604,
+    "Args": [
+      "EntityID"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "BoomBox.OnCassetteInserted",
+      "DeployedRecorder.OnCassetteInserted",
+      "RecorderTool.OnCassetteInserted"
+    ]
+  },
+  {
+    "Name": "Client_OnCassetteRemoved",
+    "Hash": 2283381807,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "BoomBox.OnCassetteRemoved",
+      "DeployedRecorder.OnCassetteRemoved",
+      "RecorderTool.OnCassetteRemoved"
+    ]
+  },
+  {
+    "Name": "Client_OnCaughtFish",
+    "Hash": 3898917504,
+    "Args": [
+      "Int32"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "BaseFishingRod.CatchProcessBudgeted"
+    ]
+  },
+  {
+    "Name": "Client_OnConstructableBuildFailed",
+    "Hash": 363171325,
+    "Args": [
+      "Int32"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "ConstructableEntity.OnBuildFailedResources"
+    ]
+  },
+  {
+    "Name": "CLIENT_OnDeployed",
+    "Hash": 3324927948,
+    "Args": [],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "OrientableLight.OnDeployed",
+      "SteeringWheel.OnDeployed"
+    ]
+  },
+  {
+    "Name": "Client_OnPreDestroyViaItemSpent",
+    "Hash": 1258833308,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "HeldEntity.UseItemAmount"
+    ]
+  },
+  {
+    "Name": "Client_OnRepairFailedResources",
+    "Hash": 801213590,
+    "Args": [
+      "Proto:ItemAmountList"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BaseCombatEntity.OnRepairFailedResources",
+      "Planner.DoBuild",
+      "WallpaperPlanner.DoBuild"
+    ]
+  },
+  {
+    "Name": "CLIENT_OpenAdminMenu",
+    "Hash": 1729284359,
+    "Args": [],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "VendingMachine.RPC_OpenAdmin"
+    ]
+  },
+  {
+    "Name": "Client_OpenMarket",
+    "Hash": 741604906,
+    "Args": [
+      "Proto:EntityIdList"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "MarketTerminal.Server_TryOpenMarket"
+    ]
+  },
+  {
+    "Name": "CLIENT_OpenPanel",
+    "Hash": 2423010339,
+    "Args": [
+      "String"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "CommandBlock.SERVER_RequestOpenPanel"
+    ]
+  },
+  {
+    "Name": "CLIENT_OpenPanel",
+    "Hash": 2423010339,
+    "Args": [
+      "Int32"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "RFBroadcaster.SERVER_RequestOpenPanel",
+      "RFReceiver.SERVER_RequestOpenPanel"
+    ]
+  },
+  {
+    "Name": "CLIENT_OpenRCPanel",
+    "Hash": 1753285269,
+    "Args": [
+      "String"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "AutoTurret.SERVER_RequestOpenRCPanel",
+      "PoweredRemoteControlEntity.SERVER_RequestOpenRCPanel",
+      "RemoteControlEntity.SERVER_RequestOpenRCPanel"
+    ]
+  },
+  {
+    "Name": "CLIENT_PendingInvite",
+    "Hash": 744853362,
+    "Args": [
+      "String",
+      "UInt64",
+      "UInt64"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePlayer.ClearPendingInvite",
+      "BasePlayer.PlayerInit",
+      "RelationshipManager/PlayerTeam.SendInvite"
+    ]
+  },
+  {
+    "Name": "Client_PlayAudioFrom",
+    "Hash": 3779275033,
+    "Args": [
+      "EntityID"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "AudioVisualisationEntity.OnFlagsChanged",
+      "ConnectedSpeaker.OnFlagsChanged"
+    ]
+  },
+  {
+    "Name": "CLIENT_PlayerEnterOrLeaveDeepSea",
+    "Hash": 1490862412,
+    "Args": [
+      "Bool"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePlayer.RespawnAt",
+      "DeepSeaManager.PreTeleportPlayer"
+    ]
+  },
+  {
+    "Name": "Client_PlayNote",
+    "Hash": 778653373,
+    "Args": [
+      "Int32",
+      "Int32",
+      "Int32",
+      "Float"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "InstrumentTool.ServerUse",
+      "InstrumentTool.Server_PlayNote",
+      "StaticInstrument.Server_PlayNote"
+    ]
+  },
+  {
+    "Name": "Client_ReceiveActionResult",
+    "Hash": 2527996437,
+    "Args": [
+      "Proto:ClanActionResult"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "ClanManager.CheckClanResult",
+      "ClanManager.Server_AcceptInvitation",
+      "ClanManager.Server_CancelInvitation",
+      "ClanManager.Server_CancelInvite",
+      "ClanManager.Server_CreateClan",
+      "ClanManager.Server_CreateRole",
+      "ClanManager.Server_DeleteRole",
+      "ClanManager.Server_GetClan",
+      "ClanManager.Server_GetInvitations",
+      "ClanManager.Server_GetLeaderboard",
+      "ClanManager.Server_GetLogs",
+      "ClanManager.Server_GetScoreEvents",
+      "ClanManager.Server_Invite",
+      "ClanManager.Server_Kick",
+      "ClanManager.Server_SetColor",
+      "ClanManager.Server_SetLogo",
+      "ClanManager.Server_SetMotd",
+      "ClanManager.Server_SetPlayerNotes",
+      "ClanManager.Server_SetPlayerRole",
+      "ClanManager.Server_SwapRoles",
+      "ClanManager.Server_UpdateRole",
+      "ClanManager.ValidateCanModifyClan"
+    ]
+  },
+  {
+    "Name": "Client_ReceiveAdditionalData",
+    "Hash": 4227434274,
+    "Args": [
+      "Int32",
+      "Int32",
+      "Float",
+      "Float"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "ElectricBattery.SendAdditionalData",
+      "IOEntity.SendAdditionalData"
+    ]
+  },
+  {
+    "Name": "CLIENT_ReceiveAimDir",
+    "Hash": 1671178114,
+    "Args": [
+      "Vector3"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "AutoTurret.SendAimDirImmediate"
+    ]
+  },
+  {
+    "Name": "CLIENT_ReceiveAimDir",
+    "Hash": 1671178114,
+    "Args": [
+      "Vector3",
+      "Bool"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "BallistaGun.SendAimDirImmediate"
+    ]
+  },
+  {
+    "Name": "Client_ReceiveBufferInfo",
+    "Hash": 3074556198,
+    "Args": [
+      "Proto:IndustrialConveyor.ItemFilterList"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "IndustrialConveyor.Server_RequestUpToDateFilters"
+    ]
+  },
+  {
+    "Name": "Client_ReceiveCastPoint",
+    "Hash": 3246077954,
+    "Args": [
+      "EntityID"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "BaseFishingRod.Server_RequestCast"
+    ]
+  },
+  {
+    "Name": "Client_ReceiveClanInvitation",
+    "Hash": 4076413063,
+    "Args": [
+      "Int64"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "ClanManager.SendClanInvitation"
+    ]
+  },
+  {
+    "Name": "Client_ReceiveClanInvitations",
+    "Hash": 2071286325,
+    "Args": [
+      "Proto:ClanInvitations"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "ClanManager.Server_GetInvitations"
+    ]
+  },
+  {
+    "Name": "Client_ReceiveClanLeaderboard",
+    "Hash": 2273013124,
+    "Args": [
+      "Proto:ClanLeaderboard"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "ClanManager.Server_GetLeaderboard"
+    ]
+  },
+  {
+    "Name": "Client_ReceiveClanLogs",
+    "Hash": 1895693020,
+    "Args": [
+      "Proto:ClanLog"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "ClanManager.Server_GetLogs"
+    ]
+  },
+  {
+    "Name": "Client_ReceiveClanScoreEvents",
+    "Hash": 718098343,
+    "Args": [
+      "Proto:ClanScoreEvents"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "ClanManager.Server_GetScoreEvents"
+    ]
+  },
+  {
+    "Name": "Client_ReceiveMarkers",
+    "Hash": 2807226359,
+    "Args": [
+      "Proto:MapNoteList"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePlayer.SendMarkersToClient"
+    ]
+  },
+  {
+    "Name": "Client_ReceiveMissionFailed",
+    "Hash": 724030646,
+    "Args": [
+      "UInt32",
+      "Int32"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePlayer.Server_SendMissionFailed"
+    ]
+  },
+  {
+    "Name": "Client_ReceiveMissionStatesForProvider",
+    "Hash": 742082580,
+    "Args": [
+      "Proto:MissionAcceptStatesList"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePlayer.Server_SendCanAcceptMissionsFromProvider"
+    ]
+  },
+  {
+    "Name": "CLIENT_ReceiveOwnerData",
+    "Hash": 2677910476,
+    "Args": [],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "ContainerCorpse.SendOwnerData"
+    ]
+  },
+  {
+    "Name": "Client_ReceivePaintballColorUpdate",
+    "Hash": 333893173,
+    "Args": [
+      "Int32"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePlayer.Server_SendPaintballColorUpdate"
+    ]
+  },
+  {
+    "Name": "CLIENT_ReceivePaste",
+    "Hash": 2593888299,
+    "Args": [
+      "String",
+      "Proto:CopyPasteEntityInfo"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "ConVar.CopyPaste.CopyEntities",
+      "ConVar.CopyPaste.download_paste_sv"
+    ]
+  },
+  {
+    "Name": "Client_ReceivePings",
+    "Hash": 2187892395,
+    "Args": [
+      "Proto:MapNoteList"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePlayer.SendPingsToClient"
+    ]
+  },
+  {
+    "Name": "CLIENT_ReceivePlayers",
+    "Hash": 2438600542,
+    "Args": [
+      "EntityID",
+      "EntityID"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "ShopFront.UpdatePlayers"
+    ]
+  },
+  {
+    "Name": "CLIENT_ReceiveProperties",
+    "Hash": 2918180042,
+    "Args": [
+      "Proto:ApartmentTerminalData"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "ApartmentTerminal.SERVER_RequestProperties"
+    ]
+  },
+  {
+    "Name": "CLIENT_ReceiveSellOrders",
+    "Hash": 1689377500,
+    "Args": [
+      "Proto:VendingMachine.SellOrderContainer"
+    ],
+    "Targets": [
+      "NetworkGroup",
+      "Player"
+    ],
+    "Callers": [
+      "VendingMachine.SendSellOrders"
+    ]
+  },
+  {
+    "Name": "CLIENT_ReceiveTeamInfo",
+    "Hash": 1029908264,
+    "Args": [
+      "Proto:PlayerTeam"
+    ],
+    "Targets": [
+      "PlayerAndSpectators"
+    ],
+    "Callers": [
+      "BasePlayer.TeamUpdate"
+    ]
+  },
+  {
+    "Name": "CLIENT_ReceiveTrees",
+    "Hash": 2644606552,
+    "Args": [],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "TreeManager.SendPendingTrees",
+      "TreeManager.StartTreesBatch"
+    ]
+  },
+  {
+    "Name": "CLIENT_ReceiveTrees",
+    "Hash": 2644606552,
+    "Args": [
+      "Proto:TreeList"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "TreeManager.SendSnapshot"
+    ]
+  },
+  {
+    "Name": "Client_ReceiveValidMissionStates",
+    "Hash": 2105185306,
+    "Args": [
+      "Proto:MissionAcceptStatesList"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePlayer.Server_SendValidMissionStates"
+    ]
+  },
+  {
+    "Name": "CLIENT_RecieveLocalRelationships",
+    "Hash": 838632766,
+    "Args": [
+      "Proto:RelationshipManager.PlayerRelationships"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "RelationshipManager.SendRelationshipsFor"
+    ]
+  },
+  {
+    "Name": "Client_RemoteCancelledGesture",
+    "Hash": 2884948651,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "BasePlayer.Server_CancelGesture"
+    ]
+  },
+  {
+    "Name": "Client_ResetLine",
+    "Hash": 3835896090,
+    "Args": [
+      "Int32"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "BaseFishingRod.FailedCast",
+      "BaseFishingRod.Server_Cancel"
+    ]
+  },
+  {
+    "Name": "Client_ReskinResult",
+    "Hash": 714486874,
+    "Args": [
+      "Int32",
+      "EntityID"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "SprayCan.ChangeItemSkin",
+      "SprayCan.ChangeWallpaper"
+    ]
+  },
+  {
+    "Name": "Client_SetJustAttacked",
+    "Hash": 438642430,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "BaseCombatEntity.SetJustAttacked"
+    ]
+  },
+  {
+    "Name": "CLIENT_SetPetPetLoadedStateIndex",
+    "Hash": 1585954025,
+    "Args": [
+      "Int32"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePlayer.SendClientPetStateIndex"
+    ]
+  },
+  {
+    "Name": "CLIENT_SetPetPrefabID",
+    "Hash": 416930135,
+    "Args": [
+      "UInt32",
+      "UInt64"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePlayer.ClearClientPetLink"
+    ]
+  },
+  {
+    "Name": "CLIENT_SetPetPrefabID",
+    "Hash": 416930135,
+    "Args": [
+      "UInt32",
+      "EntityID"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePlayer.SendClientPetLink"
+    ]
+  },
+  {
+    "Name": "CLIENT_SetTowId",
+    "Hash": 630560881,
+    "Args": [
+      "EntityID"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "RidableHorse.TowAttach",
+      "RidableHorse.TowDetach"
+    ]
+  },
+  {
+    "Name": "CLIENT_ShowBlockedByToast",
+    "Hash": 2421635690,
+    "Args": [
+      "EntityID",
+      "String",
+      "String"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePlayer.ShowBlockedByEntityToast"
+    ]
+  },
+  {
+    "Name": "Client_ShowFormattedErrorToast",
+    "Hash": 594927044,
+    "Args": [
+      "String",
+      "String"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BaseCombatEntity.RPC_PickupStart"
+    ]
+  },
+  {
+    "Name": "Client_ShowItemNotice",
+    "Hash": 2982478907,
+    "Args": [
+      "Int32",
+      "Int32",
+      "Bool"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "MarketTerminal.OnCurrencyRemoved",
+      "MarketTerminal.OnItemPurchased",
+      "MarketTerminal.Server_Purchase"
+    ]
+  },
+  {
+    "Name": "CLIENT_Skid",
+    "Hash": 115733971,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "RidableHorse.MovementsUpdate"
+    ]
+  },
+  {
+    "Name": "Client_SpawnGibStage",
+    "Hash": 438897472,
+    "Args": [
+      "Int32"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "MonumentBlocker.UpdateNetworkStage"
+    ]
+  },
+  {
+    "Name": "CLIENT_Stand",
+    "Hash": 242195921,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "RidableHorse.MovementsUpdate"
+    ]
+  },
+  {
+    "Name": "CLIENT_StartArming",
+    "Hash": 3374838184,
+    "Args": [],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "TinCanAlarm.PlayerStartsArming"
+    ]
+  },
+  {
+    "Name": "Client_StartConversation",
+    "Hash": 2037426856,
+    "Args": [
+      "Int32",
+      "Int32",
+      "Bool",
+      "Proto:ConversationResponseStatesList"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "NPCTalking.Server_BeginTalking"
+    ]
+  },
+  {
+    "Name": "CLIENT_StartDeploying",
+    "Hash": 1441189797,
+    "Args": [],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "StringLights.PlayerStartsDeploying"
+    ]
+  },
+  {
+    "Name": "CLIENT_StartFillingSoundsContainer",
+    "Hash": 287506851,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "BaseLiquidVessel.StartFilling"
+    ]
+  },
+  {
+    "Name": "CLIENT_StartFillingSoundsWorld",
+    "Hash": 1893330219,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "BaseLiquidVessel.StartFilling"
+    ]
+  },
+  {
+    "Name": "Client_StartGesture",
+    "Hash": 2929871358,
+    "Args": [
+      "UInt32"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "BasePlayer.Server_StartGesture"
+    ]
+  },
+  {
+    "Name": "Client_StartHazard",
+    "Hash": 2817617491,
+    "Args": [
+      "Float"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "WildlifeHazard.OnHazardStarted"
+    ]
+  },
+  {
+    "Name": "CLIENT_StartLeading",
+    "Hash": 2344772654,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "RidableHorse.SetLeading"
+    ]
+  },
+  {
+    "Name": "CLIENT_StartReloading",
+    "Hash": 852907633,
+    "Args": [
+      "EntityID"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "BallistaGun.SERVER_ReloadStart"
+    ]
+  },
+  {
+    "Name": "CLIENT_StartSink",
+    "Hash": 1187385725,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "JunkPile.SinkAndDestroy"
+    ]
+  },
+  {
+    "Name": "CLIENT_StartVendingSounds",
+    "Hash": 1253216304,
+    "Args": [
+      "Int32"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "VendingMachine.SetPendingOrder"
+    ]
+  },
+  {
+    "Name": "CLIENT_StopArming",
+    "Hash": 3084092748,
+    "Args": [],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "TinCanAlarm.PlayerStopsArming"
+    ]
+  },
+  {
+    "Name": "CLIENT_StopDeploying",
+    "Hash": 2423986957,
+    "Args": [],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "StringLights.PlayerStopsDeploying"
+    ]
+  },
+  {
+    "Name": "CLIENT_StopFillingSounds",
+    "Hash": 1937391306,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "BaseLiquidVessel.StopFilling"
+    ]
+  },
+  {
+    "Name": "CLIENT_StopLeading",
+    "Hash": 2180909592,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "RidableHorse.SetLeading"
+    ]
+  },
+  {
+    "Name": "Client_StopNote",
+    "Hash": 4138505233,
+    "Args": [
+      "Int32",
+      "Int32",
+      "Int32"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "InstrumentTool.Server_StopNote",
+      "InstrumentTool.StopAfterTime",
+      "StaticInstrument.Server_StopNote"
+    ]
+  },
+  {
+    "Name": "Client_StopPlayingAudio",
+    "Hash": 1660407281,
+    "Args": [
+      "EntityID"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "ConnectedSpeaker.OnFlagsChanged"
+    ]
+  },
+  {
+    "Name": "CLIENT_StopPulling",
+    "Hash": 1609857295,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "BaseSiegeWeapon.StopPulling"
+    ]
+  },
+  {
+    "Name": "CLIENT_SwitchMode",
+    "Hash": 4169464551,
+    "Args": [
+      "UInt64",
+      "Int32"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "WallpaperPlanner.SERVER_SwitchMode"
+    ]
+  },
+  {
+    "Name": "Client_ThrowResult",
+    "Hash": 2621152793,
+    "Args": [
+      "UInt32",
+      "EntityID",
+      "Vector3",
+      "Vector3",
+      "Vector3"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "ThrownWeapon.SendThrowResult"
+    ]
+  },
+  {
+    "Name": "CLIENT_TreeDestroyed",
+    "Hash": 3375778829,
+    "Args": [
+      "EntityID"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "TreeManager.OnTreeDestroyed"
+    ]
+  },
+  {
+    "Name": "CLIENT_TreeSpawned",
+    "Hash": 32051427,
+    "Args": [
+      "Proto:Tree"
+    ],
+    "Targets": [
+      "Players"
+    ],
+    "Callers": [
+      "TreeManager.OnTreeSpawned"
+    ]
+  },
+  {
+    "Name": "Client_UpdateFishState",
+    "Hash": 821463699,
+    "Args": [
+      "Int32",
+      "Float"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "BaseFishingRod.CatchProcessBudgeted"
+    ]
+  },
+  {
+    "Name": "CL_AddPredatorHuntingPlayer",
+    "Hash": 3696388598,
+    "Args": [
+      "Bool"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "Rust.Ai.Gen2.TigerSneakTelegraphGrowl.UpdateTarget"
+    ]
+  },
+  {
+    "Name": "CL_Attack",
+    "Hash": 2875383459,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "Rust.Ai.Gen2.NpcShootingComponent.Update",
+      "SnakeHazard.OnHazardFailed"
+    ]
+  },
+  {
+    "Name": "CL_CancelUnlockMiniGame",
+    "Hash": 1226879656,
+    "Args": [
+      "Float"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "Handcuffs.InterruptUnlockMiniGame"
+    ]
+  },
+  {
+    "Name": "CL_Died",
+    "Hash": 2548475935,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "WildlifeHazard.OnDied"
+    ]
+  },
+  {
+    "Name": "CL_DrawNavmeshManifest",
+    "Hash": 2148651336,
+    "Args": [
+      "Bytes"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePlayer.SendNavmeshManifest"
+    ]
+  },
+  {
+    "Name": "CL_DrawNavmeshTile",
+    "Hash": 4040881163,
+    "Args": [
+      "Int32",
+      "Int32",
+      "Int32",
+      "Vector3",
+      "UInt32",
+      "Bytes",
+      "UInt32",
+      "Bytes",
+      "UInt32",
+      "Bytes",
+      "UInt32",
+      "Bytes"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePlayer.SendNavmeshTile"
+    ]
+  },
+  {
+    "Name": "CL_EngineStartFailed",
+    "Hash": 2223776054,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "DiverPropulsionVehicle.OnEngineStartFailed"
+    ]
+  },
+  {
+    "Name": "CL_Hurt",
+    "Hash": 3556097401,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "WildlifeHazard.Hurt"
+    ]
+  },
+  {
+    "Name": "CL_MountingBlocked",
+    "Hash": 3524814635,
+    "Args": [],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "DiverPropulsionVehicle.AttemptMount"
+    ]
+  },
+  {
+    "Name": "CL_OnAttack",
+    "Hash": 2232614559,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "MountedWeapon.Fire",
+      "MountedWeapon.PlayerServerInput"
+    ]
+  },
+  {
+    "Name": "CL_OnDryFire",
+    "Hash": 3509609269,
+    "Args": [
+      "Player"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "MountedWeapon.TryFireWeapon"
+    ]
+  },
+  {
+    "Name": "CL_PlayAdditiveMontage",
+    "Hash": 358758114,
+    "Args": [
+      "Int32"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "Rust.Ai.Gen2.RootMotionPlayer.PlayServerAdditive"
+    ]
+  },
+  {
+    "Name": "CL_PlayBark",
+    "Hash": 1683889043,
+    "Args": [
+      "Int32"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "Rust.Ai.Gen2.NpcBarkComponent.PlayVoiceline"
+    ]
+  },
+  {
+    "Name": "CL_PlayerDetected",
+    "Hash": 1701122220,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "TravellingVendor.StartHorn"
+    ]
+  },
+  {
+    "Name": "CL_PlayMontageDelayed",
+    "Hash": 3725377128,
+    "Args": [
+      "Int32"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "Rust.Ai.Gen2.RootMotionPlayer.PlayServer"
+    ]
+  },
+  {
+    "Name": "CL_PlayTigerSneakTelegraphGrowl",
+    "Hash": 554773898,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "Rust.Ai.Gen2.TigerSneakTelegraphGrowl.Tick"
+    ]
+  },
+  {
+    "Name": "CL_Punch",
+    "Hash": 471191426,
+    "Args": [
+      "Vector3",
+      "Float"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "HeldEntity.SendPunch"
+    ]
+  },
+  {
+    "Name": "CL_ReceiveLongTermData",
+    "Hash": 1022285684,
+    "Args": [
+      "Proto:VendingMachineLongTermStats"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "VendingMachine.SV_RequestLongTermData"
+    ]
+  },
+  {
+    "Name": "CL_ReceivePurchaseData",
+    "Hash": 1176129269,
+    "Args": [
+      "Int32",
+      "Proto:VendingMachinePurchaseHistoryMessage"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "VendingMachine.SV_RequestPurchaseData"
+    ]
+  },
+  {
+    "Name": "CL_Reload",
+    "Hash": 4226748557,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "Rust.Ai.Gen2.NpcShootingComponent.Reload"
+    ]
+  },
+  {
+    "Name": "CL_RepositionDisappear",
+    "Hash": 2290033220,
+    "Args": [
+      "Vector3"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "SnakeHazard.StartReposition"
+    ]
+  },
+  {
+    "Name": "CL_RepositionReappear",
+    "Hash": 472506342,
+    "Args": [
+      "Vector3"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "SnakeHazard.EndDelayedTeleport"
+    ]
+  },
+  {
+    "Name": "CL_SetFuel",
+    "Hash": 4183485450,
+    "Args": [
+      "UInt16",
+      "UInt8"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "DiverPropulsionVehicle.SendClientFuelInfo"
+    ]
+  },
+  {
+    "Name": "CL_SetLocked",
+    "Hash": 1117177007,
+    "Args": [
+      "Bool"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "Handcuffs.SetLocked"
+    ]
+  },
+  {
+    "Name": "CL_ShowStateDebugInfo",
+    "Hash": 3879783257,
+    "Args": [
+      "EntityID",
+      "String"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "Rust.Ai.Gen2.FSMComponent.ShowDebugInfoAroundLocation"
+    ]
+  },
+  {
+    "Name": "CL_SnakeHazardFailed",
+    "Hash": 3317437697,
+    "Args": [],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "SnakeHazard.OnHazardFailed"
+    ]
+  },
+  {
+    "Name": "CL_StartReloading",
+    "Hash": 1700346248,
+    "Args": [
+      "Float",
+      "Float"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "MountedWeapon.CheckAiReload",
+      "MountedWeapon.StartReload"
+    ]
+  },
+  {
+    "Name": "CL_StartUnlockMiniGame",
+    "Hash": 4224175614,
+    "Args": [],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "Handcuffs.SV_StartUnlockMiniGame"
+    ]
+  },
+  {
+    "Name": "CL_StopMontage",
+    "Hash": 520200773,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "Rust.Ai.Gen2.RootMotionPlayer.StopServer"
+    ]
+  },
+  {
+    "Name": "CL_TooShallowToMount",
+    "Hash": 1457374035,
+    "Args": [],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "DiverPropulsionVehicle.AttemptMount"
+    ]
+  },
+  {
+    "Name": "CL_UpdateCosmetics",
+    "Hash": 402968380,
+    "Args": [
+      "Int32"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "DiverPropulsionVehicle.SendClientUpdate"
+    ]
+  },
+  {
+    "Name": "CL_UpdateNearest",
+    "Hash": 2506529900,
+    "Args": [
+      "Float",
+      "Float"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BaseMetalDetector.SendNearestDistance"
+    ]
+  },
+  {
+    "Name": "CL_WakeFrankenstein",
+    "Hash": 2970009799,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "FrankensteinTable.WakeFrankenstein"
+    ]
+  },
+  {
+    "Name": "CodeEntryFailed",
+    "Hash": 2368982450,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "ModularCar.RPC_OpenFuelWithKeycode",
+      "ModularCar.RPC_TryMountWithKeycode",
+      "VehicleModuleStorage.RPC_TryOpenWithKeycode"
+    ]
+  },
+  {
+    "Name": "CrackSound",
+    "Hash": 1414662401,
+    "Args": [
+      "Int32"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "TreeEntity.OnAttacked"
+    ]
+  },
+  {
+    "Name": "DestroyEntity",
+    "Hash": 828829342,
+    "Args": [
+      "UInt32"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BaseArcadeMachine.DestroyMessageFromHost"
+    ]
+  },
+  {
+    "Name": "DestroyUI",
+    "Hash": 3571246553,
+    "Args": [
+      "String"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "cui.endtest"
+    ]
+  },
+  {
+    "Name": "DestroyUIs",
+    "Hash": 2458396303,
+    "Args": [
+      "Proto:CommunityEntity_DestroyUIs"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "CommunityEntity.SendDestroyUIs"
+    ]
+  },
+  {
+    "Name": "DirectionalDamage",
+    "Hash": 397787795,
+    "Args": [
+      "Vector3",
+      "Int32",
+      "Int32"
+    ],
+    "Targets": [
+      "PlayerAndSpectators"
+    ],
+    "Callers": [
+      "BasePlayer.Hurt"
+    ]
+  },
+  {
+    "Name": "DoHornSound",
+    "Hash": 1778023151,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "CargoShip.PlayHorn"
+    ]
+  },
+  {
+    "Name": "DoUpgradeEffect",
+    "Hash": 620565651,
+    "Args": [
+      "Int32",
+      "UInt64"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "BuildingBlock.DoUpgradeToGrade"
+    ]
+  },
+  {
+    "Name": "Eat",
+    "Hash": 2800588698,
+    "Args": [
+      "Vector3"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "BaseNpc.Eat"
+    ]
+  },
+  {
+    "Name": "EffectSpawn",
+    "Hash": 1061965081,
+    "Args": [
+      "Vector3",
+      "Vector3"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "Toolgun.DoAttackShared"
+    ]
+  },
+  {
+    "Name": "EndHosting",
+    "Hash": 197841572,
+    "Args": [],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BaseArcadeMachine.PlayerDismounted"
+    ]
+  },
+  {
+    "Name": "EngineStartFailed",
+    "Hash": 4214796746,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "BaseSubmarine.OnEngineStartFailed",
+      "BatteringRam.OnEngineStartFailed",
+      "Bike.OnEngineStartFailed",
+      "Snowmobile.OnEngineStartFailed"
+    ]
+  },
+  {
+    "Name": "EngineStartFailed",
+    "Hash": 4214796746,
+    "Args": [
+      "Bool"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "ModularCar.OnEngineStartFailed"
+    ]
+  },
+  {
+    "Name": "FaceEggPosition",
+    "Hash": 2428970681,
+    "Args": [
+      "Vector3"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "RustigeEgg.RPC_Open"
+    ]
+  },
+  {
+    "Name": "FinishLoading",
+    "Hash": 2811987493,
+    "Args": [],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePlayer.EnterGame"
+    ]
+  },
+  {
+    "Name": "FireGun",
+    "Hash": 3857190246,
+    "Args": [
+      "Bool",
+      "Vector3"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "PatrolHelicopterAI.FireGun"
+    ]
+  },
+  {
+    "Name": "FlareFireFailed",
+    "Hash": 1387396463,
+    "Args": [],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "AttackHelicopter.FlareFireFailed"
+    ]
+  },
+  {
+    "Name": "ForceLinesUpdate",
+    "Hash": 3242008927,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "IOEntity.NotifyClientsLineChanged"
+    ]
+  },
+  {
+    "Name": "ForcePositionTo",
+    "Hash": 3278437942,
+    "Args": [
+      "Vector3"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "AntiHack.ValidateMoves",
+      "BaseMountable.DismountPlayer",
+      "BasePlayer.RPC_StartClimb",
+      "BasePlayer.Teleport",
+      "TriggerParent.Unparent",
+      "VehicleSpawner.NudgePlayersInRadius"
+    ]
+  },
+  {
+    "Name": "ForcePositionToParentOffset",
+    "Hash": 616869704,
+    "Args": [
+      "Vector3",
+      "EntityID"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BaseMountable.DismountPlayer",
+      "BasePlayer.RPC_StartClimb",
+      "BasePlayer.ServerFinalizePlayers",
+      "BasePlayer.UpdatePositionFromTick"
+    ]
+  },
+  {
+    "Name": "ForceResetRotation",
+    "Hash": 914305656,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "BaseMountable.DismountPlayer"
+    ]
+  },
+  {
+    "Name": "ForceViewAnglesTo",
+    "Hash": 2929370717,
+    "Args": [
+      "Vector3"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePlayer.EnterGame",
+      "BasePortal.UsePortal"
+    ]
+  },
+  {
+    "Name": "GetEntityMessage",
+    "Hash": 117550770,
+    "Args": [
+      "UInt32",
+      "String"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BaseArcadeMachine.BroadcastEntityMessage"
+    ]
+  },
+  {
+    "Name": "GetPerformanceReport",
+    "Hash": 1156888408,
+    "Args": [
+      "String",
+      "Int32"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "ConVar.Admin.clientperf"
+    ]
+  },
+  {
+    "Name": "GetSnapshotFromServer",
+    "Hash": 758618871,
+    "Args": [
+      "Proto:ArcadeGame"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BaseArcadeMachine.GetSnapshotFromClient"
+    ]
+  },
+  {
+    "Name": "HandleCompanionPairingResult",
+    "Hash": 2062629427,
+    "Args": [
+      "Int32"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "AppIOEntity.PairWithApp",
+      "SmartAlarm.OnPairedWithPlayer"
+    ]
+  },
+  {
+    "Name": "HitEffect",
+    "Hash": 2157068783,
+    "Args": [
+      "EntityID"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "ReactiveTarget.OnHitShared"
+    ]
+  },
+  {
+    "Name": "HitNotify",
+    "Hash": 3063539021,
+    "Args": [
+      "Bool"
+    ],
+    "Targets": [
+      "PlayerAndSpectators"
+    ],
+    "Callers": [
+      "BaseCombatEntity.DoHitNotify"
+    ]
+  },
+  {
+    "Name": "HotspotHit",
+    "Hash": 3363416995,
+    "Args": [
+      "Vector3",
+      "Vector3",
+      "Int32"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "TreeEntity.OnAttacked"
+    ]
+  },
+  {
+    "Name": "IssueDuringShunt",
+    "Hash": 1761845831,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "CoalingTower.ShuntEnded"
+    ]
+  },
+  {
+    "Name": "MarkerUpdate",
+    "Hash": 1743973926,
+    "Args": [
+      "Vector3",
+      "Float",
+      "Vector3",
+      "Float",
+      "Float"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "MapMarkerGenericRadius.SendUpdate"
+    ]
+  },
+  {
+    "Name": "ModularCarUpdate",
+    "Hash": 1186174071,
+    "Args": [
+      "Float",
+      "UInt8",
+      "Float",
+      "UInt8",
+      "Bool"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "ModularCar.UpdateClients"
+    ]
+  },
+  {
+    "Name": "NotifyTutorialCompleted",
+    "Hash": 2727961892,
+    "Args": [],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "TutorialIsland.KillPlayerAtEndOfTutorial",
+      "TutorialIsland.TickPlayerConnectionStatus"
+    ]
+  },
+  {
+    "Name": "OnAttack",
+    "Hash": 1835735163,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "FrankensteinPet.Attack"
+    ]
+  },
+  {
+    "Name": "OnCommandGiven",
+    "Hash": 1164249607,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "PetBrain.OnAIDesignLoadedAtIndex"
+    ]
+  },
+  {
+    "Name": "OnDebugAIEventTriggeredStateChange",
+    "Hash": 1684162267,
+    "Args": [
+      "Int32",
+      "Int32",
+      "Int32"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BaseAIBrain.SendStateChangeEvent"
+    ]
+  },
+  {
+    "Name": "OnDied",
+    "Hash": 1710591064,
+    "Args": [],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePlayer.SendDeathInformation"
+    ]
+  },
+  {
+    "Name": "OnDoorInterrupted",
+    "Hash": 611766455,
+    "Args": [
+      "Bool",
+      "Bool"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "Door.OnObjects"
+    ]
+  },
+  {
+    "Name": "OnIncomingCallDuringCall",
+    "Hash": 130226302,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "PhoneController.OnIncomingCallWhileBusy"
+    ]
+  },
+  {
+    "Name": "OnModelState",
+    "Hash": 1779218792,
+    "Args": [
+      "Proto:ModelState"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "BasePlayer.SendModelState"
+    ]
+  },
+  {
+    "Name": "OnPaddled",
+    "Hash": 3828984207,
+    "Args": [
+      "Int32"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "WaterInflatable.PaddleTurn",
+      "WaterInflatable.PlayerServerInput"
+    ]
+  },
+  {
+    "Name": "OnPaddled",
+    "Hash": 3828984207,
+    "Args": [
+      "Int32",
+      "Int32"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "Kayak.DriverInput"
+    ]
+  },
+  {
+    "Name": "OnPetted",
+    "Hash": 916069366,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "FarmableAnimal.ServerPetChicken"
+    ]
+  },
+  {
+    "Name": "OnRadioIPChanged",
+    "Hash": 3688901796,
+    "Args": [
+      "String"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "BoomBox.Server_UpdateRadioIP"
+    ]
+  },
+  {
+    "Name": "OnReceivedAnimalStats",
+    "Hash": 2245112170,
+    "Args": [
+      "Proto:LivestockAnimal"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "Rust.Ai.Gen2.LivestockAnimal.RequestAnimalStats"
+    ]
+  },
+  {
+    "Name": "OnReceivedChickenStats",
+    "Hash": 4171438307,
+    "Args": [
+      "Proto:ChickenCoopStatusUpdate"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "ChickenCoop.RequestAnimalStats"
+    ]
+  },
+  {
+    "Name": "OnReceivedVoice",
+    "Hash": 4268527958,
+    "Args": [
+      "Int32",
+      "Bytes"
+    ],
+    "Targets": [
+      "SendInfo"
+    ],
+    "Callers": [
+      "PhoneController.OnReceivedDataFromConnectedPhone"
+    ]
+  },
+  {
+    "Name": "OnRespawnInformation",
+    "Hash": 1760224946,
+    "Args": [
+      "Proto:RespawnInformation"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePlayer.SendRespawnOptions"
+    ]
+  },
+  {
+    "Name": "OnResultsDeclared",
+    "Hash": 1899434005,
+    "Args": [
+      "Proto:CardGame.RoundResults"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "Facepunch.CardGames.BlackjackController.SubEndRound",
+      "Facepunch.CardGames.TexasHoldEmController.SubEndRound"
+    ]
+  },
+  {
+    "Name": "OnRPSResult",
+    "Hash": 313155704,
+    "Args": [
+      "Int32",
+      "Int32"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "BasePlayer.MonitorRPSGame"
+    ]
+  },
+  {
+    "Name": "OnStungByBees",
+    "Hash": 2231494420,
+    "Args": [],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePlayer.Hurt"
+    ]
+  },
+  {
+    "Name": "OnTutorialStarted",
+    "Hash": 1514777472,
+    "Args": [
+      "Float",
+      "String"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "TutorialIsland.RestoreOrCreateIslandForPlayer"
+    ]
+  },
+  {
+    "Name": "OpenDesigner",
+    "Hash": 3850901127,
+    "Args": [],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "PatternFirework.StartOpenDesigner"
+    ]
+  },
+  {
+    "Name": "OpenPie",
+    "Hash": 3113680518,
+    "Args": [
+      "Proto:CustomPie"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "CommunityEntity.SendPie"
+    ]
+  },
+  {
+    "Name": "PickupSound",
+    "Hash": 1868777234,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "WorldItem.Pickup"
+    ]
+  },
+  {
+    "Name": "PlayAmmoSound",
+    "Hash": 75086219,
+    "Args": [
+      "Int32",
+      "Int32"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "WeaponRack.LoadWeaponAmmo",
+      "WeaponRack.UnloadWeapon"
+    ]
+  },
+  {
+    "Name": "PlayAnimation",
+    "Hash": 2631603182,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "FishMount.UseFish"
+    ]
+  },
+  {
+    "Name": "PlayBells",
+    "Hash": 2490240562,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "XMasRefill.SendBells"
+    ]
+  },
+  {
+    "Name": "PlayBonusLevelSound",
+    "Hash": 3437749222,
+    "Args": [
+      "Int32",
+      "Vector3"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "OreResourceEntity.OnAttacked"
+    ]
+  },
+  {
+    "Name": "PlayBullseyeEffect",
+    "Hash": 4080305752,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "DartsGameBoard.SendBullseye"
+    ]
+  },
+  {
+    "Name": "PlayGrabSound",
+    "Hash": 1987956798,
+    "Args": [
+      "Int32"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "WeaponRack.GivePlayerWeapon"
+    ]
+  },
+  {
+    "Name": "PlayMountSound",
+    "Hash": 4156712233,
+    "Args": [
+      "Int32"
+    ],
+    "Targets": [
+      "NetworkGroup",
+      "Player"
+    ],
+    "Callers": [
+      "WeaponRack.MountWeapon",
+      "WeaponRack.PlayMountSound"
+    ]
+  },
+  {
+    "Name": "PlaySound",
+    "Hash": 1114840787,
+    "Args": [
+      "Float"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "NewYearGong.Hurt"
+    ]
+  },
+  {
+    "Name": "PlaySpookySound",
+    "Hash": 2884648246,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "SpookySpeaker.SendPlaySound"
+    ]
+  },
+  {
+    "Name": "PromptToPickRPSHand",
+    "Hash": 2495416444,
+    "Args": [
+      "Float"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePlayer.RequestJoinGesture"
+    ]
+  },
+  {
+    "Name": "PromptToStartTutorial",
+    "Hash": 961626659,
+    "Args": [],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePlayer.EndSleeping",
+      "BasePlayer.PlayerRequestedTutorialStart"
+    ]
+  },
+  {
+    "Name": "ReceiveBookmarks",
+    "Hash": 1245397973,
+    "Args": [
+      "String"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "ComputerStation.SendControlBookmarks"
+    ]
+  },
+  {
+    "Name": "ReceiveCardsForPlayer",
+    "Hash": 1030376714,
+    "Args": [
+      "Proto:CardGame.CardList"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "Facepunch.CardGames.CardGameController.SyncLocalPlayerCards"
+    ]
+  },
+  {
+    "Name": "ReceiveCargoPatrolPath",
+    "Hash": 1703557393,
+    "Args": [
+      "Proto:OceanPaths"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePlayer.SendCargoPatrolPath"
+    ]
+  },
+  {
+    "Name": "ReceiveFogOfWarImages",
+    "Hash": 1125079051,
+    "Args": [
+      "List:UInt32"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePlayer.SendFogImagesToClient"
+    ]
+  },
+  {
+    "Name": "ReceiveImage",
+    "Hash": 396646659,
+    "Args": [
+      "UInt32",
+      "Bytes"
+    ],
+    "Targets": [
+      "SendInfo"
+    ],
+    "Callers": [
+      "ImageStorageEntity.SendRequestedImage"
+    ]
+  },
+  {
+    "Name": "ReceiveItemTransferDetails",
+    "Hash": 3963207161,
+    "Args": [
+      "Proto:IndustrialConveyorTransfer"
+    ],
+    "Targets": [
+      "Players"
+    ],
+    "Callers": [
+      "IndustrialConveyor.RunConveyor"
+    ]
+  },
+  {
+    "Name": "ReceivePhoneDirectory",
+    "Hash": 691780240,
+    "Args": [
+      "Proto:PhoneDirectory"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "PhoneController.Server_RequestPhoneDirectory"
+    ]
+  },
+  {
+    "Name": "ReceiveSpectateTeamInfo",
+    "Hash": 819151342,
+    "Args": [
+      "Proto:SpectateTeamInfo"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePlayer.Tick_Spectator"
+    ]
+  },
+  {
+    "Name": "RecieveAchievement",
+    "Hash": 2532400422,
+    "Args": [
+      "String"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePlayer.GiveAchievement"
+    ]
+  },
+  {
+    "Name": "RefreshSkin",
+    "Hash": 1307514308,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "BuildingBlock.DoRotation",
+      "BuildingBlock.RemoveWallpaper",
+      "BuildingBlock.SetCustomColour",
+      "BuildingBlock.SetWallpaper"
+    ]
+  },
+  {
+    "Name": "Reset",
+    "Hash": 3916310150,
+    "Args": [],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "MedicalTool.UseOther",
+      "MedicalTool.UseSelf"
+    ]
+  },
+  {
+    "Name": "ResetFiringTimes",
+    "Hash": 3707650036,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "AttackHelicopterRockets.OnItemAddedOrRemoved"
+    ]
+  },
+  {
+    "Name": "RingBell",
+    "Hash": 4223490166,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "Bike.PlayerServerInput"
+    ]
+  },
+  {
+    "Name": "RPCAmmo",
+    "Hash": 2727664958,
+    "Args": [
+      "Int16",
+      "Int16"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "AttackHelicopterTurret.TryFireWeapon"
+    ]
+  },
+  {
+    "Name": "RPCFire",
+    "Hash": 2212453749,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "RepeatingFirework.SendFire"
+    ]
+  },
+  {
+    "Name": "RPCFlareFired",
+    "Hash": 1189194723,
+    "Args": [
+      "Bool"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "AttackHelicopterRockets.TryFireFlare",
+      "HelicopterFlares.TryFireFlare"
+    ]
+  },
+  {
+    "Name": "RPCRocketFired",
+    "Hash": 2693025616,
+    "Args": [
+      "Int16",
+      "Int32",
+      "Int32"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "AttackHelicopterRockets.StartReload",
+      "AttackHelicopterRockets.TryFireRocket"
+    ]
+  },
+  {
+    "Name": "RPCRotation",
+    "Hash": 3723266438,
+    "Args": [
+      "Float",
+      "Float",
+      "Float"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "AttackHelicopterTurret.InputTick"
+    ]
+  },
+  {
+    "Name": "RPCSyncJoints",
+    "Hash": 1932499835,
+    "Args": [
+      "Proto:Ragdoll"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "Ragdoll.SyncJointsToClients"
+    ]
+  },
+  {
+    "Name": "RPC_AnimateUnload",
+    "Hash": 1616388816,
+    "Args": [
+      "Float"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "TrainCarUnloadable.BeginUnloadAnimation"
+    ]
+  },
+  {
+    "Name": "RPC_Caught",
+    "Hash": 3753943982,
+    "Args": [
+      "Bool"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "Boomerang.SetHasThrown"
+    ]
+  },
+  {
+    "Name": "RPC_ClientLootCorpse",
+    "Hash": 2915451487,
+    "Args": [],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "LootableCorpse.RPC_LootCorpse"
+    ]
+  },
+  {
+    "Name": "RPC_ControlPhaseStarted",
+    "Hash": 902218952,
+    "Args": [
+      "Float",
+      "Int32",
+      "Float",
+      "Int32"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "SatelliteControlComputer.RPC_SelectSatellite",
+      "SatelliteControlComputer.SendControlStateToPlayer"
+    ]
+  },
+  {
+    "Name": "RPC_DoRestrainedPush",
+    "Hash": 432930613,
+    "Args": [
+      "Vector3"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePlayer.DoPush"
+    ]
+  },
+  {
+    "Name": "RPC_InvalidThrusters",
+    "Hash": 741574975,
+    "Args": [
+      "Int32"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "SatelliteControlComputer.SendInvalidThrustersToPlayer"
+    ]
+  },
+  {
+    "Name": "RPC_OnDig",
+    "Hash": 808741386,
+    "Args": [
+      "Int32",
+      "Int32"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "BaseDiggableEntity.Dig"
+    ]
+  },
+  {
+    "Name": "RPC_OnSpin",
+    "Hash": 1916918830,
+    "Args": [
+      "Int8",
+      "Int8",
+      "Int8"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "SlotMachine.RPC_Spin"
+    ]
+  },
+  {
+    "Name": "RPC_OnWireDisconnected",
+    "Hash": 1104635715,
+    "Args": [
+      "Proto:WireReconnectMessage"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "WireTool.RPC_RequestClear"
+    ]
+  },
+  {
+    "Name": "RPC_OpenLootPanel",
+    "Hash": 3394540410,
+    "Args": [
+      "String"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePlayer.RPC_LootPlayer",
+      "ContainerIOEntity.PlayerOpenLoot",
+      "DroppedItemContainer.PlayerOpenLoot",
+      "IndustrialCrafter.PlayerOpenLoot",
+      "ItemBasedFlowRestrictor.RPC_OpenLoot",
+      "PowergridFuseBox.RPC_OpenLoot",
+      "RidableHorse.SERVER_OpenLoot",
+      "StorageContainer.PlayerOpenLoot",
+      "Workbench.RPC_OpenRecycleBin",
+      "WorldItem.RPC_OpenLoot"
+    ]
+  },
+  {
+    "Name": "RPC_OpenPoolUI",
+    "Hash": 3408991362,
+    "Args": [],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "Pooltable.MountPlayerAtTable"
+    ]
+  },
+  {
+    "Name": "RPC_PlayNPCAttackImpactSound",
+    "Hash": 2440197469,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "Rust.Ai.Gen2.State_DeadlyAttack.DoDamage"
+    ]
+  },
+  {
+    "Name": "RPC_PopulationChange",
+    "Hash": 3876775741,
+    "Args": [
+      "Float"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "BeeSwarmMaster.SpawnSwarm"
+    ]
+  },
+  {
+    "Name": "RPC_PrototypeFailed",
+    "Hash": 1185609669,
+    "Args": [],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "Workbench.RPC_TechTreeUnlock"
+    ]
+  },
+  {
+    "Name": "RPC_ReceiveQualityUpdate",
+    "Hash": 1525348910,
+    "Args": [
+      "Proto:GrowableEntity"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "GrowableEntity.RPC_RequestQualityUpdate"
+    ]
+  },
+  {
+    "Name": "RPC_ReceiveSatelliteList",
+    "Hash": 2787367966,
+    "Args": [
+      "String"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "SatelliteControlComputer.SendSatelliteListToPlayer"
+    ]
+  },
+  {
+    "Name": "RPC_ReceiveSaturationUpdate",
+    "Hash": 870531335,
+    "Args": [
+      "Int32"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "PlanterBox.RPC_RequestSaturationUpdate"
+    ]
+  },
+  {
+    "Name": "RPC_ScoreSplash",
+    "Hash": 3323187474,
+    "Args": [
+      "String",
+      "Int32",
+      "Bool"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BaseGameMode.OnPlayerDeath"
+    ]
+  },
+  {
+    "Name": "RPC_SetActiveWorkbench",
+    "Hash": 765105157,
+    "Args": [
+      "EntityID"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePlayer.SendActiveWorkbenchIfChanged"
+    ]
+  },
+  {
+    "Name": "RPC_StartRinging",
+    "Hash": 543933570,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "DigitalClock.Ring"
+    ]
+  },
+  {
+    "Name": "RPC_StopAnimateUnload",
+    "Hash": 3677249358,
+    "Args": [
+      "Float"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "TrainCarUnloadable.EndEmptyProcess"
+    ]
+  },
+  {
+    "Name": "RPC_StopRinging",
+    "Hash": 1841547736,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "DigitalClock.StopRinging"
+    ]
+  },
+  {
+    "Name": "RPC_TechTreeMultiplier",
+    "Hash": 931039725,
+    "Args": [
+      "Float"
+    ],
+    "Targets": [
+      "NetworkGroup",
+      "Player"
+    ],
+    "Callers": [
+      "Workbench.RPC_SendTechTreeMultiplier",
+      "Workbench.SendTechTreeMultiplierToGroup"
+    ]
+  },
+  {
+    "Name": "RPC_ThrusterFailed",
+    "Hash": 410851549,
+    "Args": [
+      "Int32"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "SatelliteControlComputer.SendThrusterFailedToPlayer"
+    ]
+  },
+  {
+    "Name": "RPC_ThrusterFired",
+    "Hash": 1414595028,
+    "Args": [
+      "Int32",
+      "Int32",
+      "Float",
+      "Float",
+      "Float",
+      "Int32",
+      "Float",
+      "Float"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "SatelliteControlComputer.SendTargetingToPlayer"
+    ]
+  },
+  {
+    "Name": "RPC_TrajectoryLocked",
+    "Hash": 696986116,
+    "Args": [
+      "Float",
+      "Float",
+      "Float",
+      "Float",
+      "Int32",
+      "Float",
+      "Float"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "SatelliteControlComputer.SendTrajectoryLockedToPlayer"
+    ]
+  },
+  {
+    "Name": "RPC_TriggerAlarm",
+    "Hash": 2179748479,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "TinCanAlarm.TriggerAlarm"
+    ]
+  },
+  {
+    "Name": "RPC_UpdateAmount",
+    "Hash": 1128608072,
+    "Args": [
+      "Int32"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "SlotMachineStorage.UpdateAmount"
+    ]
+  },
+  {
+    "Name": "RPC_UpdateVitals",
+    "Hash": 3877111376,
+    "Args": [
+      "Proto:CustomVitals"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "CommunityEntity.SendCustomVitals"
+    ]
+  },
+  {
+    "Name": "SetActiveBeltSlot",
+    "Hash": 1334806139,
+    "Args": [
+      "Int32",
+      "ItemID"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "Handcuffs.SV_HandcuffVictim",
+      "WeaponRack.GivePlayerWeapon"
+    ]
+  },
+  {
+    "Name": "SetClientPlayer",
+    "Hash": 3659310958,
+    "Args": [
+      "UInt64"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "ThrownBoomerang.LateRPC"
+    ]
+  },
+  {
+    "Name": "SetClientState",
+    "Hash": 3318053640,
+    "Args": [
+      "Int32",
+      "Int32"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "PhoneController.SetPhoneState",
+      "PhoneController.SetPhoneStateWithPlayer"
+    ]
+  },
+  {
+    "Name": "SetFrame",
+    "Hash": 2259377252,
+    "Args": [
+      "Int32"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "NeonSign.SwitchToFrame",
+      "NeonSign.UpdateFromInput"
+    ]
+  },
+  {
+    "Name": "SetFuelAmount",
+    "Hash": 2365021761,
+    "Args": [
+      "Int32"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "Tugboat.VehicleFixedUpdate"
+    ]
+  },
+  {
+    "Name": "SetHostileLength",
+    "Hash": 2932979989,
+    "Args": [
+      "Float"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePlayer.EnterGame",
+      "BasePlayer.ResetPlayerState",
+      "BasePlayer.SetHostileDuration"
+    ]
+  },
+  {
+    "Name": "SetInheritedVelocity",
+    "Hash": 2726561546,
+    "Args": [
+      "Vector3",
+      "EntityID"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePlayer.ApplyInheritedVelocity"
+    ]
+  },
+  {
+    "Name": "SetThrottle",
+    "Hash": 3038722273,
+    "Args": [
+      "Int8"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "TrainEngine.SetThrottle"
+    ]
+  },
+  {
+    "Name": "SetTimeUntilNextSpin",
+    "Hash": 2394178227,
+    "Args": [
+      "Float"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "BigWheelGame.QueueSpin"
+    ]
+  },
+  {
+    "Name": "SetTrackSelection",
+    "Hash": 3716075636,
+    "Args": [
+      "Int8"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "TrainCar.SetTrackSelection"
+    ]
+  },
+  {
+    "Name": "SetTransferProtectionDuration",
+    "Hash": 2244864840,
+    "Args": [
+      "Float"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePlayer.EnterGame"
+    ]
+  },
+  {
+    "Name": "SetupNotification",
+    "Hash": 2747554558,
+    "Args": [
+      "String",
+      "String"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "SmartAlarm.StartSetupNotification"
+    ]
+  },
+  {
+    "Name": "SetWeaponDrawnDuration",
+    "Hash": 1029673592,
+    "Args": [
+      "Float"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePlayer.MarkWeaponDrawnDuration"
+    ]
+  },
+  {
+    "Name": "SignalFromServer",
+    "Hash": 1474532722,
+    "Args": [
+      "Int32",
+      "UInt64"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "BaseEntity.SignalBroadcast"
+    ]
+  },
+  {
+    "Name": "SignalFromServerEx",
+    "Hash": 2406343387,
+    "Args": [
+      "Int32",
+      "String",
+      "UInt64"
+    ],
+    "Targets": [
+      "NetworkGroup",
+      "Players"
+    ],
+    "Callers": [
+      "BaseEntity.SignalBroadcast"
+    ]
+  },
+  {
+    "Name": "SnapPositionTo",
+    "Hash": 254277015,
+    "Args": [
+      "Vector3",
+      "Vector3"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "DeepSeaManager.TeleportEntity"
+    ]
+  },
+  {
+    "Name": "SnowmobileUpdate",
+    "Hash": 4144890721,
+    "Args": [
+      "Float",
+      "UInt8",
+      "Float",
+      "Float"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "Snowmobile.UpdateClients"
+    ]
+  },
+  {
+    "Name": "SpectatedPlayerHeadshot",
+    "Hash": 2939605392,
+    "Args": [],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePlayer.OnAttacked"
+    ]
+  },
+  {
+    "Name": "SpectateTarget",
+    "Hash": 412460138,
+    "Args": [
+      "EntityID"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePlayer.SpectatePlayer"
+    ]
+  },
+  {
+    "Name": "StartDesigningAI",
+    "Hash": 831220872,
+    "Args": [
+      "Proto:AIDesign"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BaseAIBrain.RequestAIDesign"
+    ]
+  },
+  {
+    "Name": "Startled",
+    "Hash": 3965393509,
+    "Args": [
+      "Vector3"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "BaseNpc.Startled"
+    ]
+  },
+  {
+    "Name": "StartLoading",
+    "Hash": 2808526587,
+    "Args": [],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePlayer.PlayerInit",
+      "BasePlayer.RespawnAt",
+      "DeepSeaManager.PreTeleportPlayer"
+    ]
+  },
+  {
+    "Name": "StartLoading_Quick",
+    "Hash": 2789988929,
+    "Args": [
+      "Bool"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePortal.UsePortal"
+    ]
+  },
+  {
+    "Name": "StopDrawingNavmesh",
+    "Hash": 361961366,
+    "Args": [],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "ConVar.RustNav.Draw"
+    ]
+  },
+  {
+    "Name": "SubmarineUpdate",
+    "Hash": 4046578624,
+    "Args": [
+      "Float",
+      "UInt8",
+      "Int32",
+      "Float"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "BaseSubmarine.UpdateClients"
+    ]
+  },
+  {
+    "Name": "TakeDamageHit",
+    "Hash": 2317739434,
+    "Args": [],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePlayer.OnAttacked"
+    ]
+  },
+  {
+    "Name": "TogglePlayerMovement",
+    "Hash": 2672182293,
+    "Args": [
+      "Bool"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "ConVar.Debugging.enable_player_movement"
+    ]
+  },
+  {
+    "Name": "TorpedoFired",
+    "Hash": 4212352790,
+    "Args": [],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "BaseSubmarine.VehicleFixedUpdate"
+    ]
+  },
+  {
+    "Name": "TorpedoFireFailed",
+    "Hash": 1041464429,
+    "Args": [],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BaseSubmarine.VehicleFixedUpdate"
+    ]
+  },
+  {
+    "Name": "TreeFall",
+    "Hash": 2817179413,
+    "Args": [
+      "Vector3"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "TreeEntity.OnDied"
+    ]
+  },
+  {
+    "Name": "UnlockedBlueprint",
+    "Hash": 2433356304,
+    "Args": [],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "PlayerBlueprints.UnlockList"
+    ]
+  },
+  {
+    "Name": "UnlockedBlueprint",
+    "Hash": 2433356304,
+    "Args": [
+      "Int32"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "PlayerBlueprints.Unlock",
+      "PlayerBlueprints.UnlockAll"
+    ]
+  },
+  {
+    "Name": "UpdateAuthState",
+    "Hash": 1770920902,
+    "Args": [
+      "Proto:DisplayingBoxStorage"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "DisplayingBoxStorage.OnPrivilegeUpdated"
+    ]
+  },
+  {
+    "Name": "UpdatedItemContainer",
+    "Hash": 1571447769,
+    "Args": [
+      "Proto:UpdateItemContainer"
+    ],
+    "Targets": [
+      "NetworkGroup",
+      "Player",
+      "PlayerAndSpectators"
+    ],
+    "Callers": [
+      "PlayerInventory.SendUpdatedInventoryInternal"
+    ]
+  },
+  {
+    "Name": "UpdateHackProgress",
+    "Hash": 2961367905,
+    "Args": [
+      "Int32",
+      "Int32"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "HackableLockedCrate.HackProgress",
+      "HackableLockedCrate.StartHacking"
+    ]
+  },
+  {
+    "Name": "UpdateItem",
+    "Hash": 3559537971,
+    "Args": [
+      "Proto:UpdateItem"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "WorldItem.SendItemUpdate"
+    ]
+  },
+  {
+    "Name": "UpdateLoot",
+    "Hash": 1748134015,
+    "Args": [
+      "Proto:PlayerUpdateLoot"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "PlayerLoot.SendUpdate"
+    ]
+  },
+  {
+    "Name": "UpdateMetabolism",
+    "Hash": 858557799,
+    "Args": [
+      "Proto:PlayerMetabolism"
+    ],
+    "Targets": [
+      "FromFlags"
+    ],
+    "Callers": [
+      "PlayerMetabolism.ForceSendChangesToSpectators",
+      "PlayerMetabolism.SendChanges"
+    ]
+  },
+  {
+    "Name": "UpdateModifiers",
+    "Hash": 3040857031,
+    "Args": [
+      "Proto:PlayerModifiers"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "PlayerModifiers.SendChangesToClient"
+    ]
+  },
+  {
+    "Name": "UpdateRichPresenceState",
+    "Hash": 746372041,
+    "Args": [
+      "Int32"
+    ],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "BasePlayer.UpdateTimeCategory"
+    ]
+  },
+  {
+    "Name": "WeaponFireFailed",
+    "Hash": 917424434,
+    "Args": [],
+    "Targets": [
+      "Player"
+    ],
+    "Callers": [
+      "AttackHelicopter.WeaponFireFailed"
+    ]
+  },
+  {
+    "Name": "WinOrLoseSound",
+    "Hash": 3184631126,
+    "Args": [
+      "Bool"
+    ],
+    "Targets": [
+      "NetworkGroup"
+    ],
+    "Callers": [
+      "BigWheelGame.Payout"
+    ]
+  }
+]

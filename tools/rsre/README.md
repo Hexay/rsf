@@ -118,6 +118,7 @@ re-checked first: a live install that has updated since the snapshot is refused,
 | `strings` | .NET regex | every `ldstr` literal matching, with its method |
 | `convars` | — | members with a `ConsoleVar`-derived attribute (`ServerVar`, `ClientVar`, `ServerUserVar`, `ServerAllVar`, `ReplicatedVar`, `RconVar`) |
 | `rpcs` | — | methods with `[BaseEntity.RPC_Server]`: the client→server RPC surface |
+| `clientrpcs` | — | every `BaseEntity.ClientRPC` call: name, StringPool id, argument layout, callers: the server→client RPC surface (`--json` → `data/client-rpc/<build>/clientrpcs.json`, docs/client/MESSAGES.md) |
 
 - Keys are `index.json` keys. A type matches by full name (nested `/` or `.`) or any trailing part
   of it; parameter types by full name, short name or C# alias (`int`, `float`, …), and a name
