@@ -72,7 +72,7 @@ public class EncodingFixture
 
     public void TakesForms(Item item, EntityRef r, NetworkableId id, Opaque none) { }
 
-    public void TakesItems(Item item, ItemContainer container, ItemDefinition none) { }
+    public void TakesItems(Item item, ItemContainer container, ItemDefinition none, Opaque lost, Action noCall, out int left) => left = 1;
 
     public int Fails(int x) => throw new InvalidOperationException();
 }
@@ -155,10 +155,10 @@ public class ProbeEncodingTests : ArmedTap
         var box = new ItemContainer { uid = new ItemContainerId(31), capacity = 6, itemList = new List<Item>() };
         var item = new Item { uid = new ItemId(32), amount = 5, position = 3, parent = box };
         box.itemList.Add(item);
-        new EncodingFixture().TakesItems(item, box, null);
+        new EncodingFixture().TakesItems(item, box, null, new Opaque(), null, out _);
         var r = Assert.Single(Records());
         Assert.Empty(Warnings);
-        Assert.Equal(new Dictionary<string, string> { ["item"] = "{\"item\":32}", ["container"] = "{\"container\":31}", ["none"] = "null" }, Raw(r.GetProperty("v")));
+        Assert.Equal(new Dictionary<string, string> { ["item"] = "{\"item\":32}", ["container"] = "{\"container\":31}", ["none"] = "null", ["lost"] = Lost("Opaque"), ["noCall"] = "null" }, Raw(r.GetProperty("v")));
         var nodes = r.GetProperty("pre").GetProperty("nodes").EnumerateArray().Skip(1).ToDictionary(n => n.GetProperty("type").GetString(), n => Raw(n.GetProperty("v")));
         Assert.Equal(("32", "5", "3", "0", "null"), (nodes["Item"]["uid"], nodes["Item"]["amount"], nodes["Item"]["position"], nodes["Item"]["flags"], nodes["Item"]["info"]));
         Assert.Equal(("31", "6"), (nodes["ItemContainer"]["uid"], nodes["ItemContainer"]["capacity"]));

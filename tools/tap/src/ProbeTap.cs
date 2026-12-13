@@ -102,7 +102,7 @@ namespace Rsf.Tap
                 return i == Missing && !m.IsStatic && s[0] != "this" ? (This, new[] { "this" }.Concat(s).ToArray()) : (i, s);
             }
             var args = spec.Args?.Select(a => (a, Index(a)))
-                ?? ps.Where(p => ProbeValue.IsArg(p.ParameterType) || (vector != null && p.ParameterType == typeof(BaseNetworkable.LoadInfo)))
+                ?? ps.Where(p => vector != null ? !p.IsOut && !p.ParameterType.IsPointer : ProbeValue.IsArg(p.ParameterType))
                     .Select(p => (p.Name, p.Position));
             return new Bound
             {
