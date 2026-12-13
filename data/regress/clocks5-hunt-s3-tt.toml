@@ -33,7 +33,7 @@ max_unmapped = 3
 max_kicked = 1
 max_unequal_probes = 1610
 max_state_diffs = 242
-max_payload_diffs = 160
+max_payload_diffs = 157
 absent = [
     "ConsoleCommand extra destroy chicken @ -: player hurt: # type # health # [player #]",
     "rpc server_onclientdemorecordingstatechanged missing destroy @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner None, active item Some(#) held None)",
