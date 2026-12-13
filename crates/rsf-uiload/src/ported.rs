@@ -35,6 +35,7 @@ const UI: &[&str] = &[
     "Rust.UI.RustText",
     "Rust.UI.RustIcon",
     "Coffee.UIEffects.UIGradient",
+    "Facepunch.Flexbox.FlexGraphicTransform",
 ];
 
 const FLEX: &[&str] = &["Facepunch.Flexbox.FlexElement", "Facepunch.Flexbox.FlexColumnsElement", "Facepunch.Flexbox.FlexAspectRatio", "Facepunch.Flexbox.FlexText", "Rust.UI.RustFlexText"];

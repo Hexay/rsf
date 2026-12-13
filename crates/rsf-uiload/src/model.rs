@@ -97,6 +97,8 @@ pub struct Prefab {
     pub sprites: Vec<Json>,
     pub textures: Vec<Json>,
     pub handles: crate::assets::Handles,
+    /// (node, overrideSorting, sortingOrder) of every Canvas: the draw list sorts by it.
+    pub canvas_sorting: Vec<(usize, bool, i32)>,
     pub stats: Stats,
 }
 

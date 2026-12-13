@@ -8,7 +8,7 @@ use serde_json::Value;
 
 use super::controls::hex;
 use super::mesh::{self, Assets};
-use super::{apply, build_with, flag, float, int, list, node, xy};
+use super::{apply, build_with, fields, flag, float, int, list, node, xy};
 
 fn padding(v: &Value) -> [f32; 4] {
     ["x", "y", "z", "w"].map(|k| float(&v[k]))
@@ -43,6 +43,13 @@ fn component(c: &Value, assets: &Assets) -> Component {
             Kind::Graphic(graphic)
         }
         "Shadow" | "Outline" | "PositionAsUV1" => Kind::MeshEffect(mesh::effect(c)),
+        "FlexGraphicTransform" => {
+            let mut t = GraphicTransform::default();
+            for (name, v) in fields(c) {
+                *transform_field(&mut t, name) = float(v);
+            }
+            Kind::MeshEffect(MeshEffect::GraphicTransform(t))
+        }
         _ => return super::component(c),
     };
     let mut component = Component::new(kind);
@@ -50,7 +57,27 @@ fn component(c: &Value, assets: &Assets) -> Component {
     component
 }
 
+fn transform_field<'a>(t: &'a mut GraphicTransform, name: &str) -> &'a mut f32 {
+    match name {
+        "OriginX" => &mut t.origin[0],
+        "OriginY" => &mut t.origin[1],
+        "TranslateX" => &mut t.translate[0],
+        "TranslateY" => &mut t.translate[1],
+        "ScaleX" => &mut t.scale[0],
+        "ScaleY" => &mut t.scale[1],
+        "Rotate" => &mut t.rotate,
+        _ => panic!("FlexGraphicTransform has no field {name}"),
+    }
+}
+
 fn op(ui: &mut Ui, c: CompId, member: &str, arg: &Value, assets: &Assets) {
+    if let Kind::MeshEffect(MeshEffect::GraphicTransform(t)) = &mut ui.nodes[c.node].components[c.index].kind {
+        match member {
+            "SetVerticesDirty" => ui.graphic_transform_set_vertices_dirty(c),
+            _ => *transform_field(t, member) = float(arg),
+        }
+        return;
+    }
     use ImageProperty as I;
     let is_image = matches!(&ui.nodes[c.node].components[c.index].kind, Kind::Graphic(g) if g.image().is_some());
     match (&ui.nodes[c.node].components[c.index].kind, member) {

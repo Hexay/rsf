@@ -87,6 +87,10 @@ pub enum MeshEffect {
     Shadow(Shadow),
     Outline(Shadow),
     PositionAsUv1,
+    /// Facepunch.Flexbox's FlexGraphicTransform, as a component.
+    GraphicTransform(crate::graphic_transform::GraphicTransform),
+    /// A FlexGraphicTransform's `transformationMatrix`, as `Graphic.UpdateGeometry` hands it over.
+    Matrix(crate::graphic_transform::Matrix),
 }
 
 impl MeshEffect {
@@ -103,6 +107,7 @@ impl MeshEffect {
                     vh.set_ui_vertex(vertex, i);
                 }
             }
+            MeshEffect::Matrix(matrix) => crate::graphic_transform::modify_mesh(matrix, vh),
             _ => {}
         }
     }

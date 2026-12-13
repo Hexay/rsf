@@ -1,0 +1,24 @@
+# Rust.UI texts on rsf-tmp (rsf-uiload text.rs and the hooks it stands behind), judged by tmporacle's RustText.Measure vectors through rsf-uiload's rust_text_vectors.
+rsf-uiload	crates/rsf-uiload/src/text.rs	if of_text { state.get_preferred_values_of_text(width, height) } else { state.get_preferred_values_in(width, height) }	state.get_preferred_values_in(width, height)
+rsf-uiload	crates/rsf-uiload/src/text.rs	if of_text { state.get_preferred_values_of_text(width, height) } else { state.get_preferred_values_in(width, height) }	state.get_preferred_values_of_text(width, height)
+# not observed (5,993-scenario soak; auto sizing is off in every vector, and the height bounds an auto-sized text only):
+# rsf-uiload	crates/rsf-uiload/src/text.rs	TmpMeasure::preferred_values(self, c.node, width, f32::INFINITY, true)	TmpMeasure::preferred_values(self, c.node, width, 0.0, true)
+# rsf-uiload	crates/rsf-uiload/src/text.rs	let [x, y] = TmpMeasure::preferred_values(self, node, width, height, false);	let [x, y] = TmpMeasure::preferred_values(self, node, width, f32::INFINITY, false);
+rsf-uiload	crates/rsf-uiload/src/text.rs	state.compute_margin_size();\n        true	true
+rsf-uiload	crates/rsf-uiload/src/text.rs	state.compute_margin_size();\n        true	state.compute_margin_size();\n        false
+# not observed: a pivot change alone leaves the margins as they were (the corners it moves feed the mesh), and the layout pass that follows clears the dirty flag:
+# rsf-uiload	crates/rsf-uiload/src/text.rs	if same(size[0], state.rect_size.x) && same(size[1], state.rect_size.y) && same(pivot[0], state.rect_pivot.x) && same(pivot[1], state.rect_pivot.y) {	if same(size[0], state.rect_size.x) && same(size[1], state.rect_size.y) {
+rsf-uiload	crates/rsf-uiload/src/text.rs	if same(size[0], state.rect_size.x) && same(size[1], state.rect_size.y) && same(pivot[0], state.rect_pivot.x) && same(pivot[1], state.rect_pivot.y) {	if same(size[0], state.rect_size.x) && same(pivot[0], state.rect_pivot.x) && same(pivot[1], state.rect_pivot.y) {
+rsf-uiload	crates/rsf-uiload/src/text.rs	if same(size[0], state.rect_size.x) && same(size[1], state.rect_size.y) && same(pivot[0], state.rect_pivot.x) && same(pivot[1], state.rect_pivot.y) {	if same(size[1], state.rect_size.y) && same(pivot[0], state.rect_pivot.x) && same(pivot[1], state.rect_pivot.y) {
+rsf-uiload	crates/rsf-uiload/src/text.rs	Some(state.fonts.assets[state.flow.current_font_asset].source.normal_spacing_offset)	Some(0.0)
+rsf-uiload	crates/rsf-uiload/src/text.rs	TmpMeasure::rect_changed(self, node, [size.x, size.y], [pivot.x, pivot.y])	false
+rsf-uiload	crates/rsf-uiload/src/text.rs	TmpMeasure::rect_changed(self, c.node, size, pivot);
+rsf-uiload	crates/rsf-flexbox/src/base.rs	if self.text.rect_changed(id, self.rect_size(id), self.nodes[id].rt.pivot) {\n                    self.text_set_layout_dirty(id);\n                }	self.text.rect_changed(id, self.rect_size(id), self.nodes[id].rt.pivot);
+rsf-uiload	crates/rsf-flexbox/src/leaf.rs	preferred_values.x += normal_spacing_offset;	preferred_values.x -= normal_spacing_offset;
+rsf-uiload	crates/rsf-ugui/src/rust_text.rs	return measure.preferred_values(c, width);	return measure.preferred_values(c, f32::INFINITY);
+rsf-uiload	crates/rsf-ugui/src/messages.rs	measure.rect_changed(c, [rect.width, rect.height], self.nodes[c.node].rt.pivot);
+rsf-uiload	crates/rsf-ugui/src/messages.rs	self.text_measure.as_ref().filter(|_| self.active_in_hierarchy(c.node))	self.text_measure.as_ref().filter(|_| false)
+rsf-uiload	crates/rsf-tmp/src/preferred.rs	let wrap_mode = self.text_wrapping_mode;\n        let x = self.calculate_preferred_values(&mut font_size, margin, false, wrap_mode).x;	let wrap_mode = self.preferred_width_wrap_mode();\n        let x = self.calculate_preferred_values(&mut font_size, margin, false, wrap_mode).x;
+# not observed: RustText asks for the height at its own margin width, which is what the no-argument height reads:
+# rsf-uiload	crates/rsf-tmp/src/preferred.rs	let wrap_mode = self.text_wrapping_mode;\n        let x = self.calculate_preferred_values(&mut font_size, margin, false, wrap_mode).x;\n        let y = self.get_preferred_height_in(margin);	let wrap_mode = self.text_wrapping_mode;\n        let x = self.calculate_preferred_values(&mut font_size, margin, false, wrap_mode).x;\n        let y = self.get_preferred_height();
+rsf-uiload	crates/rsf-uiload/src/kinds_rust.rs	set(&mut text.margin, f.floats("m_margin", ["x", "y", "z", "w"]));

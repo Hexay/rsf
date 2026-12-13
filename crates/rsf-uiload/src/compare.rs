@@ -56,11 +56,33 @@ fn first_difference(want: &Json, got: &[Vec<String>], fields: &[&str], prefab: &
     None
 }
 
+/// `Prefab.Graphics`: the first draw that differs, by the part of its record.
+fn draw_difference(want: &Json, got: &[String], prefab: &Prefab) -> Option<String> {
+    const PARTS: [&str; 8] = ["node", "texture", "clip", "vertex count", "indices", "positions", "colors", "uv0"];
+    let want = want.as_array()?;
+    for (w, g) in want.iter().filter_map(Json::as_str).zip(got) {
+        if w == g {
+            continue;
+        }
+        let part = w.split(';').zip(g.split(';')).position(|(w, g)| w != g).unwrap_or(usize::MAX);
+        let node = |s: &str| s.split(';').next().and_then(|n| n.parse::<usize>().ok()).filter(|&n| n < prefab.nodes.len());
+        let name = node(w).map_or_else(|| "?".to_string(), |n| describe(prefab, n));
+        return Some(match node(g) == node(w) {
+            true => format!("draw of node {name}: {} differs", PARTS.get(part).copied().unwrap_or("a later stream")),
+            false => format!("vanilla draws node {name} where ours draws node {}", node(g).map_or_else(|| "?".to_string(), |n| describe(prefab, n))),
+        });
+    }
+    (want.len() != got.len()).then(|| format!("vanilla draws {} renderers, ours {}", want.len(), got.len()))
+}
+
 /// The records compared, or how the replay differs from the vector's `post`.
 pub fn check(prefab: &Prefab, vector: &Json) -> Result<usize, String> {
+    let graphics = vector["fn"] == "Prefab.Graphics";
     let transition = vector["fn"] == "FlexTransition.SwitchState";
     let flex = transition || vector["fn"] == "FlexElementBase.PerformLayout";
-    let fresh = if transition {
+    let fresh = if graphics {
+        scenario::graphics(prefab)
+    } else if transition {
         scenario::transition(prefab)
     } else if flex {
         scenario::flex(prefab)
@@ -71,7 +93,11 @@ pub fn check(prefab: &Prefab, vector: &Json) -> Result<usize, String> {
         return Err("the vector is stale: the loader exports another scenario now (sh tools/uioracle/prefab.sh)".to_string());
     }
     let ran = catch_unwind(AssertUnwindSafe(|| {
-        if transition {
+        if graphics {
+            let draws = replay::graphics(prefab, SCREENS[0]);
+            assert!(draws == replay::graphics(prefab, SCREENS[0]), "the draw list is not deterministic");
+            (vec![draws], 0)
+        } else if transition {
             (replay::transition(prefab, SCREENS[0]), 0)
         } else if flex {
             (replay::flex(prefab, &SCREENS), 0)
@@ -85,6 +111,9 @@ pub fn check(prefab: &Prefab, vector: &Json) -> Result<usize, String> {
     })?;
     if logged != 0 {
         return Err("ours threw where the DLL did not".to_string());
+    }
+    if graphics {
+        return draw_difference(&vector["post"][0], &got[0], prefab).map_or(Ok(got[0].len()), Err);
     }
     match first_difference(&vector["post"], &got, if flex { &FLEX_FIELDS } else { &LAYOUT_FIELDS }, prefab) {
         Some(difference) => Err(difference),

@@ -1,0 +1,24 @@
+# FlexGraphicTransform (rsf-ugui graphic_transform.rs), judged by the gxform generator's Graphic.Rebuild vectors. Rotate is 0 in every vector.
+rsf-ugui	crates/rsf-ugui/src/graphic_transform.rs	[(t.origin[0] - pivot[0]) * rect.width, (t.origin[1] - pivot[1]) * rect.height]	[(t.origin[0] - pivot[0]) * rect.height, (t.origin[1] - pivot[1]) * rect.width]
+rsf-ugui	crates/rsf-ugui/src/graphic_transform.rs	[(t.origin[0] - pivot[0]) * rect.width,	[(t.origin[0] + pivot[0]) * rect.width,
+rsf-ugui	crates/rsf-ugui/src/graphic_transform.rs	(t.origin[1] - pivot[1]) * rect.height]	(pivot[1] - t.origin[1]) * rect.height]
+rsf-ugui	crates/rsf-ugui/src/graphic_transform.rs	let inverse = translate(-vector[0], -vector[1]);	let inverse = translate(vector[0], vector[1]);
+# not observed (4,532-scenario soak): differs for a zero offset only, by the sign of a zero:
+# rsf-ugui	crates/rsf-ugui/src/graphic_transform.rs	let inverse = translate(-vector[0], -vector[1]);	let inverse = translate(0.0 - vector[0], 0.0 - vector[1]);
+rsf-ugui	crates/rsf-ugui/src/graphic_transform.rs	mul(&mul(&matrix4x, &matrix4x2), &inverse)	mul(&matrix4x, &mul(&matrix4x2, &inverse))
+rsf-ugui	crates/rsf-ugui/src/graphic_transform.rs	mul(&mul(&matrix4x, &matrix4x2), &inverse)	mul(&mul(&inverse, &matrix4x2), &matrix4x)
+rsf-ugui	crates/rsf-ugui/src/graphic_transform.rs	Some(parent) => Some(mul(&parent, &matrix4x3)),	Some(parent) => Some(mul(&matrix4x3, &parent)),
+rsf-ugui	crates/rsf-ugui/src/graphic_transform.rs	Some(parent) => Some(mul(&parent, &matrix4x3)),	Some(_) => Some(matrix4x3),
+rsf-ugui	crates/rsf-ugui/src/graphic_transform.rs	v3(t.translate[0], t.translate[1], 0.0)	v3(t.translate[1], t.translate[0], 0.0)
+rsf-ugui	crates/rsf-ugui/src/graphic_transform.rs	v3(t.scale[0], t.scale[1], 1.0)	v3(t.scale[1], t.scale[0], 1.0)
+# not observed without a rotation (an entry of an unrotated product has at most two non-zero terms):
+# rsf-ugui	crates/rsf-ugui/src/graphic_transform.rs	lhs[r][0] * rhs[0][c] + lhs[r][1] * rhs[1][c] + lhs[r][2] * rhs[2][c] + lhs[r][3] * rhs[3][c]	lhs[r][0] * rhs[0][c] + (lhs[r][1] * rhs[1][c] + lhs[r][2] * rhs[2][c] + lhs[r][3] * rhs[3][c])
+# rsf-ugui	crates/rsf-ugui/src/graphic_transform.rs	m[r][0] * point[0] + m[r][1] * point[1] + m[r][2] * point[2] + m[r][3];	m[r][3] + m[r][0] * point[0] + m[r][1] * point[1] + m[r][2] * point[2];
+rsf-ugui	crates/rsf-ugui/src/graphic_transform.rs	if let Some(graphic) = self.first_graphic_behaviour(c.node) {\n            self.graphic_set_vertices_dirty(graphic);\n        }
+rsf-ugui	crates/rsf-ugui/src/graphic_transform.rs	.filter(|&t| self.is_active_and_enabled(t))
+rsf-ugui	crates/rsf-ugui/src/graphic_transform.rs	self.graphic_transform_set_vertices_dirty(component);
+rsf-ugui	crates/rsf-ugui/src/graphic_rebuild.rs	Some((MeshEffect::Matrix(self.graphic_transformation_matrix(c.node)?), true))	Some((MeshEffect::Matrix(self.graphic_transformation_matrix(c.node)?), self.is_active_and_enabled(CompId { node: c.node, index })))\n                    .filter(|(_, active)| *active)
+rsf-ugui	crates/rsf-ugui/src/messages.rs	Kind::Graphic(_) => self.graphic_on_enable(c),\n            Kind::MeshEffect(MeshEffect::GraphicTransform(_)) => self.graphic_transform_set_vertices_dirty(c),	Kind::Graphic(_) => self.graphic_on_enable(c),
+rsf-ugui	crates/rsf-ugui/src/messages.rs	Kind::Graphic(_) => self.graphic_on_disable(c),\n            Kind::MeshEffect(MeshEffect::GraphicTransform(_)) => self.graphic_transform_set_vertices_dirty(c),	Kind::Graphic(_) => self.graphic_on_disable(c),
+# not observed: `1 / w` is 1 for an affine matrix:
+# rsf-ugui	crates/rsf-ugui/src/graphic_transform.rs	num = 1.0 / num;	num = 1.0;

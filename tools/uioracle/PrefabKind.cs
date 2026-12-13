@@ -44,6 +44,7 @@ internal sealed class PrefabKind : IKind
     {
         var pre = scenario.GetProperty("pre");
         var nodes = pre.GetProperty("nodes");
+        bool graphics = scenario.GetProperty("fn").GetString() == "Prefab.Graphics";
         var style = RustUi.Value.GetType("Rust.UI.StyleAsset", throwOnError: true)!;
         var scene = Scene.Build(nodes, WritesKind.Type, s =>
         {
@@ -75,8 +76,11 @@ internal sealed class PrefabKind : IKind
             if (scaler.GetProperty("world").GetBoolean()) ((Canvas)scene.Objects[0].GetComponent(typeof(Canvas))).renderMode = RenderMode.WorldSpace;
             Scene.SetFields(scene.Objects[0].AddComponent(typeof(CanvasScaler)), scaler.GetProperty("f"));
         }
+        // After Scene.Build: the world's reset drops it.
+        Renderers.Snapshot = graphics ? () => MeshKind.Mesh((VertexHelper)typeof(Graphic).GetField("s_VertexHelper", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!) : null;
         scene.Activate();
         var post = new JsonArray { Pass(scene, World.ScreenSize) };
+        if (graphics) return new JsonArray { Draws(scene) };
         foreach (var step in scenario.GetProperty("steps").EnumerateArray()) post.Add(Pass(scene, Scene.Vec(step.GetProperty("screen"))));
         return post;
     }
@@ -91,6 +95,25 @@ internal sealed class PrefabKind : IKind
                 if (f.GetValue(c) is null) f.SetValue(c, Activator.CreateInstance(f.FieldType));
             }
         }
+    }
+
+    /// `Prefab.Graphics`: every renderer that holds a mesh and is not culled, in scene order, as
+    /// `<node>;<texture as GraphicKind numbers it>;<clip rect and softness, or ->;<mesh>` (rsf-uiload's draw list).
+    static JsonArray Draws(Scene scene)
+    {
+        var draws = new JsonArray();
+        for (int n = 0; n < scene.Components.Count; n++)
+        {
+            foreach (var g in scene.Components[n].OfType<MaskableGraphic>())
+            {
+                var (render, clip) = (Renderers.Of(g.canvasRenderer), Clips.Of(g.canvasRenderer));
+                if (render.Mesh is null || render.Cull) continue;
+                int texture = render.Texture is null ? -2 : scene.Assets[typeof(Texture)].FindIndex(t => ReferenceEquals(Renderers.Model(t), render.Texture));
+                string clipped = clip.Enabled ? string.Concat(new[] { clip.Rect.x, clip.Rect.y, clip.Rect.width, clip.Rect.height, clip.Softness.x, clip.Softness.y }.Select(Floats.Hex)) : "-";
+                draws.Add($"{n};{texture};{clipped};{render.Mesh}");
+            }
+        }
+        return draws;
     }
 
     static JsonArray Pass(Scene scene, Vector2 screen)

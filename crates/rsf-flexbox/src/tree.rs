@@ -94,6 +94,12 @@ pub trait TextMeasure {
     fn normal_spacing_offset(&self, _node: NodeId) -> Option<f32> {
         None
     }
+
+    /// TMP's `OnRectTransformDimensionsChange` on an active text: true when it took the change (it then calls
+    /// `SetLayoutDirty`). The stand-in text ignores the message.
+    fn rect_changed(&self, _node: NodeId, _size: Vec2, _pivot: Vec2) -> bool {
+        false
+    }
 }
 
 pub struct Tree {

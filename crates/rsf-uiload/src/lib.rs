@@ -7,19 +7,21 @@
 pub mod assets;
 pub mod census;
 pub mod compare;
+pub mod draw;
 mod fields;
 pub mod install;
 pub mod instantiate;
 mod kinds;
-mod kinds_flex;
+pub mod kinds_flex;
 mod kinds_graphic;
-mod kinds_rust;
+pub mod kinds_rust;
 pub mod model;
 pub mod ported;
 pub mod read;
 pub mod replay;
 pub mod sample;
 pub mod scenario;
+pub mod text;
 mod settle;
 mod value;
 

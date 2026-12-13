@@ -1,5 +1,6 @@
 //! The Unity messages `native` and `hierarchy` send, dispatched to each component's handler.
 
+use crate::effects::MeshEffect;
 use crate::rust_control::{Control, RustControl};
 use crate::tree::{CompId, Kind, Ui};
 
@@ -44,6 +45,7 @@ impl Ui {
             Kind::Selectable(_) => self.selectable_on_enable(c),
             Kind::RustControl(_) => self.rust_control_apply_styles(c),
             Kind::Graphic(_) => self.graphic_on_enable(c),
+            Kind::MeshEffect(MeshEffect::GraphicTransform(_)) => self.graphic_transform_set_vertices_dirty(c),
             Kind::MeshEffect(_) => self.mesh_effect_set_graphic_dirty(c),
             Kind::RectMask2D(_) => self.rect_mask_set_active(c, true),
             Kind::Mask(_) => self.mask_on_enable(c),
@@ -64,6 +66,7 @@ impl Ui {
             Kind::Selectable(_) | Kind::Slider(_) | Kind::Scrollbar(_) => self.selectable_on_disable(c),
             Kind::RustControl(RustControl { control: Control::Button(_), .. }) => self.rust_button_on_disable(c),
             Kind::Graphic(_) => self.graphic_on_disable(c),
+            Kind::MeshEffect(MeshEffect::GraphicTransform(_)) => self.graphic_transform_set_vertices_dirty(c),
             Kind::MeshEffect(_) => self.mesh_effect_set_graphic_dirty(c),
             Kind::RectMask2D(_) => self.rect_mask_set_active(c, false),
             Kind::Mask(_) => self.mask_on_disable(c),
@@ -94,6 +97,12 @@ impl Ui {
             Kind::Scrollbar(_) => self.scrollbar_on_rect_transform_dimensions_change(c),
             Kind::ScrollRect(_) => self.scroll_set_dirty(c),
             Kind::Graphic(_) => self.graphic_on_rect_transform_dimensions_change(c),
+            Kind::Text(_) => {
+                if let Some(measure) = self.text_measure.as_ref().filter(|_| self.active_in_hierarchy(c.node)) {
+                    let rect = self.rect(c.node);
+                    measure.rect_changed(c, [rect.width, rect.height], self.nodes[c.node].rt.pivot);
+                }
+            }
             _ => {}
         }
     }

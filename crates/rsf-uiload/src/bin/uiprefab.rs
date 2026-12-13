@@ -22,11 +22,19 @@ fn export(out: &str, count: usize, only: Option<&str>) -> std::io::Result<Option
         let wanted = found.roots.iter().filter(|(path, _)| only.is_none_or(|o| o == path));
         let prefabs: Vec<Prefab> = wanted.filter_map(|(path, at)| loader.load(path, *at).ok()).collect();
         let picked = if only.is_some() { (0..prefabs.len()).collect() } else { sample::pick(&prefabs, count) };
-        let (mut layouts, mut flexes, mut transitions) = (0, 0, 0);
+        let (mut layouts, mut flexes, mut transitions, mut graphics, mut gradients) = (0, 0, 0, 0, 0);
+        let has = |prefab: &Prefab, classes: &[&str]| prefab.nodes.iter().flat_map(|n| n.slots()).any(|c| classes.contains(&c.class.as_str()));
         for prefab in picked.iter().map(|&i| &prefabs[i]) {
             if prefab.has(Port::Ui) {
                 writeln!(file, "{}", scenario::layout(prefab))?;
                 layouts += 1;
+                // TODO: UIGradient.ModifyMesh is not ported; a prefab with one has no graphics scenario.
+                if has(prefab, &["UIGradient"]) {
+                    gradients += 1;
+                } else if has(prefab, &["Image", "RawImage"]) {
+                    writeln!(file, "{}", scenario::graphics(prefab))?;
+                    graphics += 1;
+                }
             }
             if prefab.has(Port::Flex) {
                 writeln!(file, "{}", scenario::flex(prefab))?;
@@ -38,7 +46,7 @@ fn export(out: &str, count: usize, only: Option<&str>) -> std::io::Result<Option
             }
         }
         file.flush()?;
-        Ok(format!("{} of {} UI prefabs: {layouts} Prefab.Layout + {flexes} Flexbox + {transitions} FlexTransition scenarios", picked.len(), prefabs.len()))
+        Ok(format!("{} of {} UI prefabs: {layouts} Prefab.Layout + {graphics} Prefab.Graphics ({gradients} left out for a UIGradient) + {flexes} Flexbox + {transitions} FlexTransition scenarios", picked.len(), prefabs.len()))
     })?;
     wrote.transpose()
 }

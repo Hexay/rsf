@@ -60,6 +60,11 @@ internal sealed class ControlKind : IKind
             p.SetValue(c, Scene.Value(p.PropertyType, arg, scene));
             return;
         }
+        if (c.GetType().GetField(member, BindingFlags.Instance | BindingFlags.Public) is { } field)
+        {
+            field.SetValue(c, Scene.Value(field.FieldType, arg, scene));
+            return;
+        }
         var m = c.GetType().GetMethods(Any).Single(x => x.Name == member && x.GetParameters().Length == (arg.ValueKind == JsonValueKind.Null ? 0 : 1));
         if (arg.ValueKind == JsonValueKind.Null) m.Invoke(c, null);
         // An event handler that never reads its event data (Toggle.OnSubmit) gets none.

@@ -33,6 +33,7 @@ internal sealed class WritesKind : IKind
     {
         "Canvas" or "CanvasGroup" => typeof(Canvas).Assembly.GetType("UnityEngine." + name, throwOnError: true)!,
         "UIGradient" => UiEffect.Value.GetType("Coffee.UIEffects.UIGradient", throwOnError: true)!,
+        "FlexGraphicTransform" => GraphicKind.Type(name),
         _ => typeof(Image).Assembly.GetType("UnityEngine.UI." + name) ?? RustUi.Value.GetType("Rust.UI." + name, throwOnError: true)!,
     };
 

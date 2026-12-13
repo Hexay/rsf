@@ -4,6 +4,8 @@
 //! (`sh tools/uioracle/prefab.sh`); `RSF_UI_PREFAB_VECTORS=<file>` replays another file, `RSF_VECTORS=<src>` one scenario.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
+mod rusttext;
+
 use std::path::PathBuf;
 
 use rsf_uiload::compare::check;

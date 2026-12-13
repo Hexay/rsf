@@ -48,6 +48,44 @@ pub fn layout(prefab: &Prefab, screens: &[[f32; 2]]) -> (Vec<Vec<String>>, u32) 
     (post, instance.ui.logged_exceptions)
 }
 
+/// uioracle's `MeshKind.Mesh`
+fn encode(vh: &rsf_ugui::VertexHelper) -> String {
+    let indices: Vec<String> = vh.indices.iter().map(i32::to_string).collect();
+    let mut s = format!("{};{};P", vh.positions.len(), indices.join(","));
+    s.extend(vh.positions.iter().map(|p| hex(p)));
+    s += ";C";
+    s.extend(vh.colors.iter().flatten().map(|b| format!("{b:02x}")));
+    let mut stream = |tag: &str, values: Vec<&[f32]>, standard: Option<&[f32]>| {
+        if standard.is_some_and(|d| values.iter().all(|v| hex(v) == hex(d))) {
+            return;
+        }
+        s += &format!(";{tag}");
+        s.extend(values.into_iter().map(hex));
+    };
+    stream("0", vh.uv0s.iter().map(|v| &v[..]).collect(), None);
+    stream("1", vh.uv1s.iter().map(|v| &v[..]).collect(), Some(&[0.0; 4]));
+    stream("2", vh.uv2s.iter().map(|v| &v[..]).collect(), Some(&[0.0; 4]));
+    stream("3", vh.uv3s.iter().map(|v| &v[..]).collect(), Some(&[0.0; 4]));
+    stream("N", vh.normals.iter().map(|v| &v[..]).collect(), Some(&[0.0, 0.0, -1.0]));
+    stream("T", vh.tangents.iter().map(|v| &v[..]).collect(), Some(&[1.0, 0.0, 0.0, -1.0]));
+    s
+}
+
+/// The `Prefab.Graphics` scenario's records (`PrefabKind.Draws`): the draw list in scene order.
+pub fn graphics(prefab: &Prefab, screen: [f32; 2]) -> Vec<String> {
+    let mut instance = instantiate(prefab, screen);
+    layout_pass(&mut instance, screen);
+    let mut draws = crate::draw::draw_list(&instance.ui, prefab);
+    draws.sort_by_key(|d| d.node);
+    let record = |d: &crate::draw::Draw| {
+        let rsf_ugui::Kind::Graphic(g) = &instance.ui.nodes[d.node].components[d.component].kind else { unreachable!() };
+        let texture = g.rendered.texture.map_or(-2, |t| if t.id == u32::MAX { -1 } else { i64::from(t.id) });
+        let clip = d.clip.map_or("-".to_owned(), |c| hex(&[c.rect.x, c.rect.y, c.rect.width, c.rect.height, c.softness[0], c.softness[1]]));
+        format!("{};{texture};{clip};{}", d.node, encode(&d.mesh))
+    };
+    draws.iter().map(record).collect()
+}
+
 /// `FlexKind.Pass`
 fn flex_pass(tree: &mut flex::Tree) -> Vec<String> {
     for id in 0..tree.nodes.len() {

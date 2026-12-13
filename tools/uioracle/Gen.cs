@@ -30,6 +30,7 @@ internal static class Gen
             "mesh" => MeshGen.Scenario,
             "clip" => ClipGen.Scenario,
             "graphic" => GraphicGen.Scenario,
+            "gxform" => GraphicTransformGen.Scenario,
             "mask" => MaskGen.Scenario,
             "ease" => EaseGen.Scenario,
             "tween" => TweenGen.Scenario,

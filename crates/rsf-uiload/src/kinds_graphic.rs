@@ -49,6 +49,17 @@ pub fn kind(class: &str, f: &mut Fields<'_>) -> Option<Kind> {
         "Shadow" => Kind::MeshEffect(MeshEffect::Shadow(shadow(f))),
         "Outline" => Kind::MeshEffect(MeshEffect::Outline(shadow(f))),
         "PositionAsUV1" => Kind::MeshEffect(MeshEffect::PositionAsUv1),
+        "FlexGraphicTransform" => {
+            let mut t = GraphicTransform::default();
+            set(&mut t.origin[0], f.float("OriginX"));
+            set(&mut t.origin[1], f.float("OriginY"));
+            set(&mut t.translate[0], f.float("TranslateX"));
+            set(&mut t.translate[1], f.float("TranslateY"));
+            set(&mut t.scale[0], f.float("ScaleX"));
+            set(&mut t.scale[1], f.float("ScaleY"));
+            set(&mut t.rotate, f.float("Rotate"));
+            Kind::MeshEffect(MeshEffect::GraphicTransform(t))
+        }
         "RectMask2D" => {
             let padding = f.floats("m_Padding", ["x", "y", "z", "w"]).unwrap_or_default();
             let softness = f.nested("m_Softness", |s| [s.int("m_X").unwrap_or(0), s.int("m_Y").unwrap_or(0)]).unwrap_or_default();

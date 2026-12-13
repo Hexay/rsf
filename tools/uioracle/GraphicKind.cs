@@ -23,7 +23,12 @@ internal sealed class GraphicKind : IKind
 
     readonly Dictionary<Graphic, (int Meshes, int Materials, int Clears, int Clips)> _seen = [];
 
-    static Type Type(string name) => name is "Canvas" or "CanvasGroup" ? typeof(Canvas).Assembly.GetType("UnityEngine." + name, throwOnError: true)! : ControlKind.Type(name);
+    internal static Type Type(string name) => name switch
+    {
+        "Canvas" or "CanvasGroup" => typeof(Canvas).Assembly.GetType("UnityEngine." + name, throwOnError: true)!,
+        "FlexGraphicTransform" => Assembly.Load("Facepunch.Flexbox").GetType("Facepunch.Flexbox." + name, throwOnError: true)!,
+        _ => ControlKind.Type(name),
+    };
 
     public JsonArray Run(JsonElement scenario)
     {

@@ -67,6 +67,7 @@ fn text(f: &mut Fields<'_>, class: &str, shim: TextShim) -> Text {
     if class == "RustIcon" {
         set(&mut text.icon, f.int("_icon").map(Some));
     }
+    set(&mut text.margin, f.floats("m_margin", ["x", "y", "z", "w"]));
     set(&mut text.auto_set_width, f.flag("AutoSetWidth"));
     set(&mut text.auto_set_height, f.flag("AutoSetHeight"));
     set(&mut text.auto_size_parent, f.flag("AutoSizeParent"));

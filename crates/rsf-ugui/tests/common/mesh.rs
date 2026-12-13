@@ -244,7 +244,7 @@ fn pass(ui: &Ui, comps: &mut [Vec<Comp>]) -> (Vec<String>, bool) {
                     record.push(encode(&vh));
                 }
                 Kind::Effect(MeshEffect::Shadow(s) | MeshEffect::Outline(s)) => record.push(hex(s.effect_distance[0]) + &hex(s.effect_distance[1])),
-                Kind::Effect(MeshEffect::PositionAsUv1) | Kind::Canvas { .. } => {}
+                Kind::Effect(_) | Kind::Canvas { .. } => {}
             }
         }
     }

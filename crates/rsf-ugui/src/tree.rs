@@ -206,6 +206,8 @@ pub struct Node {
 #[derive(Default)]
 pub struct Ui {
     pub nodes: Vec<Node>,
+    /// RustText's measure; `None` = the stand-in's formula (rust_text.rs).
+    pub text_measure: Option<Box<dyn crate::rust_text::TextMeasure>>,
     /// CanvasUpdateRegistry.m_LayoutRebuildQueue
     pub(crate) layout_rebuild_queue: Vec<CanvasElement>,
     pub(crate) performing_layout_update: bool,

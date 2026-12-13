@@ -11,6 +11,7 @@ doctest = false
 [dependencies]
 rsf-leantween = { path = "../rsf-leantween" }
 rsf-unity = { path = "../rsf-unity" }
+rsf-physics = { path = "../rsf-physics" }
 
 [dev-dependencies]
 serde_json = "1"

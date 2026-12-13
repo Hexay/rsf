@@ -27,7 +27,8 @@ internal static class TmpGen
             var r = new Rng(seed * 1_000_003UL + (ulong)i);
             // A scenario's own level, so every slice keeps its share of a mixed file.
             int own = level <= 1 ? 1 : r.Int(1, level);
-            o.WriteLine(Scenario(r, $"gen-text:{seed}:{i}", fonts, own).ToJsonString());
+            var scenario = Scenario(r, $"gen-{(args.Flag("--rust") ? "rust" : "")}text:{seed}:{i}", fonts, own);
+            o.WriteLine((args.Flag("--rust") ? RustTextKind.Scenario(r, scenario) : scenario).ToJsonString());
         }
         return 0;
     }

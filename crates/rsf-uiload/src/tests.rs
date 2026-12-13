@@ -31,7 +31,7 @@ fn prefab() -> Prefab {
         node(Some(1), [200.0, 10.0], vec![comp("UnityEngine.UI.LayoutElement", json!({ "m_PreferredHeight": "0x42200000" }))]),
         node(Some(0), [50.0, 50.0], vec![comp("Tooltip", json!({})), comp("UnityEngine.UI.Image", json!({})), comp("UnityEngine.UI.Button", button), comp("UnityEngine.UI.Button", orphan)]),
     ];
-    let mut prefab = Prefab { path: "test".to_string(), nodes, host: false, world: false, styles: Vec::new(), sprites: Vec::new(), textures: Vec::new(), handles: crate::assets::Handles::default(), stats: Stats::default() };
+    let mut prefab = Prefab { path: "test".to_string(), nodes, host: false, world: false, styles: Vec::new(), sprites: Vec::new(), textures: Vec::new(), handles: crate::assets::Handles::default(), canvas_sorting: Vec::new(), stats: Stats::default() };
     settle::settle(&mut prefab);
     prefab
 }

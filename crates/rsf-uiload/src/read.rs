@@ -194,7 +194,8 @@ impl<'r, 'l> Loader<'r, 'l> {
             // A canvas root's scale is the Canvas's to write (zero in most files): the replay sets it per screen.
             nodes[0].rt.local_scale = [1.0; 2];
         }
-        let mut prefab = Prefab { path: path.to_string(), nodes, host, world, styles, sprites: Vec::new(), textures: Vec::new(), handles: Handles::default(), stats };
+        let mut prefab = Prefab { path: path.to_string(), nodes, host, world, styles, sprites: Vec::new(), textures: Vec::new(), handles: Handles::default(), canvas_sorting: Vec::new(), stats };
+        prefab.canvas_sorting = crate::draw::canvas_sorting(&prefab);
         crate::assets::bind(&mut prefab, &self.assets);
         crate::settle::settle(&mut prefab);
         Ok(prefab)

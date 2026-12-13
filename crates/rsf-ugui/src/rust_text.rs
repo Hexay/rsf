@@ -28,6 +28,15 @@ pub struct Text {
     pub normal_spacing_offset: f32,
 }
 
+/// TMP's `GetPreferredValues(text, width, ∞)` of a RustText, when a text engine stands behind the tree
+/// (crates/rsf-tmp through rsf-uiload); without one the stand-in's formula answers.
+pub trait TextMeasure {
+    fn preferred_values(&self, c: CompId, width: f32) -> Vec2;
+
+    /// TMP's `OnRectTransformDimensionsChange` on an active text.
+    fn rect_changed(&self, _c: CompId, _size: Vec2, _pivot: Vec2) {}
+}
+
 impl Default for Text {
     fn default() -> Self {
         Self {
@@ -97,6 +106,9 @@ impl Ui {
 
     /// The stand-in's `GetPreferredValues(text, width, ∞)`.
     fn text_preferred_values(&self, c: CompId, width: f32) -> Vec2 {
+        if let Some(measure) = &self.text_measure {
+            return measure.preferred_values(c, width);
+        }
         let text = self.text(c);
         let w = if text.natural_width < width { text.natural_width } else { width };
         let lines = if w > 0.0 { mathf::ceil(text.natural_width / w) } else { 1.0 };

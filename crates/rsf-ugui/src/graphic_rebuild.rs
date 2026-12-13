@@ -213,6 +213,7 @@ impl Ui {
         let g = self.graphic_geometry(c);
         let effects: Vec<(MeshEffect, bool)> = (0..self.nodes[c.node].components.len())
             .filter_map(|index| match &self.nodes[c.node].components[index].kind {
+                Kind::MeshEffect(MeshEffect::GraphicTransform(_)) => Some((MeshEffect::Matrix(self.graphic_transformation_matrix(c.node)?), true)),
                 Kind::MeshEffect(effect) => Some((effect.clone(), self.is_active_and_enabled(CompId { node: c.node, index }))),
                 _ => None,
             })

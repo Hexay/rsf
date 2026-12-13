@@ -28,7 +28,7 @@ static int Usage()
 {
     Console.Error.WriteLine("""
         tmporacle <command> [--managed <dir> | --build <id>]     (docs/client/UI-PORT.md § TextMeshPro)
-          gen --seed <n> --count <n> [--font <stem>,…] [--level <n>] [--max-words <n>] [--out <file>]   seeded text scenarios (JSONL)
+          gen --seed <n> --count <n> [--font <stem>,…] [--level <n>] [--max-words <n>] [--rust] [--out <file>]   seeded text scenarios (JSONL); --rust: under a Rust.UI text
           run <scenarios.jsonl> [--out <vectors.jsonl>]    the install's Unity.TextMeshPro.dll lays each scenario out
           synth --seed <n> --out <font.json>               a synthetic font table (ours, trackable)
           chars <out.bin>                                  this runtime's `char` categories and case maps (crates/rsf-tmp/data/chars.bin)
@@ -59,7 +59,7 @@ static int Sig(string managed, string type)
 internal sealed class Args(IEnumerable<string> raw)
 {
     readonly List<string> _raw = raw.ToList();
-    static readonly HashSet<string> Flags = ["--trace"];
+    static readonly HashSet<string> Flags = ["--trace", "--rust"];
 
     public string? Value(string name)
     {

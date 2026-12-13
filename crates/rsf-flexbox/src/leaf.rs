@@ -85,7 +85,7 @@ impl Tree {
     }
 
     /// port: FlexText.SetLayoutDirty — TMP's own `SetLayoutDirty` (the base call) belongs to the text engine.
-    fn text_set_layout_dirty(&mut self, id: NodeId) {
+    pub(crate) fn text_set_layout_dirty(&mut self, id: NodeId) {
         if let Kind::Text(text) = self.kind_mut(id) {
             text.is_dirty = true;
         }

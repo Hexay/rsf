@@ -78,6 +78,12 @@ public abstract class TMP_Text : Graphic
         }
     }
 
+    public TMP_TextInfo textInfo => null;
+
+    public bool havePropertiesChanged { get; set; }
+
+    public virtual Mesh mesh => null;
+
     public float minHeight => 0f;
 
     public float preferredHeight => ShimLineHeight;
@@ -102,6 +108,46 @@ public abstract class TMP_Text : Graphic
     protected override void OnRectTransformDimensionsChange() { }
 
     public override void SetLayoutDirty() { }
+}
+
+// Named by FlexGraphicTransform's text path, which a text without `textInfo` never takes.
+public struct TMP_MeshInfo
+{
+    public Mesh mesh;
+
+    public Vector3[] vertices;
+
+    public Vector3[] normals;
+
+    public Vector4[] tangents;
+
+    public Vector4[] uvs0;
+
+    public Vector2[] uvs2;
+
+    public Color32[] colors32;
+
+    public int[] triangles;
+}
+
+public class TMP_TextInfo
+{
+    public TMP_MeshInfo[] meshInfo;
+}
+
+public class TMP_SubMeshUI : MaskableGraphic
+{
+    public Mesh mesh => null;
+}
+
+public class FastAction<A>
+{
+    public void Add(System.Action<A> rhs) { }
+}
+
+public static class TMPro_EventManager
+{
+    public static readonly FastAction<Object> TEXT_CHANGED_EVENT = new FastAction<Object>();
 }
 
 /// Named by RustSlider's code; no scenario builds one.

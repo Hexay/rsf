@@ -85,7 +85,7 @@ internal static class Runner
         "RectMask2D.PerformClipping" => new ClipKind(),
         "Graphic.Rebuild" => new GraphicKind(),
         "Mask.GetModifiedMaterial" => new MaskKind(),
-        "Prefab.Layout" => new PrefabKind(),
+        "Prefab.Layout" or "Prefab.Graphics" => new PrefabKind(),
         "LeanTween.linear" => new EaseKind(),
         "LeanTween.update" => new TweenKind(),
         "FlexTransition.SwitchState" => new TransitionKind(),

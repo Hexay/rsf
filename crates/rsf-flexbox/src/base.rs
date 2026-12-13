@@ -76,8 +76,14 @@ impl Tree {
 
     /// port: FlexElementBase.OnRectTransformDimensionsChange
     pub(crate) fn on_rect_transform_dimensions_change(&mut self, id: NodeId) {
-        if let Kind::Element(..) | Kind::Columns(..) = self.flex(id).kind {
-            self.element_set_layout_dirty(id, false);
+        match self.flex(id).kind {
+            Kind::Element(..) | Kind::Columns(..) => self.element_set_layout_dirty(id, false),
+            Kind::Text(_) => {
+                if self.text.rect_changed(id, self.rect_size(id), self.nodes[id].rt.pivot) {
+                    self.text_set_layout_dirty(id);
+                }
+            }
+            Kind::AspectRatio(_) => {}
         }
     }
 

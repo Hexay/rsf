@@ -48,6 +48,21 @@ impl TextState {
         v2(x, y)
     }
 
+    /// port: TMP_Text.GetPreferredValues(string, float, float) — of the component's own text, which
+    /// `SetTextInternal` lays into the arrays as `ParseInputText` does. Unlike the overload above, the width
+    /// is measured in the text's own wrapping mode (`GetPreferredWidth(Vector2, TextWrappingModes)`).
+    pub fn get_preferred_values_of_text(&mut self, width: f32, height: f32) -> V2 {
+        self.is_calculating_preferred_values = true;
+        self.parse_input_text();
+        let margin = v2(width, height);
+        let mut font_size = self.begin_preferred_query();
+        self.auto_size_iteration_count = 0;
+        let wrap_mode = self.text_wrapping_mode;
+        let x = self.calculate_preferred_values(&mut font_size, margin, false, wrap_mode).x;
+        let y = self.get_preferred_height_in(margin);
+        v2(x, y)
+    }
+
     fn preferred_width_wrap_mode(&self) -> i32 {
         if self.text_wrapping_mode != wrap::NORMAL && self.text_wrapping_mode != wrap::NO_WRAP {
             wrap::PRESERVE_WHITESPACE_NO_WRAP

@@ -60,3 +60,13 @@ rsf-uiload	crates/rsf-uiload/src/instantiate.rs	if ts.tree.active_in_hierarchy(n
 rsf-uiload	crates/rsf-uiload/src/kinds_flex.rs	FlexText { rust: true, ..FlexText::default() }	FlexText { rust: false, ..FlexText::default() }
 rsf-uiload	crates/rsf-uiload/src/kinds_flex.rs	["FlexMinWidth", "FlexMaxWidth", "FlexMinHeight", "FlexMaxHeight"]	["FlexMaxWidth", "FlexMinWidth", "FlexMinHeight", "FlexMaxHeight"]
 rsf-uiload	crates/rsf-uiload/src/replay.rs	crate::scenario::TRANSITION_TOGGLE_AT => ts.toggle_state(t),	crate::scenario::TRANSITION_TOGGLE_AT => ts.switch_state_animated(t, true),
+# draw list (draw.rs, Prefab.Graphics) and FlexGraphicTransform's fields
+rsf-uiload	crates/rsf-uiload/src/draw.rs	.filter(|_| !ui.clip.is_culled(node))	
+rsf-uiload	crates/rsf-uiload/src/draw.rs	Some(Clip { rect: c.clip_rect?, softness: c.clip_softness })	Some(Clip { rect: c.clip_rect?, softness: [0.0; 2] })
+rsf-uiload	crates/rsf-uiload/src/replay.rs	layout_pass(&mut instance, screen);\n    let mut draws	let mut draws
+rsf-uiload	crates/rsf-uiload/src/replay.rs	stream("0", vh.uv0s.iter().map(|v| &v[..]).collect(), None);	stream("0", vh.uv1s.iter().map(|v| &v[..]).collect(), None);
+rsf-uiload	crates/rsf-uiload/src/kinds_graphic.rs	set(&mut graphic.color, f.color("m_Color"));	
+rsf-uiload	crates/rsf-uiload/src/kinds_graphic.rs	set(&mut t.scale[0], f.float("ScaleX"));	set(&mut t.scale[0], f.float("ScaleY"));
+rsf-uiload	crates/rsf-uiload/src/kinds_graphic.rs	set(&mut t.translate[1], f.float("TranslateY"));	
+rsf-uiload	crates/rsf-uiload/src/kinds_graphic.rs	set(&mut t.origin[0], f.float("OriginX"));	
+rsf-uiload	crates/rsf-uiload/src/assets.rs	outer_uv: vec(&s["outer"]),	outer_uv: vec(&s["inner"]),

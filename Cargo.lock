@@ -4623,6 +4623,7 @@ name = "rsf-ugui"
 version = "0.1.0"
 dependencies = [
  "rsf-leantween",
+ "rsf-physics",
  "rsf-unity",
  "serde_json",
 ]
@@ -4633,6 +4634,7 @@ version = "0.1.0"
 dependencies = [
  "rsf-assets",
  "rsf-flexbox",
+ "rsf-tmp",
  "rsf-ugui",
  "rsf-unity",
  "serde_json",

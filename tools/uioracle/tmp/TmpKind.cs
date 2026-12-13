@@ -177,7 +177,11 @@ internal static class TmpRunner
                 Exception? failure = null;
                 var worker = new Thread(() =>
                 {
-                    try { post = TmpKind.Run(JsonDocument.Parse(line).RootElement); }
+                    try
+                    {
+                        var parsed = JsonDocument.Parse(line).RootElement;
+                        post = parsed.GetProperty("fn").GetString() == "RustText.Measure" ? RustTextKind.Run(parsed) : TmpKind.Run(parsed);
+                    }
                     catch (Exception e) { failure = e; }
                 }) { IsBackground = true };
                 worker.Start();
@@ -208,7 +212,7 @@ internal static class TmpRunner
             }
             scenario["post"] = post;
             scenarios++;
-            chars += post!["chars"]!.AsArray().Count;
+            chars += post!["chars"]?.AsArray().Count ?? 0;
             o.WriteLine(scenario.ToJsonString());
         }
         Console.Error.WriteLine($"tmporacle: {scenarios} scenarios, {chars} characters, {threw} threw");

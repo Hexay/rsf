@@ -75,6 +75,15 @@ pub fn layout(prefab: &Prefab) -> Json {
     })
 }
 
+/// `Prefab.Layout`'s scene at the first screen, for the renderers' state after it (`rsf_uiload::draw`).
+pub fn graphics(prefab: &Prefab) -> Json {
+    let mut scenario = layout(prefab);
+    scenario["fn"] = json!("Prefab.Graphics");
+    scenario["src"] = json!(format!("prefab-graphics:{}", prefab.path));
+    scenario["steps"] = json!([]);
+    scenario
+}
+
 /// Frame times of the transition scenario: every transition switched on before the first, toggled before the sixth.
 pub const TRANSITION_FRAMES: [f32; 8] = [0.015_625, 0.0625, 0.125, 0.25, 1.0, 0.015_625, 0.125, 1.0];
 pub const TRANSITION_TOGGLE_AT: usize = 5;
