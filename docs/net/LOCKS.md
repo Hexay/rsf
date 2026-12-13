@@ -110,7 +110,11 @@ memory, so a local heavy, vanilla, gate, synth or light slot is now granted only
 - No deadlock: the rest of the peak of a hold we run inside doesn't count, nor do the reserves of other holders when all
   of them queue for a lock themselves.
 - A waiting gate, or anyone who waited 5 min, isn't passed by a job that would fit, unless that job runs inside a gated
-  hold or has itself waited 15 min.
+  hold or has itself waited 15 min. Only the waiter whose turn it is in its own lock's queue counts, and only while it
+  asks: one silent for 30 s (MEM_STALE_S) holds nobody back, and keeps its age for when it asks again. Until 2026-12-13
+  a plain heavy that was refused and then passed by a push build blocked that build, every vanilla and itself for 15 min.
+- `mem stuck <class> … locker=<pid>` in `out/.locks.log`: the room has covered the first waiter for 60 s and nothing was
+  admitted (light jobs aside). The line gives each waiter's last reason, so who blocks whom.
 - Not gated: build and thin slots (the 4 GiB margin is for them), the filtered replay slot, remote slots, and cargo or
   servers started outside locked.sh.
 - Checkouts with an older locked.sh don't ask. The second heavy and vanilla slots are named `b` for that reason:

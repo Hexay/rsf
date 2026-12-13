@@ -77,6 +77,36 @@ mem 30
 ml A 4 heavy & sleep 1; ml G 1 gate LOCK_PRIO=1 & sleep 1.5; ml V 0 vanilla; wait
 check "mem-admit: a waiting gate isn't passed by a smaller job (30 + 13.5 + 13.3, V needs 4)" 0 before G V
 
+# a waiter that was refused and then outranked in its own queue no longer asks: it holds nobody back (the 2026-12-13 deadlock)
+waiter() { local f; for f in "$q"/out/.mem/wait.*; do echo "${f##*.}"; done; }
+mem 30
+ml A 4 heavy & sleep 1; ml B 1 heavy MEM_RANK_S=0 & sleep 1
+ml P 1 heavy LOCK_PUSH_HEAVY=1 MEM_RANK_S=0 & sleep 0.5; ml P2 1 heavy LOCK_PUSH_HEAVY=1 MEM_RANK_S=0 & ml V 0 vanilla MEM_RANK_S=0; wait
+check "mem-admit: push builds and a vanilla pass a plain heavy that was refused first, as soon as there is room" 0 \
+  awk -v a="$(at A-end)" -v p="$(at P)" -v v="$(at V)" 'BEGIN { exit !(p && v && p - a < 8 && v - a < 8) }'
+check "mem-admit: ... and it runs after them, in the heavy queue's order" 0 before P2 B
+
+# a paused waiter stops holding others back after MEM_STALE_S, and keeps its age for when it asks again
+mem 30
+ml A 4 heavy & sleep 1; ml B 0 heavy MEM_RANK_S=0 & sleep 1.5
+b=$(waiter); kill -STOP "$b"; age=$(jq .since "$q/out/.mem/wait.$b")
+ml V 0 vanilla MEM_RANK_S=0 MEM_STALE_S=3
+check "mem-admit: a job that fits waits behind a live waiter, not behind one silent for MEM_STALE_S" 0 \
+  awk -v v="$(at V)" -v a="$age" 'BEGIN { exit !(v - a > 2.5 && v - a < 8) }'
+check "mem-admit: ... whose place and age are kept" 0 test "$(jq .since "$q/out/.mem/wait.$b")" = "$age"
+kill -CONT "$b"; wait
+check "mem-admit: ... and it runs once it asks again" 0 test -n "$(at B)"
+
+# the watchdog: room for the first waiter, yet nothing admitted
+mem 30
+ml A 2 heavy & sleep 1; ml B 0 heavy MEM_RANK_S=0 & sleep 0.7
+b=$(waiter); kill -STOP "$b"
+ml V 0 vanilla MEM_RANK_S=0 MEM_STALE_S=60 MEM_STALL_S=2 & sleep 7
+check "mem-admit: the log says who blocks whom when the first waiter fits and nothing is admitted" 0 \
+  grep -qE "^mem stuck heavy [0-9]+ locker=$b .* covers its 13.5 GiB.*vanilla pid [0-9]+: behind heavy pid $b" "$q/out/.locks.log"
+check "mem-admit: ... once per LOCK_REPORT_S" 0 test "$(grep -c '^mem stuck' "$q/out/.locks.log")" = 1
+kill -CONT "$b"; wait
+
 # holders that reserved nothing: a script copy from before the check, and a slot parked by hand
 mem 26
 (cd "$q" && exec flock -o out/.heavy.lock sh -c 'echo O $(date +%s.%N) >>rec; sleep 3; echo O-end $(date +%s.%N) >>rec') & sleep 1
@@ -104,5 +134,5 @@ print(got); sys.exit(got != [13.3, 3.8, 5.7, 4.0, 8.0, 2.5, 1.5])
 E
 }
 check "mem-admit: a gate's reserve follows -j, its entry count and lane2's cap; a capture's its servers" 0 peaks
-unset -f mem ml at before nv nv2 peaks
+unset -f mem ml at before waiter nv nv2 peaks
 unset MEM_PEAK_HEAVY_G
