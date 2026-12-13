@@ -13,7 +13,13 @@ rustc=$1
 shift
 case " $* " in
 *" --crate-name rsf_server "*)
-    case ${RSF_RUSTC_SLOT:-} in
+    slot=${RSF_RUSTC_SLOT:-}
+    # the bin target (or its --test harness) peaks at 0.3 GB with its link: no heavy slot (docs/net/LOCKS.md § Re-entry)
+    case "$slot ${RSF_LTO:-off} $* " in
+    *" --crate-type lib "* | *"/src/lib.rs "* | *" thin "*) ;;
+    [hr]*"/src/main.rs "*"--crate-type bin "* | [hr]*"/src/main.rs "*"--test "*) slot=bin ;;
+    esac
+    case $slot in
     "") "$(dirname "$0")/out-check.sh" rustc-wrap.sh >/dev/null || exit 2
         RSF_OUT_CHECKED=1 RSF_RUSTC_SLOT=held REMOTE_SLOTS=0 LOCK_REMOTE_OK= LOCK_SAME_TREE=$PWD exec "$(dirname "$0")/locked.sh" build "$0" "$rustc" "$@" ;;
     held)
