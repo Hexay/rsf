@@ -20,8 +20,13 @@ pub struct LoadedAt {
 /// `LivestockAnimal.DungTimerId`.
 const DUNG_TIMER: i32 = 4;
 
-/// `Time.fixedTime` at `time`: the last whole `fixedDeltaTime` step.
-pub(crate) fn fixed_time(time: f32) -> f32 {
+/// `cachedTime.FixedTime` at `time`: inside a fixed step that step's time, else the last whole
+/// `fixedDeltaTime` step of ours' fixed clock (`clocks::fixed`, phase 0).
+/// TODO(exact): vanilla's grid phase is per process (capture r2's is 1/32) and no capture records it.
+pub(crate) fn fixed_time(world: &World, time: f32) -> f32 {
+    if let Some(now) = world.get_resource::<crate::clocks::fixed::FixedSteps>().and_then(|s| s.now) {
+        return now;
+    }
     let dt = crate::weapons::flight::FIXED_DT;
     ((f64::from(time) / f64::from(dt)).floor() * f64::from(dt)) as f32
 }
@@ -46,11 +51,11 @@ pub fn advance(world: &World, info: SaveInfo, rec: &mut ProtoEntity) {
     }
     // Bike.Save: `GetNetworkTime` (BaseVehicle: `FixedTime`), only `hasSidecar` (so saved non-zero).
     if let Some(b) = rec.bike.as_mut().filter(|b| b.time != 0.0) {
-        b.time = fixed_time(info.game_time(world));
+        b.time = fixed_time(world, info.game_time(world));
     }
     // BatteringRam.Save: `GetNetworkTime` (FixedTime), always.
     if let Some(r) = rec.battering_ram.as_mut() {
-        r.time = fixed_time(info.game_time(world));
+        r.time = fixed_time(world, info.game_time(world));
     }
     // InvisibleVendingMachine.Save: `nextOrderRefresh.LeftFrom`.
     if let Some(v) = rec.npc_vending_machine.as_mut() {
