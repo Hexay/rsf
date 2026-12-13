@@ -1,3 +1,4 @@
+# Not observed (ratchet and a 5,000 soak), not listed: m_StencilValue recalculated at every material rebuild, and NotifyStencilStateChanged reaching the mask's own graphic. Both differ only where a kept stencil value is stale: a depth change no message announced (an ancestor moved under another mask; the native model tells the moved object alone) followed by a material rebuild from another cause.
 # Equivalent, not listed: MaskableGraphic.OnEnable or OnDisable without its m_ShouldRecalculateStencil (the other sets it before any rebuild); Mask.MaskEnabled without the graphic test and the has-pop store of a nested mask (a mask reaches both only through its graphic, whose OnEnable set it); StencilMaterial.Add's early return or MaskableGraphic's `m_StencilValue > 0` (either alone hands the base back at depth 0); NotifyStencilStateChanged reaching inactive objects (their SetMaterialDirty does nothing and OnEnable sets the flag again); FindRootSortOverrideCanvas over inactive objects (none is above an active graphic).
 rsf-ugui	crates/rsf-ugui/src/stencil.rs	self.is_active_and_enabled(c) && self.graphic_on(c.node).is_some()	self.graphic_on(c.node).is_some()
 rsf-ugui	crates/rsf-ugui/src/stencil.rs	if self.mask_mut(c).show_mask_graphic != value {	{
@@ -11,7 +12,6 @@ rsf-ugui	crates/rsf-ugui/src/stencil.rs	(g.rendered.has_pop_instruction, g.rende
 rsf-ugui	crates/rsf-ugui/src/stencil.rs	(g.rendered.has_pop_instruction, g.rendered.pop_material_count) = (false, 0);	g.rendered.has_pop_instruction = false;
 rsf-ugui	crates/rsf-ugui/src/stencil.rs	            g.masking.is_masking_graphic = false;\n
 rsf-ugui	crates/rsf-ugui/src/stencil.rs	is_masking_graphic = false;\n        }\n        self.notify_stencil_state_changed(c.node);	is_masking_graphic = false;\n        }
-rsf-ugui	crates/rsf-ugui/src/stencil.rs	n != mask && ui.active_in_hierarchy(n) && parents	ui.active_in_hierarchy(n) && parents
 rsf-ugui	crates/rsf-ugui/src/stencil.rs	        self.graphic_mut(c).masking.should_recalculate_stencil = true;\n        self.graphic_set_material_dirty(c);	        self.graphic_set_material_dirty(c);
 rsf-ugui	crates/rsf-ugui/src/stencil.rs	        self.graphic_mut(c).masking.should_recalculate_stencil = true;\n        self.graphic_set_material_dirty(c);	        self.graphic_mut(c).masking.should_recalculate_stencil = true;
 rsf-ugui	crates/rsf-ugui/src/stencil.rs	self.clip.canvases.contains_key(&n)).last()	self.clip.canvases.contains_key(&n)).next()
@@ -32,7 +32,6 @@ rsf-ugui	crates/rsf-ugui/src/stencil.rs	add(base_material, num - 1, REPLACE, EQU
 rsf-ugui	crates/rsf-ugui/src/stencil.rs	add(base_material, num - 1, REPLACE, EQUAL, 0, num - 1, num | (num - 1))	add(base_material, num - 1, REPLACE, EQUAL, 0, num - 1, 255)
 rsf-ugui	crates/rsf-ugui/src/stencil.rs	rendered.pop_material_count = 1;	rendered.pop_material_count = 0;
 rsf-ugui	crates/rsf-ugui/src/stencil.rs	rendered.pop_material = Some(unmask_material);	rendered.pop_material = Some(mask_material);
-rsf-ugui	crates/rsf-ugui/src/stencil.rs	if self.graphic(c).masking.should_recalculate_stencil {	{
 rsf-ugui	crates/rsf-ugui/src/stencil.rs	let stencil_value = if self.graphic(c).maskable {	let stencil_value = if true {
 rsf-ugui	crates/rsf-ugui/src/stencil.rs	if masking.stencil_value > 0 && !masking.is_masking_graphic {	if masking.stencil_value > 0 {
 rsf-ugui	crates/rsf-ugui/src/stencil.rs	let bits = (1 << masking.stencil_value) - 1;	let bits = 1 << masking.stencil_value;
