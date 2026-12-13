@@ -7,8 +7,11 @@ use rsf_physics::Vec3;
 use crate::deployable::ctx;
 
 /// `GetLocalVelocityServer`: a vehicle's pinned track (`BaseVehicle`'s), an MLRS rocket's
-/// `serverProjectile.CurrentVelocity`; zero for the rest (BaseEntity's).
+/// `serverProjectile.CurrentVelocity`, a cargo ship's `currentVelocity`; zero for the rest (BaseEntity's).
 fn local_velocity_server(world: &World, e: Entity) -> Vec3 {
+    if let Some(s) = world.get::<crate::events::cargo::CargoShip>(e) {
+        return s.velocity;
+    }
     if ctx::is(world, e, "MLRSRocket") {
         return world.get::<crate::weapons::flight::Body>(e).map_or(Vec3::ZERO, |b| b.velocity);
     }
