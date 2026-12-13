@@ -1,0 +1,30 @@
+[package]
+name = "rsf-invoke"
+description = "Vector invokers of the engine-free crates' ports, generated at build time (tools/invokers)"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+build = "build.rs"
+
+[lib]
+test = false
+doctest = false
+
+[dependencies]
+rsf-ai = { path = "../rsf-ai" }
+rsf-deploy = { path = "../rsf-deploy" }
+rsf-farm = { path = "../rsf-farm" }
+rsf-io = { path = "../rsf-io" }
+rsf-nav = { path = "../rsf-nav" }
+rsf-npc = { path = "../rsf-npc" }
+rsf-physics = { path = "../rsf-physics" }
+rsf-unity = { path = "../rsf-unity" }
+rsf-vectors = { path = "../rsf-vectors" }
+rsf-vehicle = { path = "../rsf-vehicle" }
+serde_json = "1"
+
+[build-dependencies]
+invokers = { path = "../../tools/invokers" }
+
+[lints]
+workspace = true

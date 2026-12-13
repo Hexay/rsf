@@ -5,7 +5,6 @@
 //! `tests/vectors.rs` runs `data/vectors/server/**` through [`ServerPort`].
 
 mod arg;
-mod arg_names;
 mod callees;
 pub(crate) mod fields;
 mod gen2;
@@ -31,6 +30,7 @@ pub use save_arg::put_chain_msg;
 pub use bevy_ecs::world::World;
 pub use rsf_vectors::Vector;
 pub use serde_json::Value as Json;
+use rsf_vectors::arg_names;
 use rsf_vectors::check::{Observed, Port};
 use rsf_vectors::proto::Schema;
 

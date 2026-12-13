@@ -42,7 +42,7 @@ pub fn count(port: &dyn Port, v: &Vector, obs: &Observed) -> usize {
     n += obs.statics.keys().filter(|k| v.post.s.get(*k).is_some_and(|x| v.pre.s.get(*k) != Some(x))).count();
     n += usize::from(obs.rng.is_some() && v.post.rng.is_some() && v.post.rng != v.pre.rng);
     n += usize::from(v.ret.as_ref().is_some_and(|r| !default(r)));
-    if !v.partial {
+    if !v.partial && !obs.unobserved {
         n += v.calls.len();
     }
     n

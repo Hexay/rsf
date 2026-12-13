@@ -2899,6 +2899,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "invokers"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
 name = "is_terminal_polyfill"
 version = "1.70.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4391,6 +4400,24 @@ dependencies = [
  "rsf-unity",
  "serde_json",
  "tokio",
+]
+
+[[package]]
+name = "rsf-invoke"
+version = "0.1.0"
+dependencies = [
+ "invokers",
+ "rsf-ai",
+ "rsf-deploy",
+ "rsf-farm",
+ "rsf-io",
+ "rsf-nav",
+ "rsf-npc",
+ "rsf-physics",
+ "rsf-unity",
+ "rsf-vectors",
+ "rsf-vehicle",
+ "serde_json",
 ]
 
 [[package]]

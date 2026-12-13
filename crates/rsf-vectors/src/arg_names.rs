@@ -16,13 +16,14 @@ fn overloads(tag: &str) -> &'static [&'static [&'static str]] {
     MAP.get_or_init(|| PARAMS.iter().copied().collect()).get(tag).copied().unwrap_or(&[])
 }
 
-fn signature(tag: &str, args: &Map<String, Value>) -> Option<&'static [&'static str]> {
+/// Vanilla's parameter names, in order, of the overload that has every recorded arg.
+pub fn signature(tag: &str, args: &Map<String, Value>) -> Option<&'static [&'static str]> {
     overloads(tag).iter().copied().find(|s| args.keys().filter(|k| !k.contains('.')).all(|k| s.contains(&k.as_str())))
 }
 
 /// How many of the vector's args ours' params take by position (none claim them by name); None
 /// when an arg is neither ours' nor in vanilla's signature (another overload's).
-pub(super) fn unclaimed(tag: &str, ours: &[&str], args: &Map<String, Value>) -> Option<usize> {
+pub fn unclaimed(tag: &str, ours: &[&str], args: &Map<String, Value>) -> Option<usize> {
     if args.keys().all(|k| ours.contains(&k.as_str())) {
         return Some(0);
     }
@@ -31,7 +32,7 @@ pub(super) fn unclaimed(tag: &str, ours: &[&str], args: &Map<String, Value>) -> 
     args.keys().all(|k| !k.contains('.')).then_some(left.min(missing))
 }
 
-pub(super) struct Names {
+pub struct Names {
     /// Vanilla's args none of ours' names claims, in vanilla's order.
     left: Vec<&'static str>,
     next: Cell<usize>,
@@ -40,14 +41,14 @@ pub(super) struct Names {
 
 impl Names {
     /// None when no overload of `tag` has every recorded arg (dotted watch paths aside).
-    pub(super) fn new(tag: &str, ours: &[&str], args: &Map<String, Value>) -> Option<Self> {
+    pub fn new(tag: &str, ours: &[&str], args: &Map<String, Value>) -> Option<Self> {
         let sig = signature(tag, args)?;
         let left = sig.iter().copied().filter(|n| args.contains_key(*n) && !ours.contains(n)).collect();
         Some(Self { left, next: Cell::new(0), given: RefCell::new(Vec::new()) })
     }
 
     /// The vanilla arg ours' `name` stands for; the same one on every ask.
-    pub(super) fn alias(&self, name: &str) -> Option<&'static str> {
+    pub fn alias(&self, name: &str) -> Option<&'static str> {
         if let Some(&(_, a)) = self.given.borrow().iter().find(|(n, _)| n == name) {
             return Some(a);
         }

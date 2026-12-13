@@ -3,9 +3,9 @@ resolver = "3"
 members = [
     "crates/rsf-proto", "crates/rsf-net", "crates/rsf-raknet",
     "crates/rsf-client", "crates/rsf-server", "crates/rsf-physics", "crates/rsf-antihack",
-    "crates/rsf-assets", "crates/rsf-map", "crates/rsf-game", "crates/rsf-port", "crates/rsf-vectors", "crates/rsf-io", "crates/rsf-farm", "crates/rsf-deploy", "crates/rsf-ai", "crates/rsf-npc", "crates/rsf-nav", "crates/rsf-vehicle", "crates/rsf-unity", "crates/rsf-cast", "crates/rsf-emit", "crates/rsf-plugins", "tools/protogen", "tools/capdiff",
+    "crates/rsf-assets", "crates/rsf-map", "crates/rsf-game", "crates/rsf-port", "crates/rsf-vectors", "crates/rsf-io", "crates/rsf-farm", "crates/rsf-deploy", "crates/rsf-ai", "crates/rsf-npc", "crates/rsf-nav", "crates/rsf-vehicle", "crates/rsf-unity", "crates/rsf-cast", "crates/rsf-emit", "crates/rsf-invoke", "crates/rsf-plugins", "tools/protogen", "tools/capdiff",
     "tools/replay", "tools/fidelity", "tools/shader-oracle", "tools/placebake", "tools/bench",
-    "tools/fuzz", "tools/botfarm", "tools/porttags", "tools/calldiff", "tools/det-loop",
+    "tools/fuzz", "tools/botfarm", "tools/porttags", "tools/calldiff", "tools/det-loop", "tools/invokers",
 ]
 # Its own workspace (C++ PhysX build); rsf-server's `physx` feature path-depends on it.
 exclude = ["crates/rsf-physx"]
