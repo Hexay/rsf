@@ -186,6 +186,30 @@ vehicle constraint; vehicle updates 173/173 exact).
 - A ConstraintSim (so its id) is also destroyed and re-made when an attached actor leaves and re-enters the scene
   (ScConstraintSim.cpp), so re-inserts free and draw ids like rebuilds.
 
+## Ram server plan (parked 2026-12-13, data/tracked/ram-physics.toml)
+
+Parked by main: 3–4 days for no live payload≠ movement (breadth before exact). Resume in this order:
+1. Ram truth (body, door child body, `hinges`): exact-ram-1's VehicleBodyDump, into shared out/truth via the gate.
+2. D6 joint words: Unity turns the HingeJoint into a PxD6Joint natively; extract its D6JointData words per prefab as
+   a truth constant (like carbodies), not a capture (spike: `World::d6_joint`, RamJointTap `joint d6`).
+3. Server: ram actor + 6-wheel vehicle, door actor + 2-wheel vehicle, the joint, in physx/cars.rs, in Unity's
+   activation order (§ Solve order, per entity).
+4. CarPhysics for the siege ICar, BatteringRam.VehicleFixedUpdate's door sleep/kinematic follow, DriveWheelVelocity
+   and DoorAngle (HingeJoint.angle, native: still to derive) into vehicle/update.rs `ram_wheel_and_door`.
+5. Stand-ins, then pin det ram-land and check our `World::constraints` against ramland-6 cids with no seeding.
+
+Stand-ins (main's conditions, 2026-12-13): a placeholder PxConstraint (no rows: ids only, never solving) per
+vanilla vehicle block or joint of rides we don't simulate (pedaltrike, ridablehorse, bikes), created and freed only
+by our ported entity events (activation, re-insert, sleep wheel-disable, destroy), never captured ids or a
+per-entity table; one module, one doc comment (mirrors unsimulated rides' constraint lifecycle; real simulation
+replaces it); build-twice on activation stays TODO(exact) citing the ramland-6 evidence line above.
+Without the trike and horses the ram blocks would draw (0, 7): reversed solve order, about 26 exact steps lost.
+
+Live entries: their scene holds the whole map's vehicle history, so the free list at window start is unknown.
+Main approved one seed at load from a recorded cids line, applied once at window start. It does not close them:
+those rams are awake at load and the save holds pose only (no velocities, wheel or joint state). Row split in
+data/tracked/ram-physics.toml (733 physics, 359 send time).
+
 ## Open
 
 - Known residual (2026-12-02, wired anyway: breadth then exact): steps with an active sticky-tyre or susp-limit

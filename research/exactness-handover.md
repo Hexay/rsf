@@ -4,7 +4,12 @@ Line: data/tracked/ items and payload≠, wire impact first (out/coord/v2-line-b
 Slot /srv/agents/work/rf-slot-exactness, branches exact-<topic>-<n>, push with plain tools/ship.sh.
 payload≠ list: out/nightly/<stamp>/payload.tsv (entry, action, rpc key, first differing byte, vanilla, ours).
 
-## This push (exact-ram-5: per-entity cids tap; no server change, no wire change)
+## This push (exact-ram-6: ram parked; docs + data/tracked/ram-physics.toml only)
+- Main (2026-12-13): ram parked. Plan items 1–5, stand-in design and conditions, live-entry reasons:
+  wheelcollider.md § Ram server plan; row split (733 physics / 359 send time) in data/tracked/ram-physics.toml.
+- Next: the in-frame realtime family (§ Open 0).
+
+## Earlier (exact-ram-5: per-entity cids tap; no server change, no wire change)
 - tools/tap/src/ConstraintIdsTap.cs: cids.txt after each instantiate / scene move / activation / CreateEntity /
   Spawn / DoServerDestroy and CarShapesTap's car+ram events. Capture out/exactness/ramland-6; findings in
   wheelcollider.md § Solve order (trike + 2 horses + build-twice + re-inserts decide the ram's ids).
@@ -60,7 +65,10 @@ payload≠ list: out/nightly/<stamp>/payload.tsv (entry, action, rpc key, first 
   reproducible: save has pose only). Server wiring after the spike is exact.
 
 ## Open, in order
-1. **Ram physics** — spike exact; constraint-id tap + server wiring above (time-box ended 2026-12-13: needs main's go).
+0. **In-frame realtime** (routed 2026-12-13): relationships timeSinceSeen +3.3 ms (clocks5-hunt-s1-tt),
+   sethostilelength (gather8-auto-s6), onrespawninformation secondsAlive (deaths3-prevlives-s3), egg spoil
+   dataFloat (combat-kill-s3). sim::clock::realtime is frame time + pinned skew: no in-frame advance.
+1. **Ram physics** — parked (§ This push).
 2. **Ram send time @1** (tracked vehicles2-ramleave, 629 actions): FixedTime at a pinned run placed from packet
    time; needs frame clock records (oracle recapture). Not a port fix.
 3. **Ballista aim ulps** (clocks5-hunt-s4-tt, 9 aimdir diffs): rerun after exact-solver-3, not explained by the

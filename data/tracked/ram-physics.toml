@@ -1,0 +1,23 @@
+entry = "ram-physics"
+kind = "internal"
+status = "parked"
+owner = "exactness"
+cause = "client_batteringramupdate DriveWheelVelocity (@9/10) and DoorAngle (@14): our server sends the save's values (vehicle/update.rs ram_wheel_and_door); the ram is not simulated in PhysX. Spike exact (car-spike, ram-land: 174/174 velocity-exact) once the ram's D6 joint solves in vanilla's constraint-id order; parked 2026-12-13 by main (breadth before exact: 3-4 days, no live payload≠ movement). Plan, evidence and conditions: research/vehicles/wheelcollider.md § Solve order and § Ram server plan"
+opened = "2026-12-13"
+
+# Rows (nightly 20261213-023010 payload.tsv, client_batteringramupdate, by first differing byte).
+# physics @9/10/14 (this item): inv5-beartrap-s31 402, deaths4-sleeperwound-s23 326, combat3-metabolism-s2 5 = 733.
+# send time @1 (vehicles2-ramleave, oracle recapture): vehicles-ramupdate 126, combat3-metabolism-s2 130,
+# proj-water-s4 52, inv5-beartrap-s31 32, deaths4-sleeperwound-s23 19 = 359.
+# The 733 stay capture-limited after the port: those rams are awake at load and the save holds pose only
+# (no velocities, wheel or joint state). The approved one-time constraint-id seed at load does not close them.
+
+[[seen]]
+when = "2026-12-13"
+kind = "internal"
+metric = "payload≠"
+before = 1092
+after = 1092
+commit = "cb2bb167b"
+wave = "nightly-20261213-023010"
+branches = ["exact-ram-5"]
