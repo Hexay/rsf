@@ -2,6 +2,7 @@
 # tools/mem-admit.py under tools/locked.sh, on a private copy with a fake memory cgroup (52 GiB high, $1 GiB used); the
 # jobs are sleeps, so a holder's whole peak stays reserved. Sourced by tools/wave-tools-test.sh (needs $wt, $d, check). ~1 min.
 q=$d-mem
+export MEM_PEAK_HEAVY_G=13.5
 rm -rf "${q:?}" && mkdir -p "$q/tools" "$q/out/regress" "$q/cg" || exit 2
 cp "$wt"/tools/{locked.sh,lock-lib.sh,out-check.sh,lock-class.sh,mem-admit.py} "$q/tools/"
 printf '#!/bin/sh\nexit 0\n' | tee "$q/tools/disk-guard.sh" >"$q/tools/out-census.sh"
@@ -30,6 +31,13 @@ mem 20
 ml V 4 vanilla & sleep 0.5; ml A 3 heavy & sleep 1; ml B 1 heavy; wait
 check "mem-admit: a vanilla server counts beside a heavy job" 0 before A V-end
 check "mem-admit: ... and a second heavy one waits for either (20 + 4 + 2 x 13.5)" 0 before A-end B
+
+mem 10
+ml S 2 synth & sleep 0.5; ml T 0 synth; wait
+check "mem-admit: one synth at a time" 0 before S-end T
+mem 33
+ml S 3 synth & sleep 1; ml A 0 heavy; wait
+check "mem-admit: a synth's reserve holds a heavy job back (33 + 2.5 + 13.5)" 0 before S-end A
 
 # jobs that can't run fail, they don't hang
 mem 5 12
@@ -76,9 +84,11 @@ import importlib.util, sys
 s = importlib.util.spec_from_file_location("m", sys.argv[1]); m = importlib.util.module_from_spec(s); s.loader.exec_module(m)
 p = lambda c, w: round(m.peak(c, w.split()) / 2**30, 1)
 got = [p("gate", "target/sim/replay regress run --update -j 7"), p("gate", "x/replay regress run -j 7 --accept why a b"),
-       p("gate", "env LOCK_GATE_JMAX=3 tools/ab-bytes.sh A B -j 6"), p("vanilla", "tools/truth-run.sh"), p("vanilla", "botfarm --run --vanillas 2")]
-print(got); sys.exit(got != [8.5, 3.8, 5.7, 4.0, 8.0])
+       p("gate", "env LOCK_GATE_JMAX=3 tools/ab-bytes.sh A B -j 6"), p("vanilla", "tools/truth-run.sh"), p("vanilla", "botfarm --run --vanillas 2"),
+       p("synth", "mono-oracle synth out/oracle/inputs")]
+print(got); sys.exit(got != [8.5, 3.8, 5.7, 4.0, 8.0, 2.5])
 E
 }
 check "mem-admit: a gate's reserve follows -j, its entry count and lane2's cap; a capture's its servers" 0 peaks
 unset -f mem ml at before nv nv2 peaks
+unset MEM_PEAK_HEAVY_G

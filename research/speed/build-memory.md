@@ -109,8 +109,13 @@ rustc); remote-first thin builds (remote is ~1.7× slower, and the cap above alr
 
 ## Admission (2026-12-13)
 
-tools/mem-admit.py's reserves (docs/net/LOCKS.md § Memory admission), GiB: heavy 13.5 (§ Budget, the largest since
-debug=false; 17.1 was seen before it); gate 8.5 at -j 7 and 1.9 per replay up to 3 (§ Budget); vanilla 4.0 per server,
-above the one measured peak, 2.8 (out/capture/cap-trial.mem, size-2000 world, under pressure, so possibly low).
-Re-measure a larger world before running one beside two heavies. Margin 4 for build/thin slots: two vector test runs
-held 1.5 together (out/gate/testmem-20261213.tsv, 50 samples).
+tools/mem-admit.py's reserves (docs/net/LOCKS.md § Memory admission), GiB:
+- heavy 16: rf-vecstatus's rsf_server lib rustc (lto=off, incremental) had VmHWM 15.9, ~0.3 of it file pages, so
+  § Budget's 13.5 is out of date.
+- gate 8.5 at -j 7, 1.9 per replay up to 3 (§ Budget).
+- vanilla 4.0 per server, above the one measured peak, 2.8 (out/capture/cap-trial.mem, size-2000 world, under pressure,
+  so possibly low). Re-measure a larger world before running one beside two heavies.
+- synth 2.5: 1.79 GB on BasePlayer.EnsureDismounted, 1.63 GB over 50 ordinary fns; limits.py kills it at 4 GB.
+- margin 4 for build/thin slots: two vector test runs held 1.5 together (out/gate/testmem-20261213.tsv, 50 samples).
+
+out/gate/peaks.py <hours> records each gated hold's real peak in out/gate/peaks.tsv.
