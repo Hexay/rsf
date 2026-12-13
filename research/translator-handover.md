@@ -13,6 +13,11 @@ Ship order: vec-evidence-2 (this branch; -1 hit a merge conflict at the gate), b
   its return, or with only a save change the fn didn't write, proves nothing; a failing recorded vector outranks an
   oracle pass; `porttags progress` prints old and new counts, the fns each rule drops, and the funnel. At
   1ca2a0f19: 603 → 553 (8 by a failing vector, 7 by a missing return, 35 save-only; `out/translator/vc-ev1.progress`).
+- **board-1**: the vector board (docs/net/BOARD.md), the one-outcome and constant-body rules in `porttags progress`
+  (`rsf_vectors::evidence::returns`, data/vectors/outcomes.tsv), data/vectors/untrusted.tsv. Runs in this slot's
+  out/board/: `full2` = every hand-written harness with rsf-invoke at 39f45f975; its `fails.tsv` (marked port, bench,
+  capture, open: out/translator/fails-list.py) and `binds.tsv` (binds-list.py). Owed: a "not in this run's harnesses"
+  answer for one-harness runs (fn-check, tools/fn-check.sh).
 - **emit-skips-1** (e487c8a1d): loaders stop skipping vectors whose unrecorded state the fn doesn't read (powergrid,
   destroyed id-less nodes, NPCAutoTurret/InvisibleVendingMachine, icon slots, prefab oven, id-less marker, growable
   planter, fridge restore, hasChanged), and `RSF_VECTORS_TAMPER` (PROBES.md § Vectors). rsf-io, rsf-deploy, rsf-farm:
