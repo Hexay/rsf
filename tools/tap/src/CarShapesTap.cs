@@ -54,6 +54,10 @@ namespace Rsf.Tap
                     postfix: new HarmonyMethod(typeof(CarShapesTap), nameof(LoadPostfix)));
                 harmony.Patch(AccessTools.Method(typeof(ModularCar), "VehicleFixedUpdate"),
                     postfix: new HarmonyMethod(typeof(CarShapesTap), nameof(FixedPostfix)));
+                harmony.Patch(AccessTools.Method(typeof(BatteringRam), nameof(BatteringRam.ServerInit)),
+                    postfix: new HarmonyMethod(typeof(CarShapesTap), nameof(RamInitPostfix)));
+                harmony.Patch(AccessTools.Method(typeof(BatteringRam), nameof(BatteringRam.VehicleFixedUpdate)),
+                    postfix: new HarmonyMethod(typeof(CarShapesTap), nameof(RamFixedPostfix)));
             }
             Debug.Log("[rsf-tap] car shapes: ModularCar.ModuleHurt, BaseVehicle.DoExplosionForce, BaseVehicleModule.RefreshConditionals patched");
         }
@@ -87,6 +91,34 @@ namespace Rsf.Tap
         {
             History(__instance, "fixed");
             SolverDumpTap.Fixed(__instance, __instance.GetComponent<Rigidbody>());
+        }
+
+        private static void RamInitPostfix(BatteringRam __instance)
+        {
+            try
+            {
+                if (Environment.GetEnvironmentVariable("RSF_TAP_CAR_PX_INIT") == "1")
+                    foreach (var rb in new[] { __instance.GetComponent<Rigidbody>(), Door(__instance) })
+                    {
+                        var actor = rb == null ? 0 : PxIds.Actor(rb);
+                        if (actor != 0) CarPxHook.Hook(actor, _out.WriteLine);
+                    }
+                DumpRam(__instance, "init");
+            }
+            catch (Exception ex) { Debug.LogWarning("[rsf-tap] car shapes: " + ex); }
+        }
+
+        private static void RamFixedPostfix(BatteringRam __instance)
+        {
+            try
+            {
+                DumpRam(__instance, "fixed");
+                if (CarWheelTap.On) RamJointTap.Write(_out, PlayerBase());
+                SolverDumpTap.Fixed(__instance, __instance.GetComponent<Rigidbody>());
+                var door = Door(__instance);
+                if (door != null) SolverDumpTap.Target(((__instance.net?.ID.Value ?? 0) + DoorId).ToString(CultureInfo.InvariantCulture), door);
+            }
+            catch (Exception ex) { Debug.LogWarning("[rsf-tap] car shapes: " + ex); }
         }
 
         private static void LoadPostfix(BaseModularVehicle __instance) => History(__instance, "load");
@@ -190,13 +222,29 @@ namespace Rsf.Tap
         private static void Q(StringBuilder sb, Quaternion q) =>
             sb.Append(' ').Append(B(q.x)).Append(' ').Append(B(q.y)).Append(' ').Append(B(q.z)).Append(' ').Append(B(q.w));
 
-        private static void Dump(ModularCar car, string tag)
+        private static void Dump(ModularCar car, string tag) => Dump(car, car.GetComponent<Rigidbody>(), car.net?.ID.Value ?? 0, tag);
+
+        /// A BatteringRam's door is its own Rigidbody (shapes, 2 wheels), dumped as `<net id + DoorId>`.
+        private const ulong DoorId = 1000000000000;
+
+        private static readonly System.Reflection.FieldInfo RamDoor = AccessTools.Field(typeof(BatteringRam), "doorRigidBody");
+
+        private static Rigidbody Door(BatteringRam ram) => RamDoor?.GetValue(ram) as Rigidbody;
+
+        private static void DumpRam(BatteringRam ram, string tag)
         {
-            var rb = car.GetComponent<Rigidbody>();
+            var id = ram.net?.ID.Value ?? 0;
+            Dump(ram, ram.GetComponent<Rigidbody>(), id, tag);
+            var door = Door(ram);
+            if (door != null) Dump(door, door, id + DoorId, tag);
+        }
+
+        /// `car`'s transform roots the body; only `rb`'s shapes and wheels are listed.
+        private static void Dump(Component car, Rigidbody rb, ulong id, string tag)
+        {
             var actor = rb == null ? 0 : PxIds.Actor(rb);
-            var id = car.net?.ID.Value ?? 0;
             var head = new StringBuilder(256).Append(tag).Append(' ').Append(id.ToString(CultureInfo.InvariantCulture))
-                .Append(" frame ").Append(Time.frameCount).Append(" prefab ").Append(car.PrefabName);
+                .Append(" frame ").Append(Time.frameCount).Append(" prefab ").Append(car is BaseEntity be ? be.PrefabName : car.name);
             if (actor == 0) { _out.WriteLine(head.Append(" actor -")); return; }
             var cols = new Dictionary<long, Collider>();
             var order = new Dictionary<long, int>();
@@ -272,8 +320,8 @@ namespace Rsf.Tap
             Last[id] = text;
             _out.WriteLine(head.Append(same ? " same" : "").ToString());
             if (!same) _out.Write(text);
-            if (CarWheelTap.On && (tag == "init" || tag == "fixed")) CarWheelTap.Write(_out, car, tag == "init");
-            if (CarWheelTap.On && tag == "fixed") CarWheelTap.Memory(_out, car);
+            if (CarWheelTap.On && (tag == "init" || tag == "fixed")) CarWheelTap.Write(_out, car, rb, tag == "init");
+            if (CarWheelTap.On && tag == "fixed") CarWheelTap.Memory(_out, car, rb);
         }
     }
 }
