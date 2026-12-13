@@ -21,6 +21,7 @@ internal static class Gen
             "hier" => UguiGen.HierScenario,
             "order" => UguiGen.OrderScenario,
             "control" => ControlGen.Scenario,
+            "fill" => ControlGen.Fill,
             "call" => CallGen.Scenario,
             "scroll" => ScrollGen.Scenario,
             "select" => SelectGen.Scenario,

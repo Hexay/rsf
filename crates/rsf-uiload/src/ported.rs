@@ -37,7 +37,7 @@ const UI: &[&str] = &[
     "Coffee.UIEffects.UIGradient",
 ];
 
-const FLEX: &[&str] = &["Facepunch.Flexbox.FlexElement", "Facepunch.Flexbox.FlexColumnsElement", "Facepunch.Flexbox.FlexAspectRatio", "Facepunch.Flexbox.FlexText"];
+const FLEX: &[&str] = &["Facepunch.Flexbox.FlexElement", "Facepunch.Flexbox.FlexColumnsElement", "Facepunch.Flexbox.FlexAspectRatio", "Facepunch.Flexbox.FlexText", "Rust.UI.RustFlexText"];
 
 pub const STYLE_ASSET: &str = "Rust.UI.StyleAsset";
 
@@ -48,6 +48,7 @@ pub fn port_of(script: &str) -> Port {
         "CanvasRenderer" => Port::Implicit,
         s if UI.contains(&s) => Port::Ui,
         s if FLEX.contains(&s) => Port::Flex,
+        "Facepunch.Flexbox.FlexTransition" => Port::Transition,
         _ => Port::Opaque,
     }
 }

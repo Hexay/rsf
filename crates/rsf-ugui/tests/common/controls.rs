@@ -94,6 +94,8 @@ pub fn op(ui: &mut Ui, c: CompId, member: &str, arg: &Value) {
         (Kind::Slider(_), "SetValueWithoutNotify") => ui.slider_set_value_without_notify(c, float(arg)),
         (Kind::Slider(_), "fillRect") => ui.slider_set_fill_rect(c, rect(arg)),
         (Kind::Slider(_), "handleRect") => ui.slider_set_handle_rect(c, rect(arg)),
+        (Kind::Graphic(_), "type") => ui.image_set(c, ImageProperty::Type(super::mesh::image_type(arg))),
+        (Kind::Graphic(_), "fillAmount") => ui.image_set_fill_amount(c, float(arg)),
         (Kind::Scrollbar(_), "value") => ui.scrollbar_set_value(c, float(arg)),
         (Kind::Scrollbar(_), "size") => ui.scrollbar_set_size(c, float(arg)),
         (Kind::Scrollbar(_), "numberOfSteps") => ui.scrollbar_set_number_of_steps(c, int(arg)),
@@ -123,6 +125,7 @@ fn state(ui: &Ui, c: CompId) -> Option<String> {
         Kind::Scrollbar(s) => format!("{}{}{}{}", hex(s.raw_value), hex(s.value()), hex(s.size), s.number_of_steps),
         Kind::Toggle(t) => u8::from(t.is_on).to_string(),
         Kind::ToggleGroup(g) => format!("{}{}", u8::from(ui.any_toggles_on(c)), g.registered()),
+        Kind::Graphic(g) => g.image().map(|image| format!("{}{}", hex(image.fill_amount), image.image_type as u8))?,
         _ => return None,
     })
 }

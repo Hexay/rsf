@@ -22,7 +22,7 @@ fn export(out: &str, count: usize, only: Option<&str>) -> std::io::Result<Option
         let wanted = found.roots.iter().filter(|(path, _)| only.is_none_or(|o| o == path));
         let prefabs: Vec<Prefab> = wanted.filter_map(|(path, at)| loader.load(path, *at).ok()).collect();
         let picked = if only.is_some() { (0..prefabs.len()).collect() } else { sample::pick(&prefabs, count) };
-        let (mut layouts, mut flexes) = (0, 0);
+        let (mut layouts, mut flexes, mut transitions) = (0, 0, 0);
         for prefab in picked.iter().map(|&i| &prefabs[i]) {
             if prefab.has(Port::Ui) {
                 writeln!(file, "{}", scenario::layout(prefab))?;
@@ -32,9 +32,13 @@ fn export(out: &str, count: usize, only: Option<&str>) -> std::io::Result<Option
                 writeln!(file, "{}", scenario::flex(prefab))?;
                 flexes += 1;
             }
+            if prefab.has(Port::Flex) && prefab.has(Port::Transition) {
+                writeln!(file, "{}", scenario::transition(prefab))?;
+                transitions += 1;
+            }
         }
         file.flush()?;
-        Ok(format!("{} of {} UI prefabs: {layouts} Prefab.Layout + {flexes} Flexbox scenarios", picked.len(), prefabs.len()))
+        Ok(format!("{} of {} UI prefabs: {layouts} Prefab.Layout + {flexes} Flexbox + {transitions} FlexTransition scenarios", picked.len(), prefabs.len()))
     })?;
     wrote.transpose()
 }

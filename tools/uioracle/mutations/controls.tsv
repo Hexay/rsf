@@ -23,3 +23,8 @@ rsf-ugui	crates/rsf-ugui/src/toggle.rs	self.toggle_group_mut(group).allow_switch
 rsf-ugui	crates/rsf-ugui/src/toggle.rs	if self.is_active_and_enabled(c) && self.selectable(c).is_interactable() {	if self.selectable(c).is_interactable() {
 rsf-ugui	crates/rsf-ugui/src/toggle.rs	self.toggle_set(other, false, send_callback);	self.toggle_set(other, false, true);
 rsf-ugui	crates/rsf-ugui/src/toggle.rs	self.toggle_group_mut(group).toggles.retain(|&t| t != c);	let _ = group;
+rsf-ugui	crates/rsf-ugui/src/slider.rs	image.image_type == ImageType::Filled)));	image.image_type != ImageType::Simple)));
+rsf-ugui	crates/rsf-ugui/src/slider.rs	self.image_set_fill_amount(fill_image, normalized_value);	self.image_set_fill_amount(fill_image, 1.0 - normalized_value);
+# equivalent: the visuals read m_FillImage only under a fill rect, and setting one caches the image again:
+# rsf-ugui	crates/rsf-ugui/src/slider.rs	self.slider_mut(c).fill_container_rect = None;\n            self.slider_mut(c).fill_image = None;	self.slider_mut(c).fill_container_rect = None;
+rsf-ugui	crates/rsf-ugui/src/slider.rs	if let Some(fill_image) = filled {	if let Some(fill_image) = filled.filter(|_| reverse_value) {

@@ -5,7 +5,7 @@ namespace UiOracle;
 /// <summary>
 /// Sliders, scrollbars and toggle groups under one root, then steps of property writes and calls (`ops`),
 /// resizes and enable / active flips. A RectTransform field holds a node index, a component field [node, index].
-/// No graphics: `m_TargetGraphic`, `Toggle.graphic` and a Filled fill image belong to the graphic kinds.
+/// No graphics (`m_TargetGraphic`, `Toggle.graphic` belong to the graphic kinds) but the fill Images of `Fill`.
 /// </summary>
 internal static class ControlGen
 {
@@ -26,6 +26,35 @@ internal static class ControlGen
         }
         var steps = new JsonArray();
         for (int n = r.Int(1, 4); n > 0; n--) steps.Add(Step(r, nodes, controls));
+        return new JsonObject { ["fn"] = "Slider.Set", ["src"] = src, ["pre"] = new JsonObject { ["nodes"] = nodes }, ["steps"] = steps };
+    }
+
+    /// Sliders whose fill rect carries an Image, Filled most of the time: the value then goes to `fillAmount` and the anchors stay full.
+    public static JsonObject Fill(Rng r, string src)
+    {
+        var nodes = new JsonArray { new JsonObject { ["p"] = -1, ["rt"] = new JsonObject { ["sizeDelta"] = Floats.Pair(Px(r, 800), Px(r, 600)) } } };
+        var controls = new List<(int Node, string Type)>();
+        var images = new List<int>();
+        for (int n = r.Int(1, 2); n > 0; n--)
+        {
+            Slider(r, nodes, controls);
+            int slider = controls[^1].Node;
+            var image = new JsonObject { ["t"] = "Image", ["f"] = new JsonObject { ["m_Type"] = r.Pick(3, 3, 3, 0, 1), ["m_FillAmount"] = Floats.Encode((float)r.Unit()) } };
+            images.Add(Add(nodes, r.Chance(0.3) ? slider : Add(nodes, slider, r), r, image));
+            nodes[slider]!["c"]![0]!["f"]!["m_FillRect"] = images[^1];
+        }
+        var steps = new JsonArray();
+        for (int n = r.Int(1, 4); n > 0; n--)
+        {
+            var step = Step(r, nodes, controls);
+            if (r.Chance(0.4))
+            {
+                if (step["ops"] is not JsonArray ops) step["ops"] = ops = [];
+                int image = r.Pick(images.ToArray());
+                ops.Insert(r.Int(0, ops.Count), r.Chance(0.6) ? new JsonArray(image, 0, "type", r.Pick(3, 3, 0, 2)) : new JsonArray(image, 0, "fillAmount", Floats.Encode((float)r.Unit())));
+            }
+            steps.Add(step);
+        }
         return new JsonObject { ["fn"] = "Slider.Set", ["src"] = src, ["pre"] = new JsonObject { ["nodes"] = nodes }, ["steps"] = steps };
     }
 

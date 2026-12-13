@@ -72,6 +72,49 @@ fn flex_pass(tree: &mut flex::Tree) -> Vec<String> {
         .collect()
 }
 
+/// `TransitionKind.Pass`
+fn transition_pass(ts: &mut flex::Transitions) -> Vec<String> {
+    let mut record = flex_pass(&mut ts.tree);
+    for id in 0..ts.tree.nodes.len() {
+        let mut s = format!("p{}", hex(&ts.local_scale(id)));
+        match &ts.tree.nodes[id].flex {
+            Some(flex::FlexNode { item, kind: flex::Kind::Element(_, el), .. }) => {
+                let p = el.padding;
+                s += &hex(&[p.left, p.right, p.top, p.bottom, el.gap, item.min_width.value, item.min_height.value, item.max_width.value, item.max_height.value]);
+            }
+            Some(flex::FlexNode { kind: flex::Kind::Text(..), .. }) => s += &hex(&ts.text_color(id)),
+            _ => {}
+        }
+        record.push(s);
+    }
+    for t in &ts.list {
+        record.push(format!("t{}{}{}", u8::from(t.current_state), u8::from(t.has_switched_state), t.pending_ids.len()));
+    }
+    record.push(if ts.lean_tween.initialized() { format!("s{}:{}", ts.lean_tween.tween_max_search, ts.lean_tween.tweens_running()) } else { "s-".to_string() });
+    record
+}
+
+/// The transition scenario's `post` (`scenario::transition`): the first screen, then one pass per frame.
+pub fn transition(prefab: &Prefab, screen: [f32; 2]) -> Vec<Vec<String>> {
+    let mut sized = prefab.clone();
+    sized.nodes[0].rt.size_delta = screen;
+    let (mut ts, _) = crate::instantiate::instantiate_transitions(&sized, Some(FLEX_PASS_CAP));
+    let mut post = vec![transition_pass(&mut ts)];
+    for (i, dt) in crate::scenario::TRANSITION_FRAMES.iter().enumerate() {
+        (ts.time.unscaled_delta_time, ts.time.delta_time) = (*dt, *dt);
+        for t in 0..ts.list.len() {
+            match i {
+                0 => ts.switch_state_animated(t, true),
+                crate::scenario::TRANSITION_TOGGLE_AT => ts.toggle_state(t),
+                _ => {}
+            }
+        }
+        ts.frame();
+        post.push(transition_pass(&mut ts));
+    }
+    post
+}
+
 /// The Flexbox scenario's `post`: node 0 at each screen's size in turn.
 pub fn flex(prefab: &Prefab, screens: &[[f32; 2]]) -> Vec<Vec<String>> {
     let mut sized = prefab.clone();

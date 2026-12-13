@@ -89,6 +89,11 @@ pub struct Node {
 /// TMP's `GetPreferredValues(width, height)` for a FlexText node: the text engine is the caller's.
 pub trait TextMeasure {
     fn preferred_values(&self, node: NodeId, width: f32, height: f32) -> Vec2;
+
+    /// `m_currentFontAsset.normalSpacingOffset` of a RustFlexText; `None` = no font asset is set yet.
+    fn normal_spacing_offset(&self, _node: NodeId) -> Option<f32> {
+        None
+    }
 }
 
 pub struct Tree {

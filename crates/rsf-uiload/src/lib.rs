@@ -4,6 +4,7 @@
 //! prefab as a uioracle scenario and `replay` runs it here, so the install's own DLLs judge the loader and
 //! the ports on real hierarchies (docs/client/UI-PORT.md § Oracle kinds, `Prefab.Layout`).
 
+pub mod assets;
 pub mod census;
 pub mod compare;
 mod fields;

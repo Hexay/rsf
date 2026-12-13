@@ -31,7 +31,8 @@ fn padding(f: &mut Fields<'_>) -> FlexPadding {
     p
 }
 
-fn item(f: &mut Fields<'_>, grow: i32) -> ItemStyle {
+/// `limits`: the names of the four size limits (RustFlexText's carry a prefix: RustText has floats under the plain names).
+fn item(f: &mut Fields<'_>, grow: i32, limits: [&str; 4]) -> ItemStyle {
     let mut item = ItemStyle::new(grow);
     set(&mut item.basis, f.nested("Basis", length));
     set(&mut item.grow, f.int("Grow"));
@@ -42,10 +43,10 @@ fn item(f: &mut Fields<'_>, grow: i32) -> ItemStyle {
         set(&mut align.value, f.pick("Value", &ALIGN));
         align
     }));
-    set(&mut item.min_width, f.nested("MinWidth", length));
-    set(&mut item.max_width, f.nested("MaxWidth", length));
-    set(&mut item.min_height, f.nested("MinHeight", length));
-    set(&mut item.max_height, f.nested("MaxHeight", length));
+    set(&mut item.min_width, f.nested(limits[0], length));
+    set(&mut item.max_width, f.nested(limits[1], length));
+    set(&mut item.min_height, f.nested(limits[2], length));
+    set(&mut item.max_height, f.nested(limits[3], length));
     item
 }
 
@@ -57,6 +58,31 @@ fn base(f: &mut Fields<'_>) -> ElementBase {
     set(&mut base.auto_size_x, f.flag("AutoSizeX"));
     set(&mut base.auto_size_y, f.flag("AutoSizeY"));
     base
+}
+
+/// A FlexTransition from its fields, which are left as the port read them; a definition's `Object` is a node or -1.
+pub fn transition(fields: &mut Map<String, Json>) -> FlexTransition {
+    let mut transition = FlexTransition::default();
+    for def in fields.get_mut("Transitions").and_then(Json::as_array_mut).into_iter().flatten().filter_map(Json::as_object_mut) {
+        let mut f = Fields::new(def, &[]);
+        let mut d = Definition::default();
+        set(&mut d.property, f.int("Property"));
+        set(&mut d.object, f.rect("Object"));
+        set(&mut d.from_float, f.float("FromFloat"));
+        set(&mut d.to_float, f.float("ToFloat"));
+        set(&mut d.from_color, f.color("FromColor"));
+        set(&mut d.to_color, f.color("ToColor"));
+        set(&mut d.duration, f.float("Duration"));
+        set(&mut d.ease, f.int("Ease"));
+        d.curve = f.curve("Curve").map(Into::into);
+        f.finish();
+        transition.transitions.push(d);
+    }
+    let mut f = Fields::new(fields, &[]);
+    set(&mut transition.play_on_awake, f.flag("_playOnAwake"));
+    f.keep("Transitions");
+    f.finish();
+    transition
 }
 
 /// A `Port::Flex` component built from its fields, which are left as the port read them.
@@ -90,9 +116,11 @@ pub fn build(class: &str, fields: &mut Map<String, Json>, enabled: bool) -> Opti
             (1, Kind::AspectRatio(aspect))
         }
         "FlexText" => (1, Kind::Text(FlexText::default())),
+        "RustFlexText" => (1, Kind::Text(FlexText { rust: true, ..FlexText::default() })),
         _ => return None,
     };
-    let item = item(&mut f, grow);
+    let limits = if class == "RustFlexText" { ["FlexMinWidth", "FlexMaxWidth", "FlexMinHeight", "FlexMaxHeight"] } else { ["MinWidth", "MaxWidth", "MinHeight", "MaxHeight"] };
+    let item = item(&mut f, grow, limits);
     f.finish();
     Some(FlexNode { item, kind, enabled })
 }

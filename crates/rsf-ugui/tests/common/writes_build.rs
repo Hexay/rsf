@@ -120,12 +120,16 @@ pub fn kind(c: &Value, t: &str) -> Kind {
     match t {
         "Image" => {
             let mut image = Graphic::default();
+            let mut source = Image::default();
             for (name, v) in fields(c) {
                 match name.as_str() {
                     "m_Color" => image.color = color(v),
+                    "m_Type" => source.image_type = super::mesh::image_type(v),
+                    "m_FillAmount" => source.fill_amount = super::float(v),
                     _ => panic!("{t} has no field {name}"),
                 }
             }
+            image.source = GraphicSource::Image(source);
             Kind::Graphic(image)
         }
         "RustText" | "RustIcon" => Kind::Text(text(c, t)),

@@ -3,6 +3,7 @@
 use rsf_ugui::*;
 use serde_json::{Map, Value as Json};
 
+use crate::assets::Tables;
 use crate::fields::{Classes, Fields, set};
 use crate::kinds::GRAPHICS;
 use crate::model::TextShim;
@@ -176,8 +177,8 @@ pub fn classes(prefab: &crate::model::Prefab) -> Vec<Vec<String>> {
 }
 
 /// A `Port::Ui` component built from its fields, which are left as the port read them.
-pub fn build(class: &str, fields: &mut Map<String, Json>, shim: Option<TextShim>, classes: &Classes) -> Option<Kind> {
-    let mut f = Fields::new(fields, classes);
+pub fn build(class: &str, fields: &mut Map<String, Json>, shim: Option<TextShim>, classes: &Classes, tables: &Tables) -> Option<Kind> {
+    let mut f = Fields::new(fields, classes).with_tables(tables);
     let kind = crate::kinds::kind(class, &mut f).or_else(|| kind(class, &mut f, shim));
     f.finish();
     kind

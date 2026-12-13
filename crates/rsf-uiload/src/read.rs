@@ -8,6 +8,7 @@ use rsf_assets::typed::GameObject;
 use rsf_assets::{AssetRef, Located, Resolver, SectionId, Value, behaviour};
 use serde_json::{Map, Value as Json, json};
 
+use crate::assets::{AssetCache, Handles};
 use crate::model::{PComp, PNode, Port, Prefab, Rt, Stats};
 use crate::ported::{STYLE_ASSET, native_class, port_of};
 use crate::value::{Convert, Target};
@@ -25,6 +26,7 @@ type Script = Option<(String, String)>;
 pub struct Loader<'r, 'l> {
     res: &'r Resolver<'l>,
     scripts: HashMap<(SectionId, AssetRef), Script>,
+    assets: AssetCache,
 }
 
 struct Raw<'r> {
@@ -54,7 +56,7 @@ fn script_of<'l>(res: &Resolver<'l>, scripts: &mut HashMap<(SectionId, AssetRef)
 
 impl<'r, 'l> Loader<'r, 'l> {
     pub fn new(res: &'r Resolver<'l>) -> Self {
-        Self { res, scripts: HashMap::new() }
+        Self { res, scripts: HashMap::new(), assets: AssetCache::default() }
     }
 
     fn components(&self, go: Located<'r>) -> io::Result<(String, bool, Vec<Located<'r>>)> {
@@ -128,11 +130,14 @@ impl<'r, 'l> Loader<'r, 'l> {
         for raw in raws {
             let mut comps = Vec::new();
             for c in &raw.comps {
-                let scripts = &mut self.scripts;
+                let (scripts, assets) = (&mut self.scripts, &mut self.assets);
                 let mut outside = |file: i32, id: i64| -> (Json, String) {
                     let Some(at) = res.resolve(root.section, AssetRef { file_id: file, path_id: id }).ok().flatten() else {
                         return (json!(-1), "outside: built-in or missing".to_string());
                     };
+                    if let Some((json, what)) = assets.reference(res, at) {
+                        return (json, what.to_string());
+                    }
                     let script = (at.object.class_id == CLASS_MONOBEHAVIOUR).then(|| behaviour::header(res.section(at.section).ok()?, at.object).ok()).flatten();
                     let name = script.and_then(|(_, s)| script_of(res, scripts, at.section, s)).map(|(name, _)| name);
                     if name.as_deref() != Some(STYLE_ASSET) {
@@ -175,6 +180,9 @@ impl<'r, 'l> Loader<'r, 'l> {
                 };
                 let port = port_of(&script);
                 if port == Port::Opaque {
+                    if c.object.class_id == CLASS_MONOBEHAVIOUR && !stats.shapes.contains_key(&script) {
+                        stats.shapes.insert(script.clone(), crate::value::shapes(&section.read(c.object)?, &HEADER));
+                    }
                     fields.clear();
                 }
                 let class = script.rsplit('.').next().unwrap_or("").to_string();
@@ -186,7 +194,8 @@ impl<'r, 'l> Loader<'r, 'l> {
             // A canvas root's scale is the Canvas's to write (zero in most files): the replay sets it per screen.
             nodes[0].rt.local_scale = [1.0; 2];
         }
-        let mut prefab = Prefab { path: path.to_string(), nodes, host, world, styles, stats };
+        let mut prefab = Prefab { path: path.to_string(), nodes, host, world, styles, sprites: Vec::new(), textures: Vec::new(), handles: Handles::default(), stats };
+        crate::assets::bind(&mut prefab, &self.assets);
         crate::settle::settle(&mut prefab);
         Ok(prefab)
     }

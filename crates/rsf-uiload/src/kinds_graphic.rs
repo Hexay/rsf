@@ -1,5 +1,4 @@
 //! UnityEngine.UI's graphics, mesh effects and masks from their serialized fields.
-//! TODO: sprites and textures (an Image's preferred size is its sprite's): every reference stays null.
 
 use rsf_ugui::*;
 
@@ -8,6 +7,7 @@ use crate::fields::{Fields, set};
 fn image(f: &mut Fields<'_>) -> Image {
     use FillMethod::*;
     let mut image = Image::default();
+    set(&mut image.sprite, f.sprite("m_Sprite"));
     set(&mut image.image_type, f.pick("m_Type", &[ImageType::Simple, ImageType::Sliced, ImageType::Tiled, ImageType::Filled]));
     set(&mut image.preserve_aspect, f.flag("m_PreserveAspect"));
     set(&mut image.fill_center, f.flag("m_FillCenter"));
@@ -21,6 +21,7 @@ fn image(f: &mut Fields<'_>) -> Image {
 
 fn raw_image(f: &mut Fields<'_>) -> RawImage {
     let mut raw = RawImage::default();
+    set(&mut raw.texture, f.texture("m_Texture"));
     if let Some([x, y, width, height]) = f.rect4("m_UVRect") {
         raw.uv_rect = Rect { x, y, width, height };
     }

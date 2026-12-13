@@ -2,6 +2,7 @@
 
 use rsf_unity::mathf;
 
+use crate::style::FlexUnit;
 use crate::tree::{Kind, NodeId, Tree, Vec2};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -19,6 +20,8 @@ impl Default for FlexAspectRatio {
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct FlexText {
+    /// Rust.UI's RustFlexText: the same node over RustText, with its own horizontal measure.
+    pub rust: bool,
     pub is_dirty: bool,
     pub preferred_width: f32,
     pub preferred_height: f32,
@@ -134,7 +137,11 @@ impl Tree {
                     aspect.preferred_height = item.min_height.pixels_or(1.0);
                 }
             }
-            Kind::Text(_) => {
+            Kind::Text(text) => {
+                if text.rust && item.grow > 0 && item.max_width.has_value {
+                    self.rust_text_measure_capped(id);
+                    return;
+                }
                 let value_or_default = item.max_width.get_value_or_default(f32::INFINITY);
                 self.text_measure(id, value_or_default);
             }
@@ -158,12 +165,29 @@ impl Tree {
         }
     }
 
+    /// port: RustFlexText.Facepunch.Flexbox.IFlexNode.MeasureHorizontal — the branch of a growing text with a maximum width.
+    fn rust_text_measure_capped(&mut self, id: NodeId) {
+        let item = self.item(id);
+        let mut preferred_width = if item.max_width.unit == FlexUnit::Pixels { item.max_width.value } else { 0.0 };
+        preferred_width = mathf::max(preferred_width, item.min_width.get_value_or_default(0.0));
+        if let Kind::Text(text) = self.kind_mut(id) {
+            text.preferred_width = preferred_width;
+            text.preferred_height = 0.0;
+        }
+    }
+
     /// Both FlexText measures: only the width handed to `GetPreferredValues` differs.
+    /// port: RustFlexText.Facepunch.Flexbox.IFlexNode.MeasureVertical
     fn text_measure(&mut self, id: NodeId, width: f32) {
         let item = self.item(id);
         let value_or_default = item.max_width.get_value_or_default(f32::INFINITY);
         let value_or_default2 = item.max_height.get_value_or_default(f32::INFINITY);
-        let preferred_values = self.text.preferred_values(id, width, value_or_default2);
+        let mut preferred_values = self.text.preferred_values(id, width, value_or_default2);
+        if matches!(self.flex(id).kind, Kind::Text(text) if text.rust)
+            && let Some(normal_spacing_offset) = self.text.normal_spacing_offset(id)
+        {
+            preferred_values.x += normal_spacing_offset;
+        }
         if let Kind::Text(text) = self.kind_mut(id) {
             text.preferred_width = mathf::max(mathf::min(preferred_values.x, value_or_default), item.min_width.get_value_or_default(0.0));
             text.preferred_height = mathf::max(mathf::min(preferred_values.y, value_or_default2), item.min_height.get_value_or_default(0.0));

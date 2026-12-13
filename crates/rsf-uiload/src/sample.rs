@@ -4,9 +4,6 @@ use std::collections::BTreeSet;
 
 use crate::model::{Port, Prefab};
 
-/// The oracle's watchdog is 5 s a scenario, through reflection.
-const MAX_NODES: usize = 400;
-
 fn has(prefab: &Prefab, classes: &[&str]) -> bool {
     prefab.own_nodes().iter().flat_map(|n| &n.comps).any(|c| classes.contains(&c.class.as_str()))
 }
@@ -19,9 +16,9 @@ fn spread(from: &[usize], n: usize, into: &mut BTreeSet<usize>) {
 }
 
 /// Indices into `prefabs` (sorted by path): half spread over node counts, the rest spread by path over the
-/// prefabs with layout groups, ScrollRects, uGUI controls, Rust.UI controls and Flexbox. `count` 0 = all that fit.
+/// prefabs with layout groups, ScrollRects, uGUI controls, Rust.UI controls and Flexbox. `count` 0 = every prefab with a ported component.
 pub fn pick(prefabs: &[Prefab], count: usize) -> Vec<usize> {
-    let fits: Vec<usize> = (0..prefabs.len()).filter(|&i| prefabs[i].nodes.len() <= MAX_NODES && (prefabs[i].has(Port::Ui) || prefabs[i].has(Port::Flex))).collect();
+    let fits: Vec<usize> = (0..prefabs.len()).filter(|&i| prefabs[i].has(Port::Ui) || prefabs[i].has(Port::Flex)).collect();
     if count == 0 {
         return fits;
     }

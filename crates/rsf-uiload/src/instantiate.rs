@@ -36,13 +36,13 @@ pub fn root_scaler(prefab: &Prefab) -> Option<&PComp> {
 
 /// Builds the tree and activates it; no frame has run.
 pub fn instantiate(prefab: &Prefab, screen: [f32; 2]) -> Instance {
-    let classes = kinds_rust::classes(prefab);
+    let (classes, tables) = (kinds_rust::classes(prefab), crate::assets::tables(prefab));
     let mut ui = Ui::new();
     ui.styles = prefab.styles.iter().map(|s| kinds_rust::style(&mut s.clone())).collect();
     for n in &prefab.nodes {
         let mut components = Vec::new();
         for c in n.slots() {
-            if let Some(mut kind) = kinds_rust::build(&c.class, &mut c.fields.clone(), c.text, &classes) {
+            if let Some(mut kind) = kinds_rust::build(&c.class, &mut c.fields.clone(), c.text, &classes, &tables) {
                 if let Kind::Canvas(canvas) = &mut kind {
                     // TODO: a nested Canvas's own render mode; the root's is the prefab's.
                     canvas.world_space = prefab.world;
@@ -80,6 +80,24 @@ impl flex::TextMeasure for ShimText {
 /// The node's first Flexbox component: the one `IFlexNode` a GameObject answers with.
 pub fn flex_comp(n: &PNode) -> Option<&PComp> {
     n.comps.iter().find(|c| c.port == Port::Flex)
+}
+
+/// The flex tree with the prefab's FlexTransitions awake, in node order; `.1` = each one's node.
+pub fn instantiate_transitions(prefab: &Prefab, cap: Option<u32>) -> (flex::Transitions, Vec<usize>) {
+    let mut ts = flex::Transitions::new(instantiate_flex(prefab, cap));
+    let mut nodes = Vec::new();
+    for (n, c) in prefab.nodes.iter().enumerate().flat_map(|(n, node)| node.comps.iter().filter(|c| c.port == Port::Transition).map(move |c| (n, c))) {
+        ts.list.push(kinds_flex::transition(&mut c.fields.clone()));
+        nodes.push(n);
+        if ts.tree.active_in_hierarchy(n) {
+            let t = ts.list.len() - 1;
+            ts.awake(t);
+            if c.enabled {
+                ts.on_enable(t);
+            }
+        }
+    }
+    (ts, nodes)
 }
 
 /// The Flexbox half, activated; `cap` as `rsf_flexbox::Tree::with_main_axis_pass_cap`.

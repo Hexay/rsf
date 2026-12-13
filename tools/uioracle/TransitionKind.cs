@@ -24,7 +24,7 @@ internal sealed class TransitionKind : IKind
     public JsonArray Run(JsonElement scenario)
     {
         var pre = scenario.GetProperty("pre");
-        var scene = Scene.Build(pre.GetProperty("nodes"), Type);
+        var scene = Scene.Build(pre.GetProperty("nodes"), _flex.Type);
         TweenStatics.Reset(0);
         _transitions.Clear();
         _trace.Clear();
@@ -45,6 +45,7 @@ internal sealed class TransitionKind : IKind
                 array.SetValue(boxed, i);
             }
             type.GetField("Transitions")!.SetValue(c, array);
+            if (t.TryGetProperty("enabled", out var on) && !on.GetBoolean()) c.enabled = false;
             _transitions.Add(c);
         }
         scene.Activate();

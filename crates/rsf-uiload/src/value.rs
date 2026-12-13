@@ -81,3 +81,22 @@ impl Convert<'_> {
         }
     }
 }
+
+fn shape(v: &Value<'_>) -> String {
+    match v {
+        Value::Int(_) => "int".to_string(),
+        Value::Float(_) => "float".to_string(),
+        Value::Bool(_) => "bool".to_string(),
+        Value::Str(_) => "string".to_string(),
+        Value::Bytes(_) => "bytes".to_string(),
+        Value::Pptr(..) => "ref".to_string(),
+        Value::Array(a) => format!("{}[]", a.first().map_or_else(|| "?".to_string(), shape)),
+        Value::Map(m) => format!("{{{}}}", m.keys().map(String::as_str).collect::<Vec<_>>().join(" ")),
+    }
+}
+
+/// A component's serialized fields as `name:shape`, `skip` left out.
+pub fn shapes(v: &Value<'_>, skip: &[&str]) -> Vec<String> {
+    let Value::Map(m) = v else { return Vec::new() };
+    m.iter().filter(|(k, _)| !skip.contains(&k.as_str())).map(|(k, v)| format!("{k}:{}", shape(v))).collect()
+}

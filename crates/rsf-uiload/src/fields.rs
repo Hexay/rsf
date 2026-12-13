@@ -1,10 +1,13 @@
 //! Typed reads over a component's JSON fields. What a port reads is marked; `finish` drops the rest, so the
 //! map left behind is exactly the scenario's `f` and building from it again gives the same component.
 
-use rsf_ugui::CompId;
+use rsf_ugui::{CompId, Sprite, Texture};
 use serde_json::{Map, Value as Json, json};
 
+use crate::assets::Tables;
 use crate::value::float_of;
+
+static NO_TABLES: Tables = Tables { sprites: Vec::new(), textures: Vec::new() };
 
 /// Per node, the class of each `Port::Ui` slot.
 pub type Classes = [Vec<String>];
@@ -12,6 +15,7 @@ pub type Classes = [Vec<String>];
 pub struct Fields<'a> {
     map: &'a mut Map<String, Json>,
     classes: &'a Classes,
+    tables: &'a Tables,
     used: Vec<String>,
 }
 
@@ -27,7 +31,23 @@ fn flag_of(v: &Json) -> Option<bool> {
 
 impl<'a> Fields<'a> {
     pub fn new(map: &'a mut Map<String, Json>, classes: &'a Classes) -> Self {
-        Self { map, classes, used: Vec::new() }
+        Self { map, classes, tables: &NO_TABLES, used: Vec::new() }
+    }
+
+    pub fn with_tables(mut self, tables: &'a Tables) -> Self {
+        self.tables = tables;
+        self
+    }
+
+    /// A sprite by its index in the prefab's table: `Some(None)` = serialized null.
+    pub fn sprite(&mut self, name: &str) -> Option<Option<Sprite>> {
+        let tables = self.tables;
+        self.take(name, |v| Some(usize::try_from(v.as_i64()?).ok().and_then(|i| tables.sprites.get(i).cloned())))
+    }
+
+    pub fn texture(&mut self, name: &str) -> Option<Option<Texture>> {
+        let tables = self.tables;
+        self.take(name, |v| Some(usize::try_from(v.as_i64()?).ok().and_then(|i| tables.textures.get(i).copied())))
     }
 
     fn take<T>(&mut self, name: &str, read: impl FnOnce(&Json) -> Option<T>) -> Option<T> {
@@ -144,11 +164,27 @@ impl<'a> Fields<'a> {
     /// An inline struct, read through its own `Fields`.
     pub fn nested<T>(&mut self, name: &str, read: impl FnOnce(&mut Fields<'_>) -> T) -> Option<T> {
         let map = self.map.get_mut(name)?.as_object_mut()?;
-        let mut sub = Fields { map, classes: self.classes, used: Vec::new() };
+        let mut sub = Fields { map, classes: self.classes, tables: self.tables, used: Vec::new() };
         let out = read(&mut sub);
         sub.finish();
         self.used.push(name.to_string());
         Some(out)
+    }
+
+    /// An AnimationCurve's keys as `[time, value, inSlope, outSlope]`; the JSON is left in that form.
+    pub fn curve(&mut self, name: &str) -> Option<Vec<[f32; 4]>> {
+        let v = self.map.get_mut(name)?;
+        if let Some(keys) = v.get("m_Curve").and_then(Json::as_array) {
+            *v = keys.iter().map(|k| ["time", "value", "inSlope", "outSlope"].iter().map(|f| k[*f].clone()).collect::<Json>()).collect();
+        }
+        let keys = v.as_array()?.iter().map(|k| Some([float_of(&k[0])?, float_of(&k[1])?, float_of(&k[2])?, float_of(&k[3])?])).collect::<Option<Vec<_>>>()?;
+        self.used.push(name.to_string());
+        Some(keys)
+    }
+
+    /// Marks a field the caller read itself.
+    pub fn keep(&mut self, name: &str) {
+        self.used.push(name.to_string());
     }
 
     pub fn finish(self) {

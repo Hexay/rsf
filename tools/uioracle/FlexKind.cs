@@ -27,7 +27,7 @@ internal sealed class FlexKind : IKind
         _isDirty = _node.GetProperty("IsDirty")!;
     }
 
-    Type Type(string name) => _flex.GetType("Facepunch.Flexbox." + name, throwOnError: true)!;
+    internal Type Type(string name) => _flex.GetType("Facepunch.Flexbox." + name) ?? Assembly.Load("Rust.UI").GetType("Rust.UI." + name, throwOnError: true)!;
 
     public JsonArray Run(JsonElement scenario)
     {

@@ -54,6 +54,7 @@ internal sealed class PrefabKind : IKind
                 Scene.SetFields(asset, e, s);
                 styles.Add(asset);
             }
+            MeshKind.Assets(s, pre);
         });
         RustUi.Value.GetType("Rust.UI.RustControl")!.GetField("IsDragging", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, false);
         World.ScreenSize = Scene.Vec(pre.GetProperty("screen"));

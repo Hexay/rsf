@@ -1,8 +1,9 @@
 //! Slider: the value and the fill and handle anchors it drives. Pointer input: drag_controls.rs; moves:
-//! navigation.rs. A Filled fill image is not ported.
+//! navigation.rs.
 
 use rsf_unity::mathf;
 
+use crate::image::ImageType;
 use crate::selectable::Selectable;
 use crate::tree::{CompId, Kind, NodeId, Ui, ValueChanged};
 use crate::utility::{inverse_lerp, lerp, round, set_struct};
@@ -43,6 +44,8 @@ pub struct Slider {
     /// `m_Value`: what [`Slider::value`] rounds when `whole_numbers`.
     pub raw_value: f32,
     pub(crate) fill_container_rect: Option<NodeId>,
+    /// `m_FillImage`: the fill rect's Image, whatever its type is when the visuals update.
+    pub(crate) fill_image: Option<CompId>,
     pub(crate) handle_container_rect: Option<NodeId>,
     /// `m_Offset`: where on the handle a press took hold.
     pub offset: [f32; 2],
@@ -60,6 +63,7 @@ impl Default for Slider {
             whole_numbers: false,
             raw_value: 0.0,
             fill_container_rect: None,
+            fill_image: None,
             handle_container_rect: None,
             offset: [0.0; 2],
         }
@@ -127,6 +131,7 @@ impl Ui {
     fn slider_update_cached_references(&mut self, c: CompId) {
         let Slider { fill_rect, handle_rect, .. } = *self.slider(c);
         if let Some(fill_transform) = fill_rect.filter(|&rect| rect != c.node) {
+            self.slider_mut(c).fill_image = self.components_where(fill_transform, |k| matches!(k, Kind::Graphic(g) if g.image().is_some())).first().copied();
             // A rect without a parent leaves the last container in place.
             if let Some(parent) = self.nodes[fill_transform].parent {
                 self.slider_mut(c).fill_container_rect = Some(parent);
@@ -134,6 +139,7 @@ impl Ui {
         } else {
             self.slider_mut(c).fill_rect = None;
             self.slider_mut(c).fill_container_rect = None;
+            self.slider_mut(c).fill_image = None;
         }
         if let Some(handle_transform) = handle_rect.filter(|&rect| rect != c.node) {
             if let Some(parent) = self.nodes[handle_transform].parent {
@@ -164,7 +170,11 @@ impl Ui {
         if let (Some(_), Some(fill_rect)) = (self.slider(c).fill_container_rect, self.slider(c).fill_rect) {
             let mut zero = [0.0f32; 2];
             let mut one = [1.0f32; 2];
-            if reverse_value {
+            let filled = self.slider(c).fill_image.filter(|&i| matches!(&self.comp(i).kind, Kind::Graphic(g) if g.image().is_some_and(|image| image.image_type == ImageType::Filled)));
+            if let Some(fill_image) = filled {
+                let normalized_value = self.slider(c).normalized_value();
+                self.image_set_fill_amount(fill_image, normalized_value);
+            } else if reverse_value {
                 zero[axis] = 1.0 - self.slider(c).normalized_value();
             } else {
                 one[axis] = self.slider(c).normalized_value();

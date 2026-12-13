@@ -34,10 +34,12 @@ internal static class Runner
             });
             try
             {
-                if (!work.Wait(TimeSpan.FromSeconds(5)))
+                // A prefab of the install runs to thousands of nodes: the allowance grows with the scene.
+                double allowed = 5 + (scenario["pre"]?["nodes"] is JsonArray sized ? sized.Count / 25.0 : 0);
+                if (!work.Wait(TimeSpan.FromSeconds(allowed)))
                 {
                     // A spinning worker shares the DLL's statics with every later scenario: the rest runs in a fresh process.
-                    Console.Error.WriteLine($"{scenario["src"]}: HUNG, no result in 5 s (dropped); {scenarios} scenarios, {nodes} node rects, {threw} threw before it");
+                    Console.Error.WriteLine($"{scenario["src"]}: HUNG, no result in {allowed:0} s (dropped); {scenarios} scenarios, {nodes} node rects, {threw} threw before it");
                     o.Dispose();
                     string[] again = [.. Environment.GetCommandLineArgs().TakeWhile(a => a != "--from"), "--from", (index + 1).ToString()];
                     using var rest = System.Diagnostics.Process.Start(Environment.ProcessPath!, again);

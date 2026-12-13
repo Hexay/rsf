@@ -117,11 +117,23 @@ internal static class FlexGen
         return new JsonObject { ["p"] = parent, ["t"] = "FlexAspectRatio", ["f"] = f };
     }
 
-    static JsonObject Text(Rng r, int parent) => new()
+    /// A FlexText, or Rust.UI's RustFlexText: the same style under prefixed limit names.
+    static JsonObject Text(Rng r, int parent)
     {
-        ["p"] = parent, ["t"] = "FlexText", ["f"] = Item(r, 1, 1),
-        ["text"] = new JsonObject { ["w"] = Floats.Encode(r.Chance(0.1) ? 0 : Px(r, 800)), ["h"] = Floats.Encode(r.Pick(12f, 14f, 16f, 24f, 17.5f, Px(r, 40))) },
-    };
+        var f = Item(r, 1, 1);
+        var text = new JsonObject { ["w"] = Floats.Encode(r.Chance(0.1) ? 0 : Px(r, 800)), ["h"] = Floats.Encode(r.Pick(12f, 14f, 16f, 24f, 17.5f, Px(r, 40))) };
+        bool rust = r.Chance(0.45);
+        if (rust)
+        {
+            foreach (string limit in new[] { "MinWidth", "MaxWidth", "MinHeight", "MaxHeight" })
+            {
+                if (f[limit] is not { } value) continue;
+                f.Remove(limit);
+                f["Flex" + limit] = value;
+            }
+        }
+        return new JsonObject { ["p"] = parent, ["t"] = rust ? "RustFlexText" : "FlexText", ["f"] = f, ["text"] = text };
+    }
 
     /// The IFlexNode style every component kind carries under the same names.
     static JsonObject Item(Rng r, int grow, int shrink)

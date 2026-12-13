@@ -1,0 +1,10 @@
+# RustFlexText's measure (rsf-flexbox leaf.rs), judged by the flex vectors.
+rsf-flexbox	crates/rsf-flexbox/src/leaf.rs	if text.rust && item.grow > 0 && item.max_width.has_value {	if item.grow > 0 && item.max_width.has_value {
+rsf-flexbox	crates/rsf-flexbox/src/leaf.rs	if text.rust && item.grow > 0 && item.max_width.has_value {	if text.rust && item.grow >= 0 && item.max_width.has_value {
+rsf-flexbox	crates/rsf-flexbox/src/leaf.rs	if text.rust && item.grow > 0 && item.max_width.has_value {	if text.rust && item.grow > 0 {
+rsf-flexbox	crates/rsf-flexbox/src/leaf.rs	if item.max_width.unit == FlexUnit::Pixels { item.max_width.value } else { 0.0 };	if item.max_width.unit != FlexUnit::Pixels { item.max_width.value } else { 0.0 };
+rsf-flexbox	crates/rsf-flexbox/src/leaf.rs	preferred_width = mathf::max(preferred_width, item.min_width.get_value_or_default(0.0));	preferred_width = mathf::min(preferred_width, item.min_width.get_value_or_default(0.0));
+# not observed (3,000-scenario soak): the vertical measure writes the height again before a parent reads it:
+# rsf-flexbox	crates/rsf-flexbox/src/leaf.rs	text.preferred_width = preferred_width;\n            text.preferred_height = 0.0;	text.preferred_width = preferred_width;
+# not observed: the stand-in text has no font asset (m_currentFontAsset stays null), so the spacing offset is never added:
+# rsf-flexbox	crates/rsf-flexbox/src/leaf.rs	preferred_values.x += normal_spacing_offset;	preferred_values.x -= normal_spacing_offset;

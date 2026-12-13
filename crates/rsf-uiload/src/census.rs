@@ -48,6 +48,9 @@ impl Census {
         for (what, n) in &prefab.stats.refs {
             *self.stats.refs.entry(what.clone()).or_default() += n;
         }
+        for (script, shape) in &prefab.stats.shapes {
+            self.stats.shapes.entry(script.clone()).or_insert_with(|| shape.clone());
+        }
         self.stats.plain_transforms += prefab.stats.plain_transforms;
         self.stats.rotated += prefab.stats.rotated;
     }
@@ -56,6 +59,18 @@ impl Census {
     fn sum(&self, of: impl Fn(&str) -> bool) -> (usize, usize) {
         let rows = self.rows.iter().filter(|((dll, _), _)| of(dll));
         rows.fold((0, 0), |(all, ported), (_, row)| (all + row.instances, ported + if row.ported { row.instances } else { 0 }))
+    }
+
+    /// The unported classes of one DLL, most instances first: `class, instances, prefabs, fields` per line.
+    pub fn scripts(&self, dll: &str, top: usize) -> String {
+        let mut rows: Vec<_> = self.rows.iter().filter(|((d, _), row)| d == dll && !row.ported).collect();
+        rows.sort_by(|a, b| b.1.instances.cmp(&a.1.instances).then(a.0.cmp(b.0)));
+        let mut o = String::new();
+        for ((_, script), row) in rows.into_iter().take(top) {
+            let fields = self.stats.shapes.get(script).map_or_else(String::new, |f| f.join(", "));
+            let _ = writeln!(o, "{script}\t{}\t{}\t{fields}", row.instances, row.prefabs);
+        }
+        o
     }
 
     /// The `## Prefab census` section of docs/client/UI-PORT.md; `how` says where the prefabs came from.

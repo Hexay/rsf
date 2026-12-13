@@ -14,6 +14,9 @@ pub enum Port {
     Scaler,
     /// The node's component in `rsf_flexbox::Tree`.
     Flex,
+    /// FlexTransition: beside the flex tree (`rsf_flexbox::Transitions::list`). Its definitions on a FlexElement
+    /// or a flex text run; the ones on an Image, CanvasGroup, Transform or FlexGraphicTransform hold no object.
+    Transition,
     /// CanvasRenderer: the graphic kinds hold its state.
     Implicit,
     /// Kept by name only.
@@ -76,6 +79,8 @@ pub struct Stats {
     /// Nodes on a plain Transform, and nodes with a rotation: neither is modelled.
     pub plain_transforms: usize,
     pub rotated: usize,
+    /// An unported script's serialized fields as `name:shape`, from its first instance (`uicensus --scripts`).
+    pub shapes: BTreeMap<String, Vec<String>>,
 }
 
 #[derive(Clone, Debug)]
@@ -88,6 +93,10 @@ pub struct Prefab {
     pub world: bool,
     /// Rust.UI StyleAssets the components name by index.
     pub styles: Vec<Json>,
+    /// The metric tables its graphics name by index (`assets`), in scenario form, and where each entry lives.
+    pub sprites: Vec<Json>,
+    pub textures: Vec<Json>,
+    pub handles: crate::assets::Handles,
     pub stats: Stats,
 }
 

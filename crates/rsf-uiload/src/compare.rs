@@ -58,12 +58,27 @@ fn first_difference(want: &Json, got: &[Vec<String>], fields: &[&str], prefab: &
 
 /// The records compared, or how the replay differs from the vector's `post`.
 pub fn check(prefab: &Prefab, vector: &Json) -> Result<usize, String> {
-    let flex = vector["fn"] == "FlexElementBase.PerformLayout";
-    let fresh = if flex { scenario::flex(prefab) } else { scenario::layout(prefab) };
+    let transition = vector["fn"] == "FlexTransition.SwitchState";
+    let flex = transition || vector["fn"] == "FlexElementBase.PerformLayout";
+    let fresh = if transition {
+        scenario::transition(prefab)
+    } else if flex {
+        scenario::flex(prefab)
+    } else {
+        scenario::layout(prefab)
+    };
     if fresh["pre"] != vector["pre"] {
         return Err("the vector is stale: the loader exports another scenario now (sh tools/uioracle/prefab.sh)".to_string());
     }
-    let ran = catch_unwind(AssertUnwindSafe(|| if flex { (replay::flex(prefab, &SCREENS), 0) } else { replay::layout(prefab, &SCREENS) }));
+    let ran = catch_unwind(AssertUnwindSafe(|| {
+        if transition {
+            (replay::transition(prefab, SCREENS[0]), 0)
+        } else if flex {
+            (replay::flex(prefab, &SCREENS), 0)
+        } else {
+            replay::layout(prefab, &SCREENS)
+        }
+    }));
     let (got, logged) = ran.map_err(|panic| {
         let text = panic.downcast_ref::<String>().map(String::as_str).or_else(|| panic.downcast_ref::<&str>().copied());
         format!("ours panicked: {}", text.unwrap_or("?"))

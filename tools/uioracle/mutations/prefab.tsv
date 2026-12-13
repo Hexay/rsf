@@ -40,3 +40,23 @@ rsf-uiload	crates/rsf-uiload/src/instantiate.rs	ui.nodes[at].active_self = n.act
 rsf-uiload	crates/rsf-uiload/src/replay.rs	for resize in [true, false] {	for resize in [true] {
 # not observed: no node record reads the root's scale:
 # rsf-uiload	crates/rsf-uiload/src/replay.rs	instance.ui.nodes[0].rt.local_scale = [scale; 2];	instance.ui.nodes[0].rt.local_scale = [1.0; 2];
+# sprites and textures (assets.rs tables), FlexTransition, RustFlexText
+rsf-uiload	crates/rsf-uiload/src/kinds_graphic.rs	set(&mut image.sprite, f.sprite("m_Sprite"));	set(&mut image.sprite, f.sprite("m_Sprite").map(|_| None));
+rsf-uiload	crates/rsf-uiload/src/fields.rs	tables.sprites.get(i).cloned()	tables.sprites.get(i + 1).cloned()
+rsf-uiload	crates/rsf-uiload/src/assets.rs	pixels_per_unit: float_of(&s["ppu"]).unwrap_or(0.0),	pixels_per_unit: float_of(&s["ppu"]).unwrap_or(0.0) + 1.0,
+rsf-uiload	crates/rsf-uiload/src/assets.rs	border: vec(&s["border"]),	border: vec(&s["padding"]),
+rsf-uiload	crates/rsf-uiload/src/assets.rs	rect: Rect { x: r[0], y: r[1], width: r[2], height: r[3] },	rect: Rect { x: r[0], y: r[1], width: r[3], height: r[2] },
+rsf-uiload	crates/rsf-uiload/src/kinds_graphic.rs	set(&mut raw.texture, f.texture("m_Texture"));	set(&mut raw.texture, f.texture("m_Texture").map(|_| None));
+rsf-uiload	crates/rsf-uiload/src/kinds_flex.rs	set(&mut d.to_float, f.float("ToFloat"));	set(&mut d.to_float, f.float("ToFloat").map(|v| v + 1.0));
+rsf-uiload	crates/rsf-uiload/src/kinds_flex.rs	set(&mut d.from_float, f.float("FromFloat"));	set(&mut d.from_float, f.float("FromFloat").map(|v| v + 1.0));
+rsf-uiload	crates/rsf-uiload/src/kinds_flex.rs	set(&mut d.duration, f.float("Duration"));	set(&mut d.duration, f.float("Duration").map(|v| v * 2.0));
+rsf-uiload	crates/rsf-uiload/src/kinds_flex.rs	set(&mut d.object, f.rect("Object"));	set(&mut d.object, f.rect("Object").map(|_| None));
+rsf-uiload	crates/rsf-uiload/src/kinds_flex.rs	set(&mut d.property, f.int("Property"));	set(&mut d.property, f.int("Property").map(|v| v ^ 1));
+rsf-uiload	crates/rsf-uiload/src/kinds_flex.rs	set(&mut d.ease, f.int("Ease"));	set(&mut d.ease, f.int("Ease").map(|v| v + 1));
+rsf-uiload	crates/rsf-uiload/src/kinds_flex.rs	set(&mut d.to_color, f.color("ToColor"));	set(&mut d.to_color, f.color("FromColor"));
+rsf-uiload	crates/rsf-uiload/src/kinds_flex.rs	set(&mut transition.play_on_awake, f.flag("_playOnAwake"));	set(&mut transition.play_on_awake, f.flag("_playOnAwake").map(|v| !v));
+rsf-uiload	crates/rsf-uiload/src/instantiate.rs	            if c.enabled {\n                ts.on_enable(t);	            if !c.enabled {\n                ts.on_enable(t);
+rsf-uiload	crates/rsf-uiload/src/instantiate.rs	if ts.tree.active_in_hierarchy(n) {	if true {
+rsf-uiload	crates/rsf-uiload/src/kinds_flex.rs	FlexText { rust: true, ..FlexText::default() }	FlexText { rust: false, ..FlexText::default() }
+rsf-uiload	crates/rsf-uiload/src/kinds_flex.rs	["FlexMinWidth", "FlexMaxWidth", "FlexMinHeight", "FlexMaxHeight"]	["FlexMaxWidth", "FlexMinWidth", "FlexMinHeight", "FlexMaxHeight"]
+rsf-uiload	crates/rsf-uiload/src/replay.rs	crate::scenario::TRANSITION_TOGGLE_AT => ts.toggle_state(t),	crate::scenario::TRANSITION_TOGGLE_AT => ts.switch_state_animated(t, true),

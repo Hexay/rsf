@@ -93,6 +93,9 @@ internal sealed class ControlKind : IKind
             case Toggle x:
                 s.Append(x.isOn ? '1' : '0');
                 break;
+            case Image x:
+                s.Append(Floats.Hex(x.fillAmount)).Append((int)x.type);
+                break;
             case ToggleGroup x:
                 s.Append(x.AnyTogglesOn() ? '1' : '0').Append(((System.Collections.ICollection)Scene.Field(typeof(ToggleGroup), "m_Toggles")!.GetValue(x)!).Count);
                 break;

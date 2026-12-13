@@ -59,10 +59,10 @@ fn item_field(item: &mut ItemStyle, name: &str, v: &Value) -> bool {
         "Grow" => item.grow = int(v),
         "Shrink" => item.shrink = int(v),
         "AlignSelf" => item.align_self = FlexAlignSelf { has_value: v["HasValue"].as_bool().unwrap(), value: align(&v["Value"]) },
-        "MinWidth" => item.min_width = length(v),
-        "MaxWidth" => item.max_width = length(v),
-        "MinHeight" => item.min_height = length(v),
-        "MaxHeight" => item.max_height = length(v),
+        "MinWidth" | "FlexMinWidth" => item.min_width = length(v),
+        "MaxWidth" | "FlexMaxWidth" => item.max_width = length(v),
+        "MinHeight" | "FlexMinHeight" => item.min_height = length(v),
+        "MaxHeight" | "FlexMaxHeight" => item.max_height = length(v),
         _ => return false,
     }
     true
@@ -132,6 +132,7 @@ fn build(scenario: &Value, cap: Option<u32>) -> Tree {
                 "FlexColumnsElement" => (0, Kind::Columns(ElementBase::default(), FlexColumnsElement::default())),
                 "FlexAspectRatio" => (1, Kind::AspectRatio(FlexAspectRatio::default())),
                 "FlexText" => (1, Kind::Text(FlexText::default())),
+                "RustFlexText" => (1, Kind::Text(FlexText { rust: true, ..FlexText::default() })),
                 other => panic!("component {other}"),
             };
             let mut flex = FlexNode { item: ItemStyle::new(grow), kind, enabled: n.get("enabled").is_none_or(|e| e.as_bool().unwrap()) };

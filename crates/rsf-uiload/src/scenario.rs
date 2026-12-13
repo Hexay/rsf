@@ -5,7 +5,7 @@
 use serde_json::{Map, Value as Json, json};
 
 use crate::instantiate::{flex_comp, root_scaler};
-use crate::model::{PComp, PNode, Prefab};
+use crate::model::{PComp, PNode, Port, Prefab};
 use crate::value::float_json;
 
 /// The screens a scenario lays the prefab out at: `pre`, then one step each.
@@ -70,9 +70,50 @@ pub fn layout(prefab: &Prefab) -> Json {
     json!({
         "fn": "Prefab.Layout",
         "src": format!("prefab:{}", prefab.path),
-        "pre": { "screen": pair(SCREENS[0]), "styles": prefab.styles, "nodes": nodes },
+        "pre": { "screen": pair(SCREENS[0]), "styles": prefab.styles, "textures": prefab.textures, "sprites": prefab.sprites, "nodes": nodes },
         "steps": steps("screen"),
     })
+}
+
+/// Frame times of the transition scenario: every transition switched on before the first, toggled before the sixth.
+pub const TRANSITION_FRAMES: [f32; 8] = [0.015_625, 0.0625, 0.125, 0.25, 1.0, 0.015_625, 0.125, 1.0];
+pub const TRANSITION_TOGGLE_AT: usize = 5;
+
+/// The Flexbox half at the first screen with its FlexTransitions, as uioracle's `transition` kind runs them.
+pub fn transition(prefab: &Prefab) -> Json {
+    let mut scenario = flex(prefab);
+    let of_node = |n: usize, node: &PNode| -> Vec<Json> {
+        let transitions = node.comps.iter().filter(|c| c.port == Port::Transition);
+        transitions
+            .map(|c| {
+                let defs: Vec<Json> = c.fields.get("Transitions").and_then(Json::as_array).into_iter().flatten().filter_map(Json::as_object).map(|d| {
+                    let mut f = d.clone();
+                    let object = f.remove("Object").unwrap_or_else(|| json!(-1));
+                    json!({ "o": object, "f": f })
+                }).collect();
+                json!({ "n": n, "play": c.fields.get("_playOnAwake") == Some(&json!(true)), "enabled": c.enabled, "defs": defs })
+            })
+            .collect()
+    };
+    let transitions: Vec<Json> = prefab.nodes.iter().enumerate().flat_map(|(n, node)| of_node(n, node)).collect();
+    let steps: Vec<Json> = TRANSITION_FRAMES.iter().enumerate().map(|(i, dt)| {
+        let op = match i {
+            0 => Some(json!(["SwitchState", true])),
+            TRANSITION_TOGGLE_AT => Some(json!(["ToggleState"])),
+            _ => None,
+        };
+        let ops: Vec<Json> = op.iter().flat_map(|op| (0..transitions.len()).map(move |t| {
+            let mut call = vec![json!(t)];
+            call.extend(op.as_array().into_iter().flatten().cloned());
+            Json::Array(call)
+        })).collect();
+        json!({ "dt": float_json(*dt), "ops": ops })
+    }).collect();
+    scenario["fn"] = json!("FlexTransition.SwitchState");
+    scenario["src"] = json!(format!("prefab-transition:{}", prefab.path));
+    scenario["pre"]["transitions"] = Json::Array(transitions);
+    scenario["steps"] = Json::Array(steps);
+    scenario
 }
 
 /// Node 0 at the first screen's size; a step resizes it.
