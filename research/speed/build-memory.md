@@ -106,3 +106,11 @@ tools/rustc-wrap.sh): at most 2 rsf_server rustcs of any kind. Worst, every peak
 2 × 13.5 + 8.5 + 5.7 + 6.5 ≈ 48 (High 46, Max 50); typical (thin cold + lto=off edit) ≈ 41.
 Not done: one `thin` slot (thin cold ≈ lto=off cold, so it doesn't change the sum, and the 12-04 event had no thin
 rustc); remote-first thin builds (remote is ~1.7× slower, and the cap above already fits).
+
+## Admission (2026-12-13)
+
+tools/mem-admit.py's reserves (docs/net/LOCKS.md § Memory admission), GiB: heavy 13.5 (§ Budget, the largest since
+debug=false; 17.1 was seen before it); gate 8.5 at -j 7 and 1.9 per replay up to 3 (§ Budget); vanilla 4.0 per server,
+above the one measured peak, 2.8 (out/capture/cap-trial.mem, size-2000 world, under pressure, so possibly low).
+Re-measure a larger world before running one beside two heavies. Margin 4 for build/thin slots: two vector test runs
+held 1.5 together (out/gate/testmem-20261213.tsv, 50 samples).
