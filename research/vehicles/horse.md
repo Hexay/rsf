@@ -3,7 +3,7 @@
 Index: research/vehicles-handover.md. Horse items, breeds and FSM gaps: research/vehicles/early-passes.md, VEHICLES-FAMILIES.md § Horses.
 
 - `crates/rsf-vehicle/src/legs/`: RidableHorse's `serverLegsAnimator` (FIMSpace LegsAnimator + FimpIK_Limb), unwired.
-  Config from data/legs/ridablehorse.json (truth `legs.json`). `task port:queue -- FIMSpace.FProceduralAnimation.LegsAnimator.{Start,OnEnable,Update,LateUpdate}`
+  Config from crates/rsf-vehicle/data/ridablehorse.json (truth `legs.json`). `task port:queue -- FIMSpace.FProceduralAnimation.LegsAnimator.{Start,OnEnable,Update,LateUpdate}`
   is empty (census misses the virtual FimpIK_Limb Update/Init/PreCalibrate; ported by hand).
 - Horse path: 2 legs, StraightDown Linecast from hips height, Detach on miss, `UseGluing` off (Gluing_Update returns at
   its blend check), `DisableCustomModules` on (LAM_RotationStability never runs), Mecanim null, spine_3 hub `Detailed`.

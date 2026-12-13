@@ -1,7 +1,7 @@
 //! FIMSpace `LegsAnimator` (+ `FIMSpace.FTools` IK) as RidableHorse's `serverLegsAnimator` runs it
 //! (RidableHorse.cs:259, on `Horse_RootBone`): leg IK, hips height/stability and the bone writes
 //! the ragdoll seed, the horse colliders and the spine_3 mount points read. Breadth pass, unwired.
-//! Configuration: data/legs/ridablehorse.json (truth `LegsDump.cs`, docs/truth/TRUTH-EXTRACTOR.md).
+//! Configuration: crates/rsf-vehicle/data/ridablehorse.json (truth `LegsDump.cs`, docs/truth/TRUTH-EXTRACTOR.md).
 //!
 //! The bone tree is [`skeleton::Skeleton`] (rsf-unity's Transform math); ground rays, the body
 //! velocity and the Unity built-ins rsf-unity lacks are [`LegsEnv`] leaves.

@@ -1,5 +1,5 @@
 //! The horse's `LegsAnimator` serialized configuration and bone tree, read from the truth dump
-//! (`LegsDump.cs` → data/legs/ridablehorse.json): field names are vanilla's, Transforms are paths.
+//! (`LegsDump.cs` → crates/rsf-vehicle/data/ridablehorse.json): field names are vanilla's, Transforms are paths.
 //! Parsing is in `config_parse`.
 
 use serde_json::Value;
@@ -9,8 +9,8 @@ use super::muscle::MuscleSettings;
 use super::skeleton::{Bone, Skeleton};
 use super::{Quat, TriggerInteraction, Vec3};
 
-/// data/legs/ridablehorse.json
-pub const HORSE_JSON: &str = include_str!("../../../../data/legs/ridablehorse.json");
+/// Gotcha: kept inside the package; cargo's dep-info stores an outside path absolute, so any other checkout rebuilds.
+pub const HORSE_JSON: &str = include_str!("../../data/ridablehorse.json");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Calibrate {
