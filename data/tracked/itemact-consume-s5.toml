@@ -1,0 +1,16 @@
+entry = "itemact-consume-s5"
+kind = "quarantine"
+status = "open"
+owner = "exactness"
+cause = "base 7b50ed15f fails it too (no branch touches its toml)"
+opened = "2026-12-13"
+
+[[seen]]
+when = "2026-12-13"
+kind = "quarantine"
+metric = "payload≠"
+before = 71
+after = 72
+commit = "3ebacb204"
+wave = "20261213-075823-binds-itemdef-1"
+branches = ["binds-itemdef-1"]
