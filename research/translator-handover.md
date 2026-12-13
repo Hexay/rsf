@@ -3,7 +3,7 @@
 Slot /srv/agents/work/rf-slot-translator; branches emit-<topic>-<n>. Brief: out/coord/v2-line-brief.md.
 
 ## Build window 2026-12-13..16 (out/coord/porting-workflow-v3.md): the board
-Ship order: vec-evidence-1 (this branch), board-1 (slot rf-slot-translator-board; docs/net/BOARD.md there), emit-skips-1.
+Ship order: vec-evidence-2 (this branch; -1 hit a merge conflict at the gate), board-1 (slot rf-slot-translator-board; docs/net/BOARD.md there), emit-skips-1.
 
 - **emit-payload-3** (1d794ab70), parked: emit-payload-1 without the MapNote label (exactness line's: vanilla's label is "" only
   on a reused pooled note). Not replayed. `out/translator/ab6/run.sh nolabel 1d794ab70 2` replays the 6 entries that
@@ -102,7 +102,7 @@ Ship order: vec-evidence-1 (this branch), board-1 (slot rf-slot-translator-board
 
 ## Next
 - Per ship: `VECTOR_CHECK_EMIT=1 tools/vector-check.sh <out>` on a clean HEAD, then
-  `cargo run -q --release -p porttags -- progress --rev HEAD` (verified line). Baseline 553 at 1ca2a0f19 (new rules).
+  `cargo run -q --release -p porttags -- progress --rev HEAD` (verified line). Baseline 553 at 1ca2a0f19 (new rules), and at 2d919f814 (with master 298709daf).
 - Retry the CargoPlane.Initialize stepdiff after oracle-batch-2 lands (TerrainMeta Burst cctor stubbed).
 - Hand-fail groups (out/translator/swap/hand-fails-master.tsv): 43 missing/unmodelled fields (capture/binds),
   23 call-trace diffs, 14 time-ulps (exactness line's save-time item, not ours).

@@ -962,6 +962,19 @@ wait
 (cd "$m" && flock out/.heavy.lock sleep 3) & (cd "$m" && flock out/.heavyb.lock sleep 3) & sleep 0.5
 check "rustc-wrap check: both heavy slots held: it waits (124)" 124 timeout 1.5 bash -c "$(declare -f ck); m=$m; ck true"
 wait
+# the bin target (src/main.rs) needs no heavy slot; the library never passes for it
+(cd "$m" && flock out/.heavy.lock sleep 14) & (cd "$m" && flock out/.heavyb.lock sleep 14) & sleep 0.5
+bt() { (cd "$m" && RSF_RUSTC_SLOT=held LOCK_REPORT_S=3600 timeout 1.5 tools/rustc-wrap.sh true --crate-name rsf_server --edition=2024 "$@"); }
+p=crates/rsf-server/src
+check "rustc-wrap bin: runs with both heavy slots held" 0 bt $p/main.rs --crate-type bin --emit=dep-info,link
+check "rustc-wrap bin: with RSF_LTO=thin it waits (124)" 124 env RSF_LTO=thin bash -c "$(declare -f bt); m=$m; bt $p/main.rs --crate-type bin --emit=dep-info,link"
+check "rustc-wrap bin: ... its --test harness" 0 bt $p/main.rs --emit=dep-info,link --test
+check "rustc-wrap bin: ... its check" 0 bt $p/main.rs --crate-type bin --emit=dep-info,metadata
+check "rustc-wrap bin: the library waits (124)" 124 bt $p/lib.rs --crate-type lib --emit=dep-info,metadata,link
+check "rustc-wrap bin: the library's --test harness waits (124)" 124 bt $p/lib.rs --emit=dep-info,link --test
+check "rustc-wrap bin: crate type lib waits whatever its root file (124)" 124 bt $p/main.rs --crate-type lib --emit=dep-info,link
+check "rustc-wrap bin: a library naming main.rs in a flag waits (124)" 124 bt $p/lib.rs --crate-type lib --cfg /src/main.rs --crate-type bin
+wait
 
 # remote routing: a cargo command goes to buildbox (stub remote-build.sh) unless it brings its own --message-format
 printf '#!/usr/bin/env bash\n[ "$1" = --probe ] && exit 0\necho REMOTE\n' >"$m/tools/remote-build.sh"
