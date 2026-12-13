@@ -66,7 +66,7 @@ check_assets() {
 # UI crates: rsf-flexbox + rsf-ugui*. A vector suite prints `<name> vectors: N scenarios, ... D differ`.
 check_ui() {
   local pkgs= d
-  for d in crates/rsf-flexbox crates/rsf-ugui*; do [ -f "$d/Cargo.toml" ] && pkgs="$pkgs -p ${d##*/}"; done
+  for d in crates/rsf-flexbox crates/rsf-ugui* crates/rsf-uiload; do [ -f "$d/Cargo.toml" ] && pkgs="$pkgs -p ${d##*/}"; done
   say "UI tests:$pkgs"
   cargo test --config "$LLD" --profile iter -j 4 $pkgs -- --nocapture > "$OUT/ui.log" 2>&1
   put_tests ui "$OUT/ui.log" $?

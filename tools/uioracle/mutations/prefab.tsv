@@ -1,0 +1,42 @@
+# The loader's field wiring, judged by the prefab vectors (out/uiload/, install data: RSF_UI_PREFAB_VECTORS=<file>; the sample or `prefab.sh 0 all`).
+# Each mutation changes the value a component gets, not the exported scenario (a changed export only trips the stale check).
+rsf-uiload	crates/rsf-uiload/src/kinds.rs	set(&mut hv.spacing, f.float("m_Spacing"));	set(&mut hv.spacing, f.float("m_Spacing").map(|v| v + 1.0));
+rsf-uiload	crates/rsf-uiload/src/kinds.rs	set(&mut hv.child_control_height, f.flag("m_ChildControlHeight"));	set(&mut hv.child_control_height, f.flag("m_ChildControlHeight").map(|v| !v));
+rsf-uiload	crates/rsf-uiload/src/kinds.rs	set(&mut group.padding, f.offset("m_Padding").map(rect_offset));	set(&mut group.padding, f.offset("m_Padding").map(|v| rect_offset([v[1], v[0], v[2], v[3]])));
+# not observed: no layout group of the install's prefabs has slack on an axis with alignment 0 or 8:
+# rsf-uiload	crates/rsf-uiload/src/kinds.rs	set(&mut group.child_alignment, f.pick("m_ChildAlignment", &[0, 1, 2, 3, 4, 5, 6, 7, 8]));	set(&mut group.child_alignment, f.pick("m_ChildAlignment", &[8, 1, 2, 3, 4, 5, 6, 7, 0]));
+rsf-uiload	crates/rsf-uiload/src/kinds.rs	set(&mut grid.cell_size, f.xy("m_CellSize"));	set(&mut grid.cell_size, f.xy("m_CellSize").map(|v| [v[1], v[0]]));
+# not observed: the constrained grids of the install's prefabs hold too few children to wrap differently:
+# rsf-uiload	crates/rsf-uiload/src/kinds.rs	set(&mut grid.constraint_count, f.int("m_ConstraintCount"));	set(&mut grid.constraint_count, f.int("m_ConstraintCount").map(|v| v + 1));
+rsf-uiload	crates/rsf-uiload/src/kinds.rs	set(&mut e.preferred_height, f.float("m_PreferredHeight"));	set(&mut e.preferred_height, f.float("m_PreferredHeight").map(|v| v + 1.0));
+rsf-uiload	crates/rsf-uiload/src/kinds.rs	set(&mut e.ignore_layout, f.flag("m_IgnoreLayout"));	set(&mut e.ignore_layout, f.flag("m_IgnoreLayout").map(|v| !v));
+rsf-uiload	crates/rsf-uiload/src/kinds.rs	set(&mut fitter.vertical_fit, f.pick("m_VerticalFit", &fit));	set(&mut fitter.vertical_fit, f.pick("m_HorizontalFit", &fit));
+rsf-uiload	crates/rsf-uiload/src/kinds.rs	set(&mut a.aspect_ratio, f.float("m_AspectRatio"));	set(&mut a.aspect_ratio, f.float("m_AspectRatio").map(|v| v + 0.5));
+rsf-uiload	crates/rsf-uiload/src/kinds.rs	set(&mut s.content, f.rect("m_Content"));	set(&mut s.content, f.rect("m_Content").map(|_| None));
+rsf-uiload	crates/rsf-uiload/src/kinds.rs	set(&mut s.scrollbars[1], f.comp("m_VerticalScrollbar", &["Scrollbar"]));	set(&mut s.scrollbars[1], f.comp("m_VerticalScrollbar", &["Scrollbar"]).map(|_| None));
+rsf-uiload	crates/rsf-uiload/src/kinds.rs	set(&mut s.handle_rect, f.rect("m_HandleRect"));\n    set(&mut s.direction, f.pick("m_Direction", &DIRECTIONS));\n    set(&mut s.raw_value	set(&mut s.handle_rect, f.rect("m_HandleRect").map(|_| None));\n    set(&mut s.direction, f.pick("m_Direction", &DIRECTIONS));\n    set(&mut s.raw_value
+rsf-uiload	crates/rsf-uiload/src/kinds.rs	set(&mut s.reference_resolution, f.xy("m_ReferenceResolution"));	set(&mut s.reference_resolution, f.xy("m_ReferenceResolution").map(|v| [v[0] + 100.0, v[1]]));
+# not observed: every root CanvasScaler of the install that scales with the screen is in Expand mode, which never reads the match:
+# rsf-uiload	crates/rsf-uiload/src/kinds.rs	set(&mut s.match_width_or_height, f.float("m_MatchWidthOrHeight"));	set(&mut s.match_width_or_height, f.float("m_MatchWidthOrHeight").map(|v| 1.0 - v));
+rsf-uiload	crates/rsf-uiload/src/kinds_rust.rs	set(&mut l.spacing, f.float("Spacing"));	set(&mut l.spacing, f.float("Spacing").map(|v| v + 1.0));
+rsf-uiload	crates/rsf-uiload/src/kinds_rust.rs	set(&mut l.resize_to_children, f.flag("ResizeToChildren"));	set(&mut l.resize_to_children, f.flag("ResizeToChildren").map(|v| !v));
+rsf-uiload	crates/rsf-uiload/src/kinds_rust.rs	set(&mut text.auto_set_width, f.flag("AutoSetWidth"));	set(&mut text.auto_set_width, f.flag("AutoSetWidth").map(|v| !v));
+# not observed: the stand-in text widths stay under every RustText MaxWidth:
+# rsf-uiload	crates/rsf-uiload/src/kinds_rust.rs	set(&mut text.max_width, f.float("MaxWidth"));	set(&mut text.max_width, f.float("MaxWidth").map(|v| v * 0.5));
+rsf-uiload	crates/rsf-uiload/src/kinds_rust.rs	set(&mut button.text, f.comp("Text", TEXT));	set(&mut button.text, f.comp("Text", TEXT).map(|_| None));
+# not observed: RustToggle lays its texts out in a handler no frame of the scenario runs:
+# rsf-uiload	crates/rsf-uiload/src/kinds_rust.rs	set(&mut toggle.slider_width, f.float("SliderWidth"));	set(&mut toggle.slider_width, f.float("SliderWidth").map(|v| v + 0.1));
+rsf-uiload	crates/rsf-uiload/src/kinds_rust.rs	natural_width: shim.width,	natural_width: shim.width + 1.0,
+rsf-uiload	crates/rsf-uiload/src/kinds_flex.rs	set(&mut el.gap, f.float("Gap"));	set(&mut el.gap, f.float("Gap").map(|v| v + 1.0));
+rsf-uiload	crates/rsf-uiload/src/kinds_flex.rs	set(&mut item.grow, f.int("Grow"));	set(&mut item.grow, f.int("Grow").map(|v| v + 1));
+rsf-uiload	crates/rsf-uiload/src/kinds_flex.rs	set(&mut item.min_width, f.nested("MinWidth", length));	set(&mut item.min_width, f.nested("MaxWidth", length));
+rsf-uiload	crates/rsf-uiload/src/kinds_flex.rs	set(&mut el.padding, f.nested("Padding", padding));\n            set(&mut el.gap	set(&mut el.padding, f.nested("Padding", padding).map(|p| FlexPadding { left: p.right, ..p }));\n            set(&mut el.gap
+rsf-uiload	crates/rsf-uiload/src/kinds_flex.rs	set(&mut base.is_absolute, f.flag("IsAbsolute"));	set(&mut base.is_absolute, f.flag("IsAbsolute").map(|v| !v));
+rsf-uiload	crates/rsf-uiload/src/kinds_flex.rs	set(&mut col.column_count, f.int("ColumnCount"));	set(&mut col.column_count, f.int("ColumnCount").map(|v| v + 1));
+rsf-uiload	crates/rsf-uiload/src/instantiate.rs	component.enabled = c.enabled;	component.enabled = true;
+rsf-uiload	crates/rsf-uiload/src/instantiate.rs	ui.nodes[at].active_self = n.active;	ui.nodes[at].active_self = true;
+# not observed: RustFlexText is unported, so no FlexText reaches the measure:
+# rsf-uiload	crates/rsf-uiload/src/instantiate.rs	let lines = if w > 0.0 { mathf::ceil(text.width / w) } else { 1.0 };	let lines = if w > 0.0 { mathf::ceil(text.width / w) + 1.0 } else { 1.0 };
+rsf-uiload	crates/rsf-uiload/src/replay.rs	for resize in [true, false] {	for resize in [true] {
+# not observed: no node record reads the root's scale:
+# rsf-uiload	crates/rsf-uiload/src/replay.rs	instance.ui.nodes[0].rt.local_scale = [scale; 2];	instance.ui.nodes[0].rt.local_scale = [1.0; 2];

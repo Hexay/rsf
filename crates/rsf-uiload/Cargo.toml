@@ -1,0 +1,19 @@
+[package]
+name = "rsf-uiload"
+description = "UI prefabs of the player's install loaded into the engine-free UI trees (rsf-ugui, rsf-flexbox)"
+edition.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[lib]
+doctest = false
+
+[dependencies]
+rsf-assets = { path = "../rsf-assets" }
+rsf-flexbox = { path = "../rsf-flexbox" }
+rsf-ugui = { path = "../rsf-ugui" }
+rsf-unity = { path = "../rsf-unity" }
+serde_json = "1"
+
+[lints]
+workspace = true

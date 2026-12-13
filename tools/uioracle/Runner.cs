@@ -82,7 +82,8 @@ internal static class Runner
         "Graphic.DoMeshGeneration" => new MeshKind(),
         "RectMask2D.PerformClipping" => new ClipKind(),
         "Graphic.Rebuild" => new GraphicKind(),
-                "Mask.GetModifiedMaterial" => new MaskKind(),
+        "Mask.GetModifiedMaterial" => new MaskKind(),
+        "Prefab.Layout" => new PrefabKind(),
         _ => throw new ArgumentException("no scenario kind for fn " + fn),
     };
 }
