@@ -58,7 +58,7 @@ tools/locked.sh build|gate|vanilla|detab|synth|light <command…>
 - Aging: a full waiting over LOCK_AGE_S (default 3600) ranks with small/med by request time, so later ones can't
   pass it (60 min kept ~83% of the smalls' saving when the 2026-11-10..28 gate log was replayed; the worst full
   delay stayed +316 s). A request that leaves the queue unserved (timeout, signal) logs a `left` line.
-- Heavy aging: a plain heavy waiting LOCK_HEAVY_AGE_S (default 1200) ranks with the pushes by request time. It renames
+- Build and heavy aging: a plain request waiting LOCK_PLAIN_AGE_S (default 1200) ranks with the pushes by request time. It renames
   its ticket from `2.` to `1.`: each waiter ranks the queue with its own checkout's copy, and two copies with different
   ages could each see the other at the head and both wait.
 - Small lane: gate has a second slot, out/regress/.gate-small.lock, for small and med ab-bytes.sh/det-twice.sh/
@@ -78,6 +78,12 @@ tools/locked.sh build|gate|vanilla|detab|synth|light <command…>
   other build requests no local slot (WAVE_PENDING_SLOTS, default 0; remote slots stay open): the gate's regress
   gets the box. User decision 2026-12-12 (research/porting-workflow-v2.md § build admission); the audit's 100
   regress timeouts in 6 waves came while three 110-min agent builds ran (out/coord/workflow-audit.md § 7 #4).
+- Trial, prepared 2026-12-13 (user-approved, one day): one agent build during the replays, builds kept from before them
+  included. Switch: the main checkout's `out/.wave-pending`, `1 <epoch it expires>`, re-read every pass by every checkout
+  with this locked.sh; missing, malformed, expired or over 24 h ahead means 0. `out/gate/pendingtrial.py run 24` renews it
+  2 min at a time and stops for good at the first regress timeout in a gate, at anon + shmem over 44 GiB for 30 s, or
+  after 24 h (`TRIAL START|STOP` in out/fastgate/events.log). Off by hand: kill that script. Why: 14.7 of the 25.3
+  waiter-hours for local build slots in the 24 h to 15:30 were during replays (out/gate/buildslots.py).
 - History as WAVE_BUILD_SLOTS/WAVE_PENDING_SLOTS: 0/1 before 4bcf8f67a (55 of 87 waiter-h/day behind them); 2/3
   there; 1/3 from 284e57d15 (2/3 raised memory.events `high`, weak evidence: § Memory admission) to 2026-12-12; 1/0 since. A waiter that wins a slot
   past the cap hands it back (exit 75).
