@@ -51,6 +51,8 @@ The rules. Playbooks and the reasons behind them: docs/WORKFLOWS.md (§ n).
 - Read ≤20-line tails and ≤60-line ranges; never whole JSON/jsonl/captures.
 
 ## Iterating
+- A changed rsf-server fn: `tools/fn-check.sh <T.M>` runs its vectors in seconds without building rsf-server; it says
+  when an edit needs the normal build (docs/net/FN-CHECK.md). Not a proof: prepush and the gate still build.
 - `cargo check -p <crate>` and named tests; no clippy or workspace tests.
   rsf-server: `cargo test --profile sim --no-default-features -p rsf-server --test server <name>`.
 - Filtered regress on your target entries only: `nice -n 10`, ≤10 entries, never a full one (outside the gate
