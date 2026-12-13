@@ -43,7 +43,7 @@ fn damp_towards(params: &mut Params, id: u32, target: f32, vel: &mut f32, dt: f3
         *vel = 0.0;
         return;
     }
-    params.set_float_damped(id, target, DAMP_SECONDS, dt, vel);
+    params.set_float(id, rsf_unity::mathf::smooth_damp(cur, target, vel, DAMP_SECONDS, f32::INFINITY, dt));
 }
 
 // TODO: vanilla damps with Time.smoothDeltaTime and runs every 0.2-0.3 s while off-screen.

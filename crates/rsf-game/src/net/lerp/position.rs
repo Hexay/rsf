@@ -3,6 +3,7 @@
 //! through a shared server→client time offset; each frame the pose is read `delay` behind it,
 //! smoothed over `smoothing`, extrapolated at most `extrapolation` past the last snapshot.
 
+use crate::umath;
 use bevy::prelude::*;
 
 /// `ILerpInfo` defaults for a non-admin client (docs/archive/il2cpp/interpolation.md); inertia is 0.
@@ -24,20 +25,8 @@ pub struct Snap {
 
 impl Snap {
     fn lerp(a: &Snap, b: &Snap, t: f32, time: f32) -> Snap {
-        Snap { time, pos: a.pos + (b.pos - a.pos) * t, rot: slerp_unclamped(a.rot, b.rot, t) }
+        Snap { time, pos: umath::lerp_unclamped(a.pos, b.pos, t), rot: umath::slerp_unclamped(a.rot, b.rot, t) }
     }
-}
-
-/// Unity `Quaternion.SlerpUnclamped`: the shorter arc, `t` outside 0..1 allowed.
-fn slerp_unclamped(a: Quat, b: Quat, t: f32) -> Quat {
-    let b = if a.dot(b) < 0.0 { -b } else { b };
-    let d = a.dot(b).clamp(-1.0, 1.0);
-    if d > 0.9995 {
-        return (a + (b - a) * t).normalize();
-    }
-    let theta = d.acos();
-    let s = theta.sin();
-    (a * (((1.0 - t) * theta).sin() / s) + b * ((t * theta).sin() / s)).normalize()
 }
 
 /// `PositionLerp.TimeOffset`: static, so every lerp stamps snapshots with the same offset.
@@ -170,8 +159,8 @@ impl PositionLerp {
         let (mut pos, mut rot) = (seg.tick.pos, seg.tick.rot);
         if self.extrapolated > 0.0 && extrapolation > 0.0 {
             let t = (dt / (self.extrapolated / extrapolation * SMOOTHING)).clamp(0.0, 1.0);
-            pos = shown.translation.lerp(pos, t);
-            rot = shown.rotation.slerp(rot, t);
+            pos = umath::lerp(shown.translation, pos, t);
+            rot = umath::slerp(shown.rotation, rot, t);
         }
         if now - self.last_client > IDLE_SECONDS {
             self.enabled = false;

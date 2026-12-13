@@ -37,6 +37,7 @@ mod spawn;
 mod stream;
 mod terrain;
 mod texture;
+mod umath;
 mod view;
 mod water;
 mod world;

@@ -10,6 +10,7 @@ pub mod montage;
 pub mod spawn;
 
 use crate::convert;
+use crate::umath;
 use crate::prefab::animator::AnimatorDef;
 use bevy::prelude::*;
 use rsf_assets::anim::{Animator, Mixer, Property, Sample};
@@ -58,14 +59,14 @@ fn apply(t: &mut Transform, rest: &Transform, property: Property, v: [f32; 4], w
     match property {
         Property::Position => {
             let p = Vec3::from_array(convert::position([x, y, z]));
-            t.translation = rest.translation.lerp(p, w);
+            t.translation = umath::lerp(rest.translation, p, w);
         }
         Property::Rotation => {
             let r = convert::rotation([x, y, z, q]).normalize();
-            t.rotation = rest.rotation.slerp(r, w);
+            t.rotation = umath::slerp(rest.rotation, r, w);
         }
-        Property::Scale => t.scale = rest.scale.lerp(Vec3::new(x, y, z), w),
-        Property::Euler => t.rotation = rest.rotation.slerp(convert::euler_degrees([x, y, z]), w),
+        Property::Scale => t.scale = umath::lerp(rest.scale, Vec3::new(x, y, z), w),
+        Property::Euler => t.rotation = umath::slerp(rest.rotation, convert::euler_degrees([x, y, z]), w),
     }
 }
 

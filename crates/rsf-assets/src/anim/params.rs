@@ -43,6 +43,7 @@ impl ParamValue {
 
 /// Critically damped spring towards `target` (the Game Programming Gems 4 §1.10 exponential
 /// approximation; assumed to be what Unity's damped `SetFloat` uses, not verified).
+// see rsf_unity::mathf::smooth_damp, which rsf-game's drivers use: rsf-unity → rsf-physics → rsf-assets, so it can't be called here.
 pub fn smooth_damp(cur: f32, target: f32, vel: &mut f32, time: f32, dt: f32) -> f32 {
     if time <= 0.0 || dt <= 0.0 {
         *vel = 0.0;

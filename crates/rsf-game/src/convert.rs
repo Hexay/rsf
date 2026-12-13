@@ -40,13 +40,7 @@ pub fn rotation([x, y, z, w]: [f32; 4]) -> Quat {
 /// Unity `Quaternion.Euler(x, y, z)` in degrees (z, then x, then y, as the network sends
 /// entity rotations), mirrored like [`rotation`].
 pub fn euler_degrees([x, y, z]: [f32; 3]) -> Quat {
-    let q = Quat::from_euler(
-        bevy::math::EulerRot::YXZ,
-        y.to_radians(),
-        x.to_radians(),
-        z.to_radians(),
-    );
-    rotation(q.to_array()).normalize()
+    rotation(crate::umath::euler(x, y, z).to_array()).normalize()
 }
 
 /// A Unity local TRS as a Bevy `Transform`.
