@@ -36,26 +36,22 @@ fn edits(path: &str, v: &Value) -> Vec<Value> {
 }
 
 /// Single-field variants of `v` (node fields, then args), at most `cap`.
-pub fn variants(v: &Vector, frozen: &BTreeSet<String>, cap: usize) -> Vec<Vector> {
+// Gotcha: lazy, one clone alive at a time; a 12,000-field vector cloned per edit filled the box (2026-12-13)
+pub fn variants(v: &Vector, frozen: &BTreeSet<String>, cap: usize) -> impl Iterator<Item = Vector> {
     let refs: BTreeSet<i64> = v.pre.nodes.iter().filter_map(|n| n.id).map(|i| i as i64).collect();
-    let free = |k: &str, x: &Value| !wiring(k) && !pinned(k) && !x.as_i64().is_some_and(|i| refs.contains(&i));
-    let mut out = Vec::new();
-    for (ni, n) in v.pre.nodes.iter().enumerate() {
-        for (k, x) in n.v.iter().filter(|(k, x)| free(k, x) && !frozen.contains(&format!("{}.{k}", n.ty))) {
-            for e in edits(k, x) {
-                let mut w = v.clone();
-                w.pre.nodes[ni].v.insert(k.clone(), e);
-                out.push(w);
-            }
-        }
-    }
-    for (k, x) in v.args.iter().filter(|(k, x)| free(k, x)) {
-        for e in edits(k, x) {
+    let free = move |k: &str, x: &Value| !wiring(k) && !pinned(k) && !x.as_i64().is_some_and(|i| refs.contains(&i));
+    let nodes = v.pre.nodes.iter().enumerate().flat_map(|(ni, n)| n.v.iter().map(move |(k, x)| (Some(ni), k, x)));
+    nodes
+        .chain(v.args.iter().map(|(k, x)| (None, k, x)))
+        .filter(move |(ni, k, x)| free(k, x) && !ni.is_some_and(|i| frozen.contains(&format!("{}.{k}", v.pre.nodes[i].ty))))
+        .flat_map(|(ni, k, x)| edits(k, x).into_iter().map(move |e| (ni, k, e)))
+        .take(cap)
+        .map(|(ni, k, e)| {
             let mut w = v.clone();
-            w.args.insert(k.clone(), e);
-            out.push(w);
-        }
-    }
-    out.truncate(cap);
-    out
+            match ni {
+                Some(i) => w.pre.nodes[i].v.insert(k.clone(), e),
+                None => w.args.insert(k.clone(), e),
+            };
+            w
+        })
 }
