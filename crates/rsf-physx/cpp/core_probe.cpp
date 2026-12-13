@@ -66,6 +66,18 @@ uint32_t rsfpx_body_bounds(RsfWorld* w, uint32_t id, float* out) {
     return 7;
 }
 
+// Body `id`'s body2World (q xyzw, p xyz) into Scb's buffer and the PxsBodyCore the solver reads
+// (NpRigidDynamic+0x140 is only Scb's mBufferedBody2World); setGlobalPose would round through body2Actor.
+// `b2a` (null = keep): PxsBodyCore::body2Actor, raw.
+void rsfpx_set_body2world(RsfWorld* w, uint32_t id, const float* qp, const float* b2a) {
+    Sc::BodyCore* c = core_of(w, id);
+    if (!c) return;
+    if (b2a) std::memcpy(&c->getCore().body2Actor, b2a, sizeof(float) * 7);
+    PxTransform t;
+    std::memcpy(&t, qp, sizeof(float) * 7);
+    static_cast<NpRigidDynamic*>(w->bodies[id])->getScbBodyFast().setBody2World(t, false);
+}
+
 // 0 BodyCore::mCore, 1 PxsBodyCore::body2Actor, 2 Scene::mLLContext, 3 PxsContext::mTransformCache,
 // 4 the cache array's data pointer in PxsTransformCache, 5 sizeof(PxsCachedTransform),
 // 6 PxsBodyCore::wakeCounter, 7 Scene::mContactDistance, 8 Scene::mBoundsArray.
