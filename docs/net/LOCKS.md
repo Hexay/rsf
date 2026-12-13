@@ -3,7 +3,7 @@
 Rules for agents: docs/net/FIX-AGENT-BRIEF.md § Locks and waiting. This page is the design and its history.
 
 ```
-tools/locked.sh build|gate|vanilla|detab|synth <command…>
+tools/locked.sh build|gate|vanilla|detab|synth|light <command…>
 ```
 
 ## Re-entry and lock order
@@ -83,11 +83,14 @@ tools/locked.sh build|gate|vanilla|detab|synth <command…>
 On 2026-12-13 at 11:20 two heavy rustcs, smaller builds and a vanilla server took the user slice's anon + shmem from 26
 to 52.7 GB in ~45 s; it sat at memory.high for 10 min with almost no progress and the box was reset. Likely cause, found
 later: an unlocked `mono-oracle synth` growing 1.3-1.9 GB/s beside them (fixed, oracle-widen-1). Slots count jobs, not
-memory, so a local heavy, vanilla, gate or synth slot is now granted only when
+memory, so a local heavy, vanilla, gate, synth or light slot is now granted only when
 `used + reserves of running holders + this job's peak <= memory.high - 4 GiB`.
 - used = the slice's anon + shmem. A holder reserves its peak minus what its process tree already has resident. Peaks:
-  heavy 16 GiB, vanilla 4 per server, gate by `-j` and entry count (8.5 at 7, 5.7 at 3), synth 2.5; source
-  research/speed/build-memory.md § Admission.
+  heavy 16 GiB, vanilla 4 per server, gate 1.9 per replay at once (`-j` or the entry count), synth 2.5, light
+  1.5; source research/speed/build-memory.md § Admission.
+- `light` has LIGHT_SLOTS (8) slots for tools/fn-check.sh: one hold around its compile and its vector run, ~5 s. It needs
+  no build slot, doesn't yield to a merge, polls every 0.2 s, and passes a job that waits for memory unless that one has
+  waited 15 min.
 - Judge memory by anon + shmem and by memory.pressure (`full avg60`), never by memory.events `high`: page cache fills the
   slice to memory.high and is reclaimed there, which counts as `high` events on an idle box (3,308 at 18.7 GB of anon +
   shmem and 0.00 pressure, 2026-12-13).
