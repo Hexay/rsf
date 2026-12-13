@@ -92,6 +92,7 @@ pub fn directory(world: &mut World, ignore: i32, page: i32, per_page: usize) -> 
 /// port: MobilePhone.Save
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
+    crate::entity::save_chain::base(world, e, info, msg, "Telephone");
     let Some(p) = world.get::<Phone>(e) else { return };
     let mut t = msg.telephone.as_deref().cloned().unwrap_or_default();
     t.phone_number = p.number;
@@ -111,3 +112,5 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     }
     msg.telephone = Some(Box::new(t));
 }
+
+crate::probe::inventory::submit! { crate::entity::save_chain::SaveLink { class: "Telephone", run: save } }

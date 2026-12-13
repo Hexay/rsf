@@ -140,6 +140,7 @@ pub fn load(world: &mut World, e: Entity, t: &mut rsf_io::kind::Turret) {
 /// writes that), the authorized list to disk and to authed viewers, `powerOrder` to disk.
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, info: crate::entity::save::SaveInfo, msg: &mut ProtoEntity) {
+    crate::entity::save_chain::base(world, e, info, msg, "AutoTurret");
     let fresh = || Box::new(ProtoTurret { aim_dir: Vector3 { x: 0.0, y: 0.0, z: 1.0 }, ..Default::default() });
     if let Some(b) = crate::autoturret::brain(world, e) {
         msg.autoturret.get_or_insert_with(fresh).aim_dir = Vector3 { x: b.aim_dir.x, y: b.aim_dir.y, z: b.aim_dir.z };
@@ -167,3 +168,5 @@ pub fn save(world: &World, e: Entity, info: crate::entity::save::SaveInfo, msg: 
         t.interference_list = s.interference_list.into_iter().map(rsf_proto::generated::global::NetworkableId).collect();
     }
 }
+
+crate::probe::inventory::submit! { crate::entity::save_chain::SaveLink { class: "AutoTurret", run: save } }

@@ -267,7 +267,8 @@ pub fn request_loot_countdowns(world: &mut World, player: Entity, args: &[u8]) -
 /// port: LootContainer.Save (forDisk) — the countdown's remaining time while it runs.
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
-    if world.get::<LootInventory>(e).is_none() {
+    crate::entity::save_chain::base(world, e, info, msg, "LootContainer");
+    if !info.for_disk || world.get::<LootInventory>(e).is_none() {
         return;
     }
     msg.loot_container = running(world, e).map(|c| {
@@ -277,3 +278,5 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
         })
     });
 }
+
+crate::probe::inventory::submit! { crate::entity::save_chain::SaveLink { class: "LootContainer", run: save } }

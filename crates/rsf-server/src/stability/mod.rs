@@ -21,6 +21,8 @@ pub use links::{Links, LoadingSave, refresh_entity_links};
 pub use queue::{StabilityQueues, cycle, update_surrounding_entities, update_surroundings_on_destroy};
 
 use crate::entity::Networkable;
+use crate::entity::save::SaveInfo;
+use crate::entity::save_chain::SaveLink;
 use crate::entity::saved::Restored;
 
 /// port: StabilityEntity.ServerInit — `InitEntityLinks` (BaseEntity.InitShared) for any socketed
@@ -101,7 +103,8 @@ pub fn init_restored(world: &mut World, only: Option<&[Entity]>) {
 
 /// port: StabilityEntity.Save — `stabilityEntity {stability, distanceFromGround}`, network and disk.
 #[crate::probe::hit]
-pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
+pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
+    crate::entity::save_chain::base(world, e, info, msg, "StabilityEntity");
     if let Some(s) = world.get::<Stability>(e) {
         msg.stability_entity = Some(Box::new(ProtoStability {
             stability: s.cached_stability,
@@ -109,6 +112,8 @@ pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
         }));
     }
 }
+
+crate::probe::inventory::submit! { SaveLink { class: "StabilityEntity", run: save } }
 
 /// port: ConVar.Stability.refresh_stability — queue a check of every stability entity.
 #[crate::probe::hit]

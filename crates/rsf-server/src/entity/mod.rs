@@ -103,6 +103,7 @@ pub mod sash;
 pub mod secondary;
 pub mod sleep_time;
 pub mod save;
+pub mod save_chain;
 mod save_player;
 pub mod saved;
 pub mod snapshot_spawn;
