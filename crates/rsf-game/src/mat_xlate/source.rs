@@ -108,7 +108,8 @@ impl Translations {
     /// The DEFERRED pass of `sh` for a material of queue `queue`, or the forward pass the
     /// route draws, with its state for material `m`.
     fn routed(&mut self, m: &Material<'_>, sh: &Shader, queue: i32) -> Option<((usize, usize), Option<ForwardState>)> {
-        if route::translated(sh, self.force) {
+        let keywords: Vec<&str> = m.valid_keywords.iter().map(|k| k.as_ref()).collect();
+        if route::translated(sh, &keywords, self.force) {
             // Unity draws a DEFERRED pass only up to queue 2500; later queues go forward.
             return (queue <= LAST_OPAQUE_QUEUE).then(|| Some((route::deferred_pass(sh)?, None))).flatten();
         }

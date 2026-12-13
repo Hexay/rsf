@@ -232,10 +232,14 @@ pub fn cli<'a>(res: &'a Resolver<'a>, args: &'a Args<'a>, warp: bool) -> Res<boo
         "# xlate-sweep coverage\n\n| shader | materials | sampled | ran | raw bit-exact | first failure |\n|---|---|---|---|---|---|\n",
     );
     for (shader, all) in &groups {
+        // A hand-ported shader with a port gap: only the materials that leave the port.
+        let gap = route::port_gap(shader).filter(|_| !args.all);
         let wanted = match args.shader {
             Some(only) => only == shader,
-            None => args.all || family_of(shader) == Family::Fallback,
+            None => args.all || gap.is_some() || family_of(shader) == Family::Fallback,
         };
+        let enabled = |m: &&Member| gap.is_none_or(|k| assets::material(res, m.0, m.1).is_ok_and(|f| f.material.valid_keywords.iter().any(|x| x == k)));
+        let all = &all.iter().filter(enabled).cloned().collect::<Vec<Member>>();
         let Some((id, pid, _)) = all.first().filter(|_| wanted) else { continue };
         let first = assets::material(res, *id, *pid)?;
         if route::deferred_pass(&assets::material_shader(res, &first)?.meta).is_none() {

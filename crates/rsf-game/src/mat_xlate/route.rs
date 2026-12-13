@@ -76,13 +76,27 @@ pub fn held(shader: &str) -> Option<&'static str> {
     HELD.iter().find(|(name, _)| *name == shader).map(|(_, why)| *why)
 }
 
-/// Whether materials on `sh` draw through the translated pass.
-pub fn translated(sh: &Shader, force: Force) -> bool {
+/// Hand-ported shaders whose port lacks a layer: (shader, keyword that turns the layer on, what
+/// it is). Their materials with the keyword translate.
+pub const PORT_GAPS: &[(&str, &str, &str)] = &[
+    ("Rust/Standard Cloth", "_MICROFIBERFUZZLAYER_ON", "microfiber fuzz layer"),
+    ("Rust/Standard Cloth (Specular setup)", "_MICROFIBERFUZZLAYER_ON", "microfiber fuzz layer"),
+];
+
+/// The keyword whose materials on `shader` leave its hand port.
+pub fn port_gap(shader: &str) -> Option<&'static str> {
+    PORT_GAPS.iter().find(|(name, ..)| *name == shader).map(|(_, keyword, _)| *keyword)
+}
+
+/// Whether a material on `sh` with `keywords` enabled draws through the translated pass.
+pub fn translated(sh: &Shader, keywords: &[&str], force: Force) -> bool {
     let capable = deferred_pass(sh).is_some();
+    let unported = family_of(&sh.name) == Family::Fallback && held(&sh.name).is_none();
+    let gap = port_gap(&sh.name).is_some_and(|k| keywords.contains(&k));
     match force {
         Force::Ported => false,
         Force::Xlate => capable,
-        Force::Auto => capable && family_of(&sh.name) == Family::Fallback && held(&sh.name).is_none(),
+        Force::Auto => capable && (unported || gap),
     }
 }
 

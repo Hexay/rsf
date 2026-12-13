@@ -105,6 +105,12 @@
 "Rust/Deferred Normals.matching" = 10
 "Rust/Deferred Normals.ran" = 10
 "Rust/Deferred Normals.terms_ok" = 70
+"Rust/Standard Cloth (Specular setup).matching" = 10
+"Rust/Standard Cloth (Specular setup).ran" = 10
+"Rust/Standard Cloth (Specular setup).terms_ok" = 70
+"Rust/Standard Cloth.matching" = 10
+"Rust/Standard Cloth.ran" = 10
+"Rust/Standard Cloth.terms_ok" = 70
 "Rust/Standard Packed Mask Blend.matching" = 10
 "Rust/Standard Packed Mask Blend.ran" = 10
 "Rust/Standard Packed Mask Blend.terms_ok" = 70
@@ -148,5 +154,7 @@
 "Nature/Terrain/Diffuse.not_run" = 0
 "Particles/Standard Surface.not_run" = 0
 "Rust/Deferred Normals.not_run" = 0
+"Rust/Standard Cloth (Specular setup).not_run" = 0
+"Rust/Standard Cloth.not_run" = 0
 "Rust/Standard Packed Mask Blend.not_run" = 0
 "Rust/Standard Terrain.not_run" = 3

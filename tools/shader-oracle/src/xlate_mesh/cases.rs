@@ -100,10 +100,18 @@ pub fn find<'a>(res: &'a Resolver<'a>, shader: Option<&str>, skinned: bool) -> R
     for (name, all) in &groups {
         let Some((id, pid, _)) = all.first() else { continue };
         let first = assets::material(res, *id, *pid)?;
-        if !route::translated(&assets::material_shader(res, &first)?.meta, Force::Auto) {
+        let meta = assets::material_shader(res, &first)?.meta;
+        // A shader with a port gap routes by material.
+        let routed = |id: SectionId, pid: i64| {
+            let found = assets::material(res, id, pid).ok();
+            let keywords: Vec<&str> = found.iter().flat_map(|f| &f.material.valid_keywords).map(|k| k.as_ref()).collect();
+            route::translated(&meta, &keywords, Force::Auto)
+        };
+        if route::port_gap(name).is_none() && !routed(*id, *pid) {
             continue;
         }
-        wanted.extend(all.iter().map(|(id, pid, material)| ((*id, *pid), (name.as_str(), material.as_str()))));
+        let members = all.iter().filter(|(id, pid, _)| route::port_gap(name).is_none() || routed(*id, *pid));
+        wanted.extend(members.map(|(id, pid, material)| ((*id, *pid), (name.as_str(), material.as_str()))));
     }
     let ids: Vec<SectionId> = res.ids().collect();
     let found: Vec<(String, Case)> = ids.into_par_iter().flat_map_iter(|id| section_cases(res, id, &wanted, skinned)).collect();

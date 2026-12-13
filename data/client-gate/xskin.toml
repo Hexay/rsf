@@ -27,6 +27,12 @@
 "Rust/Deferred Normals.matching" = 4
 "Rust/Deferred Normals.ran" = 4
 "Rust/Deferred Normals.terms_ok" = 28
+"Rust/Standard Cloth (Specular setup).matching" = 4
+"Rust/Standard Cloth (Specular setup).ran" = 4
+"Rust/Standard Cloth (Specular setup).terms_ok" = 28
+"Rust/Standard Cloth.matching" = 4
+"Rust/Standard Cloth.ran" = 4
+"Rust/Standard Cloth.terms_ok" = 28
 "Rust/Standard Packed Mask Blend.matching" = 4
 "Rust/Standard Packed Mask Blend.ran" = 4
 "Rust/Standard Packed Mask Blend.terms_ok" = 28
@@ -41,4 +47,6 @@
 "Custom/PaintballPellets.not_run" = 0
 "Custom/StandardWithDecal.not_run" = 0
 "Rust/Deferred Normals.not_run" = 0
+"Rust/Standard Cloth (Specular setup).not_run" = 0
+"Rust/Standard Cloth.not_run" = 0
 "Rust/Standard Packed Mask Blend.not_run" = 0

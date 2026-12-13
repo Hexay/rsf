@@ -70,7 +70,8 @@ impl<'a> MeshIn<'a> {
     }
 
     fn raster(&self) -> Raster<'_> {
-        let (cull, front_face) = self.winding.unwrap_or_default();
+        // Gotcha: the scene quad faces its camera clockwise here; SV_IsFrontFace readers flip their normal otherwise.
+        let (cull, front_face) = self.winding.unwrap_or((None, wgpu::FrontFace::Cw));
         Raster {
             vertex: Some(VertexFeed {
                 stride: self.stride,
