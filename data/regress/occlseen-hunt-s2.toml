@@ -34,7 +34,7 @@ max_unmapped = 9
 max_kicked = 0
 max_unequal_probes = 2265
 max_state_diffs = 141
-max_payload_diffs = 257
+max_payload_diffs = 249
 absent = [
     "ConsoleCommand extra spawn reinforcedwoodshield.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

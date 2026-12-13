@@ -9,6 +9,7 @@ use super::items::{self, CONTAINER, ITEM};
 use super::{Cx, FromProbe, FromValue, ToWorld};
 use crate::item::graph::item_move::MoveOpts;
 use crate::item::graph::item_tree::DespawnVars;
+use crate::item::graph::mods::ItemModKind;
 use crate::item::graph::{ConditionDef, ContainerRef, GContainer, GDef, GItem, ItemGraph, ItemRef};
 use crate::truth::ItemDefinitions;
 
@@ -76,10 +77,22 @@ by_value!(GContainer, container_from, container_to, {
     "maxStackSize" => max_stack_size: i32, "containerVolume" => container_volume: i32,
 });
 
-/// What truth knows of `itemid`'s definition. TODO(exact): mods, slots, volume, world models, era.
-fn def(defs: &ItemDefinitions, itemid: i32) -> Option<GDef> {
-    let d = defs.get(itemid)?;
+/// What truth knows of `itemid`'s definition. TODO(exact): world model mass, era, blueprint.
+fn def(w: &bevy_ecs::world::World, itemid: i32) -> Option<GDef> {
+    let d = w.resource::<ItemDefinitions>().get(itemid)?;
+    let mods = super::item_mods::mods(w, d);
+    let compost_bait_value = mods.iter().find_map(|m| match m.kind {
+        ItemModKind::Compostable { bait_value, .. } => Some(bait_value),
+        _ => None,
+    });
     Some(GDef {
+        occupy_slots: d.occupy_slots,
+        volume: d.volume,
+        world_model: d.world_model,
+        world_models: d.world_model_sizes.iter().copied().zip(d.world_model_overrides.iter().copied()).collect(),
+        armor_insert: super::item_mods::armor_insert(w, d),
+        compost_bait_value,
+        mods,
         itemid,
         shortname: d.shortname.clone(),
         stackable: d.stackable,
@@ -99,7 +112,7 @@ impl FromProbe for ItemGraph {
         let mut g = ItemGraph::default();
         for n in items::nodes(cx.v, ITEM) {
             if let Some(id) = items::info(n) {
-                let d = def(cx.world.resource::<ItemDefinitions>(), id).ok_or_else(|| format!("{ITEM}.info {id}: no such ItemDefinition"))?;
+                let d = def(cx.world, id).ok_or_else(|| format!("{ITEM}.info {id}: no such ItemDefinition"))?;
                 g.defs.insert(id, d);
             }
             g.add_item(item_from(&n.v));

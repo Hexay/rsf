@@ -11,6 +11,7 @@ pub(crate) mod fields;
 mod gen2;
 mod hit_arg;
 mod item_graph;
+mod item_mods;
 pub mod items;
 mod park;
 mod part;

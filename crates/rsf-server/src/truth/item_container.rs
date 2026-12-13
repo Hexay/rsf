@@ -67,6 +67,21 @@ fn names(c: &Map<String, Value>, key: &str) -> Vec<String> {
         .collect()
 }
 
+/// `ItemSlot` text (`occupySlots`, an `availableSlots` entry).
+pub fn item_slots(s: &str) -> i32 {
+    enum_bits(s, &ITEM_SLOTS)
+}
+
+/// `ItemContainer.Flag` text (`containerFlags`).
+pub fn container_flags(s: &str) -> i32 {
+    enum_bits(s, &CONTAINER_FLAGS)
+}
+
+/// `ItemContainer.ContentsType` text (`onlyAllowedContents`).
+pub fn contents_type(s: &str) -> i32 {
+    enum_bits(s, &[("Generic", 1), ("Liquid", 2)])
+}
+
 /// `[Flags]` enum text (`"ShowSlotsOnIcon, NoBrokenItems"` or `"0"`) through a name table.
 fn enum_bits(s: &str, table: &[(&str, i32)]) -> i32 {
     s.split(',')
@@ -129,8 +144,8 @@ pub fn parse(components: &[Map<String, Value>], order: &[String]) -> Option<Cont
         capacity: i(c, "capacity"),
         max_stack_size: i(c, "maxStackSize"),
         volume: i(c, "containerVolume"),
-        flags: enum_bits(text("containerFlags"), &CONTAINER_FLAGS),
-        allowed_contents: enum_bits(text("onlyAllowedContents"), &[("Generic", 1), ("Liquid", 2)]),
+        flags: container_flags(text("containerFlags")),
+        allowed_contents: contents_type(text("onlyAllowedContents")),
         only_allowed_item: c
             .get("onlyAllowedItemType")
             .and_then(Value::as_str)
@@ -138,7 +153,7 @@ pub fn parse(components: &[Map<String, Value>], order: &[String]) -> Option<Cont
             .map(|s| ref_name(s).to_owned()),
         cassette_items: names(c, "CassetteItems"),
         bait: ty(c) == "ItemModBaitContainer",
-        available_slots: slots.filter_map(Value::as_str).map(|s| enum_bits(s, &ITEM_SLOTS)).collect(),
+        available_slots: slots.filter_map(Value::as_str).map(item_slots).collect(),
         whitelist: names(c, "validItemWhitelist"),
         default_contents: c
             .get("defaultContents")

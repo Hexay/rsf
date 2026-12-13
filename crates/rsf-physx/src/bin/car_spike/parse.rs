@@ -15,6 +15,9 @@ pub struct UWheel {
 
 #[derive(Default, Clone)]
 pub struct Step {
+    pub frame: u32,
+    /// The Rigidbody slept at the dump (no vehicle update this step).
+    pub sleep: bool,
     /// The car root's Transform (p xyz, q xyzw), which lags the actor until the physics sync.
     pub tf: [f32; 7],
     pub gpose: [f32; 7],
@@ -93,6 +96,8 @@ pub fn parse(path: &str, car: &str, actor: &str) -> (Vec<WheelSetup>, Vec<Step>)
             in_init = t[0] == "init" && t[1] == car;
             if t[0] == "fixed" && t[1] == car {
                 steps.push(Step {
+                    frame: t[3].parse().expect("frame"),
+                    sleep: t.iter().position(|x| *x == "sleep").is_some_and(|i| t[i + 1] == "1"),
                     tf: after::<7>(&t, "tf"),
                     gpose: pq(after::<7>(&t, "gpose")),
                     cmass: pq(after::<7>(&t, "cmass")),
@@ -138,19 +143,27 @@ pub fn parse(path: &str, car: &str, actor: &str) -> (Vec<WheelSetup>, Vec<Step>)
 
 /// The car's solid, enabled box/sphere/capsule shapes at its first fixed step, in the actor frame as PhysX holds them
 /// (`s` lines: pose q xyzw p xyz, geom PxGeometryType + params). Materials aren't dumped: Unity's default.
-pub fn shapes(path: &str, car: &str) -> Vec<Shape<'static>> {
+/// `upto`: the last list printed at or before that frame instead (a car whose modules were added after its init).
+pub fn shapes(path: &str, car: &str, upto: Option<u32>) -> Vec<Shape<'static>> {
     let text = std::fs::read_to_string(path).expect("history");
-    let mut cur = false;
+    let (mut cur, mut fresh) = (false, false);
     let mut out = Vec::new();
     for line in text.lines() {
         let t: Vec<&str> = line.split_whitespace().collect();
         if !line.starts_with(' ') {
-            if cur {
+            if cur && upto.is_none() {
                 break;
             }
             // a list prints only when it changes: an unchanged body's first full list is its init's
             cur = matches!(t.first(), Some(&"fixed") | Some(&"init")) && t.get(1) == Some(&car);
+            if cur && let Some(f) = upto && t.get(3).and_then(|x| x.parse::<u32>().ok()).is_some_and(|x| x > f) {
+                break;
+            }
+            fresh = true;
             continue;
+        }
+        if cur && t[0] == "s" && std::mem::take(&mut fresh) {
+            out.clear();
         }
         let field = |k: &str| t.iter().position(|x| *x == k).map(|i| t[i + 1]);
         if !cur || t[0] != "s" || field("trig") != Some("0") || field("en") != Some("1") {
