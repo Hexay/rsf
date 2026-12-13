@@ -62,6 +62,11 @@ while [ $# -gt 0 ]; do
   args+=("$1")
   shift
 done
+# run from inside a separate workspace (cd tools/mono-oracle): buildbox runs cargo at the checkout root, so name it
+if [ "$manifest" = "$top/Cargo.toml" ] && ws=$(cargo locate-project -q --workspace --message-format plain) && [ "$ws" != "$manifest" ]; then
+  manifest=$ws
+  args=(--manifest-path "${manifest#"$top"/}" "${args[@]}")
+fi
 case $sub/$no_run in check/* | clippy/* | doc/*) copy=0 ;; esac
 [ "${RBUILD_COPY:-1}" = 0 ] && copy=0
 if [ "$sub/$no_run" = test/ ]; then
@@ -78,6 +83,8 @@ wsrel=$(python3 -I -c 'import json,sys; print(json.load(sys.stdin)["workspace_ro
 wsrel=${wsrel#"$top"}
 tdir=$(python3 -I -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])' <<<"$meta")
 bdir=$(python3 -I -c 'import json,sys; d=json.load(sys.stdin); print(d.get("build_directory") or d["target_directory"])' <<<"$meta")
+# tests: the cargo argv buildbox would get, and where the executables would land; no ssh
+[ -n "${RBUILD_DRY_ARGS:-}" ] && { printf '%s\n' "$sub ${args[*]}" "$tdir" "$bdir"; exit 0; }
 dirty=$([ -n "$(git -C "$top" status --porcelain --untracked-files=no)" ] && echo true || echo false)
 id=$wt.$(date +%s%N)
 mb() { awk '/^Total bytes (sent|received)/ {gsub(",", "", $4); s += $4} END {printf "%.1f", s / 1e6}' "$@"; }
