@@ -21,11 +21,13 @@ pub mod lost;
 pub mod oracle;
 pub mod paired;
 pub mod proto;
+pub mod reads;
 pub mod reason;
 pub mod run;
 pub mod save;
 pub mod step;
 pub mod tamper;
+pub mod tier;
 
 pub use check::{Outcome, Report, Trace};
 pub use format::{Call, Node, Snap, Vector};

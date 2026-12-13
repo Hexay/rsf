@@ -33,6 +33,12 @@ pub struct Vector {
     /// are build inputs, never compared.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub oracle: bool,
+    /// The state generator's own label for a state it made (Seen, Range, Edge, Guess).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tier: Option<String>,
+    /// A made state's tier ([`crate::tier::Corpus::judge`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub judged: Option<crate::tier::Tier>,
     /// `<run>#<seq>`.
     #[serde(default)]
     pub src: String,
