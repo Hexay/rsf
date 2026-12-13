@@ -571,6 +571,7 @@ emit_table! {
     "Item.IsOn" => emit_Item__IsOn, this, ();
     "Item.SetFlag" => emit_Item__SetFlag, this, (a0 "f": I32, a1 "b": Bool);
     "Item.get_conditionNormalized" => emit_Item__get_conditionNormalized, this, ();
+    "Item.get_hasCondition" => emit_Item__get_hasCondition, this, ();
     "Item.get_isBroken" => emit_Item__get_isBroken, this, ();
     "ItemAmount.OnBeforeSerialize" => emit_ItemAmount__OnBeforeSerialize, this, ();
     "ItemBasedFlowRestrictor.Save" => emit_ItemBasedFlowRestrictor__Save, this, (a0 "info": Save);

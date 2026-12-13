@@ -68,12 +68,16 @@ impl<'a> Cx<'a> {
         {
             return id.map(|id| self.entity(id)).transpose();
         }
-        if self.this_used {
+        if !self.claim_this() {
             return Err(format!("arg {name} not recorded"));
         }
-        self.this_used = true;
         let id = self.v.ent.ok_or("no this")?;
         self.entity(id).map(Some)
+    }
+
+    /// Vanilla's `this` goes to the first parameter that asks (an `Entity`, an item ref); false after.
+    pub(super) fn claim_this(&mut self) -> bool {
+        !std::mem::replace(&mut self.this_used, true)
     }
 }
 

@@ -279,6 +279,12 @@ offline in milliseconds (no vanilla, no replay, no gate).
   FindLKP's sense memory (`entitiesWeAreAwareOf`, `recentAttackers`; § Record) is rebuilt from pre; a
   Target with GetEyeTransform on the path skips only in captures without it (before 2026-11-23).
   Vectors with it: data/vectors/server/npc-networking-sense (botfarm repro beside the bigmap bears).
+  Items (`vector/items.rs`): an `Item` or `ItemContainer` is an id-less node recorded by value (`this`
+  when first); its `info` is its ItemDefinition's itemid (unrecorded: the run is unmodelled on it). An
+  arg names one as `{"item": uid}` / `{"container": uid}` (the node with that `uid`), an ItemDefinition
+  as `{"itemid": n}`. Hand ports take them as `item::graph` refs (a `#[methods]` impl's `&mut self`
+  is the graph, put back after); emitted bodies as `H::Item`/`H::Def`. A by-value `this`'s fields after
+  the call are compared with its post (`Observed::this_node`).
   Needs out/truth/26139947 and the m2 map, else every vector skips. `<dir>/known.txt` (`<fn> <src> #
   why`, one per vector dir; the test fails on a line naming no vector of its dir) lists explained fails: reported KNOWN, test green, still fails for `porttags select
   --vectors` (docs/net/replay/REGRESS.md § Selective gate); the test says when one passes again. Excludes:

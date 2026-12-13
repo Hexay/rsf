@@ -21,6 +21,7 @@ pub mod cflag {
 /// `ItemContainer.ContentsType.Generic`.
 pub const CONTENTS_GENERIC: i32 = 1;
 
+#[crate::probe::methods]
 impl ItemGraph {
     /// port: ItemContainer.HasFlag
     #[crate::probe::hit]

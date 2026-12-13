@@ -23,6 +23,7 @@ impl Default for MoveOpts {
     }
 }
 
+#[crate::probe::methods]
 impl ItemGraph {
     fn wearable_of(&self, i: ItemRef) -> Option<super::mods::wearable::Wearable> {
         self.def(i).mods.iter().find_map(|m| match &m.kind {

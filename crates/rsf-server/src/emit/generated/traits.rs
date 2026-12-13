@@ -5861,8 +5861,12 @@ pub trait T_ItemDefinition: Core {
 }
 
 pub trait T_ItemDefinition_Condition: Core {
+    /// field `ItemDefinition+Condition.enabled`
+    fn ItemDefinition_Condition__enabled(&mut self, this: Self::R) -> bool { unbound("ItemDefinition+Condition.enabled") }
     /// field `ItemDefinition+Condition.max`
     fn ItemDefinition_Condition__max(&mut self, this: Self::R) -> f32 { unbound("ItemDefinition+Condition.max") }
+    /// field set (struct: returns the new value) `ItemDefinition+Condition.enabled`
+    fn set_ItemDefinition_Condition__enabled(&mut self, this: Self::R, v: bool) -> Self::R { unbound("ItemDefinition+Condition.enabled") }
     /// field set (struct: returns the new value) `ItemDefinition+Condition.max`
     fn set_ItemDefinition_Condition__max(&mut self, this: Self::R, v: f32) -> Self::R { unbound("ItemDefinition+Condition.max") }
 }

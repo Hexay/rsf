@@ -12,6 +12,7 @@ pub enum CanAccept {
     CannotAcceptRightNow,
 }
 
+#[crate::probe::methods]
 impl ItemGraph {
     /// port: ItemContainer.ServerInitialize — `parent` = the owning item.
     #[crate::probe::hit]
