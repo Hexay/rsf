@@ -1,4 +1,4 @@
-# Removal timers on the InvokeHandler (fix-npc62; git history: research/npc-handover-1.md): a sleeper's death
+# Removal timers on the InvokeHandler (fix-npc62): a sleeper's death
 # (BasePlayer.OnKilled without a connection: KillMessage 0, its PlayerCorpse's RemoveCorpse), a
 # scientist's corpse, and two DroppedItemContainers' RemoveMe (ServerInit's ResetRemovalTime).
 # Fresh 1000/12345 world; compare det-invokes.txt rows with ours' `invoke add` trace.

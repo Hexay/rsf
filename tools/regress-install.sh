@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs re-pinned regress stores staged off the shared out/regress: a pin's inputs change with its toml, so they
-# go in at its wave, not before (docs/net/replay/MERGING.md § Regress installs). Run it under tools/locked.sh gate,
+# go in as it lands, not before (docs/net/replay/MERGING.md § Installs). Run it under tools/locked.sh gate,
 # from the checkout whose data/regress holds master's tomls.
 # usage: [REPLAY=<replay with `regress verify`>] tools/regress-install.sh apply <stage root> <entry>…
 #        tools/regress-install.sh revert <stage root>

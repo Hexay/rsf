@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs a command under one of the shared locks (rules: docs/net/FIX-AGENT-BRIEF.md § Locks and waiting).
-# usage: tools/locked.sh build|gate|vanilla|detab|synth|light <command…>
+# usage: tools/locked.sh build|gate|vanilla|synth|light <command…>
 # Slots, lanes, queue order, gate priority, admission and the log format: docs/net/LOCKS.md.
 set -u
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -21,11 +21,9 @@ case ${1:-} in
   # is a link to the first slot's lock, so they hold one slot of each at most (LOCKS.md § Memory admission)
   heavy) rels=(out/.heavy.lock); for ((i = 2; i <= ${HEAVY_SLOTS:-2}; i++)); do rels+=("out/.heavy${i/#2/b}.lock"); done ;;
   thin) rels=(out/.thin.lock out/.thin2.lock) ;;
-  # .gate-small.lock: the small lane, only for small ab-bytes/det-twice holds (LOCKS.md § Queue order)
+  # .gate-small.lock: the small lane (LOCKS.md § Queue order)
   gate) rels=(out/regress/.gate.lock) xrels=(out/regress/.gate-small.lock) ;;
   pending) rels=() ;;
-  # detab: one det A/B on the box at a time (tools/ab-bytes.sh, any det entry), taken before its gate hold
-  detab) rels=(out/regress/.detab.lock) ;;
   vanilla) rels=(out/.vanilla.lock); for ((i = 2; i <= ${VANILLA_SLOTS:-2}; i++)); do rels+=("out/.vanilla${i/#2/b}.lock"); done ;;
   synth) rels=(out/.synth.lock) ;;
   light) rels=(); for ((i = 1; i <= ${LIGHT_SLOTS:-8}; i++)); do rels+=("out/.light$i.lock"); done ;;
@@ -83,15 +81,11 @@ if [ "$name" = build ]; then
   esac
   [ -n "$remote_ok" ] && rlocks=("${rall[@]}")
 fi
-# known before the nesting check: a wrapped ab-bytes re-enters locked.sh inside its remote hold (rlocks set below)
-[ "$name" = gate ] && [ -e "$base/out/regress/.gate-remote.lock" ] && rall=("$base/out/regress/.gate-remote.lock")
 remote_cmd() {
-  if [ "$name" = gate ]; then cmd=(env AB_REMOTE=1 "$@")
-  elif [ ${#cargo_args[@]} -gt 0 ]; then cmd=("$root/tools/remote-build.sh" "${cargo_args[@]}"); else cmd=("$@"); fi
+  if [ ${#cargo_args[@]} -gt 0 ]; then cmd=("$root/tools/remote-build.sh" "${cargo_args[@]}"); else cmd=("$@"); fi
 }
 # the remote slots' probe and its cached verdict
 rstate=$base/out/.rbuild.state rprobe=("$root/tools/remote-build.sh" --probe)
-[ "$name" = gate ] && rstate=$base/out/.rgate.state rprobe=("$root/tools/remote-gate.sh" --probe)
 . "$root/tools/lock-lib.sh" || exit 2
 for l in "${locks[@]}" "${xlocks[@]}"; do
   for h in $(holders "$l"); do
@@ -112,9 +106,6 @@ case $name/" ${RSF_HELD_LOCKS:-} " in
   build/*" heavy "* | gate/*" heavy "* | thin/*" heavy "*)
     echo "locked.sh: refused: $name requested while this process holds heavy; order is build → heavy (docs/net/LOCKS.md). Take $name outside the heavy hold." >&2
     exit 78 ;;
-  detab/*" gate "*)
-    echo "locked.sh: refused: detab requested while this process holds gate; order is detab → gate. Take detab first." >&2
-    exit 78 ;;
 esac
 export RSF_HELD_LOCKS="${RSF_HELD_LOCKS:+$RSF_HELD_LOCKS }$name"
 case $name in build | heavy | gate) "$root/tools/disk-guard.sh" 15 || exit ;; esac
@@ -133,14 +124,6 @@ cls=full ctag=
 if [ "$name" = gate ]; then
   . "$root/tools/lock-class.sh" && cls=$(gate_class "$@") || exit 2
   ctag="[$cls] "
-  # a wrapped ab-bytes.sh refuses its binaries now, not after the queue (2026-12-02: an lto=off B waited 1 h first)
-  bare "$@"
-  case ${c[0]:-} in */ab-bytes.sh | ab-bytes.sh)
-    # ab-bytes queues itself (AB_HELD=1 marks that call); wrapped, it pins A/B only after the wait, by when the
-    # out/bin pruner had taken A (2026-12-03: fix-vehworld, fix-snapqueue)
-    [ -n "${AB_HELD:-}" ] || { echo "locked.sh: run tools/ab-bytes.sh unwrapped: it queues itself and pins its binaries at queue time" >&2; exit 2; }
-    "${c[0]}" --preflight "${c[@]:1}" || exit ;;
-  esac
   # this hold's size, not its nested gate calls'; a vanilla/build hold passes a caller's on to its inner gate call
   unset LOCK_CLASS LOCK_ENTRIES
 fi
@@ -153,26 +136,15 @@ unset LOCK_PUSH LOCK_PUSH_HEAVY
 [ -n "${LOCK_PRIO:-}" ] && prio=0 ctag=${ctag:+[wave] }
 [ $prio = 2 ] && [ -n "${LOCK_IDLE:-}" ] && prio=3 ctag="[idle] "
 lane2=
-# LOCK_NO_LANE2: a det A/B (tools/ab-bytes.sh) at lane2's 3 replays held the gate 2x as long (rf-detclocks2, 2026-12-11)
 # lane2 is the gate's (lock-class.sh is sourced only for it): a prio-1 [push] build hold has none
-[ "$name" = gate ] && [ $prio = 1 ] && [ -z "${LOCK_NO_LANE2:-}" ] && small_lane "$cls" "$@" && lane2=${xlocks[0]:-}
-det_ab=
-[ "$name" = gate ] && det_ab=${LOCK_NO_LANE2:-} && unset LOCK_NO_LANE2
+[ "$name" = gate ] && [ $prio = 1 ] && small_lane "$cls" "$@" && lane2=${xlocks[0]:-}
 prefer=${RBUILD_PREFER:-local}
-# det entries never go remote: buildbox's det replays differ from the devbox seed's (35/35, out/speed/detremote-proof)
-if [ "$name" = gate ] && [ $prio = 2 ] && [ -z "$det_ab" ] && [ "${GATE_REMOTE:-1}" != 0 ] && remote_lane "$@"; then
-  rall=("$base/out/regress/.gate-remote.lock") rlocks=("$base/out/regress/.gate-remote.lock")
-  # a full A/B tries buildbox first while its probe passes (room under the cap, load ok), local as fallback:
-  # 2026-12-01..08 small A/Bs queued 170 h behind 24 h of local full holds while buildbox sat 62% idle
-  prefer=${RBUILD_PREFER:-remote}
-  touch "${rall[0]}" || exit 2
-fi
 queue=$base/out/.locks.queue/$name
 mkdir -p "$queue" || exit 2
 ticket=$queue/$prio.$(date +%s%N).$$
 : >"$ticket" || exit 2
 # Gotcha: the small lane queues only its own takers (<queue>.lane2/<ticket name>): a small head that can't use it
-# (another command, or an older locked.sh) kept lane2 idle all of 2026-12-02 (research/speed/gate-throughput.md)
+# (another command, or an older locked.sh) kept lane2 idle all of 2026-12-02
 l2q=$queue.lane2
 if [ -n "$lane2" ]; then mkdir -p "$l2q" && printf '%s' "${cls%% *}" >"$l2q/${ticket##*/}" || exit 2; fi
 # the command drops the ticket once it holds a slot: a ticket still here at exit was never served
@@ -295,6 +267,6 @@ while [ -z "$got" ]; do
 done
 kill "$reporter" 2>/dev/null
 printf '%s %s %s %s rc=%s %s %s\n' "$name" "$t0" "$(cat "$got.$$.got" 2>/dev/null || echo -)" "$(date +%s)" "$rc" \
-  "$tree" "$(case $got in */.rbuild* | */.gate-remote.lock) printf '[remote] ' ;; */.gate-small.lock) printf '[lane2] ' ;; esac; printf '%s' "$ctag"; echo "$*" | cut -c1-120)" >>"$ll" 2>/dev/null
+  "$tree" "$(case $got in */.rbuild*) printf '[remote] ' ;; */.gate-small.lock) printf '[lane2] ' ;; esac; printf '%s' "$ctag"; echo "$*" | cut -c1-120)" >>"$ll" 2>/dev/null
 rm -f "$got.$$.got"
 exit $rc

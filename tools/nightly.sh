@@ -14,7 +14,7 @@
 set -uo pipefail
 top=$(git -C "$(dirname "$0")" rev-parse --show-toplevel) || exit 2
 base=$(dirname "$(git -C "$top" rev-parse --path-format=absolute --git-common-dir)")
-# Gotcha: waves reset the main checkout under a running script, and bash reads it lazily: run a copy
+# Gotcha: landings reset the main checkout under a running script, and bash reads it lazily: run a copy
 if [ -z "${NIGHTLY_COPY:-}" ]; then
   mkdir -p "$base/out/nightly" && cp "$0" "$base/out/nightly/.nightly-run.sh" || exit 2
   NIGHTLY_COPY=1 exec bash "$base/out/nightly/.nightly-run.sh" "$@"
@@ -50,6 +50,14 @@ say "$(grep -m1 '^regress:' "$log/regress.txt")"
 python3 -I tools/wire-judge.py verdicts "$log"/regress*.txt >"$log/verdicts.tsv"
 python3 -I tools/wire-judge.py payload "$base/out/regress" "$(basename "$wt")" >"$log/payload.tsv"
 say "payload≠: $(wc -l <"$log/payload.tsv") actions in $(cut -f1 "$log/payload.tsv" | sort -u | wc -l) entries ($log/payload.tsv)"
+# the union of every run's port fn hits: tools/ab-needed.sh's and `porttags progress`'s coverage of this tip
+# gotcha: a cached outcome names no run dir (306 of 306, 2026-12-12); its entry's last coverage.json stands in
+awk '$1 !~ /^(PASS|FAIL)$/ { next } $NF ~ /^out\/regress\// { print $NF "/coverage.json" }
+  $NF == "cached]" { print "out/regress/" $2 "/coverage.json" }' "$log"/regress*.txt |
+  while read -r f; do [ -s "$f" ] && printf '%s\0' "$f"; done |
+  xargs -0 -r cat | jq -s '{entries: length, hits: (map(.hits // []) | add | unique)}' >"$log/coverage.json"
+[ -s "$log/coverage.json" ] || { rm -f "$log/coverage.json"; ev "FAIL no coverage.json from this run"; }
+echo "$tip" >"$log/head"
 # idle for an hour at most: gates may be queued all night
 res=$(LOCK_IDLE=1 LOCK_IDLE_S=${NIGHTLY_CLIPPY_IDLE_S:-3600} tools/clippy-features.sh "$log/clippy-features.txt")
 lint=${res:-no result}

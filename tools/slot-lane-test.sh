@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # tools/locked.sh slot lanes and tools/rustc-wrap.sh's rsf_server gate on private copies (stub remote-build.sh, toy
-# crates, rustc slowed 4 s; no real slot, build dir lock or buildbox touched); sourced by tools/wave-tools-test.sh
+# crates, rustc slowed 4 s; no real slot, build dir lock or buildbox touched); sourced by tools/script-tests.sh
 # (needs its $wt, $d, check). ~1.5 min.
 k=$d-slots
 rm -rf "${k:?}" && mkdir -p "$k/tools" "$k/out" || exit 2
@@ -150,18 +150,7 @@ check "heavy push: ... and ran" 0 grep -q '^synth .* rc=0 ' "$k/out/.locks.log"
 unset -f hj le horder order
 check "idle class: logged [idle]" 0 grep -qE '^build [0-9]+ [0-9]+ [0-9]+ rc=0 [^ ]+ \[idle\] sh -c' "$k/out/.locks.log"
 
-# detab: one holder; a second det A/B waits for it; detab under a held gate is refused (order detab → gate)
-(
-  unset LOCK_PRIO LOCK_SAME_TREE RBUILD_PREFER LOCK_REMOTE_OK RBUILD_SLOT RSF_HELD_LOCKS
-  : >"$k/out/got"
-  for j in 1 2; do (cd "$k" && LOCK_REPORT_S=3600 tools/locked.sh detab sh -c "echo s$j \$(date +%s.%N) >>out/got; sleep 3; echo e$j \$(date +%s.%N) >>out/got") & done
-  wait
-)
-check "detab: two det A/Bs don't overlap" 0 awk '{ t[$1] = $2 } END { exit !((t["s2"] >= t["e1"]) || (t["s1"] >= t["e2"])) }' "$k/out/got"
-check "detab: logged" 0 test "$(grep -c '^detab ' "$k/out/.locks.log")" = 2
-check "detab: requested under a held gate is refused (78)" 78 bash -c "cd '$k' && RSF_HELD_LOCKS=gate tools/locked.sh detab true"
-
-# A wave caps agents' local build slots (4 here): 1 while it builds, none once pending; WAVE_*_SLOTS override
+# A gate caps agents' local build slots (4 here): 1 while it builds, none once pending; WAVE_*_SLOTS override
 capped() { # capped <building|pending> [env…]: how many of 4 jobs (6 s each; waiters take a slot ~1 s apart) start in 5 s
   local m t
   sleep 60 & m=$!
@@ -177,34 +166,12 @@ capped() { # capped <building|pending> [env…]: how many of 4 jobs (6 s each; w
   kill "$m"; rm -f "$k/out/regress/.merge-$1.$m"
   awk -v t="$t" '$2 - t < 5 { n++ } END { print n + 0 }' "$k/out/got"
 }
-check "wave caps: no wave, all 4 slots" 0 test "$(capped none)" = 4
-check "wave caps: 1 agent build slot while a wave builds" 0 test "$(capped building)" = 1
-check "wave caps: none once it is pending (gate priority)" 0 test "$(capped pending)" = 0
-check "wave caps: WAVE_PENDING_SLOTS=3 restores the old 3" 0 test "$(capped pending WAVE_PENDING_SLOTS=3)" = 3
-check "wave caps: WAVE_BUILD_SLOTS=0 waits out the build" 0 test "$(capped building WAVE_BUILD_SLOTS=0)" = 0
-check "wave caps: WAVE_PENDING_SLOTS=1 lets 1 through" 0 test "$(capped pending WAVE_PENDING_SLOTS=1)" = 1
-# out/.wave-pending, the trial's switch
-wp() { echo "$1" >"$k/out/.wave-pending"; capped "${2:-pending}"; rm -f "$k/out/.wave-pending"; }
-now=$(date +%s)
-check "wave trial: a live file lets 1 through during the replays" 0 test "$(wp "1 $((now + 600))")" = 1
-check "wave trial: ... and changes nothing while the gate builds" 0 test "$(wp "1 $((now + 600))" building)" = 1
-for c in "1 $((now - 1))" "1 $((now + 200000))" "1" "3 $((now + 600))" "1 x" ""; do
-  check "wave trial: '${c/$now/now}' means 0" 0 test "$(wp "$c")" = 0
-done
-# one in all: H, granted before the replays on the 2nd slot, uses it up though the 1st slot is free
-sleep 60 & wm=$!
-echo "1 $((now + 600))" >"$k/out/.wave-pending"
-(
-  unset LOCK_PRIO LOCK_SAME_TREE RBUILD_PREFER LOCK_REMOTE_OK RBUILD_SLOT RSF_HELD_LOCKS LOCK_PUSH LOCK_IDLE
-  : >"$k/out/got"
-  one() { (cd "$k" && env BUILD_SLOTS=2 REMOTE_SLOTS=0 LOCK_REPORT_S=3600 timeout 40 tools/locked.sh build \
-    sh -c "echo $1 \$(date +%s.%N) >>out/got; sleep $2; echo $1-end \$(date +%s.%N) >>out/got") & }
-  one F 2; sleep 0.5; one H 6; sleep 1; : >"$k/out/regress/.merge-pending.$wm"; sleep 1.5; one A 1
-  until grep -q A-end "$k/out/got"; do sleep 0.2; done
-)
-kill "$wm"; rm -f "$k/out/regress/.merge-pending.$wm" "$k/out/.wave-pending"
-check "wave trial: a build from before the replays counts as the one" 0 awk -v a="$(got A)" -v h="$(got H-end)" 'BEGIN { exit !(a && h && a >= h) }'
-unset -f wp
+check "gate caps: no gate, all 4 slots" 0 test "$(capped none)" = 4
+check "gate caps: 1 agent build slot while a gate builds" 0 test "$(capped building)" = 1
+check "gate caps: none once it is pending (gate priority)" 0 test "$(capped pending)" = 0
+check "gate caps: WAVE_PENDING_SLOTS=3 lets 3 through" 0 test "$(capped pending WAVE_PENDING_SLOTS=3)" = 3
+check "gate caps: WAVE_BUILD_SLOTS=0 waits out the build" 0 test "$(capped building WAVE_BUILD_SLOTS=0)" = 0
+check "gate caps: WAVE_PENDING_SLOTS=1 lets 1 through" 0 test "$(capped pending WAVE_PENDING_SLOTS=1)" = 1
 # Virtual slots: <n> live heavy waiters lend n extra build slots (at most BUILD_VIRTUAL); how many of 7 jobs (10 s each) start in 8 s
 vslots() {
   local m t i

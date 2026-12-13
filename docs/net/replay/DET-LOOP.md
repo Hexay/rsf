@@ -1,7 +1,7 @@
 # det-loop
 
 Unattended divergence finding on the det scenarios (DET.md), one pass per landed master. Its output,
-`out/det/queue.tsv`, is the fix agents' work list (FIX-AGENT-BRIEF.md § Loop).
+`out/det/queue.tsv`, ranks the divergences to fix.
 
 ```
 tools/replay-at.sh <sha>                    # archive that master's replay + replay-physx once
@@ -55,15 +55,14 @@ refuses their re-runs without one.
 5. **Queue.** Findings are deduped by (fn, kind, site). They are ranked by scenarios blocked, then
    earliest frame, and written to `out/det/queue.tsv` with their `next` command and report.
 
-The board's regress runs `--fresh`: the wave already cached these verdicts, and a cached verdict has
-no run dir. Over 10 entries it takes the gate lock. A re-run needs `tools/det-record.sh`'s INPUT
+The board's regress runs `--fresh`: a cached verdict has no run dir. Over 10 entries it takes the gate lock. A re-run needs `tools/det-record.sh`'s INPUT
 mode; without it, the re-run is refused.
 
 ## Statuses
 
 | status | next step |
 |---|---|
-| `ready` / `stepped:differs` | take it: run the row's stepdiff, fix, prove with the targeted A/B and det gate (BRIEF § Loop); stepdiff never blocks a push |
+| `ready` / `stepped:differs` | take it: run the row's stepdiff, fix, ship; stepdiff never blocks a push |
 | `boot` | run the row's det-phases; fix the boot order; proof is boot_div_id moving on |
 | `stepped:unproven` | make the skipped `pre` field settable on ours, then stepdiff again |
 | `stepped:same` | this vector agrees: the cause is in the caller or the inputs; read the calldiff report |
@@ -73,8 +72,7 @@ mode; without it, the re-run is refused.
 
 ## Gate
 
-A det entry is judged only on its exact prefix (DET.md § Judge): the merge gate fails it when the
-prefix shrinks. Gaining frames ratchets the floor via `--update`.
+A det entry is judged only on its exact prefix (DET.md § Judge).
 
 ## Files
 

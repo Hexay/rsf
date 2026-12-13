@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # tools/remote-build-host.sh's orphan kill and host slot cap, run locally (fake HOME, stub cargo/sccache);
-# sourced by tools/wave-tools-test.sh (needs its $wt, $d, check). No ssh, no buildbox.
+# sourced by tools/script-tests.sh (needs its $wt, $d, check). No ssh, no buildbox.
 h=$d-rbuild
 rm -rf "${h:?}" && mkdir -p "$h/home" "$h/bin" "$h/src/co" || exit 2
 cat >"$h/bin/cargo" <<'EOF'

@@ -1,6 +1,6 @@
 //! The `.bv4` sidecar mapped read-only, each mesh's tree parsed on its first sweep: every
-//! concurrent replay shares the file's pages instead of holding its own ~75 MiB of trees
-//! (research/speed/agent-time.md § Replay memory). Installs must replace the file by rename
+//! concurrent replay shares the file's pages instead of holding its own ~75 MiB of trees.
+//! Installs must replace the file by rename
 //! (docs/physics/PHYSICS.md § Installing a bake); [`Mapped::check`] catches an in-place rewrite.
 
 use std::fs::{File, Metadata};

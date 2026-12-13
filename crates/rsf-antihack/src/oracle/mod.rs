@@ -35,7 +35,7 @@ pub fn load_world(map: &Path, colliders: &Path) -> Result<PhysicsWorld, String> 
 
 /// An A/B rule toggle: `HYP_<name>` set (to anything) selects the candidate branch. Wrap a
 /// candidate rule as `if hyp("X") { new } else { current }`, compare with tools/antihack/hyp.sh,
-/// then promote or delete it — toggles are temporary (acacia docs/testing.md).
+/// then promote or delete it — toggles are temporary.
 pub fn hyp(name: &str) -> bool {
     std::env::var_os(format!("HYP_{name}")).is_some()
 }

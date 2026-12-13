@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # tools/replay_inputs.py on a toy workspace: replay -> rsf-server (build script) -> rsf-unity, botfarm -> rsf-net,
-# rsf-client a dev-dependency of rsf-server, rsf-game unrelated. Sourced by tools/wave-tools-test.sh (needs $wt, $d, check).
+# rsf-client a dev-dependency of rsf-server, rsf-game unrelated. Sourced by tools/script-tests.sh (needs $wt, $d, check).
 r=$d-inputs
 rm -rf "${r:?}" && mkdir -p "$r/tools/oracle" "$r/data" || exit 2
 gr() { git -C "$r" "$@"; }

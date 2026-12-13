@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # tools/mem-admit.py under tools/locked.sh, on a private copy with a fake memory cgroup (52 GiB high, $1 GiB used); the
-# jobs are sleeps, so a holder's whole peak stays reserved. Sourced by tools/wave-tools-test.sh (needs $wt, $d, check). ~1 min.
+# jobs are sleeps, so a holder's whole peak stays reserved. Sourced by tools/script-tests.sh (needs $wt, $d, check). ~1 min.
 q=$d-mem
 export MEM_PEAK_HEAVY_G=13.5
 rm -rf "${q:?}" && mkdir -p "$q/tools" "$q/out/regress" "$q/cg" || exit 2

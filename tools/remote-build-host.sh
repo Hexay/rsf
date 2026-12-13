@@ -68,14 +68,6 @@ start)
     flock -n 9 && break
   done
   [ "$i" -le "$slots" ] || { echo "all $slots buildbox slots busy" >&2; exit 74; }
-  # a remote gate without the slot runs at the -j left beside a build (remote-gate-host.sh); the build's reserve
-  # must still leave RBUILD_MEM_MIN_GB
-  g=$HOME/rsf-gate/gate.lock
-  if [ -e "$g" ] && ! flock -n "$g" true; then
-    mem=$(mem_avail_mb)
-    [ "$mem" -ge $(((${BB_BUILD_GB:-16} + ${RBUILD_MEM_MIN_GB:-4}) * 1024)) ] ||
-      { echo "MemAvailable $((mem / 1024)) GB beside the remote gate" >&2; exit 74; }
-  fi
   : >"$J/$id.attach"
   # the job inherits fds 8 (checkout lock) and 9 (slot)
   RSF_BUILD_COMMIT=$commit RSF_BUILD_DIRTY=$dirty setsid nohup "$self" job "$id" "$@" >"$J/$id.log" 2>&1 </dev/null &

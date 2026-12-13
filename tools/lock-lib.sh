@@ -31,16 +31,8 @@ gate_due() {
   merging building || merging pending && return 0
   [ -s "$f/enabled" ] && [ -s "$f/queue.txt" ] && p=$(cat "$f/pid" 2>/dev/null) && kill -0 "$p" 2>/dev/null
 }
-# local slots for agents' builds during a merge's replays: WAVE_PENDING_SLOTS, else 1 while out/.wave-pending (`1 <epoch it
-# expires>`, at most 24 h ahead) holds and no agent builds yet, else 0 (LOCKS.md § Gate priority)
-pending_cap() {
-  local n= until= now
-  [ -z "${WAVE_PENDING_SLOTS:-}" ] || { echo "$WAVE_PENDING_SLOTS"; return; }
-  { read -r n until <"$base/out/.wave-pending"; } 2>/dev/null
-  now=$(date +%s)
-  if [ "$n" = 1 ] && [[ $until =~ ^[0-9]{1,12}$ ]] && [ "$until" -gt "$now" ] && [ "$until" -le $((now + 86400)) ] &&
-    ! others_hold "${locks[@]}" $(vall); then echo 1; else echo 0; fi
-}
+# local slots for agents' builds during a gate's replays (LOCKS.md § Gate priority)
+pending_cap() { echo "${WAVE_PENDING_SLOTS:-0}"; }
 # what a gate takes from everyone else (LOCKS.md § Gate priority): the second heavy slot while it builds, and from idle
 # jobs any new build or heavy slot
 gate_first() {
@@ -89,7 +81,7 @@ remote_up() {
   fi
   grep -q '^up' "$rstate"
 }
-is_remote() { case $1 in */.rbuild* | */.gate-remote.lock) return 0 ;; esac; return 1; }
+is_remote() { case $1 in */.rbuild*) return 0 ;; esac; return 1; }
 
 # A ticket's content is its lane: local, remote (remote-only while buildbox is up) or both; empty
 # (just written, or an older locked.sh) counts in both lanes. Rank: class, then request time (aging: LOCKS.md).

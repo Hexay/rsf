@@ -3,9 +3,8 @@
 Worktree convention /srv/agents/work/rf-plugins5. Facts: docs/server/PLUGINS.md, PLUGINS-SOAK.md (soak method),
 PLUGINS-HOOKS.md. Finished passes (plugins14 … plugins43): `git log -p -- research/plugins-handover.md`.
 
-Work comes from `task port:queue` (callees first, `--ready`); ai, vehicles, electricity first. Hunt only for a
-merge-blocking regression. Branch each fix from origin/master, keep branches big, land in batched merge waves.
-Measure with `porttags progress --merges`.
+Work comes from `task port:queue` (callees first, `--ready`); ai, vehicles, electricity first.
+How to work: docs/net/FIX-AGENT-BRIEF.md.
 
 ## Start here
 

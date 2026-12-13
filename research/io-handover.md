@@ -10,9 +10,7 @@ History (io11 … io16, fix-io11 … fix-io42, all landed): `git log -p -- resea
 - The hunt line stopped 2026-11-21 (user). Work comes from `task port:queue -- electricity --ready`
   (callees first; ready steps ranked by `waits`, `--top n`); full order `task port:queue -- electricity`
   (tools/rsre/README.md § queue). AI, vehicles and electricity go first.
-- Hunt divergences only for a regress entry that blocks the merge wave.
-- Each branch starts from origin/master (never the last fix branch), bigger branches, batched merge waves.
-- Progress = `porttags progress --merges`.
+- How to work: docs/net/FIX-AGENT-BRIEF.md.
 - Breadth pass (fix-port-electricity, 2026-11-21): the electricity owner's queue is empty (109 ported,
   unwired). Engine callees are `rsf_io::host::Host` methods (Env's supertrait, all defaulted: the
   server's `ServerEnv` keeps the defaults until wired); ModularCarGarage's car side is

@@ -1,7 +1,6 @@
 //! Guards on `judged.rs`: judge files gain no write site and the rest of the replay no reference into them
-//! unreviewed. A new entry here needs the argument of research/speed/gate-throughput.md § Judge modules: it
-//! writes no hashed run-dir file (tools/wave-hashes.sh `sums`), and it runs in the regress parent, after the
-//! child's last hashed write, or only in another subcommand (`tools/judge-trace.sh` re-checks a full regress).
+//! unreviewed. The rule for a new entry here: it writes no compared run-dir file (tools/ab-bytes.sh `sums`), and
+//! runs only in the regress parent, after the child's last such write, or in another subcommand.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
