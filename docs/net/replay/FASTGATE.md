@@ -13,8 +13,11 @@ Under `out/coord/.wave.lock` (so never beside a merge wave), in the main checkou
 3. Docs-only diff (`tools/docs-only.sh`): straight to step 8.
 4. `tools/prepush.sh`: clippy, build and unit/vector tests over the touched packages. This takes seconds when the
    branch's own prepush passed the same tree (`out/prepush-pass/<key>`), which is the case whenever the branch
-   merged the current master before it shipped.
-5. Replay build (`-p replay`, local, LOCK_PRIO) and the det child.
+   merged the current master before it shipped. It builds `replay` and `botfarm` (so rsf-server) only when the diff
+   touches one of their inputs (`tools/replay_inputs.py touched`: their packages' path-dependency closure, cargo
+   config, the compile scripts): otherwise the gate that landed the merge base already built and tested them.
+5. Replay build (`-p replay`, local, LOCK_PRIO), then `tools/replay_inputs.py outside`: a tracked file the compile
+   read that step 4 doesn't count fails the push (add it to the script). Then the det child.
 6. Wire-replay sample: `tools/ab-needed.sh --tripwire 10 <base> HEAD` (porttags select's picks plus 10 tripwire
    entries; the targeted set plus tripwire when select says ALL; 5 tripwire when nothing is covered). It runs as
    `regress run --update`, with one quiet rerun of timeouts, and the branch's `Regress-Accept` trailers are applied.
