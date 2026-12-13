@@ -35,6 +35,13 @@ namespace Rsf.Tap
             || t == typeof(ConsoleSystem.Arg) || t == typeof(HitInfo) || t == typeof(BaseNetworkable.SaveInfo)
             || (Nullable.GetUnderlyingType(t) is Type u && IsArg(u));
 
+        /// Set when a value couldn't be read (no such member, a throwing getter) or written: its key is left out, so a
+        /// `null` always means null.
+        public static bool Blank;
+
+        /// A vector record's `enc`. 2: entity refs as net ids, unreadable values left out. Before (no key): both were null.
+        public const int Encoding = 2;
+
         /// Follows `members` from `root`; null when any link is null, missing or throws. A `*` member
         /// maps the rest of the path over a collection (a list of results); an integer indexes one.
         public static object Walk(object root, string[] members, int from)
@@ -50,7 +57,9 @@ namespace Rsf.Tap
                     foreach (var item in items)
                     {
                         if (list.Count >= MaxItems) break;
+                        var blank = Blank; // an item of another type lacks the member: null there
                         list.Add(Walk(item, members, i + 1));
+                        Blank = blank;
                     }
                     return list;
                 }
@@ -60,9 +69,9 @@ namespace Rsf.Tap
                     continue;
                 }
                 var g = Getter(o.GetType(), members[i]);
-                if (g == null) return null;
+                if (g == null) { Blank = true; return null; }
                 try { o = g(o); }
-                catch { return null; }
+                catch { Blank = true; return null; }
             }
             return o;
         }
@@ -200,6 +209,8 @@ namespace Rsf.Tap
                 case Transform t:
                     Append(sb, t.GetComponent<Collider>());
                     return;
+                // boxed here: the getter refreshes the struct's cached id
+                case IEntityRef r: sb.Append(r.uid.Value.ToString(CultureInfo.InvariantCulture)); return;
                 case Enum e: sb.Append(Convert.ToInt64(e, CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture)); return;
                 case ulong u: sb.Append(u.ToString(CultureInfo.InvariantCulture)); return;
                 // Gen1 AI scene objects (no net id): identity + what the brain reads off them.
@@ -256,9 +267,24 @@ namespace Rsf.Tap
                 default:
                     var one = OneField(o.GetType());
                     if (one != null) Append(sb, one.GetValue(o));
-                    else sb.Append("null");
+                    else { sb.Append("null"); Blank = true; }
                     return;
             }
+        }
+
+        /// `,"key":value`, or nothing when the value is Blank.
+        public static void Field(StringBuilder sb, ref bool first, string key, Func<object> read)
+        {
+            var at = sb.Length;
+            Blank = false;
+            var value = read();
+            if (!first) sb.Append(',');
+            Str(sb, key);
+            sb.Append(':');
+            Append(sb, value);
+            if (Blank) sb.Length = at;
+            else first = false;
+            Blank = false;
         }
 
         /// `{"player": net id, "read": base64 of the unread bytes}`; the read position is left as found.

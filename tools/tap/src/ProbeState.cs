@@ -71,13 +71,8 @@ namespace Rsf.Tap
                 Node(sb, v, nodes[i], inv, ids, entry);
             }
             sb.Append("],\"s\":{");
-            for (var i = 0; i < v.Statics.Length; i++)
-            {
-                if (i > 0) sb.Append(',');
-                ProbeValue.Str(sb, v.Statics[i].Key);
-                sb.Append(':');
-                ProbeValue.Append(sb, v.Statics[i].Get());
-            }
+            var first = true;
+            foreach (var (key, get) in v.Statics) ProbeValue.Field(sb, ref first, key, get);
             sb.Append('}');
             if (entry && v.Clock)
             {
@@ -95,6 +90,9 @@ namespace Rsf.Tap
                 // fixed-step phase: vanilla's steps fall at k/16 + 1/32 (a Time.time pair alone can't say)
                 sb.Append(",\"fxt\":");
                 ProbeValue.Append(sb, Time.fixedTime);
+                // Time.time's double: `clk` holds only its float
+                sb.Append(",\"tdbl\":");
+                ProbeValue.Append(sb, Time.timeAsDouble);
             }
             if (v.Rng) sb.Append(",\"rng\":").Append(RandTap.Ints(UnityEngine.Random.state));
             sb.Append('}');
@@ -232,10 +230,10 @@ namespace Rsf.Tap
             {
                 if (baseName != null)
                 {
-                    foreach (var (name, value) in ProbeValue.Fields(o, baseName)) Field(sb, ref first, name, value);
+                    foreach (var (name, value) in ProbeValue.Fields(o, baseName)) ProbeValue.Field(sb, ref first, name, () => value);
                     continue;
                 }
-                Field(sb, ref first, key, ProbeValue.Walk(o, members, 0));
+                ProbeValue.Field(sb, ref first, key, () => ProbeValue.Walk(o, members, 0));
             }
             sb.Append('}');
             if (v.Save && o is BaseNetworkable n)
@@ -257,15 +255,6 @@ namespace Rsf.Tap
                 ProbeValue.Append(sb, o is Behaviour b && inv.TryGetValue(b, out var names) ? names : new List<string>());
             }
             sb.Append('}');
-        }
-
-        private static void Field(StringBuilder sb, ref bool first, string key, object value)
-        {
-            if (!first) sb.Append(',');
-            first = false;
-            ProbeValue.Str(sb, key);
-            sb.Append(':');
-            ProbeValue.Append(sb, value);
         }
 
         private static readonly AccessTools.FieldRef<InvokeHandlerBase<InvokeHandler>, ListDictionary<InvokeAction, float>> Cur =

@@ -202,8 +202,9 @@ namespace Rsf.Tap
             var first = true;
             foreach (var (name, i) in b.Args)
                 Arg(sb, ref first, name, i == Missing ? null : i == This ? __instance : __args[i], b.Vector != null);
+            var (self, args) = (__instance, __args);
             foreach (var (key, root, members) in b.Watch)
-                Field(sb, ref first, key, root == Missing ? null : ProbeValue.Walk(root == This ? __instance : __args[root], members, 1));
+                ProbeValue.Field(sb, ref first, key, () => root == Missing ? null : ProbeValue.Walk(root == This ? self : args[root], members, 1));
             __state = new Call { Sb = sb, B = b, Seq = seq, Depth = depth, Ent = owner?.net?.ID.Value ?? 0, Console = Array.Find(__args, a => a is ConsoleSystem.Arg) as ConsoleSystem.Arg };
             _open++;
             if (b.Vector != null)
@@ -263,12 +264,6 @@ namespace Rsf.Tap
             first = false;
             ProbeValue.Str(sb, key);
             sb.Append(':');
-        }
-
-        private static void Field(StringBuilder sb, ref bool first, string key, object value)
-        {
-            Key(sb, ref first, key);
-            ProbeValue.Append(sb, value);
         }
 
         /// An arg: a plain struct as its fields (`ProbeStruct`), a vector probe's SaveInfo with its
@@ -335,10 +330,13 @@ namespace Rsf.Tap
             }
             if (hasRet)
             {
+                var start = sb.Length;
                 if (sb[sb.Length - 1] != '{') sb.Append(',');
                 sb.Append("\"ret\":");
                 var at = sb.Length;
+                ProbeValue.Blank = false;
                 ProbeValue.Append(sb, ret);
+                if (ProbeValue.Blank) sb.Length = at = start;
                 var last = call.B.Budget.Last;
                 if (last != null && call.Ent != 0)
                 {
@@ -359,6 +357,7 @@ namespace Rsf.Tap
             }
             if (call.Pre != null)
             {
+                sb.Append(",\"enc\":").Append(ProbeValue.Encoding);
                 sb.Append(call.Pre);
                 ProbeState.Snapshot(sb, call.B.Vector, call.Nodes, "post", entry: false, call.Ids);
                 if (threw) sb.Append(",\"threw\":true");
