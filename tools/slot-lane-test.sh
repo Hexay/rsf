@@ -108,7 +108,30 @@ check "gate first: a queue without a live daemon holds nobody" 0 le I M
 )
 check "gate first: with no gate two agents' heavies run together" 0 le B A-end
 rm -f "$k/out/fastgate"/{enabled,queue.txt,pid}
-unset -f hj le
+
+# heavy order, one slot held 5 s by H: A (plain), then P (a push build's nested heavy), then G (the gate) queue
+horder() { # horder <age s>
+  : >"$k/out/got"
+  hj H heavy HEAVY_SLOTS=1 HOLD=5; sleep 1
+  hj A heavy HEAVY_SLOTS=1 LOCK_HEAVY_AGE_S="$1"; sleep 1
+  (cd "$k" && env -u LOCK_PRIO -u LOCK_SAME_TREE -u RSF_HELD_LOCKS -u LOCK_IDLE REMOTE_SLOTS=0 HEAVY_SLOTS=1 LOCK_PUSH=1 \
+    timeout 40 tools/locked.sh build tools/locked.sh heavy \
+    sh -c 'echo P $(date +%s.%N) "${LOCK_PUSH:-}${LOCK_PUSH_HEAVY:-unset}" >>out/got') &
+  sleep 1; hj G heavy HEAVY_SLOTS=1 LOCK_PRIO=1
+  wait
+}
+order() { awk '$1 ~ /^[GPA]$/ { printf "%s", $1 }' "$k/out/got"; }
+(horder 1200)
+check "heavy push: the gate, then the push, then the earlier plain one" 0 test "$(order)" = GPA
+check "heavy push: its command sees neither variable" 0 grep -q '^P .* unset$' "$k/out/got"
+check "heavy push: logged [push]" 0 grep -qE '^heavy [0-9]+ [0-9]+ [0-9]+ rc=0 [^ ]+ \[push\] sh -c' "$k/out/.locks.log"
+(horder 2)
+check "heavy push: a plain one past LOCK_HEAVY_AGE_S goes before the later push, after the gate" 0 test "$(order)" = GAP
+check "heavy push: no ticket left behind" 0 test -z "$(ls "$k/out/.locks.queue/heavy")"
+(cd "$k" && env -u LOCK_PRIO -u RSF_HELD_LOCKS REMOTE_SLOTS=0 LOCK_PUSH=1 tools/locked.sh build tools/locked.sh synth true)
+check "heavy push: another class inside a push build stays plain" 1 grep -q '^synth .*\[push\]' "$k/out/.locks.log"
+check "heavy push: ... and ran" 0 grep -q '^synth .* rc=0 ' "$k/out/.locks.log"
+unset -f hj le horder order
 check "idle class: logged [idle]" 0 grep -qE '^build [0-9]+ [0-9]+ [0-9]+ rc=0 [^ ]+ \[idle\] sh -c' "$k/out/.locks.log"
 
 # detab: one holder; a second det A/B waits for it; detab under a held gate is refused (order detab → gate)

@@ -146,8 +146,10 @@ if [ "$name" = gate ]; then
 fi
 prio=2
 case ${cls%% *} in small | med) prio=1 ;; esac
-[ "$name" = build ] && [ -n "${LOCK_PUSH:-}" ] && prio=1 ctag="[push] "
-unset LOCK_PUSH
+# of a push build's nested calls only heavy (its rustc) is a push too
+case $name in build) push=${LOCK_PUSH:-} ;; heavy) push=${LOCK_PUSH_HEAVY:-} ;; *) push= ;; esac
+unset LOCK_PUSH LOCK_PUSH_HEAVY
+[ -n "$push" ] && prio=1 ctag="[push] " && [ "$name" = build ] && export LOCK_PUSH_HEAVY=1
 [ -n "${LOCK_PRIO:-}" ] && prio=0 ctag=${ctag:+[wave] }
 [ $prio = 2 ] && [ -n "${LOCK_IDLE:-}" ] && prio=3 ctag="[idle] "
 lane2=
@@ -190,6 +192,8 @@ trap 'exit 129' HUP
   # killing the subshell alone orphans its sleep, which keeps the caller's cwd (a false holder to out-prune)
   trap 'kill "$s" 2>/dev/null; exit 0' TERM
   while sleep "${LOCK_REPORT_S:-300}" </dev/null >/dev/null 2>&1 & s=$!; wait "$s"; do
+    # age_heavy may have renamed it
+    ticket=$(echo "$queue"/*."$$")
     [ -e "$ticket" ] || exit 0
     ahead=0
     for f in "$queue"/*; do [ "$f" \< "$ticket" ] && ahead=$((ahead + 1)); done
@@ -227,6 +231,7 @@ while [ -z "$got" ]; do
     yielding=1 merge=1
   fi
   gate_first && yielding=1
+  age_heavy
   if [ ${#rlocks[@]} -gt 0 ]; then
     lane=both
     remote_up && up=1 && [ "$prefer" = remote-only ] && lane=remote
