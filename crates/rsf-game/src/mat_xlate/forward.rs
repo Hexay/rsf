@@ -9,20 +9,12 @@ use rsf_shader_xlate::gpu::wgpu::{BlendComponent, BlendFactor, BlendOperation, B
 /// Queues after this draw back to front (Unity's `RenderQueue.GeometryLast`).
 pub const LAST_OPAQUE_QUEUE: i32 = 2500;
 
-/// Globals a forward pass may read that rsf-game has no value for and feeds as zero: fog off,
-/// legacy lights and ambient black. A pass reading any other unfed global keeps the fallback.
-/// docs/client/MATERIALS-XLATE.md § Forward.
+/// Globals a forward pass may read that rsf-game has no value for and feeds as zero: volumetric
+/// and legacy fog off, legacy lights and ambient black. A pass reading any other unfed global
+/// keeps the fallback. docs/client/MATERIALS-XLATE.md § Forward.
 pub const STAND_INS: &[&str] = &[
     "_HasVFog",
-    "_SceneFogMode",
-    "_SceneFogColor",
-    "_SceneFogParams",
-    "_CameraWS",
     "_FrustumRayCorners",
-    "_DistanceParams",
-    "_HeightParams",
-    "_VolumeAttenuationDecay",
-    "_VolumeWorldToLocal",
     "unity_FogColor",
     "unity_FogParams",
     "unity_LightColor",

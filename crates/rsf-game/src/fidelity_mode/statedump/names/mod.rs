@@ -154,3 +154,17 @@ pub fn rrp(f: &mut StateFile, sun_dir: [f32; 4], sun_color: [f32; 4], misc: [f32
         f.globals.insert(k.into(), Entry::vector(v));
     }
 }
+
+/// What translated passes get for the globals no pass of ours has (`mat_xlate::globals`), for a
+/// view of `size` pixels. `_VolumeWorldToLocal` (three rows in a capture) is left out.
+pub fn xlate(f: &mut StateFile, size: (f32, f32)) {
+    use crate::mat_xlate::globals;
+    const FLOATS: [&str; 2] = ["global_MainLightingAtten", "_VolumeAttenuationDecay"];
+    f.globals.insert("unity_OrthoParams".into(), Entry::vector(globals::ortho_params(size)));
+    let fixed = globals::SCENE_FOG_OFF.iter().copied().chain(["global_MainLightingAtten"]);
+    for name in fixed.filter(|n| *n != "_VolumeWorldToLocal") {
+        let Some(v) = globals::fixed_value(name).and_then(|v| v.first().copied()) else { continue };
+        let entry = if FLOATS.contains(&name) { Entry::float(v[0]) } else { Entry::vector(v) };
+        f.globals.insert(name.into(), entry);
+    }
+}

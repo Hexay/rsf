@@ -48,6 +48,7 @@ impl StateDump<'_, '_> {
                 rotation: convert::rotation(rot.to_array()).to_array(),
             };
             f.objects.insert("Camera".into(), objects::camera(&cam));
+            names::xlate(f, (run.width as f32, run.height as f32)); // as-ok: render size
         }
         let Some(now) = inputs.sky() else { return };
         let frame = &now.frame;

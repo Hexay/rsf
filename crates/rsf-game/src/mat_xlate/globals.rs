@@ -116,6 +116,7 @@ fn view_value(name: &str, v: &ViewConstants) -> Option<Vec<[f32; 4]>> {
         "_SinTime" => vec![[(t / 8.0).sin(), (t / 4.0).sin(), (t / 2.0).sin(), t.sin()]],
         "_CosTime" => vec![[(t / 8.0).cos(), (t / 4.0).cos(), (t / 2.0).cos(), t.cos()]],
         "_WorldSpaceLightPos0" => vec![v.frame.light_dir.extend(0.0).to_array()],
+        "unity_OrthoParams" => vec![ortho_params(v.size)],
         _ => return sh(name, &v.frame),
     })
 }
@@ -129,9 +130,34 @@ fn draw_value(name: &str, d: &DrawConstants) -> Option<Vec<[f32; 4]>> {
     })
 }
 
+/// `unity_OrthoParams` of a perspective camera whose `orthographicSize` is 1, as the client's is
+/// in every capture: (size x aspect, size, 0, 0 = perspective).
+pub fn ortho_params((w, h): (f32, f32)) -> [f32; 4] {
+    [w / h, 1.0, 0.0, 0.0]
+}
+
+/// RRP's scene-fog globals: zero in every draw of every vanilla capture that reads them (the
+/// client fogs through `_HasVFog`'s volume instead). docs/client/MATERIALS-XLATE.md § Forward.
+pub const SCENE_FOG_OFF: &[&str] = &[
+    "_SceneFogMode",
+    "_SceneFogColor",
+    "_SceneFogParams",
+    "_CameraWS",
+    "_DistanceParams",
+    "_HeightParams",
+    "_VolumeAttenuationDecay",
+    "_VolumeWorldToLocal",
+];
+
 /// Constants that are the same for every view and draw.
-fn fixed_value(name: &str) -> Option<Vec<[f32; 4]>> {
+pub fn fixed_value(name: &str) -> Option<Vec<[f32; 4]>> {
+    if SCENE_FOG_OFF.contains(&name) {
+        return Some(vec![[0.0; 4]]);
+    }
     Some(match name {
+        // The ambient probe's intensity (RRP's indirect lighting pass); the probe we feed already
+        // carries TOD's ambient multiplier.
+        "global_MainLightingAtten" => vec![[1.0, 0.0, 0.0, 0.0]],
         "unity_SpecCube0_HDR" | "unity_SpecCube1_HDR" => vec![[1.0, 1.0, 0.0, 0.0]],
         "unity_RenderingLayer" => vec![[f32::from_bits(1), 0.0, 0.0, 0.0]],
         // Our lighting pass adds indirect light in every deferred view, probe faces included.

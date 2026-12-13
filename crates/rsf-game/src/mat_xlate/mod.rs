@@ -10,7 +10,7 @@ mod defaults;
 mod draws;
 mod extract;
 pub mod forward;
-mod globals;
+pub mod globals;
 #[allow(dead_code)]
 pub mod pack;
 mod pipeline;
