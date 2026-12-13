@@ -12,6 +12,9 @@ on origin/master's tip and finds what the samples missed (research/porting-workf
   `out/nightly/.lock`, and its replays go through the gate lock like any full hold.
 - `regress run` over every entry without `--update`, with one quiet rerun of timeouts. Verdicts come from
   `tools/wire-judge.py verdicts`.
+- `tools/clippy-features.sh`: clippy over rsf-server's `physx,steam`, buildbox first. No push or gate runs it since
+  2026-12-13 (it took 361 of binds-invokers-2's 1,400 s). A failure is a `NIGHTLY CLIPPY …` line every night until it
+  is fixed, and the last line of every report says ok or FAIL.
 
 ## Each failure that wasn't failing last night (open quarantines skipped)
 | class | action |

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Pre-push check for a fix branch, run once from the worktree root after `git merge origin/master`:
 # commit trailers, porttags lint + pins + tests (seconds, no lock: fail before any wait), then `tools/fixgate.sh --cargo` (clippy first, build, porttags lint + pins, tests: the gate's
-# test set and env; the physx,steam clippy pass is the wave's only) over the touched packages and their
+# test set and env; the physx,steam clippy pass is the nightly's: tools/clippy-features.sh) over the touched packages and their
 # in-workspace dependents, in ONE build-lock hold.
 # A wave failure holds a retry for everyone: don't push past it.
 # --quick: `cargo check` + porttags lint/pins only, for iterating (the wave still runs everything).
