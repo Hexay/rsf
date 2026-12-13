@@ -660,8 +660,6 @@ macro_rules! T_BaseNetworkable_generated { () => {
     #[allow(non_snake_case)]
     fn BaseNetworkable__children(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseNetworkable", "children") }
     #[allow(non_snake_case)]
-    fn BaseNetworkable__get_IsDestroyed(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "BaseNetworkable.get_IsDestroyed", Some(this), |cx| cx.part_get_of(this, "BaseNetworkable", "<IsDestroyed>k__BackingField")) }
-    #[allow(non_snake_case)]
     fn BaseNetworkable__get_ShortPrefabName(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "BaseNetworkable.get_ShortPrefabName", Some(this), |cx| crate::emit::emitted::emit_BaseNetworkable__get_ShortPrefabName(cx, this)) }
     #[allow(non_snake_case)]
     fn BaseNetworkable__globalBroadcast(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseNetworkable", "globalBroadcast") }
