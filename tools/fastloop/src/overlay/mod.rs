@@ -5,6 +5,7 @@
 
 mod ast;
 mod emit;
+mod gaps;
 mod node;
 mod regs;
 
@@ -40,6 +41,8 @@ struct Gen {
     ext_paths: Vec<String>,
     fns: usize,
     registrars: Registrars,
+    /// Every name in rsf-port's source: what `#[hit]` may expand to.
+    port_words: BTreeSet<String>,
     /// Modules whose registrations all come again, and the base's they replace: `<module or port fn>::_`.
     regs: BTreeSet<Vec<String>>,
     drops: BTreeSet<String>,
@@ -54,8 +57,9 @@ pub fn run(map: &Path, old: &Path, new: &Path, out: &Path, files: &[&str]) -> Re
     // a changed const or generic fn pulls in its users, which may be generic themselves: to a fixpoint
     let mut names = BTreeSet::new();
     let registrars = Registrars::load(old, new);
+    let port_words = if files.is_empty() { BTreeSet::new() } else { gaps::port_words(new)? };
     let mut g = loop {
-        let mut g = Gen { all: std::env::var_os("FASTLOOP_ALL").is_some(), registrars: registrars.clone(), ..Gen::default() };
+        let mut g = Gen { all: std::env::var_os("FASTLOOP_ALL").is_some(), registrars: registrars.clone(), port_words: port_words.clone(), ..Gen::default() };
         for f in files {
             g.changed_file(f, &module(f), read(&old.join(f))?, read(&new.join(f))?, &names);
         }
@@ -118,6 +122,7 @@ impl Gen {
         }
         let (oi, text) = (old.map(|o| o.ast.items).unwrap_or_default(), new.as_ref().map_or("", |n| &n.text));
         let ni = new.as_ref().map_or(&[][..], |n| &n.ast.items);
+        gaps::find(&oi, ni).into_iter().for_each(|w| self.refuse(w));
         self.items(&m.path, &oi, ni, text, names);
     }
 
@@ -169,7 +174,7 @@ impl Gen {
                 // not exported: its uses are all below it, and see the overlay's copy
                 (Item::Macro(m), Some(k)) if o.is_some() && !k.1.ends_with("_generated") && !has_attr(&m.attrs, "macro_export") && !text.contains(&format!(" use {};", k.1)) => {
                     if !same || mentions(&toks(i), &without(names, &k.1)) {
-                        self.forced.insert((module.to_vec(), k.1));
+                        self.force(module, module.to_vec(), k.1);
                     }
                 }
                 (_, Some(k)) if same && !matches!(i, Item::Const(_)) => {
@@ -181,7 +186,7 @@ impl Gen {
                 }
                 (Item::Const(c), Some(k)) => {
                     if o.is_some() {
-                        self.forced.insert((ast::scope(&c.vis, module), k.1));
+                        self.force(module, ast::scope(&c.vis, module), k.1);
                     }
                     self.push(module, c, format!("pub const {}: {} = {};", c.ident, slice(text, &c.ty), slice(text, &c.expr)));
                 }
@@ -227,11 +232,26 @@ impl Gen {
                 self.drops.insert([module, &[k.1.clone(), "_".into()]].concat().join("::"));
             }
         }
-        for (h, ms) in was.iter().filter(|(h, _)| !h.starts_with("inherent")) {
+        for (h, ms) in &was {
             let here = now.get(h);
             let file = self.file.clone();
-            self.gone.extend(ms.keys().filter(|m| !here.is_some_and(|n| n.contains_key(*m))).map(|m| (file.clone(), m.clone())));
+            let gone = ms.keys().filter(|m| !here.is_some_and(|n| n.contains_key(*m)));
+            if h.starts_with("inherent") {
+                // a call to it may mean a trait's method now
+                self.forced.extend(gone.map(|m| (Vec::new(), format!(".{m}"))));
+            } else {
+                self.gone.extend(gone.map(|m| (file.clone(), m.clone())));
+            }
         }
+    }
+
+    /// Users of `name`, changed in `module`, compile again: the base has copies of its body or value.
+    fn force(&mut self, module: &[String], scope: Vec<String>, name: String) {
+        // `#[hit]` expands to it in every port, where no text shows
+        if module.first().is_some_and(|m| m == "probe" || m == "vector") && self.port_words.contains(name.trim_start_matches('.')) {
+            self.refuse(format!("{name} is in what #[hit] expands to: every port compiles it"));
+        }
+        self.forced.insert((scope, name));
     }
 
     fn impl_(&mut self, module: &[String], im: &ItemImpl, old: Option<&HashMap<String, String>>, text: &str, names: &BTreeSet<String>) {
@@ -261,6 +281,10 @@ impl Gen {
             if ast::has_types(&im.generics) || !ast::mono(&f.sig) {
                 self.refuse(format!("generic method {} {}", f.sig.ident, if same { "uses a changed const or generic fn" } else { "changed" }));
                 continue;
+            }
+            if was.is_none() && im.trait_.is_none() {
+                // a call that meant a trait's method may mean this one now
+                self.forced.insert((Vec::new(), format!(".{}", f.sig.ident)));
             }
             self.method(module, im, f, was.is_some() || im.trait_.is_some(), text);
         }

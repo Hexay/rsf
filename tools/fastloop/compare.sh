@@ -20,6 +20,7 @@ w=$area/compare/${sha:0:9}
 mkdir -p "$w"
 exec 7<"$art/ready" && flock -s 7
 rc=0
+export FASTLOOP_PORT=$here/../crates/rsf-port/src
 light() { "$here/locked.sh" light "$@"; }
 note() { # note <what> <result> [<evidence dir>]
   printf '%s\t%s\t%s\t%s\n' "$(date -Is)" "${sha:0:9}" "$1" "$2" | tee -a "$area/compare.tsv"

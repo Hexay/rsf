@@ -22,13 +22,9 @@ impl Gen {
         self.fns += 1;
         self.push(module, f, format!("{}pub {}", attrs_text(&f.attrs, text), &text[sig_at(&f.sig)..f.span().byte_range().end]));
         let Some(Item::Fn(old)) = old else { return };
-        // a new signature: its callers had to change too, so they are in the overlay
-        if toks(&old.sig) != toks(&f.sig) {
-            return;
-        }
         let emitted = module.last().is_some_and(|m| m == "emitted");
         if has_attr(&old.attrs, "inline") || (!mono(&f.sig) && !emitted) {
-            self.forced.insert((scope(&f.vis, module), f.sig.ident.to_string()));
+            self.force(module, scope(&f.vis, module), f.sig.ident.to_string());
         }
         if !mono(&f.sig) && !emitted {
             return;
@@ -46,7 +42,7 @@ impl Gen {
         let id = f.sig.ident.to_string();
         let ours = if replaces { format!("__ov_{id}") } else { id.clone() };
         if has_attr(&f.attrs, "inline") {
-            self.forced.insert((Vec::new(), format!(".{id}")));
+            self.force(module, Vec::new(), format!(".{id}"));
         }
         let g = &im.generics;
         let lifetimes = if g.params.is_empty() { String::new() } else { format!("<{}>", g.lifetimes().map(|l| l.lifetime.to_string()).collect::<Vec<_>>().join(", ")) };

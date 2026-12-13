@@ -186,7 +186,7 @@ pub fn consts(names: &BTreeSet<String>) -> BTreeSet<String> {
     names.iter().filter(|n| !n.starts_with('.') && n.chars().all(|c| !c.is_lowercase())).cloned().collect()
 }
 
-/// Names both versions import, from different paths: an unchanged body means another item now.
+/// Names whose import came, went or changed its path: an unchanged body that has one may mean another item now.
 pub fn rebound(old: &[Item], new: &[Item]) -> BTreeSet<String> {
     let of = |items: &[Item]| {
         let mut m = BTreeMap::new();
@@ -194,7 +194,7 @@ pub fn rebound(old: &[Item], new: &[Item]) -> BTreeSet<String> {
         m
     };
     let (o, n) = (of(old), of(new));
-    n.into_iter().filter(|(k, p)| o.get(k).is_some_and(|q| q != p)).map(|(k, _)| k).collect()
+    n.keys().chain(o.keys()).filter(|k| o.get(*k) != n.get(*k)).cloned().collect()
 }
 
 fn imports(t: &UseTree, at: &str, out: &mut BTreeMap<String, String>) {
