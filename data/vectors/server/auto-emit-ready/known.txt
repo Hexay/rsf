@@ -5,7 +5,7 @@ BaseCorpse.ShouldInheritNetworkGroup autoprobe#24636511 # corpse.parentID: the d
 BaseCorpse.ShouldInheritNetworkGroup autoprobe#24636519 # same
 BaseCorpse.ShouldInheritNetworkGroup autoprobe#57011391 # same
 BaseCorpse.ShouldInheritNetworkGroup autoprobe#57011399 # same
-BaseEntity.HasFlag autoprobe#2858285 # MagnetCrane crane.time: a save leaf moving with the clock between snapshots, not HasFlag's
+BaseEntity.HasFlag autoprobe#2858285 # MagnetCrane crane.time is FixedTime: autoprobe's fixed grid sits at k/16+1/32, a phase no capture records (persist::clocks::fixed_time)
 BaseEntity.HasFlag autoprobe#2894823 # not yet triaged (the bench prints a fn's first fail only)
 BaseEntity.HasFlag autoprobe#2894824 # not yet triaged
 BaseMountable.get_PositionTickRate autoprobe#21151336 # TrainEngine baseTrain.time: clock-driven save leaf
