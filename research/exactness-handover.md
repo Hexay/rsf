@@ -2,7 +2,14 @@
 
 Line: data/tracked/ items, wire impact first (out/coord/v2-line-brief.md, docs/net/replay/WIRE-JUDGE.md).
 
-## exact-cranetime-1 (this push, on exact-traintime-1)
+## exact-horseground-1 (this push)
+- vehicle/engine/horse_ground.rs: RidableHorse.UpdateGroundNormal's samples (fieldposes `groundSampleOffsets`, a 1.2 m
+  GamePhysics.Trace down from 1 m over each, mask 1503731969) for a horse without the world check's pins: `isGrounded`,
+  `normalVariation`, last-sample hit. client_horseupdate's last byte was 0 there.
+- clans-roles-s18 payload≠ 103 → 91 (client_horseupdate 16 → 1); differ 47, vehicles2-horseupdate (its 27
+  client_horseupdate diffs sit at offset 2, another field), vehicles3-horsedecay, det-vehicle-horse unchanged.
+
+## exact-cranetime-1 (queued, on exact-traintime-1)
 - MagnetCrane.Save's `crane.time` came from vehicle/crane_params.rs `save` (it rebuilds the crane message after
   `stamp_times`) as `Time.time`; now `persist::clocks::fixed_time`. autoprobe#2858285: 16.41474 → 16.375, vanilla
   16.40625: only the uncaptured grid phase left (known.txt reason updated). The tap's `Time.fixedTime` in `clk` +
@@ -31,10 +38,7 @@ Line: data/tracked/ items, wire impact first (out/coord/v2-line-brief.md, docs/n
 - exact-horselive-1: clans-roles-s18 unquarantined, differ 50 → 47.
 
 ## Open
-- Wire: client_horseupdate's last byte (normalVariation) is 0 on ours, 2 on vanilla (clans #73). Ours takes it from
-  scenario horse pins (vehicle/engine/horse.rs `body`); without them it is 0. Port RidableHorse.UpdateGroundNormal's
-  sample rays (RidableHorse.cs ~2085–2135: `groundSampleOffsets`, GamePhysics.Trace 1.2 m, mask 1503731969, mean angle
-  to the averaged normal) through rsf-physics.
+- payload≠ (top priority): out/exactness/payload/seed-511a72df6.tsv, by RPC.
 - Other load draw sites, same shape: MetabolismAttribute.Reset 52, PuzzleReset.ResetTimer 50 (vanilla's come at
   -2.6 s, before the map entities), IOEntity.Init 21, BasePlayer.RefreshColliderSize 8, BuoyancyPoint.Start 6,
   NPCPlayer.ServerInit 4, load-time ticks (JunkPileWater 8, ServerFall 4).
