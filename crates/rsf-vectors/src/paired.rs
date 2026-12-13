@@ -17,6 +17,8 @@ pub struct Proof {
     pub paired_old: usize,
     /// Nothing but a save change `data/vectors/save-writes.tsv` doesn't cover.
     pub save_unlisted: bool,
+    /// [`evidence::lacks_return`].
+    pub no_return: bool,
 }
 
 /// Call after a pass.
@@ -66,8 +68,32 @@ pub fn count(port: &dyn Port, v: &Vector, obs: &Observed) -> Proof {
     if !v.partial {
         n += v.calls.len();
     }
-    let paired = if evidence::lacks_return(v, obs) { 0 } else { n + written };
-    Proof { paired, paired_old: n + saves, save_unlisted: unlisted && n + written == 0 }
+    let no_return = evidence::lacks_return(v, obs);
+    let paired = if no_return { 0 } else { n + written };
+    Proof { paired, paired_old: n + saves, save_unlisted: unlisted && n + written == 0, no_return }
+}
+
+/// Vanilla's recorded outcome of the call, hashed: two vectors with one shape don't show two behaviours.
+/// Nodes count by position, since net ids differ between runs.
+pub fn shape(v: &Vector) -> String {
+    let changed = |pre: &Map<String, Value>, post: &Map<String, Value>| -> Map<String, Value> {
+        post.iter().filter(|(k, x)| pre.get(*k) != Some(*x)).map(|(k, x)| (k.clone(), x.clone())).collect()
+    };
+    let nodes: Vec<Value> = v
+        .pre
+        .nodes
+        .iter()
+        .enumerate()
+        .filter_map(|(i, pre)| {
+            let same = |p: &&crate::format::Node| if pre.id.is_some() { p.id == pre.id } else { p.id.is_none() && p.part() == pre.part() };
+            let post = v.post.nodes.iter().find(same)?;
+            Some(serde_json::json!([i, post.destroyed, changed(&pre.v, &post.v), post.inv]))
+        })
+        .collect();
+    let calls: Vec<(&str, &Option<Value>)> = v.calls.iter().map(|c| (c.f.as_str(), &c.ret)).collect();
+    let rng = v.post.rng.is_some() && v.post.rng != v.pre.rng;
+    let text = serde_json::json!([v.ret, nodes, changed(&v.pre.s, &v.post.s), calls, v.msg, rng]).to_string();
+    blake3::hash(text.as_bytes()).to_hex()[..12].to_owned()
 }
 
 /// Changed fields (post values unlike pre) ours reported and the port doesn't ignore.

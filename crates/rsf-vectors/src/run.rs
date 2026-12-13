@@ -136,6 +136,15 @@ pub fn add_status(acc: &mut serde_json::Value, s: &serde_json::Value) {
 
 /// Every vector of every `<fn>.jsonl` under `dir` (recursively), files in name order.
 pub fn load_dir(dir: &Path) -> Result<Vec<Vector>, String> {
+    let mut all = Vec::new();
+    for p in &jsonl_files(dir)? {
+        all.extend(load(p)?);
+    }
+    Ok(all)
+}
+
+/// Every `.jsonl` under `dir` (recursively), in name order.
+pub fn jsonl_files(dir: &Path) -> Result<Vec<std::path::PathBuf>, String> {
     let mut files = Vec::new();
     let mut stack = vec![dir.to_path_buf()];
     while let Some(d) = stack.pop() {
@@ -149,11 +158,7 @@ pub fn load_dir(dir: &Path) -> Result<Vec<Vector>, String> {
         }
     }
     files.sort();
-    let mut all = Vec::new();
-    for p in &files {
-        all.extend(load(p)?);
-    }
-    Ok(all)
+    Ok(files)
 }
 
 /// A vector's capture: its directory and its `src` before `#` (dirs reuse run names: r1, r2, …).

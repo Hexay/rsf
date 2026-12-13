@@ -61,6 +61,9 @@ fn emit_vs_hand() {
             hook(p)
         }
     }));
+    if rsf_vectors::board::leg(Ok(&EmitPort)) {
+        return;
+    }
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/vectors");
     let mut dirs: Vec<_> = std::fs::read_dir(&root).unwrap().filter_map(Result::ok).map(|e| e.path()).filter(|p| p.is_dir() && p.file_name().is_some_and(|n| n.to_string_lossy().starts_with("io-"))).collect();
     dirs.push(root.clone());

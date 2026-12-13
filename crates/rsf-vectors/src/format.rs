@@ -172,13 +172,16 @@ pub fn load(path: &Path) -> Result<Vec<Vector>, String> {
     text.lines()
         .filter(|l| !l.trim().is_empty())
         .enumerate()
-        .map(|(i, l)| {
-            let mut v: Vector = serde_json::from_str(l).map_err(|e| format!("{}:{}: {e}", path.display(), i + 1))?;
-            v.dir = path.parent().map(Path::to_path_buf).unwrap_or_default();
-            crate::killed::pair(&mut v);
-            Ok(v)
-        })
+        .map(|(i, l)| parse(l, path.parent().unwrap_or(Path::new(""))).map_err(|e| format!("{}:{}: {e}", path.display(), i + 1)))
         .collect()
+}
+
+/// One line of a vector file in `dir`.
+pub fn parse(line: &str, dir: &Path) -> Result<Vector, String> {
+    let mut v: Vector = serde_json::from_str(line).map_err(|e| e.to_string())?;
+    v.dir = dir.to_path_buf();
+    crate::killed::pair(&mut v);
+    Ok(v)
 }
 
 /// A probe float: its bits as `"0x3f800000"`.
