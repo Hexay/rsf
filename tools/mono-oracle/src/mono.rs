@@ -97,20 +97,25 @@ impl Mono {
         Ok(Mono { api, domain, managed })
     }
 
+    /// `<assembly>.dll`'s image.
+    pub fn image(&self, assembly: &str) -> Result<P, String> {
+        let path = cstr(&self.managed.join(format!("{assembly}.dll")).to_string_lossy());
+        // SAFETY: domain is live; Mono returns null on failure, checked.
+        let asm = unsafe { (self.api.mono_domain_assembly_open)(self.domain, path.as_ptr()) };
+        if asm.is_null() {
+            return Err(format!("can't open {assembly}.dll"));
+        }
+        // SAFETY: asm is a loaded assembly.
+        Ok(unsafe { (self.api.mono_assembly_get_image)(asm) })
+    }
+
     /// `Namespace.Type` (nested: `Outer/Inner` is not supported) in `<assembly>.dll`.
     pub fn class(&self, assembly: &str, full: &str) -> Result<Class, String> {
-        let path = cstr(&self.managed.join(format!("{assembly}.dll")).to_string_lossy());
+        let image = self.image(assembly)?;
         let (ns, name) = full.rsplit_once('.').unwrap_or(("", full));
         let (ns, name) = (cstr(ns), cstr(name));
-        // SAFETY: domain is live; Mono returns null on failure, checked below.
-        let k = unsafe {
-            let asm = (self.api.mono_domain_assembly_open)(self.domain, path.as_ptr());
-            if asm.is_null() {
-                return Err(format!("can't open {assembly}.dll"));
-            }
-            let image = (self.api.mono_assembly_get_image)(asm);
-            (self.api.mono_class_from_name)(image, ns.as_ptr(), name.as_ptr())
-        };
+        // SAFETY: image is live; Mono returns null on failure, checked below.
+        let k = unsafe { (self.api.mono_class_from_name)(image, ns.as_ptr(), name.as_ptr()) };
         if k.is_null() { Err(format!("no class {full} in {assembly}")) } else { Ok(Class(k)) }
     }
 

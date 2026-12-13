@@ -100,6 +100,25 @@ extern "C" fn string_to_hash(name: *const Span) -> i32 {
     !c as i32
 }
 
+/// `BurstCompilerService.GetOrCreateSharedMemory(ref Hash128, size, align)`: Burst's `SharedStatic` storage
+/// (TerrainMeta's static ctor), zeroed on first use and the same block for the process's life per key.
+extern "C" fn shared_memory(key: *const [u64; 2], size: u32, align: u32) -> *mut c_void {
+    static BLOCKS: std::sync::Mutex<Vec<([u64; 2], usize)>> = std::sync::Mutex::new(Vec::new());
+    // SAFETY: Mono passes the ref Hash128 by pointer.
+    let k = unsafe { *key };
+    let mut blocks = BLOCKS.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    if let Some((_, p)) = blocks.iter().find(|(b, _)| *b == k) {
+        return *p as *mut c_void;
+    }
+    let Ok(layout) = std::alloc::Layout::from_size_align(size.max(1) as usize, align.max(1).next_power_of_two() as usize) else {
+        return std::ptr::null_mut();
+    };
+    // SAFETY: a non-zero size; the block is never freed (managed code holds it as a static).
+    let p = unsafe { std::alloc::alloc_zeroed(layout) };
+    blocks.push((k, p as usize));
+    p.cast()
+}
+
 pub fn routed() -> Vec<(&'static str, *const c_void)> {
     vec![
         ("UnityEngine.Quaternion::Internal_LookRotation_Injected", look_rotation as *const c_void),
@@ -116,6 +135,9 @@ pub fn routed() -> Vec<(&'static str, *const c_void)> {
         ("UnityEngine.Vector3::Internal_SlerpUnclamped_Injected", v_slerp_unclamped as *const c_void),
         ("UnityEngine.Vector3::Internal_RotateTowards_Injected", v_rotate_towards as *const c_void),
         ("UnityEngine.Animator::StringToHash_Injected", string_to_hash as *const c_void),
+        // gotcha: Unity numbers shader properties in registration order; the ids only reach renderer calls
+        ("UnityEngine.Shader::PropertyToID_Injected", string_to_hash as *const c_void),
+        ("Unity.Burst.LowLevel.BurstCompilerService::GetOrCreateSharedMemory", shared_memory as *const c_void),
     ]
 }
 
