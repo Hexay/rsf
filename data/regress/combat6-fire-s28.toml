@@ -28,7 +28,7 @@ max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 390
-max_payload_diffs = 124
+max_payload_diffs = 120
 absent = [
     "ConsoleCommand extra destroy flamethrower_fireball @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",

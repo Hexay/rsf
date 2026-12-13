@@ -28,7 +28,7 @@ max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 158
-max_payload_diffs = 152
+max_payload_diffs = 137
 absent = [
     "ConsoleCommand extra destroy bear @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand extra destroy chainsaw.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

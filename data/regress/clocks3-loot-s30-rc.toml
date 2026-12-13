@@ -30,7 +30,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 97
-max_payload_diffs = 122
+max_payload_diffs = 117
 absent = [
     "ConsoleCommand extra destroy reinforcedwoodshield.entity @ -: AntiHack ReloadHack: Fractional reload not allowed (thompson.entity)",
     "ConsoleCommand missing destroy @ -: RPC_WantsMount: not mounted in the recording [user #]",

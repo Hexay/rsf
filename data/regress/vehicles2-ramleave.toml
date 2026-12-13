@@ -26,7 +26,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1681
 max_state_diffs = 330
-max_payload_diffs = 145
+max_payload_diffs = 132
 absent = [
     "ConsoleCommand extra destroy ballistagun.static.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",

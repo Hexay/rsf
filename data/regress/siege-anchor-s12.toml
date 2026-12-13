@@ -28,7 +28,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1
 max_state_diffs = 134
-max_payload_diffs = 73
+max_payload_diffs = 77
 absent = [
     "ConsoleCommand missing rpc forceresetrotation @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc broadcastsignalfromclient missing rpc forceresetrotation @ megaphone.weapon: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -262,4 +262,5 @@ accepted = [
     "merge wave fix-vehicles4+fix-hurt: causes already accepted on master (fix-inv4: siege-anchor-s12 targetacquired, vehicles2-horseupdate montage) or cause-label shifts on entries whose totals improved; held-loot-s39 state +2 with differ -1 [merge-wave] — let through: cause back: rpc rpc_openloot missing effect targetacquired @ generic_world: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "probes 91 -> 141 (differ 34 -> 33): BallistaGun.RotateBallista/ClampYaw dt probes follow ours' frame steps (#159/#160 at 70.9 s); the respawn row moved one action (…8316 #132 vs base #131) [fix-gatherfarm34-pin] — let through: probes≠ 141>91",
     "differ 33, state≠ 136 (was 33, 134); critter wakes near viewer per snapshot; vanilla's unseen re-deactivation needs live critters; previous match was accidental via save flag; owner fix-livestock [fix-critters] — let through: state≠ 136>134",
+    "per-entity pairing reveals hidden diffs — let through: payload≠ 77>73",
 ]

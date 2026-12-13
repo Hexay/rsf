@@ -31,7 +31,7 @@ max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 4
 max_state_diffs = 46
-max_payload_diffs = 95
+max_payload_diffs = 90
 absent = [
     "rpc moveitem missing destroy @ -: MoveItem: no item #",
     "rpc rpc_reqdorestrainedpush missing destroy @ -: -",

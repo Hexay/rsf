@@ -27,7 +27,7 @@ max_differ = 81
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 35
-max_payload_diffs = 386
+max_payload_diffs = 385
 absent = [
     "ConsoleCommand extra destroy mortar_shell_basic @ -: -",
     "ConsoleCommand extra rpc client_batteringramupdate @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",

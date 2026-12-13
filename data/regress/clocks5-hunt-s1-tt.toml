@@ -34,7 +34,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2
 max_state_diffs = 112
-max_payload_diffs = 175
+max_payload_diffs = 177
 absent = [
     "ConsoleCommand missing destroy building_planner.entity @ -: -",
     "ConsoleCommand missing rpc clientonshotfired @ -: -",
@@ -149,4 +149,7 @@ causes = [
     "rpc trycreateteam extra rpc client_receiveteaminfo @ relationship_manager: -",
     "rpc useother extra destroy lock.code.a.pilot @ bandage.entity: AntiHack CooldownHack: T-#.#s (bandage.entity)",
 ]
-accepted = ["differ 104, state≠ 123 (was 103, 123); action #58 update(target) moves one free 240 Hz step (21.5469 -> 21.5511) past its window under frame_run_shift's us re-timing, the 168/198 free-step class; owner fix-clocks [fix-clocks13] — let through: differ 104>103"]
+accepted = [
+    "differ 104, state≠ 123 (was 103, 123); action #58 update(target) moves one free 240 Hz step (21.5469 -> 21.5511) past its window under frame_run_shift's us re-timing, the 168/198 free-step class; owner fix-clocks [fix-clocks13] — let through: differ 104>103",
+    "per-entity pairing reveals hidden diffs — let through: payload≠ 177>175",
+]

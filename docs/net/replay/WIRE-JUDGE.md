@@ -52,9 +52,10 @@ failures don't hold merges. Lift it once the entry passes on master again.
 ## payload≠
 An action's `missing`/`extra` compare keys only (`rpc <name>(<role>)`), so a wrong field inside an RPC both sides
 send never counted (clans-roles-s18 #73: client_horseupdate's last byte, normalVariation, 0 on ours and 2 on vanilla).
-`tools/replay/src/payload.rs` pairs each action window's server→client RPCs by key in send order (the n-th vanilla
-`rpc x(own)` with the n-th of ours), rewrites vanilla's mapped entity/item ids to ours' (ids ≥ 2^16, as LE u64 and as
-varints) and records the first pair whose bytes differ: `Action.payload` = `{rpc, offset, vanilla, ours, len}`, a
+`tools/replay/src/payload.rs` pairs each action window's server→client RPCs by key and entity in send order (the n-th
+vanilla `rpc x(other)` on entity e with the n-th of ours on e's mapped id; by key alone when e is unmapped), rewrites
+vanilla's mapped entity/item ids to ours' (ids ≥ 2^16, as LE u64 and as varints; updateditemcontainer/updateitem
+decoded and their small container/item uids mapped field by field, `payload_uids.rs`) and records the first pair whose bytes differ: `Action.payload` = `{rpc, offset, vanilla, ours, len}`, a
 `payload≠ <rpc> @<offset> (vanilla 0x.., ours 0x..)` line in report.txt. Not part of `differ` or `allow` (RPCs whose key
 is missing or extra are not compared).
 - `totals.payload`: actions with a payload≠ (unmapped actions excluded).
