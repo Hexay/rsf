@@ -23,6 +23,19 @@ Slot /srv/agents/work/rf-slot-translator; branches emit-<topic>-<n>. Brief: out/
   runs the emitted body: data/vectors hand status fail 2 → pass 2. Clippy: harness.rs needless borrow,
   emit_fuzz.rs collapsible if.
 
+- emit-savechain-1: crates/rsf-server/src/entity/save_chain.rs. A registered `SaveLink` (class, fn) runs
+  `save_chain::base` first inside its own `#[hit]`, so the base Save nests under the override as vanilla's
+  `base.Save(info)`; the most-derived link runs from its own flat call site, guarded by `save_chain::flat`.
+  Batch: BaseCombatEntity, StabilityEntity, Door, IOEntity, ContainerIOEntity, AutoTurret, Telephone,
+  LootContainer. Proto writes unchanged (byte-identical saves).
+
+## Save chain rule
+- Convert another of the ~190 flat Save parts only when a vector or oracle row needs its callee shape
+  (a `call N: vanilla <Base>.Save ours none` fail). Proto output is already byte-identical; the rest is call
+  shape only. To convert: add `save_chain::base(.., "<Class>")` first, an `inventory::submit! { SaveLink }`,
+  and guard the base class's flat site with `save_chain::flat`. Mind field-write order across moved parts.
+- Players are excluded (`save_player` owns BasePlayer's chain).
+
 ## Step 3 findings (emit_vectors over data/vectors, master 7dfb93bf8)
 - Emit passes no vector the hand port fails or skips except TryGetActiveGameMode (out/translator/swap/ev-base.log:
   emit-only 0 +2 via registry, emit-covers 0).
@@ -49,7 +62,10 @@ Slot /srv/agents/work/rf-slot-translator; branches emit-<topic>-<n>. Brief: out/
    (HarborCraneContainerPickup.ReplenishContainers 4 vectors).
 
 ## Next
-- After oracle-verified-1 lands: merge master, `VECTOR_CHECK_EMIT=1 tools/vector-check.sh`, quote progress's
-  verified line.
-- Equal-case swaps (emit passes every vector the hand port does, rsf-server, not on the hand-port list) are
-  mission step 3 proper; ev-base.log rows with hand-only 0 and neither 0.
+- Per ship: `VECTOR_CHECK_EMIT=1 tools/vector-check.sh <out>` on a clean HEAD, then
+  `cargo run -q --release -p porttags -- progress --rev HEAD` (verified line). Baseline 563 at 08a60b852.
+- Retry the CargoPlane.Initialize stepdiff after oracle-batch-2 lands (TerrainMeta Burst cctor stubbed).
+- Hand-fail groups (out/translator/swap/hand-fails-master.tsv): 43 missing/unmodelled fields (capture/binds),
+  23 call-trace diffs, 14 time-ulps (exactness line's save-time item, not ours).
+- Equal-case swaps are parked: they don't move verified.
+- Then the blockers above.
