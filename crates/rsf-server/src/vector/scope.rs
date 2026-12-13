@@ -13,6 +13,7 @@ use rsf_proto::{Limits, Message};
 use rsf_vectors::Vector;
 use rsf_vectors::check::Observed;
 use rsf_vectors::format::Node;
+use rsf_vectors::reason;
 use serde_json::{Map, Value};
 
 use super::Json;
@@ -197,6 +198,10 @@ pub(super) fn decode(b64: &str) -> Result<ProtoEntity, String> {
 /// Saved nodes as a load would make them; then save-less ones from `prefabID` and the recorded
 /// pose (a child another node's spawn already made is kept). Bench entities are parked by now.
 fn build_nodes(world: &mut World, v: &Vector) -> Result<(), String> {
+    // killed before the call, yet ours would build it alive; one without a net id is never built
+    if let Some(n) = v.pre.nodes.iter().find(|n| n.destroyed && n.id.is_some()) {
+        return Err(reason::detail(reason::not_settable(format!("{}.IsDestroyed", n.ty)), "destroyed before the call"));
+    }
     let records = v.pre.nodes.iter().filter_map(|n| n.save.as_deref()).map(decode).collect::<Result<Vec<_>, _>>()?;
     let users = records.iter().map(|r| r.autoturret.as_ref().map_or(0, |a| a.users.len()).max(r.building_privilege.as_ref().map_or(0, |b| b.users.len())));
     crate::entity::msg_pool::prime_name_ids(world, users.max().unwrap_or(0));
