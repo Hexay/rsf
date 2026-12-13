@@ -149,14 +149,23 @@ fn main() {
     if flag("--inputs-only") {
         return;
     }
-    let (mut lo, mut hi) = ([f32::MAX; 3], [f32::MIN; 3]);
-    for s in &steps {
-        for a in 0..3 {
-            (lo[a], hi[a]) = (lo[a].min(s.gpose[a] - 4.0), hi[a].max(s.gpose[a] + 4.0));
+    let bounds = |steps: &[Step]| {
+        let (mut lo, mut hi) = ([f32::MAX; 3], [f32::MIN; 3]);
+        for s in steps {
+            for a in 0..3 {
+                (lo[a], hi[a]) = (lo[a].min(s.gpose[a] - 4.0), hi[a].max(s.gpose[a] + 4.0));
+            }
         }
-    }
+        (lo, hi)
+    };
+    // the statics around the car and around each SPIKE_WORLD car (they can stand far apart)
+    let mut boxes = vec![bounds(&steps)];
+    boxes.extend(rig::world_cars().iter().map(|(id, actor)| bounds(&parse(path, id, actor).1)));
     let src = WorldSrc::load(statics::MAP, statics::LIBRARY, statics::STRINGPOOL).expect("world");
-    let st = statics::region(&src, lo, hi, u32::MAX, TerrainOpts::default()).expect("statics");
+    let mut st = Vec::new();
+    for (lo, hi) in boxes {
+        st.extend(statics::region(&src, lo, hi, u32::MAX, TerrainOpts::default()).expect("statics"));
+    }
     eprintln!("{} statics", st.len());
     // --shapes: the car's own colliders and vanilla's scene (layer matrix from --layers, default truth's)
     let with_shapes = flag("--shapes");
@@ -204,7 +213,7 @@ fn main() {
         ang_vel: s0.av,
         ..Body::kinematic()
     };
-    let own = if with_shapes { shapes(path, car) } else { Vec::new() };
+    let own = if with_shapes { shapes(path, car, None) } else { Vec::new() };
     eprintln!("{} car shapes", own.len());
     let id = world.add_dynamic(s0.gpose, &own, &body).expect("body");
     let mut veh = world.vehicle(id, &wheels, 0, mode).expect("vehicle");
