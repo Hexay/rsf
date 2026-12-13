@@ -18,7 +18,7 @@ fn f(c: &Component, k: &str) -> f32 {
 }
 
 fn i(c: &Component, k: &str) -> i32 {
-    c.get(k).and_then(Value::as_f64).map_or(0, |x| x as i32)
+    c.get(k).and_then(Value::as_i64).and_then(|x| i32::try_from(x).ok()).unwrap_or(0)
 }
 
 fn b(c: &Component, k: &str) -> bool {
