@@ -18,7 +18,7 @@ impl<'a> Cx<'a> {
     pub fn by_value(&self, name: &str, ty: &str, ours: &[&str]) -> Result<&'a Node, String> {
         let n = self.v.this().filter(|_| name == "this").ok_or_else(|| reason::detail(reason::no_decoder(ty), format!("param {name}")))?;
         match self.reads.and_then(|r| r.iter().find(|f| !ours.contains(f))) {
-            Some(f) => Err(reason::unmapped(&format!("{ty}.{f}"))),
+            Some(f) => Err(reason::unmapped(format!("{ty}.{f}"))),
             None => Ok(n),
         }
     }
