@@ -222,6 +222,9 @@ fn spawn_draw(
     };
     if let (Some(source), false) = (&d.xlate, opts.placeholder) {
         e.insert(crate::mat_xlate::XlateDraw(source.clone()));
+        if let Some(streams) = &d.xlate_skin {
+            e.insert(crate::mat_xlate::skin::XlateSkin(streams.clone()));
+        }
     }
     match d.shadows {
         Shadows::On => {}

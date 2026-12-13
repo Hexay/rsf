@@ -131,6 +131,15 @@ check_xmesh() {
     py -3 tools/client-gate/sweep.py "$OUT/xmesh" --check xmesh >> "$M"
   else
     skip xmesh "no xlate-mesh ran (client install not found?): $(tail -n 1 "$OUT/xmesh.log")"
+    return
+  fi
+  rm -rf "$OUT/xskin"
+  say "xlate-mesh --skinned"
+  "$so" xlate-mesh --skinned --sample 4 --out "$OUT/xskin" > "$OUT/xskin.log" 2>&1
+  if ls "$OUT"/xskin/*/summary.md > /dev/null 2>&1; then
+    py -3 tools/client-gate/sweep.py "$OUT/xskin" --check xskin >> "$M"
+  else
+    skip xskin "no skinned xlate-mesh ran: $(tail -n 1 "$OUT/xskin.log")"
   fi
 }
 

@@ -1,5 +1,6 @@
 //! A translated vertex stage's inputs fed from a Bevy mesh's vertex buffer.
 
+use super::skin::streams as skin_streams;
 use super::streams::{Stream, stream};
 use crate::material::vertex::{ATTRIBUTE_UNITY_TANGENT, ATTRIBUTE_UV_2, ATTRIBUTE_UV_3};
 use bevy::mesh::{Mesh, MeshVertexAttributeId, MeshVertexBufferLayoutRef};
@@ -20,6 +21,14 @@ impl Feed {
             stride: self.stride,
             element: &*self.element,
         }
+    }
+}
+
+/// The finished vertices of the skinning pre-pass (`skin::streams`).
+pub fn skinned() -> Feed {
+    Feed {
+        stride: skin_streams::OUT_STRIDE,
+        element: Box::new(|s| stream(s).map(skin_streams::element)),
     }
 }
 

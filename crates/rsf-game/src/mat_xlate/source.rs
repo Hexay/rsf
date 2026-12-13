@@ -3,6 +3,7 @@
 //! read. docs/client/MATERIALS-XLATE.md § Loading.
 
 use super::route::{self, Force};
+use super::skin::load::SkinLoads;
 use crate::material::surface::Cull;
 use bevy::asset::Handle;
 use bevy::image::Image;
@@ -53,6 +54,7 @@ pub struct Translations {
     pub force: Force,
     translator: Translator,
     passes: HashMap<PassKey, Option<Arc<Pass>>>,
+    pub skins: SkinLoads,
     pub warnings: Vec<String>,
 }
 

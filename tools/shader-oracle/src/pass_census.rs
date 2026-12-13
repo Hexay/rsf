@@ -12,7 +12,8 @@ use rayon::prelude::*;
 use rsf_assets::serialized::{CLASS_MESHRENDERER, CLASS_SKINNEDMESHRENDERER};
 use rsf_assets::shader::{Pass, Shader, queue_number};
 use rsf_assets::typed::{MeshRenderer, SkinnedMeshRenderer};
-use rsf_assets::{Resolver, SectionId};
+use rsf_assets::shader::program::pass_value;
+use rsf_assets::{Resolver, SectionId, Value};
 use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write as _;
 use std::path::Path;
@@ -51,13 +52,19 @@ fn light_mode(p: &Pass) -> String {
     p.tags.get("LIGHTMODE").or_else(|| p.tags.get("LightMode")).cloned().unwrap_or_else(|| "ALWAYS".into())
 }
 
-fn passes(sh: &Shader) -> String {
+fn passes(sh: &Shader, full: &Value<'_>) -> String {
     let Some(sub) = sh.sub_shaders.first() else { return "-".into() };
     let mut seen: Vec<String> = Vec::new();
-    for p in &sub.passes {
+    for (i, p) in sub.passes.iter().enumerate() {
+        let used = pass_value(full, 0, i).and_then(|v| v.get("m_UseName")).and_then(Value::as_str).unwrap_or("");
         let s = &p.state;
         let d = |d: &rsf_assets::shader::Driven| d.property.as_ref().map_or(format!("{}", d.value), |p| format!("[{p}]"));
-        let line = format!("{} (Blend {} {}, ZWrite {}, Cull {})", light_mode(p), d(&s.src_blend), d(&s.dst_blend), d(&s.z_write), d(&s.cull));
+        let line = match p.kind {
+            // No program or state of its own.
+            1 => format!("UsePass {used}"),
+            2 => "GrabPass".into(),
+            _ => format!("{} (Blend {} {}, ZWrite {}, Cull {})", light_mode(p), d(&s.src_blend), d(&s.dst_blend), d(&s.z_write), d(&s.cull)),
+        };
         if !seen.contains(&line) {
             seen.push(line);
         }
@@ -92,7 +99,7 @@ pub fn cli<'a>(res: &'a Resolver<'a>, out: &Path) -> Res<bool> {
         });
         let t = totals.entry(route).or_default();
         *t = [t[0] + 1, t[1] + members.len(), t[2] + used[0], t[3] + used[1]];
-        rows.push((route, members.len(), format!("| {name} | {route} | {} | {} | {} | {queue} | {} |", members.len(), used[0], used[1], passes(&sh.meta))));
+        rows.push((route, members.len(), format!("| {name} | {route} | {} | {} | {} | {queue} | {} |", members.len(), used[0], used[1], passes(&sh.meta, &sh.full))));
     }
     rows.sort_by(|a, b| a.0.cmp(b.0).then(b.1.cmp(&a.1)));
     let mut s = String::from("# Shader pass census\n\nGenerated: `shader-oracle pass-census --out <this file>`. Route: how rsf-game draws the\nshader's materials (docs/client/MATERIALS-XLATE.md § Switch). Slots: material slots of the install's\nMeshRenderers and SkinnedMeshRenderers (particle, trail and line renderers are not counted).\nMaterials are counted once per name. Passes: the first sub-shader's, by LightMode, with Unity enum numbers (`[x]` = driven\nby material float x).\n\n");

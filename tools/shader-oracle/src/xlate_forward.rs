@@ -47,6 +47,8 @@ struct Ctx<'a> {
     translator: Translator,
     res: &'a Resolver<'a>,
     size: (u32, u32),
+    /// Print each pass's tags, state and the names its stages bind (`--shader`).
+    describe: bool,
 }
 
 /// `t` as the blender weighs it: rgb times alpha under a SrcAlpha source factor, alpha kept only
@@ -78,6 +80,16 @@ fn run_material(ctx: &Ctx<'_>, m: &FoundMaterial<'_>) -> Res<String> {
     let r = reference::run(&ctx.dx, res, m, &sh, pass, &enabled, (&verts, &idx), size)?;
     let want = r.targets.first().and_then(Option::as_ref).ok_or("the reference wrote no target")?;
     let xpass = ctx.translator.pass(&find::pass_blobs(&sh.full, pass, &enabled)?)?;
+    if ctx.describe {
+        let p = &sh.meta.sub_shaders[pass.0].passes[pass.1];
+        println!("  pass {} {:?} tags {:?}\n  {:?}", pass.1, p.name, p.tags, p.state);
+        for (stage, layout) in [("vs", &xpass.vs_layout), ("ps", &xpass.ps_layout)] {
+            let textures: Vec<&str> = layout.textures.iter().map(|t| t.name.as_str()).collect();
+            let fields: Vec<&str> = layout.cbuffers.iter().filter(|c| c.slot >= 0).flat_map(|c| &c.fields).map(|f| f.name.as_str()).collect();
+            println!("  {stage} textures {textures:?}\n  {stage} constants {fields:?}");
+        }
+        println!("  keywords {enabled:?}, targets written {}", r.targets.iter().flatten().count());
+    }
     let images: Vec<_> = [&xpass.vs_layout, &xpass.ps_layout]
         .into_iter()
         .flat_map(|layout| reference::material_textures(res, m, &sh, layout))
@@ -132,11 +144,14 @@ pub fn cli<'a>(res: &'a Resolver<'a>, args: &'a Args<'a>, warp: bool) -> Res<boo
         translator: Translator::default(),
         res,
         size: args.size,
+        describe: args.shader.is_some(),
     };
     for (shader, members) in sweep::grouped(res) {
         let Some((id, pid, _)) = members.first().filter(|_| args.shader.is_none_or(|s| s == shader)) else { continue };
         let meta = assets::material_shader(res, &assets::material(res, *id, *pid)?)?.meta;
-        if family_of(&shader) != Family::Fallback || route::deferred_pass(&meta).is_some() || forward_pass(&meta).is_none() {
+        // A named shader runs whatever its route: the extra passes of translated shaders.
+        let on_fallback = family_of(&shader) == Family::Fallback && route::deferred_pass(&meta).is_none();
+        if (!on_fallback && args.shader.is_none()) || forward_pass(&meta).is_none() {
             continue;
         }
         println!("## {shader}: {} materials", members.len());

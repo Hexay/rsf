@@ -6,6 +6,7 @@
 use super::defaults::Defaults;
 use super::globals::{self, DrawConstants, Kind, ViewConstants};
 use super::pack;
+use super::skin::SkinItem;
 use super::source::Source;
 use super::{streams, vertex};
 use bevy::asset::AssetId;
@@ -34,6 +35,8 @@ pub struct Item {
     pub world: Mat4,
     pub mesh: AssetId<Mesh>,
     pub source: Arc<Source>,
+    /// Skinned before the draw: `world` is then the identity.
+    pub skin: Option<SkinItem>,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
@@ -60,7 +63,8 @@ struct SourceState {
     failed: bool,
     /// The main world was told this source draws.
     announced: bool,
-    pipelines: HashMap<(MeshVertexBufferLayoutRef, bool), Arc<PassPipeline>>,
+    /// By the mesh's vertex layout (None: the skinning pre-pass's) and winding.
+    pipelines: HashMap<(Option<MeshVertexBufferLayoutRef>, bool), Arc<PassPipeline>>,
     /// Per (stage, b register): whether its fields change with the view, with the draw.
     scopes: HashMap<(usize, i32), (bool, bool)>,
     /// The slots' texture views as last bound; a change (streaming) bumps `generation`.
@@ -125,8 +129,11 @@ fn textures(source: &Source, gpu: &Gpu<'_>) -> Result<Option<Vec<wgpu::TextureVi
     Ok(Some(out))
 }
 
-fn pipeline(source: &Source, gpu: &Gpu<'_>, layout: &MeshVertexBufferLayoutRef, flipped: bool) -> Result<PassPipeline, String> {
-    let feed = vertex::feed(&source.pass.vs, layout)?;
+fn pipeline(source: &Source, gpu: &Gpu<'_>, layout: Option<&MeshVertexBufferLayoutRef>, flipped: bool) -> Result<PassPipeline, String> {
+    let feed = match layout {
+        Some(layout) => vertex::feed(&source.pass.vs, layout)?,
+        None => vertex::skinned(),
+    };
     let (cull, front_face) = streams::winding(source.cull, flipped);
     let raster = Raster {
         vertex: Some(feed.as_feed()),
@@ -179,9 +186,10 @@ impl Cache {
             }
             state.checked = frame;
         }
-        let variant = (mesh.layout.clone(), globals::flipped(item.world));
+        let layout = item.skin.is_none().then(|| mesh.layout.clone());
+        let variant = (layout, globals::flipped(item.world));
         if !state.pipelines.contains_key(&variant) {
-            match pipeline(&item.source, gpu, &variant.0, variant.1) {
+            match pipeline(&item.source, gpu, variant.0.as_ref(), variant.1) {
                 Ok(p) => {
                     for (stage, cb, _) in p.cbuffers() {
                         let kinds: Vec<Kind> = cb.fields.iter().filter_map(|f| globals::kind(&f.name)).collect();

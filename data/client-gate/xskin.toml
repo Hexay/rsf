@@ -1,0 +1,44 @@
+# task client:gate ratchet: [floor] may not drop, [ceiling] may not rise. Written by --update only.
+[floor]
+"Autodesk Interactive.matching" = 1
+"Autodesk Interactive.ran" = 1
+"Autodesk Interactive.terms_ok" = 7
+"Core/Fur.matching" = 3
+"Core/Fur.ran" = 3
+"Core/Fur.terms_ok" = 21
+"Core/Generic (deprecated).matching" = 4
+"Core/Generic (deprecated).ran" = 4
+"Core/Generic (deprecated).terms_ok" = 28
+"Core/Hair.matching" = 4
+"Core/Hair.ran" = 4
+"Core/Hair.terms_ok" = 28
+"Core/Liquid.matching" = 1
+"Core/Liquid.ran" = 1
+"Core/Liquid.terms_ok" = 7
+"Core/Skin.matching" = 4
+"Core/Skin.ran" = 4
+"Core/Skin.terms_ok" = 28
+"Custom/PaintballPellets.matching" = 3
+"Custom/PaintballPellets.ran" = 3
+"Custom/PaintballPellets.terms_ok" = 21
+"Custom/StandardWithDecal.matching" = 4
+"Custom/StandardWithDecal.ran" = 4
+"Custom/StandardWithDecal.terms_ok" = 28
+"Rust/Deferred Normals.matching" = 4
+"Rust/Deferred Normals.ran" = 4
+"Rust/Deferred Normals.terms_ok" = 28
+"Rust/Standard Packed Mask Blend.matching" = 4
+"Rust/Standard Packed Mask Blend.ran" = 4
+"Rust/Standard Packed Mask Blend.terms_ok" = 28
+
+[ceiling]
+"Autodesk Interactive.not_run" = 0
+"Core/Fur.not_run" = 1
+"Core/Generic (deprecated).not_run" = 0
+"Core/Hair.not_run" = 0
+"Core/Liquid.not_run" = 0
+"Core/Skin.not_run" = 0
+"Custom/PaintballPellets.not_run" = 0
+"Custom/StandardWithDecal.not_run" = 0
+"Rust/Deferred Normals.not_run" = 0
+"Rust/Standard Packed Mask Blend.not_run" = 0

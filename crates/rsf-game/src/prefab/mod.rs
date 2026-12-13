@@ -56,6 +56,8 @@ pub struct Draw {
     pub material: Option<Handle<RustMaterial>>,
     /// Set when the draw goes through its shader's translated pass (`crate::mat_xlate`).
     pub xlate: Option<Arc<crate::mat_xlate::source::Source>>,
+    /// A skinned translated draw's bind pose.
+    pub xlate_skin: Option<Arc<crate::mat_xlate::skin::streams::SkinStreams>>,
     /// Stable hash of the Unity material (or slot), for `--placeholder` tints.
     pub tint_key: u64,
     pub shadows: Shadows,

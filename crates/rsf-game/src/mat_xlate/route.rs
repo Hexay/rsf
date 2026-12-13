@@ -31,7 +31,8 @@ impl Force {
 /// Unported shaders with a DEFERRED pass that stay on the fallback mapping, and why.
 pub const HELD: &[(&str, &str)] = &[
     ("Custom/CarvablePumpkin", "hull and domain stages"),
-    ("Custom/CarvablePumpkinLOD", "the pixel stage reads an input the vertex stage does not write"),];
+    ("Custom/CarvablePumpkinLOD", "the pixel stage reads an input the vertex stage does not write"),
+];
 
 /// The first DEFERRED pass as (sub-shader, pass).
 pub fn deferred_pass(sh: &Shader) -> Option<(usize, usize)> {

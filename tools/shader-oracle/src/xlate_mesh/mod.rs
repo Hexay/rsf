@@ -8,6 +8,8 @@
 mod cases;
 mod game;
 mod pose;
+mod rig;
+mod skin;
 mod unity;
 
 use crate::assets::{self, FoundMaterial, FullShader, Res};
@@ -17,7 +19,7 @@ use crate::material::family;
 use crate::material::surface::Cull;
 use crate::reference;
 use crate::refscene::mesh::{self as refmesh, MeshData};
-use crate::scene::{Image, Target};
+use crate::scene::{Image, Target, Vertex};
 use crate::sweep;
 use crate::xlate_gbuffer::translated::{self, MeshIn};
 use crate::xlate_gbuffer::{self, pack, route};
@@ -36,6 +38,9 @@ pub struct Args<'a> {
     /// Renderers per shader.
     pub sample: usize,
     pub shader: Option<&'a str>,
+    /// SkinnedMeshRenderers under a posed rig, not MeshRenderers.
+    pub skinned: bool,
+    pub images: bool,
     pub size: (u32, u32),
     pub out: &'a Path,
 }
@@ -63,6 +68,8 @@ struct Ctx<'a> {
     translator: Translator,
     res: &'a Resolver<'a>,
     size: (u32, u32),
+    /// `--images`: where each row's RT0 goes, reference, ours and their difference.
+    images: Option<&'a Path>,
 }
 
 /// A renderer's material, shader and mesh, loaded once for its poses.
@@ -78,6 +85,25 @@ struct Loaded<'a> {
     xpass: Pass,
     images: Vec<(String, Image)>,
     constants: Constants,
+    skin: Option<Skin>,
+}
+
+/// A skinned case's pose, both ways.
+struct Skin {
+    /// The mesh skinned in Unity space, and its bounds.
+    vertices: Vec<Vertex>,
+    bounds: [[f32; 3]; 2],
+    /// rsf-game's joint matrices.
+    joints: Vec<[f32; 16]>,
+}
+
+fn skin(res: &Resolver<'_>, case: &Case, mesh: &typed::Mesh<'_>, bytes: &[u8], rest: &MeshData) -> Res<Option<Skin>> {
+    let Some(rig) = &case.rig else { return Ok(None) };
+    let posed = rig::pose(res, rig)?;
+    println!("  {}: {}", case.label, posed.by);
+    let (unity, joints) = skin::matrices(mesh, &posed)?;
+    let (vertices, bounds) = skin::reference(mesh, bytes, &rest.vertices, &unity)?;
+    Ok(Some(Skin { vertices, bounds, joints }))
 }
 
 fn load<'a>(ctx: &Ctx<'a>, case: &Case) -> Res<Loaded<'a>> {
@@ -108,9 +134,12 @@ fn load<'a>(ctx: &Ctx<'a>, case: &Case) -> Res<Loaded<'a>> {
     for (name, image) in &images {
         constants.set_size(name, (image.width, image.height));
     }
+    let bytes = mesh.vertex_bytes(res.bundle(at.section))?.into_owned();
+    let unity_mesh = refmesh::load_at(res, at)?;
     Ok(Loaded {
-        bytes: mesh.vertex_bytes(res.bundle(at.section))?.into_owned(),
-        unity_mesh: refmesh::load_at(res, at)?,
+        skin: skin(res, case, &mesh, &bytes, &unity_mesh)?,
+        bytes,
+        unity_mesh,
         submesh: case.submesh,
         culls: (unity_cull, game_cull),
         mesh,
@@ -134,7 +163,8 @@ fn compare(ctx: &Ctx<'_>, l: &Loaded<'_>, pose: &Pose) -> Res<Result<String, usi
         globals: &|n| scene.get(n),
         mesh: (l.culls.0, !unity::mirrored(pose)),
     };
-    let scene_mesh = (&l.unity_mesh.vertices[..], &unity_indices[..]);
+    let unity_vertices = l.skin.as_ref().map_or(&l.unity_mesh.vertices, |s| &s.vertices);
+    let scene_mesh = (&unity_vertices[..], &unity_indices[..]);
     let r = reference::run_posed(&ctx.dx, ctx.res, &l.m, &l.sh, l.pass, &enabled, scene_mesh, size, Some(&posed))?;
     let want: Vec<Target> = r.targets.iter().take(4).map_while(Option::as_ref).map(flip_rows).collect();
     if want.len() < 4 {
@@ -144,7 +174,10 @@ fn compare(ctx: &Ctx<'_>, l: &Loaded<'_>, pose: &Pose) -> Res<Result<String, usi
     if (covered as f32) < MIN_COVERAGE * (size.0 * size.1) as f32 {
         return Ok(Err(covered));
     }
-    let draw = game::GameDraw::new(&l.mesh, &l.bytes, l.submesh, pose, l.culls.1, size)?;
+    let draw = match &l.skin {
+        Some(s) => game::GameDraw::skinned(&ctx.gpu.gpu, (&l.mesh, &l.bytes, l.submesh), &s.joints, pose, l.culls.1, size)?,
+        None => game::GameDraw::new(&l.mesh, &l.bytes, l.submesh, pose, l.culls.1, size)?,
+    };
     let value = |n: &str| l.constants.get(n).map(|v| vec![v]).or_else(|| draw.value(n));
     for (_, field, _, theirs) in &r.reads {
         let field = field.split(' ').next().unwrap_or(field);
@@ -162,6 +195,9 @@ fn compare(ctx: &Ctx<'_>, l: &Loaded<'_>, pose: &Pose) -> Res<Result<String, usi
         winding: Some(draw.winding),
     };
     let got = translated::run((&ctx.gpu, Some(&ctx.packer)), &l.xpass, &value, &l.images, &feed, size, want.len())?;
+    if let (Some(dir), Some(ours)) = (ctx.images, got.raw.first()) {
+        crate::diff::write_images(dir, &slug(&name), &want[0], ours)?;
+    }
     let want: Vec<&Target> = want.iter().collect();
     let cells: Vec<String> = xlate_gbuffer::terms(&want, &got, &name)
         .iter()
@@ -177,13 +213,17 @@ fn run_case(ctx: &Ctx<'_>, case: &Case) -> Res<Vec<String>> {
     let mut covered = 0;
     for view in pose::VIEWS {
         let mut rows = Vec::new();
-        for p in pose::poses(&l.mesh.local_aabb, view) {
-            match compare(ctx, &l, &p)? {
+        let poses = match &l.skin {
+            Some(s) => vec![pose::skinned(s.bounds, view)],
+            None => pose::poses(&l.mesh.local_aabb, view).into(),
+        };
+        for p in &poses {
+            match compare(ctx, &l, p)? {
                 Ok(row) => rows.push(row),
                 Err(n) => covered = covered.max(n),
             }
         }
-        if rows.len() == 2 {
+        if rows.len() == poses.len() {
             return Ok(rows);
         }
     }
@@ -218,7 +258,7 @@ fn run_shader(ctx: &Ctx<'_>, shader: &str, picked: &[Case], out: &Path) -> Res<(
 }
 
 pub fn cli<'a>(res: &'a Resolver<'a>, args: &'a Args<'a>, warp: bool) -> Res<bool> {
-    let found = cases::find(res, args.shader)?;
+    let found = cases::find(res, args.shader, args.skinned)?;
     let gpu = device::create(wgpu::Backends::VULKAN, None)?;
     let ctx = Ctx {
         dx: d3d::device::create(warp)?,
@@ -227,6 +267,7 @@ pub fn cli<'a>(res: &'a Resolver<'a>, args: &'a Args<'a>, warp: bool) -> Res<boo
         translator: Translator::default(),
         res,
         size: args.size,
+        images: args.images.then_some(args.out),
     };
     for (shader, all) in &found {
         println!("## {shader}: {} renderers", all.len());

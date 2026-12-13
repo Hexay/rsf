@@ -244,6 +244,8 @@ fn run() -> assets::Res<bool> {
             let mesh = xlate_mesh::Args {
                 sample: flag(&args, "--sample").and_then(|s| s.parse().ok()).unwrap_or(2),
                 shader: flag(&args, "--shader"),
+                skinned: args.iter().any(|a| a == "--skinned"),
+                images: args.iter().any(|a| a == "--images"),
                 size: (size, size),
                 out: &dir,
             };

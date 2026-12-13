@@ -61,7 +61,7 @@ fn indices_for(indices: Vec<u32>, vertex_count: usize) -> Indices {
 /// adds joint attributes.
 pub fn to_bevy(mesh: &typed::Mesh<'_>, vertex_bytes: &[u8], skinned: bool) -> io::Result<Vec<Option<Mesh>>> {
     let ch = Channels::read(mesh, vertex_bytes, skinned)?;
-    // Skinned meshes are not drawn by translated stages (MATERIALS-XLATE.md § Skinned).
+    // Translated stages read a skinned mesh from the pre-pass's buffer (`mat_xlate::skin`).
     let unity_tangents = if skinned { None } else { ch.unity_tangents() };
     Ok(mesh.submeshes.iter().map(|sub| submesh(&ch, unity_tangents.as_deref(), mesh, sub)).collect())
 }

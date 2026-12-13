@@ -93,12 +93,19 @@ impl Walker<'_> {
                 submesh: slot as u32,
                 material: res.resolve(section, *material).ok().flatten().map(key),
             };
-            let (handle, xlate) = self.st.material(section, *material, skinned).unzip();
+            let (mut handle, xlate) = self.st.material(section, *material, true).unzip();
+            let mut xlate = xlate.flatten();
+            let wants_skin = skinned && xlate.is_some();
+            let xlate_skin = if wants_skin { self.st.xlate.skins.streams(res, mesh_at, slot) } else { None };
+            if wants_skin && xlate_skin.is_none() {
+                (handle, xlate) = (self.st.material(section, *material, false).map(|m| m.0), None);
+            }
             draws.push(Draw {
                 source: Arc::new(source),
                 mesh: mesh.clone(),
                 material: handle,
-                xlate: xlate.flatten(),
+                xlate,
+                xlate_skin,
                 tint_key: self.material_key(section, *material, slot),
                 shadows,
                 lod_controlled: false,

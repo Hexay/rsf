@@ -7,17 +7,21 @@
 
 mod cache;
 mod defaults;
+mod draws;
+mod extract;
 mod globals;
 #[allow(dead_code)]
 pub mod pack;
 mod render;
 pub mod route;
+pub mod skin;
 pub mod source;
-mod streams;
+pub mod streams;
 mod vertex;
 
 use crate::material::ext::flag::XLATE_DRAWN;
 use crate::material::gpu::RustMaterial;
+use crate::mesh::channels::Channels;
 use bevy::prelude::*;
 use bevy::render::settings::WgpuSettings;
 use cache::Verdict;

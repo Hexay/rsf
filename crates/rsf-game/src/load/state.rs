@@ -176,11 +176,11 @@ impl LoadState {
     }
 
     /// The Bevy material for a renderer slot, mapping it (and naming its textures) on first use.
-    /// A static draw of a translated shader also gets its [`Source`], and a material of its own
-    /// that stops drawing once the translated pass does (`ext::flag::XLATE_DRAWN`).
-    pub fn material(&mut self, from: SectionId, r: AssetRef, skinned: bool) -> Option<(Handle<RustMaterial>, Option<Arc<Source>>)> {
+    /// With `translate`, a draw of a translated shader also gets its [`Source`], and a material
+    /// of its own that stops drawing once the translated pass does (`ext::flag::XLATE_DRAWN`).
+    pub fn material(&mut self, from: SectionId, r: AssetRef, translate: bool) -> Option<(Handle<RustMaterial>, Option<Arc<Source>>)> {
         let i = self.materials.material(self.db.res, from, r)?;
-        let source = if skinned || !self.deferred { None } else { self.xlate_source(i, from, r) };
+        let source = if translate && self.deferred { self.xlate_source(i, from, r) } else { None };
         let key = (i, source.is_some());
         if let Some(h) = self.material_handles.get(&key) {
             return Some((h.clone(), source));
