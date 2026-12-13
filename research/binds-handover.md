@@ -4,7 +4,25 @@ Mission: emitted code reaches every object and field vanilla touches (out/coord/
 Slot `rf-slot-binds` (+ `rf-slot-binds2` for work while a ship runs); branches `binds-<topic>-<n>`.
 Run dirs: `out/binds/`.
 
-## Shipped: binds-argnames-1 (on origin/master + itemdef-1)
+## Paused 2026-12-13 (workflow redesign): nothing below is pushed or queued
+
+- `binds-canaccept-2` (slot binds2; master 9e56f0d21 merged): an ours-only param decodes as null when
+  every vanilla arg is recorded (`Names::ours_only`), so CanAcceptItem's `callback: Option<bool>` runs;
+  `player_flags::get`/`put` read `playerFlags` from an NPC's `Restored` record too, so every flag check
+  sees NPC flags (replays must judge it). Never compiled or tested. Next: `out/binds/items.sh`,
+  `out/binds/emitv.sh out/binds/oracle-in <log> <slot>`, clippy, vector-check, ship.
+- `binds-itemtruth-1` (slot binds, a8abd023c, on 6077a8334): items.json `itemModLinks` and
+  `wornOccupation` (ItemDump.cs), loaded by truth/item_mods.rs and mapped in vector/item_mods.rs;
+  ItemModConditionContainerFlag.Passes. The C# compiles; the Rust was never compiled, no dump taken.
+  Needs an items-only truth run (`RSF_TRUTH_ONLY=items`, clone rust-builds/26139947-binds: remove it
+  after) and a truth install through main. TODO(exact): ItemModConditionRefrigeratedTime.
+- `binds-oraclecmp-1` (da1d15a70, the strict post compare): held until main says the oracle's posts landed.
+- Oracle-side artifacts, with the oracle line: GroundVehicle.GetSpeed ×3 (save flags not applied),
+  CCTV_RC.get_skipMoveUpdate ×2 (`rcControls` mutated, though nothing writes it).
+- Why hand ports skip the autoprobe vectors: `python3 -I out/binds/skipstatic.py <checkout> [-v]`, then
+  `skipshape.py <checkout>` (static, from after7-emitv.log + ledger.json).
+
+## Shipped: binds-argnames-1 (landed, 7d3490f90)
 
 - Vector args carry vanilla's param names. A generated invoker's param that no arg names takes the
   next arg of vanilla's signature that none of ours' names claims, in vanilla's order, after a
