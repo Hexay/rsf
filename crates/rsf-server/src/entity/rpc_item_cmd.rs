@@ -88,7 +88,11 @@ pub fn item_cmd(world: &mut World, player: Entity, args: &[u8]) -> NetResult<Opt
         world_item::drop_moving(world, d, eyes, velocity);
     }
     super::rpc::signal_broadcast(world, player, super::rpc::SIGNAL_GESTURE, "drop_item", 0);
-    server_update(world, player);
+    // drop runs no ServerUpdate: main/belt go out on the next InventoryUpdate; wear's OnClothingChanged
+    // invokes DeferredServerUpdate this frame
+    if from == crate::item::moves::WEAR {
+        server_update(world, player);
+    }
     Ok(None)
 }
 

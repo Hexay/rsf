@@ -23,12 +23,12 @@ console = false
 "window.sav" = "f05345c1fcb281df48477792e575daccd38da0f616077f9eee736aed9388f879"
 
 [expect]
-max_differ = 137
+max_differ = 136
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 2
 max_state_diffs = 240
-max_payload_diffs = 149
+max_payload_diffs = 122
 absent = [
     "ConsoleCommand extra destroy player_corpse @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
@@ -201,6 +201,7 @@ absent = [
     "rpc moveitem missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra destroy reinforcedwoodshield.entity @ -: -",
     "rpc rpc_wirestarted extra destroy reinforcedwoodshield.entity @ pipetool.entity: -",
+    "rpc broadcastsignalfromclient missing rpc updateditemcontainer @ reinforcedwoodshield.entity: -",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: player hurt: #.# type # health #.# [player #]",
@@ -252,7 +253,6 @@ causes = [
     "rpc broadcastsignalfromclient missing destroy player_corpse @ metal_detector.entity: CarvablePumpkin.UpdateSign: frame out of range",
     "rpc broadcastsignalfromclient missing effect fire @ flare.weapon: body #: quiet in vanilla, no whole-window subscriber; starts changed",
     "rpc broadcastsignalfromclient missing effect fire @ syringe_medical.entity: -",
-    "rpc broadcastsignalfromclient missing rpc updateditemcontainer @ reinforcedwoodshield.entity: -",
     "rpc broadcastsignalfromclient missing update @ boomboxportable.weapon: player hurt: #.# type # health #.# [player #]",
     "rpc dodeploy missing effect fire @ generic_deploy: player hurt: #.# type # health # [player #]",
     "rpc dodrop missing effect fire @ flare.weapon: AntiHack EyeHack: Distance (flare.weapon on attack with #.#m > #m)",

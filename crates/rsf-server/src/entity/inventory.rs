@@ -188,7 +188,7 @@ pub use super::inventory_tick::{inventory_update, start_inventory_updates};
 /// port: PlayerInventory.ServerUpdate(float) — a delta of 0: containers take the temperature, nothing cooks.
 #[crate::probe::hit]
 pub fn server_update(world: &mut World, player: Entity) {
-    let temperature = crate::metabolism::environment::current_temperature(world, player);
+    let temperature = crate::metabolism::environment::late_temperature(world, player);
     server_update_by(world, player, 0.0, temperature);
 }
 
@@ -201,6 +201,18 @@ pub fn server_update(world: &mut World, player: Entity) {
 pub(super) fn server_update_by(world: &mut World, player: Entity, delta: f32, temperature: f32) {
     crate::craft::inventory_tick(world, player);
     super::inventory_cook::update(world, player, delta, temperature);
+    send_containers(world, player, false);
+}
+
+/// `SendSnapshot`'s sends (`persist::sleeper::send_inventory_snapshot`): every container as it stands, no
+/// temperature written.
+pub fn send_snapshot(world: &mut World, player: Entity) {
+    send_containers(world, player, true);
+}
+
+/// `SendUpdatedInventory` of the dirty containers (then `InvalidateNetworkCache`), or of all three for a
+/// snapshot; either clears `dirty` (a loaded container is dirty until its first send).
+fn send_containers(world: &mut World, player: Entity, snapshot: bool) {
     let (Some(owner), Some(net)) = (
         world.get::<Player>(player).and_then(|p| p.owner),
         world.get::<Networkable>(player).cloned(),
@@ -213,7 +225,7 @@ pub(super) fn server_update_by(world: &mut World, player: Entity, delta: f32, te
     // (type, NetworkInventoryMode, UpdateItemContainer) per SendUpdatedInventoryInternal call.
     let mut sends = Vec::new();
     for (ty, c) in inv.containers.0.iter_mut().enumerate() {
-        if c.dirty {
+        if snapshot || c.dirty {
             c.dirty = false;
             let msg = |include| {
                 UpdateItemContainer { r#type: ty as i32, container: vec![save_container_with(c, include)] }
@@ -228,7 +240,7 @@ pub(super) fn server_update_by(world: &mut World, player: Entity, delta: f32, te
         }
     }
     // UpdateContainer: a dirty container's send, then `InvalidateNetworkCache`.
-    if !sends.is_empty() {
+    if !snapshot && !sends.is_empty() {
         super::net_cache::invalidate(world, player);
     }
     let subs = net

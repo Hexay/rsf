@@ -29,12 +29,12 @@ frame_grid = true
 "window.sav" = "66a6df5009ea14f4ab97a3d8b4896d8f0aa92b51bf396db0cf77e7c179ddece3"
 
 [expect]
-max_differ = 81
+max_differ = 80
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2
 max_state_diffs = 112
-max_payload_diffs = 175
+max_payload_diffs = 123
 absent = [
     "ConsoleCommand missing destroy building_planner.entity @ -: -",
     "ConsoleCommand missing rpc clientonshotfired @ -: -",
@@ -69,6 +69,7 @@ absent = [
     "rpc reload missing update @ paintballgun.entity: AntiHack ReloadHack: T-#.#s (paintballgun.entity)",
     "rpc rpc_spin extra update @ spinner.wheel.deployed: -",
     "rpc useself extra rpc updateditemcontainer @ honeybandage.entity: AntiHack CooldownHack: T-#.#s (honeybandage.entity)",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Not throwable (handcuffs.entity)",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.retro.deployed @ -: -",
@@ -90,7 +91,6 @@ causes = [
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_cockpit_with_engine.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: AntiHack ReloadHack: T-#.#s (minigun.entity)",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Not throwable (handcuffs.entity)",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: ChickenCoop.SubmitEggForHatching: no egg in slot #",
     "rpc addauthorize missing update @ cupboard.tool.retro.deployed: -",
