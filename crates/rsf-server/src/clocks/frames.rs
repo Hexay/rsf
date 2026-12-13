@@ -108,6 +108,14 @@ pub fn take_started(world: &mut World) -> Option<Vec<f32>> {
     Some(f.frames[from..to].iter().map(|&(_, dt)| dt).collect())
 }
 
+/// The `deltaTime`s [`take_started`] handed out and [`take_due`] not yet: the frames whose player
+/// finalize ours has run this step, ahead of their `ServerCycle` crediting.
+pub fn started_pending(world: &World) -> Vec<f32> {
+    let Some(f) = world.get_resource::<VanillaFrames>() else { return Vec::new() };
+    let to = f.started.unwrap_or(f.next).min(f.frames.len());
+    f.frames.get(f.next..to).map_or(Vec::new(), |r| r.iter().map(|&(_, dt)| dt).collect())
+}
+
 fn init(world: &mut World) {
     if !world.contains_resource::<VanillaFrames>() {
         let f = VanillaFrames::build(world).unwrap_or_default();

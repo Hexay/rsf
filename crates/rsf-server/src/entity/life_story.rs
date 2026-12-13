@@ -135,11 +135,25 @@ pub fn update(world: &mut World) {
     let dts = recorded.clone().unwrap_or_else(|| vec![world.resource::<crate::sim::SimTime>().delta]);
     for e in subscribers_in_order(world) {
         for &dt in &dts {
-            tick(world, e, dt);
-            if recorded.is_some() && world.get::<TimeCategory>(e).is_some_and(|c| c.queued) {
-                update_time_category(world, e);
-            }
+            frame(world, e, dt, recorded.is_some());
         }
+    }
+}
+
+/// [`update`]'s frames for `e` alone that ours' finalize already ran (`clocks::frames::started_pending`):
+/// vanilla's ServerUpdateParallel runs LifeStoryUpdate before FinalizeTickParallel, so a life the
+/// finalize ends (terrain kill) has that frame's `deltaTime`. The dead life takes no frame twice.
+pub fn credit_finalized(world: &mut World, e: Entity) {
+    for dt in crate::clocks::frames::started_pending(world) {
+        frame(world, e, dt, true);
+    }
+}
+
+/// One of [`update`]'s frames for `e`; a recorded frame also runs its `RunQueue`.
+fn frame(world: &mut World, e: Entity, dt: f32, recorded: bool) {
+    tick(world, e, dt);
+    if recorded && world.get::<TimeCategory>(e).is_some_and(|c| c.queued) {
+        update_time_category(world, e);
     }
 }
 
