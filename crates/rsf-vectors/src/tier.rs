@@ -39,11 +39,7 @@ pub fn origin(v: &Vector) -> Option<Origin> {
 /// `Type.path` of each value the fn can read that the old tap lost ([`crate::lost`]): not a recorded state there,
 /// unless a member of it was recorded by name.
 pub fn lost(v: &Vector) -> Vec<String> {
-    let member = |l: &crate::lost::Lost| {
-        let under = |k: &String| k.strip_prefix(l.key.as_str()).is_some_and(|r| r.starts_with('.'));
-        v.pre.nodes.iter().filter(|n| n.ty == l.on).any(|n| n.v.keys().any(under))
-    };
-    v.lost.iter().filter(|l| reads::can(&v.f, &l.key) && !member(l)).map(|l| format!("{}.{}", l.on, l.key)).collect()
+    v.lost.iter().filter(|l| !l.parts && reads::can(&v.f, &l.key)).map(|l| format!("{}.{}", l.on, l.key)).collect()
 }
 
 /// A node's fields, the statics or the args.

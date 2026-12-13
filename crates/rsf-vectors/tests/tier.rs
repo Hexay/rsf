@@ -77,11 +77,11 @@ fn only_a_capture_is_recorded() {
 fn a_value_the_old_tap_lost_is_a_changed_field() {
     let at = |v: Value| {
         let mut v = vector("No.Such", v, "");
-        v.pre.nodes[0].ty = "Elevator".into();
+        v.pre.nodes[0].ty = "ElevatorStatic".into();
         parse(&serde_json::to_string(&v).unwrap_or_default(), Path::new("")).unwrap_or_else(|e| panic!("{e}"))
     };
     let v = at(json!({ "Floor": 1, "liftEntity": null }));
-    assert_eq!(lost(&v), ["Elevator.liftEntity"]);
+    assert_eq!(lost(&v), ["ElevatorStatic.liftEntity"]);
     let t = corpus(&[at(json!({ "Floor": 1, "liftEntity": null }))]).judge(&v);
     assert_eq!(t.map(|t| (t.origin, t.differs)), Ok((Origin::Unlikely, 1)));
     assert!(lost(&at(json!({ "liftEntity": null, "liftEntity.uid": 0 }))).is_empty(), "its uid says what it held");
