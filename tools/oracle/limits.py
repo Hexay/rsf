@@ -21,8 +21,8 @@ LOCKED = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))
 FN_SECS = 300
 MEM_MB = 4096
 POLL_S = 0.25
-# backstop for growth between two polls
-SCOPE = ["systemd-run", "--user", "--scope", "-q", "-p", "MemoryMax=6G", "-p", "MemorySwapMax=0"]
+# pdeathsig (kept across exec): synth dies with this process, however it dies; the scope caps growth between polls
+SCOPE = ["setpriv", "--pdeathsig", "KILL", "systemd-run", "--user", "--scope", "-q", "-p", "MemoryMax=6G", "-p", "MemorySwapMax=0"]
 
 
 def rss_mb(pid):
@@ -44,8 +44,13 @@ def over(rss, on_fn_secs, mem_mb=MEM_MB, fn_secs=FN_SECS):
 
 def marker(inputs):
     """The `.started` marker of the fn synth is on, or None."""
-    found = glob.glob(f"{inputs}/vanilla/*.started")
-    return max(found, key=os.path.getmtime) if found else None
+    found = []
+    for p in glob.glob(f"{inputs}/vanilla/*.started"):
+        try:
+            found.append((os.path.getmtime(p), p))
+        except FileNotFoundError:  # synth finished that fn since the glob
+            pass
+    return max(found)[1] if found else None
 
 
 def record_hung(inputs, why):
