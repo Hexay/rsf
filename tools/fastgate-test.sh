@@ -39,4 +39,23 @@ printf 'a covers a changed fn\nb covers a changed fn\nc covers a changed fn\nz t
   --reserve t >"$c/out.txt" 2>"$c/err.txt"
 check "sample-cap: a toml change is always kept; the entry covering the rare tag ranks first; the rest capped" 0 \
   bash -c "[ \"\$(paste -sd, '$c/out.txt')\" = z,b ] && grep -q '^capped: a ' '$c/err.txt' && grep -q '^capped: c ' '$c/err.txt'"
-unset -f fqx fg
+
+# vecstatus-after.sh: a stub check (2 s, records the tip) in a toy checkout; tips landing meanwhile collapse to the newest
+v=$f/vs
+mkdir -p "$v/r/tools" "$v/r/out/vectors-status" && git -C "$v/r" init -q && cp "$wt/tools/vecstatus-after.sh" "$v/r/tools/"
+vg() { git -C "$v/r" -c user.email=t@t -c user.name=t "$@"; }
+vg add -A && vg commit -q -m t0 && for i in 1 2 3; do vg commit -q --allow-empty -m "c$i"; done
+vg worktree add -q --detach "$v/wt" HEAD && ln -s "$v/r/out" "$v/wt/out"
+printf '#!/bin/sh\nsleep "${STUB_S:-0}"; h=$(git rev-parse HEAD); echo "$h" >>"%s/rec"; echo {} >"out/vectors-status/$h.emit.json"\n' "$v" >"$v/stub.sh"
+chmod +x "$v/stub.sh" "$v/r/tools/vecstatus-after.sh"
+va() { env VECSTATUS_WT="$v/wt" VECSTATUS_CHECK="$v/stub.sh" "$@"; }
+c1=$(vg rev-parse HEAD~2) c3=$(vg rev-parse HEAD)
+va STUB_S=2 "$v/r/tools/vecstatus-after.sh" "$c1" & vr=$!
+sleep 0.5
+va "$v/r/tools/vecstatus-after.sh" "$(vg rev-parse HEAD~1)"
+va "$v/r/tools/vecstatus-after.sh" "$c3"
+wait "$vr"
+check "vecstatus-after: tips landing during a run collapse to the newest (c1 then c3)" 0 test "$(paste -sd' ' "$v/rec")" = "$c1 $c3"
+va "$v/r/tools/vecstatus-after.sh" "$c3"
+check "vecstatus-after: a tip with a status already is not rerun" 0 test "$(wc -l <"$v/rec")" = 2
+unset -f fqx fg vg va
