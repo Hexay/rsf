@@ -45,8 +45,8 @@ tools/locked.sh build|gate|vanilla|detab|synth|light <command…>
 
 ## Queue order
 - Every lock: merge waves and the fast gate (LOCK_PRIO=1), then gate's small and med classes and build's prepush
-  holds (LOCK_PUSH=1, tools/prepush.sh; not passed to nested calls; logged `[push]`), then everything else; FIFO
-  within a class. Prepush: 2026-12-10's 66 pushes waited median 510 s, mostly behind iterative agent builds.
+  holds (LOCK_PUSH=1, tools/prepush.sh and the fn-check artifact build; of its nested calls only heavy ranks as a
+  push, through LOCK_PUSH_HEAVY; logged `[push]`), then everything else; FIFO within a class. Prepush: 2026-12-10's 66 pushes waited median 510 s, mostly behind iterative agent builds.
 - Idle class (LOCK_IDLE=1, inherited by nested calls; logged `[idle]`): behind everything, never aged, not counted by
   tools/build-admit.sh. tools/vecstatus-after.sh runs in it: 2026-12-13 its vector sweeps held build slots ~930 s
   each while agents queued.
@@ -57,6 +57,9 @@ tools/locked.sh build|gate|vanilla|detab|synth|light <command…>
 - Aging: a full waiting over LOCK_AGE_S (default 3600) ranks with small/med by request time, so later ones can't
   pass it (60 min kept ~83% of the smalls' saving when the 2026-11-10..28 gate log was replayed; the worst full
   delay stayed +316 s). A request that leaves the queue unserved (timeout, signal) logs a `left` line.
+- Heavy aging: a plain heavy waiting LOCK_HEAVY_AGE_S (default 1200) ranks with the pushes by request time. It renames
+  its ticket from `2.` to `1.`: each waiter ranks the queue with its own checkout's copy, and two copies with different
+  ages could each see the other at the head and both wait.
 - Small lane: gate has a second slot, out/regress/.gate-small.lock, for small and med ab-bytes.sh/det-twice.sh/
   `replay regress run|pin`/`task regress --` holds and small-1 one-vanilla `botfarm --run` captures only (not waves
   or full holds, or other commands), at most 3 replays (LOCK_GATE_JMAX=3, a regress run's -j capped:
@@ -77,6 +80,9 @@ tools/locked.sh build|gate|vanilla|detab|synth|light <command…>
 - History as WAVE_BUILD_SLOTS/WAVE_PENDING_SLOTS: 0/1 before 4bcf8f67a (55 of 87 waiter-h/day behind them); 2/3
   there; 1/3 from 284e57d15 (2/3 raised memory.events `high`, weak evidence: § Memory admission) to 2026-12-12; 1/0 since. A waiter that wins a slot
   past the cap hands it back (exit 75).
+- While the gate builds, everyone else together gets one heavy slot: a second one isn't granted while any other job
+  holds one. binds-invokers-2's gate (2026-12-13) waited ~490 of its 1,083 s of cargo for heavy slots.
+- An idle-class job (vecstatus) starts no build or heavy hold while a gate runs or one is queued with the daemon alive.
 - A slot held before a wave starts building is kept; only new grants stop.
 
 ## Memory admission (`tools/mem-admit.py`)
