@@ -236,7 +236,7 @@ fn compare(port: &dyn Port, v: &Vector, obs: &Observed) -> Result<(), String> {
 }
 
 /// One node: every field vanilla wrote equals ours (or is ignored), none it kept did we change.
-fn compare_fields(
+pub(crate) fn compare_fields(
     port: &dyn Port,
     ty: &str,
     id: &str,

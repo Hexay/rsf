@@ -72,11 +72,24 @@ pub fn returns<'a>(f: &str, rets: impl IntoIterator<Item = &'a Value>) -> Return
     }
 }
 
-/// A vector's whole proof for a constant fn: its return was recorded and matched, and check.rs compared some of
-/// `this` as ours left it, so a write vanilla didn't make would have failed. Call after a pass.
+/// A vector's whole proof for a constant fn: its return was recorded and matched, and ours wrote nothing to `this`.
+/// A default return (a stub's too) needs some of `this` compared to show that; any other counts unless what ours
+/// reported of `this` moved. Call after a pass.
 pub fn constant_proven(port: &dyn Port, v: &Vector, obs: &Observed) -> bool {
+    if !is_constant(&v.f) {
+        return false;
+    }
+    if v.ret.as_ref().is_some_and(|r| !crate::paired::default(r)) {
+        return v.this().is_none_or(|n| kept(port, n, obs));
+    }
     let matched = v.ret.is_some() || (v.null_ret && obs.ret.as_ref().is_some_and(Value::is_null));
-    matched && is_constant(&v.f) && v.this().is_some_and(|n| watched(port, v, n, obs))
+    matched && v.this().is_some_and(|n| watched(port, v, n, obs))
+}
+
+/// Every field ours reported of `this` still holds its entry value (check.rs skips an oracle vector's id-less one).
+fn kept(port: &dyn Port, this: &Node, obs: &Observed) -> bool {
+    let ours = this.id.map_or(obs.this_node.as_ref(), |id| obs.nodes.get(&id));
+    crate::check::compare_fields(port, &this.ty, "this", &this.v, None, ours).is_ok()
 }
 
 /// Whether check.rs compares a kept value of `this`. On an oracle vector it skips saves and an id-less `this`.

@@ -19,7 +19,7 @@ pub struct Proof {
     pub save_unlisted: bool,
     /// [`evidence::lacks_return`].
     pub no_return: bool,
-    /// Only a constant fn's default return (false, 0, null) pairs ([`evidence::constant_proven`]).
+    /// Only a constant fn's return pairs ([`evidence::constant_proven`]).
     pub constant: bool,
     /// [`unseen`], when the port ran without a world.
     pub unseen: Option<&'static str>,
@@ -96,7 +96,7 @@ pub fn count(port: &dyn Port, v: &Vector, obs: &Observed) -> Proof {
     let old = n + told + saves;
     let is_constant = evidence::is_constant(&v.f);
     let proven = is_constant && evidence::constant_proven(port, v, obs);
-    let constant = proven && n + written + told == 0;
+    let constant = proven && n + written == 0;
     n += if is_constant { usize::from(proven) } else { told };
     let no_return = evidence::lacks_return(v, obs);
     let unseen = unseen(v).filter(|_| obs.unobserved);
@@ -217,6 +217,11 @@ mod tests {
         v.oracle = true;
         let (o, p) = check_paired(&wrote(9), &v, &HashSet::new());
         assert_eq!((o, p.paired), (crate::check::Outcome::Pass, 0), "the extra write isn't compared, so nothing is proven");
+        let real = |x: i64| Whole(Observed { ret: Some(Value::from(7)), ..wrote(x).0 });
+        v.ret = Some(Value::from(7));
+        let paired = |p: Whole| check_paired(&p, &v, &HashSet::new()).1.paired;
+        assert_eq!((paired(real(1)), paired(real(9))), (1, 0), "a real return counts unless ours wrote to this");
+        assert_eq!(paired(Whole(Observed { this_node: None, ..real(1).0 })), 1, "ours has no this");
     }
 
     struct Whole(Observed);
