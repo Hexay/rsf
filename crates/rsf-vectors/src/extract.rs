@@ -37,12 +37,11 @@ struct Pending {
 /// walk's calls exit at the record's depth, after it began and before it is written: dropped, and
 /// they must not take its callees. The pre walk's run one deeper, right after entry: as many as
 /// the post walk's (same nodes and getters), dropped when they lead with the same fns.
+/// One depth's records end in seq order, so both are the list's tail (a call can have 400k callees).
 fn take_kids(pending: &mut [Vec<Pending>], depth: usize, seq: Option<u64>) -> Vec<Pending> {
     let Some(s) = seq else { return std::mem::take(&mut pending[depth + 1]) };
-    let (post_walk, siblings) = std::mem::take(&mut pending[depth]).into_iter().partition::<Vec<_>, _>(|p| p.seq.is_some_and(|q| q > s));
-    pending[depth] = siblings;
-    let (mut kids, older): (Vec<_>, Vec<_>) = std::mem::take(&mut pending[depth + 1]).into_iter().partition(|p| p.seq.is_none_or(|q| q > s));
-    pending[depth + 1] = older;
+    let post_walk = split_tail(&mut pending[depth], |p| p.seq.is_some_and(|q| q > s));
+    let mut kids = split_tail(&mut pending[depth + 1], |p| p.seq.is_none_or(|q| q > s));
     let pre_walk = kids
         .iter()
         .zip(&post_walk)
@@ -51,6 +50,11 @@ fn take_kids(pending: &mut [Vec<Pending>], depth: usize, seq: Option<u64>) -> Ve
         .count();
     kids.drain(..pre_walk);
     kids
+}
+
+fn split_tail(list: &mut Vec<Pending>, f: impl Fn(&Pending) -> bool) -> Vec<Pending> {
+    let keep = list.iter().rposition(|p| !f(p)).map_or(0, |i| i + 1);
+    list.split_off(keep)
 }
 
 pub fn extract(probe: &Path, out: &Path, opt: &Options) -> Result<Summary, String> {

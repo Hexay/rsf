@@ -12,6 +12,23 @@ fn rec(seq: u64, f: &str, depth: u64, skip: bool) -> Value {
     json!({"seq": seq, "fn": f, "depth": depth, "ent": 7, "v": {}, "pre": snap, "post": snap})
 }
 
+/// cap-trial4's ByteQuadtree.UpdateValues: 436,905 callees under one call took hours when each rescanned its siblings.
+#[test]
+fn many_siblings_stay_linear() {
+    let dir = std::env::temp_dir().join(format!("rsf-vectors-siblings-{}", std::process::id()));
+    std::fs::create_dir_all(dir.join("run")).unwrap();
+    let probe = dir.join("run/probe.jsonl");
+    let n = 200_000;
+    let lines = (1..=n).map(|s| rec(s, "ByteMap.get_Item", 1, true)).chain([rec(0, "ByteQuadtree.UpdateValues", 0, false)]);
+    std::fs::write(&probe, lines.map(|l| format!("{l}\n")).collect::<String>()).unwrap();
+    let t = std::time::Instant::now();
+    extract(&probe, &dir.join("out"), &Options { cap: 10, per_shape: 10 }).unwrap();
+    assert!(t.elapsed().as_secs() < 30, "{:?}", t.elapsed());
+    let v = rsf_vectors::format::load(&dir.join("out/ByteQuadtree.UpdateValues.jsonl")).unwrap();
+    assert_eq!(v[0].calls.len() as u64, n);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
 /// sentry-target#67801's shape: the IsValid its pre walk runs (one deeper, right after entry) and
 /// its post walk runs (at its depth, written before it).
 #[test]

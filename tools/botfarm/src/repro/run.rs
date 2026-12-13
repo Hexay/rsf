@@ -25,15 +25,28 @@ struct Args {
     probes: Option<PathBuf>,
     /// `--segment K`: vanilla checkpoints every K s inside the window (`segments::during`).
     segment: Option<u32>,
+    /// Record the window only: a probe capture reads probe.jsonl, never ours' replay.
+    no_replay: bool,
 }
 
 fn parse(args: Vec<String>) -> Result<Args, String> {
-    let mut a = Args { script: PathBuf::new(), reset: false, duration: None, rally: None, seed: None, keep_bodies: false, probes: None, segment: None };
+    let mut a = Args {
+        script: PathBuf::new(),
+        reset: false,
+        duration: None,
+        rally: None,
+        seed: None,
+        keep_bodies: false,
+        probes: None,
+        segment: None,
+        no_replay: false,
+    };
     let mut it = args.into_iter();
     while let Some(f) = it.next() {
         match f.as_str() {
             "--reset" => a.reset = true,
             "--keep-bodies" => a.keep_bodies = true,
+            "--no-replay" => a.no_replay = true,
             "--rally" => {
                 let v = it.next().unwrap_or_default();
                 let xz = v.split_once(',').and_then(|(x, z)| Some((x.parse().ok()?, z.parse().ok()?)));
@@ -78,7 +91,7 @@ fn rearm(st: &mut State, probes: &Path) -> Result<(), String> {
     // probe (passive capture: 1,533 in 194 s, docs/net/PASSIVE-CAPTURE.md); its "not patched"
     // warnings arrive first under the same Identifier.
     let summary = |m: &str| m.starts_with("rsf.probes: ");
-    let reply = st.handle.console_until(&format!("rsf.probes \"{}\"", expanded.display()), summary, Duration::from_secs(900))?;
+    let reply = st.handle.console_until(&format!("rsf.probes \"{}\"", expanded.display()), summary, Duration::from_secs(2400))?;
     println!("{}", reply.trim());
     if !reply.contains("rsf.probes: unpatched") {
         return Err(format!("vanilla did not re-arm its probes: {}", reply.trim()));
@@ -149,6 +162,10 @@ pub fn run(args: Vec<String>) -> Result<(), String> {
     }
     if !st.alive() {
         println!("VANILLA DIED during r{k}: see {}", st.handle.dir.join("server.log").display());
+    }
+    if a.no_replay {
+        println!("time: reset {reset_s:.1}s save {:.1}s play {:.1}s capture {:.1}s — total {:.1}s", ph.save, ph.play, ph.capture, total.elapsed().as_secs_f64());
+        return Ok(());
     }
     let job = replay::Job {
         exe: &cfg.exe("replay"),
