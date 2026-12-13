@@ -330,19 +330,50 @@ judgeable with static atlases. Size (decompiled lines): `GenerateTextMesh` ≈ 1
 ≈ 1,200 (88 tags, hashed inline), `CalculatePreferredValues` ≈ 600 (a second copy of the layout loop),
 `SetArraySizes` ≈ 370, `PopulateTextProcessingArray` ≈ 280; ≈ 8,500 lines for the whole text path.
 
-- Inputs per scenario: TMP_FontAsset (face info, glyph / character / feature tables, weight table,
-  atlas size and padding), TMP_Settings (line-breaking leading / following tables), the material's
-  `_GradientScale` / `_ScaleRatioA` family. rsf-assets reads these generically through type trees;
-  gaps: TMP_Settings sits in tree-less `resources.assets`, material keywords are dropped, no typed
-  FontAsset reader.
-- Oracle needs: the overlay extended to the TextCore / TextRendering modules, stand-ins for the
-  Material property bag, `Shader.PropertyToID`, `Resources.Load("TMP Settings")`, `TextAsset.text`,
-  Mesh and CanvasRenderer stores, `lossyScale`; a fresh process per scenario (statics leak).
-- Unjudgeable from the server DLL: `<sprite>` and `<style>` (stripped there). Dynamic atlases
-  (`FontEngine.*`) stay native. ~22 sites use the BCL's Unicode tables.
-- Order, smallest first: tag hash + char utils, the stacks, text → processing array, padding / ratios,
-  font-asset tables, tag parser, preferred size, layout, vertices; RTL last. RustText, RustIcon and
-  FlexText subclass TextMeshProUGUI, so every text-bearing Rust.UI control waits on preferred size.
+- Oracle: `tools/uioracle/tmp` builds a second exe, `tmporacle` (`sh tools/uioracle/tmp_run.sh
+  <command>`; the real Unity.TextMeshPro.dll cannot share a process with uioracle's shim of the same
+  name). Same overlay, own directory `out/uioracle/overlay-tmp/<build>/`; TMP's extra icalls (Material
+  property bag, Shader ids, Mesh / CanvasRenderer stores, profiler markers, object names) are
+  `native/Icalls.Tmp.cs` + `TmpWorld.cs`. One process runs a whole file: `TmpFonts.ResetStatics` clears
+  TMP's static registries per scenario, and reversing a file gives the same vectors.
+- Font tables: JSON by serialized field name, floats as bits. `tmporacle synth --seed n` writes a
+  synthetic one (tracked: `data/vectors/ui/tmp/fonts/synth-1`, `synth-3`); `cargo run -p rsf-assets
+  --bin rsf-assets-tmpfont` exports the client install's 34 TMP_FontAssets, their materials and TMP
+  Settings to `out/uioracle/fonts/` (never tracked). Both sides read the same file. `tmp_fonts.py`
+  lists the stems usable as a scenario font (static atlas, chain on disk).
+- Scenario (`gen --seed --count --level 1..7 --font a,b [--max-words n]`): font stem, text, rect,
+  pivot, the component's serialized fields by name (`pre.f`), `TMP_Settings` overrides (line-breaking
+  tables, Hangul rule, missing-glyph character), `pref` = extra `GetPreferredValues(w, h)` queries.
+  Levels add: 2 whitespace / Unicode / escapes / spacing / wrapping modes / margins, 3 alignment, font
+  style and weight, colour, 4 tags, 5 overflow modes and visibility limits, 6 auto-size, 7 uv mapping
+  and preferred queries.
+- Vector (`post`): counts, every `characterInfo` / `lineInfo` / `wordInfo` / `linkInfo` / `pageInfo`
+  record, the glyph and font each character resolved to, each material's vertices (position, uv0,
+  uv2, colour), `m_fontSize` / truncation / padding / margins, preferred and rendered values; all as
+  8-hex fields in the order `TmpKind.cs` lists (`tests/common/record.rs` mirrors it).
+- Check: `sh tools/uioracle/tmp_test.sh [vectors.jsonl]` (tracked file by default; the test prints
+  the counts; a scenario whose font table is absent is skipped and counted). A differing scenario:
+  `py -3 tools/uioracle/tmp_reduce.py <scenarios> <src>` shrinks it; `tmp_show.py` decodes a vector.
+  Mutations: `py -3 tools/uioracle/tmp_mutate.py tools/uioracle/mutations/tmp.tsv <log>
+  [RSF_TMP_VECTORS=<soak>]` — mutate.py's format, plus a time limit (some mutants never return) and
+  a resumable log. Soak files live in `out/uioracle/tmp/`.
+- The DLL itself never returns from some inputs (a negative text width under Ellipsis is one):
+  the runner restarts past them and drops the scenario; scenarios that throw or log are dropped too.
+- .NET `char` classification (`IsLetterOrDigit`, `IsPunctuation`, `ToUpper`, …) comes from the oracle
+  runtime's own tables: `tmporacle chars` → `crates/rsf-tmp/data/chars.bin`.
+
+Not judged (the port either cuts it or carries it unverified):
+- `<sprite>`, `<style>` (stripped from the server DLL), `<gradient>` and colour-gradient presets,
+  vertex gradient, `<font>` / `<material>` other than `default` (resource lookups), `<rotate>`
+  (`Quaternion.Euler` is native; the port's formula is unverified), `<scale>`'s y component.
+- Dynamic atlas population (`FontEngine.*`): dynamic fonts are left out of fallback and weight
+  chains on both sides. Ligatures, glyph variants, emoji fallback, multi-atlas fonts.
+- Right-to-left (branches kept, never run), linked overflow, masking, world-space canvases, a
+  canvas scale other than 1, `TMP_SubMeshUI` objects themselves (their meshes are judged as
+  `meshInfo[i]`), SDF shaders and the mesh upload, `TMP_InputField`, `SetText` formatting,
+  `TextMeshPro` (the 3D component).
+- Ported from memory of Unity's reference source, not this build's code (CoreModule is not
+  decompiled): `Bounds` size round trip, `Color` → `Color32`, `Matrix4x4.Rotate` (layout_util.rs).
 
 ## Next
 1. RustText / RustFlexText / FlexText on rsf-tmp's preferred values (`rsf_tmp::preferred`) in place

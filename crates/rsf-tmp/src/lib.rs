@@ -2,6 +2,18 @@
 //! install's Unity.TextMeshPro.dll by `tools/uioracle/tmp` — see docs/client/UI-PORT.md § TextMeshPro.
 //!
 //! Arithmetic keeps the original's operand order and its `0f - x` spellings: both show in the bits.
+//!
+//! Use (tests/common/scenario.rs is the worked example): `Fonts::new(sources)` from the serialized
+//! tables (`FontSource`; index 0 or `font_asset` is the component's font), `TextState::new(fonts,
+//! settings)`, set the serialized properties (`text` as UTF-16, `rect_size`, `rect_pivot`,
+//! `font_size`, ...), `init()` once (Awake / OnEnable), then
+//! - `rebuild()` = one layout: `text_info` (characters, lines, words, links, pages, one mesh per
+//!   material reference), `font_size` after auto-size, `is_text_truncated`;
+//! - `get_preferred_values()` / `get_preferred_values_in(width, height)` / `get_rendered_values()`:
+//!   the sizes a layout group asks for. The first two re-parse the text themselves; the vectors
+//!   only judge them called after a `rebuild()`. `get_rendered_values` measures the last layout.
+//!
+//! A state is one component; the C# statics it shares with other components are per state here.
 
 pub mod chars;
 pub mod font;
