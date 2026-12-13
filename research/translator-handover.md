@@ -35,13 +35,24 @@ Slot /srv/agents/work/rf-slot-translator; branches emit-<topic>-<n>. Brief: out/
   sends the containers as they stand (no temperature write). Top-20 family entries: 20/20 PASS, payload≠ −173
   (clocks5-hunt-s1-tt 175 → 123, 0 temperature pairs left).
 
+- emit-payload-1 (next families): (1) client_addnewdeathmarker: a pooled MapNote's ResetToPool leaves
+  `label = ""` (combat/death_marker.rs); a few vanilla-null pairs stay where vanilla's pool was empty.
+  (2) signalfromserverex: replay's npc_hits pinned fireball Heat DirectionalDamage as an NPC's hit (PointStart is
+  the ball, within 3 m of an NPC), so every fireball hit landed twice (pinned, then ours) and flinches doubled.
+  Heat is never pinned now (tools/replay/src/npc_hits.rs). sja2-firespread-s35 differ 136 → 57, payload≠
+  122 → 70; flamepin-s10 differ 79 → 76 (accepted: the hurt-line cause keys moved).
+  Tracked (owner exactness): gather8-auto-s6 (sethostilelength +3..7 ms, in-frame realtime),
+  deaths3-prevlives-s3 (onrespawninformation secondsAlive/metersWalked), combat-kill-s3 (updateitem egg spoil
+  dataFloat; uid pairs).
+
 ## Payload≠ method (out/translator/payload/)
 - firstdiff.py <rpc> <logs>: first differing proto field path per pair; mask.py: pairs equal once uids/temperature
   are masked; tempclass.py: temperature pairs as tick shift / delta-0 caller / other player's grid.
 - Pair bytes need a local env-gated eprintln in tools/replay/src/payload.rs first_diff (not committed; gate's file).
 - Tracked: data/tracked/social-relationships-s2.toml (no-frame ToD head start, capture-limited),
-  clocks5-hunt-s1-tt.toml (relationships timeSinceSeen +3.3 ms realtime, exactness). Uid first diffs = mis-pairing:
-  re-measure after gate-payload-pair.
+  clocks5-hunt-s1-tt.toml (relationships timeSinceSeen +3.3 ms realtime, exactness).
+- After gate-payload-pair (13ec97a21) the updateditemcontainer top-20 is 19/20 PASS; thrown-rhib-s2 155>154 fails on
+  the main checkout's binary too (base, not ours).
 - vector-check's rsf-io emit_vectors fails under remote-build (out/emit/rsf-io/traits.rs not on buildbox).
 
 ## Save chain rule

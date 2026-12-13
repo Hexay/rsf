@@ -23,12 +23,12 @@ console = false
 "window.sav" = "f05345c1fcb281df48477792e575daccd38da0f616077f9eee736aed9388f879"
 
 [expect]
-max_differ = 59
+max_differ = 57
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2
 max_state_diffs = 181
-max_payload_diffs = 103
+max_payload_diffs = 70
 absent = [
     "ConsoleCommand extra destroy player_corpse @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
@@ -277,9 +277,8 @@ absent = [
     "rpc updatesign missing destroy player_corpse @ carvable.pumpkin: CarvablePumpkin.UpdateSign: frame out of range",
     "rpc useother missing effect fire @ syringe_medical.entity: UseOther: refused (interact true, amount true, near false)",
     "rpc useself missing effect fire @ syringe_medical.entity: AntiHack CooldownHack: T-#.#s (syringe_medical.entity)",
-    "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
-    "rpc itemcmd missing rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
     "rpc broadcastsignalfromclient missing rpc updateditemcontainer @ reinforcedwoodshield.entity: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy fireball @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -291,7 +290,6 @@ causes = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra rpc rpcfire @ -: -",
     "ConsoleCommand extra rpc rpcfire @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing destroy attackhelidriver @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy junkpile_water_c @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy loot_barrel_2 @ -: player hurt: #.# type # health #.# [player #]",
@@ -306,7 +304,6 @@ causes = [
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AssignToFriend: IsVisible(#)",
     "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: CarvablePumpkin.UpdateSign: frame out of range",
-    "rpc broadcastsignalfromclient missing rpc updateditemcontainer @ reinforcedwoodshield.entity: -",
     "rpc broadcastsignalfromclient missing update @ boomboxportable.weapon: player hurt: #.# type # health #.# [player #]",
     "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
     "rpc itemcmd extra destroy mobileinventory.entity @ -: player hurt: #.# type # health #.# [player #]",
@@ -338,5 +335,6 @@ accepted = [
     "differ 139, state≠ 239 (was 138, 239); broadcastsignalfromclient #110 update(target) goes out at the viewer's next update, past the action window; owner admission timing (fix-gridphase follow-up b) [fix-gridphase] — let through: differ 139>138",
     "differ 139, state≠ 240 (was 139, 239); TickHappiness on vanilla's next frame; chickens 36149/36208 run on ours' load phase (36149 has 2 snapshots, too few for the farm::pins fit; 36208 has none), so their exact-frame ticks still land a few ulps off; thirst 14/13 -> 5/6 ulps, hunger 36149 0 -> 4 (the +1); owner fix-clocks [fix-clocks17] — let through: state≠ 240>239",
     "differ 137, state≠ 241 (was 137, 240); critter wakes near viewer per snapshot; vanilla's unseen re-deactivation needs live critters; previous match was accidental via save flag; owner fix-livestock [fix-critters] — let through: state≠ 241>240",
+    "npc_hits no longer pins Heat: fireball hits landed twice (pinned + ours); differ/causes down, hurt-line cause keys moved — let through: cause back: ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]; cause back: rpc itemcmd missing rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
     "npc_hits no longer pins Heat: fireball hits landed twice (pinned + ours); differ/causes down, hurt-line cause keys moved — let through: cause back: ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]; cause back: rpc itemcmd missing rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
 ]
