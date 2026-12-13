@@ -111,7 +111,8 @@ impl DroppedItemContainer {
         let mut num = d.quick;
         if let Some(c) = self.inventory {
             for &i in &g.container(c).item_list {
-                num = num.max(g.item_despawn_duration(i, d.quick, d.itemdespawn, d.container_max_multiplier));
+                let vars = crate::item::graph::item_tree::DespawnVars { quick: d.quick, base: d.itemdespawn, max_mult: d.container_max_multiplier };
+                num = num.max(g.item_despawn_duration(i, vars));
             }
         }
         num

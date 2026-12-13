@@ -33,16 +33,17 @@ pub fn register(tag: &str, f: &ItemFn, opt: &Opt, recv: Option<&Type>) -> Tokens
     let (item, call, params) = match opt {
         Opt::Skip => return Tokens::new(),
         Opt::Hand(p) => (Tokens::new(), p.to_token_stream(), quote! { None }),
-        Opt::Auto => match auto(f, recv) {
+        Opt::Auto => match auto(tag, f, recv) {
             Some((item, names)) => (item, quote! { __rsf_invoke }, quote! { Some(&[#(#names),*]) }),
             None => return Tokens::new(),
         },
     };
     let name = f.sig.ident.to_string();
+    let by_value = recv.is_some() && f.sig.receiver().is_some();
     quote! {
         #item
         crate::probe::inventory::submit! {
-            crate::vector::Invoker { tag: #tag, site: concat!(module_path!(), "::", #name), params: #params, call: #call }
+            crate::vector::Invoker { tag: #tag, site: concat!(module_path!(), "::", #name), params: #params, by_value: #by_value, call: #call }
         }
     }
 }
@@ -55,8 +56,9 @@ pub(crate) fn has_word(s: &str, w: &str) -> bool {
     s.split(|c: char| !(c.is_alphanumeric() || c == '_')).any(|x| x == w)
 }
 
-/// The invoker item and the args it decodes (by camelCase name), for overload choice.
-fn auto(f: &ItemFn, recv: Option<&Type>) -> Option<(Tokens, Vec<String>)> {
+/// The invoker item and the args it decodes (by camelCase name, else vanilla's name in that
+/// position: rsf-server `vector::arg_names`), for overload choice.
+fn auto(tag: &str, f: &ItemFn, recv: Option<&Type>) -> Option<(Tokens, Vec<String>)> {
     let sig = &f.sig;
     if sig.asyncness.is_some() || sig.constness.is_some() || sig.unsafety.is_some() || !sig.generics.params.is_empty() || sig.variadic.is_some() {
         return None;
@@ -147,7 +149,7 @@ fn auto(f: &ItemFn, recv: Option<&Type>) -> Option<(Tokens, Vec<String>)> {
             use crate::vector::{DecArg as _, DecSkip as _, PutArg as _, PutSkip as _};
             #[allow(unused_imports)]
             use crate::probe::{RecArg as _, RecEnt as _, SkipArg as _, SkipEnt as _};
-            let mut __cx = crate::vector::Cx::new(&*__w, __v);
+            let mut __cx = crate::vector::Cx::new(&*__w, __v).named(#tag, &[#(#names),*]);
             #this
             #(#decs)*
             #call
