@@ -82,7 +82,7 @@ fn that a port tag covers as verified (verified.rs `ORACLE_PROVEN`) and prints t
 Vanilla: a fn reruns when its key changes (its seeds, the ranges they draw from, `--mut`, and the
 sources in batch.py `ORACLE_SRCS`). A fn whose run crashed Mono is recorded `crashed` and skipped; the
 driver restarts synth (up to 50 times). A fn over 300 s, or that takes synth past 4 GB (ordinary peak 1.8 GB),
-is killed and recorded `hung` the same way (limits.py; synth runs in a 6 GB scope as backstop). One synth runs on the
+is killed and recorded `hung` the same way (limits.py; synth runs in a 6 GB scope as backstop and dies with limits.py). One synth runs on the
 box at a time, batch or not (docs/net/LOCKS.md § Memory admission). Ours: a fn reruns when its inputs' key changed, it has no
 result, or `porttags changed --base <last run's sha>` names its tag; `ALL`, a dirty tree at the last run
 or `--all` reruns every fn, and any change under the emit sources reruns the emit side.
