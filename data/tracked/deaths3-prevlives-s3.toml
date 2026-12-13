@@ -1,0 +1,16 @@
+entry = "deaths3-prevlives-s3"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "onrespawninformation payload≠ (nightly family 252): previousLife.secondsAlive differs by in-frame time and metersWalked sometimes by a lot (6298 vs 3868), so the lifestory clock and the walked-distance accumulator (BasePlayer.LifeStoryWalked/UpdateMoveSpeedFromClothing tick) drift from vanilla over a life; needs a lifestory probe of both accumulators per tick before a fix"
+opened = "2026-12-13"
+
+[[seen]]
+when = "2026-12-13"
+kind = "internal"
+metric = "payload≠"
+before = 172
+after = 172
+commit = "d79da8f4e"
+wave = "nightly-20261213-023010"
+branches = ["emit-payload-1"]

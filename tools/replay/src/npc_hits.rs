@@ -20,6 +20,9 @@ const EYE_HEIGHT: f32 = 1.5;
 const SAME_HIT: f64 = 0.01;
 /// `DamageType.Explosion`.
 const EXPLOSION: usize = 16;
+/// `DamageType.Heat`: fire's (FireBall, flame turret), which the server runs, so it is never pinned.
+/// A fireball's `PointStart` is its own position, which can fall within range of an NPC standing in it.
+const HEAT: i32 = 5;
 /// A blast's `DirectionalDamage`s go out in its frame, around the grenade's `Kill` (pins' clock).
 const GRENADE_HIT: f64 = 0.1;
 
@@ -125,6 +128,9 @@ fn member_hits(g: &Group, m: &Member, names: &Names) -> Vec<NpcHit> {
             {
                 let mut rd = NetReader::new(&r.args);
                 let (Ok(x), Ok(y), Ok(z), Ok(kind), Ok(amount)) = (rd.f32(), rd.f32(), rd.f32(), rd.i32(), rd.i32()) else { continue };
+                if kind == HEAT {
+                    continue;
+                }
                 let at = [x, y, z];
                 let nearest = seen
                     .iter()

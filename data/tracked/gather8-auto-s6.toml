@@ -1,0 +1,16 @@
+entry = "gather8-auto-s6"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "sethostilelength payload≠ (nightly family 241): ours is +3 to +7 ms on every pair. BasePlayer.MarkHostileFor's unHostileTime = TimeEx.currentTimestamp + duration, where currentTimestamp is a wall-clock/realtime read inside the frame; ours reads one clock per step. Same in-frame realtime class as clocks5-hunt-s1-tt; needs ClockTap realtime at the MarkHostileFor call, not a constant"
+opened = "2026-12-13"
+
+[[seen]]
+when = "2026-12-13"
+kind = "internal"
+metric = "payload≠"
+before = 41
+after = 41
+commit = "d79da8f4e"
+wave = "nightly-20261213-023010"
+branches = ["emit-payload-1"]

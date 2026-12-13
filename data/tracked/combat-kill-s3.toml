@@ -1,0 +1,16 @@
+entry = "combat-kill-s3"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "updateitem payload≠ (nightly family 277): two shapes. (1) item uid diffs, a pairing/remap artifact (payload rewrite skips ids < 2^16), expected to close with gate-payload-pair. (2) the egg (itemid 1858828593) spoil timer dataFloat differs by in-frame time between the spoil tick and the send; capture-timing class, needs the spoil tick's time on both sides"
+opened = "2026-12-13"
+
+[[seen]]
+when = "2026-12-13"
+kind = "internal"
+metric = "payload≠"
+before = 319
+after = 319
+commit = "d79da8f4e"
+wave = "nightly-20261213-023010"
+branches = ["emit-payload-1"]

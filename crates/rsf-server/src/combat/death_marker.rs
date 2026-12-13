@@ -37,7 +37,8 @@ pub fn log_death_marker(world: &mut World, e: Entity, position: rsf_physics::Vec
     let Some(id) = userid(world, e) else { return };
     let note = {
         let mut markers = world.get_resource_or_insert_with(DeathMarkers::default);
-        let note = markers.0.entry(id).or_default();
+        // Pool.Get<MapNote>: a recycled note's ResetToPool left `label = ""`, which serializes
+        let note = markers.0.entry(id).or_insert_with(|| MapNote { label: Some(String::new()), ..Default::default() });
         note.world_position = Vector3 { x: position.x, y: position.y, z: position.z };
         note.clone()
     };
