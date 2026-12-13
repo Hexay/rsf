@@ -28,6 +28,10 @@ pub struct Graph<'m> {
     base_networkable: Option<Class>,
     /// Buffers backing temporaries (property values, static values); live for the graph's life.
     arena: Vec<Box<[u64]>>,
+    /// itemid → ItemDefinition, built before any field is set (itemdefs.rs).
+    pub(crate) defs: HashMap<i64, P>,
+    /// (type, uid) → a by-value node (Item, ItemContainer): what `{"item": uid}` args name.
+    pub(crate) by_uid: HashMap<(String, u64), P>,
 }
 
 impl Ents for Graph<'_> {
@@ -41,6 +45,12 @@ impl Ents for Graph<'_> {
     fn base_networkable(&self) -> Option<Class> {
         self.base_networkable
     }
+    fn item_def(&self, itemid: i64) -> Option<P> {
+        self.defs.get(&itemid).copied()
+    }
+    fn by_uid(&self, ty: &str, uid: u64) -> Option<P> {
+        self.by_uid.get(&(ty.to_owned(), uid)).copied()
+    }
 }
 
 enum Member {
@@ -51,7 +61,15 @@ enum Member {
 impl<'m> Graph<'m> {
     pub fn new(m: &'m Mono) -> Self {
         crate::engine::reset(m);
-        Graph { m, by_id: RefCell::new(HashMap::new()), anon: None, base_networkable: m.find_class("BaseNetworkable"), arena: Vec::new() }
+        Graph {
+            m,
+            by_id: RefCell::new(HashMap::new()),
+            anon: None,
+            base_networkable: m.find_class("BaseNetworkable"),
+            arena: Vec::new(),
+            defs: HashMap::new(),
+            by_uid: HashMap::new(),
+        }
     }
 
     pub fn node(&self, id: u64) -> Option<P> {
@@ -62,7 +80,8 @@ impl<'m> Graph<'m> {
     pub fn spawn(&mut self, ty: &str, id: Option<u64>) -> Result<P, String> {
         let k = self.m.find_class(ty).ok_or_else(|| format!("no class {ty}"))?;
         let o = self.make(k, id)?;
-        if id.is_none() {
+        // the first id-less node is `this`; later ones (by-value items) don't replace it
+        if id.is_none() && self.anon.is_none() {
             self.anon = Some(o);
         }
         Ok(o)
