@@ -90,18 +90,31 @@ fn window<'b>((rpcs, events): &'b (Vec<Rpc>, &'b Events), (span, target): Side) 
     Window { rpcs, events, span, target }
 }
 
-/// The first differing pair in vanilla's send order; pairs are the n-th occurrence of a key on each side.
+/// Ours' id of a vanilla RPC's entity: the own player's, else `Remap`'s; `None` when unmapped.
+fn mapped(id: u64, van: &Window, ours: &Window, remap: &Remap) -> Option<u64> {
+    if Some(id) == van.events.own { ours.events.own } else { remap.last(id) }
+}
+
+/// The first differing pair in vanilla's send order: the n-th occurrence of a key on the same (mapped) entity on
+/// each side, or, for an unmapped entity, the n-th of the key alone (several turrets' aimdirs interleave).
 pub fn first_diff(van: &Window, ours: &Window, remap: &Remap) -> Option<Diff> {
-    let mut theirs: HashMap<String, Vec<&Rpc>> = HashMap::new();
+    let mut by_entity: HashMap<(String, u64), Vec<&Rpc>> = HashMap::new();
+    let mut by_key: HashMap<String, Vec<&Rpc>> = HashMap::new();
     for (k, r) in ours.keyed() {
-        theirs.entry(k).or_default().push(r);
+        by_entity.entry((k.clone(), r.entity)).or_default().push(r);
+        by_key.entry(k).or_default().push(r);
     }
-    let mut seen: HashMap<String, usize> = HashMap::new();
+    let mut seen: HashMap<(String, Option<u64>), usize> = HashMap::new();
     for (k, v) in van.keyed() {
-        let n = seen.entry(k.clone()).or_default();
-        let Some(o) = theirs.get(&k).and_then(|l| l.get(*n)) else { continue };
+        let e = mapped(v.entity, van, ours, remap);
+        let pool = match e {
+            Some(e) => by_entity.get(&(k.clone(), e)),
+            None => by_key.get(&k),
+        };
+        let n = seen.entry((k.clone(), e)).or_default();
+        let Some(o) = pool.and_then(|l| l.get(*n)) else { continue };
         *n += 1;
-        let want = rewrite(&v.args, remap);
+        let want = crate::payload_uids::rewrite(&v.name, &v.args, remap).unwrap_or_else(|| rewrite(&v.args, remap));
         if want != o.args {
             let offset = want.iter().zip(&o.args).position(|(a, b)| a != b).unwrap_or(want.len().min(o.args.len()));
             return Some(Diff {
@@ -184,5 +197,19 @@ mod tests {
         let want = Diff { rpc: "rpc a(own)".into(), offset: 1, vanilla: Some(2), ours: Some(0), len: (2, 2) };
         assert_eq!(d, Some(want));
         assert_eq!(first_diff(&w(&van[..2]), &w(&ours), &Remap::default()), None);
+    }
+
+    #[test]
+    fn interleaved_entities_pair_by_mapped_id_and_unmapped_ones_by_key() {
+        let ev = Events { events: Vec::new(), held: Default::default(), own: Some(1) };
+        let rpc = |t: f64, entity: u64, args: &[u8]| Rpc { t, name: "aim".into(), entity, args: args.to_vec() };
+        let van = [rpc(0.1, 100, &[1]), rpc(0.2, 200, &[2]), rpc(0.3, 300, &[3])];
+        let ours = [rpc(0.1, 201, &[2]), rpc(0.2, 101, &[1]), rpc(0.3, 999, &[3])];
+        let mut remap = Remap::default();
+        remap.map.extend([(100, 101), (200, 201)]);
+        let w = |rpcs| Window { rpcs, events: &ev, span: (0.0, 1.0), target: None };
+        assert_eq!(first_diff(&w(&van[..2]), &w(&ours[..2]), &remap), None, "turrets 100/200 answer in another order");
+        let d = first_diff(&w(&van), &w(&ours), &remap).map(|d| (d.offset, d.vanilla, d.ours));
+        assert_eq!(d, Some((0, Some(3), Some(2))), "unmapped 300 falls back to the key's first of ours");
     }
 }

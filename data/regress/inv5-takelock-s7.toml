@@ -29,7 +29,7 @@ max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 22
-max_payload_diffs = 51
+max_payload_diffs = 64
 absent = [
     "rpc rpc_setalarms missing update @ electric.digitalclock.deployed: -",
     "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack CooldownHack: T-#.#s (hatchet.entity)",
@@ -69,4 +69,7 @@ causes = [
     "rpc server_changerelationship extra rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc useother extra rpc signalfromserverex @ bandage.entity: AntiHack CooldownHack: T-#.#s (bandage.entity)",
 ]
-accepted = ["differ 10>9: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …6602 #110 46.016s rpc server_notifywoundedclose | missing: destroy chicken(other), destroy chicken(other)  extra: - [fix-gatherfarm34-pin] — let through: differ 10>9"]
+accepted = [
+    "differ 10>9: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …6602 #110 46.016s rpc server_notifywoundedclose | missing: destroy chicken(other), destroy chicken(other)  extra: - [fix-gatherfarm34-pin] — let through: differ 10>9",
+    "per-entity pairing reveals hidden diffs — let through: payload≠ 64>63",
+]

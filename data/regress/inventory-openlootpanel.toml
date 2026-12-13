@@ -27,7 +27,7 @@ max_differ = 108
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_payload_diffs = 488
+max_payload_diffs = 462
 absent = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: StaticInstrument.Server_PlayNote: FromMounted",

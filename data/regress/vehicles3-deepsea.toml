@@ -28,7 +28,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 178
-max_payload_diffs = 94
+max_payload_diffs = 102
 absent = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_j.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy lock.code.a.pilot @ -: FlameThrower.TogglePilotLight: IsActiveItem",
@@ -169,7 +169,8 @@ causes = [
 accepted = [
     "found-condition roll back (vanilla's per-item condition draws on the PopulateLoot stream; pinned calls and first mismatch unchanged, only later unpinned draws shift) — let through: state≠ 362>359",
     "found-condition roll, pins unchanged, later unpinned draws shift [fix-turret2] — let through: state≠ 362>359",
-    """kicked 0 -> 1 is vanilla's own kick: probe.jsonl seq 1886622 IsSeatClipping ent 36178 ret null and "Kicked: RPC Error in RPC_WantsMount"; ours throws on the same mountable [fix-vehicles34b-pin] — let through: kicked 1>0""",
+    "kicked 0 -> 1 is vanilla's own kick: probe.jsonl seq 1886622 IsSeatClipping ent 36178 ret null and \"Kicked: RPC Error in RPC_WantsMount\"; ours throws on the same mountable [fix-vehicles34b-pin] — let through: kicked 1>0",
     "kicked 1->2 is vanilla's own in-window kick (hunt-7/s26 vanilla.log: rsfbot0 kicked: RPC Error in Server_RemoveSavedNumber); ours kicks with the same reason [fix-plugins43-pin] — let through: kicked 2>1",
     "regroups expose a viewer subscription out of phase with vanilla at a pinned animal/NPC switch (the leave pin hid it); see commit trailers — let through: differ 42>41",
+    "per-entity pairing reveals hidden diffs — let through: payload≠ 102>101",
 ]

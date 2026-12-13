@@ -28,7 +28,7 @@ max_differ = 64
 max_unmapped = 7
 max_kicked = 0
 max_unequal_probes = 0
-max_payload_diffs = 319
+max_payload_diffs = 301
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: MoveItem: no item #",
     "ConsoleCommand extra destroy torch.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_jungle_forest_saplings/hura_crepitans_sapling_b.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -552,5 +552,5 @@ accepted = [
     "ServerFall port (casts + MovePosition per vanilla) shifts sleepers' network-group/AntiHack timing after teleports and respawns — let through: differ 76>61; unmapped 9>8; cause back: rpc onfeedbackreport missing position generic_world @ -: -; cause back: rpc moveitem extra destroy @ -: MoveItem: no item #",
     "ServerFall port (vanilla casts + MovePosition, AntiHack TickCache.Reset) shifts sleepers' network-group and AntiHack timing after teleports/respawns — let through: cause back: rpc onfeedbackreport missing position generic_world @ -: -; cause back: rpc moveitem extra destroy @ -: MoveItem: no item #",
     "VoiceData is a diff key now (fix-plugins14): one extra relayed voice at join, PlayerGrid staleness (research/plugins-handover.md) — let through: differ 76>75",
-    """every action row identical to master; master's "body 33202: quiet in vanilla" line no longer fires [fix-subs6] — let through: cause back: rpc server_requesttrees missing position generic_world @ tree_manager: -""",
+    "every action row identical to master; master's \"body 33202: quiet in vanilla\" line no longer fires [fix-subs6] — let through: cause back: rpc server_requesttrees missing position generic_world @ tree_manager: -",
 ]

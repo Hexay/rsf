@@ -26,7 +26,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2
 max_state_diffs = 361
-max_payload_diffs = 154
+max_payload_diffs = 152
 absent = [
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: -",
     "ConsoleCommand extra destroy door.double.hinged.toptier @ -: -",
@@ -271,6 +271,6 @@ accepted = [
     "IsSeatClipping now probed under mount pins: exposes vanilla-only CheckSeatsForClipping/refused-mount calls (unported), previously unprobed — let through: probes≠ 2>0",
     "prefab-inactive hurt triggers (siege tower front/rear, horse front) off: probed repro-gf7 r1, extra player hurts gone; differ better, one draw-shifted cause back each — let through: cause back: rpc takephoto missing spawn pistol_revolver.entity @ instant_camera.entity: -",
     "prefab-inactive hurt triggers stay off as in vanilla (repro-gf7 r1); differ 53→52, state≠ 394→393, one earlier cause (takephoto revolver spawn) back [fix-gatherfarm7] — let through: cause back: rpc takephoto missing spawn pistol_revolver.entity @ instant_camera.entity: -",
-    """kicked 0 -> 1 is vanilla's own kick: probe.jsonl holds "Kicked: RPC Error in RPC_WantsMount"; ours kicks with that reason (IsSeatClipping not armed in this capture) [fix-vehicles34b-pin] — let through: kicked 1>0""",
+    "kicked 0 -> 1 is vanilla's own kick: probe.jsonl holds \"Kicked: RPC Error in RPC_WantsMount\"; ours kicks with that reason (IsSeatClipping not armed in this capture) [fix-vehicles34b-pin] — let through: kicked 1>0",
     "differ 34 (was 36), causes 33 (was 35); same capture and relabel as clocks-s5; owner fix-snapqueue [fix-spawngroup] — let through: cause back: ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
 ]
