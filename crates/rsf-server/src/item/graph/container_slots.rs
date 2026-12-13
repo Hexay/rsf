@@ -12,6 +12,12 @@ pub enum CanAccept {
     CannotAcceptRightNow,
 }
 
+impl crate::probe::ProbeArg for CanAccept {
+    fn probe_v(&self) -> crate::probe::V {
+        crate::probe::V::Int(*self as i64)
+    }
+}
+
 #[crate::probe::methods]
 impl ItemGraph {
     /// port: ItemContainer.ServerInitialize — `parent` = the owning item.
