@@ -22,8 +22,7 @@ Run dirs: `out/binds/`.
 - `binds-oraclecmp-1` (da1d15a70, the strict post compare): held until main says the oracle's posts landed.
 - Oracle-side artifacts, with the oracle line: GroundVehicle.GetSpeed ×3 (save flags not applied),
   CCTV_RC.get_skipMoveUpdate ×2 (`rcControls` mutated, though nothing writes it).
-- Why hand ports skip the autoprobe vectors: `python3 -I out/binds/skipstatic.py <checkout> [-v]`, then
-  `skipshape.py <checkout>` (static, from after7-emitv.log + ledger.json).
+- Why hand ports skip: `out/binds/hand.sh <slot> <log>`, then `skiprank.py <checkout> <outcomes>…`.
 
 ## Bench setup (out/coord/porting-workflow-v3.md part 2)
 
@@ -51,11 +50,7 @@ Run dirs: `out/binds/`.
   GetDespawnDuration) decodes from the bench's convars; `MoveOpts` from vanilla's arg names.
 - rsf-vectors check: a Mono-oracle (`oracle`) id-less post holds only fields read back; a field it
   lacks is no longer compared as "kept" (MoveToContainer/Insert/ServerInitialize false fails).
-- Oracle item-graph vectors (out/binds/itemdef-in, 1893; hand): 1150 pass / 736 skip / 7 fail →
-  1858 / 28 / 7 (the 7 are DoItemSlotsConflict, fixed by itemdef-1). CanMoveTo +118,
-  GetDespawnDuration +117, Insert +115, MoveToContainer +112, SetParent +102, ServerInitialize +100,
-  CanStack +37, IsFull +7. Left: ItemContainer.CanAcceptItem ×28 (ours-only `callback` param).
-  vector-check: unchanged (3417 pass), 0 below baseline.
+- Oracle item-graph vectors: out/binds/itemdef-in (1893), all pass in the hand bench since canaccept-3.
 - Regen: `DOTNET_ROLL_FORWARD=Major dotnet tools/rsre/bin/Release/net9.0/rsre.dll xref 26139947
   param-names > out/binds/xref/param-names.tsv`; `… ledger 26139947 --report out/binds/ledger.json`;
   `python3 -I tools/port-params.py --ledger out/binds/ledger.json --names out/binds/xref/param-names.tsv
