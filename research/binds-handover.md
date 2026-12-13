@@ -4,7 +4,33 @@ Mission: emitted code reaches every object and field vanilla touches (out/coord/
 Slot `rf-slot-binds` (+ `rf-slot-binds2` for work while a ship runs); branches `binds-<topic>-<n>`.
 Run dirs: `out/binds/`.
 
-## Shipped: binds-itemdef-1 (on origin/master)
+## Shipped: binds-argnames-1 (on origin/master + itemdef-1)
+
+- Vector args carry vanilla's param names. A generated invoker's param that no arg names takes the
+  next arg of vanilla's signature that none of ours' names claims, in vanilla's order, after a
+  `this`-capable param claims `this` (vector/arg_names.rs; `Cx::named`/`renamed`). Table:
+  vector/generated/port_params.rs (5859 tags) from `rsre xref <build> param-names` (tools/rsre/ParamNames.cs)
+  + the ledger, via tools/port-params.py. Stored vectors' args are key-sorted, so the order can't
+  come from them.
+- Overload choice (`vector::fit`): by name first; vanilla's names stand in only when no invoker takes
+  the args as they are (AutoTurret.IsAuthed(id) vs (player) regressed otherwise). An id-less `this`
+  goes to a by-value receiver (`Invoker::by_value`, `#[methods]`) when the tag has one
+  (Item.MoveToContainer's entity ports gave "no this").
+- `u64` args: null decodes as 0 (a reference ours carries as an id). `DespawnVars` (Item/DroppedItem
+  GetDespawnDuration) decodes from the bench's convars; `MoveOpts` from vanilla's arg names.
+- rsf-vectors check: a Mono-oracle (`oracle`) id-less post holds only fields read back; a field it
+  lacks is no longer compared as "kept" (MoveToContainer/Insert/ServerInitialize false fails).
+- Oracle item-graph vectors (out/binds/itemdef-in, 1893; hand): 1150 pass / 736 skip / 7 fail →
+  1858 / 28 / 7 (the 7 are DoItemSlotsConflict, fixed by itemdef-1). CanMoveTo +118,
+  GetDespawnDuration +117, Insert +115, MoveToContainer +112, SetParent +102, ServerInitialize +100,
+  CanStack +37, IsFull +7. Left: ItemContainer.CanAcceptItem ×28 (ours-only `callback` param).
+  vector-check: unchanged (3417 pass), 0 below baseline.
+- Regen: `DOTNET_ROLL_FORWARD=Major dotnet tools/rsre/bin/Release/net9.0/rsre.dll xref 26139947
+  param-names > out/binds/xref/param-names.tsv`; `… ledger 26139947 --report out/binds/ledger.json`;
+  `python3 -I tools/port-params.py --ledger out/binds/ledger.json --names out/binds/xref/param-names.tsv
+  --out crates/rsf-server/src/vector/generated/port_params.rs` (after new port tags).
+
+## Shipped: binds-itemdef-1 (landed)
 
 - Truth ItemDefinition gains `occupy_slots` (`occupySlots` `ItemSlot` bits) and `mods` (`itemMods` in
   `itemModOrder`, each with its component: truth/item_mods.rs). vector/item_mods.rs maps them to the

@@ -58,4 +58,22 @@ wait "$vr"
 check "vecstatus-after: tips landing during a run collapse to the newest (c1 then c3)" 0 test "$(paste -sd' ' "$v/rec")" = "$c1 $c3"
 va "$v/r/tools/vecstatus-after.sh" "$c3"
 check "vecstatus-after: a tip with a status already is not rerun" 0 test "$(wc -l <"$v/rec")" = 2
-unset -f fqx fg vg va
+
+# fastgate.sh itself on a docs-only branch, read through a pipe as the daemon does, with a vecstatus stub that outlives it
+l=$f/land
+git clone -q "$f/origin.git" "$l" 2>/dev/null && mkdir -p "$l/tools" "$l/out/regress"
+lg() { git -C "$l" -c user.email=t@t -c user.name=t "$@"; }
+lg config user.email t@t && lg config user.name t
+lg checkout -q -b doc origin/master && echo d >"$l/D.md" && lg add D.md && lg commit -q -m doc && lg push -q origin doc
+cp "$wt/tools/fastgate.sh" "$wt/tools/docs-only.sh" "$l/tools/"
+printf '#!/bin/sh\nexit 0\n' | tee "$l/tools/emit-merge-regen.sh" >"$l/tools/prepush.sh"
+printf '#!/bin/sh\necho "start $1" >>"%s.rec"\nsleep 5\necho end >>"%s.rec"\n' "$l" "$l" >"$l/tools/vecstatus-after.sh"
+chmod +x "$l/tools/"*.sh
+line=$(env -u FG_LOCKED -u FG_VECSTATUS FG_ROOT="$l" "$l/tools/fastgate.sh" doc 2>&1 | tail -n 1)
+grep -qx end "$l.rec" 2>/dev/null && late=1 || late=
+check "fastgate: a docs-only branch lands" 0 bash -c '[[ $0 == *" FASTGATE PASS doc "* ]]' "$line"
+check "fastgate: stdout closes while the vecstatus child still runs" 0 test -z "$late"
+for _ in $(seq 100); do grep -qx end "$l.rec" 2>/dev/null && break; sleep 0.1; done
+check "fastgate: the vecstatus child gets the landed tip and outlives the gate" 0 \
+  test "$(paste -sd' ' "$l.rec")" = "start $(git -C "$f/origin.git" rev-parse master) end"
+unset -f fqx fg vg va lg
