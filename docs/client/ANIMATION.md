@@ -115,7 +115,8 @@ Bear.anim2 reuses wolf states (`wolf_*`); about 15 of their 83 channels exist on
   vanilla tap replay above covers the RPC path. Framing a replayed animal for screenshots
   (`--eye/--look`) did not work in replay mode.
 - Fur shells (`BearFur_LOD0`, `WolfFur_LOD0`) draw through vanilla's translated Core/Fur pass;
-  the body mesh under them still shows pale between strands (MATERIALS-XLATE.md § Skinned).
+  the body mesh under them translates too (MATERIALS-XLATE.md § Skinned); neither is compared
+  with a vanilla frame of an animal.
 
 ## Binding rule
 

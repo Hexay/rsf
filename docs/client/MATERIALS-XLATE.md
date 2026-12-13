@@ -34,6 +34,41 @@ Per material (`source::Translations::routed`): the DEFERRED pass up to queue 250
 later queues forward); a shader with no DEFERRED pass goes to § Forward when `route::forward`
 takes it. Static and skinned draws alike (§ Skinned).
 
+Port gaps (`route::PORT_GAPS`): a hand-ported shader whose port lacks a layer keeps its port,
+except for the materials that enable the layer's keyword, which translate. Today: Rust/Standard
+Cloth and Rust/Standard Cloth (Specular setup) with `_MICROFIBERFUZZLAYER_ON` (94 + 177
+materials; the animal bodies under fur are on the Specular setup). The census lists these
+shaders as `ported`; `xlate-sweep` and `xlate-mesh` run their gap materials only.
+
+## Built-in meshes
+
+Unity's own meshes (Quad, Cube, Sphere, Plane, Capsule, Cylinder) are read from the install's
+`RustClient_Data/Resources/unity default resources` (`rsf_assets::builtin::File`; never shipped)
+and resolve like bundle meshes (`assets::MeshAt`). 18,375 forward-routed static slots sit on
+one, 17,114 of them forward-capable; the census prints the count per shader in brackets.
+
+A built-in mesh whose material has no translated source and no hand port is not drawn: these
+are effect quads and volumes, and the fallback mapping would draw them as lit surfaces.
+
+### Flares
+
+Kept off. Rust/Flare (10,424 slots) and FX/Additive Billboard (6,503 slots, the `DistanceFlare-*`
+materials) are quads driven by two client scripts, on the quad's own GameObject:
+
+- `CoverageQueryFlare` turns the renderer off beyond `maxVisibleDistance` and at a visible
+  fraction near zero, and every ~30 ms writes the shader's vectors
+  (`_VisibleFraction_DotMin_DotMax_Rotate`, `_PShimmer_TShimmer_Seed_LightScale`,
+  `_ColorMultiplier`) to it and to its first child from a GPU coverage query (32 samples, read
+  back asynchronously). Billboarding, dot fade and shimmer are in the
+  shader, from those vectors.
+- `DistanceFlareLOD` turns the renderer on only between `minEnabledDistance` and
+  `maxEnabledDistance` (100 to 600 m by default) and can fade `_EmissionColor`'s alpha.
+
+Drawn without them a flare shows at full strength at every distance and through walls, so
+draws on a node carrying either script, and on its first child, are skipped
+(`prefab::components::FLARE_SKIP`, "flare script not ported" in `--tree`). Needed to turn them
+on: the two distance rules, the per-draw vectors, and an occlusion estimate from our depth.
+
 ## Loading
 
 Loader thread, `mat_xlate::source`: the material's enabled keywords pick the pass variant
@@ -86,8 +121,9 @@ Stages that compute in object space (vertex animation and projections along obje
 Custom/CritterJellyfish, Custom/EnvironmentFishCritter, Custom/Stone Sculpture,
 Nature/Cliff_Basic_Snow, the swimming / flying variants of Custom/CritterMovement,
 Developer/LocalCoord) are exact for that reason; with mirrored streams they were not.
-Custom/DiscoFloorShader still differs in `xlate-mesh`, for another reason: its meshes have no
-tangents, where the reference feeds +x and we feed zero.
+A mesh without a tangent stream gets (1, 0, 0, 1), as the reference does. Custom/DiscoFloorShader
+still differs in `xlate-mesh` on its six gib meshes for another reason: the pass writes a negative
+RT3 (about -0.08) there, which RGB9E5 cannot hold (§ Verification).
 
 ### Frame constants
 
@@ -110,7 +146,7 @@ Render world, `mat_xlate::cache` and `render`: after Bevy's deferred prepass, fo
 and each probe face.
 
 - Pipelines: one per (source, mesh vertex layout, winding). Streams the mesh lacks come from a
-  constant vertex buffer (zero; white for COLOR). A stream stored non-float fails the source.
+  constant vertex buffer (zero; white for COLOR; (1, 0, 0, 1) for TANGENT). A stream stored non-float fails the source.
 - Constant buffers are kept by what changes them: nothing (written once per source), the view,
   the draw, or both; view and draw buffers are rewritten once a frame.
 - Bind groups: per (source, view, draw); rebuilt when texture streaming replaces an image.
@@ -173,14 +209,21 @@ bindable as compute input); the joints are Bevy's own (joint transform x inverse
 Bevy's skinning stays for our passes (shadow caster, fallback). A skinned draw without kept
 streams keeps the fallback.
 
-Unverified against vanilla: normals and tangents go through the blended matrix un-normalised;
-a skinned stage's object space is taken to be world space (object-space effects on skinned
-shaders would show it; none of the sampled ones has any). Blend shapes are not applied.
+Normals and tangents go through the blended matrix un-normalised. That is what Unity's GPU
+skinning does: none of the 146 compute kernels in the install's default resources (58 of them
+read 64-byte bone matrices) holds an rsq or sqrt. Unverified: that the client's player settings
+select GPU skinning, and a skinned stage's object space, taken to be world space (object-space
+effects on skinned shaders would show it; none of the sampled ones has any).
 
-Animal fur: Core/Fur draws its shells in the DEFERRED pass and now does so on the animals. The
-pale patches that remain between strands are the body mesh under the fur (Rust/Standard Cloth
-with `_MICROFIBERFUZZLAYER_ON`, drawn by our hand-ported family, which has no fuzz layer); with
-`--materials xlate` they are gone. Core/Fur's and Core/Hair's extra pass is a `UsePass` of
+Blend shapes are not applied, and nothing stored needs them: no skinned slot of the install has a
+renderer with a non-zero blend shape weight (census, skinned slots column). Weights a script or
+clip animates at run time are not covered.
+
+Animal fur: Core/Fur draws its shells in the DEFERRED pass, and the body under them (Rust/Standard
+Cloth (Specular setup) with `_MICROFIBERFUZZLAYER_ON`) translates as a port gap (§ Switch), so the
+pale patches the hand port left between strands are gone in `--materials auto`
+(`out/client/mat/fur/{before,after}-{bear,wolf}`; a few single bright pixels remain on the
+bear's rump). Core/Fur's and Core/Hair's extra pass is a `UsePass` of
 RRP's motion-vector shader (FURMOTIONVECTORS / WINDMOTIONVECTORS), not a colour pass; no script
 type or string in the client's metadata names fur.
 
@@ -207,23 +250,37 @@ fallback copy of the material gets `flag::XLATE_FORWARD_DRAWN` and discards in o
 
 Stand-ins, each one a difference from vanilla until fed:
 
-- `forward::STAND_INS` read zero: RRP's fog set (`_HasVFog`, `_SceneFog*`, `_CameraWS`,
-  `_FrustumRayCorners`, `_DistanceParams`, `_HeightParams`, `_Volume*`) and Unity's
-  (`unity_FogColor`, `unity_FogParams`) = no fog; the legacy vertex lights (`unity_LightColor`,
-  `unity_LightPosition`, `unity_LightAtten`, `unity_SpotDirection`) and
-  `glstate_lightmodel_ambient` = unlit. Whether RRP fills the legacy light arrays at all is
-  unverified.
-- Sort distance is to the draw's transform origin, not the renderer's bounds centre.
+- `forward::STAND_INS` read zero: `_HasVFog` and `_FrustumRayCorners` = no volumetric fog (the
+  captures hold `_HasVFog` 1 in most scenes: the client fogs transparents from its fog volume,
+  which we do not build); Unity's `unity_FogColor`, `unity_FogParams` (RenderSettings.fog is off
+  in every capture and no captured draw reads them); the legacy vertex lights
+  (`unity_LightColor`, `unity_LightPosition`, `unity_LightAtten`, `unity_SpotDirection`) and
+  `glstate_lightmodel_ambient` = unlit (no captured draw reads them either, so their vanilla
+  values need a capture of a scene with a vertex-lit material in view).
 - Only the RRP camera's view; reflection probe faces draw none.
 - No shadow from these materials' own SHADOWCASTER pass (ours casts, as before).
 
 Fed from the frame: the matrices and camera of § Spaces, `_Time`, `_ScreenParams`,
-`_ProjectionParams`, `_ZBufferParams`, `_WorldSpaceLightPos0`, the ambient probe.
+`_ProjectionParams`, `_ZBufferParams`, `_WorldSpaceLightPos0`, the ambient probe, and
+`unity_OrthoParams` (aspect, 1, 0, 0: a perspective camera of orthographic size 1, as captured).
+Fixed, from the vanilla state captures (`out/state/<build>/run*/vanilla-gpu`):
+`global_MainLightingAtten` = 1 (the ambient probe's intensity; RRP sets it in its indirect
+lighting pass) and RRP's scene-fog set (`globals::SCENE_FOG_OFF`: `_SceneFogMode`,
+`_SceneFogColor`, `_SceneFogParams`, `_CameraWS`, `_DistanceParams`, `_HeightParams`,
+`_VolumeAttenuationDecay`, `_VolumeWorldToLocal`), zero in every draw of every capture that
+reads it. The state dump writes these under their vanilla names, so the gate's statediff
+compares each with the capture.
 
-What draws today is small: most renderers on these shaders (Rust/Flare, the screen and glow
-quads) use Unity's built-in Quad / Sphere / Cylinder meshes, which the prefab loader does not
-resolve, so they produce no draw on any path. The gate's scenes hold none; the wolf's night eyes
-(Particles/Additive (HDR)) do draw forward.
+Not fed: the `TOD_*` set of the Time of Day shaders (their renderers are the sky prefab's dome,
+sun, moon, stars and cloud planes, which our own sky replaces; `TOD_World2Sky` and the star,
+moon and cloud values have no source in `sky::SkyFrame`), `_EnvMatrix` and the UI globals
+(`_TextureSampleAdd`, `_ClipRect`, `_UIMaskSoftness*`: per-canvas values of a UI renderer).
+
+Sort distance is to the renderer's bounds centre (`extract::sort_centre`).
+
+What draws today is small. By route 67 forward shaders (780 materials, 17,288 slots) have every
+input, but 16,927 of those slots are the flare quads (§ Flares). The gate's scenes hold no
+forward draw; the wolf's night eyes (Particles/Additive (HDR)) do draw forward.
 
 `shader-oracle xlate-forward [--sample N] [--shader NAME]` translates the first forward pass of
 every shader without a DEFERRED pass and compares it with the original DXBC on the oracle's quad:
@@ -242,17 +299,18 @@ refraction shaders (a copy of the target), shaders drawn by scripts rather than 
 
 ## Queue
 
-- Unity's built-in meshes (Quad, Sphere, Cylinder from the player's default resources) in the
-  prefab loader: most forward renderers hang on them (§ Forward).
-- Forward globals: the fog set and the legacy lights from a vanilla capture, then the shaders
-  `globals.md` lists with one missing global (`global_MainLightingAtten`: the lit particle
-  group; `unity_OrthoParams`: FX/Additive Billboard).
-- Rust/Standard Cloth with `_MICROFIBERFUZZLAYER_ON` (animal bodies) through translation, or the
-  fuzz layer in the hand port (§ Skinned).
-- Shadows from translated shaders (SHADOWCASTER pass), alpha-tested materials first;
-  vertex-animated shaders (critters) cast from their rest pose through our caster until then.
-- Skinned: blend shapes; normal handling and object space against a vanilla capture.
-- +x for a missing tangent stream (disco floor).
+- Flares (§ Flares): distance rules, per-draw vectors, occlusion from our depth.
+- Shadows from translated shaders (SHADOWCASTER pass; 24 of the 36 translated shaders have one),
+  alpha-tested materials first: a depth-only pipeline per cascade view after Bevy's shadow pass
+  (`unity_MatrixVP` = the cascade's, `unity_LightShadowBias`, the `SHADOWS_DEPTH` variant), our
+  caster off for those draws, and an oracle check that reads depth back (the caster's colour
+  output is constant). Vertex-animated shaders cast from their rest pose until then.
+- Deferred decals (Decal/Deferred Decal, 171 materials: two or three G-buffer targets, drawn
+  from a script; how it binds them is not looked up yet).
+- Volumetric fog on forward draws (`_HasVFog`); legacy fog and vertex lights from a capture
+  that reads them; the `TOD_*` set if the sky prefab's own renderers are ever drawn.
+- Skinned: blend shape weights animated at run time; object space against a vanilla capture.
+- Negative RT3 in the packed G-buffer (disco floor gibs).
 - Held shaders (`route::HELD`): tessellated pumpkin (hull/domain stages), pumpkin LOD (PS reads
   an input its VS does not write).
 - Rust/Standard Terrain's GeoClip variants bind a 1D texture the oracle does not build.

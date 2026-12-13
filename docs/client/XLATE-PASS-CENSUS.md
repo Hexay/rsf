@@ -4,17 +4,18 @@ Generated: `shader-oracle pass-census --runs out/client/gate/state --out <this f
 shader's materials (docs/client/MATERIALS-XLATE.md § Switch); `forward` = `route::forward` takes the shader, and
 a pass reading a global without a value still keeps the fallback (`xlate-forward`'s `globals.md` has the verdicts). Run columns: camera-visible draws of the shader
 over the run's scenes in the client gate's last statediff check, as fallback / DEFERRED / forward (`-`: none drawn). Slots: material slots of the install's
-MeshRenderers and SkinnedMeshRenderers (particle, trail and line renderers are not counted).
+MeshRenderers and SkinnedMeshRenderers (particle, trail and line renderers are not counted); in brackets the static slots on one of
+Unity's built-in meshes, and the skinned slots whose renderer is stored with a non-zero blend shape weight.
 Materials are counted once per name. Passes: the first sub-shader's, by LightMode, with Unity enum numbers (`[x]` = driven
 by material float x).
 
 | route | shaders | materials | static slots | skinned slots |
 |---|---|---|---|---|
-| fallback | 40 | 382 | 2297 | 278 |
-| forward | 118 | 1114 | 18375 | 8 |
+| fallback | 40 | 382 | 2297 (197) | 278 |
+| forward | 118 | 1114 | 18375 (17114) | 8 |
 | held | 2 | 7 | 15 | 0 |
-| ported | 21 | 7058 | 768984 | 12105 |
-| translated | 36 | 489 | 7988 | 1599 |
+| ported | 21 | 7058 | 768984 (2484) | 12105 |
+| translated | 36 | 489 | 7988 (297) | 1599 |
 
 run1: 9 draws on the fallback mapping, 31 on a DEFERRED pass, 0 on a forward pass.
 
@@ -29,26 +30,26 @@ run4: 9 draws on the fallback mapping, 31 on a DEFERRED pass, 0 on a forward pas
 | Standard | fallback | 192 | 304 | 197 | 2000 | - | - | - | - | FORWARDBASE (Blend 1 0, ZWrite 1, Cull 2) |
 | Particles/Refraction | fallback | 29 | 0 | 0 | 3000 | - | - | - | - | GrabPass; ALWAYS (Blend 5 10, ZWrite 0, Cull 0) |
 | Particles/FXVille Blood World Lighting | fallback | 20 | 0 | 0 | 3000 | - | - | - | - | FORWARDBASE (Blend 5 10, ZWrite 0, Cull 0); FORWARDADD (Blend 1 1, ZWrite 0, Cull 0) |
-| UI/Unlit/Transparent | fallback | 17 | 14 | 0 | 2000 | - | - | - | - | - |
+| UI/Unlit/Transparent | fallback | 17 | 14 (5) | 0 | 2000 | - | - | - | - | - |
 | Custom/Standard Glass Refraction Glass AR | fallback | 13 | 59 | 69 | 3000 | - | - | - | - | FORWARDBASE (Blend 1 0, ZWrite 1, Cull 2); SHADOWCASTER (Blend 1 0, ZWrite 1, Cull 2) |
-| Custom/Standard Refraction | fallback | 13 | 349 | 1 | 3000 | - | - | - | - | GrabPass; FORWARDBASE (Blend 5 10, ZWrite 0, Cull 2); FORWARDADD (Blend 5 1, ZWrite 0, Cull 2); SHADOWCASTER (Blend 1 0, ZWrite 1, Cull 2) |
+| Custom/Standard Refraction | fallback | 13 | 349 (4) | 1 | 3000 | - | - | - | - | GrabPass; FORWARDBASE (Blend 5 10, ZWrite 0, Cull 2); FORWARDADD (Blend 5 1, ZWrite 0, Cull 2); SHADOWCASTER (Blend 1 0, ZWrite 1, Cull 2) |
 | Particles/Water Drop | fallback | 12 | 0 | 0 | 3000 | - | - | - | - | GrabPass; Vertex (Blend 5 10, ZWrite 0, Cull 0) |
-| Shader Forge/BRZone | fallback | 9 | 46 | 0 | 3000 | - | - | - | - | FORWARDBASE (Blend 5 10, ZWrite 0, Cull 0) |
+| Shader Forge/BRZone | fallback | 9 | 46 (29) | 0 | 3000 | - | - | - | - | FORWARDBASE (Blend 5 10, ZWrite 0, Cull 0) |
 | UI/HDR Font | fallback | 7 | 0 | 0 | 2000 | - | - | - | - | - |
-| Nature/Water/Lake | fallback | 6 | 31 | 0 | 2900 | - | - | - | - | WaterForward (Blend 1 10, ZWrite 0, Cull 0); WaterBodyDepthNormals (Blend 1 0, ZWrite 1, Cull 0) |
-| Custom/Standard Refraction With Fog | fallback | 5 | 424 | 0 | 3000 | 9 / 0 / 0 | 9 / 0 / 0 | 9 / 0 / 0 | 9 / 0 / 0 | GrabPass; FORWARDBASE (Blend 5 10, ZWrite 0, Cull 2); FORWARDADD (Blend 5 1, ZWrite 0, Cull 2); SHADOWCASTER (Blend 1 0, ZWrite 1, Cull 2) |
+| Nature/Water/Lake | fallback | 6 | 31 (29) | 0 | 2900 | - | - | - | - | WaterForward (Blend 1 10, ZWrite 0, Cull 0); WaterBodyDepthNormals (Blend 1 0, ZWrite 1, Cull 0) |
+| Custom/Standard Refraction With Fog | fallback | 5 | 424 (3) | 0 | 3000 | 9 / 0 / 0 | 9 / 0 / 0 | 9 / 0 / 0 | 9 / 0 / 0 | GrabPass; FORWARDBASE (Blend 5 10, ZWrite 0, Cull 2); FORWARDADD (Blend 5 1, ZWrite 0, Cull 2); SHADOWCASTER (Blend 1 0, ZWrite 1, Cull 2) |
 | FX/Ghostly | fallback | 5 | 0 | 0 | 3000 | - | - | - | - | GrabPass; FORWARDBASE (Blend 5 10, ZWrite 0, Cull 2) |
-| Nature/Water/Moonpool | fallback | 5 | 28 | 0 | 2900 | - | - | - | - | WaterForward (Blend 1 10, ZWrite 0, Cull 0); WaterBodyDepthNormals (Blend 1 0, ZWrite 1, Cull 0) |
-| Custom/Simple Water | fallback | 4 | 16 | 0 | 3000 | - | - | - | - | GrabPass; FORWARDBASE (Blend 5 10, ZWrite 0, Cull 2); FORWARDADD (Blend 5 1, ZWrite 0, Cull 2); SHADOWCASTER (Blend 1 0, ZWrite 1, Cull 2) |
-| Custom/Transparent With Detail | fallback | 4 | 53 | 9 | 3000 | - | - | - | - | FORWARDBASE (Blend [_SrcBlend] [_DstBlend], ZWrite [_ZWrite], Cull [_Cull]); FORWARDADD (Blend [_SrcBlend] 1, ZWrite 0, Cull [_Cull]) |
+| Nature/Water/Moonpool | fallback | 5 | 28 (18) | 0 | 2900 | - | - | - | - | WaterForward (Blend 1 10, ZWrite 0, Cull 0); WaterBodyDepthNormals (Blend 1 0, ZWrite 1, Cull 0) |
+| Custom/Simple Water | fallback | 4 | 16 (2) | 0 | 3000 | - | - | - | - | GrabPass; FORWARDBASE (Blend 5 10, ZWrite 0, Cull 2); FORWARDADD (Blend 5 1, ZWrite 0, Cull 2); SHADOWCASTER (Blend 1 0, ZWrite 1, Cull 2) |
+| Custom/Transparent With Detail | fallback | 4 | 53 (3) | 9 | 3000 | - | - | - | - | FORWARDBASE (Blend [_SrcBlend] [_DstBlend], ZWrite [_ZWrite], Cull [_Cull]); FORWARDADD (Blend [_SrcBlend] 1, ZWrite 0, Cull [_Cull]) |
 | UI/OptimisedBlur | fallback | 4 | 0 | 0 | 3000 | - | - | - | - | GrabPass; ALWAYS (Blend 5 10, ZWrite 0, Cull 0) |
 | Custom/Standard Impact Glass | fallback | 3 | 18 | 0 | 3000 | - | - | - | - | FORWARDBASE (Blend [_SrcBlend] [_DstBlend], ZWrite [_ZWrite], Cull [_Cull]); FORWARDADD (Blend [_SrcBlend] 1, ZWrite 0, Cull [_Cull]) |
 | Legacy Shaders/Transparent/Diffuse | fallback | 3 | 7 | 2 | 3000 | - | - | - | - | FORWARDBASE (Blend 5 10, ZWrite 0, Cull 2); FORWARDADD (Blend 5 1, ZWrite 0, Cull 2) |
 | Nature/Water/River | fallback | 3 | 3 | 0 | 2900 | - | - | - | - | WaterForward (Blend 1 10, ZWrite 0, Cull 0); WaterBodyDepthNormals (Blend 1 0, ZWrite 1, Cull 0) |
-| Particles/Standard Unlit | fallback | 3 | 14 | 0 | 2000 | - | - | - | - | GrabPass; SHADOWCASTER (Blend 1 0, ZWrite 1, Cull 0); ALWAYS (Blend [_SrcBlend] [_DstBlend], ZWrite [_ZWrite], Cull [_Cull]) |
+| Particles/Standard Unlit | fallback | 3 | 14 (9) | 0 | 2000 | - | - | - | - | GrabPass; SHADOWCASTER (Blend 1 0, ZWrite 1, Cull 0); ALWAYS (Blend [_SrcBlend] [_DstBlend], ZWrite [_ZWrite], Cull [_Cull]) |
 | Custom/LiquidBottle | fallback | 2 | 3 | 0 | 3000 | - | - | - | - | GrabPass; FORWARDBASE (Blend 1 0, ZWrite 1, Cull 2); FORWARDADD (Blend 1 1, ZWrite 0, Cull 2) |
 | Custom/NeonSign | fallback | 2 | 38 | 0 | 3000 | - | - | - | - | FORWARDBASE (Blend [_SrcBlend] [_DstBlend], ZWrite 0, Cull [_Cull]); FORWARDADD (Blend 5 1, ZWrite 0, Cull [_Cull]) |
-| Custom/Standard Refraction With Fog (Underwater Labs) | fallback | 2 | 406 | 0 | 3000 | - | - | - | - | GrabPass; FORWARDBASE (Blend 5 10, ZWrite 0, Cull 2); FORWARDADD (Blend 5 1, ZWrite 0, Cull 2); SHADOWCASTER (Blend 1 0, ZWrite 1, Cull 2) |
+| Custom/Standard Refraction With Fog (Underwater Labs) | fallback | 2 | 406 (4) | 0 | 3000 | - | - | - | - | GrabPass; FORWARDBASE (Blend 5 10, ZWrite 0, Cull 2); FORWARDADD (Blend 5 1, ZWrite 0, Cull 2); SHADOWCASTER (Blend 1 0, ZWrite 1, Cull 2) |
 | Glass/GlassTransparent | fallback | 2 | 2 | 0 | 3000 | - | - | - | - | GrabPass; FORWARDBASE (Blend 5 10, ZWrite 1, Cull 2); FORWARDADD (Blend 1 1, ZWrite 1, Cull 2) |
 | Particles/Tinted Refraction | fallback | 2 | 0 | 0 | 3000 | - | - | - | - | GrabPass; ALWAYS (Blend 5 10, ZWrite 0, Cull 0) |
 | Custom/Mirror Simple Water | fallback | 1 | 0 | 0 | 2000 | - | - | - | - | FORWARDBASE (Blend 5 10, ZWrite 0, Cull 2) |
@@ -57,33 +58,33 @@ run4: 9 draws on the fallback mapping, 31 on a DEFERRED pass, 0 on a forward pas
 | Effects/Binocular Effect | fallback | 1 | 0 | 0 | 3000 | - | - | - | - | GrabPass; ALWAYS (Blend 1 0, ZWrite 0, Cull 0) |
 | Effects/Explosions/Distortion/CullBack | fallback | 1 | 9 | 0 | 3000 | - | - | - | - | GrabPass; ALWAYS (Blend 5 10, ZWrite 0, Cull 2) |
 | Effects/Explosions/Distortion/ParticlesCutOut | fallback | 1 | 0 | 0 | 3000 | - | - | - | - | GrabPass; ALWAYS (Blend 5 10, ZWrite 0, Cull 0) |
-| FX/Pixelate | fallback | 1 | 50 | 0 | 3000 | - | - | - | - | GrabPass; ALWAYS (Blend 1 0, ZWrite 0, Cull 2) |
+| FX/Pixelate | fallback | 1 | 50 (50) | 0 | 3000 | - | - | - | - | GrabPass; ALWAYS (Blend 1 0, ZWrite 0, Cull 2) |
 | FX/Pixelate-RRP | fallback | 1 | 0 | 0 | 3000 | - | - | - | - | RustForwardRefractive (Blend 1 0, ZWrite 0, Cull 2) |
 | Nature/Floating Ice Sheets | fallback | 1 | 331 | 0 | 2470 | - | - | - | - | SHADOWCASTER (Blend 1 0, ZWrite 1, Cull [_Cull]); FORWARDBASE (Blend [_SrcBlend] [_DstBlend], ZWrite [_ZWrite], Cull [_Cull]); FORWARDADD (Blend [_SrcBlend] 1, ZWrite 0, Cull [_Cull]) |
-| Nature/Water/Ocean | fallback | 1 | 26 | 0 | 2900 | - | - | - | - | FORWARDBASE (Blend 1 10, ZWrite 1, Cull 0); None (Blend 1 0, ZWrite 1, Cull 0); None (Blend 1 0, ZWrite 0, Cull 0) |
+| Nature/Water/Ocean | fallback | 1 | 26 (26) | 0 | 2900 | - | - | - | - | FORWARDBASE (Blend 1 10, ZWrite 1, Cull 0); None (Blend 1 0, ZWrite 1, Cull 0); None (Blend 1 0, ZWrite 0, Cull 0) |
 | Particles/Rain | fallback | 1 | 0 | 0 | 3050 | - | - | - | - | FORWARDBASE (Blend 5 10, ZWrite 0, Cull 0); FORWARDADD (Blend 5 1, ZWrite 0, Cull 0) |
 | TextMeshPro/Distance Field (Surface) | fallback | 1 | 12 | 0 | 3000 | - | - | - | - | FORWARDBASE (Blend 5 10, ZWrite 0, Cull [_CullMode]); FORWARDADD (Blend 5 1, ZWrite 0, Cull [_CullMode]); SHADOWCASTER (Blend 1 0, ZWrite 1, Cull 0) |
 | Time of Day/Clear Depth | fallback | 1 | 29 | 0 | 1000 | - | - | - | - | SHADOWCASTER (Blend 1 0, ZWrite 1, Cull 2) |
 | UI/Default Font | fallback | 1 | 0 | 0 | 2000 | - | - | - | - | - |
-| Water/DepthMask | fallback | 1 | 19 | 0 | 2460 | - | - | - | - | FORWARDBASE (Blend 1 0, ZWrite 0, Cull 0); WaterDepthMask (Blend 1 0, ZWrite 1, Cull 0) |
-| Particles/Additive (HDR) | forward | 213 | 150 | 0 | 3000 | - | - | - | - | ALWAYS (Blend 5 1, ZWrite 0, Cull 0) |
-| Particles/VertexLit Blended Custom | forward | 201 | 24 | 8 | 3000 | - | - | - | - | Vertex (Blend 5 10, ZWrite 0, Cull 0) |
-| Decal/Deferred Decal | forward | 171 | 8 | 0 | 2000 | - | - | - | - | ALWAYS (Blend 5 10, ZWrite 0, Cull [_DecalCull]); ALWAYS (Blend 1 0, ZWrite 0, Cull [_DecalCull]); ALWAYS (Blend 5 1, ZWrite 0, Cull [_DecalCull]) |
+| Water/DepthMask | fallback | 1 | 19 (15) | 0 | 2460 | - | - | - | - | FORWARDBASE (Blend 1 0, ZWrite 0, Cull 0); WaterDepthMask (Blend 1 0, ZWrite 1, Cull 0) |
+| Particles/Additive (HDR) | forward | 213 | 150 (114) | 0 | 3000 | - | - | - | - | ALWAYS (Blend 5 1, ZWrite 0, Cull 0) |
+| Particles/VertexLit Blended Custom | forward | 201 | 24 (18) | 8 | 3000 | - | - | - | - | Vertex (Blend 5 10, ZWrite 0, Cull 0) |
+| Decal/Deferred Decal | forward | 171 | 8 (8) | 0 | 2000 | - | - | - | - | ALWAYS (Blend 5 10, ZWrite 0, Cull [_DecalCull]); ALWAYS (Blend 1 0, ZWrite 0, Cull [_DecalCull]); ALWAYS (Blend 5 1, ZWrite 0, Cull [_DecalCull]) |
 | TextMeshPro/Distance Field | forward | 44 | 27 | 0 | 3000 | - | - | - | - | ALWAYS (Blend 1 10, ZWrite 0, Cull [_CullMode]) |
 | Effects/Explosions/Particles/Alpha Blended | forward | 35 | 0 | 0 | 3000 | - | - | - | - | ALWAYS (Blend 5 10, ZWrite 0, Cull 0) |
-| Rust/Flare | forward | 35 | 10424 | 0 | 3000 | - | - | - | - | Vertex (Blend 1 1, ZWrite 0, Cull 0) |
+| Rust/Flare | forward | 35 | 10424 (10424) | 0 | 3000 | - | - | - | - | Vertex (Blend 1 1, ZWrite 0, Cull 0) |
 | Particles/Pixel Lit 6-Point | forward | 26 | 0 | 0 | 3000 | - | - | - | - | Vertex (Blend 5 10, ZWrite 0, Cull 0); SHADOWCASTER (Blend 1 0, ZWrite 1, Cull 2) |
 | Particles/Additive | forward | 22 | 5 | 0 | 3000 | - | - | - | - | ALWAYS (Blend 5 1, ZWrite 0, Cull 0) |
-| FX/Additive Billboard | forward | 21 | 6503 | 0 | 3000 | - | - | - | - | ALWAYS (Blend 1 1, ZWrite 0, Cull 0) |
+| FX/Additive Billboard | forward | 21 | 6503 (6503) | 0 | 3000 | - | - | - | - | ALWAYS (Blend 1 1, ZWrite 0, Cull 0) |
 | Particles/Pixel Add Advanced | forward | 21 | 0 | 0 | 3000 | - | - | - | - | Vertex (Blend 5 1, ZWrite 0, Cull 0) |
 | Particles/Alpha Blended | forward | 19 | 0 | 0 | 3000 | - | - | - | - | ALWAYS (Blend 5 10, ZWrite 0, Cull [_Cull]) |
-| Particles/Beam | forward | 18 | 8 | 0 | 3000 | - | - | - | - | ALWAYS (Blend 5 1, ZWrite 0, Cull 0) |
+| Particles/Beam | forward | 18 | 8 (8) | 0 | 3000 | - | - | - | - | ALWAYS (Blend 5 1, ZWrite 0, Cull 0) |
 | Time of Day/Cloud Billboard Far | forward | 16 | 750 | 0 | 2520 | - | - | - | - | ALWAYS (Blend 5 10, ZWrite 0, Cull 2) |
 | Particles/Pixel Lit Advanced | forward | 15 | 0 | 0 | 3000 | - | - | - | - | Vertex (Blend 5 10, ZWrite 0, Cull 0) |
 | Effects/Explosions/Particles/InterpolatedAlphaBlended | forward | 13 | 0 | 0 | 3000 | - | - | - | - | ALWAYS (Blend 5 10, ZWrite 0, Cull 0) |
 | Particles/Additive (Soft) | forward | 13 | 0 | 0 | 3000 | - | - | - | - | ALWAYS (Blend 1 6, ZWrite 0, Cull 0) |
 | UI/Background Blur | forward | 13 | 0 | 0 | 3000 | - | - | - | - | ALWAYS (Blend 5 10, ZWrite 0, Cull 0) |
-| Particles/VertexLit Blended | forward | 12 | 1 | 0 | 3000 | - | - | - | - | Vertex (Blend 5 10, ZWrite 0, Cull 0) |
+| Particles/VertexLit Blended | forward | 12 | 1 (1) | 0 | 3000 | - | - | - | - | Vertex (Blend 5 10, ZWrite 0, Cull 0) |
 | Custom/FCP_Gradient | forward | 10 | 0 | 0 | 3000 | - | - | - | - | ALWAYS (Blend 5 10, ZWrite 0, Cull 2) |
 | Developer/Debug Highlight | forward | 10 | 0 | 0 | 3100 | - | - | - | - | ALWAYS (Blend 5 10, ZWrite 0, Cull 2); ALWAYS (Blend 5 10, ZWrite 1, Cull 2); RustLit (Blend 5 10, ZWrite 1, Cull 2) |
 | Legacy Shaders/Particles/Alpha Blended | forward | 8 | 0 | 0 | 3000 | - | - | - | - | ALWAYS (Blend 5 10, ZWrite 0, Cull 0) |
@@ -91,13 +92,13 @@ run4: 9 draws on the fallback mapping, 31 on a DEFERRED pass, 0 on a forward pas
 | Projector/Caustics Scroll | forward | 6 | 0 | 0 | 3000 | - | - | - | - | ALWAYS (Blend 1 1, ZWrite 0, Cull 2) |
 | Rust/AnimalTrail | forward | 6 | 0 | 0 | 3000 | - | - | - | - | ALWAYS (Blend 5 1, ZWrite 0, Cull 0) |
 | TextMeshPro/Distance Field - Depth Offset | forward | 6 | 98 | 0 | 3000 | - | - | - | - | ALWAYS (Blend 1 10, ZWrite 0, Cull [_CullMode]); FORWARDADD (Blend 1 1, ZWrite 0, Cull [_CullMode]) |
-| Unlit/ColorOnly | forward | 6 | 21 | 0 | 4000 | - | - | - | - | ALWAYS (Blend 1 0, ZWrite 1, Cull 2) |
+| Unlit/ColorOnly | forward | 6 | 21 (7) | 0 | 4000 | - | - | - | - | ALWAYS (Blend 1 0, ZWrite 1, Cull 2) |
 | Custom/Map | forward | 5 | 1 | 0 | 3000 | - | - | - | - | ALWAYS (Blend 5 10, ZWrite 0, Cull 0) |
 | Sprites/UltimateBillboard | forward | 5 | 0 | 0 | 3000 | - | - | - | - | ALWAYS (Blend 1 10, ZWrite 0, Cull 0) |
 | UI/Background Blur Spread | forward | 5 | 0 | 0 | 3000 | - | - | - | - | ALWAYS (Blend 5 10, ZWrite 0, Cull 0) |
 | Unlit/screenImageShader | forward | 5 | 79 | 0 | 2998 | - | - | - | - | ALWAYS (Blend 1 1, ZWrite 1, Cull 0) |
 | Particles/Lit Smoke Emissive Flame | forward | 4 | 0 | 0 | 3000 | - | - | - | - | Vertex (Blend 5 10, ZWrite 0, Cull 0) |
-| Rust/Flare_Orb | forward | 4 | 28 | 0 | 3000 | - | - | - | - | Vertex (Blend 5 1, ZWrite 0, Cull 0) |
+| Rust/Flare_Orb | forward | 4 | 28 (28) | 0 | 3000 | - | - | - | - | Vertex (Blend 5 1, ZWrite 0, Cull 0) |
 | Unlit/screenInterferenceShader | forward | 4 | 0 | 0 | 2998 | - | - | - | - | ALWAYS (Blend 2 0, ZWrite 0, Cull 0) |
 | Legacy Shaders/Transparent/Cutout/VertexLit | forward | 3 | 0 | 0 | 2450 | - | - | - | - | Vertex (Blend 1 0, ZWrite 1, Cull 2); VertexLM (Blend 1 0, ZWrite 1, Cull 2); SHADOWCASTER (Blend 1 0, ZWrite 1, Cull 2) |
 | Particles/VertexLit Additive | forward | 3 | 0 | 0 | 3000 | - | - | - | - | Vertex (Blend 5 1, ZWrite 0, Cull 0) |
@@ -105,8 +106,8 @@ run4: 9 draws on the fallback mapping, 31 on a DEFERRED pass, 0 on a forward pas
 | UI/AlphaMask | forward | 3 | 0 | 0 | 3000 | - | - | - | - | ALWAYS (Blend 5 10, ZWrite 0, Cull 0) |
 | UI/Unlit/Transparent-Scroll | forward | 3 | 0 | 0 | 3000 | - | - | - | - | ALWAYS (Blend 5 10, ZWrite 0, Cull 0) |
 | UI/Unlit/Transparent-TimeScaled | forward | 3 | 0 | 0 | 3000 | - | - | - | - | ALWAYS (Blend 5 10, ZWrite 0, Cull 0) |
-| Unlit/Color | forward | 3 | 1 | 0 | 2000 | - | - | - | - | ALWAYS (Blend 1 0, ZWrite 1, Cull 2) |
-| Custom/FoliageDisplace | forward | 2 | 1 | 0 | 2000 | - | - | - | - | ALWAYS (Blend 1 1, ZWrite 0, Cull 2) |
+| Unlit/Color | forward | 3 | 1 (1) | 0 | 2000 | - | - | - | - | ALWAYS (Blend 1 0, ZWrite 1, Cull 2) |
+| Custom/FoliageDisplace | forward | 2 | 1 (1) | 0 | 2000 | - | - | - | - | ALWAYS (Blend 1 1, ZWrite 0, Cull 2) |
 | Effects/Blood | forward | 2 | 0 | 0 | 3000 | - | - | - | - | ALWAYS (Blend 2 0, ZWrite 0, Cull 0) |
 | FX/ReentrySheath | forward | 2 | 2 | 0 | 3010 | - | - | - | - | ALWAYS (Blend 1 1, ZWrite 0, Cull 0) |
 | Hidden/DebugLine | forward | 2 | 0 | 0 | 3000 | - | - | - | - | ALWAYS (Blend 5 10, ZWrite 0, Cull 0) |
@@ -129,7 +130,7 @@ run4: 9 draws on the fallback mapping, 31 on a DEFERRED pass, 0 on a forward pas
 | Effects/BloodNoSmooth | forward | 1 | 0 | 0 | 3000 | - | - | - | - | ALWAYS (Blend 2 0, ZWrite 0, Cull 0) |
 | Effects/Scope Effect | forward | 1 | 0 | 0 | 2000 | - | - | - | - | ALWAYS (Blend 1 0, ZWrite 0, Cull 0) |
 | FX/Construction Wireframe | forward | 1 | 0 | 0 | 4000 | - | - | - | - | ALWAYS (Blend 1 1, ZWrite 0, Cull 0) |
-| FX/DartBoardReticule | forward | 1 | 2 | 0 | 3000 | - | - | - | - | ALWAYS (Blend 5 10, ZWrite 1, Cull 2) |
+| FX/DartBoardReticule | forward | 1 | 2 (1) | 0 | 3000 | - | - | - | - | ALWAYS (Blend 5 10, ZWrite 1, Cull 2) |
 | FX/Distance Flare | forward | 1 | 0 | 0 | 2999 | - | - | - | - | ALWAYS (Blend 1 1, ZWrite 0, Cull 0) |
 | FX/GlowBlend | forward | 1 | 0 | 0 | 2000 | - | - | - | - | ALWAYS (Blend 1 0, ZWrite 0, Cull 0); ALWAYS (Blend 1 1, ZWrite 0, Cull 0) |
 | Material Overlays/Darkness Clamp | forward | 1 | 0 | 0 | 2000 | - | - | - | - | ALWAYS (Blend 1 0, ZWrite 0, Cull 0) |
@@ -186,16 +187,16 @@ run4: 9 draws on the fallback mapping, 31 on a DEFERRED pass, 0 on a forward pas
 | Unlit/devNoZ | forward | 1 | 0 | 0 | 2000 | - | - | - | - | ALWAYS (Blend 1 0, ZWrite 1, Cull 2) |
 | Custom/CarvablePumpkin | held | 5 | 11 | 0 | 2000 | - | - | - | - | DEFERRED (Blend 1 0, ZWrite 1, Cull [_Cull]); FORWARDBASE (Blend 1 0, ZWrite 1, Cull [_Cull]); FORWARDADD (Blend 1 1, ZWrite 0, Cull [_Cull]); SHADOWCASTER (Blend 1 0, ZWrite 1, Cull [_Cull]) |
 | Custom/CarvablePumpkinLOD | held | 2 | 4 | 0 | 2000 | - | - | - | - | DEFERRED (Blend 1 0, ZWrite 1, Cull [_Cull]); SHADOWCASTER (Blend 1 0, ZWrite 1, Cull [_Cull]) |
-| Rust/Standard | ported | 3901 | 375052 | 7093 | 2000 | - | - | - | - | FORWARDBASE (Blend [_SrcBlend] [_DstBlend], ZWrite [_ZWrite], Cull [_Cull]); FORWARDADD (Blend [_SrcBlend] 1, ZWrite 0, Cull [_Cull]); DEFERRED (Blend 1 0, ZWrite 1, Cull [_Cull]); SHADOWCASTER (Blend 1 0, ZWrite 1, Cull [_Cull]) |
-| Rust/Standard (Specular setup) | ported | 977 | 50213 | 2448 | 2000 | - | - | - | - | FORWARDBASE (Blend [_SrcBlend] [_DstBlend], ZWrite [_ZWrite], Cull [_Cull]); FORWARDADD (Blend [_SrcBlend] 1, ZWrite 0, Cull [_Cull]); DEFERRED (Blend 1 0, ZWrite 1, Cull [_Cull]); SHADOWCASTER (Blend 1 0, ZWrite 1, Cull [_Cull]) |
-| Rust/Standard Blend 4-Way | ported | 521 | 83600 | 207 | 2000 | - | - | - | - | DEFERRED (Blend 1 0, ZWrite 1, Cull [_Cull]) |
-| Rust/Standard Terrain Blend (Specular setup) | ported | 375 | 35646 | 0 | 2000 | - | - | - | - | DEFERRED (Blend 1 0, ZWrite 1, Cull [_Cull]) |
-| Rust/Standard Blend Layer | ported | 289 | 27909 | 79 | 2000 | - | - | - | - | FORWARDBASE (Blend [_SrcBlend] [_DstBlend], ZWrite [_ZWrite], Cull [_Cull]); FORWARDADD (Blend [_SrcBlend] 1, ZWrite 0, Cull [_Cull]); DEFERRED (Blend 1 0, ZWrite 1, Cull [_Cull]); SHADOWCASTER (Blend 1 0, ZWrite 1, Cull [_Cull]) |
+| Rust/Standard | ported | 3901 | 375052 (2316) | 7093 | 2000 | - | - | - | - | FORWARDBASE (Blend [_SrcBlend] [_DstBlend], ZWrite [_ZWrite], Cull [_Cull]); FORWARDADD (Blend [_SrcBlend] 1, ZWrite 0, Cull [_Cull]); DEFERRED (Blend 1 0, ZWrite 1, Cull [_Cull]); SHADOWCASTER (Blend 1 0, ZWrite 1, Cull [_Cull]) |
+| Rust/Standard (Specular setup) | ported | 977 | 50213 (125) | 2448 | 2000 | - | - | - | - | FORWARDBASE (Blend [_SrcBlend] [_DstBlend], ZWrite [_ZWrite], Cull [_Cull]); FORWARDADD (Blend [_SrcBlend] 1, ZWrite 0, Cull [_Cull]); DEFERRED (Blend 1 0, ZWrite 1, Cull [_Cull]); SHADOWCASTER (Blend 1 0, ZWrite 1, Cull [_Cull]) |
+| Rust/Standard Blend 4-Way | ported | 521 | 83600 (7) | 207 | 2000 | - | - | - | - | DEFERRED (Blend 1 0, ZWrite 1, Cull [_Cull]) |
+| Rust/Standard Terrain Blend (Specular setup) | ported | 375 | 35646 (7) | 0 | 2000 | - | - | - | - | DEFERRED (Blend 1 0, ZWrite 1, Cull [_Cull]) |
+| Rust/Standard Blend Layer | ported | 289 | 27909 (4) | 79 | 2000 | - | - | - | - | FORWARDBASE (Blend [_SrcBlend] [_DstBlend], ZWrite [_ZWrite], Cull [_Cull]); FORWARDADD (Blend [_SrcBlend] 1, ZWrite 0, Cull [_Cull]); DEFERRED (Blend 1 0, ZWrite 1, Cull [_Cull]); SHADOWCASTER (Blend 1 0, ZWrite 1, Cull [_Cull]) |
 | Core/Foliage Billboard | ported | 216 | 4494 | 0 | 2000 | - | - | - | - | DEFERRED (Blend 1 0, ZWrite 1, Cull [_Cull]); SHADOWCASTER (Blend 1 0, ZWrite 1, Cull [_Cull]) |
-| Rust/Standard Cloth (Specular setup) | ported | 213 | 1671 | 1163 | 2000 | - | - | - | - | FORWARDBASE (Blend [_SrcBlend] [_DstBlend], ZWrite [_ZWrite], Cull [_Cull]); FORWARDADD (Blend [_SrcBlend] 1, ZWrite 0, Cull [_Cull]); DEFERRED (Blend 1 0, ZWrite 1, Cull [_Cull]); SHADOWCASTER (Blend 1 0, ZWrite 1, Cull [_Cull]) |
+| Rust/Standard Cloth (Specular setup) | ported | 213 | 1671 (4) | 1163 | 2000 | - | - | - | - | FORWARDBASE (Blend [_SrcBlend] [_DstBlend], ZWrite [_ZWrite], Cull [_Cull]); FORWARDADD (Blend [_SrcBlend] 1, ZWrite 0, Cull [_Cull]); DEFERRED (Blend 1 0, ZWrite 1, Cull [_Cull]); SHADOWCASTER (Blend 1 0, ZWrite 1, Cull [_Cull]) |
 | Core/Foliage | ported | 190 | 154036 | 105 | 2000 | - | - | - | - | DEFERRED (Blend 1 0, ZWrite 1, Cull [_FaceCulling]); FORWARDBASE (Blend 1 0, ZWrite 1, Cull [_FaceCulling]); FORWARDADD (Blend 1 1, ZWrite 0, Cull [_FaceCulling]); UsePass Hidden/RustRenderPipeline/MotionVectors/WINDMOTIONVECTORS; SHADOWCASTER (Blend 1 0, ZWrite 1, Cull [_FaceCulling]) |
 | Rust/Standard Cloth | ported | 123 | 1706 | 637 | 2000 | - | - | - | - | FORWARDBASE (Blend [_SrcBlend] [_DstBlend], ZWrite [_ZWrite], Cull [_Cull]); FORWARDADD (Blend [_SrcBlend] 1, ZWrite 0, Cull [_Cull]); DEFERRED (Blend 1 0, ZWrite 1, Cull [_Cull]); SHADOWCASTER (Blend 1 0, ZWrite 1, Cull [_Cull]) |
-| Rust/Standard Decal | ported | 123 | 12568 | 57 | 2000 | - | - | - | - | SHADOWCASTER (Blend 1 0, ZWrite 0, Cull 0) |
+| Rust/Standard Decal | ported | 123 | 12568 (21) | 57 | 2000 | - | - | - | - | SHADOWCASTER (Blend 1 0, ZWrite 0, Cull 0) |
 | Rust/Standard Decal (Specular setup) | ported | 28 | 14838 | 16 | 2000 | - | - | - | - | SHADOWCASTER (Blend 1 0, ZWrite 0, Cull 0) |
 | Rust/Standard Blend 4-Way (Specular setup) | ported | 24 | 2257 | 21 | 2000 | - | - | - | - | DEFERRED (Blend 1 0, ZWrite 1, Cull [_Cull]) |
 | Rust/Standard + Wind | ported | 21 | 4302 | 34 | 2000 | - | - | - | - | FORWARDBASE (Blend [_SrcBlend] [_DstBlend], ZWrite [_ZWrite], Cull [_Cull]); FORWARDADD (Blend [_SrcBlend] 1, ZWrite 0, Cull [_Cull]); DEFERRED (Blend 1 0, ZWrite 1, Cull [_Cull]); UsePass Hidden/RustRenderPipeline/MotionVectors/WINDMOTIONVECTORS; SHADOWCASTER (Blend 1 0, ZWrite 1, Cull [_Cull]) |
@@ -207,12 +208,12 @@ run4: 9 draws on the fallback mapping, 31 on a DEFERRED pass, 0 on a forward pas
 | Rust/Standard Particle | ported | 2 | 0 | 0 | 2000 | - | - | - | - | FORWARDBASE (Blend [_SrcBlend] [_DstBlend], ZWrite [_ZWrite], Cull [_Cull]); FORWARDADD (Blend [_SrcBlend] 1, ZWrite 0, Cull [_Cull]); DEFERRED (Blend 1 0, ZWrite 1, Cull [_Cull]) |
 | Rust/Standard Wire | ported | 2 | 0 | 0 | 3000 | - | - | - | - | FORWARDBASE (Blend 5 10, ZWrite 0, Cull [_Cull]); FORWARDADD (Blend 5 1, ZWrite 0, Cull [_Cull]); SHADOWCASTER (Blend 1 0, ZWrite 1, Cull [_Cull]) |
 | Rust/Standard Snow Area | ported | 1 | 5 | 0 | 2000 | - | - | - | - | DEFERRED (Blend 1 0, ZWrite 1, Cull [_Cull]) |
-| Developer/LocalCoord Diffuse (Specular Setup) | translated | 110 | 166 | 0 | 2450 | - | - | - | - | FORWARDBASE (Blend [_SrcBlend] [_DstBlend], ZWrite [_ZWrite], Cull [_Cull]); FORWARDADD (Blend [_SrcBlend] 1, ZWrite 0, Cull [_Cull]); DEFERRED (Blend 1 0, ZWrite 1, Cull [_Cull]); SHADOWCASTER (Blend 1 0, ZWrite 1, Cull [_Cull]) |
+| Developer/LocalCoord Diffuse (Specular Setup) | translated | 110 | 166 (166) | 0 | 2450 | - | - | - | - | FORWARDBASE (Blend [_SrcBlend] [_DstBlend], ZWrite [_ZWrite], Cull [_Cull]); FORWARDADD (Blend [_SrcBlend] 1, ZWrite 0, Cull [_Cull]); DEFERRED (Blend 1 0, ZWrite 1, Cull [_Cull]); SHADOWCASTER (Blend 1 0, ZWrite 1, Cull [_Cull]) |
 | Autodesk Interactive | translated | 100 | 227 | 1 | 2000 | - | - | - | - | FORWARDBASE (Blend [_SrcBlend] [_DstBlend], ZWrite [_ZWrite], Cull 2); FORWARDADD (Blend [_SrcBlend] 1, ZWrite 0, Cull 2); SHADOWCASTER (Blend 1 0, ZWrite 1, Cull 2); DEFERRED (Blend 1 0, ZWrite 1, Cull 2) |
 | Core/Skin | translated | 41 | 0 | 1113 | 2000 | - | - | - | - | DEFERRED (Blend 1 0, ZWrite 1, Cull 0); FORWARDBASE (Blend 1 0, ZWrite 1, Cull 0); FORWARDADD (Blend 1 1, ZWrite 0, Cull 0); SHADOWCASTER (Blend 1 0, ZWrite 1, Cull 0) |
 | Rust/Standard Packed Mask Blend | translated | 37 | 1502 | 110 | 2000 | 0 / 31 / 0 | 0 / 31 / 0 | 0 / 31 / 0 | 0 / 31 / 0 | DEFERRED (Blend 1 0, ZWrite 1, Cull [_Cull]) |
-| Developer/LocalCoord Diffuse (Metallic Setup) | translated | 18 | 18 | 0 | 2450 | - | - | - | - | FORWARDBASE (Blend [_SrcBlend] [_DstBlend], ZWrite [_ZWrite], Cull [_Cull]); FORWARDADD (Blend [_SrcBlend] 1, ZWrite 0, Cull [_Cull]); DEFERRED (Blend 1 0, ZWrite 1, Cull [_Cull]); SHADOWCASTER (Blend 1 0, ZWrite 1, Cull [_Cull]) |
-| Developer/WorldCoord Diffuse | translated | 17 | 249 | 0 | 2450 | - | - | - | - | FORWARDBASE (Blend 1 0, ZWrite 1, Cull 0); FORWARDADD (Blend 1 1, ZWrite 0, Cull 0); SHADOWCASTER (Blend 1 0, ZWrite 1, Cull 0); DEFERRED (Blend 1 0, ZWrite 1, Cull 0) |
+| Developer/LocalCoord Diffuse (Metallic Setup) | translated | 18 | 18 (18) | 0 | 2450 | - | - | - | - | FORWARDBASE (Blend [_SrcBlend] [_DstBlend], ZWrite [_ZWrite], Cull [_Cull]); FORWARDADD (Blend [_SrcBlend] 1, ZWrite 0, Cull [_Cull]); DEFERRED (Blend 1 0, ZWrite 1, Cull [_Cull]); SHADOWCASTER (Blend 1 0, ZWrite 1, Cull [_Cull]) |
+| Developer/WorldCoord Diffuse | translated | 17 | 249 (113) | 0 | 2450 | - | - | - | - | FORWARDBASE (Blend 1 0, ZWrite 1, Cull 0); FORWARDADD (Blend 1 1, ZWrite 0, Cull 0); SHADOWCASTER (Blend 1 0, ZWrite 1, Cull 0); DEFERRED (Blend 1 0, ZWrite 1, Cull 0) |
 | Rust/Standard Terrain | translated | 17 | 437 | 0 | 2100 | - | - | - | - | DEFERRED (Blend 1 0, ZWrite 1, Cull 2); None (Blend 1 0, ZWrite 1, Cull 2) |
 | Core/Generic (deprecated) | translated | 16 | 169 | 5 | 2000 | - | - | - | - | DEFERRED (Blend 1 0, ZWrite 1, Cull [_FaceCulling]); FORWARDBASE (Blend 1 0, ZWrite 1, Cull [_FaceCulling]); FORWARDADD (Blend 1 1, ZWrite 0, Cull [_FaceCulling]); SHADOWCASTER (Blend 1 0, ZWrite 1, Cull [_FaceCulling]) |
 | Custom/StandardWithDecal | translated | 14 | 338 | 25 | 2450 | - | - | - | - | FORWARDBASE (Blend 1 0, ZWrite 1, Cull 0); FORWARDADD (Blend 1 1, ZWrite 0, Cull 0); SHADOWCASTER (Blend 1 0, ZWrite 1, Cull 0); DEFERRED (Blend 1 0, ZWrite 1, Cull 0) |
