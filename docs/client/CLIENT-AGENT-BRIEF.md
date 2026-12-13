@@ -61,6 +61,7 @@ reports, so run the gate first. Generators: `tools/client-queue/<source>.py`, on
 | test | `cargo fid-test` | passed may not drop; failed 0 |
 | assets | rsf-assets tests (anim, layout, typed; install-backed) | same |
 | ui | rsf-flexbox + rsf-ugui* tests and vector suites | scenarios may not drop; differ 0 |
+| msg | rsf-client message layer: captures through the decoders, client-sent builders, rsf-server round trip (docs/client/MESSAGES.md) | typed fraction, typed names may not drop; errors, unknown 0 |
 | sweep | shader-oracle sweep, 10 materials per family of `sweep-families.txt` | matching materials and terms within one 8-bit step may not drop |
 | statediff | ours rendered at each `out/state/26140533/run*` pose, diffed per layer and scene | matched may not drop; open value, keywords, only_a may not rise |
 

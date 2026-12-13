@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.." || exit 2
 Q=out/client/queue.tsv
 mkdir -p out/client
 printf 'lane\titem\tevidence\tnext\n' > "$Q"
-for gen in ui statediff sweep post census; do
+for gen in ui statediff sweep post census msg; do
   py -3 "tools/client-queue/$gen.py" >> "$Q" || echo "!!! generator $gen failed !!!"
 done
 echo "$Q: $(($(wc -l < "$Q") - 1)) rows"

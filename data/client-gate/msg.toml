@@ -1,0 +1,16 @@
+# task client:gate ratchet: [floor] may not drop, [ceiling] may not rise. Written by --update only.
+[floor]
+"census.typed" = 137
+"passed" = 11
+"send.rebuilt" = 48
+"taps.console_typed" = 38
+"taps.typed_permille" = 1000
+
+[ceiling]
+"census.untyped" = 189
+"failed" = 0
+"server.errors" = 0
+"server.unknown" = 0
+"taps.errors" = 0
+"taps.kinds_untyped" = 0
+"taps.unknown" = 0

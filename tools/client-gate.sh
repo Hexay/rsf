@@ -1,7 +1,7 @@
 #!/bin/bash
 # task client:gate: every offline client check, judged against data/client-gate/*.toml
 # (docs/client/CLIENT-AGENT-BRIEF.md § Gate).
-#   tools/client-gate.sh [--update] [--only build,clippy,test,assets,ui,sweep,xlate,statediff] [--no-render]
+#   tools/client-gate.sh [--update] [--only build,clippy,test,assets,ui,msg,sweep,xlate,statediff] [--no-render]
 # Builds into CARGO_TARGET_DIR (default target/); logs and reports under out/client/gate/.
 set -u
 cd "$(dirname "$0")/.." || exit 2
@@ -77,6 +77,18 @@ check_ui() {
     done
 }
 
+# rsf-client's message layer (docs/client/MESSAGES.md § Gate); sim profile: it runs rsf-server in-process.
+check_msg() {
+  say "rsf-client msg tests"
+  cargo test --profile sim -j 4 -p rsf-client --no-default-features \
+    --test msg_registry --test msg_taps --test msg_send --test msg_server -- --nocapture > "$OUT/msg.log" 2>&1
+  local rc=$?
+  py -3 tools/client-gate/msg.py "$OUT/msg.log" > "$OUT/msg.rows"
+  if grep -q $'\tskip\t' "$OUT/msg.rows"; then cat "$OUT/msg.rows" >> "$M"; return; fi
+  put_tests msg "$OUT/msg.log" $rc
+  cat "$OUT/msg.rows" >> "$M"
+}
+
 check_sweep() {
   local so=$T/iter/shader-oracle.exe family slug
   [ -x "$so" ] || { skip sweep "no $so (Windows + D3D11 only)"; return; }
@@ -150,6 +162,7 @@ want clippy && check_clippy
 want test && check_test
 want assets && check_assets
 want ui && check_ui
+want msg && check_msg
 want sweep && check_sweep
 want xlate && check_xlate
 want statediff && check_statediff
