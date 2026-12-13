@@ -148,6 +148,19 @@ vehicle constraint; vehicle updates 173/173 exact).
   PxSolverBody/PxSolverBodyData per solve); the tap arms it with `RSF_TAP_SOLVER_DUMP=<so>` (SolverDumpTap.cs,
   marks each car FixedUpdate). Ours: `RSFDUMP_AUTO=1 RSFDUMP_ALL=1 RSFDUMP_SOLVEV/P=<nm hex> LD_PRELOAD=… car-spike`.
 
+## Solve order (2026-12-13, exact-ram-1, ram + door + D6 hinge, ramland-3)
+- DyDynamics.cpp:1143 sorts an island's constraint descs by `Dy::Constraint::index`, descending (`ConstraintLess`);
+  island edge order, wake-up and kinematic↔dynamic switches don't reach the solve order.
+- The index comes from Sc's constraint ObjectIDTracker: a LIFO free list (Cm::IDPool `popBack`), and released ids
+  only rejoin it at the end of a step (ScScene.cpp:3585). Freeing the top id shrinks the range instead.
+- So a vehicle created from fresh ids solves its 4-wheel blocks last-first; one created after ≥ 2 ids were freed
+  (and a step passed) solves them first-first. The ram on a live server gets recycled ids (Unity's ramland-3 order:
+  joint, block 0, block 1, contact); server wiring must reproduce the scene's constraint create/free history.
+- car-spike `SPIKE_RECYCLE=1` (rig.rs) frees a throwaway vehicle's ids first: 12 → 38/174 exact; steps 0–16 exact.
+- Next residual, step 17 on: Unity batches the joint 4-wide (len 171) with three other world cars' 1D constraints
+  (merged islands); we solve it alone. Same shape as car-land's batching steps: needs those cars in the scene.
+  Runner: out/exactness/solver/ramspike.sh <tag> [ENV=val].
+
 ## Open
 
 - Known residual (2026-12-02, wired anyway: breadth then exact): steps with an active sticky-tyre or susp-limit

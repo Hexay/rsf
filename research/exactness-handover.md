@@ -14,18 +14,17 @@ payload≠ list: out/nightly/<stamp>/payload.tsv (entry, action, rpc key, first 
 - Scenario data/scenarios/ram-land.txt; car-spike `--door <id> <actor>` (car_spike/rig.rs) runs ram+door+hinge.
 - Result: 13/174 steps exact on both bodies; free fall exact; first divergence step 5 (first ground contact).
 
-## Ram blocker: solver block order (item 1)
-- Step 5 Unity solve order: joint, vehicle 1D (count 1, len 9), vehicle 1D (count 2, len 15), contact.
-  Ours: joint, count 2, count 1, contact. Rows bit-identical; only order differs.
-- Unity contact friction is 0 at that step (ours 0.6); SPIKE_FRICTION="0 0 1" matches the header, no gain.
-- Ruled out: vehicle rebuild order (SPIKE_REBUILD 0–3), vehicles created after the joint (SPIKE_VEH_AFTER).
-- Next to try, in order:
-  1. Door kinematic at create, switched to dynamic after vehicles + joint exist (Unity's first VehicleFixedUpdate
-     copies isKinematic) — changes island edge activation order.
-  2. Constraint creation order vs wake-up order of ram/door (PxsIslandManager edge order).
-  3. Batch partitioning order (partitionsConstraints / bodies' partition slots).
-  4. Unconfirmed side inputs: 4 convex ram colliders skipped by parse::shapes; 3 other world cars in Unity's island.
-- Repro (slot root):
+## Ram: block order solved, batching next (item 1)
+- Block order: the solver sorts constraints by Dy::Constraint::index descending; ids come from a LIFO free list,
+  so Unity's ram (recycled ids) solves its vehicle blocks in reverse vs ours (fresh ids).
+  research/vehicles/wheelcollider.md § Solve order. Island edge order / kinematic switches don't matter (tested).
+- car-spike SPIKE_RECYCLE=1: 12 → 38/174 velocity-exact; steps 0–16 exact.
+- Next: step 17 on, Unity batches the joint 4-wide (len 171) with 3 other world cars' 1D constraints (merged
+  islands, carshapes marks 2612 2596 2572); put those cars in the spike scene (car-land batching, same shape).
+- Server wiring then has to reproduce the scene's constraint create/free history for ids (design question for main).
+- Unity contact friction is 0 at contact (ours 0.6 default); SPIKE_FRICTION="0 0 1" matches, no step gain alone.
+- Unconfirmed: 4 convex ram colliders skipped by parse::shapes.
+- Runner: out/exactness/solver/ramspike.sh <tag> [ENV=val] (solver addresses from nm). Raw repro (slot root):
   `target/release/car-spike $O/ramland-3/carshapes.txt 4665 77a4a0f27db0 --door 1000000004665 77a4a0f27c30 --b2w --b2a --shapes`
   with O=/srv/agents/work/rustframework/out/exactness. Add RSFDUMP_* env + LD_PRELOAD=$O/solver/dump/solverdump.so
   for our dump; Unity's is $O/ramland-3/solverdump.txt (Unity step k = the (k+1)-th `mark 4665` block).
