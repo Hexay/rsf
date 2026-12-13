@@ -4,6 +4,8 @@
 
 **R**ust **S**erver **F**ramework
 
+[![Discord](https://img.shields.io/badge/Discord-Join%20us-5865F2?logo=discord&logoColor=white)](https://discord.gg/TH8zQJWYvD)
+
 [Quick Start](#quick-start) • [Features](#features) • [Documentation](#documentation) • [Contributing](#contributing)
 
 </div>
@@ -89,6 +91,8 @@ client, see [REAL-CLIENT-JOIN.md](docs/server/REAL-CLIENT-JOIN.md).
 - [Project direction](research/00-SYNTHESIS.md)
 
 ## Contributing
+
+**[Join us on Discord](https://discord.gg/TH8zQJWYvD)** for questions and bug reports.
 
 Start with the [contributor rules](docs/net/FIX-AGENT-BRIEF.md). Every ported function names the original method it comes from and needs a
 check against the official server. Never commit game files or decompiled code.
