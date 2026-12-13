@@ -61,6 +61,7 @@ namespace Rsf.Tap
             /// A `max` probe's skipped call: `Sb` is null and its skip line is written at exit only when
             /// a record was written while it ran (`_records` moved past this).
             public long RecordsAtEntry;
+            /// Of the call's line, for a skip line written at exit.
             public long Seq;
             public int Depth;
         }
@@ -127,7 +128,8 @@ namespace Rsf.Tap
                 return sb.ToString();
             });
 
-        /// A throw out of a prefix makes Harmony skip the game's method, so a failed record is dropped here instead.
+        /// A throw out of a prefix makes Harmony skip the game's method, so a call whose record fails becomes a
+        /// `failed` skip line: its callees keep their depth and its caller's vector knows a callee is missing.
         private static void Prefix(object __instance, object[] __args, MethodBase __originalMethod, out Call __state)
         {
             __state = null;
@@ -137,12 +139,23 @@ namespace Rsf.Tap
             try { Enter(b, __instance, __args, out __state); }
             catch (Exception ex)
             {
-                __state = null;
-                _depth = depth;
+                __state = new Call { Sb = SkipLine(b.Fn, _seq++, depth, failed: true), B = b, Skip = true };
+                _depth = depth + 1;
                 _open = open;
-                if (b.Own != null) b.Own.N = flights;
+                if (b.Own != null) b.Own.N = flights + 1;
                 Fail(b.Fn, "entry", ex);
             }
+        }
+
+        /// An unrecorded call's line, without its closing brace.
+        private static StringBuilder SkipLine(string fn, long seq, int depth, bool failed = false)
+        {
+            var sb = new StringBuilder(96);
+            sb.Append("{\"seq\":").Append(seq).Append(",\"fn\":");
+            ProbeValue.Str(sb, fn);
+            sb.Append(",\"depth\":").Append(depth);
+            if (failed) sb.Append(",\"failed\":true");
+            return sb.Append(",\"skip\":true");
         }
 
         private static void Enter(Bound b, object __instance, object[] __args, out Call __state)
@@ -160,21 +173,16 @@ namespace Rsf.Tap
                 if (b.Vector != null && b.Budget.Max > 0 && _open == 0)
                     __state = new Call { B = b, Skip = true, RecordsAtEntry = _records, Seq = _seq++, Depth = _depth++ };
                 else if (b.Vector != null)
-                {
-                    var skip = new StringBuilder(96);
-                    skip.Append("{\"seq\":").Append(_seq++).Append(",\"fn\":");
-                    ProbeValue.Str(skip, b.Fn);
-                    skip.Append(",\"depth\":").Append(_depth++).Append(",\"skip\":true");
-                    __state = new Call { Sb = skip, B = b, Skip = true };
-                }
+                    __state = new Call { Sb = SkipLine(b.Fn, _seq++, _depth++), B = b, Skip = true };
                 else if (b.Own != null) __state = new Call { B = b, Silent = true };
                 _ticks += Stopwatch.GetTimestamp() - t0;
                 return;
             }
             var sb = new StringBuilder(192);
-            sb.Append("{\"t\":").Append(TapWriter.Format(now)).Append(",\"seq\":").Append(_seq++).Append(",\"fn\":");
+            var (seq, depth) = (_seq++, _depth++);
+            sb.Append("{\"t\":").Append(TapWriter.Format(now)).Append(",\"seq\":").Append(seq).Append(",\"fn\":");
             ProbeValue.Str(sb, b.Fn);
-            sb.Append(",\"depth\":").Append(_depth++);
+            sb.Append(",\"depth\":").Append(depth);
             if (b.Frame)
                 sb.Append(",\"f\":").Append(UnityEngine.Time.frameCount.ToString(CultureInfo.InvariantCulture))
                     .Append(",\"tt\":").Append(((uint)BitConverter.SingleToInt32Bits(UnityEngine.Time.time)).ToString(CultureInfo.InvariantCulture));
@@ -192,7 +200,7 @@ namespace Rsf.Tap
                 Arg(sb, ref first, name, i == Missing ? null : i == This ? __instance : __args[i], b.Vector != null);
             foreach (var (key, root, members) in b.Watch)
                 Field(sb, ref first, key, root == Missing ? null : ProbeValue.Walk(root == This ? __instance : __args[root], members, 1));
-            __state = new Call { Sb = sb, B = b, Ent = owner?.net?.ID.Value ?? 0, Console = Array.Find(__args, a => a is ConsoleSystem.Arg) as ConsoleSystem.Arg };
+            __state = new Call { Sb = sb, B = b, Seq = seq, Depth = depth, Ent = owner?.net?.ID.Value ?? 0, Console = Array.Find(__args, a => a is ConsoleSystem.Arg) as ConsoleSystem.Arg };
             _open++;
             if (b.Vector != null)
             {
@@ -291,7 +299,11 @@ namespace Rsf.Tap
         private static void Finish(Call call, bool hasRet, object ret, bool threw)
         {
             try { Exit(call, hasRet, ret, threw); }
-            catch (Exception ex) { Fail(call.B.Fn, "exit", ex); }
+            catch (Exception ex)
+            {
+                Fail(call.B.Fn, "exit", ex);
+                Write(SkipLine(call.B.Fn, call.Seq, call.Depth, failed: true).Append("}\n"));
+            }
         }
 
         private static void Exit(Call call, bool hasRet, object ret, bool threw)
@@ -305,12 +317,7 @@ namespace Rsf.Tap
             if (call.Skip && sb == null)
             {
                 if (_records != call.RecordsAtEntry)
-                {
-                    var skip = new StringBuilder(96);
-                    skip.Append("{\"seq\":").Append(call.Seq).Append(",\"fn\":");
-                    ProbeValue.Str(skip, call.B.Fn);
-                    Write(skip.Append(",\"depth\":").Append(call.Depth).Append(",\"skip\":true}\n"));
-                }
+                    Write(SkipLine(call.B.Fn, call.Seq, call.Depth).Append("}\n"));
                 _ticks += Stopwatch.GetTimestamp() - t0;
                 return;
             }

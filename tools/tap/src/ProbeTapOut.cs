@@ -55,12 +55,14 @@ namespace Rsf.Tap
 
         private static long _failed;
         private static readonly HashSet<string> FailedFns = new HashSet<string>();
+        /// tools/tap.Tests runs outside the engine, where Debug throws.
+        internal static Action<string> Warn = UnityEngine.Debug.LogWarning;
 
-        /// The tap threw while recording `fn`: counted, its stack logged once per fn and side.
+        /// The tap threw while recording `fn`: counted, its stack logged once per fn and side (docs/net/PROBES.md § Caps).
         private static void Fail(string fn, string side, Exception ex)
         {
             _failed++;
-            if (FailedFns.Add(fn + " " + side)) UnityEngine.Debug.LogWarning($"[rsf-tap] probe record failed at {side}: {fn}: {ex}");
+            if (FailedFns.Add(fn + " " + side)) Warn($"[rsf-tap] probe record failed at {side}: {fn}: {ex}");
         }
 
         /// A re-arm opens a new window: its records count against a fresh `RSF_PROBE_MAX_MB`.
