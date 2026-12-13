@@ -2,6 +2,32 @@
 
 Slot /srv/agents/work/rf-slot-translator; branches emit-<topic>-<n>. Brief: out/coord/v2-line-brief.md.
 
+## Paused 2026-12-13 (workflow redesign): three local branches, none pushed, nothing running or queued
+Ship order was: emit-payload-3, vec-evidence-1, emit-skips-1. All are based on def3e5478 (master is past it).
+
+- **emit-payload-3** (1d794ab70): emit-payload-1 without the MapNote label (exactness line's: vanilla's label is "" only
+  on a reused pooled note). Not replayed. `out/translator/ab6/run.sh nolabel 1d794ab70 2` replays the 6 entries that
+  failed payload-1; base def3e5478 payload≠ (2 runs, same): deaths3-prevlives-s3 146, cmds-terrainkill-s3 74,
+  occlseen-hunt-s3 30, mutate-r4-tt 8, mutate-r6-tt 9; sja2-flamepin-s10 91. Ship if none is worse.
+- **vec-evidence-1**: the verified metric's rules (docs/oracle/BATCH.md § Proof): a value-returning fn's vector without
+  its return, or with only a save change the fn didn't write, proves nothing; a failing recorded vector outranks an
+  oracle pass; `porttags progress` prints old and new counts, the fns each rule drops, and the funnel. Tests of
+  rsf-vectors and porttags pass. Not done: clippy, and the full count (`out/translator/evidence-check.sh`: needs
+  `VECTOR_CHECK_EMIT=1 tools/vector-check.sh` on the clean HEAD). With the old status the failing-vector rule alone
+  gives 603 → 595; 6 more by the return rule and ~31 save-only fns expected.
+- **emit-skips-1** (e487c8a1d): loaders stop skipping vectors whose unrecorded state the fn doesn't read (powergrid,
+  destroyed id-less nodes, NPCAutoTurret/InvisibleVendingMachine, icon slots, prefab oven, id-less marker, growable
+  planter, fridge restore, hasChanged), and `RSF_VECTORS_TAMPER` (PROBES.md § Vectors). rsf-io, rsf-deploy, rsf-farm:
+  0 fail, all 4,643 passing vectors can fail; the 332 powergrid ones pass with the flag injected either way. Not done:
+  the rsf-server part is not compiled, tampered or linted; the verified gain is not measured
+  (`out/translator/skips-check.sh`). 27 powergrid GetPassthroughAmount vectors lack their return (side effects only).
+- Then: 4 oracle-proven fns with an unexplained failing vector (HasFlag, get_PositionTickRate: known.txt says not
+  triaged; MarkHostileFor: unHostileTime 1 ulp low, read the IL's float/double order and tell the exactness line;
+  TryAddTreeAddition: treeAdditionPrefab not settable, binds); a recorded null return loads as absent and is never
+  compared (format.rs `ret`: own branch, report new fails, don't re-baseline); tampers for rsf-server, vehicle, npc
+  and emitted bodies. Always-false bools for the oracle line: out/translator/needs-true-case.tsv.
+- Census → live funnel of emitted bodies: out/translator/emitfunnel.py, emitfunnel2.py (existing outputs, no builds).
+
 ## Measure
 - `tools/emit-census.sh` (background, ~5 min): every census method → out/translator/all (untracked),
   ranked `todo!` constructs → out/translator/blockers.md (tools/emit-blockers.py: sole/any fns, vectors from

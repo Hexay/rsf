@@ -39,6 +39,9 @@ pub struct Vector {
     /// The directory [`load`] read it from: with the run, its capture (run names repeat across dirs).
     #[serde(skip)]
     pub dir: std::path::PathBuf,
+    /// The record has `"ret": null`, which `ret` can't tell from an absent one.
+    #[serde(skip)]
+    pub null_ret: bool,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -172,13 +175,21 @@ pub fn load(path: &Path) -> Result<Vec<Vector>, String> {
     text.lines()
         .filter(|l| !l.trim().is_empty())
         .enumerate()
-        .map(|(i, l)| {
-            let mut v: Vector = serde_json::from_str(l).map_err(|e| format!("{}:{}: {e}", path.display(), i + 1))?;
-            v.dir = path.parent().map(Path::to_path_buf).unwrap_or_default();
-            crate::killed::pair(&mut v);
-            Ok(v)
-        })
+        .map(|(i, l)| parse(l, path.parent().unwrap_or(Path::new(""))).map_err(|e| format!("{}:{}: {e}", path.display(), i + 1)))
         .collect()
+}
+
+/// One line of a vector file in `dir`.
+pub fn parse(line: &str, dir: &Path) -> Result<Vector, String> {
+    let mut v: Vector = serde_json::from_str(line).map_err(|e| e.to_string())?;
+    v.dir = dir.to_path_buf();
+    // a callee's null matches the text too, so the record decides
+    v.null_ret = v.ret.is_none() && (line.contains("\"ret\":null") || line.contains("\"ret\": null")) && {
+        let top: Map<String, Value> = serde_json::from_str(line).map_err(|e| e.to_string())?;
+        top.get("ret").is_some_and(Value::is_null)
+    };
+    crate::killed::pair(&mut v);
+    Ok(v)
 }
 
 /// A probe float: its bits as `"0x3f800000"`.

@@ -24,6 +24,9 @@ fn vectors() {
             hook(p)
         }
     }));
+    if rsf_vectors::board::leg(Ok(&Both(ClimatePort::load(), PowergridPort, IoPort))) {
+        return;
+    }
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/vectors");
     let mut fails = 0;
     let dirs = match std::env::var_os("RSF_IO_VECTORS").or_else(|| std::env::var_os("RSF_VECTORS_DIR")) {

@@ -18,8 +18,9 @@
 //! porttags progress [--rev REV] [--since WHEN] [--step HOURS] [--merges] [--top N] [--systems]
 //!                   [--coverage FILE|DIR|RUN] [--status F] [--emit-status F]
 //!                                                census covered/verified over time, per-merge yield;
-//!                                                verified = all-pass proving vectors or oracle-proven,
-//!                                                from status files, not reruns (passing.rs);
+//!                                                verified = all-pass proving vectors, or oracle-proven
+//!                                                with no failing vector, from status files, not reruns
+//!                                                (passing.rs), and the funnel to it (funnel.rs);
 //!                                                --systems: per-system table at REV (progress.rs);
 //!                                                coverage hits of `shared` tags don't verify;
 //!                                                --coverage: the regress run whose hits verify (a
@@ -42,11 +43,14 @@
 //!                                                (unverified.rs): the emit set
 //! porttags fnlocal [--base REV] [--status F [--baseline B]]  fn-local diff? changed port tags (+ proof), or STOPs
 //!                                                (fnlocal.rs, fnproof.rs; ship --vector)
+//! porttags board show RUN | compare OLD NEW      what blocks the most fns now, per vector run; driven by
+//!                                                tools/board.py (docs/net/BOARD.md)
 //! porttags covered                               covered census methods: name, tag, site, calls, systems (covered.rs)
 //! ```
 //! `select` prints `ALL` or the entry names; without `--head` it diffs the working tree (untracked
 //! files included). `--base` defaults to origin/master.
 
+mod board;
 mod census;
 mod comments;
 mod coverage;
@@ -59,6 +63,7 @@ mod fnat;
 mod fnlocal;
 mod fnproof;
 mod fns;
+mod funnel;
 mod gated;
 mod graph;
 mod io;
@@ -73,6 +78,8 @@ mod pin_tests;
 mod pin_sections;
 mod pins;
 mod progress;
+#[cfg(test)]
+mod save_writes_tests;
 mod select;
 mod shared;
 #[cfg(test)]
@@ -106,7 +113,8 @@ fn main() -> ExitCode {
             coverage: val("--coverage"),
             targeted: has("--targeted"),
         }),
-        Some("changed") => select::changed(base, val("--head")),
+        Some("board") => board::board(&args[1..]),
+        Some("changed") =>select::changed(base, val("--head")),
         Some("pins") => pins::pins(base),
         Some("fix-multi") => tagline::fix_multi(),
         Some("shared") => shared::shared(val("--rev")),

@@ -57,10 +57,16 @@ post, so synth trusts them without a self-check (src `itemgen#`).
 
 Per input: PASS only when both sides ran (vanilla didn't throw, ours didn't skip), ours matched every
 value vanilla changed, and at least one value was paired (`paired::count`: a changed field ours
-reported, a non-default `ret`, a changed static or Random state, a kill, a save). Zero paired is SKIP,
-never PASS. Per fn and side: FAIL when any input fails (fail-unmodelled included: ours lacks a `pre`
-field), PASS when at least one input passes paired and the passes' returns satisfy the two-outcome rule
-(`rsf_vectors::evidence::returns`, shared with recorded vectors; batch.py asks it through `--bin returns`),
+reported, a non-default `ret`, a changed static or Random state, a kill, a save the fn wrote). Zero paired is
+SKIP, never PASS. Recorded vectors pair nothing in two cases (`rsf_vectors::evidence`): the fn returns a value and the
+vector has no `ret` (`data/vectors/returns.tsv`, from `tools/vector-returns.py`; rerun it after adding vectors), or
+only a save changed and no leaf `data/vectors/save-writes.tsv` lists for the fn did. Add a row there only with the
+write site read off the decompiled fn; an unlisted fn stays unverified and `porttags progress` names it. Two rules read
+what the IL can return (`evidence::returns`, `data/vectors/outcomes.tsv` from `tools/vector-outcomes.py`, per game build):
+a bool or enum fn needs two different returns among its passes unless its IL has only one value; a fn whose whole body is a
+constant return is proven by one pass with that return recorded, false, 0 and null included, if a kept value of `this`
+was compared. Per fn and side: FAIL when any input fails (fail-unmodelled included: ours lacks a `pre`
+field), PASS when at least one input passes paired and `evidence::returns` (batch.py asks `--bin returns`) isn't `One`,
 else SKIP with the top reason.
 
 ## Outputs (out/oracle/, never tracked)

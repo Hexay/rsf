@@ -6,7 +6,7 @@ namespace Rsre;
 /// <summary><c>rsre xref &lt;build&gt; &lt;query&gt; [arg] [--json]</c>.</summary>
 internal static class XrefCommand
 {
-    public const string Usage = "rsre xref <build> callers|callees <Type::Method[(Params)]> | reads|writes <Type::field> | subclasses <Type> | strings <regex> | convars | rpcs | ctor-values | save-map | param-names  [--json]";
+    public const string Usage = "rsre xref <build> callers|callees <Type::Method[(Params)]> | reads|writes <Type::field> | subclasses <Type> | strings <regex> | convars | rpcs | ctor-values | save-map | param-names | return-values  [--json]";
 
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
 
@@ -26,6 +26,7 @@ internal static class XrefCommand
             "ctor-values" => CtorValues.All,
             "save-map" => SaveMap.All,
             "param-names" => ParamNames.All,
+            "return-values" => ReturnValues.All,
             _ => throw new ArgumentException(Usage),
         };
 
