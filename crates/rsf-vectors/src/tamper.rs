@@ -1,5 +1,5 @@
 //! Whether a passing vector can fail: change one recorded output, rerun the port, expect a fail
-//! (docs/oracle/BATCH.md § Tamper). Rerunning, not re-comparing: a port echoing `post` passes every tamper.
+//! (docs/net/PROBES.md § Vectors). Rerunning, not re-comparing: a port echoing `post` passes every tamper.
 
 use std::collections::HashSet;
 
