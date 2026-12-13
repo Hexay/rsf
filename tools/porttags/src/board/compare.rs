@@ -151,6 +151,8 @@ fn commits(a: &Value, b: &Value) -> Result<Vec<Commit>, String> {
     let mut out = Vec::new();
     for (sha, subject) in log.lines().filter_map(|l| l.split_once(' ')) {
         let (all, t) = select::changed_tags(&format!("{sha}^"), Some(sha))?;
+        // a regress entry's pins: no vector reads them
+        let all = all.into_iter().find(|r| !r.starts_with("data/tracked/"));
         out.push(Commit { sha: sha.to_owned(), subject: subject.to_owned(), all, tags: tags(t) });
     }
     for (r, s) in [(a, &x), (b, &y)] {

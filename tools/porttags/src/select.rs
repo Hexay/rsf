@@ -148,10 +148,10 @@ fn changed_sel(base: &str, head: Option<&str>, strict: bool) -> Result<Sel, Stri
     Ok(sel)
 }
 
-/// [`changed`]'s answer: why the diff can change every fn (if it can), and the port tags it can change.
-pub fn changed_tags(base: &str, head: Option<&str>) -> Result<(Option<String>, BTreeSet<String>), String> {
+/// [`changed`]'s answer: every reason the diff can change all fns, and the port tags it can change.
+pub fn changed_tags(base: &str, head: Option<&str>) -> Result<(Vec<String>, BTreeSet<String>), String> {
     let sel = changed_sel(base, head, false)?;
-    Ok((sel.all.first().cloned(), sel.tags))
+    Ok((sel.all, sel.tags))
 }
 
 /// `porttags changed [--base REV] [--head REV]`: the port tags the diff can change, one per line, or one
