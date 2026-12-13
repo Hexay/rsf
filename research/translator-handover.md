@@ -41,6 +41,17 @@ Slot /srv/agents/work/rf-slot-translator; branches emit-<topic>-<n>. Brief: out/
   the ball, within 3 m of an NPC), so every fireball hit landed twice (pinned, then ours) and flinches doubled.
   Heat is never pinned now (tools/replay/src/npc_hits.rs). sja2-firespread-s35 differ 136 → 57, payload≠
   122 → 70; flamepin-s10 differ 79 → 76 (accepted: the hurt-line cause keys moved).
+  emit-payload-2: pinned NPC Bullet hits had PointEnd zero, so flinch's rear test aimed at the world origin;
+  now the body's CenterPoint (vanilla: the trace's hit.point; a Slash keeps zero, as ServerUse_Strike's ctor).
+  antihack3-utf8tp-s8 payload≠ 70 → 48. forceviewanglesto: replay's spawn yaw came from an f32 atan2 of
+  vanilla's ForceViewAnglesTo forward, an ulp off on re-send; plan.rs `yaw_of_forward` picks the f32 yaw that
+  reproduces the bits. Left: per-action pairing shifts behind an earlier respawn divergence (combat6-fire-s28),
+  fallback-yaw ulps (combat-kill-s3), Slash flinches on view-angle timing (physics-corpse-settle).
+  Oracle-row fails (binds-handover): none is a port bug. GetSpeed ×3: the row's save has Reserved7 (0x8100),
+  which ours loads and the mono-oracle ignores; the hand port is 1 ulp off (rotate/dot variants tried, no match).
+  IsWounded ×2: ScientistNPC playerFlags (no Player component, unmodelled). CCTV skipMoveUpdate ×2: the oracle
+  mutates the prefab constant rcControls, which ours reads from the prefab.
+  Run-to-run ±1 flakes (flamepin-s10): replay finish() remap order, gate-settle-order fixes it.
   Tracked (owner exactness): gather8-auto-s6 (sethostilelength +3..7 ms, in-frame realtime),
   deaths3-prevlives-s3 (onrespawninformation secondsAlive/metersWalked), combat-kill-s3 (updateitem egg spoil
   dataFloat; uid pairs).

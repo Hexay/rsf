@@ -98,6 +98,21 @@ pub fn new_player_point(plan: &Plan) -> Option<[f32; 4]> {
     Some([b.pos.x, b.pos.y, b.pos.z, b.rot.y])
 }
 
+/// The f32 yaw whose `Quaternion.Euler(0, yaw, 0) * forward` is ForceViewAnglesTo's `f` bit for bit, else
+/// the nearest: a plain atan2 lands an ulp off and ours re-sends that forward.
+fn yaw_of_forward(x: f32, z: f32) -> f32 {
+    let guess = (x as f64).atan2(z as f64).to_degrees().rem_euclid(360.0) as f32;
+    let exact = |y: f32| {
+        let f = rsf_server::entity::player::yaw_forward(y);
+        f.x.to_bits() == x.to_bits() && f.z.to_bits() == z.to_bits()
+    };
+    (0..=64)
+        .flat_map(|d: i32| [d, -d])
+        .map(|d| f32::from_bits(guess.to_bits().wrapping_add_signed(d)))
+        .find(|&y| y.is_finite() && exact(y))
+        .unwrap_or(guess)
+}
+
 fn state(e: &Entity) -> (i32, i32) {
     let flags = e.base_player.as_ref().map_or(0, |b| b.player_flags);
     let life = e.base_combat.as_ref().map_or(0, |c| c.state);
@@ -141,7 +156,7 @@ pub fn build(session: Session, names: &Names) -> Result<Plan, String> {
             .find_map(|p| match p.packet(){
                 Some(Packet::RpcMessage(r)) if names.get(r.name_id) == "forceviewanglesto" => {
                     let f = rsf_net::NetReader::new(&r.args).vector3().ok()?;
-                    Some(f.x.atan2(f.z).to_degrees().rem_euclid(360.0))
+                    Some(yaw_of_forward(f.x, f.z))
                 }
                 _ => None,
             })
@@ -213,5 +228,16 @@ impl Plan {
             .packets
             .iter()
             .find(|p| p.packet().is_some_and(&f))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    /// combat6-fire-s28: atan2 put the re-sent forward an ulp off vanilla's (x 0x3ee93ef1 vs 0x3ee93ef2).
+    #[test]
+    fn yaw_reproduces_the_forward_bits() {
+        let (x, z) = (f32::from_bits(0x3ee9_3ef2), f32::from_bits(0x3f63_e489));
+        let f = rsf_server::entity::player::yaw_forward(super::yaw_of_forward(x, z));
+        assert_eq!((f.x.to_bits(), f.z.to_bits()), (x.to_bits(), z.to_bits()));
     }
 }

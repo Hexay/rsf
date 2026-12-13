@@ -102,9 +102,14 @@ impl Player {
 
     /// `transform.forward` of the yaw-only body rotation `Quaternion.Euler(0, transform_yaw, 0)`.
     pub fn transform_forward(&self) -> rsf_physics::Vec3 {
-        use crate::math::unity::{FORWARD, euler};
-        rsf_physics::math::unity::rotate_native(euler(rsf_physics::v3(0.0, self.transform_yaw, 0.0)), FORWARD)
+        yaw_forward(self.transform_yaw)
     }
+}
+
+/// `Quaternion.Euler(0, yaw, 0) * Vector3.forward`.
+pub fn yaw_forward(yaw: f32) -> rsf_physics::Vec3 {
+    use crate::math::unity::{FORWARD, euler};
+    rsf_physics::math::unity::rotate_native(euler(rsf_physics::v3(0.0, yaw, 0.0)), FORWARD)
 }
 
 /// port: BasePlayer.IsGod — an admin or developer, connected, whose client info has

@@ -63,6 +63,11 @@ pub fn land(world: &mut World, hit: &NpcHit) {
     let start = rsf_physics::v3(x, y, z);
     let mut info = HitInfo::new_damage(None, e, hit.damage_type, hit.damage, at, start);
     info.use_protection = false;
+    // BaseProjectile.ServerUse's PointEnd is the trace's hit.point on the body (the pin lacks it);
+    // ServerUse_Strike's HitInfo ctor leaves a Slash's at zero
+    if hit.damage_type == super::damage::BULLET {
+        info.point_end = crate::entity::bounds::center_point(world, e);
+    }
     if let Some(k) = hit.killer.clone() {
         world.entity_mut(e).insert(NpcKiller(k));
     }
