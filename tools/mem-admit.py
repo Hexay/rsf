@@ -1,13 +1,14 @@
-"""Memory-gated admission for tools/locked.sh's heavy, vanilla, gate and synth grants (docs/net/LOCKS.md § Memory admission).
+"""Memory-gated admission for tools/locked.sh's heavy, vanilla, gate, synth and light grants (docs/net/LOCKS.md § Memory admission).
 
-usage: mem-admit.py admit --out <main out/> --class <heavy|vanilla|gate|synth>--rank <ticket name> --locker <locked.sh pid> --tree <checkout> -- <cmd…>
+usage: mem-admit.py admit --out <main out/> --class <heavy|vanilla|gate|synth|light> --rank <ticket name> --locker <locked.sh pid> --tree <checkout> -- <cmd…>
   run by the `flock` child that just won a slot. Exit 0: admitted, its reservation recorded. 75: no room now, hand the
   slot back and ask again. 79: it can never fit, or waited MEM_MAX_S: fail. The reason goes to <out>/.mem/wait.<locker>.
 usage: mem-admit.py status --out <main out/>      who holds what, and the room left
 
 Room = limit - margin - used - reserves. limit: the user slice's memory.high; used: its anon + shmem (page cache gives
 way, these don't). A holder reserves its peak minus what its process tree has resident already.
-Env (tests): MEM_CGROUP (dir with memory.stat and memory.high), MEM_MARGIN_G, MEM_PEAK_HEAVY_G, MEM_STUCK_S, MEM_MAX_S.
+Env (tests): MEM_CGROUP (dir with memory.stat and memory.high), MEM_MARGIN_G, MEM_PEAK_HEAVY_G, MEM_STUCK_S, MEM_MAX_S,
+MEM_LIGHT_RANK_S.
 """
 import fcntl, glob, json, os, re, sys, time
 
@@ -16,6 +17,8 @@ G = 2**30
 HEAVY = float(os.environ.get("MEM_PEAK_HEAVY_G", 16))
 VANILLA = 4.0
 SYNTH = 2.5
+LIGHT = 1.5
+REPLAY = 1.9
 MARGIN = float(os.environ.get("MEM_MARGIN_G", 4))
 STUCK_S = float(os.environ.get("MEM_STUCK_S", 600))
 MAX_S = float(os.environ.get("MEM_MAX_S", 5400))
@@ -23,8 +26,9 @@ MAX_S = float(os.environ.get("MEM_MAX_S", 5400))
 RANK_S = 300
 # ... but none for longer than this: what it waits for may itself wait on us (a build dir lock)
 RANK_MAX_S = 900
+LIGHT_RANK_S = float(os.environ.get("MEM_LIGHT_RANK_S", 900))
 LOCKS = {"heavy": (".heavy*.lock",), "vanilla": (".vanilla*.lock",), "gate": ("regress/.gate.lock", "regress/.gate-small.lock"),
-         "synth": (".synth.lock",)}
+         "synth": (".synth.lock",), "light": (".light*.lock",)}
 
 
 def peak(cls, cmd):
@@ -36,8 +40,8 @@ def peak(cls, cmd):
             next((w.split("=", 1)[1] for w in words if w.startswith(name + "=")), None)
         return int(v) if v and v.isdigit() else default
 
-    if cls in ("heavy", "synth"):
-        return (HEAVY if cls == "heavy" else SYNTH) * G
+    if cls in ("heavy", "synth", "light"):
+        return {"heavy": HEAVY, "synth": SYNTH, "light": LIGHT}[cls] * G
     if cls == "vanilla" or "--vanillas" in " ".join(words):
         return VANILLA * max(1, opt("--vanillas", 1)) * G
     j = opt("-j", 7)
@@ -53,7 +57,7 @@ def peak(cls, cmd):
             elif not w.startswith("-"):
                 names += 1
         j = min(j, names) if names else j
-    return (1.9 * j if j <= 3 else max(5.7, 8.5 / 7 * j)) * G
+    return REPLAY * j * G
 
 
 def procs():
@@ -245,6 +249,9 @@ def admit(out, cls, rank, locker, tree, cmd):
         mine = (rank.split(".")[0] == "0", -since)
         for pid, w in s.waits.items():
             first = w["rank"].split(".")[0] == "0"
+            # a light job (~5 s) gives way only to a wait so long that light jobs may be what feeds it
+            if cls == "light" and now - w["since"] <= LIGHT_RANK_S:
+                continue
             if pid != locker and (first or now - w["since"] > RANK_S) and (first, -w["since"]) > mine:
                 code, why = 75, f"behind {w['cls']} pid {pid}, waiting {int(now - w['since'])} s for {g(w['want'])} GiB"
                 break

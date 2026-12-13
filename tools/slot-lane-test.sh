@@ -57,6 +57,81 @@ check "push class: logged [push]" 0 grep -qE '^build [0-9]+ [0-9]+ [0-9]+ rc=0 [
 )
 check "idle class: a later plain build passes an idle one" 0 awk -v a="$(got A)" -v i="$(got I)" 'BEGIN { exit !(a < i) }'
 check "idle class: its command keeps LOCK_IDLE" 0 grep -q '^I .* 1$' "$k/out/got"
+# the gate first: while it builds (a live .merge-building mark) the others get one heavy slot together, the gate any free
+# one, and idle jobs no new build or heavy slot, nor while a push is queued
+# hj <job> <class> [VAR=x…]: a hold of HOLD seconds that stamps its start, then its end as <job>-end
+hj() {
+  local j=$1 c=$2
+  shift 2
+  (cd "$k" && env -u LOCK_PRIO -u LOCK_SAME_TREE -u RSF_HELD_LOCKS -u LOCK_IDLE -u LOCK_PUSH REMOTE_SLOTS=0 LOCK_REPORT_S=3600 "$@" \
+    timeout 40 tools/locked.sh "$c" sh -c "echo $j \$(date +%s.%N) >>out/got; sleep \${HOLD:-0}; echo $j-end \$(date +%s.%N) >>out/got") &
+}
+le() { awk -v a="$(got "$1")" -v b="$(got "$2")" 'BEGIN { exit !(a && b && a <= b) }'; }
+gmark=$k/out/regress/.merge-building.$$
+mkdir -p "$k/out/regress" "$k/out/fastgate"
+(
+  : >"$k/out/got"; : >"$gmark"
+  hj A heavy HOLD=4; sleep 1; hj B heavy; hj G heavy LOCK_PRIO=1 HOLD=1
+  wait
+)
+check "gate first: while it builds, a second agent heavy waits for the first" 0 le A-end B
+check "gate first: ... and the gate takes the other slot at once" 0 le G A-end
+(
+  : >"$k/out/got"
+  hj G heavy LOCK_PRIO=1 HOLD=4; sleep 1; hj A heavy
+  wait
+)
+check "gate first: an agent's one heavy runs beside the gate's" 0 le A G-end
+(
+  : >"$k/out/got"
+  hj I build LOCK_IDLE=1; sleep 2; rm -f "$gmark"; echo "M $(date +%s.%N)" >>"$k/out/got"
+  wait
+)
+check "gate first: an idle build waits for the building gate" 0 le M I
+(
+  : >"$k/out/got"; echo on >"$k/out/fastgate/enabled"; echo "b sha" >"$k/out/fastgate/queue.txt"; echo $$ >"$k/out/fastgate/pid"
+  hj I heavy LOCK_IDLE=1; hj A heavy; sleep 2; : >"$k/out/fastgate/queue.txt"; echo "M $(date +%s.%N)" >>"$k/out/got"
+  wait
+)
+check "gate first: an idle heavy waits while a push is queued" 0 le M I
+check "gate first: ... a plain one doesn't" 0 le A M
+(
+  : >"$k/out/got"; echo "b sha" >"$k/out/fastgate/queue.txt"; echo 999999999 >"$k/out/fastgate/pid"
+  hj I heavy LOCK_IDLE=1; sleep 3; echo "M $(date +%s.%N)" >>"$k/out/got"
+  wait
+)
+check "gate first: a queue without a live daemon holds nobody" 0 le I M
+(
+  : >"$k/out/got"
+  hj A heavy HOLD=3; sleep 1; hj B heavy
+  wait
+)
+check "gate first: with no gate two agents' heavies run together" 0 le B A-end
+rm -f "$k/out/fastgate"/{enabled,queue.txt,pid}
+
+# heavy order, one slot held 5 s by H: A (plain), then P (a push build's nested heavy), then G (the gate) queue
+horder() { # horder <age s>
+  : >"$k/out/got"
+  hj H heavy HEAVY_SLOTS=1 HOLD=5; sleep 1
+  hj A heavy HEAVY_SLOTS=1 LOCK_HEAVY_AGE_S="$1"; sleep 1
+  (cd "$k" && env -u LOCK_PRIO -u LOCK_SAME_TREE -u RSF_HELD_LOCKS -u LOCK_IDLE REMOTE_SLOTS=0 HEAVY_SLOTS=1 LOCK_PUSH=1 \
+    timeout 40 tools/locked.sh build tools/locked.sh heavy \
+    sh -c 'echo P $(date +%s.%N) "${LOCK_PUSH:-}${LOCK_PUSH_HEAVY:-unset}" >>out/got') &
+  sleep 1; hj G heavy HEAVY_SLOTS=1 LOCK_PRIO=1
+  wait
+}
+order() { awk '$1 ~ /^[GPA]$/ { printf "%s", $1 }' "$k/out/got"; }
+(horder 1200)
+check "heavy push: the gate, then the push, then the earlier plain one" 0 test "$(order)" = GPA
+check "heavy push: its command sees neither variable" 0 grep -q '^P .* unset$' "$k/out/got"
+check "heavy push: logged [push]" 0 grep -qE '^heavy [0-9]+ [0-9]+ [0-9]+ rc=0 [^ ]+ \[push\] sh -c' "$k/out/.locks.log"
+(horder 2)
+check "heavy push: a plain one past LOCK_HEAVY_AGE_S goes before the later push, after the gate" 0 test "$(order)" = GAP
+check "heavy push: no ticket left behind" 0 test -z "$(ls "$k/out/.locks.queue/heavy")"
+(cd "$k" && env -u LOCK_PRIO -u RSF_HELD_LOCKS REMOTE_SLOTS=0 LOCK_PUSH=1 tools/locked.sh build tools/locked.sh synth true)
+check "heavy push: another class inside a push build stays plain" 1 grep -q '^synth .*\[push\]' "$k/out/.locks.log"
+check "heavy push: ... and ran" 0 grep -q '^synth .* rc=0 ' "$k/out/.locks.log"
+unset -f hj le horder order
 check "idle class: logged [idle]" 0 grep -qE '^build [0-9]+ [0-9]+ [0-9]+ rc=0 [^ ]+ \[idle\] sh -c' "$k/out/.locks.log"
 
 # detab: one holder; a second det A/B waits for it; detab under a held gate is refused (order detab → gate)

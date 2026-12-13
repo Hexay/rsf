@@ -39,6 +39,20 @@ mem 33
 ml S 3 synth & sleep 1; ml A 0 heavy; wait
 check "mem-admit: a synth's reserve holds a heavy job back (33 + 2.5 + 13.5)" 0 before S-end A
 
+# light: 8 short jobs at once, only held slots reserve, and a waiting heavy job doesn't stop them until it has waited long
+mem 10
+for i in 1 2 3 4 5 6 7 8; do ml "L$i" 3 light & done; sleep 2; ml L9 0 light; wait
+check "mem-admit: 8 light jobs at once, the 9th waits" 0 bash -c "[ \$(awk '/^L[1-8] / { if (\$2 > s) s = \$2 } /^L[1-8]-end/ { if (!e || \$2 < e) e = \$2 } END { print (s < e) }' '$q/rec') = 1 ] && awk '/^L9 / { n = \$2 } /^L[1-8]-end/ { if (!e || \$2 < e) e = \$2 } END { exit !(n >= e) }' '$q/rec'"
+mem 44
+ml A 0 light & ml B 0 light; wait
+check "mem-admit: light jobs fit where no heavy one does (44 + 2 x 1.5)" 0 test -n "$(at A)$(at B)"
+mem 30
+ml A 4 heavy & sleep 1; ml H 0 heavy LOCK_PRIO=1 & sleep 1; ml L 0 light; wait
+check "mem-admit: a light job passes a waiting heavy one" 0 before L H
+mem 30
+ml A 4 heavy & sleep 1; ml H 0 heavy LOCK_PRIO=1 & sleep 1; ml L 0 light MEM_LIGHT_RANK_S=0; wait
+check "mem-admit: ... but not one that has waited MEM_LIGHT_RANK_S" 0 before H L
+
 # jobs that can't run fail, they don't hang
 mem 5 12
 check "mem-admit: a peak over the limit fails at once (79)" 79 ml A 0 heavy
@@ -61,7 +75,7 @@ check "mem-admit: two captures that each compile both finish (31 + 4 + 13.5)" 0 
 # a gate that waits for memory goes first: a later, smaller job that would fit holds back
 mem 30
 ml A 4 heavy & sleep 1; ml G 1 gate LOCK_PRIO=1 & sleep 1.5; ml V 0 vanilla; wait
-check "mem-admit: a waiting gate isn't passed by a smaller job (30 + 13.5 + 8.5, V needs 4)" 0 before G V
+check "mem-admit: a waiting gate isn't passed by a smaller job (30 + 13.5 + 13.3, V needs 4)" 0 before G V
 
 # holders that reserved nothing: a script copy from before the check, and a slot parked by hand
 mem 26
@@ -85,8 +99,8 @@ s = importlib.util.spec_from_file_location("m", sys.argv[1]); m = importlib.util
 p = lambda c, w: round(m.peak(c, w.split()) / 2**30, 1)
 got = [p("gate", "target/sim/replay regress run --update -j 7"), p("gate", "x/replay regress run -j 7 --accept why a b"),
        p("gate", "env LOCK_GATE_JMAX=3 tools/ab-bytes.sh A B -j 6"), p("vanilla", "tools/truth-run.sh"), p("vanilla", "botfarm --run --vanillas 2"),
-       p("synth", "mono-oracle synth out/oracle/inputs")]
-print(got); sys.exit(got != [8.5, 3.8, 5.7, 4.0, 8.0, 2.5])
+       p("synth", "mono-oracle synth out/oracle/inputs"), p("light", "tools/fn-check.sh -j 4")]
+print(got); sys.exit(got != [13.3, 3.8, 5.7, 4.0, 8.0, 2.5, 1.5])
 E
 }
 check "mem-admit: a gate's reserve follows -j, its entry count and lane2's cap; a capture's its servers" 0 peaks
