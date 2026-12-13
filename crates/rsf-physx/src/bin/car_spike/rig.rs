@@ -117,7 +117,15 @@ impl Rig {
         for _ in 0..rebuild {
             drop(world.vehicle(id, &wheels, 0, mode).expect("vehicle"));
         }
+        // SPIKE_RECYCLE: the vehicle built from recycled constraint ids; see research/vehicles/wheelcollider.md § Solve order
+        let held = std::env::var("SPIKE_RECYCLE").is_ok().then(|| {
+            let (freed, held) = (world.vehicle(id, &wheels, 0, mode).expect("vehicle"), world.vehicle(id, &wheels, 0, mode).expect("vehicle"));
+            drop(freed);
+            world.step(0.0625);
+            held
+        });
         let veh = world.vehicle(id, &wheels, 0, mode).expect("vehicle");
+        drop(held);
         Rig { name: car.to_owned(), id, veh, steps, setup, wheels }
     }
 
