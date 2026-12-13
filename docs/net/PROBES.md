@@ -302,13 +302,26 @@ offline in milliseconds (no vanilla, no replay, no gate).
   `RSF_VECTORS_DIR=<dir> cargo test -p rsf-invoke --test vectors -- --nocapture`. These calls have no
   world (`Observed::unobserved`): a vector that shows an effect they can't (`paired::unseen`) proves nothing.
 
+### Frame count of det recordings
+
+`clk[2]` is `Time.frameCount` as the method read it, unless the recording is a det one made from 2026-12-09 (8fa5f670e:
+det mode rewrites the game's reads to `DetClock.FrameBase` + frames since start) by a tap without `DetClock.FrameCount()`
+in `ProbeState.cs`: there it is Unity's raw count, and the vector belongs in `data/vectors/untrusted.tsv`.
+To tell: a call that writes `IOEntity.lastUpdateBlockedFrame` writes the count it read, so it must equal that record's
+`clk[2]` (all 98 such writes did, 2026-12-13); a stamp of 2^24 or more under a smaller `clk[2]` is the bad case.
+Never correct `clk[2]` in an existing vector.
+
 ### Lost nulls
 
-The old tap wrote null for a value it had no form for, whatever it held (an `EntityRef`; a path on to its `.uid` was
-right). A vector line without `enc` comes from it. `rsf_vectors::lost` drops those nulls as a vector loads, by the
-member's C# type (`data/vectors/lost-members.tsv`), so they read as unrecorded everywhere. A vector whose fn, or a
-recorded direct callee, reads one by its IL (`lost-reads.tsv`) is refused unless the node's disk save carries it.
-Both tables: `task rsre -- xref <build> lost-nulls`, then `tools/vector-lost.py`; rerun per game build.
+The old tap wrote null for a value it had no form for, whatever it held: plain objects, structs of several fields,
+delegates, `EntityRef` (a path on to its `.uid` was right). A vector line without `enc` comes from it; the fixed tap
+writes `{"$unrecorded": <type>}` there instead, and its nulls are real. `rsf_vectors::lost` drops both as a vector
+loads, so they read as unrecorded everywhere. Which old nulls: `data/vectors/lost-keys.tsv`, by the C# type the key ends on.
+A vector whose fn, or a recorded direct callee, reads one by its IL (`lost-reads.tsv`) is refused, unless the node's disk
+save carries it, only constructors assign it (the prefab's), or a longer key recorded its parts.
+`tools/vector-lost.py <build> <dirs>` writes both tables; rerun it after adding vectors without `enc`, and per game build.
+Kept as real, though some may be false: an entity's null (also written for a killed one or a prefab), a Transform's
+(no collider), and a member declared as an interface or base class.
 
 ## Passive capture
 

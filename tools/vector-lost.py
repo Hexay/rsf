@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""data/vectors/lost-members.tsv and lost-reads.tsv for rsf_vectors::lost: the members whose type the old probe tap wrote
-as null whatever it held, with the types that have them, and the fns reading one (`saved` = the entity's disk save has it).
-usage: task rsre -- xref <build> lost-nulls > <tsv>; tools/vector-lost.py <build> <tsv>   (from the checkout root)
+"""data/vectors/lost-keys.tsv and lost-reads.tsv for rsf_vectors::lost: the keys the old probe tap wrote as null whatever
+they held, and the fns that read one. Run it again after adding vectors without `enc`, or for a new game build.
+usage: tools/vector-lost.py <build> <vector dir>…   (from the checkout root)
 """
-import re, sys
+import json, os, re, subprocess, sys, tempfile
 from collections import defaultdict
 
-MEMBERS, READS = 'data/vectors/lost-members.tsv', 'data/vectors/lost-reads.tsv'
+KEYS, READS = 'data/vectors/lost-keys.tsv', 'data/vectors/lost-reads.tsv'
 
 
 def names(key):
@@ -16,6 +16,30 @@ def names(key):
     outer, slash, nested = re.sub(r'`#?\d+', '', ty).partition('/')
     nested = slash.replace('/', '.') + nested.replace('/', '.')
     return {f'{t}{nested}.{m}' for t in (outer, outer.rpartition('.')[2])}
+
+
+def null(x):
+    return x is None or isinstance(x, list) and any(map(null, x)) or isinstance(x, dict) and any(map(null, x.values()))
+
+
+def nulls(dirs):
+    """(node type, key) of every null an old-tap vector holds; a static's type is empty."""
+    found = set()
+    for d in dirs:
+        for root, _, files in os.walk(d):
+            for name in files:
+                if not name.endswith('.jsonl'):
+                    continue
+                with open(os.path.join(root, name)) as f:
+                    for line in f:
+                        v = json.loads(line) if '"pre"' in line else {}
+                        if 'fn' not in v or 'enc' in v:
+                            continue
+                        for snap in (v['pre'], v.get('post') or {}):
+                            for n in snap.get('nodes', []):
+                                found.update((n['type'], k) for k, x in n['v'].items() if null(x))
+                            found.update(('', k) for k, x in snap.get('s', {}).items() if null(x))
+    return found
 
 
 def write(path, build, what, rows):
@@ -28,22 +52,29 @@ def write(path, build, what, rows):
 
 
 def main():
-    if len(sys.argv) != 3:
+    if len(sys.argv) < 3:
         sys.exit(__doc__.strip().splitlines()[-1])
-    build, path = sys.argv[1:]
-    members, reads = [], defaultdict(set)
-    with open(path) as f:
-        for line in f:
-            kind, *row = line.rstrip('\n').split('\t')
-            if kind == 'member':
-                members.append('\t'.join(row))
-            elif kind == 'read':
-                key, member, saved = row
-                for n in names(key):
-                    reads[n, member].add(saved)
-    write(MEMBERS, build, 'member, its C# type, the types that have it', members)
-    # overloads share a name: one unsaved read makes it unsaved
-    write(READS, build, 'fn, member it reads, whether a disk save carries it', [f'{f}\t{m}\t{max(s)}' for (f, m), s in sorted(reads.items())])
+    build, dirs = sys.argv[1], sys.argv[2:]
+    found = sorted(nulls(dirs))
+    with tempfile.NamedTemporaryFile('w', suffix='.tsv') as t:
+        t.write('\n'.join('\t'.join(k) for k in found) + '\n')
+        t.flush()
+        r = subprocess.run(['task', '-s', 'rsre', '--', 'xref', build, 'lost-nulls', t.name], capture_output=True, text=True)
+    if r.returncode:
+        sys.exit(r.stderr[-2000:] or r.stdout[-2000:])
+    keys, reads = set(), defaultdict(set)
+    for line in r.stdout.splitlines():
+        kind, *row = line.split('\t')
+        if kind == 'key':
+            keys.add('\t'.join(row))
+        elif kind == 'read':
+            key, member, source = row
+            for n in names(key):
+                reads[n, member].add(source)
+    print(f'{len(found)} keys hold a null, {len({tuple(k.split(chr(9))[:2]) for k in keys})} of an always-lost type')
+    write(KEYS, build, 'node type (empty: static), key, member, its C# type', sorted(keys))
+    # overloads share a name; a member's source is the same for all of them
+    write(READS, build, 'fn, member it reads, where its value comes from (call, saved, prefab)', [f'{f}\t{m}\t{min(s)}' for (f, m), s in sorted(reads.items())])
 
 
 main()

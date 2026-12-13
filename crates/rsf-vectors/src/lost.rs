@@ -1,56 +1,63 @@
-//! Values the old probe tap wrote as null whatever they held, because it had no form for their type (docs/net/PROBES.md
-//! § Lost nulls). [`drop`] takes them out of a vector as it loads, so for every harness they were never recorded;
-//! [`blocked`] refuses a vector whose fn reads one. A record with an `enc` version is from the fixed tap: its nulls are real.
+//! Values a vector's record doesn't hold though its key is there (docs/net/PROBES.md § Lost nulls): the old probe tap wrote
+//! null for a type it had no form for, whatever it held; the fixed one (`enc`) writes `{"$unrecorded": <type>}`, and its nulls
+//! are real. [`drop`] takes both out of a vector as it loads, so for every harness they were never recorded; [`blocked`]
+//! refuses a vector whose fn reads one.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use std::sync::LazyLock;
 
 use serde_json::{Map, Value};
 
-use crate::format::{Node, Vector};
+use crate::format::Vector;
 use crate::reason;
 
-/// A dropped value: its node's type (`static` for a static), the key, the C# type.
+/// What the fixed tap writes for a value it can't record.
+const MARKER: &str = "$unrecorded";
+
+/// The old tap's save snapshot reset it between `pre` and `post`: a change there is the tap's, though `pre` is right.
+const CLEARED: &str = "_playerStateDirty";
+
+/// A dropped `pre` value: its node's type (empty for a static), the key and the C# type.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Lost {
     pub on: String,
     pub key: String,
-    pub ty: &'static str,
+    pub ty: String,
+    /// `<declaring type>::<member>` of the key's end, when known.
+    members: Vec<&'static str>,
     /// Its node carries a disk save.
     saved: bool,
+    /// A longer key recorded some of what it holds.
+    parts: bool,
 }
 
-struct Member {
-    ty: &'static str,
-    holders: HashSet<&'static str>,
+fn rows(t: &'static str) -> impl Iterator<Item = Vec<&'static str>> {
+    t.lines().filter(|l| !l.starts_with('#')).map(|l| l.split('\t').collect())
 }
 
-fn rows(t: &'static str) -> impl Iterator<Item = (&'static str, &'static str, &'static str)> {
-    t.lines().filter(|l| !l.starts_with('#')).filter_map(|l| {
-        let mut c = l.split('\t');
-        Some((c.next()?, c.next()?, c.next()?))
-    })
-}
+type Ends = Vec<(&'static str, &'static str)>;
 
-/// tools/vector-lost.py
-static MEMBERS: LazyLock<HashMap<&str, Member>> = LazyLock::new(|| {
-    let t = include_str!("../../../data/vectors/lost-members.tsv");
-    rows(t).map(|(m, ty, on)| (m, Member { ty, holders: on.split(',').collect() })).collect()
-});
-
-/// Same tool: fn → the members it reads, and whether a disk save carries each.
-static READS: LazyLock<HashMap<&str, Vec<(&str, bool)>>> = LazyLock::new(|| {
-    let mut m: HashMap<&str, Vec<(&str, bool)>> = HashMap::new();
-    for (f, member, saved) in rows(include_str!("../../../data/vectors/lost-reads.tsv")) {
-        m.entry(f).or_default().push((member, saved == "saved"));
+/// tools/vector-lost.py: (node type, key) → (member, C# type), one per class of that name.
+static KEYS: LazyLock<HashMap<(&str, &str), Ends>> = LazyLock::new(|| {
+    let mut m: HashMap<_, Ends> = HashMap::new();
+    for r in rows(include_str!("../../../data/vectors/lost-keys.tsv")) {
+        if let [on, key, member, ty] = r[..] {
+            m.entry((on, key)).or_default().push((member, ty));
+        }
     }
     m
 });
 
-/// The member a key ends on: `a.b`, `a.b.*` and `a.b.0` → `b`.
-fn member(key: &str) -> &str {
-    key.rsplit('.').find(|s| *s != "*" && s.parse::<usize>().is_err()).unwrap_or(key)
-}
+/// Same tool: fn → (member it reads, where its value comes from).
+static READS: LazyLock<HashMap<&str, Ends>> = LazyLock::new(|| {
+    let mut m: HashMap<_, Ends> = HashMap::new();
+    for r in rows(include_str!("../../../data/vectors/lost-reads.tsv")) {
+        if let [f, member, from] = r[..] {
+            m.entry(f).or_default().push((member, from));
+        }
+    }
+    m
+});
 
 fn nulls(x: &Value) -> bool {
     match x {
@@ -61,94 +68,70 @@ fn nulls(x: &Value) -> bool {
     }
 }
 
-/// The C# type when `key`'s null on a `on` is a lost value. A longer path's owner isn't recorded, so its name decides.
-fn lost(on: &str, key: &str, x: &Value) -> Option<&'static str> {
-    let m = MEMBERS.get(member(key)).filter(|_| nulls(x))?;
-    (key.split('.').next() != Some(member(key)) || m.holders.contains(on)).then_some(m.ty)
+/// The type the fixed tap's marker names, at any depth.
+fn marked(x: &Value) -> Option<&str> {
+    match x {
+        Value::Array(a) => a.iter().find_map(marked),
+        Value::Object(o) => o.get(MARKER).map(|t| t.as_str().unwrap_or("?")).or_else(|| o.values().find_map(marked)),
+        _ => None,
+    }
 }
 
-fn take(on: &str, saved: bool, v: &mut Map<String, Value>, into: &mut Vec<Lost>) {
+/// `on` is the node's type, empty for a static.
+fn take(old: bool, on: &str, saved: bool, v: &mut Map<String, Value>, into: &mut Vec<Lost>) {
+    let mut gone = Vec::new();
     v.retain(|key, x| {
-        let Some(ty) = lost(on, key, x) else { return true };
-        if !into.iter().any(|l| l.on == on && l.key == *key && l.saved == saved) {
-            into.push(Lost { on: on.to_owned(), key: key.clone(), ty, saved });
+        if old && key == CLEARED {
+            return false;
         }
+        let ends = KEYS.get(&(on, key.as_str())).filter(|_| old && nulls(x));
+        let ty = match (ends, marked(x)) {
+            (_, Some(t)) => t.to_owned(),
+            (Some(e), _) => e[0].1.to_owned(),
+            _ => return true,
+        };
+        // TODO: a marked key is in the table only when an old vector had it too, so a read of any other doesn't block yet
+        let members = KEYS.get(&(on, key.as_str())).into_iter().flatten().map(|e| e.0).collect();
+        gone.push(Lost { on: on.to_owned(), key: key.clone(), ty, members, saved, parts: false });
         false
     });
+    for mut l in gone {
+        l.parts = v.keys().any(|k| k.strip_prefix(l.key.as_str()).is_some_and(|r| r.starts_with('.')));
+        if !into.contains(&l) {
+            into.push(l);
+        }
+    }
 }
 
-/// Drops the lost values from `pre` and `post`; `pre`'s go into `v.lost`. Args of such types weren't recorded by default.
+/// Drops the unrecorded values; `pre`'s go into `v.lost`.
 pub fn drop(v: &mut Vector) {
-    if v.enc.is_some() {
-        return;
+    let old = v.enc.is_none();
+    let (mut read, mut written) = (Vec::new(), Vec::new());
+    for (snap, into) in [(&mut v.pre, &mut read), (&mut v.post, &mut written)] {
+        for n in snap.nodes.iter_mut() {
+            take(old, &n.ty, n.save.is_some(), &mut n.v, into);
+        }
+        take(old, "", false, &mut snap.s, into);
     }
-    let mut gone = Vec::new();
-    for Node { ty, v, save, .. } in v.pre.nodes.iter_mut() {
-        take(ty, save.is_some(), v, &mut gone);
+    take(old, "", false, &mut v.args, &mut read);
+    if v.ret.as_ref().is_some_and(|r| marked(r).is_some()) {
+        v.ret = None;
     }
-    // a write of one is only missing from the compare, so it blocks nothing
-    let mut written = Vec::new();
-    for Node { ty, v, .. } in v.post.nodes.iter_mut() {
-        take(ty, false, v, &mut written);
-    }
-    for (s, into) in [(&mut v.pre.s, &mut gone), (&mut v.post.s, &mut written)] {
-        s.retain(|key, x| {
-            let on = key.rsplit('.').nth(1).unwrap_or_default().to_owned();
-            let Some(ty) = MEMBERS.get(member(key)).filter(|m| nulls(x) && m.holders.contains(on.as_str())).map(|m| m.ty) else { return true };
-            into.push(Lost { on, key: key.clone(), ty, saved: false });
-            false
-        });
-    }
-    v.lost = gone;
+    v.lost = read;
 }
 
-/// The skip reason when vanilla's fn, or a direct callee it recorded, reads a value [`drop`] took and no save carries it.
+/// The skip reason when vanilla's fn, or a direct callee it recorded, reads a value [`drop`] took that nothing else tells:
+/// no save carries it, no prefab fixes it and no longer key recorded its parts.
 pub fn blocked(v: &Vector) -> Option<String> {
-    let fns = std::iter::once(&v.f).chain(v.calls.iter().map(|c| &c.f));
-    let reads = fns.flat_map(|f| READS.get(f.replace('+', ".").as_str()).into_iter().flatten().map(move |r| (f, r)));
-    reads.into_iter().find_map(|(f, &(m, saved))| {
-        let l = v.lost.iter().find(|l| member(&l.key) == m && !(saved && l.saved))?;
-        Some(reason::detail(reason::unrecorded(format!("{}.{}", l.on, l.key)), format!("{} the old tap wrote as null, read by {f}", l.ty)))
+    std::iter::once(&v.f).chain(v.calls.iter().map(|c| &c.f)).find_map(|f| {
+        let name = f.replace('+', ".");
+        READS.get(name.as_str())?.iter().filter(|r| r.1 != "prefab").find_map(|(m, from)| {
+            let l = v.lost.iter().find(|l| l.members.contains(m) && !l.parts && !(*from == "saved" && l.saved))?;
+            Some(reason::detail(reason::unrecorded(m.replace("::", ".")), format!("{} on {}, read by {f}", l.ty, l.on)))
+        })
     })
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use serde_json::json;
-
-    fn vector(f: &str, enc: Option<u32>, ty: &str, v: Value, save: Option<&str>) -> Vector {
-        let mut node = json!({ "id": 1, "type": ty, "v": v });
-        if let Some(s) = save {
-            node["save"] = s.into();
-        }
-        let mut line = json!({ "fn": f, "ent": 1, "src": "r#1", "pre": { "nodes": [node] }, "post": { "nodes": [{ "id": 1, "type": ty, "v": v }] } });
-        if let Some(e) = enc {
-            line["enc"] = e.into();
-        }
-        crate::format::parse(&line.to_string(), std::path::Path::new("")).unwrap_or_else(|e| panic!("{e}"))
-    }
-
-    #[test]
-    fn an_old_taps_null_goes_by_the_members_type() {
-        let v = vector("A.B", None, "Elevator", json!({ "liftEntity": null, "liftEntity.uid": null, "Floor": null }), None);
-        let keys = |n: &Node| n.v.keys().cloned().collect::<Vec<_>>();
-        assert_eq!(keys(&v.pre.nodes[0]), ["Floor", "liftEntity.uid"], "a path to its uid was recorded right");
-        assert_eq!(keys(&v.post.nodes[0]), ["Floor", "liftEntity.uid"]);
-        assert_eq!(v.lost.iter().map(|l| (l.key.as_str(), l.ty)).collect::<Vec<_>>(), [("liftEntity", "EntityRef")]);
-        let other = vector("A.B", None, "ElevatorStatic", json!({ "ownerElevator": null }), None);
-        assert!(other.lost.is_empty(), "a plain reference there");
-        let set = vector("A.B", None, "Elevator", json!({ "liftEntity": 5 }), None);
-        assert!(set.lost.is_empty());
-        let new = vector("A.B", Some(3), "Elevator", json!({ "liftEntity": null }), None);
-        assert_eq!(keys(&new.pre.nodes[0]), ["liftEntity"], "the fixed tap's null is real");
-    }
-
-    #[test]
-    fn a_fn_that_reads_one_is_refused_unless_the_save_has_it() {
-        let at = |f: &str, save| blocked(&vector(f, None, "Elevator", json!({ "liftEntity": null }), save));
-        assert_eq!(reason::group(&at("Elevator.Save", None).unwrap_or_default()), "unrecorded: Elevator.liftEntity");
-        assert_eq!(at("Elevator.Save", Some("")), None);
-        assert_eq!(at("BaseEntity.HasSlot", None), None, "it doesn't read it");
-    }
-}
+#[path = "lost_tests.rs"]
+mod tests;
