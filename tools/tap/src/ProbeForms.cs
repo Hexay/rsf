@@ -50,9 +50,17 @@ namespace Rsf.Tap
                 case GameObjectRef _: return (sb, o) => ProbeValue.Append(sb, ((GameObjectRef)o).isValid ? ((GameObjectRef)o).resourcePath : "");
                 case WeatherPreset _: return Preset;
                 case Bounds _: return Box;
+                case IntPtr _: return (sb, o) => Unrecorded.Handle((IntPtr)o != IntPtr.Zero).Append(sb);
+                case Rust.Ai.Gen2.FSMPayload _: return Payload;
+                case RaycastHit _: return Hit;
+                case Spawnable _: return Spawned;
+                case MannequinPose _: return (sb, o) => ProbeValue.Append(sb, ((MannequinPose)o).name);
+                case SamSite.SamTargetType _: return FieldsOf(type);
             }
             if (ProbeStruct.IsPhrase(type)) return ProbeStruct.Phrase;
             if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(EncryptedValue<>)) return Inner(AccessTools.Field(type, "_value"));
+            // its `updateValue` delegate is left out
+            if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(TimeCachedValue<>)) return FieldsOf(type);
             if (ProbeStruct.Is(type)) return ProbeStruct.Append;
             var fields = type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
             if (type.IsValueType && fields.Length == 1) return Inner(fields[0]);
@@ -70,6 +78,37 @@ namespace Rsf.Tap
         }
 
         private static void Box(StringBuilder sb, object o) => Object(sb, ("center", ((Bounds)o).center), ("extents", ((Bounds)o).extents));
+
+        private static void Payload(StringBuilder sb, object o)
+        {
+            var p = (Rust.Ai.Gen2.FSMPayload)o;
+            Object(sb, ("position", p.position), ("velocity", p.velocity), ("entity", p.entity), ("hitInfo", p.hitInfo));
+        }
+
+        private static void Hit(StringBuilder sb, object o)
+        {
+            var h = (RaycastHit)o;
+            Object(sb, ("point", h.point), ("normal", h.normal), ("distance", h.distance), ("collider", h.collider ? h.collider : null));
+        }
+
+        private static readonly FieldInfo[] SpawnFields = Array.ConvertAll(
+            new[] { "ForceSpawnOnly", "CanSpawnInSafeZone", "SpawnIndividual", "SpawnPosition", "SpawnRotation" }, f => AccessTools.Field(typeof(Spawnable), f));
+
+        private static void Spawned(StringBuilder sb, object o)
+        {
+            var from = ((Spawnable)o).Population;
+            var first = true;
+            sb.Append('{');
+            ProbeValue.Field(sb, ref first, "Population", from ? from.name : null);
+            foreach (var f in SpawnFields) ProbeValue.Field(sb, ref first, f.Name, f.GetValue(o));
+            sb.Append('}');
+        }
+
+        private static Action<StringBuilder, object> FieldsOf(Type type)
+        {
+            var fs = Array.FindAll(type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic), f => !typeof(Delegate).IsAssignableFrom(f.FieldType));
+            return (sb, o) => Object(sb, Array.ConvertAll(fs, f => (f.Name, f.GetValue(o))));
+        }
 
         /// Its index in `Climate.WeatherPresets`; one the climate made itself is -1 and its numbers.
         private static void Preset(StringBuilder sb, object o)

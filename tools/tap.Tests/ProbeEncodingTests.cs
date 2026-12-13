@@ -184,6 +184,37 @@ public class ProbeEncodingTests : ArmedTap
         Assert.Equal("0x00000000", v.GetProperty("AridFogMults").GetProperty("LightBoostMult").GetString());
     }
 
+    private static string Json(object o)
+    {
+        var sb = new System.Text.StringBuilder();
+        ProbeValue.Append(sb, o);
+        return sb.ToString();
+    }
+
+    /// A handle keeps its marker, so it proves nothing, and says whether it is set.
+    [Fact]
+    public void AHandleSaysOnlyWhetherItIsSet()
+    {
+        Assert.Equal("{\"$unrecorded\":\"System.Reflection.Pointer\",\"set\":true}", Json(new IntPtr(0x1234)));
+        Assert.Equal("{\"$unrecorded\":\"System.Reflection.Pointer\",\"set\":false}", Json(IntPtr.Zero));
+    }
+
+    [Fact]
+    public void StructsOfTheSecondRecording()
+    {
+        const string x = "[\"0x3f800000\",\"0x00000000\",\"0x00000000\"]", zero = "[\"0x00000000\",\"0x00000000\",\"0x00000000\"]";
+        var right = new UnityEngine.Vector3(1f, 0f, 0f);
+        Assert.Equal("{\"position\":" + x + ",\"velocity\":null,\"entity\":null,\"hitInfo\":null}", Json(new Rust.Ai.Gen2.FSMPayload { position = right }));
+        Assert.Equal("{\"position\":" + x + ",\"normal\":" + zero + ",\"distance\":\"0x3f800000\",\"mask\":4,\"hit\":true}",
+            Json(new Rust.Ai.Gen2.Nav.NavHit { position = new Rust.Ai.Gen2.Nav.NavVector3(right), distance = 1f, mask = 4, hit = true }));
+        Assert.Equal("{\"scanRadius\":\"0x3f800000\",\"speedMultiplier\":\"0x40000000\",\"timeBetweenBursts\":\"0x00000000\",\"applyAimError\":true}",
+            Json(new SamSite.SamTargetType(1f, 2f, 0f)));
+        var timed = Json(new TimeCachedValue<float> { refreshCooldown = 1f, updateValue = () => 3f });
+        Assert.Contains("\"refreshCooldown\":\"0x3f800000\"", timed);
+        Assert.Contains("\"cachedValue\":\"0x00000000\"", timed);
+        Assert.DoesNotContain("updateValue", timed);
+    }
+
     private static Dictionary<string, string> Raw(JsonElement o) => o.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetRawText());
 
     [Fact]

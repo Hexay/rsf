@@ -17,7 +17,10 @@ namespace Rsf.Tap
         public static bool IsPhrase(Type t) => t.Name == "Phrase" || t.BaseType?.Name == "Phrase";
 
         private static bool Encodable(Type t) => ProbeValue.IsSimple(t) || IsPhrase(t) || t == typeof(GameObjectRef)
-            || ProbeValue.OneField(t) != null || typeof(IEntityRef).IsAssignableFrom(t);
+            || ProbeValue.OneField(t) != null || Wraps(t) || typeof(IEntityRef).IsAssignableFrom(t);
+
+        /// A struct around one simple value (`NavVector3`).
+        private static bool Wraps(Type t) => t.IsValueType && !t.IsPrimitive && !t.IsEnum && t.GetFields(Fields) is { Length: 1 } fs && ProbeValue.IsSimple(fs[0].FieldType);
 
         /// Whether `t` is a plain struct (more than one field; a one-field struct is its field).
         public static bool Is(Type t)

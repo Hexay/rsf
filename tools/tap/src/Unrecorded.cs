@@ -14,6 +14,7 @@ namespace Rsf.Tap
         private static readonly Dictionary<string, long> Counts = new Dictionary<string, long>();
 
         private readonly string _type, _why;
+        private bool? _set;
 
         public Unrecorded(Type type, string why = null) : this(type.ToString(), why) { }
 
@@ -22,6 +23,9 @@ namespace Rsf.Tap
             _type = type;
             _why = why;
         }
+
+        /// A native handle: the address means nothing, whether it is zero does.
+        public static Unrecorded Handle(bool set) => new Unrecorded("System.Reflection.Pointer", null) { _set = set };
 
         public void Append(StringBuilder sb)
         {
@@ -33,6 +37,7 @@ namespace Rsf.Tap
                 sb.Append(",\"why\":");
                 ProbeValue.Str(sb, _why);
             }
+            if (_set is bool set) sb.Append(",\"set\":").Append(set ? "true" : "false");
             sb.Append('}');
         }
 
