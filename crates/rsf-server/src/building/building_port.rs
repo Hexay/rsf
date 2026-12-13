@@ -34,6 +34,12 @@ fn remove(v: &mut Vec<Entity>, e: Entity) {
     }
 }
 
+crate::by_value!(Building, Self::default(), {
+    id => "ID", building_privileges => "buildingPrivileges", building_blocks => "buildingBlocks",
+    decay_entities => "decayEntities", doors => "doors",
+});
+
+#[crate::probe::methods]
 impl Building {
     /// port: BuildingManager.Building.IsEmpty
     #[crate::probe::hit]

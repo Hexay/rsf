@@ -16,8 +16,22 @@ pub struct PoolTableGameController {
     pub(super) is_solo_game: bool,
 }
 
+impl crate::vector::Leaf for GameState {
+    fn to_v(&self, _: &crate::vector::World) -> crate::probe::V {
+        crate::probe::V::from(*self as i32)
+    }
+    fn from_json(v: &crate::vector::Json, _: &crate::vector::World) -> Result<Self, String> {
+        use GameState::*;
+        let all = [NotPlaying, WaitingForShot, BallsMoving, GameOver, WaitingForPlayers];
+        all.into_iter().find(|s| v.as_i64() == Some(i64::from(*s as i32))).ok_or_else(|| format!("not a GameState: {v}"))
+    }
+}
+
+crate::by_value!(PoolTableGameController, Self::default(), { state => "<State>k__BackingField" });
+
+#[crate::probe::methods]
 impl PoolTableGameController {
-    /// `new PoolTableGameController(owner)`: logs "Created controller".
+    /// `newPoolTableGameController(owner)`: logs "Created controller".
     pub fn new(owner: &mut dyn PoolOwner) -> Self {
         let c = PoolTableGameController::default();
         c.debug_log(owner, "Created controller");

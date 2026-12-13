@@ -79,8 +79,11 @@ impl Default for PopulationDef {
     }
 }
 
+crate::by_value!(PopulationDef, Self::default(), { type_name => crate::vector::by_value::CLASS });
+
+#[crate::probe::methods]
 impl PopulationDef {
-    /// Uses `DensitySpawnPopulation.SubFill` (the spawn-point and rail subclasses change only
+    /// Uses`DensitySpawnPopulation.SubFill` (the spawn-point and rail subclasses change only
     /// `GetSpawnPosOverride` here).
     pub fn is_density(&self) -> bool {
         matches!(
