@@ -2,7 +2,8 @@
 
 use rsf_unity::mathf;
 
-use crate::tree::{Kind, NodeId, Ui};
+use crate::graphic::Graphic;
+use crate::tree::{CompId, Kind, NodeId, Ui};
 
 /// port: Mathf.Lerp — strict f32 (rsf_unity::mathf::lerp evaluates wide, as the server's Mono does).
 pub(crate) fn lerp(a: f32, b: f32, t: f32) -> f32 {
@@ -110,6 +111,20 @@ impl Ui {
         self.get_layout_property(rect, Property::FlexibleHeight, 0.0)
     }
 
+    /// port: Image.get_minWidth
+    /// port: Image.get_minHeight
+    /// port: Image.get_flexibleWidth
+    /// port: Image.get_flexibleHeight
+    fn image_layout_property(&self, c: CompId, g: &Graphic, property: Property) -> f32 {
+        let Some(image) = g.image() else { return -1.0 };
+        match property {
+            Property::MinWidth | Property::MinHeight => 0.0,
+            Property::PreferredWidth => image.preferred_size(0, self.graphic_reference_pixels_per_unit(c)),
+            Property::PreferredHeight => image.preferred_size(1, self.graphic_reference_pixels_per_unit(c)),
+            Property::FlexibleWidth | Property::FlexibleHeight => -1.0,
+        }
+    }
+
     /// port: LayoutUtility.GetLayoutProperty(RectTransform,Func<ILayoutElement,float>,float,ILayoutElement&)
     pub fn get_layout_property(&self, rect: NodeId, property: Property, default_value: f32) -> f32 {
         let mut num = default_value;
@@ -137,6 +152,7 @@ impl Ui {
                     Property::FlexibleHeight => g.total_flexible_size[1],
                 },
                 Kind::RustControl(_) => self.rust_button_layout_property(layout_element, property),
+                Kind::Graphic(g) => self.image_layout_property(layout_element, g, property),
                 _ => continue,
             };
             if !(num3 < 0.0) {

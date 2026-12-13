@@ -24,45 +24,48 @@ fn vec4(v: &Value) -> [f32; 4] {
     [0, 1, 2, 3].map(|i| float(&v[i]))
 }
 
-fn color(v: &Value) -> Color {
+pub fn color(v: &Value) -> Color {
     ["r", "g", "b", "a"].map(|channel| float(&v[channel]))
 }
 
-fn rect(v: &Value) -> Rect {
+pub fn rect(v: &Value) -> Rect {
     Rect { x: float(&v["m_XMin"]), y: float(&v["m_YMin"]), width: float(&v["m_Width"]), height: float(&v["m_Height"]) }
 }
 
-fn asset<T: Clone>(table: &[T], v: &Value) -> Option<T> {
+pub fn asset<T: Clone>(table: &[T], v: &Value) -> Option<T> {
     usize::try_from(v.as_i64().unwrap()).ok().map(|i| table[i].clone())
 }
 
-fn image_type(v: &Value) -> ImageType {
+pub fn image_type(v: &Value) -> ImageType {
     [ImageType::Simple, ImageType::Sliced, ImageType::Tiled, ImageType::Filled][int(v) as usize]
 }
 
-fn fill_method(v: &Value) -> FillMethod {
+pub fn fill_method(v: &Value) -> FillMethod {
     [FillMethod::Horizontal, FillMethod::Vertical, FillMethod::Radial90, FillMethod::Radial180, FillMethod::Radial360][int(v) as usize]
 }
 
-struct Assets {
-    textures: Vec<Texture>,
-    sprites: Vec<Sprite>,
+pub struct Assets {
+    pub textures: Vec<Texture>,
+    pub sprites: Vec<Sprite>,
 }
 
-fn assets(pre: &Value) -> Assets {
+pub fn assets(pre: &Value) -> Assets {
     let textures: Vec<Texture> = pre["textures"]
         .as_array()
         .unwrap()
         .iter()
-        .map(|t| Texture { width: int(&t["size"][0]), height: int(&t["size"][1]), texel_size: [float(&t["texel"][0]), float(&t["texel"][1])], wrap_repeat: int(&t["wrap"]) == 0 })
+        .zip(0..)
+        .map(|(t, id)| Texture { id, width: int(&t["size"][0]), height: int(&t["size"][1]), texel_size: [float(&t["texel"][0]), float(&t["texel"][1])], wrap_repeat: int(&t["wrap"]) == 0 })
         .collect();
     let sprites = pre["sprites"]
         .as_array()
         .unwrap()
         .iter()
-        .map(|s| {
+        .zip(0..)
+        .map(|(s, id)| {
             let r = vec4(&s["rect"]);
             Sprite {
+                id,
                 rect: Rect { x: r[0], y: r[1], width: r[2], height: r[3] },
                 border: vec4(&s["border"]),
                 pixels_per_unit: float(&s["ppu"]),
@@ -90,10 +93,10 @@ fn shadow(c: &Value) -> Shadow {
     shadow
 }
 
-fn comp(c: &Value, assets: &Assets) -> Comp {
+/// An Image or a RawImage from its serialized fields, with its `m_Color`.
+pub fn graphic(c: &Value, assets: &Assets) -> (GraphicSource, Color) {
     let mut tint = [1.0; 4];
-    let kind = match c["t"].as_str().unwrap() {
-        "Canvas" => Kind::Canvas { reference_pixels_per_unit: c.get("set").map_or(100.0, |set| float(&set["referencePixelsPerUnit"])) },
+    let source = match c["t"].as_str().unwrap() {
         "Image" => {
             let mut image = Image::default();
             for (name, v) in fields(c) {
@@ -112,9 +115,9 @@ fn comp(c: &Value, assets: &Assets) -> Comp {
                     _ => panic!("Image has no field {name}"),
                 }
             }
-            Kind::Image(image)
+            GraphicSource::Image(image)
         }
-        "RawImage" => {
+        _ => {
             let mut raw = RawImage::default();
             for (name, v) in fields(c) {
                 match name.as_str() {
@@ -124,11 +127,33 @@ fn comp(c: &Value, assets: &Assets) -> Comp {
                     _ => panic!("RawImage has no field {name}"),
                 }
             }
-            Kind::RawImage(raw)
+            GraphicSource::RawImage(raw)
         }
-        "Shadow" => Kind::Effect(MeshEffect::Shadow(shadow(c))),
-        "Outline" => Kind::Effect(MeshEffect::Outline(shadow(c))),
-        "PositionAsUV1" => Kind::Effect(MeshEffect::PositionAsUv1),
+    };
+    (source, tint)
+}
+
+pub fn effect(c: &Value) -> MeshEffect {
+    match c["t"].as_str().unwrap() {
+        "Shadow" => MeshEffect::Shadow(shadow(c)),
+        "Outline" => MeshEffect::Outline(shadow(c)),
+        _ => MeshEffect::PositionAsUv1,
+    }
+}
+
+fn comp(c: &Value, assets: &Assets) -> Comp {
+    let mut tint = [1.0; 4];
+    let kind = match c["t"].as_str().unwrap() {
+        "Canvas" => Kind::Canvas { reference_pixels_per_unit: c.get("set").map_or(100.0, |set| float(&set["referencePixelsPerUnit"])) },
+        "Image" | "RawImage" => {
+            let (source, color) = graphic(c, assets);
+            tint = color;
+            match source {
+                GraphicSource::Image(image) => Kind::Image(image),
+                GraphicSource::RawImage(raw) => Kind::RawImage(raw),
+            }
+        }
+        "Shadow" | "Outline" | "PositionAsUV1" => Kind::Effect(effect(c)),
         other => panic!("component {other}"),
     };
     Comp { kind, enabled: c.get("enabled").is_none_or(flag), color: tint }
@@ -148,9 +173,9 @@ fn op(c: &mut Comp, member: &str, arg: &Value, assets: &Assets) {
         (Kind::Image(i), "pixelsPerUnitMultiplier") => i.set_pixels_per_unit_multiplier(float(arg)),
         (Kind::Image(i), "sprite") => i.sprite = asset(&assets.sprites, arg),
         (Kind::Image(i), "overrideSprite") => i.override_sprite = asset(&assets.sprites, arg),
-        (Kind::RawImage(r), "uvRect") => r.set_uv_rect(rect(arg)),
+        (Kind::RawImage(r), "uvRect") => drop(r.set_uv_rect(rect(arg))),
         (Kind::RawImage(r), "texture") => r.texture = asset(&assets.textures, arg),
-        (Kind::Effect(MeshEffect::Shadow(s) | MeshEffect::Outline(s)), "effectDistance") => s.set_effect_distance(xy(arg)),
+        (Kind::Effect(MeshEffect::Shadow(s) | MeshEffect::Outline(s)), "effectDistance") => drop(s.set_effect_distance(xy(arg))),
         (Kind::Effect(MeshEffect::Shadow(s) | MeshEffect::Outline(s)), "effectColor") => s.effect_color = color(arg),
         (Kind::Effect(MeshEffect::Shadow(s) | MeshEffect::Outline(s)), "useGraphicAlpha") => s.use_graphic_alpha = flag(arg),
         (_, other) => panic!("op {other}"),
@@ -158,7 +183,7 @@ fn op(c: &mut Comp, member: &str, arg: &Value, assets: &Assets) {
 }
 
 /// `MeshKind.Mesh`
-fn encode(vh: &VertexHelper) -> String {
+pub fn encode(vh: &VertexHelper) -> String {
     let floats = |v: &[f32]| v.iter().copied().map(hex).collect::<String>();
     let indices: Vec<String> = vh.indices.iter().map(i32::to_string).collect();
     let mut s = format!("{};{};P", vh.positions.len(), indices.join(","));
@@ -224,30 +249,6 @@ fn pass(ui: &Ui, comps: &mut [Vec<Comp>]) -> (Vec<String>, bool) {
         }
     }
     (record, logged)
-}
-
-/// The first record that differs, down to the stream (`;`-separated) and the character in it.
-pub fn difference(want: &Value, got: &[Vec<String>]) -> Option<String> {
-    for (p, (want_pass, got_pass)) in want.as_array().unwrap().iter().zip(got).enumerate() {
-        let want_pass = want_pass.as_array().unwrap();
-        if want_pass.len() != got_pass.len() {
-            return Some(format!("pass {p}: vanilla has {} records, ours {}", want_pass.len(), got_pass.len()));
-        }
-        for (n, (w, g)) in want_pass.iter().zip(got_pass).enumerate() {
-            let w = w.as_str().unwrap();
-            if w == g {
-                continue;
-            }
-            let (ws, gs): (Vec<&str>, Vec<&str>) = (w.split(';').collect(), g.split(';').collect());
-            let Some(part) = (0..ws.len().min(gs.len())).find(|&i| ws[i] != gs[i]) else {
-                return Some(format!("pass {p} record {n}: vanilla has {} streams, ours {}", ws.len(), gs.len()));
-            };
-            let at = ws[part].bytes().zip(gs[part].bytes()).position(|(a, b)| a != b).unwrap_or(0);
-            let cut = |s: &str| s[at.saturating_sub(at % 8).min(s.len())..].chars().take(40).collect::<String>();
-            return Some(format!("pass {p} record {n} stream {part} at {at} (of {} / {}): vanilla {} ours {}", ws[part].len(), gs[part].len(), cut(ws[part]), cut(gs[part])));
-        }
-    }
-    None
 }
 
 pub fn replay(scenario: &Value) -> (Vec<Vec<String>>, bool) {

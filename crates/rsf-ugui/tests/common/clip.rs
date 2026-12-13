@@ -1,18 +1,11 @@
-//! uioracle's `clip` scenarios (ClipGen / ClipKind): RectMask2D clip rects and what graphics are told.
+//! uioracle's `clip` scenarios (ClipGen / ClipKind): RectMask2D clip rects and what graphics are told, with
+//! `ClipperRegistry.Cull` run once per pass and no frame.
 
 use rsf_ugui::*;
-use serde_json::{Value, json};
+use serde_json::Value;
 
 use super::controls::hex;
-use super::{apply, build, fields, flag, float, int, list, node};
-
-#[derive(Clone, Copy, PartialEq)]
-enum Kind {
-    Canvas,
-    Group,
-    Mask,
-    Image,
-}
+use super::{apply, build_with, flag, float, int, list, node};
 
 fn padding(v: &Value) -> [f32; 4] {
     ["x", "y", "z", "w"].map(|k| float(&v[k]))
@@ -22,42 +15,23 @@ fn softness(v: &Value) -> [i32; 2] {
     ["m_X", "m_Y"].map(|k| int(&v[k]))
 }
 
-fn comp(clip: &mut Clipping, n: NodeId, c: &Value) -> Kind {
-    let enabled = c.get("enabled").is_none_or(flag);
-    match c["t"].as_str().unwrap() {
-        "Canvas" => {
-            let mode = c.get("set").and_then(|set| set.get("renderMode")).map_or(0, int);
-            clip.canvases.insert(n, ClipCanvas { screen_space: mode != 2, override_sorting: false });
-            Kind::Canvas
-        }
-        "CanvasGroup" => {
-            let set = &c["set"];
-            clip.groups.insert(n, ClipGroup { enabled, alpha: float(&set["alpha"]), ignore_parent_groups: set.get("ignoreParentGroups").is_some_and(flag) });
-            Kind::Group
-        }
-        "RectMask2D" => {
-            let mut mask = RectMask2D::default();
-            mask.enabled = enabled;
-            for (name, v) in fields(c) {
-                match name.as_str() {
-                    "m_Padding" => mask.padding = padding(v),
-                    "m_Softness" => mask.softness = softness(v),
-                    _ => panic!("RectMask2D has no field {name}"),
-                }
-            }
-            clip.masks.insert(n, mask);
-            Kind::Mask
-        }
+fn component(c: &Value) -> Component {
+    let set = |name: &str| c.get("set").and_then(|set| set.get(name));
+    let field = |name: &str| super::fields(c).find(|(field, _)| field.as_str() == name).map(|(_, v)| v);
+    let kind = match c["t"].as_str().unwrap() {
+        "Canvas" => Kind::Canvas(Canvas { world_space: set("renderMode").is_some_and(|m| int(m) == 2), ..Canvas::default() }),
+        "CanvasGroup" => Kind::CanvasGroup(CanvasGroup { alpha: set("alpha").map_or(1.0, float), ignore_parent_groups: set("ignoreParentGroups").is_some_and(flag), ..CanvasGroup::default() }),
+        "RectMask2D" => Kind::RectMask2D(RectMask2D::new(field("m_Padding").map_or([0.0; 4], padding), field("m_Softness").map_or([0; 2], softness))),
         "Image" => {
-            let maskable = fields(c).all(|(name, v)| {
-                assert_eq!(name, "m_Maskable");
-                flag(v)
-            });
-            clip.graphics.insert(n, Clippable { enabled, maskable, ..Clippable::default() });
-            Kind::Image
+            let mut graphic = Graphic::default();
+            graphic.maskable = field("m_Maskable").is_none_or(flag);
+            Kind::Graphic(graphic)
         }
         other => panic!("component {other}"),
-    }
+    };
+    let mut component = Component::new(kind);
+    component.enabled = c.get("enabled").is_none_or(flag);
+    component
 }
 
 fn rect(r: Rect) -> String {
@@ -65,26 +39,31 @@ fn rect(r: Rect) -> String {
 }
 
 /// `ClipKind.Pass`
-fn pass(ui: &Ui, clip: &mut Clipping, kinds: &[Vec<Kind>], moved: bool) -> Vec<String> {
-    clip.cull_all(ui, moved);
+fn pass(ui: &mut Ui, moved: bool) -> Vec<String> {
+    // ClipKind counts the cull changes of the pass itself, not those a step's writes made.
+    ui.clip.graphics.values_mut().for_each(|g| g.culls = 0);
+    ui.renderers_still = !moved;
+    ui.clipper_registry_cull();
     let mut record = Vec::new();
-    for (n, declared) in kinds.iter().enumerate() {
-        for kind in declared {
-            match kind {
-                Kind::Mask => {
-                    let m = &clip.masks[&n];
-                    let canvas = clip.mask_canvas(ui, n);
+    for n in 0..ui.nodes.len() {
+        for index in 0..ui.nodes[n].components.len() {
+            match &ui.nodes[n].components[index].kind {
+                Kind::RectMask2D(_) => {
+                    let canvas = ui.clip.mask_canvas(ui, n);
+                    let m = &ui.clip.masks[&n];
                     let clippers: Vec<String> = m.clippers.iter().map(usize::to_string).collect();
-                    record.push(format!("M{}{}{}{},{};{}", rect(canvas_rect(ui, n, canvas)), rect(mask_root_canvas_rect(ui, n, canvas)), rect(m.last_clip_rect_canvas_space), m.softness[0], m.softness[1], clippers.join(",")));
+                    let root = canvas.and_then(|canvas| ui.clip.root_canvas(ui, canvas));
+                    record.push(format!("M{}{}{}{},{};{}", rect(canvas_rect(ui, n, canvas)), rect(mask_root_canvas_rect(ui, n, root)), rect(m.last_clip_rect_canvas_space), m.softness[0], m.softness[1], clippers.join(",")));
                 }
-                Kind::Image => {
-                    let root = graphic_root_canvas_rect(ui, n, clip.mask_canvas(ui, n));
-                    let g = clip.graphics.get_mut(&n).unwrap();
+                Kind::Graphic(_) => {
+                    let canvas = ui.graphic_canvas(CompId { node: n, index });
+                    let root = graphic_root_canvas_rect(ui, n, canvas.and_then(|canvas| ui.clip.root_canvas(ui, canvas)));
+                    let g = ui.clip.graphics.get_mut(&n).unwrap();
                     let state = g.clip_rect.map_or("0".to_owned(), |r| format!("1{}", rect(r))) + &hex(g.clip_softness[0]) + &hex(g.clip_softness[1]);
                     record.push(format!("G{};{state};{};{};{}", g.parent_mask.map_or(-1, |m| m as i64), g.clip_calls, g.culls, rect(root)));
-                    (g.clip_calls, g.culls) = (0, 0);
+                    g.clip_calls = 0;
                 }
-                Kind::Canvas | Kind::Group => {}
+                _ => {}
             }
         }
     }
@@ -92,45 +71,25 @@ fn pass(ui: &Ui, clip: &mut Clipping, kinds: &[Vec<Kind>], moved: bool) -> Vec<S
 }
 
 pub fn replay(scenario: &Value) -> Vec<Vec<String>> {
-    let mut bare = scenario.clone();
-    let mut clip = Clipping::default();
-    let mut kinds: Vec<Vec<Kind>> = Vec::new();
-    for (n, declared) in bare["pre"]["nodes"].as_array_mut().unwrap().iter_mut().enumerate() {
-        let declared = declared.as_object_mut().unwrap().remove("c").unwrap();
-        kinds.push(declared.as_array().unwrap().iter().map(|c| comp(&mut clip, n, c)).collect());
-    }
-    let mut ui = build(&bare);
-    for mask in clip.masks.iter().filter(|(_, m)| m.enabled).map(|(&n, _)| n).collect::<Vec<_>>() {
-        clip.mask_on_enable(&ui, mask);
-    }
-    for graphic in clip.graphics.keys().copied().collect::<Vec<_>>() {
-        clip.update_clip_parent(&ui, graphic);
-        clip.graphics.get_mut(&graphic).unwrap().clip_calls = 0;
-    }
-    let mut post = vec![pass(&ui, &mut clip, &kinds, true)];
+    let mut ui = Ui::new();
+    build_with(&mut ui, scenario, component);
+    // How often a renderer heard of a mask before the first pass hangs on the enable order; ClipKind records later calls only.
+    ui.clip.graphics.values_mut().for_each(|g| g.clip_calls = 0);
+    let mut post = vec![pass(&mut ui, true)];
     for step in scenario["steps"].as_array().unwrap() {
-        apply(&mut ui, &json!({ "rt": list(step, "rt") }));
-        for e in list(step, "enabled") {
-            let (n, value) = (node(&e[0]), int(&e[2]) != 0);
-            match kinds[n][node(&e[1])] {
-                Kind::Mask => clip.set_mask_enabled(&ui, n, value),
-                Kind::Image => clip.set_graphic_enabled(&ui, n, value),
-                Kind::Group => clip.groups.get_mut(&n).unwrap().enabled = value,
-                Kind::Canvas => panic!("a Canvas stays enabled"),
-            }
-        }
+        apply(&mut ui, step);
         for o in list(step, "ops") {
-            let n = node(&o[0]);
-            match (kinds[n][node(&o[1])], o[2].as_str().unwrap()) {
-                (Kind::Mask, "padding") => clip.set_padding(&ui, n, padding(&o[3])),
-                (Kind::Mask, "softness") => clip.set_softness(&ui, n, softness(&o[3])),
-                (Kind::Mask, "UpdateClipSoftness") => clip.update_clip_softness(&ui, n),
-                (Kind::Group, "alpha") => clip.groups.get_mut(&n).unwrap().alpha = float(&o[3]),
-                (Kind::Image, "maskable") => clip.graphics.get_mut(&n).unwrap().maskable = flag(&o[3]),
-                (_, other) => panic!("op {other}"),
+            let c = CompId { node: node(&o[0]), index: node(&o[1]) };
+            match o[2].as_str().unwrap() {
+                "padding" => ui.rect_mask_set_padding(c, padding(&o[3])),
+                "softness" => ui.rect_mask_set_softness(c, softness(&o[3])),
+                "UpdateClipSoftness" => ui.rect_mask_update_clip_softness(c),
+                "alpha" => ui.canvas_group_set_alpha(c, float(&o[3])),
+                "maskable" => ui.graphic_set_maskable(c, flag(&o[3])),
+                other => panic!("op {other}"),
             }
         }
-        post.push(pass(&ui, &mut clip, &kinds, step.get("moved").is_none_or(flag)));
+        post.push(pass(&mut ui, step.get("moved").is_none_or(flag)));
     }
     post
 }

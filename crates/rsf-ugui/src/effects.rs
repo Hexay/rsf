@@ -21,8 +21,8 @@ impl Default for Shadow {
 }
 
 impl Shadow {
-    /// port: Shadow.set_effectDistance — `Vector2 ==` is approximate: a write that close is not stored.
-    pub fn set_effect_distance(&mut self, mut value: Vec2) {
+    /// port: Shadow.set_effectDistance — `Vector2 ==` is approximate: a write that close is not stored. True when it is.
+    pub fn set_effect_distance(&mut self, mut value: Vec2) -> bool {
         for v in &mut value {
             if *v > 600.0 {
                 *v = 600.0;
@@ -32,9 +32,11 @@ impl Shadow {
             }
         }
         let (num, num2) = (self.effect_distance[0] - value[0], self.effect_distance[1] - value[1]);
-        if !(num * num + num2 * num2 < 9.999_999_4e-11) {
+        let stored = !(num * num + num2 * num2 < 9.999_999_4e-11);
+        if stored {
             self.effect_distance = value;
         }
+        stored
     }
 
     /// port: Shadow.ApplyShadowZeroAlloc
@@ -119,15 +121,17 @@ impl Default for RawImage {
 }
 
 impl RawImage {
-    /// port: RawImage.set_uvRect — `Rect ==` compares exactly: an equal rect (a zero of the other sign) is not stored.
-    pub fn set_uv_rect(&mut self, value: Rect) {
-        if !(self.uv_rect == value) {
+    /// port: RawImage.set_uvRect — `Rect ==` compares exactly: an equal rect (a zero of the other sign) is not stored. True when it is.
+    pub fn set_uv_rect(&mut self, value: Rect) -> bool {
+        let stored = !(self.uv_rect == value);
+        if stored {
             self.uv_rect = value;
         }
+        stored
     }
 
     /// port: RawImage.get_mainTexture — no material carries a texture here.
-    fn main_texture(&self) -> Texture {
+    pub(crate) fn main_texture(&self) -> Texture {
         self.texture.unwrap_or(Texture::WHITE)
     }
 

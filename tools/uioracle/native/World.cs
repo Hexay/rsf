@@ -127,6 +127,7 @@ public static class World
         Objects.Clear();
         Created.Clear();
         Trace = null;
+        (Renderers.Snapshot, Renderers.DefaultMaterial) = (null, null);
         UnscaledDeltaTime = 0f;
         PendingStart.Clear();
         Routines.Clear();

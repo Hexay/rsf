@@ -100,7 +100,7 @@ impl Trace {
                 match &component.kind {
                     Kind::Graphic(g) if index < self.declared[node] => {
                         self.changed(format!("g{node}.{index}:color"), hexes(&g.color));
-                        self.changed(format!("g{node}.{index}:fill"), hex(g.fill_amount));
+                        self.changed(format!("g{node}.{index}:fill"), hex(g.fill_amount()));
                     }
                     Kind::UiGradient(g) if gradient.is_none() => {
                         gradient = Some(format!("{}{}{}{}{}", u8::from(component.enabled), g.direction, hexes(&g.color1), hexes(&g.color2), hex(g.offset)));
@@ -130,7 +130,7 @@ impl Trace {
                         _ => control.current_state.to_string(),
                     }),
                     Kind::Text(text) => record.push(hexes(&text.color) + &hexes(&text.margin)),
-                    Kind::Graphic(g) => record.push(hexes(&g.color) + &hex(g.fill_amount)),
+                    Kind::Graphic(g) => record.push(hexes(&g.color) + &hex(g.fill_amount())),
                     _ => {}
                 }
             }

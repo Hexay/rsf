@@ -100,8 +100,9 @@ impl Ui {
             },
             // LayoutElement's inputs and AspectRatioFitter's SetLayout* are empty.
             // RustButton's inputs forward to its text's, which the stand-in leaves empty.
-            Kind::LayoutElement(_) | Kind::AspectRatioFitter(_) | Kind::RustControl(_) => return Ok(()),
-            Kind::RustLayoutOrder(_) | Kind::Slider(_) | Kind::Scrollbar(_) | Kind::Toggle(_) | Kind::ToggleGroup(_) | Kind::Canvas | Kind::CanvasGroup(_) | Kind::Graphic(_) | Kind::Selectable(_) | Kind::Text(_) | Kind::UiGradient(_) | Kind::RustStyler(_) => {
+            // An Image's inputs are empty too.
+            Kind::LayoutElement(_) | Kind::AspectRatioFitter(_) | Kind::RustControl(_) | Kind::Graphic(_) => return Ok(()),
+            Kind::RustLayoutOrder(_) | Kind::Slider(_) | Kind::Scrollbar(_) | Kind::Toggle(_) | Kind::ToggleGroup(_) | Kind::Canvas(_) | Kind::CanvasGroup(_) | Kind::MeshEffect(_) | Kind::RectMask2D(_) | Kind::Selectable(_) | Kind::Text(_) | Kind::UiGradient(_) | Kind::RustStyler(_) => {
                 panic!("component {c:?} takes no part in layout")
             }
             Kind::ScrollRect(_) => {
@@ -203,7 +204,7 @@ impl Ui {
         }
     }
 
-    /// port: CanvasUpdateRegistry.PerformUpdate — the layout half; a rebuilder queued while the loop runs joins it.
+    /// port: CanvasUpdateRegistry.PerformUpdate — a rebuilder queued while the layout loop runs joins it.
     pub(crate) fn perform_update(&mut self) {
         self.performing_layout_update = true;
         let mut queue = std::mem::take(&mut self.layout_rebuild_queue);
@@ -226,5 +227,7 @@ impl Ui {
         }
         self.layout_rebuild_queue.clear();
         self.performing_layout_update = false;
+        self.clipper_registry_cull();
+        self.perform_graphic_update();
     }
 }

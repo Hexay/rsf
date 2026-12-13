@@ -93,6 +93,7 @@ impl Ui {
 
     /// `GameObject.AddComponent` at run time: on a live, active object the component wakes at once.
     pub(crate) fn add_component(&mut self, node: NodeId, component: Component) -> CompId {
+        self.clip_note_component(node, &component);
         self.nodes[node].components.push(component);
         let c = CompId { node, index: self.nodes[node].components.len() - 1 };
         if self.nodes[node].live && self.active_in_hierarchy(node) {

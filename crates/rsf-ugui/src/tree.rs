@@ -1,10 +1,13 @@
 //! The hierarchy layout runs on: what GameObject, RectTransform and the component list hold for it.
 
 use crate::canvas_group::CanvasGroup;
+use crate::clipping::{Clipping, RectMask2D};
+use crate::effects::MeshEffect;
 use crate::fitters::{AspectRatioFitter, ContentSizeFitter, LayoutElement};
 use crate::graphic::{ColorTween, Graphic};
 use crate::group::LayoutGroup;
 use crate::rust_layout::RustLayout;
+use crate::scaler::Canvas;
 use crate::rust_layout_order::RustLayoutOrder;
 use crate::rust_control::{Control, RustControl, RustStyler};
 use crate::rust_style::StyleAsset;
@@ -78,10 +81,14 @@ pub enum Kind {
     Toggle(Toggle),
     ToggleGroup(ToggleGroup),
     ScrollRect(ScrollRect),
-    /// Nothing of a Canvas is read here; it holds its place in the component list.
-    Canvas,
+    Canvas(Canvas),
     CanvasGroup(CanvasGroup),
+    /// An Image or a RawImage.
     Graphic(Graphic),
+    /// Shadow, Outline or PositionAsUV1.
+    MeshEffect(MeshEffect),
+    /// The serialized padding and softness; the live state is `Ui::clip.masks`.
+    RectMask2D(RectMask2D),
     /// Selectable itself or a Button.
     Selectable(Selectable),
     /// A TextMeshProUGUI as Rust.UI's RustText / RustIcon write to it.
@@ -137,6 +144,7 @@ impl Kind {
     /// `ILayoutElement`
     pub(crate) fn is_layout_element(&self) -> bool {
         matches!(self, Kind::LayoutElement(_) | Kind::Group(_) | Kind::ScrollRect(_) | Kind::RustControl(RustControl { control: Control::Button(_), .. }))
+            || matches!(self, Kind::Graphic(g) if g.image().is_some())
     }
 
     /// `ILayoutController`
@@ -195,6 +203,13 @@ pub struct Ui {
     /// CanvasUpdateRegistry.m_LayoutRebuildQueue
     pub(crate) layout_rebuild_queue: Vec<CanvasElement>,
     pub(crate) performing_layout_update: bool,
+    /// CanvasUpdateRegistry.m_GraphicRebuildQueue
+    pub(crate) graphic_rebuild_queue: Vec<CompId>,
+    pub(crate) performing_graphic_update: bool,
+    /// RectMask2D clipping state by node (clip_tree.rs).
+    pub clip: Clipping,
+    /// `CanvasRenderer.hasMoved` is false for every renderer in the frame [`Ui::frame`] runs next.
+    pub renderers_still: bool,
     pub(crate) pending_start: Vec<CompId>,
     /// Parked coroutines in the order started: (owner, id, state).
     pub(crate) coroutines: Vec<(CompId, u64, Routine)>,
@@ -224,6 +239,9 @@ impl Ui {
     /// A node as a loaded prefab holds it: nothing runs until [`Ui::activate`].
     pub fn add(&mut self, parent: Option<NodeId>, rt: RectTransform, components: Vec<Component>) -> NodeId {
         let id = self.nodes.len();
+        for component in &components {
+            self.clip_note_component(id, component);
+        }
         self.nodes.push(Node { parent, children: Vec::new(), active_self: true, rt, components, name: String::new(), live: false });
         if let Some(p) = parent {
             self.nodes[p].children.push(id);
@@ -264,19 +282,6 @@ impl Ui {
 
     pub fn rect(&self, id: NodeId) -> Rect {
         self.nodes[id].rt.rect
-    }
-
-    /// port: RectTransform.GetParentSize
-    pub(crate) fn parent_size(&self, id: NodeId) -> Vec2 {
-        self.nodes[id].parent.map_or([0.0; 2], |p| self.nodes[p].rt.rect.size())
-    }
-
-    /// port: RectTransform.SetSizeWithCurrentAnchors
-    pub fn set_size_with_current_anchors(&mut self, id: NodeId, axis: usize, size: f32) {
-        let mut vector = self.nodes[id].rt.size_delta;
-        let rt = &self.nodes[id].rt;
-        vector[axis] = size - self.parent_size(id)[axis] * (rt.anchor_max[axis] - rt.anchor_min[axis]);
-        self.set_size_delta(id, vector);
     }
 
     /// `CanvasUpdateRegistry.ParentCount`

@@ -1,0 +1,84 @@
+# Equivalent here, not listed: a graphic's layout mark where none is due (SetLayoutDirty while inactive, the dimension change inside a layout rebuild or without its layout mark, a sprite of the same or of no size, OnBeforeTransformParentChanged). The layout root of a graphic is its parent's group, which Facepunch's LayoutGroup marks itself on a child's dimension change and on a change of children, and a rebuild with nothing stale changes nothing.
+# Equivalent, not listed: UpdateMaterial without its IsActive guard (a graphic leaves the queue when it is disabled); OnCullingChanged registering a culled graphic (Rebuild returns on cull); MaskableGraphic.OnEnable's own SetMaterialDirty after SetAllDirty (the skip flags are spent inside the sprite setter).
+rsf-ugui	crates/rsf-ugui/src/graphic_rebuild.rs	if !skip_layout {	if skip_layout {
+rsf-ugui	crates/rsf-ugui/src/graphic_rebuild.rs	if !skip_material {	if skip_material {
+rsf-ugui	crates/rsf-ugui/src/graphic_rebuild.rs	        (g.skip_layout_update, g.skip_material_update) = (false, false);\n
+rsf-ugui	crates/rsf-ugui/src/graphic_rebuild.rs	if self.is_active_and_enabled(c) {\n            self.graphic_mut(c).verts_dirty = true;	{\n            self.graphic_mut(c).verts_dirty = true;
+rsf-ugui	crates/rsf-ugui/src/graphic_rebuild.rs	if self.is_active_and_enabled(c) {\n            self.graphic_mut(c).material_dirty = true;	{\n            self.graphic_mut(c).material_dirty = true;
+rsf-ugui	crates/rsf-ugui/src/graphic_rebuild.rs	verts_dirty = true;\n            self.register_canvas_element_for_graphic_rebuild(c);	verts_dirty = true;
+rsf-ugui	crates/rsf-ugui/src/graphic_rebuild.rs	material_dirty = true;\n            self.register_canvas_element_for_graphic_rebuild(c);	material_dirty = true;
+rsf-ugui	crates/rsf-ugui/src/graphic_rebuild.rs	        self.graphic_rebuild_queue.retain(|&queued| queued != c);\n
+rsf-ugui	crates/rsf-ugui/src/graphic_rebuild.rs	        self.graphic_cache_canvas(c);\n        self.graphic_set_all_dirty(c);\n	        self.graphic_set_all_dirty(c);\n
+rsf-ugui	crates/rsf-ugui/src/graphic_rebuild.rs	        self.graphic_cache_canvas(c);\n        self.graphic_set_all_dirty(c);\n	        self.graphic_cache_canvas(c);\n
+rsf-ugui	crates/rsf-ugui/src/graphic_rebuild.rs	        self.graphic_set_all_dirty(c);\n        self.graphic_update_clip_parent(c);\n	        self.graphic_set_all_dirty(c);\n
+rsf-ugui	crates/rsf-ugui/src/graphic_rebuild.rs	        rendered.clears += 1;\n
+rsf-ugui	crates/rsf-ugui/src/graphic_rebuild.rs	        rendered.mesh = None;\n
+rsf-ugui	crates/rsf-ugui/src/graphic_rebuild.rs	        self.mark_layout_for_rebuild(c.node);\n        self.graphic_update_clip_parent(c);\n	        self.graphic_update_clip_parent(c);\n
+rsf-ugui	crates/rsf-ugui/src/graphic_rebuild.rs	        self.mark_layout_for_rebuild(c.node);\n        self.graphic_update_clip_parent(c);\n	        self.mark_layout_for_rebuild(c.node);\n
+rsf-ugui	crates/rsf-ugui/src/graphic_rebuild.rs	                self.graphic_set_vertices_dirty(c);\n                return;	                return;
+rsf-ugui	crates/rsf-ugui/src/graphic_rebuild.rs	            self.graphic_set_vertices_dirty(c);\n            self.graphic_set_layout_dirty(c);	            self.graphic_set_layout_dirty(c);
+rsf-ugui	crates/rsf-ugui/src/graphic_rebuild.rs	        self.graphic(c).canvas.set(None);\n
+rsf-ugui	crates/rsf-ugui/src/graphic_rebuild.rs	            self.graphic_cache_canvas(c);\n            self.graphic_set_all_dirty(c);\n	            self.graphic_cache_canvas(c);\n
+rsf-ugui	crates/rsf-ugui/src/graphic_rebuild.rs	            self.graphic_set_all_dirty(c);\n            self.graphic_update_clip_parent(c);\n	            self.graphic_set_all_dirty(c);\n
+rsf-ugui	crates/rsf-ugui/src/graphic_rebuild.rs	            self.register_canvas_element_for_graphic_rebuild(c);\n        }\n    }\n\n    /// port: BaseMeshEffect.OnEnable	        }\n    }\n\n    /// port: BaseMeshEffect.OnEnable
+rsf-ugui	crates/rsf-ugui/src/graphic_rebuild.rs	            self.graphic_set_vertices_dirty(graphic);\n
+rsf-ugui	crates/rsf-ugui/src/graphic_rebuild.rs	        if self.clip.is_culled(c.node) {\n            return;\n        }\n        if self.graphic(c).verts_dirty	        if self.graphic(c).verts_dirty
+rsf-ugui	crates/rsf-ugui/src/graphic_rebuild.rs	            self.graphic_mut(c).verts_dirty = false;\n
+rsf-ugui	crates/rsf-ugui/src/graphic_rebuild.rs	            self.graphic_mut(c).material_dirty = false;\n
+rsf-ugui	crates/rsf-ugui/src/graphic_rebuild.rs	if self.graphic(c).verts_dirty {	{
+rsf-ugui	crates/rsf-ugui/src/graphic_rebuild.rs	if self.graphic(c).material_dirty {	{
+rsf-ugui	crates/rsf-ugui/src/graphic_rebuild.rs	Some((effect.clone(), self.is_active_and_enabled(CompId { node: c.node, index })))	Some((effect.clone(), true))
+rsf-ugui	crates/rsf-ugui/src/graphic_rebuild.rs	        rendered.meshes += 1;\n
+rsf-ugui	crates/rsf-ugui/src/graphic_rebuild.rs	map_or(Some(Texture::WHITE), |sprite| sprite.texture)	map_or(None, |sprite| sprite.texture)
+rsf-ugui	crates/rsf-ugui/src/graphic_rebuild.rs	            rendered.materials += 1;\n
+rsf-ugui	crates/rsf-ugui/src/graphic_rebuild.rs	            rendered.texture = texture;\n
+rsf-ugui	crates/rsf-ugui/src/rebuild.rs	self.clipper_registry_cull();\n        self.perform_graphic_update();	self.perform_graphic_update();\n        self.clipper_registry_cull();
+rsf-ugui	crates/rsf-ugui/src/rebuild.rs	        self.clipper_registry_cull();\n
+rsf-ugui	crates/rsf-ugui/src/rebuild.rs	        self.perform_graphic_update();\n
+rsf-ugui	crates/rsf-ugui/src/graphic.rs	        *current_value = value;\n        self.graphic_set_vertices_dirty(c);	        *current_value = value;
+rsf-ugui	crates/rsf-ugui/src/graphic_set.rs	ImageProperty::Type(value) => set(&mut image.image_type, value),	ImageProperty::Type(value) => { image.image_type = value; true }
+rsf-ugui	crates/rsf-ugui/src/graphic_set.rs	ImageProperty::PreserveAspect(value) => set(&mut image.preserve_aspect, value),	ImageProperty::PreserveAspect(value) => { image.preserve_aspect = value; true }
+rsf-ugui	crates/rsf-ugui/src/graphic_set.rs	ImageProperty::FillCenter(value) => set(&mut image.fill_center, value),	ImageProperty::FillCenter(value) => { image.fill_center = value; true }
+rsf-ugui	crates/rsf-ugui/src/graphic_set.rs	ImageProperty::FillClockwise(value) => set(&mut image.fill_clockwise, value),	ImageProperty::FillClockwise(value) => { image.fill_clockwise = value; true }
+rsf-ugui	crates/rsf-ugui/src/graphic_set.rs	ImageProperty::FillOrigin(value) => set(&mut image.fill_origin, value),	ImageProperty::FillOrigin(value) => { image.fill_origin = value; true }
+rsf-ugui	crates/rsf-ugui/src/graphic_set.rs	let changed = image.fill_method != value;	let changed = true;
+rsf-ugui	crates/rsf-ugui/src/graphic_set.rs	set_struct(&mut image.fill_amount, mathf::clamp01(value))	set_struct(&mut image.fill_amount, value)
+rsf-ugui	crates/rsf-ugui/src/graphic_set.rs	image.set_pixels_per_unit_multiplier(value);\n                true	image.set_pixels_per_unit_multiplier(value);\n                false
+rsf-ugui	crates/rsf-ugui/src/graphic_set.rs	if changed {\n            self.graphic_set_vertices_dirty(c);	if changed {
+rsf-ugui	crates/rsf-ugui/src/graphic_set.rs	                if value.as_ref().map(|v| v.id) == Some(sprite.id) {\n                    return;\n                }\n
+rsf-ugui	crates/rsf-ugui/src/graphic_set.rs	sprite.texture.map(|t| t.id) == texture(&value))	false)
+rsf-ugui	crates/rsf-ugui/src/graphic_set.rs	                if value.is_none() {\n                    return;\n                }\n
+rsf-ugui	crates/rsf-ugui/src/graphic_set.rs	(x * x + y * y < 9.999_999_4e-11, texture(&value).is_none())	(x * x + y * y < 9.999_999_4e-11, false)
+rsf-ugui	crates/rsf-ugui/src/graphic_set.rs	self.image_mut(c).sprite = value;\n        self.graphic_set_all_dirty(c);	self.image_mut(c).sprite = value;
+rsf-ugui	crates/rsf-ugui/src/graphic_set.rs	        if current_value.as_ref().map(|s| s.id) == value.as_ref().map(|s| s.id) {\n            return;\n        }\n
+rsf-ugui	crates/rsf-ugui/src/graphic_set.rs	*current_value = value;\n        self.graphic_set_all_dirty(c);	*current_value = value;
+rsf-ugui	crates/rsf-ugui/src/graphic_set.rs	if raw.texture.map(|t| t.id) != value.map(|t| t.id) {	{
+rsf-ugui	crates/rsf-ugui/src/graphic_set.rs	            self.graphic_set_vertices_dirty(c);\n            self.graphic_set_material_dirty(c);	            self.graphic_set_material_dirty(c);
+rsf-ugui	crates/rsf-ugui/src/graphic_set.rs	            self.graphic_set_vertices_dirty(c);\n            self.graphic_set_material_dirty(c);	            self.graphic_set_vertices_dirty(c);
+rsf-ugui	crates/rsf-ugui/src/graphic_set.rs	if self.raw_image_mut(c).set_uv_rect(value) {	self.raw_image_mut(c).set_uv_rect(value);\n        {
+rsf-ugui	crates/rsf-ugui/src/graphic_set.rs	if value != self.graphic(c).maskable {	{
+rsf-ugui	crates/rsf-ugui/src/graphic_set.rs	            self.clip.graphics.get_mut(&c.node).unwrap().maskable = value;\n
+rsf-ugui	crates/rsf-ugui/src/graphic_set.rs	maskable = value;\n            self.graphic_set_material_dirty(c);	maskable = value;
+rsf-ugui	crates/rsf-ugui/src/graphic_set.rs	shadow.effect_color = value;\n                true	shadow.effect_color = value;\n                false
+rsf-ugui	crates/rsf-ugui/src/graphic_set.rs	shadow.use_graphic_alpha = value;\n                true	shadow.use_graphic_alpha = value;\n                false
+rsf-ugui	crates/rsf-ugui/src/graphic_set.rs	ShadowProperty::EffectDistance(value) => shadow.set_effect_distance(value),	ShadowProperty::EffectDistance(value) => { shadow.set_effect_distance(value); true }
+rsf-ugui	crates/rsf-ugui/src/graphic_set.rs	if changed {\n            self.mesh_effect_set_graphic_dirty(c);	if changed {
+rsf-ugui	crates/rsf-ugui/src/clip_tree.rs	(state.enabled, state.maskable) = (active, maskable);	(state.enabled, state.maskable) = (true, maskable);
+rsf-ugui	crates/rsf-ugui/src/clip_tree.rs	ClipGroup { enabled: component.enabled,	ClipGroup { enabled: true,
+rsf-ugui	crates/rsf-ugui/src/clip_tree.rs	let has_moved = !self.renderers_still;	let has_moved = true;
+rsf-ugui	crates/rsf-ugui/src/clip_tree.rs	        self.clip.mask_hierarchy_changed(c.node);\n
+rsf-ugui	crates/rsf-ugui/src/clip_tree.rs	                self.graphic_on_culling_changed(graphic);\n
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	filter(|&n| ui.active_in_hierarchy(n) && self.canvases.contains_key(&n))	filter(|&n| self.canvases.contains_key(&n))
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	if cache.get().is_none() {	{
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	        m.canvas.set(None);\n
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	m.canvas.set(None);\n        m.should_recalculate_clip_rects = true;	m.canvas.set(None);
+rsf-ugui	crates/rsf-ugui/src/messages.rs	Kind::Graphic(_) => self.graphic_on_rect_transform_dimensions_change(c),	Kind::Graphic(_) => {}
+rsf-ugui	crates/rsf-ugui/src/messages.rs	(TransformParentChanged, Kind::Graphic(_)) => self.graphic_on_transform_parent_changed(c),	(TransformParentChanged, Kind::Graphic(_)) => {}
+rsf-ugui	crates/rsf-ugui/src/messages.rs	(TransformParentChanged, Kind::RectMask2D(_)) => self.rect_mask_on_transform_parent_changed(c),	(TransformParentChanged, Kind::RectMask2D(_)) => {}
+rsf-ugui	crates/rsf-ugui/src/messages.rs	Kind::MeshEffect(_) => self.mesh_effect_set_graphic_dirty(c),\n            Kind::RectMask2D(_) => self.rect_mask_set_active(c, true),	Kind::MeshEffect(_) => {}\n            Kind::RectMask2D(_) => self.rect_mask_set_active(c, true),
+rsf-ugui	crates/rsf-ugui/src/messages.rs	Kind::MeshEffect(_) => self.mesh_effect_set_graphic_dirty(c),\n            Kind::RectMask2D(_) => self.rect_mask_set_active(c, false),	Kind::MeshEffect(_) => {}\n            Kind::RectMask2D(_) => self.rect_mask_set_active(c, false),
+rsf-ugui	crates/rsf-ugui/src/utility.rs	Property::MinWidth | Property::MinHeight => 0.0,	Property::MinWidth | Property::MinHeight => -1.0,
+rsf-ugui	crates/rsf-ugui/src/utility.rs	Property::PreferredWidth => image.preferred_size(0,	Property::PreferredWidth => image.preferred_size(1,
+rsf-ugui	crates/rsf-ugui/src/utility.rs	Property::PreferredHeight => image.preferred_size(1,	Property::PreferredHeight => image.preferred_size(0,
+rsf-ugui	crates/rsf-ugui/src/utility.rs	Property::FlexibleWidth | Property::FlexibleHeight => -1.0,	Property::FlexibleWidth | Property::FlexibleHeight => 0.0,
+rsf-ugui	crates/rsf-ugui/src/tree.rs	\n            || matches!(self, Kind::Graphic(g) if g.image().is_some())

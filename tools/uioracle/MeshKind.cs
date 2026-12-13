@@ -46,7 +46,7 @@ internal sealed class MeshKind : IKind
 
     static Vector4 Vec4(JsonElement e) => new(Floats.Decode(e[0]), Floats.Decode(e[1]), Floats.Decode(e[2]), Floats.Decode(e[3]));
 
-    static void Assets(Scene scene, JsonElement pre)
+    internal static void Assets(Scene scene, JsonElement pre)
     {
         var textures = new List<UnityEngine.Object>();
         foreach (var t in pre.GetProperty("textures").EnumerateArray())
@@ -88,7 +88,7 @@ internal sealed class MeshKind : IKind
         return pass;
     }
 
-    static string? State(Component c)
+    internal static string? State(Component c)
     {
         switch (c)
         {
@@ -105,7 +105,7 @@ internal sealed class MeshKind : IKind
     static List<T> Stream<T>(VertexHelper vh, string field) => (List<T>?)typeof(VertexHelper).GetField(field, Any)!.GetValue(vh) ?? [];
 
     /// `<vertices>;<indices>;P…;C…;0…` then, only when some vertex differs from AddVert's default, `;1…`, `;2…`, `;3…`, `;N…`, `;T…`.
-    static string Mesh(VertexHelper vh)
+    internal static string Mesh(VertexHelper vh)
     {
         var positions = Stream<Vector3>(vh, "m_Positions");
         if (positions.Count > MaxVertices) throw new InvalidOperationException($"a mesh of {positions.Count} vertices is past what a vector holds");

@@ -43,7 +43,10 @@ impl Ui {
             Kind::ScrollRect(_) => self.scroll_on_enable(c),
             Kind::Selectable(_) => self.selectable_on_enable(c),
             Kind::RustControl(_) => self.rust_control_apply_styles(c),
-            Kind::Canvas | Kind::CanvasGroup(_) | Kind::Graphic(_) | Kind::Text(_) | Kind::UiGradient(_) | Kind::RustStyler(_) => {}
+            Kind::Graphic(_) => self.graphic_on_enable(c),
+            Kind::MeshEffect(_) => self.mesh_effect_set_graphic_dirty(c),
+            Kind::RectMask2D(_) => self.rect_mask_set_active(c, true),
+            Kind::Canvas(_) | Kind::CanvasGroup(_) | Kind::Text(_) | Kind::UiGradient(_) | Kind::RustStyler(_) => {}
         }
     }
 
@@ -58,6 +61,9 @@ impl Ui {
             Kind::ScrollRect(_) => self.scroll_on_disable(c),
             Kind::Selectable(_) | Kind::Slider(_) | Kind::Scrollbar(_) => self.selectable_on_disable(c),
             Kind::RustControl(RustControl { control: Control::Button(_), .. }) => self.rust_button_on_disable(c),
+            Kind::Graphic(_) => self.graphic_on_disable(c),
+            Kind::MeshEffect(_) => self.mesh_effect_set_graphic_dirty(c),
+            Kind::RectMask2D(_) => self.rect_mask_set_active(c, false),
             _ => {}
         }
     }
@@ -83,6 +89,7 @@ impl Ui {
             Kind::Slider(_) => self.slider_on_rect_transform_dimensions_change(c),
             Kind::Scrollbar(_) => self.scrollbar_on_rect_transform_dimensions_change(c),
             Kind::ScrollRect(_) => self.scroll_set_dirty(c),
+            Kind::Graphic(_) => self.graphic_on_rect_transform_dimensions_change(c),
             _ => {}
         }
     }
@@ -103,11 +110,15 @@ impl Ui {
     /// port: LayoutElement.OnTransformParentChanged
     /// port: LayoutGroup.OnTransformChildrenChanged
     /// port: RustLayout.OnTransformChildrenChanged
+    /// port: Graphic.OnBeforeTransformParentChanged
     pub(crate) fn on_hierarchy_message(&mut self, c: CompId, message: HierarchyMessage) {
         use HierarchyMessage::*;
         match (message, &self.comp(c).kind) {
             (BeforeTransformParentChanged | TransformParentChanged, Kind::LayoutElement(_)) => self.element_set_dirty(c),
             (TransformParentChanged, Kind::RustLayout(_)) => self.rust_layout_awake(c),
+            (BeforeTransformParentChanged, Kind::Graphic(_)) => self.mark_layout_for_rebuild(c.node),
+            (TransformParentChanged, Kind::Graphic(_)) => self.graphic_on_transform_parent_changed(c),
+            (TransformParentChanged, Kind::RectMask2D(_)) => self.rect_mask_on_transform_parent_changed(c),
             (TransformParentChanged, Kind::AspectRatioFitter(_)) => self.aspect_note_parent_and_update_rect(c),
             (TransformParentChanged, kind) if kind.is_selectable() => self.selectable_on_canvas_group_changed(c),
             (TransformChildrenChanged, Kind::Group(_)) => self.group_set_dirty(c),

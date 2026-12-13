@@ -53,7 +53,7 @@ public static unsafe partial class Icalls
         return World.HandleOf(model);
     }
 
-    public static IntPtr UnityEngine_Canvas__GetDefaultCanvasMaterial_Injected() => IntPtr.Zero;
+    public static IntPtr UnityEngine_Canvas__GetDefaultCanvasMaterial_Injected() => World.HandleOf(Renderers.DefaultMaterial);
 
     public static bool UnityEngine_Canvas__get_pixelPerfect_Injected(IntPtr self) => false;
 

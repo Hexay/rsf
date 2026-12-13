@@ -7,11 +7,12 @@ use crate::tree::{CompId, Kind, NodeId, Ui};
 pub struct CanvasGroup {
     pub interactable: bool,
     pub ignore_parent_groups: bool,
+    pub alpha: f32,
 }
 
 impl Default for CanvasGroup {
     fn default() -> Self {
-        Self { interactable: true, ignore_parent_groups: false }
+        Self { interactable: true, ignore_parent_groups: false, alpha: 1.0 }
     }
 }
 
@@ -20,6 +21,14 @@ impl Ui {
         match &mut self.comp_mut(c).kind {
             Kind::CanvasGroup(g) => g,
             _ => panic!("not a CanvasGroup"),
+        }
+    }
+
+    /// `CanvasGroup.alpha = value`
+    pub fn canvas_group_set_alpha(&mut self, c: CompId, value: f32) {
+        if self.canvas_group_mut(c).alpha != value {
+            self.canvas_group_mut(c).alpha = value;
+            self.canvas_group_changed(c.node);
         }
     }
 

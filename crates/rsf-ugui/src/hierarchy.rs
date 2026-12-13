@@ -3,9 +3,22 @@
 //! model); the handlers they reach are ports (`messages`).
 
 use crate::messages::HierarchyMessage as Message;
-use crate::tree::{CompId, NodeId, Ui};
+use crate::tree::{CompId, NodeId, Ui, Vec2};
 
 impl Ui {
+    /// port: RectTransform.GetParentSize
+    pub(crate) fn parent_size(&self, id: NodeId) -> Vec2 {
+        self.nodes[id].parent.map_or([0.0; 2], |p| self.nodes[p].rt.rect.size())
+    }
+
+    /// port: RectTransform.SetSizeWithCurrentAnchors
+    pub fn set_size_with_current_anchors(&mut self, id: NodeId, axis: usize, size: f32) {
+        let mut vector = self.nodes[id].rt.size_delta;
+        let rt = &self.nodes[id].rt;
+        vector[axis] = size - self.parent_size(id)[axis] * (rt.anchor_max[axis] - rt.anchor_min[axis]);
+        self.set_size_delta(id, vector);
+    }
+
     /// `Transform.SetSiblingIndex`: clamped; a move that changes nothing sends nothing.
     pub fn set_sibling_index(&mut self, id: NodeId, index: i32) {
         let Some(parent) = self.nodes[id].parent else { return };

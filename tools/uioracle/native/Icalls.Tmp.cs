@@ -121,9 +121,9 @@ public static unsafe partial class Icalls
 
     public static bool UnityEngine_Canvas__get_overrideSorting_Injected(IntPtr self) => false;
 
-    public static void UnityEngine_CanvasRenderer__SetMesh_Injected(IntPtr self, IntPtr mesh) { }
+    public static void UnityEngine_CanvasRenderer__SetMesh_Injected(IntPtr self, IntPtr mesh) => SetMesh(self);
 
-    public static void UnityEngine_CanvasRenderer__Clear_Injected(IntPtr self) { }
+    public static void UnityEngine_CanvasRenderer__Clear_Injected(IntPtr self) => ClearRenderer(self);
 
     public static void UnityEngine_CanvasRenderer__SetColor_Injected(IntPtr self, ref Color color) => World.Get<NCanvasRenderer>(self).Color = color;
 
@@ -131,13 +131,13 @@ public static unsafe partial class Icalls
 
     public static void UnityEngine_CanvasRenderer__set_materialCount_Injected(IntPtr self, int value) { }
 
-    public static void UnityEngine_CanvasRenderer__SetMaterial_Injected(IntPtr self, IntPtr material, int index) { }
+    public static void UnityEngine_CanvasRenderer__SetMaterial_Injected(IntPtr self, IntPtr material, int index) => SetMaterial(self, material);
 
-    public static void UnityEngine_CanvasRenderer__SetTexture_Injected(IntPtr self, IntPtr texture) { }
+    public static void UnityEngine_CanvasRenderer__SetTexture_Injected(IntPtr self, IntPtr texture) => Render(self).Texture = Renderers.Object(texture);
 
-    public static void UnityEngine_CanvasRenderer__set_cull_Injected(IntPtr self, bool value) { }
+    public static void UnityEngine_CanvasRenderer__set_cull_Injected(IntPtr self, bool value) => Render(self).Cull = value;
 
-    public static bool UnityEngine_CanvasRenderer__get_cull_Injected(IntPtr self) => false;
+    public static bool UnityEngine_CanvasRenderer__get_cull_Injected(IntPtr self) => Render(self).Cull;
 
     public static void UnityEngine_CanvasRenderer__set_cullTransparentMesh_Injected(IntPtr self, bool value) { }
 

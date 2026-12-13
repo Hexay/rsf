@@ -6,6 +6,8 @@ use crate::vertex_helper::Vec4;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Texture {
+    /// Which asset this is: Unity compares objects, not metrics.
+    pub id: u32,
     pub width: i32,
     pub height: i32,
     /// `Texture.texelSize`
@@ -16,11 +18,12 @@ pub struct Texture {
 
 impl Texture {
     /// `Graphic.s_WhiteTexture` as the oracle's stand-in makes it (UI-PORT.md § Native model).
-    pub const WHITE: Texture = Texture { width: 4, height: 4, texel_size: [0.25; 2], wrap_repeat: false };
+    pub const WHITE: Texture = Texture { id: u32::MAX, width: 4, height: 4, texel_size: [0.25; 2], wrap_repeat: false };
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Sprite {
+    pub id: u32,
     pub rect: Rect,
     /// left, bottom, right, top
     pub border: Vec4,

@@ -43,6 +43,30 @@ fn first_difference(want: &Value, got: &[Vec<String>], nodes: usize) -> Option<S
     None
 }
 
+/// The first record that differs, down to the stream (`;`-separated) and the character in it.
+fn stream_difference(want: &Value, got: &[Vec<String>]) -> Option<String> {
+    for (p, (want_pass, got_pass)) in want.as_array().unwrap().iter().zip(got).enumerate() {
+        let want_pass = want_pass.as_array().unwrap();
+        if want_pass.len() != got_pass.len() {
+            return Some(format!("pass {p}: vanilla has {} records, ours {}", want_pass.len(), got_pass.len()));
+        }
+        for (n, (w, g)) in want_pass.iter().zip(got_pass).enumerate() {
+            let w = w.as_str().unwrap();
+            if w == g {
+                continue;
+            }
+            let (ws, gs): (Vec<&str>, Vec<&str>) = (w.split(';').collect(), g.split(';').collect());
+            let Some(part) = (0..ws.len().min(gs.len())).find(|&i| ws[i] != gs[i]) else {
+                return Some(format!("pass {p} record {n}: vanilla has {} streams, ours {}", ws.len(), gs.len()));
+            };
+            let at = ws[part].bytes().zip(gs[part].bytes()).position(|(a, b)| a != b).unwrap_or(0);
+            let cut = |s: &str| s[at.saturating_sub(at % 8).min(s.len())..].chars().take(40).collect::<String>();
+            return Some(format!("pass {p} record {n} stream {part} at {at} (of {} / {}): vanilla {} ours {}", ws[part].len(), gs[part].len(), cut(ws[part]), cut(gs[part])));
+        }
+    }
+    None
+}
+
 fn scenarios(var: &str, name: &str) -> Vec<Value> {
     let file = std::env::var_os(var).map_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data/vectors/ui").join(name), PathBuf::from);
     let text = std::fs::read_to_string(&file).unwrap_or_else(|e| panic!("{}: {e}", file.display()));
@@ -105,7 +129,7 @@ fn mesh_vectors() {
         records += got.iter().map(Vec::len).sum::<usize>();
         if logged {
             fails.push(format!("{src}: logged where the DLL did not"));
-        } else if let Some(difference) = common::mesh::difference(&scenario["post"], &got) {
+        } else if let Some(difference) = stream_difference(&scenario["post"], &got) {
             fails.push(format!("{src}: {difference}"));
         }
     }
@@ -119,11 +143,28 @@ fn clip_vectors() {
     for scenario in &all {
         let got = common::clip::replay(scenario);
         records += got.iter().map(Vec::len).sum::<usize>();
-        if let Some(difference) = common::mesh::difference(&scenario["post"], &got) {
+        if let Some(difference) = stream_difference(&scenario["post"], &got) {
             fails.push(format!("{}: {difference}", scenario["src"].as_str().unwrap()));
         }
     }
     report("ugui clip", all.len(), records, &fails);
+}
+
+#[test]
+fn graphic_vectors() {
+    let all = scenarios("RSF_UI_GRAPHIC_VECTORS", "ugui/Graphic.Rebuild.jsonl");
+    let (mut records, mut fails) = (0, Vec::new());
+    for scenario in &all {
+        let src = scenario["src"].as_str().unwrap();
+        let (got, ui) = common::graphic::replay(scenario);
+        records += got.iter().map(Vec::len).sum::<usize>();
+        if ui.logged_exceptions != 0 {
+            fails.push(format!("{src}: logged where the DLL did not"));
+        } else if let Some(difference) = stream_difference(&scenario["post"], &got) {
+            fails.push(format!("{src}: {difference}"));
+        }
+    }
+    report("ugui graphic", all.len(), records, &fails);
 }
 
 fn layout(what: &str, var: &str, name: &str) {

@@ -3,7 +3,7 @@ rsf-ugui	crates/rsf-ugui/src/vertex_helper.rs	a + (b - a) * mathf::clamp01(t)	a 
 rsf-ugui	crates/rsf-ugui/src/vertex_helper.rs	* 255.0	* 256.0
 rsf-ugui	crates/rsf-ugui/src/vertex_helper.rs	normal: DEFAULT_NORMAL,
 rsf-ugui	crates/rsf-ugui/src/image.rs	self.override_sprite.as_ref().or(self.sprite.as_ref())	self.sprite.as_ref().or(self.override_sprite.as_ref())
-rsf-ugui	crates/rsf-ugui/src/image.rs	            self.cached_reference_pixels_per_unit = reference;
+rsf-ugui	crates/rsf-ugui/src/image.rs	            self.cached_reference_pixels_per_unit.set(reference);
 rsf-ugui	crates/rsf-ugui/src/image.rs	if 0.01 > value { 0.01 } else { value }	value
 rsf-ugui	crates/rsf-ugui/src/image.rs	            self.fill_origin = 0;
 rsf-ugui	crates/rsf-ugui/src/image.rs	self.fill_amount = mathf::clamp01(value);	self.fill_amount = value;

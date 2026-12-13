@@ -1,13 +1,15 @@
 //! RectMask2D clipping: which mask clips a graphic, the clip rect a chain of masks leaves, and what each
 //! graphic's renderer is told (clip rect, softness, cull). State lives in a side table keyed by node, one
-//! mask and one graphic a node at most; every object is taken as active and every Canvas as enabled.
-//! Geometry and the native model it reads: `clip_rects.rs`.
+//! mask and one graphic a node at most. `enabled` is the component's `IsActive()`: clip_tree.rs keeps it
+//! in step with the tree. Geometry and the native model it reads:
+//! `clip_rects.rs`; the pass itself: clip_perform.rs.
 
+use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
 
 use rsf_unity::mathf;
 
-use crate::clip_rects::{canvas_rect, find_cull_and_clip_world_rect, graphic_root_canvas_rect, mask_root_canvas_rect, overlaps, parents};
+use crate::clip_rects::{graphic_root_canvas_rect, overlaps, parents};
 use crate::tree::{NodeId, Rect, Ui, Vec2};
 use crate::vertex_helper::Vec4;
 
@@ -18,15 +20,24 @@ pub struct RectMask2D {
     pub softness: [i32; 2],
     pub clippers: Vec<NodeId>,
     pub last_clip_rect_canvas_space: Rect,
-    should_recalculate_clip_rects: bool,
-    force_clip: bool,
-    was_visible_last_frame: bool,
-    maskable_targets: BTreeSet<NodeId>,
+    pub(crate) should_recalculate_clip_rects: bool,
+    pub(crate) force_clip: bool,
+    pub(crate) was_visible_last_frame: bool,
+    pub(crate) maskable_targets: BTreeSet<NodeId>,
+    /// `m_Canvas`, by node. A Cell: the `Canvas` getter fills it.
+    pub(crate) canvas: Cell<Option<NodeId>>,
 }
 
 impl Default for RectMask2D {
     fn default() -> Self {
-        Self { enabled: true, padding: [0.0; 4], softness: [0; 2], clippers: Vec::new(), last_clip_rect_canvas_space: Rect::default(), should_recalculate_clip_rects: false, force_clip: false, was_visible_last_frame: true, maskable_targets: BTreeSet::new() }
+        Self { enabled: true, padding: [0.0; 4], softness: [0; 2], clippers: Vec::new(), last_clip_rect_canvas_space: Rect::default(), should_recalculate_clip_rects: false, force_clip: false, was_visible_last_frame: true, maskable_targets: BTreeSet::new(), canvas: Cell::new(None) }
+    }
+}
+
+impl RectMask2D {
+    /// A mask as serialized: `m_Padding`, `m_Softness`.
+    pub fn new(padding: Vec4, softness: [i32; 2]) -> Self {
+        Self { padding, softness, ..Self::default() }
     }
 }
 
@@ -40,7 +51,7 @@ pub struct Clippable {
     pub clip_rect: Option<Rect>,
     pub clip_softness: Vec2,
     pub cull: bool,
-    /// Calls that set `clip_rect`, and `Cull` calls that came out culled: what an oracle whose renderer keeps no cull can see.
+    /// Calls that set `clip_rect`, and the times `cull` changed (`onCullStateChanged`).
     pub clip_calls: u32,
     pub culls: u32,
 }
@@ -71,6 +82,8 @@ pub struct Clipping {
     pub graphics: BTreeMap<NodeId, Clippable>,
     pub canvases: BTreeMap<NodeId, ClipCanvas>,
     pub groups: BTreeMap<NodeId, ClipGroup>,
+    /// Graphics whose cull changed since the tree last looked (`Graphic.OnCullingChanged`).
+    pub(crate) cull_changed: Vec<NodeId>,
 }
 
 /// port: MaskUtilities.IsDescendantOrSelf
@@ -79,9 +92,30 @@ fn is_descendant_or_self(ui: &Ui, father: NodeId, child: NodeId) -> bool {
 }
 
 impl Clipping {
-    /// port: RectMask2D.Canvas (the outermost Canvas above; it is also that Canvas's `rootCanvas`)
-    pub fn mask_canvas(&self, ui: &Ui, node: NodeId) -> Option<NodeId> {
+    /// port: RectMask2D.Canvas — the outermost Canvas on the active objects above, kept once found.
+    pub fn mask_canvas(&self, ui: &Ui, mask: NodeId) -> Option<NodeId> {
+        let cache = &self.masks[&mask].canvas;
+        if cache.get().is_none() {
+            cache.set(parents(ui, mask).filter(|&n| ui.active_in_hierarchy(n) && self.canvases.contains_key(&n)).last());
+        }
+        cache.get()
+    }
+
+    /// `Canvas.rootCanvas`: the outermost Canvas above, whatever its state.
+    pub fn root_canvas(&self, ui: &Ui, node: NodeId) -> Option<NodeId> {
         parents(ui, node).filter(|n| self.canvases.contains_key(n)).last()
+    }
+
+    /// `canvasRenderer.cull` of the node's graphic.
+    pub fn is_culled(&self, graphic: NodeId) -> bool {
+        self.graphics.get(&graphic).is_some_and(|g| g.cull)
+    }
+
+    /// port: RectMask2D.OnTransformParentChanged
+    pub(crate) fn mask_hierarchy_changed(&mut self, mask: NodeId) {
+        let m = self.masks.get_mut(&mask).unwrap();
+        m.canvas.set(None);
+        m.should_recalculate_clip_rects = true;
     }
 
     fn mask_active(&self, mask: NodeId) -> bool {
@@ -111,9 +145,9 @@ impl Clipping {
         above.into_iter().rev().filter(|&mask| self.mask_active(mask) && self.sorts_with(ui, clipper, mask)).collect()
     }
 
-    /// port: MaskUtilities.Notify2DMaskStateChanged
+    /// port: MaskUtilities.Notify2DMaskStateChanged — `GetComponentsInChildren` skips inactive objects.
     fn notify_2d_mask_state_changed(&mut self, ui: &Ui, mask: NodeId) {
-        let below: Vec<NodeId> = self.graphics.keys().copied().filter(|&g| g != mask && is_descendant_or_self(ui, mask, g)).collect();
+        let below: Vec<NodeId> = self.graphics.keys().copied().filter(|&g| g != mask && ui.active_in_hierarchy(g) && is_descendant_or_self(ui, mask, g)).collect();
         for graphic in below {
             self.update_clip_parent(ui, graphic);
         }
@@ -198,22 +232,27 @@ impl Clipping {
     }
 
     /// port: MaskableGraphic.SetClipRect
-    fn set_clip_rect(&mut self, graphic: NodeId, clip_rect: Rect, valid_rect: bool) {
+    pub(crate) fn set_clip_rect(&mut self, graphic: NodeId, clip_rect: Rect, valid_rect: bool) {
         let g = self.graphics.get_mut(&graphic).unwrap();
         g.clip_rect = valid_rect.then_some(clip_rect);
         g.clip_calls += 1;
     }
 
     /// port: MaskableGraphic.Cull
-    fn cull(&mut self, ui: &Ui, graphic: NodeId, clip_rect: Rect, valid_rect: bool) {
-        let cull = !valid_rect || !overlaps(clip_rect, graphic_root_canvas_rect(ui, graphic, self.mask_canvas(ui, graphic)), true);
-        self.graphics.get_mut(&graphic).unwrap().culls += u32::from(cull);
+    pub(crate) fn cull(&mut self, ui: &Ui, graphic: NodeId, clip_rect: Rect, valid_rect: bool) {
+        let root_canvas = ui.graphic_on(graphic).and_then(|c| ui.graphic_canvas(c)).and_then(|canvas| self.root_canvas(ui, canvas));
+        let cull = !valid_rect || !overlaps(clip_rect, graphic_root_canvas_rect(ui, graphic, root_canvas), true);
         self.update_cull(graphic, cull);
     }
 
     /// port: MaskableGraphic.UpdateCull
     fn update_cull(&mut self, graphic: NodeId, cull: bool) {
-        self.graphics.get_mut(&graphic).unwrap().cull = cull;
+        let g = self.graphics.get_mut(&graphic).unwrap();
+        if g.cull != cull {
+            g.cull = cull;
+            g.culls += 1;
+            self.cull_changed.push(graphic);
+        }
     }
 
     /// port: RectMask2D.UpdateClipSoftness
@@ -225,65 +264,6 @@ impl Clipping {
         let softness = m.softness.map(|v| v as f32);
         for target in m.maskable_targets.clone() {
             self.graphics.get_mut(&target).unwrap().clip_softness = softness;
-        }
-    }
-
-    /// port: RectMask2D.GetInheritedAlpha
-    fn inherited_alpha(&self, ui: &Ui, mask: NodeId) -> f32 {
-        let mut num = 1.0;
-        for group in parents(ui, mask).filter_map(|n| self.groups.get(&n)) {
-            if group.enabled {
-                num *= group.alpha;
-                if group.ignore_parent_groups {
-                    break;
-                }
-            }
-        }
-        num
-    }
-
-    /// port: RectMask2D.PerformClipping
-    pub fn perform_clipping(&mut self, ui: &Ui, mask: NodeId, has_moved: bool) {
-        let Some(canvas) = self.mask_canvas(ui, mask) else { return };
-        if self.inherited_alpha(ui, mask) <= 0.0 {
-            self.masks.get_mut(&mask).unwrap().was_visible_last_frame = false;
-            return;
-        }
-        let num = !self.masks[&mask].was_visible_last_frame;
-        self.masks.get_mut(&mask).unwrap().was_visible_last_frame = true;
-        if self.masks[&mask].should_recalculate_clip_rects {
-            let clippers = self.rect_masks_for_clip(ui, mask);
-            let m = self.masks.get_mut(&mask).unwrap();
-            m.clippers = clippers;
-            m.should_recalculate_clip_rects = false;
-        }
-        let parents: Vec<(Rect, Vec4)> = self.masks[&mask].clippers.iter().map(|&c| (canvas_rect(ui, c, self.mask_canvas(ui, c)), self.masks[&c].padding)).collect();
-        let (mut rect, mut valid_rect) = find_cull_and_clip_world_rect(&parents);
-        if self.canvases[&canvas].screen_space && !overlaps(rect, mask_root_canvas_rect(ui, mask, Some(canvas)), true) {
-            rect = Rect::default();
-            valid_rect = false;
-        }
-        let m = &self.masks[&mask];
-        let targets = m.maskable_targets.clone();
-        let (sets, culls_all) = if num || !(rect == m.last_clip_rect_canvas_space) { (true, true) } else { (m.force_clip, false) };
-        for target in targets {
-            if sets {
-                self.set_clip_rect(target, rect, valid_rect);
-            }
-            if culls_all || has_moved {
-                self.cull(ui, target, rect, valid_rect);
-            }
-        }
-        let m = self.masks.get_mut(&mask).unwrap();
-        m.last_clip_rect_canvas_space = rect;
-        m.force_clip = false;
-    }
-
-    /// port: ClipperRegistry.Cull
-    pub fn cull_all(&mut self, ui: &Ui, has_moved: bool) {
-        let enabled: Vec<NodeId> = self.masks.iter().filter(|(_, m)| m.enabled).map(|(&n, _)| n).collect();
-        for mask in enabled {
-            self.perform_clipping(ui, mask, has_moved);
         }
     }
 }

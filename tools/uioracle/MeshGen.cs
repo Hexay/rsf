@@ -9,11 +9,11 @@ namespace UiOracle;
 /// </summary>
 internal static class MeshGen
 {
-    static JsonNode F(float v) => Floats.Encode(v);
+    internal static JsonNode F(float v) => Floats.Encode(v);
 
-    static JsonArray V(params float[] v) => new([.. v.Select(F)]);
+    internal static JsonArray V(params float[] v) => new([.. v.Select(F)]);
 
-    static JsonObject Color(Rng r)
+    internal static JsonObject Color(Rng r)
     {
         float C() => r.Pick(0f, 1f, 1f, 1f, 0.5f, (float)r.Unit(), (float)r.Unit(), 200f / 255f, 1.5f, -0.25f);
         return new JsonObject { ["r"] = F(C()), ["g"] = F(C()), ["b"] = F(C()), ["a"] = F(C()) };
@@ -21,14 +21,14 @@ internal static class MeshGen
 
     static float Whole(Rng r, int lo, int hi) => r.Int(lo, hi);
 
-    static JsonObject Texture(Rng r)
+    internal static JsonObject Texture(Rng r)
     {
         var (w, h) = r.Pick((64, 64), (128, 64), (256, 256), (49, 31), (4, 4), (1024, 512));
         var texel = r.Chance(0.2) ? V(2f / w, 0.5f / h) : V(1f / w, 1f / h);
         return new JsonObject { ["size"] = new JsonArray(w, h), ["texel"] = texel, ["wrap"] = r.Pick(0, 1, 1) };
     }
 
-    static JsonObject Sprite(Rng r, JsonArray textures)
+    internal static JsonObject Sprite(Rng r, JsonArray textures)
     {
         float Side() => r.Int(0, 24) switch { 0 => 0f, 1 or 2 => (float)(r.Unit() * 100), 3 => 8f, _ => r.Pick(32f, 64f, 100f, 16f, 128f, Whole(r, 12, 200)) };
         float w = Side(), h = Side();
@@ -54,14 +54,14 @@ internal static class MeshGen
         };
     }
 
-    static JsonObject Canvas(Rng r)
+    internal static JsonObject Canvas(Rng r)
     {
         var canvas = new JsonObject { ["t"] = "Canvas" };
         if (r.Chance(0.4)) canvas["set"] = new JsonObject { ["referencePixelsPerUnit"] = F(r.Pick(100f, 1f, 50f, 200f, 10f, 1f + (float)(r.Unit() * 300))) };
         return canvas;
     }
 
-    static JsonArray Size(Rng r) => r.Int(0, 19) switch
+    internal static JsonArray Size(Rng r) => r.Int(0, 19) switch
     {
         0 => V(0f, 50f),
         1 => V(-10f, 40f),
@@ -70,13 +70,13 @@ internal static class MeshGen
         _ => V(Whole(r, 20, 220), Whole(r, 20, 220)),
     };
 
-    static JsonArray Pivot(Rng r) => r.Int(0, 9) switch { < 5 => V(0.5f, 0.5f), 5 => V(0f, 0f), 6 => V(1f, 1f), 7 => V(0f, 1f), _ => V((float)r.Unit(), (float)r.Unit()) };
+    internal static JsonArray Pivot(Rng r) => r.Int(0, 9) switch { < 5 => V(0.5f, 0.5f), 5 => V(0f, 0f), 6 => V(1f, 1f), 7 => V(0f, 1f), _ => V((float)r.Unit(), (float)r.Unit()) };
 
     static float Amount(Rng r) => r.Pick(0f, 1f, 0.5f, 0.25f, 0.75f, 0.125f, (float)r.Unit(), (float)r.Unit(), (float)r.Unit(), 0.0005f, 0.9995f, 0.001f, 0.25002f, 0.5001f);
 
     static int Origin(Rng r, int method) => method < 2 ? r.Int(0, 1) : r.Int(0, 3);
 
-    static JsonObject Image(Rng r, int sprites)
+    internal static JsonObject Image(Rng r, int sprites)
     {
         var f = new JsonObject();
         if (r.Chance(0.6)) f["m_Color"] = Color(r);
@@ -97,7 +97,7 @@ internal static class MeshGen
         return new JsonObject { ["t"] = "Image", ["f"] = f };
     }
 
-    static JsonObject UvRect(Rng r) => new()
+    internal static JsonObject UvRect(Rng r) => new()
     {
         // A zero of the other sign: `Rect ==` calls it equal, so the setter keeps the old one.
         ["m_XMin"] = F(r.Pick(0f, 0f, -0f, 0.25f, (float)r.Unit(), -1f)),
@@ -106,7 +106,7 @@ internal static class MeshGen
         ["m_Height"] = F(r.Pick(1f, 1f, 0.25f, 3f, (float)r.Unit())),
     };
 
-    static JsonObject RawImage(Rng r, int textures)
+    internal static JsonObject RawImage(Rng r, int textures)
     {
         var f = new JsonObject();
         if (r.Chance(0.5)) f["m_Color"] = Color(r);
@@ -116,14 +116,14 @@ internal static class MeshGen
         return new JsonObject { ["t"] = "RawImage", ["f"] = f };
     }
 
-    static JsonObject Distance(Rng r)
+    internal static JsonObject Distance(Rng r)
     {
         // 1.000001: within `Vector2 ==`'s tolerance of the default, so the setter does not store it.
         float D() => r.Pick(1f, 1f, -1f, -1f, 1.000001f, 3f, 0f, 600f, 700f, -700f, -600f, (float)(r.Unit() * 20 - 10));
         return new JsonObject { ["x"] = F(D()), ["y"] = F(D()) };
     }
 
-    static JsonObject Effect(Rng r)
+    internal static JsonObject Effect(Rng r)
     {
         string t = r.Pick("Shadow", "Shadow", "Outline", "Outline", "PositionAsUV1");
         var effect = new JsonObject { ["t"] = t };
@@ -219,7 +219,7 @@ internal static class MeshGen
         return new JsonObject { ["fn"] = "Graphic.DoMeshGeneration", ["src"] = src, ["pre"] = pre, ["steps"] = steps };
     }
 
-    static JsonArray ImageOp(Rng r, int node, int sprites)
+    internal static JsonArray ImageOp(Rng r, int node, int sprites)
     {
         var (member, arg) = r.Int(0, 15) switch
         {
@@ -238,7 +238,7 @@ internal static class MeshGen
         return new JsonArray(node, 0, member, arg);
     }
 
-    static JsonArray RawOp(Rng r, int node, int textures)
+    internal static JsonArray RawOp(Rng r, int node, int textures)
     {
         var (member, arg) = r.Int(0, 3) switch
         {

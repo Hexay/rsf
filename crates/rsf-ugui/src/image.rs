@@ -2,6 +2,8 @@
 //! image_tiled.rs, image_fill.rs. Setters store only.
 //! TODO: SetVerticesDirty / SetLayoutDirty from the setters, `sprite` / `overrideSprite` setters, the sprite-mesh path (`useSpriteMesh`).
 
+use std::cell::Cell;
+
 use rsf_unity::mathf;
 
 use crate::graphic::Color;
@@ -53,7 +55,8 @@ pub struct Image {
     pub fill_clockwise: bool,
     pub fill_origin: i32,
     pub pixels_per_unit_multiplier: f32,
-    cached_reference_pixels_per_unit: f32,
+    /// A Cell: the `pixelsPerUnit` getter writes it.
+    cached_reference_pixels_per_unit: Cell<f32>,
 }
 
 impl Default for Image {
@@ -69,7 +72,7 @@ impl Default for Image {
             fill_clockwise: true,
             fill_origin: 0,
             pixels_per_unit_multiplier: 1.0,
-            cached_reference_pixels_per_unit: 100.0,
+            cached_reference_pixels_per_unit: Cell::new(100.0),
         }
     }
 }
@@ -124,15 +127,15 @@ impl Image {
     }
 
     /// port: Image.get_pixelsPerUnit — it also notes the canvas' value for when there is none.
-    pub fn pixels_per_unit(&mut self, canvas_reference_pixels_per_unit: Option<f32>) -> f32 {
+    pub fn pixels_per_unit(&self, canvas_reference_pixels_per_unit: Option<f32>) -> f32 {
         let mut num = 100.0;
         if let Some(sprite) = self.active_sprite() {
             num = sprite.pixels_per_unit;
         }
         if let Some(reference) = canvas_reference_pixels_per_unit {
-            self.cached_reference_pixels_per_unit = reference;
+            self.cached_reference_pixels_per_unit.set(reference);
         }
-        num / self.cached_reference_pixels_per_unit
+        num / self.cached_reference_pixels_per_unit.get()
     }
 
     /// port: Image.get_multipliedPixelsPerUnit
@@ -142,7 +145,7 @@ impl Image {
 
     /// port: Image.get_preferredWidth
     /// port: Image.get_preferredHeight
-    pub fn preferred_size(&mut self, axis: usize, canvas_reference_pixels_per_unit: Option<f32>) -> f32 {
+    pub fn preferred_size(&self, axis: usize, canvas_reference_pixels_per_unit: Option<f32>) -> f32 {
         let Some(sprite) = self.active_sprite() else { return 0.0 };
         let size = if matches!(self.image_type, ImageType::Sliced | ImageType::Tiled) { sprite.min_size()[axis] } else { sprite.rect.size()[axis] };
         size / self.pixels_per_unit(canvas_reference_pixels_per_unit)

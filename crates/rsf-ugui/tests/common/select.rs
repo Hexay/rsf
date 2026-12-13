@@ -33,7 +33,7 @@ fn transition(v: &Value) -> Transition {
 
 pub fn kind(c: &Value, t: &str) -> Kind {
     match t {
-        "Canvas" => Kind::Canvas,
+        "Canvas" => Kind::Canvas(Canvas::default()),
         "Image" => Kind::Graphic(Graphic::default()),
         "CanvasGroup" => {
             let mut group = CanvasGroup::default();

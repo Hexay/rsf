@@ -3,6 +3,7 @@
 pub mod calls;
 pub mod clip;
 pub mod controls;
+pub mod graphic;
 pub mod mesh;
 pub mod scaler;
 pub mod scroll;
@@ -160,6 +161,10 @@ pub fn build(scenario: &Value) -> Ui {
 }
 
 pub fn build_into(ui: &mut Ui, scenario: &Value) {
+    build_with(ui, scenario, component);
+}
+
+pub fn build_with(ui: &mut Ui, scenario: &Value, component: impl Fn(&Value) -> Component) {
     let mut roots = Vec::new();
     for n in scenario["pre"]["nodes"].as_array().unwrap() {
         let mut rt = RectTransform::default();
@@ -174,7 +179,7 @@ pub fn build_into(ui: &mut Ui, scenario: &Value) {
                 other => panic!("rt.{other}"),
             }
         }
-        let components = n.get("c").and_then(Value::as_array).into_iter().flatten().map(component).collect();
+        let components = n.get("c").and_then(Value::as_array).into_iter().flatten().map(&component).collect();
         let parent = usize::try_from(n["p"].as_i64().unwrap()).ok();
         let id = ui.add(parent, rt, components);
         ui.nodes[id].active_self = n.get("active").is_none_or(flag);

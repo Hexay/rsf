@@ -81,6 +81,8 @@ internal static class Runner
         "RustControl.ApplyStyles" => new WritesKind(),
         "Graphic.DoMeshGeneration" => new MeshKind(),
         "RectMask2D.PerformClipping" => new ClipKind(),
+        "Graphic.Rebuild" => new GraphicKind(),
+                "Mask.GetModifiedMaterial" => new MaskKind(),
         _ => throw new ArgumentException("no scenario kind for fn " + fn),
     };
 }

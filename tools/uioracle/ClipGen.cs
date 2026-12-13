@@ -9,17 +9,17 @@ namespace UiOracle;
 /// </summary>
 internal static class ClipGen
 {
-    static JsonNode F(float v) => Floats.Encode(v);
+    internal static JsonNode F(float v) => Floats.Encode(v);
 
-    static JsonArray V(float x, float y) => new(F(x), F(y));
+    internal static JsonArray V(float x, float y) => new(F(x), F(y));
 
     static float Edge(Rng r) => r.Pick(0f, 0f, 0f, 10f, -10f, 50f, 400f, (float)(r.Unit() * 60 - 20));
 
-    static JsonObject Padding(Rng r) => new() { ["x"] = F(Edge(r)), ["y"] = F(Edge(r)), ["z"] = F(Edge(r)), ["w"] = F(Edge(r)) };
+    internal static JsonObject Padding(Rng r) => new() { ["x"] = F(Edge(r)), ["y"] = F(Edge(r)), ["z"] = F(Edge(r)), ["w"] = F(Edge(r)) };
 
-    static JsonObject Softness(Rng r) => new() { ["m_X"] = r.Pick(0, 0, 4, 20, -3), ["m_Y"] = r.Pick(0, 0, 4, 20, -3) };
+    internal static JsonObject Softness(Rng r) => new() { ["m_X"] = r.Pick(0, 0, 4, 20, -3), ["m_Y"] = r.Pick(0, 0, 4, 20, -3) };
 
-    static JsonArray Size(Rng r) => r.Int(0, 9) switch
+    internal static JsonArray Size(Rng r) => r.Int(0, 9) switch
     {
         < 4 => V(r.Int(1, 40) * 10f, r.Int(1, 40) * 10f),
         4 => V(0f, 100f),
@@ -29,18 +29,18 @@ internal static class ClipGen
     };
 
     /// Positions on a coarse grid as often as not: rects that only touch are the `Overlaps` edge.
-    static JsonArray Position(Rng r) => r.Int(0, 9) switch
+    internal static JsonArray Position(Rng r) => r.Int(0, 9) switch
     {
         < 3 => V(0f, 0f),
         < 6 => V(r.Int(-6, 6) * 100f, r.Int(-6, 6) * 100f),
         _ => V((float)(r.Unit() * 1200 - 600), (float)(r.Unit() * 1200 - 600)),
     };
 
-    static JsonArray Scale(Rng r) => r.Int(0, 9) switch { < 6 => V(1f, 1f), 6 => V(0.5f, 0.5f), 7 => V(2f, 1.5f), 8 => V(-1f, 1f), _ => V((float)(r.Unit() * 2 + 0.1), (float)(r.Unit() * 2 + 0.1)) };
+    internal static JsonArray Scale(Rng r) => r.Int(0, 9) switch { < 6 => V(1f, 1f), 6 => V(0.5f, 0.5f), 7 => V(2f, 1.5f), 8 => V(-1f, 1f), _ => V((float)(r.Unit() * 2 + 0.1), (float)(r.Unit() * 2 + 0.1)) };
 
-    static JsonObject Rt(Rng r) => new() { ["sizeDelta"] = Size(r), ["anchoredPosition"] = Position(r), ["pivot"] = r.Chance(0.7) ? V(0.5f, 0.5f) : V((float)r.Unit(), (float)r.Unit()), ["localScale"] = Scale(r) };
+    internal static JsonObject Rt(Rng r) => new() { ["sizeDelta"] = Size(r), ["anchoredPosition"] = Position(r), ["pivot"] = r.Chance(0.7) ? V(0.5f, 0.5f) : V((float)r.Unit(), (float)r.Unit()), ["localScale"] = Scale(r) };
 
-    static JsonObject Mask(Rng r)
+    internal static JsonObject Mask(Rng r)
     {
         var f = new JsonObject();
         if (r.Chance(0.5)) f["m_Padding"] = Padding(r);
@@ -50,7 +50,7 @@ internal static class ClipGen
         return mask;
     }
 
-    static JsonObject Group(Rng r)
+    internal static JsonObject Group(Rng r)
     {
         var set = new JsonObject { ["alpha"] = F(r.Pick(1f, 1f, 0.5f, 0f, 0f, -1f)) };
         if (r.Chance(0.25)) set["ignoreParentGroups"] = true;
@@ -148,7 +148,7 @@ internal static class ClipGen
         return new JsonObject { ["fn"] = "RectMask2D.PerformClipping", ["src"] = src, ["pre"] = new JsonObject { ["nodes"] = nodes }, ["steps"] = steps };
     }
 
-    static JsonObject Image(Rng r)
+    internal static JsonObject Image(Rng r)
     {
         var image = new JsonObject { ["t"] = "Image" };
         if (r.Chance(0.15)) image["f"] = new JsonObject { ["m_Maskable"] = false };

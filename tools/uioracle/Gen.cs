@@ -28,6 +28,8 @@ internal static class Gen
             "selval" => SelectGen.Values,
             "mesh" => MeshGen.Scenario,
             "clip" => ClipGen.Scenario,
+            "graphic" => GraphicGen.Scenario,
+            "mask" => MaskGen.Scenario,
             var k => throw new ArgumentException("no generator for kind " + k),
         };
         // The first four kinds predate the prefix: their tracked `src` values stay as they are.
