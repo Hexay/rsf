@@ -19,7 +19,7 @@ Tests: `python3 -I -m unittest discover -s tools/oracle`, `cargo test -p rsf-vec
 ## Inputs
 
 Seeds are recorded pre-states: `data/vectors`, `out/autoprobe/vec-er`, `vec-near` and `vec-all` when
-captured (`--seeds` replaces the list), at most `--max-seeds` per fn. A seed counts only when the oracle
+captured (`--seeds` replaces the list), at most `--max-seeds` per fn, none from `data/vectors/untrusted.tsv`. A seed counts only when the oracle
 replays it faithfully: its self-check (vanilla re-run on `pre` against the recorded `post`/`ret`) passes.
 Else the fn's row says why (`vanilla: self-check: <field>` or `vanilla: seed: <skip>`), which is oracle
 or capture work, not a port bug.

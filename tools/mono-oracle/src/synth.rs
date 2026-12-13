@@ -54,13 +54,18 @@ fn tag(root: &Path, dir: &Path) -> String {
     std::iter::once(base).chain(rel.iter().map(|c| c.to_string_lossy().into_owned())).collect::<Vec<_>>().join(":")
 }
 
-/// Seeds by fn, each with its `src` made unique across roots (`<tag>:<src>`), at most `max` per fn.
+/// Seeds by fn, each with its `src` made unique across roots (`<tag>:<src>`), at most `max` per fn. A fn with only
+/// [`evidence::untrusted`](rsf_vectors::evidence::untrusted) ones stays, empty, so its old outputs are replaced.
 fn seeds(o: &Opts) -> Result<BTreeMap<String, Vec<Vector>>, String> {
     let mut by: BTreeMap<String, Vec<Vector>> = BTreeMap::new();
     for root in &o.roots {
         for mut v in load_dir(root)? {
+            let of = by.entry(v.f.clone()).or_default();
+            if rsf_vectors::evidence::untrusted(&v) {
+                continue;
+            }
             v.src = format!("{}:{}", tag(root, &v.dir), v.src);
-            by.entry(v.f.clone()).or_default().push(v);
+            of.push(v);
         }
     }
     by.values_mut().for_each(|v| v.truncate(o.max_seeds));
