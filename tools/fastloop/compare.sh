@@ -3,6 +3,7 @@
 # usage: tools/fastloop/compare.sh landed <sha>           <sha>'s changes as an overlay on the previous artifact, against <sha>'s
 #        tools/fastloop/compare.sh fns <sha> all|<file>…  every fn of each file recompiled unchanged on <sha>'s artifact
 #        tools/fastloop/compare.sh normal <sha>           <sha>'s artifact against its normal build's status (vecstatus-after.sh)
+#        tools/fastloop/compare.sh after <sha>            all three, `fns` on 3 of its changed files (vecstatus-after.sh)
 # Results: out/fn-check/compare.tsv (time, sha, what, result). A difference also writes out/fn-check/DIFFERS.<sha>.<what>,
 # which every fn-check.sh run prints until the file is gone, and exits 1.
 set -uo pipefail
@@ -40,6 +41,11 @@ judge() {
 }
 
 case $mode in
+  after)
+    "$0" normal "$sha"; rc=$?
+    "$0" landed "$sha" || rc=1
+    mapfile -t files < <(grep '^crates/rsf-server/src/.*\.rs$' "$w/changed.txt" 2>/dev/null | sed 's,^crates/rsf-server/src/,,' | shuf -n 3)
+    [ ${#files[@]} = 0 ] || "$0" fns "$sha" "${files[@]}" || rc=1 ;;
   normal)
     n=$base/out/vecstatus/${sha:0:12}/server.json
     [ -f "$n" ] || { note normal "no status"; exit 0; }
