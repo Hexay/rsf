@@ -133,7 +133,7 @@ pub fn check(port: &dyn Port, v: &Vector, probed: &HashSet<String>) -> Outcome {
 /// [`check`], and on a pass the values it proved (`paired::count`; none otherwise).
 pub fn check_paired(port: &dyn Port, v: &Vector, probed: &HashSet<String>) -> (Outcome, Proof) {
     let none = Proof::default();
-    if let Some(why) = crate::killed::unpaired(v) {
+    if let Some(why) = crate::killed::unpaired(v).or_else(|| crate::lost::blocked(v)) {
         return (Outcome::Skip(why), none);
     }
     let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| port.run(v, probed)));

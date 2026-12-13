@@ -17,6 +17,7 @@ pub mod evidence;
 pub mod extract;
 pub mod format;
 pub mod killed;
+pub mod lost;
 pub mod oracle;
 pub mod paired;
 pub mod proto;

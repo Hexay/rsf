@@ -74,6 +74,7 @@ re-checked first: a live install that has updated since the snapshot is refused,
 | `rpcs` | — | methods with `[BaseEntity.RPC_Server]`: the client→server RPC surface |
 | `param-names` | — | every method with parameters: key, names in order (vector args are keyed by them; tools/port-params.py) |
 | `return-values` | — | every method returning a value: key, bool/enum/other, and `constant` (the whole body), `one` or `many` values its IL can return (tools/vector-outcomes.py) |
+| `lost-nulls` | — | `member`: each member whose type the old probe tap wrote as null, its C# type, the types that have it; `read`: each method reading one, `saved` when a Save and a Load do too (tools/vector-lost.py) |
 
 - Keys are `index.json` keys. A type matches by full name (nested `/` or `.`) or any trailing part
   of it; parameter types by full name, short name or C# alias (`int`, `float`, …), and a name

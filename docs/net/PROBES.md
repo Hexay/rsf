@@ -302,6 +302,14 @@ offline in milliseconds (no vanilla, no replay, no gate).
   `RSF_VECTORS_DIR=<dir> cargo test -p rsf-invoke --test vectors -- --nocapture`. These calls have no
   world (`Observed::unobserved`): a vector that shows an effect they can't (`paired::unseen`) proves nothing.
 
+### Lost nulls
+
+The old tap wrote null for a value it had no form for, whatever it held (an `EntityRef`; a path on to its `.uid` was
+right). A vector line without `enc` comes from it. `rsf_vectors::lost` drops those nulls as a vector loads, by the
+member's C# type (`data/vectors/lost-members.tsv`), so they read as unrecorded everywhere. A vector whose fn, or a
+recorded direct callee, reads one by its IL (`lost-reads.tsv`) is refused unless the node's disk save carries it.
+Both tables: `task rsre -- xref <build> lost-nulls`, then `tools/vector-lost.py`; rerun per game build.
+
 ## Passive capture
 
 Vectors for unvectored, wired fns from any vanilla session (`tools/passive-probes.sh`, `max`,
