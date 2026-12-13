@@ -6,15 +6,15 @@
 
 mod analysis;
 pub(crate) mod bind;
-mod camera;
+pub(crate) mod camera;
 pub(crate) mod clouds;
 mod export;
 mod gbuffer;
-mod globals;
+pub(crate) mod globals;
 mod inputs;
 mod lighting;
 mod material;
-mod mesh;
+pub(crate) mod mesh;
 mod ocean;
 mod output;
 mod post;

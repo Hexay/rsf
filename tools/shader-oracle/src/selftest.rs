@@ -111,6 +111,7 @@ pub fn run(warp: bool, out: &Path) -> Res<bool> {
             targets: vec![true, true],
             width: w,
             height: h,
+            mesh: None,
         },
     )?
     .into_iter()

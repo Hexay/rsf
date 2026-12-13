@@ -1,0 +1,77 @@
+//! The install's static renderers that draw a translated shader: MeshRenderer -> its material
+//! slots on such a shader -> the MeshFilter's mesh, submesh = slot.
+
+use crate::assets::{self, Res};
+use crate::sweep;
+use crate::xlate_gbuffer::route::{self, Force};
+use rayon::prelude::*;
+use rsf_assets::serialized::{CLASS_MESHFILTER, CLASS_MESHRENDERER};
+use rsf_assets::typed::{GameObject, MeshFilter, MeshRenderer};
+use rsf_assets::{Resolver, SectionId};
+use std::collections::{BTreeMap, HashMap, HashSet};
+
+#[derive(Clone)]
+pub struct Case {
+    pub label: String,
+    pub material: (SectionId, i64),
+    pub mesh: (SectionId, i64),
+    pub submesh: usize,
+}
+
+type Wanted<'a> = HashMap<(SectionId, i64), (&'a str, &'a str)>;
+
+fn section_cases(res: &Resolver<'_>, id: SectionId, wanted: &Wanted<'_>) -> Vec<(String, Case)> {
+    let mut out = Vec::new();
+    let Ok(s) = res.section(id) else { return out };
+    for o in s.sf.objects.iter().filter(|o| o.class_id == CLASS_MESHRENDERER) {
+        let Ok(r) = s.typed::<MeshRenderer>(o) else { continue };
+        let slots = r.materials.iter().enumerate().filter_map(|(i, m)| {
+            let at = res.resolve(id, *m).ok()??;
+            Some((i, at, wanted.get(&(at.section, at.object.path_id))?))
+        });
+        for (submesh, material, (shader, name)) in slots {
+            let mesh = (|| {
+                let go = res.resolve(id, r.game_object).ok()??;
+                let go: GameObject = res.typed(go).ok()?;
+                let filter = go.components.iter().filter_map(|c| res.resolve(id, *c).ok()?).find(|c| c.object.class_id == CLASS_MESHFILTER)?;
+                res.resolve(filter.section, res.typed::<MeshFilter>(filter).ok()?.mesh).ok()?
+            })();
+            let Some(mesh) = mesh else { continue };
+            let case = Case {
+                label: format!("{name} slot {submesh} ({}:{})", res.name(id), o.path_id),
+                material: (material.section, material.object.path_id),
+                mesh: (mesh.section, mesh.object.path_id),
+                submesh,
+            };
+            out.push((shader.to_string(), case));
+        }
+    }
+    out
+}
+
+/// Per translated shader (or only `shader`): its renderers, one per (material, mesh, submesh),
+/// in a stable order.
+pub fn find<'a>(res: &'a Resolver<'a>, shader: Option<&str>) -> Res<BTreeMap<String, Vec<Case>>> {
+    let groups = sweep::grouped(res);
+    let mut wanted: Wanted<'_> = HashMap::new();
+    for (name, all) in &groups {
+        let Some((id, pid, _)) = all.first().filter(|_| shader.is_none_or(|s| s == name)) else { continue };
+        let first = assets::material(res, *id, *pid)?;
+        if !route::translated(&assets::material_shader(res, &first)?.meta, Force::Auto) {
+            continue;
+        }
+        wanted.extend(all.iter().map(|(id, pid, material)| ((*id, *pid), (name.as_str(), material.as_str()))));
+    }
+    let ids: Vec<SectionId> = res.ids().collect();
+    let found: Vec<(String, Case)> = ids.into_par_iter().flat_map_iter(|id| section_cases(res, id, &wanted)).collect();
+    let mut out: BTreeMap<String, Vec<Case>> = BTreeMap::new();
+    for (shader, case) in found {
+        out.entry(shader).or_default().push(case);
+    }
+    for list in out.values_mut() {
+        list.sort_by(|a, b| a.label.cmp(&b.label));
+        let mut seen = HashSet::new();
+        list.retain(|c| seen.insert((c.material, c.mesh, c.submesh)));
+    }
+    Ok(out)
+}

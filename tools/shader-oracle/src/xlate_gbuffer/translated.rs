@@ -1,6 +1,7 @@
-//! The translated side of `xlate-sweep`: the pass variant's `rsf_shader_xlate` modules drawing
-//! the scene quad on wgpu, once into float targets (compared raw) and once into vanilla's
-//! formats, packed by rsf-game's conversion pass and decoded as rsf-game decodes its G-buffer.
+//! The translated side of `xlate-sweep` and `xlate-mesh`: the pass variant's `rsf_shader_xlate`
+//! modules drawing a vertex buffer on wgpu, once into float targets (compared raw) and once into
+//! vanilla's formats, packed by rsf-game's conversion pass and decoded as rsf-game decodes its
+//! G-buffer.
 
 use super::pack::{self, Intermediate, Packer};
 use super::packed;
@@ -29,9 +30,22 @@ const POINT_REPEAT: SamplerSpec = SamplerSpec {
     wrap: [0; 3],
     compare: false,
 };
+const DEPTH: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
+
+pub type Element<'a> = &'a dyn Fn(&Semantic) -> Option<(u64, wgpu::VertexFormat)>;
+
+/// What is drawn: one vertex buffer, where the stage's inputs sit in it, and its triangles.
+pub struct MeshIn<'a> {
+    pub vertices: &'a [u8],
+    pub stride: u64,
+    pub element: Element<'a>,
+    pub indices: &'a [u32],
+    /// A mesh: culled so, and depth-tested (reversed Z). None: the scene quad, neither.
+    pub winding: Option<(Option<wgpu::Face>, wgpu::FrontFace)>,
+}
 
 /// Where `scene::Vertex` holds a semantic, as `d3d::draw::element` lays the reference out.
-fn element(s: &Semantic) -> Option<(u64, wgpu::VertexFormat)> {
+fn quad_element(s: &Semantic) -> Option<(u64, wgpu::VertexFormat)> {
     use wgpu::VertexFormat as F;
     let (offset, format) = match (s.name.as_str(), s.index) {
         ("POSITION", 0) => (Vertex::POS, F::Float32x3),
@@ -42,6 +56,37 @@ fn element(s: &Semantic) -> Option<(u64, wgpu::VertexFormat)> {
         _ => return None,
     };
     Some((u64::from(offset), format))
+}
+
+impl<'a> MeshIn<'a> {
+    pub fn quad(vertices: &'a [Vertex], indices: &'a [u32]) -> Self {
+        Self {
+            vertices: bytemuck::cast_slice(vertices),
+            stride: u64::from(Vertex::STRIDE),
+            element: &quad_element,
+            indices,
+            winding: None,
+        }
+    }
+
+    fn raster(&self) -> Raster<'_> {
+        let (cull, front_face) = self.winding.unwrap_or_default();
+        Raster {
+            vertex: Some(VertexFeed {
+                stride: self.stride,
+                element: self.element,
+            }),
+            depth: self.winding.map(|_| wgpu::DepthStencilState {
+                format: DEPTH,
+                depth_write_enabled: Some(true),
+                depth_compare: Some(wgpu::CompareFunction::GreaterEqual),
+                stencil: Default::default(),
+                bias: Default::default(),
+            }),
+            cull,
+            front_face,
+        }
+    }
 }
 
 fn target(g: &Gpu, format: wgpu::TextureFormat, (width, height): (u32, u32)) -> wgpu::Texture {
@@ -61,17 +106,19 @@ fn target(g: &Gpu, format: wgpu::TextureFormat, (width, height): (u32, u32)) -> 
     })
 }
 
-struct Mesh {
+struct Buffers {
     vertices: wgpu::Buffer,
     indices: wgpu::Buffer,
     count: u32,
+    /// Cleared before each draw of a depth-tested mesh.
+    depth: Option<wgpu::TextureView>,
 }
 
 fn draw(
     g: &Gpu,
     pipeline: &PassPipeline,
     inputs: &Inputs<'_>,
-    mesh: &Mesh,
+    mesh: &Buffers,
     attachments: &[Option<wgpu::RenderPassColorAttachment<'_>>],
 ) -> Res<wgpu::CommandEncoder> {
     let groups = pipeline.bind_groups(&g.gpu.device, inputs)?;
@@ -80,7 +127,14 @@ fn draw(
         let mut rp = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some("xlate-sweep"),
             color_attachments: attachments,
-            depth_stencil_attachment: None,
+            depth_stencil_attachment: mesh.depth.as_ref().map(|view| wgpu::RenderPassDepthStencilAttachment {
+                view,
+                depth_ops: Some(wgpu::Operations {
+                    load: wgpu::LoadOp::Clear(0.0),
+                    store: wgpu::StoreOp::Store,
+                }),
+                stencil_ops: None,
+            }),
             timestamp_writes: None,
             occlusion_query_set: None,
             multiview_mask: None,
@@ -120,7 +174,7 @@ pub fn run(
     pass: &Pass,
     globals: Globals<'_>,
     images: &[(String, Image)],
-    scene: (&[Vertex], &[u32]),
+    scene: &MeshIn<'_>,
     size: (u32, u32),
     raw_targets: usize,
 ) -> Res<Drawn> {
@@ -128,36 +182,35 @@ pub fn run(
     let scope = device.push_error_scope(wgpu::ErrorFilter::Validation);
     let views: Vec<(&str, wgpu::TextureView)> = images.iter().map(|(n, img)| (n.as_str(), texture_view(&g.gpu, img))).collect();
     let white = texture_view(&g.gpu, &Image::solid("white", [255; 4], false));
-    let texture = |name: &str| views.iter().find(|(n, _)| *n == name).map(|(_, v)| (v, POINT_REPEAT));
+    // see d3d::resources::sampler
+    let sampler = SamplerSpec {
+        filter: u8::from(scene.winding.is_some()),
+        ..POINT_REPEAT
+    };
+    let texture = |name: &str| views.iter().find(|(n, _)| *n == name).map(|(_, v)| (v, sampler));
     let inputs = Inputs {
         globals,
         texture: &texture,
         white: &white,
-        sampler: Some(POINT_REPEAT),
+        sampler: Some(sampler),
     };
-    let raster = || Raster {
-        vertex: Some(VertexFeed {
-            stride: u64::from(Vertex::STRIDE),
-            element: &element,
-        }),
-        ..Default::default()
-    };
-    let mesh = Mesh {
+    let mesh = Buffers {
         vertices: device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: None,
-            contents: bytemuck::cast_slice(scene.0),
+            contents: scene.vertices,
             usage: wgpu::BufferUsages::VERTEX,
         }),
         indices: device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: None,
-            contents: bytemuck::cast_slice(scene.1),
+            contents: bytemuck::cast_slice(scene.indices),
             usage: wgpu::BufferUsages::INDEX,
         }),
-        count: scene.1.len() as u32,
+        count: scene.indices.len() as u32,
+        depth: scene.winding.map(|_| target(g, DEPTH, size).create_view(&Default::default())),
     };
 
     let float = vec![wgpu::TextureFormat::Rgba32Float; raw_targets];
-    let raw_pipeline = PassPipeline::with_raster(device, pass.clone(), &float, &raster(), &g.caps, false, "xlate-sweep raw")?;
+    let raw_pipeline = PassPipeline::with_raster(device, pass.clone(), &float, &scene.raster(), &g.caps, false, "xlate-sweep raw")?;
     let raw_textures: Vec<wgpu::Texture> = float.iter().map(|f| target(g, *f, size)).collect();
     let raw_views: Vec<wgpu::TextureView> = raw_textures.iter().map(|t| t.create_view(&Default::default())).collect();
     let attachments: Vec<_> = raw_views
@@ -177,7 +230,7 @@ pub fn run(
     let enc = draw(g, &raw_pipeline, &inputs, &mesh, &attachments)?;
     g.gpu.queue.submit([enc.finish()]);
 
-    let vanilla = PassPipeline::with_raster(device, pass.clone(), &pack::TARGETS, &raster(), &g.caps, false, "xlate-sweep gbuffer")?;
+    let vanilla = PassPipeline::with_raster(device, pass.clone(), &pack::TARGETS, &scene.raster(), &g.caps, false, "xlate-sweep gbuffer")?;
     let intermediate = Intermediate::new(device, size);
     let packed_texture = target(g, pack::PACKED, size);
     let mut enc = draw(g, &vanilla, &inputs, &mesh, &intermediate.attachments())?;

@@ -6,8 +6,8 @@ version.workspace = true
 publish.workspace = true
 
 [dependencies]
-# rsf-game's Bevy-free material mapping is compiled in by path (src/material/mod.rs); its one
-# `bevy::math::Vec4` import resolves to this shim.
+# rsf-game's Bevy-free sources are compiled in by path (src/material/mod.rs, src/xlate_mesh/);
+# their `bevy::math` / `bevy::prelude` imports resolve to this shim.
 bevy = { package = "shader-oracle-bevy-shim", path = "bevy-shim" }
 bytemuck = "1.25"
 fidelity = { path = "../fidelity", default-features = false }
@@ -18,7 +18,8 @@ rayon = "1.12.0"
 rsf-assets = { path = "../../crates/rsf-assets" }
 rsf-map = { path = "../../crates/rsf-map" }
 rsf-physics = { path = "../../crates/rsf-physics" }
-rsf-shader-xlate = { path = "../../crates/rsf-shader-xlate", features = ["wgpu"] }
+rsf-unity = { path = "../../crates/rsf-unity" }
+rsf-shader-xlate ={ path = "../../crates/rsf-shader-xlate", features = ["wgpu"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 wgpu = { version = "30.0.1", default-features = false, features = ["std", "parking_lot", "dx12", "vulkan", "wgsl"] }

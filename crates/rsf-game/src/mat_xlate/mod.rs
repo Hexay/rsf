@@ -13,6 +13,7 @@ pub mod pack;
 mod render;
 pub mod route;
 pub mod source;
+mod streams;
 mod vertex;
 
 use crate::material::ext::flag::XLATE_DRAWN;

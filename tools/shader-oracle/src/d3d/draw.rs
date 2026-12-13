@@ -1,8 +1,10 @@
 //! One draw of an original VS/PS pair over the scene quad into float render targets: input
 //! layout from the VS input signature, constant buffers and textures at their slots, a point
-//! sampler clamped to mip 0 at every sampler slot, no culling, depth or blending.
+//! sampler clamped to mip 0 at every sampler slot, no culling, depth or blending; or of a mesh,
+//! with culling and a depth test.
 
 use super::device::Dx;
+use super::pipeline::Cull;
 use super::resources::{constant_buffer, readback, sampler, texture_view};
 use crate::assets::Res;
 use crate::scene::{Image, Target, Vertex};
@@ -28,6 +30,61 @@ pub struct Job<'a> {
     pub targets: Vec<bool>,
     pub width: u32,
     pub height: u32,
+    /// A mesh draw: depth test (reversed Z) with this cull mode and front-face winding
+    /// (counter-clockwise or not). None: the quad's draw, no culling or depth.
+    pub mesh: Option<(Cull, bool)>,
+}
+
+/// The mesh draw's rasteriser and depth states, and a cleared depth buffer.
+unsafe fn mesh_states(
+    d: &ID3D11Device,
+    c: &ID3D11DeviceContext,
+    job: &Job<'_>,
+    (cull, ccw): (Cull, bool),
+) -> Res<(ID3D11RasterizerState, ID3D11DepthStencilState, ID3D11DepthStencilView)> {
+    let (mut rs, mut ds, mut depth, mut dsv) = (None, None, None, None);
+    // SAFETY: plain create calls with descriptors that outlive them.
+    unsafe {
+        d.CreateRasterizerState(
+            &D3D11_RASTERIZER_DESC {
+                FillMode: D3D11_FILL_SOLID,
+                CullMode: match cull {
+                    Cull::Off => D3D11_CULL_NONE,
+                    Cull::Front => D3D11_CULL_FRONT,
+                    Cull::Back => D3D11_CULL_BACK,
+                },
+                FrontCounterClockwise: ccw.into(),
+                DepthClipEnable: true.into(),
+                ..Default::default()
+            },
+            Some(&mut rs),
+        )?;
+        d.CreateDepthStencilState(
+            &D3D11_DEPTH_STENCIL_DESC {
+                DepthEnable: true.into(),
+                DepthWriteMask: D3D11_DEPTH_WRITE_MASK_ALL,
+                DepthFunc: D3D11_COMPARISON_GREATER_EQUAL,
+                ..Default::default()
+            },
+            Some(&mut ds),
+        )?;
+        let desc = D3D11_TEXTURE2D_DESC {
+            Width: job.width,
+            Height: job.height,
+            MipLevels: 1,
+            ArraySize: 1,
+            Format: DXGI_FORMAT_D32_FLOAT,
+            SampleDesc: DXGI_SAMPLE_DESC { Count: 1, Quality: 0 },
+            Usage: D3D11_USAGE_DEFAULT,
+            BindFlags: D3D11_BIND_DEPTH_STENCIL.0 as u32,
+            ..Default::default()
+        };
+        d.CreateTexture2D(&desc, None, Some(&mut depth))?;
+        d.CreateDepthStencilView(&depth.ok_or("depth buffer")?, None, Some(&mut dsv))?;
+        let dsv = dsv.ok_or("depth view")?;
+        c.ClearDepthStencilView(&dsv, D3D11_CLEAR_DEPTH.0, 0.0, 0);
+        Ok((rs.ok_or("raster state")?, ds.ok_or("depth state")?, dsv))
+    }
 }
 
 /// `(semantic, index)` of the VS inputs that come from vertex buffers.
@@ -148,6 +205,10 @@ pub fn run(dx: &Dx, job: &Job<'_>) -> Res<Vec<Option<Target>>> {
             Some(&mut rs),
         )?;
 
+        let mesh = match job.mesh {
+            Some(m) => Some(mesh_states(d, c, job, m)?),
+            None => None,
+        };
         c.ClearState();
         c.IASetInputLayout(layout.as_ref());
         c.IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
@@ -167,12 +228,18 @@ pub fn run(dx: &Dx, job: &Job<'_>) -> Res<Vec<Option<Target>>> {
         for (slot, img) in &job.ps_textures {
             c.PSSetShaderResources(*slot, Some(&[Some(texture_view(d, img)?)]));
         }
-        let smp = sampler(d)?;
+        let smp = sampler(d, job.mesh.is_some())?;
         for slot in &job.samplers {
             c.PSSetSamplers(*slot, Some(&[Some(smp.clone())]));
             c.VSSetSamplers(*slot, Some(&[Some(smp.clone())]));
         }
-        c.RSSetState(rs.as_ref());
+        match &mesh {
+            Some((rs, ds, _)) => {
+                c.RSSetState(rs);
+                c.OMSetDepthStencilState(ds, 0);
+            }
+            None => c.RSSetState(rs.as_ref()),
+        }
         c.RSSetViewports(Some(&[D3D11_VIEWPORT {
             TopLeftX: 0.0,
             TopLeftY: 0.0,
@@ -182,7 +249,7 @@ pub fn run(dx: &Dx, job: &Job<'_>) -> Res<Vec<Option<Target>>> {
             MaxDepth: 1.0,
         }]));
         let capture = super::rdoc::begin(d);
-        c.OMSetRenderTargets(Some(&rtvs), None);
+        c.OMSetRenderTargets(Some(&rtvs), mesh.as_ref().map(|m| &m.2));
         c.DrawIndexed(job.indices.len() as u32, 0, 0);
         c.OMSetRenderTargets(None, None);
         if let Some(cap) = capture {

@@ -12,9 +12,10 @@ mod packed;
 #[allow(dead_code)]
 #[path = "../../../../crates/rsf-game/src/mat_xlate/route.rs"]
 pub mod route;
-mod translated;
+pub mod translated;
 
 use crate::assets::{self, FoundMaterial, Res};
+use crate::diff::TargetDiff;
 use crate::d3d::device::Dx;
 use crate::material::family::family_of;
 use crate::material::surface::Family;
@@ -30,8 +31,11 @@ use rsf_assets::shader::program::Stage;
 use rsf_assets::shader::variant;
 use rsf_shader_xlate::gpu::Route;
 use rsf_shader_xlate::{Translator, find};
+use std::cell::RefCell;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::path::Path;
+use translated::{Drawn, MeshIn};
 
 pub struct Args<'a> {
     pub sample: usize,
@@ -51,6 +55,8 @@ struct Ctx<'a> {
     translator: Translator,
     res: &'a Resolver<'a>,
     args: &'a Args<'a>,
+    /// Per shader: fields a sampled variant reads that nothing feeds (zero on both sides).
+    unfed: RefCell<BTreeMap<String, BTreeSet<String>>>,
 }
 
 fn srgb_encode(c: f32) -> f32 {
@@ -122,6 +128,8 @@ fn run_material(ctx: &Ctx<'_>, m: &FoundMaterial<'_>) -> Res<Outcome> {
     if want.len() < 4 {
         return Err(format!("the reference wrote {} float targets, not 4", want.len()).into());
     }
+    let unfed = r.reads.iter().filter(|x| x.2 == Source::Zero).filter_map(|x| x.1.split(' ').next());
+    ctx.unfed.borrow_mut().entry(sh.meta.name.clone()).or_default().extend(unfed.map(str::to_string));
     let xpass = ctx.translator.pass(&find::pass_blobs(&sh.full, pass, &enabled)?)?;
     let images: Vec<_> = [&xpass.vs_layout, &xpass.ps_layout]
         .into_iter()
@@ -134,41 +142,46 @@ fn run_material(ctx: &Ctx<'_>, m: &FoundMaterial<'_>) -> Res<Outcome> {
         let (source, value) = values::value(&m.material, &sh.meta, name, &size_of, &fixed);
         (source != Source::Zero).then_some(value)
     };
-    let got = translated::run((&ctx.gpu, &ctx.packer), &xpass, &globals, &images, (&verts, &idx), size, want.len())?;
+    let got = translated::run((&ctx.gpu, &ctx.packer), &xpass, &globals, &images, &MeshIn::quad(&verts, &idx), size, want.len())?;
+    Ok(Outcome {
+        layout: if gbuffer::is_foliage(want[2]) { "foliage" } else { "standard" },
+        material: m.material.name.to_string(),
+        shader: sh.meta.name.clone(),
+        exact: r.vs.exact && r.ps.exact,
+        terms: terms(&want, &got, &m.material.name),
+    })
+}
 
+/// Every G-buffer term of the reference's float targets, quantised to vanilla's formats, against
+/// the packed G-buffer decoded, then the float targets against the translated pass's own.
+pub fn terms(want: &[&Target], got: &Drawn, name: &str) -> Vec<(&'static str, TargetDiff)> {
     let quantised: Vec<Target> = want.iter().enumerate().map(|(i, t)| quantise(t, i)).collect();
     let mut terms = Vec::new();
     let stored: Vec<Target> = got.packed.iter().enumerate().map(|(i, t)| if i < 2 { srgb_bytes(t) } else { t.clone() }).collect();
-    for (name, reg) in run::TERMS {
+    for (term, reg) in run::TERMS {
         let (a, b) = (&quantised[reg], &stored[reg]);
-        let pair = if name.starts_with("normal") {
+        let pair = if term.starts_with("normal") {
             (gbuffer::reference_normals(a), gbuffer::reference_normals(b))
-        } else if name.starts_with("emission") {
+        } else if term.starts_with("emission") {
             (gbuffer::rgb(a), gbuffer::rgb(b))
         } else {
-            let alpha = name.contains(".a)");
+            let alpha = term.contains(".a)");
             let keep = [!alpha, !alpha, !alpha, alpha];
             (run::channels(a, keep), run::channels(b, keep))
         };
         let d = diff::compare(&pair.0, &pair.1);
         if d.p99_abs() > 4.0e-3 {
             let (x, y, a, b) = d.worst;
-            println!("  {}: {name} worst at ({x}, {y}): reference {a:?}, packed {b:?}", m.material.name);
+            println!("  {name}: {term} worst at ({x}, {y}): reference {a:?}, packed {b:?}");
         }
-        terms.push((name, d));
+        terms.push((term, d));
     }
     if got.routes != [Route::Wgsl; 2] {
-        println!("  {}: stages run as {:?}", m.material.name, got.routes);
+        println!("  {name}: stages run as {:?}", got.routes);
     }
     let raw: Vec<&Target> = got.raw.iter().collect();
-    terms.push(("raw RT0-3", diff::compare(&stacked(&want), &stacked(&raw))));
-    Ok(Outcome {
-        layout: if gbuffer::is_foliage(want[2]) { "foliage" } else { "standard" },
-        material: m.material.name.to_string(),
-        shader: sh.meta.name.clone(),
-        exact: r.vs.exact && r.ps.exact,
-        terms,
-    })
+    terms.push(("raw RT0-3", diff::compare(&stacked(want), &stacked(&raw))));
+    terms
 }
 
 /// One shader's sample: its `summary.md` and its `coverage.md` row.
@@ -213,6 +226,7 @@ pub fn cli<'a>(res: &'a Resolver<'a>, args: &'a Args<'a>, warp: bool) -> Res<boo
         translator: Translator::default(),
         res,
         args,
+        unfed: RefCell::default(),
     };
     let mut coverage = String::from(
         "# xlate-sweep coverage\n\n| shader | materials | sampled | ran | raw bit-exact | first failure |\n|---|---|---|---|---|---|\n",
@@ -232,6 +246,11 @@ pub fn cli<'a>(res: &'a Resolver<'a>, args: &'a Args<'a>, warp: bool) -> Res<boo
     }
     std::fs::create_dir_all(args.out)?;
     std::fs::write(args.out.join("coverage.md"), &coverage)?;
+    let mut unfed = String::from("# Fields read but fed zero\n\n| shader | fields |\n|---|---|\n");
+    for (shader, names) in ctx.unfed.borrow().iter().filter(|(_, n)| !n.is_empty()) {
+        let _ = writeln!(unfed, "| {shader} | {} |", names.iter().cloned().collect::<Vec<_>>().join(" "));
+    }
+    std::fs::write(args.out.join("unfed.md"), &unfed)?;
     println!("-> {}", args.out.join("coverage.md").display());
     Ok(true)
 }

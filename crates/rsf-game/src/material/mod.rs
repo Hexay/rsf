@@ -22,7 +22,7 @@ pub use standard::srgb_to_linear;
 
 use bevy::asset::{AssetHandleProvider, Handle};
 use bevy::image::Image;
-use rsf_assets::serialized::{CLASS_MATERIAL, CLASS_TEXTURE2D};
+use rsf_assets::serialized::{CLASS_CUBEMAP, CLASS_MATERIAL, CLASS_TEXTURE2D, CLASS_TEXTURE2DARRAY};
 use rsf_assets::shader::{self, Shader};
 use rsf_assets::typed::{Material, TexEnv};
 use rsf_assets::upload::Role;
@@ -153,9 +153,10 @@ impl Library {
         self.shaders.get(res, from, r)
     }
 
-    /// The image handle of a texture slot decoded under `role`, naming it on first use.
-    pub fn texture_handle(&mut self, res: &Resolver<'_>, from: SectionId, env: &TexEnv, role: Role) -> Option<Handle<Image>> {
-        let i = self.texture(res, from, env, role)?;
+    /// The image handle of a texture slot decoded as stored, naming it on first use; cubemaps
+    /// and 2D arrays too (`load::jobs::run_texture` decodes by class).
+    pub fn stored_texture_handle(&mut self, res: &Resolver<'_>, from: SectionId, env: &TexEnv) -> Option<Handle<Image>> {
+        let i = self.texture_of(res, from, env, Role::Color, &[CLASS_TEXTURE2D, CLASS_CUBEMAP, CLASS_TEXTURE2DARRAY])?;
         Some(self.textures[i].handle.clone())
     }
 
@@ -197,12 +198,20 @@ impl Library {
         env: &TexEnv,
         role: Role,
     ) -> Option<usize> {
+        self.texture_of(res, from, env, role, &[CLASS_TEXTURE2D])
+    }
+
+    /// [`Self::texture`] for a slot that takes any of `classes`.
+    fn texture_of(&mut self, res: &Resolver<'_>, from: SectionId, env: &TexEnv, role: Role, classes: &[i32]) -> Option<usize> {
         let at = res.resolve(from, env.texture).ok()??;
         let key = (at.section, at.object.path_id, role);
-        if let Some(&i) = self.by_texture.get(&key) {
-            return i;
+        let allowed = classes.contains(&at.object.class_id);
+        match self.by_texture.get(&key) {
+            Some(&Some(i)) => return allowed.then_some(i),
+            Some(None) if !allowed => return None,
+            _ => {}
         }
-        let i = if at.object.class_id == CLASS_TEXTURE2D {
+        let i = if allowed {
             self.textures.push(TextureRef {
                 section: at.section,
                 path_id: at.object.path_id,

@@ -4,7 +4,7 @@
 use crate::assets::Res;
 use crate::scene::Vertex;
 use fidelity::drawlist::AssetKey;
-use rsf_assets::Resolver;
+use rsf_assets::{Located, Resolver};
 use rsf_assets::typed::{self, Attribute};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -39,12 +39,12 @@ impl Meshes {
 fn load(res: &Resolver<'_>, key: &AssetKey) -> Res<MeshData> {
     let id = res.cab(&key.cab).ok_or("section not in the install")?;
     let object = res.object(id, key.path_id)?.ok_or("object not found")?;
-    let at = rsf_assets::Located {
-        section: id,
-        object,
-    };
+    load_at(res, Located { section: id, object })
+}
+
+pub fn load_at(res: &Resolver<'_>, at: Located<'_>) -> Res<MeshData> {
     let m: typed::Mesh = res.typed(at)?;
-    let bytes = m.vertex_bytes(res.bundle(id))?;
+    let bytes = m.vertex_bytes(res.bundle(at.section))?;
     let layout = m.layout()?;
     let v = layout.bind(&bytes)?;
     let pos = v

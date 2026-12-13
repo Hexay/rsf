@@ -7,8 +7,7 @@ use super::defaults::Defaults;
 use super::globals::{self, DrawConstants, Kind, ViewConstants};
 use super::pack;
 use super::source::Source;
-use super::vertex;
-use crate::material::surface::Cull;
+use super::{streams, vertex};
 use bevy::asset::AssetId;
 use bevy::ecs::entity::Entity;
 use bevy::math::Mat4;
@@ -128,6 +127,7 @@ fn textures(source: &Source, gpu: &Gpu<'_>) -> Result<Option<Vec<wgpu::TextureVi
 
 fn pipeline(source: &Source, gpu: &Gpu<'_>, layout: &MeshVertexBufferLayoutRef, flipped: bool) -> Result<PassPipeline, String> {
     let feed = vertex::feed(&source.pass.vs, layout)?;
+    let (cull, front_face) = streams::winding(source.cull, flipped);
     let raster = Raster {
         vertex: Some(feed.as_feed()),
         depth: Some(wgpu::DepthStencilState {
@@ -137,12 +137,8 @@ fn pipeline(source: &Source, gpu: &Gpu<'_>, layout: &MeshVertexBufferLayoutRef, 
             stencil: Default::default(),
             bias: Default::default(),
         }),
-        cull: match source.cull {
-            Cull::Off => None,
-            Cull::Front => Some(wgpu::Face::Front),
-            Cull::Back => Some(wgpu::Face::Back),
-        },
-        front_face: if flipped { wgpu::FrontFace::Cw } else { wgpu::FrontFace::Ccw },
+        cull,
+        front_face,
     };
     scoped(gpu.device, || {
         PassPipeline::with_raster(gpu.device, (*source.pass).clone(), &pack::TARGETS, &raster, &gpu.caps, false, &source.label)

@@ -5,7 +5,6 @@
 use super::jobs::{MaterialReady, MeshJob, TextureJob};
 use crate::assets::AssetDb;
 use crate::mat_xlate::source::{Source, Translations};
-use rsf_assets::upload::Role;
 use crate::material::{self, gpu::RustMaterial, gpu::rust_material};
 use crate::terrain::binding::TerrainBinding;
 use bevy::asset::{AssetHandleProvider, Handle};
@@ -169,7 +168,7 @@ impl LoadState {
             let at = res.resolve(from, r).ok()??;
             let m: typed::Material = res.typed(at).ok()?;
             let sh = materials.shader(res, at.section, m.shader)?;
-            let mut load = |env: &typed::TexEnv| materials.texture_handle(res, at.section, env, Role::Color);
+            let mut load = |env: &typed::TexEnv| materials.stored_texture_handle(res, at.section, env);
             self.xlate.source(res, at, &m, &sh, cull, &mut load)
         })();
         self.xlate_sources.insert(i, source.clone());

@@ -9,7 +9,7 @@ use crate::{mesh, texture};
 use bevy::asset::Handle;
 use bevy::image::Image;
 use bevy::mesh::{Indices, Mesh};
-use rsf_assets::serialized::CLASS_TEXTURE2D;
+use rsf_assets::serialized::{CLASS_CUBEMAP, CLASS_TEXTURE2D, CLASS_TEXTURE2DARRAY};
 use rsf_assets::typed::{self, Texture2D};
 use rsf_assets::upload::{self, max_skip};
 use rsf_assets::{Located, SectionId};
@@ -93,10 +93,12 @@ pub fn run_mesh(db: AssetDb, job: MeshJob) -> Loaded {
 pub fn run_texture(db: AssetDb, job: TextureJob) -> Loaded {
     let decode = || -> io::Result<ImageReady> {
         let at = located(db, job.tex.section, job.tex.path_id)?;
-        if at.object.class_id != CLASS_TEXTURE2D {
-            return Err(io::Error::other(format!("class {}", at.object.class_id)));
-        }
-        let t: Texture2D = db.res.typed(at).map_err(io::Error::other)?;
+        let t: Texture2D = match at.object.class_id {
+            CLASS_TEXTURE2D => db.res.typed(at).map_err(io::Error::other)?,
+            CLASS_CUBEMAP => db.res.typed::<typed::Cubemap>(at).map_err(io::Error::other)?.texture,
+            CLASS_TEXTURE2DARRAY => return array_image(db, at, &job),
+            other => return Err(io::Error::other(format!("class {other}"))),
+        };
         let (w, h, mips) = (t.width as u32, t.height as u32, t.mip_count.max(1) as u32);
         let skip = skip_for(w, h, mips, job.max_dim);
         let gpu = upload::texture2d_mips(&t, db.res.bundle(at.section), job.tex.role, skip)?;
@@ -114,6 +116,20 @@ pub fn run_texture(db: AssetDb, job: TextureJob) -> Loaded {
         Ok(r) => Loaded::Image(Box::new(r)),
         Err(e) => Loaded::Failed(format!("texture {}: {e}", job.tex.path_id)),
     }
+}
+
+/// A Texture2DArray whole (no level is left out: it is not streamed).
+fn array_image(db: AssetDb, at: Located<'static>, job: &TextureJob) -> io::Result<ImageReady> {
+    let a: typed::Texture2DArray = db.res.typed(at).map_err(io::Error::other)?;
+    let gpu = upload::texture2d_array(&a, db.res.bundle(at.section))?;
+    Ok(ImageReady {
+        bytes: gpu.data.len() as u64,
+        converted: gpu.converted.is_some(),
+        full: (gpu.width, gpu.height, gpu.mips),
+        image: texture::to_image(gpu),
+        tex: job.tex.clone(),
+        skip: 0,
+    })
 }
 
 /// Levels to leave out so the top level is at most `max_dim` on its longer side.

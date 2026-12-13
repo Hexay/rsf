@@ -178,10 +178,11 @@ pub fn texture_view(d: &ID3D11Device, img: &Image) -> Res<ID3D11ShaderResourceVi
     }
 }
 
-/// Point sampling, wrap, top mip only: texel values reach the maths unfiltered.
-pub fn sampler(d: &ID3D11Device) -> Res<ID3D11SamplerState> {
+/// Wrap, top mip only. Point: texel values reach the maths unfiltered. `bilinear` for meshes,
+/// where two rasterisers' UVs differ in the last bits and a point sample would flip texels.
+pub fn sampler(d: &ID3D11Device, bilinear: bool) -> Res<ID3D11SamplerState> {
     let desc = D3D11_SAMPLER_DESC {
-        Filter: D3D11_FILTER_MIN_MAG_MIP_POINT,
+        Filter: if bilinear { D3D11_FILTER_MIN_MAG_LINEAR_MIP_POINT } else { D3D11_FILTER_MIN_MAG_MIP_POINT },
         AddressU: D3D11_TEXTURE_ADDRESS_WRAP,
         AddressV: D3D11_TEXTURE_ADDRESS_WRAP,
         AddressW: D3D11_TEXTURE_ADDRESS_WRAP,

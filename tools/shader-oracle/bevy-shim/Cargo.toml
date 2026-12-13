@@ -1,9 +1,12 @@
 [package]
 name = "shader-oracle-bevy-shim"
-description = "The bevy::math::Vec4 that rsf-game's material mapping needs, so shader-oracle compiles it without Bevy"
+description = "The slice of bevy (glam maths, Transform) that the rsf-game sources shader-oracle compiles in need"
 edition.workspace = true
 version.workspace = true
 publish.workspace = true
+
+[dependencies]
+glam = "0.33.12"
 
 [lints]
 workspace = true

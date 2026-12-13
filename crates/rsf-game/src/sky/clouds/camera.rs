@@ -6,10 +6,7 @@ use crate::convert;
 use bevy::math::{Mat4, Quat, Vec3};
 use bevy::prelude::GlobalTransform;
 
-/// The main camera's clip planes in the 26140533 state capture (`Camera.nearClipPlane` /
-/// `farClipPlane`; far follows the client's draw distance setting).
-pub const VANILLA_NEAR: f32 = 0.05;
-pub const VANILLA_FAR: f32 = 1222.0;
+pub use crate::view::{VANILLA_FAR, VANILLA_NEAR};
 
 pub struct UnityCamera {
     pub pos: Vec3,

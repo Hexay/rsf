@@ -1,13 +1,14 @@
-//! The translated G-buffer pass on the render graph: after bevy's deferred prepass, every
-//! visible translated draw into vanilla's four targets over the view's depth, then the pack pass
+//! The translated G-buffer pass on the render graph: after bevy's deferred prepass, a view's
+//! visible translated draws into vanilla's four targets over the view's depth, then the pack pass
 //! into the view's G-buffer. docs/client/MATERIALS-XLATE.md § Drawing.
 
 use super::XlateDraw;
 use super::cache::{Cache, Gpu, Item, Verdict};
 use super::defaults::Defaults;
-use super::globals::ViewConstants;
+use super::globals::{Frame, ViewConstants};
 use super::pack::{Intermediate, Packer};
-use crate::rrp::{ProbeCamera, RrpCamera};
+use crate::rrp::{ProbeCamera, RrpCamera, RrpInputs};
+use bevy::camera::visibility::VisibleEntities;
 use bevy::core_pipeline::deferred::node::late_deferred_prepass;
 use bevy::core_pipeline::prepass::ViewPrepassTextures;
 use bevy::core_pipeline::schedule::{Core3d, Core3dSystems};
@@ -17,20 +18,24 @@ use bevy::render::mesh::{RenderMesh, RenderMeshBufferInfo};
 use bevy::render::render_asset::RenderAssets;
 use bevy::render::render_resource::StoreOp;
 use bevy::render::renderer::{RenderAdapterInfo, RenderContext, RenderDevice, RenderQueue, ViewQuery};
+use bevy::render::sync_world::MainEntity;
 use bevy::render::texture::GpuImage;
 use bevy::render::view::{ExtractedView, ViewDepthStencilTexture};
 use bevy::render::{Extract, ExtractSchedule, Render, RenderApp, RenderStartup, RenderSystems};
 use crossbeam_channel::Sender;
 use rsf_shader_xlate::gpu::{Caps, wgpu};
+use std::any::TypeId;
 use std::collections::HashMap;
 
 /// Frames between sweeps of unused view- and draw-scoped objects.
 const SWEEP_EVERY: u64 = 512;
 
-#[derive(Resource, Default)]
+#[derive(Resource)]
 struct Extracted {
     items: Vec<Item>,
-    seconds: f32,
+    /// Per camera (main-world entity): the items its own visibility pass kept.
+    visible: HashMap<Entity, Vec<usize>>,
+    frame: Frame,
 }
 
 #[derive(Resource)]
@@ -54,7 +59,11 @@ pub fn add_render_systems(app: &mut App, fxc: bool, verdicts: Sender<Verdict>) {
     render_app
         .insert_resource(Dx12Fxc(fxc))
         .insert_resource(Verdicts(verdicts))
-        .init_resource::<Extracted>()
+        .insert_resource(Extracted {
+            items: Vec::new(),
+            visible: HashMap::new(),
+            frame: Frame::DARK,
+        })
         .init_resource::<Cache>()
         .add_systems(RenderStartup, init_shared)
         .add_systems(ExtractSchedule, extract)
@@ -75,24 +84,56 @@ fn init_shared(mut commands: Commands, device: Res<RenderDevice>, queue: Res<Ren
     });
 }
 
-type Draws = (Entity, &'static GlobalTransform, &'static Mesh3d, &'static XlateDraw, &'static ViewVisibility);
+fn frame(seconds: f32, inputs: Option<&RrpInputs>) -> Frame {
+    let Some(p) = inputs.map(|i| &i.params) else {
+        return Frame { seconds, ..Frame::DARK };
+    };
+    Frame {
+        seconds,
+        sh: p.sh,
+        light_dir: Vec3::new(p.sun_dir.x, p.sun_dir.y, -p.sun_dir.z),
+    }
+}
 
+type Draws = (&'static GlobalTransform, &'static Mesh3d, &'static XlateDraw);
+
+/// Each camera's translated draws, from the list Bevy's visibility pass made for it (frustum and
+/// render layers): a draw only the sun's cascades or another camera see is not drawn here.
 fn extract(
     mut out: ResMut<Extracted>,
     mut cache: ResMut<Cache>,
     draws: Extract<Query<Draws>>,
+    cameras: Extract<Query<(Entity, &VisibleEntities), With<Camera3d>>>,
     time: Extract<Res<Time>>,
+    inputs: Extract<Option<Res<RrpInputs>>>,
 ) {
     cache.frame += 1;
-    out.seconds = time.elapsed_secs();
+    let out = &mut *out;
+    out.frame = frame(time.elapsed_secs(), inputs.as_deref());
     out.items.clear();
-    let visible = draws.iter().filter(|d| d.4.get());
-    out.items.extend(visible.map(|(entity, transform, mesh, draw, _)| Item {
-        entity,
-        world: transform.to_matrix(),
-        mesh: mesh.id(),
-        source: draw.0.clone(),
-    }));
+    out.visible.clear();
+    let mut index: HashMap<Entity, usize> = HashMap::new();
+    for (camera, seen) in &cameras {
+        let mut list = Vec::new();
+        for &entity in seen.get(TypeId::of::<Mesh3d>()) {
+            let Ok((transform, mesh, draw)) = draws.get(entity) else {
+                continue;
+            };
+            let at = *index.entry(entity).or_insert_with(|| {
+                out.items.push(Item {
+                    entity,
+                    world: transform.to_matrix(),
+                    mesh: mesh.id(),
+                    source: draw.0.clone(),
+                });
+                out.items.len() - 1
+            });
+            list.push(at);
+        }
+        if !list.is_empty() {
+            out.visible.insert(camera, list);
+        }
+    }
 }
 
 fn report(mut cache: ResMut<Cache>, verdicts: Res<Verdicts>) {
@@ -104,7 +145,14 @@ fn report(mut cache: ResMut<Cache>, verdicts: Res<Verdicts>) {
     }
 }
 
-type Views = (Entity, &'static ExtractedView, &'static ViewPrepassTextures, &'static ViewDepthStencilTexture);
+type Views = (
+    Entity,
+    &'static MainEntity,
+    &'static ExtractedView,
+    &'static ViewPrepassTextures,
+    &'static ViewDepthStencilTexture,
+    Has<ProbeCamera>,
+);
 type DeferredViews = Or<(With<RrpCamera>, With<ProbeCamera>)>;
 type Assets3<'w> = (Res<'w, RenderAssets<RenderMesh>>, Res<'w, MeshAllocator>, Res<'w, RenderAssets<GpuImage>>);
 type Device3<'w> = (Res<'w, RenderDevice>, Res<'w, RenderQueue>, Res<'w, RenderAdapterInfo>, Res<'w, Dx12Fxc>);
@@ -118,18 +166,19 @@ fn draw_translated(
     (device, queue, adapter, fxc): Device3,
     mut ctx: RenderContext,
 ) {
-    let (view_entity, view, prepass, depth) = view.into_inner();
+    let (view_entity, main, view, prepass, depth, probe) = view.into_inner();
     let (Some(mut shared), Some(deferred)) = (shared, &prepass.deferred) else {
         return;
     };
-    if extracted.items.is_empty() {
+    let Some(visible) = extracted.visible.get(&main.id()) else {
         return;
-    }
+    };
     let extent = deferred.texture.texture.size();
     let size = (extent.width, extent.height);
     let world_from_view = view.world_from_view.to_matrix();
     let clip_from_world = view.clip_from_world.unwrap_or_else(|| view.clip_from_view * world_from_view.inverse());
-    let constants = ViewConstants::new(clip_from_world, world_from_view, view.clip_from_view, size, extracted.seconds);
+    let far = if probe { crate::probe::FAR } else { crate::view::VANILLA_FAR };
+    let constants = ViewConstants::new(clip_from_world, world_from_view, view.clip_from_view, size, far, extracted.frame);
     let Shared { packer, defaults, targets } = &mut *shared;
     let gpu = Gpu {
         device: device.wgpu_device(),
@@ -145,7 +194,7 @@ fn draw_translated(
         depth_format: depth.texture().format(),
     };
     let mut ready = Vec::new();
-    for item in &extracted.items {
+    for item in visible.iter().filter_map(|&i| extracted.items.get(i)) {
         let (Some(mesh), Some(vertices)) = (meshes.get(item.mesh), allocator.mesh_vertex_slice(&item.mesh)) else {
             continue;
         };

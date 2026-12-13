@@ -4848,6 +4848,7 @@ dependencies = [
  "rsf-map",
  "rsf-physics",
  "rsf-shader-xlate",
+ "rsf-unity",
  "serde",
  "serde_json",
  "shader-oracle-bevy-shim",
@@ -4858,6 +4859,9 @@ dependencies = [
 [[package]]
 name = "shader-oracle-bevy-shim"
 version = "0.1.0"
+dependencies = [
+ "glam",
+]
 
 [[package]]
 name = "sharded-slab"

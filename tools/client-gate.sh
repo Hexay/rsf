@@ -1,7 +1,7 @@
 #!/bin/bash
 # task client:gate: every offline client check, judged against data/client-gate/*.toml
 # (docs/client/CLIENT-AGENT-BRIEF.md § Gate).
-#   tools/client-gate.sh [--update] [--only build,clippy,test,assets,ui,msg,sweep,xlate,statediff] [--no-render]
+#   tools/client-gate.sh [--update] [--only build,clippy,test,assets,ui,msg,sweep,xlate,xmesh,statediff] [--no-render]
 # Builds into CARGO_TARGET_DIR (default target/); logs and reports under out/client/gate/.
 set -u
 cd "$(dirname "$0")/.." || exit 2
@@ -120,6 +120,20 @@ check_xlate() {
   fi
 }
 
+# The same passes on install meshes, fed what rsf-game feeds them (MATERIALS-XLATE.md § Verification).
+check_xmesh() {
+  local so=$T/iter/shader-oracle.exe
+  [ -x "$so" ] || { skip xmesh "no $so (Windows + D3D11 only)"; return; }
+  rm -rf "$OUT/xmesh"
+  say "xlate-mesh"
+  "$so" xlate-mesh --sample 4 --out "$OUT/xmesh" > "$OUT/xmesh.log" 2>&1
+  if ls "$OUT"/xmesh/*/summary.md > /dev/null 2>&1; then
+    py -3 tools/client-gate/sweep.py "$OUT/xmesh" --check xmesh >> "$M"
+  else
+    skip xmesh "no xlate-mesh ran (client install not found?): $(tail -n 1 "$OUT/xmesh.log")"
+  fi
+}
+
 # Ours rendered fresh at each surviving vanilla run's matched pose, then statediff per layer and scene.
 check_statediff() {
   local game=$T/iter/rsf-game.exe fid=$T/iter/fidelity.exe run label dir scenes layer f scene
@@ -155,7 +169,7 @@ check_statediff() {
   py -3 tools/client-gate/statediff.py "$OUT/statediff" >> "$M"
 }
 
-if want build || want clippy || want test || want sweep || want xlate || want statediff; then
+if want build || want clippy || want test || want sweep || want xlate || want xmesh || want statediff; then
   say "cargo fid ($T)"
   if ! cargo fid $FEATURES > "$OUT/build.log" 2>&1; then
     grep -E '^error' -A 6 "$OUT/build.log" | head -n 30
@@ -170,6 +184,7 @@ want ui && check_ui
 want msg && check_msg
 want sweep && check_sweep
 want xlate && check_xlate
+want xmesh && check_xmesh
 want statediff && check_statediff
 py -3 tools/client-gate/ratchet.py "$M" data/client-gate $UPDATE | tee "$OUT/summary.txt"
 exit "${PIPESTATUS[0]}"

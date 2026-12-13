@@ -7,6 +7,7 @@
 //! shader-oracle run --material <name|section:pathid> [--variant KW,-KW] [--size N] [--warp] [--out DIR]
 //! shader-oracle sweep --family <shader name> [--sample N] [--size N] [--warp] [--out DIR]
 //! shader-oracle xlate-sweep [--shader <name>] [--all] [--sample N] [--variant KW,-KW] [--out DIR]
+//! shader-oracle xlate-mesh [--shader <name>] [--sample N] [--size N] [--out DIR]
 //! shader-oracle devices --material <name>          (reference on hardware vs WARP)
 //! run/sweep: [--override proposal.wgsl] tests proposed WGSL against the reference;
 //! [--raw-color _A,_B] uploads those Color properties unlinearised on the reference side.
@@ -42,7 +43,15 @@ mod sweep;
 mod textures;
 mod values;
 mod xlate_gbuffer;
+mod xlate_mesh;
 mod xlate_post;
+
+#[allow(dead_code)]
+#[path = "../../../crates/rsf-game/src/convert.rs"]
+mod convert;
+#[allow(dead_code)]
+#[path = "../../../crates/rsf-game/src/umath.rs"]
+mod umath;
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -215,8 +224,18 @@ fn run() -> assets::Res<bool> {
             };
             xlate_gbuffer::cli(&res, &sweep, warp)
         }
+        "xlate-mesh" => {
+            let dir = out("out/oracle/xlate-mesh".into());
+            let mesh = xlate_mesh::Args {
+                sample: flag(&args, "--sample").and_then(|s| s.parse().ok()).unwrap_or(2),
+                shader: flag(&args, "--shader"),
+                size: (size, size),
+                out: &dir,
+            };
+            xlate_mesh::cli(&res, &mesh, warp)
+        }
         "sweep" => {
-            let family = flag(&args, "--family").ok_or("sweep needs --family")?;
+            let family =flag(&args, "--family").ok_or("sweep needs --family")?;
             let sample = flag(&args, "--sample").and_then(|s| s.parse().ok()).unwrap_or(10);
             let dir = out(Path::new("out/oracle/sweep").join(slug(family)));
             let opts = run::Options {

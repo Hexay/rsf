@@ -6,12 +6,12 @@ use super::route::{self, Force};
 use crate::material::surface::Cull;
 use bevy::asset::Handle;
 use bevy::image::Image;
-use rsf_assets::serialized::CLASS_TEXTURE2D;
+use rsf_assets::serialized::{CLASS_CUBEMAP, CLASS_TEXTURE2D, CLASS_TEXTURE2DARRAY};
 use rsf_assets::shader::Shader;
 use rsf_assets::shader::params::TextureSlot;
 use rsf_assets::shader::program::Stage;
 use rsf_assets::shader::variant;
-use rsf_assets::typed::{Material, TexEnv, Texture2D};
+use rsf_assets::typed::{Cubemap, Material, TexEnv, Texture2D, Texture2DArray, TextureSettings};
 use rsf_assets::{Located, Resolver, SectionId};
 use rsf_shader_xlate::gpu::SamplerSpec;
 use rsf_shader_xlate::material::Constants;
@@ -23,7 +23,7 @@ pub struct Slot {
     pub name: String,
     /// Unity `TextureDimension` (2 = 2D, 3 = 3D, 4 = cube, 5 = 2D array).
     pub dim: i32,
-    /// The material's texture (2D only) and its own sampler state.
+    /// The material's texture (2D, cube or 2D array) and its own sampler state.
     pub image: Option<(Handle<Image>, SamplerSpec)>,
     /// Unity's built-in texture bound when the material has none (`white`, `black`, `bump`, ...).
     pub default: String,
@@ -66,6 +66,17 @@ fn translate(tr: &Translator, res: &'static Resolver<'static>, at: Located<'_>, 
         }
     }
     tr.pass(&find::pass_blobs(&full, pass, keywords).map_err(io)?)
+}
+
+/// Size and sampler settings of the texture at `tex` when a slot of dimension `dim` can bind
+/// it: a Texture2D (2), a Cubemap (4) or a Texture2DArray (5). A Texture3D has no decoder here.
+fn stored(res: &Resolver<'_>, tex: Located<'_>, dim: i32) -> Option<((i32, i32), TextureSettings)> {
+    match (tex.object.class_id, dim) {
+        (CLASS_TEXTURE2D, 2) => res.typed::<Texture2D>(tex).ok().map(|t| ((t.width, t.height), t.settings)),
+        (CLASS_CUBEMAP, 4) => res.typed::<Cubemap>(tex).ok().map(|c| ((c.texture.width, c.texture.height), c.texture.settings)),
+        (CLASS_TEXTURE2DARRAY, 5) => res.typed::<Texture2DArray>(tex).ok().map(|a| ((a.width, a.height), a.settings)),
+        _ => None,
+    }
 }
 
 impl Translations {
@@ -114,12 +125,8 @@ impl Translations {
             }
             let image = m.texture(name).and_then(|env| {
                 let tex = res.resolve(at.section, env.texture).ok()??;
-                if tex.object.class_id != CLASS_TEXTURE2D || *dim != 2 {
-                    return None;
-                }
-                let t: Texture2D = res.typed(tex).ok()?;
-                let s = &t.settings;
-                constants.set_size(name, (t.width.max(1) as u32, t.height.max(1) as u32)); // as-ok: texture size
+                let (size, s) = stored(res, tex, *dim)?;
+                constants.set_size(name, (size.0.max(1) as u32, size.1.max(1) as u32)); // as-ok: texture size
                 Some((load(env)?, SamplerSpec::unity(s.filter_mode, [s.wrap_u, s.wrap_v, s.wrap_w])))
             });
             let default = match sh.prop(name) {

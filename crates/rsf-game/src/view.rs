@@ -10,6 +10,11 @@ use bevy::prelude::*;
 /// Sun shadows reach this far (Bevy's default 150 m is short for terrain).
 const SHADOW_DISTANCE: f32 = 600.0;
 
+/// The main camera's clip planes in the 26140533 state capture (`Camera.nearClipPlane` /
+/// `farClipPlane`; far follows the client's draw distance setting).
+pub const VANILLA_NEAR: f32 = 0.05;
+pub const VANILLA_FAR: f32 = 1222.0;
+
 /// Initial camera placement relative to the viewed prefab's bounds.
 #[derive(Resource, Clone, Debug, PartialEq)]
 pub struct View {

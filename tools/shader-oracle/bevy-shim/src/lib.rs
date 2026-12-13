@@ -1,25 +1,29 @@
-//! Stand-in for the slice of Bevy that `rsf-game/src/material/ext.rs` imports.
+//! Stand-in for the slice of Bevy that the rsf-game sources shader-oracle compiles in import:
+//! glam's maths (Bevy's own) and a `Transform` with the same matrix.
 
 pub mod math {
-    #[derive(Debug, Clone, Copy, Default, PartialEq)]
-    pub struct Vec4 {
-        pub x: f32,
-        pub y: f32,
-        pub z: f32,
-        pub w: f32,
+    /// bevy_math's `proj`: what `PerspectiveProjection::get_clip_from_view` calls.
+    pub use glam::camera::rh::proj::directx as proj;
+    pub use glam::{Mat3, Mat4, Quat, Vec3, Vec4};
+}
+
+pub mod prelude {
+    pub use glam::{Mat4, Quat, Vec3, Vec4};
+
+    #[derive(Debug, Clone, Copy, PartialEq)]
+    pub struct Transform {
+        pub translation: Vec3,
+        pub rotation: Quat,
+        pub scale: Vec3,
     }
 
-    impl Vec4 {
-        pub const fn new(x: f32, y: f32, z: f32, w: f32) -> Self {
-            Self { x, y, z, w }
+    impl Transform {
+        pub fn to_matrix(&self) -> Mat4 {
+            Mat4::from_scale_rotation_translation(self.scale, self.rotation, self.translation)
         }
 
-        pub const fn from_array([x, y, z, w]: [f32; 4]) -> Self {
-            Self { x, y, z, w }
-        }
-
-        pub const fn to_array(self) -> [f32; 4] {
-            [self.x, self.y, self.z, self.w]
+        pub fn transform_point(&self, point: Vec3) -> Vec3 {
+            self.rotation * (self.scale * point) + self.translation
         }
     }
 }

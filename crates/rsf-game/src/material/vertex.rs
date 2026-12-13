@@ -10,6 +10,9 @@ pub const ATTRIBUTE_UV_2: MeshVertexAttribute =
     MeshVertexAttribute::new("Vertex_Uv2", 0x7a71_0002, VertexFormat::Float32x2);
 pub const ATTRIBUTE_UV_3: MeshVertexAttribute =
     MeshVertexAttribute::new("Vertex_Uv3", 0x7a71_0003, VertexFormat::Float32x2);
+/// `mesh::channels::Channels::unity_tangents`, read only by translated vertex stages.
+pub const ATTRIBUTE_UNITY_TANGENT: MeshVertexAttribute =
+    MeshVertexAttribute::new("Vertex_UnityTangent", 0x7a71_0004, VertexFormat::Snorm16x4);
 
 /// Adds UV2/UV3 to the main pass's vertex buffer and shader defs when the mesh has them. Other
 /// passes (prepass, shadows) run Bevy's own vertex shaders and are left alone.

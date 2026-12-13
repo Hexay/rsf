@@ -1,6 +1,7 @@
 //! A translated vertex stage's inputs fed from a Bevy mesh's vertex buffer.
 
-use crate::material::vertex::{ATTRIBUTE_UV_2, ATTRIBUTE_UV_3};
+use super::streams::{Stream, stream};
+use crate::material::vertex::{ATTRIBUTE_UNITY_TANGENT, ATTRIBUTE_UV_2, ATTRIBUTE_UV_3};
 use bevy::mesh::{Mesh, MeshVertexAttributeId, MeshVertexBufferLayoutRef};
 use rsf_shader_xlate::Stage;
 use rsf_shader_xlate::gpu::{VertexFeed, wgpu};
@@ -23,16 +24,15 @@ impl Feed {
 }
 
 fn attribute(sem: &Semantic) -> Option<MeshVertexAttributeId> {
-    Some(match (sem.name.to_ascii_uppercase().as_str(), sem.index) {
-        ("POSITION", 0) => Mesh::ATTRIBUTE_POSITION.id,
-        ("NORMAL", 0) => Mesh::ATTRIBUTE_NORMAL.id,
-        ("TANGENT", 0) => Mesh::ATTRIBUTE_TANGENT.id,
-        ("COLOR", 0) => Mesh::ATTRIBUTE_COLOR.id,
-        ("TEXCOORD", 0) => Mesh::ATTRIBUTE_UV_0.id,
-        ("TEXCOORD", 1) => Mesh::ATTRIBUTE_UV_1.id,
-        ("TEXCOORD", 2) => ATTRIBUTE_UV_2.id,
-        ("TEXCOORD", 3) => ATTRIBUTE_UV_3.id,
-        _ => return None,
+    Some(match stream(sem)? {
+        Stream::Position => Mesh::ATTRIBUTE_POSITION.id,
+        Stream::Normal => Mesh::ATTRIBUTE_NORMAL.id,
+        Stream::Tangent => ATTRIBUTE_UNITY_TANGENT.id,
+        Stream::Color => Mesh::ATTRIBUTE_COLOR.id,
+        Stream::Uv(0) => Mesh::ATTRIBUTE_UV_0.id,
+        Stream::Uv(1) => Mesh::ATTRIBUTE_UV_1.id,
+        Stream::Uv(2) => ATTRIBUTE_UV_2.id,
+        Stream::Uv(_) => ATTRIBUTE_UV_3.id,
     })
 }
 
@@ -47,8 +47,8 @@ pub fn feed(vs: &Stage, layout: &MeshVertexBufferLayoutRef) -> Result<Feed, Stri
         let Some(a) = at.and_then(|i| buffer.attributes.get(i)) else {
             continue;
         };
-        use wgpu::VertexFormat::{Float32, Float32x2, Float32x3, Float32x4};
-        if !matches!(a.format, Float32 | Float32x2 | Float32x3 | Float32x4) {
+        use wgpu::VertexFormat::{Float32, Float32x2, Float32x3, Float32x4, Snorm16x4};
+        if !matches!(a.format, Float32 | Float32x2 | Float32x3 | Float32x4 | Snorm16x4) {
             return Err(format!("{}{} is stored as {:?}", sem.name, sem.index, a.format));
         }
         found.push((sem.register, a.offset, a.format));

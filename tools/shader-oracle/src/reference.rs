@@ -4,10 +4,11 @@
 use crate::asm::{self, Asm};
 use crate::assets::{FoundMaterial, FullShader, Res};
 use crate::d3d::fxc;
+use crate::d3d::pipeline::Cull;
 use crate::d3d::{self, device::Dx};
 use crate::scene::{Image, Target, Vertex};
 use crate::textures;
-use crate::values::{self, Record, Source};
+use crate::values::{self, Globals, Record, Source};
 use rsf_assets::Resolver;
 use rsf_assets::dxbc;
 use rsf_assets::shader::params::{self, Layout};
@@ -97,8 +98,29 @@ pub fn material_textures(
         .collect()
 }
 
+/// A mesh draw's globals, cull mode and front-face winding (counter-clockwise or not), in place
+/// of the quad's fixed globals and state.
+pub struct Pose<'a> {
+    pub globals: Globals<'a>,
+    pub mesh: (Cull, bool),
+}
+
 #[allow(clippy::too_many_arguments)]
 pub fn run(
+    dx: &Dx,
+    res: &Resolver<'_>,
+    m: &FoundMaterial<'_>,
+    sh: &FullShader<'_>,
+    pass: (usize, usize),
+    enabled: &[&str],
+    scene: (&[Vertex], &[u32]),
+    size: (u32, u32),
+) -> Res<Reference> {
+    run_posed(dx, res, m, sh, pass, enabled, scene, size, None)
+}
+
+#[allow(clippy::too_many_arguments)]
+pub fn run_posed(
     dx: &Dx,
     res: &Resolver<'_>,
     m: &FoundMaterial<'_>,
@@ -107,7 +129,10 @@ pub fn run(
     enabled: &[&str],
     scene: (&[Vertex], &[u32]),
     size: (u32, u32),
+    pose: Option<&Pose<'_>>,
 ) -> Res<Reference> {
+    let fixed = |n: &str| values::global(n, size.0, size.1);
+    let globals: Globals<'_> = pose.map_or(&fixed, |p| p.globals);
     let full = &sh.full;
     let blob = Blob::d3d11(full)?;
     let pick = |st| variant::select_in(full, sub, pass, st, enabled).ok_or("stage has no variants");
@@ -148,7 +173,7 @@ pub fn run(
             .iter()
             .filter(|c| c.slot >= 0)
             .map(|c| {
-                let (bytes, rec) = values::fill(c, &m.material, &sh.meta, &size_of, size);
+                let (bytes, rec) = values::fill_scene(c, &m.material, &sh.meta, &size_of, globals);
                 (c.slot, bytes, rec)
             })
             .collect()
@@ -188,6 +213,7 @@ pub fn run(
         targets: d3d::draw::ps_targets(&ps_code)?,
         width: size.0,
         height: size.1,
+        mesh: pose.map(|p| p.mesh),
     };
     let targets = d3d::draw::run(dx, &job)?;
     Ok(Reference {
