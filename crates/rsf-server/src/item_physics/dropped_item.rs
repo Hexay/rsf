@@ -2,6 +2,7 @@
 //! guard, mass). Unwired breadth-pass ports over plain state; physics queries are parameters.
 
 use crate::item::graph::mods::ItemModKind;
+use crate::item::graph::item_tree::DespawnVars;
 use crate::item::graph::{ItemGraph, ItemRef};
 
 /// `BaseEntity.Flags.Reserved1/2/3` as DroppedItem uses them.
@@ -110,8 +111,8 @@ impl DroppedItem {
 
     /// port: DroppedItem.GetDespawnDuration — the item's, else `Server.itemdespawn`.
     #[crate::probe::hit]
-    pub fn despawn_duration(&self, g: &ItemGraph, quick: f32, base: f32, max_mult: i32) -> f32 {
-        self.item.map_or(base, |i| g.item_despawn_duration(i, quick, base, max_mult))
+    pub fn despawn_duration(&self, g: &ItemGraph, d: DespawnVars) -> f32 {
+        self.item.map_or(d.base, |i| g.item_despawn_duration(i, d))
     }
 
     /// port: DroppedItem.UpdateItemMass — the world model mass plus each content's scaled by

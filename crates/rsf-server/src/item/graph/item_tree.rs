@@ -2,6 +2,15 @@
 
 use super::{ContainerRef, Effect, ItemGraph, ItemRef};
 
+/// `Server.itemdespawn_quick`, `Server.itemdespawn`, `Server.itemdespawn_container_max_multiplier`
+/// (a vector takes them from the bench's convars: `vector::arg`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct DespawnVars {
+    pub quick: f32,
+    pub base: f32,
+    pub max_mult: i32,
+}
+
 #[crate::probe::methods]
 impl ItemGraph {
     /// port: Item.MarkDirty
@@ -101,10 +110,10 @@ impl ItemGraph {
         self.def(i).volume
     }
 
-    /// port: Item.GetDespawnDuration — `quick`, `base`, `max_mult` = `Server.itemdespawn_quick`,
-    /// `itemdespawn`, `itemdespawn_container_max_multiplier`.
+    /// port: Item.GetDespawnDuration
     #[crate::probe::hit]
-    pub fn item_despawn_duration(&self, i: ItemRef, quick: f32, base: f32, max_mult: i32) -> f32 {
+    pub fn item_despawn_duration(&self, i: ItemRef, d: DespawnVars) -> f32 {
+        let DespawnVars { quick, base, max_mult } = d;
         if self.def(i).quick_despawn {
             return quick;
         }

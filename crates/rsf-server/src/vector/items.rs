@@ -27,8 +27,10 @@ pub fn this_is(v: &rsf_vectors::Vector, ty: &str) -> bool {
 /// Which by-value `ty` node a param is: `{key: uid}` names it, null is none, and with no arg of
 /// that name it is `this` when `this` is one (once per call, as an `Entity` param takes `this`).
 pub fn index(cx: &mut Cx, name: &str, ty: &str, key: &str) -> Result<Option<usize>, String> {
-    let Some(a) = cx.v.args.get(name) else {
-        return if this_is(cx.v, ty) && cx.claim_this() { Ok(Some(0)) } else { Err(format!("arg {name} not recorded")) };
+    let a = match cx.v.args.get(name) {
+        Some(a) => a,
+        None if this_is(cx.v, ty) && cx.claim_this() => return Ok(Some(0)),
+        None => cx.renamed(name).ok_or_else(|| format!("arg {name} not recorded"))?,
     };
     if a.is_null() {
         return Ok(None);

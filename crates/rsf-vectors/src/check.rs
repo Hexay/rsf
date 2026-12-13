@@ -152,10 +152,19 @@ fn compare(port: &dyn Port, v: &Vector, obs: &Observed) -> Result<(), String> {
         && let Some(n) = v.pre.nodes.iter().find(|n| n.id.is_none())
     {
         // an id-less post node is recorded whole, not as a diff: keep only what the call changed
-        let changed = v.post.nodes.iter().find(|p| p.id.is_none() && !p.destroyed).map(|c| {
+        let post = v.post.nodes.iter().find(|p| p.id.is_none() && !p.destroyed);
+        let changed = post.map(|c| {
             c.v.iter().filter(|(k, x)| n.v.get(*k) != Some(*x)).map(|(k, x)| (k.clone(), x.clone())).collect::<Map<_, _>>()
         });
-        compare_fields(port, &n.ty, "this", &n.v, changed.as_ref(), Some(m))?;
+        // a Mono-oracle post holds only the fields it read back: one it lacks is unknown, not kept
+        let read: Map<_, _>;
+        let ours = if v.oracle {
+            read = m.iter().filter(|(k, _)| post.is_some_and(|p| p.v.contains_key(*k))).map(|(k, x)| (k.clone(), x.clone())).collect();
+            &read
+        } else {
+            m
+        };
+        compare_fields(port, &n.ty, "this", &n.v, changed.as_ref(), Some(ours))?;
     }
     for n in &v.pre.nodes {
         let Some((host, at)) = n.part() else { continue };
