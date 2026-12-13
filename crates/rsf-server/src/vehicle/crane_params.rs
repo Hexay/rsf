@@ -43,7 +43,7 @@ pub fn save(world: &World, e: Entity, info: crate::entity::save::SaveInfo, msg: 
         (None, Some(_)) => return,
         (None, None) => (1.0, 0.0, 0.0),
     };
-    msg.crane = Some(Box::new(Crane { yaw, arm1, arm2, time: info.game_time(world), tread_input: IDLE_TREAD_INPUT, ..Default::default() }));
+    msg.crane = Some(Box::new(Crane { yaw, arm1, arm2, time: crate::persist::clocks::fixed_time(world, info.game_time(world)), tread_input: IDLE_TREAD_INPUT, ..Default::default() }));
 }
 
 /// port: MagnetCrane.UpdateParams — `SendNetworkUpdate`.

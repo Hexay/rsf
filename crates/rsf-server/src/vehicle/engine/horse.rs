@@ -134,11 +134,12 @@ fn topology(world: &World, x: f32, z: f32) -> i32 {
 }
 
 /// What the fixed step sees: the pinned body (sleep, spin, position before the step; rays, casts
-/// and the avoidance outcome of the step), else a resting body where it stands.
+/// and the avoidance outcome of the step), else a resting body where it stands, its ground sampled (`horse_ground`).
 pub fn body(world: &World, e: Entity) -> Body {
     let (Some(before), Some(after)) = (pin(world, e, 0), pin(world, e, 1)) else {
         let p = crate::entity::bounds::world_frame(world, e).0;
-        return Body { topology: topology(world, p.x, p.z), ..Default::default() };
+        let (grounded, normal_variation, last_sample_hit) = super::horse_ground::sample(world, e).unwrap_or_default();
+        return Body { topology: topology(world, p.x, p.z), grounded, normal_variation, last_sample_hit, ..Default::default() };
     };
     Body {
         asleep: Some(before.asleep),

@@ -29,6 +29,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 26
+max_payload_diffs = 0
 absent = []
 causes = []
 accepted = ["frame_grid + wolf.live 0, as the entries they recapture — let through: state≠ 28>26"]

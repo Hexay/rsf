@@ -20,6 +20,7 @@ max_differ = 8
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 0
+max_payload_diffs = 55
 absent = [
     "rpc moveitem missing console gametip.showtoast_translated @ -: -",
     "rpc rpc_openfuelwithkeycode missing rpc codeentryfailed @ 4module_car_spawned.entity: -",
