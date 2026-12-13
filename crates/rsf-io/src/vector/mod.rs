@@ -7,6 +7,7 @@ mod device;
 mod device_calls;
 mod fluid;
 mod fluid_env;
+pub(crate) mod grid;
 mod jobs;
 mod kinetic;
 pub mod powergrid;
@@ -66,8 +67,8 @@ pub use calls::Call;
 
 /// A port panic the harness reports as a skip, not a crash: an unported kind, or (emit pilot) an
 /// unbound member or a `todo!("emit: …")`.
-fn skipped_panic(s: &str) -> bool {
-    s.starts_with(kind::UNPORTED) || s.starts_with("emit-unbound: ") || s.starts_with("not yet implemented: emit: ")
+pub fn skipped_panic(s: &str) -> bool {
+    s.starts_with(kind::UNPORTED) || s == grid::unrecorded() || s.starts_with("emit-unbound: ") || s.starts_with("not yet implemented: emit: ")
 }
 
 /// [`IoPort::run`] with the fn to run given: the hand port's, or another binding of the same name (crate::emit).
@@ -96,11 +97,15 @@ pub fn run_with(v: &Vector, probed: &HashSet<String>, call: Option<Call>, job: O
             _ => unreachable!(),
         };
         let pre_open = door_open(&io);
+        grid::start();
         let ret = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run(&mut io)))
             .unwrap_or_else(|p| match p.downcast_ref::<String>().map(String::as_str).or_else(|| p.downcast_ref::<&str>().copied()) {
                 Some(s) if skipped_panic(s) => Err(s.to_string()),
                 _ => std::panic::resume_unwind(p),
             })?;
+        if grid::recorded(&v.pre.s).is_none() {
+            grid::verify(v)?;
+        }
         start_door_animators(&mut io, &pre_open);
         biofuel::queue_sync_vars(&mut io);
         Ok(observe(io, ret))
@@ -144,15 +149,6 @@ fn build(v: &Vector) -> Result<Io, String> {
             return Err("node without a net id".into());
         };
         let kind = kind_of(&n.ty).unwrap_or_else(|| Kind::Unported(n.ty.clone()));
-        let int = |k: &str| n.v.get(k).and_then(Value::as_i64).unwrap_or(0);
-        // below its stage and off without the grid, a generator gives 0 whatever `Powergrid.enabled` is
-        if let Kind::Generator(_) = kind
-            && int("requiredPowergridStage") > 0
-            && (int("currentPowergridStage") >= int("requiredPowergridStage") || int("ifPowergridDisabled") != 0)
-            && !pre.s.contains_key("Powergrid.enabled")
-        {
-            return Err("powergrid state not recorded".into());
-        }
         io.nodes.insert(id, fields::node(id, &n.ty, kind, &n.v)?);
         for name in n.inv.iter().flatten() {
             io.invokes.seed(id, name);
@@ -193,9 +189,7 @@ fn convars(s: &Map<String, Value>) -> Convars {
     }
     c.infinite_power = s.get("IOEntity._infinitePower").and_then(Value::as_bool).unwrap_or(false);
     c.water_leave_behind = s.get("ConVar.Server.waterContainersLeaveWaterBehind").and_then(Value::as_bool).unwrap_or(false);
-    // `Powergrid.enabled && PowergridManager.ServerInstance != null` (null → no isSpawned)
-    c.powergrid = s.get("Powergrid.enabled").and_then(Value::as_bool).unwrap_or(false)
-        && s.get("PowergridManager.ServerInstance.isSpawned").is_some_and(|v| !v.is_null());
+    c.set_powergrid(grid::recorded(s));
     let budgets = ["LowPriority", "HighPriority", "Fluid", "Kinetic", "Generic", "Industrial"];
     for (i, b) in budgets.iter().enumerate() {
         let key = if i < 2 { format!("IOEntity.frameBudgetElectric{b}Ms") } else { format!("IOEntity.frameBudget{b}Ms") };

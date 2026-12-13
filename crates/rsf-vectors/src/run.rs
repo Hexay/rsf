@@ -208,7 +208,7 @@ pub fn run_all(vectors: &[Vector], port: &dyn Port) -> Report {
         if out == Outcome::Pass && tamper.as_ref().is_some_and(|t| t.split(',').any(|t| v.f.contains(t))) {
             let w = crate::tamper::witnesses(port, v, &probed[&run_of(v)]);
             let dir = v.dir.file_name().unwrap_or_default().display();
-            println!("TAMPER {} {dir}/{} paired {paired}: {}", v.f, v.src, if w.is_empty() { "CANNOT FAIL".into() } else { w.join(", ") });
+            println!("TAMPER {} {dir}/{} paired {}: {}", v.f, v.src, proof.paired, if w.is_empty() { "CANNOT FAIL".into() } else { w.join(", ") });
         }
         let c = rep.per_fn.entry(v.f.clone()).or_default();
         c.proving += usize::from(proof.paired > 0);

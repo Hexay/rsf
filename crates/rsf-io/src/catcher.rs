@@ -271,7 +271,7 @@ pub fn toggle_producing(io: &mut Io, id: u64, state: bool) {
 /// (`RequiresPowergridToProduce`: `Reserved4` and `Powergrid.enabled`) produces from its stage.
 pub fn powergrid_stage_changed(io: &mut Io, id: u64, stage: i32) {
     let p = c(io, id);
-    if io.n(id).has(RESERVED4) && io.conv.powergrid && p.conditional_spawning {
+    if io.n(id).has(RESERVED4) && io.conv.powergrid() && p.conditional_spawning {
         let on = stage >= p.required_powergrid_stage;
         toggle_producing(io, id, on);
     }
