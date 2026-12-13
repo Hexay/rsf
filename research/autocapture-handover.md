@@ -9,6 +9,26 @@ Background: research/autoprobe-handover.md, docs/net/PASSIVE-CAPTURE.md. Slot `/
 - [ ] trial (arm all, ~20 min), [ ] main's go, [ ] long run, [ ] vectors + bench, [ ] install, [ ] oracle seed list.
 - Trial 1 (`cap-trial`, 11:20) never finished booting: the user slice sat at memory.high beside two heavy compiles
   (peak 52.8 GB, server 2.9 GB), then the box rebooted at 11:34. It measured nothing about the arm set.
+- Trial 2 (`cap-trial2`, 11:39-11:57, finished): 4923 probes armed in ~8.5 min (5307 methods, 29 refused: Span args or
+  invalid IL after patching). 2699 fns recorded, 43,765 records, 1.80 GB, 70 % of the fns within 2 min of the first
+  records. Server peak 3.5 GB, user peak 21.4 GB. Its nesting depth drifts 0 → ~87 (see Found), so don't convert it.
+- Trial 3 stopped while arming: the first tap fix (92703a94e) wrote a failed call's callees under its caller.
+  Trial 4 (`cap-trial4`, from 12:05): the final fix, 4a80a036f. `out/capture/stats.py <arm> <probe-all.jsonl>` = coverage.
+- Trial 4 result: 3069 fns, 53,441 records, nesting 0 throughout, 0 damaged, 569 failed calls in 33 fns (prefab attributes:
+  `ProbeLocate.Host` on a component with no live engine object; fix left for a later short run), no game exceptions,
+  user peak 37.5 GB. Vectors in out/capture/vec-trial4. The call-order condition failed: 210 vectors in 64 fns lack
+  accessors Mono inlined (docs/net/PASSIVE-CAPTURE.md § Gotchas). `order_check.py`, `order_why.py`, `inline_order.py`.
+- Proof run `cap-inline`: those fns and their callees armed smallest IL first (`arm_small_first.py`). The long run waits
+  for main's answer, and its arm file must be reordered the same way.
+- Main's go for the 60 min run, if trial 4 shows: nesting back to 0 at each window's end, no server exception an untapped
+  run lacks, converted callees in IL call order for a few fns, user total under 46 GB. Any failure: stop and tell main.
+- The long run's arm file: `out/capture/plan_long.py OUT ARM VEC_DIR` (missing fns in full, single-outcome fns and 988
+  hand-probed fns at cap 1 max 6; the hand ones to compare with vectors the old tap recorded).
+- Audit (`out/capture/leak_audit.py <probe.jsonl>… --vectors DIR`): auto-emit-ready and auto-emit-near 0 of 173 vectors
+  damaged. Raw captures of most other sets are gone.
+- Later, not this run: out/binds/record-members-effects.tsv (binds line a4bdf6ad64cda18a7): 2,058 callee members whose
+  calls must be recorded with args, return, out/ref values and order, plus a per-capture list of probed members. Open:
+  out/ref values after the call, generic types, methods without IL, realtimeSinceStartup per call.
 - Clone `/srv/agents/work/rust-builds/26139947-autoprobe` checked 2026-12-13 against the base install: same
   BUILD.txt, Assembly-CSharp.dll and UnityPlayer.so.
 - `out/capture/arm-all.toml`: 4923 probes (4617 at cap 4 max 24, 306 hot at cap 1 max 8); 560 fns left out because
@@ -35,5 +55,8 @@ Background: research/autoprobe-handover.md, docs/net/PASSIVE-CAPTURE.md. Slot `/
   Now 2400 s.
 - The tap drops records past `RSF_PROBE_MAX_MB` (default 1024) per arm, whatever census-run's `MAX_MB` says;
   run.sh sets 8192 (hard limit `RSF_PROBE_HARD_MB` 12288).
+- When the tap's prefix threw while serialising a call, no record was written, the call still counted toward `max`,
+  `_depth` leaked one level (the converter pairs callees by it) and Harmony skipped the game's method. In the tap since
+  its first probes (caf21ac6b, 2026-11-03). Fixed in ProbeTap.cs: docs/net/PROBES.md § Caps, `task tap:test`.
 - Both runs spent most probe calls past `max` (87 M and 511 M calls `maxed`, 100 s and 339 s in the tap): a fn that
   is done still costs a prefix per call until it is re-armed away.

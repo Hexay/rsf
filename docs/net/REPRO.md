@@ -38,6 +38,7 @@ task repro:down                     # always, when done
 - `repro:run` rebuilds `replay` (ours, in-process) first, so the loop is: edit ours → `task repro:run`.
 - `run --probes F`: re-arms vanilla's probes to F over RCON (`rsf.probes`, no restart) and saves F
   in the `up` flags for this and later runs (docs/net/PROBES.md § Re-arming a running vanilla).
+- `run --no-replay`: records the window only (a probe capture never reads ours' replay).
 - `run --segment K`: vanilla checkpoints every K s inside the window (botfarm's `--segment`:
   `seg-<k>.sav` + `segments.json` in `r<n>/`); `regress pin` keeps them, and
   `replay regress checkpoint` replays from one (docs/net/REPLAY.md § Checkpoints).
