@@ -20,14 +20,15 @@ Code: `tools/board.py` (builds, runs, restarts), `rsf_vectors::board` (a harness
 ## States
 
 Per called census method, the worst of its vectors on the body that runs (the hand port if any harness can call
-it, else the emitted body). Per vector a fail outranks an unknown outranks a pass outranks a skip.
+it, else the emitted body). Per vector: fail, differs on an incomplete bench, unknown, pass, skip, the first that any harness reports.
 
 | State | Meaning |
 |---|---|
 | no input | ported, no vector in any set |
 | unknown | a vector killed or hung its harness, or has no answer while a harness is missing or cut short |
 | can't run | every vector skips, or no harness has a body |
-| fails | any vector fails |
+| fails | any vector fails on a bench holding all the recorded state |
+| differs, bench incomplete | none does, but one differs where the bench lacks a recorded field (`FailUnmodelled`): ours or the bench, the board can't tell. Grouped by the first such field |
 | passes, part can't run | passes and skips |
 | weak: proves nothing | no pass shows anything vanilla changed (docs/oracle/BATCH.md § Proof) |
 | weak: effects unchecked | the same, and vanilla's record shows effects the harness can't see |

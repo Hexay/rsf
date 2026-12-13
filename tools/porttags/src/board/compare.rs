@@ -32,7 +32,7 @@ struct Move {
     better: Option<bool>,
 }
 
-const ORDER: [&str; 8] = ["fails", "unknown", "can't run", "passes, part can't run", "weak: proves nothing", "weak: effects unchecked","weak: one outcome", "verified"];
+const ORDER: [&str; 9] = ["fails", "unknown", "differs, bench incomplete", "can't run", "passes, part can't run", "weak: proves nothing", "weak: effects unchecked", "weak: one outcome", "verified"];
 
 fn moved(a: Option<&Value>, b: Option<&Value>) -> Option<Move> {
     let state = |v: Option<&Value>| v.and_then(|v| v["state"].as_str()).unwrap_or("no input").to_owned();

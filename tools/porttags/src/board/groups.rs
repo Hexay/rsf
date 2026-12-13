@@ -23,7 +23,7 @@ pub struct Group {
 
 pub fn rank(prefix: &str, best: &BTreeMap<String, (String, Judged)>, s: &Scope) -> Vec<Group> {
     let mut by: BTreeMap<&str, Group> = BTreeMap::new();
-    for (n, (_, j)) in best.iter().filter(|(_, (_, j))| matches!(j.state, State::Fails | State::Unknown | State::CantRun | State::Partly)) {
+    for (n, (_, j)) in best.iter().filter(|(_, (_, j))| matches!(j.state, State::Fails | State::Unknown | State::Unbuilt | State::CantRun | State::Partly)) {
         for (c, cases) in &j.causes {
             let g = by.entry(c).or_insert_with(|| Group { id: String::new(), cause: c.clone(), fns: BTreeSet::new(), uncalled: BTreeSet::new(), only: 0, calls: 0, cases: Vec::new() });
             match s.census.get(n) {

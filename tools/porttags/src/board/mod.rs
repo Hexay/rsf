@@ -118,7 +118,7 @@ fn show(dir: &str, top: usize, only_fn: Option<&str>) -> Result<u8, String> {
 fn states(best: &BTreeMap<String, (String, Judged)>, s: &Scope) {
     let called = |n: &str| s.census.contains_key(n);
     let ported = s.census.keys().filter(|n| s.ported.contains(*n)).count();
-    let proven = |n: &String, j: &Judged| s.proven.contains(n) && !matches!(j.state, State::Fails | State::Unknown);
+    let proven = |n: &String, j: &Judged| s.proven.contains(n) && !matches!(j.state, State::Fails | State::Unknown | State::Unbuilt);
     let no_input: BTreeSet<&String> = s.census.keys().filter(|n| s.ported.contains(*n) && !best.contains_key(*n)).collect();
     let oracle_only = no_input.iter().filter(|n| s.proven.contains(**n)).count();
     let calls = |fns: &mut dyn Iterator<Item = &String>| fns.map(|n| s.census.get(n).map_or(0, |c| c.calls)).sum::<u64>();

@@ -3,8 +3,24 @@
 
 use rsf_vectors::reason;
 
-/// A skip text's `<kind>: <key>`.
+/// A skip text's `<kind>: <key>`, a member without its node's concrete type.
 pub fn skip(why: &str) -> String {
+    let c = keyed(why);
+    match c.strip_prefix("not-settable: ") {
+        Some(k) => reason::not_settable(member(k)),
+        None => c,
+    }
+}
+
+/// `RHIB.x` → `*.x`, `Telephone storageBox.x` → `* storageBox.x`: mostly one inherited field, so one fix.
+fn member(at: &str) -> String {
+    match at.split_once([' ', '.']) {
+        Some((ty, _)) if ty != "component" && ty.starts_with(char::is_uppercase) => format!("*{}", &at[ty.len()..]),
+        _ => at.to_owned(),
+    }
+}
+
+fn keyed(why: &str) -> String {
     if let Some((kind, key)) = reason::parse(why) {
         let key = key.strip_suffix(" not recorded").map(|k| reason::unrecorded(clean(k)));
         return key.unwrap_or_else(|| format!("{kind}: {}", clean(reason::group(why).split_once(": ").map_or("", |(_, k)| k))));
@@ -17,13 +33,24 @@ pub fn gap(why: &str) -> Option<String> {
     why.ends_with(", no proto schema").then(|| reason::no_decoder("node save (the harness loads no proto schema)"))
 }
 
+/// A fail-unmodelled's `<first unbuilt field>; <fail>`: the field as the skip it would be.
+pub fn unbuilt(why: &str) -> String {
+    skip(why.split_once("; ").map_or(why, |(field, _)| field))
+}
+
 /// Texts written before reason.rs.
 fn old_skip(why: &str) -> Option<String> {
     if why.starts_with("no invoker") {
         return Some(reason::no_invoker("rsf-server signature (param not named)"));
     }
-    if let Some(p) = why.strip_prefix("signature: ") {
-        return Some(reason::no_invoker(format!("param `{}`", clean(p))));
+    if why.starts_with("signature: ") {
+        return Some(reason::no_decoder("rsf-server param (type not named)"));
+    }
+    if let Some(c) = why.strip_suffix(" not located from its host") {
+        return Some(reason::not_settable(clean(c)));
+    }
+    if why.starts_with("net id ") && why.ends_with(" not built") {
+        return Some(reason::unrecorded("net id of this or a node"));
     }
     if let Some(m) = why.strip_prefix("emit-unbound: ") {
         return Some(reason::unbound(clean(m)));
@@ -44,7 +71,7 @@ fn old_skip(why: &str) -> Option<String> {
         return Some(reason::engine(clean(x)));
     }
     if let Some((member, rest)) = why.strip_prefix("pre ").and_then(|w| w.split_once(": ")) {
-        let kind = if rest.contains("unrecorded") || rest.starts_with("net id ") { reason::unrecorded } else { reason::not_settable };
+        let kind = if rest.contains("recorded") || rest.starts_with("net id ") { reason::unrecorded } else { reason::not_settable };
         return Some(kind(clean(member)));
     }
     if let Some((node, _)) = why.strip_prefix("node ").and_then(|w| w.split_once(": no save")) {
@@ -64,10 +91,7 @@ fn old_skip(why: &str) -> Option<String> {
 
 /// A failure's cause: the first differing thing. One of the fn's own (its return, its draws) names the fn `f`;
 /// a field, callee or panic site is shared by every fn that hits it.
-pub fn fail(f: &str, why: &str, unmodelled: bool) -> String {
-    if unmodelled && let Some((field, _)) = why.split_once("; ") {
-        return format!("field the bench didn't build: {}", clean(field));
-    }
+pub fn fail(f: &str, why: &str) -> String {
     if let Some((_, site)) = why.split_once("port panicked at ") {
         return format!("panic: {}", site.split(" | ").next().unwrap_or(site));
     }
@@ -94,7 +118,7 @@ pub fn fail(f: &str, why: &str, unmodelled: bool) -> String {
     match at.strip_suffix(" invokes") {
         Some(ty) => format!("pending invokes: {ty}"),
         None if !at.contains('.') && !at.contains(' ') => format!("killed or not: {at}"),
-        None => format!("field: {at}"),
+        None => format!("field: {}", member(&at)),
     }
 }
 
@@ -139,8 +163,8 @@ mod tests {
 
     #[test]
     fn skips_old_and_new_land_on_one_key() {
-        assert_eq!(skip("not-settable: Door.flags | ours 8200, vanilla 8"), "not-settable: Door.flags");
-        assert_eq!(skip("pre Door.flags: not settable (ours 8200, vanilla 8)"), "not-settable: Door.flags");
+        assert_eq!(skip("not-settable: Door.flags | ours 8200, vanilla 8"), "not-settable: *.flags");
+        assert_eq!(skip("pre Door.flags: not settable (ours 8200, vanilla 8)"), "not-settable: *.flags");
         assert_eq!(skip("unported: DoorManipulator.FindDoor not recorded"), "unrecorded: DoorManipulator.FindDoor");
         assert_eq!(skip("node BaseCorpse#21406: no save, no prefabID"), "unrecorded: save of BaseCorpse");
         assert_eq!(skip("pre Minicopter.creatorEntity: net id 3602 not built"), "unrecorded: Minicopter.creatorEntity");
@@ -148,20 +172,22 @@ mod tests {
         assert_eq!(skip("ModularCarOven not ported"), "unported: ModularCarOven");
         assert_eq!(skip("nav gate callees (engine)"), "engine: nav gate callees");
         assert_eq!(skip("module's car not in graph"), "unrecorded: module's car");
+        assert_eq!(skip("signature: t"), "no-decoder: rsf-server param (type not named)");
+        assert_eq!(skip("component TriggerHurtEx not located from its host"), "not-settable: component TriggerHurtEx");
+        assert_eq!(unbuilt("pre Door.flags: not settable; Door#1.x: vanilla 1 ours 2"), "not-settable: *.flags");
         assert!(gap("saved node, no proto schema").is_some() && gap("ret: vanilla 1 ours 2").is_none());
         assert_eq!(skip("seat 7 of 0x3f80 odd"), "unclassified: seat N of N odd");
     }
 
     #[test]
     fn fails_name_the_shared_thing() {
-        assert_eq!(fail("A.b", "Door#12.flags: vanilla 8 ours 9", false), "field: Door.flags");
-        assert_eq!(fail("A.b", "BasePlayer#12 basePlayer.metabolism.health: vanilla 8 ours 9; x: vanilla 1 ours 2", false), "field: BasePlayer basePlayer.metabolism.health");
-        assert_eq!(fail("A.b", "Door#12: vanilla killed it ours kept it", false), "killed or not: Door");
-        assert_eq!(fail("A.b", "Door#12 invokes: vanilla [] ours [\"x\"]", false), "pending invokes: Door");
-        assert_eq!(fail("A.b", "ret: vanilla 1 ours none", false), "return: A.b");
-        assert_eq!(fail("A.b", "call 2: vanilla C.d#Some(3) ours none", false), "callee missing: C.d");
-        assert_eq!(fail("A.b", "call 0 C.d.amount: vanilla 1 ours 2", false), "callee: C.d.amount");
-        assert_eq!(fail("A.b", "Door.owner; ret: vanilla 1 ours 2", true), "field the bench didn't build: Door.owner");
-        assert_eq!(fail("A.b", "port panicked at crates/x/src/a.rs:7 | index out", false), "panic: crates/x/src/a.rs:7");
+        assert_eq!(fail("A.b", "Door#12.flags: vanilla 8 ours 9"), "field: *.flags");
+        assert_eq!(fail("A.b", "BasePlayer#12 basePlayer.metabolism.health: vanilla 8 ours 9; x: vanilla 1 ours 2"), "field: * basePlayer.metabolism.health");
+        assert_eq!(fail("A.b", "Door#12: vanilla killed it ours kept it"), "killed or not: Door");
+        assert_eq!(fail("A.b", "Door#12 invokes: vanilla [] ours [\"x\"]"), "pending invokes: Door");
+        assert_eq!(fail("A.b", "ret: vanilla 1 ours none"), "return: A.b");
+        assert_eq!(fail("A.b", "call 2: vanilla C.d#Some(3) ours none"), "callee missing: C.d");
+        assert_eq!(fail("A.b", "call 0 C.d.amount: vanilla 1 ours 2"), "callee: C.d.amount");
+        assert_eq!(fail("A.b", "port panicked at crates/x/src/a.rs:7 | index out"), "panic: crates/x/src/a.rs:7");
     }
 }

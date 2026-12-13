@@ -98,6 +98,15 @@ fn a_skip_is_unknown_while_the_leg_that_may_hold_the_body_is_missing() {
 }
 
 #[test]
+fn a_difference_on_an_incomplete_bench_is_neither_a_fail_nor_a_pass() {
+    let recs = || vec![pass(1, "a"), pass(2, "b"), rec(3, "failu", "pre Door.flags: not settable; ret: vanilla 1 ours 2"), end(3)];
+    let (s, causes, _) = board("unbuilt", [Some(recs()), Some(vec![end(0)])]);
+    assert_eq!((s, causes), (State::Unbuilt, vec!["not-settable: *.flags".to_owned()]));
+    let fails = vec![rec(1, "fail", "ret: vanilla 1 ours 2"), end(1)];
+    assert_eq!(board("unbuiltf", [Some(recs()), Some(fails)]).0, State::Fails);
+}
+
+#[test]
 fn a_crash_beats_a_pass_and_a_fail_beats_both() {
     let crash = Some(vec![rec(1, "crash", "died"), end(1)]);
     assert_eq!(board("crash", [Some(passes()), crash.clone()]).0, State::Unknown);

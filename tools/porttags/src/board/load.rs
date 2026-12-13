@@ -19,6 +19,8 @@ pub enum Out {
     Pass,
     /// Died, hung, unreadable, or no record and a leg is missing.
     Unknown,
+    /// It differed, on a bench missing recorded state: ours or the bench.
+    Unbuilt,
     Fail,
 }
 
@@ -148,8 +150,8 @@ fn rec(leg: &str, f: &str, v: &Value) -> Rec {
         Some("pass" | "fail" | "failu") if v["u"] == true => (Out::Untrusted, "untrusted record".to_owned()),
         Some("pass") => (Out::Pass, String::new()),
         Some("fail") if let Some(c) = cause::gap(&w) => (Out::Skip, c),
-        Some("fail") => (Out::Fail, cause::fail(f, &w, false)),
-        Some("failu") => (Out::Fail, cause::fail(f, &w, true)),
+        Some("fail") => (Out::Fail, cause::fail(f, &w)),
+        Some("failu") => (Out::Unbuilt, cause::unbuilt(&w)),
         Some("skip") if rsf_vectors::run::UNPORTED.iter().any(|u| w.starts_with(u)) => (Out::NoBody, cause::skip(&w)),
         Some("skip") => (Out::Skip, cause::skip(&w)),
         Some("crash") => (Out::Unknown, format!("died or hung: {f}")),
