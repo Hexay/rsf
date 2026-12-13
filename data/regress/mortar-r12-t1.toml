@@ -31,6 +31,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1677
 max_state_diffs = 16
+max_payload_diffs = 22
 absent = ["rpc moveitem missing destroy @ -: -"]
 causes = [
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -39,4 +40,3 @@ causes = [
     "rpc server_switchammoto extra destroy @ ballistagun.static.entity: -",
 ]
 accepted = ["internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: probes≠ 1677>1562"]
-max_payload_diffs = 22

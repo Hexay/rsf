@@ -29,6 +29,7 @@ max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 4786
 max_state_diffs = 94
+max_payload_diffs = 49
 absent = [
     "ConsoleCommand extra effect frame_place @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -96,4 +97,3 @@ accepted = [
     "differ 21, state≠ 96 (was 21, 94); critter wakes near viewer per snapshot; vanilla's unseen re-deactivation needs live critters; previous match was accidental via save flag; owner fix-livestock [fix-critters] — let through: state≠ 96>94",
     "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: probes≠ 4786>2731",
 ]
-max_payload_diffs = 49

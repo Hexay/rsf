@@ -28,6 +28,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 215
 max_state_diffs = 81
+max_payload_diffs = 33
 absent = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -75,4 +76,3 @@ accepted = [
     "rider anchor no longer flip-flops by an ulp per tick (gun colliders move in place, prefab order kept): rider group-update timing back on vanilla's; coincident gun-collider sweep ties now hold prefab order, so some ballsweep-era anchor/aim probe matches and the visibility causes they hid shift back — let through: probes≠ 3004>2637",
     "differ 15, state≠ 86 (was 15, 85 on master 7a9196cc9); same cause as 3ed4045f7, owner fix-monooracle [fix-monooracle3] — let through: state≠ 86>85",
 ]
-max_payload_diffs = 33

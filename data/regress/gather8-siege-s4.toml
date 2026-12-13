@@ -32,6 +32,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2889
 max_state_diffs = 14
+max_payload_diffs = 87
 absent = ["ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]"]
 causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
@@ -50,4 +51,3 @@ causes = [
     "rpc moveitem extra rpc updateditemcontainer @ -: -",
     "rpc moveitem missing effect attack @ -: player hurt: #.# type # health #.# [player #]",
 ]
-max_payload_diffs = 87

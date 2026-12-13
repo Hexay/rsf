@@ -30,6 +30,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1367
 max_state_diffs = 44
+max_payload_diffs = 35
 absent = []
 causes = [
     "ConsoleCommand extra destroy ballistagun.static.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -39,4 +40,3 @@ causes = [
     "rpc doplace extra spawn creosote_bush_d @ building_planner.entity: -",
     "rpc rpc_wantsmount extra rpc updateditemcontainer @ ballistagun.static.entity: -",
 ]
-max_payload_diffs = 35

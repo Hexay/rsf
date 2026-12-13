@@ -28,6 +28,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2688
 max_state_diffs = 150
+max_payload_diffs = 94
 absent = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -68,4 +69,3 @@ accepted = [
     "probes≠ 1735>1732; state≠ 158>157: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); no mine-only rows (probe/state ulps only) [fix-gatherfarm34-pin] — let through: probes≠ 1735>1732; state≠ 158>157",
     "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: probes≠ 2688>988",
 ]
-max_payload_diffs = 94

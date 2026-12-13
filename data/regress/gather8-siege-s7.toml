@@ -31,6 +31,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1208
 max_state_diffs = 37
+max_payload_diffs = 14
 absent = ["rpc moveitem missing destroy @ -: -"]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -54,4 +55,3 @@ causes = [
     "rpc onprojectilericochet extra spawn pistol_revolver.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc rpc_wantsdismount extra destroy building_planner.entity @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
-max_payload_diffs = 14
