@@ -111,8 +111,20 @@ pub fn on_died(world: &mut World, e: Entity, info: Option<&HitInfo>) {
     let cached = state(world, e).cached_non_suicide_hit.take();
     let recached = was_wounded && last_damage == damage::SUICIDE && cached.is_some();
     let blow = if recached { cached } else { DeathBlow::from(world, info) };
+    // the recached blow's `lastDamage = info.damageTypes.GetMajorityDamageType()` (a terrain kill's: Suicide still)
+    let last_damage = match info.filter(|_| recached) {
+        Some(i) => {
+            let t = i.damage_types.majority();
+            state(world, e).last_damage = t;
+            t
+        }
+        None => last_damage,
+    };
+    if last_damage == damage::FALL {
+        add_life_stat(world, e, "death_fall", 1);
+    }
     let initiator = info.and_then(|i| i.initiator);
-    if initiator == Some(e) && last_damage == damage::SUICIDE && !recached {
+    if initiator == Some(e) && last_damage == damage::SUICIDE {
         add_life_stat(world, e, "death_suicide", 1);
     }
     let killer = initiator.filter(|&a| a != e && world.get::<Player>(a).is_some());
