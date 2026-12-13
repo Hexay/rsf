@@ -2,6 +2,30 @@
 
 Slot /srv/agents/work/rf-slot-translator; branches emit-<topic>-<n>. Brief: out/coord/v2-line-brief.md.
 
+## Build window 2026-12-13..16 (out/coord/porting-workflow-v3.md): the board
+Ship order: vec-evidence-2 (this branch; -1 hit a merge conflict at the gate), board-1 (slot rf-slot-translator-board; docs/net/BOARD.md there), emit-skips-1.
+
+- **emit-payload-3** (1d794ab70), parked: emit-payload-1 without the MapNote label (exactness line's: vanilla's label is "" only
+  on a reused pooled note). Not replayed. `out/translator/ab6/run.sh nolabel 1d794ab70 2` replays the 6 entries that
+  failed payload-1; base def3e5478 payload≠ (2 runs, same): deaths3-prevlives-s3 146, cmds-terrainkill-s3 74,
+  occlseen-hunt-s3 30, mutate-r4-tt 8, mutate-r6-tt 9; sja2-flamepin-s10 91. Ship if none is worse.
+- **vec-evidence-1**: the verified metric's rules (docs/oracle/BATCH.md § Proof): a value-returning fn's vector without
+  its return, or with only a save change the fn didn't write, proves nothing; a failing recorded vector outranks an
+  oracle pass; `porttags progress` prints old and new counts, the fns each rule drops, and the funnel. At
+  1ca2a0f19: 603 → 553 (8 by a failing vector, 7 by a missing return, 35 save-only; `out/translator/vc-ev1.progress`).
+- **emit-skips-1** (e487c8a1d): loaders stop skipping vectors whose unrecorded state the fn doesn't read (powergrid,
+  destroyed id-less nodes, NPCAutoTurret/InvisibleVendingMachine, icon slots, prefab oven, id-less marker, growable
+  planter, fridge restore, hasChanged), and `RSF_VECTORS_TAMPER` (PROBES.md § Vectors). rsf-io, rsf-deploy, rsf-farm:
+  0 fail, all 4,643 passing vectors can fail; the 332 powergrid ones pass with the flag injected either way. Not done:
+  the rsf-server part is not compiled, tampered or linted; the verified gain is not measured
+  (`out/translator/skips-check.sh`). 27 powergrid GetPassthroughAmount vectors lack their return (side effects only).
+- Then: 4 oracle-proven fns with an unexplained failing vector (HasFlag, get_PositionTickRate: known.txt says not
+  triaged; MarkHostileFor: unHostileTime 1 ulp low, read the IL's float/double order and tell the exactness line;
+  TryAddTreeAddition: treeAdditionPrefab not settable, binds); a recorded null return loads as absent and is never
+  compared (format.rs `ret`: own branch, report new fails, don't re-baseline); tampers for rsf-server, vehicle, npc
+  and emitted bodies. Always-false bools for the oracle line: out/translator/needs-true-case.tsv.
+- Census → live funnel of emitted bodies: out/translator/emitfunnel.py, emitfunnel2.py (existing outputs, no builds).
+
 ## Measure
 - `tools/emit-census.sh` (background, ~5 min): every census method → out/translator/all (untracked),
   ranked `todo!` constructs → out/translator/blockers.md (tools/emit-blockers.py: sole/any fns, vectors from
@@ -78,7 +102,7 @@ Slot /srv/agents/work/rf-slot-translator; branches emit-<topic>-<n>. Brief: out/
 
 ## Next
 - Per ship: `VECTOR_CHECK_EMIT=1 tools/vector-check.sh <out>` on a clean HEAD, then
-  `cargo run -q --release -p porttags -- progress --rev HEAD` (verified line). Baseline 563 at 08a60b852.
+  `cargo run -q --release -p porttags -- progress --rev HEAD` (verified line). Baseline 553 at 1ca2a0f19 (new rules), and at 2d919f814 (with master 298709daf).
 - Retry the CargoPlane.Initialize stepdiff after oracle-batch-2 lands (TerrainMeta Burst cctor stubbed).
 - Hand-fail groups (out/translator/swap/hand-fails-master.tsv): 43 missing/unmodelled fields (capture/binds),
   23 call-trace diffs, 14 time-ulps (exactness line's save-time item, not ours).

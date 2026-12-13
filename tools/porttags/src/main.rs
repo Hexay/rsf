@@ -18,8 +18,9 @@
 //! porttags progress [--rev REV] [--since WHEN] [--step HOURS] [--merges] [--top N] [--systems]
 //!                   [--coverage FILE|DIR|RUN] [--status F] [--emit-status F]
 //!                                                census covered/verified over time, per-merge yield;
-//!                                                verified = all-pass proving vectors or oracle-proven,
-//!                                                from status files, not reruns (passing.rs);
+//!                                                verified = all-pass proving vectors, or oracle-proven
+//!                                                with no failing vector, from status files, not reruns
+//!                                                (passing.rs), and the funnel to it (funnel.rs);
 //!                                                --systems: per-system table at REV (progress.rs);
 //!                                                coverage hits of `shared` tags don't verify;
 //!                                                --coverage: the regress run whose hits verify (a
@@ -59,6 +60,7 @@ mod fnat;
 mod fnlocal;
 mod fnproof;
 mod fns;
+mod funnel;
 mod gated;
 mod graph;
 mod io;
@@ -73,6 +75,8 @@ mod pin_tests;
 mod pin_sections;
 mod pins;
 mod progress;
+#[cfg(test)]
+mod save_writes_tests;
 mod select;
 mod shared;
 #[cfg(test)]

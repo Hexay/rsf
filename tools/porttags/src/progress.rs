@@ -5,7 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::vectors::Called;
-use crate::{census, coverage, diff, passing, shared, tagline, vectors, verified};
+use crate::{census, coverage, diff, funnel, shared, tagline, vectors, verified};
 
 pub struct Opts<'a> {
     pub rev: &'a str,
@@ -44,7 +44,8 @@ pub fn progress(o: &Opts) -> Result<u8, String> {
     if o.systems {
         let tags = tags_at(o.rev)?;
         let (covered, with_vectors) = proof(&tags, &census, o.rev, Some(o.coverage))?;
-        let ver = passing_verified(o, &census, &proven)?;
+        let st = funnel::status(o)?;
+        let ver = funnel::verified(o, st.as_ref(), &census, &raw)?;
         println!(
             "{}: covered {}, verified {} ({:.1}%), with vectors {}",
             o.rev,
@@ -54,6 +55,7 @@ pub fn progress(o: &Opts) -> Result<u8, String> {
             with_vectors.len()
         );
         println!("{}", census::summary(&unobs, &census, &covered));
+        funnel::print(o, st.as_ref(), &census, &covered, &ver)?;
         verified::print_systems(&verified::systems(&census, &covered, &ver, &unobs), usize::MAX);
         return Ok(0);
     }
@@ -96,33 +98,16 @@ pub fn progress(o: &Opts) -> Result<u8, String> {
         }
     }
     println!("* with vectors: a vector file or oracle-proven at the rev; the last row also counts the coverage run named above, except shared fns' tags");
-    let ver = passing_verified(o, &census, &proven)?;
+    let st = funnel::status(o)?;
+    let ver = funnel::verified(o, st.as_ref(), &census, &raw)?;
     println!("{}: verified {} ({:.1}%), with vectors {}", o.rev, ver.len(), pct(ver.len(), census.len()), last_ver.len());
     if o.merges {
         merge_yield(&commits, &census)?;
     }
     println!("{}", census::summary(&unobs, &census, &last_covered));
+    funnel::print(o, st.as_ref(), &census, &last_covered, &ver)?;
     verified::print_systems(&verified::systems(&census, &last_covered, &ver, &unobs), o.top);
     Ok(0)
-}
-
-/// Census methods verified at `o.rev` (passing.rs): all-pass vectors of the body that runs, or oracle-proven.
-fn passing_verified<'a>(o: &Opts, census: &'a BTreeMap<String, Called>, proven: &BTreeSet<String>) -> Result<BTreeSet<&'a String>, String> {
-    let status = match o.status {
-        Some(p) => Some(std::path::PathBuf::from(p)),
-        None => passing::baseline(o.rev),
-    };
-    let Some(status) = status else {
-        println!("verified: no status for {} (--status, or out/vectors-baseline/<sha>.json): oracle-proven only", o.rev);
-        return Ok(census.keys().filter(|n| proven.contains(*n)).collect());
-    };
-    let emit = o.emit_status.map(std::path::PathBuf::from).or_else(|| Some(status.with_extension("emit.json")).filter(|p| p.exists()));
-    let hand = passing::load(&status)?;
-    let emit_v = emit.as_deref().map(passing::load).transpose()?;
-    let note = if passing::lacks_proving(&hand) { " (written before `proving`: every pass counts as paired)" } else { "" };
-    println!("verified from {}{note}{}", status.display(), emit.as_ref().map_or(String::new(), |e| format!(" + emit {}", e.display())));
-    let by = canonical(census_names(passing::by_status(&hand, emit_v.as_ref())), census);
-    Ok(census.keys().filter(|n| by.contains(*n) || proven.contains(*n)).collect())
 }
 
 /// Covered called methods at `rev` and the verified ones; `Some(coverage)` adds that run's hits

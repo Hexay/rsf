@@ -10,7 +10,7 @@ import json, os, re, sys
 from collections import Counter, defaultdict
 
 EF = ['io', 'farm', 'deploy', 'vehicle', 'npc']
-LINE = re.compile(r'^(\S+): pass (\d+) fail (\d+)(?: fail-unmodelled (\d+))? skip (\d+)(?: proving (\d+))?(?: \((.*)\))?$')
+LINE = re.compile(r'^(\S+): pass (\d+) fail (\d+)(?: fail-unmodelled (\d+))? skip (\d+)(?: proving (\d+))?(?: proving-old (\d+) save-unlisted (\d+))?(?: \((.*)\))?$')
 
 
 def ef_status(logdir):
@@ -24,9 +24,10 @@ def ef_status(logdir):
             m = LINE.match(l.rstrip('\n'))
             if not m:
                 continue
-            f, p, fl, fu, sk, pr, why = m.groups()
+            f, p, fl, fu, sk, pr, old, unl, why = m.groups()
             notp = sum(int(n) for r, n in re.findall(r'([^,]+?) ×(\d+)', why or '') if r.strip() == 'not ported')
-            out[f].update({'pass': int(p), 'fail': int(fl), 'fail_unmodelled': int(fu or 0), 'skip': int(sk) - notp, 'proving': int(pr or 0)})
+            out[f].update({'pass': int(p), 'fail': int(fl), 'fail_unmodelled': int(fu or 0), 'skip': int(sk) - notp, 'proving': int(pr or 0),
+                           'proving_old': int(old or pr or 0), 'save_unlisted': int(unl or 0)})
     return out
 
 
@@ -36,7 +37,7 @@ def merged(server, logdir):
         st[f].update(c)
     for f, c in ef_status(logdir).items():
         st[f].update(c)
-    return {f: {k: c.get(k, 0) for k in ('pass', 'fail', 'skip', 'fail_unmodelled', 'proving', 'unported')} for f, c in st.items()}
+    return {f: {k: c.get(k, 0) for k in ('pass', 'fail', 'skip', 'fail_unmodelled', 'proving', 'proving_old', 'save_unlisted', 'unported')} for f, c in st.items()}
 
 
 def summed(paths):
