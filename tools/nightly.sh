@@ -8,6 +8,7 @@
 #                               lands it when enabled)
 #   wire / error                tools/regress-bisect.sh from the last nightly's tip (first 5): FIRST BAD → a revert
 #                               proposal for main; no FIRST BAD (it fails there too) → quarantine, in the same branch
+# Then clippy over rsf-server's physx,steam (tools/clippy-features.sh), which no push runs; a failure is reported every night.
 # Results: out/nightly/<stamp>/ (regress.txt, verdicts.tsv, payload.tsv, bisect-<e>.txt, report.txt); one line per finding in
 # out/fastgate/events.log (NIGHTLY …) and the report's path last. --dry: no accept, branch or ship.
 set -uo pipefail
@@ -30,6 +31,10 @@ exec 9>"$base/out/nightly/.lock"
 flock -n 9 || { echo "nightly: another run holds out/nightly/.lock" >&2; exit 1; }
 ev() { echo "$(date -Is) NIGHTLY $*" | tee -a "$log/report.txt" >>"$base/out/fastgate/events.log"; }
 say() { echo "[$(date +%T)] $*" | tee -a "$log/report.txt"; }
+# a night that ends before clippy does must not read as a pass
+lint="not run"
+trap '[ "$lint" != "not run" ] || ev "CLIPPY rsf-server physx,steam not run: the nightly ended first"' EXIT
+trap 'exit 143' TERM
 wt=${NIGHTLY_WT:-$(dirname "$base")/rf-nightly}
 [ -d "$wt" ] || tools/worktree-add.sh "$wt" --detach "$tip" >/dev/null || exit 2
 git -C "$wt" checkout -q -f --detach "$tip" || exit 2
@@ -45,6 +50,10 @@ say "$(grep -m1 '^regress:' "$log/regress.txt")"
 python3 -I tools/wire-judge.py verdicts "$log"/regress*.txt >"$log/verdicts.tsv"
 python3 -I tools/wire-judge.py payload "$base/out/regress" "$(basename "$wt")" >"$log/payload.tsv"
 say "payload≠: $(wc -l <"$log/payload.tsv") actions in $(cut -f1 "$log/payload.tsv" | sort -u | wc -l) entries ($log/payload.tsv)"
+# idle for an hour at most: gates may be queued all night
+res=$(LOCK_IDLE=1 LOCK_IDLE_S=${NIGHTLY_CLIPPY_IDLE_S:-3600} tools/clippy-features.sh "$log/clippy-features.txt")
+lint=${res:-no result}
+[[ $lint == ok\ * ]] || ev "CLIPPY rsf-server physx,steam $lint ($log/clippy-features.txt)"
 mapfile -t quar < <(python3 -I tools/wire-judge.py quarantined data/tracked 2>/dev/null)
 prev=$(ls -d "$base"/out/nightly/2*/ 2>/dev/null | grep -v "/$stamp/" | sort | tail -n 1)
 prev=${prev%/}
@@ -100,5 +109,5 @@ if [ "$n" -gt 0 ] && [ -z "$dry" ]; then
   ev "SHIP ${line:-not shipped: branch $nb failed}"
   git -C "$wt" checkout -q -f --detach "$tip"
 fi
-say "nightly done: $(wc -l <"$log/verdicts.tsv") failing, ${#internal[@]} new internal, ${#quarantine[@]} quarantined"
+say "nightly done: $(wc -l <"$log/verdicts.tsv") failing, ${#internal[@]} new internal, ${#quarantine[@]} quarantined; clippy physx,steam: $lint"
 echo "$log/report.txt"

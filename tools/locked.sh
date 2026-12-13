@@ -43,7 +43,7 @@ merging() {
   return 1
 }
 [ "$name" = pending ] && { merging "${1:-pending}"; exit; }
-wave_build=${WAVE_BUILD_SLOTS:-1} wave_pending=${WAVE_PENDING_SLOTS:-0}
+wave_build=${WAVE_BUILD_SLOTS:-1}
 in_first() { # in_first <n> <lock>: the lock is one of the first n slots
   local i
   for ((i = 0; i < $1 && i < ${#locks[@]}; i++)); do [ "${locks[$i]}" = "$2" ] && return 0; done
@@ -192,7 +192,7 @@ trap 'exit 129' HUP
   # killing the subshell alone orphans its sleep, which keeps the caller's cwd (a false holder to out-prune)
   trap 'kill "$s" 2>/dev/null; exit 0' TERM
   while sleep "${LOCK_REPORT_S:-300}" </dev/null >/dev/null 2>&1 & s=$!; wait "$s"; do
-    # age_heavy may have renamed it
+    # rerank may have renamed it
     ticket=$(echo "$queue"/*."$$")
     [ -e "$ticket" ] || exit 0
     ahead=0
@@ -225,13 +225,13 @@ while [ -z "$got" ]; do
   same_tree && { kill "$reporter" 2>/dev/null; rm -f "$ticket"; exec "$@"; }
   yielding= merge= up= slots=() lane=local cap=${#locks[@]}
   if [ "$yield" = building ]; then
-    if merging building; then merge=1 cap=$wave_build; elif merging pending; then cap=$wave_pending; fi
+    if merging building; then merge=1 cap=$wave_build; elif merging pending; then cap=$(pending_cap); fi
     [ "$cap" -gt 0 ] || yielding=1
   elif [ -n "$yield" ] && merging "$yield"; then
     yielding=1 merge=1
   fi
   gate_first && yielding=1
-  age_heavy
+  rerank
   if [ ${#rlocks[@]} -gt 0 ]; then
     lane=both
     remote_up && up=1 && [ "$prefer" = remote-only ] && lane=remote

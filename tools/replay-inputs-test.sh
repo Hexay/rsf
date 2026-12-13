@@ -17,6 +17,7 @@ rcrate() { # rcrate <dir> <lib|main> [<section> <dep>]…
 }
 rcrate crates/rsf-unity lib; rcrate crates/rsf-net lib; rcrate crates/rsf-client lib; rcrate crates/rsf-game lib
 rcrate crates/rsf-server lib dependencies rsf-unity dev-dependencies rsf-client
+echo 'fn main() { rsf_server::f() }' >"$r/crates/rsf-server/src/main.rs"
 rcrate tools/replay main dependencies rsf-server; rcrate tools/botfarm main dependencies rsf-net
 echo 'fn main() { println!("cargo:rerun-if-changed=build.rs"); }' >"$r/crates/rsf-server/build.rs"
 echo x >"$r/tools/oracle/a.py"; echo x >"$r/data/a.txt"; echo x >"$r/tools/rustc-wrap.sh"
@@ -30,16 +31,21 @@ edits() { # edits <path>: touched's verdict on an edit of that file alone
   return $rc
 }
 for f in crates/rsf-server/src/lib.rs crates/rsf-unity/src/lib.rs crates/rsf-client/src/lib.rs crates/rsf-net/src/lib.rs \
-  tools/replay/src/main.rs crates/rsf-unity/table.bin Cargo.lock .cargo/config.toml data/surface/1/surface.json tools/rustc-wrap.sh; do
+  tools/replay/src/main.rs crates/rsf-unity/table.bin Cargo.lock .cargo/config.toml data/surface/1/surface.json data/vectors/new.tsv tools/rustc-wrap.sh; do
   check "replay inputs: $f counts" 0 edits "$f"
 done
-for f in tools/oracle/a.py data/a.txt crates/rsf-game/src/lib.rs; do check "replay inputs: $f doesn't" 3 edits "$f"; done
+for f in tools/oracle/a.py data/a.txt data/vectors/A.B.jsonl crates/rsf-game/src/lib.rs; do check "replay inputs: $f doesn't" 3 edits "$f"; done
 check "replay inputs: a missing base is no 3 (prepush builds)" 1 ri touched nosuch
-rbuild() { (cd "$r" && env -u RUSTC_WRAPPER CARGO_TARGET_DIR="$r/target" CARGO_BUILD_BUILD_DIR="$r/target" cargo build -q --offline --profile sim -p replay -p botfarm); }
+rbuild() { (cd "$r" && env -u RUSTC_WRAPPER CARGO_TARGET_DIR="$r/target" CARGO_BUILD_BUILD_DIR="$r/target" cargo build -q --offline --profile sim -p replay -p botfarm -p rsf-server); }
 rbuild
 check "replay inputs: outside is empty on a plain build" 0 ri outside target/sim
 echo 'pub const A: &str = include_str!("../../../data/a.txt");' >>"$r/crates/rsf-unity/src/lib.rs"; rbuild
-check "replay inputs: outside fails on an include_str! of a tracked file elsewhere" 1 ri outside target/sim
+check "replay inputs: a literal include_str! counts by itself" 0 ri outside target/sim
+gr commit -q -am include; echo x >>"$r/data/a.txt"
+check "replay inputs: ... and an edit of the included file is one" 0 test "$(ri touched HEAD)" = data/a.txt
+gr checkout -q -- . && gr checkout -q HEAD~1 -- crates
+echo 'pub const A: &str = include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/a.txt"));' >>"$r/crates/rsf-server/src/lib.rs"; rbuild
+check "replay inputs: outside fails on a computed include_str! of a tracked file elsewhere (a lib whose bin has its name)" 1 ri outside target/sim
 check "replay inputs: ... and names it" 0 bash -c "cd '$r' && CARGO_NET_OFFLINE=true python3 -I tools/replay_inputs.py outside target/sim | grep -q ' data/a.txt$'"
 gr checkout -q -- .; rbuild
 check "replay inputs: ... and passes once it is gone" 0 ri outside target/sim

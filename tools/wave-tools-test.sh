@@ -742,25 +742,33 @@ check "prepush: no replay input changed: its build is skipped" 0 test "$(nb 3)" 
 check "prepush: ... not when one changed" 0 test "$(nb 0)" = nobins=
 check "prepush: ... nor when the check itself fails" 0 test "$(nb 1)" = nobins=
 check "prepush: ... nor under --all" 0 test "$(nb 3 --all)" = nobins=
-# fixgate --cargo lints rsf-server's opt-in features only at clippy level 2 (the wave) with rsf-server in the set (stub rcargo + porttags)
+# fixgate --cargo never lints rsf-server's opt-in features: the nightly does (stub rcargo + porttags)
 cp "$wt/tools/fixgate.sh" "$wt/tools/floatcast.sh" "$wt/tools/floatcast.py" "$p/tools/"
 printf '#!/bin/sh\necho "$*" >>"$FG_REC"\n' >"$p/tools/rcargo.sh"
 mkdir -p "$p/target/sim" "$p/out/fg" && printf '#!/bin/sh\n' >"$p/target/sim/porttags"
 chmod +x "$p/tools/rcargo.sh" "$p/target/sim/porttags"
 fg() { rm -f "$p.fg"; (cd "$p" && FG_REC=$p.fg PKGS="$1" CARGO_NET_OFFLINE=true tools/fixgate.sh --cargo out/fg "${2:-2}" >/dev/null 2>&1); }
 check "fixgate --cargo: rsf-farm alone passes" 0 fg '-p rsf-farm '
-check "fixgate --cargo: rsf-farm alone skips clippy-features" 1 grep -q 'features physx,steam' "$p.fg"
 check "fixgate --cargo: rsf-farm alone still runs clippy" 0 grep -q '^clippy .*-p rsf-farm --all-targets' "$p.fg"
 check "fixgate --cargo: rsf-farm alone: tests without rsf-server/physx" 1 grep -q '^test .*rsf-server/physx' "$p.fg"
 fg '-p rsf-farm -p rsf-server '
-check "fixgate --cargo: with rsf-server, clippy-features runs" 0 grep -q '^clippy .*-p rsf-server --features physx,steam' "$p.fg"
+check "fixgate --cargo: (wave) with rsf-server, no physx,steam clippy" 1 grep -q 'features physx,steam' "$p.fg"
 check "fixgate --cargo: with rsf-server, test-build and test take replay's physx (one rsf-server lib unit)" 0 \
   test "$(grep -c '^test .*--no-default-features -p porttags -p rsf-farm -p rsf-server --features rsf-server/physx' "$p.fg")" = 2
-check "fixgate --cargo: (wave) clippy-features right after the build, before the tests" 0 \
-  bash -c "sed -n 1p '$p.fg' | grep -q '^build ' && sed -n 2p '$p.fg' | grep -q 'features physx,steam'"
 fg '-p rsf-farm -p rsf-server ' 1
-check "fixgate --cargo: clippy level 1 (prepush) lints the features too, before its build" 0 \
-  bash -c "grep -n '' '$p.fg' | grep -qE '^2:clippy .*-p rsf-server --features physx,steam' && sed -n 3p '$p.fg' | grep -q '^build '"
+check "fixgate --cargo: clippy level 1 (prepush): one clippy, then the build" 0 \
+  bash -c "sed -n 1p '$p.fg' | grep -q '^clippy ' && sed -n 2p '$p.fg' | grep -q '^build '"
+# the nightly's pass: ok, and a failure with its first error (stub locked.sh)
+mkdir -p "$p.cf/tools" && cp "$wt/tools/clippy-features.sh" "$p.cf/tools/"
+printf '#!/bin/sh\necho "$*" >"$CF_REC"\n[ -z "$CF_ERR" ] || { echo "warning: w"; echo "error: $CF_ERR"; echo "  --> a.rs:1"; exit 101; }\n' >"$p.cf/tools/locked.sh"
+chmod +x "$p.cf/tools/locked.sh"
+cf() { (cd "$p.cf" && CF_REC=$p.cf/rec CF_ERR="$1" tools/clippy-features.sh log); }
+check "clippy-features: ok" 0 cf ''
+check "clippy-features: lints physx,steam with -D warnings under a build slot" 0 \
+  grep -qx 'build nice -n 10 cargo clippy .*-p rsf-server --features physx,steam --all-targets -- -D warnings' "$p.cf/rec"
+check "clippy-features: a failure exits 1" 1 cf 'unused x'
+check "clippy-features: ... and names the exit code and first error" 0 test "$(cf 'unused x')" = "FAIL 101 error: unused x --> a.rs:1 "
+rm -rf "$p.cf"
 check "fixgate --cargo: the build stage builds replay and botfarm" 0 grep -qx 'build -q -j 4 --profile sim -p replay -p botfarm -p porttags' "$p.fg"
 FIXGATE_NO_BINS=1 fg '-p porttags ' 1
 check "fixgate --cargo: FIXGATE_NO_BINS=1 builds porttags alone" 0 grep -qx 'build -q -j 4 --profile sim -p porttags' "$p.fg"
@@ -837,7 +845,7 @@ rm -f "$p.fgl"; (cd "$p" && PREPUSH_LOG=$p.fgl PREPUSH_REQ=$(($(date +%s) - 5)) 
 check "fixgate --cargo: PREPUSH_LOG gets lock-wait, then each stage, clippy first" 0 \
   bash -c "awk '{ print \$3 }' '$p.fgl' | head -n 4 | tr '\n' ' ' | grep -qx 'lock-wait clippy floatcast build ' && awk '\$3 == \"lock-wait\" { exit !(\$5 >= 5) }' '$p.fgl'"
 fg ''
-check "fixgate --cargo: the default (wave) set runs clippy-features" 0 grep -q 'features physx,steam' "$p.fg"
+check "fixgate --cargo: the default (wave) set runs no physx,steam clippy" 1 grep -q 'features physx,steam' "$p.fg"
 check "fixgate: its own (wave) run defaults to clippy level 2" 0 grep -qx 'regress=1 clippy=2' "$p/tools/fixgate.sh"
 
 # locked.sh lock dir: a worktree's locks resolve to the main checkout's out; a private out/ is refused

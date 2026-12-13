@@ -42,6 +42,15 @@ check "slot lanes: remote-only jobs ran in the remote slot" 0 grep -q '\[remote\
 )
 check "push class: a prepush hold passes an earlier plain build" 0 awk -v a="$(got A)" -v p="$(got P)" 'BEGIN { exit !(p < a) }'
 check "push class: its command doesn't see LOCK_PUSH" 0 grep -q '^P .* unset$' "$k/out/got"
+(
+  unset LOCK_PRIO LOCK_SAME_TREE RBUILD_PREFER LOCK_REMOTE_OK RBUILD_SLOT RSF_HELD_LOCKS LOCK_PUSH
+  : >"$k/out/got"
+  job H HOLD=5; sleep 1
+  job A LOCK_PLAIN_AGE_S=2; sleep 1
+  job P LOCK_PUSH=1
+  wait
+)
+check "build aging: a plain build past LOCK_PLAIN_AGE_S goes before a later push" 0 awk -v a="$(got A)" -v p="$(got P)" 'BEGIN { exit !(a && a < p) }'
 check "push class: logged [push]" 0 grep -qE '^build [0-9]+ [0-9]+ [0-9]+ rc=0 [^ ]+ \[push\] sh -c' "$k/out/.locks.log"
 
 # Idle class: one slot held 4 s; I (LOCK_IDLE=1) queues, then plain A passes it; nested calls keep it
@@ -102,6 +111,13 @@ check "gate first: ... a plain one doesn't" 0 le A M
 )
 check "gate first: a queue without a live daemon holds nobody" 0 le I M
 (
+  : >"$k/out/got"; : >"$gmark"
+  hj D heavy LOCK_IDLE=1 LOCK_IDLE_S=3; hj I heavy LOCK_IDLE=1; sleep 6; rm -f "$gmark"; echo "M $(date +%s.%N)" >>"$k/out/got"
+  wait
+)
+check "idle deadline: past LOCK_IDLE_S it runs though a gate still builds" 0 le D M
+check "idle deadline: ... one without it still waits" 0 le M I
+(
   : >"$k/out/got"
   hj A heavy HOLD=3; sleep 1; hj B heavy
   wait
@@ -113,7 +129,7 @@ rm -f "$k/out/fastgate"/{enabled,queue.txt,pid}
 horder() { # horder <age s>
   : >"$k/out/got"
   hj H heavy HEAVY_SLOTS=1 HOLD=5; sleep 1
-  hj A heavy HEAVY_SLOTS=1 LOCK_HEAVY_AGE_S="$1"; sleep 1
+  hj A heavy HEAVY_SLOTS=1 LOCK_PLAIN_AGE_S="$1"; sleep 1
   (cd "$k" && env -u LOCK_PRIO -u LOCK_SAME_TREE -u RSF_HELD_LOCKS -u LOCK_IDLE REMOTE_SLOTS=0 HEAVY_SLOTS=1 LOCK_PUSH=1 \
     timeout 40 tools/locked.sh build tools/locked.sh heavy \
     sh -c 'echo P $(date +%s.%N) "${LOCK_PUSH:-}${LOCK_PUSH_HEAVY:-unset}" >>out/got') &
@@ -126,7 +142,7 @@ check "heavy push: the gate, then the push, then the earlier plain one" 0 test "
 check "heavy push: its command sees neither variable" 0 grep -q '^P .* unset$' "$k/out/got"
 check "heavy push: logged [push]" 0 grep -qE '^heavy [0-9]+ [0-9]+ [0-9]+ rc=0 [^ ]+ \[push\] sh -c' "$k/out/.locks.log"
 (horder 2)
-check "heavy push: a plain one past LOCK_HEAVY_AGE_S goes before the later push, after the gate" 0 test "$(order)" = GAP
+check "heavy push: a plain one past LOCK_PLAIN_AGE_S goes before the later push, after the gate" 0 test "$(order)" = GAP
 check "heavy push: no ticket left behind" 0 test -z "$(ls "$k/out/.locks.queue/heavy")"
 (cd "$k" && env -u LOCK_PRIO -u RSF_HELD_LOCKS REMOTE_SLOTS=0 LOCK_PUSH=1 tools/locked.sh build tools/locked.sh synth true)
 check "heavy push: another class inside a push build stays plain" 1 grep -q '^synth .*\[push\]' "$k/out/.locks.log"
@@ -167,6 +183,28 @@ check "wave caps: none once it is pending (gate priority)" 0 test "$(capped pend
 check "wave caps: WAVE_PENDING_SLOTS=3 restores the old 3" 0 test "$(capped pending WAVE_PENDING_SLOTS=3)" = 3
 check "wave caps: WAVE_BUILD_SLOTS=0 waits out the build" 0 test "$(capped building WAVE_BUILD_SLOTS=0)" = 0
 check "wave caps: WAVE_PENDING_SLOTS=1 lets 1 through" 0 test "$(capped pending WAVE_PENDING_SLOTS=1)" = 1
+# out/.wave-pending, the trial's switch
+wp() { echo "$1" >"$k/out/.wave-pending"; capped "${2:-pending}"; rm -f "$k/out/.wave-pending"; }
+now=$(date +%s)
+check "wave trial: a live file lets 1 through during the replays" 0 test "$(wp "1 $((now + 600))")" = 1
+check "wave trial: ... and changes nothing while the gate builds" 0 test "$(wp "1 $((now + 600))" building)" = 1
+for c in "1 $((now - 1))" "1 $((now + 200000))" "1" "3 $((now + 600))" "1 x" ""; do
+  check "wave trial: '${c/$now/now}' means 0" 0 test "$(wp "$c")" = 0
+done
+# one in all: H, granted before the replays on the 2nd slot, uses it up though the 1st slot is free
+sleep 60 & wm=$!
+echo "1 $((now + 600))" >"$k/out/.wave-pending"
+(
+  unset LOCK_PRIO LOCK_SAME_TREE RBUILD_PREFER LOCK_REMOTE_OK RBUILD_SLOT RSF_HELD_LOCKS LOCK_PUSH LOCK_IDLE
+  : >"$k/out/got"
+  one() { (cd "$k" && env BUILD_SLOTS=2 REMOTE_SLOTS=0 LOCK_REPORT_S=3600 timeout 40 tools/locked.sh build \
+    sh -c "echo $1 \$(date +%s.%N) >>out/got; sleep $2; echo $1-end \$(date +%s.%N) >>out/got") & }
+  one F 2; sleep 0.5; one H 6; sleep 1; : >"$k/out/regress/.merge-pending.$wm"; sleep 1.5; one A 1
+  until grep -q A-end "$k/out/got"; do sleep 0.2; done
+)
+kill "$wm"; rm -f "$k/out/regress/.merge-pending.$wm" "$k/out/.wave-pending"
+check "wave trial: a build from before the replays counts as the one" 0 awk -v a="$(got A)" -v h="$(got H-end)" 'BEGIN { exit !(a && h && a >= h) }'
+unset -f wp
 # Virtual slots: <n> live heavy waiters lend n extra build slots (at most BUILD_VIRTUAL); how many of 7 jobs (10 s each) start in 8 s
 vslots() {
   local m t i
