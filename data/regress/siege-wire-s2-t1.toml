@@ -28,8 +28,8 @@ console = false
 max_differ = 12
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 2368
-max_state_diffs = 43
+max_unequal_probes = 1757
+max_state_diffs = 40
 absent = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem extra destroy wolf2 @ -: player hurt: # type # health #.# [player #]",

@@ -23,6 +23,7 @@ fn act(t: f64, missing: &[&str], extra: &[&str]) -> super::Action {
         extra: v(extra),
         allowed: Vec::new(),
         unmapped: None,
+        payload: None,
         log: Vec::new(),
         upstream: None,
         replies: Default::default(),
