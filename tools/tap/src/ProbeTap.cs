@@ -22,7 +22,7 @@ namespace Rsf.Tap
         private sealed class Bound
         {
             public string Fn;
-            public (string Name, int Index)[] Args;
+            public (string Name, int Index)[] Args, Outs;
             public (string Key, int Root, string[] Members)[] Watch;
             /// Index of the first BasePlayer parameter, else -1.
             public int UserArg;
@@ -58,6 +58,8 @@ namespace Rsf.Tap
             public int Lights;
             /// The probed call this one runs in.
             public Call Parent;
+            /// The `Outs` after the call, by position (ProbeOut).
+            public Dictionary<int, object> Exit;
             /// `this`'s net id, 0 = none.
             public ulong Ent;
             /// A console command's Arg: its Reply is recorded as `ret`.
@@ -118,6 +120,7 @@ namespace Rsf.Tap
                 Fn = fn,
                 Vector = vector,
                 Args = args.ToArray(),
+                Outs = vector != null ? Outs(m) : Array.Empty<(string, int)>(),
                 Watch = spec.Watch.Select(w => { var (i, s) = Rooted(w); return (w, i, s); }).ToArray(),
                 UserArg = Array.FindIndex(ps, p => typeof(BasePlayer).IsAssignableFrom(p.ParameterType.IsByRef ? p.ParameterType.GetElementType() : p.ParameterType)),
                 Budget = budget,
@@ -365,6 +368,14 @@ namespace Rsf.Tap
                 }
             }
             sb.Append('}');
+            if (call.Exit != null && !threw)
+            {
+                sb.Append(",\"out\":{");
+                var first = true;
+                foreach (var (name, i) in call.B.Outs)
+                    Arg(sb, ref first, name, call.Exit.TryGetValue(i, out var value) ? value : new Unrecorded(call.B.Fn, "no exit value"), vector: true);
+                sb.Append('}');
+            }
             if (call.Msg != null)
             {
                 sb.Append(",\"msg\":");

@@ -18,8 +18,7 @@ namespace Rsf.Tap
     {
         private static readonly HarmonyMethod PrefixHm = new HarmonyMethod(typeof(ProbeTap), nameof(Prefix));
         private static readonly HarmonyMethod FinHm = new HarmonyMethod(typeof(ProbeTap), nameof(Finalizer));
-        private static readonly HarmonyMethod FinRetHm = new HarmonyMethod(typeof(ProbeTap), nameof(FinalizerRet));
-        private static readonly List<(MethodBase M, HarmonyMethod Fin)> Patched = new List<(MethodBase, HarmonyMethod)>();
+        private static readonly HarmonyMethod FinRetHm = new HarmonyMethod(typeof(ProbeTap), nameof(FinalizerRet));        private static readonly List<(MethodBase M, HarmonyMethod Fin)> Patched = new List<(MethodBase, HarmonyMethod)>();
         private static Harmony _harmony;
         private static string _dir;
 
@@ -134,6 +133,7 @@ namespace Rsf.Tap
                     {
                         Bounds[m] = Bind(spec, fn, m, budget, vector);
                         var fin = spec.Ret && m.ReturnType != typeof(void) ? FinRetHm : FinHm;
+                        foreach (var (_, i) in Bounds[m].Outs) _harmony.Patch(m, finalizer: OutHms[i]);
                         _harmony.Patch(m, prefix: PrefixHm, finalizer: fin);
                         Patched.Add((m, fin));
                     }
