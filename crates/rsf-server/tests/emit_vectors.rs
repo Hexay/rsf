@@ -7,7 +7,8 @@
 //! ranked. A pass whose emitted run bound a field through the harness's own member paths counts
 //! apart (`via registry`): it isn't independent of the harness. `RSF_EMIT_DIRS` (space-separated
 //! suite dirs) narrows the run; `RSF_EMIT_SKIPS=<n>` ranks n skip causes; `RSF_EMIT_HAND_FAILS=1`
-//! prints every vector the hand port fails (`HAND-FAIL`). `RSF_EMIT_STATUS=<file>` writes the emitted
+//! prints every vector the hand port fails (`HAND-FAIL`), `RSF_EMIT_FAILS=1` every one the emitted body
+//! fails (`EMITTED-FAIL`). `RSF_EMIT_STATUS=<file>` writes the emitted
 //! bodies' per-fn status there.
 //! `cargo test --profile sim -p rsf-server --features emit --test emit_vectors -- --nocapture`.
 #![cfg(feature = "emit")]
@@ -121,6 +122,9 @@ fn emit_vs_hand() {
         }] += 1;
         if kind(h) == Some(false) && std::env::var_os("RSF_EMIT_HAND_FAILS").is_some() {
             println!("HAND-FAIL {key}: {}", cut(fail_why(h).unwrap_or_default(), 300));
+        }
+        if kind(e) == Some(false) && std::env::var_os("RSF_EMIT_FAILS").is_some() {
+            println!("EMITTED-FAIL {key}: {}", cut(fail_why(e).unwrap_or_default(), 300));
         }
         if kind(h) != Some(true) && kind(e) == Some(false) {
             r.first_emit_fail.get_or_insert_with(|| format!("{key}: {}", fail_why(e).unwrap_or_default()));

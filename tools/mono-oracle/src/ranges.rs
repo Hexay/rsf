@@ -121,6 +121,8 @@ impl Ranges {
         match old {
             Value::Object(_) => old.clone(),
             x if keep => x.clone(),
+            // an itemid between two others names no definition
+            x if key == "Item.info" => self.0.get(key).and_then(|o| o.vals.get(r.below(o.vals.len().max(1) as u64) as usize)).cloned().unwrap_or_else(|| x.clone()),
             x => self.0.get(key).map_or_else(|| x.clone(), |o| o.draw(x, r)),
         }
     }
@@ -153,7 +155,8 @@ impl Ranges {
 /// Paths a mutation would make inconsistent: a pose (ours builds it from the node's save, so a mutated field
 /// is ignored there) and a collection member (`items.*.amount` and `items.*.uid` must keep one length).
 pub fn pinned(path: &str) -> bool {
-    path.starts_with("transform.") || path.contains(".transform.") || path.split('.').any(|s| s == "*")
+    // `uid`: what `{"item"|"container": uid}` args name (docs/net/PROBES.md § Vectors, items)
+    path == "uid" || path.starts_with("transform.") || path.contains(".transform.") || path.split('.').any(|s| s == "*")
 }
 
 fn arg_key(f: &str, name: &str) -> String {

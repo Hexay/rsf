@@ -125,16 +125,6 @@ RsfVehicle* rsfpx_vehicle_new(RsfWorld* w, uint32_t body, const RsfWheel* wh, ui
 
 void rsfpx_vehicle_rest(RsfVehicle* v) { v->veh->setToRestState(); }
 
-// Writes body `id`'s body2World (q xyzw, p xyz) straight into its PxsBodyCore at NpRigidDynamic+0x140 (Unity's
-// build has it there too: CarPxHook's b2w): setGlobalPose would round through body2Actor.
-// `b2a` (null = keep): body2Actor at +0xb0 the same way (CarPxHook's cm).
-void rsfpx_set_body2world(RsfWorld* w, uint32_t id, const float* qp, const float* b2a) {
-    if (id >= w->bodies.size() || !w->bodies[id]) return;
-    float* b2w = reinterpret_cast<float*>(reinterpret_cast<char*>(w->bodies[id]) + 0x140);
-    for (int i = 0; i < 7; i++) b2w[i] = qp[i];
-    float* ba = reinterpret_cast<float*>(reinterpret_cast<char*>(w->bodies[id]) + 0xb0);
-    for (int i = 0; b2a && i < 7; i++) ba[i] = b2a[i];
-}
 
 // Overwrites the first `n` words of the first PxVehicleWheels4DynData (wheel speeds, corrected speeds, rotation
 // angles, low-speed timers, jounces: 24 floats) with a dump of Unity's; the stock layout has
