@@ -123,10 +123,6 @@ macro_rules! T_AutoTurret_generated { () => {
     #[allow(non_snake_case)]
     fn AutoTurret__totalAmmoDirty(&mut self, this: Self::R) -> bool { self.part_get_of(this, "AutoTurret", "totalAmmoDirty") }
     #[allow(non_snake_case)]
-    fn AutoTurret__updateAutoTurretAmmoQueue(&mut self) -> Self::R { self.static_get("AutoTurret.updateAutoTurretAmmoQueue") }
-    #[allow(non_snake_case)]
-    fn AutoTurret__updateTurretTick(&mut self) -> Self::R { self.static_get("AutoTurret.updateTurretTick") }
-    #[allow(non_snake_case)]
     fn AutoTurret__visibilityOffsets(&mut self) -> Self::R { self.static_get("AutoTurret.visibilityOffsets") }
     #[allow(non_snake_case)]
     fn set_AutoTurret__AttachedWeapon(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "AutoTurret", "AttachedWeapon", v) }

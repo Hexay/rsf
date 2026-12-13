@@ -194,6 +194,10 @@ impl T_UnityEngine_Time for EcsCx<'_> {
         crate::determinism::start::time(&self.world)
     }
 
+    fn UnityEngine_Time__get_timeAsDouble(&mut self) -> f64 {
+        crate::determinism::start::time_as_double(&self.world)
+    }
+
     /// The clock's per-frame value, as the hand ports read it (no port wraps it).
     fn UnityEngine_Time__get_deltaTime(&mut self) -> f32 {
         self.world.resource::<crate::sim::SimTime>().delta
