@@ -28,7 +28,8 @@ fn chain(world: &World, e: Entity) -> Option<&[String]> {
     if world.get::<Player>(e).is_some() {
         return None;
     }
-    crate::deployable::ctx::prefab(world, e).map(|p| p.chain.as_slice())
+    let id = world.get::<super::Networkable>(e)?.prefab_id;
+    world.get_resource::<crate::truth::Prefabs>()?.get(id).map(|p| p.chain.as_slice())
 }
 
 /// Whether `class`'s flat call site saves `e`: false when a registered link derived from `class`
