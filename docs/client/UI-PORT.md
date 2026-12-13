@@ -99,10 +99,21 @@ before it is called parity.
   text: `text` / `color` / `margin` are stores behind the original guards, each call traced;
   the scenario gives a natural width `w`, a line height `h` and the font's `normalSpacingOffset` `s`;
   `GetPreferredValues(text, width, height)` = (min(w, width), h × ceil(w / that)), one line if that
-  is ≤ 0. rsf-tmp replaces it when RustText is wired to real layout.
+  is ≤ 0. The stand-in stays for the control and prefab kinds; `RustText.Measure` runs the same
+  Rust.UI classes over the install's real TextMeshPro (tmporacle), where rsf-tmp answers.
+- TextMeshPro's `OnRectTransformDimensionsChange` (`rsf_uiload::text`): a size or pivot change past
+  0.0001 recomputes the margin size and ends in `SetLayoutDirty`, which a RustFlexText turns into
+  a dirty flex node.
+- `Matrix4x4` (`native/Icalls.Matrix.cs`, `graphic_transform.rs`): `TRS` = rsf-unity's formula;
+  `Quaternion.Euler` answers only for zero angles and `Matrix4x4.inverse` only for a translation, so
+  FlexGraphicTransform is **judged unrotated**. Our rotated path calls rsf-unity's `euler` / `trs`
+  (bit-exact against the player) but multiplies in strict f32, unjudged.
+- Watchdog: 5 s + 1 s per 25 nodes of the scenario (prefabs run whole; the 400-node cap is gone).
 - Sprite / Texture (`native/Icalls.Sprite.cs`, `sprite.rs`): every metric is a stored scenario input
   (rect, border, pivot, pixelsPerUnit, packed, texture, the `DataUtility` outer / inner UVs and
-  padding; a texture's size, texelSize, wrap mode); nothing is derived. A graphic without a texture
+  padding; a texture's size, texelSize, wrap mode); the oracle derives nothing. For a prefab,
+  rsf-uiload fills them from the install's Sprite / Texture2D objects (`assets.rs`: UVs from the
+  texture rect over the atlas size, padding from the rect offset; our derivation, unjudged). A graphic without a texture
   reads `whiteTexture` (texel = 1 / size).
 - UIVertex streams: reading a mesh back as a triangle list gives one vertex per index; adding a
   triangle list writes each vertex with indices 0, 1, 2, …, sharing none (what Shadow / Outline see).
@@ -136,6 +147,8 @@ and watchdog are shared. The scenario's `fn` selects it.
 | `Graphic.Rebuild` | one frame per pass: the graphic rebuild queue, then `ClipperRegistry.Cull`, over Images / RawImages / effects / RectMask2Ds / CanvasGroups in layout groups under canvases | the uGUI step + `ops` (every Image / RawImage / Shadow / mask property, `SetAllDirty`, `SetVerticesDirty`, …), `moved` | the node records; per Graphic the mesh, material, texture, colour, cull and clip its renderer holds, with the call counts of the pass; the queue |
 | `Mask.GetModifiedMaterial` | as above, with Masks (nested, on and off, `showMaskGraphic`) and a default canvas material that carries the stencil properties | as above | as above, the material as its stencil values (id, op, compare, read / write mask, colour mask), the pop material, pop count and instruction |
 | `Prefab.Layout` | a UI prefab of the install, as rsf-uiload exports it (`tools/uioracle/prefab.sh`), at four screens; its Flexbox parts as `FlexElementBase.PerformLayout` scenarios | `screen` | the node records after layout. Never tracked: the scenarios hold the install's values |
+| `Prefab.Graphics` | the `Prefab.Layout` scene after its first frame, for a prefab with an Image and no UIGradient | none | per renderer that holds a mesh and is not culled: node, texture, clip rect + softness, the mesh `Graphic.UpdateGeometry` set (rsf-uiload's draw list) |
+| `RustText.Measure` (tmporacle) | Rust.UI's RustText / RustFlexText over the install's TextMeshPro and Flexbox: a holder, the text with real font tables (`spacing` = the font's `normalSpacingOffset`) | holder size, text and field writes, one frame each | holder and text records, the preferred values, the dirty flag |
 | `LeanTween.linear` | LeanTween's static easing functions called directly: `pre.calls` `{m, a}` | none | per call: the result |
 | `LeanTween.update` | LeanTween (`max` tweens) stepped a frame at a time over transforms and CanvasGroups; `pre.cbs` = what each callback does when called (start, cancel, set) | `dt`, `sdt` (`Time.deltaTime`), `ops`: start (every ported tween), the LTDescr setters, cancel / pause / resume, queries | the statics, every searched descr field by field, each node's tweened values, then the callbacks and query results in call order |
 | `RustButton.ApplyStyle` | the `writes` scenes with `StyleAsset.Tween` / `Transition` set | as `RustControl…` + `sdt` | as `RustControl…` |
@@ -147,7 +160,8 @@ Generator kinds: `flex`, `ugui`, `grid` (constrained grids), `hier` (sibling / p
 `rustpad` (padding + fractional sizes), `order`, `scaler`, `control`, `call`, `scroll`, `select`,
 `selval` (`select` with Toggle + its graphic / Slider / Scrollbar as the Selectable; a Toggle's state
 ends with isOn, its `onValueChanged` joins the clicks), `writes`, `mesh`, `clip`, `graphic`, `mask`,
-`ease`, `tween`, `wtween`, `transition`, `events`, `nav`, `drag`;
+`ease`, `tween`, `wtween`, `transition`, `events`, `nav`, `drag`, `fill` (Slider's Filled fill image),
+`gxform` (FlexGraphicTransform chains over the `graphic` scenes); tmporacle `gen --rust`;
 `src` = `gen-<kind>:<seed>:<i>` (`gen:` for the first four built).
 
 ## Vectors
@@ -244,12 +258,12 @@ Vector counts: the tests print them.
 
 | DLL | methods with a body | ported (`/// port:` tags) | share |
 |---|---|---|---|
-| Facepunch.Flexbox | 181 | 45 | 24.9% |
+| Facepunch.Flexbox | 181 | 47 | 26.0% |
 | Rust.UI | 611 | 80 | 13.1% |
 | UnityEngine.UI | 1906 | 399 | 20.9% |
-| Unity.TextMeshPro | 1693 | 88 | 5.2% |
+| Unity.TextMeshPro | 1693 | 90 | 5.3% |
 | Facepunch.UnityEngine | 902 | 232 | 25.7% |
-| UnityEngine.CoreModule | 11531 | 50 | 0.4% |
+| UnityEngine.CoreModule | 11531 | 52 | 0.5% |
 
 Ported: Flexbox FlexElementBase / FlexElement / FlexColumnsElement / FlexAspectRatio / FlexText's
 IFlexNode half / FlexLayoutManager's queue (unjudged: dead in the server DLL); uGUI LayoutUtility,
@@ -268,7 +282,8 @@ the frame, MaskUtilities, `Clipping.FindCullAndClipWorldRect`, Mask and the sten
 MaskableGraphic, EventSystem's selection, ExecuteEvents, Selectable's static list and navigation
 (`FindSelectable*`, `OnMove`), pointer presses and drags on Slider / Scrollbar (click repeat) /
 ScrollRect; LeanTween (pool, update loop, LTDescr setters and eases, easing table; no sequences,
-paths, rotation or world-space moves); Flexbox FlexTransition; Rust.UI
+paths, rotation or world-space moves); Flexbox FlexTransition, FlexGraphicTransform (unrotated),
+FlexText / RustFlexText's measure on rsf-tmp; Rust.UI
 RustLayout, RustLayoutOrder, RectTransformEx.SetSize / SetWidth / SetHeight / DoAutoLayout,
 RustControl, StyleAsset / StyleColorSet (tweened too), RustButton, RustToggle, RustSlider (value and
 drag), RustWrapper,
@@ -282,15 +297,15 @@ oracle drops a scenario that logs).
 ## Prefab census
 Regenerate: `cargo run --profile iter -p rsf-uiload --bin uicensus` (reads the player's install; 1389 UI roots = every RectTransform of every bundle section whose parent is none or a plain Transform, plus catalog prefabs with a Canvas on a plain-Transform root; by source: 712 BuildPlayer-AssetScene, 1 BuildPlayer-MenuBackground, 8 BuildPlayer-UI, 6 BuildPlayer-WorkshopEditor, 60 CAB (asset bundle), 602 under a plain Transform).
 
-**74.1% of the script components instantiate** (145199 of 196002 MonoBehaviours over 1389 UI prefabs, 130528 nodes); 99.4% of the native ones (125980 of 126710: Canvas, CanvasGroup, CanvasRenderer). 75 prefabs instantiate whole; 413 carry Flexbox components; 0 failed to read.
+**79.5% of the script components instantiate** (155808 of 196002 MonoBehaviours over 1389 UI prefabs, 130528 nodes); 99.4% of the native ones (125980 of 126710: Canvas, CanvasGroup, CanvasRenderer). 91 prefabs instantiate whole; 420 carry Flexbox components; 0 failed to read.
 Unmodelled in the hierarchy: 143 nodes on a plain Transform, 1443 with a rotation.
 
 | DLL | component instances | instantiated | share | classes | classes ported |
 |---|---|---|---|---|---|
 | (native) | 126710 | 125980 | 99.4% | 18 | 3 |
 | UnityEngine.UI | 103508 | 96168 | 92.9% | 25 | 19 |
-| Facepunch.Flexbox | 30688 | 29157 | 95.0% | 5 | 3 |
-| Rust.UI | 30080 | 19252 | 64.0% | 34 | 8 |
+| Facepunch.Flexbox | 30688 | 30688 | 100.0% | 5 | 5 |
+| Rust.UI | 30080 | 28330 | 94.2% | 34 | 9 |
 | Assembly-CSharp | 25353 | 0 | 0.0% | 722 | 0 |
 | UIEffect | 2574 | 622 | 24.2% | 4 | 1 |
 | com.olegknyazev.softmask | 2053 | 0 | 0.0% | 2 | 0 |
@@ -309,7 +324,6 @@ Top unported classes:
 
 | class | DLL | instances | prefabs |
 |---|---|---|---|
-| Rust.UI.RustFlexText | Rust.UI | 9078 | 377 |
 | UnityEngine.UI.Text | UnityEngine.UI | 6524 | 195 |
 | Tooltip | Assembly-CSharp | 4884 | 136 |
 | ServerBrowserTag | Assembly-CSharp | 2329 | 13 |
@@ -318,11 +332,70 @@ Top unported classes:
 | DragMe | Assembly-CSharp | 1370 | 63 |
 | DropMe | Assembly-CSharp | 1357 | 67 |
 | ItemIcon | Assembly-CSharp | 1338 | 61 |
-| Facepunch.Flexbox.FlexTransition | Facepunch.Flexbox | 1227 | 264 |
 | NonDrawingGraphic | Assembly-CSharp | 931 | 209 |
 | MapMarkerIconSelector | Assembly-CSharp | 793 | 12 |
+| MapScaleIndependent | Assembly-CSharp | 781 | 30 |
+| LocalizeText | Assembly-CSharp | 696 | 44 |
 
 The command prints the rest (every instantiated class, where the object references point).
+
+## Assembly-CSharp scoping
+The 40 Assembly-CSharp UI classes with the most instances (`uicensus --scripts Assembly-CSharp 40`), each
+read in the server DLL's decompile (26139947). None is ported. The server DLL keeps every one of the 40
+types and their serialized fields, but strips client-only bodies: **11 have a full body, 3 a partial one,
+26 fields only**. A stripped class's behaviour is inferred from names, fields and remaining interfaces
+(interfaces can be stripped too), and its body is only in the client binary (`tools/il2cpp`).
+
+- State: 7 need msg-layer state (inventory / loot, team, respawn options, server emoji); 12 need only data
+  from outside a connection (localization, item definitions, Steam browser / store / friends, local
+  convars and key binds); 21 need none.
+- Lift: **A** (11) portable now from the server body; **B** (22) pure UI or outside-connection data, body
+  from the client binary (`B+`, 10 of them: also a data source that is not the msg layer); **C** (7) client
+  body + msg-layer wiring.
+- Field counts leave out `m_Name`; method counts are bodies in the class itself.
+
+| class | instances | prefabs | server body | serialized fields | what it does | state needed | lift |
+|---|---:|---:|---|---|---|---|---|
+| Tooltip | 4884 | 136 | fields only; 0 methods, 3 trivial accessors (Text, LanguageToken); base BaseMonoBehaviour, IClientComponent, ILocalize; no pointer interfaces left | 9: phrase, TooltipObject, positionMode, delayBeforeAppearing, offset / offsetPercent, useMousePosition | Shows a localized tooltip near the object or mouse after a short / long hover delay (inferred) | localization tables (install data, not msg layer) | B+ |
+| ServerBrowserTag | 2329 | 13 | full; 1 method (ContainsTag) + 2 accessors (CompactTag, IsActive); MonoBehaviour; uses ServerTagCompressor (Rust.Platform.Common) | 4: serverTag, priority, excludeOnly, button | One filter tag: matches its (shortened) tag against a server's tag set; active = button pressed | server tags (Steam server browser, not msg layer) | A |
+| DragMe | 1370 | 63 | partial; 1 method (CancelDrag) over 4 empty handlers (OnBeginDrag, OnDrag, OnEndDrag); IBeginDragHandler, IDragHandler, IEndDragHandler | 0 | Drag source: carries a typed payload and a drag icon on the overlay canvas (inferred) | none | B |
+| DropMe | 1357 | 67 | fields only; 0 methods (OnDrop empty); IDropHandler | 1: droppableTypes[] | Drop target accepting DragMe payloads of the listed types (inferred) | none | B |
+| ItemIcon | 1338 | 61 | fields only; 0 methods (OnPointerClick / Enter / Exit empty); BaseMonoBehaviour, IPointerClick / Enter / ExitHandler, IDraggable, IPreInventoryChanged, IItemAmountChanged, IItemIconChanged | 36: containerSource, slot / slotOffset, iconImage, amountText, conditionFill, progressImage, lockedImage, ammoIconIndicator, allowMove / Dropping / Selection, hoverSound | Inventory slot: shows the Item of a container slot (icon, amount, condition, lock, progress), hover / select / drag (inferred) | inventory items (Item, ItemContainer): msg layer (own inventory, UpdatedItemContainer, loot) + item definitions (install data) | C |
+| NonDrawingGraphic | 931 | 209 | full; 1 method (OnPopulateMesh clears) + 2 deliberately empty overrides; base Graphic | 4: Graphic base only (m_Color, m_Material, m_RaycastTarget, m_RaycastPadding) | Raycast target that draws nothing | none | A |
+| MapMarkerIconSelector | 793 | 12 | fields only; 0 methods; MonoBehaviour | 3: InnerImage, OuterImage, Selected | One icon choice in the map-marker editor with a selected highlight (inferred) | none (the owning dialog holds the marker) | B |
+| MapScaleIndependent | 781 | 30 | fields only; empty class; base IndependentScale (fields only, IClientComponent) | 2: scaleParent, initialScale (both from base) | Keeps a map element at constant size while the map zooms, counter-scaling against scaleParent (inferred) | none | B |
+| LocalizeText | 696 | 44 | fields only; 0 methods, 2 accessors (LanguageEnglish = Translate.Get(token)); MonoBehaviour, IClientComponent, ILocalize | 3: token, append, specialMode | Sets the sibling text to the translation of token, with append and upper / lower case mode (inferred) | localization tables (install data, not msg layer) | B+ |
+| VirtualItemIcon | 676 | 28 | fields only; 0 methods; MonoBehaviour | 17: itemDef, itemAmount, asBlueprint, iconImage, amountText, conditionFill, slots, slotImages[], ToolTip | Item icon for a definition + amount with no live Item (blueprint underlay, condition, attachment slots) (inferred) | item definitions (install data); values set by the owning panel | B+ |
+| ServerBrowserTagGroup | 582 | 12 | full; 4 methods (Refresh, AnyActive, Initialize); MonoBehaviour | 1: isExclusive | Group of tags: shows the child tags a server carries, at most one if exclusive, up to a shared maximum | server tags (Steam server browser, not msg layer) | A |
+| SquareBorder | 538 | 24 | full; 1 method (Update); MonoBehaviour | 10: Size, Color, Top / Bottom / Left / Right rects and images | Four-rect border: applies Size and Color to the edges when they change | none | A |
+| TeamMemberMapMarker | 524 | 11 | fields only; 0 methods; MonoBehaviour | 4: rectTransform, nameTagText, toolTip, innerImage | Map marker for one team member with name tag and tooltip (inferred) | team (msg layer: own.team, CLIENT_ReceiveTeamInfo) | C |
+| RTLTMP_InputField | 421 | 141 | fields only; 0 methods, 1 static builder; base TMP_InputField (Unity.TextMeshPro, not Assembly-CSharp) | 52: changeAlignment, isAlert + TMP_InputField / Selectable base (51 not declared in the class) | TMP input field with right-to-left text fixing (RTLTMPro) (inferred) | none | B |
+| UIEscapeCapture | 380 | 226 | full; 2 methods (Setup, EscapePressed); base ListComponent (Facepunch.UnityEngine) | 3: onEscape, blockOtherCallbacks, insertAtTop | Escape-key stack: newest capture's onEscape fires first and may block the rest | none | A |
+| Poolable | 349 | 152 | full; 15 methods (Initialize, EnterPool, LeavePool); MonoBehaviour, IClientComponent, IPrefabPostProcess | 14: prefabID, restoreHierarchy, behaviours / colliders / renderers / rigidbodies / lodgroups / particles arrays + their state byte arrays | Object pooling: captures component and child active states, disables on pool entry, restores on leave (not UI behaviour) | none (local pool.mode convar) | A |
+| ItemTextValue | 281 | 3 | full; 3 methods (SetValue overloads); MonoBehaviour | 11: text, good / bad, negativestat, asPercentage, signed, affix / suffix, multiplier / addition | Formats a stat value (sign, decimals, %, affix) and colours it good or bad | none (caller passes the value) | A |
+| MonumentSign | 277 | 277 | fields only; 0 methods; base LODComponent (fields only; ILOD, IClientComponent) | 5: viewDistance, uiRoot, signText + DistanceMode, OccludeeParams (base) | World-space monument name sign shown within viewDistance of the camera (inferred) | none (camera distance only) | B |
+| BorderGraphic | 275 | 18 | full; 5 methods (OnPopulateMesh, SetSides, SetCorners); base MaskableGraphic; uses RoundedRect | 5: MaskableGraphic base only | Draws a border mesh, square or with rounded corners, from side widths and corner radii | none | A |
+| UIBorder | 274 | 18 | full; 4 methods (EnsureGraphic, Sync, OnEnable) + 10 property setters; MonoBehaviour, ExecuteAlways | 11: top / right / bottom / left, color, four corner radii, segmentsPerCorner, graphic | Owns a hidden `_UIBorder` child BorderGraphic and pushes its sides and corners to it | none | A |
+| RotateObject | 199 | 134 | full; 2 methods (Start, Update); MonoBehaviour | 6: rotateSpeed_X / Y / Z, localSpace, randomizeRotation, randomVariationRange | Spins the transform at per-axis speeds with random variation | none | A |
+| SteamUserButton | 186 | 15 | partial; 1 method (CopySteamId), 2 auto-properties; none of the 10 serialized fields is used; MonoBehaviour | 10: avatar, steamName, steamInfo, copyButton, six online / offline colours (team, friend, other) | Player row: avatar, name and status coloured by team / friend / online, copies the Steam id (colouring inferred) | Steam (avatar, friends, online) + team (msg layer: own.team) | C |
+| Rust.UI.MainMenu.UI_StoreAddCartButton | 174 | 136 | fields only; 0 methods; base ListComponent | 9: button, priceText, discountTag / discountText, inCartStyle / notInCartStyle, animator, animationSequence, autoInitItem | Store add-to-cart button: price, discount, in-cart style (inferred) | Steam item store / cart (not msg layer) | B+ |
+| Rust.UI.MainMenu.UI_SettingsKeyBindButton | 158 | 2 | fields only; 0 methods, 1 static phrase ("Press a key"); MonoBehaviour | 5: currentBind, button, text, boundStyle, notBoundStyle | One key-bind slot: shows the bound key, bound / unbound style, listens for a key (inferred) | key binds (local settings, not msg layer) | B+ |
+| ScrollRectDisable | 132 | 115 | fields only; empty class; base ListComponent | 0 | Registers itself so scroll rects can be switched off as a set (e.g. while dragging) (inferred) | none | B |
+| SleepingBagButton | 116 | 10 | fields only; 0 methods, 1 static phrase; MonoBehaviour | 28: BagName, ZoneName, LockTime, Icon + bag / bed / towel / camper sprites, CircleFill, DeleteButton, ConfirmSlider, Favourite roots, CorpseRoot, DeepSeaRoot, occupied / underwater / noRespawnZone phrases | Respawn-point button on the death screen: name, type icon, cooldown, unavailable reason, delete, favourite (inferred) | respawn options (msg layer: own.respawn, OnRespawnInformation) | C |
+| ContainerSourceLoot | 114 | 64 | fields only; 1 stub (GetItemContainer returns null); base ItemContainerSource (abstract) | 1: container (index) | Gives ItemIcons the n-th container of the currently open loot (inferred) | open loot containers (msg layer: UpdateLoot, PlayerState loot) | C |
+| UIBlurCanvasesBehind | 111 | 89 | fields only; empty class; MonoBehaviour, IClientComponent | 0 | While enabled, blurs the canvases behind this one (inferred) | none | B |
+| UI_SkinViewerControls | 111 | 109 | fields only; 0 methods; MonoBehaviour | 7: canvas, coverImage, maxYaw, maxPitch, lerpSpeed, responseCurve, fullScreenOnly | Mouse parallax (yaw / pitch) on the skin viewer image (inferred) | none (pointer input) | B |
+| MLRSAmmoIcon | 109 | 6 | full; 2 methods (SetState, Awake); MonoBehaviour | 1: fill | One rocket pip: fill shown or hidden, starts empty | none (the MLRS panel sets it) | A |
+| Rust.UI.MainMenu.UI_BackgroundAspectRatioFitter | 109 | 107 | fields only; 0 methods; MonoBehaviour | 2: rectTransform, offset | Fits a background rect to the screen aspect with an offset (inferred) | none | B |
+| AmmoIconIndicator | 102 | 10 | fields only; 0 methods; MonoBehaviour | 9: one GameObject per ammo kind (HV, Incendiary, Explosive, Slug, Buckshot, ...) | Shows the indicator for the ammo type loaded in an ItemIcon's weapon (inferred) | loaded ammo type of the icon's Item (msg layer inventory, via ItemIcon) | C |
+| Rust.UI.MainMenu.UI_StoreItemOverlayPage | 100 | 100 | partial; 0 own methods, 1 accessor; base UI_Window has 9 (Open, Close, SetUI); 6 of 36 fields are the base's | 36: pageContent{Elements}, coverImage / coverVideo / httpImage, gallery (galleryParent, carouselButtonPrefab, scrollRect, arrows), cartButton, ownedButton, autoCycle*, skinViewerControls, window base (_group, _escape, _openTransition) | Store item page: cover image / video gallery with auto-cycle, item name and icon, cart / owned state; open / close from UI_Window (page part inferred) | Steam item store / inventory, HTTP images (not msg layer) | B+ |
+| Rust.UI.MainMenu.UI_StoreCartButtonAnimation | 97 | 97 | fields only; 0 methods; BaseMonoBehaviour | 6: loading, addToCartGroup, inCartGroup, inCartText, inCartTextParent, inCartIcon | Animates the cart button between add / loading / in-cart layouts (inferred) | none | B |
+| ServerBrowserTagList | 95 | 11 | fields only; 0 methods; MonoBehaviour | 3: maxTagsToShow, nexusTag, secureTag | Per server row: refreshes its tag groups up to maxTagsToShow, plus nexus / secure tags (inferred) | server tags (Steam server browser, not msg layer) | B+ |
+| Rust.UI.MainMenu.UI_ServerEntry | 89 | 6 | fields only; 0 methods; base FacepunchBehaviour | 24: _serverNameText, _playerCurrentText / _playerMaxText, _regionText, _mapTypeText, _tagController, _queueText, _friendsText, _lastPlayedText, _favouritesButton, even / odd / favourite styles, _joinOnClick | Server-list row: name, players, region, map, tags, queue, friends, last played, favourite toggle, join on click (inferred) | server list (Steam server browser), favourites / history (local), friends (Steam); not msg layer | B+ |
+| OneActiveSibling | 82 | 27 | fields only; empty class, ExecuteAlways; MonoBehaviour | 0 | When enabled, deactivates its sibling objects (inferred) | none | B |
+| EmojiController | 81 | 17 | fields only; 0 methods; base ListComponent | 3: Image, VideoImage, rectTransform | Draws one emoji (sprite or animated) inline in chat text (inferred) | emoji assets (install data) + server emoji (msg layer: ClientReceiveEmojiList / Data, layout-decoded only) | C |
+| Rust.UI.MainMenu.UI_SettingsTweakToggle | 80 | 2 | fields only; 0 methods; base UI_SettingsTweakConvar, UI_SettingsTweakBase (both fields only) | 9: buttonControl, inverse + convarName, ApplyImmediatelyOnChange, onValueChanged, tooltip* (bases) | Settings toggle bound to a client convar, optionally inverted (inferred) | client convars (local settings, not the replicated set) | B+ |
+| Rust.UI.MainMenu.UI_SettingsTweakKeyBind | 79 | 2 | fields only; 0 methods, 1 static auto-property (IsBinding); base UI_SettingsTweakBase | 11: bindString, btnA, btnB, button, labelText, resetButton, blockingCanvas + tooltip* (base) | Settings row for one command's two key binds with reset and a blocking canvas while binding (inferred) | key binds (local settings, not msg layer) | B+ |
 
 ## TextMeshPro
 `crates/rsf-tmp` (engine-free, no dependency) is `TextMeshProUGUI`'s text path on a static atlas:
@@ -376,16 +449,16 @@ Not judged (the port either cuts it or carries it unverified):
   decompiled): `Bounds` size round trip, `Color` → `Color32`, `Matrix4x4.Rotate` (layout_util.rs).
 
 ## Next
-1. RustText / RustFlexText / FlexText on rsf-tmp's preferred values (`rsf_tmp::preferred`) in place
-   of the stand-in: the oracle's TMP shim gives way to the real DLL and every Rust.UI vector is
-   regenerated; that also instantiates the census's largest unported class.
-2. The loader: FlexTransition and FlexGraphicTransform (unrotated, or against rsf-unity's matrices as
-   a model) as components, sprites and textures (metrics from the install) so the `prefab` kind can
-   judge meshes, `StyleAsset.Transition.Curve`, prefabs past 400 nodes (221 never run), the 1,389
-   roots against the 1,298 Canvases.
-3. GraphicRegistry and GraphicRaycaster (what a pointer hits), then an input module on top of
-   `execute_events`; RustInput (TMP_InputField), RustOption, RustSlider's number input.
-4. The sprite-mesh path of Image; `UnityEngine.UI.Text` (6,524 instances) stays out unless a
-   legacy-text port is wanted.
-5. Assembly-CSharp's UI scripts by census count (Tooltip, DragMe / DropMe, ItemIcon, …): 0 of 722
-   classes; each needs game state behind it.
+1. Fonts into the loader: `instantiate` builds a `text::TmpMeasure` from the install's font assets
+   (rsf-tmp's tables) so prefab replays measure real text; the control and prefab kinds then move
+   from the TMP stand-in to tmporacle and their Rust.UI vectors are regenerated. Text meshes join
+   the draw list after that.
+2. `UIGradient.ModifyMesh` (107 prefabs have no `Prefab.Graphics` scenario for it), UIShadow (1,769
+   instances), SoftMaskable (1,805; a material swap), `UnityEngine.UI.Text` (6,524) as a stand-in
+   with stated limits.
+3. GraphicRegistry and GraphicRaycaster (639 instances; what a pointer hits), then an input module
+   on top of `execute_events`; RustInput (TMP_InputField), RustOption, RustSlider's number input.
+4. The sprite-mesh path of Image; FlexGraphicTransform rotated (needs a judged `Quaternion.Euler`
+   and general `Matrix4x4.inverse` in the oracle); `StyleAsset.Transition.Curve`.
+5. Assembly-CSharp, class A of § Assembly-CSharp scoping first (NonDrawingGraphic, SquareBorder,
+   BorderGraphic + UIBorder, UIEscapeCapture, ItemTextValue, the server-browser tags).

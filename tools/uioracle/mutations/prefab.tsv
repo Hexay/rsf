@@ -20,16 +20,14 @@ rsf-uiload	crates/rsf-uiload/src/kinds.rs	set(&mut s.reference_resolution, f.xy(
 # rsf-uiload	crates/rsf-uiload/src/kinds.rs	set(&mut s.match_width_or_height, f.float("m_MatchWidthOrHeight"));	set(&mut s.match_width_or_height, f.float("m_MatchWidthOrHeight").map(|v| 1.0 - v));
 rsf-uiload	crates/rsf-uiload/src/kinds_rust.rs	set(&mut l.spacing, f.float("Spacing"));	set(&mut l.spacing, f.float("Spacing").map(|v| v + 1.0));
 rsf-uiload	crates/rsf-uiload/src/kinds_rust.rs	set(&mut l.resize_to_children, f.flag("ResizeToChildren"));	set(&mut l.resize_to_children, f.flag("ResizeToChildren").map(|v| !v));
-rsf-uiload	crates/rsf-uiload/src/kinds_rust.rs	set(&mut text.auto_set_width, f.flag("AutoSetWidth"));	set(&mut text.auto_set_width, f.flag("AutoSetWidth").map(|v| !v));
 # not observed: the stand-in text widths stay under every RustText MaxWidth:
 # rsf-uiload	crates/rsf-uiload/src/kinds_rust.rs	set(&mut text.max_width, f.float("MaxWidth"));	set(&mut text.max_width, f.float("MaxWidth").map(|v| v * 0.5));
 rsf-uiload	crates/rsf-uiload/src/kinds_rust.rs	set(&mut button.text, f.comp("Text", TEXT));	set(&mut button.text, f.comp("Text", TEXT).map(|_| None));
 # not observed: RustToggle lays its texts out in a handler no frame of the scenario runs:
 # rsf-uiload	crates/rsf-uiload/src/kinds_rust.rs	set(&mut toggle.slider_width, f.float("SliderWidth"));	set(&mut toggle.slider_width, f.float("SliderWidth").map(|v| v + 0.1));
-rsf-uiload	crates/rsf-uiload/src/kinds_rust.rs	natural_width: shim.width,	natural_width: shim.width + 1.0,
 rsf-uiload	crates/rsf-uiload/src/kinds_flex.rs	set(&mut el.gap, f.float("Gap"));	set(&mut el.gap, f.float("Gap").map(|v| v + 1.0));
 rsf-uiload	crates/rsf-uiload/src/kinds_flex.rs	set(&mut item.grow, f.int("Grow"));	set(&mut item.grow, f.int("Grow").map(|v| v + 1));
-rsf-uiload	crates/rsf-uiload/src/kinds_flex.rs	set(&mut item.min_width, f.nested("MinWidth", length));	set(&mut item.min_width, f.nested("MaxWidth", length));
+rsf-uiload	crates/rsf-uiload/src/kinds_flex.rs	set(&mut item.min_width, f.nested(limits[0], length));	set(&mut item.min_width, f.nested(limits[1], length));
 rsf-uiload	crates/rsf-uiload/src/kinds_flex.rs	set(&mut el.padding, f.nested("Padding", padding));\n            set(&mut el.gap	set(&mut el.padding, f.nested("Padding", padding).map(|p| FlexPadding { left: p.right, ..p }));\n            set(&mut el.gap
 rsf-uiload	crates/rsf-uiload/src/kinds_flex.rs	set(&mut base.is_absolute, f.flag("IsAbsolute"));	set(&mut base.is_absolute, f.flag("IsAbsolute").map(|v| !v));
 rsf-uiload	crates/rsf-uiload/src/kinds_flex.rs	set(&mut col.column_count, f.int("ColumnCount"));	set(&mut col.column_count, f.int("ColumnCount").map(|v| v + 1));
@@ -62,7 +60,6 @@ rsf-uiload	crates/rsf-uiload/src/kinds_flex.rs	["FlexMinWidth", "FlexMaxWidth", 
 rsf-uiload	crates/rsf-uiload/src/replay.rs	crate::scenario::TRANSITION_TOGGLE_AT => ts.toggle_state(t),	crate::scenario::TRANSITION_TOGGLE_AT => ts.switch_state_animated(t, true),
 # draw list (draw.rs, Prefab.Graphics) and FlexGraphicTransform's fields
 rsf-uiload	crates/rsf-uiload/src/draw.rs	.filter(|_| !ui.clip.is_culled(node))	
-rsf-uiload	crates/rsf-uiload/src/draw.rs	Some(Clip { rect: c.clip_rect?, softness: c.clip_softness })	Some(Clip { rect: c.clip_rect?, softness: [0.0; 2] })
 rsf-uiload	crates/rsf-uiload/src/replay.rs	layout_pass(&mut instance, screen);\n    let mut draws	let mut draws
 rsf-uiload	crates/rsf-uiload/src/replay.rs	stream("0", vh.uv0s.iter().map(|v| &v[..]).collect(), None);	stream("0", vh.uv1s.iter().map(|v| &v[..]).collect(), None);
 rsf-uiload	crates/rsf-uiload/src/kinds_graphic.rs	set(&mut graphic.color, f.color("m_Color"));	
@@ -70,3 +67,7 @@ rsf-uiload	crates/rsf-uiload/src/kinds_graphic.rs	set(&mut t.scale[0], f.float("
 rsf-uiload	crates/rsf-uiload/src/kinds_graphic.rs	set(&mut t.translate[1], f.float("TranslateY"));	
 rsf-uiload	crates/rsf-uiload/src/kinds_graphic.rs	set(&mut t.origin[0], f.float("OriginX"));	
 rsf-uiload	crates/rsf-uiload/src/assets.rs	outer_uv: vec(&s["outer"]),	outer_uv: vec(&s["inner"]),
+# not observed by any prefab of the install (sh tools/uioracle/prefab.sh 0 all, 2,656 scenarios): no RustText auto-sizes there, no soft mask clips an Image:
+# rsf-uiload	crates/rsf-uiload/src/kinds_rust.rs	set(&mut text.auto_set_width, f.flag("AutoSetWidth"));	set(&mut text.auto_set_width, f.flag("AutoSetWidth").map(|v| !v));
+# rsf-uiload	crates/rsf-uiload/src/kinds_rust.rs	natural_width: shim.width,	natural_width: shim.width + 1.0,
+# rsf-uiload	crates/rsf-uiload/src/draw.rs	Some(Clip { rect: c.clip_rect?, softness: c.clip_softness })	Some(Clip { rect: c.clip_rect?, softness: [0.0; 2] })
