@@ -60,8 +60,11 @@ def norm(name):
 
 
 def oracle_key():
-    """The sources' bytes on disk: untracked and uncommitted edits count (a new module isn't in `git ls-files`)."""
+    """The built binary plus the sources' bytes on disk: untracked and uncommitted edits count (a new module isn't in
+    `git ls-files`); the binary, since a run on a stale build would otherwise cache keys for the current sources."""
     h = hashlib.sha1()
+    with open(f"{MONO}/target/release/mono-oracle", "rb") as fh:
+        h.update(fh.read())
     for d in ORACLE_SRCS:
         for dirpath, dirs, files in sorted(os.walk(os.path.join(ROOT, d))):
             dirs.sort()
@@ -73,8 +76,9 @@ def oracle_key():
 
 def vanilla(a):
     log("building mono-oracle")
-    if run(["tools/locked.sh", "build", "nice", "-n", "10", "cargo", "build", "-q", "--release", "-j", "4",
-            "--manifest-path", f"{MONO}/Cargo.toml"], "build.log"):
+    # local: remote-build.sh builds the main workspace, never this one (2026-12-12); an own --message-format keeps it here
+    if run(["../locked.sh", "build", "nice", "-n", "10", "cargo", "build", "-q", "--release", "-j", "4", "--message-format", "short"],
+           "build.log", cwd=MONO):
         sys.exit("batch: mono-oracle build failed (out/oracle/logs/build.log)")
     seeds = [os.path.join(ROOT, s) for s in (a.seeds or SEEDS) if os.path.isdir(os.path.join(ROOT, s))]
     cmd = [f"{MONO}/target/release/mono-oracle", "synth", f"{OUT}/inputs", "--mut", str(a.mut), "--max-seeds", str(a.max_seeds)]
@@ -82,7 +86,8 @@ def vanilla(a):
     env = {"RSF_ORACLE_BIN": oracle_key()}
     for i in range(MAX_RESTARTS):
         log(f"vanilla: synth over {len(seeds)} seed dirs (start {i + 1})")
-        rc = run(cmd + seeds, "synth.log", env)
+        # cwd = logs: Mono drops mono_crash.*.json into its cwd
+        rc = run(cmd + seeds, "synth.log", env, cwd=os.path.join(OUT, "logs"))
         if rc == 0:
             return
         if rc in (1, 2):

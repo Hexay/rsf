@@ -1,0 +1,16 @@
+entry = "vehicles2-ramleave"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "client_batteringramupdate time (@1, 629 actions over 34 entries in nightly 20261213-023010 payload.tsv): GetNetworkTime is FixedTime at the run. Runs are pinned (track UpdatePins) from packet times, so a run vanilla made just before a fixed-step boundary lands after it in ours: ours one 1/16 step late at every 0.5 s coincidence here (915.0625 vs 915.0) and in clocks3-loot-w8; inv5-weaponmod-s30 is the k/16+1/32 grid phase (persist/clocks.rs fixed_time TODO). Fix = recapture with frame/fixedTime clock records (oracle line), not a port fix"
+opened = "2026-12-13"
+
+[[seen]]
+when = "2026-12-13"
+kind = "internal"
+metric = "payload≠"
+before = 145
+after = 145
+commit = "2caac42bb"
+wave = "nightly-20261213-023010"
+branches = ["exact-payload-2"]

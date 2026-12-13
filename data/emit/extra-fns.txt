@@ -246,6 +246,7 @@ Item.IsBlueprint
 Item.IsOn
 Item.SetFlag
 Item.get_conditionNormalized
+Item.get_hasCondition
 Item.get_isBroken
 ItemAmount.OnBeforeSerialize
 ItemContainer.CanAccept

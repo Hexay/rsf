@@ -153,7 +153,7 @@ fn diff(pre: &Snap, post: Snap) -> Snap {
         .collect();
     let s = post.s.into_iter().filter(|(k, val)| pre.s.get(k) != Some(val)).collect();
     let rng = if post.rng != pre.rng { post.rng } else { None };
-    Snap { nodes, s, clk: None, rrt: None, rng, dt: None }
+    Snap { nodes, s, clk: None, rrt: None, rng, dt: None, fxt: None }
 }
 
 /// The outcome's shape: `this` type, what changed (positions, not values), return value, callees.

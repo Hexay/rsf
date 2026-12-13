@@ -1,0 +1,16 @@
+entry = "inv5-beartrap-s31"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "client_batteringramupdate DriveWheelVelocity (@9) and DoorAngle (@14): vanilla sends its wheel colliders' velocity and the door hinge's angle. A restored ram asleep through the window now sends its saved driveWheelVel/doorAngle (vehicle/update.rs ram_wheel_and_door; equal bit for bit to vanilla's constant sends in vehicles2-ramleave, clocks3-loot-w8, inv5-weaponmod-s30). Left: a ram spawned in the window (this entry, deaths4-sleeperwound-s23, combat3-metabolism-s2, vehicles-ramupdate, proj-water-s4) needs the ram body, 6 WheelColliders and the door's HingeJoint in PhysX, blocked on the open <=512-ulp 1D-constraint residual (research/vehicles/wheelcollider.md § Open: every hinge step goes through it); a ram awake at load (sja3-npcshots-s25 door 24 deg, clocks3-loot-w7, inv3-lifestory-s14) is not reproducible from the save (pose only, no velocities or joint state)"
+opened = "2026-12-13"
+
+[[seen]]
+when = "2026-12-13"
+kind = "internal"
+metric = "payload≠"
+before = 461
+after = 461
+commit = "e18876b9c"
+wave = "nightly-seed-511a72df6"
+branches = ["exact-payload-1"]

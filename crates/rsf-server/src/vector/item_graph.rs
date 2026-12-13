@@ -1,0 +1,150 @@
+//! The hand ports' item handles (`item::graph`) decoded from a vector's by-value item nodes
+//! (`items`): the graph holds every recorded `Item` and `ItemContainer` (a ref is the node's index),
+//! each item's definition from truth by its recorded `info`. A `&mut` receiver puts `this` back as
+//! the observed by-value `this`. Unrecorded fields keep the graph's defaults.
+
+use serde_json::{Map, Value};
+
+use super::items::{self, CONTAINER, ITEM};
+use super::{Cx, FromProbe, FromValue, ToWorld};
+use crate::item::graph::{ConditionDef, ContainerRef, GContainer, GDef, GItem, ItemGraph, ItemRef};
+use crate::truth::ItemDefinitions;
+
+/// A recorded field's value and its vanilla encoding.
+trait Enc: FromValue {
+    fn enc(&self) -> Value;
+}
+
+macro_rules! enc_plain {
+    ($($t:ty),*) => {$(
+        impl Enc for $t {
+            fn enc(&self) -> Value {
+                Value::from(*self)
+            }
+        }
+    )*};
+}
+enc_plain!(bool, i32, u32, u64);
+
+impl Enc for f32 {
+    fn enc(&self) -> Value {
+        Value::String(crate::probe::bits(*self))
+    }
+}
+
+impl Enc for Option<String> {
+    fn enc(&self) -> Value {
+        self.clone().map_or(Value::Null, Value::String)
+    }
+}
+
+/// One by-value class: (vanilla field, struct field) pairs, read in and written back the same way.
+macro_rules! by_value {
+    ($ty:ty, $from:ident, $to:ident, { $($key:literal => $f:ident : $t:ty),* $(,)? }) => {
+        fn $from(n: &Map<String, Value>) -> $ty {
+            let mut x = <$ty>::default();
+            $(if let Some(v) = n.get($key).and_then(<$t as FromValue>::from_value) {
+                x.$f = v;
+            })*
+            x
+        }
+
+        /// The fields `pre` recorded, as `x` holds them.
+        fn $to(x: &$ty, pre: &Map<String, Value>) -> Map<String, Value> {
+            let mut out = Map::new();
+            $(if pre.contains_key($key) {
+                out.insert($key.to_owned(), Enc::enc(&x.$f));
+            })*
+            out
+        }
+    };
+}
+
+by_value!(GItem, item_from, item_to, {
+    "uid" => uid: u64, "info" => itemid: i32, "amount" => amount: i32, "position" => position: i32,
+    "flags" => flags: i32, "dirty" => dirty: bool, "isServer" => is_server: bool, "skin" => skin: u64,
+    "iconImageId" => icon_image_id: u32, "name" => name: Option<String>, "text" => text: Option<String>,
+    "_condition" => condition: f32, "_maxCondition" => max_condition: f32, "fuel" => fuel: f32,
+    "cookTimeLeft" => cook_time_left: f32, "radioactivity" => radioactivity: f32, "removeTime" => remove_time: f32,
+});
+
+by_value!(GContainer, container_from, container_to, {
+    "uid" => uid: u64, "flags" => flags: i32, "allowedContents" => allowed_contents: i32, "capacity" => capacity: i32,
+    "dirty" => dirty: bool, "temperature" => temperature: f32, "isServer" => is_server: bool,
+    "maxStackSize" => max_stack_size: i32, "containerVolume" => container_volume: i32,
+});
+
+/// What truth knows of `itemid`'s definition. TODO(exact): mods, slots, volume, world models, era.
+fn def(defs: &ItemDefinitions, itemid: i32) -> Option<GDef> {
+    let d = defs.get(itemid)?;
+    Some(GDef {
+        itemid,
+        shortname: d.shortname.clone(),
+        stackable: d.stackable,
+        flags: d.flags,
+        condition: ConditionDef { enabled: d.max_condition.is_some(), max: d.condition_max, ..ConditionDef::default() },
+        item_type: d.item_type,
+        quick_despawn: d.quick_despawn,
+        despawn_multiplier: d.despawn_multiplier,
+        redirect_of: d.redirect_of,
+        wearable: d.wearable,
+        ..GDef::default()
+    })
+}
+
+impl FromProbe for ItemGraph {
+    fn from_probe(cx: &mut Cx, _: &str) -> Result<Self, String> {
+        let mut g = ItemGraph::default();
+        for n in items::nodes(cx.v, ITEM) {
+            if let Some(id) = items::info(n) {
+                let d = def(cx.world.resource::<ItemDefinitions>(), id).ok_or_else(|| format!("{ITEM}.info {id}: no such ItemDefinition"))?;
+                g.defs.insert(id, d);
+            }
+            g.add_item(item_from(&n.v));
+        }
+        for n in items::nodes(cx.v, CONTAINER) {
+            g.add_container(container_from(&n.v));
+        }
+        Ok(g)
+    }
+}
+
+impl ToWorld for ItemGraph {
+    fn put(self, _: &mut bevy_ecs::world::World, v: &rsf_vectors::Vector) -> Result<(), String> {
+        let Some(n) = v.this() else { return Ok(()) };
+        if items::this_is(v, ITEM) {
+            items::put_this(item_to(self.item(ItemRef(0)), &n.v));
+        } else if items::this_is(v, CONTAINER) {
+            items::put_this(container_to(self.container(ContainerRef(0)), &n.v));
+        }
+        Ok(())
+    }
+}
+
+fn index(cx: &mut Cx, name: &str, ty: &str, key: &str) -> Result<Option<u32>, String> {
+    items::index(cx, name, ty, key)?.map(|i| u32::try_from(i).map_err(|_| format!("arg {name}: index"))).transpose()
+}
+
+impl FromProbe for Option<ItemRef> {
+    fn from_probe(cx: &mut Cx, name: &str) -> Result<Self, String> {
+        Ok(index(cx, name, ITEM, "item")?.map(ItemRef))
+    }
+}
+
+impl FromProbe for ItemRef {
+    fn from_probe(cx: &mut Cx, name: &str) -> Result<Self, String> {
+        Option::<ItemRef>::from_probe(cx, name)?.ok_or_else(|| format!("arg {name}: null"))
+    }
+}
+
+impl FromProbe for Option<ContainerRef> {
+    fn from_probe(cx: &mut Cx, name: &str) -> Result<Self, String> {
+        Ok(index(cx, name, CONTAINER, "container")?.map(ContainerRef))
+    }
+}
+
+impl FromProbe for ContainerRef {
+    fn from_probe(cx: &mut Cx, name: &str) -> Result<Self, String> {
+        Option::<ContainerRef>::from_probe(cx, name)?.ok_or_else(|| format!("arg {name}: null"))
+    }
+}

@@ -1,48 +1,44 @@
-# exactness handover (2026-12-12)
+# exactness handover (2026-12-13, exact-payload-2)
 
-Line: data/tracked/ items, wire impact first (out/coord/v2-line-brief.md, docs/net/replay/WIRE-JUDGE.md).
+Line: data/tracked/ items and payload≠, wire impact first (out/coord/v2-line-brief.md, docs/net/replay/WIRE-JUDGE.md).
+Slot /srv/agents/work/rf-slot-exactness, branches exact-<topic>-<n>, push with plain tools/ship.sh.
+payload≠ list: out/nightly/<stamp>/payload.tsv (entry, action, rpc key, first differing byte, vanilla, ours).
 
-## exact-cranetime-1 (this push, on exact-traintime-1)
-- MagnetCrane.Save's `crane.time` came from vehicle/crane_params.rs `save` (it rebuilds the crane message after
-  `stamp_times`) as `Time.time`; now `persist::clocks::fixed_time`. autoprobe#2858285: 16.41474 → 16.375, vanilla
-  16.40625: only the uncaptured grid phase left (known.txt reason updated). The tap's `Time.fixedTime` in `clk` +
-  recapture is approved and with the oracle line; keep the TODO(exact) until then.
+## This push (exact-payload-2, replaces failed exact-payload-1)
+- loot/hackable.rs `snap_loaded`: vanilla's recorded gap runs (`gap_runs`, ticks after our load, up to the clock)
+  minus ours' (`HackCrate::gap_done` + a pending run with no recorded run near it, which fires unpinned before
+  vanilla's next and stands for the latest gap run). exact-payload-1 counted only vanilla's: +1 on mount-staletick,
+  hang-spread-s29, deaths3-mountpickup-s33 (gate FAIL). Now drops-backpack-s21 292→142, combat2-eats-s18 276→163,
+  hang-spread-s29 92→90, the three others unchanged. Saved hackSeconds checked per entry (window.sav field 245.1).
+- vehicle/update.rs `ram_wheel_and_door`: a restored ram sends its saved driveWheelVel/doorAngle (BatteringRam.Save
+  fields 4/8; equal to vanilla's constant sends while asleep). clocks3-loot-w8 147→124, inv5-weaponmod-s30 123→122.
+- PlayerTeam pooled empty `joinKey` (teams/update.rs) carried over from exact-payload-1.
 
-## exact-traintime-1 (queued): save-time FixedTime (trains, cranes, vehicles)
-- Vanilla `GetNetworkTime(in cachedTime)` is BaseVehicle's `FixedTime` (BaseVehicle.cs:487); base is `Time`
-  (BaseNetworkable.cs:537). Used by BaseEntity.Save `baseEntity.time`, TrainCar/MagnetCrane/Bike/BatteringRam.
-- Wire fix: `baseEntity.time` of a BaseVehicle now saves FixedTime (was `Time.time`). entity/save.rs.
-- vecport3's floor was right outside FixedUpdate but wrong inside it: there `fixedTime` = `Time.time`, which can sit
-  on the grid's other half (autoprobe#21151474/#21159469: dt 1/16, time 66.90625). `persist::clocks::fixed_time` now
-  returns the running step (`FixedSteps.now`); the vector bench sets it for a vector recorded with
-  `deltaTime == fixedDeltaTime` (vector/scope.rs). TrainEngine.get_LightsAreOn: 2/2 pass.
-- Not fixable on the bench: vanilla's fixed grid phase. Both captures (r2 passive-gather, autoprobe) sit on
-  k/16 + 1/32; ours' clock is phase 0. Every Update-frame vehicle/train save vector is off by exactly 1/32
-  (passive-gather BaseVehicle.Save ×8, RidableHorse.SaveContainer ×2, autoprobe get_PositionTickRate ×2). Fix = the
-  tap records `Time.fixedTime` in `clk` (recapture); a guessed 1/32 would be a heuristic. TODO(exact) in
-  persist/clocks.rs. The 3 known.txt entries stay, reason updated.
-- Proof: emit vectors (passive-gather, auto-emit-ready, out/binds/iso2), vehicles-ramupdate 81 / vehicles2-ramleave 17
-  (at pins), det-vehicle-{drive,horse,wear,crash} and det-q-mount PASS (q-mount prefix 32/3201 unchanged), clippy,
-  vector-check (no fn lost).
+## Open, in order
+1. **Ram physics** (tracked inv5-beartrap-s31): not started in code; blocked. Every hinge step and every resting
+   wheel (sticky tyre) goes through PhysX's 1D-constraint path, where the car spike has an open ≤512-ulp residual
+   with bit-equal constraint data (research/vehicles/wheelcollider.md § Open). Any ulp there changes the sent float.
+   Also needed: rsf-physx joints (none today; physxextensions is compiled), Unity HingeJoint → PxD6/PxRevolute
+   mapping (UnityPlayer links both; not traced), ram + hinge truth (no carbodies.json entry, no HingeJoint in
+   components.json; door Rigidbody is kinematic in the prefab, VehicleFixedUpdate copies the body's isKinematic).
+   Reproducible in principle only for rams spawned in the window (inv5-beartrap-s31 434, deaths4-sleeperwound-s23
+   345, combat3-metabolism-s2 135, vehicles-ramupdate 126, proj-water-s4 52 actions); awake-at-load rams
+   (sja3-npcshots-s25 220, clocks3-loot-w7 54, inv3-lifestory-s14 53) are not (save has pose only).
+   Next if resumed: residual first, with `car-spike out/car-sim/hist17/car-land/carshapes.txt 4665 77bf844a5b60 --full`
+   (check order in wheelcollider.md § Open), then UnityPlayer's HingeJoint creation.
+2. **Ram send time @1** (tracked vehicles2-ramleave, 629 actions): FixedTime at a pinned run placed from packet
+   time; needs frame clock records (oracle recapture). Not a port fix.
+3. **Ballista aim ulps** (clocks5-hunt-s4-tt, 9 aimdir diffs): a later ClampPitch lift step from a 1-ulp sphere-cast
+   hit y (vecport2 d4f6569ae message); physics query, not traced.
+4. **Load draw sites** (det): MetabolismAttribute.Reset 52, PuzzleReset.ResetTimer 50, IOEntity.Init 21,
+   BasePlayer.RefreshColliderSize 8, BuoyancyPoint.Start 6, NPCPlayer.ServerInit 4, JunkPileWater 8, ServerFall 4.
+   Same shape as privilege/decay_load.rs.
+5. **Re-pin** (last, quiet gate): tools/det-repin.sh on out/coord/repin-next.txt under a new tag.
+6. Waiting on the oracle recapture (`clk` Time.fixedTime): drop persist/clocks.rs `fixed_time` TODO(exact) and the
+   grid-phase known.txt entries; aimdir (data/tracked/building-demolish-s1.toml) closes with ClockTap turret records.
 
-## Landed earlier
-- exact-decayload-1 (08a60b852): all 391 DecayEntity.ServerInit load draws pinned; the 30 "unmatched" were the kept
-  map entities (sirens/alarms) that SaveRestore.Load spawns before the records. No missing entity.
-- exact-horselive-1: clans-roles-s18 unquarantined, differ 50 → 47.
-
-## Open
-- Wire: client_horseupdate's last byte (normalVariation) is 0 on ours, 2 on vanilla (clans #73). Ours takes it from
-  scenario horse pins (vehicle/engine/horse.rs `body`); without them it is 0. Port RidableHorse.UpdateGroundNormal's
-  sample rays (RidableHorse.cs ~2085–2135: `groundSampleOffsets`, GamePhysics.Trace 1.2 m, mask 1503731969, mean angle
-  to the averaged normal) through rsf-physics.
-- Other load draw sites, same shape: MetabolismAttribute.Reset 52, PuzzleReset.ResetTimer 50 (vanilla's come at
-  -2.6 s, before the map entities), IOEntity.Init 21, BasePlayer.RefreshColliderSize 8, BuoyancyPoint.Start 6,
-  NPCPlayer.ServerInit 4, load-time ticks (JunkPileWater 8, ServerFall 4).
-- Re-pin fix-repin-20261212b: redo with tools/det-repin.sh on out/coord/repin-next.txt under a new tag, gate queue quiet.
-- Ballista ClampPitch 1-ulp lift step (vecport2's AB-Evidence): not traced.
-
-## Scripts (out/exactness/, untracked; usage in each docstring)
-- sheep.py, align.py: livestock SubFill draws vs vanilla.
-- differ-bisect.sh / differ-bisect2.sh: bisect by differ count over archived / replay-at binaries.
-- horse73.py, upd.py, pbfields.py, pbdiff.py: per-viewer snapshots around an action, generic protobuf field diff.
-- savdecay.py: a .sav's records in file order (uid, prefab, parent, has decayEntity).
+## Tools (out/exactness/, untracked)
+- ram/ramseries.py (per-ram CLIENT_BatteringRamUpdate series from tap/ours jsonl; name id 39cff41e, 18-byte args),
+  ram/ramsave.py (a .sav's BatteringRam records), ram/ramtimes.py (ours vs vanilla send times).
+- pbfields.py / pbdiff.py, savdecay.py, horse73.py / upd.py, differ-bisect*.sh, sheep.py / align.py.
+- Logs: pay3–pay5 (hack gap triage and proof), earlier aim1/2, pay1/2, build13–17, ship6–10.

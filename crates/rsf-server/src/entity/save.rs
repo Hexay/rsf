@@ -94,7 +94,9 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
     super::world_item::save_world_item(world, e, &mut msg);
     crate::weapons::save(world, e, &mut msg);
     crate::liquid::weapon::save(world, e, &mut msg);
-    crate::stability::save(world, e, &mut msg);
+    if super::save_chain::flat(world, e, "StabilityEntity") {
+        crate::stability::save(world, e, info, &mut msg);
+    }
     crate::building::save(world, e, &mut msg);
     crate::combat::corpse::save(world, e, &mut msg);
     crate::combat::repair_construct::save(world, e, &mut msg);
@@ -102,7 +104,13 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
     crate::privilege::save(world, e, info, &mut msg);
     crate::base::save(world, e, info, &mut msg);
     crate::deployable::save(world, e, info, &mut msg);
-    crate::io::save::save(world, e, info, &mut msg);
+    if crate::deployable::ctx::is(world, e, "ContainerIOEntity") {
+        if super::save_chain::flat(world, e, "ContainerIOEntity") {
+            crate::persist::disk::container_io_save(world, e, info, &mut msg);
+        }
+    } else if super::save_chain::flat(world, e, "IOEntity") {
+        crate::io::save::save(world, e, info, &mut msg);
+    }
     crate::loot::hackable::save(world, e, info, &mut msg);
     crate::npc::save(world, e, time, &mut msg);
     crate::npc::networking::save(world, e, info, &mut msg);

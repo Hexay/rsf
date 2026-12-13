@@ -7,6 +7,7 @@ use super::super::{ContainerRef, ItemGraph, ItemRef};
 const RADS_EVENTS: [Event; 5] =
     [Event::ParentChanged, Event::RadiationChanged, Event::AddedRemoved, Event::AddedToStack, Event::RemovedFromStack];
 
+#[crate::probe::methods]
 impl ItemGraph {
     /// port: ItemModContainerRads.OnItemCreated — the base creates the contents, then counts and
     /// subscribes the five handlers.

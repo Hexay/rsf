@@ -56,6 +56,9 @@ api! {
     mono_class_value_size: fn(P, *mut u32) -> c_int;
     mono_class_get_parent: fn(P) -> P;
     mono_class_get_name: fn(P) -> *const c_char;
+    mono_class_get_namespace: fn(P) -> *const c_char;
+    mono_class_get: fn(P, u32) -> P;
+    mono_image_get_table_rows: fn(P, c_int) -> c_int;
     mono_class_is_valuetype: fn(P) -> c_int;
     mono_class_is_enum: fn(P) -> c_int;
     mono_class_enum_basetype: fn(P) -> P;

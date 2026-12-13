@@ -50,7 +50,7 @@ impl Ret for H {
             H::Str(s) => return Some(V::Str(s.to_string())),
             H::Subs(e) => return (&crate::probe::Arg(&super::bind::subscribers(world, e))).probe_arg(),
             H::Conn(c) => return (&crate::probe::Arg(&Some(c))).probe_arg(),
-            H::Tf(_) | H::Net(_) | H::Group(_) | H::Hit(_) | H::Msg(_) | H::Save | H::Scope(_) | H::Part(..) | H::Obj | H::Obb(_) | H::Server | H::Visibility => return None,
+            H::Tf(_) | H::Net(_) | H::Group(_) | H::Hit(_) | H::Msg(_) | H::Save | H::Scope(_) | H::Part(..) | H::Obj | H::Obb(_) | H::Server | H::Visibility | H::Item(_) | H::Def(_) | H::DefCond(_) => return None,
         };
         (&crate::probe::Arg(&e)).probe_arg().or_else(|| crate::probe::EntOf(&e).probe_ent())
     }
@@ -63,10 +63,36 @@ pub trait Adopt<D> {
     fn adopt(&mut self, d: D) -> Self::Out;
 }
 
-impl Adopt<Option<Entity>> for EcsCx<'_> {
+/// A reference arg: an entity's net id, or a recorded item / definition (`vector::items`).
+pub enum RefArg {
+    Ent(Option<Entity>),
+    Item(u32),
+    Def(i32),
+}
+
+impl crate::vector::FromProbe for RefArg {
+    fn from_probe(cx: &mut crate::vector::Cx, name: &str) -> Result<Self, String> {
+        use crate::vector::items;
+        let a = cx.v.args.get(name);
+        if a.is_some_and(|a| a.get("itemid").is_some()) {
+            return items::itemid_arg(cx, name).map(RefArg::Def);
+        }
+        if a.is_some_and(|a| a.get("item").is_some()) {
+            let k = items::index(cx, name, items::ITEM, "item")?.ok_or_else(|| format!("arg {name}: null"))?;
+            return u32::try_from(k).map(RefArg::Item).map_err(|_| format!("arg {name}: index"));
+        }
+        <Option<Entity> as crate::vector::FromProbe>::from_probe(cx, name).map(RefArg::Ent)
+    }
+}
+
+impl Adopt<RefArg> for EcsCx<'_> {
     type Out = H;
-    fn adopt(&mut self, d: Option<Entity>) -> H {
-        H::of(d)
+    fn adopt(&mut self, d: RefArg) -> H {
+        match d {
+            RefArg::Ent(e) => H::of(e),
+            RefArg::Item(k) => H::Item(k),
+            RefArg::Def(id) => H::Def(id),
+        }
     }
 }
 
@@ -112,7 +138,7 @@ mod kinds {
     pub type OptF32 = Option<f32>;
     pub type Vec3 = rsf_physics::Vec3;
     pub type Quat = rsf_physics::Quat;
-    pub type Ref = Option<bevy_ecs::prelude::Entity>;
+    pub type Ref = super::RefArg;
     pub type Hit = crate::combat::hit::HitInfo;
     pub type Save = crate::emit::bind::SaveArg;
     pub type ByRef = ();
@@ -157,16 +183,19 @@ macro_rules! call_body {
         let this = call_body!(@this $kind, dcx);
         $(let $v = (&crate::vector::Dec::<kinds::$t>::new()).dec(&mut dcx, $p)?;)*
         let rec = open_record($w, $name, this);
-        let (r, msg, via) = guarded(|| {
+        let (r, msg, via, out) = guarded(|| {
             let cx = &mut EcsCx::new($w);
             cx.site = $name;
             cx.seed($vec);
             $(let mut $v = cx.adopt($v);)*
             let r = call_body!(@call $kind, $f, cx, this, $(call_body!(@pass $v $($out)?)),*);
-            (r, cx.saved_msg(), cx.via_registry)
+            (r, cx.saved_msg(), cx.via_registry, cx.this_out(this))
         })?;
         if let Some(m) = msg {
             crate::vector::put_chain_msg(m);
+        }
+        if let Some(o) = out {
+            crate::vector::items::put_this(o);
         }
         if via {
             mark_via_registry($vec);
@@ -179,6 +208,7 @@ macro_rules! call_body {
     (@this this, $dcx:ident) => {
         match $dcx.this_at() {
             Ok(at) => H::Part($dcx.host()?, Box::leak(at.to_string().into_boxed_str())),
+            Err(_) if crate::vector::items::this_is($dcx.v, crate::vector::items::ITEM) => H::Item(0),
             Err(_) if $dcx.this_node().is_some() => H::Obj,
             Err(_) => H::Ent((&crate::vector::Dec::<Entity>::new()).dec(&mut $dcx, "__this")?),
         }

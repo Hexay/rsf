@@ -29,7 +29,13 @@ the args from the ranges every seed observed for that `Type.path` / `arg:Fn.name
 observed value, or an int / f32 between the observed min and max; an array (Vector3, Quaternion, list)
 only as a whole observed value. Kept as recorded: wiring (vfuzz.rs `wiring`), poses and collection
 members (ranges.rs `pinned`), values holding a node's net id (references), nulls, doubles, paths the
-oracle can't build. A saved node without a recorded position gets its save's `baseEntity.pos` (pose.rs).
+oracle can't build. A saved node without a recorded position or rotation gets its save's `baseEntity.pos` /
+`rot` (pose.rs).
+
+Widen pass (widen.rs): a fn whose every in-range input was a no-op (a guard or getter false on every recorded
+state) gets single-field edits past the observed ranges: a bool flipped, each bit of a `*flags` int, edge ints
+and floats; up to 512 per fn, src suffix `~wN`. Only the ones vanilla acts on are kept, so a `~w` fail may be
+a state play never reaches: check it before porting to it.
 Vanilla runs each input; what it changed (fields read back before vs after, statics, Random state, a
 recorded `ret`) becomes a synthetic vector in `out/oracle/inputs/vectors/<fn>.jsonl` (`partial`:
 callees aren't observed). An input vanilla threw on, a duplicate, or a no-op (nothing changed, default
@@ -72,3 +78,8 @@ or `--all` reruns every fn, and any change under the emit sources reruns the emi
 
 - Callees are not compared (the oracle echoes the seed's calls); nor are invokes.
 - A fn's stale outputs stay when its seeds disappear.
+- Engine calls the oracle routes are listed in mono-oracle icalls.rs / engine.rs; any other throws
+  MissingMethodException (a SKIP). Physics queries and Rigidbody writes are left unrouted on purpose: a stub
+  would let vanilla act on a world the oracle doesn't have.
+- No Item (or other non-entity) argument: ItemMod vectors don't record one, the oracle can't build an
+  ItemDefinition, and ours has no Item invoker (`no invoker (signature)`).

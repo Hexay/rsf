@@ -16,6 +16,7 @@ mod entity;
 mod flags;
 mod fridge;
 mod hit;
+mod item;
 mod msg;
 mod net;
 mod obj;
@@ -95,6 +96,11 @@ pub enum H {
     /// `Network.Net.sv`, and its `visibility` manager (`net.rs`).
     Server,
     Visibility,
+    /// A recorded by-value `Item`: its index among the vector's item nodes (`item.rs`).
+    Item(u32),
+    /// An `ItemDefinition` by itemid, and its `condition`.
+    Def(i32),
+    DefCond(i32),
 }
 
 impl H {
@@ -140,6 +146,8 @@ pub struct EcsCx<'w> {
     scopes: Vec<crate::entity::flags_port::FlagsUpdateScope>,
     /// [`H::Obj`]'s fields: the vector's `pre` values.
     obj: Option<serde_json::Map<String, serde_json::Value>>,
+    /// [`H::Item`]s' fields, likewise.
+    items: Vec<serde_json::Map<String, serde_json::Value>>,
     /// A field went through the harness's member paths (`part.rs`): the run isn't independent.
     pub via_registry: bool,
     /// The vanilla method whose emitted body runs: its `Random` draws' site (`crate::rand`).
@@ -159,7 +167,7 @@ impl<'w> EcsCx<'w> {
     }
 
     fn on(world: Wa<'w>) -> Self {
-        Self { world, has_changed: Default::default(), hits: Vec::new(), obbs: Vec::new(), msgs: Vec::new(), save: None, scopes: Vec::new(), obj: None, via_registry: false, site: "" }
+        Self { world, has_changed: Default::default(), hits: Vec::new(), obbs: Vec::new(), msgs: Vec::new(), save: None, scopes: Vec::new(), obj: None, items: Vec::new(), via_registry: false, site: "" }
     }
 
     pub fn hold_hit(&mut self, h: crate::combat::hit::HitInfo) -> H {
@@ -176,6 +184,7 @@ impl<'w> EcsCx<'w> {
             }
         }
         self.obj = v.this().filter(|n| n.id.is_none() && n.at.is_none()).map(|n| n.v.clone());
+        self.items = crate::vector::items::nodes(v, crate::vector::items::ITEM).map(|n| n.v.clone()).collect();
     }
 
     /// The live entity a handle names (a part's host: one GameObject); anything else is a binding gap.
@@ -191,7 +200,7 @@ impl<'w> EcsCx<'w> {
         match h {
             H::Null => false,
             H::Ent(e) | H::Tf(e) | H::Net(e) | H::Group(e) | H::Subs(e) | H::Part(e, _) => self.world.get_entity(e).is_ok(),
-            H::Str(_) | H::Conn(_) | H::Hit(_) | H::Msg(_) | H::Save | H::Scope(_) | H::Obj | H::Obb(_) | H::Server | H::Visibility => true,
+            H::Str(_) | H::Conn(_) | H::Hit(_) | H::Msg(_) | H::Save | H::Scope(_) | H::Obj | H::Obb(_) | H::Server | H::Visibility | H::Item(_) | H::Def(_) | H::DefCond(_) => true,
         }
     }
 

@@ -3,6 +3,7 @@
 use super::super::{ItemGraph, ItemRef};
 use super::ItemModKind;
 
+#[crate::probe::methods]
 impl ItemGraph {
     /// `Passes` of a mod kind; the base returns true.
     pub fn condition_passes(&self, i: ItemRef, kind: &ItemModKind) -> bool {

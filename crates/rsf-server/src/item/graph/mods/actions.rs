@@ -4,6 +4,7 @@
 use super::super::{CycleHandler, Effect, ItemGraph, ItemRef};
 use super::ItemModKind;
 
+#[crate::probe::methods]
 impl ItemGraph {
     fn run_actions(&mut self, i: ItemRef, actions: &[usize]) {
         if !self.item(i).is_server {

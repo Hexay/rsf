@@ -38,6 +38,7 @@ impl Wearable {
     }
 }
 
+#[crate::probe::methods]
 impl ItemGraph {
     /// port: ItemModWearable.CollectProtection — its own properties scaled by condition, then a
     /// sibling ItemModContainerArmorSlot's inserts.
