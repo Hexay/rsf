@@ -149,10 +149,11 @@ impl PassPipeline {
             .enumerate()
             .map(|(i, &format)| {
                 let written = pass.ps.outputs.iter().any(|o| o.location == i as u32);
+                let (blend, mask) = raster.blend.map_or((None, wgpu::ColorWrites::ALL), |(b, m)| (Some(b), m));
                 Some(wgpu::ColorTargetState {
                     format,
-                    blend: None,
-                    write_mask: if written { wgpu::ColorWrites::ALL } else { wgpu::ColorWrites::empty() },
+                    blend,
+                    write_mask: if written { mask } else { wgpu::ColorWrites::empty() },
                 })
             })
             .collect();

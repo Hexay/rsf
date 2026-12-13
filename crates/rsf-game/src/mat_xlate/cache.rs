@@ -5,19 +5,18 @@
 
 use super::defaults::Defaults;
 use super::globals::{self, DrawConstants, Kind, ViewConstants};
-use super::pack;
+use super::pipeline;
 use super::skin::SkinItem;
 use super::source::Source;
-use super::{streams, vertex};
 use bevy::asset::AssetId;
 use bevy::ecs::entity::Entity;
-use bevy::math::Mat4;
+use bevy::math::{Mat4, Vec3};
 use bevy::mesh::{Mesh, MeshVertexBufferLayoutRef};
 use bevy::render::mesh::RenderMesh;
 use bevy::render::render_asset::RenderAssets;
 use bevy::render::texture::GpuImage;
 use rsf_shader_xlate::fill;
-use rsf_shader_xlate::gpu::{Caps, Inputs, PassPipeline, Raster, SamplerSpec, wgpu};
+use rsf_shader_xlate::gpu::{Caps, Inputs, PassPipeline, SamplerSpec, wgpu};
 use std::collections::HashMap;
 use std::sync::Arc;
 
@@ -32,6 +31,8 @@ const LINEAR_REPEAT: SamplerSpec = SamplerSpec {
 /// One translated draw this frame.
 pub struct Item {
     pub entity: Entity,
+    /// Where back-to-front order measures the draw from.
+    pub centre: Vec3,
     pub world: Mat4,
     pub mesh: AssetId<Mesh>,
     pub source: Arc<Source>,
@@ -80,6 +81,8 @@ pub struct Gpu<'a> {
     pub images: &'a RenderAssets<GpuImage>,
     pub defaults: &'a Defaults,
     pub depth_format: wgpu::TextureFormat,
+    /// The view's colour target, which forward passes draw into.
+    pub color_format: wgpu::TextureFormat,
 }
 
 /// A draw with everything bound.
@@ -100,16 +103,6 @@ pub struct Cache {
     pub verdicts: Vec<Verdict>,
 }
 
-/// Runs `f` and returns its value, or the validation error it raised on the device.
-fn scoped<T>(device: &wgpu::Device, f: impl FnOnce() -> Result<T, String>) -> Result<T, String> {
-    let scope = device.push_error_scope(wgpu::ErrorFilter::Validation);
-    let out = f();
-    match bevy::tasks::block_on(scope.pop()) {
-        Some(e) => Err(e.to_string()),
-        None => out,
-    }
-}
-
 fn textures(source: &Source, gpu: &Gpu<'_>) -> Result<Option<Vec<wgpu::TextureView>>, String> {
     let mut out = Vec::new();
     for slot in &source.slots {
@@ -127,29 +120,6 @@ fn textures(source: &Source, gpu: &Gpu<'_>) -> Result<Option<Vec<wgpu::TextureVi
         out.push(view);
     }
     Ok(Some(out))
-}
-
-fn pipeline(source: &Source, gpu: &Gpu<'_>, layout: Option<&MeshVertexBufferLayoutRef>, flipped: bool) -> Result<PassPipeline, String> {
-    let feed = match layout {
-        Some(layout) => vertex::feed(&source.pass.vs, layout)?,
-        None => vertex::skinned(),
-    };
-    let (cull, front_face) = streams::winding(source.cull, flipped);
-    let raster = Raster {
-        vertex: Some(feed.as_feed()),
-        depth: Some(wgpu::DepthStencilState {
-            format: gpu.depth_format,
-            depth_write_enabled: Some(true),
-            depth_compare: Some(wgpu::CompareFunction::GreaterEqual),
-            stencil: Default::default(),
-            bias: Default::default(),
-        }),
-        cull,
-        front_face,
-    };
-    scoped(gpu.device, || {
-        PassPipeline::with_raster(gpu.device, (*source.pass).clone(), &pack::TARGETS, &raster, &gpu.caps, false, &source.label)
-    })
 }
 
 impl Cache {
@@ -189,7 +159,7 @@ impl Cache {
         let layout = item.skin.is_none().then(|| mesh.layout.clone());
         let variant = (layout, globals::flipped(item.world));
         if !state.pipelines.contains_key(&variant) {
-            match pipeline(&item.source, gpu, variant.0.as_ref(), variant.1) {
+            match pipeline::build(&item.source, gpu, variant.0.as_ref(), variant.1) {
                 Ok(p) => {
                     for (stage, cb, _) in p.cbuffers() {
                         let kinds: Vec<Kind> = cb.fields.iter().filter_map(|f| globals::kind(&f.name)).collect();
@@ -253,7 +223,7 @@ impl Cache {
             let kept = |stage: usize, register: i32| Some(buffers.get(&(key, stage, register, scope_of(stage, register)))?.buffer.clone());
             let build = || pipeline.bind_groups_with(gpu.device, &inputs, &kept);
             // Gotcha: an uncaptured validation error is fatal, so a source's first groups are scoped.
-            let built = if state.announced { build() } else { scoped(gpu.device, build) };
+            let built = if state.announced { build() } else { pipeline::scoped(gpu.device, build) };
             match built {
                 Ok(g) => {
                     groups.insert(at, Bound { groups: g, generation: state.generation, seen: frame });

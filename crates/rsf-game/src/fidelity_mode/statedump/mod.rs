@@ -66,8 +66,13 @@ impl StateDump<'_, '_> {
         self.collect_scene(&mut f, inputs, clock);
         f.materials = self.collect_materials();
         // Parsed by tools/client-gate.sh (statediff `fallback_draws`).
-        let (fallback, translated) = self.fallback_draws();
-        println!("fidelity: {scene}: fallback draws {fallback}, translated draws {translated}");
+        // and by `shader-oracle pass-census --runs` (the per-shader lines).
+        let by_shader = self.fallback_draws();
+        let [fallback, translated, forward] = by_shader.values().fold([0; 3], |t, c| [t[0] + c[0], t[1] + c[1], t[2] + c[2]]);
+        println!("fidelity: {scene}: fallback draws {fallback}, translated draws {translated}, forward draws {forward}");
+        for (shader, [fallback, translated, forward]) in &by_shader {
+            println!("fidelity: {scene}: shader {shader}: fallback {fallback}, translated {translated}, forward {forward}");
+        }
         let path = StateFile::path(root, &f.source, scene);
         match f.write(&path) {
             Ok(()) => println!("fidelity: {}", path.display()),

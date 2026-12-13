@@ -5,7 +5,7 @@ use super::names::{self, Source, objects};
 use crate::convert;
 use crate::fidelity_mode::passdump::FrameInputs;
 use crate::fidelity_mode::sun::SunClock;
-use crate::material::ext::flag::XLATE_DRAWN;
+use crate::material::ext::flag::{XLATE_DRAWN, XLATE_FORWARD_DRAWN};
 use crate::material::gpu::RustMaterial;
 use crate::material::surface::Family;
 use bevy::camera::visibility::RenderLayers;
@@ -70,10 +70,10 @@ impl StateDump<'_, '_> {
         })
     }
 
-    /// Camera-visible draws of fallback-mapped materials: (drawn by our fallback mapping, drawn
-    /// by the shader's translated pass).
-    pub(super) fn fallback_draws(&self) -> (usize, usize) {
-        let mut count = (0, 0);
+    /// Camera-visible draws of fallback-mapped materials per shader: drawn by our fallback
+    /// mapping, by the shader's translated DEFERRED pass, by its translated forward pass.
+    pub(super) fn fallback_draws(&self) -> std::collections::BTreeMap<String, [usize; 3]> {
+        let mut by_shader = std::collections::BTreeMap::new();
         for id in self.visible_draws() {
             let (Some(info), Some(mat)) = (self.infos.0.get(&id), self.materials.get(id)) else {
                 continue;
@@ -81,12 +81,11 @@ impl StateDump<'_, '_> {
             if info.family != Family::Fallback {
                 continue;
             }
-            match mat.extension.params.flags2 & XLATE_DRAWN {
-                0 => count.0 += 1,
-                _ => count.1 += 1,
-            }
+            let flags = mat.extension.params.flags2;
+            let count: &mut [usize; 3] = by_shader.entry(info.shader.clone()).or_default();
+            count[if flags & XLATE_DRAWN != 0 { 1 } else if flags & XLATE_FORWARD_DRAWN != 0 { 2 } else { 0 }] += 1;
         }
-        count
+        by_shader
     }
 
     /// Every material a camera-visible draw renders, once, sorted by name.

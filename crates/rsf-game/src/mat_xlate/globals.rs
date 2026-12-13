@@ -166,6 +166,11 @@ pub fn kind(name: &str) -> Option<Kind> {
     draw_value(name, &draw).map(|_| Kind::Draw)
 }
 
+/// Whether a translated pass reading the built-in `name` gets a value.
+pub fn fed(name: &str) -> bool {
+    kind(name).is_some() || fixed_value(name).is_some()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

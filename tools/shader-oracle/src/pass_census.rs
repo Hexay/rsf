@@ -79,12 +79,46 @@ fn routed(sh: &Shader) -> &'static str {
         "held"
     } else if route::deferred_pass(sh).is_some() {
         "translated"
+    } else if route::forward(sh, route::Force::Auto).is_some() {
+        "forward"
     } else {
         "fallback"
     }
 }
 
-pub fn cli<'a>(res: &'a Resolver<'a>, out: &Path) -> Res<bool> {
+type RunDraws = Vec<(String, HashMap<String, [usize; 3]>)>;
+
+/// Per run under `dir` (a client-gate statediff folder), per shader: the camera-visible draws
+/// on the fallback mapping, the DEFERRED pass and the forward pass, summed over its scenes.
+/// From the state dump's `fidelity: <scene>: shader <name>: ...` lines in `<run>/ours.log`.
+fn run_draws(dir: &Path) -> Res<RunDraws> {
+    let mut runs: Vec<_> = std::fs::read_dir(dir)?.filter_map(|e| Some(e.ok()?.path())).filter(|p| p.join("ours.log").is_file()).collect();
+    runs.sort();
+    let mut out = Vec::new();
+    for run in runs {
+        let mut by_shader: HashMap<String, [usize; 3]> = HashMap::new();
+        for line in std::fs::read_to_string(run.join("ours.log"))?.lines() {
+            let parsed = (|| {
+                let (_, rest) = line.strip_prefix("fidelity: ")?.split_once(": shader ")?;
+                let (shader, counts) = rest.rsplit_once(": fallback ")?;
+                let (fallback, rest) = counts.split_once(", translated ")?;
+                let (translated, forward) = rest.split_once(", forward ")?;
+                let n = |s: &str| s.trim().parse::<usize>().ok();
+                Some((shader, [n(fallback)?, n(translated)?, n(forward)?]))
+            })();
+            if let Some((shader, counts)) = parsed {
+                let t = by_shader.entry(shader.to_string()).or_default();
+                *t = [t[0] + counts[0], t[1] + counts[1], t[2] + counts[2]];
+            }
+        }
+        let name = run.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        out.push((name, by_shader));
+    }
+    Ok(out)
+}
+
+pub fn cli<'a>(res: &'a Resolver<'a>, out: &Path, runs: Option<&Path>) -> Res<bool> {
+    let runs = runs.map(run_draws).transpose()?.unwrap_or_default();
     let slots = renderer_slots(res);
     let mut rows = Vec::new();
     let mut totals: BTreeMap<&str, [usize; 4]> = BTreeMap::new();
@@ -99,15 +133,21 @@ pub fn cli<'a>(res: &'a Resolver<'a>, out: &Path) -> Res<bool> {
         });
         let t = totals.entry(route).or_default();
         *t = [t[0] + 1, t[1] + members.len(), t[2] + used[0], t[3] + used[1]];
-        rows.push((route, members.len(), format!("| {name} | {route} | {} | {} | {} | {queue} | {} |", members.len(), used[0], used[1], passes(&sh.meta, &sh.full))));
+        let drawn: String = runs.iter().map(|(_, by)| by.get(&name).map_or(" - |".into(), |c| format!(" {} / {} / {} |", c[0], c[1], c[2]))).collect();
+        rows.push((route, members.len(), format!("| {name} | {route} | {} | {} | {} | {queue} |{drawn} {} |", members.len(), used[0], used[1], passes(&sh.meta, &sh.full))));
     }
+    let (run_heads, run_rules): (String, String) = runs.iter().map(|(run, _)| (format!(" {run} |"), "---|")).unzip();
     rows.sort_by(|a, b| a.0.cmp(b.0).then(b.1.cmp(&a.1)));
-    let mut s = String::from("# Shader pass census\n\nGenerated: `shader-oracle pass-census --out <this file>`. Route: how rsf-game draws the\nshader's materials (docs/client/MATERIALS-XLATE.md § Switch). Slots: material slots of the install's\nMeshRenderers and SkinnedMeshRenderers (particle, trail and line renderers are not counted).\nMaterials are counted once per name. Passes: the first sub-shader's, by LightMode, with Unity enum numbers (`[x]` = driven\nby material float x).\n\n");
+    let mut s = String::from("# Shader pass census\n\nGenerated: `shader-oracle pass-census --runs out/client/gate/state --out <this file>`. Route: how rsf-game draws the\nshader's materials (docs/client/MATERIALS-XLATE.md § Switch); `forward` = `route::forward` takes the shader, and\na pass reading a global without a value still keeps the fallback (`xlate-forward`'s `globals.md` has the verdicts). Run columns: camera-visible draws of the shader\nover the run's scenes in the client gate's last statediff check, as fallback / DEFERRED / forward (`-`: none drawn). Slots: material slots of the install's\nMeshRenderers and SkinnedMeshRenderers (particle, trail and line renderers are not counted).\nMaterials are counted once per name. Passes: the first sub-shader's, by LightMode, with Unity enum numbers (`[x]` = driven\nby material float x).\n\n");
     let _ = writeln!(s, "| route | shaders | materials | static slots | skinned slots |\n|---|---|---|---|---|");
     for (route, t) in &totals {
         let _ = writeln!(s, "| {route} | {} | {} | {} | {} |", t[0], t[1], t[2], t[3]);
     }
-    let _ = writeln!(s, "\n| shader | route | materials | static slots | skinned slots | queue | passes |\n|---|---|---|---|---|---|---|");
+    for (run, by) in &runs {
+        let t = by.values().fold([0; 3], |t, c| [t[0] + c[0], t[1] + c[1], t[2] + c[2]]);
+        let _ = writeln!(s, "\n{run}: {} draws on the fallback mapping, {} on a DEFERRED pass, {} on a forward pass.", t[0], t[1], t[2]);
+    }
+    let _ = writeln!(s, "\n| shader | route | materials | static slots | skinned slots | queue |{run_heads} passes |\n|---|---|---|---|---|---|{run_rules}---|");
     for (_, _, row) in &rows {
         let _ = writeln!(s, "{row}");
     }

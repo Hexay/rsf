@@ -7,6 +7,7 @@
 
 mod cases;
 mod game;
+pub use game::{feeds, stand_in};
 mod pose;
 mod rig;
 mod skin;
@@ -161,7 +162,7 @@ fn compare(ctx: &Ctx<'_>, l: &Loaded<'_>, pose: &Pose) -> Res<Result<String, usi
     let scene = unity::globals(pose, size);
     let posed = reference::Pose {
         globals: &|n| scene.get(n),
-        mesh: (l.culls.0, !unity::mirrored(pose)),
+        mesh: Some((l.culls.0, !unity::mirrored(pose))),
     };
     let unity_vertices = l.skin.as_ref().map_or(&l.unity_mesh.vertices, |s| &s.vertices);
     let scene_mesh = (&unity_vertices[..], &unity_indices[..]);

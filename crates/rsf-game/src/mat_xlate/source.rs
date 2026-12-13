@@ -2,6 +2,8 @@
 //! once per shader and keyword set, with the material's constants and the textures its slots
 //! read. docs/client/MATERIALS-XLATE.md § Loading.
 
+use super::forward::{ForwardState, LAST_OPAQUE_QUEUE, STAND_INS};
+use super::globals;
 use super::route::{self, Force};
 use super::skin::load::SkinLoads;
 use crate::material::surface::Cull;
@@ -37,6 +39,8 @@ pub struct Source {
     pub constants: Constants,
     pub slots: Vec<Slot>,
     pub cull: Cull,
+    /// Set for a forward pass, drawn into the view's colour target; None: the DEFERRED pass.
+    pub forward: Option<ForwardState>,
 }
 
 impl Source {
@@ -56,11 +60,12 @@ pub struct Translations {
     passes: HashMap<PassKey, Option<Arc<Pass>>>,
     pub skins: SkinLoads,
     pub warnings: Vec<String>,
+    /// Shaders already reported as having a forward pass we cannot draw.
+    unfed: std::collections::HashSet<String>,
 }
 
-fn translate(tr: &Translator, res: &'static Resolver<'static>, at: Located<'_>, sh: &Shader, keywords: &[&str]) -> Result<Pass, String> {
+fn translate(tr: &Translator, res: &'static Resolver<'static>, at: Located<'_>, pass: (usize, usize), keywords: &[&str]) -> Result<Pass, String> {
     let io = |e: std::io::Error| e.to_string();
-    let pass = route::deferred_pass(sh).ok_or("no DEFERRED pass")?;
     let full = find::full_at(res, at).map_err(io)?;
     for stage in [Stage::Hull, Stage::Domain, Stage::Geometry] {
         if variant::select_in(&full, pass.0, pass.1, stage, keywords).is_some() {
@@ -82,14 +87,14 @@ fn stored(res: &Resolver<'_>, tex: Located<'_>, dim: i32) -> Option<((i32, i32),
 }
 
 impl Translations {
-    fn pass(&mut self, res: &'static Resolver<'static>, at: Located<'_>, sh: &Shader, keywords: &[&str]) -> Option<Arc<Pass>> {
+    fn pass(&mut self, res: &'static Resolver<'static>, at: Located<'_>, (sh, pass): (&Shader, (usize, usize)), keywords: &[&str]) -> Option<Arc<Pass>> {
         let mut sorted: Vec<String> = keywords.iter().map(|k| k.to_string()).collect();
         sorted.sort();
         let key = (at.section, at.object.path_id, sorted);
         if let Some(p) = self.passes.get(&key) {
             return p.clone();
         }
-        let pass = match translate(&self.translator, res, at, sh, keywords) {
+        let pass = match translate(&self.translator, res, at, pass, keywords) {
             Ok(p) => Some(Arc::new(p)),
             Err(e) => {
                 self.warnings.push(format!("{} [{}] stays on the fallback: {e}", sh.name, keywords.join(" ")));
@@ -98,6 +103,24 @@ impl Translations {
         };
         self.passes.insert(key, pass.clone());
         pass
+    }
+
+    /// The DEFERRED pass of `sh` for a material of queue `queue`, or the forward pass the
+    /// route draws, with its state for material `m`.
+    fn routed(&mut self, m: &Material<'_>, sh: &Shader, queue: i32) -> Option<((usize, usize), Option<ForwardState>)> {
+        if route::translated(sh, self.force) {
+            // Unity draws a DEFERRED pass only up to queue 2500; later queues go forward.
+            return (queue <= LAST_OPAQUE_QUEUE).then(|| Some((route::deferred_pass(sh)?, None))).flatten();
+        }
+        let pass = route::forward(sh, self.force)?;
+        let float = |n: &str| m.float(n).or_else(|| sh.prop(n).map(|p| p.default[0]));
+        match ForwardState::of(&sh.sub_shaders[pass.0].passes[pass.1].state, &float, queue) {
+            Ok(state) => Some((pass, Some(state))),
+            Err(e) => {
+                self.warnings.push(format!("{} ({}) stays on the fallback: no equivalent of {e}", m.name, sh.name));
+                None
+            }
+        }
     }
 
     /// The translated draw of material `m` (at `at`) on shader `sh`, or None when the shader
@@ -109,16 +132,30 @@ impl Translations {
         at: Located<'_>,
         m: &Material<'_>,
         sh: &Shader,
-        cull: Cull,
+        (cull, queue): (Cull, i32),
         load: &mut dyn FnMut(&TexEnv) -> Option<Handle<Image>>,
     ) -> Option<Arc<Source>> {
-        if !route::translated(sh, self.force) {
-            return None;
-        }
+        let (at_pass, forward) = self.routed(m, sh, queue)?;
         let shader_at = res.resolve(at.section, m.shader).ok()??;
         let keywords: Vec<&str> = m.valid_keywords.iter().map(|k| k.as_ref()).collect();
-        let pass = self.pass(res, shader_at, sh, &keywords)?;
+        let pass = self.pass(res, shader_at, (sh, at_pass), &keywords)?;
         let mut constants = Constants::of(m, sh);
+        if forward.is_some() {
+            let fields = [&pass.vs_layout, &pass.ps_layout].into_iter().flat_map(|l| &l.cbuffers).flat_map(|cb| &cb.fields);
+            let unfed = fields.map(|f| f.name.as_str()).find(|n| constants.get(n).is_none() && !globals::fed(n) && !STAND_INS.contains(n));
+            // More than one target: a pass some script draws into the G-buffer (deferred decals).
+            let why = match (pass.ps.outputs.len(), unfed) {
+                (1, None) => None,
+                (1, Some(name)) => Some(format!("reads {name}, which has no value")),
+                (n, _) => Some(format!("writes {n} targets")),
+            };
+            if let Some(why) = why {
+                if self.unfed.insert(sh.name.clone()) {
+                    self.warnings.push(format!("{} stays on the fallback: its forward pass {why}", sh.name));
+                }
+                return None;
+            }
+        }
         let mut slots: Vec<Slot> = Vec::new();
         let all = pass.vs_layout.textures.iter().chain(&pass.ps_layout.textures);
         for TextureSlot { name, dim, .. } in all {
@@ -149,6 +186,7 @@ impl Translations {
             constants,
             slots,
             cull,
+            forward,
         }))
     }
 }

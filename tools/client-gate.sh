@@ -173,10 +173,11 @@ check_statediff() {
     "$game" --map "$MAP" --fidelity "$scenes" --shot-dir "$dir/shots" --dump-state "$dir" --settle-ms 2000 > "$dir/ours.log" 2>&1 ||
       { put statediff "$label.render_failed" ceiling 1; echo "  rsf-game failed: $(tail -n 2 "$dir/ours.log")"; continue; }
     put statediff "$label.render_failed" ceiling 0
-    sed -nE 's/^fidelity: (.+): fallback draws ([0-9]+), translated draws ([0-9]+)\r?$/\1\t\2\t\3/p' "$dir/ours.log" |
-      while IFS=$'\t' read -r scene fallback translated; do
+    sed -nE 's/^fidelity: (.+): fallback draws ([0-9]+), translated draws ([0-9]+), forward draws ([0-9]+)\r?$/\1\t\2\t\3\t\4/p' "$dir/ours.log" |
+      while IFS=$'\t' read -r scene fallback translated forward; do
         put statediff "$label.$scene.fallback_draws" ceiling "$fallback"
         put statediff "$label.$scene.translated_draws" floor "$translated"
+        put statediff "$label.$scene.forward_draws" floor "$forward"
       done
     for layer in objects gpu; do
       for f in "$run"/vanilla-$layer/*.json; do

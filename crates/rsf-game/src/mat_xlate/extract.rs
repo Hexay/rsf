@@ -84,6 +84,7 @@ pub fn extract(
                 };
                 out.items.push(Item {
                     entity,
+                    centre: transform.translation(),
                     world: if skin.is_some() { Mat4::IDENTITY } else { transform.to_matrix() },
                     mesh: mesh.id(),
                     source: draw.0.clone(),

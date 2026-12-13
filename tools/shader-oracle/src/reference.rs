@@ -98,11 +98,11 @@ pub fn material_textures(
         .collect()
 }
 
-/// A mesh draw's globals, cull mode and front-face winding (counter-clockwise or not), in place
-/// of the quad's fixed globals and state.
+/// A draw's globals in place of the fixed ones and, for a mesh, its cull mode and front-face
+/// winding (counter-clockwise or not) in place of the quad's state.
 pub struct Pose<'a> {
     pub globals: Globals<'a>,
-    pub mesh: (Cull, bool),
+    pub mesh: Option<(Cull, bool)>,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -213,7 +213,7 @@ pub fn run_posed(
         targets: d3d::draw::ps_targets(&ps_code)?,
         width: size.0,
         height: size.1,
-        mesh: pose.map(|p| p.mesh),
+        mesh: pose.and_then(|p| p.mesh),
     };
     let targets = d3d::draw::run(dx, &job)?;
     Ok(Reference {

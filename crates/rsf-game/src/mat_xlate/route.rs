@@ -4,7 +4,7 @@
 
 use crate::material::family::family_of;
 use crate::material::surface::Family;
-use rsf_assets::shader::Shader;
+use rsf_assets::shader::{Pass, Shader};
 
 /// `--materials auto|ported|xlate`.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -42,6 +42,34 @@ pub fn deferred_pass(sh: &Shader) -> Option<(usize, usize)> {
             .position(|p| p.tags.iter().any(|(k, v)| k.eq_ignore_ascii_case("LightMode") && v == "DEFERRED"))
             .map(|pi| (si, pi))
     })
+}
+
+const NOT_FORWARD: [&str; 5] = ["SHADOWCASTER", "META", "MOTIONVECTORS", "DEFERRED", "PREPASSBASE"];
+/// LightModes of the forward passes drawn so far: unlit and legacy vertex-lit.
+const FORWARD_DRAWN: [&str; 2] = ["ALWAYS", "VERTEX"];
+
+fn light_mode(p: &Pass) -> &str {
+    let tag = p.tags.iter().find(|(k, _)| k.eq_ignore_ascii_case("LightMode"));
+    tag.map_or("ALWAYS", |(_, v)| v.as_str())
+}
+
+/// The first pass Unity's forward path would draw, as (sub-shader, pass).
+pub fn forward_pass(sh: &Shader) -> Option<(usize, usize)> {
+    let sub = sh.sub_shaders.first()?;
+    let at = sub.passes.iter().position(|p| p.kind == 0 && !NOT_FORWARD.iter().any(|m| m.eq_ignore_ascii_case(light_mode(p))))?;
+    Some((0, at))
+}
+
+/// Whether materials on `sh` draw through their translated forward pass: an unported shader
+/// without a DEFERRED pass whose forward pass is in [`FORWARD_DRAWN`] and which grabs no copy
+/// of the screen.
+pub fn forward(sh: &Shader, force: Force) -> Option<(usize, usize)> {
+    let pass = forward_pass(sh)?;
+    let passes = &sh.sub_shaders[pass.0].passes;
+    let drawn = FORWARD_DRAWN.iter().any(|m| m.eq_ignore_ascii_case(light_mode(&passes[pass.1])));
+    let grabs = passes.iter().any(|p| p.kind == 2);
+    let unported = family_of(&sh.name) == Family::Fallback && deferred_pass(sh).is_none();
+    (force != Force::Ported && unported && drawn && !grabs).then_some(pass)
 }
 
 pub fn held(shader: &str) -> Option<&'static str> {

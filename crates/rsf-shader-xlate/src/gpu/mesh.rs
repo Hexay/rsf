@@ -13,13 +13,16 @@ pub struct VertexFeed<'a> {
     pub element: &'a dyn Fn(&Semantic) -> Option<(u64, wgpu::VertexFormat)>,
 }
 
-/// Rasteriser state of a pass. `Default`: a vertex-id fullscreen triangle, no depth, no culling.
+/// Rasteriser and output state of a pass. `Default`: a vertex-id fullscreen triangle, no depth,
+/// no culling, every written target replaced.
 #[derive(Default)]
 pub struct Raster<'a> {
     pub vertex: Option<VertexFeed<'a>>,
     pub depth: Option<wgpu::DepthStencilState>,
     pub cull: Option<wgpu::Face>,
     pub front_face: wgpu::FrontFace,
+    /// Blend state and write mask of every target the pixel stage writes.
+    pub blend: Option<(wgpu::BlendState, wgpu::ColorWrites)>,
 }
 
 const DEFAULTS: [f32; 12] = [0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 1.0];

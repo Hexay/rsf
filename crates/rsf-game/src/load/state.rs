@@ -17,8 +17,6 @@ use std::collections::HashMap;
 use std::io;
 use std::sync::Arc;
 
-const LAST_DEFERRED_QUEUE: i32 = 2500;
-
 /// A Unity mesh: one handle per submesh, plus what bounds, `--tree` and skins use.
 pub struct MeshEntry {
     pub submeshes: Vec<Handle<Mesh>>,
@@ -157,19 +155,14 @@ impl LoadState {
             return s.clone();
         }
         let res = self.db.res;
-        let (cull, queue) = (self.materials.materials[i].surface.cull, self.materials.materials[i].surface.queue);
-        // Unity draws a DEFERRED pass only up to queue 2500; later queues go forward.
-        if queue > LAST_DEFERRED_QUEUE {
-            self.xlate_sources.insert(i, None);
-            return None;
-        }
+        let routing = (self.materials.materials[i].surface.cull, self.materials.materials[i].surface.queue);
         let materials = &mut self.materials;
         let source = (|| {
             let at = res.resolve(from, r).ok()??;
             let m: typed::Material = res.typed(at).ok()?;
             let sh = materials.shader(res, at.section, m.shader)?;
             let mut load = |env: &typed::TexEnv| materials.stored_texture_handle(res, at.section, env);
-            self.xlate.source(res, at, &m, &sh, cull, &mut load)
+            self.xlate.source(res, at, &m, &sh, routing, &mut load)
         })();
         self.xlate_sources.insert(i, source.clone());
         source

@@ -9,9 +9,11 @@ mod cache;
 mod defaults;
 mod draws;
 mod extract;
+pub mod forward;
 mod globals;
 #[allow(dead_code)]
 pub mod pack;
+mod pipeline;
 mod render;
 pub mod route;
 pub mod skin;
@@ -19,7 +21,7 @@ pub mod source;
 pub mod streams;
 mod vertex;
 
-use crate::material::ext::flag::XLATE_DRAWN;
+use crate::material::ext::flag::{XLATE_DRAWN, XLATE_FORWARD_DRAWN};
 use crate::material::gpu::RustMaterial;
 use crate::mesh::channels::Channels;
 use bevy::prelude::*;
@@ -35,9 +37,14 @@ use std::sync::Arc;
 #[derive(Component, Clone)]
 pub struct XlateDraw(pub Arc<Source>);
 
-/// The material copy the draws of a source carry, by `Source::key`.
+/// The material copy the draws of a source carry and the flag that stops its own draw
+/// ([`drawn_flag`]), by `Source::key`.
 #[derive(Resource, Default)]
-pub struct Twins(pub HashMap<usize, Handle<RustMaterial>>);
+pub struct Twins(pub HashMap<usize, (Handle<RustMaterial>, u32)>);
+
+pub fn drawn_flag(source: &Source) -> u32 {
+    if source.forward.is_some() { XLATE_FORWARD_DRAWN } else { XLATE_DRAWN }
+}
 
 /// From the render world: a source started drawing, or stopped for good.
 #[derive(Resource)]
@@ -64,11 +71,11 @@ fn apply_verdicts(
 ) {
     waiting.extend(verdicts.0.try_iter());
     waiting.retain(|(key, drawn)| {
-        let Some(mut m) = twins.0.get(key).and_then(|h| materials.get_mut(h)) else {
+        let Some((mut m, flag)) = twins.0.get(key).and_then(|(h, flag)| Some((materials.get_mut(h)?, *flag))) else {
             return true;
         };
         let flags = &mut m.extension.params.flags2;
-        *flags = if *drawn { *flags | XLATE_DRAWN } else { *flags & !XLATE_DRAWN };
+        *flags = if *drawn { *flags | flag } else { *flags & !flag };
         false
     });
 }

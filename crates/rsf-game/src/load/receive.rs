@@ -136,7 +136,7 @@ pub fn receive_loaded_assets(
                 terrain.bind(&mut material.extension);
                 infos.0.insert(m.handle.id(), m.info);
                 if let Some(source) = &m.xlate {
-                    twins.0.insert(source.key(), m.handle.clone());
+                    twins.0.insert(source.key(), (m.handle.clone(), crate::mat_xlate::drawn_flag(source)));
                 }
                 _ = materials.insert(&m.handle, material);
             }

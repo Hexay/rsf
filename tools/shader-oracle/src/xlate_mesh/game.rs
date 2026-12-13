@@ -12,6 +12,9 @@ mod channels;
 mod globals;
 #[path = "../../../../crates/rsf-game/src/mat_xlate/streams.rs"]
 mod streams;
+#[allow(dead_code)]
+#[path = "../../../../crates/rsf-game/src/mat_xlate/forward.rs"]
+mod forward;
 #[path = "../../../../crates/rsf-game/src/mat_xlate/skin"]
 pub mod skin {
     pub mod gpu;
@@ -31,6 +34,16 @@ use rsf_shader_xlate::interface::Semantic;
 use std::ops::Range;
 use streams::Stream;
 use wgpu::VertexFormat;
+
+/// Whether rsf-game has a value for the global `name` (else a translated pass reads zero).
+pub fn feeds(name: &str) -> bool {
+    globals::fed(name)
+}
+
+/// Whether rsf-game feeds the unfed global `name` as zero on purpose (`forward::STAND_INS`).
+pub fn stand_in(name: &str) -> bool {
+    forward::STAND_INS.contains(&name)
+}
 
 pub struct GameDraw {
     pub vertices: Vec<u8>,

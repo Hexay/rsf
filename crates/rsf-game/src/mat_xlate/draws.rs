@@ -30,7 +30,8 @@ pub struct Device<'w> {
 }
 
 impl Device<'_> {
-    pub fn gpu<'a>(&'a self, defaults: &'a Defaults, depth_format: wgpu::TextureFormat) -> Gpu<'a> {
+    /// `formats`: the view's depth and colour targets.
+    pub fn gpu<'a>(&'a self, defaults: &'a Defaults, (depth_format, color_format): (wgpu::TextureFormat, wgpu::TextureFormat)) -> Gpu<'a> {
         Gpu {
             device: self.device.wgpu_device(),
             queue: &self.queue,
@@ -43,6 +44,7 @@ impl Device<'_> {
             images: &self.images,
             defaults,
             depth_format,
+            color_format,
         }
     }
 }

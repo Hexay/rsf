@@ -114,8 +114,8 @@ Bear.anim2 reuses wolf states (`wolf_*`); about 15 of their 83 channels exist on
 - No live run against rsf-server: the corpus sessions with animals are gone from `out/`; the
   vanilla tap replay above covers the RPC path. Framing a replayed animal for screenshots
   (`--eye/--look`) did not work in replay mode.
-- Fur shells (`BearFur_LOD0`, `WolfFur_LOD0`) use the fallback material family and look pale:
-  a material gap, not a skinning one.
+- Fur shells (`BearFur_LOD0`, `WolfFur_LOD0`) draw through vanilla's translated Core/Fur pass;
+  the body mesh under them still shows pale between strands (MATERIALS-XLATE.md § Skinned).
 
 ## Binding rule
 

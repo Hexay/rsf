@@ -85,6 +85,7 @@ impl<'a> MeshIn<'a> {
             }),
             cull,
             front_face,
+            blend: None,
         }
     }
 }

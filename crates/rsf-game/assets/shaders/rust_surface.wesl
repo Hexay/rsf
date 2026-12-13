@@ -27,7 +27,7 @@ import rsf_game::rust_surface_bindings::{
     detail2_albedo, detail2_normal, detail2_mask, terrain_mask,
     NORMAL_MAP, MASK_MAP, SPECULAR, OCCLUSION_MAP, OCCLUSION_UV1, DETAIL, PREMULTIPLY,
     FOLIAGE, TRANSLUCENCY_MAP, BACK_FLIP, BACK_FLIP_Z, DETAIL_AFTER_LAYERS, TERRAIN_LAYER,
-    TERRAIN_MASK_INVERT, DETAIL_UV1_FRAME, XLATE_DRAWN,
+    TERRAIN_MASK_INVERT, DETAIL_UV1_FRAME, XLATE_DRAWN, XLATE_FORWARD_DRAWN,
 };
 import rsf_game::rust_surface_layers::{
     Surf, apply_detail, apply_layers, emission, primary_detail, secondary_detail, uv1_frame,
@@ -46,6 +46,10 @@ fn fragment(
         if has2(XLATE_DRAWN) {
             discard;
         }
+    }
+    // The translated vanilla forward pass draws this surface, lit or not.
+    if has2(XLATE_FORWARD_DRAWN) {
+        discard;
     }
     var pbr_input = pbr_input_from_standard_material(bevy_vertex_output(in), is_front);
 

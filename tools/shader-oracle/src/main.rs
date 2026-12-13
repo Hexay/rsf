@@ -238,7 +238,7 @@ fn run() -> assets::Res<bool> {
             };
             xlate_forward::cli(&res, &forward, warp)
         }
-        "pass-census" =>pass_census::cli(&res, &out("out/oracle/pass-census.md".into())),
+        "pass-census" => pass_census::cli(&res, &out("out/oracle/pass-census.md".into()), flag(&args, "--runs").map(Path::new)),
         "xlate-mesh" => {
             let dir = out("out/oracle/xlate-mesh".into());
             let mesh = xlate_mesh::Args {

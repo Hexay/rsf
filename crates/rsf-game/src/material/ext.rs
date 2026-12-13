@@ -50,6 +50,8 @@ pub(crate) mod flag {
     pub const DETAIL_UV1_FRAME: u32 = 1 << 17;
     /// The translated vanilla pass draws this material's G-buffer (`crate::mat_xlate`); ours skips it.
     pub const XLATE_DRAWN: u32 = 1 << 18;
+    /// The translated vanilla forward pass draws this material; ours skips every colour pass.
+    pub const XLATE_FORWARD_DRAWN: u32 = 1 << 19;
 }
 
 fn linear([r, g, b, a]: [f32; 4]) -> Vec4 {

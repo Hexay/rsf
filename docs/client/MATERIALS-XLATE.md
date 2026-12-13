@@ -30,8 +30,9 @@ Cost of the choice: four screen-sized targets and one fullscreen pass per deferr
 forces either path for A/B: `ported` turns the path off, `xlate` sends every shader with a
 DEFERRED pass through it, hand-ported families too. Only with `--lighting rrp`.
 
-Per draw (`load::state`): static draws only (skinned draws keep our fallback), and only materials
-whose queue is at most 2500 (Unity draws later queues forward).
+Per material (`source::Translations::routed`): the DEFERRED pass up to queue 2500 (Unity draws
+later queues forward); a shader with no DEFERRED pass goes to § Forward when `route::forward`
+takes it. Static and skinned draws alike (§ Skinned).
 
 ## Loading
 
@@ -53,13 +54,14 @@ stream, missing default) is logged once and its copy keeps drawing our fallback.
 
 ## Spaces
 
-Our meshes are Unity's with z negated and stay so; the mirror S = diag(1, 1, -1) is folded into
-the constants (`mat_xlate::globals`):
+Our meshes are Unity's with z negated and stay so. The vertex stage gets Unity's own object space:
+POSITION, NORMAL and TANGENT are read through `mirror::negate_z` (z negated back on the way in),
+and the mirror S = diag(1, 1, -1) is folded into the constants (`mat_xlate::globals`):
 
 | Unity constant | Value |
 |---|---|
-| `unity_ObjectToWorld` | S * world_from_local |
-| `unity_WorldToObject` | inverse(world_from_local) * S |
+| `unity_ObjectToWorld` | S * world_from_local * S |
+| `unity_WorldToObject` | S * inverse(world_from_local) * S |
 | `unity_MatrixVP` | clip_from_world * S |
 | `unity_MatrixV`, `unity_MatrixInvV` | view_from_world * S, S * world_from_view |
 | `_WorldSpaceCameraPos` | S * camera |
@@ -80,13 +82,12 @@ the same xyz, Unity's w, Snorm16x4, 8 bytes a vertex), which is what TANGENT rea
 
 ### Object space
 
-Position, normal and tangent reach the stage mirrored (z negated). A stage that only carries them
-to world space is exact. One that computes in object space is not: `xlate-mesh` shows it for
+Stages that compute in object space (vertex animation and projections along object axes:
 Custom/CritterJellyfish, Custom/EnvironmentFishCritter, Custom/Stone Sculpture,
-Nature/Cliff_Basic_Snow, Custom/DiscoFloorShader and the swimming / flying variants of
-Custom/CritterMovement (vertex animation and projections along object axes), and all of them match
-once fed un-mirrored streams. They stay translated (the motion or projection is mirrored, not
-missing); Developer/LocalCoord, where the mirror shows as reversed lettering, is held.
+Nature/Cliff_Basic_Snow, the swimming / flying variants of Custom/CritterMovement,
+Developer/LocalCoord) are exact for that reason; with mirrored streams they were not.
+Custom/DiscoFloorShader still differs in `xlate-mesh`, for another reason: its meshes have no
+tangents, where the reference feeds +x and we feed zero.
 
 ### Frame constants
 
@@ -145,66 +146,115 @@ submesh = material slot), two poses (rotated with uneven scale; the same with a 
   mirror and `_ProjectionParams`; a difference fails the case.
 
 Gate check `xmesh` (`data/client-gate/xmesh.toml`), same keys as `xlate`. Its non-matches are
-§ Object space, plus the sweep's RGB9E5 limit on bright emission (Custom/XMasLight, pumpkin
-interior) and a few steps of normal error on Core/Liquid's low LODs and one Deferred Normals egg.
-Not covered: the reference feeds +x for a missing tangent where we feed zero; meshes without
-normals (ours get Bevy's smooth normals); skinned renderers.
+the sweep's RGB9E5 limit on bright emission (Custom/XMasLight, pumpkin interior) and a few steps
+of normal error on Core/Liquid's low LODs and one Deferred Normals egg, and the disco floor
+(§ Object space). Not covered: meshes without normals (ours get Bevy's smooth normals).
 
-The state dump prints per scene `fallback draws N, translated draws M`, ratcheted by the gate's
-`statediff` check (`<run>.<scene>.fallback_draws` ceiling, `.translated_draws` floor).
+`xlate-mesh --skinned [--images]` does the same for SkinnedMeshRenderers (gate check `xskin`,
+run by the `xmesh` check; `data/client-gate/xskin.toml`). The rig is posed by the install
+AnimationClip whose transform curves bind most of its hierarchy, sampled part-way through; a rig
+no clip binds (humanoid clips hold muscles, not transforms) has every bone turned by a fixed
+angle. Reference: skinned on the CPU with Unity's matrices, drawn as above. Ours: the game's
+pre-pass (§ Skinned) on wgpu. `--images` writes reference, ours and a heat map per case.
+
+The state dump prints per scene `fallback draws N, translated draws M, forward draws K` and the
+same three per shader, ratcheted by the gate's `statediff` check (`<run>.<scene>.fallback_draws`
+ceiling, `.translated_draws` and `.forward_draws` floors). `pass-census --runs
+out/client/gate/state` puts the per-shader counts of each run beside the install's totals.
 
 ## Skinned
 
-Not built; skinned draws keep our fallback. Decided route: skin before the draw, as vanilla does
-(a SkinnedMeshRenderer's DEFERRED vertex stage has no skinning in it; it reads finished streams).
-A pre-pass writes position, normal and tangent per skinned translated draw into its own vertex
-buffer, in Unity world space with Unity's tangent sign, and the draw uses an identity
-`unity_ObjectToWorld`. That buffer is ours alone, so it also sidesteps § Object space. Bevy's
-skinning stays for our own passes (shadow caster, fallback); the joint matrices are the same.
-Inputs it needs kept: the bind-pose streams and joints of meshes on translated shaders (Bevy's
-mesh slabs are not bindable as compute input).
+Skinning happens before the draw, as in vanilla (a SkinnedMeshRenderer's DEFERRED vertex stage
+has no skinning in it; it reads finished streams). `mat_xlate::skin`: a compute pre-pass
+(`xlate_skin.wgsl`) writes position, normal and tangent per skinned translated draw into its own
+vertex buffer, in world space with Unity's tangent sign, and the draw uses an identity object
+matrix. Bind-pose streams are kept per submesh (`skin::streams`; Bevy's mesh slabs are not
+bindable as compute input); the joints are Bevy's own (joint transform x inverse bind pose).
+Bevy's skinning stays for our passes (shadow caster, fallback). A skinned draw without kept
+streams keeps the fallback.
 
-What it unblocks, from `XLATE-PASS-CENSUS.md`: Core/Skin, Core/Hair and Core/Fur are used almost
-only skinned. Pale animal fur is this gap and no other: Core/Fur draws its shells in the DEFERRED
-pass, which matches on the static fur meshes in `xlate-mesh`; the animals' renderers are skinned.
-Core/Fur and Core/Hair also have a pass tagged ALWAYS (opaque, no depth write, no cull) whose role
-is unverified.
+Unverified against vanilla: normals and tangents go through the blended matrix un-normalised;
+a skinned stage's object space is taken to be world space (object-space effects on skinned
+shaders would show it; none of the sampled ones has any). Blend shapes are not applied.
+
+Animal fur: Core/Fur draws its shells in the DEFERRED pass and now does so on the animals. The
+pale patches that remain between strands are the body mesh under the fur (Rust/Standard Cloth
+with `_MICROFIBERFUZZLAYER_ON`, drawn by our hand-ported family, which has no fuzz layer); with
+`--materials xlate` they are gone. Core/Fur's and Core/Hair's extra pass is a `UsePass` of
+RRP's motion-vector shader (FURMOTIONVECTORS / WINDMOTIONVECTORS), not a colour pass; no script
+type or string in the client's metadata names fur.
 
 ## Forward
 
-Not built. `docs/client/XLATE-PASS-CENSUS.md` (`shader-oracle pass-census --out <file>`) lists,
-per shader the install's materials use, the route, queue, material and renderer-slot counts and
-each pass's LightMode with blend, depth write and cull. Shaders on the fallback have no DEFERRED
-pass; by their first pass they are mostly unlit (ALWAYS: additive and alpha-blended effects,
-decals, UI) or legacy vertex-lit (Vertex: flares, particles), with a small FORWARDBASE group
-(Unity's Standard, glass, refraction) and the water and grab-pass shaders.
+`docs/client/XLATE-PASS-CENSUS.md` (`shader-oracle pass-census`) lists, per shader the install's
+materials use, the route, queue, material and renderer-slot counts, the draws of the gate's last
+state runs and each pass's LightMode with blend, depth write and cull (`UsePass` / `GrabPass`
+records by name).
+
+Built for the unlit and legacy vertex-lit group. A material goes forward when all of these hold:
+
+- `route::forward`: no hand port, no DEFERRED pass, no GrabPass, and the first colour pass is
+  untagged / ALWAYS or Vertex (FORWARDBASE, water and the grab-pass shaders stay on the fallback);
+- its pass state has a wgpu equivalent (`forward::ForwardState`: blend factors and ops, colour
+  mask, depth write and test, each constant or driven by a material float);
+- the pixel stage writes one target (Decal/Deferred Decal writes G-buffer targets from a script);
+- every global in the pass's layouts has a value or is in `forward::STAND_INS`
+  (`source::Translations::source`; the reason is logged once per shader otherwise).
+
+`render::draw_forward` runs after Bevy's transparent pass, into the HDR view target with the
+view's depth, before post: draws sorted by queue, and past queue 2500 the farthest first. The
+fallback copy of the material gets `flag::XLATE_FORWARD_DRAWN` and discards in our colour passes.
+
+Stand-ins, each one a difference from vanilla until fed:
+
+- `forward::STAND_INS` read zero: RRP's fog set (`_HasVFog`, `_SceneFog*`, `_CameraWS`,
+  `_FrustumRayCorners`, `_DistanceParams`, `_HeightParams`, `_Volume*`) and Unity's
+  (`unity_FogColor`, `unity_FogParams`) = no fog; the legacy vertex lights (`unity_LightColor`,
+  `unity_LightPosition`, `unity_LightAtten`, `unity_SpotDirection`) and
+  `glstate_lightmodel_ambient` = unlit. Whether RRP fills the legacy light arrays at all is
+  unverified.
+- Sort distance is to the draw's transform origin, not the renderer's bounds centre.
+- Only the RRP camera's view; reflection probe faces draw none.
+- No shadow from these materials' own SHADOWCASTER pass (ours casts, as before).
+
+Fed from the frame: the matrices and camera of § Spaces, `_Time`, `_ScreenParams`,
+`_ProjectionParams`, `_ZBufferParams`, `_WorldSpaceLightPos0`, the ambient probe.
+
+What draws today is small: most renderers on these shaders (Rust/Flare, the screen and glow
+quads) use Unity's built-in Quad / Sphere / Cylinder meshes, which the prefab loader does not
+resolve, so they produce no draw on any path. The gate's scenes hold none; the wolf's night eyes
+(Particles/Additive (HDR)) do draw forward.
 
 `shader-oracle xlate-forward [--sample N] [--shader NAME]` translates the first forward pass of
-each of those shaders and compares it with the original DXBC on the oracle's quad: what the
-blender receives (colour weighted by the pass's source factor, alpha where the destination factor
-reads it) and the raw output. Lighting constants are zero on both sides, so it proves the
-translation and the material constants, not lit results. Gate check `xfwd`
-(`data/client-gate/xfwd.toml`: totals). Every pass that runs matches; the ones that do not run
-are shadow-sampling FORWARDBASE variants naga cannot read (comparison and plain sampling of one
-texture; SPIR-V passthrough is the route for them), 1D textures the oracle does not build, and
-passes with hull or geometry stages.
+every shader without a DEFERRED pass and compares it with the original DXBC on the oracle's quad:
+what the blender receives (colour weighted by the pass's source factor, alpha where the
+destination factor reads it) and the raw output. Light, ambient and fog constants are fixed
+non-zero values on both sides, so lit and fogged terms are compared too (the translation and the
+material constants, not rsf-game's feed). `<out>/globals.md` lists what the routed passes read
+with rsf-game's answer (fed, stand-in, none) and the verdict per shader by the rule above. Gate
+check `xfwd` (`data/client-gate/xfwd.toml`: totals). Every pass that runs matches; the ones that
+do not run are shadow-sampling FORWARDBASE variants naga cannot read (comparison and plain
+sampling of one texture; SPIR-V passthrough is the route for them), 1D textures the oracle does
+not build, and passes with hull or geometry stages.
 
-Plan: one more node after the lighting pass, into the HDR target before post; pipeline state
-from the pass (`RenderState`: blend, depth write and test, cull, colour mask; material-driven
-values resolved per material); draws ordered by queue, then back to front; the unlit group first
-(it needs no light constants). FORWARDBASE needs the main light, ambient probe, fog and shadow
-constants; the grab-pass and refraction shaders need a copy of the target.
+Not built: FORWARDBASE (main light, ambient probe, fog and shadow constants), the grab-pass and
+refraction shaders (a copy of the target), shaders drawn by scripts rather than the queue.
 
 ## Queue
 
-- § Skinned, then § Forward, in that order.
-- Shadows from translated shaders (SHADOWCASTER pass); vertex-animated shaders (critters) cast
-  from their rest pose through our caster until then.
-- Un-mirrored object-space streams for the shaders of § Object space and for LocalCoord: a
-  Unity-space copy of the mesh drawn with `world_from_local * S` (checked in `xlate-mesh`: every
-  one of them then matches), built only for renderers on those shaders.
+- Unity's built-in meshes (Quad, Sphere, Cylinder from the player's default resources) in the
+  prefab loader: most forward renderers hang on them (§ Forward).
+- Forward globals: the fog set and the legacy lights from a vanilla capture, then the shaders
+  `globals.md` lists with one missing global (`global_MainLightingAtten`: the lit particle
+  group; `unity_OrthoParams`: FX/Additive Billboard).
+- Rust/Standard Cloth with `_MICROFIBERFUZZLAYER_ON` (animal bodies) through translation, or the
+  fuzz layer in the hand port (§ Skinned).
+- Shadows from translated shaders (SHADOWCASTER pass), alpha-tested materials first;
+  vertex-animated shaders (critters) cast from their rest pose through our caster until then.
+- Skinned: blend shapes; normal handling and object space against a vanilla capture.
+- +x for a missing tangent stream (disco floor).
 - Held shaders (`route::HELD`): tessellated pumpkin (hull/domain stages), pumpkin LOD (PS reads
-  an input its VS does not write), LocalCoord (above).
+  an input its VS does not write).
 - Rust/Standard Terrain's GeoClip variants bind a 1D texture the oracle does not build.
 - Instancing variants, LOD cross-fade (`unity_LODFade`), wind and terrain globals (§ Frame
   constants), Texture3D slots, cubemap orientation against a vanilla capture.
