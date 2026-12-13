@@ -65,7 +65,7 @@ fn translate(tr: &Translator, res: &'static Resolver<'static>, at: Located<'_>, 
             return Err(format!("the pass has a {} stage", stage.short()));
         }
     }
-    tr.pass(&find::pass_blobs(&full, pass, keywords).map_err(io)?)
+    tr.mesh_pass(&find::pass_blobs(&full, pass, keywords).map_err(io)?)
 }
 
 /// Size and sampler settings of the texture at `tex` when a slot of dimension `dim` can bind

@@ -1,6 +1,6 @@
 //! Mesh draws of a translated pass: the vertex layout a VS's input signature asks for, fed from
 //! the caller's vertex buffer (slot 0) and, for streams the mesh lacks, from a constant buffer
-//! (slot 1, instance-stepped): zero, or white for COLOR, as Unity feeds a missing stream.
+//! (slot 1, instance-stepped): zero, white for COLOR, +x for TANGENT.
 
 use crate::Stage;
 use crate::interface::Semantic;
@@ -22,9 +22,12 @@ pub struct Raster<'a> {
     pub front_face: wgpu::FrontFace,
 }
 
-const DEFAULTS: [f32; 8] = [0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0];
+const DEFAULTS: [f32; 12] = [0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0, 1.0, 0.0, 0.0, 1.0];
 const DEFAULT_ZERO: u64 = 0;
 const DEFAULT_WHITE: u64 = 16;
+// Gotcha: a zero tangent normalises to NaN and the draw vanishes (the disco floor's tiles have
+// none and draw in vanilla). +x is certain only in being non-zero; w = 1 is unverified.
+const DEFAULT_TANGENT: u64 = 32;
 
 /// Attributes of slot 0 and of slot 1, one per VS input location.
 pub(super) struct Attributes {
@@ -51,7 +54,11 @@ pub(super) fn attributes(vs: &Stage, feed: &VertexFeed<'_>) -> Result<Attributes
             }),
             None => out.constant.push(wgpu::VertexAttribute {
                 format: wgpu::VertexFormat::Float32x4,
-                offset: if sem.name == "COLOR" { DEFAULT_WHITE } else { DEFAULT_ZERO },
+                offset: match sem.name.as_str() {
+                    "COLOR" => DEFAULT_WHITE,
+                    "TANGENT" => DEFAULT_TANGENT,
+                    _ => DEFAULT_ZERO,
+                },
                 shader_location: io.location,
             }),
         }

@@ -1,6 +1,6 @@
 //! Unity's built-in shader constants for a translated draw, from Bevy's view and transform.
-//! Meshes stay in Bevy space (Unity's with z negated) and the mirror is folded into the
-//! matrices: docs/client/MATERIALS-XLATE.md § Spaces.
+//! Meshes stay in Bevy space (Unity's with z negated); the vertex stage un-mirrors what it reads
+//! and the view matrices carry the mirror back: docs/client/MATERIALS-XLATE.md § Spaces.
 
 use bevy::math::{Mat4, Vec3, Vec4};
 
@@ -72,8 +72,8 @@ pub struct DrawConstants {
 impl DrawConstants {
     pub fn new(world_from_local: Mat4) -> Self {
         Self {
-            object_to_world: MIRROR * world_from_local,
-            world_to_object: world_from_local.inverse() * MIRROR,
+            object_to_world: MIRROR * world_from_local * MIRROR,
+            world_to_object: MIRROR * world_from_local.inverse() * MIRROR,
             handedness: if flipped(world_from_local) { -1.0 } else { 1.0 },
         }
     }
@@ -179,13 +179,13 @@ mod tests {
     );
 
     #[test]
-    fn mirror_folds_into_the_matrices() {
-        // A Bevy-space point through unity_ObjectToWorld lands in Unity space (z negated).
+    fn matrices_are_unity_s_own() {
+        // Bevy's (0, 0, 1) is Unity's (0, 0, -1), which lands where Unity has it.
         let world = Mat4::from_translation(Vec3::new(1.0, 2.0, 3.0));
         let d = DrawConstants::new(world);
-        let p = d.object_to_world * Vec4::new(0.0, 0.0, 1.0, 1.0);
+        let p = d.object_to_world * Vec4::new(0.0, 0.0, -1.0, 1.0);
         assert_eq!(p, Vec4::new(1.0, 2.0, -4.0, 1.0));
-        assert_eq!(d.world_to_object * p, Vec4::new(0.0, 0.0, 1.0, 1.0));
+        assert_eq!(d.world_to_object * p, Vec4::new(0.0, 0.0, -1.0, 1.0));
         // And unity_MatrixVP takes it to where Bevy's own view-projection puts the Bevy point.
         let v = ViewConstants::new(CLIP, Mat4::IDENTITY, CLIP, (64, 64), 100.0, Frame::DARK);
         assert!((v.view_proj * p - CLIP * Vec4::new(1.0, 2.0, 4.0, 1.0)).length() < 1e-5);

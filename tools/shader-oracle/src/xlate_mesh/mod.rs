@@ -43,9 +43,9 @@ pub struct Args<'a> {
 /// Fewer covered pixels than this fraction of the target is not a comparison.
 const MIN_COVERAGE: f32 = 0.003;
 
-/// Constants the two sides hold differently by design: the mirror is folded into ours, and the
-/// reference renders Unity's flipped render-texture projection.
-const BY_DESIGN: [&str; 4] = ["unity_ObjectToWorld", "unity_WorldToObject", "unity_Matrix", "_ProjectionParams"];
+/// Constants the two sides hold differently by design: our view matrices carry the mirror, and
+/// the reference renders Unity's flipped render-texture projection.
+const BY_DESIGN: [&str; 2] = ["unity_Matrix", "_ProjectionParams"];
 
 fn flip_rows(t: &Target) -> Target {
     let rows = t.pixels.chunks(t.width.max(1) as usize).rev();
@@ -98,7 +98,7 @@ fn load<'a>(ctx: &Ctx<'a>, case: &Case) -> Res<Loaded<'a>> {
     };
     let game_cull = family::map(&m.material, Some(&sh.meta), &mut |_, _| None).surface.cull;
     let enabled: Vec<&str> = m.material.valid_keywords.iter().map(|k| k.as_ref()).collect();
-    let xpass = ctx.translator.pass(&find::pass_blobs(&sh.full, pass, &enabled)?)?;
+    let xpass = ctx.translator.mesh_pass(&find::pass_blobs(&sh.full, pass, &enabled)?)?;
     let images: Vec<_> = [&xpass.vs_layout, &xpass.ps_layout]
         .into_iter()
         .flat_map(|layout| reference::material_textures(res, &m, &sh, layout))

@@ -52,6 +52,10 @@ vkd3d's output is valid Vulkan SPIR-V but uses things wgpu or naga do not take. 
 - `nan::hoist` (naga route): NaN float constants (Unity's FXAA carries one) become a private
   `u32` bit-cast at function entry; naga rejects NaN literals.
 - `spirv::demote_point_size` (naga route): the PointSize built-in becomes a plain output.
+- `mirror::negate_z` (both routes, `Translator::mesh_pass` only): every read of the vertex
+  inputs POSITION, NORMAL and TANGENT is negated in z, so a caller whose meshes are Unity's
+  mirrored along z feeds them as stored and the stage computes on Unity's mesh. Its WGSL is
+  cached beside the plain one (`g0m.wgsl`).
 
 ## Bindings
 

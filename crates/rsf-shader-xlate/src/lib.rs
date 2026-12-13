@@ -10,6 +10,7 @@ pub mod find;
 pub mod gpu;
 pub mod interface;
 pub mod material;
+pub mod mirror;
 pub mod nan;
 pub mod spirv;
 pub mod vkd3d;
@@ -19,6 +20,9 @@ use cache::Cache;
 use interface::{Io, Resource, Semantic, StageKind};
 use rsf_assets::shader::params::Layout;
 use std::sync::OnceLock;
+
+/// The vertex inputs that hold object-space vectors (semantic index 0).
+pub const OBJECT_VECTORS: [&str; 3] = ["POSITION", "NORMAL", "TANGENT"];
 
 /// One shader stage, translated.
 #[derive(Clone, Debug)]
@@ -89,8 +93,18 @@ impl Translator {
     }
 
     pub fn pass(&self, blobs: &find::PassBlobs) -> Result<Pass, String> {
+        self.pass_with(blobs, false)
+    }
+
+    /// [`Self::pass`] for a mesh stored mirrored along z: the vertex stage reads
+    /// [`OBJECT_VECTORS`] with z negated, so it computes on the mesh as Unity holds it.
+    pub fn mesh_pass(&self, blobs: &find::PassBlobs) -> Result<Pass, String> {
+        self.pass_with(blobs, true)
+    }
+
+    fn pass_with(&self, blobs: &find::PassBlobs, mirrored: bool) -> Result<Pass, String> {
         Ok(Pass {
-            vs: self.stage(&blobs.vs.dxbc, 0)?,
+            vs: self.stage_with(&blobs.vs.dxbc, 0, mirrored)?,
             ps: self.stage(&blobs.ps.dxbc, 1)?,
             vs_layout: blobs.vs.layout.clone(),
             ps_layout: blobs.ps.layout.clone(),
@@ -99,12 +113,23 @@ impl Translator {
 
     /// One DXBC container as a stage whose resources sit in bind group `group`.
     pub fn stage(&self, dxbc: &[u8], group: u32) -> Result<Stage, String> {
+        self.stage_with(dxbc, group, false)
+    }
+
+    fn stage_with(&self, dxbc: &[u8], group: u32, mirrored: bool) -> Result<Stage, String> {
         let key = cache::key(dxbc);
+        let semantics = interface::input_semantics(dxbc);
         let mut passthrough = spirv::legalize(&self.raw_spirv(&key, dxbc)?);
+        if mirrored {
+            let object = |s: &&Semantic| s.index == 0 && OBJECT_VECTORS.iter().any(|n| s.name.eq_ignore_ascii_case(n));
+            let locations: Vec<u32> = semantics.iter().filter(object).map(|s| s.register).collect();
+            passthrough = mirror::negate_z(&passthrough, &locations)?;
+        }
         let mut for_naga = nan::hoist(&passthrough);
         spirv::demote_point_size(&mut for_naga);
         let r = wgsl::reflect(&for_naga, group)?;
-        let (ok, bad) = (format!("g{group}.wgsl"), format!("g{group}.wgsl-err"));
+        let tag = if mirrored { "m" } else { "" };
+        let (ok, bad) = (format!("g{group}{tag}.wgsl"), format!("g{group}{tag}.wgsl-err"));
         let cached = |ext: &str| {
             let bytes = self.cache.as_ref()?.get(&key, ext)?;
             String::from_utf8(bytes).ok()
@@ -134,7 +159,7 @@ impl Translator {
             resources: r.resources,
             inputs: r.inputs,
             outputs: r.outputs,
-            semantics: interface::input_semantics(dxbc),
+            semantics,
             wgsl,
             spirv: passthrough,
         })

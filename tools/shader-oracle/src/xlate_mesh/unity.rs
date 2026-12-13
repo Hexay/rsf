@@ -32,6 +32,9 @@ pub fn globals(p: &Pose, (width, height): (u32, u32)) -> SceneGlobals {
     };
     let t = p.seconds;
     let mut inputs: BTreeMap<String, [f32; 4]> = SH.iter().zip(p.sh).map(|(n, v)| (n.to_string(), v)).collect();
+    // Unity's own probe names hold the same bands.
+    let unity: Vec<_> = inputs.iter().map(|(n, v)| (n.replace("ambient_", "unity_"), *v)).collect();
+    inputs.extend(unity);
     let [x, y, z] = p.light_dir;
     inputs.insert("_WorldSpaceLightPos0".into(), [x, y, z, 0.0]);
     inputs.insert("_Time".into(), [t / 20.0, t, t * 2.0, t * 3.0]);

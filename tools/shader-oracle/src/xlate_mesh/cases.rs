@@ -49,13 +49,38 @@ fn section_cases(res: &Resolver<'_>, id: SectionId, wanted: &Wanted<'_>) -> Vec<
     out
 }
 
+/// Materials per shader drawn on borrowed meshes.
+const BORROWED: usize = 4;
+
+/// A translated shader none of whose renderers has a mesh in the install (the developer grid
+/// materials sit on Unity's built-in primitives) gets its first materials on [`DONOR`]'s meshes.
+fn borrow_meshes(out: &mut BTreeMap<String, Vec<Case>>, groups: &BTreeMap<String, Vec<sweep::Member>>, wanted: &Wanted<'_>) {
+    let Some(donor) = out.get(DONOR).cloned() else { return };
+    for (name, all) in groups {
+        let translated = all.first().is_some_and(|(id, pid, _)| wanted.contains_key(&(*id, *pid)));
+        if !translated || out.contains_key(name) {
+            continue;
+        }
+        let step = (donor.len() / BORROWED).max(1);
+        let cases = all.iter().zip(donor.iter().step_by(step)).take(BORROWED).map(|((id, pid, material), d)| Case {
+            label: format!("{material} on a borrowed mesh"),
+            material: (*id, *pid),
+            ..d.clone()
+        });
+        out.insert(name.clone(), cases.collect());
+    }
+}
+
+/// Small props with tangents and UVs.
+const DONOR: &str = "Custom/StandardWithDecal";
+
 /// Per translated shader (or only `shader`): its renderers, one per (material, mesh, submesh),
 /// in a stable order.
 pub fn find<'a>(res: &'a Resolver<'a>, shader: Option<&str>) -> Res<BTreeMap<String, Vec<Case>>> {
     let groups = sweep::grouped(res);
     let mut wanted: Wanted<'_> = HashMap::new();
     for (name, all) in &groups {
-        let Some((id, pid, _)) = all.first().filter(|_| shader.is_none_or(|s| s == name)) else { continue };
+        let Some((id, pid, _)) = all.first() else { continue };
         let first = assets::material(res, *id, *pid)?;
         if !route::translated(&assets::material_shader(res, &first)?.meta, Force::Auto) {
             continue;
@@ -73,5 +98,7 @@ pub fn find<'a>(res: &'a Resolver<'a>, shader: Option<&str>) -> Res<BTreeMap<Str
         let mut seen = HashSet::new();
         list.retain(|c| seen.insert((c.material, c.mesh, c.submesh)));
     }
+    borrow_meshes(&mut out, &groups, &wanted);
+    out.retain(|name, _| shader.is_none_or(|s| s == name));
     Ok(out)
 }

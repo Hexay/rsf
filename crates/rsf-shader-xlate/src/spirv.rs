@@ -35,7 +35,7 @@ pub fn bytes(words: &[u32]) -> Vec<u8> {
 }
 
 /// `(offset, opcode, word count)` of every instruction; stops at a malformed one.
-fn instructions(w: &[u32]) -> impl Iterator<Item = (usize, u32, usize)> + '_ {
+pub(crate) fn instructions(w: &[u32]) -> impl Iterator<Item = (usize, u32, usize)> + '_ {
     let mut i = HEADER;
     std::iter::from_fn(move || {
         let head = *w.get(i)?;
