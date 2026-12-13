@@ -12,6 +12,12 @@ pub enum CanAccept {
     CannotAcceptRightNow,
 }
 
+impl crate::probe::ProbeArg for CanAccept {
+    fn probe_v(&self) -> crate::probe::V {
+        crate::probe::V::Int(*self as i64)
+    }
+}
+
 #[crate::probe::methods]
 impl ItemGraph {
     /// port: ItemContainer.ServerInitialize — `parent` = the owning item.
@@ -196,11 +202,12 @@ impl ItemGraph {
         self.container_mark_dirty(c);
     }
 
-    /// port: ItemContainer.CanAcceptItem — `callback` = an external `canAcceptItem` answer.
+    /// port: ItemContainer.CanAcceptItem — `callback` = an external `canAcceptItem` answer; None
+    /// (a vector: vanilla records no delegate) accepts.
     #[crate::probe::hit]
-    pub fn container_can_accept_item(&mut self, c: ContainerRef, player: u64, item: ItemRef, target: i32, callback: bool) -> CanAccept {
+    pub fn container_can_accept_item(&mut self, c: ContainerRef, player: u64, item: ItemRef, target: i32, callback: Option<bool>) -> CanAccept {
         let a = Args { item: Some(item), player, slot: target, ..Default::default() };
-        if self.fire(c, Event::CanAcceptItem, a, callback) == Some(false) {
+        if self.fire(c, Event::CanAcceptItem, a, callback.unwrap_or(true)) == Some(false) {
             return CanAccept::CannotAccept;
         }
         let (ct, def) = (self.container(c), self.def(item));

@@ -5,6 +5,7 @@ use std::path::Path;
 
 use crate::check::{Outcome, Port, check_paired};
 use crate::format::{Vector, load};
+use crate::paired::Proof;
 
 /// Skip reasons meaning the port has no body for the fn (check.rs, rsf-server's ServerPort::run; reason.rs).
 pub const UNPORTED: &[&str] = &["not ported", "no invoker", "no-invoker: "];
@@ -18,6 +19,10 @@ pub struct Counts {
     pub fail_unmodelled: usize,
     /// Passes that paired a value ([`crate::paired::count`] > 0): a stub can't pass those.
     pub proving: usize,
+    /// The same under the rules before 2026-12-13 ([`crate::paired::Proof::paired_old`]).
+    pub proving_old: usize,
+    /// Passes with only a save change nobody has traced to the fn ([`crate::paired::Proof::save_unlisted`]).
+    pub save_unlisted: usize,
     pub first_fail: Option<(String, String)>,
     pub first_fail_unmodelled: Option<(String, String)>,
     pub skip_reasons: BTreeMap<String, usize>,
@@ -44,7 +49,8 @@ impl Report {
             let why: Vec<String> = c.skip_reasons.iter().map(|(r, n)| format!("{r} ×{n}")).collect();
             let fu = if c.fail_unmodelled > 0 { format!(" fail-unmodelled {}", c.fail_unmodelled) } else { String::new() };
             // tools/vector-status.py parses this line
-            s.push_str(&format!("{f}: pass {} fail {}{fu} skip {} proving {}{}\n", c.pass, c.fail, c.skip, c.proving, if why.is_empty() { String::new() } else { format!(" ({})", why.join(", ")) }));
+            let old = if (c.proving_old, c.save_unlisted) == (c.proving, 0) { String::new() } else { format!(" proving-old {} save-unlisted {}", c.proving_old, c.save_unlisted) };
+            s.push_str(&format!("{f}: pass {} fail {}{fu} skip {} proving {}{old}{}\n", c.pass, c.fail, c.skip, c.proving, if why.is_empty() { String::new() } else { format!(" ({})", why.join(", ")) }));
         }
         for (f, c) in &self.per_fn {
             if let Some((src, e)) = &c.first_fail {
@@ -64,7 +70,10 @@ impl Report {
     /// (docs/net/replay/REGRESS.md § Selective gate).
     pub fn status_json(&self) -> serde_json::Value {
         let m = self.per_fn.iter().map(|(f, c)| {
-            let mut o = serde_json::json!({ "pass": c.pass, "fail": c.fail, "skip": c.skip, "proving": c.proving });
+            let mut o = serde_json::json!({ "pass": c.pass, "fail": c.fail, "skip": c.skip, "proving": c.proving, "proving_old": c.proving_old });
+            if c.save_unlisted > 0 {
+                o["save_unlisted"] = c.save_unlisted.into();
+            }
             if c.fail_unmodelled > 0 {
                 o["fail_unmodelled"] = c.fail_unmodelled.into();
             }
@@ -163,18 +172,20 @@ pub fn run_all(vectors: &[Vector], port: &dyn Port) -> Report {
     }
     let mut rep = Report::default();
     for v in vectors {
-        let mut paired = 0;
+        let mut proof = Proof::default();
         // around logs the bare Outcome: stepdiff parses it
         let out = crate::step::around(v, || {
-            let (o, n) = check_paired(port, v, &probed[&run_of(v)]);
-            paired = n;
+            let (o, p) = check_paired(port, v, &probed[&run_of(v)]);
+            proof = p;
             o
         });
-        if paired > 0 {
-            rep.paired.insert(format!("{} {}", v.f, v.src), paired);
+        if proof.paired > 0 {
+            rep.paired.insert(format!("{} {}", v.f, v.src), proof.paired);
         }
         let c = rep.per_fn.entry(v.f.clone()).or_default();
-        c.proving += usize::from(paired > 0);
+        c.proving += usize::from(proof.paired > 0);
+        c.proving_old += usize::from(proof.paired_old > 0);
+        c.save_unlisted += usize::from(proof.save_unlisted);
         match &out {
             Outcome::Pass => c.pass += 1,
             Outcome::Fail(e) => {

@@ -31,7 +31,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1208
 max_state_diffs = 37
-max_payload_diffs = 9
+max_payload_diffs = 7
 absent = ["rpc moveitem missing destroy @ -: -"]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",

@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The tap's own sources against the install's game DLLs, patched by a Harmony that runs on .NET (the game's
+       copy is Mono's). RUST_MANAGED_DIR or -p:RustManagedDir= names the install. -->
+  <Import Project="..\tap\build\GameAssemblies.props" />
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <IsPackable>false</IsPackable>
+    <MSBuildWarningsAsMessages>MSB3277</MSBuildWarningsAsMessages>
+    <TapSrc Condition="'$(TapSrc)' == ''">..\tap\src</TapSrc>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(TapSrc)\*.cs" LinkBase="tap" />
+    <Compile Include="..\truth\src\PxIds.cs" LinkBase="tap" />
+    <Reference Remove="0Harmony" />
+    <Reference Update="@(Reference)" Private="true" />
+    <PackageReference Include="Lib.Harmony" Version="2.4.2" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+  </ItemGroup>
+
+</Project>
