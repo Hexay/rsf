@@ -18,8 +18,22 @@ Background: research/autoprobe-handover.md, docs/net/PASSIVE-CAPTURE.md. Slot `/
   `ProbeLocate.Host` on a component with no live engine object; fix left for a later short run), no game exceptions,
   user peak 37.5 GB. Vectors in out/capture/vec-trial4. The call-order condition failed: 210 vectors in 64 fns lack
   accessors Mono inlined (docs/net/PASSIVE-CAPTURE.md § Gotchas). `order_check.py`, `order_why.py`, `inline_order.py`.
-- Proof run `cap-inline`: those fns and their callees armed smallest IL first (`arm_small_first.py`). The long run waits
-  for main's answer, and its arm file must be reordered the same way.
+- Proof run `cap-inline` (smallest IL first, 244 probes) passed 2026-12-13: 0 misfits, nesting 0, all 64 fns recorded,
+  24 of them with a checkable vector (40 only partial), user peak 28.4 GB.
+  Raw check (`raw_order.py`, sees partial records too): 63 of the 64 fit; `BaseAIBrain.InitializeAI` misfits only by
+  `get_Senses` calls the tap made itself (Found, last item).
+- `cap-long` (started 14:13, arm-long.toml) was stopped by us at 14:17 while arming, for the `_busy` fix 045b9edb6.
+- Long run `cap-long2`, detached (setsid), 60 min, out/capture/arm-long2.toml: all 5,911 probes (4,923 plus 988 hand
+  fns at cap 1 max 6), smallest IL first. Everything again, because trial 4 holds the tap's own calls: don't merge
+  trial 4's vectors in. Log out/capture/cap-long2.log, ends with `server left:`; records
+  out/botfarm/cap-long2/probe-all.jsonl. It runs scripts from this slot: ship from another worktree until it ends.
+- After it: convert to out/capture/vec-long2 (`target/sim/vectors … --cap 24 --per-shape 2`), then leak_audit.py,
+  order_check.py and raw_order.py with ilcalls-long2.jsonl (raw_order's SELF set no longer needed: empty it). All of it
+  is provisional until those are done; any misfit is untrusted: not installed, and listed for the translator line
+  (a0a24657e49cece75). Then the hand and emit bench, yield, install, oracle seeds; skip-only vectors stay in out/ for
+  the binds line.
+- Audit of committed sets (out/capture/audit-sets.tsv): 17 untrusted vectors in 4 fns (MountEligable,
+  PlayerEyes.get_rotation and set_rotation, CargoShipContainer.ShouldInheritNetworkGroup); all armed in cap-long2.
 - Main's go for the 60 min run, if trial 4 shows: nesting back to 0 at each window's end, no server exception an untapped
   run lacks, converted callees in IL call order for a few fns, user total under 46 GB. Any failure: stop and tell main.
 - The long run's arm file: `out/capture/plan_long.py OUT ARM VEC_DIR` (missing fns in full, single-outcome fns and 988
@@ -58,5 +72,8 @@ Background: research/autoprobe-handover.md, docs/net/PASSIVE-CAPTURE.md. Slot `/
 - When the tap's prefix threw while serialising a call, no record was written, the call still counted toward `max`,
   `_depth` leaked one level (the converter pairs callees by it) and Harmony skipped the game's method. In the tap since
   its first probes (caf21ac6b, 2026-11-03). Fixed in ProbeTap.cs: docs/net/PROBES.md § Caps, `task tap:test`.
+- The tap reads game state through getters that may be probed (IsDestroyed, EntityRealm.Find, any property on a state or
+  graph path), and recorded its own calls as the fn's callees: in trial 4, 19,360 of 53,442 records were partial only
+  from IsDestroyed and Find. Fixed by the `_busy` guard (045b9edb6, `ProbeSelfCallTests`).
 - Both runs spent most probe calls past `max` (87 M and 511 M calls `maxed`, 100 s and 339 s in the tap): a fn that
   is done still costs a prefix per call until it is re-armed away.

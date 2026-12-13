@@ -98,6 +98,8 @@ A call the tap fails to record (an arg or snapshot that throws) becomes a skip l
 method still runs, its callees stay under it, its caller's vector is `partial`. `failed` in probe-done.json counts them,
 server.log has each fn's first stack (`probe record failed`). `task tap:test`. Before 2026-12-13 such a call skipped
 the game's method, threw into its caller and left every later `depth` one too high.
+The tap's own calls to probed getters while it records leave no line and count towards nothing (`_busy`); captures
+before 2026-12-13 hold them as callees of the recorded fn, so its vectors may be `partial` for no other reason.
 Two det runs record the same multiset (order within a frame may differ). Cost: every auto probe
 armed ≈0.3 % of wall time, ~9 µs per record. Gotcha: a fresh electricity capture fails rsf-io checks the
 checked-in vectors pass (callees carry `rng`; det mode's `GetFrameBudgetForQueue` is unlimited).
