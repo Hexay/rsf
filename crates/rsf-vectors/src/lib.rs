@@ -18,6 +18,7 @@ pub mod killed;
 pub mod oracle;
 pub mod paired;
 pub mod proto;
+pub mod reason;
 pub mod run;
 pub mod save;
 pub mod step;
