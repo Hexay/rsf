@@ -1,0 +1,16 @@
+entry = "clocks5-hunt-s1-tt"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "client_recievelocalrelationships timeSinceSeen (PlayerRelationshipInfo field 7 = realtimeSinceStartup - lastSeenTime) is +3.3 ms in ours on all 55 pairs (a few +6.7 ms): vanilla's realtime advances inside the frame between UpdateAcquaintancesFor's lastSeenTime and SendRelationships, ours reads one realtime per step (notify/contacts.rs). Needs the in-frame realtime of both code points (ClockTap realtime records), not a constant"
+opened = "2026-12-13"
+
+[[seen]]
+when = "2026-12-13"
+kind = "internal"
+metric = "payload≠"
+before = 175
+after = 123
+commit = "bd23751a0"
+wave = "nightly-seed-511a72df6"
+branches = ["emit-invsend-1"]
