@@ -28,7 +28,7 @@ max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 158
-max_payload_diffs = 137
+max_payload_diffs = 127
 absent = [
     "ConsoleCommand extra destroy bear @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand extra destroy chainsaw.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -245,7 +245,7 @@ accepted = [
     "differ 151->152, unmapped 5->7; state 747->500 [fix-cmds] — let through: cause back: ConsoleCommand missing rpc client_receiveteaminfo @ -: -; cause back: rpc moveitem missing rpc updateditemcontainer @ -: MoveItem: no item #",
     "terrain slice on vanilla frames: terrain kills/kicks follow vanilla, more actions pair; corpse pairing and cause churn — let through: state≠ 394>241; cause back: ConsoleCommand extra destroy bandage.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "merge with master terrain slice on vanilla frames: its accepted terrain-kill cause churn returns over ceilings fix-decay tightened before the merge — let through: cause back: ConsoleCommand extra destroy bandage.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "kicked 17 -> 18 is vanilla's own kick: probe.jsonl seq 882922 IsSeatClipping ent 29456 (1module_engine) ret null, seq 882923 ServerMgr.OnDisconnected \"Kicked: RPC Error in RPC_WantsMount\"; ours kicks at the same call. Cause back \"ConsoleCommand extra rpc updateditemcontainer @ -: -\" is #48's existing extra losing that mount's \"not mounted in the recording\" validate line (the extra is in main's binary too, out/regress/clocks2-warp-s13/last-902109.log) [fix-vehicles34b-pin] — let through: kicked 18>17; cause back: ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    """kicked 17 -> 18 is vanilla's own kick: probe.jsonl seq 882922 IsSeatClipping ent 29456 (1module_engine) ret null, seq 882923 ServerMgr.OnDisconnected "Kicked: RPC Error in RPC_WantsMount"; ours kicks at the same call. Cause back "ConsoleCommand extra rpc updateditemcontainer @ -: -" is #48's existing extra losing that mount's "not mounted in the recording" validate line (the extra is in main's binary too, out/regress/clocks2-warp-s13/last-902109.log) [fix-vehicles34b-pin] — let through: kicked 18>17; cause back: ConsoleCommand extra rpc updateditemcontainer @ -: -""",
     "differ 94>92: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …9261 #44 8.137s rpc setshellfuselength | missing: -  extra: spawn spear_wooden.entity [fix-gatherfarm34-pin] — let through: differ 94>92",
     "differ 90, state≠ 162 (was 90, 161); critter wakes near viewer per snapshot; vanilla's unseen re-deactivation needs live critters; previous match was accidental via save flag; owner fix-livestock [fix-critters] — let through: state≠ 162>161",
 ]
