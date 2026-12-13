@@ -28,6 +28,6 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 74
-max_payload_diffs = 4
+max_payload_diffs = 0
 absent = []
 causes = ["rpc startreload extra rpc client_setjustattacked @ pistol_revolver.entity: -"]

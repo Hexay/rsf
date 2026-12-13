@@ -27,7 +27,7 @@ max_differ = 70
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_payload_diffs = 203
+max_payload_diffs = 181
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",

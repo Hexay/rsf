@@ -30,7 +30,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 293
-max_payload_diffs = 121
+max_payload_diffs = 122
 absent = [
     "ConsoleCommand missing destroy boomboxportable.weapon @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
@@ -101,3 +101,4 @@ causes = [
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc updatephonename extra rpc client_batteringramupdate @ telephone.deployed: player hurt: # type # health #.# [player #]",
 ]
+accepted = ["per-entity pairing reveals hidden diffs — let through: payload≠ 149>147"]

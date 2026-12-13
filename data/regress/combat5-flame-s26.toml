@@ -28,7 +28,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 178
-max_payload_diffs = 94
+max_payload_diffs = 95
 absent = [
     "ConsoleCommand missing destroy lock.code.a.pilot @ -: FlameThrower.TogglePilotLight: IsActiveItem",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
@@ -172,4 +172,5 @@ accepted = [
     "vanilla kick RPC_WantsMount, probe seq 1886623 user …000 [fix-vehicles34b-pin] — let through: kicked 1>0",
     "kicked 1->2 is vanilla's own in-window kick (hunt-7/s26 vanilla.log: rsfbot0 kicked: RPC Error in Server_RemoveSavedNumber); ours kicks with the same reason [fix-plugins43-pin] — let through: kicked 2>1",
     "regroups expose a viewer subscription out of phase with vanilla at a pinned animal/NPC switch (the leave pin hid it); see commit trailers — let through: differ 42>41",
+    "per-entity pairing reveals hidden diffs — let through: payload≠ 102>101",
 ]

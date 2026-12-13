@@ -25,7 +25,7 @@ max_differ = 33
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1546
-max_payload_diffs = 113
+max_payload_diffs = 102
 absent = [
     "ConsoleCommand extra destroy spear_wooden.entity @ -: -",
     "ConsoleCommand extra spawn player @ -: -",

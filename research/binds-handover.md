@@ -1,104 +1,87 @@
 # BINDS line handover
 
 Mission: emitted code reaches every object and field vanilla touches (out/coord/v2-line-brief.md).
-Slot `rf-slot-binds`; branches `binds-<topic>-<n>`. Run dirs: `out/binds/`.
+Slot `rf-slot-binds` (+ `rf-slot-binds2` for work while a ship runs); branches `binds-<topic>-<n>`.
+Run dirs: `out/binds/`.
 
-## Shipped: binds-items-1 (on binds-handles-4, landed 0f924d42e)
+## Shipped: binds-saved-1 (on binds-unbound-1 7b5b4b623 + origin/master)
+
+- Saved fields settable (emit/fields/saved.rs `write`, from `vector::fields::set` after constants):
+  value into ours' save, then the type's `Load` from `LOADERS`, then read back (Err names ours' value).
+  A value ours already holds passes. Types outside `LOADERS` stay unmodelled, held check included:
+  HarborCraneContainerPickup stays out until its net-id gap is ported (handles-3 gotcha).
+  `LOADERS` = CargoShip (`events::cargo::load`). Saves are the disk form (cargo lifetime and
+  lootRoundsPassed are disk-only). Re-running Load is safe: invokes are keyed (sender, method).
+- tools/emit-saved.py emits a `put` per row (`get_or_insert_default` hops). Inputs:
+  out/binds/fields/sheet.tsv, out/binds/xref/save-map.tsv. 113 rows; VendingMachine.IsInDeepSeaCached
+  dropped (the sheet marks it hand now).
+- CargoShip.GetLocalVelocityServer → `currentVelocity` (deployable/sam/velocity.rs): emitted
+  ShouldUseCastNoClipChecks reaches it through GetWorldVelocity.
+- emit_vectors: `RSF_EMIT_FAILS=1` prints each emitted fail (`EMITTED-FAIL`).
+- Oracle rows (out/binds/oracle-in, oracle-s1.log): emitted 92/43/35 → 128/7/35.
+  ShouldUseCastNoClipChecks 36 fail → 36 pass. vector-check (vcheck13): 3417 pass, 295 known,
+  84 skip, 119 fail-unmodelled, 0 fail, 0 fns below baseline.
+
+### The 43 emitted oracle-row fails (binds-unbound-1, oracle-u4 / oracle-fails.log), by fn and first diff
+
+- BaseEntity.ShouldUseCastNoClipChecks ×36 (vec-near autoprobe#280682718~*), CargoShip: first diff
+  `CargoShip.lifetime` vanilla kept, ours 0 (the saved-only fields lifetime, dockCount,
+  currentHarborApproachNode, isDoingHarborApproach, lootRoundsPassed weren't settable). With
+  setters: `ret` vanilla true, ours false (GetWorldVelocity 0: no CargoShip override). Fixed in saved-1.
+  `<isAnimatorVisible>k__BackingField` is still unmodelled on them.
+- GroundVehicle.GetSpeed ×3 (passive-gather r2#43237~14, ~4, r2#6663~8): `ret` vanilla 0x3b1ac664 /
+  0x3acd71f9, ours 0. Open.
+- BasePlayer.IsWounded ×2 (vec-er autoprobe#2858289~3, #2858293~8), ScientistNPC: `ret` vanilla true,
+  ours false; pre `<CurrentTutorialAllowance>k__BackingField` unmodelled. Open.
+- CCTV_RC.get_skipMoveUpdate ×2 (vec-er autoprobe#3024623~8, auto-emit-ready #3039127~6): `ret`
+  vanilla true, ours false; pre `rcControls` unmodelled. Open.
+
+## Shipped: binds-unbound-1 (on binds-items-1 e0a915e02)
+
+- Emitted calls to hand ports (emit/bind/entity.rs): `BaseEntity.SetFlagLocal`, `GetWorldVelocity`,
+  `BaseNetworkable.get_IsDestroyed`, `Time.get_timeAsDouble` (`determinism::start::time_as_double`:
+  lockstep's frame clock unrounded, else the float time; SimTime's nanoseconds gave ulps off).
+- `H::TurretQueue` (emit/bind/turret.rs): AutoTurret work-queue statics, `ObjectWorkQueue.Add` →
+  `autoturret::schedule::enqueue`.
+- Oracle rows: emitted 28/7/135 → 92/43/35 (StopBeingDemolishable +43, ServerThink +21 via registry).
+- emit_vectors ARTEFACTS: StopBeingDemolishable's hand port is the per-frame `placed_timers`.
+
+## Shipped: binds-items-1 (landed)
 
 - Format (docs/net/PROBES.md § Vectors, items; vector/items.rs): `Item`/`ItemContainer` = id-less by-value
   node (`this` when first); `info` = itemid; args `{"item": uid}`, `{"container": uid}`, `{"itemid": n}`.
-  The oracle line builds Item args to this (its handover: "once binds has an Item invoker").
-- Hand: `#[crate::probe::methods]` on an impl (crates/rsf-port/src/methods.rs) gives its `#[hit]` methods
-  `recv = Type`; a `&self`/`&mut self` method then gets an invoker (receiver decoded as `this`, a `&mut`
-  one put back). On all 19 `impl ItemGraph` blocks (~200 Item/ItemContainer/ItemMod ports).
-  vector/item_graph.rs: the graph from the item nodes (defs from truth by `info`; TODO: mods, slots,
-  volume), `ItemRef`/`ContainerRef` params (the arg, else `this` once), `this` put back.
-- Emitted: `H::Item(k)` (fields in `EcsCx::items`, as `H::Obj`'s), `H::Def(itemid)`, `H::DefCond`
-  (emit/bind/item.rs); `Ref` args decode entity | item | itemid (`harness::RefArg`);
-  `Item.get_hasCondition` emitted (extra-fns).
-- A by-value `this` (H::Obj, H::Item, the hand graph) is now compared with vanilla's post
-  (`Observed::this_node`, never filled before: emitted Item/ItemContainer SetFlag "passes" were
-  unchecked). A tampered post flag fails both sides (out/binds/items-neg).
-- An item node without `info`: the run is unmodelled on it (`items::unrecorded`); the hand side's
-  missing def panics → fail-unmodelled, the emitted side skips (unbound).
-- Numbers: oracle Item rows (out/binds/items-in, 13 files): hand 0/0/77 → 46 pass / 31 fail-unmodelled
-  (all get_conditionNormalized: `Item.info` not recorded); emitted 46/0/31, now compared. Bench has no
-  Item vectors: vector-check unchanged (3066 pass / 84 skip), 0 fns below baseline. Full emit_vectors
-  (88 suites, out/binds/items-full.log): no fail from the `this` compare.
-- rsf-port's unit tests don't run here (test binary can't load the libstd .so); build + vectors prove it.
-- Next (coordinator): SetFlagLocal (43), GetWorldVelocity (36), `<IsDestroyed>` path (21); rerun oracle rows.
+- Hand: `#[crate::probe::methods]` (crates/rsf-port/src/methods.rs) gives an impl's `#[hit]` methods
+  `recv = Type`, so they get an invoker; on all 19 `impl ItemGraph` blocks. vector/item_graph.rs builds
+  the graph from the item nodes.
+- Emitted: `H::Item(k)`, `H::Def(itemid)`, `H::DefCond` (emit/bind/item.rs); `Ref` args decode
+  entity | item | itemid. A by-value `this` is compared with vanilla's post (`Observed::this_node`).
+- An item node without `info` is unmodelled (`items::unrecorded`).
+- rsf-port's unit tests don't run here (test binary can't load the libstd .so).
 
-## Shipped: binds-handles-4 (on binds-handles-3 c5d10597a)
+## Shipped: binds-handles-1..4
 
-- GroundVehicle `<Velocity>k__BackingField` settable (vehicle/velocity_vector.rs, shares rigidBody's setter).
-- NPCVendingMachine `IsInDeepSeaCached` readable (emit/fields/other_misc.rs: `in_deep_sea(position)`);
-  set only accepts the value ours computes (else unmodelled).
-- tools/emit-fields.py `truth_constants`: every serialized entity field no chain type writes past a ctor
-  becomes a constant row (field_paths.rs, ~20.7K rows).
-- watch/player.rs: `<LastNoisePosition>`, `lastNoiseTime`, `lastWoundedStartTime`.
-- known.txt (passive-gather): 3 Bike BaseVehicle.Save vectors, FixedTime phase (exact-traintime-1's cause).
-- Oracle input rows (out/binds/oracle-in.log, 11 files): emitted 28/7/135. Fails: BasePlayer.IsWounded 2,
-  CCTV_RC.get_skipMoveUpdate 2, GroundVehicle.GetSpeed 3. Top skips: emit-unbound SetFlagLocal (43,
-  StopBeingDemolishable), GetWorldVelocity (36), `<IsDestroyed>` path (21, AutoTurret.ServerThink); pre
-  `hasUprightCollider` not settable (9).
-- Left: TimeCachedValue, engineController (no row needs them); ReactiveTarget.EaselId (27),
-  LivestockCorpse.Genes (9).
-
-## Shipped: binds-handles-3 (on binds-handles-2 862da4dcd)
-
-- `playerFlags` settable (watch/player.rs): a node's save holds the disk form; the live flags are only
-  this field (IsWounded/IsSleeping/IsSpectating rows). AutoTurret `nextAmmoCheckTime` on the Brain.
-- ResourceDeposit: `World.<Seed>` settable (vector/statics.rs); scope restores size and seed.
-- Saved fields: `rsre xref save-map` (tools/rsre/SaveMap.cs, 254 rows) → tools/emit-saved.py →
-  generated/saved_fields.rs → emit/fields/saved.rs reads them from ours' save (probe muted). Read only.
-  Gotcha: answering `set` from it unmasked HarborCraneContainerPickup.ReplenishContainers' net-id gap,
-  so `set` doesn't consult it.
-- emit_vectors: `RSF_EMIT_HAND_FAILS=1` prints each hand-side fail.
-
-### Hand-side fails newly running since handles-2 (for the translator)
-
-out/binds/hand-fails.txt has all 104 hand fails. The 15 found by pre field (fn, vector, first diff):
-- CargoPlane.ServerInit ×14 (TerrainMeta now set): `baseEntity.pos.x` (ours 1800.3635 every time, vanilla
-  drawn). Vectors autoprobe#219115859, 219273095, 90799205, 91008661, 236248771, 242457773, 264609477,
-  264737614, 277842979, 345157656, 363442784, 364569776, 364742470, 379480675.
-- BaseNetworkable.OnChildAdded autoprobe#2894657 (BaseMelee.flags now set): `BasePlayer.transform.hasChanged`.
-- The other 3: BaseMelee subclasses under another node type; not traced.
-
-## Shipped: binds-handles-2 (on binds-handles-1 5779052ab)
-
-- TerrainMeta statics settable: the vector's `World.Size` when it reproduces Position/Size/OneOverSize
-  bit-exact (`emit/fields/other_world.rs set_world_size`); `vector/scope.rs` restores the bench's.
-- `flags_port::write_raw`: an entity with no flag holder (a held BaseMelee) gets `BaseFlags` on its first
-  write (the lock/door/junkpile pattern), so `flags` is settable on it.
-- Boats' `timeSinceLastAIUpdate` reads as a TimeSince (`Time.time - last`). Still held: a brainless
-  boat's spawn-time stamp isn't kept; a setter only turned its skips into fails on that field (tried).
-- rsre: the virtual-dispatch override scan includes property accessors (`get_IsNpc` was missed).
-  Override bodies in data/emit/extra-fns.txt: StartHealth, get_IsNpc overrides.
-- Left: `BoatAI._boat` (43): ours nulls it until SetupAI's setup ran; settable only by faking setup.
-
-## Shipped: binds-handles-1 (base origin/master 0b2b182f7)
-
-- Field lookup (`vector/fields.rs`): a path no registration reads on `e` no longer falls back to
-  another type's registration. Restore treats it as unmodelled and the run goes on. `vector/scope.rs
-  read_fields`: such a path reads null only where vanilla's post wrote null.
-- Generated constants (`emit/fields/constants.rs` + `generated/field_paths.rs`, from
-  `tools/emit-fields.py --paths`): `CONSTANTS` (never written past a ctor; prefab truth) and `CTOR` (the
-  ctor's literal, `rsre xref <build> ctor-values`); both answer only where no hand registration reads.
-- rsre emit: auto-property accessors bind to their backing field (`AutoAccessor`); virtual calls on an
-  entity dispatch on its truth chain (`EcsCx::dispatch`, `FieldBind.Virtual`).
-- Handles: `H::Server` (`Net.sv`), `H::Visibility` (`sv.visibility`); `bind/net.rs`.
+- Field lookup never falls back to another type's registration (vector/fields.rs). Generated
+  constants and ctor values (emit/fields/constants.rs, generated/field_paths.rs).
+- rsre emit: auto-property accessors bind to backing fields; virtual calls dispatch on the truth chain.
+- Handles: `H::Server`, `H::Visibility` (bind/net.rs). TerrainMeta statics, `World.<Seed>`,
+  `playerFlags`, GroundVehicle `<Velocity>`, NPCVendingMachine `IsInDeepSeaCached` settable.
+- known.txt (passive-gather): 3 Bike BaseVehicle.Save vectors (FixedTime phase).
+- Hand-side fails newly running since handles-2: out/binds/hand-fails.txt (CargoPlane.ServerInit ×14
+  `baseEntity.pos.x`; BaseNetworkable.OnChildAdded `transform.hasChanged`).
+- Left: TimeCachedValue, engineController; ReactiveTarget.EaselId (27), LivestockCorpse.Genes (9);
+  `BoatAI._boat` (43: settable only by faking setup).
 
 ## Out of scope / blocked
 
-- ItemMod vectors: the probe records args `{}` (no Item); the oracle line now has a format to build to.
 - rigidBody: not recorded in vec-er/near. `BaseEntity.set_OwnerID` (20): pooled net-less entity → H::Obj.
-- `saved` kind: generated entries read only (see handles-3).
+- Saved fields of types without a `Load` port in `LOADERS` (HarborCrane: net-id gap first).
 
 ## How to
 
 - Regen fields: `python3 -I tools/emit-fields.py --emit out/emit/scale-emitscale --systems
   out/emit/scale-emitscale/unverified.tsv --xref out/binds/xref --truth out/truth/26139947 --out
   out/binds/fields --paths crates/rsf-server/src/emit/generated/field_paths.rs`
-  (xref dir needs all.reads, all.writes, components.txt, ctor-values.tsv).
+- Regen saved: `python3 -I tools/emit-saved.py --sheet out/binds/fields/sheet.tsv --save-map
+  out/binds/xref/save-map.tsv --out crates/rsf-server/src/emit/generated/saved_fields.rs`
 - Regen emit: `tools/emit-gen.sh` (needed after any new hand `impl T_X`).
-- emit_vectors on one dir: `out/binds/emitv.sh <dir> <log name>` (summary + top skips + hand fails).
+- emit_vectors on one dir: `out/binds/emitv.sh <dir> <log name>`; `RSF_EMIT_FAILS=1` for every emitted fail.

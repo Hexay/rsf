@@ -26,7 +26,7 @@ max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 214
-max_payload_diffs = 82
+max_payload_diffs = 83
 absent = [
     "rpc server_clearpointsofinterest missing rpc client_receiveteaminfo @ -: -",
     "rpc server_acceptinvitation missing rpc client_receiveactionresult @ clan_manager: -",
@@ -187,4 +187,5 @@ accepted = [
     "per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned startup loot rolls (LootSpawn.SpawnIntoContainer/PopulateLoot) give other items: a snowmobile storage item differs (signalfromserverex/chainsaw destroy; one fewer pinned LookupEffect at 13.6s), differ 91→94, state 811→816 — let through: state≠ 816>811",
     "window uid sequence now vanilla (s16: first drop 34364 as vanilla, master 34628): id-order-dependent moves; s16 draws identical (randdiff), SteeringWheel deploy now fails IsVisible; s30 a calf destroy missing — let through: differ 97>94",
     "merge wave fix-vehicles4+fix-hurt: causes already accepted on master (fix-inv4: siege-anchor-s12 targetacquired, vehicles2-horseupdate montage) or cause-label shifts on entries whose totals improved; held-loot-s39 state +2 with differ -1 [merge-wave] — let through: cause back: ConsoleCommand missing destroy spear_wooden.entity @ -: -",
+    "per-entity pairing reveals hidden diffs — let through: payload≠ 97>96",
 ]

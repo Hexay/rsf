@@ -136,13 +136,16 @@ fn held(got: Value, want: &Value) -> Result<(), String> {
 /// modelled), as opposed to a modelled one holding another value.
 pub const UNMODELLED: &str = "not settable";
 
-/// A field no registration reads on `e`: its prefab constant must hold vanilla's value; else it
-/// may be one whose setter makes its state (the first setter that takes it), else unmodelled (a
-/// saved one came in with the node's save).
+/// A field no registration reads on `e`: its prefab constant must hold vanilla's value; else a
+/// saved one goes through ours' save and the type's Load (`emit::fields::saved::write`); else it
+/// may be one whose setter makes its state (the first setter that takes it), else unmodelled.
 pub fn set(world: &mut World, e: Entity, path: &str, val: &Value) -> Result<(), String> {
     let Some(f) = field(world, e, path) else {
         if let Some(c) = crate::emit::fields::constants::read(world, e, path) {
             return held(c.json(), val);
+        }
+        if let Some(r) = crate::emit::fields::saved::write(world, e, path, val) {
+            return r;
         }
         return registrations(path).iter().filter_map(|f| f.set).find_map(|set| set(world, e, val).ok()).ok_or_else(|| UNMODELLED.into());
     };
