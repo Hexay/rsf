@@ -13,6 +13,9 @@ tools/locked.sh build|gate|vanilla|detab|synth <command…>
   slots; budget: research/speed/build-memory.md § Budget) is taken only by tools/rustc-wrap.sh, per local rsf_server
   rustc, after its build slot; no remote slots, no same-tree grant, no merge yield (LOCK_PRIO still queues first).
   Buildbox has its own one heavy lock, taken there by rustc-wrap.sh (RSF_REMOTE_HEAVY).
+- rsf-server's bin target (src/main.rs, the same crate name as the library) takes no heavy slot unless RSF_LTO=thin
+  (not measured alone): 0.3 GiB of anon + shmem with its link, ~1 s. In the 24 h to 2026-12-13 12:30, 471 heavy holds of 5 s or less waited 7.5 h;
+  one took 13m42s to start 2 s of work (out/gate/compiles.py).
 - Lock order is build → thin → heavy: a holder exports RSF_HELD_LOCKS (its names, space-separated), and a build or
   gate request under a held heavy exits 78 unless an ancestor already holds it (re-entry). Heavy-then-build
   deadlocked the box ~1.5 h (2026-11-28: `locked.sh heavy tools/prepush.sh` waited for build while the build
