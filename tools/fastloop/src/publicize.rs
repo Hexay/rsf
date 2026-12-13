@@ -99,14 +99,20 @@ impl Edits {
 
     /// `thread_local! { static X: … }`: the only item macro whose items others name.
     fn thread_local(&mut self, body: TokenStream) {
-        let mut public = false;
+        // a `static` after `pub`, or after the quote of `'static`, isn't one to mark
+        let mut skip = false;
         for t in body {
-            if let TokenTree::Ident(i) = &t {
-                if i == "static" && !public {
-                    self.at.push((i.span().byte_range().start, "pub "));
-                }
-                public = i == "pub";
+            if let TokenTree::Ident(i) = &t
+                && i == "static"
+                && !skip
+            {
+                self.at.push((i.span().byte_range().start, "pub "));
             }
+            skip = match &t {
+                TokenTree::Ident(i) => i == "pub",
+                TokenTree::Punct(p) => p.as_char() == '\'',
+                _ => false,
+            };
         }
     }
 
@@ -173,7 +179,7 @@ mod tests {
         assert_eq!(pubs("struct A { x: i32, pub(crate) y: B }", false), "pub struct A { pub x: i32, pub y: B }");
         assert_eq!(pubs("impl A { const fn f(&self) {} }", false), "impl A { pub const fn f(&self) {} }");
         assert_eq!(pubs("impl T for A { fn f(&self) {} }", false), "impl T for A { fn f(&self) {} }");
-        assert_eq!(pubs("thread_local! { static X: i32 = 0; pub static Y: i32 = 0; }", false), "thread_local! { pub static X: i32 = 0; pub static Y: i32 = 0; }");
+        assert_eq!(pubs("thread_local! { static X: &'static str = \"\"; pub static Y: i32 = 0; }", false), "thread_local! { pub static X: &'static str = \"\"; pub static Y: i32 = 0; }");
     }
 
     #[test]
