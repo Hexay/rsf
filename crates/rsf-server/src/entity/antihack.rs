@@ -249,6 +249,7 @@ pub fn antihack_frame(world: &mut World) {
             super::antihack_log::inside_terrain(&t.inside);
             if t.kill {
                 tracing::debug!(target: "rsf_server::validate", "AntiHack: inside terrain (terrain_kill) at {pos:?} [player {id}]");
+                super::life_story::credit_finalized(world, e);
                 crate::combat::commands::suicide(world, e);
             }
         }

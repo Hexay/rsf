@@ -4,7 +4,18 @@ Line: data/tracked/ items and payload≠, wire impact first (out/coord/v2-line-b
 Slot /srv/agents/work/rf-slot-exactness, branches exact-<topic>-<n>, push with plain tools/ship.sh.
 payload≠ list: out/nightly/<stamp>/payload.tsv (entry, action, rpc key, first differing byte, vanilla, ours).
 
-## This push (exact-ram-6: ram parked; docs + data/tracked/ram-physics.toml only)
+## This push (exact-rt-1: the routed "in-frame realtime" family is four causes)
+- relationships timeSinceSeen (clocks5-hunt-s1-tt): in-frame realtime; capture-limited (tracked cause). Tap
+  `send_seen` record added (SeenClockTap); the replay/server consumer is not written yet.
+- sethostilelength (gather8-auto-s6): TimeEx.currentTimestamp = UTC ms wall clock, not realtime; unfixed.
+- respawn info secondsAlive (deaths3-prevlives-s3): a terrain-kill life ended one frame short. Fixed:
+  life_story::credit_finalized before antihack's suicide. Verified: no secondsAlive diff left; payload≠ rows
+  remain on metersWalked (.101), a separate movement/estimatedSpeed cause.
+- OnDied: a recached blow's lastDamage = the hit's majority type (death_suicide kept), death_fall stat.
+- egg dataFloat (combat-kill-s3): unrecorded spoil budget; capture-limited (data/tracked/combat-kill-s3.toml).
+- Tools: out/exactness/rt/rpcvals.py (per-RPC field diff, vanilla vs ours' newest run), relnow.py, inframe.py.
+
+## Earlier (exact-ram-6: ram parked; docs + data/tracked/ram-physics.toml only)
 - Main (2026-12-13): ram parked. Plan items 1–5, stand-in design and conditions, live-entry reasons:
   wheelcollider.md § Ram server plan; row split (733 physics / 359 send time) in data/tracked/ram-physics.toml.
 - Next: the in-frame realtime family (§ Open 0).

@@ -1,0 +1,16 @@
+entry = "combat-kill-s3"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "capture-limited (egg rows only): updateitem dataFloat of a dropped egg. Vanilla's first three sends carry an untouched 172800 (no FoodSpoilingWorkQueue job yet); ours has deducted 0.0625. The capture (botfarm hunt-1) has no ClockTap spoil records, so ours runs its own unpinned round-robin (clocks/spoil_queue.rs JOBS_PER_FRAME 7), while vanilla's is bounded by foodSpoilingBudgetMs of wall time. Which frame first reaches the egg isn't recorded. Fix = recapture with spoil records. The entry's other rows (aimdir, updateditemcontainer, teaminfo) are not this cause (2026-12-13, exactness)"
+opened = "2026-12-13"
+
+[[seen]]
+when = "2026-12-13"
+kind = "internal"
+metric = "payload≠"
+before = 323
+after = 323
+commit = "ec15ae4e3"
+wave = "nightly-20261213-023010"
+branches = ["exact-rt-1"]
