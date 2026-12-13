@@ -76,6 +76,29 @@ tools/locked.sh build|gate|vanilla|detab <command…>
   past the cap hands it back (exit 75).
 - A slot held before a wave starts building is kept; only new grants stop.
 
+## Memory admission (`tools/mem-admit.py`)
+On 2026-12-13 at 11:20 two heavy rustcs, smaller builds and a vanilla server took the user slice's anon + shmem from 26
+to 52.7 GB in ~45 s; it sat at memory.high for 10 min with almost no progress and the box was reset. Slots count jobs,
+not memory, so a local heavy, vanilla or gate slot is now granted only when
+`used + reserves of running holders + this job's peak <= memory.high - 4 GiB`.
+- used = the slice's anon + shmem. A holder reserves its peak minus what its process tree already has resident. Peaks:
+  heavy 13.5 GiB, vanilla 4 per server, gate by `-j` and entry count (8.5 at 7, 5.7 at 3); source
+  research/speed/build-memory.md § Admission.
+- A refused waiter hands the slot back and asks again every second, at its place in the queue. `out/.locks.log` gets
+  `mem wait <class> <epoch> locker=<pid> <tree> <s>: <reason>` at first and every LOCK_REPORT_S, then `mem got` or
+  `mem fail`. `mem-admit.py status` shows the current state.
+- Exit 79, command not run: the peak can never fit; or nothing that could free memory is left for MEM_STUCK_S (600);
+  or it waited MEM_MAX_S (5400).
+- No deadlock: the rest of the peak of a hold we run inside doesn't count, nor do the reserves of other holders when all
+  of them queue for a lock themselves.
+- A waiting gate, or anyone who waited 5 min, isn't passed by a job that would fit, unless that job runs inside a gated
+  hold or has itself waited 15 min.
+- Not gated: build and thin slots (the 4 GiB margin is for them), the filtered replay slot, remote slots, and cargo or
+  servers started outside locked.sh.
+- Checkouts with an older locked.sh don't ask. The second heavy and vanilla slots are named `b` for that reason:
+  `out/.heavy2.lock` and `out/.vanilla2.lock` are links to the first slot's lock, so older copies get one heavy and
+  one vanilla at most between them. Their holds count here with the whole peak. Their gate holds start unchecked.
+
 ## Virtual slots
 An rsf_server rustc waiting for one of the 2 heavy slots keeps its build slot idle. Measured 2026-12-12 (24 h):
 71% of all build-slot waiting (23.2 of 32.9 h) happened while one sat parked that way. A holder can't hand its flock
