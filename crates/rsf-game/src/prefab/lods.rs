@@ -173,11 +173,11 @@ fn mesh_states(
     let mut levels = Vec::new();
     for (distance, mesh, no_shadows) in states {
         let shadows = if *no_shadows { Shadows::Off } else { shadows };
-        let Some(at) = mesh.and_then(|m| w.st.db.res.resolve(section, m).ok().flatten()) else {
+        let Some(at) = mesh.and_then(|m| w.st.db.mesh_at(section, m).ok().flatten()) else {
             levels.push((*distance, Vec::new()));
             continue;
         };
-        if Some((at.section, at.object.path_id)) == filter_mesh && !*no_shadows {
+        if Some(at) == filter_mesh && !*no_shadows {
             levels.push((*distance, base_draws(w, node)));
             continue;
         }

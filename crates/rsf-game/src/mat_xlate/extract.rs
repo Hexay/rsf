@@ -6,6 +6,7 @@ use super::cache::{Cache, Item};
 use super::globals::Frame;
 use super::skin::{self, SkinItem, Skins, XlateSkin};
 use crate::rrp::RrpInputs;
+use bevy::camera::primitives::Aabb;
 use bevy::camera::visibility::VisibleEntities;
 use bevy::mesh::skinning::{SkinnedMesh, SkinnedMeshInverseBindposes};
 use bevy::prelude::*;
@@ -48,7 +49,13 @@ type Draws = (
     &'static Mesh3d,
     &'static XlateDraw,
     Option<(&'static XlateSkin, &'static SkinnedMesh)>,
+    Option<&'static Aabb>,
 );
+
+/// What Unity sorts a renderer by: the centre of its bounds (the mesh's, placed).
+fn sort_centre(transform: &GlobalTransform, bounds: Option<&Aabb>) -> Vec3 {
+    bounds.map_or(transform.translation(), |b| transform.transform_point(b.center.into()))
+}
 
 /// Each camera's translated draws, from the list Bevy's visibility pass made for it (frustum and
 /// render layers): a draw only the sun's cascades or another camera see is not drawn here.
@@ -70,7 +77,7 @@ pub fn extract(
     for (camera, seen) in &cameras {
         let mut list = Vec::new();
         for &entity in seen.get(TypeId::of::<Mesh3d>()) {
-            let Ok((transform, mesh, draw, skinned)) = draws.get(entity) else {
+            let Ok((transform, mesh, draw, skinned, bounds)) = draws.get(entity) else {
                 continue;
             };
             let at = *index.entry(entity).or_insert_with(|| {
@@ -84,7 +91,7 @@ pub fn extract(
                 };
                 out.items.push(Item {
                     entity,
-                    centre: transform.translation(),
+                    centre: sort_centre(transform, bounds),
                     world: if skin.is_some() { Mat4::IDENTITY } else { transform.to_matrix() },
                     mesh: mesh.id(),
                     source: draw.0.clone(),

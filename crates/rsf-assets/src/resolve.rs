@@ -170,6 +170,16 @@ impl<'a, B: AsRef<[u8]>> Resolver<'a, B> {
             .map(|object| Located { section, object }))
     }
 
+    /// The path id `r` names in Unity's built-in resources (`builtin::File`), when its file is that one.
+    pub fn builtin(&self, from: SectionId, r: AssetRef) -> io::Result<Option<i64>> {
+        if r.file_id <= 0 || r.path_id == 0 {
+            return Ok(None);
+        }
+        let sf = &self.section(from)?.sf;
+        let external = sf.externals.get(r.file_id as usize - 1);
+        Ok(external.filter(|e| e.eq_ignore_ascii_case(crate::builtin::EXTERNAL)).map(|_| r.path_id))
+    }
+
     /// Decodes a located object with a typed reader.
     pub fn typed<'s, T: typed::Decode<'s>>(&'s self, at: Located<'_>) -> Result<T, typed::Error> {
         self.section(at.section)?.typed(at.object)

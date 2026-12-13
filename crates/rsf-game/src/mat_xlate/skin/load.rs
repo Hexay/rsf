@@ -2,29 +2,29 @@
 //! translated draw. Kept for the session: every instance's buffers start from them.
 
 use super::streams::{self, SkinStreams};
+use crate::assets::{AssetDb, MeshAt};
 use crate::mesh::channels::Channels;
-use rsf_assets::typed;
-use rsf_assets::{Located, Resolver, SectionId};
 use std::collections::HashMap;
 use std::sync::Arc;
 
 type Submeshes = Vec<Option<Arc<SkinStreams>>>;
 
 #[derive(Default)]
-pub struct SkinLoads(HashMap<(SectionId, i64), Arc<Submeshes>>);
+pub struct SkinLoads(HashMap<MeshAt, Arc<Submeshes>>);
 
-fn pack(res: &Resolver<'_>, at: Located<'_>) -> Option<Submeshes> {
-    let mesh: typed::Mesh = res.typed(at).ok()?;
-    let bytes = mesh.vertex_bytes(res.bundle(at.section)).ok()?;
-    let ch = Channels::read(&mesh, &bytes, true).ok()?;
-    let submesh = |sub| Some(Arc::new(streams::pack(&ch, ch.submesh(&mesh, sub)?.0)?));
-    Some(mesh.submeshes.iter().map(submesh).collect())
+fn pack(db: AssetDb, at: MeshAt) -> Option<Submeshes> {
+    let packed = db.with_mesh(at, |mesh, bytes| {
+        let ch = Channels::read(mesh, bytes, true)?;
+        let submesh = |sub| Some(Arc::new(streams::pack(&ch, ch.submesh(mesh, sub)?.0)?));
+        Ok(mesh.submeshes.iter().map(submesh).collect())
+    });
+    packed.ok()
 }
 
 impl SkinLoads {
     /// None: the mesh has no joints or normals, or the submesh is not triangles.
-    pub fn streams(&mut self, res: &Resolver<'_>, at: Located<'_>, submesh: usize) -> Option<Arc<SkinStreams>> {
-        let all = self.0.entry((at.section, at.object.path_id)).or_insert_with(|| Arc::new(pack(res, at).unwrap_or_default()));
+    pub fn streams(&mut self, db: AssetDb, at: MeshAt, submesh: usize) -> Option<Arc<SkinStreams>> {
+        let all = self.0.entry(at).or_insert_with(|| Arc::new(pack(db, at).unwrap_or_default()));
         all.get(submesh).cloned().flatten()
     }
 }

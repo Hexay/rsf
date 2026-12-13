@@ -2,6 +2,7 @@
 
 use super::walk::{RendererInfo, Walker};
 use super::{Draw, DrawSource, Node, Shadows};
+use crate::assets::MeshAt;
 use crate::convert;
 use bevy::prelude::{Mat4, Vec3};
 use fidelity::drawlist::AssetKey;
@@ -29,7 +30,7 @@ impl Walker<'_> {
         renderer: &MeshRenderer,
         world: Mat4,
         skinned: bool,
-    ) -> io::Result<Option<Located<'static>>> {
+    ) -> io::Result<Option<MeshAt>> {
         // `node` is pushed after its components attach.
         let index = self.def.nodes.len();
         let section = rloc.section;
@@ -43,9 +44,9 @@ impl Walker<'_> {
             base_draws: 0,
         };
         self.renderers.insert((section, rloc.object.path_id), index);
-        let mesh_at = self.st.db.res.resolve(section, mesh)?;
+        let mesh_at = self.st.db.mesh_at(section, mesh)?;
         if let Some(mesh_at) = mesh_at {
-            info.mesh = Some((mesh_at.section, mesh_at.object.path_id));
+            info.mesh = Some(mesh_at);
             match self.draws_for(section, mesh_at, &renderer.materials, shadows, skinned) {
                 Ok((draws, name, aabb)) => {
                     node.note = format!(
@@ -72,13 +73,14 @@ impl Walker<'_> {
     pub(super) fn draws_for(
         &mut self,
         section: SectionId,
-        mesh_at: Located<'static>,
+        mesh_at: MeshAt,
         materials: &[AssetRef],
         shadows: Shadows,
         skinned: bool,
     ) -> io::Result<(Vec<Draw>, String, Aabb)> {
         let entry = self.st.mesh(mesh_at, skinned)?;
-        let res = self.st.db.res;
+        let db = self.st.db;
+        let res = db.res;
         let key = |at: Located<'_>| AssetKey {
             cab: res.name(at.section).to_string(),
             path_id: at.object.path_id,
@@ -89,17 +91,19 @@ impl Walker<'_> {
                 continue;
             };
             let source = DrawSource {
-                mesh: key(mesh_at),
+                mesh: db.mesh_key(mesh_at),
                 submesh: slot as u32,
                 material: res.resolve(section, *material).ok().flatten().map(key),
             };
             let (mut handle, xlate) = self.st.material(section, *material, true).unzip();
             let mut xlate = xlate.flatten();
             let wants_skin = skinned && xlate.is_some();
-            let xlate_skin = if wants_skin { self.st.xlate.skins.streams(res, mesh_at, slot) } else { None };
+            let xlate_skin = if wants_skin { self.st.xlate.skins.streams(db, mesh_at, slot) } else { None };
             if wants_skin && xlate_skin.is_none() {
                 (handle, xlate) = (self.st.material(section, *material, false).map(|m| m.0), None);
             }
+            // Gotcha: built-in meshes carry effect quads and volumes; the fallback mapping draws those as lit surfaces.
+            let lit_effect = matches!(mesh_at, MeshAt::Builtin(_)) && xlate.is_none() && self.st.unported(section, *material);
             draws.push(Draw {
                 source: Arc::new(source),
                 mesh: mesh.clone(),
@@ -110,7 +114,7 @@ impl Walker<'_> {
                 shadows,
                 lod_controlled: false,
                 skin: None,
-                skipped: None,
+                skipped: lit_effect.then_some("unported shader on a built-in mesh"),
             });
         }
         Ok((draws, entry.name.clone(), entry.aabb))

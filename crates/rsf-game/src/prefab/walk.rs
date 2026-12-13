@@ -34,7 +34,7 @@ pub(super) struct RendererInfo {
     pub shadows: Shadows,
     pub enabled: bool,
     /// The MeshFilter's mesh; its draws are the node's first `base_draws`.
-    pub mesh: Option<Key>,
+    pub mesh: Option<crate::assets::MeshAt>,
     pub base_draws: usize,
 }
 
@@ -62,6 +62,9 @@ pub(super) struct Walker<'s> {
     pub found_biomes: Vec<biome::FoundBiome>,
     pub found_skins: Vec<skin::FoundSkin>,
     pub found_animators: Vec<(usize, Located<'static>)>,
+    /// Nodes with a flare script, and the first child of each (the script drives both renderers).
+    pub flare_nodes: HashSet<usize>,
+    pub flare_children: HashSet<Key>,
 }
 
 /// `foo_LOD2` / `LOD2` -> 2: the fallback when no LOD component claims a renderer.
@@ -95,6 +98,8 @@ pub fn build(
         found_biomes: Vec::new(),
         found_skins: Vec::new(),
         found_animators: Vec::new(),
+        flare_nodes: HashSet::new(),
+        flare_children: HashSet::new(),
     };
     let mut stack = vec![(
         root.section,
@@ -224,6 +229,10 @@ impl Walker<'_> {
             Some((_, Err(e))) => self.def.warnings.push(format!("{}: {e}", node.name)),
             None => {}
         }
+        let flare = self.flare_nodes.contains(&index);
+        if flare || self.flare_children.contains(&key) {
+            node.draws.iter_mut().for_each(|d| d.skipped = Some(super::components::FLARE_SKIP));
+        }
         self.def.nodes.push(node);
 
         let mut children = Vec::new();
@@ -235,6 +244,9 @@ impl Walker<'_> {
             if child.game_object.file_id == 0 {
                 children.push(child.game_object.path_id);
             }
+        }
+        if let Some(first) = children.first().filter(|_| flare) {
+            self.flare_children.insert((at.section, *first));
         }
         Ok((children, world))
     }

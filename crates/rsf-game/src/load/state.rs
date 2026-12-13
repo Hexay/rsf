@@ -3,7 +3,7 @@
 //! thread; the jobs run anywhere (`jobs`).
 
 use super::jobs::{MaterialReady, MeshJob, TextureJob};
-use crate::assets::AssetDb;
+use crate::assets::{AssetDb, MeshAt};
 use crate::mat_xlate::source::{Source, Translations};
 use crate::material::{self, gpu::RustMaterial, gpu::rust_material};
 use crate::terrain::binding::TerrainBinding;
@@ -50,7 +50,7 @@ pub struct LoadState {
     pub xlate: Translations,
     xlate_sources: HashMap<usize, Option<Arc<Source>>>,
     /// Keyed by object and skinned-ness: a skinned load carries joint attributes.
-    meshes: HashMap<(SectionId, i64, bool), Option<Arc<MeshEntry>>>,
+    meshes: HashMap<(MeshAt, bool), Option<Arc<MeshEntry>>>,
     clips: HashMap<(SectionId, i64), Option<Arc<Clip>>>,
     scripts: HashMap<(SectionId, i64), Option<Arc<str>>>,
     providers: Providers,
@@ -96,42 +96,30 @@ impl LoadState {
     }
 
     /// The mesh's entry, reserving its handles and queueing its conversion on first use.
-    pub fn mesh(&mut self, at: Located<'static>, skinned: bool) -> io::Result<Arc<MeshEntry>> {
-        let key = (at.section, at.object.path_id, skinned);
+    pub fn mesh(&mut self, at: MeshAt, skinned: bool) -> io::Result<Arc<MeshEntry>> {
+        let key = (at, skinned);
         if let Some(e) = self.meshes.get(&key) {
             return e
                 .clone()
                 .ok_or_else(|| io::Error::other("mesh failed before"));
         }
-        let read = self
-            .db
-            .res
-            .typed::<typed::Mesh>(at)
-            .map_err(io::Error::other);
-        let m = match read {
-            Ok(m) => m,
+        let meshes = &self.providers.meshes;
+        let read = self.db.with_mesh(at, |m, _| {
+            Ok(MeshEntry {
+                submeshes: m.submeshes.iter().map(|_| meshes.reserve_handle().typed::<Mesh>()).collect(),
+                name: m.name.to_string(),
+                aabb: m.local_aabb,
+                bind_poses: if skinned { m.bind_poses.clone() } else { Vec::new() },
+            })
+        });
+        let e = match read {
+            Ok(e) => Arc::new(e),
             Err(e) => {
                 self.meshes.insert(key, None);
                 return Err(e);
             }
         };
-        let handles: Vec<Handle<Mesh>> = m
-            .submeshes
-            .iter()
-            .map(|_| self.providers.meshes.reserve_handle().typed::<Mesh>())
-            .collect();
-        self.jobs.meshes.push(MeshJob {
-            section: at.section,
-            path_id: at.object.path_id,
-            handles: handles.clone(),
-            skinned,
-        });
-        let e = Arc::new(MeshEntry {
-            submeshes: handles,
-            name: m.name.to_string(),
-            aabb: m.local_aabb,
-            bind_poses: if skinned { m.bind_poses } else { Vec::new() },
-        });
+        self.jobs.meshes.push(MeshJob { at, handles: e.submeshes.clone(), skinned });
         self.meshes.insert(key, Some(e.clone()));
         Ok(e)
     }
@@ -211,6 +199,13 @@ impl LoadState {
         });
         self.material_handles.insert(key, handle.clone());
         Some((handle, source))
+    }
+
+    /// Whether a slot's material is on a shader nobody ported: it draws through the fallback
+    /// mapping unless a translated pass takes it.
+    pub fn unported(&mut self, from: SectionId, r: AssetRef) -> bool {
+        let i = self.materials.material(self.db.res, from, r);
+        i.is_none_or(|i| self.materials.materials[i].surface.family == material::surface::Family::Fallback)
     }
 
     /// A MonoBehaviour's script name, cached by script.

@@ -7,12 +7,21 @@ use super::walk::{FoundLod, Walker};
 use rsf_assets::lod;
 use rsf_assets::{Located, behaviour};
 
+/// Client scripts that switch a flare's renderer and feed its shader per renderer (coverage
+/// queries, distance): not ported, so their draws stay off. docs/client/MATERIALS-XLATE.md § Flares.
+const FLARE_SCRIPTS: [&str; 2] = ["CoverageQueryFlare", "DistanceFlareLOD"];
+pub(super) const FLARE_SKIP: &str = "flare script not ported";
+
 impl Walker<'_> {
     /// Records a LOD component or a nested-prefab reference; other scripts are ignored.
     pub(super) fn record_behaviour(&mut self, loc: Located<'static>, node: usize) {
         let Some(script) = self.st.script(loc) else {
             return;
         };
+        if FLARE_SCRIPTS.contains(&&*script) {
+            self.flare_nodes.insert(node);
+            return;
+        }
         let biome = &*script == "BiomeVisuals";
         let npc = &*script == "Rust.Ai.Gen2.NPCAnimController";
         let wanted = biome

@@ -1,7 +1,7 @@
 //! The heavy, independent halves of loading, safe to run on any thread: converting one Unity
 //! mesh, decoding one texture. Each returns a [`Loaded`] message for the main thread.
 
-use crate::assets::AssetDb;
+use crate::assets::{AssetDb, MeshAt};
 use crate::material::TextureRef;
 use crate::material::gpu::RustMaterial;
 use crate::prefab::PrefabDef;
@@ -17,8 +17,7 @@ use std::io;
 use std::sync::Arc;
 
 pub struct MeshJob {
-    pub section: SectionId,
-    pub path_id: i64,
+    pub at: MeshAt,
     pub handles: Vec<Handle<Mesh>>,
     /// Drawn by a SkinnedMeshRenderer: convert with joint attributes.
     pub skinned: bool,
@@ -74,18 +73,12 @@ fn located(db: AssetDb, section: SectionId, path_id: i64) -> io::Result<Located<
 
 /// Converts every submesh; a submesh that isn't drawable as triangles stays `None`.
 pub fn run_mesh(db: AssetDb, job: MeshJob) -> Loaded {
-    let convert = || -> io::Result<Vec<Option<Mesh>>> {
-        let at = located(db, job.section, job.path_id)?;
-        let m: typed::Mesh = db.res.typed(at).map_err(io::Error::other)?;
-        let bytes = m.vertex_bytes(db.res.bundle(at.section))?;
-        mesh::to_bevy(&m, &bytes, job.skinned)
-    };
-    match convert() {
+    match db.with_mesh(job.at, |m, bytes| mesh::to_bevy(m, bytes, job.skinned)) {
         Ok(meshes) => Loaded::Mesh {
             handles: job.handles,
             meshes,
         },
-        Err(e) => Loaded::Failed(format!("mesh {}: {e}", job.path_id)),
+        Err(e) => Loaded::Failed(format!("mesh {:?}: {e}", job.at)),
     }
 }
 
