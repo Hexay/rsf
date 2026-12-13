@@ -48,6 +48,19 @@ fn every_vector_passing_with_two_outcomes_is_verified() {
 }
 
 #[test]
+fn passes_with_effects_the_harness_cant_see_have_their_own_state() {
+    let weak = |why: &str| {
+        let mut v: Vec<Value> = (1..4).map(|i| json!({ "k": "s/A.b.jsonl", "s": format!("r#{i}"), "o": "pass", "p": 0, "n": why })).collect();
+        v.push(end(3));
+        v
+    };
+    let (s, causes, _) = board("unseen", [Some(weak("effects unchecked: callees")), Some(vec![end(0)])]);
+    assert_eq!((s, causes), (State::Unchecked, vec!["effects unchecked: callees".to_owned()]));
+    assert_eq!(board("weak", [Some(weak("only save drift")), Some(vec![end(0)])]).0, State::Weak);
+    assert_eq!(board("seen", [Some(weak("effects unchecked: callees")), Some(passes())]).0, State::Verified, "another harness sees them");
+}
+
+#[test]
 fn a_vector_nobody_answered_is_unknown_when_a_leg_is_missing_and_bodyless_when_none_is() {
     let two = vec![pass(1, "a"), pass(2, "b"), end(2)];
     let (s, causes, missing) = board("gone", [Some(two.clone()), None]);

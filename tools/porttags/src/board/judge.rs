@@ -15,12 +15,17 @@ pub enum State {
     CantRun,
     Partly,
     Weak,
+    /// Weak because the harness couldn't see effects vanilla recorded.
+    Unchecked,
     OneOutcome,
     Verified,
 }
 
+/// How rsf_vectors::board's weak reason starts for a pass with effects the harness can't see.
+const UNCHECKED: &str = "effects unchecked: ";
+
 impl State {
-    pub const ALL: [State; 7] = [State::Verified, State::OneOutcome, State::Weak, State::Partly, State::CantRun, State::Fails, State::Unknown];
+    pub const ALL: [State; 8] = [State::Verified, State::OneOutcome, State::Unchecked, State::Weak, State::Partly, State::CantRun, State::Fails, State::Unknown];
 
     pub fn name(self) -> &'static str {
         match self {
@@ -29,6 +34,7 @@ impl State {
             State::CantRun => "can't run",
             State::Partly => "passes, part can't run",
             State::Weak => "weak: proves nothing",
+            State::Unchecked => "weak: effects unchecked",
             State::OneOutcome => "weak: one outcome",
             State::Verified => "verified",
         }
@@ -117,7 +123,7 @@ fn one(run: &Run, s: &Side, name: &'static str, keys: &[&String]) -> Judged {
         State::Partly
     } else if proving == 0 {
         j.causes = weak;
-        State::Weak
+        if j.causes.keys().any(|c| c.starts_with(UNCHECKED)) { State::Unchecked } else { State::Weak }
     } else if shapes.len() < 2 {
         State::OneOutcome
     } else {

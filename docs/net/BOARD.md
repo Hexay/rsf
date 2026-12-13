@@ -30,6 +30,7 @@ it, else the emitted body). Per vector a fail outranks an unknown outranks a pas
 | fails | any vector fails |
 | passes, part can't run | passes and skips |
 | weak: proves nothing | no pass shows anything vanilla changed (docs/oracle/BATCH.md § Proof) |
+| weak: effects unchecked | the same, and vanilla's record shows effects the harness can't see |
 | weak: one outcome | every proving pass shows the same outcome (`paired::shape`) |
 | verified | all pass, two or more outcomes |
 

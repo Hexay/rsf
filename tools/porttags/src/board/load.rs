@@ -115,7 +115,8 @@ fn records(path: &Path, leg: &str, files: &BTreeMap<String, usize>, into: &mut R
         let r = rec(leg, fn_of(k), &v);
         let slot = into.entry(k.to_owned()).or_default();
         match slot.get(s) {
-            Some(old) if old.out >= r.out => {}
+            // of two passes the proving one
+            Some(old) if (old.out, old.paired > 0) >= (r.out, r.paired > 0) => {}
             _ => {
                 slot.insert(s.to_owned(), r);
             }
