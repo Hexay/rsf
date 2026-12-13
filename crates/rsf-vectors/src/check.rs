@@ -11,6 +11,7 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 use serde_json::{Map, Value};
 
 use crate::format::{Call, Node, Vector};
+use crate::paired::Proof;
 use crate::proto::Schema;
 pub use crate::run::{Counts, Report, load_dir, run_all, run_dir};
 
@@ -127,23 +128,24 @@ pub fn check(port: &dyn Port, v: &Vector, probed: &HashSet<String>) -> Outcome {
     check_paired(port, v, probed).0
 }
 
-/// [`check`], and on a pass the values it proved (`paired::count`; 0 otherwise).
-pub fn check_paired(port: &dyn Port, v: &Vector, probed: &HashSet<String>) -> (Outcome, usize) {
+/// [`check`], and on a pass the values it proved (`paired::count`; none otherwise).
+pub fn check_paired(port: &dyn Port, v: &Vector, probed: &HashSet<String>) -> (Outcome, Proof) {
+    let none = Proof::default();
     if let Some(why) = crate::killed::unpaired(v) {
-        return (Outcome::Skip(why), 0);
+        return (Outcome::Skip(why), none);
     }
     let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| port.run(v, probed)));
-    let Ok(run) = run else { return (Outcome::Fail("port panicked".into()), 0) };
+    let Ok(run) = run else { return (Outcome::Fail("port panicked".into()), none) };
     let obs = match run {
-        None => return (Outcome::Skip("not ported".into()), 0),
-        Some(Err(why)) => return (Outcome::Skip(why), 0),
+        None => return (Outcome::Skip("not ported".into()), none),
+        Some(Err(why)) => return (Outcome::Skip(why), none),
         Some(Ok(o)) => o,
     };
     let compared = if obs.panicked { Err("port panicked".into()) } else { compare(port, v, &obs) };
     match (compared, obs.unmodelled.first()) {
         (Ok(()), _) => (Outcome::Pass, crate::paired::count(port, v, &obs)),
-        (Err(e), Some(u)) => (Outcome::FailUnmodelled(format!("{u}; {e}")), 0),
-        (Err(e), None) => (Outcome::Fail(e), 0),
+        (Err(e), Some(u)) => (Outcome::FailUnmodelled(format!("{u}; {e}")), none),
+        (Err(e), None) => (Outcome::Fail(e), none),
     }
 }
 

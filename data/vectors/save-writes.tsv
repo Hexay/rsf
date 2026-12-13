@@ -1,0 +1,14 @@
+# fn	save leaf it writes (a changed leaf under it is evidence)	where the fn writes it (build 26139947)
+# Only fns whose sole evidence in some vector is a node save: rsf_vectors::paired. Unlisted = not evidence.
+AIHelicopterAnimation.ModifyHelicopterAngles	helicopter.tiltRot	rotorPivot.transform.localRotation, what PatrolHelicopterAI's entity saves as tiltRot
+BaseBoat.WaterVehicleDecay	baseCombat.health	entity.Hurt(decay) on the boat passed in
+BaseEntity.set_ServerPosition	baseEntity.pos	transform.localPosition = value
+BaseOven.PostServerLoad	storageBox.contents.temperature	StartCooking sets inventory.temperature to the cooking temperature
+BasePlayer.Heal	baseCombat.health	BaseCombatEntity.Heal: health = _health + amount
+BasePlayer.Heal	basePlayer.metabolism.health	saved from the same health
+BasePlayer.WoundedStartSharedCode	basePlayer.playerFlags	SetPlayerFlag(Wounded)
+BasePlayer.WoundedStartSharedCode	basePlayer.currentLife.genericStats	stats.Add("wounded", 1)
+CargoShipContainer.SetTargeted	baseEntity.flags	Set(Reserved2, state)
+CargoShipContainer.ToggleHurtCollider	baseEntity.flags	Set(Reserved1, state)
+CodeLock.TryUnlock	baseEntity.flags	SetFlagLocal(Locked, false)
+SupplyDrop.RemoveParachute	baseEntity.flags	Set(Reserved3, false)

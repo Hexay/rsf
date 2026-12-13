@@ -5,11 +5,23 @@
 use serde_json::{Map, Value};
 
 use crate::check::{Observed, Port};
+use crate::evidence::{self, Save};
 use crate::format::Vector;
 
-/// Values of `v`'s post that differ from its pre and that `obs` reported (call after a pass).
-pub fn count(port: &dyn Port, v: &Vector, obs: &Observed) -> usize {
-    let mut n = 0;
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Proof {
+    /// Values of `v`'s post that differ from its pre and that `obs` reported, a save only when the fn wrote it;
+    /// 0 for a value-returning fn's vector without its return ([`evidence`]).
+    pub paired: usize,
+    /// The same before 2026-12-13's two rules: any save change, any vector.
+    pub paired_old: usize,
+    /// Nothing but a save change `data/vectors/save-writes.tsv` doesn't cover.
+    pub save_unlisted: bool,
+}
+
+/// Call after a pass.
+pub fn count(port: &dyn Port, v: &Vector, obs: &Observed) -> Proof {
+    let (mut n, mut saves, mut written, mut unlisted) = (0, 0, 0, false);
     // the id-less node as check::compare picks it
     if let (Some(ours), Some(pre)) = (&obs.this_node, v.pre.nodes.iter().find(|n| n.id.is_none())) {
         let post = v.post.nodes.iter().find(|p| p.id.is_none() && !p.destroyed);
@@ -34,8 +46,17 @@ pub fn count(port: &dyn Port, v: &Vector, obs: &Observed) -> usize {
         if obs.inv.contains_key(&id) && post_inv.is_some_and(|i| Some(i) != pre.inv.as_ref()) {
             n += 1;
         }
-        if obs.saves.contains_key(&id) && post.and_then(|p| p.save.as_ref()).is_some_and(|s| Some(s) != pre.save.as_ref()) {
-            n += 1;
+        if let Some(p) = post
+            && obs.saves.contains_key(&id)
+            && p.save.is_some()
+            && p.save != pre.save
+        {
+            saves += 1;
+            match evidence::save(port, &v.f, pre, p) {
+                Save::Written => written += 1,
+                Save::Unlisted => unlisted = true,
+                Save::Drift => {}
+            }
         }
     }
     n += usize::from(v.msg.is_some() && obs.msg.is_some());
@@ -45,7 +66,8 @@ pub fn count(port: &dyn Port, v: &Vector, obs: &Observed) -> usize {
     if !v.partial {
         n += v.calls.len();
     }
-    n
+    let paired = if evidence::lacks_return(v, obs) { 0 } else { n + written };
+    Proof { paired, paired_old: n + saves, save_unlisted: unlisted && n + written == 0 }
 }
 
 /// Changed fields (post values unlike pre) ours reported and the port doesn't ignore.
@@ -96,15 +118,25 @@ mod tests {
     #[test]
     fn a_noop_pass_pairs_nothing() {
         let v = vector(Value::Bool(false), serde_json::json!([]));
-        let (o, n) = check_paired(&ours(1, Value::Bool(false)), &v, &HashSet::new());
-        assert_eq!((o, n), (crate::check::Outcome::Pass, 0), "kept fields and a default ret prove nothing");
+        let (o, p) = check_paired(&ours(1, Value::Bool(false)), &v, &HashSet::new());
+        assert_eq!((o, p.paired), (crate::check::Outcome::Pass, 0), "kept fields and a default ret prove nothing");
     }
 
     #[test]
     fn changed_fields_and_a_real_ret_pair() {
         let v = vector(Value::from(7), serde_json::json!([{ "id": 1, "type": "A", "v": { "x": 5 } }]));
-        let (o, n) = check_paired(&ours(5, Value::from(7)), &v, &HashSet::new());
-        assert_eq!((o, n), (crate::check::Outcome::Pass, 2));
+        let (o, p) = check_paired(&ours(5, Value::from(7)), &v, &HashSet::new());
+        assert_eq!((o, p.paired), (crate::check::Outcome::Pass, 2));
+    }
+
+    #[test]
+    fn a_return_never_recorded_proves_nothing() {
+        let mut v = vector(Value::from(7), serde_json::json!([{ "id": 1, "type": "A", "v": { "x": 5 } }]));
+        v.ret = None;
+        let (o, p) = check_paired(&ours(5, Value::from(7)), &v, &HashSet::new());
+        assert_eq!((o, p.paired, p.paired_old), (crate::check::Outcome::Pass, 0, 1));
+        let void = Echo(Observed { ret: None, ..ours(5, Value::Null).0 });
+        assert_eq!(check_paired(&void, &v, &HashSet::new()).1.paired, 1, "a void fn has none to record");
     }
 
     #[test]

@@ -201,7 +201,9 @@ merge's new tags and how many of them vanilla calls, then the share of merges th
 Covered = tagged. Verified (at `--rev`, after the table) = every vector of the body that runs passes with at
 least one paired value (`proving`, rsf_vectors::paired; the hand port, else the emitted body when the hand
 one is unported), or oracle-proven (data/oracle/proven.tsv, docs/oracle/BATCH.md); skips-only or any fail
-don't count. Read from status files, never by rerunning (tools/porttags/src/passing.rs): `--status F`
+don't count, and a failing recorded vector outranks an oracle pass (listed apart: explained by known.txt, or not).
+The count before 2026-12-13's rules (BATCH.md § Proof) is printed beside it. The funnel (funnel.rs) counts ported
+methods with a recorded input, runnable, passing and verified; its replay-hit line is never evidence. Read from status files, never by rerunning (tools/porttags/src/passing.rs): `--status F`
 (default the nearest first-parent `out/vectors-status/<sha>.json`, which `tools/vector-check.sh` writes on a
 clean HEAD, else the wave's rsf-server-only `out/vectors-baseline/<sha>.json`) and `--emit-status F`
 (default the `.emit.json` beside it: `VECTOR_CHECK_EMIT=1 tools/vector-check.sh`). The table's column,
