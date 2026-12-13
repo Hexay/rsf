@@ -27,9 +27,9 @@ pub struct Rec {
     pub leg: String,
     pub cause: String,
     pub text: String,
-    /// Passes: proving values, the outcome's hash, and why it proves nothing.
+    /// Passes: proving values, vanilla's return when the two-outcome rule reads it, and why it proves nothing.
     pub paired: u64,
-    pub shape: String,
+    pub ret: Value,
     pub weak: String,
 }
 
@@ -152,7 +152,7 @@ fn rec(leg: &str, f: &str, v: &Value) -> Rec {
         Some("crash") => (Out::Unknown, format!("died or hung: {f}")),
         _ => (Out::Unknown, format!("unreadable record: {leg}")),
     };
-    Rec { out, leg: leg.to_owned(), cause, text: w, paired: v["p"].as_u64().unwrap_or(0), shape: s("e"), weak: s("n") }
+    Rec { out, leg: leg.to_owned(), cause, text: w, paired: v["p"].as_u64().unwrap_or(0), ret: v["r"].clone(), weak: s("n") }
 }
 
 /// Fns the run's sets hold a vector of.

@@ -8,6 +8,7 @@
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
+use rsf_vectors::evidence::{Returns, returns};
 use serde_json::Value;
 
 use crate::diff;
@@ -18,10 +19,14 @@ const STATUS_DIRS: [&str; 2] = ["out/vectors-status", "out/vectors-baseline"];
 /// First-parent ancestors searched for a status.
 const BACK: usize = 50;
 
-/// Which count a pass needs: `proving`, or `proving_old` (before 2026-12-13's return and save rules).
+/// Which evidence a pass needs.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Rule {
+    /// `proving_old`: before 2026-12-13's return and save rules.
     Old,
+    /// `proving` without a constant fn's default return, whatever the fn returned.
+    AnyReturn,
+    /// `proving`, and the two-outcome rule (rsf_vectors::evidence::returns), as the board counts.
     New,
 }
 
@@ -32,12 +37,15 @@ pub enum Generation {
     PassesOnly,
     /// `proving` under the old rules.
     OldRule,
+    /// No returns: the two-outcome rule can't be applied.
+    NoReturns,
     Current,
 }
 
 pub fn generation(s: &Value) -> Generation {
     let has = |k: &str| s.as_object().is_some_and(|m| m.values().any(|o| o.get(k).is_some()));
     match (has("proving"), has("proving_old")) {
+        (_, true) if !has("constant") => Generation::NoReturns,
         (_, true) => Generation::Current,
         (true, false) => Generation::OldRule,
         (false, false) if s.as_object().is_some_and(|m| !m.is_empty()) => Generation::PassesOnly,
@@ -60,11 +68,19 @@ fn fails(o: &Value) -> u64 {
     n(o, "fail") + n(o, "fail_unmodelled")
 }
 
-/// Every vector passed and (when the status records it) one paired a value.
-fn passes(o: &Value, rule: Rule) -> bool {
+/// Every vector passed and (when the status records it) the passes are the evidence `rule` asks for.
+fn passes(f: &str, o: &Value, rule: Rule) -> bool {
     let key = if rule == Rule::Old && o.get("proving_old").is_some() { "proving_old" } else { "proving" };
     let proving = o.get(key).map_or(n(o, "pass"), |_| n(o, key));
-    n(o, "pass") > 0 && fails(o) + n(o, "skip") == 0 && proving > 0
+    let constant = if rule == Rule::AnyReturn { n(o, "constant") } else { 0 };
+    n(o, "pass") > 0 && fails(o) + n(o, "skip") == 0 && proving > constant && (rule != Rule::New || !one_outcome(f, o))
+}
+
+/// The two-outcome rule holds `f` back; never for a status without returns ([`Generation::NoReturns`]).
+fn one_outcome(f: &str, o: &Value) -> bool {
+    let keys = o.as_object().into_iter().flat_map(|m| m.keys());
+    let rets: Vec<Value> = keys.filter_map(|k| serde_json::from_str(k.strip_prefix(rsf_vectors::run::RET)?).ok()).collect();
+    o.get("constant").is_some() && returns(f, &rets) == Returns::One
 }
 
 /// Each fn's entry for the body that runs: the hand one when it ran, else the emitted body's.
@@ -81,7 +97,7 @@ fn those(hand: &Value, emit: Option<&Value>, keep: impl Fn(&Value) -> bool) -> B
 
 /// Fns verified by their vectors.
 pub fn by_status(hand: &Value, emit: Option<&Value>, rule: Rule) -> BTreeSet<String> {
-    those(hand, emit, |o| passes(o, rule))
+    running(hand, emit).filter(|(f, o)| passes(f, o, rule)).map(|(f, _)| f.clone()).collect()
 }
 
 /// Fns a recorded vector fails, unmodelled or not.
@@ -163,9 +179,22 @@ mod tests {
             "A.unlisted": { "pass": 1, "fail": 0, "skip": 0, "proving": 0, "proving_old": 1, "save_unlisted": 1 },
             "A.real": { "pass": 2, "fail": 0, "skip": 0, "proving": 1, "proving_old": 2 },
         });
-        assert_eq!(generation(&s), Generation::Current);
+        assert_eq!(generation(&s), Generation::NoReturns);
         assert_eq!(by_status(&s, None, Rule::New), set(&["A.real"]));
         assert_eq!(by_status(&s, None, Rule::Old).len(), 3);
         assert_eq!(save_unlisted(&s, None), set(&["A.unlisted"]));
+    }
+
+    #[test]
+    fn a_bool_fn_needs_two_returns_and_a_constant_one() {
+        let s = serde_json::json!({
+            "BasePlayer.IsGod": { "pass": 2, "fail": 0, "skip": 0, "proving": 2, "proving_old": 2, "constant": 0, "ret=true": 2 },
+            "BasePlayer.IsSleeping": { "pass": 2, "fail": 0, "skip": 0, "proving": 1, "proving_old": 1, "constant": 0, "ret=true": 1, "ret=false": 1 },
+            "BaseEntity.HasSlot": { "pass": 2, "fail": 0, "skip": 0, "proving": 2, "proving_old": 0, "constant": 2 },
+            "BasePlayer.Heal": { "pass": 1, "fail": 0, "skip": 0, "proving": 1, "proving_old": 1, "constant": 0 },
+        });
+        assert_eq!(generation(&s), Generation::Current);
+        assert_eq!(by_status(&s, None, Rule::New), set(&["BasePlayer.IsSleeping", "BaseEntity.HasSlot", "BasePlayer.Heal"]));
+        assert_eq!(by_status(&s, None, Rule::AnyReturn), set(&["BasePlayer.IsGod", "BasePlayer.IsSleeping", "BasePlayer.Heal"]));
     }
 }

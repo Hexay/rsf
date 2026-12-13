@@ -17,8 +17,9 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::check::{Outcome, Port, check_paired};
+use crate::evidence;
 use crate::format::{Vector, parse};
-use crate::paired::{Proof, shape};
+use crate::paired::Proof;
 use crate::run::jsonl_files;
 
 /// Longest failure text a record keeps (a callee list runs to pages).
@@ -162,7 +163,9 @@ fn one(port: &dyn Port, line: &str, s: &Source, probed: &Probed) -> Option<Value
     }
     if o == "pass" {
         r["p"] = proof.paired.into();
-        r["e"] = shape(&v).into();
+        if evidence::judged(&v.f, v.ret.as_ref()) {
+            r["r"] = v.ret.clone().unwrap_or_default();
+        }
         if let Some(w) = weak(&proof) {
             r["n"] = w.into();
         }

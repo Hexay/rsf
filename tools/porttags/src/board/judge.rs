@@ -3,6 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use rsf_vectors::evidence::{Returns, returns};
 use serde_json::{Value, json};
 
 use super::load::{Out, Rec, Run, Side, fn_of};
@@ -78,7 +79,7 @@ pub fn side(run: &Run, s: &Side, name: &'static str) -> BTreeMap<String, Judged>
 
 fn one(run: &Run, s: &Side, name: &'static str, keys: &[&String]) -> Judged {
     let mut j = Judged { state: State::Verified, side: name, vectors: 0, pass: 0, causes: BTreeMap::new() };
-    let (mut proving, mut shapes, mut seen) = (0, BTreeSet::new(), [false; 5]);
+    let (mut proving, mut rets, mut seen) = (0, Vec::new(), [false; 5]);
     let whole = s.missing.is_empty();
     let mut weak: BTreeMap<String, Vec<Case>> = BTreeMap::new();
     for &k in keys {
@@ -97,9 +98,9 @@ fn one(run: &Run, s: &Side, name: &'static str, keys: &[&String]) -> Judged {
                 continue;
             }
             j.pass += 1;
+            rets.push(&r.ret);
             if r.paired > 0 {
                 proving += 1;
-                shapes.insert(r.shape.as_str());
             } else {
                 weak.entry(r.weak.clone()).or_default().push(case(k, src, r));
             }
@@ -124,7 +125,7 @@ fn one(run: &Run, s: &Side, name: &'static str, keys: &[&String]) -> Judged {
     } else if proving == 0 {
         j.causes = weak;
         if j.causes.keys().any(|c| c.starts_with(UNCHECKED)) { State::Unchecked } else { State::Weak }
-    } else if shapes.len() < 2 {
+    } else if returns(keys.first().map_or("", |k| fn_of(k)), rets) == Returns::One {
         State::OneOutcome
     } else {
         State::Verified

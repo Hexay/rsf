@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 use super::judge::{State, side};
 use super::load::run;
 
-/// A run of two legs over `A.b` (3 vectors); `None` = the leg left no file.
+/// A run of two legs over `A.b`, a bool fn (3 vectors); `None` = the leg left no file.
 fn board(name: &str, legs: [Option<Vec<Value>>; 2]) -> (State, Vec<String>, Vec<String>) {
     let d: PathBuf = std::env::temp_dir().join(format!("porttags-board-{name}-{}", std::process::id()));
     std::fs::create_dir_all(d.join("set")).unwrap();
@@ -25,8 +25,8 @@ fn board(name: &str, legs: [Option<Vec<Value>>; 2]) -> (State, Vec<String>, Vec<
     (j.state, j.causes.into_keys().collect(), r.hand.missing.clone())
 }
 
-fn pass(i: usize, shape: &str) -> Value {
-    json!({ "k": "s/A.b.jsonl", "s": format!("r#{i}"), "o": "pass", "p": 1, "e": shape })
+fn pass(i: usize, ret: &str) -> Value {
+    json!({ "k": "s/A.b.jsonl", "s": format!("r#{i}"), "o": "pass", "p": 1, "r": ret == "a" })
 }
 
 fn rec(i: usize, o: &str, w: &str) -> Value {

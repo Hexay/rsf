@@ -31,10 +31,10 @@ it, else the emitted body). Per vector a fail outranks an unknown outranks a pas
 | passes, part can't run | passes and skips |
 | weak: proves nothing | no pass shows anything vanilla changed (docs/oracle/BATCH.md § Proof) |
 | weak: effects unchecked | the same, and vanilla's record shows effects the harness can't see |
-| weak: one outcome | every proving pass shows the same outcome (`paired::shape`) |
-| verified | all pass, two or more outcomes |
+| weak: one outcome | a bool or enum fn that only returned one of the values its IL can (`evidence::returns`) |
+| verified | all pass, something proves it |
 
-`porttags progress` counts "one outcome" as verified. The vectors are counted from the files, never from the
+`porttags progress` applies the same rules to `data/vectors`. The vectors are counted from the files, never from the
 logs: a leg is complete only when its last line is `end` and its record and per-file counts match. Exit 3 = a
 leg is incomplete; `compare` exits 1 when a fn got worse.
 

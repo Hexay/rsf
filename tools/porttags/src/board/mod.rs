@@ -136,7 +136,7 @@ fn states(best: &BTreeMap<String, (String, Judged)>, s: &Scope) {
     }
     println!("  {:<24} {:>7}", "verified by oracle alone", oracle);
     let stray = best.keys().filter(|n| called(n) && !s.ported.contains(*n)).count();
-    println!("  (not ported but with a vector: {stray}; `porttags progress` counts verified + one outcome + oracle)");
+    println!("  (not ported but with a vector: {stray}; `porttags progress` applies the same rules to the tracked set)");
 }
 
 /// `--fn`: each vector of one fn that isn't a pass, on both sides.
