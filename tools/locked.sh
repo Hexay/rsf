@@ -117,7 +117,7 @@ case $name in build | heavy | gate) "$root/tools/disk-guard.sh" 15 || exit ;; es
 
 t0=$(date +%s)
 # out/.locks.log: a `got` line when the slot is taken (`got <name> <t0> locker=<this pid> <got> flock=<pid> pid=<cmd pid>
-# <tree> <cmd>`: an unlogged holder, 2026-11-27's pid 1285734, stays nameable), then one line per finished hold
+# slot=<lock file> <tree> <cmd>`: an unlogged holder, 2026-11-27's pid 1285734, stays nameable), then one line per finished hold
 # (`<name> <t0> <got> <end> rc=N <tree> <cmd>`): requested, acquired, released (epoch s); or, never acquired,
 # `left <name> <t0> <end> waited=<s> <tree> <cmd>`. A gate hold's <cmd> starts with its class: `[small|med|full <n>] `,
 # `[full] ` (count unknown or the whole set) or `[wave] `.
@@ -254,7 +254,7 @@ while [ -z "$got" ]; do
     [ "$l" = "$lane2" ] && lane2_cmd 3 "${cmd[@]}" && cmd=(env LOCK_GATE_JMAX=3 "${l2[@]}") rt='[lane2] '
     [ "$l" = "$lane2" ] && [ "${cls%% *}" = small ] && y=
     flock -n -E 76 -o "$l" sh -c '[ -n "$1" ] && "$2" pending "$1" && exit 75; g=$(date +%s); echo "$g" >"$0"
-      printf "got %s %s flock=%s pid=%s %s\n" "$5" "$g" "$PPID" "$$" "$6" >>"$4" 2>/dev/null; rm -f "$3" "${3%/*}.lane2/${3##*/}"; shift 6; exec "$@"' \
+      s=${0##*/}; s=${s%%.lock*}; printf "got %s %s flock=%s pid=%s slot=%s %s\n" "$5" "$g" "$PPID" "$$" "${s#.}" "$6" >>"$4" 2>/dev/null; rm -f "$3" "${3%/*}.lane2/${3##*/}"; shift 6; exec "$@"' \
       "$l.$$.got" "$y" "$0" "$ticket" "$ll" "$name $t0 locker=$$" "$tree $rt$ctag$(echo "$*" | cut -c1-120)" "${cmd[@]}"
     rc=$?
     [ -e "$l.$$.got" ] && { got=$l; break; }

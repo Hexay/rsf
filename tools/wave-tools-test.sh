@@ -868,7 +868,7 @@ check "worktree-add --slot: ... naming the branch and count" 0 test "$(ws -b f3 
 git -C "$s" push -q origin f2
 check "worktree-add --slot: ... and switches once it is pushed" 0 test "$(ws -b f3 2>&1 | head -n 1)" = "$s: switched from f2 to f3 (origin/master) (out -> $o/main/out)"
 (cd "$s" && exec sleep 30) & sp=$!
-check "worktree-add --slot: a live process in the slot is refused, by pid" 0 test "$(ws -b f4 2>&1 | grep -c "has a live process in it (pid $sp)")" = 1
+check "worktree-add --slot: a live process in the slot is refused, by pid" 0 test "$(ws -b f4 2>&1 | grep -c "has a live process in it (pid $sp;")" = 1
 kill "$sp"; wait "$sp" 2>/dev/null
 check "worktree-add --slot: the caller's own shell in the slot doesn't count" 0 bash -c "cd '$s' && '$o/main/tools/worktree-add.sh' --slot a -b f4 >/dev/null"
 touch "$(git -C "$s" rev-parse --absolute-git-dir)/MERGE_HEAD"
@@ -890,8 +890,8 @@ check "locked.sh: a worktree without out locks in the main out" 0 lk "$m-wn"
 check "locked.sh: both holds logged in the main out" 0 test "$(grep -c '^vanilla ' "$m/out/.locks.log")" = 2 -a ! -e "$m-wn/out" -a ! -e "$m-wp/out/.vanilla.lock"
 check "locked.sh: the main checkout itself" 0 lk "$m"
 check "locked.sh: takes the out/ census in the main out" 0 grep -qE '^\.vanilla\.lock [0-9]+$' "$m/out/.census/now.txt"
-check "locked.sh: each hold also logs a got line naming its pids" 0 \
-  test "$(grep -cE '^got vanilla [0-9]+ locker=[0-9]+ [0-9]+ flock=[0-9]+ pid=[0-9]+ [^ ]+ true$' "$m/out/.locks.log")" = 3
+check "locked.sh: each hold also logs a got line naming its pids and slot" 0 \
+  test "$(grep -cE '^got vanilla [0-9]+ locker=[0-9]+ [0-9]+ flock=[0-9]+ pid=[0-9]+ slot=vanilla [^ ]+ true$' "$m/out/.locks.log")" = 3
 check "locked.sh: a missing out says so in one line" 0 test "$(lk "$m-wn" 2>&1 | grep -c "out is missing.*tools/worktree-add.sh")" = 1
 touch "$m/out/.vanilla.lock.999999999.got" "$m/out/.vanilla.lock.$$.got"
 check "locked.sh: a dead pid's .got stamp is dropped, a live one's kept" 0 \
