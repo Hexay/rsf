@@ -165,7 +165,7 @@ fn check(v: &Vector, probed: &HashSet<String>) -> Result<Observed, String> {
     if let ("BaseOven.get_cookingTemperature", None, Some(n)) = (v.f.as_str(), v.ent, v.this()) {
         let o = Oven { def: OvenDef { temperature: int(n, "temperature"), ..Default::default() }, ..Default::default() };
         let mut env = OvenOracle::new(v, probed);
-        return Ok(Observed { ret: ov::cooking_temperature(&mut env, &o).ret(), this_node: Some(Map::new()), ..Default::default() });
+        return Ok(Observed { ret: ov::cooking_temperature(&mut env, &o).ret(), this_node: Some(n.v.clone()), ..Default::default() });
     }
     let id = match v.ent {
         Some(id) => id,

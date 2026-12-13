@@ -60,6 +60,12 @@ reported, a non-default `ret`, a changed static or Random state, a kill, a save)
 never PASS. Per fn and side: FAIL when any input fails (fail-unmodelled included: ours lacks a `pre`
 field), PASS when at least one input passes paired, else SKIP with the top reason.
 
+## Tamper
+
+`RSF_VECTORS_TAMPER=<fn substring>[,…]` on any crate's vector test: each passing vector is rerun with one
+recorded output changed at a time (`rsf_vectors::tamper`) and prints what failed it, or `CANNOT FAIL`. Run it
+when a loader stops skipping a kind of vector.
+
 ## Outputs (out/oracle/, never tracked)
 
 - `table.tsv`: fn, side (hand|emit), status, input counts, paired values, seeds/trusted, census calls,

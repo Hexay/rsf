@@ -39,7 +39,7 @@ fn is_farm(n: &Node) -> bool {
 impl Port for FarmPort {
     fn run(&self, v: &Vector, probed: &HashSet<String>) -> Option<Result<Observed, String>> {
         let call = calls::get(&v.f)?;
-        Some(self.build(v).and_then(|mut fm| {
+        Some(self.build(v, probed).and_then(|mut fm| {
             fm.trace = Some(Trace::new(probed));
             let planters: Vec<u64> = fm.planters.keys().copied().collect();
             let pre_spawn = fm.growables.contains_key(&PRE_SPAWN) || fm.planters.contains_key(&PRE_SPAWN);
@@ -56,7 +56,7 @@ impl Port for FarmPort {
 }
 
 impl FarmPort {
-    fn build(&self, v: &Vector) -> Result<Farm, String> {
+    fn build(&self, v: &Vector, probed: &HashSet<String>) -> Result<Farm, String> {
         let pre = &v.pre;
         if pre.nodes.len() >= 64 {
             return Err("graph at the probe's node cap".into());
@@ -101,8 +101,9 @@ impl FarmPort {
             }
         }
         // the probe walks no edge out of an id-less root: its planter cache names a node it never recorded.
-        // A call that made no probed callee never asked for it (GetPlanter is one)
-        if !v.calls.is_empty() && fm.growables.get(&PRE_SPAWN).and_then(|g| g.planter).is_some_and(|p| !fm.planters.contains_key(&p)) {
+        // Where GetPlanter was probed, a call with no callee never asked for it
+        let asked = !v.calls.is_empty() || !probed.contains("GrowableEntity.GetPlanter");
+        if asked && fm.growables.get(&PRE_SPAWN).and_then(|g| g.planter).is_some_and(|p| !fm.planters.contains_key(&p)) {
             return Err("pre-Spawn growable's planter not recorded".into());
         }
         Ok(fm)
