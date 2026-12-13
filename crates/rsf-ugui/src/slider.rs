@@ -3,6 +3,7 @@
 
 use rsf_unity::mathf;
 
+use crate::selectable::Selectable;
 use crate::tree::{CompId, Kind, NodeId, Ui, ValueChanged};
 use crate::utility::{inverse_lerp, lerp, round, set_struct};
 
@@ -30,8 +31,9 @@ impl Direction {
     }
 }
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug)]
 pub struct Slider {
+    pub selectable: Selectable,
     pub fill_rect: Option<NodeId>,
     pub handle_rect: Option<NodeId>,
     pub direction: Direction,
@@ -47,6 +49,7 @@ pub struct Slider {
 impl Default for Slider {
     fn default() -> Self {
         Self {
+            selectable: Selectable::default(),
             fill_rect: None,
             handle_rect: None,
             direction: Direction::LeftToRight,
@@ -99,6 +102,15 @@ impl Ui {
         match &mut self.comp_mut(c).kind {
             Kind::Slider(slider) => slider,
             _ => panic!("component {c:?} is not a Slider"),
+        }
+    }
+
+    /// port: Slider.MayDrag
+    /// port: Slider.OnPointerDown
+    pub fn slider_on_pointer_down(&mut self, c: CompId, left: bool) {
+        if self.is_active_and_enabled(c) && self.selectable(c).is_interactable() && left {
+            self.selectable_on_pointer_down(c, left);
+            // TODO: the drag it starts when a handle or fill container exists (`events` kind).
         }
     }
 

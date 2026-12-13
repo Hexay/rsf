@@ -48,7 +48,7 @@ impl Ui {
         while let Some(id) = stack.pop() {
             for index in 0..self.nodes[id].components.len() {
                 let c = CompId { node: id, index };
-                if self.comp(c).awake && matches!(self.comp(c).kind, Kind::Selectable(_)) {
+                if self.comp(c).awake && self.comp(c).kind.is_selectable() {
                     self.selectable_on_canvas_group_changed(c);
                 }
             }

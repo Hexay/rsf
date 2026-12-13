@@ -3,6 +3,7 @@
 use rsf_ugui::*;
 use serde_json::Value;
 
+use super::select::selectable_field;
 use super::{apply, build, fields, flag, float, int, list, node, pass};
 
 fn direction(v: &Value) -> Direction {
@@ -32,8 +33,7 @@ pub fn kind(c: &Value, t: &str) -> Kind {
                     "m_MaxValue" => s.max_value = float(v),
                     "m_WholeNumbers" => s.whole_numbers = flag(v),
                     "m_Value" => s.raw_value = float(v),
-                    // Read by pointer input alone, which is not ported.
-                    "m_Interactable" => {}
+                    name if selectable_field(&mut s.selectable, name, v) => {}
                     _ => panic!("{t} has no field {name}"),
                 }
             }
@@ -48,7 +48,7 @@ pub fn kind(c: &Value, t: &str) -> Kind {
                     "m_Value" => s.raw_value = float(v),
                     "m_Size" => s.size = float(v),
                     "m_NumberOfSteps" => s.number_of_steps = int(v),
-                    "m_Interactable" => {}
+                    name if selectable_field(&mut s.selectable, name, v) => {}
                     _ => panic!("{t} has no field {name}"),
                 }
             }
@@ -60,9 +60,9 @@ pub fn kind(c: &Value, t: &str) -> Kind {
                 match name.as_str() {
                     "m_Group" => toggle.group = comp(v),
                     "m_IsOn" => toggle.is_on = flag(v),
-                    "m_Interactable" => toggle.interactable = flag(v),
-                    // Acts on `Toggle.graphic` alone.
-                    "toggleTransition" => {}
+                    "toggleTransition" => toggle.fade = int(v) == 1,
+                    "graphic" => toggle.graphic = comp(v),
+                    name if selectable_field(&mut toggle.selectable, name, v) => {}
                     _ => panic!("{t} has no field {name}"),
                 }
             }
@@ -103,7 +103,7 @@ pub fn op(ui: &mut Ui, c: CompId, member: &str, arg: &Value) {
         (Kind::Toggle(_), "isOn") => ui.toggle_set_is_on(c, flag(arg)),
         (Kind::Toggle(_), "SetIsOnWithoutNotify") => ui.toggle_set_is_on_without_notify(c, flag(arg)),
         (Kind::Toggle(_), "OnSubmit") => ui.toggle_on_submit(c),
-        (Kind::Toggle(_), "interactable") => ui.toggle_set_interactable(c, flag(arg)),
+        (Kind::Toggle(_), "interactable") => ui.selectable_set_interactable(c, flag(arg)),
         (Kind::Toggle(_), "group") => ui.toggle_set_group(c, comp(arg)),
         (Kind::ToggleGroup(_), "allowSwitchOff") => ui.toggle_group_mut(c).allow_switch_off = flag(arg),
         (Kind::ToggleGroup(_), "SetAllTogglesOff") => ui.set_all_toggles_off(c, flag(arg)),

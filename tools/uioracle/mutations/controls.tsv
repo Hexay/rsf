@@ -20,6 +20,6 @@ rsf-ugui	crates/rsf-ugui/src/toggle.rs	&& (self.toggle(c).is_on || (!self.any_to
 rsf-ugui	crates/rsf-ugui/src/toggle.rs	if self.toggle(c).is_on && self.is_active_and_enabled(c) {	if self.is_active_and_enabled(c) {
 rsf-ugui	crates/rsf-ugui/src/toggle.rs	if Some(item) != first_active_toggle {	if Some(item) != None {
 rsf-ugui	crates/rsf-ugui/src/toggle.rs	self.toggle_group_mut(group).allow_switch_off = true;	self.toggle_group_mut(group).allow_switch_off = false;
-rsf-ugui	crates/rsf-ugui/src/toggle.rs	if self.is_active_and_enabled(c) && self.toggle(c).interactable {	if self.toggle(c).interactable {
+rsf-ugui	crates/rsf-ugui/src/toggle.rs	if self.is_active_and_enabled(c) && self.selectable(c).is_interactable() {	if self.selectable(c).is_interactable() {
 rsf-ugui	crates/rsf-ugui/src/toggle.rs	self.toggle_set(other, false, send_callback);	self.toggle_set(other, false, true);
 rsf-ugui	crates/rsf-ugui/src/toggle.rs	self.toggle_group_mut(group).toggles.retain(|&t| t != c);	let _ = group;

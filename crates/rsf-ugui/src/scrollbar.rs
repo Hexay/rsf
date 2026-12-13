@@ -2,12 +2,14 @@
 
 use rsf_unity::mathf;
 
+use crate::selectable::Selectable;
 use crate::slider::Direction;
 use crate::tree::{CompId, Kind, NodeId, Ui, ValueChanged};
 use crate::utility::{round, set_struct};
 
-#[derive(Clone, Debug, PartialEq)]
+#[derive(Clone, Debug)]
 pub struct Scrollbar {
+    pub selectable: Selectable,
     pub handle_rect: Option<NodeId>,
     pub direction: Direction,
     /// `m_Value`, stored as given: [`Scrollbar::value`] snaps it to the steps.
@@ -21,7 +23,7 @@ pub struct Scrollbar {
 
 impl Default for Scrollbar {
     fn default() -> Self {
-        Self { handle_rect: None, direction: Direction::LeftToRight, raw_value: 0.0, size: 0.2, number_of_steps: 0, container_rect: None, listeners: Vec::new() }
+        Self { selectable: Selectable::default(), handle_rect: None, direction: Direction::LeftToRight, raw_value: 0.0, size: 0.2, number_of_steps: 0, container_rect: None, listeners: Vec::new() }
     }
 }
 

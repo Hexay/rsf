@@ -75,6 +75,26 @@ rsf-ugui	crates/rsf-ugui/src/canvas_group.rs	.filter(|&&child| self.nodes[child]
 rsf-ugui	crates/rsf-ugui/src/native.rs	if self.stopped_routines.contains(&id) {\n                continue;\n            }
 rsf-ugui	crates/rsf-ugui/src/native.rs	self.coroutines.retain(|&(_, parked, _)| parked != id);
 rsf-ugui	crates/rsf-ugui/src/native.rs	if let Kind::CanvasGroup(_) = self.comp(c).kind {\n            return self.canvas_group_changed(c.node);\n        }
-rsf-ugui	crates/rsf-ugui/src/messages.rs	(TransformParentChanged, Kind::Selectable(_)) => self.selectable_on_canvas_group_changed(c),\n
+rsf-ugui	crates/rsf-ugui/src/messages.rs	(TransformParentChanged, kind) if kind.is_selectable() => self.selectable_on_canvas_group_changed(c),\n
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	matches!(self, Kind::Selectable(_) | Kind::Toggle(_) | Kind::Slider(_) | Kind::Scrollbar(_))	matches!(self, Kind::Selectable(_))
+rsf-ugui	crates/rsf-ugui/src/messages.rs	Kind::Slider(_) => {\n                self.selectable_on_enable(c);	Kind::Slider(_) => {
+rsf-ugui	crates/rsf-ugui/src/messages.rs	Kind::Scrollbar(_) => {\n                self.selectable_on_enable(c);	Kind::Scrollbar(_) => {
+rsf-ugui	crates/rsf-ugui/src/messages.rs	Kind::Selectable(_) | Kind::Slider(_) | Kind::Scrollbar(_) => self.selectable_on_disable(c),	Kind::Selectable(_) => self.selectable_on_disable(c),
+rsf-ugui	crates/rsf-ugui/src/messages.rs	Kind::Toggle(_) => self.toggle_play_effect(c, true),	Kind::Toggle(_) => {}
+rsf-ugui	crates/rsf-ugui/src/slider.rs	if self.is_active_and_enabled(c) && self.selectable(c).is_interactable() && left {	if self.selectable(c).is_interactable() && left {
+rsf-ugui	crates/rsf-ugui/src/slider.rs	if self.is_active_and_enabled(c) && self.selectable(c).is_interactable() && left {	if self.is_active_and_enabled(c) && left {
+# equivalent: Selectable.OnPointerDown tests the button again
+# rsf-ugui	crates/rsf-ugui/src/slider.rs	if self.is_active_and_enabled(c) && self.selectable(c).is_interactable() && left {	if self.is_active_and_enabled(c) && self.selectable(c).is_interactable() {
+rsf-ugui	crates/rsf-ugui/src/toggle.rs	self.selectable_on_enable(c);\n        let group = self.toggle(c).group;	let group = self.toggle(c).group;
+rsf-ugui	crates/rsf-ugui/src/toggle.rs	self.set_toggle_group(c, group, false);\n        self.toggle_play_effect(c, true);	self.set_toggle_group(c, group, false);
+rsf-ugui	crates/rsf-ugui/src/toggle.rs	self.set_toggle_group(c, None, false);\n        self.selectable_on_disable(c);	self.set_toggle_group(c, None, false);
+rsf-ugui	crates/rsf-ugui/src/toggle.rs	if toggle.is_on { 1.0 } else { 0.0 }, if instant { 0.0 } else { 0.1 }	if toggle.is_on { 0.0 } else { 1.0 }, if instant { 0.0 } else { 0.1 }
+rsf-ugui	crates/rsf-ugui/src/toggle.rs	if toggle.is_on { 1.0 } else { 0.0 }, if instant { 0.0 } else { 0.1 }	if toggle.is_on { 1.0 } else { 0.0 }, if instant { 0.0 } else { 0.2 }
+rsf-ugui	crates/rsf-ugui/src/toggle.rs	if toggle.is_on { 1.0 } else { 0.0 }, if instant { 0.0 } else { 0.1 }	if toggle.is_on { 1.0 } else { 0.0 }, 0.0
+rsf-ugui	crates/rsf-ugui/src/toggle.rs	let instant = !self.toggle(c).fade;	let instant = self.toggle(c).fade;
+rsf-ugui	crates/rsf-ugui/src/toggle.rs	self.toggle_play_effect(c, instant);
+rsf-ugui	crates/rsf-ugui/src/toggle.rs	if self.is_active_and_enabled(c) && self.selectable(c).is_interactable() {	if self.is_active_and_enabled(c) && self.selectable(c).interactable {
+rsf-ugui	crates/rsf-ugui/src/toggle.rs	if self.is_active_and_enabled(c) && self.selectable(c).is_interactable() {	if self.selectable(c).is_interactable() {
+rsf-ugui	crates/rsf-ugui/src/toggle.rs	if left {\n            self.toggle_on_submit(c);	if true {\n            self.toggle_on_submit(c);
 # Equivalent, not listed: either clamp01 alone (TweenRunner clamps the percentage Color.Lerp clamps again).
 # Not reachable in the native model, not listed: OnEnable / OnDisable without the m_EnableCalled guard (the model never sends either twice in a row), the CanvasGroup broadcast without its awake test (every component of an active live object is awake).

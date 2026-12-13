@@ -65,7 +65,12 @@ internal static class SelectGen
         return nodes.Count - 1;
     }
 
-    public static JsonObject Scenario(Rng r, string src)
+    public static JsonObject Scenario(Rng r, string src) => Build(r, src, false);
+
+    /// `selval`: the controls deriving from Selectable (Toggle with its graphic, Slider, Scrollbar) in its place.
+    public static JsonObject Values(Rng r, string src) => Build(r, src, true);
+
+    static JsonObject Build(Rng r, string src, bool values)
     {
         var nodes = new JsonArray();
         var groups = new List<(int Node, int Index)>();
@@ -81,14 +86,15 @@ internal static class SelectGen
             holders.Add(at);
             if (r.Chance(0.06)) nodes[at]!["active"] = false;
         }
-        var selectables = new List<(int Node, int Index, bool Button)>();
+        var selectables = new List<(int Node, int Index, string Type)>();
         var blocks = new Dictionary<int, JsonObject>();
         var graphics = new List<(int Node, int Index)>();
         for (int n = r.Int(1, 3); n > 0; n--)
         {
-            bool button = r.Chance(0.4);
+            string button = r.Chance(0.4) ? "Button" : "Selectable";
+            if (values) button = r.Pick("Toggle", "Toggle", "Slider", "Scrollbar");
             var f = new JsonObject();
-            var selectable = new JsonObject { ["t"] = button ? "Button" : "Selectable", ["f"] = f };
+            var selectable = new JsonObject { ["t"] = button, ["f"] = f };
             // The last one spells its defaults out (no extra draw): `cover` wants every value written once.
             if (r.Chance(0.2)) f["m_Interactable"] = false;
             else if (n == 1) f["m_Interactable"] = true;
@@ -126,6 +132,14 @@ internal static class SelectGen
                     node = Add(nodes, holder, selectable);
                     selectables.Add((node, 0, button));
                     break;
+            }
+            if (button == "Toggle")
+            {
+                f["m_IsOn"] = r.Chance(0.5);
+                f["toggleTransition"] = r.Int(0, 1);
+                // Its own check mark, or a graphic something else tints or fades too.
+                if (r.Chance(0.6) || graphics.Count == 0) graphics.Add((Add(nodes, node, new JsonObject { ["t"] = "Image" }), 0));
+                if (r.Chance(0.8)) f["graphic"] = new JsonArray(r.Chance(0.7) ? graphics[^1].Node : r.Pick(graphics.ToArray()).Node, 0);
             }
             if (r.Chance(0.05)) nodes[node]!["active"] = false;
             // A CanvasGroup on the Selectable's own object, after it so that the indices above hold.
@@ -168,6 +182,16 @@ internal static class SelectGen
                 {
                     int which = r.Int(0, selectables.Count - 1);
                     var s = selectables[which];
+                    if (s.Type == "Toggle" && r.Chance(0.3))
+                    {
+                        ops.Add(r.Int(0, 2) switch
+                        {
+                            0 => new JsonArray(s.Node, s.Index, "OnSubmit", 0),
+                            1 => new JsonArray(s.Node, s.Index, "OnPointerClick", r.Pick(0, 0, 0, 1)),
+                            _ => new JsonArray(s.Node, s.Index, "isOn", r.Chance(0.5)),
+                        });
+                        continue;
+                    }
                     var (member, arg) = r.Int(0, 17) switch
                     {
                         0 or 1 => ("OnPointerEnter", (JsonNode)0),
@@ -180,9 +204,11 @@ internal static class SelectGen
                         12 or 15 => ("colors", blocks[which] = Rewrite(r, blocks.GetValueOrDefault(which))),
                         13 => ("transition", r.Pick(1, 1, 0, 2, 3)),
                         14 => ("targetGraphic", graphics.Count > 0 && r.Chance(0.8) ? new JsonArray(r.Pick(graphics.ToArray()).Node, 0) : -1),
-                        _ when s.Button => (r.Pick("OnSubmit", "OnPointerClick"), r.Pick(0, 0, 0, 1)),
+                        _ when s.Type == "Button" => (r.Pick("OnSubmit", "OnPointerClick"), r.Pick(0, 0, 0, 1)),
                         _ => ("OnPointerDown", 0),
                     };
+                    // Scrollbar.OnPointerDown starts its click-repeat coroutine (WaitForEndOfFrame, a screen-point test): `events` kind.
+                    if (s.Type == "Scrollbar" && member == "OnPointerDown") member = "OnPointerUp";
                     ops.Add(new JsonArray(s.Node, s.Index, member, arg));
                 }
             }

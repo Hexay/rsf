@@ -43,11 +43,12 @@ internal sealed class WritesKind : IKind
         var nodes = pre.GetProperty("nodes");
         var scene = Scene.Build(nodes, Type, s =>
         {
+            var styles = s.Assets[style] = [];
             foreach (var e in pre.GetProperty("styles").EnumerateArray())
             {
                 var asset = ScriptableObject.CreateInstance(style);
                 Scene.SetFields(asset, e, s);
-                s.Assets.Add(asset);
+                styles.Add(asset);
             }
         });
         RustUi.Value.GetType("Rust.UI.RustControl")!.GetField("IsDragging", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, false);

@@ -50,18 +50,24 @@ pub fn kind(c: &Value, t: &str) -> Kind {
             let mut s = Selectable::default();
             s.button = t == "Button";
             for (name, v) in fields(c) {
-                match name.as_str() {
-                    "m_Interactable" => s.interactable = flag(v),
-                    "m_Transition" => s.transition = transition(v),
-                    "m_Colors" => s.colors = colors(v),
-                    "m_TargetGraphic" => s.target_graphic = comp(v),
-                    _ => panic!("{t} has no field {name}"),
-                }
+                assert!(selectable_field(&mut s, name, v), "{t} has no field {name}");
             }
             Kind::Selectable(s)
         }
         _ => panic!("no component {t}"),
     }
+}
+
+/// One of Selectable's serialized fields, or false.
+pub fn selectable_field(s: &mut Selectable, name: &str, v: &Value) -> bool {
+    match name {
+        "m_Interactable" => s.interactable = flag(v),
+        "m_Transition" => s.transition = transition(v),
+        "m_Colors" => s.colors = colors(v),
+        "m_TargetGraphic" => s.target_graphic = comp(v),
+        _ => return false,
+    }
+    true
 }
 
 /// `SelectKind.Op`
@@ -71,16 +77,20 @@ fn op(ui: &mut Ui, c: CompId, member: &str, arg: &Value) {
         (Kind::CanvasGroup(_), "ignoreParentGroups") => ui.canvas_group_set_ignore_parent_groups(c, flag(arg)),
         (Kind::Graphic(_), "CrossFadeColor") => ui.graphic_cross_fade_color(c, color(&arg[0]), float(&arg[1]), flag(&arg[2]), flag(&arg[3])),
         (Kind::Graphic(_), "CrossFadeAlpha") => ui.graphic_cross_fade_alpha(c, float(&arg[0]), float(&arg[1])),
-        (Kind::Selectable(_), "OnPointerEnter") => ui.selectable_on_pointer_inside(c, true),
-        (Kind::Selectable(_), "OnPointerExit") => ui.selectable_on_pointer_inside(c, false),
-        (Kind::Selectable(_), "OnPointerDown") => ui.selectable_on_pointer_down(c, int(arg) == 0),
-        (Kind::Selectable(_), "OnPointerUp") => ui.selectable_on_pointer_up(c, int(arg) == 0),
-        (Kind::Selectable(_), "OnSelect") => ui.selectable_on_selection(c, true),
-        (Kind::Selectable(_), "OnDeselect") => ui.selectable_on_selection(c, false),
-        (Kind::Selectable(_), "interactable") => ui.selectable_set_interactable(c, flag(arg)),
-        (Kind::Selectable(_), "colors") => ui.selectable_set_colors(c, colors(arg)),
-        (Kind::Selectable(_), "transition") => ui.selectable_set_transition(c, transition(arg)),
-        (Kind::Selectable(_), "targetGraphic") => ui.selectable_set_target_graphic(c, comp(arg)),
+        (_, "OnPointerEnter") => ui.selectable_on_pointer_inside(c, true),
+        (_, "OnPointerExit") => ui.selectable_on_pointer_inside(c, false),
+        (Kind::Slider(_), "OnPointerDown") => ui.slider_on_pointer_down(c, int(arg) == 0),
+        (_, "OnPointerDown") => ui.selectable_on_pointer_down(c, int(arg) == 0),
+        (_, "OnPointerUp") => ui.selectable_on_pointer_up(c, int(arg) == 0),
+        (_, "OnSelect") => ui.selectable_on_selection(c, true),
+        (_, "OnDeselect") => ui.selectable_on_selection(c, false),
+        (_, "interactable") => ui.selectable_set_interactable(c, flag(arg)),
+        (_, "colors") => ui.selectable_set_colors(c, colors(arg)),
+        (_, "transition") => ui.selectable_set_transition(c, transition(arg)),
+        (_, "targetGraphic") => ui.selectable_set_target_graphic(c, comp(arg)),
+        (Kind::Toggle(_), "OnPointerClick") => ui.toggle_on_pointer_click(c, int(arg) == 0),
+        (Kind::Toggle(_), "OnSubmit") => ui.toggle_on_submit(c),
+        (Kind::Toggle(_), "isOn") => ui.toggle_set_is_on(c, flag(arg)),
         (Kind::Selectable(_), "OnPointerClick") => ui.button_on_pointer_click(c, int(arg) == 0),
         (Kind::Selectable(_), "OnSubmit") => ui.button_on_submit(c),
         (_, other) => panic!("op {other}"),
@@ -91,10 +101,15 @@ fn op(ui: &mut Ui, c: CompId, member: &str, arg: &Value) {
 fn state(ui: &Ui, c: CompId) -> Option<String> {
     Some(match &ui.nodes[c.node].components[c.index].kind {
         Kind::Graphic(g) => g.renderer_color.into_iter().map(hex).collect(),
-        Kind::Selectable(s) => {
+        kind if kind.is_selectable() => {
+            let s = ui.selectable(c);
             let mut flags: String = s.flags().map(|f| if f { '1' } else { '0' }).into_iter().collect();
             flags.push(if s.is_interactable() { '1' } else { '0' });
-            flags + &(s.current_selection_state() as u8).to_string()
+            flags += &(s.current_selection_state() as u8).to_string();
+            if let Kind::Toggle(toggle) = kind {
+                flags.push(if toggle.is_on { '1' } else { '0' });
+            }
+            flags
         }
         _ => return None,
     })

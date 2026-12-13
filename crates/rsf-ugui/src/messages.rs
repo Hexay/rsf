@@ -16,7 +16,7 @@ impl Ui {
     pub(crate) fn awake(&mut self, c: CompId) {
         match self.comp(c).kind {
             Kind::RustLayout(_) => self.rust_layout_awake(c),
-            Kind::Selectable(_) => self.selectable_awake(c),
+            ref kind if kind.is_selectable() => self.selectable_awake(c),
             _ => {}
         }
     }
@@ -30,8 +30,14 @@ impl Ui {
             Kind::ContentSizeFitter(_) => self.fitter_set_dirty(c),
             Kind::AspectRatioFitter(_) => self.aspect_note_parent_and_update_rect(c),
             Kind::RustLayoutOrder(_) => self.rust_layout_order_on_enable(c),
-            Kind::Slider(_) => self.slider_on_enable(c),
-            Kind::Scrollbar(_) => self.scrollbar_on_enable(c),
+            Kind::Slider(_) => {
+                self.selectable_on_enable(c);
+                self.slider_on_enable(c);
+            }
+            Kind::Scrollbar(_) => {
+                self.selectable_on_enable(c);
+                self.scrollbar_on_enable(c);
+            }
             Kind::Toggle(_) => self.toggle_on_enable(c),
             Kind::ToggleGroup(_) => self.ensure_valid_state(c),
             Kind::ScrollRect(_) => self.scroll_on_enable(c),
@@ -50,7 +56,7 @@ impl Ui {
             Kind::ContentSizeFitter(_) | Kind::AspectRatioFitter(_) => self.mark_layout_for_rebuild(c.node),
             Kind::Toggle(_) => self.toggle_on_disable(c),
             Kind::ScrollRect(_) => self.scroll_on_disable(c),
-            Kind::Selectable(_) => self.selectable_on_disable(c),
+            Kind::Selectable(_) | Kind::Slider(_) | Kind::Scrollbar(_) => self.selectable_on_disable(c),
             Kind::RustControl(RustControl { control: Control::Button(_), .. }) => self.rust_button_on_disable(c),
             _ => {}
         }
@@ -60,6 +66,7 @@ impl Ui {
         match self.comp(c).kind {
             Kind::AspectRatioFitter(_) => self.aspect_start(c),
             Kind::ToggleGroup(_) => self.ensure_valid_state(c),
+            Kind::Toggle(_) => self.toggle_play_effect(c, true),
             _ => {}
         }
     }
@@ -102,7 +109,7 @@ impl Ui {
             (BeforeTransformParentChanged | TransformParentChanged, Kind::LayoutElement(_)) => self.element_set_dirty(c),
             (TransformParentChanged, Kind::RustLayout(_)) => self.rust_layout_awake(c),
             (TransformParentChanged, Kind::AspectRatioFitter(_)) => self.aspect_note_parent_and_update_rect(c),
-            (TransformParentChanged, Kind::Selectable(_)) => self.selectable_on_canvas_group_changed(c),
+            (TransformParentChanged, kind) if kind.is_selectable() => self.selectable_on_canvas_group_changed(c),
             (TransformChildrenChanged, Kind::Group(_)) => self.group_set_dirty(c),
             (TransformChildrenChanged, Kind::RustLayout(_)) => self.rust_layout_set_dirty(c),
             _ => {}

@@ -16,8 +16,8 @@ internal sealed class Scene
     /// Per node, the components the scenario declares, in order.
     public readonly List<List<Component>> Components = [];
 
-    /// ScriptableObjects a field names by index (`pre.styles`), filled by `assets` before any field is set.
-    public readonly List<ScriptableObject> Assets = [];
+    /// Assets a field names by index (-1 = none), per field type; a kind fills it from `pre` through Build's `assets`.
+    public readonly Dictionary<Type, List<UnityEngine.Object>> Assets = [];
 
     public RectTransform Rect(int node) => (RectTransform)Objects[node].transform;
 
@@ -116,9 +116,9 @@ internal sealed class Scene
 
     public static object Value(Type type, JsonElement e, Scene? scene)
     {
+        if (scene is not null && scene.Assets.TryGetValue(type, out var assets)) return e.GetInt32() is var asset && asset >= 0 ? assets[asset] : null!;
         if (type == typeof(RectTransform[])) return e.EnumerateArray().Select(i => i.GetInt32() is var node && node >= 0 ? scene!.Rect(node) : null).ToArray();
         if (type == typeof(RectTransform) || type == typeof(Transform)) return e.GetInt32() is var at && at >= 0 ? scene!.Rect(at) : null!;
-        if (typeof(ScriptableObject).IsAssignableFrom(type)) return e.GetInt32() is var asset && asset >= 0 ? scene!.Assets[asset] : null!;
         if (type.IsArray && typeof(Component).IsAssignableFrom(type.GetElementType()))
         {
             var items = Array.CreateInstance(type.GetElementType()!, e.GetArrayLength());

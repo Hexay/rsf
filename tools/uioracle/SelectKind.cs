@@ -32,7 +32,10 @@ internal sealed class SelectKind : IKind
         {
             int node = n;
             foreach (var c in scene.Components[n])
+            {
                 if (c is Button b) b.onClick.AddListener(() => _events.Add(node.ToString()));
+                if (c is Toggle t) t.onValueChanged.AddListener(v => _events.Add($"{node}={(v ? 1 : 0)}"));
+            }
         }
         World.UnscaledDeltaTime = Floats.Decode(pre.GetProperty("dt"));
         scene.Activate();
@@ -56,7 +59,7 @@ internal sealed class SelectKind : IKind
         {
             case "OnPointerDown": ((Selectable)c).OnPointerDown(Pointer(arg)); break;
             case "OnPointerUp": ((Selectable)c).OnPointerUp(Pointer(arg)); break;
-            case "OnPointerClick": ((Button)c).OnPointerClick(Pointer(arg)); break;
+            case "OnPointerClick": ((IPointerClickHandler)c).OnPointerClick(Pointer(arg)); break;
             case "CrossFadeColor": ((Graphic)c).CrossFadeColor((Color)Scene.Value(typeof(Color), arg[0], scene), Floats.Decode(arg[1]), true, arg[2].GetBoolean(), arg[3].GetBoolean()); break;
             case "CrossFadeAlpha": ((Graphic)c).CrossFadeAlpha(Floats.Decode(arg[0]), Floats.Decode(arg[1]), true); break;
             default: ControlKind.Op(scene, c, member, arg); break;
@@ -91,6 +94,7 @@ internal sealed class SelectKind : IKind
                 foreach (string flag in new[] { "isPointerInside", "isPointerDown", "hasSelection" }) b.Append(Member<bool>(s, flag) ? '1' : '0');
                 b.Append((bool)Scene.Field(typeof(Selectable), "m_GroupsAllowInteraction")!.GetValue(s)! ? '1' : '0');
                 b.Append(s.IsInteractable() ? '1' : '0').Append((int)typeof(Selectable).GetProperty("currentSelectionState", Any)!.GetValue(s)!);
+                if (s is Toggle toggle) b.Append(toggle.isOn ? '1' : '0');
                 return b.ToString();
             default:
                 return null;

@@ -4,6 +4,9 @@
 
 use crate::color_block::ColorBlock;
 use crate::graphic::Color;
+use crate::scrollbar::Scrollbar;
+use crate::slider::Slider;
+use crate::toggle::Toggle;
 use crate::tree::{CompId, Kind, Ui};
 
 /// `Selectable.Transition`
@@ -85,17 +88,24 @@ impl Selectable {
     }
 }
 
+impl Kind {
+    /// Selectable, Button, or a control deriving from Selectable.
+    pub fn is_selectable(&self) -> bool {
+        matches!(self, Kind::Selectable(_) | Kind::Toggle(_) | Kind::Slider(_) | Kind::Scrollbar(_))
+    }
+}
+
 impl Ui {
     pub fn selectable(&self, c: CompId) -> &Selectable {
         match &self.comp(c).kind {
-            Kind::Selectable(s) => s,
+            Kind::Selectable(s) | Kind::Toggle(Toggle { selectable: s, .. }) | Kind::Slider(Slider { selectable: s, .. }) | Kind::Scrollbar(Scrollbar { selectable: s, .. }) => s,
             _ => panic!("not a Selectable"),
         }
     }
 
     pub fn selectable_mut(&mut self, c: CompId) -> &mut Selectable {
         match &mut self.comp_mut(c).kind {
-            Kind::Selectable(s) => s,
+            Kind::Selectable(s) | Kind::Toggle(Toggle { selectable: s, .. }) | Kind::Slider(Slider { selectable: s, .. }) | Kind::Scrollbar(Scrollbar { selectable: s, .. }) => s,
             _ => panic!("not a Selectable"),
         }
     }

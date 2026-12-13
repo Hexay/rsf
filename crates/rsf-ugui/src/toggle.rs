@@ -1,19 +1,21 @@
-//! Toggle and ToggleGroup: the on/off state and the one-on rule. The fade of `Toggle.graphic` is not
-//! ported (no graphic yet), so `toggleTransition` has nothing to act on.
+//! Toggle and ToggleGroup: the on/off state, the one-on rule and the fade of `Toggle.graphic`.
 
+use crate::selectable::Selectable;
 use crate::tree::{CompId, Kind, Ui, ValueChanged};
 
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug)]
 pub struct Toggle {
-    /// `Selectable.m_Interactable`
-    pub interactable: bool,
+    pub selectable: Selectable,
     pub group: Option<CompId>,
     pub is_on: bool,
+    pub graphic: Option<CompId>,
+    /// `toggleTransition == ToggleTransition.Fade`
+    pub fade: bool,
 }
 
 impl Default for Toggle {
     fn default() -> Self {
-        Self { interactable: true, group: None, is_on: false }
+        Self { selectable: Selectable::default(), group: None, is_on: false, graphic: None, fade: true }
     }
 }
 
@@ -61,13 +63,25 @@ impl Ui {
 
     /// port: Toggle.OnEnable
     pub(crate) fn toggle_on_enable(&mut self, c: CompId) {
+        self.selectable_on_enable(c);
         let group = self.toggle(c).group;
         self.set_toggle_group(c, group, false);
+        self.toggle_play_effect(c, true);
     }
 
     /// port: Toggle.OnDisable
     pub(crate) fn toggle_on_disable(&mut self, c: CompId) {
         self.set_toggle_group(c, None, false);
+        self.selectable_on_disable(c);
+    }
+
+    /// port: Toggle.PlayEffect
+    /// port: Toggle.Start
+    pub(crate) fn toggle_play_effect(&mut self, c: CompId, instant: bool) {
+        let toggle = self.toggle(c);
+        if let Some(graphic) = toggle.graphic {
+            self.graphic_cross_fade_alpha(graphic, if toggle.is_on { 1.0 } else { 0.0 }, if instant { 0.0 } else { 0.1 });
+        }
     }
 
     /// port: Toggle.set_group
@@ -121,24 +135,26 @@ impl Ui {
             self.toggle_mut(c).is_on = true;
             self.notify_toggle_on(group, c, send_callback);
         }
+        let instant = !self.toggle(c).fade;
+        self.toggle_play_effect(c, instant);
         if send_callback {
             self.events.push(ValueChanged::Bool(c.node, self.toggle(c).is_on));
         }
     }
 
-    /// port: Selectable.set_interactable — the state transition it starts has no graphic to act on yet.
-    pub fn toggle_set_interactable(&mut self, c: CompId, value: bool) {
-        self.toggle_mut(c).interactable = value;
-    }
-
     /// port: Toggle.InternalToggle
     /// port: Toggle.OnSubmit
-    /// port: Selectable.IsInteractable
     pub fn toggle_on_submit(&mut self, c: CompId) {
-        // TODO: `m_GroupsAllowInteraction` once CanvasGroup is in the tree.
-        if self.is_active_and_enabled(c) && self.toggle(c).interactable {
+        if self.is_active_and_enabled(c) && self.selectable(c).is_interactable() {
             let value = !self.toggle(c).is_on;
             self.toggle_set(c, value, true);
+        }
+    }
+
+    /// port: Toggle.OnPointerClick
+    pub fn toggle_on_pointer_click(&mut self, c: CompId, left: bool) {
+        if left {
+            self.toggle_on_submit(c);
         }
     }
 
