@@ -136,10 +136,21 @@ vehicle constraint; vehicle updates 173/173 exact).
   recapture car-land with the car's per-step `getNbConstraints`, contact pairs and the solver's inputs (a detour at
   setupSolverConstraint / PxsPreIntegrateTask in UnityPlayer dumping the PxSolverConstraintPrepDesc and
   PxSolverBodyData for the car), then diff ours row by row.
+- **Found (exact-solver-3, car-land recapture carland-2)**: the missing input was body2World. `rsfpx_set_body2world`
+  wrote NpRigidDynamic+0x140, which is Scb::Body's `mBufferedBody2World`, not the PxsBodyCore the solver reads;
+  the core kept setGlobalPose's pose·body2Actor (1–2 ulp off in q and p). It now goes through
+  Scb::Body::setBody2World (buffer and core). The server's save-loaded cars (item_physics/physx/cars.rs) used the
+  same call. car-land (186 car steps, carland-2): copies 0 93 → 112, copies 3 121 → 171; union over copies 0–3
+  184/185. Steps that miss on one path are batching (Unity's island holds 2–5 vehicle constraints per step; the
+  dump's `hdr` strides say which). Left: step 80 (a 4-wide batch plus a scalar one, 1 ulp).
+- Tools: tools/unity-native/solverdump.c (LD_PRELOAD or dlopen; wraps SolverCoreGeneral::solveV_Blocks /
+  solveVParallelAndWriteBack via their vtable slots, dumps headers, descs, constraint words and the target car's
+  PxSolverBody/PxSolverBodyData per solve); the tap arms it with `RSF_TAP_SOLVER_DUMP=<so>` (SolverDumpTap.cs,
+  marks each car FixedUpdate). Ours: `RSFDUMP_AUTO=1 RSFDUMP_ALL=1 RSFDUMP_SOLVEV/P=<nm hex> LD_PRELOAD=… car-spike`.
 
 ## Open
 
 - Known residual (2026-12-02, wired anyway: breadth then exact): steps with an active sticky-tyre or susp-limit
   constraint differ by ≤ 512 ulp (≤ 2e-7 m/s) with bit-equal constraint data. Narrowed in § Solver vs UnityPlayer:
-  batching explains 38 steps; 49 remain, outside PhysX's code.
+  batching explains 38 steps; the rest was our body2World seed (fixed exact-solver-3); 1 step left at 1 ulp.
 - Wired breadth-first (§ Wiring); not yet compared against a captured driven session.
