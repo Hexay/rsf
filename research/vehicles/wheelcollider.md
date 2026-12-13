@@ -171,6 +171,44 @@ vehicle constraint; vehicle updates 173/173 exact).
 - Server consequence: ids and batches are scene-global, so the ram is exact only if the whole scene's vehicle and
   joint create/free history (boot car spawns, module rebuilds in physx/cars.rs `sync`) and scripted sleeps match.
   Runner: out/exactness/solver/ramworld.sh <tag> [ENV=val] (WORLD= overrides the car list).
+- Vanilla's ids, tapped (RSF_TAP_CONSTRAINT_IDS=1: `cids <event> frame <n> pool <current> <free> <pending> free <top
+  first> cons <id>:<rid0>:<rid1>:<actor0>:<actor1>`, PxIds.Constraints; ours: `World::constraints`/`constraint_pool`).
+  ramland-4: at boot 6 constraints (ids 1 2 3 on three other actors; cars 2572 = 5, 2596 = 7, 2612 = 9); 2572's
+  camper attach frees 5 and takes 10. The ram's init takes 5 (door vehicle), then 8 6 (freed again), then 4 0 (ram
+  blocks) from the free list and a fresh 11 (joint): solve order joint 11 > 10 > 9 > 7, as the spike needed.
+- Per entity (tap cids.txt, ramland-6): every build happens in AwakeFromInstantiate (none at the raw instantiate or
+  the entity-scene move). Boot-save load order: pedaltrike (0 freed, 1), two ridablehorses (2, 3; one 1-body
+  constraint each), cars 2572 (4 freed, 5), 2596 (6, 7), 2612 (8, 9); then 2572's camper attach re-inserts its actor
+  (RigidSim 12125 → 12606) and rebuilds 5 → 10. Ram activation: door 5, ram 8 6 freed then 4 0, joint 11.
+  Root-body WheelCollider vehicles (cars, trike, ram) build twice on activation, the door's once: cause unknown
+  (not ConfigureVehicleSubsteps: CarPhysics is made in ServerInit, after). Frees: horses 2 3 (frame +132), cars
+  on CarPhysics sleep (disable_wheels_when_sleeping), trike 1 later.
+- A ConstraintSim (so its id) is also destroyed and re-made when an attached actor leaves and re-enters the scene
+  (ScConstraintSim.cpp), so re-inserts free and draw ids like rebuilds.
+
+## Ram server plan (parked 2026-12-13, data/tracked/ram-physics.toml)
+
+Parked by main: 3–4 days for no live payload≠ movement (breadth before exact). Resume in this order:
+1. Ram truth (body, door child body, `hinges`): exact-ram-1's VehicleBodyDump, into shared out/truth via the gate.
+2. D6 joint words: Unity turns the HingeJoint into a PxD6Joint natively; extract its D6JointData words per prefab as
+   a truth constant (like carbodies), not a capture (spike: `World::d6_joint`, RamJointTap `joint d6`).
+3. Server: ram actor + 6-wheel vehicle, door actor + 2-wheel vehicle, the joint, in physx/cars.rs, in Unity's
+   activation order (§ Solve order, per entity).
+4. CarPhysics for the siege ICar, BatteringRam.VehicleFixedUpdate's door sleep/kinematic follow, DriveWheelVelocity
+   and DoorAngle (HingeJoint.angle, native: still to derive) into vehicle/update.rs `ram_wheel_and_door`.
+5. Stand-ins, then pin det ram-land and check our `World::constraints` against ramland-6 cids with no seeding.
+
+Stand-ins (main's conditions, 2026-12-13): a placeholder PxConstraint (no rows: ids only, never solving) per
+vanilla vehicle block or joint of rides we don't simulate (pedaltrike, ridablehorse, bikes), created and freed only
+by our ported entity events (activation, re-insert, sleep wheel-disable, destroy), never captured ids or a
+per-entity table; one module, one doc comment (mirrors unsimulated rides' constraint lifecycle; real simulation
+replaces it); build-twice on activation stays TODO(exact) citing the ramland-6 evidence line above.
+Without the trike and horses the ram blocks would draw (0, 7): reversed solve order, about 26 exact steps lost.
+
+Live entries: their scene holds the whole map's vehicle history, so the free list at window start is unknown.
+Main approved one seed at load from a recorded cids line, applied once at window start. It does not close them:
+those rams are awake at load and the save holds pose only (no velocities, wheel or joint state). Row split in
+data/tracked/ram-physics.toml (733 physics, 359 send time).
 
 ## Open
 

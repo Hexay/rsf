@@ -69,6 +69,7 @@ namespace Rsf.Tap
             try
             {
                 if (car is ModularCar mc) Dump(mc, tag);
+                ConstraintIdsTap.Note(car, tag.Split(' ')[0]);
             }
             catch (Exception ex) { Debug.LogWarning("[rsf-tap] car shapes: " + ex); }
         }
@@ -104,6 +105,7 @@ namespace Rsf.Tap
                         if (actor != 0) CarPxHook.Hook(actor, _out.WriteLine);
                     }
                 DumpRam(__instance, "init");
+                ConstraintIdsTap.Note(__instance, "init");
             }
             catch (Exception ex) { Debug.LogWarning("[rsf-tap] car shapes: " + ex); }
         }
@@ -113,6 +115,7 @@ namespace Rsf.Tap
             try
             {
                 DumpRam(__instance, "fixed");
+                ConstraintIdsTap.Note(__instance, "fixed");
                 if (CarWheelTap.On) RamJointTap.Write(_out, PlayerBase());
                 SolverDumpTap.Fixed(__instance, __instance.GetComponent<Rigidbody>());
                 var door = Door(__instance);
