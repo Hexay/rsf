@@ -26,6 +26,7 @@ max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 29
+max_payload_diffs = 10
 absent = []
 causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",

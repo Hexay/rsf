@@ -29,6 +29,7 @@ max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 25
+max_payload_diffs = 63
 absent = [
     "rpc rpc_setalarms missing update @ electric.digitalclock.deployed: -",
     "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack CooldownHack: T-#.#s (hatchet.entity)",

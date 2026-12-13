@@ -28,6 +28,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 21
+max_payload_diffs = 8
 absent = [
     "rpc onprojectileattack missing effect generic4 @ -: AntiHack ProjectileHack: Entity out of network range",
     "rpc onprojectileattack missing destroy bear @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on bear with #.#m > #.#m in #.#s)",

@@ -25,6 +25,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 243
+max_payload_diffs = 0
 absent = []
 causes = ["ConsoleCommand missing effect barricade_spawn @ -: -"]
 accepted = ["differ 1, state≠ 243 (was 1, 242); critter wakes near viewer per snapshot; vanilla's unseen re-deactivation needs live critters; previous match was accidental via save flag; owner fix-livestock [fix-critters] — let through: state≠ 243>242"]

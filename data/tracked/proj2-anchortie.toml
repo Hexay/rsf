@@ -1,0 +1,16 @@
+entry = "proj2-anchortie"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2026-12-13"
+
+[[seen]]
+when = "2026-12-13"
+kind = "internal"
+metric = "probes≠"
+before = 2731
+after = 4786
+commit = "e77216d8f"
+wave = "20261213-005038-exact-cranetime-1"
+branches = ["exact-cranetime-1"]

@@ -31,6 +31,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 25
+max_payload_diffs = 12
 absent = []
 causes = [
     "ConsoleCommand missing effect fleshbloodimpact @ -: -",

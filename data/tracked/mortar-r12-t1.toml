@@ -1,0 +1,16 @@
+entry = "mortar-r12-t1"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2026-12-13"
+
+[[seen]]
+when = "2026-12-13"
+kind = "internal"
+metric = "probes≠"
+before = 1562
+after = 1677
+commit = "e77216d8f"
+wave = "20261213-005038-exact-cranetime-1"
+branches = ["exact-cranetime-1"]

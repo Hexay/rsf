@@ -29,6 +29,7 @@ max_unmapped = 8
 max_kicked = 0
 max_unequal_probes = 770
 max_state_diffs = 174
+max_payload_diffs = 151
 absent = [
     "ConsoleCommand extra rpc updatehackprogress @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
