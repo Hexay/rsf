@@ -55,6 +55,16 @@ class Limits(unittest.TestCase):
     def test_time(self):
         self.assertEqual(self.stop("sleep", 4096, 1), "over 1 s")
 
+    def test_marker_removed_while_listing(self):
+        kept = f"{self.inputs}/vanilla/C.D.started"
+        with open(kept, "w") as f:
+            f.write("k1")
+        real, limits.glob.glob = limits.glob.glob, lambda _: [f"{self.inputs}/vanilla/gone.started", kept]
+        try:
+            self.assertEqual(limits.marker(self.inputs), kept)
+        finally:
+            limits.glob.glob = real
+
     def lock(self, body):
         """`limits.locked` of a command that exits 5, with a stand-in locked.sh."""
         fake = f"{self.inputs}/locked.sh"

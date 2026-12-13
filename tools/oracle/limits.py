@@ -44,8 +44,13 @@ def over(rss, on_fn_secs, mem_mb=MEM_MB, fn_secs=FN_SECS):
 
 def marker(inputs):
     """The `.started` marker of the fn synth is on, or None."""
-    found = glob.glob(f"{inputs}/vanilla/*.started")
-    return max(found, key=os.path.getmtime) if found else None
+    found = []
+    for p in glob.glob(f"{inputs}/vanilla/*.started"):
+        try:
+            found.append((os.path.getmtime(p), p))
+        except FileNotFoundError:  # synth finished that fn since the glob
+            pass
+    return max(found)[1] if found else None
 
 
 def record_hung(inputs, why):
