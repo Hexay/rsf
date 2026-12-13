@@ -38,6 +38,12 @@ impl T_BaseNetworkable for EcsCx<'_> {
     fn BaseNetworkable__get_UseParallelSaves(&mut self) -> bool {
         crate::entity::networkable_groups_port::use_parallel_saves()
     }
+
+    /// A despawned entity's handle is destroyed, not a binding gap ([`EcsCx::e`] would be).
+    fn BaseNetworkable__get_IsDestroyed(&mut self, this: H) -> bool {
+        let H::Ent(e) = this else { unbound(&format!("IsDestroyed of {this:?}")) };
+        crate::entity::networkable_port::is_destroyed(&self.world, e)
+    }
 }
 
 impl T_BaseNetworkableEx for EcsCx<'_> {
@@ -78,6 +84,15 @@ impl T_BaseEntity for EcsCx<'_> {
 
     fn BaseEntity__HasFlag(&mut self, this: H, f: i32) -> bool {
         state_port::has_flag(&self.world, self.e(this), f)
+    }
+
+    fn BaseEntity__SetFlagLocal(&mut self, this: H, f: i32, b: bool, recursive: bool) {
+        let e = self.e(this);
+        flags_port::set_flag_local(&mut self.world, e, f, b, recursive);
+    }
+
+    fn BaseEntity__GetWorldVelocity(&mut self, this: H) -> rsf_physics::Vec3 {
+        crate::deployable::sam::velocity::world_velocity(&self.world, self.e(this))
     }
 
     fn BaseEntity__ParentHasFlag(&mut self, this: H, f: i32) -> bool {
@@ -177,6 +192,10 @@ impl T_UnityEngine_Time for EcsCx<'_> {
     /// Vanilla's fixed-step and lockstep-aware clock, as replays use for parity (CORE.md § Duplicates).
     fn UnityEngine_Time__get_time(&mut self) -> f32 {
         crate::determinism::start::time(&self.world)
+    }
+
+    fn UnityEngine_Time__get_timeAsDouble(&mut self) -> f64 {
+        crate::determinism::start::time_as_double(&self.world)
     }
 
     /// The clock's per-frame value, as the hand ports read it (no port wraps it).

@@ -29,6 +29,21 @@ Slot /srv/agents/work/rf-slot-translator; branches emit-<topic>-<n>. Brief: out/
   Batch: BaseCombatEntity, StabilityEntity, Door, IOEntity, ContainerIOEntity, AutoTurret, Telephone,
   LootContainer. Proto writes unchanged (byte-identical saves).
 
+- emit-invsend-1 (payload≠ updateditemcontainer): inventory sends on vanilla's frames. ServerUpdate(0) reads the
+  late ToD hour; ItemCmd drop (main/belt) and MoveItem into an open StorageContainer loot send on the next
+  InventoryUpdate (vanilla runs no ServerUpdate there; a wear drop's DeferredServerUpdate stays); SendSnapshot
+  sends the containers as they stand (no temperature write). Top-20 family entries: 20/20 PASS, payload≠ −173
+  (clocks5-hunt-s1-tt 175 → 123, 0 temperature pairs left).
+
+## Payload≠ method (out/translator/payload/)
+- firstdiff.py <rpc> <logs>: first differing proto field path per pair; mask.py: pairs equal once uids/temperature
+  are masked; tempclass.py: temperature pairs as tick shift / delta-0 caller / other player's grid.
+- Pair bytes need a local env-gated eprintln in tools/replay/src/payload.rs first_diff (not committed; gate's file).
+- Tracked: data/tracked/social-relationships-s2.toml (no-frame ToD head start, capture-limited),
+  clocks5-hunt-s1-tt.toml (relationships timeSinceSeen +3.3 ms realtime, exactness). Uid first diffs = mis-pairing:
+  re-measure after gate-payload-pair.
+- vector-check's rsf-io emit_vectors fails under remote-build (out/emit/rsf-io/traits.rs not on buildbox).
+
 ## Save chain rule
 - Convert another of the ~190 flat Save parts only when a vector or oracle row needs its callee shape
   (a `call N: vanilla <Base>.Save ours none` fail). Proto output is already byte-identical; the rest is call

@@ -67,13 +67,13 @@ pub fn move_item(world: &mut World, player: Entity, args: &[u8]) -> NetResult<()
         update_active_item(world, player, 0);
     }
     // An invalid container with a loot panel open goes to the loot source unless Alt is held;
-    // a StorageContainer has no ideal container, so its containers take the whole item.
+    // a StorageContainer has no ideal container, so its containers take the whole item, and vanilla
+    // returns without ServerUpdate (the next InventoryUpdate sends).
     if container == 0
         && modifier & MODIFIER_ALT == 0
         && let Some(src) = crate::loot::deposit::open_loot(world, player)
     {
         crate::loot::deposit::move_to_loot(world, player, src, 0, uid, -1, item.amount);
-        server_update(world, player);
         return Ok(());
     }
     let to = if container == 0 {

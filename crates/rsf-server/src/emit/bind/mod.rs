@@ -101,6 +101,8 @@ pub enum H {
     /// An `ItemDefinition` by itemid, and its `condition`.
     Def(i32),
     DefCond(i32),
+    /// A static `ObjectWorkQueue<AutoTurret>` (`turret.rs`).
+    TurretQueue(crate::autoturret::schedule::WorkQueue),
 }
 
 impl H {
@@ -200,7 +202,7 @@ impl<'w> EcsCx<'w> {
         match h {
             H::Null => false,
             H::Ent(e) | H::Tf(e) | H::Net(e) | H::Group(e) | H::Subs(e) | H::Part(e, _) => self.world.get_entity(e).is_ok(),
-            H::Str(_) | H::Conn(_) | H::Hit(_) | H::Msg(_) | H::Save | H::Scope(_) | H::Obj | H::Obb(_) | H::Server | H::Visibility | H::Item(_) | H::Def(_) | H::DefCond(_) => true,
+            H::Str(_) | H::Conn(_) | H::Hit(_) | H::Msg(_) | H::Save | H::Scope(_) | H::Obj | H::Obb(_) | H::Server | H::Visibility | H::Item(_) | H::Def(_) | H::DefCond(_) | H::TurretQueue(_) => true,
         }
     }
 

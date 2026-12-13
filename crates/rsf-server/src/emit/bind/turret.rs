@@ -4,6 +4,7 @@
 use rsf_emit::unbound;
 
 use super::{EcsCx, H};
+use crate::autoturret::schedule::{self, WorkQueue};
 use crate::emit::traits::*;
 
 impl T_AutoTurret for EcsCx<'_> {
@@ -21,5 +22,28 @@ impl T_AutoTurret for EcsCx<'_> {
     fn AutoTurret__RunScheduledTick(&mut self, this: H) {
         let e = self.e(this);
         crate::autoturret::schedule::run_scheduled_tick(&mut self.world, e);
+    }
+
+    fn AutoTurret__updateTurretTick(&mut self) -> H {
+        H::TurretQueue(WorkQueue::Tick)
+    }
+
+    fn AutoTurret__updateAutoTurretAmmoQueue(&mut self) -> H {
+        H::TurretQueue(WorkQueue::Ammo)
+    }
+}
+
+impl T_ObjectWorkQueue_AutoTurret for EcsCx<'_> {
+    fn ObjectWorkQueue_AutoTurret__ShouldAdd(&mut self, _: H, entity: H) -> bool {
+        super::obj::should_add(self, entity)
+    }
+
+    fn ObjectWorkQueue_AutoTurret__Add(&mut self, this: H, entity: H) {
+        let H::TurretQueue(q) = this else { unbound(&format!("ObjectWorkQueue<AutoTurret>.Add on {this:?}")) };
+        if !self.ObjectWorkQueue_AutoTurret__ShouldAdd(this, entity) {
+            return;
+        }
+        let e = self.e(entity);
+        schedule::enqueue(&mut self.world, q, e);
     }
 }

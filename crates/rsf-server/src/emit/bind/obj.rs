@@ -53,8 +53,8 @@ impl T_WorldSplineData for EcsCx<'_> {
     }
 }
 
-/// `UpdateAutoTurretScanQueue` / `UpdateAutoTurretTick`'s `ShouldAdd` override, as the hand jobs test it.
-fn should_add(cx: &mut EcsCx, entity: H) -> bool {
+/// The AutoTurret work queues' `ShouldAdd` override (`IsValid`), as the hand jobs test it.
+pub(super) fn should_add(cx: &mut EcsCx, entity: H) -> bool {
     match entity {
         H::Null => false,
         H::Ent(e) => crate::entity::is_valid(&cx.world, Some(e)),
@@ -64,12 +64,6 @@ fn should_add(cx: &mut EcsCx, entity: H) -> bool {
 
 impl T_PersistentObjectWorkQueue_AutoTurret for EcsCx<'_> {
     fn PersistentObjectWorkQueue_AutoTurret__ShouldAdd(&mut self, _: H, entity: H) -> bool {
-        should_add(self, entity)
-    }
-}
-
-impl T_ObjectWorkQueue_AutoTurret for EcsCx<'_> {
-    fn ObjectWorkQueue_AutoTurret__ShouldAdd(&mut self, _: H, entity: H) -> bool {
         should_add(self, entity)
     }
 }

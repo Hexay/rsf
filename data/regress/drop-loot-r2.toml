@@ -26,7 +26,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 15
-max_payload_diffs = 12
+max_payload_diffs = 6
 absent = []
 causes = []
 accepted = ["state 13->18 = unseen bites from bear 26326 (vanilla rand.jsonl: Attack 26341 at tt 253.30/263.82, SenseComponent.Hurt 26341 x2 then State_Dead 264.36; Attack 26361 276.36, Hurt + Dead 276.89) now kill the chickens as vanilla did: corpse 32012 pairs with vanilla's (pos 7 cm off, settle rotation unpinned) instead of missing; same 18 alone on the branch binary (not context-dependent) [fix-npc49-pin] — let through: state≠ 18>13"]

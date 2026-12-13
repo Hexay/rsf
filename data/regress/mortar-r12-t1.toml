@@ -31,7 +31,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1677
 max_state_diffs = 16
-max_payload_diffs = 22
+max_payload_diffs = 17
 absent = ["rpc moveitem missing destroy @ -: -"]
 causes = [
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",

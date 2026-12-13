@@ -213,13 +213,8 @@ pub fn before_resume(world: &mut World, e: Entity) {
 }
 
 /// port: PlayerInventory.SendSnapshot — every container as `UpdatedItemContainer` (main to the
-/// owner, belt and wear to the group too), through `ServerUpdate`'s send.
+/// owner, belt and wear to the group too).
 #[crate::probe::hit]
 pub fn send_inventory_snapshot(world: &mut World, e: Entity) {
-    if let Some(mut inv) = world.get_mut::<PlayerInventory>(e) {
-        for c in &mut inv.containers.0 {
-            c.dirty = true;
-        }
-    }
-    crate::entity::inventory::server_update(world, e);
+    crate::entity::inventory::send_snapshot(world, e);
 }

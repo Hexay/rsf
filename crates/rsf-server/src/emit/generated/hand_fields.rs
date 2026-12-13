@@ -123,10 +123,6 @@ macro_rules! T_AutoTurret_generated { () => {
     #[allow(non_snake_case)]
     fn AutoTurret__totalAmmoDirty(&mut self, this: Self::R) -> bool { self.part_get_of(this, "AutoTurret", "totalAmmoDirty") }
     #[allow(non_snake_case)]
-    fn AutoTurret__updateAutoTurretAmmoQueue(&mut self) -> Self::R { self.static_get("AutoTurret.updateAutoTurretAmmoQueue") }
-    #[allow(non_snake_case)]
-    fn AutoTurret__updateTurretTick(&mut self) -> Self::R { self.static_get("AutoTurret.updateTurretTick") }
-    #[allow(non_snake_case)]
     fn AutoTurret__visibilityOffsets(&mut self) -> Self::R { self.static_get("AutoTurret.visibilityOffsets") }
     #[allow(non_snake_case)]
     fn set_AutoTurret__AttachedWeapon(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "AutoTurret", "AttachedWeapon", v) }
@@ -659,8 +655,6 @@ macro_rules! T_BaseNetworkable_generated { () => {
     fn BaseNetworkable__canTriggerParent(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseNetworkable", "canTriggerParent") }
     #[allow(non_snake_case)]
     fn BaseNetworkable__children(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseNetworkable", "children") }
-    #[allow(non_snake_case)]
-    fn BaseNetworkable__get_IsDestroyed(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "BaseNetworkable.get_IsDestroyed", Some(this), |cx| cx.part_get_of(this, "BaseNetworkable", "<IsDestroyed>k__BackingField")) }
     #[allow(non_snake_case)]
     fn BaseNetworkable__get_ShortPrefabName(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "BaseNetworkable.get_ShortPrefabName", Some(this), |cx| crate::emit::emitted::emit_BaseNetworkable__get_ShortPrefabName(cx, this)) }
     #[allow(non_snake_case)]

@@ -19,10 +19,16 @@ use rsf_server::vector::ServerPort;
 use rsf_vectors::check::{Outcome, load_dir, run_all};
 
 /// Emit-only vectors that are a harness gap on the hand side, not a hand-port bug: fn, why.
-const ARTEFACTS: &[(&str, &str)] = &[(
-    "ArrowWeapon.ForceSendMagazine",
-    "the hand invoker takes no SaveInfo, so it reports no msg; vanilla's override is `return true` and leaves the msg as it came",
-)];
+const ARTEFACTS: &[(&str, &str)] = &[
+    (
+        "ArrowWeapon.ForceSendMagazine",
+        "the hand invoker takes no SaveInfo, so it reports no msg; vanilla's override is `return true` and leaves the msg as it came",
+    ),
+    (
+        "DecayEntity.StopBeingDemolishable",
+        "the tag's hand port is the per-frame timer system (building/block.rs placed_timers): its invoker runs the due timers, not this entity's call",
+    ),
+];
 
 #[derive(Default)]
 struct Row {

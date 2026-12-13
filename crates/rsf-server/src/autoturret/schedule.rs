@@ -47,6 +47,19 @@ fn push(q: &mut VecDeque<Entity>, e: Entity) {
     }
 }
 
+/// `updateTurretTick` / `updateAutoTurretAmmoQueue`.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum WorkQueue {
+    Tick,
+    Ammo,
+}
+
+/// `ObjectWorkQueue<AutoTurret>.Add` past `ShouldAdd`: queued once.
+pub fn enqueue(world: &mut World, q: WorkQueue, e: Entity) {
+    let mut qs = world.get_resource_or_init::<Queues>();
+    push(if q == WorkQueue::Tick { &mut qs.tick } else { &mut qs.ammo }, e);
+}
+
 /// The scan list (`updateAutoTurretScanQueue`), in insertion order.
 pub(super) fn scan_list(world: &World) -> Vec<Entity> {
     world.get_resource::<Queues>().map_or_else(Vec::new, |q| q.scan.clone())
@@ -143,10 +156,9 @@ fn server_think(world: &mut World, e: Entity) {
         }
         due
     });
-    let mut q = world.get_resource_or_init::<Queues>();
-    push(&mut q.tick, e);
+    enqueue(world, WorkQueue::Tick, e);
     if ammo == Some(true) {
-        push(&mut q.ammo, e);
+        enqueue(world, WorkQueue::Ammo, e);
     }
 }
 

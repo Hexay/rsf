@@ -25,12 +25,12 @@ console = false
 "window.sav" = "fdeb8777faf6d2d21e540ea078ba67c2a59cd2ef86f832ad7fc1329d06a5115a"
 
 [expect]
-max_differ = 56
+max_differ = 55
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 97
-max_payload_diffs = 122
+max_payload_diffs = 111
 absent = [
     "ConsoleCommand extra destroy reinforcedwoodshield.entity @ -: AntiHack ReloadHack: Fractional reload not allowed (thompson.entity)",
     "ConsoleCommand missing destroy @ -: RPC_WantsMount: not mounted in the recording [user #]",
@@ -55,6 +55,7 @@ absent = [
     "rpc serverfractionalreloadinsert extra destroy reinforcedwoodshield.entity @ thompson.entity: AntiHack ReloadHack: Fractional reload not allowed (thompson.entity)",
     "rpc serverfractionalreloadinsert missing destroy @ lr300.entity: AntiHack ReloadHack: Fractional reload not allowed (lr#.entity)",
     "rpc serverfractionalreloadinsert missing destroy cake.entity @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: player hurt: # type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.shockbyte.deployed @ -: -",
@@ -63,7 +64,6 @@ causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack ReloadHack: Request skipped (lr#.entity)",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
-    "ConsoleCommand extra rpc updateditemcontainer @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra spawn drumkit.deployed @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra spawn ptboat_turret_front @ -: player hurt: # type # health #.# [player #]",
