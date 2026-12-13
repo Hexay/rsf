@@ -18,7 +18,7 @@ mod vector;
 
 pub use convars::Convars;
 pub use movement::fixed_update;
-pub use save::save;
+pub use save::{load, save};
 pub use timers::{Timer, run_method, run_timer};
 
 use bevy_ecs::prelude::*;
