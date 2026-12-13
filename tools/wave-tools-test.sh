@@ -765,7 +765,7 @@ check "fixgate --cargo: the build stage builds replay and botfarm" 0 grep -qx 'b
 FIXGATE_NO_BINS=1 fg '-p porttags ' 1
 check "fixgate --cargo: FIXGATE_NO_BINS=1 builds porttags alone" 0 grep -qx 'build -q -j 4 --profile sim -p porttags' "$p.fg"
 fg '-p rsf-farm -p rsf-server ' 1
-check "fixgate --cargo: clippy level 1 (prepush) still runs clippy" 0grep -q '^clippy .*-p rsf-server --all-targets' "$p.fg"
+check "fixgate --cargo: clippy level 1 (prepush) still runs clippy" 0 grep -q '^clippy .*-p rsf-server --all-targets' "$p.fg"
 check "fixgate --cargo: clippy level 1 (prepush) runs clippy first, plain once" 0 bash -c "head -n 1 '$p.fg' | grep -q '^clippy .*-D warnings' && test \$(grep -v features '$p.fg' | grep -c -- '-D warnings') = 1"
 check "fixgate --cargo: clippy level 1 force-warns floatcast's lint in that one run (no second clippy pass)" 0 \
   bash -c "head -n 1 '$p.fg' | grep -q -- '-D warnings --force-warn clippy::cast_possible_truncation' && test \$(grep -c cast_possible_truncation '$p.fg') = 1"
