@@ -72,6 +72,10 @@ else
   say "build"
   tools/locked.sh build nice -n 5 cargo build -q -j 4 --profile sim -p replay >"$log/build.txt" 2>&1 ||
     end FAIL "build ($log/build.txt)"
+  # prepush.sh skips replay's build by this list, so it must stay complete
+  bdir=$(cargo metadata -q --format-version 1 --no-deps | jq -r '.build_directory // .target_directory')
+  python3 -I tools/replay_inputs.py outside "$bdir/sim" >"$log/replay-inputs.txt" 2>&1 ||
+    end FAIL "replay inputs: $(tail -n 1 "$log/replay-inputs.txt" | cut -c1-300)"
   tools/det-build.sh "$PWD" "$bin" >>"$log/build.txt" 2>&1 || say "det child build failed: det entries will error"
   mark pending; rm -f "out/regress/.merge-building.$$"
   tb=$(date +%s)

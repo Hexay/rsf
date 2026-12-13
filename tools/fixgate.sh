@@ -42,7 +42,11 @@ if [ "${1:-}" = --cargo ]; then
     run floatcast python3 -I tools/floatcast.py . "$log/clippy.txt" --list
   }
   [ "$clippy" = 1 ] && lint
-  run build rcargo build -q -j 4 --profile sim -p replay -p botfarm -p porttags
+  # FIXGATE_NO_BINS: prepush.sh, when no input of replay and botfarm changed
+  bins="-p replay -p botfarm"
+  [ -z "${FIXGATE_NO_BINS:-}" ] || bins=
+  # shellcheck disable=SC2086
+  run build rcargo build -q -j 4 --profile sim $bins -p porttags
   # tools/wave-cargo.sh queues the wave's gate from here
   [ -n "${FIXGATE_BUILT:-}" ] && : >"$FIXGATE_BUILT"
   run porttags "${CARGO_TARGET_DIR:-target}/sim/porttags" lint
