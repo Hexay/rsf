@@ -40,6 +40,9 @@ Background: research/autoprobe-handover.md, docs/net/PASSIVE-CAPTURE.md. Slot `/
   hand-probed fns at cap 1 max 6; the hand ones to compare with vectors the old tap recorded).
 - Audit (`out/capture/leak_audit.py <probe.jsonl>… --vectors DIR`): auto-emit-ready and auto-emit-near 0 of 173 vectors
   damaged. Raw captures of most other sets are gone.
+- TimeSince/TimeUntil fields are recorded as their raw float (clock: Time.time, `pre.clk[0]`), under the runtime type:
+  LivestockAnimal's are on `Cow` and `Sheep` nodes. `@Type` skips arrays, so the follow-up run must name
+  `shieldSlotClaimed` and `acquaintances.*.{userId,seconds,sinceCredited}` in the probes of the fns that read them.
 - Later, not this run: out/binds/record-members-effects.tsv (binds line a4bdf6ad64cda18a7): 2,058 callee members whose
   calls must be recorded with args, return, out/ref values and order, plus a per-capture list of probed members. Open:
   out/ref values after the call, generic types, methods without IL, realtimeSinceStartup per call.
