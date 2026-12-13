@@ -68,7 +68,7 @@ namespace Rsf.Tap
             for (var i = 0; i < nodes.Count; i++)
             {
                 if (i > 0) sb.Append(',');
-                Node(sb, v, nodes[i], inv, ids, entry);
+                Node(sb, v, nodes[i], inv, ids, entry, root: i == 0);
             }
             sb.Append("],\"s\":{");
             var first = true;
@@ -207,7 +207,7 @@ namespace Rsf.Tap
             else ProbeValue.NetId(sb, n);
         }
 
-        private static void Node(StringBuilder sb, VectorSpec v, object o, Dictionary<Behaviour, List<string>> inv, Dictionary<object, ulong> ids, bool entry)
+        private static void Node(StringBuilder sb, VectorSpec v, object o, Dictionary<Behaviour, List<string>> inv, Dictionary<object, ulong> ids, bool entry, bool root)
         {
             sb.Append("{\"id\":");
             Id(sb, o as BaseNetworkable, ids, entry);
@@ -233,6 +233,8 @@ namespace Rsf.Tap
                     foreach (var (name, value) in ProbeValue.Fields(o, baseName)) ProbeValue.Field(sb, ref first, name, value);
                     continue;
                 }
+                // every path runs on every node: another type's is left out, but on the first node it is a mistake to show
+                if (!root && !ProbeValue.Applies(o.GetType(), members[0])) continue;
                 ProbeValue.Field(sb, ref first, key, ProbeValue.Walk(o, members, 0));
             }
             sb.Append('}');

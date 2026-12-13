@@ -16,7 +16,8 @@ namespace Rsf.Tap
 
         public static bool IsPhrase(Type t) => t.Name == "Phrase" || t.BaseType?.Name == "Phrase";
 
-        private static bool Encodable(Type t) => ProbeValue.IsSimple(t) || IsPhrase(t) || t == typeof(GameObjectRef);
+        private static bool Encodable(Type t) => ProbeValue.IsSimple(t) || IsPhrase(t) || t == typeof(GameObjectRef)
+            || ProbeValue.OneField(t) != null || typeof(IEntityRef).IsAssignableFrom(t);
 
         /// Whether `t` is a plain struct (more than one field; a one-field struct is its field).
         public static bool Is(Type t)

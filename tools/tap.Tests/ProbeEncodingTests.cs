@@ -23,6 +23,8 @@ public struct Plain
 {
     public int A;
     public string B;
+    public NetworkableId Id;
+    public EntityRef Ref;
 }
 
 public struct Wrapped
@@ -85,7 +87,7 @@ public class ProbeEncodingTests : ArmedTap
         ["Typed"] = "78", ["NoTyped"] = "0",
         ["Refs"] = "[5,0]", ["NoRefs"] = "null",
         ["Encrypted"] = "76561198000000000", ["NoEncrypted"] = "0",
-        ["Plain"] = "{\"A\":4,\"B\":null}", ["NoPlain"] = "null",
+        ["Plain"] = "{\"A\":4,\"B\":null,\"Id\":0,\"Ref\":0}", ["NoPlain"] = "null",
         ["Wrapped"] = One, ["Bounds"] = $"{{\"center\":{Zero},\"extents\":{One}}}",
         ["Item"] = "12", ["NoItem"] = "null", ["NoContainer"] = "null", ["Items"] = "[14,null]",
         ["Container"] = "{\"uid\":13,\"capacity\":6,\"flags\":0,\"items\":[{\"uid\":21,\"info\":null,\"amount\":3,\"position\":2,\"_condition\":\"0x00000000\","

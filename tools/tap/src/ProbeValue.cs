@@ -137,7 +137,7 @@ namespace Rsf.Tap
             && t.GetGenericArguments().Length == 1 && IsSimple(t.GetGenericArguments()[0]);
 
         /// A struct holding exactly one instance field (TimeSince, NetworkableId, …), else null.
-        private static FieldInfo OneField(Type t)
+        public static FieldInfo OneField(Type t)
         {
             if (!t.IsValueType || t.IsPrimitive || t.IsEnum) return null;
             var fs = t.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
@@ -150,6 +150,9 @@ namespace Rsf.Tap
             var one = OneField(v.GetType());
             return one != null ? one.GetValue(v) : v;
         }
+
+        /// Whether a path starting with `name` can apply to a node of this type.
+        public static bool Applies(Type type, string name) => name == "*" || int.TryParse(name, out _) || Getter(type, name) != null;
 
         private static Func<object, object> Getter(Type type, string name)
         {
@@ -254,10 +257,18 @@ namespace Rsf.Tap
                     sb.Append('}');
                     return;
                 case System.Collections.IEnumerable items:
+                    System.Collections.IEnumerator each;
+                    try { each = items.GetEnumerator(); }
+                    catch (NotImplementedException) // NativeList
+                    {
+                        new Unrecorded(o.GetType(), "no enumerator").Append(sb);
+                        return;
+                    }
                     sb.Append('[');
                     var count = 0;
-                    foreach (var item in items)
+                    while (each.MoveNext())
                     {
+                        var item = each.Current;
                         if (count >= MaxItems) break;
                         if (count++ > 0) sb.Append(',');
                         Append(sb, item);

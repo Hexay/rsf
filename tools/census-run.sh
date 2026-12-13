@@ -4,7 +4,7 @@
 # (events, all deployables) for MINUTES, then census.json -> out/census/<build>.raw.json.
 # Prints the server's CPU seconds and peak RSS per window: CENSUS=0 runs the same windows without the counter.
 # PROBES=<toml>: vector probes armed in the first window, windows not replayed (docs/net/PASSIVE-CAPTURE.md § Queue probes).
-# MAX_MB: stop before a window once out/botfarm/$CENSUS_RUN holds more.
+# MAX_MB: stop before a window once the server's probe.jsonl holds more (the run dir also gets a copy of each window).
 # usage (env, all optional): SERVER_DIR=<install clone> PORT=29240 MINUTES=60 BOTS=2 CENSUS=1 PROBES=
 #   BIN=target/sim (botfarm, replay, rsf-client) CENSUS_RUN=census
 # Run from the checkout root, in the background, under `tools/locked.sh vanilla`.
@@ -34,6 +34,10 @@ rss() {
   p=$(server)
   [ -n "$p" ] && awk '/^Vm(HWM|RSS)/ {printf "%s %d MB ", $1, $2 / 1024}' "$p/status"
 }
+records_mb() {
+  local f=$SERVER_DIR/HarmonyMods/rsf-tap/probe.jsonl
+  [ -f "$f" ] && echo $(($(stat -c %s "$f") / 1048576)) || echo 0
+}
 run_dir=out/botfarm/$BOTFARM_REPRO_RUN
 scripts=$run_dir/scripts
 mkdir -p "$scripts" out/census
@@ -50,8 +54,8 @@ while [ "$(date +%s)" -lt "$end" ]; do
   s=${list[$((i % ${#list[@]}))]}
   # Events every fourth window after the first pass, so the long ones recur.
   [ $i -ge ${#list[@]} ] && [ $((i % 4)) = 0 ] && s=data/census/events.txt
-  if [ -n "${MAX_MB:-}" ] && [ "$(du -sm "$run_dir" | cut -f1)" -gt "$MAX_MB" ]; then
-    echo "census: $run_dir over MAX_MB=$MAX_MB, stopping before run $i"
+  if [ -n "${MAX_MB:-}" ] && [ "$(records_mb)" -gt "$MAX_MB" ]; then
+    echo "census: probe.jsonl over MAX_MB=$MAX_MB, stopping before run $i"
     break
   fi
   echo "census: run $i $s"
