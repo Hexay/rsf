@@ -8,6 +8,7 @@ pub mod convex;
 pub mod core_probe;
 pub mod dropped;
 pub mod ids;
+pub mod joints;
 pub mod local_pose;
 mod moves;
 pub mod oracle;

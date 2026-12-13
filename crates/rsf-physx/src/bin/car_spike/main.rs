@@ -6,6 +6,7 @@
 //! Run from the checkout root (statics::MAP / LIBRARY / STRINGPOOL).
 
 mod parse;
+mod rig;
 
 use parse::{Step, WheelSetup, layers, parse, shapes, unity_inputs};
 use rsf_physx::dropped;
@@ -19,6 +20,7 @@ use rsf_unity::unity::wheel::{WheelSettings, suspension_frame};
 /// The car root at `s`'s Transform (scale one) and the chassis' Shared/WheelColliders levels (identity; truth
 /// carbodies.json) above the wheel.
 /// What of Unity's step state goes onto a body and its vehicle before the update.
+#[derive(Clone, Copy)]
 struct Seed {
     b2w: bool,
     b2a: bool,
@@ -174,6 +176,17 @@ fn main() {
     let mut world = World::new(&cfg).expect("world");
     for a in &st {
         world.add_static(a.pose, &[a.shape()]).expect("static");
+    }
+    let (stab, pos_iters, vel_iters) = (
+        opt("--stab").map_or(0.01, |s| s.parse().unwrap()),
+        opt("--pos-iters").map_or(3, |s| s.parse().unwrap()),
+        opt("--vel-iters").map_or(1, |s| s.parse().unwrap()),
+    );
+    if let Some(i) = args.iter().position(|a| a == "--door") {
+        let seed = Seed { b2w: flag("--b2w"), b2a: flag("--b2a"), seed_dyn: flag("--seed-dyn"), full: true, wheels: usize::MAX };
+        let flags = opt("--flags").map(|s| s.parse().unwrap());
+        rig::run_pair(&mut world, path, (car, actor), (&args[i + 1], &args[i + 2]), &seed, flags, limit, with_shapes, |s| rig::body(s, stab, pos_iters, vel_iters));
+        return;
     }
     let s0 = &steps[0];
     let body = Body {
