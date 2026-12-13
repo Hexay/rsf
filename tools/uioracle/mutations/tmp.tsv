@@ -31,7 +31,7 @@ rsf-tmp	crates/rsf-tmp/src/tags_layout.rs	self.x_advance -= self.c_spacing;	self
 rsf-tmp	crates/rsf-tmp/src/tags_layout.rs	self.x_advance += self.tag_line_indent;	self.x_advance = self.tag_line_indent;
 rsf-tmp	crates/rsf-tmp/src/tags_misc.rs	(self.margin_width - (if self.width != -1.0 { self.width } else { 0.0 })) * value	self.margin_width * value
 rsf-tmp	crates/rsf-tmp/src/tags_misc.rs	hex_to_int(self.html_tag[7]) * 16 + hex_to_int(self.html_tag[8])	hex_to_int(self.html_tag[8]) * 16 + hex_to_int(self.html_tag[7])
-rsf-tmp	crates/rsf-tmp/src/tags_misc.rs	self.fx_scale = v3(value, 1.0, 1.0);	self.fx_scale = v3(value, value, 1.0);
+# equivalent: the DLL and the port read only m_FXScale.x (quad left / width, advance); `self.fx_scale = v3(value, 1.0, 1.0);` -> `v3(value, value, 1.0)` changes nothing observable
 rsf-tmp	crates/rsf-tmp/src/tags_misc.rs	self.character_count - link.link_text_first_character_index;	self.character_count - link.link_text_first_character_index + 1;
 # sizes / fonts
 rsf-tmp	crates/rsf-tmp/src/sizes.rs	*mesh = new_mesh_info(reference_count + 1);	*mesh = new_mesh_info(reference_count);

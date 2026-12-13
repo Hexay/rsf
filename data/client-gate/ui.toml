@@ -2,7 +2,9 @@
 [floor]
 "flexbox.scenarios" = 600
 "passed" = 1
+"tmp text.scenarios" = 241
 
 [ceiling]
 "failed" = 0
 "flexbox.differ" = 0
+"tmp text.differ" = 0
