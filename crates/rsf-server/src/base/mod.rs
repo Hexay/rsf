@@ -144,7 +144,7 @@ pub fn install(world: &mut World) {
 /// locks' owner info, bags, ovens.
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     slots::save(world, e, msg);
-    door_model::save(world, e, msg);
+    door_model::save(world, e, info, msg);
     mailbox::save(world, e, msg);
     if world.get::<slots::Child>(e).is_some()
         && let Some(b) = msg.base_entity.as_mut()

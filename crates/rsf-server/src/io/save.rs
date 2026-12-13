@@ -19,6 +19,7 @@ fn connect(p: &mut ProtoSlot, s: &rsf_io::graph::Slot) {
 /// port: IOEntity.Save
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
+    crate::entity::save_chain::base(world, e, info, msg, "IOEntity");
     let Some(id) = world.get::<Networkable>(e).map(|n| n.id.0) else { return };
     let Some(n) = world.get_resource::<IoState>().and_then(|s| s.io.nodes.get(&id)) else { return };
     let Some(proto) = world.get::<IoProto>(e) else { return };
@@ -42,3 +43,5 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     super::save_class::sphere_radius(&n.kind, msg);
     msg.io_entity = Some(Box::new(io));
 }
+
+crate::probe::inventory::submit! { crate::entity::save_chain::SaveLink { class: "IOEntity", run: save } }
