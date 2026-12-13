@@ -20,8 +20,8 @@ pub struct Drawn {
     pub routes: [Route; 2],
     /// The pass's float outputs, one per target the reference captured.
     pub raw: Vec<Target>,
-    /// RT0..RT3 decoded from the packed G-buffer.
-    pub packed: [Target; 4],
+    /// RT0..RT3 decoded from the packed G-buffer; None when run without a packer.
+    pub packed: Option<[Target; 4]>,
 }
 
 /// The reference side's sampler: point, repeat (only the top mip is uploaded).
@@ -168,9 +168,9 @@ fn decode(t: &Target) -> [Target; 4] {
 }
 
 /// `images`: every texture slot's image by property name; `raw_targets`: how many float targets
-/// the reference captured.
+/// the reference captured. Without a packer (a forward pass) only those are drawn.
 pub fn run(
-    (g, packer): (&Gpu, &Packer),
+    (g, packer): (&Gpu, Option<&Packer>),
     pass: &Pass,
     globals: Globals<'_>,
     images: &[(String, Image)],
@@ -230,12 +230,16 @@ pub fn run(
     let enc = draw(g, &raw_pipeline, &inputs, &mesh, &attachments)?;
     g.gpu.queue.submit([enc.finish()]);
 
-    let vanilla = PassPipeline::with_raster(device, pass.clone(), &pack::TARGETS, &scene.raster(), &g.caps, false, "xlate-sweep gbuffer")?;
-    let intermediate = Intermediate::new(device, size);
-    let packed_texture = target(g, pack::PACKED, size);
-    let mut enc = draw(g, &vanilla, &inputs, &mesh, &intermediate.attachments())?;
-    packer.pack(device, &mut enc, &intermediate, &packed_texture.create_view(&Default::default()));
-    g.gpu.queue.submit([enc.finish()]);
+    let mut packed_texture = None;
+    if let Some(packer) = packer {
+        let vanilla = PassPipeline::with_raster(device, pass.clone(), &pack::TARGETS, &scene.raster(), &g.caps, false, "xlate-sweep gbuffer")?;
+        let intermediate = Intermediate::new(device, size);
+        let texture = target(g, pack::PACKED, size);
+        let mut enc = draw(g, &vanilla, &inputs, &mesh, &intermediate.attachments())?;
+        packer.pack(device, &mut enc, &intermediate, &texture.create_view(&Default::default()));
+        g.gpu.queue.submit([enc.finish()]);
+        packed_texture = Some(texture);
+    }
 
     if let Some(e) = pollster::block_on(scope.pop()) {
         let text = e.to_string();
@@ -243,9 +247,13 @@ pub fn run(
         return Err(lines.into_iter().skip(1).take(4).collect::<Vec<_>>().join(" / ").into());
     }
     let raw = raw_textures.iter().map(|t| readback(&g.gpu, t, size.0, size.1)).collect::<Res<Vec<_>>>()?;
+    let packed = match &packed_texture {
+        Some(t) => Some(decode(&readback(&g.gpu, t, size.0, size.1)?)),
+        None => None,
+    };
     Ok(Drawn {
         routes: raw_pipeline.routes,
         raw,
-        packed: decode(&readback(&g.gpu, &packed_texture, size.0, size.1)?),
+        packed,
     })
 }

@@ -1,7 +1,7 @@
 #!/bin/bash
 # task client:gate: every offline client check, judged against data/client-gate/*.toml
 # (docs/client/CLIENT-AGENT-BRIEF.md § Gate).
-#   tools/client-gate.sh [--update] [--only build,clippy,test,assets,ui,msg,sweep,xlate,xmesh,statediff] [--no-render]
+#   tools/client-gate.sh [--update] [--only build,clippy,test,assets,ui,msg,sweep,xlate,xmesh,xfwd,statediff] [--no-render]
 # Builds into CARGO_TARGET_DIR (default target/); logs and reports under out/client/gate/.
 set -u
 cd "$(dirname "$0")/.." || exit 2
@@ -134,6 +134,20 @@ check_xmesh() {
   fi
 }
 
+# Fallback shaders' first forward pass, translated, on the oracle's quad (MATERIALS-XLATE.md § Forward).
+check_xfwd() {
+  local so=$T/iter/shader-oracle.exe
+  [ -x "$so" ] || { skip xfwd "no $so (Windows + D3D11 only)"; return; }
+  rm -rf "$OUT/xfwd"
+  say "xlate-forward"
+  "$so" xlate-forward --sample 4 --out "$OUT/xfwd" > "$OUT/xfwd.log" 2>&1
+  if ls "$OUT"/xfwd/*/summary.md > /dev/null 2>&1; then
+    py -3 tools/client-gate/sweep.py "$OUT/xfwd" --check xfwd --total >> "$M"
+  else
+    skip xfwd "no xlate-forward ran (client install not found?): $(tail -n 1 "$OUT/xfwd.log")"
+  fi
+}
+
 # Ours rendered fresh at each surviving vanilla run's matched pose, then statediff per layer and scene.
 check_statediff() {
   local game=$T/iter/rsf-game.exe fid=$T/iter/fidelity.exe run label dir scenes layer f scene
@@ -169,7 +183,7 @@ check_statediff() {
   py -3 tools/client-gate/statediff.py "$OUT/statediff" >> "$M"
 }
 
-if want build || want clippy || want test || want sweep || want xlate || want xmesh || want statediff; then
+if want build || want clippy || want test || want sweep || want xlate || want xmesh || want xfwd || want statediff; then
   say "cargo fid ($T)"
   if ! cargo fid $FEATURES > "$OUT/build.log" 2>&1; then
     grep -E '^error' -A 6 "$OUT/build.log" | head -n 30
@@ -185,6 +199,7 @@ want msg && check_msg
 want sweep && check_sweep
 want xlate && check_xlate
 want xmesh && check_xmesh
+want xfwd && check_xfwd
 want statediff && check_statediff
 py -3 tools/client-gate/ratchet.py "$M" data/client-gate $UPDATE | tee "$OUT/summary.txt"
 exit "${PIPESTATUS[0]}"

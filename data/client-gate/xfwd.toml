@@ -1,0 +1,8 @@
+# task client:gate ratchet: [floor] may not drop, [ceiling] may not rise. Written by --update only.
+[floor]
+"matching" = 294
+"ran" = 294
+"shaders_matching" = 134
+
+[ceiling]
+"not_run" = 43

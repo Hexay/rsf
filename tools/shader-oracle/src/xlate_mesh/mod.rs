@@ -161,7 +161,7 @@ fn compare(ctx: &Ctx<'_>, l: &Loaded<'_>, pose: &Pose) -> Res<Result<String, usi
         indices: &draw.indices,
         winding: Some(draw.winding),
     };
-    let got = translated::run((&ctx.gpu, &ctx.packer), &l.xpass, &value, &l.images, &feed, size, want.len())?;
+    let got = translated::run((&ctx.gpu, Some(&ctx.packer)), &l.xpass, &value, &l.images, &feed, size, want.len())?;
     let want: Vec<&Target> = want.iter().collect();
     let cells: Vec<String> = xlate_gbuffer::terms(&want, &got, &name)
         .iter()

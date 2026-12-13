@@ -8,6 +8,8 @@
 //! shader-oracle sweep --family <shader name> [--sample N] [--size N] [--warp] [--out DIR]
 //! shader-oracle xlate-sweep [--shader <name>] [--all] [--sample N] [--variant KW,-KW] [--out DIR]
 //! shader-oracle xlate-mesh [--shader <name>] [--sample N] [--size N] [--out DIR]
+//! shader-oracle xlate-forward [--shader <name>] [--sample N] [--out DIR]
+//! shader-oracle pass-census [--out FILE]
 //! shader-oracle devices --material <name>          (reference on hardware vs WARP)
 //! run/sweep: [--override proposal.wgsl] tests proposed WGSL against the reference;
 //! [--raw-color _A,_B] uploads those Color properties unlinearised on the reference side.
@@ -33,6 +35,7 @@ mod gputap;
 mod layouts;
 mod material;
 mod ours;
+mod pass_census;
 mod reference;
 mod refscene;
 mod report;
@@ -42,6 +45,7 @@ mod selftest;
 mod sweep;
 mod textures;
 mod values;
+mod xlate_forward;
 mod xlate_gbuffer;
 mod xlate_mesh;
 mod xlate_post;
@@ -224,6 +228,17 @@ fn run() -> assets::Res<bool> {
             };
             xlate_gbuffer::cli(&res, &sweep, warp)
         }
+        "xlate-forward" => {
+            let dir = out("out/oracle/xlate-forward".into());
+            let forward = xlate_forward::Args {
+                sample: flag(&args, "--sample").and_then(|s| s.parse().ok()).unwrap_or(4),
+                shader: flag(&args, "--shader"),
+                size: (size, size),
+                out: &dir,
+            };
+            xlate_forward::cli(&res, &forward, warp)
+        }
+        "pass-census" =>pass_census::cli(&res, &out("out/oracle/pass-census.md".into())),
         "xlate-mesh" => {
             let dir = out("out/oracle/xlate-mesh".into());
             let mesh = xlate_mesh::Args {

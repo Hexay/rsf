@@ -142,7 +142,7 @@ fn run_material(ctx: &Ctx<'_>, m: &FoundMaterial<'_>) -> Res<Outcome> {
         let (source, value) = values::value(&m.material, &sh.meta, name, &size_of, &fixed);
         (source != Source::Zero).then_some(value)
     };
-    let got = translated::run((&ctx.gpu, &ctx.packer), &xpass, &globals, &images, &MeshIn::quad(&verts, &idx), size, want.len())?;
+    let got = translated::run((&ctx.gpu, Some(&ctx.packer)), &xpass, &globals, &images, &MeshIn::quad(&verts, &idx), size, want.len())?;
     Ok(Outcome {
         layout: if gbuffer::is_foliage(want[2]) { "foliage" } else { "standard" },
         material: m.material.name.to_string(),
@@ -157,8 +157,8 @@ fn run_material(ctx: &Ctx<'_>, m: &FoundMaterial<'_>) -> Res<Outcome> {
 pub fn terms(want: &[&Target], got: &Drawn, name: &str) -> Vec<(&'static str, TargetDiff)> {
     let quantised: Vec<Target> = want.iter().enumerate().map(|(i, t)| quantise(t, i)).collect();
     let mut terms = Vec::new();
-    let stored: Vec<Target> = got.packed.iter().enumerate().map(|(i, t)| if i < 2 { srgb_bytes(t) } else { t.clone() }).collect();
-    for (term, reg) in run::TERMS {
+    let stored: Vec<Target> = got.packed.iter().flatten().enumerate().map(|(i, t)| if i < 2 { srgb_bytes(t) } else { t.clone() }).collect();
+    for (term, reg) in run::TERMS.into_iter().filter(|_| stored.len() == 4) {
         let (a, b) = (&quantised[reg], &stored[reg]);
         let pair = if term.starts_with("normal") {
             (gbuffer::reference_normals(a), gbuffer::reference_normals(b))

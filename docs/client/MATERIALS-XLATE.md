@@ -153,13 +153,51 @@ normals (ours get Bevy's smooth normals); skinned renderers.
 The state dump prints per scene `fallback draws N, translated draws M`, ratcheted by the gate's
 `statediff` check (`<run>.<scene>.fallback_draws` ceiling, `.translated_draws` floor).
 
+## Skinned
+
+Not built; skinned draws keep our fallback. Decided route: skin before the draw, as vanilla does
+(a SkinnedMeshRenderer's DEFERRED vertex stage has no skinning in it; it reads finished streams).
+A pre-pass writes position, normal and tangent per skinned translated draw into its own vertex
+buffer, in Unity world space with Unity's tangent sign, and the draw uses an identity
+`unity_ObjectToWorld`. That buffer is ours alone, so it also sidesteps § Object space. Bevy's
+skinning stays for our own passes (shadow caster, fallback); the joint matrices are the same.
+Inputs it needs kept: the bind-pose streams and joints of meshes on translated shaders (Bevy's
+mesh slabs are not bindable as compute input).
+
+What it unblocks, from `XLATE-PASS-CENSUS.md`: Core/Skin, Core/Hair and Core/Fur are used almost
+only skinned. Pale animal fur is this gap and no other: Core/Fur draws its shells in the DEFERRED
+pass, which matches on the static fur meshes in `xlate-mesh`; the animals' renderers are skinned.
+Core/Fur and Core/Hair also have a pass tagged ALWAYS (opaque, no depth write, no cull) whose role
+is unverified.
+
+## Forward
+
+Not built. `docs/client/XLATE-PASS-CENSUS.md` (`shader-oracle pass-census --out <file>`) lists,
+per shader the install's materials use, the route, queue, material and renderer-slot counts and
+each pass's LightMode with blend, depth write and cull. Shaders on the fallback have no DEFERRED
+pass; by their first pass they are mostly unlit (ALWAYS: additive and alpha-blended effects,
+decals, UI) or legacy vertex-lit (Vertex: flares, particles), with a small FORWARDBASE group
+(Unity's Standard, glass, refraction) and the water and grab-pass shaders.
+
+`shader-oracle xlate-forward [--sample N] [--shader NAME]` translates the first forward pass of
+each of those shaders and compares it with the original DXBC on the oracle's quad: what the
+blender receives (colour weighted by the pass's source factor, alpha where the destination factor
+reads it) and the raw output. Lighting constants are zero on both sides, so it proves the
+translation and the material constants, not lit results. Gate check `xfwd`
+(`data/client-gate/xfwd.toml`: totals). Every pass that runs matches; the ones that do not run
+are shadow-sampling FORWARDBASE variants naga cannot read (comparison and plain sampling of one
+texture; SPIR-V passthrough is the route for them), 1D textures the oracle does not build, and
+passes with hull or geometry stages.
+
+Plan: one more node after the lighting pass, into the HDR target before post; pipeline state
+from the pass (`RenderState`: blend, depth write and test, cull, colour mask; material-driven
+values resolved per material); draws ordered by queue, then back to front; the unlit group first
+(it needs no light constants). FORWARDBASE needs the main light, ambient probe, fog and shadow
+constants; the grab-pass and refraction shaders need a copy of the target.
+
 ## Queue
 
-- Skinned draws: a skinning pre-pass (skinned positions, normals and tangents into a vertex
-  buffer the translated VS reads). Core/Skin, Core/Hair and Core/Fur translate and match in the
-  sweep but are almost only used skinned, so animal fur stays on the fallback until then.
-- Forward and transparent passes (FORWARD_BASE and friends): most fallback materials are on
-  shaders without a DEFERRED pass. Needs light constants and blend state from the pass.
+- § Skinned, then § Forward, in that order.
 - Shadows from translated shaders (SHADOWCASTER pass); vertex-animated shaders (critters) cast
   from their rest pose through our caster until then.
 - Un-mirrored object-space streams for the shaders of § Object space and for LocalCoord: a
