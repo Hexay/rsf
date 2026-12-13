@@ -234,9 +234,15 @@ elif [ -n "$pk" ] && [ "${PREPUSH_FRESH:-}" != 1 ] && key=$(tree_key) && [ -s "o
   echo "gate cargo stage: this tree and package set already passed ($(cat "out/prepush-pass/$key")); PREPUSH_FRESH=1 reruns it"
 elif [ -n "$pk" ]; then
   key=$(tree_key) || key=
+  # replay is untouched: the gate that landed our merge base built and tested it (docs/net/replay/FASTGATE.md step 4)
+  nobins=
+  if [ $all = 0 ]; then
+    python3 -I tools/replay_inputs.py touched "$(git merge-base origin/master HEAD)" >"$log/replay-inputs.txt" 2>&1
+    [ $? = 3 ] && nobins=1 && echo "replay and botfarm not built: none of their inputs changed"
+  fi
   # The gate's own cargo stage over $pk in one hold; RBUILD_JOBS=6 (buildbox cap).
   # fixgate logs lock-wait (from PREPUSH_REQ) and each of its stages: clippy, build, porttags, pins, test-build, test
-  PREPUSH_REQ=$(date +%s) PKGS="$flags" RBUILD_JOBS=6 LOCK_REMOTE_OK=1 LOCK_PUSH=1 stage cargo tools/locked.sh build nice -n 10 \
+  PREPUSH_REQ=$(date +%s) PKGS="$flags" FIXGATE_NO_BINS="$nobins" RBUILD_JOBS=6 LOCK_REMOTE_OK=1 LOCK_PUSH=1 stage cargo tools/locked.sh build nice -n 10 \
     tools/fixgate.sh --cargo "$log" 1 || { echo "prepush FAIL after $(($(date +%s) - t)) s (logs in $log/)"; exit 1; }
   echo "gate cargo stage ok in $(($(date +%s) - t)) s"
   # an edit during the hold changes the key: no marker for a tree that wasn't the one built
