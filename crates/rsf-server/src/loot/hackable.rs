@@ -237,11 +237,24 @@ fn snap_loaded(world: &mut World) {
     });
     for (e, next) in pending {
         let next = pinned(world, e, next);
+        let missed = gap_runs(world, e);
         if let Some(mut h) = world.get_mut::<HackCrate>(e) {
             h.next = Some(next);
             h.snapped = true;
+            h.hack_seconds += missed;
         }
     }
+}
+
+/// The recorded runs between the load and the pins' clock start: vanilla's invoke kept running
+/// through the save gap (a live snapshot), ours' `Init` restarted it a period after the load.
+fn gap_runs(world: &World, e: Entity) -> f32 {
+    let (Some(clock), Some(loaded)) = (crate::populate::pinned::clock(world), world.get_resource::<crate::persist::clocks::LoadedAt>()) else { return 0.0 };
+    let uid = ctx::net_id(world, e);
+    let Some(ticks) = world.get_resource::<crate::gather::pins::SpawnPins>().and_then(|p| p.hack_ticks.get(&uid)) else { return 0.0 };
+    let start = f64::from(world.resource::<crate::sim::SimTime>().seconds()) - clock;
+    let load = f64::from(loaded.time) - start;
+    ticks.iter().filter(|&&t| t > load && t <= clock).count() as f32 // as-ok: a handful of runs
 }
 
 /// port: HackableLockedCrate.HackProgress

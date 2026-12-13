@@ -1,48 +1,39 @@
-# exactness handover (2026-12-12)
+# exactness handover (2026-12-13)
 
-Line: data/tracked/ items, wire impact first (out/coord/v2-line-brief.md, docs/net/replay/WIRE-JUDGE.md).
+Line: data/tracked/ items and payload≠, wire impact first (out/coord/v2-line-brief.md, docs/net/replay/WIRE-JUDGE.md).
+Work list: out/exactness/payload/seed-511a72df6.tsv (nightly: out/nightly/<stamp>/payload.tsv), by RPC.
 
-## exact-cranetime-1 (this push, on exact-traintime-1)
-- MagnetCrane.Save's `crane.time` came from vehicle/crane_params.rs `save` (it rebuilds the crane message after
-  `stamp_times`) as `Time.time`; now `persist::clocks::fixed_time`. autoprobe#2858285: 16.41474 → 16.375, vanilla
-  16.40625: only the uncaptured grid phase left (known.txt reason updated). The tap's `Time.fixedTime` in `clk` +
-  recapture is approved and with the oracle line; keep the TODO(exact) until then.
+## exact-payload-1 (this push)
+- updatehackprogress: a crate loaded mid-hack lost vanilla's runs in the save gap (the window save is a live snapshot:
+  vanilla's invoke keeps its phase; ours' `Init` restarts it a period after the load), so every send was one behind
+  (drops-backpack-s21: 282 vs 283). loot/hackable.rs `gap_runs` adds the recorded `hack_ticks` between the load and
+  the pins' clock start. drops-backpack-s21 payload≠ 292 → 142 (updatehackprogress 184 → 0), combat2-eats-s18
+  276 → 163.
+- client_receiveteaminfo `joinKey`: vanilla's pooled PlayerTeam carries ResetToPool's "" (Rust.Data PlayerTeam.cs:615)
+  and sends it; ours omitted it. Closes no action alone: `teamLifetime` differs first.
+- Tracked (data/tracked/): vines-descend-s11 = teamLifetime (realtime at the send, ~2 ms off in live replays);
+  inv5-beartrap-s31 = BatteringRam DriveWheelVelocity / DoorAngle, a missing physics port (owner exactness, next).
 
-## exact-traintime-1 (queued): save-time FixedTime (trains, cranes, vehicles)
-- Vanilla `GetNetworkTime(in cachedTime)` is BaseVehicle's `FixedTime` (BaseVehicle.cs:487); base is `Time`
-  (BaseNetworkable.cs:537). Used by BaseEntity.Save `baseEntity.time`, TrainCar/MagnetCrane/Bike/BatteringRam.
-- Wire fix: `baseEntity.time` of a BaseVehicle now saves FixedTime (was `Time.time`). entity/save.rs.
-- vecport3's floor was right outside FixedUpdate but wrong inside it: there `fixedTime` = `Time.time`, which can sit
-  on the grid's other half (autoprobe#21151474/#21159469: dt 1/16, time 66.90625). `persist::clocks::fixed_time` now
-  returns the running step (`FixedSteps.now`); the vector bench sets it for a vector recorded with
-  `deltaTime == fixedDeltaTime` (vector/scope.rs). TrainEngine.get_LightsAreOn: 2/2 pass.
-- Not fixable on the bench: vanilla's fixed grid phase. Both captures (r2 passive-gather, autoprobe) sit on
-  k/16 + 1/32; ours' clock is phase 0. Every Update-frame vehicle/train save vector is off by exactly 1/32
-  (passive-gather BaseVehicle.Save ×8, RidableHorse.SaveContainer ×2, autoprobe get_PositionTickRate ×2). Fix = the
-  tap records `Time.fixedTime` in `clk` (recapture); a guessed 1/32 would be a heuristic. TODO(exact) in
-  persist/clocks.rs. The 3 known.txt entries stay, reason updated.
-- Proof: emit vectors (passive-gather, auto-emit-ready, out/binds/iso2), vehicles-ramupdate 81 / vehicles2-ramleave 17
-  (at pins), det-vehicle-{drive,horse,wear,crash} and det-q-mount PASS (q-mount prefix 32/3201 unchanged), clippy,
-  vector-check (no fn lost).
-
-## Landed earlier
-- exact-decayload-1 (08a60b852): all 391 DecayEntity.ServerInit load draws pinned; the 30 "unmatched" were the kept
-  map entities (sirens/alarms) that SaveRestore.Load spawns before the records. No missing entity.
-- exact-horselive-1: clans-roles-s18 unquarantined, differ 50 → 47.
+## Landed or queued earlier
+- exact-horseground-1: RidableHorse.UpdateGroundNormal's ground samples for an unpinned horse (horse_ground.rs);
+  clans-roles-s18 payload≠ 103 → 91.
+- exact-cranetime-1: MagnetCrane `crane.time` is FixedTime (vehicle/crane_params.rs).
+- exact-traintime-1: GetNetworkTime inside a fixed step is the step; BaseVehicle `baseEntity.time` is FixedTime. Vanilla's
+  fixed grid phase (k/16+1/32 in r2 and autoprobe) is not captured: TODO(exact) in persist::clocks::fixed_time until the
+  oracle line's tap records `Time.fixedTime` in `clk` (recapture approved).
+- exact-decayload-1: all 391 DecayEntity.ServerInit load draws pinned (map entities first).
 
 ## Open
-- Wire: client_horseupdate's last byte (normalVariation) is 0 on ours, 2 on vanilla (clans #73). Ours takes it from
-  scenario horse pins (vehicle/engine/horse.rs `body`); without them it is 0. Port RidableHorse.UpdateGroundNormal's
-  sample rays (RidableHorse.cs ~2085–2135: `groundSampleOffsets`, GamePhysics.Trace 1.2 m, mask 1503731969, mean angle
-  to the averaged normal) through rsf-physics.
-- Other load draw sites, same shape: MetabolismAttribute.Reset 52, PuzzleReset.ResetTimer 50 (vanilla's come at
-  -2.6 s, before the map entities), IOEntity.Init 21, BasePlayer.RefreshColliderSize 8, BuoyancyPoint.Start 6,
-  NPCPlayer.ServerInit 4, load-time ticks (JunkPileWater 8, ServerFall 4).
-- Re-pin fix-repin-20261212b: redo with tools/det-repin.sh on out/coord/repin-next.txt under a new tag, gate queue quiet.
-- Ballista ClampPitch 1-ulp lift step (vecport2's AB-Evidence): not traced.
+- BatteringRam wheel and door physics (client_batteringramupdate, 1,858 actions): next.
+- Handed off: updateditemcontainer, client_recievelocalrelationships (translator line); per-entity payload pairing
+  (gate line). updateditemcontainer's top field is the container `temperature` (@13–15: the player's
+  `currentTemperature`, PlayerInventory.UpdateContainer), not Item serialization; @7/@9 are container uids < 2^16,
+  which `payload::rewrite` skips.
+- Other load draw sites: MetabolismAttribute.Reset 52, PuzzleReset.ResetTimer 50, IOEntity.Init 21,
+  BasePlayer.RefreshColliderSize 8, BuoyancyPoint.Start 6, NPCPlayer.ServerInit 4, ticks (JunkPileWater 8, ServerFall 4).
+- Re-pin: tools/det-repin.sh on out/coord/repin-next.txt under a new tag, gate queue quiet.
+- Ballista ClampPitch 1-ulp lift step: not traced.
 
 ## Scripts (out/exactness/, untracked; usage in each docstring)
-- sheep.py, align.py: livestock SubFill draws vs vanilla.
-- differ-bisect.sh / differ-bisect2.sh: bisect by differ count over archived / replay-at binaries.
-- horse73.py, upd.py, pbfields.py, pbdiff.py: per-viewer snapshots around an action, generic protobuf field diff.
-- savdecay.py: a .sav's records in file order (uid, prefab, parent, has decayEntity).
+- differ-bisect.sh / differ-bisect2.sh, horse73.py, upd.py, pbfields.py, pbdiff.py, savdecay.py, sheep.py, align.py.
+- Payload bytes: a local `eprintln!` in payload.rs `first_diff` printing both args' hex (not committed).
