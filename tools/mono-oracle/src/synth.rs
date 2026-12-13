@@ -106,6 +106,11 @@ struct Sum {
     widened: usize,
     reasons: BTreeMap<String, usize>,
     unmodelled: BTreeSet<String>,
+    /// Inputs dropped because vanilla's built state wasn't the listed one (faithful.rs), by first field.
+    differs: BTreeMap<String, usize>,
+    gap_log: String,
+    /// Fields the current seed itself doesn't reproduce.
+    stale: BTreeSet<String>,
 }
 
 impl Sum {
@@ -147,10 +152,9 @@ fn one(oracle: &MonoPort, seeds: &[Vector], ranges: &Ranges, muts: u64, r: &mut 
                 continue;
             }
         }
-        let frozen: BTreeSet<String> = match oracle.observe(seed) {
-            Ok(o) => o.unmodelled.iter().filter_map(|u| u.split_once(": ").map(|(p, _)| p.to_owned())).collect(),
-            Err(_) => continue,
-        };
+        let Ok((_, o, gaps)) = oracle.replay(seed) else { continue };
+        let frozen: BTreeSet<String> = o.unmodelled.iter().filter_map(|u| u.split_once(": ").map(|(p, _)| p.to_owned())).collect();
+        s.stale = gaps.into_iter().map(|g| g.field).collect();
         s.unmodelled.extend(frozen.iter().take(8).cloned());
         s.trusted += 1;
         per_seed[*i] += 1;
@@ -158,12 +162,13 @@ fn one(oracle: &MonoPort, seeds: &[Vector], ranges: &Ranges, muts: u64, r: &mut 
             let mv = if k == 0 { seed.clone() } else { ranges.mutate(seed, 30, &frozen, r) };
             input(oracle, mv, format!("{}~{k}", seed.src), &mut s, &mut seen, &mut out);
         }
-        trusted.push((seed, frozen));
+        trusted.push((seed, frozen, s.stale.clone()));
     }
     if s.inputs == s.defaults {
         let before = s.inputs;
         let per_seed = WIDEN_CAP / trusted.len().max(1);
-        for (seed, frozen) in &trusted {
+        for (seed, frozen, stale) in &trusted {
+            s.stale.clone_from(stale);
             for (k, mv) in crate::widen::variants(seed, frozen, per_seed).enumerate() {
                 input(oracle, mv, format!("{}~w{k}", seed.src), &mut s, &mut seen, &mut out);
             }
@@ -198,7 +203,11 @@ fn input(oracle: &MonoPort, mut mv: Vector, src: String, s: &mut Sum, seen: &mut
             s.threw += 1;
             s.why(&e);
         }
-        Ok((before, after)) => {
+        Ok((before, after, gaps)) => {
+            if let Some(field) = crate::faithful::settle(&mut mv, gaps, &s.stale, &mut s.gap_log) {
+                *s.differs.entry(field).or_default() += 1;
+                return;
+            }
             let v = synth(&mv, &before, &after);
             if noop(&v) {
                 s.noop += 1;
@@ -217,8 +226,8 @@ fn input(oracle: &MonoPort, mut mv: Vector, src: String, s: &mut Sum, seen: &mut
 
 pub fn run(m: &Mono, args: Vec<String>) -> Result<bool, String> {
     let o = parse(args)?;
-    let (vdir, sdir) = (o.out.join("vectors"), o.out.join("vanilla"));
-    for d in [&vdir, &sdir] {
+    let (vdir, sdir, gdir) = (o.out.join("vectors"), o.out.join("vanilla"), o.out.join("gaps"));
+    for d in [&vdir, &sdir, &gdir] {
         std::fs::create_dir_all(d).map_err(|e| format!("{}: {e}", d.display()))?;
     }
     let by = seeds(&o)?;
@@ -251,7 +260,9 @@ pub fn run(m: &Mono, args: Vec<String>) -> Result<bool, String> {
         let mut r = Rng::new(u64::from_str_radix(&k, 16).unwrap_or(1));
         let (text, s) = one(&oracle, seeds, &ranges, o.muts, &mut r);
         write_atomic(&vdir.join(format!("{f}.jsonl")), &text)?;
+        write_atomic(&gdir.join(format!("{f}.tsv")), &s.gap_log)?;
         let j = json!({
+            "differs": s.differs,
             "key": k, "seeds": seeds.len(), "trusted": s.trusted, "untrusted": s.untrusted, "inputs": s.inputs,
             "noop": s.noop, "defaults": s.defaults, "threw": s.threw, "dup": s.dup, "widened": s.widened, "reasons": s.reasons, "unmodelled": s.unmodelled,
             "secs": t.elapsed().as_secs_f64(),

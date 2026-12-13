@@ -11,7 +11,8 @@ use rsf_vectors::check::{Observed, Port};
 use rsf_vectors::{Node, Vector};
 use serde_json::{Map, Value};
 
-use crate::graph::{Graph, field_addr};
+use crate::faithful::{self, Gap};
+use crate::graph::{Graph, NO_SETTER, field_addr};
 use crate::mono::{Class, Mono, P};
 use crate::reflect::Kind;
 use crate::steplog;
@@ -220,8 +221,9 @@ impl MonoPort<'_> {
         self.only.is_empty() || self.only.iter().any(|o| f == o || f.starts_with(&format!("{o}.")))
     }
 
-    /// Vanilla on `v.pre`: the built state as read back before the call, and the result after.
-    pub fn replay(&self, v: &Vector) -> Result<(Observed, Observed), String> {
+    /// Vanilla on `v.pre`: the built state as read back before the call, the result after, and where the built
+    /// state isn't the listed one (faithful.rs).
+    pub fn replay(&self, v: &Vector) -> Result<(Observed, Observed, Vec<Gap>), String> {
         let m = self.m;
         if std::env::var_os("RSF_ORACLE_TRACE").is_some() {
             eprintln!("run {} [{}]", v.f, v.src);
@@ -280,14 +282,20 @@ impl MonoPort<'_> {
                 Err(e) => unmodelled.push(format!("ItemDefinition {id}: {e}")),
             }
         }
+        let index = |n: &Node| v.pre.nodes.iter().position(|p| std::ptr::eq(p, n)).unwrap_or_default();
+        let mut computed = Vec::new();
         let mut readable = Vec::new();
         for (n, o) in &objs {
             if let Err(e) = crate::pose::prime(&mut g, *o, n) {
                 unmodelled.push(format!("{}.transform: {}", n.ty, short(&e)));
             }
             let mut ok = serde_json::Map::new();
-            for (path, val) in &n.v {
+            for (path, val) in n.v.iter().filter(|(p, _)| !faithful::skipped(&format!("{}.{p}", n.ty))) {
                 match g.set(*o, path, val) {
+                    Err(e) if e.ends_with(NO_SETTER) => {
+                        computed.push((index(n), path.clone()));
+                        unmodelled.push(format!("{}.{path}: {}", n.ty, short(&e)));
+                    }
                     Ok(()) => {
                         ok.insert(path.clone(), Value::Null);
                     }
@@ -315,6 +323,7 @@ impl MonoPort<'_> {
         let names = m.param_names(method);
         let types = m.param_types(method);
         let mut args = Vec::new();
+        let mut built_args = Map::new();
         for (pn, t) in names.iter().zip(&types) {
             let val = v.args.get(pn).ok_or_else(|| format!("arg {pn} not recorded"))?;
             if m.is_byref(*t) {
@@ -324,6 +333,7 @@ impl MonoPort<'_> {
             let buf: &'static mut [u64] = Box::leak(vec![0u64; size.div_ceil(8)].into_boxed_slice());
             let at = Loc { owner: std::ptr::null_mut(), addr: buf.as_mut_ptr().cast(), ty: *t };
             decode(m, &g, at, val).map_err(|e| format!("arg {pn}: {e}"))?;
+            built_args.insert(pn.clone(), encode(m, &g, at));
             args.push(if matches!(m.kind(*t), Kind::Ref(_) | Kind::Str) { at.read_ptr() } else { at.addr.cast() });
         }
         crate::vport_spawn::prepare(&mut g, v)?;
@@ -331,6 +341,10 @@ impl MonoPort<'_> {
             unmodelled.push(format!("GameManifest: {e}"));
         }
         let before = read_back(&mut g, &objs, &readable, &statics);
+        let at: Vec<(usize, P)> = objs.iter().map(|(n, o)| (index(n), *o)).collect();
+        let drawn = RNG.get();
+        let gaps = faithful::gaps(&mut g, v, &at, &built_args, &computed);
+        RNG.set(drawn);
         let out = m.invoke(method, this, &mut args).map_err(|e| {
             if std::env::var_os("RSF_ORACLE_TRACE").is_some() {
                 eprintln!("{} threw: {e}", v.f);
@@ -353,11 +367,11 @@ impl MonoPort<'_> {
 
         let rng = v.pre.rng.map(|_| RNG.get().0.map(i64::from));
         let after = Observed { ret, rng, unmodelled, calls: v.calls.clone(), ..read_back(&mut g, &objs, &readable, &statics) };
-        Ok((before, after))
+        Ok((before, after, gaps))
     }
 
     pub fn observe(&self, v: &Vector) -> Result<Observed, String> {
-        self.replay(v).map(|(_, after)| after)
+        self.replay(v).map(|(_, after, _)| after)
     }
 }
 

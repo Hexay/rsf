@@ -33,6 +33,15 @@ class Proof(unittest.TestCase):
         r = row("hand", res(outcome("s~0", "pass", 2), outcome("s~1", "fail", why="Foo#12.bar.x: vanilla 1 ours 2")), calls=5)
         self.assertEqual((r["status"], r["first_diff"], r["first_input"]), ("FAIL", "Foo.bar.x", "s~1"))
 
+    def test_a_fail_with_an_unset_field_is_the_benchs(self):
+        unset = outcome("s~0", "failu", why="pre Door.a: not settable; Door#1.b: vanilla kept 1 ours 2")
+        r = row("hand", res(unset, outcome("s~1", "pass", 2)))
+        self.assertEqual((r["status"], r["first_diff"]), ("BENCH", "Door.b"))
+        self.assertNotIn("A.B", table.proven([r]))
+        self.assertIn("| A.B | hand |", table.fails_md([r], "in").split("## Bench: field not set")[1])
+        real = row("hand", res(unset, outcome("s~2", "fail", why="ret: vanilla 1 ours 2")))
+        self.assertEqual(real["status"], "FAIL")
+
     def test_one_outcome_does_not_prove(self):
         outs = res(outcome("s~0", "pass", 1, ret=True), outcome("s~1", "pass", 1, ret=True))
         for verdict, status in (("One", "SKIP"), ("Two", "PASS"), ("OneValue", "PASS"), ("Constant", "PASS"), ("NotJudged", "PASS")):

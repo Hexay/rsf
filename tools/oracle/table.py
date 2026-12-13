@@ -79,7 +79,9 @@ def row(fn, side, van, res, calls, verdicts):
     s = res["summary"]
     out = dict(base, sha=res.get("sha", ""), **{k: s[k] for k in ("pass", "fail", "skip", "paired")}, fail_unmodelled=s["failu"])
     if s["first"]:
-        out.update(status="FAIL", first_input=s["first"][0], first_diff=first_diff(s["first"][1]), reason=s["first"][1][:160])
+        bench = s["first"][2] == "failu"  # summarize prefers a real fail
+        out.update(status="BENCH" if bench else "FAIL", first_input=s["first"][0], first_diff=first_diff(s["first"][1]),
+                   reason=("bench: field not set: " if bench else "") + s["first"][1][:160])
     elif s["proving"] and verdicts[fn, side] == "One":
         out.update(status="SKIP", reason=f"ours: passes return only {json.dumps(s['rets'])[:60]}")
     elif s["proving"]:
@@ -122,6 +124,12 @@ def fails_md(rows, inputs_dir):
     for r in fails:
         lines += [f"## {r['fn']} ({r['side']})", "", f"- first input `{r['first_input']}`: {r['reason']}",
                   f"- `task stepdiff -- {r['fn']} --input {inputs_dir}/vectors/{r['fn']}.jsonl#{r['first_input']}`", ""]
+    bench = sorted((r for r in rows if r["status"] == "BENCH"), key=lambda r: (-r["calls"], r["fn"]))
+    lines += ["## Bench: field not set", "", "Ours ran without a listed field and differed. The reason names the first unset field, which needn't be the",
+              "cause: a difference on an unrelated field can still be a port bug.", "",
+              "| fn | side | calls | inputs failing | pass | differing field | reason |", "|---|---|---|---|---|---|---|"]
+    lines += [f"| {r['fn']} | {r['side']} | {r['calls']} | {r['fail_unmodelled']} | {r['pass']} | `{r['first_diff']}` | {r['reason']} |" for r in bench]
+    lines.append("")
     skips = {}
     for r in rows:
         if r["status"] == "SKIP":

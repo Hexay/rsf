@@ -53,7 +53,10 @@ impl Ents for Graph<'_> {
     }
 }
 
-enum Member {
+/// How [`Graph::set`]'s error for a getter-only property ends.
+pub(crate) const NO_SETTER: &str = ": no setter";
+
+pub(crate) enum Member {
     Field(Loc),
     Prop(P, Option<P>),
 }
@@ -165,7 +168,7 @@ impl<'m> Graph<'m> {
                     if v.is_null() {
                         return Ok(());
                     }
-                    let o = m.instance(k, true).or_else(|_| m.instance(k, false))?;
+                    let o = self.absent(k, rest[0])?;
                     m.store_ref(at.owner, at.addr, o);
                 }
                 self.set_at(Cur::Slot(at), rest, v)?;
@@ -175,7 +178,7 @@ impl<'m> Graph<'m> {
                 Ok(())
             }
             Some(Member::Prop(get, set)) if rest.is_empty() => {
-                let set = set.ok_or_else(|| format!("{seg}: no setter"))?;
+                let set = set.ok_or_else(|| format!("{seg}{NO_SETTER}"))?;
                 let ty = m.return_type(get);
                 let buf = self.temp(m.type_size(ty).max(8));
                 let at = Loc { owner: std::ptr::null_mut(), addr: buf, ty };
@@ -186,7 +189,10 @@ impl<'m> Graph<'m> {
             Some(Member::Prop(get, _)) => match self.get_prop(obj_or_struct, get).map(|c| self.target(c))? {
                 Some(Cur::Obj(o)) => self.set_at(Cur::Obj(o), rest, v),
                 _ if v.is_null() => Ok(()),
-                _ => Err(format!("{seg}: a struct or null property on the path")),
+                _ => {
+                    let o = self.fill_backing(obj_or_struct, seg, rest[0])?;
+                    self.set_at(Cur::Obj(o), rest, v)
+                }
             },
             None if v.is_null() => Ok(()),
             None => Err(format!("no member {seg}")),
@@ -285,7 +291,7 @@ impl<'m> Graph<'m> {
         self.class_at(cur).is_some_and(|k| self.m.class_name(k) == name)
     }
 
-    fn member(&self, cur: Cur, name: &str) -> Option<Member> {
+    pub(crate) fn member(&self, cur: Cur, name: &str) -> Option<Member> {
         let m = self.m;
         let k = self.class_at(cur)?;
         if let Some(f) = m.field(k, name).filter(|f| !f.is_static) {

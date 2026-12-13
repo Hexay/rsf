@@ -5,6 +5,7 @@
 //! (docs/oracle/BATCH.md).
 //!   RSF_MONO_INSTALL = the Rust install to read Mono + Managed from (default build 26139947's).
 
+mod absent;
 mod api;
 mod cases;
 mod codec;
@@ -13,6 +14,7 @@ mod convs;
 mod statics;
 mod sysrandom;
 mod engine;
+mod faithful;
 mod icalls;
 mod inputs;
 mod mono;
