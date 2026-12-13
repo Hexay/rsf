@@ -16,18 +16,32 @@ pub struct Cx<'a> {
     pub world: &'a World,
     pub v: &'a rsf_vectors::Vector,
     this_used: bool,
+    names: Option<super::arg_names::Names>,
 }
 
 impl<'a> Cx<'a> {
     pub fn new(world: &'a World, v: &'a rsf_vectors::Vector) -> Self {
-        Self { world, v, this_used: false }
+        Self { world, v, this_used: false, names: None }
+    }
+
+    /// A generated invoker's: port `tag`'s params are `ours`, matched to vanilla's (`arg_names`).
+    pub fn named(mut self, tag: &str, ours: &[&str]) -> Self {
+        self.names = super::arg_names::Names::new(tag, ours, &self.v.args);
+        self
     }
 
     /// A recorded arg, else a field of a component or by-value `this` (ports pass those as params:
-    /// `HelicopterTurret.left`).
+    /// `HelicopterTurret.left`), else vanilla's arg ours' `name` stands for.
     pub fn arg(&self, name: &str) -> Result<&'a Value, String> {
         let this = self.this_node().map(|n| &n.v);
-        self.v.args.get(name).or_else(|| this.and_then(|t| t.get(name))).ok_or_else(|| format!("arg {name} not recorded"))
+        (self.v.args.get(name).or_else(|| this.and_then(|t| t.get(name))))
+            .or_else(|| self.renamed(name))
+            .ok_or_else(|| format!("arg {name} not recorded"))
+    }
+
+    /// Vanilla's arg for ours' `name` when vanilla calls it something else.
+    pub(super) fn renamed(&self, name: &str) -> Option<&'a Value> {
+        self.v.args.get(self.names.as_ref()?.alias(name)?)
     }
 
     /// `this` when it has no net id: a component (host + `at`) or a plain class by value.
@@ -57,7 +71,9 @@ impl<'a> Cx<'a> {
     /// An `Entity` parameter: the recorded arg of that name, a `player` param the RPC's sender,
     /// else vanilla's `this` once.
     fn ent_param(&mut self, name: &str) -> Result<Option<Entity>, String> {
-        if let Some(a) = self.v.args.get(name) {
+        let this_free = !self.this_used && self.v.ent.is_some();
+        let recorded = self.v.args.get(name).or_else(|| if this_free { None } else { self.renamed(name) });
+        if let Some(a) = recorded {
             return match a {
                 Value::Null => Ok(None),
                 a => a.as_u64().ok_or_else(|| format!("arg {name}: not a net id")).and_then(|id| self.entity(id)).map(Some),
@@ -157,7 +173,15 @@ macro_rules! ints {
     )*};
 }
 
-ints!(i8, i16, i32, i64, u8, u16, u32, u64);
+ints!(i8, i16, i32, i64, u8, u16, u32);
+
+/// A net id or user id; null is 0: a C# value type is never null, so a null arg was a reference
+/// (`BasePlayer sourcePlayer`) that ours carries as its id.
+impl FromValue for u64 {
+    fn from_value(v: &Value) -> Option<Self> {
+        if v.is_null() { Some(0) } else { v.as_u64().or_else(|| v.as_i64().and_then(|i| u64::try_from(i).ok())) }
+    }
+}
 
 /// The positions of the vector's path nodes (`{pos}` args, AStarNode `{g,h,pos,parent}` args and
 /// by-value `this` fields), first seen first. A path-node param is an index into these, and a

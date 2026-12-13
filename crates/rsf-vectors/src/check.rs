@@ -29,6 +29,8 @@ pub struct Observed {
     pub rng: Option<[i64; 4]>,
     pub ret: Option<Value>,
     pub calls: Vec<Call>,
+    /// The fn ran without a world: callees and node saves are unknown, so neither compared nor proof.
+    pub unobserved: bool,
     /// `this` when it has no net id (a component such as `AIBrainSenses`): compared with the
     /// id-less node, as `nodes` are.
     pub this_node: Option<Map<String, Value>>,
@@ -152,10 +154,19 @@ fn compare(port: &dyn Port, v: &Vector, obs: &Observed) -> Result<(), String> {
         && let Some(n) = v.pre.nodes.iter().find(|n| n.id.is_none())
     {
         // an id-less post node is recorded whole, not as a diff: keep only what the call changed
-        let changed = v.post.nodes.iter().find(|p| p.id.is_none() && !p.destroyed).map(|c| {
+        let post = v.post.nodes.iter().find(|p| p.id.is_none() && !p.destroyed);
+        let changed = post.map(|c| {
             c.v.iter().filter(|(k, x)| n.v.get(*k) != Some(*x)).map(|(k, x)| (k.clone(), x.clone())).collect::<Map<_, _>>()
         });
-        compare_fields(port, &n.ty, "this", &n.v, changed.as_ref(), Some(m))?;
+        // a Mono-oracle post holds only the fields it read back: one it lacks is unknown, not kept
+        let read: Map<_, _>;
+        let ours = if v.oracle {
+            read = m.iter().filter(|(k, _)| post.is_some_and(|p| p.v.contains_key(*k))).map(|(k, x)| (k.clone(), x.clone())).collect();
+            &read
+        } else {
+            m
+        };
+        compare_fields(port, &n.ty, "this", &n.v, changed.as_ref(), Some(ours))?;
     }
     for n in &v.pre.nodes {
         let Some((host, at)) = n.part() else { continue };
@@ -174,7 +185,7 @@ fn compare(port: &dyn Port, v: &Vector, obs: &Observed) -> Result<(), String> {
             continue;
         }
         // a Save's viewer is its input, not its output: its save moves with realtime between the snapshots
-        if v.save_viewer() != Some(id) && !v.oracle {
+        if v.save_viewer() != Some(id) && !v.oracle && !obs.unobserved {
             compare_save(port, n, changed, obs)?;
         }
         let ours = obs.nodes.get(&id);
@@ -204,7 +215,7 @@ fn compare(port: &dyn Port, v: &Vector, obs: &Observed) -> Result<(), String> {
     {
         return Err(format!("ret: vanilla {want} ours {}", obs.ret.as_ref().map(Value::to_string).unwrap_or("none".into())));
     }
-    if v.partial {
+    if v.partial || obs.unobserved {
         return Ok(());
     }
     if port.unordered_calls(&v.f) {

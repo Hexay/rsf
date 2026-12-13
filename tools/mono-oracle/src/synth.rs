@@ -156,7 +156,7 @@ fn one(oracle: &MonoPort, seeds: &[Vector], ranges: &Ranges, muts: u64, r: &mut 
     if s.inputs == 0 {
         let per_seed = WIDEN_CAP / trusted.len().max(1);
         for (seed, frozen) in &trusted {
-            for (k, mv) in crate::widen::variants(seed, frozen, per_seed).into_iter().enumerate() {
+            for (k, mv) in crate::widen::variants(seed, frozen, per_seed).enumerate() {
                 input(oracle, mv, format!("{}~w{k}", seed.src), &mut s, &mut seen, &mut out);
             }
         }

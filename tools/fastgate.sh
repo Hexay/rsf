@@ -123,6 +123,8 @@ git push -q origin HEAD:ballista 2>>"$log/push.txt" || say "ballista push refuse
 # the branch is gone once landed, unless the agent pushed again meanwhile (its new sha queues on)
 [ "$(git ls-remote origin "refs/heads/$br" | cut -f1)" = "$sha" ] && git push -q origin --delete "$br" 2>/dev/null
 # porttags progress's vector status for the new tip, detached and niced; queued tips collapse to the newest
-[ "${FG_VECSTATUS:-1}" = 1 ] && mkdir -p out/vectors-status &&
+# Gotcha: `a && b &` backgrounds a subshell that keeps our stdout, so the daemon's `$(fastgate.sh | tail)` waits for b
+if [ "${FG_VECSTATUS:-1}" = 1 ] && mkdir -p out/vectors-status; then
   setsid nohup tools/vecstatus-after.sh "$h" >>out/vectors-status/after.log 2>&1 </dev/null &
+fi
 end PASS "landed ${h:0:9}; sample ${n:-0}, $(wc -l <"$log/capped.txt" 2>/dev/null || echo 0) capped, ${tracked:-0} tracked item(s)"

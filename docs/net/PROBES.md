@@ -296,6 +296,12 @@ offline in milliseconds (no vanilla, no replay, no gate).
   --vectors` (docs/net/replay/REGRESS.md § Selective gate); the test says when one passes again. Excludes:
   `data/vector-probes/server/exclude.txt` (bare glob = never compared; `state: <glob>` = graph only;
   a `Class::*` glob matches statics only, never node fields).
+- Engine-free crates without a hand harness: `crates/rsf-invoke` gives every `/// port:` fn of them a row,
+  an invoker or the reason it has none (`rsf_vectors::reason`), generated from their sources by its build
+  script (`tools/invokers`; `cargo run -p invokers -- . -v` lists every row). Params and struct fields are
+  found by vanilla's name; one a fn can reach and the vector lacks is an `unmapped` skip, never a default.
+  `RSF_VECTORS_DIR=<dir> cargo test -p rsf-invoke --test vectors -- --nocapture`. These calls have no
+  world (`Observed::unobserved`): a vector that shows an effect they can't (`paired::unseen`) proves nothing.
 
 ## Passive capture
 

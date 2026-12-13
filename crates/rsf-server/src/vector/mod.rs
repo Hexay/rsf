@@ -30,6 +30,7 @@ pub use save_arg::put_chain_msg;
 pub use bevy_ecs::world::World;
 pub use rsf_vectors::Vector;
 pub use serde_json::Value as Json;
+use rsf_vectors::arg_names;
 use rsf_vectors::check::{Observed, Port};
 use rsf_vectors::proto::Schema;
 
@@ -44,6 +45,8 @@ pub struct Invoker {
     pub site: &'static str,
     /// The args it decodes (camelCase); `None` = a hand-written invoker's, unknown.
     pub params: Option<&'static [&'static str]>,
+    /// Its receiver is vanilla's `this` by value (`#[methods]`: an `Item`, not an entity).
+    pub by_value: bool,
     pub call: fn(&mut World, &Vector) -> Result<Option<Json>, String>,
 }
 
@@ -73,9 +76,17 @@ fn tag_invokers<'a>(all: impl IntoIterator<Item = &'a Invoker>) -> HashMap<&'sta
 /// leaves fewer of its params unrecorded (`ReplenishContainers()`'s `{}` is covered by
 /// `ReplenishContainers(int)` too, which then misses its int); else the overload that can with
 /// the fewest params (`ResetRemovalTime()` vs `ResetRemovalTime(dur)` share one tag).
+/// An id-less `this` goes to a by-value receiver when the tag has one (an entity port can't take it).
 fn fit<'a>(invokers: &[&'a Invoker], v: &Vector) -> &'a Invoker {
-    let covers = |i: &Invoker| i.params.is_none_or(|p| v.args.keys().all(|k| p.contains(&k.as_str())));
-    let unrecorded = |i: &Invoker| i.params.map(|p| p.iter().filter(|n| !v.args.contains_key(**n)).count());
+    let by_value: Vec<&'a Invoker> = invokers.iter().copied().filter(|i| i.by_value).collect();
+    let id_less = v.ent.is_none() && v.this().is_some_and(|n| n.id.is_none() && n.host.is_none());
+    let invokers = if id_less && !by_value.is_empty() { &by_value[..] } else { invokers };
+    // by name first: vanilla's names only stand in when no overload takes the args as they are
+    let named = |i: &Invoker| i.params.is_none_or(|p| v.args.keys().all(|k| p.contains(&k.as_str())));
+    let by_name = invokers.iter().any(|i| named(i));
+    let covers = |i: &Invoker| if by_name { named(i) } else { i.params.is_none_or(|p| arg_names::unclaimed(i.tag, p, &v.args).is_some()) };
+    let renamed = |p: &[&str]| if by_name { 0 } else { arg_names::unclaimed(invokers[0].tag, p, &v.args).unwrap_or(0) };
+    let unrecorded = |i: &Invoker| i.params.map(|p| p.iter().filter(|n| !v.args.contains_key(**n)).count() - renamed(p));
     if covers(invokers[0]) {
         let fewer = unrecorded(invokers[0]).and_then(|first| {
             invokers.iter().copied().filter(|i| covers(i)).filter_map(|i| Some((unrecorded(i)?, i))).filter(|(n, _)| *n < first).min_by_key(|(n, _)| *n)
@@ -240,7 +251,7 @@ impl ServerPort {
     pub fn with_emitted(mut self) -> Self {
         for &tag in crate::emit::harness::tags() {
             if let Some(call) = crate::emit::harness::get(tag) {
-                self.invokers.insert(tag, vec![Box::leak(Box::new(Invoker { tag, site: "emit", params: None, call }))]);
+                self.invokers.insert(tag, vec![Box::leak(Box::new(Invoker { tag, site: "emit", params: None, by_value: false, call }))]);
             }
         }
         self
