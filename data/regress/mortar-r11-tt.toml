@@ -27,6 +27,6 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 514
 max_state_diffs = 12
-max_payload_diffs = 7
+max_payload_diffs = 5
 absent = []
 causes = []

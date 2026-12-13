@@ -36,7 +36,7 @@ impl LegsEnv for Flat {
 }
 
 fn cfg() -> Config {
-    Config::horse().unwrap_or_else(|| panic!("data/legs/ridablehorse.json parses"))
+    Config::horse().unwrap_or_else(|| panic!("crates/rsf-vehicle/data/ridablehorse.json parses"))
 }
 
 fn horse() -> LegsAnimator {

@@ -218,7 +218,7 @@ impl Config {
         })
     }
 
-    /// The RidableHorse prefab's (data/legs/ridablehorse.json).
+    /// The RidableHorse prefab's (crates/rsf-vehicle/data/ridablehorse.json).
     pub fn horse() -> Option<Self> {
         Self::parse(HORSE_JSON)
     }

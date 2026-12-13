@@ -41,6 +41,17 @@ recorded `ret`) becomes a synthetic vector in `out/oracle/inputs/vectors/<fn>.js
 callees aren't observed). An input vanilla threw on, a duplicate, or a no-op (nothing changed, default
 or no return) is counted in `inputs/vanilla/<fn>.json` and not written.
 
+### Items
+
+Item args and by-value nodes follow docs/net/PROBES.md § Vectors, items. The oracle builds each itemid a
+vector names (an Item's `info`, an `{"itemid": n}` arg) as an ItemDefinition from out/truth/26139947/items.json,
+its scalar fields, enums and `itemMods` (components by `$type`), before any field is set (itemdefs.rs); object
+refs stay null and ModInit doesn't run. A seed whose Item lacks `info` runs once per candidate definition
+(condition max and stack size fit, up to 24, src `@i<itemid>`), keeping the first 2 whose self-check passes.
+`mono-oracle itemgen FNS.txt DIR` seeds Item / ItemContainer fns nothing captured (itemgen.rs): every
+overload it can fill, over 7 unlike definitions, only the fields ours' item graph reads. Those seeds have no
+post, so synth trusts them without a self-check (src `itemgen#`).
+
 ## Proof
 
 Per input: PASS only when both sides ran (vanilla didn't throw, ours didn't skip), ours matched every
@@ -81,5 +92,6 @@ or `--all` reruns every fn, and any change under the emit sources reruns the emi
 - Engine calls the oracle routes are listed in mono-oracle icalls.rs / engine.rs; any other throws
   MissingMethodException (a SKIP). Physics queries and Rigidbody writes are left unrouted on purpose: a stub
   would let vanilla act on a world the oracle doesn't have.
-- No Item (or other non-entity) argument: ItemMod vectors don't record one, the oracle can't build an
-  ItemDefinition, and ours has no Item invoker (`no invoker (signature)`).
+- Items (§ Items) carry no definition object refs, no parent/contents links, and no ItemMod `this`. A
+  definition's non-ItemMod components (ItemModDeployable, ItemModConsumable) aren't built: the engine stub
+  has one component per GameObject, so `info.GetComponent<T>()` is null.
