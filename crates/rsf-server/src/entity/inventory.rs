@@ -204,7 +204,8 @@ pub(super) fn server_update_by(world: &mut World, player: Entity, delta: f32, te
     send_containers(world, player, false);
 }
 
-/// port: PlayerInventory.SendSnapshot — every container as it stands (no temperature written).
+/// `SendSnapshot`'s sends (`persist::sleeper::send_inventory_snapshot`): every container as it stands, no
+/// temperature written.
 pub fn send_snapshot(world: &mut World, player: Entity) {
     send_containers(world, player, true);
 }
