@@ -43,8 +43,9 @@ Rules run in this order: `tools/vector-triage.overrides` (hand triage), the know
 
 ## Per-fn loop
 
-1. **Run its vectors.** rsf-server: `RSF_VECTORS=<T.M> RSF_VECTORS_ALL=1 cargo test --profile sim
-   --no-default-features -p rsf-server --test vectors -- --nocapture`. Engine-free crates:
+1. **Run its vectors.** rsf-server: `tools/fn-check.sh <T.M>`, seconds, no build (FN-CHECK.md). When it refuses:
+   `RSF_VECTORS=<T.M> RSF_VECTORS_ALL=1 cargo test --profile sim --no-default-features -p rsf-server --test vectors
+   -- --nocapture`. Engine-free crates:
    `cargo test -p rsf-<crate> --test vectors -- --nocapture`. Each first failure prints its vector's `src`.
 2. **Find the first mismatching call:** `task stepdiff -- <T.M> --input data/vectors/…/<T.M>.jsonl#<src>`
    (STEPDIFF.md). On a `skip`, the reason names what's missing, usually a `pre` field ours can't set.
