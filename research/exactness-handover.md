@@ -1,10 +1,11 @@
-# exactness handover (2026-12-13, exact-ram-1)
+# exactness handover (2026-12-13, exact-ram-3)
 
 Line: data/tracked/ items and payload≠, wire impact first (out/coord/v2-line-brief.md, docs/net/replay/WIRE-JUDGE.md).
 Slot /srv/agents/work/rf-slot-exactness, branches exact-<topic>-<n>, push with plain tools/ship.sh.
 payload≠ list: out/nightly/<stamp>/payload.tsv (entry, action, rpc key, first differing byte, vanilla, ours).
 
-## This push (exact-ram-1: ram spike tooling, no server wiring, no wire change)
+## This push (exact-ram-3: car-spike SPIKE_WORLD + sleep flags, ram 174/174; spike only, no wire change)
+## Earlier (exact-ram-1/2: ram spike tooling, SPIKE_RECYCLE)
 - rsf-physx joints: `World::d6_joint` (cpp/joints.cpp, src/joints.rs) builds a stock PxD6Joint from Unity's
   mLocalPose + raw D6JointData words; mRecomputeMotion forced (Unity's live mask words are stale).
   Unity HingeJoint = PxD6Joint (UnityPlayer dispatcher 15b7f50, jump table 0x32d5d8: 0 Fixed, 2 Revolute, 6 D6).
@@ -14,14 +15,19 @@ payload≠ list: out/nightly/<stamp>/payload.tsv (entry, action, rpc key, first 
 - Scenario data/scenarios/ram-land.txt; car-spike `--door <id> <actor>` (car_spike/rig.rs) runs ram+door+hinge.
 - Result: 13/174 steps exact on both bodies; free fall exact; first divergence step 5 (first ground contact).
 
-## Ram: block order solved, batching next (item 1)
-- Block order: the solver sorts constraints by Dy::Constraint::index descending; ids come from a LIFO free list,
-  so Unity's ram (recycled ids) solves its vehicle blocks in reverse vs ours (fresh ids).
-  research/vehicles/wheelcollider.md § Solve order. Island edge order / kinematic switches don't matter (tested).
-- car-spike SPIKE_RECYCLE=1: 12 → 38/174 velocity-exact; steps 0–16 exact.
-- Next: step 17 on, Unity batches the joint 4-wide (len 171) with 3 other world cars' 1D constraints (merged
-  islands, carshapes marks 2612 2596 2572); put those cars in the spike scene (car-land batching, same shape).
-- Server wiring then has to reproduce the scene's constraint create/free history for ids (design question for main).
+## Ram: spike exact, server wiring next (item 1)
+- research/vehicles/wheelcollider.md § Solve order has the whole chain: solve order = constraint-id order (LIFO
+  free list), the joint's 4-wide batch with the 3 boot-spawned world cars, CarPhysics' scripted Sleep().
+- exact-ram-3 spike: SPIKE_RECYCLE=1 + SPIKE_WORLD (3 cars) + sleep flags: 174/174 velocity-exact, 165/174
+  pose-exact (TODO(exact) in rig.rs: Unity's ram still moves in its Sleep() step). Run:
+  out/exactness/solver/ramworld.sh <tag>.
+- Main's decision: port the create/destroy order faithfully, never pin ids; a save-start window may seed the
+  free list once at load only if the tap records it, else capture-limited in data/tracked; det starts fresh.
+- ram-land is a fresh-server det scenario, so ids must come out of boot: the 3 cars' spawn + module rebuild
+  history (carshapes `init`/`parent`/`load`/`refresh`/`added` at frame 27818) decides them. Unity's order is
+  joint > 2572 > 2612 > 2596, which is not the spawn order (2572 2596 2612), so the rebuilds matter.
+- Next: tap the Dy::Constraint index of each vehicle and joint at creation/free (RamJointTap/CarShapesTap), then
+  compare with the ids our server's boot gives (physx/cars.rs `sync` removes + re-adds an actor on a shape change).
 - Unity contact friction is 0 at contact (ours 0.6 default); SPIKE_FRICTION="0 0 1" matches, no step gain alone.
 - Unconfirmed: 4 convex ram colliders skipped by parse::shapes.
 - Runner: out/exactness/solver/ramspike.sh <tag> [ENV=val] (solver addresses from nm). Raw repro (slot root):
@@ -34,7 +40,7 @@ payload≠ list: out/nightly/<stamp>/payload.tsv (entry, action, rpc key, first 
   reproducible: save has pose only). Server wiring after the spike is exact.
 
 ## Open, in order
-1. **Ram physics** — blocker above.
+1. **Ram physics** — spike exact; constraint-id tap + server wiring above (time-box ended 2026-12-13: needs main's go).
 2. **Ram send time @1** (tracked vehicles2-ramleave, 629 actions): FixedTime at a pinned run placed from packet
    time; needs frame clock records (oracle recapture). Not a port fix.
 3. **Ballista aim ulps** (clocks5-hunt-s4-tt, 9 aimdir diffs): rerun after exact-solver-3, not explained by the
