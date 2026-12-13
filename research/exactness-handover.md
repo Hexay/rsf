@@ -2,7 +2,13 @@
 
 Line: data/tracked/ items, wire impact first (out/coord/v2-line-brief.md, docs/net/replay/WIRE-JUDGE.md).
 
-## exact-traintime-1 (this push): save-time FixedTime (trains, cranes, vehicles)
+## exact-cranetime-1 (this push, on exact-traintime-1)
+- MagnetCrane.Save's `crane.time` came from vehicle/crane_params.rs `save` (it rebuilds the crane message after
+  `stamp_times`) as `Time.time`; now `persist::clocks::fixed_time`. autoprobe#2858285: 16.41474 → 16.375, vanilla
+  16.40625: only the uncaptured grid phase left (known.txt reason updated). The tap's `Time.fixedTime` in `clk` +
+  recapture is approved and with the oracle line; keep the TODO(exact) until then.
+
+## exact-traintime-1 (queued): save-time FixedTime (trains, cranes, vehicles)
 - Vanilla `GetNetworkTime(in cachedTime)` is BaseVehicle's `FixedTime` (BaseVehicle.cs:487); base is `Time`
   (BaseNetworkable.cs:537). Used by BaseEntity.Save `baseEntity.time`, TrainCar/MagnetCrane/Bike/BatteringRam.
 - Wire fix: `baseEntity.time` of a BaseVehicle now saves FixedTime (was `Time.time`). entity/save.rs.
@@ -34,7 +40,6 @@ Line: data/tracked/ items, wire impact first (out/coord/v2-line-brief.md, docs/n
   NPCPlayer.ServerInit 4, load-time ticks (JunkPileWater 8, ServerFall 4).
 - Re-pin fix-repin-20261212b: redo with tools/det-repin.sh on out/coord/repin-next.txt under a new tag, gate queue quiet.
 - Ballista ClampPitch 1-ulp lift step (vecport2's AB-Evidence): not traced.
-- autoprobe#2858285 MagnetCrane crane.time saves raw `Time.time` (16.41474): that path skips `stamp_times`; not traced.
 
 ## Scripts (out/exactness/, untracked; usage in each docstring)
 - sheep.py, align.py: livestock SubFill draws vs vanilla.
