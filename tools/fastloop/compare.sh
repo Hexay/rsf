@@ -80,7 +80,7 @@ case $mode in
       mkdir -p "$o"
       FASTLOOP_ALL=1 "$art/tool/fastloop" overlay "$art/modmap.tsv" "$art/src" "$art/src" "$o/ov.rs" "$f" >"$o/log" 2>&1 ||
         { note "fns $f" "refused: $(grep -m1 -E '^(FULL|fastloop)' "$o/log")"; continue; }
-      grep -q '^overlay: 0 fns' "$o/log" && { "$here/rm-out.sh" "$o"; continue; }
+      grep -q '^overlay: 0 fns' "$o/log" && grep -q '__DROPS: .*&\[\];' "$o/ov.rs" && { "$here/rm-out.sh" "$o"; continue; }
       judge "fns $f" "$art" "$o"
       # 0.3 GB each; the log and the observations of a difference stay
       "$here/rm-out.sh" "$o/ov" "$o/ov.inc"
