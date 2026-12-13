@@ -1,12 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
-using System.Reflection;
-using System.Text.Json;
-using System.Threading;
-using HarmonyLib;
-using Rsf.Tap;
 using Xunit;
 
 /// Past long.MaxValue: `ProbeValue.Append`'s Convert.ToInt64 throws on it.
@@ -29,48 +23,23 @@ public class ProbeFixture
 
 /// A record the tap can't write must cost only that record: the game's method runs, returns its value, the calls around
 /// it keep their depth (`replay vectors` pairs callees by it), and a `failed` skip line stands where it was.
-public class ProbeFailureTests : IDisposable
+public class ProbeFailureTests : ArmedTap
 {
-    private const BindingFlags Any = BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public;
-    private static FieldInfo F(string name) => typeof(ProbeTap).GetField(name, Any);
-    private readonly string _dir = Directory.CreateTempSubdirectory("tap-tests").FullName;
-    private readonly Harmony _harmony = new Harmony("tap.tests");
-    private readonly List<string> _warnings = new List<string>();
-
-    public ProbeFailureTests()
-    {
-        F("_mainThread").SetValue(null, Thread.CurrentThread.ManagedThreadId);
-        F("_harmony").SetValue(null, _harmony);
-        F("_dir").SetValue(null, _dir);
-        ((System.Collections.IDictionary)F("Bounds").GetValue(null)).Clear();
-        ((HashSet<string>)F("FailedFns").GetValue(null)).Clear();
-        F("Warn").SetValue(null, (Action<string>)_warnings.Add);
-        typeof(ProbeTap).GetMethod("Open", Any).Invoke(null, new object[] { FileMode.Create });
-        // a clock makes BadSnapshot a vector probe: Time.time has no engine behind it here
-        var specs = ProbeConfig.Parse(@"
-            [[probe]]
-            fn = ""ProbeFixture.Outer""
-            [[probe]]
-            fn = ""ProbeFixture.Plain""
-            ret = true
-            [[probe]]
-            fn = ""ProbeFixture.BadArg""
-            [[probe]]
-            fn = ""ProbeFixture.BadSnapshot""
-            clock = true
-            [[probe]]
-            fn = ""ProbeFixture.BadRet""
-            ret = true");
-        Assert.Equal(5, typeof(ProbeTap).GetMethod("PatchAll", Any).Invoke(null, new object[] { specs }));
-    }
-
-    public void Dispose()
-    {
-        _harmony.UnpatchAll("tap.tests");
-        ((System.Collections.IList)F("Patched").GetValue(null)).Clear();
-        ProbeTap.Close();
-        Directory.Delete(_dir, true);
-    }
+    // a clock makes BadSnapshot a vector probe: Time.time has no engine behind it here
+    public ProbeFailureTests() => Arm(5, @"
+        [[probe]]
+        fn = ""ProbeFixture.Outer""
+        [[probe]]
+        fn = ""ProbeFixture.Plain""
+        ret = true
+        [[probe]]
+        fn = ""ProbeFixture.BadArg""
+        [[probe]]
+        fn = ""ProbeFixture.BadSnapshot""
+        clock = true
+        [[probe]]
+        fn = ""ProbeFixture.BadRet""
+        ret = true");
 
     public static IEnumerable<object[]> Failing() => new[]
     {
@@ -90,14 +59,11 @@ public class ProbeFailureTests : IDisposable
         Assert.Equal(0, F("_depth").GetValue(null));
         Assert.Equal(0, F("_open").GetValue(null));
 
-        ProbeTap.Close();
-        var records = File.ReadAllLines(Path.Combine(_dir, "probe.jsonl"))
-            .Select(l => JsonDocument.Parse(l).RootElement)
-            .Select(r => (r.GetProperty("fn").GetString().Split('.').Last(), r.GetProperty("depth").GetInt32(),
-                r.TryGetProperty("skip", out _) && r.TryGetProperty("failed", out _)));
+        var records = Records().Select(r => (r.GetProperty("fn").GetString().Split('.').Last(), r.GetProperty("depth").GetInt32(),
+            r.TryGetProperty("skip", out _) && r.TryGetProperty("failed", out _)));
         // the failed call's own callee stays under it, not under Outer
         var one = new[] { ("Plain", 1, false), ("Plain", 2, false), (fn, 1, true), ("Plain", 1, false), ("Outer", 0, false) };
         Assert.Equal(one.Concat(one), records);
-        Assert.StartsWith($"[rsf-tap] probe record failed at {side}: ProbeFixture.{fn}: ", Assert.Single(_warnings));
+        Assert.StartsWith($"[rsf-tap] probe record failed at {side}: ProbeFixture.{fn}: ", Assert.Single(Warnings));
     }
 }

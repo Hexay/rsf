@@ -84,6 +84,8 @@ namespace Rsf.Tap
         private static StreamWriter _out;
         private static int _mainThread;
         private static int _depth, _open;
+        /// Set while the tap reads game state for a record: its own calls to probed getters aren't the game's.
+        [ThreadStatic] private static bool _busy;
         private static long _seq, _records, _bytes, _dropped, _capped, _maxed, _ticks;
 
         public static bool Armed => _out != null;
@@ -133,9 +135,10 @@ namespace Rsf.Tap
         private static void Prefix(object __instance, object[] __args, MethodBase __originalMethod, out Call __state)
         {
             __state = null;
-            if (_held || _out == null || EntitySave.Saving || Thread.CurrentThread.ManagedThreadId != _mainThread || !Bounds.TryGetValue(__originalMethod, out var b)) return;
+            if (_busy || _held || _out == null || EntitySave.Saving || Thread.CurrentThread.ManagedThreadId != _mainThread || !Bounds.TryGetValue(__originalMethod, out var b)) return;
             if (b.Within != null && b.Within.N == 0) return;
             var (depth, open, flights) = (_depth, _open, b.Own?.N ?? 0);
+            _busy = true;
             try { Enter(b, __instance, __args, out __state); }
             catch (Exception ex)
             {
@@ -145,6 +148,7 @@ namespace Rsf.Tap
                 if (b.Own != null) b.Own.N = flights + 1;
                 Fail(b.Fn, "entry", ex);
             }
+            finally { _busy = false; }
         }
 
         /// An unrecorded call's line, without its closing brace.
@@ -298,12 +302,14 @@ namespace Rsf.Tap
 
         private static void Finish(Call call, bool hasRet, object ret, bool threw)
         {
+            _busy = true;
             try { Exit(call, hasRet, ret, threw); }
             catch (Exception ex)
             {
                 Fail(call.B.Fn, "exit", ex);
                 Write(SkipLine(call.B.Fn, call.Seq, call.Depth, failed: true).Append("}\n"));
             }
+            finally { _busy = false; }
         }
 
         private static void Exit(Call call, bool hasRet, object ret, bool threw)
