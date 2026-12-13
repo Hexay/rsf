@@ -1,0 +1,16 @@
+entry = "inv5-beartrap-s31"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "client_batteringramupdate DriveWheelVelocity (@9) and DoorAngle (payload≠, 1,858 actions over the live entries in out/exactness/payload/seed-511a72df6.tsv): ours sends 0 and a fixed 90 (vehicle/update.rs), vanilla its wheel colliders' velocity and the door's angle (e.g. 0x3f49e424, 87.84). Missing port: BatteringRam wheel and door physics; port after the item work"
+opened = "2026-12-13"
+
+[[seen]]
+when = "2026-12-13"
+kind = "internal"
+metric = "payload≠"
+before = 461
+after = 461
+commit = "e18876b9c"
+wave = "nightly-seed-511a72df6"
+branches = ["exact-payload-1"]
