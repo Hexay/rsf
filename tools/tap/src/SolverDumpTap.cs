@@ -39,9 +39,16 @@ namespace Rsf.Tap
         {
             if (_target == null || rb == null) return;
             var id = (car.net?.ID.Value ?? 0).ToString(CultureInfo.InvariantCulture);
-            var c = rb.worldCenterOfMass;
             _mark(id + " " + BitConverter.ToInt32(BitConverter.GetBytes(Time.fixedTime), 0).ToString("x8"));
-            _target(id, c.x, c.y, c.z);
+            Target(id, rb);
+        }
+
+        /// Another body to dump under `tag` (a ram's door), matched at its centre of mass.
+        internal static void Target(string tag, Rigidbody rb)
+        {
+            if (_target == null || rb == null) return;
+            var c = rb.worldCenterOfMass;
+            _target(tag, c.x, c.y, c.z);
         }
     }
 }
