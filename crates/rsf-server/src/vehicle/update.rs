@@ -155,6 +155,16 @@ fn ram_update_clients(world: &mut World, e: Entity) {
     update_clients_forced(world, e, false);
 }
 
+/// `DriveWheelVelocity` and `DoorAngle`: a restored ram's saved ones (a sleeping body's wheels and
+/// hinge hold them; vanilla sends them unchanged until it wakes), else a fresh ram at rest.
+/// TODO(exact): the ram's wheels and door in the PhysX scene (research/exactness-handover.md item 1).
+fn ram_wheel_and_door(world: &World, e: Entity) -> (f32, f32) {
+    world
+        .get::<crate::entity::saved::Restored>(e)
+        .and_then(|r| r.0.battering_ram.as_deref())
+        .map_or((0.0, RAM_DOOR_CLOSED), |r| (r.drive_wheel_vel, r.door_angle))
+}
+
 /// port: Bike.UpdateClients
 #[crate::probe::hit]
 fn bike_update_clients(world: &mut World, e: Entity) {
@@ -238,7 +248,8 @@ fn update_clients_forced(world: &mut World, e: Entity, force: bool) {
         Kind::BatteringRam => {
             let fuel = crate::math::cast::f32_u8(fuel_fraction(world, e) * 255.0);
             let (pedals, steer, _) = inputs(world, e);
-            let a = Args(Vec::new()).f(t).f(steer).b(pedals).f(0.0).b(fuel).f(RAM_DOOR_CLOSED);
+            let (wheel_vel, door) = ram_wheel_and_door(world, e);
+            let a = Args(Vec::new()).f(t).f(steer).b(pedals).f(wheel_vel).b(fuel).f(door);
             ("CLIENT_BatteringRamUpdate", a)
         }
         Kind::Bike { sidecar, sprint } => {

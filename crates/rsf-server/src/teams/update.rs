@@ -100,6 +100,8 @@ pub fn team_update(world: &mut World, player: Entity, full: bool) {
         team_leader: team.leader,
         team_name: team.name.clone(),
         team_lifetime: now - start,
+        // gotcha: vanilla's pooled PlayerTeam carries ResetToPool's "" (Rust.Data PlayerTeam.cs:615), sent as a field
+        join_key: Some(String::new()),
         ..Default::default()
     };
     for &m in &team.members {
