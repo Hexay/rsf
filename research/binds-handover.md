@@ -120,7 +120,6 @@ Run dirs: `out/binds/`.
 - Emitted: `H::Item(k)`, `H::Def(itemid)`, `H::DefCond` (emit/bind/item.rs); `Ref` args decode
   entity | item | itemid. A by-value `this` is compared with vanilla's post (`Observed::this_node`).
 - An item node without `info` is unmodelled (`items::unrecorded`).
-- rsf-port's unit tests don't run here (test binary can't load the libstd .so).
 
 ## Shipped: binds-handles-1..4
 
