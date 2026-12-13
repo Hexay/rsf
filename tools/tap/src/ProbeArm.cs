@@ -102,11 +102,11 @@ namespace Rsf.Tap
         /// `Outer.Inner` names a nested type too (`AutoTurret.UpdateAutoTurretScanQueue`: reflection's `Outer+Inner`).
         private static Type TypeOf(string name)
         {
-            var type = AccessTools.TypeByName(name);
+            var type = TypeIndex.Find(name);
             for (var dot = name.LastIndexOf('.'); type == null && dot > 0; dot = name.LastIndexOf('.', dot - 1))
             {
                 name = name.Substring(0, dot) + "+" + name.Substring(dot + 1);
-                type = AccessTools.TypeByName(name);
+                type = TypeIndex.Find(name);
             }
             return type;
         }

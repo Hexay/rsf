@@ -271,7 +271,7 @@ namespace Rsf.Tap
             Key(sb, ref first, key);
             if (vector && value is BaseNetworkable.SaveInfo si) ProbeSave.Append(sb, si, msg: true);
             else if (vector && value is BaseNetworkable.LoadInfo li) ProbeSave.AppendLoad(sb, li);
-            else ProbeValue.Append(sb, value);
+            else if (!vector || !ProbeItem.Append(sb, value)) ProbeValue.Append(sb, value);
         }
 
         private static Exception Finalizer(Exception __exception, Call __state)

@@ -82,7 +82,7 @@ namespace Rsf.Tap
             var parts = path.Split('.');
             for (var n = parts.Length - 1; n >= 1; n--)
             {
-                var type = AccessTools.TypeByName(string.Join(".", parts, 0, n));
+                var type = TypeIndex.Find(string.Join(".", parts, 0, n));
                 if (type == null) continue;
                 var f = AccessTools.Field(type, parts[n]);
                 var p = f == null ? AccessTools.Property(type, parts[n])?.GetGetMethod(true) : null;

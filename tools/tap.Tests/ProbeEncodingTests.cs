@@ -72,6 +72,8 @@ public class EncodingFixture
 
     public void TakesForms(Item item, EntityRef r, NetworkableId id, Opaque none) { }
 
+    public void TakesItems(Item item, ItemContainer container, ItemDefinition none) { }
+
     public int Fails(int x) => throw new InvalidOperationException();
 }
 
@@ -119,7 +121,10 @@ public class ProbeEncodingTests : ArmedTap
 
     private static string Keys(IEnumerable<string> keys) => "[" + string.Join(", ", keys.Select(k => $"\"{k}\"")) + "]";
 
-    public ProbeEncodingTests() => Arm(4, $@"
+    public ProbeEncodingTests() => Arm(5, $@"
+        [[probe]]
+        fn = ""EncodingFixture.TakesItems""
+        state = [""uid""]
         [[probe]]
         fn = ""EncodingFixture.TakesForms""
         [[probe]]
@@ -141,6 +146,23 @@ public class ProbeEncodingTests : ArmedTap
         var f = new EncodingFixture();
         f.TakesForms(f.Item, f.Ref, new NetworkableId(9), f.Class);
         Assert.Equal(new Dictionary<string, string> { ["item"] = "12", ["r"] = "77", ["id"] = "9" }, Raw(Assert.Single(Records()).GetProperty("v")));
+    }
+
+    /// The bench finds an item arg by uid among the record's nodes (rsf-server vector/items.rs).
+    [Fact]
+    public void ItemArgsNameNodesOfTheRecord()
+    {
+        var box = new ItemContainer { uid = new ItemContainerId(31), capacity = 6, itemList = new List<Item>() };
+        var item = new Item { uid = new ItemId(32), amount = 5, position = 3, parent = box };
+        box.itemList.Add(item);
+        new EncodingFixture().TakesItems(item, box, null);
+        var r = Assert.Single(Records());
+        Assert.Empty(Warnings);
+        Assert.Equal(new Dictionary<string, string> { ["item"] = "{\"item\":32}", ["container"] = "{\"container\":31}", ["none"] = "null" }, Raw(r.GetProperty("v")));
+        var nodes = r.GetProperty("pre").GetProperty("nodes").EnumerateArray().Skip(1).ToDictionary(n => n.GetProperty("type").GetString(), n => Raw(n.GetProperty("v")));
+        Assert.Equal(("32", "5", "3", "0", "null"), (nodes["Item"]["uid"], nodes["Item"]["amount"], nodes["Item"]["position"], nodes["Item"]["flags"], nodes["Item"]["info"]));
+        Assert.Equal(("31", "6"), (nodes["ItemContainer"]["uid"], nodes["ItemContainer"]["capacity"]));
+        Assert.DoesNotContain(nodes.Values.SelectMany(n => n.Values), v => v.Contains("$unrecorded"));
     }
 
     [Fact]
