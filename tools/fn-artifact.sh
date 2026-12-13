@@ -44,7 +44,10 @@ tdir=$(cargo metadata -q --format-version 1 --no-deps --manifest-path "$here/fas
 cp "$tdir/release/fastloop" "$here/fastloop/runner.rs" "$here/fastloop/unlink.rs" "$here/fastloop/ov-build.sh" "$here/fastloop/report.py" "$tmp/tool/" || die "tool copy"
 cp -r --reflink=auto "$src" "$tmp/src" && cp -r --reflink=auto "$wt/data" "$tmp/data" && ln -s "$base/out" "$tmp/out" || die "source copy"
 "$tmp/tool/fastloop" modmap "$src" >"$tmp/modmap.tsv" || die "modmap"
-"$tmp/tool/fastloop" publicize "$src" "$src" --never-inline >/dev/null || die "publicize"
+# kept between builds with its mtimes: cargo then rebuilds only for a real change, not for the checkout's rewrite
+pub=$area/pub-src
+"$tmp/tool/fastloop" publicize "$src" "$pub" --never-inline >/dev/null && rsync -a --include='*/' --include='*.rs' --exclude='*' "$pub/" "$src/" ||
+  die "publicize"
 
 # opt 1: LLVM merges no identical fns there, and a merged fn can't be redirected alone
 (cd "$wt" && LOCK_PUSH=1 tools/locked.sh build nice -n 19 cargo test --profile sim --no-default-features --features emit -p rsf-server --test vectors --no-run -j 4 \

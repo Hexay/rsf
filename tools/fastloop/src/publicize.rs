@@ -8,8 +8,8 @@ use proc_macro2::{TokenStream, TokenTree};
 use syn::spanned::Spanned as _;
 use syn::{Attribute, Fields, ImplItem, Item, Signature, TraitItem, Visibility};
 
-/// Writes `src`'s `.rs` files to `dst`, publicized (a file that already holds the result is left, mtime
-/// and all). `never_inline` also puts `#[inline(never)]` on every fn without an `inline` attribute:
+/// Makes `dst`'s `.rs` files `src`'s, publicized (a file that already holds the result is left, mtime
+/// and all; one `src` lacks is deleted). `never_inline` also puts `#[inline(never)]` on every fn without an `inline` attribute:
 /// a redirected fn then has no stale inlined copy (`overlay`). Returns the files under `dst` now.
 /// Left private: a `use` of a local macro, private imports, items a macro generates.
 pub fn publicize(src: &Path, dst: &Path, never_inline: bool) -> Result<Vec<PathBuf>, String> {
@@ -27,6 +27,11 @@ pub fn publicize(src: &Path, dst: &Path, never_inline: bool) -> Result<Vec<PathB
             std::fs::write(&to, new).map_err(|e| at(&to, e))?;
         }
         out.push(to);
+    }
+    let mut there = Vec::new();
+    crate::walk(dst, &mut there);
+    for stale in there.iter().filter(|p| !out.contains(p)) {
+        std::fs::remove_file(stale).map_err(|e| at(stale, e))?;
     }
     Ok(out)
 }
