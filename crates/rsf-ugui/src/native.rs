@@ -131,6 +131,7 @@ impl Ui {
             self.disable(CompId { node: id, index });
         }
         self.coroutines.retain(|(owner, ..)| owner.node != id);
+        self.input.click_repeats.retain(|(owner, _)| owner.node != id);
         for child in self.nodes[id].children.clone() {
             if self.nodes[child].active_self {
                 self.deactivate_object(child);
@@ -174,7 +175,7 @@ impl Ui {
     }
 
     /// One player-loop frame: Start, the coroutines waiting on `yield return null`, LateUpdate (pre-order
-    /// over the roots, components in order), the canvas update.
+    /// over the roots, components in order), the canvas update, the routines waiting on WaitForEndOfFrame.
     pub fn frame(&mut self) {
         for c in std::mem::take(&mut self.pending_start) {
             if self.comp(c).started || !self.comp(c).on_enable_called {
@@ -214,6 +215,7 @@ impl Ui {
             }
         }
         self.perform_update();
+        self.step_end_of_frame();
     }
 
     /// `GetComponentInParent(type)`: self first, then each ancestor; inactive objects are skipped, disabled components are not.

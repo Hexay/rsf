@@ -5,6 +5,7 @@ pub mod clip;
 pub mod controls;
 pub mod graphic;
 pub mod mask;
+pub mod events;
 pub mod mesh;
 pub mod scaler;
 pub mod scroll;
@@ -149,6 +150,7 @@ fn component(c: &Value) -> Component {
             Kind::RustLayoutOrder(o)
         }
         "ScrollRect" => scroll::kind(c),
+        "EventSystem" | "SelectProbe" => events::kind(c, t),
         "Canvas" | "CanvasGroup" | "Selectable" | "Button" => select::kind(c, t),
         "Image" | "RustText" | "RustIcon" | "UIGradient" | "RustStyler" | "RustButton" | "RustToggle" | "RustSlider" | "RustWrapper" => writes_build::kind(c, t),
         _ => controls::kind(c, t),

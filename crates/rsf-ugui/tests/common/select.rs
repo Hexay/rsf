@@ -65,6 +65,7 @@ pub fn selectable_field(s: &mut Selectable, name: &str, v: &Value) -> bool {
         "m_Transition" => s.transition = transition(v),
         "m_Colors" => s.colors = colors(v),
         "m_TargetGraphic" => s.target_graphic = comp(v),
+        "m_Navigation" => s.navigation = super::events::navigation(v),
         _ => return false,
     }
     true
@@ -79,7 +80,7 @@ fn op(ui: &mut Ui, c: CompId, member: &str, arg: &Value) {
         (Kind::Graphic(_), "CrossFadeAlpha") => ui.graphic_cross_fade_alpha(c, float(&arg[0]), float(&arg[1])),
         (_, "OnPointerEnter") => ui.selectable_on_pointer_inside(c, true),
         (_, "OnPointerExit") => ui.selectable_on_pointer_inside(c, false),
-        (Kind::Slider(_), "OnPointerDown") => ui.slider_on_pointer_down(c, int(arg) == 0),
+        (Kind::Slider(_), "OnPointerDown") => ui.slider_on_pointer_down(c, &PointerEventData { button: super::events::button(arg), ..Default::default() }),
         (_, "OnPointerDown") => ui.selectable_on_pointer_down(c, int(arg) == 0),
         (_, "OnPointerUp") => ui.selectable_on_pointer_up(c, int(arg) == 0),
         (_, "OnSelect") => ui.selectable_on_selection(c, true),

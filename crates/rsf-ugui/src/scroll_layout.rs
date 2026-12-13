@@ -126,7 +126,7 @@ impl Ui {
     pub(crate) fn scroll_update_scrollbars(&mut self, c: CompId, offset: Vec2) {
         for (axis, offset) in offset.into_iter().enumerate() {
             let s = self.scroll_rect(c);
-            let Some(scrollbar) = s.scrollbars[axis] else { continue };
+            let Some(scrollbar) = s.scrollbars[axis].filter(|&scrollbar| !self.scrollbar(scrollbar).drag.is_dragging) else { continue };
             let content = s.content_bounds.size()[axis];
             let size = if content > 0.0 { mathf::clamp01((s.view_bounds.size()[axis] - mathf::abs(offset)) / content) } else { 1.0 };
             self.scrollbar_set_size(scrollbar, size);

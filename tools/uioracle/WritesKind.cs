@@ -150,7 +150,11 @@ internal sealed class WritesKind : IKind
         var parameters = m.GetParameters();
         if (arity == 1 && parameters[0].ParameterType == typeof(PointerEventData))
         {
-            m.Invoke(c, [new PointerEventData(null) { button = (PointerEventData.InputButton)arg.GetInt32() }]);
+            // A number is the button; an object carries the screen position (`pos`) of a left press or drag.
+            var data = new PointerEventData(null);
+            if (arg.ValueKind == JsonValueKind.Object) data.position = Scene.Vec(arg.GetProperty("pos"));
+            else data.button = (PointerEventData.InputButton)arg.GetInt32();
+            m.Invoke(c, [data]);
             return;
         }
         m.Invoke(c, [.. parameters.Select((x, i) => Scene.Value(x.ParameterType, arity == 1 ? arg : arg[i], scene))]);

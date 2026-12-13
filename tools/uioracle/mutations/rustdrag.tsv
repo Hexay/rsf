@@ -1,0 +1,8 @@
+rsf-ugui	crates/rsf-ugui/src/rust_events.rs	(local_point[0] - rect.x) / rect.width	local_point[0] / rect.width
+rsf-ugui	crates/rsf-ugui/src/rust_events.rs	(local_point[0] - rect.x) / rect.width	(local_point[1] - rect.y) / rect.height
+rsf-ugui	crates/rsf-ugui/src/rust_events.rs	if !self.rust_control(c).is_disabled() && self.rust_slider_update_drag(c, event_data.position) {	if self.rust_slider_update_drag(c, event_data.position) {
+rsf-ugui	crates/rsf-ugui/src/rust_events.rs	            self.rust_control_set_flag(c, PRESSED, true);\n
+rsf-ugui	crates/rsf-ugui/src/rust_events.rs	            self.rust_is_dragging = true;\n
+rsf-ugui	crates/rsf-ugui/src/rust_events.rs	            self.rust_is_dragging = true;\n            self.rust_control_apply_styles(c);\n	            self.rust_is_dragging = true;\n
+rsf-ugui	crates/rsf-ugui/src/rust_events.rs	        if !self.rust_control(c).is_disabled() {\n            self.rust_slider_update_drag(c, event_data.position);\n        }	        self.rust_slider_update_drag(c, event_data.position);
+# equivalent in the native model: ScreenPointToLocalPointInRectangle always answers without a camera (screen.rs).

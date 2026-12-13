@@ -9,6 +9,10 @@ use super::controls::hex;
 use super::writes_build::{color, style, style_index};
 use super::{apply, build_into, flag, float, int, list, node};
 
+fn at(arg: &Value) -> PointerEventData {
+    PointerEventData { position: super::vec2(&arg["pos"]), ..Default::default() }
+}
+
 /// `WritesKind.Op`
 fn op(ui: &mut Ui, c: CompId, member: &str, arg: &Value) {
     let button = matches!(&ui.nodes[c.node].components[c.index].kind, Kind::RustControl(RustControl { control: Control::Button(_), .. }));
@@ -25,6 +29,9 @@ fn op(ui: &mut Ui, c: CompId, member: &str, arg: &Value) {
         (Kind::RustControl(_), "SetPressed") => ui.rust_control_set_pressed(c, flag(arg)),
         (Kind::RustControl(_), "Styles") => ui.rust_control_set_styles(c, style_index(arg)),
         (Kind::RustControl(_), "ApplyStyles") => ui.rust_control_apply_styles(c),
+        (_, "OnPointerDown") if arg.is_object() => ui.rust_slider_on_pointer_down(c, &at(arg)),
+        (_, "OnDrag") => ui.rust_slider_on_drag(c, &at(arg)),
+        (_, "OnInitializePotentialDrag") => {}
         (_, "OnPointerDown") if button => ui.rust_button_on_pointer_down(c),
         (_, "OnPointerDown") if toggle => ui.rust_toggle_on_pointer_down(c),
         (_, "OnPointerUp") if button => {}

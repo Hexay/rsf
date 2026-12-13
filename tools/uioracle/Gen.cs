@@ -34,6 +34,9 @@ internal static class Gen
             "tween" => TweenGen.Scenario,
             "wtween" => WritesTweenGen.Scenario,
             "transition" => TransitionGen.Scenario,
+            "events" => EventsGen.Scenario,
+            "nav" => NavGen.Scenario,
+            "drag" => DragGen.Scenario,
             var k => throw new ArgumentException("no generator for kind " + k),
         };
         // The first four kinds predate the prefix: their tracked `src` values stay as they are.

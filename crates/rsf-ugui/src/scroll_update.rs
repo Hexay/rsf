@@ -26,7 +26,7 @@ fn bounds_ne(lhs: &Bounds, rhs: &Bounds) -> bool {
 
 impl Ui {
     /// port: ScrollRect.SetContentAnchoredPosition
-    fn scroll_set_content_anchored_position(&mut self, c: CompId, content: NodeId, mut position: Vec2) {
+    pub(crate) fn scroll_set_content_anchored_position(&mut self, c: CompId, content: NodeId, mut position: Vec2) {
         let s = self.scroll_rect(c);
         let anchored_position = self.nodes[content].rt.anchored_position;
         if !s.horizontal {
@@ -49,7 +49,10 @@ impl Ui {
         let unscaled_delta_time = self.unscaled_delta_time;
         let mut vector = self.scroll_calculate_offset(c, [0.0; 2]);
         let s = self.scroll_rect(c).clone();
-        if unscaled_delta_time > 0.0 && (vec2_ne(vector, [0.0; 2]) || vec2_ne(s.velocity, [0.0; 2])) {
+        if unscaled_delta_time > 0.0 && s.drag.dragging && s.inertia {
+            self.scroll_track_drag_velocity(c, content);
+        }
+        if unscaled_delta_time > 0.0 && !s.drag.dragging && (vec2_ne(vector, [0.0; 2]) || vec2_ne(s.velocity, [0.0; 2])) {
             let content_position = self.nodes[content].rt.anchored_position;
             let mut anchored_position = content_position;
             let mut velocity = s.velocity;
@@ -125,16 +128,23 @@ impl Ui {
     /// port: ScrollRect.SetVerticalNormalizedPosition
     pub(crate) fn scroll_on_scrollbar_value(&mut self, c: CompId, axis: usize, value: f32) {
         if self.scroll_normalized_position(c, axis) != value {
-            self.scroll_set_normalized_position(c, value, axis);
+            let scrollbar_dragging = self.scroll_rect(c).scrollbars[axis].is_some_and(|scrollbar| self.scrollbar(scrollbar).drag.is_dragging);
+            self.scroll_set_normalized_position_while(c, value, axis, scrollbar_dragging);
         }
     }
 
-    /// port: ScrollRect.SetNormalizedPosition
     /// port: ScrollRect.set_horizontalNormalizedPosition
     /// port: ScrollRect.set_verticalNormalizedPosition
     pub fn scroll_set_normalized_position(&mut self, c: CompId, value: f32, axis: usize) {
+        self.scroll_set_normalized_position_while(c, value, axis, false);
+    }
+
+    /// port: ScrollRect.SetNormalizedPosition — `scrollbar_dragging` is `m_ScrollbarDragging`, set around the listener's call.
+    fn scroll_set_normalized_position_while(&mut self, c: CompId, value: f32, axis: usize, scrollbar_dragging: bool) {
         self.scroll_ensure_layout_has_rebuilt(c);
-        self.scroll_update_bounds(c);
+        if !scrollbar_dragging {
+            self.scroll_update_bounds(c);
+        }
         // C# throws here without a content.
         let Some(content) = self.scroll_rect(c).content else { return };
         let s = self.scroll_rect(c);
@@ -192,7 +202,7 @@ impl Ui {
     }
 
     /// port: ScrollRect.CalculateOffset
-    fn scroll_calculate_offset(&self, c: CompId, delta: Vec2) -> Vec2 {
+    pub(crate) fn scroll_calculate_offset(&self, c: CompId, delta: Vec2) -> Vec2 {
         let s = self.scroll_rect(c);
         internal_calculate_offset(&s.view_bounds, &s.content_bounds, s.horizontal, s.vertical, s.movement_type, delta)
     }

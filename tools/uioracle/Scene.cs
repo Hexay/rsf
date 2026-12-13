@@ -118,6 +118,7 @@ internal sealed class Scene
     {
         if (scene is not null && scene.Assets.TryGetValue(type, out var assets)) return e.GetInt32() is var asset && asset >= 0 ? assets[asset] : null!;
         if (type == typeof(RectTransform[])) return e.EnumerateArray().Select(i => i.GetInt32() is var node && node >= 0 ? scene!.Rect(node) : null).ToArray();
+        if (type == typeof(GameObject)) return e.GetInt32() is var go && go >= 0 ? scene!.Objects[go] : null!;
         if (type == typeof(RectTransform) || type == typeof(Transform)) return e.GetInt32() is var at && at >= 0 ? scene!.Rect(at) : null!;
         if (type.IsArray && typeof(Component).IsAssignableFrom(type.GetElementType()))
         {

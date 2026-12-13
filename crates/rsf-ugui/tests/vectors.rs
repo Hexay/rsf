@@ -115,6 +115,16 @@ fn select_vectors() {
 }
 
 #[test]
+fn events_vectors() {
+    check("ugui events", "RSF_UI_EVENTS_VECTORS", "ugui/EventSystem.SetSelectedGameObject.jsonl", common::events::replay);
+}
+
+#[test]
+fn drag_vectors() {
+    check("ugui drag", "RSF_UI_DRAG_VECTORS", "ugui/ScrollRect.OnDrag.jsonl", common::events::replay);
+}
+
+#[test]
 fn writes_vectors() {
     check("Rust.UI writes", "RSF_UI_WRITES_VECTORS", "rustui/RustControl.ApplyStyles.jsonl", common::writes::replay);
 }

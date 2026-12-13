@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace UiNative;
 
-/// <summary>Coroutines parked on `yield return null`, stepped once a frame in the order started. OUR model (UI-PORT.md § Native model).</summary>
+/// <summary>Coroutines parked on `yield return null` (stepped once a frame in the order started) or on WaitForEndOfFrame. OUR model (UI-PORT.md § Native model).</summary>
 internal static class Routines
 {
     static readonly List<(NComponent Owner, IEnumerator Routine)> Parked = new();
@@ -12,16 +12,21 @@ internal static class Routines
     internal static void Clear()
     {
         Parked.Clear();
+        EndOfFrame.Clear();
         Stopped.Clear();
         Handles.Clear();
     }
 
-    internal static void DropOwnedBy(NGameObject g) => Parked.RemoveAll(r => r.Owner.Go == g);
+    internal static void DropOwnedBy(NGameObject g)
+    {
+        Parked.RemoveAll(r => r.Owner.Go == g);
+        EndOfFrame.RemoveAll(r => r.Owner.Go == g);
+    }
 
     /// Runs to the first yield at once, as StartCoroutine does.
     internal static Coroutine Start(NComponent owner, IEnumerator routine)
     {
-        if (Step(routine)) Parked.Add((owner, routine));
+        Step(routine)?.Add((owner, routine));
         var handle = (Coroutine)System.Runtime.CompilerServices.RuntimeHelpers.GetUninitializedObject(typeof(Coroutine));
         GC.SuppressFinalize(handle);
         Handles[++_handles] = routine;
@@ -43,27 +48,36 @@ internal static class Routines
     internal static void Stop(IEnumerator routine)
     {
         Parked.RemoveAll(r => ReferenceEquals(r.Routine, routine));
+        EndOfFrame.RemoveAll(r => ReferenceEquals(r.Routine, routine));
         Stopped.Add(routine);
     }
 
-    static bool Step(IEnumerator routine)
+    /// Routines that yielded WaitForEndOfFrame: stepped after the frame's canvas update, in the order started.
+    static readonly List<(NComponent Owner, IEnumerator Routine)> EndOfFrame = new();
+
+    static List<(NComponent Owner, IEnumerator Routine)>? Step(IEnumerator routine)
     {
-        if (!routine.MoveNext()) return false;
-        if (routine.Current is not null) throw new NotSupportedException("coroutine yields " + routine.Current.GetType().Name + ": only `yield return null` is modelled");
-        return true;
+        if (!routine.MoveNext()) return null;
+        if (routine.Current is WaitForEndOfFrame) return EndOfFrame;
+        if (routine.Current is not null) throw new NotSupportedException("coroutine yields " + routine.Current.GetType().Name + ": only `yield return null` and WaitForEndOfFrame are modelled");
+        return Parked;
     }
 
-    internal static void StepAll()
+    internal static void StepAll() => StepList(Parked);
+
+    internal static void StepEndOfFrame() => StepList(EndOfFrame);
+
+    static void StepList(List<(NComponent Owner, IEnumerator Routine)> list)
     {
-        var routines = Parked.ToArray();
-        Parked.Clear();
+        var routines = list.ToArray();
+        list.Clear();
         Stopped.Clear();
         foreach (var r in routines)
         {
             if (Stopped.Contains(r.Routine)) continue;
             try
             {
-                if (Step(r.Routine)) Parked.Add(r);
+                Step(r.Routine)?.Add(r);
             }
             catch (Exception e) when (e is not NotSupportedException)
             {

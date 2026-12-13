@@ -1,0 +1,110 @@
+rsf-ugui	crates/rsf-ugui/src/event_system.rs	self.input.event_systems.first().copied()	self.input.event_systems.last().copied()
+rsf-ugui	crates/rsf-ugui/src/event_system.rs	self.input.event_systems.insert(0, value);	self.input.event_systems.push(value);
+rsf-ugui	crates/rsf-ugui/src/event_system.rs	            None => self.input.logged_errors += 1,	            None => self.input.event_systems.insert(0, value),
+rsf-ugui	crates/rsf-ugui/src/event_system.rs	        self.input.event_systems.push(c);	        self.input.event_systems.insert(0, c);
+rsf-ugui	crates/rsf-ugui/src/event_system.rs	        self.input.event_systems.retain(|&e| e != c);
+rsf-ugui	crates/rsf-ugui/src/event_system.rs	        self.input.event_systems.retain(|&e| e != c);	        self.input.event_systems.retain(|&e| e != c);\n        self.event_system_mut(c).current_selected = None;
+rsf-ugui	crates/rsf-ugui/src/event_system.rs	        if self.event_system(c).selection_guard {\n            self.input.logged_errors += 1;\n            return;\n        }
+rsf-ugui	crates/rsf-ugui/src/event_system.rs	            self.input.logged_errors += 1;\n            return;\n        }\n        self.event_system_mut(c).selection_guard = true;	            return;\n        }\n        self.event_system_mut(c).selection_guard = true;
+rsf-ugui	crates/rsf-ugui/src/event_system.rs	        if selected == self.event_system(c).current_selected {\n            self.event_system_mut(c).selection_guard = false;\n            return;\n        }
+rsf-ugui	crates/rsf-ugui/src/event_system.rs	        if selected == self.event_system(c).current_selected {\n            self.event_system_mut(c).selection_guard = false;	        if selected == self.event_system(c).current_selected {
+rsf-ugui	crates/rsf-ugui/src/event_system.rs	        self.execute(current, &mut EventData::base(Some(c)), Handler::Deselect);\n
+rsf-ugui	crates/rsf-ugui/src/event_system.rs	        self.execute(selected, &mut EventData::base(Some(c)), Handler::Select);\n
+rsf-ugui	crates/rsf-ugui/src/event_system.rs	        self.execute(current, &mut EventData::base(Some(c)), Handler::Deselect);\n        self.event_system_mut(c).current_selected = selected;	        self.event_system_mut(c).current_selected = selected;\n        self.execute(current, &mut EventData::base(Some(c)), Handler::Deselect);
+rsf-ugui	crates/rsf-ugui/src/event_system.rs	        self.execute(selected, &mut EventData::base(Some(c)), Handler::Select);\n        self.event_system_mut(c).selection_guard = false;	        self.event_system_mut(c).selection_guard = false;\n        self.execute(selected, &mut EventData::base(Some(c)), Handler::Select);
+rsf-ugui	crates/rsf-ugui/src/event_system.rs	        self.event_system_mut(c).selection_guard = true;\n        if selected	        if selected
+rsf-ugui	crates/rsf-ugui/src/event_system.rs	            && !self.event_system(current).selection_guard\n
+rsf-ugui	crates/rsf-ugui/src/event_system.rs	        if self.current_selected_game_object() == Some(c.node) {\n            self.selectable_mut(c).has_selection = true;\n        }\n
+rsf-ugui	crates/rsf-ugui/src/event_system.rs	        self.input.selectables.push(c);	        self.input.selectables.insert(0, c);
+rsf-ugui	crates/rsf-ugui/src/event_system.rs	            self.input.selectables.swap_remove(current_index);	            self.input.selectables.remove(current_index);
+rsf-ugui	crates/rsf-ugui/src/event_system.rs	        self.event_system_current().and_then(|e| self.event_system(e).current_selected)	        self.input.event_systems.last().and_then(|&e| self.event_system(e).current_selected)
+rsf-ugui	crates/rsf-ugui/src/event_system.rs	(if selected { probe.on_select } else { probe.on_deselect }, probe.target)	(if selected { probe.on_deselect } else { probe.on_select }, probe.target)
+rsf-ugui	crates/rsf-ugui/src/event_system.rs	self.event_system_set_selected_game_object(current, target.map(|t| t.node));	self.event_system_set_selected_game_object(current, None);
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	        self.selectable_register(c);\n
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	        self.selectable_unregister(c);\n
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	            if self.selectable(c).is_interactable()\n                && self.selectable(c).navigation	            if self.selectable(c).navigation
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	self.selectable(c).navigation.mode != crate::navigation::NavigationMode::None	self.selectable(c).navigation.mode == crate::navigation::NavigationMode::Automatic
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	                self.event_system_set_selected_game_object(current, Some(c.node));\n            }\n            self.selectable_mut(c).is_pointer_down = true;	            }\n            self.selectable_mut(c).is_pointer_down = true;
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	            if !value && self.current_selected_game_object() == Some(c.node) {	            if self.current_selected_game_object() == Some(c.node) {
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	                self.event_system_set_selected_game_object(current, None);\n            }\n            self.selectable_on_set_property(c);	            }\n            self.selectable_on_set_property(c);
+# equivalent: set_interactable deselecting after OnSetProperty in place of before (not interactable: the state is Disabled with the selection or without, and OnDeselect's transition is skipped)
+rsf-ugui	crates/rsf-ugui/src/execute_events.rs	let Some(go) = go.filter(|&go| self.active_in_hierarchy(go)) else	let Some(go) = go else
+rsf-ugui	crates/rsf-ugui/src/execute_events.rs	c.kind.implements(handler) && c.enabled)	c.kind.implements(handler))
+rsf-ugui	crates/rsf-ugui/src/execute_events.rs	        !list.is_empty()\n    }\n\n    /// port: ExecuteEvents.GetEventChain	        true\n    }\n\n    /// port: ExecuteEvents.GetEventChain
+rsf-ugui	crates/rsf-ugui/src/execute_events.rs	event_chain.into_iter().find(|&node|	event_chain.into_iter().rev().find(|&node|
+rsf-ugui	crates/rsf-ugui/src/execute_events.rs	            transform = self.nodes[node].parent;\n        }\n        event_chain	            transform = None;\n        }\n        event_chain
+rsf-ugui	crates/rsf-ugui/src/execute_events.rs	Kind::Selectable(s) => selectable || (s.button && matches!(handler, PointerClick | Submit)),	Kind::Selectable(s) => selectable || matches!(handler, PointerClick | Submit),
+rsf-ugui	crates/rsf-ugui/src/execute_events.rs	let selectable = matches!(handler, Move | PointerDown | PointerUp | PointerEnter | PointerExit | Select | Deselect);	let selectable = matches!(handler, Move | PointerDown | PointerUp | PointerEnter | PointerExit | Select | Deselect | Submit);
+rsf-ugui	crates/rsf-ugui/src/execute_events.rs	Kind::Toggle(_) => selectable || matches!(handler, PointerClick | Submit),	Kind::Toggle(_) => selectable,
+rsf-ugui	crates/rsf-ugui/src/execute_events.rs	Kind::SelectProbe(_) => matches!(handler, Select | Deselect),	Kind::SelectProbe(_) => matches!(handler, Select),
+rsf-ugui	crates/rsf-ugui/src/execute_events.rs	let left = pointer.button == InputButton::Left;	let left = true;
+rsf-ugui	crates/rsf-ugui/src/execute_events.rs	(Kind::SelectProbe(_), Select | Deselect) => self.select_probe_handle(c, handler == Select),	(Kind::SelectProbe(_), Select | Deselect) => self.select_probe_handle(c, handler != Select),
+rsf-ugui	crates/rsf-ugui/src/execute_events.rs	            (_, PointerEnter) => self.selectable_on_pointer_inside(c, true),	            (_, PointerEnter) => self.selectable_on_pointer_inside(c, false),
+rsf-ugui	crates/rsf-ugui/src/execute_events.rs	            (_, Select) => self.selectable_on_selection(c, true),	            (_, Select) => self.selectable_on_selection(c, false),
+rsf-ugui	crates/rsf-ugui/src/execute_events.rs	            (_, Deselect) => self.selectable_on_selection(c, false),	            (_, Deselect) => {}
+rsf-ugui	crates/rsf-ugui/src/execute_events.rs	            (Kind::Toggle(_), Submit) => self.toggle_on_submit(c),	            (Kind::Toggle(_), Submit) => {}
+rsf-ugui	crates/rsf-ugui/src/execute_events.rs	            (Kind::Selectable(_), Submit) => self.button_on_submit(c),	            (Kind::Selectable(_), Submit) => self.button_on_pointer_click(c, true),
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	self.mode == other.mode && self.select_on_up	self.wrap_around == other.wrap_around && self.mode == other.mode && self.select_on_up
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	self.mode == other.mode && self.select_on_up == other.select_on_up	self.select_on_up == other.select_on_up
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	&& self.select_on_right == other.select_on_right
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	&& self.select_on_down == other.select_on_down
+# equivalent: an f32 sqrt for the f64 one in `normalized` (sqrt of an f32 widened, rounded back, is the correctly rounded f32 sqrt)
+# equivalent: `a.max(b)` for Mathf.Max in get_point_on_rect_edge (they differ only when y is NaN and x is not; both then divide to NaN)
+# equivalent: dropping `Some(0) => {}` in event_system_set_current (remove(0) + insert(0) restores the list)
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	if num > 1e-5 { value.map(|v| v / num) } else { [0.0; 3] }	if num > 0.0 { value.map(|v| v / num) } else { [0.0; 3] }
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	if num > 1e-5 { value.map(|v| v / num) } else { [0.0; 3] }	if num > 1e-5 { value.map(|v| v / num) } else { value }
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	if num > 1e-5 { value.map(|v| v / num) } else { [0.0; 3] }	value.map(|v| v * (1.0 / num))
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	    [rect.x + rect.width * 0.5, rect.y + rect.height * 0.5]	    [rect.x, rect.y]
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	if !(dir[0] * dir[0] + dir[1] * dir[1] < 9.999_999_4e-11) {	if dir != [0.0; 2] {
+# equivalent: get_point_on_rect_edge's `!(.. < eps)` as `.. >= eps` (they part on a NaN direction, which scores no selectable either way)
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	        let max = if a > b { a } else { b };	        let max = (a * a + b * b).sqrt();
+# equivalent: `width * (dir * 0.5)` as `width * dir * 0.5` (a halving is exact short of the subnormals)
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	center[0] + rect.width * (dir[0] * 0.5), center[1] + rect.height * (dir[1] * 0.5), 0.0]	center[0], center[1], 0.0]
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	[m[0] * position[0] + m[12], m[5] * position[1] + m[13], position[2]]	[position[0] + m[12], position[1] + m[13], position[2]]
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	[m[0] * position[0] + m[12], m[5] * position[1] + m[13], position[2]]	[m[0] * position[0], m[5] * position[1], position[2]]
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	        if !self.selectable(c).navigation.equals(&value) {	        if self.selectable(c).navigation != value {
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	            self.selectable_mut(c).navigation = value;\n            self.selectable_on_set_property(c);	            self.selectable_mut(c).navigation = value;
+# equivalent in the native model: find_selectable without `rotate` (the identity; an infinite component ends as no result with it or without)
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	get_point_on_rect_edge(self.rect(c.node), [vector[0], vector[1]]));	[vector[0], vector[1], 0.0]);
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	let flag = navigation.wrap_around && matches!(navigation.mode, NavigationMode::Vertical | NavigationMode::Horizontal);	let flag = navigation.wrap_around;
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	let flag = navigation.wrap_around && matches!(navigation.mode, NavigationMode::Vertical | NavigationMode::Horizontal);	let flag = navigation.wrap_around && matches!(navigation.mode, NavigationMode::Horizontal);
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	let flag = navigation.wrap_around && matches!(navigation.mode, NavigationMode::Vertical | NavigationMode::Horizontal);	let flag = false;
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	            if selectable2 == c || !self.selectable(selectable2).is_interactable()	            if !self.selectable(selectable2).is_interactable()
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	selectable2 == c || !self.selectable(selectable2).is_interactable() || self	selectable2 == c || self
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	 || self.selectable(selectable2).navigation.mode == NavigationMode::None {	 {
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	let rhs = [position[0] - vector2[0], position[1] - vector2[1], position[2] - vector2[2]];	let rhs = [position[0] - vector2[0], position[1] - vector2[1], 0.0];\n            let position = [center[0], center[1], 0.0];\n            let rhs = [position[0] - vector2[0], position[1] - vector2[1], rhs[2]];
+# equivalent in the native model: num4 without its z term (the world is flat: rhs z is 0)
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	            if flag && num4 < 0.0 {	            if flag && num4 <= 0.0 {
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	                let num3 = -num4 * sqr_magnitude;	                let num3 = -num4 / sqr_magnitude;
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	                if num3 > num2 {	                if num3 >= num2 {
+# equivalent: `!(num4 <= 0)` as `num4 > 0` (a NaN num4 gives a NaN score, which beats nothing)
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	                let num3 = num4 / sqr_magnitude;	                let num3 = num4 / sqr_magnitude.sqrt();
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	                if num3 > num {	                if num3 >= num {
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	        if flag && selectable.is_none() {\n            return result;\n        }
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	        if flag && selectable.is_none() {	        if flag {
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	MoveDirection::Left => (navigation.select_on_left, NavigationMode::Horizontal, [-1.0, 0.0, 0.0], 0),	MoveDirection::Left => (navigation.select_on_left, NavigationMode::Horizontal, [1.0, 0.0, 0.0], 0),
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	MoveDirection::Up => (navigation.select_on_up, NavigationMode::Vertical, [0.0, 1.0, 0.0], 1),	MoveDirection::Up => (navigation.select_on_down, NavigationMode::Vertical, [0.0, 1.0, 0.0], 1),
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	MoveDirection::Down => (navigation.select_on_down, NavigationMode::Vertical, [0.0, -1.0, 0.0], 1),	MoveDirection::Down => (navigation.select_on_down, NavigationMode::Horizontal, [0.0, -1.0, 0.0], 1),
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	MoveDirection::Right => (navigation.select_on_right, NavigationMode::Horizontal, [1.0, 0.0, 0.0], 0),	MoveDirection::Right => (navigation.select_on_right, NavigationMode::Horizontal, [1.0, 0.0, 0.0], 1),
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	        if navigation.mode == NavigationMode::Automatic && axis == Some(side_axis) {\n            return None;\n        }
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	if navigation.mode == NavigationMode::Automatic && axis == Some(side_axis) {	if axis == Some(side_axis) {
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	        if navigation.mode == NavigationMode::Explicit {\n            return explicit;\n        }
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	if navigation.mode as u8 & flags as u8 != 0 {	if navigation.mode == flags {
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	if let Some(sel) = sel.filter(|&sel| self.is_active_and_enabled(sel)) {	if let Some(sel) = sel {
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	Some(event_system) => self.event_system_set_selected_game_object(event_system, Some(sel.node)),	Some(_) => self.selectable_select(sel),
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	        if !self.is_active_and_enabled(c) || !self.selectable(c).is_interactable() {\n            return self.selectable_on_move(c, event_data);\n        }
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	        if !self.is_active_and_enabled(c) || !self.selectable(c).is_interactable() {	        if !self.is_active_and_enabled(c) {
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	            MoveDirection::Left => (0, false),	            MoveDirection::Left => (0, true),
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	            MoveDirection::Up => (1, true),	            MoveDirection::Up => (1, false),
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	            MoveDirection::Down => (1, false),	            MoveDirection::Down => (0, false),
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	if direction.axis() == move_axis && self.selectable_find_selectable_on(c, axis.move_dir).is_none() {	if direction.axis() == move_axis {
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	if direction.axis() == move_axis && self.selectable_find_selectable_on(c, axis.move_dir).is_none() {	if self.selectable_find_selectable_on(c, axis.move_dir).is_none() {
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	let input = if direction.reverse_value() != up { value + step_size } else { value - step_size };	let input = if up { value + step_size } else { value - step_size };
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	                _ => self.scrollbar_set(c, mathf::clamp01(input), true),	                _ => self.scrollbar_set(c, input, true),
+# equivalent: a Slider's OnMove from raw_value (OnEnable and every setter leave m_Value rounded when wholeNumbers; a Slider never enabled hears no move)
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	Kind::Scrollbar(s) => (s.direction, s.value(), s.step_size()),	Kind::Scrollbar(s) => (s.direction, s.raw_value, s.step_size()),
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	            Kind::Slider(_) | Kind::Scrollbar(_) => self.value_control_on_move(c, event_data),\n
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	            return (self.max_value - self.min_value) * 0.1;	            return (self.max_value - self.min_value) / 10.0;
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	        if !self.whole_numbers {\n            return (self.max_value - self.min_value) * 0.1;\n        }
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	        if self.number_of_steps <= 1 {	        if self.number_of_steps < 1 {
+rsf-ugui	crates/rsf-ugui/src/navigation.rs	        1.0 / (self.number_of_steps - 1) as f32	        1.0 / self.number_of_steps as f32

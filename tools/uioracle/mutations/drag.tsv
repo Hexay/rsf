@@ -1,0 +1,110 @@
+rsf-ugui	crates/rsf-ugui/src/screen.rs	let origin = [screen_point[0], screen_point[1], 0.0 - 100.0];	let origin = [screen_point[0], screen_point[1], 0.0 + 100.0];
+rsf-ugui	crates/rsf-ugui/src/screen.rs	            if !(enter > 0.0) {\n                return None;\n            }\n
+rsf-ugui	crates/rsf-ugui/src/screen.rs	        if num != 0.0 {	        if true {
+rsf-ugui	crates/rsf-ugui/src/screen.rs	[m[0] * position[0] + m[12], m[5] * position[1] + m[13]]	[position[0] + m[12], position[1] + m[13]]
+rsf-ugui	crates/rsf-ugui/src/screen.rs	[m[0] * position[0] + m[12], m[5] * position[1] + m[13]]	[m[0] * position[0], m[5] * position[1]]
+rsf-ugui	crates/rsf-ugui/src/screen.rs	(vector_z as i32 == event_data.press_display_index).then_some(event_data.position)	Some(event_data.position)
+rsf-ugui	crates/rsf-ugui/src/screen.rs	(vector_z as i32 == event_data.press_display_index).then_some(event_data.position)	(vector_z as i32 == 0).then_some(event_data.position)
+rsf-ugui	crates/rsf-ugui/src/screen.rs	point[0] >= r.x && point[0] < r.width + r.x && point[1] >= r.y && point[1] < r.height + r.y	point[0] < r.width + r.x && point[1] >= r.y && point[1] < r.height + r.y
+rsf-ugui	crates/rsf-ugui/src/screen.rs	point[0] >= r.x && point[0] < r.width + r.x && point[1] >= r.y && point[1] < r.height + r.y	point[0] >= r.x && point[0] < r.width + r.x && point[1] < r.height + r.y
+rsf-ugui	crates/rsf-ugui/src/screen.rs	point[0] >= r.x && point[0] < r.width + r.x && point[1] >= r.y && point[1] < r.height + r.y	point[0] >= r.x && point[0] < r.width && point[1] >= r.y && point[1] < r.height + r.y
+rsf-ugui	crates/rsf-ugui/src/screen.rs	point[0] >= r.x && point[0] < r.width + r.x && point[1] >= r.y && point[1] < r.height + r.y	point[0] >= r.x && point[0] < r.width + r.x && point[1] >= r.y
+rsf-ugui	crates/rsf-ugui/src/screen.rs	        let Some(rect) = rect else { return false };\n        let point = self.inverse_transform_point_2d(rect, screen_point);	        let Some(rect) = rect else { return false };\n        let point = screen_point;
+# equivalent in the native model: screen_point_to_world_point_in_rectangle without its Approximately test (the ray always meets the plane head on: a = -1)
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	self.is_active_and_enabled(c) && self.selectable(c).is_interactable() && event_data.button == InputButton::Left	self.is_active_and_enabled(c) && event_data.button == InputButton::Left
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	self.is_active_and_enabled(c) && self.selectable(c).is_interactable() && event_data.button == InputButton::Left	self.is_active_and_enabled(c) && self.selectable(c).is_interactable()
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	s.handle_container_rect.or(s.fill_container_rect)	s.fill_container_rect.or(s.handle_container_rect)
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	        if !(size[axis] > 0.0) {\n            return;\n        }\n
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	let size = [rect.width, rect.height];	let size = [rect.height, rect.width];
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	let local_point = [local_point[0] - rect.x, local_point[1] - rect.y];	let local_point = [local_point[0], local_point[1]];
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	(local_point[axis] - offset[axis]) / size[axis]	local_point[axis] / size[axis]
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	if reverse_value { 1.0 - num } else { num }	num
+# equivalent: slider_update_drag without clamp01 (the normalizedValue setter is a Mathf.Lerp, which clamps)
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	        self.selectable_on_pointer_down(c, true);\n        self.slider_mut(c).offset = [0.0; 2];	        self.selectable_on_pointer_down(c, true);
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	        self.selectable_on_pointer_down(c, true);\n        self.slider_mut(c).offset = [0.0; 2];	        self.slider_mut(c).offset = [0.0; 2];
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	if s.handle_container_rect.is_some() && self.rectangle_contains_screen_point(handle_rect, press) {	if self.rectangle_contains_screen_point(handle_rect, press) {
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	if s.handle_container_rect.is_some() && self.rectangle_contains_screen_point(handle_rect, press) {	if s.handle_container_rect.is_some() {
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	                self.slider_mut(c).offset = local_point;\n
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	        } else {\n            self.slider_update_drag(c, event_data);\n        }\n    }\n\n    /// port: Slider.OnDrag	        }\n    }\n\n    /// port: Slider.OnDrag
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	        if self.may_drag(c, event_data) {\n            self.slider_update_drag(c, event_data);	        if event_data.button == InputButton::Left {\n            self.slider_update_drag(c, event_data);
+# equivalent: scrollbar_update_drag_to without its button test (OnDrag's MayDrag made it already)
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	        if let Some(position) = relative_mouse_position_for_drag(event_data) {\n            self.scrollbar_update_drag(c, container_rect, position);	        if let Some(position) = Some(event_data.position) {\n            self.scrollbar_update_drag(c, container_rect, position);
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	let num = if axis == 0 { rect.width } else { rect.height };	let num = if axis == 0 { rect.height } else { rect.width };
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	let num2 = num * drag.drag_start_size;	let num2 = num * s.size;
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	[local_point[0] - drag.offset[0] - rect.x, local_point[1] - drag.offset[1] - rect.y]	[local_point[0] - rect.x, local_point[1] - rect.y]
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	[local_point[0] - drag.offset[0] - rect.x, local_point[1] - drag.offset[1] - rect.y]	[local_point[0] - drag.offset[0], local_point[1] - drag.offset[1]]
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	        handle_corner[axis] -= num2 * 0.5;\n
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	let num3 = num * (1.0 - drag.drag_start_size);	let num3 = num * (1.0 - s.size);
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	        if !(num3 <= 0.0) {	        if true {
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	Direction::LeftToRight => mathf::clamp01(handle_corner[0] / remaining_size),	Direction::LeftToRight => handle_corner[0] / remaining_size,
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	Direction::RightToLeft => mathf::clamp01(1.0 - handle_corner[0] / remaining_size),	Direction::RightToLeft => mathf::clamp01(handle_corner[0] / remaining_size),
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	Direction::BottomToTop => mathf::clamp01(handle_corner[1] / remaining_size),	Direction::BottomToTop => mathf::clamp01(handle_corner[0] / remaining_size),
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	Direction::TopToBottom => mathf::clamp01(1.0 - handle_corner[1] / remaining_size),	Direction::TopToBottom => mathf::clamp01(handle_corner[1] / remaining_size),
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	        self.scrollbar_set(c, input, true);\n    }\n\n    /// port: Scrollbar.HandleContainsScreenPoint	        self.scrollbar_set(c, input, false);\n    }\n\n    /// port: Scrollbar.HandleContainsScreenPoint
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	\n            || self.nodes[handle_rect].children.iter().any(|&child| self.rectangle_contains_screen_point(Some(child), screen_point))
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	        self.scrollbar_mut(c).drag.is_pointer_down_and_not_dragging = false;\n        if !self.may_drag	        if !self.may_drag
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	if !self.may_drag(c, event_data) || self.scrollbar(c).container_rect.is_none() {	if !self.may_drag(c, event_data) {
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	if !self.may_drag(c, event_data) || self.scrollbar(c).container_rect.is_none() {	if self.scrollbar(c).container_rect.is_none() {
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	(drag.offset, drag.drag_start_size, drag.is_dragging) = ([0.0; 2], size, true);	(drag.drag_start_size, drag.is_dragging) = (size, true);
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	(drag.offset, drag.drag_start_size, drag.is_dragging) = ([0.0; 2], size, true);	(drag.offset, drag.drag_start_size, drag.is_dragging) = ([0.0; 2], size, false);
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	(drag.offset, drag.drag_start_size, drag.is_dragging) = ([0.0; 2], size, true);	(drag.offset, drag.is_dragging) = ([0.0; 2], true);
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	        if self.scrollbar_handle_contains_screen_point(handle_rect, press)\n            && let	        if let
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	self.scrollbar_mut(c).drag.offset = [local_point[0] - center[0], local_point[1] - center[1]];	self.scrollbar_mut(c).drag.offset = local_point;
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	        if self.may_drag(c, event_data) {\n            self.scrollbar_update_drag_to(c, event_data);	        if event_data.button == InputButton::Left {\n            self.scrollbar_update_drag_to(c, event_data);
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	        self.selectable_on_pointer_down(c, true);\n        self.scrollbar_mut(c).drag.is_pointer_down_and_not_dragging = true;	        self.selectable_on_pointer_down(c, true);
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	        self.selectable_on_pointer_down(c, true);\n        self.scrollbar_mut(c).drag.is_pointer_down_and_not_dragging = true;	        self.scrollbar_mut(c).drag.is_pointer_down_and_not_dragging = true;
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	        if self.scrollbar_click_repeat_step(c, event_data.press_screen_position) {\n            self.input.click_repeats.push((c, event_data.press_screen_position));\n        }	        self.input.click_repeats.push((c, event_data.press_screen_position));
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	        if self.scrollbar_click_repeat_step(c, event_data.press_screen_position) {\n            self.input.click_repeats.push((c, event_data.press_screen_position));\n        }	        self.scrollbar_click_repeat_step(c, event_data.press_screen_position);
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	if !self.rectangle_contains_screen_point(s.handle_rect, screen_position) {	if true {
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	        if !s.drag.is_pointer_down_and_not_dragging {\n            // Its StopCoroutine names the scrollbar's latest routine, which ends at this same test.\n            return false;\n        }\n
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	for (c, screen_position) in std::mem::take(&mut self.input.click_repeats) {	for (c, screen_position) in std::mem::take(&mut self.input.click_repeats).into_iter().rev() {
+rsf-ugui	crates/rsf-ugui/src/native.rs	        self.step_end_of_frame();\n
+rsf-ugui	crates/rsf-ugui/src/native.rs	        self.perform_update();\n        self.step_end_of_frame();	        self.step_end_of_frame();\n        self.perform_update();
+rsf-ugui	crates/rsf-ugui/src/native.rs	        self.input.click_repeats.retain(|(owner, _)| owner.node != id);\n
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	(drag.is_pointer_down_and_not_dragging, drag.is_dragging) = (false, false);	drag.is_dragging = false;
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	(drag.is_pointer_down_and_not_dragging, drag.is_dragging) = (false, false);	drag.is_pointer_down_and_not_dragging = false;
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	self.selectable_on_pointer_up(c, event_data.button == InputButton::Left);	self.selectable_on_pointer_up(c, true);
+rsf-ugui	crates/rsf-ugui/src/execute_events.rs	Kind::Slider(_) => selectable || matches!(handler, Drag | InitializePotentialDrag),	Kind::Slider(_) => selectable || matches!(handler, Drag),
+rsf-ugui	crates/rsf-ugui/src/execute_events.rs	Kind::Slider(_) => selectable || matches!(handler, Drag | InitializePotentialDrag),	Kind::Slider(_) => selectable || matches!(handler, Drag | InitializePotentialDrag | BeginDrag),
+rsf-ugui	crates/rsf-ugui/src/execute_events.rs	Kind::Scrollbar(_) => selectable || matches!(handler, BeginDrag | Drag | InitializePotentialDrag),	Kind::Scrollbar(_) => selectable || matches!(handler, BeginDrag | Drag | InitializePotentialDrag | EndDrag),
+rsf-ugui	crates/rsf-ugui/src/execute_events.rs	Kind::ScrollRect(_) => matches!(handler, InitializePotentialDrag | BeginDrag | EndDrag | Drag | Scroll),	Kind::ScrollRect(_) => matches!(handler, InitializePotentialDrag | BeginDrag | EndDrag | Drag),
+rsf-ugui	crates/rsf-ugui/src/execute_events.rs	            (Kind::Slider(_), Drag) => self.slider_on_drag(c, pointer),\n
+rsf-ugui	crates/rsf-ugui/src/execute_events.rs	            (Kind::Scrollbar(_), PointerUp) => self.scrollbar_on_pointer_up(c, pointer),\n
+# not observable: Slider / Scrollbar.OnInitializePotentialDrag's useDragThreshold = false (read by input modules only)
+rsf-ugui	crates/rsf-ugui/src/scroll_drag.rs	 * view_size * mathf::sign(over_stretching)	 * view_size
+rsf-ugui	crates/rsf-ugui/src/scroll_drag.rs	mathf::abs(over_stretching) * 0.55 / view_size + 1.0	mathf::abs(over_stretching) * 0.5 / view_size + 1.0
+rsf-ugui	crates/rsf-ugui/src/scroll_drag.rs	mathf::abs(over_stretching) * 0.55 / view_size + 1.0	over_stretching * 0.55 / view_size + 1.0
+rsf-ugui	crates/rsf-ugui/src/scroll_drag.rs	        if event_data.button == InputButton::Left {\n            self.scroll_rect_mut(c).velocity = [0.0; 2];	        if true {\n            self.scroll_rect_mut(c).velocity = [0.0; 2];
+rsf-ugui	crates/rsf-ugui/src/scroll_drag.rs	PointerEventData) {\n        if event_data.button != InputButton::Left || !self.scroll_is_active(c) {	PointerEventData) {\n        if !self.scroll_is_active(c) {
+rsf-ugui	crates/rsf-ugui/src/scroll_drag.rs	        self.scroll_update_bounds(c);\n        let s = self.scroll_rect(c);\n        let Some(content) = s.content.filter(	        let s = self.scroll_rect(c);\n        let Some(content) = s.content.filter(
+rsf-ugui	crates/rsf-ugui/src/scroll_drag.rs	s.scrolling_needed(0) || s.scrolling_needed(1)	s.scrolling_needed(0) && s.scrolling_needed(1)
+rsf-ugui	crates/rsf-ugui/src/scroll_drag.rs	s.scrolling_needed(0) || s.scrolling_needed(1)	true
+rsf-ugui	crates/rsf-ugui/src/scroll_drag.rs	.unwrap_or([0.0; 2]);	.unwrap_or(event_data.position);
+rsf-ugui	crates/rsf-ugui/src/scroll_drag.rs	        s.scroll_wheel_velocity = false;\n    }	    }
+rsf-ugui	crates/rsf-ugui/src/scroll_drag.rs	        if event_data.button == InputButton::Left {\n            self.scroll_rect_mut(c).drag.dragging = false;	        if true {\n            self.scroll_rect_mut(c).drag.dragging = false;
+rsf-ugui	crates/rsf-ugui/src/scroll_drag.rs	if !self.scroll_rect(c).drag.dragging || event_data.button != InputButton::Left || !self.scroll_is_active(c) {	if event_data.button != InputButton::Left || !self.scroll_is_active(c) {
+rsf-ugui	crates/rsf-ugui/src/scroll_drag.rs	if !self.scroll_rect(c).drag.dragging || event_data.button != InputButton::Left || !self.scroll_is_active(c) {	if !self.scroll_rect(c).drag.dragging || !self.scroll_is_active(c) {
+# equivalent: scroll_on_drag without its IsActive test (a disabled or inactive ScrollRect has m_Dragging false; one whose content went away returns at the content lookup, where C# throws)
+rsf-ugui	crates/rsf-ugui/src/scroll_drag.rs	        self.scroll_update_bounds(c);\n        let s = self.scroll_rect(c);\n        let (drag, elastic, view_size)	        let s = self.scroll_rect(c);\n        let (drag, elastic, view_size)
+rsf-ugui	crates/rsf-ugui/src/scroll_drag.rs	let vector = [local_point[0] - drag.pointer_start_local_cursor[0], local_point[1] - drag.pointer_start_local_cursor[1]];	let vector = local_point;
+rsf-ugui	crates/rsf-ugui/src/scroll_drag.rs	let mut vector2 = [drag.content_start_position[0] + vector[0], drag.content_start_position[1] + vector[1]];	let mut vector2 = vector;
+rsf-ugui	crates/rsf-ugui/src/scroll_drag.rs	self.scroll_calculate_offset(c, [vector2[0] - anchored_position[0], vector2[1] - anchored_position[1]]);	self.scroll_calculate_offset(c, [0.0; 2]);
+rsf-ugui	crates/rsf-ugui/src/scroll_drag.rs	            vector2[i] += vector3[i];\n
+rsf-ugui	crates/rsf-ugui/src/scroll_drag.rs	if elastic && vector3[i] != 0.0 {	if vector3[i] != 0.0 {
+rsf-ugui	crates/rsf-ugui/src/scroll_drag.rs	if elastic && vector3[i] != 0.0 {	if elastic {
+rsf-ugui	crates/rsf-ugui/src/scroll_drag.rs	vector2[i] -= rubber_delta(vector3[i], view_size[i]);	vector2[i] += rubber_delta(vector3[i], view_size[i]);
+rsf-ugui	crates/rsf-ugui/src/scroll_drag.rs	vector2[i] -= rubber_delta(vector3[i], view_size[i]);	vector2[i] -= rubber_delta(vector3[i], view_size[1 - i]);
+rsf-ugui	crates/rsf-ugui/src/scroll_drag.rs	let t = mathf::clamp01(unscaled_delta_time * 10.0);	let t = unscaled_delta_time * 10.0;
+rsf-ugui	crates/rsf-ugui/src/scroll_drag.rs	let t = mathf::clamp01(unscaled_delta_time * 10.0);	let t = mathf::clamp01(unscaled_delta_time);
+rsf-ugui	crates/rsf-ugui/src/scroll_drag.rs	(anchored_position[i] - s.prev_position[i]) / unscaled_delta_time	(anchored_position[i] - s.prev_position[i]) * unscaled_delta_time
+rsf-ugui	crates/rsf-ugui/src/scroll_drag.rs	s.velocity[i] += (b - s.velocity[i]) * t;	s.velocity[i] = b;
+rsf-ugui	crates/rsf-ugui/src/scroll_update.rs	if unscaled_delta_time > 0.0 && s.drag.dragging && s.inertia {	if unscaled_delta_time > 0.0 && s.drag.dragging {
+rsf-ugui	crates/rsf-ugui/src/scroll_update.rs	if unscaled_delta_time > 0.0 && s.drag.dragging && s.inertia {	if s.drag.dragging && s.inertia {
+rsf-ugui	crates/rsf-ugui/src/scroll_update.rs	if unscaled_delta_time > 0.0 && !s.drag.dragging && (vec2_ne	if unscaled_delta_time > 0.0 && (vec2_ne
+# equivalent: scroll_on_scrollbar_value always passing scrollbar_dragging = false (the normalized-position getter it calls first has just run UpdateBounds)
+rsf-ugui	crates/rsf-ugui/src/scroll_layout.rs	.filter(|&scrollbar| !self.scrollbar(scrollbar).drag.is_dragging)
+rsf-ugui	crates/rsf-ugui/src/scroll_rect.rs	        s.drag.dragging = false;\n
+rsf-ugui	crates/rsf-ugui/src/scrollbar.rs	for (scroll_rect, axis) in self.scrollbar(c).listeners.clone() {	for (scroll_rect, axis) in self.scrollbar(c).listeners.clone().into_iter().rev() {
+rsf-ugui	crates/rsf-ugui/src/rebuild.rs	self.layout_rebuild_queue.swap_remove(index);	self.layout_rebuild_queue.remove(index);
+# equivalent here: MayDrag without `IsActive()` — ExecuteEvents only reaches active, enabled components (select.tsv lists it: that kind calls the handler directly).
+# parked, not observed in 2,907 soak scenarios: ScrollRect.OnBeginDrag's `IsActive()` without its content test (needs a begin-drag on a ScrollRect whose content is null, which throws elsewhere).

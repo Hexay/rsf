@@ -18,7 +18,7 @@ rsf-ugui	crates/rsf-ugui/src/scroll_rect.rs	s.scrolling = true;	s.scrolling = fa
 rsf-ugui	crates/rsf-ugui/src/scroll_rect.rs	s.velocity[0] + scroll_delta[0] * d	s.velocity[0] + scroll_delta[0] * tuning.global_sensitivity * tuning.scroll_speed
 rsf-ugui	crates/rsf-ugui/src/scroll_rect.rs	if !s.scrolling_needed(0) && !s.scrolling_needed(1) {	if !s.scrolling_needed(0) || !s.scrolling_needed(1) {
 rsf-ugui	crates/rsf-ugui/src/scroll_update.rs	if vec2_ne(position, anchored_position) {	if position != anchored_position {
-rsf-ugui	crates/rsf-ugui/src/scroll_update.rs	if unscaled_delta_time > 0.0 && (	if unscaled_delta_time >= 0.0 && (
+rsf-ugui	crates/rsf-ugui/src/scroll_update.rs	if unscaled_delta_time > 0.0 && !s.drag.dragging && (	if unscaled_delta_time >= 0.0 && !s.drag.dragging && (
 rsf-ugui	crates/rsf-ugui/src/scroll_update.rs	vec2_ne(vector, [0.0; 2]) || vec2_ne(s.velocity, [0.0; 2])	vec2_ne(s.velocity, [0.0; 2])
 rsf-ugui	crates/rsf-ugui/src/scroll_update.rs	s.movement_type == MovementType::Elastic && vector[i] != 0.0	s.movement_type == MovementType::Elastic
 rsf-ugui	crates/rsf-ugui/src/scroll_update.rs	num *= 3.0;	num *= 1.0;
@@ -61,6 +61,6 @@ rsf-ugui	crates/rsf-ugui/src/scroll_layout.rs	self.scrollbar_mut(old).listeners.
 rsf-ugui	crates/rsf-ugui/src/rebuild.rs	 && !matches!(kind, Kind::ScrollRect(s) if s.content == Some(rect))	 && true
 # Equivalent, not listed: scrolling_needed's `content <= view` -> `<` (Approximately covers equality); ScrollRect out of is_layout_element (every property is -1, its CalculateLayoutInput empty).
 # Equivalent, not listed: SetLayoutHorizontal's last shrink without either sizeDelta test (the view only grew or kept its size since the first shrink, so it rewrites the value already there).
-# Not observable with one ScrollRect per scenario, not listed: the rebuild queue's swap_remove -> remove (the elements left are layout roots the depth sort orders, or independent ones), a scrollbar's listeners reversed (one ScrollRect's two axes commute).
+# Listed in drag.tsv, whose scenarios put several ScrollRects on one scrollbar: the rebuild queue's swap_remove -> remove, a scrollbar's listeners reversed.
 # Not reachable by generation, not listed: the elastic `abs(velocity) < 1` -> `<=` (needs SmoothDamp to return exactly +-1).
 rsf-ugui	crates/rsf-ugui/src/tree.rs	Kind::Group(_) | Kind::RustLayout(_) | Kind::ScrollRect(_))	Kind::Group(_) | Kind::RustLayout(_))

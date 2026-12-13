@@ -102,7 +102,7 @@ impl Ui {
             // RustButton's inputs forward to its text's, which the stand-in leaves empty.
             // An Image's inputs are empty too.
             Kind::LayoutElement(_) | Kind::AspectRatioFitter(_) | Kind::RustControl(_) | Kind::Graphic(_) => return Ok(()),
-            Kind::RustLayoutOrder(_) | Kind::Slider(_) | Kind::Scrollbar(_) | Kind::Toggle(_) | Kind::ToggleGroup(_) | Kind::Canvas(_) | Kind::CanvasGroup(_) | Kind::MeshEffect(_) | Kind::RectMask2D(_) | Kind::Mask(_) | Kind::Selectable(_) | Kind::Text(_) | Kind::UiGradient(_) | Kind::RustStyler(_) => {
+            Kind::RustLayoutOrder(_) | Kind::Slider(_) | Kind::Scrollbar(_) | Kind::Toggle(_) | Kind::ToggleGroup(_) | Kind::Canvas(_) | Kind::CanvasGroup(_) | Kind::MeshEffect(_) | Kind::RectMask2D(_) | Kind::Mask(_) | Kind::Selectable(_) | Kind::Text(_) | Kind::UiGradient(_) | Kind::RustStyler(_) | Kind::EventSystem(_) | Kind::SelectProbe(_) => {
                 panic!("component {c:?} takes no part in layout")
             }
             Kind::ScrollRect(_) => {

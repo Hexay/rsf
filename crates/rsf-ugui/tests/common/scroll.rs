@@ -42,7 +42,7 @@ pub fn kind(c: &Value) -> Kind {
 }
 
 /// `ScrollKind.Run`'s op: a ScrollRect member, or a control's.
-fn op(ui: &mut Ui, c: CompId, member: &str, arg: &Value) {
+pub fn op(ui: &mut Ui, c: CompId, member: &str, arg: &Value) {
     if !matches!(ui.nodes[c.node].components[c.index].kind, Kind::ScrollRect(_)) {
         return control_op(ui, c, member, arg);
     }
@@ -95,9 +95,8 @@ fn scroll_pass(ui: &mut Ui, at: &Value) -> Vec<String> {
     record
 }
 
-pub fn replay(scenario: &Value) -> (Vec<Vec<String>>, Ui) {
-    let pre = &scenario["pre"];
-    let mut ui = Ui::new();
+/// ScrollRect's static tuning from `pre.statics`.
+pub fn tune(ui: &mut Ui, pre: &Value) {
     for (name, v) in pre.get("statics").and_then(Value::as_object).into_iter().flatten() {
         let tuning = &mut ui.scroll_tuning;
         *match name.as_str() {
@@ -108,6 +107,12 @@ pub fn replay(scenario: &Value) -> (Vec<Vec<String>>, Ui) {
             other => panic!("ScrollRect has no static {other}"),
         } = float(v);
     }
+}
+
+pub fn replay(scenario: &Value) -> (Vec<Vec<String>>, Ui) {
+    let pre = &scenario["pre"];
+    let mut ui = Ui::new();
+    tune(&mut ui, pre);
     build_into(&mut ui, scenario);
     let mut post = vec![scroll_pass(&mut ui, pre)];
     for step in scenario["steps"].as_array().unwrap() {

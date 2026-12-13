@@ -100,6 +100,8 @@ pub enum Kind {
     /// Rust.UI's RustControl family.
     RustControl(RustControl),
     RustStyler(RustStyler),
+    EventSystem(crate::event_system::EventSystem),
+    SelectProbe(crate::event_system::SelectProbe),
 }
 
 /// A coroutine parked on `yield return null`.
@@ -123,6 +125,8 @@ pub enum ValueChanged {
     Vec2(NodeId, Vec2),
     /// Button.onClick
     Click(NodeId),
+    /// A SelectProbe's OnSelect (true) / OnDeselect, and the current selection it saw.
+    Selected(NodeId, bool, Option<NodeId>),
 }
 
 /// `ICanvasElement` in the layout rebuild queue. A LayoutRebuilder is its layout root (rebuild.rs).
@@ -233,6 +237,8 @@ pub struct Ui {
     pub writes: Option<Vec<Write>>,
     /// LeanTween and what it needs of the frame (lean_tween.rs).
     pub tweens: crate::lean_tween::Tweens,
+    /// The EventSystem's and Selectable's statics.
+    pub input: crate::event_system::InputState,
 }
 
 impl Ui {

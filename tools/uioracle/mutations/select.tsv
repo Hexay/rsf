@@ -48,7 +48,7 @@ rsf-ugui	crates/rsf-ugui/src/selectable.rs	let duration = if instant { 0.0 } els
 rsf-ugui	crates/rsf-ugui/src/selectable.rs	self.graphic_cross_fade_color(graphic, target_color, duration, true, true);	self.graphic_cross_fade_color(graphic, target_color, duration, true, false);
 rsf-ugui	crates/rsf-ugui/src/selectable.rs	if self.is_active_and_enabled(c) && self.selectable(c).is_interactable() {\n            self.selectable_on_set_property(c);	if self.selectable(c).is_interactable() {\n            self.selectable_on_set_property(c);
 rsf-ugui	crates/rsf-ugui/src/selectable.rs	if self.is_active_and_enabled(c) && self.selectable(c).is_interactable() {\n            self.selectable_on_set_property(c);	if self.is_active_and_enabled(c) {\n            self.selectable_on_set_property(c);
-rsf-ugui	crates/rsf-ugui/src/selectable.rs	if left {\n            self.selectable_mut(c).is_pointer_down = true;	{\n            self.selectable_mut(c).is_pointer_down = true;
+rsf-ugui	crates/rsf-ugui/src/selectable.rs	left: bool) {\n        if left {\n            if self.selectable(c).is_interactable()	left: bool) {\n        {\n            if self.selectable(c).is_interactable()
 rsf-ugui	crates/rsf-ugui/src/selectable.rs	if left {\n            self.selectable_mut(c).is_pointer_down = false;	{\n            self.selectable_mut(c).is_pointer_down = false;
 rsf-ugui	crates/rsf-ugui/src/selectable.rs	if self.selectable(c).interactable != value {	if true {
 rsf-ugui	crates/rsf-ugui/src/selectable.rs	if self.selectable(c).transition != value {	if true {
@@ -81,8 +81,8 @@ rsf-ugui	crates/rsf-ugui/src/messages.rs	Kind::Slider(_) => {\n                s
 rsf-ugui	crates/rsf-ugui/src/messages.rs	Kind::Scrollbar(_) => {\n                self.selectable_on_enable(c);	Kind::Scrollbar(_) => {
 rsf-ugui	crates/rsf-ugui/src/messages.rs	Kind::Selectable(_) | Kind::Slider(_) | Kind::Scrollbar(_) => self.selectable_on_disable(c),	Kind::Selectable(_) => self.selectable_on_disable(c),
 rsf-ugui	crates/rsf-ugui/src/messages.rs	Kind::Toggle(_) => self.toggle_play_effect(c, true),	Kind::Toggle(_) => {}
-rsf-ugui	crates/rsf-ugui/src/slider.rs	if self.is_active_and_enabled(c) && self.selectable(c).is_interactable() && left {	if self.selectable(c).is_interactable() && left {
-rsf-ugui	crates/rsf-ugui/src/slider.rs	if self.is_active_and_enabled(c) && self.selectable(c).is_interactable() && left {	if self.is_active_and_enabled(c) && left {
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	self.is_active_and_enabled(c) && self.selectable(c).is_interactable() && event_data.button == InputButton::Left	self.selectable(c).is_interactable() && event_data.button == InputButton::Left
+rsf-ugui	crates/rsf-ugui/src/drag_controls.rs	self.is_active_and_enabled(c) && self.selectable(c).is_interactable() && event_data.button == InputButton::Left	self.is_active_and_enabled(c) && event_data.button == InputButton::Left
 # equivalent: Selectable.OnPointerDown tests the button again
 # rsf-ugui	crates/rsf-ugui/src/slider.rs	if self.is_active_and_enabled(c) && self.selectable(c).is_interactable() && left {	if self.is_active_and_enabled(c) && self.selectable(c).is_interactable() {
 rsf-ugui	crates/rsf-ugui/src/toggle.rs	self.selectable_on_enable(c);\n        let group = self.toggle(c).group;	let group = self.toggle(c).group;

@@ -254,6 +254,7 @@ public static class World
         foreach (var c in late)
             if (c.OnEnableCalled && c.Started) Send(c, "LateUpdate");
         Canvas.ForceUpdateCanvases();
+        Routines.StepEndOfFrame();
     }
 
     /// Pre-order, components in order: the order LateUpdate goes out in.

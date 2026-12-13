@@ -1,5 +1,5 @@
-//! Slider: the value and the fill and handle anchors it drives. Pointer and navigation input, and a
-//! Filled fill image, are not ported.
+//! Slider: the value and the fill and handle anchors it drives. Pointer input: drag_controls.rs; moves:
+//! navigation.rs. A Filled fill image is not ported.
 
 use rsf_unity::mathf;
 
@@ -44,6 +44,8 @@ pub struct Slider {
     pub raw_value: f32,
     pub(crate) fill_container_rect: Option<NodeId>,
     pub(crate) handle_container_rect: Option<NodeId>,
+    /// `m_Offset`: where on the handle a press took hold.
+    pub offset: [f32; 2],
 }
 
 impl Default for Slider {
@@ -59,6 +61,7 @@ impl Default for Slider {
             raw_value: 0.0,
             fill_container_rect: None,
             handle_container_rect: None,
+            offset: [0.0; 2],
         }
     }
 }
@@ -98,19 +101,10 @@ impl Ui {
         }
     }
 
-    fn slider_mut(&mut self, c: CompId) -> &mut Slider {
+    pub(crate) fn slider_mut(&mut self, c: CompId) -> &mut Slider {
         match &mut self.comp_mut(c).kind {
             Kind::Slider(slider) => slider,
             _ => panic!("component {c:?} is not a Slider"),
-        }
-    }
-
-    /// port: Slider.MayDrag
-    /// port: Slider.OnPointerDown
-    pub fn slider_on_pointer_down(&mut self, c: CompId, left: bool) {
-        if self.is_active_and_enabled(c) && self.selectable(c).is_interactable() && left {
-            self.selectable_on_pointer_down(c, left);
-            // TODO: the drag it starts when a handle or fill container exists (`events` kind).
         }
     }
 
@@ -152,7 +146,7 @@ impl Ui {
     }
 
     /// port: Slider.Set
-    fn slider_set(&mut self, c: CompId, input: f32, send_callback: bool) {
+    pub(crate) fn slider_set(&mut self, c: CompId, input: f32, send_callback: bool) {
         let num = self.slider(c).clamp_value(input);
         if self.slider(c).raw_value != num {
             self.slider_mut(c).raw_value = num;

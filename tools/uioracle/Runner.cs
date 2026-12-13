@@ -87,6 +87,7 @@ internal static class Runner
         "LeanTween.linear" => new EaseKind(),
         "LeanTween.update" => new TweenKind(),
         "FlexTransition.SwitchState" => new TransitionKind(),
+        EventsGen.Fn or EventsGen.DragFn => new EventsKind(),
         _ => throw new ArgumentException("no scenario kind for fn " + fn),
     };
 }

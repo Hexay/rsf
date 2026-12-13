@@ -50,8 +50,14 @@ internal static class WritesOps
         _ => ("OnPointerUp", 0),
     };
 
-    static (string, JsonNode?) Slider(Rng r) => r.Int(0, 6) switch
+    /// A screen point, mostly near the middle of the 1920 x 1080 canvas, where an unplaced slider sits.
+    static JsonObject At(Rng r) => new() { ["pos"] = Floats.Pair(r.Pick((float)(r.Unit() * 320 + 800), (float)(r.Unit() * 320 + 800), (float)(r.Unit() * 320 + 800), (float)(r.Unit() * 1920), float.NaN, 1e30f), (float)(r.Unit() * 1080)) };
+
+    static (string, JsonNode?) Slider(Rng r) => r.Int(0, 11) switch
     {
+        7 or 8 => ("OnPointerDown", At(r)),
+        9 or 10 => ("OnDrag", At(r)),
+        11 => ("OnInitializePotentialDrag", 0),
         0 or 1 => ("Value", F(Value(r))),
         6 => ("IsDragging", true),
         2 => ("ValueNormalized", F(r.Pick(0f, 1f, 0.5f, (float)r.Unit(), 1.5f, -0.5f))),

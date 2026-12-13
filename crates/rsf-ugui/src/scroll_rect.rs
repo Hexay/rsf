@@ -1,6 +1,6 @@
 //! ScrollRect's state, lifecycle and the wheel. Per frame: `scroll_update`; layout side: `scroll_layout`.
 //! Index 0 of a per-axis pair is the horizontal member, 1 the vertical one.
-//! TODO: dragging (OnBeginDrag / OnDrag / OnEndDrag; `m_Dragging`, `Scrollbar.IsDragging`) waits on the `events` kind.
+//! Dragging: `scroll_drag`.
 
 use rsf_unity::mathf;
 
@@ -59,6 +59,7 @@ pub struct ScrollRect {
     /// `m_HSliderHeight`, `m_VSliderWidth`
     pub(crate) slider_extent: [f32; 2],
     pub(crate) scrollbar_rects: [Option<NodeId>; 2],
+    pub drag: crate::scroll_drag::ScrollDrag,
 }
 
 impl Default for ScrollRect {
@@ -88,6 +89,7 @@ impl Default for ScrollRect {
             slider_expand: [false; 2],
             slider_extent: [0.0; 2],
             scrollbar_rects: [None; 2],
+            drag: Default::default(),
         }
     }
 }
@@ -177,6 +179,7 @@ impl Ui {
             }
         }
         let s = self.scroll_rect_mut(c);
+        s.drag.dragging = false;
         s.scrolling = false;
         s.has_rebuilt_layout = false;
         s.velocity = [0.0; 2];

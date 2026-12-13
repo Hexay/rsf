@@ -1,4 +1,4 @@
-//! Scrollbar: value, size and step count, and the handle anchors they drive. Pointer input is not ported.
+//! Scrollbar: value, size and step count, and the handle anchors they drive. Pointer input: drag_controls.rs.
 
 use rsf_unity::mathf;
 
@@ -19,11 +19,12 @@ pub struct Scrollbar {
     pub(crate) container_rect: Option<NodeId>,
     /// `onValueChanged`'s ScrollRect listeners in the order added: (ScrollRect, its axis).
     pub(crate) listeners: Vec<(CompId, usize)>,
+    pub drag: crate::drag_controls::ScrollbarDrag,
 }
 
 impl Default for Scrollbar {
     fn default() -> Self {
-        Self { selectable: Selectable::default(), handle_rect: None, direction: Direction::LeftToRight, raw_value: 0.0, size: 0.2, number_of_steps: 0, container_rect: None, listeners: Vec::new() }
+        Self { selectable: Selectable::default(), handle_rect: None, direction: Direction::LeftToRight, raw_value: 0.0, size: 0.2, number_of_steps: 0, container_rect: None, listeners: Vec::new(), drag: Default::default() }
     }
 }
 
@@ -75,7 +76,7 @@ impl Ui {
     }
 
     /// port: Scrollbar.Set
-    fn scrollbar_set(&mut self, c: CompId, input: f32, send_callback: bool) {
+    pub(crate) fn scrollbar_set(&mut self, c: CompId, input: f32, send_callback: bool) {
         let num = self.scrollbar(c).raw_value;
         self.scrollbar_mut(c).raw_value = input;
         if num != self.scrollbar(c).value() {

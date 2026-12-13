@@ -1,6 +1,6 @@
 //! Selectable's state machine (pointer, selection, CanvasGroup interactability) and the colour-tint
 //! transition; Button on top of it. SpriteSwap and Animation transitions change nothing modelled here.
-//! TODO: navigation (s_Selectables, FindSelectable) and EventSystem selection wait on the `events` kind.
+//! Navigation: navigation.rs; the EventSystem's side of selection: event_system.rs.
 
 use crate::color_block::ColorBlock;
 use crate::graphic::Color;
@@ -35,6 +35,7 @@ pub struct Selectable {
     pub transition: Transition,
     pub colors: ColorBlock,
     pub target_graphic: Option<CompId>,
+    pub navigation: crate::navigation::Navigation,
     /// A `Button`: clicks and submits raise `ValueChanged::Click`.
     pub button: bool,
     pub(crate) is_pointer_inside: bool,
@@ -51,6 +52,7 @@ impl Default for Selectable {
             transition: Transition::default(),
             colors: ColorBlock::default(),
             target_graphic: None,
+            navigation: Default::default(),
             button: false,
             is_pointer_inside: false,
             is_pointer_down: false,
@@ -151,6 +153,7 @@ impl Ui {
         if self.selectable(c).enable_called {
             return;
         }
+        self.selectable_register(c);
         self.selectable_mut(c).is_pointer_down = false;
         let allows = self.selectable_parent_group_allows_interaction(c);
         self.selectable_mut(c).groups_allow_interaction = allows;
@@ -164,6 +167,7 @@ impl Ui {
         if !self.selectable(c).enable_called {
             return;
         }
+        self.selectable_unregister(c);
         self.selectable_instant_clear_state(c);
         self.selectable_mut(c).enable_called = false;
     }
@@ -223,6 +227,12 @@ impl Ui {
     /// port: Selectable.OnPointerDown — `left`: the event's button is the left one.
     pub fn selectable_on_pointer_down(&mut self, c: CompId, left: bool) {
         if left {
+            if self.selectable(c).is_interactable()
+                && self.selectable(c).navigation.mode != crate::navigation::NavigationMode::None
+                && let Some(current) = self.event_system_current()
+            {
+                self.event_system_set_selected_game_object(current, Some(c.node));
+            }
             self.selectable_mut(c).is_pointer_down = true;
             self.selectable_evaluate_and_transition(c);
         }
@@ -254,6 +264,10 @@ impl Ui {
     pub fn selectable_set_interactable(&mut self, c: CompId, value: bool) {
         if self.selectable(c).interactable != value {
             self.selectable_mut(c).interactable = value;
+            if !value && self.current_selected_game_object() == Some(c.node) {
+                let current = self.event_system_current().expect("a selection has its system");
+                self.event_system_set_selected_game_object(current, None);
+            }
             self.selectable_on_set_property(c);
         }
     }

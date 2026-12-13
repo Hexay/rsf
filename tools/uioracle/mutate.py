@@ -51,6 +51,9 @@ def main() -> int:
         crate, file, old, new = [f.replace("\\n", "\n") for f in (line.split("\t") + [""])[:4]]
         path = ROOT / file
         source = path.read_bytes()
+        # An autocrlf checkout has CRLF sources; the lists are written with `\n`.
+        if b"\r\n" in source:
+            old, new = old.replace("\n", "\r\n"), new.replace("\n", "\r\n")
         if source.count(old.encode()) != 1:
             print(f"line {n}: `{old}` occurs {source.count(old.encode())} times in {file}")
             return 2
