@@ -12,6 +12,11 @@ pub fn skip(why: &str) -> String {
     old_skip(why).unwrap_or_else(|| format!("unclassified: {}", clean(why)))
 }
 
+/// A failure text that says the harness couldn't compare, not that ours differs: its cause as a skip.
+pub fn gap(why: &str) -> Option<String> {
+    why.ends_with(", no proto schema").then(|| reason::no_decoder("node save (the harness loads no proto schema)"))
+}
+
 /// Texts written before reason.rs.
 fn old_skip(why: &str) -> Option<String> {
     if why.starts_with("no invoker") {
@@ -26,8 +31,17 @@ fn old_skip(why: &str) -> Option<String> {
     if let Some(l) = why.strip_prefix("leaf not recorded: ") {
         return Some(reason::unrecorded(clean(l)));
     }
-    if matches!(why, "no this" | "no this id" | "node without a net id") {
+    if matches!(why, "no this" | "no this id" | "node without a net id") || why.ends_with("(no net id)") {
         return Some(reason::unrecorded("net id of this or a node"));
+    }
+    if why == "graph at the probe's node cap" {
+        return Some(reason::unrecorded("nodes past the probe's cap"));
+    }
+    if let Some((x, _)) = why.split_once(" not in graph").or_else(|| why.split_once(" is not graphed")) {
+        return Some(reason::unrecorded(clean(x)));
+    }
+    if let Some(x) = why.strip_suffix(" (engine)") {
+        return Some(reason::engine(clean(x)));
     }
     if let Some((member, rest)) = why.strip_prefix("pre ").and_then(|w| w.split_once(": ")) {
         let kind = if rest.contains("unrecorded") || rest.starts_with("net id ") { reason::unrecorded } else { reason::not_settable };
@@ -132,6 +146,9 @@ mod tests {
         assert_eq!(skip("pre Minicopter.creatorEntity: net id 3602 not built"), "unrecorded: Minicopter.creatorEntity");
         assert_eq!(skip("emit-unbound: A.b"), "unbound: A.b");
         assert_eq!(skip("ModularCarOven not ported"), "unported: ModularCarOven");
+        assert_eq!(skip("nav gate callees (engine)"), "engine: nav gate callees");
+        assert_eq!(skip("module's car not in graph"), "unrecorded: module's car");
+        assert!(gap("saved node, no proto schema").is_some() && gap("ret: vanilla 1 ours 2").is_none());
         assert_eq!(skip("seat 7 of 0x3f80 odd"), "unclassified: seat N of N odd");
     }
 

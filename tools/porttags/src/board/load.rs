@@ -143,6 +143,7 @@ fn rec(leg: &str, f: &str, v: &Value) -> Rec {
     let w = s("w");
     let (out, cause) = match v["o"].as_str() {
         Some("pass") => (Out::Pass, String::new()),
+        Some("fail") if let Some(c) = cause::gap(&w) => (Out::Skip, c),
         Some("fail") => (Out::Fail, cause::fail(f, &w, false)),
         Some("failu") => (Out::Fail, cause::fail(f, &w, true)),
         Some("skip") if rsf_vectors::run::UNPORTED.iter().any(|u| w.starts_with(u)) => (Out::NoBody, cause::skip(&w)),

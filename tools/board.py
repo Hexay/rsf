@@ -2,7 +2,7 @@
 """The vector board: every vector of every set through every harness, then `porttags board` on the records
 (docs/net/BOARD.md). Run at a checkout's top.
 
-usage: tools/board.py run [NAME] [--emit] [--bins ID] [--legs a,b] [--sets a,b] [--only RUN:GROUP] [--jobs N]
+usage: tools/board.py run [NAME] [--emit] [--bins ID] [--legs a,b] [--sets a,b] [--set NAME=DIR]… [--only RUN:GROUP] [--jobs N]
        tools/board.py build [--emit]      only the test binaries, kept in out/board/bins/<tree id>/
        tools/board.py show RUN [--top N] [--fn T.M]
        tools/board.py compare OLD NEW [--top N]
@@ -83,9 +83,12 @@ def build(legs, bid):
         subprocess.run([f"{ROOT}/tools/rm-out.sh", *old], check=False)
 
 
-def sets(only):
-    """name → absolute directory, from tools/board-sets.tsv (a glob's `*` part goes into the name)."""
-    out = {}
+def sets(only, extra):
+    """name → absolute directory, from tools/board-sets.tsv (a glob's `*` part goes into the name) and --set."""
+    out = {n: os.path.abspath(d) for n, _, d in (e.partition("=") for e in extra)}
+    for n, d in out.items():
+        if not os.path.isdir(d):
+            sys.exit(f"board: --set {n}: no directory {d}")
     for line in open(SETS):
         if line.startswith("#") or not line.strip():
             continue
@@ -212,12 +215,15 @@ def run(a):
     if os.path.exists(f"{d}/run.json"):
         sys.exit(f"board: {d} exists")
     os.makedirs(d, exist_ok=True)
-    dirs = sets(a.sets.split(",") if a.sets else None)
+    dirs = sets(a.sets.split(",") if a.sets else None, a.set)
     if only:
         shutil.copyfile(only, f"{d}/only")
     # written before any leg runs: a leg that never reports is missing, not absent
+    sides = {LEGS[k][0] for k in legs}
+    # a group's rerun needs only the legs that had its vectors; elsewhere a leg left out is a missing one
+    expected = legs if only else [k for k, v in LEGS.items() if v[0] in sides]
     with open(f"{d}/run.json", "w") as f:
-        json.dump({"name": name, "bins": bid, "sha": bid.split("-")[0], "dirty": "-" in bid, "sets": dirs, "legs": {k: LEGS[k][0] for k in legs}, "only": a.only, "started": int(time.time())}, f, indent=1)
+        json.dump({"name": name, "bins": bid, "sha": bid.split("-")[0], "dirty": "-" in bid, "sets": dirs, "legs": {k: LEGS[k][0] for k in expected},"only": a.only, "started": int(time.time())}, f, indent=1)
     env = {**os.environ, "RSF_BOARD_SETS": ":".join(f"{k}={v}" for k, v in dirs.items())}
     env.pop("RSF_BOARD_ONLY", None)
     if only:
@@ -239,6 +245,7 @@ def main():
     r.add_argument("name", nargs="?")
     for f in ("--bins", "--legs", "--sets", "--only"):
         r.add_argument(f)
+    r.add_argument("--set", action="append", default=[])
     r.add_argument("--emit", action="store_true")
     r.add_argument("--jobs", type=int, default=3)
     r.add_argument("--top", type=int, default=25)
