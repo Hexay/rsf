@@ -95,7 +95,7 @@ days (workflow-audit.md § 3).
 
 ## Log
 out/.locks.log: a `got` line when the slot is taken (`got <name> <t0> locker=<this pid> <got> flock=<pid> pid=<cmd
-pid> <tree> <cmd>`: an unlogged holder, 2026-11-27's pid 1285734, stays nameable), then one line per finished hold
+pid> slot=<lock file, e.g. build5 = a virtual slot> <tree> <cmd>`: an unlogged holder, 2026-11-27's pid 1285734, stays nameable), then one line per finished hold
 (`<name> <t0> <got> <end> rc=N <tree> <cmd>`): requested, acquired, released (epoch s); or, never acquired,
 `left <name> <t0> <end> waited=<s> <tree> <cmd>`. A gate hold's <cmd> starts with its class: `[small|med|full <n>] `,
 `[full] ` (count unknown or the whole set) or `[wave] `.
