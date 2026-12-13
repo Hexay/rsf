@@ -31,7 +31,7 @@ namespace Rsf.Tap
         /// console command's Arg (its FullString; the Reply is the call's `ret`, ProbeTap.Finalizer), a
         /// HitInfo (ProbeHit), a Save's SaveInfo (ProbeSave).
         public static bool IsArg(Type t) =>
-            IsSimple(t) || typeof(Collider).IsAssignableFrom(t) || t == typeof(Transform) || ProbeStruct.Is(t)
+            IsSimple(t) || ProbeForms.IsArg(t) || typeof(Collider).IsAssignableFrom(t) || t == typeof(Transform) || ProbeStruct.Is(t)
             || t == typeof(ConsoleSystem.Arg) || t == typeof(HitInfo) || t == typeof(BaseNetworkable.SaveInfo)
             || (Nullable.GetUnderlyingType(t) is Type u && IsArg(u));
 

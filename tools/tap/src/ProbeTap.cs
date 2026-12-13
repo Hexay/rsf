@@ -265,14 +265,12 @@ namespace Rsf.Tap
             sb.Append(':');
         }
 
-        /// An arg: a plain struct as its fields (`ProbeStruct`), a vector probe's SaveInfo with its
-        /// msg, else as a state value.
+        /// An arg: a vector probe's SaveInfo with its msg, else as a state value.
         private static void Arg(StringBuilder sb, ref bool first, string key, object value, bool vector)
         {
             Key(sb, ref first, key);
             if (vector && value is BaseNetworkable.SaveInfo si) ProbeSave.Append(sb, si, msg: true);
             else if (vector && value is BaseNetworkable.LoadInfo li) ProbeSave.AppendLoad(sb, li);
-            else if (value != null && ProbeStruct.Is(value.GetType())) ProbeStruct.Append(sb, value);
             else ProbeValue.Append(sb, value);
         }
 

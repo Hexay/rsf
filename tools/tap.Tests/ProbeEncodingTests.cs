@@ -70,6 +70,8 @@ public class EncodingFixture
 
     public void TakesNothing(int x) { }
 
+    public void TakesForms(Item item, EntityRef r, NetworkableId id, Opaque none) { }
+
     public int Fails(int x) => throw new InvalidOperationException();
 }
 
@@ -117,7 +119,9 @@ public class ProbeEncodingTests : ArmedTap
 
     private static string Keys(IEnumerable<string> keys) => "[" + string.Join(", ", keys.Select(k => $"\"{k}\"")) + "]";
 
-    public ProbeEncodingTests() => Arm(3, $@"
+    public ProbeEncodingTests() => Arm(4, $@"
+        [[probe]]
+        fn = ""EncodingFixture.TakesForms""
         [[probe]]
         fn = ""EncodingFixture.Returns""
         ret = true
@@ -130,6 +134,33 @@ public class ProbeEncodingTests : ArmedTap
         [[probe]]
         fn = ""EncodingFixture.Fails""
         ret = true");
+
+    [Fact]
+    public void ArgsWithAFormAreRecorded()
+    {
+        var f = new EncodingFixture();
+        f.TakesForms(f.Item, f.Ref, new NetworkableId(9), f.Class);
+        Assert.Equal(new Dictionary<string, string> { ["item"] = "12", ["r"] = "77", ["id"] = "9" }, Raw(Assert.Single(Records()).GetProperty("v")));
+    }
+
+    [Fact]
+    public void AClimatesOwnPresetIsItsNumbers()
+    {
+        var p = (WeatherPreset)RuntimeHelpers.GetUninitializedObject(typeof(WeatherPreset));
+        p.Rain = 1f;
+        // its type is in an assembly the tests don't reference
+        var clouds = typeof(WeatherPreset).GetField("Clouds");
+        var c = RuntimeHelpers.GetUninitializedObject(clouds.FieldType);
+        clouds.FieldType.GetField("Size").SetValue(c, 1f);
+        clouds.SetValue(p, c);
+        var sb = new System.Text.StringBuilder();
+        ProbeValue.Append(sb, p);
+        var v = JsonDocument.Parse(sb.ToString()).RootElement;
+        Assert.Equal(-1, v.GetProperty("preset").GetInt32());
+        Assert.Equal("0x3f800000", v.GetProperty("Rain").GetString());
+        Assert.Equal("0x3f800000", v.GetProperty("Clouds.Size").GetString());
+        Assert.Equal("0x00000000", v.GetProperty("AridFogMults").GetProperty("LightBoostMult").GetString());
+    }
 
     private static Dictionary<string, string> Raw(JsonElement o) => o.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetRawText());
 

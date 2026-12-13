@@ -17,6 +17,16 @@ namespace Rsf.Tap
     {
         private static readonly Dictionary<Type, Action<StringBuilder, object>> ByType = new Dictionary<Type, Action<StringBuilder, object>>();
 
+        private static readonly HashSet<Type> Classes = new HashSet<Type>
+        {
+            typeof(Item), typeof(ItemContainer), typeof(ItemDefinition), typeof(Network.Networkable), typeof(Network.Connection), typeof(IOEntity.IORef),
+            typeof(Rust.DamageTypeList), typeof(GameObjectRef), typeof(WeatherPreset), typeof(Rigidbody), typeof(Bounds),
+        };
+
+        /// Whether a parameter declared `t` has a form here, so `args` records it.
+        public static bool IsArg(Type t) => Classes.Contains(t) || typeof(IEntityRef).IsAssignableFrom(t) || ProbeValue.OneField(t) != null
+            || t.IsGenericType && t.GetGenericTypeDefinition() == typeof(EncryptedValue<>);
+
         public static void Append(StringBuilder sb, object o)
         {
             var type = o.GetType();
@@ -38,6 +48,7 @@ namespace Rsf.Tap
                 case Rust.DamageTypeList _: return (sb, o) => ProbeValue.Append(sb, ((Rust.DamageTypeList)o).types);
                 // resourcePath logs an error for an unset ref
                 case GameObjectRef _: return (sb, o) => ProbeValue.Append(sb, ((GameObjectRef)o).isValid ? ((GameObjectRef)o).resourcePath : "");
+                case WeatherPreset _: return Preset;
                 case Bounds _: return Box;
             }
             if (ProbeStruct.IsPhrase(type)) return ProbeStruct.Phrase;
@@ -59,6 +70,30 @@ namespace Rsf.Tap
         }
 
         private static void Box(StringBuilder sb, object o) => Object(sb, ("center", ((Bounds)o).center), ("extents", ((Bounds)o).extents));
+
+        /// Its index in `Climate.WeatherPresets`; one the climate made itself is -1 and its numbers.
+        private static void Preset(StringBuilder sb, object o)
+        {
+            var climate = SingletonComponent<Climate>.Instance;
+            var all = ReferenceEquals(climate, null) ? null : climate.WeatherPresets;
+            var index = all == null ? -1 : Array.FindIndex(all, p => ReferenceEquals(p, o));
+            sb.Append("{\"preset\":").Append(index);
+            if (index < 0) Numbers(sb, o);
+            sb.Append('}');
+        }
+
+        private static void Numbers(StringBuilder sb, object o)
+        {
+            var first = false;
+            foreach (var f in o.GetType().GetFields(BindingFlags.Instance | BindingFlags.Public))
+            {
+                var t = f.FieldType;
+                if (t.IsPrimitive || t.IsEnum || ProbeStruct.Is(t)) ProbeValue.Field(sb, ref first, f.Name, f.GetValue(o));
+                else if (t.Name.StartsWith("TOD_", StringComparison.Ordinal) && f.GetValue(o) is object part)
+                    foreach (var g in t.GetFields(BindingFlags.Instance | BindingFlags.Public))
+                        if (g.FieldType.IsPrimitive) ProbeValue.Field(sb, ref first, f.Name + "." + g.Name, g.GetValue(part));
+            }
+        }
 
         private static void Body(StringBuilder sb, object o)
         {
