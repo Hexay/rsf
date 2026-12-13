@@ -108,6 +108,28 @@ impl Mono {
         r
     }
 
+    /// Enum `k`'s value for `names` (one member, or `A, B` flags OR-ed), from its literal fields.
+    pub fn enum_value(&self, k: Class, names: &str) -> Option<i64> {
+        // SAFETY: k is a live class.
+        if unsafe { (self.api.mono_class_is_enum)(k.0) } == 0 {
+            return None;
+        }
+        // SAFETY: domain and class are live; an enum has no cctor to run.
+        let vt = unsafe { (self.api.mono_class_vtable)(self.domain, k.0) };
+        names.split(',').map(str::trim).try_fold(0i64, |acc, n| {
+            let f = self.field(k, n).filter(|f| f.is_static && f.flags & FIELD_LITERAL != 0)?;
+            let mut buf = [0u8; 8];
+            // SAFETY: a literal's static get writes at most 8 bytes for an enum's integral base type.
+            unsafe { (self.api.mono_field_static_get_value)(vt, f.raw, buf.as_mut_ptr().cast()) };
+            let Kind::Int(w, signed) = self.kind(f.ty) else { return None };
+            let mut b = [0u8; 8];
+            b[..w].copy_from_slice(&buf[..w]);
+            let raw = i64::from_le_bytes(b);
+            let x = if signed && w < 8 { (raw << (64 - 8 * w)) >> (64 - 8 * w) } else { raw };
+            Some(acc | x)
+        })
+    }
+
     /// Static field `f`'s value copied into `buf` (`set`: written from `buf`).
     pub fn static_value(&self, f: &Field, buf: &mut [u8], set: bool) -> Result<(), String> {
         if f.flags & FIELD_LITERAL != 0 {

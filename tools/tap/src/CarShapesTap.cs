@@ -83,7 +83,11 @@ namespace Rsf.Tap
             History(__instance, "init");
         }
 
-        private static void FixedPostfix(ModularCar __instance) => History(__instance, "fixed");
+        private static void FixedPostfix(ModularCar __instance)
+        {
+            History(__instance, "fixed");
+            SolverDumpTap.Fixed(__instance, __instance.GetComponent<Rigidbody>());
+        }
 
         private static void LoadPostfix(BaseModularVehicle __instance) => History(__instance, "load");
 
