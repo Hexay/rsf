@@ -30,7 +30,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 37
-max_payload_diffs = 64
+max_payload_diffs = 65
 absent = [
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -89,3 +89,4 @@ causes = [
     "rpc sv_requestfile extra rpc updateditemcontainer @ building_planner.entity: -",
     "rpc trycreateteam extra rpc client_receiveteaminfo @ relationship_manager: -",
 ]
+accepted = ["per-entity pairing reveals hidden diffs — let through: payload≠ 77>76"]

@@ -28,7 +28,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 178
 max_state_diffs = 491
-max_payload_diffs = 108
+max_payload_diffs = 109
 absent = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/boats/ptboat/ptboat.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy @ -: RustigeEgg.RPC_Spin: IsVisible(#.#)",
@@ -292,4 +292,5 @@ accepted = [
     "merge churn: cause accepted on master by fix-ids2 (gun spawn/destroy pairing relabels the existing client_domugshot extra), dropped by fix-life6's older ceilings — let through: cause back: ConsoleCommand extra rpc client_domugshot @ -: -",
     "a 50cal rider vanilla's LOS can't see for 2 s (3 rays blocked on mask 1218519041) is seen by ours; the 60-weight acquaintance cap then stops 2 sightings early and their mugshots go missing — let through: cause back: ConsoleCommand missing rpc client_domugshot @ -: -",
     "differ 51>50; cause back: rpc rpc_wantsmount extra update @ pedaltrike: RPC_WantsMount: not mounted in the recording [us: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …3687 #52 18.973s rpc dodemolish | missing: -  extra: update(target) [fix-gatherfarm34-pin] — let through: differ 51>50; cause back: rpc rpc_wantsmount extra update @ pedaltrike: RPC_WantsMount: not mounted in the recording [user #]",
+    "per-entity pairing reveals hidden diffs — let through: payload≠ 111>110",
 ]

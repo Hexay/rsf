@@ -28,7 +28,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 207
-max_payload_diffs = 98
+max_payload_diffs = 101
 absent = [
     "ConsoleCommand missing destroy @ -: MoveItem: no item #",
     "ConsoleCommand missing destroy lasersight.entity @ -: -",
@@ -139,4 +139,5 @@ accepted = [
     "regroups expose a viewer subscription out of phase with vanilla at a pinned animal/NPC switch (the leave pin hid it); see commit trailers — let through: differ 37>36",
     "state≠ 382>380: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); no mine-only rows (probe/state ulps only) [fix-gatherfarm34-pin] — let through: state≠ 382>380",
     "a wrecked vehicle module's storage now drops vanilla's item_drop (VehicleModuleStorage.DoServerDestroy): paired, its contents (fraction/conditions) and neighbours' sends show; unmapped/differ down elsewhere — let through: state≠ 389>381",
+    "per-entity pairing reveals hidden diffs — let through: payload≠ 109>106",
 ]
