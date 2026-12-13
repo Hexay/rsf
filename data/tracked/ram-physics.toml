@@ -1,6 +1,7 @@
 entry = "ram-physics"
 kind = "internal"
-status = "parked"
+status = "open"
+note = "parked 2026-12-13 by main: breadth before exact; resume order in research/vehicles/wheelcollider.md § Ram server plan"
 owner = "exactness"
 cause = "client_batteringramupdate DriveWheelVelocity (@9/10) and DoorAngle (@14): our server sends the save's values (vehicle/update.rs ram_wheel_and_door); the ram is not simulated in PhysX. Spike exact (car-spike, ram-land: 174/174 velocity-exact) once the ram's D6 joint solves in vanilla's constraint-id order; parked 2026-12-13 by main (breadth before exact: 3-4 days, no live payload≠ movement). Plan, evidence and conditions: research/vehicles/wheelcollider.md § Solve order and § Ram server plan"
 opened = "2026-12-13"
