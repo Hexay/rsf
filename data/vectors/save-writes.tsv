@@ -1,14 +1,15 @@
-# fn	save leaf it writes (a changed leaf under it is evidence)	where the fn writes it (build 26139947)
-# Only fns whose sole evidence in some vector is a node save: rsf_vectors::paired. Unlisted = not evidence.
-AIHelicopterAnimation.ModifyHelicopterAngles	helicopter.tiltRot	rotorPivot.transform.localRotation, what PatrolHelicopterAI's entity saves as tiltRot
-BaseBoat.WaterVehicleDecay	baseCombat.health	entity.Hurt(decay) on the boat passed in
-BaseEntity.set_ServerPosition	baseEntity.pos	transform.localPosition = value
-BaseOven.PostServerLoad	storageBox.contents.temperature	StartCooking sets inventory.temperature to the cooking temperature
-BasePlayer.Heal	baseCombat.health	BaseCombatEntity.Heal: health = _health + amount
-BasePlayer.Heal	basePlayer.metabolism.health	saved from the same health
-BasePlayer.WoundedStartSharedCode	basePlayer.playerFlags	SetPlayerFlag(Wounded)
-BasePlayer.WoundedStartSharedCode	basePlayer.currentLife.genericStats	stats.Add("wounded", 1)
-CargoShipContainer.SetTargeted	baseEntity.flags	Set(Reserved2, state)
-CargoShipContainer.ToggleHurtCollider	baseEntity.flags	Set(Reserved1, state)
-CodeLock.TryUnlock	baseEntity.flags	SetFlagLocal(Locked, false)
-SupplyDrop.RemoveParachute	baseEntity.flags	Set(Reserved3, false)
+# build 26139947
+# fn	save leaf it writes (a changed leaf under it is evidence)	where (decompiled file:line)	how
+# Only fns whose sole evidence in some vector is a node save: rsf_vectors::evidence. Unlisted = not evidence.
+AIHelicopterAnimation.ModifyHelicopterAngles	helicopter.tiltRot	AIHelicopterAnimation.cs:77	sets rotorPivot's localRotation, saved as tiltRot (PatrolHelicopter.cs:318)
+BaseBoat.WaterVehicleDecay	baseCombat.health	BaseBoat.cs:352	decay Hurt on the boat passed in
+BaseEntity.set_ServerPosition	baseEntity.pos	BaseEntity.cs:1374	sets the transform's localPosition
+BaseOven.PostServerLoad	storageBox.contents.temperature	BaseOven.cs:430	StartCooking sets the inventory's temperature (BaseOven.cs:763)
+BasePlayer.Heal	baseCombat.health	BaseCombatEntity.cs:885	base Heal adds to health
+BasePlayer.Heal	basePlayer.metabolism.health	BaseCombatEntity.cs:885	saved from the same health (PlayerMetabolism.cs:529)
+BasePlayer.WoundedStartSharedCode	basePlayer.playerFlags	BasePlayer.cs:16633	sets the Wounded flag
+BasePlayer.WoundedStartSharedCode	basePlayer.currentLife.genericStats	BasePlayer.cs:16632	adds the wounded stat
+CargoShipContainer.SetTargeted	baseEntity.flags	CargoShipContainer.cs:59	sets Reserved2
+CargoShipContainer.ToggleHurtCollider	baseEntity.flags	CargoShipContainer.cs:53	sets Reserved1
+CodeLock.TryUnlock	baseEntity.flags	CodeLock.cs:371	clears Locked
+SupplyDrop.RemoveParachute	baseEntity.flags	SupplyDrop.cs:29	clears Reserved3

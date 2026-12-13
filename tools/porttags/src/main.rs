@@ -75,6 +75,8 @@ mod pin_tests;
 mod pin_sections;
 mod pins;
 mod progress;
+#[cfg(test)]
+mod save_writes_tests;
 mod select;
 mod shared;
 #[cfg(test)]
