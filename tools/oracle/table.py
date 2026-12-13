@@ -37,7 +37,9 @@ def first_diff(why):
 
 
 def summarize(outcomes):
-    """One fn's ours outcomes (`{src, outcome, why, paired}` dicts) → counts plus first fail and top skip."""
+    """One fn's ours outcomes (`{src, outcome, why, paired, ret}` dicts) → counts, its passes' distinct returns,
+    first fail and top skip."""
+    rets = {}
     r = {"pass": 0, "fail": 0, "failu": 0, "skip": 0, "paired": 0, "proving": 0, "first": None, "skips": {}}
     for o in sorted(outcomes, key=lambda o: o["src"]):
         k = o["outcome"]
@@ -45,11 +47,14 @@ def summarize(outcomes):
         if k == "pass":
             r["paired"] += o["paired"]
             r["proving"] += o["paired"] > 0
+            if o.get("ret") is not None:
+                rets[json.dumps(o["ret"], sort_keys=True)] = o["ret"]
         elif k in ("fail", "failu") and (r["first"] is None or (k == "fail" and r["first"][2] == "failu")):
             r["first"] = (o["src"], o["why"], k)
         elif k == "skip":
             why = o["why"][:90]
             r["skips"][why] = r["skips"].get(why, 0) + 1
+    r["rets"] = [rets[k] for k in sorted(rets)]
     return r
 
 
@@ -57,8 +62,8 @@ def top(d):
     return max(d.items(), key=lambda kv: kv[1])[0] if d else ""
 
 
-def row(fn, side, van, res, calls):
-    """A table row; the proof rule (BATCH.md § Proof): PASS needs an input both sides ran with a value paired."""
+def row(fn, side, van, res, calls, verdicts):
+    """A table row by the proof rule (BATCH.md § Proof). `verdicts`: (fn, side) → its `evidence::Returns`."""
     base = {"fn": fn, "side": side, "seeds": van.get("seeds", 0), "trusted": van.get("trusted", 0), "calls": calls,
             "inputs": van.get("inputs", 0), "first_diff": "", "first_input": "", "sha": "",
             "pass": 0, "fail": 0, "fail_unmodelled": 0, "skip": 0, "paired": 0}
@@ -75,6 +80,8 @@ def row(fn, side, van, res, calls):
     out = dict(base, sha=res.get("sha", ""), **{k: s[k] for k in ("pass", "fail", "skip", "paired")}, fail_unmodelled=s["failu"])
     if s["first"]:
         out.update(status="FAIL", first_input=s["first"][0], first_diff=first_diff(s["first"][1]), reason=s["first"][1][:160])
+    elif s["proving"] and verdicts[fn, side] == "One":
+        out.update(status="SKIP", reason=f"ours: passes return only {json.dumps(s['rets'])[:60]}")
     elif s["proving"]:
         out.update(status="PASS", reason=f"{s['proving']} inputs paired")
     else:
@@ -124,7 +131,7 @@ def fails_md(rows, inputs_dir):
     return "\n".join(lines) + "\n"
 
 
-def write_all(out, fns, census, sha):
+def write_all(out, fns, census, sha, verdicts):
     """Every output from out/oracle's state; returns (rows, proven)."""
     rows = []
     for fn in fns:
@@ -133,7 +140,7 @@ def write_all(out, fns, census, sha):
             res = read_json(f"{out}/results/{side}/{fn}.json")
             if res is None and not os.path.isdir(f"{out}/results/{side}"):
                 continue
-            rows.append(row(fn, side, van, res, census.get(fn.replace("+", "."), 0)))
+            rows.append(row(fn, side, van, res, census.get(fn.replace("+", "."), 0), verdicts))
     write_atomic(f"{out}/table.tsv", "\t".join(COLS) + "\n" + "".join(
         "\t".join(str(r.get(c, "")).replace("\t", " ").replace("\n", " ") for c in COLS) + "\n" for r in rows))
     write_atomic(f"{out}/fails.md", fails_md(rows, f"{out}/inputs"))

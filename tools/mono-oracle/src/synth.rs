@@ -95,6 +95,8 @@ struct Sum {
     threw: usize,
     untrusted: usize,
     dup: usize,
+    /// Of `inputs`, the no-ops kept for their default return (`KEEP_DEFAULTS`).
+    defaults: usize,
     /// Inputs from the widen pass (widen.rs), when the in-range ones were all no-ops.
     widened: usize,
     reasons: BTreeMap<String, usize>,
@@ -153,14 +155,15 @@ fn one(oracle: &MonoPort, seeds: &[Vector], ranges: &Ranges, muts: u64, r: &mut 
         }
         trusted.push((seed, frozen));
     }
-    if s.inputs == 0 {
+    if s.inputs == s.defaults {
+        let before = s.inputs;
         let per_seed = WIDEN_CAP / trusted.len().max(1);
         for (seed, frozen) in &trusted {
             for (k, mv) in crate::widen::variants(seed, frozen, per_seed).enumerate() {
                 input(oracle, mv, format!("{}~w{k}", seed.src), &mut s, &mut seen, &mut out);
             }
         }
-        s.widened = s.inputs;
+        s.widened = s.inputs - before;
     }
     (out, s)
 }
@@ -172,6 +175,10 @@ const ITEM_TRUSTED: usize = 2;
 
 /// Widen pass inputs per fn (widen.rs), split over its trusted seeds.
 const WIDEN_CAP: usize = 512;
+
+/// No-op inputs kept per fn for their default return (`false`, 0): a port that always returns the other value
+/// must fail one (docs/oracle/BATCH.md § Proven).
+const KEEP_DEFAULTS: usize = 16;
 
 /// Vanilla on `mv`: its synthetic vector appended to `out` unless a duplicate, a throw or a no-op.
 fn input(oracle: &MonoPort, mut mv: Vector, src: String, s: &mut Sum, seen: &mut HashSet<String>, out: &mut String) {
@@ -190,7 +197,11 @@ fn input(oracle: &MonoPort, mut mv: Vector, src: String, s: &mut Sum, seen: &mut
             let v = synth(&mv, &before, &after);
             if noop(&v) {
                 s.noop += 1;
-                return;
+                // Gotcha: value.rs encodes an object it can't represent as null, so a null return isn't evidence
+                if s.defaults >= KEEP_DEFAULTS || v.ret.as_ref().is_none_or(Value::is_null) {
+                    return;
+                }
+                s.defaults += 1;
             }
             s.inputs += 1;
             out.push_str(&serde_json::to_string(&v).unwrap_or_default());
@@ -237,7 +248,7 @@ pub fn run(m: &Mono, args: Vec<String>) -> Result<bool, String> {
         write_atomic(&vdir.join(format!("{f}.jsonl")), &text)?;
         let j = json!({
             "key": k, "seeds": seeds.len(), "trusted": s.trusted, "untrusted": s.untrusted, "inputs": s.inputs,
-            "noop": s.noop, "threw": s.threw, "dup": s.dup, "widened": s.widened, "reasons": s.reasons, "unmodelled": s.unmodelled,
+            "noop": s.noop, "defaults": s.defaults, "threw": s.threw, "dup": s.dup, "widened": s.widened, "reasons": s.reasons, "unmodelled": s.unmodelled,
             "secs": t.elapsed().as_secs_f64(),
         });
         write_atomic(&sum, &j.to_string())?;

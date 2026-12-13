@@ -39,7 +39,8 @@ a state play never reaches: check it before porting to it.
 Vanilla runs each input; what it changed (fields read back before vs after, statics, Random state, a
 recorded `ret`) becomes a synthetic vector in `out/oracle/inputs/vectors/<fn>.jsonl` (`partial`:
 callees aren't observed). An input vanilla threw on, a duplicate, or a no-op (nothing changed, default
-or no return) is counted in `inputs/vanilla/<fn>.json` and not written.
+or no return) is counted in `inputs/vanilla/<fn>.json` and not written, except the first 16 no-ops per fn that
+returned a default (`false`, 0; `defaults`): a port that always returns `true` fails those.
 
 ### Items
 
@@ -58,7 +59,9 @@ Per input: PASS only when both sides ran (vanilla didn't throw, ours didn't skip
 value vanilla changed, and at least one value was paired (`paired::count`: a changed field ours
 reported, a non-default `ret`, a changed static or Random state, a kill, a save). Zero paired is SKIP,
 never PASS. Per fn and side: FAIL when any input fails (fail-unmodelled included: ours lacks a `pre`
-field), PASS when at least one input passes paired, else SKIP with the top reason.
+field), PASS when at least one input passes paired and the passes' returns satisfy the two-outcome rule
+(`rsf_vectors::evidence::returns`, shared with recorded vectors; batch.py asks it through `--bin returns`),
+else SKIP with the top reason.
 
 ## Outputs (out/oracle/, never tracked)
 

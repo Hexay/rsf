@@ -45,7 +45,7 @@ class Limits(unittest.TestCase):
         self.assertEqual(rec, {"key": "k1", "hung": why})
         self.assertEqual(os.listdir(f"{self.inputs}/vectors"), [])
         self.assertIsNone(limits.marker(self.inputs))
-        row = table.row("A.B", "hand", rec, None, 0)
+        row = table.row("A.B", "hand", rec, None, 0, {})
         self.assertEqual((row["status"], why in row["reason"]), ("SKIP", True))
         return why
 

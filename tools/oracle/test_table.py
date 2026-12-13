@@ -5,8 +5,8 @@ import unittest
 import table
 
 
-def outcome(src, k, paired=0, why=""):
-    return {"src": src, "outcome": k, "paired": paired, "why": why}
+def outcome(src, k, paired=0, why="", ret=None):
+    return {"src": src, "outcome": k, "paired": paired, "why": why, "ret": ret}
 
 
 def res(*outs):
@@ -16,28 +16,52 @@ def res(*outs):
 VAN = {"seeds": 2, "trusted": 2, "inputs": 3, "key": "k"}
 
 
+def row(side, result, van=VAN, calls=0, verdict="NotJudged"):
+    return table.row("A.B", side, van, result, calls, {("A.B", side): verdict})
+
+
 class Proof(unittest.TestCase):
     def test_zero_paired_is_skip_not_pass(self):
-        r = table.row("A.B", "hand", VAN, res(outcome("s~0", "pass"), outcome("s~1", "pass")), 0)
+        r = row("hand", res(outcome("s~0", "pass"), outcome("s~1", "pass")))
         self.assertEqual(r["status"], "SKIP")
 
     def test_a_paired_pass_proves(self):
-        r = table.row("A.B", "hand", VAN, res(outcome("s~0", "pass", 2), outcome("s~1", "skip", why="not settable")), 5)
+        r = row("hand", res(outcome("s~0", "pass", 2), outcome("s~1", "skip", why="not settable")))
         self.assertEqual((r["status"], r["paired"]), ("PASS", 2))
 
     def test_any_fail_fails_with_its_field(self):
-        r = table.row("A.B", "hand", VAN, res(outcome("s~0", "pass", 2), outcome("s~1", "fail", why="Foo#12.bar.x: vanilla 1 ours 2")), 5)
+        r = row("hand", res(outcome("s~0", "pass", 2), outcome("s~1", "fail", why="Foo#12.bar.x: vanilla 1 ours 2")), calls=5)
         self.assertEqual((r["status"], r["first_diff"], r["first_input"]), ("FAIL", "Foo.bar.x", "s~1"))
 
+    def test_one_outcome_does_not_prove(self):
+        outs = res(outcome("s~0", "pass", 1, ret=True), outcome("s~1", "pass", 1, ret=True))
+        for verdict, status in (("One", "SKIP"), ("Two", "PASS"), ("OneValue", "PASS"), ("Constant", "PASS"), ("NotJudged", "PASS")):
+            self.assertEqual(row("hand", outs, verdict=verdict)["status"], status, verdict)
+
+    def test_one_value_still_needs_a_paired_pass(self):
+        self.assertEqual(row("hand", res(outcome("s~0", "pass", ret=False)), verdict="OneValue")["status"], "SKIP")
+
+    def test_only_passes_count_as_outcomes(self):
+        outs = res(outcome("s~0", "pass", 1, ret=True), outcome("s~1", "skip", why="x", ret=False), outcome("s~2", "pass", 1, ret=True))
+        self.assertEqual(outs["summary"]["rets"], [True])
+
+    def test_false_and_zero_are_distinct_returns(self):
+        outs = res(outcome("s~0", "pass", ret=False), outcome("s~1", "pass", ret=0), outcome("s~2", "pass"))
+        self.assertEqual(len(outs["summary"]["rets"]), 2)
+
+    def test_a_missing_verdict_is_an_error(self):
+        with self.assertRaises(KeyError):
+            table.row("A.B", "hand", VAN, res(outcome("s~0", "pass", 1)), 0, {})
+
     def test_vanilla_side_gaps_skip(self):
-        self.assertEqual(table.row("A.B", "hand", {"seeds": 1, "inputs": 0, "reasons": {"self-check: X": 1}}, None, 0)["reason"], "vanilla: self-check: X")
-        self.assertEqual(table.row("A.B", "hand", {"crashed": True}, None, 0)["status"], "SKIP")
+        self.assertEqual(row("hand", None, {"seeds": 1, "inputs": 0, "reasons": {"self-check: X": 1}})["reason"], "vanilla: self-check: X")
+        self.assertEqual(row("hand", None, {"crashed": True})["status"], "SKIP")
 
     def test_emit_proves_only_where_no_hand_port_runs(self):
-        hand_unported = table.row("A.B", "hand", VAN, res(outcome("s~0", "skip", why="not ported")), 0)
-        emit = table.row("A.B", "emit", VAN, res(outcome("s~0", "pass", 1)), 0)
+        hand_unported = row("hand", res(outcome("s~0", "skip", why="not ported")))
+        emit = row("emit", res(outcome("s~0", "pass", 1)))
         self.assertIn("A.B", table.proven([hand_unported, emit]))
-        hand_fail = table.row("A.B", "hand", VAN, res(outcome("s~0", "fail", why="ret: vanilla 1 ours 2")), 0)
+        hand_fail = row("hand", res(outcome("s~0", "fail", why="ret: vanilla 1 ours 2")))
         self.assertNotIn("A.B", table.proven([hand_fail, emit]))
 
     def test_first_diff_shapes(self):

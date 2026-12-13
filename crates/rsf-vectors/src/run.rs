@@ -30,6 +30,8 @@ pub struct Report {
     pub outcomes: BTreeMap<String, Outcome>,
     /// Passing vectors' proving values ([`crate::paired::count`]), keyed as `outcomes`; absent = 0.
     pub paired: BTreeMap<String, usize>,
+    /// Vanilla's recorded returns, keyed as `outcomes`; absent = void, null or not recorded.
+    pub rets: BTreeMap<String, serde_json::Value>,
 }
 
 impl Report {
@@ -95,7 +97,7 @@ impl Report {
         std::io::Write::write_all(&mut f, self.outcomes_jsonl().as_bytes()).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     }
 
-    /// One `{fn, src, outcome, why, paired}` line per vector: what `tools/oracle/batch.py` reads (`RSF_VECTORS_OUTCOMES`).
+    /// One `{fn, src, outcome, why, paired, ret}` line per vector: what `tools/oracle/batch.py` reads (`RSF_VECTORS_OUTCOMES`).
     pub fn outcomes_jsonl(&self) -> String {
         let mut s = String::new();
         for (k, o) in &self.outcomes {
@@ -107,7 +109,7 @@ impl Report {
                 Outcome::Skip(w) => ("skip", w.as_str()),
             };
             let paired = self.paired.get(k).copied().unwrap_or(0);
-            s.push_str(&serde_json::json!({ "fn": f, "src": src, "outcome": tag, "why": why, "paired": paired }).to_string());
+            s.push_str(&serde_json::json!({ "fn": f, "src": src, "outcome": tag, "why": why, "paired": paired, "ret": self.rets.get(k) }).to_string());
             s.push('\n');
         }
         s
@@ -172,6 +174,9 @@ pub fn run_all(vectors: &[Vector], port: &dyn Port) -> Report {
         });
         if paired > 0 {
             rep.paired.insert(format!("{} {}", v.f, v.src), paired);
+        }
+        if let Some(ret) = v.ret.as_ref().filter(|r| !r.is_null()) {
+            rep.rets.insert(format!("{} {}", v.f, v.src), ret.clone());
         }
         let c = rep.per_fn.entry(v.f.clone()).or_default();
         c.proving += usize::from(paired > 0);

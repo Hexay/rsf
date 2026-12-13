@@ -163,6 +163,19 @@ def ours(side, fns, vkeys, head):
         table.write_atomic(f"{OUT}/results/{side}/{f}.json", json.dumps({"vkey": vkeys.get(f), "sha": head["sha"], "summary": s}))
 
 
+def verdicts(fns):
+    """(fn, side) -> `evidence::Returns` of its passes' returns (docs/oracle/BATCH.md § Proof)."""
+    lines = []
+    for side in table.SIDES:
+        for f in fns:
+            res = table.read_json(f"{OUT}/results/{side}/{f}.json")
+            if res and "rets" in res["summary"]:
+                lines.append(json.dumps({"fn": f, "side": side, "rets": res["summary"]["rets"]}))
+    p = subprocess.run(["cargo", "run", "-q", "--release", "-j", "4", "-p", "rsf-vectors", "--bin", "returns"], cwd=ROOT,
+                       input="\n".join(lines), stdout=subprocess.PIPE, text=True, check=True)
+    return {(f, side): v for f, side, v in (x.split("\t") for x in p.stdout.splitlines())}
+
+
 def census():
     calls = {}
     for p in glob.glob(os.path.join(ROOT, "out/census/*.json")):
@@ -199,7 +212,7 @@ def main():
         rerun = []
         for f in picked:
             res = table.read_json(f"{OUT}/results/{side}/{f}.json")
-            if res is None or res.get("vkey") != vans[f].get("key") or moved is None or norm(f) in moved:
+            if res is None or "rets" not in res["summary"] or res.get("vkey") != vans[f].get("key") or moved is None or norm(f) in moved:
                 rerun.append(f)
         log(f"{side}: {len(rerun)} of {len(picked)} fns to run")
         if rerun:
@@ -207,7 +220,7 @@ def main():
         if not only:
             state[side] = head
             table.write_atomic(f"{OUT}/state.json", json.dumps(state))
-    rows, pv = table.write_all(OUT, sorted(vans), census(), head["sha"])
+    rows, pv = table.write_all(OUT, sorted(vans), census(), head["sha"], verdicts(sorted(vans)))
     count = lambda side, st: sum(r["side"] == side and r["status"] == st for r in rows)  # noqa: E731
     for side in ("hand", "emit"):
         log(f"{side}: PASS {count(side, 'PASS')} FAIL {count(side, 'FAIL')} SKIP {count(side, 'SKIP')}")
