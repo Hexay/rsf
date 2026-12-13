@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs a command under one of the shared locks (rules: docs/net/FIX-AGENT-BRIEF.md § Locks and waiting).
-# usage: tools/locked.sh build|gate|vanilla|detab <command…>
+# usage: tools/locked.sh build|gate|vanilla|detab|synth <command…>
 # Slots, lanes, queue order, gate priority, admission and the log format: docs/net/LOCKS.md.
 set -u
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -27,6 +27,7 @@ case ${1:-} in
   # detab: one det A/B on the box at a time (tools/ab-bytes.sh, any det entry), taken before its gate hold
   detab) rels=(out/regress/.detab.lock) ;;
   vanilla) rels=(out/.vanilla.lock); for ((i = 2; i <= ${VANILLA_SLOTS:-2}; i++)); do rels+=("out/.vanilla${i/#2/b}.lock"); done ;;
+  synth) rels=(out/.synth.lock) ;;
   *) sed -n '3p' "$0" >&2; exit 2 ;;
 esac
 name=$1; shift
@@ -257,7 +258,7 @@ while [ -z "$got" ]; do
     [ "$l" = "$lane2" ] && lane2_cmd 3 "${cmd[@]}" && cmd=(env LOCK_GATE_JMAX=3 "${l2[@]}") rt='[lane2] '
     [ "$l" = "$lane2" ] && [ "${cls%% *}" = small ] && y=
     mem=
-    case $name in heavy | vanilla | gate) is_remote "$l" || [ ! -f "$root/tools/mem-admit.py" ] || mem=$root/tools/mem-admit.py ;; esac
+    case $name in heavy | vanilla | gate | synth) is_remote "$l" || [ ! -f "$root/tools/mem-admit.py" ] || mem=$root/tools/mem-admit.py ;; esac
     # a slot won without the memory for its job is handed back (75) and asked for again; 79: it can't ever have it
     flock -n -E 76 -o "$l" sh -c '[ -n "$1" ] && "$2" pending "$1" && exit 75
       if [ -n "$7" ]; then

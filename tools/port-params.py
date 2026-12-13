@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Vanilla's parameter names per port tag (crates/rsf-server/src/vector/arg_names.rs): the vector
+"""Vanilla's parameter names per port tag (crates/rsf-vectors/src/arg_names.rs): the vector
 invoker matches ours' params to the args vanilla's probe recorded under these names.
 
 usage: python3 -I tools/port-params.py --ledger out/ledger/<build>.json --names <xref>/param-names.tsv \
-         --out crates/rsf-server/src/vector/generated/port_params.rs
+         --out crates/rsf-vectors/src/generated/port_params.rs
   ledger: `task port:ledger` (or `task ledger -- <build>`); names: `task rsre -- xref <build> param-names`."""
 import argparse
 import json

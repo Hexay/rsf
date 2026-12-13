@@ -4,6 +4,16 @@ Mission: emitted code reaches every object and field vanilla touches (out/coord/
 Slot `rf-slot-binds` (+ `rf-slot-binds2` for work while a ship runs); branches `binds-<topic>-<n>`.
 Run dirs: `out/binds/`.
 
+## Bench setup (out/coord/porting-workflow-v3.md part 2)
+
+- binds-invokers-2: generated invokers for the engine-free crates (docs/net/PROBES.md § Vectors, last item).
+  Resolver and reasons: tools/invokers; decode/encode: crates/rsf-invoke/src/{run,dec}.rs. The arg-name table
+  moved to rsf-vectors/src/arg_names.rs (canaccept-2's `ours_only` change must be redone there).
+- Measure: `out/binds/invoke.sh <slot> <log>` (autoprobe vectors, causes ranked), `evidence.py` (board states),
+  `corrupt.py` (negative control: every bent vector must fail).
+- Next, ranked over all tagged fns: private fns, env traits (record their calls, so callees compare), then
+  private-field types and enums. `rsf_io::vector::run_with` takes plain fn pointers: the `Io` adapter.
+
 ## Shipped: binds-argnames-1 (on origin/master + itemdef-1)
 
 - Vector args carry vanilla's param names. A generated invoker's param that no arg names takes the
@@ -28,7 +38,7 @@ Run dirs: `out/binds/`.
 - Regen: `DOTNET_ROLL_FORWARD=Major dotnet tools/rsre/bin/Release/net9.0/rsre.dll xref 26139947
   param-names > out/binds/xref/param-names.tsv`; `… ledger 26139947 --report out/binds/ledger.json`;
   `python3 -I tools/port-params.py --ledger out/binds/ledger.json --names out/binds/xref/param-names.tsv
-  --out crates/rsf-server/src/vector/generated/port_params.rs` (after new port tags).
+  --out crates/rsf-vectors/src/generated/port_params.rs` (after new port tags).
 
 ## Shipped: binds-itemdef-1 (landed)
 

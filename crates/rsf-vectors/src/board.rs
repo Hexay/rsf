@@ -177,18 +177,23 @@ fn one(port: &dyn Port, line: &str, s: &Source, probed: &Probed) -> Option<Value
 }
 
 /// Why a pass proves nothing.
-fn weak(p: &Proof) -> Option<&'static str> {
+fn weak(p: &Proof) -> Option<String> {
     if p.paired > 0 {
-        None
-    } else if p.no_return {
-        Some("no return recorded")
-    } else if p.save_unlisted {
-        Some("only a save change not traced to the fn")
-    } else if p.paired_old > 0 {
-        Some("only save drift")
-    } else {
-        Some("nothing vanilla changed")
+        return None;
     }
+    if let Some(u) = p.unseen {
+        return Some(format!("effects unchecked: {u}"));
+    }
+    let why = if p.no_return {
+        "no return recorded"
+    } else if p.save_unlisted {
+        "only a save change not traced to the fn"
+    } else if p.paired_old > 0 {
+        "only save drift"
+    } else {
+        "nothing vanilla changed"
+    };
+    Some(why.to_owned())
 }
 
 fn with_site(w: &str) -> String {

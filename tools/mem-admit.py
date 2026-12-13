@@ -1,6 +1,6 @@
-"""Memory-gated admission for tools/locked.sh's heavy, vanilla and gate grants (docs/net/LOCKS.md § Memory admission).
+"""Memory-gated admission for tools/locked.sh's heavy, vanilla, gate and synth grants (docs/net/LOCKS.md § Memory admission).
 
-usage: mem-admit.py admit --out <main out/> --class <heavy|vanilla|gate> --rank <ticket name> --locker <locked.sh pid> --tree <checkout> -- <cmd…>
+usage: mem-admit.py admit --out <main out/> --class <heavy|vanilla|gate|synth>--rank <ticket name> --locker <locked.sh pid> --tree <checkout> -- <cmd…>
   run by the `flock` child that just won a slot. Exit 0: admitted, its reservation recorded. 75: no room now, hand the
   slot back and ask again. 79: it can never fit, or waited MEM_MAX_S: fail. The reason goes to <out>/.mem/wait.<locker>.
 usage: mem-admit.py status --out <main out/>      who holds what, and the room left
@@ -13,8 +13,9 @@ import fcntl, glob, json, os, re, sys, time
 
 G = 2**30
 # GiB, research/speed/build-memory.md § Budget and § Admission: the largest peak measured per job
-HEAVY = float(os.environ.get("MEM_PEAK_HEAVY_G", 13.5))
+HEAVY = float(os.environ.get("MEM_PEAK_HEAVY_G", 16))
 VANILLA = 4.0
+SYNTH = 2.5
 MARGIN = float(os.environ.get("MEM_MARGIN_G", 4))
 STUCK_S = float(os.environ.get("MEM_STUCK_S", 600))
 MAX_S = float(os.environ.get("MEM_MAX_S", 5400))
@@ -22,7 +23,8 @@ MAX_S = float(os.environ.get("MEM_MAX_S", 5400))
 RANK_S = 300
 # ... but none for longer than this: what it waits for may itself wait on us (a build dir lock)
 RANK_MAX_S = 900
-LOCKS = {"heavy": (".heavy*.lock",), "vanilla": (".vanilla*.lock",), "gate": ("regress/.gate.lock", "regress/.gate-small.lock")}
+LOCKS = {"heavy": (".heavy*.lock",), "vanilla": (".vanilla*.lock",), "gate": ("regress/.gate.lock", "regress/.gate-small.lock"),
+         "synth": (".synth.lock",)}
 
 
 def peak(cls, cmd):
@@ -34,8 +36,8 @@ def peak(cls, cmd):
             next((w.split("=", 1)[1] for w in words if w.startswith(name + "=")), None)
         return int(v) if v and v.isdigit() else default
 
-    if cls == "heavy":
-        return HEAVY * G
+    if cls in ("heavy", "synth"):
+        return (HEAVY if cls == "heavy" else SYNTH) * G
     if cls == "vanilla" or "--vanillas" in " ".join(words):
         return VANILLA * max(1, opt("--vanillas", 1)) * G
     j = opt("-j", 7)
