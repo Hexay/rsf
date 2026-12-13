@@ -57,7 +57,7 @@ fn emit_vs_hand() {
     let hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |p| {
         let s = p.payload().downcast_ref::<String>().map(String::as_str).or_else(|| p.payload().downcast_ref::<&str>().copied()).unwrap_or("");
-        if !(s.starts_with(rsf_io::kind::UNPORTED) || s.starts_with(rsf_emit::UNBOUND) || s.starts_with("not yet implemented: emit")) {
+        if !(rsf_io::vector::skipped_panic(s) || s.starts_with(rsf_emit::UNBOUND) || s.starts_with("not yet implemented: emit")) {
             hook(p)
         }
     }));

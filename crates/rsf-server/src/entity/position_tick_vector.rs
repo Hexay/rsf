@@ -3,6 +3,9 @@
 //! (`super::position_tick`), a physics body's is `item_physics::net_position`'s; any other sender's is lockstep's handler invoke
 //! (`super::position_net`), whose state the fields then read.
 
+use std::cell::RefCell;
+use std::collections::HashSet;
+
 use bevy_ecs::prelude::{Entity, World};
 
 use super::invoke_handler::{InvokeHandler, invoke_randomized, is_invoking};
@@ -20,6 +23,7 @@ use crate::vector::{Cx, FromProbe, Json, Vector};
 pub fn network_position_tick(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
     let e = Entity::from_probe(&mut Cx::new(world, v), "this")?;
     let changed = v.this().and_then(|n| n.v.get("transform.hasChanged")).and_then(Json::as_bool).ok_or("transform.hasChanged not recorded")?;
+    hold_has_changed(e, false);
     if let Some(mut t) = world.get_mut::<PositionTick>(e) {
         t.changed = changed;
         crate::item_physics::net_position::tick_now(world, e);
@@ -138,12 +142,21 @@ inventory::submit! {
     crate::watch::Static { path: "TutorialIsland.TutorialBoundsSize", read: |_| V::F32(400.0), set: None }
 }
 
-// gotcha: ours holds no flag; MovePosition passes its position compare and the call consumes it
+thread_local! {
+    /// The entities whose recorded `transform.hasChanged` is set: ours holds no flag (MovePosition passes its
+    /// position compare), so the bench keeps vanilla's until [`network_position_tick`] consumes it.
+    static HAS_CHANGED: RefCell<HashSet<Entity>> = RefCell::default();
+}
+
+pub(crate) fn hold_has_changed(e: Entity, on: bool) {
+    HAS_CHANGED.with_borrow_mut(|s| if on { s.insert(e) } else { s.remove(&e) });
+}
+
 inventory::submit! {
     crate::watch::Field {
         path: "transform.hasChanged",
-        read: |w, e| networked(w, e).then_some(V::Bool(false)),
-        set: Some(|_, _, v| flag(v).map(drop)),
+        read: |w, e| networked(w, e).then(|| V::Bool(HAS_CHANGED.with_borrow(|s| s.contains(&e)))),
+        set: Some(|_, e, v| flag(v).map(|on| hold_has_changed(e, on))),
     }
 }
 

@@ -33,6 +33,12 @@ pub struct Vector {
     /// are build inputs, never compared.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub oracle: bool,
+    /// The state generator's own label for a state it made (Seen, Range, Edge, Guess).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tier: Option<String>,
+    /// A made state's tier ([`crate::tier::Corpus::judge`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub judged: Option<crate::tier::Tier>,
     /// `<run>#<seq>`.
     #[serde(default)]
     pub src: String,
@@ -42,6 +48,12 @@ pub struct Vector {
     /// The record has `"ret": null`, which `ret` can't tell from an absent one.
     #[serde(skip)]
     pub null_ret: bool,
+    /// The tap's value encoding; absent: the old one, whose nulls may be false ([`crate::lost`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub enc: Option<u32>,
+    /// What [`crate::lost::drop`] took out of `pre`.
+    #[serde(skip)]
+    pub lost: Vec<crate::lost::Lost>,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -189,6 +201,7 @@ pub fn parse(line: &str, dir: &Path) -> Result<Vector, String> {
         top.get("ret").is_some_and(Value::is_null)
     };
     crate::killed::pair(&mut v);
+    crate::lost::drop(&mut v);
     Ok(v)
 }
 

@@ -9,6 +9,7 @@ use serde_json::{Map, Value};
 use crate::check::{Observed, Port};
 use crate::format::{Node, Vector};
 use crate::proto::{Schema, group_path};
+use crate::tier::Origin;
 
 /// tools/vector-returns.py
 static RETURNS: LazyLock<BTreeSet<&str>> = LazyLock::new(|| rows(include_str!("../../../data/vectors/returns.tsv")).map(|(f, _)| f).collect());
@@ -72,11 +73,72 @@ pub fn returns<'a>(f: &str, rets: impl IntoIterator<Item = &'a Value>) -> Return
     }
 }
 
-/// A vector's whole proof for a constant fn: its return was recorded and matched, and check.rs compared some of
-/// `this` as ours left it, so a write vanilla didn't make would have failed. Call after a pass.
+/// A passing vector, as [`proof`] weighs it.
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct Pass {
+    pub ret: Option<Value>,
+    pub origin: Origin,
+    /// The generator's label of a state it made.
+    #[serde(default)]
+    pub tier: Option<String>,
+    /// Some value it wrote or returned was compared (paired.rs).
+    pub paired: bool,
+}
+
+/// Whether a fn's passes prove it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Proof {
+    /// `second`: the tier the second return came from, when the recordings alone show one.
+    Proven { second: Option<String> },
+    /// No pass compared a value.
+    Unpaired,
+    /// Every pass that shows something ran on an unlikely state.
+    OnlyUnlikely,
+    /// [`Returns::One`].
+    OneReturn,
+}
+
+/// The rule for every fn, whatever its vectors' source (docs/oracle/BATCH.md § Proof). A fail on a recorded or
+/// plausible state fails the fn before this is asked.
+pub fn proof(f: &str, passes: &[Pass]) -> Proof {
+    let rets = |upto: Origin| returns(f, passes.iter().filter(|p| p.origin <= upto).filter_map(|p| p.ret.as_ref()));
+    if !passes.iter().any(|p| p.paired) {
+        return Proof::Unpaired;
+    }
+    // a matched default return pairs nothing, yet it is one of a judged fn's two outcomes
+    let shows = |p: &Pass| p.paired || p.ret.as_ref().is_some_and(|r| !r.is_null() && judged(f, Some(r)));
+    if !passes.iter().any(|p| p.origin < Origin::Unlikely && shows(p)) {
+        return Proof::OnlyUnlikely;
+    }
+    if rets(Origin::Unlikely) == Returns::One {
+        return Proof::OneReturn;
+    }
+    if rets(Origin::Recorded) != Returns::One {
+        return Proof::Proven { second: None };
+    }
+    let from = if rets(Origin::Plausible) == Returns::One { Origin::Unlikely } else { Origin::Plausible };
+    let label = passes.iter().filter(|p| p.origin == from).find_map(|p| p.tier.clone());
+    Proof::Proven { second: Some(label.unwrap_or_else(|| format!("{from:?}"))) }
+}
+
+/// A vector's whole proof for a constant fn: its return was recorded and matched, and ours wrote nothing to `this`.
+/// A default return (a stub's too) needs some of `this` compared to show that; any other counts unless what ours
+/// reported of `this` moved. Call after a pass.
 pub fn constant_proven(port: &dyn Port, v: &Vector, obs: &Observed) -> bool {
+    if !is_constant(&v.f) {
+        return false;
+    }
+    if v.ret.as_ref().is_some_and(|r| !crate::paired::default(r)) {
+        return v.this().is_none_or(|n| kept(port, n, obs));
+    }
     let matched = v.ret.is_some() || (v.null_ret && obs.ret.as_ref().is_some_and(Value::is_null));
-    matched && is_constant(&v.f) && v.this().is_some_and(|n| watched(port, v, n, obs))
+    matched && v.this().is_some_and(|n| watched(port, v, n, obs))
+}
+
+/// Every field ours reported of `this` still holds its entry value (check.rs skips an oracle vector's id-less one).
+fn kept(port: &dyn Port, this: &Node, obs: &Observed) -> bool {
+    let ours = this.id.map_or(obs.this_node.as_ref(), |id| obs.nodes.get(&id));
+    crate::check::compare_fields(port, &this.ty, "this", &this.v, None, ours).is_ok()
 }
 
 /// Whether check.rs compares a kept value of `this`. On an oracle vector it skips saves and an id-less `this`.
@@ -174,6 +236,26 @@ mod tests {
         assert_eq!(returns("BasePlayer.Heal", []), Returns::NotJudged);
         assert_eq!(returns("No.Such", [&t]), Returns::One, "a recorded bool is judged without a row");
         assert_eq!(returns("BradleyAPC+TargetInfo.IsValid", []), returns("BradleyAPC.TargetInfo.IsValid", []));
+    }
+
+    #[test]
+    fn an_unlikely_state_completes_a_pair_but_proves_nothing_alone() {
+        use Origin::{Plausible, Recorded, Unlikely};
+        // as paired.rs counts: a false pairs nothing
+        let pass = |ret: Option<bool>, origin| Pass { ret: ret.map(Value::Bool), origin, tier: None, paired: ret != Some(false) };
+        let is = |ps: &[Pass]| proof("BasePlayer.IsGod", ps);
+        let second = |s: &str| Proof::Proven { second: Some(s.into()) };
+        let (f, t) = (Some(false), Some(true));
+        assert_eq!(is(&[pass(f, Recorded), pass(t, Recorded)]), Proof::Proven { second: None });
+        assert_eq!(is(&[pass(f, Recorded), pass(t, Unlikely)]), second("Unlikely"));
+        assert_eq!(is(&[pass(t, Recorded)]), Proof::OneReturn);
+        assert_eq!(is(&[pass(f, Recorded)]), Proof::Unpaired);
+        assert_eq!(is(&[pass(f, Plausible), pass(t, Unlikely)]), second("Unlikely"), "no recording ran");
+        assert_eq!(is(&[pass(f, Unlikely), pass(t, Unlikely)]), Proof::OnlyUnlikely);
+        assert_eq!(is(&[pass(f, Recorded), Pass { tier: Some("Edge".into()), ..pass(t, Unlikely) }]), second("Edge"));
+        let void = |ps: &[Pass]| proof("BasePlayer.Heal", ps);
+        assert_eq!(void(&[pass(None, Unlikely), Pass { paired: false, ..pass(None, Recorded) }]), Proof::OnlyUnlikely);
+        assert_eq!(void(&[pass(None, Plausible)]), Proof::Proven { second: None });
     }
 
     #[test]

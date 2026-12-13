@@ -13,6 +13,9 @@ use crate::env::Env;
 use crate::rng::UnityRandom;
 use crate::vending::{BLUEPRINT_BASE, Condition, Machine, Marker, MarkerEnv, Stack, VendingEnv};
 
+/// The id an id-less `this` (a marker before its Spawn) runs under; compared as `this_node`.
+pub const PRE_SPAWN: u64 = u64::MAX;
+
 pub struct VendOracle<'a> {
     pub o: Oracle<'a>,
     pub v: &'a Vector,
@@ -39,7 +42,7 @@ impl<'a> VendOracle<'a> {
     }
 
     fn node(&self, id: u64) -> Option<&'a Node> {
-        self.v.pre.node(id)
+        if id == PRE_SPAWN { self.v.this().filter(|n| n.id.is_none()) } else { self.v.pre.node(id) }
     }
 
     fn stack_of(i: &Item) -> Stack {
@@ -54,6 +57,7 @@ impl<'a> VendOracle<'a> {
             condition: i.cond.map(|(c, m)| Condition { condition: c, max: m, def_max: d.condition.unwrap_or(m) }),
             stackable: i.max_stack(),
             volume: d.volume,
+            attachments: d.icon_slots.map(|cap| (Vec::new(), cap)),
             ..Default::default()
         }
     }

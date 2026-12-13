@@ -2,19 +2,22 @@
 
 Slot /srv/agents/work/rf-slot-translator; branches emit-<topic>-<n>. Brief: out/coord/v2-line-brief.md.
 
-## Paused 2026-12-13 (workflow redesign): three local branches, none pushed, nothing running or queued
-Ship order was: emit-payload-3, vec-evidence-1, emit-skips-1. All are based on def3e5478 (master is past it).
+## Build window 2026-12-13..16 (out/coord/porting-workflow-v3.md): the board
+Ship order: vec-evidence-2 (this branch; -1 hit a merge conflict at the gate), board-1 (slot rf-slot-translator-board; docs/net/BOARD.md there), emit-skips-1.
 
-- **emit-payload-3** (1d794ab70): emit-payload-1 without the MapNote label (exactness line's: vanilla's label is "" only
+- **emit-payload-3** (1d794ab70), parked: emit-payload-1 without the MapNote label (exactness line's: vanilla's label is "" only
   on a reused pooled note). Not replayed. `out/translator/ab6/run.sh nolabel 1d794ab70 2` replays the 6 entries that
   failed payload-1; base def3e5478 payload≠ (2 runs, same): deaths3-prevlives-s3 146, cmds-terrainkill-s3 74,
   occlseen-hunt-s3 30, mutate-r4-tt 8, mutate-r6-tt 9; sja2-flamepin-s10 91. Ship if none is worse.
 - **vec-evidence-1**: the verified metric's rules (docs/oracle/BATCH.md § Proof): a value-returning fn's vector without
   its return, or with only a save change the fn didn't write, proves nothing; a failing recorded vector outranks an
-  oracle pass; `porttags progress` prints old and new counts, the fns each rule drops, and the funnel. Tests of
-  rsf-vectors and porttags pass. Not done: clippy, and the full count (`out/translator/evidence-check.sh`: needs
-  `VECTOR_CHECK_EMIT=1 tools/vector-check.sh` on the clean HEAD). With the old status the failing-vector rule alone
-  gives 603 → 595; 6 more by the return rule and ~31 save-only fns expected.
+  oracle pass; `porttags progress` prints old and new counts, the fns each rule drops, and the funnel. At
+  1ca2a0f19: 603 → 553 (8 by a failing vector, 7 by a missing return, 35 save-only; `out/translator/vc-ev1.progress`).
+- **board-1**: the vector board (docs/net/BOARD.md), the one-outcome and constant-body rules in `porttags progress`
+  (`rsf_vectors::evidence::returns`, data/vectors/outcomes.tsv), data/vectors/untrusted.tsv. Runs in this slot's
+  out/board/: `full2` = every hand-written harness with rsf-invoke at 39f45f975; its `fails.tsv` (marked port, bench,
+  capture, open: out/translator/fails-list.py) and `binds.tsv` (binds-list.py). Owed: a "not in this run's harnesses"
+  answer for one-harness runs (fn-check, tools/fn-check.sh).
 - **emit-skips-1** (e487c8a1d): loaders stop skipping vectors whose unrecorded state the fn doesn't read (powergrid,
   destroyed id-less nodes, NPCAutoTurret/InvisibleVendingMachine, icon slots, prefab oven, id-less marker, growable
   planter, fridge restore, hasChanged), and `RSF_VECTORS_TAMPER` (PROBES.md § Vectors). rsf-io, rsf-deploy, rsf-farm:
@@ -104,7 +107,7 @@ Ship order was: emit-payload-3, vec-evidence-1, emit-skips-1. All are based on d
 
 ## Next
 - Per ship: `VECTOR_CHECK_EMIT=1 tools/vector-check.sh <out>` on a clean HEAD, then
-  `cargo run -q --release -p porttags -- progress --rev HEAD` (verified line). Baseline 563 at 08a60b852.
+  `cargo run -q --release -p porttags -- progress --rev HEAD` (verified line). Baseline 553 at 1ca2a0f19 (new rules), and at 2d919f814 (with master 298709daf).
 - Retry the CargoPlane.Initialize stepdiff after oracle-batch-2 lands (TerrainMeta Burst cctor stubbed).
 - Hand-fail groups (out/translator/swap/hand-fails-master.tsv): 43 missing/unmodelled fields (capture/binds),
   23 call-trace diffs, 14 time-ulps (exactness line's save-time item, not ours).

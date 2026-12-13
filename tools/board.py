@@ -30,6 +30,7 @@ LEGS = {
     "deploy": ("hand", "rsf-deploy", "vectors", [], {}),
     "vehicle": ("hand", "rsf-vehicle", "vectors", [], {}),
     "npc": ("hand", "rsf-npc", "vectors", [], {}),
+    "invoke": ("hand", "rsf-invoke", "vectors", ["--profile", "sim"], {}),
     "server-emit": ("emit", "rsf-server", "vectors", SIM + ["--features", "emit"], {"RSF_VECTORS_EMIT": "1"}),
     "io-emit": ("emit", "rsf-io", "emit_vectors", SIM + ["--features", "emit"], {}),
 }

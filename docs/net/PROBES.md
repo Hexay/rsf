@@ -258,6 +258,11 @@ offline in milliseconds (no vanilla, no replay, no gate).
   A port skips what it can't model (class not ported — reached only when dispatched to —, physics,
   graph at the cap) and says why in the table. `Port::normalize_static` maps a vanilla static to
   what the port models (rsf-io: the powergrid inputs → `powerline_energy`).
+- Tamper: `RSF_VECTORS_TAMPER=<fn substring>[,…]` (`.` = all) on any crate's vector test reruns each passing
+  vector with one recorded output changed at a time and prints `TAMPER <fn> <dir>/<src> paired N: <what
+  failed it>`, or `CANNOT FAIL` (`rsf_vectors::tamper`; rerun, so a port echoing `post` is caught). `kept …`
+  or `rng` alone only shows that the call had no side effect. Before a loader stops skipping a kind of
+  vector: tamper it, and inject each value the unrecorded state can take; every one must pass.
 - rsf-server (research/port-harness-design.md): `crates/rsf-server/tests/vectors.rs` over
   `data/vectors/server/<system>/`; filter `RSF_VECTORS=<T.M>`, `RSF_VECTORS_SHUFFLE=<seed>` (order
   leak check). Pre nodes load from their `save` like a live server's save (`SpawnPins::live_save`,
@@ -290,6 +295,20 @@ offline in milliseconds (no vanilla, no replay, no gate).
   --vectors` (docs/net/replay/REGRESS.md § Selective gate); the test says when one passes again. Excludes:
   `data/vector-probes/server/exclude.txt` (bare glob = never compared; `state: <glob>` = graph only;
   a `Class::*` glob matches statics only, never node fields).
+- Engine-free crates without a hand harness: `crates/rsf-invoke` gives every `/// port:` fn of them a row,
+  an invoker or the reason it has none (`rsf_vectors::reason`), generated from their sources by its build
+  script (`tools/invokers`; `cargo run -p invokers -- . -v` lists every row). Params and struct fields are
+  found by vanilla's name; one a fn can reach and the vector lacks is an `unmapped` skip, never a default.
+  `RSF_VECTORS_DIR=<dir> cargo test -p rsf-invoke --test vectors -- --nocapture`. These calls have no
+  world (`Observed::unobserved`): a vector that shows an effect they can't (`paired::unseen`) proves nothing.
+
+### Lost nulls
+
+The old tap wrote null for a value it had no form for, whatever it held (an `EntityRef`; a path on to its `.uid` was
+right). A vector line without `enc` comes from it. `rsf_vectors::lost` drops those nulls as a vector loads, by the
+member's C# type (`data/vectors/lost-members.tsv`), so they read as unrecorded everywhere. A vector whose fn, or a
+recorded direct callee, reads one by its IL (`lost-reads.tsv`) is refused unless the node's disk save carries it.
+Both tables: `task rsre -- xref <build> lost-nulls`, then `tools/vector-lost.py`; rerun per game build.
 
 ## Passive capture
 

@@ -6,7 +6,7 @@ namespace Rsre;
 /// <summary><c>rsre xref &lt;build&gt; &lt;query&gt; [arg] [--json]</c>.</summary>
 internal static class XrefCommand
 {
-    public const string Usage = "rsre xref <build> callers|callees <Type::Method[(Params)]> | reads|writes <Type::field> | subclasses <Type> | strings <regex> | convars | rpcs | ctor-values | save-map | param-names | return-values  [--json]";
+    public const string Usage = "rsre xref <build> callers|callees <Type::Method[(Params)]> | reads|writes <Type::field> | subclasses <Type> | strings <regex> | convars | rpcs | ctor-values | save-map | param-names | return-values | lost-nulls | read-sets | enum-paths <file>  [--json]";
 
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
 
@@ -27,6 +27,9 @@ internal static class XrefCommand
             "save-map" => SaveMap.All,
             "param-names" => ParamNames.All,
             "return-values" => ReturnValues.All,
+            "lost-nulls" => LostNulls.All,
+            "read-sets" => ReadSets.All,
+            "enum-paths" => b => EnumPaths.All(b, opts.Positional(2)),
             _ => throw new ArgumentException(Usage),
         };
 

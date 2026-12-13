@@ -64,10 +64,9 @@ only a save changed and no leaf `data/vectors/save-writes.tsv` lists for the fn 
 write site read off the decompiled fn; an unlisted fn stays unverified and `porttags progress` names it. Two rules read
 what the IL can return (`evidence::returns`, `data/vectors/outcomes.tsv` from `tools/vector-outcomes.py`, per game build):
 a bool or enum fn needs two different returns among its passes unless its IL has only one value; a fn whose whole body is a
-constant return is proven by one pass with that return recorded, false, 0 and null included, if a kept value of `this`
-was compared. Per fn and side: FAIL when any input fails (fail-unmodelled included: ours lacks a `pre`
-field), PASS when at least one input passes paired and `evidence::returns` (batch.py asks `--bin returns`) isn't `One`,
-else SKIP with the top reason.
+constant return is proven by one pass with that return recorded: false, 0, null or empty only if a kept value of `this`
+was compared, any other value unless ours wrote to `this`. Per fn and side: FAIL when any input fails (fail-unmodelled included: ours lacks a `pre`
+field), PASS when at least one input passes paired, else SKIP with the top reason.
 
 ## Outputs (out/oracle/, never tracked)
 
@@ -91,7 +90,7 @@ fn that a port tag covers as verified (verified.rs `ORACLE_PROVEN`) and prints t
 Vanilla: a fn reruns when its key changes (its seeds, the ranges they draw from, `--mut`, and the
 sources in batch.py `ORACLE_SRCS`). A fn whose run crashed Mono is recorded `crashed` and skipped; the
 driver restarts synth (up to 50 times). A fn over 300 s, or that takes synth past 4 GB (ordinary peak 1.8 GB),
-is killed and recorded `hung` the same way (limits.py; synth runs in a 6 GB scope as backstop). One synth runs on the
+is killed and recorded `hung` the same way (limits.py; synth runs in a 6 GB scope as backstop and dies with limits.py). One synth runs on the
 box at a time, batch or not (docs/net/LOCKS.md § Memory admission). Ours: a fn reruns when its inputs' key changed, it has no
 result, or `porttags changed --base <last run's sha>` names its tag; `ALL`, a dirty tree at the last run
 or `--all` reruns every fn, and any change under the emit sources reruns the emit side.

@@ -20,7 +20,7 @@ use serde_json::Value;
 fn vectors() {
     let hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |p| {
-        if !p.payload().downcast_ref::<String>().is_some_and(|s| s.starts_with(rsf_io::kind::UNPORTED)) {
+        if !p.payload().downcast_ref::<String>().is_some_and(|s| rsf_io::vector::skipped_panic(s)) {
             hook(p)
         }
     }));

@@ -30,6 +30,8 @@ pub struct Observed {
     pub rng: Option<[i64; 4]>,
     pub ret: Option<Value>,
     pub calls: Vec<Call>,
+    /// The fn ran without a world: callees and node saves are unknown, so neither compared nor proof.
+    pub unobserved: bool,
     /// `this` when it has no net id (a component such as `AIBrainSenses`): compared with the
     /// id-less node, as `nodes` are.
     pub this_node: Option<Map<String, Value>>,
@@ -131,7 +133,7 @@ pub fn check(port: &dyn Port, v: &Vector, probed: &HashSet<String>) -> Outcome {
 /// [`check`], and on a pass the values it proved (`paired::count`; none otherwise).
 pub fn check_paired(port: &dyn Port, v: &Vector, probed: &HashSet<String>) -> (Outcome, Proof) {
     let none = Proof::default();
-    if let Some(why) = crate::killed::unpaired(v) {
+    if let Some(why) = crate::killed::unpaired(v).or_else(|| crate::lost::blocked(v)) {
         return (Outcome::Skip(why), none);
     }
     let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| port.run(v, probed)));
@@ -185,7 +187,7 @@ fn compare(port: &dyn Port, v: &Vector, obs: &Observed) -> Result<(), String> {
             continue;
         }
         // a Save's viewer is its input, not its output: its save moves with realtime between the snapshots
-        if v.save_viewer() != Some(id) && !v.oracle {
+        if v.save_viewer() != Some(id) && !v.oracle && !obs.unobserved {
             compare_save(port, n, changed, obs)?;
         }
         let ours = obs.nodes.get(&id);
@@ -215,7 +217,7 @@ fn compare(port: &dyn Port, v: &Vector, obs: &Observed) -> Result<(), String> {
     {
         return Err(format!("ret: vanilla {want} ours {}", obs.ret.as_ref().map(Value::to_string).unwrap_or("none".into())));
     }
-    if v.partial {
+    if v.partial || obs.unobserved {
         return Ok(());
     }
     if port.unordered_calls(&v.f) {
@@ -234,7 +236,7 @@ fn compare(port: &dyn Port, v: &Vector, obs: &Observed) -> Result<(), String> {
 }
 
 /// One node: every field vanilla wrote equals ours (or is ignored), none it kept did we change.
-fn compare_fields(
+pub(crate) fn compare_fields(
     port: &dyn Port,
     ty: &str,
     id: &str,

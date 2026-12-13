@@ -13,6 +13,7 @@ use super::load::{Out, Rec, Run, Side, fn_of};
 pub enum State {
     Fails,
     Unknown,
+    Unbuilt,
     CantRun,
     Partly,
     Weak,
@@ -26,12 +27,13 @@ pub enum State {
 const UNCHECKED: &str = "effects unchecked: ";
 
 impl State {
-    pub const ALL: [State; 8] = [State::Verified, State::OneOutcome, State::Unchecked, State::Weak, State::Partly, State::CantRun, State::Fails, State::Unknown];
+    pub const ALL: [State; 9] = [State::Verified, State::OneOutcome, State::Unchecked, State::Weak, State::Partly, State::CantRun, State::Unbuilt, State::Fails, State::Unknown];
 
     pub fn name(self) -> &'static str {
         match self {
             State::Fails => "fails",
             State::Unknown => "unknown",
+            State::Unbuilt => "differs, bench incomplete",
             State::CantRun => "can't run",
             State::Partly => "passes, part can't run",
             State::Weak => "weak: proves nothing",
@@ -79,7 +81,7 @@ pub fn side(run: &Run, s: &Side, name: &'static str) -> BTreeMap<String, Judged>
 
 fn one(run: &Run, s: &Side, name: &'static str, keys: &[&String]) -> Judged {
     let mut j = Judged { state: State::Verified, side: name, vectors: 0, pass: 0, causes: BTreeMap::new() };
-    let (mut proving, mut rets, mut seen) = (0, Vec::new(), [false; 6]);
+    let (mut proving, mut rets, mut seen) = (0, Vec::new(), [false; 7]);
     let whole = s.missing.is_empty();
     let mut weak: BTreeMap<String, Vec<Case>> = BTreeMap::new();
     for &k in keys {
@@ -122,6 +124,8 @@ fn one(run: &Run, s: &Side, name: &'static str, keys: &[&String]) -> Judged {
         State::Fails
     } else if has(Out::Unknown) || j.vectors == 0 {
         State::Unknown
+    } else if has(Out::Unbuilt) {
+        State::Unbuilt
     } else if !has(Out::Pass) && (has(Out::Skip) || has(Out::NoBody)) {
         State::CantRun
     } else if has(Out::Skip) || has(Out::NoBody) {

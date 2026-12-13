@@ -71,6 +71,7 @@ impl T_UnityEngine_Transform for EcsCx<'_> {
     fn UnityEngine_Transform__set_hasChanged(&mut self, this: H, value: bool) {
         let e = self.tf(this);
         self.has_changed.insert(e, value);
+        crate::entity::position_tick_vector::hold_has_changed(e, value);
     }
 }
 

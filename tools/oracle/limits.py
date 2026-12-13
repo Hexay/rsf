@@ -21,8 +21,8 @@ LOCKED = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))
 FN_SECS = 300
 MEM_MB = 4096
 POLL_S = 0.25
-# backstop for growth between two polls
-SCOPE = ["systemd-run", "--user", "--scope", "-q", "-p", "MemoryMax=6G", "-p", "MemorySwapMax=0"]
+# pdeathsig (kept across exec): synth dies with this process, however it dies; the scope caps growth between polls
+SCOPE = ["setpriv", "--pdeathsig", "KILL", "systemd-run", "--user", "--scope", "-q", "-p", "MemoryMax=6G", "-p", "MemorySwapMax=0"]
 
 
 def rss_mb(pid):
