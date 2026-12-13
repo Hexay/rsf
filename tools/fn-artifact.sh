@@ -41,7 +41,7 @@ mkdir -p "$tmp/tool" || die "mkdir"
 
 cargo build -q --release --manifest-path "$here/fastloop/Cargo.toml" || die "fastloop build"
 tdir=$(cargo metadata -q --format-version 1 --no-deps --manifest-path "$here/fastloop/Cargo.toml" | python3 -I -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])')
-cp "$tdir/release/fastloop" "$here/fastloop/runner.rs" "$here/fastloop/ov-build.sh" "$here/fastloop/report.py" "$tmp/tool/" || die "tool copy"
+cp "$tdir/release/fastloop" "$here/fastloop/runner.rs" "$here/fastloop/unlink.rs""$here/fastloop/ov-build.sh" "$here/fastloop/report.py" "$tmp/tool/" || die "tool copy"
 cp -r --reflink=auto "$src" "$tmp/src" && cp -r --reflink=auto "$wt/data" "$tmp/data" && ln -s "$base/out" "$tmp/out" || die "source copy"
 "$tmp/tool/fastloop" modmap "$src" >"$tmp/modmap.tsv" || die "modmap"
 "$tmp/tool/fastloop" publicize "$src" "$src" --never-inline >/dev/null || die "publicize"

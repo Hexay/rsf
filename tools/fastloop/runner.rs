@@ -3,6 +3,7 @@
 // FASTLOOP_ROOT=<dir holding data/>  FASTLOOP_VECTORS=<dir or .jsonl>:…  RSF_VECTORS=<fn substring,…>  RSF_VECTORS_EMIT=1
 // FASTLOOP_OBS=<file> (every raw observation)  RSF_VECTORS_OUTCOMES, RSF_VECTORS_STATUS (rsf-vectors' run.rs)
 
+include!(concat!(env!("FASTLOOP_TOOL"), "/unlink.rs"));
 mod __runner {
     use std::collections::{HashMap, HashSet};
     use std::io::Write as _;
@@ -96,6 +97,7 @@ mod __runner {
     }
 
     pub fn main() {
+        crate::__unlink::all(crate::__DROPS);
         let redirected = redirect_all();
         let all = vectors();
         let mut port = ServerPort::new(std::path::Path::new(&std::env::var_os("FASTLOOP_ROOT").expect("FASTLOOP_ROOT")));

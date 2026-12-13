@@ -28,20 +28,24 @@ same but whose raw result moved. With no filter only the fns that moved are list
 
 ## What it can check
 
-Fn and method bodies (hand, emitted, binding), new fns, types and impls, changed consts and signatures. Refused: a
-changed struct, enum, trait, `macro_rules!` or registration, a removed port fn, generic methods, `physx` code (the
-vector build has that feature off too), and any other crate's source. A refusal for code that landed since
-the artifact says so. Data edits outside `data/vectors/` aren't seen: the bench reads the artifact's `data/`.
+Fn and method bodies (hand, emitted, binding), new fns, types and impls, changed consts and signatures, registrations
+(`inventory::submit!` and the macros over it), port fns that came or went. Refused: a changed struct, enum, trait or
+`macro_rules!`, generic methods, `physx` code (the vector build has that feature off too), and any other crate's
+source. A refusal for code that landed since the artifact says so. `python3 tools/fastloop/stats.py`: how often it
+refuses, by reason. Data edits outside `data/vectors/` aren't seen: the bench reads the artifact's `data/`.
+A filter also drops the other vectors' callee records, so before you trust a filtered pass, run it once without.
 
 ## How
 
 `tools/fn-artifact.sh <sha>` copies that sha's rsf-server source, makes every item `pub` and every fn
 `#[inline(never)]` (`fastloop publicize`), and builds it once. `fastloop overlay` writes a crate with the changed items in a mirror of their
 modules; its `main` (`runner.rs`) writes a jump at each old fn's entry to the new one, so every caller in the prebuilt
-library reaches the new body. A changed const, generic or inline fn also recompiles its users, up to 80.
+library reaches the new body. A changed const, generic or inline fn also recompiles its users, up to 80. A module with a
+changed registration registers again in full, and `unlink.rs` takes the base's entries out of the lists.
 
-Artifacts: `out/fn-check/art/<sha>/`, read-only, about 2 GB apparent each, the newest 6 kept. A checkout uses the nearest
-ancestor of its HEAD. Work dirs: `out/fn-check/work/<checkout>/`, about 0.3 GB, dropped after 2 days unused.
+Artifacts: `out/fn-check/art/<sha>/`, read-only, about 2 GB apparent each, the newest 6 kept. `tools/vecstatus-after.sh`
+builds one after each landing, in a push's lock class, unless the landing changed nothing it compiles. A checkout uses
+the nearest ancestor of its HEAD. Work dirs: `out/fn-check/work/<checkout>/`, about 0.3 GB, dropped after 2 days unused.
 
 ## Trust
 

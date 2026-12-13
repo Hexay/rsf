@@ -52,13 +52,15 @@ impl Node {
         }
     }
 
-    /// The crate root; `ext` = the extension traits' paths, in scope in every module.
-    pub fn render(&self, ext: &[String]) -> String {
+    /// The crate root; `ext` = the extension traits' paths, in scope in every module; `drops` = the base
+    /// registrations the runner unlinks, by symbol path.
+    pub fn render(&self, ext: &[String], drops: &BTreeSet<String>) -> String {
         let mut s = String::from("#![allow(warnings, clippy::all)]\n#![recursion_limit = \"512\"]\npub use ::rsf_server::*;\n");
         let ext: String = ext.iter().map(|p| format!("use crate::{p} as _;\n")).collect();
         self.kids.iter().for_each(|(k, n)| n.module(k, std::slice::from_ref(k), &ext, &mut s));
         self.patch_fn(&mut s);
-        s.push_str("include!(env!(\"FASTLOOP_RUNNER\"));\n");
+        s.push_str(&format!("pub const __DROPS: &[&str] = &{drops:?};\n").replace("&{", "&[").replace("};", "];"));
+        s.push_str("include!(concat!(env!(\"FASTLOOP_TOOL\"), \"/runner.rs\"));\n");
         s
     }
 

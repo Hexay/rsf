@@ -6,6 +6,7 @@
 mod ast;
 mod emit;
 mod node;
+mod regs;
 
 use std::collections::{BTreeSet, HashMap};
 use std::path::Path;
@@ -15,6 +16,7 @@ use syn::{File, ImplItem, Item, ItemImpl};
 use crate::modmap::{self, Module, gated};
 use ast::{attrs, bare, has_attr, header, key, members, mentions, slice, toks};
 use node::Node;
+use regs::Registrars;
 
 /// Callers pulled in for a changed const or generic fn before the normal build is the better deal.
 const MAX_USERS: usize = 80;
@@ -37,6 +39,10 @@ struct Gen {
     redirected: BTreeSet<String>,
     ext_paths: Vec<String>,
     fns: usize,
+    registrars: Registrars,
+    /// Modules whose registrations all come again, and the base's they replace: `<module or port fn>::_`.
+    regs: BTreeSet<Vec<String>>,
+    drops: BTreeSet<String>,
     /// FASTLOOP_ALL=1: every fn of the named files counts as changed.
     all: bool,
 }
@@ -47,8 +53,9 @@ pub fn run(map: &Path, old: &Path, new: &Path, out: &Path, files: &[&str]) -> Re
     let module = |f: &str| map.get(f).cloned().unwrap_or_else(|| modmap::by_convention(f));
     // a changed const or generic fn pulls in its users, which may be generic themselves: to a fixpoint
     let mut names = BTreeSet::new();
+    let registrars = Registrars::load(old, new);
     let mut g = loop {
-        let mut g = Gen { all: std::env::var_os("FASTLOOP_ALL").is_some(), ..Gen::default() };
+        let mut g = Gen { all: std::env::var_os("FASTLOOP_ALL").is_some(), registrars: registrars.clone(), ..Gen::default() };
         for f in files {
             g.changed_file(f, &module(f), read(&old.join(f))?, read(&new.join(f))?, &names);
         }
@@ -63,6 +70,9 @@ pub fn run(map: &Path, old: &Path, new: &Path, out: &Path, files: &[&str]) -> Re
     };
     let lost: Vec<String> = g.gone.iter().filter(|(_, m)| !g.redirected.contains(m)).map(|(f, m)| format!("{f}: {m} left its trait impl")).collect();
     g.full.extend(lost);
+    for m in std::mem::take(&mut g.regs) {
+        g.reregister(&m, &map, files, new)?;
+    }
     // ancestors' imports and macros too: children reach them through `super::`; an include!d file shares its includer's module
     let paths = g.root.paths();
     for (f, m) in map.iter().filter(|(_, m)| paths.contains(&m.path)) {
@@ -76,9 +86,14 @@ pub fn run(map: &Path, old: &Path, new: &Path, out: &Path, files: &[&str]) -> Re
         }
     }
     g.full.iter().for_each(|w| println!("FULL {w}"));
-    std::fs::write(out, g.root.render(&g.ext_paths)).map_err(|e| format!("{}: {e}", out.display()))?;
+    std::fs::write(out, g.root.render(&g.ext_paths, &g.drops)).map_err(|e| format!("{}: {e}", out.display()))?;
     println!("overlay: {} fns compiled", g.fns);
     Ok(g.full.is_empty())
+}
+
+/// An item mentions its own name.
+fn without(names: &BTreeSet<String>, own: &str) -> BTreeSet<String> {
+    names.iter().filter(|n| *n != own).cloned().collect()
 }
 
 fn read(p: &Path) -> Result<Option<Src>, String> {
@@ -133,7 +148,7 @@ impl Gen {
 
     fn items(&mut self, module: &[String], old: &[Item], new: &[Item], text: &str, names: &BTreeSet<String>) {
         let prev: HashMap<(&'static str, String), &Item> = old.iter().filter_map(|i| Some((key(i)?, i))).collect();
-        let mut submits: Vec<String> = old.iter().filter(|i| matches!(i, Item::Macro(_)) && key(i).is_none()).map(bare).collect();
+        let mut submits: Vec<_> = old.iter().filter_map(|i| if let Item::Macro(m) = i { (key(i).is_none() && gated(attrs(i)).is_none()).then(|| (bare(i), m)) } else { None }).collect();
         let (was, now) = (members(old), members(new));
         let names = &names.union(&ast::rebound(old, new)).cloned().collect();
         for i in new {
@@ -177,11 +192,13 @@ impl Gen {
                 }
                 (Item::Impl(im), _) => self.impl_(module, im, was.get(&header(im)), text, names),
                 (Item::Macro(m), None) => {
-                    let b = bare(i);
-                    if let Some(at) = submits.iter().position(|o| *o == b) {
-                        submits.swap_remove(at);
-                    } else if ["thread_local", "emit_table", "include"].iter().any(|n| m.mac.path.is_ident(n)) {
-                        self.refuse(format!("{}! changed", toks(&m.mac.path)));
+                    let (b, uses) = (bare(i), mentions(&toks(i), names));
+                    let was = submits.iter().position(|o| *o.0 == b).map(|at| submits.swap_remove(at));
+                    if was.is_some() && !uses && !(self.all && self.registrars.is(m)) {
+                    } else if self.registrars.is(m) {
+                        _ = self.regs.insert(module.to_vec());
+                    } else if was.is_some() || ["thread_local", "emit_table", "include"].iter().any(|n| m.mac.path.is_ident(n)) {
+                        self.refuse(format!("{}! {}", toks(&m.mac.path), if uses { "uses a changed const or generic fn" } else { "changed" }));
                     } else {
                         self.push(module, i, slice(text, i).to_owned());
                     }
@@ -190,14 +207,17 @@ impl Gen {
                 _ => {}
             }
         }
-        // a gone or replaced registration is still read from the base, and a gone port still answers its tag
-        if let Some(o) = submits.first() {
-            self.refuse(format!("registration `{}…` removed or replaced", o.chars().take(60).collect::<String>()));
+        for (b, m) in &submits {
+            if self.registrars.is(m) {
+                self.regs.insert(module.to_vec());
+            } else {
+                self.refuse(format!("macro `{}…` removed or replaced", b.chars().take(60).collect::<String>()));
+            }
         }
         let kept: BTreeSet<_> = new.iter().filter_map(key).collect();
         for (k, i) in prev.iter().filter(|(k, i)| k.0 == "fn" && !kept.contains(k) && gated(attrs(i)).is_none()) {
             if has_attr(attrs(i), "hit") || has_attr(attrs(i), "port") {
-                self.refuse(format!("port fn {} removed or moved", k.1));
+                self.drops.insert([module, &[k.1.clone(), "_".into()]].concat().join("::"));
             }
         }
         for (h, ms) in was.iter().filter(|(h, _)| !h.starts_with("inherent")) {
@@ -217,8 +237,8 @@ impl Gen {
             let was = old.get(&ast::member(i).unwrap_or_default());
             let same = ast::same_member(was, i);
             let ImplItem::Fn(f) = i else {
-                if !same {
-                    self.refuse(format!("{} of an impl changed", ast::member(i).unwrap_or_default()));
+                if !same || mentions(&toks(i), names) {
+                    self.refuse(format!("{} of an impl {}", ast::member(i).unwrap_or_default(), if same { "uses a changed const or generic fn" } else { "changed" }));
                 }
                 continue;
             };
