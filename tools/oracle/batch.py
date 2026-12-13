@@ -159,21 +159,27 @@ def ours(side, fns, vkeys, head):
         by.setdefault(f, []).append(o)
     os.makedirs(f"{OUT}/results/{side}", exist_ok=True)
     for f, outs in by.items():
-        s = table.summarize(outs) if outs else dict(table.summarize([]), skips={"no outcome (vectors not loaded)": 1})
+        s = table.summarize(outs, tiers(f)) if outs else dict(table.summarize([], {}), skips={"no outcome (vectors not loaded)": 1})
         table.write_atomic(f"{OUT}/results/{side}/{f}.json", json.dumps({"vkey": vkeys.get(f), "sha": head["sha"], "summary": s}))
 
 
+def tiers(fn):
+    """src -> the tier synth wrote on the input (docs/oracle/BATCH.md § Tiers)."""
+    with open(f"{OUT}/inputs/vectors/{fn}.jsonl") as f:
+        return {v["src"]: v["judged"] for v in map(json.loads, f)}
+
+
 def verdicts(fns):
-    """(fn, side) -> `evidence::Returns` of its passes' returns (docs/oracle/BATCH.md § Proof)."""
+    """(fn, side) -> (`evidence::Proof`, its second outcome's tier) (docs/oracle/BATCH.md § Proof)."""
     lines = []
     for side in table.SIDES:
         for f in fns:
             res = table.read_json(f"{OUT}/results/{side}/{f}.json")
-            if res and "rets" in res["summary"]:
-                lines.append(json.dumps({"fn": f, "side": side, "rets": res["summary"]["rets"]}))
-    p = subprocess.run(["cargo", "run", "-q", "--release", "-j", "4", "-p", "rsf-vectors", "--bin", "returns"], cwd=ROOT,
+            if res and "passes" in res["summary"]:
+                lines.append(json.dumps({"fn": f, "side": side, "passes": res["summary"]["passes"]}))
+    p = subprocess.run(["cargo", "run", "-q", "--release", "-j", "4", "-p", "rsf-vectors", "--bin", "proof"], cwd=ROOT,
                        input="\n".join(lines), stdout=subprocess.PIPE, text=True, check=True)
-    return {(f, side): v for f, side, v in (x.split("\t") for x in p.stdout.splitlines())}
+    return {(f, side): (v, second) for f, side, v, second in (x.split("\t") for x in p.stdout.splitlines())}
 
 
 def census():
@@ -212,7 +218,7 @@ def main():
         rerun = []
         for f in picked:
             res = table.read_json(f"{OUT}/results/{side}/{f}.json")
-            if res is None or "rets" not in res["summary"] or res.get("vkey") != vans[f].get("key") or moved is None or norm(f) in moved:
+            if res is None or "passes" not in res["summary"] or res.get("vkey") != vans[f].get("key") or moved is None or norm(f) in moved:
                 rerun.append(f)
         log(f"{side}: {len(rerun)} of {len(picked)} fns to run")
         if rerun:

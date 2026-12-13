@@ -1,4 +1,5 @@
-"""python3 -I -m unittest discover -s tools/oracle: the batch's proof rule and fail parsing."""
+"""python3 -I -m unittest discover -s tools/oracle: the batch's statuses and fail parsing. The proof rule itself is
+rsf_vectors::evidence::proof's."""
 
 import unittest
 
@@ -9,29 +10,39 @@ def outcome(src, k, paired=0, why="", ret=None):
     return {"src": src, "outcome": k, "paired": paired, "why": why, "ret": ret}
 
 
-def res(*outs):
-    return {"sha": "abc", "summary": table.summarize(list(outs))}
+def res(*outs, unlikely=None):
+    """`unlikely`: src → its changed fields; every other input is recorded."""
+    tiers = {o["src"]: {"origin": "recorded", "differs": 0} for o in outs}
+    tiers.update({s: {"origin": "unlikely", "differs": n} for s, n in (unlikely or {}).items()})
+    return {"sha": "abc", "summary": table.summarize(list(outs), tiers)}
 
 
 VAN = {"seeds": 2, "trusted": 2, "inputs": 3, "key": "k"}
 
 
-def row(side, result, van=VAN, calls=0, verdict="NotJudged"):
-    return table.row("A.B", side, van, result, calls, {("A.B", side): verdict})
+def row(side, result, van=VAN, calls=0, verdict="Proven", second=""):
+    return table.row("A.B", side, van, result, calls, {("A.B", side): (verdict, second)})
 
 
 class Proof(unittest.TestCase):
-    def test_zero_paired_is_skip_not_pass(self):
-        r = row("hand", res(outcome("s~0", "pass"), outcome("s~1", "pass")))
-        self.assertEqual(r["status"], "SKIP")
-
-    def test_a_paired_pass_proves(self):
-        r = row("hand", res(outcome("s~0", "pass", 2), outcome("s~1", "skip", why="not settable")))
-        self.assertEqual((r["status"], r["paired"]), ("PASS", 2))
+    def test_the_verdict_decides_without_a_fail(self):
+        outs = res(outcome("s~0", "pass", 2), outcome("s~1", "skip", why="not settable"))
+        r = row("hand", outs)
+        self.assertEqual((r["status"], r["paired"], r["second"]), ("PASS", 2, ""))
+        self.assertEqual(row("hand", outs, second="Edge")["second"], "Edge")
+        for verdict in ("Unpaired", "OnlyUnlikely", "OneReturn"):
+            self.assertEqual(row("hand", outs, verdict=verdict)["status"], "SKIP", verdict)
 
     def test_any_fail_fails_with_its_field(self):
         r = row("hand", res(outcome("s~0", "pass", 2), outcome("s~1", "fail", why="Foo#12.bar.x: vanilla 1 ours 2")), calls=5)
         self.assertEqual((r["status"], r["first_diff"], r["first_input"]), ("FAIL", "Foo.bar.x", "s~1"))
+
+    def test_a_fail_on_an_unlikely_state_is_listed_not_failed(self):
+        outs = [outcome("s~0", "pass", 2)] + [outcome(f"s~{i}", "fail", why="ret: vanilla 1 ours 2") for i in (1, 2)]
+        r = row("hand", res(*outs, unlikely={"s~1": 4, "s~2": 1}))
+        self.assertEqual((r["status"], r["fail"], [u[:2] for u in r["unlikely"]]), ("PASS", 0, [[1, "s~2"], [4, "s~1"]]))
+        listed = table.fails_md([r], "in").split("## Differs on an unlikely state")[1]
+        self.assertIn("| 1 | A.B | hand | 0 | 2 | `s~2` |", listed)
 
     def test_a_fail_with_an_unset_field_is_the_benchs(self):
         unset = outcome("s~0", "failu", why="pre Door.a: not settable; Door#1.b: vanilla kept 1 ours 2")
@@ -42,21 +53,14 @@ class Proof(unittest.TestCase):
         real = row("hand", res(unset, outcome("s~2", "fail", why="ret: vanilla 1 ours 2")))
         self.assertEqual(real["status"], "FAIL")
 
-    def test_one_outcome_does_not_prove(self):
-        outs = res(outcome("s~0", "pass", 1, ret=True), outcome("s~1", "pass", 1, ret=True))
-        for verdict, status in (("One", "SKIP"), ("Two", "PASS"), ("OneValue", "PASS"), ("Constant", "PASS"), ("NotJudged", "PASS")):
-            self.assertEqual(row("hand", outs, verdict=verdict)["status"], status, verdict)
+    def test_only_distinct_passes_go_to_the_verdict(self):
+        outs = res(outcome("s~0", "pass", 1, ret=True), outcome("s~1", "skip", why="x", ret=False), outcome("s~2", "pass", 3, ret=True),
+                   outcome("s~3", "pass", ret=0), outcome("s~4", "pass", ret=False))
+        self.assertEqual(sorted(str(p["ret"]) for p in outs["summary"]["passes"]), ["0", "False", "True"])
 
-    def test_one_value_still_needs_a_paired_pass(self):
-        self.assertEqual(row("hand", res(outcome("s~0", "pass", ret=False)), verdict="OneValue")["status"], "SKIP")
-
-    def test_only_passes_count_as_outcomes(self):
-        outs = res(outcome("s~0", "pass", 1, ret=True), outcome("s~1", "skip", why="x", ret=False), outcome("s~2", "pass", 1, ret=True))
-        self.assertEqual(outs["summary"]["rets"], [True])
-
-    def test_false_and_zero_are_distinct_returns(self):
-        outs = res(outcome("s~0", "pass", ret=False), outcome("s~1", "pass", ret=0), outcome("s~2", "pass"))
-        self.assertEqual(len(outs["summary"]["rets"]), 2)
+    def test_an_input_without_a_tier_is_an_error(self):
+        with self.assertRaises(KeyError):
+            table.summarize([outcome("s~0", "pass", 1)], {})
 
     def test_a_missing_verdict_is_an_error(self):
         with self.assertRaises(KeyError):
@@ -67,7 +71,7 @@ class Proof(unittest.TestCase):
         self.assertEqual(row("hand", None, {"crashed": True})["status"], "SKIP")
 
     def test_emit_proves_only_where_no_hand_port_runs(self):
-        hand_unported = row("hand", res(outcome("s~0", "skip", why="not ported")))
+        hand_unported = row("hand", res(outcome("s~0", "skip", why="not ported")), verdict="Unpaired")
         emit = row("emit", res(outcome("s~0", "pass", 1)))
         self.assertIn("A.B", table.proven([hand_unported, emit]))
         hand_fail = row("hand", res(outcome("s~0", "fail", why="ret: vanilla 1 ours 2")))
