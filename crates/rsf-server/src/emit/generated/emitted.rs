@@ -8793,6 +8793,15 @@ pub fn emit_Item__get_conditionNormalized<C: Cx>(cx: &mut C, this: C::R) -> f32 
     unreachable!()
 }
 
+/// emit: Item.get_hasCondition — `Item::get_hasCondition()` (IL hash 1bdfbc9079f11f665f427d7a061c2aa1)
+pub fn emit_Item__get_hasCondition<C: Cx>(cx: &mut C, this: C::R) -> bool {
+    if ({ let t2 = cx.Item__info(this); let t3 = C::null(); cx.UnityEngine_Object__op_Inequality(t2, t3) } && { let t4 = cx.Item__info(this); { let t5 = cx.ItemDefinition__condition(t4); cx.ItemDefinition_Condition__enabled(t5) } }) {
+        return (({ let t6 = cx.Item__info(this); { let t7 = cx.ItemDefinition__condition(t6); cx.ItemDefinition_Condition__max(t7) } } as f64) > (0.0f32 as f64));
+    }
+    return false;
+    unreachable!()
+}
+
 /// emit: Item.get_isBroken — `Item::get_isBroken()` (IL hash 8b17371c38a7cf5209be9e47c9a3a695)
 pub fn emit_Item__get_isBroken<C: Cx>(cx: &mut C, this: C::R) -> bool {
     if cx.Item__get_hasCondition(this) {

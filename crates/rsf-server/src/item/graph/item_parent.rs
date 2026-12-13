@@ -2,6 +2,7 @@
 
 use super::{ContainerRef, Effect, EntityKind, ItemGraph, ItemRef};
 
+#[crate::probe::methods]
 impl ItemGraph {
     /// port: Item.SetParent — `source` = `sourcePlayer` net id (0: null).
     #[crate::probe::hit]

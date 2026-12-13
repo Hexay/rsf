@@ -62,6 +62,7 @@ pub fn item_mod_projectile_server_hit_entity(g: &mut ItemGraph, mods: Option<&[O
     }
 }
 
+#[crate::probe::methods]
 impl ItemGraph {
     /// port: Item.add_onCycle — `Delegate.Combine`.
     #[crate::probe::hit]

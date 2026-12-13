@@ -18,6 +18,7 @@
 
 mod cover;
 mod invoker;
+mod methods;
 mod trace;
 
 /// `#[trace_locals]`: stepdiff's per-statement log (`trace`; docs/oracle/STEPDIFF.md).
@@ -49,12 +50,13 @@ pub fn port(attr: TokenStream, item: TokenStream) -> TokenStream {
     expand(opts, f).unwrap_or_else(Error::into_compile_error).into()
 }
 
-/// `#[hit]`, `#[hit("Type.Method")]` or `#[hit(tag = "…", vector = …, host = true)]` (`invoker::Opt`;
-/// `host`: vanilla's `this` is a component of the current host, `crate::probe::host`).
+/// `#[hit]`, `#[hit("Type.Method")]` or `#[hit(tag = "…", vector = …, host = true, recv = Type)]`
+/// (`invoker::Opt`; `host`: vanilla's `this` is a component of the current host, `crate::probe::host`;
+/// `recv`: the method's receiver type, set by [`methods`]).
 #[proc_macro_attribute]
 pub fn hit(attr: TokenStream, item: TokenStream) -> TokenStream {
     let f = parse_macro_input!(item as ItemFn);
-    let (mut tag, mut vector, mut host) = (None, Opt::Auto, false);
+    let (mut tag, mut vector, mut host, mut recv) = (None, Opt::Auto, false, None);
     if let Ok(s) = syn::parse::<syn::LitStr>(attr.clone()) {
         tag = Some(s.value());
     } else if !attr.is_empty() {
@@ -64,7 +66,8 @@ pub fn hit(attr: TokenStream, item: TokenStream) -> TokenStream {
                 Some("tag") => lit_str(&nv.value).map(|t| tag = Some(t)),
                 Some("vector") => Opt::parse(&nv.value).map(|o| vector = o),
                 Some("host") => lit_bool(&nv.value).map(|b| host = b),
-                _ => Err(Error::new_spanned(nv.path, "#[hit]: expected tag, vector or host")),
+                Some("recv") => syn::parse2::<Type>(nv.value.to_token_stream()).map(|t| recv = Some(t)),
+                _ => Err(Error::new_spanned(nv.path, "#[hit]: expected tag, vector, host or recv")),
             };
             if let Err(e) = r {
                 return e.into_compile_error().into();
@@ -76,10 +79,17 @@ pub fn hit(attr: TokenStream, item: TokenStream) -> TokenStream {
     };
     let f = trace::select(&tag, f);
     let ent = host.then(|| quote! { crate::probe::host() });
-    let site = Site { loose: true, ent, user: None, prefab: quote! { None }, plain: None };
+    let site = Site { loose: true, ent, user: None, prefab: quote! { None }, plain: None, recv };
     let body = wrap(&tag, &f, &site, false, &vector);
     let (attrs, vis, sig) = (&f.attrs, &f.vis, &f.sig);
     quote! { #(#attrs)* #vis #sig #body }.into()
+}
+
+/// `#[methods]` on an `impl Type { … }`: its `#[hit]` methods get `recv = Type`, so a `&self` /
+/// `&mut self` one has a vector invoker (`Type: FromProbe`, put back via `ToWorld`).
+#[proc_macro_attribute]
+pub fn methods(_: TokenStream, item: TokenStream) -> TokenStream {
+    methods::expand(parse_macro_input!(item as syn::ItemImpl)).into()
 }
 
 /// `#[cover]`: the coverage bit alone, for `/// port:` fns outside rsf-server (`cover.rs`).
@@ -97,6 +107,8 @@ struct Site {
     prefab: Tokens,
     /// `ent = None`'s world: `Entity` params resolve at entry, so `+rsf.trace` leaves `ent` null.
     plain: Option<Tokens>,
+    /// A method's receiver type (`#[hit(recv = …)]`).
+    recv: Option<Type>,
 }
 
 /// The fn's body inside its coverage bit and frame (`crate::probe::Hit`, registered once per fn),
@@ -121,7 +133,7 @@ fn wrap(tag: &str, f: &ItemFn, site: &Site, port: bool, vector: &Opt) -> Tokens 
         quote! { let __rsf_probe = #p; }
     });
     let block = &f.block;
-    let invoker = invoker::register(tag, f, vector);
+    let invoker = invoker::register(tag, f, vector, site.recv.as_ref());
     let inlines = doc_inlines(f);
     let env_dep = trace::env_dep();
     let reg = quote! {
@@ -210,7 +222,7 @@ fn expand(opts: Punctuated<MetaNameValue, Token![,]>, f: ItemFn) -> syn::Result<
     };
     let f = trace::select(&tag, f);
     let plain = ent.as_ref().is_some_and(|e| e.to_string() == "None").then(|| w.clone());
-    let site = Site { loose: ent.is_none() || user.is_none(), ent, user, prefab, plain };
+    let site = Site { loose: ent.is_none() || user.is_none(), ent, user, prefab, plain, recv: None };
     let body = wrap(&tag, &f, &site, true, &vector);
     let (attrs, vis, sig) = (&f.attrs, &f.vis, &f.sig);
     Ok(quote! {

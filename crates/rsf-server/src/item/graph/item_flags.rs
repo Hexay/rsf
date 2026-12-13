@@ -17,6 +17,7 @@ pub mod flag {
 /// `ItemDefinition.Flag.Backpack`.
 pub const DEF_FLAG_BACKPACK: u32 = 8;
 
+#[crate::probe::methods]
 impl ItemGraph {
     /// port: Item.HasFlag
     #[crate::probe::hit]

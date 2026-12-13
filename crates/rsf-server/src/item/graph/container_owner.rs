@@ -2,6 +2,7 @@
 
 use super::{ContainerRef, ItemGraph, ItemRef};
 
+#[crate::probe::methods]
 impl ItemGraph {
     /// port: ItemContainer.GetEntityOwner — up to 10 levels: an entity owner, a player owner, or
     /// (`return_held`) the parent item's held entity.
