@@ -264,6 +264,22 @@ impl MonoPort<'_> {
         }
         // a path that can't be built here isn't read back either: compared only if vanilla wrote it
         let mut unmodelled = Vec::new();
+        // items (docs/net/PROBES.md § Vectors, items): by-value nodes by uid, the ItemDefinitions named
+        for (n, o) in &objs {
+            if n.id.is_none()
+                && let Some(uid) = n.v.get("uid").and_then(serde_json::Value::as_u64)
+            {
+                g.by_uid.insert((n.ty.clone(), uid), *o);
+            }
+        }
+        for id in crate::itemdefs::named(v) {
+            match crate::itemdefs::build(&mut g, id) {
+                Ok(d) => {
+                    g.defs.insert(id, d);
+                }
+                Err(e) => unmodelled.push(format!("ItemDefinition {id}: {e}")),
+            }
+        }
         let mut readable = Vec::new();
         for (n, o) in &objs {
             if let Err(e) = crate::pose::prime(&mut g, *o, n) {

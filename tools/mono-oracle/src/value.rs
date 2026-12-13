@@ -20,6 +20,26 @@ pub struct Loc {
 pub trait Ents {
     fn ent(&self, id: u64, want: Class) -> Option<P>;
     fn base_networkable(&self) -> Option<Class>;
+    /// A prebuilt ItemDefinition (itemdefs.rs).
+    fn item_def(&self, itemid: i64) -> Option<P>;
+    /// A by-value node of `ty` with that `uid` (Item, ItemContainer).
+    fn by_uid(&self, ty: &str, uid: u64) -> Option<P>;
+}
+
+/// An items reference (docs/net/PROBES.md § Vectors, items): `{"item"|"container": uid}`, `{"itemid": n}`,
+/// or a bare itemid where the slot holds an ItemDefinition (an Item's `info`). None: not one of these.
+fn item_ref(m: &Mono, ents: &dyn Ents, k: Class, v: &Value) -> Option<Result<P, String>> {
+    let is_def = || m.find_class("ItemDefinition").is_some_and(|d| m.is_subclass(k, d));
+    let (what, got) = if let Some(uid) = v.get("item").and_then(Value::as_u64) {
+        (format!("Item {uid}"), ents.by_uid("Item", uid))
+    } else if let Some(uid) = v.get("container").and_then(Value::as_u64) {
+        (format!("ItemContainer {uid}"), ents.by_uid("ItemContainer", uid))
+    } else if let Some(id) = v.get("itemid").and_then(Value::as_i64).or_else(|| v.as_i64().filter(|_| is_def())) {
+        (format!("itemid {id}"), ents.item_def(id))
+    } else {
+        return None;
+    };
+    Some(got.ok_or_else(|| format!("{what} not built")))
 }
 
 fn bits32(v: &Value) -> Option<u32> {
@@ -111,6 +131,13 @@ pub fn encode_obj(m: &Mono, ents: &dyn Ents, o: P) -> Value {
         let Some(id) = m.field(nk, "ID") else { return Value::Null };
         return encode(m, ents, Loc { owner: n, addr: unsafe { n.cast::<u8>().add(id.offset) }, ty: id.ty });
     }
+    // an ItemDefinition is its itemid (an Item's `info`, docs/net/PROBES.md § Vectors, items)
+    if let Some(d) = m.find_class("ItemDefinition").filter(|d| m.is_subclass(k, *d))
+        && let Some(f) = m.field(d, "itemid")
+    {
+        // SAFETY: itemid is an instance field of o.
+        return encode(m, ents, Loc { owner: o, addr: unsafe { o.cast::<u8>().add(f.offset) }, ty: f.ty });
+    }
     match items(m, o) {
         Some(locs) => Value::Array(locs.into_iter().map(|l| encode(m, ents, l)).collect()),
         None => match to_array(m, o) {
@@ -189,6 +216,8 @@ pub fn decode(m: &Mono, ents: &dyn Ents, at: Loc, v: &Value) -> Result<(), Strin
             Kind::Ref(k) => {
                 if v.is_null() {
                     m.store_ref(at.owner, at.addr, std::ptr::null_mut());
+                } else if let Some(o) = item_ref(m, ents, k, v) {
+                    m.store_ref(at.owner, at.addr, o?);
                 } else if let Some(id) = v.as_u64().filter(|_| ents.base_networkable().is_some_and(|b| m.is_subclass(k, b) || m.is_subclass(b, k))) {
                     m.store_ref(at.owner, at.addr, if id == 0 { std::ptr::null_mut() } else { ents.ent(id, k).ok_or_else(|| format!("no node {id}"))? });
                 } else {

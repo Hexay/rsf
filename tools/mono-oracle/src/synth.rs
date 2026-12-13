@@ -113,13 +113,21 @@ fn one(oracle: &MonoPort, seeds: &[Vector], ranges: &Ranges, muts: u64, r: &mut 
     let mut out = String::new();
     let mut seen = HashSet::new();
     let mut trusted = Vec::new();
-    for seed in seeds {
+    // a seed with an Item recorded without `info` runs once per candidate definition (itemdefs.rs `variants`)
+    let expanded: Vec<(usize, Vector)> =
+        seeds.iter().enumerate().flat_map(|(i, sd)| crate::itemdefs::variants(sd, ITEM_CANDIDATES).into_iter().map(move |w| (i, w))).collect();
+    let mut per_seed = vec![0usize; seeds.len()];
+    for (i, seed) in &expanded {
+        if per_seed[*i] >= ITEM_TRUSTED {
+            continue;
+        }
         // the oracle builds and reads fields only (STEPDIFF.md § Input): its self-check can't pair a save or msg
         let mut fields_only = seed.clone();
         fields_only.pre.nodes.iter_mut().chain(fields_only.post.nodes.iter_mut()).for_each(|n| n.save = None);
         fields_only.msg = None;
         let probed: HashSet<String> = std::iter::once(seed.f.clone()).chain(seed.calls.iter().map(|c| c.f.clone())).collect();
-        match check(oracle, &fields_only, &probed) {
+        let verdict = if crate::itemgen::generated(seed) { Outcome::Pass } else { check(oracle, &fields_only, &probed) };
+        match verdict {
             Outcome::Pass => {}
             Outcome::Skip(why) => {
                 s.untrusted += 1;
@@ -138,6 +146,7 @@ fn one(oracle: &MonoPort, seeds: &[Vector], ranges: &Ranges, muts: u64, r: &mut 
         };
         s.unmodelled.extend(frozen.iter().take(8).cloned());
         s.trusted += 1;
+        per_seed[*i] += 1;
         for k in 0..=muts {
             let mv = if k == 0 { seed.clone() } else { ranges.mutate(seed, 30, &frozen, r) };
             input(oracle, mv, format!("{}~{k}", seed.src), &mut s, &mut seen, &mut out);
@@ -155,6 +164,11 @@ fn one(oracle: &MonoPort, seeds: &[Vector], ranges: &Ranges, muts: u64, r: &mut 
     }
     (out, s)
 }
+
+/// Candidate definitions tried per Item recorded without `info`, and how many that replay the recorded post
+/// are kept per seed (itemdefs.rs `variants`).
+const ITEM_CANDIDATES: usize = 24;
+const ITEM_TRUSTED: usize = 2;
 
 /// Widen pass inputs per fn (widen.rs), split over its trusted seeds.
 const WIDEN_CAP: usize = 512;

@@ -30,6 +30,8 @@ mod steplog;
 mod steppick;
 mod stepvanilla;
 mod transform;
+mod itemdefs;
+mod itemgen;
 mod typenames;
 mod widen;
 mod unity_cases;
@@ -101,6 +103,9 @@ fn run() -> Result<bool, String> {
     if cmd == "stepdiff" {
         let [f, dir] = args.as_slice() else { return Err("stepdiff FN DIR (tools/stepdiff.sh runs it)".into()) };
         return stepdiff::run(&mono, f, std::path::Path::new(dir));
+    }
+    if cmd == "itemgen" {
+        return itemgen::run(&mono, args);
     }
     if cmd == "synth" {
         return synth::run(&mono, args);
