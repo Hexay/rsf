@@ -248,6 +248,11 @@ inventory::submit! {
             for bit in (0..31).map(|b| 1i32 << b).filter(|b| (want ^ have) & b != 0) {
                 crate::base::flags::set_local(w, e, bit, want & bit != 0);
             }
+            // an opened door's OnFlagsChanged sets Busy; the recorded flags are from before it
+            if crate::base::flags::get(w, e) != want {
+                crate::entity::flags_port::write_raw(w, e, want);
+                crate::entity::net_cache::invalidate(w, e);
+            }
             held(V::Int(crate::base::flags::get(w, e).into()).json(), v)
         }),
     }

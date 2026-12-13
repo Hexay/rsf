@@ -3,6 +3,9 @@
 //! (`super::position_tick`), a physics body's is `item_physics::net_position`'s; any other sender's is lockstep's handler invoke
 //! (`super::position_net`), whose state the fields then read.
 
+use std::cell::RefCell;
+use std::collections::HashSet;
+
 use bevy_ecs::prelude::{Entity, World};
 
 use super::invoke_handler::{InvokeHandler, invoke_randomized, is_invoking};
@@ -27,6 +30,7 @@ pub fn network_position_tick(world: &mut World, v: &Vector) -> Result<Option<Jso
         // off lockstep the bench has no handler: `vector::scope` drops the one put here
         world.get_resource_or_insert_with(InvokeHandler::default);
         super::position_net::tick(world, e, changed);
+        CHANGED.with_borrow_mut(|c| c.remove(&e));
     } else if runs(world, e, changed) {
         let now = world.resource::<SimTime>().seconds();
         try_schedule_group_update(&mut world.entity_mut(e), now);
@@ -138,12 +142,32 @@ inventory::submit! {
     crate::watch::Static { path: "TutorialIsland.TutorialBoundsSize", read: |_| V::F32(400.0), set: None }
 }
 
-// gotcha: ours holds no flag; MovePosition passes its position compare and the call consumes it
+thread_local! {
+    /// The vector's handler senders whose recorded `transform.hasChanged` no tick has consumed.
+    static CHANGED: RefCell<HashSet<Entity>> = RefCell::default();
+}
+
+/// A new vector: no flags recorded yet.
+pub(crate) fn forget_changed() {
+    CHANGED.with_borrow_mut(HashSet::clear);
+}
+
+// gotcha: a player holds no flag; MovePosition passes its position compare and the call consumes it
 inventory::submit! {
     crate::watch::Field {
         path: "transform.hasChanged",
-        read: |w, e| networked(w, e).then_some(V::Bool(false)),
-        set: Some(|_, _, v| flag(v).map(drop)),
+        read: |w, e| {
+            networked(w, e).then(|| V::Bool(w.get::<PositionTick>(e).map_or_else(|| CHANGED.with_borrow(|c| c.contains(&e)), |t| t.changed)))
+        },
+        set: Some(|w, e, v| {
+            let changed = flag(v)?;
+            if let Some(mut t) = w.get_mut::<PositionTick>(e) {
+                t.changed = changed;
+            } else if changed && on_handler(w, e) {
+                CHANGED.with_borrow_mut(|c| c.insert(e));
+            }
+            Ok(())
+        }),
     }
 }
 
