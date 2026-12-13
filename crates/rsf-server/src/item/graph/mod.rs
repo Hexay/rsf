@@ -150,7 +150,7 @@ pub struct GDef {
     pub despawn_multiplier: i32,
     /// `isRedirectOf`'s itemid.
     pub redirect_of: Option<i32>,
-    /// `itemMods`, in component order. TODO(exact): build from truth items.json `components`.
+    /// `itemMods`, in component order (`vector::item_mods` from truth).
     pub mods: Vec<mods::ModEntry>,
     /// `ItemModArmorInsert` present: `(SpeedReduction, protectionProperties.amounts)`.
     pub armor_insert: Option<(f32, Option<Vec<f32>>)>,
