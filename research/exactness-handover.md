@@ -4,7 +4,16 @@ Line: data/tracked/ items and payload≠, wire impact first (out/coord/v2-line-b
 Slot /srv/agents/work/rf-slot-exactness, branches exact-<topic>-<n>, push with plain tools/ship.sh.
 payload≠ list: out/nightly/<stamp>/payload.tsv (entry, action, rpc key, first differing byte, vanilla, ours).
 
-## This push (exact-ram-3: car-spike SPIKE_WORLD + sleep flags, ram 174/174; spike only, no wire change)
+## This push (exact-ram-4: constraint-id tap; no server change, no wire change)
+- rsf-physx `World::constraints` / `constraint_pool` (cpp/constraint_ids.cpp), `drop-spike --constraint-layout`;
+  tap RSF_TAP_CONSTRAINT_IDS=1 writes `cids` lines (PxIds.Constraints, walk checked by ConstraintSim::mCore).
+- Capture out/exactness/ramland-4 (solver/ramland.sh 4): vanilla's ids in wheelcollider.md § Solve order.
+- Main's go (2026-12-13, one-day box): tap → port the create/free order → check ids; each ship reports payload≠
+  on vehicles-ramupdate, inv5-beartrap-s31, deaths4-sleeperwound-s23, combat3-metabolism-s2, proj-water-s4
+  (nightly 20261213-023010 batteringramupdate rows: 126 434 345 135 52; first byte 1 = time, 9/10 = wheel vel, 14 = door).
+- Next: wire the ram (+door vehicle, D6 joint) into physx/cars.rs in Unity's create order; compare `cids`.
+
+## Earlier (exact-ram-3: car-spike SPIKE_WORLD + sleep flags, ram 174/174; spike only, no wire change)
 ## Earlier (exact-ram-1/2: ram spike tooling, SPIKE_RECYCLE)
 - rsf-physx joints: `World::d6_joint` (cpp/joints.cpp, src/joints.rs) builds a stock PxD6Joint from Unity's
   mLocalPose + raw D6JointData words; mRecomputeMotion forced (Unity's live mask words are stale).

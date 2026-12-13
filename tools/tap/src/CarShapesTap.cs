@@ -69,8 +69,22 @@ namespace Rsf.Tap
             try
             {
                 if (car is ModularCar mc) Dump(mc, tag);
+                Cids(car?.GetComponent<Rigidbody>(), tag + " " + Id(car));
             }
             catch (Exception ex) { Debug.LogWarning("[rsf-tap] car shapes: " + ex); }
+        }
+
+        private static string _lastCids;
+
+        /// RSF_TAP_CONSTRAINT_IDS=1: `cids <event> frame <n> pool … cons …` (PxIds.Constraints) whenever the scene's
+        /// constraint IDs changed since the last line: the ids that order the solve (wheelcollider.md § Solve order).
+        private static void Cids(Rigidbody rb, string tag)
+        {
+            if (Environment.GetEnvironmentVariable("RSF_TAP_CONSTRAINT_IDS") != "1" || rb == null) return;
+            var s = PxIds.Constraints(PxIds.SceneOf(rb));
+            if (s == "" || s == _lastCids) return;
+            _lastCids = s;
+            _out.WriteLine("cids " + tag + " frame " + Time.frameCount.ToString(CultureInfo.InvariantCulture) + " " + s);
         }
 
         private static string Id(BaseEntity e) => (e?.net?.ID.Value ?? 0).ToString(CultureInfo.InvariantCulture) + " " + (e == null ? "-" : e.ShortPrefabName);
@@ -104,6 +118,7 @@ namespace Rsf.Tap
                         if (actor != 0) CarPxHook.Hook(actor, _out.WriteLine);
                     }
                 DumpRam(__instance, "init");
+                Cids(__instance.GetComponent<Rigidbody>(), "init " + Id(__instance));
             }
             catch (Exception ex) { Debug.LogWarning("[rsf-tap] car shapes: " + ex); }
         }
@@ -113,6 +128,7 @@ namespace Rsf.Tap
             try
             {
                 DumpRam(__instance, "fixed");
+                Cids(__instance.GetComponent<Rigidbody>(), "fixed " + Id(__instance));
                 if (CarWheelTap.On) RamJointTap.Write(_out, PlayerBase());
                 SolverDumpTap.Fixed(__instance, __instance.GetComponent<Rigidbody>());
                 var door = Door(__instance);

@@ -171,6 +171,11 @@ vehicle constraint; vehicle updates 173/173 exact).
 - Server consequence: ids and batches are scene-global, so the ram is exact only if the whole scene's vehicle and
   joint create/free history (boot car spawns, module rebuilds in physx/cars.rs `sync`) and scripted sleeps match.
   Runner: out/exactness/solver/ramworld.sh <tag> [ENV=val] (WORLD= overrides the car list).
+- Vanilla's ids, tapped (RSF_TAP_CONSTRAINT_IDS=1: `cids <event> frame <n> pool <current> <free> <pending> free <top
+  first> cons <id>:<rid0>:<rid1>:<actor0>:<actor1>`, PxIds.Constraints; ours: `World::constraints`/`constraint_pool`).
+  ramland-4: at boot 6 constraints (ids 1 2 3 on three other actors; cars 2572 = 5, 2596 = 7, 2612 = 9); 2572's
+  camper attach frees 5 and takes 10. The ram's init takes 5 (door vehicle), then 8 6 (freed again), then 4 0 (ram
+  blocks) from the free list and a fresh 11 (joint): solve order joint 11 > 10 > 9 > 7, as the spike needed.
 
 ## Open
 
