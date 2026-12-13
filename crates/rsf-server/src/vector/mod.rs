@@ -80,8 +80,12 @@ fn fit<'a>(invokers: &[&'a Invoker], v: &Vector) -> &'a Invoker {
     let by_value: Vec<&'a Invoker> = invokers.iter().copied().filter(|i| i.by_value).collect();
     let id_less = v.ent.is_none() && v.this().is_some_and(|n| n.id.is_none() && n.host.is_none());
     let invokers = if id_less && !by_value.is_empty() { &by_value[..] } else { invokers };
-    let covers = |i: &Invoker| i.params.is_none_or(|p| arg_names::unclaimed(i.tag, p, &v.args).is_some());
-    let unrecorded = |i: &Invoker| i.params.map(|p| p.iter().filter(|n| !v.args.contains_key(**n)).count() - arg_names::unclaimed(i.tag, p, &v.args).unwrap_or(0));
+    // by name first: vanilla's names only stand in when no overload takes the args as they are
+    let named = |i: &Invoker| i.params.is_none_or(|p| v.args.keys().all(|k| p.contains(&k.as_str())));
+    let by_name = invokers.iter().any(|i| named(i));
+    let covers = |i: &Invoker| if by_name { named(i) } else { i.params.is_none_or(|p| arg_names::unclaimed(i.tag, p, &v.args).is_some()) };
+    let renamed = |p: &[&str]| if by_name { 0 } else { arg_names::unclaimed(invokers[0].tag, p, &v.args).unwrap_or(0) };
+    let unrecorded = |i: &Invoker| i.params.map(|p| p.iter().filter(|n| !v.args.contains_key(**n)).count() - renamed(p));
     if covers(invokers[0]) {
         let fewer = unrecorded(invokers[0]).and_then(|first| {
             invokers.iter().copied().filter(|i| covers(i)).filter_map(|i| Some((unrecorded(i)?, i))).filter(|(n, _)| *n < first).min_by_key(|(n, _)| *n)
