@@ -11,12 +11,16 @@ internal static class TmpGen
 {
     const uint Kern = 0x6b65726e, Mark = 0x6d61726b, Mkmk = 0x6d6b6d6b;
 
+    /// A tracked file's cap: a character costs ~700 bytes of records.
+    static int MaxWords = 40;
+
     public static int Run(Args args)
     {
         ulong seed = ulong.Parse(args.Value("--seed") ?? "1");
         int count = int.Parse(args.Value("--count") ?? "100");
         int level = int.Parse(args.Value("--level") ?? "9");
         string[] fonts = (args.Value("--font") ?? "synth-1").Split(',');
+        MaxWords = int.Parse(args.Value("--max-words") ?? "40");
         using var o = args.Value("--out") is { } path ? new StreamWriter(path) { NewLine = "\n" } : new StreamWriter(Console.OpenStandardOutput()) { NewLine = "\n" };
         for (int i = 0; i < count; i++)
         {
@@ -36,7 +40,7 @@ internal static class TmpGen
 
     static JsonObject Scenario(Rng r, string src, string[] fonts, int level)
     {
-        int words = level < 2 ? r.Int(1, 4) : r.Pick(1, 2, 3, 5, 8, 12, 20, r.Int(0, 40));
+        int words = Math.Min(MaxWords, level < 2 ? r.Int(1, 4) : r.Pick(1, 2, 3, 5, 8, 12, 20, r.Int(0, 40)));
         var f = new JsonObject { ["m_fontSize"] = F(Size(r)) };
         var features = new JsonArray();
         if (r.Chance(0.8)) features.Add(Kern);

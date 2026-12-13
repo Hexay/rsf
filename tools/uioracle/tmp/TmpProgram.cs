@@ -28,7 +28,7 @@ static int Usage()
 {
     Console.Error.WriteLine("""
         tmporacle <command> [--managed <dir> | --build <id>]     (docs/client/UI-PORT.md § TextMeshPro)
-          gen --seed <n> --count <n> [--font <stem>,…] [--level <n>] [--out <file>]   seeded text scenarios (JSONL)
+          gen --seed <n> --count <n> [--font <stem>,…] [--level <n>] [--max-words <n>] [--out <file>]   seeded text scenarios (JSONL)
           run <scenarios.jsonl> [--out <vectors.jsonl>]    the install's Unity.TextMeshPro.dll lays each scenario out
           synth --seed <n> --out <font.json>               a synthetic font table (ours, trackable)
           chars <out.bin>                                  this runtime's `char` categories and case maps (crates/rsf-tmp/data/chars.bin)

@@ -50,7 +50,8 @@ internal sealed class TmpFonts
     object? Reference(Type type, JsonElement e)
     {
         if (e.ValueKind == JsonValueKind.Null) return null;
-        if (typeof(TMP_FontAsset).IsAssignableFrom(type)) return Font(e.GetString()!);
+        // A dynamic font in a fallback or weight chain would populate its atlas (FontEngine): left out, on both sides.
+        if (typeof(TMP_FontAsset).IsAssignableFrom(type)) return Table(e.GetString()!).GetProperty("m_AtlasPopulationMode").GetInt32() == 0 ? Font(e.GetString()!) : null;
         if (type == typeof(Material)) return Material(e);
         if (typeof(Texture).IsAssignableFrom(type)) return TmpWorld.Texture(e.GetProperty("width").GetInt32(), e.GetProperty("height").GetInt32());
         return null;

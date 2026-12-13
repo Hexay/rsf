@@ -114,6 +114,11 @@ public static unsafe partial class Icalls
         for (var t = World.Get<NTransform>(self); t is not null; t = t.Parent) ret = Vector3.Scale(ret, t.LocalScale);
     }
 
+    // TMP_SubMeshUI (a fallback font's sub object) copies its parent's layer.
+    public static int UnityEngine_GameObject__get_layer_Injected(IntPtr self) => 0;
+
+    public static void UnityEngine_GameObject__set_layer_Injected(IntPtr self, int value) { }
+
     public static bool UnityEngine_Canvas__get_overrideSorting_Injected(IntPtr self) => false;
 
     public static void UnityEngine_CanvasRenderer__SetMesh_Injected(IntPtr self, IntPtr mesh) { }

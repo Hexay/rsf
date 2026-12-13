@@ -80,8 +80,13 @@ fn pair(v: &Value) -> V2 {
 
 /// `None`: the scenario's font tables are not on this machine.
 pub fn build(pre: &Value) -> Option<TextState> {
-    let sources = fonts::load(pre["font"].as_str().unwrap())?;
-    let mut s = TextState::new(Fonts::new(sources), settings(pre));
+    thread_local! {
+        // Freshly read arenas by stem: a layout caches fallback hits in its own copy.
+        static ARENAS: std::cell::RefCell<std::collections::HashMap<String, Option<Fonts>>> = Default::default();
+    }
+    let stem = pre["font"].as_str().unwrap();
+    let arena = ARENAS.with_borrow_mut(|a| a.entry(stem.to_owned()).or_insert_with(|| fonts::load(stem).map(Fonts::new)).clone())?;
+    let mut s = TextState::new(arena, settings(pre));
     s.text = pre["text"].as_str().unwrap().encode_utf16().collect();
     s.rect_size = pair(&pre["rect"]);
     if let Some(pivot) = pre.get("pivot") {

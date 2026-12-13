@@ -112,6 +112,10 @@ pub fn load(stem: &str) -> Option<Vec<FontSource>> {
         let t = table(&stems[sources.len()])?;
         let mut index = |v: &Value| -> Option<usize> {
             let s = v.as_str()?;
+            // Dynamic fonts are left out of a chain, as TmpFonts.Reference does.
+            if table(s).is_some_and(|t| int(&t["m_AtlasPopulationMode"]) != 0) {
+                return None;
+            }
             Some(stems.iter().position(|k| k == s).unwrap_or_else(|| {
                 stems.push(s.to_owned());
                 stems.len() - 1
