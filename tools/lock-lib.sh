@@ -93,11 +93,15 @@ lane_tickets() {
     echo "$k $f"
   done | LC_ALL=C sort | cut -d' ' -f2-
 }
-# Gotcha: renames the ticket; a shorter age in lane_tickets would deadlock with an older copy's order (LOCKS.md § Queue order)
-age_heavy() {
-  local b=${ticket##*/}
-  [ "$name" = heavy ] && [ $(($(date +%s) - t0)) -ge "${LOCK_HEAVY_AGE_S:-1200}" ] || return 0
-  case $b in 2.*) mv "$ticket" "$queue/1.${b#2.}" && ticket=$queue/1.${b#2.} ;; esac
+# heavy's aging and an idle job's deadline (LOCKS.md § Queue order).
+# Gotcha: renames the ticket; a shorter age in lane_tickets would deadlock with an older copy's order
+rerank() {
+  local b=${ticket##*/} to= age=$(($(date +%s) - t0))
+  case $b in
+    2.*) [ "$name" = heavy ] && [ "$age" -ge "${LOCK_HEAVY_AGE_S:-1200}" ] && to=1 ;;
+    3.*) [ -n "${LOCK_IDLE_S:-}" ] && [ "$age" -ge "$LOCK_IDLE_S" ] && to=2 && unset LOCK_IDLE && ctag= ;;
+  esac
+  [ -z "$to" ] || { mv "$ticket" "$queue/$to.${b#?.}" && ticket=$queue/$to.${b#?.}; }
 }
 lane_head() { lane_tickets "$1" | head -n 1; }
 # waiters ranked before ours in lane $1

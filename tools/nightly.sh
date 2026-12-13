@@ -31,6 +31,10 @@ exec 9>"$base/out/nightly/.lock"
 flock -n 9 || { echo "nightly: another run holds out/nightly/.lock" >&2; exit 1; }
 ev() { echo "$(date -Is) NIGHTLY $*" | tee -a "$log/report.txt" >>"$base/out/fastgate/events.log"; }
 say() { echo "[$(date +%T)] $*" | tee -a "$log/report.txt"; }
+# a night that ends before clippy does must not read as a pass
+lint="not run"
+trap '[ "$lint" != "not run" ] || ev "CLIPPY rsf-server physx,steam not run: the nightly ended first"' EXIT
+trap 'exit 143' TERM
 wt=${NIGHTLY_WT:-$(dirname "$base")/rf-nightly}
 [ -d "$wt" ] || tools/worktree-add.sh "$wt" --detach "$tip" >/dev/null || exit 2
 git -C "$wt" checkout -q -f --detach "$tip" || exit 2
@@ -46,10 +50,10 @@ say "$(grep -m1 '^regress:' "$log/regress.txt")"
 python3 -I tools/wire-judge.py verdicts "$log"/regress*.txt >"$log/verdicts.tsv"
 python3 -I tools/wire-judge.py payload "$base/out/regress" "$(basename "$wt")" >"$log/payload.tsv"
 say "payload≠: $(wc -l <"$log/payload.tsv") actions in $(cut -f1 "$log/payload.tsv" | sort -u | wc -l) entries ($log/payload.tsv)"
-lint="not run (no tools/clippy-features.sh at this tip)"
-if [ -x tools/clippy-features.sh ]; then
-  lint=$(tools/clippy-features.sh "$log/clippy-features.txt") || ev "CLIPPY rsf-server physx,steam $lint ($log/clippy-features.txt)"
-fi
+# idle for an hour at most: gates may be queued all night
+res=$(LOCK_IDLE=1 LOCK_IDLE_S=${NIGHTLY_CLIPPY_IDLE_S:-3600} tools/clippy-features.sh "$log/clippy-features.txt")
+lint=${res:-no result}
+[[ $lint == ok\ * ]] || ev "CLIPPY rsf-server physx,steam $lint ($log/clippy-features.txt)"
 mapfile -t quar < <(python3 -I tools/wire-judge.py quarantined data/tracked 2>/dev/null)
 prev=$(ls -d "$base"/out/nightly/2*/ 2>/dev/null | grep -v "/$stamp/" | sort | tail -n 1)
 prev=${prev%/}

@@ -192,7 +192,7 @@ trap 'exit 129' HUP
   # killing the subshell alone orphans its sleep, which keeps the caller's cwd (a false holder to out-prune)
   trap 'kill "$s" 2>/dev/null; exit 0' TERM
   while sleep "${LOCK_REPORT_S:-300}" </dev/null >/dev/null 2>&1 & s=$!; wait "$s"; do
-    # age_heavy may have renamed it
+    # rerank may have renamed it
     ticket=$(echo "$queue"/*."$$")
     [ -e "$ticket" ] || exit 0
     ahead=0
@@ -231,7 +231,7 @@ while [ -z "$got" ]; do
     yielding=1 merge=1
   fi
   gate_first && yielding=1
-  age_heavy
+  rerank
   if [ ${#rlocks[@]} -gt 0 ]; then
     lane=both
     remote_up && up=1 && [ "$prefer" = remote-only ] && lane=remote

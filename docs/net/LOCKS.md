@@ -49,7 +49,8 @@ tools/locked.sh build|gate|vanilla|detab|synth|light <command…>
   push, through LOCK_PUSH_HEAVY; logged `[push]`), then everything else; FIFO within a class. Prepush: 2026-12-10's 66 pushes waited median 510 s, mostly behind iterative agent builds.
 - Idle class (LOCK_IDLE=1, inherited by nested calls; logged `[idle]`): behind everything, never aged, not counted by
   tools/build-admit.sh. tools/vecstatus-after.sh runs in it: 2026-12-13 its vector sweeps held build slots ~930 s
-  each while agents queued.
+  each while agents queued. LOCK_IDLE_S=<s> is a deadline: a request still waiting then becomes a plain one (a nested
+  heavy call counts from its own start). The nightly's clippy sets 3600.
 - Small = a gate hold of 1-12 entries, med 13-100 (tools/lock-class.sh; med: 13-71-entry targeted A/Bs waited
   5769 s mean behind full ones, 2026-12-03): LOCK_ENTRIES=<n> declares it, or it is read off an ab-bytes.sh /
   `replay regress run|pin` / `task regress --` command line, so wrappers need nothing; LOCK_CLASS=small refuses a

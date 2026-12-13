@@ -102,6 +102,13 @@ check "gate first: ... a plain one doesn't" 0 le A M
 )
 check "gate first: a queue without a live daemon holds nobody" 0 le I M
 (
+  : >"$k/out/got"; : >"$gmark"
+  hj D heavy LOCK_IDLE=1 LOCK_IDLE_S=3; hj I heavy LOCK_IDLE=1; sleep 6; rm -f "$gmark"; echo "M $(date +%s.%N)" >>"$k/out/got"
+  wait
+)
+check "idle deadline: past LOCK_IDLE_S it runs though a gate still builds" 0 le D M
+check "idle deadline: ... one without it still waits" 0 le M I
+(
   : >"$k/out/got"
   hj A heavy HOLD=3; sleep 1; hj B heavy
   wait
