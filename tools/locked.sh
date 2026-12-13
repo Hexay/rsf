@@ -226,6 +226,7 @@ while [ -z "$got" ]; do
   elif [ -n "$yield" ] && merging "$yield"; then
     yielding=1 merge=1
   fi
+  gate_first && yielding=1
   if [ ${#rlocks[@]} -gt 0 ]; then
     lane=both
     remote_up && up=1 && [ "$prefer" = remote-only ] && lane=remote

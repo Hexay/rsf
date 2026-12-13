@@ -77,6 +77,9 @@ tools/locked.sh build|gate|vanilla|detab|synth|light <command…>
 - History as WAVE_BUILD_SLOTS/WAVE_PENDING_SLOTS: 0/1 before 4bcf8f67a (55 of 87 waiter-h/day behind them); 2/3
   there; 1/3 from 284e57d15 (2/3 raised memory.events `high`, weak evidence: § Memory admission) to 2026-12-12; 1/0 since. A waiter that wins a slot
   past the cap hands it back (exit 75).
+- While the gate builds, everyone else together gets one heavy slot: a second one isn't granted while any other job
+  holds one. binds-invokers-2's gate (2026-12-13) waited ~490 of its 1,083 s of cargo for heavy slots.
+- An idle-class job (vecstatus) starts no build or heavy hold while a gate runs or one is queued with the daemon alive.
 - A slot held before a wave starts building is kept; only new grants stop.
 
 ## Memory admission (`tools/mem-admit.py`)
