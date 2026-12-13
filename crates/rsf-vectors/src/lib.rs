@@ -24,6 +24,7 @@ pub mod reason;
 pub mod run;
 pub mod save;
 pub mod step;
+pub mod tamper;
 
 pub use check::{Outcome, Report, Trace};
 pub use format::{Call, Node, Snap, Vector};

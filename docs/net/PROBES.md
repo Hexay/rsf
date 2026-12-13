@@ -258,6 +258,11 @@ offline in milliseconds (no vanilla, no replay, no gate).
   A port skips what it can't model (class not ported — reached only when dispatched to —, physics,
   graph at the cap) and says why in the table. `Port::normalize_static` maps a vanilla static to
   what the port models (rsf-io: the powergrid inputs → `powerline_energy`).
+- Tamper: `RSF_VECTORS_TAMPER=<fn substring>[,…]` (`.` = all) on any crate's vector test reruns each passing
+  vector with one recorded output changed at a time and prints `TAMPER <fn> <dir>/<src> paired N: <what
+  failed it>`, or `CANNOT FAIL` (`rsf_vectors::tamper`; rerun, so a port echoing `post` is caught). `kept …`
+  or `rng` alone only shows that the call had no side effect. Before a loader stops skipping a kind of
+  vector: tamper it, and inject each value the unrecorded state can take; every one must pass.
 - rsf-server (research/port-harness-design.md): `crates/rsf-server/tests/vectors.rs` over
   `data/vectors/server/<system>/`; filter `RSF_VECTORS=<T.M>`, `RSF_VECTORS_SHUFFLE=<seed>` (order
   leak check). Pre nodes load from their `save` like a live server's save (`SpawnPins::live_save`,
