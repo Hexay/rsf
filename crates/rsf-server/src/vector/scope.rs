@@ -97,6 +97,9 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
     }
     if let Some(dt) = v.pre.delta_time() {
         world.resource_mut::<SimTime>().delta = dt;
+        // inside FixedUpdate `deltaTime` reads `fixedDeltaTime` and `fixedTime` = `Time.time`
+        let fixed = (f64::from(dt) == crate::clocks::fixed::FIXED_DT).then(|| v.pre.time()).flatten();
+        crate::clocks::fixed::set_step(world, fixed);
     }
     super::park::park(world, v, &mut before.parked);
     build_nodes(world, v)?;
@@ -329,6 +332,7 @@ fn read_fields(world: &World, e: Entity, at: Option<&str>, pre: &Node, post: Opt
 
 fn restore(world: &mut World, before: Before) {
     super::gen2::release(world);
+    crate::clocks::fixed::set_step(world, None);
     for (name, old) in &before.undo {
         crate::conn::convars::get_or_set(world, name, Some(old));
     }
