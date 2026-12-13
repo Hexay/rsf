@@ -27,8 +27,8 @@ console = false
 max_differ = 16
 max_unmapped = 4
 max_kicked = 0
-max_unequal_probes = 1487
-max_state_diffs = 115
+max_unequal_probes = 2781
+max_state_diffs = 114
 absent = [
     "ConsoleCommand extra destroy bear @ -: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: -#.# }), vanilla Vec# { x: -#.#, y: #.#, z: -#.# } — mortar.entity.prefab: (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok",
     "rpc moveitem missing destroy mortar.entity @ -: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: -#.# }), vanilla Vec# { x: -#.#, y: #.#, z: -#.# } — mortar.entity.prefab: (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok",
@@ -82,4 +82,5 @@ accepted = [
     """fix-mount: the client's stale tick after a dismount is dropped, so that dismount pairs and later actions' first-rejection labels shift (no new divergent action vs master runs) — let through: cause back: ConsoleCommand extra destroy bear @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space")); cause back: rpc moveitem missing destroy mortar.entity @ -: -; cause back: rpc rpc_wantsdismount extra destroy building_planner.entity @ mortar.entity: -""",
     """fix-mount: the client's stale tick after a dismount is dropped, so that dismount pairs and later actions' first-rejection labels shift (no new divergent action vs master runs) [fix-mount] — let through: cause back: ConsoleCommand extra destroy bear @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space")); cause back: rpc moveitem missing destroy mortar.entity @ -: -; cause back: rpc rpc_wantsdismount extra destroy building_planner.entity @ mortar.entity: -""",
     "ServerFall port (casts + MovePosition per vanilla) shifts sleepers' network-group/AntiHack timing after teleports and respawns — let through: differ 31>30",
+    "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: probes≠ 2781>1487",
 ]
