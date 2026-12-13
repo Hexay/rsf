@@ -95,6 +95,8 @@ struct Sum {
     threw: usize,
     untrusted: usize,
     dup: usize,
+    /// Inputs from the widen pass (widen.rs), when the in-range ones were all no-ops.
+    widened: usize,
     reasons: BTreeMap<String, usize>,
     unmodelled: BTreeSet<String>,
 }
@@ -110,6 +112,7 @@ fn one(oracle: &MonoPort, seeds: &[Vector], ranges: &Ranges, muts: u64, r: &mut 
     let mut s = Sum::default();
     let mut out = String::new();
     let mut seen = HashSet::new();
+    let mut trusted = Vec::new();
     for seed in seeds {
         // the oracle builds and reads fields only (STEPDIFF.md § Input): its self-check can't pair a save or msg
         let mut fields_only = seed.clone();
@@ -136,32 +139,50 @@ fn one(oracle: &MonoPort, seeds: &[Vector], ranges: &Ranges, muts: u64, r: &mut 
         s.unmodelled.extend(frozen.iter().take(8).cloned());
         s.trusted += 1;
         for k in 0..=muts {
-            let mut mv = if k == 0 { seed.clone() } else { ranges.mutate(seed, 30, &frozen, r) };
-            quiet_float_args(&mut mv.args);
-            mv.src = format!("{}~{k}", seed.src);
-            if !seen.insert(serde_json::to_string(&(&mv.pre, &mv.args)).unwrap_or_default()) {
-                s.dup += 1;
-                continue;
-            }
-            match oracle.replay(&mv) {
-                Err(e) => {
-                    s.threw += 1;
-                    s.why(&e);
-                }
-                Ok((before, after)) => {
-                    let v = synth(&mv, &before, &after);
-                    if noop(&v) {
-                        s.noop += 1;
-                        continue;
-                    }
-                    s.inputs += 1;
-                    out.push_str(&serde_json::to_string(&v).unwrap_or_default());
-                    out.push('\n');
-                }
+            let mv = if k == 0 { seed.clone() } else { ranges.mutate(seed, 30, &frozen, r) };
+            input(oracle, mv, format!("{}~{k}", seed.src), &mut s, &mut seen, &mut out);
+        }
+        trusted.push((seed, frozen));
+    }
+    if s.inputs == 0 {
+        let per_seed = WIDEN_CAP / trusted.len().max(1);
+        for (seed, frozen) in &trusted {
+            for (k, mv) in crate::widen::variants(seed, frozen, per_seed).into_iter().enumerate() {
+                input(oracle, mv, format!("{}~w{k}", seed.src), &mut s, &mut seen, &mut out);
             }
         }
+        s.widened = s.inputs;
     }
     (out, s)
+}
+
+/// Widen pass inputs per fn (widen.rs), split over its trusted seeds.
+const WIDEN_CAP: usize = 512;
+
+/// Vanilla on `mv`: its synthetic vector appended to `out` unless a duplicate, a throw or a no-op.
+fn input(oracle: &MonoPort, mut mv: Vector, src: String, s: &mut Sum, seen: &mut HashSet<String>, out: &mut String) {
+    quiet_float_args(&mut mv.args);
+    mv.src = src;
+    if !seen.insert(serde_json::to_string(&(&mv.pre, &mv.args)).unwrap_or_default()) {
+        s.dup += 1;
+        return;
+    }
+    match oracle.replay(&mv) {
+        Err(e) => {
+            s.threw += 1;
+            s.why(&e);
+        }
+        Ok((before, after)) => {
+            let v = synth(&mv, &before, &after);
+            if noop(&v) {
+                s.noop += 1;
+                return;
+            }
+            s.inputs += 1;
+            out.push_str(&serde_json::to_string(&v).unwrap_or_default());
+            out.push('\n');
+        }
+    }
 }
 
 pub fn run(m: &Mono, args: Vec<String>) -> Result<bool, String> {
@@ -202,7 +223,7 @@ pub fn run(m: &Mono, args: Vec<String>) -> Result<bool, String> {
         write_atomic(&vdir.join(format!("{f}.jsonl")), &text)?;
         let j = json!({
             "key": k, "seeds": seeds.len(), "trusted": s.trusted, "untrusted": s.untrusted, "inputs": s.inputs,
-            "noop": s.noop, "threw": s.threw, "dup": s.dup, "reasons": s.reasons, "unmodelled": s.unmodelled,
+            "noop": s.noop, "threw": s.threw, "dup": s.dup, "widened": s.widened, "reasons": s.reasons, "unmodelled": s.unmodelled,
             "secs": t.elapsed().as_secs_f64(),
         });
         write_atomic(&sum, &j.to_string())?;

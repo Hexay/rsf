@@ -113,9 +113,40 @@ fn sibling(m: &Mono, this: P, class: &'static str) -> Option<P> {
     Some(handle_of(m, fake))
 }
 
+/// `GameObject.GetComponent`: the GameObject wrapper's owner (the one object per GameObject) when it is a T.
+extern "C" fn go_get_component(this: P, ty: P, one_further: P) {
+    let owner = ENGINE.with(|e| {
+        let e = e.borrow();
+        e.siblings.iter().find(|((_, c), f)| *c == "UnityEngine.GameObject" && **f == this as u64).map(|((o, _), _)| *o)
+    });
+    get_component(owner.map_or(std::ptr::null_mut(), |o| o as P), ty, one_further);
+}
+
+/// `new ScriptableObject()` / `new GameObject(name)` from managed code: the wrapper becomes a native object.
+extern "C" fn create_native(this: P) {
+    with_mono(|m| adopt(m, this));
+}
+
+extern "C" fn create_game_object(this: P, _name: P) {
+    create_native(this);
+}
+
+/// `new AnimationCurve(keys)`: a non-null native pointer; evaluating one stays unrouted.
+extern "C" fn animation_curve(_keys: P) -> P {
+    Box::leak(Box::new([0u64; 8])).as_mut_ptr().cast()
+}
+
+extern "C" fn ignore_bool(_this: P, _v: u8) {}
+
 pub fn install(m: &Mono) {
     MONO.set(m);
     let routes: &[(&str, *const c_void)] = &[
+        ("UnityEngine.GameObject::GetComponentFastPath_Injected", go_get_component as *const _),
+        ("UnityEngine.ScriptableObject::CreateScriptableObject", create_native as *const _),
+        ("UnityEngine.GameObject::Internal_CreateGameObject_Injected", create_game_object as *const _),
+        ("UnityEngine.AnimationCurve::Internal_Create_Injected", animation_curve as *const _),
+        // write-only here: nothing the oracle reads back (get_hasChanged stays unrouted)
+        ("UnityEngine.Transform::set_hasChanged_Injected", ignore_bool as *const _),
         ("UnityEngine.Component::GetComponentFastPath_Injected", get_component as *const _),
         ("UnityEngine.Component::get_transform_Injected", get_transform as *const _),
         ("UnityEngine.Component::get_gameObject_Injected", get_game_object as *const _),
