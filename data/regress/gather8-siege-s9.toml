@@ -31,6 +31,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 248
 max_state_diffs = 24
+max_payload_diffs = 32
 absent = ['ConsoleCommand missing spawn survey_crater @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))']
 causes = [
     'ConsoleCommand extra rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',

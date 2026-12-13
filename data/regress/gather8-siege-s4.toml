@@ -50,3 +50,4 @@ causes = [
     "rpc moveitem extra rpc updateditemcontainer @ -: -",
     "rpc moveitem missing effect attack @ -: player hurt: #.# type # health #.# [player #]",
 ]
+max_payload_diffs = 87

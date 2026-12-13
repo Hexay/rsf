@@ -39,3 +39,4 @@ causes = [
     "rpc doplace extra spawn creosote_bush_d @ building_planner.entity: -",
     "rpc rpc_wantsmount extra rpc updateditemcontainer @ ballistagun.static.entity: -",
 ]
+max_payload_diffs = 35

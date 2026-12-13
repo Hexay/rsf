@@ -54,3 +54,4 @@ causes = [
     "rpc onprojectilericochet extra spawn pistol_revolver.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc rpc_wantsdismount extra destroy building_planner.entity @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
+max_payload_diffs = 14

@@ -29,3 +29,4 @@ max_unequal_probes = 48
 max_state_diffs = 13
 absent = []
 causes = ["rpc moveitem extra destroy building_planner.entity @ -: -"]
+max_payload_diffs = 5

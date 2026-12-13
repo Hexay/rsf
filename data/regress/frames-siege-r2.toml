@@ -61,3 +61,4 @@ accepted = [
     "differ 16->17; joins now match vanilla's groups (g+372, g+464 g-43); conn 2's teleport at #36 leaves its groups in other remove-limit batches (vanilla 77, before 111/22, now 22/144), so conn 3's player moves out before the leave and no destroys go [fix-gatherfarm28-pin] — let through: differ 17>16",
     "differ 9, state≠ 59 (was 9, 54); critter wakes near viewer per snapshot; vanilla's unseen re-deactivation needs live critters; previous match was accidental via save flag; owner fix-livestock [fix-critters] — let through: state≠ 59>54",
 ]
+max_payload_diffs = 36

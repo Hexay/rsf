@@ -39,3 +39,4 @@ causes = [
     "rpc server_switchammoto extra destroy @ ballistagun.static.entity: -",
 ]
 accepted = ["internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: probes≠ 1677>1562"]
+max_payload_diffs = 22

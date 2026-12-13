@@ -35,6 +35,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 1525
+max_payload_diffs = 6
 absent = []
 causes = [
     "rpc onprojectileattack missing rpc client_treespawned @ -: AntiHack ProjectileHack: Missing ID (#)",

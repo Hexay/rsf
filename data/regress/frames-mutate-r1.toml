@@ -47,3 +47,4 @@ accepted = [
     "vehicles47 per-frame UpdateNetworkGroup invoke + join pin: GroupChange series vs the tap (out/veh47 groups.py): ≤20 ms matches up, ours−vanilla median ≈0 ms (master +0.4..+19 ms); remaining rows are pre-existing (positions, joins, sub-frame races on captures without frame stamps). Per-entry numbers in the commit's Regress-Accept trailers — let through: differ 2>1",
     "differ 2 (was 1); frame-phase window edge: both sides send the new player's destroy 5 ms apart, vanilla's before #17's window, ours 1 ms into it; owner fix-clocks [fix-spawngroup] — let through: differ 2>1",
 ]
+max_payload_diffs = 29

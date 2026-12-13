@@ -63,3 +63,4 @@ accepted = [
     "pinned before the merge; master terrain slice adds AntiHack probe records (probes 3417->3437), state 182->176 — let through: probes≠ 3437>3417",
     "differ 17, state≠ 104 (was 17, 100); critter wakes near viewer per snapshot; vanilla's unseen re-deactivation needs live critters; previous match was accidental via save flag; owner fix-livestock [fix-critters] — let through: state≠ 104>100",
 ]
+max_payload_diffs = 81

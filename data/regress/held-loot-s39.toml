@@ -68,3 +68,4 @@ accepted = [
     "probes≠ 1735>1732; state≠ 158>157: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); no mine-only rows (probe/state ulps only) [fix-gatherfarm34-pin] — let through: probes≠ 1735>1732; state≠ 158>157",
     "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: probes≠ 2688>988",
 ]
+max_payload_diffs = 94
