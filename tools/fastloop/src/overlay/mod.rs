@@ -14,7 +14,7 @@ use std::path::Path;
 use syn::{File, ImplItem, Item, ItemImpl};
 
 use crate::modmap::{self, Module, gated};
-use ast::{attrs, bare, has_attr, header, key, members, mentions, slice, toks};
+use ast::{Scoped, attrs,bare, has_attr, header, key, members, mentions, slice, toks};
 use node::Node;
 use regs::Registrars;
 
@@ -33,7 +33,7 @@ struct Gen {
     /// The file being read, for `FULL` lines and the `//@` markers fn-check.sh maps errors through.
     file: String,
     /// Names whose users must be compiled again (a changed const, a generic or inline fn).
-    forced: BTreeSet<String>,
+    forced: Scoped,
     /// (file, member) of trait impls that lost it: fine only if redirected from elsewhere.
     gone: Vec<(String, String)>,
     redirected: BTreeSet<String>,
@@ -108,7 +108,7 @@ impl Gen {
         self.full.push(format!("{f}: {why}"));
     }
 
-    fn changed_file(&mut self, f: &str, m: &Module, old: Option<Src>, new: Option<Src>, names: &BTreeSet<String>) {
+    fn changed_file(&mut self, f: &str, m: &Module, old: Option<Src>, new: Option<Src>, names: &Scoped) {
         f.clone_into(&mut self.file);
         if let Some(c) = &m.cfg {
             if c != "test" {
@@ -122,7 +122,7 @@ impl Gen {
     }
 
     /// The fns outside `done` that mention one of `names`.
-    fn users(&mut self, new: &Path, done: &[&str], module: &dyn Fn(&str) -> Module, names: &BTreeSet<String>) -> Result<(), String> {
+    fn users(&mut self, new: &Path, done: &[&str], module: &dyn Fn(&str) -> Module, names: &Scoped) -> Result<(), String> {
         let before = self.fns;
         let mut files = Vec::new();
         crate::walk(new, &mut files);
@@ -130,7 +130,7 @@ impl Gen {
             let Ok(text) = std::fs::read_to_string(&p) else { continue };
             let rel = p.strip_prefix(new).unwrap_or(&p).to_string_lossy().into_owned();
             let m = module(&rel);
-            if done.contains(&rel.as_str()) || m.cfg.is_some() || !mentions(&text, names) {
+            if done.contains(&rel.as_str()) || m.cfg.is_some() || !mentions(&text, &ast::visible(names, &m.path, true)) {
                 continue;
             }
             let Some(src) = read(&p)? else { continue };
@@ -141,16 +141,16 @@ impl Gen {
             self.all = all;
         }
         if self.fns - before > MAX_USERS {
-            self.full.push(format!("{} fns use the changed {}", self.fns - before, names.iter().cloned().collect::<Vec<_>>().join(", ")));
+            self.full.push(format!("{} fns use the changed {}", self.fns - before, names.iter().map(|(_, n)| n.as_str()).collect::<Vec<_>>().join(", ")));
         }
         Ok(())
     }
 
-    fn items(&mut self, module: &[String], old: &[Item], new: &[Item], text: &str, names: &BTreeSet<String>) {
+    fn items(&mut self, module: &[String], old: &[Item], new: &[Item], text: &str, all_names: &Scoped) {
         let prev: HashMap<(&'static str, String), &Item> = old.iter().filter_map(|i| Some((key(i)?, i))).collect();
         let mut submits: Vec<_> = old.iter().filter_map(|i| if let Item::Macro(m) = i { (key(i).is_none() && gated(attrs(i)).is_none()).then(|| (bare(i), m)) } else { None }).collect();
         let (was, now) = (members(old), members(new));
-        let names = &names.union(&ast::rebound(old, new)).cloned().collect();
+        let names = &ast::visible(all_names, module, false).union(&ast::rebound(old, new)).cloned().collect();
         for i in new {
             let k = key(i);
             let o = k.as_ref().and_then(|k| prev.get(k)).copied();
@@ -166,15 +166,22 @@ impl Gen {
                 (Item::Fn(f), _) => self.free_fn(module, f, o, text),
                 (Item::Const(c), Some(k)) if same && c.ident != "_" && !mentions(&toks(i), &without(names, &k.1)) => {}
                 (Item::Const(_), None) => {}
+                // not exported: its uses are all below it, and see the overlay's copy
+                (Item::Macro(m), Some(k)) if o.is_some() && !k.1.ends_with("_generated") && !has_attr(&m.attrs, "macro_export") && !text.contains(&format!(" use {};", k.1)) => {
+                    if !same || mentions(&toks(i), &without(names, &k.1)) {
+                        self.forced.insert((module.to_vec(), k.1));
+                    }
+                }
                 (_, Some(k)) if same && !matches!(i, Item::Const(_)) => {
                     // its layout, value or expansion follows the changed name
-                    if mentions(&toks(i), &without(names, &k.1)) {
+                    let code = matches!(i, Item::Trait(_) | Item::Macro(_) | Item::Static(_));
+                    if mentions(&toks(i), &without(&if code { names.clone() } else { ast::consts(names) }, &k.1)) {
                         self.refuse(format!("{} {} uses a changed const or generic fn", k.0, k.1));
                     }
                 }
                 (Item::Const(c), Some(k)) => {
                     if o.is_some() {
-                        self.forced.insert(k.1);
+                        self.forced.insert((ast::scope(&c.vis, module), k.1));
                     }
                     self.push(module, c, format!("pub const {}: {} = {};", c.ident, slice(text, &c.ty), slice(text, &c.expr)));
                 }
@@ -187,7 +194,7 @@ impl Gen {
                 (Item::Mod(m), _) => {
                     let was = old.iter().find_map(|o| if let Item::Mod(o) = o { (o.ident == m.ident).then_some(o.content.as_ref()) } else { None }).flatten();
                     if let Some((_, c)) = &m.content {
-                        self.items(&[module, &[m.ident.to_string()]].concat(), was.map_or(&[], |(_, c)| c), c, text, names);
+                        self.items(&[module, &[m.ident.to_string()]].concat(), was.map_or(&[], |(_, c)| c), c, text, all_names);
                     }
                 }
                 (Item::Impl(im), _) => self.impl_(module, im, was.get(&header(im)), text, names),

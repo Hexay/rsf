@@ -141,8 +141,49 @@ pub fn same_member(was: Option<&String>, now: &ImplItem) -> bool {
     was.is_some_and(|w| *w == bare_member(now))
 }
 
+/// Whether `t` may use one of `names`: a const or free fn by name, an inline method (`.name`) after `.` or `::`.
+/// A field, a method or a definition of a free fn's name is another thing.
 pub fn mentions(t: &str, names: &BTreeSet<String>) -> bool {
-    !names.is_empty() && t.split(|c: char| !(c.is_alphanumeric() || c == '_')).any(|w| names.contains(w))
+    if names.is_empty() {
+        return false;
+    }
+    let word = |c: char| c.is_alphanumeric() || c == '_';
+    let mut from = 0;
+    while let Some(at) = t[from..].find(word).map(|i| i + from) {
+        let end = t[at..].find(|c| !word(c)).map_or(t.len(), |i| i + at);
+        let (before, after) = (t[..at].trim_end(), t[end..].trim_start());
+        let (dot, path) = (before.ends_with('.') && !before.ends_with(".."), before.ends_with("::"));
+        let field = after.starts_with(':') && !after.starts_with("::");
+        let w = &t[at..end];
+        let defined = before.strip_suffix("fn").is_some_and(|b| !b.ends_with(word));
+        if (!dot && !field && !defined && names.contains(w)) || ((dot || path) && names.contains(&format!(".{w}"))) {
+            return true;
+        }
+        from = end;
+    }
+    false
+}
+
+/// Changed names, each under the module it is visible in (empty: the crate).
+pub type Scoped = BTreeSet<(Vec<String>, String)>;
+
+/// The module `v` shows an item of `module` to.
+pub fn scope(v: &Visibility, module: &[String]) -> Vec<String> {
+    match v {
+        Visibility::Inherited => module.to_vec(),
+        Visibility::Restricted(r) if r.path.is_ident("super") => module[..module.len().saturating_sub(1)].to_vec(),
+        _ => Vec::new(),
+    }
+}
+
+/// The names `module`'s code can mean; `deep`: or that of a module inside it.
+pub fn visible(names: &Scoped, module: &[String], deep: bool) -> BTreeSet<String> {
+    names.iter().filter(|(s, _)| module.starts_with(s) || (deep && s.starts_with(module))).map(|(_, n)| n.clone()).collect()
+}
+
+/// The consts of `names`: all a type's layout can follow.
+pub fn consts(names: &BTreeSet<String>) -> BTreeSet<String> {
+    names.iter().filter(|n| !n.starts_with('.') && n.chars().all(|c| !c.is_lowercase())).cloned().collect()
 }
 
 /// Names both versions import, from different paths: an unchanged body means another item now.
@@ -164,6 +205,27 @@ fn imports(t: &UseTree, at: &str, out: &mut BTreeMap<String, String>) {
         UseTree::Rename(r) => _ = out.insert(r.rename.to_string(), format!("{at}::{}", r.ident)),
         UseTree::Group(g) => g.items.iter().for_each(|t| imports(t, at, out)),
         UseTree::Glob(_) => {}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn hit(t: &str, name: &str) -> bool {
+        mentions(t, &BTreeSet::from([name.to_owned()]))
+    }
+
+    #[test]
+    fn a_free_fn_is_used_by_calls_and_paths_not_by_fields_or_methods() {
+        assert!(hit("a :: put (x)", "put") && hit("v . map (put)", "put") && hit("put :: < i32 > (x)", "put") && hit("0 .. put ()", "put"));
+        assert!(!hit("s . put (x)", "put") && !hit("S { put : x }", "put") && !hit("fn put ()", "put") && !hit("output (x)", "put"));
+    }
+
+    #[test]
+    fn an_inline_method_is_used_after_a_dot_or_a_path() {
+        assert!(hit("s . put (x)", ".put") && hit("S :: put (s)", ".put"));
+        assert!(!hit("put (x)", ".put"));
     }
 }
 

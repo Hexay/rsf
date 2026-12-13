@@ -8,7 +8,7 @@ use syn::spanned::Spanned;
 use syn::{FnArg, ImplItem, Item, ItemFn, ItemImpl};
 
 use super::Gen;
-use super::ast::{attrs_text, has_attr, mono, slice, toks};
+use super::ast::{attrs_text, has_attr, mono, scope, slice, toks};
 use crate::sig_at;
 
 impl Gen {
@@ -28,7 +28,7 @@ impl Gen {
         }
         let emitted = module.last().is_some_and(|m| m == "emitted");
         if has_attr(&old.attrs, "inline") || (!mono(&f.sig) && !emitted) {
-            self.forced.insert(f.sig.ident.to_string());
+            self.forced.insert((scope(&f.vis, module), f.sig.ident.to_string()));
         }
         if !mono(&f.sig) && !emitted {
             return;
@@ -46,7 +46,7 @@ impl Gen {
         let id = f.sig.ident.to_string();
         let ours = if replaces { format!("__ov_{id}") } else { id.clone() };
         if has_attr(&f.attrs, "inline") {
-            self.forced.insert(id.clone());
+            self.forced.insert((Vec::new(), format!(".{id}")));
         }
         let g = &im.generics;
         let lifetimes = if g.params.is_empty() { String::new() } else { format!("<{}>", g.lifetimes().map(|l| l.lifetime.to_string()).collect::<Vec<_>>().join(", ")) };

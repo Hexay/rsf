@@ -20,9 +20,10 @@ mod __runner {
     /// `jmp rel32` at `old`: every fn of the artifact is `#[inline(never)]`.
     fn redirect(old: usize, new: usize, what: &str) {
         assert!(old != new, "{what}: the overlay resolved to itself");
-        // a `ret` in the first 4 bytes: a fn shorter than the jump, fine only when padding (int3 or a nop) follows it
+        // a 16-byte aligned fn has room for the jump; elsewhere a `ret` in the first 4 bytes may end a fn shorter than
+        // it, fine only when padding (int3 or a nop) follows
         let head = unsafe { std::slice::from_raw_parts(old as *const u8, 5) };
-        if let Some(ret) = head[..4].iter().position(|b| *b == 0xC3) {
+        if let Some(ret) = head[..4].iter().position(|b| *b == 0xC3).filter(|_| old % 16 != 0) {
             assert!(matches!(head[ret + 1], 0xCC | 0x90 | 0x0F | 0x66 | 0x2E), "{what}: too short to redirect");
         }
         let rel = i32::try_from(new as i64 - (old as i64 + 5)).expect("within 2 GB");
