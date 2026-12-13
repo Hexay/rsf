@@ -14,7 +14,7 @@ namespace Rsf.Tap
     {
         private const BindingFlags Fields = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
-        private static bool IsPhrase(Type t) => t.Name == "Phrase" || t.BaseType?.Name == "Phrase";
+        public static bool IsPhrase(Type t) => t.Name == "Phrase" || t.BaseType?.Name == "Phrase";
 
         private static bool Encodable(Type t) => ProbeValue.IsSimple(t) || IsPhrase(t) || t == typeof(GameObjectRef);
 
@@ -37,14 +37,12 @@ namespace Rsf.Tap
                 ProbeValue.Str(sb, f.Name);
                 sb.Append(':');
                 var v = f.GetValue(o);
-                if (v != null && IsPhrase(v.GetType())) Phrase(sb, v);
-                else if (v is GameObjectRef r) ProbeValue.Append(sb, r.resourcePath);
-                else ProbeValue.Append(sb, v);
+                ProbeValue.Append(sb, v);
             }
             sb.Append('}');
         }
 
-        private static void Phrase(StringBuilder sb, object p)
+        public static void Phrase(StringBuilder sb, object p)
         {
             sb.Append("{\"token\":");
             ProbeValue.Append(sb, Member(p, "token"));

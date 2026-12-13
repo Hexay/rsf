@@ -45,7 +45,7 @@ namespace Rsf.Tap
         private static Func<object> Missing(string p)
         {
             Debug.LogWarning("[rsf-tap] probe static missing: " + p);
-            return () => null;
+            return () => new Unrecorded(p, "no such static");
         }
     }
 
@@ -72,7 +72,7 @@ namespace Rsf.Tap
             }
             sb.Append("],\"s\":{");
             var first = true;
-            foreach (var (key, get) in v.Statics) ProbeValue.Field(sb, ref first, key, get);
+            foreach (var (key, get) in v.Statics) ProbeValue.Field(sb, ref first, key, get());
             sb.Append('}');
             if (entry && v.Clock)
             {
@@ -204,7 +204,7 @@ namespace Rsf.Tap
         {
             if (n != null && n.net != null && entry) ids[n] = n.net.ID.Value;
             if (n != null && n.net == null && !entry && ids.TryGetValue(n, out var id)) sb.Append(id.ToString(CultureInfo.InvariantCulture));
-            else ProbeValue.Append(sb, n);
+            else ProbeValue.NetId(sb, n);
         }
 
         private static void Node(StringBuilder sb, VectorSpec v, object o, Dictionary<Behaviour, List<string>> inv, Dictionary<object, ulong> ids, bool entry)
@@ -230,10 +230,10 @@ namespace Rsf.Tap
             {
                 if (baseName != null)
                 {
-                    foreach (var (name, value) in ProbeValue.Fields(o, baseName)) ProbeValue.Field(sb, ref first, name, () => value);
+                    foreach (var (name, value) in ProbeValue.Fields(o, baseName)) ProbeValue.Field(sb, ref first, name, value);
                     continue;
                 }
-                ProbeValue.Field(sb, ref first, key, () => ProbeValue.Walk(o, members, 0));
+                ProbeValue.Field(sb, ref first, key, ProbeValue.Walk(o, members, 0));
             }
             sb.Append('}');
             if (v.Save && o is BaseNetworkable n)

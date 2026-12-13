@@ -78,7 +78,7 @@ namespace Rsf.Tap
             var sb = new StringBuilder(256);
             sb.Append("{\"t\":").Append(TapWriter.Format(TapWriter.Seconds())).Append(",\"seq\":").Append(_seq++).Append(",\"fn\":");
             ProbeValue.Str(sb, fn);
-            sb.Append(",\"depth\":").Append(_depth).Append(",\"ent\":null,\"user\":null,\"v\":{");
+            sb.Append(",\"depth\":").Append(_depth).Append(",\"enc\":").Append(ProbeValue.Encoding).Append(",\"ent\":null,\"user\":null,\"v\":{");
             v(sb);
             Write(sb.Append("}}\n"));
         }
@@ -104,7 +104,7 @@ namespace Rsf.Tap
             // `maxed` only past a `max`, so captures without one keep their bytes
             var maxed = _maxed > 0 ? $",\"maxed\":{_maxed}" : "";
             var failed = _failed > 0 ? $",\"failed\":{_failed}" : "";
-            return $"{{\"records\":{_records},\"dropped\":{_dropped},\"capped\":{_capped}{maxed}{failed},\"bytes\":{_bytes},\"window_bytes\":{_windowBytes},\"ms\":{ms.ToString("F1", CultureInfo.InvariantCulture)}}}";
+            return $"{{\"records\":{_records},\"dropped\":{_dropped},\"capped\":{_capped}{maxed}{failed},\"bytes\":{_bytes},\"window_bytes\":{_windowBytes},\"ms\":{ms.ToString("F1", CultureInfo.InvariantCulture)},\"enc\":{ProbeValue.Encoding},\"unrecorded\":{Unrecorded.Summary()}}}";
         }
     }
 }

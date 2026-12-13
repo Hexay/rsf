@@ -1,51 +1,177 @@
+using System;
+using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
+using Rsf.Tap;
 using Xunit;
 
-public class Opaque
+public interface IOpaque { }
+
+public class Opaque : IOpaque
 {
     public int A = 1, B = 2;
 }
 
-public class EncodingFixture
+public struct TwoFields
 {
-    public EntityRef Set = new EntityRef { uid = new NetworkableId(77) };
-    public EntityRef Unset;
-    public EntityRef<BaseEntity> Typed = new EntityRef<BaseEntity> { uid = new NetworkableId(78) };
-    public EntityRef[] Refs = { new EntityRef { uid = new NetworkableId(5) }, default };
-    public Opaque Unwritable = new Opaque();
-    public Opaque NoObject;
-    public string NoText;
-    public int Throws => throw new System.InvalidOperationException();
-
-    public Opaque ReturnsOpaque(int x) => Unwritable;
+    public int A;
+    public Opaque B;
 }
 
-/// A `null` in a record means null: what the tap can't read or write leaves its key out.
+public struct Plain
+{
+    public int A;
+    public string B;
+}
+
+public struct Wrapped
+{
+    public UnityEngine.Vector3 V;
+}
+
+public class EncodingFixture
+{
+    public EntityRef Ref = new EntityRef { uid = new NetworkableId(77) }, NoRef;
+    public EntityRef<BaseEntity> Typed = new EntityRef<BaseEntity> { uid = new NetworkableId(78) }, NoTyped;
+    public EntityRef[] Refs = { new EntityRef { uid = new NetworkableId(5) }, default }, NoRefs;
+    public EncryptedValue<ulong> Encrypted = 76561198000000000UL, NoEncrypted;
+    public Plain? Plain = new Plain { A = 4 }, NoPlain;
+    public Wrapped Wrapped = new Wrapped { V = new UnityEngine.Vector3(1f, 0f, 0f) };
+    public UnityEngine.Bounds Bounds = new UnityEngine.Bounds(default, new UnityEngine.Vector3(2f, 0f, 0f));
+    public Item Item = new Item { uid = new ItemId(12) }, NoItem;
+    public ItemContainer Container = new ItemContainer { uid = new ItemContainerId(13) }, NoContainer;
+    public List<Item> Items = new List<Item> { new Item { uid = new ItemId(14) }, null };
+    public Network.Networkable Net = new Network.Networkable { ID = new NetworkableId(15) }, NoNet;
+    public IOEntity.IORef Io = new IOEntity.IORef { entityRef = new EntityRef { uid = new NetworkableId(16) } }, NoIo;
+    public GameObjectRef Unset = new GameObjectRef(), NoPrefab;
+    public TwoFields? Struct = new TwoFields { A = 1 }, NoStruct;
+    public TwoFields Zeroed;
+    public Opaque Class = new Opaque(), NoClass;
+    public IOpaque Interface = new Opaque(), NoInterface;
+    public Action Delegate = () => { }, NoDelegate;
+    public Opaque[] Array = { new Opaque(), null }, NoArray;
+    public List<TwoFields> Structs = new List<TwoFields> { default }, NoStructs;
+    public Dictionary<int, Opaque> Dict = new Dictionary<int, Opaque> { [1] = new Opaque(), [2] = null }, NoDict;
+    public string Text = "", NoText;
+    /// Killed: `net` is gone, the object is not.
+    public BaseEntity Entity = (BaseEntity)RuntimeHelpers.GetUninitializedObject(typeof(BaseEntity)), NoEntity;
+    public static Opaque Static = new Opaque(), NoStatic;
+    public static int StaticThrows => throw new InvalidOperationException();
+    public int Throws => throw new InvalidOperationException();
+
+    public Opaque Returns(int x) => x > 0 ? Class : null;
+
+    public void TakesNothing(int x) { }
+
+    public int Fails(int x) => throw new InvalidOperationException();
+}
+
+/// Every record tells a value the tap can't write from a null.
 public class ProbeEncodingTests : ArmedTap
 {
-    public ProbeEncodingTests() => Arm(1, @"
+    private static string Lost(string type, string why = null) =>
+        why == null ? $"{{\"$unrecorded\":\"{type}\"}}" : $"{{\"$unrecorded\":\"{type}\",\"why\":\"{why}\"}}";
+
+    private const string One = "[\"0x3f800000\",\"0x00000000\",\"0x00000000\"]", Zero = "[\"0x00000000\",\"0x00000000\",\"0x00000000\"]";
+
+    private static readonly Dictionary<string, string> State= new Dictionary<string, string>
+    {
+        ["Ref"] = "77", ["NoRef"] = "0",
+        ["Typed"] = "78", ["NoTyped"] = "0",
+        ["Refs"] = "[5,0]", ["NoRefs"] = "null",
+        ["Encrypted"] = "76561198000000000", ["NoEncrypted"] = "0",
+        ["Plain"] = "{\"A\":4,\"B\":null}", ["NoPlain"] = "null",
+        ["Wrapped"] = One, ["Bounds"] = $"{{\"center\":{Zero},\"extents\":{One}}}",
+        ["Item"] = "12", ["NoItem"] = "null", ["Container"] = "13", ["NoContainer"] = "null", ["Items"] = "[14,null]",
+        ["Net"] = "15", ["NoNet"] = "null", ["Io"] = "16", ["NoIo"] = "null", ["Unset"] = "\"\"", ["NoPrefab"] = "null",
+        ["Struct"] = Lost("TwoFields"), ["NoStruct"] = "null", ["Zeroed"] = Lost("TwoFields"),
+        ["Class"] = Lost("Opaque"), ["NoClass"] = "null",
+        ["Interface"] = Lost("Opaque"), ["NoInterface"] = "null",
+        ["Delegate"] = Lost("System.Action"), ["NoDelegate"] = "null",
+        ["Array"] = $"[{Lost("Opaque")},null]", ["NoArray"] = "null",
+        ["Structs"] = $"[{Lost("TwoFields")}]", ["NoStructs"] = "null",
+        ["Dict"] = $"{{\"1\":{Lost("Opaque")},\"2\":null}}", ["NoDict"] = "null",
+        ["Text"] = "\"\"", ["NoText"] = "null",
+        ["Entity"] = Lost("BaseEntity", "no net id"), ["NoEntity"] = "null",
+        ["Class.A"] = "1", ["NoClass.A"] = "null",
+        ["Array.*.A"] = "[1,null]", ["Array.5"] = "null",
+        ["Class.0"] = Lost("Opaque", "no list"), ["Class.*"] = Lost("Opaque", "no collection"),
+        ["Throws"] = Lost("EncodingFixture", "Throws threw InvalidOperationException"),
+        ["NoSuchMember"] = Lost("EncodingFixture", "no member NoSuchMember"),
+    };
+
+    private static readonly Dictionary<string, string> Statics = new Dictionary<string, string>
+    {
+        ["EncodingFixture.Static"] = Lost("Opaque"), ["EncodingFixture.NoStatic"] = "null",
+        ["EncodingFixture.StaticThrows"] = Lost("EncodingFixture", "StaticThrows threw InvalidOperationException"),
+    };
+
+    private static string Keys(IEnumerable<string> keys) => "[" + string.Join(", ", keys.Select(k => $"\"{k}\"")) + "]";
+
+    public ProbeEncodingTests() => Arm(3, $@"
         [[probe]]
-        fn = ""EncodingFixture.ReturnsOpaque""
+        fn = ""EncodingFixture.Returns""
         ret = true
-        state = [""Set"", ""Unset"", ""Typed"", ""Refs"", ""Unwritable"", ""NoObject"", ""NoText"", ""Throws"", ""NoSuchMember"", ""Unwritable.A""]");
+        state = {Keys(State.Keys)}
+        statics = {Keys(Statics.Keys)}
+        [[probe]]
+        fn = ""EncodingFixture.TakesNothing""
+        args = [""x"", ""y""]
+        watch = [""NoText"", ""Delegate""]
+        [[probe]]
+        fn = ""EncodingFixture.Fails""
+        ret = true");
+
+    private static Dictionary<string, string> Raw(JsonElement o) => o.EnumerateObject().ToDictionary(p => p.Name, p => p.Value.GetRawText());
 
     [Fact]
     public void NullMeansNull()
     {
-        new EncodingFixture().ReturnsOpaque(3);
-        var r = Assert.Single(Records());
+        var f = new EncodingFixture();
+        f.Returns(1);
+        f.Returns(0);
+        var rs = Records();
         Assert.Empty(Warnings);
-        var v = r.GetProperty("pre").GetProperty("nodes")[0].GetProperty("v");
-        Assert.Equal(new[] { "Set", "Unset", "Typed", "Refs", "NoObject", "NoText", "Unwritable.A" }, v.EnumerateObject().Select(p => p.Name));
-        Assert.Equal(77, v.GetProperty("Set").GetInt32());
-        Assert.Equal(0, v.GetProperty("Unset").GetInt32());
-        Assert.Equal(78, v.GetProperty("Typed").GetInt32());
-        Assert.Equal("[5,0]", v.GetProperty("Refs").GetRawText());
-        Assert.Equal(JsonValueKind.Null, v.GetProperty("NoObject").ValueKind);
-        Assert.Equal(JsonValueKind.Null, v.GetProperty("NoText").ValueKind);
-        Assert.Equal(2, r.GetProperty("enc").GetInt32());
-        Assert.Equal(3, r.GetProperty("v").GetProperty("x").GetInt32());
-        Assert.False(r.GetProperty("v").TryGetProperty("ret", out _));
+        Assert.Equal(new[] { Lost("Opaque"), "null" }, rs.Select(r => r.GetProperty("v").GetProperty("ret").GetRawText()));
+        foreach (var r in rs)
+        {
+            Assert.Equal(3, r.GetProperty("enc").GetInt32());
+            Assert.Equal(JsonValueKind.Null, r.GetProperty("ent").ValueKind);
+            foreach (var side in new[] { "pre", "post" })
+            {
+                Assert.Equal(State, Raw(r.GetProperty(side).GetProperty("nodes")[0].GetProperty("v")));
+                Assert.Equal(Statics, Raw(r.GetProperty(side).GetProperty("s")));
+            }
+        }
+    }
+
+    [Fact]
+    public void ArgsWatchesAndThrows()
+    {
+        var f = new EncodingFixture();
+        f.TakesNothing(3);
+        Assert.Throws<InvalidOperationException>(() => f.Fails(1));
+        var rs = Records();
+        Assert.Equal(new Dictionary<string, string>
+        {
+            ["x"] = "3", ["y"] = Lost("EncodingFixture.TakesNothing", "no param y"),
+            ["NoText"] = "null", ["Delegate"] = Lost("System.Action"),
+        }, Raw(rs[0].GetProperty("v")));
+        Assert.True(rs[1].GetProperty("threw").GetBoolean());
+    }
+
+    [Fact]
+    public void SummaryCountsThemByType()
+    {
+        long Count()
+        {
+            var s = JsonDocument.Parse(ProbeTap.Summary()).RootElement;
+            Assert.Equal(3, s.GetProperty("enc").GetInt32());
+            return s.GetProperty("unrecorded").TryGetProperty("System.Action", out var n) ? n.GetInt64() : 0;
+        }
+        var before = Count();
+        new EncodingFixture().TakesNothing(3);
+        Assert.Equal(before + 1, Count());
     }
 }

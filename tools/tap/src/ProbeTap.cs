@@ -186,14 +186,14 @@ namespace Rsf.Tap
             var (seq, depth) = (_seq++, _depth++);
             sb.Append("{\"t\":").Append(TapWriter.Format(now)).Append(",\"seq\":").Append(seq).Append(",\"fn\":");
             ProbeValue.Str(sb, b.Fn);
-            sb.Append(",\"depth\":").Append(depth);
+            sb.Append(",\"depth\":").Append(depth).Append(",\"enc\":").Append(ProbeValue.Encoding);
             if (b.Frame)
                 sb.Append(",\"f\":").Append(UnityEngine.Time.frameCount.ToString(CultureInfo.InvariantCulture))
                     .Append(",\"tt\":").Append(((uint)BitConverter.SingleToInt32Bits(UnityEngine.Time.time)).ToString(CultureInfo.InvariantCulture));
             sb.Append(",\"ent\":");
             var owner = ProbeTargets.OwnerOf(__instance);
             if (owner == null && b.Vector != null && __instance is UnityEngine.Component comp) owner = ProbeLocate.Host(comp);
-            ProbeValue.Append(sb, owner);
+            ProbeValue.NetId(sb, owner);
             sb.Append(",\"user\":");
             if (user == null) sb.Append("null");
             else sb.Append(((ulong)user.userID).ToString(CultureInfo.InvariantCulture));
@@ -201,10 +201,9 @@ namespace Rsf.Tap
             sb.Append(",\"v\":{");
             var first = true;
             foreach (var (name, i) in b.Args)
-                Arg(sb, ref first, name, i == Missing ? null : i == This ? __instance : __args[i], b.Vector != null);
-            var (self, args) = (__instance, __args);
+                Arg(sb, ref first, name, i == Missing ? new Unrecorded(b.Fn, "no param " + name) : i == This ? __instance : __args[i], b.Vector != null);
             foreach (var (key, root, members) in b.Watch)
-                ProbeValue.Field(sb, ref first, key, () => root == Missing ? null : ProbeValue.Walk(root == This ? self : args[root], members, 1));
+                ProbeValue.Field(sb, ref first, key, root == Missing ? new Unrecorded(b.Fn, "no param " + members[0]) : ProbeValue.Walk(root == This ? __instance : __args[root], members, 1));
             __state = new Call { Sb = sb, B = b, Seq = seq, Depth = depth, Ent = owner?.net?.ID.Value ?? 0, Console = Array.Find(__args, a => a is ConsoleSystem.Arg) as ConsoleSystem.Arg };
             _open++;
             if (b.Vector != null)
@@ -330,13 +329,10 @@ namespace Rsf.Tap
             }
             if (hasRet)
             {
-                var start = sb.Length;
                 if (sb[sb.Length - 1] != '{') sb.Append(',');
                 sb.Append("\"ret\":");
                 var at = sb.Length;
-                ProbeValue.Blank = false;
                 ProbeValue.Append(sb, ret);
-                if (ProbeValue.Blank) sb.Length = at = start;
                 var last = call.B.Budget.Last;
                 if (last != null && call.Ent != 0)
                 {
@@ -357,11 +353,11 @@ namespace Rsf.Tap
             }
             if (call.Pre != null)
             {
-                sb.Append(",\"enc\":").Append(ProbeValue.Encoding);
                 sb.Append(call.Pre);
                 ProbeState.Snapshot(sb, call.B.Vector, call.Nodes, "post", entry: false, call.Ids);
-                if (threw) sb.Append(",\"threw\":true");
             }
+            // its `ret` is null without being the fn's
+            if (threw) sb.Append(",\"threw\":true");
             sb.Append("}\n");
             Write(sb);
             _ticks += Stopwatch.GetTimestamp() - t0;
