@@ -19,6 +19,7 @@ pub mod gather;
 pub mod inventory;
 pub mod join;
 pub mod movement;
+pub mod msg;
 pub mod rpc;
 pub mod state;
 pub mod target;

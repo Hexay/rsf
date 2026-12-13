@@ -39,7 +39,9 @@ impl Client {
         }
         self.state
             .apply(self.cache.own_player(), self.cache.own_userid(), &packet);
-        if self.cache.apply(&packet) {
+        let cached = self.cache.apply(&packet);
+        self.session.apply(&self.cache, &packet);
+        if cached {
             self.note_own_player();
             self.request_trees_once()?;
             return Ok(());

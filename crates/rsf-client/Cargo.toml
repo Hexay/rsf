@@ -4,6 +4,7 @@ description = "Headless Rust client: handshake, entity cache, scripted movement 
 edition.workspace = true
 version.workspace = true
 publish.workspace = true
+default-run = "rsf-client"
 
 [features]
 default = ["steam"]
@@ -24,6 +25,11 @@ steamworks = { version = "0.13.1", optional = true }
 tokio = { version = "1.53.3", features = ["rt", "time", "macros", "sync", "signal"] }
 tracing = "0.1.44"
 tracing-subscriber = "0.3.23"
+
+[dev-dependencies]
+md-5 = "0.11.0"
+# tests/msg_server.rs: the client's decoders against the server's writers, in-process.
+rsf-server = { path = "../rsf-server", default-features = false }
 
 [lints]
 workspace = true

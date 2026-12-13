@@ -4359,11 +4359,13 @@ name = "rsf-client"
 version = "0.1.0"
 dependencies = [
  "bytes",
+ "md-5",
  "rsf-map",
  "rsf-net",
  "rsf-physics",
  "rsf-proto",
  "rsf-raknet",
+ "rsf-server",
  "rsf-unity",
  "serde",
  "serde_json",
