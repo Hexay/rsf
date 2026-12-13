@@ -69,7 +69,7 @@ crate::by_value!(CardGameController, Self::default(), {
 
 #[crate::probe::methods]
 impl CardGameController {
-    /// `newCardGameController(owner)`: a seat per mount point from `new_player_data(i)`.
+    /// `new CardGameController(owner)`: a seat per mount point from `new_player_data(i)`.
     pub fn new(owner: u64, scrap_item_id: i32, env: &dyn CardControllerEnv, new_player_data: impl Fn(i32) -> CardPlayerData) -> Self {
         let mut c = CardGameController { owner, scrap_item_id, ..Default::default() };
         let n = c.max_players_at_table(env);

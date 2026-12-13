@@ -31,7 +31,7 @@ crate::by_value!(PoolTableGameController, Self::default(), { state => "<State>k_
 
 #[crate::probe::methods]
 impl PoolTableGameController {
-    /// `newPoolTableGameController(owner)`: logs "Created controller".
+    /// `new PoolTableGameController(owner)`: logs "Created controller".
     pub fn new(owner: &mut dyn PoolOwner) -> Self {
         let c = PoolTableGameController::default();
         c.debug_log(owner, "Created controller");
