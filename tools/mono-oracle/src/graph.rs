@@ -258,6 +258,24 @@ impl<'m> Graph<'m> {
         self.get_at(next, rest)
     }
 
+    /// The struct `path` ends on when its encoding is null but it isn't zeroed (an EntityRef still holding an entity).
+    pub fn hidden(&mut self, o: P, path: &str) -> Option<String> {
+        let m = self.m;
+        let mut cur = Cur::Obj(o);
+        for seg in path.split('.') {
+            let at = self.target(cur)?;
+            cur = match self.member(at, seg)? {
+                Member::Field(at) => Cur::Slot(at),
+                Member::Prop(get, _) => self.get_prop(at, get).ok()?,
+            };
+        }
+        let Cur::Slot(at) = cur else { return None };
+        let Kind::Struct(k) = m.kind(at.ty) else { return None };
+        // SAFETY: at addresses a value of at.ty.
+        let bytes = unsafe { std::slice::from_raw_parts(at.addr, m.type_size(at.ty)) };
+        (encode(m, self, at).is_null() && bytes.iter().any(|b| *b != 0)).then(|| m.class_name(k))
+    }
+
     /// Every recorded path of `node` read back.
     pub fn read_node(&mut self, o: P, paths: &Map<String, Value>) -> Map<String, Value> {
         paths.keys().map(|k| (k.clone(), self.get(o, k))).collect()

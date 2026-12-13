@@ -15,6 +15,8 @@ mod statics;
 mod sysrandom;
 mod engine;
 mod faithful;
+mod keep;
+mod singles;
 mod icalls;
 mod inputs;
 mod mono;
