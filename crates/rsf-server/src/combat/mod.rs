@@ -90,6 +90,9 @@ impl Default for DamageTypes {
     }
 }
 
+crate::by_value!(DamageTypes, Self::default(), { 0 => "types" });
+
+#[crate::probe::methods]
 impl DamageTypes {
     /// port: Rust.DamageTypeList.Add(List<DamageTypeEntry>)
     #[crate::probe::hit]

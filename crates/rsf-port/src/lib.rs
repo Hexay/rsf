@@ -52,11 +52,11 @@ pub fn port(attr: TokenStream, item: TokenStream) -> TokenStream {
 
 /// `#[hit]`, `#[hit("Type.Method")]` or `#[hit(tag = "…", vector = …, host = true, recv = Type)]`
 /// (`invoker::Opt`; `host`: vanilla's `this` is a component of the current host, `crate::probe::host`;
-/// `recv`: the method's receiver type, set by [`methods`]).
+/// `recv`, `reads`: the method's receiver type and the fields it reaches, set by [`methods`]).
 #[proc_macro_attribute]
 pub fn hit(attr: TokenStream, item: TokenStream) -> TokenStream {
     let f = parse_macro_input!(item as ItemFn);
-    let (mut tag, mut vector, mut host, mut recv) = (None, Opt::Auto, false, None);
+    let (mut tag, mut vector, mut host, mut recv, mut reads) = (None, Opt::Auto, false, None, None);
     if let Ok(s) = syn::parse::<syn::LitStr>(attr.clone()) {
         tag = Some(s.value());
     } else if !attr.is_empty() {
@@ -67,7 +67,8 @@ pub fn hit(attr: TokenStream, item: TokenStream) -> TokenStream {
                 Some("vector") => Opt::parse(&nv.value).map(|o| vector = o),
                 Some("host") => lit_bool(&nv.value).map(|b| host = b),
                 Some("recv") => syn::parse2::<Type>(nv.value.to_token_stream()).map(|t| recv = Some(t)),
-                _ => Err(Error::new_spanned(nv.path, "#[hit]: expected tag, vector, host or recv")),
+                Some("reads") => lit_str(&nv.value).map(|r| reads = Some(r)),
+                _ => Err(Error::new_spanned(nv.path, "#[hit]: expected tag, vector, host, recv or reads")),
             };
             if let Err(e) = r {
                 return e.into_compile_error().into();
@@ -79,6 +80,7 @@ pub fn hit(attr: TokenStream, item: TokenStream) -> TokenStream {
     };
     let f = trace::select(&tag, f);
     let ent = host.then(|| quote! { crate::probe::host() });
+    let recv = recv.map(|ty| invoker::Recv { ty, reads });
     let site = Site { loose: true, ent, user: None, prefab: quote! { None }, plain: None, recv };
     let body = wrap(&tag, &f, &site, false, &vector);
     let (attrs, vis, sig) = (&f.attrs, &f.vis, &f.sig);
@@ -107,8 +109,8 @@ struct Site {
     prefab: Tokens,
     /// `ent = None`'s world: `Entity` params resolve at entry, so `+rsf.trace` leaves `ent` null.
     plain: Option<Tokens>,
-    /// A method's receiver type (`#[hit(recv = …)]`).
-    recv: Option<Type>,
+    /// A method's receiver (`#[hit(recv = …, reads = …)]`).
+    recv: Option<invoker::Recv>,
 }
 
 /// The fn's body inside its coverage bit and frame (`crate::probe::Hit`, registered once per fn),

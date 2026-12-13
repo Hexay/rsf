@@ -1,6 +1,6 @@
 //! Probe Fields of a `BoatAI` entity: ours keeps its state on the boat ([`super::Brain`]) once
 //! SetupAI ran; before that (a loaded BoatAI ahead of its PostServerLoad) it has vanilla's
-//! defaults. All held (`set: None`): the bench compares, the state comes from SetupAI.
+//! defaults. Held (`set: None`) but the loop's stamp: the bench compares, the state comes from SetupAI.
 
 use bevy_ecs::prelude::*;
 
@@ -72,12 +72,16 @@ held!("_wanderState._timeToWait", |w, e| unset(w, e, V::Null));
 held!("_wanderState._wanderAngle", |w, e| unset(w, e, V::Null));
 // the BoatAI's own: a boat's storage is the boat's field, the AI's stays null
 held!("storageUnitInstance", |w, e| is_ai(w, e).then_some(V::Null));
-// a TimeSince: `Time.time` less the last loop's. TODO: a boat with no brain holds vanilla's spawn-time
-// stamp, which ours doesn't keep (its vectors skip here)
-held!("timeSinceLastAIUpdate", |w, e| {
-    if is_ai(w, e) {
-        return Some(V::Null);
+// a TimeSince records as its `Time.time` stamp. A boat with no brain is unmodelled: vanilla stamps it at
+// spawn, ours keeps none and reads none
+crate::probe::inventory::submit! {
+    crate::watch::Field {
+        path: "timeSinceLastAIUpdate",
+        read: |w, e| if is_ai(w, e) { Some(V::Null) } else { w.get::<Brain>(e).map(|b| V::F32(b.last_ai_update)) },
+        set: Some(|w, e, v| {
+            let at = rsf_vectors::format::f32_of(v).ok_or("not a float")?;
+            w.get_mut::<Brain>(e).ok_or(crate::vector::fields::UNMODELLED)?.last_ai_update = at;
+            Ok(())
+        }),
     }
-    let last = w.get::<Brain>(e).map_or(0.0, |b| b.last_ai_update);
-    crate::deployable::ctx::is(w, e, "BaseBoat").then(|| V::F32(crate::determinism::start::time(w) - last))
-});
+}

@@ -17,11 +17,13 @@ pub struct Cx<'a> {
     pub v: &'a rsf_vectors::Vector,
     this_used: bool,
     names: Option<super::arg_names::Names>,
+    /// The fields of a by-value `this` the method reaches, when known (`by_value`).
+    pub reads: Option<&'static [&'static str]>,
 }
 
 impl<'a> Cx<'a> {
     pub fn new(world: &'a World, v: &'a rsf_vectors::Vector) -> Self {
-        Self { world, v, this_used: false, names: None }
+        Self { world, v, this_used: false, names: None, reads: None }
     }
 
     /// A generated invoker's: port `tag`'s params are `ours`, matched to vanilla's (`arg_names`).
@@ -220,7 +222,7 @@ impl FromProbe for Option<usize> {
     }
 }
 
-fn floats<const N: usize>(v: &Value) -> Option<[f32; N]> {
+pub(super) fn floats<const N: usize>(v: &Value) -> Option<[f32; N]> {
     let a = v.as_array().filter(|a| a.len() == N)?;
     let mut out = [0.0; N];
     for (o, x) in out.iter_mut().zip(a) {

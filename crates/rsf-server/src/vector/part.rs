@@ -60,12 +60,40 @@ macro_rules! plain_leaf {
 
 plain_leaf!(f32, f64, bool, i32, rsf_physics::Vec3, rsf_physics::Quat);
 
-impl Leaf for [f32; 2] {
+impl<const N: usize> Leaf for [f32; N] {
     fn to_v(&self, _: &World) -> V {
         V::Floats(self.to_vec())
     }
     fn from_json(v: &Value, _: &World) -> Result<Self, String> {
-        <[f32; 2] as super::FromValue>::from_value(v).ok_or_else(|| format!("can't decode {v}"))
+        super::arg::floats::<N>(v).ok_or_else(|| format!("can't decode {v}"))
+    }
+}
+
+impl Leaf for u64 {
+    fn to_v(&self, _: &World) -> V {
+        V::Id(*self)
+    }
+    fn from_json(v: &Value, _: &World) -> Result<Self, String> {
+        <u64 as super::FromValue>::from_value(v).ok_or_else(|| format!("can't decode {v}"))
+    }
+}
+
+impl Leaf for String {
+    fn to_v(&self, _: &World) -> V {
+        V::Str(self.clone())
+    }
+    fn from_json(v: &Value, _: &World) -> Result<Self, String> {
+        v.as_str().map(str::to_owned).ok_or_else(|| format!("can't decode {v}"))
+    }
+}
+
+impl Leaf for Vec<Entity> {
+    fn to_v(&self, world: &World) -> V {
+        V::Json(self.iter().map(|&e| V::ent(world, e).json()).collect())
+    }
+    fn from_json(v: &Value, world: &World) -> Result<Self, String> {
+        let all = v.as_array().ok_or_else(|| format!("not a list: {v}"))?;
+        all.iter().map(|v| Option::<Entity>::from_json(v, world)?.ok_or_else(|| "a null in a list of entities".to_owned())).collect()
     }
 }
 
