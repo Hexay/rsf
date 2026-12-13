@@ -14,6 +14,29 @@ holders() {
     done
   done
 }
+# one of our locks is held by something other than a gate or wave (their holds run under LOCK_PRIO)
+others_hold() {
+  local l h
+  for l in "${locks[@]}"; do
+    for h in $(holders "$l"); do
+      tr '\0' '\n' <"/proc/$h/environ" 2>/dev/null | grep -q '^LOCK_PRIO=.' || return 0
+    done
+  done
+  return 1
+}
+# a gate runs, or the fast gate's live daemon has a push queued (its head stays in queue.txt while it runs)
+gate_due() {
+  local f=$base/out/fastgate p
+  merging building || merging pending && return 0
+  [ -s "$f/enabled" ] && [ -s "$f/queue.txt" ] && p=$(cat "$f/pid" 2>/dev/null) && kill -0 "$p" 2>/dev/null
+}
+# what a gate takes from everyone else (LOCKS.md § Gate priority): the second heavy slot while it builds, and from idle
+# jobs any new build or heavy slot
+gate_first() {
+  [ -z "${LOCK_PRIO:-}" ] || return 1
+  [ "$name" = heavy ] && merging building && others_hold && return 0
+  [ -n "${LOCK_IDLE:-}" ] && case $name in build | heavy) gate_due ;; *) false ;; esac
+}
 is_ancestor() {
   local p=$$
   while [ "$p" -gt 1 ]; do
@@ -69,6 +92,12 @@ lane_tickets() {
     case $b in 2.*) b=${b#2.}; [ "${b%%.*}" -lt "$old" ] && k=1.$b ;; esac
     echo "$k $f"
   done | LC_ALL=C sort | cut -d' ' -f2-
+}
+# Gotcha: renames the ticket; a shorter age in lane_tickets would deadlock with an older copy's order (LOCKS.md § Queue order)
+age_heavy() {
+  local b=${ticket##*/}
+  [ "$name" = heavy ] && [ $(($(date +%s) - t0)) -ge "${LOCK_HEAVY_AGE_S:-1200}" ] || return 0
+  case $b in 2.*) mv "$ticket" "$queue/1.${b#2.}" && ticket=$queue/1.${b#2.} ;; esac
 }
 lane_head() { lane_tickets "$1" | head -n 1; }
 # waiters ranked before ours in lane $1
