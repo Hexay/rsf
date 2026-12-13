@@ -71,6 +71,18 @@ namespace Rsf.Tap
             lock (Gate) _windowBytes = 0;
         }
 
+        private static string _map;
+
+        /// A vector record's `map` key; empty while the server has no world yet.
+        private static string MapKey()
+        {
+            if (_map != null) return _map;
+            if (World.Size == 0) return "";
+            var sb = new StringBuilder(",\"map\":{\"size\":").Append(World.Size).Append(",\"seed\":").Append(World.Seed).Append(",\"level\":");
+            ProbeValue.Str(sb, World.Name);
+            return _map = sb.Append('}').ToString();
+        }
+
         /// A record built outside the generic probes (NavTap); `v` writes the object's members.
         public static void Raw(string fn, Action<StringBuilder> v)
         {

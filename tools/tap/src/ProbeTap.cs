@@ -201,6 +201,7 @@ namespace Rsf.Tap
             ProbeValue.Str(sb, b.Fn);
             sb.Append(",\"depth\":").Append(depth).Append(",\"enc\":").Append(ProbeValue.Encoding);
             if (light) sb.Append(",\"light\":true");
+            else if (b.Vector != null) sb.Append(MapKey());
             if (b.Frame)
                 sb.Append(",\"f\":").Append(UnityEngine.Time.frameCount.ToString(CultureInfo.InvariantCulture))
                     .Append(",\"tt\":").Append(((uint)BitConverter.SingleToInt32Bits(UnityEngine.Time.time)).ToString(CultureInfo.InvariantCulture));

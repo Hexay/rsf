@@ -60,6 +60,24 @@ public class ProbeLightTests : ArmedTap
     }
 
     [Fact]
+    public void FullRecordsNameTheMap()
+    {
+        World.Size = 2000;
+        World.Seed = 2026;
+        F("_map").SetValue(null, ",\"map\":{\"size\":2000,\"seed\":2026,\"level\":\"x\"}"); // World.Name needs the engine
+        try
+        {
+            new LightFixture().Calls(3);
+            Assert.All(Records(), r => Assert.Equal(Kind(r) == "full", r.TryGetProperty("map", out _)));
+        }
+        finally
+        {
+            F("_map").SetValue(null, null);
+            World.Size = 0;
+        }
+    }
+
+    [Fact]
     public void AHotCalleeEndsInSkipLines()
     {
         new LightFixture().Calls(300);
