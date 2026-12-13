@@ -324,11 +324,11 @@ Top unported classes:
 
 The command prints the rest (every instantiated class, where the object references point).
 
-## TextMeshPro scope
-Unity.TextMeshPro has no InternalCall of its own; layout is managed end to end, so it is portable and
-judgeable with static atlases. Size (decompiled lines): `GenerateTextMesh` ≈ 1,800, `ValidateHtmlTag`
-≈ 1,200 (88 tags, hashed inline), `CalculatePreferredValues` ≈ 600 (a second copy of the layout loop),
-`SetArraySizes` ≈ 370, `PopulateTextProcessingArray` ≈ 280; ≈ 8,500 lines for the whole text path.
+## TextMeshPro
+`crates/rsf-tmp` (engine-free, no dependency) is `TextMeshProUGUI`'s text path on a static atlas:
+text → backing / processing arrays, rich-text tags, `SetArraySizes`, `GenerateTextMesh` (metrics,
+kerning / mark features, wrapping, alignment, overflow, auto-size, vertices, underline / strikethrough
+/ highlight quads) and `CalculatePreferredValues`. API and call order: the crate's `lib.rs` doc.
 
 - Oracle: `tools/uioracle/tmp` builds a second exe, `tmporacle` (`sh tools/uioracle/tmp_run.sh
   <command>`; the real Unity.TextMeshPro.dll cannot share a process with uioracle's shim of the same
