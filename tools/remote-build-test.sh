@@ -53,6 +53,8 @@ check "remote-build-host: a workspace bin is listed relative to target/" 0 \
   test "$(STUB_EXE=target/release/protogen exe_rel e1)" = release/protogen
 check "remote-build-host: an rsf-physx bin relative to its own target/" 0 \
   test "$(STUB_EXE=crates/rsf-physx/target/release/drop-spike exe_rel e2)" = release/drop-spike
+check "remote-build-host: a --manifest-path workspace's test exe relative to its own target/" 0 \
+  test "$(STUB_EXE=tools/mono-oracle/target/sim/deps/mono_oracle-1a2b exe_rel e3)" = sim/deps/mono_oracle-1a2b
 
 next s1 300 5 && attach s1
 check "remote-build-host: 1 job however many slots the client asks for" 74 start s2 300 5

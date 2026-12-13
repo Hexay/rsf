@@ -93,9 +93,9 @@ job)
   rc=$?
   kill "$watch" 2>/dev/null
   wait
-  # the target dir: target/, or crates/<c>/target/ for a crate outside the root workspace (rsf-physx)
+  # the target dir: target/, or <dir>/target/ for a separate workspace (crates/rsf-physx, tools/mono-oracle via --manifest-path)
   t=$(grep -o "\"executable\":\"$PWD/[^\"]*\"" "$J/$id.json" 2>/dev/null | head -n 1 |
-    sed -n "s#\"executable\":\"$PWD/\(\(crates/[^/]*/\)\{0,1\}target\)/.*#\1#p")
+    sed -n "s#\"executable\":\"$PWD/\(\([^/\"]*/\)*target\)/.*#\1#p")
   t=${t:-target}
   grep -o '"executable":"[^"]*"' "$J/$id.json" 2>/dev/null | sed "s#\"executable\":\"$PWD/$t/##; s#\"\$##" >"$J/$id.exe"
   # "<exe> <package dir>" (relative): remote-build.sh runs `cargo test` executables locally from there
