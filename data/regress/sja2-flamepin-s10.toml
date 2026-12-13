@@ -28,7 +28,7 @@ max_unmapped = 11
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 144
-max_payload_diffs = 102
+max_payload_diffs = 92
 absent = [
     "ConsoleCommand extra console echo @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -130,6 +130,7 @@ absent = [
     "rpc moveitem missing destroy @ -: -",
     "rpc startreload missing destroy @ lr300.entity: -",
     "rpc sv_requestfile extra rpc client_firegun @ scrapframe.small: player hurt: #.# type # health # [player #]",
+    "rpc itemcmd extra rpc client_setjustattacked @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
 ]
 causes = [
     "ConsoleCommand extra destroy player @ -: -",
@@ -178,9 +179,9 @@ causes = [
     "rpc consume extra rpc directionaldamage @ food_pie_generic.entity: player hurt: # type # health #.# [player #]",
     "rpc doplace extra destroy building_planner.entity @ building_planner.entity: -",
     'rpc doplace missing destroy building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Battering Ram"))',
-    "rpc itemcmd extra rpc client_setjustattacked @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
     "rpc itemcmd missing destroy woodenshield.entity @ -: -",
     "rpc itemcmd missing rpc signalfromserverex @ -: -",
+    "rpc itemcmd missing rpc updateditemcontainer @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
     "rpc playerattack missing effect generic1 @ player_corpse: BaseMelee.CLEntityThrow: IsActiveItem",
     "rpc playerattack missing rpc client_setjustattacked @ player: PlayerAttack: IsActiveItem failed",
     "rpc reload missing effect generic1 @ minigun.entity: AntiHack ReloadHack: Request skipped (minigun.entity)",

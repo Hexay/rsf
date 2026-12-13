@@ -27,7 +27,7 @@ max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 410
-max_payload_diffs = 163
+max_payload_diffs = 157
 absent = [
     "ConsoleCommand missing rpc client_addnewdeathmarker @ -: -",
     "ConsoleCommand missing rpc client_addnewdeathmarker @ -: AntiHack ProjectileHack: Missing ID (#)",

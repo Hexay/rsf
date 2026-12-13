@@ -28,8 +28,8 @@ max_differ = 28
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 56
-max_payload_diffs = 67
+max_state_diffs = 53
+max_payload_diffs = 46
 absent = [
     "ConsoleCommand missing rpc cl_updatenearest @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra position generic_world @ -: DoDemolish rejected: CanDemolish",

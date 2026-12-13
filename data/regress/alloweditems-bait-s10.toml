@@ -24,12 +24,12 @@ console = false
 "window.sav" = "62d470d5944d650569b1580cb598c57003684f9f1df82a7c7dba94d402206b50"
 
 [expect]
-max_differ = 33
+max_differ = 32
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 122
-max_payload_diffs = 90
+max_payload_diffs = 81
 absent = [
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: -",
     "ConsoleCommand missing destroy food_pie_generic.entity @ -: -",
@@ -107,6 +107,7 @@ absent = [
     "rpc sv_requestfile missing update @ magnetcrane.entity: AntiHack ProjectileHack: Not throwable (jackhammer.entity)",
     "ConsoleCommand extra spawn reinforcedwoodshield.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra spawn reinforcedwoodshield.entity @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
 ]
 causes = [
     "ConsoleCommand extra destroy hammer.entity @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
@@ -120,7 +121,6 @@ causes = [
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand missing spawn dartboard.mountable @ -: -",
     "rpc clentitythrow extra update @ jackhammer.entity: AntiHack ProjectileHack: Not throwable (jackhammer.entity)",
     "rpc consume missing rpc updateditemcontainer @ food_pie_generic.entity: -",

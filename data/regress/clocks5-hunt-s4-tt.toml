@@ -33,7 +33,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2460
 max_state_diffs = 40
-max_payload_diffs = 57
+max_payload_diffs = 50
 absent = []
 causes = [
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
