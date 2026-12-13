@@ -62,6 +62,11 @@ check "remote-build: run inside tools/mono-oracle, buildbox gets its --manifest-
 check "remote-build: --manifest-path=X is sent relative to the checkout" 0 \
   test "$(dry . build --manifest-path="$wt/tools/mono-oracle/Cargo.toml")" = "build --manifest-path tools/mono-oracle/Cargo.toml"
 check "remote-build: the root workspace gets no --manifest-path" 0 test "$(dry crates build -p replay)" = "build -p replay"
+# rsf-io include!s out/emit/rsf-io/*.rs (gitignored): synced as data, or its emit build fails on buildbox
+inc=$(cd "$wt" && git grep -lF '/out/emit/rsf-io/traits.rs' -- '*.rs' | head -n 1)
+[ -n "$inc" ] && [ -e "$wt/out/emit/rsf-io/traits.rs" ] &&
+  check "remote-build: an out/ file the build include!s is synced" 0 \
+    grep -q ' emit/rsf-io/traits\.rs' <(cd "$wt" && RBUILD_DRY_ARGS=1 tools/remote-build.sh build -p rsf-io | grep '^data: ')
 
 next s1 300 5 && attach s1
 check "remote-build-host: 1 job however many slots the client asks for" 74 start s2 300 5
