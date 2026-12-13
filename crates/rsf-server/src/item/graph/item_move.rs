@@ -36,7 +36,7 @@ impl ItemGraph {
     #[crate::probe::hit]
     pub fn item_can_move_to(&mut self, i: ItemRef, player: u64, c: ContainerRef, target: i32) -> bool {
         if self.item_is_child_container(i, c)
-            || self.container_can_accept_item(c, player, i, target, true) != CanAccept::CanAccept
+            || self.container_can_accept_item(c, player, i, target, None) != CanAccept::CanAccept
             || target >= self.container(c).capacity
         {
             return false;

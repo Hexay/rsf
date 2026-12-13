@@ -17,11 +17,15 @@ impl EcsCx<'_> {
 impl T_BasePlayer for EcsCx<'_> {
     T_BasePlayer_generated!();
     fn BasePlayer__playerFlags(&mut self, this: H) -> i32 {
-        self.player(this).flags
+        let e = self.e(this);
+        player_flags::get(&self.world, e).unwrap_or_else(|| rsf_emit::unbound(&format!("BasePlayer.playerFlags of a non-player {e:?}")))
     }
 
     fn set_BasePlayer__playerFlags(&mut self, this: H, v: i32) {
-        self.player(this).flags = v;
+        let e = self.e(this);
+        if !player_flags::put(&mut self.world, e, v) {
+            rsf_emit::unbound(&format!("BasePlayer.playerFlags of a non-player {e:?}"))
+        }
     }
 
     fn BasePlayer__HasPlayerFlag__BasePlayer_PlayerFlags(&mut self, this: H, f: i32) -> bool {
