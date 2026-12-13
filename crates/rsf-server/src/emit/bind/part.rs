@@ -172,8 +172,8 @@ impl EcsCx<'_> {
     }
 
     pub(super) fn part_get<T: PartVal>(&mut self, this: H, name: &str) -> T {
-        if this == H::Obj {
-            return self.obj_get(name);
+        if matches!(this, H::Obj | H::Item(_)) {
+            return self.obj_get(this, name);
         }
         self.via_registry = true;
         let (e, p) = path(this, name);
@@ -181,8 +181,8 @@ impl EcsCx<'_> {
     }
 
     pub(super) fn part_set<T: PartVal>(&mut self, this: H, name: &str, v: T) {
-        if this == H::Obj {
-            return self.obj_set(name, v);
+        if matches!(this, H::Obj | H::Item(_)) {
+            return self.obj_set(this, name, v);
         }
         self.via_registry = true;
         let (e, p) = path(this, name);

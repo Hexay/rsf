@@ -20,6 +20,7 @@ impl ProjectileDef {
     }
 }
 
+#[crate::probe::methods]
 impl ItemGraph {
     /// port: ItemManager.Create — server side; the uid is `uids`' next. TODO(exact):
     /// TrySkinChangeItem (`manager::try_skin_change_item`) needs the skin directory.

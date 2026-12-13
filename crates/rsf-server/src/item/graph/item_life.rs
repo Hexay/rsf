@@ -3,6 +3,7 @@
 use super::item_flags::flag;
 use super::{GItem, ItemGraph, ItemRef};
 
+#[crate::probe::methods]
 impl ItemGraph {
     /// port: Item.Initialize — `uid` = `Net.sv.TakeUID()`; `template` = the definition itemid
     /// (null: `None`); `stackable_ownership` = `Inventory.stackable_item_ownership`.

@@ -3,7 +3,8 @@
 //! `&World` = the bench; an `Entity` not among the args = vanilla's `this`), the fn called, its
 //! return encoded. Generated when every parameter is the world, `&str`, an owned type or a plain
 //! `&T`/`&mut T` (a part of `this`, put back after) without `impl`/`dyn`/`Self`/nested references;
-//! `vector = skip("why")` opts out, `vector = path::f` registers a
+//! a method's `&self`/`&mut self` likewise when `recv` names its type (`#[methods]` on the impl),
+//! decoded as `this`. `vector = skip("why")` opts out, `vector = path::f` registers a
 //! hand-written `fn(&mut World, &Vector) -> Result<Option<Json>, String>` instead.
 
 use proc_macro2::TokenStream as Tokens;
@@ -28,11 +29,11 @@ impl Opt {
 }
 
 /// The registration, inside the fn's body (nested items see the module's).
-pub fn register(tag: &str, f: &ItemFn, opt: &Opt) -> Tokens {
+pub fn register(tag: &str, f: &ItemFn, opt: &Opt, recv: Option<&Type>) -> Tokens {
     let (item, call, params) = match opt {
         Opt::Skip => return Tokens::new(),
         Opt::Hand(p) => (Tokens::new(), p.to_token_stream(), quote! { None }),
-        Opt::Auto => match auto(f) {
+        Opt::Auto => match auto(f, recv) {
             Some((item, names)) => (item, quote! { __rsf_invoke }, quote! { Some(&[#(#names),*]) }),
             None => return Tokens::new(),
         },
@@ -55,7 +56,7 @@ pub(crate) fn has_word(s: &str, w: &str) -> bool {
 }
 
 /// The invoker item and the args it decodes (by camelCase name), for overload choice.
-fn auto(f: &ItemFn) -> Option<(Tokens, Vec<String>)> {
+fn auto(f: &ItemFn, recv: Option<&Type>) -> Option<(Tokens, Vec<String>)> {
     let sig = &f.sig;
     if sig.asyncness.is_some() || sig.constness.is_some() || sig.unsafety.is_some() || !sig.generics.params.is_empty() || sig.variadic.is_some() {
         return None;
@@ -67,8 +68,20 @@ fn auto(f: &ItemFn) -> Option<(Tokens, Vec<String>)> {
     if out.is_some_and(|t| has_word(&words(t), "Self") || matches!(t, Type::Never(_))) {
         return None;
     }
-    let (mut decs, mut args, mut puts, mut names) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    let (mut this, mut decs, mut args, mut puts, mut names) = (Tokens::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
     for (i, a) in sig.inputs.iter().enumerate() {
+        if let FnArg::Receiver(r) = a {
+            // a borrow of the receiver can't outlive the put after the call
+            let recv = recv.filter(|_| r.reference.is_some() && r.colon_token.is_none() && !out.is_some_and(|t| words(t).contains('&')))?;
+            this = quote! { let mut __this = (&crate::vector::Dec::<#recv>::new()).dec(&mut __cx, "this")?; };
+            if r.mutability.is_some() {
+                args.push(quote! { &mut __this });
+                puts.push(quote! { (&crate::vector::Dec::<#recv>::new()).put(&mut *__w, __v, __this)?; });
+            } else {
+                args.push(quote! { &__this });
+            }
+            continue;
+        }
         let FnArg::Typed(t) = a else { return None };
         let Pat::Ident(p) = &*t.pat else { return None };
         let (name, var) = (super::camel(&p.ident.to_string()), format_ident!("__a{i}"));
@@ -110,7 +123,10 @@ fn auto(f: &ItemFn) -> Option<(Tokens, Vec<String>)> {
     }
     // `self::`: a parameter may share the fn's name (`fn motd(motd: &str)`).
     let ident = &sig.ident;
-    let ident = quote! { self::#ident };
+    let ident = match recv {
+        Some(t) if !this.is_empty() => quote! { <#t>::#ident },
+        _ => quote! { self::#ident },
+    };
     let call = if out.is_some_and(super::recordable) {
         quote! {
             let __r = #ident(#(#args),*);
@@ -132,6 +148,7 @@ fn auto(f: &ItemFn) -> Option<(Tokens, Vec<String>)> {
             #[allow(unused_imports)]
             use crate::probe::{RecArg as _, RecEnt as _, SkipArg as _, SkipEnt as _};
             let mut __cx = crate::vector::Cx::new(&*__w, __v);
+            #this
             #(#decs)*
             #call
         }

@@ -1222,6 +1222,59 @@ macro_rules! T_IOEntity_generated { () => {
     fn set_IOEntity__outputs(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "IOEntity", "outputs", v) }
 }; }
 #[allow(unused_macros)]
+macro_rules! T_Item_generated { () => {
+    #[allow(non_snake_case)]
+    fn Item__HasFlag(&mut self, this: Self::R, f_: i32) -> bool { rsf_emit::Core::routed(self, "Item.HasFlag", Some(this), |cx| crate::emit::emitted::emit_Item__HasFlag(cx, this, f_)) }
+    #[allow(non_snake_case)]
+    fn Item__amount(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "Item", "amount") }
+    #[allow(non_snake_case)]
+    fn Item__contents(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Item", "contents") }
+    #[allow(non_snake_case)]
+    fn Item__flags(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "Item", "flags") }
+    #[allow(non_snake_case)]
+    fn Item__get_hasCondition(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "Item.get_hasCondition", Some(this), |cx| crate::emit::emitted::emit_Item__get_hasCondition(cx, this)) }
+    #[allow(non_snake_case)]
+    fn Item__get_isBroken(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "Item.get_isBroken", Some(this), |cx| crate::emit::emitted::emit_Item__get_isBroken(cx, this)) }
+    #[allow(non_snake_case)]
+    fn Item__isServer(&mut self, this: Self::R) -> bool { self.part_get_of(this, "Item", "isServer") }
+    #[allow(non_snake_case)]
+    fn Item__parent(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Item", "parent") }
+    #[allow(non_snake_case)]
+    fn Item__uid(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Item", "uid") }
+    #[allow(non_snake_case)]
+    fn set_Item__amount(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "Item", "amount", v) }
+    #[allow(non_snake_case)]
+    fn set_Item__contents(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Item", "contents", v) }
+    #[allow(non_snake_case)]
+    fn set_Item__flags(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "Item", "flags", v) }
+    #[allow(non_snake_case)]
+    fn set_Item__isServer(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "Item", "isServer", v) }
+    #[allow(non_snake_case)]
+    fn set_Item__parent(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Item", "parent", v) }
+    #[allow(non_snake_case)]
+    fn set_Item__uid(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Item", "uid", v) }
+}; }
+#[allow(unused_macros)]
+macro_rules! T_ItemDefinition_generated { () => {
+    #[allow(non_snake_case)]
+    fn ItemDefinition__get_ItemModWearable(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "ItemDefinition.get_ItemModWearable", Some(this), |cx| cx.part_get_of(this, "ItemDefinition", "<ItemModWearable>k__BackingField")) }
+    #[allow(non_snake_case)]
+    fn ItemDefinition__get_isHoldable(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "ItemDefinition.get_isHoldable", Some(this), |cx| cx.part_get_of(this, "ItemDefinition", "<isHoldable>k__BackingField")) }
+    #[allow(non_snake_case)]
+    fn ItemDefinition__shortname(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemDefinition", "shortname") }
+    #[allow(non_snake_case)]
+    fn set_ItemDefinition__condition(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemDefinition", "condition", v) }
+    #[allow(non_snake_case)]
+    fn set_ItemDefinition__itemid(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "ItemDefinition", "itemid", v) }
+    #[allow(non_snake_case)]
+    fn set_ItemDefinition__shortname(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemDefinition", "shortname", v) }
+    #[allow(non_snake_case)]
+    fn set_ItemDefinition__stackable(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "ItemDefinition", "stackable", v) }
+}; }
+#[allow(unused_macros)]
+macro_rules! T_ItemDefinition_Condition_generated { () => {
+}; }
+#[allow(unused_macros)]
 macro_rules! T_Network_BaseNetwork_generated { () => {
 }; }
 #[allow(unused_macros)]

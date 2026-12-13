@@ -14,6 +14,7 @@ pub struct GiveOxygen {
     pub inhaled: bool,
 }
 
+#[crate::probe::methods]
 impl ItemGraph {
     /// port: ItemModGiveOxygen.DoAction — breathing from a worn tank while low on air.
     /// TODO(exact): the effects' `jaw` bone and forward normal.

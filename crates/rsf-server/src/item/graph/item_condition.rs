@@ -2,6 +2,7 @@
 
 use super::{ItemGraph, ItemRef};
 
+#[crate::probe::methods]
 impl ItemGraph {
     /// port: Item.get_hasCondition
     #[crate::probe::hit]
