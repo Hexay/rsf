@@ -14,6 +14,8 @@ pub enum Out {
     /// No harness has a body, or none can call it.
     NoBody,
     Skip,
+    /// It ran, but vanilla's record is in doubt (data/vectors/untrusted.tsv): neither a pass nor a fail.
+    Untrusted,
     Pass,
     /// Died, hung, unreadable, or no record and a leg is missing.
     Unknown,
@@ -143,6 +145,7 @@ fn rec(leg: &str, f: &str, v: &Value) -> Rec {
     let s = |k: &str| v[k].as_str().unwrap_or_default().to_owned();
     let w = s("w");
     let (out, cause) = match v["o"].as_str() {
+        Some("pass" | "fail" | "failu") if v["u"] == true => (Out::Untrusted, "untrusted record".to_owned()),
         Some("pass") => (Out::Pass, String::new()),
         Some("fail") if let Some(c) = cause::gap(&w) => (Out::Skip, c),
         Some("fail") => (Out::Fail, cause::fail(f, &w, false)),

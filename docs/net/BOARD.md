@@ -38,6 +38,9 @@ it, else the emitted body). Per vector a fail outranks an unknown outranks a pas
 logs: a leg is complete only when its last line is `end` and its record and per-file counts match. Exit 3 = a
 leg is incomplete; `compare` exits 1 when a fn got worse.
 
+A vector whose record is in doubt has a row in `data/vectors/untrusted.tsv`: it neither proves nor fails its fn, here and
+in `porttags progress`. Drop the row when it is re-recorded.
+
 ## Groups
 
 `fns` = called fns the cause touches, `only` = those with no other cause (what fixing it alone can free),

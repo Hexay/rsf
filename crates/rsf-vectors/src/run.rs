@@ -28,6 +28,8 @@ pub struct Counts {
     pub save_unlisted: usize,
     /// Proving passes with nothing but a constant fn's default return ([`crate::paired::Proof::constant`]).
     pub constant: usize,
+    /// Fails on a record in doubt ([`crate::evidence::untrusted`]), counted in `fail` too.
+    pub untrusted_fail: usize,
     /// Passes per recorded return, of the fns [`crate::evidence::judged`] names.
     pub rets: BTreeMap<String, usize>,
     pub first_fail: Option<(String, String)>,
@@ -84,6 +86,9 @@ impl Report {
             let mut o = serde_json::json!({ "pass": c.pass, "fail": c.fail, "skip": c.skip, "proving": c.proving, "proving_old": c.proving_old, "constant": c.constant });
             for (r, n) in &c.rets {
                 o[format!("{RET}{r}")] = (*n).into();
+            }
+            if c.untrusted_fail > 0 {
+                o["untrusted_fail"] = c.untrusted_fail.into();
             }
             if c.save_unlisted > 0 {
                 o["save_unlisted"] = c.save_unlisted.into();
@@ -208,11 +213,12 @@ pub fn run_all(vectors: &[Vector], port: &dyn Port) -> Report {
         c.proving += usize::from(proof.paired > 0);
         c.proving_old += usize::from(proof.paired_old > 0);
         c.save_unlisted += usize::from(proof.save_unlisted);
-        c.constant += usize::from(proof.constant);
+        c.constant += usize::from(proof.constant && proof.paired > 0);
+        c.untrusted_fail += usize::from(matches!(out, Outcome::Fail(_) | Outcome::FailUnmodelled(_)) && crate::evidence::untrusted(v));
         match &out {
             Outcome::Pass => {
                 c.pass += 1;
-                if let Some(r) = v.ret.as_ref().filter(|r| crate::evidence::judged(&v.f, Some(r))) {
+                if let Some(r) = v.ret.as_ref().filter(|r| crate::evidence::judged(&v.f, Some(r)) && !crate::evidence::untrusted(v)) {
                     *c.rets.entry(r.to_string()).or_default() += 1;
                 }
             }
