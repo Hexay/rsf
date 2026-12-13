@@ -135,6 +135,9 @@ namespace Rsf.Tap
             {
                 foreach (var next in ProbeItem.Edges(nodes[i]))
                     if (next != null && nodes.Count < VectorSpec.MaxNodes && seen.Add(next)) nodes.Add(next);
+                // a bench can't place an entity on a bone of a parent it doesn't have
+                if (v.Save && nodes[i] is BaseEntity child && child.parentBone != 0 && child.GetParentEntity() is BaseEntity parent && nodes.Count < VectorSpec.MaxNodes && seen.Add(parent))
+                    nodes.Add(parent);
                 foreach (var edge in v.Graph)
                     foreach (var next in Targets(ProbeValue.Walk(nodes[i], edge, 0)))
                     {
