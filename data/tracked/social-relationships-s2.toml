@@ -1,0 +1,16 @@
+entry = "social-relationships-s2"
+kind = "internal"
+status = "open"
+owner = "oracle"
+cause = "capture-limited: updateditemcontainer temperature off by ~1-2 s of ToD (median 0.0057 C; building-demolish-s1 the same). The capture has no recorded frames or ClockTap inventory runs, so the ToD clock takes the head-start pin (docs/server/METABOLISM.md) and each inventory tick's hour lands off vanilla's. Per-tick temperature itself is exact where frames exist (clocks5-hunt-s1-tt: 1250/1254 probed UpdateContainer values equal). Fix = recapture with frames + ClockTap inventory, or the oracle line's det scenarios for these events"
+opened = "2026-12-13"
+
+[[seen]]
+when = "2026-12-13"
+kind = "internal"
+metric = "payload≠"
+before = 468
+after = 468
+commit = "bd23751a0"
+wave = "nightly-seed-511a72df6"
+branches = ["emit-invsend-1"]
