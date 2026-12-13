@@ -191,6 +191,11 @@ fn main() {
         println!("{}", l.iter().map(|o| o.to_string()).collect::<Vec<_>>().join(","));
         return;
     }
+    // --constraint-layout: tools/truth/src/PxIds.cs RSF_PX_CLAYOUT (cpp/constraint_ids.cpp order)
+    if args.first().is_some_and(|a| a == "--constraint-layout") {
+        println!("{}", rsf_physx::ids::constraint_layout().iter().map(|o| o.to_string()).collect::<Vec<_>>().join(","));
+        return;
+    }
     let path = args.first().expect("usage: drop-spike <answers> [--case NAME] [--trace] [--masses] [--sweep-ground N]");
     let opt = |k: &str| args.iter().position(|a| a == k).map(|i| args.get(i + 1).cloned().unwrap_or_default());
     let num = |k: &str| opt(k).map_or(0, |v| v.parse().expect("a count"));

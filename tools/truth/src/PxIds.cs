@@ -160,6 +160,59 @@ namespace Rsf.Truth
             sb.Append(" active ").Append(U(scene + O[15] + O[18])).Append(' ').Append(U(scene + O[16]));
         }
 
+        /// Constraint offsets, ours (`drop-spike --constraint-layout`, cpp/constraint_ids.cpp order; env RSF_PX_CLAYOUT):
+        /// Scene::mConstraints, its entries, its count, ConstraintCore::mSim, the Dy::Constraint index,
+        /// ConstraintSim::mBodies, ConstraintSim::mCore, Scene::mConstraintIDTracker.
+        internal static readonly long[] C = Array.ConvertAll((Environment.GetEnvironmentVariable("RSF_PX_CLAYOUT") is string c && c != "" ? c : "2000,8,52,80,72,104,88,4272").Split(','), long.Parse);
+
+        /// `pool <current> <free> <pending> free <ids, next reused first> cons <id>:<rid0>:<rid1>:<actor0>:<actor1> …`
+        /// for Sc::Scene `sc` (rid −1, actor 0: static or world), or "" when the walk fails. Unity's trackers sit 16
+        /// bytes after ours (Trackers); mConstraints is tried at both, each entry checked by its sim's mCore.
+        internal static string Constraints(long sc)
+        {
+            if (sc == 0) return "";
+            foreach (var shift in new long[] { 16, 0 })
+            {
+                long set = sc + C[0] + shift, entries = P(set + C[1]), n = U(set + C[2]);
+                if (entries == 0 || n <= 0 || n > 100000) continue;
+                var cons = new StringBuilder();
+                bool ok = true;
+                for (long i = 0; i < n && ok; i++)
+                {
+                    var core = P(entries + 8 * i);
+                    var sim = P(core + C[3]);
+                    if (sim == 0 || P(sim + C[6]) != core) { ok = false; break; }
+                    cons.Append(' ').Append(U(sim + C[4]));
+                    for (int b = 0; b < 2; b++)
+                    {
+                        var body = P(sim + C[5] + 8 * b);
+                        cons.Append(':').Append(body == 0 ? -1 : U(body + O[3]));
+                    }
+                    for (int b = 0; b < 2; b++)
+                    {
+                        var body = P(sim + C[5] + 8 * b);
+                        cons.Append(':').Append(body == 0 ? "0" : (P(body + O[5]) - O[0]).ToString("x"));
+                    }
+                }
+                if (!ok) continue;
+                var t = P(sc + C[7] + shift);
+                var pool = t + O[11];
+                var free = pool + O[13];
+                long data = P(free + O[17]), nf = U(free + O[18]);
+                var sb = new StringBuilder("pool ").Append(U(pool + O[12])).Append(' ').Append(nf).Append(' ').Append(U(t + O[14] + O[18])).Append(" free");
+                for (long i = nf - 1; i >= 0; i--) sb.Append(' ').Append(U(data + 4 * i));
+                return sb.Append(" cons").Append(cons).ToString();
+            }
+            return "";
+        }
+
+        /// The Sc::Scene of a Rigidbody's actor, 0 if unread.
+        internal static long SceneOf(Rigidbody rb)
+        {
+            var sim = O == null || CachedPtr == null || rb == null ? 0 : Find(rb, "rb");
+            return sim == 0 ? 0 : P(sim + O[4]);
+        }
+
         /// ` trackers` + per Sc::Scene slot near mRigidIDTracker (offset, current, free count): Unity's
         /// Scene may be laid out off ours; the order is constraint, shape, rigid, element.
         internal static void Trackers(StringBuilder sb)
