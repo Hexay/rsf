@@ -1,5 +1,6 @@
 //! data/vectors/save-writes.tsv against the vectors: each row names a decompiled site of the schema's build and
 //! a leaf some vector of its fn changes. A row that stops matching fails here instead of going stale.
+#![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use std::path::{Path, PathBuf};
 
