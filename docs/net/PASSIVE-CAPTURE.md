@@ -44,6 +44,10 @@ probes patched 1,533 methods.
 - Installed: `data/vectors/server/passive-gather/`, the 131 fns with a pass or a fail (2.6 MB). Its
   `known.txt` names each fail's class. The skip-only files are mostly large `pre` graphs
   (`BaseNetworkable.Spawn` alone is 34 MB).
+- `data/vectors/server/fxt-vehicles/` (2026-12-13): the 129 fns whose vectors carry a vehicle or train save
+  (passive-gather, autoprobe vec-er/vec-near), recaptured with `fxt` (`Time.fixedTime`: vanilla's fixed steps
+  fall at k/16 + 1/32). One census-run, `autoprobe-arm.py --only`; 124 captured, 53 installed (pass or fail
+  vectors only; CH47HelicopterAIController.AttemptMount left out: unsettable pre only).
 - `BaseNetworkable.SendNetworkUpdateImmediate` was recaptured alone with its viewers
   (`net.group.subscribers.*.player`) and a corpse's `parentEnt` (include.txt): 6/19 → 15/20 pass.
 - The second capture's skips: arg not recorded (427 vectors), no invoker (397), signature (327),
