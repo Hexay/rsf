@@ -44,6 +44,21 @@ check "push class: a prepush hold passes an earlier plain build" 0 awk -v a="$(g
 check "push class: its command doesn't see LOCK_PUSH" 0 grep -q '^P .* unset$' "$k/out/got"
 check "push class: logged [push]" 0 grep -qE '^build [0-9]+ [0-9]+ [0-9]+ rc=0 [^ ]+ \[push\] sh -c' "$k/out/.locks.log"
 
+# Idle class: one slot held 4 s; I (LOCK_IDLE=1) queues, then plain A passes it; nested calls keep it
+(
+  unset LOCK_PRIO LOCK_SAME_TREE RBUILD_PREFER LOCK_REMOTE_OK RBUILD_SLOT RSF_HELD_LOCKS LOCK_PUSH LOCK_IDLE
+  : >"$k/out/got"
+  job H HOLD=4; sleep 1
+  (cd "$k" && env BUILD_SLOTS=1 REMOTE_SLOTS=0 LOCK_REPORT_S=3600 LOCK_IDLE=1 tools/locked.sh build \
+    sh -c 'echo I $(date +%s.%N) ${LOCK_IDLE:-unset} >>out/got') &
+  sleep 1
+  job A
+  wait
+)
+check "idle class: a later plain build passes an idle one" 0 awk -v a="$(got A)" -v i="$(got I)" 'BEGIN { exit !(a < i) }'
+check "idle class: its command keeps LOCK_IDLE" 0 grep -q '^I .* 1$' "$k/out/got"
+check "idle class: logged [idle]" 0 grep -qE '^build [0-9]+ [0-9]+ [0-9]+ rc=0 [^ ]+ \[idle\] sh -c' "$k/out/.locks.log"
+
 # detab: one holder; a second det A/B waits for it; detab under a held gate is refused (order detab → gate)
 (
   unset LOCK_PRIO LOCK_SAME_TREE RBUILD_PREFER LOCK_REMOTE_OK RBUILD_SLOT RSF_HELD_LOCKS

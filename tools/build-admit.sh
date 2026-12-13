@@ -7,7 +7,7 @@ root=$(cd "$(dirname "$0")/.." && pwd)
 common=$(git -C "$root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) && root=$(dirname "$common")
 slots=$((${BUILD_SLOTS:-4} + ${REMOTE_SLOTS:-1}))
 n=0
-for f in "$root"/out/.locks.queue/build/*; do
+for f in "$root"/out/.locks.queue/build/[0-2].*; do
   [ -e "$f" ] && kill -0 "${f##*.}" 2>/dev/null && n=$((n + 1))
 done
 if [ "$n" -ge "$slots" ] && [ -z "${ADMIT_FORCE:-}" ]; then

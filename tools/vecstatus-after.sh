@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Vector status per master tip: `VECTOR_CHECK_EMIT=1 tools/vector-check.sh` on <sha> in its own detached worktree
-# ../rf-vecstatus, niced, no lock priority → out/vectors-status/<sha>.json + <sha>.emit.json (porttags progress).
+# ../rf-vecstatus, niced, idle lock class (docs/net/LOCKS.md § Queue order) →out/vectors-status/<sha>.json + <sha>.emit.json (porttags progress).
 # usage: tools/vecstatus-after.sh <sha>   (fastgate.sh runs it detached after each landing; docs/net/replay/FASTGATE.md)
 # Landings that queue up collapse: <sha> goes to out/vectors-status/.want and returns at once when a runner is busy;
 # the runner then takes the newest .want, skipping the tips in between. Log: out/vectors-status/runs.log.
@@ -15,6 +15,7 @@ exec 9>"$d/.run.lock"
 flock -n 9 || exit 0
 # a gate's priority, remote-slot ban and regress lease are its own
 unset LOCK_PRIO REMOTE_SLOTS RSF_REGRESS_LEASE FG_LOCKED RSF_LTO
+export LOCK_IDLE=1
 wt=${VECSTATUS_WT:-$(dirname "$base")/rf-vecstatus}
 log() { echo "$(date -Is) $*" >>"$d/runs.log"; }
 last=
