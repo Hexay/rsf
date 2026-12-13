@@ -42,8 +42,9 @@ mod vport;
 mod vport_spawn;
 mod graph;
 
+use std::os::unix::process::CommandExt;
 use std::path::PathBuf;
-use std::process::ExitCode;
+use std::process::{Command, ExitCode};
 
 use cases::Case;
 use mono::Mono;
@@ -51,12 +52,28 @@ use oracle::Bound;
 
 const DEFAULT_INSTALL: &str = "/srv/agents/work/rust-builds/26139947";
 
+/// `synth` started outside the box's one synth slot runs again inside it (docs/net/LOCKS.md § Memory admission).
+fn enter_synth_slot() -> Result<(), String> {
+    const ENTERED: &str = "RSF_SYNTH_SLOT";
+    let held = std::env::var("RSF_HELD_LOCKS").is_ok_and(|l| l.split_whitespace().any(|l| l == "synth"));
+    if held || std::env::var_os(ENTERED).is_some() {
+        return Ok(());
+    }
+    let locked = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../locked.sh");
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    let err = Command::new(&locked).arg("synth").arg(exe).args(std::env::args_os().skip(1)).env(ENTERED, "1").exec();
+    Err(format!("{}: {err}", locked.display()))
+}
+
 fn run() -> Result<bool, String> {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
     if args.is_empty() {
         return Err("usage: mono-oracle check|fuzz [N]|bench|floatcheck [case…]".into());
     }
     let cmd = args.remove(0);
+    if cmd == "synth" {
+        enter_synth_slot()?;
+    }
     let n = match args.first().and_then(|a| a.parse::<u64>().ok()) {
         Some(n) => {
             args.remove(0);

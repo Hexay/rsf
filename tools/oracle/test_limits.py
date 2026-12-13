@@ -55,6 +55,27 @@ class Limits(unittest.TestCase):
     def test_time(self):
         self.assertEqual(self.stop("sleep", 4096, 1), "over 1 s")
 
+    def lock(self, body):
+        """`limits.locked` of a command that exits 5, with a stand-in locked.sh."""
+        fake = f"{self.inputs}/locked.sh"
+        with open(fake, "w") as f:
+            f.write(f"#!/bin/sh\n{body}\n")
+        os.chmod(fake, 0o755)
+        real, limits.LOCKED = limits.LOCKED, fake
+        try:
+            with open(os.devnull, "w") as null:
+                return limits.locked(["sh", "-c", "exit 5"], self.inputs, null, os.environ.copy(), self.inputs)
+        finally:
+            limits.LOCKED = real
+
+    def test_locked(self):
+        self.assertEqual(self.lock('[ "$1" = synth ] || exit 2; shift; exec "$@"'), (5, None, None))
+
+    def test_refused(self):
+        with self.assertRaises(SystemExit) as e:
+            self.lock("exit 79")
+        self.assertIn("rc=79", str(e.exception))
+
 
 if __name__ == "__main__":
     unittest.main()

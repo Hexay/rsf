@@ -90,7 +90,7 @@ def vanilla(a):
         log(f"vanilla: synth over {len(seeds)} seed dirs (start {i + 1})")
         # cwd = logs: Mono drops mono_crash.*.json into its cwd
         with open(os.path.join(OUT, "logs", "synth.log"), "a") as f:
-            rc, hung, why = limits.run(cmd + seeds, f"{OUT}/inputs", f, {**os.environ, **env}, os.path.join(OUT, "logs"))
+            rc, hung, why = limits.locked(cmd + seeds, f"{OUT}/inputs", f, {**os.environ, **env}, os.path.join(OUT, "logs"))
         if rc == 0:
             return
         if why:

@@ -3,7 +3,7 @@
 Rules for agents: docs/net/FIX-AGENT-BRIEF.md § Locks and waiting. This page is the design and its history.
 
 ```
-tools/locked.sh build|gate|vanilla|detab <command…>
+tools/locked.sh build|gate|vanilla|detab|synth <command…>
 ```
 
 ## Re-entry and lock order
@@ -72,18 +72,24 @@ tools/locked.sh build|gate|vanilla|detab <command…>
   gets the box. User decision 2026-12-12 (research/porting-workflow-v2.md § build admission); the audit's 100
   regress timeouts in 6 waves came while three 110-min agent builds ran (out/coord/workflow-audit.md § 7 #4).
 - History as WAVE_BUILD_SLOTS/WAVE_PENDING_SLOTS: 0/1 before 4bcf8f67a (55 of 87 waiter-h/day behind them); 2/3
-  there; 1/3 from 284e57d15 (2/3 raised memory.events `high`) to 2026-12-12; 1/0 since. A waiter that wins a slot
+  there; 1/3 from 284e57d15 (2/3 raised memory.events `high`, weak evidence: § Memory admission) to 2026-12-12; 1/0 since. A waiter that wins a slot
   past the cap hands it back (exit 75).
 - A slot held before a wave starts building is kept; only new grants stop.
 
 ## Memory admission (`tools/mem-admit.py`)
 On 2026-12-13 at 11:20 two heavy rustcs, smaller builds and a vanilla server took the user slice's anon + shmem from 26
-to 52.7 GB in ~45 s; it sat at memory.high for 10 min with almost no progress and the box was reset. Slots count jobs,
-not memory, so a local heavy, vanilla or gate slot is now granted only when
+to 52.7 GB in ~45 s; it sat at memory.high for 10 min with almost no progress and the box was reset. Likely cause, found
+later: an unlocked `mono-oracle synth` growing 1.3-1.9 GB/s beside them (fixed, oracle-widen-1). Slots count jobs, not
+memory, so a local heavy, vanilla, gate or synth slot is now granted only when
 `used + reserves of running holders + this job's peak <= memory.high - 4 GiB`.
 - used = the slice's anon + shmem. A holder reserves its peak minus what its process tree already has resident. Peaks:
-  heavy 13.5 GiB, vanilla 4 per server, gate by `-j` and entry count (8.5 at 7, 5.7 at 3); source
+  heavy 16 GiB, vanilla 4 per server, gate by `-j` and entry count (8.5 at 7, 5.7 at 3), synth 2.5; source
   research/speed/build-memory.md § Admission.
+- Judge memory by anon + shmem and by memory.pressure (`full avg60`), never by memory.events `high`: page cache fills the
+  slice to memory.high and is reclaimed there, which counts as `high` events on an idle box (3,308 at 18.7 GB of anon +
+  shmem and 0.00 pressure, 2026-12-13).
+- `synth` is one slot for `mono-oracle synth`. tools/oracle/limits.py takes it per run; the binary started directly runs
+  itself again inside it (no per-fn limits there). The other mono-oracle commands take no slot.
 - A refused waiter hands the slot back and asks again every second, at its place in the queue. `out/.locks.log` gets
   `mem wait <class> <epoch> locker=<pid> <tree> <s>: <reason>` at first and every LOCK_REPORT_S, then `mem got` or
   `mem fail`. `mem-admit.py status` shows the current state.
