@@ -43,16 +43,20 @@ pub(super) fn verify(v: &Vector) -> Result<(), String> {
 /// Whether vanilla's `f` on `ent` gets to its read: the methods `rsre xref reads` lists for the IO classes, the
 /// ElectricGenerator ones that call them, and the test each puts before the read.
 fn reads(v: &Vector, f: &str, ent: Option<u64>) -> bool {
-    let node = || ent.and_then(|e| v.pre.nodes.iter().find(|n| n.id == Some(e)));
     let Some((ty, m)) = f.rsplit_once('.') else { return false };
+    // a callee past its probe cap has no ent: any node of its class could be it
+    let any = |k: &str, reads: fn(i64) -> bool| {
+        let mut on = v.pre.nodes.iter().filter(|n| if ent.is_some() { n.id == ent } else { n.ty == ty }).peekable();
+        on.peek().is_none() || on.any(|n| num(n, k).is_none_or(reads))
+    };
     match (ty, m) {
         ("ElectricGenerator", "GetCurrentEnergy" | "GetHasPower" | "CalculateCurrentEnergy" | "GetPassthroughAmount" | "UpdateOutputs") => {
-            node().and_then(|n| num(n, "requiredPowergridStage")).is_none_or(|x| x > 0)
+            any("requiredPowergridStage", |x| x > 0)
         }
         ("PowergridIOAccessPoint", "GetHasPower" | "AllowWireConnections") => true,
         // behind Flags.Reserved4
         ("WaterCatcher", "RequiresPowergridToProduce" | "Server_OnPowergridStageChanged") => {
-            node().and_then(|n| num(n, "flags")).is_none_or(|x| x & i64::from(crate::graph::RESERVED4) != 0)
+            any("flags", |x| x & i64::from(crate::graph::RESERVED4) != 0)
         }
         _ => false,
     }
@@ -82,15 +86,18 @@ mod tests {
 
     #[test]
     fn vanillas_read_without_ours_is_refused() {
-        let generator = |stage: i64| {
+        let generator = |stage: i64| called(stage, Some(2));
+        fn called(stage: i64, ent: Option<u64>) -> Vector {
             serde_json::from_value::<Vector>(serde_json::json!({
                 "fn": "IOEntity.MarkDirty", "ent": 1, "src": "a#1",
-                "calls": [{ "fn": "ElectricGenerator.GetPassthroughAmount", "ent": 2 }],
+                "calls": [{ "fn": "ElectricGenerator.GetPassthroughAmount", "ent": ent }],
                 "pre": { "nodes": [{ "id": 2, "type": "ElectricGenerator", "v": { "requiredPowergridStage": stage } }] }, "post": {},
             }))
             .unwrap_or_else(|e| panic!("{e}"))
-        };
+        }
         start();
+        assert!(verify(&called(0, None)).is_ok() && verify(&called(2, None)).is_err(), "past the probe's cap: the class's nodes decide");
+        assert!(verify(&called(0, Some(9))).is_err(), "a generator the record doesn't hold");
         assert!(verify(&generator(0)).is_ok(), "no stage needed: vanilla stops before the read");
         assert!(verify(&generator(2)).is_err_and(|w| w.starts_with("unrecorded: Powergrid.enabled")));
         note_read();
