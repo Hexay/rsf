@@ -8,6 +8,7 @@ use crate::graphic::{ColorTween, Graphic};
 use crate::group::LayoutGroup;
 use crate::rust_layout::RustLayout;
 use crate::scaler::Canvas;
+use crate::stencil::Mask;
 use crate::rust_layout_order::RustLayoutOrder;
 use crate::rust_control::{Control, RustControl, RustStyler};
 use crate::rust_style::StyleAsset;
@@ -89,6 +90,7 @@ pub enum Kind {
     MeshEffect(MeshEffect),
     /// The serialized padding and softness; the live state is `Ui::clip.masks`.
     RectMask2D(RectMask2D),
+    Mask(Mask),
     /// Selectable itself or a Button.
     Selectable(Selectable),
     /// A TextMeshProUGUI as Rust.UI's RustText / RustIcon write to it.

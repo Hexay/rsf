@@ -153,7 +153,8 @@ impl Ui {
     /// port: MaskableGraphic.set_maskable — the clip parent is not looked up again here.
     pub fn graphic_set_maskable(&mut self, c: CompId, value: bool) {
         if value != self.graphic(c).maskable {
-            self.graphic_mut(c).maskable = value;
+            let g = self.graphic_mut(c);
+            (g.masking.should_recalculate_stencil, g.maskable) = (true, value);
             self.clip.graphics.get_mut(&c.node).unwrap().maskable = value;
             self.graphic_set_material_dirty(c);
         }

@@ -9,6 +9,7 @@ use rsf_unity::mathf;
 use crate::effects::RawImage;
 use crate::image::Image;
 use crate::sprite::Texture;
+use crate::stencil::{Masking, Material};
 use crate::tree::{CompId, Kind, NodeId, Ui};
 use crate::vertex_helper::VertexHelper;
 
@@ -51,8 +52,13 @@ impl Default for GraphicSource {
 pub struct Rendered {
     /// `SetMesh`'s last mesh; none since a `Clear`.
     pub mesh: Option<VertexHelper>,
-    /// `SetTexture`'s last argument.
+    /// `SetMaterial`'s and `SetTexture`'s last argument.
+    pub material: Option<Material>,
     pub texture: Option<Texture>,
+    pub has_pop_instruction: bool,
+    pub pop_material_count: i32,
+    /// `SetPopMaterial`'s last argument.
+    pub pop_material: Option<Material>,
     pub meshes: u32,
     pub materials: u32,
     pub clears: u32,
@@ -75,6 +81,7 @@ pub struct Graphic {
     pub(crate) skip_material_update: bool,
     /// `m_Canvas`, by node. A Cell: the `canvas` getter fills it.
     pub(crate) canvas: Cell<Option<NodeId>>,
+    pub masking: Masking,
     pub rendered: Rendered,
 }
 
@@ -91,6 +98,7 @@ impl Default for Graphic {
             skip_layout_update: false,
             skip_material_update: false,
             canvas: Cell::new(None),
+            masking: Masking::default(),
             rendered: Rendered::default(),
         }
     }

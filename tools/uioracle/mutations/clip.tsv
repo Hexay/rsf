@@ -22,7 +22,7 @@ rsf-ugui	crates/rsf-ugui/src/clipping.rs	if mask == clippable || !self.mask_acti
 rsf-ugui	crates/rsf-ugui/src/clipping.rs	if mask == clippable || !self.mask_active(mask) {	if mask == clippable {
 rsf-ugui	crates/rsf-ugui/src/clipping.rs	above.into_iter().rev().filter	above.into_iter().filter
 rsf-ugui	crates/rsf-ugui/src/clipping.rs	.filter(|&mask| self.mask_active(mask) && 	.filter(|&mask|
-rsf-ugui	crates/rsf-ugui/src/clipping.rs	.filter(|&g| g != mask && is_descendant_or_self(ui, mask, g))	.filter(|&g| is_descendant_or_self(ui, mask, g))
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	.filter(|&g| g != mask && ui.active_in_hierarchy(g) && is_descendant_or_self(ui, mask, g))	.filter(|&g| ui.active_in_hierarchy(g) && is_descendant_or_self(ui, mask, g))
 rsf-ugui	crates/rsf-ugui/src/clipping.rs	            m.should_recalculate_clip_rects = true;\n            m.was_visible_last_frame = true;	            m.was_visible_last_frame = true;
 rsf-ugui	crates/rsf-ugui/src/clipping.rs	            m.should_recalculate_clip_rects = true;\n            m.was_visible_last_frame = true;	            m.should_recalculate_clip_rects = true;
 rsf-ugui	crates/rsf-ugui/src/clipping.rs	            m.clippers.clear();
@@ -47,8 +47,8 @@ rsf-ugui	crates/rsf-ugui/src/clip_perform.rs	if self.inherited_alpha(ui, mask) <
 rsf-ugui	crates/rsf-ugui/src/clip_perform.rs	            self.masks.get_mut(&mask).unwrap().was_visible_last_frame = false;
 rsf-ugui	crates/rsf-ugui/src/clip_perform.rs	        self.masks.get_mut(&mask).unwrap().was_visible_last_frame = true;
 rsf-ugui	crates/rsf-ugui/src/clip_perform.rs	            m.should_recalculate_clip_rects = false;
-rsf-ugui	crates/rsf-ugui/src/clip_perform.rs	self.canvases[&canvas].screen_space && !overlaps(	!overlaps(
-rsf-ugui	crates/rsf-ugui/src/clip_perform.rs	mask_root_canvas_rect(ui, mask, Some(canvas)), true)	mask_root_canvas_rect(ui, mask, Some(canvas)), false)
+rsf-ugui	crates/rsf-ugui/src/clip_perform.rs	self.canvases[&root_canvas].screen_space && !overlaps(	!overlaps(
+rsf-ugui	crates/rsf-ugui/src/clip_perform.rs	mask_root_canvas_rect(ui, mask, Some(root_canvas)), true)	mask_root_canvas_rect(ui, mask, Some(root_canvas)), false)
 rsf-ugui	crates/rsf-ugui/src/clip_perform.rs	            rect = Rect::default();\n            valid_rect = false;	            valid_rect = false;
 rsf-ugui	crates/rsf-ugui/src/clip_perform.rs	if num || !(rect == m.last_clip_rect_canvas_space) {	if !(rect == m.last_clip_rect_canvas_space) {
 rsf-ugui	crates/rsf-ugui/src/clip_perform.rs	if num || !(rect == m.last_clip_rect_canvas_space) {	if num {

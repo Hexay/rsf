@@ -1,7 +1,8 @@
 //! Graphic's dirty flags and its side of the canvas update: who marks what, the graphic rebuild queue of
 //! CanvasUpdateRegistry and the PreRender rebuild that hands the renderer a mesh and a texture.
 //! The queue is a set here: its order decides nothing a graphic can see of another.
-//! TODO: GraphicRegistry (raycast lists), OnCanvasHierarchyChanged (nothing native sends it), the stencil material.
+//! The material a rebuild hands over: stencil.rs.
+//! TODO: GraphicRegistry (raycast lists), OnCanvasHierarchyChanged (nothing native sends it).
 
 use crate::effects::{MeshEffect, MeshSource, do_mesh_generation};
 use crate::graphic::GraphicSource;
@@ -109,21 +110,31 @@ impl Ui {
     /// port: Graphic.OnEnable
     /// port: MaskableGraphic.OnEnable
     pub(crate) fn graphic_on_enable(&mut self, c: CompId) {
+        self.graphic_mut(c).masking.should_recalculate_stencil = true;
         self.graphic_cache_canvas(c);
         self.graphic_set_all_dirty(c);
         self.graphic_update_clip_parent(c);
         self.graphic_set_material_dirty(c);
+        self.graphic_notify_if_masking(c);
     }
 
     /// port: Graphic.OnDisable
     /// port: MaskableGraphic.OnDisable
     pub(crate) fn graphic_on_disable(&mut self, c: CompId) {
+        self.graphic_mut(c).masking.should_recalculate_stencil = true;
         self.disable_canvas_element_for_rebuild(c);
         let rendered = &mut self.graphic_mut(c).rendered;
         rendered.clears += 1;
         rendered.mesh = None;
         self.mark_layout_for_rebuild(c.node);
         self.graphic_update_clip_parent(c);
+        self.graphic_notify_if_masking(c);
+    }
+
+    fn graphic_notify_if_masking(&mut self, c: CompId) {
+        if self.graphic(c).masking.is_masking_graphic {
+            self.notify_stencil_state_changed(c.node);
+        }
     }
 
     /// port: Graphic.OnRectTransformDimensionsChange
@@ -143,6 +154,7 @@ impl Ui {
     pub(crate) fn graphic_on_transform_parent_changed(&mut self, c: CompId) {
         self.graphic(c).canvas.set(None);
         if self.is_active_and_enabled(c) {
+            self.graphic_mut(c).masking.should_recalculate_stencil = true;
             self.graphic_cache_canvas(c);
             self.graphic_set_all_dirty(c);
             self.graphic_update_clip_parent(c);
@@ -229,9 +241,11 @@ impl Ui {
     /// port: Image.UpdateMaterial — a sprite has no alpha-split and no secondary texture in the native model.
     fn graphic_update_material(&mut self, c: CompId) {
         if self.is_active_and_enabled(c) {
+            let material = self.graphic_material_for_rendering(c);
             let texture = self.graphic_main_texture(c);
             let rendered = &mut self.graphic_mut(c).rendered;
             rendered.materials += 1;
+            rendered.material = Some(material);
             rendered.texture = texture;
         }
     }

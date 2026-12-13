@@ -4,6 +4,7 @@ pub mod calls;
 pub mod clip;
 pub mod controls;
 pub mod graphic;
+pub mod mask;
 pub mod mesh;
 pub mod scaler;
 pub mod scroll;

@@ -54,7 +54,7 @@ rsf-ugui	crates/rsf-ugui/src/image_fill.rs	xy[num3][0] = xy[num2][0];
 rsf-ugui	crates/rsf-ugui/src/image_fill.rs	num *= std::f32::consts::FRAC_PI_2;	num *= std::f32::consts::FRAC_PI_4;
 rsf-ugui	crates/rsf-ugui/src/image_fill.rs	if !(amount < 1.0) || matches!	if matches!
 rsf-ugui	crates/rsf-ugui/src/effects.rs	if *v > 600.0 {	if *v > 6000.0 {
-rsf-ugui	crates/rsf-ugui/src/effects.rs	if !(num * num + num2 * num2 < 9.999_999_4e-11) {	if true {
+rsf-ugui	crates/rsf-ugui/src/effects.rs	let stored = !(num * num + num2 * num2 < 9.999_999_4e-11);	let stored = true;
 rsf-ugui	crates/rsf-ugui/src/effects.rs	if self.use_graphic_alpha {	if true {
 rsf-ugui	crates/rsf-ugui/src/effects.rs	/ 255) as u8	/ 256) as u8
 rsf-ugui	crates/rsf-ugui/src/effects.rs	            verts[i] = vertex;	            verts[i].position = vertex.position;
@@ -62,7 +62,7 @@ rsf-ugui	crates/rsf-ugui/src/effects.rs	[(x, y), (x, -y), (-x, y), (-x, -y)]	[(x
 rsf-ugui	crates/rsf-ugui/src/effects.rs	            start = count;
 rsf-ugui	crates/rsf-ugui/src/effects.rs	MeshEffect::PositionAsUv1 => {	MeshEffect::PositionAsUv1 if is_active => {
 rsf-ugui	crates/rsf-ugui/src/effects.rs	MeshEffect::Shadow(shadow) if is_active =>	MeshEffect::Shadow(shadow) =>
-rsf-ugui	crates/rsf-ugui/src/effects.rs	if !(self.uv_rect == value) {	if true {
+rsf-ugui	crates/rsf-ugui/src/effects.rs	let stored = !(self.uv_rect == value);	let stored = true;
 rsf-ugui	crates/rsf-ugui/src/effects.rs	texture.width as f32 * texture.texel_size[0]	1.0
 rsf-ugui	crates/rsf-ugui/src/effects.rs	(uv.width + uv.x, uv.height + uv.y)	(uv.width, uv.height)
 rsf-ugui	crates/rsf-ugui/src/effects.rs	if g.rect.width >= 0.0 && g.rect.height >= 0.0 {	if g.rect.width > 0.0 && g.rect.height > 0.0 {

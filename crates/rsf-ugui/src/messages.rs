@@ -46,6 +46,7 @@ impl Ui {
             Kind::Graphic(_) => self.graphic_on_enable(c),
             Kind::MeshEffect(_) => self.mesh_effect_set_graphic_dirty(c),
             Kind::RectMask2D(_) => self.rect_mask_set_active(c, true),
+            Kind::Mask(_) => self.mask_on_enable(c),
             Kind::Canvas(_) | Kind::CanvasGroup(_) | Kind::Text(_) | Kind::UiGradient(_) | Kind::RustStyler(_) => {}
         }
     }
@@ -64,6 +65,7 @@ impl Ui {
             Kind::Graphic(_) => self.graphic_on_disable(c),
             Kind::MeshEffect(_) => self.mesh_effect_set_graphic_dirty(c),
             Kind::RectMask2D(_) => self.rect_mask_set_active(c, false),
+            Kind::Mask(_) => self.mask_on_disable(c),
             _ => {}
         }
     }

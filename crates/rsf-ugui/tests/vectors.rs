@@ -152,11 +152,21 @@ fn clip_vectors() {
 
 #[test]
 fn graphic_vectors() {
-    let all = scenarios("RSF_UI_GRAPHIC_VECTORS", "ugui/Graphic.Rebuild.jsonl");
+    check_streams("ugui graphic", "RSF_UI_GRAPHIC_VECTORS", "ugui/Graphic.Rebuild.jsonl", common::graphic::replay);
+}
+
+#[test]
+fn mask_vectors() {
+    check_streams("ugui mask", "RSF_UI_MASK_VECTORS", "ugui/Mask.GetModifiedMaterial.jsonl", common::mask::replay);
+}
+
+/// `check` for kinds whose records are `;`-separated streams.
+fn check_streams(what: &str, var: &str, name: &str, replay: fn(&Value) -> (Vec<Vec<String>>, rsf_ugui::Ui)) {
+    let all = scenarios(var, name);
     let (mut records, mut fails) = (0, Vec::new());
     for scenario in &all {
         let src = scenario["src"].as_str().unwrap();
-        let (got, ui) = common::graphic::replay(scenario);
+        let (got, ui) = replay(scenario);
         records += got.iter().map(Vec::len).sum::<usize>();
         if ui.logged_exceptions != 0 {
             fails.push(format!("{src}: logged where the DLL did not"));
@@ -164,7 +174,7 @@ fn graphic_vectors() {
             fails.push(format!("{src}: {difference}"));
         }
     }
-    report("ugui graphic", all.len(), records, &fails);
+    report(what, all.len(), records, &fails);
 }
 
 fn layout(what: &str, var: &str, name: &str) {
