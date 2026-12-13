@@ -6,8 +6,8 @@ use std::path::Path;
 use crate::check::{Outcome, Port, check_paired};
 use crate::format::{Vector, load};
 
-/// Skip reasons meaning the port has no body for the fn (check.rs, rsf-server's ServerPort::run).
-pub const UNPORTED: &[&str] = &["not ported", "no invoker"];
+/// Skip reasons meaning the port has no body for the fn (check.rs, rsf-server's ServerPort::run; reason.rs).
+pub const UNPORTED: &[&str] = &["not ported", "no invoker", "no-invoker: "];
 
 #[derive(Debug, Default)]
 pub struct Counts {

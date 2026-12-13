@@ -64,6 +64,8 @@ def row(fn, side, van, res, calls):
             "pass": 0, "fail": 0, "fail_unmodelled": 0, "skip": 0, "paired": 0}
     if van.get("crashed"):
         return dict(base, status="SKIP", reason="vanilla crashed the oracle")
+    if van.get("hung"):
+        return dict(base, status="SKIP", reason=f"vanilla hung the oracle: {van['hung']}")
     if not van.get("inputs"):
         why = top(van.get("reasons", {})) or ("every input a no-op" if van.get("noop") else "no seed")
         return dict(base, status="SKIP", reason=f"vanilla: {why}")

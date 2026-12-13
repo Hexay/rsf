@@ -4,14 +4,17 @@ Mission: emitted code reaches every object and field vanilla touches (out/coord/
 Slot `rf-slot-binds` (+ `rf-slot-binds2` for work while a ship runs); branches `binds-<topic>-<n>`.
 Run dirs: `out/binds/`.
 
-## Paused 2026-12-13 (workflow redesign): nothing below is pushed or queued
+## binds-canaccept-3
 
-- `binds-canaccept-2` (slot binds2; master 9e56f0d21 merged): an ours-only param decodes as null when
-  every vanilla arg is recorded (`Names::ours_only`), so CanAcceptItem's `callback: Option<bool>` runs;
-  `player_flags::get`/`put` read `playerFlags` from an NPC's `Restored` record too, so every flag check
-  sees NPC flags (replays must judge it). Never compiled or tested. Next: `out/binds/items.sh`,
-  `out/binds/emitv.sh out/binds/oracle-in <log> <slot>`, clippy, vector-check, ship.
-- `binds-itemtruth-1` (slot binds, a8abd023c, on 6077a8334): items.json `itemModLinks` and
+- A param of ours with no vanilla arg decodes as null when every vanilla arg is recorded
+  (`Names::ours_only`), so CanAcceptItem's `callback: Option<bool>` runs. An enum return needs a
+  `ProbeArg` impl (`CanAccept`, `InjureState`), else the vector reads `ours none` and fails.
+- `player_flags::get`/`put` read `playerFlags` from an NPC's `Restored` record too, so every flag check
+  sees NPC flags (replays judge it).
+
+## Parked
+
+- `binds-itemtruth-1` (local branch, a8abd023c, on 6077a8334): items.json `itemModLinks` and
   `wornOccupation` (ItemDump.cs), loaded by truth/item_mods.rs and mapped in vector/item_mods.rs;
   ItemModConditionContainerFlag.Passes. The C# compiles; the Rust was never compiled, no dump taken.
   Needs an items-only truth run (`RSF_TRUTH_ONLY=items`, clone rust-builds/26139947-binds: remove it
@@ -21,6 +24,16 @@ Run dirs: `out/binds/`.
   CCTV_RC.get_skipMoveUpdate ×2 (`rcControls` mutated, though nothing writes it).
 - Why hand ports skip the autoprobe vectors: `python3 -I out/binds/skipstatic.py <checkout> [-v]`, then
   `skipshape.py <checkout>` (static, from after7-emitv.log + ledger.json).
+
+## Bench setup (out/coord/porting-workflow-v3.md part 2)
+
+- binds-invokers-2: generated invokers for the engine-free crates (docs/net/PROBES.md § Vectors, last item).
+  Resolver and reasons: tools/invokers; decode/encode: crates/rsf-invoke/src/{run,dec}.rs. The arg-name table
+  is rsf-vectors/src/arg_names.rs.
+- Measure: `out/binds/invoke.sh <slot> <log>` (autoprobe vectors, causes ranked), `evidence.py` (board states),
+  `corrupt.py` (negative control: every bent vector must fail).
+- Next, ranked over all tagged fns: private fns, env traits (record their calls, so callees compare), then
+  private-field types and enums. `rsf_io::vector::run_with` takes plain fn pointers: the `Io` adapter.
 
 ## Shipped: binds-argnames-1 (landed, 7d3490f90)
 
@@ -46,7 +59,7 @@ Run dirs: `out/binds/`.
 - Regen: `DOTNET_ROLL_FORWARD=Major dotnet tools/rsre/bin/Release/net9.0/rsre.dll xref 26139947
   param-names > out/binds/xref/param-names.tsv`; `… ledger 26139947 --report out/binds/ledger.json`;
   `python3 -I tools/port-params.py --ledger out/binds/ledger.json --names out/binds/xref/param-names.tsv
-  --out crates/rsf-server/src/vector/generated/port_params.rs` (after new port tags).
+  --out crates/rsf-vectors/src/generated/port_params.rs` (after new port tags).
 
 ## Shipped: binds-itemdef-1 (landed)
 

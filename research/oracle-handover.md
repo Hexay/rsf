@@ -21,6 +21,10 @@ reruns just those (doesn't advance state.json). `--install` before a ship copies
 Gotcha: batch.py's mono-oracle build passes its own `--message-format`: through locked.sh's remote route,
 remote-build.sh builds the main workspace and fetches no mono-oracle binary (2026-12-12).
 
+Memory: ordinary fns peak at 1.84 GB, 1.5 GB of it loading the seeds (50 fns, 2026-12-13). widen.rs once cloned the
+whole vector per possible edit before its cap: BasePlayer.EnsureDismounted grew 1.3-1.9 GB/s. Now lazy, and limits.py
+kills and records a fn over 300 s or 4 GB.
+
 ## Known SKIP classes (fails.md § Skip reasons has counts)
 - vanilla every input a no-op even after widening: state one field can't reach (a mounted entity, a parent).
 - ours not ported / no invoker: no hand port (emit side: no emitted body).
