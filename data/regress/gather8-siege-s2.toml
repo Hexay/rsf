@@ -31,6 +31,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1244
 max_state_diffs = 51
+max_payload_diffs = 34
 absent = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",

@@ -3,6 +3,25 @@
 Mission: emitted code reaches every object and field vanilla touches (out/coord/v2-line-brief.md).
 Slot `rf-slot-binds`; branches `binds-<topic>-<n>`. Run dirs: `out/binds/`.
 
+## Shipped: binds-handles-4 (on binds-handles-3 c5d10597a)
+
+- GroundVehicle `<Velocity>k__BackingField` settable (vehicle/velocity_vector.rs, shares rigidBody's setter).
+- NPCVendingMachine `IsInDeepSeaCached` readable (emit/fields/other_misc.rs: `in_deep_sea(position)`);
+  set only accepts the value ours computes (else unmodelled).
+- tools/emit-fields.py `truth_constants`: every serialized entity field no chain type writes past a ctor
+  becomes a constant row (field_paths.rs, ~20.7K rows).
+- watch/player.rs: `<LastNoisePosition>`, `lastNoiseTime`, `lastWoundedStartTime`.
+- known.txt (passive-gather): 3 Bike BaseVehicle.Save vectors, cause baseEntity.time (exactness line);
+  remove when that lands.
+- Oracle input rows (out/binds/oracle-in.log, 11 oracle vector files, not in the bench): emitted 28/7/135.
+  Fails: BasePlayer.IsWounded 2, CCTV_RC.get_skipMoveUpdate 2, GroundVehicle.GetSpeed 3. Top skips:
+  emit-unbound SetFlagLocal (43, StopBeingDemolishable), GetWorldVelocity (36), `<IsDestroyed>` path (21,
+  AutoTurret.ServerThink); pre `hasUprightCollider` not settable (9).
+- Numbers (merged origin/master f01784d7a): vector-check 3066 pass / 84 skip / 87 fail-unmodelled on the
+  581 baseline fns, 0 below baseline. Left: TimeCachedValue, engineController (no row needs them);
+  ReactiveTarget.EaselId (27), LivestockCorpse.Genes (9).
+- Next: Item handles (H for Item + ItemDefinition; hand arg decoder; emitted Ref args → Items).
+
 ## Shipped: binds-handles-3 (on binds-handles-2 862da4dcd)
 
 - Oracle fail-unmodelled rows (out/oracle/fails.md), by calls:

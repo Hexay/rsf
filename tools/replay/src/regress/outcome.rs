@@ -147,10 +147,9 @@ fn optional(k: &str, max: Option<u64>, now: Option<u64>, worse: &mut Vec<String>
     }
 }
 
-/// payload≠ is report-only until its stability run: an entry without a ceiling gets none unless `RSF_PAYLOAD_SEED=1`
-/// (WIRE-JUDGE.md § payload≠); one already pinned is judged and ratcheted as usual.
+/// `RSF_PAYLOAD_SEED=0`: an entry without a payload≠ ceiling stays report-only (WIRE-JUDGE.md § payload≠).
 fn seeded(max: Option<u64>, now: Option<u64>) -> Option<u64> {
-    now.filter(|_| max.is_some() || std::env::var_os("RSF_PAYLOAD_SEED").is_some_and(|v| v == "1"))
+    now.filter(|_| max.is_some() || std::env::var_os("RSF_PAYLOAD_SEED").is_none_or(|v| v != "0"))
 }
 
 fn lower(max: Option<u64>, now: Option<u64>) -> Option<u64> {
