@@ -1,0 +1,68 @@
+rsf-ugui	crates/rsf-ugui/src/vertex_helper.rs	        self.indices.extend(0..verts.len() as i32);
+rsf-ugui	crates/rsf-ugui/src/vertex_helper.rs	a + (b - a) * mathf::clamp01(t)	a * (1.0 - mathf::clamp01(t)) + b * mathf::clamp01(t)
+rsf-ugui	crates/rsf-ugui/src/vertex_helper.rs	* 255.0	* 256.0
+rsf-ugui	crates/rsf-ugui/src/vertex_helper.rs	normal: DEFAULT_NORMAL,
+rsf-ugui	crates/rsf-ugui/src/image.rs	self.override_sprite.as_ref().or(self.sprite.as_ref())	self.sprite.as_ref().or(self.override_sprite.as_ref())
+rsf-ugui	crates/rsf-ugui/src/image.rs	            self.cached_reference_pixels_per_unit = reference;
+rsf-ugui	crates/rsf-ugui/src/image.rs	if 0.01 > value { 0.01 } else { value }	value
+rsf-ugui	crates/rsf-ugui/src/image.rs	            self.fill_origin = 0;
+rsf-ugui	crates/rsf-ugui/src/image.rs	self.fill_amount = mathf::clamp01(value);	self.fill_amount = value;
+rsf-ugui	crates/rsf-ugui/src/image.rs	rect.y += (height - rect.height) * pivot[1];	rect.y += (height - rect.height) * pivot[0];
+rsf-ugui	crates/rsf-ugui/src/image.rs	rect.width * (1.0 / num)	rect.width / num
+rsf-ugui	crates/rsf-ugui/src/image.rs	(num - vector[2]) / num	1.0 - vector[2] / num
+rsf-ugui	crates/rsf-ugui/src/image.rs	if should_preserve_aspect && sprite_size	if sprite_size
+rsf-ugui	crates/rsf-ugui/src/image.rs	mathf::round_to_int(sprite_size[0]) as f32	sprite_size[0]
+rsf-ugui	crates/rsf-ugui/src/image.rs	if rect[i] != 0.0 {	if true {
+rsf-ugui	crates/rsf-ugui/src/image.rs	let num = adjusted_rect[i] / num2;	let num = num2 / adjusted_rect[i];
+rsf-ugui	crates/rsf-ugui/src/image.rs	ImageType::Simple => self.generate_simple_sprite(g, to_fill, self.preserve_aspect),	ImageType::Simple => self.generate_simple_sprite(g, to_fill, false),
+rsf-ugui	crates/rsf-ugui/src/image.rs	return self.generate_simple_sprite(g, to_fill, false);	return self.generate_simple_sprite(g, to_fill, true);
+rsf-ugui	crates/rsf-ugui/src/image.rs	if self.fill_center || j != 1 || k != 1 {	if self.fill_center || j != 1 {
+rsf-ugui	crates/rsf-ugui/src/image.rs	!(vert[num][0] - vert[j][0] <= 0.0)	!(vert[num][0] - vert[j][0] < 0.0)
+rsf-ugui	crates/rsf-ugui/src/image.rs	        padding = padding.map(|v| v / per_unit);
+rsf-ugui	crates/rsf-ugui/src/image.rs	Self::adjusted_borders(border.map(|v| v / per_unit), g)	Self::adjusted_borders(border, g)
+rsf-ugui	crates/rsf-ugui/src/image.rs	sprite.min_size()[axis]	sprite.rect.size()[axis]
+rsf-ugui	crates/rsf-ugui/src/image.rs	    vh.add_vert([vector[0], vector[3], 0.0], color, [0.0, 1.0, 0.0, 0.0]);	    vh.add_vert([vector[0], vector[3], 0.0], color, [0.0, 0.0, 0.0, 0.0]);
+rsf-ugui	crates/rsf-ugui/src/image.rs	* self.pixels_per_unit_multiplier
+rsf-ugui	crates/rsf-ugui/src/image_tiled.rs	let clamps = sprite.packed || 	let clamps =
+rsf-ugui	crates/rsf-ugui/src/image_tiled.rs	sprite.texture.is_some_and(|t| !t.wrap_repeat)	sprite.texture.is_some_and(|t| t.wrap_repeat)
+rsf-ugui	crates/rsf-ugui/src/image_tiled.rs	if num <= 0.0 {	if num < 0.0 {
+rsf-ugui	crates/rsf-ugui/src/image_tiled.rs	                uv_max[0] = uv_far[0];
+rsf-ugui	crates/rsf-ugui/src/image_tiled.rs	                    num15 = num4;
+rsf-ugui	crates/rsf-ugui/src/image_tiled.rs	                        num18 = num3;
+rsf-ugui	crates/rsf-ugui/src/image_tiled.rs	                num21 = num4;
+rsf-ugui	crates/rsf-ugui/src/image_tiled.rs	                num24 = num3;
+rsf-ugui	crates/rsf-ugui/src/image_tiled.rs	        add_quad(to_fill, at(position, 0.0, 0.0), at(position, x, y), color, [outer[0], outer[1]], uv_min);
+rsf-ugui	crates/rsf-ugui/src/image_tiled.rs	[uv_min[0] * b[0], uv_min[1] * b[1]]	uv_min
+rsf-ugui	crates/rsf-ugui/src/image_tiled.rs	let num3 = r.width - border[2];	let num3 = r.width - border[0];
+rsf-ugui	crates/rsf-ugui/src/image_tiled.rs	let mut num2 = (size[1] - border[1] - border[3]) / per_unit;	let mut num2 = (size[1] - border[1]) / per_unit;
+rsf-ugui	crates/rsf-ugui/src/image_fill.rs	if amount < 0.001 {	if amount <= 0.0 {
+rsf-ugui	crates/rsf-ugui/src/image_fill.rs	if fill < 0.001 {	if fill <= 0.0 {
+rsf-ugui	crates/rsf-ugui/src/image_fill.rs	if !invert && fill > 0.999 {	if fill > 0.999 {
+rsf-ugui	crates/rsf-ugui/src/image_fill.rs	        num = 1.0 - num;
+rsf-ugui	crates/rsf-ugui/src/image_fill.rs	d[0] = d[2] - (d[2] - d[0]) * amount;	d[0] = d[0] + (d[2] - d[0]) * (1.0 - amount);
+rsf-ugui	crates/rsf-ugui/src/image_fill.rs	                    uv[0] = uv[2] - num5;
+rsf-ugui	crates/rsf-ugui/src/image_fill.rs	let num7 = i32::from(origin > 1);	let num7 = i32::from(origin > 2);
+rsf-ugui	crates/rsf-ugui/src/image_fill.rs	amount * 2.0 - (1 - i) as f32	amount * 2.0 - i as f32
+rsf-ugui	crates/rsf-ugui/src/image_fill.rs	((i + origin + 3) % 4) as usize	((i + origin + 1) % 4) as usize
+rsf-ugui	crates/rsf-ugui/src/image_fill.rs	amount * 4.0 - (3 - turn) as f32	amount * 4.0 - turn as f32
+rsf-ugui	crates/rsf-ugui/src/image_fill.rs	((j + 2) % 4) as usize	(j % 4) as usize
+rsf-ugui	crates/rsf-ugui/src/image_fill.rs	let ty = if j == 0 || j == 3 {	let ty = if j == 0 || j == 2 {
+rsf-ugui	crates/rsf-ugui/src/image_fill.rs	                xy[num2][0] = xy[num][0];
+rsf-ugui	crates/rsf-ugui/src/image_fill.rs	                xy[num3][1] = xy[num2][1];
+rsf-ugui	crates/rsf-ugui/src/image_fill.rs	xy[num2][1] = xy[num][1];
+rsf-ugui	crates/rsf-ugui/src/image_fill.rs	xy[num3][0] = xy[num2][0];
+rsf-ugui	crates/rsf-ugui/src/image_fill.rs	num *= std::f32::consts::FRAC_PI_2;	num *= std::f32::consts::FRAC_PI_4;
+rsf-ugui	crates/rsf-ugui/src/image_fill.rs	if !(amount < 1.0) || matches!	if matches!
+rsf-ugui	crates/rsf-ugui/src/effects.rs	if *v > 600.0 {	if *v > 6000.0 {
+rsf-ugui	crates/rsf-ugui/src/effects.rs	if !(num * num + num2 * num2 < 9.999_999_4e-11) {	if true {
+rsf-ugui	crates/rsf-ugui/src/effects.rs	if self.use_graphic_alpha {	if true {
+rsf-ugui	crates/rsf-ugui/src/effects.rs	/ 255) as u8	/ 256) as u8
+rsf-ugui	crates/rsf-ugui/src/effects.rs	            verts[i] = vertex;	            verts[i].position = vertex.position;
+rsf-ugui	crates/rsf-ugui/src/effects.rs	[(x, y), (x, -y), (-x, y), (-x, -y)]	[(x, y), (-x, y), (x, -y), (-x, -y)]
+rsf-ugui	crates/rsf-ugui/src/effects.rs	            start = count;
+rsf-ugui	crates/rsf-ugui/src/effects.rs	MeshEffect::PositionAsUv1 => {	MeshEffect::PositionAsUv1 if is_active => {
+rsf-ugui	crates/rsf-ugui/src/effects.rs	MeshEffect::Shadow(shadow) if is_active =>	MeshEffect::Shadow(shadow) =>
+rsf-ugui	crates/rsf-ugui/src/effects.rs	if !(self.uv_rect == value) {	if true {
+rsf-ugui	crates/rsf-ugui/src/effects.rs	texture.width as f32 * texture.texel_size[0]	1.0
+rsf-ugui	crates/rsf-ugui/src/effects.rs	(uv.width + uv.x, uv.height + uv.y)	(uv.width, uv.height)
+rsf-ugui	crates/rsf-ugui/src/effects.rs	if g.rect.width >= 0.0 && g.rect.height >= 0.0 {	if g.rect.width > 0.0 && g.rect.height > 0.0 {

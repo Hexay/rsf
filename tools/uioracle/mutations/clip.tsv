@@ -1,0 +1,59 @@
+rsf-ugui	crates/rsf-ugui/src/clip_rects.rs	mathf::max(rect.x, x_max) - x_min	mathf::max(rect.x, x_max)
+rsf-ugui	crates/rsf-ugui/src/clip_rects.rs	        other = order_min_max(other);
+# Equivalent up to a rounding of (w + x) - x, not listed: Overlaps without its own rect ordered, and the cull's Overlaps with allowInverse false (a clip rect is valid or zero, a graphic's rect is a min / max: neither is ever inverted).
+# Equivalent, not listed: corner_rect's width from corner 3 (no rotation: corners 2 and 3 share x); OnDisable without the targets cleared (every target is a graphic below, which the notify that follows removes; no inactive objects here); UpdateClipParent without `|| !mask_active(parent_mask)` (the lookup returns active masks only).
+rsf-ugui	crates/rsf-ugui/src/clip_rects.rs	other.width + other.x > rect.x && other.x < rect.width + rect.x	other.width + other.x >= rect.x && other.x <= rect.width + rect.x
+rsf-ugui	crates/rsf-ugui/src/clip_rects.rs	other.height + other.y > rect.y && other.y < rect.height + rect.y	other.height + other.y >= rect.y && other.y <= rect.height + rect.y
+rsf-ugui	crates/rsf-ugui/src/clip_rects.rs	let mut num2 = canvas_rect.width + canvas_rect.x - padding[2];	let mut num2 = canvas_rect.width + canvas_rect.x - padding[0];
+rsf-ugui	crates/rsf-ugui/src/clip_rects.rs	let mut num3 = canvas_rect.y + padding[1];	let mut num3 = canvas_rect.y - padding[1];
+rsf-ugui	crates/rsf-ugui/src/clip_rects.rs	            num = canvas_rect.x + padding[0];
+rsf-ugui	crates/rsf-ugui/src/clip_rects.rs	            num3 = canvas_rect.y + padding[1];
+rsf-ugui	crates/rsf-ugui/src/clip_rects.rs	            num2 = canvas_rect.width + canvas_rect.x - padding[2];
+rsf-ugui	crates/rsf-ugui/src/clip_rects.rs	            num4 = canvas_rect.height + canvas_rect.y - padding[3];
+rsf-ugui	crates/rsf-ugui/src/clip_rects.rs	let valid_rect = num2 > num && num4 > num3;	let valid_rect = num2 >= num && num4 >= num3;
+rsf-ugui	crates/rsf-ugui/src/clip_rects.rs	    if !valid_rect {	    if false {
+rsf-ugui	crates/rsf-ugui/src/clip_rects.rs	    let Some(c) = c else { return Rect::default() };	    let Some(c) = c else { return corner_rect(ui.world_corners(mask)) };
+rsf-ugui	crates/rsf-ugui/src/clip_rects.rs	        corners = corners.map(|corner| inverse_transform_point(ui, root_canvas, corner));
+rsf-ugui	crates/rsf-ugui/src/clip_rects.rs	        corners = corners.map(|corner| multiply_point(&world_to_local_matrix, corner));
+rsf-ugui	crates/rsf-ugui/src/clip_rects.rs	        vector[0] = mathf::min(corner[0], vector[0]);
+rsf-ugui	crates/rsf-ugui/src/clip_rects.rs	        vector2[1] = mathf::max(corner[1], vector2[1]);
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	.filter(|n| self.canvases.contains_key(n)).last()	.find(|n| self.canvases.contains_key(n))
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	if mask == clippable || !self.mask_active(mask) {	if !self.mask_active(mask) {
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	if mask == clippable || !self.mask_active(mask) {	if mask == clippable {
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	above.into_iter().rev().filter	above.into_iter().filter
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	.filter(|&mask| self.mask_active(mask) && 	.filter(|&mask|
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	.filter(|&g| g != mask && is_descendant_or_self(ui, mask, g))	.filter(|&g| is_descendant_or_self(ui, mask, g))
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	            m.should_recalculate_clip_rects = true;\n            m.was_visible_last_frame = true;	            m.was_visible_last_frame = true;
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	            m.should_recalculate_clip_rects = true;\n            m.was_visible_last_frame = true;	            m.should_recalculate_clip_rects = true;
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	            m.clippers.clear();
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	        self.masks.get_mut(&mask).unwrap().padding = value;\n        self.notify_2d_mask_state_changed(ui, mask);	        self.masks.get_mut(&mask).unwrap().padding = value;
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	value.map(|v| mathf::max_int(0, v))	value
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	value.map(|v| mathf::max_int(0, v));\n        self.notify_2d_mask_state_changed(ui, mask);	value.map(|v| mathf::max_int(0, v));
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	if g.maskable && g.enabled {	if g.enabled {
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	if g.maskable && g.enabled {	if g.maskable {
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	            self.remove_clippable(parent_mask, graphic);
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	        m.should_recalculate_clip_rects = true;\n        m.maskable_targets.insert(clippable);	        m.maskable_targets.insert(clippable);
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	        m.maskable_targets.insert(clippable);\n        m.force_clip = true;	        m.maskable_targets.insert(clippable);
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	        self.masks.get_mut(&mask).unwrap().should_recalculate_clip_rects = true;\n        self.set_clip_rect(clippable, Rect::default(), false);	        self.set_clip_rect(clippable, Rect::default(), false);
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	        self.set_clip_rect(clippable, Rect::default(), false);
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	        m.maskable_targets.remove(&clippable);\n        m.force_clip = true;	        m.maskable_targets.remove(&clippable);
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	        m.maskable_targets.remove(&clippable);\n
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	g.clip_rect = valid_rect.then_some(clip_rect);	g.clip_rect = Some(clip_rect);
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	let cull = !valid_rect || !overlaps(	let cull = !overlaps(
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	        if self.mask_canvas(ui, mask).is_none() {\n            return;\n        }\n        let m = &self.masks[&mask];	        let m = &self.masks[&mask];
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	            if group.enabled {	            if true {
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	                if group.ignore_parent_groups {	                if false {
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	if self.inherited_alpha(ui, mask) <= 0.0 {	if self.inherited_alpha(ui, mask) < 0.0 {
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	            self.masks.get_mut(&mask).unwrap().was_visible_last_frame = false;
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	        self.masks.get_mut(&mask).unwrap().was_visible_last_frame = true;
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	            m.should_recalculate_clip_rects = false;
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	self.canvases[&canvas].screen_space && !overlaps(	!overlaps(
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	mask_root_canvas_rect(ui, mask, Some(canvas)), true)	mask_root_canvas_rect(ui, mask, Some(canvas)), false)
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	            rect = Rect::default();\n            valid_rect = false;	            valid_rect = false;
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	if num || !(rect == m.last_clip_rect_canvas_space) {	if !(rect == m.last_clip_rect_canvas_space) {
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	if num || !(rect == m.last_clip_rect_canvas_space) {	if num {
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	{ (m.force_clip, false) }	{ (false, false) }
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	if culls_all || has_moved {	if culls_all {
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	        m.last_clip_rect_canvas_space = rect;
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	        m.force_clip = false;
+rsf-ugui	crates/rsf-ugui/src/clipping.rs	.filter(|(_, m)| m.enabled).map(|(&n, _)| n).collect();\n        for mask in enabled	.map(|(&n, _)| n).collect();\n        for mask in enabled

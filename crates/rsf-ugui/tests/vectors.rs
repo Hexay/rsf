@@ -95,6 +95,37 @@ fn writes_vectors() {
     check("Rust.UI writes", "RSF_UI_WRITES_VECTORS", "rustui/RustControl.ApplyStyles.jsonl", common::writes::replay);
 }
 
+#[test]
+fn mesh_vectors() {
+    let all = scenarios("RSF_UI_MESH_VECTORS", "ugui/Graphic.DoMeshGeneration.jsonl");
+    let (mut records, mut fails) = (0, Vec::new());
+    for scenario in &all {
+        let src = scenario["src"].as_str().unwrap();
+        let (got, logged) = common::mesh::replay(scenario);
+        records += got.iter().map(Vec::len).sum::<usize>();
+        if logged {
+            fails.push(format!("{src}: logged where the DLL did not"));
+        } else if let Some(difference) = common::mesh::difference(&scenario["post"], &got) {
+            fails.push(format!("{src}: {difference}"));
+        }
+    }
+    report("ugui mesh", all.len(), records, &fails);
+}
+
+#[test]
+fn clip_vectors() {
+    let all = scenarios("RSF_UI_CLIP_VECTORS", "ugui/RectMask2D.PerformClipping.jsonl");
+    let (mut records, mut fails) = (0, Vec::new());
+    for scenario in &all {
+        let got = common::clip::replay(scenario);
+        records += got.iter().map(Vec::len).sum::<usize>();
+        if let Some(difference) = common::mesh::difference(&scenario["post"], &got) {
+            fails.push(format!("{}: {difference}", scenario["src"].as_str().unwrap()));
+        }
+    }
+    report("ugui clip", all.len(), records, &fails);
+}
+
 fn layout(what: &str, var: &str, name: &str) {
     check(what, var, name, common::replay);
 }

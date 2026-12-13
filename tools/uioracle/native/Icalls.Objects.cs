@@ -103,6 +103,7 @@ public static unsafe partial class Icalls
     public static Array UnityEngine_GameObject__GetComponentsInternal_Injected(IntPtr self, Type type, bool useSearchTypeAsArrayReturnType, bool recursive, bool includeInactive, bool reverse, object resultList)
     {
         if (recursive && reverse && resultList is not null) return TmpWorld.FillFromParents(World.Get<NGameObject>(self), type, includeInactive, resultList);
+        if (recursive && !reverse && resultList is not null) return Clips.FillFromChildren(World.Get<NGameObject>(self), type, includeInactive, resultList);
         if (recursive || resultList is null) throw Missing("GameObject.GetComponentsInternal(recursive or array form)");
         Fill(World.Get<NGameObject>(self), type, resultList);
         return null;

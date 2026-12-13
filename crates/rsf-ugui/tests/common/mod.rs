@@ -1,7 +1,9 @@
 //! uioracle's `ugui` and `scaler` scenarios built on rsf-ugui and run the way `UguiKind` / `ScalerKind` run them.
 
 pub mod calls;
+pub mod clip;
 pub mod controls;
+pub mod mesh;
 pub mod scaler;
 pub mod scroll;
 pub mod select;
@@ -228,6 +230,8 @@ pub fn apply(ui: &mut Ui, step: &Value) {
             "sizeDelta" => ui.set_size_delta(id, vec2(v)),
             "pivot" => ui.set_pivot(id, vec2(v)),
             "anchoredPosition" => ui.set_anchored_position(id, vec2(v)),
+            // A plain store in the native model: no message.
+            "localScale" => ui.nodes[id].rt.local_scale = vec2(v),
             other => panic!("step rt.{other}"),
         }
     }

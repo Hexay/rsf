@@ -11,8 +11,16 @@
 
 mod button;
 mod canvas_group;
+mod clip_rects;
+mod clipping;
 mod color_block;
+mod effects;
 mod fitters;
+mod image;
+mod image_fill;
+mod image_tiled;
+mod sprite;
+mod vertex_helper;
 mod graphic;
 mod grid;
 mod group;
@@ -46,7 +54,13 @@ mod tree;
 mod utility;
 
 pub use canvas_group::CanvasGroup;
+pub use clip_rects::{canvas_rect, graphic_root_canvas_rect, mask_root_canvas_rect};
+pub use clipping::{ClipCanvas, ClipGroup, Clippable, Clipping, RectMask2D};
 pub use color_block::ColorBlock;
+pub use effects::{MeshEffect, MeshSource, RawImage, Shadow, do_mesh_generation};
+pub use image::{FillMethod, GraphicGeometry, Image, ImageType, graphic_populate_mesh};
+pub use sprite::{Sprite, Texture};
+pub use vertex_helper::{Color32, UiVertex, Vec4, VertexHelper, color32};
 pub use graphic::{Color, Graphic};
 pub use selectable::{Selectable, SelectionState, Transition};
 pub use fitters::{AspectMode, AspectRatioFitter, ContentSizeFitter, FitMode, LayoutElement};

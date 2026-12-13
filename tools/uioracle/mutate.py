@@ -6,7 +6,7 @@ usage: mutate.py <mutations.tsv> [--test <name filter>] [--show] [NAME=value ...
   `\n` in either is a line break, a missing new text deletes.
   NAME=value pairs go to the test's environment (RSF_UI_VECTORS=<soak file> and the like).
   --show prints the scenarios each mutation fails (a soak's killers are what a ratchet should gain).
-A mutation is killed when the vector test fails. Survivors are printed; exit 1 if any.
+A mutation is killed when the vector test fails or hangs. Survivors are printed; exit 1 if any.
 """
 import os
 import subprocess
@@ -14,15 +14,26 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+HANG_SECONDS = 240
 
 
 def killed(crate: str, test: str, env: dict, show: bool) -> bool:
     cmd = ["cargo", "test", "-q", "--manifest-path", str(ROOT / "Cargo.toml"), "-p", crate, "--test", "vectors", "--", "--nocapture"]
     if test:
         cmd.append(test)
-    run = subprocess.run(cmd, env=env, capture_output=True, text=True, errors="replace")
+    run = subprocess.Popen(cmd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, errors="replace")
+    try:
+        _, stderr = run.communicate(timeout=HANG_SECONDS)
+    except subprocess.TimeoutExpired:
+        # A mutation that never terminates is killed; the test binary is cargo's child, so the whole tree goes.
+        if os.name == "nt":
+            subprocess.run(["taskkill", "/T", "/F", "/PID", str(run.pid)], capture_output=True)
+        else:
+            run.kill()
+        run.communicate()
+        return True
     if show:
-        print("\n".join(l[:120] for l in run.stderr.splitlines() if l.startswith("  gen")))
+        print("\n".join(l[:120] for l in stderr.splitlines() if l.startswith("  gen")))
     return run.returncode != 0
 
 

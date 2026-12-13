@@ -79,6 +79,8 @@ internal static class Runner
         "ScrollRect.LateUpdate" => new ScrollKind(),
         "Selectable.DoStateTransition" => new SelectKind(),
         "RustControl.ApplyStyles" => new WritesKind(),
+        "Graphic.DoMeshGeneration" => new MeshKind(),
+        "RectMask2D.PerformClipping" => new ClipKind(),
         _ => throw new ArgumentException("no scenario kind for fn " + fn),
     };
 }
