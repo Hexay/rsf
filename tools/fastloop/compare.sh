@@ -42,6 +42,7 @@ judge() {
 
 case $mode in
   after)
+    python3 -I "$here/fastloop/stats.py" >"$area/refusals.txt" 2>&1
     "$0" normal "$sha"; rc=$?
     "$0" landed "$sha" || rc=1
     mapfile -t files < <(grep '^crates/rsf-server/src/.*\.rs$' "$w/changed.txt" 2>/dev/null | sed 's,^crates/rsf-server/src/,,' | shuf -n 3)

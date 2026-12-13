@@ -149,7 +149,14 @@ impl Gen {
             match (i, k) {
                 (Item::Fn(_), _) if same && !self.all && !mentions(&toks(i), names) => {}
                 (Item::Fn(f), _) => self.free_fn(module, f, o, text),
-                (_, Some(_)) if same => {}
+                (Item::Const(c), Some(k)) if same && c.ident != "_" && !mentions(&toks(i), &without(names, &k.1)) => {}
+                (Item::Const(_), None) => {}
+                (_, Some(k)) if same && !matches!(i, Item::Const(_)) => {
+                    // its layout, value or expansion follows the changed name
+                    if mentions(&toks(i), &without(names, &k.1)) {
+                        self.refuse(format!("{} {} uses a changed const or generic fn", k.0, k.1));
+                    }
+                }
                 (Item::Const(c), Some(k)) => {
                     if o.is_some() {
                         self.forced.insert(k.1);

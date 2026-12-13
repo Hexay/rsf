@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # The prebuilt rsf-server tools/fn-check.sh links its overlays against (docs/net/FN-CHECK.md): <sha>'s source, made pub and
 # never-inlined, built in its own worktree ../rf-fnart → out/fn-check/art/<sha>/, read-only; the newest FN_ART_KEEP (6) stay.
-# usage: tools/fn-artifact.sh <sha>   (one heavy rustc, up to 6 min, idle lock class; background it)
-# exit: 0 built or already there, 1 failed (out/fn-check/art.log), 2 usage, 75 another build runs
+# usage: tools/fn-artifact.sh <sha>   (one heavy rustc, up to 6 min, a push's lock class; background it)
+# exit: 0 built, already there or nothing to build since an older one, 1 failed (out/fn-check/art.log), 2 usage, 75 another build runs
 set -uo pipefail
 [ $# = 1 ] || { sed -n '4p' "$0" >&2; exit 2; }
 here=$(cd "$(dirname "$0")" && pwd)
@@ -17,9 +17,19 @@ flock -n 9 || { echo "fn-artifact: another artifact build runs" >&2; exit 75; }
 t=$(date +%s)
 log() { echo "$(date -Is) ${sha:0:9} $* ($(($(date +%s) - t))s)" | tee -a "$area/art.log"; }
 die() { log "FAILED $*"; exit 1; }
-# a gate's priority, remote slots and LTO are its own
-unset LOCK_PRIO REMOTE_SLOTS FG_LOCKED RSF_LTO
-export LOCK_IDLE=1
+# a gate's priority, remote slots and LTO are its own; this build has a push's class (LOCKS.md § Queue order)
+unset LOCK_PRIO LOCK_IDLE REMOTE_SLOTS FG_LOCKED RSF_LTO
+
+# nothing the bench compiles or reads changed since an ancestor's artifact: fn-check.sh uses that one
+for a in "$area"/art/*/ready; do
+  p=$(basename "$(dirname "$a")")
+  [ -f "$a" ] && git -C "$base" merge-base --is-ancestor "$p" "$sha" 2>/dev/null || continue
+  git -C "$base" diff --name-only --no-renames "$p" "$sha" | sort >"$area/.changed"
+  grep -qE '^(crates/rsf-server/src/|data/)' <(grep -vE '^data/(vectors|regress|tracked|vector-probes|scenarios)/' "$area/.changed") && continue
+  [ -n "$(sort "$area/art/$p/inputs.txt" | comm -12 - "$area/.changed")" ] && continue
+  log "not built: nothing it compiles changed since ${p:0:9}"
+  exit 0
+done
 
 wt=$(dirname "$base")/rf-fnart
 [ -d "$wt" ] || "$here/worktree-add.sh" "$wt" --detach "$sha" >/dev/null || die "worktree $wt"
@@ -37,7 +47,7 @@ cp -r --reflink=auto "$src" "$tmp/src" && cp -r --reflink=auto "$wt/data" "$tmp/
 "$tmp/tool/fastloop" publicize "$src" "$src" --never-inline >/dev/null || die "publicize"
 
 # opt 1: LLVM merges no identical fns there, and a merged fn can't be redirected alone
-(cd "$wt" && tools/locked.sh build nice -n 19 cargo test --profile sim --no-default-features --features emit -p rsf-server --test vectors --no-run -j 4 \
+(cd "$wt" && LOCK_PUSH=1 tools/locked.sh build nice -n 19 cargo test --profile sim --no-default-features --features emit -p rsf-server --test vectors --no-run -j 4 \
   --message-format=json --config profile.sim.package.rsf-server.opt-level=1) >"$area/art-build.json" 2>"$area/art-build.log" ||
   die "build ($area/art-build.log)"
 (cd "$wt" && cargo metadata -q --format-version 1 --no-default-features --features rsf-server/emit) >"$area/art-meta.json" || die "metadata"

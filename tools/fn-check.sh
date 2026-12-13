@@ -42,6 +42,10 @@ if [ -z "${FN_CHECK_HELD:-}" ]; then
   [ -n "$got" ] || flock 8
 fi
 
+# one line per run; tools/fastloop/stats.py sums them by outcome and refusal reason
+why=
+trap 'rc=$?; printf "%s\t%s\t%s\t%s\t%s\t%s\t%s\n" "$(date -u -Is)" "$(basename "$root")" "${sha:0:9}" $rc "$(ms)" "$filter" "$why" >>"$area/runs.tsv"; exit $rc' EXIT
+
 # the nearest ancestor of HEAD that has an artifact
 sha= best=
 for a in "$area"/art/*/ready; do
@@ -88,11 +92,13 @@ if grep -q '^fastloop: ' "$d/overlay.log"; then
 fi
 if grep -q '^FULL ' "$d/overlay.log"; then
   echo "fn-check: REFUSED, not run. These edits need the normal build (tools/vector-check.sh):"
-  sed -n 's/^FULL //p' "$d/overlay.log" | while IFS= read -r l; do
+  while IFS= read -r l; do
     f=${l%%: *}
     [ -e "$root/$src/$f" ] && f=$src/$f
-    echo "  $l$(whose "$f")"
-  done
+    l=$l$(whose "$f")
+    echo "  $l"
+    why+=${why:+ | }${l//$'\t'/ }
+  done < <(sed -n 's/^FULL //p' "$d/overlay.log")
   exit 3
 fi
 fns=$(sed -n 's/^overlay: \([0-9]*\) .*/\1/p' "$d/overlay.log")
