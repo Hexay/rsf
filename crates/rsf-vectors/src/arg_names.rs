@@ -37,6 +37,9 @@ pub struct Names {
     left: Vec<&'static str>,
     next: Cell<usize>,
     given: RefCell<Vec<(String, &'static str)>>,
+    sig: &'static [&'static str],
+    /// Every arg of vanilla's signature is recorded.
+    complete: bool,
 }
 
 impl Names {
@@ -44,7 +47,13 @@ impl Names {
     pub fn new(tag: &str, ours: &[&str], args: &Map<String, Value>) -> Option<Self> {
         let sig = signature(tag, args)?;
         let left = sig.iter().copied().filter(|n| args.contains_key(*n) && !ours.contains(n)).collect();
-        Some(Self { left, next: Cell::new(0), given: RefCell::new(Vec::new()) })
+        let complete = sig.iter().all(|n| args.contains_key(*n));
+        Some(Self { left, next: Cell::new(0), given: RefCell::new(Vec::new()), sig, complete })
+    }
+
+    /// Ours' `name` has no vanilla arg: every one is recorded and taken by another of ours' params.
+    pub fn ours_only(&self, name: &str) -> bool {
+        self.complete && !self.sig.contains(&name) && self.alias(name).is_none()
     }
 
     /// The vanilla arg ours' `name` stands for; the same one on every ask.

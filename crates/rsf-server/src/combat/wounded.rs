@@ -22,7 +22,7 @@ pub const WOUNDED: i32 = 0x40;
 pub const INCAPACITATED: i32 = 0x80000;
 
 pub(super) fn has(world: &World, e: Entity, flag: i32) -> bool {
-    world.get::<Player>(e).is_some_and(|p| p.has(flag))
+    crate::entity::player_flags::get(world, e).is_some_and(|f| f & flag != 0)
 }
 
 pub(super) fn set_flag(world: &mut World, e: Entity, flag: i32, on: bool) {
