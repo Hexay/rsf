@@ -6,6 +6,7 @@
 //! [`check`] runs a port against those files: build the state from `pre`, call, compare against
 //! `post` bit for bit (floats travel as their bits).
 
+pub mod arg_names;
 pub mod check;
 pub mod cli;
 pub mod cover;
@@ -18,6 +19,7 @@ pub mod killed;
 pub mod oracle;
 pub mod paired;
 pub mod proto;
+pub mod reason;
 pub mod run;
 pub mod save;
 pub mod step;

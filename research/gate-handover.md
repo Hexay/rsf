@@ -1,14 +1,16 @@
 # Gate line handover (2026-12-13)
 
-Porting is paused for a workflow redesign (user). Only the memory admission below was finished; the rest is parked.
+Porting is paused for a workflow redesign (user). The memory admission and synth slot below are done, the `emit`
+feature goes next (main), the rest is parked.
 Design docs: docs/net/replay/{FASTGATE,WIRE-JUDGE,NIGHTLY}.md, docs/net/LOCKS.md.
 
 ## Landed or shipped 2026-12-13
 - gate-vecdetach @ 169572c61, landed 9e56f0d21: fastgate.sh's vecstatus child kept the gate's stdout, so the daemon
   waited out each vector check.
-- gate-mem-admit (this branch): tools/mem-admit.py, memory-gated heavy/vanilla/gate grants. LOCKS.md § Memory admission.
-  Needs once per out/: `ln -sfn .heavy.lock out/.heavy2.lock; ln -sfn .vanilla.lock out/.vanilla2.lock`, done while
-  no hold of either `2` lock is live.
+- gate-mem-admit, landed d7a2fcc80: tools/mem-admit.py, memory-gated heavy/vanilla/gate grants. LOCKS.md § Memory
+  admission. out/.heavy2.lock has linked to .heavy.lock since 12:21; .vanilla2.lock follows when its holder ends. A new
+  out/ needs both links, made while no hold of either `2` lock is live.
+- gate-synth-slot (this branch): the synth slot, 2.5 GiB reserve.
 
 ## Parked, committed locally, not pushed
 | what | branch @ sha, slot | state |
@@ -38,8 +40,8 @@ ship that local branch.
 - Its only test run was at 11:20, in the stall: 4 wave-cap cases failed, one of them with no wave, and locked.sh line 234
   printed `[: : integer expected` (agent_holds returned nothing). Unknown whether that is the stall or a bug; rerun first.
 - It edits the same lines of locked.sh as gate-mem-admit.
-- out/gate/trialwatch.py <hours> writes out/fastgate/trial.tsv per gate run. user-1001.slice's memory.events `high`
-  stood at 12,644 before any trial, so compare rises, not values. It is not running.
+- out/gate/trialwatch.py <hours> writes out/fastgate/trial.tsv per gate run: peak anon + shmem and peak memory.pressure
+  `full avg60` during it (never memory.events `high`, LOCKS.md § Memory admission). It is not running.
 
 ## Findings, not built
 - updateitem: the args are `UpdateItem{item}` but payload_uids.rs decodes a bare `Item`, so its field mapping never

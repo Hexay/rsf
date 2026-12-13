@@ -6,17 +6,38 @@ use serde_json::{Map, Value};
 
 use crate::check::{Observed, Port};
 use crate::evidence::{self, Save};
-use crate::format::Vector;
+use crate::format::{Node, Vector};
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Proof {
     /// Values of `v`'s post that differ from its pre and that `obs` reported, a save only when the fn wrote it;
-    /// 0 for a value-returning fn's vector without its return ([`evidence`]).
+    /// 0 for a value-returning fn's vector without its return ([`evidence`]) or with an [`unseen`] effect.
     pub paired: usize,
-    /// The same before 2026-12-13's two rules: any save change, any vector.
+    /// The same before 2026-12-13's rules: any save change, any vector.
     pub paired_old: usize,
     /// Nothing but a save change `data/vectors/save-writes.tsv` doesn't cover.
     pub save_unlisted: bool,
+}
+
+/// What vanilla's record shows the call did that a port run without a world ([`Observed::unobserved`]) can't.
+/// Any callee counts: the record doesn't say which of them only read.
+pub fn unseen(v: &Vector) -> Option<&'static str> {
+    let changed = |f: fn(&Node, &Node) -> bool| v.pre.nodes.iter().filter_map(|n| Some((n, v.post.node(n.id?)?))).any(|(a, b)| f(a, b));
+    if !v.calls.is_empty() || v.partial {
+        Some("callees")
+    } else if v.post.rng.is_some() && v.post.rng != v.pre.rng {
+        Some("random draws")
+    } else if v.post.nodes.iter().any(|n| n.destroyed) {
+        Some("a kill")
+    } else if v.msg.is_some() || changed(|a, b| b.save.is_some() && a.save != b.save) {
+        Some("a save change")
+    } else if changed(|a, b| b.inv.is_some() && a.inv != b.inv) {
+        Some("an invoke change")
+    } else if v.post.s.iter().any(|(k, x)| v.pre.s.get(k) != Some(x)) {
+        Some("a static write")
+    } else {
+        None
+    }
 }
 
 /// Call after a pass.
@@ -66,7 +87,8 @@ pub fn count(port: &dyn Port, v: &Vector, obs: &Observed) -> Proof {
     if !v.partial {
         n += v.calls.len();
     }
-    let paired = if evidence::lacks_return(v, obs) { 0 } else { n + written };
+    let blind = obs.unobserved && unseen(v).is_some();
+    let paired = if blind || evidence::lacks_return(v, obs) { 0 } else { n + written };
     Proof { paired, paired_old: n + saves, save_unlisted: unlisted && n + written == 0 }
 }
 
@@ -137,6 +159,19 @@ mod tests {
         assert_eq!((o, p.paired, p.paired_old), (crate::check::Outcome::Pass, 0, 1));
         let void = Echo(Observed { ret: None, ..ours(5, Value::Null).0 });
         assert_eq!(check_paired(&void, &v, &HashSet::new()).1.paired, 1, "a void fn has none to record");
+    }
+
+    #[test]
+    fn a_pass_with_an_effect_it_cant_see_proves_nothing() {
+        let mut v = vector(Value::from(7), serde_json::json!([]));
+        let alone = Observed { ret: Some(Value::from(7)), unobserved: true, ..Observed::default() };
+        let port = ours(1, Value::Null);
+        v.partial = false;
+        assert_eq!((unseen(&v), count(&port, &v, &alone).paired), (None, 1));
+        v.calls = vec![serde_json::from_value(serde_json::json!({ "fn": "A.C", "ent": 1 })).unwrap_or_else(|e| panic!("{e}"))];
+        let p = count(&port, &v, &alone);
+        assert_eq!((unseen(&v), p.paired, p.paired_old), (Some("callees"), 0, 2));
+        assert_eq!(count(&port, &v, &Observed { unobserved: false, ..alone }).paired, 2);
     }
 
     #[test]
