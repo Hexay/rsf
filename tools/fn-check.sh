@@ -31,16 +31,9 @@ ms() { echo $((($(date +%s%N) - t0) / 1000000)); }
 
 if [ -z "${FN_CHECK_HELD:-}" ]; then
   export FN_CHECK_HELD=1
-  grep -q '^  light)' "$base/tools/locked.sh" && exec "$base/tools/locked.sh" light "$self" "${orig[@]}"
-  # until locked.sh has the class: the same cap of 8, without its memory check
-  mkdir -p "$area" || exit 2
-  got=
-  for i in 1 2 3 4 5 6 7 8; do
-    exec 8>"$area/.light$i.lock"
-    flock -n 8 && { got=1; break; }
-  done
-  [ -n "$got" ] || flock 8
+  exec "$(dirname "$self")/locked.sh" light "$self" "${orig[@]}"
 fi
+mkdir -p "$area" || exit 2
 
 # one line per run; tools/fastloop/stats.py sums them by outcome and refusal reason
 why=

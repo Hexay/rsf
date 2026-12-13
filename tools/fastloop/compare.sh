@@ -20,7 +20,7 @@ w=$area/compare/${sha:0:9}
 mkdir -p "$w"
 exec 7<"$art/ready" && flock -s 7
 rc=0
-light() { if grep -q '^  light)' "$base/tools/locked.sh"; then "$base/tools/locked.sh" light "$@"; else "$@"; fi; }
+light() { "$here/locked.sh" light "$@"; }
 note() { # note <what> <result> [<evidence dir>]
   printf '%s\t%s\t%s\t%s\n' "$(date -Is)" "${sha:0:9}" "$1" "$2" | tee -a "$area/compare.tsv"
   case $2 in DIFFERS*) rc=1; printf '%s\n%s\n' "$2" "${3:-$w}" >"$area/DIFFERS.${sha:0:9}.${1//[\/ ]/_}" ;; esac
