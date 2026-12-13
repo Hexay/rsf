@@ -33,7 +33,7 @@ pub fn unseen(v: &Vector) -> Option<&'static str> {
         Some("callees")
     } else if v.post.rng.is_some() && v.post.rng != v.pre.rng {
         Some("random draws")
-    } else if v.post.nodes.iter().any(|n| n.destroyed) {
+    } else if v.post.nodes.iter().any(|n| n.destroyed && !n.id.and_then(|i| v.pre.node(i)).is_some_and(|p| p.destroyed)) {
         Some("a kill")
     } else if v.msg.is_some() || changed(|a, b| b.save.is_some() && a.save != b.save) {
         Some("a save change")
@@ -63,7 +63,7 @@ pub fn count(port: &dyn Port, v: &Vector, obs: &Observed) -> Proof {
         let Some(id) = pre.id else { continue };
         let post = v.post.node(id);
         if post.is_some_and(|p| p.destroyed) {
-            n += 1;
+            n += usize::from(!pre.destroyed);
             continue;
         }
         if let Some(ours) = obs.nodes.get(&id) {
@@ -162,6 +162,17 @@ mod tests {
         let v = vector(Value::from(7), serde_json::json!([{ "id": 1, "type": "A", "v": { "x": 5 } }]));
         let (o, p) = check_paired(&ours(5, Value::from(7)), &v, &HashSet::new());
         assert_eq!((o, p.paired), (crate::check::Outcome::Pass, 2));
+    }
+
+    #[test]
+    fn a_node_dead_before_the_call_is_no_kill() {
+        let mut v = vector(Value::Null, serde_json::json!([{ "id": 1, "type": "A", "v": {}, "destroyed": true }]));
+        let ours = Observed { destroyed: [1].into(), ..Observed::default() };
+        let port = Echo(Observed::default());
+        v.partial = false;
+        assert_eq!((unseen(&v), count(&port, &v, &ours).paired), (Some("a kill"), 1));
+        v.pre.nodes[0].destroyed = true;
+        assert_eq!((unseen(&v), count(&port, &v, &ours).paired), (None, 0));
     }
 
     #[test]

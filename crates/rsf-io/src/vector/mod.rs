@@ -108,7 +108,9 @@ pub fn run_with(v: &Vector, probed: &HashSet<String>, call: Option<Call>, job: O
         }
         start_door_animators(&mut io, &pre_open);
         biofuel::queue_sync_vars(&mut io);
-        Ok(observe(io, ret))
+        let mut o = observe(io, ret);
+        o.destroyed = v.pre.nodes.iter().filter(|n| n.destroyed).filter_map(|n| n.id).collect();
+        Ok(o)
     }))
 }
 
@@ -150,6 +152,7 @@ fn build(v: &Vector) -> Result<Io, String> {
         };
         let kind = kind_of(&n.ty).unwrap_or_else(|| Kind::Unported(n.ty.clone()));
         io.nodes.insert(id, fields::node(id, &n.ty, kind, &n.v)?);
+        io.m(id).destroyed |= n.destroyed;
         for name in n.inv.iter().flatten() {
             io.invokes.seed(id, name);
         }

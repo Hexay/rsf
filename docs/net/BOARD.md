@@ -54,6 +54,8 @@ A vector that can't run says `<kind>: <key>[ | <detail>]`, built with `rsf_vecto
 The key names the one thing to add and holds nothing that varies per vector; ids and values go in the detail.
 The first blocker is the reason, the others are `also …` in the detail. A type of ours carries its crate.
 
+Known limit: rsf-io's `unrecorded: Powergrid.enabled` sees vanilla's reads in the fn and its recorded direct calls; one deeper in an unprobed callee is missed.
+
 ## A new harness
 
 One line in its vector test before its own checks, `if rsf_vectors::board::leg(Ok(&port)) { return; }`, and a row
