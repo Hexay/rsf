@@ -1,0 +1,16 @@
+entry = "deaths-npchits-s14"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2026-12-12"
+
+[[seen]]
+when = "2026-12-12"
+kind = "internal"
+metric = "probes≠"
+before = 1678
+after = 1679
+commit = "bc50d9acc"
+wave = "20261212-191230-binds-handles-2"
+branches = ["binds-handles-2"]

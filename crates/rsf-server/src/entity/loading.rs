@@ -9,7 +9,6 @@ use rsf_proto::generated::protobuf::RespawnInformation;
 use super::groups::Subscriber;
 use super::player::{Player, flags};
 use super::{NetId, Networkable, rpc};
-use crate::math::Vec3;
 use crate::net::{ConnId, Outbox};
 
 /// `BasePlayer.FogImagesCount`: per fog mode (mainland, deep sea).
@@ -71,7 +70,7 @@ pub fn enter_game_of(world: &mut World, e: Entity) {
         };
         p.set(flags::RECEIVING_SNAPSHOT, false);
         p.missions = true;
-        let yaw = p.transform_yaw.to_radians();
+        let fwd = p.transform_forward();
         let send_fog = world.get::<FogSent>(e).is_none();
         world.entity_mut(e).insert((super::NetworkDirty, FogSent));
         let mut out = world.resource_mut::<Outbox>();
@@ -89,8 +88,7 @@ pub fn enter_game_of(world: &mut World, e: Entity) {
         let mut out = world.resource_mut::<Outbox>();
         let pet = [0u8; 12].to_vec();
         rpc::client_rpc(&mut out, conn, id, rpc::CLIENT_SET_PET_PREFAB_ID, pet);
-        // `transform.forward` of a yaw-only rotation; y stays +0.0 as on the wire.
-        let forward = rpc::vector_arg(Vec3::new(yaw.sin(), 0.0, yaw.cos()));
+        let forward = rpc::vector_arg(fwd.into());
         rpc::client_rpc(&mut out, conn, id, rpc::FORCE_VIEW_ANGLES_TO, forward);
         crate::animal::puppet::on_enter_game(world);
         crate::weapons::body_pins::on_enter_game(world);

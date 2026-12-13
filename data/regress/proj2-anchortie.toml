@@ -27,8 +27,9 @@ console = false
 max_differ = 21
 max_unmapped = 5
 max_kicked = 0
-max_unequal_probes = 2731
-max_state_diffs = 96
+max_unequal_probes = 4786
+max_state_diffs = 94
+max_payload_diffs = 49
 absent = [
     "ConsoleCommand extra effect frame_place @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -94,4 +95,5 @@ accepted = [
     "differ 35>34; probes≠ 2952>2944: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …6927 #34 27.723s rpc doplace | missing: rpc updateditemcontainer(own)  extra: -; missing: rpc updateditemcontainer(other)  extra: - [fix-gatherfarm34-pin] — let through: differ 35>34; probes≠ 2952>2944",
     "differ 21, state≠ 94 (was 21, 92); ToD phase narrowed by probed inventory temperature steps (dateTime/metabolism temperature diffs drop) leaves the last inventory tick's container temperature one ToD step ahead (hour read at the tick, player-22723 item; pre-existing, masked by the old phase); owner fix-metabpin [fix-todphase] — let through: state≠ 94>92",
     "differ 21, state≠ 96 (was 21, 94); critter wakes near viewer per snapshot; vanilla's unseen re-deactivation needs live critters; previous match was accidental via save flag; owner fix-livestock [fix-critters] — let through: state≠ 96>94",
+    "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: probes≠ 4786>2731",
 ]

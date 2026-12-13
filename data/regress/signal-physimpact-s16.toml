@@ -30,6 +30,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 37
+max_payload_diffs = 76
 absent = [
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",

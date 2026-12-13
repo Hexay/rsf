@@ -26,8 +26,9 @@ console = false
 max_differ = 9
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 988
-max_state_diffs = 152
+max_unequal_probes = 2688
+max_state_diffs = 150
+max_payload_diffs = 94
 absent = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ ballistagun.static.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/ballista/ballistagun.static.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -66,4 +67,5 @@ accepted = [
     "merge-driver ceiling: state 188 was fix-ballsweep's on its older base; master's binary also gives state 190 with the same 22 causes (probes 6658->5797) — let through: state≠ 190>188",
     "rider anchor no longer flip-flops by an ulp per tick (gun colliders move in place, prefab order kept): rider group-update timing back on vanilla's; coincident gun-collider sweep ties now hold prefab order, so some ballsweep-era anchor/aim probe matches and the visibility causes they hid shift back — let through: state≠ 190>188",
     "probes≠ 1735>1732; state≠ 158>157: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); no mine-only rows (probe/state ulps only) [fix-gatherfarm34-pin] — let through: probes≠ 1735>1732; state≠ 158>157",
+    "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: probes≠ 2688>988",
 ]

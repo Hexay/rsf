@@ -57,6 +57,8 @@ pub struct PrefabInfo {
     pub flags: i32,
     /// All serialized fields of a class rsf-io ports (`rsf_io::prefab`) or `events` reads.
     pub io: Option<std::sync::Arc<serde_json::Map<String, serde_json::Value>>>,
+    /// Its serialized fields vanilla never writes past a ctor (`emit::fields::constants`).
+    pub consts: std::sync::Arc<serde_json::Map<String, serde_json::Value>>,
     /// Components besides the entity (components.json).
     pub components: super::components::Components,
     /// Its trigger reference fields, resolved against `components` (`PrefabInfo::trigger_ref`).
@@ -213,6 +215,7 @@ impl Prefabs {
                     .then(|| r.fields.as_object())
                     .flatten()
                     .map(|m| std::sync::Arc::new(m.clone())),
+                consts: crate::emit::fields::constants::of(&r.chain, &r.fields),
                 flags: r.flags,
                 components: Default::default(),
                 trigger_refs: super::triggers::TriggerRefs::parse(&r.fields),

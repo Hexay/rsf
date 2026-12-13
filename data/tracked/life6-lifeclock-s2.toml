@@ -1,0 +1,16 @@
+entry = "life6-lifeclock-s2"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2026-12-12"
+
+[[seen]]
+when = "2026-12-12"
+kind = "internal"
+metric = "state≠"
+before = 646
+after = 647
+commit = "e272a7109"
+wave = "20261212-180502-exact-items-1"
+branches = ["exact-items-1"]

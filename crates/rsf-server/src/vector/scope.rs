@@ -42,6 +42,8 @@ struct Before {
     pins: Option<crate::gather::pins::SpawnPins>,
     /// Convars the vector set, with their bench values.
     undo: Vec<(String, String)>,
+    /// `World.Size` and `World.Seed`, which a vector's statics set (TerrainMeta's: emit/fields/other_world.rs).
+    world: Option<(u32, u32)>,
     parked: Vec<super::park::Parked>,
 }
 
@@ -64,6 +66,7 @@ pub fn run(world: &mut World, v: &Vector, call: Call, cfg: Cfg) -> Result<Observ
         streams: world.get_resource::<crate::rand::SimStreams>().cloned(),
         pins: world.get_resource::<crate::gather::pins::SpawnPins>().cloned(),
         undo: Vec::new(),
+        world: world.get_resource::<crate::world::WorldInfo>().map(|w| (w.size, w.seed)),
         parked: Vec::new(),
     };
     let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| build_call_observe(world, v, call, &cfg, &mut before)));
@@ -94,6 +97,9 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
     }
     if let Some(dt) = v.pre.delta_time() {
         world.resource_mut::<SimTime>().delta = dt;
+        // inside FixedUpdate `deltaTime` reads `fixedDeltaTime` and `fixedTime` = `Time.time`
+        let fixed = (f64::from(dt) == crate::clocks::fixed::FIXED_DT).then(|| v.pre.time()).flatten();
+        crate::clocks::fixed::set_step(world, fixed);
     }
     super::park::park(world, v, &mut before.parked);
     build_nodes(world, v)?;
@@ -317,15 +323,21 @@ fn read_fields(world: &World, e: Entity, at: Option<&str>, pre: &Node, post: Opt
         .filter(|k| !excludes.field_excluded(k))
         .filter_map(|k| {
             let path = at.map_or_else(|| k.clone(), |at| format!("{at}.{k}"));
-            Some((k.clone(), fields::read(world, e, &path)?))
+            // a registered field with no state left on `e` (a destroyed container's items) is the null vanilla wrote
+            let gone = || (post.and_then(|p| p.v.get(k)) == Some(&Value::Null) && fields::registered(&path)).then_some(Value::Null);
+            Some((k.clone(), fields::read(world, e, &path).or_else(gone)?))
         })
         .collect()
 }
 
 fn restore(world: &mut World, before: Before) {
     super::gen2::release(world);
+    crate::clocks::fixed::set_step(world, None);
     for (name, old) in &before.undo {
         crate::conn::convars::get_or_set(world, name, Some(old));
+    }
+    if let (Some((size, seed)), Some(mut w)) = (before.world, world.get_resource_mut::<crate::world::WorldInfo>()) {
+        (w.size, w.seed) = (size, seed);
     }
     if !before.shared {
         world.remove_resource::<Shared>();

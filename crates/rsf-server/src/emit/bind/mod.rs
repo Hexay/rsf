@@ -37,6 +37,8 @@ mod proto {
     use rsf_proto::generated::protobuf as P;
     #[allow(unused_imports)]
     use rsf_physics::{Quat, Vec3};
+    #[allow(unused_imports)]
+    use rsf_unity::unity::Vec4;
     include!("../generated/proto_bind.rs");
 }
 
@@ -48,7 +50,7 @@ mod fields {
     #[allow(unused_imports)]
     use rsf_physics::{Quat, Vec3};
     #[allow(unused_imports)]
-    use rsf_unity::unity::{Bounds, Matrix4x4, Ray, Vec2};
+    use rsf_unity::unity::{Bounds, Color, Matrix4x4, Ray, Vec2, Vec4};
     include!("../generated/field_bind.rs");
 }
 
@@ -90,6 +92,9 @@ pub enum H {
     Obj,
     /// An `OBB` value the cx holds (`deep_sea.rs`).
     Obb(u32),
+    /// `Network.Net.sv`, and its `visibility` manager (`net.rs`).
+    Server,
+    Visibility,
 }
 
 impl H {
@@ -186,8 +191,17 @@ impl<'w> EcsCx<'w> {
         match h {
             H::Null => false,
             H::Ent(e) | H::Tf(e) | H::Net(e) | H::Group(e) | H::Subs(e) | H::Part(e, _) => self.world.get_entity(e).is_ok(),
-            H::Str(_) | H::Conn(_) | H::Hit(_) | H::Msg(_) | H::Save | H::Scope(_) | H::Obj | H::Obb(_) => true,
+            H::Str(_) | H::Conn(_) | H::Hit(_) | H::Msg(_) | H::Save | H::Scope(_) | H::Obj | H::Obb(_) | H::Server | H::Visibility => true,
         }
+    }
+
+    /// A virtual call's target: the index in `types` (the classes with a body of it) of the first class in
+    /// `this`'s chain, most derived first; `usize::MAX` when none is (the generated arm leaves it unbound).
+    pub(super) fn dispatch(&self, this: H, types: &[&str]) -> usize {
+        let H::Ent(_) = this else { unbound(&format!("virtual call on {this:?}")) };
+        let e = self.e(this);
+        let p = crate::deployable::ctx::prefab(&self.world, e).unwrap_or_else(|| unbound("virtual call on an entity with no prefab"));
+        p.chain.iter().map(String::as_str).chain(ROOTS.iter().copied()).find_map(|c| types.iter().position(|t| *t == c)).unwrap_or(usize::MAX)
     }
 
     fn is_a(&self, e: Entity, ty: &str) -> bool {

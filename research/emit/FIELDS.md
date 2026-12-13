@@ -21,20 +21,27 @@ fns log no `emit-unbound: field` skips.
 
 | kind | meaning | entry |
 |---|---|---|
-| saved | a `Save` reads it | generated: `emit::fields::saved(w, e, "<Type>", &[proto path])` |
-| constant | written only in ctor/cctor, and its value is in truth (entities/components.json) | generated: `emit::fields::constant(w, e, "<Type>", "<field>")` |
+| saved | a `Save` reads it | generated where the Save copies it as is (`info.msg.sub.f = this.field`, `rsre xref save-map`): it reads from ours' save of the entity (`emit/fields/saved.rs`, tools/emit-saved.py). A copy through a local, call or conversion isn't |
+| constant | written only in ctor/cctor, and its value is in truth (entities.json) | generated (below) |
 | convar | a `[ServerVar]` (`ConVar.*`, or written by ConsoleGen) | Core: our convar registry |
 | cctor | a static initializer's value, not in truth | hand (the emitted `.cctor` holds the value) |
 | ctor | a field initializer's value, not in truth | hand |
 | asset | serialized, never written, missing from truth | an extractor gap: fix truth, then it is `constant` |
 | runtime | written outside ctor/cctor | hand |
 
-Generated entries live in `crates/rsf-server/src/emit/generated/field_paths.rs`. They are read-only
-and type-guarded.
+Generated: `emit-fields.py --paths` writes `crates/rsf-server/src/emit/generated/field_paths.rs`, the
+`constant` (declaring type, field) pairs. `truth::prefabs` keeps those fields' entities.json values per
+prefab (`PrefabInfo::consts`), and `emit/fields/constants.rs` answers them read-only (bool, int, float,
+Vector2/3; an enum's name is unanswered). They rank below every hand entry: `vector::fields` and
+`bind/part.rs` read one only when no registration reads the entity, and a vector's pre must equal it.
+
+Lookup: the registration of a path that reads `e` wins. When none reads `e` (the path is another
+type's), the field is unmodelled on `e`, as an unregistered one: the vector runs and a fail names it.
 
 ## Status
 
-- `gen`: covered by field_paths.rs.
+- `gen`: covered by field_paths.rs (`constant`, `ctor`) or saved_fields.rs (`saved`; tools/emit-saved.py
+  writes the table but doesn't mark the sheet).
 - `core`: covered by the Core binding.
 - `bound`: an `emit/bind` fn answers it.
 - `hand`: a registry entry for it exists already: a Field path of that name or

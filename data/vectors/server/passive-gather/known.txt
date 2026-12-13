@@ -26,9 +26,12 @@ BasePlayer.OfflineMetabolism r2#74850 # passive capture 2026-11-25, untriaged: B
 BasePlayer.RadiationProtection r2#64966 # bench player isn't Connected (PlayerFlags 256): the capture's bot was
 BasePlayer.RadiationProtection r2#74891 # bench player isn't Connected (PlayerFlags 256): the capture's bot was
 BaseProjectile.Save r2#107153 # createdThisFrame: the bench builds the entity on another frame than vanilla's
-BaseVehicle.Save r2#167411 # baseEntity.time: network time on the bench differs from the capture's (untriaged)
-BaseVehicle.Save r2#177177 # baseEntity.time: network time on the bench differs from the capture's (untriaged)
-BaseVehicle.Save r2#177190 # baseEntity.time: network time on the bench differs from the capture's (untriaged)
+BaseVehicle.Save r2#167411 # baseEntity.time is FixedTime: r2's fixed grid sits at k/16+1/32, a phase no capture records (persist::clocks::fixed_time)
+BaseVehicle.Save r2#177177 # baseEntity.time is FixedTime: r2's fixed grid sits at k/16+1/32, a phase no capture records (persist::clocks::fixed_time)
+BaseVehicle.Save r2#177190 # baseEntity.time is FixedTime: r2's fixed grid sits at k/16+1/32, a phase no capture records (persist::clocks::fixed_time)
+BaseVehicle.Save r2#297368 # baseEntity.time is FixedTime (as above); reached once binds-handles-4 set <Velocity>
+BaseVehicle.Save r2#51327 # baseEntity.time is FixedTime (as above); reached once binds-handles-4 set <Velocity>
+BaseVehicle.Save r2#53544 # baseEntity.time is FixedTime (as above); reached once binds-handles-4 set <Velocity>
 BaseVehicle.get_allMountPoints r2#51333 # passive capture 2026-11-25, untriaged: ret: vanilla [null] ours none
 BaseVehicle.get_allMountPoints r2#6645 # passive capture 2026-11-25, untriaged: ret: vanilla [null,null,null,null,null,null] ours none
 BaseVehicle.get_allMountPoints r2#6648 # passive capture 2026-11-25, untriaged: ret: vanilla [null,null,null,null,null,null] ours none

@@ -23,7 +23,7 @@ echo "ab-bytes: trailer (tools/wave-declared.sh): AB-Entries: 2 selected, ${AB_C
 EOF
 # ab-needed: AN_PICKS on stdout (none: skip, exit 3), AN_ALL adds its ALL line
 printf '#!/bin/sh\n[ -n "$AN_ALL" ] && echo "ab-needed: ALL: toy" >&2\n[ -n "$AN_PICKS$AN_ALL" ] || { echo skip; exit 3; }\nfor e in $AN_PICKS; do echo $e; done\n' >"$s/w/tools/ab-needed.sh"
-printf '#!/bin/sh\n[ -z "$QC_FAIL" ] || { echo "porttags lint FAIL"; exit 1; }\necho "quickcheck PASS"\n' >"$s/w/tools/quickcheck.sh"
+printf '#!/bin/sh\n[ -z "$QC_FAIL" ] || { echo "porttags lint FAIL"; exit 1; }\n[ "$QUICKCHECK_CLIPPY" = 0 ] || { echo "quickcheck FAIL: ship ran its clippy"; exit 1; }\necho "quickcheck PASS"\n' >"$s/w/tools/quickcheck.sh"
 printf '#!/bin/sh\necho prepush >>"$SHIP_REC"\n[ -z "$PP_FAIL" ] || { echo "trailers FAIL: toy"; exit 1; }\necho "prepush PASS"\n' >"$s/w/tools/prepush.sh"
 # --vector: porttags fnlocal (FL_RC, FL_STOP; with --status FL_BAD fails) and vector-check (VC_FAIL), both recorded
 printf '#!/bin/sh\necho "$PWD/tools/porttags"\n' >"$s/w/tools/porttags-build.sh"

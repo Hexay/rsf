@@ -1,0 +1,104 @@
+#!/usr/bin/env bash
+# Nightly: the full regress on origin/master's tip, wire-judged; each new failure bisected (docs/net/replay/NIGHTLY.md).
+# usage: tools/nightly.sh [--dry] [<sha>]   (from any checkout; the systemd user timer rsf-nightly runs it)
+# In its own detached worktree ../rf-nightly at the tip, with the archived master binary (tools/replay-at.sh; a build,
+# if any, on buildbox only): `regress run` over every entry (no --update), timeouts rerun once, then per entry that
+# didn't fail last night:
+#   internal (state≠/probes≠)   tracked item + --accept, shipped as branch nightly-<stamp> (tools/ship.sh; the fast gate
+#                               lands it when enabled)
+#   wire / error                tools/regress-bisect.sh from the last nightly's tip (first 5): FIRST BAD → a revert
+#                               proposal for main; no FIRST BAD (it fails there too) → quarantine, in the same branch
+# Results: out/nightly/<stamp>/ (regress.txt, verdicts.tsv, payload.tsv, bisect-<e>.txt, report.txt); one line per finding in
+# out/fastgate/events.log (NIGHTLY …) and the report's path last. --dry: no accept, branch or ship.
+set -uo pipefail
+top=$(git -C "$(dirname "$0")" rev-parse --show-toplevel) || exit 2
+base=$(dirname "$(git -C "$top" rev-parse --path-format=absolute --git-common-dir)")
+# Gotcha: waves reset the main checkout under a running script, and bash reads it lazily: run a copy
+if [ -z "${NIGHTLY_COPY:-}" ]; then
+  mkdir -p "$base/out/nightly" && cp "$0" "$base/out/nightly/.nightly-run.sh" || exit 2
+  NIGHTLY_COPY=1 exec bash "$base/out/nightly/.nightly-run.sh" "$@"
+fi
+dry=
+[ "${1:-}" = --dry ] && { dry=1; shift; }
+cd "$base" || exit 2
+git fetch -q origin || exit 2
+tip=$(git rev-parse "${1:-origin/master}^{commit}") || exit 2
+stamp=$(date +%Y%m%d-%H%M%S) day=$(date +%Y%m%d)
+log=$base/out/nightly/$stamp
+mkdir -p "$log" || exit 2
+exec 9>"$base/out/nightly/.lock"
+flock -n 9 || { echo "nightly: another run holds out/nightly/.lock" >&2; exit 1; }
+ev() { echo "$(date -Is) NIGHTLY $*" | tee -a "$log/report.txt" >>"$base/out/fastgate/events.log"; }
+say() { echo "[$(date +%T)] $*" | tee -a "$log/report.txt"; }
+wt=${NIGHTLY_WT:-$(dirname "$base")/rf-nightly}
+[ -d "$wt" ] || tools/worktree-add.sh "$wt" --detach "$tip" >/dev/null || exit 2
+git -C "$wt" checkout -q -f --detach "$tip" || exit 2
+cd "$wt" || exit 2
+git ls-files -z --others --exclude-standard -- data/tracked | xargs -0 -r rm -f --
+bin=$(REPLAY_AT_PREFER=remote-only tools/replay-at.sh "$tip" 2>"$log/replay-at.txt") || { ev "FAIL no binary for ${tip:0:9} ($log/replay-at.txt)"; exit 1; }
+say "tip ${tip:0:9}, binary $bin"
+export RSF_REGRESS_LEASE=$$
+tools/locked.sh gate "$bin" regress run -j 7 >"$log/regress.txt" 2>&1
+mapfile -t slow < <(awk '$1 == "ERROR" && /timed out/ { print $2 }' "$log/regress.txt")
+[ ${#slow[@]} -gt 0 ] && tools/locked.sh gate "$bin" regress run -j 2 "${slow[@]}" >"$log/regress-retry.txt" 2>&1
+say "$(grep -m1 '^regress:' "$log/regress.txt")"
+python3 -I tools/wire-judge.py verdicts "$log"/regress*.txt >"$log/verdicts.tsv"
+python3 -I tools/wire-judge.py payload "$base/out/regress" "$(basename "$wt")" >"$log/payload.tsv"
+say "payload≠: $(wc -l <"$log/payload.tsv") actions in $(cut -f1 "$log/payload.tsv" | sort -u | wc -l) entries ($log/payload.tsv)"
+mapfile -t quar < <(python3 -I tools/wire-judge.py quarantined data/tracked 2>/dev/null)
+prev=$(ls -d "$base"/out/nightly/2*/ 2>/dev/null | grep -v "/$stamp/" | sort | tail -n 1)
+prev=${prev%/}
+internal=() quarantine=()
+# suspects <entry> <good>: the fast-gate merges since <good> that capped <entry> out of their sample (FASTGATE.md)
+suspects() {
+  local h b es
+  while read -r h b es; do
+    [[ ,$es, == *",$1,"* ]] || continue
+    { [ -z "$2" ] || ! git merge-base --is-ancestor "$h" "$2" 2>/dev/null; } && git merge-base --is-ancestor "$h" "$tip" 2>/dev/null &&
+      echo "$b@${h:0:9}"
+  done <"$base/out/fastgate/capped.log" 2>/dev/null | paste -sd' ' -
+}
+while IFS=$'\t' read -r e st cls why; do
+  printf '%s\n' "${quar[@]}" | grep -qxF "$e" && continue
+  # known since last night: reported then
+  [ -n "$prev" ] && awk -F'\t' -v e="$e" '$1 == e { f = 1 } END { exit !f }' "$prev/verdicts.tsv" 2>/dev/null && continue
+  if [ "$cls" = internal ]; then internal+=("$e"); ev "INTERNAL $e: $why"; continue; fi
+  good=$(cat "$prev/tip" 2>/dev/null)
+  sus=$(suspects "$e" "$good")
+  [ -z "$sus" ] || why="$why; the fast gate skipped it in $sus"
+  if [ -z "$good" ]; then ev "WIRE $e: $why (no earlier nightly to bisect from)"; continue; fi
+  # one regression often fails many entries: the first few bisects name it
+  bisects=$((${bisects:-0} + 1))
+  [ "$bisects" -le "${NIGHTLY_BISECT_MAX:-5}" ] || { ev "WIRE $e: $why (not bisected: over NIGHTLY_BISECT_MAX)"; continue; }
+  tools/regress-bisect.sh "$e" "$good" "$tip" >"$log/bisect-$e.txt" 2>&1
+  if bad=$(grep -m1 '^FIRST BAD ' "$log/bisect-$e.txt"); then
+    ev "REVERT? $e: $why; ${bad#FIRST BAD } (revert proposal for main: git revert -m 1 <that merge>; $log/bisect-$e.txt)"
+  elif grep -q ' already fails$' "$log/bisect-$e.txt"; then
+    quarantine+=("$e"); ev "UNATTRIBUTED $e: $why; ${good:0:9} fails it too: quarantined"
+  else
+    ev "UNBISECTED $e: $why; $(tail -n 1 "$log/bisect-$e.txt" | cut -c1-160) ($log/bisect-$e.txt)"
+  fi
+done <"$log/verdicts.tsv"
+echo "$tip" >"$log/tip"
+n=$((${#internal[@]} + ${#quarantine[@]}))
+if [ "$n" -gt 0 ] && [ -z "$dry" ]; then
+  for e in "${internal[@]}"; do
+    why=$(awk -F'\t' -v e="$e" '$1 == e { print $4 }' "$log/verdicts.tsv")
+    python3 -I tools/wire-judge.py track "$e" internal "$why" --wave "nightly-$stamp" --commit "${tip:0:9}" >/dev/null
+  done
+  [ ${#internal[@]} -gt 0 ] && tools/locked.sh gate "$bin" regress run --accept "internal-only move, wire-exact bar: data/tracked/<entry>.toml" -j 7 "${internal[@]}" >"$log/accept.txt" 2>&1
+  for e in "${quarantine[@]}"; do
+    why=$(awk -F'\t' -v e="$e" '$1 == e { print $4 }' "$log/verdicts.tsv")
+    python3 -I tools/wire-judge.py track "$e" quarantine "$why" --wave "nightly-$stamp" --commit "${tip:0:9}" \
+      --cause "fails on every master the bisect could judge" >/dev/null
+  done
+  # a new name per run (a rerun the same day must not push onto a queued branch); ship.sh queues it when enabled
+  nb=nightly-$stamp line=
+  git switch -q -c "$nb" && git add data/regress data/tracked &&
+    git commit -q -m "nightly $day: ${#internal[@]} internal, ${#quarantine[@]} quarantined (tracked items)" &&
+    line=$(tools/ship.sh 2>&1 | tail -n 1)
+  ev "SHIP ${line:-not shipped: branch $nb failed}"
+  git -C "$wt" checkout -q -f --detach "$tip"
+fi
+say "nightly done: $(wc -l <"$log/verdicts.tsv") failing, ${#internal[@]} new internal, ${#quarantine[@]} quarantined"
+echo "$log/report.txt"

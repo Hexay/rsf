@@ -24,8 +24,8 @@ fn noise(world: &mut World, site: &str) -> PVec3 {
 pub fn item_cmd_drop(world: &mut World, player: Entity, angle: f32) -> PVec3 {
     crate::entity::body_facing::apply_recorded(world, player);
     let f = body_forward(world, player);
-    let (s, c) = angle.to_radians().sin_cos();
-    rsf_physics::v3(f.x * c + f.z * s, f.y, -f.x * s + f.z * c) * 4.0 + noise(world, "PlayerInventory.GetDropVelocity")
+    let u = crate::math::unity::rotate(crate::math::unity::angle_axis(angle, PVec3::UP), rsf_physics::v3(f.x, 0.0, f.z));
+    rsf_physics::v3(u.x, f.y, u.z) * 4.0 + noise(world, "PlayerInventory.GetDropVelocity")
 }
 
 /// port: BasePlayer.GetDropVelocity — the body's forward × 4 plus the noise (`GiveItem` overflow).

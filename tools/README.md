@@ -8,6 +8,7 @@ Each script's header holds its usage; this lists the push → wave path.
 | Script | Use |
 |---|---|
 | `ship.sh` | finished fix → pushed branch in one backgrounded chain; its last line is the message for main (its header) |
+| `rbuild-close.sh` | close this checkout's buildbox ssh masters; never kill an ssh mux by pid |
 | `prepush.sh` | once before pushing, backgrounded (its header) |
 | `ab-needed.sh <base> <head>` | which entries a change reaches (a diagnostic; no pre-push A/B) |
 | `ab-bytes.sh <A> <B> <entry>…` | byte A/B of two replay binaries (docs/net/replay/REGRESS.md § Perf-only changes); `--trial-truth` for staged truth |
@@ -81,6 +82,7 @@ Every delete is guarded and logged, so a lost shared dir names its deleter:
 | `wave-daemon.sh`, `wave-checks.sh` | back-to-back waves from main's queue, pre-wave checks, bisect (docs/net/replay/MERGING.md § Wave daemon) |
 | `merge-wave.sh` | merge, gate, regress ratchet, byte ratchet, push, archive `out/bin/<master>/replay` + `replay-physx` (MERGING.md) |
 | `fastgate.sh`, `fastgate-queue.sh` | v2: one push at a time to master, sample-replayed, wire-judged (docs/net/replay/FASTGATE.md) |
+| `vecstatus-after.sh` | after each landing: vector status of the new master tip, newest tip wins (FASTGATE.md step 9) |
 | `docs-only.sh <base>` | the docs-only fast path's allowlist |
 | `wave-hashes.sh` | per-entry output digests, `out/wave-hashes/<master>/` |
 | `mq-scratch.sh <dir>` | scratch clone + local origin for merge-batch dry runs (`MB_ROOT=`) |

@@ -16,6 +16,24 @@ namespace UnityEngine
         public Ray(Vector3 origin, Vector3 direction) { m_Origin = origin; m_Direction = direction; }
         public Vector3 origin => m_Origin;
     }
+
+    public struct Bounds
+    {
+        private Vector3 m_Center;
+        private Vector3 m_Extents;
+        public Vector3 min { get => m_Center; set => m_Center = value; }
+    }
+
+    public static class Mathf
+    {
+        public static int Min(params int[] values) => values.Length;
+    }
+}
+
+/// <summary>A Facepunch-style managed math helper (global namespace, as in the game).</summary>
+public static class Mathx
+{
+    public static float Twice(float x) => x * 2f;
 }
 
 namespace EmitFixtures
@@ -117,5 +135,44 @@ namespace EmitFixtures
             d.TryGetValue(1, out var v);
             return v;
         }
+
+        public static float Helper(float x) => Mathx.Twice(x);
+
+        public static int Guarded(Item i)
+        {
+            try
+            {
+                i.Touch();
+            }
+            catch (InvalidOperationException)
+            {
+                return 1;
+            }
+            catch (Exception)
+            {
+                return 2;
+            }
+            return 0;
+        }
+
+        private static void Bump(ref int x) => x++;
+
+        private static void BumpAndSet(ref int x, Item i)
+        {
+            x++;
+            i.amount = 3;
+        }
+
+        public static void BumpAmount(Item i) => Bump(ref i.amount);
+
+        public static void BumpAliased(Item i) => BumpAndSet(ref i.amount, i);
+
+        public static Bounds Shift(Bounds b, Vector3 d)
+        {
+            b.min += d;
+            return b;
+        }
+
+        public static int MinOf(int a, int b, int c) => Mathf.Min(a, b, c);
     }
 }

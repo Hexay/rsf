@@ -18,11 +18,13 @@ host=${RBUILD_HOST:-buildbox}
 data=${RBUILD_DATA:-truth/26139947 physics/26139947 building/26139947 combat/26139947 climate/26139947 occlusion/26139947 plugins/26139947 physx/src ledger/26139947.json}
 inst=${RSF_INSTALL:-/srv/agents/work/rust-builds/26139947}
 here=$(cd "$(dirname "$0")" && pwd)
-cm=${XDG_RUNTIME_DIR:-/tmp}/rbuild-%C
-r() { ssh -o ConnectTimeout=5 -o BatchMode=yes -o ServerAliveInterval=15 -o ControlMaster=auto -o ControlPath="$cm" -o ControlPersist=120 "$host" "$@"; }
+# one control socket per checkout, its master started from / so it never pins the slot (tools/rbuild-close.sh)
+cm=${XDG_RUNTIME_DIR:-/tmp}/rbuild-$(basename "$(dirname "$here")")-%C
+r() { (cd / && exec ssh -o ConnectTimeout=5 -o BatchMode=yes -o ServerAliveInterval=15 -o ControlMaster=auto -o ControlPath="$cm" -o ControlPersist=120 "$host" "$@"); }
 # zstd -1: a 250 MB binary in 1.1 s vs 3.3 s raw; downloads are whole-file (-W): rsync's delta pass
 # over a relinked binary took 162 s
-rs() { rsync -z --compress-choice=zstd --compress-level=1 -e "ssh -o ConnectTimeout=5 -o BatchMode=yes -o ControlPath=$cm" "$@"; }
+# --timeout: a full buildbox disk (2026-12-12) hung a sync 2 h holding the remote slot; a timeout fails it to local
+rs() { rsync --timeout=120 -z --compress-choice=zstd --compress-level=1 -e "ssh -o ConnectTimeout=5 -o BatchMode=yes -o ControlPath=$cm" "$@"; }
 log() { echo "remote-build: $*" >&2; }
 orig=("$@")
 unavailable() {
@@ -50,12 +52,21 @@ while [ $# -gt 0 ]; do
     --no-fail-fast) nff=1 ;;
     --) targs=("${@:2}"); break ;;
   esac
-  [ "$1" = --manifest-path ] && manifest=$(realpath -m "${2:-}")
+  # a separate workspace (tools/mono-oracle): buildbox's checkout lives elsewhere, so the path goes over relative to it
+  case $1 in
+    --manifest-path) manifest=$(realpath -m "${2:-}"); args+=("$1" "${manifest#"$top"/}"); shift 2; continue ;;
+    --manifest-path=*) manifest=$(realpath -m "${1#*=}"); args+=(--manifest-path "${manifest#"$top"/}"); shift; continue ;;
+  esac
   case $valued in *" $1 "*) args+=("$1" "${2:-}"); shift 2; continue ;; esac
   [ "$sub" = test ] && [[ $1 != -* ]] && [ ${#filter[@]} = 0 ] && filter=("$1")
   args+=("$1")
   shift
 done
+# run from inside a separate workspace (cd tools/mono-oracle): buildbox runs cargo at the checkout root, so name it
+if [ "$manifest" = "$top/Cargo.toml" ] && ws=$(cargo locate-project -q --workspace --message-format plain) && [ "$ws" != "$manifest" ]; then
+  manifest=$ws
+  args=(--manifest-path "${manifest#"$top"/}" "${args[@]}")
+fi
 case $sub/$no_run in check/* | clippy/* | doc/*) copy=0 ;; esac
 [ "${RBUILD_COPY:-1}" = 0 ] && copy=0
 if [ "$sub/$no_run" = test/ ]; then
@@ -72,6 +83,8 @@ wsrel=$(python3 -I -c 'import json,sys; print(json.load(sys.stdin)["workspace_ro
 wsrel=${wsrel#"$top"}
 tdir=$(python3 -I -c 'import json,sys; print(json.load(sys.stdin)["target_directory"])' <<<"$meta")
 bdir=$(python3 -I -c 'import json,sys; d=json.load(sys.stdin); print(d.get("build_directory") or d["target_directory"])' <<<"$meta")
+# tests: the cargo argv buildbox would get, and where the executables would land; no ssh
+[ -n "${RBUILD_DRY_ARGS:-}" ] && { printf '%s\n' "$sub ${args[*]}" "$tdir" "$bdir"; exit 0; }
 dirty=$([ -n "$(git -C "$top" status --porcelain --untracked-files=no)" ] && echo true || echo false)
 id=$wt.$(date +%s%N)
 mb() { awk '/^Total bytes (sent|received)/ {gsub(",", "", $4); s += $4} END {printf "%.1f", s / 1e6}' "$@"; }

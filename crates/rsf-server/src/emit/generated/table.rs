@@ -68,6 +68,7 @@ emit_table! {
     "BaseCombatEntity.ScaleDamage" => emit_BaseCombatEntity__ScaleDamage, this, (a0 "info": Hit);
     "BaseCombatEntity.SetJustAttacked" => emit_BaseCombatEntity__SetJustAttacked, this, ();
     "BaseCombatEntity.SetMaxHealth" => emit_BaseCombatEntity__SetMaxHealth, this, (a0 "newMax": F32);
+    "BaseCombatEntity.StartHealth" => emit_BaseCombatEntity__StartHealth, this, ();
     "BaseCombatEntity.StartMaxHealth" => emit_BaseCombatEntity__StartMaxHealth, this, ();
     "BaseCombatEntity.get_health" => emit_BaseCombatEntity__get_health, this, ();
     "BaseCombatEntity.get_healthFraction" => emit_BaseCombatEntity__get_healthFraction, this, ();
@@ -175,7 +176,9 @@ emit_table! {
     "BaseNetworkable.ShouldChildrenInheritNetworkGroup" => emit_BaseNetworkable__ShouldChildrenInheritNetworkGroup, this, ();
     "BaseNetworkable.get_ShortPrefabName" => emit_BaseNetworkable__get_ShortPrefabName, this, ();
     "BaseNetworkableEx.IsValid" => emit_BaseNetworkableEx__IsValid, static, (a0 "ent": Ref);
+    "BaseNpc.get_IsNpc" => emit_BaseNpc__get_IsNpc, this, ();
     "BaseOven.PostServerLoad" => emit_BaseOven__PostServerLoad, this, ();
+    "BasePet.StartHealth" => emit_BasePet__StartHealth, this, ();
     "BasePlayer.AirFactor" => emit_BasePlayer__AirFactor, this, ();
     "BasePlayer.ApplyFallDamageFromVelocity" => emit_BasePlayer__ApplyFallDamageFromVelocity, this, (a0 "velocity": F32);
     "BasePlayer.BotColliderWorkQueue.OnRemoved" => emit_BasePlayer_BotColliderWorkQueue__OnRemoved, this, (a0 "entity": Ref);
@@ -328,6 +331,7 @@ emit_table! {
     "BaseVehicleModule.AcceptPropagatedDamage" => emit_BaseVehicleModule__AcceptPropagatedDamage, this, (a0 "amount": F32, a1 "type": I32, a2 "attacker": Ref, a3 "useProtection": Bool);
     "BaseVehicleModule.GetNumSocketsTaken" => emit_BaseVehicleModule__GetNumSocketsTaken, this, ();
     "BaseVehicleModule.Hurt" => emit_BaseVehicleModule__Hurt, this, (a0 "info": Hit);
+    "BaseVehicleModule.StartHealth" => emit_BaseVehicleModule__StartHealth, this, ();
     "BaseVehicleModule.TryGetAdjacentModuleBehind" => emit_BaseVehicleModule__TryGetAdjacentModuleBehind, this, (a0 "result": Ref out);
     "BaseVehicleModule.TryGetAdjacentModuleInFront" => emit_BaseVehicleModule__TryGetAdjacentModuleInFront, this, (a0 "result": Ref out);
     "BaseVehicleModule.get_IsOnAVehicle" => emit_BaseVehicleModule__get_IsOnAVehicle, this, ();
@@ -551,6 +555,7 @@ emit_table! {
     "HumanNPC.IsLoadBalanced" => emit_HumanNPC__IsLoadBalanced, this, ();
     "HumanNPC.IsTarget" => emit_HumanNPC__IsTarget, this, (a0 "entity": Ref);
     "HumanNPC.IsThreat" => emit_HumanNPC__IsThreat, this, (a0 "entity": Ref);
+    "HumanNPC.StartHealth" => emit_HumanNPC__StartHealth, this, ();
     "IOEntity.Save" => emit_IOEntity__Save, this, (a0 "info": Save);
     "IOEntity.TouchIOState" => emit_IOEntity__TouchIOState, this, ();
     "IceFence.ServerInit" => emit_IceFence__ServerInit, this, ();
@@ -640,6 +645,7 @@ emit_table! {
     "ModularCar.MountEligable" => emit_ModularCar__MountEligable, this, (a0 "player": Ref);
     "ModularCar.OnDied" => emit_ModularCar__OnDied, this, (a0 "info": Hit);
     "ModularCar.PropagateDamageToModules" => emit_ModularCar__PropagateDamageToModules, this, (a0 "info": Hit, a1 "minPropagationPercent": F32, a2 "maxPropagationPercent": F32, a3 "ignoreModule": Ref);
+    "ModularCar.StartHealth" => emit_ModularCar__StartHealth, this, ();
     "ModularCar.UpdateClients" => emit_ModularCar__UpdateClients, this, ();
     "ModularCarGarage.get_HasOccupant" => emit_ModularCarGarage__get_HasOccupant, this, ();
     "ModularCarGarage.get_PlayerObstructingLift" => emit_ModularCarGarage__get_PlayerObstructingLift, this, ();
@@ -822,6 +828,7 @@ emit_table! {
     "RidableHorse.UpdateClients" => emit_RidableHorse__UpdateClients__System_Boolean, this, (a0 "force": Bool);
     "RidableHorse.get_HasDoubleSaddle" => emit_RidableHorse__get_HasDoubleSaddle, this, ();
     "RidableHorse.get_IsLeading" => emit_RidableHorse__get_IsLeading, this, ();
+    "RidableHorse.get_IsNpc" => emit_RidableHorse__get_IsNpc, this, ();
     "RidableHorse.get_IsSwimming" => emit_RidableHorse__get_IsSwimming, this, ();
     "RockingChair.ServerInit" => emit_RockingChair__ServerInit, this, ();
     "RoomOcclusionManager.OnEntitySpawned" => emit_RoomOcclusionManager__OnEntitySpawned, static, (a0 "entity": Ref);
@@ -979,6 +986,7 @@ emit_table! {
     "ScarecrowNPC.IsOnCooldown" => emit_ScarecrowNPC__IsOnCooldown, this, ();
     "ScarecrowNPC.IsTarget" => emit_ScarecrowNPC__IsTarget, this, (a0 "entity": Ref);
     "ScarecrowNPC.IsThreat" => emit_ScarecrowNPC__IsThreat, this, (a0 "entity": Ref);
+    "ScarecrowNPC.StartHealth" => emit_ScarecrowNPC__StartHealth, this, ();
     "ServerFileRequestQueue.Cycle" => emit_ServerFileRequestQueue__Cycle, static, ();
     "ServerMgr.DoTick" => emit_ServerMgr__DoTick, this, ();
     "ServerMgr.OnReplicatedVarChanged" => emit_ServerMgr__OnReplicatedVarChanged, static, (a0 "fullName": Ref, a1 "value": Ref);
@@ -989,6 +997,7 @@ emit_table! {
     "SimpleShark.GetCurrentSpeed" => emit_SimpleShark__GetCurrentSpeed, this, ();
     "SimpleShark.IdleState.State_Weight" => emit_SimpleShark_IdleState__State_Weight, this, ();
     "SimpleShark.UpdateSpeed" => emit_SimpleShark__UpdateSpeed, this, (a0 "delta": F32);
+    "SimpleShark.get_IsNpc" => emit_SimpleShark__get_IsNpc, this, ();
     "SkyLantern.SelfDestroy" => emit_SkyLantern__SelfDestroy, this, ();
     "SleepingBag.CanUseNetworkCache" => emit_SleepingBag__CanUseNetworkCache, this, (a0 "connection": Ref);
     "SleepingBag.Load" => emit_SleepingBag__Load, this, (a0 "info": Ref);
@@ -1088,6 +1097,7 @@ emit_table! {
     "WaterTreatmentWaterTank.ServerInit" => emit_WaterTreatmentWaterTank__ServerInit, this, ();
     "WaterTreatmentWaterTank.ShouldInvalidateCache" => emit_WaterTreatmentWaterTank__ShouldInvalidateCache, this, (a0 "id": U8);
     "WaterTreatmentWaterTank.set_Pressure" => emit_WaterTreatmentWaterTank__set_Pressure, this, (a0 "value": F32);
+    "WildlifeHazard.get_IsNpc" => emit_WildlifeHazard__get_IsNpc, this, ();
     "Workbench.SaveUpgrades" => emit_Workbench__SaveUpgrades, this, (a0 "wbProto": Ref);
     "Workbench.get_RequiredInventorySlots" => emit_Workbench__get_RequiredInventorySlots, this, ();
     "World.get_Procedural" => emit_World__get_Procedural, static, ();
@@ -1109,4 +1119,7 @@ emit_table! {
     "PatrolHelicopterAI.State_Patrol_Leave" => emit_PatrolHelicopterAI__State_Patrol_Leave, this, ();
     "PlayerMetabolism.UpdateWorkbenchFlags" => emit_PlayerMetabolism__UpdateWorkbenchFlags, this, ();
     "RidableHorse.get_IsForSale" => emit_RidableHorse__get_IsForSale, this, ();
+    "UnityEngine.Vector3Ex.Magnitude2D" => emit_UnityEngine_Vector3Ex__Magnitude2D, static, (a0 "v": Vec3);
+    "UnityEngine.Vector3Ex.Direction" => emit_UnityEngine_Vector3Ex__Direction, static, (a0 "aimAt": Vec3, a1 "aimFrom": Vec3);
+    "UnityEngine.Vector3Ex.WithY" => emit_UnityEngine_Vector3Ex__WithY, static, (a0 "v": Vec3, a1 "y": F32);
 }

@@ -2,7 +2,7 @@
 use super::traits::*;
 #[allow(unused_imports)] use rsf_emit::Core;
 #[allow(unused_imports)] use rsf_physics::{Vec3, Quat};
-#[allow(unused_imports)] use rsf_unity::unity::{Vec2, Ray, Bounds, Matrix4x4};
+#[allow(unused_imports)] use rsf_unity::unity::{Vec2, Ray, Bounds, Matrix4x4, Vec4, Color};
 
 /// emit: AIHelicopterAnimation.GetCurrentMoveDirection — `AIHelicopterAnimation::GetCurrentMoveDirection()` (IL hash fcb18d40f8bb6011d51e376c50b89b6f)
 pub fn emit_AIHelicopterAnimation__GetCurrentMoveDirection<C: Cx>(cx: &mut C, this: C::R) -> Vec3 {
@@ -102,14 +102,17 @@ pub fn emit_AntiHack__IsInsideMesh<C: Cx>(cx: &mut C, mut pos: Vec3) -> bool {
     queriesHitBackfaces = cx.UnityEngine_Physics__get_queriesHitBackfaces();
     if cx.ConVar_AntiHack__use_legacy_mesh_inside_check() {
         cx.UnityEngine_Physics__set_queriesHitBackfaces(true);
-        todo!("emit: by-ref field argument beside an argument with effects");
+        if { let t1 = rsf_unity::unity::up(); let t2 = cx.ConVar_AntiHack__mesh_inside_check_distance(); let mut t0 = cx.AntiHack__isInsideRayHit(); let t3 = cx.UnityEngine_Physics__Raycast__UnityEngine_Vector3_UnityEngine_Vector3_Ref_UnityEngine_RaycastHit_System_Single_System_Int32(pos, t1, &mut t0, t2, 65536i32); cx.set_AntiHack__isInsideRayHit(t0); t3 } {
+            cx.UnityEngine_Physics__set_queriesHitBackfaces(queriesHitBackfaces);
+            return ((rsf_unity::unity::dot_v(rsf_unity::unity::up(), { let t4 = cx.AntiHack__isInsideRayHit(); cx.UnityEngine_RaycastHit__get_normal(t4) }) as f64) > (0.0f32 as f64));
+        }
         cx.UnityEngine_Physics__set_queriesHitBackfaces(queriesHitBackfaces);
         return false;
     }
     cx.UnityEngine_Physics__set_queriesHitBackfaces(true);
-    num = { let t6 = rsf_unity::unity::up(); let t7 = cx.AntiHack__isInsideMeshRaycastHits(); let t8 = cx.ConVar_AntiHack__mesh_inside_check_distance(); cx.UnityEngine_Physics__RaycastNonAlloc__UnityEngine_Vector3_UnityEngine_Vector3_Arr_UnityEngine_RaycastHit_System_Single_System_Int32(pos, t6, t7, t8, 65536i32) };
+    num = { let t5 = rsf_unity::unity::up(); let t6 = cx.AntiHack__isInsideMeshRaycastHits(); let t7 = cx.ConVar_AntiHack__mesh_inside_check_distance(); cx.UnityEngine_Physics__RaycastNonAlloc__UnityEngine_Vector3_UnityEngine_Vector3_Arr_UnityEngine_RaycastHit_System_Single_System_Int32(pos, t5, t6, t7, 65536i32) };
     cx.UnityEngine_Physics__set_queriesHitBackfaces(queriesHitBackfaces);
-    { let t9 = cx.AntiHack__isInsideMeshRaycastHits(); cx.AntiHack__SortHitsByDistance(t9, num) };
+    { let t8 = cx.AntiHack__isInsideMeshRaycastHits(); cx.AntiHack__SortHitsByDistance(t8, num) };
     collider = C::null();
     i = 0i32;
     let mut c1_bb: u32 = 0;
@@ -123,12 +126,12 @@ pub fn emit_AntiHack__IsInsideMesh<C: Cx>(cx: &mut C, mut pos: Vec3) -> bool {
                 }
             }
             1 => {
-                raycastHit = { let t10 = cx.AntiHack__isInsideMeshRaycastHits(); cx.Arr_UnityEngine_RaycastHit__get(t10, i) };
-                if ({ let t11 = cx.UnityEngine_RaycastHit__get_collider(raycastHit); let t12 = &mut component; cx.UnityEngine_Component__TryGetComponent__Ref_ColliderInfo__ColliderInfo(t11, t12) } && cx.ColliderInfo__HasFlag(component, 256i32)) {
+                raycastHit = { let t9 = cx.AntiHack__isInsideMeshRaycastHits(); cx.Arr_UnityEngine_RaycastHit__get(t9, i) };
+                if ({ let t10 = cx.UnityEngine_RaycastHit__get_collider(raycastHit); let t11 = &mut component; cx.UnityEngine_Component__TryGetComponent__Ref_ColliderInfo__ColliderInfo(t10, t11) } && cx.ColliderInfo__HasFlag(component, 256i32)) {
                     { c1_bb = 2; continue 'c1; }
                 }
                 if ((rsf_unity::unity::dot_v(rsf_unity::unity::up(), cx.UnityEngine_RaycastHit__get_normal(raycastHit)) as f64) > (0.0f32 as f64)) {
-                    if { let t13 = cx.UnityEngine_RaycastHit__get_collider(raycastHit); cx.UnityEngine_Object__op_Inequality(collider, t13) } {
+                    if { let t12 = cx.UnityEngine_RaycastHit__get_collider(raycastHit); cx.UnityEngine_Object__op_Inequality(collider, t12) } {
                         cx.set_AntiHack__isInsideRayHit(raycastHit);
                         return true;
                     }
@@ -769,7 +772,38 @@ pub fn emit_AutoTurret__get_IsBeingControlled<C: Cx>(cx: &mut C, this: C::R) -> 
 }
 
 /// emit: Ballistics.GetAimToTarget — `Ballistics::GetAimToTarget(UnityEngine.Vector3,UnityEngine.Vector3,System.Single,System.Single,System.Single,System.Single,System.Single&)` (IL hash 478f92f91b131ee9e85bc692ec168e82)
-pub fn emit_Ballistics__GetAimToTarget__UnityEngine_Vector3_UnityEngine_Vector3_System_Single_System_Single_System_Single_System_Single_Ref_System_Single<C: Cx>(cx: &mut C, mut origin: Vec3, mut target: Vec3, mut speed: f32, mut maxAngle: f32, mut idealGravity: f32, mut minRange: f32, requiredGravity: &mut f32) -> Vec3 { todo!("emit: f32 local inlined by the decompiler (its store rounds): V_0") }
+pub fn emit_Ballistics__GetAimToTarget__UnityEngine_Vector3_UnityEngine_Vector3_System_Single_System_Single_System_Single_System_Single_Ref_System_Single<C: Cx>(cx: &mut C, mut origin: Vec3, mut target: Vec3, mut speed: f32, mut maxAngle: f32, mut idealGravity: f32, mut minRange: f32, requiredGravity: &mut f32) -> Vec3 {
+    let mut axis: Vec3 = Vec3::ZERO;
+    let mut num: f32 = 0.0f32;
+    let mut num2: f32 = 0.0f32;
+    let mut num3: f32 = 0.0f32;
+    let mut num4: f32 = 0.0f32;
+    let mut num5: f32 = 0.0f32;
+    let mut vector: Vec3 = Vec3::ZERO;
+    let mut y: f32 = 0.0f32;
+    *requiredGravity = idealGravity;
+    num = speed;
+    vector = rsf_unity::unity::sub_v(target, origin);
+    num2 = emit_UnityEngine_Vector3Ex__Magnitude2D(cx, vector);
+    y = vector.y;
+    num3 = rsf_unity::mathf::sqrt(((((((num as f64) * (num as f64)) * (num as f64)) * (num as f64)) - (((*requiredGravity) as f64) * ((((*requiredGravity) as f64) * ((num2 as f64) * (num2 as f64))) + ((((2.0f32 as f64) * (y as f64)) * (num as f64)) * (num as f64))))) as f32));
+    num4 = (((rsf_unity::mathf::atan((((((num as f64) * (num as f64)) + (num3 as f64)) / (((*requiredGravity) as f64) * (num2 as f64))) as f32)) as f64) * (57.29578f32 as f64)) as f32);
+    num5 = rsf_unity::mathf::clamp(num4, 0.0f32, 90.0f32);
+    if cx.System_Single__IsNaN(num4) {
+        num5 = 45.0f32;
+        *requiredGravity = cx.Ballistics__ProjectileDistToGravity(num2, y, num5, num);
+    } else {
+        if ((num4 as f64) > (maxAngle as f64)) {
+            num5 = maxAngle;
+            *requiredGravity = cx.Ballistics__ProjectileDistToGravity(rsf_unity::mathf::max(num2, minRange), y, num5, num);
+        }
+    }
+    rsf_unity::unity::structs::normalize(&mut vector);
+    { let mut s = vector; s.y = 0.0f32; vector = s };
+    axis = rsf_unity::unity::cross_v(vector, rsf_unity::unity::up());
+    return rsf_unity::unity::rotate(rsf_unity::unity::native::angle_axis(num5, axis), vector);
+    unreachable!()
+}
 
 /// emit: BaseAIBrain.BaseFollowPathState.StateLeave — `BaseAIBrain/BaseFollowPathState::StateLeave(BaseAIBrain,BaseEntity)` (IL hash c046f57299e0ed03dc23792cffd8146b)
 pub fn emit_BaseAIBrain_BaseFollowPathState__StateLeave<C: Cx>(cx: &mut C, this: C::R, mut brain: C::R, mut entity: C::R) {
@@ -1056,7 +1090,108 @@ pub fn emit_BaseCombatEntity__DoHitNotify<C: Cx>(cx: &mut C, this: C::R, mut inf
 }
 
 /// emit: BaseCombatEntity.DoRepair — `BaseCombatEntity::DoRepair(BasePlayer)` (IL hash 43a8fc87525f370b3e630ca626c90e15)
-pub fn emit_BaseCombatEntity__DoRepair<C: Cx>(cx: &mut C, this: C::R, mut player: C::R) { todo!("emit: f32 local inlined by the decompiler (its store rounds): V_7") }
+pub fn emit_BaseCombatEntity__DoRepair<C: Cx>(cx: &mut C, this: C::R, mut player: C::R) {
+    let mut amount: i32 = 0i32;
+    let mut current: C::R = C::null();
+    let mut enumerator: C::R = C::null();
+    let mut healthBefore: f32 = 0.0f32;
+    let mut I_0: C::R = C::null();
+    let mut list: C::R = C::null();
+    let mut num: f32 = 0.0f32;
+    let mut num2: f32 = 0.0f32;
+    let mut num3: f32 = 0.0f32;
+    let mut num4: f32 = 0.0f32;
+    let mut num5: f32 = 0.0f32;
+    let mut num52: f32 = 0.0f32;
+    let mut num6: i32 = 0i32;
+    let mut num7: i32 = 0i32;
+    let mut num8: f32 = 0.0f32;
+    if !{ let t0 = cx.BaseCombatEntity__repair(this); cx.BaseCombatEntity_Repair__enabled(t0) } {
+        return;
+    }
+    num = cx.BaseCombatEntity__GetDamageRepairCooldown(this);
+    if (cx.BasePlayer__get_IsInCreativeMode(player) && cx.ConVar_Creative__freeRepair()) {
+        num = 0.0f32;
+    }
+    if ((cx.BaseCombatEntity__get_SecondsSinceAttacked(this) as f64) <= (num as f64)) {
+        { let t7 = this; let t8 = player; let t9 = cx.BaseCombatEntity__RecentlyDamagedError(); let t10 = { I_0 = cx.new_arr("System.String", 1i32); { let t4 = I_0; let t5 = 0i32; let t6 = { let t2 = { let mut t1 = (((num as f64) - (cx.BaseCombatEntity__get_SecondsSinceAttacked(this) as f64)) as f32); t1 }; let t3 = cx.str("N0"); cx.System_Single__ToString__System_String(t2, t3) }; cx.Arr_System_String__set(t4, t5, t6) }; I_0 }; cx.BaseCombatEntity__OnRepairFailed(t7, t8, t9, t10) };
+        return;
+    }
+    num2 = (((cx.BaseEntity__MaxHealth(this) as f64) - (cx.BaseEntity__Health(this) as f64)) as f32);
+    num3 = (((num2 as f64) / (cx.BaseEntity__MaxHealth(this) as f64)) as f32);
+    if (((num2 as f64) <= (0.0f32 as f64)) || ((num3 as f64) <= (0.0f32 as f64))) {
+        { let t11 = cx.BaseCombatEntity__NotDamagedError(); let t12 = cx.System_Array__Empty__System_String(); cx.BaseCombatEntity__OnRepairFailed(this, player, t11, t12) };
+        return;
+    }
+    list = cx.BaseCombatEntity__RepairCost(this, num3);
+    if (list == C::null()) {
+        return;
+    }
+    num4 = { let t14 = list; let t15 = { let t13: Box<dyn FnMut(&mut C, C::R) -> f32> = Box::new(move |cx: &mut C, mut x: C::R| -> f32 {
+    return cx.ItemAmount__amount(x);
+    unreachable!()
+}); cx.System_Func_ItemAmount_System_Single__closure(t13) }; cx.Linq_Enumerable__Sum__Generic_IEnumerable_ItemAmount_System_Func_ItemAmount_System_Single__ItemAmount(t14, t15) };
+    healthBefore = cx.BaseCombatEntity__get_health(this);
+    if (cx.BasePlayer__get_IsInCreativeMode(player) && cx.ConVar_Creative__freeRepair()) {
+        num4 = 0.0f32;
+    }
+    if ((num4 as f64) > (0.0f32 as f64)) {
+        num52 = { let t19 = list; let t20 = { let t18: Box<dyn FnMut(&mut C, C::R) -> f32> = Box::new(move |cx: &mut C, mut x2: C::R| -> f32 {
+    return rsf_unity::mathf::clamp01((((({ let t16 = cx.BasePlayer__get_inventory(player); let t17 = cx.ItemAmount__get_itemid(x2); cx.PlayerInventory__GetAmount__System_Int32_System_Boolean_System_Boolean(t16, t17, false, false) } as f32) as f64) / (cx.ItemAmount__amount(x2) as f64)) as f32));
+    unreachable!()
+}); cx.System_Func_ItemAmount_System_Single__closure(t18) }; cx.Linq_Enumerable__Min__Generic_IEnumerable_ItemAmount_System_Func_ItemAmount_System_Single__ItemAmount(t19, t20) };
+        if cx.System_Single__IsNaN(num52) {
+            num52 = 0.0f32;
+        }
+        num5 = rsf_unity::mathf::min(num52, (((50.0f32 as f64) / (num2 as f64)) as f32));
+        if ((num5 as f64) <= (0.0f32 as f64)) {
+            cx.BaseCombatEntity__OnRepairFailedResources(this, player, list);
+            return;
+        }
+        num6 = 0i32;
+        enumerator = cx.Generic_List_ItemAmount__GetEnumerator(list);
+        'c3: {
+            let mut c4_bb: u32 = 0;
+            'c4: loop {
+                match c4_bb {
+                    0 => {
+                        if cx.Generic_List_Enumerator_ItemAmount__MoveNext(enumerator) {
+                            { c4_bb = 1; continue 'c4; }
+                        } else {
+                            break 'c4;
+                        }
+                    }
+                    1 => {
+                        current = cx.Generic_List_Enumerator_ItemAmount__get_Current(enumerator);
+                        amount = rsf_unity::mathf::ceil_to_int((((num5 as f64) * (cx.ItemAmount__amount(current) as f64)) as f32));
+                        num7 = { let t21 = cx.BasePlayer__get_inventory(player); let t22 = C::null(); let t23 = cx.ItemAmount__get_itemid(current); cx.PlayerInventory__Take(t21, t22, t23, amount) };
+                        { let t26 = 1i32; let t27 = cx.str("repair_entity"); let t28 = { let t24 = cx.ItemAmount__itemDef(current); cx.ItemDefinition__shortname(t24) }; let t29 = num7; let t30 = this; let t31 = C::null(); let t32 = false; let t33 = C::null(); let t34 = { let t25 = cx.BasePlayer__userID(player); cx.EncryptedValue_System_UInt64__op_Implicit__EncryptedValue_System_UInt64(t25) }; let t35 = C::null(); let t36 = C::null(); let t37 = C::null(); let t38 = ((0i32 as i64) as u64); cx.Rust_Analytics_Azure__LogResource(t26, t27, t28, t29, t30, t31, t32, t33, t34, t35, t36, t37, t38) };
+                        if (num7 > 0i32) {
+                            num6 = num6.wrapping_add(num7);
+                            { let t41 = player; let t42 = cx.str("note.inv"); let t43 = { let t39 = "System.Int32"; let t40 = cx.ItemAmount__get_itemid(current); cx.box_(t39, t40) }; let t44 = cx.box_("System.Int32", num7.wrapping_mul((-1i32))); cx.BasePlayer__Command__System_String_System_Object_System_Object(t41, t42, t43, t44) };
+                        }
+                        { c4_bb = 0; continue 'c4; }
+                    }
+                    _ => unreachable!(),
+                }
+            }
+            break 'c3;
+        }
+        num8 = ((((num6 as f32) as f64) / (num4 as f64)) as f32);
+        let _ = { let t45 = cx.BaseCombatEntity__get_health(this); let t46 = (((t45 as f64) + ((num2 as f64) * (num8 as f64))) as f32); cx.BaseCombatEntity__set_health(this, t46); t46 };
+        cx.BaseNetworkable__SendNetworkUpdate(this, 0i32);
+    } else {
+        let _ = { let t47 = cx.BaseCombatEntity__get_health(this); let t48 = (((t47 as f64) + (num2 as f64)) as f32); cx.BaseCombatEntity__set_health(this, t48); t48 };
+        cx.BaseNetworkable__SendNetworkUpdate(this, 0i32);
+    }
+    { let t49 = cx.BaseCombatEntity__get_health(this); cx.Rust_Analytics_Azure__OnEntityRepaired(player, this, healthBefore, t49) };
+    if ((cx.BaseEntity__Health(this) as f64) >= (cx.BaseEntity__MaxHealth(this) as f64)) {
+        cx.BaseCombatEntity__OnRepairFinished(this, player);
+    } else {
+        cx.BaseCombatEntity__OnRepair(this);
+    }
+    return;
+}
 
 /// emit: BaseCombatEntity.Heal — `BaseCombatEntity::Heal(System.Single)` (IL hash 9478ae4019e608a8f15c95e8fef1c9fa)
 pub fn emit_BaseCombatEntity__Heal<C: Cx>(cx: &mut C, this: C::R, mut amount: f32) {
@@ -1159,6 +1294,12 @@ pub fn emit_BaseCombatEntity__SetMaxHealth<C: Cx>(cx: &mut C, this: C::R, mut ne
     { let t0 = rsf_unity::mathf::min(cx.BaseCombatEntity___health(this), newMax); cx.set_BaseCombatEntity___health(this, t0) };
     cx.BaseNetworkable__SendNetworkUpdate(this, 0i32);
     return;
+}
+
+/// emit: BaseCombatEntity.StartHealth — `BaseCombatEntity::StartHealth()` (IL hash 9bf8e8b8dbdc1c12fa205fb1acc9b813)
+pub fn emit_BaseCombatEntity__StartHealth<C: Cx>(cx: &mut C, this: C::R) -> f32 {
+    return cx.BaseCombatEntity__startHealth(this);
+    unreachable!()
 }
 
 /// emit: BaseCombatEntity.StartMaxHealth — `BaseCombatEntity::StartMaxHealth()` (IL hash 8f08ad3716dc13beed5e1332964d5e06)
@@ -1805,7 +1946,7 @@ pub fn emit_BaseEntity__RemoveFromTriggers<C: Cx>(cx: &mut C, this: C::R) {
             }
             cx.Facepunch_Pool__FreeUnmanaged__Ref_Generic_List_TriggerBase__TriggerBase(&mut obj);
             if ((cx.BaseEntity__triggers(this) != C::null()) && ({ let t2 = cx.BaseEntity__triggers(this); cx.Generic_List_TriggerBase__get_Count(t2) } == 0i32)) {
-                {  let mut t3 = cx.BaseEntity__triggers(this); let t4 = cx.Facepunch_Pool__FreeUnmanaged__Ref_Generic_List_TriggerBase__TriggerBase(&mut t3); cx.set_BaseEntity__triggers(this, t3); t4 };
+                { let mut t3 = cx.BaseEntity__triggers(this); let t4 = cx.Facepunch_Pool__FreeUnmanaged__Ref_Generic_List_TriggerBase__TriggerBase(&mut t3); cx.set_BaseEntity__triggers(this, t3); t4 };
             }
             break 'c1;
         }
@@ -2344,7 +2485,7 @@ pub fn emit_BaseNavigator__UpdateNavigation<C: Cx>(cx: &mut C, this: C::R, mut d
 /// emit: BaseNetworkable.GetNetworkPosition — `BaseNetworkable::GetNetworkPosition()` (IL hash 81eed10f6dd04ce6cacbbe6a812ace59)
 pub fn emit_BaseNetworkable__GetNetworkPosition<C: Cx>(cx: &mut C, this: C::R) -> Vec3 {
     if cx.BaseNetworkable__get_UseParallelSaves() {
-        return {  let mut t0 = cx.BaseNetworkable___transformHandle(this); let t1 = cx.Extend_TransformEx_Unsafe__GetLocalPosMT(&mut t0); cx.set_BaseNetworkable___transformHandle(this, t0); t1 };
+        return { let mut t0 = cx.BaseNetworkable___transformHandle(this); let t1 = cx.Extend_TransformEx_Unsafe__GetLocalPosMT(&mut t0); cx.set_BaseNetworkable___transformHandle(this, t0); t1 };
     }
     return { let t2 = cx.BaseNetworkable___transformHandle(this); cx.UnityEngine_TransformHandle__get_localPosition(t2) };
     unreachable!()
@@ -2353,7 +2494,7 @@ pub fn emit_BaseNetworkable__GetNetworkPosition<C: Cx>(cx: &mut C, this: C::R) -
 /// emit: BaseNetworkable.GetNetworkRotation — `BaseNetworkable::GetNetworkRotation()` (IL hash 56c04f31e08f4ce93c5a590961361f92)
 pub fn emit_BaseNetworkable__GetNetworkRotation<C: Cx>(cx: &mut C, this: C::R) -> Quat {
     if cx.BaseNetworkable__get_UseParallelSaves() {
-        return {  let mut t0 = cx.BaseNetworkable___transformHandle(this); let t1 = cx.Extend_TransformEx_Unsafe__GetLocalRotMT(&mut t0); cx.set_BaseNetworkable___transformHandle(this, t0); t1 };
+        return { let mut t0 = cx.BaseNetworkable___transformHandle(this); let t1 = cx.Extend_TransformEx_Unsafe__GetLocalRotMT(&mut t0); cx.set_BaseNetworkable___transformHandle(this, t0); t1 };
     }
     return { let t2 = cx.BaseNetworkable___transformHandle(this); cx.UnityEngine_TransformHandle__get_localRotation(t2) };
     unreachable!()
@@ -2551,6 +2692,12 @@ pub fn emit_BaseNetworkableEx__IsValid<C: Cx>(cx: &mut C, mut ent: C::R) -> bool
     unreachable!()
 }
 
+/// emit: BaseNpc.get_IsNpc — `BaseNpc::get_IsNpc()` (IL hash d45488425718e2060af26d9d1234242b)
+pub fn emit_BaseNpc__get_IsNpc<C: Cx>(cx: &mut C, this: C::R) -> bool {
+    return true;
+    unreachable!()
+}
+
 /// emit: BaseOven.PostServerLoad — `BaseOven::PostServerLoad()` (IL hash a3b48f86ed6e7f5634659d7fa8b02126)
 pub fn emit_BaseOven__PostServerLoad<C: Cx>(cx: &mut C, this: C::R) {
     cx.StorageContainer__PostServerLoad__nv(this);
@@ -2562,6 +2709,12 @@ pub fn emit_BaseOven__PostServerLoad<C: Cx>(cx: &mut C, this: C::R) {
     }
     { let t0 = cx.Sprinkler__SplashableGrid(); cx.PartialMobileStaticGrid_BaseEntity__RegisterEntity__BaseEntity(t0, this) };
     return;
+}
+
+/// emit: BasePet.StartHealth — `BasePet::StartHealth()` (IL hash 9bf8e8b8dbdc1c12fa205fb1acc9b813)
+pub fn emit_BasePet__StartHealth<C: Cx>(cx: &mut C, this: C::R) -> f32 {
+    return cx.BaseCombatEntity__startHealth(this);
+    unreachable!()
 }
 
 /// emit: BasePlayer.AirFactor — `BasePlayer::AirFactor()` (IL hash 4c71963f9f5c6ae954c36d30d119658d)
@@ -2619,7 +2772,17 @@ pub fn emit_BasePlayer_BotColliderWorkQueue__RunJob<C: Cx>(cx: &mut C, this: C::
 }
 
 /// emit: BasePlayer.CalculateRecoveryChance — `BasePlayer::CalculateRecoveryChance()` (IL hash 7757b0c46437154e1c9fb8e9df2fc390)
-pub fn emit_BasePlayer__CalculateRecoveryChance<C: Cx>(cx: &mut C, this: C::R) -> f32 { todo!("emit: f32 local inlined by the decompiler (its store rounds): V_0") }
+pub fn emit_BasePlayer__CalculateRecoveryChance<C: Cx>(cx: &mut C, this: C::R) -> f32 {
+    let mut b: f32 = 0.0f32;
+    let mut num: f64 = 0.0f64;
+    let mut num2: f32 = 0.0f32;
+    let mut t: f32 = 0.0f32;
+    num = (if cx.BasePlayer__IsIncapacitated(this) { (cx.ConVar_Server__incapacitatedrecoverchance() as f64) } else { (cx.ConVar_Server__woundedrecoverchance() as f64) });
+    num2 = { t = (((({ let t1 = { let t0 = cx.BasePlayer__metabolism(this); cx.BaseMetabolism_BasePlayer__hydration(t0) }; cx.MetabolismAttribute__Fraction(t1) } as f64) + ({ let t3 = { let t2 = cx.BasePlayer__metabolism(this); cx.BaseMetabolism_BasePlayer__calories(t2) }; cx.MetabolismAttribute__Fraction(t3) } as f64)) / (2.0f32 as f64)) as f32); rsf_unity::mathf::lerp(0.0f32, cx.ConVar_Server__woundedmaxfoodandwaterbonus(), t) };
+    b = ((({ let t5 = { let t4 = cx.BasePlayer__metabolism(this); cx.BaseMetabolism_BasePlayer__calories(t4) }; cx.MetabolismAttribute__OverfillFraction(t5) } as f64) * (cx.ConVar_Server__woundedmaxoverfedchance() as f64)) as f32);
+    return rsf_unity::mathf::clamp01(rsf_unity::mathf::max(((num + (num2 as f64)) as f32), b));
+    unreachable!()
+}
 
 /// emit: BasePlayer.CanMountMountablesNow — `BasePlayer::CanMountMountablesNow()` (IL hash 3e94e9142dde2391e7b1989466f782f0)
 pub fn emit_BasePlayer__CanMountMountablesNow<C: Cx>(cx: &mut C, this: C::R) -> bool {
@@ -3192,7 +3355,7 @@ pub fn emit_BasePlayer__LifeStoryUpdate__Ref_BasePlayer_PlayerServerStates_ReadO
     's0: {
         'c1: {
             objects = { let t1 = cx.BasePlayer_PlayerServerStates_ReadOnly__PlayerCache((*playerStates)); cx.StableObjectArray_BasePlayer__get_Objects(t1) };
-            readOnlySpan = {  let mut t2 = cx.BasePlayer_PlayerServerStates_ReadOnly__PlayerModelStateFlags((*playerStates)); let t3 = cx.Collections_NativeArray_ReadOnly_ModelState_Flag__op_Implicit(&mut t2); { let s = cx.set_BasePlayer_PlayerServerStates_ReadOnly__PlayerModelStateFlags((*playerStates), t2); *playerStates = s }; t3 };
+            readOnlySpan = { let mut t2 = cx.BasePlayer_PlayerServerStates_ReadOnly__PlayerModelStateFlags((*playerStates)); let t3 = cx.Collections_NativeArray_ReadOnly_ModelState_Flag__op_Implicit(&mut t2); { let s = cx.set_BasePlayer_PlayerServerStates_ReadOnly__PlayerModelStateFlags((*playerStates), t2); *playerStates = s }; t3 };
             readOnlySpan2 = objects;
             i = 0i32;
             let mut c2_bb: u32 = 0;
@@ -3414,10 +3577,10 @@ pub fn emit_BasePlayer__ServerFinalizePlayers<C: Cx>(cx: &mut C, playerStates: &
     's0: {
         'c1: {
             objects = { let t1 = cx.BasePlayer_PlayerServerStates__PlayerCache((*playerStates)); cx.StableObjectArray_BasePlayer__get_Objects(t1) };
-            span = {  let mut t2 = cx.BasePlayer_PlayerServerStates__CachedStates((*playerStates)); let t3 = cx.Collections_NativeArray_BasePlayer_CachedState__op_Implicit__Ref_Collections_NativeArray_BasePlayer_CachedState(&mut t2); { let s = cx.set_BasePlayer_PlayerServerStates__CachedStates((*playerStates), t2); *playerStates = s }; t3 };
+            span = { let mut t2 = cx.BasePlayer_PlayerServerStates__CachedStates((*playerStates)); let t3 = cx.Collections_NativeArray_BasePlayer_CachedState__op_Implicit__Ref_Collections_NativeArray_BasePlayer_CachedState(&mut t2); { let s = cx.set_BasePlayer_PlayerServerStates__CachedStates((*playerStates), t2); *playerStates = s }; t3 };
             tickCache = cx.BasePlayer_PlayerServerStates__TickCache((*playerStates));
             readOnly = { let t5 = { let mut t4 = cx.BasePlayer_PlayerServerStates__PlayerLocalPos((*playerStates)); t4 }; cx.Collections_NativeArray_UnityEngine_Vector3__AsReadOnly(t5) };
-            span2 = {  let mut t6 = cx.BasePlayer_PlayerServerStates__TickDeltaTime((*playerStates)); let t7 = cx.Collections_NativeArray_System_Single__op_Implicit__Ref_Collections_NativeArray_System_Single(&mut t6); { let s = cx.set_BasePlayer_PlayerServerStates__TickDeltaTime((*playerStates), t6); *playerStates = s }; t7 };
+            span2 = { let mut t6 = cx.BasePlayer_PlayerServerStates__TickDeltaTime((*playerStates)); let t7 = cx.Collections_NativeArray_System_Single__op_Implicit__Ref_Collections_NativeArray_System_Single(&mut t6); { let s = cx.set_BasePlayer_PlayerServerStates__TickDeltaTime((*playerStates), t6); *playerStates = s }; t7 };
             enumerator = cx.Collections_NativeArray_ReadOnly_System_Int32__GetEnumerator(finalizeIndices);
             let mut exit1: u32 = 0;
             's1: {
@@ -3775,7 +3938,7 @@ pub fn emit_BasePlayer__UpdateClanLastSeen<C: Cx>(cx: &mut C, this: C::R) {
 pub fn emit_BasePlayer__UpdateEstimatedVelocity<C: Cx>(cx: &mut C, this: C::R, mut lastPos: Vec3, mut currentPos: Vec3, mut deltaTime: f32) {
     cx.BasePlayer__set_estimatedVelocity(this, rsf_unity::unity::div_v(rsf_unity::unity::sub_v(currentPos, lastPos), deltaTime));
     { let t1 = this; let t2 = rsf_unity::unity::magnitude({ let mut t0 = cx.BasePlayer__get_estimatedVelocity(this); t0 }); cx.BasePlayer__set_estimatedSpeed(t1, t2) };
-    todo!("emit: unported Unity built-in Vector3Ex.Magnitude2D(Vector3)");
+    { let t4 = this; let t5 = { let t3 = cx.BasePlayer__get_estimatedVelocity(this); emit_UnityEngine_Vector3Ex__Magnitude2D(cx, t3) }; cx.BasePlayer__set_estimatedSpeed2D(t4, t5) };
     if ((cx.BasePlayer__get_estimatedSpeed(this) as f64) < (0.01f32 as f64)) {
         cx.BasePlayer__set_estimatedSpeed(this, 0.0f32);
     }
@@ -4923,6 +5086,12 @@ pub fn emit_BaseVehicleModule__Hurt<C: Cx>(cx: &mut C, this: C::R, mut info: C::
     return;
 }
 
+/// emit: BaseVehicleModule.StartHealth — `BaseVehicleModule::StartHealth()` (IL hash 70d6cacb06ef47d95e9afa0c571757d3)
+pub fn emit_BaseVehicleModule__StartHealth<C: Cx>(cx: &mut C, this: C::R) -> f32 {
+    return cx.BaseEntity__MaxHealth(this);
+    unreachable!()
+}
+
 /// emit: BaseVehicleModule.TryGetAdjacentModuleBehind — `BaseVehicleModule::TryGetAdjacentModuleBehind(BaseVehicleModule&)` (IL hash d1943020abba28a06b0b3254b0b57774)
 pub fn emit_BaseVehicleModule__TryGetAdjacentModuleBehind<C: Cx>(cx: &mut C, this: C::R, result: &mut C::R) -> bool {
     let mut num: i32 = 0i32;
@@ -5456,11 +5625,11 @@ pub fn emit_CCTV_RC__SetLookingAtPoint<C: Cx>(cx: &mut C, this: C::R, mut point:
     let mut direction: Vec3 = Vec3::ZERO;
     let mut direction2: Vec3 = Vec3::ZERO;
     let mut vector: Vec3 = Vec3::ZERO;
-    todo!("emit: unported Unity built-in Vector3Ex.Direction(Vector3,Vector3)");
-    direction = { let t0 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__InverseTransformDirection__UnityEngine_Vector3(t0, direction2) };
-    vector = { let t2 = rsf_unity::unity::euler_angles({ let mut t1 = rsf_unity::unity::builtins::look_rotation_fwd(direction); t1 }); cx.BaseMountable__ConvertVector(t2) };
-    { let t3 = rsf_unity::mathf::clamp(vector.x, cx.CCTV_RC__pitchClamp(this).x, cx.CCTV_RC__pitchClamp(this).y); cx.set_CCTV_RC__pitchAmount(this, t3) };
-    { let t4 = rsf_unity::mathf::clamp(vector.y, cx.CCTV_RC__yawClamp(this).x, cx.CCTV_RC__yawClamp(this).y); cx.set_CCTV_RC__yawAmount(this, t4) };
+    direction2 = { let t2 = point; let t3 = { let t1 = { let t0 = cx.CCTV_RC__yaw(this); cx.UnityEngine_Component__get_transform(t0) }; cx.UnityEngine_Transform__get_position(t1) }; emit_UnityEngine_Vector3Ex__Direction(cx, t2, t3) };
+    direction = { let t4 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__InverseTransformDirection__UnityEngine_Vector3(t4, direction2) };
+    vector = { let t6 = rsf_unity::unity::euler_angles({ let mut t5 = rsf_unity::unity::builtins::look_rotation_fwd(direction); t5 }); cx.BaseMountable__ConvertVector(t6) };
+    { let t7 = rsf_unity::mathf::clamp(vector.x, cx.CCTV_RC__pitchClamp(this).x, cx.CCTV_RC__pitchClamp(this).y); cx.set_CCTV_RC__pitchAmount(this, t7) };
+    { let t8 = rsf_unity::mathf::clamp(vector.y, cx.CCTV_RC__yawClamp(this).x, cx.CCTV_RC__yawClamp(this).y); cx.set_CCTV_RC__yawAmount(this, t8) };
     cx.BaseNetworkable__SendNetworkUpdate(this, 0i32);
     return;
 }
@@ -5991,7 +6160,7 @@ pub fn emit_ClanChangeTracker__HandleEvents<C: Cx>(cx: &mut C, this: C::R) {
                         }
                     }
                     1 => {
-                        todo!("emit: by-ref argument AddressOf");
+                        { let mut t1 = cx.Generic_List_Enumerator_ClanChangeTracker_ClanChangedEvent__get_Current(enumerator); let mut t2 = t1; let t3 = cx.ClanChangeTracker__HandleClanChanged(this, &mut t2); t1 = t2; t3 };
                         { c3_bb = 0; continue 'c3; }
                     }
                     _ => unreachable!(),
@@ -5999,12 +6168,12 @@ pub fn emit_ClanChangeTracker__HandleEvents<C: Cx>(cx: &mut C, this: C::R) {
             }
             break 'c2;
         }
-        { let t1 = cx.ClanChangeTracker___clanChangedEvents(this); cx.Generic_List_ClanChangeTracker_ClanChangedEvent__Clear(t1) };
+        { let t4 = cx.ClanChangeTracker___clanChangedEvents(this); cx.Generic_List_ClanChangeTracker_ClanChangedEvent__Clear(t4) };
         break 'c1;
     }
     let _ = cx.ClanChangeTracker___clanDisbandedEvents(this);
     'c4: {
-        enumerator2 = { let t2 = cx.ClanChangeTracker___clanDisbandedEvents(this); cx.Generic_List_ClanChangeTracker_ClanDisbandedEvent__GetEnumerator(t2) };
+        enumerator2 = { let t5 = cx.ClanChangeTracker___clanDisbandedEvents(this); cx.Generic_List_ClanChangeTracker_ClanDisbandedEvent__GetEnumerator(t5) };
         'c5: {
             let mut c6_bb: u32 = 0;
             'c6: loop {
@@ -6017,7 +6186,7 @@ pub fn emit_ClanChangeTracker__HandleEvents<C: Cx>(cx: &mut C, this: C::R) {
                         }
                     }
                     1 => {
-                        todo!("emit: by-ref argument AddressOf");
+                        { let mut t6 = cx.Generic_List_Enumerator_ClanChangeTracker_ClanDisbandedEvent__get_Current(enumerator2); let mut t7 = t6; let t8 = cx.ClanChangeTracker__HandleClanDisbanded(this, &mut t7); t6 = t7; t8 };
                         { c6_bb = 0; continue 'c6; }
                     }
                     _ => unreachable!(),
@@ -6025,12 +6194,12 @@ pub fn emit_ClanChangeTracker__HandleEvents<C: Cx>(cx: &mut C, this: C::R) {
             }
             break 'c5;
         }
-        { let t3 = cx.ClanChangeTracker___clanDisbandedEvents(this); cx.Generic_List_ClanChangeTracker_ClanDisbandedEvent__Clear(t3) };
+        { let t9 = cx.ClanChangeTracker___clanDisbandedEvents(this); cx.Generic_List_ClanChangeTracker_ClanDisbandedEvent__Clear(t9) };
         break 'c4;
     }
     let _ = cx.ClanChangeTracker___invitationCreatedEvents(this);
     'c7: {
-        enumerator3 = { let t4 = cx.ClanChangeTracker___invitationCreatedEvents(this); cx.Generic_List_ClanChangeTracker_InvitationCreatedEvent__GetEnumerator(t4) };
+        enumerator3 = { let t10 = cx.ClanChangeTracker___invitationCreatedEvents(this); cx.Generic_List_ClanChangeTracker_InvitationCreatedEvent__GetEnumerator(t10) };
         'c8: {
             let mut c9_bb: u32 = 0;
             'c9: loop {
@@ -6043,7 +6212,7 @@ pub fn emit_ClanChangeTracker__HandleEvents<C: Cx>(cx: &mut C, this: C::R) {
                         }
                     }
                     1 => {
-                        todo!("emit: by-ref argument AddressOf");
+                        { let mut t11 = cx.Generic_List_Enumerator_ClanChangeTracker_InvitationCreatedEvent__get_Current(enumerator3); let mut t12 = t11; let t13 = cx.ClanChangeTracker__HandleInvitationCreated(this, &mut t12); t11 = t12; t13 };
                         { c9_bb = 0; continue 'c9; }
                     }
                     _ => unreachable!(),
@@ -6051,12 +6220,12 @@ pub fn emit_ClanChangeTracker__HandleEvents<C: Cx>(cx: &mut C, this: C::R) {
             }
             break 'c8;
         }
-        { let t5 = cx.ClanChangeTracker___invitationCreatedEvents(this); cx.Generic_List_ClanChangeTracker_InvitationCreatedEvent__Clear(t5) };
+        { let t14 = cx.ClanChangeTracker___invitationCreatedEvents(this); cx.Generic_List_ClanChangeTracker_InvitationCreatedEvent__Clear(t14) };
         break 'c7;
     }
     let _ = cx.ClanChangeTracker___membershipChangedEvents(this);
     'c10: {
-        enumerator4 = { let t6 = cx.ClanChangeTracker___membershipChangedEvents(this); cx.Generic_List_ClanChangeTracker_MembershipChangedEvent__GetEnumerator(t6) };
+        enumerator4 = { let t15 = cx.ClanChangeTracker___membershipChangedEvents(this); cx.Generic_List_ClanChangeTracker_MembershipChangedEvent__GetEnumerator(t15) };
         'c11: {
             let mut c12_bb: u32 = 0;
             'c12: loop {
@@ -6069,7 +6238,7 @@ pub fn emit_ClanChangeTracker__HandleEvents<C: Cx>(cx: &mut C, this: C::R) {
                         }
                     }
                     1 => {
-                        todo!("emit: by-ref argument AddressOf");
+                        { let mut t16 = cx.Generic_List_Enumerator_ClanChangeTracker_MembershipChangedEvent__get_Current(enumerator4); let mut t17 = t16; let t18 = cx.ClanChangeTracker__HandleMembershipChanged(this, &mut t17); t16 = t17; t18 };
                         { c12_bb = 0; continue 'c12; }
                     }
                     _ => unreachable!(),
@@ -6077,12 +6246,12 @@ pub fn emit_ClanChangeTracker__HandleEvents<C: Cx>(cx: &mut C, this: C::R) {
             }
             break 'c11;
         }
-        { let t7 = cx.ClanChangeTracker___membershipChangedEvents(this); cx.Generic_List_ClanChangeTracker_MembershipChangedEvent__Clear(t7) };
+        { let t19 = cx.ClanChangeTracker___membershipChangedEvents(this); cx.Generic_List_ClanChangeTracker_MembershipChangedEvent__Clear(t19) };
         break 'c10;
     }
     let _ = cx.ClanChangeTracker___chatMessageEvents(this);
     'c13: {
-        enumerator5 = { let t8 = cx.ClanChangeTracker___chatMessageEvents(this); cx.Generic_List_ClanChangeTracker_ChatMessageEvent__GetEnumerator(t8) };
+        enumerator5 = { let t20 = cx.ClanChangeTracker___chatMessageEvents(this); cx.Generic_List_ClanChangeTracker_ChatMessageEvent__GetEnumerator(t20) };
         'c14: {
             let mut c15_bb: u32 = 0;
             'c15: loop {
@@ -6095,7 +6264,7 @@ pub fn emit_ClanChangeTracker__HandleEvents<C: Cx>(cx: &mut C, this: C::R) {
                         }
                     }
                     1 => {
-                        todo!("emit: by-ref argument AddressOf");
+                        { let mut t21 = cx.Generic_List_Enumerator_ClanChangeTracker_ChatMessageEvent__get_Current(enumerator5); let mut t22 = t21; let t23 = cx.ClanChangeTracker__HandleChatMessageEvent(this, &mut t22); t21 = t22; t23 };
                         { c15_bb = 0; continue 'c15; }
                     }
                     _ => unreachable!(),
@@ -6103,7 +6272,7 @@ pub fn emit_ClanChangeTracker__HandleEvents<C: Cx>(cx: &mut C, this: C::R) {
             }
             break 'c14;
         }
-        { let t9 = cx.ClanChangeTracker___chatMessageEvents(this); cx.Generic_List_ClanChangeTracker_ChatMessageEvent__Clear(t9) };
+        { let t24 = cx.ClanChangeTracker___chatMessageEvents(this); cx.Generic_List_ClanChangeTracker_ChatMessageEvent__Clear(t24) };
         break 'c13;
     }
     return;
@@ -6214,7 +6383,7 @@ pub fn emit_ConnectionQueue__JoinedGame<C: Cx>(cx: &mut C, this: C::R, mut conne
 /// emit: ContainerIOEntity.DoServerDestroy — `ContainerIOEntity::DoServerDestroy()` (IL hash 83954fc479abf602a8ab3460b179da90)
 pub fn emit_ContainerIOEntity__DoServerDestroy<C: Cx>(cx: &mut C, this: C::R) {
     cx.IOEntity__DoServerDestroy__nv(this);
-    {  let mut t0 = cx.ContainerIOEntity___inventory(this); let t1 = cx.Facepunch_Pool__Free__Ref_ItemContainer__ItemContainer(&mut t0); cx.set_ContainerIOEntity___inventory(this, t0); t1 };
+    { let mut t0 = cx.ContainerIOEntity___inventory(this); let t1 = cx.Facepunch_Pool__Free__Ref_ItemContainer__ItemContainer(&mut t0); cx.set_ContainerIOEntity___inventory(this, t0); t1 };
     return;
 }
 
@@ -7730,7 +7899,7 @@ pub fn emit_HarborCraneContainerPickup__IsDestinationValidForCrane<C: Cx>(cx: &m
     let mut b: Vec3 = Vec3::ZERO;
     let mut position: Vec3 = Vec3::ZERO;
     position = { let t0 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t0) };
-    todo!("emit: unported Unity built-in Vector3Ex.WithY(Vector3,Single)");
+    a = { let t2 = { let t1 = cx.UnityEngine_Component__get_transform(destination); cx.UnityEngine_Transform__get_position(t1) }; let t3 = position.y; emit_UnityEngine_Vector3Ex__WithY(cx, t2, t3) };
     b = position;
     return ((rsf_unity::unity::distance_v(a, b) as f64) < ((cx.HarborCraneContainerPickup__MaxMoveDistance(this) as f64) - (2.0f32 as f64)));
     unreachable!()
@@ -7754,7 +7923,7 @@ pub fn emit_HarborCraneContainerPickup__ProcessCraneMovement<C: Cx>(cx: &mut C, 
     let mut num33: f32 = 0.0f32;
     let mut num4: f32 = 0.0f32;
     let mut position: Vec3 = Vec3::ZERO;
-    let mut target: C::R = C::null();
+    let mut target: Vec3 = Vec3::ZERO;
     let mut to: Quat = rsf_physics::quat(0.0, 0.0, 0.0, 0.0);
     let mut v: Vec3 = Vec3::ZERO;
     let mut v2: Vec3 = Vec3::ZERO;
@@ -7775,7 +7944,7 @@ pub fn emit_HarborCraneContainerPickup__ProcessCraneMovement<C: Cx>(cx: &mut C, 
     num = rsf_unity::mathf::max(15.585f32, rsf_unity::mathf::max({ let mut t2 = cx.HarborCraneContainerPickup_QueuedMove__TargetWorldPosition(value); t2.y }, cx.HarborCraneContainerPickup__maxTargetHeight(this)));
     num22 = num;
     v2 = { let t3 = cx.UnityEngine_Component__get_transform(cargoShipContainer); cx.UnityEngine_Transform__get_position(t3) };
-    todo!("emit: unported Unity built-in Vector3Ex.WithY(Vector3,Single)");
+    vector2 = rsf_unity::unity::sub_v(emit_UnityEngine_Vector3Ex__WithY(cx, v2, position.y), position);
     num33 = rsf_unity::unity::angle_v({ let t4 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_forward(t4) }, rsf_unity::unity::normalized_v(vector2));
     localPosition2 = { let t5 = cx.HarborCraneContainerPickup__ServerTowerGrab(this); cx.UnityEngine_Transform__get_localPosition(t5) };
     flag = false;
@@ -7808,7 +7977,7 @@ pub fn emit_HarborCraneContainerPickup__ProcessCraneMovement<C: Cx>(cx: &mut C, 
             1 => {
                 num22 = num;
                 v2 = rsf_unity::unity::add_v({ let t6 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t6) }, rsf_unity::unity::scale_v(cx.HarborCraneContainerPickup__startForward(this), 26.0f32));
-                todo!("emit: unported Unity built-in Vector3Ex.WithY(Vector3,Single)");
+                vector2 = rsf_unity::unity::sub_v(emit_UnityEngine_Vector3Ex__WithY(cx, v2, position.y), position);
                 num3 = rsf_unity::unity::angle_v({ let t7 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_forward(t7) }, rsf_unity::unity::normalized_v(vector2));
                 if !((num3 as f64) < (0.1f32 as f64)) {
                     break 'c1;
@@ -7840,7 +8009,7 @@ pub fn emit_HarborCraneContainerPickup__ProcessCraneMovement<C: Cx>(cx: &mut C, 
             3 => {
                 flag = true;
                 v2 = cx.HarborCraneContainerPickup_QueuedMove__TargetWorldPosition(value);
-                todo!("emit: unported Unity built-in Vector3Ex.WithY(Vector3,Single)");
+                vector2 = rsf_unity::unity::sub_v(emit_UnityEngine_Vector3Ex__WithY(cx, v2, position.y), position);
                 num32 = rsf_unity::unity::angle_v({ let t11 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_forward(t11) }, rsf_unity::unity::normalized_v(vector2));
                 { let t13 = cx.UnityEngine_Component__get_transform(cargoShipContainer); let t14 = rsf_unity::unity::rotate_towards({ let t12 = cx.UnityEngine_Component__get_transform(cargoShipContainer); cx.UnityEngine_Transform__get_rotation(t12) }, cx.HarborCraneContainerPickup_QueuedMove__TargetWorldRotation(value), (((cx.HarborCraneContainerPickup__PickedUpObjectRotationSpeed(this) as f64) * (cx.UnityEngine_Time__get_deltaTime() as f64)) as f32)); cx.UnityEngine_Transform__set_rotation(t13, t14) };
                 if ((num32 as f64) < (0.1f32 as f64)) {
@@ -7866,7 +8035,7 @@ pub fn emit_HarborCraneContainerPickup__ProcessCraneMovement<C: Cx>(cx: &mut C, 
             5 => {
                 flag = true;
                 v2 = cx.HarborCraneContainerPickup_QueuedMove__TargetWorldPosition(value);
-                todo!("emit: unported Unity built-in Vector3Ex.WithY(Vector3,Single)");
+                vector2 = rsf_unity::unity::sub_v(emit_UnityEngine_Vector3Ex__WithY(cx, v2, position.y), position);
                 num22 = ((({ let mut t25 = { let t23 = cx.UnityEngine_Component__get_transform(this); let t24 = cx.HarborCraneContainerPickup_QueuedMove__TargetWorldPosition(value); cx.UnityEngine_Transform__InverseTransformPoint__UnityEngine_Vector3(t23, t24) }; t25.y } as f64) + ({ let mut t26 = rsf_unity::unity::structs::bounds_size(cx.BaseEntity__bounds(cargoShipContainer)); t26.y } as f64)) as f32);
                 { let t28 = cx.UnityEngine_Component__get_transform(cargoShipContainer); let t29 = rsf_unity::unity::rotate_towards({ let t27 = cx.UnityEngine_Component__get_transform(cargoShipContainer); cx.UnityEngine_Transform__get_rotation(t27) }, cx.HarborCraneContainerPickup_QueuedMove__TargetWorldRotation(value), (((cx.HarborCraneContainerPickup__PickedUpObjectRotationSpeed(this) as f64) * (cx.UnityEngine_Time__get_deltaTime() as f64)) as f32)); cx.UnityEngine_Transform__set_rotation(t28, t29) };
                 if ((rsf_unity::mathf::abs((((num22 as f64) - (localPosition2.y as f64)) as f32)) as f64) < (0.1f32 as f64)) {
@@ -7887,8 +8056,8 @@ pub fn emit_HarborCraneContainerPickup__ProcessCraneMovement<C: Cx>(cx: &mut C, 
     { let t41 = (cx.HarborCraneContainerPickup__currentPickupState(this) == 3i32); cx.CargoShipContainer__ToggleHurtCollider(cargoShipContainer, t41) };
     to = rsf_unity::unity::native::look_rotation(rsf_unity::unity::normalized_v(vector2), rsf_unity::unity::up());
     { let t43 = cx.UnityEngine_Component__get_transform(this); let t44 = rsf_unity::unity::rotate_towards({ let t42 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_rotation(t42) }, to, (((5.0f32 as f64) * (cx.UnityEngine_Time__get_deltaTime() as f64)) as f32)); cx.UnityEngine_Transform__set_rotation(t43, t44) };
-    todo!("emit: unported Unity built-in Vector3Ex.WithY(Vector3,Single)");
-    todo!("emit: implicit Vec3→Ref");
+    z2 = ((if ((num4 as f64) > (0.0f32 as f64)) { (num4 as f64) } else { (rsf_unity::unity::distance_v(emit_UnityEngine_Vector3Ex__WithY(cx, v2, position.y), position) as f64) }) as f32);
+    localPosition = { target = rsf_physics::v3(0.0f32, num22, z2); rsf_unity::unity::move_towards_v(localPosition2, target, (((cx.UnityEngine_Time__get_deltaTime() as f64) * (2.0f32 as f64)) as f32)) };
     { let t45 = cx.HarborCraneContainerPickup__ServerTowerGrab(this); cx.UnityEngine_Transform__set_localPosition(t45, localPosition) };
     { let t47 = cx.HarborCrane__CraneGrab(this); let t48 = rsf_unity::unity::add_v({ let t46 = cx.HarborCraneContainerPickup__ServerTowerGrab(this); cx.UnityEngine_Transform__get_position(t46) }, cx.HarborCraneContainerPickup__grabOffset(this)); cx.UnityEngine_Transform__set_position(t47, t48) };
     if flag {
@@ -7925,9 +8094,9 @@ pub fn emit_HarborCraneContainerPickup__ProcessCraneMovement<C: Cx>(cx: &mut C, 
         cx.BaseNetworkable__Kill(cargoShipContainer, 0u8, true);
     }
     v = rsf_unity::unity::add_v({ let t62 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t62) }, rsf_unity::unity::scale_v(cx.HarborCraneContainerPickup__startForward(this), 26.0f32));
-    todo!("emit: unported Unity built-in Vector3Ex.WithY(Vector3,Single)");
+    vector = rsf_unity::unity::sub_v(emit_UnityEngine_Vector3Ex__WithY(cx, v, position.y), position);
     num2 = num;
-    todo!("emit: unported Unity built-in Vector3Ex.WithY(Vector3,Single)");
+    z = rsf_unity::unity::distance_v(emit_UnityEngine_Vector3Ex__WithY(cx, v, position.y), position);
     localPosition22 = rsf_physics::v3(0.0f32, num2, z);
     { let t63 = cx.UnityEngine_Component__get_transform(this); let t64 = rsf_unity::unity::native::look_rotation(rsf_unity::unity::normalized_v(vector), rsf_unity::unity::up()); cx.UnityEngine_Transform__set_rotation(t63, t64) };
     { let t65 = cx.HarborCraneContainerPickup__ServerTowerGrab(this); cx.UnityEngine_Transform__set_localPosition(t65, localPosition22) };
@@ -8017,7 +8186,7 @@ pub fn emit_HarborCraneContainerPickup__Save<C: Cx>(cx: &mut C, this: C::R, mut 
     let mut vector: Vec3 = Vec3::ZERO;
     cx.BaseEntity__Save__nv(this, info);
     { let t0 = cx.BaseNetworkable_SaveInfo__msg(info); { let t1 = cx.Facepunch_Pool__Get__ProtoBuf_HarborCrane(); cx.set_ProtoBuf_Entity__harborCrane(t0, t1) } };
-    vector = (if !cx.BaseNetworkable__get_UseParallelSaves() { { let t2 = cx.HarborCraneContainerPickup__ServerTowerGrab(this); cx.UnityEngine_Transform__get_localPosition(t2) } } else { {  let mut t3 = cx.HarborCraneContainerPickup__serverTowerGrabHandle(this); let t4 = cx.Extend_TransformEx_Unsafe__GetLocalPosMT(&mut t3); cx.set_HarborCraneContainerPickup__serverTowerGrabHandle(this, t3); t4 } });
+    vector = (if !cx.BaseNetworkable__get_UseParallelSaves() { { let t2 = cx.HarborCraneContainerPickup__ServerTowerGrab(this); cx.UnityEngine_Transform__get_localPosition(t2) } } else { { let mut t3 = cx.HarborCraneContainerPickup__serverTowerGrabHandle(this); let t4 = cx.Extend_TransformEx_Unsafe__GetLocalPosMT(&mut t3); cx.set_HarborCraneContainerPickup__serverTowerGrabHandle(this, t3); t4 } });
     { let t6 = { let t5 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__harborCrane(t5) }; cx.set_ProtoBuf_HarborCrane__depth(t6, vector.z) };
     { let t8 = { let t7 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__harborCrane(t7) }; cx.set_ProtoBuf_HarborCrane__height(t8, vector.y) };
     todo!("emit: by-ref argument LdFlda");
@@ -8069,7 +8238,7 @@ pub fn emit_HarborCraneContainerPickup__UpdateArm<C: Cx>(cx: &mut C, this: C::R)
     if ({ let t2 = cx.HarborCrane__ArmRoot(this); let t3 = C::null(); cx.UnityEngine_Object__op_Inequality(t2, t3) } && { let t4 = cx.HarborCrane__CraneGrab(this); let t5 = C::null(); cx.UnityEngine_Object__op_Inequality(t4, t5) }) {
         position = { let t6 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t6) };
         position2 = { let t7 = cx.HarborCrane__CraneGrab(this); cx.UnityEngine_Transform__get_position(t7) };
-        todo!("emit: unported Unity built-in Vector3Ex.WithY(Vector3,Single)");
+        num = rsf_unity::unity::distance_v(position, emit_UnityEngine_Vector3Ex__WithY(cx, position2, position.y));
         if ((num as f64) < ((cx.HarborCraneContainerPickup__MaxMoveDistance(this) as f64) + (2.0f32 as f64))) {
             num2 = rsf_unity::mathf::acos((((num as f64) / ((cx.HarborCraneContainerPickup__MaxMoveDistance(this) as f64) + (3.0f32 as f64))) as f32));
             { let t8 = cx.HarborCrane__ArmRoot(this); let t9 = rsf_physics::v3((((0.0f32 as f64) - ((num2 as f64) * (57.29578f32 as f64))) as f32), 90.0f32, 0.0f32); cx.UnityEngine_Transform__set_localEulerAngles(t8, t9) };
@@ -8349,6 +8518,12 @@ pub fn emit_HumanNPC__IsThreat<C: Cx>(cx: &mut C, this: C::R, mut entity: C::R) 
     unreachable!()
 }
 
+/// emit: HumanNPC.StartHealth — `HumanNPC::StartHealth()` (IL hash 9bf8e8b8dbdc1c12fa205fb1acc9b813)
+pub fn emit_HumanNPC__StartHealth<C: Cx>(cx: &mut C, this: C::R) -> f32 {
+    return cx.BaseCombatEntity__startHealth(this);
+    unreachable!()
+}
+
 /// emit: IOEntity.Save — `IOEntity::Save(BaseNetworkable/SaveInfo)` (IL hash 8daab43251a77f4af601dfaebe9f4c9f)
 pub fn emit_IOEntity__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
     let mut array: C::R = C::null();
@@ -8443,11 +8618,11 @@ pub fn emit_IOEntity__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
                             1 => {
                                 vector = { let t43 = cx.IOEntity_IOSlot__linePoints(iOSlot2); cx.Arr_UnityEngine_Vector3__get(t43, j) };
                                 lineVec = cx.Facepunch_Pool__Get__ProtoBuf_IOEntity_IOConnection_LineVec();
-                                todo!("emit: field of type UnityEngine.Vector4");
+                                cx.set_ProtoBuf_IOEntity_IOConnection_LineVec__vec(lineVec, rsf_unity::unity::color::vec4_from_v3(vector));
                                 if ({ let t44 = cx.IOEntity_IOSlot__slackLevels(iOSlot2); cx.len(t44) } > j) {
-                                    todo!("emit: field of type UnityEngine.Vector4");
+                                    { let mut s = cx.ProtoBuf_IOEntity_IOConnection_LineVec__vec(lineVec); s.w = { let t45 = cx.IOEntity_IOSlot__slackLevels(iOSlot2); cx.Arr_System_Single__get(t45, j) }; cx.set_ProtoBuf_IOEntity_IOConnection_LineVec__vec(lineVec, s) };
                                 }
-                                { let t45 = cx.ProtoBuf_IOEntity_IOConnection__linePointList(iOConnection2); cx.Generic_List_ProtoBuf_IOEntity_IOConnection_LineVec__Add(t45, lineVec) };
+                                { let t46 = cx.ProtoBuf_IOEntity_IOConnection__linePointList(iOConnection2); cx.Generic_List_ProtoBuf_IOEntity_IOConnection_LineVec__Add(t46, lineVec) };
                                 { c3_bb = 2; continue 'c3; }
                             }
                             2 => {
@@ -8459,26 +8634,26 @@ pub fn emit_IOEntity__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
                     }
                 }
                 if (cx.IOEntity_IOSlot__slackLevels(iOSlot2) != C::null()) {
-                    { let t46 = cx.Facepunch_Pool__Get__Generic_List_System_Single(); cx.set_ProtoBuf_IOEntity_IOConnection__slackLevels(iOConnection2, t46) };
-                    { let t47 = cx.ProtoBuf_IOEntity_IOConnection__slackLevels(iOConnection2); let t48 = cx.IOEntity_IOSlot__slackLevels(iOSlot2); cx.Generic_List_System_Single__AddRange(t47, t48) };
+                    { let t47 = cx.Facepunch_Pool__Get__Generic_List_System_Single(); cx.set_ProtoBuf_IOEntity_IOConnection__slackLevels(iOConnection2, t47) };
+                    { let t48 = cx.ProtoBuf_IOEntity_IOConnection__slackLevels(iOConnection2); let t49 = cx.IOEntity_IOSlot__slackLevels(iOSlot2); cx.Generic_List_System_Single__AddRange(t48, t49) };
                 }
                 if (cx.IOEntity_IOSlot__lineAnchors(iOSlot2) != C::null()) {
-                    { let t49 = cx.Facepunch_Pool__Get__Generic_List_ProtoBuf_WireLineAnchorInfo(); cx.set_ProtoBuf_IOEntity_IOConnection__lineAnchorList(iOConnection2, t49) };
+                    { let t50 = cx.Facepunch_Pool__Get__Generic_List_ProtoBuf_WireLineAnchorInfo(); cx.set_ProtoBuf_IOEntity_IOConnection__lineAnchorList(iOConnection2, t50) };
                     k = 0i32;
                     let mut c4_bb: u32 = 0;
                     'c4: loop {
                         match c4_bb {
                             0 => {
-                                if (k < { let t50 = cx.IOEntity_IOSlot__lineAnchors(iOSlot2); cx.len(t50) }) {
+                                if (k < { let t51 = cx.IOEntity_IOSlot__lineAnchors(iOSlot2); cx.len(t51) }) {
                                     { c4_bb = 1; continue 'c4; }
                                 } else {
                                     break 'c4;
                                 }
                             }
                             1 => {
-                                if { let t53 = { let t51 = cx.IOEntity_IOSlot__lineAnchors(iOSlot2); { let t52 = cx.Arr_IOEntity_LineAnchor__get(t51, k); cx.IOEntity_LineAnchor__entityRef(t52) } }; let t54 = true; cx.EntityRef_Door__IsValid(t53, t54) } {
-                                    item = { let t56 = { let t55 = cx.IOEntity_IOSlot__lineAnchors(iOSlot2); cx.Arr_IOEntity_LineAnchor__get(t55, k) }; cx.IOEntity_LineAnchor__ToInfo(t56) };
-                                    { let t57 = cx.ProtoBuf_IOEntity_IOConnection__lineAnchorList(iOConnection2); cx.Generic_List_ProtoBuf_WireLineAnchorInfo__Add(t57, item) };
+                                if { let t54 = { let t52 = cx.IOEntity_IOSlot__lineAnchors(iOSlot2); { let t53 = cx.Arr_IOEntity_LineAnchor__get(t52, k); cx.IOEntity_LineAnchor__entityRef(t53) } }; let t55 = true; cx.EntityRef_Door__IsValid(t54, t55) } {
+                                    item = { let t57 = { let t56 = cx.IOEntity_IOSlot__lineAnchors(iOSlot2); cx.Arr_IOEntity_LineAnchor__get(t56, k) }; cx.IOEntity_LineAnchor__ToInfo(t57) };
+                                    { let t58 = cx.ProtoBuf_IOEntity_IOConnection__lineAnchorList(iOConnection2); cx.Generic_List_ProtoBuf_WireLineAnchorInfo__Add(t58, item) };
                                 }
                                 { c4_bb = 2; continue 'c4; }
                             }
@@ -8490,7 +8665,7 @@ pub fn emit_IOEntity__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
                         }
                     }
                 }
-                { let t60 = { let t59 = { let t58 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__ioEntity(t58) }; cx.ProtoBuf_IOEntity__outputs(t59) }; let t61 = iOConnection2; cx.Generic_List_ProtoBuf_IOEntity_IOConnection__Add(t60, t61) };
+                { let t61 = { let t60 = { let t59 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__ioEntity(t59) }; cx.ProtoBuf_IOEntity__outputs(t60) }; let t62 = iOConnection2; cx.Generic_List_ProtoBuf_IOEntity_IOConnection__Add(t61, t62) };
                 { c2_bb = 2; continue 'c2; }
             }
             2 => {
@@ -9607,6 +9782,12 @@ pub fn emit_ModularCar__PropagateDamageToModules<C: Cx>(cx: &mut C, this: C::R, 
     return;
 }
 
+/// emit: ModularCar.StartHealth — `ModularCar::StartHealth()` (IL hash b78663c6afda40c19f6aed6286c7e76a)
+pub fn emit_ModularCar__StartHealth<C: Cx>(cx: &mut C, this: C::R) -> f32 {
+    return { let t0 = cx.ModularCar__get_AssociatedItemDef(this); { let t1 = cx.ItemDefinition__condition(t0); cx.ItemDefinition_Condition__max(t1) } };
+    unreachable!()
+}
+
 /// emit: ModularCar.UpdateClients — `ModularCar::UpdateClients()` (IL hash a569196ba78f212298066107d5ef7009)
 pub fn emit_ModularCar__UpdateClients<C: Cx>(cx: &mut C, this: C::R) {
     let mut arg: u8 = 0u8;
@@ -10030,7 +10211,7 @@ pub fn emit_NPCTalking__ForceSpeechNode<C: Cx>(cx: &mut C, this: C::R, mut playe
                 cx.NPCTalking__Server_OnSendingSpeechNode(this, player, speechNodeData);
             }
             { let t9 = this; let t10 = { let t8 = cx.str("Client_ForceSpeechNode"); cx.RpcTarget__Player__System_String_BasePlayer(t8, player) }; let t11 = speechNodeIndex; let t12 = conversationResponseStatesList; cx.BaseEntity__ClientRPC__RpcTarget_System_Int32_ProtoBuf_ConversationResponseStatesList(t9, t10, t11, t12) };
-            {  let mut t13 = cx.ProtoBuf_ConversationResponseStatesList__list(conversationResponseStatesList); let t14 = cx.Facepunch_Pool__FreeUnmanaged__Ref_Generic_List_System_Boolean__System_Boolean(&mut t13); cx.set_ProtoBuf_ConversationResponseStatesList__list(conversationResponseStatesList, t13); t14 };
+            { let mut t13 = cx.ProtoBuf_ConversationResponseStatesList__list(conversationResponseStatesList); let t14 = cx.Facepunch_Pool__FreeUnmanaged__Ref_Generic_List_System_Boolean__System_Boolean(&mut t13); cx.set_ProtoBuf_ConversationResponseStatesList__list(conversationResponseStatesList, t13); t14 };
             break 'c1;
         }
     }
@@ -12601,6 +12782,12 @@ pub fn emit_RidableHorse__get_IsLeading<C: Cx>(cx: &mut C, this: C::R) -> bool {
     unreachable!()
 }
 
+/// emit: RidableHorse.get_IsNpc — `RidableHorse::get_IsNpc()` (IL hash d45488425718e2060af26d9d1234242b)
+pub fn emit_RidableHorse__get_IsNpc<C: Cx>(cx: &mut C, this: C::R) -> bool {
+    return true;
+    unreachable!()
+}
+
 /// emit: RidableHorse.get_IsSwimming — `RidableHorse::get_IsSwimming()` (IL hash 0d0d72c148ab178e31818ec8aa5bb1e3)
 pub fn emit_RidableHorse__get_IsSwimming<C: Cx>(cx: &mut C, this: C::R) -> bool {
     return cx.BaseEntity__HasFlag(this, 4194304i32);
@@ -12628,7 +12815,23 @@ pub fn emit_RoomOcclusionManager__OnPortalStateChanged<C: Cx>(cx: &mut C, mut po
     if !opened {
         return;
     }
-    todo!("emit: TryCatch (exceptions)");
+    let mut exit0: u32 = 0;
+    if let Err(thrown0) = rsf_emit::rt::try_(|| { 's0: {
+        'c1: {
+            cx.RoomOcclusionManager__OnPortalOpened(portal);
+            break 'c1;
+        }
+    } }) {
+        if true {
+            message = cx.exception(&thrown0);
+            'c2: {
+                cx.UnityEngine_Debug__LogError__System_Object(message);
+                break 'c2;
+            }
+        } else {
+            std::panic::panic_any(thrown0);
+        }
+    }
     return;
 }
 
@@ -14169,6 +14372,12 @@ pub fn emit_ScarecrowNPC__IsThreat<C: Cx>(cx: &mut C, this: C::R, mut entity: C:
     unreachable!()
 }
 
+/// emit: ScarecrowNPC.StartHealth — `ScarecrowNPC::StartHealth()` (IL hash 9bf8e8b8dbdc1c12fa205fb1acc9b813)
+pub fn emit_ScarecrowNPC__StartHealth<C: Cx>(cx: &mut C, this: C::R) -> f32 {
+    return cx.BaseCombatEntity__startHealth(this);
+    unreachable!()
+}
+
 /// emit: ServerFileRequestQueue.Cycle — `ServerFileRequestQueue::Cycle()` (IL hash 07825663a1f58c2119f3fafcb72d0d7c)
 pub fn emit_ServerFileRequestQueue__Cycle<C: Cx>(cx: &mut C) {
     let mut current: C::R = C::null();
@@ -14210,17 +14419,17 @@ pub fn emit_ServerFileRequestQueue__Cycle<C: Cx>(cx: &mut C) {
                                 }
                             }
                             1 => {
-                                todo!("emit: by-ref argument AddressOf");
+                                { let mut t7 = { let t6 = cx.ServerFileRequestQueue_ConnectionState__queue(value); cx.Generic_Queue_ServerFileRequestQueue_QueuedRequest__Dequeue(t6) }; let mut t8 = t7; let t9 = cx.ServerFileRequestQueue__Send(value, &mut t8); t7 = t8; t9 };
                                 { c3_bb = 0; continue 'c3; }
                             }
                             _ => unreachable!(),
                         }
                     }
-                    if (({ let t6 = cx.ServerFileRequestQueue_ConnectionState__queue(value); cx.Generic_Queue_ServerFileRequestQueue_QueuedRequest__get_Count(t6) } == 0i32) && (cx.ServerFileRequestQueue_ConnectionState__byteBudget(value) >= (cx.ConVar_Server__filerequestbytesburst() as f64))) {
-                        { let t7 = cx.ServerFileRequestQueue_ConnectionState__connection(value); cx.Generic_List_Network_Connection__Add(obj, t7) };
+                    if (({ let t10 = cx.ServerFileRequestQueue_ConnectionState__queue(value); cx.Generic_Queue_ServerFileRequestQueue_QueuedRequest__get_Count(t10) } == 0i32) && (cx.ServerFileRequestQueue_ConnectionState__byteBudget(value) >= (cx.ConVar_Server__filerequestbytesburst() as f64))) {
+                        { let t11 = cx.ServerFileRequestQueue_ConnectionState__connection(value); cx.Generic_List_Network_Connection__Add(obj, t11) };
                     } else {
                         if filerequestdebug {
-                            { let t11 = { let t8 = cx.str("[FileRequest] {0} - {1}"); let t9 = cx.ServerFileRequestQueue_ConnectionState__connection(value); let t10 = cx.ServerFileRequestQueue__UsageString(value); cx.System_String__Format__System_String_System_Object_System_Object(t8, t9, t10) }; cx.UnityEngine_Debug__Log__System_Object(t11) };
+                            { let t15 = { let t12 = cx.str("[FileRequest] {0} - {1}"); let t13 = cx.ServerFileRequestQueue_ConnectionState__connection(value); let t14 = cx.ServerFileRequestQueue__UsageString(value); cx.System_String__Format__System_String_System_Object_System_Object(t12, t13, t14) }; cx.UnityEngine_Debug__Log__System_Object(t15) };
                         }
                     }
                     { c2_bb = 0; continue 'c2; }
@@ -14244,9 +14453,9 @@ pub fn emit_ServerFileRequestQueue__Cycle<C: Cx>(cx: &mut C) {
                 }
                 1 => {
                     current = cx.Generic_List_Enumerator_Network_Connection__get_Current(enumerator2);
-                    obj2 = { let t12 = cx.ServerFileRequestQueue__States(); cx.Generic_Dictionary_Network_Connection_ServerFileRequestQueue_ConnectionState__get_Item(t12, current) };
+                    obj2 = { let t16 = cx.ServerFileRequestQueue__States(); cx.Generic_Dictionary_Network_Connection_ServerFileRequestQueue_ConnectionState__get_Item(t16, current) };
                     cx.Facepunch_Pool__Free__Ref_ServerFileRequestQueue_ConnectionState__ServerFileRequestQueue_ConnectionState(&mut obj2);
-                    let _ = { let t13 = cx.ServerFileRequestQueue__States(); cx.Generic_Dictionary_Network_Connection_ServerFileRequestQueue_ConnectionState__Remove__Network_Connection(t13, current) };
+                    let _ = { let t17 = cx.ServerFileRequestQueue__States(); cx.Generic_Dictionary_Network_Connection_ServerFileRequestQueue_ConnectionState__Remove__Network_Connection(t17, current) };
                     { c5_bb = 0; continue 'c5; }
                 }
                 _ => unreachable!(),
@@ -14448,6 +14657,12 @@ pub fn emit_SimpleShark_IdleState__State_Weight<C: Cx>(cx: &mut C, this: C::R) -
 pub fn emit_SimpleShark__UpdateSpeed<C: Cx>(cx: &mut C, this: C::R, mut delta: f32) {
     { let t0 = rsf_unity::mathf::lerp(cx.SimpleShark__currentSpeed(this), cx.SimpleShark__GetDesiredSpeed(this), (((delta as f64) * (4.0f32 as f64)) as f32)); cx.set_SimpleShark__currentSpeed(this, t0) };
     return;
+}
+
+/// emit: SimpleShark.get_IsNpc — `SimpleShark::get_IsNpc()` (IL hash d45488425718e2060af26d9d1234242b)
+pub fn emit_SimpleShark__get_IsNpc<C: Cx>(cx: &mut C, this: C::R) -> bool {
+    return true;
+    unreachable!()
 }
 
 /// emit: SkyLantern.SelfDestroy — `SkyLantern::SelfDestroy()` (IL hash 3c59ca03af438e74164325e3227f66a3)
@@ -15328,10 +15543,10 @@ pub fn emit_TrainSignal__SetUpSignal<C: Cx>(cx: &mut C, this: C::R) {
             cx.TrainSignal__RefreshLightState(this);
             { let t5 = cx.delegate(this, "TrainSignal.RefreshLightState"); cx.FacepunchBehaviour__InvokeRandomized(this, t5, 1.0f32, 1.0f32, 0.1f32) };
         }
-        todo!("emit: argument of type UnityEngine.Color");
+        { let t9 = { let t6 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t6) }; let t10 = { let t7 = cx.TrainTrackSpline_MoveResult__spline(moveResult); let t8 = cx.TrainTrackSpline_MoveResult__distAlongSpline(moveResult); cx.TrainTrackSpline__GetPosition(t7, t8) }; let t11 = (if cx.TrainSignal__IsForward(this) { rsf_unity::unity::color::blue() } else { rsf_unity::unity::color::cyan() }); let t12 = 1000.0f32; cx.UnityEngine_Debug__DrawLine__UnityEngine_Vector3_UnityEngine_Vector3_UnityEngine_Color_System_Single(t9, t10, t11, t12) };
     }
     if cx.TrainSignal__testFX(this) {
-        { let t9 = cx.delegate(this, "TrainSignal.TestLights"); cx.FacepunchBehaviour__InvokeRepeating(this, t9, 1.0f32, 1.0f32) };
+        { let t13 = cx.delegate(this, "TrainSignal.TestLights"); cx.FacepunchBehaviour__InvokeRepeating(this, t13, 1.0f32, 1.0f32) };
     }
     return;
 }
@@ -15953,6 +16168,12 @@ pub fn emit_WaterTreatmentWaterTank__set_Pressure<C: Cx>(cx: &mut C, this: C::R,
     return;
 }
 
+/// emit: WildlifeHazard.get_IsNpc — `WildlifeHazard::get_IsNpc()` (IL hash d45488425718e2060af26d9d1234242b)
+pub fn emit_WildlifeHazard__get_IsNpc<C: Cx>(cx: &mut C, this: C::R) -> bool {
+    return true;
+    unreachable!()
+}
+
 /// emit: Workbench.SaveUpgrades — `Workbench::SaveUpgrades(ProtoBuf.Workbench)` (IL hash c51ac0b52192acf6fa58191a7822097d)
 pub fn emit_Workbench__SaveUpgrades<C: Cx>(cx: &mut C, this: C::R, mut wbProto: C::R) {
     let mut i: i32 = 0i32;
@@ -16125,6 +16346,24 @@ pub fn emit_PlayerMetabolism__UpdateWorkbenchFlags<C: Cx>(cx: &mut C, this: C::R
 /// emit: RidableHorse.get_IsForSale — `RidableHorse::get_IsForSale()` (IL hash a823e9396057ca5b31be3ab2f53e73b4)
 pub fn emit_RidableHorse__get_IsForSale<C: Cx>(cx: &mut C, this: C::R) -> bool {
     return cx.BaseEntity__HasFlag(this, 256i32);
+    unreachable!()
+}
+
+/// emit: UnityEngine.Vector3Ex.Magnitude2D — `UnityEngine.Vector3Ex::Magnitude2D(UnityEngine.Vector3)` (IL hash 95d82ef428b4629a04266bc9998c25bd)
+pub fn emit_UnityEngine_Vector3Ex__Magnitude2D<C: Cx>(cx: &mut C, mut v: Vec3) -> f32 {
+    return rsf_unity::unity::vec::magnitude_xz(v);
+    unreachable!()
+}
+
+/// emit: UnityEngine.Vector3Ex.Direction — `UnityEngine.Vector3Ex::Direction(UnityEngine.Vector3,UnityEngine.Vector3)` (IL hash 5bef6484be41290c040e12417f91cde7)
+pub fn emit_UnityEngine_Vector3Ex__Direction<C: Cx>(cx: &mut C, mut aimAt: Vec3, mut aimFrom: Vec3) -> Vec3 {
+    return rsf_unity::unity::normalized_v({ let mut t0 = rsf_unity::unity::sub_v(aimAt, aimFrom); t0 });
+    unreachable!()
+}
+
+/// emit: UnityEngine.Vector3Ex.WithY — `UnityEngine.Vector3Ex::WithY(UnityEngine.Vector3,System.Single)` (IL hash 5fedda4905d064d8ec51684b3996647f)
+pub fn emit_UnityEngine_Vector3Ex__WithY<C: Cx>(cx: &mut C, mut v: Vec3, mut y: f32) -> Vec3 {
+    return rsf_physics::v3(v.x, y, v.z);
     unreachable!()
 }
 

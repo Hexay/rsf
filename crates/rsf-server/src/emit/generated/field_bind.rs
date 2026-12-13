@@ -48,6 +48,7 @@ impl T_AirfieldCallChinookTerminal for crate::emit::bind::EcsCx<'_> {
     fn set_AirfieldCallChinookTerminal__selectedChinookDropZone(&mut self, v: Self::R) { self.static_set("AirfieldCallChinookTerminal.selectedChinookDropZone", v) }
 }
 impl T_AntiHack for crate::emit::bind::EcsCx<'_> {
+    fn AntiHack__IsInsideMesh(&mut self, pos_: Vec3) -> bool { rsf_emit::Core::routed(self, "AntiHack.IsInsideMesh", None, |cx| crate::emit::emitted::emit_AntiHack__IsInsideMesh(cx, pos_)) }
     fn AntiHack__PlayerStates(&mut self) -> Self::R { self.static_get("AntiHack.PlayerStates") }
     fn AntiHack__isInsideMeshRaycastHits(&mut self) -> Self::R { self.static_get("AntiHack.isInsideMeshRaycastHits") }
     fn AntiHack__isInsideRayHit(&mut self) -> Self::R { self.static_get("AntiHack.isInsideRayHit") }
@@ -68,16 +69,45 @@ impl T_AttackEntity for crate::emit::bind::EcsCx<'_> {
 }
 impl T_BaseAIBrain for crate::emit::bind::EcsCx<'_> {
     fn BaseAIBrain__disabled(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseAIBrain", "disabled") }
+    fn BaseAIBrain__get_Age(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "BaseAIBrain.get_Age", Some(this), |cx| cx.part_get_of(this, "BaseAIBrain", "<Age>k__BackingField")) }
+    fn BaseAIBrain__get_CurrentState(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "BaseAIBrain.get_CurrentState", Some(this), |cx| cx.part_get_of(this, "BaseAIBrain", "<CurrentState>k__BackingField")) }
+    fn BaseAIBrain__get_IsGrouped(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "BaseAIBrain.get_IsGrouped", Some(this), |cx| cx.part_get_of(this, "BaseAIBrain", "<IsGrouped>k__BackingField")) }
+    fn BaseAIBrain__get_Navigator(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "BaseAIBrain.get_Navigator", Some(this), |cx| cx.part_get_of(this, "BaseAIBrain", "<Navigator>k__BackingField")) }
+    fn BaseAIBrain__get_Senses(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "BaseAIBrain.get_Senses", Some(this), |cx| cx.part_get_of(this, "BaseAIBrain", "<Senses>k__BackingField")) }
     fn BaseAIBrain__mainInterestPoint(&mut self, this: Self::R) -> Vec3 { self.part_get_of(this, "BaseAIBrain", "mainInterestPoint") }
+    fn BaseAIBrain__set_Age(&mut self, this: Self::R, value_: f32) { rsf_emit::Core::routed(self, "BaseAIBrain.set_Age", Some(this), |cx| cx.part_set_of(this, "BaseAIBrain", "<Age>k__BackingField", value_)) }
+    fn BaseAIBrain__set_ThinkMode(&mut self, this: Self::R, value_: i32) { rsf_emit::Core::routed(self, "BaseAIBrain.set_ThinkMode", Some(this), |cx| cx.part_set_of(this, "BaseAIBrain", "<ThinkMode>k__BackingField", value_)) }
     fn set_BaseAIBrain__disabled(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BaseAIBrain", "disabled", v) }
     fn set_BaseAIBrain__mainInterestPoint(&mut self, this: Self::R, v: Vec3) { self.part_set_of(this, "BaseAIBrain", "mainInterestPoint", v) }
 }
 impl T_BaseAIBrain_BasicAIState for crate::emit::bind::EcsCx<'_> {
+    fn BaseAIBrain_BasicAIState__CanInterrupt(&mut self, this: Self::R) -> bool {
+        match self.dispatch(this, &["BasicAIState", "DropCrate", "EgressState", "LandState", "PatrolState"]) {
+            0 => rsf_emit::Core::routed(self, "BaseAIBrain.BasicAIState.CanInterrupt", Some(this), |cx| crate::emit::emitted::emit_BaseAIBrain_BasicAIState__CanInterrupt(cx, this)),
+            3 => rsf_emit::Core::routed(self, "CH47AIBrain.LandState.CanInterrupt", Some(this), |cx| crate::emit::emitted::emit_CH47AIBrain_LandState__CanInterrupt(cx, this)),
+            4 => rsf_emit::Core::routed(self, "CH47AIBrain.PatrolState.CanInterrupt", Some(this), |cx| crate::emit::emitted::emit_CH47AIBrain_PatrolState__CanInterrupt(cx, this)),
+            _ => rsf_emit::unbound("BaseAIBrain+BasicAIState.CanInterrupt(): an override with no emitted body"),
+        }
+    }
     fn BaseAIBrain_BasicAIState__CanInterrupt__nv(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "BaseAIBrain.BasicAIState.CanInterrupt", Some(this), |cx| crate::emit::emitted::emit_BaseAIBrain_BasicAIState__CanInterrupt(cx, this)) }
     fn BaseAIBrain_BasicAIState__brain(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseAIBrain+BasicAIState", "brain") }
+    fn BaseAIBrain_BasicAIState__get_StateType(&mut self, this: Self::R) -> i32 { rsf_emit::Core::routed(self, "BaseAIBrain.BasicAIState.get_StateType", Some(this), |cx| cx.part_get_of(this, "BaseAIBrain+BasicAIState", "<StateType>k__BackingField")) }
+    fn BaseAIBrain_BasicAIState__get_TimeInState(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "BaseAIBrain.BasicAIState.get_TimeInState", Some(this), |cx| cx.part_get_of(this, "BaseAIBrain+BasicAIState", "<TimeInState>k__BackingField")) }
     fn set_BaseAIBrain_BasicAIState__brain(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseAIBrain+BasicAIState", "brain", v) }
 }
+impl T_BaseAIEvent for crate::emit::bind::EcsCx<'_> {
+    fn BaseAIEvent__get_Inverted(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "BaseAIEvent.get_Inverted", Some(this), |cx| cx.part_get_of(this, "BaseAIEvent", "<Inverted>k__BackingField")) }
+    fn BaseAIEvent__get_OutputEntityMemorySlot(&mut self, this: Self::R) -> i32 { rsf_emit::Core::routed(self, "BaseAIEvent.get_OutputEntityMemorySlot", Some(this), |cx| cx.part_get_of(this, "BaseAIEvent", "<OutputEntityMemorySlot>k__BackingField")) }
+    fn BaseAIEvent__get_Rate(&mut self, this: Self::R) -> i32 { rsf_emit::Core::routed(self, "BaseAIEvent.get_Rate", Some(this), |cx| cx.part_get_of(this, "BaseAIEvent", "<Rate>k__BackingField")) }
+    fn BaseAIEvent__set_Result(&mut self, this: Self::R, value_: bool) { rsf_emit::Core::routed(self, "BaseAIEvent.set_Result", Some(this), |cx| cx.part_set_of(this, "BaseAIEvent", "<Result>k__BackingField", value_)) }
+}
 impl T_BaseBoat for crate::emit::bind::EcsCx<'_> {
+    fn BaseBoat__DriftDelayed(&mut self, this: Self::R) -> bool {
+        match self.dispatch(this, &["BaseBoat"]) {
+            0 => rsf_emit::Core::routed(self, "BaseBoat.DriftDelayed", Some(this), |cx| crate::emit::emitted::emit_BaseBoat__DriftDelayed(cx, this)),
+            _ => rsf_emit::unbound("BaseBoat.DriftDelayed(): an override with no emitted body"),
+        }
+    }
     fn BaseBoat__WaterVehicleDecay(&mut self, entity_: Self::R, decayTickRate_: f32, timeSinceLastUsed_: f32, outsideDecayMinutes_: f32, deepWaterDecayMinutes_: f32, decayStartDelayMinutes_: f32, preventDecayIndoors_: bool) { rsf_emit::Core::routed(self, "BaseBoat.WaterVehicleDecay", None, |cx| crate::emit::emitted::emit_BaseBoat__WaterVehicleDecay(cx, entity_, decayTickRate_, timeSinceLastUsed_, outsideDecayMinutes_, deepWaterDecayMinutes_, decayStartDelayMinutes_, preventDecayIndoors_)) }
     fn BaseBoat__do_shore_drift(&mut self) -> bool { self.static_get_or("BaseBoat.do_shore_drift", true) }
     fn BaseBoat__driftDelayedUntil(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BaseBoat", "driftDelayedUntil") }
@@ -102,6 +132,12 @@ impl T_BaseCombatEntity_Repair for crate::emit::bind::EcsCx<'_> {
 impl T_BaseCorpse for crate::emit::bind::EcsCx<'_> {
     fn BaseCorpse___removeCorpseCallback(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseCorpse", "_removeCorpseCallback") }
     fn BaseCorpse__blockDamageIfNotGather(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseCorpse", "blockDamageIfNotGather") }
+    fn BaseCorpse__get_CorpseIsRagdoll(&mut self, this: Self::R) -> bool {
+        match self.dispatch(this, &["BaseCorpse", "PlayerCorpse"]) {
+            1 => rsf_emit::Core::routed(self, "PlayerCorpse.get_CorpseIsRagdoll", Some(this), |cx| crate::emit::emitted::emit_PlayerCorpse__get_CorpseIsRagdoll(cx, this)),
+            _ => rsf_emit::unbound("BaseCorpse.get_CorpseIsRagdoll(): an override with no emitted body"),
+        }
+    }
     fn BaseCorpse__resourceDispenser(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseCorpse", "resourceDispenser") }
     fn set_BaseCorpse___removeCorpseCallback(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseCorpse", "_removeCorpseCallback", v) }
     fn set_BaseCorpse__blockDamageIfNotGather(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BaseCorpse", "blockDamageIfNotGather", v) }
@@ -161,6 +197,9 @@ impl T_BaseModifiers_BasePlayer for crate::emit::bind::EcsCx<'_> {
     fn BaseModifiers_BasePlayer__dirty(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseModifiers`1[[BasePlayer]]", "dirty") }
     fn set_BaseModifiers_BasePlayer__dirty(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BaseModifiers`1[[BasePlayer]]", "dirty", v) }
 }
+impl T_BaseNavigator for crate::emit::bind::EcsCx<'_> {
+    fn BaseNavigator__get_BaseEntity(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "BaseNavigator.get_BaseEntity", Some(this), |cx| cx.part_get_of(this, "BaseNavigator", "<BaseEntity>k__BackingField")) }
+}
 impl T_BaseNetworkable_LoadInfo for crate::emit::bind::EcsCx<'_> {
     fn BaseNetworkable_LoadInfo__fromDisk(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseNetworkable+LoadInfo", "fromDisk") }
     fn BaseNetworkable_LoadInfo__msg(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseNetworkable+LoadInfo", "msg") }
@@ -195,6 +234,12 @@ impl T_BasePlayer_PlayerServerStates_ReadOnly for crate::emit::bind::EcsCx<'_> {
     fn BasePlayer_PlayerServerStates_ReadOnly__PlayerPos(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BasePlayer+PlayerServerStates+ReadOnly", "PlayerPos") }
 }
 impl T_BaseProjectile for crate::emit::bind::EcsCx<'_> {
+    fn BaseProjectile__ForceSendMagazine(&mut self, this: Self::R, saveInfo_: Self::R) -> bool {
+        match self.dispatch(this, &["ArrowWeapon", "BaseLauncher", "BaseProjectile", "BlowPipeWeapon", "MiniCrossbow", "PaintballGun"]) {
+            0 => rsf_emit::Core::routed(self, "ArrowWeapon.ForceSendMagazine", Some(this), |cx| crate::emit::emitted::emit_ArrowWeapon__ForceSendMagazine(cx, this, saveInfo_)),
+            _ => rsf_emit::unbound("BaseProjectile.ForceSendMagazine(SaveInfo): an override with no emitted body"),
+        }
+    }
     fn BaseProjectile__ShouldLightsBeOn(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "BaseProjectile.ShouldLightsBeOn", Some(this), |cx| crate::emit::emitted::emit_BaseProjectile__ShouldLightsBeOn(cx, this)) }
     fn BaseProjectile__UpdateAttachmentsState(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "BaseProjectile.UpdateAttachmentsState", Some(this), |cx| crate::emit::emitted::emit_BaseProjectile__UpdateAttachmentsState(cx, this)) }
     fn BaseProjectile__damageScale(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BaseProjectile", "damageScale") }
@@ -221,6 +266,9 @@ impl T_BaseScriptableObject for crate::emit::bind::EcsCx<'_> {
     fn BaseScriptableObject__op_Inequality(&mut self, a_: Self::R, b_: Self::R) -> bool { rsf_emit::Core::routed(self, "BaseScriptableObject.op_Inequality", None, |cx| crate::emit::emitted::emit_BaseScriptableObject__op_Inequality(cx, a_, b_)) }
     fn set_BaseScriptableObject__FilenameStringId(&mut self, this: Self::R, v: u32) { self.part_set_of(this, "BaseScriptableObject", "FilenameStringId", v) }
 }
+impl T_BaseVehicle_Enumerator for crate::emit::bind::EcsCx<'_> {
+    fn BaseVehicle_Enumerator__get_Current(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "BaseVehicle.Enumerator.get_Current", Some(this), |cx| cx.part_get_of(this, "BaseVehicle+Enumerator", "<Current>k__BackingField")) }
+}
 impl T_BaseVehicle_MountPointInfo for crate::emit::bind::EcsCx<'_> {
     fn BaseVehicle_MountPointInfo__isDriver(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseVehicle+MountPointInfo", "isDriver") }
     fn BaseVehicle_MountPointInfo__mountable(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseVehicle+MountPointInfo", "mountable") }
@@ -234,7 +282,13 @@ impl T_Bike for crate::emit::bind::EcsCx<'_> {
     fn set_Bike__cachedFuelFraction(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "Bike", "cachedFuelFraction", v) }
 }
 impl T_BoatAI for crate::emit::bind::EcsCx<'_> {
+    fn BoatAI__get_BoatID(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "BoatAI.get_BoatID", Some(this), |cx| cx.part_get_of(this, "BoatAI", "<BoatID>k__BackingField")) }
+    fn BoatAI__get_GroupId(&mut self, this: Self::R) -> i32 { rsf_emit::Core::routed(self, "BoatAI.get_GroupId", Some(this), |cx| cx.part_get_of(this, "BoatAI", "<GroupId>k__BackingField")) }
     fn BoatAI__get_LoadMode(&mut self, this: Self::R) -> i32 { rsf_emit::Core::routed(self, "BoatAI.get_LoadMode", Some(this), |cx| crate::emit::emitted::emit_BoatAI__get_LoadMode(cx, this)) }
+    fn BoatAI__get_LoadModeSync(&mut self, this: Self::R) -> i32 { rsf_emit::Core::routed(self, "BoatAI.get_LoadModeSync", Some(this), |cx| cx.part_get_of(this, "BoatAI", "<LoadModeSync>k__BackingField")) }
+    fn BoatAI__get_ProtectionRadius(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "BoatAI.get_ProtectionRadius", Some(this), |cx| cx.part_get_of(this, "BoatAI", "<ProtectionRadius>k__BackingField")) }
+    fn BoatAI__set_GroupId(&mut self, this: Self::R, value_: i32) { rsf_emit::Core::routed(self, "BoatAI.set_GroupId", Some(this), |cx| cx.part_set_of(this, "BoatAI", "<GroupId>k__BackingField", value_)) }
+    fn BoatAI__set_LoadModeSync(&mut self, this: Self::R, value_: i32) { rsf_emit::Core::routed(self, "BoatAI.set_LoadModeSync", Some(this), |cx| cx.part_set_of(this, "BoatAI", "<LoadModeSync>k__BackingField", value_)) }
 }
 impl T_BoatAICoordination for crate::emit::bind::EcsCx<'_> {
     fn BoatAICoordination__ActiveBoats(&mut self) -> Self::R { self.static_get("BoatAICoordination.ActiveBoats") }
@@ -251,6 +305,7 @@ impl T_BoatAI_OrbitState for crate::emit::bind::EcsCx<'_> {
 }
 impl T_BoomBox for crate::emit::bind::EcsCx<'_> {
     fn BoomBox__AssignedRadioBy(&mut self, this: Self::R) -> u64 { self.part_get_of(this, "BoomBox", "AssignedRadioBy") }
+    fn BoomBox__get_CurrentRadioIp(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "BoomBox.get_CurrentRadioIp", Some(this), |cx| cx.part_get_of(this, "BoomBox", "<CurrentRadioIp>k__BackingField")) }
     fn set_BoomBox__AssignedRadioBy(&mut self, this: Self::R, v: u64) { self.part_set_of(this, "BoomBox", "AssignedRadioBy", v) }
 }
 impl T_BradleyAPC for crate::emit::bind::EcsCx<'_> {
@@ -287,11 +342,13 @@ impl T_CCTV_RC for crate::emit::bind::EcsCx<'_> {
     fn CCTV_RC__fovScaleIndex(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "CCTV_RC", "fovScaleIndex") }
     fn CCTV_RC__pitchAmount(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "CCTV_RC", "pitchAmount") }
     fn CCTV_RC__pitchClamp(&mut self, this: Self::R) -> Vec2 { self.part_get_of(this, "CCTV_RC", "pitchClamp") }
+    fn CCTV_RC__yaw(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "CCTV_RC", "yaw") }
     fn CCTV_RC__yawAmount(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "CCTV_RC", "yawAmount") }
     fn CCTV_RC__yawClamp(&mut self, this: Self::R) -> Vec2 { self.part_get_of(this, "CCTV_RC", "yawClamp") }
     fn set_CCTV_RC__fovScaleIndex(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "CCTV_RC", "fovScaleIndex", v) }
     fn set_CCTV_RC__pitchAmount(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "CCTV_RC", "pitchAmount", v) }
     fn set_CCTV_RC__pitchClamp(&mut self, this: Self::R, v: Vec2) { self.part_set_of(this, "CCTV_RC", "pitchClamp", v) }
+    fn set_CCTV_RC__yaw(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "CCTV_RC", "yaw", v) }
     fn set_CCTV_RC__yawAmount(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "CCTV_RC", "yawAmount", v) }
     fn set_CCTV_RC__yawClamp(&mut self, this: Self::R, v: Vec2) { self.part_set_of(this, "CCTV_RC", "yawClamp", v) }
 }
@@ -316,6 +373,14 @@ impl T_CH47AIBrain_PatrolState for crate::emit::bind::EcsCx<'_> {
 impl T_CH47HelicopterAIController for crate::emit::bind::EcsCx<'_> {
     fn CH47HelicopterAIController__dismountablePrefab(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "CH47HelicopterAIController", "dismountablePrefab") }
     fn set_CH47HelicopterAIController__dismountablePrefab(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "CH47HelicopterAIController", "dismountablePrefab", v) }
+}
+impl T_CardGames_CardGameController for crate::emit::bind::EcsCx<'_> {
+    fn CardGames_CardGameController__get_Owner(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "Facepunch.CardGames.CardGameController.get_Owner", Some(this), |cx| cx.part_get_of(this, "CardGameController", "<Owner>k__BackingField")) }
+}
+impl T_CardGames_TexasHoldEmController for crate::emit::bind::EcsCx<'_> {
+    fn CardGames_TexasHoldEmController__set_LastAction(&mut self, this: Self::R, value_: i32) { rsf_emit::Core::routed(self, "Facepunch.CardGames.TexasHoldEmController.set_LastAction", Some(this), |cx| cx.part_set_of(this, "TexasHoldEmController", "<LastAction>k__BackingField", value_)) }
+    fn CardGames_TexasHoldEmController__set_LastActionTarget(&mut self, this: Self::R, value_: u64) { rsf_emit::Core::routed(self, "Facepunch.CardGames.TexasHoldEmController.set_LastActionTarget", Some(this), |cx| cx.part_set_of(this, "TexasHoldEmController", "<LastActionTarget>k__BackingField", value_)) }
+    fn CardGames_TexasHoldEmController__set_LastActionValue(&mut self, this: Self::R, value_: i32) { rsf_emit::Core::routed(self, "Facepunch.CardGames.TexasHoldEmController.set_LastActionValue", Some(this), |cx| cx.part_set_of(this, "TexasHoldEmController", "<LastActionValue>k__BackingField", value_)) }
 }
 impl T_CargoPlane for crate::emit::bind::EcsCx<'_> {
     fn CargoPlane__Initialize(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "CargoPlane.Initialize", Some(this), |cx| crate::emit::emitted::emit_CargoPlane__Initialize(cx, this)) }
@@ -367,6 +432,12 @@ impl T_ClanChangeTracker for crate::emit::bind::EcsCx<'_> {
     fn set_ClanChangeTracker___invitationCreatedEvents(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ClanChangeTracker", "_invitationCreatedEvents", v) }
     fn set_ClanChangeTracker___membershipChangedEvents(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ClanChangeTracker", "_membershipChangedEvents", v) }
 }
+impl T_ClanManager for crate::emit::bind::EcsCx<'_> {
+    fn ClanManager__get_ServerInstance(&mut self) -> Self::R { rsf_emit::Core::routed(self, "ClanManager.get_ServerInstance", None, |cx| cx.static_get("ClanManager.<ServerInstance>k__BackingField")) }
+}
+impl T_Climate for crate::emit::bind::EcsCx<'_> {
+    fn Climate__get_RainGraceStartTicks(&mut self, this: Self::R) -> i64 { rsf_emit::Core::routed(self, "Climate.get_RainGraceStartTicks", Some(this), |cx| cx.part_get_of(this, "Climate", "<RainGraceStartTicks>k__BackingField")) }
+}
 impl T_ClothingMovementProperties for crate::emit::bind::EcsCx<'_> {
     fn ClothingMovementProperties__speedReduction(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "ClothingMovementProperties", "speedReduction") }
     fn ClothingMovementProperties__waterSpeedBonus(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "ClothingMovementProperties", "waterSpeedBonus") }
@@ -388,6 +459,9 @@ impl T_CommandBlock for crate::emit::bind::EcsCx<'_> {
     fn set_CommandBlock__currentCommand(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "CommandBlock", "currentCommand", v) }
     fn set_CommandBlock__disabledErrorPhrase(&mut self, v: Self::R) { self.static_set("CommandBlock.disabledErrorPhrase", v) }
     fn set_CommandBlock__lastPlayerID(&mut self, this: Self::R, v: u64) { self.part_set_of(this, "CommandBlock", "lastPlayerID", v) }
+}
+impl T_CompleteTrain for crate::emit::bind::EcsCx<'_> {
+    fn CompleteTrain__get_LinedUpToUnload(&mut self, this: Self::R) -> i32 { rsf_emit::Core::routed(self, "CompleteTrain.get_LinedUpToUnload", Some(this), |cx| cx.part_get_of(this, "CompleteTrain", "<LinedUpToUnload>k__BackingField")) }
 }
 impl T_ComputerStation for crate::emit::bind::EcsCx<'_> {
     fn ComputerStation__currentlyControllingEnt(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ComputerStation", "currentlyControllingEnt") }
@@ -421,6 +495,10 @@ impl T_ConVar_Craft for crate::emit::bind::EcsCx<'_> {
     fn ConVar_Craft__instant(&mut self) -> bool { self.static_get_or("ConVar.Craft.instant", false) }
     fn set_ConVar_Craft__instant(&mut self, v: bool) { self.static_set("ConVar.Craft.instant", v) }
 }
+impl T_ConVar_Creative for crate::emit::bind::EcsCx<'_> {
+    fn ConVar_Creative__freeRepair(&mut self) -> bool { self.static_get_or("ConVar.Creative.freeRepair", false) }
+    fn set_ConVar_Creative__freeRepair(&mut self, v: bool) { self.static_set("ConVar.Creative.freeRepair", v) }
+}
 impl T_ConVar_Livestock for crate::emit::bind::EcsCx<'_> {
     fn ConVar_Livestock__overgrazedAreaCooldownMinutes(&mut self) -> f32 { self.static_get_or("ConVar.Livestock.overgrazedAreaCooldownMinutes", f32::from_bits(0x41f00000)) }
     fn ConVar_Livestock__overgrazedAreaRadius(&mut self) -> f32 { self.static_get_or("ConVar.Livestock.overgrazedAreaRadius", f32::from_bits(0x40a00000)) }
@@ -447,6 +525,7 @@ impl T_ConVar_Server for crate::emit::bind::EcsCx<'_> {
     fn ConVar_Server__bulletarmor(&mut self) -> f32 { self.static_get_or("ConVar.Server.bulletarmor", f32::from_bits(0x3f800000)) }
     fn ConVar_Server__filerequestbytesburst(&mut self) -> i32 { self.static_get_or("ConVar.Server.filerequestbytesburst", 4194304i32) }
     fn ConVar_Server__filerequestdebug(&mut self) -> bool { self.static_get_or("ConVar.Server.filerequestdebug", false) }
+    fn ConVar_Server__incapacitatedrecoverchance(&mut self) -> f32 { self.static_get_or("ConVar.Server.incapacitatedrecoverchance", f32::from_bits(0x3dcccccd)) }
     fn ConVar_Server__itemdespawn(&mut self) -> f32 { self.static_get_or("ConVar.Server.itemdespawn", f32::from_bits(0x43960000)) }
     fn ConVar_Server__itemdespawn_container_scale(&mut self) -> f32 { self.static_get_or("ConVar.Server.itemdespawn_container_scale", f32::from_bits(0x40000000)) }
     fn ConVar_Server__itemdespawn_quick(&mut self) -> f32 { self.static_get_or("ConVar.Server.itemdespawn_quick", f32::from_bits(0x41f00000)) }
@@ -460,6 +539,9 @@ impl T_ConVar_Server for crate::emit::bind::EcsCx<'_> {
     fn ConVar_Server__pvpBulletDamageMultiplier(&mut self) -> f32 { self.static_get_or("ConVar.Server.pvpBulletDamageMultiplier", f32::from_bits(0x3f800000)) }
     fn ConVar_Server__radiation(&mut self) -> bool { self.static_get_or("ConVar.Server.radiation", true) }
     fn ConVar_Server__rewounddelay(&mut self) -> f32 { self.static_get_or("ConVar.Server.rewounddelay", f32::from_bits(0x42700000)) }
+    fn ConVar_Server__woundedmaxfoodandwaterbonus(&mut self) -> f32 { self.static_get_or("ConVar.Server.woundedmaxfoodandwaterbonus", f32::from_bits(0x3e800000)) }
+    fn ConVar_Server__woundedmaxoverfedchance(&mut self) -> f32 { self.static_get_or("ConVar.Server.woundedmaxoverfedchance", f32::from_bits(0x3f800000)) }
+    fn ConVar_Server__woundedrecoverchance(&mut self) -> f32 { self.static_get_or("ConVar.Server.woundedrecoverchance", f32::from_bits(0x3e4ccccd)) }
     fn ConVar_Server__woundingenabled(&mut self) -> bool { self.static_get_or("ConVar.Server.woundingenabled", true) }
     fn set_ConVar_Server__UsePlayerUpdateJobs(&mut self, v: i32) { self.static_set("ConVar.Server.UsePlayerUpdateJobs", v) }
     fn set_ConVar_Server__arrowarmor(&mut self, v: f32) { self.static_set("ConVar.Server.arrowarmor", v) }
@@ -468,6 +550,7 @@ impl T_ConVar_Server for crate::emit::bind::EcsCx<'_> {
     fn set_ConVar_Server__bulletarmor(&mut self, v: f32) { self.static_set("ConVar.Server.bulletarmor", v) }
     fn set_ConVar_Server__filerequestbytesburst(&mut self, v: i32) { self.static_set("ConVar.Server.filerequestbytesburst", v) }
     fn set_ConVar_Server__filerequestdebug(&mut self, v: bool) { self.static_set("ConVar.Server.filerequestdebug", v) }
+    fn set_ConVar_Server__incapacitatedrecoverchance(&mut self, v: f32) { self.static_set("ConVar.Server.incapacitatedrecoverchance", v) }
     fn set_ConVar_Server__itemdespawn(&mut self, v: f32) { self.static_set("ConVar.Server.itemdespawn", v) }
     fn set_ConVar_Server__itemdespawn_container_scale(&mut self, v: f32) { self.static_set("ConVar.Server.itemdespawn_container_scale", v) }
     fn set_ConVar_Server__itemdespawn_quick(&mut self, v: f32) { self.static_set("ConVar.Server.itemdespawn_quick", v) }
@@ -481,6 +564,9 @@ impl T_ConVar_Server for crate::emit::bind::EcsCx<'_> {
     fn set_ConVar_Server__pvpBulletDamageMultiplier(&mut self, v: f32) { self.static_set("ConVar.Server.pvpBulletDamageMultiplier", v) }
     fn set_ConVar_Server__radiation(&mut self, v: bool) { self.static_set("ConVar.Server.radiation", v) }
     fn set_ConVar_Server__rewounddelay(&mut self, v: f32) { self.static_set("ConVar.Server.rewounddelay", v) }
+    fn set_ConVar_Server__woundedmaxfoodandwaterbonus(&mut self, v: f32) { self.static_set("ConVar.Server.woundedmaxfoodandwaterbonus", v) }
+    fn set_ConVar_Server__woundedmaxoverfedchance(&mut self, v: f32) { self.static_set("ConVar.Server.woundedmaxoverfedchance", v) }
+    fn set_ConVar_Server__woundedrecoverchance(&mut self, v: f32) { self.static_set("ConVar.Server.woundedrecoverchance", v) }
     fn set_ConVar_Server__woundingenabled(&mut self, v: bool) { self.static_set("ConVar.Server.woundingenabled", v) }
 }
 impl T_ConVar_Weather for crate::emit::bind::EcsCx<'_> {
@@ -510,6 +596,9 @@ impl T_ConversationData for crate::emit::bind::EcsCx<'_> {
 impl T_ConversationData_AbstractActionEventNodeData for crate::emit::bind::EcsCx<'_> {
     fn ConversationData_AbstractActionEventNodeData__resultingNode(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ConversationData+AbstractActionEventNodeData", "resultingNode") }
     fn set_ConversationData_AbstractActionEventNodeData__resultingNode(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ConversationData+AbstractActionEventNodeData", "resultingNode", v) }
+}
+impl T_ConversationData_AbstractConversationNodeData for crate::emit::bind::EcsCx<'_> {
+    fn ConversationData_AbstractConversationNodeData__get_Guid(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "ConversationData.AbstractConversationNodeData.get_Guid", Some(this), |cx| cx.part_get_of(this, "ConversationData+AbstractConversationNodeData", "<Guid>k__BackingField")) }
 }
 impl T_ConversationData_AbstractSpeechNodeData for crate::emit::bind::EcsCx<'_> {
     fn ConversationData_AbstractSpeechNodeData__responses(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ConversationData+AbstractSpeechNodeData", "responses") }
@@ -600,8 +689,10 @@ impl T_ElectricWindmill for crate::emit::bind::EcsCx<'_> {
     fn set_ElectricWindmill__serverWindSpeed(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "ElectricWindmill", "serverWindSpeed", v) }
 }
 impl T_Elevator for crate::emit::bind::EcsCx<'_> {
+    fn Elevator__get_Floor(&mut self, this: Self::R) -> i32 { rsf_emit::Core::routed(self, "Elevator.get_Floor", Some(this), |cx| cx.part_get_of(this, "Elevator", "<Floor>k__BackingField")) }
     fn Elevator__get_IsTop(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "Elevator.get_IsTop", Some(this), |cx| crate::emit::emitted::emit_Elevator__get_IsTop(cx, this)) }
     fn Elevator__liftEntity(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Elevator", "liftEntity") }
+    fn Elevator__set_Floor(&mut self, this: Self::R, value_: i32) { rsf_emit::Core::routed(self, "Elevator.set_Floor", Some(this), |cx| cx.part_set_of(this, "Elevator", "<Floor>k__BackingField", value_)) }
     fn set_Elevator__liftEntity(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Elevator", "liftEntity", v) }
 }
 impl T_ElevatorStatic for crate::emit::bind::EcsCx<'_> {
@@ -614,6 +705,12 @@ impl T_GameManager for crate::emit::bind::EcsCx<'_> {
 }
 impl T_Gen2_CritterAnimal for crate::emit::bind::EcsCx<'_> {
     fn Gen2_CritterAnimal__SetNetworkedFlag(&mut self, this: Self::R, flag_: i32, value_: bool) { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.CritterAnimal.SetNetworkedFlag", Some(this), |cx| crate::emit::emitted::emit_Gen2_CritterAnimal__SetNetworkedFlag(cx, this, flag_, value_)) }
+}
+impl T_Gen2_FSMComponent for crate::emit::bind::EcsCx<'_> {
+    fn Gen2_FSMComponent__get_CurrentState(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.FSMComponent.get_CurrentState", Some(this), |cx| cx.part_get_of(this, "FSMComponent", "<CurrentState>k__BackingField")) }
+}
+impl T_Gen2_Frog for crate::emit::bind::EcsCx<'_> {
+    fn Gen2_Frog__set_NavTarget(&mut self, this: Self::R, value_: Vec3) { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.Frog.set_NavTarget", Some(this), |cx| cx.part_set_of(this, "Frog", "<NavTarget>k__BackingField", value_)) }
 }
 impl T_Gen2_LivestockAnimal for crate::emit::bind::EcsCx<'_> {
     fn Gen2_LivestockAnimal__GrowEffect(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "LivestockAnimal", "GrowEffect") }
@@ -628,8 +725,17 @@ impl T_Gen2_LivestockAnimal for crate::emit::bind::EcsCx<'_> {
     fn Gen2_LivestockAnimal__SetGrazing(&mut self, this: Self::R, grazing_: bool) { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.SetGrazing", Some(this), |cx| crate::emit::emitted::emit_Gen2_LivestockAnimal__SetGrazing(cx, this, grazing_)) }
     fn Gen2_LivestockAnimal__SetNetworkedFlag(&mut self, this: Self::R, flag_: i32, value_: bool) { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.SetNetworkedFlag", Some(this), |cx| crate::emit::emitted::emit_Gen2_LivestockAnimal__SetNetworkedFlag(cx, this, flag_, value_)) }
     fn Gen2_LivestockAnimal__conditionUnsentHealth(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "LivestockAnimal", "conditionUnsentHealth") }
+    fn Gen2_LivestockAnimal__get_AnimalName(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.get_AnimalName", Some(this), |cx| cx.part_get_of(this, "LivestockAnimal", "<AnimalName>k__BackingField")) }
+    fn Gen2_LivestockAnimal__get_DecayStarted(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.get_DecayStarted", Some(this), |cx| cx.part_get_of(this, "LivestockAnimal", "<DecayStarted>k__BackingField")) }
+    fn Gen2_LivestockAnimal__get_IsCurious(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.get_IsCurious", Some(this), |cx| cx.part_get_of(this, "LivestockAnimal", "<IsCurious>k__BackingField")) }
     fn Gen2_LivestockAnimal__get_IsDependent(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.get_IsDependent", Some(this), |cx| crate::emit::emitted::emit_Gen2_LivestockAnimal__get_IsDependent(cx, this)) }
+    fn Gen2_LivestockAnimal__get_IsMale(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.get_IsMale", Some(this), |cx| cx.part_get_of(this, "LivestockAnimal", "<IsMale>k__BackingField")) }
     fn Gen2_LivestockAnimal__saleValueScale(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "LivestockAnimal", "saleValueScale") }
+    fn Gen2_LivestockAnimal__set_Generation(&mut self, this: Self::R, value_: i32) { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.set_Generation", Some(this), |cx| cx.part_set_of(this, "LivestockAnimal", "<Generation>k__BackingField", value_)) }
+    fn Gen2_LivestockAnimal__set_Genes(&mut self, this: Self::R, value_: i32) { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.set_Genes", Some(this), |cx| cx.part_set_of(this, "LivestockAnimal", "<Genes>k__BackingField", value_)) }
+    fn Gen2_LivestockAnimal__set_HeirNamed(&mut self, this: Self::R, value_: bool) { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.set_HeirNamed", Some(this), |cx| cx.part_set_of(this, "LivestockAnimal", "<HeirNamed>k__BackingField", value_)) }
+    fn Gen2_LivestockAnimal__set_LineStem(&mut self, this: Self::R, value_: Self::R) { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.set_LineStem", Some(this), |cx| cx.part_set_of(this, "LivestockAnimal", "<LineStem>k__BackingField", value_)) }
+    fn Gen2_LivestockAnimal__set_NameLocale(&mut self, this: Self::R, value_: Self::R) { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.set_NameLocale", Some(this), |cx| cx.part_set_of(this, "LivestockAnimal", "<NameLocale>k__BackingField", value_)) }
     fn set_Gen2_LivestockAnimal__GrowEffect(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "LivestockAnimal", "GrowEffect", v) }
     fn set_Gen2_LivestockAnimal__conditionUnsentHealth(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "LivestockAnimal", "conditionUnsentHealth", v) }
     fn set_Gen2_LivestockAnimal__saleValueScale(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "LivestockAnimal", "saleValueScale", v) }
@@ -651,14 +757,28 @@ impl T_Gen2_ScientistNPC2 for crate::emit::bind::EcsCx<'_> {
     fn Gen2_ScientistNPC2__canBeHeadshot(&mut self, this: Self::R) -> bool { self.part_get_of(this, "ScientistNPC2", "canBeHeadshot") }
     fn set_Gen2_ScientistNPC2__canBeHeadshot(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "ScientistNPC2", "canBeHeadshot", v) }
 }
+impl T_Gen2_SenseComponent_VisibilityStatus for crate::emit::bind::EcsCx<'_> {
+    fn Gen2_SenseComponent_VisibilityStatus__get_clarity(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.SenseComponent.VisibilityStatus.get_clarity", Some(this), |cx| cx.part_get_of(this, "SenseComponent+VisibilityStatus", "<clarity>k__BackingField")) }
+}
 impl T_Gen2_Sheep for crate::emit::bind::EcsCx<'_> {
     fn Gen2_Sheep__HasWool(&mut self, this: Self::R, quadrant_: i32) -> bool { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.Sheep.HasWool", Some(this), |cx| crate::emit::emitted::emit_Gen2_Sheep__HasWool(cx, this, quadrant_)) }
+    fn Gen2_Sheep__get_ShornQuadrants(&mut self, this: Self::R) -> i32 { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.Sheep.get_ShornQuadrants", Some(this), |cx| cx.part_get_of(this, "Sheep", "<ShornQuadrants>k__BackingField")) }
+}
+impl T_Gen2_Trans_Triggerable for crate::emit::bind::EcsCx<'_> {
+    fn Gen2_Trans_Triggerable__set_Triggered(&mut self, this: Self::R, value_: bool) { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.Trans_Triggerable.set_Triggered", Some(this), |cx| cx.part_set_of(this, "Trans_Triggerable", "<Triggered>k__BackingField", value_)) }
 }
 impl T_GraveyardFence for crate::emit::bind::EcsCx<'_> {
     fn GraveyardFence__ServerInit__nv(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "GraveyardFence.ServerInit", Some(this), |cx| crate::emit::emitted::emit_GraveyardFence__ServerInit(cx, this)) }
+    fn GraveyardFence__UpdatePillars(&mut self, this: Self::R) {
+        match self.dispatch(this, &["GraveyardFence", "IceFence"]) {
+            1 => rsf_emit::Core::routed(self, "IceFence.UpdatePillars", Some(this), |cx| crate::emit::emitted::emit_IceFence__UpdatePillars(cx, this)),
+            _ => rsf_emit::unbound("GraveyardFence.UpdatePillars(): an override with no emitted body"),
+        }
+    }
 }
 impl T_GroundVehicle for crate::emit::bind::EcsCx<'_> {
     fn GroundVehicle__engineController(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "GroundVehicle", "engineController") }
+    fn GroundVehicle__get_Velocity(&mut self, this: Self::R) -> Vec3 { rsf_emit::Core::routed(self, "GroundVehicle.get_Velocity", Some(this), |cx| cx.part_get_of(this, "GroundVehicle", "<Velocity>k__BackingField")) }
     fn set_GroundVehicle__engineController(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "GroundVehicle", "engineController", v) }
 }
 impl T_GrowableEntity for crate::emit::bind::EcsCx<'_> {
@@ -680,11 +800,13 @@ impl T_HarborCraneContainerPickup for crate::emit::bind::EcsCx<'_> {
     fn HarborCraneContainerPickup__AllCranes(&mut self) -> Self::R { self.static_get("HarborCraneContainerPickup.AllCranes") }
     fn HarborCraneContainerPickup__AssignDestination(&mut self, this: Self::R, destinations_: Self::R, targetShip_: Self::R, delay_: f32) { rsf_emit::Core::routed(self, "HarborCraneContainerPickup.AssignDestination", Some(this), |cx| crate::emit::emitted::emit_HarborCraneContainerPickup__AssignDestination(cx, this, destinations_, targetShip_, delay_)) }
     fn HarborCraneContainerPickup__CheckMoveQueue(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "HarborCraneContainerPickup.CheckMoveQueue", Some(this), |cx| crate::emit::emitted::emit_HarborCraneContainerPickup__CheckMoveQueue(cx, this)) }
+    fn HarborCraneContainerPickup__IsDestinationValidForCrane(&mut self, this: Self::R, destination_: Self::R) -> bool { rsf_emit::Core::routed(self, "HarborCraneContainerPickup.IsDestinationValidForCrane", Some(this), |cx| crate::emit::emitted::emit_HarborCraneContainerPickup__IsDestinationValidForCrane(cx, this, destination_)) }
     fn HarborCraneContainerPickup__LockTime(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "HarborCraneContainerPickup", "LockTime") }
     fn HarborCraneContainerPickup__MaxMoveDistance(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "HarborCraneContainerPickup", "MaxMoveDistance") }
     fn HarborCraneContainerPickup__PickedUpObjectRotationSpeed(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "HarborCraneContainerPickup", "PickedUpObjectRotationSpeed") }
     fn HarborCraneContainerPickup__ServerTowerGrab(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "HarborCraneContainerPickup", "ServerTowerGrab") }
     fn HarborCraneContainerPickup__Stacks(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "HarborCraneContainerPickup", "Stacks") }
+    fn HarborCraneContainerPickup__UpdateArm(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "HarborCraneContainerPickup.UpdateArm", Some(this), |cx| crate::emit::emitted::emit_HarborCraneContainerPickup__UpdateArm(cx, this)) }
     fn HarborCraneContainerPickup__currentPickupState(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "HarborCraneContainerPickup", "currentPickupState") }
     fn HarborCraneContainerPickup__grabOffset(&mut self, this: Self::R) -> Vec3 { self.part_get_of(this, "HarborCraneContainerPickup", "grabOffset") }
     fn HarborCraneContainerPickup__lockOnTime(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "HarborCraneContainerPickup", "lockOnTime") }
@@ -712,6 +834,9 @@ impl T_HarborCraneContainerPickup for crate::emit::bind::EcsCx<'_> {
     fn set_HarborCraneContainerPickup__startForward(&mut self, this: Self::R, v: Vec3) { self.part_set_of(this, "HarborCraneContainerPickup", "startForward", v) }
     fn set_HarborCraneContainerPickup__toParent(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "HarborCraneContainerPickup", "toParent", v) }
 }
+impl T_HarborCraneContainerPickup_ContainerStack for crate::emit::bind::EcsCx<'_> {
+    fn HarborCraneContainerPickup_ContainerStack__set_CurrentStackSize(&mut self, this: Self::R, value_: i32) { rsf_emit::Core::routed(self, "HarborCraneContainerPickup.ContainerStack.set_CurrentStackSize", Some(this), |cx| cx.part_set_of(this, "HarborCraneContainerPickup+ContainerStack", "<CurrentStackSize>k__BackingField", value_)) }
+}
 impl T_HarborCraneContainerPickup_QueuedMove for crate::emit::bind::EcsCx<'_> {
     fn HarborCraneContainerPickup_QueuedMove__HasTarget(&mut self, this: Self::R) -> bool { self.part_get_of(this, "HarborCraneContainerPickup+QueuedMove", "HasTarget") }
     fn HarborCraneContainerPickup_QueuedMove__TargetEntity(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "HarborCraneContainerPickup+QueuedMove", "TargetEntity") }
@@ -728,6 +853,7 @@ impl T_HelicopterFlares for crate::emit::bind::EcsCx<'_> {
     fn HelicopterFlares__FindFlareAmmo(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "HelicopterFlares.FindFlareAmmo", Some(this), |cx| crate::emit::emitted::emit_HelicopterFlares__FindFlareAmmo(cx, this)) }
     fn HelicopterFlares__flareItemDef(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "HelicopterFlares", "flareItemDef") }
     fn HelicopterFlares__owner(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "HelicopterFlares", "owner") }
+    fn HelicopterFlares__set_HasFlares(&mut self, this: Self::R, value_: bool) { rsf_emit::Core::routed(self, "HelicopterFlares.set_HasFlares", Some(this), |cx| cx.part_set_of(this, "HelicopterFlares", "<HasFlares>k__BackingField", value_)) }
     fn set_HelicopterFlares__flareItemDef(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "HelicopterFlares", "flareItemDef", v) }
     fn set_HelicopterFlares__owner(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "HelicopterFlares", "owner", v) }
 }
@@ -765,6 +891,7 @@ impl T_HotAirBalloon for crate::emit::bind::EcsCx<'_> {
 }
 impl T_HumanNPC for crate::emit::bind::EcsCx<'_> {
     fn HumanNPC__IsTarget(&mut self, this: Self::R, entity_: Self::R) -> bool { rsf_emit::Core::routed(self, "HumanNPC.IsTarget", Some(this), |cx| crate::emit::emitted::emit_HumanNPC__IsTarget(cx, this, entity_)) }
+    fn HumanNPC__get_Brain(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "HumanNPC.get_Brain", Some(this), |cx| cx.part_get_of(this, "HumanNPC", "<Brain>k__BackingField")) }
 }
 impl T_IOEntity_IORef for crate::emit::bind::EcsCx<'_> {
     fn IOEntity_IORef__entityRef(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "IOEntity+IORef", "entityRef") }
@@ -823,6 +950,12 @@ impl T_Item for crate::emit::bind::EcsCx<'_> {
     fn set_Item__parent(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Item", "parent", v) }
     fn set_Item__uid(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Item", "uid", v) }
 }
+impl T_ItemAmount for crate::emit::bind::EcsCx<'_> {
+    fn ItemAmount__amount(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "ItemAmount", "amount") }
+    fn ItemAmount__itemDef(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemAmount", "itemDef") }
+    fn set_ItemAmount__amount(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "ItemAmount", "amount", v) }
+    fn set_ItemAmount__itemDef(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemAmount", "itemDef", v) }
+}
 impl T_ItemBasedFlowRestrictor for crate::emit::bind::EcsCx<'_> {
     fn ItemBasedFlowRestrictor__inventory(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemBasedFlowRestrictor", "inventory") }
     fn ItemBasedFlowRestrictor__passthroughItemConditionLossPerSec(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "ItemBasedFlowRestrictor", "passthroughItemConditionLossPerSec") }
@@ -871,17 +1004,25 @@ impl T_ItemCrafter for crate::emit::bind::EcsCx<'_> {
     fn set_ItemCrafter__queue(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemCrafter", "queue", v) }
 }
 impl T_ItemDefinition for crate::emit::bind::EcsCx<'_> {
+    fn ItemDefinition__condition(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemDefinition", "condition") }
+    fn ItemDefinition__get_ItemModWearable(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "ItemDefinition.get_ItemModWearable", Some(this), |cx| cx.part_get_of(this, "ItemDefinition", "<ItemModWearable>k__BackingField")) }
+    fn ItemDefinition__get_isHoldable(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "ItemDefinition.get_isHoldable", Some(this), |cx| cx.part_get_of(this, "ItemDefinition", "<isHoldable>k__BackingField")) }
     fn ItemDefinition__itemid(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "ItemDefinition", "itemid") }
     fn ItemDefinition__shortname(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemDefinition", "shortname") }
     fn ItemDefinition__stackable(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "ItemDefinition", "stackable") }
+    fn set_ItemDefinition__condition(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemDefinition", "condition", v) }
     fn set_ItemDefinition__itemid(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "ItemDefinition", "itemid", v) }
     fn set_ItemDefinition__shortname(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemDefinition", "shortname", v) }
     fn set_ItemDefinition__stackable(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "ItemDefinition", "stackable", v) }
+}
+impl T_ItemDefinition_Condition for crate::emit::bind::EcsCx<'_> {
+    fn ItemDefinition_Condition__max(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "ItemDefinition+Condition", "max") }
 }
 impl T_ItemManager for crate::emit::bind::EcsCx<'_> {
     fn ItemManager__DoRemoves(&mut self, force_: bool) { rsf_emit::Core::routed(self, "ItemManager.DoRemoves", None, |cx| crate::emit::emitted::emit_ItemManager__DoRemoves(cx, force_)) }
     fn ItemManager__EnablePooling(&mut self) -> bool { self.static_get_or("ItemManager.EnablePooling", true) }
     fn ItemManager__ItemRemoves(&mut self) -> Self::R { self.static_get("ItemManager.ItemRemoves") }
+    fn ItemManager__get_Items(&mut self) -> Self::R { rsf_emit::Core::routed(self, "ItemManager.get_Items", None, |cx| cx.static_get("ItemManager.<Items>k__BackingField")) }
     fn set_ItemManager__EnablePooling(&mut self, v: bool) { self.static_set("ItemManager.EnablePooling", v) }
     fn set_ItemManager__ItemRemoves(&mut self, v: Self::R) { self.static_set("ItemManager.ItemRemoves", v) }
 }
@@ -962,6 +1103,9 @@ impl T_LootContainer for crate::emit::bind::EcsCx<'_> {
 }
 impl T_MLRS for crate::emit::bind::EcsCx<'_> {
     fn MLRS__dashboardStorageInstance(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "MLRS", "dashboardStorageInstance") }
+    fn MLRS__get_RocketAmmoCount(&mut self, this: Self::R) -> i32 { rsf_emit::Core::routed(self, "MLRS.get_RocketAmmoCount", Some(this), |cx| cx.part_get_of(this, "MLRS", "<RocketAmmoCount>k__BackingField")) }
+    fn MLRS__get_TrueHitPos(&mut self, this: Self::R) -> Vec3 { rsf_emit::Core::routed(self, "MLRS.get_TrueHitPos", Some(this), |cx| cx.part_get_of(this, "MLRS", "<TrueHitPos>k__BackingField")) }
+    fn MLRS__get_UserTargetHitPos(&mut self, this: Self::R) -> Vec3 { rsf_emit::Core::routed(self, "MLRS.get_UserTargetHitPos", Some(this), |cx| cx.part_get_of(this, "MLRS", "<UserTargetHitPos>k__BackingField")) }
     fn MLRS__lastSentTargetHitPos(&mut self, this: Self::R) -> Vec3 { self.part_get_of(this, "MLRS", "lastSentTargetHitPos") }
     fn MLRS__lastSentTrueHitPos(&mut self, this: Self::R) -> Vec3 { self.part_get_of(this, "MLRS", "lastSentTrueHitPos") }
     fn MLRS__rocketStorageInstance(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "MLRS", "rocketStorageInstance") }
@@ -982,6 +1126,8 @@ impl T_MetalDetectorSource for crate::emit::bind::EcsCx<'_> {
     fn MetalDetectorSource__SpawnRadiusMax(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "MetalDetectorSource", "SpawnRadiusMax") }
     fn MetalDetectorSource__SpawnRadiusMin(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "MetalDetectorSource", "SpawnRadiusMin") }
     fn MetalDetectorSource__TimeoutDuration(&mut self) -> f32 { self.static_get_or("MetalDetectorSource.TimeoutDuration", f32::from_bits(0x45e10000)) }
+    fn MetalDetectorSource__get_SpawnLocations(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "MetalDetectorSource.get_SpawnLocations", Some(this), |cx| cx.part_get_of(this, "MetalDetectorSource", "<SpawnLocations>k__BackingField")) }
+    fn MetalDetectorSource__set_SpawnRadius(&mut self, this: Self::R, value_: f32) { rsf_emit::Core::routed(self, "MetalDetectorSource.set_SpawnRadius", Some(this), |cx| cx.part_set_of(this, "MetalDetectorSource", "<SpawnRadius>k__BackingField", value_)) }
     fn set_MetalDetectorSource__MaxSources(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "MetalDetectorSource", "MaxSources", v) }
     fn set_MetalDetectorSource__MinSources(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "MetalDetectorSource", "MinSources", v) }
     fn set_MetalDetectorSource__ServerCount(&mut self, v: i32) { self.static_set("MetalDetectorSource.ServerCount", v) }
@@ -1008,6 +1154,7 @@ impl T_ModelState for crate::emit::bind::EcsCx<'_> {
 impl T_ModularCar for crate::emit::bind::EcsCx<'_> {
     fn ModularCar__PropagateDamageToModules(&mut self, this: Self::R, info_: Self::R, minPropagationPercent_: f32, maxPropagationPercent_: f32, ignoreModule_: Self::R) { rsf_emit::Core::routed(self, "ModularCar.PropagateDamageToModules", Some(this), |cx| crate::emit::emitted::emit_ModularCar__PropagateDamageToModules(cx, this, info_, minPropagationPercent_, maxPropagationPercent_, ignoreModule_)) }
     fn ModularCar__deathDamageCounter(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "ModularCar", "deathDamageCounter") }
+    fn ModularCar__get_CarLock(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "ModularCar.get_CarLock", Some(this), |cx| cx.part_get_of(this, "ModularCar", "<CarLock>k__BackingField")) }
     fn ModularCar__timeSinceDeath(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ModularCar", "timeSinceDeath") }
     fn set_ModularCar__deathDamageCounter(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "ModularCar", "deathDamageCounter", v) }
     fn set_ModularCar__timeSinceDeath(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ModularCar", "timeSinceDeath", v) }
@@ -1028,11 +1175,18 @@ impl T_Modular_ItemModVehicleModule for crate::emit::bind::EcsCx<'_> {
 impl T_MonumentBlocker for crate::emit::bind::EcsCx<'_> {
     fn MonumentBlocker__CanDecay(&mut self, this: Self::R) -> bool { self.part_get_of(this, "MonumentBlocker", "CanDecay") }
     fn MonumentBlocker__lastDecayTick(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "MonumentBlocker", "lastDecayTick") }
+    fn MonumentBlocker__set_HealthSync(&mut self, this: Self::R, value_: f32) { rsf_emit::Core::routed(self, "MonumentBlocker.set_HealthSync", Some(this), |cx| cx.part_set_of(this, "MonumentBlocker", "<HealthSync>k__BackingField", value_)) }
     fn set_MonumentBlocker__CanDecay(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "MonumentBlocker", "CanDecay", v) }
     fn set_MonumentBlocker__lastDecayTick(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "MonumentBlocker", "lastDecayTick", v) }
 }
 impl T_MotorRowboat for crate::emit::bind::EcsCx<'_> {
     fn MotorRowboat__EngineOn__nv(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "MotorRowboat.EngineOn", Some(this), |cx| crate::emit::emitted::emit_MotorRowboat__EngineOn(cx, this)) }
+    fn MotorRowboat__EnterCorpseState(&mut self, this: Self::R) {
+        match self.dispatch(this, &["MotorRowboat", "Tugboat"]) {
+            0 => rsf_emit::Core::routed(self, "MotorRowboat.EnterCorpseState", Some(this), |cx| crate::emit::emitted::emit_MotorRowboat__EnterCorpseState(cx, this)),
+            _ => rsf_emit::unbound("MotorRowboat.EnterCorpseState(): an override with no emitted body"),
+        }
+    }
     fn MotorRowboat__decaystartdelayminutes(&mut self) -> f32 { self.static_get_or("MotorRowboat.decaystartdelayminutes", f32::from_bits(0x42340000)) }
     fn MotorRowboat__deepwaterdecayminutes(&mut self) -> f32 { self.static_get_or("MotorRowboat.deepwaterdecayminutes", f32::from_bits(0x42f00000)) }
     fn MotorRowboat__get_IsDying(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "MotorRowboat.get_IsDying", Some(this), |cx| crate::emit::emitted::emit_MotorRowboat__get_IsDying(cx, this)) }
@@ -1059,8 +1213,30 @@ impl T_NPCAutoTurret for crate::emit::bind::EcsCx<'_> {
     fn set_NPCAutoTurret__sleeperhostiledelay(&mut self, v: f32) { self.static_set("NPCAutoTurret.sleeperhostiledelay", v) }
     fn set_NPCAutoTurret__useSleeperHostile(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "NPCAutoTurret", "useSleeperHostile", v) }
 }
+impl T_NPCNetworking for crate::emit::bind::EcsCx<'_> {
+    fn NPCNetworking__get_DesiredSwimDepth(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "NPCNetworking.get_DesiredSwimDepth", Some(this), |cx| cx.part_get_of(this, "NPCNetworking", "<DesiredSwimDepth>k__BackingField")) }
+    fn NPCNetworking__get_LookDirection(&mut self, this: Self::R) -> Vec3 { rsf_emit::Core::routed(self, "NPCNetworking.get_LookDirection", Some(this), |cx| cx.part_get_of(this, "NPCNetworking", "<LookDirection>k__BackingField")) }
+    fn NPCNetworking__set_DesiredSwimDepth(&mut self, this: Self::R, value_: f32) { rsf_emit::Core::routed(self, "NPCNetworking.set_DesiredSwimDepth", Some(this), |cx| cx.part_set_of(this, "NPCNetworking", "<DesiredSwimDepth>k__BackingField", value_)) }
+    fn NPCNetworking__set_LookDirection(&mut self, this: Self::R, value_: Vec3) { rsf_emit::Core::routed(self, "NPCNetworking.set_LookDirection", Some(this), |cx| cx.part_set_of(this, "NPCNetworking", "<LookDirection>k__BackingField", value_)) }
+}
 impl T_NPCPlayer for crate::emit::bind::EcsCx<'_> {
+    fn NPCPlayer__EquipWeapon(&mut self, this: Self::R, skipDeployDelay_: bool) {
+        match self.dispatch(this, &["HumanNPC", "NPCPlayer", "ScarecrowNPC", "ScientistNPC"]) {
+            0 => rsf_emit::Core::routed(self, "HumanNPC.EquipWeapon", Some(this), |cx| crate::emit::emitted::emit_HumanNPC__EquipWeapon(cx, this, skipDeployDelay_)),
+            2 => rsf_emit::Core::routed(self, "ScarecrowNPC.EquipWeapon", Some(this), |cx| crate::emit::emitted::emit_ScarecrowNPC__EquipWeapon(cx, this, skipDeployDelay_)),
+            _ => rsf_emit::unbound("NPCPlayer.EquipWeapon(Boolean): an override with no emitted body"),
+        }
+    }
     fn NPCPlayer__GetAttackEntity(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "NPCPlayer.GetAttackEntity", Some(this), |cx| crate::emit::emitted::emit_NPCPlayer__GetAttackEntity(cx, this)) }
+    fn NPCPlayer__TickAi(&mut self, this: Self::R, delta_: f32) {
+        match self.dispatch(this, &["NPCPlayer"]) {
+            0 => rsf_emit::Core::routed(self, "NPCPlayer.TickAi", Some(this), |cx| crate::emit::emitted::emit_NPCPlayer__TickAi(cx, this, delta_)),
+            _ => rsf_emit::unbound("NPCPlayer.TickAi(Single): an override with no emitted body"),
+        }
+    }
+}
+impl T_NPCPlayerNavigator for crate::emit::bind::EcsCx<'_> {
+    fn NPCPlayerNavigator__set_NPCPlayerEntity(&mut self, this: Self::R, value_: Self::R) { rsf_emit::Core::routed(self, "NPCPlayerNavigator.set_NPCPlayerEntity", Some(this), |cx| cx.part_set_of(this, "NPCPlayerNavigator", "<NPCPlayerEntity>k__BackingField", value_)) }
 }
 impl T_NPCShopKeeper for crate::emit::bind::EcsCx<'_> {
     fn NPCShopKeeper__GetVendingMachine(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "NPCShopKeeper.GetVendingMachine", Some(this), |cx| crate::emit::emitted::emit_NPCShopKeeper__GetVendingMachine(cx, this)) }
@@ -1071,6 +1247,24 @@ impl T_NPCTalking for crate::emit::bind::EcsCx<'_> {
     fn NPCTalking__CleanupConversingPlayers(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "NPCTalking.CleanupConversingPlayers", Some(this), |cx| crate::emit::emitted::emit_NPCTalking__CleanupConversingPlayers(cx, this)) }
     fn NPCTalking__ForceEndConversation(&mut self, this: Self::R, player_: Self::R) { rsf_emit::Core::routed(self, "NPCTalking.ForceEndConversation", Some(this), |cx| crate::emit::emitted::emit_NPCTalking__ForceEndConversation(cx, this, player_)) }
     fn NPCTalking__ForceSpeechNode(&mut self, this: Self::R, player_: Self::R, data_: Self::R, speechNodeIndex_: i32) { rsf_emit::Core::routed(self, "NPCTalking.ForceSpeechNode", Some(this), |cx| crate::emit::emitted::emit_NPCTalking__ForceSpeechNode(cx, this, player_, data_, speechNodeIndex_)) }
+    fn NPCTalking__OnConversationAction(&mut self, this: Self::R, player_: Self::R, action_: Self::R) {
+        match self.dispatch(this, &["ApartmentVendor", "LivestockVendor", "NPCApartmentSecurity", "NPCMissionProvider", "NPCSimpleMissionProvider", "NPCTalking", "TutorialNPC"]) {
+            5 => rsf_emit::Core::routed(self, "NPCTalking.OnConversationAction", Some(this), |cx| crate::emit::emitted::emit_NPCTalking__OnConversationAction(cx, this, player_, action_)),
+            _ => rsf_emit::unbound("NPCTalking.OnConversationAction(BasePlayer, String): an override with no emitted body"),
+        }
+    }
+    fn NPCTalking__Server_OnConversationEnded(&mut self, this: Self::R, player_: Self::R) {
+        match self.dispatch(this, &["NPCMissionProvider", "NPCSimpleMissionProvider", "NPCTalking", "TutorialNPC"]) {
+            2 => rsf_emit::Core::routed(self, "NPCTalking.Server_OnConversationEnded", Some(this), |cx| crate::emit::emitted::emit_NPCTalking__Server_OnConversationEnded(cx, this, player_)),
+            _ => rsf_emit::unbound("NPCTalking.Server_OnConversationEnded(BasePlayer): an override with no emitted body"),
+        }
+    }
+    fn NPCTalking__UpdateFlags(&mut self, this: Self::R) {
+        match self.dispatch(this, &["NPCTalking", "VehicleVendor"]) {
+            1 => rsf_emit::Core::routed(self, "VehicleVendor.UpdateFlags", Some(this), |cx| crate::emit::emitted::emit_VehicleVendor__UpdateFlags(cx, this)),
+            _ => rsf_emit::unbound("NPCTalking.UpdateFlags(): an override with no emitted body"),
+        }
+    }
     fn NPCTalking__conversationResultActions(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "NPCTalking", "conversationResultActions") }
     fn NPCTalking__conversingPlayers(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "NPCTalking", "conversingPlayers") }
     fn NPCTalking__lastActionPlayer(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "NPCTalking", "lastActionPlayer") }
@@ -1088,6 +1282,11 @@ impl T_NPCTalking_NPCConversationResultAction for crate::emit::bind::EcsCx<'_> {
     fn set_NPCTalking_NPCConversationResultAction__broadcastRange(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "NPCTalking+NPCConversationResultAction", "broadcastRange", v) }
     fn set_NPCTalking_NPCConversationResultAction__scrapCost(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "NPCTalking+NPCConversationResultAction", "scrapCost", v) }
 }
+impl T_Nav_RustNavmesh for crate::emit::bind::EcsCx<'_> {
+    fn Nav_RustNavmesh__get_IsSaveInFlight(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.Nav.RustNavmesh.get_IsSaveInFlight", Some(this), |cx| cx.part_get_of(this, "RustNavmesh", "<IsSaveInFlight>k__BackingField")) }
+    fn Nav_RustNavmesh__get_TileChangeVersion(&mut self, this: Self::R) -> i32 { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.Nav.RustNavmesh.get_TileChangeVersion", Some(this), |cx| cx.part_get_of(this, "RustNavmesh", "<TileChangeVersion>k__BackingField")) }
+    fn Nav_RustNavmesh__set_TileChangeVersion(&mut self, this: Self::R, value_: i32) { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.Nav.RustNavmesh.set_TileChangeVersion", Some(this), |cx| cx.part_set_of(this, "RustNavmesh", "<TileChangeVersion>k__BackingField", value_)) }
+}
 impl T_Network_Connection for crate::emit::bind::EcsCx<'_> {
     fn Network_Connection__active(&mut self, this: Self::R) -> bool { self.part_get_of(this, "Connection", "active") }
     fn Network_Connection__connected(&mut self, this: Self::R) -> bool { self.part_get_of(this, "Connection", "connected") }
@@ -1100,18 +1299,11 @@ impl T_Network_Connection for crate::emit::bind::EcsCx<'_> {
     fn set_Network_Connection__player(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Connection", "player", v) }
     fn set_Network_Connection__userid(&mut self, this: Self::R, v: u64) { self.part_set_of(this, "Connection", "userid", v) }
 }
-impl T_Network_Net for crate::emit::bind::EcsCx<'_> {
-    fn Network_Net__sv(&mut self) -> Self::R { self.static_get("Network.Net.sv") }
-    fn set_Network_Net__sv(&mut self, v: Self::R) { self.static_set("Network.Net.sv", v) }
-}
-impl T_Network_Server for crate::emit::bind::EcsCx<'_> {
-    fn Network_Server__connections(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Server", "connections") }
-    fn Network_Server__visibility(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Server", "visibility") }
-    fn set_Network_Server__connections(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Server", "connections", v) }
-    fn set_Network_Server__visibility(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Server", "visibility", v) }
-}
 impl T_NetworkableId for crate::emit::bind::EcsCx<'_> {
     fn NetworkableId__Value(&mut self, this: Self::R) -> u64 { self.part_get_of(this, "NetworkableId", "Value") }
+}
+impl T_NexusServer for crate::emit::bind::EcsCx<'_> {
+    fn NexusServer__get_Started(&mut self) -> bool { rsf_emit::Core::routed(self, "NexusServer.get_Started", None, |cx| cx.static_get("NexusServer.<Started>k__BackingField")) }
 }
 impl T_Parachute for crate::emit::bind::EcsCx<'_> {
     fn Parachute__AnimatorInputXParameter(&mut self) -> i32 { self.static_get("Parachute.AnimatorInputXParameter") }
@@ -1238,7 +1430,11 @@ impl T_PhoneController for crate::emit::bind::EcsCx<'_> {
     fn PhoneController__PhoneNumber(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "PhoneController", "PhoneNumber") }
     fn PhoneController__activeCallTo(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "PhoneController", "activeCallTo") }
     fn PhoneController__currentPlayerRef(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "PhoneController", "currentPlayerRef") }
+    fn PhoneController__get_lastDialedNumber(&mut self, this: Self::R) -> i32 { rsf_emit::Core::routed(self, "PhoneController.get_lastDialedNumber", Some(this), |cx| cx.part_get_of(this, "PhoneController", "<lastDialedNumber>k__BackingField")) }
+    fn PhoneController__get_savedNumbers(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "PhoneController.get_savedNumbers", Some(this), |cx| cx.part_get_of(this, "PhoneController", "<savedNumbers>k__BackingField")) }
+    fn PhoneController__get_serverState(&mut self, this: Self::R) -> i32 { rsf_emit::Core::routed(self, "PhoneController.get_serverState", Some(this), |cx| cx.part_get_of(this, "PhoneController", "<serverState>k__BackingField")) }
     fn PhoneController__savedVoicemail(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "PhoneController", "savedVoicemail") }
+    fn PhoneController__set_serverState(&mut self, this: Self::R, value_: i32) { rsf_emit::Core::routed(self, "PhoneController.set_serverState", Some(this), |cx| cx.part_set_of(this, "PhoneController", "<serverState>k__BackingField", value_)) }
     fn set_PhoneController__PhoneName(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "PhoneController", "PhoneName", v) }
     fn set_PhoneController__PhoneNumber(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "PhoneController", "PhoneNumber", v) }
     fn set_PhoneController__activeCallTo(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "PhoneController", "activeCallTo", v) }
@@ -1262,6 +1458,9 @@ impl T_PlanterBoxStatic for crate::emit::bind::EcsCx<'_> {
     fn set_PlanterBoxStatic__DeepSeaRespawnCheckTimer(&mut self, v: f32) { self.static_set("PlanterBoxStatic.DeepSeaRespawnCheckTimer", v) }
     fn set_PlanterBoxStatic__lastDeepSeaSpawn(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "PlanterBoxStatic", "lastDeepSeaSpawn", v) }
     fn set_PlanterBoxStatic__randomPerSlot(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "PlanterBoxStatic", "randomPerSlot", v) }
+}
+impl T_PlayerCorpse for crate::emit::bind::EcsCx<'_> {
+    fn PlayerCorpse__get_CorpseRagdollScript(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "PlayerCorpse.get_CorpseRagdollScript", Some(this), |cx| cx.part_get_of(this, "PlayerCorpse", "<CorpseRagdollScript>k__BackingField")) }
 }
 impl T_PlayerEyes for crate::emit::bind::EcsCx<'_> {
     fn PlayerEyes__BodyForward(&mut self, this: Self::R) -> Vec3 { rsf_emit::Core::routed(self, "PlayerEyes.BodyForward", Some(this), |cx| crate::emit::emitted::emit_PlayerEyes__BodyForward(cx, this)) }
@@ -1344,6 +1543,12 @@ impl T_PointEntity_DeepSeaManager for crate::emit::bind::EcsCx<'_> {
     fn PointEntity_DeepSeaManager__ServerInstance(&mut self) -> Self::R { self.static_get("PointEntity`1[[DeepSeaManager]].ServerInstance") }
     fn set_PointEntity_DeepSeaManager__ServerInstance(&mut self, v: Self::R) { self.static_set("PointEntity`1[[DeepSeaManager]].ServerInstance", v) }
 }
+impl T_PointTarget for crate::emit::bind::EcsCx<'_> {
+    fn PointTarget__get_Position(&mut self, this: Self::R) -> Option<Vec3> { rsf_emit::Core::routed(self, "PointTarget.get_Position", Some(this), |cx| cx.part_get_of(this, "PointTarget", "<Position>k__BackingField")) }
+}
+impl T_PoolTableGameController for crate::emit::bind::EcsCx<'_> {
+    fn PoolTableGameController__get_State(&mut self, this: Self::R) -> i32 { rsf_emit::Core::routed(self, "PoolTableGameController.get_State", Some(this), |cx| cx.part_get_of(this, "PoolTableGameController", "<State>k__BackingField")) }
+}
 impl T_PowergridManager for crate::emit::bind::EcsCx<'_> {
     fn PowergridManager__insertedFuses(&mut self) -> Self::R { self.static_get("PowergridManager.insertedFuses") }
     fn set_PowergridManager__insertedFuses(&mut self, v: Self::R) { self.static_set("PowergridManager.insertedFuses", v) }
@@ -1383,6 +1588,20 @@ impl T_RelationshipManager for crate::emit::bind::EcsCx<'_> {
 impl T_RelationshipManager_PlayerTeam for crate::emit::bind::EcsCx<'_> {
     fn RelationshipManager_PlayerTeam__members(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "RelationshipManager+PlayerTeam", "members") }
     fn set_RelationshipManager_PlayerTeam__members(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "RelationshipManager+PlayerTeam", "members", v) }
+}
+impl T_RemoteControlEntity for crate::emit::bind::EcsCx<'_> {
+    fn RemoteControlEntity__RCSetup(&mut self, this: Self::R) {
+        match self.dispatch(this, &["RemoteControlEntity"]) {
+            0 => rsf_emit::Core::routed(self, "RemoteControlEntity.RCSetup", Some(this), |cx| crate::emit::emitted::emit_RemoteControlEntity__RCSetup(cx, this)),
+            _ => rsf_emit::unbound("RemoteControlEntity.RCSetup(): an override with no emitted body"),
+        }
+    }
+    fn RemoteControlEntity__RCShutdown(&mut self, this: Self::R) {
+        match self.dispatch(this, &["RemoteControlEntity"]) {
+            0 => rsf_emit::Core::routed(self, "RemoteControlEntity.RCShutdown", Some(this), |cx| crate::emit::emitted::emit_RemoteControlEntity__RCShutdown(cx, this)),
+            _ => rsf_emit::unbound("RemoteControlEntity.RCShutdown(): an override with no emitted body"),
+        }
+    }
 }
 impl T_ResourceDispenser for crate::emit::bind::EcsCx<'_> {
     fn ResourceDispenser__DoGather(&mut self, this: Self::R, info_: Self::R, corpse_: Self::R) { rsf_emit::Core::routed(self, "ResourceDispenser.DoGather", Some(this), |cx| crate::emit::emitted::emit_ResourceDispenser__DoGather(cx, this, info_, corpse_)) }
@@ -1582,6 +1801,8 @@ impl T_SleepingBag for crate::emit::bind::EcsCx<'_> {
     fn SleepingBag___showOnCompass_k__BackingField(&mut self, this: Self::R) -> bool { self.part_get_of(this, "SleepingBag", "<showOnCompass>k__BackingField") }
     fn SleepingBag__deployerUserID(&mut self, this: Self::R) -> u64 { self.part_get_of(this, "SleepingBag", "deployerUserID") }
     fn SleepingBag__niceName(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "SleepingBag", "niceName") }
+    fn SleepingBag__set_favourite(&mut self, this: Self::R, value_: bool) { rsf_emit::Core::routed(self, "SleepingBag.set_favourite", Some(this), |cx| cx.part_set_of(this, "SleepingBag", "<favourite>k__BackingField", value_)) }
+    fn SleepingBag__set_showOnCompass(&mut self, this: Self::R, value_: bool) { rsf_emit::Core::routed(self, "SleepingBag.set_showOnCompass", Some(this), |cx| cx.part_set_of(this, "SleepingBag", "<showOnCompass>k__BackingField", value_)) }
     fn set_SleepingBag___favourite_k__BackingField(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "SleepingBag", "<favourite>k__BackingField", v) }
     fn set_SleepingBag___showOnCompass_k__BackingField(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "SleepingBag", "<showOnCompass>k__BackingField", v) }
     fn set_SleepingBag__deployerUserID(&mut self, this: Self::R, v: u64) { self.part_set_of(this, "SleepingBag", "deployerUserID", v) }
@@ -1606,6 +1827,10 @@ impl T_Sprinkler for crate::emit::bind::EcsCx<'_> {
     fn set_Sprinkler__SplashableGrid(&mut self, v: Self::R) { self.static_set("Sprinkler.SplashableGrid", v) }
     fn set_Sprinkler__currentFuelType(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Sprinkler", "currentFuelType", v) }
 }
+impl T_SteeringWheel for crate::emit::bind::EcsCx<'_> {
+    fn SteeringWheel__get_BoatLock(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "SteeringWheel.get_BoatLock", Some(this), |cx| cx.part_get_of(this, "SteeringWheel", "<BoatLock>k__BackingField")) }
+    fn SteeringWheel__set_ServerSteeringRotation(&mut self, this: Self::R, value_: f32) { rsf_emit::Core::routed(self, "SteeringWheel.set_ServerSteeringRotation", Some(this), |cx| cx.part_set_of(this, "SteeringWheel", "<ServerSteeringRotation>k__BackingField", value_)) }
+}
 impl T_StringPool for crate::emit::bind::EcsCx<'_> {
     fn StringPool__closest(&mut self) -> u32 { self.static_get("StringPool.closest") }
     fn set_StringPool__closest(&mut self, v: u32) { self.static_set("StringPool.closest", v) }
@@ -1629,6 +1854,20 @@ impl T_SwimmingNPC for crate::emit::bind::EcsCx<'_> {
     fn set_SwimmingNPC__minSurfaceDist(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "SwimmingNPC", "minSurfaceDist", v) }
     fn set_SwimmingNPC__swimQueue(&mut self, v: Self::R) { self.static_set("SwimmingNPC.swimQueue", v) }
 }
+impl T_System_Object for crate::emit::bind::EcsCx<'_> {
+    fn System_Object__Equals__System_Object(&mut self, this: Self::R, obj_: Self::R) -> bool {
+        match self.dispatch(this, &["<>f__AnonymousType0", "<>f__AnonymousType10", "<>f__AnonymousType11", "<>f__AnonymousType12", "<>f__AnonymousType1", "<>f__AnonymousType2", "<>f__AnonymousType3", "<>f__AnonymousType4", "<>f__AnonymousType5", "<>f__AnonymousType6", "<>f__AnonymousType7", "<>f__AnonymousType8", "<>f__AnonymousType9", "PendingFileRequest", "QueuedFileRequest", "MissionIdentifierData", "BaseScriptableObject", "BoatAIInstruction", "Element", "CameraViewerId", "CameraTarget", "ClanTarget", "EntityTarget", "PlayerTarget", "EntityRef", "EntityRef", "ContainerInputOutput", "ItemFilter", "DrawCallKey", "MeshOverrideData", "MeshRenderKey", "PrefabRenderKey", "Point", "WeldVertex", "PlayerAnimationHandle", "PrefabAttribute", "Cover", "NavVector3", "NpcNoiseEvent", "NotificationData", "SafePlayable", "Key1", "Key2", "Key3", "Key4", "ViewModelDrawEvent", "WaterVolumeBurstData", "InputValuesIdentifierData"]) {
+            16 => rsf_emit::Core::routed(self, "BaseScriptableObject.Equals", Some(this), |cx| crate::emit::emitted::emit_BaseScriptableObject__Equals(cx, this, obj_)),
+            _ => rsf_emit::unbound("System.Object.Equals(Object): an override with no emitted body"),
+        }
+    }
+    fn System_Object__ToString(&mut self, this: Self::R) -> Self::R {
+        match self.dispatch(this, &["<>f__AnonymousType0", "<>f__AnonymousType10", "<>f__AnonymousType11", "<>f__AnonymousType12", "<>f__AnonymousType1", "<>f__AnonymousType2", "<>f__AnonymousType3", "<>f__AnonymousType4", "<>f__AnonymousType5", "<>f__AnonymousType6", "<>f__AnonymousType7", "<>f__AnonymousType8", "<>f__AnonymousType9", "VersionInfo", "BaseEntity", "BasePlayer", "Building", "EncryptedValue", "EdgeKey", "CellId", "KeySet", "Item", "PrefabAttribute", "RealTimeSinceEx", "NavVector3", "Trans_IsInTargetViewCone", "Grid", "SubGrid", "Variant", "WeatherPreset", "WorldItem"]) {
+            15 => rsf_emit::Core::routed(self, "BasePlayer.ToString", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__ToString(cx, this)),
+            _ => rsf_emit::unbound("System.Object.ToString(): an override with no emitted body"),
+        }
+    }
+}
 impl T_System_String for crate::emit::bind::EcsCx<'_> {
     fn System_String__Empty(&mut self) -> Self::R { self.static_get("System.String.Empty") }
     fn set_System_String__Empty(&mut self, v: Self::R) { self.static_set("System.String.Empty", v) }
@@ -1651,6 +1890,13 @@ impl T_Telephone for crate::emit::bind::EcsCx<'_> {
 }
 impl T_TerrainMeta for crate::emit::bind::EcsCx<'_> {
     fn TerrainMeta__get_Center(&mut self) -> Vec3 { rsf_emit::Core::routed(self, "TerrainMeta.get_Center", None, |cx| crate::emit::emitted::emit_TerrainMeta__get_Center(cx)) }
+    fn TerrainMeta__get_HeightMap(&mut self) -> Self::R { rsf_emit::Core::routed(self, "TerrainMeta.get_HeightMap", None, |cx| cx.static_get("TerrainMeta.<HeightMap>k__BackingField")) }
+    fn TerrainMeta__get_LootAxisAngle(&mut self) -> f32 { rsf_emit::Core::routed(self, "TerrainMeta.get_LootAxisAngle", None, |cx| cx.static_get("TerrainMeta.<LootAxisAngle>k__BackingField")) }
+    fn TerrainMeta__get_OneOverSize(&mut self) -> Vec3 { rsf_emit::Core::routed(self, "TerrainMeta.get_OneOverSize", None, |cx| cx.static_get("TerrainMeta.<OneOverSize>k__BackingField")) }
+    fn TerrainMeta__get_Path(&mut self) -> Self::R { rsf_emit::Core::routed(self, "TerrainMeta.get_Path", None, |cx| cx.static_get("TerrainMeta.<Path>k__BackingField")) }
+    fn TerrainMeta__get_Position(&mut self) -> Vec3 { rsf_emit::Core::routed(self, "TerrainMeta.get_Position", None, |cx| cx.static_get("TerrainMeta.<Position>k__BackingField")) }
+    fn TerrainMeta__get_Size(&mut self) -> Vec3 { rsf_emit::Core::routed(self, "TerrainMeta.get_Size", None, |cx| cx.static_get("TerrainMeta.<Size>k__BackingField")) }
+    fn TerrainMeta__get_Texturing(&mut self) -> Self::R { rsf_emit::Core::routed(self, "TerrainMeta.get_Texturing", None, |cx| cx.static_get("TerrainMeta.<Texturing>k__BackingField")) }
 }
 impl T_TerrainPath for crate::emit::bind::EcsCx<'_> {
     fn TerrainPath__Monuments(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "TerrainPath", "Monuments") }
@@ -1660,8 +1906,22 @@ impl T_TerrainPath for crate::emit::bind::EcsCx<'_> {
 }
 impl T_TimedExplosive for crate::emit::bind::EcsCx<'_> {
     fn TimedExplosive__DoStick(&mut self, this: Self::R, position_: Vec3, normal_: Vec3, ent_: Self::R, collider_: Self::R) { rsf_emit::Core::routed(self, "TimedExplosive.DoStick", Some(this), |cx| crate::emit::emitted::emit_TimedExplosive__DoStick(cx, this, position_, normal_, ent_, collider_)) }
+    fn TimedExplosive__Explode__0(&mut self, this: Self::R) {
+        match self.dispatch(this, &["BeeGrenade", "DudTimedExplosive", "FlameExplosive", "Flashbang", "SmokeGrenade", "SupplySignal", "SurveyCharge", "TimedExplosive"]) {
+            4 => rsf_emit::Core::routed(self, "SmokeGrenade.Explode", Some(this), |cx| crate::emit::emitted::emit_SmokeGrenade__Explode(cx, this)),
+            _ => rsf_emit::unbound("TimedExplosive.Explode(): an override with no emitted body"),
+        }
+    }
     fn TimedExplosive__stickEffect(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "TimedExplosive", "stickEffect") }
     fn set_TimedExplosive__stickEffect(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "TimedExplosive", "stickEffect", v) }
+}
+impl T_ToggleableLightWeapon for crate::emit::bind::EcsCx<'_> {
+    fn ToggleableLightWeapon__SetIsOn(&mut self, this: Self::R, isOn_: bool) {
+        match self.dispatch(this, &["ToggleableLightWeapon", "TorchWeapon"]) {
+            0 => rsf_emit::Core::routed(self, "ToggleableLightWeapon.SetIsOn", Some(this), |cx| crate::emit::emitted::emit_ToggleableLightWeapon__SetIsOn(cx, this, isOn_)),
+            _ => rsf_emit::unbound("ToggleableLightWeapon.SetIsOn(Boolean): an override with no emitted body"),
+        }
+    }
 }
 impl T_TrainCar for crate::emit::bind::EcsCx<'_> {
     fn TrainCar__TrainTurretInaccuratePerVelocity(&mut self) -> f32 { self.static_get_or("TrainCar.TrainTurretInaccuratePerVelocity", f32::from_bits(0x3dcccccd)) }
@@ -1743,11 +2003,11 @@ impl T_TutorialIsland for crate::emit::bind::EcsCx<'_> {
     fn TutorialIsland__TutorialBoundsSize(&mut self) -> f32 { self.static_get("TutorialIsland.TutorialBoundsSize") }
     fn set_TutorialIsland__TutorialBoundsSize(&mut self, v: f32) { self.static_set("TutorialIsland.TutorialBoundsSize", v) }
 }
-impl T_UnityEngine_Vector4 for crate::emit::bind::EcsCx<'_> {
-    fn UnityEngine_Vector4__w(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "Vector4", "w") }
-}
 impl T_VacuumBreather_QuaternionExtensions for crate::emit::bind::EcsCx<'_> {
     fn VacuumBreather_QuaternionExtensions__RequiredRotation(&mut self, from_: Quat, to_: Quat) -> Quat { rsf_emit::Core::routed(self, "VacuumBreather.QuaternionExtensions.RequiredRotation", None, |cx| crate::emit::emitted::emit_VacuumBreather_QuaternionExtensions__RequiredRotation(cx, from_, to_)) }
+}
+impl T_VehicleEngineController_GroundVehicle for crate::emit::bind::EcsCx<'_> {
+    fn VehicleEngineController_GroundVehicle__get_FuelSystem(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "VehicleEngineController`1[[GroundVehicle]].get_FuelSystem", Some(this), |cx| cx.part_get_of(this, "VehicleEngineController`1[[GroundVehicle]]", "<FuelSystem>k__BackingField")) }
 }
 impl T_VehicleSpawner for crate::emit::bind::EcsCx<'_> {
     fn VehicleSpawner__IsPadOccupied(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "VehicleSpawner.IsPadOccupied", Some(this), |cx| crate::emit::emitted::emit_VehicleSpawner__IsPadOccupied(cx, this)) }
@@ -1779,6 +2039,12 @@ impl T_VehicleVendor for crate::emit::bind::EcsCx<'_> {
 }
 impl T_VendingMachine for crate::emit::bind::EcsCx<'_> {
     fn VendingMachine__IsInDeepSeaCached(&mut self, this: Self::R) -> bool { self.part_get_of(this, "VendingMachine", "IsInDeepSeaCached") }
+    fn VendingMachine__get_ShouldRecordStats(&mut self, this: Self::R) -> bool {
+        match self.dispatch(this, &["NPCVendingMachine", "RentableShopVendingMachine", "VendingMachine"]) {
+            0 => rsf_emit::Core::routed(self, "NPCVendingMachine.get_ShouldRecordStats", Some(this), |cx| crate::emit::emitted::emit_NPCVendingMachine__get_ShouldRecordStats(cx, this)),
+            _ => rsf_emit::unbound("VendingMachine.get_ShouldRecordStats(): an override with no emitted body"),
+        }
+    }
     fn VendingMachine__nameLastEditedBy(&mut self, this: Self::R) -> u64 { self.part_get_of(this, "VendingMachine", "nameLastEditedBy") }
     fn VendingMachine__purchaseHistory(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "VendingMachine", "purchaseHistory") }
     fn VendingMachine__sellOrders(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "VendingMachine", "sellOrders") }
@@ -1836,4 +2102,7 @@ impl T_World for crate::emit::bind::EcsCx<'_> {
 impl T_WorldItem for crate::emit::bind::EcsCx<'_> {
     fn WorldItem__item(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "WorldItem", "item") }
     fn set_WorldItem__item(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "WorldItem", "item", v) }
+}
+impl T_ZoneController for crate::emit::bind::EcsCx<'_> {
+    fn ZoneController__get_Instance(&mut self) -> Self::R { rsf_emit::Core::routed(self, "ZoneController.get_Instance", None, |cx| cx.static_get("ZoneController.<Instance>k__BackingField")) }
 }

@@ -54,10 +54,12 @@ sha=$(git rev-parse -q --verify "${want:-origin/$br}^{commit}") || end FAIL "no 
 [ -z "$(git status --porcelain --untracked-files=no)" ] || end FAIL "infra: gate checkout $g is dirty"
 git checkout -q --detach origin/master || end FAIL "infra: checkout origin/master failed in $g"
 base=$(git rev-parse HEAD)
-if ! git merge --no-ff --no-edit -q -m "Merge $br (fast gate)" "$sha" >"$log/merge.txt" 2>&1; then
+# emit/generated/ takes master's side, then is regenerated (tools/emit-merge-regen.sh)
+if ! git -c merge.emitgen.driver=true merge --no-ff --no-edit -q -m "Merge $br (fast gate)" "$sha" >"$log/merge.txt" 2>&1; then
   git merge --abort
   end FAIL "merge: conflict with origin/master ($log/merge.txt)"
 fi
+tools/emit-merge-regen.sh "$base" >"$log/emit-regen.txt" 2>&1 || end FAIL "emit regen: $(tail -n 1 "$log/emit-regen.txt") ($log/emit-regen.txt)"
 tools/prepush.sh --trailers "$base" "$sha" >"$log/trailers.txt" 2>&1 || end FAIL "trailers: $(grep -m1 FAIL "$log/trailers.txt" | cut -c1-200)"
 
 if tools/docs-only.sh "$base" >/dev/null; then
@@ -120,4 +122,7 @@ echo "$h" >"$log/head"
 git push -q origin HEAD:ballista 2>>"$log/push.txt" || say "ballista push refused ($log/push.txt)"
 # the branch is gone once landed, unless the agent pushed again meanwhile (its new sha queues on)
 [ "$(git ls-remote origin "refs/heads/$br" | cut -f1)" = "$sha" ] && git push -q origin --delete "$br" 2>/dev/null
+# porttags progress's vector status for the new tip, detached and niced; queued tips collapse to the newest
+[ "${FG_VECSTATUS:-1}" = 1 ] && mkdir -p out/vectors-status &&
+  setsid nohup tools/vecstatus-after.sh "$h" >>out/vectors-status/after.log 2>&1 </dev/null &
 end PASS "landed ${h:0:9}; sample ${n:-0}, $(wc -l <"$log/capped.txt" 2>/dev/null || echo 0) capped, ${tracked:-0} tracked item(s)"

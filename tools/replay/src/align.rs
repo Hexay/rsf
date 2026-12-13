@@ -46,6 +46,9 @@ pub struct Action {
     /// The action's target has no counterpart in ours (a runtime entity vanilla spawned
     /// elsewhere): its differences are reported, not counted.
     pub unmapped: Option<String>,
+    /// The first key-matched RPC whose bytes differ (`payload.rs`); not part of [`differs`](Self::differs).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub payload: Option<crate::payload::Diff>,
     pub log: Vec<String>,
     /// `upstream.rs`: set when it differs with no validate line in `log`.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -145,6 +148,7 @@ pub fn life_report(s: &Sides, life: &Life, out: &Outcome, until: Option<f64>) ->
         .filter(|x| van.packets[x.index].t >= fl_van)
         .map(|x| (x.index, ours_rel(x.at)))
         .collect();
+    let pay = crate::payload::Lives::new((van, s.ours), (&ve, &oe), s.names, &out.remap);
     let (mut actions, mut spans) = (Vec::new(), Vec::new());
     for (n, &(i, ot)) in acts.iter().enumerate() {
         let p = &van.packets[i];
@@ -157,10 +161,7 @@ pub fn life_report(s: &Sides, life: &Life, out: &Outcome, until: Option<f64>) ->
         let (vspan, ospan) = ((vt + fl_van, vnext.min(vt + WINDOW) + fl_van), (ot + fl_ours, onext.min(ot + WINDOW) + fl_ours));
         let (vk, ok) = (ve.keys(vspan.0, vspan.1, vtarget), oe.keys(ospan.0, ospan.1, otarget));
         let abs = ot + fl_ours + s.ours.start;
-        let label = match rpc_name(p, s.names) {
-            Some(r) => format!("rpc {r}"),
-            None => p.ty.clone(),
-        };
+        let label = rpc_name(p, s.names).map_or_else(|| p.ty.clone(), |r| format!("rpc {r}"));
         let span = |(from, to): (f64, f64), target| Span { from, to, target };
         spans.push((span(vspan, vtarget), span(ospan, otarget)));
         actions.push(Action {
@@ -175,6 +176,7 @@ pub fn life_report(s: &Sides, life: &Life, out: &Outcome, until: Option<f64>) ->
             extra: multiset_diff(&ok, &vk),
             allowed: Vec::new(),
             unmapped: vtarget.and_then(|v| out.remap.unresolved.get(&v).cloned()),
+            payload: pay.action((vspan, vtarget), (ospan, otarget)),
             log: logs_between(s.logs, abs - 0.02, abs + onext.min(ot + WINDOW) - ot),
             vanilla: vk,
             ours: ok,
@@ -271,10 +273,7 @@ fn first_divergence(r: &LifeReport, logs: &[LogLine], ours_fl_abs: f64) -> Optio
     if let Some(a) = r.actions.iter().find(|a| a.differs()) {
         cands.push(Divergence {
             vanilla_t: a.vanilla_t,
-            what: format!(
-                "action #{} {} at {:.3}s: missing {:?}, extra {:?}",
-                a.n, a.label, a.vanilla_t, a.missing, a.extra
-            ),
+            what: format!("action #{} {} at {:.3}s: missing {:?}, extra {:?}", a.n, a.label, a.vanilla_t, a.missing, a.extra),
             log: a.log.clone(),
         });
     }

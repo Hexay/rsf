@@ -56,12 +56,16 @@ pub fn spawn_construction(
 ) -> Option<Entity> {
     let rotation = euler_angles(rot);
     crate::entity::id_pins::before_place(world, c.prefab_id, [pos.x, pos.y, pos.z]);
-    let e = crate::entity::spawn::create_prefab(
+    // gotcha: in the spawn bundle, so the colliders added at spawn pose by the quaternion, not its Euler
+    let stored = crate::entity::bounds::StoredRotation { q: crate::math::unity::transform::store(rot), euler: rotation.into() };
+    let e = crate::entity::spawn::create_prefab_with(
         world,
+        None,
         c.prefab_id,
         pos.into(),
         rotation.into(),
         crate::math::Vec3::new(1.0, 1.0, 1.0),
+        (PlacedRotation(rot), stored),
     )?;
     let now = world.resource::<SimTime>().seconds();
     let demolish_seconds = world
@@ -87,11 +91,6 @@ pub fn spawn_construction(
     if rotatable {
         fl |= flags::CAN_ROTATE;
     }
-    let stored = crate::math::unity::transform::store(rot);
-    world.entity_mut(e).insert((
-        PlacedRotation(rot),
-        crate::entity::bounds::StoredRotation { q: stored, euler: rotation.into() },
-    ));
     world.entity_mut(e).insert(Placed {
         construction: c.clone(),
         flags: fl,

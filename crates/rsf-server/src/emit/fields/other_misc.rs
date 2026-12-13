@@ -87,6 +87,26 @@ inventory::submit! {
     }
 }
 
+/// VendingMachine.IsInDeepSeaCached: an NPC machine's ServerInit `IsInsideDeepSea`, which ours folds into
+/// `bypass_dynamic_pricing`; a machine never moves, so it's that test of its position now.
+fn in_deep_sea_cached(w: &World, e: Entity) -> Option<bool> {
+    let v = w.get::<Vending>(e)?;
+    if v.m.npc.is_none() {
+        return Some(false);
+    }
+    let _quiet = crate::probe::muted();
+    Some(crate::events::heli::targets::in_deep_sea(crate::entity::bounds::position(w, e)?))
+}
+
+/// field: VendingMachine.IsInDeepSeaCached
+inventory::submit! {
+    crate::watch::Field {
+        path: "IsInDeepSeaCached",
+        read: |w, e| in_deep_sea_cached(w, e).map(V::Bool),
+        set: Some(|w, e, v| if in_deep_sea_cached(w, e).map(serde_json::Value::Bool).as_ref() == Some(v) { Ok(()) } else { Err(UNMODELLED.into()) }),
+    }
+}
+
 /// field: NPCVendingMachine.preserveSalesData
 inventory::submit! {
     crate::watch::Field {

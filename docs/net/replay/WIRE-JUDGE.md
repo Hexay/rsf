@@ -7,7 +7,7 @@ Internal-only divergence never fails a merge; it becomes a tracked item.
 ## Classes (`tools/wire-judge.py verdicts <regress logs>`)
 A failing entry's `WORSE:` reasons decide (a later log wins per entry: regress, retry, accept):
 - **internal**: every reason is `state≠ N>M` or `probes≠ N>M`.
-- **wire**: anything else worse: differ, unmapped, kicked, `cause back`, `sendcount new|worse`, `prefix N<M` (det),
+- **wire**: anything else worse: differ, `payload≠` (§ payload≠), unmapped, kicked, `cause back`, `sendcount new|worse`, `prefix N<M` (det),
   an unmeasured metric, or an unknown reason (unknown counts as wire).
 - **error**: ERROR / MISSING lines (no output to judge; timeouts are retried by the caller first).
 
@@ -48,3 +48,20 @@ branches = ["fix-repin-20261212b"]
 ```
 A quarantine holds until the item is closed or deleted: the entry still runs and its numbers still show, but its
 failures don't hold merges. Lift it once the entry passes on master again.
+
+## payload≠
+An action's `missing`/`extra` compare keys only (`rpc <name>(<role>)`), so a wrong field inside an RPC both sides
+send never counted (clans-roles-s18 #73: client_horseupdate's last byte, normalVariation, 0 on ours and 2 on vanilla).
+`tools/replay/src/payload.rs` pairs each action window's server→client RPCs by key in send order (the n-th vanilla
+`rpc x(own)` with the n-th of ours), rewrites vanilla's mapped entity/item ids to ours' (ids ≥ 2^16, as LE u64 and as
+varints) and records the first pair whose bytes differ: `Action.payload` = `{rpc, offset, vanilla, ours, len}`, a
+`payload≠ <rpc> @<offset> (vanilla 0x.., ours 0x..)` line in report.txt. Not part of `differ` or `allow` (RPCs whose key
+is missing or extra are not compared).
+- `totals.payload`: actions with a payload≠ (unmapped actions excluded).
+- Ceiling `max_payload_diffs`: seeded at the first `--update` (or pin), then ratcheted down; a rise is
+  `WORSE: payload≠ N>M` (wire). Absent = `payload≠ N unchecked` under better. Seeded 2026-12-13 from master 511a72df6
+  after two `--fresh` runs of every entry gave identical lists (0 unstable of 265; the 41 det entries don't judge it).
+  An entry found nondeterministic later: drop its ceiling, track it (a replay determinism bug) and update it with
+  `RSF_PAYLOAD_SEED=0`, which leaves an entry without a ceiling report-only.
+- Nightly: `out/nightly/<stamp>/payload.tsv`, one line per action, `<entry> <conn>#<n> <rpc> <offset> <vanilla> <ours>`
+  (`tools/wire-judge.py payload out/regress rf-nightly`): the exactness line's work list.

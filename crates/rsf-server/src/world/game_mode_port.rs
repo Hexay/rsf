@@ -22,12 +22,6 @@ pub fn get_active_game_mode_id(world: &World, serverside: bool) -> u32 {
     get_active_game_mode(world, serverside).map_or(0, |g| g.prefab_id)
 }
 
-/// port: BaseGameMode.TryGetActiveGameMode
-#[crate::probe::hit]
-pub fn try_get_active_game_mode(world: &World, serverside: bool) -> Option<ActiveGameMode> {
-    get_active_game_mode(world, serverside)
-}
-
 /// What `BaseGameMode.CreateGameMode` does.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CreateGameMode {

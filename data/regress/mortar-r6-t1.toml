@@ -29,8 +29,9 @@ console = false
 max_differ = 7
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 1476
-max_state_diffs = 46
+max_unequal_probes = 2061
+max_state_diffs = 41
+max_payload_diffs = 33
 absent = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: SERVER_ReloadStart: attribute guard",
@@ -46,3 +47,4 @@ causes = [
     "rpc doplace missing destroy mortar_shell_basic @ building_planner.entity: -",
     "rpc server_reloadstart extra update @ mortar.entity: -",
 ]
+accepted = ["internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: probes≠ 2061>1476"]

@@ -4,19 +4,62 @@ macro_rules! T_AutoTurret_generated { () => {
     #[allow(non_snake_case)]
     fn AutoTurret__AttachedWeapon(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "AutoTurret", "AttachedWeapon") }
     #[allow(non_snake_case)]
+    fn AutoTurret__FireGun(&mut self, this: Self::R, targetPos_: rsf_physics::Vec3, aimCone_: f32, muzzleToUse_: Self::R, target_: Self::R) {
+        match self.dispatch(this, &["AutoTurret", "NPCAutoTurret"]) {
+            1 => rsf_emit::Core::routed(self, "NPCAutoTurret.FireGun", Some(this), |cx| crate::emit::emitted::emit_NPCAutoTurret__FireGun(cx, this, targetPos_, aimCone_, muzzleToUse_, target_)),
+            _ => rsf_emit::unbound("AutoTurret.FireGun(Vector3, Single, Transform, BaseCombatEntity): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
+    fn AutoTurret__GetMaxAngleForEngagement(&mut self, this: Self::R) -> f32 {
+        match self.dispatch(this, &["AutoTurret", "NPCAutoTurret"]) {
+            1 => rsf_emit::Core::routed(self, "NPCAutoTurret.GetMaxAngleForEngagement", Some(this), |cx| crate::emit::emitted::emit_NPCAutoTurret__GetMaxAngleForEngagement(cx, this)),
+            _ => rsf_emit::unbound("AutoTurret.GetMaxAngleForEngagement(): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
+    fn AutoTurret__HasFallbackWeapon(&mut self, this: Self::R) -> bool {
+        match self.dispatch(this, &["AutoTurret", "NPCAutoTurret"]) {
+            1 => rsf_emit::Core::routed(self, "NPCAutoTurret.HasFallbackWeapon", Some(this), |cx| crate::emit::emitted::emit_NPCAutoTurret__HasFallbackWeapon(cx, this)),
+            _ => rsf_emit::unbound("AutoTurret.HasFallbackWeapon(): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
     fn AutoTurret__HasInterference(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "AutoTurret.HasInterference", Some(this), |cx| crate::emit::emitted::emit_AutoTurret__HasInterference(cx, this)) }
     #[allow(non_snake_case)]
     fn AutoTurret__HasTarget(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "AutoTurret.HasTarget", Some(this), |cx| crate::emit::emitted::emit_AutoTurret__HasTarget(cx, this)) }
     #[allow(non_snake_case)]
     fn AutoTurret__IdleTick(&mut self, this: Self::R, dt_: f32) { rsf_emit::Core::routed(self, "AutoTurret.IdleTick", Some(this), |cx| crate::emit::emitted::emit_AutoTurret__IdleTick(cx, this, dt_)) }
     #[allow(non_snake_case)]
+    fn AutoTurret__Ignore(&mut self, this: Self::R, player_: Self::R) -> bool {
+        match self.dispatch(this, &["AutoTurret", "NPCAutoTurret"]) {
+            1 => rsf_emit::Core::routed(self, "NPCAutoTurret.Ignore", Some(this), |cx| crate::emit::emitted::emit_NPCAutoTurret__Ignore(cx, this, player_)),
+            _ => rsf_emit::unbound("AutoTurret.Ignore(BasePlayer): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
     fn AutoTurret__IsAuthed__System_UInt64(&mut self, this: Self::R, id_: u64) -> bool { rsf_emit::Core::routed(self, "AutoTurret.IsAuthed", Some(this), |cx| crate::emit::emitted::emit_AutoTurret__IsAuthed__System_UInt64(cx, this, id_)) }
+    #[allow(non_snake_case)]
+    fn AutoTurret__IsEntityHostile(&mut self, this: Self::R, ent_: Self::R) -> bool {
+        match self.dispatch(this, &["AutoTurret", "NPCAutoTurret"]) {
+            1 => rsf_emit::Core::routed(self, "NPCAutoTurret.IsEntityHostile", Some(this), |cx| crate::emit::emitted::emit_NPCAutoTurret__IsEntityHostile(cx, this, ent_)),
+            _ => rsf_emit::unbound("AutoTurret.IsEntityHostile(BaseCombatEntity): an override with no emitted body"),
+        }
+    }
     #[allow(non_snake_case)]
     fn AutoTurret__ObjectVisible(&mut self, this: Self::R, obj_: Self::R) -> bool { rsf_emit::Core::routed(self, "AutoTurret.ObjectVisible", Some(this), |cx| crate::emit::emitted::emit_AutoTurret__ObjectVisible(cx, this, obj_)) }
     #[allow(non_snake_case)]
     fn AutoTurret__PeacekeeperMode(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "AutoTurret.PeacekeeperMode", Some(this), |cx| crate::emit::emitted::emit_AutoTurret__PeacekeeperMode(cx, this)) }
     #[allow(non_snake_case)]
     fn AutoTurret__SetTarget(&mut self, this: Self::R, targ_: Self::R) { rsf_emit::Core::routed(self, "AutoTurret.SetTarget", Some(this), |cx| crate::emit::emitted::emit_AutoTurret__SetTarget(cx, this, targ_)) }
+    #[allow(non_snake_case)]
+    fn AutoTurret__ShouldApplyInterference(&mut self, this: Self::R) -> bool {
+        match self.dispatch(this, &["AutoTurret", "NPCAutoTurret"]) {
+            0 => rsf_emit::Core::routed(self, "AutoTurret.ShouldApplyInterference", Some(this), |cx| crate::emit::emitted::emit_AutoTurret__ShouldApplyInterference(cx, this)),
+            1 => rsf_emit::Core::routed(self, "NPCAutoTurret.ShouldApplyInterference", Some(this), |cx| crate::emit::emitted::emit_NPCAutoTurret__ShouldApplyInterference(cx, this)),
+            _ => rsf_emit::unbound("AutoTurret.ShouldApplyInterference(): an override with no emitted body"),
+        }
+    }
     #[allow(non_snake_case)]
     fn AutoTurret__TargetTick(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "AutoTurret.TargetTick", Some(this), |cx| crate::emit::emitted::emit_AutoTurret__TargetTick(cx, this)) }
     #[allow(non_snake_case)]
@@ -34,7 +77,13 @@ macro_rules! T_AutoTurret_generated { () => {
     #[allow(non_snake_case)]
     fn AutoTurret__eyePos(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "AutoTurret", "eyePos") }
     #[allow(non_snake_case)]
+    fn AutoTurret__get_ControllingViewerId(&mut self, this: Self::R) -> Option<Self::R> { rsf_emit::Core::routed(self, "AutoTurret.get_ControllingViewerId", Some(this), |cx| cx.part_get_of(this, "AutoTurret", "<ControllingViewerId>k__BackingField")) }
+    #[allow(non_snake_case)]
     fn AutoTurret__get_IsBeingControlled(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "AutoTurret.get_IsBeingControlled", Some(this), |cx| crate::emit::emitted::emit_AutoTurret__get_IsBeingControlled(cx, this)) }
+    #[allow(non_snake_case)]
+    fn AutoTurret__get_ViewerCount(&mut self, this: Self::R) -> i32 { rsf_emit::Core::routed(self, "AutoTurret.get_ViewerCount", Some(this), |cx| cx.part_get_of(this, "AutoTurret", "<ViewerCount>k__BackingField")) }
+    #[allow(non_snake_case)]
+    fn AutoTurret__get_nextShotTime(&mut self, this: Self::R) -> f64 { rsf_emit::Core::routed(self, "AutoTurret.get_nextShotTime", Some(this), |cx| cx.part_get_of(this, "AutoTurret", "<nextShotTime>k__BackingField")) }
     #[allow(non_snake_case)]
     fn AutoTurret__lastDamageEventTime(&mut self, this: Self::R) -> f64 { self.part_get_of(this, "AutoTurret", "lastDamageEventTime") }
     #[allow(non_snake_case)]
@@ -53,6 +102,10 @@ macro_rules! T_AutoTurret_generated { () => {
     fn AutoTurret__nextVisCheck(&mut self, this: Self::R) -> f64 { self.part_get_of(this, "AutoTurret", "nextVisCheck") }
     #[allow(non_snake_case)]
     fn AutoTurret__peekIndex(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "AutoTurret", "peekIndex") }
+    #[allow(non_snake_case)]
+    fn AutoTurret__set_lastShotTime(&mut self, this: Self::R, value_: f64) { rsf_emit::Core::routed(self, "AutoTurret.set_lastShotTime", Some(this), |cx| cx.part_set_of(this, "AutoTurret", "<lastShotTime>k__BackingField", value_)) }
+    #[allow(non_snake_case)]
+    fn AutoTurret__set_nextShotTime(&mut self, this: Self::R, value_: f64) { rsf_emit::Core::routed(self, "AutoTurret.set_nextShotTime", Some(this), |cx| cx.part_set_of(this, "AutoTurret", "<nextShotTime>k__BackingField", value_)) }
     #[allow(non_snake_case)]
     fn AutoTurret__shouldUpdateOnOutOfAmmo(&mut self, this: Self::R) -> bool { self.part_get_of(this, "AutoTurret", "shouldUpdateOnOutOfAmmo") }
     #[allow(non_snake_case)]
@@ -137,13 +190,46 @@ macro_rules! T_AutoTurret_generated { () => {
 #[allow(unused_macros)]
 macro_rules! T_BaseCombatEntity_generated { () => {
     #[allow(non_snake_case)]
+    fn BaseCombatEntity__Die(&mut self, this: Self::R, info_: Self::R) {
+        match self.dispatch(this, &["BaseCombatEntity", "BasePlayer", "BaseVehicleModule", "BuildingPrivlidge", "SamSite"]) {
+            4 => rsf_emit::Core::routed(self, "SamSite.Die", Some(this), |cx| crate::emit::emitted::emit_SamSite__Die(cx, this, info_)),
+            _ => rsf_emit::unbound("BaseCombatEntity.Die(HitInfo): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
+    fn BaseCombatEntity__NotDamagedError(&mut self) -> Self::R { self.static_get("BaseCombatEntity.NotDamagedError") }
+    #[allow(non_snake_case)]
+    fn BaseCombatEntity__OnHealthChanged(&mut self, this: Self::R, oldvalue_: f32, newvalue_: f32) {
+        match self.dispatch(this, &["AttackHelicopter", "BaseCombatEntity", "BasePlayer", "BaseVehicleModule", "BatteringRam", "BatteringRamHead", "BoatBuildingBlock", "BradleyAPC", "BuildingBlock", "HotAirBalloon", "ScrapTransportHelicopter", "VehicleModuleEngine"]) {
+            1 => rsf_emit::Core::routed(self, "BaseCombatEntity.OnHealthChanged", Some(this), |cx| crate::emit::emitted::emit_BaseCombatEntity__OnHealthChanged(cx, this, oldvalue_, newvalue_)),
+            9 => rsf_emit::Core::routed(self, "HotAirBalloon.OnHealthChanged", Some(this), |cx| crate::emit::emitted::emit_HotAirBalloon__OnHealthChanged(cx, this, oldvalue_, newvalue_)),
+            11 => rsf_emit::Core::routed(self, "VehicleModuleEngine.OnHealthChanged", Some(this), |cx| crate::emit::emitted::emit_VehicleModuleEngine__OnHealthChanged(cx, this, oldvalue_, newvalue_)),
+            _ => rsf_emit::unbound("BaseCombatEntity.OnHealthChanged(Single, Single): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
     fn BaseCombatEntity__OnHealthChanged__nv(&mut self, this: Self::R, oldvalue_: f32, newvalue_: f32) { rsf_emit::Core::routed(self, "BaseCombatEntity.OnHealthChanged", Some(this), |cx| crate::emit::emitted::emit_BaseCombatEntity__OnHealthChanged(cx, this, oldvalue_, newvalue_)) }
+    #[allow(non_snake_case)]
+    fn BaseCombatEntity__RecentlyDamagedError(&mut self) -> Self::R { self.static_get("BaseCombatEntity.RecentlyDamagedError") }
     #[allow(non_snake_case)]
     fn BaseCombatEntity__ResetLifeStateOnSpawn(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseCombatEntity", "ResetLifeStateOnSpawn") }
     #[allow(non_snake_case)]
     fn BaseCombatEntity__ResetState__nv(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "BaseCombatEntity.ResetState", Some(this), |cx| crate::emit::emitted::emit_BaseCombatEntity__ResetState(cx, this)) }
     #[allow(non_snake_case)]
     fn BaseCombatEntity__SetJustAttacked(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "BaseCombatEntity.SetJustAttacked", Some(this), |cx| crate::emit::emitted::emit_BaseCombatEntity__SetJustAttacked(cx, this)) }
+    #[allow(non_snake_case)]
+    fn BaseCombatEntity__StartHealth(&mut self, this: Self::R) -> f32 {
+        match self.dispatch(this, &["BaseCombatEntity", "BasePet", "BasePlayer", "BaseVehicleModule", "HumanNPC", "ModularCar", "ScarecrowNPC"]) {
+            0 => rsf_emit::Core::routed(self, "BaseCombatEntity.StartHealth", Some(this), |cx| crate::emit::emitted::emit_BaseCombatEntity__StartHealth(cx, this)),
+            1 => rsf_emit::Core::routed(self, "BasePet.StartHealth", Some(this), |cx| crate::emit::emitted::emit_BasePet__StartHealth(cx, this)),
+            2 => rsf_emit::Core::routed(self, "BasePlayer.StartHealth", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__StartHealth(cx, this)),
+            3 => rsf_emit::Core::routed(self, "BaseVehicleModule.StartHealth", Some(this), |cx| crate::emit::emitted::emit_BaseVehicleModule__StartHealth(cx, this)),
+            4 => rsf_emit::Core::routed(self, "HumanNPC.StartHealth", Some(this), |cx| crate::emit::emitted::emit_HumanNPC__StartHealth(cx, this)),
+            5 => rsf_emit::Core::routed(self, "ModularCar.StartHealth", Some(this), |cx| crate::emit::emitted::emit_ModularCar__StartHealth(cx, this)),
+            6 => rsf_emit::Core::routed(self, "ScarecrowNPC.StartHealth", Some(this), |cx| crate::emit::emitted::emit_ScarecrowNPC__StartHealth(cx, this)),
+            _ => rsf_emit::unbound("BaseCombatEntity.StartHealth(): an override with no emitted body"),
+        }
+    }
     #[allow(non_snake_case)]
     fn BaseCombatEntity___LastAttackedDir_k__BackingField(&mut self, this: Self::R) -> rsf_physics::Vec3 { self.part_get_of(this, "BaseCombatEntity", "<LastAttackedDir>k__BackingField") }
     #[allow(non_snake_case)]
@@ -172,6 +258,10 @@ macro_rules! T_BaseCombatEntity_generated { () => {
     fn BaseCombatEntity__startHealth(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BaseCombatEntity", "startHealth") }
     #[allow(non_snake_case)]
     fn BaseCombatEntity__unHostileTime(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BaseCombatEntity", "unHostileTime") }
+    #[allow(non_snake_case)]
+    fn set_BaseCombatEntity__NotDamagedError(&mut self, v: Self::R) { self.static_set("BaseCombatEntity.NotDamagedError", v) }
+    #[allow(non_snake_case)]
+    fn set_BaseCombatEntity__RecentlyDamagedError(&mut self, v: Self::R) { self.static_set("BaseCombatEntity.RecentlyDamagedError", v) }
     #[allow(non_snake_case)]
     fn set_BaseCombatEntity__ResetLifeStateOnSpawn(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BaseCombatEntity", "ResetLifeStateOnSpawn", v) }
     #[allow(non_snake_case)]
@@ -202,9 +292,60 @@ macro_rules! T_BaseCombatEntity_generated { () => {
 #[allow(unused_macros)]
 macro_rules! T_BaseEntity_generated { () => {
     #[allow(non_snake_case)]
+    fn BaseEntity__AirFactor(&mut self, this: Self::R) -> f32 {
+        match self.dispatch(this, &["BaseEntity", "BasePlayer", "BaseSubmarine", "BaseVehicleMountPoint"]) {
+            1 => rsf_emit::Core::routed(self, "BasePlayer.AirFactor", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__AirFactor(cx, this)),
+            _ => rsf_emit::unbound("BaseEntity.AirFactor(): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
     fn BaseEntity__BroadcastEntityMessage(&mut self, this: Self::R, msg_: Self::R, radius_: f32, layerMask_: i32) { rsf_emit::Core::routed(self, "BaseEntity.BroadcastEntityMessage", Some(this), |cx| crate::emit::emitted::emit_BaseEntity__BroadcastEntityMessage(cx, this, msg_, radius_, layerMask_)) }
     #[allow(non_snake_case)]
     fn BaseEntity__EnableSaving(&mut self, this: Self::R, wants_: bool) { rsf_emit::Core::routed(self, "BaseEntity.EnableSaving", Some(this), |cx| crate::emit::emitted::emit_BaseEntity__EnableSaving(cx, this, wants_)) }
+    #[allow(non_snake_case)]
+    fn BaseEntity__FindBoneID(&mut self, this: Self::R, boneTransform_: Self::R) -> u32 {
+        match self.dispatch(this, &["BaseEntity"]) {
+            0 => rsf_emit::Core::routed(self, "BaseEntity.FindBoneID", Some(this), |cx| crate::emit::emitted::emit_BaseEntity__FindBoneID(cx, this, boneTransform_)),
+            _ => rsf_emit::unbound("BaseEntity.FindBoneID(Transform): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
+    fn BaseEntity__GetInheritedDropVelocity(&mut self, this: Self::R) -> rsf_physics::Vec3 {
+        match self.dispatch(this, &["BaseEntity", "BasePlayer"]) {
+            1 => rsf_emit::Core::routed(self, "BasePlayer.GetInheritedDropVelocity", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__GetInheritedDropVelocity(cx, this)),
+            _ => rsf_emit::unbound("BaseEntity.GetInheritedDropVelocity(): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
+    fn BaseEntity__GetInheritedProjectileVelocity(&mut self, this: Self::R, direction_: rsf_physics::Vec3) -> rsf_physics::Vec3 {
+        match self.dispatch(this, &["BaseEntity", "BasePlayer"]) {
+            0 => rsf_emit::Core::routed(self, "BaseEntity.GetInheritedProjectileVelocity", Some(this), |cx| crate::emit::emitted::emit_BaseEntity__GetInheritedProjectileVelocity(cx, this, direction_)),
+            _ => rsf_emit::unbound("BaseEntity.GetInheritedProjectileVelocity(Vector3): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
+    fn BaseEntity__GetLocalVelocityServer(&mut self, this: Self::R) -> rsf_physics::Vec3 {
+        match self.dispatch(this, &["BaseEntity", "BaseVehicle", "CargoShip", "DiverPropulsionVehicle", "Drone", "HotAirBalloon", "MLRSRocket", "SatelliteCrash", "TrainCar"]) {
+            1 => rsf_emit::Core::routed(self, "BaseVehicle.GetLocalVelocityServer", Some(this), |cx| crate::emit::emitted::emit_BaseVehicle__GetLocalVelocityServer(cx, this)),
+            _ => rsf_emit::unbound("BaseEntity.GetLocalVelocityServer(): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
+    fn BaseEntity__Health(&mut self, this: Self::R) -> f32 {
+        match self.dispatch(this, &["BaseCombatEntity", "BaseEntity", "HotAirBalloonEquipment", "ResourceEntity"]) {
+            0 => rsf_emit::Core::routed(self, "BaseCombatEntity.Health", Some(this), |cx| crate::emit::emitted::emit_BaseCombatEntity__Health(cx, this)),
+            3 => rsf_emit::Core::routed(self, "ResourceEntity.Health", Some(this), |cx| crate::emit::emitted::emit_ResourceEntity__Health(cx, this)),
+            _ => rsf_emit::unbound("BaseEntity.Health(): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
+    fn BaseEntity__InSafeZone(&mut self, this: Self::R) -> bool {
+        match self.dispatch(this, &["BaseEntity", "BasePlayer", "BaseNPC2"]) {
+            0 => rsf_emit::Core::routed(self, "BaseEntity.InSafeZone", Some(this), |cx| crate::emit::emitted::emit_BaseEntity__InSafeZone(cx, this)),
+            1 => rsf_emit::Core::routed(self, "BasePlayer.InSafeZone", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__InSafeZone(cx, this)),
+            _ => rsf_emit::unbound("BaseEntity.InSafeZone(): an override with no emitted body"),
+        }
+    }
     #[allow(non_snake_case)]
     fn BaseEntity__InSafeZone__nv(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "BaseEntity.InSafeZone", Some(this), |cx| crate::emit::emitted::emit_BaseEntity__InSafeZone(cx, this)) }
     #[allow(non_snake_case)]
@@ -222,9 +363,57 @@ macro_rules! T_BaseEntity_generated { () => {
     #[allow(non_snake_case)]
     fn BaseEntity__IsOpen(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "BaseEntity.IsOpen", Some(this), |cx| crate::emit::emitted::emit_BaseEntity__IsOpen(cx, this)) }
     #[allow(non_snake_case)]
+    fn BaseEntity__OnAttacked(&mut self, this: Self::R, info_: Self::R) {
+        match self.dispatch(this, &["AutoTurret", "Barricade", "BaseAnimalNPC", "BaseCombatEntity", "BaseCorpse", "BaseEntity", "BaseFirework", "BasePlayer", "BaseVehicle", "BearTrap", "BeeSwarmAI", "BradleyAPC", "CH47HelicopterAIController", "Candle", "CeilingLight", "ConfettiCannon", "CookingWorkbenchBbq", "FlameTurret", "FreeableLootContainer", "GingerbreadNPC", "HackableLockedCrate", "HelicopterDebris", "HotAirBalloon", "LootContainer", "MagnetCrane", "MonumentBlocker", "OreHotSpot", "OreResourceEntity", "PatrolHelicopter", "ReactiveTarget", "ResourceEntity", "BaseNPC2", "ScientistNPC2", "Sheep", "SatelliteCrashRemains", "ScientistNPC", "Shield", "SimpleShark", "SkyLantern", "SurveyCrater", "TinCanAlarm", "TrainEngine", "TravellingVendor", "TreeEntity", "VineSwingingTree", "WildlifeHazard"]) {
+            4 => rsf_emit::Core::routed(self, "BaseCorpse.OnAttacked", Some(this), |cx| crate::emit::emitted::emit_BaseCorpse__OnAttacked(cx, this, info_)),
+            _ => rsf_emit::unbound("BaseEntity.OnAttacked(HitInfo): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
+    fn BaseEntity__OnEntityMessage(&mut self, this: Self::R, from_: Self::R, msg_: Self::R) {
+        match self.dispatch(this, &["BaseEntity", "CH47ReinforcementListener", "Door", "DummySwitch", "ExcavatorArm", "ExcavatorSignalComputer", "LightListener", "NPCFarmAccess", "PatrolHelicopter", "PlayerHelicopter", "GhostShip", "RadiationSphere", "SeekerTest", "VehicleSpawner"]) {
+            13 => rsf_emit::Core::routed(self, "VehicleSpawner.OnEntityMessage", Some(this), |cx| crate::emit::emitted::emit_VehicleSpawner__OnEntityMessage(cx, this, from_, msg_)),
+            _ => rsf_emit::unbound("BaseEntity.OnEntityMessage(BaseEntity, String): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
     fn BaseEntity__OnPositionalNetworkUpdate__nv(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "BaseEntity.OnPositionalNetworkUpdate", Some(this), |cx| crate::emit::emitted::emit_BaseEntity__OnPositionalNetworkUpdate(cx, this)) }
     #[allow(non_snake_case)]
     fn BaseEntity__RemoveFromTriggers(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "BaseEntity.RemoveFromTriggers", Some(this), |cx| crate::emit::emitted::emit_BaseEntity__RemoveFromTriggers(cx, this)) }
+    #[allow(non_snake_case)]
+    fn BaseEntity__ShouldInheritNetworkGroup(&mut self, this: Self::R) -> bool {
+        match self.dispatch(this, &["BaseCorpse", "BaseEntity", "BasePlayer", "CCTV_RC", "CargoShipContainer", "Drone", "DroppedItem", "DroppedItemContainer", "FireBall", "HelicopterDebris"]) {
+            0 => rsf_emit::Core::routed(self, "BaseCorpse.ShouldInheritNetworkGroup", Some(this), |cx| crate::emit::emitted::emit_BaseCorpse__ShouldInheritNetworkGroup(cx, this)),
+            1 => rsf_emit::Core::routed(self, "BaseEntity.ShouldInheritNetworkGroup", Some(this), |cx| crate::emit::emitted::emit_BaseEntity__ShouldInheritNetworkGroup(cx, this)),
+            4 => rsf_emit::Core::routed(self, "CargoShipContainer.ShouldInheritNetworkGroup", Some(this), |cx| crate::emit::emitted::emit_CargoShipContainer__ShouldInheritNetworkGroup(cx, this)),
+            5 => rsf_emit::Core::routed(self, "Drone.ShouldInheritNetworkGroup", Some(this), |cx| crate::emit::emitted::emit_Drone__ShouldInheritNetworkGroup(cx, this)),
+            6 => rsf_emit::Core::routed(self, "DroppedItem.ShouldInheritNetworkGroup", Some(this), |cx| crate::emit::emitted::emit_DroppedItem__ShouldInheritNetworkGroup(cx, this)),
+            7 => rsf_emit::Core::routed(self, "DroppedItemContainer.ShouldInheritNetworkGroup", Some(this), |cx| crate::emit::emitted::emit_DroppedItemContainer__ShouldInheritNetworkGroup(cx, this)),
+            _ => rsf_emit::unbound("BaseEntity.ShouldInheritNetworkGroup(): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
+    fn BaseEntity__ToPlayer(&mut self, this: Self::R) -> Self::R {
+        match self.dispatch(this, &["AttackHelicopterRockets", "AttackHelicopterTurret", "BaseEntity", "BasePlayer", "Drone", "MountedWeapon"]) {
+            2 => rsf_emit::Core::routed(self, "BaseEntity.ToPlayer", Some(this), |cx| crate::emit::emitted::emit_BaseEntity__ToPlayer(cx, this)),
+            3 => rsf_emit::Core::routed(self, "BasePlayer.ToPlayer", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__ToPlayer(cx, this)),
+            _ => rsf_emit::unbound("BaseEntity.ToPlayer(): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
+    fn BaseEntity__TriggerPoint(&mut self, this: Self::R) -> rsf_physics::Vec3 {
+        match self.dispatch(this, &["BaseEntity", "BasePlayer"]) {
+            1 => rsf_emit::Core::routed(self, "BasePlayer.TriggerPoint", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__TriggerPoint(cx, this)),
+            _ => rsf_emit::unbound("BaseEntity.TriggerPoint(): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
+    fn BaseEntity__WaterFactor(&mut self, this: Self::R) -> f32 {
+        match self.dispatch(this, &["BaseEntity", "BasePlayer"]) {
+            1 => rsf_emit::Core::routed(self, "BasePlayer.WaterFactor", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__WaterFactor__0(cx, this)),
+            _ => rsf_emit::unbound("BaseEntity.WaterFactor(): an override with no emitted body"),
+        }
+    }
     #[allow(non_snake_case)]
     fn BaseEntity___forceUpdateTriggersCallback(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseEntity", "_forceUpdateTriggersCallback") }
     #[allow(non_snake_case)]
@@ -242,6 +431,21 @@ macro_rules! T_BaseEntity_generated { () => {
     #[allow(non_snake_case)]
     fn BaseEntity__entitySlots(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseEntity", "entitySlots") }
     #[allow(non_snake_case)]
+    fn BaseEntity__get_IsNpc(&mut self, this: Self::R) -> bool {
+        match self.dispatch(this, &["BaseEntity", "BaseNpc", "NPCPlayer", "RidableHorse", "BaseNPC2", "SimpleShark", "WildlifeHazard"]) {
+            0 => rsf_emit::Core::routed(self, "BaseEntity.get_IsNpc", Some(this), |cx| crate::emit::emitted::emit_BaseEntity__get_IsNpc(cx, this)),
+            1 => rsf_emit::Core::routed(self, "BaseNpc.get_IsNpc", Some(this), |cx| crate::emit::emitted::emit_BaseNpc__get_IsNpc(cx, this)),
+            2 => rsf_emit::Core::routed(self, "NPCPlayer.get_IsNpc", Some(this), |cx| crate::emit::emitted::emit_NPCPlayer__get_IsNpc(cx, this)),
+            3 => rsf_emit::Core::routed(self, "RidableHorse.get_IsNpc", Some(this), |cx| crate::emit::emitted::emit_RidableHorse__get_IsNpc(cx, this)),
+            4 => rsf_emit::Core::routed(self, "Rust.Ai.Gen2.BaseNPC2.get_IsNpc", Some(this), |cx| crate::emit::emitted::emit_Gen2_BaseNPC2__get_IsNpc(cx, this)),
+            5 => rsf_emit::Core::routed(self, "SimpleShark.get_IsNpc", Some(this), |cx| crate::emit::emitted::emit_SimpleShark__get_IsNpc(cx, this)),
+            6 => rsf_emit::Core::routed(self, "WildlifeHazard.get_IsNpc", Some(this), |cx| crate::emit::emitted::emit_WildlifeHazard__get_IsNpc(cx, this)),
+            _ => rsf_emit::unbound("BaseEntity.get_IsNpc(): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
+    fn BaseEntity__get_Weight(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "BaseEntity.get_Weight", Some(this), |cx| cx.part_get_of(this, "BaseEntity", "<Weight>k__BackingField")) }
+    #[allow(non_snake_case)]
     fn BaseEntity__hasMovedLS(&mut self, this: Self::R) -> u8 { self.part_get_of(this, "BaseEntity", "hasMovedLS") }
     #[allow(non_snake_case)]
     fn BaseEntity__isCallingUpdateNetworkGroup(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseEntity", "isCallingUpdateNetworkGroup") }
@@ -256,7 +460,11 @@ macro_rules! T_BaseEntity_generated { () => {
     #[allow(non_snake_case)]
     fn BaseEntity__saveList(&mut self) -> Self::R { self.static_get("BaseEntity.saveList") }
     #[allow(non_snake_case)]
+    fn BaseEntity__set_IsForceUpdatingTriggers(&mut self, this: Self::R, value_: bool) { rsf_emit::Core::routed(self, "BaseEntity.set_IsForceUpdatingTriggers", Some(this), |cx| cx.part_set_of(this, "BaseEntity", "<IsForceUpdatingTriggers>k__BackingField", value_)) }
+    #[allow(non_snake_case)]
     fn BaseEntity__set_OwnerID(&mut self, this: Self::R, value_: u64) { rsf_emit::Core::routed(self, "BaseEntity.set_OwnerID", Some(this), |cx| crate::emit::emitted::emit_BaseEntity__set_OwnerID(cx, this, value_)) }
+    #[allow(non_snake_case)]
+    fn BaseEntity__set_Weight(&mut self, this: Self::R, value_: f32) { rsf_emit::Core::routed(self, "BaseEntity.set_Weight", Some(this), |cx| cx.part_set_of(this, "BaseEntity", "<Weight>k__BackingField", value_)) }
     #[allow(non_snake_case)]
     fn BaseEntity__triggers(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseEntity", "triggers") }
     #[allow(non_snake_case)]
@@ -303,6 +511,10 @@ macro_rules! T_BaseModularVehicle_generated { () => {
     #[allow(non_snake_case)]
     fn BaseModularVehicle__MountEligable__nv(&mut self, this: Self::R, player_: Self::R) -> bool { rsf_emit::Core::routed(self, "BaseModularVehicle.MountEligable", Some(this), |cx| crate::emit::emitted::emit_BaseModularVehicle__MountEligable(cx, this, player_)) }
     #[allow(non_snake_case)]
+    fn BaseModularVehicle__get_AttachedModuleEntities(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "BaseModularVehicle.get_AttachedModuleEntities", Some(this), |cx| cx.part_get_of(this, "BaseModularVehicle", "<AttachedModuleEntities>k__BackingField")) }
+    #[allow(non_snake_case)]
+    fn BaseModularVehicle__get_TotalMass(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "BaseModularVehicle.get_TotalMass", Some(this), |cx| cx.part_get_of(this, "BaseModularVehicle", "<TotalMass>k__BackingField")) }
+    #[allow(non_snake_case)]
     fn BaseModularVehicle__moduleSockets(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseModularVehicle", "moduleSockets") }
     #[allow(non_snake_case)]
     fn set_BaseModularVehicle__moduleSockets(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseModularVehicle", "moduleSockets", v) }
@@ -313,13 +525,81 @@ macro_rules! T_BaseMonoBehaviour_generated { () => {
 #[allow(unused_macros)]
 macro_rules! T_BaseMountable_generated { () => {
     #[allow(non_snake_case)]
+    fn BaseMountable__AnyMounted(&mut self, this: Self::R) -> bool {
+        match self.dispatch(this, &["BaseMountable", "BaseVehicle", "PlayerBoat", "RidableHorse"]) {
+            0 => rsf_emit::Core::routed(self, "BaseMountable.AnyMounted", Some(this), |cx| crate::emit::emitted::emit_BaseMountable__AnyMounted(cx, this)),
+            1 => rsf_emit::Core::routed(self, "BaseVehicle.AnyMounted", Some(this), |cx| crate::emit::emitted::emit_BaseVehicle__AnyMounted(cx, this)),
+            _ => rsf_emit::unbound("BaseMountable.AnyMounted(): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
+    fn BaseMountable__DismountAllPlayers(&mut self, this: Self::R) {
+        match self.dispatch(this, &["BaseMountable", "BaseVehicle", "CH47HelicopterAIController", "PlayerBoat"]) {
+            0 => rsf_emit::Core::routed(self, "BaseMountable.DismountAllPlayers", Some(this), |cx| crate::emit::emitted::emit_BaseMountable__DismountAllPlayers(cx, this)),
+            1 => rsf_emit::Core::routed(self, "BaseVehicle.DismountAllPlayers", Some(this), |cx| crate::emit::emitted::emit_BaseVehicle__DismountAllPlayers(cx, this)),
+            _ => rsf_emit::unbound("BaseMountable.DismountAllPlayers(): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
+    fn BaseMountable__EyePositionForPlayer(&mut self, this: Self::R, player_: Self::R, lookRot_: rsf_physics::Quat) -> rsf_physics::Vec3 {
+        match self.dispatch(this, &["AttackHeliGunnerSeat", "BaseMountable", "BasicCar"]) {
+            1 => rsf_emit::Core::routed(self, "BaseMountable.EyePositionForPlayer", Some(this), |cx| crate::emit::emitted::emit_BaseMountable__EyePositionForPlayer(cx, this, player_, lookRot_)),
+            _ => rsf_emit::unbound("BaseMountable.EyePositionForPlayer(BasePlayer, Quaternion): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
+    fn BaseMountable__GetMounted(&mut self, this: Self::R) -> Self::R {
+        match self.dispatch(this, &["Ballista", "BaseMountable"]) {
+            1 => rsf_emit::Core::routed(self, "BaseMountable.GetMounted", Some(this), |cx| crate::emit::emitted::emit_BaseMountable__GetMounted(cx, this)),
+            _ => rsf_emit::unbound("BaseMountable.GetMounted(): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
+    fn BaseMountable__LightToggle(&mut self, this: Self::R, player_: Self::R) {
+        match self.dispatch(this, &["Ballista", "BaseHelicopter", "BaseMountable", "BaseSubmarine", "BaseVehicleSeat", "BasicCar", "DiverPropulsionVehicle", "GroundVehicle", "MountedWeaponSeat", "RHIB", "TrainEngine", "Tugboat"]) {
+            1 => rsf_emit::Core::routed(self, "BaseHelicopter.LightToggle", Some(this), |cx| crate::emit::emitted::emit_BaseHelicopter__LightToggle(cx, this, player_)),
+            4 => rsf_emit::Core::routed(self, "BaseVehicleSeat.LightToggle", Some(this), |cx| crate::emit::emitted::emit_BaseVehicleSeat__LightToggle(cx, this, player_)),
+            _ => rsf_emit::unbound("BaseMountable.LightToggle(BasePlayer): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
+    fn BaseMountable__PlayerIsMounted(&mut self, this: Self::R, player_: Self::R) -> bool {
+        match self.dispatch(this, &["BaseMountable", "BaseVehicle"]) {
+            1 => rsf_emit::Core::routed(self, "BaseVehicle.PlayerIsMounted", Some(this), |cx| crate::emit::emitted::emit_BaseVehicle__PlayerIsMounted(cx, this, player_)),
+            _ => rsf_emit::unbound("BaseMountable.PlayerIsMounted(BasePlayer): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
     fn BaseMountable__ResetState__nv(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "BaseMountable.ResetState", Some(this), |cx| crate::emit::emitted::emit_BaseMountable__ResetState(cx, this)) }
+    #[allow(non_snake_case)]
+    fn BaseMountable__UpdateMountFlags(&mut self, this: Self::R) {
+        match self.dispatch(this, &["BaseMountable", "BaseVehicle"]) {
+            0 => rsf_emit::Core::routed(self, "BaseMountable.UpdateMountFlags", Some(this), |cx| crate::emit::emitted::emit_BaseMountable__UpdateMountFlags(cx, this)),
+            1 => rsf_emit::Core::routed(self, "BaseVehicle.UpdateMountFlags", Some(this), |cx| crate::emit::emitted::emit_BaseVehicle__UpdateMountFlags(cx, this)),
+            _ => rsf_emit::unbound("BaseMountable.UpdateMountFlags(): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
+    fn BaseMountable__VehicleParent(&mut self, this: Self::R) -> Self::R {
+        match self.dispatch(this, &["BaseMountable", "BaseVehicle", "BaseVehicleModule", "BaseVehicleMountPoint", "SlotMachine"]) {
+            1 => rsf_emit::Core::routed(self, "BaseVehicle.VehicleParent", Some(this), |cx| crate::emit::emitted::emit_BaseVehicle__VehicleParent(cx, this)),
+            3 => rsf_emit::Core::routed(self, "BaseVehicleMountPoint.VehicleParent", Some(this), |cx| crate::emit::emitted::emit_BaseVehicleMountPoint__VehicleParent(cx, this)),
+            _ => rsf_emit::unbound("BaseMountable.VehicleParent(): an override with no emitted body"),
+        }
+    }
     #[allow(non_snake_case)]
     fn BaseMountable___mounted(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseMountable", "_mounted") }
     #[allow(non_snake_case)]
     fn BaseMountable__canWieldItems(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseMountable", "canWieldItems") }
     #[allow(non_snake_case)]
     fn BaseMountable__dismountPositions(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseMountable", "dismountPositions") }
+    #[allow(non_snake_case)]
+    fn BaseMountable__get_BypassClothingMountBlocks(&mut self, this: Self::R) -> bool {
+        match self.dispatch(this, &["BaseMountable", "BaseRagdoll", "Parachute", "ParachuteSeat"]) {
+            0 => rsf_emit::Core::routed(self, "BaseMountable.get_BypassClothingMountBlocks", Some(this), |cx| crate::emit::emitted::emit_BaseMountable__get_BypassClothingMountBlocks(cx, this)),
+            _ => rsf_emit::unbound("BaseMountable.get_BypassClothingMountBlocks(): an override with no emitted body"),
+        }
+    }
     #[allow(non_snake_case)]
     fn BaseMountable__ignoreVehicleParent(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseMountable", "ignoreVehicleParent") }
     #[allow(non_snake_case)]
@@ -360,11 +640,27 @@ macro_rules! T_BaseNetworkable_generated { () => {
     #[allow(non_snake_case)]
     fn BaseNetworkable__SendNetworkUpdateImmediate(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "BaseNetworkable.SendNetworkUpdateImmediate", Some(this), |cx| crate::emit::emitted::emit_BaseNetworkable__SendNetworkUpdateImmediate(cx, this)) }
     #[allow(non_snake_case)]
+    fn BaseNetworkable__ShouldChildrenInheritNetworkGroup(&mut self, this: Self::R) -> bool {
+        match self.dispatch(this, &["BaseNetworkable", "GhostShip"]) {
+            0 => rsf_emit::Core::routed(self, "BaseNetworkable.ShouldChildrenInheritNetworkGroup", Some(this), |cx| crate::emit::emitted::emit_BaseNetworkable__ShouldChildrenInheritNetworkGroup(cx, this)),
+            _ => rsf_emit::unbound("BaseNetworkable.ShouldChildrenInheritNetworkGroup(): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
+    fn BaseNetworkable__UpdateNetworkGroup(&mut self, this: Self::R) {
+        match self.dispatch(this, &["BaseEntity", "BaseNetworkable"]) {
+            0 => rsf_emit::Core::routed(self, "BaseEntity.UpdateNetworkGroup", Some(this), |cx| crate::emit::emitted::emit_BaseEntity__UpdateNetworkGroup(cx, this)),
+            _ => rsf_emit::unbound("BaseNetworkable.UpdateNetworkGroup(): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
     fn BaseNetworkable___prefabNameWithoutExtension(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseNetworkable", "_prefabNameWithoutExtension") }
     #[allow(non_snake_case)]
     fn BaseNetworkable__canTriggerParent(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseNetworkable", "canTriggerParent") }
     #[allow(non_snake_case)]
     fn BaseNetworkable__children(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseNetworkable", "children") }
+    #[allow(non_snake_case)]
+    fn BaseNetworkable__get_IsDestroyed(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "BaseNetworkable.get_IsDestroyed", Some(this), |cx| cx.part_get_of(this, "BaseNetworkable", "<IsDestroyed>k__BackingField")) }
     #[allow(non_snake_case)]
     fn BaseNetworkable__get_ShortPrefabName(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "BaseNetworkable.get_ShortPrefabName", Some(this), |cx| crate::emit::emitted::emit_BaseNetworkable__get_ShortPrefabName(cx, this)) }
     #[allow(non_snake_case)]
@@ -415,6 +711,15 @@ macro_rules! T_BasePlayer_generated { () => {
     #[allow(non_snake_case)]
     fn BasePlayer__ActivePlayerInd(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "BasePlayer", "ActivePlayerInd") }
     #[allow(non_snake_case)]
+    fn BasePlayer__CalculateRecoveryChance(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "BasePlayer.CalculateRecoveryChance", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__CalculateRecoveryChance(cx, this)) }
+    #[allow(non_snake_case)]
+    fn BasePlayer__EndLooting(&mut self, this: Self::R) {
+        match self.dispatch(this, &["BasePlayer"]) {
+            0 => rsf_emit::Core::routed(self, "BasePlayer.EndLooting", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__EndLooting(cx, this)),
+            _ => rsf_emit::unbound("BasePlayer.EndLooting(): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
     fn BasePlayer__GetInjureState(&mut self, this: Self::R) -> i32 { rsf_emit::Core::routed(self, "BasePlayer.GetInjureState", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__GetInjureState(cx, this)) }
     #[allow(non_snake_case)]
     fn BasePlayer__GetRecoveryChance(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "BasePlayer.GetRecoveryChance", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__GetRecoveryChance(cx, this)) }
@@ -430,6 +735,13 @@ macro_rules! T_BasePlayer_generated { () => {
     fn BasePlayer__ServerUpdateBots(&mut self, this: Self::R, deltaTime_: f32) { rsf_emit::Core::routed(self, "BasePlayer.ServerUpdateBots", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__ServerUpdateBots(cx, this, deltaTime_)) }
     #[allow(non_snake_case)]
     fn BasePlayer__UpdateMoveSpeedFromClothing(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "BasePlayer.UpdateMoveSpeedFromClothing", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__UpdateMoveSpeedFromClothing(cx, this)) }
+    #[allow(non_snake_case)]
+    fn BasePlayer__UpdateProtectionFromClothing(&mut self, this: Self::R) {
+        match self.dispatch(this, &["BasePlayer", "NPCShopKeeper"]) {
+            0 => rsf_emit::Core::routed(self, "BasePlayer.UpdateProtectionFromClothing", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__UpdateProtectionFromClothing(cx, this)),
+            _ => rsf_emit::unbound("BasePlayer.UpdateProtectionFromClothing(): an override with no emitted body"),
+        }
+    }
     #[allow(non_snake_case)]
     fn BasePlayer___activeMissionIndex(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "BasePlayer", "_activeMissionIndex") }
     #[allow(non_snake_case)]
@@ -475,6 +787,15 @@ macro_rules! T_BasePlayer_generated { () => {
     #[allow(non_snake_case)]
     fn BasePlayer__get_IsReceivingSnapshot(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "BasePlayer.get_IsReceivingSnapshot", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__get_IsReceivingSnapshot(cx, this)) }
     #[allow(non_snake_case)]
+    fn BasePlayer__get_desyncTimeRaw(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "BasePlayer.get_desyncTimeRaw", Some(this), |cx| cx.part_get_of(this, "BasePlayer", "<desyncTimeRaw>k__BackingField")) }
+    #[allow(non_snake_case)]
+    fn BasePlayer__get_displayName(&mut self, this: Self::R) -> Self::R {
+        match self.dispatch(this, &["BasePlayer", "ScientistNPC", "TunnelDweller", "UnderwaterDweller"]) {
+            0 => rsf_emit::Core::routed(self, "BasePlayer.get_displayName", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__get_displayName(cx, this)),
+            _ => rsf_emit::unbound("BasePlayer.get_displayName(): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
     fn BasePlayer__get_estimatedSpeed(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "BasePlayer.get_estimatedSpeed", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__get_estimatedSpeed(cx, this)) }
     #[allow(non_snake_case)]
     fn BasePlayer__get_estimatedSpeed2D(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "BasePlayer.get_estimatedSpeed2D", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__get_estimatedSpeed2D(cx, this)) }
@@ -482,6 +803,8 @@ macro_rules! T_BasePlayer_generated { () => {
     fn BasePlayer__get_estimatedVelocity(&mut self, this: Self::R) -> rsf_physics::Vec3 { rsf_emit::Core::routed(self, "BasePlayer.get_estimatedVelocity", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__get_estimatedVelocity(cx, this)) }
     #[allow(non_snake_case)]
     fn BasePlayer__get_isStalled(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "BasePlayer.get_isStalled", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__get_isStalled(cx, this)) }
+    #[allow(non_snake_case)]
+    fn BasePlayer__get_tickViewAngles(&mut self, this: Self::R) -> rsf_physics::Vec3 { rsf_emit::Core::routed(self, "BasePlayer.get_tickViewAngles", Some(this), |cx| cx.part_get_of(this, "BasePlayer", "<tickViewAngles>k__BackingField")) }
     #[allow(non_snake_case)]
     fn BasePlayer__get_timeSinceLastStall(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "BasePlayer.get_timeSinceLastStall", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__get_timeSinceLastStall(cx, this)) }
     #[allow(non_snake_case)]
@@ -516,6 +839,10 @@ macro_rules! T_BasePlayer_generated { () => {
     fn BasePlayer__playerRigidbody(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BasePlayer", "playerRigidbody") }
     #[allow(non_snake_case)]
     fn BasePlayer__protectionAgainstNPCs(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BasePlayer", "protectionAgainstNPCs") }
+    #[allow(non_snake_case)]
+    fn BasePlayer__set_PlayHeavyLandingAnimation(&mut self, this: Self::R, value_: bool) { rsf_emit::Core::routed(self, "BasePlayer.set_PlayHeavyLandingAnimation", Some(this), |cx| cx.part_set_of(this, "BasePlayer", "<PlayHeavyLandingAnimation>k__BackingField", value_)) }
+    #[allow(non_snake_case)]
+    fn BasePlayer__set_desyncTimeClamped(&mut self, this: Self::R, value_: f32) { rsf_emit::Core::routed(self, "BasePlayer.set_desyncTimeClamped", Some(this), |cx| cx.part_set_of(this, "BasePlayer", "<desyncTimeClamped>k__BackingField", value_)) }
     #[allow(non_snake_case)]
     fn BasePlayer__set_desyncTimeRaw(&mut self, this: Self::R, value_: f32) { rsf_emit::Core::routed(self, "BasePlayer.set_desyncTimeRaw", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__set_desyncTimeRaw(cx, this, value_)) }
     #[allow(non_snake_case)]
@@ -644,6 +971,16 @@ macro_rules! T_BaseVehicle_generated { () => {
     #[allow(non_snake_case)]
     fn BaseVehicle__IsStationary(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "BaseVehicle.IsStationary", Some(this), |cx| crate::emit::emitted::emit_BaseVehicle__IsStationary(cx, this)) }
     #[allow(non_snake_case)]
+    fn BaseVehicle__MountEligable(&mut self, this: Self::R, player_: Self::R) -> bool {
+        match self.dispatch(this, &["BaseModularVehicle", "BaseVehicle", "ModularCar", "MotorRowboat", "TrainCar"]) {
+            0 => rsf_emit::Core::routed(self, "BaseModularVehicle.MountEligable", Some(this), |cx| crate::emit::emitted::emit_BaseModularVehicle__MountEligable(cx, this, player_)),
+            1 => rsf_emit::Core::routed(self, "BaseVehicle.MountEligable", Some(this), |cx| crate::emit::emitted::emit_BaseVehicle__MountEligable(cx, this, player_)),
+            2 => rsf_emit::Core::routed(self, "ModularCar.MountEligable", Some(this), |cx| crate::emit::emitted::emit_ModularCar__MountEligable(cx, this, player_)),
+            3 => rsf_emit::Core::routed(self, "MotorRowboat.MountEligable", Some(this), |cx| crate::emit::emitted::emit_MotorRowboat__MountEligable(cx, this, player_)),
+            _ => rsf_emit::unbound("BaseVehicle.MountEligable(BasePlayer): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
     fn BaseVehicle__MountEligable__nv(&mut self, this: Self::R, player_: Self::R) -> bool { rsf_emit::Core::routed(self, "BaseVehicle.MountEligable", Some(this), |cx| crate::emit::emitted::emit_BaseVehicle__MountEligable(cx, this, player_)) }
     #[allow(non_snake_case)]
     fn BaseVehicle__OnDismountAll(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseVehicle", "OnDismountAll") }
@@ -689,7 +1026,11 @@ macro_rules! T_BaseVehicleModule_generated { () => {
     #[allow(non_snake_case)]
     fn BaseVehicleModule___Vehicle_k__BackingField(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseVehicleModule", "<Vehicle>k__BackingField") }
     #[allow(non_snake_case)]
+    fn BaseVehicleModule__get_FirstSocketIndex(&mut self, this: Self::R) -> i32 { rsf_emit::Core::routed(self, "BaseVehicleModule.get_FirstSocketIndex", Some(this), |cx| cx.part_get_of(this, "BaseVehicleModule", "<FirstSocketIndex>k__BackingField")) }
+    #[allow(non_snake_case)]
     fn BaseVehicleModule__get_PropagateDamage(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "BaseVehicleModule.get_PropagateDamage", Some(this), |cx| crate::emit::emitted::emit_BaseVehicleModule__get_PropagateDamage(cx, this)) }
+    #[allow(non_snake_case)]
+    fn BaseVehicleModule__set_PropagateDamage(&mut self, this: Self::R, value_: bool) { rsf_emit::Core::routed(self, "BaseVehicleModule.set_PropagateDamage", Some(this), |cx| cx.part_set_of(this, "BaseVehicleModule", "<PropagateDamage>k__BackingField", value_)) }
     #[allow(non_snake_case)]
     fn set_BaseVehicleModule___PropagateDamage_k__BackingField(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BaseVehicleModule", "<PropagateDamage>k__BackingField", v) }
     #[allow(non_snake_case)]
@@ -699,6 +1040,13 @@ macro_rules! T_BaseVehicleModule_generated { () => {
 macro_rules! T_ContainerIOEntity_generated { () => {
     #[allow(non_snake_case)]
     fn ContainerIOEntity__DoServerDestroy__nv(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "ContainerIOEntity.DoServerDestroy", Some(this), |cx| crate::emit::emitted::emit_ContainerIOEntity__DoServerDestroy(cx, this)) }
+    #[allow(non_snake_case)]
+    fn ContainerIOEntity__PlayerOpenLoot(&mut self, this: Self::R, player_: Self::R, panelToOpen_: Self::R, doPositionChecks_: bool) -> bool {
+        match self.dispatch(this, &["BiofuelGenerator", "ContainerIOEntity", "Fridge", "InvisibleVendingMachine", "ModularCarGarage", "VendingMachine"]) {
+            3 => rsf_emit::Core::routed(self, "InvisibleVendingMachine.PlayerOpenLoot", Some(this), |cx| crate::emit::emitted::emit_InvisibleVendingMachine__PlayerOpenLoot(cx, this, player_, panelToOpen_, doPositionChecks_)),
+            _ => rsf_emit::unbound("ContainerIOEntity.PlayerOpenLoot(BasePlayer, String, Boolean): an override with no emitted body"),
+        }
+    }
     #[allow(non_snake_case)]
     fn ContainerIOEntity___inventory(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ContainerIOEntity", "_inventory") }
     #[allow(non_snake_case)]
@@ -754,6 +1102,8 @@ macro_rules! T_DeepSeaManager_generated { () => {
     #[allow(non_snake_case)]
     fn DeepSeaManager__get_TimeToWipe(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "DeepSeaManager.get_TimeToWipe", Some(this), |cx| crate::emit::emitted::emit_DeepSeaManager__get_TimeToWipe(cx, this)) }
     #[allow(non_snake_case)]
+    fn DeepSeaManager__set_CurrentEntrancePortalDirection(&mut self, this: Self::R, value_: i32) { rsf_emit::Core::routed(self, "DeepSeaManager.set_CurrentEntrancePortalDirection", Some(this), |cx| cx.part_set_of(this, "DeepSeaManager", "<CurrentEntrancePortalDirection>k__BackingField", value_)) }
+    #[allow(non_snake_case)]
     fn set_DeepSeaManager__DeepSeaBounds(&mut self, v: rsf_unity::unity::Bounds) { self.static_set("DeepSeaManager.DeepSeaBounds", v) }
     #[allow(non_snake_case)]
     fn set_DeepSeaManager__ServerFloatingCities(&mut self, v: Self::R) { self.static_set("DeepSeaManager.ServerFloatingCities", v) }
@@ -801,6 +1151,13 @@ macro_rules! T_HeldEntity_generated { () => {
     #[allow(non_snake_case)]
     fn HeldEntity__forcedOwner(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "HeldEntity", "forcedOwner") }
     #[allow(non_snake_case)]
+    fn HeldEntity__get_IsShield(&mut self, this: Self::R) -> bool {
+        match self.dispatch(this, &["HeldEntity", "Shield"]) {
+            0 => rsf_emit::Core::routed(self, "HeldEntity.get_IsShield", Some(this), |cx| crate::emit::emitted::emit_HeldEntity__get_IsShield(cx, this)),
+            _ => rsf_emit::unbound("HeldEntity.get_IsShield(): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
     fn HeldEntity__handBone(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "HeldEntity", "handBone") }
     #[allow(non_snake_case)]
     fn HeldEntity__holsterInfo(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "HeldEntity", "holsterInfo") }
@@ -845,6 +1202,13 @@ macro_rules! T_HitInfo_generated { () => {
 #[allow(unused_macros)]
 macro_rules! T_IOEntity_generated { () => {
     #[allow(non_snake_case)]
+    fn IOEntity__IsPowered(&mut self, this: Self::R) -> bool {
+        match self.dispatch(this, &["IOEntity", "SamSite"]) {
+            0 => rsf_emit::Core::routed(self, "IOEntity.IsPowered", Some(this), |cx| crate::emit::emitted::emit_IOEntity__IsPowered(cx, this)),
+            _ => rsf_emit::unbound("IOEntity.IsPowered(): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
     fn IOEntity__ensureOutputsUpdated(&mut self, this: Self::R) -> bool { self.part_get_of(this, "IOEntity", "ensureOutputsUpdated") }
     #[allow(non_snake_case)]
     fn IOEntity__inputs(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "IOEntity", "inputs") }
@@ -858,11 +1222,26 @@ macro_rules! T_IOEntity_generated { () => {
     fn set_IOEntity__outputs(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "IOEntity", "outputs", v) }
 }; }
 #[allow(unused_macros)]
+macro_rules! T_Network_BaseNetwork_generated { () => {
+}; }
+#[allow(unused_macros)]
+macro_rules! T_Network_Net_generated { () => {
+}; }
+#[allow(unused_macros)]
 macro_rules! T_Network_Networkable_generated { () => {
     #[allow(non_snake_case)]
     fn set_Network_Networkable__ID(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Networkable", "ID", v) }
     #[allow(non_snake_case)]
     fn set_Network_Networkable__group(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Networkable", "group", v) }
+}; }
+#[allow(unused_macros)]
+macro_rules! T_Network_Server_generated { () => {
+    #[allow(non_snake_case)]
+    fn Network_Server__connections(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Server", "connections") }
+    #[allow(non_snake_case)]
+    fn set_Network_Server__connections(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Server", "connections", v) }
+    #[allow(non_snake_case)]
+    fn set_Network_Server__visibility(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Server", "visibility", v) }
 }; }
 #[allow(unused_macros)]
 macro_rules! T_OBB_generated { () => {
@@ -875,6 +1254,20 @@ macro_rules! T_PersistentObjectWorkQueue_AutoTurret_generated { () => {
 }; }
 #[allow(unused_macros)]
 macro_rules! T_PoweredRemoteControlEntity_generated { () => {
+    #[allow(non_snake_case)]
+    fn PoweredRemoteControlEntity__RCSetup(&mut self, this: Self::R) {
+        match self.dispatch(this, &["PoweredRemoteControlEntity"]) {
+            0 => rsf_emit::Core::routed(self, "PoweredRemoteControlEntity.RCSetup", Some(this), |cx| crate::emit::emitted::emit_PoweredRemoteControlEntity__RCSetup(cx, this)),
+            _ => rsf_emit::unbound("PoweredRemoteControlEntity.RCSetup(): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
+    fn PoweredRemoteControlEntity__RCShutdown(&mut self, this: Self::R) {
+        match self.dispatch(this, &["PoweredRemoteControlEntity"]) {
+            0 => rsf_emit::Core::routed(self, "PoweredRemoteControlEntity.RCShutdown", Some(this), |cx| crate::emit::emitted::emit_PoweredRemoteControlEntity__RCShutdown(cx, this)),
+            _ => rsf_emit::unbound("PoweredRemoteControlEntity.RCShutdown(): an override with no emitted body"),
+        }
+    }
     #[allow(non_snake_case)]
     fn set_PoweredRemoteControlEntity___ViewerCount_k__BackingField(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "PoweredRemoteControlEntity", "<ViewerCount>k__BackingField", v) }
     #[allow(non_snake_case)]

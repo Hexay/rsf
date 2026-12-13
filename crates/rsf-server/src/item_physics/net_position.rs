@@ -154,15 +154,20 @@ fn on_handler(world: &World, e: Entity) -> bool {
 /// The handler's `NetworkPositionTick` run for a body's [`PositionTick`] (not a [`LateTick`]
 /// animal's) under lockstep; false otherwise.
 pub fn handler_tick(world: &mut World, e: Entity) -> bool {
-    if !handler_runs(world) || world.get::<LateTick>(e).is_some() {
+    if !handler_runs(world) || world.get::<LateTick>(e).is_some() || world.get::<PositionTick>(e).is_none() {
         return false;
     }
-    let Some(mut t) = world.get_mut::<PositionTick>(e) else { return false };
+    tick_now(world, e);
+    true
+}
+
+/// One `NetworkPositionTick` of `e` now (the handler's or the vector invoker's), its schedule untouched.
+pub fn tick_now(world: &mut World, e: Entity) {
+    let Some(mut t) = world.get_mut::<PositionTick>(e) else { return };
     let (fixed, group) = (t.fixed_time, t.group);
     if tick(&mut t) {
         transform_changed(world, e, fixed, group);
     }
-    true
 }
 
 /// port: BaseEntity.NetworkPositionTick — whether `TransformChanged` runs.

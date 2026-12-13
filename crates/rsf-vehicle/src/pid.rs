@@ -128,7 +128,7 @@ fn required_matrix(q: Quat) -> [[f32; 4]; 4] {
 
 /// port: VacuumBreather.PidQuaternionController.MultiplyAsVector — `(w, x, y, z)` through the matrix.
 pub fn multiply_as_vector(m: &[[f32; 4]; 4], q: Quat) -> Quat {
-    let [x, y, z, w] = rsf_unity::unity::matrix::mul_v4(m, [q.w, q.x, q.y, q.z]);
+    let [x, y, z, w] = rsf_unity::unity::matrix::mul_v4(m, rsf_unity::unity::color::vec4(q.w, q.x, q.y, q.z)).to_array();
     quat(y, z, w, x)
 }
 

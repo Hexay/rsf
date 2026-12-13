@@ -74,7 +74,8 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
         None if msg.environment.is_some() => engine_time(world, time, real),
         None => real,
     };
-    stamp_times(&mut msg, time, engine);
+    let fixed = crate::persist::clocks::fixed_time(world, time);
+    stamp_times(&mut msg, time, fixed, engine);
     if let Some(env) = msg.environment.as_mut()
         && let Some(dt) = crate::metabolism::tod::save_binary(world, info.time)
     {
@@ -82,7 +83,8 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
     }
     if let Some(tf) = world.get::<Transform>(e) {
         let scale = (!info.for_disk && world.get::<super::bounds::NetworkEntityScale>(e).is_some()).then(|| super::bounds::scale_of(world, e));
-        save_base_entity(tf, scale, info, time, &mut msg);
+        let vehicle = world.resource::<crate::truth::Prefabs>().get(net.prefab_id).is_some_and(|p| p.is("BaseVehicle"));
+        save_base_entity(tf, scale, info, if vehicle { fixed } else { time }, &mut msg);
     }
     if let Some(h) = world.get::<Held>(e) {
         save_held(world, e, h, &mut msg);
@@ -134,7 +136,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
 /// (HarborCraneContainerPickup.Save) and `environment.engineTime = RealTimeSinceStartup`
 /// (EnvSync.Save; ours is `sim::real_time`, or [`PinnedEngineTime`]); `dateTime`:
 /// `metabolism::tod`.
-fn stamp_times(msg: &mut ProtoEntity, time: f32, engine_time: f32) {
+fn stamp_times(msg: &mut ProtoEntity, time: f32, fixed: f32, engine_time: f32) {
     // Only HarborCraneContainerPickup writes it: the other cranes' records load without one.
     if let Some(h) = msg.harbor_crane.as_mut().filter(|h| h.time != 0.0) {
         h.time = time;
@@ -146,13 +148,12 @@ fn stamp_times(msg: &mut ProtoEntity, time: f32, engine_time: f32) {
     if let (Some(r), true) = (msg.ragdoll.as_mut(), msg.temporary_ragdoll.is_some()) {
         r.time = time;
     }
-    // MagnetCrane.Save: `crane.time = GetNetworkTime`.
+    // MagnetCrane.Save / TrainCar.Save (disk saves too): `GetNetworkTime`, BaseVehicle's `FixedTime`.
     if let Some(c) = msg.crane.as_mut() {
-        c.time = time;
+        c.time = fixed;
     }
-    // TrainCar.Save: `baseTrain.time = GetNetworkTime`, disk saves too.
     if let Some(t) = msg.base_train.as_mut() {
-        t.time = time;
+        t.time = fixed;
     }
 }
 
@@ -193,7 +194,7 @@ fn save_base_networkable(net: &Networkable, info: SaveInfo, msg: &mut ProtoEntit
     msg.created_this_frame = !info.for_disk && net.creation_frame == info.frame;
 }
 
-/// port: BaseEntity.Save — the pose over what the entity carries; `time` (and `scale`, cleared
+/// port: BaseEntity.Save — the pose over what the entity carries; `time` (`GetNetworkTime`, BaseVehicle's `FixedTime`; and `scale`, cleared
 /// by `persist::disk::begin`) are network-only; `scale` = `localScale` when `networkEntityScale`.
 #[crate::probe::hit(host = true)]
 fn save_base_entity(tf: &Transform, scale: Option<rsf_physics::Vec3>, info: SaveInfo, time: f32, msg: &mut ProtoEntity) {

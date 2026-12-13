@@ -5,7 +5,10 @@ and lands on master by itself when it passes. No batching, no agent A/B. The nig
 
 ## Steps (`tools/fastgate.sh [--dry] <branch> [<sha>]`)
 Under `out/coord/.wave.lock` (so never beside a merge wave), in the main checkout on a detached HEAD:
-1. origin/master, merge the queued sha (`--no-ff`); a conflict fails it.
+1. origin/master, merge the queued sha (`--no-ff`); a conflict fails it. `emit/generated/` never conflicts
+   (`.gitattributes` `merge=emitgen`, driver `true`: master's side). `tools/emit-merge-regen.sh` then regenerates
+   it when the branch touched it or an input, and commits. A second regen must match, or the gate fails. To merge
+   master locally the same way, run `git config merge.emitgen.driver true`, then `tools/emit-gen.sh`.
 2. Trailer check (`prepush.sh --trailers`).
 3. Docs-only diff (`tools/docs-only.sh`): straight to step 8.
 4. `tools/prepush.sh`: clippy, build and unit/vector tests over the touched packages. This takes seconds when the
@@ -20,6 +23,10 @@ Under `out/coord/.wave.lock` (so never beside a merge wave), in the main checkou
    wire-visible fails the push.
 8. Ratchet commit (data/regress, data/tracked), `tools/bin-archive.sh` (for bisects), push `HEAD:master` and
    `HEAD:ballista` (as merge-batch), then delete the branch unless it was pushed again meanwhile.
+9. Detached, after the gate is done: `tools/vecstatus-after.sh <landed sha>` (`FG_VECSTATUS=0` skips it) runs
+   `VECTOR_CHECK_EMIT=1 tools/vector-check.sh` on the new tip in `../rf-vecstatus`, nice 19, no lock priority →
+   `out/vectors-status/<sha>.json` + `<sha>.emit.json`, so `porttags progress` has a status per master sha. Tips that
+   land while one runs collapse to the newest. Log: `out/vectors-status/runs.log`.
 
 Gate priority: `.merge-building.<pid>` during 4-5 and `.merge-pending.<pid>` during 6-7 (LOCKS.md § Gate priority).
 Last line, also appended to `out/fastgate/log`: `FASTGATE PASS|FAIL|DRY <branch> <sha> [<s>s] <detail>`.

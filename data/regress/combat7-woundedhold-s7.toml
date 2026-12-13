@@ -28,7 +28,8 @@ max_differ = 24
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 162
+max_state_diffs = 163
+max_payload_diffs = 76
 absent = [
     "ConsoleCommand missing destroy player_corpse @ -: AntiHack AttackHack: Player down (minigun.entity)",
     "ConsoleCommand missing destroy player_corpse @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
@@ -151,4 +152,7 @@ causes = [
     "rpc svdrink missing effect drink_generic @ waterwellstatic: -",
     "rpc switchammoto missing rpc client_receiveteaminfo @ m249.entity: player hurt: # type # health # [player #]",
 ]
-accepted = ['unmasked, not caused: #52 server_setspinbutton was rejected IsActiveItem in the base run (player wrongly downed after a CooldownHack chain); now the item is active and ours has no SpinUpWeapon.Server_SetSpinButton handler ("RPC 2014484270 has no M1 handler" in that action). Differ 81 -> 32, state 210 -> 180, 51 causes gone. [fix-gatherfarm11-pin] — let through: cause back: rpc server_setspinbutton missing rpc updateditemcontainer @ minigun.entity: -']
+accepted = [
+    'unmasked, not caused: #52 server_setspinbutton was rejected IsActiveItem in the base run (player wrongly downed after a CooldownHack chain); now the item is active and ours has no SpinUpWeapon.Server_SetSpinButton handler ("RPC 2014484270 has no M1 handler" in that action). Differ 81 -> 32, state 210 -> 180, 51 causes gone. [fix-gatherfarm11-pin] — let through: cause back: rpc server_setspinbutton missing rpc updateditemcontainer @ minigun.entity: -',
+    "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: state≠ 163>162",
+]

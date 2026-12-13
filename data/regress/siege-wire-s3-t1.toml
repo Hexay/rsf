@@ -28,8 +28,9 @@ console = false
 max_differ = 13
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 2516
-max_state_diffs = 40
+max_unequal_probes = 2352
+max_state_diffs = 38
+max_payload_diffs = 36
 absent = [
     'rpc doplace missing destroy @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     'rpc moveitem missing destroy @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',

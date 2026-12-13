@@ -53,6 +53,15 @@ check "remote-build-host: a workspace bin is listed relative to target/" 0 \
   test "$(STUB_EXE=target/release/protogen exe_rel e1)" = release/protogen
 check "remote-build-host: an rsf-physx bin relative to its own target/" 0 \
   test "$(STUB_EXE=crates/rsf-physx/target/release/drop-spike exe_rel e2)" = release/drop-spike
+check "remote-build-host: a --manifest-path workspace's test exe relative to its own target/" 0 \
+  test "$(STUB_EXE=tools/mono-oracle/target/sim/deps/mono_oracle-1a2b exe_rel e3)" = sim/deps/mono_oracle-1a2b
+# the client side: which workspace buildbox builds (it runs cargo at its checkout root)
+dry() { (cd "$wt/$1" && RBUILD_DRY_ARGS=1 "$wt/tools/remote-build.sh" "${@:2}" | head -n 1); }
+check "remote-build: run inside tools/mono-oracle, buildbox gets its --manifest-path" 0 \
+  test "$(dry tools/mono-oracle build --release)" = "build --manifest-path tools/mono-oracle/Cargo.toml --release"
+check "remote-build: --manifest-path=X is sent relative to the checkout" 0 \
+  test "$(dry . build --manifest-path="$wt/tools/mono-oracle/Cargo.toml")" = "build --manifest-path tools/mono-oracle/Cargo.toml"
+check "remote-build: the root workspace gets no --manifest-path" 0 test "$(dry crates build -p replay)" = "build -p replay"
 
 next s1 300 5 && attach s1
 check "remote-build-host: 1 job however many slots the client asks for" 74 start s2 300 5

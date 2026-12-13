@@ -103,6 +103,10 @@ pub fn text(r: &LifeReport) -> String {
                 _ = writeln!(w, "      | {l}");
             }
         }
+        if let Some(p) = &a.payload {
+            let b = |x: Option<u8>| x.map_or("end".into(), |x| format!("{x:#04x}"));
+            _ = writeln!(w, "      payload≠ {} @{} (vanilla {}, ours {}; {}/{} bytes)", p.rpc, p.offset, b(p.vanilla), b(p.ours), p.len.0, p.len.1);
+        }
         if a.replies.differs() {
             let r = &a.replies;
             _ = writeln!(w, "      console {}: missing {}  extra {}", r.command.as_deref().unwrap_or("-"), list(&r.missing), list(&r.extra));

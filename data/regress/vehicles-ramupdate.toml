@@ -23,10 +23,11 @@ console = false
 "window.sav" = "f7d1aa1b08c03640d37d98403e110005f33c3fabf7b08be1a373685ffbec9cc5"
 
 [expect]
-max_differ = 83
+max_differ = 81
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 35
+max_payload_diffs = 386
 absent = [
     "ConsoleCommand extra destroy mortar_shell_basic @ -: -",
     "ConsoleCommand extra rpc client_batteringramupdate @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
@@ -369,6 +370,8 @@ absent = [
     "rpc sv_requestfile extra spawn metalshield.entity @ cctv_deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsmount missing destroy @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_clearmapmarkers missing destroy @ -: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
+    "rpc locksign missing rpc updateditemcontainer @ goldframe.xxl: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_openloot extra rpc updateditemcontainer @ goldframe.xxl: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -412,7 +415,6 @@ causes = [
     "rpc doplace missing destroy creosote_bush_d @ building_planner.entity: -",
     "rpc doplace missing rpc client_setjustattacked @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd missing rpc signalfromserverex @ -: AntiHack EyeHack: Line of sight (survey_charge on attack) Vec# { x: #.#, y: #.#, z: -#.# } Vec# { x: #.#, y: #.#, z: -#.# } Vec# { x: #.#, y: #.#, z: -#.# }",
-    "rpc locksign missing rpc updateditemcontainer @ goldframe.xxl: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing rpc client_remotecancelledgesture @ -: StaticInstrument.Server_StopNote: FromMounted",
     "rpc moveitem missing rpc signalfromserverex @ -: PlayerAttack: IsActiveItem failed",
     "rpc moveitem missing rpc signalfromserverex @ -: player hurt: #.# type # health #.# [player #]",
@@ -421,7 +423,6 @@ causes = [
     "rpc rpc_assist missing rpc signalfromserverex @ player: PlayerAttack: IsActiveItem failed",
     "rpc rpc_configureframe missing rpc client_setjustattacked @ goldframe.xxl: player hurt: # type # health # [player #]",
     "rpc rpc_hack missing rpc signalfromserverex @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
-    "rpc rpc_openloot extra rpc updateditemcontainer @ goldframe.xxl: -",
     "rpc rpc_pickupstart missing destroy dpvfuelstorage @ dpv.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",

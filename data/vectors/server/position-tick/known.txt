@@ -1,0 +1,18 @@
+# E1 (= turret-target T9): the map ElevatorLiftStatic's live save has no elevatorLift / owner; ours writes one
+# E2 open: HarborCraneContainerPickup's harborCrane.time accumulates 1 ulp under vanilla's, not traced
+BaseEntity.NetworkPositionTick gf31-position-tick#28 # E1
+BaseEntity.NetworkPositionTick gf31-position-tick#29 # E1
+BaseEntity.NetworkPositionTick gf31-position-tick#34 # E1
+BaseEntity.NetworkPositionTick gf31-position-tick#349 # E1
+BaseEntity.NetworkPositionTick gf31-position-tick#357 # E1
+BaseEntity.NetworkPositionTick gf31-position-tick#358 # E1
+BaseEntity.NetworkPositionTick gf31-position-tick#378 # E1
+BaseEntity.NetworkPositionTick gf31-position-tick#411 # E1
+BaseEntity.NetworkPositionTick gf31-position-tick#412 # E1
+BaseEntity.NetworkPositionTick gf31-position-tick#5 # E1
+BaseEntity.NetworkPositionTick gf31-position-tick#55 # E1
+BaseEntity.NetworkPositionTick gf31-position-tick#68 # E1
+BaseEntity.NetworkPositionTick gf31-position-tick#69 # E1
+BaseEntity.NetworkPositionTick gf31-position-tick#88 # E1
+BaseEntity.NetworkPositionTick gf31-position-tick#97 # E1
+BaseEntity.NetworkPositionTick gf31-position-tick#89 # E2
