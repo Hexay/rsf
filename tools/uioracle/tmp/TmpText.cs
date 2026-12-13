@@ -15,9 +15,9 @@ internal static class TmpText
     ];
     static readonly string[] Blanks = [" ", " ", " ", " ", "  ", "   ", "\t", " \t ", "\n", "\n", "\n\n", " \n", "\n ", "\r\n", " ", "​", "\\n", "\\t", "\v", "　"];
     static readonly string[] Colors = ["red", "blue", "green", "yellow", "white", "black", "orange", "purple", "#f00", "#0f08", "#80ff00", "#11223344", "#ABCDEF", "lightblue", "grey", "#12"];
-    static readonly string[] Units = ["", "", "px", "em", "%", "e", "p"];
+    static readonly string[] Units = ["", "", "px", "em", "%", "e", "p", " ", " x"];
     static readonly string[] Paired = ["b", "i", "u", "s", "sub", "sup", "nobr", "uppercase", "allcaps", "lowercase", "smallcaps", "mark", "strikethrough", "underline", "B", "I"];
-    static readonly string[] Valued = ["size", "cspace", "mspace", "indent", "line-indent", "margin", "margin-left", "margin-right", "line-height", "voffset", "width"];
+    static readonly string[] Valued = ["size", "cspace", "mspace", "indent", "line-indent", "margin", "margin-left", "margin-right", "line-height", "voffset", "width", "scale"];
     static readonly string[] Broken = ["<", "<b", "<>", "</>", "<unknown>", "<size>", "<size=abc>", "<color=>", "< b>", "<b >", "</b>", "<i></i>", "<size=1e3>", "<color=#gg0000>", "<align=middle>", "<br/>", "<a>", "<12>"];
 
     public static string Word(Rng r, int max = 9)
@@ -68,8 +68,14 @@ internal static class TmpText
     /// A tag opening and (maybe) its closing; a missing close is a case too.
     static (string, string) Tag(Rng r)
     {
-        switch (r.Int(0, 15))
+        switch (r.Int(0, 18))
         {
+            // Pairs whose second tag reads what the first one set.
+            case 16: return ($"<size={Number(r)}><size={r.Pick("+", "-")}{r.Int(1, 30)}>", "</size></size>");
+            case 17: return ($"<width={Value(r)}><margin={r.Int(1, 40)}%>", r.Chance(0.5) ? "</margin></width>" : "");
+            case 18:
+                string padding = $"padding={Number(r)},{Number(r)},{Number(r)},{Number(r)}";
+                return (r.Pick($"<size={r.Int(8, 60)}><mark=#ffff0080 {padding}>", $"<mark {padding}>", $"<mark color=#00ff0040 {padding}>", $"<mark={r.Pick(Colors)} {padding}>"), "</mark>");
             case 0: case 1: case 2: case 3:
                 string p = r.Pick(Paired);
                 return (p == "mark" && r.Chance(0.6) ? $"<mark={r.Pick(Colors)}>" : $"<{p}>", $"</{p}>");

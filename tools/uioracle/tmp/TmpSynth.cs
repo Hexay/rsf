@@ -13,6 +13,14 @@ internal static class TmpSynth
         ulong seed = ulong.Parse(args.Value("--seed") ?? "1");
         string stem = "synth-" + seed;
         var font = Font(new Rng(seed * 7_919UL), stem, args.Value("--fallback"), seed % 2 == 0);
+        if (seed > 2)
+        {
+            // What synth-1 and the client's fonts leave equal or zero: script sizes, the padding terms of the material.
+            var face = font["m_FaceInfo"]!;
+            (face["m_SuperscriptSize"], face["m_SubscriptSize"]) = (F(0.45), F(0.6));
+            var floats = font["m_Material"]!["floats"]!;
+            (floats["_FaceDilate"], floats["_OutlineWidth"], floats["_OutlineSoftness"]) = (F(0.2), F(0.1), F(0.05));
+        }
         File.WriteAllText(args.Value("--out") ?? throw new ArgumentException("--out <font.json>"), font.ToJsonString() + "\n");
         return 0;
     }

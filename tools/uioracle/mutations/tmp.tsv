@@ -1,0 +1,119 @@
+# parse
+rsf-tmp	crates/rsf-tmp/src/parse.rs	116 => Some((9, 1, 1)),	116 => Some((11, 1, 1)),
+rsf-tmp	crates/rsf-tmp/src/parse.rs	tag::NBSP => (160, 6, 5),	tag::NBSP => (32, 6, 5),
+rsf-tmp	crates/rsf-tmp/src/parse.rs	tag::BR => (10, 4, 3),	tag::BR => (13, 4, 3),
+rsf-tmp	crates/rsf-tmp/src/parse.rs	tag::ZWJ => (8205, 5, 4),	tag::ZWJ => (8205, 5, 5),
+rsf-tmp	crates/rsf-tmp/src/parse.rs	string_index: i as i32, length	string_index: write as i32, length
+# tag lexer / values
+rsf-tmp	crates/rsf-tmp/src/tags.rs	43 | 45 | 46 | 48..=57 => {	43 | 45 | 48..=57 => {
+rsf-tmp	crates/rsf-tmp/src/tags.rs	101 => unit::FONT_UNITS,	101 => unit::PERCENTAGE,
+rsf-tmp	crates/rsf-tmp/src/tags.rs	unicode == 101 || unicode == 37 || unicode == 32 {	unicode == 101 || unicode == 37 {
+rsf-tmp	crates/rsf-tmp/src/tags.rs	a.value_start_index = len as i32;	a.value_start_index = len as i32 - 1;
+rsf-tmp	crates/rsf-tmp/src/tags.rs	matches!(t.len, 4 | 5 | 7 | 9)	matches!(t.len, 4 | 5 | 7)
+rsf-tmp	crates/rsf-tmp/src/tags_util.rs	hex as u32 - 0x41 + 10	hex as u32 - 0x41
+rsf-tmp	crates/rsf-tmp/src/tags_util.rs	decimal_point = 0.1;	decimal_point = 0.01;
+rsf-tmp	crates/rsf-tmp/src/tags_util.rs	((c as i64 - 48) * sign as i64) as f32	(c as i64 - 48) as f32
+rsf-tmp	crates/rsf-tmp/src/tags_util.rs	7 => Color32::new(pair(h, 1), pair(h, 3), pair(h, 5), 255),	7 => Color32::new(pair(h, 3), pair(h, 1), pair(h, 5), 255),
+rsf-tmp	crates/rsf-tmp/src/tags_util.rs	length -= last_index - start_index + 1;	length -= last_index - start_index;
+# tag effects
+rsf-tmp	crates/rsf-tmp/src/tags_style.rs	Color32::new(255, 255, 0, 64)	Color32::new(255, 255, 0, 255)
+rsf-tmp	crates/rsf-tmp/src/tags_style.rs	let scale = self.font_size * 0.01 * ORTHO;	let scale = self.current_font_size * 0.01 * ORTHO;
+rsf-tmp	crates/rsf-tmp/src/tags_style.rs	top: p[2] * scale, bottom: p[3] * scale	top: p[3] * scale, bottom: p[2] * scale
+rsf-tmp	crates/rsf-tmp/src/tags_style.rs	self.baseline_offset += offset * scale * self.font_scale_multiplier;	self.baseline_offset += offset * scale;
+rsf-tmp	crates/rsf-tmp/src/tags_style.rs	{ face.subscript_size } else { face.superscript_size }	{ face.superscript_size } else { face.subscript_size }
+rsf-tmp	crates/rsf-tmp/src/tags_style.rs	face.superscript_offset, style::SUPERSCRIPT	face.subscript_offset, style::SUPERSCRIPT
+rsf-tmp	crates/rsf-tmp/src/tags_layout.rs	self.font_size + value	self.current_font_size + value
+rsf-tmp	crates/rsf-tmp/src/tags_layout.rs	unit::PERCENTAGE => self.font_size * value / 100.0,	unit::PERCENTAGE => self.current_font_size * value / 100.0,
+rsf-tmp	crates/rsf-tmp/src/tags_layout.rs	unit::FONT_UNITS => Ok(value * ORTHO * self.current_font_size),	unit::FONT_UNITS => Ok(value * ORTHO * self.font_size),
+rsf-tmp	crates/rsf-tmp/src/tags_layout.rs	face.line_height * value / 100.0 * scale	face.line_height * value * scale
+rsf-tmp	crates/rsf-tmp/src/tags_layout.rs	self.width = self.margin_width * value / 100.0,	self.width = self.margin_width * value / 10.0,
+rsf-tmp	crates/rsf-tmp/src/tags_layout.rs	self.x_advance -= self.c_spacing;	self.x_advance += self.c_spacing;
+rsf-tmp	crates/rsf-tmp/src/tags_layout.rs	self.x_advance += self.tag_line_indent;	self.x_advance = self.tag_line_indent;
+rsf-tmp	crates/rsf-tmp/src/tags_misc.rs	(self.margin_width - (if self.width != -1.0 { self.width } else { 0.0 })) * value	self.margin_width * value
+rsf-tmp	crates/rsf-tmp/src/tags_misc.rs	hex_to_int(self.html_tag[7]) * 16 + hex_to_int(self.html_tag[8])	hex_to_int(self.html_tag[8]) * 16 + hex_to_int(self.html_tag[7])
+rsf-tmp	crates/rsf-tmp/src/tags_misc.rs	self.fx_scale = v3(value, 1.0, 1.0);	self.fx_scale = v3(value, value, 1.0);
+rsf-tmp	crates/rsf-tmp/src/tags_misc.rs	self.character_count - link.link_text_first_character_index;	self.character_count - link.link_text_first_character_index + 1;
+# sizes / fonts
+rsf-tmp	crates/rsf-tmp/src/sizes.rs	*mesh = new_mesh_info(reference_count + 1);	*mesh = new_mesh_info(reference_count);
+rsf-tmp	crates/rsf-tmp/src/sizes.rs	} else if (font_style & style::LOWER_CASE) == style::LOWER_CASE {	} else if (font_style & style::SMALL_CAPS) == style::SMALL_CAPS {
+rsf-tmp	crates/rsf-tmp/src/sizes.rs	if self.settings.missing_glyph_character == 0 { 9633 }	if self.settings.missing_glyph_character == 0 { 32 }
+rsf-tmp	crates/rsf-tmp/src/sizes.rs	info.index = source.string_index;	info.index = i as i32;
+rsf-tmp	crates/rsf-tmp/src/font_read.rs	(record.second_glyph << 16) | record.first_glyph	(record.first_glyph << 16) | record.second_glyph
+rsf-tmp	crates/rsf-tmp/src/margin.rs	width - self.margin.x - self.margin.z	width - self.margin.x - self.margin.w
+rsf-tmp	crates/rsf-tmp/src/margin.rs	let y = (0.0 - self.rect_pivot.y) * height;	let y = (0.0 - self.rect_pivot.x) * height;
+rsf-tmp	crates/rsf-tmp/src/padding.rs	{ (gradient_scale - CLAMP) / (gradient_scale * range) }	{ gradient_scale / (gradient_scale * range) }
+rsf-tmp	crates/rsf-tmp/src/padding.rs	uniform + 1.25	uniform + 1.0
+rsf-tmp	crates/rsf-tmp/src/padding.rs	let mut uniform = outline_width + outline_softness + face_dilate;	let mut uniform = outline_width + outline_softness;
+rsf-tmp	crates/rsf-tmp/src/material.rs	reference.has_font = true;	reference.has_font = false;
+# character metrics / advance
+rsf-tmp	crates/rsf-tmp/src/layout.rs	current.face.line_height - (current.face.ascent_line - current.face.descent_line)	current.face.line_height - (current.face.ascent_line + current.face.descent_line)
+rsf-tmp	crates/rsf-tmp/src/layout_element.rs	l.small_caps_multiplier = 0.8;	l.small_caps_multiplier = 0.75;
+rsf-tmp	crates/rsf-tmp/src/layout_element.rs	l.element_scale = size * self.flow.font_scale_multiplier * element.scale * element.glyph.scale;	l.element_scale = size * element.scale * element.glyph.scale;
+rsf-tmp	crates/rsf-tmp/src/layout_element.rs	l.element_ascent_line = face.ascent_line;	l.element_ascent_line = face.cap_line;
+rsf-tmp	crates/rsf-tmp/src/layout_adjust.rs	l.adjustment = pair.first;	l.adjustment = pair.second;
+rsf-tmp	crates/rsf-tmp/src/layout_quad.rs	* 0.25 * gradient_scale	* 0.5 * gradient_scale
+rsf-tmp	crates/rsf-tmp/src/layout_quad.rs	flow.fx_scale.x - padding - style_padding + l.adjustment.x_placement	flow.fx_scale.x + padding - style_padding + l.adjustment.x_placement
+rsf-tmp	crates/rsf-tmp/src/layout_quad.rs	bl.y = tl.y - (metrics.height + padding * 2.0) * scale;	bl.y = tl.y - (metrics.height + padding) * scale;
+rsf-tmp	crates/rsf-tmp/src/layout_quad.rs	let shear = flow.italic_angle as f32 * 0.01;	let shear = flow.italic_angle as f32 * 0.1;
+rsf-tmp	crates/rsf-tmp/src/layout_quad.rs	let counts = l.is_first_character_of_line || !l.is_white_space;	let counts = l.is_first_character_of_line && !l.is_white_space;
+rsf-tmp	crates/rsf-tmp/src/layout_quad.rs	c.descender = descender - line_offset;	c.descender = descender + line_offset;
+rsf-tmp	crates/rsf-tmp/src/layout_advance.rs	font.face.tab_width * (font.source.tab_size as i32) as f32 * scale	font.face.tab_width * scale
+rsf-tmp	crates/rsf-tmp/src/layout_advance.rs	if stop > x { stop } else { x + tab }	if stop >= x { stop } else { x + tab }
+rsf-tmp	crates/rsf-tmp/src/layout_advance.rs	(l.metrics.horizontal_advance * self.flow.fx_scale.x + l.adjustment.x_advance) * scale	(l.metrics.horizontal_advance * self.flow.fx_scale.x - l.adjustment.x_advance) * scale
+# line breaking / wrapping
+rsf-tmp	crates/rsf-tmp/src/layout_visible.rs	f.max_text_ascender - (f.max_line_descender - f.line_offset)	f.max_text_ascender - (f.max_line_descender + f.line_offset)
+rsf-tmp	crates/rsf-tmp/src/layout_visible.rs	{ l.metrics.horizontal_advance } else { 0.0 }	{ l.metrics.width } else { 0.0 }
+rsf-tmp	crates/rsf-tmp/src/layout_visible.rs	if (u == 10 || u == 11 || u == 160	if (u == 11 || u == 160
+rsf-tmp	crates/rsf-tmp/src/layout_line.rs	self.character_count == l.total_character_count - 1)	self.character_count == l.total_character_count)
+rsf-tmp	crates/rsf-tmp/src/layout_line.rs	line.last_character_index - line.first_character_index + 1;	line.last_character_index - line.first_character_index;
+rsf-tmp	crates/rsf-tmp/src/layout_line.rs	v2(last_visible.top_right.x, ascender)	v2(last.top_right.x, ascender)
+rsf-tmp	crates/rsf-tmp/src/layout_line.rs	l.base_scale + (self.line_spacing + paragraph) * l.em_scale	l.base_scale + (self.line_spacing + paragraph) * l.base_scale
+rsf-tmp	crates/rsf-tmp/src/layout_line.rs	self.flow.first_character_of_line = self.character_count + 1;	self.flow.first_character_of_line = self.character_count;
+rsf-tmp	crates/rsf-tmp/src/layout_line.rs	(ws || u == 8203 || u == 45 || u == 173)	(ws || u == 8203 || u == 173)
+rsf-tmp	crates/rsf-tmp/src/layout_line.rs	l.ignore_non_breaking_space) && u != 160 && u != 8199	l.ignore_non_breaking_space) && u != 8199
+rsf-tmp	crates/rsf-tmp/src/layout_newline.rs	base_scale + self.line_spacing * current_em_scale;	base_scale + self.line_spacing * base_scale;
+rsf-tmp	crates/rsf-tmp/src/layout_newline.rs	line.line_height = ascender - descender + line_gap	line.line_height = ascender + descender + line_gap
+# overflow / auto-size
+rsf-tmp	crates/rsf-tmp/src/layout_overflow.rs	max((self.font_size - self.min_font_size) / 2.0, 0.05)	max((self.font_size - self.min_font_size) / 2.0, 0.5)
+rsf-tmp	crates/rsf-tmp/src/layout_overflow.rs	(self.font_size * 20.0 + 0.5) as i32	(self.font_size * 20.0) as i32
+rsf-tmp	crates/rsf-tmp/src/layout_overflow.rs	(l.width_of_text_area - 0.0001)	(l.width_of_text_area + 0.0001)
+rsf-tmp	crates/rsf-tmp/src/layout_overflow.rs	- f.max_line_descender + ascender	+ f.max_line_descender + ascender
+rsf-tmp	crates/rsf-tmp/src/layout_overflow.rs	self.flow.line_offset - self.cur().adjusted_descender	self.flow.line_offset + self.cur().adjusted_descender
+rsf-tmp	crates/rsf-tmp/src/layout_overflow.rs	if !(wraps && self.character_count != self.flow.first_character_of_line) {	if !wraps {
+rsf-tmp	crates/rsf-tmp/src/layout_overflow.rs	if self.enable_auto_sizing && l.is_first_word_of_line {	if self.enable_auto_sizing || l.is_first_word_of_line {
+rsf-tmp	crates/rsf-tmp/src/layout.rs	max((self.max_font_size - self.font_size) / 2.0, 0.05)	max((self.max_font_size - self.font_size) / 4.0, 0.05)
+rsf-tmp	crates/rsf-tmp/src/layout_advance.rs	else { 1.0 }) && text_height < l.margin_height	else { 1.0 }) || text_height < l.margin_height
+# alignment / finish / uv / words / decorations
+rsf-tmp	crates/rsf-tmp/src/layout_finish.rs	(ascender + m.y + descender - m.w)	(ascender + m.y - descender - m.w)
+rsf-tmp	crates/rsf-tmp/src/layout_finish.rs	let middle = (corners[0] + corners[1]) / 2.0;	let middle = (corners[0] + corners[2]) / 2.0;
+rsf-tmp	crates/rsf-tmp/src/layout_finish.rs	line.margin_left + line.width / 2.0 - line.max_advance / 2.0	line.margin_left + line.width / 2.0 + line.max_advance / 2.0
+rsf-tmp	crates/rsf-tmp/src/layout_finish.rs	line.visible_character_count - 1 + line.control_character_count	line.visible_character_count + line.control_character_count
+rsf-tmp	crates/rsf-tmp/src/layout_finish.rs	v3(gap * (1.0 - ratio) / space_count as f32	v3(gap * ratio / space_count as f32
+rsf-tmp	crates/rsf-tmp/src/layout_uv.rs	f.xscale = c.scale * (1.0 -	f.xscale = c.point_size * (1.0 -
+rsf-tmp	crates/rsf-tmp/src/layout_uv.rs	c.descender += offset.y;	c.descender += offset.x;
+rsf-tmp	crates/rsf-tmp/src/layout_uv.rs	line.max_advance += offset.x;	line.max_advance += offset.y;
+rsf-tmp	crates/rsf-tmp/src/layout_uv.rs	c.vertex_tr.uv2.x = 1.0;	c.vertex_tr.uv2.x = 0.0;
+rsf-tmp	crates/rsf-tmp/src/layout_words.rs	if chars::is_letter_or_digit(ch) || ch == 45 || ch == 0xad	if chars::is_letter_or_digit(ch) || ch == 0xad
+rsf-tmp	crates/rsf-tmp/src/layout_words.rs	f.word_last_char - f.word_first_char + 1;	f.word_last_char - f.word_first_char;
+rsf-tmp	crates/rsf-tmp/src/layout_words.rs	f.underline_end = v3(c.top_right.x,	f.underline_end = v3(c.top_left.x,
+rsf-tmp	crates/rsf-tmp/src/layout_words.rs	c.base_line + underline_offset * f.underline_max_scale	c.base_line - underline_offset * f.underline_max_scale
+rsf-tmp	crates/rsf-tmp/src/layout_decor.rs	f.strikethrough_end = v3(c.top_right.x, c.base_line + offset * scale, 0.0);	f.strikethrough_end = v3(c.top_right.x, c.base_line - offset * scale, 0.0);
+rsf-tmp	crates/rsf-tmp/src/layout_decor.rs	c.descender - previous.padding.bottom	c.base_line - previous.padding.bottom
+# mesh
+rsf-tmp	crates/rsf-tmp/src/mesh.rs	(rect.y as f32 + padding + style_padding + rect.height as f32) / atlas_height	(rect.y as f32 + padding + style_padding + rect.width as f32) / atlas_height
+rsf-tmp	crates/rsf-tmp/src/mesh.rs	(rect.x as f32 - padding - style_padding) / atlas_width	(rect.x as f32 + padding - style_padding) / atlas_width
+rsf-tmp	crates/rsf-tmp/src/mesh.rs	let mut segment_width = metrics.width / 2.0 * max_scale;	let mut segment_width = metrics.height / 2.0 * max_scale;
+rsf-tmp	crates/rsf-tmp/src/mesh.rs	v[at] = start + v3(0.0, 0.0 - (thickness + padding) * max_scale, 0.0);	v[at] = start + v3(0.0, 0.0 - (thickness - padding) * max_scale, 0.0);
+rsf-tmp	crates/rsf-tmp/src/mesh.rs	uvs[at + 4] = uv(uv2.x - uv2.x * 0.001, uv0.y, w);	uvs[at + 4] = uv(uv2.x - uv2.x * 0.01, uv0.y, w);
+rsf-tmp	crates/rsf-tmp/src/mesh.rs	mesh.uvs2[at..at + 4].fill(v2(0.0, 1.0));	mesh.uvs2[at..at + 4].fill(v2(0.0, 0.0));
+# preferred
+rsf-tmp	crates/rsf-tmp/src/preferred.rs	self.text_wrapping_mode != wrap::NORMAL && self.text_wrapping_mode != wrap::NO_WRAP	self.text_wrapping_mode != wrap::NORMAL || self.text_wrapping_mode != wrap::NO_WRAP
+rsf-tmp	crates/rsf-tmp/src/preferred.rs	{ self.font_size_max } else { self.font_size }	{ self.font_size_min } else { self.font_size }
+rsf-tmp	crates/rsf-tmp/src/preferred_calc.rs	current.line_height - (current.ascent_line - current.descent_line)	current.line_height - (current.ascent_line + current.descent_line)
+rsf-tmp	crates/rsf-tmp/src/preferred_calc.rs	(self.flow.rendered_width * 100.0 + 1.0)	(self.flow.rendered_width * 100.0 + 0.5)
+rsf-tmp	crates/rsf-tmp/src/preferred_element.rs	l.ascender = face.ascent_line;	l.ascender = face.cap_line;
+rsf-tmp	crates/rsf-tmp/src/preferred_element.rs	l.max_visible_descender = min(l.max_visible_descender, flow.element_descender);	l.max_visible_descender = max(l.max_visible_descender, flow.element_descender);
+rsf-tmp	crates/rsf-tmp/src/preferred_wrap.rs	self.flow.x_advance.abs() + l.metrics.horizontal_advance	self.flow.x_advance.abs() + l.metrics.width
+rsf-tmp	crates/rsf-tmp/src/preferred_wrap.rs	self.flow.max_text_ascender - l.max_visible_descender	self.flow.max_text_ascender + l.max_visible_descender
+rsf-tmp	crates/rsf-tmp/src/preferred_break.rs	l.spacing_adjustment + l.bold_spacing) * l.em_scale	l.spacing_adjustment - l.bold_spacing) * l.em_scale
+rsf-tmp	crates/rsf-tmp/src/preferred_break.rs	(l.is_white_space || c == 8203 || c == 45 || c == 173)	(l.is_white_space || c == 8203 || c == 173)
