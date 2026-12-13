@@ -27,7 +27,8 @@ max_differ = 20
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 556
-max_state_diffs = 112
+max_state_diffs = 111
+max_payload_diffs = 109
 absent = [
     "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",

@@ -28,6 +28,7 @@ max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 374
 max_state_diffs = 404
+max_payload_diffs = 123
 absent = [
     "ConsoleCommand extra destroy anchor.deployed @ -: -",
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: RPC_WantsMount: not mounted in the recording [user #]",

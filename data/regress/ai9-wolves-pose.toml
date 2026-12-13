@@ -30,6 +30,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 35
+max_payload_diffs = 0
 absent = [
     "rpc onprojectileattack extra rpc signalfromserverex @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on boar with #.#m > #m in #.#s)",
     "rpc onprojectileattack missing effect generic1 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on boar with #.#m > #m in #.#s)",

@@ -28,6 +28,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 178
+max_payload_diffs = 101
 absent = [
     "ConsoleCommand missing destroy lock.code.a.pilot @ -: FlameThrower.TogglePilotLight: IsActiveItem",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",

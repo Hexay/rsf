@@ -34,6 +34,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2
 max_state_diffs = 112
+max_payload_diffs = 175
 absent = [
     "ConsoleCommand missing destroy building_planner.entity @ -: -",
     "ConsoleCommand missing rpc clientonshotfired @ -: -",
