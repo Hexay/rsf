@@ -7,6 +7,7 @@ use rustc_hash::FxHashMap;
 use serde::Deserialize;
 
 use super::Prefabs;
+use super::item_mods::{kind, mod_ref, wear_ref};
 use crate::Error;
 
 #[path = "items_lookup.rs"]
@@ -71,6 +72,8 @@ struct Raw {
     projectile: serde_json::Value,
     #[serde(rename = "itemModOrder", default)]
     item_mod_order: Vec<String>,
+    #[serde(rename = "occupySlots", default)]
+    occupy_slots: String,
     #[serde(rename = "quickDespawn", default)]
     quick_despawn: bool,
     #[serde(default)]
@@ -121,22 +124,6 @@ struct RawFound {
     min: f32,
     #[serde(rename = "fractionMax")]
     max: f32,
-}
-
-fn kind(c: &serde_json::Map<String, serde_json::Value>) -> &str {
-    c.get("$type")
-        .and_then(serde_json::Value::as_str)
-        .unwrap_or_default()
-}
-
-fn wear_ref(components: &[serde_json::Map<String, serde_json::Value>], key: &str) -> Option<String> {
-    mod_ref(components, "ItemModWearable", key)
-}
-
-fn mod_ref(components: &[serde_json::Map<String, serde_json::Value>], ty: &str, key: &str) -> Option<String> {
-    let c = components.iter().find(|c| kind(c) == ty)?;
-    let r = c.get(key)?.as_str().filter(|s| !s.is_empty())?;
-    Some(super::fields::ref_name(r).to_owned())
 }
 
 impl ItemDefinitions {
@@ -222,6 +209,8 @@ impl ItemDefinitions {
                 ),
                 base: base.map(Box::new),
                 container: super::item_container::parse(&r.components, &r.item_mod_order).map(Box::new),
+                mods: super::item_mods::ordered(&r.components, &r.item_mod_order),
+                occupy_slots: super::item_container::item_slots(&r.occupy_slots),
                 consume_contents: has("ItemModConsumeContents"),
                 volume: r.volume,
                 quick_despawn: r.quick_despawn,

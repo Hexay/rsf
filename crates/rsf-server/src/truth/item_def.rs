@@ -97,6 +97,10 @@ pub struct ItemDefinition {
     /// `Traits` has `TraitFlag.Meat` (`NpcFoodManager.IsFood`).
     pub meat: bool,
     pub volume: i32,
+    /// `occupySlots` (`ItemSlot` bits).
+    pub occupy_slots: i32,
+    /// `itemMods`, in order (`truth::item_mods`).
+    pub mods: Vec<crate::truth::item_mods::ModDef>,
 }
 
 impl ItemDefinition {

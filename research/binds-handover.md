@@ -4,7 +4,19 @@ Mission: emitted code reaches every object and field vanilla touches (out/coord/
 Slot `rf-slot-binds` (+ `rf-slot-binds2` for work while a ship runs); branches `binds-<topic>-<n>`.
 Run dirs: `out/binds/`.
 
-## Shipped: binds-saved-1 (on binds-unbound-1 7b5b4b623 + origin/master)
+## Shipped: binds-itemdef-1 (on origin/master)
+
+- Truth ItemDefinition gains `occupy_slots` (`occupySlots` `ItemSlot` bits) and `mods` (`itemMods` in
+  `itemModOrder`, each with its component: truth/item_mods.rs). vector/item_mods.rs maps them to the
+  graph's `ModEntry`s: Backpack, Burnable, Compostable, Cookable, FoodSpoiling, SetFrequency, Sound,
+  Entity, the container kinds, Wearable (protection from Protections); else `Other`. GDef also gets
+  volume, world models, armor insert, compost bait value.
+- Gaps (truth extractor): mods on child GameObjects (Cycle, SwitchFlag, conditions, GiveOxygen) have no
+  dumped component, so they are `Other` on their own object; `targetWearable` occupation isn't dumped.
+- Oracle item-graph vectors (out/binds/itemdef-in, 120 files, 1893 vectors; hand): 1150 pass / 7 fail
+  → 1157 / 0. Item.DoItemSlotsConflict 0/7 → 7/7; nothing else moved.
+
+## Shipped: binds-saved-1 (landed)
 
 - Saved fields settable (emit/fields/saved.rs `write`, from `vector::fields::set` after constants):
   value into ours' save, then the type's `Load` from `LOADERS`, then read back (Err names ours' value).
