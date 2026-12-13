@@ -60,7 +60,7 @@ spring 20500, damper 2500, targetPosition 0.25, center 0, forceAppPointDistance 
 | force app points | centre offset − up·radius (+ forceAppPointDistance) for both suspension and tyre |
 | sim flags | 0; substeps (1000, 1, 1); minLongSlipDenominator 4; tyre load filter defaults |
 
-## Results (`car-spike`, crates/rsf-physx/src/bin/car_spike.rs)
+## Results (`car-spike`, crates/rsf-physx/src/bin/car_spike/)
 
 Each step puts a shapeless body at vanilla's actor pose, mass frame and velocities, runs suspension raycasts +
 PxVehicleUpdates against the map's statics, and compares the velocities written with Unity's.
@@ -110,9 +110,36 @@ CarPhysics' forces + vehicle update + simulate against the next dump, with Unity
   WaterFactor, TriggerVehicleDrag, dragMod (0), a parented car (left static), the vehicle.disable_wheels_when_sleeping
   convar (its default, true), the statics' layer row (the dropped-item one).
 
+## Solver vs UnityPlayer (2026-12-13, exact-solver-2)
+
+hist17 car 4665, `--full --unity-inputs --b2w --b2a`: 85/172 steps velocity-exact (every miss has an active
+vehicle constraint; vehicle updates 173/173 exact).
+- **Batching, found**: PhysX batches 1D constraints 4-wide (setupSolverConstraint4 / solve1D4_Block) once ≥ 4 have
+  rows; hist17 has 5 cars. `--copies 3` (3 shapeless twins of the car) takes that path: 115/172. Union with the
+  scalar path: 123/172. Production needs nothing: our scene batches as vanilla's when it holds the same cars.
+- **Not our build, proven**: tools/unity-native/uexec.c swaps car-spike's functions for UnityPlayer's own machine
+  code; output stays bit-identical (copies 0 and 3) with Unity's setupSolverConstraint, preprocessRows,
+  setupSolverConstraint4, solve1DBlock / Conclude / WriteBack, solve1D4_Block / Conclude / WriteBack,
+  SolverCoreGeneral::solveV_Blocks, PxsPreIntegrateTask::runInternal, copyToSolverBodyData, integrateCore and
+  PxVehicle's vehicleSuspLimitConstraintSolverPrep. Unity addresses (26139947): 1f1e410, 1f1cec0, 1f21250, 1f420e0 /
+  1f42560 / 1f42a60, 1f49ae0 / 1f4a090 / 1f4a0e0, 1f45200, 1f31e80, 1f40e30, 1ee34d0, 1e19ff0 (found from the
+  gVTableSolve* tables at 0x2248bb0/c00/c50 and op-sequence matching). Gotcha: Unity's per-TU aos `gMaskXYZ` is
+  dynamically initialised (.bss); uexec runs those initialisers, without them the solver reads a zero mask.
+- Ruled out as well: PxConstraint flags (eDISABLE_PREPROCESSING, eIMPROVED_SLERP, eDRIVE_LIMITS_ARE_FORCES),
+  scene flags (only enhanced determinism matters: it cancels batching), friction type (`--friction`), threaded
+  solve (`--threads`, 40 copies), iteration counts 4/6/8 × 1/2/4, stabilization, inertia ±1 ulp (the tap's `it`
+  gives Unity's stored `inv` exactly), force-time body2World (equals the update's), seeded wheel state and hits.
+- **Residual**: 49/172 steps match neither path, 1–512 ulp (most ≤ 64), mostly angular velocity, nearly all
+  with CarPhysics forces; some have a single sticky row where both paths agree with each other but not with Unity.
+  With Unity's own code giving our numbers, the difference is in the step's inputs or scene: something the capture
+  doesn't record touches the car's solve (an extra constraint or contact on the body, its batch/island). Next:
+  recapture car-land with the car's per-step `getNbConstraints`, contact pairs and the solver's inputs (a detour at
+  setupSolverConstraint / PxsPreIntegrateTask in UnityPlayer dumping the PxSolverConstraintPrepDesc and
+  PxSolverBodyData for the car), then diff ours row by row.
+
 ## Open
 
 - Known residual (2026-12-02, wired anyway: breadth then exact): steps with an active sticky-tyre or susp-limit
-  constraint differ by ≤ 512 ulp (≤ 2e-7 m/s) with bit-equal constraint data. Check first: 1D-constraint 4-wide
-  batch formation, constraint order in the island, joint vs contact path; then the 1D prep/solve arithmetic.
+  constraint differ by ≤ 512 ulp (≤ 2e-7 m/s) with bit-equal constraint data. Narrowed in § Solver vs UnityPlayer:
+  batching explains 38 steps; 49 remain, outside PhysX's code.
 - Wired breadth-first (§ Wiring); not yet compared against a captured driven session.
