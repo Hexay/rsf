@@ -40,7 +40,11 @@ public class EncodingFixture
     public Wrapped Wrapped = new Wrapped { V = new UnityEngine.Vector3(1f, 0f, 0f) };
     public UnityEngine.Bounds Bounds = new UnityEngine.Bounds(default, new UnityEngine.Vector3(2f, 0f, 0f));
     public Item Item = new Item { uid = new ItemId(12) }, NoItem;
-    public ItemContainer Container = new ItemContainer { uid = new ItemContainerId(13) }, NoContainer;
+    public ItemContainer Container = new ItemContainer
+    {
+        uid = new ItemContainerId(13), capacity = 6,
+        itemList = new List<Item> { new Item { uid = new ItemId(21), amount = 3, position = 2, contents = new ItemContainer { uid = new ItemContainerId(22), capacity = 1 } } },
+    }, NoContainer;
     public List<Item> Items = new List<Item> { new Item { uid = new ItemId(14) }, null };
     public Network.Networkable Net = new Network.Networkable { ID = new NetworkableId(15) }, NoNet;
     public IOEntity.IORef Io = new IOEntity.IORef { entityRef = new EntityRef { uid = new NetworkableId(16) } }, NoIo;
@@ -83,7 +87,9 @@ public class ProbeEncodingTests : ArmedTap
         ["Encrypted"] = "76561198000000000", ["NoEncrypted"] = "0",
         ["Plain"] = "{\"A\":4,\"B\":null}", ["NoPlain"] = "null",
         ["Wrapped"] = One, ["Bounds"] = $"{{\"center\":{Zero},\"extents\":{One}}}",
-        ["Item"] = "12", ["NoItem"] = "null", ["Container"] = "13", ["NoContainer"] = "null", ["Items"] = "[14,null]",
+        ["Item"] = "12", ["NoItem"] = "null", ["NoContainer"] = "null", ["Items"] = "[14,null]",
+        ["Container"] = "{\"uid\":13,\"capacity\":6,\"flags\":0,\"items\":[{\"uid\":21,\"info\":null,\"amount\":3,\"position\":2,\"_condition\":\"0x00000000\","
+            + "\"_maxCondition\":\"0x42c80000\",\"flags\":0,\"skin\":0,\"contents\":{\"uid\":22,\"capacity\":1,\"flags\":0,\"items\":[]}}]}",
         ["Net"] = "15", ["NoNet"] = "null", ["Io"] = "16", ["NoIo"] = "null", ["Unset"] = "\"\"", ["NoPrefab"] = "null",
         ["Struct"] = Lost("TwoFields"), ["NoStruct"] = "null", ["Zeroed"] = Lost("TwoFields"),
         ["Class"] = Lost("Opaque"), ["NoClass"] = "null",
