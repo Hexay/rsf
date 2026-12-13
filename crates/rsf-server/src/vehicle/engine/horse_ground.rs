@@ -13,8 +13,7 @@ const UP: Vec3 = v3(0.0, 1.0, 0.0);
 
 /// `isGrounded` (two hits or more), `normalVariation` (the mean angle of the sample normals to
 /// their average), and whether the last sample hit. `None`: no prefab samples or no physics.
-/// port: RidableHorse.UpdateGroundNormal — its samples.
-#[crate::probe::hit]
+/// The rest of RidableHorse.UpdateGroundNormal is `rsf_vehicle::horse_move`'s.
 pub fn sample(world: &World, e: Entity) -> Option<(bool, f32, bool)> {
     let n = world.get::<Networkable>(e)?;
     let offsets = world.resource::<crate::truth::Prefabs>().field_poses.all(n.prefab_id, "groundSampleOffsets");
