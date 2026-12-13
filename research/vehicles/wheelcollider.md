@@ -176,6 +176,15 @@ vehicle constraint; vehicle updates 173/173 exact).
   ramland-4: at boot 6 constraints (ids 1 2 3 on three other actors; cars 2572 = 5, 2596 = 7, 2612 = 9); 2572's
   camper attach frees 5 and takes 10. The ram's init takes 5 (door vehicle), then 8 6 (freed again), then 4 0 (ram
   blocks) from the free list and a fresh 11 (joint): solve order joint 11 > 10 > 9 > 7, as the spike needed.
+- Per entity (tap cids.txt, ramland-6): every build happens in AwakeFromInstantiate (none at the raw instantiate or
+  the entity-scene move). Boot-save load order: pedaltrike (0 freed, 1), two ridablehorses (2, 3; one 1-body
+  constraint each), cars 2572 (4 freed, 5), 2596 (6, 7), 2612 (8, 9); then 2572's camper attach re-inserts its actor
+  (RigidSim 12125 → 12606) and rebuilds 5 → 10. Ram activation: door 5, ram 8 6 freed then 4 0, joint 11.
+  Root-body WheelCollider vehicles (cars, trike, ram) build twice on activation, the door's once: cause unknown
+  (not ConfigureVehicleSubsteps: CarPhysics is made in ServerInit, after). Frees: horses 2 3 (frame +132), cars
+  on CarPhysics sleep (disable_wheels_when_sleeping), trike 1 later.
+- A ConstraintSim (so its id) is also destroyed and re-made when an attached actor leaves and re-enters the scene
+  (ScConstraintSim.cpp), so re-inserts free and draw ids like rebuilds.
 
 ## Open
 

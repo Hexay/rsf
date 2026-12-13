@@ -4,7 +4,18 @@ Line: data/tracked/ items and payload≠, wire impact first (out/coord/v2-line-b
 Slot /srv/agents/work/rf-slot-exactness, branches exact-<topic>-<n>, push with plain tools/ship.sh.
 payload≠ list: out/nightly/<stamp>/payload.tsv (entry, action, rpc key, first differing byte, vanilla, ours).
 
-## This push (exact-ram-4: constraint-id tap; no server change, no wire change)
+## This push (exact-ram-5: per-entity cids tap; no server change, no wire change)
+- tools/tap/src/ConstraintIdsTap.cs: cids.txt after each instantiate / scene move / activation / CreateEntity /
+  Spawn / DoServerDestroy and CarShapesTap's car+ram events. Capture out/exactness/ramland-6; findings in
+  wheelcollider.md § Solve order (trike + 2 horses + build-twice + re-inserts decide the ram's ids).
+- Main (2026-12-13): stand-ins approved: driven only by our ported entity events (activation, re-insert, sleep
+  wheel-disable, destroy), never captured ids or a per-entity table; one module, one doc comment (they mirror
+  unsimulated rides' constraint lifecycle; real simulation replaces them); build-twice stays TODO(exact) with the
+  evidence line. Order: ram wiring first, then stand-ins; det ram-land ids must match without seeding. Live entries:
+  one-time seed at load from the cids line approved. Scope estimate sent to main (3–4 days; live entries
+  capture-limited: awake-at-load rams, save has pose only).
+
+## Earlier (exact-ram-4: constraint-id tap; no server change, no wire change)
 - rsf-physx `World::constraints` / `constraint_pool` (cpp/constraint_ids.cpp), `drop-spike --constraint-layout`;
   tap RSF_TAP_CONSTRAINT_IDS=1 writes `cids` lines (PxIds.Constraints, walk checked by ConstraintSim::mCore).
 - Capture out/exactness/ramland-4 (solver/ramland.sh 4): vanilla's ids in wheelcollider.md § Solve order.
