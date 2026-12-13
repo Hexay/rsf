@@ -134,7 +134,7 @@ impl Simplex {
     }
 
     /// The else path's three cases perform the same relabel, and the enclosure early-out leaves
-    /// `size` at 4 — both as the game does (rust-seed-reversal docs/spec/GJK-SPEC.md).
+    /// `size` at 4 — both as the game does.
     fn tetrahedron(&mut self) {
         let lhs = self.a.cross(self.b);
         let lhs2 = self.b.cross(self.c);

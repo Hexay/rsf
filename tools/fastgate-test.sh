@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # tools/fastgate-queue.sh on a toy origin with a stub fastgate.sh (FG_LINE is its last line). Sourced by
-# tools/wave-tools-test.sh (needs $d, $wt, check).
+# tools/script-tests.sh (needs $d, $wt, check).
 f=$d-fastgate
 rm -rf "${f:?}" && mkdir -p "$f/tools" || exit 2
 git init -q --bare "$f/origin.git" && git clone -q "$f/origin.git" "$f/g" 2>/dev/null

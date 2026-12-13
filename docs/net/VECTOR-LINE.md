@@ -1,14 +1,13 @@
 # The vector line
 
 Parity one fn at a time, judged offline in seconds: take a port whose vanilla calls are recorded, make
-it pass them, and ship it with `tools/ship.sh --vector`. That ship has no per-push A/B. Whole-world
-replays run once a night, as one wave and one re-pin. Rules: FIX-AGENT-BRIEF.md. Vectors, probes and
+it pass them, and ship it with `tools/ship.sh --vector`. Rules: FIX-AGENT-BRIEF.md. Vectors, probes and
 captures: PROBES.md § Vectors.
 
 ## Queue
 
 `python3 tools/vector-queue.py` (≈1 min; the first run indexes the vanilla captures under out/) writes
-`research/vector-queue.md` and `out/vecfirst/queue.tsv`. The queue holds every covered census method
+`out/vecfirst/queue.md` and `out/vecfirst/queue.tsv`. The queue holds every covered census method
 that doesn't pass its vectors (porttags' rule: at least 2 pass, no fail, skip or fail-unmodelled). Rows
 are grouped by the system of the port's site and ranked by vanilla calls in the det census replays,
 then by census calls. Buckets:
@@ -50,11 +49,11 @@ Rules run in this order: `tools/vector-triage.overrides` (hand triage), the know
 2. **Find the first mismatching call:** `task stepdiff -- <T.M> --input data/vectors/…/<T.M>.jsonl#<src>`
    (STEPDIFF.md). On a `skip`, the reason names what's missing, usually a `pre` field ours can't set.
    Add the setter or the decoder; never loosen the compare.
-3. **Fix the port** at its `/// port:` site. Work from the packet and the decompile (WORKFLOWS.md § 1),
+3. **Fix the port** at its `/// port:` site. Work from the packet and the decompile (FIX-AGENT-BRIEF.md § Loop),
    not from memory. An unported callee gets ported, not approximated.
 4. **Repeat until the fn's vectors pass**, with 0 skip and no `known.txt` line. Then run
    `tools/vector-check.sh out/<you>/vc` once: it runs every vector test, so a caller you broke shows up as
-   a lost pass against the wave baseline.
+   a lost pass against master's baseline (REGRESS.md § Selective gate, Baseline).
 5. **Ship:** commit, then run `tools/ship.sh --vector` in the background and forward its last line.
 
 ## What counts as fn-local
@@ -82,7 +81,7 @@ Then each changed port fn needs a proof in the combined status (tools/vector-sta
 tools/porttags/src/fnproof.rs:
 
 - it passes: at least 2 pass, no fail, skip or fail-unmodelled; or
-- it improved: it passes strictly more than in the wave baseline, with no new skip or fail-unmodelled.
+- it improved: it passes strictly more than in master's baseline, with no new skip or fail-unmodelled.
   Its remaining fails must be known.txt lines, and no fn anywhere may lose a pass (the bench fails on
   that); or
 - it's a caller: every changed line only calls a changed port fn that has a proof, or is a bare brace.
@@ -94,7 +93,7 @@ ship --vector from master or a landed base.
 
 ## Fall back to replay
 
-Use plain `tools/ship.sh` (or `--det` for det progress) and let the wave judge when:
+Use plain `tools/ship.sh` when:
 
 - fnlocal stops it. The stop line names the reason; widening the rule is main's call, not a ship's.
 - The bug is ordering or interaction: which fn runs first, invoke jitter, a component insert or
@@ -104,5 +103,4 @@ Use plain `tools/ship.sh` (or `--det` for det progress) and let the wave judge w
   caller: read the calldiff report.
 - The port's result feeds a send, a spawn or physics that no vector records.
 
-The nightly wave still replays every fn-local ship. A mover there comes back as `MOVED <branch>`, as it
-does for any branch (MERGING.md § Declared entries).
+The fast gate samples a `--vector` push like any other, and the nightly replays it in full.

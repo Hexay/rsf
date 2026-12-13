@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Prints the path of a sim replay binary for a commit: the archive out/bin/<sha>/replay (merge-wave
-# --push / merge-verify archive every pushed master), else the nearest archived first-parent ancestor
+# Prints the path of a sim replay binary for a commit: the archive out/bin/<sha>/replay (the fast
+# gate archives every landed master), else the nearest archived first-parent ancestor
 # with the same binary inputs, else builds it once in a build worktree and archives it.
 # usage: [REPLAY_AT_FEATURES=rsf-server/physx] tools/replay-at.sh <commit-ish>   (run in a checkout; build log:
 #        out/bin/<key>.build.txt; key = <sha>, or <sha>+<features with / as _> for a feature build)
@@ -12,7 +12,7 @@ set -uo pipefail
 top=$(git rev-parse --show-toplevel) || exit 2
 cd "$top" || exit 2
 BIN_PATHS=(crates tools/replay tools/capdiff Cargo.lock Cargo.toml rust-toolchain.toml)
-# --inputs: the binary's input paths, for callers that compare two commits' binaries (ab-bytes.sh)
+# --inputs: the binary's input paths, for callers that compare two commits' binaries (bin-archive.sh)
 [ "$1" = --inputs ] && { echo "${BIN_PATHS[*]}"; exit 0; }
 sha=$(git rev-parse "$1^{commit}") || exit 2
 feat=${REPLAY_AT_FEATURES:-}

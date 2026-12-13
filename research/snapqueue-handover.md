@@ -7,7 +7,7 @@ Landed results, newest last; details live in each round's commit message (`git l
   (out/snapqueue/hashset/System.Core.cs:67-86, 241-320, 815-879) and BasePlayer.cs:71-131, 5018-5060.
 - Chain order (49e0719ea): `entity_updates::classify` builds BuildSnapshotDependencyChains' chains
   (BasePlayer.cs:5121-5196): dict chains (has children, or parent earlier in batch) in insertion
-  order, then childless singles. Metric `tools/orderdist.py` (docs/net/CAPDIFF.md).
+  order, then childless singles.
 - Platform parenting (72e208613): a TriggerParent'd player's platform counts as parent.
 - fix-heldchild: CanUseNetworkCache is false for authLevel != 0 (BasePlayer.cs:10035-10053) on NPC
   players too, not only `Player`.
@@ -38,7 +38,7 @@ Landed results, newest last; details live in each round's commit message (`git l
 - fix-inwinroots (wave 22): thrown-rhib-s2 trailer; only pins.json differs.
 
 ## Round 9n (fix-corpsemark, fix-readyflood)
-- `tools/dropcensus.py`: a dropped pin is missing only without a counterpart (uid, idmap, same prefab
+- Drop census: a dropped pin is missing only without a counterpart (uid, idmap, same prefab
   within 1 m). Marker gaps were aside-id artifacts; player_corpse misses 23 → 13 on proof-cs.
 - Uid-shift corpses are downstream of combat-kill-s3's extra death (FrameGrid table below).
 - combat-kill-s3 kick reasons: vanilla's OnNetworkMessage flood gate (1/s for user info, Ready,
@@ -117,14 +117,14 @@ fix-groupsched 670051ee8 stays unpushed (steers toward the recording).
 - Wounding death ~3.9 s late in clocks5-hunt-s3-tt (rsfbot3, 33555), so the client's respawn is
   ignored (owner fix-snapqueue, after too_far unless it feeds it): check WoundingTick's duration
   draw and cadence (calldiff if probed, else rsre xref + randdiff).
-- ai8-herd 31029 / frames-herd-r9 queued-pose sends: needs a gather-tap recapture
-  (net-handover.md § Update-frame gap).
+- ai8-herd 31029 / frames-herd-r9 queued-pose sends: needs a gather-tap recapture: only its records
+  give the admitted frames (matching send frames by time or by `sf` was tried and failed).
 - rsf-vehicle's crane port is unwired (fix-queue).
 
 ## Det boot order and det rows (fix-bootorder … fix-buoyshark)
 Measure: report.txt (`first … at frame`, `BOOT: N boot draws unpinned`); vanilla's draws are
 per call (at call end, nested first). Name ours' prefab ids via stringpool.json `byId`, never
-vanilla's spawn names. Survey: each det run dir's report.txt from a wave's regress.txt.
+vanilla's spawn names. Survey: each det run dir's report.txt from a full regress.txt.
 - SaveRestore.Load: map entities not in the save first; then per record Spawn (ServerInit, children
   inline) then Load (item uids), id order; PostServerLoad after (`lifecycle::init_restored`).
 - rand nesting (`rand/calls.rs`): a recorded call spans its nested draws, so a port that draws

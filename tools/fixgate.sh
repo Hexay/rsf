@@ -5,10 +5,10 @@
 # One line per stage: `<stage> ok|FAIL <exit> <s>s`; logs in out/gate/<checkout>-<stamp>/. Exit 0 = all green.
 # Without regress args only the entries `porttags select` picks for the diff against origin/master
 # run (docs/net/replay/REGRESS.md § Selective gate); FULL=1 runs all and is the only stamped gate.
-# REGRESS_J (default 7: p90 replay PSS 1.1 GB, research/speed/agent-time.md § Replay memory) = `regress run -j`. PKGS overrides the tested packages.
+# REGRESS_J (default 7: p90 replay PSS 1.1 GB) = `regress run -j`. PKGS overrides the tested packages.
 set -uo pipefail
 if [ "${1:-}" = --cargo ]; then
-  # clippy: 0 none, 1 clippy first (prepush), 2 clippy last (wave; it never caught a bug in prepush, 2026-11-24..12-08); rsf-server's physx,steam: tools/clippy-features.sh, nightly
+  # clippy: 0 none, 1 clippy first (prepush), 2 clippy last (the gate; it never caught a bug in prepush, 2026-11-24..12-08); rsf-server's physx,steam: tools/clippy-features.sh, nightly
   log=$2; clippy=$3
   pk=${PKGS:--p rsf-server -p replay -p rsf-physics -p porttags -p rsf-ai -p rsf-npc -p rsf-nav -p rsf-vehicle -p rsf-plugins -p rsf-deploy -p rsf-farm -p rsf-io}
   # porttags' tests read other crates' sources as files: they run whatever PKGS names (wave 37)
@@ -33,9 +33,9 @@ if [ "${1:-}" = --cargo ]; then
   }
   rcargo() { tools/rcargo.sh "$@"; }
   [ -z "${PREPUSH_LOG:-}" ] || [ -z "${PREPUSH_REQ:-}" ] || echo "$(date -Is) $(basename "$PWD") lock-wait 0 $(($(date +%s) - PREPUSH_REQ))" >>"$PREPUSH_LOG"
-  # prepush (level 1): clippy first, check-only (~84 s in a wave): it failed fix-monooracle3 at minute 41 when last
+  # prepush (level 1): clippy first, check-only (~84 s): it failed fix-monooracle3 at minute 41 when last
   # both levels lint alike: clippy force-warns floatcast's lint (stays a warning under -D warnings) and floatcast reads
-  # its log (a second clippy pass cost 265-532 s per prepush; the wave ran no floatcast at all, 2026-12-11)
+  # its log (a second clippy pass cost 265-532 s per prepush, 2026-12-11)
   lint() {
     # shellcheck disable=SC2086
     run clippy rcargo clippy -q -j 4 --profile sim $pk --all-targets -- -D warnings --force-warn clippy::cast_possible_truncation
@@ -47,8 +47,6 @@ if [ "${1:-}" = --cargo ]; then
   [ -z "${FIXGATE_NO_BINS:-}" ] || bins=
   # shellcheck disable=SC2086
   run build rcargo build -q -j 4 --profile sim $bins -p porttags
-  # tools/wave-cargo.sh queues the wave's gate from here
-  [ -n "${FIXGATE_BUILT:-}" ] && : >"$FIXGATE_BUILT"
   run porttags "${CARGO_TARGET_DIR:-target}/sim/porttags" lint
   run pins "${CARGO_TARGET_DIR:-target}/sim/porttags" pins
   # Without default features rsf-server's lib is the build stage's unit (replay's), so no second lib compile.
@@ -64,12 +62,15 @@ if [ "${1:-}" = --cargo ]; then
   export RSF_VECTORS_STATUS="$PWD/$log/vectors.json"
   # every vector twice in two orders, failing on any changed outcome (a state leak, livestock SpawnPins): ~+15 s
   export RSF_VECTORS_SHUFFLE=${RSF_VECTORS_SHUFFLE:-1}
-  # passes lost against the merge base's wave (tests/vectors.rs RSF_VECTORS_BASELINE): nearest first-parent one stored
+  # passes lost against master (tests/vectors.rs RSF_VECTORS_BASELINE): the nearest first-parent landing's, written by
+  # tools/vector-check.sh after each landing
   if [ -z "${RSF_VECTORS_BASELINE:-}" ] && s=$(git merge-base HEAD origin/master 2>/dev/null); then
     for _ in $(seq 0 50); do
       [ -f "out/vectors-baseline/$s.json" ] && { export RSF_VECTORS_BASELINE="$PWD/out/vectors-baseline/$s.json"; break; }
       s=$(git rev-parse -q --verify "$s^") || break
     done
+    # 105 landings went unchecked (2026-12-12..13) while nothing wrote baselines
+    [ -n "${RSF_VECTORS_BASELINE:-}" ] || echo "vectors WARNING: no baseline in 50 landings: lost passes go unchecked (out/vectors-baseline)"
   fi
   # shellcheck disable=SC2086
   run test rcargo test -q -j 4 --profile sim --no-default-features $pk $px

@@ -15,7 +15,7 @@ cargo run --profile sim -p replay -- <vanilla tap.jsonl> [--out DIR] [--life N|a
 **Modes.** `--fast` (the tasks' default; `RT=1` for real time) is lockstep (`fast.rs`): the server's `Sim`
 in-process on a virtual clock, no RakNet, client packets as `NetEvent`s with a fixed 1 ms delay, log and
 capture stamped `epoch0 + sim time` (`fast::EPOCH`). It is bit-for-bit deterministic
-(`tools/determinism-check.sh`) and load-independent, and takes seconds. Gotcha: keep anything that feeds
+(`tools/det-twice.sh`) and load-independent, and takes seconds. Gotcha: keep anything that feeds
 the sim off the wall clock, and tie-break HashMap-order picks by id (a wall-clock epoch moved 6–17 botfarm
 actions run to run). Build with `--profile sim`. Lockstep does not exercise RakNet (framing, splits,
 ordering, resends): run real time (`drive.rs`) for those, and before trusting a lockstep-only result.
@@ -29,7 +29,8 @@ Reference, by topic (docs/net/replay/): HOW-IT-WORKS.md (session, handshake, rem
 allow-list) · SESSIONS.md (several sessions, marker windows, frame grid) · REGRESS.md (regression set,
 cache, quick tier, selective gate, port progress, pins ratchet) · CHECKPOINTS.md · STREAMS.md (draw log,
 spawn stream, first divergence, actions, joins, groups, canaries) · STATEDIFF.md (world-state diff,
-watch) · MERGING.md (merge agents only: merging, bisect, wave attribution).
+watch) · FASTGATE.md, WIRE-JUDGE.md, NIGHTLY.md (how a push is judged) · MERGING.md (trailers, bisect, installs) ·
+DET.md, DET-LOOP.md (det scenarios).
 
 ## Which tool
 
@@ -41,7 +42,7 @@ watch) · MERGING.md (merge agents only: merging, bisect, wave attribution).
 | Did my change move regress entries? | `regress run <entries>` (§ Regression set) |
 | I know where a window diverges: replay only from just before it, over and over? | `regress checkpoint <entry> --at-firstdiv` → `<entry>@<k>`, then `tools/retry.sh <entry>@<k>` (§ Checkpoints) |
 | Which master commit made an entry fail? | `tools/regress-bisect.sh` (replay/MERGING.md § Bisect) |
-| Which pin of a failed merge wave moved an entry, which of its commits, and what did each pin's run do? | `tools/wave-attrib.sh`; runs in `out/attrib/<stamp>/runs/<label>/<entry>/` (replay/MERGING.md § Wave attribution) |
+| Does a change that must move no byte move one? | `tools/ab-bytes.sh <A> <B> <entry>…` (replay/REGRESS.md § Byte compare) |
 | Entries moved by 1–3 after a change: which draws changed? | `replay randdiff <A> <B>` (replay/STREAMS.md § Draw log) |
 | Which vanilla draw sites does ours miss or move? | `replay randdiff <vanilla> <ours>` (replay/STREAMS.md § Draw log) |
 | Which SubFill spawn tries (height, filter, placement cast, radius, post filters) differ from vanilla's, all at once? | `RSF_TAP_FILL=1` det recording, then `tools/fillcheck.sh <entry> <det-fill.jsonl>` (replay/FILLCHECK.md) |
@@ -85,8 +86,7 @@ Verdicts: `PASS`, `FAIL` (a ceiling exceeded or an `absent` cause back), `MISSIN
 changed: re-pin), `ERROR`, `WARN` (live-animal entry without records). Runs land in
 `out/regress/<name>/last-<worktree>-<pid>/`; the verdict line ends with yours. `--quick <area>` = that
 area's entries plus every `rng_canary` entry (replay/REGRESS.md § Quick tier). A reused outcome ends
-`[…s cached]` with no run dir: `--fresh` to get one. Limits, accepts and trailers: docs/net/FIX-AGENT-BRIEF.md
-§ Iterating, § Before pushing.
+`[…s cached]` with no run dir: `--fresh` to get one. Limits: docs/net/FIX-AGENT-BRIEF.md § Locks and waiting. Trailers: replay/MERGING.md § Trailers.
 
 ## Checkpoints
 

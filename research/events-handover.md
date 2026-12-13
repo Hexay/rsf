@@ -9,10 +9,7 @@ docs/server/NPCS.md § Fresh boot (boot pins). Finished passes: `git log -p -- r
 ## Start here
 
 - Work comes from `task port:queue -- --ready` (callees first); ai, vehicles and electricity lead overall.
-  Divergence hunting only for a regress entry that blocks the merge wave.
-- Each fix branch starts from origin/master, never stacked on the previous fix branch (old notes say
-  "stacked on fix-eventsN": ignore that). Bigger branches, landed in batched merge waves.
-- Progress: `porttags progress --merges`.
+  How to work: docs/net/FIX-AGENT-BRIEF.md.
 - fix-events11 (turret RC = vanilla's RCEntity pool, `entity/msg_pool.rs`) is on master. Every save load
   fills the pool, one message per record holding an rcEntity (SaveRestore.Load Pool.Get + dispose,
   SaveRestore.cs:306); a live_save-only rule failed the statediff roundtrip test. Follow-ups: queue 1.
@@ -108,7 +105,7 @@ Blockers (left open):
   RSF_WORLD_TRUTH=… RSF_WORLD_COLLIDERS=…/physics/colliders5.bin RSF_WORLD_PLACEMENT=…/building/placement.json`.
   A full run is ~25 min; out/ev37/launch-short / out/ev38/launch-short (symlinks + truncated server.log)
   run it in ~1 min. No pruner dump for w3500.
-- Map seed scan is finished (tools/map-scan.sh; out/ev35/mapscan3.log): 3500/12345 is the approved world;
+- Map seed scan is finished (out/ev35/mapscan3.log): 3500/12345 is the approved world;
   no 3000 seed has launch site or excavator. Don't rerun it.
 - Heli: `crates/rsf-physx/target/release/mesh-sweep-check --cast "<hex: ox oy oz dx dy dz r max mask>"`
   (r = 0 raycast; build with `--manifest-path crates/rsf-physx/Cargo.toml`). `rsf.hit <target>

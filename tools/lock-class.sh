@@ -27,14 +27,14 @@ bare() {
   done
 }
 
-# small_lane <class> <cmd…>: true for the commands the small gate slot may run (small or med class): ab-bytes.sh, det-twice.sh
-# (they cap their -j at LOCK_GATE_JMAX there), `replay regress run|pin` and `task regress -- …` (lane2_cmd caps their -j),
+# small_lane <class> <cmd…>: true for the commands the small gate slot may run (small or med class): det-twice.sh
+# (it caps its -j at LOCK_GATE_JMAX there), `replay regress run|pin` and `task regress -- …` (lane2_cmd caps their -j),
 # and a `small 1` one-vanilla `botfarm --run` capture (its own cap: 2 replays, tools/botfarm/src/farm.rs REPLAY_SLOTS)
 small_lane() {
   local c cls=$1
   shift
   bare "$@"
-  case ${c[0]:-} in */ab-bytes.sh | ab-bytes.sh | */det-twice.sh | det-twice.sh) return 0 ;; esac
+  case ${c[0]:-} in */det-twice.sh | det-twice.sh) return 0 ;; esac
   case ${c[0]:-}/${c[1]:-}/${c[2]:-} in *replay/regress/run | *replay/regress/pin | task/regress/--) return 0 ;; esac
   [ "$cls" = "small 1" ] && one_vanilla_run "${c[@]}"
 }
@@ -56,16 +56,6 @@ one_vanilla_run() {
   [ -n "$run" ] && [ "$v" = 1 ]
 }
 
-# remote_lane <cmd…>: true for the commands the remote gate slot may run (ab-bytes.sh, through tools/remote-gate.sh;
-# not --trial-truth, whose staged truth it doesn't sync)
-remote_lane() {
-  local c
-  bare "$@"
-  [[ " ${c[*]} " == *" --trial-truth "* ]] && return 1
-  case ${c[0]:-} in */ab-bytes.sh | ab-bytes.sh) return 0 ;; esac
-  return 1
-}
-
 # lane2_cmd <max> <cmd…>: the command in array `l2`, a `replay regress run`'s or `task regress --`'s -j capped at <max> (inserted after `run`/`--`
 # when not given: under the gate the replay's default is DEFAULT_JOBS, above the lane's cap)
 lane2_cmd() {
@@ -84,7 +74,7 @@ lane2_cmd() {
   return 0
 }
 
-# command_entries <cmd…>: the entries a gate command replays, from ab-bytes.sh, det-twice.sh, `replay regress
+# command_entries <cmd…>: the entries a gate command replays, from det-twice.sh, `replay regress
 # run|pin`, `task regress --`, `botfarm repro` and `task repro:*` command lines (after nice/env prefixes); empty when unknown.
 command_entries() {
   local c x n=0 skip=
@@ -96,12 +86,6 @@ command_entries() {
         case $x in -j) skip=1 ;; -*) ;; *) n=$((n + 1)) ;; esac
       done
       echo $((n > 2 ? n - 2 : 0)) ;;
-    */ab-bytes.sh | ab-bytes.sh)
-      for x in "${c[@]:1}"; do
-        if [ -n "$skip" ]; then skip=; continue; fi
-        case $x in --seed) return ;; --out | --trial-truth) skip=1 ;; -*) ;; *) n=$((n + 1)) ;; esac
-      done
-      [ "$n" -gt 2 ] && echo $((n - 2)) ;;
     # a repro capture replays its one window
     */botfarm | botfarm) [ "${c[1]:-}" = repro ] && echo 1 ;;
     *replay*)
@@ -121,7 +105,7 @@ command_entries() {
 # (the whole set, or LOCK_CLASS=full without a count), from LOCK_CLASS/LOCK_ENTRIES or the command line; LOCK_CLASS=full
 # forces full. Fails with the reason on stderr for a declared small over LOCK_SMALL_MAX entries (or without a count),
 # and for a command whose count it can't read with neither declared nor LOCK_PRIO (a wave) set: queued as full, a
-# few-replay script waited 5 h for a 1-min hold (research/speed/iteration-2026-12-04.md).
+# few-replay script waited 5 h for a 1-min hold (2026-12-04).
 gate_class() {
   local n=${LOCK_ENTRIES:-}
   [ -n "$n" ] || n=$(command_entries "$@")

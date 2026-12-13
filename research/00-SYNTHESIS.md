@@ -31,5 +31,5 @@ private, non-EAC, direct-connect servers first, then approach Facepunch to make 
 ## Where things are
 
 - Port plan and system order: porting-plan.md.
-- How agents work: docs/net/FIX-AGENT-BRIEF.md, docs/WORKFLOWS.md.
+- How agents work: docs/net/FIX-AGENT-BRIEF.md.
 - Milestone 1 scope: docs/design/M1.md.

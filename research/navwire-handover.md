@@ -51,7 +51,7 @@ A/B plan: A = out/bin/d351b521d…/replay (archived), B = target/sim/replay of t
   A/B vs out/bin/3f79bf0d0 (control A/A 0 DIFF): 227 entries differ only in coverage.json + 65 det-spawns
   `site` lines (ai6-roam: animal/mod.rs:42→43, push 1–5's `swim_tick` mod line), state 0 diffs.
   ai9-bears MISSING on both sides: out/regress/ai9-bears re-pinned by the wolf line (95a5302ad, not yet on master).
-- Census survey (`<scratchpad>/navwire/live.py` = unported types live in a wave's coverage.json, `real.py` =
+- Census survey (`<scratchpad>/navwire/live.py` = unported types live in a nightly's coverage.json, `real.py` =
   marks names with no snake_case fn / dotted mention): most remaining live rows are ported-but-untagged.
   Genuinely unported and live: BaseEntity.UpdateNetworkGroup's override (regroup.rs ports only the base
   branch: global broadcast, parent inherit, Limbo, RoomOcclusion branches are inlined/approximated),

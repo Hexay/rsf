@@ -54,11 +54,7 @@ wrappers: `tools/botfarm repro up --server-dir <clone> --port 29600`, then `run 
     the others at 56.728 and 56.734.
   - Ours sends conn#0 a single unordered one at 56.746. On the other two connections it sends an
     unordered copy plus an ordered one (56.729/56.729 and 56.735/56.738).
-  - So ours' queued-pose SnapshotQueue send goes unordered where vanilla's goes ordered.
-  - Repro: `snapcount.py out/regress/frames-herd-r9 <run> --ent 26549`.
-- The master binary FAILs state≠ by 1–2 on the new entries, as expected: they were pinned with head.
-- snapcount.py is at b1a660456 (not on master): `python3 snapcount.py <vanilla tap> <ours run dir>`.
-
+  - So ours' queued-pose SnapshotQueue send goes unordered where vanilla's goes ordered.- The master binary FAILs state≠ by 1–2 on the new entries, as expected: they were pinned with head.
 ## 2. clocks3-loot-s30 window closes
 
 - Probes: data/probes-windows.toml (`DecayEntity.StopBeingDemolishable`,
