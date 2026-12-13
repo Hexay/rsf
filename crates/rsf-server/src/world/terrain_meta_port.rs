@@ -47,6 +47,7 @@ impl FromProbe for TerrainMeta {
 pub fn normalize_x(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
     let mut cx = Cx::new(world, v);
     let (meta, x) = (TerrainMeta::from_probe(&mut cx, "t")?, f32::from_probe(&mut cx, "x")?);
+    // as-ok: TerrainMeta::of's size is WorldInfo's u32
     let map = super::HeightMap::new(meta.size.x as u32, 2, vec![0; 4]).ok_or("no HeightMap")?;
     Ok(Some(crate::probe::V::from(map.normalize(x)).json()))
 }
