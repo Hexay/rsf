@@ -50,7 +50,7 @@ impl Ret for H {
             H::Str(s) => return Some(V::Str(s.to_string())),
             H::Subs(e) => return (&crate::probe::Arg(&super::bind::subscribers(world, e))).probe_arg(),
             H::Conn(c) => return (&crate::probe::Arg(&Some(c))).probe_arg(),
-            H::Tf(_) | H::Net(_) | H::Group(_) | H::Hit(_) | H::Msg(_) | H::Save | H::Scope(_) | H::Part(..) | H::Obj | H::Obb(_) | H::Server | H::Visibility | H::Item(_) | H::Def(_) | H::DefCond(_) => return None,
+            H::Tf(_) | H::Net(_) | H::Group(_) | H::Hit(_) | H::Msg(_) | H::Save | H::Scope(_) | H::Part(..) | H::Obj | H::Obb(_) | H::Server | H::Visibility | H::Item(_) | H::Def(_) | H::DefCond(_) | H::TurretQueue(_) => return None,
         };
         (&crate::probe::Arg(&e)).probe_arg().or_else(|| crate::probe::EntOf(&e).probe_ent())
     }
