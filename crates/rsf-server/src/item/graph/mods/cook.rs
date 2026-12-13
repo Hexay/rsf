@@ -4,6 +4,7 @@
 use super::super::{ContainerRef, CycleHandler, ItemGraph, ItemRef};
 use rsf_proto::generated::protobuf::ItemInstanceData;
 
+#[crate::probe::methods]
 impl ItemGraph {
     /// port: ItemModBurnable.OnItemCreated
     #[crate::probe::hit]

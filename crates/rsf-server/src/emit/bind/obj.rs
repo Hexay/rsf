@@ -1,26 +1,39 @@
-//! [`H::Obj`]: the vector's by-value `this` (no net id, no host), its fields read from vanilla's
-//! recorded `pre`, independent of the harness's member paths; and the plain classes' calls.
+//! By-value objects: [`H::Obj`], the vector's plain-class `this` (no net id, no host), and
+//! [`H::Item`], a recorded item (`item.rs`): fields read from vanilla's recorded `pre`, independent of
+//! the harness's member paths, and written in place; what `this` holds after is compared with
+//! vanilla's post (`this_out`). Also the plain classes' calls.
 
 use rsf_emit::unbound;
 use rsf_physics::Vec3;
+use serde_json::{Map, Value};
 
 use super::part::PartVal;
 use super::{EcsCx, H};
 use crate::emit::traits::*;
 
 impl EcsCx<'_> {
-    pub(super) fn obj_get<T: PartVal>(&mut self, name: &str) -> T {
-        let v = self.obj.as_ref().and_then(|o| o.get(name)).cloned().unwrap_or_else(|| unbound(&format!("plain this field {name}")));
+    fn by_value(&mut self, this: H) -> Option<&mut Map<String, Value>> {
+        match this {
+            H::Obj => self.obj.as_mut(),
+            H::Item(k) => self.items.get_mut(k as usize),
+            _ => None,
+        }
+    }
+
+    pub(super) fn obj_get<T: PartVal>(&mut self, this: H, name: &str) -> T {
+        let v = self.by_value(this).and_then(|o| o.get(name)).cloned().unwrap_or_else(|| unbound(&format!("by-value {this:?} field {name}")));
         T::from_json(self, &v, name)
     }
 
-    /// A plain `this`'s field store, seen by the body's later reads. Its post isn't compared, so the
-    /// run counts apart (`via_registry`).
-    pub(super) fn obj_set<T: PartVal>(&mut self, name: &str, v: T) {
+    pub(super) fn obj_set<T: PartVal>(&mut self, this: H, name: &str, v: T) {
         let json = v.to_json(self);
-        let o = self.obj.as_mut().unwrap_or_else(|| unbound(&format!("plain this field write {name}")));
+        let o = self.by_value(this).unwrap_or_else(|| unbound(&format!("by-value {this:?} field write {name}")));
         o.insert(name.to_owned(), json);
-        self.via_registry = true;
+    }
+
+    /// A by-value `this`'s fields after the body.
+    pub fn this_out(&mut self, this: H) -> Option<Map<String, Value>> {
+        self.by_value(this).cloned()
     }
 
     fn obj_spline(&self) -> crate::truth::trains::SplineData {

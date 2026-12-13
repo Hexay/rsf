@@ -6,6 +6,7 @@ use super::super::delegates::{Event, Handler};
 use super::super::{Effect, EntityKind, GContainer, ItemGraph, ItemRef};
 use super::{ContainerMod, ItemModKind};
 
+#[crate::probe::methods]
 impl ItemGraph {
     fn container_mod(&self, i: ItemRef, m: usize) -> ContainerMod {
         self.mod_kind(i, m).container().cloned().unwrap_or_default()

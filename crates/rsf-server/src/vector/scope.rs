@@ -106,7 +106,7 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
     super::save_arg::connect_viewer(world, v)?;
     super::save_arg::connect_players(world, v)?;
     super::gen2::host(world, v)?;
-    let mut unmodelled = Vec::new();
+    let mut unmodelled = super::items::unrecorded(v);
     for n in &v.pre.nodes {
         // a non-entity `this` (a work queue) with nothing recorded: nothing to build
         if n.id.is_none() && n.v.iter().all(|(k, val)| val.is_null() || SPAWN_KEYS.contains(&k.as_str())) {
@@ -162,6 +162,7 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
     let tracer = super::callees::install(world, cfg.probed)?;
     super::save_arg::take_msg();
     super::save_arg::take_chain_msg();
+    super::items::take_this();
     rsf_vectors::step::restart();
     let ret = {
         let _scope = crate::probe::scope(world);
@@ -180,7 +181,8 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
     let part = super::save_arg::take_msg();
     let chain = super::save_arg::take_chain_msg().filter(|_| v.msg.is_some()).or_else(|| part.as_ref().and_then(|_| super::save_arg::chain_msg(world, v)));
     let msg_chain = chain.is_some();
-    Ok(Observed { calls, msg: chain.or(part), msg_chain, unmodelled, ..observe(world, v, ret, cfg.excludes, brains) })
+    let this_node = super::items::take_this();
+    Ok(Observed { calls, msg: chain.or(part), msg_chain, unmodelled, this_node, ..observe(world, v, ret, cfg.excludes, brains) })
 }
 
 fn entity(world: &World, id: u64) -> Option<Entity> {

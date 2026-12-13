@@ -2,6 +2,7 @@
 
 use super::{ContainerRef, Effect, ItemGraph, ItemRef};
 
+#[crate::probe::methods]
 impl ItemGraph {
     /// port: Item.MarkDirty
     #[crate::probe::hit]

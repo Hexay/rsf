@@ -6,6 +6,7 @@ use super::ItemModKind;
 /// `BaseEntity.Flags.Disabled`.
 const FLAG_DISABLED: i32 = 0x40;
 
+#[crate::probe::methods]
 impl ItemGraph {
     fn entity_mod(&self, i: ItemRef, m: usize) -> (u32, u32, bool, bool) {
         match *self.mod_kind(i, m) {

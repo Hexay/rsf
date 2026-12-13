@@ -932,24 +932,6 @@ impl T_InvisibleVendingMachine for crate::emit::bind::EcsCx<'_> {
     fn set_InvisibleVendingMachine__cachedShopKeeper(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "InvisibleVendingMachine", "cachedShopKeeper", v) }
     fn set_InvisibleVendingMachine__hasCurrentPlayerPurchasedSomething(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "InvisibleVendingMachine", "hasCurrentPlayerPurchasedSomething", v) }
 }
-impl T_Item for crate::emit::bind::EcsCx<'_> {
-    fn Item__HasFlag(&mut self, this: Self::R, f_: i32) -> bool { rsf_emit::Core::routed(self, "Item.HasFlag", Some(this), |cx| crate::emit::emitted::emit_Item__HasFlag(cx, this, f_)) }
-    fn Item__amount(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "Item", "amount") }
-    fn Item__contents(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Item", "contents") }
-    fn Item__flags(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "Item", "flags") }
-    fn Item__get_isBroken(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "Item.get_isBroken", Some(this), |cx| crate::emit::emitted::emit_Item__get_isBroken(cx, this)) }
-    fn Item__info(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Item", "info") }
-    fn Item__isServer(&mut self, this: Self::R) -> bool { self.part_get_of(this, "Item", "isServer") }
-    fn Item__parent(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Item", "parent") }
-    fn Item__uid(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Item", "uid") }
-    fn set_Item__amount(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "Item", "amount", v) }
-    fn set_Item__contents(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Item", "contents", v) }
-    fn set_Item__flags(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "Item", "flags", v) }
-    fn set_Item__info(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Item", "info", v) }
-    fn set_Item__isServer(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "Item", "isServer", v) }
-    fn set_Item__parent(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Item", "parent", v) }
-    fn set_Item__uid(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Item", "uid", v) }
-}
 impl T_ItemAmount for crate::emit::bind::EcsCx<'_> {
     fn ItemAmount__amount(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "ItemAmount", "amount") }
     fn ItemAmount__itemDef(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemAmount", "itemDef") }
@@ -1002,21 +984,6 @@ impl T_ItemCrafter for crate::emit::bind::EcsCx<'_> {
     fn ItemCrafter__queue(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemCrafter", "queue") }
     fn set_ItemCrafter__owner(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemCrafter", "owner", v) }
     fn set_ItemCrafter__queue(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemCrafter", "queue", v) }
-}
-impl T_ItemDefinition for crate::emit::bind::EcsCx<'_> {
-    fn ItemDefinition__condition(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemDefinition", "condition") }
-    fn ItemDefinition__get_ItemModWearable(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "ItemDefinition.get_ItemModWearable", Some(this), |cx| cx.part_get_of(this, "ItemDefinition", "<ItemModWearable>k__BackingField")) }
-    fn ItemDefinition__get_isHoldable(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "ItemDefinition.get_isHoldable", Some(this), |cx| cx.part_get_of(this, "ItemDefinition", "<isHoldable>k__BackingField")) }
-    fn ItemDefinition__itemid(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "ItemDefinition", "itemid") }
-    fn ItemDefinition__shortname(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemDefinition", "shortname") }
-    fn ItemDefinition__stackable(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "ItemDefinition", "stackable") }
-    fn set_ItemDefinition__condition(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemDefinition", "condition", v) }
-    fn set_ItemDefinition__itemid(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "ItemDefinition", "itemid", v) }
-    fn set_ItemDefinition__shortname(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemDefinition", "shortname", v) }
-    fn set_ItemDefinition__stackable(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "ItemDefinition", "stackable", v) }
-}
-impl T_ItemDefinition_Condition for crate::emit::bind::EcsCx<'_> {
-    fn ItemDefinition_Condition__max(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "ItemDefinition+Condition", "max") }
 }
 impl T_ItemManager for crate::emit::bind::EcsCx<'_> {
     fn ItemManager__DoRemoves(&mut self, force_: bool) { rsf_emit::Core::routed(self, "ItemManager.DoRemoves", None, |cx| crate::emit::emitted::emit_ItemManager__DoRemoves(cx, force_)) }
