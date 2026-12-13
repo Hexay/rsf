@@ -12,6 +12,21 @@ unsafe extern "C" {
     fn rsfpx_force_rigid_id(w: *mut c_void, id: u32) -> u32;
     fn rsfpx_rigid_base(w: *mut c_void, base: u32);
     fn rsfpx_ids_layout(w: *mut c_void, id: u32, sid: u32, out: *mut i64) -> u32;
+    fn rsfpx_constraints(w: *mut c_void, out: *mut u32, cap: u32) -> u32;
+    fn rsfpx_constraint_pool(w: *mut c_void, out: *mut u32, cap: u32) -> u32;
+    fn rsfpx_constraint_layout(w: *mut c_void, out: *mut i64) -> u32;
+}
+
+/// A scene constraint (vehicle block, joint): its Dy::Constraint::index, the solve-order key
+/// (research/vehicles/wheelcollider.md § Solve order), and its bodies' RigidSim IDs (None: static or world).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ConstraintId {
+    pub id: u32,
+    pub bodies: [Option<u32>; 2],
+}
+
+fn pool_of(buf: &[u32], n: usize) -> Pool {
+    Pool { current: buf[0], pending: buf[2], free: buf[3..n].iter().copied().take(buf[1] as usize).collect() }
 }
 
 /// The pool: next fresh ID, the free list (top = next reused first) and the pending count
@@ -34,8 +49,29 @@ impl World {
     pub fn rigid_pool(&self, top: usize) -> Pool {
         let mut buf = vec![0u32; top + 3];
         let n = unsafe { rsfpx_rigid_pool(self.0, buf.as_mut_ptr(), buf.len() as u32) } as usize;
-        let free_len = buf[1] as usize;
-        Pool { current: buf[0], pending: buf[2], free: buf[3..n].to_vec().into_iter().take(free_len).collect() }
+        pool_of(&buf, n)
+    }
+
+    /// Every scene constraint, in Sc::Scene's hash-set order.
+    pub fn constraints(&self) -> Vec<ConstraintId> {
+        let mut buf = vec![0u32; 3 * 4096];
+        let n = unsafe { rsfpx_constraints(self.0, buf.as_mut_ptr(), buf.len() as u32) } as usize;
+        let body = |r: u32| (r != u32::MAX).then_some(r);
+        buf[..n].chunks(3).map(|c| ConstraintId { id: c[0], bodies: [body(c[1]), body(c[2])] }).collect()
+    }
+
+    /// The constraint ID pool, with at most `top` free IDs.
+    pub fn constraint_pool(&self, top: usize) -> Pool {
+        let mut buf = vec![0u32; top + 3];
+        let n = unsafe { rsfpx_constraint_pool(self.0, buf.as_mut_ptr(), buf.len() as u32) } as usize;
+        pool_of(&buf, n)
+    }
+
+    /// Constraint field offsets for tools/truth/src/PxIds.cs (order: cpp/constraint_ids.cpp).
+    pub fn constraint_layout(&self) -> Vec<i64> {
+        let mut out = [0i64; 16];
+        let n = unsafe { rsfpx_constraint_layout(self.0, out.as_mut_ptr()) } as usize;
+        out[..n].to_vec()
     }
 
     /// The next added actor gets RigidSim ID `id`; false when a live dynamic holds it.
@@ -65,6 +101,25 @@ mod tests {
     use crate::{Body, SceneCfg, Shape};
 
     #[test]
+    fn constraint_ids_come_back_lifo() {
+        let _one = crate::one_world();
+        let (mut w, car, wheels) = vehicle_scene();
+        let rid = w.rigid_id(car, false);
+        let a = w.vehicle(car, &wheels, 0, 0).expect("vehicle");
+        let b = w.vehicle(car, &wheels, 0, 0).expect("vehicle");
+        let ids = |w: &World| { let mut v: Vec<u32> = w.constraints().iter().map(|c| c.id).collect(); v.sort(); v };
+        assert_eq!(ids(&w), vec![0, 1]);
+        assert!(w.constraints().iter().all(|c| c.bodies == [rid, None]));
+        assert!(w.constraint_layout()[6] >= 0, "ConstraintSim::mCore found");
+        drop(a);
+        w.step(1.0 / 16.0);
+        assert_eq!(w.constraint_pool(8), Pool { current: 2, free: vec![0], pending: 0 });
+        let c = w.vehicle(car, &wheels, 0, 0).expect("vehicle");
+        assert_eq!(ids(&w), vec![0, 1], "the freed ID comes back first");
+        drop((b, c));
+    }
+
+    #[test]
     fn forced_ids_stay_apart_from_unforced() {
         let _one = crate::one_world();
         let mut w = World::new(&SceneCfg::default()).unwrap();
@@ -83,6 +138,29 @@ mod tests {
         let b = w.add_dynamic([0.0, 2.0, 0.0, 0.0, 0.0, 0.0, 1.0], &shape, &Body::kinematic()).unwrap();
         assert_eq!(w.rigid_id(b, false), Some(UNFORCED_BASE + 1));
     }
+}
+
+/// A scene with one box car and its 4 wheels (no vehicle yet).
+fn vehicle_scene() -> (World, u32, [crate::vehicle::Wheel; 4]) {
+    let mut w = World::new(&crate::SceneCfg::default()).expect("scene");
+    let shape = [crate::Shape::new(crate::Shape::BOX, 1.0, 0.5, 2.0)];
+    let body = crate::Body { mass: 100.0, inertia: [50.0; 3], body_flags: 0, ..crate::Body::kinematic() };
+    let car = w.add_dynamic([0.0, 2.0, 0.0, 0.0, 0.0, 0.0, 1.0], &shape, &body).expect("car");
+    let wheel = |x: f32, z: f32| crate::vehicle::Wheel {
+        radius: 0.4, width: 0.1, mass: 20.0, moi: 1.6, damping: 0.25, spring: 3e4, damper: 4e3, max_compression: 0.3,
+        max_droop: 0.1, sprung_mass: 25.0, centre: [x, -0.5, z], susp_dir: [0.0, -1.0, 0.0], susp_app: [x, -0.5, z],
+        tire_app: [x, -0.5, z], layer_mask: u32::MAX,
+    };
+    (w, car, [wheel(-1.0, 1.5), wheel(1.0, 1.5), wheel(-1.0, -1.5), wheel(1.0, -1.5)])
+}
+
+/// `constraint_layout` from a throwaway scene with one vehicle (its constraint finds ConstraintSim::mCore).
+pub fn constraint_layout() -> Vec<i64> {
+    let (mut w, car, wheels) = vehicle_scene();
+    let veh = w.vehicle(car, &wheels, 0, 0).expect("vehicle");
+    let l = w.constraint_layout();
+    drop(veh);
+    l
 }
 
 /// `ids_layout` from a throwaway scene (one static box, one kinematic box).

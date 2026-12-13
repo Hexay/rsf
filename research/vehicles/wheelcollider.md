@@ -157,9 +157,34 @@ vehicle constraint; vehicle updates 173/173 exact).
   (and a step passed) solves them first-first. The ram on a live server gets recycled ids (Unity's ramland-3 order:
   joint, block 0, block 1, contact); server wiring must reproduce the scene's constraint create/free history.
 - car-spike `SPIKE_RECYCLE=1` (rig.rs) frees a throwaway vehicle's ids first: 12 → 38/174 exact; steps 0–16 exact.
-- Next residual, step 17 on: Unity batches the joint 4-wide (len 171) with three other world cars' 1D constraints
-  (merged islands); we solve it alone. Same shape as car-land's batching steps: needs those cars in the scene.
-  Runner: out/exactness/solver/ramspike.sh <tag> [ENV=val].
+- Step 17 on, Unity solves the joint in a 4-wide 1D batch (len 171) with the sticky-tyre constraints of the three
+  boot-spawned world cars (2572 2612 2596, 100+ m away: islands are merged for the solve, distance doesn't matter).
+  car-spike `SPIKE_WORLD="id:actor …"` adds them (statics under each, steps from the ram's first frame): the batch
+  matches Unity's and the ram and door stay exact although the cars' own values are far off (SIMD lanes are
+  independent; car order within the batch doesn't matter, only that the joint batches 4-wide).
+- Sleep gates the batch: CarPhysics.FixedUpdate calls `rBody.Sleep()` itself (stationary 10 s, no driver), seen as
+  the next dump's `sleep 1`; without it our cars stay in the batch from step 145. Spike: putToSleep after the
+  vehicle update of that step (before it, our vehicle update wakes the body again).
+- Result (2026-12-13, RECYCLE + WORLD + sleep): 174/174 velocity-exact, 165/174 pose-exact: Unity's ram still moves
+  in its Sleep() step (the vehicle's velocity write lands after Sleep), ours is zeroed; the 9 asleep steps after it
+  carry that one offset. Controls: RECYCLE alone 46/174, WORLD alone 20/174.
+- Server consequence: ids and batches are scene-global, so the ram is exact only if the whole scene's vehicle and
+  joint create/free history (boot car spawns, module rebuilds in physx/cars.rs `sync`) and scripted sleeps match.
+  Runner: out/exactness/solver/ramworld.sh <tag> [ENV=val] (WORLD= overrides the car list).
+- Vanilla's ids, tapped (RSF_TAP_CONSTRAINT_IDS=1: `cids <event> frame <n> pool <current> <free> <pending> free <top
+  first> cons <id>:<rid0>:<rid1>:<actor0>:<actor1>`, PxIds.Constraints; ours: `World::constraints`/`constraint_pool`).
+  ramland-4: at boot 6 constraints (ids 1 2 3 on three other actors; cars 2572 = 5, 2596 = 7, 2612 = 9); 2572's
+  camper attach frees 5 and takes 10. The ram's init takes 5 (door vehicle), then 8 6 (freed again), then 4 0 (ram
+  blocks) from the free list and a fresh 11 (joint): solve order joint 11 > 10 > 9 > 7, as the spike needed.
+- Per entity (tap cids.txt, ramland-6): every build happens in AwakeFromInstantiate (none at the raw instantiate or
+  the entity-scene move). Boot-save load order: pedaltrike (0 freed, 1), two ridablehorses (2, 3; one 1-body
+  constraint each), cars 2572 (4 freed, 5), 2596 (6, 7), 2612 (8, 9); then 2572's camper attach re-inserts its actor
+  (RigidSim 12125 → 12606) and rebuilds 5 → 10. Ram activation: door 5, ram 8 6 freed then 4 0, joint 11.
+  Root-body WheelCollider vehicles (cars, trike, ram) build twice on activation, the door's once: cause unknown
+  (not ConfigureVehicleSubsteps: CarPhysics is made in ServerInit, after). Frees: horses 2 3 (frame +132), cars
+  on CarPhysics sleep (disable_wheels_when_sleeping), trike 1 later.
+- A ConstraintSim (so its id) is also destroyed and re-made when an attached actor leaves and re-enters the scene
+  (ScConstraintSim.cpp), so re-inserts free and draw ids like rebuilds.
 
 ## Open
 
