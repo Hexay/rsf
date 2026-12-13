@@ -1,0 +1,61 @@
+# Explained fails of the fxt recapture (vehicle/train saves with Time.fixedTime, docs/net/PASSIVE-CAPTURE.md), 2026-12-13.
+AutoTurret.Save fxt-capture#2878668 # fxt recapture 2026-12-13, untriaged: pre NPCAutoTurret.PowerOrder: not settable; call 0: vanilla ContainerIOEntity.Save ours none
+AutoTurret.Save fxt-capture#4204082 # fxt recapture 2026-12-13, untriaged: pre NPCAutoTurret.PowerOrder: not settable; call 0: vanilla ContainerIOEntity.Save ours none
+AutoTurret.Save fxt-capture#4204087 # fxt recapture 2026-12-13, untriaged: pre NPCAutoTurret.PowerOrder: not settable; call 0: vanilla ContainerIOEntity.Save ours none
+AutoTurret.Save fxt-capture#42962612 # fxt recapture 2026-12-13, untriaged: pre NPCAutoTurret.PowerOrder: not settable; call 0: vanilla ContainerIOEntity.Save ours none
+AutoTurret.Save fxt-capture#4495763 # fxt recapture 2026-12-13, untriaged: pre NPCAutoTurret.PowerOrder: not settable; call 0: vanilla ContainerIOEntity.Save ours none
+AutoTurret.Save fxt-capture#4495769 # fxt recapture 2026-12-13, untriaged: pre NPCAutoTurret.PowerOrder: not settable; call 0: vanilla ContainerIOEntity.Save ours none
+AutoTurret.Save fxt-capture#4785549 # fxt recapture 2026-12-13, untriaged: pre NPCAutoTurret.PowerOrder: not settable; call 0: vanilla ContainerIOEntity.Save ours none
+AutoTurret.Save fxt-capture#4785562 # fxt recapture 2026-12-13, untriaged: pre NPCAutoTurret.PowerOrder: not settable; call 0: vanilla ContainerIOEntity.Save ours none
+AutoTurret.Save fxt-capture#5307702 # fxt recapture 2026-12-13, untriaged: pre NPCAutoTurret.PowerOrder: not settable; call 0: vanilla ContainerIOEntity.Save ours none
+AutoTurret.Save fxt-capture#5307711 # fxt recapture 2026-12-13, untriaged: pre NPCAutoTurret.PowerOrder: not settable; call 0: vanilla ContainerIOEntity.Save ours none
+AutoTurret.Save fxt-capture#5582407 # fxt recapture 2026-12-13, untriaged: pre NPCAutoTurret.PowerOrder: not settable; call 0: vanilla ContainerIOEntity.Save ours none
+AutoTurret.ServerThink fxt-capture#2880814 # fxt recapture 2026-12-13, untriaged: pre NPCAutoTurret.<IsDestroyed>k__BackingField: not settable; call 0: vanilla AutoTurret.UpdateAutoTurretTick.
+AutoTurret.ServerThink fxt-capture#2880863 # fxt recapture 2026-12-13, untriaged: pre NPCAutoTurret.<IsDestroyed>k__BackingField: not settable; call 0: vanilla AutoTurret.UpdateAutoTurretTick.
+AutoTurret.ServerThink fxt-capture#2913127 # fxt recapture 2026-12-13, untriaged: pre NPCAutoTurret.<IsDestroyed>k__BackingField: not settable; call 0: vanilla AutoTurret.UpdateAutoTurretTick.
+AutoTurret.ServerThink fxt-capture#2916877 # fxt recapture 2026-12-13, untriaged: pre NPCAutoTurret.<IsDestroyed>k__BackingField: not settable; call 0: vanilla AutoTurret.UpdateAutoTurretTick.
+AutoTurret.ServerThink fxt-capture#2943430 # fxt recapture 2026-12-13, untriaged: pre NPCAutoTurret.<IsDestroyed>k__BackingField: not settable; call 0: vanilla AutoTurret.UpdateAutoTurretTick.
+AutoTurret.ServerThink fxt-capture#2943462 # fxt recapture 2026-12-13, untriaged: pre NPCAutoTurret.<IsDestroyed>k__BackingField: not settable; call 0: vanilla AutoTurret.UpdateAutoTurretTick.
+AutoTurret.ServerThink fxt-capture#3040124 # fxt recapture 2026-12-13, untriaged: pre NPCAutoTurret.<IsDestroyed>k__BackingField: not settable; call 0: vanilla AutoTurret.UpdateAutoTurretTick.
+AutoTurret.ServerThink fxt-capture#3040139 # fxt recapture 2026-12-13, untriaged: pre NPCAutoTurret.<IsDestroyed>k__BackingField: not settable; call 0: vanilla AutoTurret.UpdateAutoTurretTick.
+AutoTurret.ServerThink fxt-capture#3048453 # fxt recapture 2026-12-13, untriaged: pre NPCAutoTurret.<IsDestroyed>k__BackingField: not settable; call 0: vanilla AutoTurret.UpdateAutoTurretTick.
+AutoTurret.ServerThink fxt-capture#3048463 # fxt recapture 2026-12-13, untriaged: pre NPCAutoTurret.<IsDestroyed>k__BackingField: not settable; call 0: vanilla AutoTurret.UpdateAutoTurretTick.
+BaseCombatEntity.MaxHealth fxt-capture#2942343 # fxt recapture 2026-12-13, untriaged: pre ScientistNPC2.<LastNoiseVolume>k__BackingField: not settable; ProjectileWeaponMod#23607.transform.rotation
+BaseNetworkable.OnChildAdded fxt-capture#2936736 # fxt recapture 2026-12-13, untriaged: pre BasePlayer.<CurrentTutorialAllowance>k__BackingField: not settable; BasePlayer#23854.transform.hasChanged:
+BaseNetworkable.OnChildAdded fxt-capture#3048170 # fxt recapture 2026-12-13, untriaged: pre UnderwaterDweller.<CurrentTutorialAllowance>k__BackingField: not settable; UnderwaterDweller#23886.transfo
+BaseNetworkable.OnChildAdded fxt-capture#3048246 # fxt recapture 2026-12-13, untriaged: pre ScientistNPC.<CurrentTutorialAllowance>k__BackingField: not settable; ScientistNPC#23897.transform.hasChan
+BaseNetworkable.OnChildAdded fxt-capture#3048289 # fxt recapture 2026-12-13, untriaged: pre ScientistNPC.<CurrentTutorialAllowance>k__BackingField: not settable; ScientistNPC#23897.transform.hasChan
+BaseNetworkable.OnChildAdded fxt-capture#3052855 # fxt recapture 2026-12-13, untriaged: pre UnderwaterDweller.<CurrentTutorialAllowance>k__BackingField: not settable; BaseProjectile#23891.transform.
+BasePlayer.IsWounded fxt-capture#2942262 # fxt recapture 2026-12-13, untriaged: pre BasePlayer.<CurrentTutorialAllowance>k__BackingField: not settable; BasePlayer#23854._playerStateDirty: va
+BaseVehicle.Save fxt-capture#2880216 # fxt recapture 2026-12-13, untriaged: pre Bike.ItemOwnership.amount: not settable; call 0: vanilla BaseCombatEntity.Health ours none
+BaseVehicle.Save fxt-capture#2880223 # fxt recapture 2026-12-13, untriaged: pre Bike.ItemOwnership.amount: not settable; BikeSeat#11693.transform.rotation: vanilla kept ["0x3c157abb","0x
+BaseVehicle.Save fxt-capture#2938269 # fxt recapture 2026-12-13, untriaged: pre RidableHorse.ItemOwnership.amount: not settable; HorseSaddle#11765.transform.rotation: vanilla kept ["0xbc
+BaseVehicle.Save fxt-capture#4495733 # fxt recapture 2026-12-13, untriaged: pre RidableHorse.ItemOwnership.amount: not settable; HorseSaddle#11777.transform.rotation: vanilla kept ["0x3d
+BaseVehicle.get_allMountPoints fxt-capture#2880250 # fxt recapture 2026-12-13, untriaged: ret: vanilla [null] ours []
+BaseVehicle.get_allMountPoints fxt-capture#2880259 # fxt recapture 2026-12-13, untriaged: ret: vanilla [null,null] ours []
+BaseVehicle.get_allMountPoints fxt-capture#2910595 # fxt recapture 2026-12-13, untriaged: ret: vanilla [null,null,null,null,null,null] ours []
+BaseVehicle.get_allMountPoints fxt-capture#2910668 # fxt recapture 2026-12-13, untriaged: ret: vanilla [null,null,null,null,null,null] ours []
+BaseVehicle.get_allMountPoints fxt-capture#3058231 # fxt recapture 2026-12-13, untriaged: ret: vanilla [null,null] ours []
+BaseVehicle.get_allMountPoints fxt-capture#3058235 # fxt recapture 2026-12-13, untriaged: ret: vanilla [null,null] ours []
+BaseVehicle.get_allMountPoints fxt-capture#3385734 # fxt recapture 2026-12-13, untriaged: ret: vanilla [null,null] ours []
+BaseVehicle.get_allMountPoints fxt-capture#3385738 # fxt recapture 2026-12-13, untriaged: ret: vanilla [null,null] ours []
+BaseVehicle.get_allMountPoints fxt-capture#3501155 # fxt recapture 2026-12-13, untriaged: ret: vanilla [null,null] ours []
+Bike.GetFuelFraction fxt-capture#2938263 # fxt recapture 2026-12-13, untriaged: pre Bike.cachedFuelFraction: not settable; call 0: vanilla HumanFuelSystem.TryGetHuman#None ours BaseVehicle.g
+Bike.GetFuelFraction fxt-capture#3573924 # fxt recapture 2026-12-13, untriaged: pre Bike.cachedFuelFraction: not settable; call 0: vanilla HumanFuelSystem.TryGetHuman#None ours BaseVehicle.g
+CargoPlane.ServerInit fxt-capture#357043387 # fxt recapture 2026-12-13, untriaged: pre CargoPlane.<isAnimatorVisible>k__BackingField: not settable; CargoPlane#39083 baseEntity.pos.x: vanilla 37
+CargoPlane.ServerInit fxt-capture#357865539 # fxt recapture 2026-12-13, untriaged: pre CargoPlane.<isAnimatorVisible>k__BackingField: not settable; CargoPlane#39438 baseEntity.pos.x: vanilla -3
+IOEntity.Save fxt-capture#2878655 # fxt recapture 2026-12-13, untriaged: pre DoorManipulator.<IsDestroyed>k__BackingField: not settable; DoorManipulator info.msg ioEntity.genericEntRe
+IOEntity.Save fxt-capture#2878657 # fxt recapture 2026-12-13, untriaged: pre PressButton.<IsDestroyed>k__BackingField: not settable; PressButton info.msg ioEntity.genericFloat1: vanil
+IOEntity.Save fxt-capture#2938308 # fxt recapture 2026-12-13, untriaged: pre PressButton.<IsDestroyed>k__BackingField: not settable; PressButton info.msg ioEntity.genericFloat1: vanil
+RidableHorse.SaveContainer fxt-capture#2880315 # fxt recapture 2026-12-13, untriaged: pre RidableHorse.equipmentInventory.allowItemsToIncreaseToMaxStackSize: not settable; RidableHorse info.msg ho
+RidableHorse.SaveContainer fxt-capture#2880321 # fxt recapture 2026-12-13, untriaged: pre RidableHorse.equipmentInventory.allowItemsToIncreaseToMaxStackSize: not settable; RidableHorse info.msg ho
+RidableHorse.SaveContainer fxt-capture#2938271 # fxt recapture 2026-12-13, untriaged: pre RidableHorse.equipmentInventory.allowItemsToIncreaseToMaxStackSize: not settable; RidableHorse info.msg ho
+RidableHorse.SaveContainer fxt-capture#3096195 # fxt recapture 2026-12-13, untriaged: pre RidableHorse.equipmentInventory.allowItemsToIncreaseToMaxStackSize: not settable; RidableHorse info.msg ho
+VendingMachine.Save fxt-capture#2878718 # fxt recapture 2026-12-13, untriaged: pre InvisibleVendingMachine._inventory.allowItemsToIncreaseToMaxStackSize: not settable; InvisibleVendingMachi
+VendingMachine.Save fxt-capture#3573961 # fxt recapture 2026-12-13, untriaged: pre VendingMachine._inventory.allowItemsToIncreaseToMaxStackSize: not settable; call 0: vanilla ContainerIOEnt
+VendingMachine.Save fxt-capture#3574049 # fxt recapture 2026-12-13, untriaged: pre VendingMachine._inventory.allowItemsToIncreaseToMaxStackSize: not settable; call 0: vanilla ContainerIOEnt
+VendingMachine.Save fxt-capture#4204105 # fxt recapture 2026-12-13, untriaged: pre InvisibleVendingMachine._inventory.allowItemsToIncreaseToMaxStackSize: not settable; InvisibleVendingMachi
+VendingMachine.Save fxt-capture#42962662 # fxt recapture 2026-12-13, untriaged: pre InvisibleVendingMachine._inventory.allowItemsToIncreaseToMaxStackSize: not settable; InvisibleVendingMachi
+VendingMachine.Save fxt-capture#4495775 # fxt recapture 2026-12-13, untriaged: pre InvisibleVendingMachine._inventory.allowItemsToIncreaseToMaxStackSize: not settable; InvisibleVendingMachi
+VendingMachine.Save fxt-capture#4495795 # fxt recapture 2026-12-13, untriaged: pre InvisibleVendingMachine._inventory.allowItemsToIncreaseToMaxStackSize: not settable; InvisibleVendingMachi
+VendingMachine.Save fxt-capture#4785572 # fxt recapture 2026-12-13, untriaged: pre InvisibleVendingMachine._inventory.allowItemsToIncreaseToMaxStackSize: not settable; InvisibleVendingMachi

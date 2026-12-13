@@ -92,6 +92,9 @@ namespace Rsf.Tap
                 ProbeValue.Append(sb, Time.realtimeSinceStartup);
                 sb.Append(",\"dt\":");
                 ProbeValue.Append(sb, Time.deltaTime);
+                // fixed-step phase: vanilla's steps fall at k/16 + 1/32 (a Time.time pair alone can't say)
+                sb.Append(",\"fxt\":");
+                ProbeValue.Append(sb, Time.fixedTime);
             }
             if (v.Rng) sb.Append(",\"rng\":").Append(RandTap.Ints(UnityEngine.Random.state));
             sb.Append('}');
