@@ -26,7 +26,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 37
-max_payload_diffs = 13
+max_payload_diffs = 11
 absent = [
     "rpc clproject extra destroy stag @ pistol_revolver.entity: -",
     "rpc startreload extra destroy bear @ pistol_revolver.entity: -",
