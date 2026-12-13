@@ -100,6 +100,21 @@ pub fn is_constant(f: &str) -> bool {
     outcomes(f).is_some_and(|(_, v)| v == "constant")
 }
 
+/// data/vectors/untrusted.tsv: (fn, src) → the capture's dir below data/vectors.
+static UNTRUSTED: LazyLock<HashMap<(&str, &str), &str>> = LazyLock::new(|| {
+    let t = include_str!("../../../data/vectors/untrusted.tsv");
+    let row = |l: &'static str| match l.split('\t').collect::<Vec<_>>()[..] {
+        [dir, f, src, _why] => ((f, src), dir),
+        _ => panic!("untrusted.tsv: not dir, fn, src, why: {l}"),
+    };
+    t.lines().filter(|l| !l.starts_with('#')).map(row).collect()
+});
+
+/// `v`'s record is in doubt: it neither proves nor fails its fn.
+pub fn untrusted(v: &Vector) -> bool {
+    UNTRUSTED.get(&(v.f.as_str(), v.src.as_str())).is_some_and(|d| v.dir.ends_with(d))
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Save {
     /// No compared leaf changed: a clock read at save time moved it.
@@ -159,6 +174,18 @@ mod tests {
         assert_eq!(returns("BasePlayer.Heal", []), Returns::NotJudged);
         assert_eq!(returns("No.Such", [&t]), Returns::One, "a recorded bool is judged without a row");
         assert_eq!(returns("BradleyAPC+TargetInfo.IsValid", []), returns("BradleyAPC.TargetInfo.IsValid", []));
+    }
+
+    #[test]
+    fn untrusted_names_one_captures_vector() {
+        let at = |dir: &str, src: &str| {
+            let line = format!(r#"{{"fn":"BaseVehicle.MountEligable","ent":1,"src":"{src}","pre":{{}},"post":{{}}}}"#);
+            untrusted(&crate::format::parse(&line, std::path::Path::new(dir)).unwrap_or_else(|e| panic!("{e}")))
+        };
+        assert!(at("/x/data/vectors/server/vehicles-owner", "server-vehicles-owner#606"));
+        assert!(!at("/x/data/vectors/server/vehicles-owner", "server-vehicles-owner#607"));
+        assert!(!at("/x/data/vectors/server/other", "server-vehicles-owner#606"));
+        assert_eq!(UNTRUSTED.len(), include_str!("../../../data/vectors/untrusted.tsv").lines().count() - 1, "one row per vector");
     }
 
     #[test]

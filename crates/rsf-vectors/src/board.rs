@@ -161,6 +161,9 @@ fn one(port: &dyn Port, line: &str, s: &Source, probed: &Probed) -> Option<Value
     if !why.is_empty() {
         r["w"] = cut(&why).into();
     }
+    if evidence::untrusted(&v) {
+        r["u"] = true.into();
+    }
     if o == "pass" {
         r["p"] = proof.paired.into();
         if evidence::judged(&v.f, v.ret.as_ref()) {

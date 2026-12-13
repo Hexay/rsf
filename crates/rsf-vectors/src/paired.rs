@@ -76,7 +76,7 @@ pub fn count(port: &dyn Port, v: &Vector, obs: &Observed) -> Proof {
     let constant = proven && n + written + told == 0;
     n += if is_constant { usize::from(proven) } else { told };
     let no_return = evidence::lacks_return(v, obs);
-    let paired = if no_return { 0 } else { n + written };
+    let paired = if no_return || evidence::untrusted(v) { 0 } else { n + written };
     Proof { paired, paired_old: old, save_unlisted: unlisted && n + written == 0, no_return, constant: constant && !no_return }
 }
 

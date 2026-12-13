@@ -79,7 +79,7 @@ pub fn side(run: &Run, s: &Side, name: &'static str) -> BTreeMap<String, Judged>
 
 fn one(run: &Run, s: &Side, name: &'static str, keys: &[&String]) -> Judged {
     let mut j = Judged { state: State::Verified, side: name, vectors: 0, pass: 0, causes: BTreeMap::new() };
-    let (mut proving, mut rets, mut seen) = (0, Vec::new(), [false; 5]);
+    let (mut proving, mut rets, mut seen) = (0, Vec::new(), [false; 6]);
     let whole = s.missing.is_empty();
     let mut weak: BTreeMap<String, Vec<Case>> = BTreeMap::new();
     for &k in keys {
@@ -93,6 +93,10 @@ fn one(run: &Run, s: &Side, name: &'static str, keys: &[&String]) -> Judged {
                 o => (o, r.cause.clone()),
             };
             seen[out as usize] = true;
+            if out == Out::Untrusted {
+                weak.entry(cause).or_default().push(case(k, src, r));
+                continue;
+            }
             if out != Out::Pass {
                 j.causes.entry(cause).or_default().push(case(k, src, r));
                 continue;
@@ -118,7 +122,7 @@ fn one(run: &Run, s: &Side, name: &'static str, keys: &[&String]) -> Judged {
         State::Fails
     } else if has(Out::Unknown) || j.vectors == 0 {
         State::Unknown
-    } else if !has(Out::Pass) {
+    } else if !has(Out::Pass) && (has(Out::Skip) || has(Out::NoBody)) {
         State::CantRun
     } else if has(Out::Skip) || has(Out::NoBody) {
         State::Partly

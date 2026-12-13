@@ -41,7 +41,7 @@ def merged(server, logdir):
         st[f].update(c)
     for f, c in ef_status(logdir).items():
         st[f].update(c)
-    keys = ('pass', 'fail', 'skip', 'fail_unmodelled', 'proving', 'proving_old', 'save_unlisted', 'constant', 'unported')
+    keys = ('pass', 'fail', 'skip', 'fail_unmodelled', 'proving', 'proving_old', 'save_unlisted', 'constant', 'untrusted_fail', 'unported')
     return {f: {k: c.get(k, 0) for k in (*keys, *(k for k in c if k.startswith(RET)))} for f, c in st.items()}
 
 

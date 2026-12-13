@@ -61,6 +61,16 @@ fn passes_with_effects_the_harness_cant_see_have_their_own_state() {
 }
 
 #[test]
+fn a_record_in_doubt_neither_proves_nor_fails() {
+    let doubt = |i: usize, o: &str| json!({ "k": "s/A.b.jsonl", "s": format!("r#{i}"), "o": o, "p": 0, "u": true });
+    let mixed = vec![pass(1, "a"), pass(2, "b"), doubt(3, "fail"), end(3)];
+    assert_eq!(board("doubt", [Some(mixed), Some(vec![end(0)])]).0, State::Verified);
+    let all = vec![doubt(1, "pass"), doubt(2, "pass"), doubt(3, "fail"), end(3)];
+    let (s, causes, _) = board("doubts", [Some(all), Some(vec![end(0)])]);
+    assert_eq!((s, causes), (State::Weak, vec!["untrusted record".to_owned()]));
+}
+
+#[test]
 fn a_vector_nobody_answered_is_unknown_when_a_leg_is_missing_and_bodyless_when_none_is() {
     let two = vec![pass(1, "a"), pass(2, "b"), end(2)];
     let (s, causes, missing) = board("gone", [Some(two.clone()), None]);

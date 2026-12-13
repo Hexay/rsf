@@ -64,8 +64,9 @@ fn ran(o: &Value, old: bool) -> bool {
     n(o, "pass") + fails(o) + skip > 0
 }
 
+/// Fails, those on a record in doubt aside.
 fn fails(o: &Value) -> u64 {
-    n(o, "fail") + n(o, "fail_unmodelled")
+    (n(o, "fail") + n(o, "fail_unmodelled")).saturating_sub(n(o, "untrusted_fail"))
 }
 
 /// Every vector passed and (when the status records it) the passes are the evidence `rule` asks for.
