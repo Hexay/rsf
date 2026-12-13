@@ -24,6 +24,9 @@ pub struct Def {
     pub cond_max: f32,
     pub usable: bool,
     pub volume: i32,
+    /// `contents.capacity` of a new item whose container shows its slots (`ShowSlotsOnIcon`);
+    /// not `ItemModContainerArmorSlot`'s, which is rolled per item.
+    pub icon_slots: Option<i32>,
 }
 
 pub fn def(itemid: i32) -> Option<Def> {
@@ -41,13 +44,20 @@ fn load() -> HashMap<i32, Def> {
         let c = i.get("condition");
         let enabled = c.and_then(|c| c.get("enabled")).and_then(Value::as_bool).unwrap_or(false);
         let max = c.and_then(|c| c.get("max")).and_then(Value::as_f64).unwrap_or(0.0) as f32;
-        let has = |t: &str| i.get("components").and_then(Value::as_array).is_some_and(|a| a.iter().any(|m| m.get("$type").and_then(Value::as_str) == Some(t)));
+        let mods = || i.get("components").and_then(Value::as_array).into_iter().flatten();
+        let ty = |m: &Value, t: &str| m.get("$type").and_then(Value::as_str) == Some(t);
+        let has = |t: &str| mods().any(|m| ty(m, t));
+        let shows_slots = |m: &&Value| {
+            (ty(m, "ItemModContainer") || ty(m, "ItemModBaitContainer"))
+                && m.get("containerFlags").and_then(Value::as_str).is_some_and(|f| f.contains("ShowSlotsOnIcon"))
+        };
         out.insert(id as i32, Def {
             stackable: i.get("stackable").and_then(Value::as_i64).unwrap_or(1) as i32,
             condition: (enabled && max > 0.0).then_some(max),
             cond_max: max,
             usable: has("ItemModEntity") || has("ItemModConsume"),
             volume: i.get("volume").and_then(Value::as_i64).unwrap_or(0) as i32,
+            icon_slots: mods().find(shows_slots).and_then(|m| m.get("capacity")?.as_i64()).map(|c| c as i32).filter(|&c| c > 0),
         });
     }
     out

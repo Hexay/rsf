@@ -107,6 +107,17 @@ pub fn run_with(v: &Vector, probed: &HashSet<String>, call: Option<Call>, job: O
     }))
 }
 
+/// A node's kind; a subclass without a kind of its own runs its base's (the overrides it has: see `turret`,
+/// [`kind::INHERITS`]).
+fn kind_of(ty: &str) -> Option<Kind> {
+    match ty {
+        "Door" => Some(Kind::Plain { consumption: 0 }),
+        "NPCAutoTurret" => kind::of_type("AutoTurret"),
+        "InvisibleVendingMachine" => kind::of_type("NPCVendingMachine"),
+        _ => kind::of_type(ty),
+    }
+}
+
 fn build(v: &Vector) -> Result<Io, String> {
     let pre = &v.pre;
     if pre.nodes.len() >= 64 {
@@ -125,11 +136,19 @@ fn build(v: &Vector) -> Result<Io, String> {
     io.conv = convars(&pre.s);
     io.world = world::read(&pre.s);
     for n in &pre.nodes {
-        let Some(id) = n.id else { return Err("node without a net id".into()) };
-        let kind = if n.ty == "Door" { Some(Kind::Plain { consumption: 0 }) } else { kind::of_type(&n.ty) };
-        let kind = kind.unwrap_or_else(|| Kind::Unported(n.ty.clone()));
+        // a destroyed node's net is freed: `IsValid` and every uid lookup miss it, so the graph runs without it
+        let Some(id) = n.id else {
+            if n.v.get("IsDestroyed").and_then(Value::as_bool) == Some(true) {
+                continue;
+            }
+            return Err("node without a net id".into());
+        };
+        let kind = kind_of(&n.ty).unwrap_or_else(|| Kind::Unported(n.ty.clone()));
+        let int = |k: &str| n.v.get(k).and_then(Value::as_i64).unwrap_or(0);
+        // below its stage and off without the grid, a generator gives 0 whatever `Powergrid.enabled` is
         if let Kind::Generator(_) = kind
-            && n.v.get("requiredPowergridStage").and_then(Value::as_i64).unwrap_or(0) > 0
+            && int("requiredPowergridStage") > 0
+            && (int("currentPowergridStage") >= int("requiredPowergridStage") || int("ifPowergridDisabled") != 0)
             && !pre.s.contains_key("Powergrid.enabled")
         {
             return Err("powergrid state not recorded".into());

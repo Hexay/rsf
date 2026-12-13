@@ -100,8 +100,9 @@ impl FarmPort {
                 _ => {}
             }
         }
-        // the probe walks no edge out of an id-less root: its planter cache names a node it never recorded
-        if fm.growables.get(&PRE_SPAWN).and_then(|g| g.planter).is_some_and(|p| !fm.planters.contains_key(&p)) {
+        // the probe walks no edge out of an id-less root: its planter cache names a node it never recorded.
+        // A call that made no probed callee never asked for it (GetPlanter is one)
+        if !v.calls.is_empty() && fm.growables.get(&PRE_SPAWN).and_then(|g| g.planter).is_some_and(|p| !fm.planters.contains_key(&p)) {
             return Err("pre-Spawn growable's planter not recorded".into());
         }
         Ok(fm)

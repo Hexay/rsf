@@ -67,7 +67,8 @@ fn col<'a>(n: &'a Node, k: &str) -> Result<&'a Vec<Value>, String> {
 
 fn oven_of(n: &Node) -> Result<Oven, String> {
     let kind = match n.ty.as_str() {
-        "BaseOven" => Kind::Base,
+        // overrides only looting, SVSwitch and OnCooked
+        "BaseOven" | "ModularCarOven" => Kind::Base,
         "Stove" => Kind::Stove,
         "Composter" => Kind::Composter,
         "ElectricOven" => Kind::Electric,
@@ -160,6 +161,12 @@ fn arg_f32(v: &Vector, k: &str) -> Result<f32, String> {
 }
 
 fn check(v: &Vector, probed: &HashSet<String>) -> Result<Observed, String> {
+    // private, non-virtual, and all it reads is `temperature`: any subclass, a prefab (no id) too
+    if let ("BaseOven.get_cookingTemperature", None, Some(n)) = (v.f.as_str(), v.ent, v.this()) {
+        let o = Oven { def: OvenDef { temperature: int(n, "temperature"), ..Default::default() }, ..Default::default() };
+        let mut env = OvenOracle::new(v, probed);
+        return Ok(Observed { ret: ov::cooking_temperature(&mut env, &o).ret(), this_node: Some(Map::new()), ..Default::default() });
+    }
     let id = match v.ent {
         Some(id) => id,
         None => v.args.get("oven").and_then(Value::as_u64).ok_or("no oven")?,

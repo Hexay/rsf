@@ -167,7 +167,14 @@ inventory::submit! {
     crate::watch::Field {
         path: "isRestoringFromSave",
         read: |w, e| settings(w, e).map(|_| V::Bool(w.contains_resource::<crate::stability::LoadingSave>())),
-        set: None,
+        // ours keeps no per-fridge flag: PreServerLoad, the only writer of true, runs under isLoadingSave
+        set: Some(|w, _, v| {
+            match v.as_bool().ok_or("not a bool")? {
+                true => w.insert_resource(crate::stability::LoadingSave),
+                false => _ = w.remove_resource::<crate::stability::LoadingSave>(),
+            }
+            Ok(())
+        }),
     }
 }
 
