@@ -75,7 +75,7 @@ fn call(env: &mut VendOracle, v: &Vector) -> Result<Observed, String> {
     if v.f.starts_with("VendingMachineMapMarker.") {
         return marker(env, v, v.ent.unwrap_or(PRE_SPAWN));
     }
-    let id = v.ent.ok_or("no this id")?;
+    v.ent.ok_or("no this id")?;
     let this = v.this().ok_or("no this node")?;
     let mut m = machine_of(this, v, &mut env.bags)?;
     for n in &v.pre.nodes {
