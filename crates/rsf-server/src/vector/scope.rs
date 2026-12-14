@@ -13,6 +13,7 @@ use rsf_proto::{Limits, Message};
 use rsf_vectors::Vector;
 use rsf_vectors::check::Observed;
 use rsf_vectors::format::Node;
+use rsf_vectors::reason;
 use serde_json::{Map, Value};
 
 use super::Json;
@@ -36,14 +37,17 @@ struct Before {
     shared: bool,
     /// Lockstep's `InvokeHandler`, which a non-player's `NetworkPositionTick` vector installs.
     handler: bool,
+    /// Vanilla statics ours creates lazily (`Contacts`, `Missions`): absent is their state at server start.
+    contacts: bool,
+    missions: bool,
     /// Per-site streams (`rand::SimStreams`): an unpinned draw must not see an earlier vector's.
     streams: Option<crate::rand::SimStreams>,
     /// Net-id-keyed clock state (livestock `conditions`): a later vector reusing the id must not see it.
     pins: Option<crate::gather::pins::SpawnPins>,
     /// Convars the vector set, with their bench values.
     undo: Vec<(String, String)>,
-    /// `World.Size` and `World.Seed`, which a vector's statics set (TerrainMeta's: emit/fields/other_world.rs).
-    world: Option<(u32, u32)>,
+    /// `World.Seed`, which a vector's static sets.
+    seed: Option<u32>,
     parked: Vec<super::park::Parked>,
 }
 
@@ -63,15 +67,17 @@ pub fn run(world: &mut World, v: &Vector, call: Call, cfg: Cfg) -> Result<Observ
         start: world.get_resource::<StartFrame>().copied(),
         shared: world.contains_resource::<Shared>(),
         handler: world.contains_resource::<crate::entity::invoke_handler::InvokeHandler>(),
+        contacts: world.contains_resource::<crate::notify::contacts::Contacts>(),
+        missions: world.contains_resource::<crate::notify::missions::Missions>(),
         streams: world.get_resource::<crate::rand::SimStreams>().cloned(),
         pins: world.get_resource::<crate::gather::pins::SpawnPins>().cloned(),
         undo: Vec::new(),
-        world: world.get_resource::<crate::world::WorldInfo>().map(|w| (w.size, w.seed)),
+        seed: world.get_resource::<crate::world::WorldInfo>().map(|w| w.seed),
         parked: Vec::new(),
     };
     let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| build_call_observe(world, v, call, &cfg, &mut before)));
     restore(world, before);
-    r.unwrap_or_else(|p| std::panic::resume_unwind(p))
+    r.unwrap_or_else(|p| super::world_size::no_samples(&*p).map_or_else(|| std::panic::resume_unwind(p), Err))
 }
 
 fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, before: &mut Before) -> Result<Observed, String> {
@@ -181,6 +187,7 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
         // a state the unmodelled fields would have ruled out may panic the port: Observed::panicked
         match (std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| call(world, v))), unmodelled.is_empty()) {
             (Ok(r), _) => r?,
+            (Err(p), false) if super::world_size::no_samples(&*p).is_some() => std::panic::resume_unwind(p),
             (Err(_), false) => return Ok(Observed { unmodelled, panicked: true, ..Default::default() }),
             (Err(p), true) => std::panic::resume_unwind(p),
         }
@@ -208,6 +215,10 @@ pub(super) fn decode(b64: &str) -> Result<ProtoEntity, String> {
 /// Saved nodes as a load would make them; then save-less ones from `prefabID` and the recorded
 /// pose (a child another node's spawn already made is kept). Bench entities are parked by now.
 fn build_nodes(world: &mut World, v: &Vector) -> Result<(), String> {
+    // killed before the call, yet ours would build it alive; one without a net id is never built
+    if let Some(n) = v.pre.nodes.iter().find(|n| n.destroyed && n.id.is_some()) {
+        return Err(reason::detail(reason::not_settable(format!("{}.IsDestroyed", n.ty)), "destroyed before the call"));
+    }
     let records = v.pre.nodes.iter().filter_map(|n| n.save.as_deref()).map(decode).collect::<Result<Vec<_>, _>>()?;
     let users = records.iter().map(|r| r.autoturret.as_ref().map_or(0, |a| a.users.len()).max(r.building_privilege.as_ref().map_or(0, |b| b.users.len())));
     crate::entity::msg_pool::prime_name_ids(world, users.max().unwrap_or(0));
@@ -349,14 +360,21 @@ fn restore(world: &mut World, before: Before) {
     for (name, old) in &before.undo {
         crate::conn::convars::get_or_set(world, name, Some(old));
     }
-    if let (Some((size, seed)), Some(mut w)) = (before.world, world.get_resource_mut::<crate::world::WorldInfo>()) {
-        (w.size, w.seed) = (size, seed);
+    super::world_size::restore(world);
+    if let (Some(seed), Some(mut w)) = (before.seed, world.get_resource_mut::<crate::world::WorldInfo>()) {
+        w.seed = seed;
     }
     if !before.shared {
         world.remove_resource::<Shared>();
     }
     if !before.handler {
         world.remove_resource::<crate::entity::invoke_handler::InvokeHandler>();
+    }
+    if !before.contacts {
+        world.remove_resource::<crate::notify::contacts::Contacts>();
+    }
+    if !before.missions {
+        world.remove_resource::<crate::notify::missions::Missions>();
     }
     match before.streams {
         Some(s) => world.insert_resource(s),

@@ -173,7 +173,10 @@ pub fn frame(world: &mut World) {
 /// states (`Server_UpdateMissionValidState`) and sends the table to every waiter still connected and awake.
 #[crate::probe::hit]
 fn finish_queue(world: &mut World) {
-    let mut m = world.resource_mut::<Missions>();
+    // no table yet = vanilla's statics as at start: nothing queued, nobody waiting
+    let Some(mut m) = world.get_resource_mut::<Missions>() else {
+        return;
+    };
     // Gotcha: vanilla stamps a state when its job runs (Server_UpdateMissionValidState, the frames
     // right after the start), not at the later send: ids2-dropzero rsfbot1's join found them stale
     // 3.127 s after the start though the send was 2.90 s back.

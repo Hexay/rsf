@@ -87,10 +87,6 @@ inventory::submit! {
 }
 
 inventory::submit! {
-    Static { path: "World._size", read: |w| V::Int(w.resource::<crate::world::WorldInfo>().height.size() as i64), set: None } // as-ok: a map size
-}
-
-inventory::submit! {
     Static { path: "ApartmentRoom.Flag_IsRented", read: |_| V::Int(crate::base::flags::RESERVED1.into()), set: None }
 }
 
