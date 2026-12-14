@@ -10,8 +10,8 @@ namespace Rsf.Tap
     /// PxBody2WorldQ / PxBody2WorldP: Sc::BodyCore body2World (core+0xc0); PxInvInertia, PxInvMass (core+0x80, +0x8c);
     /// PxLinAcc, PxAngAcc, PxLinDv, PxAngDv: the SimStateData accumulators (core+0xb0 → +0, +0x10, +0x20, +0x30;
     /// zero without one, as the +0x1f0…+0x208 vfuncs answer); PxShapes: every shape in getShapes order as
-    /// PxShapes.Record words; PxShapeOwners: each shape's collider as PxShapes.Owners words. Null when the actor is
-    /// not found.
+    /// PxShapes.Record words; PxShapeOwners: each shape's collider as PxShapes.Owners words. Unrecorded when the actor
+    /// is not found.
     /// </summary>
     internal static class ProbePx
     {
@@ -42,7 +42,7 @@ namespace Rsf.Tap
             // sync (AddExplosionForce's) finds nothing left to re-derive (research/vehicles/car-sim.md § Push 4)
             if (Physics.autoSyncTransforms) Physics.SyncTransforms();
             var a = o is Rigidbody rb ? PxIds.Actor(rb) : 0;
-            return a == 0 ? null : read(a);
+            return a == 0 ? new Unrecorded(typeof(Rigidbody), "no PhysX actor") : read(a);
         }
 
         private static object Sim(long actor, int off)

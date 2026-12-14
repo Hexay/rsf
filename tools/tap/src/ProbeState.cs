@@ -45,7 +45,7 @@ namespace Rsf.Tap
         private static Func<object> Missing(string p)
         {
             Debug.LogWarning("[rsf-tap] probe static missing: " + p);
-            return () => null;
+            return () => new Unrecorded(p, "no such static");
         }
     }
 
@@ -68,16 +68,11 @@ namespace Rsf.Tap
             for (var i = 0; i < nodes.Count; i++)
             {
                 if (i > 0) sb.Append(',');
-                Node(sb, v, nodes[i], inv, ids, entry);
+                Node(sb, v, nodes[i], inv, ids, entry, root: i == 0);
             }
             sb.Append("],\"s\":{");
-            for (var i = 0; i < v.Statics.Length; i++)
-            {
-                if (i > 0) sb.Append(',');
-                ProbeValue.Str(sb, v.Statics[i].Key);
-                sb.Append(':');
-                ProbeValue.Append(sb, v.Statics[i].Get());
-            }
+            var first = true;
+            foreach (var (key, get) in v.Statics) ProbeValue.Field(sb, ref first, key, get());
             sb.Append('}');
             if (entry && v.Clock)
             {
@@ -95,6 +90,9 @@ namespace Rsf.Tap
                 // fixed-step phase: vanilla's steps fall at k/16 + 1/32 (a Time.time pair alone can't say)
                 sb.Append(",\"fxt\":");
                 ProbeValue.Append(sb, Time.fixedTime);
+                // Time.time's double: `clk` holds only its float
+                sb.Append(",\"tdbl\":");
+                ProbeValue.Append(sb, Time.timeAsDouble);
             }
             if (v.Rng) sb.Append(",\"rng\":").Append(RandTap.Ints(UnityEngine.Random.state));
             sb.Append('}');
@@ -109,8 +107,10 @@ namespace Rsf.Tap
             if (self != null) yield return self;
             // a component `this` (PatrolHelicopterAI, HelicopterTurret): its host entity rebuilds it
             if (self is Component c && ProbeLocate.Host(c) is BaseEntity host) yield return host;
+            // a plain object's (an AI state, an event): the record's `ent` names it, so it must be a node
+            else if (self != null && ProbeTargets.OwnerOf(self) is BaseNetworkable owner && !ReferenceEquals(owner, self)) yield return owner;
             foreach (var a in args)
-                if (a is BaseNetworkable) yield return a;
+                if (a is BaseNetworkable || ProbeItem.Is(a)) yield return a;
                 else if (a is BaseEntity.RPCMessage m && m.player != null) yield return m.player;
                 else if (ProbeSave.Viewer(a) is BaseNetworkable viewer) yield return viewer;
                 else if (a is HitInfo h)
@@ -132,6 +132,12 @@ namespace Rsf.Tap
             foreach (var r in roots)
                 if (nodes.Count < VectorSpec.MaxNodes && seen.Add(r)) nodes.Add(r);
             for (var i = 0; i < nodes.Count && nodes.Count < VectorSpec.MaxNodes; i++)
+            {
+                foreach (var next in ProbeItem.Edges(nodes[i]))
+                    if (next != null && nodes.Count < VectorSpec.MaxNodes && seen.Add(next)) nodes.Add(next);
+                // a bench can't place an entity on a bone of a parent it doesn't have
+                if (v.Save && nodes[i] is BaseEntity child && child.parentBone != 0 && child.GetParentEntity() is BaseEntity parent && nodes.Count < VectorSpec.MaxNodes && seen.Add(parent))
+                    nodes.Add(parent);
                 foreach (var edge in v.Graph)
                     foreach (var next in Targets(ProbeValue.Walk(nodes[i], edge, 0)))
                     {
@@ -140,6 +146,7 @@ namespace Rsf.Tap
                         if (next is Component c && ProbeLocate.Host(c) is BaseEntity host && nodes.Count < VectorSpec.MaxNodes && seen.Add(host))
                             nodes.Add(host);
                     }
+            }
             return nodes;
         }
 
@@ -156,6 +163,10 @@ namespace Rsf.Tap
                     yield return n;
                     yield break;
                 case Transform _: yield break;
+                case Item _:
+                case ItemContainer _:
+                    yield return o;
+                    yield break;
                 case Component c:
                     if (ProbeLocate.Host(c) != null) yield return c;
                     yield break;
@@ -206,10 +217,10 @@ namespace Rsf.Tap
         {
             if (n != null && n.net != null && entry) ids[n] = n.net.ID.Value;
             if (n != null && n.net == null && !entry && ids.TryGetValue(n, out var id)) sb.Append(id.ToString(CultureInfo.InvariantCulture));
-            else ProbeValue.Append(sb, n);
+            else ProbeValue.NetId(sb, n);
         }
 
-        private static void Node(StringBuilder sb, VectorSpec v, object o, Dictionary<Behaviour, List<string>> inv, Dictionary<object, ulong> ids, bool entry)
+        private static void Node(StringBuilder sb, VectorSpec v, object o, Dictionary<Behaviour, List<string>> inv, Dictionary<object, ulong> ids, bool entry, bool root)
         {
             sb.Append("{\"id\":");
             Id(sb, o as BaseNetworkable, ids, entry);
@@ -228,14 +239,29 @@ namespace Rsf.Tap
             }
             sb.Append(",\"v\":{");
             var first = true;
+            var written = new HashSet<string>();
+            foreach (var (name, value) in ProbeItem.Fields(o))
+                if (written.Add(name)) ProbeValue.Field(sb, ref first, name, value);
+            // what the bench builds an entity from when its save is missing or fails (vector/scope.rs build_nodes)
+            if (v.Save && o is BaseEntity ent && ent != null)
+            {
+                written.UnionWith(new[] { "prefabID", "transform.position", "transform.rotation" });
+                ProbeValue.Field(sb, ref first, "prefabID", ent.prefabID);
+                ProbeValue.Field(sb, ref first, "transform.position", ent.transform.position);
+                ProbeValue.Field(sb, ref first, "transform.rotation", ent.transform.rotation);
+            }
             foreach (var (key, members, baseName) in v.State)
             {
                 if (baseName != null)
                 {
-                    foreach (var (name, value) in ProbeValue.Fields(o, baseName)) Field(sb, ref first, name, value);
+                    foreach (var (name, value) in ProbeValue.Fields(o, baseName))
+                        if (written.Add(name)) ProbeValue.Field(sb, ref first, name, value);
                     continue;
                 }
-                Field(sb, ref first, key, ProbeValue.Walk(o, members, 0));
+                if (!written.Add(key)) continue;
+                // every path runs on every node: another type's is left out, but on the first node it is a mistake to show
+                if (!root && !ProbeValue.Applies(o.GetType(), members[0])) continue;
+                ProbeValue.Field(sb, ref first, key, ProbeValue.Walk(o, members, 0));
             }
             sb.Append('}');
             if (v.Save && o is BaseNetworkable n)
@@ -257,15 +283,6 @@ namespace Rsf.Tap
                 ProbeValue.Append(sb, o is Behaviour b && inv.TryGetValue(b, out var names) ? names : new List<string>());
             }
             sb.Append('}');
-        }
-
-        private static void Field(StringBuilder sb, ref bool first, string key, object value)
-        {
-            if (!first) sb.Append(',');
-            first = false;
-            ProbeValue.Str(sb, key);
-            sb.Append(':');
-            ProbeValue.Append(sb, value);
         }
 
         private static readonly AccessTools.FieldRef<InvokeHandlerBase<InvokeHandler>, ListDictionary<InvokeAction, float>> Cur =

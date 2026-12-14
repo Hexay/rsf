@@ -18,8 +18,7 @@ namespace Rsf.Tap
     {
         private static readonly HarmonyMethod PrefixHm = new HarmonyMethod(typeof(ProbeTap), nameof(Prefix));
         private static readonly HarmonyMethod FinHm = new HarmonyMethod(typeof(ProbeTap), nameof(Finalizer));
-        private static readonly HarmonyMethod FinRetHm = new HarmonyMethod(typeof(ProbeTap), nameof(FinalizerRet));
-        private static readonly List<(MethodBase M, HarmonyMethod Fin)> Patched = new List<(MethodBase, HarmonyMethod)>();
+        private static readonly HarmonyMethod FinRetHm = new HarmonyMethod(typeof(ProbeTap), nameof(FinalizerRet));        private static readonly List<(MethodBase M, HarmonyMethod Fin)> Patched = new List<(MethodBase, HarmonyMethod)>();
         private static Harmony _harmony;
         private static string _dir;
 
@@ -102,11 +101,11 @@ namespace Rsf.Tap
         /// `Outer.Inner` names a nested type too (`AutoTurret.UpdateAutoTurretScanQueue`: reflection's `Outer+Inner`).
         private static Type TypeOf(string name)
         {
-            var type = AccessTools.TypeByName(name);
+            var type = TypeIndex.Find(name);
             for (var dot = name.LastIndexOf('.'); type == null && dot > 0; dot = name.LastIndexOf('.', dot - 1))
             {
                 name = name.Substring(0, dot) + "+" + name.Substring(dot + 1);
-                type = AccessTools.TypeByName(name);
+                type = TypeIndex.Find(name);
             }
             return type;
         }
@@ -134,6 +133,7 @@ namespace Rsf.Tap
                     {
                         Bounds[m] = Bind(spec, fn, m, budget, vector);
                         var fin = spec.Ret && m.ReturnType != typeof(void) ? FinRetHm : FinHm;
+                        foreach (var (_, i) in Bounds[m].Outs) _harmony.Patch(m, finalizer: OutHms[i]);
                         _harmony.Patch(m, prefix: PrefixHm, finalizer: fin);
                         Patched.Add((m, fin));
                     }
