@@ -1,0 +1,123 @@
+# One real edit per kind, for tools/fastloop/compare.sh kinds: fn-check must give the normal build's result for a
+# `same` one and refuse a `refuse` one. `old` occurs once in `file`. A `same` edit must change what some vector
+# observes (one that doesn't proves nothing, and fails). A kind that once passed wrongly stays here for good.
+
+[[edit]]
+kind = "port-body"
+expect = "same"
+file = "events/heli/flight.rs"
+old = "        0.75\n"
+new = "        0.5\n"
+
+[[edit]]
+kind = "helper-body"
+expect = "same"
+file = "events/heli/flight.rs"
+old = "    world.resource::<crate::sim::SimTime>().delta\n"
+new = "    world.resource::<crate::sim::SimTime>().delta * 2.0\n"
+
+[[edit]]
+kind = "const"
+expect = "same"
+file = "events/heli/states.rs"
+old = "const PLANE_HEIGHT: f32 = 50.0;"
+new = "const PLANE_HEIGHT: f32 = 5000.0;"
+
+[[edit]]
+kind = "trait-impl-method"
+expect = "same"
+file = "events/heli/vector.rs"
+old = "        world.get_mut::<PatrolHeli>(e).ok_or(\"this: no PatrolHeli\")?.guns[i] = self;"
+new = "        world.get_mut::<PatrolHeli>(e).ok_or(\"this: no PatrolHeli\")?.guns[1 - i] = self;"
+
+[[edit]]
+kind = "import-names-another-fn"
+expect = "same"
+file = "events/ch47/weights.rs"
+old = "use crate::math::mathf::inverse_lerp_exact;"
+new = "use crate::math::mathf::lerp_exact as inverse_lerp_exact;"
+
+[[edit]]
+kind = "registration"
+expect = "same"
+file = "events/heli/vector.rs"
+old = "        read: |w, e| w.get::<PatrolHeli>(e).map(|h| V::Json(Value::Array(h.targets.iter().map(|t| V::ent(w, t.ply).json()).collect()))),"
+new = "        read: |w, e| w.get::<PatrolHeli>(e).map(|_| V::Json(Value::Array(Vec::new()))),"
+
+[[edit]]
+kind = "hit-added-to-a-free-fn"
+expect = "same"
+file = "events/heli/flight.rs"
+old = "/// `Vector3Ex.Distance2D` — `Mathf.Sqrt` narrows its argument.\n"
+new = "/// port: Vector3Ex.Distance2D\n#[crate::probe::hit(vector = skip(\"kinds\"))]\n"
+unseen = true
+
+[[edit]]
+kind = "parameter-mut"
+expect = "refuse"
+file = "events/heli/flight.rs"
+old = "pub fn throttle_for_distance(dist_to_target: f32) -> f32 {\n    let d = dist_to_target;"
+new = "pub fn throttle_for_distance(mut dist_to_target: f32) -> f32 {\n    dist_to_target *= 2.0;\n    let d = dist_to_target;"
+
+[[edit]]
+kind = "parameter-renamed"
+expect = "refuse"
+file = "events/heli/flight.rs"
+old = "pub fn throttle_for_distance(dist_to_target: f32) -> f32 {\n    let d = dist_to_target;"
+new = "pub fn throttle_for_distance(far: f32) -> f32 {\n    let d = far * 2.0;"
+
+[[edit]]
+kind = "methods-attribute-removed"
+expect = "refuse"
+file = "item/graph/item_condition.rs"
+old = "#[crate::probe::methods]\nimpl ItemGraph {"
+new = "impl ItemGraph {"
+
+[[edit]]
+kind = "hit-removed-from-a-method"
+expect = "refuse"
+file = "item/graph/item_flags.rs"
+old = "    /// port: Item.IsOn\n    #[crate::probe::hit]\n"
+new = "    /// port: Item.IsOn\n"
+
+[[edit]]
+kind = "hit-options"
+expect = "refuse"
+file = "events/heli/flight.rs"
+old = "/// port: PatrolHelicopterAI.GetThrottleForDistance\n#[crate::probe::hit(host = true)]"
+new = "/// port: PatrolHelicopterAI.GetThrottleForDistance\n#[crate::probe::hit]"
+
+[[edit]]
+kind = "generic-fn-hit-expands-to"
+expect = "refuse"
+file = "probe/scope.rs"
+old = "pub fn open(tag: &str, trace: bool, loose: bool, prefab: impl FnOnce() -> Option<u32>, site: impl FnOnce(&mut Site)) -> Option<Call> {\n"
+new = "pub fn open(tag: &str, trace: bool, loose: bool, prefab: impl FnOnce() -> Option<u32>, site: impl FnOnce(&mut Site)) -> Option<Call> {\n    std::hint::black_box(tag);\n"
+
+[[edit]]
+kind = "impl-where-clause"
+expect = "refuse"
+file = "events/heli/vector.rs"
+old = "impl ToWorld for Gun {"
+new = "impl ToWorld for Gun where Gun: Sized {"
+
+[[edit]]
+kind = "default-trait-method"
+expect = "refuse"
+file = "populate/env.rs"
+old = "    fn coarse_distance_to_shore(&self, pos: Vec3) -> Option<f32>;\n"
+new = "    fn coarse_distance_to_shore(&self, pos: Vec3) -> Option<f32>;\n    fn kinds(&self) -> u8 {\n        0\n    }\n"
+
+[[edit]]
+kind = "const-fn"
+expect = "refuse"
+file = "math.rs"
+old = "    pub const fn new(x: f32, y: f32, z: f32) -> Self {\n"
+new = "    pub const fn new(x: f32, y: f32, z: f32) -> Self {\n        let x = x + 1.0;\n"
+
+[[edit]]
+kind = "attribute-of-a-fn"
+expect = "refuse"
+file = "events/heli/flight.rs"
+old = "pub fn distance_2d("
+new = "#[track_caller]\npub fn distance_2d("

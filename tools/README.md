@@ -8,7 +8,7 @@ Each script's header holds its usage; this lists the push → wave path.
 | Script | Use |
 |---|---|
 | `fn-check.sh [<fn>]` | while iterating: only the changed rsf-server fns compiled, their vectors run, in seconds (docs/net/FN-CHECK.md) |
-| `fn-artifact.sh <sha>` (`fn-artifact-after.sh`: after each landing), `fastloop/compare.sh` | the prebuilt rsf-server it links against; whether its results are the full build's |
+| `fn-artifact.sh <sha>` (`fn-artifact-after.sh`: after each landing), `fastloop/{compare,kinds}.sh` | the prebuilt rsf-server it links against; whether its results are the full build's |
 | `ship.sh` | finished fix → pushed branch in one backgrounded chain; its last line is the message for main (its header) |
 | `rbuild-close.sh` | close this checkout's buildbox ssh masters; never kill an ssh mux by pid |
 | `prepush.sh` | once before pushing, backgrounded (its header) |
