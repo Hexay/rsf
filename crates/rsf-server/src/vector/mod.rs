@@ -7,6 +7,7 @@
 mod arg;
 pub mod by_value;
 mod callees;
+mod climate;
 pub(crate) mod fields;
 mod gen2;
 mod hit_arg;
