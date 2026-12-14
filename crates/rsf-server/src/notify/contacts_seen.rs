@@ -34,6 +34,7 @@ const WEIGHT_CAP: i32 = 60;
 // it is per connection run.
 #[crate::probe::hit]
 pub fn update_queue(world: &mut World) {
+    world.get_resource_or_insert_with(Contacts::default);
     if let Some(runs) = crate::clocks::relation_runs(world) {
         return recorded_runs(world, runs);
     }

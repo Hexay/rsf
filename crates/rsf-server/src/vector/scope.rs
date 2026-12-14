@@ -37,6 +37,9 @@ struct Before {
     shared: bool,
     /// Lockstep's `InvokeHandler`, which a non-player's `NetworkPositionTick` vector installs.
     handler: bool,
+    /// Vanilla statics ours creates lazily (`Contacts`, `Missions`): absent is their state at server start.
+    contacts: bool,
+    missions: bool,
     /// Per-site streams (`rand::SimStreams`): an unpinned draw must not see an earlier vector's.
     streams: Option<crate::rand::SimStreams>,
     /// Net-id-keyed clock state (livestock `conditions`): a later vector reusing the id must not see it.
@@ -64,6 +67,8 @@ pub fn run(world: &mut World, v: &Vector, call: Call, cfg: Cfg) -> Result<Observ
         start: world.get_resource::<StartFrame>().copied(),
         shared: world.contains_resource::<Shared>(),
         handler: world.contains_resource::<crate::entity::invoke_handler::InvokeHandler>(),
+        contacts: world.contains_resource::<crate::notify::contacts::Contacts>(),
+        missions: world.contains_resource::<crate::notify::missions::Missions>(),
         streams: world.get_resource::<crate::rand::SimStreams>().cloned(),
         pins: world.get_resource::<crate::gather::pins::SpawnPins>().cloned(),
         undo: Vec::new(),
@@ -364,6 +369,12 @@ fn restore(world: &mut World, before: Before) {
     }
     if !before.handler {
         world.remove_resource::<crate::entity::invoke_handler::InvokeHandler>();
+    }
+    if !before.contacts {
+        world.remove_resource::<crate::notify::contacts::Contacts>();
+    }
+    if !before.missions {
+        world.remove_resource::<crate::notify::missions::Missions>();
     }
     match before.streams {
         Some(s) => world.insert_resource(s),
