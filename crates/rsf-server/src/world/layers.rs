@@ -6,6 +6,7 @@ mod axis;
 
 use rsf_map::biome_planes;
 
+use super::height::sample;
 use crate::math::cast::MonoClamp;
 
 pub use axis::Axis;
@@ -63,7 +64,7 @@ impl TopologyMap {
     /// port: TerrainTopologyMap.GetTopology(int,int)
     #[crate::probe::hit]
     pub fn topology_at(&self, x: usize, z: usize) -> i32 {
-        self.data[z * self.res + x]
+        sample(&self.data, z * self.res + x)
     }
 
     /// port: TerrainTopologyMap.GetTopology(float,float)
@@ -117,7 +118,7 @@ impl BiomeMap {
     }
 
     fn texel(&self, plane: usize, x: usize, z: usize) -> u8 {
-        self.data[(plane * self.res + z) * self.res + x]
+        sample(&self.data, (plane * self.res + z) * self.res + x)
     }
 
     /// port: TerrainBiomeMap.GetBiomeMaxIndex(int,int,int) — ties go to the later plane, so an
@@ -183,7 +184,7 @@ impl SplatMap {
     }
 
     fn texel(&self, plane: usize, x: usize, z: usize) -> u8 {
-        self.data[(plane * self.res + z) * self.res + x]
+        sample(&self.data, (plane * self.res + z) * self.res + x)
     }
 
     /// port: TerrainSplatMap.GetSplat(int,int,int) — a single unknown bit (vanilla throws) is 0.
@@ -264,10 +265,21 @@ impl TerrainLayers {
         })
     }
 
+    /// See [`super::HeightMap::without_samples`].
+    pub fn without_samples(&self, size: u32) -> Self {
+        Self {
+            size: size as f32,
+            topology: TopologyMap { res: self.topology.res, data: Vec::new() },
+            biome: BiomeMap { res: self.biome.res, data: Vec::new() },
+            splat: SplatMap { res: self.splat.res, data: Vec::new() },
+            water: self.water.as_ref().map(|w| w.without_samples(size)),
+        }
+    }
+
     /// port: TerrainMeta.NormalizeX
     #[crate::probe::hit]
     pub fn normalize(&self, v: f32) -> f32 {
-        (v + self.size * 0.5) / self.size
+        (v+ self.size * 0.5) / self.size
     }
 
     /// port: WaterLevel.GetWaterLevel (waves false) — the water map, raised to the ocean at

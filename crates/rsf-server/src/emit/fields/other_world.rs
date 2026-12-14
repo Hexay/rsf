@@ -70,7 +70,7 @@ terrain_meta! {
 }
 
 /// TerrainMeta's statics follow `World.Size`: the vector's world size, when it reproduces the value
-/// bit-exact (`vector::scope` restores the bench's).
+/// bit-exact (see `vector::world_size`).
 fn set_world_size(w: &mut World, size: f32, holds: impl Fn(&TerrainMeta) -> bool) -> Result<(), String> {
     let n = size.round();
     if !(1.0..=f32::from(u16::MAX)).contains(&n) || !holds(&TerrainMeta::new(n)) {
@@ -78,8 +78,7 @@ fn set_world_size(w: &mut World, size: f32, holds: impl Fn(&TerrainMeta) -> bool
     }
     #[allow(clippy::cast_possible_truncation, clippy::cast_sign_loss)]
     let n = n as u32; // as-ok: rounded and range-checked above
-    w.get_resource_mut::<crate::world::WorldInfo>().ok_or(UNMODELLED)?.size = n;
-    Ok(())
+    crate::vector::world_size::set(w, n)
 }
 
 fn powergrid(w: &World, e: Entity) -> bool {
