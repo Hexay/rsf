@@ -4,13 +4,13 @@
 //! § Vectors: `a.b.c` members (field, else property), `*` over an array or `List<T>`.
 //! Statics: statics.rs; whole values and collections: collections.rs.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 
 use serde_json::{Map, Value};
 
 use crate::mono::{Class, Mono, P};
-use crate::reflect::Kind;
+use crate::reflect::{Field, Kind};
 use crate::value::{Ents, Loc, decode, encode, encode_obj, items};
 
 /// Where a walk stands: an object, or a slot (a struct in place, or a reference to follow).
@@ -32,6 +32,15 @@ pub struct Graph<'m> {
     pub(crate) defs: HashMap<i64, P>,
     /// (type, uid) → a by-value node (Item, ItemContainer): what `{"item": uid}` args name.
     pub(crate) by_uid: HashMap<(String, u64), P>,
+    /// [`Ents::ent`] made a stand-in.
+    stood: Cell<bool>,
+    /// The fields that hold one: `Type.path`, `static key` or `arg name`, and the path.
+    pub(crate) stand_ins: Vec<(String, String)>,
+    /// What stand-ins hold, and the classes they may have (standins.rs).
+    pub(crate) fill: crate::standins::Fill,
+    pub(crate) around: Vec<Class>,
+    /// The statics this vector replaced, as they were ([`Graph::put_static`]).
+    pub(crate) replaced: Vec<(Field, Vec<u8>)>,
 }
 
 impl Ents for Graph<'_> {
@@ -40,7 +49,10 @@ impl Ents for Graph<'_> {
         if let Some(o) = self.by_id.borrow().get(&id) {
             return Some(*o);
         }
-        self.make(want, Some(id)).ok()
+        let o = self.make(crate::standins::class(self.m, want, self.fill, &self.around), Some(id)).ok()?;
+        crate::standins::fill(self.m, o, self.fill);
+        self.stood.set(true);
+        Some(o)
     }
     fn base_networkable(&self) -> Option<Class> {
         self.base_networkable
@@ -72,6 +84,18 @@ impl<'m> Graph<'m> {
             arena: Vec::new(),
             defs: HashMap::new(),
             by_uid: HashMap::new(),
+            stood: Cell::new(false),
+            stand_ins: Vec::new(),
+            fill: 0,
+            around: Vec::new(),
+            replaced: Vec::new(),
+        }
+    }
+
+    /// Files a stand-in made since the last call under the `owner` (`Type.`, `static `, `arg `) and path written since.
+    pub fn file_stand_in(&mut self, owner: &str, path: &str) {
+        if self.stood.take() {
+            self.stand_ins.push((format!("{owner}{path}"), path.to_owned()));
         }
     }
 
@@ -318,11 +342,15 @@ impl<'m> Graph<'m> {
                 Cur::Slot(at) => at.sub(m, name)?,
             }));
         }
+        if let Some(method) = name.strip_suffix("()") {
+            return m.method_named(k, method, 0).map(|get| Member::Prop(get, None));
+        }
         let get = m.accessor(k, name, false)?;
         Some(Member::Prop(get, m.accessor(k, name, true)))
     }
 
-    fn get_prop(&mut self, cur: Cur, get: P) -> Result<Cur, String> {
+    /// The value of getter `get` on `cur` (a null object: a static one).
+    pub(crate) fn get_prop(&mut self, cur: Cur, get: P) -> Result<Cur, String> {
         let m = self.m;
         let ty = m.return_type(get);
         let out = m.invoke(get, this_ptr(cur), &mut [])?;

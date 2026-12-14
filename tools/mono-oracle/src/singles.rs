@@ -20,7 +20,7 @@ pub fn singles(v: &Vector, ranges: &Ranges, frozen: &BTreeSet<String>, cap: usiz
     for (i, n) in v.pre.nodes.iter().enumerate() {
         for (k, x) in &n.v {
             let full = format!("{}.{k}", n.ty);
-            if !frozen.contains(&full) && reads::can(&v.f, k) {
+            if !frozen.contains(&full) && reads::can(v, k) {
                 edits.extend(values(v, &n.ty, &full, k, x, ranges, r).into_iter().map(|e| (Some(i), k, e)));
             }
         }
@@ -55,7 +55,11 @@ fn values(v: &Vector, owner: &str, full: &str, path: &str, old: &Value, ranges: 
         return vec![Value::Bool(!b)];
     }
     match (reads::kind(owner, path), old.as_i64()) {
-        (Some(Kind::Flags(mask)), Some(x)) => (0..64).filter(|b| mask >> b & 1 == 1).map(|b| Value::from(x ^ (1i64 << b))).collect(),
+        // an int enum's bit 31 is its sign, as recordings write it
+        (Some(Kind::Flags(mask)), Some(x)) => (0..64)
+            .filter(|b| mask >> b & 1 == 1)
+            .map(|b| Value::from(x ^ if b == 31 { i64::from(i32::MIN) } else { 1 << b }))
+            .collect(),
         (Some(Kind::Values(all)), Some(x)) => all.iter().filter(|y| **y != x).map(|y| Value::from(*y)).collect(),
         _ => {
             let seen: Vec<&Value> = ranges.recorded(full).iter().filter(|x| *x != old && !reference(x)).collect();

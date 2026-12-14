@@ -6,7 +6,7 @@ namespace Rsre;
 /// <summary><c>rsre xref &lt;build&gt; &lt;query&gt; [arg] [--json]</c>.</summary>
 internal static class XrefCommand
 {
-    public const string Usage = "rsre xref <build> callers|callees <Type::Method[(Params)]> | reads|writes <Type::field> | subclasses <Type> | strings <regex> | convars | rpcs | ctor-values | save-map | param-names | return-values | lost-nulls <keys.tsv> | read-sets | enum-paths <file>  [--json]";
+    public const string Usage = "rsre xref <build> callers|callees <Type::Method[(Params)]> | reads|writes <Type::field> | subclasses <Type> | strings <regex> | convars | rpcs | ctor-values | save-map | param-names | return-values | lost-nulls <keys.tsv> | reaches <Type::member> | reaches-names <file> | reads-by <file> | enum-paths <file>  [--json]";
 
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
 
@@ -28,7 +28,9 @@ internal static class XrefCommand
             "param-names" => ParamNames.All,
             "return-values" => ReturnValues.All,
             "lost-nulls" => b => LostNulls.All(b, File.ReadLines(opts.Positional(2))),
-            "read-sets" => ReadSets.All,
+            "reaches" => b => Reaches.Of(b, opts.Positional(2)),
+            "reaches-names" => b => Reaches.Names(b, File.ReadLines(opts.Positional(2))),
+            "reads-by" => b => ReadsBy.All(b, File.ReadLines(opts.Positional(2))),
             "enum-paths" => b => EnumPaths.All(b, opts.Positional(2)),
             _ => throw new ArgumentException(Usage),
         };

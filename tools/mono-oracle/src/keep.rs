@@ -7,7 +7,7 @@ use rsf_vectors::tier::{Corpus, Origin, Tier};
 use serde_json::{Value, json};
 
 use crate::vfuzz::{quiet_float_args, synth};
-use crate::vport::MonoPort;
+use crate::vport::{MonoPort, Replay};
 
 /// No-op inputs kept per fn for their default return (`false`, 0): a port that always returns the other value
 /// must fail one (docs/oracle/BATCH.md § Proven).
@@ -83,7 +83,7 @@ impl<'a> Keep<'a> {
             s.dup += 1;
             return Ok(());
         }
-        let (before, after, gaps) = match self.oracle.replay(&mv) {
+        let Replay { before, after, gaps, stand_ins } = match self.oracle.replay(&mv) {
             Ok(r) => r,
             Err(e) => {
                 s.threw += 1;
@@ -96,17 +96,29 @@ impl<'a> Keep<'a> {
             return Ok(());
         }
         let mut v = synth(&mv, &before, &after);
-        if noop(&v) {
-            s.noop += 1;
-            // Gotcha: value.rs encodes an object it can't represent as null, so a null return isn't evidence
-            if !recorded && (self.extra >= KEEP_DEFAULTS || v.ret.as_ref().is_none_or(Value::is_null)) {
+        let nothing = noop(&v);
+        s.noop += usize::from(nothing);
+        // Gotcha: value.rs encodes an object it can't represent as null, so a null return isn't evidence
+        if nothing && !recorded && (self.extra >= KEEP_DEFAULTS || v.ret.as_ref().is_none_or(Value::is_null)) {
+            return Ok(());
+        }
+        for (field, path) in &stand_ins {
+            s.gap_log.push_str(&format!("{}\t{field}\tStandIn\t{}\t\t\n", mv.src, crate::faithful::read(&mv, field, path)));
+        }
+        if !stand_ins.is_empty() && crate::standins::read(self.oracle, &mv, &v) {
+            s.gap_log.push_str(&format!("{}\tstand-in\tStandInRead\tyes\t\t\n", mv.src));
+            if !crate::faithful::only_logs() {
+                *s.differs.entry("a stand-in's fields".into()).or_default() += 1;
                 return Ok(());
             }
+        }
+        if nothing {
             s.defaults += 1;
             self.extra += usize::from(!recorded);
         }
         let lost = rsf_vectors::tier::lost(&mv).len();
-        let tier = if recorded && lost == 0 { Tier { origin: Origin::Recorded, differs: 0 } } else { self.corpus.judge(&mv)? };
+        let tier = if recorded && lost == 0 { Tier { origin: Origin::Recorded, differs: 0, stood: false } } else { self.corpus.judge(&mv)? };
+        let tier = Tier { stood: !stand_ins.is_empty(), ..tier };
         *s.tiers.entry(format!("{:?}", tier.origin)).or_default() += 1;
         v.judged = Some(tier);
         s.inputs += 1;

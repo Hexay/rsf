@@ -75,6 +75,8 @@ re-checked first: a live install that has updated since the snapshot is refused,
 | `param-names` | — | every method with parameters: key, names in order (vector args are keyed by them; tools/port-params.py) |
 | `return-values` | — | every method returning a value: key, bool/enum/other, and `constant` (the whole body), `one` or `many` values its IL can return (tools/vector-outcomes.py) |
 | `lost-nulls` | file of `node type<TAB>member path` | `key`: each path ending on a type the old probe tap always wrote as null, with the member and its C# type; `read`: each method reading such a member, and whether the save, the prefab or only the call tells its value (tools/vector-lost.py) |
+| `reads-by` | file of `method key<TAB>type of this<TAB>entity types around it` | the member names it can read, those it reads only through an override on another object, and `1` if it can call a delegate, whose reads aren't followed (tools/vector-reads.py) |
+| `enum-paths` | file of `node type<TAB>member path` | each path ending on an enum, with its defined bits or values (tools/vector-reads.py) |
 
 - Keys are `index.json` keys. A type matches by full name (nested `/` or `.`) or any trailing part
   of it; parameter types by full name, short name or C# alias (`int`, `float`, …), and a name

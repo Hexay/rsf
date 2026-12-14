@@ -11,6 +11,7 @@ mod cases;
 mod codec;
 mod collections;
 mod convs;
+mod dict;
 mod statics;
 mod sysrandom;
 mod engine;
@@ -25,6 +26,8 @@ mod oracle;
 mod pose;
 mod reflect;
 mod report;
+mod recheck;
+mod standins;
 mod randcheck;
 mod ranges;
 mod rows;
@@ -75,7 +78,7 @@ fn run() -> Result<bool, String> {
         return Err("usage: mono-oracle check|fuzz [N]|bench|floatcheck [case…]".into());
     }
     let cmd = args.remove(0);
-    if cmd == "synth" {
+    if cmd == "synth" || cmd == "recheck" {
         enter_synth_slot()?;
     }
     let n = match args.first().and_then(|a| a.parse::<u64>().ok()) {
@@ -130,6 +133,9 @@ fn run() -> Result<bool, String> {
     }
     if cmd == "synth" {
         return synth::run(&mono, args);
+    }
+    if cmd == "recheck" {
+        return recheck::run(&mono, n, args);
     }
     if cmd == "vfuzz" {
         return vfuzz::run(&mono, &vectors_root(), n, args);

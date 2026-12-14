@@ -20,6 +20,20 @@ fn hex(words: &[u32]) -> Value {
     Value::from(words.iter().map(|b| format!("0x{b:08x}")).collect::<Vec<_>>())
 }
 
+/// `_health` from a recorded `healthFraction` (`Health() / MaxHealth()`) when the probe took only that. Whether the
+/// fraction came out right is the read-back's to say.
+pub fn health(g: &mut Graph, o: P, n: &Node, fraction: &Value) -> Result<(), String> {
+    let f32_of = |v: &Value| v.as_str().and_then(|s| u32::from_str_radix(s.strip_prefix("0x")?, 16).ok()).map(f32::from_bits);
+    if n.v.contains_key("_health") || n.v.contains_key("health") {
+        return Err("recorded beside _health".into());
+    }
+    let (f, max) = (f32_of(fraction), f32_of(&g.get(o, "MaxHealth()")));
+    let (f, max) = f.zip(max).ok_or("no MaxHealth")?;
+    let near = f * max;
+    let health = [near, near.next_down(), near.next_up()].into_iter().find(|h| (h / max).to_bits() == f.to_bits()).unwrap_or(near);
+    g.set(o, "_health", &Value::from(format!("0x{:08x}", health.to_bits())))
+}
+
 /// Sets `transform.localPosition` / `localRotation` from `n`'s save when `n` records neither spelling of
 /// it. Err: why it couldn't.
 pub fn prime(g: &mut Graph, o: P, n: &Node) -> Result<(), String> {

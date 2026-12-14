@@ -27,7 +27,7 @@ internal static class EnumPaths
                 ? args[owner].SelectMany(m => m.Parameters).Where(p => p.Name == path).Select(p => p.ParameterType)
                 : types.GetValueOrDefault(owner, []).Select(t => Walk(t, path.Split('.')));
             // same-named types (or overloads) that disagree name no type
-            if (found.DistinctBy(t => t?.FullName).ToList() is [{ } t] && ReadSets.Resolve(t) is { IsEnum: true } e) rows.Add(Row(line, e));
+            if (found.DistinctBy(t => t?.FullName).ToList() is [{ } t] && Reaches.Def(t) is { IsEnum: true } e) rows.Add(Row(line, e));
         }
         return rows;
     }
@@ -55,7 +55,7 @@ internal static class EnumPaths
 
     private static TypeReference? Member(TypeReference t, string name)
     {
-        for (var d = ReadSets.Resolve(t); d is not null; d = d.BaseType is null ? null : ReadSets.Resolve(d.BaseType))
+        for (var d = Reaches.Def(t); d is not null; d = d.BaseType is null ? null : Reaches.Def(d.BaseType))
         {
             if (d.Fields.FirstOrDefault(f => f.Name == name) is { } f) return f.FieldType;
             if (d.Properties.FirstOrDefault(p => p.Name == name) is { } p) return p.PropertyType;

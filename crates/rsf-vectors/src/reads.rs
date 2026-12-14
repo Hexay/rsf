@@ -4,14 +4,45 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::LazyLock;
 
+use crate::format::Vector;
+
 fn lines(t: &'static str) -> impl Iterator<Item = &'static str> {
     t.lines().filter(|l| !l.starts_with('#'))
 }
 
-/// fn → the folded member names it or a callee loads (`*`: any); the row `*` names every member the table knows.
-static READS: LazyLock<HashMap<&str, HashSet<&str>>> = LazyLock::new(|| {
-    lines(include_str!("../../../data/vectors/reads.tsv")).filter_map(|l| l.split_once('\t')).map(|(f, r)| (f, r.split(',').collect())).collect()
+#[derive(Default)]
+struct Row {
+    /// Folded member names it reads by calls that run whatever else is around.
+    direct: HashSet<&'static str>,
+    /// … only through an override on another object (`*`: any).
+    over: HashSet<&'static str>,
+    invokes: bool,
+}
+
+/// fn → type of `this` → what it can read; the row `*` names every member any method reads.
+static READS: LazyLock<HashMap<&str, HashMap<&str, Row>>> = LazyLock::new(|| {
+    fn set(s: &'static str) -> HashSet<&'static str> {
+        s.split(',').filter(|x| !x.is_empty()).collect()
+    }
+    let mut out: HashMap<&str, HashMap<&str, Row>> = HashMap::new();
+    for l in lines(include_str!("../../../data/vectors/reads.tsv")) {
+        if let [f, this, direct, over, invokes] = l.split('\t').collect::<Vec<_>>()[..] {
+            out.entry(f).or_default().insert(this, Row { direct: set(direct), over: set(over), invokes: invokes == "1" });
+        }
+    }
+    out
 });
+
+/// How a fn can come to read a path.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Read {
+    No,
+    Direct,
+    /// Only if it calls an override on an object other than `this`.
+    Override,
+    /// The fn, its `this` or the path isn't in the table: counts as read.
+    Unknown,
+}
 
 /// What an enum path can hold.
 pub enum Kind {
@@ -42,28 +73,47 @@ fn fold(seg: &str) -> String {
     s.strip_prefix("m_").or_else(|| s.strip_prefix('_')).unwrap_or(s).to_lowercase()
 }
 
-/// Whether `f` or a callee may load `path`: by its last segment the code names at all (`items.Count` → `items`).
-/// Anything unknown counts as read.
-pub fn can(f: &str, path: &str) -> bool {
-    let Some(row) = READS.get(f.replace('+', ".").as_str()).filter(|r| !r.contains("*")) else { return true };
-    let named = path.rsplit('.').map(fold).find(|s| READS["*"].contains(s.as_str()));
-    named.is_none_or(|s| row.contains(s.as_str()))
+fn row(v: &Vector) -> Option<&'static Row> {
+    let this = v.this().map_or("", |n| n.ty.as_str());
+    READS.get(v.f.replace('+', ".").as_str())?.get(this)
 }
 
-/// Whether [`can`] knows what `f` reads.
-pub fn known(f: &str) -> bool {
-    READS.get(f.replace('+', ".").as_str()).is_some_and(|r| !r.contains("*"))
+/// Whether `v`'s fn, on `v`'s `this`, may load `path`: by its last segment the code names at all (`items.Count` → `items`).
+pub fn how(v: &Vector, path: &str) -> Read {
+    let Some(row) = row(v) else { return Read::Unknown };
+    let every = &READS["*"][""].direct;
+    match path.rsplit('.').map(fold).find(|s| every.contains(s.as_str())) {
+        None => Read::Unknown,
+        Some(s) if row.direct.contains(s.as_str()) => Read::Direct,
+        Some(s) if row.over.contains("*") || row.over.contains(s.as_str()) => Read::Override,
+        Some(_) => Read::No,
+    }
+}
+
+pub fn can(v: &Vector, path: &str) -> bool {
+    how(v, path) != Read::No
+}
+
+/// Whether the fn can call a delegate, whose reads [`how`] doesn't see.
+pub fn invokes(v: &Vector) -> bool {
+    row(v).is_some_and(|r| r.invokes)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    fn vector(f: &str, this: &str) -> Vector {
+        let line = serde_json::json!({ "fn": f, "ent": 9, "src": "t#1", "pre": { "nodes": [{ "id": 9, "type": this, "v": {} }] }, "post": {} });
+        crate::format::parse(&line.to_string(), std::path::Path::new("")).unwrap_or_else(|e| panic!("{e}"))
+    }
+
     #[test]
     fn a_getter_reads_its_own_field_only() {
-        assert!(can("BaseEntity.IsOnFire", "flags") && can("BaseEntity.IsOnFire", "parent._flags"));
-        assert!(!can("BaseEntity.IsOnFire", "lifestate"));
-        assert!(can("No.Such", "lifestate") && !known("No.Such"), "unknown counts as read");
+        let v = vector("IOEntity.GetPassthroughAmount", "CableTunnel");
+        assert_eq!(how(&v, "currentEnergy"), Read::Direct);
+        assert_eq!(how(&v, "RFManager._listeners"), Read::No, "another class's override reads it");
+        assert!(can(&vector("No.Such", "X"), "lifestate"), "unknown counts as read");
         assert!(matches!(kind("ANDSwitch", "flags"), Some(Kind::Flags(_))));
     }
 }

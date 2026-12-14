@@ -12,7 +12,7 @@ use serde_json::{Map, Value};
 use crate::inputs::{Rng, f32_any};
 use crate::mono::Mono;
 use crate::vcmd::{IoPorts, io_dirs, load_dir};
-use crate::vport::MonoPort;
+use crate::vport::{MonoPort, Replay};
 
 /// Member names whose values are identities or wiring, kept as recorded.
 pub fn wiring(path: &str) -> bool {
@@ -146,7 +146,7 @@ pub fn run(m: &Mono, root: &std::path::Path, n: u64, only: Vec<String>) -> Resul
                 }
                 mutate_map("arg", &mut mv.args, &mut r, 50, &frozen);
                 quiet_float_args(&mut mv.args);
-                let (before, after, _) = match oracle.replay(&mv) {
+                let Replay { before, after, .. } = match oracle.replay(&mv) {
                     Ok(o) => o,
                     Err(e) => {
                         t.vanilla_threw += 1;

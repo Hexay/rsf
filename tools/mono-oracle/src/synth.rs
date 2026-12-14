@@ -19,7 +19,7 @@ use crate::inputs::Rng;
 use crate::keep::{Keep, Sum};
 use crate::mono::Mono;
 use crate::ranges::Ranges;
-use crate::vport::MonoPort;
+use crate::vport::{MonoPort, Replay};
 
 struct Opts {
     out: PathBuf,
@@ -130,8 +130,8 @@ fn one(oracle: &MonoPort, corpus: &Corpus, seeds: &[Vector], ranges: &Ranges, mu
             keep.s.why(&why);
             continue;
         }
-        let Ok((_, o, gaps)) = oracle.replay(seed) else { continue };
-        let frozen: BTreeSet<String> = o.unmodelled.iter().filter_map(|u| u.split_once(": ").map(|(p, _)| p.to_owned())).collect();
+        let Ok(Replay { after, gaps, .. }) = oracle.replay(seed) else { continue };
+        let frozen: BTreeSet<String> = after.unmodelled.iter().filter_map(|u| u.split_once(": ").map(|(p, _)| p.to_owned())).collect();
         keep.s.stale = gaps.into_iter().map(|g| g.field).collect();
         keep.s.unmodelled.extend(frozen.iter().take(8).cloned());
         keep.s.lost.extend(rsf_vectors::tier::lost(seed));

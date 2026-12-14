@@ -27,6 +27,9 @@ pub struct Tier {
     pub origin: Origin,
     /// Fields the fn can read that differ from the nearest recorded state.
     pub differs: usize,
+    /// Vanilla ran with an entity the recording has only the net id of (tools/mono-oracle standins.rs).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub stood: bool,
 }
 
 /// `v`'s origin; None: a made state nobody judged, which is no evidence either way.
@@ -39,7 +42,7 @@ pub fn origin(v: &Vector) -> Option<Origin> {
 /// `Type.path` of each value the fn can read that the old tap lost ([`crate::lost`]): not a recorded state there,
 /// unless a member of it was recorded by name.
 pub fn lost(v: &Vector) -> Vec<String> {
-    v.lost.iter().filter(|l| !l.parts && reads::can(&v.f, &l.key)).map(|l| format!("{}.{}", l.on, l.key)).collect()
+    v.lost.iter().filter(|l| !l.parts && reads::can(v, &l.key)).map(|l| format!("{}.{}", l.on, l.key)).collect()
 }
 
 /// A node's fields, the statics or the args.
@@ -117,13 +120,13 @@ impl Corpus {
                 [d] => defined(d) || self.holding(d).is_some(),
                 ds => self.together(ds),
             };
-        Ok(Tier { origin: if likely { Origin::Plausible } else { Origin::Unlikely }, differs: diffs.len() + lost })
+        Ok(Tier { origin: if likely { Origin::Plausible } else { Origin::Unlikely }, differs: diffs.len() + lost, stood: false })
     }
 
     /// Where `o`'s fields the fn can read differ from the recorded object nearest to it: one in this fn's recordings,
     /// else any of its kind.
     fn nearest<'a>(&'a self, v: &Vector, o: &'a Object, object: usize) -> Vec<Diff<'a>> {
-        let counts = |k: &str| o.owner.starts_with("arg:") || reads::can(&v.f, k);
+        let counts = |k: &str| o.owner.starts_with("arg:") || reads::can(v, k);
         let fields: Vec<(&String, &Value, u64)> = o.v.iter().filter(|(k, _)| counts(k)).map(|(k, x)| (k, x, same(v, x))).collect();
         let all = self.states.get(&o.owner).map_or(&[][..], Vec::as_slice);
         let own = all.iter().any(|(f, _)| *f == v.f);
@@ -160,7 +163,9 @@ fn flipped(d: &Diff) -> bool {
         (Some(Value::Bool(a)), Value::Bool(b), _) => a != b,
         (Some(a), b, Some(Kind::Flags(mask))) => {
             let bits = |x: &Value| x.as_i64().map(|i| i as u64).or_else(|| x.as_u64());
-            bits(a).zip(bits(b)).is_some_and(|(a, b)| (a ^ b).is_power_of_two() && (a ^ b) & mask != 0)
+            // an int enum's bit 31 is its sign, so it changes the upper half too
+            let diff = bits(a).zip(bits(b)).map(|(a, b)| if a ^ b == i32::MIN as i64 as u64 { 1 << 31 } else { a ^ b });
+            diff.is_some_and(|d: u64| d.is_power_of_two() && d & mask != 0)
         }
         _ => false,
     }

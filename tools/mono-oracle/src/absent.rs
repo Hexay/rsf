@@ -7,7 +7,8 @@ use crate::graph::{Cur, Graph, Member};
 use crate::mono::{Class, P};
 use crate::reflect::Kind;
 
-const INTERFACE: u32 = 0x20;
+/// ECMA TypeAttributes.
+pub const INTERFACE: u32 = 0x20;
 const ABSTRACT: u32 = 0x80;
 
 /// The classes behind an interface-typed field; the first with the path's next member is taken.

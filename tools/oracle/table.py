@@ -8,6 +8,7 @@ import re
 SIDES = ("hand", "emit")
 # ours' skip reasons meaning the side has no body for the fn (rsf_vectors::check, ServerPort::run)
 UNPORTED = ("not ported", "no invoker")
+STAND_INS = "ours: passes only with stand-ins"
 COLS = ["fn", "side", "status", "inputs", "pass", "fail", "fail_unmodelled", "skip", "paired", "seeds", "trusted",
         "calls", "second", "first_diff", "first_input", "reason", "sha"]
 
@@ -51,7 +52,7 @@ def summarize(outcomes, tiers):
         if k == "pass":
             r["paired"] += o["paired"]
             r["proving"] += o["paired"] > 0
-            p = {"ret": o.get("ret"), "origin": tier["origin"], "paired": o["paired"] > 0}
+            p = {"ret": o.get("ret"), "origin": tier["origin"], "paired": o["paired"] > 0, "stood": tier.get("stood", False)}
             passes[json.dumps(p, sort_keys=True)] = p
         elif k in ("fail", "failu") and (r["first"] is None or (k == "fail" and r["first"][2] == "failu")):
             r["first"] = (o["src"], o["why"], k)
@@ -93,6 +94,8 @@ def row(fn, side, van, res, calls, verdicts):
         out.update(status="SKIP", reason=f"ours: passes return only {json.dumps([p['ret'] for p in s['passes']])[:60]}")
     elif verdict == "OnlyUnlikely":
         out.update(status="SKIP", reason="ours: passes only on unlikely states")
+    elif verdict == "OnlyStandIns":
+        out.update(status="SKIP", reason=STAND_INS)
     elif verdict == "Proven":
         out.update(status="PASS", reason=f"{s['proving']} inputs paired", second=second)
     else:
@@ -144,6 +147,8 @@ def fails_md(rows, inputs_dir):
               "| changed fields | fn | side | calls | inputs | input | difference |", "|---|---|---|---|---|---|---|"]
     lines += [f"| {n} | {r['fn']} | {r['side']} | {r['calls']} | {inputs} | `{src}` | {why} |" for n, src, why, r, inputs in odd]
     lines.append("")
+    lines += ["## Stand-in only", "", "Every likely pass ran with an entity recorded by net id alone (BATCH.md § Proof): no proof.", ""]
+    lines += [f"- {r['fn']} ({r['side']}): {r['pass']} passes" for r in rows if r["reason"] == STAND_INS] + [""]
     skips = {}
     for r in rows:
         if r["status"] == "SKIP":

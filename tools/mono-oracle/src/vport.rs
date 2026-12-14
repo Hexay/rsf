@@ -206,6 +206,17 @@ fn null_owned(m: &Mono, objs: &[(&Node, P)], err: &str) -> Vec<String> {
     top
 }
 
+/// One run of vanilla.
+pub struct Replay {
+    /// The built state as read back before the call.
+    pub before: Observed,
+    pub after: Observed,
+    /// Where the built state isn't the listed one (faithful.rs).
+    pub gaps: Vec<Gap>,
+    /// The fields naming entities past the probe's graph (standins.rs), each with its path.
+    pub stand_ins: Vec<(String, String)>,
+}
+
 pub struct MonoPort<'m> {
     pub m: &'m Mono,
     /// Only these fns (empty: all).
@@ -221,9 +232,13 @@ impl MonoPort<'_> {
         self.only.is_empty() || self.only.iter().any(|o| f == o || f.starts_with(&format!("{o}.")))
     }
 
-    /// Vanilla on `v.pre`: the built state as read back before the call, the result after, and where the built
-    /// state isn't the listed one (faithful.rs).
-    pub fn replay(&self, v: &Vector) -> Result<(Observed, Observed, Vec<Gap>), String> {
+    /// Vanilla on `v.pre`.
+    pub fn replay(&self, v: &Vector) -> Result<Replay, String> {
+        self.replay_as(v, 0)
+    }
+
+    /// … its stand-ins holding `fill` (standins.rs).
+    pub fn replay_as(&self, v: &Vector, fill: crate::standins::Fill) -> Result<Replay, String> {
         let m = self.m;
         if std::env::var_os("RSF_ORACLE_TRACE").is_some() {
             eprintln!("run {} [{}]", v.f, v.src);
@@ -241,12 +256,14 @@ impl MonoPort<'_> {
         let fixed = v.pre.s.get("UnityEngine.Time.fixedDeltaTime");
         let clk = v.pre.clk.as_ref();
         CLOCK.set((
-            [f32_bits(clk.map(|c| &c.0)), f32_bits(clk.map(|c| &c.1)), f32_bits(v.pre.dt.as_ref()), f32_bits(fixed)],
+            [f32_bits(clk.map(|c| &c.0)), f32_bits(clk.map(|c| &c.1)), f32_bits(v.pre.dt.as_ref().or(v.pre.s.get("UnityEngine.Time.deltaTime"))), f32_bits(fixed)],
             clk.map_or(0, |c| c.2 as i32),
         ));
 
         RNG.set(random::State(v.pre.rng.unwrap_or_default().map(|w| w as u32)));
         let mut g = Graph::new(m);
+        g.fill = fill;
+        g.around = v.pre.nodes.iter().filter_map(|n| m.find_class(&n.ty)).collect();
         let ih = g.singleton("InvokeHandler")?;
         g.link_static(ih, "profiler", "InvokeProfiler.update")?;
         let mut objs = Vec::new();
@@ -283,7 +300,7 @@ impl MonoPort<'_> {
             }
         }
         let index = |n: &Node| v.pre.nodes.iter().position(|p| std::ptr::eq(p, n)).unwrap_or_default();
-        let mut computed = Vec::new();
+        let mut writes = faithful::Writes::default();
         let mut readable = Vec::new();
         for (n, o) in &objs {
             if let Err(e) = crate::pose::prime(&mut g, *o, n) {
@@ -291,25 +308,32 @@ impl MonoPort<'_> {
             }
             let mut ok = serde_json::Map::new();
             for (path, val) in n.v.iter().filter(|(p, _)| !faithful::skipped(&format!("{}.{p}", n.ty))) {
-                match g.set(*o, path, val) {
+                let set = g.set(*o, path, val);
+                match if path == "healthFraction" { set.or_else(|e| crate::pose::health(&mut g, *o, n, val).map_err(|_| e)) } else { set } {
                     Err(e) if e.ends_with(NO_SETTER) => {
-                        computed.push((index(n), path.clone()));
+                        writes.computed.insert((Some(index(n)), path.clone()));
                         unmodelled.push(format!("{}.{path}: {}", n.ty, short(&e)));
                     }
                     Ok(()) => {
+                        writes.done.insert((Some(index(n)), path.clone()));
                         ok.insert(path.clone(), Value::Null);
                     }
                     Err(e) => unmodelled.push(format!("{}.{path}: {}", n.ty, short(&e))),
                 }
+                g.file_stand_in(&format!("{}.", n.ty), path);
             }
             readable.push(ok);
         }
         let mut statics = Vec::new();
         for (key, val) in &v.pre.s {
             match g.set_static(key, val) {
-                Ok(()) => statics.push(key.clone()),
+                Ok(()) => {
+                    writes.done.insert((None, key.clone()));
+                    statics.push(key.clone());
+                }
                 Err(e) => unmodelled.push(format!("static {key}: {e}")),
             }
+            g.file_stand_in("static ", key);
         }
 
         // a part's fn (PlayerMetabolism.RunMetabolism) records its host entity as `ent`
@@ -333,6 +357,7 @@ impl MonoPort<'_> {
             let buf: &'static mut [u64] = Box::leak(vec![0u64; size.div_ceil(8)].into_boxed_slice());
             let at = Loc { owner: std::ptr::null_mut(), addr: buf.as_mut_ptr().cast(), ty: *t };
             decode(m, &g, at, val).map_err(|e| format!("arg {pn}: {e}"))?;
+            g.file_stand_in("arg ", pn);
             built_args.insert(pn.clone(), encode(m, &g, at));
             args.push(if matches!(m.kind(*t), Kind::Ref(_) | Kind::Str) { at.read_ptr() } else { at.addr.cast() });
         }
@@ -343,7 +368,7 @@ impl MonoPort<'_> {
         let before = read_back(&mut g, &objs, &readable, &statics);
         let at: Vec<(usize, P)> = objs.iter().map(|(n, o)| (index(n), *o)).collect();
         let drawn = RNG.get();
-        let gaps = faithful::gaps(&mut g, v, &at, &built_args, &computed);
+        let gaps = faithful::gaps(&mut g, v, &at, &built_args, &writes);
         RNG.set(drawn);
         let out = m.invoke(method, this, &mut args).map_err(|e| {
             if std::env::var_os("RSF_ORACLE_TRACE").is_some() {
@@ -367,11 +392,12 @@ impl MonoPort<'_> {
 
         let rng = v.pre.rng.map(|_| RNG.get().0.map(i64::from));
         let after = Observed { ret, rng, unmodelled, calls: v.calls.clone(), ..read_back(&mut g, &objs, &readable, &statics) };
-        Ok((before, after, gaps))
+        g.file_stand_in("", "(elsewhere)");
+        Ok(Replay { before, after, gaps, stand_ins: std::mem::take(&mut g.stand_ins) })
     }
 
     pub fn observe(&self, v: &Vector) -> Result<Observed, String> {
-        self.replay(v).map(|(_, after, _)| after)
+        self.replay(v).map(|r| r.after)
     }
 }
 

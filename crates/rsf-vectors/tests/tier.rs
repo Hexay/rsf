@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 
 /// `flags` is the only field BaseEntity.IsOnFire reads.
 fn vector(f: &str, v: Value, dir: &str) -> Vector {
-    let line = json!({ "fn": f, "ent": 9, "src": "t#1", "pre": { "nodes": [{ "id": 9, "type": "ANDSwitch", "v": v }] }, "post": {} });
+    let line = json!({ "fn": f, "ent": 9, "src": "t#1", "pre": { "nodes": [{ "id": 9, "type": "RHIB", "v": v }] }, "post": {} });
     parse(&line.to_string(), Path::new(dir)).unwrap_or_else(|e| panic!("{e}"))
 }
 
@@ -30,6 +30,7 @@ fn judged(v: &Vector) -> (Origin, usize) {
 fn one_changed_field_is_judged_by_its_value() {
     assert_eq!(judged(&state(json!({ "flags": 0, "health": 1 }))), (Origin::Plausible, 0));
     assert_eq!(judged(&state(json!({ "flags": 4, "health": 1 }))), (Origin::Plausible, 1), "one bit flipped");
+    assert_eq!(judged(&state(json!({ "flags": i32::MIN, "health": 1 }))), (Origin::Plausible, 1), "the sign bit flipped");
     assert_eq!(judged(&state(json!({ "flags": 25, "health": 1 }))), (Origin::Unlikely, 1), "three bits, never recorded");
     assert_eq!(judged(&state(json!({ "flags": null, "health": 1 }))), (Origin::Unlikely, 1), "a null no recording has");
 }

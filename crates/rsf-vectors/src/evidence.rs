@@ -83,6 +83,9 @@ pub struct Pass {
     pub tier: Option<String>,
     /// Some value it wrote or returned was compared (paired.rs).
     pub paired: bool,
+    /// [`crate::tier::Tier::stood`].
+    #[serde(default)]
+    pub stood: bool,
 }
 
 /// Whether a fn's passes prove it.
@@ -94,6 +97,8 @@ pub enum Proof {
     Unpaired,
     /// Every pass that shows something ran on an unlikely state.
     OnlyUnlikely,
+    /// … or on one with a stand-in.
+    OnlyStandIns,
     /// [`Returns::One`].
     OneReturn,
 }
@@ -107,8 +112,12 @@ pub fn proof(f: &str, passes: &[Pass]) -> Proof {
     }
     // a matched default return pairs nothing, yet it is one of a judged fn's two outcomes
     let shows = |p: &Pass| p.paired || p.ret.as_ref().is_some_and(|r| !r.is_null() && judged(f, Some(r)));
-    if !passes.iter().any(|p| p.origin < Origin::Unlikely && shows(p)) {
+    let mut likely = passes.iter().filter(|p| p.origin < Origin::Unlikely && shows(p)).peekable();
+    if likely.peek().is_none() {
         return Proof::OnlyUnlikely;
+    }
+    if likely.all(|p| p.stood) {
+        return Proof::OnlyStandIns;
     }
     if rets(Origin::Unlikely) == Returns::One {
         return Proof::OneReturn;
@@ -242,7 +251,8 @@ mod tests {
     fn an_unlikely_state_completes_a_pair_but_proves_nothing_alone() {
         use Origin::{Plausible, Recorded, Unlikely};
         // as paired.rs counts: a false pairs nothing
-        let pass = |ret: Option<bool>, origin| Pass { ret: ret.map(Value::Bool), origin, tier: None, paired: ret != Some(false) };
+        let pass = |ret: Option<bool>, origin| Pass { ret: ret.map(Value::Bool), origin, tier: None, paired: ret != Some(false), stood: false };
+        let stood = |ret, origin| Pass { stood: true, ..pass(ret, origin) };
         let is = |ps: &[Pass]| proof("BasePlayer.IsGod", ps);
         let second = |s: &str| Proof::Proven { second: Some(s.into()) };
         let (f, t) = (Some(false), Some(true));
@@ -253,6 +263,9 @@ mod tests {
         assert_eq!(is(&[pass(f, Plausible), pass(t, Unlikely)]), second("Unlikely"), "no recording ran");
         assert_eq!(is(&[pass(f, Unlikely), pass(t, Unlikely)]), Proof::OnlyUnlikely);
         assert_eq!(is(&[pass(f, Recorded), Pass { tier: Some("Edge".into()), ..pass(t, Unlikely) }]), second("Edge"));
+        assert_eq!(is(&[stood(f, Recorded), stood(t, Recorded)]), Proof::OnlyStandIns);
+        assert_eq!(is(&[stood(f, Recorded), pass(t, Unlikely)]), Proof::OnlyStandIns, "an unlikely state stands for nothing alone");
+        assert_eq!(is(&[pass(f, Recorded), stood(t, Recorded)]), Proof::Proven { second: None }, "one outcome without a stand-in");
         let void = |ps: &[Pass]| proof("BasePlayer.Heal", ps);
         assert_eq!(void(&[pass(None, Unlikely), Pass { paired: false, ..pass(None, Recorded) }]), Proof::OnlyUnlikely);
         assert_eq!(void(&[pass(None, Plausible)]), Proof::Proven { second: None });

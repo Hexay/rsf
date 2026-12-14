@@ -1,18 +1,15 @@
 #!/usr/bin/env python3
-"""data/vectors/{reads,enum-paths}.tsv for rsf_vectors::reads (docs/oracle/BATCH.md § Tiers): per vector fn, the member
-names it or a callee can load, of those on the vectors' paths; and the recorded paths holding an enum. Member names are
-folded: `<X>k__BackingField`, `_x`, `m_x` and `X` are one.
+"""data/vectors/{reads,enum-paths}.tsv for rsf_vectors::reads (docs/oracle/BATCH.md § Tiers): per vector fn and type of
+`this`, the member names it can read, of those on the vectors' paths; and the recorded paths holding an enum. Member
+names are folded: `<X>k__BackingField`, `_x`, `m_x` and `X` are one.
 usage (checkout root): tools/vector-reads.py paths > P; task rsre -- xref <build> enum-paths P > T;
-       task rsre -- xref <build> read-sets > R; tools/vector-reads.py tables <build> T R
+       tools/vector-reads.py fns <build> > F; task rsre -- xref <build> reads-by F > R; tools/vector-reads.py tables <build> T R
 """
 import glob, json, re, sys
 from collections import defaultdict
 
-VECTORS = ['data/vectors', 'out/autoprobe/vec-er', 'out/autoprobe/vec-near', 'out/autoprobe/vec-all', 'out/gen/vec']
-
-# library code reaches a game member only through a delegate (its target is a callee of the fn that made it) or an
-# override of an interface or object method; following those made nearly every fn read everything
-LIBRARY = ('System.', 'UnityEngine.', 'Unity.', 'Mono.', 'Microsoft.', 'Newtonsoft.', 'TMPro.', 'ProtoBuf.', 'SilentOrbit.', '<PrivateImplementationDetails>')
+VECTORS = ['data/vectors', 'out/autoprobe/vec-er', 'out/autoprobe/vec-near', 'out/autoprobe/vec-all', 'out/gen/vec', 'out/oracle/itemgen']
+WIDE = 200  # an override set past this is written `*` (any): they grow to a third of all names, each a little different
 
 
 def fold(name):
@@ -39,66 +36,63 @@ def paths():
 def names(key):
     """`Ns.Type/Nested::Name`1(Params)` → its names, as tools/vector-outcomes.py."""
     ty, _, m = key.partition('::')
-    m = re.sub(r'`\d+$', '', m[:m.index('(')])
-    outer, slash, nested = re.sub(r'`\d+', '', ty).partition('/')
+    m = re.sub(r'`#?\d+$', '', m[:m.index('(')])
+    outer, slash, nested = re.sub(r'`#?\d+', '', ty).partition('/')
     nested = slash.replace('/', '.') + nested.replace('/', '.')
     return {f'{t}{nested}.{m}' for t in (outer, outer.rpartition('.')[2])}
 
 
-def reads(path, fns, leaves):
-    """fn → the folded `leaves` its call closure loads, or {'*'} once a delegate call hides the callee."""
-    own, next_, keys = defaultdict(set), defaultdict(set), defaultdict(set)
-    with open(path) as f:
-        for line in f:
-            if line.startswith('-- '):
-                continue
-            kind, key, to = line.rstrip('\n').split('\t')
-            if key.startswith(LIBRARY):
-                continue
-            if key not in own:
-                own[key]
-                for n in names(key) & fns:
-                    keys[n].add(key)
-            if kind == 'R':
-                own[key].add('*' if to == '*' else fold(to))
-            elif to.startswith('UnityEngine.Events.UnityEvent') and '::Invoke(' in to or re.search(r'::(Send|Broadcast)Message(Upwards)?\(', to):
-                own[key].add('*')
-            elif not to.startswith(LIBRARY):
-                next_[key].add(to)
-    out = {}
-    for fn, roots in keys.items():
-        seen, todo, got = set(roots), list(roots), set()
-        while todo and '*' not in got:
-            k = todo.pop()
-            got |= own.get(k, set())
-            new = next_.get(k, set()) - seen
-            seen |= new
-            todo += new
-        out[fn] = {'*'} if '*' in got else got & leaves
-    return out, set().union(*own.values())
+def this(v):
+    """As rsf_vectors::Vector::this."""
+    nodes = v['pre'].get('nodes') or [{'type': ''}]
+    return nodes[0]['type']
 
 
-def tables(build, types, read_sets):
-    fns, leaves = set(), set()
+def fns(build):
+    around = defaultdict(set)
     for v in vectors():
-        fns.add(v['fn'].replace('+', '.'))
-        for n in v['pre'].get('nodes', []):
-            leaves |= {fold(s) for k in n.get('v') or {} for s in k.split('.')}
-    got, loaded = reads(read_sets, fns, leaves)
+        around[v['fn'].replace('+', '.'), this(v)] |= {n['type'] for n in v['pre'].get('nodes', [])}
+    keys = defaultdict(set)
+    with open(f'out/decomp/{build}/index.json') as f:
+        for m in json.load(f)['Methods']:
+            for n in names(m['Key']):
+                keys[n].add(m['Key'])
+    for (fn, ty), types in sorted(around.items()):
+        sys.stdout.writelines(f'{k}\t{ty}\t{",".join(sorted(types))}\n' for k in sorted(keys[fn]))
+
+
+def tables(build, types, reads_by):
+    wanted, leaves = set(), set()
+    for v in vectors():
+        wanted.add((v['fn'].replace('+', '.'), this(v)))
+        for m in (*(n.get('v') or {} for n in v['pre'].get('nodes', [])), v['pre'].get('s') or {}):
+            leaves |= {fold(s) for k in m for s in k.split('.')}
+    # an overloaded fn's rows join: the recorded one isn't known here
+    rows, every = defaultdict(lambda: (set(), set(), set())), set()
+    with open(reads_by) as f:
+        for key, ty, *sets, invokes in (l.rstrip('\n').split('\t') for l in f if not l.startswith('-- ')):
+            direct, over = ({fold(x) for x in s.split(',') if x} for s in sets)
+            if key == '*':
+                every = direct
+                continue
+            for fn in names(key):
+                if (fn, ty) in wanted:
+                    for into, got in zip(rows[fn, ty], (direct & leaves, over & leaves, {invokes} - {'0'})):
+                        into |= got
     with open('data/vectors/reads.tsv', 'w') as f:
-        f.write(f'# build {build}: fn, folded member names it or a callee loads (`*` = any) (tools/vector-reads.py)\n')
-        f.write('*\t' + ','.join(sorted(leaves & loaded)) + '\n')
-        f.writelines(f'{n}\t{",".join(sorted(r))}\n' for n, r in sorted(got.items()))
+        f.write(f'# build {build}: fn, type of this, folded names it can read, those it reads only through an override on another object (`*` = any),\n')
+        f.write('# 1 = it can call a delegate, whose reads are not here (tools/vector-reads.py). The row `*`: every name any method reads.\n')
+        f.write('*\t\t' + ','.join(sorted(leaves & every)) + '\t\t\n')
+        over = lambda d, o: '*' if len(o - d) > WIDE else ','.join(sorted(o - d))  # noqa: E731
+        f.writelines(f'{fn}\t{ty}\t{",".join(sorted(d))}\t{over(d, o)}\t{"".join(i)}\n' for (fn, ty), (d, o, i) in sorted(rows.items()))
     with open(types) as f, open('data/vectors/enum-paths.tsv', 'w') as o:
         o.write(f'# build {build}: owner, path, flags|values, the defined bits|values (tools/vector-reads.py)\n')
         o.writelines(line for line in f if not line.startswith('-- '))
-    wide = sum('*' in r for r in got.values())
-    print(f'reads.tsv: {len(got)} of {len(fns)} fns, {wide} read anything')
+    print(f'reads.tsv: {len(rows)} of {len(wanted)} fn and type pairs, {sum(bool(i) for _, _, i in rows.values())} call a delegate')
 
 
-if sys.argv[1:] == ['paths']:
-    paths()
-elif len(sys.argv) == 5 and sys.argv[1] == 'tables':
-    tables(*sys.argv[2:])
-else:
-    sys.exit(__doc__)
+match sys.argv[1:]:
+    case ['paths']: paths()
+    case ['fns', build]: fns(build)
+    case ['tables', build, types, reads_by]: tables(build, types, reads_by)
+    case _: sys.exit(__doc__)
