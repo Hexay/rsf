@@ -21,7 +21,7 @@ mod scope;
 pub mod statics;
 mod subscribers;
 pub(crate) mod trains;
-pub(crate) mod world_size;
+pub mod world_size;
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap, HashSet};
