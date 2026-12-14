@@ -32,7 +32,7 @@ All the rules for working here. One doc, kept short: change a rule here, don't a
 - `tools/locked.sh build|gate|vanilla <cmd>` around every heavy job, one hold per job (docs/net/LOCKS.md). Cargo on
   rsf-server or replay: `tools/locked.sh build nice -n 10 cargo … -j 4`.
 - A gate command whose entry count can't be read declares `LOCK_ENTRIES=<n>`. Filtered replays only, ≤10 entries.
-- One heavy job at a time. Over 60 s: run_in_background, then do other work or end the turn. No polling, no `tail -f`.
+- One heavy job at a time. Over 60 s: run_in_background, chained (§ Report), then end the turn silently. No polling, no `tail -f`.
 
 ## Before pushing
 - `tools/ship.sh`, backgrounded: merges master, checks, pushes and queues the fast gate. `--vector` when the change is
@@ -56,3 +56,8 @@ All the rules for working here. One doc, kept short: change a rule here, don't a
 - To main only, when something landed, failed for good, or needs a decision. Never "still waiting" or "nothing new".
 - ≤15 lines: what changed, before → after, sha, what's left.
 - Handover: `out/handover/<line>.md`, ≤100 lines, overwritten, not tracked.
+- Each call and each wake-up re-reads your whole context: at most one background job alive, one chained script whose
+  last line is a summary. Start it, end the turn with no message, act on the whole result when it wakes you.
+- Never end a turn with "waiting…"; message main only with results.
+- Cap output at the source (`tail -n`, `head`, `grep -c`, `-q`).
+- At ~150k tokens of context: finish the step, overwrite your handover (state, next steps, exact commands), tell main "replace me".
