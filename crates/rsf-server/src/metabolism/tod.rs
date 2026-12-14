@@ -232,7 +232,7 @@ impl TodClock {
         self.loaded = None;
     }
 
-    /// port: ConVar.Env.time (set) — `Cycle.Hour = value`, the date kept.
+    /// port: ConVar.Env.set_time — `Cycle.Hour = value`, the date kept.
     #[crate::probe::hit]
     pub fn set_hour(&mut self, hour: f32) {
         self.cycle.hour = hour;

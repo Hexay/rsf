@@ -3,7 +3,13 @@
 
 use super::tod::TodClock;
 
-/// port: ConVar.Env.get_day — `Cycle.Day`, 0 without a sky.
+/// port: ConVar.Env.get_time — `Cycle.Hour`, 0 without a sky.
+#[crate::probe::hit]
+pub fn time(sky: Option<&TodClock>) -> f32 {
+    sky.map_or(0.0, |c| c.cycle.hour)
+}
+
+/// port: ConVar.Env.get_day —`Cycle.Day`, 0 without a sky.
 #[crate::probe::hit]
 pub fn day(sky: Option<&TodClock>) -> i32 {
     sky.map_or(0, |c| c.cycle.date().2)

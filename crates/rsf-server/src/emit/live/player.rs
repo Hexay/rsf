@@ -87,6 +87,12 @@ pub fn has_previous_life(world: &World, player: Entity) -> bool {
     e::emit_BasePlayer__get_hasPreviousLife(&mut EcsCx::shared(world), H::Ent(player))
 }
 
+/// port: BasePlayer.set_desyncTimeClamped — the auto-property's backing field.
+#[crate::probe::hit]
+pub fn set_desync_time_clamped(world: &mut World, player: Entity, value: f32) {
+    crate::emit::traits::T_BasePlayer::BasePlayer__set_desyncTimeClamped(&mut EcsCx::new(world), H::Ent(player), value)
+}
+
 /// port: BasePlayer.set_desyncTimeRaw — emitted
 #[crate::probe::hit]
 pub fn set_desync_time_raw(world: &mut World, player: Entity, v: f32) {
