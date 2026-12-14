@@ -59,5 +59,6 @@ All the rules for working here. One doc, kept short: change a rule here, don't a
 - Each call and each wake-up re-reads your whole context: at most one background job alive, one chained script whose
   last line is a summary. Start it, end the turn with no message, act on the whole result when it wakes you.
 - Never end a turn with "waiting…"; message main only with results.
-- Cap output at the source (`tail -n`, `head`, `grep -c`, `-q`).
-- At ~150k tokens of context: finish the step, overwrite your handover (state, next steps, exact commands), tell main "replace me".
+- Cap output at the source (`tail -n`, `head`, `grep -c`, `-q`). Results go to a file; print only a summary of ≤20
+  lines. Batch edits and commands.
+- At ~100k tokens of context: finish the step, overwrite your handover (state, next steps, exact commands), tell main "replace me".
