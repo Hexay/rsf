@@ -7,7 +7,7 @@ Rounds 8-9: git history of this file (round-9 head d1560fdb9).
 Record vanilla's timing (ClockTap `frames` runs, `needs`, `occl_seen`) instead of inferring it, by recapturing entries
 that have no `frames`: out/clocks/needschain.txt (`no-needs`, `broken`) plus fix-clocks' gridderive-d58 list
 (out/clocks/gridderive-d58.txt, ranked by placement-only frame-grid sensitivity) and fix-metabpin's 11 (no ClockTap
-`inventory`). Main's 2026-12-09 switch (research/audit-2026-12-08.md): det-vanilla scenarios become the yardstick; the
+`inventory`). Main's 2026-12-09 switch: det-vanilla scenarios become the yardstick; the
 6-bot hunt-1 windows and the repros are HELD until fix-det reports on det vanilla on bigmap.
 **Ended 2026-12-09 (review cut to det scenarios): wall-clock recapture work stops with this push.** The held work below
 is a record only; pick it up only as det scenarios.
@@ -15,7 +15,7 @@ is a record only; pick it up only as det scenarios.
 ## What landed in this push (82 new entries, no old entry touched)
 
 - Where: 80 in data/regress-framed/ (on demand: `RSF_REGRESS_SET=data/regress-framed replay regress run|pin`,
-  REGRESS.md § Framed set; outside waves/A-Bs). 2 in data/regress: dropmove-eggs-s35-rc, clocks3-loot-s30-rc, the
+  REGRESS.md § Framed set; outside the gates). 2 in data/regress: dropmove-eggs-s35-rc, clocks3-loot-s30-rc, the
   only twins with fns no other entry hits (ComputerStation.StopControl, Networkable.SwitchSecondaryGroup,
   SamSite.HasAmmo; out/recapture/newcov.txt). Main: the 82 cost +60% gate time (2866 s vs 4789 s for 263), and add
   3 fns in total.

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # tools/fastgate-queue.sh on a toy origin with a stub fastgate.sh (FG_LINE is its last line). Sourced by
-# tools/wave-tools-test.sh (needs $d, $wt, check).
+# tools/script-tests.sh (needs $d, $wt, check).
 f=$d-fastgate
 rm -rf "${f:?}" && mkdir -p "$f/tools" || exit 2
 git init -q --bare "$f/origin.git" && git clone -q "$f/origin.git" "$f/g" 2>/dev/null
@@ -58,6 +58,15 @@ wait "$vr"
 check "vecstatus-after: tips landing during a run collapse to the newest (c1 then c3)" 0 test "$(paste -sd' ' "$v/rec")" = "$c1 $c3"
 va "$v/r/tools/vecstatus-after.sh" "$c3"
 check "vecstatus-after: a tip with a status already is not rerun" 0 test "$(wc -l <"$v/rec")" = 2
+# fn-check's artifact starts while an older tip's status still holds the runner, and its tips collapse too
+cp "$wt/tools/fn-artifact-after.sh" "$v/r/tools/"
+printf '#!/bin/sh\necho "$1" >>"%s/art"\nsleep 1\n' "$v" >"$v/art.sh" && chmod +x "$v/art.sh"
+(
+  exec 9>"$v/r/out/vectors-status/.run.lock" && flock 9
+  for i in "$c1" "$(vg rev-parse HEAD~1)" "$c3"; do FN_ARTIFACT="$v/art.sh" "$v/r/tools/vecstatus-after.sh" "$i" 9>&-; sleep 0.3; done
+)
+sleep 2.5
+check "vecstatus-after: the artifact runner doesn't wait for vecstatus's; newest tip wins (c1 then c3)" 0 test "$(paste -sd' ' "$v/art")" = "$c1 $c3"
 
 # fastgate.sh itself on a docs-only branch, read through a pipe as the daemon does, with a vecstatus stub that outlives it
 l=$f/land

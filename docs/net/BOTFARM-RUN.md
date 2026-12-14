@@ -18,20 +18,15 @@ botfarm report out/botfarm/<run>                                   # rebuild rep
 botfarm triage <run> [--replay-dir rereplay] [--only 3,25] [--segments]  # out/botfarm/<run>/triage.md: causes + repros (PROBES.md § Triage)
 botfarm triage <run> --vs <prev-run> [--vs-bin <commit|path>] [--jobs 2]  # ours vs vanilla split per cause (§ Comparing runs)
 botfarm archive [--exe target/sim/replay] [--commit SHA]           # keep a replay binary in out/bin/<commit>/
-[JOBS=2] [OUT=rereplay] [CONSOLE=1] [PROBES=none] sh tools/botfarm-replay.sh <run> [s1 s2 …]   # re-replay saved scenarios against this build
 ```
 One scripted window on a warm vanilla instead (seconds, not minutes): `botfarm repro`,
 docs/net/REPRO.md.
-`--console` / `CONSOLE=1` replay with `replay --console` (ConsoleMessage replies compared,
-docs/net/replay/HOW-IT-WORKS.md § How it works (Console replies)): reply causes (`console <command> …`) rank beside the others
-and the script prints `console replied/differ` per scenario; action totals are unchanged.
-`tools/botfarm-replay.sh` writes `<run>/<s>/$OUT/` with the farm's own flags (probes when the
-scenario has probe.jsonl, `--save-end`, colliders, the report's members as moderators,
-`+rsf.maxconnectionsperip 64`: without it a 9-bot window lost its 6th connection), building under
-the build lock and replaying under the gate lock; read it with `botfarm triage <run> --replay-dir
-$OUT`. Worktrees replaying the same run at once each set their own `OUT`.
+`--console` replays with `replay --console` (ConsoleMessage replies compared,
+docs/net/replay/HOW-IT-WORKS.md § How it works (Console replies)): reply causes (`console <command> …`) rank beside the
+others; action totals are unchanged.
+Saved scenarios against the current build: `task rebank` (§ Rebank).
 Wounding/death per player, vanilla against ours: `capdiff health` (docs/net/CAPDIFF.md) on
-`<s>/tap.jsonl` and `<s>/$OUT/ours.jsonl` with the report's origins.
+`<s>/tap.jsonl` and the replay dir's `ours.jsonl` with the report's origins.
 The task builds `botfarm`, `replay` and `rsf-client` with `--profile sim`; botfarm runs the other two
 from its own directory (`--bin-dir`). Run it from the repo root, in the background.
 
@@ -157,8 +152,7 @@ Per-world data and where ours finds it — everything else (truth, placement.jso
 - Rally spots: `out/botfarm/rallies-<map stem>.json`, computed on the first run.
 
 A new world: generate it as above, check its spots (`rsf-client rallies --map … --colliders …` logs
-`buildable=`), add a `WORLDS` row. `tools/botfarm-replay.sh` needs nothing per world: it passes the
-run's `vanilla-1/*.map`, and colliders are per build.
+`buildable=`), add a `WORLDS` row.
 
 ## Robustness
 
@@ -218,10 +212,9 @@ Rationale: research/divergence-tooling.md § 3.
 
 - **Binary archive.** `replay --build-info` prints `{commit, dirty, profile}` stamped by
   tools/replay/build.rs. A run archives its clean replay binary to `out/bin/<commit>/` (`replay`,
-  libsteam_api.so, `build.json`; pruned at each wave by tools/bin-prune.sh) and writes `<run>/run.json` (binary, commit, probes,
+  libsteam_api.so, `build.json`; pruned by tools/bin-prune.sh) and writes `<run>/run.json` (binary, commit, probes,
   colliders, console, moderator ids, segment); summary.json repeats the build as `replay_binary`.
-  After pushing a merged master: `botfarm archive` (build first). A binary from before the stamp:
-  `botfarm archive --exe <path> --commit <sha>`. A dirty build is recorded but not archived.
+  A dirty build is recorded but not archived.
 - **`botfarm triage <run> --vs <prev>`** (under the gate lock): each scenario with the same template
   and seed in both runs (`--only` to narrow) is replayed with prev's binary (`run.json`, else
   `--vs-bin`) into `s<n>/replay-<commit10>/` (kept as a cache; pins/ours.jsonl/server.log dropped),
@@ -233,12 +226,9 @@ Rationale: research/divergence-tooling.md § 3.
   `<run>/triage-vs-<prev>.md` + `.json` (all causes). ~10 s per window when the machine is idle.
   `botfarm --vs-bin <commit|path>` on the run itself does those replays as each window lands,
   inside the lane's replay slot while the next window plays, so `--vs` only re-judges.
-  `tools/hunt.sh N PREV` runs the whole hunt that way.
-
 ## Rebank (`botfarm rebank`, `rebank.rs`)
 
-Rationale: captures don't depend on our code, so after a merge
-wave the last hunts' windows are re-measured with the new build instead of a fresh hunt:
+Re-measures the last hunts' windows with the current build instead of a fresh hunt:
 
 ```
 task rebank -- [RUN…] [--last 3] [--jobs 2]     # builds, then runs under the gate lock

@@ -6,6 +6,7 @@ use bevy_ecs::prelude::{Entity, World};
 
 use crate::combat::health_port::Noise;
 use crate::entity::player::Player;
+use crate::entity::player_flags;
 use crate::entity::sleep_time::SleepStart;
 use crate::probe::{V, inventory};
 
@@ -100,11 +101,10 @@ inventory::submit! {
 inventory::submit! {
     super::Field {
         path: "playerFlags",
-        read: |w, e| w.get::<Player>(e).map(|p| V::Int(p.flags.into())),
+        read: |w, e| player_flags::get(w, e).map(|f| V::Int(f.into())),
         set: Some(|w, e, v| {
             let want = v.as_i64().and_then(|x| i32::try_from(x).ok()).ok_or_else(|| format!("not an i32: {v}"))?;
-            w.get_mut::<Player>(e).ok_or(crate::vector::fields::UNMODELLED)?.flags = want;
-            Ok(())
+            if player_flags::put(w, e, want) { Ok(()) } else { Err(crate::vector::fields::UNMODELLED.into()) }
         }),
     }
 }

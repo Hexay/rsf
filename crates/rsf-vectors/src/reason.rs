@@ -1,5 +1,5 @@
-//! Why a vector can't run: `<kind>: <key>[ | <detail>]`, the text of an `Outcome::Skip` (docs/net/BOARD.md §
-//! Reasons). The board groups on `<kind>: <key>`, so the key holds nothing that varies per vector (no net id,
+//! Why a vector can't run: `<kind>: <key>[ | <detail>]`, the text of an `Outcome::Skip`.
+//! The board groups on `<kind>: <key>`, so the key holds nothing that varies per vector (no net id,
 //! value or position): that goes in the detail. The first blocker is the reason; [`also`] adds the others.
 
 use std::fmt::Display;

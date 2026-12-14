@@ -145,9 +145,9 @@ fn backpack_accepts_only_loose_or_worn() {
     let inner = container(&mut g, 2);
     g.subscribe(inner, Event::CanAcceptItem, Handler::AcceptBackpack(bp));
     let x = item(&mut g, 1, 1);
-    assert_eq!(g.container_can_accept_item(inner, 0, x, -1, true), container_slots::CanAccept::CanAccept);
+    assert_eq!(g.container_can_accept_item(inner, 0, x, -1, None), container_slots::CanAccept::CanAccept);
     g.item_set_parent(bp, Some(c), 0);
-    assert_eq!(g.container_can_accept_item(inner, 0, x, -1, true), container_slots::CanAccept::CannotAccept);
+    assert_eq!(g.container_can_accept_item(inner, 0, x, -1, None), container_slots::CanAccept::CannotAccept);
 }
 
 #[test]

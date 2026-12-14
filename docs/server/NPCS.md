@@ -93,9 +93,9 @@ clock `BackgroundTileBuilder.TickOnMainThread`; `out/vectors/npcw7` = npcw1 reru
 equal on all 4801 frames, `RSF_NPC_NAV=<dir>` overrides). Door-gate poly flags
 (`RustNavDoorGates`) are unported: builds run without them and the replay's door records are
 not applied. Agent radius: truth npcs.json `agentSettings` (`NavMesh.GetSettingsByID`: Humanoid
-0.25, -1372625422 0.5). First body divergence: `tools/npc-firstdiv.py` (det-invokes
-`BaseAIBrain.TickMovement` pre-move poses vs ours' `npc tick … body` trace lines, paired by frame;
-NPCPlayer.TickMovement's in-frame order is not reliable).
+0.25, -1372625422 0.5). First body divergence: compare det-invokes
+`BaseAIBrain.TickMovement` pre-move poses with ours' `npc tick … body` trace lines, paired by frame
+(NPCPlayer.TickMovement's in-frame order is not reliable).
 
 World check (`task npc:world`, `tests/npc_world.rs`): data/scenarios/npc-combat.txt on ours vs
 vanilla's det run `out/vectors/npcw1` (`rsf.dumpnpc` = tools/tap `ScenarioNpcs.cs`; capture:
@@ -153,7 +153,7 @@ spawns.json `prefabWeights` (all 1 without it). The static mic stand's speaker o
 pruner order, measured into `data/fresh/mic-chains.toml`. ElevatorStatic shafts of a fresh world
 carry `StaticFloors`/`StaticOwner` (`deployable/elevator/statics.rs`). The minedungeon grid from
 `baseseed` is `spawn_group::dungeon_grid::generate` (checked against a truth layout); wiring it
-into the fresh boot is open (fix-npc54; `git show 92a0f95e8^:research/npc-handover-1.md`).
+into the fresh boot is open.
 
 ## Pins (`rsf.pins` → `npcs`)
 

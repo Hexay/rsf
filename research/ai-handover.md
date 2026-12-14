@@ -6,8 +6,7 @@ Finished passes fix-ai5 … fix-ai10: `git log -p -- research/ai-handover.md`. L
 Livestock host, live mode, NPCNetworking (fix-livestock): research/ai/livestock.md.
 
 Work comes from `task port:queue` (callees first, `--ready`); ai is first with vehicles and electricity:
-`task port:queue -- ai --ready`. Hunt only for a merge-blocking regression. Branch from origin/master, keep
-branches big, land in batched merge waves. Measure with `porttags progress --merges`.
+`task port:queue -- ai --ready`. How to work: docs/net/FIX-AGENT-BRIEF.md.
 
 ## Exact pass
 

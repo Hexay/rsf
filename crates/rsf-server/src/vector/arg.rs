@@ -33,11 +33,14 @@ impl<'a> Cx<'a> {
     }
 
     /// A recorded arg, else a field of a component or by-value `this` (ports pass those as params:
-    /// `HelicopterTurret.left`), else vanilla's arg ours' `name` stands for.
+    /// `HelicopterTurret.left`), else vanilla's arg ours' `name` stands for, else null for a param
+    /// vanilla has no arg for (an `Option` decodes None; most types still skip).
     pub fn arg(&self, name: &str) -> Result<&'a Value, String> {
+        static NULL: Value = Value::Null;
         let this = self.this_node().map(|n| &n.v);
         (self.v.args.get(name).or_else(|| this.and_then(|t| t.get(name))))
             .or_else(|| self.renamed(name))
+            .or_else(|| self.names.as_ref().is_some_and(|n| n.ours_only(name)).then_some(&NULL))
             .ok_or_else(|| format!("arg {name} not recorded"))
     }
 

@@ -1,6 +1,6 @@
-//! tools/replay files that only judge or schedule a regress run: changing them moves no byte the wave
-//! ratchet hashes (tools/wave-hashes.sh `sums`), so `select` picks no entry for them. Proof (strace of a
-//! full regress, frames resolved to source files): research/speed/gate-throughput.md § Judge modules.
+//! tools/replay files that only judge or schedule a regress run: changing them moves no byte of a run dir's
+//! compared outputs (tools/ab-bytes.sh `sums`), so `select` picks no entry for them. Proof: strace of a
+//! full regress, frames resolved to source files (53b65283b).
 //! Guards: judged_tests.rs (no new write site, no new reference from the rest of the replay).
 
 /// The regress parent's scheduling and verdict code (the replay itself is a separate child process, whose

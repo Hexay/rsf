@@ -72,7 +72,7 @@ fn set_sleeping(world: &mut World, e: Entity, brain: &mut Sci2Brain, on: bool) {
 }
 
 /// scientist2.prefab's `RustNavMeshAgent` (capture deepsea-npc32, scientist-slim.jsonl agent
-/// ticks; git history: research/npc-handover-1.md § fix-npc32). `_desiredSpeed` is unmeasured: Patrol's enter
+/// ticks). `_desiredSpeed` is unmeasured: Patrol's enter
 /// writes it before the first tick.
 pub fn agent_params() -> Params {
     Params {

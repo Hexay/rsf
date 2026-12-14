@@ -8,12 +8,12 @@ Buckets:
   b  a vector probe names it but no capture recorded a call, or its vectors pass clean but < MIN_PASS: recapture
   c  no vector probe names it: write one (data/vector-probes/**.toml)
 Passing = porttags' `select --vectors` rule (tools/porttags/src/vectors.rs all_pass): pass >= 2, no fail,
-fail-unmodelled or skip. Inputs: `porttags covered`; rsf-server status = the wave's out/vectors-baseline/<origin/master>.json
+fail-unmodelled or skip. Inputs: `porttags covered`; rsf-server status = master's out/vectors-baseline/<origin/master>.json
 (or --server-status); the engine-free crates' vector tests (rsf-io/farm/deploy/vehicle/npc, run here unless --ef-logs);
 data/vector-probes/**.toml `fn` keys (`callees`/`overrides` expansions not counted); vanilla captures = out/**/probe.jsonl
 with a probe-done.json beside it (copies under nested */out/ skipped), indexed once per size+mtime in out/vecfirst/capidx/;
 det calls = out/det/census/*/named.json (det-unwired.py's census replays).
-usage: tools/vector-queue.py [--md research/vector-queue.md] [--tsv out/vecfirst/queue.tsv] [--server-status F]
+usage: tools/vector-queue.py [--md out/vecfirst/queue.md] [--tsv out/vecfirst/queue.tsv] [--server-status F]
                              [--ef-logs DIR] [--no-scan]
 Run at the checkout root.
 """
@@ -213,7 +213,7 @@ def classify(r, st, vf, pr, caps):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--md', default='research/vector-queue.md')
+    ap.add_argument('--md', default=f'{OUT}/queue.md')
     ap.add_argument('--tsv', default=f'{OUT}/queue.tsv')
     ap.add_argument('--server-status')
     ap.add_argument('--ef-logs')

@@ -1,7 +1,6 @@
 # rsre emit pilot: rsf-io
 
-Design: DESIGN.md. Reproduce: `tools/emit-io.sh && tools/emit-check.sh && tools/emit-ab.sh`.
-The generated code lives in `out/emit/rsf-io/` and stays untracked until the user approves
+Design: DESIGN.md. The pilot's scripts are gone; the results stand as a record. The generated code lives in `out/emit/rsf-io/` and stays untracked until the user approves
 committing it. Build 26139947.
 
 ## Results

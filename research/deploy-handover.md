@@ -4,9 +4,8 @@ Worktree convention /srv/agents/work/rf-deploy1; clone /srv/agents/work/rust-bui
 (det runs only). Finished checkpoints (signs … fix-deploy17): `git log -p -- research/deploy-handover*.md`.
 Facts: docs/server/DEPLOYABLES.md (§ Families, § Signs … § Mailboxes); timer mechanism under Tools.
 
-Work comes from `task port:queue` (callees first, `--ready`); ai, vehicles, electricity first. Hunt only for a
-merge-blocking regression. Branch each fix from origin/master (not from wip-deploy18-games or fix-deploy17),
-keep branches big, land in batched merge waves. Measure with `porttags progress --merges`.
+Work comes from `task port:queue` (callees first, `--ready`); ai, vehicles, electricity first.
+How to work: docs/net/FIX-AGENT-BRIEF.md.
 
 ## Start here
 

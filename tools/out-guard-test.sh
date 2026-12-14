@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# tools/rm-out.sh refusals and tools/out-census.sh on a toy checkout + worktree; sourced by tools/wave-tools-test.sh
+# tools/rm-out.sh refusals and tools/out-census.sh on a toy checkout + worktree; sourced by tools/script-tests.sh
 # (needs its $wt, $d, check). No real out/ touched.
 o=$d-guard
 rm -rf "${o:?}" "$o"-wt "$o"-link && mkdir -p "$o/tools" "$o/out/regress/e/last-w-1" "$o/out/area/x" || exit 2

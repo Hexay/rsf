@@ -117,7 +117,7 @@ BaseEntity.GetLocalVelocity state rigidBody.linearVelocity
 Rust.Ai.Gen2.LivestockAnimal.GrowIntoAdult statics Network.Net.sv.lastValueGiven
 
 # Held non-entity classes reached through a property, which no packet field and no `@BaseEntity` shows
-# (tools/autoprobe-check.py on the hand probes' vectors: the misses left under --wide). The vehicle's
+# (the hand probes' misses left under --wide). The vehicle's
 # VehicleEngineController (declared on GroundVehicle, BaseSubmarine, PlayerHelicopter, DiverPropulsionVehicle,
 # TrainEngine) holds the EntityFuelSystem whose fuel check the engine ticks write.
 GroundVehicle.* state engineController.FuelSystem.nextFuelCheckTime

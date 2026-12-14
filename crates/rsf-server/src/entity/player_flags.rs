@@ -3,6 +3,7 @@
 use bevy_ecs::prelude::*;
 
 use super::player::Player;
+use super::saved::Restored;
 
 /// `BasePlayer.PlayerFlags` (BasePlayer.cs:163-196).
 pub mod pf {
@@ -44,11 +45,26 @@ pub fn has_flags(flags: i32, f: i32) -> bool {
     flags & f == f
 }
 
+/// `playerFlags`: a `Player`'s, else a player-type NPC's from its record; None for anything else.
+pub fn get(world: &World, player: Entity) -> Option<i32> {
+    world.get::<Player>(player).map(|p| p.flags).or_else(|| Some(world.get::<Restored>(player)?.0.base_player.as_deref()?.player_flags))
+}
+
+/// Writes what [`get`] reads; false when it reads nothing.
+pub fn put(world: &mut World, player: Entity, flags: i32) -> bool {
+    if let Some(mut p) = world.get_mut::<Player>(player) {
+        p.flags = flags;
+        return true;
+    }
+    let npc = world.get_mut::<Restored>(player).and_then(|r| Some(&mut r.into_inner().0.base_player.as_deref_mut()?.player_flags));
+    npc.map(|f| *f = flags).is_some()
+}
+
 /// port: BasePlayer.HasPlayerFlag(PlayerFlags) — gotcha: the static overload is
 /// `[AggressiveInlining]`, so vanilla records no nested call: don't go through `has_flags`.
 #[crate::probe::hit]
 pub fn has_player_flag(world: &World, player: Entity, f: i32) -> bool {
-    world.get::<Player>(player).is_some_and(|p| p.flags & f == f)
+    get(world, player).is_some_and(|flags| flags & f == f)
 }
 
 /// port: BasePlayer.IsSleeping

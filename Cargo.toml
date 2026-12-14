@@ -40,7 +40,7 @@ debug = false
 # unwind, not abort: every export relies on catch_unwind to keep a panic out of Mono.
 panic = "unwind"
 
-# Server edit-replay loop (replays, server tests, tools/replay-gate.sh): lockstep replays run
+# Server edit-replay loop (replays, server tests): lockstep replays run
 # ~10x faster than in dev (docs/net/REPLAY.md). Binaries in
 # <target>/sim/. Debug assertions and overflow checks stay on in workspace crates; dependencies drop
 # them, and rsf-server/rsf-physics build at opt-level 2 (−9% replay instructions; 3 adds +4 s per rebuild).
@@ -57,7 +57,7 @@ overflow-checks = false
 
 [profile.sim.package.rsf-server]
 opt-level = 2
-# 32, not incremental's 256: rebuild −21%, same bytes and speed (research/iteration-speed-2026-11-21/README.md § Builds)
+# 32, not incremental's 256: rebuild −21%, same bytes and speed (2026-11-21)
 codegen-units = 32
 # Its rustc peaks 2 GB lower cold, edits rebuild ~30% faster; backtraces keep fn names, lose file:line (research/speed/build-memory.md)
 debug = false

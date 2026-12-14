@@ -81,9 +81,6 @@ Committed probes for fns no hand toml names: `tools/autoprobe.sh` (`ONLY=emit-re
 vector queue's bucket c, each `probes-gen --vectors --wide` (cap 4, max 24; `-hot` files cap 1, max 8).
 `--wide`: a closure rsre cut adds `@BaseEntity` (+ `@<this>` for a part), `rng`, `invokes`
 (probes_vectors_wide.rs); iterator/async fns are left out (index.json `<Name>d__#`).
-- Check against hand probes: `tools/autoprobe-check.py <toml>` (fields vanilla wrote in their vectors that
-  the generated probe records). 2026-12-12, 16 hand fns: 29/51 by name, +12 in the save, +4 `@BaseEntity`;
-  the rest were held classes, now include.txt lines.
 - Capture: `tools/census-run.sh` with `PROBES=<auto file>` (armed in its first window), `CENSUS=0`,
   `RSF_PROBE_MAX_MB=8192` (the tap's default stops an arm's records at 1 GB), on an own clone; then § Loop steps 3–5
   on `out/botfarm/<run>/probe-all.jsonl`: the windows' slices miss what was recorded between arming and r1's mark.

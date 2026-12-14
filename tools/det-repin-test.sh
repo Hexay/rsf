@@ -1,5 +1,5 @@
 # tools/det-repin.sh on a toy origin + root with stub worktree-add/locked/cargo/det-build/ship and a stub replay whose
-# pin-det writes the toml and whose regress run prints the summary. Sourced by tools/wave-tools-test.sh ($d, $wt, check).
+# pin-det writes the toml and whose regress run prints the summary. Sourced by tools/script-tests.sh ($d, $wt, check).
 r=$d-repin
 rm -rf "${r:?}" && mkdir -p "$r/stub" || exit 2
 git init -q --bare "$r/origin.git" && git clone -q "$r/origin.git" "$r/root" 2>/dev/null
@@ -61,7 +61,7 @@ check "det-repin: ... entries.txt lists the det entries only" 0 test "$(tr '\n' 
 check "det-repin: ... private physics: the shared build dir plus the listed file" 0 test -f "$O/det/repin-t1/physics/9/lib.bin" -a -f "$O/det/repin-t1/physics/9/lib.ppth" -a ! -e "$O/physics/9/lib.ppth"
 check "det-repin: ... the stage's out/physics is it, regress private, the rest shared" 0 \
   test "$(readlink "$O/det/repin-t1/out/physics")" = "$O/det/repin-t1/physics" -a ! -L "$O/det/repin-t1/out/regress" -a -L "$O/det/repin-t1/out/det"
-check "det-repin: ... the wave line names the sidecar and its destination" 0 grep -q "^wave: out/coord/repin-wave.sh $O/det/repin-t1 fix-repin-t1 $O/det/repin-t1/entries.txt $r/stage/9/lib.ppth $O/physics/9$" <<<"$out"
+check "det-repin: ... the install line names the stage, the sidecar and its destination" 0 grep -qF "tools/regress-install.sh apply $O/det/repin-t1 \$(cat $O/det/repin-t1/entries.txt); copy $r/stage/9/lib.ppth $O/physics/9 (" <<<"$out"
 check "det-repin: an existing tag is refused" 1 dr t1
 printf 'fix-two %s\nfix-clash %s\n' "$s2" "$sc" >"$r/list"
 out=$(dr t2 2>&1)

@@ -967,7 +967,6 @@ Steps at the call, each against vanilla's order (one shared helper on the host, 
 - Then the live switch: drop `is_predator` from `prefab_of`/`live_class` (mod.rs); A/B all,
   trace every changed entry with aicmp/firstdiv/statediff.
 - ScientistNPC2 bench brain: done (push 23). Next: `task port:queue -- ai`.
-- After the fix-speedup wave lands: merge master (ab-bytes cache makes controls cheap).
 
 ## Files read (push 13)
 

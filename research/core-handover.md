@@ -3,8 +3,7 @@
 Core types port into rsf-server itself (decision 2026-11-21): new files only, `pub fn` + `/// port:` +
 `#[crate::probe::hit]`, unwired; every tag gets a `Vector-Skip` trailer. The per-agent files of rounds
 4–6 were folded here on 2026-11-24 (`git log -- research/core/` has them); their open items are below.
-Live parts: research/core/snapshot-order.md (fix-snap-order), research/net-handover.md (fix-dismount),
-research/core-bench-handover.md (bench claims).
+Live part: research/core-bench-handover.md (bench claims).
 
 ## Passes (branch: scope → result)
 
