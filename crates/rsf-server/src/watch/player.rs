@@ -4,7 +4,7 @@
 
 use bevy_ecs::prelude::{Entity, World};
 
-use crate::combat::health_port::Noise;
+use crate::combat::health_port::{ActionVolume, Noise};
 use crate::entity::player::Player;
 use crate::entity::player_flags;
 use crate::entity::sleep_time::SleepStart;
@@ -67,6 +67,31 @@ inventory::submit! {
             let p = <rsf_physics::Vec3 as crate::vector::FromValue>::from_value(v).ok_or_else(|| format!("not a Vector3: {v}"))?;
             set_noise(w, e, |n| n.position = p)
         }),
+    }
+}
+
+const VOLUMES: [ActionVolume; 3] = [ActionVolume::Quiet, ActionVolume::Normal, ActionVolume::Loud];
+
+inventory::submit! {
+    super::Field {
+        path: "<LastNoiseVolume>k__BackingField",
+        read: |w, e| combat(w, e).then(|| V::Int(VOLUMES.iter().position(|v| *v == noise(w, e).volume).unwrap_or(0) as i64)),
+        set: Some(|w, e, v| {
+            let vol = v.as_u64().and_then(|i| VOLUMES.get(i as usize)).copied().ok_or_else(|| format!("not an ActionVolume: {v}"))?;
+            set_noise(w, e, |n| n.volume = vol)
+        }),
+    }
+}
+
+// ours ports no SetTutorialAllowance: a loaded player's saved value, else `None` (0)
+inventory::submit! {
+    super::Field {
+        path: "<CurrentTutorialAllowance>k__BackingField",
+        read: |w, e| {
+            let loaded = w.get::<crate::persist::disk::DiskOnly>(e).and_then(|d| d.0.base_player.as_deref()).map_or(0, |b| b.tutorial_allowance);
+            base_player(w, e).then_some(V::Int(loaded.into()))
+        },
+        set: None,
     }
 }
 
