@@ -3,6 +3,7 @@
 use bevy_ecs::prelude::{Entity, World};
 use serde_json::Value;
 
+use crate::deployable::small::misc_port::LastLootedBy;
 use crate::entity::Networkable;
 use crate::probe::{V, inventory};
 use crate::weapons::world_object::Parented;
@@ -60,6 +61,42 @@ inventory::submit! {
             None => (!prefab_is(w, e, "HeldEntity")?).then_some(V::Id(0)),
         },
         set: None,
+    }
+}
+
+// no server code writes it (BaseEntity.cs: initialiser `true` only)
+inventory::submit! {
+    super::Field {
+        path: "<isAnimatorVisible>k__BackingField",
+        read: |w, e| prefab_is(w, e, "BaseEntity")?.then_some(V::Bool(true)),
+        set: None,
+    }
+}
+
+// a destroyed pre node is refused before the build (`vector::scope::build_nodes`): any built one is alive
+inventory::submit! {
+    super::Field {
+        path: "<IsDestroyed>k__BackingField",
+        read: |w, e| w.get::<Networkable>(e).map(|_| V::Bool(false)),
+        set: None,
+    }
+}
+
+fn lootable(w: &World, e: Entity) -> bool {
+    ["StorageContainer", "ContainerIOEntity", "DroppedItemContainer", "IndustrialCrafter"].iter().any(|t| prefab_is(w, e, t) == Some(true))
+}
+
+inventory::submit! {
+    super::Field {
+        path: "<LastLootedBy>k__BackingField",
+        read: |w, e| lootable(w, e).then(|| V::Id(w.get::<LastLootedBy>(e).map_or(0, |l| l.0))),
+        set: Some(|w, e, v| {
+            let id = int(v)?;
+            if w.get::<LastLootedBy>(e).map_or(0, |l| l.0) != id {
+                w.entity_mut(e).insert(LastLootedBy(id));
+            }
+            Ok(())
+        }),
     }
 }
 

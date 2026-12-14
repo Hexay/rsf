@@ -91,6 +91,14 @@ inventory::submit! {
 }
 
 inventory::submit! {
+    Static {
+        path: "PowergridManager.ServerInstance.isSpawned",
+        read: |w| V::Bool(w.get_resource::<crate::io::grid::Grid>().and_then(crate::io::grid::Grid::manager).is_some_and(|m| w.get_entity(m).is_ok())),
+        set: None,
+    }
+}
+
+inventory::submit! {
     Static { path: "ApartmentRoom.Flag_IsRented", read: |_| V::Int(crate::base::flags::RESERVED1.into()), set: None }
 }
 
