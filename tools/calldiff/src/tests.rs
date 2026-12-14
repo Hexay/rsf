@@ -25,6 +25,13 @@ fn a_callee_ours_inlines_into_its_caller_drops_from_vanilla_elsewhere_stays() {
     assert_eq!(shape, [("S.Sleeping", None), ("B.X", Some(0)), ("B.FindSleeping", None)]);
 }
 
+#[test]
+fn an_unrecorded_value_differs_from_nothing() {
+    let lost = json!({"$unrecorded": "System.Action"});
+    assert!(super::same(&lost, &json!(3), &ident) && super::same(&json!([1, lost]), &json!([1, null]), &ident));
+    assert!(!super::same(&json!([2, lost]), &json!([1, null]), &ident) && !super::same(&json!(null), &json!(3), &ident));
+}
+
 fn c(seq: u64, f: &str, depth: u32, ent: u64, v: Value) -> Call {
     let v: Map<String, Value> = v.as_object().cloned().unwrap_or_default();
     Call { seq, f: f.into(), depth, ent: Some(ent), user: None, v, stack: Vec::new(), parent: None, loose: false, vector: false }
