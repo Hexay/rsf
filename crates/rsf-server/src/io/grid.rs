@@ -49,11 +49,6 @@ impl Grid {
         self.manager.map(|m| current_stage(world, m))
     }
 
-    /// `PointEntity<PowergridManager>.ServerInstance`.
-    pub fn powergrid_instance(&self) -> Option<Entity> {
-        self.manager
-    }
-
     /// A manager spawned after the load (`grid_spawn`): its decay clock from `now`.
     pub fn adopt_manager(&mut self, m: Entity, now: f32) {
         self.manager = Some(m);
