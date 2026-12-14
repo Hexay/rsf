@@ -7,20 +7,28 @@ Goal: identical to vanilla 26139947, world state included; real ports only. Fact
 ## Index
 
 - research/vehicles/exact-pass.md — wire pass (fix-wire-vehicles) and car rigidbody pass: proof per push, open
-  blockers; research/vehicles/early-passes.md — fix-exact-veh, fix-wire-veh, fix-veh-body.
-- research/vehicles/queue.md — live port queue (flares, vendor, trains, cars/mounts, push predicates, balloon, horse),
-  open V-codes, SAM sleep, PhysX S14, parked hunts.
-- research/vehicles/tools.md — world checks, regress entries, vectors, det A/B template, taps, repros, probe recipe.
+  blockers.
 - research/vehicles/horse.md — horse legs (FIMSpace LegsAnimator port), breed/health load note.
+- World checks: `task vehicles:world`, `horse:world`, `mlrs:world`, `vendor:world`, `npc:world`. Open vector codes
+  V1–V12: `grep -rh 'Vehicles V' data/vectors/server/*/known.txt`.
 
 ## Exact pass
 
-Moved to research/vehicles/exact-pass.md and early-passes.md (boats/trains capture state: early-passes.md § Exact pass).
+See research/vehicles/exact-pass.md; wiring state: § Start here.
+
+## Open blockers
+
+- Max health lives in 4 stores (Restored override, balloon `HabEquip`, module item condition, horse breed): wiring
+  SetMaxHealth/OverrideMaxHealth needs one `MaxHealthState`.
+- DisableTransferProtection: only PostServerLoad reaches it, and a live snapshot skips that: needs a disk-load scenario.
+- The engine's `fixed_update` and every `(time*16).fract()` gate (cargo, ch47, heli, bradley) hits k/16 only by chance
+  off lockstep; a step counter fixes the live server but moves every window replay's vehicle sends.
+- PlayerEyes.set_bodyRotation: probing it throws in BasePlayer.ServerInit at save load; needs a tap guard.
+- Per-reader pose stamps: tried, negative; don't retry without a target diff on master.
 
 ## Start here
 
-- Breadth pass (FIX-AGENT-BRIEF § Breadth pass) done on fix-port-vehicles: vehicles queue 281 → 100 unported;
-  ~313 methods ported unwired into crates/rsf-vehicle. Owner `vehicles` left: 2 (queue.md item 0). The rest is owner `-`
+- Breadth pass done: ~313 methods ported unwired into crates/rsf-vehicle. The rest is owner `-`
   (Env leaves, not ports), electricity, ai.
 - Extension (census methods with no system on vehicle types): seeded per candidate with `task port:queue --
   <Type.Method> --ready`; ported into boat_ai(_states), boat_tick, car_tick, ground_parts, ground_tick,
@@ -32,7 +40,7 @@ Moved to research/vehicles/exact-pass.md and early-passes.md (boats/trains captu
   `modular_inventory::ModularItemEnv` ← `car_save::CarEnv` (+GroundEnv); `horse_parts::HorseEnv`;
   `train_car::TrainCarEnv` ← `train_set::TrainSetEnv`; `marine`, `crane`, `games`, `stats`, `mlrs`, `world`).
   rsf-server's `vehicle::engine::WorldEnv` implements EntityEnv, InventoryEnv, HorseEnv, ModularEnv, StorageEnv,
-  ModularItemEnv (vehicles/early-passes.md § Body split pass); the rest have no server side yet.
+  ModularItemEnv; the rest have no server side yet.
 - Exact pass (wiring): implement the sub-traits in rsf-server and switch its inline code over to these ports.
   Dual implementations to retire: `BaseEntity.IsOutside()` (rsf-server privilege/outside.rs:15 tags it without the
   `()` hint, so it never resolved).
@@ -46,8 +54,6 @@ Moved to research/vehicles/exact-pass.md and early-passes.md (boats/trains captu
   (Bike, RidableHorse), `GroundVehicle.CreateFuelSystem`, `HotAirBalloon.InitShared`, `BoatAI.SetupStateCache`,
   `BaseVehicle.Enumerator.Box.Enter/LeavePool`, `BaseVehicle.add_*` event accessors.
 - Work comes from `task port:queue -- vehicles --ready` (callees first); ai, vehicles and electricity go first.
-- Divergence hunting only for a regress entry that blocks the merge wave. Each fix branch starts from origin/master
-  (never the previous fix branch); bigger branches, landed in batched merge waves. Progress: `porttags progress --merges`.
 - Read docs/net/FIX-AGENT-BRIEF.md first. Method list: `task rsre -- packet vehicles` (regenerate
   out/packets/26139947/vehicles.md; it predates most ports).
 

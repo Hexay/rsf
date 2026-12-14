@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # tools/locked.sh's lock order (header: build → heavy) on a toy root with a stub disk-guard; sourced by
-# tools/wave-tools-test.sh (needs its $wt, $d, check). No real lock taken.
+# tools/script-tests.sh (needs its $wt, $d, check). No real lock taken.
 k=$d-lockorder
 rm -rf "${k:?}" && mkdir -p "$k/tools" "$k/out" || exit 2
 cp "$wt/tools/locked.sh" "$wt/tools/lock-lib.sh" "$wt/tools/out-check.sh" "$k/tools/"

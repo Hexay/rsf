@@ -11,7 +11,7 @@ task stepdiff -- <Type.Method> --input out/<run>/calldiff.first.json
 task stepdiff -- <Type.Method> --input data/vectors/…/<Type.Method>.jsonl[#<src>]
   [--depth N]      # also trace vanilla's callees N calls deep (default 0)
   [--trace TAGS]   # ours' fns to trace: comma-separated tags, `Type.*`, `*` (default the fn)
-  [--fresh]        # rebuild the vanilla overlay, and build ours (not a master's traced archive)
+  [--fresh]        # rebuild the vanilla overlay
 ```
 
 Exit 0: every paired value equal. Code: `tools/stepdiff.sh`, `tools/rsre/StepTrace/`,
@@ -61,12 +61,7 @@ same fn (a spawn's `ServerInit`) isn't logged.
 2. `mono-oracle steppick`: the input vector → `<dir>/input/<fn>.jsonl`.
 3. Ours: the port's crate's vectors test on that one vector, built with `RSF_TRACE_LOCALS=<fn>`.
    `#[hit]`, `#[port]` and `#[cover]` expand the named fns through `#[trace_locals]`; the env
-   change rebuilds that crate once. Its steps go to `<dir>/ours.jsonl` (`RSF_STEP_OUT`).
-   No build for an rsf-server fn with the default `--trace` and no `--fresh`: when a recent master's
-   `out/bin/<master>/vectors-traced` (built `RSF_TRACE_LOCALS='*'` by each wave, tools/bin-archive-traced.sh)
-   has the fn's file as HEAD has it (tools/traced-at.sh), that binary runs and tools/step-filter.py keeps
-   the fn's own steps. A change elsewhere that the fn calls isn't in that binary: `--fresh` builds.
-4. `mono-oracle stepdiff`: the vector through Mono on the overlay (`RSF_MONO_MANAGED`), aligned
+   change rebuilds that crate once. Its steps go to `<dir>/ours.jsonl` (`RSF_STEP_OUT`).4. `mono-oracle stepdiff`: the vector through Mono on the overlay (`RSF_MONO_MANAGED`), aligned
    against ours, reported.
 
 `out/stepdiff/` holds Facepunch code (the overlay) and its decompiled lines: it never goes in a
@@ -107,24 +102,12 @@ ours' last traced step: the line ours died on, or the one after it.
 
 ## Proof
 
-stepdiff is a diagnostic: use it when a fn-level divergence has a runnable vector, and never block a
-push on it. A push's proof is the targeted A/B plus the det gate; the wave does the rest
-(FIX-AGENT-BRIEF.md § Loop).
-
-When a stepdiff is quoted, a `no difference` counts only when both sides ran and the fixed value is
-paired: if it is among the unpaired vanilla stores, it was never compared. A `SKIPPED` proves nothing.
-
-- **FlameTurret.MovementUpdate, f32::clamp**: § Worked example.
-- **BasePlayer.UpdateEstimatedVelocity** (passive-gather `r2#371247`, a moving player): no
-  difference, 4 steps each; estimatedSpeed2D vanilla only (ours computes it on read).
-- **PlayerMetabolism.RunMetabolism, the heal f32-in-f64** (fix-heal): not reproduced. No vector
-  of it exists, and a DoMetabolismDamage vector relabelled as one throws in the oracle
-  (GetMaxCalories, its MetabolismAttributes unset). Needs a captured RunMetabolism vector.
+stepdiff is a diagnostic: never block a push on it. A `no difference` counts only when both sides ran and the
+fixed value is paired: if it is among the unpaired vanilla stores, it was never compared. A `SKIPPED` proves nothing.
 
 ## Worked example
 
-fix-flameclamp's bug, from its pre-fix code: vfuzz found that a plugin-set negative `arc` crashes
-ours' FlameTurret sweep. Input: `data/vectors/FlameTurret.MovementUpdate.jsonl`'s first vector
+A plugin-set negative `arc` crashed ours' FlameTurret sweep. Input: `data/vectors/FlameTurret.MovementUpdate.jsonl`'s first vector
 with the turret's `arc` set to `0xc2340000` (-45), saved under out/. rsf-deploy's ports carry no
 `#[hit]`, so `#[rsf_port::trace_locals]` went on `movement_update` for the run.
 
@@ -136,4 +119,4 @@ The report: `ours panicked at vanilla step 5 of 5 (Vector3.y)`. That is vanilla'
 FlameTurret.MovementUpdate's C# line 11 (Mathf.Clamp to ±arc, = -45; Mathf.Clamp only compares, so
 min > max is no error). The three steps before it are equal on both sides (lastMovementUpdate, aimDir,
 turnDir), and ours' last is flame.rs:139: the next line, `f32::clamp`, panics on min > max. Fix:
-`rsf_unity::mathf::clamp`, then `tools/mono-oracle vfuzz` as its Oracle-Proof.
+`rsf_unity::mathf::clamp`, checked with `tools/mono-oracle vfuzz`.

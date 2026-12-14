@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Installs a wave's staged truth into out/truth/26139947/ before its regress, and takes it back out for branches that
-# don't land (merge-wave.sh --install; docs/net/replay/MERGING.md § Truth installs). Run it under tools/locked.sh gate.
+# Installs branches' staged truth into out/truth/26139947/ before their gate, and takes it back out for branches that
+# don't land (docs/net/replay/MERGING.md § Installs). Run it under tools/locked.sh gate.
 # usage: tools/truth-install.sh apply <manifest> [branch…]    (no branch = every manifest line)
 #        tools/truth-install.sh revert <manifest> [branch…]
 # manifest: `<branch>\t<new|changed>\t<staged file>` per line. new: copied only when absent; changed: replaces the

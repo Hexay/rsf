@@ -15,7 +15,7 @@ pub fn spawn_pos_override(ctx: &mut SpawnContext, def: &PopulationDef, points: &
     if def.is_spawn_point() {
         get_spawn_pos_override(ctx, points, prefabs)
     } else {
-        (!def.rejecting_override()).then_some((pos, rot))
+        def.keeps_sampled_pos().then_some((pos, rot))
     }
 }
 

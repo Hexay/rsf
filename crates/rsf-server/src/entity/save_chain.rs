@@ -2,7 +2,7 @@
 //! class's link first, inside its own `#[hit]`, as vanilla's `base.Save(info)` does, so a vector's
 //! direct callees (`vector::callees`) match. Links follow the prefab's truth chain; the most-derived
 //! one runs from its own flat call site in `entity::save::save` ([`flat`]). Parts not registered stay
-//! flat; one joins when a vector or oracle row needs its callee shape (research/translator-handover.md).
+//! flat; one joins when a vector or oracle row needs its callee shape.
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::Entity as ProtoEntity;

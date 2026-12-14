@@ -2,8 +2,7 @@
 //! hierarchy's point composition.
 //!
 //! Provenance: copied from rust-seed-reversal `worldgen/src/unity/quat.rs` and
-//! `unity/quat/native.rs` (transcribed from UnityPlayer.dll there; see that repo's
-//! docs/spec/NATIVE-READING.md). Keep in step by hand.
+//! `unity/quat/native.rs` (transcribed from UnityPlayer.dll there). Keep in step by hand.
 
 use super::vec::{Quat, Vec3, quat, v3};
 

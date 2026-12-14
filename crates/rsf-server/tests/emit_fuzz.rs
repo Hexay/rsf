@@ -1,4 +1,4 @@
-//! T8, emit-vs-hand differential fuzz (research/review-2026-12-09-speed-exactness.md § 4): each vector
+//! Emit-vs-hand differential fuzz: each vector
 //! of an emitted fn is mutated (its args' and `pre` nodes' floats, bools and small ints) and every
 //! mutant runs through the hand port and the emitted body; their `Observed` states must agree. No
 //! vanilla is involved, so a `DIFF` is an omission in one of the two (or a binding gap: one-sided

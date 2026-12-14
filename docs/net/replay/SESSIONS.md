@@ -125,8 +125,7 @@ the rest keep the free clock), the sim steps only on vanilla's frames
 - a joining member's handshake replies (ours' client, not vanilla's) step on arrival, else each
   round trip waits a frame (0.125 s at the save hitch). Such a split step is no vanilla frame:
   it runs only the handshake (`Sim::split_step`), and the next frame keeps its recorded dt.
-  `tools/framediff.py` lists each run's split steps (`grid: split step` log lines) and checks none
-  lands on a vanilla frame;
+  Split steps log `grid: split step`; none may land on a vanilla frame;
 - the end save keeps its exact step, on vanilla's save frame + `frame_lag` (STATEDIFF.md § Clocks, end gap).
 Why it is the goal: the free clock's frames are packet-driven, so frame-count rules land on ours'
 4.17 ms frames, not vanilla's (deaths-npchits-s14: `NetworkPositionTick`'s six-send tail after a
@@ -142,7 +141,7 @@ would move a whole hitch late (frames-siege-r2's respawn update: 37 ms).
 Each frame's `realtimeSinceStartup` and the subscription passes' reads are recorded too, not
 pinned yet (TAP-CLOCKS.md § Clocks, `frames` `rt`/`drts` and `subs`).
 Regress: `frame_grid = true` under `[replay]`, or `RSF_REGRESS_FRAME_GRID=1` for a trial on all.
-Gotcha: the grid renumbers frames by design (herd2-savepose-r3's join 254 → 236): never byte-compare a grid run with a default one (research/determinism-handover.md).
+Gotcha: the grid renumbers frames by design: never byte-compare a grid run with a default one.
 Which entries use it: per-entry `frame_grid`; `grep -l 'frame_grid = true' data/regress`.
 A bot's leave lands on the frame that read its DisconnectReason (`group::Member::leave_frame`).
 Default once the worse causes are fixed.

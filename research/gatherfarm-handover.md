@@ -8,9 +8,7 @@ Passes 1–41 in full: `git log -p -- research/gatherfarm-handover.md`.
 ## Start here
 
 - Work comes from `task port:queue -- --ready` (callees first); ai, vehicles and electricity first.
-  Divergence hunting only for a regress entry that blocks the merge wave.
-- Each fix branch starts from origin/master, never from the previous fix branch; bigger branches; they land in
-  batched merge waves. Measure progress with `porttags progress --merges`.
+  How to work: docs/net/FIX-AGENT-BRIEF.md.
 - First: the life story port (Live queue 2); fix-gatherfarm41 has landed.
 
 ## Tools
@@ -52,7 +50,7 @@ Passes 1–41 in full: `git log -p -- research/gatherfarm-handover.md`.
      window open): one frame dropped near a join/wake step. Start at hurt-chainsaw 36224
      (out/gf41/hurt-chainsaw-s25-w{before,after}: base credits two frames at vt 1186.3217, WIP one).
    - Opt-in entries going PASS→FAIL (ai8-roam2, deaths-helispawn-s21, loot-countdown, metab2-posy-s24, +1 each)
-     block the wave: fix group A or accept with the measured frame per entry.
+     block the gate: fix group A or accept with the measured frame per entry.
 
 ## Parked (hunt-era, one line each)
 

@@ -14,10 +14,11 @@ holders() {
     done
   done
 }
-# one of our locks is held by something other than a gate or wave (their holds run under LOCK_PRIO)
+# one of these locks is held by something other than a gate or wave (their holds run under LOCK_PRIO)
 others_hold() {
   local l h
-  for l in "${locks[@]}"; do
+  for l in "$@"; do
+    [ -e "$l" ] || continue
     for h in $(holders "$l"); do
       tr '\0' '\n' <"/proc/$h/environ" 2>/dev/null | grep -q '^LOCK_PRIO=.' || return 0
     done
@@ -30,11 +31,13 @@ gate_due() {
   merging building || merging pending && return 0
   [ -s "$f/enabled" ] && [ -s "$f/queue.txt" ] && p=$(cat "$f/pid" 2>/dev/null) && kill -0 "$p" 2>/dev/null
 }
+# local slots for agents' builds during a gate's replays (LOCKS.md § Gate priority)
+pending_cap() { echo "${WAVE_PENDING_SLOTS:-0}"; }
 # what a gate takes from everyone else (LOCKS.md § Gate priority): the second heavy slot while it builds, and from idle
 # jobs any new build or heavy slot
 gate_first() {
   [ -z "${LOCK_PRIO:-}" ] || return 1
-  [ "$name" = heavy ] && merging building && others_hold && return 0
+  [ "$name" = heavy ] && merging building && others_hold "${locks[@]}" && return 0
   [ -n "${LOCK_IDLE:-}" ] && case $name in build | heavy) gate_due ;; *) false ;; esac
 }
 is_ancestor() {
@@ -78,7 +81,7 @@ remote_up() {
   fi
   grep -q '^up' "$rstate"
 }
-is_remote() { case $1 in */.rbuild* | */.gate-remote.lock) return 0 ;; esac; return 1; }
+is_remote() { case $1 in */.rbuild*) return 0 ;; esac; return 1; }
 
 # A ticket's content is its lane: local, remote (remote-only while buildbox is up) or both; empty
 # (just written, or an older locked.sh) counts in both lanes. Rank: class, then request time (aging: LOCKS.md).
@@ -93,11 +96,15 @@ lane_tickets() {
     echo "$k $f"
   done | LC_ALL=C sort | cut -d' ' -f2-
 }
-# Gotcha: renames the ticket; a shorter age in lane_tickets would deadlock with an older copy's order (LOCKS.md § Queue order)
-age_heavy() {
-  local b=${ticket##*/}
-  [ "$name" = heavy ] && [ $(($(date +%s) - t0)) -ge "${LOCK_HEAVY_AGE_S:-1200}" ] || return 0
-  case $b in 2.*) mv "$ticket" "$queue/1.${b#2.}" && ticket=$queue/1.${b#2.} ;; esac
+# build's and heavy's aging and an idle job's deadline (LOCKS.md § Queue order).
+# Gotcha: renames the ticket; a shorter age in lane_tickets would deadlock with an older copy's order
+rerank() {
+  local b=${ticket##*/} to= age=$(($(date +%s) - t0))
+  case $b in
+    2.*) case $name in build | heavy) [ "$age" -ge "${LOCK_PLAIN_AGE_S:-1200}" ] && to=1 ;; esac ;;
+    3.*) [ -n "${LOCK_IDLE_S:-}" ] && [ "$age" -ge "$LOCK_IDLE_S" ] && to=2 && unset LOCK_IDLE && ctag= ;;
+  esac
+  [ -z "$to" ] || { mv "$ticket" "$queue/$to.${b#?.}" && ticket=$queue/$to.${b#?.}; }
 }
 lane_head() { lane_tickets "$1" | head -n 1; }
 # waiters ranked before ours in lane $1

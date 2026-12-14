@@ -278,8 +278,7 @@ pub fn next_due(world: &World) -> Option<Duration> {
 }
 
 /// Once vanilla's frame grid is up: each snapshot step with its send frame (`tt`) moves from its
-/// stamp to that frame (the stamp is the write thread's, up to a frame or more after the send:
-/// research/core-handover.md § Snapshot order to later connections). Each queue is re-sorted
+/// stamp to that frame (the stamp is the write thread's, up to a frame or more after the send). Each queue is re-sorted
 /// (stable): `next_due` and `frame` need time order, and a step's frame can precede the stamps
 /// queued ahead of it.
 fn pin_to_frames(world: &mut World, start: Duration) {

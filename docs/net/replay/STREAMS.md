@@ -161,4 +161,4 @@ fewer locally), ours' fresh net ids K later (the replay remaps them). `regress r
 with a note). Each names the first differing `ours.jsonl` record and the first draw where the runs
 part (site, caller, system; both runs use `+rsf.randstack 8`). `default` =
 `archetypes=48,resources=8,entities=512`; run `uidbase=1000` separately (ids then differ by design,
-so only numbers and draws are compared). Not part of `task regress`; run it once per merge wave.
+so only numbers and draws are compared). Not part of `task regress`; run it by hand.

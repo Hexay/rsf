@@ -157,7 +157,7 @@ fn ram_update_clients(world: &mut World, e: Entity) {
 
 /// `DriveWheelVelocity` and `DoorAngle`: a restored ram's saved ones (a sleeping body's wheels and
 /// hinge hold them; vanilla sends them unchanged until it wakes), else a fresh ram at rest.
-/// TODO(exact): the ram's wheels and door in the PhysX scene (research/exactness-handover.md item 1).
+/// TODO(exact): the ram's wheels and door in the PhysX scene.
 fn ram_wheel_and_door(world: &World, e: Entity) -> (f32, f32) {
     world
         .get::<crate::entity::saved::Restored>(e)

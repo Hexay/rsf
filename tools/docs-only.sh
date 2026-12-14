@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Exit 0 when the diff <base>..<head> touches only documentation: *.md anywhere, or anything under
 # docs/ or research/, and no such file is pulled into a build by include_str!/include_bytes!.
-# Else exit 1 and print the first path that disqualifies it. merge-wave.sh skips build, tests and
-# regress on such a wave (docs/net/replay/MERGING.md § Docs-only waves).
+# Else exit 1 and print the first path that disqualifies it. fastgate.sh skips build, tests and
+# regress on such a push (docs/net/replay/MERGING.md § Docs-only pushes).
 # usage: tools/docs-only.sh [--code] <base> [head]   (head defaults to HEAD; run inside the checkout)
 #        --code: print every non-documentation path of the diff instead (prepush.sh's touched set), exit 0
 set -uo pipefail

@@ -196,4 +196,3 @@ UnityPlayer code. Never C# text in tracked files, comments included.
 - `tools/emit-server.sh` emits every rsf-server tag into `out/emit/rsf-server` (untracked) and
   type-checks it through `tools/emit-check` (copied to out/emit/check: its own workspace, so no
   tracked lockfile changes).
-- `tools/emit-io.sh` / `emit-check.sh` / `emit-ab.sh` run the rsf-io pilot (PILOT.md).

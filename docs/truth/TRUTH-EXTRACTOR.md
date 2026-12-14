@@ -8,7 +8,7 @@ JSON. Run it with `[SERVER_DIR=<install>] tools/truth-run.sh` (`task truth`). Ou
 ## Runner (`tools/truth-run.sh`)
 
 `DEST=<dir>` writes the dump elsewhere than `out/truth/<build>/`. Agents always stage (`out/truth-stage/<you>/`);
-installs go through a wave (docs/net/replay/MERGING.md § Truth installs). `SEED=`/`SIZE=` (default 1/1000) and `RSF_TRUTH_ONLY=a,b`
+main installs (docs/net/replay/MERGING.md § Truth installs). `SEED=`/`SIZE=` (default 1/1000) and `RSF_TRUTH_ONLY=a,b`
 (only those dumpers, no watch: e.g. `radiation` on the bigmap world, 2026/2000). A `<stem>.<size>.<seed>.json` file is
 per world: `truth::per_world::require` panics when the dump covers the loaded world (its monuments file exists) but lacks that file.
 
@@ -108,14 +108,6 @@ game code.
 | `livestockspecies.json` | `LivestockDump.cs`: each `LivestockSpecies` a LivestockAnimal prefab's `Species` names (`AdultFemale`/`AdultMale`/`ChildFemale`/`ChildMale` paths, `SaleValueScale`), keyed by the asset ref entities.json writes. Read by `truth::livestock_species` onto `Prefabs` (optional: without it an infant never grows). `RSF_TRUTH_ONLY=livestockspecies`. | 2 |
 | `manifest.json` | The build id, `Rust.Protocol` read by reflection (these are consts, so compiled values would come from the build the mod was compiled against), `BuildInfo.Current`, Unity version, manifest CRC, worldsize/seed, per-file counts, errors, and UTC timestamps. | — |
 
-## Trial truth (data A/B before an install)
-
-`tools/ab-bytes.sh --trial-truth <staged-dir> <replay> <replay> <entry>…` uses the same binary on both sides. A
-replays on the installed truth. B replays on `tools/truth-trial.sh`'s symlink overlay: installed truth with every
-file in `<staged-dir>` on top. The overlay is built inside the gate hold and removed on exit. Truth installs happen
-only in a wave's own hold, so a wave can't split the sides while the A/B is queued or running. Never compare against
-a trial dir copied at queue time. Test: `tools/truth-trial-test.sh`.
-
 ## Oracle (`src/Oracle*.cs`, `data/oracle/`)
 
 Generic vanilla oracle + differential fuzz for pure, native and live-object fns: one toml per fn,
@@ -162,40 +154,6 @@ no C# per question.
   Unity's `==` then reports every attribute as destroyed, and `.name` throws, but the managed
   fields stay valid. `Ser.Alive` and `NameOf` handle this. Use `hierachyName` and the cached
   transform fields; never use `.name`.
-
-## Results (2026-10-17)
-
-| | 25675327 (staging) | 25902425 (current) |
-|---|---|---|
-| protocol | 2634.289.1 | 2634.289.1 |
-| changeset | 166613 | 167781 |
-| manifest CRC | 1547834457 | 597272633 |
-| items / blueprints / building / entities / loot / spawns | 1307 / 662 / 585 / 2408 / 142 / 114 | identical |
-| convars | 2423 | 2424 |
-| stringpool | 42102 | 42107 |
-
-Between the two builds:
-
-- **Byte-identical files:** items, building, decay, entities, loot, spawns, damagetypes.
-- **Blueprints:** only `wall.animal.fence` and `wall.animal.fence.gate` changed
-  (`isResearchable` false → true).
-- **Protection:** `DeployableWaterwheel` Blunt/Slash/Stab changed from 0.5 to 0.9.
-- **Convars:** `livestock.*` was reworked (+7/−5, and the `pricewildpenalty` default changed
-  from 0.2 to 0.85). `server.branch` was removed.
-- **StringPool:** 5 new `reflectionprobe-0.exr` scene strings.
-
-26139947 (staging, Unity 6000.3.15x1, changeset 168909, 2026-10-24): protocol **2635**.289.1,
-manifest CRC 2579509840; items 1312 (+5 Halloween/DLC: `alien.costume`, `discord.zombie.plushie`,
-`halloween.string.lights`, `halloweenwreath`, `tunalight.skull`), blueprints 667, building 588,
-entities/components 2412, loot 142, spawns 114, convars 2426, stringpool 42150; 13 files in 3.1 s.
-Workbench/research-table prefabs carry their `TriggerWorkbench` box in components.json (the
-25675327 dump predates that export); `halloween.scarecrowpopulation` 0 → 2.
-
-2026-11-22 (fix-truth-gaps): `RSF_TRUTH_ONLY=gen2,components` on 26139947 (world 1/1000, 0.5 s);
-components.json identical but for the three BaseNetworkable/BaseEntity keys (old one kept as
-`components.json.bak-20261122-truthgaps`); gen2.json 27 prefabs, 56 RootMotionData. Bench: the
-`globalNetworkBehavior`/`globalBuildingBlock` watch fields read the prefab value
-(`entity/position_tick_vector.rs`); `HasBrain` stays player-only (its live value is runtime state).
 
 ## Not dumped / limits
 
