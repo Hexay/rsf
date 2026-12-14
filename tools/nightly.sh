@@ -40,7 +40,7 @@ wt=${NIGHTLY_WT:-$(dirname "$base")/rf-nightly}
 git -C "$wt" checkout -q -f --detach "$tip" || exit 2
 cd "$wt" || exit 2
 git ls-files -z --others --exclude-standard -- data/tracked | xargs -0 -r rm -f --
-bin=$(REPLAY_AT_PREFER=remote-only tools/replay-at.sh "$tip" 2>"$log/replay-at.txt") || { ev "FAIL no binary for ${tip:0:9} ($log/replay-at.txt)"; exit 1; }
+bin=$(tools/replay-at.sh "$tip" 2>"$log/replay-at.txt") || { ev "FAIL no binary for ${tip:0:9} ($log/replay-at.txt)"; exit 1; }
 say "tip ${tip:0:9}, binary $bin"
 export RSF_REGRESS_LEASE=$$
 tools/locked.sh gate "$bin" regress run -j 7 >"$log/regress.txt" 2>&1
