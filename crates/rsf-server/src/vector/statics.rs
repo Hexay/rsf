@@ -93,7 +93,7 @@ inventory::submit! {
 inventory::submit! {
     Static {
         path: "PowergridManager.ServerInstance.isSpawned",
-        read: |w| V::Bool(w.get_resource::<crate::io::grid::Grid>().and_then(crate::io::grid::Grid::manager).is_some_and(|m| w.get_entity(m).is_ok())),
+        read: |w| V::Bool(w.get_resource::<crate::io::grid::Grid>().and_then(crate::io::grid::Grid::powergrid_instance).is_some_and(|m| w.get_entity(m).is_ok())),
         set: None,
     }
 }

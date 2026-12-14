@@ -50,7 +50,7 @@ impl Grid {
     }
 
     /// `PointEntity<PowergridManager>.ServerInstance`.
-    pub fn manager(&self) -> Option<Entity> {
+    pub fn powergrid_instance(&self) -> Option<Entity> {
         self.manager
     }
 
