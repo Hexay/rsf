@@ -79,6 +79,9 @@ impl Default for PopulationDef {
     }
 }
 
+crate::by_value!(PopulationDef, Self::default(), { type_name => crate::vector::by_value::CLASS });
+
+#[crate::probe::methods]
 impl PopulationDef {
     /// Uses `DensitySpawnPopulation.SubFill` (the spawn-point and rail subclasses change only
     /// `GetSpawnPosOverride` here).
@@ -103,13 +106,12 @@ impl PopulationDef {
         brains.iter().flatten().any(|p| self.npc_radius_check_populations.contains(p))
     }
 
-    /// port: DensitySpawnPopulation.GetSpawnPosOverride — the base's `true` is `!rejecting_override()`.
-    /// Whether `GetSpawnPosOverride` rejects every sample without drawing, as vanilla's rail override
-    /// does with no `TrainTrackSpline.SidingSplines` (spawn-point populations: [`super::spawn_point_pop`]).
+    /// port: DensitySpawnPopulation.GetSpawnPosOverride — the sample's own pose stands. False = vanilla's rail
+    /// override with no `TrainTrackSpline.SidingSplines` (spawn-point populations: [`super::spawn_point_pop`]).
     /// TODO: the sidings (and the rail SubFill's per-siding engine pass).
     #[crate::probe::hit]
-    pub fn rejecting_override(&self) -> bool {
-        self.type_name == "ConvarControlledSpawnPopulationRail"
+    pub fn keeps_sampled_pos(&self) -> bool {
+        self.type_name != "ConvarControlledSpawnPopulationRail"
     }
 
     pub fn is_spawn_point(&self) -> bool {

@@ -65,7 +65,7 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
         g = group::build(&recs, &conns, window, &saved, cx.names)?;
     }
     let seen_tts = crate::clock_ticks::run_shift::seen(&recs);
-    // freed before the boot, the replay's memory peak (research/speed/agent-time.md § Replay memory)
+    // freed before the boot, the replay's memory peak
     drop(recs);
     let mut text = String::new();
     for m in &g.members {

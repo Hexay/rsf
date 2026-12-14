@@ -80,8 +80,8 @@ else
   mark pending; rm -f "out/regress/.merge-building.$$"
   tb=$(date +%s)
   all() { ls data/regress/*.toml | sed 's#.*/##; s#\.toml$##'; }
-  # per-entry seconds for the cap: the newest full regress (a wave's or the nightly's)
-  times=$(ls -t out/merge-wave/2*/regress.txt out/nightly/2*/regress.txt 2>/dev/null |
+  # per-entry seconds for the cap: the newest full regress
+  times=$(ls -t out/nightly/2*/regress.txt 2>/dev/null |
     while read -r f; do [ "$(grep -cE '^(PASS|FAIL)' "$f")" -ge 250 ] && { echo "$f"; break; }; done)
   mapfile -t sample < <(tools/ab-needed.sh --tripwire 10 --cap "${FG_SAMPLE_S:-600}" "${times:-/dev/null}" "$base" HEAD 2>"$log/select.txt")
   # nothing covered: a tripwire alone
@@ -93,10 +93,10 @@ else
   say "sample: $n entries, $(wc -l <"$log/capped.txt") capped ($(grep -m1 -oE 'sample-cap: .*' "$log/select.txt" || echo 'select picks + tripwire'))"
   tools/locked.sh gate "$bin" regress run --update -j "$jobs" "${sample[@]}" >"$log/regress.txt" 2>&1
   say "$(tail -n 1 "$log/regress.txt")"
-  # Gotcha: timeouts come in bursts under memory thrash (merge-wave.sh); one quiet rerun
+  # Gotcha: timeouts come in bursts under memory thrash; one quiet rerun
   mapfile -t slow < <(awk '$1 == "ERROR" && /timed out/ { print $2 }' "$log/regress.txt")
   [ ${#slow[@]} -gt 0 ] && tools/locked.sh gate "$bin" regress run --update -j 2 "${slow[@]}" >"$log/regress-retry.txt" 2>&1
-  # Regress-Accept trailers on failing entries, one run per reason (as merge-wave.sh)
+  # Regress-Accept trailers on failing entries, one run per reason
   mapfile -t failing < <(python3 -I tools/wire-judge.py verdicts "$log"/regress*.txt | cut -f1)
   git log --format='%(trailers:key=Regress-Accept,valueonly,separator=%x0A)' "$base..$sha" |
     awk -F': *' -v b="$br" 'NF >= 2 && $2 != "" { e = $1; sub(/^[^:]*: */, ""); print e "\t" $0 " [" b "]" }' |
@@ -122,7 +122,7 @@ done_=1
 echo "$h" >"$log/head"
 # `<landed sha> <branch> <entry,…>`: tools/nightly.sh's suspects for a failure in an entry the gate skipped
 [ -s "$log/capped.txt" ] && echo "$h $br $(paste -sd, "$log/capped.txt")" >>out/fastgate/capped.log
-# as out/coord/merge-batch.sh: ballista follows master
+# ballista follows master
 git push -q origin HEAD:ballista 2>>"$log/push.txt" || say "ballista push refused ($log/push.txt)"
 # the branch is gone once landed, unless the agent pushed again meanwhile (its new sha queues on)
 [ "$(git ls-remote origin "refs/heads/$br" | cut -f1)" = "$sha" ] && git push -q origin --delete "$br" 2>/dev/null

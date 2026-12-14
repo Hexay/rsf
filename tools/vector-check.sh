@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Every vector test, one combined per-fn status (docs/net/VECTOR-LINE.md): rsf-server's bench (RSF_VECTORS_STATUS,
-# against the merge base's wave baseline, so a caller's lost pass fails it) and the engine-free crates' tests.
+# against the merge base's baseline, so a caller's lost pass fails it) and the engine-free crates' tests.
 # Seconds once built. Prints the combined status path (tools/vector-status.py) last; exit 1 when a test fails.
 # VECTOR_CHECK_EMIT=1 also runs the emitted bodies (status.emit.json). A clean HEAD's statuses go to out/vectors-status/.
 # usage: tools/vector-check.sh <out dir>   (from the checkout root)
@@ -47,6 +47,11 @@ if [ -z "$(git status --porcelain --untracked-files=no)" ]; then
     [ -f "$out/$s.json" ] && cp "$out/$s.json" "out/vectors-status/.$h.$s.$$" && mv "out/vectors-status/.$h.$s.$$" "out/vectors-status/$h${s#status}.json"
   done
   ls -t out/vectors-status/*.json 2>/dev/null | tail -n +401 | xargs -r tools/rm-out.sh
+  # a landed tip that passed is the next gates' baseline (tools/fixgate.sh)
+  if [ $rc = 0 ] && git merge-base --is-ancestor "$h" origin/master; then
+    mkdir -p out/vectors-baseline && cp "$out/server.json" "out/vectors-baseline/.$h.$$" && mv "out/vectors-baseline/.$h.$$" "out/vectors-baseline/$h.json"
+    ls -t out/vectors-baseline/*.json 2>/dev/null | tail -n +201 | xargs -r tools/rm-out.sh
+  fi
 fi
 echo "$out/status.json"
 exit $rc

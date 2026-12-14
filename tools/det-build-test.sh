@@ -1,4 +1,4 @@
-# det-build.sh and its callers (sourced by wave-tools-test.sh: $wt, $d, check): the physx child of det entries.
+# det-build.sh and its callers (sourced by script-tests.sh: $wt, $d, check): the physx child of det entries.
 # A stub cargo writes <target-dir or target>/sim/replay = "physx" with --features, else "plain"; DB_FAIL=1 fails the physx build.
 db=$d/detb
 rm -rf "${db:?}" "$d/rf-bisect" "$d/rf-bisect2" && mkdir -p "$db/tools" "$db/crates/a" "$db/data/regress" "$db/stub" || exit 2
@@ -58,7 +58,6 @@ check "replay-at: a physx key with det entries builds no det child (its replay i
   test -x "$db/out/bin/$s1+rsf-server_physx/replay" -a ! -e "$db/out/bin/$s1+rsf-server_physx/replay-physx"
 check "replay-at: ... one cargo call" 0 test "$(wc -l <"$DB_CALLS")" = 1
 # the callers: after their replay build, outside its lock
-check "det-build: merge-wave calls it" 0 grep -q '^tools/det-build.sh "$PWD" "$bin"' "$wt/tools/merge-wave.sh"
+check "det-build: fastgate calls it" 0 grep -q 'tools/det-build.sh "$PWD" "$bin"' "$wt/tools/fastgate.sh"
 check "det-build: fixgate calls it" 0 grep -q 'tools/det-build.sh "$PWD" "$bin"' "$wt/tools/fixgate.sh"
-check "det-build: ab-bytes pins <bin>-physx" 0 grep -q '"$pin/$s-physx"' "$wt/tools/ab-bytes.sh"
 check "det-build: bin-archive archives replay-physx" 0 grep -q 'replay-physx' "$wt/tools/bin-archive.sh"

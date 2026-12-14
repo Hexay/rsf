@@ -1,4 +1,4 @@
-# cause codes: turret-target/known.txt (harness6 turret recapture; open codes: research/harness-handover.md § Live queue)
+# cause codes: turret-target/known.txt (harness6 turret recapture)
 AutoTurret.RunScheduledTick sentry-target#68726 # T14
 BaseNetworkableEx.IsValid sentry-target#41465 # T9
 AutoTurret.SetTarget sentry-target#112748 # T11

@@ -11,8 +11,12 @@ usage: replay_inputs.py touched <base>       0 and the first input the checkout 
 import glob, json, os, re, subprocess, sys
 
 ROOTS = ("replay", "botfarm")
-# data/surface and data/fresh: include_str! in rsf-server
-OTHER = re.compile(r"Cargo\.(toml|lock)|rust-toolchain(\.toml)?|\.cargo/.*|data/(surface|fresh)/.*|tools/(rustc-wrap|rcargo|remote-build|fixgate)\.sh")
+# data/surface and data/fresh: include_str! in rsf-server; data/vectors' tables (not its vectors, *.jsonl): in rsf-vectors
+OTHER = re.compile(
+    r"Cargo\.(toml|lock)|rust-toolchain(\.toml)?|\.cargo/.*|data/(surface|fresh)/.*|data/vectors/(?!.*\.jsonl$).*"
+    r"|tools/(rustc-wrap|rcargo|remote-build|fixgate)\.sh"
+)
+INCLUDE = re.compile(r"\binclude(?:_str|_bytes)?!\s*\(\s*\"([^\"]+)\"")
 
 
 def run(*cmd):
@@ -35,14 +39,24 @@ def closure():
     return {os.path.relpath(d, meta["workspace_root"]): by_dir[d] for d in seen}
 
 
-def is_input(path, dirs):
-    return bool(OTHER.fullmatch(path)) or any(path.startswith(d + "/") for d in dirs)
+def included(dirs):
+    """Files the packages include!, include_str! or include_bytes! by a literal path."""
+    out = set()
+    for f in run("git", "ls-files", "--cached", "--others", "--exclude-standard", "--", *(f"{d}/*.rs" for d in dirs)).splitlines():
+        if os.path.exists(f):
+            out |= {os.path.normpath(os.path.join(os.path.dirname(f), p)) for p in INCLUDE.findall(open(f, errors="replace").read())}
+    return out
+
+
+def is_input(path, dirs, inc):
+    return bool(OTHER.fullmatch(path)) or path in inc or any(path.startswith(d + "/") for d in dirs)
 
 
 def touched(base):
     files = run("git", "diff", "--no-renames", "--name-only", base) + run("git", "ls-files", "--others", "--exclude-standard")
     dirs = closure()
-    hit = next((f for f in files.splitlines() if is_input(f, dirs)), None)
+    inc = included(dirs)
+    hit = next((f for f in files.splitlines() if is_input(f, dirs, inc)), None)
     if hit is None:
         sys.exit(3)
     print(hit)
@@ -57,11 +71,14 @@ def read_files(profile, dirs):
     """Every path the newest compile of each lib, bin and build script names, relative to the checkout."""
     for d, p in dirs.items():
         names = {t["name"].replace("-", "_") for t in p["targets"] if {"lib", "bin", "proc-macro"} & set(t["kind"])}
-        dep_info = [f for n in names for f in newest(f"{profile}/deps/{n}-*.d")] + newest(f"{profile}/build/{p['name']}-*/build_script_build-*.d")
-        for f in dep_info:
-            for line in open(f):
-                if not line.startswith("#"):
-                    yield from line.partition(": ")[2].split()
+        found = [f for n in names for f in glob.glob(f"{profile}/deps/{n}-*.d")] + newest(f"{profile}/build/{p['name']}-*/build_script_build-*.d")
+        roots = set()
+        for f in sorted(found, key=os.path.getmtime, reverse=True):
+            read = [x for line in open(f) if not line.startswith("#") for x in line.partition(": ")[2].split()]
+            # per root source file, not per name: rsf-server's lib and bin share one crate name, as do some packages' targets
+            if read and read[0] not in roots and os.path.relpath(read[0]).startswith(d + "/"):
+                roots.add(read[0])
+                yield from read
         for f in newest(f"{profile}/build/{p['name']}-*/output"):
             for m in re.finditer(r"^cargo::?rerun-if-changed=(.+)$", open(f).read(), re.M):
                 yield os.path.join(d, m[1])
@@ -72,8 +89,9 @@ def outside(profile):
     paths = {os.path.relpath(f) for f in read_files(profile, dirs)}
     if not paths:
         sys.exit(f"replay_inputs: no dep-info under {profile}")
+    inc = included(dirs)
     # a push can change only tracked files
-    extra = sorted(f for f in paths if not f.startswith("..") and not is_input(f, dirs) and run("git", "ls-files", "--", f))
+    extra = sorted(f for f in paths if not f.startswith("..") and not is_input(f, dirs, inc) and run("git", "ls-files", "--", f))
     if extra:
         print("read by replay's build but not counted by tools/replay_inputs.py:", *extra)
         sys.exit(1)

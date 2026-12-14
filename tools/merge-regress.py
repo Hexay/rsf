@@ -5,7 +5,7 @@ usage: merge-regress.py <base %O> <ours %A> <theirs %B>   — writes the merge i
 ours wins every field both sides have; a key only one side has is kept; `max_*` ceilings take the
 lower value (an absent `max_state_diffs` = unchecked), except a side that raised one above the base
 while adding an `accepted` reason keeps its raise; `accepted` and `absent` are unions, ours' order
-first. The merged ceilings may be too tight for the merged code: `tools/merge-wave.sh`
+first. The merged ceilings may be too tight for the merged code: `tools/fastgate.sh`
 re-measures and applies the branches' `Regress-Accept` trailers.
 """
 

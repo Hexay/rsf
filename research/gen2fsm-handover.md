@@ -72,7 +72,7 @@ HerdTap's gen2_state; restore.rs `seed` sets them after the warp when present. O
 (26443 stays 0.5 s late until the recapture).
 Taken as (a') 2026-12-04: recapture r31-r35 didn't reproduce the cow-wolf fights, so the -mt kicks stay unpinned;
 (b) live in-window livestock is queued with fix-livestock. r31, r33-r35 deleted; r32 pinned as `ai14-wolfpack`
-(staged in rf-gen2fsm-pin: data/regress/ai14-wolfpack.toml + out/regress/ai14-wolfpack; store install, WORKFLOWS § 5).
+(staged in rf-gen2fsm-pin: data/regress/ai14-wolfpack.toml + out/regress/ai14-wolfpack; store install, docs/net/replay/MERGING.md § Regress installs).
 On bf3a94d25: 0/14 differ, 0 probes≠, 60 state≠ (ceiling 60, others 0). Gap it shows: ours' wolves 26442-26444
 loop Charge→Approach (elapsed 5 s) and never Attack; vanilla attacks at 5.5-6.3 s, 26358 hurt 3× vs 0 in ours
 (out/gen2fsm/aicmp-wolfpack.txt). Cause: the wolves' target until 5.9 s is 26347, a restored Flee animal ours boots

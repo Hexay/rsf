@@ -1,16 +1,14 @@
 #!/usr/bin/env bash
-# Whether a change needs a byte A/B (tools/ab-bytes.sh), from `porttags select` (docs/net/replay/REGRESS.md § Selective gate).
+# The regress entries a change can move, from `porttags select` (docs/net/replay/REGRESS.md § Selective gate): the fast gate's sample.
 # usage: tools/ab-needed.sh [--tripwire N] [--cap S <times>] <base> <head>   (run inside the checkout; PORTTAGS=<bin> overrides the porttags binary)
 # --cap S <times>: the fast gate's sample: picks ranked by tools/sample-cap.py to fit S s of wall at -j 7 with the
 # tripwire (<times>: a full regress.txt for per-entry seconds); the rest as `ab-needed: capped: <e> <score>` lines.
 # --tripwire N: N more entries select didn't pick, drawn from <head>'s sha (same head, same draw): select's tripwire.
-# A/B needed: the entries to A/B on stdout, one per line, the reasons on stderr, exit 0.
-# When select says ALL: still a targeted set (its coverage picks + at least 10 tripwire), never every entry; the
-# wave measures the rest (MERGING.md § Declared entries: WAVE MOVED).
-# Not needed: `skip: <reason>` on stdout, exit 3: no changed tag is in any entry's coverage (rng_canary entries'
-# included), each uncovered one is new since <base>, and no entry toml changed. The merge wave's byte ratchet
-# (MERGING.md § Byte ratchet) still checks it.
-# tools/ab-needed.sh --draw N <head>: the tripwire draw alone, over the entries on stdin (tools/ship.sh's ALL fallback)
+# Prints the entries on stdout, one per line, the reasons on stderr, exit 0.
+# When select says ALL: still a targeted set (its coverage picks + at least 10 tripwire); the nightly runs the rest.
+# None: `skip: <reason>` on stdout, exit 3: no changed tag is in any entry's coverage (rng_canary entries'
+# included), each uncovered one is new since <base>, and no entry toml changed.
+# tools/ab-needed.sh --draw N <head>: the tripwire draw alone, over the entries on stdin
 set -uo pipefail
 # draw <n> <head sha>: n of stdin's entries, by sha256 of "<head> <entry>" (same head, same draw)
 draw() { while read -r e; do echo "$(printf '%s %s' "$2" "$e" | sha256sum | cut -c1-16) $e"; done | sort | awk -v n="$1" 'NR <= n' | cut -d' ' -f2 | sort; }
@@ -36,13 +34,13 @@ all() { [ -n "$wide" ] || wide=$1; }
 tags=$(sed -n 's/^  tags: //p' "$err")
 # Gotcha: a tag in no coverage is either never replayed or only now instrumented (800088ffc added #[hit] to a
 # running fn); only a tag new since base (a new port fn, its callers' changes select on their own) proves the former
-# The newest wave's union coverage (merge-wave.sh) taken at an ancestor of base: a tag already in the code at its head
-# and not in it ran in no entry of a full regress, so it is not replayed rather than newly instrumented.
+# The newest nightly's union coverage taken at an ancestor of base: a tag already in the code at its head and not in
+# it ran in no entry of a full regress, so it is not replayed rather than newly instrumented.
 whead=
 in_code() { git grep -q -F -e "port: $2" -e "\"$2\"" "$1" -- crates 2>/dev/null; }
 if [ -n "$tags" ]; then
   hits=$(jq -r '.hits[]?' out/regress/*/coverage.json 2>/dev/null | sort -u)
-  for w in $(ls -d out/merge-wave/2*/ 2>/dev/null | sort -r); do
+  for w in $(ls -d out/nightly/2*/ 2>/dev/null | sort -r); do
     h=$(cat "$w/head" 2>/dev/null) && [ -s "$w/coverage.json" ] && git merge-base --is-ancestor "$h" "$1" 2>/dev/null || continue
     whead=$h
     hits=$(sort -u <(echo "$hits") <(jq -r '.hits[]?' "$w/coverage.json" 2>/dev/null))
@@ -58,7 +56,7 @@ mapfile -t need < <(awk '/^  tags: / { on = 1; next } on && /^  [^ ]+: / { e = $
   while IFS=$'\t' read -r e why; do
     case $why in
       rng_canary)
-        # a canary is picked regardless; it needs the A/B only when its coverage holds a changed tag
+        # select picks a canary regardless; it counts only when its coverage holds a changed tag
         [ -n "$tags" ] && jq -e --arg t "$tags" '($t | split(" ")) as $c | any(.hits[]?; . as $h | $c | index($h))' \
           "out/regress/$e/coverage.json" >/dev/null 2>&1 && echo "$e covers a changed fn (rng_canary)" ;;
       "no coverage" | "no rsf-io coverage") [ -n "$tags" ] && echo "$e $why" ;;
@@ -74,8 +72,7 @@ fi
 if [ -n "$wide" ]; then
   [ "$trip" -ge 10 ] || trip=10
   echo "ab-needed: ALL: $wide" >&2
-  echo "ab-needed: A/B only the set below (coverage picks + $trip tripwire), never every entry." >&2
-  echo "ab-needed: the wave measures the rest; a mover you didn't declare lands as WAVE MOVED <branch>: <entries> for you to explain (MERGING.md § Declared entries)" >&2
+  echo "ab-needed: the set below (coverage picks + $trip tripwire); the nightly runs the rest" >&2
 fi
 [ ${#need[@]} = 0 ] || printf '%s\n' "${need[@]}" | sed 's/^/ab-needed: /' >&2
 twire=()

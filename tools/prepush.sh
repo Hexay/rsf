@@ -1,31 +1,22 @@
 #!/usr/bin/env bash
 # Pre-push check for a fix branch, run once from the worktree root after `git merge origin/master`:
 # commit trailers, porttags lint + pins + tests (seconds, no lock: fail before any wait), then `tools/fixgate.sh --cargo` (clippy first, build, porttags lint + pins, tests: the gate's
-# test set and env; the physx,steam clippy pass is the wave's only) over the touched packages and their
+# test set and env; the physx,steam clippy pass is the nightly's: tools/clippy-features.sh) over the touched packages and their
 # in-workspace dependents, in ONE build-lock hold.
-# A wave failure holds a retry for everyone: don't push past it.
-# --quick: `cargo check` + porttags lint/pins only, for iterating (the wave still runs everything).
+# --quick: `cargo check` + porttags lint/pins only, for iterating (the gate still runs everything).
 # --pre (tools/quickcheck.sh): the seconds-long stages, then fixgate's level-1 clippy + floatcast on the same packages,
 # with no build lock (rsf_server rustcs still take heavy: tools/rustc-wrap.sh); no build, no tests. ship.sh runs it first.
 # A full run's cargo stage is skipped when the same tree and package set already passed (tree_key; PREPUSH_FRESH=1 reruns).
 # usage: tools/prepush.sh [--quick|--pre] [--all|--dry]   --all = the full fixgate package set; --dry = print the set, stop
-#        tools/prepush.sh --trailers BASE TIP   trailer check only (merge-batch preflight uses this)
+#        tools/prepush.sh --trailers BASE TIP   trailer check only (tools/fastgate.sh)
 set -uo pipefail
 root=$(git rev-parse --show-toplevel) || exit 2
 
-# Each line of a commit body that names a trailer key must parse the way merge-wave.sh / porttags read it.
+# Each line of a commit body that names a trailer key must parse the way fastgate.sh / porttags read it.
 method='[A-Za-z0-9_`<>,.+]+\.[A-Za-z0-9_`<>+]+'
-# Oracle-Proof's tail after `<Type.Method>: ` (a nonzero mismatch count is no proof)
-oracle='[1-9][0-9]* inputs, 0 mismatches \(tools/mono-oracle [^()]+\)'
-# as ab-bytes prints it; tools/wave-declared.sh reads the list after `changed:`
-ab_entries_ok() {
-  [[ $1 =~ ^AB-Entries:\ [0-9]+\ selected,\ ([0-9]+)\ changed:\ ?([^[:space:]]*)$ ]] &&
-    [ "${BASH_REMATCH[1]}" = "$(tr ',' '\n' <<<"${BASH_REMATCH[2]}" | grep -c .)" ]
-}
-
 hint='(\([^:()]*\))?'
 retire='^Regress-Retire: ([^:[:space:]]+): replaced by ([^:[:space:]]+)( .*)?$'
-# trailer_ok <line> <range>: parses the way merge-wave.sh / porttags read it; a Trailer-Fix names a commit in range
+# trailer_ok <line> <range>: a Trailer-Fix names a commit in range
 trailer_ok() {
   case $1 in
     Trailer-Fix:*) [[ $1 =~ ^Trailer-Fix:\ ([0-9a-f]{7,40}):\ .+ ]] && git -C "$root" rev-list "$2" | grep "^${BASH_REMATCH[1]}" >/dev/null ;; # not -q: under pipefail its early exit SIGPIPEs rev-list (6/50 failed)
@@ -33,8 +24,6 @@ trailer_ok() {
     Regress-Retire:*) [[ $1 =~ $retire ]] ;;
     Vector-Skip:*) [[ $1 =~ ^Vector-Skip:\ $method$hint:\ .+ ]] ;;
     Pin-Add:*) [[ $1 =~ ^Pin-Add:\ $method:\ .+ ]] ;;
-    AB-Entries:*) ab_entries_ok "$1" ;;
-    Oracle-Proof:*) [[ $1 =~ ^Oracle-Proof:\ $method:\ $oracle$ ]] ;;
     *) true ;;
   esac
 }
@@ -57,27 +46,27 @@ check_trailers() {
   local range=$1 bad=0 n
   n=$(git -C "$root" log --format=%B "$range" | grep -cE '^(Claude-Session|Co-Authored-By):')
   [ "$n" = 0 ] || { echo "trailers FAIL: $n Claude-Session/Co-Authored-By line(s)"; bad=1; }
-  local lines; lines=$(git -C "$root" log --format=%B "$range" | grep -E '^(Regress-Accept|Regress-Retire|Vector-Skip|Pin-Add|AB-Entries|Oracle-Proof|Trailer-Fix):')
+  local lines; lines=$(git -C "$root" log --format=%B "$range" | grep -E '^(Regress-Accept|Regress-Retire|Vector-Skip|Pin-Add|Trailer-Fix):')
   local fixed; fixed=$(sed -nE 's/^Trailer-Fix: ([0-9a-f]{7,40}): .+$/\1/p' <<<"$lines")
   while IFS= read -r l; do
     [ -n "$l" ] || continue
     trailer_ok "$l" "$range" && continue
     # A commit isn't reworded: a malformed line is only a warning once a well-formed one with the same key and name
-    # follows (AB-Entries names none: any), or a Trailer-Fix withdraws its commit (a bad name has no same-name fix).
+    # follows, or a Trailer-Fix withdraws its commit (a bad name has no same-name fix).
     local key=${l%%:*} name o superseded=false; name=$(tname "$l")
     if [ "$key" != Trailer-Fix ]; then
       if withdrawn "$range" "$l" "$fixed"; then
         superseded=true
       else
         while IFS= read -r o; do
-          [[ $o == "$key":* ]] && { [ "$key" = AB-Entries ] || [ "$(tname "$o")" = "$name" ]; } && trailer_ok "$o" "$range" && superseded=true
+          [[ $o == "$key":* ]] && [ "$(tname "$o")" = "$name" ] && trailer_ok "$o" "$range" && superseded=true
         done <<<"$lines"
       fi
     fi
     if $superseded; then
       echo "trailers warning (superseded): ${l:0:120}"
     else
-      echo "trailers FAIL (want '<Key>: <entry|Type.Method>: <reason>'; Regress-Retire: '<entry>: replaced by <twin> …'; AB-Entries: ab-bytes' trailer line; Oracle-Proof: '<Type.Method>: <N> inputs, 0 mismatches (tools/mono-oracle <cmd>)'; or withdraw it in a new commit: 'Trailer-Fix: <its sha>: <why>'): ${l:0:120}"; bad=1
+      echo "trailers FAIL (want '<Key>: <entry|Type.Method>: <reason>'; Regress-Retire: '<entry>: replaced by <twin> …'; or withdraw it in a new commit: 'Trailer-Fix: <its sha>: <why>'): ${l:0:120}"; bad=1
     fi
   done <<<"$lines"
   # Regress-Retire: the branch deletes the entry's toml and its twin's toml exists at the tip.
@@ -91,34 +80,8 @@ check_trailers() {
     fi
     git -C "$root" cat-file -e "$tip:$t/$twin.toml" 2>/dev/null || { echo "trailers FAIL: Regress-Retire $old: twin $t/$twin.toml missing"; bad=1; }
   done <<<"$lines"
-  # AB-Skip claims no server change, so it doesn't widen a proof's scope; AB-Entries covers the whole branch
-  # a proof a Trailer-Fix withdraws proves nothing and asks for no scope check (fix-monooracle, 2026-12-11)
-  local proofs="" p
-  while IFS= read -r p; do
-    [ -n "$p" ] && ! withdrawn "$range" "$p" "$fixed" && proofs+="$p"$'\n'
-  done < <(grep -E '^Oracle-Proof:' <<<"$lines")
-  [ -n "$proofs" ] && ! grep -qE '^AB-Entries:' <<<"$lines" &&
-    { oracle_scope "$range" "$proofs" || bad=1; }
   [ $bad = 0 ] && echo "trailers ok"
   return $bad
-}
-
-# An Oracle-Proof stands in for AB-Entries only when the server diff is the named fns' bodies alone
-# (docs/net/replay/MERGING.md § Oracle proofs): `porttags select --strict` must not say ALL, and every port tag it
-# names must be a proven method.
-# usage: oracle_scope <range> <Oracle-Proof lines still standing>
-oracle_scope() {
-  local base=${1%%..*} tip=${1##*..} proven pt out tags extra
-  proven=$(sed -nE "s#^Oracle-Proof: ($method): $oracle\$#\\1#p" <<<"$2" | sort -u)
-  pt=${PORTTAGS:-$(cd "$root" && tools/porttags-build.sh)} || { echo "trailers FAIL: Oracle-Proof: porttags build failed"; return 1; }
-  out=$(cd "$root" && "$pt" select --strict -v --base "$base" --head "$tip" 2>&1)
-  if grep -qx ALL <<<"$out"; then
-    echo "trailers FAIL: Oracle-Proof covers port fn bodies only; the diff also changes: $(sed -n 's/^  ALL: //p' <<<"$out" | head -n 3 | paste -sd';')"
-    return 1
-  fi
-  tags=$(sed -n 's/^  tags: //p' <<<"$out" | tr ' ' '\n' | sed 's/(.*//' | grep . | sort -u)
-  extra=$(comm -23 <(echo "$tags") <(echo "$proven") | grep .)
-  [ -z "$extra" ] || { echo "trailers FAIL: Oracle-Proof names no proof for changed port fn(s): $(echo $extra)"; return 1; }
 }
 
 if [ "${1:-}" = --trailers ]; then check_trailers "$2..$3"; exit; fi
@@ -131,7 +94,7 @@ for a in "$@"; do
     --full) ;;
     --quick) quick=1 ;;
     --pre) pre=1 ;;
-    *) sed -n '11,12p' "$0" >&2; exit 2 ;;
+    *) sed -n '10,11p' "$0" >&2; exit 2 ;;
   esac
 done
 cd "$root" || exit 2
@@ -154,7 +117,6 @@ summary() {
 trap summary EXIT
 git fetch -q origin master
 git merge-base --is-ancestor origin/master HEAD || echo "warning: origin/master is not merged into HEAD"
-# no A/B proof required: the wave judges bytes (MERGING.md § Declared entries)
 stage trailers check_trailers origin/master..HEAD || exit 1
 
 # The fixgate set (tools/fixgate.sh) plus rsf-vectors: what main's gate builds.
@@ -228,7 +190,7 @@ if [ -n "$pk" ] && [ $quick = 1 ]; then
   # a second rcargo in one hold is re-entrant
   stage check-locked env LOCK_REMOTE_OK=1 LOCK_PUSH=1 tools/locked.sh build nice -n 10 bash -c "tools/rcargo.sh check -q -j 4 --profile sim $flags > $log/check.txt 2>&1" ||
     { grep -E '^error' -A 3 "$log/check.txt" | head -n 20; echo "cargo check FAIL ($log/check.txt)"; exit 1; }
-  echo "cargo check ok in $(($(date +%s) - t)) s (--quick: clippy + tests only in the wave)"
+  echo "cargo check ok in $(($(date +%s) - t)) s (--quick: clippy + tests only in the gate)"
 elif [ -n "$pk" ] && [ "${PREPUSH_FRESH:-}" != 1 ] && key=$(tree_key) && [ -s "out/prepush-pass/$key" ]; then
   stage cargo-cached true
   echo "gate cargo stage: this tree and package set already passed ($(cat "out/prepush-pass/$key")); PREPUSH_FRESH=1 reruns it"
