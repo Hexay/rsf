@@ -4,6 +4,8 @@ use bevy_ecs::prelude::{Entity, World};
 use serde_json::Value;
 
 use crate::entity::Networkable;
+use crate::entity::held::Held;
+use crate::entity::saved::Restored;
 use crate::probe::{V, inventory};
 use crate::weapons::world_object::Parented;
 
@@ -65,7 +67,8 @@ inventory::submit! {
 
 fn parent_bone(w: &World, e: Entity) -> Option<V> {
     w.get::<Networkable>(e)?;
-    Some(V::from(w.get::<Parented>(e).map(|p| p.bone).or_else(|| held_bone(w, e)).map_or(0, u64::from)))
+    let owned = || w.get::<Held>(e).filter(|h| h.owner.is_some()).map(|h| h.bone);
+    Some(V::from(w.get::<Parented>(e).map(|p| p.bone).or_else(owned).or_else(|| held_bone(w, e)).map_or(0, u64::from)))
 }
 
 /// The bone a slot or restored child holds before PostServerLoad parents it (`children::parent_bone_of`).
@@ -95,6 +98,11 @@ inventory::submit! {
                 p.bone = bone;
                 return Ok(());
             }
+            // ours parents a held entity through `Held`
+            if let Some(mut h) = w.get_mut::<Held>(e).filter(|h| h.owner.is_some()) {
+                h.bone = bone;
+                return Ok(());
+            }
             // unparented: vanilla's SetParent(null) leaves 0
             if bone == 0 {
                 return Ok(());
@@ -103,7 +111,10 @@ inventory::submit! {
                 // a template slot child is already parented in ours (`slots::Child`)
                 Some((_, b)) if b == bone && w.get::<crate::base::slots::Child>(e).is_some() => Ok(()),
                 Some((p, b)) if b == bone => attach_restored(w, e, p, bone),
-                _ => Err(format!("parentBone {bone} on an unparented entity")),
+                _ => Err(match w.get::<Restored>(e).and_then(|r| r.0.parent.as_deref()) {
+                    Some(p) => format!("net id {} not built", p.uid.0),
+                    None => format!("parentBone {bone} on an unparented entity"),
+                }),
             }
         }),
     }

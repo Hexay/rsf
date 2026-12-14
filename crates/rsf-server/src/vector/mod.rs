@@ -4,6 +4,7 @@
 //! [`Invoker`], reports what it holds after (`observe`) and takes it all down again.
 //! `tests/vectors.rs` runs `data/vectors/server/**` through [`ServerPort`].
 
+mod also;
 mod arg;
 pub mod by_value;
 mod callees;
@@ -20,11 +21,13 @@ mod scope;
 pub mod statics;
 mod subscribers;
 pub(crate) mod trains;
+pub(crate) mod world_size;
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
+pub use also::stale_also;
 pub use arg::{Cx, Dec, DecArg, DecSkip, FromProbe, FromValue, RpcRead, path_nodes, ret_json};
 pub use part::{Leaf, PutArg, PutSkip, ToWorld, host};
 pub use save_arg::put_chain_msg;
@@ -230,7 +233,8 @@ fn unbuildable_leaves(v: &Vector) -> HashSet<&'static str> {
 
 impl ServerPort {
     pub fn new(root: &Path) -> Self {
-        let invokers = tag_invokers(inventory::iter::<Invoker>());
+        let mut invokers = tag_invokers(inventory::iter::<Invoker>());
+        also::register(&mut invokers);
         let hits = crate::probe::hits().0.into_iter().collect();
         let schema = Schema::load(&root.join(rsf_vectors::proto::DEFAULT_SCHEMA)).ok();
         let excludes = statics::Excludes::load(root);

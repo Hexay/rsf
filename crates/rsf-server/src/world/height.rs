@@ -14,6 +14,23 @@ pub const TERRAIN_Y: f32 = -500.0;
 /// `BitUtility.Short2Float` scale (Facepunch.System).
 const SHORT_TO_FLOAT: f32 = 3.051944e-5;
 
+/// What [`sample`]'s panic starts with.
+pub const NO_SAMPLES: &str = "no terrain sample";
+
+/// `data[i]`, with a panic `vector::world_size` can tell from a port's own.
+#[inline]
+pub(super) fn sample<T: Copy>(data: &[T], i: usize) -> T {
+    match data.get(i) {
+        Some(&v) => v,
+        None => no_sample(i, data.len()),
+    }
+}
+
+#[cold]
+fn no_sample(i: usize, len: usize) -> ! {
+    panic!("{NO_SAMPLES} {i} of {len}")
+}
+
 #[derive(Debug, Clone)]
 pub struct HeightMap {
     size: f32,
@@ -58,6 +75,11 @@ impl HeightMap {
         Self::new(size, res, data)
     }
 
+    /// A map of another size whose samples nobody recorded: reading one panics with [`NO_SAMPLES`].
+    pub fn without_samples(&self, size: u32) -> Self {
+        Self { size: size as f32, res: self.res, data: Vec::new(), deep_sea: self.deep_sea.clone() }
+    }
+
     pub fn res(&self) -> usize {
         self.res
     }
@@ -92,7 +114,7 @@ impl HeightMap {
         let dz = if fz < last as f32 { self.res } else { 0 };
         let i = z * self.res + x;
         // Mono: each statement in double, narrowed once (the bottom row is never stored)
-        let h = |i: usize| f64::from(f32::from(data[i]) * SHORT_TO_FLOAT);
+        let h = |i: usize| f64::from(f32::from(sample(data, i)) * SHORT_TO_FLOAT);
         let (tx, tz) = (f64::from(tx), f64::from(tz));
         let top = f64::from(((h(i + dx) - h(i)) * tx + h(i)) as f32);
         (((h(i + dz + dx) - h(i + dz)) * tx + h(i + dz) - top) * tz + top) as f32
@@ -124,7 +146,7 @@ impl HeightMap {
         let cell = |f: f32| crate::math::cast::f32_i32(f).mono_clamp(0, last as i32) as usize;
         let (x0, z0) = (cell(fx), cell(fz));
         let (x1, z1) = ((x0 + 1).min(last), (z0 + 1).min(last));
-        let h = |x: usize, z: usize| f32::from(self.data[z * self.res + x]) * SHORT_TO_FLOAT;
+        let h = |x: usize, z: usize| f32::from(sample(&self.data, z * self.res + x)) * SHORT_TO_FLOAT;
         let lerp = crate::math::mathf::lerp;
         let (tx, tz) = (fx - x0 as f32, fz - z0 as f32);
         let h01 = lerp(lerp(h(x0, z0), h(x1, z0), tx), lerp(h(x0, z1), h(x1, z1), tx), tz);

@@ -43,8 +43,8 @@ struct Before {
     pins: Option<crate::gather::pins::SpawnPins>,
     /// Convars the vector set, with their bench values.
     undo: Vec<(String, String)>,
-    /// `World.Size` and `World.Seed`, which a vector's statics set (TerrainMeta's: emit/fields/other_world.rs).
-    world: Option<(u32, u32)>,
+    /// `World.Seed`, which a vector's static sets.
+    seed: Option<u32>,
     parked: Vec<super::park::Parked>,
 }
 
@@ -67,12 +67,12 @@ pub fn run(world: &mut World, v: &Vector, call: Call, cfg: Cfg) -> Result<Observ
         streams: world.get_resource::<crate::rand::SimStreams>().cloned(),
         pins: world.get_resource::<crate::gather::pins::SpawnPins>().cloned(),
         undo: Vec::new(),
-        world: world.get_resource::<crate::world::WorldInfo>().map(|w| (w.size, w.seed)),
+        seed: world.get_resource::<crate::world::WorldInfo>().map(|w| w.seed),
         parked: Vec::new(),
     };
     let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| build_call_observe(world, v, call, &cfg, &mut before)));
     restore(world, before);
-    r.unwrap_or_else(|p| std::panic::resume_unwind(p))
+    r.unwrap_or_else(|p| super::world_size::no_samples(&*p).map_or_else(|| std::panic::resume_unwind(p), Err))
 }
 
 fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, before: &mut Before) -> Result<Observed, String> {
@@ -182,6 +182,7 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
         // a state the unmodelled fields would have ruled out may panic the port: Observed::panicked
         match (std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| call(world, v))), unmodelled.is_empty()) {
             (Ok(r), _) => r?,
+            (Err(p), false) if super::world_size::no_samples(&*p).is_some() => std::panic::resume_unwind(p),
             (Err(_), false) => return Ok(Observed { unmodelled, panicked: true, ..Default::default() }),
             (Err(p), true) => std::panic::resume_unwind(p),
         }
@@ -354,8 +355,9 @@ fn restore(world: &mut World, before: Before) {
     for (name, old) in &before.undo {
         crate::conn::convars::get_or_set(world, name, Some(old));
     }
-    if let (Some((size, seed)), Some(mut w)) = (before.world, world.get_resource_mut::<crate::world::WorldInfo>()) {
-        (w.size, w.seed) = (size, seed);
+    super::world_size::restore(world);
+    if let (Some(seed), Some(mut w)) = (before.seed, world.get_resource_mut::<crate::world::WorldInfo>()) {
+        w.seed = seed;
     }
     if !before.shared {
         world.remove_resource::<Shared>();
