@@ -31,12 +31,16 @@ namespace Rsf.Tap
         /// console command's Arg (its FullString; the Reply is the call's `ret`, ProbeTap.Finalizer), a
         /// HitInfo (ProbeHit), a Save's SaveInfo (ProbeSave).
         public static bool IsArg(Type t) =>
-            IsSimple(t) || typeof(Collider).IsAssignableFrom(t) || t == typeof(Transform) || ProbeStruct.Is(t)
+            IsSimple(t) || ProbeForms.IsArg(t) || typeof(Collider).IsAssignableFrom(t) || t == typeof(Transform) || ProbeStruct.Is(t)
             || t == typeof(ConsoleSystem.Arg) || t == typeof(HitInfo) || t == typeof(BaseNetworkable.SaveInfo)
             || (Nullable.GetUnderlyingType(t) is Type u && IsArg(u));
 
-        /// Follows `members` from `root`; null when any link is null, missing or throws. A `*` member
-        /// maps the rest of the path over a collection (a list of results); an integer indexes one.
+        /// A record's `enc`. 3: an unrecordable value is an <see cref="Unrecorded"/> marker. No key: it was `null`.
+        public const int Encoding = 3;
+
+        /// Follows `members` from `root`; null when a link is null or an index is past the end, <see cref="Unrecorded"/>
+        /// when a member is missing or throws. A `*` member maps the rest of the path over a collection (a list of
+        /// results); an integer indexes one.
         public static object Walk(object root, string[] members, int from)
         {
             var o = root;
@@ -45,7 +49,7 @@ namespace Rsf.Tap
                 if (members[i] == "*")
                 {
                     // a boxed Nullable<T> (`moveInProcess`) is its value: one item
-                    if (!(o is System.Collections.IEnumerable items) || o is string) return o is ValueType ? new List<object> { Walk(o, members, i + 1) } : null;
+                    if (!(o is System.Collections.IEnumerable items) || o is string) return o is ValueType ? (object)new List<object> { Walk(o, members, i + 1) } : new Unrecorded(o.GetType(), "no collection");
                     var list = new List<object>();
                     foreach (var item in items)
                     {
@@ -56,13 +60,16 @@ namespace Rsf.Tap
                 }
                 if (int.TryParse(members[i], out var index))
                 {
-                    o = o is System.Collections.IList l && index >= 0 && index < l.Count ? l[index] : null;
+                    if (!(o is System.Collections.IList l)) return new Unrecorded(o.GetType(), "no list");
+                    o = index >= 0 && index < l.Count ? l[index] : null;
                     continue;
                 }
-                var g = Getter(o.GetType(), members[i]);
-                if (g == null) return null;
+                var type = o.GetType();
+                var g = Getter(type, members[i]);
+                if (g == null) return new Unrecorded(type, "no member " + members[i]);
                 try { o = g(o); }
-                catch { return null; }
+                catch (Exception e) { return new Unrecorded(type, members[i] + " threw " + (e.InnerException ?? e).GetType().Name); }
+                if (o is Unrecorded) return o;
             }
             return o;
         }
@@ -75,7 +82,7 @@ namespace Rsf.Tap
             var parts = path.Split('.');
             for (var n = parts.Length - 1; n >= 1; n--)
             {
-                var type = AccessTools.TypeByName(string.Join(".", parts, 0, n));
+                var type = TypeIndex.Find(string.Join(".", parts, 0, n));
                 if (type == null) continue;
                 var f = AccessTools.Field(type, parts[n]);
                 var p = f == null ? AccessTools.Property(type, parts[n])?.GetGetMethod(true) : null;
@@ -84,7 +91,7 @@ namespace Rsf.Tap
                 {
                     object root;
                     try { root = f != null ? f.GetValue(null) : p.Invoke(null, null); }
-                    catch { return null; }
+                    catch (Exception e) { return new Unrecorded(type, parts[n] + " threw " + (e.InnerException ?? e).GetType().Name); }
                     return Walk(root, parts, n + 1);
                 };
             }
@@ -101,7 +108,7 @@ namespace Rsf.Tap
             {
                 object v;
                 try { v = f.GetValue(o); }
-                catch { v = null; }
+                catch (Exception e) { v = new Unrecorded(f.FieldType, "read threw " + e.GetType().Name); }
                 res.Add((f.Name, Unwrap(v)));
             }
             return res;
@@ -130,7 +137,7 @@ namespace Rsf.Tap
             && t.GetGenericArguments().Length == 1 && IsSimple(t.GetGenericArguments()[0]);
 
         /// A struct holding exactly one instance field (TimeSince, NetworkableId, …), else null.
-        private static FieldInfo OneField(Type t)
+        public static FieldInfo OneField(Type t)
         {
             if (!t.IsValueType || t.IsPrimitive || t.IsEnum) return null;
             var fs = t.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
@@ -143,6 +150,9 @@ namespace Rsf.Tap
             var one = OneField(v.GetType());
             return one != null ? one.GetValue(v) : v;
         }
+
+        /// Whether a path starting with `name` can apply to a node of this type.
+        public static bool Applies(Type type, string name) => name == "*" || int.TryParse(name, out _) || Getter(type, name) != null;
 
         private static Func<object, object> Getter(Type type, string name)
         {
@@ -170,6 +180,7 @@ namespace Rsf.Tap
             switch (o)
             {
                 case null: sb.Append("null"); return;
+                case Unrecorded un: un.Append(sb); return;
                 case bool b: sb.Append(b ? "true" : "false"); return;
                 case float f: Bits(sb, f); return;
                 case double d: sb.Append("\"0x").Append(BitConverter.DoubleToInt64Bits(d).ToString("x16")).Append('"'); return;
@@ -178,9 +189,9 @@ namespace Rsf.Tap
                 case Quaternion q: Floats(sb, q.x, q.y, q.z, q.w); return;
                 case Vector2 v2: Floats(sb, v2.x, v2.y); return;
                 case BaseNetworkable n:
-                    var net = n.net;
-                    if (net == null) sb.Append("null");
-                    else sb.Append(net.ID.Value.ToString(CultureInfo.InvariantCulture));
+                    // killed, or a prefab
+                    if (n.net == null) new Unrecorded(n.GetType(), "no net id").Append(sb);
+                    else NetId(sb, n);
                     return;
                 case BaseEntity.RPCMessage msg: Rpc(sb, msg); return;
                 case ConsoleSystem.Arg a: Str(sb, a.FullString.ToString()); return;
@@ -196,10 +207,13 @@ namespace Rsf.Tap
                     Append(sb, c.bounds.max);
                     sb.Append('}');
                     return;
-                // a bone transform (FindBoneID): as its GameObject's collider, null without one
+                // a bone transform (FindBoneID): as its GameObject's collider
                 case Transform t:
-                    Append(sb, t.GetComponent<Collider>());
+                    if (t.TryGetComponent<Collider>(out var tc)) Append(sb, tc);
+                    else new Unrecorded(typeof(Transform), "no collider").Append(sb);
                     return;
+                // boxed here: the getter refreshes the struct's cached id
+                case IEntityRef r: sb.Append(r.uid.Value.ToString(CultureInfo.InvariantCulture)); return;
                 case Enum e: sb.Append(Convert.ToInt64(e, CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture)); return;
                 case ulong u: sb.Append(u.ToString(CultureInfo.InvariantCulture)); return;
                 // Gen1 AI scene objects (no net id): identity + what the brain reads off them.
@@ -243,22 +257,43 @@ namespace Rsf.Tap
                     sb.Append('}');
                     return;
                 case System.Collections.IEnumerable items:
+                    System.Collections.IEnumerator each;
+                    try { each = items.GetEnumerator(); }
+                    catch (NotImplementedException) // NativeList
+                    {
+                        new Unrecorded(o.GetType(), "no enumerator").Append(sb);
+                        return;
+                    }
                     sb.Append('[');
                     var count = 0;
-                    foreach (var item in items)
+                    while (each.MoveNext())
                     {
+                        var item = each.Current;
                         if (count >= MaxItems) break;
                         if (count++ > 0) sb.Append(',');
                         Append(sb, item);
                     }
                     sb.Append(']');
                     return;
-                default:
-                    var one = OneField(o.GetType());
-                    if (one != null) Append(sb, one.GetValue(o));
-                    else sb.Append("null");
-                    return;
+                default: ProbeForms.Append(sb, o); return;
             }
+        }
+
+        /// A net id, null without one: a record's `ent`, a node's `id` and `host`.
+        public static void NetId(StringBuilder sb, BaseNetworkable n)
+        {
+            if (n?.net == null) sb.Append("null");
+            else sb.Append(n.net.ID.Value.ToString(CultureInfo.InvariantCulture));
+        }
+
+        /// `,"key":value`
+        public static void Field(StringBuilder sb, ref bool first, string key, object value)
+        {
+            if (!first) sb.Append(',');
+            first = false;
+            Str(sb, key);
+            sb.Append(':');
+            Append(sb, value);
         }
 
         /// `{"player": net id, "read": base64 of the unread bytes}`; the read position is left as found.

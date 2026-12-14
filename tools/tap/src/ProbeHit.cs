@@ -23,13 +23,11 @@ namespace Rsf.Tap
                 sb.Append(':');
                 object v;
                 try { v = f.GetValue(h); }
-                catch { v = null; }
+                catch (System.Exception e) { v = new Unrecorded(f.FieldType, "read threw " + e.GetType().Name); }
                 switch (v)
                 {
-                    case Rust.DamageTypeList d: ProbeValue.Append(sb, d.types); break;
-                    case Network.Connection c: ProbeValue.Append(sb, c.userid); break;
                     case BaseNetworkable n: ProbeValue.Append(sb, n); break;
-                    case UnityEngine.Object o: ProbeValue.Append(sb, o ? o.name : null); break;
+                    case UnityEngine.Object o: ProbeValue.Append(sb, o ? (object)o.name : new Unrecorded(o.GetType(), "destroyed")); break;
                     default: ProbeValue.Append(sb, v); break;
                 }
             }

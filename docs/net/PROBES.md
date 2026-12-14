@@ -94,6 +94,8 @@ whatever the machine speed. A det capture's `capped` marker `t` is still wall ti
 `max = N` (opt-in) caps a fn's records per arm (boot or `rsf.probes`): past it calls record nothing and
 count as `maxed` in probe-done.json; a vector probe's skipped call (over `max` or `cap`) writes its `skip`
 line only when a record was written while it ran (tools/tap/src/ProbeTap.cs `OverBudget`).
+Right under a vector probe's full record such a call is written anyway as `"light":true`: args, `ret`, `out` and `post.rng`, no `pre`
+or nodes, so the caller's calls are whole and the callee gets no vector from it. At most 256 per full record, then skip lines.
 A call the tap fails to record (an arg or snapshot that throws) becomes a skip line with `"failed":true`: the game's
 method still runs, its callees stay under it, its caller's vector is `partial`. `failed` in probe-done.json counts them,
 server.log has each fn's first stack (`probe record failed`). `task tap:test`. Before 2026-12-13 such a call skipped
@@ -120,11 +122,28 @@ checked-in vectors pass (callees carry `rng`; det mode's `GetFrameBudgetForQueue
 - Timing: `args` and `watch` are read **before** the call, `ret` after it (absent for void fns or
   `ret = false`; null when the fn threw). Main thread only.
 - Names: a path's first segment is a param name or `this` (`this.aimDir`); the rest are fields or
-  properties. All overloads of `fn` are probed; a name an overload lacks records null.
-  `args = []` records no params.
+  properties. All overloads of `fn` are probed; a name an overload lacks is unrecorded.
+  `args = []` records no params. By default a vector probe records every param but `out` ones, another probe those with a form.
+- `out` (2026-12-13, vector probes): `{"<param>": value}` of every `out` and `ref` param after the call, in `args`' forms; absent
+  when the call threw. `args` holds a `ref`'s entry value (tools/tap/src/ProbeOut.cs).
+  A recording without them: its callees that have such params carry `out_lost` (`Call::out_lost`), never an answer for a port that needs them.
+- `map` (2026-12-13, a vector probe's full records; `Vector::map`): `{"size","seed","level"}` of the world vanilla ran on.
+- `enc` (2026-12-13): the value encoding (`ProbeValue.Encoding`), also in probe-done.json and, as `Vector::enc`, on a
+  vector. From 3 on `null` means null (a path: some link is null or an index is past the end), and what the tap can't
+  record is `{"$unrecorded": "<type>"}`, with `"why"` unless the type just has no form: a member the type lacks, a getter
+  that throws, an entity without a net id (killed, or a prefab). A `state` path whose first member
+  a node's type lacks is left out, except on the first node. probe-done.json `unrecorded` counts them per type.
+  No `enc`: all of those were `null`, and a `save` probe's snapshot cleared `BasePlayer._playerStateDirty`.
 - `v`: name → value. Values: bool, int, string, f32 → **its bits as a u32 hex string `"0x3f800000"`**
   (bit-exact, no decimal round-trip), Vector3/Quaternion → array of those, entity → net id, null.
-  A path that throws or is null → null. A `HitInfo` arg → an object of its public fields by vanilla
+  Since `enc` 3 (tools/tap/src/ProbeForms.cs): `EntityRef`, `EntityRef<T>`, `IORef` → net id (0 unset; a dead entity's
+  last id); `Networkable` → its ID; `Connection` → userid; `Item` → uid; `ItemContainer` → `{"uid","capacity",
+  "flags","items"}`, an item `{"uid","info","amount","position","_condition","_maxCondition","flags","skin","contents"}`;
+  `WeatherPreset` → `{"preset"}`, its index in `Climate.WeatherPresets`, or -1 and its numbers (`Wind`, `Clouds.Size`, …);
+  `ItemDefinition` → itemid (a vector probe's item args: § Vectors, Items); `Rigidbody` → `{"linearVelocity","angularVelocity","position","rotation","sleeping","isKinematic"}`;
+  `EncryptedValue<T>` and any one-field struct → what it holds; `GameObjectRef` → resource path (`""` unset); `Bounds`
+  → `{"center","extents"}`; `DamageTypeList` → its floats; `Phrase` → `{"token","english"}`; a struct of simple fields
+  → its fields by name. A `HitInfo` arg → an object of its public fields by vanilla
   name (`damageTypes` its 28 floats; tools/tap/src/ProbeHit.cs), decoded by rsf-server `vector/hit_arg.rs`.
   A `TrainTrackSpline` → `{"spline": <truth trains.json path>}` (tools/tap/src/SplineRef.cs).
   A `BaseNetworkable.SaveInfo` → `{"forDisk","forTransfer","forConnection": {"userid","player": <net id>} | null,
@@ -135,7 +154,7 @@ checked-in vectors pass (callees carry `rng`; det mode's `GetFrameBudgetForQueue
   record being loaded (captures after 2026-11-24; older Load vectors have no arg and skip).
   A Dictionary keyed by entities → `[[<net id>, <value>], …]` in enumeration order (free slots
   not recorded); a Gen2 `SenseComponent.VisibilityStatus` → every instance field by name
-  (`<clarity>k__BackingField`, `lastKnownPosition`, …; `lastWaterInfo` null). Both are
+  (`<clarity>k__BackingField`, `lastKnownPosition`, …). Both are
   tools/tap/src/ProbeSense.cs, rebuilt by rsf-server `animal/brain/vector_sense.rs`; captures before
   2026-11-23 keyed such a Dictionary by the entity's name.
 
@@ -248,6 +267,8 @@ offline in milliseconds (no vanilla, no replay, no gate).
 - Record: the usual call record plus `pre` / `post` = `{nodes:[{id,type,v,save,inv}], s, clk, rng}`; post
   re-walks pre's nodes (a fn may cut the edges or empty the statics it started from). A call over
   `cap` writes `{"skip":true}` so nesting survives (the replay drops those). PROBES-CONFIG.md § Size limits.
+- `pre.tdbl`: `Time.timeAsDouble` (`clk` holds only its float).
+- `unrecorded` on a vector: callees the capture may have lost to inlining (PASSIVE-CAPTURE.md § Gotchas).
 - Capture: `tools/vectors-run.sh` (`SYSTEM=electricity`, `task vectors:capture`, under the vanilla
   lock) runs `data/scenarios/<system>.txt` on a deterministic vanilla (research/determinism-spike.md)
   with the tap's scenario commands (`rsf.spawn <tag> <prefab> <x> <z> [yaw] [dy]`, `rsf.wire`,

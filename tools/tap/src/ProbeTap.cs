@@ -22,7 +22,7 @@ namespace Rsf.Tap
         private sealed class Bound
         {
             public string Fn;
-            public (string Name, int Index)[] Args;
+            public (string Name, int Index)[] Args, Outs;
             public (string Key, int Root, string[] Members)[] Watch;
             /// Index of the first BasePlayer parameter, else -1.
             public int UserArg;
@@ -52,6 +52,14 @@ namespace Rsf.Tap
             public bool Skip;
             /// Not recorded; only ends the call's flight.
             public bool Silent;
+            /// Past its own limit under a full record: args and ret only (docs/net/PROBES.md § Caps).
+            public bool Light;
+            /// Light records written under this one.
+            public int Lights;
+            /// The probed call this one runs in.
+            public Call Parent;
+            /// The `Outs` after the call, by position (ProbeOut).
+            public Dictionary<int, object> Exit;
             /// `this`'s net id, 0 = none.
             public ulong Ent;
             /// A console command's Arg: its Reply is recorded as `ret`.
@@ -84,6 +92,9 @@ namespace Rsf.Tap
         private static StreamWriter _out;
         private static int _mainThread;
         private static int _depth, _open;
+        private static Call _top;
+        /// Light records per full one; a callee past them is a skip line, which makes the caller's vector partial.
+        private const int MaxLights = 256;
         /// Set while the tap reads game state for a record: its own calls to probed getters aren't the game's.
         [ThreadStatic] private static bool _busy;
         private static long _seq, _records, _bytes, _dropped, _capped, _maxed, _ticks;
@@ -102,13 +113,14 @@ namespace Rsf.Tap
                 return i == Missing && !m.IsStatic && s[0] != "this" ? (This, new[] { "this" }.Concat(s).ToArray()) : (i, s);
             }
             var args = spec.Args?.Select(a => (a, Index(a)))
-                ?? ps.Where(p => ProbeValue.IsArg(p.ParameterType) || (vector != null && p.ParameterType == typeof(BaseNetworkable.LoadInfo)))
+                ?? ps.Where(p => vector != null ? !p.IsOut && !p.ParameterType.IsPointer : ProbeValue.IsArg(p.ParameterType))
                     .Select(p => (p.Name, p.Position));
             return new Bound
             {
                 Fn = fn,
                 Vector = vector,
                 Args = args.ToArray(),
+                Outs = vector != null ? Outs(m) : Array.Empty<(string, int)>(),
                 Watch = spec.Watch.Select(w => { var (i, s) = Rooted(w); return (w, i, s); }).ToArray(),
                 UserArg = Array.FindIndex(ps, p => typeof(BasePlayer).IsAssignableFrom(p.ParameterType.IsByRef ? p.ParameterType.GetElementType() : p.ParameterType)),
                 Budget = budget,
@@ -149,6 +161,9 @@ namespace Rsf.Tap
                 Fail(b.Fn, "entry", ex);
             }
             finally { _busy = false; }
+            if (__state == null || __state.Silent) return;
+            __state.Parent = _top;
+            _top = __state;
         }
 
         /// An unrecorded call's line, without its closing brace.
@@ -169,7 +184,8 @@ namespace Rsf.Tap
             if (b.Own != null) b.Own.N++;
             var now = TapWriter.Seconds();
             var user = b.UserArg >= 0 ? __args[b.UserArg] as BasePlayer : __instance as BasePlayer;
-            if (!Admits(b, __instance, __args, user, now) || OverBudget(b, now))
+            var light = !Admits(b, __instance, __args, user, now) || OverBudget(b, now);
+            if (light && (b.Vector == null || _top == null || _top.Skip || _top.Light || _top.B.Vector == null || _top.Lights++ >= MaxLights))
             {
                 // A vector probe's skipped call still nests: `replay vectors` must not hand its
                 // children to the next record of this depth.
@@ -186,14 +202,16 @@ namespace Rsf.Tap
             var (seq, depth) = (_seq++, _depth++);
             sb.Append("{\"t\":").Append(TapWriter.Format(now)).Append(",\"seq\":").Append(seq).Append(",\"fn\":");
             ProbeValue.Str(sb, b.Fn);
-            sb.Append(",\"depth\":").Append(depth);
+            sb.Append(",\"depth\":").Append(depth).Append(",\"enc\":").Append(ProbeValue.Encoding);
+            if (light) sb.Append(",\"light\":true");
+            else if (b.Vector != null) sb.Append(MapKey());
             if (b.Frame)
                 sb.Append(",\"f\":").Append(UnityEngine.Time.frameCount.ToString(CultureInfo.InvariantCulture))
                     .Append(",\"tt\":").Append(((uint)BitConverter.SingleToInt32Bits(UnityEngine.Time.time)).ToString(CultureInfo.InvariantCulture));
             sb.Append(",\"ent\":");
             var owner = ProbeTargets.OwnerOf(__instance);
             if (owner == null && b.Vector != null && __instance is UnityEngine.Component comp) owner = ProbeLocate.Host(comp);
-            ProbeValue.Append(sb, owner);
+            ProbeValue.NetId(sb, owner);
             sb.Append(",\"user\":");
             if (user == null) sb.Append("null");
             else sb.Append(((ulong)user.userID).ToString(CultureInfo.InvariantCulture));
@@ -201,10 +219,15 @@ namespace Rsf.Tap
             sb.Append(",\"v\":{");
             var first = true;
             foreach (var (name, i) in b.Args)
-                Arg(sb, ref first, name, i == Missing ? null : i == This ? __instance : __args[i], b.Vector != null);
+                Arg(sb, ref first, name, i == Missing ? new Unrecorded(b.Fn, "no param " + name) : i == This ? __instance : __args[i], b.Vector != null);
             foreach (var (key, root, members) in b.Watch)
-                Field(sb, ref first, key, root == Missing ? null : ProbeValue.Walk(root == This ? __instance : __args[root], members, 1));
-            __state = new Call { Sb = sb, B = b, Seq = seq, Depth = depth, Ent = owner?.net?.ID.Value ?? 0, Console = Array.Find(__args, a => a is ConsoleSystem.Arg) as ConsoleSystem.Arg };
+                ProbeValue.Field(sb, ref first, key, root == Missing ? new Unrecorded(b.Fn, "no param " + members[0]) : ProbeValue.Walk(root == This ? __instance : __args[root], members, 1));
+            __state = new Call { Sb = sb, B = b, Seq = seq, Depth = depth, Ent = owner?.net?.ID.Value ?? 0, Console = Array.Find(__args, a => a is ConsoleSystem.Arg) as ConsoleSystem.Arg, Light = light };
+            if (light)
+            {
+                _ticks += Stopwatch.GetTimestamp() - t0;
+                return;
+            }
             _open++;
             if (b.Vector != null)
             {
@@ -265,21 +288,13 @@ namespace Rsf.Tap
             sb.Append(':');
         }
 
-        private static void Field(StringBuilder sb, ref bool first, string key, object value)
-        {
-            Key(sb, ref first, key);
-            ProbeValue.Append(sb, value);
-        }
-
-        /// An arg: a plain struct as its fields (`ProbeStruct`), a vector probe's SaveInfo with its
-        /// msg, else as a state value.
+        /// An arg: a vector probe's SaveInfo with its msg, else as a state value.
         private static void Arg(StringBuilder sb, ref bool first, string key, object value, bool vector)
         {
             Key(sb, ref first, key);
             if (vector && value is BaseNetworkable.SaveInfo si) ProbeSave.Append(sb, si, msg: true);
             else if (vector && value is BaseNetworkable.LoadInfo li) ProbeSave.AppendLoad(sb, li);
-            else if (value != null && ProbeStruct.Is(value.GetType())) ProbeStruct.Append(sb, value);
-            else ProbeValue.Append(sb, value);
+            else if (!vector || !ProbeItem.Append(sb, value)) ProbeValue.Append(sb, value);
         }
 
         private static Exception Finalizer(Exception __exception, Call __state)
@@ -318,7 +333,8 @@ namespace Rsf.Tap
             if (call.Silent) return;
             var t0 = Stopwatch.GetTimestamp();
             _depth--;
-            if (!call.Skip) _open--;
+            _top = call.Parent;
+            if (!call.Skip && !call.Light) _open--;
             var sb = call.Sb;
             if (call.Skip && sb == null)
             {
@@ -352,6 +368,14 @@ namespace Rsf.Tap
                 }
             }
             sb.Append('}');
+            if (call.Exit != null && !threw)
+            {
+                sb.Append(",\"out\":{");
+                var first = true;
+                foreach (var (name, i) in call.B.Outs)
+                    Arg(sb, ref first, name, call.Exit.TryGetValue(i, out var value) ? value : new Unrecorded(call.B.Fn, "no exit value"), vector: true);
+                sb.Append('}');
+            }
             if (call.Msg != null)
             {
                 sb.Append(",\"msg\":");
@@ -361,8 +385,10 @@ namespace Rsf.Tap
             {
                 sb.Append(call.Pre);
                 ProbeState.Snapshot(sb, call.B.Vector, call.Nodes, "post", entry: false, call.Ids);
-                if (threw) sb.Append(",\"threw\":true");
             }
+            if (call.Light && call.B.Vector.Rng) sb.Append(",\"post\":{\"rng\":").Append(RandTap.Ints(UnityEngine.Random.state)).Append('}');
+            // its `ret` is null without being the fn's
+            if (threw) sb.Append(",\"threw\":true");
             sb.Append("}\n");
             Write(sb);
             _ticks += Stopwatch.GetTimestamp() - t0;
