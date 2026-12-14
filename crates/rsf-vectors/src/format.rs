@@ -17,6 +17,9 @@ pub struct Vector {
     /// Absent: void or not recorded; null: the call threw or returned null.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ret: Option<Value>,
+    /// What the call handed back through `out` and `ref` params (captures since 2026-12-13).
+    #[serde(default, skip_serializing_if = "Map::is_empty")]
+    pub out: Map<String, Value>,
     /// A Save override's `info.msg` after the call (base64 `ProtoBuf.Entity`); its entry form is
     /// the SaveInfo arg's `msg` ([`Vector::save_info`]). Captures before 2026-11-23 lack both.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -33,12 +36,34 @@ pub struct Vector {
     /// are build inputs, never compared.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub oracle: bool,
+    /// The tap's value encoding: below 3 (no key) a `null` may be a value it couldn't record, from 3 on that is a
+    /// `{"$unrecorded": type}` marker and `null` means null (docs/net/PROBES.md § Record).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub enc: u8,
+    /// The map vanilla ran on; captures before 2026-12-13 lack it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub map: Option<MapId>,
+    /// Callees the capture may have lost to inlining: not in `calls`, yet vanilla may have called them. Sets `partial`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unrecorded: Vec<String>,
     /// `<run>#<seq>`.
     #[serde(default)]
     pub src: String,
     /// The directory [`load`] read it from: with the run, its capture (run names repeat across dirs).
     #[serde(skip)]
     pub dir: std::path::PathBuf,
+}
+
+fn is_zero(n: &u8) -> bool {
+    *n == 0
+}
+
+/// `World.Size`, `World.Seed`, `World.Name`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub struct MapId {
+    pub size: u32,
+    pub seed: u32,
+    pub level: String,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -64,6 +89,9 @@ pub struct Snap {
     /// Entry only: `Time.fixedTime` bits (the fixed-step phase; captures since 2026-12-13).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fxt: Option<Value>,
+    /// Entry only: `Time.timeAsDouble` bits (16 hex digits; `clk` holds only the float).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tdbl: Option<Value>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -101,7 +129,12 @@ impl Node {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+/// The tap's marker for a value it couldn't record (docs/net/PROBES.md § Record).
+pub fn unrecorded(v: &Value) -> bool {
+    v.get("$unrecorded").is_some()
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Call {
     #[serde(rename = "fn")]
     pub f: String,
@@ -114,6 +147,17 @@ pub struct Call {
     /// answers a drawing callee from the record resumes from it. Not compared.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rng: Option<[i64; 4]>,
+    /// What it handed back through `out` and `ref` params. Not compared.
+    #[serde(default, skip_serializing_if = "Map::is_empty")]
+    pub out: Map<String, Value>,
+    /// Recorded past its own limit: args, return and `out` only.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub light: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub threw: bool,
+    /// Its signature has `out` or `ref` params whose values the recording lacks: no answer for a port that needs them.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub out_lost: bool,
 }
 
 impl Vector {

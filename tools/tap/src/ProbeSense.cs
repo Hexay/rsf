@@ -12,7 +12,7 @@ namespace Rsf.Tap
     /// Sense memory encodings (docs/net/PROBES.md § Record): a dictionary keyed by entities
     /// (SenseComponent's `entitiesWeAreAwareOf`, `recentAttackers`, `_alliesWeAreAwareOf`) as
     /// `[[<net id>, <value>], …]` in enumeration order, and a `VisibilityStatus` as every instance
-    /// field by name (unencodable ones, e.g. `lastWaterInfo`, null).
+    /// field by name (unencodable ones, e.g. `lastWaterInfo`, an `Unrecorded` marker).
     /// </summary>
     internal static class ProbeSense
     {
@@ -53,7 +53,7 @@ namespace Rsf.Tap
                 sb.Append(':');
                 object v;
                 try { v = StatusFields[i].GetValue(s); }
-                catch (Exception) { v = null; }
+                catch (Exception e) { v = new Unrecorded(StatusFields[i].FieldType, "read threw " + e.GetType().Name); }
                 ProbeValue.Append(sb, ProbeValue.Unwrap(v));
             }
             sb.Append('}');

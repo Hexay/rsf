@@ -23,7 +23,7 @@ pub fn pick(f: &str, spec: &str, scratch: &Path) -> Result<Vector, String> {
         rsf_vectors::format::load(path)?
     } else {
         let _ = std::fs::remove_dir_all(scratch);
-        extract(path, scratch, &Options { cap: usize::MAX, per_shape: usize::MAX })?;
+        extract(path, scratch, &Options { cap: usize::MAX, per_shape: usize::MAX, map: None })?;
         let p = scratch.join(format!("{f}.jsonl"));
         if !p.exists() {
             return Err(format!("{}: no {f} record with pre/post (arm it as a vector probe: PROBES.md § Vectors)", path.display()));
