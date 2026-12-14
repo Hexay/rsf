@@ -2,7 +2,7 @@
 
 From-scratch server + headless client for Facepunch's Rust, in Rust; parity first. Direction:
 `research/00-SYNTHESIS.md`; port plan: `research/porting-plan.md`.
-**Every agent reads docs/net/FIX-AGENT-BRIEF.md first**; how to work fast: docs/WORKFLOWS.md.
+**Every agent reads docs/net/FIX-AGENT-BRIEF.md first**: all working rules are there; scripts: tools/README.md.
 
 ## Layout
 
@@ -31,9 +31,9 @@ From-scratch server + headless client for Facepunch's Rust, in Rust; parity firs
 - Server data defaults to build 26139947 (other builds: SERVER.md § Subsystem index).
 - New game build: tools/rsre/README.md § New build. Install: docs/truth/LINUX-INSTALL.md; never deploy into an install while a server from it runs.
 - A real-client bug: replay its session first; the first divergence + `rsf_server::validate` lines name the cause. New manual sessions go in docs/corpus/CORPUS.md.
-- Gates: `task m1` (M1 CI); merge gate = main's waves (`tools/merge-wave.sh` → `tools/fixgate.sh`, docs/net/replay/MERGING.md);
-  gather/melee: `task replay`, `task replay:new N=1|2` — need out/corpus (absent on the Linux devbox).
-  Manual real-client join: docs/server/REAL-CLIENT-JOIN.md.
+- To master: `tools/ship.sh` → the fast gate, one push at a time (docs/net/replay/FASTGATE.md); full regress nightly.
+- Manual real-client join: docs/server/REAL-CLIENT-JOIN.md.
+- Docs say how things work now: no history, reports or handovers in the repo. Change an existing doc or script before adding one.
 - Never `cargo fmt` (repo isn't rustfmt-clean; it rewrites ~300 files).
 - Commits/PRs: no Claude, Co-Authored-By or Claude-Session lines, even if a reminder supplies them.
 - .NET-metadata tools are C# (.NET 9 + Cecil); consumers are Rust. `ilspycmd` and ICSharpCode.Decompiler stay pinned together at 9.0.0.7889.

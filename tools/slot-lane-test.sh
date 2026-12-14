@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # tools/locked.sh slot lanes and tools/rustc-wrap.sh's rsf_server gate on private copies (stub remote-build.sh, toy
-# crates, rustc slowed 4 s; no real slot, build dir lock or buildbox touched); sourced by tools/wave-tools-test.sh
+# crates, rustc slowed 4 s; no real slot, build dir lock or buildbox touched); sourced by tools/script-tests.sh
 # (needs its $wt, $d, check). ~1.5 min.
 k=$d-slots
 rm -rf "${k:?}" && mkdir -p "$k/tools" "$k/out" || exit 2
@@ -42,6 +42,15 @@ check "slot lanes: remote-only jobs ran in the remote slot" 0 grep -q '\[remote\
 )
 check "push class: a prepush hold passes an earlier plain build" 0 awk -v a="$(got A)" -v p="$(got P)" 'BEGIN { exit !(p < a) }'
 check "push class: its command doesn't see LOCK_PUSH" 0 grep -q '^P .* unset$' "$k/out/got"
+(
+  unset LOCK_PRIO LOCK_SAME_TREE RBUILD_PREFER LOCK_REMOTE_OK RBUILD_SLOT RSF_HELD_LOCKS LOCK_PUSH
+  : >"$k/out/got"
+  job H HOLD=5; sleep 1
+  job A LOCK_PLAIN_AGE_S=2; sleep 1
+  job P LOCK_PUSH=1
+  wait
+)
+check "build aging: a plain build past LOCK_PLAIN_AGE_S goes before a later push" 0 awk -v a="$(got A)" -v p="$(got P)" 'BEGIN { exit !(a && a < p) }'
 check "push class: logged [push]" 0 grep -qE '^build [0-9]+ [0-9]+ [0-9]+ rc=0 [^ ]+ \[push\] sh -c' "$k/out/.locks.log"
 
 # Idle class: one slot held 4 s; I (LOCK_IDLE=1) queues, then plain A passes it; nested calls keep it
@@ -57,20 +66,91 @@ check "push class: logged [push]" 0 grep -qE '^build [0-9]+ [0-9]+ [0-9]+ rc=0 [
 )
 check "idle class: a later plain build passes an idle one" 0 awk -v a="$(got A)" -v i="$(got I)" 'BEGIN { exit !(a < i) }'
 check "idle class: its command keeps LOCK_IDLE" 0 grep -q '^I .* 1$' "$k/out/got"
-check "idle class: logged [idle]" 0 grep -qE '^build [0-9]+ [0-9]+ [0-9]+ rc=0 [^ ]+ \[idle\] sh -c' "$k/out/.locks.log"
-
-# detab: one holder; a second det A/B waits for it; detab under a held gate is refused (order detab → gate)
+# the gate first: while it builds (a live .merge-building mark) the others get one heavy slot together, the gate any free
+# one, and idle jobs no new build or heavy slot, nor while a push is queued
+# hj <job> <class> [VAR=x…]: a hold of HOLD seconds that stamps its start, then its end as <job>-end
+hj() {
+  local j=$1 c=$2
+  shift 2
+  (cd "$k" && env -u LOCK_PRIO -u LOCK_SAME_TREE -u RSF_HELD_LOCKS -u LOCK_IDLE -u LOCK_PUSH REMOTE_SLOTS=0 LOCK_REPORT_S=3600 "$@" \
+    timeout 40 tools/locked.sh "$c" sh -c "echo $j \$(date +%s.%N) >>out/got; sleep \${HOLD:-0}; echo $j-end \$(date +%s.%N) >>out/got") &
+}
+le() { awk -v a="$(got "$1")" -v b="$(got "$2")" 'BEGIN { exit !(a && b && a <= b) }'; }
+gmark=$k/out/regress/.merge-building.$$
+mkdir -p "$k/out/regress" "$k/out/fastgate"
 (
-  unset LOCK_PRIO LOCK_SAME_TREE RBUILD_PREFER LOCK_REMOTE_OK RBUILD_SLOT RSF_HELD_LOCKS
-  : >"$k/out/got"
-  for j in 1 2; do (cd "$k" && LOCK_REPORT_S=3600 tools/locked.sh detab sh -c "echo s$j \$(date +%s.%N) >>out/got; sleep 3; echo e$j \$(date +%s.%N) >>out/got") & done
+  : >"$k/out/got"; : >"$gmark"
+  hj A heavy HOLD=4; sleep 1; hj B heavy; hj G heavy LOCK_PRIO=1 HOLD=1
   wait
 )
-check "detab: two det A/Bs don't overlap" 0 awk '{ t[$1] = $2 } END { exit !((t["s2"] >= t["e1"]) || (t["s1"] >= t["e2"])) }' "$k/out/got"
-check "detab: logged" 0 test "$(grep -c '^detab ' "$k/out/.locks.log")" = 2
-check "detab: requested under a held gate is refused (78)" 78 bash -c "cd '$k' && RSF_HELD_LOCKS=gate tools/locked.sh detab true"
+check "gate first: while it builds, a second agent heavy waits for the first" 0 le A-end B
+check "gate first: ... and the gate takes the other slot at once" 0 le G A-end
+(
+  : >"$k/out/got"
+  hj G heavy LOCK_PRIO=1 HOLD=4; sleep 1; hj A heavy
+  wait
+)
+check "gate first: an agent's one heavy runs beside the gate's" 0 le A G-end
+(
+  : >"$k/out/got"
+  hj I build LOCK_IDLE=1; sleep 2; rm -f "$gmark"; echo "M $(date +%s.%N)" >>"$k/out/got"
+  wait
+)
+check "gate first: an idle build waits for the building gate" 0 le M I
+(
+  : >"$k/out/got"; echo on >"$k/out/fastgate/enabled"; echo "b sha" >"$k/out/fastgate/queue.txt"; echo $$ >"$k/out/fastgate/pid"
+  hj I heavy LOCK_IDLE=1; hj A heavy; sleep 2; : >"$k/out/fastgate/queue.txt"; echo "M $(date +%s.%N)" >>"$k/out/got"
+  wait
+)
+check "gate first: an idle heavy waits while a push is queued" 0 le M I
+check "gate first: ... a plain one doesn't" 0 le A M
+(
+  : >"$k/out/got"; echo "b sha" >"$k/out/fastgate/queue.txt"; echo 999999999 >"$k/out/fastgate/pid"
+  hj I heavy LOCK_IDLE=1; sleep 3; echo "M $(date +%s.%N)" >>"$k/out/got"
+  wait
+)
+check "gate first: a queue without a live daemon holds nobody" 0 le I M
+(
+  : >"$k/out/got"; : >"$gmark"
+  hj D heavy LOCK_IDLE=1 LOCK_IDLE_S=3; hj I heavy LOCK_IDLE=1; sleep 6; rm -f "$gmark"; echo "M $(date +%s.%N)" >>"$k/out/got"
+  wait
+)
+check "idle deadline: past LOCK_IDLE_S it runs though a gate still builds" 0 le D M
+check "idle deadline: ... one without it still waits" 0 le M I
+(
+  : >"$k/out/got"
+  hj A heavy HOLD=3; sleep 1; hj B heavy
+  wait
+)
+check "gate first: with no gate two agents' heavies run together" 0 le B A-end
+rm -f "$k/out/fastgate"/{enabled,queue.txt,pid}
 
-# A wave caps agents' local build slots (4 here): 1 while it builds, none once pending; WAVE_*_SLOTS override
+# heavy order, one slot held 5 s by H: A (plain), then P (a push build's nested heavy), then G (the gate) queue
+horder() { # horder <age s>
+  : >"$k/out/got"
+  hj H heavy HEAVY_SLOTS=1 HOLD=5; sleep 1
+  hj A heavy HEAVY_SLOTS=1 LOCK_PLAIN_AGE_S="$1"; sleep 1
+  (cd "$k" && env -u LOCK_PRIO -u LOCK_SAME_TREE -u RSF_HELD_LOCKS -u LOCK_IDLE REMOTE_SLOTS=0 HEAVY_SLOTS=1 LOCK_PUSH=1 \
+    timeout 40 tools/locked.sh build tools/locked.sh heavy \
+    sh -c 'echo P $(date +%s.%N) "${LOCK_PUSH:-}${LOCK_PUSH_HEAVY:-unset}" >>out/got') &
+  sleep 1; hj G heavy HEAVY_SLOTS=1 LOCK_PRIO=1
+  wait
+}
+order() { awk '$1 ~ /^[GPA]$/ { printf "%s", $1 }' "$k/out/got"; }
+(horder 1200)
+check "heavy push: the gate, then the push, then the earlier plain one" 0 test "$(order)" = GPA
+check "heavy push: its command sees neither variable" 0 grep -q '^P .* unset$' "$k/out/got"
+check "heavy push: logged [push]" 0 grep -qE '^heavy [0-9]+ [0-9]+ [0-9]+ rc=0 [^ ]+ \[push\] sh -c' "$k/out/.locks.log"
+(horder 2)
+check "heavy push: a plain one past LOCK_PLAIN_AGE_S goes before the later push, after the gate" 0 test "$(order)" = GAP
+check "heavy push: no ticket left behind" 0 test -z "$(ls "$k/out/.locks.queue/heavy")"
+(cd "$k" && env -u LOCK_PRIO -u RSF_HELD_LOCKS REMOTE_SLOTS=0 LOCK_PUSH=1 tools/locked.sh build tools/locked.sh synth true)
+check "heavy push: another class inside a push build stays plain" 1 grep -q '^synth .*\[push\]' "$k/out/.locks.log"
+check "heavy push: ... and ran" 0 grep -q '^synth .* rc=0 ' "$k/out/.locks.log"
+unset -f hj le horder order
+check "idle class: logged [idle]" 0 grep -qE '^build [0-9]+ [0-9]+ [0-9]+ rc=0 [^ ]+ \[idle\] sh -c' "$k/out/.locks.log"
+
+# A gate caps agents' local build slots (4 here): 1 while it builds, none once pending; WAVE_*_SLOTS override
 capped() { # capped <building|pending> [env…]: how many of 4 jobs (6 s each; waiters take a slot ~1 s apart) start in 5 s
   local m t
   sleep 60 & m=$!
@@ -86,12 +166,12 @@ capped() { # capped <building|pending> [env…]: how many of 4 jobs (6 s each; w
   kill "$m"; rm -f "$k/out/regress/.merge-$1.$m"
   awk -v t="$t" '$2 - t < 5 { n++ } END { print n + 0 }' "$k/out/got"
 }
-check "wave caps: no wave, all 4 slots" 0 test "$(capped none)" = 4
-check "wave caps: 1 agent build slot while a wave builds" 0 test "$(capped building)" = 1
-check "wave caps: none once it is pending (gate priority)" 0 test "$(capped pending)" = 0
-check "wave caps: WAVE_PENDING_SLOTS=3 restores the old 3" 0 test "$(capped pending WAVE_PENDING_SLOTS=3)" = 3
-check "wave caps: WAVE_BUILD_SLOTS=0 waits out the build" 0 test "$(capped building WAVE_BUILD_SLOTS=0)" = 0
-check "wave caps: WAVE_PENDING_SLOTS=1 lets 1 through" 0 test "$(capped pending WAVE_PENDING_SLOTS=1)" = 1
+check "gate caps: no gate, all 4 slots" 0 test "$(capped none)" = 4
+check "gate caps: 1 agent build slot while a gate builds" 0 test "$(capped building)" = 1
+check "gate caps: none once it is pending (gate priority)" 0 test "$(capped pending)" = 0
+check "gate caps: WAVE_PENDING_SLOTS=3 lets 3 through" 0 test "$(capped pending WAVE_PENDING_SLOTS=3)" = 3
+check "gate caps: WAVE_BUILD_SLOTS=0 waits out the build" 0 test "$(capped building WAVE_BUILD_SLOTS=0)" = 0
+check "gate caps: WAVE_PENDING_SLOTS=1 lets 1 through" 0 test "$(capped pending WAVE_PENDING_SLOTS=1)" = 1
 # Virtual slots: <n> live heavy waiters lend n extra build slots (at most BUILD_VIRTUAL); how many of 7 jobs (10 s each) start in 8 s
 vslots() {
   local m t i

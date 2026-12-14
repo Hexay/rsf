@@ -23,7 +23,6 @@ use crate::vector::{Cx, FromProbe, Json, Vector};
 pub fn network_position_tick(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
     let e = Entity::from_probe(&mut Cx::new(world, v), "this")?;
     let changed = v.this().and_then(|n| n.v.get("transform.hasChanged")).and_then(Json::as_bool).ok_or("transform.hasChanged not recorded")?;
-    hold_has_changed(e, false);
     if let Some(mut t) = world.get_mut::<PositionTick>(e) {
         t.changed = changed;
         crate::item_physics::net_position::tick_now(world, e);
@@ -31,6 +30,7 @@ pub fn network_position_tick(world: &mut World, v: &Vector) -> Result<Option<Jso
         // off lockstep the bench has no handler: `vector::scope` drops the one put here
         world.get_resource_or_insert_with(InvokeHandler::default);
         super::position_net::tick(world, e, changed);
+        CHANGED.with_borrow_mut(|c| c.remove(&e));
     } else if runs(world, e, changed) {
         let now = world.resource::<SimTime>().seconds();
         try_schedule_group_update(&mut world.entity_mut(e), now);
@@ -143,20 +143,31 @@ inventory::submit! {
 }
 
 thread_local! {
-    /// The entities whose recorded `transform.hasChanged` is set: ours holds no flag (MovePosition passes its
-    /// position compare), so the bench keeps vanilla's until [`network_position_tick`] consumes it.
-    static HAS_CHANGED: RefCell<HashSet<Entity>> = RefCell::default();
+    /// The vector's handler senders whose recorded `transform.hasChanged` no tick has consumed.
+    static CHANGED: RefCell<HashSet<Entity>> = RefCell::default();
 }
 
-pub(crate) fn hold_has_changed(e: Entity, on: bool) {
-    HAS_CHANGED.with_borrow_mut(|s| if on { s.insert(e) } else { s.remove(&e) });
+/// A new vector: no flags recorded yet.
+pub(crate) fn forget_changed() {
+    CHANGED.with_borrow_mut(HashSet::clear);
 }
 
+// gotcha: a player holds no flag; MovePosition passes its position compare and the call consumes it
 inventory::submit! {
     crate::watch::Field {
         path: "transform.hasChanged",
-        read: |w, e| networked(w, e).then(|| V::Bool(HAS_CHANGED.with_borrow(|s| s.contains(&e)))),
-        set: Some(|_, e, v| flag(v).map(|on| hold_has_changed(e, on))),
+        read: |w, e| {
+            networked(w, e).then(|| V::Bool(w.get::<PositionTick>(e).map_or_else(|| CHANGED.with_borrow(|c| c.contains(&e)), |t| t.changed)))
+        },
+        set: Some(|w, e, v| {
+            let changed = flag(v)?;
+            if let Some(mut t) = w.get_mut::<PositionTick>(e) {
+                t.changed = changed;
+            } else if changed && on_handler(w, e) {
+                CHANGED.with_borrow_mut(|c| c.insert(e));
+            }
+            Ok(())
+        }),
     }
 }
 

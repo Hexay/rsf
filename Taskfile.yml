@@ -26,6 +26,10 @@ tasks:
     desc: rsre unit tests
     cmds: [dotnet test tools/rsre.Tests/Rsre.Tests.csproj -nologo -v q]
 
+  tap:test:
+    desc: "probe tap tests against an install's game DLLs, no server (RUST_MANAGED_DIR=<install>/RustDedicated_Data/Managed)"
+    cmds: [dotnet test tools/tap.Tests/Tap.Tests.csproj -nologo -v q]
+
   rsre:
     desc: 'run rsre, e.g. task rsre -- diff 25675327 25902425 (see tools/rsre/README.md)'
     deps: [rsre:build]

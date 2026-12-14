@@ -1,4 +1,4 @@
-# Per-frame agent movement of the NPCs (crew stop points, fix-npc31, git history: research/npc-handover-1.md): uncapped,
+# Per-frame agent movement of the NPCs (crew stop points, fix-npc31): uncapped,
 # so keep it to short scenarios. Capture: as bradley-crew.txt's line, PROBES=data/vector-probes/npc-move.toml.
 
 [[probe]]

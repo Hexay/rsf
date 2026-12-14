@@ -1,7 +1,6 @@
 //! `regress run` outside the gate (no [`GATE_ENV`]: no `tools/locked.sh gate` ancestor) waits for the one
 //! filtered replay slot, [`LOCK`], and runs at most [`FILTERED_JOBS`] replays at once. Gate -j 6 plus one
-//! filtered replay fits the scope's MemoryHigh beside a local rsf_server rustc at p90 replay PSS; two don't
-//! (research/speed/agent-time.md § Replay memory).
+//! filtered replay fits the scope's MemoryHigh beside a local rsf_server rustc at p90 replay PSS; two don't.
 
 use std::fs::{File, OpenOptions, TryLockError};
 use std::path::Path;

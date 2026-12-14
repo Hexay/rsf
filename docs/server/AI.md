@@ -3,7 +3,7 @@
 Port of vanilla's `Rust.Ai.Gen2` brains (build 26139947), engine-free, checked against vanilla's own
 runs. The server runs it for live animals behind `+rsf.ai` (§ Server); replays pin animals
 (docs/server/ANIMALS.md § Pins) except in `live_animals` entries. Recon: `research/ai/brain-map.md` (FSMs per species, states,
-RNG sites; senses and prefab params in `research/ai/gen2-senses.md`), `research/ai/locomotion.md` (navmesh), `research/ai/tooling.md`.
+RNG sites; senses and prefab params in `research/ai/gen2-senses.md`), `research/ai/locomotion.md` (navmesh).
 
 Parts:
 - docs/server/AI-PORTED.md — what is ported where (Gen2 families, Gen1 pieces), not ported, next.
@@ -84,7 +84,7 @@ Vanilla does not use Unity's navmesh: every query goes to Facepunch's native Rec
   `+rsf.navtiles` compares every landing and FailTile in the world check; `RSF_NAVTILES_DUMP=<dir>`
   writes differing pairs. Recast input per build (`DumpTileGeometry` v3): ours `RSF_NAVGEO_DUMP=<dir>`
   (`build/geo.rs`), vanilla's det capture `RSF_TAP_NAVGEO=<dir>` (tools/tap `NavTileTap`), both
-  `f<frame>_<tx>_<ty>_<seq>.geo`; `tools/navgeo-cmp.py` lists the triangles only one side has.
+  `f<frame>_<tx>_<ty>_<seq>.geo`.
 - Door gates: truth `doornav.<size>.<seed>.json` (tools/truth `DoorNavDump`: per Door prefab its
   `InitializeNavGate` result — gate, NPC-openable, aperture, leaf rest slabs, each collider's
   door-local bounds and moving flag; per world door its matrix, raw aperture and `GetBakeVolumes`).

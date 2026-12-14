@@ -86,7 +86,7 @@ namespace Rsf.Tap
                 ProbeValue.Append(sb, Time.time);
                 sb.Append(',');
                 ProbeValue.Append(sb, DetMode.Armed ? DetClock.Realtime() : Time.realtimeSinceStartup);
-                sb.Append(',').Append(Time.frameCount).Append(']');
+                sb.Append(',').Append(DetClock.FrameCount()).Append(']');
                 // Unity's own realtimeSinceStartup: wall-clock stamps (AIMemoryBank, AIBrainSenses) read it under det mode too
                 sb.Append(",\"rrt\":");
                 ProbeValue.Append(sb, Time.realtimeSinceStartup);

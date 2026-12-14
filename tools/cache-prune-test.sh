@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # tools/cache-prune.sh on a toy work dir + cache (real `cargo metadata`, toy git worktrees); sourced by
-# tools/wave-tools-test.sh (needs its $wt, $d, check). Nothing outside $d is read or deleted (~5 s).
+# tools/script-tests.sh (needs its $wt, $d, check). Nothing outside $d is read or deleted (~5 s).
 k=$d-cacheprune
 rm -rf "${k:?}" && mkdir -p "$k/work" "$k/cache" || exit 2
 ws() { # ws <dir>: a cargo workspace committed there

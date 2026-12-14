@@ -1,6 +1,6 @@
 //! A probe record's `v` ([`crate::probes::Rec`]): its fields in key order as a boxed slice. A
 //! `BTreeMap` leaf reserves 11 entries (~600 B) and most records hold one field, so vanilla's
-//! probe.jsonl took 150 MiB of a replay's peak as maps (research/speed/agent-time.md § Replay memory).
+//! probe.jsonl took 150 MiB of a replay's peak as maps.
 
 use std::collections::BTreeMap;
 

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Disk guard before heavy work (tools/locked.sh build|heavy|gate at 15, tools/merge-wave.sh at 30): with less than
+# Disk guard before heavy work (tools/locked.sh build|heavy|gate at 15): with less than
 # <prune-below> GB free on out/'s filesystem, (1) drops */incremental and */build/incremental of every cargo cache
 # $RSF_CARGO_CACHE/<xx>/<hash> (default /srv/agents/cache/cargo) no live process has open (9G -> 121G free,
 # 2026-11-27); still under, (2) tools/out-prune.sh --apply (24 h, never a held/leased dir). Still under 10 GB:
 # exit 73 unless RSF_DISK_OK=1.
 # usage: tools/disk-guard.sh <prune-below GB>   (run inside a checkout; quiet when there is room)
 set -u
-[ $# = 1 ] || { sed -n '6p' "$0" >&2; exit 2; }
+[ $# = 1 ] || { sed -n '7p' "$0" >&2; exit 2; }
 refuse=10
 root=$(cd "$(dirname "$0")/.." && pwd)
 cache=${RSF_CARGO_CACHE:-/srv/agents/cache/cargo}

@@ -1,8 +1,8 @@
 //! Which regress coverage `porttags progress` counts as verified (docs/net/replay/REGRESS.md
 //! § Port progress). `--coverage` names it: a coverage.json, a dir (every `coverage.json` under it),
 //! or a run name (`last-<worktree>-<pid>`: that run's file in every out/regress entry). Default:
-//! the newest merge wave on the rev (tools/merge-wave.sh writes `out/merge-wave/<stamp>/head` and
-//! the union `coverage.json`). Without one it falls back to every `out/regress/*/coverage.json`,
+//! the newest nightly on the rev (tools/nightly.sh writes `out/nightly/<stamp>/head` and the
+//! union `coverage.json`). Without one it falls back to every `out/regress/*/coverage.json`,
 //! which concurrent runs rewrite, and warns.
 
 use std::collections::BTreeSet;
@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 
 use crate::{diff, verified};
 
-const WAVES: &str = "out/merge-wave";
+const NIGHTLIES: &str = "out/nightly";
 const REGRESS: &str = "out/regress";
 const FILE: &str = "coverage.json";
 
@@ -29,11 +29,11 @@ pub fn load(arg: Option<&str>, rev: &str) -> Result<Coverage, String> {
         return read(&files, format!("--coverage {a}"));
     }
     let sha = diff::git(&["rev-parse", &format!("{rev}^{{commit}}")])?.trim().to_owned();
-    if let Some(w) = newest_wave(Path::new(WAVES), &sha) {
-        return read(&[w.join(FILE)], format!("merge wave {} on {rev} ({})", w.display(), &sha[..sha.len().min(10)]));
+    if let Some(n) = newest_nightly(Path::new(NIGHTLIES), &sha) {
+        return read(&[n.join(FILE)], format!("nightly {} on {rev} ({})", n.display(), &sha[..sha.len().min(10)]));
     }
     eprintln!(
-        "porttags progress: WARNING no {WAVES}/*/head names {rev} ({}); counting every {REGRESS}/*/{FILE}, which concurrent runs rewrite (pass --coverage)",
+        "porttags progress: WARNING no {NIGHTLIES}/*/head names {rev} ({}); counting every {REGRESS}/*/{FILE}, which concurrent runs rewrite (pass --coverage)",
         &sha[..sha.len().min(10)]
     );
     let files: Vec<PathBuf> = std::fs::read_dir(REGRESS)
@@ -71,7 +71,7 @@ fn files_under(dir: &Path, out: &mut Vec<PathBuf>) {
 }
 
 /// The newest `<root>/<stamp>/` whose `head` is `sha` and that has a coverage.json.
-pub fn newest_wave(root: &Path, sha: &str) -> Option<PathBuf> {
+pub fn newest_nightly(root: &Path, sha: &str) -> Option<PathBuf> {
     let mut stamps: Vec<PathBuf> = std::fs::read_dir(root).ok()?.filter_map(Result::ok).map(|e| e.path()).collect();
     stamps.sort();
     stamps.into_iter().rev().find(|d| {
@@ -93,9 +93,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn newest_wave_on_the_sha() -> std::io::Result<()> {
-        let root = std::env::temp_dir().join(format!("porttags-waves-{}", std::process::id()));
-        let wave = |stamp: &str, head: Option<&str>, cov: bool| -> std::io::Result<()> {
+    fn newest_nightly_on_the_sha() -> std::io::Result<()> {
+        let root = std::env::temp_dir().join(format!("porttags-nightlies-{}", std::process::id()));
+        let nightly = |stamp: &str, head: Option<&str>, cov: bool| -> std::io::Result<()> {
             let d = root.join(stamp);
             std::fs::create_dir_all(&d)?;
             if let Some(h) = head {
@@ -106,13 +106,13 @@ mod tests {
             }
             Ok(())
         };
-        wave("20261121-100000", Some("aaa"), true)?;
-        wave("20261121-110000", Some("aaa"), true)?;
-        wave("20261121-120000", Some("aaa"), false)?;
-        wave("20261121-130000", Some("bbb"), true)?;
-        wave("20261121-140000", None, true)?;
-        let got = newest_wave(&root, "aaa");
-        let none = newest_wave(&root, "ccc");
+        nightly("20261121-100000", Some("aaa"), true)?;
+        nightly("20261121-110000", Some("aaa"), true)?;
+        nightly("20261121-120000", Some("aaa"), false)?;
+        nightly("20261121-130000", Some("bbb"), true)?;
+        nightly("20261121-140000", None, true)?;
+        let got = newest_nightly(&root, "aaa");
+        let none = newest_nightly(&root, "ccc");
         std::fs::remove_dir_all(&root)?;
         assert_eq!(got, Some(root.join("20261121-110000")));
         assert_eq!(none, None);

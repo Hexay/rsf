@@ -1,6 +1,6 @@
 # Vehicles: horse legs
 
-Index: research/vehicles-handover.md. Horse items, breeds and FSM gaps: research/vehicles/early-passes.md, VEHICLES-FAMILIES.md § Horses.
+Index: research/vehicles-handover.md. Horse items, breeds and FSM gaps: VEHICLES-FAMILIES.md § Horses.
 
 - `crates/rsf-vehicle/src/legs/`: RidableHorse's `serverLegsAnimator` (FIMSpace LegsAnimator + FimpIK_Limb), unwired.
   Config from crates/rsf-vehicle/data/ridablehorse.json (truth `legs.json`). `task port:queue -- FIMSpace.FProceduralAnimation.LegsAnimator.{Start,OnEnable,Update,LateUpdate}`

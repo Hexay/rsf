@@ -101,6 +101,7 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
         let fixed = (f64::from(dt) == crate::clocks::fixed::FIXED_DT).then(|| v.pre.time()).flatten();
         crate::clocks::fixed::set_step(world, fixed);
     }
+    crate::entity::position_tick_vector::forget_changed();
     super::park::park(world, v, &mut before.parked);
     build_nodes(world, v)?;
     super::save_arg::connect_viewer(world, v)?;
@@ -123,9 +124,10 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
         let e = e.ok_or_else(|| format!("node {} not built", n.ty))?;
         let mut unset = Vec::new();
         let path_of = |k: &String| at.map_or_else(|| k.clone(), |at| format!("{at}.{k}"));
-        // a held key (reader only) may derive from settable ones (rigidBody.GetAccumulatedForce()): check it after
+        // a held key (reader only) may derive from settable ones (rigidBody.GetAccumulatedForce()): check
+        // it after; `flags` first, as its OnFlagsChanged writes other recorded fields (a door's animator)
         let mut keys: Vec<_> = n.v.iter().collect();
-        keys.sort_by_cached_key(|(k, _)| !fields::settable(world, e, &path_of(k)));
+        keys.sort_by_cached_key(|(k, _)| (!fields::settable(world, e, &path_of(k)), k.as_str() != "flags"));
         for (k, val) in keys {
             let path = path_of(k);
             // the build answers a pose key unless ours models it with a setter (the heli's rotation)
@@ -138,8 +140,17 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
             }
         }
         // the skip names the first; RSF_VECTORS_UNSET lists every path a node lacks a setter for
-        if std::env::var_os("RSF_VECTORS_UNSET").is_some() && unset.len() > 1 {
-            eprintln!("{}: {}", v.src, unset.join("; "));
+        // and every path whose setter doesn't read back what it was given
+        if std::env::var_os("RSF_VECTORS_UNSET").is_some() {
+            if unset.len() > 1 {
+                eprintln!("{}: {}", v.src, unset.join("; "));
+            }
+            for (k, val) in n.v.iter().filter(|(_, val)| !val.is_null()) {
+                let path = path_of(k);
+                if fields::settable(world, e, &path) && let Some(got) = fields::read(world, e, &path).filter(|got| got != val) {
+                    eprintln!("readback {} {}.{k}: set {val} reads {got}", v.src, n.ty);
+                }
+            }
         }
         if let Some(first) = unset.into_iter().next() {
             return Err(first);

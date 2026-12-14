@@ -1,0 +1,14 @@
+[package]
+name = "fastloop"
+description = "Compiles only the changed rsf-server fns against a prebuilt rlib (docs/net/FN-CHECK.md)"
+edition = "2024"
+version = "0.1.0"
+publish = false
+
+# Its own workspace: an artifact builds it at any sha, whatever the main lock file holds.
+[workspace]
+
+[dependencies]
+proc-macro2 = { version = "1", features = ["span-locations"] }
+quote = "1"
+syn = { version = "2", features = ["full", "extra-traits", "visit"] }

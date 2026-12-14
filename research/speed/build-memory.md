@@ -58,9 +58,10 @@ No vanilla RustDedicated was running during the session, so none was sampled.
 
 tools/rustc-wrap.sh adds `-C lto=off` to the rsf_server rustc unless `RSF_LTO=thin`. A profile can't set lto per
 package. Thin builds:
-- waves: merge-wave and merge-batch export it;
-- replay-at archive builds; remote-build.sh forwards the variable;
-- B binaries for a full A/B: ab-bytes refuses an lto=off B above 12 entries, read from `replay --build-info` `lto`.
+- tools/fastgate.sh exports it;
+- tools/replay-at.sh archive builds; remote-build.sh forwards the variable.
+
+`replay --build-info` prints the mode as `lto`.
 
 rsf-server's build.rs declares `rerun-if-env-changed=RSF_LTO`, so cargo rebuilds the crate when the mode flips.
 Each flip costs one cold rsf_server compile.
@@ -112,7 +113,8 @@ rustc); remote-first thin builds (remote is ~1.7× slower, and the cap above alr
 tools/mem-admit.py's reserves (docs/net/LOCKS.md § Memory admission), GiB:
 - heavy 16: rf-vecstatus's rsf_server lib rustc (lto=off, incremental) had VmHWM 15.9, ~0.3 of it file pages, so
   § Budget's 13.5 is out of date.
-- gate 8.5 at -j 7, 1.9 per replay up to 3 (§ Budget).
+- gate 1.9 per replay at once: 25 entries with dets at -j 7 took 12.94 (§ Budget's 8.5 had fewer dets), 5 took 6.86.
+- light 1.5: fn-check.sh's vector run over all 3,915 vectors took 1.35, one fn's 1.0-1.2; its compile 0.5 before that.
 - vanilla 4.0 per server, above the one measured peak, 2.8 (out/capture/cap-trial.mem, size-2000 world, under pressure,
   so possibly low). Re-measure a larger world before running one beside two heavies.
 - synth 2.5: 1.79 GB on BasePlayer.EnsureDismounted, 1.63 GB over 50 ordinary fns; limits.py kills it at 4 GB.

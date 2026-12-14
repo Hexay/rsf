@@ -9,12 +9,12 @@
 # `#` comments.
 # An entry's recording is the out/det/*/a/<name> whose det.jsonl + det-input.bin match its installed store.
 # usage (backgrounded): tools/det-repin.sh <list file> [--dry]   (--dry: ship.sh --dry; tag <date>-dry)
-# Last line: REPIN|REPIN-STOP|REPIN-DRY <tag> <text>; REPIN also prints the out/coord/repin-wave.sh line.
+# Last line: REPIN|REPIN-STOP|REPIN-DRY <tag> <text>; REPIN also prints an `install:` line.
 set -uo pipefail
 [ $# -ge 1 ] || { grep -m1 '^# usage' "$0" >&2; exit 2; }
 list=$(realpath "$1") dry=${2:-}
 root=$(cd "$(dirname "$0")/.." && pwd)
-# the shared out's real path: the stage and the wave line must outlive whichever worktree ran this
+# the shared out's real path: the stage and the install line must outlive whichever worktree ran this
 O=$(cd "$root/out" && pwd -P) || exit 2
 tag=${REPIN_TAG:-$(date +%Y%m%d)}${dry:+-dry}
 br=fix-repin-$tag wt=${REPIN_WT_DIR:-$(dirname "$root")}/rf-repin-$tag stage=$O/det/repin-$tag
@@ -147,5 +147,5 @@ case $line in
   *" SHIP "*) ;;
   *) end REPIN-STOP "ship: $line" ;;
 esac
-echo "wave: out/coord/repin-wave.sh $stage $br $stage/entries.txt$sidecar"
+echo "install: while the fast gate is stopped, tools/regress-install.sh apply $stage \$(cat $stage/entries.txt)${sidecar:+; copy$sidecar} (docs/net/replay/MERGING.md § Installs)"
 end REPIN "$br $(git -C "$wt" rev-parse --short=9 HEAD): $n entries in $stage"

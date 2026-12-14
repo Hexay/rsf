@@ -7,7 +7,7 @@
 //! and data (`judged.rs`). Always added: `rng_canary` entries, entries without coverage, entries whose toml changed.
 //! With `--vectors <status>`: `VECTORS` (no regress) when every changed tag passes its vectors
 //! (`vectors.rs`) and no entry toml changed.
-//! `--strict` (ab-bytes.sh's B-side selection): only a changed line inside a port fn selects by tag; anything the
+//! `--strict`: only a changed line inside a port fn selects by tag; anything the
 //! name graph or a file's tags would map (other fns, items, consts, impl headers, macros) selects everything.
 //! `--coverage DIR` reads each entry's coverage from `DIR/<entry>/coverage.json` (one binary's run dirs).
 
@@ -25,7 +25,7 @@ const TOOLS_ONLY: &[&str] = &[crate::pins::MAP, "data/systems.toml", crate::cens
 /// data/ paths no replay opens (its header has the proof); also left out of the regress cache key.
 pub const REPLAY_UNREAD: &str = "data/replay-unread.txt";
 /// Linked files that may name a [`REPLAY_UNREAD`] path: only other subcommands reach them, never a
-/// regress child (strace: research/speed/gate-throughput.md § Unread data). Read by tests::replay_unread_data_unnamed.
+/// regress child (check a new one with strace). Read by tests::replay_unread_data_unnamed.
 #[cfg(test)]
 pub const UNREAD_NAMERS: &[(&str, &str)] = &[
     ("crates/rsf-vectors/src/cli.rs", "`replay vectors` and the vectors bin"),

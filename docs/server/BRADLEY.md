@@ -1,7 +1,6 @@
 # Bradley APC
 
-`BradleyAPC` port, `crates/rsf-server/src/events/bradley/`. Recon, method map and vanilla line
-numbers: research/bradley-recon.md. Data: truth `bradley.json` (tools/truth `BradleyDump.cs`:
+`BradleyAPC` port, `crates/rsf-server/src/events/bradley/`. Data: truth `bradley.json` (tools/truth `BradleyDump.cs`:
 fields, transform chains of the turret parts and muzzles, bounds, body, gibs, shell prefabs).
 
 ## Modules

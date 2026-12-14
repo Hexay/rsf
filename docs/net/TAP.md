@@ -77,8 +77,7 @@ start it closes the file and writes `done.json` (per-type counts). Gotcha: `Mess
 
 Random draws (`RandTap.cs`, `rand.jsonl`), the clock taps that share that file (aim, world,
 save, frame, subscription, body clocks) and `CarShapesTap.cs`: docs/net/TAP-CLOCKS.md.
-`tools/randchain.py <rand.jsonl>` walks the draw chain and classifies each break: unrecorded draws, a
-state set back to an earlier one, or a reseed. Clock records have no `s1` and are not draws.
+Clock records have no `s1` and are not draws.
 
 Function probes (`Probe*.cs`; on with `RSF_PROBES=<probes.toml>`, `tools/tap-run.sh PROBES=`,
 `botfarm --probes`): the fns in `data/probes.toml` get a prefix (args + watch paths, pre-call) and

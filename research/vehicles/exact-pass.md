@@ -1,7 +1,6 @@
 # Vehicles: exact pass (wiring and proof)
 
-Index: research/vehicles-handover.md. Playbook docs/server/EXACT-PASS.md. Earlier passes (exact, wiring,
-body split): research/vehicles/early-passes.md.
+Index: research/vehicles-handover.md. Playbook docs/server/EXACT-PASS.md.
 
 ## Wire pass (fix-wire-vehicles, round 7, worktree /srv/agents/work/rf-wire-vehicles, logs out/wirevehicles/)
 

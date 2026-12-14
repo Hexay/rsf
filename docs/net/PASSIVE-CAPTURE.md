@@ -59,6 +59,10 @@ probes patched 1,533 methods.
   `BaseNetworkable.Spawn` during `SaveRestore.Load` ("Error loading save") and in
   `DecorComponentEx.ApplyDecorComponents`, and the boot never finishes (2026-11-25).
 
+- Arm small methods before their callers: Mono inlines an accessor (<=10 IL instructions) that isn't patched yet when its
+  caller is compiled, and the caller's vector then lacks that callee, unmarked. 2026-12-13: 76 of 103 caller/accessor
+  pairs lost it with the caller first, 0 of 32 with the accessor first.
+
 - Export a private `TAP_BIN` for any non-master tap build (`botfarm repro up` and tools/tap-run.sh
   default to the shared `out/tap-bin/<build>`). msbuild re-copies only a newer DLL, so a stray build
   there gets deployed by every worktree whose tap obj is older.
@@ -77,8 +81,6 @@ Committed probes for fns no hand toml names: `tools/autoprobe.sh` (`ONLY=emit-re
 vector queue's bucket c, each `probes-gen --vectors --wide` (cap 4, max 24; `-hot` files cap 1, max 8).
 `--wide`: a closure rsre cut adds `@BaseEntity` (+ `@<this>` for a part), `rng`, `invokes`
 (probes_vectors_wide.rs); iterator/async fns are left out (index.json `<Name>d__#`).
-- Check against hand probes: `tools/autoprobe-check.py <toml>` (fields vanilla wrote in their vectors that
-  the generated probe records). 2026-12-12, 16 hand fns: 29/51 by name, +12 in the save, +4 `@BaseEntity`;
-  the rest were held classes, now include.txt lines.
-- Capture: `tools/census-run.sh` with `PROBES=<auto file>` (armed in its first window), `CENSUS=0`, on an own
-  clone; then § Loop steps 3–5 per window `r<n>/probe.jsonl`. Order: emit-ready, emit-near, the rest.
+- Capture: `tools/census-run.sh` with `PROBES=<auto file>` (armed in its first window), `CENSUS=0`,
+  `RSF_PROBE_MAX_MB=8192` (the tap's default stops an arm's records at 1 GB), on an own clone; then § Loop steps 3–5
+  on `out/botfarm/<run>/probe-all.jsonl`: the windows' slices miss what was recorded between arming and r1's mark.

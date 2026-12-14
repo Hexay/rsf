@@ -1,4 +1,4 @@
-# harness6 turret recapture (open codes: research/harness-handover.md § Live queue):
+# harness6 turret recapture:
 # T1 tap limit: vanilla's work-queue ShouldAdd IsValid callee is unrecorded or recorded without ent (static extension); ours records IsValid(entity)
 # T3 open: vanilla's save writes an empty PlayerNameID.username for an authed NPC; ours omits it
 # T4 probe limit: Reload's HasReserveAmmo reads totalAmmo, which the probe does not record (ours' bench node: 0)
@@ -8,7 +8,7 @@
 # T9 open: the map ElevatorLiftStatic's live save has no elevatorLift; ours writes one
 # T11 open: kill-tick SetTarget(null): vanilla's nextVisCheck stays 0, ours sets it (dead target), not traced
 # T12 open: SetTarget's lastTargetAimOffset (AimOffset of the new target) differs, target pose source not traced
-# T14 open: vanilla's body makes IsValid(null) callees (EntityRef.Get, e.g. AimOffset's TryGetActiveShield) ours' ports don't trace (research/harness-handover.md)
+# T14 open: vanilla's body makes IsValid(null) callees (EntityRef.Get, e.g. AimOffset's TryGetActiveShield) ours' ports don't trace
 # T15 open: ours' TargetTick (no weapon) makes a second direct TryGetAttachedWeapon callee vanilla lacks, not traced
 AutoTurret.UpdateAutoTurretScanQueue.RunJob cap-turret-target#108131 # T5
 AutoTurret.UpdateAutoTurretScanQueue.RunJob cap-turret-target#108773 # T5

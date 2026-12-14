@@ -45,6 +45,12 @@ pub struct Attribute {
     pub last_great_fraction: f32,
 }
 
+crate::by_value!(Attribute, Self::new(0.0, 0.0, 0.0, 0.0), {
+    start_min => "startMin", start_max => "startMax", min => "min", max => "max", value => "value",
+    bonus_max => "bonusMax", last_value => "lastValue", last_great_fraction => "lastGreatFraction",
+});
+
+#[crate::probe::methods]
 impl Attribute {
     pub const fn new(min: f32, max: f32, start_min: f32, start_max: f32) -> Self {
         Self {

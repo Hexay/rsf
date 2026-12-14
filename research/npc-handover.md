@@ -21,9 +21,7 @@ Playbook docs/server/EXACT-PASS.md; ai lane notes: research/ai-handover.md § Ex
 
 - Work comes from `task port:queue -- ai --ready` (callees first; also `-- spawn --ready`); ai, vehicles
   and electricity are the priority systems (tools/rsre/README.md § queue, names in data/systems.toml).
-- Divergence hunting only for a merge-blocking regress entry. Each fix branch starts from origin/master
-  (never the previous fix branch), bigger branches, landed in batched merge waves.
-- Progress: `porttags progress --merges`.
+- How to work: docs/net/FIX-AGENT-BRIEF.md.
 
 ## Tools
 
@@ -54,7 +52,7 @@ Playbook docs/server/EXACT-PASS.md; ai lane notes: research/ai-handover.md § Ex
 ## Live queue
 
 [port] = concrete port (take via port:queue when it lists it); [hunt] = divergence work, only if it
-blocks a merge wave.
+blocks a landing.
 
 1. [hunt] f32 3775 divergence (out/npc68/sg6): vanilla's LootContainer.GenerateScrap scrap item, then
    ItemModEntity entities (salvaged_sword.entity 3800, binocular.entity 3821) missing, ours has pickaxe

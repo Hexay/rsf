@@ -5,6 +5,7 @@
 //! `tests/vectors.rs` runs `data/vectors/server/**` through [`ServerPort`].
 
 mod arg;
+pub mod by_value;
 mod callees;
 pub(crate) mod fields;
 mod gen2;
@@ -51,6 +52,14 @@ pub struct Invoker {
 }
 
 inventory::collect!(Invoker);
+
+/// A port fn whose signature gets no invoker, and which part of it (rsf-vectors `reason`).
+pub struct Refused {
+    pub tag: &'static str,
+    pub why: &'static str,
+}
+
+inventory::collect!(Refused);
 
 /// One invoker per tag. Several ports can carry one tag (overloads, call-site helpers such as
 /// the excavator's `BroadcastEntityMessage`), and `inventory` order follows link order, which any
@@ -261,7 +270,8 @@ impl ServerPort {
 impl Port for ServerPort {
     fn run(&self, v: &Vector, probed: &HashSet<String>) -> Option<Result<Observed, String>> {
         let Some(inv) = self.invokers.get(v.f.as_str()).map(|invs| fit(invs, v)) else {
-            return self.hits.contains(v.f.as_str()).then(|| Err("no invoker (signature)".into()));
+            let why = || inventory::iter::<Refused>().filter(|r| r.tag == v.f).map(|r| r.why).min().unwrap_or("no-invoker: skipped by hand");
+            return self.hits.contains(v.f.as_str()).then(|| Err(why().into()));
         };
         let bench = match &self.bench {
             Ok(b) => b,

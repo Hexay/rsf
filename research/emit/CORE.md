@@ -148,7 +148,7 @@ Left alone:
 
 - Dormant: `GetNetworkTime` has no caller.
 
-fix-clocks (2026-12-01) closes those two and sweeps the rest (research/clocks-handover.md):
+fix-clocks (2026-12-01) closes those two and sweeps the rest:
 
 - `SaveInfo::game_time` / `::real_time` are `cachedTime.Time` / `.RealTimeSinceStartup`:
   `SaveInfo.time` stays `SimTime`'s, and lockstep maps it by frame. The loot countdowns stamp and
