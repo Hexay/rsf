@@ -32,8 +32,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         }
         crate::dive_buoy::CHECK => crate::dive_buoy::check_for_nearby_players(world, e),
         crate::npc::poses::NPT => super::position_net::network_position_tick(world, e),
-        // TODO(exact): the regroup itself (ours regroups per frame / puppet pins; research/navwire-handover.md)
-        super::position_net::UPDATE_NETWORK_GROUP => super::network::group_update_ran(world, e),
+        super::position_net::UPDATE_NETWORK_GROUP => super::regroup::run_handler_invoke(world, e),
         super::global::SEND_GLOBAL_NETWORK_UPDATE => {}
         "PatrolHelicopterAI.UpdateWind" => crate::events::heli::update_wind(world, e),
         crate::metabolism::env_sync::UPDATE_NETWORK => crate::metabolism::env_sync::update_network(world, e),
