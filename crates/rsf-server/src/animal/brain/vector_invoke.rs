@@ -5,7 +5,6 @@
 use bevy_ecs::prelude::*;
 use rsf_ai::agent::Agent;
 use rsf_ai::livestock::{Convars, Livestock};
-use serde_json::Value;
 
 use super::super::gen2::{NO_HOST, with_gen2};
 use super::super::predator_ground::GroundEnv;
