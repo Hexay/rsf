@@ -185,18 +185,19 @@ inventory::submit! {
 inventory::submit! {
     crate::watch::Field {
         path: "isCallingUpdateNetworkGroup",
-        read: |w, e| {
-            if on_handler(w, e) {
-                return Some(V::Bool(is_invoking(w, e, UPDATE_NETWORK_GROUP)));
-            }
-            networked(w, e).then(|| V::Bool(w.get::<PendingGroupUpdate>(e).is_some_and(|p| p.calling)))
-        },
+        read: |w, e| networked(w, e).then(|| V::Bool(super::network::is_calling_update_network_group(w, e))),
         set: Some(|w, e, v| {
             let calling = flag(v)?;
             if on_handler(w, e) {
-                if calling && !is_invoking(w, e, UPDATE_NETWORK_GROUP) {
-                    w.get_resource_or_insert_with(InvokeHandler::default);
-                    invoke_randomized(w, e, UPDATE_NETWORK_GROUP, GROUP_UPDATE_DELAY, -1.0, 0.0);
+                // vanilla sets the flag only beside its Invoke; clearing it leaves a queued invoke queued
+                if calling {
+                    if !is_invoking(w, e, UPDATE_NETWORK_GROUP) {
+                        w.get_resource_or_insert_with(InvokeHandler::default);
+                        invoke_randomized(w, e, UPDATE_NETWORK_GROUP, GROUP_UPDATE_DELAY, -1.0, 0.0);
+                    }
+                    super::network::set_calling_invoked(w, e);
+                } else {
+                    super::network::group_update_ran(w, e);
                 }
                 return Ok(());
             }
