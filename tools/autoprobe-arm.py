@@ -6,8 +6,13 @@ usage: tools/autoprobe-arm.py OUT.toml PROBES.toml… [--have DIR]… [--first T
   --have DIR: a vectors dir (`<fn>.jsonl` files, e.g. out/autoprobe/vec-er); its fns are left out.
   --only FNS.txt: only these fns (one per line): a targeted recapture.
   --first: those declaring Types' probes go first (the tap patches in file order).
+Every vector probe also records the ALWAYS statics.
 """
 import pathlib, sys, tomllib
+
+# `Powergrid.enabled && PowergridManager.ServerInstance != null` (isSpawned is null without an instance); rsf-io reads both
+ALWAYS = ('Powergrid.enabled', 'PowergridManager.ServerInstance.isSpawned')
+VECTOR_KEYS = ('state', 'graph', 'statics', 'clock', 'rng', 'invokes', 'roots', 'save')
 
 
 def value(v):
@@ -22,6 +27,12 @@ def value(v):
     if isinstance(v, dict):
         return '{ ' + ', '.join(f'{k} = {value(x)}' for k, x in v.items()) + ' }'
     raise ValueError(f'unsupported value {v!r}')
+
+
+def block(pr):
+    if any(k in pr for k in VECTOR_KEYS):
+        pr = {**pr, 'statics': list(dict.fromkeys([*pr.get('statics', []), *ALWAYS]))}
+    return '[[probe]]\n' + ''.join(f'{k} = {value(v)}\n' for k, v in pr.items()) + '\n'
 
 
 def main():
@@ -45,7 +56,7 @@ def main():
     keep = [pr for pr in probes if pr['fn'] not in have and (not only or pr['fn'] in only)]
     keep.sort(key=lambda pr: pr['fn'].rsplit('.', 1)[0] not in first)
     head = f'# Arm file from {len(inputs)} probe files (tools/autoprobe-arm.py)\n'
-    out.write_text(head + ''.join('[[probe]]\n' + ''.join(f'{k} = {value(v)}\n' for k, v in pr.items()) + '\n' for pr in keep))
+    out.write_text(head + ''.join(map(block, keep)))
     lead = sum(pr['fn'].rsplit('.', 1)[0] in first for pr in keep)
     print(f'autoprobe-arm: {len(keep)} probes to {out} ({lead} of --first Types first), {len(probes) - len(keep)} left out (--have/--only)')
 

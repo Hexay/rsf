@@ -196,9 +196,6 @@ pub(crate) fn manager(world: &mut World) -> Option<Entity> {
 /// `SendRelationships` invoke when due. The invoke's phase is vanilla server's start time;
 /// replays pin it (`rsf.pins` `contacts_phase`).
 pub fn frame(world: &mut World) {
-    if !world.contains_resource::<Contacts>() {
-        world.insert_resource(Contacts::default());
-    }
     super::contacts_seen::update_queue(world);
     if on_handler(world) {
         return;

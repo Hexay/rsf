@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use serde_json::{Map, Value};
 
-use crate::format::{Call, Node, Vector};
+use crate::format::{Call, Node, Vector, unrecorded};
 use crate::paired::Proof;
 use crate::proto::Schema;
 pub use crate::run::{Counts, Report, load_dir, run_all, run_dir};
@@ -109,7 +109,7 @@ impl Trace {
         self.depth += 1;
         if self.depth == 1 {
             let args = args.iter().map(|(k, v)| (k.to_string(), v.clone())).collect();
-            self.calls.push(Call { f: f.to_string(), ent, args, ret: None, rng: None });
+            self.calls.push(Call { f: f.to_string(), ent, args, ..Call::default() });
         }
     }
 
@@ -221,8 +221,8 @@ fn compare(port: &dyn Port, v: &Vector, obs: &Observed) -> Result<(), String> {
         return Ok(());
     }
     if port.unordered_calls(&v.f) {
-        // `Call::rng` is not compared (format.rs)
-        let key = |c: &Call| serde_json::to_string(&Call { rng: None, ..c.clone() }).unwrap_or_default();
+        // the other fields are not compared (format.rs)
+        let key = |c: &Call| serde_json::to_string(&Call { f: c.f.clone(), ent: c.ent, args: c.args.clone(), ret: c.ret.clone(), ..Call::default() }).unwrap_or_default();
         let mut want: Vec<String> = v.calls.iter().map(key).collect();
         let mut got: Vec<String> = obs.calls.iter().map(key).collect();
         want.sort();
@@ -277,12 +277,14 @@ fn compare_calls(want: &[Call], got: &[Call]) -> Result<(), String> {
         for (k, wv) in &w.args {
             if let Some(gv) = g.args.get(k)
                 && gv != wv
+                && !unrecorded(wv)
             {
                 return Err(format!("call {i} {}.{k}: vanilla {wv} ours {gv}", w.f));
             }
         }
         if let (Some(wr), Some(gr)) = (&w.ret, &g.ret)
             && wr != gr
+            && !unrecorded(wr)
         {
             return Err(format!("call {i} {} ret: vanilla {wr} ours {gr}", w.f));
         }

@@ -75,9 +75,15 @@ impl Opts {
     }
 }
 
-/// Vanilla's value `a` equals ours' `b`: identical, or a number that is vanilla's net id for ours'.
+/// The tap's marker for a value it couldn't record (docs/net/PROBES.md § Record).
+pub fn unrecorded(v: &Value) -> bool {
+    v.get("$unrecorded").is_some()
+}
+
+/// Vanilla's value `a` equals ours' `b`: identical, a number that is vanilla's net id for ours', or one side unrecorded.
 pub fn same(a: &Value, b: &Value, id: &dyn Fn(u64) -> Option<u64>) -> bool {
     match (a, b) {
+        _ if unrecorded(a) || unrecorded(b) => true,
         (Value::Number(x), Value::Number(y)) => x == y || x.as_u64().and_then(id).is_some_and(|o| Some(o) == y.as_u64()),
         (Value::Array(x), Value::Array(y)) => x.len() == y.len() && x.iter().zip(y).all(|(p, q)| same(p, q, id)),
         _ => a == b,
