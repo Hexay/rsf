@@ -46,12 +46,16 @@ Captured windows (a botfarm scenario dir or `repro` `r<n>`) that must not get wo
 ### Outcome cache (`regress/cache.rs`)
 
 A `--fast` window replay is deterministic, so `run` stores each entry's numbers in
-`out/regress/<name>/cache/<key>.json` (newest 6 kept) and reuses them. The key hashes the replay binary's bytes, the
-entry's `[replay]` section and pinned checksums, the bakes it reads
-(`out/{truth,physics,building,combat,climate,occlusion,ledger}`, by path + size + mtime), every `data/` file outside
-`data/regress/`, `data/regress-framed/`, data/replay-sendcount-known.toml and `data/replay-unread.txt`'s paths, `STATEDIFF_EXAMPLES` and every `RSF_*`
-env var set (not `RSF_REGRESS_KEEP`/`RSF_COVERAGE`/`RSF_REGRESS_LEASE`). Ceilings are judged fresh and pinned files
-verified on every run; a reused line ends `[…s cached]` and has no run dir.
+`out/regress/<name>/cache/<key>.json` (newest 6 kept) and reuses them. The key hashes the replay binary's bytes (it is
+also the judge and, but for det entries' `-physx` child, the server), the entry's `[replay]` section and pinned
+checksums, the store files the child reads that `[files]` doesn't pin (`vanilla.log`, `window.navmesh`, end save: by
+content), the bakes it reads (`out/{truth,physics,building,combat,climate,occlusion,ledger,nav}`), the files under
+env-named paths (`RSF_REGRESS_TRUTH`, `RSF_REGRESS_COLLIDERS`, …), libRustNative and the entry's colliders (by path +
+size + mtime + ctime + inode), every `data/` file outside `data/regress/`, `data/regress-framed/`,
+data/replay-sendcount-known.toml and `data/replay-unread.txt`'s paths, `STATEDIFF_EXAMPLES` and every `RSF_*` env var
+set (not the `NEUTRAL` ones). Ceilings are judged fresh and pinned files verified on every run; a reused line ends
+`[…s cached]` and has no run dir. An entry with `noise_payload`/`noise_state` is never served from the cache: one
+cached sample would stand for every later run.
 
 - `--fresh` replays anyway (for a run dir you want to read).
 - `--cached-only` replays nothing: exit 3 when any entry misses, else the normal verdict. `tools/fixgate.sh` tries it

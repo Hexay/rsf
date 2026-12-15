@@ -1,19 +1,25 @@
 //! Per-entry outcome cache, `out/regress/<name>/cache/<key>.json` (docs/net/replay/REGRESS.md § Outcome cache).
 //!
 //! A `--fast` window replay is deterministic in its inputs, so the key hashes all of them: this
-//! binary's bytes, the entry's `[replay]` section and pinned file checksums, the bakes it reads
-//! (`BAKES`, by path + size + mtime like fixgate's stamp), every `data/` file outside
-//! `data/regress/`, `sendcount::KNOWN` and `UNREAD` (allow-lists, probes, schema: by content) and the env overrides in `ENV`.
-//! Ceilings are judged fresh on every run; only the replay is skipped.
+//! binary's bytes (the child and the judge), the entry's `[replay]` section and pinned file checksums, the store files
+//! the child reads that `[files]` doesn't pin (by content), the bakes it reads (`BAKES`) and the files named by
+//! `PATH_ENV` and [`spawn::rustnative`] (by [`stamp`]), every `data/` file outside `data/regress/`,
+//! `sendcount::KNOWN` and `UNREAD` (allow-lists, probes, schema: by content) and the env overrides in `ENV`.
+//! Ceilings are judged fresh on every run; only the replay is skipped. An entry with recorded noise is never
+//! served ([`serves`]).
 
+use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 use super::entry::{self, Entry};
 use super::outcome::Outcome;
+use super::spawn;
 
 const BAKES: [&str; 8] = ["out/truth", "out/physics", "out/building", "out/combat", "out/climate", "out/occlusion", "out/ledger", "out/nav"];
 const ENV: [&str; 10] = ["RSF_TRUTH", "RSF_REGRESS_TRUTH", "RSF_MAP", "RSF_COLLIDERS", "RSF_REGRESS_COLLIDERS", "STATEDIFF_EXAMPLES", "RSF_REGRESS_LIVE_ANIMALS", "RSF_RUSTNATIVE", "RSF_REGRESS_FRAME_GRID", "RSF_WATCH"];
+/// `ENV` vars that name a file or dir: what's there is keyed too (a staged dump rewritten under one path).
+const PATH_ENV: [&str; 5] = ["RSF_TRUTH", "RSF_REGRESS_TRUTH", "RSF_MAP", "RSF_COLLIDERS", "RSF_REGRESS_COLLIDERS"];
 /// `RSF_*` vars left out of the key: prune count; set per child by `run.rs`; the prune lease (a pid); the gate hold;
 /// tools/locked.sh's held locks (a wave's `ab-bytes.sh --seed` runs outside any hold, its A/Bs inside one: every seed missed);
 /// `RSF_LTO`, read only by rsf-server's build.rs (a wave builds and replays with it set, agents without);
@@ -23,6 +29,12 @@ const NEUTRAL: [&str; 7] = ["RSF_REGRESS_KEEP", "RSF_COVERAGE", super::lease::EN
 const UNREAD: &str = "data/replay-unread.txt";
 /// Cached outcomes kept per entry (newest first): one per recent binary.
 const KEEP: usize = 6;
+
+/// Whether `e`'s cached outcome may stand in for a replay: not with recorded noise, where one cached sample would
+/// stand for every later run (docs/net/replay/WIRE-JUDGE.md § Noise).
+pub fn serves(e: &Entry) -> bool {
+    e.expect.noise_payload == 0 && e.expect.noise_state == 0
+}
 
 /// Files under `root` (recursive), sorted, skipping `skip`.
 fn files(root: &Path, skip: &dyn Fn(&Path) -> bool, out: &mut Vec<PathBuf>) {
@@ -46,26 +58,44 @@ fn volatile(p: &Path) -> bool {
     n.ends_with("-shm") || n.ends_with(".lock")
 }
 
+/// Path, size, mtime, ctime and inode of the file `p` or every file under the dir `p` (none if absent): content
+/// hashing ~1.4 GB of bakes per run is too slow, and a rewrite that keeps size and mtime (`cp -p`) still moves ctime.
+fn stamp(p: &Path, h: &mut blake3::Hasher) -> Result<(), String> {
+    let mut fs = Vec::new();
+    if p.is_dir() {
+        files(p, &volatile, &mut fs);
+    } else if p.exists() {
+        fs.push(p.to_path_buf());
+    }
+    for f in fs {
+        let m = std::fs::metadata(&f).map_err(|e| format!("{}: {e}", f.display()))?;
+        h.update(format!("{} {} {:?} {}.{} {}\n", f.display(), m.len(), m.modified().ok(), m.ctime(), m.ctime_nsec(), m.ino()).as_bytes());
+    }
+    Ok(())
+}
+
 /// The part of every key shared by all entries of this process.
 fn global() -> Result<&'static str, String> {
     static G: OnceLock<Result<String, String>> = OnceLock::new();
-    // the image each entry's replay child runs (run::replay_in)
-    G.get_or_init(|| inputs(Path::new(""), &super::child::self_exe()?, &env_part(std::env::vars_os())))
-        .as_deref()
-        .map_err(Clone::clone)
+    G.get_or_init(|| {
+        let mut named: Vec<PathBuf> = PATH_ENV.iter().filter_map(std::env::var_os).map(PathBuf::from).collect();
+        named.push(spawn::rustnative().into());
+        // the image each entry's replay child runs (run::replay_in)
+        inputs(Path::new(""), &super::child::self_exe()?, &named, &env_part(std::env::vars_os()))
+    })
+    .as_deref()
+    .map_err(Clone::clone)
 }
 
-/// [`global`]'s hash over the checkout at `root` ("" = cwd, as run): the binary, bakes, `data/` and env.
-fn inputs(root: &Path, exe: &Path, env: &str) -> Result<String, String> {
+/// [`global`]'s hash over the checkout at `root` ("" = cwd, as run): the binary, bakes, the `named` paths, `data/` and env.
+fn inputs(root: &Path, exe: &Path, named: &[PathBuf], env: &str) -> Result<String, String> {
     let mut h = blake3::Hasher::new();
     h.update(entry::checksum(exe)?.as_bytes());
-    let mut bakes = Vec::new();
     for dir in BAKES {
-        files(&root.join(dir), &volatile, &mut bakes);
+        stamp(&root.join(dir), &mut h)?;
     }
-    for p in bakes {
-        let m = std::fs::metadata(&p).map_err(|e| format!("{}: {e}", p.display()))?;
-        h.update(format!("{} {} {:?}\n", p.display(), m.len(), m.modified().ok()).as_bytes());
+    for p in named {
+        stamp(&root.join(p), &mut h)?;
     }
     let mut data = Vec::new();
     let entries = root.join(super::entry::ENTRIES);
@@ -106,10 +136,15 @@ pub(super) fn env_part(vars: impl Iterator<Item = (std::ffi::OsString, std::ffi:
     s
 }
 
-/// The cache key of `e`'s replay with this binary.
-pub fn key(e: &Entry) -> Result<String, String> {
+/// The cache key of entry `name`'s replay with this binary.
+pub fn key(name: &str, e: &Entry) -> Result<String, String> {
+    entry_key(global()?, &entry::store(name), e)
+}
+
+/// [`key`] with the shared part `global` and the store `dir`.
+fn entry_key(global: &str, dir: &Path, e: &Entry) -> Result<String, String> {
     let mut h = blake3::Hasher::new();
-    h.update(global()?.as_bytes());
+    h.update(global.as_bytes());
     h.update(toml::to_string(&e.replay).map_err(|err| err.to_string())?.as_bytes());
     if e.replay.det.is_some() {
         h.update(entry::checksum(&crate::det::physx_exe()?)?.as_bytes());
@@ -117,8 +152,17 @@ pub fn key(e: &Entry) -> Result<String, String> {
     for (f, sum) in &e.files {
         h.update(format!("{f} {sum}\n").as_bytes());
     }
-    if let Some(m) = e.replay.colliders.as_deref().and_then(|c| std::fs::metadata(c).ok()) {
-        h.update(format!("{} {:?}\n", m.len(), m.modified().ok()).as_bytes());
+    // spawn::command's and kicks.rs's reads; `[files]` pins some of them, verified before every run
+    let end = e.replay.save_end.as_deref().unwrap_or(crate::statediff::VANILLA_END);
+    let save = e.replay.save.as_deref().unwrap_or("window.sav");
+    for f in ["tap.jsonl", save, &e.replay.map, end, spawn::WINDOW_NAVMESH, super::kicks::VANILLA_LOG] {
+        let p = dir.join(f);
+        if !e.files.contains_key(f) && p.is_file() {
+            h.update(format!("{f} {}\n", entry::checksum(&p)?).as_bytes());
+        }
+    }
+    if let Some(c) = e.replay.colliders.as_deref() {
+        stamp(Path::new(c), &mut h)?;
     }
     Ok(h.finalize().to_hex()[..32].to_owned())
 }
@@ -127,7 +171,7 @@ pub fn key(e: &Entry) -> Result<String, String> {
 /// output-digest cache on it); an entry that doesn't load or verify prints nothing.
 pub fn print_keys(names: &[String]) -> Result<u8, String> {
     for n in names {
-        if let Some(k) = entry::load(n).ok().filter(|e| entry::verify(n, e).is_ok()).and_then(|e| key(&e).ok()) {
+        if let Some(k) = entry::load(n).ok().filter(|e| entry::verify(n, e).is_ok()).and_then(|e| key(n, &e).ok()) {
             println!("{n} {k}");
         }
     }
@@ -172,59 +216,5 @@ pub fn put(name: &str, key: &str, o: &Outcome) {
 }
 
 #[cfg(test)]
-mod tests {
-    use std::ffi::OsString;
-
-    fn part(vars: &[(&str, &str)]) -> String {
-        super::env_part(vars.iter().map(|(k, v)| (OsString::from(k), OsString::from(v))))
-    }
-
-    /// tools/ab-bytes.sh skips an A replay on a key match, so every input must move the key.
-    #[test]
-    fn binary_bakes_data_and_env_each_change_the_key_and_entries_do_not() -> Result<(), String> {
-        let root = std::env::temp_dir().join(format!("rsf-cache-key-{}", std::process::id()));
-        let w = |rel: &str, body: &str| -> Result<(), String> {
-            let p = root.join(rel);
-            let dir = p.parent().ok_or("no parent")?;
-            std::fs::create_dir_all(dir).and_then(|()| std::fs::write(&p, body)).map_err(|e| format!("{}: {e}", p.display()))
-        };
-        for (rel, body) in [("bin/replay", "exe"), ("out/truth/t.bin", "t"), ("data/pins.toml", "p"), ("data/regress/e.toml", "e")] {
-            w(rel, body)?;
-        }
-        let exe = root.join("bin/replay");
-        let key = |env: &str| super::inputs(&root, &exe, env);
-        let mut seen = vec![key("")?];
-        let mut changed = |what: &str, k: String| {
-            assert!(!seen.contains(&k), "{what} did not change the key");
-            seen.push(k);
-        };
-        w("bin/replay", "exe2")?;
-        changed("binary", key("")?);
-        w("out/truth/t.bin", "t-longer")?;
-        changed("bake", key("")?);
-        w("data/pins.toml", "p2")?;
-        changed("data/", key("")?);
-        changed("env", key("RSF_LIVE_CRITTERS=\"1\"\n")?);
-        let last = key("")?;
-        w("data/regress/e.toml", "e2")?;
-        assert_eq!(last, key("")?, "an entry toml is keyed per entry, not globally");
-        w(super::UNREAD, "# why\ndata/repro/\n")?;
-        let last = key("")?;
-        w("data/repro/x.txt", "r")?;
-        assert_eq!(last, key("")?, "an UNREAD path is not keyed");
-        w("data/reprox.txt", "r")?;
-        changed("a path merely prefixed by an UNREAD one", key("")?);
-        _ = std::fs::remove_dir_all(&root);
-        Ok(())
-    }
-
-    #[test]
-    fn trial_switches_change_the_key_and_neutral_vars_do_not() {
-        let base = part(&[("HOME", "/x")]);
-        assert_eq!(base, part(&[("RSF_REGRESS_KEEP", "9"), ("RSF_COVERAGE", "/c"), ("RSF_REGRESS_LEASE", "123"), ("RSF_GATE_HELD", "1"), ("RSF_HELD_LOCKS", "gate"), ("RSF_LTO", "thin"), ("RSF_REGRESS_TIMEOUTS", "/t")]));
-        let trial = part(&[("RSF_LIVE_CRITTERS", "1")]);
-        assert_ne!(base, trial);
-        assert!(trial.ends_with("RSF_LIVE_CRITTERS=\"1\"\n"), "{trial}");
-        assert_eq!(part(&[("RSF_B", "1"), ("RSF_A", "1")]), part(&[("RSF_A", "1"), ("RSF_B", "1")]), "sorted");
-    }
-}
+#[path = "cache_tests.rs"]
+mod tests;

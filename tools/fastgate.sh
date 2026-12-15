@@ -62,6 +62,10 @@ if ! git -c merge.emitgen.driver=true merge --no-ff --no-edit -q -m "Merge $br (
 fi
 tools/emit-merge-regen.sh "$base" >"$log/emit-regen.txt" 2>&1 || end FAIL "emit regen: $(tail -n 1 "$log/emit-regen.txt") ($log/emit-regen.txt)"
 tools/prepush.sh --trailers "$base" "$sha" >"$log/trailers.txt" 2>&1 || end FAIL "trailers: $(grep -m1 FAIL "$log/trailers.txt" | cut -c1-200)"
+# every Regress-Accept trailer, `<entry>\t<reason> [<branch>]`; accepts-used.tsv: those applied
+git log --format='%(trailers:key=Regress-Accept,valueonly,separator=%x0A)' "$base..$sha" |
+  awk -F': *' -v b="$br" 'NF >= 2 && $2 != "" { e = $1; sub(/^[^:]*: */, ""); print e "\t" $0 " [" b "]" }' >"$log/accepts.tsv"
+: >"$log/accepts-used.tsv"
 
 if tools/docs-only.sh "$base" >/dev/null; then
   say "docs-only: no build or replay"
@@ -94,9 +98,13 @@ else
     [ ${#sample[@]} = 1 ] && [[ ${sample[0]} == skip:* ]] && mapfile -t sample < <(all | tools/ab-needed.sh --draw 5 HEAD)
   fi
   [ ${#sample[@]} -gt 0 ] || end FAIL "sample selection failed ($log/select.txt)"
+  # an accept is applied only to an entry that ran: every entry a trailer names joins the sample, past the cap
+  mapfile -t forced < <(cut -f1 "$log/accepts.tsv" | sort -u | while read -r e; do [ -f "data/regress/$e.toml" ] && echo "$e"; done |
+    grep -vxF -f <(printf '%s\n' "${sample[@]}"))
+  [ ${#forced[@]} -gt 0 ] && { sample+=("${forced[@]}"); echo "accept-forced: ${forced[*]}" >>"$log/select.txt"; }
   n=${#sample[@]}
   # picks past the budget: the nightly replays them, and its bisect names this merge as their suspect
-  sed -n 's/^ab-needed: capped: \([^ ]*\) .*/\1/p' "$log/select.txt" >"$log/capped.txt"
+  sed -n 's/^ab-needed: capped: \([^ ]*\) .*/\1/p' "$log/select.txt" | grep -vxF -f <(printf '%s\n' "${forced[@]}") >"$log/capped.txt"
   say "sample: $n entries, $(wc -l <"$log/capped.txt") capped ($(grep -m1 -oE 'sample-cap: .*|full set: .*' "$log/select.txt" || echo 'select picks + tripwire'))"
   tools/locked.sh gate "$bin" regress run --update -j "$jobs" "${sample[@]}" >"$log/regress.txt" 2>&1
   say "$(tail -n 1 "$log/regress.txt")"
@@ -108,9 +116,7 @@ else
     while read -r l; do echo "$(date -Is) NOISE $l [$br ${sha:0:9}]"; done >>out/fastgate/events.log
   # Regress-Accept trailers on failing entries, one run per reason
   mapfile -t failing < <(python3 -I tools/wire-judge.py verdicts "$log"/regress*.txt | cut -f1)
-  git log --format='%(trailers:key=Regress-Accept,valueonly,separator=%x0A)' "$base..$sha" |
-    awk -F': *' -v b="$br" 'NF >= 2 && $2 != "" { e = $1; sub(/^[^:]*: */, ""); print e "\t" $0 " [" b "]" }' |
-    awk -F'\t' 'NR == FNR { f[$1] = 1; next } f[$1]' <(printf '%s\n' "${failing[@]}") - >"$log/accepts-used.tsv"
+  awk -F'\t' 'NR == FNR { f[$1] = 1; next } f[$1]' <(printf '%s\n' "${failing[@]}") "$log/accepts.tsv" >"$log/accepts-used.tsv"
   while IFS= read -r reason; do
     mapfile -t names < <(awk -F'\t' -v r="$reason" '$2 == r { print $1 }' "$log/accepts-used.tsv")
     tools/locked.sh gate "$bin" regress run --accept "$reason" -j "$jobs" "${names[@]}" >>"$log/accept.txt" 2>&1
@@ -119,6 +125,16 @@ else
     end FAIL "wire: $(paste -sd' ' "$log/judge-fails.txt" 2>/dev/null) ($log/judge.txt)"
   say "judged in $(($(date +%s) - tb))s after the build: $(tail -n 1 "$log/judge.txt")"
 fi
+# an accept the gate didn't apply is named in events.log, never dropped
+unused_why() {
+  [ -f "data/regress/$1.toml" ] || { echo "no entry data/regress/$1.toml"; return; }
+  [ "${n:-0}" != 0 ] || { echo "nothing replayed (docs-only)"; return; }
+  grep -qE "^PASS +$1 " "$log"/regress*.txt 2>/dev/null && { echo "passed: nothing to accept"; return; }
+  echo "no FAIL verdict ($log/regress.txt)"
+}
+cut -f1 "$log/accepts.tsv" | sort -u | comm -23 - <(cut -f1 "$log/accepts-used.tsv" | sort -u) |
+  while read -r e; do echo "$(date -Is) ACCEPT-UNUSED $e: $(unused_why "$e") [$br ${sha:0:9}]"; done >"$log/accepts-unused.txt"
+[ -n "$dry" ] || cat "$log/accepts-unused.txt" >>out/fastgate/events.log
 tracked=$(grep -cE '^(INTERNAL|UNATTRIBUTED) ' "$log/judge.txt" 2>/dev/null)
 [ -z "$dry" ] || end DRY "would land: sample ${n:-0}, $(wc -l <"$log/capped.txt" 2>/dev/null || echo 0) capped, ${tracked:-0} tracked item(s) ($log)"
 
