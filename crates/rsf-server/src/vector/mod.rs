@@ -18,6 +18,7 @@ mod item_mods;
 pub mod items;
 mod park;
 mod part;
+mod reads;
 mod save_arg;
 mod scope;
 pub mod statics;
@@ -289,11 +290,11 @@ impl Port for ServerPort {
         Some(scope::run(bench.sim.world_mut(), v, inv.call, cfg))
     }
 
-    fn schema(&self) -> Option<&Schema> {
-        self.schema.as_ref()
-    }
+    fn schema(&self) -> Option<&Schema> { self.schema.as_ref() }
 
     fn ignored(&self, _ty: &str, field: &str) -> bool {
         self.excludes.field_excluded(field) || self.unbuildable.borrow().contains(field)
     }
+
+    fn read_by_vanilla(&self, f: &str, unmodelled: &str) -> Option<bool> { reads::read_by_vanilla(f, unmodelled) }
 }
