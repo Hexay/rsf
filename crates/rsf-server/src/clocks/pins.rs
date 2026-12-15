@@ -113,6 +113,9 @@ pub struct ClockPins {
     /// Each network group's member net ids in vanilla's slot order at the window start (`entity::groups::seed_order`).
     #[serde(default)]
     pub group_order: HashMap<String, Vec<u64>>,
+    /// Per `group_order` id: [prefab id, world position f32 bits] (`group_pins::match_aside`).
+    #[serde(default)]
+    pub group_members: HashMap<String, Vec<[u32; 4]>>,
     /// The window save's jittered invokes by `<handler>/<net id>/<Type.Method>` (`item_physics::net_position`).
     #[serde(default)]
     pub invoke_at: HashMap<String, InvokeAt>,
