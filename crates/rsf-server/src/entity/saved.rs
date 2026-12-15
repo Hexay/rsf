@@ -17,6 +17,7 @@ use crate::world::sav::SavFile;
 
 /// The network form of a restored entity's saved state; `save` fills uid, group, pose and time.
 #[derive(Component, Debug, Clone)]
+#[component(on_insert = crate::children::links::on_link::<Restored>, on_despawn = crate::children::links::on_unlink::<Restored>)]
 pub struct Restored(pub ProtoEntity);
 
 /// A storage container's disk record, for its contents (`StorageContainer.Load`, fromDisk).

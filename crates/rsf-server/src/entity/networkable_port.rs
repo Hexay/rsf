@@ -87,18 +87,15 @@ pub fn supports_server_occlusion(_world: &World, _e: Entity) -> bool {
     false
 }
 
-/// `BaseNetworkable.children`, in add order (ours otherwise derives them: `children::children_of`).
+/// `BaseNetworkable.children`, in add order; every `Networkable` has one (required, so no archetype
+/// move of its own). Kept by `children::links`.
 #[derive(Component, Debug, Clone, Default)]
 pub struct NetChildren(pub Vec<Entity>);
 
 /// port: BaseNetworkable.AddChild — once, then `OnChildAdded`.
 #[crate::probe::hit]
 pub fn add_child(world: &mut World, this: Entity, child: Entity) {
-    let mut ent = world.entity_mut(this);
-    ent.insert_if_new(NetChildren::default());
-    let Some(mut c) = ent.get_mut::<NetChildren>() else { return };
-    if !c.0.contains(&child) {
-        c.0.push(child);
+    if push_child(&mut world.into(), this, child) {
         on_child_added(world, this, child);
     }
 }
@@ -106,12 +103,26 @@ pub fn add_child(world: &mut World, this: Entity, child: Entity) {
 /// port: BaseNetworkable.RemoveChild — then `OnChildRemoved`, even when it wasn't a child.
 #[crate::probe::hit]
 pub fn remove_child(world: &mut World, this: Entity, child: Entity) {
-    if let Some(mut c) = world.get_mut::<NetChildren>(this)
-        && let Some(i) = c.0.iter().position(|&x| x == child)
-    {
-        c.0.remove(i);
-    }
+    pull_child(&mut world.into(), this, child);
     on_child_removed(world, this, child);
+}
+
+/// `children.Add` unless there already; false then or when `this` is gone.
+pub(crate) fn push_child(world: &mut bevy_ecs::world::DeferredWorld, this: Entity, child: Entity) -> bool {
+    let Some(mut c) = world.get_mut::<NetChildren>(this) else { return false };
+    if c.0.contains(&child) {
+        return false;
+    }
+    c.0.push(child);
+    true
+}
+
+/// `children.Remove`; whether it was there.
+pub(crate) fn pull_child(world: &mut bevy_ecs::world::DeferredWorld, this: Entity, child: Entity) -> bool {
+    let Some(mut c) = world.get_mut::<NetChildren>(this) else { return false };
+    let Some(i) = c.0.iter().position(|&x| x == child) else { return false };
+    c.0.remove(i);
+    true
 }
 
 /// port: BaseNetworkable.OnChildAdded — empty on BaseNetworkable. TODO(exact): overrides.
