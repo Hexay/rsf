@@ -42,7 +42,7 @@ pub fn network_position_tick(world: &mut World, v: &Vector) -> Result<Option<Jso
 /// `ShouldUpdateNetworkGroup` check, true for every ticker.
 pub fn try_schedule_update_network_group(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
     let e = Entity::from_probe(&mut Cx::new(world, v), "this")?;
-    if super::network::should_update_network_group(world, e) {
+    if super::state_port::should_update_network_group(world, e) {
         let now = world.resource::<SimTime>().seconds();
         try_schedule_group_update(&mut world.entity_mut(e), now);
     }
