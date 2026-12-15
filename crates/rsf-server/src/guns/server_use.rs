@@ -54,7 +54,7 @@ pub fn server_use(world: &mut World, w: Entity, p: &UseParams, pose: UsePose) {
     if crate::entity::attack::has_attack_cooldown(world, w) {
         return;
     }
-    let owner = crate::entity::held::owner_player(world, w);
+    let owner = crate::entity::held_port::get_owner_player(world, w);
     let (Some(f), Some(m)) = (weapon_fields(world, w), world.get::<Magazine>(w).copied()) else { return };
     if m.contents <= 0 {
         signal_broadcast_with_fallback(world, w, SIGNAL_DRY_FIRE, 0, None, 0.0);
@@ -66,14 +66,10 @@ pub fn server_use(world: &mut World, w: Entity, p: &UseParams, pose: UsePose) {
     let npc_owner = owner.filter(|&o| crate::entity::hierarchy_port::is_npc(world, o));
     start_cooldown_raw(world, w, f.repeat_delay);
     let eyes = owner.map(|o| pose.eyes.unwrap_or_else(|| (crate::entity::bounds::eyes_position(world, o), crate::combat::player::body_forward(world, o))));
-    // TODO(exact): MuzzlePoint off a gun no mount poses
-    let Some((mut from, mut fwd)) = pose.muzzle.or(eyes) else { return };
-    if let Some((pos, _)) = eyes {
-        from = pos;
-    }
-    if let Some(o) = p.origin_override {
-        (from, fwd) = o;
-    }
+    // TODO(exact): MuzzlePoint off a gun no mount poses (an owner's eyes stand in for its forward)
+    let muzzle = pose.muzzle.or(eyes);
+    let from = eyes.map(|e| e.0).or(muzzle.map(|m| m.0));
+    let Some((from, mut fwd)) = p.origin_override.or(from.zip(muzzle.map(|m| m.1))) else { return };
     let Some(ammo) = ammo_def(world, m.ammo_type) else { return };
     let attack_fx = ammo.attack_effect_override.clone().or(f.attack_fx.clone());
     signal_broadcast_with_fallback(world, w, SIGNAL_ATTACK, 0, attack_fx.as_deref(), f.max_attack_effect_distance);
