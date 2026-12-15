@@ -164,6 +164,9 @@ pub struct Rec {
     pub queue: Option<String>,
     #[serde(default)]
     pub at: Option<u32>,
+    /// group_order: the network group whose members `ids` lists in slot order.
+    #[serde(default)]
+    pub group: Option<u32>,
     /// invoke_at: the handler (`default`, `fixed`, `unscaled`), the invoke's `Type.Method`, and
     /// (f32 bits) `initial` when still on addList, its `repeat` and `random`; `at` its due.
     #[serde(default)]
@@ -224,11 +227,20 @@ pub fn clock_ticks(recs: &[Rec], origin: f64) -> ClockTicks<'_> {
     // the window save's invoke phases only (rsf_server item_physics::net_position `animal_tick`)
     let save_tt = recs.iter().filter(|r| r.clock == "invoke_at" && r.t <= origin).map(|r| r.tt).max().flatten();
     let mut invoke_at = serde_json::Map::new();
+    // the last dump at or before the start (the start mark's, else the window save's): rsf_server entity::groups::seed_order
+    let group_tt = recs.iter().filter(|r| r.clock == "group_order" && r.t <= origin).map(|r| r.tt).max().flatten();
+    let mut group_order = serde_json::Map::new();
     for r in &recs {
         if r.clock == "invoke_at" {
             if let (true, Some(e), Some(m)) = (r.tt == save_tt && r.t <= origin, r.ent, &r.method) {
                 let h = r.handler.as_deref().unwrap_or("default");
                 invoke_at.insert(format!("{h}/{e}/{m}"), json!({ "at": r.at, "initial": r.initial, "repeat": r.repeat, "random": r.random, "stopped": r.stopped, "changed": r.changed }));
+            }
+            continue;
+        }
+        if r.clock == "group_order" {
+            if let (true, true, Some(g)) = (r.t <= origin, r.tt == group_tt, r.group) {
+                group_order.insert(g.to_string(), json!(r.ids));
             }
             continue;
         }
@@ -325,6 +337,9 @@ pub fn clock_ticks(recs: &[Rec], origin: f64) -> ClockTicks<'_> {
     v.set("recorded", json!(recs.iter().any(|r| r.clock != crate::decay_ticks::UNTIMED)));
     if !fsm_order.is_empty() {
         v.set("fsm_order", Value::Object(fsm_order));
+    }
+    if !group_order.is_empty() {
+        v.set("group_order", Value::Object(group_order));
     }
     if !invoke_at.is_empty() {
         v.set("invoke_at", Value::Object(invoke_at));

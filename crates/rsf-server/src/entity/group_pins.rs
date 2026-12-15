@@ -54,6 +54,27 @@ fn pinned_switch(world: &World, e: Entity, at: f32) -> Option<(u64, usize, f32)>
         .map(|(k, t)| (userid, k, t))
 }
 
+/// At the window start (`populate::pinned::start_clock`): each group's member order as vanilla's
+/// tap recorded it (`clock_ticks.group_order`, tap GroupOrderTap). A live save's order is
+/// pre-window join/swap-remove history the .sav does not keep. Recorded ids ours lacks are skipped.
+pub fn seed_order(world: &mut World) {
+    let Some(order) = world.get_resource::<SpawnPins>().map(|p| p.clocks.group_order.clone()) else { return };
+    if order.is_empty() {
+        return;
+    }
+    let mut groups = world.resource_mut::<super::groups::Groups>();
+    let mut keys: Vec<(u32, &Vec<u64>)> = order.iter().filter_map(|(g, ids)| Some((g.parse().ok()?, ids))).collect();
+    keys.sort_unstable_by_key(|&(g, _)| g);
+    let (mut absent, mut rest) = (0, groups.ids().filter(|g| keys.binary_search_by_key(g, |&(k, _)| k).is_err()).map(|g| groups.members(g).len()).sum::<usize>());
+    for (g, ids) in keys {
+        let ids: Vec<super::NetId> = ids.iter().map(|&i| super::NetId(i)).collect();
+        let (a, r) = groups.seed_order(g, &ids);
+        absent += a;
+        rest += r;
+    }
+    tracing::info!("group order pin: {} groups seeded; {absent} recorded members absent in ours (skipped), {rest} of ours unrecorded (kept after)", order.len());
+}
+
 /// From its pinned join on, a pinned player in game gets its pending invoke: queued before any of
 /// ours (`isCallingUpdateNetworkGroup` blocked those), so the earlier run stands. Gotcha: not
 /// before the join; a user's earlier session in the window owns the same player

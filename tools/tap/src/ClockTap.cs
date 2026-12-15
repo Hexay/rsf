@@ -76,6 +76,7 @@ namespace Rsf.Tap
             Debug.Log($"[rsf-tap] clock: {patched} methods patched");
             HerdTap.Arm(harmony);
             FsmQueueTap.Arm(harmony);
+            GroupOrderTap.Arm(harmony);
             InventoryClockTap.Arm(harmony);
             TodClockTap.Arm(harmony);
             SamClockTap.Arm(harmony);
