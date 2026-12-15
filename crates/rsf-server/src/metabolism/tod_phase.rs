@@ -178,6 +178,7 @@ fn by_time(world: &World, c: &TodClock, origin: f64) -> Option<(f64, Vec<(f64, f
     let clocks = &world.get_resource::<SpawnPins>()?.clocks;
     let loaded = f64::from(world.get_resource::<crate::persist::clocks::LoadedAt>()?.time);
     let length = day_length(world, c.day_length)?;
+    // TODO(exact): a sub-maximumDeltaTime skew rise (read jitter or a real loss: samples can't tell) moves the fit; inv2-sash-s28 end dateTime
     let lost = stalls(&clocks.tod_t, &clocks.engine_times, clocks.frame_origin.is_some());
     let samples: Vec<(f64, i64)> = clocks
         .tod_t
