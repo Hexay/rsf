@@ -150,19 +150,27 @@ pub fn is_dead(world: &World, e: Entity) -> bool {
     }
 }
 
-/// port: BaseCombatEntity.MarkHostileFor — a player's hostility
-/// window, extended to `duration` and told to it (`SetHostileLength`); no safe zones or
-/// hostile pauses exist here.
-/// port: BasePlayer.MarkHostileFor
+/// port: BaseCombatEntity.MarkHostileFor — `unHostileTime` extended to `realtime + duration`; a
+/// player's is [`mark_hostile_for_player`].
 #[crate::probe::hit]
 pub fn mark_hostile_for(world: &mut World, e: Entity, duration: f32) {
     if crate::plugins::interact_hooks::mark_hostile(world, e, duration) {
         return;
     }
+    if state_userid(world, e).is_some() {
+        return mark_hostile_for_player(world, e, duration);
+    }
+    let until = un_hostile(world, e);
+    let b = crate::sim::realtime(world) + duration;
+    state(world, e).un_hostile = until.max(b);
+}
+
+/// port: BasePlayer.MarkHostileFor — the hostility window extended to `duration` and told to the
+/// player (`SetHostileLength`); no safe zones or hostile pauses exist here.
+#[crate::probe::hit]
+pub fn mark_hostile_for_player(world: &mut World, e: Entity, duration: f32) {
     let until = un_hostile(world, e);
     let Some(userid) = state_userid(world, e) else {
-        let b = crate::sim::realtime(world) + duration;
-        state(world, e).un_hostile = until.max(b);
         return;
     };
     let now = world.resource::<SimTime>().seconds();

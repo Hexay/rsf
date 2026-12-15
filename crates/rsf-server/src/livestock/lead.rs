@@ -44,7 +44,7 @@ fn leader(world: &World, e: Entity) -> Option<Entity> {
     world.resource::<NetIndex>().0.get(&NetId(uid)).copied().filter(|&p| world.get::<Player>(p).is_some())
 }
 
-/// port: LivestockAnimal.CanLead (`IsSoreAt` is not ported: never sore).
+/// port: Rust.Ai.Gen2.LivestockAnimal.CanLead (`IsSoreAt` is not ported: never sore).
 #[crate::probe::hit]
 fn can_lead(world: &World, player: Entity, e: Entity) -> bool {
     !player_dead(world, player)
@@ -53,7 +53,7 @@ fn can_lead(world: &World, player: Entity, e: Entity) -> bool {
         && super::trust::trusts_to_handle(world, player, e)
 }
 
-/// port: LivestockAnimal.TryLead
+/// port: Rust.Ai.Gen2.LivestockAnimal.TryLead
 #[crate::probe::hit]
 pub fn try_lead(world: &mut World, player: Entity, e: Entity, wants: bool) -> bool {
     let leading = flags::has(world, e, LEADING);
@@ -77,14 +77,14 @@ pub fn try_lead(world: &mut World, player: Entity, e: Entity, wants: bool) -> bo
     true
 }
 
-/// port: LivestockAnimal.StopLeading (`ReleaseLeaderSpeed`: no player modifiers).
+/// port: Rust.Ai.Gen2.LivestockAnimal.StopLeading (`ReleaseLeaderSpeed`: no player modifiers).
 #[crate::probe::hit]
 pub fn stop_leading(world: &mut World, e: Entity) {
     set_networked_flag(world, e, LEADING, false);
     super::sync::set_leading(world, e, 0);
 }
 
-/// port: LivestockAnimal.Load's `fromDisk && IsLeading → StopLeading`, before any viewer (the
+/// port: Rust.Ai.Gen2.LivestockAnimal.Load's `fromDisk && IsLeading → StopLeading`, before any viewer (the
 /// record's flags directly: `Prefabs` is out of the world during the load).
 #[crate::probe::hit]
 pub fn load(world: &mut World, e: Entity) {
@@ -96,12 +96,12 @@ pub fn load(world: &mut World, e: Entity) {
     super::sync::write_leading(world, e, 0);
 }
 
-/// port: LivestockAnimal.OnGrabbedBy — all FSM: the mother's `OnGrabbedAtDependent`, the senses'
+/// port: Rust.Ai.Gen2.LivestockAnimal.OnGrabbedBy — all FSM: the mother's `OnGrabbedAtDependent`, the senses'
 /// target, `Provoke` (herd distress) or `Spook`; their effects come with the pinned herd decisions.
 #[crate::probe::hit]
 pub fn on_grabbed_by(_world: &mut World, _player: Entity, _e: Entity) {}
 
-/// port: LivestockAnimal.TickLead — the lead breaks when the leader is gone, dead or asleep, or
+/// port: Rust.Ai.Gen2.LivestockAnimal.TickLead — the lead breaks when the leader is gone, dead or asleep, or
 /// farther than `leadBreakDistance`.
 #[crate::probe::hit]
 pub fn tick_lead(world: &mut World, e: Entity) {

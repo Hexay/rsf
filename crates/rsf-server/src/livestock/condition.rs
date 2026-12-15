@@ -114,7 +114,7 @@ crate::probe::inventory::submit! {
     }
 }
 
-/// port: LivestockAnimal.SaveCondition — once a tick ran (before that the loaded value stands).
+/// port: Rust.Ai.Gen2.LivestockAnimal.SaveCondition — once a tick ran (before that the loaded value stands).
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
     if let (Some(c), Some(l)) = (state(world, e), msg.livestock_animal.as_deref_mut()) {

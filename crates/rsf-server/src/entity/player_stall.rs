@@ -118,14 +118,14 @@ pub fn is_in_creative_mode(world: &World, player: Entity) -> bool {
     all_users || has_player_flag(world, player, pf::CREATIVE_MODE)
 }
 
-/// port: BasePlayer.InGesture — a current gesture still finishing, or a looping one.
+/// port: BasePlayer.get_InGesture — a current gesture still finishing, or a looping one.
 #[crate::probe::hit]
 pub fn in_gesture(_world: &World, _player: Entity) -> bool {
     // TODO(exact): needs `currentGesture` / GestureConfig (gestures aren't modelled).
     false
 }
 
-/// port: BasePlayer.CurrentGestureIsSurrendering
+/// port: BasePlayer.get_CurrentGestureIsSurrendering
 #[crate::probe::hit]
 pub fn current_gesture_is_surrendering(world: &World, player: Entity) -> bool {
     if in_gesture(world, player) {
@@ -135,7 +135,7 @@ pub fn current_gesture_is_surrendering(world: &World, player: Entity) -> bool {
     false
 }
 
-/// port: BasePlayer.IsRestrainedOrSurrendering
+/// port: BasePlayer.get_IsRestrainedOrSurrendering
 #[crate::probe::hit]
 pub fn is_restrained_or_surrendering(world: &World, player: Entity) -> bool {
     super::player_flags::is_restrained(world, player) || current_gesture_is_surrendering(world, player)
@@ -147,7 +147,7 @@ pub fn is_designing_ai(_world: &World, _player: Entity) -> bool {
     false
 }
 
-/// port: BasePlayer.HasActiveTelephone — `activeTelephone != null`.
+/// port: BasePlayer.get_HasActiveTelephone — `activeTelephone != null`.
 #[crate::probe::hit]
 pub fn has_active_telephone(_world: &World, _player: Entity) -> bool {
     // TODO(exact): needs PhoneController's `activeTelephone` link (deployable::media::phone).

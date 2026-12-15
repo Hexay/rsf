@@ -111,9 +111,9 @@ pub fn run_tests(world: &mut World, e: Entity, models: &[Model], i: usize) -> bo
 
 fn test(v: &View, models: &[Model], c: &Cond) -> bool {
     match c {
-        Cond::Wall => !wall_triangle(v, true) && !wall_triangle(v, false),
-        Cond::WallTriangleLeft => wall_triangle(v, true),
-        Cond::WallTriangleRight => wall_triangle(v, false),
+        Cond::Wall => !wall_triangle_left(v) && !wall_triangle_right(v),
+        Cond::WallTriangleLeft => wall_triangle_left(v),
+        Cond::WallTriangleRight => wall_triangle_right(v),
         Cond::WallCornerLeft => wall_corner(v, true),
         Cond::WallCornerRight => wall_corner(v, false),
         Cond::FoundationSide(s) => foundation_side(v, s),
@@ -140,8 +140,17 @@ fn test(v: &View, models: &[Model], c: &Cond) -> bool {
 
 /// port: ModelConditionTest_WallTriangleLeft.CheckCondition — no wall, floor or the
 /// side's stability neighbour, and a roof (within 10°) or roof triangle (40°) on the top socket.
-/// port: ModelConditionTest_WallTriangleRight.CheckCondition
 #[crate::probe::hit]
+fn wall_triangle_left(v: &View) -> bool {
+    wall_triangle(v, true)
+}
+
+/// port: ModelConditionTest_WallTriangleRight.CheckCondition — the mirror of [`wall_triangle_left`].
+#[crate::probe::hit]
+fn wall_triangle_right(v: &View) -> bool {
+    wall_triangle(v, false)
+}
+
 fn wall_triangle(v: &View, left: bool) -> bool {
     let stability = if left { "wall/sockets/stability/1" } else { "wall/sockets/stability/2" };
     let blocked = ["wall/sockets/wall-female", "wall/sockets/floor-female/1", "wall/sockets/floor-female/2",
