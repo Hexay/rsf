@@ -112,11 +112,11 @@ fn one(name: &str, mode: Mode, fresh: bool) -> Line {
     if let (Some(err), Mode::Accept(_)) = (&legacy_live, mode) {
         return fail(Status::Error, format!("--accept refused: {err}"));
     }
-    let key = match cache::key(&e) {
+    let key = match cache::key(name, &e) {
         Ok(k) => k,
         Err(err) => return fail(Status::Error, err),
     };
-    let (o, cached, run) = match cache::get(name, &key).filter(|_| !fresh) {
+    let (o, cached, run) = match cache::get(name, &key).filter(|_| !fresh && cache::serves(&e)) {
         Some(o) => (o, " cached", String::new()),
         None => match replay_in(name, &e, "", "").and_then(super::sendcount::with_rows) {
             Ok((o, run)) => {
@@ -163,16 +163,17 @@ fn uncached(names: &[String]) -> Result<Vec<String>, String> {
     let mut out = Vec::new();
     for n in names {
         // a key that can't be made (a det entry without its physx child) is uncached, not a failed run
-        if !cache::key(&entry::load(n)?).is_ok_and(|k| cache::has(n, &k)) {
+        if !cached(n) {
             out.push(n.clone());
         }
     }
     Ok(out)
 }
 
-/// Whether `name` has a cached outcome for this binary (`false` when its entry or key doesn't load).
+/// Whether `name` has a cached outcome for this binary that `run` would serve (`false` when its entry or key
+/// doesn't load).
 fn cached(name: &str) -> bool {
-    entry::load(name).and_then(|e| cache::key(&e)).is_ok_and(|k| cache::has(name, &k))
+    entry::load(name).is_ok_and(|e| cache::serves(&e) && cache::key(name, &e).is_ok_and(|k| cache::has(name, &k)))
 }
 
 pub(super) fn line(status: Status, name: &str, text: &str) -> Line {

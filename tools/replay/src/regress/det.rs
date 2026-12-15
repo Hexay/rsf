@@ -95,7 +95,7 @@ pub fn summary(args: &[String]) -> Result<u8, String> {
             continue;
         }
         total += 1;
-        let Some(o) = cache::key(&e).ok().and_then(|k| cache::get(name, &k)) else {
+        let Some(o) = cache::key(name, &e).ok().and_then(|k| cache::get(name, &k)) else {
             missing.push(name.clone());
             continue;
         };
