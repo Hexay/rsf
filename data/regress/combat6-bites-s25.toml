@@ -28,7 +28,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 121
-max_payload_diffs = 85
+max_payload_diffs = 88
 absent = [
     "ConsoleCommand extra destroy frankensteintable.deployed @ -: AntiHack MeleeHack: Entity hit too far from collider",
     "ConsoleCommand extra destroy waterpurifier.deployed @ -: -",
@@ -158,4 +158,4 @@ causes = [
     "rpc server_updatemarker missing rpc client_receivemarkers @ -: -",
     "rpc sv_requestfile extra update @ map: -",
 ]
-accepted = ["probes≠ 655>654: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …5688 #91 79.004s rpc rpc_wantspush | missing: -  extra: rpc updateditemcontainer(other) [fix-gatherfarm34-pin] — let through: probes≠ 655>654"]
+accepted = ["payload≠ 88>85: gate-payload-pair (c6caab246) changed the count, server bytes same vs c6caab246^1 (out/gate/judgeids/ab-8p.txt) [gate-ceilings-1] — let through: payload≠ 88>85", "probes≠ 655>654: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …5688 #91 79.004s rpc rpc_wantspush | missing: -  extra: rpc updateditemcontainer(other) [fix-gatherfarm34-pin] — let through: probes≠ 655>654"]
