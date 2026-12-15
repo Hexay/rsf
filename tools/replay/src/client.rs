@@ -250,7 +250,9 @@ impl<'a> Client<'a> {
     }
 
     pub fn finish(mut self) -> Outcome {
-        let ids: Vec<u64> = self.van.ents.keys().copied().collect();
+        // settle is first-come: walk ascending (vanilla's allocation order, as Remap::paired), never HashMap order
+        let mut ids: Vec<u64> = self.van.ents.keys().copied().collect();
+        ids.sort_unstable();
         for v in ids {
             self.rw.remap.settle(v, &self.van, &self.ours);
         }
