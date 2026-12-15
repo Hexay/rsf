@@ -1,0 +1,16 @@
+entry = "clocks3-relations"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2026-12-15"
+
+[[seen]]
+when = "2026-12-15"
+kind = "internal"
+metric = "state≠"
+before = 118
+after = 119
+commit = "eb71b4fd6"
+wave = "20261215-002815-exact-uic-1"
+branches = ["exact-uic-1"]
