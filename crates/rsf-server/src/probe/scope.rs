@@ -63,17 +63,22 @@ pub fn enter(tag: &str, loose: bool, site: impl FnOnce(&mut Site)) -> Option<Cal
 
 /// `#[port]`/`#[hit]`'s entry: a record into the probes, or with `trace` into `+rsf.trace`'s.
 /// `prefab` (of `this`) runs only for a `when.prefab` filter.
+// Gotcha: keep these thin generic shims over the dyn `open_as`; every #[hit] fn instantiates them (research/speed/build-memory.md § Probe)
+#[inline]
 pub fn open(tag: &str, trace: bool, loose: bool, prefab: impl FnOnce() -> Option<u32>, site: impl FnOnce(&mut Site)) -> Option<Call> {
-    open_as(tag, trace, loose, false, prefab, site)
+    let (mut prefab, mut site) = (Some(prefab), Some(site));
+    open_as(tag, trace, loose, false, &mut || prefab.take().and_then(|f| f()), &mut |s: &mut Site| site.take().map_or((), |f| f(s)))
 }
 
 /// rsf_vehicle's `traced` on the server (`vehicle::engine::env`): a `+rsf.trace` record of `tag`,
 /// as `#[hit]`'s but for a fn the port crate runs.
+#[inline]
 pub fn open_bridged(tag: &str, site: impl FnOnce(&mut Site)) -> Option<Call> {
-    open_as(tag, true, true, true, || None, site)
+    let mut site = Some(site);
+    open_as(tag, true, true, true, &mut || None, &mut |s: &mut Site| site.take().map_or((), |f| f(s)))
 }
 
-fn open_as(tag: &str, trace: bool, loose: bool, bridged: bool, prefab: impl FnOnce() -> Option<u32>, site: impl FnOnce(&mut Site)) -> Option<Call> {
+fn open_as(tag: &str, trace: bool, loose: bool, bridged: bool, prefab: &mut dyn FnMut() -> Option<u32>, site: &mut dyn FnMut(&mut Site)) -> Option<Call> {
     let (p, spec, at) = CTX.with_borrow(|c| {
         let c = c.as_ref()?;
         let p = if trace { c.trace.as_ref() } else { c.probes.as_ref() }?;

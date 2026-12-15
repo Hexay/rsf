@@ -50,7 +50,7 @@ pub fn in_flight(tag: &str) -> bool {
 }
 
 /// The `n` innermost fns in flight, innermost first, past the recorded fn's own frame on top.
-pub fn callers(own: impl Fn(&str) -> bool, n: usize) -> Value {
+pub fn callers(own: &dyn Fn(&str) -> bool, n: usize) -> Value {
     CHAIN.with_borrow(|c| {
         let skip = usize::from(c.last().is_some_and(|t| own(t)));
         c.iter().rev().skip(skip).take(n).map(|t| Value::from(*t)).collect()
