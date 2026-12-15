@@ -1,0 +1,16 @@
+entry = "inv2-sash-s28"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2026-12-15"
+
+[[seen]]
+when = "2026-12-15"
+kind = "internal"
+metric = "state≠"
+before = 733
+after = 734
+commit = "196f7a050"
+wave = "nightly-20261215-023005"
+branches = []
