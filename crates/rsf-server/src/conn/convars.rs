@@ -176,6 +176,11 @@ pub fn float(world: &World, name: &str, def: f32) -> f32 {
     world.get_resource::<ConsoleVars>().and_then(|v| v.get(name)).and_then(rsf_vectors::cs_parse::single).unwrap_or(def)
 }
 
+/// An int `[ServerVar]` field's live value; `def` when ours has no value for it.
+pub fn int(world: &World, name: &str, def: i32) -> i32 {
+    world.get_resource::<ConsoleVars>().and_then(|v| v.get(name)).map_or(def, crate::console_args::to_int)
+}
+
 /// A bool `[ServerVar]` field's live value; `def` when ours has no value for it.
 pub fn flag(world: &World, name: &str, def: bool) -> bool {
     world.get_resource::<ConsoleVars>().and_then(|v| v.get(name)).filter(|s| !s.is_empty()).map_or(def, to_bool)

@@ -7,7 +7,7 @@ use rsf_proto::generated::protobuf::{PlayerLifeStory, PlayerLifeStoryDeathInfo};
 use super::hit::HitInfo;
 use super::state::{DeathBlow, state};
 use super::{damage, wounded};
-use crate::entity::bounds::{eyes_position, position};
+use crate::entity::bounds::position;
 use crate::entity::inventory::PlayerInventory;
 use crate::entity::life_story::add_life_stat;
 use crate::entity::player::Player;
@@ -15,14 +15,19 @@ use crate::entity::{Networkable, held_parent, network, rpc, world_item};
 use crate::item::moves::BELT;
 use crate::truth::{Prefabs, StringPool};
 
-/// port: PlayerBelt.DropActive — the active item thrown from the eyes (BasePlayer.Die's
-/// velocity), `svActiveItemID` cleared. No shields or boomerangs.
-#[crate::probe::hit]
-pub fn drop_active(world: &mut World, e: Entity) {
-    // TODO: vanilla draws these in BasePlayer.Die, among the corpse's (PHYSICS.md § Dropped bodies).
+/// BasePlayer.Die's `DropActive` throw: its two draws (stream keyed `PlayerBelt.DropActive`, kept
+/// for pins) through `death_throw`.
+pub fn drop_active_velocity(world: &mut World) -> rsf_physics::Vec3 {
+    // TODO: vanilla draws these among the corpse's (PHYSICS.md § Dropped bodies).
     let x = crate::rand::range(world, "PlayerBelt.DropActive", -2.0, 2.0);
     let z = crate::rand::range(world, "PlayerBelt.DropActive", -2.0, 2.0);
-    let velocity = crate::item_physics::velocity::death_throw(x, z);
+    crate::item_physics::velocity::death_throw(x, z)
+}
+
+/// port: PlayerBelt.DropActive — the active item dropped at `position` moving at `velocity`,
+/// `svActiveItemID` cleared. No shields or boomerangs.
+#[crate::probe::hit]
+pub fn drop_active(world: &mut World, e: Entity, position: rsf_physics::Vec3, velocity: rsf_physics::Vec3) {
     let Some(uid) = world
         .get::<PlayerInventory>(e)
         .and_then(|i| i.active().map(|item| item.uid))
@@ -37,7 +42,7 @@ pub fn drop_active(world: &mut World, e: Entity) {
         .and_then(|mut inv| inv.containers.0[BELT].remove(uid));
     let Some(mut item) = item else { return };
     held_parent::on_left_player(world, &mut item);
-    world_item::drop_moving(world, item, eyes_position(world, e).into(), velocity);
+    world_item::drop_moving(world, item, position.into(), velocity);
     if let Some(mut inv) = world.get_mut::<PlayerInventory>(e) {
         inv.active_item = 0;
     }
