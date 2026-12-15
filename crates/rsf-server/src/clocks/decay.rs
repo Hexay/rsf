@@ -151,13 +151,7 @@ fn car_decay(world: &mut World, e: Entity, outside: bool) {
     }
     let modules = crate::vehicle::attached_modules::attached(world, e);
     let max = if modules.is_empty() { max_health(world, e) } else { modules.iter().map(|&m| max_health(world, m)).fold(f32::MIN, f32::max) };
-    let damage = max * num;
-    for m in &modules {
-        hurt_decay(world, *m, damage, None, true);
-    }
-    if modules.is_empty() {
-        hurt_decay(world, e, damage, None, true);
-    }
+    crate::vehicle::engine::car::do_decay_damage(world, e, &modules, max * num);
 }
 
 /// port: HotAirBalloon.DecayTick past its gate (alive, not blasted for 600 s, not a fully
