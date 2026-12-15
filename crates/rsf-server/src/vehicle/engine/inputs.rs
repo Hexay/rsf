@@ -26,14 +26,13 @@ pub fn driving_inputs(world: &mut World, e: Entity) -> Option<([f32; 3], bool)> 
     })
 }
 
-/// port: Bike.GetFuelFraction — `Clamp01(GetFuelAmount() / 100)`.
+/// port: Bike.GetFuelFraction — rsf_vehicle's, on the bike's live tank.
 #[crate::probe::hit]
 pub fn bike_fuel_fraction(world: &mut World, e: Entity) -> Option<f32> {
     let mut v = world.get::<Engine>(e)?.0.clone();
     let tank = crate::vehicle::loot::fuel_storage(world, e);
     v.fuel.tank = tank.and_then(|t| world.get::<Networkable>(t)).map(|n| n.id.0);
-    let amount = rsf_vehicle::fuel::get_fuel_amount(&mut WorldEnv::new(world, e), &v.fuel);
-    Some(crate::math::mathf::clamp01(amount as f32 / 100.0))
+    Some(rsf_vehicle::ground::bike_fuel_fraction(&mut WorldEnv::new(world, e), &v))
 }
 
 /// `(GetFuelFraction(), SprintPercentRemaining)` for the bike's update RPC.
