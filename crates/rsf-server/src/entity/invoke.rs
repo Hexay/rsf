@@ -75,7 +75,7 @@ pub enum Invoke {
     SpinConditionLoss,
     /// `HelicopterDebris.OnCooledDown` (`item_physics::gib`)
     DebrisCooledDown,
-    /// `BaseProjectile.ServerUse`'s delayed `ProcessHit` (`autoturret::fire::DelayedHits`)
+    /// `BaseProjectile.ServerUse`'s delayed `ProcessHit` (`guns::server_use::DelayedHits`)
     DelayedHits,
     /// A scheduled event entity's delayed call (`crate::events::Timer`).
     Event(crate::events::Timer),

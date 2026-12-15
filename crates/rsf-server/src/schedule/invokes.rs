@@ -72,7 +72,7 @@ fn run(world: &mut World) {
                 crate::autoturret::spin::update_condition_loss(world, e);
             }
             Invoke::InflictRads | Invoke::CheckRads => crate::entity::loot_rads::run_on_clock(world, e, kind, at),
-            Invoke::DelayedHits => crate::autoturret::run_delayed_hits(world, e),
+            Invoke::DelayedHits => crate::guns::server_use::run_delayed_hits(world, e),
             Invoke::DebrisCooledDown => crate::item_physics::gib::on_cooled_down(world, e),
             Invoke::FlameTick => crate::weapons::flamethrower::flame_tick(world, e, at),
             Invoke::StopFlameState => crate::weapons::flamethrower::stop_flame_state(world, e),
