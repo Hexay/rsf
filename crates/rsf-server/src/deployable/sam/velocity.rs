@@ -33,7 +33,7 @@ pub fn local_velocity(world: &World, e: Entity) -> Vec3 {
 #[crate::probe::hit]
 pub fn angular_velocity(world: &World, e: Entity) -> rsf_physics::Quat {
     match world.get::<crate::events::cargo::CargoShip>(e) {
-        Some(s) => crate::math::unity::euler(Vec3::new(0.0, s.turn_speed, 0.0)),
+        Some(s) => crate::math::unity::euler(rsf_physics::v3(0.0, s.turn_speed, 0.0)),
         None => rsf_physics::Quat::IDENTITY,
     }
 }
