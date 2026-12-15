@@ -178,7 +178,7 @@ fn by_time(world: &World, c: &TodClock, origin: f64) -> Option<(f64, Vec<(f64, f
     let clocks = &world.get_resource::<SpawnPins>()?.clocks;
     let loaded = f64::from(world.get_resource::<crate::persist::clocks::LoadedAt>()?.time);
     let length = day_length(world, c.day_length)?;
-    let lost = stalls(&clocks.tod_t, &clocks.engine_times);
+    let lost = stalls(&clocks.tod_t, &clocks.engine_times, clocks.frame_origin.is_some());
     let samples: Vec<(f64, i64)> = clocks
         .tod_t
         .iter()
@@ -228,9 +228,10 @@ fn by_time(world: &World, c: &TodClock, origin: f64) -> Option<(f64, Vec<(f64, f
 }
 
 /// Per sample, `Time.time` vanilla lost to stalls since the first (`realtimeSinceStartup − Time.time` of its
-/// EnvSync snapshot, `engine_times`); zeros when the two lists don't pair one to one.
-fn stalls(tod_t: &[(f64, i64)], engine_times: &[(u32, u32)]) -> Vec<f64> {
-    if engine_times.len() != tod_t.len() {
+/// EnvSync snapshot, `engine_times`); zeros when the two lists don't pair one to one, or on a capture with `tt`
+/// records (`warped`: `frame_origin` set), whose send times the replay already warped onto `Time.time`.
+fn stalls(tod_t: &[(f64, i64)], engine_times: &[(u32, u32)], warped: bool) -> Vec<f64> {
+    if warped || engine_times.len() != tod_t.len() {
         return vec![0.0; tod_t.len()];
     }
     let skew: Vec<f64> = engine_times.iter().map(|&(t, r)| f64::from(f32::from_bits(r)) - f64::from(f32::from_bits(t))).collect();
