@@ -26,12 +26,12 @@ use crate::entity::{NetId, NetIndex, Networkable};
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SpawnedBy(pub Entity);
 
-/// The children `kill` takes down before `e`, in net id order.
+/// The children `kill` takes down before `e`, in add order (`links::sort_in_add_order`).
 pub fn children_of(world: &mut World, e: Entity) -> Vec<Entity> {
     let mut v: Vec<(NetId, Entity)> = crate::entity::net_cached::with_query::<(Entity, &Networkable, &SpawnedBy), (), _>(world, |q, w| {
         q.iter(w).filter(|(_, _, s)| s.0 == e).map(|(c, n, _)| (n.id, c)).collect()
     });
-    v.sort_unstable_by_key(|(id, _)| *id);
+    links::sort_in_add_order(world, e, &mut v);
     v.into_iter().map(|(_, c)| c).collect()
 }
 

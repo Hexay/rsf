@@ -89,7 +89,7 @@ pub fn set_slot(world: &mut World, e: Entity, slot: i32, child: Option<NetId>) {
     world.entity_mut(e).insert((slots, NetworkDirty));
 }
 
-/// The slot children of `parent`, by id (`BaseEntity.children` of slot deployables).
+/// The slot children of `parent` in add order (`BaseEntity.children` of slot deployables).
 pub fn children_of(world: &mut World, parent: NetId) -> Vec<Entity> {
     let mut v: Vec<_> = world
         .query::<(Entity, &Networkable, &Child)>()
@@ -97,7 +97,11 @@ pub fn children_of(world: &mut World, parent: NetId) -> Vec<Entity> {
         .filter(|(_, _, c)| c.parent == parent)
         .map(|(e, n, _)| (n.id, e))
         .collect();
-    v.sort_by_key(|(id, _)| *id);
+    if let Some(p) = world.resource::<crate::entity::NetIndex>().0.get(&parent).copied() {
+        crate::children::links::sort_in_add_order(world, p, &mut v);
+    } else {
+        v.sort_by_key(|(id, _)| *id);
+    }
     v.into_iter().map(|(_, e)| e).collect()
 }
 

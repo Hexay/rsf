@@ -54,6 +54,13 @@ pub fn relink_ids(world: &mut World, child: Entity, old: Option<NetId>, new: Opt
     relink(world, child, old, new);
 }
 
+/// `parent`'s children `v` (net id, entity) in `BaseNetworkable.children` order.
+/// TODO(exact): a child missing from `NetChildren` (a link ours makes without a hook) goes last, by net id.
+pub fn sort_in_add_order(world: &World, parent: Entity, v: &mut [(NetId, Entity)]) {
+    let list = world.get::<crate::entity::networkable_port::NetChildren>(parent).map_or(&[][..], |c| &c.0[..]);
+    v.sort_by_key(|&(id, e)| (list.iter().position(|&c| c == e).unwrap_or(usize::MAX), id));
+}
+
 fn by_id(world: &DeferredWorld, id: NetId) -> Option<Entity> {
     world.get_resource::<NetIndex>()?.0.get(&id).copied()
 }

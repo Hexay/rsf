@@ -43,6 +43,9 @@ pub fn update_visibility_invis(world: &mut World, e: Entity) -> bool {
     let dead_owner = owner_player(world, e).is_some() && super::held_port::get_owner_player(world, e).is_none();
     if dead_owner {
         unparent_to_cell(world, e);
+    } else if super::held_port::get_owner_player(world, e).is_some() {
+        let owner = world.get::<Held>(e).and_then(|h| h.owner);
+        crate::children::links::relink_ids(world, e, owner, owner);
     }
     let bone = hand_bone(world, e);
     let Some(mut h) = world.get_mut::<Held>(e) else {
