@@ -149,7 +149,7 @@ impl Agent {
     }
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.ShouldRepullSteeringCorners
-    fn should_repull(&self, time: f32) -> bool {
+    pub fn should_repull(&self, time: f32) -> bool {
         let w = f64::from;
         let Some(c) = self.corners.first() else { return true };
         let (dx, dz) = (self.next[0] - c[0], self.next[2] - c[2]);

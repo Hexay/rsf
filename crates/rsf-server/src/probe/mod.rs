@@ -39,7 +39,7 @@ pub use arg::{Arg, EntOf, ProbeArg, ProbeEnt, RecArg, RecEnt, SkipArg, SkipEnt};
 pub use hit::{Hit, HitRef, hits, write_hits};
 pub use host::{HostOf, HostScope, ProbeHost, RecHost, SkipHost, host, host_scope};
 pub use inventory;
-pub use rsf_port::{hit, methods, port};
+pub use rsf_port::{hit, invoker, methods, port};
 pub use frames::Frame;
 pub use record::{Call, call, prefab, ret};
 use record::start;

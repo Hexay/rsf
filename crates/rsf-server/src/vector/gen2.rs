@@ -61,7 +61,10 @@ pub fn release(world: &mut World) {
 /// Pre node `n`'s field `k` on `e`: a brain component's (`part`: `n` is a located component),
 /// else the `watch::Field` registry's `path`.
 pub fn set_field(world: &mut World, e: Entity, n: &Node, part: bool, k: &str, path: &str, val: &Value) -> Result<(), String> {
-    let brain = (part && world.contains_resource::<Ai>()).then(|| brain::set(world, e, &n.ty, k, val)).flatten();
+    let brain = match part {
+        true => world.contains_resource::<Ai>().then(|| brain::set(world, e, &n.ty, k, val)).flatten(),
+        false => brain::set_owner(world, e, k, val),
+    };
     brain.unwrap_or_else(|| super::fields::set(world, e, path, val))
 }
 
@@ -92,6 +95,15 @@ pub fn observe(world: &mut World, v: &Vector) -> HashMap<(u64, String), Map<Stri
         keys.sort_unstable();
         keys.dedup();
         out.insert((host, at.to_owned()), brain::read(world, e, &n.ty, &keys));
+    }
+    // a livestock entity node's owner fields, keyed with an empty `at`
+    for n in &v.pre.nodes {
+        let Some(id) = n.id else { continue };
+        let Ok(Some(e)) = net_entity(world, &Value::from(id)) else { continue };
+        let keys: Vec<&str> = n.v.keys().chain(v.post.node(id).into_iter().flat_map(|p| p.v.keys())).map(String::as_str).collect();
+        if let Some(m) = brain::read_owner(world, e, &keys) {
+            out.insert((id, String::new()), m);
+        }
     }
     out
 }
