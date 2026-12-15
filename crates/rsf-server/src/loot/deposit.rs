@@ -57,8 +57,18 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
     let Some(target) = super::nested::container_mut(&mut loot, container) else {
         return;
     };
-    if target.is_locked()
-        || !target.can_accept_item(world.resource::<ItemDefinitions>(), &item, slot)
+    if target.is_locked() {
+        tracing::debug!(target: "rsf_server::validate", "MoveItem to loot: locked");
+        return;
+    }
+    let occupant = (slot >= 0).then(|| target.slot(slot).map(|i| target.items[i].clone())).flatten();
+    if let Some(o) = occupant.filter(|o| o.uid != item.uid && !(o.itemid == item.itemid && o.stackable > 1))
+        && let Err(reason) = crate::entity::player_inv_events::can_swap_items_from(world, player, src, &o, &item)
+    {
+        crate::building::errors::show_toast_overlay(world, player, reason, true, &[]);
+        return;
+    }
+    if !target.can_accept_item(world.resource::<ItemDefinitions>(), &item, slot)
         || (Some(container) == root && !crate::deployable::display::vending_guard::can_accept_item(world, src, player))
         || !crate::plugins::item_hooks::can_accept_item(world, target.uid, &item, slot, Some(player))
     {
