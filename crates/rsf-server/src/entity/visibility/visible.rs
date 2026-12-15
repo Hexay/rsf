@@ -4,6 +4,7 @@ use super::super::tiles::push_unique;
 use crate::math::cast::MonoClamp;
 use super::{DEEP_SEA_GROUP, DUNGEON_LAYER, GLOBAL_GROUP, Layer, MAIN_ISLAND_GROUP, RADIUS_DEEP_SEA, ROOM_GROUP_START, VisibilityGrid};
 
+#[crate::probe::methods]
 impl VisibilityGrid {
     /// port: NetworkVisibilityGrid.GetVisibleFromFar (no override convar): deep sea cells see
     /// `visibilityRadiusDeepSea` when it is larger.

@@ -11,6 +11,7 @@ use crate::math::Vec3;
 pub mod grid_ids_port;
 pub mod grid_port;
 mod inside;
+mod vector;
 mod visible;
 
 pub const GLOBAL_GROUP: u32 = 0;
@@ -91,6 +92,7 @@ pub struct VisibilityGrid {
     offsets: Vec<Vec<(i32, i32)>>,
 }
 
+#[crate::probe::methods]
 impl VisibilityGrid {
     /// Field defaults of the class, except what the prefab overrides [inferred from
     /// out/tap/25675327]: `gridSize` 16384 (layer-1 cells around 256 for a 1000 m map), and the

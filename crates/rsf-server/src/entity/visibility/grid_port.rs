@@ -30,6 +30,7 @@ impl GridGroups {
     }
 }
 
+#[crate::probe::methods]
 impl VisibilityGrid {
     /// port: NetworkVisibilityGrid.get_SmallCellSize —`baseCellSize * 0.5` (layer 1's cell is `baseCellSize`).
     #[crate::probe::hit]
