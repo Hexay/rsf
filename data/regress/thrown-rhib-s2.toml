@@ -33,7 +33,8 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 142
-max_payload_diffs = 152
+max_payload_diffs = 153
+noise_payload = 1
 absent = [
     "ConsoleCommand extra console chat.add @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -102,3 +103,4 @@ causes = [
     "rpc throwcontents missing rpc updateditemcontainer @ waterjug.entity: -",
     "rpc unlocksign extra rpc updateditemcontainer @ carvable.pumpkin: CarvablePumpkin.UnLockSign: CanUnlockSign",
 ]
+accepted = ["regress noise: payload≠ 153/152/152/152/152 over 5 runs, ceiling 152→153"]
