@@ -27,8 +27,8 @@ const SPRINTING: i32 = 0x10;
 pub struct LifeStory {
     /// `hasSentPresenceState` (`Some` once UpdateRichPresenceState went out this life).
     pub sent_category: Option<i32>,
-    /// `timeBorn`, sim seconds (the sim has no wall clock for `Epoch.Current`).
-    pub born: f32,
+    /// `timeBorn`, `Epoch.Current` seconds.
+    pub time_born: u32,
     pub seconds_alive: f32,
     pub seconds_sleeping: f32,
     pub seconds_wilderness: f32,
@@ -55,9 +55,9 @@ pub struct LifeStory {
 
 impl LifeStory {
     /// A loaded `currentLife`: its counters go on from the saved values.
-    pub fn loaded(l: &PlayerLifeStory, born: f32) -> Self {
+    pub fn loaded(l: &PlayerLifeStory) -> Self {
         Self {
-            born,
+            time_born: l.time_born,
             seconds_alive: l.seconds_alive,
             seconds_sleeping: l.seconds_sleeping,
             seconds_wilderness: l.seconds_wilderness,
@@ -115,11 +115,15 @@ crate::probe::inventory::submit! {
 /// `key`'s count, appended on first use; nothing without a life story.
 #[crate::probe::hit]
 pub fn add_life_stat(world: &mut World, e: Entity, key: &str, value: i32) {
-    let Some(mut p) = world.get_mut::<Player>(e) else { return };
-    let Some(story) = p.life_story.as_mut() else { return };
-    match story.generic_stats.iter_mut().find(|s| s.key.as_deref() == Some(key)) {
+    let stats = if world.get::<Player>(e).is_some() {
+        world.get_mut::<Player>(e).and_then(|p| p.into_inner().life_story.as_mut()).map(|s| &mut s.generic_stats)
+    } else {
+        crate::npc::disk_state::life_story(world, e).map(|l| &mut l.generic_stats)
+    };
+    let Some(stats) = stats else { return };
+    match stats.iter_mut().find(|s| s.key.as_deref() == Some(key)) {
         Some(s) => s.value += value,
-        None => story.generic_stats.push(GenericStat { key: Some(key.to_owned()), value }),
+        None => stats.push(GenericStat { key: Some(key.to_owned()), value }),
     }
 }
 

@@ -29,7 +29,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 223
-max_payload_diffs = 74
+max_payload_diffs = 75
 absent = [
     "ConsoleCommand extra destroy jackhammer.entity @ -: AntiHack ProjectileHack: Not throwable (jackhammer.entity)",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
@@ -108,6 +108,7 @@ causes = [
     "rpc sv_requestfile extra rpc client_changeskin @ vineswingmountable: -",
 ]
 accepted = [
+    "payload≠ 75>74: gate-payload-pair (c6caab246) changed the count, server bytes same vs c6caab246^1 (out/gate/judgeids/ab-8p.txt) [gate-ceilings-1] — let through: payload≠ 75>74",
     "differ 36>35: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …5186 #84 41.757s rpc throwcontents | missing: -  extra: rpc updateditemcontainer(own); missing: rpc updateitem(other)  extra: - [fix-gatherfarm34-pin] — let through: differ 36>35",
     "gf41 terrain checks on their frame: player 38493's terrain kill now on vanilla's ClockTap check frame (tt 51.39028, was one step late); previousLife.secondsAlive/Wilderness one frame short (163.58467 vs 163.58858) = ours' life story credits a frame after its terrain check, vanilla LifeStoryUpdate precedes ValidateAgainstTerrain (wip-gatherfarm41-lifestory) — let through: state≠ 243>241",
 ]

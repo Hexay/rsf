@@ -36,7 +36,7 @@ impl T_BaseNetworkable for EcsCx<'_> {
     }
 
     fn BaseNetworkable__get_UseParallelSaves(&mut self) -> bool {
-        crate::entity::networkable_groups_port::use_parallel_saves()
+        crate::entity::networkable_groups_port::use_parallel_saves(&self.world)
     }
 
     /// A despawned entity's handle is destroyed, not a binding gap ([`EcsCx::e`] would be).

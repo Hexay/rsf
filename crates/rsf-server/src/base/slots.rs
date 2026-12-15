@@ -24,6 +24,7 @@ pub struct Slots(pub [Option<NetId>; COUNT]);
 
 /// A slot child: `parentEntity` and `parentBone` (`StringPool.Get(anchor)`).
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+#[component(on_insert = crate::children::links::on_link::<Child>, on_remove = crate::children::links::on_unlink::<Child>)]
 pub struct Child {
     pub parent: NetId,
     pub bone: u32,

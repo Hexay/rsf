@@ -112,6 +112,7 @@ fn change_parent(world: &mut World, player: Entity, new: Option<Entity>) -> bool
     if let Some(mut p) = world.get_mut::<Player>(player) {
         p.parent = next;
     }
+    crate::children::links::relink(world, player, old.map(|p| p.entity), new);
     true
 }
 

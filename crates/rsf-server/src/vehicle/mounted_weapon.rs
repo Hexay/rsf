@@ -136,9 +136,10 @@ fn add_to_turret(world: &mut World, gun: Entity, turret: Entity, attach: &str) {
     let Some((id, group)) = world.get::<Networkable>(turret).map(|n| (n.id, n.group)) else { return };
     let bone = world.resource::<StringPool>().get(attach);
     let Some(mut h) = world.get_mut::<Held>(gun) else { return };
-    h.owner = Some(id);
+    let was = h.owner.replace(id);
     h.bone = bone;
     h.flags = (h.flags & !entity_flags::DISABLED) | RESERVED5 | RESERVED8;
+    crate::children::links::relink_ids(world, gun, was, Some(id));
     let local = Parented { parent: turret, bone, local_pos: rsf_physics::v3(0.0, 0.0, 0.0), local_rot: rsf_physics::quat(0.0, 0.0, 0.0, 1.0) };
     world.entity_mut(gun).insert(local);
     if let Some(g) = group {
