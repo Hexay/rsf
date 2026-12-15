@@ -39,6 +39,15 @@ pub fn seconds_since_attacked(world: &World, e: Entity) -> f32 {
 
 /// `health = value` of a non-player, with the network form's mirror (`baseCombat.health`).
 pub fn set_health(world: &mut World, e: Entity, health: f32) {
+    if let Some(old) = store_health(world, e, health).filter(|&o| o != health) {
+        crate::vehicle::balloon_equip::on_health_changed(world, e, old, health);
+        crate::vehicle::conditionals::on_health_changed(world, e, old, health);
+        crate::vehicle::engine::car::on_health_changed(world, e);
+    }
+}
+
+/// `_health = value` of a non-player (no `OnHealthChanged`), with its mirrors; the old value.
+pub fn store_health(world: &mut World, e: Entity, health: f32) -> Option<f32> {
     let mut old = None;
     if let Some(mut c) = world.get_mut::<Combat>(e) {
         old = Some(std::mem::replace(&mut c.health, health));
@@ -49,11 +58,7 @@ pub fn set_health(world: &mut World, e: Entity, health: f32) {
         bc.health = health;
     }
     crate::farming::mirror_health(world, e, health);
-    if let Some(old) = old.filter(|&o| o != health) {
-        crate::vehicle::balloon_equip::on_health_changed(world, e, old, health);
-        crate::vehicle::conditionals::on_health_changed(world, e, old, health);
-        crate::vehicle::engine::car::on_health_changed(world, e);
-    }
+    old
 }
 
 /// `lifestate = Dead|Alive` of a non-player, with the network form's `baseCombat.state`.

@@ -27,11 +27,21 @@ pub fn local_velocity(world: &World, e: Entity) -> Vec3 {
     local_velocity_server(world, e)
 }
 
-/// port: BaseEntity.GetAngularVelocity — BaseEntity's `GetAngularVelocityServer` (identity).
-/// TODO: the BaseVehicle/CargoShip/HotAirBalloon overrides read rigidbody state ours lacks (gap (a)).
+/// port: BaseEntity.GetAngularVelocity — `GetAngularVelocityServer`: a cargo ship's
+/// `Quaternion.Euler(0, currentTurnSpeed, 0)`, else BaseEntity's identity.
+/// TODO(exact): the BaseVehicle/HotAirBalloon overrides read rigidbody state ours lacks (gap (a)).
 #[crate::probe::hit]
-pub fn angular_velocity(_world: &World, _e: Entity) -> rsf_physics::Quat {
-    rsf_physics::Quat::IDENTITY
+pub fn angular_velocity(world: &World, e: Entity) -> rsf_physics::Quat {
+    match world.get::<crate::events::cargo::CargoShip>(e) {
+        Some(s) => crate::math::unity::euler(Vec3::new(0.0, s.turn_speed, 0.0)),
+        None => rsf_physics::Quat::IDENTITY,
+    }
+}
+
+/// `baseEntity.GetAngularVelocity() * transform.localPosition - transform.localPosition` of `e` under `p`.
+fn spin_offset(world: &World, p: Entity, e: Entity) -> Vec3 {
+    let (local, _, _) = crate::entity::bounds::local_frame(world, e);
+    crate::math::unity::rotate(angular_velocity(world, p), local) - local
 }
 
 /// port: BaseEntity.GetWorldVelocity
@@ -43,16 +53,14 @@ pub fn world_velocity(world: &World, e: Entity) -> Vec3 {
 fn world_velocity_at(world: &World, e: Entity, depth: u8) -> Vec3 {
     let Some(p) = crate::children::parent_of(world, e).filter(|_| depth > 0) else { return local_velocity(world, e) };
     let (_, rot) = crate::entity::bounds::world_frame(world, p);
-    let _ = angular_velocity(world, p);
-    world_velocity_at(world, p, depth - 1) + crate::math::unity::rotate(rot, local_velocity(world, e))
+    world_velocity_at(world, p, depth - 1) + spin_offset(world, p, e) + crate::math::unity::rotate(rot, local_velocity(world, e))
 }
 
 /// port: BaseEntity.GetParentVelocity
 #[crate::probe::hit]
 pub fn parent_velocity(world: &World, e: Entity) -> Vec3 {
     let Some(p) = crate::children::parent_of(world, e) else { return Vec3::ZERO };
-    let _ = angular_velocity(world, p);
-    world_velocity(world, p)
+    world_velocity(world, p) + spin_offset(world, p, e)
 }
 
 /// `InheritedVelocityScale` / `InheritedVelocityDirection` of a parent: CargoShip 1, TrainCar 0.5,
