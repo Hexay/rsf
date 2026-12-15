@@ -50,10 +50,11 @@ fn host_frame(world: &World, host: Entity) -> Local {
     Local { position, rotation, scale: PVec3::ONE }
 }
 
-/// port: BaseEntity.SetParent(BaseEntity,bool,bool) — `worldPositionStays`: the heli's world pose re-expressed under
-/// the host (or kept as a root's).
+/// port: BaseEntity.SetParent(BaseEntity,bool,bool) — `RemoveChild` from the old host, `AddChild` to the new;
+/// `worldPositionStays`: the heli's world pose re-expressed under the host (or kept as a root's).
 #[crate::probe::hit]
-fn set_parent(world: &World, h: &mut PatrolHeli, host: Option<Entity>) {
+fn set_parent(world: &mut World, e: Entity, h: &mut PatrolHeli, host: Option<Entity>) {
+    crate::children::links::relink(world, e, h.parent.map(|p| p.host), host);
     let Some(host) = host else {
         h.parent = None;
         return;
@@ -103,19 +104,19 @@ fn should_parent(h: &PatrolHeli, host: Entity, t: &ParentTrigger, bypass: bool) 
 
 /// port: TriggerParent.OnEntityLeave — `Unparent`: another trigger it is in, else none.
 #[crate::probe::hit]
-fn on_entity_leave(world: &World, h: &mut PatrolHeli, host: Entity, inside: &[(Entity, usize)]) {
+fn on_entity_leave(world: &mut World, e: Entity, h: &mut PatrolHeli, host: Entity, inside: &[(Entity, usize)]) {
     if h.parent.is_some_and(|p| p.host == host) {
         let other = inside.iter().find(|(o, j)| *o != host && triggers(world, *o).get(*j).is_some_and(|t| should_parent(h, *o, t, true)));
-        set_parent(world, h, other.map(|o| o.0));
+        set_parent(world, e, h, other.map(|o| o.0));
     }
 }
 
 /// port: TriggerParent.OnEntityEnter — `ShouldParent` → `Parent`.
 #[crate::probe::hit]
-fn on_entity_enter(world: &World, h: &mut PatrolHeli, host: Entity, i: usize) {
+fn on_entity_enter(world: &mut World, e: Entity, h: &mut PatrolHeli, host: Entity, i: usize) {
     let parent = triggers(world, host).get(i).is_some_and(|t| should_parent(h, host, t, false));
     if parent && h.parent.is_none_or(|p| p.host != host) {
-        set_parent(world, h, Some(host));
+        set_parent(world, e, h, Some(host));
     }
 }
 
@@ -132,10 +133,10 @@ pub fn physics_step(world: &mut World, e: Entity, h: &mut PatrolHeli) {
     let now = overlaps(world, e, h);
     let seen = std::mem::replace(&mut h.parent_seen, now.clone());
     for &(host, _) in seen.iter().filter(|s| !now.contains(s)) {
-        on_entity_leave(world, h, host, &now);
+        on_entity_leave(world, e, h, host, &now);
     }
     for &(host, i) in now.iter().filter(|s| !seen.contains(s)) {
-        on_entity_enter(world, h, host, i);
+        on_entity_enter(world, e, h, host, i);
     }
 }
 

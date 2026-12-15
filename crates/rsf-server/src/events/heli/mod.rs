@@ -53,6 +53,7 @@ pub enum State {
 
 /// PatrolHelicopterAI's runtime fields (vanilla names in the dump: `events::heli::dump`).
 #[derive(Component, Debug, Clone)]
+#[component(on_despawn = crate::children::links::on_unlink::<PatrolHeli>)]
 pub struct PatrolHeli {
     pub pos: PVec3,
     pub rot: Quat,
