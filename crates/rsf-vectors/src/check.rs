@@ -42,7 +42,7 @@ pub struct Observed {
     /// `msg` is ours' whole Save chain for `this`, not just the port's part: see [`compare_msg`].
     pub msg_chain: bool,
     /// Pre fields ours doesn't model, so the call ran without them. A pass stands, since ours reads
-    /// no such field. A fail is [`Outcome::FailUnmodelled`].
+    /// no such field. A fail is [`Outcome::FailUnmodelled`] only if vanilla reads one ([`Port::read_by_vanilla`]).
     pub unmodelled: Vec<String>,
     /// The port panicked on a run with `unmodelled` fields (caught there): a fail.
     pub panicked: bool,
@@ -72,6 +72,11 @@ pub trait Port {
     fn normalize_field(&self, _ty: &str, _field: &str, v: &Value) -> Value {
         v.clone()
     }
+    /// Whether vanilla's `f` reads the pre field an [`Observed::unmodelled`] entry names. Only `Some(true)`
+    /// lets that field excuse a fail; unknown is a real fail.
+    fn read_by_vanilla(&self, _f: &str, _unmodelled: &str) -> Option<bool> {
+        None
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -79,9 +84,9 @@ pub enum Outcome {
     Pass,
     Fail(String),
     Skip(String),
-    /// A fail with pre fields ours doesn't model ([`Observed::unmodelled`]): `<first field>; <fail>`.
-    /// Not a test failure (the cause may be the missing field), but it blocks the fn from counting
-    /// as verified, as a fail does.
+    /// A fail with a pre field ours doesn't model ([`Observed::unmodelled`]) that vanilla's fn reads:
+    /// `<first such field>; <fail>`. Not a test failure (the cause may be the missing field), but it
+    /// blocks the fn from counting as verified, as a fail does.
     FailUnmodelled(String),
 }
 
@@ -144,10 +149,15 @@ pub fn check_paired(port: &dyn Port, v: &Vector, probed: &HashSet<String>) -> (O
         Some(Ok(o)) => o,
     };
     let compared = if obs.panicked { Err("port panicked".into()) } else { compare(port, v, &obs) };
-    match (compared, obs.unmodelled.first()) {
-        (Ok(()), _) => (Outcome::Pass, crate::paired::count(port, v, &obs)),
-        (Err(e), Some(u)) => (Outcome::FailUnmodelled(format!("{u}; {e}")), none),
-        (Err(e), None) => (Outcome::Fail(e), none),
+    let e = match compared {
+        Ok(()) => return (Outcome::Pass, crate::paired::count(port, v, &obs)),
+        Err(e) => e,
+    };
+    match (obs.unmodelled.iter().find(|u| port.read_by_vanilla(&v.f, u) == Some(true)), obs.unmodelled.first()) {
+        (Some(u), _) => (Outcome::FailUnmodelled(format!("{u}; {e}")), none),
+        // the field without its "not settable" (tools/vector-triage.py files that under bench)
+        (None, Some(u)) => (Outcome::Fail(format!("{e}; unread unsettable {}", u.split(':').next().unwrap_or(u))), none),
+        (None, None) => (Outcome::Fail(e), none),
     }
 }
 
