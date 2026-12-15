@@ -66,9 +66,7 @@ pub fn trigger_point(world: &World, player: Entity) -> PVec3 {
 /// port: BasePlayer.GetMountVelocity
 #[crate::probe::hit]
 pub fn get_mount_velocity(world: &World, player: Entity) -> PVec3 {
-    // TODO(exact): mounted, needs BaseMountable.GetWorldVelocity; zero either way here.
-    let _ = super::player_flags::get_mounted(world, player);
-    PVec3::ZERO
+    super::player_flags::get_mounted(world, player).map_or(PVec3::ZERO, |m| crate::deployable::sam::velocity::world_velocity(world, m))
 }
 
 /// port: BasePlayer.GetInheritedProjectileVelocity
@@ -81,9 +79,8 @@ pub fn get_inherited_projectile_velocity(world: &World, player: Entity, directio
 /// port: BasePlayer.GetInheritedDropVelocity
 #[crate::probe::hit]
 pub fn get_inherited_drop_velocity(world: &World, player: Entity) -> PVec3 {
-    // TODO(exact): needs BaseEntity.GetInheritedDropVelocity / BaseMountable.GetInheritedDropVelocity.
-    let _ = super::player_flags::get_mounted(world, player);
-    PVec3::ZERO
+    let from = super::player_flags::get_mounted(world, player).unwrap_or(player);
+    super::hierarchy_port::inherited_drop_velocity(world, from)
 }
 
 /// port: BasePlayer.get_Connection — `net.connection`.

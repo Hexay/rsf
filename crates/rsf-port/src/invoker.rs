@@ -60,6 +60,17 @@ pub fn register(tag: &str, f: &ItemFn, opt: &Opt, recv: Option<&Recv>) -> Tokens
     }
 }
 
+/// `T` of `Option<&T>`, a shared borrow with no lifetime and no reference inside `T`.
+fn opt_ref(ty: &Type) -> Option<&Type> {
+    let Type::Path(p) = ty else { return None };
+    let seg = p.path.segments.last().filter(|s| s.ident == "Option")?;
+    let syn::PathArguments::AngleBracketed(a) = &seg.arguments else { return None };
+    let [syn::GenericArgument::Type(Type::Reference(r))] = a.args.iter().collect::<Vec<_>>()[..] else { return None };
+    let unsized_ = ["str", "Path", "OsStr", "CStr"].iter().any(|u| words(&r.elem).rsplit("::").next().map(str::trim) == Some(*u));
+    let plain = r.mutability.is_none() && r.lifetime.is_none() && !words(&r.elem).contains('&');
+    (plain && !unsized_ && !matches!(&*r.elem, Type::Slice(_) | Type::TraitObject(_))).then_some(&*r.elem)
+}
+
 pub(crate) fn words(t: &impl ToTokens) -> String {
     t.to_token_stream().to_string()
 }
@@ -135,6 +146,12 @@ fn auto(tag: &str, f: &ItemFn, recv: Option<&Recv>) -> Result<(Tokens, Vec<Strin
                 } else {
                     args.push(quote! { &#var });
                 }
+            }
+            // `Option<&T>` (a singleton that may be missing: `Option<&Climate>`): decoded as `Option<T>`, lent `as_ref`
+            ty if !name.is_empty() && opt_ref(ty).is_some() => {
+                let elem = opt_ref(ty);
+                decs.push(quote! { let #var = (&crate::vector::Dec::<Option<#elem>>::new()).dec(&mut __cx, #name)?; });
+                args.push(quote! { #var.as_ref() });
             }
             ty if !s.contains('&') && !name.is_empty() => {
                 decs.push(quote! { let #var = (&crate::vector::Dec::<#ty>::new()).dec(&mut __cx, #name)?; });

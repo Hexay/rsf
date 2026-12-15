@@ -14,3 +14,23 @@ after = 1742
 commit = "bc50d9acc"
 wave = "20261212-191230-binds-handles-2"
 branches = ["binds-handles-2"]
+
+[[seen]]
+when = "2026-12-15"
+kind = "quarantine"
+metric = "payload≠"
+before = 86
+after = 87
+commit = "5f3179e35"
+wave = "20261214-234335-fix-gen-fields"
+branches = ["fix-gen-fields"]
+
+[[seen]]
+when = "2026-12-15"
+kind = "quarantine"
+metric = "payload≠"
+before = 86
+after = 87
+commit = "096c24a8d"
+wave = "20261215-013805-port-batch-2"
+branches = ["port-batch-2"]

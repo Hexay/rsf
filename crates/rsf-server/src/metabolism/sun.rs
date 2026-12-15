@@ -202,7 +202,8 @@ pub fn now(world: &World) -> Option<Sun> {
     Some(celestials(sky, c.cycle.date(), c.cycle.hour))
 }
 
-/// `TOD_Sky.IsNight` now (false without the sky or the clock).
+/// port: TOD_Sky.get_IsNight — `LerpValue <= 0.1` now (false without the sky or the clock).
+#[crate::probe::hit]
 pub fn is_night(world: &World) -> bool {
     now(world).is_some_and(|s| s.is_night())
 }

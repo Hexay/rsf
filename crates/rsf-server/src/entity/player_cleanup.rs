@@ -20,8 +20,11 @@ pub fn clear_fired_projectiles(world: &mut World, player: Entity) {
 
 /// port: BasePlayer.FreeUnoccludedSubscribers — returns the list to the pool.
 #[crate::probe::hit]
-pub fn free_unoccluded_subscribers(_world: &mut World, _player: Entity) {
-    // TODO(exact): ours keeps unoccluded subscribers in `occlusion::Occlusion` (private), cleared there.
+pub fn free_unoccluded_subscribers(world: &mut World, player: Entity) {
+    let Some(id) = world.get::<super::Networkable>(player).map(|n| n.id.0) else { return };
+    if let Some(mut o) = world.get_resource_mut::<crate::occlusion::Occlusion>() {
+        o.free_unoccluded(id);
+    }
 }
 
 /// port: BasePlayer.ResetArgumentArray

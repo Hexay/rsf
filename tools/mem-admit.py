@@ -8,7 +8,7 @@ usage: mem-admit.py status --out <main out/>      who holds what, and the room l
 Room = limit - margin - used - reserves. limit: the user slice's memory.high; used: its anon + shmem (page cache gives
 way, these don't). A holder reserves its peak minus what its process tree has resident already.
 Env (tests): MEM_CGROUP (dir with memory.stat and memory.high), MEM_MARGIN_G, MEM_PEAK_HEAVY_G, MEM_STUCK_S, MEM_MAX_S,
-MEM_LIGHT_RANK_S.
+MEM_LIGHT_RANK_S, MEM_RANK_S, MEM_STALE_S, MEM_STALL_S.
 """
 import fcntl, glob, json, os, re, sys, time
 
@@ -23,10 +23,13 @@ MARGIN = float(os.environ.get("MEM_MARGIN_G", 4))
 STUCK_S = float(os.environ.get("MEM_STUCK_S", 600))
 MAX_S = float(os.environ.get("MEM_MAX_S", 5400))
 # a better-ranked waiter holds others back at once when it is a gate (class 0), else after this long
-RANK_S = 300
+RANK_S = float(os.environ.get("MEM_RANK_S", 300))
 # ... but none for longer than this: what it waits for may itself wait on us (a build dir lock)
 RANK_MAX_S = 900
 LIGHT_RANK_S = float(os.environ.get("MEM_LIGHT_RANK_S", 900))
+# a waiter asks every second: one silent for this long holds nobody back until it asks again
+STALE_S = float(os.environ.get("MEM_STALE_S", 30))
+STALL_S = float(os.environ.get("MEM_STALL_S", 60))
 LOCKS = {"heavy": (".heavy*.lock",), "vanilla": (".vanilla*.lock",), "gate": ("regress/.gate.lock", "regress/.gate-small.lock"),
          "synth": (".synth.lock",), "light": (".light*.lock",)}
 
@@ -172,7 +175,8 @@ class State:
         for f in glob.glob(f"{self.dir}/{kind}.*"):
             pid = f.rsplit(".", 1)[1]
             try:
-                r = json.load(open(f))
+                # its mtime is the last ask: rewritten each time, by older copies too
+                r = {**json.load(open(f)), "at": os.stat(f).st_mtime}
             except (OSError, ValueError):
                 r = {}
             if pid.isdigit() and r.get("start") == self.ps.get(int(pid), (0, None))[1] and "start" in r:
@@ -247,7 +251,7 @@ def admit(out, cls, rank, locker, tree, cmd):
                 code, why = 79, f"no job left to wait for, {int(now - rec['free_since'])} s: {why}"
     elif not inside and now - since < RANK_MAX_S:
         mine = (rank.split(".")[0] == "0", -since)
-        for pid, w in s.waits.items():
+        for pid, w in heads({**s.waits, locker: {**rec, "at": now}}, now).items():
             first = w["rank"].split(".")[0] == "0"
             # a light job (~5 s) gives way only to a wait so long that light jobs may be what feeds it
             if cls == "light" and now - w["since"] <= LIGHT_RANK_S:
@@ -269,8 +273,47 @@ def admit(out, cls, rank, locker, tree, cmd):
         if now - told >= float(os.environ.get("LOCK_REPORT_S", 300)):
             note(out, "wait", cls, locker, tree, f"{int(now - since)} s: {why}")
             told = now
-        s.write("wait", locker, {**rec, "why": why, "told": told})
+        s.waits[locker] = {**rec, "why": why, "told": told, "tree": tree}
+        s.write("wait", locker, s.waits[locker])
+        watchdog(s, out, top - used - sum(h["left"] for h in s.holders), now)
+    if code == 0 and cls != "light" and os.path.exists(f"{s.dir}/stall"):
+        os.unlink(f"{s.dir}/stall")
     return code
+
+
+def heads(waits, now):
+    """The waiter whose turn it is in each class: only the best ticket of a lock's queue asks, so one that was refused and
+    then outranked, or that is paused, must not hold back the rest (LOCKS.md § Memory admission)."""
+    out = {}
+    for pid, w in waits.items():
+        if now - w["at"] <= STALE_S and (w["cls"] not in out or w["rank"] < out[w["cls"]][1]["rank"]):
+            out[w["cls"]] = (pid, w)
+    return dict(out.values())
+
+
+def watchdog(s, out, room, now):
+    """One `mem stuck` line per LOCK_REPORT_S while `room` covers the longest waiter and nothing has been admitted for STALL_S."""
+    path = f"{s.dir}/stall"
+    pid, w = max(s.waits.items(), key=lambda x: (x[1]["rank"].split(".")[0] == "0", -x[1]["since"]))
+    try:
+        st = json.load(open(path))
+    except (OSError, ValueError):
+        st = {}
+    if w["want"] > room:
+        if st:
+            os.unlink(path)
+        return
+    # nobody looked for a while: the room may have come and gone
+    if now - st.get("seen", 0) > STALE_S:
+        st = {"since": now}
+    st["seen"] = now
+    if now - st["since"] >= STALL_S and now - st.get("told", 0) >= float(os.environ.get("LOCK_REPORT_S", 300)):
+        st["told"] = now
+        blocked = "; ".join(f"{x['cls']} pid {p}: {x['why']}" for p, x in s.waits.items() if p != pid)
+        note(out, "stuck", w["cls"], pid, w.get("tree", "?"), f"{int(now - st['since'])} s: room {g(room)} GiB covers its {g(w['want'])} GiB, "
+             f"nothing admitted; it last asked {int(now - w.get('at', now))} s ago: {w['why']}; {blocked}")
+    with open(path, "w") as f:
+        json.dump(st, f)
 
 
 def main():

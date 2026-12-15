@@ -1109,6 +1109,7 @@ emit_table! {
     "BasePlayer.ApplyWoundedStartTime" => emit_BasePlayer__ApplyWoundedStartTime, this, ();
     "BasePlayer.get_IsAiming" => emit_BasePlayer__get_IsAiming, this, ();
     "BasePlayer.get_TimeSinceWoundedStarted" => emit_BasePlayer__get_TimeSinceWoundedStarted, this, ();
+    "BasePlayer.set_desyncTimeClamped" => emit_BasePlayer__set_desyncTimeClamped, this, (a0 "value": F32);
     "BasePlayer.set_desyncTimeRaw" => emit_BasePlayer__set_desyncTimeRaw, this, (a0 "value": F32);
     "BaseVehicleModule.PostConditionalRefresh" => emit_BaseVehicleModule__PostConditionalRefresh, this, ();
     "DeepSeaManager.IsInsidePortal" => emit_DeepSeaManager__IsInsidePortal__UnityEngine_Vector3_DeepSeaPortal_PortalModeEnum, static, (a0 "position": Vec3, a1 "portalMode": I32);

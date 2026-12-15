@@ -105,18 +105,32 @@ pub fn run_on(
     send(world, path, fx, Some(entity));
 }
 
-/// port: EffectDictionary.GetParticle(DamageType,string) (LookupEffect) — the material's folder, else
-/// `generic`; a random member of it.
+/// port: EffectDictionary.GetParticle(DamageType,string)
+#[crate::probe::hit]
+pub fn get_particle(world: &mut World, damage_type: usize, material_name: &str) -> String {
+    lookup(world, "impacts", impact_type(damage_type), material_name)
+}
+
 /// port: EffectDictionary.GetDecal(DamageType,string)
 #[crate::probe::hit]
-fn lookup(world: &mut World, category: &str, damage_type: usize, material: &str) -> String {
-    let effect = match damage_type {
+pub fn get_decal(world: &mut World, damage_type: usize, material_name: &str) -> String {
+    lookup(world, "decals", impact_type(damage_type), material_name)
+}
+
+/// `GetParticle` / `GetDecal`'s `DamageType` switch.
+fn impact_type(damage_type: usize) -> &'static str {
+    match damage_type {
         damage::BULLET | damage::ARROW => "bullet",
         damage::SLASH => "slash",
         damage::STAB => "stab",
         damage::PAINTBALL => "paintball",
         _ => "blunt",
-    };
+    }
+}
+
+/// port: EffectDictionary.LookupEffect — the material's folder, else `generic`; a random member of it.
+#[crate::probe::hit]
+fn lookup(world: &mut World, category: &str, effect: &str, material: &str) -> String {
     let dict = world.resource::<EffectDictionary>();
     let key = |m: &str| format!("assets/bundled/prefabs/fx/{category}/{effect}/{m}");
     let Some(list) = dict
@@ -193,8 +207,8 @@ pub fn impact_effect(world: &mut World, info: &HitInfo, strike_fx: Option<&str>)
         .name(info.hit_material)
         .to_owned();
     let dt = info.damage_types.majority();
-    let particle = lookup(world, "impacts", dt, &material);
-    let decal = lookup(world, "decals", dt, &material);
+    let particle = get_particle(world, dt, &material);
+    let decal = get_decal(world, dt, &material);
     let target = info
         .hit_entity
         .filter(|&e| world.get::<Transform>(e).is_some());

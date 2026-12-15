@@ -170,19 +170,22 @@ impl Event {
     }
 
     /// port: BaseAIEvent.Reset
-    /// With the Timer / Attacked / PerformedAttack overrides.
+    /// With the Timer ([`Self::timer_reset`]) / Attacked / PerformedAttack overrides.
     pub fn reset(&mut self, time: f32, range: &mut dyn FnMut(f32, f32) -> f32) {
         self.execute_timer = 0.0;
         self.delta_time = 0.0;
         self.result = false;
         match self.kind {
-            EventKind::Timer => {
-                self.current_duration = range(self.value, self.value_max);
-                self.elapsed = 0.0;
-            }
+            EventKind::Timer => self.timer_reset(range),
             EventKind::Attacked | EventKind::PerformedAttack => self.last_execute_time = time,
             _ => {}
         }
+    }
+
+    /// port: TimerAIEvent.Reset — after `base.Reset()`: `Random.Range(DurationMin, DurationMax)`, elapsed 0.
+    pub fn timer_reset(&mut self, range: &mut dyn FnMut(f32, f32) -> f32) {
+        self.current_duration = range(self.value, self.value_max);
+        self.elapsed = 0.0;
     }
 
     /// port: BaseAIEvent.Tick

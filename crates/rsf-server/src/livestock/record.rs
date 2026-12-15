@@ -68,7 +68,7 @@ pub(super) fn saved_of(r: &LivestockAnimal) -> Saved {
     }
 }
 
-/// port: LivestockAnimal.Save — `livestockAnimal` only `if (info.forDisk)`: the network form has none.
+/// port: Rust.Ai.Gen2.LivestockAnimal.Save — `livestockAnimal` only `if (info.forDisk)`: the network form has none.
 #[crate::probe::hit]
 pub fn save(info: SaveInfo, msg: &mut ProtoEntity) {
     if !info.for_disk {

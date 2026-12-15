@@ -27,8 +27,8 @@ pub fn link_spawned(world: &mut World, child: Entity, child_id: u64) {
 }
 
 /// port: WaterPurifier.SpawnStorageEnt(bool) — `true`:
-/// restored purifiers: a liquid child of the purifier (powered) or of its parent (campfire).
-/// port: PoweredWaterPurifier.SpawnStorageEnt (true)
+/// restored purifiers: a liquid child of its parent (campfire); a powered one's is
+/// [`powered_spawn_storage_loaded`].
 #[crate::probe::hit]
 pub fn link_restored(world: &mut World) {
     let mut ents: Vec<(u64, Entity)> = world.resource::<IoState>().ents.iter().map(|(&id, &e)| (id, e)).collect();
@@ -36,12 +36,42 @@ pub fn link_restored(world: &mut World) {
     let purifiers: Vec<(u64, Entity)> = ents.iter().copied().filter(|(id, _)| is_purifier(world, *id)).collect();
     for (pid, pe) in purifiers {
         let powered = matches!(&world.resource::<IoState>().io.n(pid).kind, Kind::Liquid(x) if rsf_io::virt::powered_purifier(x));
-        let owner = if powered { Some(pe) } else { crate::children::parent_of(world, pe) };
-        let Some(owner) = owner else { continue };
+        if powered {
+            powered_spawn_storage_loaded(world, pe);
+            continue;
+        }
+        let Some(owner) = crate::children::parent_of(world, pe) else { continue };
         let found = ents.iter().find(|&&(id, e)| id != pid && is_plain_liquid(world, id) && crate::children::parent_of(world, e) == Some(owner));
         if let Some(&(sid, _)) = found {
             with_io(world, |io| rsf_io::purifier::link_storage(io, pid, sid));
         }
+    }
+}
+
+fn is_liquid(world: &World, id: u64) -> bool {
+    matches!(world.resource::<IoState>().io.nodes.get(&id).map(|n| &n.kind), Some(Kind::Liquid(_)))
+}
+
+/// `e`'s io children in `BaseNetworkable.children` order (add order).
+fn io_children_in_add_order(world: &World, e: Entity) -> Vec<u64> {
+    if let Some(c) = world.get::<crate::entity::networkable_port::NetChildren>(e) {
+        return c.0.iter().filter_map(|&c| node_id(world, c)).collect();
+    }
+    // TODO(exact): live parenting doesn't fill NetChildren; net id order stands in (out/port/needs-state.tsv).
+    let io = world.resource::<IoState>();
+    let mut v: Vec<u64> = io.ents.iter().filter(|&(_, &c)| crate::children::parent_of(world, c) == Some(e)).map(|(&id, _)| id).collect();
+    v.sort_unstable();
+    v
+}
+
+/// port: PoweredWaterPurifier.SpawnStorageEnt (true) — the last `LiquidContainer` child (vanilla's
+/// loop has no break), a purifier included.
+#[crate::probe::hit]
+pub fn powered_spawn_storage_loaded(world: &mut World, e: Entity) {
+    let Some(pid) = node_id(world, e) else { return };
+    let found = io_children_in_add_order(world, e).into_iter().filter(|&id| id != pid && is_liquid(world, id)).last();
+    if let Some(sid) = found {
+        with_io(world, |io| rsf_io::purifier::link_storage(io, pid, sid));
     }
 }
 

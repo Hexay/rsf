@@ -43,7 +43,7 @@ pub fn calculate_cooldown_time(next: f32, cooldown: f32, now: f32, desync: f32, 
     }
 }
 
-/// port: BasePlayer.desyncTimeClamped — `min(max(timeSinceLastTick - deltaTime, 0), maxdesync)`.
+/// port: BasePlayer.get_desyncTimeClamped — the value `GatherPlayersToUpdate` sets: `min(max(timeSinceLastTick - deltaTime, 0), maxdesync)`.
 #[crate::probe::hit]
 pub fn desync_clamped(world: &World, player: Option<Entity>) -> Option<f32> {
     let raw = desync_raw(world, player?)?;

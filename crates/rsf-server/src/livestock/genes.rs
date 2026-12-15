@@ -56,7 +56,7 @@ pub fn good(gene: Gene) -> f32 {
     bad_good(gene).1
 }
 
-/// port: LivestockAnimal.GeneScaleOf (`genesEnabled` defaults on).
+/// port: Rust.Ai.Gen2.LivestockAnimal.GeneScaleOf (`genesEnabled` defaults on).
 #[crate::probe::hit]
 pub fn scale(genome: i32, gene: Gene) -> f32 {
     let t = trait_for(genome, gene);
@@ -65,7 +65,7 @@ pub fn scale(genome: i32, gene: Gene) -> f32 {
     s.max(0.01)
 }
 
-/// port: LivestockAnimal.GeneSaleScale — the mean gene scale, `priceGeneWeight` 1.
+/// port: Rust.Ai.Gen2.LivestockAnimal.GeneSaleScale — the mean gene scale, `priceGeneWeight` 1.
 #[crate::probe::hit]
 pub fn sale_scale(genome: i32) -> f32 {
     let mut sum = 0.0f32;

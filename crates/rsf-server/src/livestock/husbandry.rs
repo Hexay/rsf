@@ -15,19 +15,19 @@ pub fn thresholds(c: &rsf_ai::livestock::Convars) -> [f32; 4] {
     [c.trust_to_follow, c.trust_to_tolerate, c.trust_to_lead, c.max_trust]
 }
 
-/// port: LivestockAnimal.TierFor — Stranger 0 … Herd 4 (`trust`: the four thresholds).
+/// port: Rust.Ai.Gen2.LivestockAnimal.TierFor — Stranger 0 … Herd 4 (`trust`: the four thresholds).
 #[crate::probe::hit]
 pub fn tier_for(seconds: f32, trust: &[f32; 4]) -> i32 {
     trust.iter().rposition(|&t| seconds >= t).map_or(0, |i| i as i32 + 1)
 }
 
-/// port: LivestockAnimal.ThresholdFor
+/// port: Rust.Ai.Gen2.LivestockAnimal.ThresholdFor
 #[crate::probe::hit]
 fn threshold_for(tier: i32, trust: &[f32; 4]) -> f32 {
     usize::try_from(tier - 1).ok().and_then(|i| trust.get(i)).copied().unwrap_or(0.0)
 }
 
-/// port: LivestockAnimal.ProgressInTier
+/// port: Rust.Ai.Gen2.LivestockAnimal.ProgressInTier
 #[crate::probe::hit]
 pub fn progress_in_tier(seconds: f32, trust: &[f32; 4]) -> f32 {
     let tier = tier_for(seconds, trust);
@@ -74,7 +74,7 @@ impl Animal<'_> {
         self.f.time_to_grow * span
     }
 
-    /// port: LivestockAnimal.AgeSeconds
+    /// port: Rust.Ai.Gen2.LivestockAnimal.AgeSeconds
     #[crate::probe::hit]
     pub fn age_seconds(&self) -> f32 {
         match self.age_left.filter(|_| self.f.time_to_grow > 0.0) {
@@ -83,7 +83,7 @@ impl Animal<'_> {
         }
     }
 
-    /// port: LivestockAnimal.AgeFraction
+    /// port: Rust.Ai.Gen2.LivestockAnimal.AgeFraction
     #[crate::probe::hit]
     pub fn age_fraction(&self) -> f32 {
         let life = self.age_lifetime();
@@ -128,8 +128,8 @@ impl Animal<'_> {
         best.filter(|_| interval > 0.0).map(|i| Yield { item: i.clone(), amount, interval, best_of_breed })
     }
 
-    /// port: LivestockAnimal.NextDungInterval, when `DungEnabled`.
-    /// port: LivestockAnimal.DungBestOfBreed
+    /// port: Rust.Ai.Gen2.LivestockAnimal.NextDungInterval, when `DungEnabled`.
+    /// port: Rust.Ai.Gen2.LivestockAnimal.DungBestOfBreed
     #[crate::probe::hit]
     pub fn dung(&self) -> Option<(&str, f32, f32)> {
         let item = self.f.dung_item.as_deref().filter(|_| self.f.dung_interval > 0.0)?;

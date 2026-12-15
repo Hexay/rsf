@@ -86,6 +86,9 @@ pub struct TodClock {
     pub hold: f32,
     /// Seconds vanilla's end save runs after ours' (`tod_phase::led`).
     pub(super) save_lead: f32,
+    /// Vanilla's stalls on a frameless capture: (sim seconds of the EnvSync sample that shows it, seconds of
+    /// `Time.time` it lost), added to `hold` as each sample's time passes (`tod_phase::by_time`).
+    pub(super) stalls: std::collections::VecDeque<(f64, f32)>,
 }
 
 impl TodClock {
@@ -93,7 +96,7 @@ impl TodClock {
     #[crate::probe::hit]
     pub fn load(binary: i64, curves: TimeCurves, day_length: f32) -> Self {
         let cycle = Cycle::from_ticks(binary & TICKS_MASK);
-        let mut c = Self { cycle, fraction: 0.0, kind: binary & !TICKS_MASK, curves, day_length, loaded: None, phased: false, waited: Vec::new(), hold: 0.0, save_lead: 0.0 };
+        let mut c = Self { cycle, fraction: 0.0, kind: binary & !TICKS_MASK, curves, day_length, loaded: None, phased: false, waited: Vec::new(), hold: 0.0, save_lead: 0.0, stalls: Default::default() };
         c.loaded = Some(Box::new(c.clone()));
         c
     }
@@ -176,6 +179,13 @@ pub fn update(world: &mut World) {
         let mut c = world.resource_mut::<TodClock>();
         super::tod_phase::apply(&mut c, phase, length);
     }
+    let now = f64::from(world.resource::<crate::sim::SimTime>().seconds());
+    let mut c = world.resource_mut::<TodClock>();
+    while let Some(&(at, lost)) = c.stalls.front().filter(|s| s.0 <= now) {
+        c.stalls.pop_front();
+        c.hold += lost;
+        tracing::debug!("TOD clock holds {lost:.3} s: vanilla's stall seen at {at:.3}");
+    }
     let dts = crate::clocks::frames::take_due(world).unwrap_or_else(|| vec![crate::determinism::start::delta(world)]);
     let mut minutes = 0;
     if let Some(length) = day_length(world, baked) {
@@ -232,7 +242,7 @@ impl TodClock {
         self.loaded = None;
     }
 
-    /// port: ConVar.Env.time (set) — `Cycle.Hour = value`, the date kept.
+    /// port: ConVar.Env.set_time — `Cycle.Hour = value`, the date kept.
     #[crate::probe::hit]
     pub fn set_hour(&mut self, hour: f32) {
         self.cycle.hour = hour;

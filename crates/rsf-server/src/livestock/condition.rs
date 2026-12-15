@@ -1,4 +1,4 @@
-//! port: LivestockAnimal.TickCondition on the needs queue (rsf-ai `Livestock::tick_condition`), with
+//! port: Rust.Ai.Gen2.LivestockAnimal.TickCondition on the needs queue (rsf-ai `Livestock::tick_condition`), with
 //! `SaveCondition`/`LoadCondition` (`breedingPaused`). `conditionSecondsSpent`/`Skipped` are
 //! `GetConditionDebugInfo`'s only: never saved or sent. `conditionUnsentHealth` is never saved
 //! either: a capture's start-mark pin (`ClockPins.livestock_cond`, tools/tap LivestockTap) seeds it,
@@ -114,7 +114,7 @@ crate::probe::inventory::submit! {
     }
 }
 
-/// port: LivestockAnimal.SaveCondition — once a tick ran (before that the loaded value stands).
+/// port: Rust.Ai.Gen2.LivestockAnimal.SaveCondition — once a tick ran (before that the loaded value stands).
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
     if let (Some(c), Some(l)) = (state(world, e), msg.livestock_animal.as_deref_mut()) {

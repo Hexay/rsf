@@ -128,7 +128,7 @@ pub fn alias_spoil(world: &mut World, vanilla: u64, ours: u64) {
     }
 }
 
-/// port: LivestockAnimal.DropDung's timer restart — the last recorded dung timer start of `id`
+/// port: Rust.Ai.Gen2.LivestockAnimal.DropDung's timer restart — the last recorded dung timer start of `id`
 /// after the load and by `save`, as (`Time.time` at the start, duration). The dung item itself is
 /// not dropped (TODO: `SpawnDung`'s world item).
 #[crate::probe::hit]

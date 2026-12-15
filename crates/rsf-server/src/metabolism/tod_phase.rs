@@ -26,8 +26,9 @@ const LATENCY: f64 = 0.0025;
 pub enum Phase {
     /// `timeFraction` at the load.
     Pinned(f32),
-    /// Seconds the clock is ahead of the loaded one at the load (behind when negative).
-    HeadStart(f64),
+    /// Seconds the clock is ahead of the loaded one at the load (behind when negative), and the
+    /// stalls to hold for (`TodClock::stalls`).
+    HeadStart(f64, Vec<(f64, f32)>),
     /// No samples (vanilla's fresh start: 0).
     Unpinned,
     /// Send times need the pins' clock, not started yet.
@@ -48,7 +49,7 @@ pub fn pin(world: &World, c: &TodClock) -> Phase {
         return Phase::Unpinned;
     }
     let Some(start) = crate::animal::puppet::clock_start(world) else { return Phase::Wait };
-    by_time(world, c, start.as_secs_f64()).map_or(Phase::Unpinned, Phase::HeadStart)
+    by_time(world, c, start.as_secs_f64()).map_or(Phase::Unpinned, |(u, stalls)| Phase::HeadStart(u, stalls))
 }
 
 /// The clock as loaded, pinned, then the frames run while the pin waited.
@@ -60,7 +61,8 @@ pub fn apply(c: &mut TodClock, phase: Phase, length: Option<f32>) {
             c.fraction = f;
             c.loaded.iter_mut().for_each(|l| l.fraction = f);
         }
-        Phase::HeadStart(u) => {
+        Phase::HeadStart(u, stalls) => {
+            c.stalls = stalls.into();
             if let (Some(l), Some(length)) = (c.loaded.as_deref(), length) {
                 let mut r = l.clone();
                 if u >= 0.0 {
@@ -170,12 +172,20 @@ fn narrow_by_steps(pairs: &[(u32, u32, i32)], dts: &[f32], start: usize, base: &
 
 /// The head start `u` most samples agree on: a sample networked after `n` steps from the load,
 /// sent `e` s after it on the sim clock (`origin` + pins' time − LATENCY), needs
-/// `n·STEP ≤ u + e < (n + 1)·STEP`. The middle of the best overlap.
-fn by_time(world: &World, c: &TodClock, origin: f64) -> Option<f64> {
+/// `n·STEP ≤ u + e < (n + 1)·STEP`. The middle of the best overlap. TOD_Time runs on `Time.deltaTime`,
+/// which loses vanilla's stalls: `e` drops each sample's stall time since the first (`stalls`).
+fn by_time(world: &World, c: &TodClock, origin: f64) -> Option<(f64, Vec<(f64, f32)>)> {
     let clocks = &world.get_resource::<SpawnPins>()?.clocks;
     let loaded = f64::from(world.get_resource::<crate::persist::clocks::LoadedAt>()?.time);
     let length = day_length(world, c.day_length)?;
-    let samples: Vec<(f64, i64)> = clocks.tod_t.iter().map(|&(t, v)| (origin + t - LATENCY - loaded, v)).filter(|&(e, _)| e > 0.0).collect();
+    let lost = stalls(&clocks.tod_t, &clocks.engine_times);
+    let samples: Vec<(f64, i64)> = clocks
+        .tod_t
+        .iter()
+        .zip(&lost)
+        .map(|(&(t, v), &l)| (origin + t - LATENCY - loaded - l, v))
+        .filter(|&(e, _)| e > 0.0)
+        .collect();
     let end = samples.last()?.0 + 2.0;
     let mut r = c.loaded.as_deref()?.clone();
     r.fraction = 0.0;
@@ -201,6 +211,30 @@ fn by_time(world: &World, c: &TodClock, origin: f64) -> Option<f64> {
     }
     let (lo, hi) = at?;
     let u = (lo + hi) / 2.0;
-    tracing::info!("TOD timeFraction pinned by send time: head start {u:.4} s in [{lo:.4}, {hi:.4}) ({best} of {} networked dateTime samples agree)", samples.len());
-    Some(u)
+    tracing::info!(
+        "TOD timeFraction pinned by send time: head start {u:.4} s in [{lo:.4}, {hi:.4}) ({best} of {} networked dateTime samples agree, {:.3} s of stalls)",
+        samples.len(),
+        lost.last().copied().unwrap_or(0.0)
+    );
+    let held = clocks
+        .tod_t
+        .iter()
+        .skip(1)
+        .zip(lost.windows(2))
+        .map(|(&(t, _), w)| (origin + t - LATENCY, (w[1] - w[0]) as f32)) // as-ok: a hold in frame seconds
+        .filter(|s| s.1 > 0.0)
+        .collect();
+    Some((u, held))
+}
+
+/// Per sample, `Time.time` vanilla lost to stalls since the first (`realtimeSinceStartup − Time.time` of its
+/// EnvSync snapshot, `engine_times`); zeros when the two lists don't pair one to one.
+fn stalls(tod_t: &[(f64, i64)], engine_times: &[(u32, u32)]) -> Vec<f64> {
+    if engine_times.len() != tod_t.len() {
+        return vec![0.0; tod_t.len()];
+    }
+    let skew: Vec<f64> = engine_times.iter().map(|&(t, r)| f64::from(f32::from_bits(r)) - f64::from(f32::from_bits(t))).collect();
+    // TODO(exact): the snapshot's place in its frame jitters the skew by ms; a running max keeps holds ≥ 0 and the fit consistent
+    let first = skew.first().copied().unwrap_or(0.0);
+    skew.iter().scan(0.0f64, |m, s| { *m = m.max(s - first); Some(*m) }).collect()
 }

@@ -45,8 +45,8 @@ fn since(now: f32, v: f32) -> f32 {
 }
 
 impl Familiarity {
-    /// port: LivestockAnimal.InitFamiliarity (the acquaintances).
-    /// port: LivestockAnimal.LoadFamiliarity
+    /// port: Rust.Ai.Gen2.LivestockAnimal.InitFamiliarity (the acquaintances).
+    /// port: Rust.Ai.Gen2.LivestockAnimal.LoadFamiliarity
     #[crate::probe::hit]
     pub fn loaded(saved: &[LivestockAcquaintance]) -> Self {
         let slots = (!saved.is_empty()).then(|| {
@@ -59,13 +59,13 @@ impl Familiarity {
         Self { slots, probation: Acquaintance::default(), probation_credited: since(0.0, f32::MAX), cached: None }
     }
 
-    /// port: LivestockAnimal.AnyAcquaintanceAt
+    /// port: Rust.Ai.Gen2.LivestockAnimal.AnyAcquaintanceAt
     #[crate::probe::hit]
     pub fn any_at(&self, seconds: f32) -> bool {
         self.slots.iter().flatten().any(|a| a.user != 0 && a.seconds >= seconds)
     }
 
-    /// port: LivestockAnimal.CreditFamiliarity
+    /// port: Rust.Ai.Gen2.LivestockAnimal.CreditFamiliarity
     #[crate::probe::hit]
     pub fn credit(&mut self, now: f32, user: u64, seconds: f32, max_trust: f32) {
         if user == 0 || mathf::approximately(seconds, 0.0) {
@@ -110,7 +110,7 @@ impl Familiarity {
         }
     }
 
-    /// port: LivestockAnimal.TickFamiliarity — `elapsed` is `lastFamiliarityTick`, reset with
+    /// port: Rust.Ai.Gen2.LivestockAnimal.TickFamiliarity — `elapsed` is `lastFamiliarityTick`, reset with
     /// `lastNeedsTick` in the same job: the needs tick's dt. Whether any acquaintance decayed.
     #[crate::probe::hit]
     pub fn tick(&mut self, now: f32, elapsed: f32, max_trust: f32) -> bool {
@@ -137,7 +137,7 @@ impl Familiarity {
         decayed
     }
 
-    /// port: LivestockAnimal.SaveFamiliarity (the acquaintances).
+    /// port: Rust.Ai.Gen2.LivestockAnimal.SaveFamiliarity (the acquaintances).
     #[crate::probe::hit]
     pub fn saved(&self) -> Vec<LivestockAcquaintance> {
         let live = self.slots.iter().flatten().filter(|a| a.user != 0);
@@ -173,7 +173,7 @@ pub(super) fn state(world: &mut World, e: Entity) -> Option<Mut<'_, Familiarity>
     world.get_mut::<Familiarity>(e)
 }
 
-/// port: LivestockAnimal.RefreshHusbandryClocks — the `IsLeadable` flag; leadable, `age::on_leadable`
+/// port: Rust.Ai.Gen2.LivestockAnimal.RefreshHusbandryClocks — the `IsLeadable` flag; leadable, `age::on_leadable`
 /// (`now`: the caller's `Time.time`).
 #[crate::probe::hit]
 fn refresh_husbandry_clocks(world: &mut World, e: Entity, now: f32) {
@@ -186,7 +186,7 @@ fn refresh_husbandry_clocks(world: &mut World, e: Entity, now: f32) {
     }
 }
 
-/// port: LivestockAnimal.CopyAcquaintancesTo — `to`'s acquaintances become a copy of `from`'s 8
+/// port: Rust.Ai.Gen2.LivestockAnimal.CopyAcquaintancesTo — `to`'s acquaintances become a copy of `from`'s 8
 /// (none: nothing happens), then `to`'s RefreshHusbandryClocks at `now`.
 #[crate::probe::hit]
 pub(super) fn copy_acquaintances_to(world: &mut World, from: Entity, to: Entity, now: f32) {

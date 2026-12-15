@@ -33,9 +33,14 @@ fn on_current_state_exit(world: &mut World, h: &mut PatrolHeli) {
         State::Flee => super::flee::flee_leave(world, h),
         State::Idle => crate::emit::live::hooks::heli_idle_leave(world),
         State::Patrol => crate::emit::live::hooks::heli_patrol_leave(world),
-        State::Move | State::Death => {}
+        State::Move => move_leave(),
+        State::Death => {}
     }
 }
+
+/// port: PatrolHelicopterAI.State_Move_Leave — empty in vanilla.
+#[crate::probe::hit]
+fn move_leave() {}
 
 /// port: PatrolHelicopterAI.State_Idle_Enter
 #[crate::probe::hit]

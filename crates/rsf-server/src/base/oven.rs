@@ -116,7 +116,6 @@ pub fn sv_switch_unrouted(world: &mut World, player: Entity, e: Entity, on: bool
 /// port: BaseOven.ServerInit — capacity
 /// `fuel + input + output`; a new oven gets its `startupContents`; a restored one its
 /// [`post_server_load`].
-/// port: BaseOven.OnInventoryFirstCreated
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity, restored: bool) {
     let Some(f) = fields(world, e) else {
@@ -127,17 +126,26 @@ pub fn server_init(world: &mut World, e: Entity, restored: bool) {
         c.0.capacity = f.fuel_slots + f.input_slots + f.output_slots;
     }
     if !restored {
-        for (name, amount) in &f.startup_contents {
-            let id = world.resource::<ItemDefinitions>().by_name(name).map(|d| d.itemid);
-            if let Some(item) = id.and_then(|id| crate::item_create::create(world, id, crate::math::cast::f32_i32(*amount))) {
-                // A startup item that does not fit is lost, as `MoveToContainer`'s false.
-                let _ = super::oven_items::move_into(world, e, item, -1, None);
-            }
-        }
+        on_inventory_first_created(world, e);
         return;
     }
     electric_load(world, e);
     post_server_load(world, e);
+}
+
+/// port: BaseOven.OnInventoryFirstCreated — each `startupContents` item into the oven.
+#[crate::probe::hit]
+pub fn on_inventory_first_created(world: &mut World, e: Entity) {
+    let Some(f) = fields(world, e) else {
+        return;
+    };
+    for (name, amount) in &f.startup_contents {
+        let id = world.resource::<ItemDefinitions>().by_name(name).map(|d| d.itemid);
+        if let Some(item) = id.and_then(|id| crate::item_create::create(world, id, crate::math::cast::f32_i32(*amount))) {
+            // A startup item that does not fit is lost, as `MoveToContainer`'s false.
+            let _ = super::oven_items::move_into(world, e, item, -1, None);
+        }
+    }
 }
 
 /// port: BaseOven.PostServerLoad — the auto state, and cooking if it was on (the splash grid's

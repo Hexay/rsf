@@ -81,6 +81,12 @@ impl ItemGraph {
         self.item(i).remove_time <= 0.0
     }
 
+    /// port: Item.get_despawnMultiplier — the definition's (`truth::rarity::despawn_multiplier`).
+    #[crate::probe::hit]
+    pub fn item_despawn_multiplier(&self, i: ItemRef) -> i32 {
+        self.def(i).despawn_multiplier
+    }
+
     /// port: Item.get_HasOnCycle
     #[crate::probe::hit]
     pub fn item_has_on_cycle(&self, i: ItemRef) -> bool {

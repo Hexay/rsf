@@ -120,8 +120,8 @@ impl ItemGraph {
         let num: i32 = self
             .item(i)
             .contents
-            .map_or(0, |c| self.container(c).item_list.iter().map(|&ch| self.def(ch).despawn_multiplier).sum());
-        self.def(i).despawn_multiplier.max(num).min(max_mult) as f32 * base
+            .map_or(0, |c| self.container(c).item_list.iter().map(|&ch| self.item_despawn_multiplier(ch)).sum());
+        self.item_despawn_multiplier(i).max(num).min(max_mult) as f32 * base
     }
 
     /// port: Item.OnCycle
