@@ -62,9 +62,8 @@ if [ ! -d "$wt" ]; then
 fi
 git -C "$wt" checkout -q --detach "$sha" || exit 1
 log=out/bin/$key.build.txt
-# buildbox first, else a free local slot: since the local heavy lock (f488f3ad0) a local build can no
-# longer starve a merge build the way it did wave 97 (~7 to 68 min)
-(cd "$wt" && RSF_LTO=thin RBUILD_PREFER=${REPLAY_AT_PREFER:-remote} nice -n 10 "$top/tools/locked.sh" build cargo build -q -j 4 --profile sim -p replay ${feat:+--features "$feat"}) >"$log" 2>&1 ||
+# a free local slot first, else buildbox (a buildbox build took 5+ min longer with local slots idle, 2026-12-14)
+(cd "$wt" && RSF_LTO=thin RBUILD_PREFER=${REPLAY_AT_PREFER:-local} nice -n 10 "$top/tools/locked.sh" build cargo build -q -j 4 --profile sim -p replay ${feat:+--features "$feat"}) >"$log" 2>&1 ||
   { echo "replay-at: build of ${sha:0:10} failed in $wt ($log)" >&2; exit 1; }
 # a waiter's lock may outlive a failed builder's dir removal
 mkdir -p "out/bin/$key" || exit 1
@@ -75,7 +74,7 @@ if readelf -d "$wt/target/sim/replay" 2>/dev/null | grep 'NEEDED.*libsteam_api' 
   cp "$wt/$so" "out/bin/$key/" || exit 1
 fi
 # before replay lands: a waiter takes the archive once replay is there; a failure leaves replay-physx.failed
-[ -n "$det" ] && (cd "$wt" && RSF_LTO=thin RBUILD_PREFER=${REPLAY_AT_PREFER:-remote} "$top/tools/det-build.sh" "$wt" "$top/out/bin/$key/replay")
+[ -n "$det" ] && (cd "$wt" && RSF_LTO=thin RBUILD_PREFER=${REPLAY_AT_PREFER:-local} "$top/tools/det-build.sh" "$wt" "$top/out/bin/$key/replay")
 cp "$wt/target/sim/replay" "out/bin/$key/replay.tmp" && mv "out/bin/$key/replay.tmp" "out/bin/$key/replay" || exit 1
 printf '{"commit":"%s","profile":"sim","features":"%s","archived":%s,"from":"%s"}' "$sha" "$feat" "$(date +%s)" "$wt/target/sim/replay" >"out/bin/$key/build.json"
 echo "out/bin/$key/replay"
