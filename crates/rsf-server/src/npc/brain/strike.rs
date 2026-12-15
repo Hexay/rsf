@@ -66,7 +66,7 @@ impl Live<'_> {
             }
         }
         if let Some(g) = held(self.w, self.e) {
-            server_use(self.w, g);
+            crate::entity::held_port::server_use(self.w, g);
         }
     }
 }

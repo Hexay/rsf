@@ -147,11 +147,14 @@ impl Arms for Live<'_> {
             any_server_reload(self, g);
         }
     }
+    /// `attackEntity.ServerUse(new HeldEntityServerUseParams(damageScale, 1f, null))`
     fn server_use(&mut self, damage_scale: f32) {
-        match held(self.w, self.e) {
-            Some(g) if self.w.get::<crate::weapons::flamethrower::FlameThrower>(g).is_some() => crate::weapons::flamethrower::server_use(self.w, g),
-            _ => super::shoot::server_use(self, damage_scale),
-        }
+        use crate::entity::held_port::{UseParams, UsePose, server_use_with};
+        let Some(g) = held(self.w, self.e) else { return };
+        let eyes = self.eyes();
+        let fwd = self.b.eyes.forward();
+        let pose = UsePose { eyes: Some((rsf_physics::v3(eyes[0], eyes[1], eyes[2]), rsf_physics::v3(fwd[0], fwd[1], fwd[2]))), ..Default::default() };
+        server_use_with(self.w, g, &UseParams { damage_modifier: damage_scale, ..UseParams::DEFAULT }, pose);
     }
     fn is_invoking_trigger_down(&mut self) -> bool {
         self.b.trigger_held

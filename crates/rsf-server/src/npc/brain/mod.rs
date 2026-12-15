@@ -18,7 +18,6 @@ pub mod navtiles;
 pub mod overrides;
 mod points;
 mod sense;
-mod shoot;
 mod sleep;
 mod strike;
 mod think;
