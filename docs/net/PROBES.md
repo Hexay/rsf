@@ -288,7 +288,10 @@ offline in milliseconds (no vanilla, no replay, no gate).
 - rsf-server (research/port-harness-design.md): `crates/rsf-server/tests/vectors.rs` over
   `data/vectors/server/<system>/`; filter `RSF_VECTORS=<T.M>`, `RSF_VECTORS_SHUFFLE=<seed>` (order
   leak check). Pre nodes load from their `save` like a live server's save (`SpawnPins::live_save`,
-  awake players), invokers come from `#[hit]`/`#[port]`; post is compared as save-proto leaves.
+  awake players), invokers come from `#[hit]`/`#[port]`, one per `/// port:` line (a later line's only
+  for a tag no port carries: `vector::Alias`); a vector's method no tag spells as it does runs under
+  its namespace-less, `+`-nested or accessor-less spelling (`vector/spelling.rs`). Post is compared as
+  save-proto leaves.
   A Save vector's recorded msg is compared with ours' whole save of `this` (`Observed::msg_chain`).
   A vector with a pre field ours doesn't model runs anyway. A pass stands. A fail is
   `fail-unmodelled` (`Outcome::FailUnmodelled`) only when vanilla's fn reads such a field (its rsre

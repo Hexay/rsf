@@ -14,7 +14,8 @@
 //! `#[hit]`: the coverage bit (`crate::probe::hit`, docs/net/replay/REGRESS.md § Selective gate), the
 //! `stack` frame, and a `+rsf.trace` record when armed (params and result as `#[port]`'s plus
 //! `Entity` ones, loose; docs/net/PROBES.md § Trace); `#[port]` does all three too. Every non-const `/// port:` fn of rsf-server carries one
-//! of the two (`porttags lint`). Both also register the fn's vector invoker (`invoker`).
+//! of the two (`porttags lint`). Both also register the fn's vector invoker (`invoker`), and one
+//! per later `/// port:` line (`invoker::alias`).
 
 mod cover;
 mod invoker;
@@ -147,6 +148,10 @@ fn wrap(tag: &str, f: &ItemFn, site: &Site, port: bool, vector: &Opt) -> Tokens 
     });
     let block = &f.block;
     let invoker = invoker::register(tag, f, vector, site.recv.as_ref());
+    let aliases: Vec<Tokens> = match vector {
+        Opt::Auto => doc_tags(f).iter().filter(|t| *t != tag).map(|t| invoker::alias(t, f, site.recv.as_ref())).collect(),
+        _ => Vec::new(),
+    };
     let inlines = doc_inlines(f);
     let env_dep = trace::env_dep();
     let reg = quote! {
@@ -154,6 +159,7 @@ fn wrap(tag: &str, f: &ItemFn, site: &Site, port: bool, vector: &Opt) -> Tokens 
         static __RSF_HIT: crate::probe::Hit = crate::probe::Hit::new(#tag).inlining(&[#(#inlines),*]);
         crate::probe::inventory::submit! { crate::probe::HitRef(&__RSF_HIT) }
         #invoker
+        #(#aliases)*
     };
     if f.sig.asyncness.is_some() {
         // a frame would pop on whichever thread resumes it
@@ -260,9 +266,15 @@ fn lit_str(e: &Expr) -> syn::Result<String> {
     }
 }
 
-/// The tag of the `/// port:` line, as rsre's ledger reads it (tools/rsre/PortTags.cs).
+/// The tag of the first `/// port:` line.
 fn doc_tag(f: &ItemFn) -> Option<String> {
-    f.attrs.iter().filter(|a| a.path().is_ident("doc")).find_map(|a| {
+    doc_tags(f).into_iter().next()
+}
+
+/// The tags of the `/// port:` lines, as rsre's ledger reads them (tools/rsre/PortTags.cs), each once.
+fn doc_tags(f: &ItemFn) -> Vec<String> {
+    let mut tags: Vec<String> = Vec::new();
+    let all = f.attrs.iter().filter(|a| a.path().is_ident("doc")).filter_map(|a| {
         let Meta::NameValue(nv) = &a.meta else { return None };
         let line = lit_str(&nv.value).ok()?;
         let rest = line.trim_start().strip_prefix("port:")?.trim_start();
@@ -272,7 +284,13 @@ fn doc_tag(f: &ItemFn) -> Option<String> {
         // `+`: nested types (`CritterAnimalFSM+Trans_NoPlayerConnectionsInRange.EvaluateInternal`)
         let end = rest.find(|c: char| !(c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '+'))).unwrap_or(rest.len());
         Some(rest[..end].trim_end_matches('.').to_owned())
-    })
+    });
+    for t in all {
+        if !tags.contains(&t) {
+            tags.push(t);
+        }
+    }
+    tags
 }
 
 /// The `/// inlines: Type.Method, …` lines: vanilla callees this fn's body does itself
@@ -335,5 +353,16 @@ mod tests {
             fn g() {}
         };
         assert_eq!(super::doc_tag(&nested).as_deref(), Some("Rust.Ai.Gen2.CritterAnimalFSM+Trans_NoPlayerConnectionsInRange.EvaluateInternal"));
+    }
+
+    #[test]
+    fn every_port_line_is_a_tag_once() {
+        let f: syn::ItemFn = syn::parse_quote! {
+            /// port: Elevator.Load — prose.
+            /// port: ElevatorLift.Load
+            /// port: Elevator.Load
+            fn f() {}
+        };
+        assert_eq!(super::doc_tags(&f), ["Elevator.Load", "ElevatorLift.Load"]);
     }
 }

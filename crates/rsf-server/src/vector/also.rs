@@ -1,10 +1,11 @@
 //! Vanilla methods served by a fn whose first `/// port:` tag is another one: an override our fn answers
-//! by the entity's class. The macro registers an invoker for the first tag only; a row here gives the
-//! vanilla method that invoker too, so its vectors run and count under its own name.
+//! by the entity's class. The macro registers an invoker for each of the fn's `/// port:` lines ([`Alias`]
+//! after the first); a row here gives a vanilla method no line names that invoker too, so its vectors run
+//! and count under its own name.
 //! A row is a reviewed claim: the parameters fit and our fn covers the whole of that method's body. One
 //! that covers a part, or takes an index or a class the record lacks, stays out.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use super::Invoker;
 
@@ -61,7 +62,13 @@ fn port<'a>(invokers: &HashMap<&'static str, Vec<&'a Invoker>>, first: &str, nam
     invokers.get(first).into_iter().flatten().filter(named).copied().collect()
 }
 
-/// Adds each row's invoker under its vanilla method; a method with a port of its own keeps that.
+/// An invoker under a later `/// port:` line of its fn (crates/rsf-port `invoker::alias`).
+pub struct Alias(pub Invoker);
+
+crate::probe::inventory::collect!(Alias);
+
+/// Adds each row's invoker, then each [`Alias`], under its vanilla method; a method with a port of
+/// its own keeps that.
 pub(super) fn register(invokers: &mut HashMap<&'static str, Vec<&'static Invoker>>) {
     for &(tag, first, name) in ALSO {
         let found = port(invokers, first, name);
@@ -69,6 +76,22 @@ pub(super) fn register(invokers: &mut HashMap<&'static str, Vec<&'static Invoker
             invokers.entry(tag).or_insert(found);
         }
     }
+    for (tag, found) in super::tag_invokers(crate::probe::inventory::iter::<Alias>().map(|a| &a.0)) {
+        invokers.entry(tag).or_insert(found);
+    }
+}
+
+/// Tags carried by several ports: (tag, the picked site, every site), sorted.
+pub fn shared_tags() -> Vec<(&'static str, &'static str, Vec<&'static str>)> {
+    let picked = super::pick_invokers(crate::probe::inventory::iter::<Invoker>());
+    let mut sites: BTreeMap<&'static str, Vec<&'static str>> = BTreeMap::new();
+    for i in crate::probe::inventory::iter::<Invoker>() {
+        sites.entry(i.tag).or_default().push(i.site);
+    }
+    sites.into_iter().filter(|(_, s)| s.len() > 1).map(|(t, mut s)| {
+        s.sort_unstable();
+        (t, picked[t].site, s)
+    }).collect()
 }
 
 /// Rows whose port has no invoker or whose method has a port of its own, and repeated methods.
