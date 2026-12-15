@@ -268,6 +268,7 @@ fn spawn(world: &mut World, disk: &ProtoEntity, info: &PrefabInfo, npc_held: boo
     }
     let e = ent.id();
     world.resource_mut::<NetIndex>().0.insert(id, e);
+    // TODO(exact): a live window save's group member order is vanilla's pre-window join/swap-remove history, not in the .sav; save order is a guess
     world.resource_mut::<Groups>().join(bn.group, id);
     // A child's transform is parent-local; vehicle modules get theirs once linked (child_colliders).
     if disk.parent.as_deref().is_none_or(|p| p.uid.0 == 0) {
