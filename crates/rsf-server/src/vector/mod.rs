@@ -21,16 +21,17 @@ mod part;
 pub mod reads;
 mod save_arg;
 mod scope;
+mod spelling;
 pub mod statics;
 mod subscribers;
 pub(crate) mod trains;
 pub mod world_size;
 
 use std::cell::RefCell;
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-pub use also::stale_also;
+pub use also::{Alias, shared_tags, stale_also};
 pub use arg::{Cx, Dec, DecArg, DecSkip, FromProbe, FromValue, RpcRead, path_nodes, ret_json};
 pub use part::{Leaf, PutArg, PutSkip, ToWorld, host};
 pub use save_arg::put_chain_msg;
@@ -109,19 +110,6 @@ fn fit<'a>(invokers: &[&'a Invoker], v: &Vector) -> &'a Invoker {
         return fewer.map_or(invokers[0], |(_, i)| i);
     }
     invokers.iter().copied().filter(|i| covers(i)).min_by_key(|i| i.params.map_or(usize::MAX, <[_]>::len)).unwrap_or(invokers[0])
-}
-
-/// Tags carried by several ports: (tag, the picked site, every site), sorted.
-pub fn shared_tags() -> Vec<(&'static str, &'static str, Vec<&'static str>)> {
-    let picked = pick_invokers(inventory::iter::<Invoker>());
-    let mut sites: BTreeMap<&'static str, Vec<&'static str>> = BTreeMap::new();
-    for i in inventory::iter::<Invoker>() {
-        sites.entry(i.tag).or_default().push(i.site);
-    }
-    sites.into_iter().filter(|(_, s)| s.len() > 1).map(|(t, mut s)| {
-        s.sort_unstable();
-        (t, picked[t].site, s)
-    }).collect()
 }
 
 /// The port fn is the vanilla method's snake_case name (`get_`/`set_` accessors keep `set_`).
@@ -217,6 +205,7 @@ pub struct ServerPort {
     bench: Result<RefCell<Bench>, String>,
     invokers: HashMap<&'static str, Vec<&'static Invoker>>,
     hits: HashSet<&'static str>,
+    spellings: spelling::Spellings,
     schema: Option<Schema>,
     excludes: statics::Excludes,
     /// The running vector's [`unbuildable_leaves`].
@@ -238,10 +227,20 @@ impl ServerPort {
     pub fn new(root: &Path) -> Self {
         let mut invokers = tag_invokers(inventory::iter::<Invoker>());
         also::register(&mut invokers);
-        let hits = crate::probe::hits().0.into_iter().collect();
+        let hits: HashSet<&'static str> = crate::probe::hits().0.into_iter().collect();
+        let spellings = spelling::Spellings::new(invokers.keys().chain(&hits).copied());
         let schema = Schema::load(&root.join(rsf_vectors::proto::DEFAULT_SCHEMA)).ok();
         let excludes = statics::Excludes::load(root);
-        Self { bench: Bench::boot(root).map(RefCell::new), invokers, hits, schema, excludes, unbuildable: RefCell::default() }
+        Self { bench: Bench::boot(root).map(RefCell::new), invokers, hits, spellings, schema, excludes, unbuildable: RefCell::default() }
+    }
+
+    /// `f` as spelled when a port carries it, else its other spelling's ([`spelling`]).
+    fn tag<'a>(&self, f: &'a str) -> &'a str {
+        if self.invokers.contains_key(f) || self.hits.contains(f) {
+            return f;
+        }
+        let setter = |t: &str| self.invokers.get(t).is_some_and(|i| i[0].site.rsplit("::").next().is_some_and(|n| n.starts_with("set_")));
+        self.spellings.resolve(f, setter).unwrap_or(f)
     }
 
     /// Why the bench didn't boot (every vector skips with it).
@@ -276,9 +275,10 @@ impl ServerPort {
 
 impl Port for ServerPort {
     fn run(&self, v: &Vector, probed: &HashSet<String>) -> Option<Result<Observed, String>> {
-        let Some(inv) = self.invokers.get(v.f.as_str()).map(|invs| fit(invs, v)) else {
-            let why = || inventory::iter::<Refused>().filter(|r| r.tag == v.f).map(|r| r.why).min().unwrap_or("no-invoker: skipped by hand");
-            return self.hits.contains(v.f.as_str()).then(|| Err(why().into()));
+        let f = self.tag(v.f.as_str());
+        let Some(inv) = self.invokers.get(f).map(|invs| fit(invs, v)) else {
+            let why = || inventory::iter::<Refused>().filter(|r| r.tag == f).map(|r| r.why).min().unwrap_or("no-invoker: skipped by hand");
+            return self.hits.contains(f).then(|| Err(why().into()));
         };
         let bench = match &self.bench {
             Ok(b) => b,

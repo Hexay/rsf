@@ -60,6 +60,22 @@ pub fn register(tag: &str, f: &ItemFn, opt: &Opt, recv: Option<&Recv>) -> Tokens
     }
 }
 
+/// The invoker under a later `/// port:` line of the fn (rsf-server `vector::Alias`): it runs only
+/// a tag no port carries as its own; a signature with no invoker registers nothing.
+pub fn alias(tag: &str, f: &ItemFn, recv: Option<&Recv>) -> Tokens {
+    let Ok((item, names)) = auto(tag, f, recv) else { return Tokens::new() };
+    let name = f.sig.ident.to_string();
+    let by_value = recv.is_some() && f.sig.receiver().is_some();
+    quote! {
+        const _: () = {
+            #item
+            crate::probe::inventory::submit! {
+                crate::vector::Alias(crate::vector::Invoker { tag: #tag, site: concat!(module_path!(), "::", #name), params: Some(&[#(#names),*]), by_value: #by_value, call: __rsf_invoke })
+            }
+        };
+    }
+}
+
 /// `T` of `Option<&T>`, a shared borrow with no lifetime and no reference inside `T`.
 fn opt_ref(ty: &Type) -> Option<&Type> {
     let Type::Path(p) = ty else { return None };
