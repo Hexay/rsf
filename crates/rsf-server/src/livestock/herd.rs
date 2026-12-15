@@ -37,14 +37,14 @@ pub fn fsm_bit(bit: i32) -> Option<i32> {
     (bit.count_ones() == 1 && bit & FSM_FLAGS == bit).then_some(bit)
 }
 
-/// port: LivestockAnimal.SetGrazing/
+/// port: Rust.Ai.Gen2.LivestockAnimal.SetGrazing/
 /// SetLyingIn — `SetNetworkedFlag` when the flag changes. Not ported: the head-down and getting-up
 /// animation timers (`headComingUpFor`, `poseHeldFor`, `StartGettingUp`), unsaved and unsent.
-/// port: LivestockAnimal.SetDrinking
-/// port: LivestockAnimal.SetSleeping
-/// port: LivestockAnimal.SetMating
-/// port: LivestockAnimal.SetResting
-/// port: LivestockAnimal.SetFrisky
+/// port: Rust.Ai.Gen2.LivestockAnimal.SetDrinking
+/// port: Rust.Ai.Gen2.LivestockAnimal.SetSleeping
+/// port: Rust.Ai.Gen2.LivestockAnimal.SetMating
+/// port: Rust.Ai.Gen2.LivestockAnimal.SetResting
+/// port: Rust.Ai.Gen2.LivestockAnimal.SetFrisky
 #[crate::probe::hit]
 pub fn set_flag(world: &mut World, id: u64, tick: &Tick) {
     let Some(e) = crate::entity::id_pins::pinned_entity(world, id) else { return };

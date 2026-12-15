@@ -142,7 +142,39 @@ impl LegsAnimator {
     }
 
     /// port: FIMSpace.FProceduralAnimation.LegsAnimator.Leg.ExtraIKPostProcessingApply()
-    fn leg_extra_ik_post_processing_apply(&mut self, _i: usize) {
-        // TODO(exact): PostCalculate_FeetOverlapRadius / _FeetYOffset (radius and offset are 0 on the horse).
+    fn leg_extra_ik_post_processing_apply(&mut self, i: usize) {
+        if self.step_points_overlap_radius > 0.0 {
+            self.leg_post_calculate_feet_overlap_radius(i);
+        }
+        if self.cfg.f.feet_y_offset != 0.0 {
+            self.leg_post_calculate_feet_y_offset(i);
+        }
+    }
+
+    /// port: FIMSpace.FProceduralAnimation.LegsAnimator.Leg.PostCalculate_FeetOverlapRadius()
+    fn leg_post_calculate_feet_overlap_radius(&mut self, i: usize) {
+        use rsf_unity::unity::{vector2 as u2, Vec2};
+        let num = self.step_points_overlap_radius * self.legs[i].cfg.glue_threshold_multiplier;
+        let vector = self.to_root_local(self.legs[i].ik.ik_target_position);
+        for j in (0..self.legs.len()).filter(|&j| j != i) {
+            let vector2 = self.to_root_local(self.legs[j].ik.ik_target_position);
+            let vector3 = u2::sub2(Vec2 { x: vector2.x, y: vector2.z }, Vec2 { x: vector.x, y: vector.z });
+            let magnitude = u2::magnitude2(vector3);
+            if magnitude < num {
+                let vector4 = u2::scale2(u2::scale2(u2::neg2(vector3), num - magnitude), 2.0);
+                let d = self.root_to_world_vec(v3(vector4.x, 0.0, vector4.y));
+                let ik = &mut self.legs[i].ik;
+                ik.ik_target_position = u::add_v(ik.ik_target_position, d);
+            }
+        }
+    }
+
+    /// port: FIMSpace.FProceduralAnimation.LegsAnimator.Leg.PostCalculate_FeetYOffset()
+    fn leg_post_calculate_feet_y_offset(&mut self, i: usize) {
+        let leg = &self.legs[i];
+        let k = (f64::from(self.cfg.f.feet_y_offset) * f64::from(self.scale) * f64::from(leg.a.aligning_helper_blend)) as f32;
+        let d = u::rotate(leg.final_ik_rot, u::scale_v(self.sk.up(leg.ik.bones[2].bone), k));
+        let ik = &mut self.legs[i].ik;
+        ik.ik_target_position = u::add_v(ik.ik_target_position, d);
     }
 }

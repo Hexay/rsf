@@ -320,7 +320,9 @@ fn observe(world: &World, v: &Vector, ret: Option<Json>, excludes: &Excludes, mu
         {
             obs.saves.insert(id, bytes);
         }
-        obs.nodes.insert(id, read_fields(world, e, None, n, v.post.node(id), excludes));
+        let mut fields = read_fields(world, e, None, n, v.post.node(id), excludes);
+        fields.extend(brains.remove(&(id, String::new())).unwrap_or_default().into_iter().filter(|(k, _)| !excludes.field_excluded(k)));
+        obs.nodes.insert(id, fields);
     }
     for n in &v.pre.nodes {
         let Some((host, at)) = n.part() else { continue };

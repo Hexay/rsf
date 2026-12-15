@@ -101,6 +101,17 @@ pub fn cover(attr: TokenStream, item: TokenStream) -> TokenStream {
     cover::expand(&attr.into(), &f).unwrap_or_else(Error::into_compile_error).into()
 }
 
+/// `#[invoker("Type.Method")]`: the vector invoker alone, no coverage bit, frame or trace, on an
+/// rsf-server bench wrapper over a port in another crate (rsf-server `vector::foreign`).
+#[proc_macro_attribute]
+pub fn invoker(attr: TokenStream, item: TokenStream) -> TokenStream {
+    let tag = parse_macro_input!(attr as syn::LitStr).value();
+    let f = parse_macro_input!(item as ItemFn);
+    let reg = invoker::register(&tag, &f, &Opt::Auto, None);
+    let (attrs, vis, sig, block) = (&f.attrs, &f.vis, &f.sig, &f.block);
+    quote! { #(#attrs)* #vis #sig { #reg #block } }.into()
+}
+
 /// What a `#[port]` knows of the call beyond its params (`#[hit]`: nothing).
 struct Site {
     loose: bool,

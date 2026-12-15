@@ -33,7 +33,7 @@ pub(super) fn set_decay_started(world: &mut World, e: Entity) {
     }
 }
 
-/// port: LivestockAnimal.RefreshHusbandryClocks — the leadable branch: `DecayStarted = true`,
+/// port: Rust.Ai.Gen2.LivestockAnimal.RefreshHusbandryClocks — the leadable branch: `DecayStarted = true`,
 /// then `StartAgeTimerIfIdle`, at the caller's `Time.time` `now`.
 #[crate::probe::hit]
 pub fn on_leadable(world: &mut World, e: Entity, now: f32) {

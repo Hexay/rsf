@@ -42,6 +42,8 @@ pub enum Invoke {
     WaterBallLand,
     /// `GroundWatch.OnPhysicsNeighbourChanged` (a retry)
     GroundWatch,
+    /// `BasePlayer.DelayedServerFall`
+    DelayedServerFall,
     /// `DroppedItem.IdleDestroy`
     IdleDestroy,
     /// `PlayerInventory.UpdatedVisibleHolsteredItems` (on the player)

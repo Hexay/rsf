@@ -1,4 +1,4 @@
-//! port: LivestockAnimal.TickCondition on the needs queue (rsf-ai `Livestock::tick_condition`), with
+//! port: Rust.Ai.Gen2.LivestockAnimal.TickCondition on the needs queue (rsf-ai `Livestock::tick_condition`), with
 //! `SaveCondition`/`LoadCondition` (`breedingPaused`). `conditionSecondsSpent`/`Skipped` are
 //! `GetConditionDebugInfo`'s only: never saved or sent. `conditionUnsentHealth` is never saved
 //! either: a capture's start-mark pin (`ClockPins.livestock_cond`, tools/tap LivestockTap) seeds it,

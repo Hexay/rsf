@@ -14,3 +14,43 @@ after = 169
 commit = "0b033c428"
 wave = "20261213-091137-exact-rt-1"
 branches = ["exact-rt-1"]
+
+[[seen]]
+when = "2026-12-15"
+kind = "quarantine"
+metric = "state≠"
+before = 169
+after = 175
+commit = "3c4bf72d4"
+wave = "20261215-005033-bench-crates-2"
+branches = ["bench-crates-2"]
+
+[[seen]]
+when = "2026-12-15"
+kind = "quarantine"
+metric = "payload≠"
+before = 82
+after = 97
+commit = "3c4bf72d4"
+wave = "20261215-005033-bench-crates-2"
+branches = ["bench-crates-2"]
+
+[[seen]]
+when = "2026-12-15"
+kind = "quarantine"
+metric = "state≠"
+before = 169
+after = 175
+commit = "096c24a8d"
+wave = "20261215-013805-port-batch-2"
+branches = ["port-batch-2"]
+
+[[seen]]
+when = "2026-12-15"
+kind = "quarantine"
+metric = "payload≠"
+before = 82
+after = 97
+commit = "096c24a8d"
+wave = "20261215-013805-port-batch-2"
+branches = ["port-batch-2"]
