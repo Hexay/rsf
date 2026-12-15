@@ -1,0 +1,16 @@
+entry = "combat6-bites-s25"
+kind = "quarantine"
+status = "open"
+owner = "exactness"
+cause = "base 82cd941ce fails it too (no branch touches its toml)"
+opened = "2026-12-15"
+
+[[seen]]
+when = "2026-12-15"
+kind = "quarantine"
+metric = "payload≠"
+before = 85
+after = 88
+commit = "a0ea97032"
+wave = "20261215-000556-port-batch-1"
+branches = ["port-batch-1"]
