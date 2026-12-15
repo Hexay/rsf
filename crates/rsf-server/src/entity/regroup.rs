@@ -68,8 +68,7 @@ fn update_group(world: &mut World, e: Entity, unparented: bool) {
     if parent.is_none() && !unparented && parent_ref_set(world, e) && inherits {
         if !world.contains_resource::<crate::stability::LoadingSave>() {
             tracing::warn!("UpdateNetworkGroup: Missing parent entity {:?}", world.get::<Networkable>(e).map(|n| n.id));
-            let at = world.resource::<crate::sim::SimTime>().seconds() + MISSING_PARENT_RETRY;
-            world.entity_mut(e).insert(super::network::PendingGroupUpdate { at: Some(at), calling: true });
+            retry_missing_parent(world, e);
         }
     } else if let Some(p) = parent.filter(|&p| inherits && super::networkable_port::should_children_inherit_network_group(world, p)) {
         if let Some(group) = world.get::<Networkable>(p).and_then(|n| n.group) {
@@ -98,6 +97,29 @@ pub fn kill_regroup(world: &mut World, e: Entity) {
 
 /// `UpdateNetworkGroup`'s `Invoke(UpdateNetworkGroup, 2f)` for a missing parent.
 const MISSING_PARENT_RETRY: f32 = 2.0;
+
+/// `Invoke(UpdateNetworkGroup, 2f); isCallingUpdateNetworkGroup = true`: the queued invoke (handler's
+/// for a lockstep sender, else the ticker's) moves to 2 s; none queued, it is added.
+fn retry_missing_parent(world: &mut World, e: Entity) {
+    if super::invoke_handler::is_invoking(world, e, crate::npc::poses::NPT) {
+        super::invoke_handler::invoke_randomized(world, e, super::position_net::UPDATE_NETWORK_GROUP, MISSING_PARENT_RETRY, -1.0, 0.0);
+        super::network::set_calling_invoked(world, e);
+    } else {
+        let at = world.resource::<crate::sim::SimTime>().seconds() + MISSING_PARENT_RETRY;
+        world.entity_mut(e).insert(super::network::PendingGroupUpdate { at: Some(at), calling: true });
+    }
+}
+
+/// A lockstep sender's `UpdateNetworkGroup` invoke firing: vanilla's for a parented, inheriting sender
+/// (its missing-parent retry, or its parent's group); otherwise only the flag.
+pub(super) fn run_handler_invoke(world: &mut World, e: Entity) {
+    if parent_ref_set(world, e) && inherits_network_group(world, e) {
+        update_world_entity_group(world, e);
+    } else {
+        // TODO(exact): the regroup itself (ours regroups per frame / puppet pins; research/navwire-handover.md)
+        super::network::group_update_ran(world, e);
+    }
+}
 
 /// `net.SwitchGroup(group)` (with `OnNetworkGroupChange`'s children), then `SendNetworkGroupChange`.
 fn switch_and_send(world: &mut World, e: Entity, group: u32) {
