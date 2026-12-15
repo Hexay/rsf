@@ -48,8 +48,9 @@ esac
 case " $* " in
 */.cargo/registry/* | */.cargo/git/*) exec sccache "$rustc" "$@" ;;
 esac
-# Gotcha: rsf_server skips thin-local LTO unless RSF_LTO=thin (wave, archive, full-A/B builds): research/speed/build-memory.md § lto
-[ "${RSF_LTO:-}" = thin ] || case " $* " in *" --crate-name rsf_server "*) set -- "$@" -C lto=off ;; esac
+# Gotcha: rsf_server skips thin-local LTO and builds at O1 in 256 CGUs unless RSF_LTO=thin (wave, archive, full-A/B
+# builds): research/speed/build-memory.md § lto, § Edit builds
+[ "${RSF_LTO:-}" = thin ] || case " $* " in *" --crate-name rsf_server "*) set -- "$@" -C lto=off -C opt-level=1 -C codegen-units=256 ;; esac
 out=
 prev=
 inc=

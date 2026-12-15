@@ -136,3 +136,21 @@ made up 70% of rsf_server's machine code. Measured 2026-12-15: rsf_server lib ru
 | one-fn edit, dyn | 126 / 113 | 362 / 332 | 7.9-8.0 |
 
 Byte-neutral (ab-bytes on 16 entries, and on 2 more with every fn traced); replay time within 2%.
+
+## Edit builds
+
+lto=off builds (every agent build) compile rsf_server at `-C opt-level=1 -C codegen-units=256` (tools/rustc-wrap.sh);
+RSF_LTO=thin builds (fast gate, nightly, archive, replay-at.sh) keep the profile's O2 / 32 CGUs. Measured 2026-12-15,
+rsf_server lib rustc, sim, local, 2 samples each, after § Probe:
+
+| | wall s | CPU s | peak GiB |
+|---|---|---|---|
+| cold, O2 cgu 32 | 296 / 247 | 587 / 503 | 7.5 |
+| cold, O1 cgu 256 | 204 / 223 | 432 / 499 | 7.4 |
+| one-fn edit, O2 cgu 32 | 126 / 113 | 362 / 332 | 7.9-8.0 |
+| one-fn edit, O1 cgu 256 | 63 / 62 | 138 / 135 | 7.1 |
+
+Byte-neutral: ab-bytes on 32 entries (physics, item physics, vehicles, metabolism, climate), vector outcomes identical.
+Cost: replays run ~15% slower (ai8-hunt 15.1 → 17.8 s, physics-corpse-settle 24.8 → 28.6 s, vehicles5-carshove
+5.9 → 6.2 s). Anyone timing replays or chasing a perf regression must use a gate-profile build (`RSF_LTO=thin`, or
+`tools/replay-at.sh`'s archive), never an agent build.
