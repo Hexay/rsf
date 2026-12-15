@@ -60,6 +60,20 @@ impl Groups {
         }
     }
 
+    /// `group`'s members in `order` (ids not in it skipped), ours' unrecorded ones after in their
+    /// order (`group_pins::seed_order`). Returns (recorded but absent, ours unrecorded).
+    pub fn seed_order(&mut self, group: u32, order: &[NetId]) -> (usize, usize) {
+        let Some(v) = self.members.get_mut(&group) else { return (order.len(), 0) };
+        let (have, recorded): (std::collections::HashSet<NetId>, std::collections::HashSet<NetId>) =
+            (v.iter().copied().collect(), order.iter().copied().collect());
+        let mut seeded: Vec<NetId> = order.iter().copied().filter(|id| have.contains(id)).collect();
+        let (absent, before) = (order.len() - seeded.len(), seeded.len());
+        seeded.extend(v.iter().copied().filter(|id| !recorded.contains(id)));
+        let rest = seeded.len() - before;
+        *v = seeded;
+        (absent, rest)
+    }
+
     /// port: Network.Visibility.Group.Leave (`networkables` is a ListHashSet)
     #[crate::probe::hit]
     pub fn leave(&mut self, group: u32, id: NetId) {

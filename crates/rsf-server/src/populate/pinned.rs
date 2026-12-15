@@ -71,6 +71,7 @@ pub fn start_clock(world: &mut World) {
     };
     d.start = Some(now);
     d.held = false;
+    crate::entity::group_pins::seed_order(world);
     crate::clocks::vanilla::start(world);
     crate::occlusion::seed::seed(world);
     arm_saved_despawns(world);

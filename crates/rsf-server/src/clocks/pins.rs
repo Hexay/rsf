@@ -110,6 +110,9 @@ pub struct ClockPins {
     /// The window save's work queues by name (`default`, `critter`) (`animal::brain::queue::seed`).
     #[serde(default)]
     pub fsm_order: HashMap<String, FsmOrder>,
+    /// Each network group's member net ids in vanilla's slot order at the window start (`entity::groups::seed_order`).
+    #[serde(default)]
+    pub group_order: HashMap<String, Vec<u64>>,
     /// The window save's jittered invokes by `<handler>/<net id>/<Type.Method>` (`item_physics::net_position`).
     #[serde(default)]
     pub invoke_at: HashMap<String, InvokeAt>,
