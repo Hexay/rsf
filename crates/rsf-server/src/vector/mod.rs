@@ -21,7 +21,7 @@ mod part;
 pub mod reads;
 mod save_arg;
 mod scope;
-mod spelling;
+pub mod spelling;
 pub mod statics;
 mod subscribers;
 pub(crate) mod trains;
