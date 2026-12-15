@@ -58,5 +58,21 @@ and records the first pair whose bytes differ: `Action.payload` = `{rpc, offset,
   `WORSE: payload≠ N>M` (wire). Absent = `payload≠ N unchecked`. Det entries don't judge it.
 - An entry found nondeterministic: drop its ceiling, track it (a replay determinism bug) and update it with
   `RSF_PAYLOAD_SEED=0`, which leaves an entry without a ceiling report-only.
+- An entry whose payload≠ wobbles on one binary keeps its ceiling with a recorded noise (§ Noise).
 - Nightly: `out/nightly/<stamp>/payload.tsv`, one line per action, `<entry> <conn>#<n> <rpc> <offset> <vanilla> <ours>`
   (`tools/wire-judge.py payload out/regress rf-nightly`): the exactness line's work list.
+
+## Noise
+Some entries' payload≠ moves by a few between runs of one binary (a replay determinism bug, tracked apart). Builds
+assumed equal are not: measure on one archived sha, never compare numbers across builds.
+- `noise_payload` / `noise_state` in the toml's `[expect]` (default 0) are written only by `replay regress noise
+  <entry>… [--runs N] [-j N]`: N (default 5) runs each on one binary, outcome cache bypassed; noise = max − min and
+  the ceiling = the top of the spread (a change logged in `accepted`). Every run above the old ceiling + noise refuses the entry: a real rise.
+  Run it at an install, under `tools/locked.sh gate`, from master (MERGING.md § Installs), never in a branch.
+- Judge: WORSE only above ceiling + noise; `--update` lowers a ceiling only to measured + noise. WORSE reasons still
+  name the bare ceiling (`payload≠ 155>153`).
+- Safety net, for a metric with no recorded noise: when every WORSE reason is a +1 on payload≠ or state≠, `regress run`
+  (not `--accept`) replays the entry once more, fresh, with the same binary. Rerun within the ceilings: PASS on its
+  numbers with ` — noise: <first reasons>, rerun <numbers>`, which the fast gate logs as `NOISE` in
+  `out/fastgate/events.log`. Rerun over too: FAIL on the first run with ` — rerun: <reasons>`. A rise of 2 or more,
+  or a +1 with any other reason, fails at once.

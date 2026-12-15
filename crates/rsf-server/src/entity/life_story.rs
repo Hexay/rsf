@@ -95,6 +95,12 @@ pub struct TimeCategory {
     presence_applied: usize,
 }
 
+impl TimeCategory {
+    pub(crate) fn with_current(current: i32) -> Self {
+        Self { current, ..Default::default() }
+    }
+}
+
 crate::probe::inventory::submit! {
     crate::watch::Field {
         path: "<currentTimeCategory>k__BackingField",
@@ -104,7 +110,7 @@ crate::probe::inventory::submit! {
             match w.get_mut::<TimeCategory>(e) {
                 Some(mut c) => c.current = x,
                 None if x == 0 => {}
-                None => _ = w.entity_mut(e).insert(TimeCategory { current: x, ..Default::default() }),
+                None => _ = w.entity_mut(e).insert(TimeCategory::with_current(x)),
             }
             Ok(())
         }),

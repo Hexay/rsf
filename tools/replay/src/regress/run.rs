@@ -126,9 +126,12 @@ fn one(name: &str, mode: Mode, fresh: bool) -> Line {
             Err(err) => return fail(Status::Error, err),
         },
     };
-    let (mut worse, better) = outcome::judge(&e.expect, &o);
-    worse.extend(super::sendcount::judge(o.sendcounts.rows()));
-    let mut note = super::sendcount::note(&o.sendcounts);
+    let (o, recheck) = match mode {
+        Mode::Accept(_) => (o, String::new()),
+        _ => super::noise::recheck(name, &e, &key, o),
+    };
+    let (worse, better) = super::noise::judge(&e, &o);
+    let mut note = recheck + &super::sendcount::note(&o.sendcounts);
     let expect = match mode {
         Mode::Check => None,
         Mode::Update => Some(outcome::tighten(&e.expect, &o)),

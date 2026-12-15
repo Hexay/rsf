@@ -74,3 +74,23 @@ after = 97
 commit = "5d60df575"
 wave = "20261215-051242-port-children-1"
 branches = ["port-children-1"]
+
+[[seen]]
+when = "2026-12-15"
+kind = "quarantine"
+metric = "state≠"
+before = 169
+after = 175
+commit = "31d47868e"
+wave = "20261215-095355-gate-noise-1"
+branches = ["gate-noise-1"]
+
+[[seen]]
+when = "2026-12-15"
+kind = "quarantine"
+metric = "payload≠"
+before = 82
+after = 97
+commit = "31d47868e"
+wave = "20261215-095355-gate-noise-1"
+branches = ["gate-noise-1"]

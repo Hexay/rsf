@@ -16,10 +16,10 @@ Under `out/coord/.wave.lock`, in the main checkout on a detached HEAD:
    the diff touches one of their inputs (`tools/replay_inputs.py touched`).
 5. Replay build, then `tools/replay_inputs.py outside`: a tracked file the compile read that step 4 doesn't count fails
    the push (add it to the script). Then the det child (`tools/det-build.sh`).
-6. Wire-replay sample: `tools/ab-needed.sh --tripwire 10 <base> HEAD` (porttags select's picks plus 10 tripwire
+6. Wire-replay sample: every entry when the diff touches a risky path (§ Full set); else `tools/ab-needed.sh --tripwire 10 <base> HEAD` (porttags select's picks plus 10 tripwire
    entries; the targeted set plus tripwire when select says ALL; 5 tripwire when nothing is covered), capped
-   (§ Sample cap). Runs as `regress run --update`, with one quiet rerun of timeouts; then the branch's `Regress-Accept`
-   trailers are applied.
+   (§ Sample cap). Runs as `regress run --update`, with one quiet rerun of timeouts (a +1 rise gets its own rerun:
+   WIRE-JUDGE.md § Noise); then the branch's `Regress-Accept` trailers are applied.
 7. `tools/wave-judge.sh` (WIRE-JUDGE.md): quarantined, internal and base-fails-too entries are tracked items. Anything
    else wire-visible fails the push.
 8. Ratchet commit (data/regress, data/tracked), `tools/bin-archive.sh`, push `HEAD:master` and `HEAD:ballista`, then
@@ -39,6 +39,13 @@ fits `FG_SAMPLE_S` (600) s of wall alongside the tripwire; changed tomls are alw
 docstring). Skipped picks go to `<run>/capped.txt` and, as `<landed sha> <branch> <entries>`, to
 `out/fastgate/capped.log`: the nightly names those merges as suspects for a failure in a skipped entry.
 
+## Full set
+A change to timing, clocks, determinism, RNG order, saves or the judge moves entries no sample can predict (a clock
+change on a 120-entry sample regressed 9 entries outside it, 2026-12-14). The path list is `FULL_SET` in
+`tools/wire-judge.py`, its one home; `git diff --name-only <base> HEAD | tools/wire-judge.py full` decides. A hit
+replays every entry, uncapped, and logs `FULLSET <branch> <sha> <n> entries: <reasons>: <path> (+N more)` in
+`out/fastgate/events.log`.
+
 ## Queue (`tools/fastgate-queue.sh`)
 - `enable` / `disable`: main's switch (`out/fastgate/enabled`). While enabled, `tools/ship.sh` queues every push it
   makes (`add <branch>`). A branch already queued keeps its place at the new sha, so a re-push needs no rename.
@@ -47,6 +54,7 @@ docstring). Skipped picks go to `<run>/capped.txt` and, as `<landed sha> <branch
   effect after a stop and start.
 - A PASS or FAIL dequeues that sha; a push that came in during its gate runs next. An infra failure disables the gate
   and keeps the push queued. A push refused because master moved stays queued.
-- Events: `out/fastgate/events.log` (QUEUED START PASS FAIL REQUEUED STOP STOPPED ENABLE DISABLE; NIGHTLY lines too).
+- Events: `out/fastgate/events.log` (QUEUED START PASS FAIL REQUEUED STOP STOPPED ENABLE DISABLE; NOISE and FULLSET from the gate,
+  NIGHTLY lines too).
 
 Truth and regress store installs run with the queue stopped: MERGING.md § Installs.

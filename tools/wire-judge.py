@@ -8,11 +8,13 @@
                                                 payload≠ action <entry>\t<conn>#<n>\t<rpc>\t<offset>\t<vanilla>\t<ours>
   wire-judge.py track <entry> <kind> <reasons> [--wave W] [--commit C] [--branches a,b] [--cause X] [--owner O]
                 [--dir data/tracked] [--dry]    write or extend data/tracked/<entry>.toml (--dry: print it)
+  wire-judge.py full < <changed paths>          exit 0 and `<reasons>: <path> (+N more)` when a path is in FULL_SET
 
 A FAIL is `internal` when every WORSE reason is an internal metric (state≠, probes≠); anything else that is worse
 (differ, payload≠, unmapped, kicked, cause back, sendcount, a det prefix shrinking, an unmeasured metric, an unknown reason)
 is `wire`. ERROR and MISSING lines are `error`: no output to judge.
 """
+import fnmatch
 import json
 import re
 import sys
@@ -129,9 +131,40 @@ def payload(store, owner):
                     print(f"{d.name}\t{c.get('conn')}#{a['n']}\t{p['rpc']}\t{p['offset']}\t{byte(p['vanilla'])}\t{byte(p['ours'])}")
 
 
+# The fast gate replays every entry, not a sample, when a push touches one of these (FASTGATE.md § Full set):
+# code whose effect a sample can't bound (timing, clocks, determinism, RNG order, saves) or that judges every entry.
+FULL_SET = [
+    ("crates/rsf-server/src/metabolism/tod*", "time of day"),
+    ("crates/rsf-server/src/clocks/*", "clocks"),
+    ("crates/rsf-server/src/determinism/*", "determinism"),
+    ("crates/rsf-server/src/rand/*", "RNG order"),
+    ("crates/*/src/rng.rs", "RNG order"),
+    ("crates/rsf-server/src/persist/*", "save"),
+    ("tools/replay/src/payload*.rs", "judge"),
+    ("tools/replay/src/remap.rs", "judge"),
+    ("tools/replay/src/det/judge.rs", "judge"),
+    ("tools/replay/src/regress/outcome*.rs", "judge"),
+    ("tools/replay/src/regress/noise.rs", "judge"),
+    ("tools/wire-judge.py", "judge"),
+    ("tools/wave-judge.sh", "judge"),
+]
+
+
+def full(paths):
+    """`<reason>: <first path> (+N more)` and exit 0 when any changed path is in FULL_SET, else exit 1."""
+    hits = [(p, why) for p in paths for pat, why in FULL_SET if fnmatch.fnmatchcase(p, pat)]
+    if not hits:
+        sys.exit(1)
+    reasons = ", ".join(dict.fromkeys(why for _, why in hits))
+    more = f" (+{len(hits) - 1} more)" if len(hits) > 1 else ""
+    print(f"{reasons}: {hits[0][0]}{more}")
+
+
 def main():
     if len(sys.argv) == 4 and sys.argv[1] == "payload":
         payload(sys.argv[2], sys.argv[3])
+    elif len(sys.argv) == 2 and sys.argv[1] == "full":
+        full([p.strip() for p in sys.stdin if p.strip()])
     elif len(sys.argv) >= 3 and sys.argv[1] == "verdicts":
         verdicts(sys.argv[2:])
     elif len(sys.argv) == 3 and sys.argv[1] == "quarantined":

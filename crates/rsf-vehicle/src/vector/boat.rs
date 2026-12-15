@@ -39,11 +39,18 @@ pub fn stationary(v: &Vector, ent: u64) -> Option<bool> {
     Some(sqr < 0.5 && !any_mounted(v, ent)?)
 }
 
-/// `AnyMounted()`: a seat (`mountPoints.*.mountable`) with a `_mounted` player; a mountable
-/// without mount points (a DPV) is its own seat.
+/// `AnyMounted()`: BaseVehicle's `InUse` flag, BaseMountable's (a DPV: no mount points) `Busy`;
+/// without recorded flags, a seat (`mountPoints.*.mountable`) with a `_mounted` player.
 pub fn any_mounted(v: &Vector, ent: u64) -> Option<bool> {
+    const BUSY: i64 = 0x2000;
+    const IN_USE: i64 = 0x10_0000;
     let n = node(v, ent)?;
-    let Some(seats) = n.v.get("mountPoints.*.mountable").and_then(Value::as_array) else {
+    let seats = n.v.get("mountPoints.*.mountable").and_then(Value::as_array);
+    if let Some(f) = n.v.get("flags").and_then(Value::as_i64) {
+        let bit = if seats.is_some() { IN_USE } else { BUSY };
+        return Some(f & bit != 0);
+    }
+    let Some(seats) = seats else {
         return Some(n.v.get("_mounted")?.as_u64().is_some_and(|p| p != 0));
     };
     Some(seats.iter().filter_map(Value::as_u64).filter_map(|s| node(v, s)).any(|s| s.v.get("_mounted").and_then(Value::as_u64).is_some_and(|p| p != 0)))

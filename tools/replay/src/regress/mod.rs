@@ -4,6 +4,7 @@
 //! ```text
 //! replay regress pin <run-dir> <name> [--map F] [--colliders F] [--note TEXT] [--area A] [--from-mark L --to-mark L]
 //! replay regress run [name… | --quick AREA] [--update | --accept REASON] [-j N] [--timeout S]
+//! replay regress noise <name…> [--runs N] [-j N]   # N (5) fresh runs each: payload≠/state≠ noise and ceilings (noise.rs)
 //! replay regress run [name…] --canary <default | archetypes=N,resources=N,entities=N,uidbase=K> [-j N]
 //! replay regress pin-det <det run dir> <name> --world <boot .sav> --map F [--note TEXT] [--area A]   # crate::det
 //! replay regress det-summary [name…]   # exact det scenarios, exact prefix per scenario
@@ -26,6 +27,7 @@ mod entry;
 mod flags;
 mod kicks;
 mod lease;
+mod noise;
 mod outcome;
 mod pin;
 mod prune;
@@ -49,6 +51,7 @@ pub fn main(args: Vec<String>) -> ExitCode {
         Some("det-summary") => det::summary(&args[1..]),
         Some("verify") => entry::verify_cli(&args[1..]),
         Some("run") => run::run_all(&args[1..]),
+        Some("noise") => noise::record(&args[1..]),
         Some("checkpoint") => checkpoint::checkpoint(&args[1..]).map(|()| 0),
         Some("compare") => checkpoint::compare(&args[1..]).map(|()| 0),
         Some("mine") => rundir::print_own(&args[1..]).map(|()| 0),
@@ -57,7 +60,7 @@ pub fn main(args: Vec<String>) -> ExitCode {
             println!("regress: pruned {} old outputs", prune::prune_store(keep));
             0
         }),
-        _ => Err("usage: replay regress pin <run-dir> <name> [--map F] … | run [name…] [--update | --accept REASON] [--fresh | --cached-only] [-j N] [--keep N] | pin-det <det run dir> <name> --world F --map F | det-summary [name…] | verify <name…> | prune [--keep N] | checkpoint <entry> (--before <secs | #N> | --at-firstdiv) [--span S] | compare <entry@k> | mine <entry> | key <name…>".into()),
+        _ => Err("usage: replay regress pin <run-dir> <name> [--map F] … | run [name…] [--update | --accept REASON] [--fresh | --cached-only] [-j N] [--keep N] | noise <name…> [--runs N] [-j N] | pin-det <det run dir> <name> --world F --map F | det-summary [name…] | verify <name…> | prune [--keep N] | checkpoint <entry> (--before <secs | #N> | --at-firstdiv) [--span S] | compare <entry@k> | mine <entry> | key <name…>".into()),
     };
     match res {
         Ok(code) => ExitCode::from(code),

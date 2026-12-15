@@ -171,13 +171,11 @@ impl OvenEnv for OvenOracle<'_> {
 
     /// The recorded call when direct, else the IO child's `Reserved8` (IsPowered's flag) in `pre`.
     fn is_powered(&mut self, io: u64) -> bool {
-        if let Some(b) = self.answer("IOEntity.IsPowered").and_then(|v| v.as_bool()) {
-            return b;
+        // gotcha: the IO's pre flags first; a generated input keeps the source record's stale answer
+        if let Some(f) = self.v.pre.node(io).and_then(|n| n.v.get("flags")).and_then(Value::as_i64) {
+            return f & 0x10000 != 0;
         }
-        match self.v.pre.node(io).and_then(|n| n.v.get("flags")).and_then(Value::as_i64) {
-            Some(f) => f & 0x10000 != 0,
-            None => skip("IOEntity.IsPowered"),
-        }
+        self.answer("IOEntity.IsPowered").and_then(|v| v.as_bool()).unwrap_or_else(|| skip("IOEntity.IsPowered"))
     }
 
     fn always_on_enabled(&mut self) -> bool {
