@@ -1,6 +1,6 @@
 //! The optional truth files kept on `Prefabs` / `ItemDefinitions` (absent file: empty table).
 
-use super::{Truth, clothing_movement, field_poses, livestock_species, livestock_specials, prefab_attributes, prefab_comps};
+use super::{Truth, clothing_movement, field_poses, livestock_species, livestock_specials, prefab_attributes, prefab_comps, vis_grid};
 use crate::Error;
 
 pub(super) fn load(truth: &mut Truth, read: impl Fn(&str) -> Option<String>) -> Result<(), Error> {
@@ -21,6 +21,9 @@ pub(super) fn load(truth: &mut Truth, read: impl Fn(&str) -> Option<String>) -> 
     }
     if let Some(text) = read(clothing_movement::CLOTHING_MOVEMENT_FILE) {
         truth.items.clothing_movement = clothing_movement::ClothingMovements::from_json(&text)?;
+    }
+    if let Some(text) = read(vis_grid::FILE) {
+        truth.vis_grid = vis_grid::VisGridSettings::from_json(&text)?;
     }
     Ok(())
 }

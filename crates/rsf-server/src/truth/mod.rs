@@ -72,6 +72,7 @@ pub mod terrain;
 pub mod trains;
 pub mod triggers;
 pub mod usernames;
+pub mod vis_grid;
 pub mod world_splines;
 pub mod vehicle;
 pub mod attack_heli;
@@ -127,6 +128,8 @@ pub struct Truth {
     pub conversations: conversations::Conversations,
     /// vehiclespawners.json, optional (without it a vendor's purchase spawns nothing).
     pub vehicle_spawners: vehicle_spawners::VehicleSpawners,
+    /// visgrid.json, optional (default: build 26139947's values).
+    pub vis_grid: vis_grid::VisGridSettings,
     /// manifest.json's `BuildInfo.Scm` as `<Branch>#<ChangeId>`, optional (older dumps lack it).
     pub build_version: Option<String>,
 }
@@ -270,6 +273,7 @@ pub fn parse(texts: &[String]) -> Result<Truth, Error> {
         terrain: Default::default(),
         conversations: Default::default(),
         vehicle_spawners: Default::default(),
+        vis_grid: Default::default(),
         build_version: None,
     })
 }

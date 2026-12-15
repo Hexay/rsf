@@ -35,19 +35,19 @@ impl VisibilityGrid {
     /// port: NetworkVisibilityGrid.get_SmallCellSize —`baseCellSize * 0.5` (layer 1's cell is `baseCellSize`).
     #[crate::probe::hit]
     pub fn small_cell_size(&self) -> f32 {
-        self.default_cell_size() * 0.5
+        self.base_cell_size as f32 * 0.5
     }
 
     /// port: NetworkVisibilityGrid.get_DefaultCellSize
     #[crate::probe::hit]
     pub fn default_cell_size(&self) -> f32 {
-        self.layer(1).map_or(32.0, |l| l.cell_size)
+        self.base_cell_size as f32
     }
 
     /// port: NetworkVisibilityGrid.get_LargeCellSize
     #[crate::probe::hit]
     pub fn large_cell_size(&self) -> f32 {
-        self.default_cell_size() * 2.0
+        self.base_cell_size as f32 * 2.0
     }
 
     /// port: NetworkVisibilityGrid.MaxPositionalGroupId
