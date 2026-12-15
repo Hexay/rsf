@@ -85,7 +85,7 @@ fn write_raw(world: &mut World, e: Entity, hp: f32) {
     if let Some(mut p) = world.get_mut::<Player>(e) {
         p.health = hp;
     } else {
-        super::hurt::set_health(world, e, hp);
+        super::hurt::store_health(world, e, hp);
     }
 }
 
