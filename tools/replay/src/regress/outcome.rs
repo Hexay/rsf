@@ -91,6 +91,37 @@ pub fn baseline(o: &Outcome) -> Expect {
         absent: Vec::new(),
         causes: o.causes.clone(),
         accepted: Vec::new(),
+        ..Expect::default()
+    }
+}
+
+/// The metrics with a recorded noise: (name, ceiling, noise, now).
+fn noisy(e: &Expect, o: &Outcome) -> [(&'static str, Option<u64>, u64, Option<u64>); 2] {
+    [
+        ("payload≠", e.max_payload_diffs, e.noise_payload, seeded(e.max_payload_diffs, o.payload_diffs)),
+        ("state≠", e.max_state_diffs, e.noise_state, o.state_diffs),
+    ]
+}
+
+/// `metric`'s number in `o` as judged (`None`: unmeasured or not a noisy metric).
+pub fn now_of(e: &Expect, o: &Outcome, metric: &str) -> Option<u64> {
+    noisy(e, o).into_iter().find(|n| n.0 == metric).and_then(|n| n.3)
+}
+
+/// The safety net's case (WIRE-JUDGE.md § Noise): every WORSE reason is a rise of exactly 1 on a metric with
+/// no recorded noise. Those metrics, else empty.
+pub fn plus_one(e: &Expect, o: &Outcome, worse: &[String]) -> Vec<&'static str> {
+    let rises: Vec<(&'static str, String)> = noisy(e, o)
+        .into_iter()
+        .filter_map(|(k, max, noise, now)| match (max, now) {
+            (Some(m), Some(n)) if noise == 0 && n == m + 1 => Some((k, format!("{k} {n}>{m}"))),
+            _ => None,
+        })
+        .collect();
+    if !worse.is_empty() && worse.iter().all(|w| rises.iter().any(|(_, r)| r == w)) {
+        rises.into_iter().map(|(k, _)| k).collect()
+    } else {
+        Vec::new()
     }
 }
 
@@ -116,8 +147,10 @@ pub fn judge(e: &Expect, o: &Outcome) -> (Vec<String>, Vec<String>) {
             better.push(format!("{k} {now}<{max}"));
         }
     }
-    optional("state≠", e.max_state_diffs, o.state_diffs, &mut worse, &mut better);
-    optional("payload≠", e.max_payload_diffs, seeded(e.max_payload_diffs, o.payload_diffs), &mut worse, &mut better);
+    let [payload, state] = noisy(e, o);
+    for (k, max, noise, now) in [state, payload] {
+        optional(k, max, noise, now, &mut worse, &mut better);
+    }
     match (e.min_det_prefix, o.det_prefix) {
         (Some(min), Some(now)) if now < min => worse.push(format!("prefix {now}<{min}")),
         (Some(min), Some(now)) if now > min => better.push(format!("prefix {now}>{min}")),
@@ -136,11 +169,12 @@ pub fn judge(e: &Expect, o: &Outcome) -> (Vec<String>, Vec<String>) {
     (worse, better)
 }
 
-/// A ceiling that is unchecked (`None`) until the first `--update` measures it, then ratchets like the rest.
-fn optional(k: &str, max: Option<u64>, now: Option<u64>, worse: &mut Vec<String>, better: &mut Vec<String>) {
+/// A ceiling that is unchecked (`None`) until the first `--update` measures it, then ratchets like the rest;
+/// worse only above ceiling + noise, better only when the ratchet would lower it (to now + noise).
+fn optional(k: &str, max: Option<u64>, noise: u64, now: Option<u64>, worse: &mut Vec<String>, better: &mut Vec<String>) {
     match (max, now) {
-        (Some(max), Some(now)) if now > max => worse.push(format!("{k} {now}>{max}")),
-        (Some(max), Some(now)) if now < max => better.push(format!("{k} {now}<{max}")),
+        (Some(max), Some(now)) if now > max + noise => worse.push(format!("{k} {now}>{max}")),
+        (Some(max), Some(now)) if now + noise < max => better.push(format!("{k} {now}<{max}")),
         (Some(_), None) => worse.push(format!("{k} not measured")),
         (None, Some(now)) => better.push(format!("{k} {now} unchecked")),
         _ => {}
@@ -152,9 +186,9 @@ fn seeded(max: Option<u64>, now: Option<u64>) -> Option<u64> {
     now.filter(|_| max.is_some() || std::env::var_os("RSF_PAYLOAD_SEED").is_none_or(|v| v != "0"))
 }
 
-fn lower(max: Option<u64>, now: Option<u64>) -> Option<u64> {
+fn lower(max: Option<u64>, noise: u64, now: Option<u64>) -> Option<u64> {
     match (max, now) {
-        (Some(max), Some(now)) => Some(max.min(now)),
+        (Some(max), Some(now)) => Some(max.min(now + noise)),
         (max, now) => max.or(now),
     }
 }
@@ -191,8 +225,8 @@ pub fn tighten(e: &Expect, o: &Outcome) -> Expect {
         max_unmapped: e.max_unmapped.min(o.unmapped),
         max_kicked: e.max_kicked.min(o.kicked),
         max_unequal_probes: e.max_unequal_probes.min(o.unequal_probes),
-        max_state_diffs: lower(e.max_state_diffs, o.state_diffs),
-        max_payload_diffs: lower(e.max_payload_diffs, seeded(e.max_payload_diffs, o.payload_diffs)),
+        max_state_diffs: lower(e.max_state_diffs, e.noise_state, o.state_diffs),
+        max_payload_diffs: lower(e.max_payload_diffs, e.noise_payload, seeded(e.max_payload_diffs, o.payload_diffs)),
         min_det_prefix: match (e.min_det_prefix, o.det_prefix) {
             (Some(min), Some(now)) => Some(min.max(now)),
             (min, now) => min.or(now),
@@ -200,6 +234,8 @@ pub fn tighten(e: &Expect, o: &Outcome) -> Expect {
         absent,
         causes: o.causes.clone(),
         accepted: e.accepted.clone(),
+        noise_payload: e.noise_payload,
+        noise_state: e.noise_state,
     }
 }
 

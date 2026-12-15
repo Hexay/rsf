@@ -96,6 +96,9 @@ else
   # Gotcha: timeouts come in bursts under memory thrash; one quiet rerun
   mapfile -t slow < <(awk '$1 == "ERROR" && /timed out/ { print $2 }' "$log/regress.txt")
   [ ${#slow[@]} -gt 0 ] && tools/locked.sh gate "$bin" regress run --update -j 2 "${slow[@]}" >"$log/regress-retry.txt" 2>&1
+  # +1 rises the rerun cleared (WIRE-JUDGE.md § Noise)
+  [ -n "$dry" ] || sed -nE 's/^PASS +([^ ]+) .* — noise: (.*)/\1 \2/p' "$log"/regress*.txt | sed -E 's/ — .*//; s/ \[[0-9.]+s.*//' |
+    while read -r l; do echo "$(date -Is) NOISE $l [$br ${sha:0:9}]"; done >>out/fastgate/events.log
   # Regress-Accept trailers on failing entries, one run per reason
   mapfile -t failing < <(python3 -I tools/wire-judge.py verdicts "$log"/regress*.txt | cut -f1)
   git log --format='%(trailers:key=Regress-Accept,valueonly,separator=%x0A)' "$base..$sha" |

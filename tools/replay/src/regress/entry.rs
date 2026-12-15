@@ -97,6 +97,12 @@ pub struct Expect {
     /// absent = not checked yet, seeded by the next `--update`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_payload_diffs: Option<u64>,
+    /// Spread of payload≠ / state≠ over 3 runs of one binary, written only by `regress noise`
+    /// (docs/net/replay/WIRE-JUDGE.md § Noise).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub noise_payload: u64,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub noise_state: u64,
     /// A det entry's exact prefix floor (`crate::det`): fewer frames before the first divergence = regressed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub min_det_prefix: Option<u64>,
@@ -109,6 +115,11 @@ pub struct Expect {
     /// Each `--accept`: its reason and what it let through (comments don't survive a re-save).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub accepted: Vec<String>,
+}
+
+#[allow(clippy::trivially_copy_pass_by_ref)]
+fn is_zero(n: &u64) -> bool {
+    *n == 0
 }
 
 /// A checkpoint entry (`<entry>@<k>`) keeps its toml in its store, outside the gate set, until

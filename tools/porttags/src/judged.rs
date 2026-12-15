@@ -13,6 +13,7 @@ pub const JUDGES: &[&str] = &[
     "tools/replay/src/regress/kicks.rs",
     "tools/replay/src/regress/lease.rs",
     "tools/replay/src/regress/mod.rs",
+    "tools/replay/src/regress/noise.rs",
     "tools/replay/src/regress/outcome.rs",
     "tools/replay/src/regress/prune.rs",
     "tools/replay/src/regress/rmguard.rs",
