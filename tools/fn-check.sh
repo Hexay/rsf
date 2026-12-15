@@ -47,6 +47,16 @@ for a in "$area"/art/*/ready; do
   n=$(git -C "$root" rev-list --count "$s..HEAD")
   { [ -z "$best" ] || [ "$n" -lt "$best" ]; } && best=$n sha=$s
 done
+fork=$(git -C "$root" merge-base HEAD origin/master 2>/dev/null)
+build_fork() { # the artifact of HEAD's fork from origin/master, then this run again on it
+  echo "fn-check: $1; building ${fork:0:9}'s artifact (up to 6 min), then running"
+  until "$(dirname "$self")/fn-artifact.sh" "$fork" >"$area/artifact.$(basename "$root").log" 2>&1; rc=$?; [ $rc != 75 ]; do flock "$area/.art.lock" true; done
+  [ $rc = 0 ] || { tail -n 3 "$area/artifact.$(basename "$root").log"; echo "fn-check: artifact build for ${fork:0:9} failed" >&2; exit 2; }
+  # fds 6/7 hold this checkout's work lock and the old artifact's share: the re-exec would wait on itself
+  exec 6>&- 7<&-
+  FN_CHECK_REBUILT=1 exec "$self" "${orig[@]}"
+}
+[ -z "$sha" ] && [ -n "$fork" ] && [ -z "${FN_CHECK_REBUILT:-}" ] && build_fork "no artifact is an ancestor of HEAD"
 if [ -z "$sha" ]; then
   echo "fn-check: no artifact is an ancestor of HEAD. Merge origin/master, or use the normal build. Artifacts, newest first:" >&2
   for a in $(ls -dt "$area"/art/*/ 2>/dev/null); do git -C "$root" log -1 --format='  %h %cr %s' "$(basename "$a")" >&2; done
@@ -67,7 +77,6 @@ done
 src=crates/rsf-server/src
 { git -C "$root" diff --name-only --no-renames "$sha" -- && git -C "$root" ls-files --others --exclude-standard -- crates; } | sort -u >"$d/changed.txt"
 mapfile -t files < <(grep "^$src/.*\.rs$" "$d/changed.txt" | sed "s,^$src/,,")
-fork=$(git -C "$root" merge-base HEAD origin/master 2>/dev/null)
 whose() { # whose <path>: names an edit that landed on master, not made here
   [ -n "$fork" ] && git -C "$root" ls-files --error-unmatch -- "$1" >/dev/null 2>&1 && git -C "$root" diff --quiet "$fork" -- "$1" &&
     echo " (landed on master since the artifact ${sha:0:9}, not your edit)"
@@ -85,14 +94,7 @@ if grep -q '^fastloop: ' "$d/overlay.log"; then
 fi
 landed=0
 while IFS= read -r l; do f=${l%%: *}; [ -e "$root/$src/$f" ] && f=$src/$f; [ -n "$(whose "$f")" ] && landed=1; done < <(sed -n 's/^FULL //p' "$d/overlay.log")
-if [ $landed = 1 ] && [ -z "${FN_CHECK_REBUILT:-}" ]; then
-  echo "fn-check: artifact ${sha:0:9} predates master's ${fork:0:9}; building that one's artifact (up to 6 min), then running"
-  until "$(dirname "$self")/fn-artifact.sh" "$fork" >"$d/artifact.log" 2>&1; rc=$?; [ $rc != 75 ]; do flock "$area/.art.lock" true; done
-  [ $rc = 0 ] || { tail -n 3 "$d/artifact.log"; echo "fn-check: artifact build for ${fork:0:9} failed ($d/artifact.log)" >&2; exit 2; }
-  # fds 6/7 hold this checkout's work lock and the old artifact's share: the re-exec would wait on itself
-  exec 6>&- 7<&-
-  FN_CHECK_REBUILT=1 exec "$self" "${orig[@]}"
-fi
+[ $landed = 1 ] && [ -z "${FN_CHECK_REBUILT:-}" ] && build_fork "artifact ${sha:0:9} predates master's changes"
 if grep -q '^FULL ' "$d/overlay.log"; then
   echo "fn-check: REFUSED, not run. These edits need the normal build (tools/vector-check.sh):"
   while IFS= read -r l; do
