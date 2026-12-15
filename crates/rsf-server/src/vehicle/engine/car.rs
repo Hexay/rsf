@@ -65,6 +65,15 @@ pub fn store_modules(world: &mut World, v: &Vehicle) {
     }
 }
 
+/// port: ModularCar.DoDecayDamage — rsf_vehicle's, over `modules` (`attached_modules::attached`).
+#[crate::probe::hit]
+pub fn do_decay_damage(world: &mut World, car: Entity, modules: &[Entity], damage: f32) {
+    let Some(id) = world.get::<Networkable>(car).map(|n| n.id.0) else { return };
+    let mut v = Vehicle { id, ..Default::default() };
+    v.car.modules = modules.iter().filter_map(|&m| world.get::<Networkable>(m)).map(|n| Module { id: n.id.0, engine: None, parts: None }).collect();
+    rsf_vehicle::ground::car_do_decay_damage(&mut super::env::WorldEnv::new(world, car), &v, damage);
+}
+
 /// port: VehicleModuleEngine.OnHealthChanged — `RefreshPerformanceStats` with its storage's loadout
 /// (the base chain is `conditionals::on_health_changed`'s).
 #[crate::probe::hit]
