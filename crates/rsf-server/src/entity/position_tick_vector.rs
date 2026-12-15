@@ -38,6 +38,17 @@ pub fn network_position_tick(world: &mut World, v: &Vector) -> Result<Option<Jso
     Ok(None)
 }
 
+/// `TryScheduleUpdateNetworkGroup` on `this`; ours' callers (position tickers) skip the
+/// `ShouldUpdateNetworkGroup` check, true for every ticker.
+pub fn try_schedule_update_network_group(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
+    let e = Entity::from_probe(&mut Cx::new(world, v), "this")?;
+    if super::network::should_update_network_group(world, e) {
+        let now = world.resource::<SimTime>().seconds();
+        try_schedule_group_update(&mut world.entity_mut(e), now);
+    }
+    Ok(None)
+}
+
 /// `ticksSinceStopped`: a physics body's tick, the handler's for another non-player sender, else
 /// the player's component.
 pub(crate) fn ticks(w: &World, e: Entity) -> u8 {

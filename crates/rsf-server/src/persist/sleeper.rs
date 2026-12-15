@@ -107,9 +107,9 @@ pub fn load(world: &mut World, e: Entity, rec: &ProtoEntity) {
         .and_then(|c| super::player_disk::load_crafter(world, c));
     let awake = world.contains_resource::<LoadAwake>() && bp.player_flags & flags::SLEEPING == 0;
     let story = match bp.current_life.as_deref() {
-        Some(l) => Some(LifeStory::loaded(l, now - l.seconds_alive)),
+        Some(l) => Some(LifeStory::loaded(l)),
         None => (lifestate == life::ALIVE && !awake).then(|| LifeStory {
-            born: now,
+            time_born: crate::persist::epoch_at(world, now),
             ..Default::default()
         }),
     };

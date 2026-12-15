@@ -9,13 +9,10 @@ use super::player::Player;
 use super::visibility::{GLOBAL_GROUP, LIMBO_GROUP, MAIN_ISLAND_GROUP, NetworkRange, VisibilityGrid};
 use crate::math::Vec3;
 
-/// `server.UsePlayerUpdateJobs`.
-pub const USE_PLAYER_UPDATE_JOBS: i32 = 3;
-
-/// port: BaseNetworkable.get_UseParallelSaves — `UsePlayerUpdateJobs >= 4`.
+/// port: BaseNetworkable.get_UseParallelSaves — `ConVar.Server.UsePlayerUpdateJobs >= 4`.
 #[crate::probe::hit]
-pub fn use_parallel_saves() -> bool {
-    USE_PLAYER_UPDATE_JOBS >= 4
+pub fn use_parallel_saves(world: &World) -> bool {
+    crate::conn::convars::int(world, "server.useplayerupdatejobs", 3) >= 4
 }
 
 /// port: BaseNetworkable.GetNetworkTime(ThreadSafeTime&) — the snapshot's `Time`.
