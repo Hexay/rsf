@@ -10,7 +10,7 @@ use syn::visit::{self, Visit};
 use crate::judged::{JUDGED_DATA, judges};
 
 const SRC: &str = "tools/replay/src/";
-const REGRESS_JUDGES: &[&str] = &["cache", "kicks", "lease", "outcome", "prune", "rmguard", "run", "sendcount", "slot"];
+const REGRESS_JUDGES: &[&str] = &["cache", "kicks", "lease", "noise", "outcome", "prune", "rmguard", "run", "sendcount", "slot"];
 /// `regress/mod.rs`'s own items (its other names are flags.rs re-exports).
 const REGRESS_MOD: &[&str] = &["main", "keep_flag"];
 

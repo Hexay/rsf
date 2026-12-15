@@ -81,3 +81,35 @@ fn payload_ceiling_seeds_then_ratchets_and_a_rise_is_worse() {
     assert_eq!(from_report(&serde_json::json!({"totals": {"payload": 2}})).payload_diffs, Some(2));
     assert!(summary(&pay(2)).contains(", 2 payload≠"));
 }
+
+fn noisy_pay(payload: u64, state: u64) -> Outcome {
+    Outcome { payload_diffs: Some(payload), state_diffs: Some(state), ..out(3, &[]) }
+}
+
+#[test]
+fn worse_only_above_ceiling_plus_noise_and_the_ratchet_keeps_the_noise() {
+    let mut e = baseline(&noisy_pay(152, 10));
+    (e.max_payload_diffs, e.noise_payload, e.noise_state) = (Some(153), 1, 2);
+    assert_eq!(judge(&e, &noisy_pay(154, 12)), (Vec::new(), Vec::new()));
+    assert_eq!(judge(&e, &noisy_pay(155, 13)).0, ["state≠ 13>10", "payload≠ 155>153"]);
+    let t = tighten(&e, &noisy_pay(152, 10));
+    assert_eq!((t.max_payload_diffs, t.max_state_diffs, t.noise_payload, t.noise_state), (Some(153), Some(10), 1, 2));
+    let t = tighten(&e, &noisy_pay(150, 7));
+    assert_eq!((t.max_payload_diffs, t.max_state_diffs), (Some(151), Some(9)));
+    assert_eq!(judge(&e, &noisy_pay(150, 7)).1, ["state≠ 7<10", "payload≠ 150<153"]);
+}
+
+#[test]
+fn only_a_plus_one_rise_without_recorded_noise_is_rechecked() {
+    let e = baseline(&noisy_pay(46, 10));
+    let rises = |o: &Outcome| plus_one(&e, o, &judge(&e, o).0);
+    assert_eq!(rises(&noisy_pay(47, 10)), ["payload≠"]);
+    assert_eq!(rises(&noisy_pay(47, 11)), ["payload≠", "state≠"]);
+    assert!(rises(&noisy_pay(48, 10)).is_empty(), "a rise of 2 fails at once");
+    assert!(rises(&noisy_pay(46, 10)).is_empty(), "nothing worse");
+    assert!(rises(&Outcome { differ: 4, ..noisy_pay(47, 10) }).is_empty(), "another reason with it fails at once");
+    let mut n = e.clone();
+    n.noise_payload = 1;
+    assert!(plus_one(&n, &noisy_pay(48, 10), &judge(&n, &noisy_pay(48, 10)).0).is_empty(), "recorded noise: no second chance");
+    assert_eq!(now_of(&e, &noisy_pay(45, 10), "payload≠"), Some(45));
+}
