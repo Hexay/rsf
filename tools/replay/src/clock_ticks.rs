@@ -164,9 +164,12 @@ pub struct Rec {
     pub queue: Option<String>,
     #[serde(default)]
     pub at: Option<u32>,
-    /// group_order: the network group whose members `ids` lists in slot order.
+    /// group_order: the network group whose members `ids` lists in slot order, `members` each one's
+    /// [prefab id, world position f32 bits] (older captures: none).
     #[serde(default)]
     pub group: Option<u32>,
+    #[serde(default)]
+    pub members: Vec<[u32; 4]>,
     /// invoke_at: the handler (`default`, `fixed`, `unscaled`), the invoke's `Type.Method`, and
     /// (f32 bits) `initial` when still on addList, its `repeat` and `random`; `at` its due.
     #[serde(default)]
@@ -230,6 +233,7 @@ pub fn clock_ticks(recs: &[Rec], origin: f64) -> ClockTicks<'_> {
     // the last dump at or before the start (the start mark's, else the window save's): rsf_server entity::groups::seed_order
     let group_tt = recs.iter().filter(|r| r.clock == "group_order" && r.t <= origin).map(|r| r.tt).max().flatten();
     let mut group_order = serde_json::Map::new();
+    let mut group_members = serde_json::Map::new();
     for r in &recs {
         if r.clock == "invoke_at" {
             if let (true, Some(e), Some(m)) = (r.tt == save_tt && r.t <= origin, r.ent, &r.method) {
@@ -241,6 +245,9 @@ pub fn clock_ticks(recs: &[Rec], origin: f64) -> ClockTicks<'_> {
         if r.clock == "group_order" {
             if let (true, true, Some(g)) = (r.t <= origin, r.tt == group_tt, r.group) {
                 group_order.insert(g.to_string(), json!(r.ids));
+                if r.members.len() == r.ids.len() {
+                    group_members.insert(g.to_string(), json!(r.members));
+                }
             }
             continue;
         }
@@ -340,6 +347,9 @@ pub fn clock_ticks(recs: &[Rec], origin: f64) -> ClockTicks<'_> {
     }
     if !group_order.is_empty() {
         v.set("group_order", Value::Object(group_order));
+    }
+    if !group_members.is_empty() {
+        v.set("group_members", Value::Object(group_members));
     }
     if !invoke_at.is_empty() {
         v.set("invoke_at", Value::Object(invoke_at));

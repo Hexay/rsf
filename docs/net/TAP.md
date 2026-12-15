@@ -80,11 +80,14 @@ save, frame, subscription, body clocks) and `CarShapesTap.cs`: docs/net/TAP-CLOC
 Clock records have no `s1` and are not draws.
 
 Group order (`GroupOrderTap.cs`, rand.jsonl): as `SaveRestore.Save` starts and at an `rsf.mark start…` (before
-the mark line), one `{"t","tt","clock":"group_order","group":<id>,"ids":[net ids]}` per network group with
-members, `ids` in `Group.networkables` (ListHashSet) slot order: join/swap-remove history a live `.sav` does not
-keep. The replay pins the last dump at or before the window start (`clock_ticks.group_order`) and ours
-reorders its groups to it as the window opens (`entity::group_pins::seed_order`: recorded ids ours lacks are
-skipped, ours' unrecorded members follow; counts in the `group order pin:` log line). No connection is
+the mark line), one `{"t","tt","clock":"group_order","group":<id>,"ids":[net ids],"members":[[prefab id, world
+position x, y, z as f32 bits] per id]}` per network group with members, `ids` in `Group.networkables` (ListHashSet)
+slot order: join/swap-remove history a live `.sav` does not keep. The replay pins the last dump at or before the
+window start (`clock_ticks.group_order`, `group_members`) and ours reorders its groups to it as the window opens
+(`entity::group_pins::seed_order`). A recorded id ours lacks takes ours' unrecorded aside-id member (a live save's
+boot children: map and crate markers, `children::restored`) of the same prefab and position bits, one-to-one only;
+other recorded ids ours lacks are skipped, ours' unrecorded members follow (counts, matched and unmatched, in the
+`group order pin:` log line; captures before `members` match nothing). No connection is
 subscribed at a capture's start, so there is no per-connection `SnapshotQueue` state to record.
 
 Function probes (`Probe*.cs`; on with `RSF_PROBES=<probes.toml>`, `tools/tap-run.sh PROBES=`,
