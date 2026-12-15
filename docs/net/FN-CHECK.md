@@ -20,7 +20,7 @@ same but whose raw result moved. With no filter only the fns that moved are list
 |---|---|
 | 0 / 1 | ran: nothing lost / a vector lost its pass |
 | 2 | usage, or no vector matches the filter |
-| 3 | refused, nothing ran: the named edits need the normal build |
+| 3 | refused, nothing ran: the named edits need the normal build. Edits that landed on master after the nearest artifact are not refused: fn-check builds the artifact of HEAD's fork from origin/master (up to 6 min, `tools/fn-artifact.sh`) and runs on it |
 | 4 | no artifact is an ancestor of HEAD: merge origin/master, or use the normal build |
 | 5 | the changed fns don't compile: your error, or an overlay limit (the normal build tells) |
 | 6 | the run crashed |

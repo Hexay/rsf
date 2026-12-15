@@ -83,6 +83,16 @@ if grep -q '^fastloop: ' "$d/overlay.log"; then
   grep '^fastloop: ' "$d/overlay.log" >&2
   exit 5
 fi
+landed=0
+while IFS= read -r l; do f=${l%%: *}; [ -e "$root/$src/$f" ] && f=$src/$f; [ -n "$(whose "$f")" ] && landed=1; done < <(sed -n 's/^FULL //p' "$d/overlay.log")
+if [ $landed = 1 ] && [ -z "${FN_CHECK_REBUILT:-}" ]; then
+  echo "fn-check: artifact ${sha:0:9} predates master's ${fork:0:9}; building that one's artifact (up to 6 min), then running"
+  until "$(dirname "$self")/fn-artifact.sh" "$fork" >"$d/artifact.log" 2>&1; rc=$?; [ $rc != 75 ]; do flock "$area/.art.lock" true; done
+  [ $rc = 0 ] || { tail -n 3 "$d/artifact.log"; echo "fn-check: artifact build for ${fork:0:9} failed ($d/artifact.log)" >&2; exit 2; }
+  # fds 6/7 hold this checkout's work lock and the old artifact's share: the re-exec would wait on itself
+  exec 6>&- 7<&-
+  FN_CHECK_REBUILT=1 exec "$self" "${orig[@]}"
+fi
 if grep -q '^FULL ' "$d/overlay.log"; then
   echo "fn-check: REFUSED, not run. These edits need the normal build (tools/vector-check.sh):"
   while IFS= read -r l; do
