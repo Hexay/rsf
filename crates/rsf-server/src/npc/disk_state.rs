@@ -31,6 +31,19 @@ pub fn add_bleeding(world: &mut World, e: Entity, info: &HitInfo) {
     }
 }
 
+/// An NPC's `lifeStory`: its record's `currentLife`.
+pub fn life_story(world: &mut World, e: Entity) -> Option<&mut rsf_proto::generated::protobuf::PlayerLifeStory> {
+    disk_player(world, e)?.current_life.as_deref_mut()
+}
+
+/// `BasePlayer.LifeStoryStart` for an NPC: a fresh `currentLife` with the save's wipe id.
+pub fn life_story_start(world: &mut World, e: Entity, time_born: u32) {
+    let wipe_id = world.get_resource::<crate::persist::Persist>().and_then(|p| p.extra.wipe_id.clone());
+    if let Some(bp) = disk_player(world, e) {
+        bp.current_life = Some(Box::new(rsf_proto::generated::protobuf::PlayerLifeStory { time_born, wipe_id, ..Default::default() }));
+    }
+}
+
 /// `npc::corpse::strip`'s saved containers.
 pub fn strip(world: &mut World, e: Entity) {
     let Some(inv) = disk_player(world, e).and_then(|bp| bp.inventory.as_deref_mut()) else { return };

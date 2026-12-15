@@ -61,9 +61,8 @@ pub fn update_visibility_invis(world: &mut World, e: Entity) -> bool {
 /// false)` keeps the local pose as the world one, and `UpdateNetworkGroup` moves it to that cell.
 #[crate::probe::hit]
 fn unparent_to_cell(world: &mut World, e: Entity) {
-    if let Some(mut h) = world.get_mut::<Held>(e) {
-        h.owner = None;
-    }
+    let was = world.get_mut::<Held>(e).and_then(|mut h| h.owner.take());
+    crate::children::links::relink_ids(world, e, was, None);
     let cell = super::regroup::grid_group(world, e);
     if super::groups::switch_group(world, e, cell) {
         super::network::send_network_group_change(world, e);

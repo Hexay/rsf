@@ -5,6 +5,7 @@
 //! docs/server/CHILDREN.md.
 
 pub mod bone_id;
+pub mod links;
 pub mod parenting;
 pub mod restored;
 pub mod spawn;

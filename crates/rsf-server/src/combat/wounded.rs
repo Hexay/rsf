@@ -103,7 +103,9 @@ pub fn die(world: &mut World, e: Entity, info: Option<&HitInfo>) {
     let drop = crate::plugins::route::should_drop_active_item(world, e)
         .or_else(|| crate::plugins::interact_hooks::answer_one(world, rsf_plugins::Hook::CanDropActiveItem, e));
     if drop.unwrap_or(true) {
-        super::death::drop_active(world, e);
+        let velocity = super::death::drop_active_velocity(world);
+        let position = crate::entity::bounds::eyes_position(world, e);
+        super::death::drop_active(world, e, position, velocity);
     }
     if info.is_some_and(|i| crate::emit::live::player::wound_instead_of_dying(world, e, i)) {
         return;

@@ -11,6 +11,14 @@ fn story(world: &mut World, player: Entity) -> Option<&mut LifeStory> {
     world.get_mut::<Player>(player)?.into_inner().life_story.as_mut()
 }
 
+/// `lifeStory.weaponStats`: a player's live story, else a player-type NPC's record (`npc::disk_state`).
+fn weapon_stats(world: &mut World, e: Entity) -> Option<&mut Vec<WeaponStats>> {
+    if world.get::<Player>(e).is_some() {
+        return story(world, e).map(|s| &mut s.weapon_stats);
+    }
+    crate::npc::disk_state::life_story(world, e).map(|l| &mut l.weapon_stats)
+}
+
 fn is(world: &World, e: Entity, class: &str) -> bool {
     world
         .get::<super::Networkable>(e)
@@ -42,13 +50,13 @@ fn is_animal_npc2(world: &World, e: Entity) -> bool {
 
 fn weapon_stat(world: &mut World, player: Entity, with_weapon: Entity, f: impl FnOnce(&mut WeaponStats)) {
     let name = world.get::<super::Networkable>(with_weapon).map_or_else(String::new, |n| crate::combat::attacker_info::short_prefab_name(world, n.prefab_id));
-    let Some(s) = story(world, player) else { return };
-    if let Some(w) = s.weapon_stats.iter_mut().find(|w| w.weapon_name.as_deref() == Some(name.as_str())) {
+    let Some(stats) = weapon_stats(world, player) else { return };
+    if let Some(w) = stats.iter_mut().find(|w| w.weapon_name.as_deref() == Some(name.as_str())) {
         return f(w);
     }
     let mut w = WeaponStats { weapon_name: Some(name), ..Default::default() };
     f(&mut w);
-    s.weapon_stats.push(w);
+    stats.push(w);
 }
 
 /// port: BasePlayer.LifeStoryShotFired
@@ -75,13 +83,15 @@ pub fn attacker_shot_hit(world: &mut World, info: &crate::combat::hit::HitInfo) 
     }
 }
 
-/// port: BasePlayer.LifeStoryStart — a fresh life story born now; the presence state goes out again.
+/// port: BasePlayer.LifeStoryStart — a fresh life story born now (its `wipeId` is the save's,
+/// `persist::player_disk::life_story_proto`); the presence state goes out again. A player-type NPC's
+/// goes in its loaded record (`npc::disk_state`).
 #[crate::probe::hit]
 pub fn life_story_start(world: &mut World, player: Entity) {
-    // TODO(exact): `timeBorn = Epoch.Current` and `wipeId = SaveRestore.WipeId`; sim seconds stand in.
-    let born = world.resource::<crate::sim::SimTime>().seconds();
-    if let Some(mut p) = world.get_mut::<Player>(player) {
-        p.life_story = Some(LifeStory { born, sent_category: None, ..Default::default() });
+    let time_born = crate::persist::epoch_now(world);
+    match world.get_mut::<Player>(player) {
+        Some(mut p) => p.life_story = Some(LifeStory { time_born, sent_category: None, ..Default::default() }),
+        None => crate::npc::disk_state::life_story_start(world, player, time_born),
     }
 }
 

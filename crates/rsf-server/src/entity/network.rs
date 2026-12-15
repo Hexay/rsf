@@ -51,8 +51,15 @@ fn calling(p: Option<&PendingGroupUpdate>) -> bool {
     p.is_some_and(|p| p.calling)
 }
 
-/// port: BaseEntity.TryScheduleUpdateNetworkGroup
+/// port: BaseEntity.ShouldUpdateNetworkGroup — `syncPosition` (no overrides).
 #[crate::probe::hit]
+pub fn should_update_network_group(world: &World, e: Entity) -> bool {
+    let prefab = world.get::<Networkable>(e).map_or(0, |n| n.prefab_id);
+    world.get_resource::<crate::truth::prefab_base::PrefabBaseFields>().is_some_and(|f| f.sync_position(prefab))
+}
+
+/// port: BaseEntity.TryScheduleUpdateNetworkGroup
+#[crate::probe::hit(vector = super::position_tick_vector::try_schedule_update_network_group)]
 pub fn try_schedule_group_update(ent: &mut EntityWorldMut, now: f32) {
     if !calling(ent.get::<PendingGroupUpdate>()) {
         ent.insert(PendingGroupUpdate { at: Some(now + GROUP_UPDATE_DELAY), calling: true });
@@ -77,7 +84,7 @@ pub fn group_update_ran(world: &mut World, e: Entity) {
 }
 
 /// port: BaseEntity.TryScheduleUpdateNetworkGroup (the invoke firing)
-#[crate::probe::hit]
+#[crate::probe::hit(vector = skip("the invoke firing; vectors run try_schedule_group_update"))]
 pub fn update_network_groups(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
     let reach = now + super::group_pins::GUARD;

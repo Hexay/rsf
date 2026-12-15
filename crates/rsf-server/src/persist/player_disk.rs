@@ -132,7 +132,7 @@ pub(crate) fn life_story_proto(world: &World, s: &LifeStory) -> PlayerLifeStory 
     let mut l = match &s.loaded {
         Some(l) => l.as_ref().clone(),
         None => PlayerLifeStory {
-            time_born: super::epoch_at(world, s.born),
+            time_born: s.time_born,
             wipe_id: persist.and_then(|ps| ps.extra.wipe_id.clone()),
             ..Default::default()
         },
