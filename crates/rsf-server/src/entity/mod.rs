@@ -288,6 +288,7 @@ pub struct NetIndex(pub FxHashMap<NetId, Entity>, pub net_cached::Caches, pub Fx
 
 /// `BaseNetworkable` + its `Networkable`. Spawning one enters `BaseEntity.saveList` (`persist`).
 #[derive(Component, Debug, Clone)]
+#[require(networkable_port::NetChildren)]
 #[component(
     on_add = networkable_added,
     on_insert = net_cached::bump_generation,

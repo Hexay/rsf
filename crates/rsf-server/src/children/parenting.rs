@@ -33,6 +33,8 @@ pub fn set_parent(world: &mut World, e: Entity, parent: Option<Entity>, bone: u3
     let parent_id = parent.and_then(|p| world.get::<crate::entity::Networkable>(p)).map_or(0, |n| n.id.0);
     crate::entity::rust_log::log_entry(world, e, crate::entity::rust_log::EntryType::Hierarchy, 2, &|| format!("SetParent {parent_id} {bone}"));
     let Some((pos, rot)) = pose(world, e) else { return };
+    let was = super::parent_of(world, e);
+    super::links::relink(world, e, was, None);
     let old = world.get::<Parented>(e).copied();
     let old_parent = old.map(|o| o.parent).filter(|&o| Some(o) != parent);
     if world.get::<LimitNetworking>(e).is_some()
