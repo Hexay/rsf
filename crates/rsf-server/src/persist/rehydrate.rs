@@ -125,6 +125,10 @@ pub fn held(world: &mut World, e: Entity, rec: &ProtoEntity) {
         vis: crate::entity::holster::Vis::Invis,
         holster_visible: false,
     });
+    if player {
+        // SetOwnerPlayer's SetParent: off the player's children and back on at the end
+        crate::children::links::relink(world, e, owner, owner);
+    }
     let live = world
         .get_resource::<crate::gather::pins::SpawnPins>()
         .is_some_and(|p| p.live_save);
