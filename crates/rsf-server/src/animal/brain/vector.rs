@@ -16,6 +16,9 @@ mod sense;
 #[path = "vector_fields.rs"]
 pub(crate) mod fields;
 
+#[path = "vector_invoke.rs"]
+mod invoke;
+
 /// Components whose recorded fields live on the brain.
 pub const PARTS: [&str; 4] = ["SenseComponent", "RustNavMeshAgent", "NPCNetworking", "NPCEncounterTimer"];
 
@@ -107,11 +110,22 @@ fn read_one(p: Option<&Gen2>, ty: &str, field: &str) -> Option<V> {
     })
 }
 
+/// A livestock entity node's `field` onto `e`'s owner state; `None`: no owner field or no owner.
+pub fn set_owner(world: &World, e: Entity, field: &str, v: &Value) -> Option<Result<(), String>> {
+    let r = fields::row(fields::LIVESTOCK, field)?;
+    super::livestock::with_owner(world, e, |l| (r.2)(l, v))
+}
+
+/// The owner fields among `keys` of `e`; `None`: `e` has no owner state.
+pub fn read_owner(world: &World, e: Entity, keys: &[&str]) -> Option<serde_json::Map<String, Value>> {
+    let rows: Vec<_> = keys.iter().filter_map(|k| Some((*k, fields::row(fields::LIVESTOCK, k)?))).collect();
+    super::livestock::with_owner(world, e, |l| rows.iter().map(|(k, r)| ((*k).to_owned(), (r.1)(l).json())).collect())
+}
+
 /// The brain fields among `fields` of `e`'s component `ty`, as the bench observes them.
 pub fn read(world: &mut World, e: Entity, ty: &str, keys: &[&str]) -> serde_json::Map<String, Value> {
     if ty == "LivestockAnimal" {
-        let rows: Vec<_> = keys.iter().filter_map(|k| Some((*k, fields::row(fields::LIVESTOCK, k)?))).collect();
-        return super::livestock::with_owner(world, e, |l| rows.iter().map(|(k, r)| ((*k).to_owned(), (r.1)(l).json())).collect()).unwrap_or_default();
+        return read_owner(world, e, keys).unwrap_or_default();
     }
     let own = world.get::<crate::entity::Networkable>(e).map_or(0, |n| n.id.0);
     let one = |p: &Gen2, k: &str| match ty == "SenseComponent" && sense::is_key(k) {

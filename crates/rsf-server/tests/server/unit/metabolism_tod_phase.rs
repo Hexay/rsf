@@ -13,8 +13,8 @@ fn waited(frames: usize) -> TodClock {
 #[test]
 fn a_head_start_reruns_the_waited_frames_from_the_load() {
     let (mut ahead, mut behind) = (waited(22), waited(22));
-    apply(&mut ahead, Phase::HeadStart(f64::from(STEP)), Some(80.0));
-    apply(&mut behind, Phase::HeadStart(-1.5 * f64::from(STEP)), Some(80.0));
+    apply(&mut ahead, Phase::HeadStart(f64::from(STEP), Vec::new()), Some(80.0));
+    apply(&mut behind, Phase::HeadStart(-1.5 * f64::from(STEP), Vec::new()), Some(80.0));
     let mut plain = waited(0);
     (0..22).for_each(|_| _ = plain.frame(1.0 / 240.0, 80.0));
     let step = |c: &TodClock| ((c.binary() - plain.binary()) as f64 / 1e7 / 0.6).round() as i64;

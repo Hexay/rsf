@@ -170,6 +170,10 @@ pub const LIVESTOCK: &[Row<rsf_ai::livestock::Livestock>] = rows!(rsf_ai::livest
     "curiousAbout" => |l| l.curious_about, id;
     "aggressor" => |l| l.aggressor, id;
     "grazingTrough" => |l| l.grazing_trough, id;
+    "hasHerdFleeHeading" => |l| l.herd.has_herd_flee_heading, bool;
+    "herdFleeHeading" => |l| l.herd.herd_flee_heading, v3;
+    "herdFleeHeadingSet" => |l| l.herd.herd_flee_heading_set, since;
+    "lastHelpingFromTrough" => |l| l.herd.last_helping_from_trough, bool;
 });
 
 pub fn row<T>(rows: &'static [Row<T>], field: &str) -> Option<&'static Row<T>> {

@@ -189,7 +189,7 @@ fn bad_scale_for(gene: Gene, cv: &Convars) -> f32 {
 }
 
 /// port: Rust.Ai.Gen2.LivestockAnimal.GoodScaleFor
-fn good_scale_for(gene: Gene, cv: &Convars) -> f32 {
+pub fn good_scale_for(gene: Gene, cv: &Convars) -> f32 {
     match gene {
         Gene::Dung => cv.gene_dung_good,
         Gene::Longevity => cv.gene_longevity_good,

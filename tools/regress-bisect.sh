@@ -47,8 +47,7 @@ fi
 build() { # step → bin[step], built at its first commit (tools/replay-at.sh)
   local s=${first[$1]} t b
   t=$(date +%s)
-  # bisects build on buildbox only (local only while it is down): docs/net/LOCKS.md § Admission
-  b=$(REPLAY_AT_PREFER=remote-only tools/replay-at.sh "$s") || { echo "  build $s FAILED (out/bin/$s.build.txt)"; return 1; }
+  b=$(tools/replay-at.sh "$s") || { echo "  build $s FAILED (out/bin/$s.build.txt)"; return 1; }
   bin[$1]=$b
   echo "  built step $1 (${s:0:10}) in $(($(date +%s) - t))s"
 }

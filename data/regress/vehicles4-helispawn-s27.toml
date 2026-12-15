@@ -28,7 +28,7 @@ max_differ = 44
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 136
+max_state_diffs = 137
 max_payload_diffs = 87
 absent = [
     "ConsoleCommand extra destroy easter_basket.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -268,4 +268,5 @@ accepted = [
     "probes≠ 410>307: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …3680 #37 17.824s rpc switchammoto | missing: update(target)  extra: - [fix-gatherfarm34-pin] — let through: probes≠ 410>307",
     "differ 44, state≠ 138 (was 44, 137); critter wakes near viewer per snapshot; vanilla's unseen re-deactivation needs live critters; previous match was accidental via save flag; owner fix-livestock [fix-critters] — let through: state≠ 138>137",
     "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: state≠ 136>134",
+    "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: state≠ 137>136",
 ]

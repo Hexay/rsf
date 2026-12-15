@@ -37,6 +37,7 @@ tools/locked.sh build|gate|vanilla|synth|light <command…>
   server, gate 1.9 per replay at once, synth 2.5, light 1.5.
 - A refused waiter keeps its place and asks again. Exit 79, not run: the job can't ever fit, nothing is left that could
   free memory for 10 min, or it waited 90 min.
+- Only each queue's head waiter, while it still asks (30 s), holds others back; `mem stuck` in out/.locks.log names who blocks whom.
 - Judge memory by anon + shmem and memory.pressure, never memory.events `high`: page cache trips it on an idle box.
 - `tools/mem-admit.py status --out <main out>` shows who holds and who waits.
 
