@@ -15,6 +15,11 @@ fn is_oil_pump(io: &Io, id: u64) -> bool {
     io.nodes.get(&id).is_some_and(|n| matches!(&n.kind, Kind::Liquid(x) if x.catcher.as_ref().is_some_and(|c| c.require_oil_switch_active)))
 }
 
+/// Every registered receiver hears the broadcast (vanilla: any `IOilSwitchReceiver`; only catchers are ported).
+fn is_receiver_catcher(io: &Io, id: u64) -> bool {
+    io.nodes.get(&id).is_some_and(|n| matches!(&n.kind, Kind::Liquid(x) if x.catcher.is_some()))
+}
+
 /// port: OilSwitchBroadcast.RegisterReceiver
 pub fn register_receiver(io: &mut Io, id: u64) {
     crate::trace::mark("OilSwitchBroadcast.RegisterReceiver");
@@ -45,7 +50,7 @@ fn total_output_level(io: &Io) -> f32 {
 pub fn broadcast(io: &mut Io) {
     let total = total_output_level(io);
     for r in io.world.oil_receivers.clone() {
-        if is_oil_pump(io, r) {
+        if is_receiver_catcher(io, r) {
             on_oil_switch_toggled(io, r, total);
         }
     }
