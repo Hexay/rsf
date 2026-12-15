@@ -33,9 +33,13 @@ fn window_navmesh(map: &str, dir: &Path) -> String {
 /// (`replay aicmp`).
 pub(crate) fn ai_args(nav: Option<&str>, last: &Path) -> String {
     let nav = nav.map_or(String::new(), |n| format!("+rsf.navmesh {n} "));
-    let lib = std::env::var("RSF_RUSTNATIVE").unwrap_or_else(|_| "/srv/agents/work/rust-builds/26139947/RustDedicated_Data/Plugins/libRustNative.so".into());
     let trace = last.join("aitrace.jsonl");
-    format!("+rsf.ai data/ai/prefabs-26139947.jsonl {nav}+rsf.rustnative {lib} +rsf.ai.live 1 +rsf.ai.trace {} ", trace.display())
+    format!("+rsf.ai data/ai/prefabs-26139947.jsonl {nav}+rsf.rustnative {} +rsf.ai.live 1 +rsf.ai.trace {} ", rustnative(), trace.display())
+}
+
+/// The libRustNative the live AI loads: `RSF_RUSTNATIVE`, else the install's.
+pub(crate) fn rustnative() -> String {
+    std::env::var("RSF_RUSTNATIVE").unwrap_or_else(|_| "/srv/agents/work/rust-builds/26139947/RustDedicated_Data/Plugins/libRustNative.so".into())
 }
 
 /// The child replaying `e`'s pinned window into [`last`]`(name, tag)`, `server` (`+k v …`) added, stdout and

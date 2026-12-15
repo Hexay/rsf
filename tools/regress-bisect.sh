@@ -55,7 +55,7 @@ build() { # step → bin[step], built at its first commit (tools/replay-at.sh)
 # full regress runs would cost ~7 min per step.
 judge() { # step → 0 pass, 1 fail, 2 untestable
   local l
-  l=$("${bin[$1]}" regress run "$e" 2>&1 | grep -E '^(PASS|FAIL|ERROR|MISSING) ' | head -n 1)
+  l=$("${bin[$1]}" regress run --fresh "$e" 2>&1 | grep -E '^(PASS|FAIL|ERROR|MISSING) ' | head -n 1)
   echo "  step $1 ${first[$1]:0:10}: ${l:-no verdict}" | cut -c1-220
   case $l in PASS*) return 0 ;; FAIL*) return 1 ;; MISSING*) echo "pinned files changed: re-pin $e first"; exit 2 ;; *) return 2 ;; esac
 }
