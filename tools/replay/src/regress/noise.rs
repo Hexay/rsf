@@ -10,6 +10,8 @@ use super::{cache, flag, parse_flags, run, sendcount, slot};
 
 const RUNS: usize = 3;
 
+type Metric = (&'static str, fn(&Outcome) -> u64);
+
 /// Every WORSE reason of `o` (ceilings, then the send-count ratchet) and what got better.
 pub(super) fn judge(e: &Entry, o: &Outcome) -> (Vec<String>, Vec<String>) {
     let (mut worse, better) = outcome::judge(&e.expect, o);
@@ -120,8 +122,7 @@ fn spread(e: &Expect, os: &[Outcome]) -> Result<(Expect, String), String> {
             log.push(format!("regress noise: {k} {runs} over {RUNS} runs, ceiling {}→{hi}", show(was)));
         }
     }
-    let fixed: [(&str, fn(&Outcome) -> u64); 4] =
-        [("differ", |o| o.differ), ("unmapped", |o| o.unmapped), ("kicked", |o| o.kicked), ("probes≠", |o| o.unequal_probes)];
+    let fixed: [Metric; 4] = [("differ", |o| o.differ), ("unmapped", |o| o.unmapped), ("kicked", |o| o.kicked), ("probes≠", |o| o.unequal_probes)];
     for (k, f) in fixed {
         let (lo, hi) = (os.iter().map(f).min(), os.iter().map(f).max());
         if lo != hi {
