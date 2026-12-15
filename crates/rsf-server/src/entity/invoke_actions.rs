@@ -69,7 +69,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         crate::autoturret::spin::SET_FULLY_SPUN => crate::autoturret::spin::set_fully_spun(world, e),
         crate::autoturret::spin::STOP_MAIN_TRIGGER => crate::autoturret::spin::stop_main_trigger(world, e),
         crate::autoturret::spin::UPDATE_CONDITION_LOSS => crate::autoturret::spin::update_condition_loss(world, e),
-        crate::autoturret::fire::PROCESS_HIT => crate::autoturret::fire::run_closure_hit(world, e, a.key.seq),
+        crate::guns::server_use::PROCESS_HIT => crate::guns::server_use::run_closure_hit(world, e, a.key.seq),
         super::invoke_lockstep::UPDATE_NETWORK_STAGE => crate::gather::stage::update_network_stage(world, e),
         super::invoke_lockstep::UPDATED_VISIBLE_HOLSTERED => super::holster::updated_visible_holstered_items(world, e),
         super::invoke_lockstep::SEND_SYNC_VARS => super::sync_vars::send_queue(world, e),

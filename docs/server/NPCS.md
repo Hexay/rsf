@@ -74,7 +74,7 @@ memory (`on_hurt`); `BaseCombatEntity.Hurt` keeps `lastAttacker`, `lastDealtDama
 | Dwelling groups: `SpawnGroup.Awake` registers non-temporary ones in SpawnHandler's walk; the dwelling's kill clears them, then `OnDestroy` swap-removes them (ListHashSet) — npcw1: 5 dwellings die at f128, walk cycle 104 as vanilla | `spawn_group/npc.rs`, `spawn_group/tick.rs` |
 | `SenseHost` (grids by distance, cell then net id; `CanSeeTarget` per owner type) | `sense.rs` |
 | `AgentHost` (rsf-ai `Agent` on rsf-nav), movement tick, body placement | `agent.rs` |
-| `Arms`, `BaseProjectile.ServerUse` (aim cone, `TraceAll`, `process_hit`, projectile effect) | `arms.rs`, `shoot.rs` |
+| `Arms`; the held weapon's `ServerUse` is `held_port::server_use_with` (BaseProjectile's: `guns/server_use.rs`) | `arms.rs` |
 | Event entities' calls (Bradley `InitScientist`, recall, `MountAPC` hand-back, `LoadAIDesignAtIndex`) | `events_api.rs` |
 
 Gaps (TODO in code): ducking, gestures, Relaxed, healing, noise, hostility,

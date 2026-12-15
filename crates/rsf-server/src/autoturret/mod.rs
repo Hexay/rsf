@@ -22,7 +22,6 @@ pub mod weapon;
 use bevy_ecs::prelude::*;
 use rsf_physics::{Quat, Vec3};
 
-pub use fire::run_delayed_hits;
 pub use schedule::{run_invoke, server_init, update};
 
 /// One player turret's server state (vanilla's fields; times on its clocks, [`time`]).
