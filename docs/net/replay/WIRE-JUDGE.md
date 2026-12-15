@@ -63,10 +63,11 @@ and records the first pair whose bytes differ: `Action.payload` = `{rpc, offset,
   (`tools/wire-judge.py payload out/regress rf-nightly`): the exactness line's work list.
 
 ## Noise
-Some entries' payload≠ moves by a few between runs of one binary (a replay determinism bug, tracked apart).
+Some entries' payload≠ moves by a few between runs of one binary (a replay determinism bug, tracked apart). Builds
+assumed equal are not: measure on one archived sha, never compare numbers across builds.
 - `noise_payload` / `noise_state` in the toml's `[expect]` (default 0) are written only by `replay regress noise
-  <entry>… [-j N]`: 3 runs each on one binary, outcome cache bypassed; noise = max − min and the ceiling = the top of
-  the spread (a change logged in `accepted`). Every run above the old ceiling + noise refuses the entry: a real rise.
+  <entry>… [--runs N] [-j N]`: N (default 5) runs each on one binary, outcome cache bypassed; noise = max − min and
+  the ceiling = the top of the spread (a change logged in `accepted`). Every run above the old ceiling + noise refuses the entry: a real rise.
   Run it at an install, under `tools/locked.sh gate`, from master (MERGING.md § Installs), never in a branch.
 - Judge: WORSE only above ceiling + noise; `--update` lowers a ceiling only to measured + noise. WORSE reasons still
   name the bare ceiling (`payload≠ 155>153`).

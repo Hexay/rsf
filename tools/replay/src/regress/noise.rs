@@ -8,7 +8,7 @@ use super::entry::{self, Entry, Expect};
 use super::outcome::{self, Outcome};
 use super::{cache, flag, parse_flags, run, sendcount, slot};
 
-const RUNS: usize = 3;
+const RUNS: usize = 5;
 
 type Metric = (&'static str, fn(&Outcome) -> u64);
 
@@ -43,7 +43,7 @@ pub(super) fn recheck(name: &str, e: &Entry, key: &str, o: Outcome) -> (Outcome,
     }
 }
 
-/// `regress noise <entry>… [-j N]`: each entry replayed [`RUNS`] times, cache bypassed; per payload≠/state≠ the noise
+/// `regress noise <entry>… [--runs N] [-j N]`: each entry replayed N (default [`RUNS`]) times, cache bypassed; per payload≠/state≠ the noise
 /// becomes max − min and the ceiling the top of the spread (a change logged in `accepted`). Every run over the old
 /// ceiling + noise is a real rise: that entry is refused, nothing written.
 pub(super) fn record(args: &[String]) -> Result<u8, String> {
@@ -62,7 +62,11 @@ pub(super) fn record(args: &[String]) -> Result<u8, String> {
         entries.push(e);
     }
     let (jobs, _slot) = slot::take(j, std::env::var_os(slot::GATE_ENV).is_some(), std::path::Path::new(slot::LOCK))?;
-    let runs: Vec<(usize, usize)> = (0..names.len()).flat_map(|i| (0..RUNS).map(move |k| (i, k))).collect();
+    let n_runs = flag(&flags, "runs").map_or(Ok(RUNS), str::parse).map_err(|e| format!("--runs: {e}"))?;
+    if n_runs < 2 {
+        return Err("--runs: a spread needs 2 runs or more".into());
+    }
+    let runs: Vec<(usize, usize)> = (0..names.len()).flat_map(|i| (0..n_runs).map(move |k| (i, k))).collect();
     let next = AtomicUsize::new(0);
     let got = Mutex::new(vec![Vec::new(); names.len()]);
     std::thread::scope(|s| {
@@ -90,7 +94,7 @@ pub(super) fn record(args: &[String]) -> Result<u8, String> {
             }
         }
     }
-    println!("regress noise: {} recorded, {bad} error of {} ({RUNS} runs each)", names.len() - bad, names.len());
+    println!("regress noise: {} recorded, {bad} error of {} ({n_runs} runs each)", names.len() - bad, names.len());
     Ok(u8::from(bad > 0))
 }
 
@@ -119,7 +123,7 @@ fn spread(e: &Expect, os: &[Outcome]) -> Result<(Expect, String), String> {
         *ceil = was.map(|_| hi);
         text.push(format!("{k} {runs} noise {} ceiling {}→{}", hi - lo, show(was), show(*ceil)));
         if was != *ceil {
-            log.push(format!("regress noise: {k} {runs} over {RUNS} runs, ceiling {}→{hi}", show(was)));
+            log.push(format!("regress noise: {k} {runs} over {} runs, ceiling {}→{hi}", os.len(), show(was)));
         }
     }
     let fixed: [Metric; 4] = [("differ", |o| o.differ), ("unmapped", |o| o.unmapped), ("kicked", |o| o.kicked), ("probes≠", |o| o.unequal_probes)];

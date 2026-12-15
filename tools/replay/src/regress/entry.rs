@@ -97,7 +97,7 @@ pub struct Expect {
     /// absent = not checked yet, seeded by the next `--update`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max_payload_diffs: Option<u64>,
-    /// Spread of payload≠ / state≠ over 3 runs of one binary, written only by `regress noise`
+    /// Spread of payload≠ / state≠ over N runs of one binary, written only by `regress noise`
     /// (docs/net/replay/WIRE-JUDGE.md § Noise).
     #[serde(default, skip_serializing_if = "is_zero")]
     pub noise_payload: u64,
