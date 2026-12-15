@@ -139,16 +139,11 @@ pub fn physics_step(world: &mut World, e: Entity, h: &mut PatrolHeli) {
     }
 }
 
-/// port: BaseEntity.OnParentRemoved — from the host's `DoServerDestroy`: its helis are killed.
-#[crate::probe::hit]
-pub fn on_parent_removed(world: &mut World, host: Entity) {
-    let mut helis: Vec<(u64, Entity)> = crate::entity::net_cached::with_query::<(Entity, &Networkable, &PatrolHeli), (), _>(world, |q, w| {
-        q.iter(w).filter(|(_, _, h)| h.parent.is_some_and(|p| p.host == host)).map(|(e, n, _)| (n.id.0, e)).collect()
-    });
-    helis.sort_unstable_by_key(|h| h.0);
-    for (_, e) in helis {
-        crate::entity::kill::kill(world, e);
-    }
+/// The helis parented to `host` (any order); they die with it (base `OnParentRemoved`).
+pub fn helis_of(world: &mut World, host: Entity) -> Vec<Entity> {
+    crate::entity::net_cached::with_query::<(Entity, &Networkable, &PatrolHeli), (), _>(world, |q, w| {
+        q.iter(w).filter(|(_, _, h)| h.parent.is_some_and(|p| p.host == host)).map(|(e, _, _)| e).collect()
+    })
 }
 
 /// `BaseEntity.Save` under a host: `localPosition`, `localRotation.eulerAngles` and `ParentInfo`.

@@ -158,10 +158,9 @@ pub fn update_network_group(world: &mut World, e: Entity) {
         let Some(id) = world.get::<Networkable>(e).map(|n| n.id) else {
             return;
         };
-        // TODO(exact): one `children` list in add order; held then slot children stands in
         let mut children = super::held::children_of(world, id);
         children.extend(crate::base::slots::children_of(world, id));
-        for child in children {
+        for child in crate::children::links::in_add_order(world, e, children) {
             switch_group(world, child, group);
         }
     }

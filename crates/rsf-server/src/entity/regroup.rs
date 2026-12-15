@@ -175,7 +175,7 @@ fn inherits_network_group_vector(world: &mut World, v: &crate::vector::Vector) -
 
 /// port: BaseNetworkable.OnNetworkGroupChange — children (slot children, template children such
 /// as a boat's seats, restored records parented to it) inherit the new group: `net.SwitchGroup`,
-/// no `GroupChange`; in net id order. A child that doesn't inherit (or under a parent whose children
+/// no `GroupChange`; in `children` order. A child that doesn't inherit (or under a parent whose children
 /// don't) runs its own `UpdateNetworkGroup`.
 #[crate::probe::hit]
 fn children_follow(world: &mut World, e: Entity, group: u32) {
@@ -195,11 +195,9 @@ fn children_follow(world: &mut World, e: Entity, group: u32) {
         .collect::<Vec<_>>();
     kids.extend(parented);
     kids.extend(restored);
-    // TODO(exact): vanilla walks `children` in add order (children::links::sort_in_add_order); net id order stands in
-    kids.sort_by_key(|(n, _)| *n);
-    kids.dedup_by_key(|(n, _)| *n);
+    let kids = crate::children::links::in_add_order(world, e, kids.into_iter().map(|(_, c)| c));
     let children_inherit = super::networkable_port::should_children_inherit_network_group(world, e);
-    for (_, child) in kids {
+    for child in kids {
         if world.get::<super::world_item::WorldItem>(child).is_some() {
             continue;
         }

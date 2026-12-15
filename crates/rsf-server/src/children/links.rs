@@ -5,8 +5,7 @@
 //! A restored record links on insert only if its parent is already loaded (BaseEntity.Load's
 //! `Find`: a child saved before its parent is never added) and unlinks only on despawn (a record
 //! dropped for `Held` keeps its place).
-//! TODO(exact): hook links skip `OnChildAdded`/`OnChildRemoved` overrides (none ported yet); a
-//! restored parent's ServerInit children follow its saved ones (vanilla: before them).
+//! TODO(exact): hook links skip `OnChildAdded`/`OnChildRemoved` overrides (none ported yet).
 
 use bevy_ecs::lifecycle::HookContext;
 use bevy_ecs::prelude::*;
@@ -59,6 +58,28 @@ pub fn relink_ids(world: &mut World, child: Entity, old: Option<NetId>, new: Opt
 pub fn sort_in_add_order(world: &World, parent: Entity, v: &mut [(NetId, Entity)]) {
     let list = world.get::<crate::entity::networkable_port::NetChildren>(parent).map_or(&[][..], |c| &c.0[..]);
     v.sort_by_key(|&(id, e)| (list.iter().position(|&c| c == e).unwrap_or(usize::MAX), id));
+}
+
+/// [`sort_in_add_order`] for bare entities, duplicates dropped; entities without a net id go.
+pub fn in_add_order(world: &World, parent: Entity, kids: impl IntoIterator<Item = Entity>) -> Vec<Entity> {
+    let mut v: Vec<(NetId, Entity)> =
+        kids.into_iter().filter_map(|c| Some((world.get::<crate::entity::Networkable>(c)?.id, c))).collect();
+    sort_in_add_order(world, parent, &mut v);
+    v.dedup_by_key(|&mut (_, c)| c);
+    v.into_iter().map(|(_, c)| c).collect()
+}
+
+/// SaveRestore.Load's per-record `Spawn` then `Load`: what `root`'s Spawn (`f`) links goes ahead of
+/// the saved children ours linked when their records spawned (vanilla links them in their own Load, later).
+pub fn spawned_first(world: &mut World, root: Entity, f: impl FnOnce(&mut World)) {
+    let before = world.get::<crate::entity::networkable_port::NetChildren>(root).map(|c| c.0.clone());
+    f(world);
+    let Some(before) = before else { return };
+    if let Some(mut c) = world.get_mut::<crate::entity::networkable_port::NetChildren>(root) {
+        let (mut new, old): (Vec<Entity>, Vec<Entity>) = c.0.iter().partition(|e| !before.contains(e));
+        new.extend(old);
+        c.0 = new;
+    }
 }
 
 fn by_id(world: &DeferredWorld, id: NetId) -> Option<Entity> {
