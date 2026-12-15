@@ -75,9 +75,14 @@ pub fn speed(world: &World, e: Entity) -> f32 {
         if !super::base_vehicle::is_moving(world, e) {
             return 0.0;
         }
-        return v.dot(rotation_of(world, e).rotate(rsf_physics::v3(0.0, 0.0, 1.0)));
+        return dot_forward(world, e, v);
     }
     let Some(v) = world.get::<Track>(e).and_then(Track::velocity) else { return 0.0 };
-    let fwd = rotation_of(world, e).rotate(rsf_physics::v3(0.0, 0.0, 1.0));
-    v.dot(fwd)
+    dot_forward(world, e, v)
+}
+
+/// `Vector3.Dot(v, transform.forward)`
+fn dot_forward(world: &World, e: Entity, v: rsf_physics::Vec3) -> f32 {
+    let fwd = rsf_unity::unity::rotate(rotation_of(world, e), rsf_physics::v3(0.0, 0.0, 1.0));
+    rsf_unity::unity::dot_v(v, fwd)
 }
