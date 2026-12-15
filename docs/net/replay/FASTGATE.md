@@ -20,7 +20,8 @@ Under `out/coord/.wave.lock`, in the main checkout on a detached HEAD:
    entries; the targeted set plus tripwire when select says ALL; 5 tripwire when nothing is covered), capped
    (§ Sample cap). Runs as `regress run --update`, with one quiet rerun of timeouts (a +1 rise gets its own rerun:
    WIRE-JUDGE.md § Noise); then the branch's `Regress-Accept` trailers are applied. Every entry a trailer names
-   joins the sample past the cap (`accept-forced:` in select.txt); a trailer not applied (the entry passed, or no
+   joins the sample past the cap (`accept-forced:` in select.txt; a full-set run holds every entry already, so
+   forcing changes nothing there); a trailer not applied (the entry passed, or no
    such entry) is an `ACCEPT-UNUSED <entry>: <why>` line in events.log.
 7. `tools/wave-judge.sh` (WIRE-JUDGE.md): quarantined, internal and base-fails-too entries are tracked items. Anything
    else wire-visible fails the push.
@@ -42,7 +43,8 @@ docstring). Skipped picks go to `<run>/capped.txt` and, as `<landed sha> <branch
 `out/fastgate/capped.log`: the nightly names those merges as suspects for a failure in a skipped entry.
 
 ## Full set
-A change to timing, clocks, determinism, RNG order, saves or the judge moves entries no sample can predict (a clock
+A change to timing, clocks, determinism, RNG order, saves, the judge or the gate itself (regress runner, outcome
+cache, fastgate.sh) moves entries no sample can predict (a clock
 change on a 120-entry sample regressed 9 entries outside it, 2026-12-14). The path list is `FULL_SET` in
 `tools/wire-judge.py`, its one home; `git diff --name-only <base> HEAD | tools/wire-judge.py full` decides. A hit
 replays every entry, uncapped, and logs `FULLSET <branch> <sha> <n> entries: <reasons>: <path> (+N more)` in

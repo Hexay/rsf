@@ -91,10 +91,14 @@ pub fn init_restored(world: &mut World) {
         if let Some(takes) = &inline {
             takes.spawn(world, id);
         }
-        server_init(world, e);
-        crate::spawn_group::restored_dwelling(world, e);
+        crate::children::links::spawned_first(world, e, |world| {
+            server_init(world, e);
+            crate::spawn_group::restored_dwelling(world, e);
+            if inline.is_some() {
+                crate::children::restored::server_init_children(world, e);
+            }
+        });
         if let Some(takes) = &inline {
-            crate::children::restored::server_init_children(world, e);
             takes.load(world, id);
         }
         crate::npc::spawn::restored_start_health(world, e);

@@ -125,9 +125,7 @@ pub fn on_died(world: &mut World, e: Entity, info: Option<&HitInfo>) {
         }
         None => last_damage,
     };
-    if last_damage == damage::FALL {
-        add_life_stat(world, e, "death_fall", 1);
-    }
+    // vanilla's `stats.Add("death_fall", 1)` is Stats.Steam only: no life-story stat
     let initiator = info.and_then(|i| i.initiator);
     if initiator == Some(e) && last_damage == damage::SUICIDE {
         add_life_stat(world, e, "death_suicide", 1);

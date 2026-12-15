@@ -101,7 +101,7 @@ pub fn spawn_for_records(world: &mut World, records: &[Entity]) {
     let roots = sorted(world, records);
     let spawn_all = |world: &mut World| {
         for &root in &roots {
-            server_init_children(world, root);
+            super::links::spawned_first(world, root, |w| server_init_children(w, root));
         }
         post_load_children(world, &roots);
     };

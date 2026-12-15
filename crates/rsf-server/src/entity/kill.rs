@@ -65,21 +65,11 @@ fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
     crate::vehicle::balloon_equip::on_kill(world, e);
     crate::livestock::lifecycle::on_destroy(world, e);
     crate::events::dungeon_destroy::before_base(world, e);
-    for child in super::held::children_of(world, id) {
-        kill(world, child);
-    }
-    for child in crate::base::slots::children_of(world, id) {
-        kill(world, child);
-    }
-    for child in crate::children::children_of(world, e) {
-        kill(world, child);
-    }
+    children_on_parent_removed(world, e, id);
     crate::vehicle::car_body_detach::destroyed(world, e);
     crate::animal::brain::food::destroy_shared(world, e);
     crate::deep_sea_portals::on_kill(world, e);
     crate::animal::brain::fire::remove(world, e);
-    crate::parent::on_parent_removed(world, e);
-    crate::events::heli::on_parent_removed(world, e);
     crate::events::dungeon_destroy::after_base(world, e);
     crate::spawn_group::on_destroy(world, e);
     crate::base::oven_life::on_kill(world, e);
@@ -126,4 +116,23 @@ fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
     }
     crate::combat::corpse::drop_items(world, e);
     world.despawn(e);
+}
+
+/// port: BaseEntity.DoServerDestroy's `children.ToArray()` loop — one pass in `children` order, each
+/// child's `OnParentRemoved`: a player's (`parent::on_parent_removed`), else the base `Kill`.
+#[crate::probe::hit]
+fn children_on_parent_removed(world: &mut World, e: Entity, id: super::NetId) {
+    let riders = crate::parent::riders_of(world, e);
+    let mut kids = super::held::children_of(world, id);
+    kids.extend(crate::base::slots::children_of(world, id));
+    kids.extend(crate::children::children_of(world, e));
+    kids.extend(crate::events::heli::helis_of(world, e));
+    kids.extend(riders.iter().copied());
+    for child in crate::children::links::in_add_order(world, e, kids) {
+        if riders.contains(&child) {
+            crate::parent::on_parent_removed(world, child);
+        } else {
+            kill(world, child);
+        }
+    }
 }
