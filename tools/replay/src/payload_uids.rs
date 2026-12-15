@@ -131,7 +131,7 @@ mod tests {
             it.held_entity.0 = 5;
             c.contents.push(it);
         }
-        UpdateItemContainer { r#type: 1, container: vec![c], ..Default::default() }.to_bytes().unwrap_or_default()
+        UpdateItemContainer { r#type: 1, container: vec![c] }.to_bytes().unwrap_or_default()
     }
 
     fn same(u: &mut Uids, van: &[u8], ours: &[u8]) -> bool {
