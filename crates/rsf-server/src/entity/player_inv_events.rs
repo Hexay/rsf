@@ -34,13 +34,36 @@ pub fn compare_hostility(a: Option<f32>, b: Option<f32>) -> i32 {
     0
 }
 
-/// `CanMoveFromResponse`: success, or the error phrase it fails with.
-pub type CanMoveFromResponse = Result<(), &'static str>;
+/// `CanMoveFromResponse`: success, or the error phrase (token, english) it fails with.
+pub type CanMoveFromResponse = Result<(), (&'static str, &'static str)>;
 
-/// port: PlayerInventory.CanSwapItemsFrom — an `ICanSwapFrom` entity decides, else success.
+/// `PlayerInventoryErrors.InvalidItem`.
+const INVALID_ITEM: (&str, &str) = ("error_invaliditem", "Invalid item");
+/// `PowergridFuseBox.CannotSwapFusePhrase`.
+const CANNOT_SWAP_FUSE: (&str, &str) = ("fusebox.cannotswap", "A replacement fuse must be of higher condition");
+
+/// port: PlayerInventory.CanSwapItemsFrom — an `ICanSwapFrom` entity decides (`PowergridFuseBox`, the
+/// only one), else success.
 #[crate::probe::hit]
-pub fn can_swap_items_from(_world: &World, _player: Entity, _entity: Entity, _displaced: &Item, _incoming: &Item) -> CanMoveFromResponse {
-    // TODO(exact): needs ICanSwapFrom.CanSwapFrom (its implementers aren't ported).
+pub fn can_swap_items_from(world: &World, _player: Entity, entity: Entity, displaced: &Item, incoming: &Item) -> CanMoveFromResponse {
+    if super::trigger_subclass_port::prefab_is(world, entity, "PowergridFuseBox") {
+        return fuse_box_can_swap_from(world, entity, displaced, incoming);
+    }
+    Ok(())
+}
+
+/// port: PowergridFuseBox.PlayerInventory.ICanSwapFrom.CanSwapFrom — same item only; a fuse in the box
+/// is replaced only by one of higher condition.
+#[crate::probe::hit]
+fn fuse_box_can_swap_from(world: &World, fuse_box: Entity, displaced: &Item, incoming: &Item) -> CanMoveFromResponse {
+    if displaced.itemid != incoming.itemid {
+        return Err(INVALID_ITEM);
+    }
+    let condition = |i: &Item| i.condition.map_or(0.0, |c| c.0);
+    let in_box = world.get::<crate::loot::LootInventory>(fuse_box).is_some_and(|c| c.0.find(displaced.uid).is_some());
+    if in_box && condition(incoming) <= condition(displaced) {
+        return Err(CANNOT_SWAP_FUSE);
+    }
     Ok(())
 }
 
