@@ -54,11 +54,11 @@ fn is_liquid(world: &World, id: u64) -> bool {
 
 /// `e`'s io children in `BaseNetworkable.children` order (add order).
 fn io_children_in_add_order(world: &World, e: Entity) -> Vec<u64> {
-    // TODO(exact): NetChildren order (children::links) once proven byte-neutral; net id order stands in.
     let io = world.resource::<IoState>();
-    let mut v: Vec<u64> = io.ents.iter().filter(|&(_, &c)| crate::children::parent_of(world, c) == Some(e)).map(|(&id, _)| id).collect();
-    v.sort_unstable();
-    v
+    let mut v: Vec<(crate::entity::NetId, Entity)> =
+        io.ents.iter().filter(|&(_, &c)| crate::children::parent_of(world, c) == Some(e)).map(|(&id, &c)| (crate::entity::NetId(id), c)).collect();
+    crate::children::links::sort_in_add_order(world, e, &mut v);
+    v.into_iter().map(|(id, _)| id.0).collect()
 }
 
 /// port: PoweredWaterPurifier.SpawnStorageEnt (true) — the last `LiquidContainer` child (vanilla's
