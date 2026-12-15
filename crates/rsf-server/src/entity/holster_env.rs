@@ -90,9 +90,10 @@ impl HeldEnv for HeldWorld<'_> {
         };
         let group = entity_of(self.world, p).and_then(|p| self.world.get::<Networkable>(p)?.group);
         let Some(mut h) = self.world.get_mut::<Held>(e) else { return };
-        let same = h.owner == Some(NetId(p));
-        h.owner = Some(NetId(p));
+        let was = h.owner.replace(NetId(p));
         h.bone = bone;
+        let same = was == Some(NetId(p));
+        crate::children::links::relink_ids(self.world, e, was, Some(NetId(p)));
         if !same
             && let Some(g) = group
             && crate::entity::groups::switch_group(self.world, e, g)

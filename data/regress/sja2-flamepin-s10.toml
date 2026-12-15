@@ -27,7 +27,7 @@ max_differ = 79
 max_unmapped = 11
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 144
+max_state_diffs = 142
 max_payload_diffs = 91
 absent = [
     "ConsoleCommand extra console echo @ -: player hurt: # type # health #.# [player #]",

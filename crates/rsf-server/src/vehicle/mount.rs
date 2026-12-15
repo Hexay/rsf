@@ -36,6 +36,7 @@ const MODEL_MOUNTED: i32 = 0x200;
 /// `BasePlayer.mounted`: the seat the player sits on, and where its mount anchor holds it — in
 /// the frame of the seat's root (its vehicle, or itself), which may move.
 #[derive(Component, Debug, Clone, Copy)]
+#[component(on_insert = crate::children::links::on_link::<Mounted>, on_remove = crate::children::links::on_unlink::<Mounted>)]
 pub struct Mounted {
     pub seat: Entity,
     pub root: Entity,

@@ -35,6 +35,7 @@ pub mod entity_flags {
 }
 
 #[derive(Component, Debug, Clone)]
+#[component(on_insert = crate::children::links::on_link::<Held>, on_remove = crate::children::links::on_unlink::<Held>)]
 pub struct Held {
     /// `ownerItemUID`.
     pub item_uid: u64,
@@ -120,10 +121,12 @@ pub fn set_owner_player(world: &mut World, held: NetId, player: Entity) {
         return;
     };
     let hand = hand_bone(world, e);
+    let mut was = None;
     if let Some(mut h) = world.get_mut::<Held>(e) {
-        h.owner = Some(owner.0);
+        was = h.owner.replace(owner.0);
         h.bone = hand;
     }
+    crate::children::links::relink_ids(world, e, was, Some(owner.0));
     if let Some(g) = owner.1
         && switch_group(world, e, g)
     {
@@ -146,11 +149,13 @@ pub fn attach_to_entity(world: &mut World, e: Entity, parent: Entity, bone: u32)
     let Some((pid, group)) = world.get::<Networkable>(parent).map(|n| (n.id, n.group)) else {
         return;
     };
+    let mut was = None;
     if let Some(mut h) = world.get_mut::<Held>(e) {
-        h.owner = Some(pid);
+        was = h.owner.replace(pid);
         h.bone = bone;
         h.flags &= !entity_flags::DISABLED;
     }
+    crate::children::links::relink_ids(world, e, was, Some(pid));
     if let Some(g) = group
         && switch_group(world, e, g)
     {
@@ -178,6 +183,7 @@ pub fn clear_owner_player(world: &mut World, held: NetId) {
 pub fn unparent(world: &mut World, e: Entity) {
     let held = world.get::<Networkable>(e).map_or(NetId(0), |n| n.id);
     let old = world.get_mut::<Held>(e).and_then(|mut h| h.owner.take());
+    crate::children::links::relink_ids(world, e, old, None);
     let owner_conn = old
         .and_then(|o| world.resource::<NetIndex>().0.get(&o).copied())
         .and_then(|p| world.get::<super::player::Player>(p))
