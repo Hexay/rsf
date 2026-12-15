@@ -1,7 +1,8 @@
 //! `BaseNetworkable.children` upkeep (BaseEntity.SetParent's RemoveChild, then AddChild): each parent
 //! link of ours (`Parented`, `slots::Child`, `Held.owner`, `Player.parent`, `Mounted`, a restored record's
 //! `parent`) puts the child on its parent's `NetChildren` when made, by component hook, and takes it
-//! off when broken. Field-only re-parents and `children::parenting::set_parent` call [`relink`].
+//! off when broken. Field-only re-parents, `children::parenting::set_parent` and a heli's trigger
+//! parenting (`events::heli::parent`, off on despawn) call [`relink`].
 //! A restored record links on insert only if its parent is already loaded (BaseEntity.Load's
 //! `Find`: a child saved before its parent is never added) and unlinks only on despawn (a record
 //! dropped for `Held` keeps its place).
@@ -54,7 +55,7 @@ pub fn relink_ids(world: &mut World, child: Entity, old: Option<NetId>, new: Opt
 }
 
 /// `parent`'s children `v` (net id, entity) in `BaseNetworkable.children` order.
-/// TODO(exact): a child missing from `NetChildren` (a link ours makes without a hook) goes last, by net id.
+/// One missing from `NetChildren` (a `SpawnedBy`-only kill link, not a vanilla child) goes last, by net id.
 pub fn sort_in_add_order(world: &World, parent: Entity, v: &mut [(NetId, Entity)]) {
     let list = world.get::<crate::entity::networkable_port::NetChildren>(parent).map_or(&[][..], |c| &c.0[..]);
     v.sort_by_key(|&(id, e)| (list.iter().position(|&c| c == e).unwrap_or(usize::MAX), id));
@@ -113,6 +114,12 @@ impl ParentLink for Player {
 impl ParentLink for crate::vehicle::mount::Mounted {
     fn linked(&self, _: &DeferredWorld) -> Option<Entity> {
         Some(self.seat)
+    }
+}
+
+impl ParentLink for crate::events::heli::PatrolHeli {
+    fn linked(&self, _: &DeferredWorld) -> Option<Entity> {
+        self.parent.map(|p| p.host)
     }
 }
 
