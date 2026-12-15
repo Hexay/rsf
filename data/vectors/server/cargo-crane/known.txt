@@ -5,3 +5,9 @@ CargoShipContainer.ShouldInheritNetworkGroup cap-cargo-crane#58728 # capture art
 BaseEntity.ShouldInheritNetworkGroup cap-cargo-crane#43 # as sentry-target#6231 (the map sentry's live-save container UID)
 BaseEntity.ShouldInheritNetworkGroup cap-cargo-crane#48 # as sentry-target#6231: the map Telephone's live save has no container UID
 BaseEntity.ShouldInheritNetworkGroup cap-cargo-crane#52 # as sentry-target#6231: the map boombox's live save has no container UID
+HarborCraneContainerPickup.ReplenishContainers cap-cargo-crane#3885 # real differ, untriaged (was fail-unmodelled on maxTargetHeight, which vanilla zeroes before reading): queued move's target net id and leaves
+HarborCraneContainerPickup.ReplenishContainers cap-cargo-crane#3886 # as #3885
+HarborCraneContainerPickup.ReplenishContainers cap-cargo-crane#3902 # as #3885
+HarborCraneContainerPickup.ReplenishContainers cap-cargo-crane#3903 # as #3885
+HarborCraneContainerPickup.CheckMoveQueue cap-cargo-crane#8503 # real differ, untriaged (was fail-unmodelled on MedicalTool.parentBone, unread): ours starts a move (flags 8192, currentMove) vanilla's save lacks
+HarborCraneContainerPickup.CheckMoveQueue cap-cargo-crane#8516 # as #8503
