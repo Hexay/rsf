@@ -8,7 +8,7 @@ use crate::console::Arg;
 
 const NOT_RUNNING: &str = "No RCON server running";
 
-/// port: RCon.ban_ip
+/// port: Facepunch.RCon.ban_ip
 #[crate::probe::hit]
 pub fn ban_ip(world: &mut World, arg: &Arg) -> String {
     let Some(rcon) = world.get_resource::<Rcon>() else {
@@ -26,7 +26,7 @@ pub fn ban_ip(world: &mut World, arg: &Arg) -> String {
     }
 }
 
-/// port: RCon.unban_ip
+/// port: Facepunch.RCon.unban_ip
 #[crate::probe::hit]
 pub fn unban_ip(world: &mut World, arg: &Arg) -> String {
     let Some(rcon) = world.get_resource::<Rcon>() else {
@@ -45,7 +45,7 @@ pub fn unban_ip(world: &mut World, arg: &Arg) -> String {
     }
 }
 
-/// port: RCon.clear_rcon_failed_logins
+/// port: Facepunch.RCon.clear_rcon_failed_logins
 #[crate::probe::hit]
 pub fn clear_rcon_failed_logins(world: &mut World, _arg: &Arg) -> String {
     let Some(rcon) = world.get_resource::<Rcon>() else {

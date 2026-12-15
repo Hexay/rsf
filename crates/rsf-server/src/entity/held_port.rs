@@ -172,6 +172,6 @@ pub fn server_command(_world: &mut World, _e: Entity, _item: u64, _command: &str
 #[crate::probe::hit]
 pub fn server_use(_world: &mut World, _e: Entity) {}
 
-/// port: HeldEntity.ServerTick — empty on HeldEntity. TODO(exact): subclass overrides.
+/// port: HeldEntity.ServerTick — empty on HeldEntity. TODO(exact): Shield's override (the only one).
 #[crate::probe::hit]
 pub fn server_tick(_world: &mut World, _e: Entity, _by_player: Entity) {}

@@ -64,6 +64,11 @@ impl Occlusion {
         Some(self.unoccluded.get(&id).map_or(&[], Vec::as_slice))
     }
 
+    /// `Pool.FreeUnmanaged(ref unoccludedSubscribers)`: the player's list is gone (null).
+    pub fn free_unoccluded(&mut self, id: u64) {
+        self.unoccluded.remove(&id);
+    }
+
     pub fn set_grid(&mut self, grid: Grid) {
         self.grid = grid;
         self.los.clear();

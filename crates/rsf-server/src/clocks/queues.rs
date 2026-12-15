@@ -43,7 +43,7 @@ pub fn loaded_needs(world: &World, e: Entity) -> Needs {
         .unwrap_or_default()
 }
 
-/// port: LivestockAnimal.TickNeeds — the countdowns, decay and the grazing/drinking fill, with
+/// port: Rust.Ai.Gen2.LivestockAnimal.TickNeeds — the countdowns, decay and the grazing/drinking fill, with
 /// the AI's state as recorded (`TickCondition` runs before it: `livestock::condition`). Not
 /// ported: `TickPersonalSpace` (need 1: its
 /// value stays), a trough's fill (`TakeTroughFullness`), and the queue's Familiarity, Frailty and

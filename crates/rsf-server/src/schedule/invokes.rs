@@ -36,6 +36,7 @@ fn run(world: &mut World) {
             Invoke::SendItemUpdate => world_item::send_item_update(world, e),
             Invoke::ForceUpdateOutputs => crate::io::force_update::run(world, e),
             Invoke::IdleDestroy => world_item::idle_destroy(world, e),
+            Invoke::DelayedServerFall => crate::entity::player_triggers::delayed_server_fall(world, e),
             Invoke::UpdatedVisibleHolsteredItems => crate::entity::holster::updated_visible_holstered_items(world, e),
             Invoke::ClearEquipping => crate::base::locker::clear_equipping(world, e),
             Invoke::GroundWatch => crate::building::ground_watch::on_physics_neighbour_changed(world, e),

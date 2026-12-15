@@ -1,4 +1,4 @@
-//! port: LivestockAnimal.RequestAnimalStats (`IsVisible(3)`, `CallsPerSecond(2)`) — the stats
+//! port: Rust.Ai.Gen2.LivestockAnimal.RequestAnimalStats (`IsVisible(3)`, `CallsPerSecond(2)`) — the stats
 //! panel: needs, overgrazed ground, the caller's trust, age, yield, dung and sale value, sent
 //! back as `OnReceivedAnimalStats`. Trust's gaps are `livestock::trust`'s.
 

@@ -48,18 +48,28 @@ pub fn link_restored(world: &mut World) {
     }
 }
 
-/// port: PoweredWaterPurifier.SpawnStorageEnt (true) — a liquid child of the purifier.
+fn is_liquid(world: &World, id: u64) -> bool {
+    matches!(world.resource::<IoState>().io.nodes.get(&id).map(|n| &n.kind), Some(Kind::Liquid(_)))
+}
+
+/// `e`'s io children in `BaseNetworkable.children` order (add order).
+fn io_children_in_add_order(world: &World, e: Entity) -> Vec<u64> {
+    if let Some(c) = world.get::<crate::entity::networkable_port::NetChildren>(e) {
+        return c.0.iter().filter_map(|&c| node_id(world, c)).collect();
+    }
+    // TODO(exact): live parenting doesn't fill NetChildren; net id order stands in (out/port/needs-state.tsv).
+    let io = world.resource::<IoState>();
+    let mut v: Vec<u64> = io.ents.iter().filter(|&(_, &c)| crate::children::parent_of(world, c) == Some(e)).map(|(&id, _)| id).collect();
+    v.sort_unstable();
+    v
+}
+
+/// port: PoweredWaterPurifier.SpawnStorageEnt (true) — the last `LiquidContainer` child (vanilla's
+/// loop has no break), a purifier included.
 #[crate::probe::hit]
 pub fn powered_spawn_storage_loaded(world: &mut World, e: Entity) {
     let Some(pid) = node_id(world, e) else { return };
-    // vanilla's loop over `children` has no break: the last one wins
-    let found = world
-        .resource::<IoState>()
-        .ents
-        .iter()
-        .filter(|&(&id, &c)| id != pid && is_plain_liquid(world, id) && crate::children::parent_of(world, c) == Some(e))
-        .map(|(&id, _)| id)
-        .max();
+    let found = io_children_in_add_order(world, e).into_iter().filter(|&id| id != pid && is_liquid(world, id)).last();
     if let Some(sid) = found {
         with_io(world, |io| rsf_io::purifier::link_storage(io, pid, sid));
     }

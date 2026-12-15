@@ -100,7 +100,7 @@ pub struct Rcon {
     pub print: bool,
 }
 
-/// port: RCon.Initialize's password checks — a short one only warns; empty or a well-known one
+/// port: Facepunch.RCon.Initialize's password checks — a short one only warns; empty or a well-known one
 /// keeps RCON off.
 #[crate::probe::hit]
 pub fn password_allowed(password: &str) -> bool {
@@ -117,7 +117,7 @@ pub fn password_allowed(password: &str) -> bool {
     true
 }
 
-/// port: RCon.Initialize — binds the websocket port and loads `<cfg dir>/rcon-bans.cfg`. `None`
+/// port: Facepunch.RCon.Initialize — binds the websocket port and loads `<cfg dir>/rcon-bans.cfg`. `None`
 /// leaves RCON off: refused password, `rcon.web false`, or the port taken.
 #[crate::probe::hit]
 pub fn start(
@@ -159,7 +159,7 @@ pub fn start(
     Some((socket, listener, Rcon { hub, print: cfg.print }))
 }
 
-/// port: RCon.OnCommand — runs with full rights; the reply and everything logged meanwhile go to
+/// port: Facepunch.RCon.OnCommand — runs with full rights; the reply and everything logged meanwhile go to
 /// the sender with its Identifier. An unknown command gets no reply (`Option.Quiet`).
 #[crate::probe::hit]
 pub fn run_command(world: &mut World, cmd: &Command) {
