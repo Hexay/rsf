@@ -20,7 +20,8 @@ Under `out/coord/.wave.lock`, in the main checkout on a detached HEAD:
    entries; the targeted set plus tripwire when select says ALL; 5 tripwire when nothing is covered), capped
    (§ Sample cap). Runs as `regress run --update`, with one quiet rerun of timeouts (a +1 rise gets its own rerun:
    WIRE-JUDGE.md § Noise); then the branch's `Regress-Accept` trailers are applied. Every entry a trailer names
-   joins the sample past the cap (`accept-forced:` in select.txt); a trailer not applied (the entry passed, or no
+   joins the sample past the cap (`accept-forced:` in select.txt; a full-set run holds every entry already, so
+   forcing changes nothing there); a trailer not applied (the entry passed, or no
    such entry) is an `ACCEPT-UNUSED <entry>: <why>` line in events.log.
 7. `tools/wave-judge.sh` (WIRE-JUDGE.md): quarantined, internal and base-fails-too entries are tracked items. Anything
    else wire-visible fails the push.
