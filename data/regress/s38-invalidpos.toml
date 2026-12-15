@@ -29,7 +29,7 @@ max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 39
-max_payload_diffs = 87
+max_payload_diffs = 88
 absent = [
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand extra destroy tool_camera @ -: -",
@@ -91,6 +91,7 @@ causes = [
     "rpc server_getclan missing rpc client_receiveactionresult @ clan_manager: -",
 ]
 accepted = [
+    "payload≠ 88>87: gate-payload-pair (c6caab246) changed the count, server bytes same vs c6caab246^1 (out/gate/judgeids/ab-8p.txt); same-build noise 87/88, ceiling at the top [gate-ceilings-1] — let through: payload≠ 88>87",
     "metab2 ServerFall port meets s38's invalid-position player: one cause gone, one state field more (pos.y/temperature of the fallen player) [fix-metab2] — let through: state≠ 74>73",
     "exact PhysX terrain sweeps: same NoClip rejection at the same tick, only the diagnostic force-cast time/stacked box in the cause text differs; state≠ down — let through: cause back: ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field/oak_e.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
     "differ 37>35: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …0908 #75 41.348s ConsoleCommand | missing: rpc updateditemcontainer(other)  extra: - [fix-gatherfarm34-pin] — let through: differ 37>35",

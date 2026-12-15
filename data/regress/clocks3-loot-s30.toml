@@ -28,7 +28,7 @@ max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 136
-max_payload_diffs = 78
+max_payload_diffs = 79
 absent = [
     "ConsoleCommand extra position generic_world @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
     "rpc itemcmd missing rpc client_remotecancelledgesture @ -: -",
@@ -149,6 +149,7 @@ causes = [
     "rpc updatespectatepositionfromdebugcamera missing rpc client_resetline @ -: -",
 ]
 accepted = [
+    "payload≠ 79>78: gate-payload-pair (c6caab246) changed the count, server bytes same vs c6caab246^1 (out/gate/judgeids/ab-8p.txt) [gate-ceilings-1] — let through: payload≠ 79>78",
     "merge wave fix-vehicles4+fix-hurt: causes already accepted on master (fix-inv4: siege-anchor-s12 targetacquired, vehicles2-horseupdate montage) or cause-label shifts on entries whose totals improved; held-loot-s39 state +2 with differ -1 [merge-wave] — let through: cause back: rpc rpc_wantspush missing update @ magnetcrane.entity: -",
     "holster weapon-mod fix: duplicate revolvers/spears re-pair (end-state pairing, one action moves); same divergences, ids swapped — let through: state≠ 196>194",
     "IsSeatClipping now probed under mount pins: exposes vanilla-only CheckSeatsForClipping/refused-mount calls (unported), previously unprobed — let through: probes≠ 1>0",

@@ -28,7 +28,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1742
 max_state_diffs = 131
-max_payload_diffs = 86
+max_payload_diffs = 87
 absent = [
     "rpc clentitythrow missing update @ chainsaw.entity: -",
     "rpc milkcow missing update @ cow: DoDemolish rejected: CanDemolish",
@@ -107,6 +107,7 @@ causes = [
     "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
 ]
 accepted = [
+    "payload≠ 87>86: same-build noise, 86/87/86 on one binary (21706eda0, out/gate/judge-ids.tsv); ceiling at the top of the spread [gate-ceilings-1] — let through: payload≠ 87>86",
     "ballsweep gun aim now exact: residual aimDir ulps spread over more probe fields while actions improve (differ 63->41, 29 causes gone) — let through: probes≠ 1893>1755",
     "inv5: PaintballGun.OnHeldChanged stamps instanceData (colour of the unported Server_PaintballColorChanged: 0 vs vanilla's 1) and locks/bear traps pair more actions; differ down 1-4 each — let through: state≠ 154>153",
     "state +1 = the lock now taken via rpc_takelock (as vanilla) lands in invMain slot 10 vs vanilla's 11 with its held entity saved; base had the item missing; differ 23->17, 6 causes gone [fix-harness2-pin] — let through: state≠ 136>135",
