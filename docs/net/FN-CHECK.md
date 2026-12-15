@@ -20,8 +20,8 @@ same but whose raw result moved. With no filter only the fns that moved are list
 |---|---|
 | 0 / 1 | ran: nothing lost / a vector lost its pass |
 | 2 | usage, or no vector matches the filter |
-| 3 | refused, nothing ran: the named edits need the normal build |
-| 4 | no artifact is an ancestor of HEAD: merge origin/master, or use the normal build |
+| 3 | refused, nothing ran: the named edits need the normal build. Edits that landed on master after the nearest artifact, or no artifact at all among HEAD's ancestors, are not refused: fn-check builds the artifact of HEAD's fork from origin/master (up to 6 min, `tools/fn-artifact.sh`) and runs on it |
+| 4 | no artifact fits even after building the fork's (above): merge origin/master, or use the normal build |
 | 5 | the changed fns don't compile: your error, or an overlay limit (the normal build tells) |
 | 6 | the run crashed |
 | 79 | no memory slot: not run |
@@ -54,7 +54,10 @@ the nearest ancestor of its HEAD. Work dirs: `out/fn-check/work/<checkout>/`, ab
 
 `tools/fastloop/compare.sh` compares every vector's raw observation byte for byte: `landed <sha>` (the landing as an
 overlay on the previous artifact, against its own artifact), `fns <sha> <file>…` (every fn of a file recompiled
-unchanged) and `normal <sha>` (the artifact against vecstatus's normal build, per-fn counts). Results:
+unchanged) and `normal <sha>` (the artifact against vecstatus's normal build, per-fn counts).
+`tools/fastloop/kinds.sh <sha>` tests whether it recognises edits: one real edit per kind (`kinds.toml`), refused or
+seen by a vector, then all the accepted ones together against one normal build. Run it when `tools/fastloop` changes;
+a new kind of edit, or a wrong pass, gets an entry. Results of both:
 `out/fn-check/compare.tsv`. A difference leaves `out/fn-check/DIFFERS.*`, which every fn-check run prints: don't
 trust results until it is explained and the file removed.
 `BasePlayer.EndActiveConversation` is left out: two runs of one binary differ there.
