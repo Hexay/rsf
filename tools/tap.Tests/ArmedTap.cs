@@ -24,6 +24,7 @@ public abstract class ArmedTap : IDisposable
     protected void Arm(int probes, string toml)
     {
         F("_mainThread").SetValue(null, Thread.CurrentThread.ManagedThreadId);
+        F("_maxed").SetValue(null, 0L);
         F("_harmony").SetValue(null, _harmony);
         F("_dir").SetValue(null, _dir);
         ((System.Collections.IDictionary)F("Bounds").GetValue(null)).Clear();

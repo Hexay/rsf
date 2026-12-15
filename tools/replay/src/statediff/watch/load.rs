@@ -43,6 +43,8 @@ fn hex_bits(s: &str) -> Option<Val> {
 /// A probe-format value (floats as bit strings) flattened under `path`.
 pub fn flatten(path: &str, v: &Value, out: &mut Leaves) {
     match v {
+        // the tap's unrecorded marker compares as the null it was before enc 3
+        _ if calldiff::unrecorded(v) => _ = out.insert(path.into(), Val::Str("<null>".into())),
         Value::Null => _ = out.insert(path.into(), Val::Str("<null>".into())),
         Value::Bool(b) => _ = out.insert(path.into(), Val::Bool(*b)),
         Value::Number(n) => _ = out.insert(path.into(), n.as_i64().map_or_else(|| Val::U(n.as_u64().unwrap_or_default()), Val::I)),

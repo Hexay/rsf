@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using HarmonyLib;
 
 namespace Rsf.Tap
 {
@@ -14,8 +15,13 @@ namespace Rsf.Tap
 
         private static readonly MemoryStream Buf = new MemoryStream();
 
+        // BasePlayer.Save(forDisk) writes the player state out and clears this: a snapshot must not
+        private static readonly AccessTools.FieldRef<BasePlayer, bool> StateDirty = AccessTools.FieldRefAccess<BasePlayer, bool>("_playerStateDirty");
+
         internal static string Base64(BaseNetworkable n)
         {
+            var p = n as BasePlayer;
+            var dirty = !ReferenceEquals(p, null) && StateDirty(p);
             var info = new BaseNetworkable.SaveInfo { forDisk = true, cachedTime = BaseNetworkable.ThreadSafeTime.TakeSnapshot() };
             var outer = Saving;
             Saving = true;
@@ -29,7 +35,11 @@ namespace Rsf.Tap
                     n.PostSave(info);
                 }
             }
-            finally { Saving = outer; }
+            finally
+            {
+                Saving = outer;
+                if (dirty) StateDirty(p) = true;
+            }
             return Convert.ToBase64String(Buf.GetBuffer(), 0, (int)Buf.Length);
         }
     }

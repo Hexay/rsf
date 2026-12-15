@@ -76,7 +76,7 @@ fn extract_pairs_raw_records_by_position() {
         "post": {"nodes": [node(Some(1), "NPCAutoTurret", false), node(None, "BaseMelee", true), node(Some(9), "BaseMelee", false)]}});
     std::fs::write(run.join("probe.jsonl"), format!("{rec}\n")).unwrap();
     let out = dir.join("out");
-    rsf_vectors::extract::extract(&run.join("probe.jsonl"), &out, &rsf_vectors::extract::Options { cap: 4, per_shape: 4 }).unwrap();
+    rsf_vectors::extract::extract(&run.join("probe.jsonl"), &out, &rsf_vectors::extract::Options { cap: 4, per_shape: 4, map: None }).unwrap();
     let v = &rsf_vectors::format::load(&out.join("AutoTurret.TargetTick.jsonl")).unwrap()[0];
     std::fs::remove_dir_all(&dir).unwrap();
     assert_eq!(v.post.nodes.len(), 1);

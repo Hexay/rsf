@@ -9,13 +9,16 @@ use std::path::Path;
 
 use serde_json::{Map, Value};
 
-use crate::format::{Call, Node, Snap, Vector};
+use crate::format::{Call, MapId, Node, Snap, Vector};
 
+#[derive(Default)]
 pub struct Options {
     /// Vectors kept per fn.
     pub cap: usize,
     /// Vectors kept per (fn, `this` type, outcome shape).
     pub per_shape: usize,
+    /// The map of records that don't name theirs.
+    pub map: Option<MapId>,
 }
 
 #[derive(Default)]
@@ -82,26 +85,35 @@ pub fn extract(probe: &Path, out: &Path, opt: &Options) -> Result<Summary, Strin
         let ent = rec.get("ent").and_then(Value::as_u64);
         let mut args = rec.get("v").and_then(Value::as_object).cloned().unwrap_or_default();
         let ret = args.remove("ret");
+        let out_args = rec.get("out").and_then(Value::as_object).cloned().unwrap_or_default();
         if depth > 0 {
             let rng = rec.pointer("/post/rng").and_then(|r| serde_json::from_value(r.clone()).ok());
-            pending[depth].push(Pending { call: Call { f: f.clone(), ent, args: args.clone(), ret: ret.clone(), rng }, skip, seq });
+            let (light, threw) = (rec.get("light").is_some(), rec.get("threw").is_some());
+            let call = Call { f: f.clone(), ent, args: args.clone(), ret: ret.clone(), rng, out: out_args.clone(), light, threw, out_lost: false };
+            pending[depth].push(Pending { call, skip, seq });
         }
         if skip || rec.get("threw").is_some() {
             continue;
         }
         let (Some(pre), Some(post)) = (rec.get("pre"), rec.get("post")) else { continue };
-        let (Ok(pre), Ok(post)) = (serde_json::from_value::<Snap>(pre.clone()), serde_json::from_value::<Snap>(post.clone())) else {
+        let (Ok(mut pre), Ok(mut post)) = (serde_json::from_value::<Snap>(pre.clone()), serde_json::from_value::<Snap>(post.clone())) else {
             continue;
         };
+        drop_foreign(&mut pre);
+        drop_foreign(&mut post);
         let seq = seq.unwrap_or(0);
         let partial = kids.iter().any(|k| k.skip);
+        let enc = rec.get("enc").and_then(Value::as_u64).unwrap_or(0) as u8;
+        let map = rec.get("map").and_then(|m| serde_json::from_value(m.clone()).ok()).or_else(|| opt.map.clone());
         let post = diff(&pre, post);
         let msg = rec.get("msg").and_then(Value::as_str).map(str::to_owned);
         let calls = kids.into_iter().map(|k| k.call).collect();
-        let v = Vector { f: f.clone(), ent, args, ret, msg, pre, post, calls, partial, oracle: false, src: format!("{run}#{seq}"), dir: Default::default() };
+        let v = Vector { f: f.clone(), ent, args, ret, out: out_args, msg, pre, post, calls, partial, oracle: false, enc, map,unrecorded: Vec::new(), src: format!("{run}#{seq}"), dir: Default::default() };
         // An overload forwarding to its namesake (same fn name, `this` and args): the inner record
         // is the vector; the outer can't tell the port which overload it is.
+        // A light inner record makes no vector, so the outer stays.
         if let [only] = v.calls.as_slice()
+            && !only.light
             && only.f == v.f
             && only.ent == v.ent
             && only.args == v.args
@@ -131,6 +143,17 @@ pub fn extract(probe: &Path, out: &Path, opt: &Options) -> Result<Summary, Strin
     Ok(sum)
 }
 
+/// Drops the paths whose first member the node's type lacks: the tap marks those on the first node to show a
+/// mistake in the arm list, and a bench would count them as fields it can't set.
+fn drop_foreign(s: &mut Snap) {
+    for n in &mut s.nodes {
+        n.v.retain(|k, v| {
+            let first = k.split('.').next().unwrap_or(k);
+            v.get("$unrecorded").is_none() || v.get("why").and_then(Value::as_str).and_then(|w| w.strip_prefix("no member ")) != Some(first)
+        });
+    }
+}
+
 /// `post` minus what equals `pre`. Exit re-walks entry's nodes first, in order, so a killed node from
 /// an older tap (`"id": null`) takes the id of the pre node at its position.
 fn diff(pre: &Snap, post: Snap) -> Snap {
@@ -157,7 +180,7 @@ fn diff(pre: &Snap, post: Snap) -> Snap {
         .collect();
     let s = post.s.into_iter().filter(|(k, val)| pre.s.get(k) != Some(val)).collect();
     let rng = if post.rng != pre.rng { post.rng } else { None };
-    Snap { nodes, s, clk: None, rrt: None, rng, dt: None, fxt: None }
+    Snap { nodes, s, clk: None, rrt: None, rng, dt: None, fxt: None, tdbl: None }
 }
 
 /// The outcome's shape: `this` type, what changed (positions, not values), return value, callees.

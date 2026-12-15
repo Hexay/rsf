@@ -59,9 +59,11 @@ probes patched 1,533 methods.
   `BaseNetworkable.Spawn` during `SaveRestore.Load` ("Error loading save") and in
   `DecorComponentEx.ApplyDecorComponents`, and the boot never finishes (2026-11-25).
 
-- Arm small methods before their callers: Mono inlines an accessor (<=10 IL instructions) that isn't patched yet when its
-  caller is compiled, and the caller's vector then lacks that callee, unmarked. 2026-12-13: 76 of 103 caller/accessor
-  pairs lost it with the caller first, 0 of 32 with the accessor first.
+- Arm callees before their callers: Mono inlines a small method that isn't patched yet when its caller is compiled, and the
+  caller's vector then lacks that callee, unmarked. 2026-12-13: 76 of 103 caller/accessor pairs lost it with the caller
+  first, 0 of 32 with the accessor first. Smallest first isn't enough: a 23-instruction callee was inlined too
+  (`BaseMonoBehaviour.LogEntry` into `BaseCombatEntity.Heal`). List the callees a capture may have lost in the vector's
+  `unrecorded`, with `partial`.
 
 - Export a private `TAP_BIN` for any non-master tap build (`botfarm repro up` and tools/tap-run.sh
   default to the shared `out/tap-bin/<build>`). msbuild re-copies only a newer DLL, so a stray build

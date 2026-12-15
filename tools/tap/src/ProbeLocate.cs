@@ -16,7 +16,8 @@ namespace Rsf.Tap
     {
         private const int MaxDepth = 3;
 
-        public static BaseEntity Host(Component c) => c is BaseNetworkable ? null : c.GetComponentInParent<BaseEntity>();
+        /// Null too for a component without a native object (destroyed, or a plain `new` one), where the lookup throws.
+        public static BaseEntity Host(Component c) => c is BaseNetworkable || !c ? null : c.GetComponentInParent<BaseEntity>();
 
         /// The path from `host` to `target`, or null when no component-typed member chain reaches it.
         public static string Path(BaseEntity host, Component target)

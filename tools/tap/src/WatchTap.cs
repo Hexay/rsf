@@ -102,7 +102,7 @@ namespace Rsf.Tap
             if (component != null && typeof(Component).IsAssignableFrom(component))
             {
                 var c = n.GetComponentInChildren(component);
-                return c == null ? null : ProbeValue.Walk(c, parts, 1);
+                return c == null ? new Unrecorded(component, "no such component") : ProbeValue.Walk(c, parts, 1);
             }
             return ProbeValue.Walk(n, parts, 0);
         }
@@ -126,10 +126,7 @@ namespace Rsf.Tap
                         if (i > 0) sb.Append(',');
                         ProbeValue.Str(sb, Statics[i].Item1);
                         sb.Append(':');
-                        object v = null;
-                        try { v = Statics[i].Item2?.Invoke(); }
-                        catch { }
-                        ProbeValue.Append(sb, v);
+                        ProbeValue.Append(sb, Statics[i].Item2 == null ? new Unrecorded(Statics[i].Item1, "no such static") : Statics[i].Item2());
                     }
                     _out.WriteLine(sb.Append("}}").ToString());
                 }

@@ -54,7 +54,7 @@ impl Tracer {
                 let mut args = r.get("v").and_then(Value::as_object).cloned().unwrap_or_default();
                 let ret = args.remove("ret");
                 let f = r.get("fn").and_then(Value::as_str).unwrap_or("").to_owned();
-                Call { f, ent: r.get("ent").and_then(Value::as_u64), args, ret, rng: None }
+                Call { f, ent: r.get("ent").and_then(Value::as_u64), args, ret, ..Call::default() }
             })
             .collect()
     }

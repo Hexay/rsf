@@ -117,6 +117,12 @@ fn shuffle(v: &mut [Vector], mut s: u64) {
 }
 
 #[test]
+fn every_also_row_has_a_callable_port() {
+    let stale = rsf_server::vector::stale_also();
+    assert!(stale.is_empty(), "vector/also.rs: no invoker for the port, a port of its own, or out of order: {stale:?}");
+}
+
+#[test]
 fn server_vectors() {
     let root = ServerPort::root();
     let mut all = vectors(&root);
