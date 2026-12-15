@@ -142,6 +142,7 @@ mod truth_world_data;
 mod truth_prefab_fields;
 mod users;
 mod vector_path_nodes;
+mod vector_reads;
 mod vector_statics;
 mod vector_world_size;
 mod vehicle_balloon_equip_panels;

@@ -8,10 +8,11 @@ use std::sync::{Mutex, OnceLock};
 
 use serde_json::Value;
 
+/// Field names a fn's closure reads: instance (`Reads`) and static (`Statics`).
 #[derive(Default)]
-struct Reads {
-    fields: HashSet<String>,
-    statics: HashSet<String>,
+pub struct Reads {
+    pub fields: HashSet<String>,
+    pub statics: HashSet<String>,
 }
 
 impl Reads {
@@ -33,38 +34,20 @@ fn has(set: &HashSet<String>, n: &str) -> bool {
     set.contains(n) || set.contains(&format!("<{n}>k__BackingField"))
 }
 
-/// `u` is an `Observed::unmodelled` entry: `pre <Type>.<key path>: …` or `pre static <Type>.<static>[.<field>…]: …`.
-/// A node key's leaf field must be read; a static path's leaf and some static on it.
+/// [`judge`] on `f`'s packet, loaded once per fn.
 pub fn read_by_vanilla(f: &str, u: &str) -> Option<bool> {
     static CACHE: OnceLock<Mutex<HashMap<String, Option<Reads>>>> = OnceLock::new();
     let mut cache = CACHE.get_or_init(Mutex::default).lock().ok()?;
     judge(cache.entry(f.to_owned()).or_insert_with(|| Reads::load(f)).as_ref()?, u)
 }
 
-fn judge(r: &Reads, u: &str) -> Option<bool> {
+/// `u` is an `Observed::unmodelled` entry: `pre <Type>.<key path>: …` or `pre static <Type>.<static>[.<field>…]: …`.
+/// A node key's leaf field must be read; a static path's leaf and some static on it.
+pub fn judge(r: &Reads, u: &str) -> Option<bool> {
     let path = u.strip_prefix("pre ")?.split(':').next()?;
     let (stat, path) = path.strip_prefix("static ").map_or((false, path), |p| (true, p));
     let segs: Vec<&str> = path.split('.').filter(|s| !s.bytes().all(|b| b.is_ascii_digit())).collect();
     let leaf = *segs.last()?;
     let leaf_read = has(&r.fields, leaf) || has(&r.statics, leaf);
     Some(leaf_read && (!stat || segs.iter().skip(1).any(|s| has(&r.statics, s))))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_leaf_counts_only_when_read_and_a_static_path_needs_its_static() {
-        let set = |xs: &[&str]| xs.iter().map(|x| (*x).to_owned()).collect();
-        let r = Reads { fields: set(&["isSpawned", "<CurrentTutorialAllowance>k__BackingField", "containerBelt"]), statics: set(&["enabled"]) };
-        let j = |u: &str| judge(&r, u);
-        assert_eq!(j("pre static PowergridManager.ServerInstance.isSpawned: not settable"), Some(false));
-        assert_eq!(j("pre static Powergrid.enabled: not settable"), Some(true));
-        assert_eq!(j("pre BasePlayer.<CurrentTutorialAllowance>k__BackingField: not settable"), Some(true));
-        assert_eq!(j("pre BasePlayer.CurrentTutorialAllowance: not settable"), Some(true));
-        assert_eq!(j("pre PlayerInventory._components.1.containerBelt: not settable"), Some(true));
-        assert_eq!(j("pre Rust.Ai.Gen2.Wolf.<LastNoiseVolume>k__BackingField: not settable"), Some(false));
-        assert_eq!(j("no prefix"), None);
-    }
 }

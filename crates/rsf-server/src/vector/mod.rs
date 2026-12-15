@@ -18,7 +18,7 @@ mod item_mods;
 pub mod items;
 mod park;
 mod part;
-mod reads;
+pub mod reads;
 mod save_arg;
 mod scope;
 pub mod statics;
