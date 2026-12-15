@@ -148,7 +148,7 @@ pub fn life_report(s: &Sides, life: &Life, out: &Outcome, until: Option<f64>) ->
         .filter(|x| van.packets[x.index].t >= fl_van)
         .map(|x| (x.index, ours_rel(x.at)))
         .collect();
-    let pay = crate::payload::Lives::new((van, s.ours), (&ve, &oe), s.names, &out.remap);
+    let mut pay = crate::payload::Lives::new((van, s.ours), (&ve, &oe), s.names, &out.remap);
     let (mut actions, mut spans) = (Vec::new(), Vec::new());
     for (n, &(i, ot)) in acts.iter().enumerate() {
         let p = &van.packets[i];
