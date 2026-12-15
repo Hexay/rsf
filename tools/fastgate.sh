@@ -3,7 +3,8 @@
 # usage: tools/fastgate.sh [--dry] <branch> [<sha>]   (FG_ROOT: the gate checkout, default the main checkout)
 # Under out/coord/.wave.lock (never beside a merge wave or another gate), on a detached HEAD: origin/master, merge
 # <sha> (default origin/<branch>), trailer check, prepush (the touched packages: seconds when the branch's own prepush
-# passed this tree), replay build, the diff's wire-replay sample (tools/ab-needed.sh: select's picks, capped to
+# passed this tree), replay build, the diff's wire-replay sample (every entry when `wire-judge.py full` names a risky path;
+# else tools/ab-needed.sh: select's picks, capped to
 # FG_SAMPLE_S=600 s of wall by directness (tools/sample-cap.py), + 10 tripwire; capped ones in out/fastgate/capped.log),
 # Regress-Accept trailers, tools/wave-judge.sh; then the ratchet commit, binary archive, push to master.
 # --dry: all of that but the commit, archive and push; no wave lock, priority or marks (a private FG_ROOT only).
@@ -83,14 +84,20 @@ else
   # per-entry seconds for the cap: the newest full regress
   times=$(ls -t out/nightly/2*/regress.txt 2>/dev/null |
     while read -r f; do [ "$(grep -cE '^(PASS|FAIL)' "$f")" -ge 250 ] && { echo "$f"; break; }; done)
-  mapfile -t sample < <(tools/ab-needed.sh --tripwire 10 --cap "${FG_SAMPLE_S:-600}" "${times:-/dev/null}" "$base" HEAD 2>"$log/select.txt")
-  # nothing covered: a tripwire alone
-  [ ${#sample[@]} = 1 ] && [[ ${sample[0]} == skip:* ]] && mapfile -t sample < <(all | tools/ab-needed.sh --draw 5 HEAD)
+  if full=$(git diff --name-only "$base" HEAD | python3 -I tools/wire-judge.py full); then
+    mapfile -t sample < <(all)
+    echo "full set: $full" >"$log/select.txt"
+    [ -n "$dry" ] || echo "$(date -Is) FULLSET $br ${sha:0:9} ${#sample[@]} entries: $full" >>out/fastgate/events.log
+  else
+    mapfile -t sample < <(tools/ab-needed.sh --tripwire 10 --cap "${FG_SAMPLE_S:-600}" "${times:-/dev/null}" "$base" HEAD 2>"$log/select.txt")
+    # nothing covered: a tripwire alone
+    [ ${#sample[@]} = 1 ] && [[ ${sample[0]} == skip:* ]] && mapfile -t sample < <(all | tools/ab-needed.sh --draw 5 HEAD)
+  fi
   [ ${#sample[@]} -gt 0 ] || end FAIL "sample selection failed ($log/select.txt)"
   n=${#sample[@]}
   # picks past the budget: the nightly replays them, and its bisect names this merge as their suspect
   sed -n 's/^ab-needed: capped: \([^ ]*\) .*/\1/p' "$log/select.txt" >"$log/capped.txt"
-  say "sample: $n entries, $(wc -l <"$log/capped.txt") capped ($(grep -m1 -oE 'sample-cap: .*' "$log/select.txt" || echo 'select picks + tripwire'))"
+  say "sample: $n entries, $(wc -l <"$log/capped.txt") capped ($(grep -m1 -oE 'sample-cap: .*|full set: .*' "$log/select.txt" || echo 'select picks + tripwire'))"
   tools/locked.sh gate "$bin" regress run --update -j "$jobs" "${sample[@]}" >"$log/regress.txt" 2>&1
   say "$(tail -n 1 "$log/regress.txt")"
   # Gotcha: timeouts come in bursts under memory thrash; one quiet rerun

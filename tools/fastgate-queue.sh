@@ -4,7 +4,7 @@
 #   tools/fastgate-queue.sh add <branch> | rm <branch> | ls | status | start | stop | once | enable | disable
 # add: queue origin/<branch>'s tip; a branch already queued keeps its place at the new sha (a re-push needs no rename).
 # tools/ship.sh adds every pushed branch while out/fastgate/enabled exists (main's switch: enable/disable).
-# Events, one line each in out/fastgate/events.log: QUEUED START PASS FAIL REQUEUED STOP STOPPED ENABLE DISABLE (NOISE: fastgate.sh).
+# Events, one line each in out/fastgate/events.log: QUEUED START PASS FAIL REQUEUED STOP STOPPED ENABLE DISABLE (NOISE, FULLSET: fastgate.sh).
 set -uo pipefail
 g=${FG_ROOT:-/srv/agents/work/rustframework}
 dir=${FG_DIR:-$g/out/fastgate}
