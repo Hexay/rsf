@@ -29,8 +29,7 @@ max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 39
-max_payload_diffs = 89
-noise_payload = 2
+max_payload_diffs = 87
 absent = [
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand extra destroy tool_camera @ -: -",
@@ -98,4 +97,5 @@ accepted = [
     "differ 37>35: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …0908 #75 41.348s ConsoleCommand | missing: rpc updateditemcontainer(other)  extra: - [fix-gatherfarm34-pin] — let through: differ 37>35",
     "differ 37, state≠ 40 (was 37, 39); critter wakes near viewer per snapshot; vanilla's unseen re-deactivation needs live critters; previous match was accidental via save flag; owner fix-livestock [fix-critters] — let through: state≠ 40>39",
     "regress noise: payload≠ 88/87/89/87/88 over 5 runs, ceiling 88→89",
+    "regress noise: payload≠ 87/87/87/87/87 over 5 runs, ceiling 89→87",
 ]
