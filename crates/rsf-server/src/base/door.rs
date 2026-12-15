@@ -10,7 +10,7 @@ use crate::entity::flags_port::{is_busy, is_locked, is_open};
 use crate::entity::player_flags;
 use crate::entity::state_port::has_flag;
 use crate::entity::network;
-use crate::entity::player::{Player, life};
+use crate::entity::player::Player;
 use crate::truth::base_fields::DoorFields;
 
 pub use super::door_model::{DoorState, fields};
@@ -25,13 +25,12 @@ pub const RPC_TOGGLE_HATCH: u32 = 3_000_490_601;
 /// TODO(exact): `CurrentGestureIsSurrendering`, the restraint item's `BlockUse`, `HasActiveTelephone`.
 #[crate::probe::hit]
 pub fn can_interact(world: &World, player: Entity, while_crawling: bool) -> bool {
-    let Some(p) = world.get::<Player>(player) else { return false };
     if crate::entity::flags_port::is_transfer_protected(world, player) {
         return false;
     }
     let blocked = player_flags::is_restrained(world, player) && restraint_blocks_use(world, player);
     !blocked
-        && p.lifestate == life::ALIVE
+        && !crate::combat::state::is_dead(world, player)
         && !player_flags::is_sleeping(world, player)
         && !player_flags::is_spectating(world, player)
         && if while_crawling {
