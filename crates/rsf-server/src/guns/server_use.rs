@@ -26,6 +26,7 @@ fn start_cooldown_raw(world: &mut World, w: Entity, cooldown: f32) {
 }
 
 /// port: BaseProjectile.GetAIAimcone — the owner's `GetAimConeScale` (HumanNPC's `aimConeScale`).
+#[crate::probe::hit]
 fn ai_aim_cone(world: &World, w: Entity, owner: Entity) -> f32 {
     let prefab = |e: Entity| world.get::<crate::entity::Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id));
     let ai = prefab(w).and_then(|p| p.fields.npc.ai_attack).map_or(0.0, |a| a.ai_aim_cone);
