@@ -83,7 +83,7 @@ pub fn save(world: &World, e: Entity, time: f32, msg: &mut ProtoEntity) {
     }
 }
 
-/// Its children (held entities), in net id order.
+/// Its children (held entities), in `children` order.
 pub fn children(world: &mut World, e: Entity) -> Vec<Entity> {
     if !is(world, e) {
         return Vec::new();
@@ -91,20 +91,14 @@ pub fn children(world: &mut World, e: Entity) -> Vec<Entity> {
     kids(world, e)
 }
 
-/// `e`'s children by either link, in net id order: pinned/restored ones (`SpawnedBy`) and a
+/// `e`'s children by either link, in `children` order: pinned/restored ones (`SpawnedBy`) and a
 /// live loadout's (`Held.owner`: an NPC's weapons, a weapon's mods).
 fn kids(world: &mut World, e: Entity) -> Vec<Entity> {
     let mut v = crate::children::children_of(world, e);
     if let Some(id) = world.get::<Networkable>(e).map(|n| n.id) {
-        for h in crate::entity::held::children_of(world, id) {
-            if !v.contains(&h) {
-                v.push(h);
-            }
-        }
+        v.extend(crate::entity::held::children_of(world, id));
     }
-    // TODO(exact): OnNetworkGroupChange walks `children` in add order (children::links::sort_in_add_order)
-    v.sort_by_key(|&c| world.get::<Networkable>(c).map(|n| n.id));
-    v
+    crate::children::links::in_add_order(world, e, v)
 }
 
 /// The NPC moved groups or hid: its children follow (`OnNetworkGroupChange` → the children's

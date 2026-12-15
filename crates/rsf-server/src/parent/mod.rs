@@ -70,16 +70,21 @@ pub fn set_parent(world: &mut World, player: Entity, new: Option<Entity>) {
     }
 }
 
-/// port: BasePlayer.OnParentRemoved, from the parent's `DoServerDestroy` — `SetParent(null)` while
-/// the parent's transform still maps the tick path back to world space.
+/// The players parented to `parent` (any order).
+pub fn riders_of(world: &mut World, parent: Entity) -> Vec<Entity> {
+    crate::entity::net_cached::with_query::<(Entity, &Networkable, &Player), (), _>(world, |q, world| {
+        q.iter(world).filter(|(_, _, p)| p.parent.is_some_and(|p| p.entity == parent)).map(|(e, _, _)| e).collect()
+    })
+}
+
+/// port: BasePlayer.OnParentRemoved, from the parent's `DoServerDestroy` — an NPC is killed; a player
+/// `SetParent(null)`s while the parent's transform still maps the tick path back to world space.
 #[crate::probe::hit]
-pub fn on_parent_removed(world: &mut World, parent: Entity) {
-    let mut riders: Vec<(u64, Entity)> = crate::entity::net_cached::with_query::<(Entity, &Networkable, &Player), (), _>(world, |q, world| {
-        q.iter(world).filter(|(_, _, p)| p.parent.is_some_and(|p| p.entity == parent)).map(|(e, n, _)| (n.id.0, e)).collect()
-    });
-    riders.sort_unstable_by_key(|r| r.0);
-    for (_, e) in riders {
-        set_parent(world, e, None);
+pub fn on_parent_removed(world: &mut World, player: Entity) {
+    if crate::npc::is(world, player) {
+        crate::entity::kill::kill(world, player);
+    } else {
+        set_parent(world, player, None);
     }
 }
 
