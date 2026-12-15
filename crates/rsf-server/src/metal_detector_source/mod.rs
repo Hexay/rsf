@@ -41,7 +41,9 @@ pub fn server_init(world: &mut World, e: Entity) {
     world.entity_mut(e).insert(crate::entity::saved::LimitNetworking);
     to_limbo_unannounced(world, e);
     let radius = crate::rand::unpinned_range(world, "MetalDetectorSource.ServerInit", RADIUS.0, RADIUS.1);
-    world.entity_mut(e).insert(MetalDetectorSource { radius, locations: Vec::new() });
+    // vanilla leaves SpawnLocations as they are; only SpawnSources clears them
+    let locations = world.get_mut::<MetalDetectorSource>(e).map(|mut m| std::mem::take(&mut m.locations)).unwrap_or_default();
+    world.entity_mut(e).insert(MetalDetectorSource { radius, locations });
     reset_timeout(world, e);
     let delay = crate::rand::unpinned_range(world, "MetalDetectorSource.ServerInit", 0.1, 1.5);
     invoke_randomized(world, e, "MetalDetectorSource.SpawnSources", delay, -1.0, 0.0);

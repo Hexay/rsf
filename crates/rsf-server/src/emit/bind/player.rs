@@ -138,9 +138,11 @@ impl T_BasePlayer for EcsCx<'_> {
 
     fn set_BasePlayer___currentTimeCategory_k__BackingField(&mut self, this: H, v: i32) {
         let e = self.e(this);
+        // live callers hold TimeCategory already (life_story::set_time_category); a bench player may not
         match self.world.get_mut::<TimeCategory>(e) {
             Some(mut c) => c.current = v,
-            None => rsf_emit::unbound(&format!("currentTimeCategory of {e:?} before its first LifeStoryUpdate")),
+            None if v == 0 => {}
+            None => _ = self.world.entity_mut(e).insert(TimeCategory::with_current(v)),
         }
     }
 
