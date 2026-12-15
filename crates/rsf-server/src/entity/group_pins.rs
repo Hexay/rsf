@@ -102,10 +102,8 @@ fn match_aside(world: &World, group: u32, ids: &mut [super::NetId], members: &[[
     };
     let mut ours: std::collections::HashMap<[u32; 4], Vec<super::NetId>> = std::collections::HashMap::new();
     for &id in world.resource::<super::groups::Groups>().members(group) {
-        if id.0 > super::NetIds::ASIDE && !recorded.contains(&id) {
-            if let Some(k) = key(id) {
-                ours.entry(k).or_default().push(id);
-            }
+        if id.0 > super::NetIds::ASIDE && !recorded.contains(&id) && let Some(k) = key(id) {
+            ours.entry(k).or_default().push(id);
         }
     }
     let total: usize = ours.values().map(Vec::len).sum();
