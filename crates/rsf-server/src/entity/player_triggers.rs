@@ -50,6 +50,12 @@ pub fn leave_trigger(world: &mut World, player: Entity, trigger_is_ladder: bool)
 #[crate::probe::hit]
 pub fn on_physics_neighbour_changed(world: &mut World, player: Entity) {
     if super::player_flags::is_sleeping(world, player) || super::player_flags::is_incapacitated(world, player) {
-        // TODO(exact): needs BasePlayer.DelayedServerFall on Invoke(0.05).
+        super::invoke_lockstep::invoke(world, player, super::invoke::Invoke::DelayedServerFall, 0.05);
     }
+}
+
+/// port: BasePlayer.DelayedServerFall
+#[crate::probe::hit]
+pub fn delayed_server_fall(world: &mut World, player: Entity) {
+    super::server_fall::set_server_fall(world, player, true);
 }

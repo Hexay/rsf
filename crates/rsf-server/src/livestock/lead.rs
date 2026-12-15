@@ -1,4 +1,4 @@
-//! port: LivestockAnimal.RPC_Lead (`MaxDistance(3)`, `CallsPerSecond(5)`) → `TryLead`, the leading
+//! port: Rust.Ai.Gen2.LivestockAnimal.RPC_Lead (`MaxDistance(3)`, `CallsPerSecond(5)`) → `TryLead`, the leading
 //! state (`Leading` flag Reserved7 + the `LeadingPlayer` sync var) and `TickLead` on the needs
 //! queue. Not ported: the leader's taut-lead slowdown (`SlowLeaderWhenTaut`,
 //! `ReleaseLeaderSpeed`: PlayerModifiers are not), the mount stash (`OnFlagsChanged` Busy: no

@@ -52,7 +52,7 @@ pub fn of(world: &World, e: Entity) -> SyncVars {
     sync_vars::bytes(world, e).and_then(sync_vars).unwrap_or_default()
 }
 
-/// port: LivestockAnimal.LeadingPlayer's setter — a changed value queues the var.
+/// port: Rust.Ai.Gen2.LivestockAnimal.LeadingPlayer's setter — a changed value queues the var.
 #[crate::probe::hit]
 pub fn set_leading(world: &mut World, e: Entity, uid: u64) {
     if write_leading(world, e, uid) {

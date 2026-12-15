@@ -10,7 +10,7 @@ use crate::entity::{NetId, NetIndex};
 /// `Livestock.trustFloor`: a housemate's (home cupboard or team) partial credit.
 const TRUST_FLOOR: f32 = 60.0;
 
-/// port: LivestockAnimal.TrustOf — the stored seconds, or a housemate's floor
+/// port: Rust.Ai.Gen2.LivestockAnimal.TrustOf — the stored seconds, or a housemate's floor
 /// (`HousemateCreditFor`: authed on the home cupboard, or teamed with a bonded acquaintance).
 #[crate::probe::hit]
 pub fn trust_of(world: &World, player: Entity, e: Entity) -> f32 {
@@ -33,7 +33,7 @@ pub fn trust_of(world: &World, player: Entity, e: Entity) -> f32 {
     stored.max(if housemate { TRUST_FLOOR } else { 0.0 })
 }
 
-/// port: LivestockAnimal.TrustsToHandle — `TrustOf ≥ Livestock.trustToLead`.
+/// port: Rust.Ai.Gen2.LivestockAnimal.TrustsToHandle — `TrustOf ≥ Livestock.trustToLead`.
 #[crate::probe::hit]
 pub fn trusts_to_handle(world: &World, player: Entity, e: Entity) -> bool {
     trust_of(world, player, e) >= trust(world)[2]
