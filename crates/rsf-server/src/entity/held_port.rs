@@ -2,6 +2,7 @@
 //! Breadth pass: unwired. The live server's owner is `Held.owner` (`held::owner_player`).
 
 use bevy_ecs::prelude::*;
+use rsf_physics::Vec3;
 
 use super::held::{Held, clear_owner_player, set_owner_player};
 use super::player::Player;
@@ -167,10 +168,54 @@ pub fn on_held_changed(_world: &mut World, _e: Entity) {}
 #[crate::probe::hit]
 pub fn server_command(_world: &mut World, _e: Entity, _item: u64, _command: &str, _player: Entity) {}
 
-/// port: HeldEntity.ServerUse() — `ServerUse(HeldEntityServerUseParams.Default)`: empty on
-/// HeldEntity. TODO(exact): subclass overrides.
+/// `HeldEntityServerUseParams`; `origin_override` is the matrix's `(GetPosition, MultiplyVector(forward))`.
+#[derive(Debug, Clone, Copy)]
+pub struct UseParams {
+    pub damage_modifier: f32,
+    pub speed_modifier: f32,
+    pub origin_override: Option<(Vec3, Vec3)>,
+    pub use_bullet_thickness: bool,
+    /// TODO(exact): HitInfo has no `UseProtectionForNPCs` yet (only Gen2 NPCs set it).
+    pub use_protection_for_npcs: bool,
+}
+
+impl UseParams {
+    /// `HeldEntityServerUseParams.Default`.
+    pub const DEFAULT: Self = Self { damage_modifier: 1.0, speed_modifier: 1.0, origin_override: None, use_bullet_thickness: true, use_protection_for_npcs: false };
+}
+
+/// Transforms `ServerUse` reads that the world doesn't hold: the owner's eyes `(position,
+/// BodyForward)` while a live NPC's brain is borrowed out, a gun's `MuzzlePoint` `(position,
+/// forward)` as its mount poses it.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct UsePose {
+    pub eyes: Option<(Vec3, Vec3)>,
+    pub muzzle: Option<(Vec3, Vec3)>,
+}
+
+/// port: HeldEntity.ServerUse() — `ServerUse(HeldEntityServerUseParams.Default)`.
 #[crate::probe::hit]
-pub fn server_use(_world: &mut World, _e: Entity) {}
+pub fn server_use(world: &mut World, e: Entity) {
+    server_use_with(world, e, &UseParams::DEFAULT, UsePose::default());
+}
+
+/// port: HeldEntity.ServerUse(HeldEntityServerUseParams) — the class's override (empty on HeldEntity).
+/// TODO(exact): BaseLauncher's ServerProjectile path, Chainsaw, Boomerang, MedicalTool, InstrumentTool.
+#[crate::probe::hit]
+pub fn server_use_with(world: &mut World, e: Entity, p: &UseParams, pose: UsePose) {
+    let Some(prefab) = world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)) else { return };
+    let (flame, melee, projectile) = (prefab.is("FlameThrower"), prefab.is("BaseMelee"), prefab.is("BaseProjectile"));
+    if flame {
+        crate::weapons::flamethrower::server_use(world, e);
+    } else if melee {
+        crate::npc::brain::melee_server_use(world, e);
+    } else if projectile {
+        if let Some(f) = crate::guns::magazine::weapon_fields(world, e) {
+            crate::autoturret::spin::on_server_use(world, e, f.repeat_delay);
+        }
+        crate::guns::server_use::server_use(world, e, p, pose);
+    }
+}
 
 /// port: HeldEntity.ServerTick — empty on HeldEntity. TODO(exact): Shield's override (the only one).
 #[crate::probe::hit]

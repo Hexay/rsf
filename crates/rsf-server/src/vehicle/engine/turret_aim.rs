@@ -149,7 +149,8 @@ fn try_fire_weapon(world: &mut World, e: Entity) -> bool {
     let muzzle = world.get::<Turret>(e).map_or(Vec3::ZERO, |t| t.muzzle);
     c.push(Local { position: muzzle, rotation: Quat::IDENTITY, scale: ONE });
     let (from, fwd) = (transform::world_position(&c), u::rotate(transform::world_rotation(&c), v3(0.0, 0.0, 1.0)));
-    crate::autoturret::fire::server_use(world, e, w, from, fwd, 1.0, 1.0);
+    let pose = crate::entity::held_port::UsePose { muzzle: Some((from, fwd)), ..Default::default() };
+    crate::entity::held_port::server_use_with(world, w, &crate::entity::held_port::UseParams::DEFAULT, pose);
     update_ammo_amounts(world, e);
     let t = world.get::<Turret>(e).cloned().unwrap_or_default();
     let mut args = (t.clip as i16).to_le_bytes().to_vec();

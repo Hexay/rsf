@@ -29,7 +29,7 @@ mod zones;
 pub use arms::{TRIGGER_DOWN, trigger_down};
 pub use sleep::{zone_exists_at, zone_index_sleeping, zone_sleeping_at};
 pub use zones::for_point as zone_for_point;
-pub use strike::{STRIKE, strike};
+pub use strike::{STRIKE, server_use as melee_server_use, strike};
 pub use think::{SERVER_THINK, load_balanced, server_think};
 
 use std::sync::Arc;

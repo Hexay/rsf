@@ -66,18 +66,19 @@ impl Live<'_> {
             }
         }
         if let Some(g) = held(self.w, self.e) {
-            server_use(self.w, self.e, g);
+            server_use(self.w, g);
         }
     }
 }
 
 /// port: BaseMelee.ServerUse
 #[crate::probe::hit]
-fn server_use(world: &mut World, owner: Entity, weapon: Entity) {
+pub fn server_use(world: &mut World, weapon: Entity) {
     let Some(m) = melee(world, weapon) else { return };
     if has_attack_cooldown(world, weapon) {
         return;
     }
+    let Some(owner) = crate::entity::held::owner_player(world, weapon) else { return };
     start_attack_cooldown(world, weapon, Some(owner), m.repeat_delay * 2.0);
     crate::entity::rpc::signal_broadcast(world, owner, SIGNAL_ATTACK, "", 0);
     crate::entity::invoke_handler::cancel_invoke(world, weapon, STRIKE);
