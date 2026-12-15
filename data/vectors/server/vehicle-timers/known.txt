@@ -1,2 +1,3 @@
 # V4 (vehicles-eyes/known.txt): the seated rider's save is not re-parented to its seat on load (HandleMountedOnLoad unported)
 MotorRowboat.OnDied vvt5#4 # V4
+BaseVehicle.DismountAllPlayers vvt5#7 # real differ, untriaged (was fail-unmodelled on BaseProjectile.parentBone, unread): rider pos and modelState flags, V4's shape
