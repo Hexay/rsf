@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs one replay binary twice over regress entries and byte-compares every output (docs/net/replay/REGRESS.md § Determinism).
 # usage: tools/det-twice.sh [--keep-runs] <replay> <out-dir> [-j N] [entry…]   (no entries = all; run inside a checkout)
-# Prints `DIFF <entry> <file>` per differing output and a summary; exit 1 if any differ.
+# Prints `DIFF <entry> <file>` per differing output, `JUDGE-ONLY <entry>` when only report.* differ, and a summary; exit 1 if any differ.
 # <out-dir>/{a,b}/<entry> keeps only differing entries' run dirs (tools/README.md § A/B run dirs); --keep-runs keeps all.
 set -u
 [ "${1:-}" = --keep-runs ] && { export DET_KEEP_RUNS=1; shift; }
@@ -26,17 +26,19 @@ for side in a b; do
 done
 # report.*, server.log name their own run dir (last-<worktree>-<pid>)
 same() { cmp -s "$1" "$2" || cmp -s <(sed -E 's#last-[A-Za-z0-9_.-]+-[0-9]+#last-RUN#g' "$1") <(sed -E 's#last-[A-Za-z0-9_.-]+-[0-9]+#last-RUN#g' "$2"); }
-n=0 bad=0
+n=0 bad=0 judge=0
 for da in "$out"/a/*/; do
   e=$(basename "$da") db=$out/b/$(basename "$da")
   n=$((n + 1))
   [ -d "$db" ] || { echo "MISSING $e b"; bad=$((bad + 1)); continue; }
-  hit=0
+  hit=0 srv=0
   for f in $( (ls "$da"; ls "$db") | sort -u); do
-    same "$da/$f" "$db/$f" || { echo "DIFF $e $f"; hit=1; }
+    same "$da/$f" "$db/$f" || { echo "DIFF $e $f"; hit=1; case $f in report.*) ;; *) srv=1 ;; esac; }
   done
   bad=$((bad + hit))
+  # report.* alone: the server's output is identical and the replay's judging of it differs
+  [ $hit = 1 ] && [ $srv = 0 ] && { echo "JUDGE-ONLY $e"; judge=$((judge + 1)); }
   [ $hit = 0 ] && [ -z "${DET_KEEP_RUNS:-}" ] && tools/rm-out.sh "${da:?}" "${db:?}" "$out/a/$e.log" "$out/b/$e.log"
 done
-echo "det-twice: $bad of $n entries differ ($out)"
+echo "det-twice: $bad of $n entries differ, $judge in report.* only ($out)"
 [ "$bad" -eq 0 ]
