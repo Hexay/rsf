@@ -7,6 +7,7 @@ use crate::math::cast::MonoClamp;
 
 pub use super::tiles::tile_offsets;
 use crate::math::Vec3;
+use crate::truth::vis_grid::VisGridSettings;
 
 pub mod grid_ids_port;
 pub mod grid_port;
@@ -94,12 +95,14 @@ pub struct VisibilityGrid {
 
 #[crate::probe::methods]
 impl VisibilityGrid {
-    /// Field defaults of the class, except what the prefab overrides [inferred from
-    /// out/tap/25675327]: `gridSize` 16384 (layer-1 cells around 256 for a 1000 m map), and the
-    /// radii near 4 / far 8 (fields 1 / 2): a joining player's high-priority GroupEnters span 9
-    /// cells (69, a radius-4 disc) per surface layer, the full set 17 cells (241).
+    /// The grid build 26139947's scene sets up ([`VisGridSettings::default`]).
     pub fn vanilla() -> Self {
-        let (grid, base) = (16384.0, 32.0);
+        Self::new(&VisGridSettings::default())
+    }
+
+    /// The layers and tile offsets `Awake` builds from the scene's settings.
+    pub fn new(s: &VisGridSettings) -> Self {
+        let (grid, base) = (s.grid_size as f32, s.base_cell_size as f32);
         let mut layers = vec![None; LAYERS];
         for (i, cell) in [
             (0, base * 0.5),
@@ -111,22 +114,20 @@ impl VisibilityGrid {
         ] {
             layers[i] = Some(Layer::new(grid, i, cell));
         }
-        // DynamicDungeonCellSize = dynamicDungeonsCellSize (field default 200) since 26139947.
         for (i, slot) in layers.iter_mut().enumerate().skip(DUNGEON_LAYER) {
-            *slot = Some(Layer::new(grid, i, 200.0));
+            *slot = Some(Layer::new(grid, i, s.dungeons_cell_size));
         }
-        let radius_far = 8;
         Self {
-            start_id: 1024,
-            radius_near: 4,
-            radius_far,
-            switch_tolerance: 20.0,
-            caves_threshold: -0.5,
-            tunnels_threshold: -20.0,
-            dungeons_threshold: 1000.0,
-            dungeons_interval: 100.0,
+            start_id: s.start_id as u32,
+            radius_near: s.radius_near,
+            radius_far: s.radius_far,
+            switch_tolerance: s.switch_tolerance,
+            caves_threshold: s.caves_threshold,
+            tunnels_threshold: s.tunnels_threshold,
+            dungeons_threshold: s.dungeons_threshold,
+            dungeons_interval: s.dungeons_interval,
             layers,
-            offsets: (0..=radius_far.max(RADIUS_DEEP_SEA)).map(tile_offsets).collect(),
+            offsets: (0..=s.radius_far.max(RADIUS_DEEP_SEA)).map(tile_offsets).collect(),
         }
     }
 

@@ -176,6 +176,7 @@ namespace Rsf.Truth
             o.Run("convexhulls", ConvexHullDump.Hulls);
             o.Run("horse", HorseDump.Horse);
             o.Run("layers", LayerDump.Layers);
+            o.Run("visgrid", VisGridDump.VisGrid);
             o.Run("legs", LegsDump.Legs);
             o.Run("trains", TrainDump.Trains);
             o.Run("worldsplines", PrefabSplineDump.Splines);

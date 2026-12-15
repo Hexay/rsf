@@ -87,7 +87,7 @@ impl Sim {
         world.insert_resource(NetIndex::default());
         world.insert_resource(Groups::default());
         world.insert_resource(SubscriberIndex::default());
-        world.insert_resource(VisibilityGrid::vanilla());
+        world.insert_resource(VisibilityGrid::new(&content.truth.vis_grid));
         let network = FixedRate::new(cfg.network_period(), start);
         world.insert_resource(crate::users::ServerUsers::new(cfg.cfg_dir.clone()));
         let startup = cfg.startup.clone();
