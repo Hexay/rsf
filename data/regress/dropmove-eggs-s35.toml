@@ -26,7 +26,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 89
 max_state_diffs = 185
-max_payload_diffs = 110
+max_payload_diffs = 113
 absent = [
     "ConsoleCommand missing position generic_world @ -: -",
     "ConsoleCommand missing position generic_world @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -139,4 +139,5 @@ accepted = [
     "delayed pins placed at their recorded time each frame (not the 1 Hz tick) plus probe-only unseen spawns: unpinned loot rolls move (randdiff: first parting LootSpawn.SpawnIntoContainer, pin at its time vs sim at boot); trash-pile/crate contents and loot held entities — let through: state≠ 903>888",
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: state≠ 520>512",
     "differ 21>18: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …8823 #80 24.641s rpc rpc_pickupstart | missing: -  extra: rpc updateditemcontainer(other); missing: rpc updateitem(other)  extra: - [fix-gatherfarm34-pin] — let through: differ 21>18",
+    "exact-uic-3's accept (a56a34fbe), lost: both entries were capped out of its gate sample; 3/3 fresh runs on 67cac27b6 — let through: payload≠ 113>110",
 ]

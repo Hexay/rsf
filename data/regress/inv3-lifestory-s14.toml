@@ -28,7 +28,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 771
 max_state_diffs = 111
-max_payload_diffs = 103
+max_payload_diffs = 104
 absent = [
     "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsdismount extra rpc forcepositiontoparentoffset @ mortar.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/mortar/mortar.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -101,4 +101,5 @@ accepted = [
     "probes≠ 640>373: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …8662 #49 42.485s ConsoleCommand | missing: -  extra: destroy bear(other) [fix-gatherfarm34-pin] — let through: probes≠ 640>373",
     "conn ...8662 #20 3.352s doplace missing gametip.showtoast_translated. Vanilla rejects at Planner.DoPlace's AntiHack.TestIsBuildingInsideSomething (toast error_insideobjects, no UpdatePlacement/CheckSocketMods probes); ours has that check unported (building/build.rs TODO) and reaches the socket mods, where the terrain Grouping now fails with its own empty phrase (#47, vanilla CheckSocketMods) so no toast. Base matched only by toasting the wrong text (error_notinterrain); differ 21->22, probes and state unchanged [fix-deploy10-pin] — let through: differ 22>21",
     "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: probes≠ 771>556",
+    "exact-uic-3's accept (a56a34fbe), lost: both entries were capped out of its gate sample; 3/3 fresh runs on 67cac27b6 — let through: payload≠ 104>103",
 ]
