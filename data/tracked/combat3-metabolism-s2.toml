@@ -1,0 +1,16 @@
+entry = "combat3-metabolism-s2"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2026-12-15"
+
+[[seen]]
+when = "2026-12-15"
+kind = "internal"
+metric = "state≠"
+before = 893
+after = 894
+commit = "3c4bf72d4"
+wave = "20261215-005033-bench-crates-2"
+branches = ["bench-crates-2"]

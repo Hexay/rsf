@@ -1,0 +1,16 @@
+entry = "cmds-terrainkill-s3"
+kind = "quarantine"
+status = "open"
+owner = "exactness"
+cause = "base 21706eda0 fails it too (no branch touches its toml)"
+opened = "2026-12-15"
+
+[[seen]]
+when = "2026-12-15"
+kind = "quarantine"
+metric = "payload≠"
+before = 74
+after = 103
+commit = "3c4bf72d4"
+wave = "20261215-005033-bench-crates-2"
+branches = ["bench-crates-2"]
