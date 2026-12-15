@@ -147,6 +147,9 @@ FULL_SET = [
     ("tools/replay/src/regress/noise.rs", "judge"),
     ("tools/wire-judge.py", "judge"),
     ("tools/wave-judge.sh", "judge"),
+    ("tools/replay/src/regress/run.rs", "gate"),
+    ("tools/replay/src/regress/cache.rs", "gate"),
+    ("tools/fastgate.sh", "gate"),
 ]
 
 

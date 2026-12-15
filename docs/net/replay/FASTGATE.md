@@ -42,7 +42,8 @@ docstring). Skipped picks go to `<run>/capped.txt` and, as `<landed sha> <branch
 `out/fastgate/capped.log`: the nightly names those merges as suspects for a failure in a skipped entry.
 
 ## Full set
-A change to timing, clocks, determinism, RNG order, saves or the judge moves entries no sample can predict (a clock
+A change to timing, clocks, determinism, RNG order, saves, the judge or the gate itself (regress runner, outcome
+cache, fastgate.sh) moves entries no sample can predict (a clock
 change on a 120-entry sample regressed 9 entries outside it, 2026-12-14). The path list is `FULL_SET` in
 `tools/wire-judge.py`, its one home; `git diff --name-only <base> HEAD | tools/wire-judge.py full` decides. A hit
 replays every entry, uncapped, and logs `FULLSET <branch> <sha> <n> entries: <reasons>: <path> (+N more)` in
