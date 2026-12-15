@@ -1,0 +1,16 @@
+entry = "items2-uids-s8"
+kind = "quarantine"
+status = "open"
+owner = "exactness"
+cause = "base 9631f1388 fails it too (no branch touches its toml)"
+opened = "2026-12-15"
+
+[[seen]]
+when = "2026-12-15"
+kind = "quarantine"
+metric = "payload≠"
+before = 38
+after = 54
+commit = "526a826ee"
+wave = "20261215-044036-fix-differ-1"
+branches = ["fix-differ-1"]

@@ -28,6 +28,7 @@ pub struct PlayerIdentity {
 }
 
 #[derive(Component, Debug)]
+#[component(on_insert = crate::children::links::on_link::<Player>, on_remove = crate::children::links::on_unlink::<Player>)]
 pub struct Player {
     pub userid: u64,
     pub name: String,

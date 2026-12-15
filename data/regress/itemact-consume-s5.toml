@@ -28,7 +28,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 599
 max_state_diffs = 143
-max_payload_diffs = 71
+max_payload_diffs = 72
 absent = [
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: bite # → #: attacker or target not spawned",
     "ConsoleCommand missing destroy food_pie_generic.entity @ -: bite # → #: attacker or target not spawned",
@@ -139,6 +139,7 @@ causes = [
     "rpc server_stopdeploying missing rpc client_stopdeploying @ xmas.advanced.lights.deployed: -",
 ]
 accepted = [
+    "payload≠ 72>71: gate-payload-pair (c6caab246) changed the count, server bytes same vs c6caab246^1 (out/gate/judgeids/ab-8p.txt) [gate-ceilings-1] — let through: payload≠ 72>71",
     "holster weapon-mod fix: duplicate revolvers/spears re-pair (end-state pairing, one action moves); same divergences, ids swapped — let through: state≠ 283>281; cause back: ConsoleCommand extra destroy pistol_revolver.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "inv5: PaintballGun.OnHeldChanged stamps instanceData (colour of the unported Server_PaintballColorChanged: 0 vs vanilla's 1) and locks/bear traps pair more actions; differ down 1-4 each — let through: cause back: ConsoleCommand extra spawn attackhelidriver @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "inv5: PaintballGun.OnHeldChanged stamps instanceData (colour of the unported Server_PaintballColorChanged: 0 vs vanilla's 1) and locks/bear traps pair more actions; differ down 1-4 each [fix-inv5] — let through: cause back: ConsoleCommand extra spawn attackhelidriver @ -: RPC_WantsMount: not mounted in the recording [user #]",

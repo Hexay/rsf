@@ -54,10 +54,7 @@ fn is_liquid(world: &World, id: u64) -> bool {
 
 /// `e`'s io children in `BaseNetworkable.children` order (add order).
 fn io_children_in_add_order(world: &World, e: Entity) -> Vec<u64> {
-    if let Some(c) = world.get::<crate::entity::networkable_port::NetChildren>(e) {
-        return c.0.iter().filter_map(|&c| node_id(world, c)).collect();
-    }
-    // TODO(exact): live parenting doesn't fill NetChildren; net id order stands in (out/port/needs-state.tsv).
+    // TODO(exact): NetChildren order (children::links) once proven byte-neutral; net id order stands in.
     let io = world.resource::<IoState>();
     let mut v: Vec<u64> = io.ents.iter().filter(|&(_, &c)| crate::children::parent_of(world, c) == Some(e)).map(|(&id, _)| id).collect();
     v.sort_unstable();

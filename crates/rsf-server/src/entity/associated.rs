@@ -86,6 +86,8 @@ pub fn update_parent(world: &mut World, item: &Item, parent: Option<Entity>) {
 /// origin's cell), then the snapshot goes out now.
 #[crate::probe::hit]
 fn set_parent(world: &mut World, e: Entity, parent: Option<(NetId, u32)>) {
+    let was = crate::children::parent_of(world, e);
+    crate::children::links::relink(world, e, was, None);
     let group = match parent {
         Some((id, group)) => {
             world.entity_mut(e).insert(Child { parent: id, bone: 0 });

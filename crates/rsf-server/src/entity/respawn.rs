@@ -192,7 +192,8 @@ pub fn respawn_at(world: &mut World, e: Entity, point: SpawnPoint) {
     }
     // `SetParent(null)`: the snapshot below carries it; its UpdateNetworkGroup runs at the old
     // position (a dead joiner: out of Limbo into its SpawnNewPlayer cell, near ring subscribed).
-    p.parent = None;
+    let was = p.parent.take().map(|p| p.entity);
+    crate::children::links::relink(world, e, was, None);
     update_network_group(world, e);
     let Some(mut p) = world.get_mut::<Player>(e) else {
         return;

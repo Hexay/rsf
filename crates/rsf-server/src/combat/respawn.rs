@@ -68,11 +68,11 @@ pub fn on_respawn_at(world: &mut World, e: Entity) {
         m.calories.value = calories;
         m.hydration.value = hydration;
     }
-    let now = crate::determinism::start::frame_time(world);
+    let now = crate::persist::epoch_now(world);
     if let Some(mut p) = world.get_mut::<Player>(e)
         && let Some(s) = p.life_story.as_mut()
     {
-        s.born = now;
+        s.time_born = now;
     }
     let id = match crate::determinism::det_ids::next_guid(world) {
         Some(g) => RespawnId(g.to_string_n()),

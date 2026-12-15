@@ -29,7 +29,7 @@ max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 4786
 max_state_diffs = 94
-max_payload_diffs = 48
+max_payload_diffs = 45
 absent = [
     "ConsoleCommand extra effect frame_place @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
