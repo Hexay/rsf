@@ -195,6 +195,7 @@ fn children_follow(world: &mut World, e: Entity, group: u32) {
         .collect::<Vec<_>>();
     kids.extend(parented);
     kids.extend(restored);
+    // TODO(exact): vanilla walks `children` in add order (children::links::sort_in_add_order); net id order stands in
     kids.sort_by_key(|(n, _)| *n);
     kids.dedup_by_key(|(n, _)| *n);
     let children_inherit = super::networkable_port::should_children_inherit_network_group(world, e);

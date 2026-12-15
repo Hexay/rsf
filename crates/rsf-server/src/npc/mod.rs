@@ -102,6 +102,7 @@ fn kids(world: &mut World, e: Entity) -> Vec<Entity> {
             }
         }
     }
+    // TODO(exact): OnNetworkGroupChange walks `children` in add order (children::links::sort_in_add_order)
     v.sort_by_key(|&c| world.get::<Networkable>(c).map(|n| n.id));
     v
 }
