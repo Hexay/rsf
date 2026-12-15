@@ -31,7 +31,7 @@ max_differ = 28
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 232
+max_state_diffs = 226
 max_payload_diffs = 77
 absent = [
     "ConsoleCommand missing destroy chickencoop.deployed @ -: -",
