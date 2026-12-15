@@ -81,6 +81,7 @@ impl Layer {
 #[derive(Resource, Debug, Clone)]
 pub struct VisibilityGrid {
     start_id: u32,
+    base_cell_size: i32,
     radius_near: i32,
     radius_far: i32,
     switch_tolerance: f32,
@@ -119,6 +120,7 @@ impl VisibilityGrid {
         }
         Self {
             start_id: s.start_id as u32,
+            base_cell_size: s.base_cell_size,
             radius_near: s.radius_near,
             radius_far: s.radius_far,
             switch_tolerance: s.switch_tolerance,

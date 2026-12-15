@@ -7,9 +7,10 @@ use crate::Error;
 pub const FILE: &str = "visgrid.json";
 
 /// (vanilla field, the `VisibilityGrid` field built from it; `#[methods]` reads name the latter).
-pub const FIELDS: [(&str, &str); 12] = [
+pub const FIELDS: [(&str, &str); 13] = [
     ("gridSize", "layers"),
     ("baseCellSize", "layers"),
+    ("baseCellSize", "base_cell_size"),
     ("dynamicDungeonsCellSize", "layers"),
     ("startID", "start_id"),
     ("visibilityRadiusNear", "radius_near"),
