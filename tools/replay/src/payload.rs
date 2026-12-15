@@ -12,6 +12,7 @@ use rsf_net::{Direction, Packet};
 use serde::Serialize;
 
 use crate::events::Events;
+use crate::payload_uids::Uids;
 use crate::remap::Remap;
 
 pub struct Rpc {
@@ -65,21 +66,22 @@ impl Window<'_> {
     }
 }
 
-/// Both sides' RPCs for one life, collected once for all its actions.
+/// Both sides' RPCs for one life, collected once for all its actions; its uid pairs span the life, so call
+/// [`Lives::action`] in send order.
 pub struct Lives<'a> {
     van: (Vec<Rpc>, &'a Events),
     ours: (Vec<Rpc>, &'a Events),
-    remap: &'a Remap,
+    uids: Uids<'a>,
 }
 
 impl<'a> Lives<'a> {
     pub fn new(sessions: (&Session, &Session), events: (&'a Events, &'a Events), names: &Names, remap: &'a Remap) -> Self {
-        Lives { van: (collect(sessions.0, names), events.0), ours: (collect(sessions.1, names), events.1), remap }
+        Lives { van: (collect(sessions.0, names), events.0), ours: (collect(sessions.1, names), events.1), uids: Uids::new(remap) }
     }
 
     /// One action's [`first_diff`]: each side's `(span, target)`.
-    pub fn action(&self, van: Side, ours: Side) -> Option<Diff> {
-        first_diff(&window(&self.van, van), &window(&self.ours, ours), self.remap)
+    pub fn action(&mut self, van: Side, ours: Side) -> Option<Diff> {
+        first_diff(&window(&self.van, van), &window(&self.ours, ours), &mut self.uids)
     }
 }
 
@@ -97,7 +99,8 @@ fn mapped(id: u64, van: &Window, ours: &Window, remap: &Remap) -> Option<u64> {
 
 /// The first differing pair in vanilla's send order: the n-th occurrence of a key on the same (mapped) entity on
 /// each side, or, for an unmapped entity, the n-th of the key alone (several turrets' aimdirs interleave).
-pub fn first_diff(van: &Window, ours: &Window, remap: &Remap) -> Option<Diff> {
+pub fn first_diff(van: &Window, ours: &Window, uids: &mut Uids) -> Option<Diff> {
+    let remap = uids.remap;
     let mut by_entity: HashMap<(String, u64), Vec<&Rpc>> = HashMap::new();
     let mut by_key: HashMap<String, Vec<&Rpc>> = HashMap::new();
     for (k, r) in ours.keyed() {
@@ -114,7 +117,7 @@ pub fn first_diff(van: &Window, ours: &Window, remap: &Remap) -> Option<Diff> {
         let n = seen.entry((k.clone(), e)).or_default();
         let Some(o) = pool.and_then(|l| l.get(*n)) else { continue };
         *n += 1;
-        let want = crate::payload_uids::rewrite(&v.name, &v.args, remap).unwrap_or_else(|| rewrite(&v.args, remap));
+        let want = uids.rewrite(&v.name, &v.args, &o.args).unwrap_or_else(|| rewrite(&v.args, remap));
         if want != o.args {
             let offset = want.iter().zip(&o.args).position(|(a, b)| a != b).unwrap_or(want.len().min(o.args.len()));
             return Some(Diff {
@@ -193,10 +196,11 @@ mod tests {
         let van = [rpc(0.1, "a", &[1]), rpc(0.2, "b", &[9]), rpc(0.3, "a", &[5, 2])];
         let ours = [rpc(0.1, "b", &[9]), rpc(0.2, "a", &[1]), rpc(0.4, "a", &[5, 0]), rpc(0.5, "c", &[7])];
         let w = |rpcs| Window { rpcs, events: &ev, span: (0.0, 1.0), target: None };
-        let d = first_diff(&w(&van), &w(&ours), &Remap::default());
+        let remap = Remap::default();
+        let d = first_diff(&w(&van), &w(&ours), &mut Uids::new(&remap));
         let want = Diff { rpc: "rpc a(own)".into(), offset: 1, vanilla: Some(2), ours: Some(0), len: (2, 2) };
         assert_eq!(d, Some(want));
-        assert_eq!(first_diff(&w(&van[..2]), &w(&ours), &Remap::default()), None);
+        assert_eq!(first_diff(&w(&van[..2]), &w(&ours), &mut Uids::new(&remap)), None);
     }
 
     #[test]
@@ -208,8 +212,8 @@ mod tests {
         let mut remap = Remap::default();
         remap.map.extend([(100, 101), (200, 201)]);
         let w = |rpcs| Window { rpcs, events: &ev, span: (0.0, 1.0), target: None };
-        assert_eq!(first_diff(&w(&van[..2]), &w(&ours[..2]), &remap), None, "turrets 100/200 answer in another order");
-        let d = first_diff(&w(&van), &w(&ours), &remap).map(|d| (d.offset, d.vanilla, d.ours));
+        assert_eq!(first_diff(&w(&van[..2]), &w(&ours[..2]), &mut Uids::new(&remap)), None, "turrets 100/200 answer in another order");
+        let d = first_diff(&w(&van), &w(&ours), &mut Uids::new(&remap)).map(|d| (d.offset, d.vanilla, d.ours));
         assert_eq!(d, Some((0, Some(3), Some(2))), "unmapped 300 falls back to the key's first of ours");
     }
 }

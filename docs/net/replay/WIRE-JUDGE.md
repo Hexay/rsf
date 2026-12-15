@@ -48,7 +48,9 @@ failures don't hold pushes. Lift it once the entry passes on master again.
 An action's `missing`/`extra` compare keys only (`rpc <name>(<role>)`); payload≠ catches a wrong field inside an RPC both
 sides send. `tools/replay/src/payload.rs` pairs each action window's server→client RPCs by key and entity in send order
 (by key alone when the entity is unmapped), rewrites vanilla's mapped entity/item ids to ours' (ids ≥ 2^16, as LE u64
-and as varints; updateditemcontainer/updateitem decoded and their small uids mapped field by field, `payload_uids.rs`)
+and as varints; updateditemcontainer/updateitem decoded and their small uids mapped field by field, `payload_uids.rs`;
+uids no client message named are paired from the compared RPCs, containers by index and items by slot and itemid,
+kept one-to-one over the life: a uid that breaks the pairing, or a wrong item in the right slot, still differs)
 and records the first pair whose bytes differ: `Action.payload` = `{rpc, offset, vanilla, ours, len}`, a
 `payload≠ <rpc> @<offset> (vanilla 0x.., ours 0x..)` line in report.txt. Not part of `differ` or `allow`.
 - `totals.payload`: actions with a payload≠ (unmapped actions excluded).
