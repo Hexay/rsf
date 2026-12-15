@@ -1672,6 +1672,8 @@ pub trait T_BasePlayer: Core {
     fn BasePlayer___cachedWorkbench(&mut self, this: Self::R) -> Self::R { unbound("BasePlayer._cachedWorkbench") }
     /// field `BasePlayer.<currentTimeCategory>k__BackingField`
     fn BasePlayer___currentTimeCategory_k__BackingField(&mut self, this: Self::R) -> i32 { unbound("BasePlayer.<currentTimeCategory>k__BackingField") }
+    /// field `BasePlayer.<desyncTimeClamped>k__BackingField`
+    fn BasePlayer___desyncTimeClamped_k__BackingField(&mut self, this: Self::R) -> f32 { unbound("BasePlayer.<desyncTimeClamped>k__BackingField") }
     /// field `BasePlayer.<desyncTimeRaw>k__BackingField`
     fn BasePlayer___desyncTimeRaw_k__BackingField(&mut self, this: Self::R) -> f32 { unbound("BasePlayer.<desyncTimeRaw>k__BackingField") }
     /// field `BasePlayer._displayName`
@@ -1836,6 +1838,8 @@ pub trait T_BasePlayer: Core {
     fn set_BasePlayer___cachedWorkbench(&mut self, this: Self::R, v: Self::R) { unbound("BasePlayer._cachedWorkbench") }
     /// field set `BasePlayer.<currentTimeCategory>k__BackingField`
     fn set_BasePlayer___currentTimeCategory_k__BackingField(&mut self, this: Self::R, v: i32) { unbound("BasePlayer.<currentTimeCategory>k__BackingField") }
+    /// field set `BasePlayer.<desyncTimeClamped>k__BackingField`
+    fn set_BasePlayer___desyncTimeClamped_k__BackingField(&mut self, this: Self::R, v: f32) { unbound("BasePlayer.<desyncTimeClamped>k__BackingField") }
     /// field set `BasePlayer.<desyncTimeRaw>k__BackingField`
     fn set_BasePlayer___desyncTimeRaw_k__BackingField(&mut self, this: Self::R, v: f32) { unbound("BasePlayer.<desyncTimeRaw>k__BackingField") }
     /// field set `BasePlayer._displayName`

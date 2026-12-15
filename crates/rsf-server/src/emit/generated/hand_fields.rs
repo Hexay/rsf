@@ -741,6 +741,8 @@ macro_rules! T_BasePlayer_generated { () => {
     #[allow(non_snake_case)]
     fn BasePlayer___cachedWorkbench(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BasePlayer", "_cachedWorkbench") }
     #[allow(non_snake_case)]
+    fn BasePlayer___desyncTimeClamped_k__BackingField(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BasePlayer", "<desyncTimeClamped>k__BackingField") }
+    #[allow(non_snake_case)]
     fn BasePlayer___displayName(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BasePlayer", "_displayName") }
     #[allow(non_snake_case)]
     fn BasePlayer___requestingReputationUpdate_k__BackingField(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BasePlayer", "<requestingReputationUpdate>k__BackingField") }
@@ -836,7 +838,7 @@ macro_rules! T_BasePlayer_generated { () => {
     #[allow(non_snake_case)]
     fn BasePlayer__set_PlayHeavyLandingAnimation(&mut self, this: Self::R, value_: bool) { rsf_emit::Core::routed(self, "BasePlayer.set_PlayHeavyLandingAnimation", Some(this), |cx| cx.part_set_of(this, "BasePlayer", "<PlayHeavyLandingAnimation>k__BackingField", value_)) }
     #[allow(non_snake_case)]
-    fn BasePlayer__set_desyncTimeClamped(&mut self, this: Self::R, value_: f32) { rsf_emit::Core::routed(self, "BasePlayer.set_desyncTimeClamped", Some(this), |cx| cx.part_set_of(this, "BasePlayer", "<desyncTimeClamped>k__BackingField", value_)) }
+    fn BasePlayer__set_desyncTimeClamped(&mut self, this: Self::R, value_: f32) { rsf_emit::Core::routed(self, "BasePlayer.set_desyncTimeClamped", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__set_desyncTimeClamped(cx, this, value_)) }
     #[allow(non_snake_case)]
     fn BasePlayer__set_desyncTimeRaw(&mut self, this: Self::R, value_: f32) { rsf_emit::Core::routed(self, "BasePlayer.set_desyncTimeRaw", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__set_desyncTimeRaw(cx, this, value_)) }
     #[allow(non_snake_case)]
@@ -869,6 +871,8 @@ macro_rules! T_BasePlayer_generated { () => {
     fn set_BasePlayer___activeMissionIndex(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "BasePlayer", "_activeMissionIndex", v) }
     #[allow(non_snake_case)]
     fn set_BasePlayer___cachedWorkbench(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BasePlayer", "_cachedWorkbench", v) }
+    #[allow(non_snake_case)]
+    fn set_BasePlayer___desyncTimeClamped_k__BackingField(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "BasePlayer", "<desyncTimeClamped>k__BackingField", v) }
     #[allow(non_snake_case)]
     fn set_BasePlayer___displayName(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BasePlayer", "_displayName", v) }
     #[allow(non_snake_case)]

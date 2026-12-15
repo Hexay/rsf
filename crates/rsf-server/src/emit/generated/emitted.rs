@@ -16277,6 +16277,12 @@ pub fn emit_BasePlayer__get_TimeSinceWoundedStarted<C: Cx>(cx: &mut C, this: C::
     unreachable!()
 }
 
+/// emit: BasePlayer.set_desyncTimeClamped — `BasePlayer::set_desyncTimeClamped(System.Single)` (IL hash 1eeac5e1f2da900d307aa84761b6c3c2)
+pub fn emit_BasePlayer__set_desyncTimeClamped<C: Cx>(cx: &mut C, this: C::R, mut value: f32) {
+    cx.set_BasePlayer___desyncTimeClamped_k__BackingField(this, value);
+    return;
+}
+
 /// emit: BasePlayer.set_desyncTimeRaw — `BasePlayer::set_desyncTimeRaw(System.Single)` (IL hash 4a93af1807a0999cbe7fee9a7a319452)
 pub fn emit_BasePlayer__set_desyncTimeRaw<C: Cx>(cx: &mut C, this: C::R, mut value: f32) {
     cx.set_BasePlayer___desyncTimeRaw_k__BackingField(this, value);
