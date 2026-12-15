@@ -39,8 +39,8 @@ pub fn call(world: &World, f: &'static str, site: impl FnOnce(&World) -> Site) -
     probes.resolve(world);
     let s = site(world);
     let ent = s.ent;
-    let of_ent = move || prefab(world, *world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(ent?))?);
-    start(probes, spec, At::now(world, probes.0.epoch0), s, false, false, of_ent)
+    let mut of_ent = move || prefab(world, *world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(ent?))?);
+    start(probes, spec, At::now(world, probes.0.epoch0), s, false, false, &mut of_ent)
 }
 
 /// The prefab id of `e`.
@@ -50,7 +50,7 @@ pub fn prefab(world: &World, e: Entity) -> Option<u32> {
 
 /// `loose`: the site could not tell `ent`/`user` (docs/net/PROBES.md § Comparing). `None` when
 /// the spec's `when` turns the call down, or (trace) it is [`same_call`]'s inner one.
-pub(super) fn start(p: &Probes, spec: &Spec, at: At, s: Site, loose: bool, bridged: bool, prefab: impl FnOnce() -> Option<u32>) -> Option<Call> {
+pub(super) fn start(p: &Probes, spec: &Spec, at: At, s: Site, loose: bool, bridged: bool, prefab: &mut dyn FnMut() -> Option<u32>) -> Option<Call> {
     if spec.within.as_deref().is_some_and(|p| !frames::in_flight(p))
         || spec.when.as_ref().is_some_and(|w| !w.admits(at, s.ent, s.user, prefab, &s.v))
         || (p.0.trace && same_call(&spec.f, bridged))
@@ -77,7 +77,7 @@ pub(super) fn start(p: &Probes, spec: &Spec, at: At, s: Site, loose: bool, bridg
         head.insert("loose".into(), true.into());
     }
     if spec.stack > 0 {
-        head.insert("stack".into(), frames::callers(|t| t == spec.f || spec.tags.iter().any(|x| x == t), spec.stack));
+        head.insert("stack".into(), frames::callers(&|t| t == spec.f || spec.tags.iter().any(|x| x == t), spec.stack));
     }
     let (ents, given): (Vec<_>, Vec<_>) = s.v.into_iter().partition(|(_, v)| matches!(v, V::Ent(_)));
     let ents = if p.0.trace {
