@@ -121,3 +121,18 @@ tools/mem-admit.py's reserves (docs/net/LOCKS.md § Memory admission), GiB:
 - margin 4 for build/thin slots: two vector test runs held 1.5 together (out/gate/testmem-20261213.tsv, 50 samples).
 
 out/gate/peaks.py <hours> records each gated hold's real peak in out/gate/peaks.tsv.
+
+## Probe
+
+`probe::open`/`open_bridged` are `#[inline]` generic shims over a `dyn FnMut` `open_as`/`record::start`/`When::admits`
+(and a `&dyn Fn` `frames::callers`). As generics, these were copied into each of the ~6,200 `#[hit]`/`#[port]` fns and
+made up 70% of rsf_server's machine code. Measured 2026-12-15: rsf_server lib rustc, sim, lto=off, local, 2 samples each:
+
+| | wall s | CPU s | peak GiB |
+|---|---|---|---|
+| cold, generic | 445 / 500 | 1106 / 1348 | 13.3 |
+| cold, dyn | 296 / 247 | 587 / 503 | 7.5 |
+| one-fn edit, generic | 120 / 154 | 315 / 380 | 9.0-9.1 |
+| one-fn edit, dyn | 126 / 113 | 362 / 332 | 7.9-8.0 |
+
+Byte-neutral (ab-bytes on 16 entries, and on 2 more with every fn traced); replay time within 2%.

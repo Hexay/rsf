@@ -83,7 +83,7 @@ impl When {
         self.prefab_ids.get_or_init(|| pool.ids_where(|n| n.contains(&sub)).collect());
     }
 
-    pub fn admits(&self, at: At, ent: Option<u64>, user: Option<u64>, prefab: impl FnOnce() -> Option<u32>, v: &[(&str, V)]) -> bool {
+    pub fn admits(&self, at: At, ent: Option<u64>, user: Option<u64>, prefab: &mut dyn FnMut() -> Option<u32>, v: &[(&str, V)]) -> bool {
         let listed = |ids: &[u64], x: Option<u64>| ids.is_empty() || x.is_some_and(|x| ids.contains(&x));
         listed(&self.ent, ent)
             && listed(&self.user, user)

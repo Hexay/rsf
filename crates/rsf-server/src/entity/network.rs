@@ -51,13 +51,6 @@ fn calling(p: Option<&PendingGroupUpdate>) -> bool {
     p.is_some_and(|p| p.calling)
 }
 
-/// port: BaseEntity.ShouldUpdateNetworkGroup — `syncPosition` (no overrides).
-#[crate::probe::hit]
-pub fn should_update_network_group(world: &World, e: Entity) -> bool {
-    let prefab = world.get::<Networkable>(e).map_or(0, |n| n.prefab_id);
-    world.get_resource::<crate::truth::prefab_base::PrefabBaseFields>().is_some_and(|f| f.sync_position(prefab))
-}
-
 /// port: BaseEntity.TryScheduleUpdateNetworkGroup
 #[crate::probe::hit(vector = super::position_tick_vector::try_schedule_update_network_group)]
 pub fn try_schedule_group_update(ent: &mut EntityWorldMut, now: f32) {
