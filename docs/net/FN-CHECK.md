@@ -54,7 +54,10 @@ the nearest ancestor of its HEAD. Work dirs: `out/fn-check/work/<checkout>/`, ab
 
 `tools/fastloop/compare.sh` compares every vector's raw observation byte for byte: `landed <sha>` (the landing as an
 overlay on the previous artifact, against its own artifact), `fns <sha> <file>…` (every fn of a file recompiled
-unchanged) and `normal <sha>` (the artifact against vecstatus's normal build, per-fn counts). Results:
+unchanged) and `normal <sha>` (the artifact against vecstatus's normal build, per-fn counts).
+`tools/fastloop/kinds.sh <sha>` tests whether it recognises edits: one real edit per kind (`kinds.toml`), refused or
+seen by a vector, then all the accepted ones together against one normal build. Run it when `tools/fastloop` changes;
+a new kind of edit, or a wrong pass, gets an entry. Results of both:
 `out/fn-check/compare.tsv`. A difference leaves `out/fn-check/DIFFERS.*`, which every fn-check run prints: don't
 trust results until it is explained and the file removed.
 `BasePlayer.EndActiveConversation` is left out: two runs of one binary differ there.

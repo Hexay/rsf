@@ -7,7 +7,7 @@ Each script's header holds its usage; subdirectories have their own README or do
 | Script | Use |
 |---|---|
 | `worktree-add.sh --slot <name> -b <branch>` | your reused worktree |
-| `fn-check.sh [<fn>]` | the changed rsf-server fns against their vectors, in seconds (docs/net/FN-CHECK.md) |
+| `fn-check.sh [<fn>]` | the changed rsf-server fns against their vectors, in seconds (docs/net/FN-CHECK.md; whether it matches a full build: `fastloop/kinds.sh`) |
 | `prepush.sh --quick` | cargo check and lints while iterating |
 | `ship.sh [--vector]` | finished fix → pushed and queued |
 | `fastgate-queue.sh`, `fastgate.sh` | one push at a time to master (docs/net/replay/FASTGATE.md) |
