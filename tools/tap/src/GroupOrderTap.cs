@@ -12,7 +12,8 @@ namespace Rsf.Tap
     /// <summary>
     /// Network groups' member order (Group.networkables, a ListHashSet: its slot order is join/swap-remove history no
     /// .sav keeps). As `SaveRestore.Save` starts and at an `rsf.mark start…` (before its mark line), per group with members:
-    /// {"t","tt","clock":"group_order","group":ID,"ids":[networkables' net ids in slot order]} (rsf_server entity::groups::seed_order).
+    /// {"t","tt","clock":"group_order","group":ID,"ids":[networkables' net ids in slot order],
+    /// "members":[[prefabID, world position x/y/z f32 bits] per id]} (rsf_server entity::group_pins::seed_order).
     /// No connection is subscribed at a capture's start, so no per-connection SnapshotQueue state exists then.
     /// </summary>
     internal static class GroupOrderTap
@@ -48,10 +49,21 @@ namespace Rsf.Tap
                     if (i > 0) sb.Append(',');
                     sb.Append((g.networkables[i]?.ID.Value ?? 0UL).ToString(CultureInfo.InvariantCulture));
                 }
+                sb.Append("],\"members\":[");
+                for (var i = 0; i < g.networkables.Count; i++)
+                {
+                    var id = g.networkables[i]?.ID ?? default;
+                    var e = BaseNetworkable.serverEntities.Find(id);
+                    var p = e != null ? e.transform.position : Vector3.zero;
+                    sb.Append(i > 0 ? ",[" : "[").Append((e?.prefabID ?? 0u).ToString(CultureInfo.InvariantCulture))
+                        .Append(',').Append(B(p.x)).Append(',').Append(B(p.y)).Append(',').Append(B(p.z)).Append(']');
+                }
                 ClockTap.End(sb.Append(']'));
                 n++;
             }
             Debug.Log($"[rsf-tap] group order: {n} groups");
         }
+
+        private static string B(float f) => ((uint)System.BitConverter.SingleToInt32Bits(f)).ToString(CultureInfo.InvariantCulture);
     }
 }
