@@ -1,0 +1,13 @@
+# botfarm repro script (docs/net/REPRO.md): PlayerInventory.CanSwapItemsFrom refusals at a
+# PowergridFuseBox (ICanSwapFrom; it takes heavy fuses only). A heavy fuse goes into the empty box;
+# a second full-condition one moved onto its slot is refused (fusebox.cannotswap: not higher
+# condition), then an electric fuse onto it (error_invaliditem: another item).
+god
+wait 2000
+clear 10
+spawn powergrid_fusebox_small 0 -256 444
+wait 3000
+fill powergrid_fusebox_small -945548410 1
+fill powergrid_fusebox_small -945548410 1 0
+fill powergrid_fusebox_small -629028935 1 0
+wait 1000
