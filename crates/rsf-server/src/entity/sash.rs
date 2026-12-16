@@ -24,13 +24,16 @@ pub fn is_hostile_item(world: &World, itemid: i32) -> bool {
         .is_some_and(|p| p.is("AttackEntity") && p.hostile_score > 0.0)
 }
 
-/// port: BasePlayer.SetPlayerFlag — `SendNetworkUpdate` only on a change.
+/// port: BasePlayer.SetPlayerFlag — `SendNetworkUpdate` only on a change; player-type NPCs too
+/// (`player_flags::put`).
 #[crate::probe::hit]
 pub fn set_player_flag(world: &mut World, e: Entity, flag: i32, on: bool) {
-    if let Some(mut p) = world.get_mut::<Player>(e)
-        && p.has(flag) != on
-    {
-        p.set(flag, on);
+    use super::player_flags::{get, has_flags, put};
+    let Some(flags) = get(world, e) else { return };
+    if has_flags(flags, flag) == on {
+        return;
+    }
+    if put(world, e, if on { flags | flag } else { flags & !flag }) {
         world.entity_mut(e).insert(NetworkDirty);
     }
 }

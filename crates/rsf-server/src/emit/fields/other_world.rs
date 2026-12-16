@@ -17,6 +17,11 @@ fn decode<T: FromValue>(v: &Value) -> Result<T, String> {
     T::from_value(v).ok_or_else(|| format!("can't decode {v}"))
 }
 
+/// field: DudTimedExplosive.explodeTime
+class_fields!("DudTimedExplosive", crate::weapons::explosive::Explosive {
+    "explodeTime" => |x| x.explode_time;
+});
+
 /// field: CargoShip.currentTurnSpeed
 /// field: CargoShip.currentVelocity
 /// field: CargoShip.hornCount
