@@ -5,6 +5,7 @@
 //! recorded idle ticks (`clocks::turret`, `replay`). See docs/server/TURRETS.md § Player turrets.
 
 pub mod aim;
+pub mod attach;
 pub(crate) mod fire;
 pub mod interference_port;
 pub mod npc;
