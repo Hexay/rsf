@@ -85,6 +85,16 @@ A fn is oracle-proven when its hand side is PASS, or its emitted body is PASS an
 `--install` copies `proven.tsv` to `data/oracle/proven.tsv`; `porttags progress` counts every listed
 fn that a port tag covers as verified (verified.rs `ORACLE_PROVEN`) and prints the proven count.
 
+## Trend
+
+`out/proof/history.tsv`: one row per master tip (commit date, commit, verified, passing-vector fns, fns with a
+recorded input, oracle-proven called fns), appended by `tools/vecstatus-after.sh` after each landing's status files;
+`out/proof/verified/<sha>.txt` beside it lists that tip's verified fns (`comm -23 old new` = what dropped). By hand:
+`cargo run -q --profile sim -p porttags -- progress --systems --rev <sha> --history out/proof/history.tsv`.
+Refreshing the oracle part, incremental (only fns whose inputs or `porttags changed` tags moved since the last run):
+from a slot at origin/master, `python3 -I tools/oracle/batch.py --install` (background), commit
+`data/oracle/proven.tsv`, `tools/ship.sh`; the landing appends the row.
+
 ## Incremental
 
 Vanilla: a fn reruns when its key changes (its seeds, the ranges they draw from, `--mut`, and the

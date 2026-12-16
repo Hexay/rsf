@@ -142,8 +142,9 @@ fn main() -> ExitCode {
             coverage: val("--coverage"),
             status: val("--status"),
             emit_status: val("--emit-status"),
+            history: val("--history"),
         }),
-        _ => Err("usage: porttags lint [--fix] [--base REV] | select [--base REV] [--head REV] [-v] [--vectors STATUS] [--strict] [--coverage DIR] [--targeted] | pins [--base REV] | fix-multi | shared [--rev REV] | dupes [--rev REV] | fn-at [--rev REV] | progress [--rev REV] [--since WHEN] [--step HOURS] [--merges] [--top N] [--systems] [--coverage FILE|DIR|RUN] [--status F] [--emit-status F] | unported [--rev REV] [--top N] [--md] | unvectored [--rev REV] [--coverage FILE|DIR|RUN] | unverified --status FILE [--rev REV] [--emit-args]".into()),
+        _ => Err("usage: porttags lint [--fix] [--base REV] | select [--base REV] [--head REV] [-v] [--vectors STATUS] [--strict] [--coverage DIR] [--targeted] | pins [--base REV] | fix-multi | shared [--rev REV] | dupes [--rev REV] | fn-at [--rev REV] | progress [--rev REV] [--since WHEN] [--step HOURS] [--merges] [--top N] [--systems] [--coverage FILE|DIR|RUN] [--status F] [--emit-status F] [--history FILE] | unported [--rev REV] [--top N] [--md] | unvectored [--rev REV] [--coverage FILE|DIR|RUN] | unverified --status FILE [--rev REV] [--emit-args]".into()),
     };
     match res {
         Ok(c) => ExitCode::from(c),

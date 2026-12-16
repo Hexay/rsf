@@ -83,9 +83,45 @@ fn unexplained(rev: &str, hand: &Value, emit: Option<&Value>) -> Result<BTreeSet
         .collect())
 }
 
+/// The funnel's stages a history row keeps.
+pub struct Counts {
+    pub with_input: usize,
+    pub passing: usize,
+}
+
+/// `--history FILE`: [`append_history_and_list`] when the funnel ran (a status file exists for the rev).
+pub fn record_if_asked(o: &Opts, c: Option<Counts>, verified: &BTreeSet<&String>, proven: usize) -> Result<(), String> {
+    match (o.history, c) {
+        (Some(h), Some(c)) => append_history_and_list(h, o.rev, verified, &c, proven),
+        (Some(_), None) => Err(format!("--history: no vector status for {}, nothing appended", o.rev)),
+        _ => Ok(()),
+    }
+}
+
+/// Appends `date sha verified passing with_input oracle_proven` to `path` (a header first when new) and writes the
+/// verified names to `<path's dir>/verified/<sha>.txt`, so a later row's drops are a diff (docs/oracle/BATCH.md § Trend).
+pub fn append_history_and_list(path: &str, rev: &str, verified: &BTreeSet<&String>, c: &Counts, proven: usize) -> Result<(), String> {
+    use std::io::Write;
+    let sha = diff::git(&["rev-parse", "--short=12", rev])?.trim().to_owned();
+    let p = std::path::Path::new(path);
+    let dir = p.parent().unwrap_or(std::path::Path::new(".")).join("verified");
+    std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+    let names: String = verified.iter().map(|n| format!("{n}\n")).collect();
+    std::fs::write(dir.join(format!("{sha}.txt")), names).map_err(|e| format!("{}: {e}", dir.display()))?;
+    let new = !p.exists();
+    let mut f = std::fs::OpenOptions::new().create(true).append(true).open(p).map_err(|e| format!("{path}: {e}"))?;
+    let date = diff::git(&["log", "-1", "--format=%cI", &sha])?.trim().to_owned();
+    if new {
+        writeln!(f, "date\tcommit\tverified\tpassing_vector_fns\tfns_with_inputs\toracle_proven").map_err(|e| e.to_string())?;
+    }
+    writeln!(f, "{date}\t{sha}\t{}\t{}\t{}\t{proven}", verified.len(), c.passing, c.with_input).map_err(|e| format!("{path}: {e}"))?;
+    println!("history: appended {sha} to {path}");
+    Ok(())
+}
+
 /// Ported census methods at each stage. `replay` (a regress replay ran it) is beside them, never evidence.
-pub fn print(o: &Opts, st: Option<&Status>, census: &Census, ported: &BTreeSet<&String>, verified: &BTreeSet<&String>) -> Result<(), String> {
-    let Some(st) = st else { return Ok(()) };
+pub fn print(o: &Opts, st: Option<&Status>, census: &Census, ported: &BTreeSet<&String>, verified: &BTreeSet<&String>) -> Result<Option<Counts>, String> {
+    let Some(st) = st else { return Ok(None) };
     let emit = st.emit.as_ref();
     let count = |s: BTreeSet<String>| {
         let c = canonical(census_names(s), census);
@@ -99,10 +135,11 @@ pub fn print(o: &Opts, st: Option<&Status>, census: &Census, ported: &BTreeSet<&
     let oracle_only = verified.iter().filter(|n| !by.contains(**n)).count();
     println!("\nfunnel ({} called)", census.len());
     println!("  {:<46} {:>6}", "ported", ported.len());
-    println!("  {:<46} {:>6}", "with a recorded input", count(seeded));
+    let c = Counts { with_input: count(seeded), passing: count(passing::unfailing(&st.hand, emit)) };
+    println!("  {:<46} {:>6}", "with a recorded input", c.with_input);
     println!("  {:<46} {:>6}", "runnable (a vector doesn't skip)", count(passing::runnable(&st.hand, emit)));
-    println!("  {:<46} {:>6}", "passing (every vector that runs)", count(passing::unfailing(&st.hand, emit)));
+    println!("  {:<46} {:>6}", "passing (every vector that runs)", c.passing);
     println!("  {:<46} {:>6}   ({oracle_only} by the oracle batch alone)", "verified (no skip, proving; or oracle-proven)", verified.len());
     println!("  {:<46} {:>6}", "beside it: hit in a regress replay, no proof", count(replay));
-    Ok(())
+    Ok(Some(c))
 }

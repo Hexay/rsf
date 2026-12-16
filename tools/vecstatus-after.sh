@@ -31,6 +31,9 @@ while want=$(cat "$d/.want") && [ "$want" != "$last" ]; do
   t=$(date +%s)
   (cd "$wt" && VECTOR_CHECK_EMIT=${VECSTATUS_EMIT:-1} nice -n 19 "${VECSTATUS_CHECK:-tools/vector-check.sh}" "out/vecstatus/${sha:0:12}" >/dev/null 2>"$d/.err")
   log "${sha:0:9} rc=$? $(($(date +%s) - t))s $(tail -n 1 "$d/.err")"
+  # the trend row (docs/oracle/BATCH.md § Trend)
+  [ -f "$d/$sha.json" ] && { (cd "$wt" && nice -n 19 cargo run -q --profile sim -p porttags -- progress --systems --rev "$sha" \
+    --history "$base/out/proof/history.tsv" >/dev/null 2>>"$d/.err") || log "${sha:0:9} history rc=$?"; }
   [ -f "$base/out/fn-check/art/$sha/ready" ] && { "$top/tools/fastloop/compare.sh" after "$sha" >/dev/null 2>&1 || log "${sha:0:9} fn-check compare rc=$? (out/fn-check/compare.tsv)"; }
   ls -dt "$base"/out/vecstatus/*/ 2>/dev/null | sed 's#/$##' | tail -n +6 | xargs -r "$base/tools/rm-out.sh"
 done
