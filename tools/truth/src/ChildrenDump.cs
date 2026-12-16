@@ -52,7 +52,7 @@ namespace Rsf.Truth
             if (root == null) return null;
             // Entities nested in the prefab spawn after the root (BaseEntity.OnParentSpawning: Spawn,
             // then SetParent), so their first snapshot has no parent.
-            var embedded = new HashSet<BaseEntity>(root.GetComponentsInChildren<BaseEntity>(true));
+            var embedded = root.GetComponentsInChildren<BaseEntity>(true).ToDictionary(c => c, Prefab);
             root.Spawn();
             if (root.TryGetComponent<EntityParentSettings>(out var settings)) settings.TryDetachChildren(root);
             root.UpdateNetworkGroup();
@@ -69,7 +69,7 @@ namespace Rsf.Truth
             }
             var index = new Dictionary<BaseEntity, int> { [root] = 0 };
             for (var i = 0; i < made.Count; i++) index[made[i]] = i + 1;
-            var children = made.Select(c => Child(c, root, index, embedded.Contains(c))).ToList();
+            var children = made.Select(c => Child(c, root, index, embedded.TryGetValue(c, out var pre) ? pre : null)).ToList();
             if (!rootGone) root.Kill();
             // Read every child before killing survivors: an elevator's kill takes its lift along.
             var dies = made.Select(c => c.IsDestroyed).ToList();
@@ -86,11 +86,34 @@ namespace Rsf.Truth
             return rec;
         }
 
-        private static object Child(BaseEntity c, BaseEntity root, Dictionary<BaseEntity, int> index, bool embedded)
+        /// <summary>
+        /// An embedded child's pose as the prefab holds it before OnParentSpawning's
+        /// SetParent(worldPositionStays): its local pose and the non-entity nodes between it and the
+        /// entity it parents to, nearest that entity first (empty: SetParent keeps the local pose).
+        /// </summary>
+        private static SortedDictionary<string, object> Prefab(BaseEntity c)
+        {
+            var via = new List<float[]>();
+            for (var t = c.transform.parent; t != null && !t.TryGetComponent<BaseEntity>(out _); t = t.parent)
+            {
+                Vector3 p = t.localPosition, s = t.localScale;
+                var q = t.localRotation;
+                via.Insert(0, new[] { p.x, p.y, p.z, q.x, q.y, q.z, q.w, s.x, s.y, s.z });
+            }
+            Vector3 lp = c.transform.localPosition;
+            var lq = c.transform.localRotation;
+            var d = Out.Obj();
+            d["via"] = via;
+            d["local"] = new[] { lp.x, lp.y, lp.z, lq.x, lq.y, lq.z, lq.w };
+            return d;
+        }
+
+        private static object Child(BaseEntity c, BaseEntity root, Dictionary<BaseEntity, int> index, SortedDictionary<string, object> prefab)
         {
             var parent = c.GetParentEntity();
             var d = Out.Obj();
-            d["embedded"] = embedded;
+            d["embedded"] = prefab != null;
+            if (prefab != null) d["prefab"] = prefab;
             d["path"] = c.PrefabName;
             d["prefabID"] = c.prefabID;
             d["parent"] = parent != null && index.TryGetValue(parent, out var p) ? p : -1;

@@ -193,16 +193,16 @@ fn inherit_group(world: &mut World, made: &[Option<Made>], kids: &[Vec<usize>], 
 }
 
 /// port: Transform.SetParent(parent, worldPositionStays: true) — the local position `OnParentSpawning`
-/// leaves: the world position through the prefab's identity `ServerOnly` node, unwound by the parent.
-/// The parent's own spawn pose (a replay may already have moved a fresh body to its later sighting:
-/// `vehicle::track::spawn_pose`).
+/// leaves: the prefab's world position through its non-entity nodes, unwound by the parent. Without such
+/// nodes the transform parent is unchanged and Unity keeps the local pose (`d.pos`). The parent's own
+/// spawn pose (a replay may already have moved a fresh body to its later sighting: `vehicle::track::spawn_pose`).
 fn kept_local_pos(world: &World, parent: Made, d: &ChildDef) -> PVec3 {
     use crate::math::unity::transform::{self, Local};
+    let Some(r) = &d.reparent else { return d.pos };
     let (pos, rot) = crate::vehicle::track::spawn_pose(world, parent.e).map_or((parent.pos, parent.rot), |(p, q)| (PVec3::from(p), q));
-    let node = |position, rotation| Local { position, rotation, scale: PVec3::ONE };
-    let p = node(pos, rot);
-    let w = transform::world_position(&[p, node(PVec3::ZERO, Quat::IDENTITY), node(d.pos, d.rot)]);
-    transform::inverse_transform_point(&[p], w)
+    let p = Local { position: pos, rotation: rot, scale: PVec3::ONE };
+    let chain: Vec<Local> = std::iter::once(p).chain(r.via.iter().copied()).chain([r.local]).collect();
+    transform::inverse_transform_point(&[p], transform::world_position(&chain))
 }
 
 fn spawn_one(world: &mut World, d: &ChildDef, at: Made, parent: Option<(Made, u32)>, root: Entity, in_server_init: bool) -> Option<Made> {
@@ -240,7 +240,7 @@ fn spawn_one(world: &mut World, d: &ChildDef, at: Made, parent: Option<(Made, u3
     if let Some(g) = group {
         switch_group(world, e, g);
     }
-    let parented = parent.map(|(p, bone)| Parented { parent: p.e, bone, local_pos: if d.embedded { kept_local_pos(world, p, d) } else { d.pos }, local_rot: d.rot });
+    let parented = parent.map(|(p, bone)| Parented { parent: p.e, bone, local_pos: kept_local_pos(world, p, d), local_rot: d.rot });
     match parented {
         Some(p) => {
             world.entity_mut(e).insert(SpawnedBy(p.parent));
