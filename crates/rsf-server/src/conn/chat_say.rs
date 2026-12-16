@@ -1,7 +1,7 @@
 //! `ConVar.Chat`'s player chat: `chat.say` and the other `*say` commands (`sayImpl` / `sayAs`).
 //! Global, team and clan chat reach players; card tables are not ported (cards chat reaches
-//! nobody) and `chat.localsay` is off by default (`chat.localchat`). `Chat.Record` only feeds
-//! RCON (no `chat.tail` history); no emoji checks or server log.
+//! nobody) and `chat.localsay` is off by default (`chat.localchat`). `Chat.Record`: `chat_history`;
+//! no emoji checks or server log.
 
 use bevy_ecs::prelude::*;
 
@@ -133,14 +133,7 @@ fn say_as(world: &mut World, player: Entity, ch: Channel, message: &str) -> bool
     }
     let text = escape_rich_text(&text);
     let color = name_color(group, developer);
-    crate::rcon::chat(world, |time| crate::rcon::ChatEntry {
-        channel: ch as i32,
-        message: text.clone(),
-        user_id: userid.to_string(),
-        username: name.clone(),
-        color: color.to_owned(),
-        time,
-    });
+    super::chat_history::record_now(world, ch as i32, text.clone(), userid.to_string(), name.clone(), color.to_owned());
     let name = escape_rich_text(&name);
     let conns: Vec<ConnId> = match ch {
         Channel::Global => world
