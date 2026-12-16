@@ -30,6 +30,8 @@ pub struct Job<'a> {
 /// Runs the replay; `Ok(code)` for 0 (all equal) and 1 (diverged), else the failure.
 pub fn run(j: &Job) -> Result<i32, String> {
     let mut cmd = command(j, &j.dir.join("replay"));
+    // the reach map (`porttags reach`, docs/net/REPRO.md § Reach) reads it
+    cmd.env("RSF_COVERAGE", j.dir.join("replay").join("coverage.json"));
     std::fs::create_dir_all(j.dir.join("replay")).map_err(|e| e.to_string())?;
     match proc::run_logged(&mut cmd, &j.dir.join("replay.log"), j.timeout) {
         Outcome::Exited(c @ (0 | 1)) => Ok(c),
