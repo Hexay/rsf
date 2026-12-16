@@ -32,7 +32,7 @@ max_differ = 64
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 142
+max_state_diffs = 111
 max_payload_diffs = 152
 absent = [
     "ConsoleCommand extra console chat.add @ -: player hurt: #.# type # health #.# [player #]",

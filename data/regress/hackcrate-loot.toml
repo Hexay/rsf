@@ -25,7 +25,7 @@ max_differ = 11
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 3929
-max_state_diffs = 262
+max_state_diffs = 258
 max_payload_diffs = 96
 absent = [
     "ConsoleCommand extra destroy cow @ -: -",

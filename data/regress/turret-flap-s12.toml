@@ -27,7 +27,7 @@ max_differ = 91
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2223
-max_state_diffs = 277
+max_state_diffs = 272
 max_payload_diffs = 119
 absent = [
     "ConsoleCommand extra rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
