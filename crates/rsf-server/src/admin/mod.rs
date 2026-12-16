@@ -108,6 +108,7 @@ pub fn find_active(world: &World, s: &str) -> Option<Entity> {
 }
 
 /// port: BasePlayer.FindAwakeOrSleeping (`Arg.GetPlayerOrSleeper`)
+/// inlines: BasePlayer.FindSleeping
 #[crate::probe::hit]
 pub fn find_awake_or_sleeping(world: &mut World, s: &str) -> Option<Entity> {
     let sleepers = sleeping_players(world);

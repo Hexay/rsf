@@ -122,6 +122,7 @@ impl Brain {
 }
 
 /// port: AutoTurret.get_IsBeingControlled
+/// inlines: AutoTurret.get_ViewerCount
 #[crate::probe::hit(vector = vector::is_being_controlled)]
 pub fn is_being_controlled(b: &Brain) -> bool {
     b.viewer_count > 0 && b.controlling_viewer.is_some()

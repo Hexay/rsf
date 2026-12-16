@@ -297,4 +297,6 @@ impl Port for ServerPort {
     }
 
     fn read_by_vanilla(&self, f: &str, unmodelled: &str) -> Option<bool> { reads::read_by_vanilla(f, unmodelled) }
+
+    fn inlined(&self, f: &str, callee: &str) -> bool { crate::probe::inlined(self.tag(f), callee) }
 }

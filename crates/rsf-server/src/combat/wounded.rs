@@ -35,6 +35,7 @@ pub(super) fn set_flag(world: &mut World, e: Entity, flag: i32, on: bool) {
 }
 
 /// port: BasePlayer.IsWounded
+/// inlines: BasePlayer.HasPlayerFlag
 #[crate::probe::hit]
 pub fn is_wounded(world: &World, e: Entity) -> bool {
     has(world, e, WOUNDED)

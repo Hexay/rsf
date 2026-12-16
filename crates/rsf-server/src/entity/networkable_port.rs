@@ -62,6 +62,7 @@ pub fn is_destroyed(world: &World, e: Entity) -> bool {
 }
 
 /// port: BaseNetworkable.GetNetworkPosition — `transform.localPosition` (`hierarchy_port::server_position`'s gotcha).
+/// inlines: BaseNetworkable.get_UseParallelSaves
 #[crate::probe::hit]
 pub fn get_network_position(world: &World, e: Entity) -> PVec3 {
     world.get::<Transform>(e).map_or(PVec3::ZERO, |t| t.position.into())
@@ -69,6 +70,7 @@ pub fn get_network_position(world: &World, e: Entity) -> PVec3 {
 
 /// port: BaseNetworkable.GetNetworkRotation — `transform.localRotation`: the quaternion the
 /// transform holds ([`super::bounds::transform_rotation`]).
+/// inlines: BaseNetworkable.get_UseParallelSaves
 #[crate::probe::hit]
 pub fn get_network_rotation(world: &World, e: Entity) -> Quat {
     super::bounds::transform_rotation(world, e)

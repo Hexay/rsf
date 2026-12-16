@@ -106,6 +106,7 @@ pub fn out_of_margin_plus_tutorial_bounds(t: &TerrainMeta, p: PVec3) -> bool {
 }
 
 /// port: TerrainMeta.InnerDistToEdge2D — XZ distance to the nearest margin edge.
+/// inlines: TerrainMeta.get_Position, TerrainMeta.get_Size
 #[crate::probe::hit]
 pub fn inner_dist_to_edge_2d(t: &TerrainMeta, p: PVec3) -> f32 {
     let x0 = t.position.x - t.size.x;
