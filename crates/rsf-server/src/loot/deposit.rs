@@ -61,6 +61,7 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
         tracing::debug!(target: "rsf_server::validate", "MoveItem to loot: locked");
         return;
     }
+    let slot = ideal_slot(world, src, Some(container) == root, target, &item).unwrap_or(slot);
     let occupant = (slot >= 0).then(|| target.slot(slot).map(|i| target.items[i].clone())).flatten();
     if let Some(o) = occupant.filter(|o| o.uid != item.uid && !(o.itemid == item.itemid && o.stackable > 1))
         && let Err(reason) = crate::entity::player_inv_events::can_swap_items_from(world, player, src, &o, &item)
@@ -109,6 +110,16 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
         crate::farming::fertilizer::on_item_added(world, src, part.itemid);
         crate::deployable::mailbox::on_item_added_or_removed(world, src, true);
     }
+}
+
+/// Item.MoveToContainer's `IIdealSlotEntity.GetIdealSlot` step for an unslotted move into an
+/// AutoTurret's own inventory, taken only when no stack of the item has room.
+fn ideal_slot(world: &World, src: Entity, root: bool, target: &crate::item::ItemContainer, item: &Item) -> Option<i32> {
+    let stacks = item.stackable > 1 && target.items.iter().any(|s| s.itemid == item.itemid && s.amount < target.max_stackable(s));
+    if !root || stacks || crate::autoturret::brain(world, src).is_none() {
+        return None;
+    }
+    Some(crate::autoturret::weapon::ideal_slot(world.resource::<ItemDefinitions>(), target, item)).filter(|&s| s >= 0)
 }
 
 /// How much of `part` goes in: onto the last stack of it with room, an auto-placed (`slot` -1)
