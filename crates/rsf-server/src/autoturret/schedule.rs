@@ -68,7 +68,7 @@ pub(super) fn scan_list(world: &World) -> Vec<Entity> {
 /// port: AutoTurret.ServerInit — the scheduling half (power and interference: `io::spawn`); the
 /// loaded `aimDir` (`Load`). A restored turret's invokes are lockstep's boot list, else its own
 /// dues (a replay of a capture without ClockTap's turret ticks: hackcrate-hackprogress' sentry). Replays: no
-/// invokes (`autoturret::replay`), and the sentries are `clocks::sentry`'s.
+/// invokes but the `ServerThink`/`ServerDo` timers (`autoturret::replay`), and the sentries are `clocks::sentry`'s.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     let Some(p) = ctx::prefab(world, e) else { return };
@@ -87,7 +87,11 @@ pub fn server_init(world: &mut World, e: Entity) {
     }
     let lockstep = world.contains_resource::<InvokeHandler>();
     let restored = world.get_resource::<crate::stability::LoadingSave>().is_some();
-    if (restored && lockstep) || replaying(world) {
+    if replaying(world) {
+        super::replay::arm_timers(world, e, restored);
+        return;
+    }
+    if restored && lockstep {
         return;
     }
     let mut dues = [0.0; 3];
