@@ -192,7 +192,11 @@ impl<'m> Graph<'m> {
                     if v.is_null() {
                         return Ok(());
                     }
-                    let o = self.absent(k, rest[0])?;
+                    let def = (rest == ["itemid"]).then(|| v.as_i64().and_then(|id| self.defs.get(&id).copied())).flatten();
+                    let o = match def {
+                        Some(d) if m.find_class("ItemDefinition").is_some_and(|dk| m.is_subclass(dk, k)) => d,
+                        _ => self.absent(k, rest[0])?,
+                    };
                     m.store_ref(at.owner, at.addr, o);
                 }
                 self.set_at(Cur::Slot(at), rest, v)?;

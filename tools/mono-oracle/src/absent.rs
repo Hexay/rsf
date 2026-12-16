@@ -21,6 +21,8 @@ impl Graph<'_> {
         let m = self.m;
         let k = if m.class_flags(k) & (INTERFACE | ABSTRACT) == 0 { k } else { self.implementor(k, next)? };
         let o = m.instance(k, true).or_else(|_| m.instance(k, false))?;
+        // gotcha: a UnityEngine.Object without a native pointer is `== null` to managed code (IOEntity.sourceItem)
+        crate::engine::adopt(m, o);
         if let Some(Member::Field(at)) = self.member(Cur::Obj(o), "isServer") {
             self.write(at, &Value::Bool(true))?;
         }

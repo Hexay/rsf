@@ -141,10 +141,10 @@ fn one(oracle: &MonoPort, corpus: &Corpus, seeds: &[Vector], ranges: &Ranges, mu
         let recorded = !crate::itemgen::generated(seed) && text(seed) == text(&seeds[*i]);
         keep.input(seed.clone(), format!("{}~0", seed.src), recorded)?;
         for (k, mv) in crate::singles::singles(seed, ranges, &frozen, SINGLES_CAP / seeds.len(), rs).into_iter().enumerate() {
-            keep.input(mv, format!("{}~s{k}", seed.src), false)?;
+            keep.input(unanswered(mv), format!("{}~s{k}", seed.src), false)?;
         }
         for k in 1..=muts {
-            keep.input(ranges.mutate(seed, 30, &frozen, r), format!("{}~{k}", seed.src), false)?;
+            keep.input(unanswered(ranges.mutate(seed, 30, &frozen, r)), format!("{}~{k}", seed.src), false)?;
         }
         trusted.push((seed, frozen, keep.s.stale.clone()));
     }
@@ -154,12 +154,21 @@ fn one(oracle: &MonoPort, corpus: &Corpus, seeds: &[Vector], ranges: &Ranges, mu
         for (seed, frozen, stale) in &trusted {
             keep.s.stale.clone_from(stale);
             for (k, mv) in crate::widen::variants(seed, frozen, per_seed).enumerate() {
-                keep.input(mv, format!("{}~w{k}", seed.src), false)?;
+                keep.input(unanswered(mv), format!("{}~w{k}", seed.src), false)?;
             }
         }
         keep.s.widened = keep.s.inputs - before;
     }
     Ok((keep.out, keep.s))
+}
+
+/// A changed state with the seed's callee answers dropped: they answered the seed's state (Bike HasDriver).
+fn unanswered(mut v: Vector) -> Vector {
+    for c in &mut v.calls {
+        c.ret = None;
+        c.rng = None;
+    }
+    v
 }
 
 /// Candidate definitions tried per Item recorded without `info`, and how many that replay the recorded post
