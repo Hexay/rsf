@@ -1,0 +1,144 @@
+#!/usr/bin/env bash
+# Master's baseline per commit, so an A/B against a merge base replays only the branch (tools/prove.sh, ab-bytes.sh
+# --baseline): out/baseline/<sha>/ = the fresh full regress of master commit <sha> with its archived replay
+# (tools/replay-at.sh), run in the detached worktree ../rf-baseline: regress.txt, table.tsv (every entry's `entry verdict
+# differ payload≠ state≠`, rundir-lib.sh regress_table), sums/<entry>.sums (ab-bytes.sh's compared outputs), commit, binary,
+# seconds; `from` names the ancestor it was copied from when only docs changed since. Built in .tmp-<sha>-<pid>, then
+# renamed: a dir that exists is complete and never changes. One build at a time (.build.lock); the replays run in
+# BASELINE_CHUNK (40)-entry gate holds, so a waiting gate waits one chunk at most.
+# usage: tools/baseline.sh get <sha>       the ready dir; else says `baseline: building … ETA <s>s` on stderr, then waits for
+#                                          the build that runs or builds it itself (exit 1: the build failed)
+#        tools/baseline.sh status [<sha>]  `ready <dir>` (exit 0), `building …, ETA <s>s` or `queued …` (3), `missing` (4)
+#        tools/baseline.sh after <sha>     the fast gate's landing hook (FASTGATE.md step 9), detached, idle lock class:
+#                                          the newest landing wins, tips that land meanwhile are skipped. Log: runs.log
+set -uo pipefail
+here=${BASELINE_TOOLS:-$(cd "$(dirname "$0")" && pwd)}
+base=$(dirname "$(git -C "$here" rev-parse --path-format=absolute --git-common-dir)")
+d=$base/out/baseline
+usage() { sed -n '9,13p' "$0" >&2; exit 2; }
+[ $# -ge 1 ] || usage
+cmd=$1; shift
+# Gotcha: a landing resets the main checkout under the hook, and bash reads a script lazily: the hook runs a private copy
+if [ "$cmd" = after ] && [ -z "${BASELINE_TOOLS:-}" ]; then
+  cp "$0" "${self:=$(mktemp)}" || exit 2
+  BASELINE_TOOLS=$here BASELINE_SELF=$self exec bash "$self" after "$@"
+fi
+[ -z "${BASELINE_SELF:-}" ] || trap 'rm -f "$BASELINE_SELF"' EXIT
+mkdir -p "$d" || exit 2
+. "$here/rundir-lib.sh"
+# a gate's priority, remote-slot ban, LTO and regress lease are its own
+unset LOCK_PRIO REMOTE_SLOTS RSF_REGRESS_LEASE FG_LOCKED RSF_LTO
+log() { echo "$(date -Is) $*" >>"$d/runs.log"; }
+sha_of() { git -C "$base" rev-parse -q --verify "$1^{commit}" || { echo "baseline: no commit $1" >&2; exit 2; }; }
+last_s() { cat "$(ls -t "$d"/*/seconds 2>/dev/null | head -n 1)" 2>/dev/null || echo 1000; }
+
+# building: `building <sha9> <done>/<n> since <s>s, ETA <s>s` while a live build runs, else exit 1
+building() {
+  local sha start n tmp pid now done e
+  read -r sha start n tmp pid 2>/dev/null <"$d/.building" && kill -0 "$pid" 2>/dev/null || return 1
+  now=$(date +%s) done=$(cat "$tmp"/chunk-*.txt 2>/dev/null | grep -cE '^(PASS|FAIL|ERROR) ')
+  if [ "$done" -gt 0 ]; then e=$(((now - start) * (n - done) / done)); else e=$(($(last_s) - (now - start))); fi
+  echo "building ${sha:0:9} $done/$n since $((now - start))s, ETA $((e > 0 ? e : 60))s"
+}
+
+status() {
+  local s=${1:-} b
+  [ -n "$s" ] && [ -d "$d/$s" ] && { echo "ready $d/$s"; return 0; }
+  b=$(building) || b=
+  [ -z "$s" ] && { echo "${b:-idle}; newest: $(ls -t "$d" | grep -m1 -E '^[0-9a-f]{40}$')"; return 0; }
+  [[ $b == "building ${s:0:9} "* ]] && { echo "$b"; return 3; }
+  [ "$(cat "$d/.want" 2>/dev/null)" = "$s" ] && { echo "queued after: ${b:-nothing}; then ~$(last_s)s"; return 3; }
+  echo "missing"
+  return 4
+}
+
+# same_as <sha>: the nearest first-parent ancestor with a baseline, when nothing but docs changed since
+same_as() {
+  local a
+  for a in $(git -C "$base" rev-list --first-parent -n 20 "$1^" 2>/dev/null); do
+    [ -d "$d/$a" ] || continue
+    git -C "$base" diff --quiet "$a" "$1" -- . ':(exclude)docs' ':(exclude)research' ':(exclude)*.md' && echo "$a"
+    return
+  done
+  return 1
+}
+
+# build <sha>: out/baseline/<sha>, unless it exists; waits for a running build first
+build() {
+  local sha=$1 t0 tmp wt bin from e r n i k part entries
+  [ -d "$d/$sha" ] && return 0
+  exec 8>"$d/.build.lock"
+  flock 8
+  [ -d "$d/$sha" ] && { exec 8>&-; return 0; }
+  t0=$(date +%s) tmp=$d/.tmp-$sha-$$
+  # no half baseline: a build that ends early leaves nothing
+  trap '[ -d "$tmp" ] && "$base/tools/rm-out.sh" "$tmp" >/dev/null; rm -f "$d/.building"' EXIT
+  if from=$(same_as "$sha"); then
+    cp -r --reflink=auto "$d/$from" "$tmp" && echo "$sha" >"$tmp/commit" && echo "$from" >"$tmp/from" && mv -T "$tmp" "$d/$sha" || return 1
+    log "${sha:0:9} copied from ${from:0:9} (only docs changed)"
+    exec 8>&-
+    return 0
+  fi
+  wt=${BASELINE_WT:-$(dirname "$base")/rf-baseline}
+  [ -d "$wt" ] || (cd "$base" && tools/worktree-add.sh "$wt" --detach "$sha" >/dev/null) || { log "${sha:0:9} worktree $wt failed"; return 1; }
+  git -C "$wt" checkout -q -f --detach "$sha" || { log "${sha:0:9} checkout failed"; return 1; }
+  mkdir -p "$tmp/sums" || return 1
+  bin=$(cd "$wt" && tools/replay-at.sh "$sha" 2>"$tmp/replay-at.txt" | tail -n 1)
+  [[ $bin == /* ]] || bin=$wt/$bin
+  [ -x "$bin" ] || { log "${sha:0:9} no binary ($(tail -n 1 "$tmp/replay-at.txt"))"; return 1; }
+  bin=$(realpath "$bin")
+  mapfile -t entries < <(ls "$wt"/data/regress/*.toml | sed 's#.*/##; s#\.toml$##')
+  n=${#entries[@]} k=${BASELINE_CHUNK:-40}
+  echo "$sha $t0 $n $tmp $$" >"$d/.building"
+  export RSF_REGRESS_LEASE=$$
+  for ((i = 0; i < n; i += k)); do
+    part=("${entries[@]:i:k}")
+    (cd "$wt" && LOCK_ENTRIES=${#part[@]} tools/locked.sh gate "$bin" regress run --fresh -j "${BASELINE_J:-7}" "${part[@]}") >"$tmp/chunk-$((100000 + i)).txt" 2>&1
+  done
+  cat "$tmp"/chunk-*.txt >"$tmp/regress.txt"
+  (cd "$wt" && rerun_timeouts "$bin" "$tmp/regress.txt" --fresh)
+  for e in "${entries[@]}"; do
+    r=$(last_run_dir "$e" "$tmp/regress.txt")
+    [ -n "$r" ] && [ -d "$wt/$r" ] && run_sums "$wt/$r" | sort >"$tmp/sums/$e.sums"
+  done
+  regress_table "$tmp/regress.txt" >"$tmp/table.tsv"
+  [ "$(wc -l <"$tmp/table.tsv")" = "$n" ] || { log "${sha:0:9} partial: $(wc -l <"$tmp/table.tsv") of $n entries judged ($tmp)"; return 1; }
+  echo "$sha" >"$tmp/commit"
+  echo "$bin $(sha256sum <"$bin" | cut -c1-16)" >"$tmp/binary"
+  echo $(($(date +%s) - t0)) >"$tmp/seconds"
+  mv -T "$tmp" "$d/$sha" || return 1
+  log "${sha:0:9} built in $(cat "$d/$sha/seconds")s: $(cut -f2 "$d/$sha/table.tsv" | sort | uniq -c | paste -sd' ')"
+  rm -f "$d/.building"
+  exec 8>&-
+}
+
+case $cmd in
+  status) [ $# -le 1 ] || usage; status ${1:+"$(sha_of "$1")"} ;;
+  get)
+    [ $# = 1 ] || usage
+    sha=$(sha_of "$1")
+    [ -d "$d/$sha" ] && { echo "$d/$sha"; exit 0; }
+    s=$(status "$sha")
+    [ "$s" = missing ] && s="not built: building it now (~$(last_s)s$(b=$(building) && echo ", after the running one: $b"))"
+    echo "baseline: ${sha:0:9} $s" >&2
+    build "$sha" && [ -d "$d/$sha" ] || { echo "baseline: build of ${sha:0:9} failed ($d/runs.log)" >&2; exit 1; }
+    echo "$d/$sha"
+    ;;
+  after)
+    [ $# = 1 ] || usage
+    sha=$(sha_of "$1")
+    echo "$sha" >"$d/.want.$$" && mv "$d/.want.$$" "$d/.want"
+    exec 7>"$d/.after.lock"
+    flock -n 7 || exit 0
+    export LOCK_IDLE=1 LOCK_IDLE_S=${BASELINE_IDLE_S:-1800}
+    last=
+    while want=$(cat "$d/.want") && [ "$want" != "$last" ]; do
+      last=$want
+      ( build "$want" ) || log "${want:0:9} FAILED"
+    done
+    exec 7>&-
+    # a tip written between the last read and the unlock found the lock still held
+    [ "$(cat "$d/.want")" = "$last" ] || exec "$here/baseline.sh" after "$(cat "$d/.want")"
+    ;;
+  *) usage ;;
+esac
