@@ -18,13 +18,13 @@ pub fn from_loot(world: &mut World, player: Entity, src: Entity, uid: u64, to: u
     let Some(item) = world.get::<LootInventory>(src).and_then(|c| c.0.find(uid).map(|i| c.0.items[i].clone())) else {
         return false;
     };
-    let Some(occupant) = world.get::<PlayerInventory>(player).and_then(|inv| {
+    let Some((occupant, max)) = world.get::<PlayerInventory>(player).and_then(|inv| {
         let c = &inv.containers.0[to];
-        c.slot(slot).map(|i| c.items[i].clone())
+        c.slot(slot).map(|i| (c.items[i].clone(), c.max_stackable(&c.items[i])))
     }) else {
         return false;
     };
-    if occupant.itemid == item.itemid && occupant.stackable > 1 {
+    if occupant.can_stack(world.resource::<ItemDefinitions>(), max, &item) {
         return false;
     }
     let oven = crate::base::oven::fields(world, src);
