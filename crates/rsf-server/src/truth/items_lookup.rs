@@ -51,6 +51,11 @@ impl ItemDefinitions {
         self.by_id.get(&itemid)
     }
 
+    /// [`Self::get`] untraced: an `Item.info` read, not a `FindItemDefinition` call.
+    pub fn def(&self, itemid: i32) -> Option<&ItemDefinition> {
+        self.by_id.get(&itemid)
+    }
+
     /// port: ItemManager.FindItemDefinition(string)
     #[crate::probe::hit]
     pub fn by_name(&self, shortname: &str) -> Option<&ItemDefinition> {

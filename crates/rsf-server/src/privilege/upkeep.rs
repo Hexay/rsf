@@ -98,6 +98,7 @@ fn door_tax_rate(world: &World, tc: Entity) -> f32 {
 }
 
 /// port: BuildingPrivlidge.CalculateUpkeepCostFraction
+/// inlines: BaseNetworkable.get_isServer
 #[crate::probe::hit]
 pub fn cost_fraction(world: &World, tc: Entity, doors: bool) -> f32 {
     let rate = if doors {
@@ -246,6 +247,7 @@ pub fn calculate_protected_minutes(world: &World, tc: Entity) -> f32 {
 
 /// port: BuildingPrivlidge.GetProtectedMinutes — recomputed at most once a minute unless forced
 /// (or marked dirty by `DelayedUpdate`).
+/// inlines: BaseNetworkable.get_isServer
 #[crate::probe::hit]
 pub fn protected_minutes(world: &mut World, tc: Entity, force: bool) -> f32 {
     let now = crate::sim::realtime(world);

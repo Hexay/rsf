@@ -36,7 +36,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 pub use arg::{Arg, EntOf, ProbeArg, ProbeEnt, RecArg, RecEnt, SkipArg, SkipEnt};
-pub use hit::{Hit, HitRef, hits, write_hits};
+pub use hit::{Hit, HitRef, hits, inlined, write_hits};
 pub use host::{HostOf, HostScope, ProbeHost, RecHost, SkipHost, host, host_scope};
 pub use inventory;
 pub use rsf_port::{hit, invoker, methods, port};

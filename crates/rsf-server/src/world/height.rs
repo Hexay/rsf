@@ -89,6 +89,7 @@ impl HeightMap {
     }
 
     /// port: TerrainMeta.NormalizeX
+    /// inlines: TerrainMeta.get_Position, TerrainMeta.get_OneOverSize
     #[crate::probe::hit(vector = super::terrain_meta_port::normalize_x)]
     pub fn normalize(&self, v: f32) -> f32 {
         // (x - Position.x) * OneOverSize.x

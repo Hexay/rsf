@@ -50,6 +50,11 @@ pub(super) fn all() -> impl Iterator<Item = &'static Hit> {
     inventory::iter::<HitRef>.into_iter().map(|h| h.0)
 }
 
+/// Whether a fn tagged `tag` declares `/// inlines: <callee>`.
+pub fn inlined(tag: &str, callee: &str) -> bool {
+    all().any(|h| h.tag == tag && h.inlines.contains(&callee))
+}
+
 /// The tags of every instrumented fn, and of those called so far.
 pub fn hits() -> (BTreeSet<&'static str>, BTreeSet<&'static str>) {
     let all: Vec<&Hit> = all().collect();

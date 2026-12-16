@@ -277,6 +277,7 @@ impl TerrainLayers {
     }
 
     /// port: TerrainMeta.NormalizeX
+    /// inlines: TerrainMeta.get_Position, TerrainMeta.get_OneOverSize
     #[crate::probe::hit]
     pub fn normalize(&self, v: f32) -> f32 {
         (v+ self.size * 0.5) / self.size

@@ -151,6 +151,7 @@ pub fn air_factor(world: &World, player: Entity) -> f32 {
 }
 
 /// port: BasePlayer.CanMountMountablesNow
+/// inlines: BaseCombatEntity.IsDead
 #[crate::probe::hit]
 pub fn can_mount_mountables_now(world: &World, player: Entity) -> bool {
     if !crate::combat::state::is_dead(world, player) {

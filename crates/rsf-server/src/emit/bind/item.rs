@@ -11,7 +11,7 @@ use crate::truth::{ItemDefinition, ItemDefinitions};
 impl EcsCx<'_> {
     fn item_def(&self, h: H) -> &ItemDefinition {
         let (H::Def(id) | H::DefCond(id)) = h else { unbound(&format!("ItemDefinition handle {h:?}")) };
-        self.world.resource::<ItemDefinitions>().get(id).unwrap_or_else(|| unbound(&format!("ItemDefinition {id}: not in truth")))
+        self.world.resource::<ItemDefinitions>().def(id).unwrap_or_else(|| unbound(&format!("ItemDefinition {id}: not in truth")))
     }
 }
 

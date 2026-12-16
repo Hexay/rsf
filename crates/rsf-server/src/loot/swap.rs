@@ -92,10 +92,10 @@ pub fn to_loot(world: &mut World, player: Entity, src: Entity, container: u64, u
     };
     let occupant = world.get::<LootInventory>(src).and_then(|l| {
         let t = super::nested::container(&l.0, container)?;
-        t.slot(slot).map(|i| t.items[i].clone())
+        t.slot(slot).map(|i| (t.items[i].clone(), t.max_stackable(&t.items[i])))
     });
-    let Some(occupant) = occupant else { return false };
-    if occupant.itemid == item.itemid && occupant.stackable > 1 {
+    let Some((occupant, max)) = occupant else { return false };
+    if occupant.can_stack(world.resource::<ItemDefinitions>(), max, &item) {
         return false;
     }
     let split = amount.mono_clamp(1, item.amount) < item.amount;

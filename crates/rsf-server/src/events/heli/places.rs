@@ -72,6 +72,7 @@ pub fn over_monument(world: &World, m: PVec3, extra: f32) -> PVec3 {
 }
 
 /// port: PatrolHelicopterAI.GetRandomMapPosition
+/// inlines: TerrainMeta.get_Size
 #[crate::probe::hit(host = true)]
 fn random_map_position(world: &mut World) -> PVec3 {
     let x = world_size(world);
