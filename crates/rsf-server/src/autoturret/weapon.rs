@@ -16,6 +16,16 @@ const EQUIPPED: i32 = 0x200;
 const ALPHA_COVER: i32 = 0x800;
 const RELOAD_EFFECT: &str = "assets/prefabs/npc/autoturret/effects/reload.prefab";
 
+/// port: AutoTurret.GetIdealSlot — a weapon to slot 0, ammunition to the first free slot past it.
+#[crate::probe::hit]
+pub fn ideal_slot(defs: &ItemDefinitions, inv: &crate::item::ItemContainer, item: &crate::item::Item) -> i32 {
+    match defs.get(item.itemid).map(|d| d.category.as_str()) {
+        Some("Weapon") => 0,
+        Some("Ammunition") => (1..inv.capacity).find(|&i| !inv.slot_taken(i)).unwrap_or(-1),
+        _ => -1,
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct Attached {
     pub weapon: Option<Entity>,
