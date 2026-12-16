@@ -12,6 +12,7 @@
 //! needs the frame-0 start lists to match (`starts.rs`; outside the prefix).
 
 mod boot;
+mod join_span;
 mod judge;
 pub mod known;
 mod run;
