@@ -64,6 +64,7 @@ pub struct Engine(pub Vehicle);
 pub fn save(world: &World, e: Entity, msg: &mut rsf_proto::generated::protobuf::Entity) {
     storage::save(world, e, msg);
     heli_save::save(world, e, msg);
+    heli_save::attack_save(world, e, msg);
     heli_flares::save(world, e, msg);
 }
 
