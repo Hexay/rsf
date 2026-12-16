@@ -62,7 +62,8 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
         return;
     }
     let occupant = (slot >= 0).then(|| target.slot(slot).map(|i| target.items[i].clone())).flatten();
-    if let Some(o) = occupant.filter(|o| o.uid != item.uid && !(o.itemid == item.itemid && o.stackable > 1))
+    let defs = world.resource::<ItemDefinitions>();
+    if let Some(o) = occupant.filter(|o| o.uid != item.uid && !o.can_stack(defs, target.max_stackable(o), &item))
         && let Err(reason) = crate::entity::player_inv_events::can_swap_items_from(world, player, src, &o, &item)
     {
         crate::building::errors::show_toast_overlay(world, player, reason, true, &[]);
