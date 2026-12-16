@@ -1,0 +1,12 @@
+# botfarm repro script (docs/net/REPRO.md § Reach): a patrol heli driven by its admin commands over the
+# god bot: called to it, orbit, strafe, then killed in the air (heli.death: crash, gibs, fire balls).
+god
+clear 30
+console heli.calltome
+wait 30000
+console heli.orbit
+wait 15000
+console heli.strafe
+wait 15000
+console heli.death
+wait 30000

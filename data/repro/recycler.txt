@@ -1,0 +1,16 @@
+# botfarm repro script (docs/net/REPRO.md § Reach): a recycler spawned beside the god bot, loaded with
+# gears, rope and pipes, switched on until it has recycled them, then switched off.
+god
+clear 10
+spawn recycler 3
+wait 1000
+give 479143914 4
+give 1414245522 4
+give 95950017 4
+fill recycler 479143914 4
+fill recycler 1414245522 4
+fill recycler 95950017 4
+rpcb recycler Recycler.SVSwitch 1
+wait 25000
+rpcb recycler Recycler.SVSwitch 0
+wait 1000

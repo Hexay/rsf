@@ -1,0 +1,8 @@
+# botfarm repro script (docs/net/REPRO.md § Reach): `supply.drop` at the god bot: the cargo plane flies
+# over, drops a supply drop that parachutes down and lands beside the bot, which opens it.
+god
+clear 20
+console supply.drop
+wait 60000
+open
+wait 3000

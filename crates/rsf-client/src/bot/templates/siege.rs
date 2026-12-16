@@ -181,7 +181,7 @@ const FOUNDATION_TOP: f32 = 0.1;
 /// Where to stand on the foundation (its near edge, on its floor) and the point to
 /// place at (its centre: the mortar wants construction under every corner). Gotcha: from the
 /// terrain beside it the ray to its top clips the edge (Planner.HasLineOfSight).
-fn on_top(from: &Vector3, pivot: &Vector3) -> (Vector3, Vector3) {
+pub(crate) fn on_top(from: &Vector3, pivot: &Vector3) -> (Vector3, Vector3) {
     let top = Vector3 { y: pivot.y + FOUNDATION_TOP, ..pivot.clone() };
     let (dx, dz) = (from.x - top.x, from.z - top.z);
     let l = dx.hypot(dz).max(1e-3);
