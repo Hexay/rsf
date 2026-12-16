@@ -1,0 +1,25 @@
+# botfarm repro script (docs/net/REPRO.md): HeldEntity.ServerUse from an NPC and a turret
+# (guns/server_use.rs). A roaming scientist ~20 m off shoots the god bot (BaseProjectile.ServerUse
+# from the brain); then a powered, armed player autoturret (nobody authorised) fires its attached
+# gun at it (AutoTurret.FireAttachedGun). Walks give the scientist new lines of sight.
+god
+clear 30
+spawn scientistnpc_roam 0 -240 446
+wait 8000
+walk -252 436
+wait 6000
+walk -262 444
+wait 6000
+teleport -300 440
+clear 20
+spawn generator.small 0 -304 444
+spawn autoturret_deployed 0 -300 446
+rpc autoturret_deployed AutoTurret.AddSelfAuthorize
+fill autoturret_deployed 1545779598 1
+fill autoturret_deployed -1211166256 128
+rpc autoturret_deployed AutoTurret.RemoveSelfAuthorize
+wire generator.small 0 autoturret_deployed 0
+front autoturret_deployed 6
+wait 6000
+walk -296 440
+wait 4000

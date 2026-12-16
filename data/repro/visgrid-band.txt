@@ -1,0 +1,24 @@
+# botfarm repro script (docs/net/REPRO.md): NetworkVisibilityGrid.IsInside's switchTolerance band.
+# The 32 m cell edge x = -256 (z = 440 is mid-cell): the bot walks from 6 m inside the east cell to
+# 4.1 / 4.3 / 4.45 m past the edge and back. sqrt(16) = 4 < d < sqrt(20) = 4.47: the scene's 16
+# switches the group, the class default 20 would not. Then 3.8 m past it, under both (no switch).
+# walk stops 0.5 m short of its target (agent_walk.rs stand), so each target is 0.5 m further.
+god
+teleport -250 440
+wait 3000
+walk -260.6 440
+wait 3000
+walk -250 440
+wait 3000
+walk -260.8 440
+wait 3000
+walk -250 440
+wait 3000
+walk -260.95 440
+wait 3000
+walk -250 440
+wait 3000
+walk -260.3 440
+wait 3000
+walk -250 440
+wait 3000
