@@ -3,7 +3,7 @@
 b=$d-ab
 rm -rf "${b:?}" && mkdir -p "$b/tools" "$b/out" "$b/a" "$b/b" || exit 2
 git init -q "$b"
-cp "$wt/tools/ab-bytes.sh" "$wt/tools/rm-out.sh" "$b/tools/"
+cp "$wt/tools/ab-bytes.sh" "$wt/tools/rm-out.sh" "$wt/tools/rundir-lib.sh" "$b/tools/"
 printf '#!/bin/sh\necho "$1 entries=$LOCK_ENTRIES" >>"%s/lock.rec"\nshift\nexec "$@"\n' "$b" >"$b/tools/locked.sh"
 # the side is the binary's dir: x's ours.jsonl differs, l differs in source positions only, v in a randlog value, e has
 # no run dir on b, f fails on b with the same bytes, n has no run dir on either side
@@ -46,4 +46,10 @@ check "ab-bytes: nothing compared exits 2" 2 abr n
 : >"$b/lock.rec"; abr s x >/dev/null
 check "ab-bytes: each side is one gate hold declaring its entries" 0 test "$(paste -sd'|' "$b/lock.rec")" = "gate entries=2|gate entries=2"
 check "ab-bytes: no entries is usage (2)" 2 abr
+# a baseline (tools/baseline.sh) stands for side a: a's sums, no a run
+mkdir -p "$b/bl/sums" && cp "$k"/a/*.sums "$b/bl/sums/" && echo c0ffee >"$b/bl/commit"
+: >"$b/lock.rec"
+check "ab-bytes --baseline: same and DIFF as with A run" 0 test "$( (cd "$b" && tools/ab-bytes.sh --baseline bl b/replay s x 2>&1) | head -n 2 | paste -sd'|')" = "same s|DIFF x: ours.jsonl"
+check "ab-bytes --baseline: only b runs" 0 test "$(paste -sd'|' "$b/lock.rec")" = "gate entries=2"
+check "ab-bytes --baseline: a dir without sums is refused (2)" 2 bash -c "cd '$b' && tools/ab-bytes.sh --baseline a b/replay s"
 unset -f abr

@@ -139,9 +139,11 @@ put `Vector-Skip: <T.M>: <why>` in a commit message. Without a census the check 
 For a change that must move no byte (perf, a query reshape): a regress PASS misses in-frame reorders of sends or draws.
 ```
 [AB_J=7] tools/ab-bytes.sh <replay-A> <replay-B> <entry>…
+tools/ab-bytes.sh --baseline out/baseline/<master sha> <replay-B> <entry>…
 ```
-Get A with `tools/replay-at.sh <merge base>`. Each side replays once under the gate lock and every `.jsonl`/`.sav`/
-`.json` output is hashed (what is left out: its header). Prints `same|DIFF|ERROR <entry>[: files]`; results in
+Get A with `tools/replay-at.sh <merge base>`, or let master's baseline stand for it (`tools/baseline.sh get <merge base>`;
+`tools/prove.sh` does this): only B runs. Each side replays once under the gate lock, timeouts once more at -j 2, and every
+`.jsonl`/`.sav`/`.json` output is hashed (what is left out: its header). Prints `same|DIFF|ERROR <entry>[: files]`; results in
 `out/ab-runs/<stamp>/`, run dirs kept for DIFF entries: read them with `replay statediff --ab <a> <b>`. Exit 0 all same,
 1 not, 2 nothing compared. A DIFF counts only if `ab-bytes.sh <A> <A> <entry>` is all `same`.
 

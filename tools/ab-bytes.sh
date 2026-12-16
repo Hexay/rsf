@@ -46,7 +46,8 @@ run b "$b" "$@"
 bad=0 compared=0
 for e in "$@"; do
   if [ ! -s "$asums/$e.sums" ] || [ ! -s "$out/b/$e.sums" ]; then
-    echo "ERROR $e: no output ($( [ -s "$asums/$e.sums" ] || echo "a: ${bl:-$out/a.regress.txt}"; [ -s "$out/b/$e.sums" ] || echo "b: $out/b.regress.txt"))" | paste -sd' '
+    miss=$([ -s "$asums/$e.sums" ] || echo "${bl:-$out/a.regress.txt}"; [ -s "$out/b/$e.sums" ] || echo "$out/b.regress.txt")
+    echo "ERROR $e: no output ($(paste -sd' ' <<<"$miss"))"
     bad=1
     continue
   fi
