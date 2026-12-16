@@ -11,7 +11,7 @@ using Random = UnityEngine.Random;
 namespace Rsf.Tap
 {
     /// <summary>
-    /// InvokeHandlerBase.DoTick's repeat jitter for networked entities but turrets: each draw as rand
+    /// InvokeHandlerBase.DoTick's repeat jitter for networked entities but NPC turrets: each draw as rand
     /// site <c>DoTick/&lt;Type.Method&gt;</c> with the owner's net id (<c>ent</c>), pinned per entity by
     /// rsf-server <c>rand::jitter</c>. The draw is inline in DoTick, so a transpiler swaps the
     /// <c>Random.Range</c> call for <see cref="Jitter"/>, passing the invoke along. The draws come
@@ -77,11 +77,11 @@ namespace Rsf.Tap
 
         private static readonly AccessTools.FieldRef<BaseEntity, int> TicksSinceStopped = AccessTools.FieldRefAccess<BaseEntity, int>("ticksSinceStopped");
 
-        /// A networked entity's invoke but a turret's (monuments' NPC turrets alone write ~450 records/s).
+        /// A networked entity's invoke but an NPC turret's (monuments' NPC turrets alone write ~450 records/s).
         private static bool Recorded(InvokeAction a, out BaseEntity e)
         {
             e = a.sender as BaseEntity;
-            return e != null && !(e is AutoTurret) && e.net != null && a.action != null;
+            return e != null && !(e is NPCAutoTurret) && e.net != null && a.action != null;
         }
 
         private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)

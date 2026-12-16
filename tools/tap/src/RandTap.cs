@@ -44,7 +44,7 @@ namespace Rsf.Tap
             "DecayEntity.SpawnDebris", "FireBall.ServerInit", "FireBall.TryToSpread", "FireBall.Think",
             "ItemModProjectile.ServerProjectileHit", "ItemModProjectileSpawn.ServerProjectileHit",
             "EffectDictionary.LookupEffect",
-            "BallistaGun.ServerInit", "BallistaGun.OnPlayerMounted", "Mortar.GetRandomFireOffset",
+            "BallistaGun.ServerInit", "AutoTurret.ServerInit", "BallistaGun.OnPlayerMounted", "Mortar.GetRandomFireOffset",
             "Mortar.ApplyServerPitchRecoil", "ItemContainer.RemoveFractionOfContainer",
             "BaseCorpse.SetupRigidBody", "EngineStorage.OnModuleDamaged", "ModularCar.PropagateDamageToModules",
             "MotorRowboat.ServerInit",
