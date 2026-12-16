@@ -5,6 +5,7 @@
 pub mod admin_entity;
 pub mod auth;
 pub mod chat;
+pub mod chat_history;
 pub mod convar_engine_port;
 pub mod chat_say;
 pub mod connection_queue_port;

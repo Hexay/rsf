@@ -40,6 +40,8 @@ const COMMANDS: &[(&str, Command)] = &[
     ("global.status", status::status),
     ("global.players", status::players),
     ("global.say", status::say),
+    ("chat.tail", crate::conn::chat_history::tail),
+    ("chat.search", crate::conn::chat_history::search),
     ("rcon.ban_ip", crate::rcon::commands::ban_ip),
     ("rcon.unban_ip", crate::rcon::commands::unban_ip),
     ("rcon.clear_rcon_failed_logins", crate::rcon::commands::clear_rcon_failed_logins),

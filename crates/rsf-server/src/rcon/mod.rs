@@ -184,11 +184,12 @@ pub fn run_command(world: &mut World, cmd: &Command) {
     });
 }
 
-/// `Chat.Record`'s `RCon.Broadcast(Chat, entry)`; `entry` gets `Epoch.Current` and is only built
+/// port: Facepunch.RCon.Broadcast(LogType,object) — `Chat.Record`'s `(Chat, ce)`: indented JSON, only
 /// while RCON runs.
-pub fn chat(world: &World, entry: impl FnOnce(i64) -> ChatEntry) {
+#[crate::probe::hit]
+pub fn broadcast_chat(world: &World, ce: &ChatEntry) {
     if let Some(rcon) = world.get_resource::<Rcon>() {
-        let json = serde_json::to_string_pretty(&entry(crate::users::now(world))).unwrap_or_default();
+        let json = serde_json::to_string_pretty(ce).unwrap_or_default();
         log::broadcast(&rcon.hub, LogType::Chat, &json);
     }
 }
