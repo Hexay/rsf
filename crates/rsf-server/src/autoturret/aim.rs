@@ -9,6 +9,7 @@ use rsf_physics::{Quat, Vec3, v3};
 use super::Brain;
 use crate::clocks::sentry::geom as sentry_geom;
 use crate::entity::bounds::{position, rotation_of};
+use crate::math::unity::transform::Local;
 use crate::math::{mathf, unity};
 use crate::metabolism::environment::water_factor;
 
@@ -23,6 +24,19 @@ const GRAVITY: f32 = -9.81;
 /// `toPitchFromRootOrYaw`'s position (the pitch pivot, root space).
 fn pivot() -> Vec3 {
     YAW_POS + unity::rotate(YAW_ROT, PITCH_POS)
+}
+
+/// `socketTransform`'s chain (`WeaponAttachmentPoint`), root first: the turret, `sentry`, `sentry.yaw`,
+/// `sentry.pitch` (unturned), the socket.
+pub fn socket_chain(world: &World, e: Entity) -> Vec<Local> {
+    let node = |position: Vec3, rotation: Quat| Local { position, rotation, scale: Vec3::ONE };
+    vec![
+        node(position(world, e).unwrap_or_default(), rotation_of(world, e)),
+        node(Vec3::ZERO, Quat::IDENTITY),
+        node(YAW_POS, YAW_ROT),
+        node(PITCH_POS, Quat::IDENTITY),
+        node(Vec3::ZERO, Quat::IDENTITY),
+    ]
 }
 
 /// `eyePos.position` (the pitch pivot: the server's rig never turns).

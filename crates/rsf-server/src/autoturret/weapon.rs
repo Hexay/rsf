@@ -80,15 +80,13 @@ fn slot0_weapon(world: &World, e: Entity) -> Option<Entity> {
     weapon_fields(world, w).filter(|f| f.usable_by_turret).map(|_| w)
 }
 
-/// port: AutoTurret.UpdateAttachedWeapon (`ITurretNotify`: `spin`) — the muzzle-aligned local
-/// pose of `TryAddWeaponToTurret`, the gun's lights and generic visibility are not ported.
+/// port: AutoTurret.UpdateAttachedWeapon (`ITurretNotify`: `spin`)
 #[crate::probe::hit]
 pub fn update_attached_weapon(world: &mut World, e: Entity) {
     let w = slot0_weapon(world, e);
     let large = w.and_then(|w| weapon_fields(world, w)).is_some_and(|f| f.large_turret_weapon);
     if let Some(w) = w {
-        let bone = world.resource::<crate::truth::StringPool>().get("WeaponAttachmentPoint");
-        crate::entity::held::attach_to_entity(world, w, e, bone);
+        super::attach::try_add_weapon_to_turret(world, w, e);
     }
     // CanAcceptItem reads the attached gun live: Reload's unload goes through it
     match (w, super::brain(world, e).and_then(|b| b.weapon.weapon)) {
