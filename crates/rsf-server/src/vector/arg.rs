@@ -1,11 +1,12 @@
 //! Decoding a vector's `args` into a port's parameters (the inverse of `probe::ProbeArg`), for the
 //! invokers `#[hit]`/`#[port]` generate. A parameter type with no [`FromProbe`] still compiles
-//! (the `Dec` autoref fallback) and skips the vector at run time with "signature: <name>".
+//! (the `Dec` autoref fallback) and skips the vector at run time with `no-decoder: <type>`.
 
 use std::marker::PhantomData;
 
 use bevy_ecs::prelude::{Entity, World};
 use rsf_vectors::format::f32_of;
+use rsf_vectors::reason;
 use serde_json::Value;
 
 use crate::entity::{NetId, NetIndex};
@@ -291,7 +292,7 @@ pub trait DecSkip {
 impl<T> DecSkip for &Dec<T> {
     type Out = T;
     fn dec(&self, _: &mut Cx, name: &str) -> Result<T, String> {
-        Err(format!("signature: {name}"))
+        Err(reason::detail(reason::no_decoder(std::any::type_name::<T>()), format!("param {name}")))
     }
 }
 

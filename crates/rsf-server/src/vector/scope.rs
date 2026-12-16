@@ -358,6 +358,8 @@ fn read_fields(world: &World, e: Entity, at: Option<&str>, pre: &Node, post: Opt
 
 fn restore(world: &mut World, before: Before) {
     super::gen2::release(world);
+    // a vector's `isRestoringFromSave` sets it; the booted bench has none
+    world.remove_resource::<crate::stability::LoadingSave>();
     crate::clocks::fixed::set_step(world, None);
     for (name, old) in &before.undo {
         crate::conn::convars::get_or_set(world, name, Some(old));

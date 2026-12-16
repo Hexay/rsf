@@ -130,13 +130,20 @@ fn npc(n: &Node, v: &Vector) -> Result<Npc, String> {
     })
 }
 
+/// An order's slots the item definition fixes (a container module's capacity, [`Def::icon_slots`]).
+fn slots_known(itemid: i64, slots: i64) -> bool {
+    slots == 0 || super::bag::def(itemid as i32).and_then(|d| d.icon_slots).is_some_and(|s| i64::from(s) == slots)
+}
+
 /// An order that picks up an item's contents, magazine or genetics during the call: the item's
 /// insides are not recorded, so `post` is the only witness.
 fn unrecorded_after(v: &Vector, n: &Node) -> bool {
     let Some(p) = n.id.and_then(|id| v.post.node(id)) else { return false };
-    ["totalAttachmentSlots", "ammoType", "ammoCount", "instanceData"].iter().any(|k| {
-        p.v.get(&format!("{SO}{k}")).and_then(Value::as_array).is_some_and(|a| a.iter().any(|x| x.as_i64().is_some_and(|x| x != 0)))
-    })
+    let ints = |m: &Node, k: &str| m.v.get(&format!("{SO}{k}")).and_then(Value::as_array).map(|a| a.iter().map(|x| x.as_i64().unwrap_or(0)).collect::<Vec<_>>());
+    let sold = ints(p, "itemToSellID").or_else(|| ints(n, "itemToSellID")).unwrap_or_default();
+    let slots = ints(p, "totalAttachmentSlots").unwrap_or_default();
+    slots.iter().enumerate().any(|(i, &s)| !slots_known(sold.get(i).copied().unwrap_or(0), s))
+        || ["ammoType", "ammoCount", "instanceData"].iter().any(|k| ints(p, k).is_some_and(|a| a.iter().any(|&x| x != 0)))
 }
 
 pub fn machine_of(n: &Node, v: &Vector, bags: &mut Bags) -> Result<Machine, String> {
@@ -146,7 +153,13 @@ pub fn machine_of(n: &Node, v: &Vector, bags: &mut Bags) -> Result<Machine, Stri
         t => return Err(format!("class not ported: {t}")),
     };
     let orders = orders(n)?;
-    if orders.iter().any(|o| o.total_attachment_slots != 0 || o.ammo_type != 0 || o.instance_data != 0) || unrecorded_after(v, n) {
+    let unknown = |o: &SellOrder| {
+        !slots_known(o.item_to_sell_id.into(), o.total_attachment_slots.into())
+            || o.attachments.as_ref().is_some_and(|a| !a.is_empty())
+            || o.ammo_type != 0
+            || o.instance_data != 0
+    };
+    if orders.iter().any(unknown) || unrecorded_after(v, n) {
         return Err("item contents / magazine / genetics not recorded".into());
     }
     let cap = int(n, "inventory.capacity").ok_or("inventory.capacity")? as i32;

@@ -14,7 +14,6 @@ pub const MAX_INTERFERENCE: usize = 12;
 fn t(io: &Io, id: u64) -> &Turret {
     match &io.n(id).kind {
         Kind::AutoTurret(t) => t,
-        // NPCAutoTurret: unported (the vector harness skips it)
         k => std::panic::panic_any(format!("{UNPORTED}class {k:?}")),
     }
 }
@@ -30,9 +29,15 @@ fn is_turret(io: &Io, id: u64) -> bool {
     io.nodes.get(&id).is_some_and(|n| !n.destroyed && matches!(n.kind, Kind::AutoTurret(_)))
 }
 
-/// `HasInterference` (ShouldApplyInterference: true for a player turret).
+/// `ShouldApplyInterference`: `NPCAutoTurret` overrides it to false. The server builds no IO node for one, the
+/// vectors do.
+fn should_apply_interference(io: &Io, id: u64) -> bool {
+    io.n(id).ty != "NPCAutoTurret"
+}
+
+/// `HasInterference`
 fn has_interference(io: &Io, id: u64) -> bool {
-    io.n(id).has(ON_FIRE)
+    should_apply_interference(io, id) && io.n(id).has(ON_FIRE)
 }
 
 /// port: AutoTurret.GetPassthroughAmount — slot 0: has a target, 1: ammo ≤ 50, 2: no ammo.
@@ -154,6 +159,9 @@ pub fn set_peacekeeper_mode(io: &mut Io, id: u64, on: bool) {
 
 /// port: AutoTurret.OnTurretPowerChanged
 fn on_turret_power_changed(io: &mut Io, id: u64, online: bool) {
+    if !should_apply_interference(io, id) {
+        return;
+    }
     if online {
         // `GlobalPowerCounter` starts at 1
         let order = io.world.turret_power_counter.max(1);

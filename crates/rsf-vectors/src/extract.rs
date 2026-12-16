@@ -108,7 +108,7 @@ pub fn extract(probe: &Path, out: &Path, opt: &Options) -> Result<Summary, Strin
         let post = diff(&pre, post);
         let msg = rec.get("msg").and_then(Value::as_str).map(str::to_owned);
         let calls = kids.into_iter().map(|k| k.call).collect();
-        let v = Vector { f: f.clone(), ent, args, ret, out: out_args, msg, pre, post, calls, partial, oracle: false, enc, map,unrecorded: Vec::new(), src: format!("{run}#{seq}"), dir: Default::default() };
+        let v = Vector { f: f.clone(), ent, args, ret, out: out_args, msg, pre, post, calls, partial, oracle: false, enc, map, unrecorded: Vec::new(), tier: None, judged: None, src: format!("{run}#{seq}"), dir: Default::default(), null_ret: false, lost: Vec::new() };
         // An overload forwarding to its namesake (same fn name, `this` and args): the inner record
         // is the vector; the outer can't tell the port which overload it is.
         // A light inner record makes no vector, so the outer stays.

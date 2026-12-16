@@ -29,6 +29,7 @@ pub fn status(o: &Opts) -> Result<Option<Status>, String> {
     let note = match passing::generation(&hand) {
         passing::Generation::PassesOnly => " (written before `proving`: every pass counts as paired)",
         passing::Generation::OldRule => " (written before `proving_old`: the new count still has the old evidence rules)",
+        passing::Generation::NoReturns => " (written before the two-outcome rule: not applied)",
         passing::Generation::Current => "",
     };
     println!("verified from {}{note}{}", path.display(), emit.as_ref().map_or(String::new(), |e| format!(" + emit {}", e.display())));
@@ -48,9 +49,13 @@ pub fn verified<'a>(o: &Opts, st: Option<&Status>, census: &'a Census, raw_prove
     let old: BTreeSet<&String> = names(passing::by_status(&st.hand, emit, Rule::Old)).union(&proven).copied().collect();
     let by = names(passing::by_status(&st.hand, emit, Rule::New));
     let contested = names(passing::failing(&st.hand, emit));
-    let new: BTreeSet<&String> = by.union(&proven.difference(&contested).copied().collect()).copied().collect();
-    println!("verified {} (old rules {}: any save change, any return, oracle over a failing vector)", new.len(), old.len());
+    let sound: BTreeSet<&String> = proven.difference(&contested).copied().collect();
+    let new: BTreeSet<&String> = by.union(&sound).copied().collect();
+    let any: BTreeSet<&String> = names(passing::by_status(&st.hand, emit, Rule::AnyReturn)).union(&sound).copied().collect();
+    println!("verified {} (before the two-outcome rule {}; old rules {}: any save change, any return, oracle over a failing vector)", new.len(), any.len(), old.len());
     print_list("no longer verified", &old.difference(&new).copied().collect());
+    print_list("one outcome: a bool or enum fn that only returned one of its values (not counted)", &any.difference(&new).copied().collect());
+    print_list("constant: the whole IL body is a return the vector matched (counted)", &new.difference(&any).copied().collect());
     let open = names(unexplained(o.rev, &st.hand, emit)?);
     let held: BTreeSet<&String> = proven.intersection(&contested).copied().collect();
     print_list("oracle-proven, a recorded vector fails for a limit known.txt explains (not counted)", &held.difference(&open).copied().collect());
