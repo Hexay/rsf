@@ -10,7 +10,7 @@ use crate::entity::rpc::command;
 /// `Chat.ChatChannel.Server`.
 const CHANNEL_SERVER: &str = "2";
 
-/// port: Chat.BroadcastPlayerAction(BasePlayer,string) — `<color=#eee>SERVER</color> <name>
+/// port: ConVar.Chat.BroadcastPlayerAction(BasePlayer,string) — `<color=#eee>SERVER</color> <name>
 /// <action>` to each active player, then `RecordPlayerAction`. Harmony
 /// patches run first (`plugins::route_server`).
 #[crate::probe::hit]
@@ -20,7 +20,7 @@ pub fn broadcast_player_action(world: &mut World, subject: Option<Entity>, actio
     }
 }
 
-/// port: Chat.BroadcastPlayerAction(BasePlayer,string,BasePlayer,string)
+/// port: ConVar.Chat.BroadcastPlayerAction(BasePlayer,string,BasePlayer,string)
 #[crate::probe::hit]
 pub fn broadcast_player_action2(
     world: &mut World,
@@ -61,7 +61,7 @@ fn subject_name(world: &World, s: Option<Entity>) -> String {
     s.map_or_else(|| "SERVER".to_owned(), |s| crate::admin::display_name(world, s))
 }
 
-/// port: Chat.RecordPlayerAction — the chat history is RCON's only.
+/// port: ConVar.Chat.RecordPlayerAction — the chat history is RCON's only.
 #[crate::probe::hit]
 pub fn record_player_action(world: &World, message: &str, subject: Option<Entity>) {
     let user_id = subject.map_or_else(|| "0".to_owned(), |s| crate::admin::userid(world, s).to_string());
@@ -76,7 +76,7 @@ pub fn record_player_action(world: &World, message: &str, subject: Option<Entity
     });
 }
 
-/// port: Chat.Broadcast — `chat.add 2 0 "<color=…>user</color> message"` to every connected
+/// port: ConVar.Chat.Broadcast — `chat.add 2 0 "<color=…>user</color> message"` to every connected
 /// connection; recorded for RCON only. Our callers pass userid 0. Harmony patches run first
 /// (`plugins::route_server`).
 #[crate::probe::hit]

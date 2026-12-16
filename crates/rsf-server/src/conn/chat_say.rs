@@ -179,7 +179,7 @@ fn team_connections(world: &World, userid: u64) -> Option<Vec<ConnId>> {
     )
 }
 
-/// port: Chat.GetNameColor — owners and moderators (`ServerUsers` group) green, developers
+/// port: ConVar.Chat.GetNameColor — owners and moderators (`ServerUsers` group) green, developers
 /// orange, everyone else blue.
 #[crate::probe::hit]
 pub fn name_color(group: UserGroup, developer: bool) -> &'static str {

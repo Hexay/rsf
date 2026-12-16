@@ -93,7 +93,7 @@ pub fn loaded_npc_first_tick(world: &mut World, e: Entity) {
 
 /// port: BaseEntity.OnInvalidPosition — logged and killed (BasePlayer's override: `valid_bounds`).
 #[crate::probe::hit(vector = skip("lockstep handler state"))]
-fn on_invalid_position(world: &mut World, e: Entity) {
+pub(crate) fn on_invalid_position(world: &mut World, e: Entity) {
     let p = world.get::<Transform>(e).map(|t| t.position);
     tracing::debug!("valid_bounds: {:?} at {p:?} is outside the world; killed", world.get::<Networkable>(e).map(|n| n.id));
     super::kill::kill(world, e);
