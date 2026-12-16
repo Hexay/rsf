@@ -58,7 +58,7 @@ pub fn send_state(world: &World, e: Entity, st: &mut Turret) -> Option<bool> {
     Some(scan::has_target(world, b))
 }
 
-/// port: AutoTurret.ServerInit — `InvokeRepeating(ServerThink, Random.Range(0, 1), 0.2)` and
+/// `AutoTurret.ServerInit`'s timers on a replay (called from `schedule::server_init`): `InvokeRepeating(ServerThink, Random.Range(0, 1), 0.2)` and
 /// `InvokeRandomized(ServerDo, Random.Range(0, 1), 0.03, 0.05)` when the capture has their timers:
 /// each window-save due (`invoke_at`), else ServerInit's pinned draws (decayVariance, think, do, aim). Without them
 /// [`frame`] runs `ServerDo` every frame and the target ticks from the recorded tick's phase.
