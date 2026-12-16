@@ -89,7 +89,7 @@ fn enter(world: &mut World, boat: Entity, b: &mut Brain, s: State) {
         State::Orbit => {
             b.states.orbit.percent = 0.0;
             let a = rand::range(world, "OrbitState.GetRandomPointOnCircle", 0.0, std::f32::consts::TAU);
-            b.states.orbit.point = point_on_circle(b.protection.0, a);
+            b.states.orbit.point = point_on_circle(b.protection.0, 80.0, a);
         }
         State::Seek | State::Ram => {}
     }
@@ -283,15 +283,16 @@ fn orbit_update(world: &mut World, boat: Entity, b: &mut Brain) {
         if o.percent > 1.0 {
             o.percent -= 1.0;
         }
-        o.point = point_on_circle(b.protection.0, o.percent * std::f32::consts::TAU);
+        o.point = point_on_circle(b.protection.0, 80.0, o.percent * std::f32::consts::TAU);
     }
     let dir = unity::normalized_v(b.states.orbit.point - pos);
     b.ctx.interest(dir, 0.5, 2);
 }
 
-/// port: OrbitState.GetPointOnCircle (radius 80)
+/// port: OrbitState.GetPointOnCircle
 #[crate::probe::hit]
-fn point_on_circle(centre: Vec3, a: f32) -> Vec3 {
-    let (c, s) = (f64::from(a).cos() as f32, f64::from(a).sin() as f32);
-    centre + v3(c * 80.0, 0.0, s * 80.0)
+fn point_on_circle(centre: Vec3, radius: f32, rad_angle: f32) -> Vec3 {
+    let x = crate::math::mathf::cos(rad_angle) * radius;
+    let z = crate::math::mathf::sin(rad_angle) * radius;
+    centre + v3(x, 0.0, z)
 }

@@ -11,7 +11,7 @@ use crate::entity::rpc::command;
 const CHANNEL_SERVER: &str = "2";
 
 /// port: Chat.BroadcastPlayerAction(BasePlayer,string) — `<color=#eee>SERVER</color> <name>
-/// <action>` to each active player; no chat record (`RecordPlayerAction`) is kept. Harmony
+/// <action>` to each active player, then `RecordPlayerAction`. Harmony
 /// patches run first (`plugins::route_server`).
 #[crate::probe::hit]
 pub fn broadcast_player_action(world: &mut World, subject: Option<Entity>, action: &str) {
@@ -42,6 +42,8 @@ pub fn player_action_unrouted(world: &mut World, a: Option<Entity>, middle: &str
             let line = format!("<color=#eee>SERVER</color> {} {middle}", escape_rich_text(&name));
             chat_add(world, viewer, line);
         }
+        let message = format!("{} {middle}", subject_name(world, a));
+        record_player_action(world, &message, a);
         return;
     };
     for viewer in subscribers_in_order(world) {
@@ -51,6 +53,27 @@ pub fn player_action_unrouted(world: &mut World, a: Option<Entity>, middle: &str
         let line = format!("<color=#eee>SERVER</color> {}{middle}{}{suffix}", name(a), name(b));
         chat_add(world, viewer, line);
     }
+    let message = format!("{}{middle}{}{suffix}", subject_name(world, a), subject_name(world, b));
+    record_player_action(world, &message, a);
+}
+
+fn subject_name(world: &World, s: Option<Entity>) -> String {
+    s.map_or_else(|| "SERVER".to_owned(), |s| crate::admin::display_name(world, s))
+}
+
+/// port: Chat.RecordPlayerAction — the chat history is RCON's only.
+#[crate::probe::hit]
+pub fn record_player_action(world: &World, message: &str, subject: Option<Entity>) {
+    let user_id = subject.map_or_else(|| "0".to_owned(), |s| crate::admin::userid(world, s).to_string());
+    let username = subject_name(world, subject);
+    crate::rcon::chat(world, |time| crate::rcon::ChatEntry {
+        channel: 2,
+        message: message.to_owned(),
+        user_id,
+        username,
+        color: "#eee".to_owned(),
+        time,
+    });
 }
 
 /// port: Chat.Broadcast — `chat.add 2 0 "<color=…>user</color> message"` to every connected

@@ -243,8 +243,8 @@ pub fn antihack_padding(world: &World, e: Entity) -> f32 {
 /// port: BasePlayer.AntiHackVelocity (`GetMaxSpeed`: running, no clothing or modifiers; 0 asleep)
 #[crate::probe::hit]
 pub fn antihack_velocity(world: &World, e: Entity) -> f32 {
-    match world.get::<Player>(e) {
-        Some(p) if p.has(super::player::flags::SLEEPING) => return 0.0,
+    match super::player_flags::get(world, e) {
+        Some(f) if f & super::player::flags::SLEEPING != 0 => return 0.0,
         // TODO(exact): mounted → GetMounted().AntiHackVelocity()
         Some(_) => return 5.5,
         None => {}
