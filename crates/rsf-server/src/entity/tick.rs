@@ -38,7 +38,7 @@ pub fn on_player_tick(world: &mut World, conn: ConnId, packet: &[u8]) -> NetResu
 /// is not modelled: it holds).
 #[crate::probe::hit]
 fn belt_can_hold_item(world: &World, e: Entity) -> bool {
-    if world.get::<Player>(e).is_none() {
+    if player_flags::get(world, e).is_none() {
         return false;
     }
     if crate::combat::wounded::is_wounded(world, e) || player_flags::is_sleeping(world, e) {
