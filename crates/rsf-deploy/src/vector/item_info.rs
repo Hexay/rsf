@@ -1,5 +1,5 @@
 //! What the racks vectors read of an item definition (out/truth/26139947 items.json, racks.json):
-//! backpack flag/mod, Attire, blockFromMannequin; mount configs and wearable masks.
+//! backpack flag/mod, Attire, blockFromMannequin; mount configs and wearable masks; a Mannequin prefab's pose count.
 
 use std::collections::HashMap;
 use std::sync::OnceLock;
@@ -39,6 +39,19 @@ pub fn info(itemid: i32) -> Option<Info> {
         out
     })
     .get(&itemid)
+    .copied()
+}
+
+/// A Mannequin prefab's `AvailablePoses.Length` (entities.json): a prefab value, so the loader never takes it from the
+/// recorded array, whose unrecorded elements the old tap wrote as nulls (rsf_vectors::lost drops them).
+pub fn mannequin_poses(prefab_id: u64) -> Option<i32> {
+    static DB: OnceLock<HashMap<u64, i32>> = OnceLock::new();
+    DB.get_or_init(|| {
+        let ents = read("entities.json");
+        let poses = |e: &Value| Some((e.get("prefabID")?.as_u64()?, e.get("fields")?.get("AvailablePoses")?.as_array()?.len() as i32));
+        ents.as_ref().and_then(Value::as_array).into_iter().flatten().filter_map(poses).collect()
+    })
+    .get(&prefab_id)
     .copied()
 }
 
