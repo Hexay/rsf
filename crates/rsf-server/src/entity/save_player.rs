@@ -103,7 +103,11 @@ fn save_base_player(
         skin_col: -1.0,
         skin_tex: -1.0,
         skin_mesh: -1.0,
-        model_state: Some(Box::new(update_model_state(p))),
+        model_state: Some(Box::new({
+            let mut ms = p.model_state.clone();
+            update_model_state(&mut ms, p.flags, p.lifestate == super::player::life::DEAD);
+            ms
+        })),
         inventory: inv.map(|i| Box::new(i.save(owner, info.for_disk))),
         held_entity: ItemId(inv.map_or(0, |i| i.active_item)),
         // `mortarCooldown.LeftFrom(time)` of a never-set cooldown: minus the snapshot time.
@@ -133,26 +137,29 @@ fn save_base_player(
     msg.base_player = Some(Box::new(bp));
 }
 
-/// port: BasePlayer.UpdateModelState — alive and visible: the sleeping and crawling bits follow
-/// the flags (mounted, ragdoll, relaxed and loading are always off).
+/// port: BasePlayer.UpdateModelState — alive and not spectating: the flag-backed bits follow
+/// `flags` (a player's, or a player-type NPC's record: `npc::save`).
+/// TODO(exact): `mounted` is left to the mount save (vehicle::mount) or the record; `isInvisible` isn't modelled.
 #[crate::probe::hit]
-fn update_model_state(p: &Player) -> ModelState {
-    let mut ms = p.model_state.clone();
-    if p.lifestate == super::player::life::DEAD {
-        return ms;
+pub fn update_model_state(ms: &mut ModelState, flags: i32, dead: bool) {
+    use super::player_flags::pf;
+    if dead || flags & pf::SPECTATING == pf::SPECTATING {
+        return;
     }
-    let set = |ms: &mut ModelState, bit: i32, on: bool| {
+    let has = |f: i32| flags & f == f;
+    for (bit, on) in [
+        (model_flags::SLEEPING, has(pf::SLEEPING)),
+        (model_flags::RAGDOLLING, has(pf::RAGDOLLING)),
+        (model_flags::RELAXED, has(pf::RELAXED)),
+        (model_flags::CRAWLING, has(pf::WOUNDED) && !has(pf::INCAPACITATED)),
+        (model_flags::LOADING, has(pf::LOADING_AFTER_TRANSFER)),
+    ] {
         if on {
             ms.flags |= bit;
         } else {
             ms.flags &= !bit;
         }
-    };
-    set(&mut ms, model_flags::SLEEPING, p.has(flags::SLEEPING));
-    let crawling = p.has(crate::combat::wounded::WOUNDED)
-        && !p.has(crate::combat::wounded::INCAPACITATED);
-    set(&mut ms, model_flags::CRAWLING, crawling);
-    ms
+    }
 }
 
 /// port: PlayerMetabolism.Save — M1 has no metabolism sim: fixed start values.

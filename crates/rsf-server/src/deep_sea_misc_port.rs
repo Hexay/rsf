@@ -47,7 +47,7 @@ pub fn get_entrance_portal_bounds(i: &PortalBoundsInputs, direction: i32, depth:
 #[crate::probe::hit]
 pub fn reset_time_to_next_opening(world: &mut World, e: Entity, cooldown_min: f32, cooldown_max: f32, range: impl FnOnce(f32, f32) -> f32) {
     let v = range(cooldown_min, cooldown_min.max(cooldown_max));
-    crate::deep_sea_sync::set_time_to_next_opening(world, e, v);
+    crate::deep_sea::set_next_opening(world, e, v);
 }
 
 /// port: DeepSeaManager.FillVehicleWhitelist — each non-null prefab's id, in list order.

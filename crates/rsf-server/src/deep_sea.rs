@@ -98,10 +98,16 @@ fn set_var(world: &mut World, e: Entity, id: u8, v: [u8; 4]) {
     sync_vars::queue(world, e, id, layout);
 }
 
-/// port: DeepSeaManager.SetTimeToNextOpening
+/// port: DeepSeaManager.set_TimeToNextOpening — a change queues the var.
 #[crate::probe::hit]
 pub fn set_time_to_next_opening(world: &mut World, e: Entity, v: f32) {
     set_var(world, e, TIME_TO_NEXT_OPENING, v.to_le_bytes());
+}
+
+/// port: DeepSeaManager.SetTimeToNextOpening — the property's setter.
+#[crate::probe::hit]
+pub fn set_next_opening(world: &mut World, e: Entity, v: f32) {
+    set_time_to_next_opening(world, e, v);
 }
 
 /// port: DeepSeaManager.SetTimeToWipe
@@ -143,7 +149,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     if !live_save && !ctx::has(world, e, RESERVED2) {
         let (min, max) = WIPE_COOLDOWN;
         let v = crate::rand::range(world, "DeepSeaManager.ResetTimeToNextOpening", min, max.max(min));
-        set_time_to_next_opening(world, e, v);
+        set_next_opening(world, e, v);
     }
     let now = ctx::now(world);
     let next = match pinned_runs(world, e).first() {

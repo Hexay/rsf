@@ -31,15 +31,11 @@ pub fn loot_dirty(world: &mut World, e: Entity) {
     }
 }
 
-/// port: ItemContainer.SetLocked — a change marks the container dirty.
+/// port: ItemContainer.SetLocked — marks the container dirty even when the flag is unchanged.
 #[crate::probe::hit]
 fn set_locked(world: &mut World, e: Entity, locked: bool) {
     let Some(mut inv) = world.get_mut::<LootInventory>(e) else { return };
-    let new = if locked { inv.0.flags | IS_LOCKED } else { inv.0.flags & !IS_LOCKED };
-    if new == inv.0.flags {
-        return;
-    }
-    inv.0.flags = new;
+    inv.0.flags = if locked { inv.0.flags | IS_LOCKED } else { inv.0.flags & !IS_LOCKED };
     inv.0.dirty = true;
     loot_dirty(world, e);
 }

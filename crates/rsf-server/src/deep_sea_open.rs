@@ -127,7 +127,7 @@ pub fn open(world: &mut World, e: Entity) {
     // OpenDeepSeaAsync, up to GenerateContentAsync
     ctx::set_local(world, e, BUSY, true);
     crate::deep_sea::set_time_to_wipe(world, e, WIPE_DURATION);
-    crate::deep_sea::set_time_to_next_opening(world, e, 0.0);
+    crate::deep_sea::set_next_opening(world, e, 0.0);
     world.insert_resource(Content::default());
     let scatter = Scatter::new(&[CITY, ISLAND, GHOST_SHIP, RHIB]);
     resume(world, e, Opening { scatter, stage: 0, run: None, queue: VecDeque::new(), trigger: None, nav: None, resume: Resume::At(0.0) });

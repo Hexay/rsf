@@ -75,11 +75,16 @@ pub fn restorable(info: &crate::truth::PrefabInfo) -> bool {
 }
 
 /// port: BasePlayer.Save's `mortarCooldown` (`-GetNetworkTime` for a player that never fired a
-/// mortar), on every NPC snapshot.
+/// mortar) and `UpdateModelState` on the copy, on every NPC snapshot.
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, time: f32, msg: &mut ProtoEntity) {
+    let dead = msg.base_combat.as_ref().is_some_and(|c| c.state == crate::entity::player::life::DEAD);
     if let Some(bp) = msg.base_player.as_mut().filter(|_| is(world, e)) {
         bp.mortar_cooldown = -time;
+        let flags = bp.player_flags;
+        if let Some(ms) = bp.model_state.as_deref_mut() {
+            crate::entity::save_player::update_model_state(ms, flags, dead);
+        }
     }
 }
 

@@ -272,6 +272,10 @@ pub(crate) fn moved(world: &mut World, e: Entity) {
     }
     // base.TransformChanged's InvalidateNetworkCache (BaseEntity.cs:3143)
     crate::entity::net_cache::invalidate(world, e);
+    if world.get::<crate::entity::groups::GlobalBroadcast>(e).is_none() && !crate::entity::valid_bounds::test(world, e) {
+        crate::entity::position_net::on_invalid_position(world, e);
+        return;
+    }
     colliders::move_colliders(world, e);
     network::send_network_update_position(world, e);
     if world.get::<Parented>(e).is_some() {

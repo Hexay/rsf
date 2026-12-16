@@ -115,12 +115,6 @@ pub fn time_to_wipe(world: &World, e: Entity) -> f32 {
     crate::deep_sea::var(world, e, 0).map_or(0.0, f32::from_le_bytes)
 }
 
-/// port: DeepSeaManager.set_TimeToNextOpening — a change queues the var.
-#[crate::probe::hit]
-pub fn set_time_to_next_opening(world: &mut World, e: Entity, v: f32) {
-    crate::deep_sea::set_time_to_next_opening(world, e, v);
-}
-
 /// port: DeepSeaManager.GetWipeEndProgress
 #[crate::probe::hit]
 pub fn wipe_end_progress(world: &World, e: Entity) -> f32 {

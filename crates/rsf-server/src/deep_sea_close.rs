@@ -132,7 +132,7 @@ fn closed(world: &mut World, e: Entity) {
     crate::spawn_group::boat_ai::coordination::wipe_coordination(world);
     let (min, max) = crate::deep_sea::WIPE_COOLDOWN;
     let v = crate::rand::range(world, "DeepSeaManager.ResetTimeToNextOpening", min, max.max(min));
-    crate::deep_sea::set_time_to_next_opening(world, e, v);
+    crate::deep_sea::set_next_opening(world, e, v);
     ctx::set_local(world, e, BUSY, false);
 }
 
