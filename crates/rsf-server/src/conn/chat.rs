@@ -61,23 +61,16 @@ fn subject_name(world: &World, s: Option<Entity>) -> String {
     s.map_or_else(|| "SERVER".to_owned(), |s| crate::admin::display_name(world, s))
 }
 
-/// port: ConVar.Chat.RecordPlayerAction — the chat history is RCON's only.
+/// port: ConVar.Chat.RecordPlayerAction
 #[crate::probe::hit]
-pub fn record_player_action(world: &World, message: &str, subject: Option<Entity>) {
+pub fn record_player_action(world: &mut World, message: &str, subject: Option<Entity>) {
     let user_id = subject.map_or_else(|| "0".to_owned(), |s| crate::admin::userid(world, s).to_string());
     let username = subject_name(world, subject);
-    crate::rcon::chat(world, |time| crate::rcon::ChatEntry {
-        channel: 2,
-        message: message.to_owned(),
-        user_id,
-        username,
-        color: "#eee".to_owned(),
-        time,
-    });
+    super::chat_history::record_now(world, 2, message.to_owned(), user_id, username, "#eee".to_owned());
 }
 
 /// port: ConVar.Chat.Broadcast — `chat.add 2 0 "<color=…>user</color> message"` to every connected
-/// connection; recorded for RCON only. Our callers pass userid 0. Harmony patches run first
+/// connection, then `Chat.Record`. Our callers pass userid 0. Harmony patches run first
 /// (`plugins::route_server`).
 #[crate::probe::hit]
 pub fn broadcast(world: &mut World, message: &str, username: &str, color: &str) {
@@ -93,14 +86,7 @@ pub fn broadcast_unrouted(world: &mut World, message: &str, username: &str, colo
     }
     let text = format!("<color={color}>{}</color> {message}", escape_rich_text(username));
     broadcast_to_all_clients(world, "chat.add", &[CHANNEL_SERVER.into(), "0".into(), text]);
-    crate::rcon::chat(world, |time| crate::rcon::ChatEntry {
-        channel: 2,
-        message: message.to_owned(),
-        user_id: userid.to_string(),
-        username: username.to_owned(),
-        color: color.to_owned(),
-        time,
-    });
+    super::chat_history::record_now(world, 2, message.to_owned(), userid.to_string(), username.to_owned(), color.to_owned());
 }
 
 /// port: ConsoleNetwork.BroadcastToAllClients — to every `connected` connection, player or not.
