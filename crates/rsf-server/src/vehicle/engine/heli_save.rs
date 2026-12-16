@@ -1,10 +1,10 @@
 //! `PlayerHelicopter.Save`'s `miniCopter`: the fuel storage link and gauge. The pilot input
 //! (`currentInputState` pitch/roll/yaw: `PilotInput`, `SetDefaultInputState`) is not modelled and
-//! saves 0, vanilla's for a riderless helicopter.
+//! saves 0, vanilla's for a riderless helicopter. `AttackHelicopter.Save`'s `attackHeli` child links.
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::global::NetworkableId;
-use rsf_proto::generated::protobuf::{Entity as ProtoEntity, Minicopter};
+use rsf_proto::generated::protobuf::{AttackHeli, Entity as ProtoEntity, Minicopter};
 
 use crate::entity::{NetId, NetIndex};
 
@@ -18,6 +18,26 @@ pub fn save(world: &World, heli: Entity, msg: &mut ProtoEntity) {
         fuel_fraction: calculate_fuel_fraction(world, tank, gauge).or_else(|| restored(world, heli).map(|m| m.fuel_fraction)).unwrap_or(0.0),
         ..Default::default()
     }));
+}
+
+/// port: AttackHelicopter.Save — the turret and rockets children (`OnChildAdded` by prefab id), else
+/// the loaded `attackHeli` ids (`Load`).
+#[crate::probe::hit]
+pub fn attack_save(world: &World, heli: Entity, msg: &mut ProtoEntity) {
+    if !crate::vehicle::prefab(world, heli).is_some_and(|i| i.is("AttackHelicopter")) {
+        return;
+    }
+    let loaded = world.get::<crate::entity::saved::Restored>(heli).and_then(|r| r.0.attack_heli.as_deref());
+    let id = |field: &str, old: Option<u64>| NetworkableId(crate::vehicle::loot::storage_id(world, heli, field).or(old).unwrap_or(0));
+    msg.attack_heli = Some(Box::new(AttackHeli {
+        turret_id: id("turretStoragePrefab", loaded.map(|a| a.turret_id.0)),
+        rockets_id: id("rocketStoragePrefab", loaded.map(|a| a.rockets_id.0)),
+    }));
+    // WriteAutoSaveSyncVars: var 0 DetachedPanelsSync (int), 0 at spawn.
+    // TODO(exact): healthThresholdToggle.UpdateDetachedMask (OnHealthChanged / PostServerLoad) is unported.
+    if let Some(b) = msg.base_entity.as_deref_mut().filter(|b| b.sync_vars.is_none()) {
+        b.sync_vars = Some(vec![0; 4]);
+    }
 }
 
 /// `EntityFuelSystem.fuelStorageInstance`: the engine's tank, else the parented fuel storage,
