@@ -206,10 +206,10 @@ pub async fn clear(bot: &mut Bot, radius: f32) -> Result<()> {
     Ok(())
 }
 
-/// `fill <prefab> <itemid> [amount]`: opens the nearest `prefab`'s loot, moves our stack of the
-/// item into it (all of it when no amount), ends the loot. `fuel`: a heli's fuel storage, which
+/// `fill <prefab> <itemid> [amount] [slot]`: opens the nearest `prefab`'s loot, moves our stack of the
+/// item into it (all of it when no amount; onto `slot`, a swap when occupied), ends the loot. `fuel`: a heli's fuel storage, which
 /// opens only through the vehicle's RPC_OpenFuel.
-pub async fn fill(bot: &mut Bot, short: &str, item: i32, amount: u32, fuel: bool) -> Result<()> {
+pub async fn fill(bot: &mut Bot, short: &str, item: i32, amount: u32, slot: i8, fuel: bool) -> Result<()> {
     let Some(n) = nearest(bot, short) else { return missing(bot, "fill", short) };
     let Some(h) = bot.ensure_item(item, (amount as i32).max(1)).await? else { return missing(bot, "fill", "item") };
     approach(bot, &n).await?;
@@ -217,9 +217,9 @@ pub async fn fill(bot: &mut Bot, short: &str, item: i32, amount: u32, fuel: bool
     bot.rpc_named(open, n.id, Vec::new(), Value::Null, 900).await?;
     if let Some(&c) = bot.view().loot_containers.first() {
         let own = bot.view().own_id;
-        let args = json!([h.uid, c, -1, amount]);
+        let args = json!([h.uid, c, slot, amount]);
         bot.intent("rpc", "PlayerInventory.MoveItem", args, own, 600, |cl| {
-            cl.act(crate::action::Action::MoveItem { item: h.uid, container: c, slot: -1, amount })
+            cl.act(crate::action::Action::MoveItem { item: h.uid, container: c, slot, amount })
         })
         .await?;
     }

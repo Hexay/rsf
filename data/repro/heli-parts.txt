@@ -1,0 +1,12 @@
+# botfarm repro script (docs/net/REPRO.md): helicopters with linked parts alive in the god bot's
+# view. An attack heli (children: turret_attackheli, rockets_attackheli, fuel_storage_attackheli)
+# on the ground beside it, then a patrol heli spawned 60 m up nearby, which patrols, sees the bot
+# and strafes it (PatrolHelicopterAI) while the bot stays in its view.
+god
+clear 25
+spawn attackhelicopter.entity 0 -250 452
+wait 3000
+console entity.spawn patrolhelicopter -230,70,470 0,0,0
+wait 20000
+walk -252 436
+wait 20000

@@ -67,7 +67,7 @@ bigmap's steep coasts are monuments' Prevent_Building, where wires are refused: 
 flattest dry 14 m square), `beside <prefab>` (admin teleport 1 m past the nearest one, out from its parent, eyes at its
 height: a quarry's fuel storage and switch), `front <prefab> <dist>` (admin teleport `dist` m along its forward,
 facing it: a seat's mount distance/LOS), `clear <radius>` (`entid kill` every root non-player entity in view
-within it: ores, trees, animals in a deployable's SphereCheck), `fill <prefab> <itemid> [amount]` (loot it, move the stack in; `fuel <heli> …` opens a heli's fuel by RPC_OpenFuel),
+within it: ores, trees, animals in a deployable's SphereCheck), `fill <prefab> <itemid> [amount] [slot]` (loot it, move the stack in, onto `slot` when given: a swap if occupied; `fuel <heli> …` opens a heli's fuel by RPC_OpenFuel),
 `rpc <prefab> <Type.Method> [id]` (no-arg RPC on the nearest one), `rpcs <prefab> <Type.Method> <text…>`
 (one string argument per word, `""` = empty), `rpci <prefab> <Type.Method> <i32> [0|1]` (a trailing Bool when given), `rpcx <prefab> <Type.Method> <hex>`
 (raw argument bytes: a `msg.read.Proto<T>()` body hand-encoded, e.g. `data/repro/io-clock-alarm.txt`), `deploy <itemid> <prefab>` (`script_deploy.rs`: a slot
