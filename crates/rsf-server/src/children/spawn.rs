@@ -192,10 +192,11 @@ fn inherit_group(world: &mut World, made: &[Option<Made>], kids: &[Vec<usize>], 
     }
 }
 
-/// port: Transform.SetParent(parent, worldPositionStays: true) — the local position `OnParentSpawning`
+/// port: Transform.SetParent(Transform,bool) — `worldPositionStays: true`: the local position `OnParentSpawning`
 /// leaves: the prefab's world position through its non-entity nodes, unwound by the parent. Without such
 /// nodes the transform parent is unchanged and Unity keeps the local pose (`d.pos`). The parent's own
 /// spawn pose (a replay may already have moved a fresh body to its later sighting: `vehicle::track::spawn_pose`).
+#[crate::probe::hit]
 fn kept_local_pos(world: &World, parent: Made, d: &ChildDef) -> PVec3 {
     use crate::math::unity::transform::{self, Local};
     let Some(r) = &d.reparent else { return d.pos };
