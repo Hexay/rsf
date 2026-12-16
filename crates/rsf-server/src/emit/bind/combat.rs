@@ -20,8 +20,13 @@ impl T_BaseCombatEntity for EcsCx<'_> {
         self.base_save(this)
     }
 
+    // a field read: not via combat::state::health, whose `#[hit]` would record a Health callee
     fn BaseCombatEntity___health(&mut self, this: H) -> f32 {
-        crate::combat::state::health(&self.world, self.e(this))
+        let e = self.e(this);
+        match self.world.get::<Player>(e) {
+            Some(p) => p.health,
+            None => self.world.get::<crate::combat::hurt::Combat>(e).map_or(0.0, |c| c.health),
+        }
     }
 
     fn set_BaseCombatEntity___health(&mut self, this: H, v: f32) {

@@ -74,12 +74,14 @@ pub fn is_online(world: &World, e: Entity) -> bool {
 }
 
 /// port: AutoTurret.HasInterference (`ShouldApplyInterference`: false on `NPCAutoTurret`)
+/// inlines: NPCAutoTurret.ShouldApplyInterference
 #[crate::probe::hit]
 pub fn has_interference(world: &World, e: Entity) -> bool {
     !ctx::is(world, e, "NPCAutoTurret") && ctx::flags(world, e) & rsf_io::graph::ON_FIRE != 0
 }
 
 /// port: AutoTurret.PeacekeeperMode
+/// inlines: BaseEntity.HasFlag
 #[crate::probe::hit]
 pub fn peacekeeper(world: &World, e: Entity) -> bool {
     ctx::flags(world, e) & rsf_io::graph::RESERVED1 != 0

@@ -58,6 +58,7 @@ pub fn max_health(world: &World, player: Entity) -> f32 {
 }
 
 /// port: BasePlayer.TriggerPoint
+/// inlines: BasePlayer.NoClipOffset
 #[crate::probe::hit]
 pub fn trigger_point(world: &World, player: Entity) -> PVec3 {
     super::bounds::position(world, player).unwrap_or_default() + rsf_antihack::noclip::noclip_offset()

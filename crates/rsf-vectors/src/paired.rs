@@ -85,7 +85,7 @@ pub fn count(port: &dyn Port, v: &Vector, obs: &Observed) -> Proof {
     n += usize::from(obs.rng.is_some() && v.post.rng.is_some() && v.post.rng != v.pre.rng);
     n += usize::from(v.ret.as_ref().is_some_and(|r| !default(r)));
     if !v.partial {
-        n += v.calls.len();
+        n += crate::check::compared(port, &v.f, &v.calls).len();
     }
     let blind = obs.unobserved && unseen(v).is_some();
     let paired = if blind || evidence::lacks_return(v, obs) { 0 } else { n + written };

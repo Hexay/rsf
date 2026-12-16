@@ -77,6 +77,16 @@ pub trait Port {
     fn read_by_vanilla(&self, _f: &str, _unmodelled: &str) -> Option<bool> {
         None
     }
+    /// Ours' port of `f` does vanilla callee `callee` in its own body (`/// inlines:`, docs/net/replay/CALLDIFF.md
+    /// § Inlined callees): its calls are neither compared nor proof, on either side.
+    fn inlined(&self, _f: &str, _callee: &str) -> bool {
+        false
+    }
+}
+
+/// The callees of `calls` compared for `f`: all but those ours' port inlines ([`Port::inlined`]).
+pub(crate) fn compared<'a>(port: &dyn Port, f: &str, calls: &'a [Call]) -> Vec<&'a Call> {
+    calls.iter().filter(|c| !port.inlined(f, &c.f)).collect()
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -230,11 +240,12 @@ fn compare(port: &dyn Port, v: &Vector, obs: &Observed) -> Result<(), String> {
     if v.partial || obs.unobserved {
         return Ok(());
     }
+    let (want, got) = (compared(port, &v.f, &v.calls), compared(port, &v.f, &obs.calls));
     if port.unordered_calls(&v.f) {
         // the other fields are not compared (format.rs)
-        let key = |c: &Call| serde_json::to_string(&Call { f: c.f.clone(), ent: c.ent, args: c.args.clone(), ret: c.ret.clone(), ..Call::default() }).unwrap_or_default();
-        let mut want: Vec<String> = v.calls.iter().map(key).collect();
-        let mut got: Vec<String> = obs.calls.iter().map(key).collect();
+        let key = |c: &&Call| serde_json::to_string(&Call { f: c.f.clone(), ent: c.ent, args: c.args.clone(), ret: c.ret.clone(), ..Call::default() }).unwrap_or_default();
+        let mut want: Vec<String> = want.iter().map(key).collect();
+        let mut got: Vec<String> = got.iter().map(key).collect();
         want.sort();
         got.sort();
         if want != got {
@@ -242,7 +253,7 @@ fn compare(port: &dyn Port, v: &Vector, obs: &Observed) -> Result<(), String> {
         }
         return Ok(());
     }
-    compare_calls(&v.calls, &obs.calls)
+    compare_calls(&want, &got)
 }
 
 /// One node: every field vanilla wrote equals ours (or is ignored), none it kept did we change.
@@ -278,7 +289,7 @@ fn compare_fields(
     Ok(())
 }
 
-fn compare_calls(want: &[Call], got: &[Call]) -> Result<(), String> {
+fn compare_calls(want: &[&Call], got: &[&Call]) -> Result<(), String> {
     for (i, w) in want.iter().enumerate() {
         let Some(g) = got.get(i) else { return Err(format!("call {i}: vanilla {} ours none", w.f)) };
         if g.f != w.f || g.ent != w.ent {
