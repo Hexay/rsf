@@ -90,6 +90,18 @@ switch ammo, reload, fire, `ballistagun.reload` / `cannon.adminfire`, dismount. 
 docs/server/VEHICLES-SIEGE.md § Siege guns); `--probes data/probes.auto.toml` arms every ported fn.
 `run`'s report.txt ends in `== triage`: each cause's first differing fn and an offline repro.
 
+## Reach
+
+Which ported fns any recording reaches, to aim new scripts at the rest. Every `repro run` (and botfarm
+scenario) replay writes `r<n>/replay/coverage.json` (`RSF_COVERAGE`: the `#[hit]` bits, docs/net/replay/REGRESS.md
+§ Selective gate; reached or not, no call counts). `target/sim/porttags reach [--run NAME] [--extra DIR]…`
+joins one full regress run's per-entry files (`out/regress/<entry>/<run>/coverage.json`, default the
+`last-*` run present in the most entries; a full regress is the nightly's or a gate's, never re-run for this)
+with every coverage.json under each `--extra` dir (e.g. `out/botfarm/repro`), and writes
+`out/coverage/reach.tsv` (tag, recordings hitting it, module, site, their names) and `reach-summary.txt`
+(reached / never reached per rsf-server module). A fn reached on vanilla's side but not ours is a port
+bug, not a gap: compare with a `--probes data/probes.auto.toml` capture's probe.jsonl.
+
 ## det-twice
 
 A capture is det-twice when two captures of it agree on the replay's pins (`replay/pins.json`: the
