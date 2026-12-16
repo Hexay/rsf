@@ -1,0 +1,36 @@
+note = "3 loopback bots open boxes; tap records group_order (GroupOrderTap); docs/net/TAP.md"
+source = "out/botfarm/capture-grp/r1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "out/physics/26139947/colliders5.bin"
+moderators = [
+    76561190000000000,
+    76561190000000001,
+    76561190000000002,
+]
+console = false
+
+[files]
+"probe.jsonl" = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "fabcd8f82ca2235e6d98ace1191be0092840caf8d3c3c010e75b6a06d5afabfd"
+"tap.jsonl" = "3a8be2506cc9c552b51c80090843105a608fa638969fa96aee613b9190b43029"
+"vanilla.log" = "59bf99fb66d9a0c37c8e7e3c3b27a0b1125345036ee3f07540f29c41b9810048"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "960a576d8d9e018bcfa1a74b80eb487f27f2d5511be76158e5683b7daba15140"
+"window.end.sav" = "aa6b1153457f1df2cbcd9f92f9aae4b43d57fbd5512d96602699feef836908f7"
+"window.navmesh" = "6be83dbe331e474d59208b16ec4fd1cd6da255982f3eab0dc5926a315e519e5d"
+"window.sav" = "2221392a742bbd42ddaeb757b12cc9f98f69c361fcf3ea2c6063b7c8cd4458b5"
+
+[expect]
+max_differ = 4
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 30
+max_payload_diffs = 0
+absent = []
+causes = ["ConsoleCommand extra rpc updateditemcontainer @ -: -"]

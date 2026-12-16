@@ -34,6 +34,9 @@ script out/livestock/recap.sh; all `--live`, `frame_grid = true`):
 Every bite's clip is timed (`RootMotionPlayer` Play/Stop; per-frame ticks on bears only). No bear-vs-wolf
 fight in 13 windows (zz-ws-r27 keeps that case).
 
+`grouporder-boxes-r1` (`out/botfarm/capture-grp/r1`; repro, 3 loopback bots, box-open): the first entry whose
+rand.jsonl holds `group_order` records (docs/net/TAP.md), so ours seeds snapshot group order from vanilla's.
+
 No spoil records (hunt-2/hunt-3 taps, before ClockTap's `spoil`); recapture with ClockTap if one matters:
 `clocks-s5`, `netvis-dismountkill`, `combat2-deathmarker-s3`, `combat2-eats-s18`, `combat3-groundwatch-s40`,
 `combat3-metabolism-s2`, `drops-backpack-s9`, `drops-backpack-s21`, `hackcrate-hackprogress`, `hackcrate-loot`,
