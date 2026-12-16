@@ -142,8 +142,8 @@ pub(crate) fn log_parent(world: &World, e: Entity) {
     crate::determinism::spawnlog::parented(world, e, owner);
 }
 
-/// port: AutoTurret.TryAddWeaponToTurret's re-parent — onto `parent`'s `bone` (its group),
-/// networked and not Disabled. TODO: the muzzle-aligned local pose (each gun's MuzzleTransform).
+/// port: BaseEntity.SetParent(BaseEntity,UInt32,Boolean,Boolean) of a turret's gun (`TryAddWeaponToTurret`) — onto
+/// `parent`'s `bone` (its group), networked and not Disabled. The pose and flags: `autoturret::attach`.
 #[crate::probe::hit]
 pub fn attach_to_entity(world: &mut World, e: Entity, parent: Entity, bone: u32) {
     let Some((pid, group)) = world.get::<Networkable>(parent).map(|n| (n.id, n.group)) else {
