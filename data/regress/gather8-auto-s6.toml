@@ -30,8 +30,8 @@ max_differ = 22
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 120
-max_payload_diffs = 40
+max_state_diffs = 118
+max_payload_diffs = 38
 absent = [
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/playerioents/commandblock/command.block.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/playerioents/commandblock/command.block.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -92,22 +92,25 @@ absent = [
     "rpc server_requestdata missing rpc client_receiveadditionaldata @ waterpurifier.deployed: IOEntity.Server_RequestData: IsVisible(#.#)",
     "rpc serversetfireworkdesign missing update @ mortarpattern: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
     "rpc startreload extra destroy @ pistol_revolver.entity: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc playerattack missing effect decal_bullet_flesh_exit_01 @ player: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "rpc playerattack missing rpc client_setjustattacked @ player: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
 ]
 causes = [
     "ConsoleCommand extra destroy waterstorage @ -: -",
     "ConsoleCommand extra destroy wolf2 @ -: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand extra rpc hitnotify @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: PlayerAttack: IsActiveItem failed",
     "rpc doimmediatedemolish extra console gametip.showtoast_translated @ marketterminal: player hurt: # type # health # [player #]",
     "rpc moveitem missing destroy @ -: player hurt: #.# type # health #.# [player #]",
     "rpc onprojectilericochet missing rpc client_setjustattacked @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc playerattack missing effect decal_bullet_flesh_exit_01 @ player: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "rpc playerattack extra rpc hitnotify @ player: AntiHack EffectHack: Tried to run an impact effect outside of entity 'scientistnpc_junkpile_pistol' bounds by #.#m",
+    "rpc playerattack missing effect decal_bullet_flesh_exit_01 @ player: player hurt: #.# type # health #.# [player #]",
     "rpc playerattack missing rpc client_resetline @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "rpc playerattack missing rpc client_setjustattacked @ player: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc playerattack missing rpc client_setjustattacked @ player: PlayerAttack: IsActiveItem failed",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ marketterminal: -",
     "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
