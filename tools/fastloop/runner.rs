@@ -52,6 +52,7 @@ mod __runner {
         out: std::cell::RefCell<Option<std::io::BufWriter<std::fs::File>>>,
     }
 
+    // Forward every Port method: a defaulted one left out silently changes outcomes (read_by_vanilla: failu -> fail).
     impl<P: Port> Port for Logged<'_, P> {
         fn run(&self, v: &Vector, probed: &HashSet<String>) -> Option<Result<Observed, String>> {
             let r = self.port.run(v, probed);
@@ -65,6 +66,9 @@ mod __runner {
         }
         fn schema(&self) -> Option<&Schema> {
             self.port.schema()
+        }
+        fn read_by_vanilla(&self, f: &str, unmodelled: &str) -> Option<bool> {
+            self.port.read_by_vanilla(f, unmodelled)
         }
     }
 
