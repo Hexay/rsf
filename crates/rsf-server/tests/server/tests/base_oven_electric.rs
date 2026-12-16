@@ -46,6 +46,7 @@ fn io_child() -> ChildDef {
         marker: false,
         skip: false,
         embedded: false,
+        reparent: None,
         disk: ProtoEntity { base_entity: Some(Box::new(BaseEntity::default())), ..Default::default() },
     }
 }

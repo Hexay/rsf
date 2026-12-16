@@ -13,6 +13,7 @@ use serde::Deserialize;
 
 use crate::Error;
 use crate::entity::visibility::LIMBO_GROUP;
+use crate::math::unity::transform::Local;
 use crate::truth::Prefabs;
 
 /// Where a child hangs: on the root or an earlier child, at `bone`; or loose (`None`), posed
@@ -22,6 +23,14 @@ pub enum Attach {
     /// 0 = the root, k = the k-th child (1-based).
     Parent { index: usize, bone: u32 },
     Loose,
+}
+
+/// The prefab's own pose of an embedded child: the nodes between it and its parent entity (root
+/// first) and its local pose under the last.
+#[derive(Debug, Clone)]
+pub struct Reparent {
+    pub via: Vec<Local>,
+    pub local: Local,
 }
 
 #[derive(Debug, Clone)]
@@ -44,6 +53,9 @@ pub struct ChildDef {
     /// Nested in the root's prefab: spawned after the root and parented after its first snapshot
     /// (`BaseEntity.OnParentSpawning`), which therefore has no parent but the local pose.
     pub embedded: bool,
+    /// An embedded child under non-entity nodes: `OnParentSpawning`'s `SetParent(worldPositionStays)`
+    /// re-derives its local position from the parent's spawn pose (children/spawn.rs `kept_local_pos`).
+    pub reparent: Option<Reparent>,
     /// Its `Save(forDisk)`.
     pub disk: ProtoEntity,
 }
@@ -72,7 +84,24 @@ struct RawChild {
     dies_with_root: bool,
     #[serde(default)]
     embedded: bool,
+    prefab: Option<RawPrefabPose>,
     save: String,
+}
+
+#[derive(Deserialize)]
+struct RawPrefabPose {
+    via: Vec<[f32; 10]>,
+    local: [f32; 7],
+}
+
+fn local(p: [f32; 3], q: [f32; 4], s: [f32; 3]) -> Local {
+    Local { position: rsf_physics::v3(p[0], p[1], p[2]), rotation: rsf_physics::quat(q[0], q[1], q[2], q[3]), scale: rsf_physics::v3(s[0], s[1], s[2]) }
+}
+
+fn reparent(p: RawPrefabPose) -> Option<Reparent> {
+    let node = |n: &[f32; 10]| local([n[0], n[1], n[2]], [n[3], n[4], n[5], n[6]], [n[7], n[8], n[9]]);
+    let l = p.local;
+    (!p.via.is_empty()).then(|| Reparent { via: p.via.iter().map(node).collect(), local: local([l[0], l[1], l[2]], [l[3], l[4], l[5], l[6]], [1.0; 3]) })
 }
 
 #[derive(Deserialize)]
@@ -117,6 +146,7 @@ fn child(c: RawChild, prefabs: &Prefabs) -> Result<ChildDef, Error> {
         marker: info.is_some_and(|p| p.is("MapMarker")),
         skip: info.is_none_or(|p| p.is("HeldEntity")) || c.group == Some(LIMBO_GROUP),
         embedded: c.embedded,
+        reparent: c.prefab.and_then(reparent),
         disk: decode(&c.save)?,
     })
 }

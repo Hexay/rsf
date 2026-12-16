@@ -143,6 +143,14 @@ fn take(world: &mut World, pick: impl Fn(&TrackPin) -> bool) -> Option<TrackPin>
     Some(q.remove(i))
 }
 
+/// The spawn pose of a fresh body [`claim_fresh`] already moved to its later sighting: vanilla's
+/// `OnParentSpawning` children were parented before that fall.
+pub fn spawn_pose(world: &World, e: Entity) -> Option<(Vec3, rsf_physics::Quat)> {
+    let at = world.get::<Pending>(e)?.at;
+    let q = world.get::<crate::entity::bounds::StoredRotation>(e)?.q;
+    Some((at, q))
+}
+
 /// A fresh vehicle's `ServerInit` in a replay: the recorded spawn it is.
 pub fn claim_fresh(world: &mut World, e: Entity) {
     // a thrown body (a recorder's whole ServerInit runs) falls by its own pins: weapons::body_pins
