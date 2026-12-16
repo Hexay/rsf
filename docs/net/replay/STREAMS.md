@@ -29,7 +29,10 @@ replay randdiff <vanilla rand.jsonl | dir> <ours replay out dir>       # port ga
   (tools/tap `JitterTap.cs`, NPCAutoTurret left out: ~450 records/s at monuments), tagged by net id;
   ours replays them from `rand::jitter` (IO graph invokes and `entity::invoke_handler`). Player
   turrets' (`AutoTurret.ServerDo`/`SendAimDir`, captures after 2026-12-16; their initial delays:
-  site `AutoTurret.ServerInit`) are recorded but not yet consumed: autoturret/replay.rs runs ServerDo every frame.
+  site `AutoTurret.ServerInit`, whose stream opens with DecayEntity's `decayVariance` draw, then
+  think, do, aim) drive autoturret/replay.rs `arm_timers`: ServerDo on its jittered timer and the
+  `ServerThink` grid from its delay (window replays: the save's `invoke_at`). SendAimDir stays on
+  the recorded clock ticks. Older captures: ServerDo every frame, grid phased from the recorded tick.
 
 ## Spawn stream (`det-spawns.jsonl`, `replay spawndiff`)
 

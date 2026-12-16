@@ -1,7 +1,8 @@
 //! Replays: a player turret's brain beside vanilla's recorded ticks (`clocks::turret`). The tap
 //! records `IdleTick` only, so ours runs `OfflineTick` (aim up) every frame while offline,
-//! `ServerDo` every frame, and `TargetTick` on the 0.2 s `RunScheduledTick` grid phased from the
-//! last recorded tick; `TargetScan` runs from the scan list as live. The clocks' `Turret` (save,
+//! and `ServerDo` and `TargetTick` (0.2 s `ServerThink` grid) on vanilla's timers when the capture
+//! has them ([`arm_timers`]); else `ServerDo` every frame and the grid phased from the last recorded
+//! tick. `TargetScan` runs from the scan list as live. The clocks' `Turret` (save,
 //! `SendAimDir`) follows the brain's aim. See docs/server/TURRETS.md § Player turrets: brain.
 
 use std::collections::HashMap;
@@ -13,6 +14,9 @@ use crate::clocks::pins::Turret;
 use crate::entity::Networkable;
 
 const TICK: f32 = 0.2;
+const DO_REPEAT: f32 = 0.03;
+const DO_RANDOM: f32 = 0.05;
+const SERVER_INIT: &str = "AutoTurret.ServerInit";
 
 fn player_brain(world: &World, e: Entity) -> bool {
     world.get::<Brain>(e).is_some_and(|b| b.player)
@@ -25,7 +29,11 @@ pub fn scheduled_tick(world: &mut World, e: Entity, at: f32) -> bool {
         return false;
     }
     with_brain(world, e, |w, b| {
-        b.replay_next_tick = at + TICK;
+        if !b.replay_think_armed {
+            b.replay_next_tick = at + TICK;
+        } else if b.replay_next_tick <= at {
+            b.replay_next_tick = crate::entity::invoke_tick::reschedule(at, b.replay_next_tick, TICK);
+        }
         b.last_tick_time = at;
         let targeting = scan::has_target(w, b);
         if targeting {
@@ -50,8 +58,56 @@ pub fn send_state(world: &World, e: Entity, st: &mut Turret) -> Option<bool> {
     Some(scan::has_target(world, b))
 }
 
-/// Every frame, each player turret on the scan list (spawn order): `OfflineTick`, `ServerDo`,
-/// the unrecorded target ticks; then the clocks' aim follows.
+/// `AutoTurret.ServerInit`'s timers on a replay (called from `schedule::server_init`): `InvokeRepeating(ServerThink, Random.Range(0, 1), 0.2)` and
+/// `InvokeRandomized(ServerDo, Random.Range(0, 1), 0.03, 0.05)` when the capture has their timers:
+/// each window-save due (`invoke_at`), else ServerInit's pinned draws (decayVariance, think, do, aim). Without them
+/// [`frame`] runs `ServerDo` every frame and the target ticks from the recorded tick's phase.
+pub fn arm_timers(world: &mut World, e: Entity, loading: bool) {
+    if !player_brain(world, e) {
+        return;
+    }
+    let now = super::time(world);
+    let saved = |w: &World, m| crate::entity::invoke_lockstep::saved_delay(w, e, m);
+    let (think, server_do) = (saved(world, schedule::SERVER_THINK), saved(world, schedule::SERVER_DO));
+    let drawn = (think.is_none() || server_do.is_none()) && !loading && crate::rand::recorded(world, SERVER_INIT);
+    let d: Option<[f32; 3]> = drawn.then(|| {
+        // the recorded stream opens with base DecayEntity.ServerInit's decayVariance draw
+        // TODO(exact): ours' variance still comes from its own stream (`privilege::decay::draw_variance`)
+        crate::rand::range(world, SERVER_INIT, 0.95, 1.0);
+        std::array::from_fn(|_| crate::rand::range(world, SERVER_INIT, 0.0, 1.0))
+    });
+    let think = think.or(d.map(|d| d[0]));
+    let server_do = server_do.or(d.map(|d| d[1]));
+    if let Some(mut b) = world.get_mut::<Brain>(e) {
+        b.replay_do_due = server_do.map(|d| now + d);
+        if let Some(d) = think {
+            b.replay_next_tick = now + d;
+            b.replay_think_armed = true;
+        }
+    }
+}
+
+/// `ServerDo`'s turn at `now` on its timer (always without one), rescheduled as `InvokeHandlerBase.DoTick`.
+fn server_do_due(world: &mut World, e: Entity, now: f32) -> bool {
+    let Some(due) = world.get::<Brain>(e).and_then(|b| b.replay_do_due) else { return true };
+    if now < due {
+        return false;
+    }
+    let id = world.get::<Networkable>(e).map_or(0, |n| n.id.0);
+    let next = crate::entity::invoke_tick::reschedule(now, due, DO_REPEAT)
+        + match crate::rand::jitter::pinned(world, schedule::SERVER_DO, id, DO_RANDOM) {
+            Some(j) => j,
+            // TODO(exact): past the recorded draws ours' own stream stands in
+            None => crate::rand::unpinned_range(world, schedule::SERVER_DO, -DO_RANDOM, DO_RANDOM),
+        };
+    if let Some(mut b) = world.get_mut::<Brain>(e) {
+        b.replay_do_due = Some(next);
+    }
+    true
+}
+
+/// Every frame, each player turret on the scan list (spawn order): `OfflineTick`, `ServerDo` (on
+/// its timer when armed), the unrecorded target ticks; then the clocks' aim follows.
 pub fn frame(world: &mut World, turrets: &mut HashMap<u64, Turret>, now: f32) {
     for e in schedule::scan_list(world) {
         if !player_brain(world, e) {
@@ -59,15 +115,26 @@ pub fn frame(world: &mut World, turrets: &mut HashMap<u64, Turret>, now: f32) {
         }
         let rt = realtime(world);
         let online = scan::is_online(world, e);
+        let run_do = server_do_due(world, e, now);
         let aim_dir = with_brain(world, e, |w, b| {
             if !online {
                 aim::offline_tick(b);
             }
-            let dt = (rt - b.last_server_tick) as f32;
-            b.last_server_tick = rt;
-            aim::update_facing_to_target(w, e, b, dt);
-            if online && scan::has_target(w, b) && b.replay_next_tick > 0.0 && b.replay_next_tick <= now {
+            if run_do {
+                let dt = (rt - b.last_server_tick) as f32;
+                b.last_server_tick = rt;
+                aim::update_facing_to_target(w, e, b, dt);
+            }
+            let due = b.replay_next_tick > 0.0 && b.replay_next_tick <= now;
+            let targeting = online && scan::has_target(w, b);
+            if b.replay_think_armed && due {
+                b.replay_next_tick = crate::entity::invoke_tick::reschedule(now, b.replay_next_tick, TICK);
+            } else if targeting && due {
                 b.replay_next_tick += TICK;
+            } else {
+                return b.aim_dir;
+            }
+            if targeting {
                 b.last_tick_time = now;
                 tick::target_tick(w, e, b);
             }

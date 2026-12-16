@@ -61,6 +61,10 @@ pub struct Brain {
     last_offset: Vec3,
     /// Replays: the next unrecorded `RunScheduledTick` (`replay`).
     replay_next_tick: f32,
+    /// Replays: vanilla's next `ServerDo` due when the capture has its timer; `None` runs it every frame.
+    replay_do_due: Option<f32>,
+    /// Replays: `replay_next_tick` is vanilla's `ServerThink` due (`replay::arm_timers`), not the recorded tick's phase.
+    replay_think_armed: bool,
     /// The `TargetTrigger`'s contents last scan (`OnEntityEnterTrigger`).
     inside: Vec<Entity>,
     /// Inside but refused by a plugin's OnEntityEnter.
@@ -107,6 +111,8 @@ impl Brain {
             peek: 0,
             last_offset: Vec3::ZERO,
             replay_next_tick: 0.0,
+            replay_do_due: None,
+            replay_think_armed: false,
             inside: Vec::new(),
             refused: Vec::new(),
             contents: Default::default(),
