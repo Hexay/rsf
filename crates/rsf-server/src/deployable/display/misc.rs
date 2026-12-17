@@ -1,6 +1,7 @@
 //! Small stashes (hiding) and door closers (taking one off its door).
 
 use crate::base::flags::{RESERVED5};
+use crate::deployable::small::sail_stash_port as stash_port;
 use bevy_ecs::prelude::*;
 
 use super::{Timer, timer};
@@ -18,25 +19,63 @@ use crate::truth::ItemDefinitions;
 #[derive(Component, Debug, Clone, Copy)]
 pub struct StashToggled(pub f32);
 
-/// port: StashContainer.RPC_HideStash → SetHidden(true) — at most one toggle per 3 s;
-/// `RemoveFromNetworkRange` in 3 s, the 3-day `Decay` kill, `Reserved5` (SendNetworkUpdate).
+/// port: StashContainer.RPC_HideStash → SetHidden(true).
 #[crate::probe::hit]
 pub fn hide_stash(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let e = rpc.target;
     if crate::plugins::interact_hooks::pair(world, rsf_plugins::Hook::CanHideStash, rpc.player, e) {
         return Ok(());
     }
-    let now = ctx::now(world);
-    let recent = world.get::<StashToggled>(e).is_some_and(|t| now - t.0 < 3.0);
-    if !recent && !ctx::has(world, e, RESERVED5) {
-        ctx::invoke(world, e, timer(Timer::RemoveFromNetworkRange), 3.0);
-        world.entity_mut(e).insert(StashToggled(now));
-        let decay = crate::entity::invoke::Invoke::Kill(crate::entity::invoke_lockstep::kill::STASH_DECAY);
-        crate::entity::invoke_lockstep::invoke(world, e, decay, 259_200.0);
-        ctx::set(world, e, RESERVED5, true);
-    }
+    let mut s = stash(world, e, ctx::flags(world, e));
+    set_hidden(world, e, &mut s, true);
     crate::plugins::event_hooks::pair(world, rsf_plugins::Hook::OnStashHidden, e, rpc.player);
     Ok(())
+}
+
+/// StashContainer.ServerInit's `SetHidden(false)`.
+pub fn stash_server_init(world: &mut World, e: Entity) {
+    if !ctx::is(world, e, "StashContainer") {
+        return;
+    }
+    // vanilla's ServerInit runs before Load: the saved Reserved5 isn't there yet
+    let mut s = stash(world, e, 0);
+    let fx = stash_port::stash_server_init(&mut s, ctx::now(world));
+    apply(world, e, &s, fx);
+}
+
+fn stash(world: &World, e: Entity, flags: i32) -> stash_port::Stash {
+    stash_port::Stash {
+        flags,
+        last_toggle_time: world.get::<StashToggled>(e).map_or(0.0, |t| t.0),
+        limit_networking: world.get::<LimitNetworking>(e).is_some(),
+        remove_invoking: ctx::is_invoking(world, e, timer(Timer::RemoveFromNetworkRange)),
+    }
+}
+
+/// StashContainer.SetHidden on `e`. TODO(exact): `lastToggleTime` is `realtimeSinceStartup`, ours `Time.time`.
+fn set_hidden(world: &mut World, e: Entity, s: &mut stash_port::Stash, hidden: bool) {
+    let fx = stash_port::set_hidden(s, hidden, ctx::now(world));
+    apply(world, e, s, fx);
+}
+
+fn apply(world: &mut World, e: Entity, s: &stash_port::Stash, fx: Vec<stash_port::StashEffect>) {
+    use stash_port::StashEffect as F;
+    for f in fx {
+        match f {
+            F::InvokeRemoveFromNetworkRange => ctx::invoke(world, e, timer(Timer::RemoveFromNetworkRange), 3.0),
+            F::CancelRemoveFromNetworkRange => ctx::cancel(world, e, timer(Timer::RemoveFromNetworkRange)),
+            F::SendNetworkUpdateImmediate => {
+                world.entity_mut(e).remove::<LimitNetworking>();
+                ctx::update_now(world, e);
+            }
+            F::InvokeDecay => {
+                world.entity_mut(e).insert(StashToggled(s.last_toggle_time));
+                let decay = crate::entity::invoke::Invoke::Kill(crate::entity::invoke_lockstep::kill::STASH_DECAY);
+                crate::entity::invoke_lockstep::invoke(world, e, decay, 259_200.0);
+            }
+            F::SendNetworkUpdate => ctx::set(world, e, RESERVED5, s.flags & RESERVED5 != 0),
+        }
+    }
 }
 
 /// port: StashContainer.RemoveFromNetworkRange — `limitNetworking`: destroyed on every viewer
