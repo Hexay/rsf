@@ -169,6 +169,12 @@ pub fn cleanup_spawned(world: &mut World, e: Entity) {
     for &g in &groups {
         tick::unregister(world, g);
     }
+    // the groups' components die with the dwelling's GameObject: their pending invokes (LateSpawn)
+    // turn null for InvokeHandler.RemoveExpired
+    let senders: Vec<Entity> = world.query::<(Entity, &GroupSender)>().iter(world).filter(|(_, s)| groups.contains(&s.0)).map(|(e, _)| e).collect();
+    for s in senders {
+        world.despawn(s);
+    }
 }
 
 /// The dwelling `e`'s ServerInit with its awoken `groups`: its zone points, then [`dwelling_server_init`].

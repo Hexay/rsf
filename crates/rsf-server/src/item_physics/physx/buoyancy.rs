@@ -1,13 +1,18 @@
-//! `Buoyancy.CheckSleepState` on bags and corpses: every 5 ± 1 s it puts a sleeping body to
-//! sleep and disables itself; at the next check, with a player within 100 m, it wakes the body
-//! (`Rigidbody.WakeUp`). So a resting bag stirs about every 10 s, and so does whatever it touches.
-//! The interval draws are unrecorded: a replay wakes the body where vanilla's recorded track
-//! starts moving again after a rest (`reference::due_wakes`). Without a replay: not modelled.
+//! `Buoyancy.CheckSleepState` (every 5 ± 1 s, lockstep's invoke) and the `Sleep` / `Wake` it
+//! invokes: a sleeping body (or one 6 s in water with no player within 100 m) gets `Sleep`, which
+//! sleeps the Rigidbody and disables the Buoyancy; a disabled one wakes when its body moves or a
+//! player comes near. Off lockstep a replay wakes a resting bag or corpse where vanilla's recorded
+//! track starts moving again (`reference::due_wakes`).
 
 use bevy_ecs::prelude::*;
 
 use super::kinds::{self, Kind};
 use super::{PhysxBody, Scene};
+use crate::deployable::ctx::is;
+use crate::entity::invoke_handler::invoke_randomized;
+
+pub const SLEEP: &str = "Buoyancy.Sleep";
+pub const WAKE: &str = "Buoyancy.Wake";
 
 pub fn pinned_wakes(world: &mut World) {
     for e in super::reference::due_wakes(world) {
@@ -19,5 +24,67 @@ pub fn pinned_wakes(world: &mut World) {
         s.world.wake(id);
         tracing::debug!(target: "physx_trace", "buoyancy wake {e:?}");
         world.entity_mut(e).insert(PhysxBody::Live { id, asleep: false });
+    }
+}
+
+/// `base.enabled` is false: `Sleep` ran and `Wake` hasn't.
+pub(super) fn disabled(s: &Scene, e: Entity) -> bool {
+    s.buoyancy_off.contains(&e)
+}
+
+/// port: Buoyancy.CheckSleepState
+/// TODO(exact): an unadopted saved body's sleep state (`item_physics::is_sleeping`); `rigidBody.isKinematic`; HasLocalPlayers at a child Buoyancy's own position (ours: the
+/// root's); a free item's `timeInWater` (ours 0: only held boats run the cycle); the
+/// `DoCycle(forced: true)` when players arrive at a disabled one.
+#[crate::probe::hit]
+pub fn check_sleep_state(world: &mut World, e: Entity) {
+    // `rigidBody == null`: neither a PhysX body nor a kind PhysX would make one
+    if world.get::<PhysxBody>(e).is_none() && kinds::kind(world, e).is_none() {
+        return;
+    }
+    let asleep = crate::item_physics::is_sleeping(world, e);
+    let Some(s) = world.get_non_send::<Scene>() else { return };
+    let (enabled, time_in_water) = (!disabled(s, e), s.buoyancy.get(&e).map_or(0.0, |b| b.time_in_water));
+    let Some(pos) = world.get::<crate::entity::Transform>(e).map(|t| t.position) else { return };
+    let local = crate::entity::close_connections::has_close_connections(world, pos, 100.0);
+    let mut sleep = asleep || (!local && time_in_water > 6.0);
+    if is(world, e, "BaseVehicle") && crate::base::flags::has(world, e, crate::base::flags::ON) {
+        sleep = false;
+    }
+    if enabled && sleep {
+        return invoke_randomized(world, e, SLEEP, 0.0, -1.0, 0.0);
+    }
+    if !enabled && (!asleep || local) {
+        invoke_randomized(world, e, WAKE, 0.0, -1.0, 0.0);
+    }
+}
+
+/// port: Buoyancy.Sleep
+#[crate::probe::hit]
+pub fn sleep(world: &mut World, e: Entity) {
+    set_body(world, e, true);
+}
+
+/// port: Buoyancy.Wake
+#[crate::probe::hit]
+pub fn wake(world: &mut World, e: Entity) {
+    set_body(world, e, false);
+}
+
+/// `forEntity.BuoyancySleep/Wake` (base: false → the Rigidbody's `Sleep` / `WakeUp`), then `enabled`.
+/// TODO(exact): the overrides (PlayerCorpse ragdoll, PlayerBoat, Tugboat) only toggle `enabled` here.
+fn set_body(world: &mut World, e: Entity, asleep: bool) {
+    let overridden = ["PlayerCorpse", "PlayerBoat", "Tugboat"].iter().any(|t| is(world, e, t));
+    let body = match world.get::<PhysxBody>(e) {
+        Some(&PhysxBody::Live { id, .. }) if !overridden => Some(id),
+        _ => None,
+    };
+    let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
+    if let Some(id) = body {
+        if asleep { s.world.sleep(id) } else { s.world.wake(id) }
+    }
+    if asleep { s.buoyancy_off.insert(e) } else { s.buoyancy_off.remove(&e) };
+    if let Some(id) = body {
+        world.entity_mut(e).insert(PhysxBody::Live { id, asleep });
     }
 }

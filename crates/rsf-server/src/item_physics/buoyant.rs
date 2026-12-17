@@ -1,6 +1,6 @@
 //! Which prefabs carry a `Buoyancy` component (`<rsf.truth>/buoyancy.json`, tools/truth) and its
-//! `Awake` invoke, with or without PhysX: the sleep check's cadence is lockstep's whatever moves
-//! the body. TODO(exact): `CheckSleepState`'s body (it can `Sleep` the Rigidbody) is cadence only.
+//! `Awake` invoke, with or without PhysX. The check's body runs on PhysX's bodies only
+//! (`physx::buoyancy`); without PhysX it is cadence only.
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -97,5 +97,25 @@ pub fn awake(world: &mut World, e: Entity) {
     if placed_buoyancy(world, e) {
         let (initial, repeat, random) = CHECK_SLEEP_TIMING;
         crate::entity::invoke_handler::invoke_randomized(world, e, CHECK_SLEEP, initial, repeat, random);
+    }
+}
+
+/// Lockstep's Buoyancy invokes; false for any other method.
+pub fn run_method(world: &mut World, e: Entity, method: &str) -> bool {
+    #[cfg(feature = "physx")]
+    {
+        use super::physx::buoyancy;
+        match method {
+            CHECK_SLEEP => buoyancy::check_sleep_state(world, e),
+            buoyancy::SLEEP => buoyancy::sleep(world, e),
+            buoyancy::WAKE => buoyancy::wake(world, e),
+            _ => return false,
+        }
+        true
+    }
+    #[cfg(not(feature = "physx"))]
+    {
+        let _ = (world, e);
+        method == CHECK_SLEEP
     }
 }
