@@ -65,7 +65,8 @@ same_as() {
 
 # build <sha>: out/baseline/<sha>, unless it exists; waits for a running build first
 build() {
-  local sha=$1 t0 tmp wt bin from e r n i k part entries
+  # tmp stays global: the EXIT trap reads it after build returns
+  local sha=$1 t0 wt bin from e r n i k part entries
   [ -d "$d/$sha" ] && return 0
   exec 8>"$d/.build.lock"
   flock 8
