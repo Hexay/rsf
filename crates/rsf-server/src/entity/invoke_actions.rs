@@ -15,6 +15,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         || crate::weapons::fireball::run_method(world, e, a.key.method)
         || crate::deployable::run_method(world, e, a.key.method)
         || crate::notify::contacts::run_method(world, a.key.method)
+        || crate::events::schedule::run_method(world, e, a.key.method)
     {
         return;
     }
@@ -22,6 +23,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         "ItemBasedFlowRestrictor.TickPassthroughItemDecay" => crate::io::fuse::tick_decay(world, e),
         rsf_io::gearbox::DESTROY_ITEM => crate::io::fuse::lockstep_tick_destroy(world, e),
         crate::io::grid::SERVER_TICK => crate::io::grid::server_tick(world),
+        crate::metabolism::rain_grace::CHECK => crate::metabolism::rain_grace::check_invoke(world, e),
         crate::io::grid::DETERIORATION_TICK => crate::io::grid_decay::deterioration_tick(world),
         crate::deep_sea::SERVER_TICK => crate::deep_sea::server_tick(world, e),
         crate::deep_sea_terrain::APPLY => crate::deep_sea_terrain::apply(world, e),
