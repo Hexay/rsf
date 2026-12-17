@@ -256,9 +256,16 @@ pub fn log_lines(text: &str) -> Vec<(Vec<&str>, u64)> {
         if p.len() <= 9 {
             return 0;
         }
-        let (Ok(f), Some(at)) = (p[0].parse::<i64>(), seen.get(&place(p))) else { return 0 };
-        let i = at.partition_point(|x| x.0 <= f);
-        at.get(i.wrapping_sub(1)).or(at.get(i)).map_or(0, |x| x.1)
+        let Ok(f) = p[0].parse::<i64>() else { return 0 };
+        let latest = |at: &[(i64, u64)]| {
+            let i = at.partition_point(|x| x.0 <= f);
+            at.get(i.wrapping_sub(1)).or(at.get(i)).copied()
+        };
+        match seen.get(&place(p)) {
+            Some(at) => latest(at).map_or(0, |x| x.1),
+            None if super::place::COMPONENTS.contains(&p[5]) => ancestor_owner(&place(p), &seen, latest),
+            None => 0,
+        }
     };
     let mut ids = Vec::with_capacity(lines.len());
     let mut orphans = Vec::new();
@@ -279,6 +286,29 @@ pub fn log_lines(text: &str) -> Vec<(Vec<&str>, u64)> {
     }
     super::census_chain::by_due(&lines, &mut ids, &orphans);
     lines.into_iter().zip(ids).collect()
+}
+
+/// The owner of a component on a child GameObject (`<entity>/Buoyancy@<child pos>`): the entity whose
+/// hierarchy is the nearest `/`-ancestor of `place`'s, nearest by position at its latest row; 0 if none.
+fn ancestor_owner(place: &str, seen: &HashMap<String, Vec<(i64, u64)>>, latest: impl Fn(&[(i64, u64)]) -> Option<(i64, u64)>) -> u64 {
+    let split = |w: &str| -> Option<(String, [f32; 3])> {
+        let (h, b) = w.rsplit_once('@')?;
+        let mut it = b.split(',').map(|x| u32::from_str_radix(x, 16).ok().map(f32::from_bits));
+        Some((h.to_owned(), [it.next()??, it.next()??, it.next()??]))
+    };
+    let Some((mut up, at)) = split(place) else { return 0 };
+    while let Some(i) = up.rfind('/').filter(|&i| i > 0) {
+        up.truncate(i);
+        let best = seen
+            .iter()
+            .filter_map(|(w, rows)| split(w).filter(|(h, _)| *h == up).map(|(_, p)| (p, latest(rows)?.1)))
+            .map(|(p, id)| ((0..3).map(|k| f64::from(p[k] - at[k]).powi(2)).sum::<f64>(), id))
+            .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+        if let Some((_, id)) = best {
+            return id;
+        }
+    }
+    0
 }
 
 /// The census id of a randomized invoke whose owner has no net id (a scene `PuzzleReset`): its `where`
