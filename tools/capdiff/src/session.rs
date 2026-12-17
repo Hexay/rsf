@@ -34,6 +34,8 @@ pub struct Pkt {
     pub frame_t: Option<f64>,
     /// That frame's `Time.time` (`tap::Frame::time`).
     pub frame_time: Option<f32>,
+    /// The tap stamped that frame (`f`/`tt`), not [`rsf_net::tap::Frame::derived`].
+    pub frame_stamped: bool,
     /// A server send's vanilla frame `Time.time` (`tap::SendFrame::time`).
     pub send_time: Option<f32>,
     /// The line's connection (`tap::Record::conn`): a single-recipient server send's recipient,
@@ -230,6 +232,7 @@ fn cut(recs: &[Record], which: Select, names: &Names, mode: Shared, decode: impl
             unheard: false,
             frame_t: r.frame.map(|f| f.start - start),
             frame_time: r.frame.map(|f| f.time),
+            frame_stamped: r.frame.is_some_and(|f| !f.derived()),
             send_time: r.send.map(|s| s.time),
             conn: r.conn,
         });
@@ -294,6 +297,7 @@ pub fn global(recs: &[Record], decoded: &[Option<Arc<Packet>>], names: &Names) -
                 unheard: dir == Direction::ServerToClient && r.to == 0,
                 frame_t: r.frame.map(|f| f.start - start),
                 frame_time: r.frame.map(|f| f.time),
+                frame_stamped: r.frame.is_some_and(|f| !f.derived()),
                 send_time: r.send.map(|s| s.time),
                 conn: r.conn,
             };
