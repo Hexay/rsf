@@ -63,6 +63,25 @@ DET.md, DET-LOOP.md (det scenarios).
 | Is a result iteration-order dependent? | `regress run --canary` (replay/STREAMS.md § Order canaries) |
 | Is our port of a pure/native vanilla fn bit-exact, and on which inputs does it differ? | `data/oracle/<name>.toml` + `SERVER_DIR=<clone> task oracle:run`, then `task oracle` (TRUTH-EXTRACTOR.md § Oracle) |
 
+## Join snapshot order
+
+Send order is judged by det entries' `sends` stream (replay/DET.md § Judge): byte-exact, a same-frame swap is a
+divergence. Window replays don't judge order (an action compares its key multisets; payload≠ pairs by key and
+entity). One exception: vanilla sends a joining player's snapshot from thread-pool tasks racing the main thread
+(`server.useplayerupdatejobs 3`, `SendSnapshotsAsync` batches), so its order there differs between two runs.
+- **Span**: on the joining connection, the sends strictly between its first `StartLoading` RPC (PlayerInit) and the
+  next `FinishLoading` RPC (EnterGame). A side without both is judged exactly. Later spans (respawns), other
+  connections and every send outside the span stay exact.
+- **Streams**: batches can't be recovered from a capture, so one stream per entity id (Entities, EntityDestroy,
+  GroupChange, RPCMessage) and one main stream for the rest (GroupEnter, console).
+- Inside the span, a reorder that keeps every stream's sends (bytes and frame) in vanilla's order is not a
+  difference. A missing or extra send, other bytes, another frame or an in-stream reorder is:
+  `conn C join span, stream entity N|main: missing in ours|extra in ours|out of order`. After a passing span the
+  connection is compared exactly again.
+- **Counter**: the span positions where ours' send isn't vanilla's but the rule passed: report.txt `join span: N
+  sends … excused`, report.json `det.join_excused`, the regress line `N join-order excused`.
+- Code: `tools/replay/src/det/join_span.rs`.
+
 ## Output
 
 Exit 0 when no life diverges (allow-listed differences aside), 1 otherwise, 2 on bad input. Per
