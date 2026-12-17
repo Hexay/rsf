@@ -40,6 +40,8 @@ for side in branch master; do
   cat >"$p/bin/replay-$side" <<EOF
 #!/bin/sh
 [ "\$1" = --build-info ] && { echo "{\"commit\":\"\$(git rev-parse HEAD)\",\"dirty\":false}"; exit 0; }
+[ "\$1" = regress ] && { env | grep '^RSF_REGRESS_' | grep -v LEASE >"\$PROVE_REC.env"; shift 5
+  for e in "\$@"; do echo "PASS    \$e    0/1 differ, 0 payload≠, 0 state≠ [1s] out/regress/\$e/last-t"; done; exit 0; }
 while [ \$# -gt 0 ]; do [ "\$1" = --out ] && o=\$2; shift; done
 [ "\$CRASH" = $side ] && { echo "thread 'main' panicked"; exit 101; }
 mkdir -p "\$o" && echo '{"totals":{"differ":1,"payload":0},"state":{"totals":{"differences":2}}}' >"\$o/report.json" && echo $side >"\$o/ours.jsonl"
@@ -78,3 +80,13 @@ prove CRASH=branch -- --entries e1 --capture "$p/cap"
 check "prove --capture: the branch crashing blocks" 0 bash -c "$(declare -f said); p='$p'; said 'capture cap: branch: crashed (exit 101)' 1"
 prove X=1 -- --entries e1 --capture "$p/cap"
 check "prove --capture: both sides ran, counts before→after" 0 bash -c "$(declare -f said); p='$p'; said 'capture cap: differ 1→1, payload 0→0, state 2→2, bytes DIFF' 0"
+# the real baseline.sh builds master's side: a trial's RSF_REGRESS_* never reaches it; a staged truth builds apart
+cp "$wt/tools/baseline.sh" "$p/w/tools/" && printf '#!/bin/sh\ngit worktree add -q --detach "$1" "$3"\n' >"$p/w/tools/worktree-add.sh"
+chmod +x "$p/w/tools/"*.sh && pg add -A && pg commit -q -m 'real baseline'
+m=$(pg rev-parse master) bl=$p/w/out/baseline
+rm -rf "$bl" && prove RSF_REGRESS_FRAME_GRID=1 RSF_REGRESS_SERVER=x -- --entries e1
+check "prove: a trial's RSF_REGRESS_* never reaches master's baseline" 0 bash -c "[ -s '$bl/$m/table.tsv' ] && [ -f '$PROVE_REC.env' ] && ! grep -q . '$PROVE_REC.env'"
+mkdir -p "$p/truth" && echo a >"$p/truth/x"
+rm -rf "$bl" "$PROVE_REC.env" && prove RSF_REGRESS_TRUTH="$p/truth" RSF_REGRESS_FRAME_GRID=1 -- --entries e1
+check "prove: a staged truth's baseline is master on it, apart in truth-<key>/" 0 bash -c "[ -s \"\$(echo '$bl'/truth-*/$m/table.tsv)\" ] && [ ! -e '$bl/$m' ] &&
+  [ \"\$(cat '$PROVE_REC.env')\" = 'RSF_REGRESS_TRUTH=$p/truth' ]"

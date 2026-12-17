@@ -24,30 +24,42 @@ if [ "$cmd" = after ] && [ -z "${BASELINE_TOOLS:-}" ]; then
   BASELINE_TOOLS=$here BASELINE_SELF=$self exec bash "$self" after "$@"
 fi
 [ -z "${BASELINE_SELF:-}" ] || trap 'rm -f "$BASELINE_SELF"' EXIT
-mkdir -p "$d" || exit 2
 . "$here/rundir-lib.sh"
 # a gate's priority, remote-slot ban, LTO and regress lease are its own
-unset LOCK_PRIO REMOTE_SLOTS RSF_REGRESS_LEASE FG_LOCKED RSF_LTO
-log() { echo "$(date -Is) $*" >>"$d/runs.log"; }
+unset LOCK_PRIO REMOTE_SLOTS FG_LOCKED RSF_LTO
+# Gotcha: a trial's RSF_REGRESS_* (prove.sh's caller's env) once built master's baseline as a grid run: none reach a build.
+# RSF_REGRESS_TRUTH is kept on purpose: master on a staged dump, built apart in truth-<key>/ (key: the dump's path, files,
+# sizes, mtimes), so out/baseline/<sha>/ is always master as installed. Locks, .building, .want and runs.log stay shared.
+for v in $(compgen -e | grep '^RSF_REGRESS_' | grep -vx RSF_REGRESS_TRUTH); do unset "$v"; done
+top=$d on=
+if [ -n "${RSF_REGRESS_TRUTH:-}" ]; then
+  [ "$cmd" = after ] && { echo "baseline: after is master's own: unset RSF_REGRESS_TRUTH" >&2; exit 2; }
+  t=$(realpath -e "$RSF_REGRESS_TRUTH") || exit 2
+  d=$top/truth-$( { echo "$t"; find "$t" -printf '%P %s %T@\n' | sort; } | sha256sum | cut -c1-12)
+  on=" on ${d##*/}"
+fi
+mkdir -p "$top" || exit 2
+log() { echo "$(date -Is) $1$on ${*:2}" >>"$top/runs.log"; }
 sha_of() { git -C "$base" rev-parse -q --verify "$1^{commit}" || { echo "baseline: no commit $1" >&2; exit 2; }; }
 last_s() { cat "$(ls -t "$d"/*/seconds 2>/dev/null | head -n 1)" 2>/dev/null || echo 1000; }
 
 # building: `building <sha9> <done>/<n> since <s>s, ETA <s>s` while a live build runs, else exit 1
 building() {
-  local sha start n tmp pid now done e
-  read -r sha start n tmp pid 2>/dev/null <"$d/.building" && kill -0 "$pid" 2>/dev/null || return 1
+  local sha start n tmp pid now done e o=
+  read -r sha start n tmp pid 2>/dev/null <"$top/.building" && kill -0 "$pid" 2>/dev/null || return 1
+  [ "${tmp%/*}" = "$top" ] || o=" on ${tmp%/*}" o=" on ${o##*/}"
   now=$(date +%s) done=$(cat "$tmp"/chunk-*.txt 2>/dev/null | grep -cE '^(PASS|FAIL|ERROR) ')
   if [ "$done" -gt 0 ]; then e=$(((now - start) * (n - done) / done)); else e=$(($(last_s) - (now - start))); fi
-  echo "building ${sha:0:9} $done/$n since $((now - start))s, ETA $((e > 0 ? e : 60))s"
+  echo "building ${sha:0:9}$o $done/$n since $((now - start))s, ETA $((e > 0 ? e : 60))s"
 }
 
 status() {
   local s=${1:-} b
   [ -n "$s" ] && [ -d "$d/$s" ] && { echo "ready $d/$s"; return 0; }
   b=$(building) || b=
-  [ -z "$s" ] && { echo "${b:-idle}; newest: $(ls -t "$d" | grep -m1 -E '^[0-9a-f]{40}$')"; return 0; }
-  [[ $b == "building ${s:0:9} "* ]] && { echo "$b"; return 3; }
-  [ "$(cat "$d/.want" 2>/dev/null)" = "$s" ] && { echo "queued after: ${b:-nothing}; then ~$(last_s)s"; return 3; }
+  [ -z "$s" ] && { echo "${b:-idle}; newest$on: $(ls -t "$d" | grep -m1 -E '^[0-9a-f]{40}$')"; return 0; }
+  [[ $b == "building ${s:0:9}$on "* ]] && { echo "$b"; return 3; }
+  [ -z "$on" ] && [ "$(cat "$top/.want" 2>/dev/null)" = "$s" ] && { echo "queued after: ${b:-nothing}; then ~$(last_s)s"; return 3; }
   echo "missing"
   return 4
 }
@@ -68,12 +80,12 @@ build() {
   # tmp stays global: the EXIT trap reads it after build returns
   local sha=$1 t0 wt bin from e r n i k part entries
   [ -d "$d/$sha" ] && return 0
-  exec 8>"$d/.build.lock"
+  exec 8>"$top/.build.lock"
   flock 8
   [ -d "$d/$sha" ] && { exec 8>&-; return 0; }
   t0=$(date +%s) tmp=$d/.tmp-$sha-$$
   # no half baseline: a build that ends early leaves nothing
-  trap '[ -d "$tmp" ] && "$base/tools/rm-out.sh" "$tmp" >/dev/null; rm -f "$d/.building"' EXIT
+  trap '[ -d "$tmp" ] && "$base/tools/rm-out.sh" "$tmp" >/dev/null; rm -f "$top/.building"' EXIT
   if from=$(same_as "$sha"); then
     cp -r --reflink=auto "$d/$from" "$tmp" && echo "$sha" >"$tmp/commit" && echo "$from" >"$tmp/from" && mv -T "$tmp" "$d/$sha" || return 1
     log "${sha:0:9} copied from ${from:0:9} (only docs changed)"
@@ -90,7 +102,7 @@ build() {
   bin=$(realpath "$bin")
   mapfile -t entries < <(ls "$wt"/data/regress/*.toml | sed 's#.*/##; s#\.toml$##')
   n=${#entries[@]} k=${BASELINE_CHUNK:-40}
-  echo "$sha $t0 $n $tmp $$" >"$d/.building"
+  echo "$sha $t0 $n $tmp $$" >"$top/.building"
   export RSF_REGRESS_LEASE=$$
   for ((i = 0; i < n; i += k)); do
     part=("${entries[@]:i:k}")
@@ -109,7 +121,7 @@ build() {
   echo $(($(date +%s) - t0)) >"$tmp/seconds"
   mv -T "$tmp" "$d/$sha" || return 1
   log "${sha:0:9} built in $(cat "$d/$sha/seconds")s: $(cut -f2 "$d/$sha/table.tsv" | sort | uniq -c | paste -sd' ')"
-  rm -f "$d/.building"
+  rm -f "$top/.building"
   exec 8>&-
 }
 
@@ -122,7 +134,7 @@ case $cmd in
     s=$(status "$sha")
     [ "$s" = missing ] && s="not built: building it now (~$(last_s)s$(b=$(building) && echo ", after the running one: $b"))"
     echo "baseline: ${sha:0:9} $s" >&2
-    build "$sha" && [ -d "$d/$sha" ] || { echo "baseline: build of ${sha:0:9} failed ($d/runs.log)" >&2; exit 1; }
+    build "$sha" && [ -d "$d/$sha" ] || { echo "baseline: build of ${sha:0:9} failed ($top/runs.log)" >&2; exit 1; }
     echo "$d/$sha"
     ;;
   after)

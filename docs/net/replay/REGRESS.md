@@ -37,7 +37,7 @@ Captured windows (a botfarm scenario dir or `repro` `r<n>`) that must not get wo
   and `regress pin … --live` refuses the capture.
 - **Server args:** `RSF_REGRESS_SERVER='+rsf.trace F'` adds them to every entry (part of the cache key like
   every `RSF_*` var); an entry's own `server = [...]` under `[replay]` goes after it.
-- **Staged truth:** `RSF_REGRESS_TRUTH=<dir>` replays on another full truth dump.
+- **Staged truth:** `RSF_REGRESS_TRUTH=<dir>` replays on another full truth dump (prove.sh: both sides, FASTGATE.md § Baseline).
 - **Framed set:** `data/regress-framed/` holds frame-recorded twins (ClockTap `frames`/`needs`, calldiff
   `frame` probes; research/recapture-handover.md), which no gate runs. Run or pin them with
   `RSF_REGRESS_SET=data/regress-framed replay regress run|pin …`. Both sets share the store `out/regress/<name>/`,
