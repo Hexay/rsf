@@ -168,6 +168,8 @@ Reference for docs/net/REPLAY.md (read its § Which tool first).
     rest/first `Think` and lifetime; the falls of explosives knocked loose after their first
     contact, vanilla's `FixedUpdate` phase per body and the game time its hitches lost —
     docs/server/COMBAT-FIRE.md, docs/server/COMBAT.md § Explosives.
+  - `bradley` (`probe_bradley.rs`, from vanilla's probes): the window's `BradleyAPC.FixedUpdate`
+    / `LateUpdate` pose records as recorded, played by the hull (docs/server/BRADLEY.md § Pins).
   - `inventory_ticks` (`ticks.rs`): when vanilla's `InventoryUpdate` invoke ran (its
     `note.craft_start`/`craft_done` and own `UpdatedItemContainer`s no client packet caused); the
     server's next run snaps to the recorded one within half a period (`entity::inventory`), as the

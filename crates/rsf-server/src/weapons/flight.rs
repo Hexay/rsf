@@ -64,6 +64,8 @@ pub struct Body {
     pub had_rb: bool,
     /// `transform.hasChanged` since its last position tick (a PhysX body's, `physx::thrown`).
     pub changed: bool,
+    /// Its first rigidbody step ran (`weapons::start_contact` is checked there).
+    pub started: bool,
 }
 
 /// `NetworkPositionTick` keeps calling `TransformChanged` this many ticks after a stop.
@@ -98,6 +100,7 @@ impl Body {
             lateral: None,
             had_rb: false,
             changed: false,
+            started: false,
         }
     }
 
@@ -174,14 +177,18 @@ fn net_owner(world: &World, e: Option<Entity>) -> Option<u64> {
     world.get::<Networkable>(e?).map(|n| n.id.0)
 }
 
+/// The collider owners a body never meets: itself, its creator, its `ignoreEntity`.
+fn skip_owners(world: &World, e: Entity) -> [Option<u64>; 3] {
+    let me = world.get::<Networkable>(e).map(|n| colliders::owner(n.id));
+    let x = world.get::<Explosive>(e);
+    [me, net_owner(world, x.and_then(|x| x.creator)), net_owner(world, x.and_then(|x| x.ignore))]
+}
+
 /// The nearest hit along `new Ray(from, dir)` that is not the body, its creator or its
 /// `ignoreEntity`.
 pub(super) fn cast(world: &World, e: Entity, from: PVec3, dir: PVec3, radius: f32, len: f32, mask: i32) -> Option<rsf_physics::Hit> {
     let dir = normalized(dir);
-    let me = world.get::<Networkable>(e).map(|n| colliders::owner(n.id));
-    let x = world.get::<Explosive>(e);
-    let creator = net_owner(world, x.and_then(|x| x.creator));
-    let ignore = net_owner(world, x.and_then(|x| x.ignore));
+    let [me, creator, ignore] = skip_owners(world, e);
     let mut hits = Vec::new();
     let phys = world.resource::<Physics>();
     phys.game()
@@ -228,7 +235,13 @@ fn rigidbody_step(world: &mut World, e: Entity, mut b: Body, pos: PVec3) {
     b.velocity = b.velocity * (1.0 / (1.0 + b.def.drag * FIXED_DT));
     let len = crate::entity::tick_history::magnitude(b.velocity) * FIXED_DT;
     let dir = normalized(b.velocity);
-    let Some(h) = cast(world, e, pos, dir, b.def.radius, len, body_mask(world, e)) else {
+    let mask = body_mask(world, e);
+    let mut hits = if b.started { Vec::new() } else { super::start_contact::start_contacts(world, pos, dir, b.def.radius, mask, skip_owners(world, e)) };
+    b.started = true;
+    if hits.is_empty() {
+        hits.extend(cast(world, e, pos, dir, b.def.radius, len, mask));
+    }
+    let Some(&h) = hits.first() else {
         world.entity_mut(e).insert(b);
         return set_pose(world, e, pos + b.velocity * FIXED_DT, None);
     };
@@ -242,11 +255,15 @@ fn rigidbody_step(world: &mut World, e: Entity, mut b: Body, pos: PVec3) {
     b.moving = h.normal.y < 0.5;
     world.entity_mut(e).insert(b);
     set_pose(world, e, at, None);
-    let target = hit_entity(world, &h);
-    if crate::deployable::media::recorder::is_recorder(world, e) {
-        return crate::deployable::media::recorder::on_collision(world, e, &h, target);
+    for h in hits {
+        let target = hit_entity(world, &h);
+        if crate::deployable::media::recorder::is_recorder(world, e) {
+            crate::deployable::media::recorder::on_collision(world, e, &h, target);
+            continue;
+        }
+        let last_bounce = world.get::<Body>(e).map_or(b.last_bounce, |b| b.last_bounce);
+        stick::on_collision(world, e, &h, target, speed, last_bounce);
     }
-    stick::on_collision(world, e, &h, target, speed, b.last_bounce);
 }
 
 pub(super) fn set_pose(world: &mut World, e: Entity, at: PVec3, rotation: Option<PVec3>) {

@@ -17,12 +17,15 @@ fn rowboat(world: &World, e: Entity) -> Option<&Vehicle> {
 }
 
 /// port: MotorRowboat.ServerInit — after BaseBoat's (`timeSinceLastUsedFuel = 0` is the model's):
-/// `InvokeRandomized(BoatDecay, Random.Range(30, 60), 60, 6)`'s draw; the schedule is
-/// `determinism::start`'s table.
+/// `InvokeRandomized(BoatDecay, Random.Range(30, 60), 60, 6)`: cadence only on lockstep's handler (a
+/// loaded boat's is `determinism::start`'s table); the decay itself is [`boat_decay`]'s model.
 #[crate::probe::hit]
-pub fn server_init(world: &mut World) {
-    crate::rand::range(world, "MotorRowboat.ServerInit", 30.0, 60.0);
+pub fn server_init(world: &mut World, e: Entity) {
+    let first = crate::rand::range(world, "MotorRowboat.ServerInit", 30.0, 60.0);
+    crate::entity::invoke_handler::invoke_randomized(world, e, DECAY, first, 60.0, 6.0);
 }
+
+pub const DECAY: &str = "MotorRowboat.BoatDecay";
 
 /// port: MotorRowboat.BoatDecay — none while `IsDying` (Broken), else `WaterVehicleDecay(this, 60,
 /// timeSinceLastUsedFuel, motorrowboat's decay convars, preventDecayIndoors)`.

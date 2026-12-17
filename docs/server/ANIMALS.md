@@ -104,7 +104,9 @@ across action windows).
   no ragdoll physics). A corpse that died before the window's save is missing (hunt-2 s16's boar).
   A `DirectionalDamage` of type Suicide (`kill`) is never a bite. A hit (`DirectionalDamage` or a lone `TakeDamageHit`) with a
   Flesh impact at the player's local (0, 1, 0) and no normal in the same frame is a vehicle's
-  `TriggerHurtNotChild` (docs/server/VEHICLES.md), not a bite, whatever animal stands near.
+  `TriggerHurtNotChild` (docs/server/VEHICLES.md), not a bite, whatever animal stands near. Nor is
+  one in the frame of a `CLIENT_FireGun` ending within 3 m of the player: a Bradley's gun, which the
+  server runs (r30: a god player's coax hits landed twice).
 
 ## Livestock (`livestock/`)
 

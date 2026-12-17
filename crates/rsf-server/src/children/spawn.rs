@@ -267,6 +267,7 @@ fn spawn_one(world: &mut World, d: &ChildDef, at: Made, parent: Option<(Made, u3
         }
     }
     crate::lifecycle::server_init(world, e);
+    crate::spawn_group::boat::server_init(world, e, root);
     match parented {
         Some(p) if d.embedded => {
             // OnParentSpawning: Spawn's snapshot carries the prefab-local pose and no parent;

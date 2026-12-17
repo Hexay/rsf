@@ -53,8 +53,12 @@ pub(crate) fn create_in_as(world: &mut World, id: Option<crate::entity::NetId>, 
     if let Some(groups) = nested {
         npc::dwelling_spawned(world, e, prefab, groups);
     }
-    crate::children::spawn_for_group(world, e);
-    crate::entity::components_port::broadcast_on_parent_spawning(world, e);
+    // a vehicle's children follow base.Spawn's first update (BaseEntity.Spawn's BroadcastOnParentSpawning,
+    // BaseVehicle.SpawnSubEntities); a marker is ServerInit's. TODO(exact): other roots' embedded children too
+    let after_update = crate::children::spawns_own(world, e);
+    if !after_update {
+        spawn_children(world, e);
+    }
     if unsaved {
         crate::persist::save_list::disable_saving(world, e);
         if let Some(items) = world.get::<crate::loot::LootInventory>(e).map(|l| l.0.items.clone()) {
@@ -62,6 +66,14 @@ pub(crate) fn create_in_as(world: &mut World, id: Option<crate::entity::NetId>, 
         }
     }
     crate::entity::network::send_network_update_immediate(world, e);
+    if after_update {
+        spawn_children(world, e);
+    }
     crate::lifecycle::spawned(world, e);
     Some(e)
+}
+
+fn spawn_children(world: &mut World, e: Entity) {
+    crate::children::spawn_for_group(world, e);
+    crate::entity::components_port::broadcast_on_parent_spawning(world, e);
 }

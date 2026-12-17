@@ -117,6 +117,14 @@ impl InvokeHandler {
         self.add.add(a);
     }
 
+    /// `CancelInvoke` of `k` when `IsInvoking`: listed or queued.
+    pub fn cancel_running(&mut self, k: Key) {
+        let queued = self.add.idx.get(&k).map(|&i| self.add.vals[i]);
+        if let Some(a) = self.listed(k).or(queued).filter(|_| !self.del.contains(k)) {
+            self.queue_remove(a);
+        }
+    }
+
     #[crate::probe::hit]
     /// port: InvokeHandlerBase.QueueRemove
     pub fn queue_remove(&mut self, a: InvokeAction) {

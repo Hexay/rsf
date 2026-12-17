@@ -45,6 +45,8 @@ struct Full {
     fixed_grid: Vec<[f64; 2]>,
     #[serde(default)]
     game_lag: Vec<[f64; 2]>,
+    #[serde(default)]
+    bradley: Vec<serde_json::Value>,
     #[serde(flatten)]
     inventory: super::inventory_pins::InventoryPins,
     // Gotcha: string keys — `flatten` above buffers the map, and u64 keys then fail to parse.
@@ -140,6 +142,8 @@ pub struct SpawnPins {
     /// Hitches that set the recording's game clock back while bodies flew: (seconds, lost);
     /// consumed as they pass (`weapons::body_pins::apply_lag`).
     pub game_lag: VecDeque<[f64; 2]>,
+    /// Vanilla's Bradley pose records (`events::bradley::pins`), taken at startup.
+    pub bradley: Vec<serde_json::Value>,
     pub inventory: super::inventory_pins::InventoryPins,
     /// Per userid, each next `RespawnAt`'s point `[x, y, z, yaw]` (several replayed players;
     /// `rsf.spawnpoint` is one point for everyone).
@@ -249,6 +253,7 @@ impl SpawnPins {
             thrown_bodies: f.thrown_bodies,
             fixed_grid: f.fixed_grid,
             game_lag: f.game_lag.into(),
+            bradley: f.bradley,
             inventory: f.inventory,
             spawns: by_user(f.spawns)?.into_iter().map(|(u, v)| (u, v.into())).collect(),
             new_players: by_user(f.new_players)?.into_iter().map(|(u, v)| (u, v.into())).collect(),

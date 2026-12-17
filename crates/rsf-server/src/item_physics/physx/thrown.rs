@@ -130,9 +130,10 @@ fn other(world: &World, s: &Scene, live: &HashMap<u32, Entity>, (a, shape): (Act
 
 /// port: EntityCollisionMessage.OnCollisionEnter — each report naming a thrown body (actor 0's
 /// side first) calls its `OnCollision` with the other side's entity, unless either is gone or the
-/// same entity; the normal points out of the other shape.
-/// TODO(exact): a stuck body's later reports in the same step are skipped (Unity's removal of the
-/// message component is deferred); `IgnoreCollision` for a refused stick is not applied
+/// same entity; the normal points out of the other shape. A body stuck by an earlier report of
+/// the same batch still hears, with its velocity before the batch (see `stick::on_contact`).
+/// TODO(exact): `IgnoreCollision` for a refused stick is not applied; two shapes of one actor
+/// (r30's C4 in a Bradley) report in the reverse of vanilla's stick order
 #[crate::probe::hit]
 pub(super) fn on_reports(world: &mut World, reports: &[Report]) {
     if reports.is_empty() {
@@ -146,17 +147,22 @@ pub(super) fn on_reports(world: &mut World, reports: &[Report]) {
             _ => None,
         })
         .collect();
+    let before: HashMap<Entity, (bool, PVec3)> = live
+        .values()
+        .filter_map(|&e| Some((e, (world.get::<Parented>(e).is_some(), world.get::<Body>(e)?.velocity))))
+        .collect();
     for r in reports {
         for (me, them, sign) in [(r.a, r.b, 1.0f32), (r.b, r.a, -1.0)] {
-            hear(world, &live, r, me, them, sign);
+            hear(world, &live, &before, r, me, them, sign);
         }
     }
 }
 
-fn hear(world: &mut World, live: &HashMap<u32, Entity>, r: &Report, me: (Actor, u32), them: (Actor, u32), sign: f32) {
+fn hear(world: &mut World, live: &HashMap<u32, Entity>, before: &HashMap<Entity, (bool, PVec3)>, r: &Report, me: (Actor, u32), them: (Actor, u32), sign: f32) {
     let Actor::Dynamic(id) = me.0 else { return };
     let Some(&e) = live.get(&id) else { return };
-    if world.get_entity(e).is_err() || world.get::<Explosive>(e).is_none() || world.get::<Parented>(e).is_some() {
+    let Some(&(stuck, velocity)) = before.get(&e) else { return };
+    if stuck || world.get_entity(e).is_err() || world.get::<Explosive>(e).is_none() {
         return;
     }
     let Some(b) = world.get::<Body>(e).copied() else { return };
@@ -167,6 +173,6 @@ fn hear(world: &mut World, live: &HashMap<u32, Entity>, r: &Report, me: (Actor, 
     }
     let point = rsf_physics::v3(r.point[0], r.point[1], r.point[2]);
     let normal = rsf_physics::v3(r.normal[0] * sign, r.normal[1] * sign, r.normal[2] * sign);
-    let speed = crate::entity::tick_history::magnitude(b.velocity);
+    let speed = crate::entity::tick_history::magnitude(velocity);
     crate::weapons::explosive::stick::on_contact(world, e, (point, normal, collider), target, speed, b.last_bounce);
 }
