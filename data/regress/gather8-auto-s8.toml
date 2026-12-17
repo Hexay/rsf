@@ -4,7 +4,6 @@ source = "/srv/agents/work/rustframework/out/botfarm/recap1/s8"
 [replay]
 from_mark = "start-8"
 to_mark = "end-8"
-frame_grid = true
 map = "proceduralmap.2000.2026.289.map"
 colliders = "out/physics/26139947/colliders5.bin"
 moderators = [
@@ -13,6 +12,7 @@ moderators = [
     76561190000000002,
 ]
 console = false
+frame_grid = true
 
 [files]
 "probe.jsonl" = "6a980aaf6e70af203862fdf7a1fa4b1cb7f6faaff099c68933dad92cfe418e28"
@@ -30,7 +30,7 @@ console = false
 max_differ = 77
 max_unmapped = 3
 max_kicked = 0
-max_unequal_probes = 372
+max_unequal_probes = 333
 max_state_diffs = 351
 max_payload_diffs = 56
 absent = [

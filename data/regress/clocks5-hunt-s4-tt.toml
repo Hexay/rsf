@@ -4,7 +4,6 @@ source = "/srv/agents/work/rustframework/out/botfarm/clocks5-hunt/s4"
 [replay]
 from_mark = "start-4"
 to_mark = "end-4"
-frame_grid = true
 map = "proceduralmap.2000.2026.289.map"
 moderators = [
     76561190000000000,
@@ -15,6 +14,7 @@ moderators = [
     76561190000000005,
 ]
 console = false
+frame_grid = true
 
 [files]
 "probe.jsonl" = "780bd36249f73be80c28306439eb5e22833cdbc9db8e516c1811bca8c909dac4"
@@ -32,8 +32,8 @@ console = false
 max_differ = 11
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 2460
-max_state_diffs = 34
+max_unequal_probes = 1991
+max_state_diffs = 33
 max_payload_diffs = 53
 absent = []
 causes = [

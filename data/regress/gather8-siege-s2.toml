@@ -4,7 +4,6 @@ source = "/srv/agents/work/rustframework/out/botfarm/recap1/s2"
 [replay]
 from_mark = "start-2"
 to_mark = "end-2"
-frame_grid = true
 map = "proceduralmap.2000.2026.289.map"
 colliders = "out/physics/26139947/colliders5.bin"
 moderators = [
@@ -13,6 +12,7 @@ moderators = [
     76561190000000002,
 ]
 console = false
+frame_grid = true
 
 [files]
 "probe.jsonl" = "898d01c9bc4776e95812e4cace73bca96e424fbe1069e9d41e6835644e91b73e"
@@ -30,9 +30,9 @@ console = false
 max_differ = 20
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 1244
-max_state_diffs = 46
-max_payload_diffs = 32
+max_unequal_probes = 81
+max_state_diffs = 42
+max_payload_diffs = 31
 absent = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",

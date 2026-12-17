@@ -5,10 +5,10 @@ area = "siege"
 [replay]
 from_mark = "start-3"
 to_mark = "end-3"
-frame_grid = true
 map = "proceduralmap.2000.2026.289.map"
 moderators = [76561190000000000]
 console = false
+frame_grid = true
 
 [files]
 "probe.jsonl" = "d05bdf52a911bba4c812ba543ffb3e2184f4cfd9084365319f801382f15223dd"
@@ -26,7 +26,7 @@ console = false
 max_differ = 0
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 329
+max_unequal_probes = 0
 max_state_diffs = 10
 max_payload_diffs = 5
 absent = []
