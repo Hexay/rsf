@@ -1,0 +1,23 @@
+# botfarm repro script (docs/net/REPRO.md § Reach): a boat building station placed by the god bot
+# (Planner DoPlace on land is refused, error_inwater_wants; then entity.spawn), then EditBoat, ClearArea and
+# FinishBuilding; a motor rowboat spawned at the coast, fuelled and driven.
+god
+flat -250 450 14
+clear 20
+give 1993693904 1
+place 1993693904 boatbuildingstation.deployed 7
+wait 2000
+spawn boatbuildingstation.deployed 7
+wait 3000
+rpc boatbuildingstation.deployed BoatBuildingStation.EditBoat
+wait 3000
+rpc boatbuildingstation.deployed BoatBuildingStation.ClearArea
+wait 2000
+rpc boatbuildingstation.deployed BoatBuildingStation.FinishBuilding
+wait 3000
+wet rowboat 654 -240 4 10
+wait 4000
+give -946369541 50
+fuel rowboat -946369541 50
+drive rowboat 6000
+wait 3000

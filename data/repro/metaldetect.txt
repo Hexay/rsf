@@ -1,0 +1,27 @@
+# botfarm repro script (docs/net/REPRO.md § Reach): dropped items left to despawn (itemdespawn cut to
+# 5 s: DroppedItem.IdleDestroy buries them, BuriedItems.Register), a metal detector source spawned at a
+# fixed spot, the detector wielded and scanning, a flag requested at that spot (Vector3 -262,3.4,440).
+god
+teleport -256 440
+clear 15
+console server.itemdespawn 5
+console server.itemdespawn_quick 5
+give 479143914 10
+give 95950017 10
+drop 479143914 10
+drop 95950017 10
+wait 20000
+spawn metal_detector_source.entity 0 -262 440
+wait 2000
+give 1168856825 1
+wield 1168856825
+wait 1000
+rpcb metal_detector.entity BaseMetalDetector.SV_SetSweetspotScanning 1
+walk -261 440
+wait 3000
+rpcx metal_detector.entity BaseMetalDetector.RPC_RequestFlag 000083c39a9959400000dc43
+wait 3000
+rpcb metal_detector.entity BaseMetalDetector.SV_SetSweetspotScanning 0
+console server.itemdespawn 300
+console server.itemdespawn_quick 30
+wait 1000

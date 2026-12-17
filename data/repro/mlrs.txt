@@ -1,0 +1,17 @@
+# botfarm repro script (docs/net/REPRO.md § Reach): the bigmap MLRS (-316.8, -247.5) loaded by
+# `vehicle.fixcars` (MLRS.AdminFixUp: rockets and the aiming module; its storages refuse RPC_OpenLoot),
+# the god bot seated, a target 200 m north set (RPC_SetTargetHitPos Vector3 -316.8,0,-47.5), fired;
+# the rockets fly and land while the bot stays seated.
+god
+teleport -312 -244
+wait 3000
+console vehicle.fixcars
+wait 1000
+mount mlrs.entity
+wait 1000
+rpcx mlrs.entity MLRS.RPC_SetTargetHitPos 66669ec30000000000003ec2
+wait 1000
+rpc mlrs.entity MLRS.RPC_Fire_Rockets
+wait 30000
+dismount
+wait 2000

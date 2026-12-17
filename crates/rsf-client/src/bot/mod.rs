@@ -19,6 +19,7 @@ mod scenario;
 mod script;
 mod script_deploy;
 mod script_ent;
+mod script_hold;
 mod script_loot;
 mod script_throw;
 mod script_wire;

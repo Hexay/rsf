@@ -1,0 +1,15 @@
+# botfarm repro script (docs/net/REPRO.md § Reach): rad-counting containers (ItemModContainerRads: a
+# large backpack, a water jug) and radioactive water in the god bot's inventory; then the bigmap oil
+# rig whose RadiationSphere sits at (184.5, 35.6, 1353.0): a rig crate hacked there (HackingStarted
+# restarts the sphere's radiation), the bot inside it while the radiation ramps.
+god
+give -907422733 1
+give -119235651 1
+give 1811780502 500
+wait 2000
+console teleportpos 184.5,37,1351
+wait 3000
+console entity.spawn codelockedhackablecrate_oilrig 186.5,36,1351
+wait 2000
+rpc codelockedhackablecrate_oilrig HackableLockedCrate.RPC_Hack
+wait 45000
