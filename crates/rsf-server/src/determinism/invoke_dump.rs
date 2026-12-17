@@ -74,7 +74,7 @@ fn line(world: &World, f: i64, handler: &str, i: usize, a: InvokeAction, due: f3
             let ty = super::place::sender_type(&p.type_name, a.key.method).to_owned();
             // a component's invoke targets the component, not a BaseNetworkable: InvokeLog's id is 0
             let id = if ty == p.type_name { n.id.0 } else { 0 };
-            (ty, id, super::place::sender_where(world, a.key.sender).unwrap_or_else(|| "-".into()))
+            (ty, id, super::place::sender_where(world, a.key.sender, a.key.method).unwrap_or_else(|| "-".into()))
         }
         // a MonoBehaviour sender (spawn group, puzzle ticker): its start-list site; InvokeLog's id is 0
         _ => unnetworked(world, a).map_or(("-".into(), 0, "-".into()), |(t, p)| (t, 0, p)),

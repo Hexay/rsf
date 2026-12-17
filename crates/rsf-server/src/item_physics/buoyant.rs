@@ -7,17 +7,27 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 
 use bevy_ecs::prelude::*;
+use rsf_physics::{Vec3, quat, v3};
 use serde_json::Value;
 
 use crate::entity::Networkable;
+use crate::math::unity::transform::Local;
 use crate::truth::Prefabs;
+use crate::truth::world_bounds::bits;
 
 pub const CHECK_SLEEP: &str = "Buoyancy.CheckSleepState";
 /// `InvokeRandomized(CheckSleepState, 0.5, 5, 1)`: initial, repeat, random.
 pub const CHECK_SLEEP_TIMING: (f32, f32, f32) = (0.5, 5.0, 1.0);
 
-/// Lowercase prefab path → each Buoyancy's GameObject path under the root (`""` = the root).
-type Table = HashMap<String, Vec<String>>;
+/// One Buoyancy: its GameObject path under the root (`""` = the root) and the local poses of the
+/// nodes from the root down to it (`$nodes`; None in a dump older than that field).
+struct Buoy {
+    path: String,
+    nodes: Option<Vec<Local>>,
+}
+
+/// Lowercase prefab path → its Buoyancies in `GetComponentsInChildren` order.
+type Table = HashMap<String, Vec<Buoy>>;
 
 /// buoyancy.json by truth dir, parsed once per process (a leaked table; tests share it).
 static LOADED: Mutex<Vec<(PathBuf, &'static Table)>> = Mutex::new(Vec::new());
@@ -33,7 +43,7 @@ fn table(world: &World) -> &'static Table {
         .and_then(|t| serde_json::from_str::<Value>(&t).ok())
         .and_then(|v| {
             let prefabs = v.get("prefabs")?.as_object()?;
-            Some(prefabs.iter().filter_map(|(k, v)| Some((k.to_lowercase(), paths(v.get("buoyancy")?)?))).collect())
+            Some(prefabs.iter().filter_map(|(k, v)| Some((k.to_lowercase(), buoys(v.get("buoyancy")?)?))).collect())
         })
         .unwrap_or_default();
     let t: &'static Table = Box::leak(Box::new(parsed));
@@ -41,16 +51,43 @@ fn table(world: &World) -> &'static Table {
     t
 }
 
-fn paths(list: &Value) -> Option<Vec<String>> {
-    list.as_array()?.iter().map(|b| Some(b.get("path").and_then(Value::as_str).unwrap_or("").to_owned())).collect()
+fn buoys(list: &Value) -> Option<Vec<Buoy>> {
+    list.as_array()?
+        .iter()
+        .map(|b| {
+            let path = b.get("$path").and_then(Value::as_str).unwrap_or("").to_owned();
+            let nodes = b.get("$nodes").and_then(Value::as_array).and_then(|n| n.iter().map(node).collect());
+            Some(Buoy { path, nodes })
+        })
+        .collect()
+}
+
+fn node(n: &Value) -> Option<Local> {
+    let f = |k: &str, i: usize| bits(n.get(k)?.get(i)?);
+    let v = |k: &str| Some::<Vec3>(v3(f(k, 0)?, f(k, 1)?, f(k, 2)?));
+    let rotation = quat(f("localRotation", 0)?, f("localRotation", 1)?, f("localRotation", 2)?, f("localRotation", 3)?);
+    Some(Local { position: v("localPosition")?, rotation, scale: v("localScale")? })
+}
+
+fn buoys_of(world: &World, e: Entity) -> Option<(&'static [Buoy], bool)> {
+    let info = world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))?;
+    Some((table(world).get(&info.path.to_lowercase())?, info.is("BaseVehicle")))
+}
+
+/// `e`'s one Buoyancy when it sits below the root: its path and the nodes' local poses, root side
+/// first. A dump without `$nodes` gives None: that Buoyancy is placed on the root as before.
+pub fn child(world: &World, e: Entity) -> Option<(&'static str, &'static [Local])> {
+    match buoys_of(world, e)?.0 {
+        [b] if !b.path.is_empty() => Some((&b.path, b.nodes.as_deref()?)),
+        _ => None,
+    }
 }
 
 /// `e` carries a Buoyancy whose invoke place `determinism::place` can name: a vehicle's (its
-/// `#<net id>`) or one on the root. TODO(exact): a child Buoyancy of a non-vehicle (item drops,
-/// an unpacked parachute) needs that child's world position.
+/// `#<net id>`), one on the root or a prefab's only one. TODO(exact): a ragdoll's bone Buoyancies
+/// (player_corpse_new: root + 8) need their bones' world poses; ours files only the root's.
 pub fn placed_buoyancy(world: &World, e: Entity) -> bool {
-    let Some(info) = world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)) else { return false };
-    table(world).get(&info.path.to_lowercase()).is_some_and(|p| info.is("BaseVehicle") || p.iter().any(String::is_empty))
+    buoys_of(world, e).is_some_and(|(p, vehicle)| vehicle || p.len() == 1 || p.iter().any(|b| b.path.is_empty()))
 }
 
 /// port: Buoyancy.Awake — `InvokeRandomized(CheckSleepState, 0.5, 5, 1)`; a restored body's
