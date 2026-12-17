@@ -54,7 +54,7 @@ pub fn drop(world: &mut World, arg: &Arg) -> String {
     String::new()
 }
 
-/// port: ConVar.PatrolHelicopter.call
+/// `heli.call` (`admin::COMMANDS`): `convars_port::heli_call`.
 pub fn call(world: &mut World, arg: &Arg) -> String {
     crate::events::convars_port::heli_call(world, arg);
     String::new()
@@ -75,7 +75,7 @@ fn caller_position(world: &World, arg: &Arg) -> Option<PVec3> {
     crate::entity::bounds::position(world, player)
 }
 
-/// port: PatrolHelicopterAI.heliInstance — the last heli whose `Update` ran: the highest net id
+/// `PatrolHelicopterAI.heliInstance`: the last heli whose `Update` ran: the highest net id
 /// not spawned this frame (`frame::update`'s order).
 /// TODO(exact): vanilla keeps a destroyed one (then "no heli instance") and the static outlives frames.
 fn heli_instance(world: &mut World) -> Option<Entity> {
