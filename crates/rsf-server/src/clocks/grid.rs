@@ -44,8 +44,6 @@ pub struct FrameGrid {
     dt: Vec<f32>,
     /// Each frame's `Time.time` as vanilla's f32 (`at` holds it only to the ns).
     tt: Vec<f32>,
-    /// Each frame's realtime lead over its `Time.time` (`frame_rts`; a frame without one keeps the last).
-    rt: Vec<f32>,
     /// The packets' one-way delay: a frame's own events precede its step by this much.
     lag: Duration,
     /// Sim seconds − vanilla `Time.time` of every frame (lag included).
@@ -64,25 +62,20 @@ pub fn start(world: &mut World) {
     let lag = c.frame_lag;
     let now = world.resource::<crate::sim::SimTime>().now;
     let open = now.as_secs_f64();
-    let (mut at, mut dt, mut tt, mut rt) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
-    let (mut leads, mut lead) = (c.frame_rts.iter().peekable(), 0.0);
-    for (k, (t, d)) in recorded(c).into_iter().enumerate() {
-        while let Some(&[_, l]) = leads.next_if(|r| r[0] as usize <= k) {
-            lead = f32::from_bits(l);
-        }
+    let (mut at, mut dt, mut tt) = (Vec::new(), Vec::new(), Vec::new());
+    for (t, d) in recorded(c) {
         let s = open + t - origin + lag;
         if s > open {
             at.push(Duration::from_secs_f64(s));
             dt.push(d);
             tt.push(t as f32);
-            rt.push(lead);
         }
     }
     if at.is_empty() {
         return;
     }
     tracing::info!("frame grid{}: {} vanilla frames from {:.4}s", if step { "" } else { " (placing only)" }, at.len(), at[0].as_secs_f64() - open);
-    world.insert_resource(FrameGrid { at, dt, tt, rt, lag: Duration::from_secs_f64(lag), shift: open - origin + lag, step });
+    world.insert_resource(FrameGrid { at, dt, tt, lag: Duration::from_secs_f64(lag), shift: open - origin + lag, step });
 }
 
 /// The stepping grid (`+rsf.framegrid 1`).
@@ -213,14 +206,6 @@ pub fn invoke_frame_time(world: &World, due: f32, after: usize) -> Option<f32> {
 /// The `Time.time` of the stepping grid's frame at `now` (vanilla's f32), `None` off its frames.
 pub fn time_of(world: &World, now: Duration) -> Option<f64> {
     stepping(world)?.time_of(now)
-}
-
-/// How far the stepping grid's frame at `now` reads `realtimeSinceStartup` past `Time.time` + skew (`frame_rts`).
-/// TODO(exact): the lead is the frame's first ClockTap record, a few ms after its `Net.sv.Cycle` reads.
-pub fn real_lead(world: &World, now: Duration) -> Option<f32> {
-    let g = stepping(world)?;
-    let k = g.at.partition_point(|&a| a <= now + REACH).checked_sub(1)?;
-    (now.abs_diff(g.at[k]) <= REACH).then(|| g.rt[k])
 }
 
 /// Whether a step at `now` is a split inside the stepping grid (a joining member's handshake,

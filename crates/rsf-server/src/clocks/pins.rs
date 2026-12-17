@@ -211,9 +211,6 @@ pub struct ClockPins {
     /// pins): each run's start plus its dts.
     #[serde(default)]
     pub frame_tts: Vec<u32>,
-    /// [frame index, f32 bits of its realtime lead over `Time.time`] (replay `frame_times::frame_rts`).
-    #[serde(default)]
-    pub frame_rts: Vec<[u32; 2]>,
     /// Vanilla's `Time.time` at the pins' clock origin: frames run on the pins' clock, as packets.
     #[serde(default)]
     pub frame_origin: Option<f64>,

@@ -100,27 +100,6 @@ pub fn frame_times(frames: &[u32], runs: &[[u32; 2]], seen: impl IntoIterator<It
     out
 }
 
-/// `frame_rts`: per frame with a ClockTap record (as `tts`), [its index, f32 bits of how far its first record's
-/// wall time runs past its `Time.time`, less the first such frame's]. `realtimeSinceStartup` is read live, so it
-/// keeps the wall's pace where a frame's `Time.time` does not (inv4-partialname-s28: two joins 2.9967 s apart in
-/// `Time.time`, 3.015 s in realtime, decide the mission queue's 3 s cooldown).
-pub fn frame_rts(tts: &[u32], clocks: &[super::Rec]) -> Vec<[u32; 2]> {
-    let mut first: std::collections::HashMap<u32, f64> = std::collections::HashMap::new();
-    for c in clocks.iter().filter(|c| c.clock != "frames") {
-        let Some(tt) = c.tt.filter(|&b| (f32::from_bits(b) * FIXED_STEP_HZ).fract() != 0.0) else { continue };
-        first.entry(tt).and_modify(|t| *t = t.min(c.t)).or_insert(c.t);
-    }
-    let mut base = None;
-    let mut out = Vec::new();
-    for (k, tt) in tts.iter().enumerate() {
-        let Some(&t) = first.get(tt) else { continue };
-        let lead = t - f64::from(f32::from_bits(*tt));
-        let b = *base.get_or_insert(lead);
-        out.push([k as u32, ((lead - b) as f32).to_bits()]);
-    }
-    out
-}
-
 /// [`frame_times`] over pins' `frames` / `frame_runs` values.
 pub fn frame_times_pinned(frames: &Value, runs: &Value, seen: impl IntoIterator<Item = f32>) -> Vec<u32> {
     let frames: Vec<u32> = serde_json::from_value(frames.clone()).unwrap_or_default();

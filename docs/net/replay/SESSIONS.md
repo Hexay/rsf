@@ -136,10 +136,11 @@ the rest keep the free clock), the sim steps only on vanilla's frames
   it runs only the handshake (`Sim::split_step`), and the next frame keeps its recorded dt.
   Split steps log `grid: split step`; none may land on a vanilla frame;
 - the end save keeps its exact step, on vanilla's save frame + `frame_lag` (STATEDIFF.md § Clocks, end gap);
-- each frame steps at its own `Time.time` (`clock_ticks.frame_tts`, replay `frame_times.rs`), and
-  `realtimeSinceStartup` adds the frame's lead over it (`frame_rts`: its first ClockTap record's wall
-  time, `grid::real_lead`): realtime is read live, and inv4-partialname-s28's two joins 2.9967 s apart
-  in `Time.time` were 3.015 s apart in realtime, deciding the mission queue's 3 s cooldown.
+- each frame steps at its own `Time.time` (`clock_ticks.frame_tts`, replay `frame_times.rs`).
+  Gap: `realtimeSinceStartup` stays `Time.time` + skew. Vanilla reads it live (inv4-partialname-s28: two
+  joins 2.9967 s apart in `Time.time`, 3.015 s in realtime, decide the mission queue's 3 s cooldown), but
+  its reads (e.g. TeamUpdate's `teamLifetime`) come 0.3-3.7 ms after every ClockTap record of their frame,
+  so no same-or-earlier record gives it within 0.4 ms; a first-record lead moved sends both ways.
 Why it is the goal: the free clock's frames are packet-driven, so frame-count rules land on ours'
 4.17 ms frames, not vanilla's (deaths-npchits-s14: `NetworkPositionTick`'s six-send tail after a
 mortar stops, 22 ms vs vanilla's 37 ms, decides a group invoke's reschedule; grid 51 → 32 differ).

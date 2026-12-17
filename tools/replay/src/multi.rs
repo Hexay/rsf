@@ -172,7 +172,6 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
         let mut ct = crate::clock_ticks::clock_ticks(&clocks, g.origin());
         let tts = ct.extra("frames").zip(ct.extra("frame_runs")).map_or_else(Vec::new, |(f, r)| crate::clock_ticks::frame_times::frame_times_pinned(f, r, seen_tts));
         if !tts.is_empty() {
-            ct.set("frame_rts", serde_json::json!(crate::clock_ticks::frame_times::frame_rts(&tts, &all_clocks)));
             ct.set("frame_tts", serde_json::json!(tts));
         }
         crate::probe_relations::pin(&mut ct, recs, g.origin());

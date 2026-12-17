@@ -63,12 +63,10 @@ pub fn pin_real_skew(world: &mut World, skew: f32) {
     }
 }
 
-/// `Time.realtimeSinceStartup` now: at vanilla's `Time.time` (`determinism::start::time`), plus the
-/// stepping grid frame's realtime lead (`clocks::grid::real_lead`). The one port of it;
-/// `autoturret::realtime` is the separate `realtimeSinceStartupAsDouble`.
+/// `Time.realtimeSinceStartup` now: at vanilla's `Time.time` (`determinism::start::time`). The one
+/// port of it; `autoturret::realtime` is the separate `realtimeSinceStartupAsDouble`.
 pub fn realtime(world: &World) -> f32 {
-    let lead = crate::clocks::grid::real_lead(world, world.resource::<SimTime>().now).unwrap_or(0.0);
-    real_time(world, crate::determinism::start::time(world)) + lead
+    real_time(world, crate::determinism::start::time(world))
 }
 
 /// `Time.unscaledTime`: the frame's realtime (tools/tap DetClock rewrites it to the same clock).
