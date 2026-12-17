@@ -116,8 +116,9 @@ pub fn triggered_event_spawn(world: &mut World, e: Entity) {
 /// port: CargoShip.Spawn (the layout draw)
 /// port: CargoShip.ServerInit — FindInitialNode in 2 s, the
 /// hull set on the water line, the crate slots, StartEgress when docking is done, the loot rounds.
-/// SpawnSubEntities and CreateMapMarker are children.json's; BuildingCheck is not ported. A saved
-/// ship (`Restored` with `cargoShip`) is `Load`ed after.
+/// SpawnSubEntities and CreateMapMarker are children.json's (the speaker wiring:
+/// `sub_entities_port::link_speakers`). A saved ship (`Restored` with `cargoShip`) is `Load`ed after.
+/// TODO(exact): `Invoke(DisableCollisionTest, 10f)` is not queued.
 // TODO(exact): split Spawn/ServerInit (vanilla runs Spawn's layout draw first) once a regress entry spawns a ship
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
@@ -135,6 +136,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     let groups = world.resource::<data::CargoData>().layout_groups(layout, world.resource::<crate::truth::StringPool>());
     crate::spawn_group::anchored::awake(world, e, groups);
     timer(world, e, Timer::FindInitialNode, 2.0);
+    repeating(world, e, Timer::BuildingCheck, 1.0, 5.0);
     let pos = crate::entity::bounds::position(world, e).unwrap_or_default();
     let rot = crate::entity::bounds::rotation_of(world, e);
     let root = local(pos, rot);
@@ -179,6 +181,7 @@ fn run(world: &mut World, e: Entity, t: Timer) {
         Timer::PreHarborLeaveHorn => harbor::play_horn(world, e),
         Timer::CraneCountdownDelay => crane::countdown_delay(world, e),
         Timer::CraneProcessMovement => crane::process_crane_movement(world, e),
+        Timer::BuildingCheck => sub_entities_port::building_check(world, e),
     }
 }
 
