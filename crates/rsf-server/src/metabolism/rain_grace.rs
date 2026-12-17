@@ -54,10 +54,37 @@ pub fn restore(world: &mut World, start_ticks: i64) {
     set_active(world, true);
 }
 
-/// port: Climate.CheckRainGracePeriod (InvokeRepeating 10 s) → EndRainGracePeriod
+pub const CHECK: &str = "Climate.CheckRainGracePeriod";
+
+/// The start list's `CheckRainGracePeriod` row while the grace runs: `InvokeHandler.Instance`
+/// sends it (sort key and phase its), InvokeLog labels it `Climate`. The handler then runs it.
+pub fn start_row(world: &mut World) -> Option<crate::determinism::boot_queue::Row> {
+    const PLACE: &str = "/InvokeHandler@00000000,00000000,00000000";
+    world.get_resource::<RainGrace>()?;
+    let e = world.spawn_empty().id();
+    let a = crate::entity::invoke_handler::InvokeAction { key: crate::entity::invoke_handler::Key::named(e, CHECK), id: 0, initial: CHECK_EVERY as f32, repeat: CHECK_EVERY as f32, random: 0.0 };
+    Some((format!("InvokeHandler/{CHECK}/{PLACE}/{:020}", 0), format!("Climate/{CHECK}/{PLACE}"), a))
+}
+
+/// port: Climate.CheckRainGracePeriod → EndRainGracePeriod (its CancelInvoke) — the handler's row.
+#[crate::probe::hit]
+pub fn check_invoke(world: &mut World, sender: Entity) {
+    if world.get_resource::<RainGrace>().is_some_and(|g| over(world, g.start_ticks) == Some(false)) {
+        return;
+    }
+    world.remove_resource::<RainGrace>();
+    set_active(world, false);
+    crate::entity::invoke_handler::cancel_invoke(world, sender, CHECK);
+}
+
+/// port: Climate.CheckRainGracePeriod (InvokeRepeating 10 s) → EndRainGracePeriod, off lockstep's
+/// handler ([`check_invoke`] on it).
 #[crate::probe::hit]
 pub fn update(world: &mut World) {
     let Some(g) = world.get_resource::<RainGrace>().copied() else { return };
+    if world.get_resource::<crate::entity::invoke_handler::InvokeHandler>().is_some_and(|h| h.listed_senders(CHECK).next().is_some()) {
+        return;
+    }
     if now(world) < g.next_check {
         return;
     }

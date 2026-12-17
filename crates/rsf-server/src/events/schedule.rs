@@ -24,6 +24,8 @@ pub struct Schedule {
     /// `EventScheduleDynamicTickrate.tickRate`.
     pub tick_rate: f32,
     next_run: f32,
+    /// The sender of its `RunSchedule` row on lockstep's handler, which then runs it ([`start_rows`]).
+    sender: Option<Entity>,
 }
 
 /// `EventSchedule.allEvents`, in truth's order.
@@ -38,7 +40,7 @@ pub fn install(world: &mut World, data: &EventData) {
     let mut out = Vec::new();
     for def in data.schedules.iter().filter(|d| d.enabled) {
         let hours_remaining = crate::rand::range(world, "EventSchedule.OnEnable", def.min_hours, def.max_hours);
-        out.push(Schedule { def: def.clone(), hours_remaining, last_run: 0, tick_rate: 1.0, next_run: now + PERIOD });
+        out.push(Schedule { def: def.clone(), hours_remaining, last_run: 0, tick_rate: 1.0, next_run: now + PERIOD, sender: None });
     }
     world.insert_resource(Schedules(out));
 }
@@ -56,7 +58,7 @@ pub fn frame(world: &mut World) {
         let due = {
             let mut s = world.resource_mut::<Schedules>();
             let s = &mut s.0[i];
-            let due = s.next_run <= now;
+            let due = s.sender.is_none() && s.next_run <= now;
             if due {
                 s.next_run += PERIOD;
             }
@@ -66,6 +68,38 @@ pub fn frame(world: &mut World) {
             run_schedule(world, i);
         }
     }
+}
+
+const RUN: &str = "EventSchedule.RunSchedule";
+const RUN_WIPE: &str = "EventScheduleWipeOffset.RunSchedule";
+
+/// The start list's `RunSchedule` rows, one per schedule (its world GameObject the place); the
+/// handler runs them from then on.
+pub fn start_rows(world: &mut World) -> Vec<crate::determinism::boot_queue::Row> {
+    let n = world.get_resource::<Schedules>().map_or(0, |s| s.0.len());
+    (0..n)
+        .map(|i| {
+            let e = world.spawn_empty().id();
+            let mut s = world.resource_mut::<Schedules>();
+            let s = &mut s.0[i];
+            s.sender = Some(e);
+            let method = if s.def.ty == "EventScheduleWipeOffset" { RUN_WIPE } else { RUN };
+            let site = format!("{}/{method}//assets/bundled/prefabs/world/{}.prefab@00000000,00000000,00000000", s.def.ty, s.def.name);
+            let a = crate::entity::invoke_handler::InvokeAction { key: crate::entity::invoke_handler::Key::named(e, method), id: 0, initial: PERIOD, repeat: PERIOD, random: 0.0 };
+            (format!("{site}/{:020}", 0), site, a)
+        })
+        .collect()
+}
+
+/// The handler's `RunSchedule` of the schedule `e` sends, when it is one.
+pub fn run_method(world: &mut World, e: Entity, method: &str) -> bool {
+    if method != RUN && method != RUN_WIPE {
+        return false;
+    }
+    if let Some(i) = world.get_resource::<Schedules>().and_then(|s| s.0.iter().position(|s| s.sender == Some(e))) {
+        run_schedule(world, i);
+    }
+    true
 }
 
 /// port: EventSchedule.RunSchedule — `EventScheduleWipeOffset.RunSchedule` returns while
