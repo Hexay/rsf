@@ -218,7 +218,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         shore_drift::server_init(world, e);
     }
     if rowboat {
-        engine::boat_decay::server_init(world);
+        engine::boat_decay::server_init(world, e);
     }
     ballista::server_init(world, e);
     balloon_ground::server_init(world, e);

@@ -65,6 +65,7 @@ fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
     crate::vehicle::balloon_equip::on_kill(world, e);
     crate::livestock::lifecycle::on_destroy(world, e);
     crate::events::dungeon_destroy::before_base(world, e);
+    cancel_destroyed_invokes(world, e);
     children_on_parent_removed(world, e, id);
     crate::vehicle::car_body_detach::destroyed(world, e);
     crate::animal::brain::food::destroy_shared(world, e);
@@ -117,6 +118,22 @@ fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
     }
     crate::combat::corpse::drop_items(world, e);
     world.despawn(e);
+}
+
+/// port: LootContainer.DoServerDestroy's `CancelLootRefreshCountdown`, then BaseEntity.DoServerDestroy's
+/// `ToggleNetworkPositionTick(false)`: lockstep's handlers drop them now, not at `RemoveExpired`.
+#[crate::probe::hit]
+fn cancel_destroyed_invokes(world: &mut World, e: Entity) {
+    use super::invoke_handler::{InvokeHandler, Key};
+    use super::invoke_tick::Handler;
+    let npt = crate::npc::poses::NPT;
+    if let Some(mut h) = world.get_resource_mut::<InvokeHandler>() {
+        h.cancel_running(Key::named(e, crate::loot::refresh_clock::SPAWN_LOOT));
+        h.cancel_running(Key::named(e, npt));
+    }
+    if let Some(mut h) = world.get_resource_mut::<super::invoke_fixed::InvokeHandlerFixedTime>() {
+        h.list_mut().cancel_running(Key::named(e, npt));
+    }
 }
 
 /// port: BaseEntity.DoServerDestroy's `children.ToArray()` loop — one pass in `children` order, each
