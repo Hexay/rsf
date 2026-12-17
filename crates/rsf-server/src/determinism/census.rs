@@ -157,7 +157,8 @@ struct Fire {
 /// everything pending). A draw is an invoke's when DoTick's reschedule plus that draw's
 /// `Random.Range(-random, random)` is, bit for bit, the due vanilla listed at the invoke's next
 /// run: DoTick's span also holds action draws the census has no record for, so position alone
-/// can't tell. An invoke whose next run is past the log's end takes the next unkeyed draw.
+/// can't tell. An invoke with no checkable next due (past the log's end, re-registered, killed)
+/// takes the first free draw between its checked neighbours' draws, if any.
 fn label_jitter(draws: &mut [Draw], invokes: &str) {
     let mut runs: HashMap<String, Vec<(i64, f32, f32, f32)>> = HashMap::new();
     let mut order: Vec<(i64, String)> = Vec::new();
@@ -197,17 +198,35 @@ fn label_jitter(draws: &mut [Draw], invokes: &str) {
         let f = draws[at].f;
         let end = at + draws[at..].iter().take_while(|d| d.f == f).count();
         let ticks: Vec<usize> = (at..end).filter(|&i| draws[i].site == DO_TICK).collect();
+        let fs = fires.get(&f).map_or(&[][..], Vec::as_slice);
+        let mut hit: Vec<Option<usize>> = vec![None; fs.len()];
         let mut cursor = 0;
-        for fire in fires.get(&f).map_or(&[][..], Vec::as_slice) {
-            let hit = ticks[cursor..].iter().position(|&i| match fire.next {
-                Some(next) => fire.base + UnityRandom::from_state(draws[i].s0).range(-fire.random, fire.random) == next,
-                None => true,
-            });
-            if let Some(k) = hit {
-                draws[ticks[cursor + k]].key = fire.key.clone();
+        for (j, fire) in fs.iter().enumerate() {
+            let Some(next) = fire.next else { continue };
+            let k = ticks[cursor..].iter().position(|&i| fire.base + UnityRandom::from_state(draws[i].s0).range(-fire.random, fire.random) == next);
+            if let Some(k) = k {
+                hit[j] = Some(cursor + k);
                 cursor += k + 1;
+            }
+        }
+        // gotcha: a sender killed earlier in the frame is still listed but never draws (DoServerDestroy cancels its NPT)
+        let mut lo = 0;
+        for j in 0..fs.len() {
+            if let Some(t) = hit[j] {
+                lo = t + 1;
+                continue;
+            }
+            let hi = hit[j + 1..].iter().flatten().next().copied().unwrap_or(ticks.len());
+            if fs[j].next.is_none() && lo < hi {
+                hit[j] = Some(lo);
+                lo += 1;
             } else {
-                tracing::trace!(target: "lockstep", "label: no draw for {} at {f} (base {}, next {:?}, cursor {cursor}/{})", fire.key, fire.base, fire.next, ticks.len());
+                tracing::trace!(target: "lockstep", "label: no draw for {} at {f} (base {}, next {:?})", fs[j].key, fs[j].base, fs[j].next);
+            }
+        }
+        for (fire, t) in fs.iter().zip(hit) {
+            if let Some(t) = t {
+                draws[ticks[t]].key = fire.key.clone();
             }
         }
         at = end;
