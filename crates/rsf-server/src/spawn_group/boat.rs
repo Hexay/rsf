@@ -134,10 +134,6 @@ pub(crate) fn spawn_group_at(world: &mut World, at: (f32, f32), rot: rsf_physics
         let p = Vec3::new(at.0 + o.x, o.y, at.1 + o.z);
         let prefab = if spawns_pt && i == 0 { pt } else { rhib };
         let Some(e) = create::create(world, prefab, p, q, false) else { continue };
-        if let Some(ai) = ai_of(world, e) {
-            boat_ai::load::reset(world, ai);
-        }
-        setup_ai(world, e);
         boat_ai::with_brain(world, e, |w, b| boat_ai::coordination::add_to_group(w, e, b, group));
         crate::loot::fill::fill_loot_later(world, e);
         out.push(e);
@@ -151,10 +147,26 @@ fn ai_of(world: &mut World, boat: Entity) -> Option<Entity> {
     kids.into_iter().find(|&c| world.get::<crate::entity::Networkable>(c).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)).is_some_and(|i| i.is("BoatAI")))
 }
 
-#[crate::probe::hit]
-/// port: BoatAI.ServerInit → SetupAI — `Invoke(SetupInternal, 1)`.
+/// port: BoatAI.ServerInit — `_autoInit` (true on every BoatAI prefab): `SetupAI(_boat)`, `_boat`
+/// the root boat. A fresh child's, so before its first update (`children::spawn`).
+pub(crate) fn server_init(world: &mut World, ai: Entity, boat: Entity) {
+    if !crate::deployable::ctx::is(world, ai, "BoatAI") || !crate::deployable::ctx::is(world, boat, "BaseBoat") {
+        return;
+    }
+    boat_ai::load::reset(world, ai);
+    setup_ai_on(world, boat, ai);
+}
+
+/// [`setup_ai_on`] with the boat's `BoatAI` child (BoatAI.PostServerLoad's `LoadAi`).
 pub(crate) fn setup_ai(world: &mut World, boat: Entity) {
-    let Some(ai) = ai_of(world, boat) else { return };
+    if let Some(ai) = ai_of(world, boat) {
+        setup_ai_on(world, boat, ai);
+    }
+}
+
+#[crate::probe::hit]
+/// port: BoatAI.SetupAI — `Invoke(SetupInternal, 1)`.
+fn setup_ai_on(world: &mut World, boat: Entity, ai: Entity) {
     let info = world.get::<crate::entity::Networkable>(ai).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id));
     let Some((scientist, fields)) = info.and_then(|i| Some((i.fields.npc.boat_scientist.clone(), i.fields.npc.boat_ai?))) else { return };
     // SpawnScientist's `_scientistPrefab.GetEntity().Is<HumanNPC>()` gate, settled once: the ref is fixed.
