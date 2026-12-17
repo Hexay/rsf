@@ -301,7 +301,7 @@ fn ancestor_owner(place: &str, seen: &HashMap<String, Vec<(i64, u64)>>, latest: 
         up.truncate(i);
         let best = seen
             .iter()
-            .filter_map(|(w, rows)| split(w).filter(|(h, _)| *h == up).map(|(_, p)| (p, latest(rows)?.1)))
+            .filter_map(|(w, rows)| split(w).filter(|(h, _)| *h == up).and_then(|(_, p)| Some((p, latest(rows)?.1))))
             .map(|(p, id)| ((0..3).map(|k| f64::from(p[k] - at[k]).powi(2)).sum::<f64>(), id))
             .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
         if let Some((_, id)) = best {
