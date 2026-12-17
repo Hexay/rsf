@@ -46,6 +46,8 @@ chunk at most; never under the wave lock. Tips that land while one builds collap
 since a built ancestor is docs copies it (`from`). Built in `.tmp-<sha>-<pid>` and renamed, so a dir that exists is
 complete and never changes. `tools/baseline.sh status <sha>` says `ready`, `building … ETA`, `queued` or `missing`; `get
 <sha>` waits for the build that runs, or builds the missing one itself (one build at a time). Log: `out/baseline/runs.log`.
+A build drops the caller's `RSF_REGRESS_*` trial vars (a prove under `RSF_REGRESS_FRAME_GRID=1` still trials the branch
+only), except `RSF_REGRESS_TRUTH`: master on that staged dump, kept apart in `out/baseline/truth-<key>/<sha>/`.
 
 ## Prove before shipping (`tools/prove.sh`)
 One background job after committing: merges origin/master (as ship.sh), builds replay once with the gate's profile,
