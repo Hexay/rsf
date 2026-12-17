@@ -37,7 +37,10 @@ max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 214
+max_state_diffs = 208
 min_det_prefix = 32
-absent = ["det @ draws: first parting: vanilla frame #, draw # of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/NPCPlayer.TickMovement/#### / ours InvokeHandlerBase`#.DoTick/AutoTurret.SendAimDir/####"]
-causes = ["det @ draws: first parting: vanilla frame ##, draw # of ### (ours ###): vanilla SpawnGroup.Spawn / ours InvokeHandlerBase`#.DoTick/JunkPileWater.EnqueueNearPlayersCheck/####"]
+absent = [
+    "det @ draws: first parting: vanilla frame #, draw # of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/NPCPlayer.TickMovement/#### / ours InvokeHandlerBase`#.DoTick/AutoTurret.SendAimDir/####",
+    "det @ draws: first parting: vanilla frame ##, draw # of ### (ours ###): vanilla SpawnGroup.Spawn / ours InvokeHandlerBase`#.DoTick/JunkPileWater.EnqueueNearPlayersCheck/####",
+]
+causes = ["det @ draws: first parting: vanilla frame ##, draw ## of ### (ours ###): vanilla SpawnGroup.Spawn / ours NPCDwelling.ServerInit"]
