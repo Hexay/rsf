@@ -59,6 +59,8 @@ pub struct BaseFields {
     /// `StorageContainer.allowedItems` + `allowedItem` + `allowedItem2` (shortnames, nulls
     /// dropped): `CreateInventory`'s `SetOnlyAllowedItems`.
     pub storage_allowed_items: Vec<String>,
+    /// `StorageContainer.allowedItem` / `allowedItem2` alone (Beehive.ItemFilter's per-slot items).
+    pub storage_allowed_item: [Option<String>; 2],
     /// `Door.useCastNoClipChecks` / `BuildingBlock.useCastNoClipChecks`.
     pub use_cast_noclip_checks: bool,
     pub firework: Option<super::firework::FireworkFields>,
@@ -233,6 +235,7 @@ impl BaseFields {
             } else {
                 Vec::new()
             },
+            storage_allowed_item: if is("StorageContainer") { [item(v, "allowedItem"), item(v, "allowedItem2")] } else { [None, None] },
             use_cast_noclip_checks: b(v, "useCastNoClipChecks", false),
             firework: super::firework::parse(v, chain),
             landmine: super::landmine::parse(v, chain),
