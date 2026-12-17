@@ -40,7 +40,7 @@ pub fn critical_damage(world: &mut World, h: &mut PatrolHeli) {
 /// port: PatrolHelicopterAI.State_Death_Enter — to 50 m over the nearest crash site within
 /// 1200 m, else (or already over one) the spinout here.
 #[crate::probe::hit]
-fn death_enter(world: &mut World, h: &mut PatrolHeli) {
+pub(super) fn death_enter(world: &mut World, h: &mut PatrolHeli) {
     h.state = State::Death;
     let site = places::close_monument(world, h.pos, 1200.0);
     let Some(m) = site.filter(|_| !places::inside_monument(world, h.pos)) else {
