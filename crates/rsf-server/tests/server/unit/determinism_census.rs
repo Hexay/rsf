@@ -104,3 +104,25 @@ fn reregistered_invoke_keys_its_jitter() {
     let key = census::jitter_key("PuzzleReset.ResetTick", census::place_id("/p@1"));
     assert_eq!(draws.iter().map(|d| d.key.as_str()).collect::<Vec<_>>(), [key.as_str()]);
 }
+
+/// A sender killed earlier in the frame is still listed but never draws: the next invoke keeps
+/// its own checked draw.
+#[test]
+fn killed_sender_takes_no_draw() {
+    let s = [13, 14, 15, 16];
+    let (due, repeat, random) = (0.03125_f32, 0.095_f32, 0.005_f32);
+    let base = rsf_server::entity::invoke_handler::reschedule(due, due, repeat);
+    let next = |st| base + UnityRandom::from_state(st).range(-random, random);
+    let npt = "BaseEntity.NetworkPositionTick";
+    let log = |f: i64, id: u64, d: f32| format!("{f} InvokeHandler 0 {d} {npt} E {id} {repeat} {random} /p@1");
+    let mut lines: Vec<String> = [0, 1].iter().flat_map(|&f| (1..=3).map(move |id| log(f, id, due))).collect();
+    lines.extend([log(4, 1, next(s)), log(4, 3, next(ahead(s, 1)))]);
+    let dir = std::env::temp_dir().join(format!("rsf-census-killed-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("det-rand.jsonl"), line(Some(1), census::DO_TICK, s, ahead(s, 2), 0)).unwrap();
+    std::fs::write(dir.join("det-invokes.txt"), lines.join("\n")).unwrap();
+    let draws = census::load(&dir);
+    std::fs::remove_dir_all(&dir).unwrap();
+    let keys: Vec<String> = draws.unwrap().into_iter().map(|d| d.key).collect();
+    assert_eq!(keys, [census::jitter_key(npt, 1), census::jitter_key(npt, 3)]);
+}
