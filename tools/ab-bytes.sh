@@ -3,17 +3,20 @@
 # query reshape, whose in-frame reorders a regress PASS misses (docs/net/replay/REGRESS.md § Byte compare).
 # usage: [AB_J=7] tools/ab-bytes.sh <replay-A> <replay-B> <entry>…   (in a checkout; binaries from tools/replay-at.sh <sha>)
 #        tools/ab-bytes.sh --baseline <dir> <replay-B> <entry>…   A = a master baseline (tools/baseline.sh): only B runs
+#        tools/ab-bytes.sh --baseline <dir> --remote <host> <commit-B> <entry>…   B built and run on <host> (tools/remote-regress.sh)
 # Each side that runs replays once under the gate lock, timeouts once more at -j 2. Prints `same|DIFF|ERROR <entry>[: files]`;
 # results in out/ab-runs/<stamp>/ (<side>.regress.txt), run dirs kept for DIFF entries only. Exit 0 when every entry is
 # the same, 1 when not, 2 when nothing was compared.
 # Not compared: report.json (paths, timings), coverage.json, probe.fns.json, and source positions: randlog "at",
 # det-spawns "site" line numbers and "callers".
 set -uo pipefail
-bl=
+bl= rh=
 [ "${1:-}" = --baseline ] && { bl=$(realpath -e "$2") && [ -d "$bl/sums" ] || { echo "ab-bytes: $2 is no baseline" >&2; exit 2; }; shift 2; }
+[ -n "$bl" ] && [ "${1:-}" = --remote ] && { rh=${2:?}; shift 2; }
 nbin=$([ -n "$bl" ] && echo 1 || echo 2)
-[ $# -gt "$nbin" ] || { sed -n '4,5p' "$0" >&2; exit 2; }
-if [ -n "$bl" ]; then a=; b=$(realpath -e "$1") || exit 2
+[ $# -gt "$nbin" ] || { sed -n '4,6p' "$0" >&2; exit 2; }
+if [ -n "$rh" ]; then a=; b=$1
+elif [ -n "$bl" ]; then a=; b=$(realpath -e "$1") || exit 2
 else a=$(realpath -e "$1") && b=$(realpath -e "$2") || exit 2; fi
 shift "$nbin"
 top=$(git rev-parse --show-toplevel) || exit 2
@@ -41,7 +44,11 @@ else
   run a "$a" "$@"
   asums=$out/a
 fi
-run b "$b" "$@"
+if [ -n "$rh" ]; then
+  tools/remote-regress.sh run "$rh" "$b" "$out" "$@" || echo "ab-bytes: remote side failed ($(tail -n 1 "$out/remote.txt" 2>/dev/null))" >&2
+else
+  run b "$b" "$@"
+fi
 
 bad=0 compared=0
 for e in "$@"; do
@@ -57,6 +64,7 @@ for e in "$@"; do
     echo "same $e"
     tools/rm-out.sh "$out/b/$e" $([ -n "$bl" ] || echo "$out/a/$e")
   else
+    [ -z "$rh" ] || tools/remote-regress.sh fetch "$rh" "$out" "$e" >/dev/null 2>&1
     echo "DIFF $e: $files"
     bad=1
   fi
