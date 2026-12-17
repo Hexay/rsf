@@ -1,6 +1,7 @@
 //! CargoShip's sub-entities (escape boat, microphone + speakers, CCTV cameras), its building
-//! check, layouts and camera groups, plus the small callees. Breadth pass: unwired; ours spawns the
-//! sub-entities from the children template (`children::spawn_for`).
+//! check, layouts and camera groups, plus the small callees. Ours spawns the sub-entities from the
+//! children template (`children::spawn_for`), then wires them ([`link_speakers`]); `spawn_sub_entities`
+//! is unwired.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::{Quat, QueryFilter, Vec3 as PVec3};
@@ -154,6 +155,39 @@ pub fn spawn_sub_entities(world: &mut World, e: Entity, points: &SubEntityPoints
         }
     }
     cameras
+}
+
+/// SpawnSubEntities' escape-boat part for a ship whose children the template spawned: once the boat's
+/// own subtree is spawned (before the microphone stand, so the fuel item takes the next net id).
+pub fn escape_boat_spawned(world: &mut World, ship: Entity, child: Entity) {
+    if !is(world, ship, "CargoShip") || !is(world, child, "RHIB") {
+        return;
+    }
+    set_to_kinematic(world, child);
+    rhib_add_fuel(world, child, 50);
+}
+
+/// SpawnSubEntities' IO part for a ship whose children the template spawned: the stand's IO entity
+/// output 0 → the first speaker's input 0, each speaker on to the next (speakerPoints order = add
+/// order), then `MarkDirtyForceUpdateOutputs` on the stand's IO entity.
+pub fn link_speakers(world: &mut World, ship: Entity) {
+    if !is(world, ship, "CargoShip") {
+        return;
+    }
+    let kids = crate::children::children_of(world, ship);
+    let Some(stand) = kids.iter().copied().find(|&c| is(world, c, "MicrophoneStand")) else { return };
+    let mut near = kids.clone();
+    near.extend(crate::children::children_of(world, stand));
+    let w: &World = world;
+    let on_stand = |c: Entity| is(w, c, "IOEntity") && crate::entity::hierarchy_port::get_parent_entity(w, c) == Some(stand);
+    let Some(mic) = near.into_iter().find(|&c| on_stand(c)) else { return };
+    let speakers = kids.into_iter().filter(|&c| is(w, c, "ConnectedSpeaker"));
+    let chain: Vec<u64> = std::iter::once(mic).chain(speakers).filter_map(|e| crate::io::node_id(w, e)).collect();
+    let wires: Vec<(u64, usize, u64, i32)> = chain.windows(2).map(|w| (w[0], 0, w[1], 0)).collect();
+    crate::io::map_wires::wire_map(world, &wires);
+    if let Some(&id) = chain.first() {
+        crate::io::with_io(world, |io| rsf_io::base::mark_dirty_force_update_outputs(io, id));
+    }
 }
 
 /// port: CargoShip.UpdateCameraNetworkGroups
