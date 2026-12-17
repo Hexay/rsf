@@ -216,7 +216,8 @@ pub fn tracks(
                     slot.insert(out.len());
                     let stationary = if pins_stationary(&names.get(n.prefab_id)) { vec![((p.t - fl).max(0.0), still)] } else { Vec::new() };
                     let (updates, impacts) = early.remove(&uid).filter(|_| at.is_none()).unwrap_or_default();
-                    out.push(Track { uid, prefab: n.prefab_id, at, spawn: pos, steps: Vec::new(), updates, gun_ticks: Vec::new(), impacts, stationary, joints: Vec::new(), ends: None, spawn_rot: None });
+                    let spawn_rot = at.map(|_| rot);
+                    out.push(Track { uid, prefab: n.prefab_id, at, spawn: pos, steps: Vec::new(), updates, gun_ticks: Vec::new(), impacts, stationary, joints: Vec::new(), ends: None, spawn_rot });
                     continue;
                 }
                 // A child whose spawn snapshot predates its SetParent: its poses are local.

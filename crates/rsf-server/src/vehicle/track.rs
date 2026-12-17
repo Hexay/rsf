@@ -177,11 +177,13 @@ pub fn claim_fresh(world: &mut World, e: Entity) {
         let k = pins.vehicles.vehicle_tracks.iter().find(|k| {
             k.prefab == prefab && k.at.is_some_and(|a| a > t && a - t <= LATE_SIGHTING) && near(k.spawn)
         })?;
-        Some(k.steps.front().map_or((k.spawn, None), |s| (s.pos, Some(s.rot))))
+        let (pos, rot) = k.steps.front().map_or((k.spawn, k.spawn_rot), |s| (s.pos, Some(s.rot)));
+        Some((pos, rot, k.stationary.front().map(|s| s.1)))
     });
-    let Some((pos, rot)) = later else { return };
+    let Some((pos, rot, still)) = later else { return };
     world.entity_mut(e).insert(Pending { since: t, at: p });
-    // Its unrecorded fall's end is the best guess of where it is meanwhile (colliders included).
+    // Its unrecorded fall's end (pose and `Reserved7` as first seen) is the best guess of where it is meanwhile
+    // (colliders included); the sighting's snapshot can go out a frame before its claim (r14: 4 ms).
     if let Some(mut tf) = world.get_mut::<Transform>(e) {
         tf.position = Vec3::new(pos[0], pos[1], pos[2]);
         if let Some(r) = rot {
@@ -189,6 +191,9 @@ pub fn claim_fresh(world: &mut World, e: Entity) {
         }
     }
     colliders::move_colliders(world, e);
+    if let Some(on) = still {
+        crate::base::flags::set_local(world, e, crate::base::flags::RESERVED7, on);
+    }
 }
 
 /// How long after its spawn vanilla's clients may first see a fresh body (s27 hunt-10: a scrap
