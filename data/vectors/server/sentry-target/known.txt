@@ -26,3 +26,30 @@ AutoTurret.TargetScan sentry-target#70633 # T5
 AutoTurret.TargetScan sentry-target#70669 # T5
 AutoTurret.TargetTick sentry-target#68733 # T14
 AutoTurret.TargetTick sentry-target#70242 # T15
+AutoTurret.RunScheduledTick sentry-target#100253 # passed on AttackEntity.nextAttackTime, which vanilla read but the capture never recorded (old tap null): proved nothing; recapture
+AutoTurret.RunScheduledTick sentry-target#111885 # passed on AttackEntity.nextAttackTime, which vanilla read but the capture never recorded (old tap null): proved nothing; recapture
+AutoTurret.RunScheduledTick sentry-target#122523 # passed on AttackEntity.nextAttackTime, which vanilla read but the capture never recorded (old tap null): proved nothing; recapture
+AutoTurret.RunScheduledTick sentry-target#67794 # passed on AttackEntity.nextAttackTime, which vanilla read but the capture never recorded (old tap null): proved nothing; recapture
+AutoTurret.RunScheduledTick sentry-target#70235 # passed on AttackEntity.nextAttackTime, which vanilla read but the capture never recorded (old tap null): proved nothing; recapture
+AutoTurret.RunScheduledTick sentry-target#71444 # passed on AttackEntity.nextAttackTime, which vanilla read but the capture never recorded (old tap null): proved nothing; recapture
+AutoTurret.RunScheduledTick sentry-target#71674 # passed on AttackEntity.nextAttackTime, which vanilla read but the capture never recorded (old tap null): proved nothing; recapture
+AutoTurret.RunScheduledTick sentry-target#72796 # passed on AttackEntity.nextAttackTime, which vanilla read but the capture never recorded (old tap null): proved nothing; recapture
+AutoTurret.RunScheduledTick sentry-target#72998 # passed on AttackEntity.nextAttackTime, which vanilla read but the capture never recorded (old tap null): proved nothing; recapture
+AutoTurret.RunScheduledTick sentry-target#73918 # passed on AttackEntity.nextAttackTime, which vanilla read but the capture never recorded (old tap null): proved nothing; recapture
+AutoTurret.RunScheduledTick sentry-target#74130 # passed on AttackEntity.nextAttackTime, which vanilla read but the capture never recorded (old tap null): proved nothing; recapture
+AutoTurret.RunScheduledTick sentry-target#75056 # passed on AttackEntity.nextAttackTime, which vanilla read but the capture never recorded (old tap null): proved nothing; recapture
+AutoTurret.RunScheduledTick sentry-target#75467 # passed on AttackEntity.nextAttackTime, which vanilla read but the capture never recorded (old tap null): proved nothing; recapture
+AutoTurret.RunScheduledTick sentry-target#87741 # passed on AttackEntity.nextAttackTime, which vanilla read but the capture never recorded (old tap null): proved nothing; recapture
+AutoTurret.TargetTick sentry-target#100260 # passed on AttackEntity.nextAttackTime, which vanilla read but the capture never recorded (old tap null): proved nothing; recapture
+AutoTurret.TargetTick sentry-target#111892 # passed on AttackEntity.nextAttackTime, which vanilla read but the capture never recorded (old tap null): proved nothing; recapture
+AutoTurret.TargetTick sentry-target#122530 # passed on AttackEntity.nextAttackTime, which vanilla read but the capture never recorded (old tap null): proved nothing; recapture
+AutoTurret.TargetTick sentry-target#67801 # passed on AttackEntity.nextAttackTime, which vanilla read but the capture never recorded (old tap null): proved nothing; recapture
+AutoTurret.TargetTick sentry-target#71451 # passed on AttackEntity.nextAttackTime, which vanilla read but the capture never recorded (old tap null): proved nothing; recapture
+AutoTurret.TargetTick sentry-target#71681 # passed on AttackEntity.nextAttackTime, which vanilla read but the capture never recorded (old tap null): proved nothing; recapture
+AutoTurret.TargetTick sentry-target#72803 # passed on AttackEntity.nextAttackTime, which vanilla read but the capture never recorded (old tap null): proved nothing; recapture
+AutoTurret.TargetTick sentry-target#73005 # passed on AttackEntity.nextAttackTime, which vanilla read but the capture never recorded (old tap null): proved nothing; recapture
+AutoTurret.TargetTick sentry-target#73925 # passed on AttackEntity.nextAttackTime, which vanilla read but the capture never recorded (old tap null): proved nothing; recapture
+AutoTurret.TargetTick sentry-target#74137 # passed on AttackEntity.nextAttackTime, which vanilla read but the capture never recorded (old tap null): proved nothing; recapture
+AutoTurret.TargetTick sentry-target#75063 # passed on AttackEntity.nextAttackTime, which vanilla read but the capture never recorded (old tap null): proved nothing; recapture
+AutoTurret.TargetTick sentry-target#75474 # passed on AttackEntity.nextAttackTime, which vanilla read but the capture never recorded (old tap null): proved nothing; recapture
+AutoTurret.TargetTick sentry-target#87748 # passed on AttackEntity.nextAttackTime, which vanilla read but the capture never recorded (old tap null): proved nothing; recapture

@@ -59,3 +59,5 @@ VendingMachine.Save fxt-capture#42962662 # fxt recapture 2026-12-13, untriaged: 
 VendingMachine.Save fxt-capture#4495775 # fxt recapture 2026-12-13, untriaged: pre InvisibleVendingMachine._inventory.allowItemsToIncreaseToMaxStackSize: not settable; InvisibleVendingMachi
 VendingMachine.Save fxt-capture#4495795 # fxt recapture 2026-12-13, untriaged: pre InvisibleVendingMachine._inventory.allowItemsToIncreaseToMaxStackSize: not settable; InvisibleVendingMachi
 VendingMachine.Save fxt-capture#4785572 # fxt recapture 2026-12-13, untriaged: pre InvisibleVendingMachine._inventory.allowItemsToIncreaseToMaxStackSize: not settable; InvisibleVendingMachi
+ModularCar.UpdateClients fxt-capture#2880807 # passed on ModularCar.carPhysics, which vanilla read but the capture never recorded (old tap null): proved nothing; recapture
+ModularCar.UpdateClients fxt-capture#2880809 # passed on ModularCar.carPhysics, which vanilla read but the capture never recorded (old tap null): proved nothing; recapture
