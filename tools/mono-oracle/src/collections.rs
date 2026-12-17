@@ -25,7 +25,17 @@ impl Graph<'_> {
             }
             return self.refill(at.read_ptr(), vals);
         }
+        if let (Some(vals), Kind::Ref(k)) = (v.as_object(), m.kind(at.ty))
+            && crate::dict::is(m, k)
+        {
+            return self.write_dict(at, k, vals);
+        }
         decode(m, self, at, v)
+    }
+
+    /// A zeroed temporary of type `ty`.
+    pub(crate) fn slot(&mut self, ty: P) -> Loc {
+        Loc { owner: std::ptr::null_mut(), addr: self.temp(self.m.type_size(ty).max(8)), ty }
     }
 
     /// Another collection (Queue<T>, HashSet<T>, …) cleared and refilled by its Enqueue or Add.
@@ -41,11 +51,9 @@ impl Graph<'_> {
         let add = m.method_named(k, "Enqueue", 1).or_else(|| m.method_named(k, "Add", 1)).ok_or_else(|| format!("{name}: no Enqueue/Add"))?;
         let ty = m.param_types(add)[0];
         for x in vals {
-            let buf = self.temp(m.type_size(ty).max(8));
-            let at = Loc { owner: std::ptr::null_mut(), addr: buf, ty };
+            let at = self.slot(ty);
             decode(m, self, at, x)?;
-            let arg = if matches!(m.kind(ty), Kind::Ref(_) | Kind::Str) { at.read_ptr() } else { buf.cast() };
-            m.invoke(add, coll, &mut [arg])?;
+            m.invoke(add, coll, &mut [at.arg(m)])?;
         }
         Ok(())
     }

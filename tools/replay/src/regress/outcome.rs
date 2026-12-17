@@ -35,6 +35,9 @@ pub struct Outcome {
     /// Ours' boot draws no pin covered (`gen: sim`): det-summary fails on any (`crate::det` boot.rs).
     #[serde(default)]
     pub det_boot_sim: Option<u64>,
+    /// Sends the join-span order rule excused (`det/join_span.rs`): shown so the relaxation never hides.
+    #[serde(default)]
+    pub det_join_excused: Option<u64>,
 }
 
 /// `<kind> @ <target>: <reason>` (digits already masked by `causes.rs`).
@@ -64,6 +67,7 @@ pub fn from_report(r: &Value) -> Outcome {
         det_prefix: r["det"]["prefix"].as_u64(),
         det_frames: r["det"]["frames"].as_u64(),
         det_boot_sim: r["det"]["boot_sim"].as_u64(),
+        det_join_excused: r["det"]["join_excused"].as_u64(),
     }
 }
 
@@ -258,7 +262,8 @@ pub fn summary(o: &Outcome) -> String {
     let state = o.state_diffs.map_or(String::new(), |n| format!(", {n} state≠"));
     if let (Some(p), Some(n)) = (o.det_prefix, o.det_frames) {
         let state = o.state_diffs.map_or(String::new(), |n| format!(", {n} state≠"));
-        return format!("det prefix {p}/{n}{state}, {} causes", o.causes.len());
+        let excused = o.det_join_excused.filter(|&k| k > 0).map_or(String::new(), |k| format!(", {k} join-order excused"));
+        return format!("det prefix {p}/{n}{state}{excused}, {} causes", o.causes.len());
     }
     let van = if o.kicked_vanilla > 0 { format!(" (+{} as vanilla)", o.kicked_vanilla) } else { String::new() };
     let payload = o.payload_diffs.map_or(String::new(), |n| format!(", {n} payload≠"));

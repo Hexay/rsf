@@ -19,7 +19,7 @@ Tests: `python3 -I -m unittest discover -s tools/oracle`, `cargo test -p rsf-vec
 ## Inputs
 
 Seeds are recorded pre-states: `data/vectors`, `out/autoprobe/vec-er`, `vec-near` and `vec-all` when
-captured (`--seeds` replaces the list), at most `--max-seeds` per fn. A seed counts only when the oracle
+captured (`--seeds` replaces the list), at most `--max-seeds` per fn, none from `data/vectors/untrusted.tsv`. A seed counts only when the oracle
 replays it faithfully: its self-check (vanilla re-run on `pre` against the recorded `post`/`ret`) passes.
 Else the fn's row says why (`vanilla: self-check: <field>` or `vanilla: seed: <skip>`), which is oracle
 or capture work, not a port bug.
@@ -39,7 +39,8 @@ a state play never reaches: check it before porting to it.
 Vanilla runs each input; what it changed (fields read back before vs after, statics, Random state, a
 recorded `ret`) becomes a synthetic vector in `out/oracle/inputs/vectors/<fn>.jsonl` (`partial`:
 callees aren't observed). An input vanilla threw on, a duplicate, or a no-op (nothing changed, default
-or no return) is counted in `inputs/vanilla/<fn>.json` and not written.
+or no return) is counted in `inputs/vanilla/<fn>.json` and not written, except the first 16 no-ops per fn that
+returned a default (`false`, 0; `defaults`): a port that always returns `true` fails those.
 
 ### Items
 
@@ -60,7 +61,11 @@ reported, a non-default `ret`, a changed static or Random state, a kill, a save 
 SKIP, never PASS. Recorded vectors pair nothing in two cases (`rsf_vectors::evidence`): the fn returns a value and the
 vector has no `ret` (`data/vectors/returns.tsv`, from `tools/vector-returns.py`; rerun it after adding vectors), or
 only a save changed and no leaf `data/vectors/save-writes.tsv` lists for the fn did. Add a row there only with the
-write site read off the decompiled fn; an unlisted fn stays unverified and `porttags progress` names it. Per fn and side: FAIL when any input fails (fail-unmodelled included: ours lacks a `pre`
+write site read off the decompiled fn; an unlisted fn stays unverified and `porttags progress` names it. Two rules read
+what the IL can return (`evidence::returns`, `data/vectors/outcomes.tsv` from `tools/vector-outcomes.py`, per game build):
+a bool or enum fn needs two different returns among its passes unless its IL has only one value; a fn whose whole body is a
+constant return is proven by one pass with that return recorded: false, 0, null or empty only if a kept value of `this`
+was compared, any other value unless ours wrote to `this`. Per fn and side: FAIL when any input fails (fail-unmodelled included: ours lacks a `pre`
 field), PASS when at least one input passes paired, else SKIP with the top reason.
 
 ## Outputs (out/oracle/, never tracked)
@@ -79,6 +84,16 @@ field), PASS when at least one input passes paired, else SKIP with the top reaso
 A fn is oracle-proven when its hand side is PASS, or its emitted body is PASS and no hand port runs it.
 `--install` copies `proven.tsv` to `data/oracle/proven.tsv`; `porttags progress` counts every listed
 fn that a port tag covers as verified (verified.rs `ORACLE_PROVEN`) and prints the proven count.
+
+## Trend
+
+`out/proof/history.tsv`: one row per master tip (commit date, commit, verified, passing-vector fns, fns with a
+recorded input, oracle-proven called fns), appended by `tools/vecstatus-after.sh` after each landing's status files;
+`out/proof/verified/<sha>.txt` beside it lists that tip's verified fns (`comm -23 old new` = what dropped). By hand:
+`cargo run -q --profile sim -p porttags -- progress --systems --rev <sha> --history out/proof/history.tsv`.
+Refreshing the oracle part, incremental (only fns whose inputs or `porttags changed` tags moved since the last run):
+from a slot at origin/master, `python3 -I tools/oracle/batch.py --install` (background), commit
+`data/oracle/proven.tsv`, `tools/ship.sh`; the landing appends the row.
 
 ## Incremental
 

@@ -86,3 +86,11 @@ VendingMachine.Save r2#54499 # passive capture 2026-11-25, untriaged: InvisibleV
 VendingMachine.Save r2#7081 # passive capture 2026-11-25, untriaged: InvisibleVendingMachine info.msg vendingMachine.vmoIndex: vanilla <missing> ours 19
 VendingMachine.Save r2#8176 # passive capture 2026-11-25, untriaged: InvisibleVendingMachine info.msg vendingMachine.vmoIndex: vanilla <missing> ours 17
 WorldItem.Save r2#1351442 # item.worldEnt unset at that moment in vanilla; ours always writes the holder's id (items)
+Bike.GetFuelFraction r2#177230 # passed on GroundVehicle.engineController, which vanilla read but the capture never recorded (old tap null): proved nothing; recapture
+Bike.GetFuelFraction r2#36422 # passed on GroundVehicle.engineController, which vanilla read but the capture never recorded (old tap null): proved nothing; recapture
+Bike.GetFuelFraction r2#36433 # passed on GroundVehicle.engineController, which vanilla read but the capture never recorded (old tap null): proved nothing; recapture
+Bike.GetFuelFraction r2#51332 # passed on GroundVehicle.engineController, which vanilla read but the capture never recorded (old tap null): proved nothing; recapture
+Bike.UpdateClients r2#6587 # passed on GroundVehicle.engineController, which vanilla read but the capture never recorded (old tap null): proved nothing; recapture
+Bike.UpdateClients r2#6588 # passed on GroundVehicle.engineController, which vanilla read but the capture never recorded (old tap null): proved nothing; recapture
+ModularCar.UpdateClients r2#6549 # passed on ModularCar.carPhysics, which vanilla read but the capture never recorded (old tap null): proved nothing; recapture
+ModularCar.UpdateClients r2#6551 # passed on ModularCar.carPhysics, which vanilla read but the capture never recorded (old tap null): proved nothing; recapture

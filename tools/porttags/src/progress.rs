@@ -21,6 +21,8 @@ pub struct Opts<'a> {
     /// `--status` / `--emit-status`: per-fn vector status files (passing.rs); default the wave baseline.
     pub status: Option<&'a str>,
     pub emit_status: Option<&'a str>,
+    /// `--history FILE`: append the rev's row (funnel::append_history_and_list).
+    pub history: Option<&'a str>,
 }
 
 struct Commit {
@@ -55,7 +57,7 @@ pub fn progress(o: &Opts) -> Result<u8, String> {
             with_vectors.len()
         );
         println!("{}", census::summary(&unobs, &census, &covered));
-        funnel::print(o, st.as_ref(), &census, &covered, &ver)?;
+        funnel::record_if_asked(o, funnel::print(o, st.as_ref(), &census, &covered, &ver)?, &ver, called_proven)?;
         verified::print_systems(&verified::systems(&census, &covered, &ver, &unobs), usize::MAX);
         return Ok(0);
     }
@@ -105,7 +107,7 @@ pub fn progress(o: &Opts) -> Result<u8, String> {
         merge_yield(&commits, &census)?;
     }
     println!("{}", census::summary(&unobs, &census, &last_covered));
-    funnel::print(o, st.as_ref(), &census, &last_covered, &ver)?;
+    funnel::record_if_asked(o, funnel::print(o, st.as_ref(), &census, &last_covered, &ver)?, &ver, called_proven)?;
     verified::print_systems(&verified::systems(&census, &last_covered, &ver, &unobs), o.top);
     Ok(0)
 }

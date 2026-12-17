@@ -6,3 +6,5 @@ VehicleVendor.FindVehicleSpawner vec-vendor2#3 # V7
 VehicleVendor.FindVehicleSpawner vec-vendor2#8 # V8
 # Vehicles V9 (bench): recorded at the end of pa's StartSleeping (clock 2.5 s = f80), a live sleeper with ServerFall on and no currentLife; the bench disk-loads it (persist::sleeper::load), which lands the load fall (ServerFall off) and starts a life story as BasePlayer.Load's LifeStoryStart does; EndActiveConversation writes neither
 BasePlayer.EndActiveConversation vec-vendor2#14 # V9
+VehicleSpawner.FindRepairableVehiclePad vec-vendor2#1 # passed on VehicleSpawner.repairableVehiclePadRef, which vanilla read but the capture never recorded (old tap null): proved nothing; recapture
+VehicleSpawner.FindRepairableVehiclePad vec-vendor2#7 # passed on VehicleSpawner.repairableVehiclePadRef, which vanilla read but the capture never recorded (old tap null): proved nothing; recapture

@@ -1,0 +1,7 @@
+# botfarm repro script (docs/net/REPRO.md § Reach): a patrol heli spawned 60 m up beside the god bot by
+# entity.spawn (ours handles it, unlike heli.calltome): it patrols, sees the bot and engages it.
+god
+flat -250 450 14
+clear 30
+console entity.spawn patrolhelicopter -250,60,480 0,0,-1
+wait 90000

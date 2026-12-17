@@ -24,8 +24,12 @@ fn vectors() {
             hook(p)
         }
     }));
+    let port = VehiclePort { engine_items, shore };
+    if rsf_vectors::board::leg(Ok(&port)) {
+        return;
+    }
     let dir = std::env::var_os("RSF_VECTORS_DIR").map(PathBuf::from).unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/vectors"));
-    let rep = match rsf_vectors::check::run_dir(&dir, &VehiclePort { engine_items, shore }) {
+    let rep = match rsf_vectors::check::run_dir(&dir, &port) {
         Ok(r) => r,
         Err(e) => panic!("{e}"),
     };

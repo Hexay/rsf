@@ -14,6 +14,9 @@ fn vectors() {
             hook(p)
         }
     }));
+    if rsf_vectors::board::leg(Ok(&NpcPort)) {
+        return;
+    }
     let dir = std::env::var("RSF_NPC_VECTORS")
         .or_else(|_| std::env::var("RSF_VECTORS_DIR"))
         .map_or_else(|_| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/vectors"), PathBuf::from);

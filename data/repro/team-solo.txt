@@ -1,0 +1,9 @@
+# botfarm repro script (docs/net/REPRO.md § Reach): one bot creates a team, leaves it, creates another
+# (RelationshipManager.trycreateteam / leaveteam: team ids, PlayerTeam updates, team UI sends).
+god
+console relationshipmanager.trycreateteam
+wait 3000
+console relationshipmanager.leaveteam
+wait 3000
+console relationshipmanager.trycreateteam
+wait 3000

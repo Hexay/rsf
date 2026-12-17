@@ -1,0 +1,16 @@
+# botfarm repro script (docs/net/REPRO.md § Reach): a normal crate looted, then a code-locked hackable
+# crate hacked with the hack time cut to 15 s (HackableLockedCrate.RPC_Hack, hack ticks, unlock).
+god
+clear 12
+spawn crate_normal 2
+wait 2000
+open
+wait 3000
+clear 12
+console hackablelockedcrate.requiredhackseconds 15
+spawn codelockedhackablecrate 2
+wait 2000
+rpc codelockedhackablecrate HackableLockedCrate.RPC_Hack
+wait 25000
+open
+wait 3000

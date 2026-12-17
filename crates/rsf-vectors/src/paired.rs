@@ -17,6 +17,12 @@ pub struct Proof {
     pub paired_old: usize,
     /// Nothing but a save change `data/vectors/save-writes.tsv` doesn't cover.
     pub save_unlisted: bool,
+    /// [`evidence::lacks_return`].
+    pub no_return: bool,
+    /// Only a constant fn's return pairs ([`evidence::constant_proven`]).
+    pub constant: bool,
+    /// [`unseen`], when the port ran without a world.
+    pub unseen: Option<&'static str>,
 }
 
 /// What vanilla's record shows the call did that a port run without a world ([`Observed::unobserved`]) can't.
@@ -27,7 +33,7 @@ pub fn unseen(v: &Vector) -> Option<&'static str> {
         Some("callees")
     } else if v.post.rng.is_some() && v.post.rng != v.pre.rng {
         Some("random draws")
-    } else if v.post.nodes.iter().any(|n| n.destroyed) {
+    } else if v.post.nodes.iter().any(|n| n.destroyed && !n.id.and_then(|i| v.pre.node(i)).is_some_and(|p| p.destroyed)) {
         Some("a kill")
     } else if v.msg.is_some() || changed(|a, b| b.save.is_some() && a.save != b.save) {
         Some("a save change")
@@ -57,7 +63,7 @@ pub fn count(port: &dyn Port, v: &Vector, obs: &Observed) -> Proof {
         let Some(id) = pre.id else { continue };
         let post = v.post.node(id);
         if post.is_some_and(|p| p.destroyed) {
-            n += 1;
+            n += usize::from(!pre.destroyed);
             continue;
         }
         if let Some(ours) = obs.nodes.get(&id) {
@@ -83,13 +89,20 @@ pub fn count(port: &dyn Port, v: &Vector, obs: &Observed) -> Proof {
     n += usize::from(v.msg.is_some() && obs.msg.is_some());
     n += obs.statics.keys().filter(|k| v.post.s.get(*k).is_some_and(|x| v.pre.s.get(*k) != Some(x))).count();
     n += usize::from(obs.rng.is_some() && v.post.rng.is_some() && v.post.rng != v.pre.rng);
-    n += usize::from(v.ret.as_ref().is_some_and(|r| !default(r)));
     if !v.partial {
         n += crate::check::compared(port, &v.f, &v.calls).len();
     }
-    let blind = obs.unobserved && unseen(v).is_some();
-    let paired = if blind || evidence::lacks_return(v, obs) { 0 } else { n + written };
-    Proof { paired, paired_old: n + saves, save_unlisted: unlisted && n + written == 0 }
+    let told = usize::from(v.ret.as_ref().is_some_and(|r| !default(r)));
+    let old = n + told + saves;
+    let is_constant = evidence::is_constant(&v.f);
+    let proven = is_constant && evidence::constant_proven(port, v, obs);
+    let constant = proven && n + written == 0;
+    n += if is_constant { usize::from(proven) } else { told };
+    let no_return = evidence::lacks_return(v, obs);
+    let unseen = unseen(v).filter(|_| obs.unobserved);
+    let barred = no_return || unseen.is_some();
+    let paired = if barred || evidence::untrusted(v) { 0 } else { n + written };
+    Proof { paired, paired_old: old, save_unlisted: unlisted && n + written == 0, no_return, constant: constant && !barred, unseen }
 }
 
 /// Changed fields (post values unlike pre) ours reported and the port doesn't ignore.
@@ -152,6 +165,17 @@ mod tests {
     }
 
     #[test]
+    fn a_node_dead_before_the_call_is_no_kill() {
+        let mut v = vector(Value::Null, serde_json::json!([{ "id": 1, "type": "A", "v": {}, "destroyed": true }]));
+        let ours = Observed { destroyed: [1].into(), ..Observed::default() };
+        let port = Echo(Observed::default());
+        v.partial = false;
+        assert_eq!((unseen(&v), count(&port, &v, &ours).paired), (Some("a kill"), 1));
+        v.pre.nodes[0].destroyed = true;
+        assert_eq!((unseen(&v), count(&port, &v, &ours).paired), (None, 0));
+    }
+
+    #[test]
     fn a_return_never_recorded_proves_nothing() {
         let mut v = vector(Value::from(7), serde_json::json!([{ "id": 1, "type": "A", "v": { "x": 5 } }]));
         v.ret = None;
@@ -159,6 +183,64 @@ mod tests {
         assert_eq!((o, p.paired, p.paired_old), (crate::check::Outcome::Pass, 0, 1));
         let void = Echo(Observed { ret: None, ..ours(5, Value::Null).0 });
         assert_eq!(check_paired(&void, &v, &HashSet::new()).1.paired, 1, "a void fn has none to record");
+    }
+
+    #[test]
+    fn a_constant_fns_default_return_proves_it_when_ours_is_watched_for_writes() {
+        let mut v = vector(Value::Bool(false), serde_json::json!([]));
+        v.f = "BaseEntity.HasSlot".into();
+        let p = check_paired(&ours(1, Value::Bool(false)), &v, &HashSet::new()).1;
+        assert_eq!((p.paired, p.paired_old, p.constant), (1, 0, true));
+        let (o, _) = check_paired(&ours(9, Value::Bool(false)), &v, &HashSet::new());
+        assert!(matches!(o, crate::check::Outcome::Fail(_)), "a write vanilla didn't make");
+        let blind = Echo(Observed { ret: Some(Value::Bool(false)), ..Observed::default() });
+        assert_eq!(check_paired(&blind, &v, &HashSet::new()).1.paired, 0, "ours didn't report this");
+        let empty = Echo(Observed { nodes: [(1, Map::new())].into(), ret: Some(Value::Bool(false)), ..Observed::default() });
+        assert_eq!(check_paired(&empty, &v, &HashSet::new()).1.paired, 0, "nor any field of it");
+        v.oracle = true;
+        assert_eq!(check_paired(&ours(1, Value::Bool(false)), &v, &HashSet::new()).1.paired, 1, "an oracle vector's fields are compared");
+        v.ret = None;
+        assert_eq!(check_paired(&ours(1, Value::Bool(false)), &v, &HashSet::new()).1.paired, 0, "no return recorded");
+    }
+
+    #[test]
+    fn an_oracle_vectors_idless_this_proves_no_constant() {
+        let mut v = vector(Value::Bool(false), serde_json::json!([]));
+        v.f = "BaseEntity.HasSlot".into();
+        v.pre.nodes[0].id = None;
+        let wrote = |x: i64| {
+            let this = serde_json::from_value(serde_json::json!({ "x": x })).unwrap_or_else(|e| panic!("{e}"));
+            Whole(Observed { this_node: Some(this), ret: Some(Value::Bool(false)), ..Observed::default() })
+        };
+        assert_eq!(check_paired(&wrote(1), &v, &HashSet::new()).1.paired, 1);
+        assert!(matches!(check_paired(&wrote(9), &v, &HashSet::new()).0, crate::check::Outcome::Fail(_)));
+        v.oracle = true;
+        let (o, p) = check_paired(&wrote(9), &v, &HashSet::new());
+        assert_eq!((o, p.paired), (crate::check::Outcome::Pass, 0), "the extra write isn't compared, so nothing is proven");
+        let real = |x: i64| Whole(Observed { ret: Some(Value::from(7)), ..wrote(x).0 });
+        v.ret = Some(Value::from(7));
+        let paired = |p: Whole| check_paired(&p, &v, &HashSet::new()).1.paired;
+        assert_eq!((paired(real(1)), paired(real(9))), (1, 0), "a real return counts unless ours wrote to this");
+        assert_eq!(paired(Whole(Observed { this_node: None, ..real(1).0 })), 1, "ours has no this");
+    }
+
+    struct Whole(Observed);
+    impl Port for Whole {
+        fn run(&self, _: &Vector, _: &HashSet<String>) -> Option<Result<Observed, String>> {
+            Some(Ok(Observed { this_node: self.0.this_node.clone(), ret: self.0.ret.clone(), ..Observed::default() }))
+        }
+    }
+
+    #[test]
+    fn a_constant_null_counts_only_as_a_recorded_and_reported_null() {
+        let line = r#"{"fn":"BaseVehicle.VehicleParent","ent":1,"ret":null,"src":"r#1","pre":{"nodes":[{"id":1,"type":"A","v":{"x":1}}]},"post":{}}"#;
+        let v = crate::format::parse(line, std::path::Path::new("")).unwrap_or_else(|e| panic!("{e}"));
+        assert!(v.null_ret);
+        assert_eq!(check_paired(&ours(1, Value::Null), &v, &HashSet::new()).1.paired, 1);
+        let silent = Echo(Observed { ret: None, ..ours(1, Value::Null).0 });
+        assert_eq!(check_paired(&silent, &v, &HashSet::new()).1.paired, 0);
+        let absent = crate::format::parse(&line.replace(r#""ret":null,"#, ""), std::path::Path::new("")).unwrap_or_else(|e| panic!("{e}"));
+        assert!(!absent.null_ret);
     }
 
     #[test]
@@ -170,8 +252,9 @@ mod tests {
         assert_eq!((unseen(&v), count(&port, &v, &alone).paired), (None, 1));
         v.calls = vec![serde_json::from_value(serde_json::json!({ "fn": "A.C", "ent": 1 })).unwrap_or_else(|e| panic!("{e}"))];
         let p = count(&port, &v, &alone);
-        assert_eq!((unseen(&v), p.paired, p.paired_old), (Some("callees"), 0, 2));
-        assert_eq!(count(&port, &v, &Observed { unobserved: false, ..alone }).paired, 2);
+        assert_eq!((p.unseen, p.paired, p.paired_old), (Some("callees"), 0, 2));
+        let p = count(&port, &v, &Observed { unobserved: false, ..alone });
+        assert_eq!((p.unseen, p.paired), (None, 2));
     }
 
     #[test]

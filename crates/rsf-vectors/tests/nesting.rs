@@ -58,7 +58,8 @@ fn light_records_are_callees_only() {
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
-/// A path of another type is no field of the vector; a value the tap couldn't record stays marked.
+/// A path of another type is no field of the vector; a value the tap couldn't record stays marked in the file and
+/// loads as lost (rsf_vectors::lost).
 #[test]
 fn another_types_paths_are_dropped() {
     let dir = std::env::temp_dir().join(format!("rsf-vectors-foreign-{}", std::process::id()));
@@ -71,8 +72,11 @@ fn another_types_paths_are_dropped() {
     }
     std::fs::write(&probe, format!("{r}\n")).unwrap();
     extract(&probe, &dir.join("out"), &Options { cap: 10, per_shape: 10, map: None }).unwrap();
+    let raw: Value = serde_json::from_str(std::fs::read_to_string(dir.join("out/Door.IsOpen.jsonl")).unwrap().lines().next().unwrap()).unwrap();
+    assert_eq!(raw["pre"]["nodes"][0]["v"].as_object().unwrap().keys().collect::<Vec<_>>(), ["a", "target", "target.gone"]);
     let v = rsf_vectors::format::load(&dir.join("out/Door.IsOpen.jsonl")).unwrap();
-    assert_eq!(v[0].pre.nodes[0].v.keys().collect::<Vec<_>>(), ["a", "target", "target.gone"]);
+    assert_eq!(v[0].pre.nodes[0].v.keys().collect::<Vec<_>>(), ["a"]);
+    assert_eq!(v[0].lost.iter().map(|l| l.key.as_str()).collect::<Vec<_>>(), ["target", "target.gone"]);
     std::fs::remove_dir_all(&dir).unwrap();
 }
 

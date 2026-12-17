@@ -57,10 +57,13 @@ fn emit_vs_hand() {
     let hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |p| {
         let s = p.payload().downcast_ref::<String>().map(String::as_str).or_else(|| p.payload().downcast_ref::<&str>().copied()).unwrap_or("");
-        if !(s.starts_with(rsf_io::kind::UNPORTED) || s.starts_with(rsf_emit::UNBOUND) || s.starts_with("not yet implemented: emit")) {
+        if !(rsf_io::vector::skipped_panic(s) || s.starts_with(rsf_emit::UNBOUND) || s.starts_with("not yet implemented: emit")) {
             hook(p)
         }
     }));
+    if rsf_vectors::board::leg(Ok(&EmitPort)) {
+        return;
+    }
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/vectors");
     let mut dirs: Vec<_> = std::fs::read_dir(&root).unwrap().filter_map(Result::ok).map(|e| e.path()).filter(|p| p.is_dir() && p.file_name().is_some_and(|n| n.to_string_lossy().starts_with("io-"))).collect();
     dirs.push(root.clone());

@@ -92,8 +92,8 @@ pub struct Convars {
     pub backtracking: i32,
     /// `IOEntity.infiniteIoPower`.
     pub infinite_power: bool,
-    /// `powergrid.enabled` (and a PowergridManager present).
-    pub powergrid: bool,
+    /// `None`: a vector that doesn't record it. Read through [`Convars::powergrid`] only.
+    powergrid: Option<bool>,
     /// `IOEntity.frameBudget*Ms`, by `QueueType`.
     pub budgets: [f32; 6],
     /// `server.waterContainersLeaveWaterBehind`.
@@ -102,7 +102,19 @@ pub struct Convars {
 
 impl Default for Convars {
     fn default() -> Self {
-        Self { responsetime: 0.1, backtracking: 8, infinite_power: false, powergrid: false, budgets: [0.5, 1.0, 0.25, 1.0, 1.0, 0.25], water_leave_behind: false }
+        Self { responsetime: 0.1, backtracking: 8, infinite_power: false, powergrid: Some(false), budgets: [0.5, 1.0, 0.25, 1.0, 1.0, 0.25], water_leave_behind: false }
+    }
+}
+
+impl Convars {
+    /// `Powergrid.enabled` with a PowergridManager present; panics with the skip reason on a vector without it.
+    pub fn powergrid(&self) -> bool {
+        crate::vector::grid::note_read();
+        self.powergrid.unwrap_or_else(|| std::panic::panic_any(crate::vector::grid::unrecorded()))
+    }
+
+    pub fn set_powergrid(&mut self, on: Option<bool>) {
+        self.powergrid = on;
     }
 }
 

@@ -1,0 +1,5 @@
+# botfarm repro script (docs/net/REPRO.md § Reach): `spawn.cargoshipevent` starts the cargo ship event at
+# once (CargoShip spawn, sub-entities, ocean path, harbor approach); the bot idles while it sails.
+god
+console spawn.cargoshipevent
+wait 120000

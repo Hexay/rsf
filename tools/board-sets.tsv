@@ -1,0 +1,3 @@
+# tools/board.py's vector sets: name <tab> directory glob from the checkout's top (`*` goes into the name)
+tracked	data/vectors
+autoprobe-*	out/autoprobe/vec-*

@@ -43,12 +43,15 @@
 //!                                                (unverified.rs): the emit set
 //! porttags fnlocal [--base REV] [--status F [--baseline B]]  fn-local diff? changed port tags (+ proof), or STOPs
 //!                                                (fnlocal.rs, fnproof.rs; ship --vector)
+//! porttags board show RUN | compare OLD NEW      what blocks the most fns now, per vector run; driven by
+//!                                                tools/board.py (docs/net/BOARD.md)
 //! porttags covered                               covered census methods: name, tag, site, calls, systems (covered.rs)
 //! porttags reach [--run NAME] [--extra DIR]… [--out DIR]  port fns any recording reaches (reach.rs)
 //! ```
 //! `select` prints `ALL` or the entry names; without `--head` it diffs the working tree (untracked
 //! files included). `--base` defaults to origin/master.
 
+mod board;
 mod census;
 mod comments;
 mod coverage;
@@ -112,7 +115,8 @@ fn main() -> ExitCode {
             coverage: val("--coverage"),
             targeted: has("--targeted"),
         }),
-        Some("changed") => select::changed(base, val("--head")),
+        Some("board") => board::board(&args[1..]),
+        Some("changed") =>select::changed(base, val("--head")),
         Some("pins") => pins::pins(base),
         Some("fix-multi") => tagline::fix_multi(),
         Some("shared") => shared::shared(val("--rev")),
@@ -145,8 +149,9 @@ fn main() -> ExitCode {
             coverage: val("--coverage"),
             status: val("--status"),
             emit_status: val("--emit-status"),
+            history: val("--history"),
         }),
-        _ => Err("usage: porttags lint [--fix] [--base REV] | select [--base REV] [--head REV] [-v] [--vectors STATUS] [--strict] [--coverage DIR] [--targeted] | pins [--base REV] | fix-multi | shared [--rev REV] | dupes [--rev REV] | fn-at [--rev REV] | progress [--rev REV] [--since WHEN] [--step HOURS] [--merges] [--top N] [--systems] [--coverage FILE|DIR|RUN] [--status F] [--emit-status F] | unported [--rev REV] [--top N] [--md] | unvectored [--rev REV] [--coverage FILE|DIR|RUN] | unverified --status FILE [--rev REV] [--emit-args] | reach [--run NAME] [--extra DIR]… [--out DIR]".into()),
+        _ => Err("usage: porttags lint [--fix] [--base REV] | select [--base REV] [--head REV] [-v] [--vectors STATUS] [--strict] [--coverage DIR] [--targeted] | pins [--base REV] | fix-multi | shared [--rev REV] | dupes [--rev REV] | fn-at [--rev REV] | progress [--rev REV] [--since WHEN] [--step HOURS] [--merges] [--top N] [--systems] [--coverage FILE|DIR|RUN] [--status F] [--emit-status F] [--history FILE] | unported [--rev REV] [--top N] [--md] | unvectored [--rev REV] [--coverage FILE|DIR|RUN] | unverified --status FILE [--rev REV] [--emit-args] | reach [--run NAME] [--extra DIR]… [--out DIR]".into()),
     };
     match res {
         Ok(c) => ExitCode::from(c),
