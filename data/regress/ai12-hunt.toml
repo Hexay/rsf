@@ -8,6 +8,7 @@ map = "proceduralmap.2000.2026.289.map"
 moderators = [76561190000000000]
 console = false
 live_animals = true
+frame_grid = true
 
 [files]
 "probe.jsonl" = "f7205fa4393fd7e3e2a2fa3dfe10102d3b5a3ffe87e1b74ce7180f7b6cf5e92d"
@@ -25,8 +26,8 @@ max_differ = 8
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 38
-max_payload_diffs = 9
+max_state_diffs = 37
+max_payload_diffs = 6
 absent = [
     "rpc clproject extra destroy stag @ pistol_revolver.entity: -",
     "rpc startreload extra destroy bear @ pistol_revolver.entity: -",

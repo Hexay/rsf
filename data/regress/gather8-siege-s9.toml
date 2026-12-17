@@ -12,6 +12,7 @@ moderators = [
     76561190000000002,
 ]
 console = false
+frame_grid = true
 
 [files]
 "probe.jsonl" = "39ccbb0b4c5bd87fcba07c1f94067897d9db69cb0c316440a8e15a450a57ae87"
@@ -29,9 +30,9 @@ console = false
 max_differ = 9
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 284
+max_unequal_probes = 71
 max_state_diffs = 24
-max_payload_diffs = 24
+max_payload_diffs = 23
 absent = ['ConsoleCommand missing spawn survey_crater @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))']
 causes = [
     'ConsoleCommand extra rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',

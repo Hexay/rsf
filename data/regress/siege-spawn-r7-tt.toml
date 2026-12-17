@@ -8,6 +8,7 @@ to_mark = "end-1"
 map = "proceduralmap.2000.2026.289.map"
 moderators = [76561190000000000]
 console = false
+frame_grid = true
 
 [files]
 "probe.jsonl" = "8d4d6e788872fc1b8fb229b3d6ef4a920a2561f43b8cea9cff1771b04c7097ee"
@@ -27,6 +28,6 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 34
-max_payload_diffs = 2
+max_payload_diffs = 0
 absent = []
 causes = []
