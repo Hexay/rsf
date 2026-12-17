@@ -30,11 +30,24 @@ pub(super) fn prefab_id(bot: &Bot, short: &str) -> Option<u32> {
 }
 
 /// The nearest entity whose prefab file name is `short`, a child placed with its parent's yaw
-/// (the view drops it).
+/// (the view drops it); else a global one (network group 0: a hackable crate, the clan manager)
+/// at its own position, however far.
 pub(super) fn nearest(bot: &mut Bot, short: &str) -> Option<Near> {
     let v = bot.view();
     let t = &bot.sh.truth;
-    let mut n = v.near.iter().find(|n| n.dist < NEARBY && t.short(n.prefab).eq_ignore_ascii_case(short))?.clone();
+    let Some(n) = v.near.iter().find(|n| n.dist < NEARBY && t.short(n.prefab).eq_ignore_ascii_case(short)) else {
+        // Gotcha: seated, our own position is mount-local, so `near` misses what we sit at.
+        if v.mounted != 0 {
+            let ents: Vec<_> = bot.client().ok()?.cache.iter().map(|e| (e.id, e.prefab_id, e.pos.clone(), e.flags, e.parent)).collect();
+            let (id, prefab, pos, flags, parent) = ents.into_iter().find(|e| bot.sh.truth.short(e.1).eq_ignore_ascii_case(short))?;
+            return Some(Near { id, prefab, pos, flags, dist: 0.0, parent, player: None });
+        }
+        let mut g = v.globals.iter().find(|n| t.short(n.prefab).eq_ignore_ascii_case(short))?.clone();
+        g.pos = bot.client().ok()?.cache.get(g.id)?.pos.clone();
+        g.dist = ((g.pos.x - v.pos.x).powi(2) + (g.pos.y - v.pos.y).powi(2) + (g.pos.z - v.pos.z).powi(2)).sqrt();
+        return Some(g);
+    };
+    let mut n = n.clone();
     if n.parent != 0 && n.parent != v.own_id {
         let c = bot.client().ok()?;
         let (p, e) = (c.cache.get(n.parent)?, c.cache.get(n.id)?);
@@ -236,10 +249,13 @@ pub enum RpcArg<'a> {
 
 /// `rpc <prefab> <Type.Method> [id]`: the method on the nearest `prefab`, no arguments (`id`
 /// when the surface lacks the name); `rpcs …`: one string argument; `rpci …`: one Int32 argument.
+/// Seated, or at a far global (the clan manager), it calls from where the bot is.
 pub async fn rpc(bot: &mut Bot, short: &str, method: &str, id: u32, arg: RpcArg<'_>) -> Result<()> {
     let Some(n) = nearest(bot, short) else { return missing(bot, "rpc", short) };
     let (ty, name) = method.split_once('.').unwrap_or(("", method));
-    approach(bot, &n).await?;
+    if bot.view().mounted == 0 && n.dist < NEARBY {
+        approach(bot, &n).await?;
+    }
     let (args, shown) = match arg {
         RpcArg::Strs(ts) => (ts.iter().flat_map(|t| [(t.len() as u32).to_le_bytes().as_slice(), t.as_bytes()].concat()).collect(), json!(ts)),
         RpcArg::Int(a, None) => (a.to_le_bytes().to_vec(), json!([a])),

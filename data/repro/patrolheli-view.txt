@@ -5,3 +5,7 @@ flat -250 450 14
 clear 30
 console entity.spawn patrolhelicopter -250,60,480 0,0,-1
 wait 90000
+# Gotcha: a heli left alive hurts the next runs' bots on vanilla (r16/r18); `kill` finds it only in view.
+kill patrolhelicopter
+console heli.death
+wait 2000

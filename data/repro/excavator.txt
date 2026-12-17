@@ -1,0 +1,19 @@
+# botfarm repro script (docs/net/REPRO.md § Reach): bigmap has no excavator monument, so its parts are
+# spawned beside the god bot: arm (excavator_yaw), diesel engine, an output pile. Diesel in, engine on
+# (BroadcastEntityMessage powers the arm), Sulfur as the target (BeginMining), engine off after 40 s.
+god
+flat -250 450 14
+clear 40
+spawn excavator_output_pile 12
+spawn excavator_yaw 20
+wait 3000
+spawn engine 4
+wait 3000
+give 1568388703 2
+fill engine 1568388703 2
+rpcb engine DieselEngine.EngineSwitch 1
+wait 2000
+rpcs excavator_yaw ExcavatorArm.RPC_SetResourceTarget Sulfur
+wait 40000
+rpcb engine DieselEngine.EngineSwitch 0
+wait 5000

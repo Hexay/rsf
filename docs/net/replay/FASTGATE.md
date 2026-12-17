@@ -55,6 +55,16 @@ commit's), then runs ship.sh's checks (trailers, quickcheck, prepush) and names 
 or `Pin-Add` trailer. Summary ≤15 lines: better/same/worse, byte DIFF entries, per-capture before→after, checks,
 `ready to ship: yes|no`; files in `out/prove/<branch>/<stamp>/`, last line in `out/prove.log`. `--ship` runs ship.sh when ready.
 
+## Remote (`prove.sh --remote buildbox`)
+The branch side is built (cargo -j 6) and replayed (-j 6) on buildbox by `tools/remote-regress.sh` (via `ab-bytes.sh
+--remote`); the summary and checks are the same. Its bytes equal this box's on 305 of 307 entries (2026-12-17), so master's
+side stays the local baseline; the host-bound two (PhysX follows the CPU vendor: buildbox is Intel, this box AMD) replay
+here with the binary built there, which gives this box's bytes. A new host-bound entry shows as a byte DIFF that
+`ab-bytes.sh` here doesn't reproduce: add it to `RREGRESS_LOCAL` in remote-regress.sh. It holds buildbox's one
+remote-build slot, so `locked.sh build` stays local meanwhile. Not faster: buildbox is shared and slower per replay
+(full set 5054 s there under others' load vs ~1750-2800 s here), so use it when the local gate is contended, not by
+default. First run syncs ~30 GB of stores (~9 min), later runs only changes. No `--capture`.
+
 ## Sample cap
 `ab-needed.sh --cap S <times>` hands its picks to `tools/sample-cap.py`, which ranks them by directness and keeps what
 fits `FG_SAMPLE_S` (600) s of wall alongside the tripwire; changed tomls are always kept (ranking and estimate: its
