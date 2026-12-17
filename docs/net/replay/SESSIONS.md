@@ -136,8 +136,7 @@ the rest keep the free clock), the sim steps only on vanilla's frames
   it runs only the handshake (`Sim::split_step`), and the next frame keeps its recorded dt.
   Split steps log `grid: split step`; none may land on a vanilla frame;
 - the end save keeps its exact step, on vanilla's save frame + `frame_lag` (STATEDIFF.md § Clocks, end gap);
-- each frame steps at its own `Time.time` (`clock_ticks.frame_tts`, replay `frame_times.rs`), and
-  `realtimeSinceStartup` adds the frame's lead over it (`frame_rts`: its first ClockTap record's wall
+- `realtimeSinceStartup` adds the frame's lead over it (`frame_rts`: its first ClockTap record's wall
   time, `grid::real_lead`): realtime is read live, and inv4-partialname-s28's two joins 2.9967 s apart
   in `Time.time` were 3.015 s apart in realtime, deciding the mission queue's 3 s cooldown.
 Why it is the goal: the free clock's frames are packet-driven, so frame-count rules land on ours'

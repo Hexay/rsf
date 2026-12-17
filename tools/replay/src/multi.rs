@@ -172,8 +172,8 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
         let mut ct = crate::clock_ticks::clock_ticks(&clocks, g.origin());
         let tts = ct.extra("frames").zip(ct.extra("frame_runs")).map_or_else(Vec::new, |(f, r)| crate::clock_ticks::frame_times::frame_times_pinned(f, r, seen_tts));
         if !tts.is_empty() {
+            // TODO(exact): pin `frame_tts` too; it moved mutate-r2-t1 (free clock), ids3-spoil and s38-invalidpos by one each (out/handover/framegrid.md)
             ct.set("frame_rts", serde_json::json!(crate::clock_ticks::frame_times::frame_rts(&tts, &all_clocks)));
-            ct.set("frame_tts", serde_json::json!(tts));
         }
         crate::probe_relations::pin(&mut ct, recs, g.origin());
         let cond = crate::clock_ticks::livestock::at_mark(&all_clocks, sel.from);
