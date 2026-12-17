@@ -144,6 +144,7 @@
 "clock_ticks.rt_steps" = "vanilla's wall clock (realtimeSinceStartup per frame), not a method: ours' frames don't stall, so its skew over Time.time is taken from the capture"
 "draws" = "seeding, not a stand-in: vanilla's Random.State per call of RandTap.cs's sites; the methods run as ours"
 "gone" = "pre-window kills (the save predates them), applied at startup"
+"bradley" = "the hull's PhysX vehicle step (wheel colliders, suspension), not a method: the FixedUpdate/LateUpdate records at or before each frame place it; BradleyAPC's methods run as ours"
 "signals.red_start" = "unseen tunnel track users (unsaved workcarts / barricades alive before the window, in no save and seen by no client), known only by the signals Red in the start save; RefreshLightState runs as ours (vehicle::engine::train_phantom)"
 "signals.red_end" = "the same users at the end save: its Red signals"
 "signals.end_at" = "the end save's time; the end set takes over at a bound before it (the latest change the end save can show: 4 light refreshes), not an observed time"
