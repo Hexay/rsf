@@ -3,11 +3,12 @@
 # build replay once (the gate's profile), replay the entries and captures fresh, compare them with master's baseline of the
 # merge base (tools/baseline.sh: verdict, differ, payload≠, state≠, output bytes through ab-bytes.sh --baseline), then run
 # ship.sh's checks (trailers, quickcheck, prepush) and name the trailer each finding needs.
-# usage: tools/prove.sh [--entries a,b,… | --coverage-of <path>[,…] | --full] [--capture <dir>]… [--base <sha>] [--same-bytes] [--remote <host>] [--ship]
+# usage: tools/prove.sh [--entries a,b,… | --reach | --full] [--capture <dir>]… [--base <sha>] [--same-bytes] [--remote <host>] [--ship]
 #   entries: by default the fast gate's sample for the diff; every entry with --full or when the diff touches FULL_SET
-#   (wire-judge.py full); --coverage-of: the entries whose last coverage hits a port fn tagged in those paths.
+#   (wire-judge.py full); --reach: every entry that ran a fn the diff changes, all when that can't be told
+#   (FASTGATE.md § Reach).
 #   --capture <dir>: <dir>/tap.jsonl replayed `--fast --session all` plus <dir>/replay.args (one arg per line); master's side is run
-#   once per (base, capture) and kept in out/baseline/captures/<base>/.
+#   once per (base, capture) and kept in out/baseline/captures/<base>/; master crashing on it doesn't block.
 #   --base <sha>: compare with that master ancestor of HEAD instead of merging origin/master (re-proving a landed change).
 #   --same-bytes: a byte DIFF blocks (a change that must move no byte). --ship: tools/ship.sh when ready.
 #   --remote buildbox: build and replay the branch side there (tools/remote-regress.sh); no --capture.
@@ -15,11 +16,11 @@
 # ends `PROVE ready|not-ready <branch> <sha> [<s>s] …`, also appended to out/prove.log.
 set -uo pipefail
 usage() { sed -n '6p' "$0" >&2; exit 2; }
-ents= cov= full= base= ship= same= remote= caps=()
+ents= reach= full= base= ship= same= remote= caps=()
 while [ $# -gt 0 ]; do
   case $1 in
     --entries) ents=${2:?}; shift ;;
-    --coverage-of) cov=${2:?}; shift ;;
+    --reach) reach=1 ;;
     --full) full=1 ;;
     --capture) caps+=("$(realpath -e "${2:?}")") || exit 2; shift ;;
     --base) base=${2:?}; shift ;;
@@ -72,11 +73,17 @@ if [ -n "$full" ]; then
 elif [ -n "$ents" ]; then
   mapfile -t entries < <(tr , '\n' <<<"$ents"); why=entries
   for e in "${entries[@]}"; do [ -f "data/regress/$e.toml" ] || end not-ready "--entries: no data/regress/$e.toml"; done
-elif [ -n "$cov" ]; then
-  tags=$(git grep -h -oE 'port: [^ (]+' -- $(tr , ' ' <<<"$cov") | sed 's/^port: //' | sort -u | jq -Rsc 'split("\n") | map(select(. != ""))')
-  mapfile -t entries < <(all | while read -r e; do
-    jq -e --argjson t "$tags" 'any(.hits[]?; . as $h | $t | index($h))' "out/regress/$e/coverage.json" >/dev/null 2>&1 && echo "$e"; done)
-  why="coverage of $cov ($(jq length <<<"$tags") tags)"
+elif [ -n "$reach" ]; then
+  tools/ab-needed.sh "$base" HEAD >"$res/reach.txt" 2>"$res/select.txt"
+  case $? in
+    0) if grep -q '^ab-needed: ALL: ' "$res/select.txt"; then
+         mapfile -t entries < <(all); why="reach: all, $(sed -n 's/^ab-needed: ALL: //p' "$res/select.txt" | head -n 1 | cut -c1-140)"
+       else
+         mapfile -t entries <"$res/reach.txt"; why="reach"
+       fi ;;
+    3) mapfile -t entries < <(all | tools/ab-needed.sh --draw 5 HEAD); why="reach: none ($(cut -c7-120 "$res/reach.txt")), 5 drawn" ;;
+    *) end not-ready "ab-needed failed ($res/select.txt)" ;;
+  esac
 else
   # the fast gate's selection (FASTGATE.md step 6)
   times=$(ls -t out/nightly/2*/regress.txt 2>/dev/null | while read -r f; do [ "$(grep -cE '^(PASS|FAIL)' "$f")" -ge 250 ] && { echo "$f"; break; }; done)
@@ -154,21 +161,39 @@ for c in "${caps[@]}"; do
   extra=(); [ -f "$c/replay.args" ] && mapfile -t extra <"$c/replay.args"
   key=$(printf '%s %s' "$c" "${extra[*]}" | sha256sum | cut -c1-16)
   cb=out/baseline/captures/$base/$key
-  # cap_run <replay> <out dir>: one capture replay, then its totals and sums
+  # cap_run <replay> <out dir>: one capture replay (its exit status in <out dir>.exit), then its totals and sums;
+  # fails when the replay wrote no report (crashed)
   cap_run() {
     LOCK_ENTRIES=1 tools/locked.sh gate "$1" "$c/tap.jsonl" --fast --session all "${extra[@]}" --out "$2" >"$2.log" 2>&1
-    jq -c '{differ: .totals.differ, payload: .totals.payload, state: (.state.totals.differences // "-")}' "$2/report.json" >"$2/totals.json" 2>/dev/null &&
-      run_sums "$2" | sort >"$2/sums"
+    echo $? >"$2.exit"
+    local t
+    t=$(jq -c '{differ: .totals.differ, payload: .totals.payload, state: (.state.totals.differences // "-")}' "$2/report.json" 2>/dev/null) &&
+      echo "$t" >"$2/totals.json" && run_sums "$2" | sort >"$2/sums"
   }
+  cn=$(basename "$c")
   if [ ! -f "$cb/totals.json" ]; then
     mkdir -p "$(dirname "$cb")"
+    # a crash isn't kept: the next prove of this base runs master's side again
     (flock 9; [ -f "$cb/totals.json" ] || { mb=$(tools/replay-at.sh "$base" | tail -n 1) && cap_run "$mb" "$cb.tmp.$$" && mv -T "$cb.tmp.$$" "$cb"; }) 9>"$cb.lock"
   fi
   mkdir -p "$res/cap-$key"
-  cap_run "$bin" "$res/cap-$key/run" || { block+=("capture $c failed"); sum+=("capture $c: branch run failed ($res/cap-$key/run.log)"); continue; }
-  [ -f "$cb/totals.json" ] || { block+=("capture $c: no master side"); sum+=("capture $c: master's run failed ($cb.tmp.*.log)"); continue; }
+  if ! cap_run "$bin" "$res/cap-$key/run"; then
+    block+=("capture $cn: branch crashed")
+    sum+=("capture $cn: branch: crashed (exit $(cat "$res/cap-$key/run.exit")) ($res/cap-$key/run.log)")
+    continue
+  fi
+  if [ ! -f "$cb/totals.json" ]; then
+    # master crashing on the capture is the state a crash fix starts from: the branch's counts are its proof
+    if [ -f "$cb.tmp.$$.exit" ]; then
+      sum+=("capture $cn: master: crashed (exit $(cat "$cb.tmp.$$.exit")) ($cb.tmp.$$.log); branch: $(jq -r \
+        'to_entries | map("\(.key) \(.value)") | join(", ")' "$res/cap-$key/run/totals.json")")
+    else
+      block+=("capture $cn: no master side"); sum+=("capture $cn: master's replay didn't run (tools/replay-at.sh ${base:0:9})")
+    fi
+    continue
+  fi
   bytes=$(cmp -s "$cb/sums" "$res/cap-$key/run/sums" && echo same || echo DIFF)
-  sum+=("capture $(basename "$c"): $(jq -nr --argjson a "$(cat "$cb/totals.json")" --argjson b "$(cat "$res/cap-$key/run/totals.json")" \
+  sum+=("capture $cn: $(jq -nr --argjson a "$(cat "$cb/totals.json")" --argjson b "$(cat "$res/cap-$key/run/totals.json")" \
     '[$a | keys[] as $k | "\($k) \($a[$k])→\($b[$k])"] | join(", ")'), bytes $bytes")
 done
 
