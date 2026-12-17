@@ -194,9 +194,10 @@ pub fn change_grade_and_skin(world: &mut World, block: Entity, to: i32, skin: u6
         p.skin = skin;
     }
     if let Some(mut b) = world.get_mut::<Block>(block) {
-        b.grade = to;
         b.skin = skin;
     }
+    super::block_port::set_grade(world, block, to);
+    let to = world.get::<Block>(block).map_or(to, |b| b.grade);
     if to != before.grade {
         let max = world
             .get::<Placed>(block)

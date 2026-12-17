@@ -96,6 +96,12 @@ fn tick(world: &mut World, e: Entity) {
     }
 }
 
+/// `decay.forcedecaytick` (`admin::COMMANDS`).
+pub fn force_decay_tick_command(world: &mut World, _: &crate::console::Arg) -> String {
+    force_decay_tick(world);
+    String::new()
+}
+
 /// port: ConVar.Decay.forcedecaytick — every decay entity, `force`.
 #[crate::probe::hit]
 pub fn force_decay_tick(world: &mut World) {

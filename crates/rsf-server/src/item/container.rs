@@ -23,6 +23,8 @@ pub enum Accept {
     Biofuel { waste: [i32; 2], fuel: i32 },
     /// `IndustrialCrafter.CanAcceptItem`: only blueprints into slots 0–3.
     Crafter,
+    /// `Workbench.ItemFilter`: only an upgrade item into an upgrade slot.
+    Workbench,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -166,6 +168,8 @@ impl ItemContainer {
             }
             Accept::Biofuel { waste, fuel } => rsf_io::biofuel::accepts(&waste, fuel, item.itemid, def.biofuel, target),
             Accept::Crafter => !(0..=3).contains(&target) || item.instance_data.as_ref().is_some_and(|d| d.blueprint_target != 0),
+            // TODO(exact): an upgrade slot's ItemModWorkbenchUpgrade.CanInstallInWorkbench (not in the dump) refuses too.
+            Accept::Workbench => false,
         });
         callback && self.allowed_contents & def.item_type == def.item_type
     }
