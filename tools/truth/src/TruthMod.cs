@@ -129,6 +129,7 @@ namespace Rsf.Truth
             o.Run("terrain", WorldDataDump.Terrain);
             o.Run("shore", ShoreDump.Shore);
             o.Run("safezones", SafeZoneDump.SafeZones);
+            o.Run("missionpoints", MissionPointDump.MissionPoints);
             o.Run("missions", MissionDump.Missions);
             o.Run("conversations", ConversationDump.Conversations);
             o.Run("vehiclespawners", VehicleSpawnerDump.Spawners);

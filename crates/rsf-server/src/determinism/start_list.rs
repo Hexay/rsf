@@ -74,6 +74,7 @@ pub fn start_invokes(world: &mut World) -> InvokeHandler {
         let site = format!("{type_name}/{method}/{place}");
         list.push((format!("{site}/{:020}", a.id), site, a));
     }
+    list.extend(mission_point_rows(world));
     list.sort_by(|a, b| a.0.cmp(&b.0));
     super::invoke_dump::note_sites(world, list.iter().map(|r| (r.2.key, r.1.as_str())));
     let mut h = InvokeHandler::default();
@@ -84,6 +85,29 @@ pub fn start_invokes(world: &mut World) -> InvokeHandler {
         h.insert(a, due);
     }
     h
+}
+
+/// `MissionPoint.DropToGround`, one per scene point with `dropToGround` (truth
+/// `missionpoints.<size>.<seed>.json`): boot loads, so each one's retry is pending. The sender is
+/// vanilla's `InvokeHandler` itself, so the rows sort as its; InvokeLog names the target, `MissionPoint`.
+/// Ours' sender is a bare entity per point (one action each).
+fn mission_point_rows(world: &mut World) -> Vec<super::boot_queue::Row> {
+    const METHOD: &str = "MissionPoint.DropToGround";
+    const SORT: &str = "InvokeHandler/MissionPoint.DropToGround//InvokeHandler@00000000,00000000,00000000";
+    const SITE: &str = "MissionPoint/MissionPoint.DropToGround//InvokeHandler@00000000,00000000,00000000";
+    let Some((size, seed)) = world.get_resource::<crate::world::WorldInfo>().map(|w| (w.size, w.seed)) else { return Vec::new() };
+    let path = world.resource::<crate::config::ServerConfig>().truth.join(format!("missionpoints.{size}.{seed}.json"));
+    // TODO(exact): per_world::require once every dumped world has the file
+    let Some(v) = std::fs::read_to_string(&path).ok().and_then(|s| serde_json::from_str::<serde_json::Value>(&s).ok()) else { return Vec::new() };
+    // only scene points: an entity's (DiveSite's, spawned after load) drop once, 0.5 s after its Start, before the window
+    let scene = |p: &serde_json::Value| p["owner"].as_str() == Some("");
+    let points = v["missionPoints"].as_array().map_or(0, |a| a.iter().filter(|p| p["dropToGround"].as_bool() == Some(true) && scene(p)).count());
+    (0..points)
+        .map(|_| {
+            let e = world.spawn_empty().id();
+            (format!("{SORT}/{:020}", 0), SITE.to_owned(), InvokeAction { key: Key::named(e, METHOD), id: 0, initial: 0.5, repeat: -1.0, random: 0.0 })
+        })
+        .collect()
 }
 
 #[crate::probe::hit]
