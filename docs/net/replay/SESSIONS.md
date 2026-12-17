@@ -36,10 +36,13 @@ unchanged (the gate's).
   reach one sim step, members tied on a due time in vanilla's arrival order. A junk tick and its
   correction 0.1 ms later then cancel in one `FinalizeTick`, as vanilla's (social2-poi-s38's
   x=1e30 tick: 192 → 125 differ). Once the window's frame grid exists (§ Frame grid; placing-only too),
-  a stamped life packet is due at its frame's grid time (`multi_drive` `Seat::due`, `Pkt::frame_stamped`):
-  the f32 `tt` misses the grid's f64 frame time by up to an ulp either way, and on the free clock a
-  step reaching the frame could run its admission flush first (coverage r14: the heli mount RPC
-  landed 23 µs after its frame's update, which then sent the heli a frame late). Older captures take their frames from ClockTap's records
+  a stamped life packet is due no later than its frame's grid time (`multi_drive` `Seat::due`,
+  `Pkt::frame_stamped`): the f32 `tt` misses the grid's f64 frame time by up to an ulp either way,
+  and on the free clock a step reaching the frame could run its admission flush first (coverage
+  r14: the heli mount RPC landed 23 µs after its frame's update, which then sent the heli a frame
+  late). Early ones keep their time: snapping them too was 5 worse / 9 better on the full set; the
+  worse ones read were free-clock re-phasing (`Sim::next_deadline` counts from the last step).
+  Older captures take their frames from ClockTap's records
   (`frames.rs`; `--frames false` turns it off): vanilla reads a frame's packets before it writes
   any record of that frame, so a packet's frame is the first recorded frame after it (every
   packet of 10 stamped windows agreed). Only where the records before and after the packet are

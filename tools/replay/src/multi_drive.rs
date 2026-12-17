@@ -40,7 +40,7 @@ struct Seat<'a> {
 
 impl Seat<'_> {
     /// When the next item is due: a life packet the tap stamped with a frame on the recorded grid
-    /// arrives at that frame's start (docs/net/replay/SESSIONS.md § Several sessions, stamped frames).
+    /// arrives no later than that frame's start (docs/net/replay/SESSIONS.md § Several sessions, stamped frames).
     fn due(&self, w: &bevy_ecs::world::World) -> Option<f64> {
         let (it, t, a) = *self.queue.get(self.next)?;
         let d = self.c.due(t, a, &self.m.life)?;
@@ -49,7 +49,7 @@ impl Seat<'_> {
         if a != Anchor::FinishLoading || !p.frame_stamped {
             return Some(d);
         }
-        Some(frame_due(w, p.frame_time).map_or(d, |f| f.max(self.c.fl_at.unwrap_or(0.0))))
+        Some(frame_due(w, p.frame_time).map_or(d, |f| d.min(f.max(self.c.fl_at.unwrap_or(0.0)))))
     }
 
     /// Vanilla's capture time of the next packet: one frame's packets share a due time, and
