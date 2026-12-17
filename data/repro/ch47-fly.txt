@@ -1,0 +1,7 @@
+# botfarm repro script (docs/net/REPRO.md § Reach): a scientist CH47 spawned 80 m above the god bot
+# flies its brain's states in view (patrol, orbit, land/drop attempts); unlike ch47-origin.txt it lives.
+god
+console entity.spawn ch47scientists.entity -250,90,470
+wait 30000
+walk -240 460
+wait 30000

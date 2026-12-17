@@ -1,0 +1,16 @@
+# botfarm repro script (docs/net/REPRO.md § Reach): a beehive and a chicken coop placed beside the god bot,
+# opened and stocked, then left to tick (Beehive / ChickenCoop growth, loot panels).
+god
+flat -250 450 14
+clear 14
+give 184516676 1
+give -2018158920 1
+place 184516676 beehive.deployed 3
+wait 2000
+place -2018158920 chickencoop.deployed 5
+wait 2000
+give 1367190888 20
+fill chickencoop.deployed 1367190888 20
+give -1513203236 1
+fill beehive.deployed -1513203236 1
+wait 40000

@@ -1,0 +1,23 @@
+# botfarm repro script (docs/net/REPRO.md § Reach): a foundation with a tool cupboard placed on it, authed,
+# stocked with wood/stones; `decay.forcedecaytick` pays upkeep; then rotate and clear the auth list.
+god
+flat -250 450 14
+clear 14
+spawn foundation 3
+wait 1000
+give -151838493 200
+onto -97956382 cupboard.tool.deployed foundation
+wait 1000
+rpc cupboard.tool.deployed BuildingPrivlidge.AddSelfAuthorize
+give -151838493 1000
+give -2099697608 1000
+fill cupboard.tool.deployed -151838493 1000
+fill cupboard.tool.deployed -2099697608 1000
+console decay.forcedecaytick
+wait 3000
+console decay.forcedecaytick
+wait 2000
+rpc cupboard.tool.deployed BuildingPrivlidge.RPC_Rotate
+wait 1000
+rpc cupboard.tool.deployed BuildingPrivlidge.ClearList
+wait 2000

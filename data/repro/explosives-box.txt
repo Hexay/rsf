@@ -1,0 +1,24 @@
+# botfarm repro script (docs/net/REPRO.md § Reach): thrown explosives against a wooden box beside the god
+# bot: C4 (sticks), satchel (may dud), beancan (may dud), F1; each fuse, explosion damage and duds' relight.
+god
+clear 15
+box
+wait 1500
+give 1248356124 1
+give -1878475007 2
+give 1840822026 2
+give 143803535 1
+throw 1248356124 woodbox_deployed
+wait 12000
+box
+wait 1500
+throw -1878475007 woodbox_deployed
+wait 1500
+throw -1878475007 woodbox_deployed
+wait 15000
+throw 1840822026 woodbox_deployed
+wait 1500
+throw 1840822026 woodbox_deployed
+wait 8000
+throw 143803535 woodbox_deployed
+wait 8000
