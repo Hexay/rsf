@@ -13,25 +13,32 @@ use crate::truth::{Prefabs, StringPool};
 /// Parent links followed at most: a parent cycle can't recurse forever.
 const MAX_DEPTH: u8 = 16;
 
-/// A networked entity's place: a vehicle's `#<net id>` (it settles during vanilla's boot), else
-/// its [`hierarchy`] and `transform.position` bits. Parented senders need `truth::bones::get` loaded.
-pub(crate) fn entity_place(world: &World, e: Entity) -> Option<String> {
+/// The place of `e`'s invoke of `method`: a vehicle's `#<net id>` (it settles during vanilla's boot),
+/// else [`sender_where`]. Parented senders need `truth::bones::get` loaded.
+pub(crate) fn entity_place(world: &World, e: Entity, method: &str) -> Option<String> {
     let net = world.get::<Networkable>(e)?;
     world.get::<Transform>(e)?;
     if world.resource::<Prefabs>().get(net.prefab_id)?.is("BaseVehicle") {
         return Some(format!("#{}", net.id.0));
     }
-    sender_where(world, e)
+    sender_where(world, e, method)
 }
 
-/// tools/tap InvokeOrder.Where itself: [`hierarchy`] and `transform.position` bits, vehicles too.
-pub(crate) fn sender_where(world: &World, e: Entity) -> Option<String> {
+/// tools/tap InvokeOrder.Where itself, vehicles too: the sender's [`hierarchy`] and `transform.position`
+/// bits; a child Buoyancy's sleep check is sent from that child's GameObject.
+pub(crate) fn sender_where(world: &World, e: Entity, method: &str) -> Option<String> {
     let t = world.get::<Transform>(e)?;
+    let up = hierarchy(world, e, 0)?;
+    if let Some((path, nodes)) = (method == crate::item_physics::buoyant::CHECK_SLEEP).then(|| crate::item_physics::buoyant::child(world, e)).flatten() {
+        let mut c = chain(world, e, 0);
+        c.extend_from_slice(nodes);
+        return Some(place_bits(&format!("{up}/{path}"), world_position(&c)));
+    }
     let pos = match crate::children::parent_bone_of(world, e) {
         Some(_) => world_position(&chain(world, e, 0)),
         None => t.position.into(),
     };
-    Some(place_bits(&hierarchy(world, e, 0)?, pos))
+    Some(place_bits(&up, pos))
 }
 
 /// `e`'s GameObject path: a world item's `<shortname> (world)` (WorldItem.InitializeItem renames
@@ -104,8 +111,9 @@ fn bone_nodes(world: &World, parent: Entity, bone: u32) -> Vec<(&str, Option<Loc
     out
 }
 
-/// Components whose invokes ours files under their entity; their GameObject is the entity's.
-const COMPONENTS: &[&str] = &["Buoyancy", "PlayerInventory"];
+/// Components whose invokes ours files under their entity; their GameObject is the entity's or, for
+/// a child Buoyancy, below it (`census::log_lines` keys vanilla's by that entity).
+pub(crate) const COMPONENTS: &[&str] = &["Buoyancy", "PlayerInventory"];
 
 /// InvokeOrder's sender type: a component invoke's (`Buoyancy.CheckSleepState`,
 /// `PlayerInventory.UpdatedVisibleHolsteredItems`) is the component's, not its entity's `type_name`.

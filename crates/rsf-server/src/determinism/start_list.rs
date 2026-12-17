@@ -146,7 +146,7 @@ fn boot_invokes(world: &mut World) -> Vec<(String, String, InvokeAction)> {
     let prefabs = world.resource::<Prefabs>();
     let mut out = Vec::new();
     for (e, net, unsaved) in q.iter(world) {
-        let (Some(info), Some(place)) = (prefabs.get(net.prefab_id), super::place::entity_place(world, e)) else { continue };
+        let Some(info) = prefabs.get(net.prefab_id) else { continue };
         let tick = info.position_tick.filter(|&(rate, fixed)| rate >= 0.0 && !fixed).map(|(rate, _)| position_tick(rate));
         // NPCVendingMachine.ServerInit: InvokeRandomized(Refill, 1, RefillTime, 0.1), per prefab
         let refill = crate::deployable::display::refill_time(world, net.prefab_id).map(|t| ("NPCVendingMachine.Refill", 1.0, t, 0.1));
@@ -162,6 +162,7 @@ fn boot_invokes(world: &mut World) -> Vec<(String, String, InvokeAction)> {
         let (i, r, v) = crate::item_physics::buoyant::CHECK_SLEEP_TIMING;
         let sleep = crate::item_physics::buoyant::placed_buoyancy(world, e).then_some((crate::item_physics::buoyant::CHECK_SLEEP, i, r, v));
         for (method, initial, repeat, random) in rows.chain(tick).chain(refill).chain(signal).chain(sleep) {
+            let Some(place) = super::place::entity_place(world, e, method) else { continue };
             let site = format!("{}/{method}/{place}", super::place::sender_type(&info.type_name, method));
             let key = format!("{site}/{:020}", net.id.0);
             let a = InvokeAction { key: Key::named(e, method), id: net.id.0, initial, repeat, random };
