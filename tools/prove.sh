@@ -42,7 +42,8 @@ end() {
   l="$(date -Is) PROVE $1 $br $(git rev-parse --short=9 HEAD) [$(($(date +%s) - t0))s] ${*:2}"
   printf '%s\n' "${sum[@]}" "$l" | tee "$res/result.txt"
   echo "$l" >>out/prove.log
-  [ "$1" = ready ] || exit 1
+  [ "$1" = ready ] && exit 0
+  exit 1
 }
 [ -z "$(git status --porcelain --untracked-files=no)" ] || end not-ready "uncommitted changes"
 if [ -z "$base" ]; then
@@ -94,7 +95,7 @@ say "built in $(($(date +%s) - tb))s"
 
 bl=$(tools/baseline.sh get "$base" 2>"$res/baseline.txt") || end not-ready "no baseline for ${base:0:9} ($res/baseline.txt)"
 [ "$(cat "$bl/commit")" = "$base" ] || end not-ready "baseline $bl is not ${base:0:9}'s: refused"
-say "baseline $bl ($(head -n 1 "$res/baseline.txt"))"
+say "baseline $bl ($(head -n 1 "$res/baseline.txt" | grep . || echo ready))"
 
 if [ ${#entries[@]} -gt 0 ]; then
   tr0=$(date +%s)
@@ -174,6 +175,5 @@ if [ ${#block[@]} -gt 0 ]; then
   end not-ready "$res/result.txt"
 fi
 sum+=("ready to ship: yes")
-[ -z "$ship" ] && end ready "$res/result.txt"
-sum+=("ship: $(tools/ship.sh 2>&1 | tail -n 1)")
+if [ -n "$ship" ]; then sum+=("ship: $(tools/ship.sh 2>&1 | tail -n 1)"); fi
 end ready "$res/result.txt"
