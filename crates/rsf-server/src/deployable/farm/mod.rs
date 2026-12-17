@@ -84,6 +84,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     coop::server_init(world, e);
     animal::server_init(world, e);
     crate::farming::server_init(world, e);
+    bench::workbench_server_init(world, e);
 }
 
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {

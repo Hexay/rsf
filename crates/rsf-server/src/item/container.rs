@@ -25,6 +25,8 @@ pub enum Accept {
     Crafter,
     /// `Beehive.ItemFilter`: slot 0 `allowedItem`, other slots `allowedItem2`, unslotted any.
     Beehive { slot0: i32, rest: i32 },
+    /// `Workbench.ItemFilter`: only an upgrade item into an upgrade slot.
+    Workbench,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -173,6 +175,8 @@ impl ItemContainer {
                 t if t > 0 => item.itemid == rest,
                 _ => true,
             },
+            // TODO(exact): an upgrade slot's ItemModWorkbenchUpgrade.CanInstallInWorkbench (not in the dump) refuses too.
+            Accept::Workbench => false,
         });
         callback && self.allowed_contents & def.item_type == def.item_type
     }

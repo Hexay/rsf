@@ -60,6 +60,21 @@ fn workbench_level(world: &World, e: Entity) -> i32 {
     }
 }
 
+/// Workbench.ServerInit on the live inventory: its slots raised to `RequiredInventorySlots`,
+/// `canAcceptItem = ItemFilter`. TODO(exact): `originalMaxHealth` and the trigger cache are not kept
+/// (only workbench upgrades read them, not modelled).
+pub fn workbench_server_init(world: &mut World, e: Entity) {
+    if !ctx::is(world, e, "Workbench") {
+        return;
+    }
+    // `Workbench.upgradeSlotCount`'s field initializer
+    let upgrades = ctx::prefab(world, e).and_then(|p| p.consts.get("upgradeSlotCount")?.as_i64()).unwrap_or(4) as i32;
+    let Some(mut inv) = world.get_mut::<LootInventory>(e) else { return };
+    let (slots, _) = super::workbench_port::server_init(inv.0.capacity, upgrades, 0.0, &mut Default::default(), None, None);
+    inv.0.capacity = slots;
+    inv.0.accept = crate::item::container::Accept::Workbench;
+}
+
 /// port: Workbench.RPC_OpenUpgradeInventory — lootable, not static, `CanInteract` and
 /// `CanBuild`: `PlayerOpenLoot(player, "workbench_upgrades")` (the deployed benches' own panel).
 #[crate::probe::hit]

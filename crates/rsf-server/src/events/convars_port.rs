@@ -1,6 +1,6 @@
-//! The event console commands (`heli.call`, `supply.call`, `bradley.quickrespawn`,
-//! `spawn.cargoshipevent`, `spawn.ch47event`) and `ArgEx.Player`. Breadth pass: unwired (not in
-//! `console::run`'s tables).
+//! The event console commands (`heli.call`, `supply.call`, `supply.drop`, `bradley.quickrespawn`,
+//! `spawn.cargoshipevent`, `spawn.ch47event`) and `ArgEx.Player`. Wired in `admin::COMMANDS`:
+//! `supply.drop`, `spawn.cargoshipevent`, `heli.call`; the rest not yet.
 
 use bevy_ecs::prelude::*;
 
@@ -36,6 +36,20 @@ pub fn supply_call(world: &mut World, arg: &Arg) {
     }
 }
 
+/// port: ConVar.Supply.drop — a cargo plane dropping 10 m over the caller; the "Supply Drop
+/// Inbound" log is not ported.
+#[crate::probe::hit]
+pub fn supply_drop(world: &mut World, arg: &Arg) -> String {
+    let at = arg_player(world, arg).and_then(|p| crate::entity::bounds::position(world, p));
+    if let Some(at) = at {
+        let drop = rsf_physics::v3(at.x, at.y + 10.0, at.z);
+        super::spawn_with(world, "assets/prefabs/npc/cargo plane/cargo_plane.prefab", Vec3::ZERO, |world, e| {
+            super::cargo_plane::init_drop_position(world, e, drop);
+        });
+    }
+    String::new()
+}
+
 /// port: ConVar.Bradley.quickrespawn — kill the spawner's Bradley, then `DoRespawn`.
 #[crate::probe::hit]
 pub fn bradley_quickrespawn(world: &mut World, arg: &Arg) {
@@ -55,7 +69,7 @@ pub fn bradley_quickrespawn(world: &mut World, arg: &Arg) {
 
 /// port: ConVar.Spawn.cargoshipevent — `TriggeredEventSpawn` before `Spawn`; the reply.
 #[crate::probe::hit]
-pub fn spawn_cargoshipevent(world: &mut World) -> String {
+pub fn spawn_cargoshipevent(world: &mut World, _: &Arg) -> String {
     let e = super::spawn_with(world, "assets/content/vehicles/boats/cargoship/cargoshiptest.prefab", Vec3::ZERO, super::triggered_event_spawn);
     if e.is_some() {
         "Cargo ship event has been started".into()
