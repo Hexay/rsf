@@ -6,7 +6,7 @@
 # usage: tools/prove.sh [--entries a,b,… | --coverage-of <path>[,…] | --full] [--capture <dir>]… [--base <sha>] [--same-bytes] [--ship]
 #   entries: by default the fast gate's sample for the diff; every entry with --full or when the diff touches FULL_SET
 #   (wire-judge.py full); --coverage-of: the entries whose last coverage hits a port fn tagged in those paths.
-#   --capture <dir>: <dir>/tap.jsonl replayed `--fast --session all` plus the args in <dir>/replay.args; master's side is run
+#   --capture <dir>: <dir>/tap.jsonl replayed `--fast --session all` plus <dir>/replay.args (one arg per line); master's side is run
 #   once per (base, capture) and kept in out/baseline/captures/<base>/.
 #   --base <sha>: compare with that master ancestor of HEAD instead of merging origin/master (re-proving a landed change).
 #   --same-bytes: a byte DIFF blocks (a change that must move no byte). --ship: tools/ship.sh when ready.
@@ -139,12 +139,12 @@ if [ ${#entries[@]} -gt 0 ]; then
 fi
 
 for c in "${caps[@]}"; do
-  extra=$(tr '\n' ' ' <"$c/replay.args" 2>/dev/null)
-  key=$(printf '%s %s' "$c" "$extra" | sha256sum | cut -c1-16)
+  extra=(); [ -f "$c/replay.args" ] && mapfile -t extra <"$c/replay.args"
+  key=$(printf '%s %s' "$c" "${extra[*]}" | sha256sum | cut -c1-16)
   cb=out/baseline/captures/$base/$key
   # cap_run <replay> <out dir>: one capture replay, then its totals and sums
   cap_run() {
-    LOCK_ENTRIES=1 tools/locked.sh gate "$1" "$c/tap.jsonl" --fast --session all $extra --out "$2" >"$2.log" 2>&1
+    LOCK_ENTRIES=1 tools/locked.sh gate "$1" "$c/tap.jsonl" --fast --session all "${extra[@]}" --out "$2" >"$2.log" 2>&1
     jq -c '{differ: .totals.differ, payload: .totals.payload, state: (.state.totals.differences // "-")}' "$2/report.json" >"$2/totals.json" 2>/dev/null &&
       run_sums "$2" | sort >"$2/sums"
   }
