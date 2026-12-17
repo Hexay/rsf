@@ -136,7 +136,7 @@ pub fn dump(w: &mut World) -> usize {
             v.push(loot(w, e));
         }
         if let Some(a) = w.get::<crate::deployable::excavator::Arm>(e) {
-            let pending: Vec<String> = a.pending.iter().map(|&p| bits(p)).collect();
+            let pending: Vec<String> = a.pending.iter().flatten().map(|&p| bits(p)).collect();
             v.extend([bits(a.moved_amount), bits(a.current_turn_throttle), a.resource_mining_index.to_string(), pending.join(",")]);
         }
         if v[1] == "BasePlayer" {
