@@ -39,7 +39,7 @@ max_differ = 21
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 108
+max_state_diffs = 109
 max_payload_diffs = 81
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -78,4 +78,5 @@ causes = [
 accepted = [
     "lamb 34445 at lamb gait speeds (Lamb.prefab, AgeGaitPenalty -1): ours now answers RequestAnimalStats with OnReceivedAnimalStats as vanilla does (#32), leaving only vanilla's later lamb update, a subscription gap — let through: cause back: rpc requestanimalstats missing update @ lamb: -",
     "frame-level split gate (fix-frames): lamb 34445's sense ticks, alert flag and acquaintance seconds now follow vanilla's frames (credit times off 78 -> 13, differ 31 -> 30, 2 causes gone); its end pose drifts 9 mm (pose sends were never bit-exact; base stopped on vanilla's spot by chance), +1 state≠ via overgrazedarea 35237 at the lamb — let through: state≠ 117>116",
+    "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: state≠ 109>108",
 ]

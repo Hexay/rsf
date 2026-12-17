@@ -26,7 +26,11 @@ pub fn time(world: &World) -> f64 {
     if world.contains_resource::<crate::determinism::start::StartFrame>() {
         return f64::from(crate::determinism::start::time(world));
     }
-    let now = world.resource::<SimTime>().now.as_secs_f64();
+    let sim = world.resource::<SimTime>();
+    if let Some(t) = sim.grid_tt {
+        return f64::from(t);
+    }
+    let now = sim.now.as_secs_f64();
     if let Some(s) = world.get_resource::<Shift>() {
         return now - s.0;
     }

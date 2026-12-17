@@ -36,7 +36,9 @@ unchanged (the gate's).
   reach one sim step, members tied on a due time in vanilla's arrival order. A junk tick and its
   correction 0.1 ms later then cancel in one `FinalizeTick`, as vanilla's (social2-poi-s38's
   x=1e30 tick: 192 → 125 differ). Once the window's frame grid exists (§ Frame grid; placing-only too),
-  a stamped life packet is due no later than its frame's grid time (`multi_drive` `Seat::due`,
+  a stamped life packet (on the stepping grid, a `frames.rs`-derived one too: its warped arrival
+  trails its frame's `Time.time` by ms, so it went a frame late; inv4-droplos-s21 #44's container
+  temperature was one frame of TOD on) is due no later than its frame's grid time (`multi_drive` `Seat::due`,
   `Pkt::frame_stamped`): the f32 `tt` misses the grid's f64 frame time by up to an ulp either way,
   and on the free clock a step reaching the frame could run its admission flush first (coverage
   r14: the heli mount RPC landed 23 µs after its frame's update, which then sent the heli a frame
@@ -133,7 +135,12 @@ the rest keep the free clock), the sim steps only on vanilla's frames
   round trip waits a frame (0.125 s at the save hitch). Such a split step is no vanilla frame:
   it runs only the handshake (`Sim::split_step`), and the next frame keeps its recorded dt.
   Split steps log `grid: split step`; none may land on a vanilla frame;
-- the end save keeps its exact step, on vanilla's save frame + `frame_lag` (STATEDIFF.md § Clocks, end gap).
+- the end save keeps its exact step, on vanilla's save frame + `frame_lag` (STATEDIFF.md § Clocks, end gap);
+- each frame steps at its own `Time.time` (`clock_ticks.frame_tts`, replay `frame_times.rs`).
+  Gap: `realtimeSinceStartup` stays `Time.time` + skew. Vanilla reads it live (inv4-partialname-s28: two
+  joins 2.9967 s apart in `Time.time`, 3.015 s in realtime, decide the mission queue's 3 s cooldown), but
+  its reads (e.g. TeamUpdate's `teamLifetime`) come 0.3-3.7 ms after every ClockTap record of their frame,
+  so no same-or-earlier record gives it within 0.4 ms; a first-record lead moved sends both ways.
 Why it is the goal: the free clock's frames are packet-driven, so frame-count rules land on ours'
 4.17 ms frames, not vanilla's (deaths-npchits-s14: `NetworkPositionTick`'s six-send tail after a
 mortar stops, 22 ms vs vanilla's 37 ms, decides a group invoke's reschedule; grid 51 → 32 differ).

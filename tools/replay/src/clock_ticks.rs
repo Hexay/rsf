@@ -3,12 +3,12 @@
 //! uid), each tick on the pins' clock in recorded order (rsf_server::clocks). `recorded` tells a
 //! capture whose tap had the hooks from an older one (no ticks: ours leaves those clocks alone).
 
+pub mod frame_times;
 pub mod graze;
 pub mod livestock;
 mod pre_roll;
 pub mod realtime;
 mod rt_steps;
-pub mod run_shift;
 mod tick;
 mod tod;
 

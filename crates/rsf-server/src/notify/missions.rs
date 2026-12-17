@@ -99,6 +99,7 @@ pub fn rpc_request(world: &mut World, player: Entity) {
 /// current states at once.
 #[crate::probe::hit]
 pub fn player_requested_update(world: &mut World, player: Entity) {
+    // TODO(exact): vanilla reads realtime live; no same-or-earlier record gives it within 0.4 ms (docs/net/replay/SESSIONS.md § Frame grid).
     let (now, time) = (crate::sim::realtime(world), crate::determinism::start::time(world));
     if !world.contains_resource::<Missions>() {
         let pins = world.get_resource::<SpawnPins>().map(|p| p.missions.clone()).unwrap_or_default();

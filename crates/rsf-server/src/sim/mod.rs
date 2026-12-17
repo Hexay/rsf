@@ -232,7 +232,9 @@ impl Sim {
             return self.split_step(now, events);
         }
         let grid_dt = crate::clocks::grid::dt_at(&self.world, now);
+        let grid_tt = crate::clocks::grid::time_of(&self.world, now).map(|t| t as f32);
         let mut time = self.world.resource_mut::<SimTime>();
+        time.grid_tt = grid_tt;
         time.delta = grid_dt.unwrap_or_else(|| now.saturating_sub(time.now).as_secs_f32());
         time.now = now;
         time.frame += 1;

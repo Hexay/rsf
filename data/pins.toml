@@ -192,7 +192,7 @@
 "clock_ticks.wall" = "Time.time to wall-clock offset for save epochs: engine/OS time"
 "clock_ticks.frame_lag" = "replay plumbing: packet delivery lag shifting the frame grid"
 "clock_ticks.frame_runs" = "replay plumbing: index and Time.time of each recorded frame run"
-"clock_ticks.frame_run_shift" = "replay plumbing: each frame run's start under its f32 Time.time, fitted to the tap's tts"
+"clock_ticks.frame_tts" = "per-frame Time.time: engine frame timing (each frame's own recorded tt, else the double clock the frames before narrowed)"
 "clock_ticks.frame_origin" = "replay plumbing: vanilla Time.time at the pins' clock origin"
 "clock_ticks.draw_tags" = "seeding plumbing: tags draw-site calls with their loot container"
 "clock_ticks.draw_tag_times" = "seeding plumbing: SpawnLoot times matching ours' containers to tags"
