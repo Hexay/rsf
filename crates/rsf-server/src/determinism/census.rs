@@ -157,7 +157,8 @@ struct Fire {
 /// everything pending). A draw is an invoke's when DoTick's reschedule plus that draw's
 /// `Random.Range(-random, random)` is, bit for bit, the due vanilla listed at the invoke's next
 /// run: DoTick's span also holds action draws the census has no record for, so position alone
-/// can't tell. An invoke whose next run is past the log's end takes the next unkeyed draw.
+/// can't tell. An invoke with no checkable next due (past the log's end, re-registered, killed)
+/// takes the first free draw between its checked neighbours' draws, if any.
 fn label_jitter(draws: &mut [Draw], invokes: &str) {
     let mut runs: HashMap<String, Vec<(i64, f32, f32, f32)>> = HashMap::new();
     let mut order: Vec<(i64, String)> = Vec::new();
@@ -197,17 +198,35 @@ fn label_jitter(draws: &mut [Draw], invokes: &str) {
         let f = draws[at].f;
         let end = at + draws[at..].iter().take_while(|d| d.f == f).count();
         let ticks: Vec<usize> = (at..end).filter(|&i| draws[i].site == DO_TICK).collect();
+        let fs = fires.get(&f).map_or(&[][..], Vec::as_slice);
+        let mut hit: Vec<Option<usize>> = vec![None; fs.len()];
         let mut cursor = 0;
-        for fire in fires.get(&f).map_or(&[][..], Vec::as_slice) {
-            let hit = ticks[cursor..].iter().position(|&i| match fire.next {
-                Some(next) => fire.base + UnityRandom::from_state(draws[i].s0).range(-fire.random, fire.random) == next,
-                None => true,
-            });
-            if let Some(k) = hit {
-                draws[ticks[cursor + k]].key = fire.key.clone();
+        for (j, fire) in fs.iter().enumerate() {
+            let Some(next) = fire.next else { continue };
+            let k = ticks[cursor..].iter().position(|&i| fire.base + UnityRandom::from_state(draws[i].s0).range(-fire.random, fire.random) == next);
+            if let Some(k) = k {
+                hit[j] = Some(cursor + k);
                 cursor += k + 1;
+            }
+        }
+        // gotcha: a sender killed earlier in the frame is still listed but never draws (DoServerDestroy cancels its NPT)
+        let mut lo = 0;
+        for j in 0..fs.len() {
+            if let Some(t) = hit[j] {
+                lo = t + 1;
+                continue;
+            }
+            let hi = hit[j + 1..].iter().flatten().next().copied().unwrap_or(ticks.len());
+            if fs[j].next.is_none() && lo < hi {
+                hit[j] = Some(lo);
+                lo += 1;
             } else {
-                tracing::trace!(target: "lockstep", "label: no draw for {} at {f} (base {}, next {:?}, cursor {cursor}/{})", fire.key, fire.base, fire.next, ticks.len());
+                tracing::trace!(target: "lockstep", "label: no draw for {} at {f} (base {}, next {:?})", fs[j].key, fs[j].base, fs[j].next);
+            }
+        }
+        for (fire, t) in fs.iter().zip(hit) {
+            if let Some(t) = t {
+                draws[ticks[t]].key = fire.key.clone();
             }
         }
         at = end;
@@ -256,9 +275,16 @@ pub fn log_lines(text: &str) -> Vec<(Vec<&str>, u64)> {
         if p.len() <= 9 {
             return 0;
         }
-        let (Ok(f), Some(at)) = (p[0].parse::<i64>(), seen.get(&place(p))) else { return 0 };
-        let i = at.partition_point(|x| x.0 <= f);
-        at.get(i.wrapping_sub(1)).or(at.get(i)).map_or(0, |x| x.1)
+        let Ok(f) = p[0].parse::<i64>() else { return 0 };
+        let latest = |at: &[(i64, u64)]| {
+            let i = at.partition_point(|x| x.0 <= f);
+            at.get(i.wrapping_sub(1)).or(at.get(i)).copied()
+        };
+        match seen.get(&place(p)) {
+            Some(at) => latest(at).map_or(0, |x| x.1),
+            None if super::place::COMPONENTS.contains(&p[5]) => ancestor_owner(&place(p), &seen, latest),
+            None => 0,
+        }
     };
     let mut ids = Vec::with_capacity(lines.len());
     let mut orphans = Vec::new();
@@ -279,6 +305,29 @@ pub fn log_lines(text: &str) -> Vec<(Vec<&str>, u64)> {
     }
     super::census_chain::by_due(&lines, &mut ids, &orphans);
     lines.into_iter().zip(ids).collect()
+}
+
+/// The owner of a component on a child GameObject (`<entity>/Buoyancy@<child pos>`): the entity whose
+/// hierarchy is the nearest `/`-ancestor of `place`'s, nearest by position at its latest row; 0 if none.
+fn ancestor_owner(place: &str, seen: &HashMap<String, Vec<(i64, u64)>>, latest: impl Fn(&[(i64, u64)]) -> Option<(i64, u64)>) -> u64 {
+    let split = |w: &str| -> Option<(String, [f32; 3])> {
+        let (h, b) = w.rsplit_once('@')?;
+        let mut it = b.split(',').map(|x| u32::from_str_radix(x, 16).ok().map(f32::from_bits));
+        Some((h.to_owned(), [it.next()??, it.next()??, it.next()??]))
+    };
+    let Some((mut up, at)) = split(place) else { return 0 };
+    while let Some(i) = up.rfind('/').filter(|&i| i > 0) {
+        up.truncate(i);
+        let best = seen
+            .iter()
+            .filter_map(|(w, rows)| split(w).filter(|(h, _)| *h == up).and_then(|(_, p)| Some((p, latest(rows)?.1))))
+            .map(|(p, id)| ((0..3).map(|k| f64::from(p[k] - at[k]).powi(2)).sum::<f64>(), id))
+            .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+        if let Some((_, id)) = best {
+            return id;
+        }
+    }
+    0
 }
 
 /// The census id of a randomized invoke whose owner has no net id (a scene `PuzzleReset`): its `where`

@@ -90,10 +90,6 @@ pub fn add_schedules(world: &mut World) {
                 crate::base::door_push::frame,
                 dispatch::on_network_message,
                 life_story::update.run_if(resource_exists::<StartFrame>),
-                // lockstep only: replays' player RefreshColliderSize draws share its stream
-                crate::entity::bot_colliders::run.run_if(resource_exists::<crate::rand::shared::Shared>),
-                // ServerMgr.Update's GrowableEntity.BudgetedUpdate: after ServerCycle, before LateUpdate's invokes
-                crate::farming::frame,
             )
                 .chain(),
             (auth::routine::advance, auth::auth_poll).chain(),
@@ -115,6 +111,10 @@ pub fn add_schedules(world: &mut World) {
                 crate::physics::after_sync_steps,
                 crate::vehicle::mount::player_sync_cycle,
                 crate::item::removes::heartbeat_slot.run_if(resource_exists::<StartFrame>),
+                // ServerMgr.Update, after every FixedUpdate: BasePlayer.ServerCycle's BotColliderWorkQueue (lockstep
+                // only: replays' player RefreshColliderSize draws share its stream), then GrowableEntity.BudgetedUpdate
+                crate::entity::bot_colliders::run.run_if(resource_exists::<crate::rand::shared::Shared>),
+                crate::farming::frame,
                 crate::metabolism::offline::run,
                 crate::populate::collider_pins::frame,
                 crate::events::frame,

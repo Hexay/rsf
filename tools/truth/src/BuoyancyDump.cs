@@ -39,6 +39,7 @@ namespace Rsf.Truth
         {
             var d = Out.Obj();
             d["$path"] = Path(root, b.transform);
+            d["$nodes"] = Nodes(root, b.transform);
             d["buoyancyScale"] = WorldBoundsDump.Bits(b.buoyancyScale);
             d["scaleForceWithMass"] = b.scaleForceWithMass;
             d["doEffects"] = b.doEffects;
@@ -100,6 +101,20 @@ namespace Rsf.Truth
             for (; t != null && t != root; t = t.parent)
                 if (!t.gameObject.activeSelf) return false;
             return true;
+        }
+
+        /// The transforms below the root down to <paramref name="t"/>, root side first, with their local TRS.
+        private static List<object> Nodes(Transform root, Transform t)
+        {
+            var nodes = new List<object>();
+            for (; t != null && t != root; t = t.parent)
+                nodes.Add(new SortedDictionary<string, object>(System.StringComparer.Ordinal)
+                {
+                    ["name"] = t.name, ["localPosition"] = WorldBoundsDump.V(t.localPosition),
+                    ["localRotation"] = WorldBoundsDump.Q(t.localRotation), ["localScale"] = WorldBoundsDump.V(t.localScale),
+                });
+            nodes.Reverse();
+            return nodes;
         }
 
         private static string Path(Transform root, Transform t)

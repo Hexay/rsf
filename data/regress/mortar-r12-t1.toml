@@ -12,6 +12,7 @@ moderators = [
     76561190000000002,
 ]
 console = false
+frame_grid = true
 
 [files]
 "probe.jsonl" = "1262e8539239c91b0ffb6804e59434777333dccf97decd0160479eea6718b8e4"
@@ -29,9 +30,9 @@ console = false
 max_differ = 4
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 1677
-max_state_diffs = 16
-max_payload_diffs = 16
+max_unequal_probes = 1175
+max_state_diffs = 15
+max_payload_diffs = 11
 absent = ["rpc moveitem missing destroy @ -: -"]
 causes = [
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",

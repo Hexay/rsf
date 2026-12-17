@@ -625,7 +625,7 @@ DF_MARK=$m/out/area/old-runs
 check "disk guard: locked.sh calls it with 15" 0 grep -q '/tools/disk-guard.sh" 15 || exit' "$wt/tools/locked.sh"
 
 # a syntax error ends a sourced file early with no FAIL line (gate-class-test.sh, 2026-12-04)
-for t in out-guard remote-build lock-order gate-class mem-admit trailers ship fastgate slot-lane det-build det-repin cache-prune replay-inputs; do check "tools: $t-test.sh parses" 0 bash -n "$wt/tools/$t-test.sh"; done
+for t in out-guard remote-build lock-order gate-class mem-admit trailers ship prove fastgate slot-lane det-build det-repin cache-prune replay-inputs; do check "tools: $t-test.sh parses" 0 bash -n "$wt/tools/$t-test.sh"; done
 . "$wt/tools/out-guard-test.sh"
 . "$wt/tools/remote-build-test.sh"
 . "$wt/tools/lock-order-test.sh"
@@ -633,6 +633,7 @@ for t in out-guard remote-build lock-order gate-class mem-admit trailers ship fa
 . "$wt/tools/mem-admit-test.sh"
 . "$wt/tools/trailers-test.sh"
 . "$wt/tools/ship-test.sh"
+. "$wt/tools/prove-test.sh"
 . "$wt/tools/fastgate-test.sh"
 . "$wt/tools/slot-lane-test.sh"
 . "$wt/tools/det-build-test.sh"

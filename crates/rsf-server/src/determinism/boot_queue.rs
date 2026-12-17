@@ -55,7 +55,7 @@ pub fn take(world: &mut World, list: &[Row]) -> Vec<Row> {
 /// `ApplyAdds` at time 0 already gives them `initial`, as vanilla's list has (LateSpawn's).
 pub fn phase_queued_repeats(world: &mut World) {
     let taken = world.resource_scope(|world, mut h: Mut<InvokeHandler>| {
-        h.take_queued(|a| a.repeat > 0.0 && super::place::entity_place(world, a.key.sender).is_some())
+        h.take_queued(|a| a.repeat > 0.0 && super::place::entity_place(world, a.key.sender, a.key.method).is_some())
     });
     let mut rows: Vec<Row> = taken.into_iter().filter_map(|a| row(world, a)).collect();
     rows.sort_by(|a, b| a.0.cmp(&b.0));
@@ -84,7 +84,7 @@ fn log_queued_one_shots(world: &World) {
 pub fn row(world: &World, a: InvokeAction) -> Option<Row> {
     let net = world.get::<Networkable>(a.key.sender)?;
     let info = world.resource::<Prefabs>().get(net.prefab_id)?;
-    let place = super::place::entity_place(world, a.key.sender)?;
+    let place = super::place::entity_place(world, a.key.sender, a.key.method)?;
     let site = format!("{}/{}/{place}", super::place::sender_type(&info.type_name, a.key.method), a.key.method);
     Some((format!("{site}/{:020}", a.id), site, a))
 }
