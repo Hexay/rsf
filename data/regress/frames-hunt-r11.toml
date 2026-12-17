@@ -26,28 +26,34 @@ frame_grid = true
 "window.sav" = "0b8e85dd6149de58a2fa1743703e8fc4a8f1ff8ee05b6984e4c8e1400de9bf97"
 
 [expect]
-max_differ = 29
+max_differ = 19
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 25
 max_payload_diffs = 5
-absent = []
-causes = [
-    "ConsoleCommand missing effect fleshbloodimpact @ -: -",
+absent = [
     "ConsoleCommand missing effect fleshbloodimpact @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect fleshbloodimpact @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
     "rpc clproject missing effect generic4 @ pistol_revolver.entity: -",
-    "rpc moveitem missing effect fleshbloodimpact @ -: -",
     "rpc onprojectileattack extra effect generic2 @ -: -",
-    "rpc onprojectileattack missing effect generic1 @ -: -",
-    "rpc onprojectileattack missing effect generic2 @ -: -",
-    "rpc onprojectileattack missing effect generic3 @ -: -",
-    "rpc onprojectileattack missing effect generic4 @ -: -",
     "rpc reload missing effect fleshbloodimpact @ pistol_revolver.entity: -",
     "rpc startreload missing effect fleshbloodimpact @ pistol_revolver.entity: -",
     "rpc startreload missing effect fleshbloodimpact @ pistol_revolver.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc startreload missing effect fleshbloodimpact @ pistol_revolver.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc startreload missing effect fleshbloodimpact @ pistol_revolver.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+]
+causes = [
+    "ConsoleCommand missing effect fleshbloodimpact @ -: -",
+    "ConsoleCommand missing effect generic3 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
+    "rpc moveitem missing effect fleshbloodimpact @ -: -",
+    "rpc onprojectileattack extra effect generic1 @ -: -",
+    "rpc onprojectileattack missing effect generic1 @ -: -",
+    "rpc onprojectileattack missing effect generic2 @ -: -",
+    "rpc onprojectileattack missing effect generic3 @ -: -",
+    "rpc onprojectileattack missing effect generic4 @ -: -",
+    "rpc onprojectileattack missing effect generic4 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc reload missing effect generic4 @ pistol_revolver.entity: -",
+    "rpc startreload missing effect generic3 @ pistol_revolver.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]

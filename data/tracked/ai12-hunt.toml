@@ -1,0 +1,16 @@
+entry = "ai12-hunt"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2026-12-17"
+
+[[seen]]
+when = "2026-12-17"
+kind = "internal"
+metric = "state≠"
+before = 37
+after = 38
+commit = "a73d930a4"
+wave = "20261217-150717-exact-f102-buoy"
+branches = ["exact-f102-buoy"]
