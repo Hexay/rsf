@@ -141,6 +141,9 @@ impl Sim {
         let tags = std::mem::take(&mut pins.clocks.draw_tags);
         let draws = crate::rand::Draws::tagged(std::mem::take(&mut pins.draws), &tags);
         let draws = if pins.boot { world.insert_resource(draws); None } else { Some(draws) };
+        if let Some(b) = crate::events::bradley::pins::BradleyPins::from_records(std::mem::take(&mut pins.bradley)) {
+            world.insert_resource(b);
+        }
         world.insert_resource(pins);
         world.insert_resource(content.blocks);
         world.insert_resource(content.building);
