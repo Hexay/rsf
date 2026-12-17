@@ -200,7 +200,7 @@ impl Mono {
         if exc.is_null() { Ok(out) } else { Err(self.describe(exc)) }
     }
 
-    fn describe(&self, exc: P) -> String {
+    pub(crate) fn describe(&self, exc: P) -> String {
         let mut inner: P = std::ptr::null_mut();
         // SAFETY: exc is a live managed exception object.
         let s = unsafe { (self.api.mono_object_to_string)(exc, &mut inner) };

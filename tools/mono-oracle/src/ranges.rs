@@ -106,6 +106,11 @@ impl Ranges {
         h.finish()
     }
 
+    /// Values recorded for `key`, up to `MAX_VALS`.
+    pub fn recorded(&self, key: &str) -> &[Value] {
+        self.0.get(key).map_or(&[], |o| &o.vals)
+    }
+
     fn add(&mut self, key: &str, v: &Value) {
         if !v.is_object() {
             self.0.entry(key.to_owned()).or_default().add(v);
@@ -159,7 +164,7 @@ pub fn pinned(path: &str) -> bool {
     path == "uid" || path.starts_with("transform.") || path.contains(".transform.") || path.split('.').any(|s| s == "*")
 }
 
-fn arg_key(f: &str, name: &str) -> String {
+pub fn arg_key(f: &str, name: &str) -> String {
     format!("arg:{f}.{name}")
 }
 

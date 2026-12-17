@@ -1,0 +1,24 @@
+# botfarm repro script (docs/net/REPRO.md § Reach): a twig foundation upgraded to wood, stone and metal
+# (DoUpgradeToGrade: Int32 grade, UInt64 skin), a small stash hidden beside it and a sleeping bag renamed.
+god
+flat -250 450 14
+clear 14
+spawn foundation 3
+wait 1500
+give -151838493 1000
+give -2099697608 1000
+give 69511070 1000
+rpcx foundation BuildingBlock.DoUpgradeToGrade 010000000000000000000000
+wait 2000
+rpcx foundation BuildingBlock.DoUpgradeToGrade 020000000000000000000000
+wait 2000
+rpcx foundation BuildingBlock.DoUpgradeToGrade 030000000000000000000000
+wait 2000
+spawn small_stash_deployed 1.5 -246 446
+wait 1500
+rpc small_stash_deployed StashContainer.RPC_HideStash
+wait 2000
+spawn sleepingbag_leather_deployed 0 -254 446
+wait 1500
+rpcs sleepingbag_leather_deployed SleepingBag.Rename botbag
+wait 2000

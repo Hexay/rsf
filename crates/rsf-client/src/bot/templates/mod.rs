@@ -3,7 +3,7 @@
 
 mod base;
 mod fight;
-mod siege;
+pub(super) mod siege;
 mod social;
 
 pub use fight::{Aim, nearest_hittable, swing_at_point};

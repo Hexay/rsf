@@ -41,7 +41,7 @@ fn check(v: &Vector, probed: &HashSet<String>, truth: &'static racks::defs::Rack
         id,
         flags: int(n, "flags"),
         pose: int(n, "__sync_PoseIndex"),
-        poses: n.v.get("AvailablePoses").and_then(Value::as_array).map_or(0, |a| a.len() as i32),
+        poses: n.v.get("prefabID").and_then(Value::as_u64).and_then(item_info::mannequin_poses).ok_or("prefab's AvailablePoses not in truth entities.json")?,
         capacity: int(n, "inventory.capacity"),
     };
     let ids = n.v.get("inventory.itemList.*.info.itemid").and_then(Value::as_array).cloned().unwrap_or_default();

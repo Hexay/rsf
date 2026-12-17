@@ -1,0 +1,21 @@
+# botfarm repro script (docs/net/REPRO.md § Reach): a Bradley APC spawned 30 m off engages the god bot
+# (target list, turret, coax, main gun), then six thrown C4s kill it (TimedExplosive, gibs, crates).
+god
+clear 40
+give 1248356124 8
+spawn bradleyapc 0 -225 470
+wait 15000
+walk -240 460
+wait 10000
+throw 1248356124 bradleyapc
+wait 1500
+throw 1248356124 bradleyapc
+wait 1500
+throw 1248356124 bradleyapc
+wait 1500
+throw 1248356124 bradleyapc
+wait 1500
+throw 1248356124 bradleyapc
+wait 1500
+throw 1248356124 bradleyapc
+wait 25000

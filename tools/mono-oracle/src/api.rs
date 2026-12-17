@@ -54,6 +54,7 @@ api! {
     mono_type_get_object: fn(P, P) -> P;
     mono_value_box: fn(P, P, P) -> P;
     mono_class_value_size: fn(P, *mut u32) -> c_int;
+    mono_class_get_flags: fn(P) -> u32;
     mono_class_get_parent: fn(P) -> P;
     mono_class_get_name: fn(P) -> *const c_char;
     mono_class_get_namespace: fn(P) -> *const c_char;

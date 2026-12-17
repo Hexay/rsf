@@ -75,6 +75,11 @@ impl Loc {
         // SAFETY: a reference-typed slot.
         unsafe { *(self.addr as *const P) }
     }
+
+    /// This slot's value as [`Mono::invoke`] takes it.
+    pub fn arg(self, m: &Mono) -> P {
+        if matches!(m.kind(self.ty), Kind::Ref(_) | Kind::Str) { self.read_ptr() } else { self.addr.cast() }
+    }
 }
 
 /// The one-field struct's field (NetworkableId.Value, TimeSince.time), else None.
@@ -138,6 +143,9 @@ pub fn encode_obj(m: &Mono, ents: &dyn Ents, o: P) -> Value {
         // SAFETY: itemid is an instance field of o.
         return encode(m, ents, Loc { owner: o, addr: unsafe { o.cast::<u8>().add(f.offset) }, ty: f.ty });
     }
+    if crate::dict::is(m, k) {
+        return crate::dict::read(m, ents, o);
+    }
     match items(m, o) {
         Some(locs) => Value::Array(locs.into_iter().map(|l| encode(m, ents, l)).collect()),
         None => match to_array(m, o) {
@@ -147,20 +155,23 @@ pub fn encode_obj(m: &Mono, ents: &dyn Ents, o: P) -> Value {
     }
 }
 
-/// Another collection's items as an array: its `ToArray()` (Queue<T>), else `CopyTo(T[])` sized
-/// by `Count` (HashSet<T>).
+/// Another collection's items as an array: its `ToArray()` (Queue<T>), else `CopyTo(T[])` (HashSet<T>) or
+/// `CopyTo(T[], 0)` (ListHashSet<T>) sized by `Count`.
 fn to_array(m: &Mono, o: P) -> Option<P> {
     let k = m.class_of(o);
     if let Some(f) = m.method_named(k, "ToArray", 0) {
         return m.invoke(f, o, &mut []).ok().filter(|a| !a.is_null());
     }
-    let copy = m.method_named(k, "CopyTo", 1)?;
+    let one = m.method_named(k, "CopyTo", 1);
+    let copy = one.or_else(|| m.method_named(k, "CopyTo", 2))?;
     let Kind::Ref(ak) = m.kind(m.param_types(copy)[0]) else { return None };
     let r = m.invoke(m.accessor(k, "Count", false)?, o, &mut []).ok()?;
     // SAFETY: Count returns a boxed int.
     let n = unsafe { *(m.unbox(r) as *const i32) };
     let a = m.new_array(m.elem_class(ak), usize::try_from(n).ok()?);
-    m.invoke(copy, o, &mut [a]).ok()?;
+    let mut from = 0i32;
+    let args = &mut [a, (&raw mut from).cast()];
+    m.invoke(copy, o, if one.is_some() { &mut args[..1] } else { &mut args[..] }).ok()?;
     Some(a)
 }
 
@@ -220,6 +231,10 @@ pub fn decode(m: &Mono, ents: &dyn Ents, at: Loc, v: &Value) -> Result<(), Strin
                     m.store_ref(at.owner, at.addr, o?);
                 } else if let Some(id) = v.as_u64().filter(|_| ents.base_networkable().is_some_and(|b| m.is_subclass(k, b) || m.is_subclass(b, k))) {
                     m.store_ref(at.owner, at.addr, if id == 0 { std::ptr::null_mut() } else { ents.ent(id, k).ok_or_else(|| format!("no node {id}"))? });
+                } else if let Some(id) = v.as_u64().filter(|_| m.class_flags(k) & crate::absent::INTERFACE != 0) {
+                    // no stand-in can be made of an interface
+                    let o = ents.ent(id, k).filter(|o| m.isinst(*o, k).is_some());
+                    m.store_ref(at.owner, at.addr, o.ok_or_else(|| format!("no node {id} that is a {}", m.class_name(k)))?);
                 } else {
                     return Err(bad());
                 }

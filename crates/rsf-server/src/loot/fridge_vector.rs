@@ -14,7 +14,7 @@ fn this(world: &mut World, v: &Vector) -> Result<Entity, String> {
 
 /// `ServerInit` over the bench's mid-ServerInit save of a fresh spawn (as `io::tank_vector`): the
 /// base chain by hand — `InitializeHealth(StartHealth())`, DecayEntity's variance draw,
-/// ContainerIOEntity's `CreateInventory` (a new container uid) — then the fridge's.
+/// ContainerIOEntity's `CreateInventory` (a new container uid, unless a restore's Load made it) — then the fridge's.
 pub fn server_init(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
     let e = this(world, v)?;
     let prefab = world.get::<crate::entity::Networkable>(e).map(|n| n.prefab_id);
@@ -22,8 +22,12 @@ pub fn server_init(world: &mut World, v: &Vector) -> Result<Option<Json>, String
     crate::combat::hurt::server_init(world, e);
     crate::combat::hurt::set_health(world, e, start);
     crate::rand::unpinned_range(world, "DecayEntity.ServerInit", 0.95, 1.0);
-    let uid = world.resource_mut::<crate::entity::NetIds>().take().0;
-    world.get_mut::<super::LootInventory>(e).ok_or("no inventory")?.0.uid = uid;
+    // vanilla creates it only when `_inventory == null`: a restoring fridge's Load already made it (uid from the save);
+    // the bench's container always has a uid, so the restore flag (`isRestoringFromSave`, set from pre) tells
+    if !world.contains_resource::<crate::stability::LoadingSave>() {
+        let uid = world.resource_mut::<crate::entity::NetIds>().take().0;
+        world.get_mut::<super::LootInventory>(e).ok_or("no inventory")?.0.uid = uid;
+    }
     super::fridge::server_init(world, e);
     Ok(None)
 }
@@ -167,7 +171,14 @@ inventory::submit! {
     crate::watch::Field {
         path: "isRestoringFromSave",
         read: |w, e| settings(w, e).map(|_| V::Bool(w.contains_resource::<crate::stability::LoadingSave>())),
-        set: None,
+        // ours keeps no per-fridge flag: PreServerLoad, the only writer of true, runs under isLoadingSave
+        set: Some(|w, _, v| {
+            match v.as_bool().ok_or("not a bool")? {
+                true => w.insert_resource(crate::stability::LoadingSave),
+                false => _ = w.remove_resource::<crate::stability::LoadingSave>(),
+            }
+            Ok(())
+        }),
     }
 }
 

@@ -61,7 +61,8 @@ vanilla's subscription changes by cell crossing, not Teleport's reload; dry grou
 (place a wooden box) · `open` (open the nearest storage container, end loot) · aimed at a prefab
 file name (`script_ent.rs`): `place <itemid> <prefab> [ahead] [x z]` (DoPlace on the ground, at (x, z) when given),
 `socket <itemid> <prefab> <target prefab> <socket>` (DoPlace onto the nearest target's female
-socket), `spawn <prefab> [ahead] [x z]` (`entity.spawn`, at (x, z) on the terrain when given), `wet <prefab> <x> <z> <radius> [dry]`
+socket), `onto <itemid> <prefab> <foundation prefab>` (`script_deploy.rs`: stand on the nearest foundation, DoPlace
+on its top: a tool cupboard, which wants construction), `spawn <prefab> [ahead] [x z]` (`entity.spawn`, at (x, z) on the terrain when given), `wet <prefab> <x> <z> <radius> [dry]`
 (teleport onto dry ground `dry` m (6) from the sea floor point nearest (x, z), spawn the prefab on that floor: a water pump;
 bigmap's steep coasts are monuments' Prevent_Building, where wires are refused: `rsf-physics coast` lists clear spots), `flat <x> <z> <radius>` (teleport to the
 flattest dry 14 m square), `beside <prefab>` (admin teleport 1 m past the nearest one, out from its parent, eyes at its
@@ -89,6 +90,18 @@ switch ammo, reload, fire, `ballistagun.reload` / `cannon.adminfire`, dismount. 
 `--probes data/probes.toml` on `up` to pair the gun's probes (docs/net/PROBES.md; status in
 docs/server/VEHICLES-SIEGE.md § Siege guns); `--probes data/probes.auto.toml` arms every ported fn.
 `run`'s report.txt ends in `== triage`: each cause's first differing fn and an offline repro.
+
+## Reach
+
+Which ported fns any recording reaches, to aim new scripts at the rest. Every `repro run` (and botfarm
+scenario) replay writes `r<n>/replay/coverage.json` (`RSF_COVERAGE`: the `#[hit]` bits, docs/net/replay/REGRESS.md
+§ Selective gate; reached or not, no call counts). `target/sim/porttags reach [--run NAME] [--extra DIR]…`
+joins one full regress run's per-entry files (`out/regress/<entry>/<run>/coverage.json`, default the
+`last-*` run present in the most entries; a full regress is the nightly's or a gate's, never re-run for this)
+with every coverage.json under each `--extra` dir (e.g. `out/botfarm/repro`), and writes
+`out/coverage/reach.tsv` (tag, recordings hitting it, module, site, their names) and `reach-summary.txt`
+(reached / never reached per rsf-server module). A fn reached on vanilla's side but not ours is a port
+bug, not a gap: compare with a `--probes data/probes.auto.toml` capture's probe.jsonl.
 
 ## det-twice
 

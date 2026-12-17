@@ -20,10 +20,13 @@ use serde_json::Value;
 fn vectors() {
     let hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |p| {
-        if !p.payload().downcast_ref::<String>().is_some_and(|s| s.starts_with(rsf_io::kind::UNPORTED)) {
+        if !p.payload().downcast_ref::<String>().is_some_and(|s| rsf_io::vector::skipped_panic(s)) {
             hook(p)
         }
     }));
+    if rsf_vectors::board::leg(Ok(&Both(ClimatePort::load(), PowergridPort, IoPort))) {
+        return;
+    }
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/vectors");
     let mut fails = 0;
     let dirs = match std::env::var_os("RSF_IO_VECTORS").or_else(|| std::env::var_os("RSF_VECTORS_DIR")) {

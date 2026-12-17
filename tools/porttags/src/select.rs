@@ -148,6 +148,12 @@ fn changed_sel(base: &str, head: Option<&str>, strict: bool) -> Result<Sel, Stri
     Ok(sel)
 }
 
+/// [`changed`]'s answer: every reason the diff can change all fns, and the port tags it can change.
+pub fn changed_tags(base: &str, head: Option<&str>) -> Result<(Vec<String>, BTreeSet<String>), String> {
+    let sel = changed_sel(base, head, false)?;
+    Ok((sel.all, sel.tags))
+}
+
 /// `porttags changed [--base REV] [--head REV]`: the port tags the diff can change, one per line, or one
 /// `ALL <reason>` line (select's rules without the regress entries; the oracle batch's rerun set,
 /// docs/oracle/BATCH.md § Incremental).

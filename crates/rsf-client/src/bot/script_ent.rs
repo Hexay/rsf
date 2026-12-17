@@ -22,7 +22,7 @@ const EYES: f32 = 1.5;
 
 /// The one prefab id whose file name is `short`.
 /// `short` = a prefab file name (unique) or a full asset path (`stone-ore` has three folders).
-fn prefab_id(bot: &Bot, short: &str) -> Option<u32> {
+pub(super) fn prefab_id(bot: &Bot, short: &str) -> Option<u32> {
     let is = |p: &super::truth::Prefab| if short.contains('/') { p.path.eq_ignore_ascii_case(short) } else { p.short.eq_ignore_ascii_case(short) };
     let mut ids = bot.sh.truth.prefabs.iter().filter(|(_, p)| is(p)).map(|(id, _)| *id);
     let id = ids.next()?;

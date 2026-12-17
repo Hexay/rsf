@@ -241,7 +241,7 @@ pub fn generator_get_current_energy(io: &mut Io, id: u64) -> i32 {
         let g = generator(io, id);
         let result = rsf_unity::cast::f32_i32(g.electric_amount);
         if g.required_powergrid_stage > 0 {
-            if io.conv.powergrid {
+            if io.conv.powergrid() {
                 return if g.current_powergrid_stage < g.required_powergrid_stage { 0 } else { result };
             }
             if g.if_powergrid_disabled == 0 {
@@ -264,7 +264,7 @@ pub fn generator_get_has_power(io: &mut Io, id: u64, amount: i32, slot: i32) -> 
     traced(io, "ElectricGenerator.GetHasPower", Some(id), || vec![("inputAmount", int(amount)), ("inputSlot", int(slot))], |io| {
         let g = generator(io, id);
         if g.required_powergrid_stage > 0 {
-            if io.conv.powergrid {
+            if io.conv.powergrid() {
                 if g.current_powergrid_stage < g.required_powergrid_stage {
                     return false;
                 }

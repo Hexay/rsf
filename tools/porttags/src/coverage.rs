@@ -59,7 +59,7 @@ fn named(a: &str) -> Vec<PathBuf> {
     out
 }
 
-fn files_under(dir: &Path, out: &mut Vec<PathBuf>) {
+pub fn files_under(dir: &Path, out: &mut Vec<PathBuf>) {
     let Ok(rd) = std::fs::read_dir(dir) else { return };
     for p in rd.filter_map(Result::ok).map(|e| e.path()) {
         if p.is_dir() {
