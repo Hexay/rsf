@@ -4,7 +4,8 @@
 # the rockets fly and land while the bot stays seated.
 god
 teleport -312 -244
-wait 3000
+# after a teleport the MLRS reaches the bot seconds late (r35: fixcars fixed 0, mount found none at 3 s)
+wait 6000
 console vehicle.fixcars
 wait 1000
 mount mlrs.entity
