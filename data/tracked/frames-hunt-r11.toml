@@ -1,0 +1,16 @@
+entry = "frames-hunt-r11"
+kind = "quarantine"
+status = "open"
+owner = "exactness"
+cause = "base 7451660d1 fails it too (no branch touches its toml)"
+opened = "2026-12-17"
+
+[[seen]]
+when = "2026-12-17"
+kind = "quarantine"
+metric = "payload≠"
+before = 5
+after = 10
+commit = "a73d930a4"
+wave = "20261217-150717-exact-f102-buoy"
+branches = ["exact-f102-buoy"]
