@@ -5,7 +5,7 @@
 //! `place <itemid> <prefab> [ahead]` · `socket <itemid> <prefab> <target prefab> <socket>` ·
 //! `spawn <prefab> [ahead]` · `flat <x> <z> <radius>` · `wet <prefab> <x> <z> <radius>` · `fill <prefab> <itemid> [amount]` · `rpc <prefab> <Type.Method> [id]`
 //! · `rpcs <prefab> <Type.Method> <text>` · `rpci <prefab> <Type.Method> <i32>` · `rpcx <prefab> <Type.Method> <hex>` (script_ent.rs) · `deploy <itemid> <prefab>` (script_deploy.rs) ·
-//! `swing <itemid> <prefab> [n] [centre] [bone=<id>] [at=x,y,z]` · `throw <itemid> <prefab> [scale]` (script_throw.rs) · `wire <out prefab> <slot> <in prefab> <slot>` (script_wire.rs) ·`voice <bytes>` (one raw VoiceData) · `only <bot> <step…>` ·
+//! `swing <itemid> <prefab> [n] [centre] [bone=<id>] [at=x,y,z]` · `throw <itemid> <prefab> [scale]` (script_throw.rs) · `wire <out prefab> <slot> <in prefab> <slot>` (script_wire.rs) ·`voice <bytes>` (one raw VoiceData) · `wield`/`mount`/`dismount`/`kill` (script_hold.rs) · `only <bot> <step…>` ·
 //! `wait <ms>` · `joined [ms]` (every bot's join done) · `god` (join with `global.god` on). After the steps the bot writes `placed-<bot>.json` to `--out`: the entities that
 //! appeared near it since its join, for the next run's reset.
 
@@ -84,6 +84,11 @@ pub enum Step {
     Wire(String, i32, String, i32, i32),
     /// `drive <prefab> <ms> [buttons]` (script_ent.rs).
     Drive(String, u64, i32),
+    /// `wield <itemid>` · `mount <prefab>` · `dismount` · `kill <prefab>` (script_hold.rs).
+    Wield(i32),
+    Mount(String),
+    Dismount,
+    Kill(String),
     /// `only <bot> <step…>`: the step for bot index `bot` only; the others skip it.
     Only(usize, Box<Step>),
 }
@@ -169,6 +174,10 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
             "take" => Step::Take(word(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?),
             "rpc" => Step::Rpc(word(w.next(), line)?, word(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?),
             "drive" => Step::Drive(word(w.next(), line)?, num(w.next(), line)?, w.next().map_or(Ok(crate::movement::buttons::FORWARD), |s| num(Some(s), line))?),
+            "wield" => Step::Wield(num(w.next(), line)?),
+            "mount" => Step::Mount(word(w.next(), line)?),
+            "dismount" => Step::Dismount,
+            "kill" => Step::Kill(word(w.next(), line)?),
             "wire" | "hose" | "pipe" => Step::Wire(word(w.next(), line)?, num(w.next(), line)?, word(w.next(), line)?, num(w.next(), line)?, super::script_wire::tool(verb)),
             "rpcs" => {
                 let (prefab, method) = (word(w.next(), line)?, word(w.next(), line)?);
@@ -254,6 +263,10 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         Step::Throw(item, prefab, scale) => super::script_throw::throw(bot, *item, prefab, *scale).await,
         Step::Wire(o, ok, i, ik, tool) => super::script_wire::wire(bot, (o, *ok), (i, *ik), *tool).await,
         Step::Drive(prefab, ms, buttons) => script_ent::drive(bot, prefab, *ms, *buttons).await,
+        Step::Wield(item) => super::script_hold::wield(bot, *item).await,
+        Step::Mount(prefab) => super::script_hold::mount(bot, prefab).await,
+        Step::Dismount => super::script_hold::dismount(bot).await,
+        Step::Kill(prefab) => super::script_hold::kill(bot, prefab).await,
         Step::Only(idx, step) if *idx == bot.idx => Box::pin(run_step(bot, step)).await,
         Step::Only(..) => Ok(()),
     }

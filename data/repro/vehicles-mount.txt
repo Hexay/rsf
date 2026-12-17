@@ -1,5 +1,6 @@
-# botfarm repro script (docs/net/REPRO.md § Reach): an attack helicopter (fuelled) and a hot air balloon
-# spawned beside the god bot, each mounted with throttle held, then dismounted.
+# botfarm repro script (docs/net/REPRO.md § Reach): an attack helicopter (fuelled) spawned beside the god
+# bot, mounted with throttle held, dismounted; then a hot air balloon (no seat: fuel by RPC_OpenFuel,
+# burner by EngineSwitch) inflated and lifted for 20 s, burner off.
 god
 flat -250 450 14
 clear 25
@@ -13,6 +14,8 @@ clear 25
 spawn hotairballoon 6
 wait 2000
 give -946369541 50
-fill hotairballoon -946369541 50
-drive hotairballoon 5000
+fuel hotairballoon -946369541 50
+rpcb hotairballoon HotAirBalloon.EngineSwitch 1
+wait 20000
+rpcb hotairballoon HotAirBalloon.EngineSwitch 0
 wait 3000

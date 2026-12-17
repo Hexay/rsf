@@ -1,8 +1,10 @@
 # botfarm repro script (docs/net/REPRO.md § Reach): a normal crate looted, then a code-locked hackable
-# crate hacked with the hack time cut to 15 s (HackableLockedCrate.RPC_Hack, hack ticks, unlock).
+# crate hacked with the hack time cut to 15 s (HackableLockedCrate.RPC_Hack, hack ticks, unlock), its
+# loot taken. Two prefabs are named crate_normal: the bot names one by path. The hackable crate is a
+# global entity (network group 0): `rpc`/`take` find it there.
 god
 clear 12
-spawn crate_normal 2
+spawn assets/bundled/prefabs/radtown/crate_normal.prefab 2
 wait 2000
 open
 wait 3000
@@ -12,5 +14,5 @@ spawn codelockedhackablecrate 2
 wait 2000
 rpc codelockedhackablecrate HackableLockedCrate.RPC_Hack
 wait 25000
-open
+take codelockedhackablecrate
 wait 3000

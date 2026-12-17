@@ -206,7 +206,9 @@ fn after_recorded<R>(
     unity: impl Fn(&mut UnityRandom) -> R,
     sim: impl FnOnce(&mut SimRng) -> R,
 ) -> R {
-    if let Some(c) = world.get_resource::<Draws>().and_then(|d| d.cursor) {
+    // lockstep's window draws from the live stream: the cursor there is a stale boot pin's
+    let lockstep = world.contains_resource::<shared::Shared>();
+    if let Some(c) = world.get_resource::<Draws>().and_then(|d| d.cursor).filter(|_| !lockstep) {
         let mut g = UnityRandom::from_state(c);
         let r = unity(&mut g);
         log::record(world, site, Gen::Cursor, c, g.s, at);

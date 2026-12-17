@@ -24,6 +24,7 @@ Each script's header holds its usage; subdirectories have their own README or do
 | `baseline.sh get\|status <sha>` | master's full regress + output hashes per landed commit, made after each landing (FASTGATE.md § Baseline) |
 | `det-twice.sh <replay> <out-dir> <entry>…` | whether one binary does, run to run |
 | `ab-needed.sh <base> <head>` | the entries a change reaches |
+| `SPEC=<spec.json> truth-run.sh` | vanilla's live values of fields of every object of a type at boot (or N s after), no new C# (docs/truth/TRUTH-EXTRACTOR.md § Spec dump) |
 | `stepdiff.sh` (`task stepdiff`) | a fn's first differing statement (docs/oracle/STEPDIFF.md) |
 | `samply-top.py <profile.json>` | flat profile per fn of a samply recording |
 | `mem-admit.py status --out <main out>` | who holds memory and who waits |
