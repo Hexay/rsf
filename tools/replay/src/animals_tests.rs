@@ -26,6 +26,7 @@ fn pkt(t: f64, packet: Packet) -> Pkt {
         unheard: false,
         frame_t: None,
         frame_time: None,
+        frame_stamped: false,
         send_time: None,
         conn: 0,
     }

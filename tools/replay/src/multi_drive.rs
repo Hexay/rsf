@@ -39,9 +39,17 @@ struct Seat<'a> {
 }
 
 impl Seat<'_> {
-    fn due(&self) -> Option<f64> {
-        let (_, t, a) = *self.queue.get(self.next)?;
-        self.c.due(t, a, &self.m.life)
+    /// When the next item is due: a life packet the tap stamped with a frame on the recorded grid
+    /// arrives no later than that frame's start (docs/net/replay/SESSIONS.md § Several sessions, stamped frames).
+    fn due(&self, w: &bevy_ecs::world::World) -> Option<f64> {
+        let (it, t, a) = *self.queue.get(self.next)?;
+        let d = self.c.due(t, a, &self.m.life)?;
+        let Item::Packet(i) = it else { return Some(d) };
+        let p = &self.m.plan.session.packets[i];
+        if a != Anchor::FinishLoading || !p.frame_stamped {
+            return Some(d);
+        }
+        Some(frame_due(w, p.frame_time).map_or(d, |f| d.min(f.max(self.c.fl_at.unwrap_or(0.0)))))
     }
 
     /// Vanilla's capture time of the next packet: one frame's packets share a due time, and
@@ -125,6 +133,13 @@ fn connect_at(s: &Seat, g: &Group, reference: Option<(f64, f64)>, lead: bool, w:
     Some((ours + s.m.plan.session.start + s.m.plan.ready_frame() - van - HANDSHAKE + LATENCY.as_secs_f64()).max(0.0))
 }
 
+/// When a client packet of vanilla frame `tt` is due so that it arrives at that frame's start on
+/// the recorded frame grid; `None` off the grid.
+fn frame_due(w: &bevy_ecs::world::World, tt: Option<f32>) -> Option<f64> {
+    let f = w.get_resource::<rsf_server::clocks::grid::FrameGrid>()?.at_time(tt?)?;
+    Some(f.checked_sub(LATENCY)?.as_secs_f64())
+}
+
 fn drive(ls: &mut Lockstep, g: &Group, seats: &mut [Seat], sink: &LogSink, mut save: Option<&mut EndSave>) -> Result<Option<f64>, String> {
     let addr = SocketAddr::from((Ipv4Addr::LOCALHOST, 50_000));
     let secs = |s: f64| Duration::from_secs_f64(s.max(0.0));
@@ -149,7 +164,7 @@ fn drive(ls: &mut Lockstep, g: &Group, seats: &mut [Seat], sink: &LogSink, mut s
             } else if s.gone {
                 None
             } else if s.next < s.queue.len() {
-                s.due().map(|d| (i, false, d))
+                s.due(ls.sim.world()).map(|d| (i, false, d))
             } else {
                 // Unframed, its stamp is vanilla's last send to it, inside the frame that disconnected it.
                 let w = ls.sim.world();

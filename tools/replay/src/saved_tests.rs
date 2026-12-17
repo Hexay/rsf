@@ -14,7 +14,7 @@ const BARREL: u32 = 8;
 const CHICKEN_CORPSE: u32 = 9;
 
 fn pkt(t: f64, dir: Direction, packet: Packet) -> Pkt {
-    Pkt { t, dir, ty: String::new(), len: 0, raw: Vec::new(), decoded: Some(std::sync::Arc::new(packet)), shared: false, label: String::new(), unheard: false, frame_t: None, frame_time: None, send_time: None, conn: 0 }
+    Pkt { t, dir, ty: String::new(), len: 0, raw: Vec::new(), decoded: Some(std::sync::Arc::new(packet)), shared: false, label: String::new(), unheard: false, frame_t: None, frame_time: None, frame_stamped: false, send_time: None, conn: 0 }
 }
 
 fn ent(t: f64, uid: u64, prefab_id: u32) -> Pkt {
