@@ -1,0 +1,19 @@
+# botfarm repro script (docs/net/REPRO.md § Reach), `up --bots 2`: bot 0 creates a clan
+# (ClanManager.Server_CreateClan: requestId 1, name "botclan") and invites bot 1 (requestId 2, its
+# steam id); bot 1 lists its invitations, bot 0 reads its clan. Then bot 0 kills itself and bot 1
+# loots the corpse (LootableCorpse.RPC_LootCorpse, id given), and both idle beside it (acquaintances).
+joined
+only 0 rpcx clan_manager ClanManager.Server_CreateClan 0100000007000000626f74636c616e
+wait 2000
+only 0 rpcx clan_manager ClanManager.Server_Invite 0200000001fc8725ffff0f01
+wait 2000
+only 1 rpcx clan_manager ClanManager.Server_GetInvitations 03000000
+only 0 rpcx clan_manager ClanManager.Server_GetClan 04000000
+wait 2000
+only 0 console kill
+wait 3000
+only 1 rpc player_corpse LootableCorpse.RPC_LootCorpse 2278459738
+only 1 rpc player_corpse_new LootableCorpse.RPC_LootCorpse 2278459738
+wait 2000
+only 1 console inventory.endloot
+wait 30000

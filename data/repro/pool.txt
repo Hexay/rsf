@@ -1,0 +1,18 @@
+# botfarm repro script (docs/net/REPRO.md § Reach): a pool table spawned beside the god bot; a
+# single-player game (seats the bot), two shots (dir xyz + power: RPC_RequestShoot's Vector3 + Float)
+# with the balls left to stop, then the game cancelled.
+god
+flat -250 450 14
+clear 10
+spawn pooltable.deployed 3
+wait 3000
+rpc pooltable.deployed Pooltable.RPC_StartSinglePlayerGame
+wait 2000
+rpcx pooltable.deployed Pooltable.RPC_RequestShoot 00000000000000000000803f0000a040
+wait 12000
+rpcx pooltable.deployed Pooltable.RPC_RequestShoot 0000803f000000009a99993e0000e040
+wait 12000
+rpc pooltable.deployed Pooltable.RPC_RequestCancelGame
+wait 2000
+dismount
+wait 1000

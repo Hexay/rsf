@@ -5,7 +5,7 @@ flat -250 450 14
 clear 14
 spawn foundation 3
 # after the flat teleport, a spawn reaches the bot seconds late (elevator.txt)
-wait 4000
+wait 6000
 give -151838493 200
 onto -97956382 cupboard.tool.deployed foundation
 wait 1000

@@ -1,16 +1,18 @@
 # botfarm repro script (docs/net/REPRO.md § Reach): a recycler spawned beside the god bot, loaded with
 # gears, rope and pipes, switched on until it has recycled them, then switched off.
+# `recycler_static`: no prefab file is named `recycler` (entity.spawn wants an exact name when several match).
 god
 clear 10
-spawn recycler 3
-wait 1000
+spawn recycler_static 3
+# its snapshot reaches the bot seconds after the spawn (r19: ~5 s)
+wait 6000
 give 479143914 4
 give 1414245522 4
 give 95950017 4
-fill recycler 479143914 4
-fill recycler 1414245522 4
-fill recycler 95950017 4
-rpcb recycler Recycler.SVSwitch 1
+fill recycler_static 479143914 4
+fill recycler_static 1414245522 4
+fill recycler_static 95950017 4
+rpcb recycler_static Recycler.SVSwitch 1
 wait 25000
-rpcb recycler Recycler.SVSwitch 0
+rpcb recycler_static Recycler.SVSwitch 0
 wait 1000

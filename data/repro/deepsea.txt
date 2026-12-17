@@ -1,0 +1,11 @@
+# botfarm repro script (docs/net/REPRO.md § Reach): the deep sea opened by admin console (DeepSeaManager
+# open sequence: islands, portals, nav meshes), the god bot teleported in and back out.
+god
+console deepsea.status
+console deepsea.open
+wait 30000
+console deepsea.status
+console deepsea.enterdeepsea
+wait 15000
+console deepsea.leavedeepsea
+wait 5000
