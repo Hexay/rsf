@@ -5,10 +5,17 @@
 # usage: SERVER_DIR=<install> [TIMEOUT=1200] [DEST=dir] [SEED=1 SIZE=1000] [SAVE=x.sav | MAP=x.map] [RSF_TRUTH_ONLY=a,b]
 #        [TRUTH_BIN=dir (default out/truth-bin/<build>: a branch's mod builds elsewhere)]
 #        [PORT=28935 (game; rcon +1, query +2: a second clone running at once needs another)]
+#        [SPEC=<spec.json>: only the spec dump, into out/dump/<spec stem>/ (TRUTH-EXTRACTOR.md § Spec dump)]
 #        tools/truth-run.sh   (from the checkout root)
 . tools/vanilla-lib.sh
 vanilla_check_idle
 build=$(vanilla_build)
+if [ -n "${SPEC:-}" ]; then
+  [ -f "$SPEC" ] || die "no spec $SPEC"
+  RSF_DUMP_SPEC=$(realpath "$SPEC") RSF_TRUTH_ONLY=${RSF_TRUTH_ONLY:-dump}
+  export RSF_DUMP_SPEC RSF_TRUTH_ONLY
+  DEST=${DEST:-out/dump/$(basename "$SPEC" .json)} TRUTH_BIN=${TRUTH_BIN:-out/dump/bin/$build}
+fi
 dest=${DEST:-out/truth/$build}
 mkdir -p "$dest" || exit 1
 dest=$(realpath "$dest")
@@ -46,7 +53,8 @@ vanilla_start "$dest/server.log" \
 unset RSF_TRUTH RSF_TRUTH_BUILD
 vanilla_wait "${TIMEOUT:-1200}" test -f "$dump/manifest.json"
 [ -f "$dump/manifest.json" ] && sleep 2 && cp "$dump"/*.json "$dest/" && { cp "$dump"/*.bin "$dump"/*.jsonl "$dest/" 2>/dev/null || true; }
-cp "$SERVER_DIR/RustDedicated_Data/StreamingAssets/RandomUsernames.json" "$SERVER_DIR"/RustDedicated_Data/StreamingAssets/LivestockNames*.json "$dest/"
+[ -n "${SPEC:-}" ] ||
+  cp "$SERVER_DIR/RustDedicated_Data/StreamingAssets/RandomUsernames.json" "$SERVER_DIR"/RustDedicated_Data/StreamingAssets/LivestockNames*.json "$dest/"
 
 echo "--- [rsf-truth] log lines"
 grep -a '\[rsf-truth\]' "$dest/server.log" | head -n 10
