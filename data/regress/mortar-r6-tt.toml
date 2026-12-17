@@ -5,6 +5,7 @@ area = "siege"
 [replay]
 from_mark = "start-9"
 to_mark = "end-9"
+frame_grid = true
 map = "proceduralmap.2000.2026.289.map"
 moderators = [76561190000000000]
 console = false

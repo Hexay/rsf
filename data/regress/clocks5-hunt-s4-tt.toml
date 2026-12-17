@@ -4,6 +4,7 @@ source = "/srv/agents/work/rustframework/out/botfarm/clocks5-hunt/s4"
 [replay]
 from_mark = "start-4"
 to_mark = "end-4"
+frame_grid = true
 map = "proceduralmap.2000.2026.289.map"
 moderators = [
     76561190000000000,

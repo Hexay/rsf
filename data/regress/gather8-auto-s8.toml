@@ -4,6 +4,7 @@ source = "/srv/agents/work/rustframework/out/botfarm/recap1/s8"
 [replay]
 from_mark = "start-8"
 to_mark = "end-8"
+frame_grid = true
 map = "proceduralmap.2000.2026.289.map"
 colliders = "out/physics/26139947/colliders5.bin"
 moderators = [
