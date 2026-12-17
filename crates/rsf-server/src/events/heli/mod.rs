@@ -4,7 +4,7 @@
 //! Float maths follows Mono (wide within a statement, narrowed per store: `math::unity`).
 
 mod anim;
-mod convars;
+pub mod convars;
 pub mod data;
 mod death;
 pub mod dump;
@@ -129,6 +129,8 @@ pub struct PatrolHeli {
     pub parent: Option<parent::HeliParent>,
     /// The parent triggers the last physics step overlapped.
     pub parent_seen: Vec<(Entity, usize)>,
+    /// `ServerInit` ran (`Awake` alone: created before `Spawn`, e.g. `heli.calltome`).
+    pub spawned: bool,
 }
 
 impl PatrolHeli {
@@ -199,6 +201,7 @@ impl PatrolHeli {
             flee_marker: None,
             parent: None,
             parent_seen: Vec::new(),
+            spawned: false,
         }
     }
 }
@@ -212,14 +215,36 @@ pub fn install(world: &mut World) {
     world.init_resource::<Convars>();
 }
 
-/// port: PatrolHelicopterAI.Awake — the wind invoke, then (no
+/// port: PatrolHelicopter.ServerInit — `Awake` first unless a pre-`Spawn` caller ran it; then (no
 /// interest zone) `SetInitialDestination(zero, 1.25)`, full throttle, patrol.
-/// port: PatrolHelicopter.ServerInit
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
-    if world.get::<PatrolHeli>(e).is_some() {
-        return;
+    match world.get::<PatrolHeli>(e).map(|h| h.spawned) {
+        Some(true) => return,
+        Some(false) => {}
+        None => awake(world, e),
     }
+    let awake = world.resource::<Convars>().lifetime_minutes != 0.0;
+    let restored = world.contains_resource::<crate::stability::LoadingSave>();
+    with_heli(world, e, |world, h| {
+        h.spawned = true;
+        if restored || !awake || h.has_interest_zone {
+            return;
+        }
+        states::set_initial_destination(world, h, PVec3::ZERO, 1.25);
+        h.target_throttle_speed = 1.0;
+        states::exit_current_state(world, h);
+        states::patrol_enter(world, h);
+    });
+    // the prefab's globalNetworkBehavior is MainIsland: vanilla's saves carry group 2 (patrolheli-guns vectors)
+    crate::entity::groups::set_global_broadcast_in(world, e, crate::entity::visibility::MAIN_ISLAND_GROUP);
+    crate::item_physics::net_position::start_with(world, e, crate::item_physics::net_position::RATE, false);
+}
+
+/// port: PatrolHelicopterAI.Awake — the wind invoke, `spawnTime`, `InitializeAI` (lifetime 0:
+/// `DestroyMe` in 1 s instead); a restored heli's saved state (`Load`).
+#[crate::probe::hit]
+pub fn awake(world: &mut World, e: Entity) {
     // lifetime 0: Awake returns after DestroyMe, but Update still runs (unset spawnTime: it retires)
     let awake = world.resource::<Convars>().lifetime_minutes != 0.0;
     if !awake {
@@ -257,18 +282,6 @@ pub fn server_init(world: &mut World, e: Entity) {
         let repeat = 1.0 / world.resource::<data::HeliData>().params.wind_frequency;
         crate::entity::invoke_handler::invoke_randomized(world, e, UPDATE_WIND, 0.0, repeat, 0.0);
     }
-    with_heli(world, e, |world, h| {
-        if restored || !awake {
-            return;
-        }
-        states::set_initial_destination(world, h, PVec3::ZERO, 1.25);
-        h.target_throttle_speed = 1.0;
-        states::exit_current_state(world, h);
-        states::patrol_enter(world, h);
-    });
-    // the prefab's globalNetworkBehavior is MainIsland: vanilla's saves carry group 2 (patrolheli-guns vectors)
-    crate::entity::groups::set_global_broadcast_in(world, e, crate::entity::visibility::MAIN_ISLAND_GROUP);
-    crate::item_physics::net_position::start_with(world, e, crate::item_physics::net_position::RATE, false);
 }
 
 /// port: PatrolHelicopterAI.UpdateWind

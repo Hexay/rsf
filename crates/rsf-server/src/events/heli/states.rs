@@ -175,7 +175,7 @@ fn orbit_think(world: &mut World, h: &mut PatrolHeli, time_passed: f32) {
 
 /// port: PatrolHelicopterAI.State_Orbit_Enter
 #[crate::probe::hit]
-fn orbit_enter(world: &mut World, h: &mut PatrolHeli, distance: f32) {
+pub(super) fn orbit_enter(world: &mut World, h: &mut PatrolHeli, distance: f32) {
     h.state = State::Orbit;
     orbit_init(world, h, distance, 0.0);
 }
