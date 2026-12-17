@@ -91,7 +91,9 @@ DamageUtil.cs, ServerProjectile.cs, BaseLauncher.cs, AimConeUtil.cs, Vis.cs.
   `Explode`). A thrown charge is a swept sphere under gravity (PhysX damping) on that mask
   without layer 20 [inferred]; on contact `OnCollision`: `DoStick` onto an entity
   (`CanStickTo`: a dud only while burning), bounce effect; unstuck it stops (on a floor) or drops
-  (off a wall) — a stand-in for PhysX until W4. Each step of a free body is
+  (off a wall) — a stand-in for PhysX until W4. A sweep misses a shape it starts in: on its first
+  step a body inside an entity's collider (thrown from inside a Bradley turret) gets that contact
+  (`start_contact`; PhysX's depenetration point and normal are TODO(exact)). Each step of a free body is
   `NetworkPositionTick` → `TransformChanged`: `EntityPosition` and `Client_BodyVelocity(linear,
   angular)` to the predicted thrower, and after it stops six more (`ticksSinceStopped`).
 - `DoStick`: parented with the `closest` bone, facing the surface normal, `SetJustAttacked`, the

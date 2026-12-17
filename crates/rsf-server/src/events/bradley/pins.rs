@@ -28,6 +28,8 @@ struct Body {
     ent: u64,
     fixed: Vec<Pose>,
     late: Vec<Pose>,
+    /// Each `late` record's pins'-clock time (a replay's `pt`; empty in a world check).
+    late_at: Vec<f64>,
 }
 
 #[derive(Resource, Debug, Default)]
@@ -60,9 +62,18 @@ impl BradleyPins {
     /// The run's records, streamed (none: `None`).
     pub fn load(probe_jsonl: &std::path::Path) -> Option<Self> {
         let file = std::fs::File::open(probe_jsonl).ok()?;
+        let lines = std::io::BufReader::new(file).lines().map_while(Result::ok).filter(|l| l.contains(FIXED) || l.contains(LATE));
+        Self::from_records(lines.filter_map(|l| serde_json::from_str(&l).ok()))
+    }
+
+    /// From probe records in file order (`rsf.pins` `bradley`: tools/replay `probe_bradley.rs`);
+    /// other functions' records are skipped.
+    pub fn from_records(records: impl IntoIterator<Item = serde_json::Value>) -> Option<Self> {
         let mut bodies: Vec<Body> = Vec::new();
-        for line in std::io::BufReader::new(file).lines().map_while(Result::ok).filter(|l| l.contains(FIXED) || l.contains(LATE)) {
-            let Ok(r) = serde_json::from_str::<serde_json::Value>(&line) else { continue };
+        for r in records {
+            if r["fn"] != FIXED && r["fn"] != LATE {
+                continue;
+            }
             let (Some(ent), v) = (r["ent"].as_u64(), &r["v"]) else { continue };
             let (Some(p), Some(q)) = (arr::<3>(&v["this.transform.position"]), arr::<4>(&v["this.transform.rotation"])) else { continue };
             let vel = arr::<3>(&v["this.myRigidBody.linearVelocity"]).map_or(PVec3::ZERO, |l| v3(l[0], l[1], l[2]));
@@ -74,7 +85,18 @@ impl BradleyPins {
                     bodies.len() - 1
                 }
             };
-            if r["fn"] == FIXED { bodies[i].fixed.push(pose) } else { bodies[i].late.push(pose) }
+            let b = &mut bodies[i];
+            if r["fn"] == FIXED {
+                b.fixed.push(pose);
+            } else {
+                b.late.push(pose);
+                b.late_at.extend(r["pt"].as_f64());
+            }
+        }
+        for b in &mut bodies {
+            if b.late_at.len() != b.late.len() {
+                b.late_at.clear();
+            }
         }
         (!bodies.is_empty()).then_some(BradleyPins { bodies, assigned: 0 })
     }
@@ -124,12 +146,23 @@ pub fn advance(world: &mut World, e: Entity, b: &mut Bradley) {
     }
 }
 
-/// The frame's interpolated pose for `LateUpdate`.
+/// The frame's interpolated pose for `LateUpdate`: record k in frame k, or with record times (a
+/// replay, whose frames are not vanilla's) the last record at or before the pins' clock.
 pub fn take_late(world: &mut World, e: Entity, b: &mut Bradley) {
-    let Some(mut c) = cursor(world, e) else { return };    if let Some(p) = pose(world, c, false, c.late) {
+    let Some(mut c) = cursor(world, e) else { return };
+    let timed = crate::populate::pinned::clock(world).and_then(|now| {
+        let at = &world.get_resource::<BradleyPins>()?.bodies.get(c.body)?.late_at;
+        (!at.is_empty()).then(|| at.partition_point(|&t| t <= now))
+    });
+    let k = match timed {
+        Some(0) => return,
+        Some(n) => n - 1,
+        None => c.late,
+    };
+    if let Some(p) = pose(world, c, false, k) {
         set(b, &p, false);
     }
-    c.late += 1;
+    c.late = k + 1;
     world.entity_mut(e).insert(c);
 }
 
