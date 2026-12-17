@@ -30,11 +30,30 @@ Under `out/coord/.wave.lock`, in the main checkout on a detached HEAD:
 9. Detached: `tools/vecstatus-after.sh <landed sha>` (`FG_VECSTATUS=0` skips it) runs `tools/vector-check.sh` on the new
    tip in `../rf-vecstatus`, idle class → `out/vectors-status/<sha>.json`, `<sha>.emit.json` and
    `out/vectors-baseline/<sha>.json`. Tips that land while one runs collapse to the newest. Log:
-   `out/vectors-status/runs.log`.
+   `out/vectors-status/runs.log`. Beside it (`FG_BASELINE=0` skips it), `tools/baseline.sh after <landed sha>`: master's
+   baseline (§ Baseline).
 
 Gate priority: `.merge-building.<pid>` during 4-5 and `.merge-pending.<pid>` during 6-7 (LOCKS.md § Gate priority).
 Last line, also appended to `out/fastgate/log`: `FASTGATE PASS|FAIL|DRY <branch> <sha> [<s>s] <detail>`; logs in
 `out/fastgate/runs/<stamp>-<branch>/`. A `FAIL … infra: …` is the gate's own trouble (fetch, dirty checkout, archive).
+
+## Baseline
+`out/baseline/<sha>/` is the fresh full regress of one master commit with its archived binary (`tools/replay-at.sh`), so a
+branch's A/B replays only the branch (`tools/prove.sh`, `ab-bytes.sh --baseline`): `table.tsv` (every entry's verdict,
+differ, payload≠, state≠), `sums/<entry>.sums` (the hashes ab-bytes compares), `regress.txt`, `commit`, `binary`,
+`seconds`. It runs in the detached worktree `../rf-baseline`, idle lock class, in 40-entry gate holds, so a gate waits one
+chunk at most; never under the wave lock. Tips that land while one builds collapse to the newest; a tip whose only change
+since a built ancestor is docs copies it (`from`). Built in `.tmp-<sha>-<pid>` and renamed, so a dir that exists is
+complete and never changes. `tools/baseline.sh status <sha>` says `ready`, `building … ETA`, `queued` or `missing`; `get
+<sha>` waits for the build that runs, or builds the missing one itself (one build at a time). Log: `out/baseline/runs.log`.
+
+## Prove before shipping (`tools/prove.sh`)
+One background job after committing: merges origin/master (as ship.sh), builds replay once with the gate's profile,
+replays the branch side only, fresh (the gate's sample by default; `--entries`, `--coverage-of <paths>`, `--full`; every
+entry when the diff hits § Full set; `--capture <dir>` too), compares with the merge base's baseline (refusing any other
+commit's), then runs ship.sh's checks (trailers, quickcheck, prepush) and names each missing `Regress-Accept`, `Vector-Skip`
+or `Pin-Add` trailer. Summary ≤15 lines: better/same/worse, byte DIFF entries, per-capture before→after, checks,
+`ready to ship: yes|no`; files in `out/prove/<branch>/<stamp>/`, last line in `out/prove.log`. `--ship` runs ship.sh when ready.
 
 ## Sample cap
 `ab-needed.sh --cap S <times>` hands its picks to `tools/sample-cap.py`, which ranks them by directness and keeps what

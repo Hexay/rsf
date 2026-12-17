@@ -1,0 +1,179 @@
+#!/usr/bin/env bash
+# One background job from a committed fix to "ready to ship" that replays only the branch: merge origin/master (as ship.sh),
+# build replay once (the gate's profile), replay the entries and captures fresh, compare them with master's baseline of the
+# merge base (tools/baseline.sh: verdict, differ, payload≠, state≠, output bytes through ab-bytes.sh --baseline), then run
+# ship.sh's checks (trailers, quickcheck, prepush) and name the trailer each finding needs.
+# usage: tools/prove.sh [--entries a,b,… | --coverage-of <path>[,…] | --full] [--capture <dir>]… [--base <sha>] [--same-bytes] [--ship]
+#   entries: by default the fast gate's sample for the diff; every entry with --full or when the diff touches FULL_SET
+#   (wire-judge.py full); --coverage-of: the entries whose last coverage hits a port fn tagged in those paths.
+#   --capture <dir>: <dir>/tap.jsonl replayed `--fast --session all` plus the args in <dir>/replay.args; master's side is run
+#   once per (base, capture) and kept in out/baseline/captures/<base>/.
+#   --base <sha>: compare with that master ancestor of HEAD instead of merging origin/master (re-proving a landed change).
+#   --same-bytes: a byte DIFF blocks (a change that must move no byte). --ship: tools/ship.sh when ready.
+# In the branch's worktree, committed, backgrounded. Result: out/prove/<branch>/<stamp>/result.txt; the summary (≤15 lines)
+# ends `PROVE ready|not-ready <branch> <sha> [<s>s] …`, also appended to out/prove.log.
+set -uo pipefail
+usage() { sed -n '6p' "$0" >&2; exit 2; }
+ents= cov= full= base= ship= same= caps=()
+while [ $# -gt 0 ]; do
+  case $1 in
+    --entries) ents=${2:?}; shift ;;
+    --coverage-of) cov=${2:?}; shift ;;
+    --full) full=1 ;;
+    --capture) caps+=("$(realpath -e "${2:?}")") || exit 2; shift ;;
+    --base) base=${2:?}; shift ;;
+    --same-bytes) same=1 ;;
+    --ship) ship=1 ;;
+    *) usage ;;
+  esac
+  shift
+done
+root=$(git rev-parse --show-toplevel) || exit 2
+cd "$root" || exit 2
+. tools/rundir-lib.sh
+br=$(git symbolic-ref --short -q HEAD) || { echo "prove: detached HEAD" >&2; exit 2; }
+res=out/prove/${br//\//_}/$(date +%Y%m%d-%H%M%S)
+mkdir -p "$res" || exit 2
+t0=$(date +%s)
+say() { echo "[$(($(date +%s) - t0))s] $*" >>"$res/progress.txt"; }
+sum=() block=()
+end() {
+  local l
+  l="$(date -Is) PROVE $1 $br $(git rev-parse --short=9 HEAD) [$(($(date +%s) - t0))s] ${*:2}"
+  printf '%s\n' "${sum[@]}" "$l" | tee "$res/result.txt"
+  echo "$l" >>out/prove.log
+  [ "$1" = ready ] && exit 0
+  exit 1
+}
+[ -z "$(git status --porcelain --untracked-files=no)" ] || end not-ready "uncommitted changes"
+if [ -z "$base" ]; then
+  git fetch -q origin || end not-ready "fetch failed"
+  git merge -q --no-edit origin/master >"$res/merge.txt" 2>&1 || { git merge --abort 2>/dev/null; end not-ready "merging origin/master conflicts ($res/merge.txt)"; }
+  base=$(git merge-base HEAD origin/master)
+else
+  base=$(git rev-parse -q --verify "$base^{commit}") && git merge-base --is-ancestor "$base" HEAD || end not-ready "--base: not an ancestor of HEAD"
+fi
+head=$(git rev-parse HEAD)
+say "base ${base:0:9}, head ${head:0:9}"
+
+# seconds-long checks first; none stops the run, so one run names every finding
+QUICKCHECK_CLIPPY=0 tools/quickcheck.sh >"$res/quickcheck.txt" 2>&1 && qc=ok || qc=FAIL
+tools/prepush.sh --trailers "$base" HEAD >"$res/trailers.txt" 2>&1 && tl=ok || tl=FAIL
+say "quickcheck $qc, trailers $tl"
+
+all() { ls data/regress/*.toml | sed 's#.*/##; s#\.toml$##'; }
+if fw=$(git diff --name-only "$base" HEAD | python3 -I tools/wire-judge.py full); then
+  full=1 why="full set: $fw"
+fi
+if [ -n "$full" ]; then
+  mapfile -t entries < <(all); why=${why:-full}
+elif [ -n "$ents" ]; then
+  mapfile -t entries < <(tr , '\n' <<<"$ents"); why=entries
+  for e in "${entries[@]}"; do [ -f "data/regress/$e.toml" ] || end not-ready "--entries: no data/regress/$e.toml"; done
+elif [ -n "$cov" ]; then
+  tags=$(git grep -h -oE 'port: [^ (]+' -- $(tr , ' ' <<<"$cov") | sed 's/^port: //' | sort -u | jq -Rsc 'split("\n") | map(select(. != ""))')
+  mapfile -t entries < <(all | while read -r e; do
+    jq -e --argjson t "$tags" 'any(.hits[]?; . as $h | $t | index($h))' "out/regress/$e/coverage.json" >/dev/null 2>&1 && echo "$e"; done)
+  why="coverage of $cov ($(jq length <<<"$tags") tags)"
+else
+  # the fast gate's selection (FASTGATE.md step 6)
+  times=$(ls -t out/nightly/2*/regress.txt 2>/dev/null | while read -r f; do [ "$(grep -cE '^(PASS|FAIL)' "$f")" -ge 250 ] && { echo "$f"; break; }; done)
+  mapfile -t entries < <(tools/ab-needed.sh --tripwire 10 --cap "${FG_SAMPLE_S:-600}" "${times:-/dev/null}" "$base" HEAD 2>"$res/select.txt")
+  [ ${#entries[@]} = 1 ] && [[ ${entries[0]} == skip:* ]] && mapfile -t entries < <(all | tools/ab-needed.sh --draw 5 HEAD)
+  why="the gate's sample"
+fi
+[ ${#entries[@]} -gt 0 ] || [ ${#caps[@]} -gt 0 ] || end not-ready "no entries selected ($why)"
+
+say "build"
+tb=$(date +%s)
+RSF_LTO=thin tools/locked.sh build nice -n 10 cargo build -q -j 4 --profile sim -p replay >"$res/build.txt" 2>&1 ||
+  end not-ready "build failed ($res/build.txt)"
+bin=$root/target/sim/replay
+tools/det-build.sh "$PWD" "$bin" >>"$res/build.txt" 2>&1 || say "det child build failed: det entries will error"
+[ "$("$bin" --build-info 2>/dev/null | jq -r '"\(.commit) \(.dirty)"')" = "$head false" ] || end not-ready "the built replay isn't HEAD's clean build"
+say "built in $(($(date +%s) - tb))s"
+
+bl=$(tools/baseline.sh get "$base" 2>"$res/baseline.txt") || end not-ready "no baseline for ${base:0:9} ($res/baseline.txt)"
+[ "$(cat "$bl/commit")" = "$base" ] || end not-ready "baseline $bl is not ${base:0:9}'s: refused"
+say "baseline $bl ($(head -n 1 "$res/baseline.txt" | grep . || echo ready))"
+
+if [ ${#entries[@]} -gt 0 ]; then
+  tr0=$(date +%s)
+  tools/ab-bytes.sh --baseline "$bl" "$bin" "${entries[@]}" >"$res/ab.txt" 2>&1
+  ab=$(tail -n 1 "$res/ab.txt" | grep -o '(out/ab-runs/[^)]*)' | tr -d '()')
+  [ -n "$ab" ] && [ -f "$ab/b.regress.txt" ] || end not-ready "ab-bytes ran nothing ($res/ab.txt)"
+  say "branch side: ${#entries[@]} entries in $(($(date +%s) - tr0))s"
+  regress_table "$ab/b.regress.txt" >"$res/branch.tsv"
+  # cmp: `better|same|worse <entry>: <verdict a→b> <metric a→b>…` per entry, base table first
+  awk -F'\t' 'function r(v) { return v == "PASS" ? 0 : v == "FAIL" ? 1 : 2 }
+    function x(s) { sub(/\/.*/, "", s); return s == "-" ? -1 : s + 0 }
+    NR == FNR { b[$1] = $0; next }
+    { split(b[$1], a, "\t"); up = dn = 0; d = ""
+      if (!($1 in b)) { print "worse " $1 ": not in the baseline"; next }
+      if (r($2) != r(a[2])) { (r($2) > r(a[2])) ? up++ : dn++; d = d " " a[2] "→" $2 }
+      split("differ payload≠ state≠", m, " ")
+      for (i = 3; i <= 5; i++) if (x($i) >= 0 && x(a[i]) >= 0 && x($i) != x(a[i])) { (x($i) > x(a[i])) ? up++ : dn++; d = d " " m[i - 2] " " x(a[i]) "→" x($i) }
+      print (up ? "worse" : dn ? "better" : "same") " " $1 ":" d }' "$bl/table.tsv" "$res/branch.tsv" >"$res/compare.txt"
+  for k in better same worse; do eval "n_$k=$(grep -c "^$k " "$res/compare.txt")"; done
+  sum+=("entries ($why): ${#entries[@]}; better $n_better, same $n_same, worse $n_worse; bytes: $(grep -c '^same ' "$res/ab.txt") same, $(grep -c '^DIFF ' "$res/ab.txt") DIFF, $(grep -c '^ERROR ' "$res/ab.txt") ERROR")
+  dl=$(grep '^DIFF ' "$res/ab.txt" | cut -d: -f1 | cut -d' ' -f2)
+  [ -z "$dl" ] || sum+=("DIFF: $(head -n 12 <<<"$dl" | paste -sd' ')$([ "$(wc -l <<<"$dl")" -gt 12 ] && echo " (+$(($(wc -l <<<"$dl") - 12)))")")
+  [ -n "$same" ] && [ -n "$dl" ] && block+=("--same-bytes: $(wc -l <<<"$dl") entries DIFF")
+  grep '^worse ' "$res/compare.txt" | head -n 3 | while read -r l; do echo "  $l"; done >"$res/worse-head.txt"
+  mapfile -t -O "${#sum[@]}" sum <"$res/worse-head.txt"
+  # wire FAILs the base passes: the gate fails them unless a trailer accepts them
+  accepted=$(git log --format='%(trailers:key=Regress-Accept,valueonly,separator=%x0A)' "$base..HEAD" | cut -d: -f1 | sort -u)
+  python3 -I tools/wire-judge.py verdicts "$ab/b.regress.txt" >"$res/verdicts.tsv"
+  int=() miss=()
+  while IFS=$'\t' read -r e st cls w; do
+    [ "$(awk -F'\t' -v e="$e" '$1 == e { print $2 }' "$bl/table.tsv")" = PASS ] || continue
+    case $cls in
+      internal) int+=("$e") ;;
+      wire) grep -qxF "$e" <<<"$accepted" || { block+=("wire $e"); miss+=("Regress-Accept: $e: <vanilla evidence; main agrees first>  [${w:0:80}]"); } ;;
+      *) block+=("error $e") ;;
+    esac
+  done <"$res/verdicts.tsv"
+  [ ${#int[@]} = 0 ] || sum+=("internal-only FAILs (tracked items at the gate): ${int[*]:0:8}")
+  for m in "${miss[@]:0:3}"; do sum+=("missing trailer, or a fix: $m"); done
+  [ ${#miss[@]} -le 3 ] || sum+=("  (+$((${#miss[@]} - 3)) more: $res/verdicts.tsv)")
+fi
+
+for c in "${caps[@]}"; do
+  extra=$(tr '\n' ' ' <"$c/replay.args" 2>/dev/null)
+  key=$(printf '%s %s' "$c" "$extra" | sha256sum | cut -c1-16)
+  cb=out/baseline/captures/$base/$key
+  # cap_run <replay> <out dir>: one capture replay, then its totals and sums
+  cap_run() {
+    LOCK_ENTRIES=1 tools/locked.sh gate "$1" "$c/tap.jsonl" --fast --session all $extra --out "$2" >"$2.log" 2>&1
+    jq -c '{differ: .totals.differ, payload: .totals.payload, state: (.state.totals.differences // "-")}' "$2/report.json" >"$2/totals.json" 2>/dev/null &&
+      run_sums "$2" | sort >"$2/sums"
+  }
+  if [ ! -f "$cb/totals.json" ]; then
+    mkdir -p "$(dirname "$cb")"
+    (flock 9; [ -f "$cb/totals.json" ] || { mb=$(tools/replay-at.sh "$base" | tail -n 1) && cap_run "$mb" "$cb.tmp.$$" && mv -T "$cb.tmp.$$" "$cb"; }) 9>"$cb.lock"
+  fi
+  mkdir -p "$res/cap-$key"
+  cap_run "$bin" "$res/cap-$key/run" || { block+=("capture $c failed"); sum+=("capture $c: branch run failed ($res/cap-$key/run.log)"); continue; }
+  [ -f "$cb/totals.json" ] || { block+=("capture $c: no master side"); sum+=("capture $c: master's run failed ($cb.tmp.*.log)"); continue; }
+  bytes=$(cmp -s "$cb/sums" "$res/cap-$key/run/sums" && echo same || echo DIFF)
+  sum+=("capture $(basename "$c"): $(jq -nr --argjson a "$(cat "$cb/totals.json")" --argjson b "$(cat "$res/cap-$key/run/totals.json")" \
+    '[$a | keys[] as $k | "\($k) \($a[$k])→\($b[$k])"] | join(", ")'), bytes $bytes")
+done
+
+say "prepush"
+tools/prepush.sh >"$res/prepush.txt" 2>&1 && pp=ok || pp=FAIL
+sum+=("checks: quickcheck $qc, trailers $tl, prepush $pp")
+for k in qc tl pp; do [ "${!k}" = ok ] || block+=("$k"); done
+grep -h -E 'UNJUSTIFIED|add a commit trailer|Vector-Skip|trailers FAIL' "$res/quickcheck.txt" "$res/trailers.txt" "$res/prepush.txt" 2>/dev/null |
+  sort -u | head -n 3 | sed 's/^ */  /' >"$res/lint-head.txt"
+mapfile -t -O "${#sum[@]}" sum <"$res/lint-head.txt"
+[ "$qc" = ok ] || [ -s "$res/lint-head.txt" ] || sum+=("  quickcheck: $(grep -m1 FAIL "$res/quickcheck.txt" | cut -c1-160)")
+[ "$pp" = ok ] || sum+=("  prepush: $(grep -m1 FAIL "$res/prepush.txt" | cut -c1-160)")
+sum=("prove ${br} ${head:0:9} vs master ${base:0:9}" "${sum[@]}")
+if [ ${#block[@]} -gt 0 ]; then
+  sum+=("ready to ship: no (${block[*]})")
+  end not-ready "$res/result.txt"
+fi
+sum+=("ready to ship: yes")
+if [ -n "$ship" ]; then sum+=("ship: $(tools/ship.sh 2>&1 | tail -n 1)"); fi
+end ready "$res/result.txt"

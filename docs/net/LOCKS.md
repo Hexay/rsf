@@ -9,7 +9,8 @@ tools/locked.sh build|gate|vanilla|synth|light <command…>
 - Re-entrant: the command runs directly when an ancestor already holds the lock.
 - Order is build → thin → heavy. A build or gate request under a held heavy exits 78: it would deadlock the box.
 - rsf-server's bin target takes no heavy slot unless RSF_LTO=thin.
-- These lock themselves, don't wrap them: `task regress`, `task rebank`, `tools/ab-bytes.sh`.
+- These lock themselves, don't wrap them: `task regress`, `task rebank`, `tools/ab-bytes.sh`, `tools/baseline.sh`,
+  `tools/prove.sh`.
 
 ## Slots and lanes
 - build 4 (BUILD_SLOTS), heavy 2, vanilla 2, gate 1 plus a small lane, synth 1, light 8.

@@ -35,6 +35,8 @@ All the rules for working here. One doc, kept short: change a rule here, don't a
 - One heavy job at a time. Over 60 s: run_in_background, chained (§ Report), then end the turn silently. No polling, no `tail -f`.
 
 ## Before pushing
+- `tools/prove.sh [--entries …|--full] [--capture <dir>]`, backgrounded after committing: the one A/B and pre-push check;
+  master's side comes from its baseline, never a second run (FASTGATE.md § Prove). `--ship` ships when it says ready.
 - `tools/ship.sh`, backgrounded: merges master, checks, pushes and queues the fast gate. `--vector` when the change is
   fn-local and its vectors pass. Never push by hand or onto a queued branch; nothing else is needed as proof.
 - The gate lands a branch that is wire-exact on its sample (docs/net/replay/FASTGATE.md); the nightly runs everything.

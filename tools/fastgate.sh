@@ -157,4 +157,8 @@ git push -q origin HEAD:ballista 2>>"$log/push.txt" || say "ballista push refuse
 if [ "${FG_VECSTATUS:-1}" = 1 ] && mkdir -p out/vectors-status; then
   setsid nohup tools/vecstatus-after.sh "$h" >>out/vectors-status/after.log 2>&1 </dev/null &
 fi
+# master's baseline of the new tip (tools/baseline.sh), detached: it holds neither the wave lock nor the gate's priority
+if [ "${FG_BASELINE:-1}" = 1 ] && mkdir -p out/baseline; then
+  setsid nohup tools/baseline.sh after "$h" >>out/baseline/after.log 2>&1 </dev/null &
+fi
 end PASS "landed ${h:0:9}; sample ${n:-0}, $(wc -l <"$log/capped.txt" 2>/dev/null || echo 0) capped, ${tracked:-0} tracked item(s)"
