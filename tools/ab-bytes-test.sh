@@ -52,4 +52,10 @@ mkdir -p "$b/bl/sums" && cp "$k"/a/*.sums "$b/bl/sums/" && echo c0ffee >"$b/bl/c
 check "ab-bytes --baseline: same and DIFF as with A run" 0 test "$( (cd "$b" && tools/ab-bytes.sh --baseline bl b/replay s x 2>&1) | head -n 2 | paste -sd'|')" = "same s|DIFF x: ours.jsonl"
 check "ab-bytes --baseline: only b runs" 0 test "$(paste -sd'|' "$b/lock.rec")" = "gate entries=2"
 check "ab-bytes --baseline: a dir without sums is refused (2)" 2 bash -c "cd '$b' && tools/ab-bytes.sh --baseline a b/replay s"
+# --remote: tools/remote-regress.sh (stubbed) brings b's regress output and sums; a DIFF's run dir is fetched
+printf '#!/bin/sh\ncase $1 in\nrun) o=$4; shift 4; mkdir -p $o/b; for e; do echo "PASS $e [1.0s] out/regress/$e/last-src-1" >>$o/b.regress.txt; cp bl/sums/s.sums $o/b/$e.sums; done; echo "ours.jsonl 0" >>$o/b/x.sums ;;\nfetch) mkdir -p $3/b/$4 ;;\nesac\n' >"$b/tools/remote-regress.sh"
+chmod +x "$b/tools/remote-regress.sh"
+: >"$b/lock.rec"; rm -rf "${b:?}/out/ab-runs"
+check "ab-bytes --remote: same and DIFF from the remote side's sums" 0 test "$( (cd "$b" && tools/ab-bytes.sh --baseline bl --remote h c0ffee s x 2>&1) | head -n 2 | paste -sd'|')" = "same s|DIFF x: ours.jsonl"
+check "ab-bytes --remote: no local run, the DIFF's run dir fetched" 0 test ! -s "$b/lock.rec" -a -d "$(echo "$b"/out/ab-runs/*)/b/x"
 unset -f abr

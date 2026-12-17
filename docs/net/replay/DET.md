@@ -121,7 +121,8 @@ with its owner), and the total exact and prefix. A divergence no row matches is 
 ## Gotchas
 
 - Det entries are host-bound: PhysX raycasts differ by CPU vendor, so never judge them on buildbox; moving to a new box
-  means re-recording and re-pinning.
+  means re-recording and re-pinning. Our side's bytes differ on buildbox for det-combat-catapult and det-vehicle-crash
+  only (FASTGATE.md § Remote).
 - `<bin>-physx` must be built at `<bin>`'s commit (`physx_exe`): commit or merge first, then build both
   in one job, and check both `--build-info` before judging; else every det entry ERRORs.
 - Ports: each install's det runs take their own block (game PORT, rcon +1, query +2) from `tools/det-port.sh`
