@@ -147,6 +147,7 @@ fn ai_of(world: &mut World, boat: Entity) -> Option<Entity> {
     kids.into_iter().find(|&c| world.get::<crate::entity::Networkable>(c).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)).is_some_and(|i| i.is("BoatAI")))
 }
 
+#[crate::probe::hit]
 /// port: BoatAI.ServerInit — `_autoInit` (true on every BoatAI prefab): `SetupAI(_boat)`, `_boat`
 /// the root boat. A fresh child's, so before its first update (`children::spawn`).
 pub(crate) fn server_init(world: &mut World, ai: Entity, boat: Entity) {
