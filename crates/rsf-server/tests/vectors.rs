@@ -125,7 +125,6 @@ fn every_also_row_has_a_callable_port() {
 #[test]
 fn server_vectors() {
     let root = ServerPort::root();
-    let mut all = vectors(&root);
     let started = std::time::Instant::now();
     let port = ServerPort::new(&root);
     #[cfg(feature = "emit")]
@@ -133,6 +132,10 @@ fn server_vectors() {
     #[cfg(not(feature = "emit"))]
     assert!(std::env::var_os("RSF_VECTORS_EMIT").is_none(), "RSF_VECTORS_EMIT needs --features emit");
     let boot = started.elapsed();
+    if rsf_vectors::board::leg(port.bench_error().map_or(Ok(&port), Err)) {
+        return;
+    }
+    let mut all = vectors(&root);
     if let Some(why) = port.bench_error() {
         let allowed = std::env::var_os("RSF_VECTORS_ALLOW_NO_TRUTH").is_some();
         assert!(all.is_empty() || allowed, "{} vectors but no bench ({why}); RSF_VECTORS_ALLOW_NO_TRUTH=1 skips them", all.len());

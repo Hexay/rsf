@@ -35,6 +35,13 @@ table! {
     "ReactiveTarget.ResetTarget" => |io, t, a| reactive::reset_target(io, t?);
     "ReactiveTarget.QueueReset" => |io, t, a| reactive::queue_reset(io, t?);
     "ReactiveTarget.SendPowerBurst" => |io, t, a| reactive::send_power_burst(io, t?);
+    "ReactiveTarget.IsLowered" => |io, t, a| reactive::is_lowered(io, t?);
+    "IOEntity.TouchIOState" => |io, t, a| crate::base::touch_io_state(io, t?);
+    "ElectricSwitch.ServerInit" => |io, t, a| crate::life::switch_server_init(io, t?);
+    "SmartSwitch.ServerInit" => |io, t, a| crate::life::smart_switch_server_init(io, t?);
+    "FluidSwitch.GetPassthroughAmount" => |io, t, a| crate::fluid_switch::get_passthrough_amount(io, t?, int(a, "outputSlot")?);
+    "PoweredRemoteControlEntity.UpdateHasPower" => |io, t, a| crate::remote::update_has_power(io, t?, int(a, "inputAmount")?, int(a, "inputSlot")?);
+    "ModularCarGarage.get_PlayerObstructingLift" => |io, t, a| crate::garage::player_obstructing_lift(io, t?);
     "ReactiveTarget.CanToggle" => |io, t, a| reactive::can_toggle(io, t?);
     "ReactiveTarget.CanLower" => |io, t, a| reactive::can_lower(io, t?);
     "ReactiveTarget.CanReset" => |io, t, a| reactive::can_reset(io, t?);

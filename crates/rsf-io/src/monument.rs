@@ -259,7 +259,7 @@ pub fn access_calculate_current_energy(io: &mut Io, id: u64, amount: i32, slot: 
 /// port: PowergridIOAccessPoint.GetHasPower
 pub fn access_get_has_power(io: &mut Io, id: u64, amount: i32, slot: i32) -> bool {
     traced(io, "PowergridIOAccessPoint.GetHasPower", Some(id), || vec![("inputAmount", int(amount)), ("inputSlot", int(slot))], |io| {
-        io.conv.powergrid && io.n(id).current_energy > 0
+        io.conv.powergrid() && io.n(id).current_energy > 0
     })
 }
 

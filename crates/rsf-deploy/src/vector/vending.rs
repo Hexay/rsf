@@ -9,7 +9,7 @@ use rsf_vectors::check::Observed;
 use serde_json::Value;
 
 use super::oracle::UNRECORDED;
-use super::vending_env::VendOracle;
+use super::vending_env::{PRE_SPAWN, VendOracle};
 use super::vending_node::{machine_of, write_machine};
 use crate::env::Ret;
 use crate::vending::{self as vm, Marker};
@@ -72,10 +72,10 @@ fn call(env: &mut VendOracle, v: &Vector) -> Result<Observed, String> {
         let ret = vm::get_total_price_for_order(env, a, m).ret();
         return Ok(Observed { ret, calls: std::mem::take(&mut env.o.trace.calls), ..Default::default() });
     }
-    let id = v.ent.ok_or("no this id")?;
     if v.f.starts_with("VendingMachineMapMarker.") {
-        return marker(env, v, id);
+        return marker(env, v, v.ent.unwrap_or(PRE_SPAWN));
     }
+    v.ent.ok_or("no this id")?;
     let this = v.this().ok_or("no this node")?;
     let mut m = machine_of(this, v, &mut env.bags)?;
     for n in &v.pre.nodes {
@@ -187,6 +187,10 @@ fn marker(env: &mut VendOracle, v: &Vector, id: u64) -> Result<Observed, String>
     f.insert("flags".into(), Value::from(mk.flags));
     f.insert("markerShopName".into(), Value::from(mk.shop_name.clone()));
     f.insert("server_vendingMachine".into(), Value::from(mk.vm.unwrap_or(0)));
+    if id == PRE_SPAWN {
+        o.this_node = Some(f);
+        return Ok(o);
+    }
     o.nodes.insert(id, f);
     if let Some(s) = env.inv.get(&id) {
         o.inv.insert(id, s.iter().cloned().collect());

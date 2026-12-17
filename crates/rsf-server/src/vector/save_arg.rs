@@ -142,7 +142,7 @@ impl FromProbe for ProtoEntity {
         match name {
             "msg" => {}
             "disk" => return Err("arg disk: no LoadInfo recorded (Load captures before 2026-11-24)".into()),
-            _ => return Err(format!("signature: {name}")),
+            _ => return Err(rsf_vectors::reason::no_decoder(format!("ProtoBuf.Entity as param {name}"))),
         }
         if let Some(m) = cx.v.save_info().and_then(|i| i.get("msg")) {
             return super::scope::decode(m.as_str().ok_or("info.msg: not recorded")?);
