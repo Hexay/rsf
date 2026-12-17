@@ -126,6 +126,13 @@ pub fn install(world: &mut World, dt: f64, c: &super::DetermConvars) {
         tod.fraction = f;
         tod.phased = true;
     }
+    // boot pins end at the start frame's InitState (tools/replay det/boot.rs): a call ours' boot left
+    // unmade is no later draw's (PuzzleReset.Start's ResetTimer: ours' reset ticks come from the start list)
+    if world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.boot)
+        && let Some(mut d) = world.get_resource_mut::<crate::rand::Draws>()
+    {
+        d.sites.clear();
+    }
 }
 
 /// A free-clock server: a fresh world's map entities, vanilla's boot invokes, junk piles and spawn-group tick as [`install`]

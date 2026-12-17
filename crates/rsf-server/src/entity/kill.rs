@@ -81,6 +81,7 @@ fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
     if world.get::<super::saved::LimitNetworking>(e).is_some() && super::held::owner_player(world, e).is_some() {
         super::held::unparent(world, e);
     }
+    crate::determinism::spawnlog::parented(world, e, None);
     super::regroup::kill_regroup(world, e);
     let Some(net) = world.get::<Networkable>(e).cloned() else {
         return;
