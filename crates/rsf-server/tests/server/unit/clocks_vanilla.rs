@@ -8,7 +8,7 @@ use rsf_server::sim::SimTime;
 
 fn world() -> (World, Entity) {
     let mut w = World::new();
-    w.insert_resource(SimTime { now: Duration::from_secs(100), frame: 50, delta: 0.03125 });
+    w.insert_resource(SimTime { now: Duration::from_secs(100), frame: 50, delta: 0.03125, grid_tt: None });
     let e = w.spawn_empty().id();
     (w, e)
 }

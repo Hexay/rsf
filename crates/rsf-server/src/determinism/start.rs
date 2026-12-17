@@ -53,7 +53,10 @@ pub fn load_time(world: &World) -> f32 {
 
 /// [`time`] outside any fixed step: the frame's `Time.time`.
 pub fn frame_time(world: &World) -> f32 {
-    let Some(s) = world.get_resource::<StartFrame>() else { return world.resource::<SimTime>().seconds() };
+    let Some(s) = world.get_resource::<StartFrame>() else {
+        let t = world.resource::<SimTime>();
+        return t.grid_tt.unwrap_or_else(|| t.seconds());
+    };
     let k = world.resource::<SimTime>().frame.saturating_sub(s.frame);
     (k as f64 * s.dt) as f32
 }

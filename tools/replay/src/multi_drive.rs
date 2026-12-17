@@ -40,13 +40,15 @@ struct Seat<'a> {
 
 impl Seat<'_> {
     /// When the next item is due: a life packet the tap stamped with a frame on the recorded grid
-    /// arrives no later than that frame's start (docs/net/replay/SESSIONS.md § Several sessions, stamped frames).
+    /// (on the stepping grid, a `frames.rs`-derived one too) arrives no later than that frame's
+    /// start (docs/net/replay/SESSIONS.md § Several sessions, stamped frames).
     fn due(&self, w: &bevy_ecs::world::World) -> Option<f64> {
         let (it, t, a) = *self.queue.get(self.next)?;
         let d = self.c.due(t, a, &self.m.life)?;
         let Item::Packet(i) = it else { return Some(d) };
         let p = &self.m.plan.session.packets[i];
-        if a != Anchor::FinishLoading || !p.frame_stamped {
+        let stepping = w.get_resource::<rsf_server::clocks::grid::FrameGrid>().is_some_and(|g| g.steps());
+        if a != Anchor::FinishLoading || !(p.frame_stamped || stepping && p.frame_time.is_some()) {
             return Some(d);
         }
         Some(frame_due(w, p.frame_time).map_or(d, |f| d.min(f.max(self.c.fl_at.unwrap_or(0.0)))))

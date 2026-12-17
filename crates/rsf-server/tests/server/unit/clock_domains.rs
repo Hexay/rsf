@@ -19,7 +19,7 @@ const DT: f64 = 0.03125;
 /// 3600 s ahead of `Time.time` as the tap's DetClock.
 fn lockstep() -> World {
     let mut w = World::new();
-    w.insert_resource(SimTime { now: Duration::from_secs_f64(1_000_000.1), frame: 50, delta: DT as f32 });
+    w.insert_resource(SimTime { now: Duration::from_secs_f64(1_000_000.1), frame: 50, delta: DT as f32, grid_tt: None });
     w.insert_resource(StartFrame { frame: 10, dt: DT });
     w.insert_resource(RealTimeSkew(3600.0));
     w

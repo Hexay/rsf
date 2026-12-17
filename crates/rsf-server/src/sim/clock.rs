@@ -10,6 +10,8 @@ pub struct SimTime {
     pub frame: u64,
     /// `Time.deltaTime`: seconds since the previous step.
     pub delta: f32,
+    /// Vanilla's f32 `Time.time` of the stepping frame grid's frame this step is (`clocks::grid::time_of`).
+    pub grid_tt: Option<f32>,
 }
 
 impl SimTime {

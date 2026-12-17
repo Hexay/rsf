@@ -15,14 +15,17 @@ use crate::gather::pins::SpawnPins;
 /// stamps; vanilla's shortest frames are ~3.9 ms).
 pub const REACH: Duration = Duration::from_micros(500);
 
-/// Each recorded frame as (its `Time.time`, its `deltaTime`): a run's first frame at its `tt` plus
-/// its `frame_run_shift`, each later one the previous plus its own dt.
+/// Each recorded frame as (its `Time.time`, its `deltaTime`): its `frame_tts` entry; without them a
+/// run's first frame at its `tt`, each later one the previous plus its own dt.
 pub fn recorded(c: &ClockPins) -> Vec<(f64, f32)> {
     let dts: Vec<f32> = c.frames.iter().map(|&d| f32::from_bits(d)).collect();
+    if c.frame_tts.len() == dts.len() {
+        return c.frame_tts.iter().map(|&t| f64::from(f32::from_bits(t))).zip(dts).collect();
+    }
     let mut out = Vec::with_capacity(dts.len());
     for (i, &[at, tt]) in c.frame_runs.iter().enumerate() {
         let end = c.frame_runs.get(i + 1).map_or(dts.len(), |r| r[0] as usize).min(dts.len());
-        let mut t = f64::from(f32::from_bits(tt)) + c.frame_run_shift.get(i).copied().unwrap_or(0.0);
+        let mut t = f64::from(f32::from_bits(tt));
         for (k, &dt) in dts.iter().enumerate().take(end).skip(at as usize) {
             if k > at as usize {
                 t += f64::from(dt);
@@ -39,6 +42,8 @@ pub fn recorded(c: &ClockPins) -> Vec<(f64, f32)> {
 pub struct FrameGrid {
     at: Vec<Duration>,
     dt: Vec<f32>,
+    /// Each frame's `Time.time` as vanilla's f32 (`at` holds it only to the ns).
+    tt: Vec<f32>,
     /// The packets' one-way delay: a frame's own events precede its step by this much.
     lag: Duration,
     /// Sim seconds − vanilla `Time.time` of every frame (lag included).
@@ -57,17 +62,20 @@ pub fn start(world: &mut World) {
     let lag = c.frame_lag;
     let now = world.resource::<crate::sim::SimTime>().now;
     let open = now.as_secs_f64();
-    let (at, dt): (Vec<Duration>, Vec<f32>) = recorded(c)
-        .into_iter()
-        .map(|(t, dt)| (open + t - origin + lag, dt))
-        .filter(|&(s, _)| s > open)
-        .map(|(s, dt)| (Duration::from_secs_f64(s), dt))
-        .unzip();
+    let (mut at, mut dt, mut tt) = (Vec::new(), Vec::new(), Vec::new());
+    for (t, d) in recorded(c) {
+        let s = open + t - origin + lag;
+        if s > open {
+            at.push(Duration::from_secs_f64(s));
+            dt.push(d);
+            tt.push(t as f32);
+        }
+    }
     if at.is_empty() {
         return;
     }
     tracing::info!("frame grid{}: {} vanilla frames from {:.4}s", if step { "" } else { " (placing only)" }, at.len(), at[0].as_secs_f64() - open);
-    world.insert_resource(FrameGrid { at, dt, lag: Duration::from_secs_f64(lag), shift: open - origin + lag, step });
+    world.insert_resource(FrameGrid { at, dt, tt, lag: Duration::from_secs_f64(lag), shift: open - origin + lag, step });
 }
 
 /// The stepping grid (`+rsf.framegrid 1`).
@@ -88,9 +96,14 @@ pub fn between_frames(world: &World) -> bool {
 }
 
 impl FrameGrid {
+    /// `+rsf.framegrid 1`: the sim steps on these frames only.
+    pub fn steps(&self) -> bool {
+        self.step
+    }
+
     /// The first frame whose f32 `Time.time` is at or past `due`: the one InvokeHandler runs it in.
     fn invoke_frame(&self, due: f32) -> usize {
-        self.at.partition_point(|a| ((a.as_secs_f64() - self.shift) as f32) < due)
+        self.tt.partition_point(|&t| t < due)
     }
 
     /// The first frame after `now`, while the grid lasts.
@@ -114,7 +127,7 @@ impl FrameGrid {
     /// The `Time.time` of the frame `now` steps (within [`REACH`] of its start).
     pub fn time_of(&self, now: Duration) -> Option<f64> {
         let k = self.at.partition_point(|&a| a <= now + REACH).checked_sub(1)?;
-        (now.abs_diff(self.at[k]) <= REACH).then(|| self.at[k].as_secs_f64() - self.shift)
+        (now.abs_diff(self.at[k]) <= REACH).then(|| f64::from(self.tt[k]))
     }
 
     /// The `deltaTime` of the frame `now` is on (within [`REACH`] after it), when the step before
@@ -187,7 +200,12 @@ pub fn invoke_frame_reached(world: &World, due: f32) -> bool {
 pub fn invoke_frame_time(world: &World, due: f32, after: usize) -> Option<f32> {
     let g = world.get_resource::<FrameGrid>()?;
     let k = g.invoke_frame(due);
-    (k >= 1).then(|| g.at.get(k + after)).flatten().map(|a| (a.as_secs_f64() - g.shift) as f32)
+    (k >= 1).then(|| g.tt.get(k + after).copied()).flatten()
+}
+
+/// The `Time.time` of the stepping grid's frame at `now` (vanilla's f32), `None` off its frames.
+pub fn time_of(world: &World, now: Duration) -> Option<f64> {
+    stepping(world)?.time_of(now)
 }
 
 /// Whether a step at `now` is a split inside the stepping grid (a joining member's handshake,
