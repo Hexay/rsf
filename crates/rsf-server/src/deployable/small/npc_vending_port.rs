@@ -102,7 +102,9 @@ pub fn post_server_load(block_order_refresh_on_load: bool) -> Option<f32> {
 
 /// port: NPCVendingMachine.InstallDefaultSellOrders — the base's only (a new, empty order list).
 #[crate::probe::hit]
-pub fn install_default_sell_orders() {}
+pub fn install_default_sell_orders(m: &mut rsf_deploy::vending::Machine) {
+    rsf_deploy::vending::install_default_sell_orders(m);
+}
 
 /// `NPCVendingOrder.Entry.randomDetails`.
 #[derive(Debug, Clone, Copy, PartialEq)]
