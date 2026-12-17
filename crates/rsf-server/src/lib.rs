@@ -36,6 +36,7 @@ pub mod deep_sea_wipe;
 pub mod deep_sea_scatter;
 pub mod deep_sea_spawners;
 pub mod deep_sea_terrain;
+pub mod deep_sea_travel;
 pub mod deployable;
 pub mod determinism;
 pub mod dive_buoy;

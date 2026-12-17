@@ -130,6 +130,20 @@ fn portals(world: &mut World) -> Vec<(Entity, Portal)> {
     all.into_iter().map(|(_, e, p)| (e, p)).collect()
 }
 
+/// port: DeepSeaManager.FindPortals — the last open entrance and the last exit, both or none.
+#[crate::probe::hit]
+pub fn find_portals(world: &mut World) -> Option<(Entity, Entity)> {
+    let (mut entrance, mut exit) = (None, None);
+    for (e, p) in portals(world) {
+        if p.mode == ENTRANCE && ctx::has(world, e, OPEN) {
+            entrance = Some(e);
+        } else if p.mode == EXIT {
+            exit = Some(e);
+        }
+    }
+    entrance.zip(exit)
+}
+
 /// A window's seeded portal (`populate::pin_live`) as `SpawnEntrancePortals` left it: its saved
 /// `portalMode` and, by its side of the origin, its direction (server-side only).
 pub fn adopt(world: &mut World, e: Entity) {
