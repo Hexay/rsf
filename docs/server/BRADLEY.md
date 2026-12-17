@@ -49,7 +49,9 @@ The WheelCollider drive is PhysX. Probe records pin it (data/vector-probes/bradl
   applies interpolation before `Update`, so ours writes it in the pre-Update stage. `Update`,
   the invokes and `LateUpdate` all see it. Record 0 is the spawn frame.
 
-Without probe records, the hull keeps the last pinned pose.
+A world check reads them from the capture's probe.jsonl; a replay from `rsf.pins` `bradley`
+(the window's records). Without probe records, the hull keeps the last pinned pose: it never
+moves, so whatever vanilla threw at or shot into it misses in ours.
 
 ## World checks (`task bradley:world`)
 

@@ -90,6 +90,7 @@ mod npcs;
 mod pins;
 mod plan;
 mod probe_bites;
+mod probe_bradley;
 mod probe_carry;
 mod probe_fields;
 mod probe_resplit;

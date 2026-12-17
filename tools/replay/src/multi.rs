@@ -133,6 +133,7 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
             crate::probe_hurt::pin(&mut pins, recs, g.origin());
             crate::vehicle_speeds::pin(&mut pins, recs, g.origin());
             crate::probe_grid::pin(&mut pins, recs, g.origin());
+            crate::probe_bradley::pin(&mut pins, recs, g.origin());
             if crate::probe_conveyor::probed(recs) {
                 pins["conveyor_frames"] = serde_json::json!(crate::probe_conveyor::stops(recs, g.origin()));
             }
