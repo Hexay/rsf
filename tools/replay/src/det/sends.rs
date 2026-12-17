@@ -41,11 +41,13 @@ fn tag(data: &[u8]) -> (Option<u32>, Option<u64>) {
     }
 }
 
-pub struct Writer(BufWriter<std::fs::File>);
+/// `RSF_DET_SENDS_RAW=1` adds each send's bytes as hex (`raw`), to decode a differing send.
+pub struct Writer(BufWriter<std::fs::File>, bool);
 
 impl Writer {
     pub fn create(p: &Path) -> Result<Self, String> {
-        Ok(Self(BufWriter::new(std::fs::File::create(p).map_err(|e| format!("{}: {e}", p.display()))?)))
+        let raw = std::env::var_os("RSF_DET_SENDS_RAW").is_some_and(|v| v == "1");
+        Ok(Self(BufWriter::new(std::fs::File::create(p).map_err(|e| format!("{}: {e}", p.display()))?), raw))
     }
 
     /// Vanilla frame `f`'s commands (ours' step f+1).
@@ -54,7 +56,10 @@ impl Writer {
             let NetCommand::Send { conn, data, .. } = c else { continue };
             let ord = conn.0.wrapping_sub(rsf_server::determinism::input::CONN_BASE);
             let (rpc, ent) = tag(data);
-            let rec = json!({ "f": f, "c": ord, "ty": data.first().copied().unwrap_or(0), "len": data.len(), "h": hash(data), "r": rpc, "e": ent });
+            let mut rec = json!({ "f": f, "c": ord, "ty": data.first().copied().unwrap_or(0), "len": data.len(), "h": hash(data), "r": rpc, "e": ent });
+            if self.1 {
+                rec["raw"] = data.iter().map(|b| format!("{b:02x}")).collect::<String>().into();
+            }
             writeln!(self.0, "{rec}").map_err(|e| e.to_string())?;
         }
         Ok(())
