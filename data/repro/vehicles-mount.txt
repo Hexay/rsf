@@ -1,0 +1,18 @@
+# botfarm repro script (docs/net/REPRO.md § Reach): an attack helicopter (fuelled) and a hot air balloon
+# spawned beside the god bot, each mounted with throttle held, then dismounted.
+god
+flat -250 450 14
+clear 25
+spawn attackhelicopter.entity 6
+wait 2000
+give -946369541 100
+fuel attackhelicopter.entity -946369541 100
+drive attackhelicopter.entity 5000
+wait 3000
+clear 25
+spawn hotairballoon 6
+wait 2000
+give -946369541 50
+fill hotairballoon -946369541 50
+drive hotairballoon 5000
+wait 3000
