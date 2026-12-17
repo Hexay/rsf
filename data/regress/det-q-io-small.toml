@@ -38,10 +38,11 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 221
-min_det_prefix = 36
+min_det_prefix = 102
 absent = [
     "det @ draws: first parting: vanilla frame #, draw # of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/NPCPlayer.TickMovement/#### / ours InvokeHandlerBase`#.DoTick/AutoTurret.SendAimDir/####",
     "det @ draws: first parting: vanilla frame ##, draw # of ### (ours ###): vanilla SpawnGroup.Spawn / ours InvokeHandlerBase`#.DoTick/JunkPileWater.EnqueueNearPlayersCheck/####",
     "det @ draws: first parting: vanilla frame ##, draw ## of ### (ours ###): vanilla SpawnGroup.Spawn / ours NPCDwelling.ServerInit",
+    "det @ draws: first parting: vanilla frame ##, draw # of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/NPCPlayer.TickMovement/#### / ours InvokeHandlerBase`#.DoTick/BaseEntity.NetworkPositionTick/####",
 ]
-causes = ["det @ draws: first parting: vanilla frame ##, draw # of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/NPCPlayer.TickMovement/#### / ours InvokeHandlerBase`#.DoTick/BaseEntity.NetworkPositionTick/####"]
+causes = ["det @ draws: first parting: vanilla frame ###, draw # of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/BaseEntity.NetworkPositionTick/#### / ours InvokeHandlerBase`#.DoTick/Buoyancy.CheckSleepState/####"]

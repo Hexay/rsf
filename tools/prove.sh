@@ -3,18 +3,19 @@
 # build replay once (the gate's profile), replay the entries and captures fresh, compare them with master's baseline of the
 # merge base (tools/baseline.sh: verdict, differ, payload≠, state≠, output bytes through ab-bytes.sh --baseline), then run
 # ship.sh's checks (trailers, quickcheck, prepush) and name the trailer each finding needs.
-# usage: tools/prove.sh [--entries a,b,… | --coverage-of <path>[,…] | --full] [--capture <dir>]… [--base <sha>] [--same-bytes] [--ship]
+# usage: tools/prove.sh [--entries a,b,… | --coverage-of <path>[,…] | --full] [--capture <dir>]… [--base <sha>] [--same-bytes] [--remote <host>] [--ship]
 #   entries: by default the fast gate's sample for the diff; every entry with --full or when the diff touches FULL_SET
 #   (wire-judge.py full); --coverage-of: the entries whose last coverage hits a port fn tagged in those paths.
 #   --capture <dir>: <dir>/tap.jsonl replayed `--fast --session all` plus <dir>/replay.args (one arg per line); master's side is run
 #   once per (base, capture) and kept in out/baseline/captures/<base>/.
 #   --base <sha>: compare with that master ancestor of HEAD instead of merging origin/master (re-proving a landed change).
 #   --same-bytes: a byte DIFF blocks (a change that must move no byte). --ship: tools/ship.sh when ready.
+#   --remote buildbox: build and replay the branch side there (tools/remote-regress.sh); no --capture.
 # In the branch's worktree, committed, backgrounded. Result: out/prove/<branch>/<stamp>/result.txt; the summary (≤15 lines)
 # ends `PROVE ready|not-ready <branch> <sha> [<s>s] …`, also appended to out/prove.log.
 set -uo pipefail
 usage() { sed -n '6p' "$0" >&2; exit 2; }
-ents= cov= full= base= ship= same= caps=()
+ents= cov= full= base= ship= same= remote= caps=()
 while [ $# -gt 0 ]; do
   case $1 in
     --entries) ents=${2:?}; shift ;;
@@ -24,6 +25,7 @@ while [ $# -gt 0 ]; do
     --base) base=${2:?}; shift ;;
     --same-bytes) same=1 ;;
     --ship) ship=1 ;;
+    --remote) remote=${2:?}; shift ;;
     *) usage ;;
   esac
   shift
@@ -84,14 +86,19 @@ else
 fi
 [ ${#entries[@]} -gt 0 ] || [ ${#caps[@]} -gt 0 ] || end not-ready "no entries selected ($why)"
 
-say "build"
-tb=$(date +%s)
-RSF_LTO=thin tools/locked.sh build nice -n 10 cargo build -q -j 4 --profile sim -p replay >"$res/build.txt" 2>&1 ||
-  end not-ready "build failed ($res/build.txt)"
-bin=$root/target/sim/replay
-tools/det-build.sh "$PWD" "$bin" >>"$res/build.txt" 2>&1 || say "det child build failed: det entries will error"
-[ "$("$bin" --build-info 2>/dev/null | jq -r '"\(.commit) \(.dirty)"')" = "$head false" ] || end not-ready "the built replay isn't HEAD's clean build"
-say "built in $(($(date +%s) - tb))s"
+if [ -n "$remote" ]; then
+  [ ${#caps[@]} = 0 ] || end not-ready "--remote: captures replay locally, prove them without --remote"
+  bin=$head
+else
+  say "build"
+  tb=$(date +%s)
+  RSF_LTO=thin tools/locked.sh build nice -n 10 cargo build -q -j 4 --profile sim -p replay >"$res/build.txt" 2>&1 ||
+    end not-ready "build failed ($res/build.txt)"
+  bin=$root/target/sim/replay
+  tools/det-build.sh "$PWD" "$bin" >>"$res/build.txt" 2>&1 || say "det child build failed: det entries will error"
+  [ "$("$bin" --build-info 2>/dev/null | jq -r '"\(.commit) \(.dirty)"')" = "$head false" ] || end not-ready "the built replay isn't HEAD's clean build"
+  say "built in $(($(date +%s) - tb))s"
+fi
 
 bl=$(tools/baseline.sh get "$base" 2>"$res/baseline.txt") || end not-ready "no baseline for ${base:0:9} ($res/baseline.txt)"
 [ "$(cat "$bl/commit")" = "$base" ] || end not-ready "baseline $bl is not ${base:0:9}'s: refused"
@@ -99,9 +106,14 @@ say "baseline $bl ($(head -n 1 "$res/baseline.txt" | grep . || echo ready))"
 
 if [ ${#entries[@]} -gt 0 ]; then
   tr0=$(date +%s)
-  tools/ab-bytes.sh --baseline "$bl" "$bin" "${entries[@]}" >"$res/ab.txt" 2>&1
+  tools/ab-bytes.sh --baseline "$bl" ${remote:+--remote "$remote"} "$bin" "${entries[@]}" >"$res/ab.txt" 2>&1
   ab=$(tail -n 1 "$res/ab.txt" | grep -o '(out/ab-runs/[^)]*)' | tr -d '()')
   [ -n "$ab" ] && [ -f "$ab/b.regress.txt" ] || end not-ready "ab-bytes ran nothing ($res/ab.txt)"
+  if [ -n "$remote" ]; then
+    cp "$ab/remote.txt" "$res/remote.txt"
+    say "remote: $(paste -sd' ' "$ab/remote.txt" | cut -c1-300)"
+    [ "$(jq -r '"\(.commit) \(.dirty)"' "$ab/b.build-info.json" 2>/dev/null)" = "$head false" ] || end not-ready "$remote's replay isn't HEAD's clean build ($ab/remote.txt)"
+  fi
   say "branch side: ${#entries[@]} entries in $(($(date +%s) - tr0))s"
   regress_table "$ab/b.regress.txt" >"$res/branch.tsv"
   # cmp: `better|same|worse <entry>: <verdict a→b> <metric a→b>…` per entry, base table first

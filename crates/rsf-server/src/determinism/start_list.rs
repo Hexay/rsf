@@ -25,8 +25,12 @@ const TABLE: &[(&str, &str, f32, f32, f32)] = &[
     ("ItemBasedFlowRestrictor", "ItemBasedFlowRestrictor.TickPassthroughItemDecay", 1.0, 1.0, 0.015),
     // InvokeRepeating, every gearbox prefab (destroyPassthroughItemEveryXSeconds 30)
     ("ItemRestrictedWheelSwitch", rsf_io::gearbox::DESTROY_ITEM, 1.0, 1.0, 0.0),
-    // ServerTick (every frame) stays io::grid's own
+    // InvokeRepeating(ServerTick, 0, 0): a NaN due, run every frame (io::grid::late_update stands down)
+    ("PowergridManager", crate::io::grid::SERVER_TICK, f32::NAN, 0.0, 0.0),
     ("PowergridManager", "PowergridManager.ServerFuseDeteriorationTick", 1.0, 1.0, 0.015),
+    // ServerInit with contacts on; lockstep only (else notify::contacts::frame runs them)
+    ("RelationshipManager", crate::notify::contacts::UPDATE_REPUTATIONS, 0.0, 0.05, 0.0),
+    ("RelationshipManager", crate::notify::contacts::SEND_RELATIONSHIPS, 0.0, 5.0, 0.0),
     ("DeepSeaManager", crate::deep_sea::SERVER_TICK, 5.0, 1.0, 0.0),
     ("NPCVendingMachine", "NPCVendingMachine.HourCheck", 1.0, 15.0, 0.1),
     // PostServerLoad; spawn_group::puzzle resets a generator's puzzle
@@ -75,12 +79,16 @@ pub fn start_invokes(world: &mut World) -> InvokeHandler {
         list.push((format!("{site}/{:020}", a.id), site, a));
     }
     list.extend(mission_point_rows(world));
+    list.extend(crate::events::schedule::start_rows(world));
+    list.extend(crate::metabolism::rain_grace::start_row(world));
+    list.push(ai_navmesh_row(world));
     list.sort_by(|a, b| a.0.cmp(&b.0));
     super::invoke_dump::note_sites(world, list.iter().map(|r| (r.2.key, r.1.as_str())));
     let mut h = InvokeHandler::default();
-    for (_, site, a) in list {
-        // one-shots keep their due: registered at time 0 by the start frame's load
-        let due = if a.repeat > 0.0 { phase(&site) * a.repeat } else { a.initial };
+    for (key, site, a) in list {
+        // one-shots keep their due: registered at time 0 by the start frame's load. The phase is
+        // the sort key's (an InvokeHandler-sent row labels its target type in `site`)
+        let due = if a.repeat > 0.0 { phase(key.rsplit_once('/').map_or(&site, |k| k.0)) * a.repeat } else { a.initial };
         tracing::debug!(target: "lockstep", "start invoke {} {due} {site} {}", a.key.method, a.id);
         h.insert(a, due);
     }
@@ -110,6 +118,15 @@ fn mission_point_rows(world: &mut World) -> Vec<super::boot_queue::Row> {
         .collect()
 }
 
+/// `DynamicNavMesh.OnEnable`'s `InvokeRepeating(FinishBuildingNavmesh, 0, 1)` on the world's
+/// ai.prefab: cadence only (its body lands a Unity navmesh build; no draws), it holds its slot.
+fn ai_navmesh_row(world: &mut World) -> super::boot_queue::Row {
+    const METHOD: &str = "DynamicNavMesh.FinishBuildingNavmesh";
+    const SITE: &str = "DynamicNavMesh/DynamicNavMesh.FinishBuildingNavmesh//assets/bundled/prefabs/world/ai.prefab@00000000,00000000,00000000";
+    let e = world.spawn_empty().id();
+    (format!("{SITE}/{:020}", 0), SITE.to_owned(), InvokeAction { key: Key::named(e, METHOD), id: 0, initial: 0.0, repeat: 1.0, random: 0.0 })
+}
+
 #[crate::probe::hit]
 /// port: BaseEntity.ToggleNetworkPositionTick — `InvokeRandomized(NetworkPositionTick, rate,
 /// rate - rate * 0.05, rate * 0.05)`, each argument rounded once from double (Mono).
@@ -123,6 +140,7 @@ pub fn position_tick(rate: f32) -> (&'static str, f32, f32, f32) {
 fn boot_invokes(world: &mut World) -> Vec<(String, String, InvokeAction)> {
     let fresh = boots_fresh(world);
     let clans = world.contains_resource::<crate::clans::Clans>();
+    let lockstep = super::lockstep_on(world);
     let mut q = world.query::<(Entity, &Networkable, Has<crate::persist::save_list::Unsaved>)>();
     let world: &World = world;
     let prefabs = world.resource::<Prefabs>();
@@ -137,6 +155,7 @@ fn boot_invokes(world: &mut World) -> Vec<(String, String, InvokeAction)> {
         let skip = |m: &str| {
             (fresh && ((!unsaved && m == "ElectricGenerator.ForcePuzzleReset") || m == "BasePlayer.OfflineMetabolism"))
                 || (m == crate::clans::HANDLE_EVENTS && !clans)
+                || (m.starts_with("RelationshipManager.") && !(lockstep && crate::notify::relationship_port::CONTACTS))
         };
         let rows = TABLE.iter().filter(|r| info.is(r.0) && !skip(r.1)).map(|r| (r.1, r.2, r.3, r.4));
         let signal = crate::vehicle::engine::train_signal::start_invoke(world, e);
