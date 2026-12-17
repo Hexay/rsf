@@ -13,7 +13,6 @@ use crate::deployable::ctx::{self, Args};
 use crate::entity::net_cached::with_query;
 use crate::entity::{Networkable, sync_vars};
 use crate::loot::LootInventory;
-use crate::probe::V;
 
 /// `StringPool.Get("assets/bundled/prefabs/system/powergrid_manager.prefab")`.
 pub const MANAGER_PREFAB: u32 = 2_475_379_399;
@@ -166,18 +165,6 @@ fn set_graph_state(world: &mut World) {
     if let Some(mut s) = world.get_resource_mut::<IoState>() {
         s.io.conv.set_powergrid(Some(on));
         s.io.world.powerline_energy = energy;
-    }
-}
-
-// held, not set: the graph reads both through `Grid`, which a vector's convar undo doesn't restore
-inventory::submit! {
-    crate::watch::Static { path: "Powergrid.enabled", read: |w| w.get_resource::<Grid>().map_or(V::Null, |g| V::Bool(g.conv.enabled)), set: None }
-}
-inventory::submit! {
-    crate::watch::Static {
-        path: "PowergridManager.ServerInstance.isSpawned",
-        read: |w| w.get_resource::<Grid>().and_then(|g| g.manager).map_or(V::Null, |_| V::Bool(true)),
-        set: None,
     }
 }
 
