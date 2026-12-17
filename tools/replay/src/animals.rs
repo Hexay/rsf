@@ -171,6 +171,13 @@ fn directional(args: &[u8]) -> Option<([f32; 3], usize, i32)> {
     Some((p, r.i32().ok()? as usize, r.i32().ok()?))
 }
 
+/// `CLIENT_FireGun(bool isCoax, Vector3 targetPos)`'s end: the blocking hit's point.
+fn gun_end(args: &[u8]) -> Option<[f32; 3]> {
+    let mut r = NetReader::new(args);
+    r.bool().ok()?;
+    Some([r.f32().ok()?, r.f32().ok()?, r.f32().ok()?])
+}
+
 /// The entity a client `PlayerAttack` / `OnProjectileAttack` hit.
 fn hit_id(name: &str, args: &[u8]) -> Option<u64> {
     let r = NetReader::new(args);
@@ -317,7 +324,9 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
             Packet::Effect(fx) if is_explosion(&names.get(fx.0.pooledstringid)) => trigger_hits.push(p.t),
             Packet::RpcMessage(r) => {
                 let name = names.get(r.name_id);
-                if name.starts_with("cl_") && seen.contains_key(&r.entity) {
+                if name == "client_firegun" && gun_end(&r.args).zip(own_pos).is_some_and(|(end, own)| dist(end, own) <= ATTACKER_RANGE) {
+                    trigger_hits.push(p.t);
+                } else if name.starts_with("cl_") && seen.contains_key(&r.entity) {
                     if name.starts_with("cl_playmontage") {
                         last_montage = Some((p.t, r.entity));
                     }
@@ -352,7 +361,8 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
         }
     }
     // A hurt trigger's hit (siege weapons' `TriggerHurtNotChild`) plays its impact on the player in
-    // the same frame, an explosion its effect: no bite even with an animal nearby.
+    // the same frame, an explosion its effect, a Bradley's gun its `CLIENT_FireGun` ending at the
+    // player (r30): no bite even with an animal nearby.
     let triggered = |t: f64| trigger_hits.iter().any(|&h| (h - t).abs() <= SAME_FRAME);
     let mut bites = Vec::new();
     for (t, attacker, damage, damage_type) in player_bites.into_iter().filter(|b| !triggered(b.0)) {

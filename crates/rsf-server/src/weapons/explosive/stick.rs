@@ -121,13 +121,16 @@ pub fn on_collision(world: &mut World, e: Entity, h: &rsf_physics::Hit, target: 
 
 /// [`on_collision`] at a contact (point, normal out of the surface hit, its collider); `speed`:
 /// the body's speed for the bounce effect. Motion off for a contact explosion
-/// (`SetMotionEnabled(false)`; a stick's is `do_stick`'s).
+/// (`SetMotionEnabled(false)`; a stick's is `do_stick`'s). No `IsStuck()` test: it is false
+/// while the Rigidbody exists, and `DoStick` destroys it (and the collision message component)
+/// with `Object.Destroy`, which waits for the frame's end. So every contact of the step that
+/// stuck it still calls `OnCollision` and sticks again (r30: two `c4_stick`), and a body stuck
+/// in an earlier step gets no contacts.
 pub fn on_contact(world: &mut World, e: Entity, (point, normal, collider): (PVec3, PVec3, Option<HitCollider>), target: Option<Entity>, speed: f32, last_bounce: f32) {
     let Some(f) = fields(world, e) else {
         return;
     };
     if f.can_stick
-        && world.get::<Parented>(e).is_none()
         && let Some(t) = target.filter(|&t| can_stick_to(world, e, t))
     {
         do_stick(world, e, point, normal, t, collider);

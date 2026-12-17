@@ -236,9 +236,12 @@ fn rigidbody_step(world: &mut World, e: Entity, mut b: Body, pos: PVec3) {
     let len = crate::entity::tick_history::magnitude(b.velocity) * FIXED_DT;
     let dir = normalized(b.velocity);
     let mask = body_mask(world, e);
-    let start = (!b.started).then(|| super::start_contact::start_contact(world, pos, dir, b.def.radius, mask, skip_owners(world, e))).flatten();
+    let mut hits = if b.started { Vec::new() } else { super::start_contact::start_contacts(world, pos, dir, b.def.radius, mask, skip_owners(world, e)) };
     b.started = true;
-    let Some(h) = start.or_else(|| cast(world, e, pos, dir, b.def.radius, len, mask)) else {
+    if hits.is_empty() {
+        hits.extend(cast(world, e, pos, dir, b.def.radius, len, mask));
+    }
+    let Some(&h) = hits.first() else {
         world.entity_mut(e).insert(b);
         return set_pose(world, e, pos + b.velocity * FIXED_DT, None);
     };
@@ -252,11 +255,15 @@ fn rigidbody_step(world: &mut World, e: Entity, mut b: Body, pos: PVec3) {
     b.moving = h.normal.y < 0.5;
     world.entity_mut(e).insert(b);
     set_pose(world, e, at, None);
-    let target = hit_entity(world, &h);
-    if crate::deployable::media::recorder::is_recorder(world, e) {
-        return crate::deployable::media::recorder::on_collision(world, e, &h, target);
+    for h in hits {
+        let target = hit_entity(world, &h);
+        if crate::deployable::media::recorder::is_recorder(world, e) {
+            crate::deployable::media::recorder::on_collision(world, e, &h, target);
+            continue;
+        }
+        let last_bounce = world.get::<Body>(e).map_or(b.last_bounce, |b| b.last_bounce);
+        stick::on_collision(world, e, &h, target, speed, last_bounce);
     }
-    stick::on_collision(world, e, &h, target, speed, b.last_bounce);
 }
 
 pub(super) fn set_pose(world: &mut World, e: Entity, at: PVec3, rotation: Option<PVec3>) {
