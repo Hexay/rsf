@@ -10,6 +10,8 @@ pub struct SimTime {
     pub frame: u64,
     /// `Time.deltaTime`: seconds since the previous step.
     pub delta: f32,
+    /// Vanilla's f32 `Time.time` of the stepping frame grid's frame this step is (`clocks::grid::time_of`).
+    pub grid_tt: Option<f32>,
 }
 
 impl SimTime {
@@ -61,10 +63,12 @@ pub fn pin_real_skew(world: &mut World, skew: f32) {
     }
 }
 
-/// `Time.realtimeSinceStartup` now: at vanilla's `Time.time` (`determinism::start::time`). The one
-/// port of it; `autoturret::realtime` is the separate `realtimeSinceStartupAsDouble`.
+/// `Time.realtimeSinceStartup` now: at vanilla's `Time.time` (`determinism::start::time`), plus the
+/// stepping grid frame's realtime lead (`clocks::grid::real_lead`). The one port of it;
+/// `autoturret::realtime` is the separate `realtimeSinceStartupAsDouble`.
 pub fn realtime(world: &World) -> f32 {
-    real_time(world, crate::determinism::start::time(world))
+    let lead = crate::clocks::grid::real_lead(world, world.resource::<SimTime>().now).unwrap_or(0.0);
+    real_time(world, crate::determinism::start::time(world)) + lead
 }
 
 /// `Time.unscaledTime`: the frame's realtime (tools/tap DetClock rewrites it to the same clock).
