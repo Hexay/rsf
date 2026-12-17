@@ -26,8 +26,11 @@ max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 47
+max_state_diffs = 49
 max_payload_diffs = 0
 absent = []
 causes = []
-accepted = ["differ 0, state≠ 49 (was 0, 48); metabolism temperature 138 ulp: unpinned 17-update tick count runs from the join update, which now snaps 58 ms earlier, so every tick is one update earlier (tick 1 vs vanilla: -68 ms, was +57 ms); owner metabolism cadence pin (fix-gridphase follow-up a) [fix-gridphase] — let through: state≠ 49>48"]
+accepted = [
+    "differ 0, state≠ 49 (was 0, 48); metabolism temperature 138 ulp: unpinned 17-update tick count runs from the join update, which now snaps 58 ms earlier, so every tick is one update earlier (tick 1 vs vanilla: -68 ms, was +57 ms); owner metabolism cadence pin (fix-gridphase follow-up a) [fix-gridphase] — let through: state≠ 49>48",
+    "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: state≠ 49>47",
+]

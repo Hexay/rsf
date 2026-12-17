@@ -1,0 +1,16 @@
+entry = "siege-spawn-r7-tt"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2026-12-17"
+
+[[seen]]
+when = "2026-12-17"
+kind = "internal"
+metric = "state≠"
+before = 34
+after = 40
+commit = "fe7c96da9"
+wave = "20261217-202810-replay-grid-exact"
+branches = ["replay-grid-exact"]

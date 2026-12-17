@@ -1,0 +1,16 @@
+entry = "ai8-roam2"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2026-12-17"
+
+[[seen]]
+when = "2026-12-17"
+kind = "internal"
+metric = "state≠"
+before = 22
+after = 23
+commit = "fe7c96da9"
+wave = "20261217-202810-replay-grid-exact"
+branches = ["replay-grid-exact"]
