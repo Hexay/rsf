@@ -2,6 +2,9 @@
 //! scientists, player turrets — AI the server does not run) landed on the replayed
 //! players, read off each player's `DirectionalDamage` whose `PointStart` lies at an NPC. The
 //! monuments' sentries are not pinned: the server runs their targeting (`clocks::sentry`).
+//! An immortal (god) player's `Hurt` returns before `DirectionalDamage`: a melee strike on one
+//! shows only as `TakeDamageHit`, `aiStrikeDelay` after the NPC's `Signal.Attack` swing
+//! (`BaseMelee.ServerUse` → `ServerUse_Strike`), and is pinned from that pair.
 
 use std::collections::HashMap;
 
@@ -22,6 +25,16 @@ const SAME_HIT: f64 = 0.01;
 const EXPLOSION: usize = 16;
 /// A blast's `DirectionalDamage`s go out in its frame, around the grenade's `Kill` (pins' clock).
 const GRENADE_HIT: f64 = 0.1;
+/// `DirectionalDamage` and `TakeDamageHit` of one hit go out in the same frame.
+const SAME_FRAME: f64 = 0.05;
+/// `ServerUse_Strike` runs `aiStrikeDelay` (0.1 or 0.2 s, out/truth entities.json) after the swing, plus a frame.
+const STRIKE_WINDOW: f64 = 0.3;
+const SIGNAL_ATTACK: i32 = 0;
+/// `DamageType.Slash`: `ServerUse_Strike`'s.
+const SLASH: usize = 10;
+/// An immortal victim's `Hurt` returns before reading the amount (no `DirectionalDamage` shows it):
+/// any positive one lands alike.
+const IMMORTAL_STRIKE: f32 = 1.0;
 
 #[derive(Debug, Clone, Serialize)]
 pub struct NpcHit {
@@ -100,6 +113,8 @@ fn member_hits(g: &Group, m: &Member, names: &Names) -> Vec<NpcHit> {
     // Last position seen: a player's at eye height.
     let mut seen: HashMap<u64, Seen> = HashMap::new();
     let mut out = Vec::new();
+    let mut swings: HashMap<u64, f64> = HashMap::new();
+    let mut last_directional = f64::NEG_INFINITY;
     for p in s.packets.iter().filter(|p| p.dir == Direction::ServerToClient && p.t <= m.life.end) {
         match p.packet(){
             Some(Packet::Entities(e)) => {
@@ -121,8 +136,34 @@ fn member_hits(g: &Group, m: &Member, names: &Names) -> Vec<NpcHit> {
                 }
             }
             Some(Packet::RpcMessage(r))
+                if names.get(r.name_id) == "signalfromserverex"
+                    && seen.get(&r.entity).is_some_and(|v| v.npc)
+                    && NetReader::new(&r.args).i32().ok() == Some(SIGNAL_ATTACK) =>
+            {
+                swings.insert(r.entity, p.t);
+            }
+            Some(Packet::RpcMessage(r))
+                if names.get(r.name_id) == "takedamagehit"
+                    && Some(r.entity) == s.own_id
+                    && p.t > m.life.finish_loading
+                    && p.t - last_directional > SAME_FRAME =>
+            {
+                let Some(own) = s.own_id.and_then(|o| seen.get(&o)).map(|v| [v.pos[0], v.pos[1] - EYE_HEIGHT, v.pos[2]]) else { continue };
+                let striker = swings
+                    .iter()
+                    .filter(|&(u, &t)| p.t - t <= STRIKE_WINDOW && seen.get(u).is_some_and(|v| dist(v.pos, own) <= ATTACKER_RANGE))
+                    .max_by(|a, b| a.1.total_cmp(b.1).then(b.0.cmp(a.0)))
+                    .map(|(&u, _)| u);
+                let Some(npc) = striker else { continue };
+                swings.remove(&npc);
+                let v = &seen[&npc];
+                let t = m.unix(p.t) - g.origin();
+                out.push(NpcHit { t, userid: s.userid, npc, point_start: v.pos, damage_type: SLASH, damage: IMMORTAL_STRIKE, killer: v.killer.clone() });
+            }
+            Some(Packet::RpcMessage(r))
                 if names.get(r.name_id) == "directionaldamage" && Some(r.entity) == s.own_id && p.t > m.life.finish_loading =>
             {
+                last_directional = p.t;
                 let mut rd = NetReader::new(&r.args);
                 let (Ok(x), Ok(y), Ok(z), Ok(kind), Ok(amount)) = (rd.f32(), rd.f32(), rd.f32(), rd.i32(), rd.i32()) else { continue };
                 let at = [x, y, z];
