@@ -25,7 +25,7 @@ console = false
 "window.sav" = "cc5ac513b6b030140c7e2acdc339abec7327e200ced060f871cfa0736fa06ae7"
 
 [expect]
-max_differ = 27
+max_differ = 26
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 38
@@ -50,6 +50,7 @@ absent = [
     "rpc server_startpainting missing rpc signalfromserverex @ easel.deployed: -",
     "rpc sv_requestfile missing destroy @ pooltable.mountable: -",
     "rpc unlockballoon missing destroy @ heart_balloon.deployed: -",
+    "rpc playerattack missing spawn militaryflamethrower.entity @ player: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# })))",
 ]
 causes = [
     'ConsoleCommand extra destroy stag @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
@@ -64,7 +65,6 @@ causes = [
     "rpc broadcastsignalfromclient missing rpc clientupdateshieldpowertime @ woodenshield.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc itemcmd missing rpc updateitem @ -: -",
     "rpc moveitem missing rpc updateitem @ -: -",
-    "rpc playerattack missing spawn militaryflamethrower.entity @ player: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# })))",
     "rpc rename extra update @ modular_car_sleepingbag_campervan: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rename extra update @ modular_car_sleepingbag_campervan: Rename: IsVisible(#)",
     "rpc rpc_openloot extra destroy stag @ industrialcrafter.deployed: -",

@@ -57,7 +57,7 @@ pub fn gather_players_to_update(world: &mut World) {
         if snapped {
             world.entity_mut(e).insert(UpdateTick { last, pinned: true });
         }
-        // TODO(exact): without frames a client packet vanilla read in the update's frame can land after it (frame_lag; multi_drive in_frame).
+        // TODO(exact): a client packet without a tap frame stamp (derived frames, older captures) vanilla read in the update's frame can land after it.
         if now < last + i {
             continue;
         }

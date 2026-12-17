@@ -38,7 +38,8 @@ pub struct Arm {
     pub excavator_start_time: f32,
     pub next_notification_time: f32,
     pub resource_mining_index: i32,
-    pub pending: Vec<f32>,
+    /// `pendingResources`: None until `Init` (PostServerLoad / PostMapEntitySpawn; a spawned arm never has it).
+    pub pending: Option<Vec<f32>>,
     pub output_piles: Vec<Entity>,
 }
 
@@ -83,6 +84,7 @@ pub fn server_init(world: &mut World, e: Entity) {
 #[crate::probe::hit]
 pub fn post_server_load(world: &mut World) {
     if world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save) {
+        // TODO(exact): a map arm here was Init'ed at vanilla's boot (pending amounts unsaved); ours leaves it un-Init'ed.
         return;
     }
     let mut es: Vec<(u64, Entity, bool)> = world

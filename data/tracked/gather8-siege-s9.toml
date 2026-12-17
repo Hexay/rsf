@@ -1,0 +1,16 @@
+entry = "gather8-siege-s9"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2026-12-17"
+
+[[seen]]
+when = "2026-12-17"
+kind = "internal"
+metric = "probes≠"
+before = 248
+after = 284
+commit = "c363d8d83"
+wave = "20261217-114621-fix-coverage-b3"
+branches = ["fix-coverage-b3"]

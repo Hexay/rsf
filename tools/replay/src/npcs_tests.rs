@@ -16,7 +16,7 @@ const SIGNAL: u32 = 100;
 const JUST_ATTACKED: u32 = 101;
 
 fn pkt(t: f64, packet: Packet) -> Pkt {
-    Pkt { t, dir: Direction::ServerToClient, ty: String::new(), len: 0, raw: Vec::new(), decoded: Some(std::sync::Arc::new(packet)), shared: false, label: String::new(), unheard: false, frame_t: None, frame_time: None, send_time: None, conn: 0 }
+    Pkt { t, dir: Direction::ServerToClient, ty: String::new(), len: 0, raw: Vec::new(), decoded: Some(std::sync::Arc::new(packet)), shared: false, label: String::new(), unheard: false, frame_t: None, frame_time: None, frame_stamped: false, send_time: None, conn: 0 }
 }
 
 fn ent(t: f64, uid: u64, prefab: u32, x: f32, flags: i32, parent: u64) -> Pkt {
