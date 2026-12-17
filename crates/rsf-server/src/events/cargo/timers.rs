@@ -19,9 +19,11 @@ pub enum Timer {
     PreHarborLeaveHorn,
     CraneCountdownDelay,
     CraneProcessMovement,
+    BuildingCheck,
 }
 
-const ALL: [Timer; 10] = [
+const ALL: [Timer; 11] = [
+    Timer::BuildingCheck,
     Timer::FindInitialNode,
     Timer::StartEgress,
     Timer::DelayedDestroy,
@@ -48,6 +50,7 @@ impl Timer {
             Self::PreHarborLeaveHorn => "CargoShip.PreHarborLeaveHorn",
             Self::CraneCountdownDelay => "HarborCraneContainerPickup.CountdownDelay",
             Self::CraneProcessMovement => "HarborCraneContainerPickup.ProcessCraneMovement",
+            Self::BuildingCheck => "CargoShip.BuildingCheck",
         }
     }
 

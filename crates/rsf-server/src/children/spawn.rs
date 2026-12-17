@@ -62,6 +62,7 @@ fn spawn_all(world: &mut World, root: Entity, in_server_init: bool) {
     crate::deployable::electric::computer::link_io(world, root);
     crate::base::oven_model::electric_server_init(world, root);
     crate::deployable::signs::frame_io::link_io(world, root);
+    crate::events::cargo::sub_entities_port::link_speakers(world, root);
 }
 
 /// A spawn group's spawn: its map marker (a hackable crate's `CreateMapMarker`) and, port:
@@ -126,7 +127,13 @@ fn spawn_filtered_in(world: &mut World, root: Entity, keep: impl Fn(&ChildDef) -
         preset && matches!(d.attach, Attach::Parent { index: 0, .. }) && world.resource::<Prefabs>().get(d.prefab).is_some_and(|p| p.is("BaseVehicleModule"))
     };
     let hide_markers = crate::deployable::display::vending_marker::in_unopened_deep_sea(world, pos);
+    let mut top: Option<Entity> = None;
     for d in defs.iter() {
+        if matches!(d.attach, Attach::Parent { index: 0, .. } | Attach::Loose)
+            && let Some(t) = top.take()
+        {
+            crate::events::cargo::sub_entities_port::escape_boat_spawned(world, root, t);
+        }
         if hide_markers && crate::deployable::display::vending_marker::is_marker(world, d.prefab) {
             made.push(None);
             continue;
@@ -161,7 +168,13 @@ fn spawn_filtered_in(world: &mut World, root: Entity, keep: impl Fn(&ChildDef) -
         if let (Some(c), Some(m)) = (condition, m) {
             crate::vehicle::modular_car::set_up_module(world, m.e, c);
         }
+        if let (Attach::Parent { index: 0, .. }, Some(m)) = (d.attach, m) {
+            top = Some(m.e);
+        }
         made.push(m);
+    }
+    if let Some(t) = top {
+        crate::events::cargo::sub_entities_port::escape_boat_spawned(world, root, t);
     }
     let mut kids: Vec<Vec<usize>> = vec![Vec::new(); made.len()];
     for (j, d) in defs.iter().enumerate() {

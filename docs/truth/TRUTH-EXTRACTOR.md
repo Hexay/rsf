@@ -137,6 +137,42 @@ no C# per question.
   `.assert()`: exact / mismatched / skipped / vanilla errs, max ulps, the first and worst inputs.
   `RSF_ORACLE_DIR=$PWD/out/truth-stage/oracle/run task oracle` checks staged rows before import.
 
+## Spec dump (`src/SpecDump.cs`, `tools/truth/specs/`)
+
+"What does vanilla hold in field F of every T on world S/N" with no new C#: one boot, one command.
+
+    SERVER_DIR=<your clone> SPEC=tools/truth/specs/decayentities.json SIZE=1000 SEED=12345 \
+      MAP=out/m2-26139947/proceduralmap.1000.12345.289.map PORT=<29100+20k> \
+      tools/locked.sh vanilla sh tools/truth-run.sh          # background it: ~1 min with MAP
+
+- `SPEC=` makes truth-run.sh pass the file as `RSF_DUMP_SPEC`, default `RSF_TRUTH_ONLY=dump` (no other dumper, no
+  watch), `DEST=out/dump/<spec stem>/`, mod built in `out/dump/bin/<build>`. `MAP=` (a cached `.map`) skips world
+  generation; without it the world is generated from `SIZE`/`SEED`.
+- Spec: a JSON object, or an array of them (one boot, several files). Commit names only, never values.
+  - `name`: output stem → `<name>.<size>.<seed>.json`, or `.t<s>.json` for `at` > 0.
+  - `type`: rows are objects that are this type (`FindType`: full name, `UnityEngine.` tried too).
+  - `from` (optional): an oracle selector (`Type::static.path`, `Type:path`); a list or a dictionary's values in
+    its order. Default: a `BaseNetworkable` type walks `BaseNetworkable.serverEntities` (registration order);
+    another Unity type is `FindObjectsOfType(type, true)` (inactive too, no assets), sorted by hierarchy path.
+    Anything else needs `from`.
+  - `fields`: member paths (any field or property, private too, walking base types; `a[2]`, `a[]` last only)
+    plus `$type` (runtime type name), `$path` (hierarchy path), `$owner` (the `BaseEntity` at or above a component).
+    A null on the way gives null; a throwing member gives `"<error: …>"` for that cell only.
+  - `prefab` (optional): glob (`*`) on the owning entity's `PrefabName`. `where` (optional): `{path: value}`,
+    all must hold; a value is JSON equal (floats as numbers), an enum's name, or a list of alternatives.
+  - `at` (optional): seconds after boot (`Time.time`), a number or a list: one file per time. The run stays up
+    until the last; raise `TIMEOUT` past it.
+  - `floats`: `bits` (default; f32 as 8 hex digits, f64 as 16, vectors as lists) or `values`.
+- File: `{spec, build, world, secondsAfterBoot, time, rows:[{<field>: value}]}`. Values use the oracle codec
+  (`OracleValues.Encode`): bools as JSON bools, a Unity object as its name, enums as ints, other structs and
+  classes as their public fields and properties (depth 4). Errors land in `manifest.json` `errors["dump.<file>"]`.
+- Runtime-random state differs boot to boot (e.g. dive-site mission points: which prefab and where); compare one
+  boot's rows, or add the old dumper's name to `RSF_TRUTH_ONLY` to get both from one boot (spec `name`s must not
+  collide with a dumper's file).
+- Cannot: call methods with arguments (the oracle does), read a non-Unity object without a `from` root, flatten
+  a list mid-path, follow a pointer into native memory, or pick a moment other than seconds after boot (a frame,
+  an event, a player action: a replay/REPRO dump). Times are game seconds after the dump trigger, not wall time.
+
 ## Serializer (`src/Ser.cs`)
 
 - Follows Unity's serialization rule: fields that are public or `[SerializeField]` and not

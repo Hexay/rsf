@@ -175,7 +175,7 @@ namespace Rsf.Truth
                 case float f: return ((uint)BitConverter.SingleToInt32Bits(f)).ToString("x8");
                 case double d: return ((ulong)BitConverter.DoubleToInt64Bits(d)).ToString("x16");
                 case bool b: return b ? 1 : 0;
-                case int _: case long _: case uint _: case short _: case byte _: return v;
+                case int _: case long _: case uint _: case ulong _: case short _: case ushort _: case byte _: case sbyte _: return v;
                 case Enum e: return Convert.ToInt64(e, CultureInfo.InvariantCulture);
                 case string s: return s;
                 case Vector2 a: return new List<object> { Encode(a.x), Encode(a.y) };
