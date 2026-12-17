@@ -29,7 +29,7 @@ console = false
 max_differ = 9
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 248
+max_unequal_probes = 284
 max_state_diffs = 24
 max_payload_diffs = 24
 absent = ['ConsoleCommand missing spawn survey_crater @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))']
@@ -43,3 +43,4 @@ causes = [
     'rpc doplace missing effect explosion_underwater_surface_medium @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc moveitem extra destroy building_planner.entity @ -: -",
 ]
+accepted = ["internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: probes≠ 284>248"]

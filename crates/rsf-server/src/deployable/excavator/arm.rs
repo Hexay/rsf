@@ -101,6 +101,8 @@ pub fn produce_timer(world: &mut World, e: Entity) {
 /// port: ExcavatorArm.ProduceResources — the target's share of a full load per tick; every pending
 /// amount of at least one per pile pays out the *target's* item to each pile (and loses twice its
 /// per-pile count, as vanilla's). A full pile's drop is not modelled: the item is removed.
+/// An arm never `Init`ed (spawned at runtime) throws a NullReferenceException on `pendingResources`
+/// before any effect each tick, and the repeating invoke carries on: here a no-op.
 #[crate::probe::hit]
 pub fn produce_resources(world: &mut World, e: Entity) {
     let (Some(mut a), Some(f)) = (world.get::<Arm>(e).cloned(), arm_fields(world, e)) else { return };
@@ -108,11 +110,12 @@ pub fn produce_resources(world: &mut World, e: Entity) {
     let Some((item, amount)) = f.resources_to_mine.get(i).cloned() else { return };
     let num = (f64::from(f.resource_production_tick_rate) / f64::from(f.time_for_full_resources)) as f32;
     let num2 = (f64::from(amount) * f64::from(num)) as f32;
-    a.pending[i] = (f64::from(a.pending[i]) + f64::from(num2)) as f32;
     let piles = a.output_piles.len() as f32;
+    let Some(pending) = a.pending.as_mut() else { return };
+    pending[i] = (f64::from(pending[i]) + f64::from(num2)) as f32;
     let itemid = world.resource::<crate::truth::ItemDefinitions>().by_name(&item).map(|d| d.itemid);
     let mut pay = Vec::new();
-    for p in a.pending.iter_mut() {
+    for p in pending.iter_mut() {
         if *p < piles {
             continue;
         }
@@ -143,7 +146,7 @@ pub fn init(world: &mut World, e: Entity) {
         .filter(|&p| ctx::is(world, p, "ExcavatorOutputPile"))
         .collect();
     if let Some(mut a) = world.get_mut::<Arm>(e) {
-        a.pending = vec![0.0; f.resources_to_mine.len()];
+        a.pending = Some(vec![0.0; f.resources_to_mine.len()]);
         a.output_piles = piles;
     }
 }

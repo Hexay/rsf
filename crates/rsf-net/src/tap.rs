@@ -54,6 +54,14 @@ pub struct Frame {
     pub time: f32,
 }
 
+impl Frame {
+    /// Inferred from clock records (tools/replay `frames.rs`, which counts it by its `Time.time`
+    /// bits), not stamped by the tap: a frame count never reaches a `Time.time`'s bits.
+    pub fn derived(&self) -> bool {
+        self.count == self.time.to_bits()
+    }
+}
+
 /// Sets each client packet's `Frame::start` to its frame's first client packet's `t`: a frame's
 /// packets are consecutive among the client packets (a frame count repeating later, after a
 /// restart, is another frame). A monotonic rewrite of `t` keeps it if applied to `start` too.
