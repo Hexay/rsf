@@ -159,6 +159,7 @@ pub struct HasBeenLooted;
 pub fn after_take(world: &mut World, src: Entity, item: &Item, whole: bool) {
     if whole {
         crate::deployable::mailbox::on_item_added_or_removed(world, src, false);
+        crate::deployable::small::beehive::on_item_added_or_removed(world, src);
         if crate::deployable::ctx::is(world, src, "LootContainer") {
             world.entity_mut(src).insert(HasBeenLooted);
         }

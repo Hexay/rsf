@@ -2,6 +2,7 @@
 //! file's structs, engine calls returned as effects.
 
 pub mod bag_port;
+pub mod beehive;
 pub mod beehive_port;
 pub mod boat_station_port;
 pub mod buried_items_port;
