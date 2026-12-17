@@ -161,6 +161,7 @@ pub fn lockstep_install(world: &mut World, e: Entity) {
 
 pub fn server_init(world: &mut World, e: Entity) {
     vending_load::server_init(world, e);
+    misc::stash_server_init(world, e);
 }
 
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {

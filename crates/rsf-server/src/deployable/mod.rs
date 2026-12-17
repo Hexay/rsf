@@ -70,6 +70,8 @@ pub enum Timer {
     ExcavatorProduce,
     /// `FlameTurret.MovementUpdate` (repeating 0.1 s)
     FlameMovement,
+    /// `Beehive.HiveUpdateTick` (repeating 1 s)
+    HiveUpdateTick,
 }
 
 impl Timer {
@@ -117,6 +119,7 @@ pub fn run_timer(world: &mut World, e: Entity, timer: Timer) {
         Timer::Elevator(t) => elevator::lift::run_timer(world, e, t),
         Timer::ExcavatorProduce => excavator::run_timer(world, e),
         Timer::FlameMovement => turrets::flame::run_movement(world, e),
+        Timer::HiveUpdateTick => small::beehive::hive_update_tick(world, e),
     }
 }
 
@@ -140,6 +143,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     boat_station::server_init(world, e);
     sam::server_init(world, e);
     turrets::server_init(world, e);
+    small::beehive::server_init(world, e);
 }
 
 /// `rsf.call` of a trap or mailbox method (`+rsf.scenario`; `first`: the first argument's tagged
@@ -179,6 +183,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     quarry::save(world, e, info, msg);
     excavator::save(world, e, info, msg);
     elevator::save(world, e, msg);
+    small::beehive::save(world, e, info, msg);
 }
 
 /// A client RPC on a world or held entity; `false` when no family ports it.

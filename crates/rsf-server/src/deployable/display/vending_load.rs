@@ -115,7 +115,11 @@ pub fn server_init(world: &mut World, e: Entity) {
         npc: npc.then(|| npc_model(&def, crate::deep_sea::is_entity_inside_deep_sea(world, e))),
         ..Default::default()
     };
-    vend::install_default_sell_orders(&mut m);
+    if npc {
+        crate::deployable::small::npc_vending_port::install_default_sell_orders(&mut m);
+    } else {
+        vend::install_default_sell_orders(&mut m);
+    }
     let mut name_last_edited_by = 0;
     if let Some(r) = &record {
         load(&mut m, r, &def);
