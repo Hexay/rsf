@@ -49,11 +49,28 @@ complete and never changes. `tools/baseline.sh status <sha>` says `ready`, `buil
 
 ## Prove before shipping (`tools/prove.sh`)
 One background job after committing: merges origin/master (as ship.sh), builds replay once with the gate's profile,
-replays the branch side only, fresh (the gate's sample by default; `--entries`, `--coverage-of <paths>`, `--full`; every
+replays the branch side only, fresh (the gate's sample by default; `--entries`, `--reach`, `--full`; every
 entry when the diff hits § Full set; `--capture <dir>` too), compares with the merge base's baseline (refusing any other
 commit's), then runs ship.sh's checks (trailers, quickcheck, prepush) and names each missing `Regress-Accept`, `Vector-Skip`
 or `Pin-Add` trailer. Summary ≤15 lines: better/same/worse, byte DIFF entries, per-capture before→after, checks,
 `ready to ship: yes|no`; files in `out/prove/<branch>/<stamp>/`, last line in `out/prove.log`. `--ship` runs ship.sh when ready.
+A capture master crashes on (no report) shows as `master: crashed (exit N)` with the branch's counts and doesn't block: a
+crash fix proves itself on its own capture. The branch crashing blocks.
+
+### Reach (`prove.sh --reach`)
+The entries that ran a fn the diff changes, uncapped, without tripwire: `tools/ab-needed.sh <base> HEAD`, i.e. `porttags
+select` (REGRESS.md § Selective gate) against each entry's `coverage.json`. Every entry when the diff hits § Full set or
+select says ALL (a linked crate without port tags, tools/replay code other than judge code, `data/` outside
+`data/regress/`, Cargo files, a change the name graph can't resolve, a changed fn at the base that no coverage holds);
+none reached (tests, tooling, judge code, unread data) replays 5 entries drawn from HEAD's sha. At least as strict as the
+gate, which samples the same picks under a cap and runs targeted + 10 tripwire on ALL. What it can miss, and what to do:
+- Calls the name graph can't see: trait dispatch, a closure or fn pointer stored and called elsewhere, derive-generated
+  code (a changed field of a serialized struct changes saves wherever it is saved). Such a diff: `--full`.
+- Coverage is each entry's newest plain replay, maybe of another branch's binary: an entry that reaches the fn only on
+  master's binary is missed. The nightly runs every entry.
+- A new fn is reached only through changed callers, which select on their own; a fn whose `#[hit]` is new selects ALL.
+Expect every entry for most server changes: a spawn, save, load or dump path, or a non-port helper the graph climbs to
+one, is reached at boot by all of them. It narrows a change confined to port fns only gameplay reaches, and tooling.
 
 ## Remote (`prove.sh --remote buildbox`)
 The branch side is built (cargo -j 6) and replayed (-j 6) on buildbox by `tools/remote-regress.sh` (via `ab-bytes.sh
