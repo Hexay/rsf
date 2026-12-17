@@ -28,15 +28,16 @@ console = false
 "window.sav" = "9da7089877b9f7a9934805633e72cf62c70cce2ad1f8229ed9839aee27d3ad7a"
 
 [expect]
-max_differ = 85
+max_differ = 84
 max_unmapped = 3
 max_kicked = 1
 max_unequal_probes = 1610
 max_state_diffs = 241
-max_payload_diffs = 152
+max_payload_diffs = 151
 absent = [
     "ConsoleCommand extra destroy chicken @ -: player hurt: # type # health # [player #]",
     "rpc server_onclientdemorecordingstatechanged missing destroy @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner None, active item Some(#) held None)",
+    "ConsoleCommand missing destroy bandage.entity @ -: player hurt: # type # health # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: -",
@@ -55,7 +56,6 @@ causes = [
     'ConsoleCommand missing destroy @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "ConsoleCommand missing destroy @ -: MoveItem: no item #",
     "ConsoleCommand missing destroy bandage.entity @ -: MoveItem: no item #",
-    "ConsoleCommand missing destroy bandage.entity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing destroy debris.wall @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy halloween-wood-collectable @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing destroy mortar_shell_basic @ -: player hurt: # type # health #.# [player #]",
