@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The B side of tools/ab-bytes.sh --remote on buildbox: builds replay at a commit there (gate profile, cargo -j 6) and
-# replays entries fresh (-j 6), so a full proof holds no local build or gate slot. Bytes match this box's (the 2026-12-17
-# full run: docs/net/replay/FASTGATE.md § Remote), so master's side stays the local baseline.
+# replays entries fresh (-j 6), so a full proof holds no local build or gate slot. Bytes match this box's but for the
+# host-bound entries, which replay here with the binary built there (docs/net/replay/FASTGATE.md § Remote), so master's
+# side stays the local baseline.
 # usage: tools/remote-regress.sh run <host> <commit> <ab-run dir> <entry>…   (in a checkout)
 #          → <dir>/b.regress.txt, b/<entry>.sums, b.build-info.json, remote.txt (times, load); exit 0, 1 job failed, 74 host unusable
 #        tools/remote-regress.sh fetch <host> <ab-run dir> <entry>      that entry's run dir → <dir>/b/<entry>
@@ -31,6 +32,11 @@ run)
   [ $# -gt 0 ] || { sed -n '5p' "$0" >&2; exit 2; }
   top=$(git rev-parse --show-toplevel) || exit 2
   mkdir -p "$out/b" || exit 2
+  # host-bound: their bytes follow the CPU vendor, not the binary (PhysX; buildbox is Intel, this box AMD): the binary
+  # built there replays them here
+  here=() there=()
+  for e; do case " ${RREGRESS_LOCAL-det-combat-catapult det-vehicle-crash} " in *" $e "*) here+=("$e") ;; *) there+=("$e") ;; esac; done
+  set -- "${there[@]}"
   log() { echo "$(date +%T) $*" >>"$out/remote.txt"; }
   t0=$(date +%s)
   r "umask 077; mkdir -p $P/out $P/install $P/jobs && chmod 700 $P && cd $P && { [ -d repo.git ] || git init -q --bare repo.git; } &&
@@ -41,7 +47,8 @@ run)
   # out/ files the build include!s (as tools/remote-build.sh)
   data+=" $(git -C "$top" grep -ohE 'include(_str|_bytes)?!\(concat!\(env!\("CARGO_MANIFEST_DIR"\), "(/\.\.)+/out/[^"]+"' -- '*.rs' |
     sed -E 's#.*/out/([^"]+)"$#\1#' | sort -u | paste -sd' ')"
-  printf '%s\n' "$@" >"$out/remote.entries"
+  : >"$out/remote.entries"
+  [ $# = 0 ] || printf '%s\n' "$@" >"$out/remote.entries"
   # the entries' stores: top-level files only, never run dirs (last-*), the outcome cache or coverage
   (cd "$top/out/regress" && for e in "$@"; do find "$e" -maxdepth 1 -type f ! -name '.*' ! -name 'last-*' ! -name coverage.json; done) >"$out/remote.stores"
   inst=${RSF_INSTALL:-/srv/agents/work/rust-builds/26139947}
@@ -64,11 +71,27 @@ run)
   cp "$out/remote/regress.txt" "$out/b.regress.txt" 2>/dev/null
   cp "$out/remote/sums/"*.sums "$out/b/" 2>/dev/null
   cp "$out/remote/build-info.json" "$out/b.build-info.json" 2>/dev/null
-  log "job rc $s: $(paste -sd' ' "$out/remote/times" 2>/dev/null); load $(head -n 1 "$out/remote/load.txt" 2>/dev/null) → max $(sort -k2 -n "$out/remote/load.txt" 2>/dev/null | tail -n 1)"
+  log "job rc $s: $(paste -sd' ' "$out/remote/times" 2>/dev/null); $(awk '{ l[NR] = $2; a = (NR == 1 || $3 + 0 < a) ? $3 + 0 : a } END { n = asort(l); if (n) printf "load 1-min median %s, max %s, min avail %sG", l[int((n + 1) / 2)], l[n], a }' "$out/remote/load.txt" 2>/dev/null)"
   [ "$s" = 0 ] || { tail -n 5 "$out/remote/build.txt" >>"$out/remote.txt" 2>/dev/null; exit 1; }
+  if [ ${#here[@]} -gt 0 ]; then
+    t=$(date +%s)
+    mkdir -p "$out/bin" && rs -aW "$host:$P/src/target/sim/replay" "$out/bin/replay" && cp --reflink=auto "$out/bin/replay" "$out/bin/replay-physx" ||
+      { log "fetching the replay binary failed"; exit 1; }
+    (cd "$top" && . tools/rundir-lib.sh &&
+      LOCK_ENTRIES=${#here[@]} tools/locked.sh gate "$out/bin/replay" regress run --fresh -j 2 "${here[@]}" >"$out/local.regress.txt" 2>&1
+      rerun_timeouts "$out/bin/replay" "$out/local.regress.txt" --fresh
+      for e in "${here[@]}"; do
+        d=$(last_run_dir "$e" "$out/local.regress.txt")
+        [ -n "$d" ] && [ -d "$d" ] && cp -r --reflink=auto "$d" "$out/b/$e" && run_sums "$d" | sort >"$out/b/$e.sums"
+      done)
+    cat "$out/local.regress.txt" >>"$out/b.regress.txt"
+    tools/rm-out.sh "$out/bin" >/dev/null
+    log "host-bound here: ${here[*]} in $(($(date +%s) - t))s"
+  fi
   ;;
 fetch)
   out=$(realpath -m "${1:?}") e=${2:?}
+  [ -e "$out/b/$e" ] && exit 0
   d=$(awk -v e="$e" '$1 == e { print $2 }' "$out/remote/rundirs.txt" 2>/dev/null)
   [ -n "$d" ] && rs -a "$host:$P/src/$d/" "$out/b/$e/"
   ;;
@@ -127,6 +150,8 @@ host-work)
   target/sim/replay --build-info >"$d/build-info.json" 2>>"$d/build.txt"
   echo "build $(($(date +%s) - t))" >>"$d/times"
   mapfile -t ents <"$H/jobs/$id.entries"
+  # no entries would be every entry
+  [ ${#ents[@]} -gt 0 ] || exit 0
   t=$(date +%s)
   # this job is buildbox's one gate: no filtered-slot cap (replay regress/slot.rs)
   export RSF_GATE_HELD=1
