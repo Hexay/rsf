@@ -1,0 +1,5 @@
+{
+  "name": "decayentities",
+  "type": "DecayEntity",
+  "fields": ["$type", "PrefabName", "net.ID.Value", "transform.position"]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "missionpoints",
+  "type": "MissionPoint",
+  "from": "MissionPoint::server_allMissionPoints",
+  "fields": ["$path", "Flags", "dropToGround", "$owner.$type", "transform.position"]
+}

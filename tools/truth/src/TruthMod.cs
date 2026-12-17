@@ -200,21 +200,23 @@ namespace Rsf.Truth
             o.Run("children", ChildrenDump.Children);
             o.Run("translations", TranslateDump.Translations);
             o.Run("oracle", OracleRunner.Run);
-            // the door dumps read over frames: the watch (or, under Only, the manifest) waits for them
-            if (DoorSettleDump.Pending || DoorPushDump.Pending)
+            o.Run("dump", SpecDump.Run);
+            // these read over frames: the watch (or, under Only, the manifest) waits for them
+            if (DoorSettleDump.Pending || DoorPushDump.Pending || SpecDump.Pending)
             {
-                _tick = DoorDumpsThenWatch;
+                _tick = FrameDumpsThenWatch;
                 _watching = o;
                 return;
             }
             StartWatch(o);
         }
 
-        private static bool DoorDumpsThenWatch(Out o)
+        private static bool FrameDumpsThenWatch(Out o)
         {
             var settled = !DoorSettleDump.Pending || DoorSettleDump.Tick(o);
             var pushed = !DoorPushDump.Pending || DoorPushDump.Tick(o);
-            if (!settled || !pushed) return false;
+            var specs = !SpecDump.Pending || SpecDump.Tick(o);
+            if (!settled || !pushed || !specs) return false;
             if (Out.Only != null) return true;
             // StartWatch either sets _watching (the watch ticks next) or finishes itself
             _tick = WatchDump.Tick;
