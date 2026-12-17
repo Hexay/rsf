@@ -1,0 +1,13 @@
+# botfarm repro script (docs/net/REPRO.md § Reach): an NPC vending machine (building supplies) spawned 2 m
+# ahead; the bot opens the shop and buys the first sell order twice (BuyItem: Int32 index, Int32 count).
+god
+clear 10
+spawn npcvendingmachine_building 2
+wait 3000
+give -932201673 1000
+rpc npcvendingmachine_building VendingMachine.RPC_OpenShop
+wait 1000
+rpcx npcvendingmachine_building VendingMachine.BuyItem 0000000001000000
+wait 3000
+rpcx npcvendingmachine_building VendingMachine.BuyItem 0100000002000000
+wait 5000
