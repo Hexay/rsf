@@ -1,0 +1,18 @@
+# vectors whose record is in doubt: they neither prove nor fail their fn (rsf_vectors::evidence::untrusted). dir, fn, src, why; drop a row when re-recorded
+server/cargo-crane	CargoShipContainer.ShouldInheritNetworkGroup	cap-cargo-crane#58728	callee list holds another container's calls
+server/core-eyes	PlayerEyes.get_rotation	cap-core-eyes#50	callee list lacks PlayerEyes.get_bodyRotation: inlined before the tap patched it
+server/core-eyes	PlayerEyes.get_rotation	cap-core-eyes#58	callee list lacks PlayerEyes.get_bodyRotation: inlined before the tap patched it
+server/core-eyes	PlayerEyes.get_rotation	cap-core-eyes#69	callee list lacks PlayerEyes.get_bodyRotation: inlined before the tap patched it
+server/core-eyes	PlayerEyes.get_rotation	cap-core-eyes#73	callee list lacks PlayerEyes.get_bodyRotation: inlined before the tap patched it
+server/core-eyes	PlayerEyes.get_rotation	cap-core-eyes#78	callee list lacks PlayerEyes.get_bodyRotation: inlined before the tap patched it
+server/core-eyes	PlayerEyes.get_rotation	cap-core-eyes#81	callee list lacks PlayerEyes.get_bodyRotation: inlined before the tap patched it
+server/core-eyes	PlayerEyes.set_rotation	cap-core-eyes#67	callee list lacks PlayerEyes.set_bodyRotation: inlined before the tap patched it
+server/vehicles-owner	BaseVehicle.MountEligable	server-vehicles-owner#606	callee list lacks BaseVehicle.OnlyOwnerAccessible: inlined before the tap patched it
+server/vehicles-owner	BaseVehicle.MountEligable	server-vehicles-owner#609	callee list lacks BaseVehicle.OnlyOwnerAccessible: inlined before the tap patched it
+server/vehicles-owner	BaseVehicle.MountEligable	server-vehicles-owner#611	callee list lacks BaseVehicle.OnlyOwnerAccessible: inlined before the tap patched it
+server/vehicles-owner	BaseVehicle.MountEligable	server-vehicles-owner#707	callee list lacks BaseVehicle.OnlyOwnerAccessible: inlined before the tap patched it
+server/vehicles-owner	BaseVehicle.MountEligable	server-vehicles-owner#711	callee list lacks BaseVehicle.OnlyOwnerAccessible: inlined before the tap patched it
+server/vehicles-owner	BaseVehicle.MountEligable	server-vehicles-owner#715	callee list lacks BaseVehicle.OnlyOwnerAccessible: inlined before the tap patched it
+server/vehicles-owner	BaseVehicle.MountEligable	server-vehicles-owner#1200	callee list lacks BaseVehicle.OnlyOwnerAccessible: inlined before the tap patched it
+server/vehicles-owner	BaseVehicle.MountEligable	server-vehicles-owner#1205	callee list lacks BaseVehicle.OnlyOwnerAccessible: inlined before the tap patched it
+server/vehicles-owner	BaseVehicle.MountEligable	server-vehicles-owner#1209	callee list lacks BaseVehicle.OnlyOwnerAccessible: inlined before the tap patched it

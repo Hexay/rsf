@@ -32,6 +32,9 @@ fn vectors() {
             hook(p)
         }
     }));
+    if rsf_vectors::board::leg(Ok(&FarmPort { plants: plants.clone() })) {
+        return;
+    }
     // RSF_VECTORS_DIR: a fresh capture's vectors before they are copied into data/vectors
     let dir = std::env::var_os("RSF_VECTORS_DIR").map_or_else(|| root.join("data/vectors"), Into::into);
     let rep = match rsf_vectors::check::run_dir(&dir, &FarmPort { plants }) {

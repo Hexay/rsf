@@ -30,7 +30,8 @@ pub fn truth() -> &'static HashMap<i64, Value> {
 pub fn named(v: &Vector) -> Vec<i64> {
     let nodes = v.pre.nodes.iter().filter(|n| n.ty == "Item").filter_map(|n| n.v.get("info")?.as_i64());
     let args = v.args.values().filter_map(|a| a.get("itemid")?.as_i64());
-    let mut ids: Vec<i64> = nodes.chain(args).collect();
+    let refs = v.pre.nodes.iter().flat_map(|n| n.v.iter()).filter(|(p, _)| p.ends_with(".itemid")).filter_map(|(_, x)| x.as_i64());
+    let mut ids: Vec<i64> = nodes.chain(args).chain(refs).collect();
     ids.sort_unstable();
     ids.dedup();
     ids

@@ -69,7 +69,7 @@ The streams, each giving its first divergent frame (ours' step = vanilla frame +
 - **spawns**: net-id takes, spawns and kills (`spawndiff`). Under `replay det run`, ours' takes also
   carry `callers`, the rsf_server fns above `take` (`determinism/spawnlog.rs`);
 - **sends**: per connection, every server→client message's bytes, frame and order (`det/sends.rs`).
-  A same-frame swap counts as a divergence.
+  A same-frame swap counts as a divergence, except across streams in a join span (REPLAY.md § Join snapshot order).
 
 The end saves are compared with `statediff::strict`: vanilla's ids on both sides, no allow-list. The exact prefix is
 the earliest first divergence. report.json's `det` carries `prefix`, `frames`, `exact`, `first`, and `streams` (every

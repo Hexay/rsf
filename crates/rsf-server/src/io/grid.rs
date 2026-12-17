@@ -163,7 +163,7 @@ fn set_graph_state(world: &mut World) {
     let sockets: i32 = g.boxes.iter().map(|b| b.1).sum();
     let energy = if g.manager.is_some() && g.stages.is_some() { pg::powerline_energy(g.fuses.len(), sockets, &g.conv) } else { 0 };
     if let Some(mut s) = world.get_resource_mut::<IoState>() {
-        s.io.conv.powergrid = on;
+        s.io.conv.set_powergrid(Some(on));
         s.io.world.powerline_energy = energy;
     }
 }

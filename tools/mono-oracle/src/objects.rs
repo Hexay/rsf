@@ -171,6 +171,13 @@ impl Mono {
         owned(unsafe { (self.api.mono_string_to_utf8)(s) })
     }
 
+    /// `ToString()` of the value of type `ty` at `at`: an enum's name.
+    pub fn text_of(&self, ty: P, at: *mut u8) -> String {
+        // SAFETY: at holds a value of ty; the box is used at once.
+        let boxed = unsafe { (self.api.mono_value_box)(self.domain, self.class_of_type(ty).0, at.cast()) };
+        self.describe(boxed)
+    }
+
     pub fn unbox(&self, o: P) -> *mut u8 {
         // SAFETY: o is a boxed value type.
         unsafe { (self.api.mono_object_unbox)(o).cast() }

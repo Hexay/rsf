@@ -10,6 +10,9 @@ use crate::paired::Proof;
 /// Skip reasons meaning the port has no body for the fn (check.rs, rsf-server's ServerPort::run; reason.rs).
 pub const UNPORTED: &[&str] = &["not ported", "no invoker", "no-invoker: "];
 
+/// A status entry's key for the passes that returned a value: this and the value's json.
+pub const RET: &str = "ret=";
+
 #[derive(Debug, Default)]
 pub struct Counts {
     pub pass: usize,
@@ -23,6 +26,12 @@ pub struct Counts {
     pub proving_old: usize,
     /// Passes with only a save change nobody has traced to the fn ([`crate::paired::Proof::save_unlisted`]).
     pub save_unlisted: usize,
+    /// Proving passes with nothing but a constant fn's default return ([`crate::paired::Proof::constant`]).
+    pub constant: usize,
+    /// Fails on a record in doubt ([`crate::evidence::untrusted`]), counted in `fail` too.
+    pub untrusted_fail: usize,
+    /// Passes per recorded return, of the fns [`crate::evidence::judged`] names.
+    pub rets: BTreeMap<String, usize>,
     pub first_fail: Option<(String, String)>,
     pub first_fail_unmodelled: Option<(String, String)>,
     pub skip_reasons: BTreeMap<String, usize>,
@@ -35,6 +44,8 @@ pub struct Report {
     pub outcomes: BTreeMap<String, Outcome>,
     /// Passing vectors' proving values ([`crate::paired::count`]), keyed as `outcomes`; absent = 0.
     pub paired: BTreeMap<String, usize>,
+    /// Vanilla's recorded returns, keyed as `outcomes`; absent = void, null or not recorded.
+    pub rets: BTreeMap<String, serde_json::Value>,
 }
 
 impl Report {
@@ -50,7 +61,9 @@ impl Report {
             let fu = if c.fail_unmodelled > 0 { format!(" fail-unmodelled {}", c.fail_unmodelled) } else { String::new() };
             // tools/vector-status.py parses this line
             let old = if (c.proving_old, c.save_unlisted) == (c.proving, 0) { String::new() } else { format!(" proving-old {} save-unlisted {}", c.proving_old, c.save_unlisted) };
-            s.push_str(&format!("{f}: pass {} fail {}{fu} skip {} proving {}{old}{}\n", c.pass, c.fail, c.skip, c.proving, if why.is_empty() { String::new() } else { format!(" ({})", why.join(", ")) }));
+            let told: Vec<String> = c.rets.iter().map(|(r, n)| format!("{r}:{n}")).collect();
+            let old = format!("{old} constant {} rets {}", c.constant, if told.is_empty() { "-".to_owned() } else { told.join("|") });
+            s.push_str(&format!("{f}: pass {} fail {}{fu} skip {} proving {}{old}{}\n",c.pass, c.fail, c.skip, c.proving, if why.is_empty() { String::new() } else { format!(" ({})", why.join(", ")) }));
         }
         for (f, c) in &self.per_fn {
             if let Some((src, e)) = &c.first_fail {
@@ -70,7 +83,13 @@ impl Report {
     /// (docs/net/replay/REGRESS.md § Selective gate).
     pub fn status_json(&self) -> serde_json::Value {
         let m = self.per_fn.iter().map(|(f, c)| {
-            let mut o = serde_json::json!({ "pass": c.pass, "fail": c.fail, "skip": c.skip, "proving": c.proving, "proving_old": c.proving_old });
+            let mut o = serde_json::json!({ "pass": c.pass, "fail": c.fail, "skip": c.skip, "proving": c.proving, "proving_old": c.proving_old, "constant": c.constant });
+            for (r, n) in &c.rets {
+                o[format!("{RET}{r}")] = (*n).into();
+            }
+            if c.untrusted_fail > 0 {
+                o["untrusted_fail"] = c.untrusted_fail.into();
+            }
             if c.save_unlisted > 0 {
                 o["save_unlisted"] = c.save_unlisted.into();
             }
@@ -104,7 +123,7 @@ impl Report {
         std::io::Write::write_all(&mut f, self.outcomes_jsonl().as_bytes()).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     }
 
-    /// One `{fn, src, outcome, why, paired}` line per vector: what `tools/oracle/batch.py` reads (`RSF_VECTORS_OUTCOMES`).
+    /// One `{fn, src, outcome, why, paired, ret}` line per vector: what `tools/oracle/batch.py` reads (`RSF_VECTORS_OUTCOMES`).
     pub fn outcomes_jsonl(&self) -> String {
         let mut s = String::new();
         for (k, o) in &self.outcomes {
@@ -116,7 +135,7 @@ impl Report {
                 Outcome::Skip(w) => ("skip", w.as_str()),
             };
             let paired = self.paired.get(k).copied().unwrap_or(0);
-            s.push_str(&serde_json::json!({ "fn": f, "src": src, "outcome": tag, "why": why, "paired": paired }).to_string());
+            s.push_str(&serde_json::json!({ "fn": f, "src": src, "outcome": tag, "why": why, "paired": paired, "ret": self.rets.get(k) }).to_string());
             s.push('\n');
         }
         s
@@ -136,6 +155,15 @@ pub fn add_status(acc: &mut serde_json::Value, s: &serde_json::Value) {
 
 /// Every vector of every `<fn>.jsonl` under `dir` (recursively), files in name order.
 pub fn load_dir(dir: &Path) -> Result<Vec<Vector>, String> {
+    let mut all = Vec::new();
+    for p in &jsonl_files(dir)? {
+        all.extend(load(p)?);
+    }
+    Ok(all)
+}
+
+/// Every `.jsonl` under `dir` (recursively), in name order.
+pub fn jsonl_files(dir: &Path) -> Result<Vec<std::path::PathBuf>, String> {
     let mut files = Vec::new();
     let mut stack = vec![dir.to_path_buf()];
     while let Some(d) = stack.pop() {
@@ -149,11 +177,7 @@ pub fn load_dir(dir: &Path) -> Result<Vec<Vector>, String> {
         }
     }
     files.sort();
-    let mut all = Vec::new();
-    for p in &files {
-        all.extend(load(p)?);
-    }
-    Ok(all)
+    Ok(files)
 }
 
 /// A vector's capture: its directory and its `src` before `#` (dirs reuse run names: r1, r2, …).
@@ -171,6 +195,7 @@ pub fn run_all(vectors: &[Vector], port: &dyn Port) -> Report {
         set.extend(v.calls.iter().map(|c| c.f.clone()));
     }
     let mut rep = Report::default();
+    let tamper = std::env::var("RSF_VECTORS_TAMPER").ok();
     for v in vectors {
         let mut proof = Proof::default();
         // around logs the bare Outcome: stepdiff parses it
@@ -182,12 +207,27 @@ pub fn run_all(vectors: &[Vector], port: &dyn Port) -> Report {
         if proof.paired > 0 {
             rep.paired.insert(format!("{} {}", v.f, v.src), proof.paired);
         }
+        if let Some(ret) = v.ret.as_ref().filter(|r| !r.is_null()) {
+            rep.rets.insert(format!("{} {}", v.f, v.src), ret.clone());
+        }
+        if out == Outcome::Pass && tamper.as_ref().is_some_and(|t| t.split(',').any(|t| v.f.contains(t))) {
+            let w = crate::tamper::witnesses(port, v, &probed[&run_of(v)]);
+            let dir = v.dir.file_name().unwrap_or_default().display();
+            println!("TAMPER {} {dir}/{} paired {}: {}", v.f, v.src, proof.paired, if w.is_empty() { "CANNOT FAIL".into() } else { w.join(", ") });
+        }
         let c = rep.per_fn.entry(v.f.clone()).or_default();
         c.proving += usize::from(proof.paired > 0);
         c.proving_old += usize::from(proof.paired_old > 0);
         c.save_unlisted += usize::from(proof.save_unlisted);
+        c.constant += usize::from(proof.constant && proof.paired > 0);
+        c.untrusted_fail += usize::from(matches!(out, Outcome::Fail(_) | Outcome::FailUnmodelled(_)) && crate::evidence::untrusted(v));
         match &out {
-            Outcome::Pass => c.pass += 1,
+            Outcome::Pass => {
+                c.pass += 1;
+                if let Some(r) = v.ret.as_ref().filter(|r| crate::evidence::judged(&v.f, Some(r)) && !crate::evidence::untrusted(v)) {
+                    *c.rets.entry(r.to_string()).or_default() += 1;
+                }
+            }
             Outcome::Fail(e) => {
                 c.fail += 1;
                 c.first_fail.get_or_insert((v.src.clone(), e.clone()));

@@ -1,3 +1,5 @@
 RespawnableLootFridge.PostServerLoad vec-fridge-load#8 # ContainerIOEntity.PostServerLoad's Open-off skips on the bench's live save (io/disk_fields.rs); a real load clears it
 RespawnableLootFridge.Load vec-fridge-load#1 # the port is the fridge's own body; base.Load (BaseEntity flags, StorageContainer inventory) runs in persist::load, not through this tag
 RespawnableLootFridge.Load vec-fridge-load#5 # as #1
+RespawnableLootFridge.ServerInit vec-fridge-load#0 # restoring (isRestoringFromSave): Load made the inventory, but pre's save holds no storageBox and no inventory field, so the bench's container uid is its own and reads as written
+RespawnableLootFridge.ServerInit vec-fridge-load#4 # as #0

@@ -131,7 +131,7 @@ pub fn judge(store: &Path, out: &Path, offset: i64, frames: i64, pool: &Names, e
     // the proxy and conn-scoped columns aren't entity-scoped: reported beside the prefix, not in it
     let prefix = s.firsts.iter().map(|f| f.frame.max(0)).min().unwrap_or(frames);
     let (draws, shadow) = draw_checks(store, out, offset, &types(&s.prefabs)?, prefix)?;
-    let sends = super::sends::first_conn_scoped(store, out)?;
+    let sends = super::sends::first_conn_scoped(store, out)?.first;
     let ours_of: HashMap<u64, u64> = s.ours.iter().filter(|(v, _)| s.ids.contains(v)).map(|(&v, &o)| (v, o)).collect();
     let state = crate::statediff::strict_scoped(end.0, end.1, end.2, pool, &s.ids, &ours_of)?;
     Ok(json!({

@@ -104,6 +104,12 @@ impl Mono {
         (!p.is_null()).then_some(Class(p))
     }
 
+    /// ECMA TypeAttributes.
+    pub fn class_flags(&self, k: Class) -> u32 {
+        // SAFETY: k is a live class.
+        unsafe { (self.api.mono_class_get_flags)(k.0) }
+    }
+
     pub fn is_subclass(&self, k: Class, of: Class) -> bool {
         // SAFETY: both live classes.
         unsafe { (self.api.mono_class_is_subclass_of)(k.0, of.0, 0) != 0 }

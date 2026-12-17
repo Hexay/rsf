@@ -1,0 +1,10 @@
+# botfarm repro script (docs/net/REPRO.md § Reach): a tier-3 workbench spawned beside the god bot, stocked
+# with scrap and experimented with (Workbench.RPC_BeginExperiment, the experiment timer and result).
+god
+clear 10
+spawn workbench3.deployed 2
+wait 2000
+give -932201673 1000
+fill workbench3.deployed -932201673 1000
+rpc workbench3.deployed Workbench.RPC_BeginExperiment
+wait 12000
