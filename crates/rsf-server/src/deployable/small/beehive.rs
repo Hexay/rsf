@@ -21,7 +21,7 @@ const SITE: &str = "Beehive.CalculateQualifiers";
 #[derive(Component, Debug, Clone, Default)]
 pub struct Beehive(pub BeehiveState);
 
-/// port: Beehive.ServerInit — after StorageContainer.ServerInit (the inventory, and `Load` from disk).
+/// Runs beehive_port::server_init after StorageContainer.ServerInit (the inventory, and `Load` from disk).
 pub fn server_init(world: &mut World, e: Entity) {
     if !ctx::is(world, e, "Beehive") {
         return;
@@ -136,7 +136,7 @@ fn finish(world: &mut World, e: Entity, s: BeehiveState, out: Vec<BeeEffect>, sp
     }
 }
 
-/// port: Beehive.HiveUpdateTick (repeating 1 s).
+/// Runs beehive_port::hive_update_tick (repeating 1 s).
 pub fn hive_update_tick(world: &mut World, e: Entity) {
     ctx::rearm(world, e, Timer::HiveUpdateTick, 1.0);
     let Some(Beehive(mut s)) = world.get::<Beehive>(e).cloned() else { return };
