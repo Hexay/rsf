@@ -28,6 +28,10 @@ pub(crate) fn entity_place(world: &World, e: Entity, method: &str) -> Option<Str
 /// bits; a child Buoyancy's sleep check is sent from that child's GameObject.
 pub(crate) fn sender_where(world: &World, e: Entity, method: &str) -> Option<String> {
     let t = world.get::<Transform>(e)?;
+    // vanilla's sender is the InvokeHandler singleton (determinism/start_list.rs blackboard_rows)
+    if method == crate::animal::brain::CLEAN_EXPIRED_FACTS {
+        return Some(place_bits("/InvokeHandler", rsf_physics::Vec3::ZERO));
+    }
     let up = hierarchy(world, e, 0)?;
     if let Some((path, nodes)) = (method == crate::item_physics::buoyant::CHECK_SLEEP).then(|| crate::item_physics::buoyant::child(world, e)).flatten() {
         let mut c = chain(world, e, 0);
@@ -113,7 +117,7 @@ fn bone_nodes(world: &World, parent: Entity, bone: u32) -> Vec<(&str, Option<Loc
 
 /// Components whose invokes ours files under their entity; their GameObject is the entity's or, for
 /// a child Buoyancy, below it (`census::log_lines` keys vanilla's by that entity).
-pub(crate) const COMPONENTS: &[&str] = &["Buoyancy", "PlayerInventory", "RootMotionPlayer"];
+pub(crate) const COMPONENTS: &[&str] = &["Buoyancy", "PlayerInventory", "RootMotionPlayer", "BlackboardComponent"];
 
 /// InvokeOrder's sender type: a component invoke's (`Buoyancy.CheckSleepState`,
 /// `PlayerInventory.UpdatedVisibleHolsteredItems`) is the component's, not its entity's `type_name`.

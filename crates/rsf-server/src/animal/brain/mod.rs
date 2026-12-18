@@ -49,7 +49,7 @@ pub(crate) mod vector;
 
 pub use bite::land_due as land_due_bites;
 pub use montage::{PLAY_SERVER_TICK, land_due as land_due_montages, run as run_montage};
-pub use predator_invoke::{is_method as is_predator_invoke, land_due as land_due_predator_invokes, run as run_predator_invoke};
+pub use predator_invoke::{CLEAN_EXPIRED_FACTS, clean_expired_facts, is_method as is_predator_invoke, land_due as land_due_predator_invokes, run as run_predator_invoke};
 pub use death::on_died;
 pub use hurt::components_hurt;
 pub use livestock::save_cache as livestock_save_cache;

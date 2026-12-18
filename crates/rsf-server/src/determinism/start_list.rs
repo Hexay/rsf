@@ -79,6 +79,7 @@ pub fn start_invokes(world: &mut World) -> InvokeHandler {
         list.push((format!("{site}/{:020}", a.id), site, a));
     }
     list.extend(mission_point_rows(world));
+    list.extend(blackboard_rows(world));
     list.extend(crate::events::schedule::start_rows(world));
     list.extend(crate::metabolism::rain_grace::start_row(world));
     list.push(ai_navmesh_row(world));
@@ -115,6 +116,24 @@ fn mission_point_rows(world: &mut World) -> Vec<super::boot_queue::Row> {
             let e = world.spawn_empty().id();
             (format!("{SORT}/{:020}", 0), SITE.to_owned(), InvokeAction { key: Key::named(e, METHOD), id: 0, initial: 0.5, repeat: -1.0, random: 0.0 })
         })
+        .collect()
+}
+
+/// port: Rust.Ai.Gen2.BlackboardComponent.InitShared — `InvokeHandler.Instance.InvokeRepeating(CleanExpiredFacts,
+/// Random.value, 1)`, one per entity with the component. Sent by vanilla's `InvokeHandler`, as
+/// [`mission_point_rows`]; ours' sender is the entity, so the invoke reaches its brain.
+// TODO(exact): the rows tie on key and due; ours' order among them is the query's, vanilla's its InitShared order
+#[crate::probe::hit]
+fn blackboard_rows(world: &mut World) -> Vec<super::boot_queue::Row> {
+    use crate::animal::brain::CLEAN_EXPIRED_FACTS as METHOD;
+    const SORT: &str = "InvokeHandler/BlackboardComponent.CleanExpiredFacts//InvokeHandler@00000000,00000000,00000000";
+    const SITE: &str = "BlackboardComponent/BlackboardComponent.CleanExpiredFacts//InvokeHandler@00000000,00000000,00000000";
+    let mut q = world.query_filtered::<Entity, With<Networkable>>();
+    let world: &World = world;
+    let has = |e: Entity| crate::entity::components_port::components(world, e).iter().any(|c| c.type_name == "BlackboardComponent");
+    q.iter(world)
+        .filter(|&e| has(e))
+        .map(|e| (format!("{SORT}/{:020}", 0), SITE.to_owned(), InvokeAction { key: Key::named(e, METHOD), id: 0, initial: 0.0, repeat: 1.0, random: 0.0 }))
         .collect()
 }
 
