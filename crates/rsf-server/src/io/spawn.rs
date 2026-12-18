@@ -248,11 +248,14 @@ pub fn post_server_load(world: &mut World) {
         }
     }
     with_io(world, |io| {
-        rsf_io::tick::settle(io);
-        // the live server's flags (see settle): Init's door actions ran on unrestored energies
-        for (id, f) in saved {
-            if let Some(n) = io.nodes.get_mut(&id) {
-                n.flags = f;
+        // a cold load (vanilla's boot from this save) settles nothing: its first push is Init's root invoke
+        if live {
+            rsf_io::tick::settle(io);
+            // the live server's flags (see settle): Init's door actions ran on unrestored energies
+            for (id, f) in saved {
+                if let Some(n) = io.nodes.get_mut(&id) {
+                    n.flags = f;
+                }
             }
         }
         rsf_io::spooky::post_server_load(io);

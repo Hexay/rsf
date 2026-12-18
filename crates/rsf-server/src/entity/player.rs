@@ -276,11 +276,12 @@ pub fn end_sleeping(world: &mut World, e: Entity) {
     }
 }
 
-/// BasePlayer.EndSleeping's invokes: InventoryUpdate's repeat draw (returned: ours' own inventory
-/// update runs on it), and under lockstep the vanilla InvokeHandler's InventoryUpdate, TeamUpdate
-/// and UpdateClanLastSeen.
+/// BasePlayer.EndSleeping's invokes: ScheduledDeath cancelled, InventoryUpdate's repeat draw
+/// (returned: ours' own inventory update runs on it), and under lockstep the vanilla
+/// InvokeHandler's InventoryUpdate, TeamUpdate and UpdateClanLastSeen.
 pub fn end_sleeping_invokes(world: &mut World, e: Entity) -> f32 {
     use super::invoke_handler::invoke_randomized;
+    super::invoke_handler::cancel_invoke(world, e, super::respawn::SCHEDULED_DEATH);
     let repeat = 0.1 * crate::rand::unpinned_range(world, "BasePlayer.EndSleeping", 0.99, 1.01);
     invoke_randomized(world, e, "BasePlayer.InventoryUpdate", 1.0, repeat, 0.0);
     if crate::teams::MAX_TEAM_SIZE > 0 {
