@@ -230,7 +230,9 @@ fn vehicle_fixed_update(world: &mut World, e: Entity, now: f32) {
         flags::set(world, e, flags::BROKEN, false);
     }
     let ammo_before = m.ammo;
-    fire::update_storage_state(world, e, &mut m);
+    if !fire::update_storage_state(world, e, &mut m) {
+        return;
+    }
     if can_be_used(world, e) && crate::vehicle::mount::mounted_on(world, e).is_some() {
         let w = |a: f32| f64::from(a);
         let fwd = (w(m.up_down) * 75.0 * w(FIXED_DT)) as f32;
