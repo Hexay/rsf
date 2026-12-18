@@ -135,6 +135,38 @@ impl HeightMap {
         (f64::from(TERRAIN_Y) + f64::from(h01) * f64::from(TERRAIN_HEIGHT)) as f32
     }
 
+    /// port: TerrainHeightMap.HeightMapQueryStructure.GetHeightFromUV — `HeightMapData.GetHeight01` as
+    /// Burst runs it (f32 per op, unlike the managed [`Self::height01`]), then `HeightOffset + h · HeightScale`.
+    #[crate::probe::hit]
+    pub fn height_from_uv(&self, u: f32, v: f32) -> f32 {
+        TERRAIN_Y + self.bilinear01_f32(u, v, true) * TERRAIN_HEIGHT
+    }
+
+    /// port: TerrainWaterMap.WaterMapQueryStructure.GetHeightFast — the mainland water layer by uv
+    /// (Burst, f32 per op; fractions unclamped).
+    #[crate::probe::hit]
+    pub fn water_height_fast(&self, u: f32, v: f32) -> f32 {
+        TERRAIN_Y + self.bilinear01_f32(u, v, false) * TERRAIN_HEIGHT
+    }
+
+    /// The `uv · (res − 1)` bilinear `GetHeight01` and `GetHeightFast` share; `clamp01` clamps the fractions.
+    fn bilinear01_f32(&self, u: f32, v: f32, clamp01: bool) -> f32 {
+        let last = self.res as i32 - 1;
+        let (fx, fz) = (u * last as f32, v * last as f32);
+        let (ix, iz) = (crate::math::cast::f32_i32(fx), crate::math::cast::f32_i32(fz));
+        let (mut tx, mut tz) = (fx - ix as f32, fz - iz as f32);
+        if clamp01 {
+            (tx, tz) = (tx.mono_clamp(0.0, 1.0), tz.mono_clamp(0.0, 1.0));
+        }
+        let (x, z) = (ix.mono_clamp(0, last), iz.mono_clamp(0, last));
+        let dx = i32::from(fx < last as f32);
+        let dz = if fz < last as f32 { self.res as i32 } else { 0 };
+        let i = z * self.res as i32 + x;
+        let h = |i: i32| f32::from(sample(&self.data, i as usize)) * SHORT_TO_FLOAT;
+        let top = (h(i + dx) - h(i)) * tx + h(i);
+        ((h(i + dz + dx) - h(i + dz)) * tx + h(i + dz) - top) * tz + top
+    }
+
     /// port: TerrainWaterMap.GetHeight(Vector3) over the "water" layer; `DeepSeaDepth` (the sea
     /// floor) inside the deep sea.
     #[crate::probe::hit]
