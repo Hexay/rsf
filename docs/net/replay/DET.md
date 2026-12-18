@@ -63,6 +63,9 @@ fixgate, the fast gate, replay-at and bin-archive call it when `data/regress` ho
 
 ## Judge
 
+`replay det judge <store> --out <run dir> --frames N` judges a finished run dir again (rewrites its
+report.json and report.txt): for timing or checking a judge change on a copy of a run dir, never on a store's `last-*`.
+
 The streams, each giving its first divergent frame (ours' step = vanilla frame + 1):
 
 - **draws**: the census against ours' randlog (`randdiff::det`);
