@@ -79,6 +79,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         super::invoke_lockstep::SEND_SYNC_VARS => super::sync_vars::send_queue(world, e),
         super::invoke_lockstep::SEND_ITEM_UPDATE => super::world_item::send_item_update(world, e),
         crate::io::force_update::METHOD => crate::io::force_update::run(world, e),
+        crate::io::force_update::XOR_DELAYED => crate::io::force_update::run_xor_delayed(world, e),
         crate::loot::refresh_clock::SPAWN_LOOT => crate::loot::refresh_clock::lockstep_spawn_loot(world, e),
         crate::loot::fridge::ELAPSED => {
             crate::loot::refresh_clock::end_lockstep_record(world, e);

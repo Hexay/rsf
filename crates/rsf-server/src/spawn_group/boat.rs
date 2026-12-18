@@ -293,6 +293,7 @@ fn cache_important_scientists(world: &mut World, boat: Entity) {
         inv.containers.0[BELT].dirty = true;
         for item in &gone {
             crate::building::pay::remove_item(world, item);
+            crate::entity::holster::on_added_removed_before_watch(world, npc, item.itemid);
         }
     }
     boat_ai::with_brain(world, boat, |_, b| (b.driver, b.spawned_scientists) = (driver, true));

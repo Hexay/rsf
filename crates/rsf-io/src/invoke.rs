@@ -139,6 +139,13 @@ impl Io {
         Some(self.invokes.add.remove(i).initial)
     }
 
+    /// Every queued action named `name`, out of the queue in queue order: `(id, initial)`.
+    pub fn take_queued_named(&mut self, name: &str) -> Vec<(u64, f32)> {
+        let (taken, kept): (Vec<_>, Vec<_>) = std::mem::take(&mut self.invokes.add).into_iter().partition(|a| a.name == name);
+        self.invokes.add = kept;
+        taken.into_iter().map(|a| (a.id, a.initial)).collect()
+    }
+
     /// `InvokeHandler.LateUpdate` at `self.clock.time`: runs each due action through `run`
     /// (`run(io, id, name)`), in curList order. A destroyed sender's actions are dropped. A
     /// repeat's `Random.Range(-random, random)` comes from `jitter(id, name, random)` (the host's
