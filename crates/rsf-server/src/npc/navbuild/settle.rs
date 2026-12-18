@@ -1,7 +1,7 @@
 //! `BaseVehicle`'s navmesh settle rebuilds: a vehicle that moved more than 1 m starts
 //! `InvokeRepeating(CheckNavmeshSettled, 1, 0.25)`; once it has not moved for 1 s it rebuilds its
 //! old bounds, then its new ones. TransformChanged runs from `NetworkPositionTick`
-//! (`entity::position_net`).
+//! (`entity::position_net`; a physics body's, e.g. a boat's: `item_physics::net_position`).
 
 use std::collections::HashMap;
 
@@ -94,6 +94,16 @@ pub fn server_init(world: &mut DeferredWorld, e: Entity, bounds: Bounds) {
     }
 }
 
+/// BaseVehicle.ServerInit's navmesh fields for a vehicle no rebuild request tracked (no
+/// NavRequests, or no bounds yet at its spawn hook).
+pub fn vehicle_server_init(world: &mut World, e: Entity) {
+    if world.get_resource::<Settles>().is_none_or(|s| s.0.contains_key(&e)) {
+        return;
+    }
+    let b = world_bounds(world, e).unwrap_or_default();
+    server_init(&mut DeferredWorld::from(world), e, b);
+}
+
 /// The save's vehicles (their `ServerInit` ran before the prefab table loaded).
 pub fn restored(world: &mut World) {
     let mut q = world.query_filtered::<Entity, With<crate::entity::Networkable>>();
@@ -129,8 +139,13 @@ pub fn transform_changed(world: &mut World, e: Entity) {
 #[crate::probe::hit]
 pub fn check_navmesh_settled(world: &mut World, e: Entity) {
     let now = time(world);
-    let settled = world.get_resource::<Settles>().and_then(|s| s.0.get(&e)).is_some_and(|v| now - v.moved_at >= 1.0);
-    if settled {
+    let settled = world.get_resource_mut::<Settles>().and_then(|mut s| {
+        let v = s.0.get_mut(&e)?;
+        let settled = now - v.moved_at >= 1.0;
+        v.pending &= !settled;
+        Some(settled)
+    });
+    if settled == Some(true) {
         cancel_invoke(world, e, CHECK);
         rebuild_tile(world, e);
     }
@@ -141,9 +156,7 @@ pub fn check_navmesh_settled(world: &mut World, e: Entity) {
 fn rebuild_tile(world: &mut World, e: Entity) {
     let Some(new) = world_bounds(world, e) else { return };
     let Some(old) = world.get_resource_mut::<Settles>().and_then(|mut s| {
-        let v = s.0.get_mut(&e)?;
-        v.pending = false;
-        Some(std::mem::replace(&mut v.bounds, new))
+        Some(std::mem::replace(&mut s.0.get_mut(&e)?.bounds, new))
     }) else {
         return;
     };
