@@ -17,8 +17,11 @@ case ${1:-} in
     [ $# = 9 ] || { sed -n '3p' "$0" >&2; exit 2; }
     res=$(realpath "$2") head=$3 base=$4 cmp=$5 n=$6 ab=$(realpath "$7") bin=$8 remote=$9
     if [ "$bin" != - ]; then
-      mkdir -p "$res/bin" && cp --reflink=auto "$bin" "$res/bin/replay" || exit 1
-      [ ! -f "$bin-physx" ] || cp --reflink=auto "$bin-physx" "$res/bin/replay-physx" || exit 1
+      # prove.sh replays from its copy in <res>/bin already
+      if [ "$(realpath "$bin")" != "$res/bin/replay" ]; then
+        mkdir -p "$res/bin" && cp --reflink=auto "$bin" "$res/bin/replay" || exit 1
+        [ ! -f "$bin-physx" ] || cp --reflink=auto "$bin-physx" "$res/bin/replay-physx" || exit 1
+      fi
       bin=$res/bin/replay
       # an older proof of this branch can't be accepted once this one exists: its kept binaries go
       for o in "${res%/*}"/*/bin; do [ "$o" = "$res/bin" ] || [ ! -d "$o" ] || "$here/rm-out.sh" "$o" >/dev/null; done
