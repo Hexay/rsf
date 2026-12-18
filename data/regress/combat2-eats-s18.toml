@@ -22,7 +22,7 @@ console = false
 "window.sav" = "68327386beff72d6efad8e4c4ff6d02bf216ee61e57d16ffe075d0b587da431e"
 
 [expect]
-max_differ = 33
+max_differ = 32
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 0
@@ -272,6 +272,7 @@ absent = [
     "rpc rpc_pickupstart missing update @ lamb: -",
     "rpc sv_requestfile missing update @ lamb: RPC_WantsPush: refused",
     "ConsoleCommand missing destroy boar.corpse @ -: -",
+    "rpc finishbuilding missing update @ boatbuildingstation.deployed: -",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: RPC_WantsPush: refused",
@@ -286,7 +287,6 @@ causes = [
     "ConsoleCommand missing spawn pipetool.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient missing rpc updateditemcontainer @ pipetool.entity: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc finishbuilding missing update @ boatbuildingstation.deployed: -",
     "rpc itemcmd missing rpc client_receiveteaminfo @ -: -",
     "rpc itemcmd missing rpc rpc_playnpcattackimpactsound @ -: -",
     "rpc moveitem extra rpc updateditemcontainer @ -: -",

@@ -1,5 +1,5 @@
 //! `BoatBuildingStation` (BoatBuildingStation.cs:237-880, 1214-1313): the per-player station list,
-//! the station grid lookups, edit-mode entry, cooldowns and auto close. Live static-station spawn is
+//! the station grid lookups and auto close. Live spawn, edit mode, cooldowns and the RPCs are
 //! `deployable::boat_station`. Breadth pass: unwired; engine calls are [`StationEffect`]s, the
 //! build-area queries (`Vis.Entities` over the area OBB) are values.
 
@@ -10,8 +10,6 @@ use bevy_ecs::prelude::*;
 use rsf_ai::spatial::Grid;
 use rsf_physics::Vec3;
 use rsf_proto::generated::protobuf::BoatBuildingStation as ProtoBoatBuildingStation;
-
-use crate::base::flags::{BUSY, ON};
 
 /// The stations' statics: `bbsPerPlayer`, `max_bbs`, `serverStations`, the global cooldown and convars.
 #[derive(Resource)]
@@ -78,14 +76,6 @@ pub enum StationEffect {
     FinishBuilding,
     KillGib(u64),
     Log(String),
-}
-
-fn scope_set(s: &mut StationState, flag: i32, on: bool, out: &mut Vec<StationEffect>) {
-    let old = s.flags;
-    s.flags = if on { s.flags | flag } else { s.flags & !flag };
-    if s.flags != old {
-        out.push(StationEffect::SendNetworkUpdate);
-    }
 }
 
 /// port: BoatBuildingStation.GetBBSCount
@@ -189,57 +179,6 @@ pub fn log_building_event(st: &BoatStations, pos: Vec3, player: Option<LogPlayer
     Some(b)
 }
 
-/// port: BoatBuildingStation.ClearCooldown
-#[crate::probe::hit]
-pub fn clear_cooldown(s: &mut StationState) -> Vec<StationEffect> {
-    let mut out = Vec::new();
-    s.clear_cooldown_invoking = false;
-    scope_set(s, BUSY, false, &mut out);
-    out
-}
-
-/// port: BoatBuildingStation.StartCooldown
-#[crate::probe::hit]
-pub fn start_cooldown(s: &mut StationState, st: &mut BoatStations, now: f32) -> Vec<StationEffect> {
-    start_global_edit_finish_cool_down(st, now);
-    if st.edit_finish_use_interval <= 0.0 {
-        return clear_cooldown(s);
-    }
-    let mut out = Vec::new();
-    scope_set(s, BUSY, true, &mut out);
-    if s.clear_cooldown_invoking {
-        out.push(StationEffect::CancelInvoke(StationInvoke::ClearCooldown));
-    }
-    s.clear_cooldown_invoking = true;
-    out.push(StationEffect::Invoke { what: StationInvoke::ClearCooldown, delay: st.edit_finish_use_interval });
-    out
-}
-
-/// port: BoatBuildingStation.StartAutoCloseInvoke
-#[crate::probe::hit]
-pub fn start_auto_close_invoke(s: &mut StationState, st: &BoatStations) -> Vec<StationEffect> {
-    let mut out = Vec::new();
-    if s.check_auto_close_invoking {
-        out.push(StationEffect::CancelInvoke(StationInvoke::CheckAutoClose));
-    }
-    s.auto_close_pass_count = 0;
-    s.check_auto_close_invoking = true;
-    let i = st.auto_close_player_check_interval;
-    out.push(StationEffect::InvokeRandomized {
-        what: StationInvoke::CheckAutoClose,
-        delay: i,
-        repeat: i,
-        random: (f64::from(i) * 0.1) as f32,
-    });
-    out
-}
-
-/// port: BoatBuildingStation.StopAutoCloseInvoke
-#[crate::probe::hit]
-pub fn stop_auto_close_invoke(s: &mut StationState) -> Option<StationEffect> {
-    std::mem::take(&mut s.check_auto_close_invoking).then_some(StationEffect::CancelInvoke(StationInvoke::CheckAutoClose))
-}
-
 /// port: BoatBuildingStation.CheckAutoClose — `trigger_players` = `AutoClosePlayerTrigger.contents`
 /// count, `area_entities` = every entity in the build area; `finish` runs `FinishBuilding()`.
 #[crate::probe::hit]
@@ -266,17 +205,11 @@ pub fn check_auto_close(
         if let Some(l) = log_building_event(st, pos, None, None, "Finish building requested by CheckAutoClose.", now) {
             out.push(StationEffect::Log(l));
         }
-        if finish() {
-            out.extend(stop_auto_close_invoke(s));
+        if finish() && std::mem::take(&mut s.check_auto_close_invoking) {
+            out.push(StationEffect::CancelInvoke(StationInvoke::CheckAutoClose));
         }
     }
     out
-}
-
-/// port: BoatBuildingStation.UnStickExplosives — children last to first.
-#[crate::probe::hit]
-pub fn un_stick_explosives(children: &[(u64, bool)]) -> Vec<StationEffect> {
-    children.iter().rev().filter(|c| c.1).map(|c| StationEffect::UnStick(c.0)).collect()
 }
 
 /// port: BoatBuildingStation.GetPlayerBoats — the area's `PlayerBoat`s (layer mask 134217728);
@@ -293,28 +226,6 @@ pub fn convert_player_boat_to_construction(boats_in_area: &[u64]) -> Option<Stat
         [b] => Some(StationEffect::ConvertBoat(b)),
         _ => None,
     }
-}
-
-/// port: BoatBuildingStation.EnterEditMode — `children` = (id, is `TimedExplosive`).
-#[crate::probe::hit]
-pub fn enter_edit_mode(
-    s: &mut StationState,
-    st: &mut BoatStations,
-    now: f32,
-    boats_in_area: &[u64],
-    children: &[(u64, bool)],
-) -> Vec<StationEffect> {
-    let mut out = Vec::new();
-    if s.flags & ON != 0 {
-        return out;
-    }
-    set_last_interaction_time(s, now);
-    out.extend(start_cooldown(s, st, now));
-    out.extend(convert_player_boat_to_construction(boats_in_area));
-    scope_set(s, ON, true, &mut out);
-    out.extend(start_auto_close_invoke(s, st));
-    out.extend(un_stick_explosives(children));
-    out
 }
 
 /// port: BoatBuildingStation.OnFlagsChanged — the base's only.
