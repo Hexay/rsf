@@ -4,39 +4,14 @@
 //! the vector skips; anything ours doesn't model on that entity is `UNMODELLED`: the run goes on and
 //! a fail names it.
 
-use std::collections::HashMap;
-use std::sync::OnceLock;
+use std::collections::{BTreeSet, HashMap};
+use std::sync::{Mutex, OnceLock};
 
 use bevy_ecs::prelude::{Entity, World};
 use serde_json::Value;
 
 use crate::probe::{V, inventory};
 use crate::watch::{Field, Static};
-
-inventory::submit! {
-    Field {
-        path: "creationFrame",
-        read: |w, e| w.get::<crate::entity::Networkable>(e).map(|n| V::Int(n.creation_frame as i64)),
-        set: Some(|w, e, v| {
-            let f = v.as_u64().ok_or_else(|| format!("not a frame: {v}"))?;
-            w.get_mut::<crate::entity::Networkable>(e).ok_or("no Networkable")?.creation_frame = f;
-            Ok(())
-        }),
-    }
-}
-
-// a root's kept quaternion (`set_ServerRotation`); one ours holds only as Euler stays unmodelled
-inventory::submit! {
-    Field {
-        path: "transform.rotation",
-        read: |w, e| {
-            let euler = w.get::<crate::entity::Transform>(e)?.rotation;
-            let held = w.get::<crate::entity::bounds::StoredRotation>(e).filter(|s| s.euler == euler)?;
-            crate::children::parent_of(w, e).is_none().then(|| V::from(held.q))
-        },
-        set: None,
-    }
-}
 
 /// Node keys the build itself answers (spawn from prefab and pose).
 pub const SPAWN_KEYS: &[&str] = &["prefabID", "transform.position", "transform.rotation", "IsDestroyed", "children"];
@@ -51,16 +26,52 @@ fn registrations(path: &str) -> &'static [&'static Field] {
     map.get(path).map_or(&[], Vec::as_slice)
 }
 
-/// The registration of `path` that reads `e`; several types may name a field alike, and one that
-/// reads none of them models it for another type only: `e`'s is unmodelled, as an unregistered one.
-fn field(world: &World, e: Entity, path: &str) -> Option<&'static Field> {
-    let reads = |f: &Field| (f.read)(world, e).is_some();
-    registrations(path).iter().copied().find(|f| reads(f)).or_else(|| POSE.iter().find(|f| f.path == path && reads(f)))
+/// `path on Type` for every lookup two registrations answered (see [`field`]); tests/vectors.rs fails on any.
+static COLLISIONS: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new());
+
+pub fn collisions() -> Vec<String> {
+    COLLISIONS.lock().map(|c| c.iter().cloned().collect()).unwrap_or_default()
 }
 
-/// Any root's pose, below the type-specific registrations (a car's). Position is set because a
+/// The registration of `path` that reads `e`; several types may name a field alike, and one that
+/// reads none of them models it for another type only: `e`'s is unmodelled, as an unregistered one.
+/// Two that both read `e` would be picked by link order (`inventory`), which differs between builds:
+/// an error, recorded in [`COLLISIONS`].
+pub(crate) fn field(world: &World, e: Entity, path: &str) -> Result<Option<&'static Field>, String> {
+    let reads = |f: &Field| (f.read)(world, e).is_some();
+    let mut hits = registrations(path).iter().copied().filter(|f| reads(f));
+    match (hits.next(), hits.next()) {
+        (Some(_), Some(_)) => {
+            let ty = crate::deployable::ctx::prefab(world, e).map_or("?", |p| p.type_name.as_str());
+            let what = format!("{path} on {ty}");
+            if let Ok(mut c) = COLLISIONS.lock() {
+                c.insert(what.clone());
+            }
+            Err(format!("ambiguous: 2+ registrations read {what}"))
+        }
+        (one, _) => Ok(one.or_else(|| POSE.iter().find(|f| f.path == path && reads(f)))),
+    }
+}
+
+/// Any entity's pose, below the type-specific registrations (a car's). Position is set because a
 /// mid-ServerInit pre (a swimming animal) holds an unclamped point its restore moved; scale isn't saved.
-static POSE: [Field; 2] = [
+/// Rotation: a root's kept quaternion (`set_ServerRotation`; one ours holds only as Euler stays
+/// unmodelled), a `SetParent` child's world rotation (template/slot children aren't in Unity's frame).
+static POSE: [Field; 4] = [
+    Field {
+        path: "transform.rotation",
+        read: |w, e| {
+            let euler = w.get::<crate::entity::Transform>(e)?.rotation;
+            let held = w.get::<crate::entity::bounds::StoredRotation>(e).filter(|s| s.euler == euler)?;
+            crate::children::parent_of(w, e).is_none().then(|| V::from(held.q))
+        },
+        set: None,
+    },
+    Field {
+        path: "transform.rotation",
+        read: |w, e| crate::children::parenting::world_pose(w, e).map(|(_, q)| V::from(q)),
+        set: None,
+    },
     Field {
         path: "transform.position",
         read: |w, e| w.get::<crate::entity::Transform>(e).filter(|_| crate::children::parent_of(w, e).is_none()).map(|t| V::from(t.position)),
@@ -89,12 +100,13 @@ fn static_(path: &str) -> Option<&'static Static> {
 
 /// Whether ours models `path` on `e` with a setter.
 pub fn settable(world: &World, e: Entity, path: &str) -> bool {
-    field(world, e, path).is_some_and(|f| f.set.is_some() && (f.read)(world, e).is_some())
+    field(world, e, path).ok().flatten().is_some_and(|f| f.set.is_some() && (f.read)(world, e).is_some())
 }
 
 /// A registration's value, else the prefab constant, else the saved value (`emit::fields`).
 pub fn read_v(world: &World, e: Entity, path: &str) -> Option<V> {
     field(world, e, path)
+        .ok()?
         .and_then(|f| (f.read)(world, e))
         .or_else(|| crate::emit::fields::constants::read(world, e, path))
         .or_else(|| crate::emit::fields::saved::read(world, e, path))
@@ -140,7 +152,7 @@ pub const UNMODELLED: &str = "not settable";
 /// saved one goes through ours' save and the type's Load (`emit::fields::saved::write`); else it
 /// may be one whose setter makes its state (the first setter that takes it), else unmodelled.
 pub fn set(world: &mut World, e: Entity, path: &str, val: &Value) -> Result<(), String> {
-    let Some(f) = field(world, e, path) else {
+    let Some(f) = field(world, e, path)? else {
         if let Some(c) = crate::emit::fields::constants::read(world, e, path) {
             return held(c.json(), val);
         }
