@@ -60,7 +60,7 @@ impl Ocean {
         if bytes.len() != beauforts.len() * FRAMES * TEXELS * 6 {
             return Err(format!("{}: {} bytes for {} spectra", dat.display(), bytes.len(), beauforts.len()));
         }
-        let data = bytes.chunks_exact(6).map(|c| std::array::from_fn(|i| i16::from_le_bytes([c[2 * i], c[2 * i + 1]]))).collect();
+        let data = bytes.as_chunks::<6>().0.iter().map(|c| std::array::from_fn(|i| i16::from_le_bytes([c[2 * i], c[2 * i + 1]]))).collect();
         Ok(Self {
             one_over_octave0: 1.0 / *octaves.first().ok_or("ocean.json: octaveScales empty")?,
             ranges: hexes(&v["spectrumRanges"]).ok_or("ocean.json: spectrumRanges")?,
