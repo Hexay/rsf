@@ -71,7 +71,7 @@ fn line(world: &World, f: i64, handler: &str, i: usize, a: InvokeAction, due: f3
     let info = net.and_then(|n| world.resource::<Prefabs>().get(n.prefab_id));
     let (ty, id, at) = match (net, info) {
         (Some(n), Some(p)) => {
-            let ty = super::place::sender_type(&p.type_name, a.key.method).to_owned();
+            let ty = super::place::log_type(&p.type_name, a.key.method).to_owned();
             // a component's invoke targets the component, not a BaseNetworkable: InvokeLog's id is 0
             let id = if ty == p.type_name { n.id.0 } else { 0 };
             (ty, id, super::place::sender_where(world, a.key.sender, a.key.method).unwrap_or_else(|| "-".into()))

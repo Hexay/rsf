@@ -92,14 +92,48 @@ pub fn start_invokes(world: &mut World) -> InvokeHandler {
     list.sort_by(|a, b| a.0.cmp(&b.0));
     super::invoke_dump::note_sites(world, list.iter().map(|r| (r.2.key, r.1.as_str())));
     let mut h = InvokeHandler::default();
+    let mut keys = std::collections::HashMap::new();
     for (key, site, a) in list {
         // one-shots keep their due: registered at time 0 by the start frame's load. The phase is
         // the sort key's (an InvokeHandler-sent row labels its target type in `site`)
         let due = if a.repeat > 0.0 { phase(key.rsplit_once('/').map_or(&site, |k| k.0)) * a.repeat } else { a.initial };
         tracing::debug!(target: "lockstep", "start invoke {} {due} {site} {}", a.key.method, a.id);
         h.insert(a, due);
+        keys.insert(a.key, key);
     }
+    h.start_keys = Some(keys);
     h
+}
+
+/// tools/tap InvokeOrder.Prefix's: the start frame's first DoTick sorts the whole list, so
+/// the rows queued after the start list was built (a loaded animal's first `RootMotionPlayer.PlayServer`
+/// in the start frame's Update) take their canonical place, not the tail; a late repeat (finite
+/// due) is phased as the start rows. Once.
+pub fn normalize(world: &mut World, now: f32) {
+    let Some(mut keys) = world.get_resource_mut::<InvokeHandler>().and_then(|mut h| h.start_keys.take()) else { return };
+    let h = world.resource::<InvokeHandler>();
+    let late: Vec<_> = h.listed_actions().iter().filter(|a| !keys.contains_key(&a.key)).copied().collect();
+    let mut phased = Vec::new();
+    for a in late {
+        // TODO(exact): a late row ours can't place keeps the tail
+        let Some((key, site, _)) = super::boot_queue::row(world, a) else { continue };
+        if a.repeat > 0.0 && world.resource::<InvokeHandler>().due_of(a.key).is_some_and(|d| !d.is_nan()) {
+            phased.push((a.key, now + phase(&site) * a.repeat));
+        }
+        keys.insert(a.key, key);
+    }
+    let h = world.resource::<InvokeHandler>();
+    let mut order: Vec<usize> = (0..h.len()).collect();
+    let at = |i: usize| keys.get(&h.listed_actions()[i].key);
+    order.sort_by(|&x, &y| match (at(x), at(y)) {
+        (Some(a), Some(b)) => a.cmp(b),
+        (a, b) => b.is_some().cmp(&a.is_some()),
+    });
+    let mut h = world.resource_mut::<InvokeHandler>();
+    h.reorder(&order);
+    for (k, due) in phased {
+        h.set_due(k, due);
+    }
 }
 
 /// `MissionPoint.DropToGround`, one per scene point with `dropToGround` (truth

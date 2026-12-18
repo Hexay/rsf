@@ -121,7 +121,16 @@ pub(crate) const COMPONENTS: &[&str] = &["Buoyancy", "PlayerInventory", "RootMot
 
 /// InvokeOrder's sender type: a component invoke's (`Buoyancy.CheckSleepState`,
 /// `PlayerInventory.UpdatedVisibleHolsteredItems`) is the component's, not its entity's `type_name`.
+/// `RootMotionPlayer.PlayServer` invokes on its `baseEntity`: the entity's type.
 pub(crate) fn sender_type<'a>(type_name: &'a str, method: &str) -> &'a str {
+    match log_type(type_name, method) {
+        "RootMotionPlayer" => type_name,
+        t => t,
+    }
+}
+
+/// InvokeLog's type column (det-invokes.txt): the delegate's target, a component's for every [`COMPONENTS`] method.
+pub(crate) fn log_type<'a>(type_name: &'a str, method: &str) -> &'a str {
     let declaring = method.split_once('.').map_or("", |(t, _)| t);
     COMPONENTS.iter().find(|&&c| c == declaring).copied().unwrap_or(type_name)
 }

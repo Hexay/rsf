@@ -83,6 +83,8 @@ pub struct InvokeHandler {
     pub(super) npt: HashMap<Entity, super::position_net::Tick>,
     /// Senders between their `Networkable` and Spawn's tail (`super::global::spawn_finished`).
     pub(super) spawning: Vec<Entity>,
+    /// The installed start rows' sort keys until the start frame's normalize (`determinism::start_list::normalize`).
+    pub(crate) start_keys: Option<HashMap<Key, String>>,
 }
 
 impl InvokeHandler {
@@ -164,6 +166,28 @@ impl InvokeHandler {
     /// The queued adds, in queue order.
     pub fn queued(&self) -> &[InvokeAction] {
         &self.add.vals
+    }
+
+    /// `curList` rebuilt as `order` (old indices) lists it.
+    pub(crate) fn reorder(&mut self, order: &[usize]) {
+        let (keys, dues): (Vec<_>, Vec<_>) = order.iter().map(|&i| (self.keys[i], self.dues[i])).unzip();
+        self.idx = keys.iter().enumerate().map(|(i, a)| (a.key, i)).collect();
+        (self.keys, self.dues) = (keys, dues);
+    }
+
+    pub(crate) fn due_of(&self, k: Key) -> Option<f32> {
+        self.idx.get(&k).map(|&i| self.dues[i])
+    }
+
+    pub(crate) fn set_due(&mut self, k: Key, due: f32) {
+        if let Some(&i) = self.idx.get(&k) {
+            self.dues[i] = due;
+        }
+    }
+
+    /// The listed actions, in `curList` order.
+    pub(crate) fn listed_actions(&self) -> &[InvokeAction] {
+        &self.keys
     }
 
     pub fn len(&self) -> usize {
