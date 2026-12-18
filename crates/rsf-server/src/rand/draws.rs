@@ -27,6 +27,9 @@ pub struct Site {
 #[derive(Resource, Debug, Default)]
 pub struct Draws {
     pub sites: HashMap<String, Site>,
+    /// A det boot's calls its boot left unmade, held for the start frame's work queues
+    /// (`brain::frame`): vanilla's start-frame ServerMgr.Update runs them before its InitState.
+    pub start_pass: HashMap<String, Site>,
     pub(super) cursor: Option<[u32; 4]>,
     pub(super) scope: u64,
     /// Who draws now (a SubFill's population, [`super::set_label`]): names spills.

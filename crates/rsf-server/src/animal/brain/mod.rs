@@ -439,6 +439,21 @@ fn pass_mut(world: &mut World) -> Mut<'_, Pass> {
     world.resource_mut::<Pass>()
 }
 
+/// The det boot's held pins (`Draws::start_pass`) as the draws' pins for the start frame's work
+/// queues (`on`), whether there were any; then (`!on`) dropped, as the InitState after them does.
+fn start_pass_pins(world: &mut World, on: bool) -> bool {
+    let Some(mut d) = world.get_resource_mut::<crate::rand::Draws>() else { return false };
+    if !on {
+        d.sites.clear();
+        return true;
+    }
+    if d.start_pass.is_empty() {
+        return false;
+    }
+    d.sites = std::mem::take(&mut d.start_pass);
+    true
+}
+
 /// The frame's brains: attach new animals, then tick each (`tick::tick`).
 pub fn frame(world: &mut World) {
     let now = crate::clocks::vanilla::time(world);
@@ -455,6 +470,7 @@ pub fn frame(world: &mut World) {
     attach(world, &mut ai, &animals);
     let mut layers = world.remove_resource::<crate::world::layers::TerrainLayers>();
     let grids = sight::Grids::of(world, &animals);
+    let start_pass = start_pass_pins(world, true);
     // ServerMgr.Update: defaultWorkQueue.RunList, then critterWorkQueue.RunList
     for critter in [false, true] {
         queue::run_list(world, critter, |world, e| {
@@ -480,6 +496,9 @@ pub fn frame(world: &mut World) {
         });
     }
     livestock::ran_queue(world, now);
+    if start_pass {
+        start_pass_pins(world, false);
+    }
     trace::flush(world);
     if let Some(l) = layers {
         world.insert_resource(l);

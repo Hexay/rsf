@@ -132,12 +132,14 @@ pub fn install(world: &mut World, dt: f64, c: &super::DetermConvars) {
         tod.fraction = f;
         tod.phased = true;
     }
-    // boot pins end at the start frame's InitState (tools/replay det/boot.rs): a call ours' boot left
-    // unmade is no later draw's (PuzzleReset.Start's ResetTimer: ours' reset ticks come from the start list)
+    // boot pins end at the start frame's InitState (tools/replay det/boot.rs), which vanilla's
+    // start-frame ServerMgr.Update runs after its work queues (det-ai-short: 20 loaded Gen2 animals'
+    // first OnStateEnter). A call ours' boot left unmade is only those queues' (PuzzleReset.Start's
+    // ResetTimer: ours' reset ticks come from the start list)
     if world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.boot)
         && let Some(mut d) = world.get_resource_mut::<crate::rand::Draws>()
     {
-        d.sites.clear();
+        d.start_pass = std::mem::take(&mut d.sites);
     }
 }
 
