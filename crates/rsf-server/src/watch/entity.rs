@@ -25,16 +25,6 @@ inventory::submit! {
     }
 }
 
-// a `SetParent` child's world rotation; roots are the spawn's (vector::fields::SPAWN_KEYS), and
-// template/slot children aren't modelled in Unity's frame (a seat's bone, a container's door)
-inventory::submit! {
-    super::Field {
-        path: "transform.rotation",
-        read: |w, e| crate::children::parenting::world_pose(w, e).map(|(_, q)| V::from(q)),
-        set: None,
-    }
-}
-
 inventory::submit! {
     super::Field {
         path: "<OwnerID>k__BackingField",
