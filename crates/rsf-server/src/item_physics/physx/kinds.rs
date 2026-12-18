@@ -178,9 +178,8 @@ pub fn build(s: &Scene, kind: Kind, p: [f32; 3], q: [f32; 4], v: [f32; 3], w: [f
         Kind::Boat { prefab, rb } => {
             let lib = s.cells.library();
             // Instantiate: one rerun per collider joining; SetActive: one for the Rigidbody and one per
-            // collider (gdb on UnityPlayer 0x15c2aa0, research/thrown-handover.md). TODO(exact): Instantiate
-            // joins them parent before children (pre-order), `creation_order` is the statics' post-order
-            let all = super::cells::placed_all(lib, prefab, Vec3::ZERO, Quat::IDENTITY, Vec3::ONE);
+            // collider (gdb on UnityPlayer 0x15c2aa0, research/thrown-handover.md)
+            let all = super::cells::placed_instantiated(lib, prefab, Vec3::ZERO, Quat::IDENTITY, Vec3::ONE);
             let mut sync: Vec<u8> = all.iter().map(|&(_, trigger)| u8::from(!trigger)).collect();
             sync.extend(std::iter::repeat_n(0, 1 + all.len()));
             // The body holds none of its child entities' colliders: vanilla's rhib.deepsea (probe of
