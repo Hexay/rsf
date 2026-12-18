@@ -10,7 +10,14 @@ mkdir -p "$p/w/tools" "$p/w/data/regress" && cp "$wt/tools/prove.sh" "$wt/tools/
   "$wt/tools/proof-accept.sh" "$wt/tools/fastgate.sh" "$wt/tools/docs-only.sh" "$wt/tools/rm-out.sh" "$p/w/tools/"
 for e in e1 e2 e3; do echo "name = \"$e\"" >"$p/w/data/regress/$e.toml"; done
 export PROVE_REC=$p/rec
-for s in quickcheck prepush det-build; do printf '#!/bin/sh\necho "%s $*" >>"$PROVE_REC"\n' "$s" >"$p/w/tools/$s.sh"; done
+for s in quickcheck det-build; do printf '#!/bin/sh\necho "%s $*" >>"$PROVE_REC"\n' "$s" >"$p/w/tools/$s.sh"; done
+# prepush: PP_RELINK=1 rebuilds target/sim/replay as a real one might; PP_FAIL=1 fails
+cat >"$p/w/tools/prepush.sh" <<'EOF'
+#!/bin/sh
+echo "prepush $*" >>"$PROVE_REC"
+[ -z "$PP_RELINK" ] || echo relinked >target/sim/replay
+[ -z "$PP_FAIL" ] || { echo "prepush FAIL after 1 s"; exit 1; }
+EOF
 printf '#!/bin/sh\necho ship >>"$PROVE_REC"\necho "SHIP toy pushed"\n' >"$p/w/tools/ship.sh"
 printf '#!/bin/sh\nshift\nexec "$@"\n' >"$p/w/tools/locked.sh"
 printf '#!/bin/sh\necho "%s/bin/replay-master"\n' "$p" >"$p/w/tools/replay-at.sh"
@@ -19,6 +26,10 @@ printf '#!/bin/sh\nb=out/baseline/$2; mkdir -p $b; echo $2 >$b/commit\nfor e in 
 # ab-bytes --baseline <bl> <bin> <entry>…: each entry PASS, same bytes; the replayed entries in $PROVE_REC
 cat >"$p/w/tools/ab-bytes.sh" <<'EOF'
 #!/bin/sh
+# PP_BESIDE=1: prepush must have started (up to 5 s) before the replays end
+[ -z "$PP_BESIDE" ] || for i in 1 2 3 4 5 6 7 8 9 10; do grep -q '^prepush' "$PROVE_REC" && break; sleep 0.5; done
+grep -q '^prepush' "$PROVE_REC" && echo "ab-bytes: prepush running" >>"$PROVE_REC"
+echo "ab-bin $3" >>"$PROVE_REC"
 shift 3
 echo "ab-bytes $*" >>"$PROVE_REC"
 mkdir -p out/ab-runs/t/b
@@ -54,7 +65,7 @@ done
 printf '#!/bin/sh\n[ "$1" = metadata ] && { echo "{\\"target_directory\\":\\"$PWD/target\\"}"; exit 0; }\nmkdir -p target/sim && cp "%s/bin/replay-branch" target/sim/replay\n' "$p" >"$p/bin/cargo"
 chmod +x "$p/w/tools/"*.sh "$p/bin/"*
 mkdir -p "$p/cap" && echo '{}' >"$p/cap/tap.jsonl"
-echo out/ >"$p/w/.gitignore" && echo base >"$p/w/f.txt"
+printf 'out/\ntarget/\n' >"$p/w/.gitignore" && echo base >"$p/w/f.txt"
 pg add -A && pg commit -q -m base && pg branch -M master && pg push -q origin master
 pg checkout -q -b fix-a && echo fix >"$p/w/g.txt" && pg add -A && pg commit -q -m fix
 # prove [env…] [-- args]: a fresh run; summary in $p/out, rc in $p/rc
@@ -106,15 +117,21 @@ check "prove: no baseline of the merge base: the newest ancestor's, the uncovere
 prove -- --entries e1 --exact-base
 check "prove --exact-base: waits for (builds) the merge base's own" 0 bash -c "$(declare -f said); p='$p'; said 'vs master ${c2:0:9}\$' 0 && [ -s '$bl/$c2/table.tsv' ]"
 check "prove: a proof of some entries writes no manifest" 1 test -e "$p/w/$(grep -o 'out/prove/[^ ]*/' "$p/out" | tail -n 1)manifest"
+check "prove: a proof without a manifest keeps no copy of its replay" 1 test -e "$p/w/$(grep -o 'out/prove/[^ ]*/' "$p/out" | tail -n 1)bin"
+sleep 1 && prove PP_BESIDE=1 PP_RELINK=1 -- --entries e1
+check "prove: prepush runs beside the replays, which run a copy prepush's cargo can't relink" 0 bash -c "$(declare -f said); p='$p'; said 'ready to ship: yes' 0 &&
+  grep -qx 'ab-bytes: prepush running' '$PROVE_REC' && grep -q '^ab-bin $p/w/out/prove/fix-a/.*/bin/replay\$' '$PROVE_REC' && grep -q 'checks: .*prepush ok' '$p/out'"
+sleep 1 && prove PP_FAIL=1 -- --entries e1
+check "prove: a prepush failure beside the replays blocks and is named" 0 bash -c "$(declare -f said); p='$p'; said 'ready to ship: no (.*pp' 1 && said '  prepush: prepush FAIL' 1"
 
 # a full proof the gate may accept (tools/proof-accept.sh, fastgate.sh); gate stubs in the toy first
 printf '#!/bin/sh\nexit 0\n' >"$p/w/tools/emit-merge-regen.sh" && printf 'import sys\nsys.exit(0)\n' >"$p/w/tools/replay_inputs.py"
 printf '#!/bin/sh\necho "wave-judge: 0 fail(s) left"\n' >"$p/w/tools/wave-judge.sh"
 chmod +x "$p/w/tools/"*.sh && pg add -A && pg commit -q -m 'gate stubs'
-sleep 1 && prove -- --full
+sleep 1 && prove PP_RELINK=1 -- --full
 r=$p/w/$(grep -o 'out/prove/[^ ]*/' "$p/out" | tail -n 1)
-check "prove --full: a ready full proof writes a manifest that verifies, its replay kept" 0 bash -c \
-  "grep -qx 'mode full' '$r/manifest' && grep -qx 'env -' '$r/manifest' && sha256sum --quiet -c '$r/manifest.sha256' && [ -x '$r/bin/replay' ]"
+check "prove --full: a ready full proof writes a manifest that verifies, the replay that ran kept" 0 bash -c \
+  "grep -qx 'mode full' '$r/manifest' && grep -qx 'env -' '$r/manifest' && sha256sum --quiet -c '$r/manifest.sha256' && cmp -s '$r/bin/replay' '$p/bin/replay-branch'"
 pg push -q origin fix-a
 gc=$p/gc
 git clone -q "$p/origin.git" "$gc" 2>/dev/null && ln -s "$p/w/out" "$gc/out" && git -C "$gc" config user.email t@t && git -C "$gc" config user.name t

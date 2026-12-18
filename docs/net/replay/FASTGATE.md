@@ -57,10 +57,13 @@ A build drops the caller's `RSF_REGRESS_*` trial vars (a prove under `RSF_REGRES
 only), except `RSF_REGRESS_TRUTH`: master on that staged dump, kept apart in `out/baseline/truth-<key>/<sha>/`.
 
 ## Prove before shipping (`tools/prove.sh`)
-One background job after committing: merges origin/master (as ship.sh), builds replay once with the gate's profile,
-replays the branch side only, fresh (the gate's sample by default; `--entries`, `--reach`, `--full`; every
-entry when the diff hits § Full set; `--capture <dir>` too), compares with the merge base's baseline, then runs ship.sh's
-checks (trailers, quickcheck, prepush) and names each missing `Regress-Accept`, `Vector-Skip` or `Pin-Add` trailer. When
+One background job after committing: merges origin/master (as ship.sh), runs trailers and quickcheck, builds replay once
+with the gate's profile and copies it (and its `-physx` child) to `<stamp>/bin/`, then replays the branch side only from
+that copy, fresh (the gate's sample by default; `--entries`, `--reach`, `--full`; every entry when the diff hits § Full
+set; `--capture <dir>` too), with `tools/prepush.sh` running beside the replays (its cargo builds into the same `target/`,
+hence the copy; mem-admit arbitrates its rustcs against the replays). It compares with the merge base's baseline, waits
+for prepush and names each missing `Regress-Accept`, `Vector-Skip` or `Pin-Add` trailer. `progress.txt` says how long
+prepush ran and how long the proof waited for it. `bin/` is dropped unless a manifest keeps it. When
 the merge base has no ready baseline it compares with the newest master ancestor's that has one (`baseline.sh newest`)
 instead of waiting: the summary's first line names that sha and how many master commits it doesn't cover
 (`uncovered.txt`), whose effects then show as the branch's; the gate still judges against tip. `--exact-base` (and
@@ -97,8 +100,8 @@ default. First run syncs ~30 GB of stores (~9 min), later runs only changes. No 
 
 ## Proof accepted
 A ready full proof (`--full` or a full-set diff, every entry) writes `<stamp>/manifest` (head, tree, merge base, compared
-baseline, entries, host, remote, trial env, its ab-bytes dir) and `manifest.sha256` over every result file, and keeps its
-replay and `-physx` child in `<stamp>/bin/` (reflinks; an older proof's of that branch go). At step 6 the gate runs
+baseline, entries, host, remote, trial env, its ab-bytes dir) and `manifest.sha256` over every result file, and keeps the
+replay and `-physx` child it ran in `<stamp>/bin/` (reflinks; an older proof's of that branch go). At step 6 the gate runs
 `tools/proof-accept.sh check <tip>` in its checkout after the merge; the newest manifest of HEAD's tree holds when the
 hashes match, it was a ready full proof of as many entries as here, its merge base and compared baseline are both the tip
 (master moved by one commit: no), no trial or truth variable was set, it ran on this host and its replay is here (a
