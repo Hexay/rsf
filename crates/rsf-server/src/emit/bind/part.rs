@@ -22,10 +22,6 @@ fn path(this: H, name: &str) -> (Entity, String) {
     }
 }
 
-fn fields(p: &str) -> impl Iterator<Item = &'static Field> + '_ {
-    inventory::iter::<Field>().filter(move |f| f.path == p)
-}
-
 fn read(world: &World, e: Entity, p: &str) -> Option<V> {
     crate::vector::fields::read_v(world, e, p).map(|v| v.resolved(world))
 }
@@ -187,7 +183,10 @@ impl EcsCx<'_> {
         self.via_registry = true;
         let (e, p) = path(this, name);
         let json = v.to_json(self);
-        let set = fields(&p).filter(|f| (f.read)(&self.world, e).is_some()).find_map(|f| f.set).unwrap_or_else(|| unbound(&format!("member path {p}: no setter")));
+        let set = crate::vector::fields::field(&self.world, e, &p)
+            .unwrap_or_else(|err| unbound(&format!("member path {p}: {err}")))
+            .and_then(|f| f.set)
+            .unwrap_or_else(|| unbound(&format!("member path {p}: no setter")));
         // a setter may restore through a probed port (`disabled` → SetEnabled): a field store records nothing
         let _untraced = crate::probe::muted();
         set(&mut self.world, e, &json).unwrap_or_else(|err| unbound(&format!("member path {p}: {err}")));

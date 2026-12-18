@@ -164,6 +164,10 @@ fn server_vectors() {
         let moved: Vec<&String> = rep.outcomes.iter().filter(|(k, o)| again.outcomes.get(*k) != Some(*o)).map(|(k, _)| k).collect();
         assert!(moved.is_empty(), "outcomes differ between shuffled runs (leak): {moved:?}");
     }
+    let collisions = rsf_server::vector::field_collisions();
+    if let Ok(path) = std::env::var("RSF_FIELD_COLLISIONS") {
+        std::fs::write(&path, collisions.iter().map(|c| format!("{c}\n")).collect::<String>()).unwrap();
+    }
     let known = known(&root);
     let (mut unknown, mut pass, mut skip, mut kn, mut fu) = (Vec::new(), 0, 0, 0, 0);
     for (k, o) in &rep.outcomes {
@@ -187,6 +191,7 @@ fn server_vectors() {
     // std::io::stderr() bypasses libtest's capture: the summary shows without --nocapture
     _ = writeln!(std::io::stderr(), "vectors: {pass} pass, {kn} known, {skip} skip, {fu} fail-unmodelled, {} fail", unknown.len());
     assert!(unknown.is_empty(), "vector failures: {unknown:?}");
+    assert!(collisions.is_empty(), "2+ watch::Field registrations read one entity (src/vector/fields.rs `field`): {collisions:?}");
     // a filtered run or a missing bench can't be judged against a full baseline
     if let Ok(path) = std::env::var("RSF_VECTORS_BASELINE")
         && port.bench_error().is_none()
