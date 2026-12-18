@@ -44,11 +44,12 @@ fn deduce_socket(sockets: &[Socket], local: Vec3) -> Option<usize> {
 }
 
 fn attached(world: &World, car: Entity, data: &ModuleData, sockets: &[Socket]) -> Vec<Placed> {
-    // IsOnAVehicle / TryGetModuleAt: only modules ModuleEntityAdded took (AttachedModuleEntities) count
-    let added = world.get::<crate::vehicle::modular_car::ModularInventory>(car).map(|inv| inv.attached.clone());
+    // IsOnAVehicle / TryGetModuleAt: only modules ModuleEntityAdded took (AttachedModuleEntities) count; a module
+    // parented before then (a load's, before PostServerLoad's inventory) refreshes nothing
+    let added = world.get::<crate::vehicle::modular_car::ModularInventory>(car).map(|inv| inv.attached.clone()).unwrap_or_default();
     let mut out = Vec::new();
     for e in crate::entity::child_colliders::body_children(world, car) {
-        if added.as_ref().is_some_and(|a| !a.contains(&e)) {
+        if !added.contains(&e) {
             continue;
         }
         let (Some(p), Some(tf)) = (prefab(world, e), world.get::<crate::entity::Transform>(e)) else { continue };

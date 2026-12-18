@@ -46,6 +46,32 @@ pub(super) fn collider_conditionals(def: Option<&ModuleDef>, cols: &[BodyCollide
     out
 }
 
+/// The orders (`collider_conditionals`') of the colliders under conditional `k`'s GameObject as its `SetActive(false)`
+/// reaches them: each GameObject's after its descendants', siblings in order (gdb mass trace of car 11870's load,
+/// research/vehicles/car-sim.md § d2 (f)). A GameObject is a run of colliders with equal path and chain.
+pub(super) fn deactivation_order(def: &ModuleDef, cols: &[BodyCollider], k: usize) -> Vec<u32> {
+    let Some(go) = def.conditionals.get(k).and_then(|c| c.path.as_deref()) else { return Vec::new() };
+    let under = |path: &str, up: &str| path == up || path.strip_prefix(up).is_some_and(|r| r.starts_with('/'));
+    let same = |a: &BodyCollider, b: &BodyCollider| a.path == b.path && a.levels == b.levels;
+    let ancestor = |a: &BodyCollider, b: &BodyCollider| a.path != b.path && under(&b.path, &a.path) && b.levels.starts_with(&a.levels);
+    let mut out = Vec::new();
+    let mut stack: Vec<(&BodyCollider, Vec<u32>)> = Vec::new();
+    for (order, c) in cols.iter().filter(|c| under(&c.path, go)).enumerate() {
+        if let Some(top) = stack.last_mut().filter(|(t, _)| same(t, c)) {
+            top.1.push(order as u32);
+            continue;
+        }
+        while stack.last().is_some_and(|(t, _)| !ancestor(t, c)) {
+            out.extend(stack.pop().expect("checked").1);
+        }
+        stack.push((c, vec![order as u32]));
+    }
+    while let Some((_, orders)) = stack.pop() {
+        out.extend(orders);
+    }
+    out
+}
+
 /// `e`'s collider record: carbodies.json's, else vehiclebodies.json's (a bike).
 pub(super) fn data(world: &World, e: Entity) -> Option<(u64, BodyPrefab, Option<ModuleDef>)> {
     let n = world.get::<Networkable>(e)?;
