@@ -55,7 +55,8 @@ fn set(w: &mut World, e: Entity, f: impl FnOnce(&mut Settle)) -> Result<(), Stri
 inventory::submit! {
     crate::watch::Field {
         path: "lastPosition",
-        read: |w, e| read(w, e, |s| V::from(s.last_position)),
+        // Parachute.lastPosition hides BaseVehicle's: a vector's `lastPosition` there is Parachute's
+        read: |w, e| (!crate::vehicle::parachute::is(w, e)).then(|| read(w, e, |s| V::from(s.last_position))).flatten(),
         set: Some(|w, e, v| {
             let p = <rsf_physics::Vec3 as crate::vector::FromValue>::from_value(v).ok_or_else(|| format!("can't decode {v}"))?;
             set(w, e, |s| s.last_position = p.into())
