@@ -38,3 +38,28 @@ pub fn run(world: &mut World, e: Entity) {
         with_io(world, |io| rsf_io::base::mark_dirty_force_update_outputs(io, id));
     }
 }
+
+pub const XOR_DELAYED: &str = "XORSwitch.UpdateFlags_Delayed";
+
+/// XORSwitch.UpdateFromInput's first-input `Invoke(UpdateFlags_Delayed, 0.1)`s rsf-io just queued,
+/// moved in queue order to lockstep's `InvokeHandler`, where vanilla lists them with every other invoke.
+/// TODO(exact): rsf-io's `IsInvoking` guard no longer sees a carried one (a ResetState within 0.1 s).
+pub fn carry_xor_delayed(world: &mut World) {
+    if !world.contains_resource::<invoke_handler::InvokeHandler>() {
+        return;
+    }
+    let Some(mut s) = world.get_resource_mut::<IoState>() else { return };
+    let taken = s.io.take_queued_named(rsf_io::gates::UPDATE_FLAGS_DELAYED);
+    for (id, t) in taken {
+        if let Some(e) = world.resource::<IoState>().ents.get(&id).copied() {
+            invoke_handler::invoke_randomized(world, e, XOR_DELAYED, t, -1.0, 0.0);
+        }
+    }
+}
+
+/// The carried `UpdateFlags_Delayed`'s run.
+pub fn run_xor_delayed(world: &mut World, e: Entity) {
+    if let Some(id) = super::node_id(world, e) {
+        with_io(world, |io| rsf_io::gates::xor_update_flags(io, id, true));
+    }
+}
