@@ -82,9 +82,10 @@ pub fn mark_all_synced(world: &mut World) {
 /// `module`'s conditional `k` went inactive (`ConditionalObject.SetActive(false)`): its colliders' shapes leave
 /// `car`'s actor now, not at a sync (`Body::remove_conditional_shapes`).
 pub fn conditional_off(world: &mut World, car: Entity, module: Entity, k: usize) {
-    let Some(id) = world.get::<Networkable>(module).map(|n| n.id.0) else { return };
+    let Some((id, prefab, Some(def))) = super::car_body_live::data(world, module) else { return };
+    let off = super::car_body_live::deactivation_order(&def, &prefab.colliders, k);
     let Some(mut en) = car_mut(world, car) else { return };
-    let removed = en.0.car.body.remove_conditional_shapes(id, k as u32);
+    let removed = en.0.car.body.remove_conditional_shapes(id, k as u32, &off);
     if let Err(why) = removed {
         failed(world, car, &why);
     }

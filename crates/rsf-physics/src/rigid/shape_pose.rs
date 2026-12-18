@@ -122,16 +122,15 @@ impl super::body::Body {
     }
 
     /// Conditional `k` of module `module` deactivated: its colliders' shapes (nested conditionals' too) leave the actor
-    /// in their order under it (OnDisable per collider), each NpShapeManager::detachShape's `replaceWithLast`
-    /// (`swap_remove`) then one mass round — the hook log's 50 → 49 → 48 → 47 (research/vehicles/car-sim.md § Push 7).
-    pub fn remove_conditional_shapes(&mut self, module: u64, k: u32) -> Result<(), String> {
+    /// in `off`, their orders under it as the hierarchy's deactivation reaches them (OnDisable per collider), each
+    /// NpShapeManager::detachShape's `replaceWithLast` (`swap_remove`) then one mass round — the hook log's
+    /// 50 → 49 → 48 → 47 (research/vehicles/car-sim.md § Push 7).
+    pub fn remove_conditional_shapes(&mut self, module: u64, k: u32, off: &[u32]) -> Result<(), String> {
         let tagged = |w: &Vec<u32>| {
             let o = owner(w).filter(|o| o.entity == module)?;
             o.conditionals.iter().find(|c| c.0 == k).map(|c| c.1)
         };
-        let mut orders: Vec<u32> = self.owners.iter().filter_map(tagged).collect();
-        orders.sort_unstable();
-        for order in orders {
+        for &order in off {
             let Some(i) = self.owners.iter().position(|w| tagged(w) == Some(order)) else { continue };
             let shape = self.shapes.swap_remove(i);
             self.detached.push((shape, self.owners.swap_remove(i)));

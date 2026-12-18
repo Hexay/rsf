@@ -24,4 +24,11 @@ impl Body {
         self.unity_com = Some(com);
         self.update_mass_distribution_com(self.unity_com)
     }
+
+    /// `rigidBody.isKinematic = on`: turning it off runs one mass update over the shapes held (the first a car's
+    /// chassis gets, BaseModularVehicle.ServerInit).
+    pub fn unity_set_kinematic(&mut self, on: bool) -> Result<(), String> {
+        let was = std::mem::replace(&mut self.kinematic, on);
+        if was && !on { self.update_mass_distribution_com(self.unity_com) } else { Ok(()) }
+    }
 }

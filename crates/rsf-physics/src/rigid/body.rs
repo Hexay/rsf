@@ -35,6 +35,9 @@ pub struct Body {
     pub detached: Vec<(Vec<u32>, Vec<u32>)>,
     /// Unity's stored `centerOfMass` (native Rigidbody +0x88) once assigned; `None` while automatic (+0xba).
     pub unity_com: Option<Vec3>,
+    /// `Rigidbody.isKinematic`: no mass update runs while set, whatever joins or leaves (a modular car's chassis
+    /// until its ServerInit: gdb on 0x15c2aa0, research/vehicles/car-sim.md § d2 (f)); `unity_set_kinematic`.
+    pub kinematic: bool,
 }
 
 const IDENTITY: Pose = Pose { q: Quat::IDENTITY, p: Vec3::ZERO };
@@ -42,7 +45,7 @@ const IDENTITY: Pose = Pose { q: Quat::IDENTITY, p: Vec3::ZERO };
 impl Default for Body {
     fn default() -> Self {
         let z = Vec3::ZERO;
-        Body { shapes: Vec::new(), mass: 0.0, inv_mass: 0.0, inv_inertia: z, cmass: IDENTITY, body2world: IDENTITY, lin_acc: z, ang_acc: z, lin_dv: z, ang_dv: z, lin_vel: z, ang_vel: z, owners: Vec::new(), detached: Vec::new(), unity_com: None }
+        Body { shapes: Vec::new(), mass: 0.0, inv_mass: 0.0, inv_inertia: z, cmass: IDENTITY, body2world: IDENTITY, lin_acc: z, ang_acc: z, lin_dv: z, ang_dv: z, lin_vel: z, ang_vel: z, owners: Vec::new(), detached: Vec::new(), unity_com: None, kinematic: false }
     }
 }
 
@@ -118,6 +121,9 @@ impl Body {
     /// 0x15c2aa0 with Unity's explicit centre of mass, `None` while it is automatic (PhysX's from the shapes; with no
     /// computing shape the origin).
     pub fn update_mass_distribution_com(&mut self, com: Option<Vec3>) -> Result<(), String> {
+        if self.kinematic {
+            return Ok(());
+        }
         let shapes = shape_list(&self.shapes).map_err(|t| format!("setMassAndUpdateInertia: geometry type {t} not ported"))?;
         if !super::mass::computes(&shapes) {
             self.set_mass_space_inertia_tensor(Vec3::ONE);

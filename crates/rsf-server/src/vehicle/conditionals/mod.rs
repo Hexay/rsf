@@ -44,8 +44,14 @@ fn deduce_socket(sockets: &[Socket], local: Vec3) -> Option<usize> {
 }
 
 fn attached(world: &World, car: Entity, data: &ModuleData, sockets: &[Socket]) -> Vec<Placed> {
+    // IsOnAVehicle / TryGetModuleAt: only modules ModuleEntityAdded took (AttachedModuleEntities) count; a module
+    // parented before then (a load's, before PostServerLoad's inventory) refreshes nothing
+    let added = world.get::<crate::vehicle::modular_car::ModularInventory>(car).map(|inv| inv.attached.clone()).unwrap_or_default();
     let mut out = Vec::new();
     for e in crate::entity::child_colliders::body_children(world, car) {
+        if !added.contains(&e) {
+            continue;
+        }
         let (Some(p), Some(tf)) = (prefab(world, e), world.get::<crate::entity::Transform>(e)) else { continue };
         let Some(first) = deduce_socket(sockets, tf.position.into()).filter(|_| data.modules.contains_key(&p)) else { continue };
         out.push(Placed { e, prefab: p, first, taken: sockets_taken(world, e) });
@@ -154,6 +160,11 @@ pub(crate) fn health_fraction(world: &World, e: Entity) -> f32 {
 /// colliders re-placed.
 #[crate::probe::hit]
 pub fn refresh_car(world: &mut World, car: Entity) {
+    refresh_modules(world, car, |_| true);
+}
+
+/// `refresh_car` over the modules `which` picks: ModuleAdded's own refresh and RefreshModulesExcept's.
+pub fn refresh_modules(world: &mut World, car: Entity, which: impl Fn(Entity) -> bool) {
     let Some(data) = world.get_resource::<ModuleData>() else { return };
     let Some(sockets) = prefab(world, car).and_then(|p| data.chassis.get(&p)).cloned() else { return };
     if crate::combat::state::is_dead(world, car) {
@@ -164,7 +175,7 @@ pub fn refresh_car(world: &mut World, car: Entity) {
     let looks: Vec<(Entity, Look)> = mods.iter().zip(&defs).map(|(m, d)| (m.e, (m.prefab, d.as_ref().map_or(0, |d| d.visual_group)))).collect();
     let mut changed = Vec::new();
     for (&m, def) in mods.iter().zip(&defs) {
-        let Some(def) = def else { continue };
+        let Some(def) = def.as_ref().filter(|_| which(m.e)) else { continue };
         let health = health_fraction(world, m.e);
         let look = (m.prefab, def.visual_group);
         let mut adj = None;

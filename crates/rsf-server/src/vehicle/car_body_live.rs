@@ -46,6 +46,32 @@ pub(super) fn collider_conditionals(def: Option<&ModuleDef>, cols: &[BodyCollide
     out
 }
 
+/// The orders (`collider_conditionals`') of the colliders under conditional `k`'s GameObject as its `SetActive(false)`
+/// reaches them: each GameObject's after its descendants', siblings in order (gdb mass trace of car 11870's load,
+/// research/vehicles/car-sim.md § d2 (f)). A GameObject is a run of colliders with equal path and chain.
+pub(super) fn deactivation_order(def: &ModuleDef, cols: &[BodyCollider], k: usize) -> Vec<u32> {
+    let Some(go) = def.conditionals.get(k).and_then(|c| c.path.as_deref()) else { return Vec::new() };
+    let under = |path: &str, up: &str| path == up || path.strip_prefix(up).is_some_and(|r| r.starts_with('/'));
+    let same = |a: &BodyCollider, b: &BodyCollider| a.path == b.path && a.levels == b.levels;
+    let ancestor = |a: &BodyCollider, b: &BodyCollider| a.path != b.path && under(&b.path, &a.path) && b.levels.starts_with(&a.levels);
+    let mut out = Vec::new();
+    let mut stack: Vec<(&BodyCollider, Vec<u32>)> = Vec::new();
+    for (order, c) in (0u32..).zip(cols.iter().filter(|c| under(&c.path, go))) {
+        if let Some(top) = stack.last_mut().filter(|(t, _)| same(t, c)) {
+            top.1.push(order);
+            continue;
+        }
+        while let Some((_, done)) = stack.pop_if(|(t, _)| !ancestor(t, c)) {
+            out.extend(done);
+        }
+        stack.push((c, vec![order]));
+    }
+    while let Some((_, orders)) = stack.pop() {
+        out.extend(orders);
+    }
+    out
+}
+
 /// `e`'s collider record: carbodies.json's, else vehiclebodies.json's (a bike).
 pub(super) fn data(world: &World, e: Entity) -> Option<(u64, BodyPrefab, Option<ModuleDef>)> {
     let n = world.get::<Networkable>(e)?;
@@ -112,11 +138,15 @@ pub(super) fn car_body(world: &World, car: Entity) -> Option<Body> {
 /// A modular car's or bike's Rigidbody as its instantiation leaves it: the prefab's mass, the actor at the car's pose,
 /// its own colliders and those of the hierarchies already parented under it; a bike's ServerInit then sets its
 /// centre of mass and tensor (vehiclebodies.json `live`). A car without a truth body keeps the default.
+/// A modular car's chassis is kinematic until ServerInit, so its own colliders and InitShared's AddMass run no mass
+/// update; ServerInit's `isKinematic = false` runs the first, then each parented hierarchy's colliders join, one each.
+/// TODO(exact): a `disablePhysics` chassis stays kinematic.
 pub fn create(world: &mut World, car: Entity) {
     let Some((_, prefab, _)) = data(world, car) else { return };
     let frame = ride_frame(world, car);
+    let modular = world.get::<Engine>(car).is_some_and(|en| en.0.kind == rsf_vehicle::Kind::ModularCar);
     let chain = super::car_sync::chain(world, car);
-    let mut body = Body::default();
+    let mut body = Body { kinematic: modular, ..Body::default() };
     if let Some(root) = chain.first() {
         body.set_global_pose(Pose { q: root.rotation, p: root.position });
     }
@@ -125,7 +155,7 @@ pub fn create(world: &mut World, car: Entity) {
         .or(frame.map(|f| f.mass))
         .ok_or_else(|| "car prefab: no rigidbody mass".to_owned())
         .and_then(|m| body.unity_set_mass(m))
-        .and_then(|()| append_hierarchy(world, &mut body, &chain, car));
+        .and_then(|()| if modular { append_owner(world, &mut body, &chain, car) } else { append_hierarchy(world, &mut body, &chain, car) });
     match built {
         Ok(()) => {
             if let Some(f) = frame {
@@ -138,6 +168,23 @@ pub fn create(world: &mut World, car: Entity) {
     }
     // InitShared's AddMass(Mass, CentreOfMass, transform.position): a chassis' Mass is its rigidBody.mass
     change_mass(world, car, car, true);
+    if modular {
+        server_init(world, car);
+    }
+}
+
+/// BaseModularVehicle.ServerInit's `rigidBody.isKinematic = false`, then the hierarchies already parented under `car`.
+fn server_init(world: &mut World, car: Entity) {
+    let Some(mut body) = car_body(world, car).filter(|_| world.get::<Engine>(car).is_some_and(|en| en.0.car.live_body)) else { return };
+    let chain = super::car_sync::chain(world, car);
+    let mut built = body.unity_set_kinematic(false);
+    for c in crate::children::parented_children(world, car) {
+        built = built.and_then(|()| append_hierarchy(world, &mut body, &chain, c));
+    }
+    match built {
+        Ok(()) => store(world, car, body),
+        Err(why) => super::car_sync::failed(world, car, &why),
+    }
 }
 
 /// `e` itself or its nearest ancestor that is a modular car with a model, or a bike with a live body.
