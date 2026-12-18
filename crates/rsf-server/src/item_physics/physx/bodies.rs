@@ -1,4 +1,4 @@
-//! Body life: a launch (`launch`, `settle`) or a saved body at rest (`adopt_saved`) joins the
+//! Body life: a launch (`launch`, `settle`) or a saved body (`adopt_saved`) joins the
 //! scene at the next step as its `kinds` body; poses go back into `Transform`.
 
 use bevy_ecs::prelude::*;
@@ -22,8 +22,9 @@ fn is_root(world: &World, e: Entity) -> bool {
     world.get::<Restored>(e).and_then(|r| r.0.parent.as_ref()).is_none_or(|p| p.uid.0 == 0)
 }
 
-/// Saved bodies (no launch) inside loaded cells join asleep where they lie, as vanilla's
-/// Rigidbodies rest after load; in a replay, as vanilla held them at the start save (`saved`).
+/// Saved bodies (no launch) inside loaded cells join awake where they lie, as vanilla's Rigidbodies
+/// are at load (det-q-mount's backpacks 4659/4661 settle f0..f14); in a replay, as vanilla held them at
+/// the start save (`saved`).
 /// A replay's recorded track of one becomes its reference.
 pub fn adopt_saved(world: &mut World) {
     let mut q = world.query_filtered::<(Entity, &Transform), (Without<PhysxBody>, Without<ItemBody>)>();
@@ -35,7 +36,7 @@ pub fn adopt_saved(world: &mut World) {
         let uid = world.get::<crate::entity::Networkable>(e).map_or(0, |n| n.id.0);
         let body = match super::saved::restore(world, e, uid) {
             Some(r) => PhysxBody::Pending { v: r.v, w: r.w, asleep: r.asleep },
-            None => PhysxBody::Pending { v: [0.0; 3], w: [0.0; 3], asleep: true },
+            None => PhysxBody::Pending { v: [0.0; 3], w: [0.0; 3], asleep: false },
         };
         world.entity_mut(e).insert(body);
         super::reference::adopt_track(world, e);

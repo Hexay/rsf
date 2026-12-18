@@ -164,8 +164,7 @@ pub fn settle(world: &mut World, e: Entity, (velocity, spin): (PVec3, PVec3), sh
 }
 
 /// `Rigidbody.IsSleeping`: no moving body left (ours drops an item's once asleep).
-/// TODO(exact): treats a saved body PhysX hasn't adopted (`physx::bodies::adopt_saved`) as asleep. Vanilla's is
-/// awake at window start: det.jsonl loads at tt 0, so no fixed step ran since load, and det-q-mount's backpacks tick new positions f0..f14.
+/// TODO(exact): treats a saved body PhysX hasn't adopted yet (`physx::bodies::adopt_saved`, which adopts it awake) as asleep.
 pub fn is_sleeping(world: &World, e: Entity) -> bool {
     #[cfg(feature = "physx")]
     if let Some(b) = world.get::<physx::PhysxBody>(e) {
