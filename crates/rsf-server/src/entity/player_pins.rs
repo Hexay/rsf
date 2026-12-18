@@ -1,8 +1,8 @@
 //! A recording's player state from before its window (`rsf.pins` `player_view_angles`,
 //! `player_missions`; tools/replay player_state.rs): what vanilla's players carried in from
 //! earlier sessions that neither the save nor ours' replay of the window sets.
-//! - viewAngles: a player's last tick before the window. GetNetworkRotation sends it, so a saved
-//!   player's snapshots carry it until its first tick in the window.
+//! - viewAngles: a player's last tick before the window. GetNetworkRotation sends it and its eyes
+//!   face it until its first tick in the window turns it (`PreWindowView`).
 //! - PlayerState.missions: `playerStateManager` (per userid: an MRU cache over the UserPersistance
 //!   DB, not captured) holds them from an earlier session's EnterGame; BasePlayer.Save sends the
 //!   cached ones to their owner from PlayerInit on.
@@ -52,24 +52,45 @@ fn pins(world: &World) -> Option<&PlayerStatePins> {
     world.get_resource::<crate::gather::pins::SpawnPins>().map(|p| &p.players)
 }
 
-/// A player's pinned `GetNetworkRotation().eulerAngles` until its first tick turns it: wire only.
-/// Gotcha: setting `view_angles` instead moves ours' tick path (the first tick no longer turns),
-/// which made 4 of 6 entries FAIL (fix-playersave 4e6b1bd80).
+/// A player's pinned `GetNetworkRotation().eulerAngles`: vanilla's `viewAngles` until its first
+/// tick turns it or something overrides them. Ours' `view_angles` stays zero meanwhile: it stands
+/// in for vanilla's `lastReceivedTick.aimAngles`, kept across the reconnect, so a tick whose aim
+/// is delta-omitted (equal to the client's zero baseline) does not turn here as it does not there.
+/// Gotcha: setting `view_angles` to the pin instead moves ours' tick path (vanilla holds the raw
+/// angles, e.g. yaw -134.4 for a pinned 225.6), which made 4 of 6 entries FAIL (fix-playersave 4e6b1bd80).
 #[derive(Component, Debug, Clone, Copy)]
 pub struct PreWindowView(pub Vec3);
 
-/// Startup, after the save loaded: each pinned player's snapshots carry its pinned rotation.
+/// Startup, after the save loaded: each pinned player's snapshots carry its pinned rotation and
+/// its eyes face it (the last pre-window finalize's `eyes.NetworkUpdate(Euler(viewAngles))`).
+/// TODO(exact): Euler of the euler-angle pin, not of vanilla's raw angles (ulps apart).
 pub fn apply_view_angles(world: &mut World) {
     let Some(view) = pins(world).map(|p| p.view_angles.clone()) else { return };
     let mut set = 0;
     for (uid, [x, y, z]) in view {
         let Some(e) = super::id_pins::pinned_entity(world, uid) else { continue };
-        if world.get::<Player>(e).is_some() {
-            world.entity_mut(e).insert(PreWindowView(Vec3::new(x, y, z)));
-            set += 1;
-        }
+        let mut ent = world.entity_mut(e);
+        let Some(mut p) = ent.get_mut::<Player>() else { continue };
+        p.body_rotation = crate::math::unity::builtins::euler3(x, y, z);
+        ent.insert(PreWindowView(Vec3::new(x, y, z)));
+        set += 1;
     }
     tracing::debug!("pins: {set} players' view angles from before the window");
+}
+
+/// Vanilla's `viewAngles`: the pre-window pin while it holds, else ours'.
+pub fn view_angles(world: &World, e: Entity) -> Option<Vec3> {
+    let pinned = world.get::<PreWindowView>(e).map(|v| v.0);
+    pinned.or_else(|| world.get::<Player>(e).map(|p| p.view_angles))
+}
+
+/// port: BasePlayer.OverrideViewAngles — the pre-window angles are gone with it.
+pub fn override_view_angles(world: &mut World, e: Entity, v: Vec3) {
+    let mut ent = world.entity_mut(e);
+    ent.remove::<PreWindowView>();
+    if let Some(mut p) = ent.get_mut::<Player>() {
+        p.view_angles = v;
+    }
 }
 
 /// `PlayerStateManager.GetCached(userID).missions` held from before the window, if pinned.

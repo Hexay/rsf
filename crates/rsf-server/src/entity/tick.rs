@@ -152,7 +152,7 @@ fn on_receive_tick(
     if let Some(a) = turned {
         p.view_angles = a;
         p.transform_yaw = 0.0;
-        super::body_facing::network_update(&mut p);
+        super::body_facing::network_update(&mut p, a);
     }
     // Every tick enters the AntiHack tick path, unmoved ones too: its finalize this frame
     // (`antihack::antihack_frame`) is what zeroes `estimatedVelocity` once the player stands

@@ -36,11 +36,11 @@ pub fn rotation(world: &World, e: Entity) -> Quat {
     crate::math::unity::mul(parent_rotation(world, e), body)
 }
 
-/// port: PlayerEyes.NetworkUpdate's `bodyRotation = Quaternion.Euler(viewAngles)` (ServerFinalizePlayers).
+/// port: PlayerEyes.NetworkUpdate's `bodyRotation = Quaternion.Euler(viewAngles)` (ServerFinalizePlayers);
+/// `view` is vanilla's viewAngles (`player_pins::view_angles`).
 #[crate::probe::hit]
-pub fn network_update(p: &mut Player) {
-    let v = p.view_angles;
-    p.body_rotation = euler(v.x, v.y, v.z);
+pub fn network_update(p: &mut Player, view: crate::math::Vec3) {
+    p.body_rotation = euler(view.x, view.y, view.z);
 }
 
 /// port: BasePlayer.TransformState's eyes part — `Euler(0, matrix.rotation.eulerAngles.y, 0) * bodyRotation`
