@@ -113,7 +113,7 @@ fn bone_nodes(world: &World, parent: Entity, bone: u32) -> Vec<(&str, Option<Loc
 
 /// Components whose invokes ours files under their entity; their GameObject is the entity's or, for
 /// a child Buoyancy, below it (`census::log_lines` keys vanilla's by that entity).
-pub(crate) const COMPONENTS: &[&str] = &["Buoyancy", "PlayerInventory"];
+pub(crate) const COMPONENTS: &[&str] = &["Buoyancy", "PlayerInventory", "RootMotionPlayer"];
 
 /// InvokeOrder's sender type: a component invoke's (`Buoyancy.CheckSleepState`,
 /// `PlayerInventory.UpdatedVisibleHolsteredItems`) is the component's, not its entity's `type_name`.
