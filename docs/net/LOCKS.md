@@ -32,6 +32,11 @@ tools/locked.sh build|gate|vanilla|synth|light <command…>
 - While it replays (`.merge-pending.<pid>`), others get no new local build slot and no gate slot but the small lane.
   Slots already held are kept, and buildbox stays open.
 
+## Wide replays
+- prove.sh's replays and each baseline.sh chunk run `-j 11` (WIDE_J) when, as they ask for the gate slot, the 1-min load
+  is under 4 (WIDE_LOAD), no fast gate is building, replaying or queued, and no gate, small-lane or heavy slot is held;
+  else `-j 7` (tools/lock-lib.sh replay_jobs). AB_J / BASELINE_J override. Memory admission reserves for the -j asked.
+
 ## Memory admission
 - A heavy, vanilla, gate, synth or light slot is granted only when `used + running holders' reserves + this job's peak <=
   memory.high - 4 GiB` (tools/mem-admit.py; used = the slice's anon + shmem). Peaks in GiB: heavy 16, vanilla 4 per
