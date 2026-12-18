@@ -328,12 +328,19 @@ fn by_hierarchy(seen: &HashMap<String, Vec<(i64, u64)>>) -> ByHierarchy<'_> {
     out
 }
 
-/// The owner of a component on a child GameObject (`<entity>/Buoyancy@<child pos>`): the entity whose
-/// hierarchy is the nearest `/`-ancestor of `place`'s, nearest by position at its latest row; 0 if none.
+/// The owner of a component on its entity's GameObject (a vehicle's root Buoyancy, `<entity>@<pos>`
+/// with the entity moved since its last bit-equal row) or on a child (`<entity>/Buoyancy@<child pos>`):
+/// the entity whose hierarchy is `place`'s own, else its nearest `/`-ancestor, nearest by position at
+/// its latest row; 0 if none.
 fn ancestor_owner(place: &str, by_hier: &ByHierarchy, latest: impl Fn(&[(i64, u64)]) -> Option<(i64, u64)>) -> u64 {
     let Some((mut up, at)) = split_place(place) else { return 0 };
-    while let Some(i) = up.rfind('/').filter(|&i| i > 0) {
-        up = &up[..i];
+    let mut own = true;
+    loop {
+        if !own {
+            let Some(i) = up.rfind('/').filter(|&i| i > 0) else { return 0 };
+            up = &up[..i];
+        }
+        own = false;
         // a total order on (distance, id): the map's iteration order can't pick another id
         let best = by_hier
             .get(up)
@@ -346,7 +353,6 @@ fn ancestor_owner(place: &str, by_hier: &ByHierarchy, latest: impl Fn(&[(i64, u6
             return id;
         }
     }
-    0
 }
 
 /// The census id of a randomized invoke whose owner has no net id (a scene `PuzzleReset`): its `where`

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # One background job from a committed fix to "ready to ship" that replays only the branch: merge origin/master (as ship.sh),
 # build replay once (the gate's profile), replay the entries and captures fresh, compare them with master's baseline of the
-# merge base (tools/baseline.sh: verdict, differ, payload≠, state≠, output bytes through ab-bytes.sh --baseline), then run
-# ship.sh's checks (trailers, quickcheck, prepush) and name the trailer each finding needs. With no baseline of the merge
+# merge base (tools/baseline.sh: verdict, differ, payload≠, state≠, output bytes through ab-bytes.sh --baseline), with
+# ship.sh's checks (trailers, quickcheck first; prepush beside the replays) and name the trailer each finding needs. With no baseline of the merge
 # base yet, the newest master ancestor's that has one, naming the master commits it doesn't cover.
 # usage: tools/prove.sh [--entries a,b,… | --reach | --full] [--capture <dir>]… [--base <sha>] [--exact-base] [--same-bytes] [--remote <host>] [--ship]
 #   entries: by default the fast gate's sample for the diff; every entry with --full or when the diff touches FULL_SET
@@ -43,9 +43,11 @@ res=out/prove/${br//\//_}/$(date +%Y%m%d-%H%M%S)
 mkdir -p "$res" || exit 2
 t0=$(date +%s)
 say() { echo "[$(($(date +%s) - t0))s] $*" >>"$res/progress.txt"; }
-sum=() block=()
+sum=() block=() pp_pid=
 end() {
   local l
+  [ -z "$pp_pid" ] || wait "$pp_pid"
+  [ -f "$res/manifest" ] || [ ! -d "$res/bin" ] || tools/rm-out.sh "$res/bin" >/dev/null
   l="$(date -Is) PROVE $1 $br $(git rev-parse --short=9 HEAD) [$(($(date +%s) - t0))s] ${*:2}"
   printf '%s\n' "${sum[@]}" "$l" | tee "$res/result.txt"
   echo "$l" >>out/prove.log
@@ -108,8 +110,17 @@ else
   bin=$root/target/sim/replay
   tools/det-build.sh "$PWD" "$bin" >>"$res/build.txt" 2>&1 || say "det child build failed: det entries will error"
   [ "$("$bin" --build-info 2>/dev/null | jq -r '"\(.commit) \(.dirty)"')" = "$head false" ] || end not-ready "the built replay isn't HEAD's clean build"
+  # Gotcha: prepush's cargo builds into the same target/ while the replays run: they run a copy (det child: <exe>-physx)
+  mkdir -p "$res/bin" && cp --reflink=auto "$bin" "$res/bin/replay" || end not-ready "copying the replay to $res/bin failed"
+  for x in -physx -physx.failed; do [ ! -f "$bin$x" ] || cp --reflink=auto "$bin$x" "$res/bin/replay$x" || end not-ready "copying replay$x failed"; done
+  bin=$root/$res/bin/replay
   say "built in $(($(date +%s) - tb))s"
 fi
+# prepush (build lock, heavy rustcs) beside the replays (gate lock); mem-admit arbitrates both
+tp=$(date +%s)
+tools/prepush.sh >"$res/prepush.txt" 2>&1 </dev/null &
+pp_pid=$!
+say "prepush started"
 
 # cmp: the master commit compared against; the merge base's own baseline, else (not --exact-base) the newest ancestor's
 cmp=$base vs="vs master ${base:0:9}"
@@ -210,8 +221,10 @@ for c in "${caps[@]}"; do
     '[$a | keys[] as $k | "\($k) \($a[$k])→\($b[$k])"] | join(", ")'), bytes $bytes")
 done
 
-say "prepush"
-tools/prepush.sh >"$res/prepush.txt" 2>&1 && pp=ok || pp=FAIL
+tw=$(date +%s)
+wait "$pp_pid" && pp=ok || pp=FAIL
+pp_pid=
+say "prepush $pp in $(($(stat -c %Y "$res/prepush.txt") - tp))s, waited $(($(date +%s) - tw))s for it"
 sum+=("checks: quickcheck $qc, trailers $tl, prepush $pp")
 for k in qc tl pp; do [ "${!k}" = ok ] || block+=("$k"); done
 grep -h -E 'UNJUSTIFIED|add a commit trailer|Vector-Skip|trailers FAIL' "$res/quickcheck.txt" "$res/trailers.txt" "$res/prepush.txt" 2>/dev/null |
