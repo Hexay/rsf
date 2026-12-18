@@ -93,9 +93,7 @@ pub fn connection(world: &World, player: Entity) -> Option<ConnId> {
 /// port: BasePlayer.CopyRotation — `viewAngles` from `other`, then SendNetworkUpdate_Position.
 #[crate::probe::hit]
 pub fn copy_rotation(world: &mut World, player: Entity, other: Entity) {
-    let Some(v) = world.get::<super::player::Player>(other).map(|p| p.view_angles) else { return };
-    if let Some(mut p) = world.get_mut::<super::player::Player>(player) {
-        p.view_angles = v;
-    }
+    let Some(v) = super::player_pins::view_angles(world, other) else { return };
+    super::player_pins::override_view_angles(world, player, v);
     super::network::send_network_update_position(world, player);
 }
