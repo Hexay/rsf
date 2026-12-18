@@ -135,6 +135,16 @@ pub fn load_around_bodies(world: &mut World) {
     let mut q = world.query_filtered::<&Transform, With<PhysxBody>>();
     let mut cells: Vec<Cell> = q.iter(world).map(|t| cell_of(t.position.x, t.position.z)).collect();
     cells.extend(super::cars::positions(world).into_iter().chain(super::rides::positions(world)).map(|p| cell_of(p.x, p.z)));
+    load_around(world, cells);
+}
+
+/// Loads the cells around `points` (x, z).
+pub(super) fn load_around_points(world: &mut World, points: impl IntoIterator<Item = (f32, f32)>) {
+    let cells = points.into_iter().map(|(x, z)| cell_of(x, z)).collect();
+    load_around(world, cells);
+}
+
+fn load_around(world: &mut World, cells: Vec<Cell>) {
     let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
     for (cx, cz) in cells {
         for dx in -1..=1 {

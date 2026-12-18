@@ -1,4 +1,4 @@
-//! Body life: a launch (`launch`, `settle`) or a saved body at rest (`adopt_saved`) joins the
+//! Body life: a launch (`launch`, `settle`) or a saved body (`adopt_saved`) joins the
 //! scene at the next step as its `kinds` body; poses go back into `Transform`.
 
 use bevy_ecs::prelude::*;
@@ -22,20 +22,19 @@ fn is_root(world: &World, e: Entity) -> bool {
     world.get::<Restored>(e).and_then(|r| r.0.parent.as_ref()).is_none_or(|p| p.uid.0 == 0)
 }
 
-/// Saved bodies (no launch) inside loaded cells join asleep where they lie, as vanilla's
-/// Rigidbodies rest after load; in a replay, as vanilla held them at the start save (`saved`).
+/// Saved bodies (no launch) inside loaded cells join awake where they lie, as vanilla's Rigidbodies
+/// are at load (det-q-mount's backpacks 4659/4661 settle f0..f14); in a replay, as vanilla held them at
+/// the start save (`saved`).
 /// A replay's recorded track of one becomes its reference.
 pub fn adopt_saved(world: &mut World) {
-    let mut q = world.query_filtered::<(Entity, &Transform), (Without<PhysxBody>, Without<ItemBody>)>();
-    let all: Vec<(Entity, rsf_physics::Vec3)> =
-        q.iter(world).filter(|&(e, _)| kinds::kind(world, e).is_some() && is_root(world, e)).map(|(e, t)| (e, t.position.into())).collect();
+    let all = saved_candidates(world);
     let Some(s) = world.get_non_send::<Scene>() else { return };
     let found: Vec<Entity> = all.into_iter().filter(|(_, p)| s.cells.is_loaded(*p)).map(|(e, _)| e).collect();
     for e in found {
         let uid = world.get::<crate::entity::Networkable>(e).map_or(0, |n| n.id.0);
         let body = match super::saved::restore(world, e, uid) {
             Some(r) => PhysxBody::Pending { v: r.v, w: r.w, asleep: r.asleep },
-            None => PhysxBody::Pending { v: [0.0; 3], w: [0.0; 3], asleep: true },
+            None => PhysxBody::Pending { v: [0.0; 3], w: [0.0; 3], asleep: false },
         };
         world.entity_mut(e).insert(body);
         super::reference::adopt_track(world, e);
@@ -43,6 +42,18 @@ pub fn adopt_saved(world: &mut World) {
             net_position::start_with(world, e, net_position::RATE, false);
         }
     }
+}
+
+/// At the scene's first step: every saved body joins, its cells loaded, since vanilla's are all awake at load.
+pub fn adopt_saved_at_load(world: &mut World) {
+    let points: Vec<(f32, f32)> = saved_candidates(world).into_iter().map(|(_, p)| (p.x, p.z)).collect();
+    super::cells::load_around_points(world, points);
+    adopt_saved(world);
+}
+
+fn saved_candidates(world: &mut World) -> Vec<(Entity, rsf_physics::Vec3)> {
+    let mut q = world.query_filtered::<(Entity, &Transform), (Without<PhysxBody>, Without<ItemBody>)>();
+    q.iter(world).filter(|&(e, _)| kinds::kind(world, e).is_some() && is_root(world, e)).map(|(e, t)| (e, t.position.into())).collect()
 }
 
 /// A body waiting to join: entity, its kind, velocity, angular velocity, asleep, position, rotation.
