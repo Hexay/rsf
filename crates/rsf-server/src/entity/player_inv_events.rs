@@ -15,6 +15,14 @@ pub fn on_contents_dirty(world: &mut World, player: Entity) {
 #[crate::probe::hit]
 pub fn do_destroy(_world: &mut World, _player: Entity) {}
 
+/// port: PlayerInventory.OnClothingChanged — `ItemManager.EnablePooling` (on): `Invoke(DeferredServerUpdate, 0)`
+/// unless pending. TODO(exact): SV_ClothingChanged (`player_clothing`) isn't run here yet; wired only for
+/// an NPC's loadout (`spawn_group::loadout`).
+#[crate::probe::hit]
+pub fn on_clothing_changed(world: &mut World, player: Entity) {
+    super::invoke_lockstep::invoke(world, player, super::invoke::Invoke::DeferredServerUpdate, 0.0);
+}
+
 /// port: PlayerInventory.DeferredServerUpdate — `ServerUpdate(0f)`.
 #[crate::probe::hit]
 pub fn deferred_server_update(world: &mut World, player: Entity) {
