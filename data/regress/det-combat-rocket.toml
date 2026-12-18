@@ -37,11 +37,12 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 737
-min_det_prefix = 7
+min_det_prefix = 18
 absent = [
     "det @ draws: first parting: vanilla frame #, draw # of ## (ours #): vanilla State_PlayRandomAnimation.OnStateEnter / ours -",
     "det @ draws: first parting: vanilla frame #, draw # of ## (ours #): vanilla State_Drift.OnStateEnter / ours -",
     "det @ draws: first parting: vanilla frame #, draw ## of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/AutoTurret.ServerDo/#### / ours InvokeHandlerBase`#.DoTick/AutoTurret.ServerDo/####",
     "det @ draws: first parting: vanilla frame #, draw ## of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/WakeAIZ.TickWakeAIZ/#################### / ours -",
+    "det @ draws: first parting: vanilla frame #, draw ## of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/BaseEntity.NetworkPositionTick/##### / ours InvokeHandlerBase`#.DoTick/PuzzleReset.ResetTick/####################",
 ]
-causes = ["det @ draws: first parting: vanilla frame #, draw ## of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/BaseEntity.NetworkPositionTick/##### / ours InvokeHandlerBase`#.DoTick/PuzzleReset.ResetTick/####################"]
+causes = ["det @ draws: first parting: vanilla frame ##, draw # of ## (ours ##): vanilla RidableHorse.MovementsUpdate / ours VehicleTerrainHandler.DoTerrainCheck"]
