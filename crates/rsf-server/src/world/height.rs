@@ -137,12 +137,14 @@ impl HeightMap {
 
     /// port: TerrainHeightMap.HeightMapQueryStructure.GetHeightFromUV — `HeightMapData.GetHeight01` as
     /// Burst runs it (f32 per op, unlike the managed [`Self::height01`]), then `HeightOffset + h · HeightScale`.
+    #[crate::probe::hit]
     pub fn height_from_uv(&self, u: f32, v: f32) -> f32 {
         TERRAIN_Y + self.bilinear01_f32(u, v, true) * TERRAIN_HEIGHT
     }
 
     /// port: TerrainWaterMap.WaterMapQueryStructure.GetHeightFast — the mainland water layer by uv
     /// (Burst, f32 per op; fractions unclamped).
+    #[crate::probe::hit]
     pub fn water_height_fast(&self, u: f32, v: f32) -> f32 {
         TERRAIN_Y + self.bilinear01_f32(u, v, false) * TERRAIN_HEIGHT
     }
