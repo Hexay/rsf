@@ -64,6 +64,8 @@ pub fn gen2_init(world: &mut World, e: Entity, prefab: u32) {
 /// `finalDestination` and the NavAgent/navigator setup are unaudited.
 pub fn server_init(world: &mut World, e: Entity, prefab: u32) {
     rand::unpinned_range(world, "NPCPlayer.ServerInit", 0.0, 1.0);
+    // BasePlayer.ServerInit's Query.Server.AddPlayer
+    crate::npc::brain::wake_trigger::player_added_or_removed(world, e);
     loadout::server_init(world, e);
     crate::npc::spawn::spawned(world, e);
     crate::entity::bot_colliders::add(world, e);

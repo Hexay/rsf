@@ -238,7 +238,7 @@ fn load_or_off<T>(name: &str, path: Option<&Path>, load: impl FnOnce(&Path) -> R
     load(path?).map_err(|e| tracing::error!("{name} off: {e}")).ok()
 }
 
-pub(crate) use super::place::place;
+pub(crate) use super::place::{place, place_bits};
 
 /// tools/tap InvokeOrder.Phase: FNV-1a over the key's UTF-16 units, over 2³².
 pub fn phase(key: &str) -> f32 {

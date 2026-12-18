@@ -18,27 +18,46 @@ use crate::entity::invoke_handler::{cancel_invoke, invoke_randomized};
 const FAST: f32 = 0.15;
 const SLEEP_DELAY: f32 = 30.0;
 
-struct Wake {
-    zone: usize,
+pub(super) struct Wake {
+    zone: Option<usize>,
     sleeping: bool,
     sleepables: Vec<Entity>,
-    centre: V3,
+    pub(super) centre: V3,
     half: V3,
     had_contents: bool,
     next_tick: f32,
     sleep_at: Option<f32>,
+    /// Lockstep's: the world's WakeTrigger, ticked by its invoke (wake_trigger.rs).
+    pub(super) trigger: Option<super::wake_trigger::Trigger>,
 }
 
-/// Each dungeon zone's WakeAIZ and its registered brains.
+impl Wake {
+    /// A WakeTrigger whose zone ours lacks.
+    pub(super) fn unzoned(trigger: super::wake_trigger::Trigger) -> Self {
+        Wake { zone: None, sleeping: true, sleepables: Vec::new(), centre: [0.0; 3], half: [0.0; 3], had_contents: false, next_tick: FAST, sleep_at: None, trigger: Some(trigger) }
+    }
+
+    /// `SetZonesSleeping(flag)`: its brains go to `pending`.
+    pub(super) fn set_sleeping(&mut self, flag: bool, pending: &mut Vec<(Entity, bool)>) {
+        self.sleeping = flag;
+        pending.extend(self.sleepables.iter().map(|&e| (e, !flag)));
+    }
+}
+
+/// Each dungeon zone's WakeAIZ and its registered brains; `pending`: brains to wake (true) or
+/// sleep from lockstep's WakeAIZ invokes, applied at the next [`frame`].
 #[derive(Resource, Default)]
-pub struct ZoneSleep(Vec<Wake>);
+pub struct ZoneSleep {
+    pub(super) wakes: Vec<Wake>,
+    pub(super) pending: Vec<(Entity, bool)>,
+}
 
 impl ZoneSleep {
     /// port: WakeAIZ.Init — `SetZonesSleeping(true)` (the zone's `ShouldSleepAI` is set).
     #[crate::probe::hit]
     pub fn new(zones: &[Zone]) -> Self {
         let wake = |(i, z): (usize, &Zone)| Wake {
-            zone: i,
+            zone: Some(i),
             sleeping: true,
             sleepables: Vec::new(),
             centre: z.center,
@@ -46,8 +65,9 @@ impl ZoneSleep {
             had_contents: false,
             next_tick: FAST,
             sleep_at: None,
+            trigger: None,
         };
-        Self(zones.iter().enumerate().filter(|(_, z)| z.dungeon_wake).map(wake).collect())
+        Self { wakes: zones.iter().enumerate().filter(|(_, z)| z.dungeon_wake).map(wake).collect(), pending: Vec::new() }
     }
 }
 
@@ -58,14 +78,14 @@ pub fn zone_exists_at(world: &World, p: V3) -> bool {
 
 /// `AIInformationZone.Sleeping` of zone `zone` (an index into the zones).
 pub fn zone_index_sleeping(world: &World, zone: usize) -> bool {
-    world.get_resource::<ZoneSleep>().is_some_and(|s| s.0.iter().any(|w| w.zone == zone && w.sleeping))
+    world.get_resource::<ZoneSleep>().is_some_and(|s| s.wakes.iter().any(|w| w.zone == Some(zone) && w.sleeping))
 }
 
 /// `AIInformationZone.GetForPoint(p).Sleeping` (false without a zone: `AIZSleeping`).
 pub fn zone_sleeping_at(world: &World, p: V3) -> bool {
     let Some(ai) = world.get_resource::<super::NpcAi>() else { return false };
     let Some(zone) = super::zones::for_point(&ai.data.zones, p) else { return false };
-    world.get_resource::<ZoneSleep>().is_some_and(|s| s.0.iter().any(|w| w.zone == zone && w.sleeping))
+    world.get_resource::<ZoneSleep>().is_some_and(|s| s.wakes.iter().any(|w| w.zone == Some(zone) && w.sleeping))
 }
 
 /// port: AIInformationZone.RegisterSleepableEntity — from `InitializeAI`, the zone holding the
@@ -79,7 +99,7 @@ pub(super) fn register(kind: &mut Kind, h: &mut Live) {
     let Some(zi) = h.data.zones.iter().position(|z| !z.virtual_ && z.contains(pos)) else { return };
     let e = h.e;
     let Some(mut s) = h.w.get_resource_mut::<ZoneSleep>() else { return };
-    let Some(w) = s.0.iter_mut().find(|w| w.zone == zi) else { return };
+    let Some(w) = s.wakes.iter_mut().find(|w| w.zone == Some(zi)) else { return };
     if !w.sleepables.contains(&e) {
         w.sleepables.push(e);
         if w.sleeping {
@@ -131,16 +151,16 @@ fn any_player_inside(world: &mut World, centre: V3, half: V3) -> bool {
     crate::npc::entity_zones::player_points(world).into_iter().any(|p| (0..3).all(|i| (p[i] - centre[i]).abs() <= half[i]))
 }
 
-/// port: WakeAIZ.TickWakeAIZ — a player in the box wakes the zone; the last one leaving sleeps it
-/// `sleepDelaySeconds` later. TODO: the invoke's jitter draws (InvokeRandomized 0.15 ± 0.0375),
-/// its 3 s active rate and the coarse-grid cancel / `Dirty` re-arm; checked every 0.15 s here.
-/// Returns the zones' brains to wake (true) or sleep (false).
+/// port: WakeAIZ.TickWakeAIZ off lockstep (a lockstep trigger's is its invoke: wake_trigger.rs) —
+/// a player in the box wakes the zone; the last one leaving sleeps it `sleepDelaySeconds` later.
+/// TODO: the 3 s active rate and the coarse-grid cancel / `Dirty` re-arm; checked every 0.15 s here.
+/// Returns the zones' brains to wake (true) or sleep (false), lockstep's pending ones first.
 #[crate::probe::hit]
 fn tick(world: &mut World, now: f32) -> Vec<(Entity, bool)> {
     let Some(mut s) = world.remove_resource::<ZoneSleep>() else { return Vec::new() };
-    let mut out = Vec::new();
-    for w in &mut s.0 {
-        if now < w.next_tick {
+    let mut out = std::mem::take(&mut s.pending);
+    for w in &mut s.wakes {
+        if w.trigger.is_some() || now < w.next_tick {
             continue;
         }
         w.next_tick = now + FAST;
