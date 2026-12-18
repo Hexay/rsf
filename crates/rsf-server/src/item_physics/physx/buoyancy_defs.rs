@@ -44,6 +44,8 @@ pub(super) struct Def {
     pub waves_effect: f32,
     pub water_impact: Option<String>,
     pub points: Vec<Point>,
+    /// `points` indices in `BuoyancyPoint.Start` order: the prefab's pre-order (`$siblings`), else `points` order.
+    pub start_order: Vec<usize>,
 }
 
 /// The runtime half: what vanilla keeps on `Buoyancy` and its `BuoyancyPoint`s.
@@ -99,6 +101,13 @@ fn parse_def(prefab: &Value) -> Option<Def> {
             })
         })
         .collect::<Option<Vec<_>>>()?;
+    let siblings: Option<Vec<Vec<u64>>> =
+        pts.iter().map(|p| p.get("$siblings")?.as_array()?.iter().map(Value::as_u64).collect()).collect();
+    let mut start_order: Vec<usize> = (0..points.len()).collect();
+    if let Some(s) = siblings {
+        // lexicographic sibling chains = pre-order; stable, so a point listed twice keeps `points` order
+        start_order.sort_by(|&a, &b| s[a].cmp(&s[b]));
+    }
     Some(Def {
         scale: f("buoyancyScale", 1.0),
         scale_force_with_mass: b("scaleForceWithMass", false),
@@ -109,6 +118,7 @@ fn parse_def(prefab: &Value) -> Option<Def> {
         waves_effect: f("wavesEffect", 1.0),
         water_impact: v.get("waterImpacts").and_then(Value::as_array).and_then(|a| a.first()).and_then(Value::as_str).filter(|s| !s.is_empty()).map(str::to_owned),
         points,
+        start_order,
     })
 }
 
@@ -166,9 +176,11 @@ pub(super) fn held(world: &mut World) -> Vec<(Entity, u32, &'static Def, super::
         let started = world.get_non_send::<Scene>().is_some_and(|s| s.buoyancy.contains_key(&e));
         if !started {
             // TODO(exact): vanilla draws these off its real Random sequence; det scenarios should too (isolated stream here)
-            // TODO(exact): vanilla draws in BuoyancyPoint.Start order (the Buoyancy subtree's pre-order; RHIB points
-            // 8,9,1,3,5,7,0,2,4,6,10..13), not `points` order; buoyancy.json lacks the sibling order
-            let random_offset = def.points.iter().map(|_| crate::rand::shared::isolated_range(world, "BuoyancyPoint", "BuoyancyPoint.Start", 0.0, 20.0)).collect();
+            // TODO(exact): a point listed twice in `points` is one component: vanilla draws for it once
+            let mut random_offset = vec![0.0; def.points.len()];
+            for &k in &def.start_order {
+                random_offset[k] = crate::rand::shared::isolated_range(world, "BuoyancyPoint", "BuoyancyPoint.Start", 0.0, 20.0);
+            }
             let st = Buoyancy {
                 scale: def.scale,
                 submerged: 0.0,
