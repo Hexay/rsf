@@ -14,6 +14,17 @@ holders() {
     done
   done
 }
+# replay_jobs <checkout>: -j for a full-set gate hold (LOCKS.md § Wide replays); standalone, no locked.sh globals
+replay_jobs() {
+  local o=$1/out l
+  awk -v m="${WIDE_LOAD:-4}" '{ exit !($1 < m) }' /proc/loadavg || { echo 7; return; }
+  ! compgen -G "$o/regress/.merge-*" >/dev/null && [ ! -s "$o/fastgate/queue.txt" ] || { echo 7; return; }
+  for l in "$o"/regress/.gate.lock "$o"/regress/.gate-small.lock "$o"/.heavy*.lock; do
+    # a probe, not holders(): /proc/locks pids may be another pid namespace's; a waiter it races retries
+    [ -e "$l" ] && ! flock -n "$l" true && { echo 7; return; }
+  done
+  echo "${WIDE_J:-11}"
+}
 # one of these locks is held by something other than a gate or wave (their holds run under LOCK_PRIO)
 others_hold() {
   local l h

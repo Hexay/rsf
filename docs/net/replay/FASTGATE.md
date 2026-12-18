@@ -16,7 +16,7 @@ Under `out/coord/.wave.lock`, in the main checkout on a detached HEAD:
    the diff touches one of their inputs (`tools/replay_inputs.py touched`).
 5. Replay build, then `tools/replay_inputs.py outside`: a tracked file the compile read that step 4 doesn't count fails
    the push (add it to the script). Then the det child (`tools/det-build.sh`).
-6. Wire-replay sample: a ready full proof of this exact tree against this exact tip stands in for it (§ Proof accepted);
+6. Wire-replay sample: a ready full proof of this tree, or of one with the same replay inputs, stands in for it (§ Proof accepted);
    else every entry when the diff touches a risky path (§ Full set); else `tools/ab-needed.sh --tripwire 10 <base> HEAD` (porttags select's picks plus 10 tripwire
    entries; the targeted set plus tripwire when select says ALL; 5 tripwire when nothing is covered), capped
    (§ Sample cap). Runs as `regress run --update`, with one quiet rerun of timeouts (a +1 rise gets its own rerun:
@@ -102,14 +102,18 @@ default. First run syncs ~30 GB of stores (~9 min), later runs only changes. No 
 A ready full proof (`--full` or a full-set diff, every entry) writes `<stamp>/manifest` (head, tree, merge base, compared
 baseline, entries, host, remote, trial env, its ab-bytes dir) and `manifest.sha256` over every result file, and keeps the
 replay and `-physx` child it ran in `<stamp>/bin/` (reflinks; an older proof's of that branch go). At step 6 the gate runs
-`tools/proof-accept.sh check <tip>` in its checkout after the merge; the newest manifest of HEAD's tree holds when the
-hashes match, it was a ready full proof of as many entries as here, its merge base and compared baseline are both the tip
-(master moved by one commit: no), no trial or truth variable was set, it ran on this host and its replay is here (a
-`--remote` proof isn't). Then the proof's replay runs `regress run --update --cached-only` over every entry: its outcomes
-come from the outcome cache under its own bytes (REGRESS.md § Outcome cache: binary, data and bakes keyed) and ratchet and
-are judged exactly as the gate's own replay's would be, in seconds. Accept trailers, wave-judge, ratchet, archive,
+`tools/proof-accept.sh check <tip>` in its checkout after the merge. The proof is the newest manifest of HEAD's tree, else
+(master or the branch moved since the proof, ship.sh re-merged) the newest one whose head HEAD contains and the tip
+doesn't. It holds when the hashes match, it was a ready full proof of as many entries (and sums) as here, no trial or
+truth variable was set, it ran on this host, its replay is here (a `--remote` proof isn't) and reports the proven head's
+clean build, and, for another tree, `tools/replay_inputs.py touched <head>` finds no replay build input changed (the list
+step 5 checks complete). Which master commit it compared against doesn't matter: the gate judges its outcomes itself.
+Then the proof's replay runs `regress run --update --cached-only` over every entry: its outcomes come from the outcome
+cache under its own bytes (REGRESS.md § Outcome cache: binary, data and bakes keyed, so any data, entry or truth change
+since misses and falls back) and ratchet and are judged exactly as the gate's own replay's would be, in seconds. So what
+lands replays as replayed: the same build inputs (same toolchain files, same host) and the same keyed inputs. Accept trailers, wave-judge, ratchet, archive,
 vecstatus and the baseline (the proof's sums) follow as on any landing; the PASS line ends `proof-accepted
-<branch>/<stamp>`. A manifest of this tree that doesn't hold, or any entry not cached, runs the gate as usual and logs
+<branch>/<stamp>`; `<run>/proof.txt` notes a tree accepted by its inputs. A proof that doesn't hold, or any entry not cached, runs the gate as usual and logs
 `PROOF-FALLBACK <branch> <sha>: <why>` (`<run>/proof.txt`). The nightly replays everything.
 
 ## Sample cap
