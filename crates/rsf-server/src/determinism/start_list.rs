@@ -105,7 +105,7 @@ pub fn start_invokes(world: &mut World) -> InvokeHandler {
     h
 }
 
-/// port: tools/tap InvokeOrder.Prefix — the start frame's first DoTick sorts the whole list, so
+/// tools/tap InvokeOrder.Prefix's: the start frame's first DoTick sorts the whole list, so
 /// the rows queued after the start list was built (a loaded animal's first `RootMotionPlayer.PlayServer`
 /// in the start frame's Update) take their canonical place, not the tail; a late repeat (finite
 /// due) is phased as the start rows. Once.
