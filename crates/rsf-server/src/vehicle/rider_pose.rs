@@ -69,9 +69,7 @@ pub fn face_anchor(world: &mut World, player: Entity, seat: Entity) {
         return;
     }
     let view = crate::math::unity::euler_angles(anchor_rotation(world, seat)).into();
-    if let Some(mut p) = world.get_mut::<crate::entity::player::Player>(player) {
-        p.view_angles = view;
-    }
+    crate::entity::player_pins::override_view_angles(world, player, view);
 }
 
 /// `transform.localRotation.eulerAngles` of a rider: identity under a `Parent` seat, else the

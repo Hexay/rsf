@@ -271,8 +271,8 @@ pub fn dismount_player(world: &mut World, player: Entity, seat: Entity, pinned: 
     if let Some(mut p) = world.get_mut::<Player>(player) {
         // transform.rotation = LookRotation(forward, up)
         p.transform_yaw = 0.0;
-        p.view_angles = Vec3::ZERO;
     }
+    crate::entity::player_pins::override_view_angles(world, player, Vec3::ZERO);
     move_position(world, player, res);
     send_network_update_immediate(world, player);
     if let (Some(conn), Some(id)) = (world.get::<Player>(player).and_then(|p| p.owner), world.get::<Networkable>(player).map(|n| n.id)) {

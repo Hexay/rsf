@@ -137,6 +137,8 @@ say "baseline $bl ($(head -n 1 "$res/baseline.txt" | grep . || echo ready))"
 
 if [ ${#entries[@]} -gt 0 ]; then
   tr0=$(date +%s)
+  [ -n "$remote" ] || export AB_J=${AB_J:-$(. tools/lock-lib.sh 2>/dev/null && replay_jobs "$root" || echo 7)}
+  say "replays -j ${AB_J:-7}"
   tools/ab-bytes.sh --baseline "$bl" ${remote:+--remote "$remote"} "$bin" "${entries[@]}" >"$res/ab.txt" 2>&1
   ab=$(tail -n 1 "$res/ab.txt" | grep -o '(out/ab-runs/[^)]*)' | tr -d '()')
   [ -n "$ab" ] && [ -f "$ab/b.regress.txt" ] || end not-ready "ab-bytes ran nothing ($res/ab.txt)"

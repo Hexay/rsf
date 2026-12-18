@@ -4,8 +4,9 @@
 #          prove.sh, a ready full proof: <res>/manifest (`key value` lines), the replay and its -physx child kept in
 #          <res>/bin/ (the outcome cache keys on their bytes), <res>/manifest.sha256 over every result file
 #        tools/proof-accept.sh check <tip>
-#          fastgate.sh, in its checkout after the merge: the newest manifest of HEAD's tree; prints its dir when it holds
-#          (exit 0); exit 1 when no proof names this tree; exit 2 with `<why>` on stderr when one does but doesn't hold
+#          fastgate.sh, in its checkout after the merge: the proof that stands for HEAD; prints its dir when it holds
+#          (exit 0, notes on stderr); exit 1 when no proof names this tree or a branch commit it adds to <tip>; exit 2
+#          with `<why>` on stderr when one does but doesn't hold
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 # the env that changes an outcome (regress/cache.rs ENV) or trials one: a proof under any of it proves something else
@@ -41,6 +42,13 @@ case ${1:-} in
     [ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "the gate checkout is dirty: no tree to match" >&2; exit 2; }
     tree=$(git rev-parse 'HEAD^{tree}')
     mapfile -t ms < <(grep -lx "tree $tree" out/prove/*/*/manifest 2>/dev/null)
+    # master (or the branch) moved since the proof: the proofs of a commit this merge adds to the tip
+    if [ ${#ms[@]} = 0 ]; then
+      for m in out/prove/*/*/manifest; do
+        h=$(sed -n 's/^head //p' "$m" 2>/dev/null)
+        [ -n "$h" ] && git merge-base --is-ancestor "$h" HEAD 2>/dev/null && ! git merge-base --is-ancestor "$h" "$tip" && ms+=("$m")
+      done
+    fi
     [ ${#ms[@]} -gt 0 ] || exit 1
     m=$(ls -t "${ms[@]}" | head -n 1)
     r=${m%/manifest}
@@ -54,11 +62,21 @@ case ${1:-} in
     all=$(ls data/regress/*.toml | wc -l)
     [ "$(v entries)" = "$all" ] || no "$(v entries) entries proven, $all here"
     [ "$(find "$(v ab)/b" -maxdepth 1 -name '*.sums' | wc -l)" = "$all" ] || no "sums for $(find "$(v ab)/b" -maxdepth 1 -name '*.sums' | wc -l) of $all entries"
-    [ "$(v base)" = "$tip" ] && [ "$(v compared)" = "$tip" ] || no "master moved: proof base $(v base | cut -c1-9) vs $(v compared | cut -c1-9), tip ${tip:0:9}"
     [ "$(v env)" = - ] || no "proven under $(v env)"
     [ "$(v host)" = "$(uname -n)" ] || no "proven on $(v host)"
     [ -x "$(v bin)" ] || no "no local replay (remote $(v remote)): its outcomes aren't cached here"
+    bi=$("$(v bin)" --build-info 2>/dev/null | jq -r '"\(.commit) \(.dirty)"' 2>/dev/null)
+    [ "$bi" = "$(v head) false" ] || no "the kept replay is the build of '${bi:-?}', not of the proven head $(v head | cut -c1-9)"
+    # another tree lands what was replayed when no replay build input differs (data and bakes: the cache key)
+    if [ "$(v tree)" != "$tree" ]; then
+      t=$(python3 -I tools/replay_inputs.py touched "$(v head)" 2>&1)
+      case $? in
+        3) echo "${r#out/prove/}: tree differs from the proven head $(v head | cut -c1-9) in $(git diff --name-only "$(v head)" | wc -l) path(s), none a replay build input" >&2 ;;
+        0) no "a replay build input differs from the proven head $(v head | cut -c1-9): $t" ;;
+        *) no "replay_inputs.py touched failed: $(tail -n 1 <<<"$t" | cut -c1-160)" ;;
+      esac
+    fi
     echo "$r"
     ;;
-  *) sed -n '3,8p' "$0" >&2; exit 2 ;;
+  *) sed -n '3,9p' "$0" >&2; exit 2 ;;
 esac
