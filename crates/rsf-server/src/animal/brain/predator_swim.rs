@@ -51,6 +51,7 @@ impl Predator {
 }
 
 /// port: Rust.Ai.Gen2.SeaTurtleFSM+Trans_RecentlyHurt.EvaluateInternal
+#[crate::probe::hit]
 fn recently_hurt(now: f32, last_attacked: f32, threshold: f32) -> bool {
     last_attacked > 0.0 && now - last_attacked < threshold
 }

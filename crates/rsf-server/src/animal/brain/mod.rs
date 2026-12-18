@@ -275,14 +275,15 @@ pub fn covers(world: &World, e: Entity) -> bool {
 }
 
 /// Whether `+rsf.ai.live` replaces `e`'s replay pins with ours' brain: covered and not a critter
-/// (docs/server/ANIMALS.md § Pins).
+/// or swimmer (docs/server/ANIMALS.md § Pins).
 pub fn drives_pinned(world: &World, e: Entity) -> bool {
     world.get_resource::<Ai>().and_then(|ai| class_of(world, ai, e)).is_some_and(|p| live_class(world, &p))
 }
 
-// TODO: trial switch while critters are pinned; goes when they run live by default
+// TODO: trial switch while critters and swimmers are pinned; goes when they run live by default
+// TODO(exact): a swimmer's window-start state (e.g. vanilla's Deactivate) isn't seeded, so a live one starts in Spawning
 fn live_class(world: &World, p: &Prefab) -> bool {
-    brained(world, p) && (p.critter.is_none() || std::env::var_os("RSF_LIVE_CRITTERS").is_some())
+    brained(world, p) && ((p.critter.is_none() && p.sea.is_none()) || std::env::var_os("RSF_LIVE_CRITTERS").is_some())
 }
 
 /// Whether class `p` gets ours' brain: every non-predator and swimmer; Wolf2 unless `rsf.wolf.live 0`,
