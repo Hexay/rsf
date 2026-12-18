@@ -65,9 +65,12 @@ pub fn start_synced(world: &mut World, e: Entity) {
 /// inserts it with the brain (gotcha: a later insert makes new archetypes, reordering the brains'
 /// table walk).
 /// Its first due, stop count and `hasChanged` are the window save's (JitterTap `invoke_at`: `at`, or
-/// `initial` after the save), else one `rate` from now (vanilla's clock, [`run_late`]), past the tail.
-/// TODO(exact): vanilla sends an in-window spawned animal's tail (no invoke_at for it); a saved
-/// animal's `UpdateNetworkGroup` invoke pending at the save is unrecorded (none assumed).
+/// `initial` after the save), else one `rate` from now (vanilla's clock, [`run_late`]): past the tail on a
+/// free clock; under lockstep as Unity's fresh transform (`hasChanged` set, no stops), since vanilla's
+/// boot runs no `NetworkPositionTick` before the start frame (det-invokereg: each loaded animal's
+/// first run schedules `UpdateNetworkGroup`), and an in-window spawn is fresh.
+/// TODO(exact): a free clock's in-window spawned animal sends its tail too (no invoke_at for it); a
+/// saved animal's `UpdateNetworkGroup` invoke pending at the save is unrecorded (none assumed).
 pub fn animal_tick(world: &World, e: Entity) -> Option<PositionTick> {
     let net = world.get::<crate::entity::Networkable>(e)?;
     let (rate, fixed_time) = world.resource::<crate::truth::Prefabs>().get(net.prefab_id)?.position_tick.filter(|t| t.0 >= 0.0)?;
@@ -79,8 +82,9 @@ pub fn animal_tick(world: &World, e: Entity) -> Option<PositionTick> {
         Some(InvokeAt { initial: Some(i), .. }) => now + f32::from_bits(i),
         _ => now + rate,
     };
-    let stopped = pin.and_then(|p| p.stopped).unwrap_or(crate::entity::position_tick::TICKS_AFTER_STOP);
-    let changed = pin.and_then(|p| p.changed).unwrap_or(false);
+    let fresh = crate::determinism::lockstep_on(world);
+    let stopped = pin.and_then(|p| p.stopped).unwrap_or(if fresh { 0 } else { crate::entity::position_tick::TICKS_AFTER_STOP });
+    let changed = pin.and_then(|p| p.changed).unwrap_or(fresh);
     Some(PositionTick { next, stopped, changed, rate, fixed_time, group: true })
 }
 
@@ -107,7 +111,7 @@ pub fn run(world: &mut World) {
 pub fn run_late(world: &mut World) {
     let now = crate::clocks::vanilla::time(world) as f32;
     let mut due: Vec<(u64, Entity)> = crate::entity::net_cached::with_query::<(Entity, &crate::entity::Networkable, &PositionTick), With<LateTick>, _>(world, |q, world| {
-        q.iter(world).filter(|(_, _, t)| t.next <= now).map(|(e, n, _)| (n.id.0, e)).collect()
+        q.iter(world).filter(|(e, _, t)| t.next <= now && !on_handler(world, *e)).map(|(e, n, _)| (n.id.0, e)).collect()
     });
     due.sort_by_key(|&(id, _)| id);
     for (id, e) in due {
@@ -151,10 +155,10 @@ fn on_handler(world: &World, e: Entity) -> bool {
     handler_runs(world) && world.resource::<InvokeHandler>().is_invoking(e, crate::npc::poses::NPT)
 }
 
-/// The handler's `NetworkPositionTick` run for a body's [`PositionTick`] (not a [`LateTick`]
-/// animal's) under lockstep; false otherwise.
+/// The handler's `NetworkPositionTick` run for a body's or [`LateTick`] animal's [`PositionTick`]
+/// under lockstep, in its list slot (the `UpdateNetworkGroup` adds keep vanilla's order); false otherwise.
 pub fn handler_tick(world: &mut World, e: Entity) -> bool {
-    if !handler_runs(world) || world.get::<LateTick>(e).is_some() || world.get::<PositionTick>(e).is_none() {
+    if !handler_runs(world) || world.get::<PositionTick>(e).is_none() {
         return false;
     }
     tick_now(world, e);

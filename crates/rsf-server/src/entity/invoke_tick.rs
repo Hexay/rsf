@@ -46,6 +46,9 @@ pub fn late_update<H: Handler>(world: &mut World) {
     let mut h = world.resource_mut::<H>();
     h.list_mut().apply_removes();
     h.list_mut().apply_adds(time);
+    if H::CENSUS {
+        crate::determinism::start_list::normalize(world, time);
+    }
     do_tick::<H>(world, time);
     remove_expired::<H>(world);
     let mut h = world.resource_mut::<H>();
