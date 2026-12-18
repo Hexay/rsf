@@ -40,5 +40,6 @@ min_det_prefix = 2
 absent = [
     "det @ draws: first parting: vanilla frame #, draw # of ## (ours #): vanilla State_PlayRandomAnimation.OnStateEnter / ours -",
     "det @ draws: first parting: vanilla frame #, draw # of ## (ours #): vanilla State_Drift.OnStateEnter / ours -",
+    "det @ draws: first parting: vanilla frame #, draw ## of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/AutoTurret.ServerDo/#### / ours InvokeHandlerBase`#.DoTick/AutoTurret.ServerDo/####",
 ]
-causes = ["det @ draws: first parting: vanilla frame #, draw ## of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/AutoTurret.ServerDo/#### / ours InvokeHandlerBase`#.DoTick/AutoTurret.ServerDo/####"]
+causes = ["det @ draws: first parting: vanilla frame #, draw ## of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/WakeAIZ.TickWakeAIZ/#################### / ours -"]

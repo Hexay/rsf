@@ -36,10 +36,11 @@ max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 764
+max_state_diffs = 755
 min_det_prefix = 2
 absent = [
     "det @ draws: first parting: vanilla frame #, draw # of ## (ours #): vanilla State_PlayRandomAnimation.OnStateEnter / ours -",
     "det @ draws: first parting: vanilla frame #, draw # of ## (ours #): vanilla State_Drift.OnStateEnter / ours -",
+    "det @ draws: first parting: vanilla frame #, draw ## of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/AutoTurret.ServerDo/#### / ours InvokeHandlerBase`#.DoTick/AutoTurret.ServerDo/####",
 ]
-causes = ["det @ draws: first parting: vanilla frame #, draw ## of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/AutoTurret.ServerDo/#### / ours InvokeHandlerBase`#.DoTick/AutoTurret.ServerDo/####"]
+causes = ["det @ draws: first parting: vanilla frame #, draw ## of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/WakeAIZ.TickWakeAIZ/#################### / ours -"]
