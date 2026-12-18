@@ -82,6 +82,7 @@ impl Ocean {
     }
 
     /// port: OceanSimulation.FindSpectra
+    #[crate::probe::hit]
     fn find_spectra(&self, beaufort: f32) -> (usize, usize, f32) {
         let b = mathf::clamp(beaufort, 0.0, 10.0);
         for i in 1..self.beauforts.len() {
@@ -94,11 +95,13 @@ impl Ocean {
     }
 
     /// port: OceanSimulation.MaxLevel
+    #[crate::probe::hit]
     pub fn max_level(&self, p: &Pick) -> f32 {
         mathf::lerp(self.ranges[p.spectrum0], self.ranges[p.spectrum1], p.spectrum_blend)
     }
 
     /// port: OceanSimulation.GetHeightAttenuation(float,float)
+    #[crate::probe::hit]
     pub fn attenuation(&self, shore: f32, terrain_height: f32) -> f32 {
         mathf::clamp01(shore / self.distance_atten) * mathf::clamp01(mathf::abs(terrain_height) / self.depth_atten)
     }
@@ -111,6 +114,7 @@ impl Ocean {
     }
 
     /// port: GetHeightBatchedJob.GetDisplacementFromSimData
+    #[crate::probe::hit]
     fn sim(&self, p: &Pick, x: i32, z: i32) -> [f32; 3] {
         let k = (x * SIZE + z) as usize;
         let at = |frame| {
