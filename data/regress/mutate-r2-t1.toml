@@ -11,6 +11,7 @@ moderators = [
     76561190000000002,
 ]
 console = false
+frame_grid = true
 
 [files]
 "probe.jsonl" = "256b7e3ea3070f03573ddfdddf4077bfa1e06e96b1d287a878fe0f3c91169dac"
@@ -30,7 +31,7 @@ max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 28
-max_payload_diffs = 37
+max_payload_diffs = 36
 absent = ["ConsoleCommand missing destroy @ -: -"]
 causes = [
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: -",
