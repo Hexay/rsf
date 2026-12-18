@@ -166,6 +166,8 @@ pub(super) fn held(world: &mut World) -> Vec<(Entity, u32, &'static Def, super::
         let started = world.get_non_send::<Scene>().is_some_and(|s| s.buoyancy.contains_key(&e));
         if !started {
             // TODO(exact): vanilla draws these off its real Random sequence; det scenarios should too (isolated stream here)
+            // TODO(exact): vanilla draws in BuoyancyPoint.Start order (the Buoyancy subtree's pre-order; RHIB points
+            // 8,9,1,3,5,7,0,2,4,6,10..13), not `points` order; buoyancy.json lacks the sibling order
             let random_offset = def.points.iter().map(|_| crate::rand::shared::isolated_range(world, "BuoyancyPoint", "BuoyancyPoint.Start", 0.0, 20.0)).collect();
             let st = Buoyancy {
                 scale: def.scale,

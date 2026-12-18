@@ -64,7 +64,8 @@ fn gather(world: &mut World) -> Vec<Instance> {
         let st = s.world.state(id);
         let q = rsf_physics::quat(st.q[0], st.q[1], st.q[2], st.q[3]);
         let p = v3(st.p[0], st.p[1], st.p[2]);
-        let m = rsf_unity::unity::matrix::trs(p, q, Vec3::ONE);
+        // `transform.localToWorldMatrix`: the pose PhysX wrote back, rotation renormalised as the Transform stores it
+        let m = rsf_unity::unity::matrix::trs(p, crate::math::unity::transform::store(q), Vec3::ONE);
         let points = def.points.iter().map(|pt| multiply_point(&m, pt.root_to_point)).collect();
         let com = rsf_physics::math::physx::rotate(q, v3(rb.com[0], rb.com[1], rb.com[2])) + p;
         out.push(Instance { e, id, def, points, com, mass: rb.mass });
@@ -89,7 +90,13 @@ fn water_infos(world: &World, instances: &[Instance], vols: &[Volume]) -> Vec<Wa
             ((p.x - o.x) * s.x, (p.z - o.z) * s.z)
         })
     };
-    let terrain: Vec<f32> = all.iter().map(|p| heights.map_or(0.0, |h| h.height(p.x, p.z))).collect();
+    let terrain: Vec<f32> = all
+        .iter()
+        .map(|p| {
+            let (u, v) = uv(p);
+            heights.map_or(0.0, |h| h.height_from_uv(u, v))
+        })
+        .collect();
     let topology: Vec<i32> = all
         .iter()
         .map(|p| {
@@ -103,7 +110,8 @@ fn water_infos(world: &World, instances: &[Instance], vols: &[Volume]) -> Vec<Wa
         .zip(&topology)
         .enumerate()
         .map(|(j, (p, &t))| {
-            let h = water.map_or(0.0, |w| w.water_height(p.x, p.z));
+            let (u, v) = uv(p);
+            let h = water.map_or(0.0, |w| w.water_height_fast(u, v));
             let ocean = rsf_physics::water::OCEAN_LEVEL;
             if h < ocean + max_level && t & OCEAN_TOPOLOGY != 0 { h.max(waves[j] + ocean) } else { h }
         })
