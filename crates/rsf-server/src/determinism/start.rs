@@ -20,9 +20,12 @@ pub struct StartFrame {
 
 /// A window replay off lockstep (a running server's save, free clock): its frames land on the
 /// 1/16 s `FixedUpdate` grid only by chance, so a system whose sends hang on that grid (MLRS
-/// realign, a balloon's fuel-off flags) would send at arbitrary moments vanilla never did.
+/// realign, a balloon's fuel-off flags) would send at arbitrary moments vanilla never did. A frame
+/// on vanilla's recorded frame grid (`clocks::grid`, `SimTime::grid_tt`) reaches vanilla's steps.
 pub fn off_fixed_grid(world: &World) -> bool {
-    !world.contains_resource::<StartFrame>() && world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save)
+    !world.contains_resource::<StartFrame>()
+        && world.resource::<SimTime>().grid_tt.is_none()
+        && world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save)
 }
 
 /// Lockstep's invoke clock: vanilla's `Time.time`, 0 at the start frame; inside a fixed step,
