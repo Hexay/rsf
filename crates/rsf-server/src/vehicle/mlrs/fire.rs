@@ -32,19 +32,21 @@ pub fn aiming_module(world: &mut World, e: Entity) -> Option<u64> {
 }
 
 /// `GetRocketContainer().inventory.GetAmmoAmount(AmmoTypes.MLRS_ROCKET)`.
-fn rocket_count(world: &mut World, e: Entity) -> i32 {
+fn rocket_count(world: &mut World, e: Entity) -> Option<i32> {
     let id = rocket_item(world);
-    let Some(s) = storage(world, e, "rocketStoragePrefab") else { return 0 };
-    world.get::<LootInventory>(s).map_or(0, |c| c.0.items.iter().filter(|i| i.itemid == id).map(|i| i.amount).sum())
+    let s = storage(world, e, "rocketStoragePrefab")?;
+    Some(world.get::<LootInventory>(s).map_or(0, |c| c.0.items.iter().filter(|i| i.itemid == id).map(|i| i.amount).sum()))
 }
 
-/// port: MLRS.UpdateStorageState — `Reserved8` = an aiming module; the rocket count.
+/// port: MLRS.UpdateStorageState — `Reserved8` = an aiming module; the rocket count. `false` where
+/// vanilla throws: no rocket container (a save's stale `rocketStorageID`); the caller aborts.
 #[crate::probe::hit]
-pub fn update_storage_state(world: &mut World, e: Entity, m: &mut Mlrs) {
+pub fn update_storage_state(world: &mut World, e: Entity, m: &mut Mlrs) -> bool {
     let module = aiming_module(world, e).is_some();
     flags::set(world, e, HAS_MODULE, module);
-    m.ammo = rocket_count(world, e);
-    m.storage_ids = storage_ids(world, e);
+    let Some(n) = rocket_count(world, e) else { return false };
+    m.ammo = n;
+    true
 }
 
 /// The rocket and dashboard storages' net ids (0 until spawned).
@@ -59,7 +61,9 @@ pub fn storage_ids(world: &mut World, e: Entity) -> (u64, u64) {
 #[crate::probe::hit]
 pub fn fire(world: &mut World, e: Entity, owner: Entity) {
     let Some(mut m) = world.get::<Mlrs>(e).cloned() else { return };
-    update_storage_state(world, e, &mut m);
+    if !update_storage_state(world, e, &mut m) {
+        return;
+    }
     let can_fire = super::can_be_used(world, e) && m.ammo > 0 && !super::is_firing_rockets(world, e) && !m.realigning;
     if can_fire
         && crate::vehicle::mount::mounted_on(world, e).is_some()
@@ -148,7 +152,8 @@ fn end_firing(world: &mut World, e: Entity, m: &mut Mlrs) {
 #[crate::probe::hit]
 pub fn fire_next_rocket(world: &mut World, e: Entity) {
     let Some(mut m) = world.get::<Mlrs>(e).cloned() else { return };
-    m.ammo = rocket_count(world, e);
+    let Some(n) = rocket_count(world, e) else { return };
+    m.ammo = n;
     if m.next_rocket < 0 || m.next_rocket >= m.ammo || flags::has(world, e, flags::BROKEN) {
         end_firing(world, e, &mut m);
         world.entity_mut(e).insert(m);
