@@ -30,7 +30,11 @@ pub fn added(world: &mut World, car: Entity, module: Entity) {
     inv.attached.push(module);
     // a load's modules were restored parented: their shapes join here if the car's creation didn't see them
     super::car_body_live::attach(world, car, module);
+    // ModuleAdded's RefreshConditionals, AddMass, RefreshModulesExcept: each conditional's collider leaving the
+    // body is a mass update about the centre of mass of that moment
+    super::conditionals::refresh_modules(world, car, |m| m == module);
     super::car_body_live::change_mass(world, car, module, true);
+    super::conditionals::refresh_modules(world, car, |m| m != module);
 }
 
 /// `AttachedModuleEntities`: the added modules still parented to `car`.

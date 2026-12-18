@@ -112,11 +112,15 @@ pub(super) fn car_body(world: &World, car: Entity) -> Option<Body> {
 /// A modular car's or bike's Rigidbody as its instantiation leaves it: the prefab's mass, the actor at the car's pose,
 /// its own colliders and those of the hierarchies already parented under it; a bike's ServerInit then sets its
 /// centre of mass and tensor (vehiclebodies.json `live`). A car without a truth body keeps the default.
+/// A modular car's chassis is kinematic until ServerInit, so its own colliders and InitShared's AddMass run no mass
+/// update; ServerInit's `isKinematic = false` runs the first, then each parented hierarchy's colliders join, one each.
+/// TODO(exact): a `disablePhysics` chassis stays kinematic.
 pub fn create(world: &mut World, car: Entity) {
     let Some((_, prefab, _)) = data(world, car) else { return };
     let frame = ride_frame(world, car);
+    let modular = world.get::<Engine>(car).is_some_and(|en| en.0.kind == rsf_vehicle::Kind::ModularCar);
     let chain = super::car_sync::chain(world, car);
-    let mut body = Body::default();
+    let mut body = Body { kinematic: modular, ..Body::default() };
     if let Some(root) = chain.first() {
         body.set_global_pose(Pose { q: root.rotation, p: root.position });
     }
@@ -125,7 +129,7 @@ pub fn create(world: &mut World, car: Entity) {
         .or(frame.map(|f| f.mass))
         .ok_or_else(|| "car prefab: no rigidbody mass".to_owned())
         .and_then(|m| body.unity_set_mass(m))
-        .and_then(|()| append_hierarchy(world, &mut body, &chain, car));
+        .and_then(|()| if modular { append_owner(world, &mut body, &chain, car) } else { append_hierarchy(world, &mut body, &chain, car) });
     match built {
         Ok(()) => {
             if let Some(f) = frame {
@@ -138,6 +142,23 @@ pub fn create(world: &mut World, car: Entity) {
     }
     // InitShared's AddMass(Mass, CentreOfMass, transform.position): a chassis' Mass is its rigidBody.mass
     change_mass(world, car, car, true);
+    if modular {
+        server_init(world, car);
+    }
+}
+
+/// BaseModularVehicle.ServerInit's `rigidBody.isKinematic = false`, then the hierarchies already parented under `car`.
+fn server_init(world: &mut World, car: Entity) {
+    let Some(mut body) = car_body(world, car).filter(|_| world.get::<Engine>(car).is_some_and(|en| en.0.car.live_body)) else { return };
+    let chain = super::car_sync::chain(world, car);
+    let mut built = body.unity_set_kinematic(false);
+    for c in crate::children::parented_children(world, car) {
+        built = built.and_then(|()| append_hierarchy(world, &mut body, &chain, c));
+    }
+    match built {
+        Ok(()) => store(world, car, body),
+        Err(why) => super::car_sync::failed(world, car, &why),
+    }
 }
 
 /// `e` itself or its nearest ancestor that is a modular car with a model, or a bike with a live body.
