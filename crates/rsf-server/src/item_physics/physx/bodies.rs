@@ -27,9 +27,7 @@ fn is_root(world: &World, e: Entity) -> bool {
 /// the start save (`saved`).
 /// A replay's recorded track of one becomes its reference.
 pub fn adopt_saved(world: &mut World) {
-    let mut q = world.query_filtered::<(Entity, &Transform), (Without<PhysxBody>, Without<ItemBody>)>();
-    let all: Vec<(Entity, rsf_physics::Vec3)> =
-        q.iter(world).filter(|&(e, _)| kinds::kind(world, e).is_some() && is_root(world, e)).map(|(e, t)| (e, t.position.into())).collect();
+    let all = saved_candidates(world);
     let Some(s) = world.get_non_send::<Scene>() else { return };
     let found: Vec<Entity> = all.into_iter().filter(|(_, p)| s.cells.is_loaded(*p)).map(|(e, _)| e).collect();
     for e in found {
@@ -44,6 +42,18 @@ pub fn adopt_saved(world: &mut World) {
             net_position::start_with(world, e, net_position::RATE, false);
         }
     }
+}
+
+/// At the scene's first step: every saved body joins, its cells loaded, since vanilla's are all awake at load.
+pub fn adopt_saved_at_load(world: &mut World) {
+    let points: Vec<(f32, f32)> = saved_candidates(world).into_iter().map(|(_, p)| (p.x, p.z)).collect();
+    super::cells::load_around_points(world, points);
+    adopt_saved(world);
+}
+
+fn saved_candidates(world: &mut World) -> Vec<(Entity, rsf_physics::Vec3)> {
+    let mut q = world.query_filtered::<(Entity, &Transform), (Without<PhysxBody>, Without<ItemBody>)>();
+    q.iter(world).filter(|&(e, _)| kinds::kind(world, e).is_some() && is_root(world, e)).map(|(e, t)| (e, t.position.into())).collect()
 }
 
 /// A body waiting to join: entity, its kind, velocity, angular velocity, asleep, position, rotation.

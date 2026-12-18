@@ -118,7 +118,10 @@ fn ensure_scene(world: &mut World) -> bool {
     if world.get_non_send::<Scene>().is_some() {
         return true;
     }
-    let Err(e) = init(world) else { return true };
+    let Err(e) = init(world) else {
+        bodies::adopt_saved_at_load(world);
+        return true;
+    };
     tracing::error!("physx: {e}; PhysX off, later drops use the sphere");
     if let Some(mut c) = world.get_resource_mut::<ServerConfig>() {
         c.physx = false;
