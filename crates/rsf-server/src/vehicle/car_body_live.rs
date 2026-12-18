@@ -56,15 +56,15 @@ pub(super) fn deactivation_order(def: &ModuleDef, cols: &[BodyCollider], k: usiz
     let ancestor = |a: &BodyCollider, b: &BodyCollider| a.path != b.path && under(&b.path, &a.path) && b.levels.starts_with(&a.levels);
     let mut out = Vec::new();
     let mut stack: Vec<(&BodyCollider, Vec<u32>)> = Vec::new();
-    for (order, c) in cols.iter().filter(|c| under(&c.path, go)).enumerate() {
+    for (order, c) in (0u32..).zip(cols.iter().filter(|c| under(&c.path, go))) {
         if let Some(top) = stack.last_mut().filter(|(t, _)| same(t, c)) {
-            top.1.push(order as u32);
+            top.1.push(order);
             continue;
         }
-        while stack.last().is_some_and(|(t, _)| !ancestor(t, c)) {
-            out.extend(stack.pop().expect("checked").1);
+        while let Some((_, done)) = stack.pop_if(|(t, _)| !ancestor(t, c)) {
+            out.extend(done);
         }
-        stack.push((c, vec![order as u32]));
+        stack.push((c, vec![order]));
     }
     while let Some((_, orders)) = stack.pop() {
         out.extend(orders);
