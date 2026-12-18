@@ -36,12 +36,14 @@ pub fn send_parented(world: &mut World, player: Entity) {
     let (Some(seat), Some(at)) = (parent_seat(world, player), world.get::<crate::entity::Transform>(player).map(|t| t.position)) else { return };
     let (p, q) = super::super::mount_anchor::seat_frame(world, seat);
     let local = q.rotate_inv(rsf_physics::Vec3::from(at) - p).into();
+    crate::determinism::spawnlog::parented(world, player, Some(seat));
     send_with(world, player, Reparenting::To(local));
 }
 
 /// DismountPlayer's `SetParent(null, worldPositionStays: true, sendImmediate: true)`.
 pub fn send_unparented(world: &mut World, player: Entity) {
     if parent_seat(world, player).is_some() {
+        crate::determinism::spawnlog::parented(world, player, None);
         send_with(world, player, Reparenting::Away);
     }
 }

@@ -75,6 +75,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         crate::guns::server_use::PROCESS_HIT => crate::guns::server_use::run_closure_hit(world, e, a.key.seq),
         super::invoke_lockstep::UPDATE_NETWORK_STAGE => crate::gather::stage::update_network_stage(world, e),
         super::invoke_lockstep::UPDATED_VISIBLE_HOLSTERED => super::holster::updated_visible_holstered_items(world, e),
+        super::invoke_lockstep::DEFERRED_SERVER_UPDATE => super::player_inv_events::deferred_server_update(world, e),
         super::invoke_lockstep::SEND_SYNC_VARS => super::sync_vars::send_queue(world, e),
         super::invoke_lockstep::SEND_ITEM_UPDATE => super::world_item::send_item_update(world, e),
         crate::io::force_update::METHOD => crate::io::force_update::run(world, e),
