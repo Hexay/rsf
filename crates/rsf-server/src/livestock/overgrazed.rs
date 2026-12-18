@@ -68,9 +68,13 @@ fn loaded_areas(world: &mut World) -> Vec<Entity> {
 }
 
 /// port: DepletedArea.KillMe of the areas a save loaded: `ServerInit` ran at the load (`loaded`),
-/// so all fall due together. A replay with recorded clocks pins vanilla's phases instead.
+/// so all fall due together. A replay with recorded clocks pins vanilla's phases instead; lockstep
+/// runs them from its start list (`determinism::start_list`).
 #[crate::probe::hit]
 pub fn expire_loaded(world: &mut World, loaded: f32) {
+    if world.contains_resource::<crate::entity::invoke_handler::InvokeHandler>() {
+        return;
+    }
     let t = *world.resource::<SimTime>();
     let at = loaded + lifetime(world);
     if !(t.seconds() - t.delta < at && at <= t.seconds()) {
