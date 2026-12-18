@@ -57,8 +57,8 @@ fn gather(world: &mut World) -> Vec<Instance> {
     let mut out = Vec::new();
     for (e, id, def, rb) in buoyancy_defs::held(world) {
         let Some(s) = world.get_non_send::<Scene>() else { break };
-        // buoyancyScale 0 → Buoyancy.Sleep. TODO(exact): BuoyancySleep / rigidBody.Sleep and the later Wake
-        if s.buoyancy.get(&e).is_none_or(|b| b.scale == 0.0) {
+        // buoyancyScale 0 or a disabled Buoyancy (`buoyancy::sleep`): DoCycle returns at once
+        if s.buoyancy.get(&e).is_none_or(|b| b.scale == 0.0) || super::buoyancy::disabled(s, e) {
             continue;
         }
         let st = s.world.state(id);
