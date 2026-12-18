@@ -35,6 +35,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
 fn set_target_hit_pos(world: &mut World, player: Entity, e: Entity, msg: &RpcMessage) -> Result<(), RpcError> {
     let v = NetReader::new(&msg.args).vector3()?;
     if !player_is_mounted(world, e, player) {
+        tracing::debug!(target: "rsf_server::validate", "MLRS SetTargetHitPos: the player is not mounted on it");
         return Ok(());
     }
     let Some(mut m) = world.get::<Mlrs>(e).cloned() else { return Ok(()) };
@@ -48,6 +49,8 @@ fn set_target_hit_pos(world: &mut World, player: Entity, e: Entity, msg: &RpcMes
 fn fire_rockets(world: &mut World, player: Entity, e: Entity) {
     if player_is_mounted(world, e, player) {
         super::fire::fire(world, e, player);
+    } else {
+        tracing::debug!(target: "rsf_server::validate", "MLRS Fire_Rockets: the player is not mounted on it");
     }
 }
 

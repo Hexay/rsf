@@ -37,7 +37,7 @@ pub struct Host<'w> {
     pub ops: Vec<Op>,
 }
 
-fn pool_timer(t: PoolTimer) -> super::super::Timer {
+pub(super) fn pool_timer(t: PoolTimer) -> super::super::Timer {
     timer(match t {
         PoolTimer::UpdateIdleResettable => Timer::PoolIdle,
         PoolTimer::PhysicsTick => Timer::PoolPhysics,
