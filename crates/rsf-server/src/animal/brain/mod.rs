@@ -349,9 +349,9 @@ fn attach(world: &mut World, ai: &mut Ai, animals: &[Entity]) {
 /// its agent bound at `at`/`rot`.
 fn give_brain(world: &mut World, ai: &mut Ai, e: Entity, prefab: Arc<Prefab>, at: [f32; 3], rot: [f32; 4]) {
     // SwimmingNPCFSM.workQueue is the critters'; a swimmer moves by ServerSwim (MovesOnNavmesh false).
-    // TODO(exact): its RustNavMeshAgent component, which ours never binds
+    // Its RustNavMeshAgent is still bound: NPCNetworking.Tick reads its desiredSwimDepth
     let sea = prefab.sea.is_some();
-    let mut agent = match (&mut ai.nav, prefab.agent.clone().filter(|_| !sea)) {
+    let mut agent = match (&mut ai.nav, prefab.agent.clone()) {
         (Some(nav), Some(p)) => Some(Agent::new(nav.get_mut(), p, at, rot)),
         _ => None,
     };
