@@ -16,6 +16,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         || crate::deployable::run_method(world, e, a.key.method)
         || crate::notify::contacts::run_method(world, a.key.method)
         || crate::events::schedule::run_method(world, e, a.key.method)
+        || crate::item_physics::buoyant::run_method(world, e, a.key.method)
     {
         return;
     }

@@ -6,7 +6,8 @@
 # passed this tree), replay build, the diff's wire-replay sample (every entry when `wire-judge.py full` names a risky path;
 # else tools/ab-needed.sh: select's picks, capped to
 # FG_SAMPLE_S=600 s of wall by directness (tools/sample-cap.py), + 10 tripwire; capped ones in out/fastgate/capped.log),
-# Regress-Accept trailers, tools/wave-judge.sh; then the ratchet commit, binary archive, push to master.
+# Regress-Accept trailers, tools/wave-judge.sh; then the ratchet commit, binary archive, push to master. A ready full proof
+# of this tree against this tip (tools/proof-accept.sh) stands in for the sample's replays.
 # --dry: all of that but the commit, archive and push; no wave lock, priority or marks (a private FG_ROOT only).
 # Last line, also in out/fastgate/log: `FASTGATE PASS|FAIL|DRY <branch> <sha> [<s>s] <detail>`; exit 0 on PASS/DRY.
 set -uo pipefail
@@ -88,7 +89,27 @@ else
   # per-entry seconds for the cap: the newest full regress
   times=$(ls -t out/nightly/2*/regress.txt 2>/dev/null |
     while read -r f; do [ "$(grep -cE '^(PASS|FAIL)' "$f")" -ge 250 ] && { echo "$f"; break; }; done)
-  if full=$(git diff --name-only "$base" HEAD | python3 -I tools/wire-judge.py full); then
+  # a ready full proof of this tree against this tip stands in for the replays (FASTGATE.md § Proof accepted): its
+  # outcomes, cached under its kept replay's bytes, ratchet and are judged as a replay's would be
+  proof=
+  if pr=$(tools/proof-accept.sh check "$base" 2>"$log/proof.txt"); then
+    mapfile -t sample < <(all)
+    "$(sed -n 's/^bin //p' "$pr/manifest")" regress run --update --cached-only -j "$jobs" "${sample[@]}" >"$log/regress.txt" 2>&1
+    rc=$? got=$(grep -cE '^(PASS|FAIL|ERROR|MISSING) ' "$log/regress.txt")
+    if [[ $rc == [01] ]] && [ "$got" = ${#sample[@]} ]; then
+      proof=${pr#out/prove/}
+      echo "proof-accepted: $pr" >"$log/select.txt"
+      printf 'dir %s\nsums %s/b\n' "$pr" "$(sed -n 's/^ab //p' "$pr/manifest")" >"$log/proof"
+    else
+      echo "${pr#out/prove/}: cached run exit $rc, $got of ${#sample[@]} lines: $(grep -m1 '^regress: ' "$log/regress.txt" | cut -c1-120)" >>"$log/proof.txt"
+      git checkout -q -- data/regress
+    fi
+  fi
+  [ -z "$proof" ] && [ -s "$log/proof.txt" ] && [ -z "$dry" ] &&
+    echo "$(date -Is) PROOF-FALLBACK $br ${sha:0:9}: $(tail -n 1 "$log/proof.txt" | cut -c1-240)" >>out/fastgate/events.log
+  if [ -n "$proof" ]; then
+    :
+  elif full=$(git diff --name-only "$base" HEAD | python3 -I tools/wire-judge.py full); then
     mapfile -t sample < <(all)
     echo "full set: $full" >"$log/select.txt"
     [ -n "$dry" ] || echo "$(date -Is) FULLSET $br ${sha:0:9} ${#sample[@]} entries: $full" >>out/fastgate/events.log
@@ -106,7 +127,7 @@ else
   # picks past the budget: the nightly replays them, and its bisect names this merge as their suspect
   sed -n 's/^ab-needed: capped: \([^ ]*\) .*/\1/p' "$log/select.txt" | grep -vxF -f <(printf '%s\n' "${forced[@]}") >"$log/capped.txt"
   say "sample: $n entries, $(wc -l <"$log/capped.txt") capped ($(grep -m1 -oE 'sample-cap: .*|full set: .*' "$log/select.txt" || echo 'select picks + tripwire'))"
-  tools/locked.sh gate "$bin" regress run --update -j "$jobs" "${sample[@]}" >"$log/regress.txt" 2>&1
+  [ -n "$proof" ] || tools/locked.sh gate "$bin" regress run --update -j "$jobs" "${sample[@]}" >"$log/regress.txt" 2>&1
   say "$(tail -n 1 "$log/regress.txt")"
   # Gotcha: timeouts come in bursts under memory thrash; one quiet rerun
   mapfile -t slow < <(awk '$1 == "ERROR" && /timed out/ { print $2 }' "$log/regress.txt")
@@ -161,4 +182,4 @@ fi
 if [ "${FG_BASELINE:-1}" = 1 ] && mkdir -p out/baseline; then
   setsid nohup tools/baseline.sh after "$h" >>out/baseline/after.log 2>&1 </dev/null &
 fi
-end PASS "landed ${h:0:9}; sample ${n:-0}, $(wc -l <"$log/capped.txt" 2>/dev/null || echo 0) capped, ${tracked:-0} tracked item(s)"
+end PASS "landed ${h:0:9}; sample ${n:-0}, $(wc -l <"$log/capped.txt" 2>/dev/null || echo 0) capped, ${tracked:-0} tracked item(s)${proof:+; proof-accepted $proof}"

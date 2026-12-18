@@ -163,6 +163,17 @@ pub fn settle(world: &mut World, e: Entity, (velocity, spin): (PVec3, PVec3), sh
     track::claim_fresh(world, e);
 }
 
+/// `Rigidbody.IsSleeping`: no moving body left (ours drops an item's once asleep).
+/// TODO(exact): treats a saved body PhysX hasn't adopted (`physx::bodies::adopt_saved`) as asleep. Vanilla's is
+/// awake at window start: det.jsonl loads at tt 0, so no fixed step ran since load, and det-q-mount's backpacks tick new positions f0..f14.
+pub fn is_sleeping(world: &World, e: Entity) -> bool {
+    #[cfg(feature = "physx")]
+    if let Some(b) = world.get::<physx::PhysxBody>(e) {
+        return matches!(b, physx::PhysxBody::Live { asleep: true, .. });
+    }
+    world.get::<ItemBody>(e).is_none()
+}
+
 /// Runs the fixed steps due by now (Inbound, every loop), the pinned poses, then the pinned
 /// impacts and merges due.
 pub fn step_bodies(world: &mut World) {

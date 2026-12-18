@@ -307,8 +307,10 @@ pub fn log_lines(text: &str) -> Vec<(Vec<&str>, u64)> {
     lines.into_iter().zip(ids).collect()
 }
 
-/// The owner of a component on a child GameObject (`<entity>/Buoyancy@<child pos>`): the entity whose
-/// hierarchy is the nearest `/`-ancestor of `place`'s, nearest by position at its latest row; 0 if none.
+/// The owner of a component on its entity's GameObject (a vehicle's root Buoyancy, `<entity>@<pos>`
+/// with the entity moved since its last bit-equal row) or on a child (`<entity>/Buoyancy@<child pos>`):
+/// the entity whose hierarchy is `place`'s own, else its nearest `/`-ancestor, nearest by position at
+/// its latest row; 0 if none.
 fn ancestor_owner(place: &str, seen: &HashMap<String, Vec<(i64, u64)>>, latest: impl Fn(&[(i64, u64)]) -> Option<(i64, u64)>) -> u64 {
     let split = |w: &str| -> Option<(String, [f32; 3])> {
         let (h, b) = w.rsplit_once('@')?;
@@ -316,8 +318,13 @@ fn ancestor_owner(place: &str, seen: &HashMap<String, Vec<(i64, u64)>>, latest: 
         Some((h.to_owned(), [it.next()??, it.next()??, it.next()??]))
     };
     let Some((mut up, at)) = split(place) else { return 0 };
-    while let Some(i) = up.rfind('/').filter(|&i| i > 0) {
-        up.truncate(i);
+    let mut own = true;
+    loop {
+        if !own {
+            let Some(i) = up.rfind('/').filter(|&i| i > 0) else { return 0 };
+            up.truncate(i);
+        }
+        own = false;
         let best = seen
             .iter()
             .filter_map(|(w, rows)| split(w).filter(|(h, _)| *h == up).and_then(|(_, p)| Some((p, latest(rows)?.1))))
@@ -327,7 +334,6 @@ fn ancestor_owner(place: &str, seen: &HashMap<String, Vec<(i64, u64)>>, latest: 
             return id;
         }
     }
-    0
 }
 
 /// The census id of a randomized invoke whose owner has no net id (a scene `PuzzleReset`): its `where`

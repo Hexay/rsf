@@ -16,7 +16,8 @@ Under `out/coord/.wave.lock`, in the main checkout on a detached HEAD:
    the diff touches one of their inputs (`tools/replay_inputs.py touched`).
 5. Replay build, then `tools/replay_inputs.py outside`: a tracked file the compile read that step 4 doesn't count fails
    the push (add it to the script). Then the det child (`tools/det-build.sh`).
-6. Wire-replay sample: every entry when the diff touches a risky path (§ Full set); else `tools/ab-needed.sh --tripwire 10 <base> HEAD` (porttags select's picks plus 10 tripwire
+6. Wire-replay sample: a ready full proof of this exact tree against this exact tip stands in for it (§ Proof accepted);
+   else every entry when the diff touches a risky path (§ Full set); else `tools/ab-needed.sh --tripwire 10 <base> HEAD` (porttags select's picks plus 10 tripwire
    entries; the targeted set plus tripwire when select says ALL; 5 tripwire when nothing is covered), capped
    (§ Sample cap). Runs as `regress run --update`, with one quiet rerun of timeouts (a +1 rise gets its own rerun:
    WIRE-JUDGE.md § Noise); then the branch's `Regress-Accept` trailers are applied. Every entry a trailer names
@@ -41,21 +42,34 @@ Last line, also appended to `out/fastgate/log`: `FASTGATE PASS|FAIL|DRY <branch>
 `out/baseline/<sha>/` is the fresh full regress of one master commit with its archived binary (`tools/replay-at.sh`), so a
 branch's A/B replays only the branch (`tools/prove.sh`, `ab-bytes.sh --baseline`): `table.tsv` (every entry's verdict,
 differ, payload≠, state≠), `sums/<entry>.sums` (the hashes ab-bytes compares), `regress.txt`, `commit`, `binary`,
-`seconds`. It runs in the detached worktree `../rf-baseline`, idle lock class, in 40-entry gate holds, so a gate waits one
-chunk at most; never under the wave lock. Tips that land while one builds collapse to the newest; a tip whose only change
-since a built ancestor is docs copies it (`from`). Built in `.tmp-<sha>-<pid>` and renamed, so a dir that exists is
-complete and never changes. `tools/baseline.sh status <sha>` says `ready`, `building … ETA`, `queued` or `missing`; `get
-<sha>` waits for the build that runs, or builds the missing one itself (one build at a time). Log: `out/baseline/runs.log`.
+`seconds`, `gate`. The landing gate's own verdicts count: `after` first harvests the gate's run (`out/fastgate/runs/*/head`
+= the sha; its regress, retry and accept output, the archived binary's, judged on the tree before the ratchet) into
+`.gate-<sha>/`: each PASS/FAIL entry's last line and the sums of a reflink copy of its run dir, or the accepted proof's
+sums. The build replays only the rest (all 307 after a full-set or proof-accepted landing, so nothing). `gate` says how
+many came from the gate. A run dir pruned before the harvest, or an ERROR, is replayed. The rest runs in the detached
+worktree `../rf-baseline`, idle lock class, in 40-entry gate holds, so a gate waits one chunk at most; never under the
+wave lock. Tips that land while one builds collapse to the newest; a tip whose only change since a built ancestor is docs
+copies it (`from`). Built in `.tmp-<sha>-<pid>` and renamed, so a dir that exists is complete and never changes.
+`tools/baseline.sh status <sha>` says `ready`, `building … ETA`, `queued` or `missing`; `newest <sha>` gives the ready
+baseline of the sha or its newest first-parent ancestor; `get <sha>` waits for the build that runs, or builds the missing
+one itself (one build at a time). Log: `out/baseline/runs.log`.
 A build drops the caller's `RSF_REGRESS_*` trial vars (a prove under `RSF_REGRESS_FRAME_GRID=1` still trials the branch
 only), except `RSF_REGRESS_TRUTH`: master on that staged dump, kept apart in `out/baseline/truth-<key>/<sha>/`.
 
 ## Prove before shipping (`tools/prove.sh`)
-One background job after committing: merges origin/master (as ship.sh), builds replay once with the gate's profile,
-replays the branch side only, fresh (the gate's sample by default; `--entries`, `--reach`, `--full`; every
-entry when the diff hits § Full set; `--capture <dir>` too), compares with the merge base's baseline (refusing any other
-commit's), then runs ship.sh's checks (trailers, quickcheck, prepush) and names each missing `Regress-Accept`, `Vector-Skip`
-or `Pin-Add` trailer. Summary ≤15 lines: better/same/worse, byte DIFF entries, per-capture before→after, checks,
-`ready to ship: yes|no`; files in `out/prove/<branch>/<stamp>/`, last line in `out/prove.log`. `--ship` runs ship.sh when ready.
+One background job after committing: merges origin/master (as ship.sh), runs trailers and quickcheck, builds replay once
+with the gate's profile and copies it (and its `-physx` child) to `<stamp>/bin/`, then replays the branch side only from
+that copy, fresh (the gate's sample by default; `--entries`, `--reach`, `--full`; every entry when the diff hits § Full
+set; `--capture <dir>` too), with `tools/prepush.sh` running beside the replays (its cargo builds into the same `target/`,
+hence the copy; mem-admit arbitrates its rustcs against the replays). It compares with the merge base's baseline, waits
+for prepush and names each missing `Regress-Accept`, `Vector-Skip` or `Pin-Add` trailer. `progress.txt` says how long
+prepush ran and how long the proof waited for it. `bin/` is dropped unless a manifest keeps it. When
+the merge base has no ready baseline it compares with the newest master ancestor's that has one (`baseline.sh newest`)
+instead of waiting: the summary's first line names that sha and how many master commits it doesn't cover
+(`uncovered.txt`), whose effects then show as the branch's; the gate still judges against tip. `--exact-base` (and
+`--base`) waits for the merge base's own. Summary ≤15 lines: better/same/worse, byte DIFF entries, per-capture
+before→after, checks, `ready to ship: yes|no`; files in `out/prove/<branch>/<stamp>/`, last line in `out/prove.log`. A
+ready full proof also writes `manifest` (§ Proof accepted). `--ship` runs ship.sh when ready.
 A capture master crashes on (no report) shows as `master: crashed (exit N)` with the branch's counts and doesn't block: a
 crash fix proves itself on its own capture. The branch crashing blocks.
 
@@ -84,6 +98,20 @@ remote-build slot, so `locked.sh build` stays local meanwhile. Not faster: build
 (full set 5054 s there under others' load vs ~1750-2800 s here), so use it when the local gate is contended, not by
 default. First run syncs ~30 GB of stores (~9 min), later runs only changes. No `--capture`.
 
+## Proof accepted
+A ready full proof (`--full` or a full-set diff, every entry) writes `<stamp>/manifest` (head, tree, merge base, compared
+baseline, entries, host, remote, trial env, its ab-bytes dir) and `manifest.sha256` over every result file, and keeps the
+replay and `-physx` child it ran in `<stamp>/bin/` (reflinks; an older proof's of that branch go). At step 6 the gate runs
+`tools/proof-accept.sh check <tip>` in its checkout after the merge; the newest manifest of HEAD's tree holds when the
+hashes match, it was a ready full proof of as many entries as here, its merge base and compared baseline are both the tip
+(master moved by one commit: no), no trial or truth variable was set, it ran on this host and its replay is here (a
+`--remote` proof isn't). Then the proof's replay runs `regress run --update --cached-only` over every entry: its outcomes
+come from the outcome cache under its own bytes (REGRESS.md § Outcome cache: binary, data and bakes keyed) and ratchet and
+are judged exactly as the gate's own replay's would be, in seconds. Accept trailers, wave-judge, ratchet, archive,
+vecstatus and the baseline (the proof's sums) follow as on any landing; the PASS line ends `proof-accepted
+<branch>/<stamp>`. A manifest of this tree that doesn't hold, or any entry not cached, runs the gate as usual and logs
+`PROOF-FALLBACK <branch> <sha>: <why>` (`<run>/proof.txt`). The nightly replays everything.
+
 ## Sample cap
 `ab-needed.sh --cap S <times>` hands its picks to `tools/sample-cap.py`, which ranks them by directness and keeps what
 fits `FG_SAMPLE_S` (600) s of wall alongside the tripwire; changed tomls are always kept (ranking and estimate: its
@@ -106,7 +134,7 @@ replays every entry, uncapped, and logs `FULLSET <branch> <sha> <n> entries: <re
   effect after a stop and start.
 - A PASS or FAIL dequeues that sha; a push that came in during its gate runs next. An infra failure disables the gate
   and keeps the push queued. A push refused because master moved stays queued.
-- Events: `out/fastgate/events.log` (QUEUED START PASS FAIL REQUEUED STOP STOPPED ENABLE DISABLE; NOISE and FULLSET from the gate,
+- Events: `out/fastgate/events.log` (QUEUED START PASS FAIL REQUEUED STOP STOPPED ENABLE DISABLE; NOISE, FULLSET and PROOF-FALLBACK from the gate,
   NIGHTLY lines too).
 
 Truth and regress store installs run with the queue stopped: MERGING.md § Installs.

@@ -6,7 +6,7 @@
 mod actor_pose;
 mod bodies;
 pub mod boat;
-mod buoyancy;
+pub mod buoyancy;
 mod buoyancy_cycle;
 mod buoyancy_defs;
 mod water_volumes;
@@ -64,6 +64,8 @@ pub struct Scene {
     /// Each held boat's `Buoyancy` state; here rather than a component, which would move the
     /// boat's archetype and reorder queries (docs on Bevy order).
     buoyancy: bevy_ecs::entity::EntityHashMap<buoyancy_defs::Buoyancy>,
+    /// Bodies whose Buoyancy `Sleep` disabled (`buoyancy`); here for the same reason.
+    buoyancy_off: bevy_ecs::entity::EntityHashSet,
     /// Each submarine's hits since its last collision damage; here for the same reason.
     sub_hits: bevy_ecs::entity::EntityHashMap<sub_collision::Hits>,
 }
@@ -104,6 +106,7 @@ fn init(world: &mut World) -> Result<(), String> {
         cells,
         bodies: Vec::new(),
         buoyancy: Default::default(),
+        buoyancy_off: Default::default(),
         sub_hits: Default::default(),
     });
     Ok(())

@@ -71,6 +71,8 @@ const COMMANDS: &[(&str, Command)] = &[
     ("deepsea.open", crate::deep_sea_open::open_command),
     ("deepsea.close", crate::deep_sea_close::close_command),
     ("deepsea.settimetowipe", crate::deep_sea_close::set_time_to_wipe_command),
+    ("deepsea.enterdeepsea", crate::deep_sea_travel::enter_command),
+    ("deepsea.leavedeepsea", crate::deep_sea_travel::leave_command),
     ("debug.foodspoilinginventoryhours", crate::clocks::spoil_swap::inventory_hours_command),
     ("watertreatmentflowratebroadcast.force_flow_rate", crate::io::treatment_cmd::force_flow_rate),
     ("watertreatmentflowratebroadcast.get_num_listeners", crate::io::treatment_cmd::get_num_listeners),
