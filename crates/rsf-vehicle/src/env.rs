@@ -121,6 +121,10 @@ pub trait Env {
     fn stationary(&mut self, _ent: u64) -> Option<bool> {
         None
     }
+    /// `(rigidBody.position, rigidBody.rotation)` when ours simulates the body; `None`: `stationary`.
+    fn body_pose(&mut self, _ent: u64) -> Option<(crate::math::V3, crate::math::Quat)> {
+        None
+    }
     /// A balloon's `grounded` and `CanModifyEquipment()`; `None`: `Reserved7`/`Reserved8` stay.
     fn balloon_state(&mut self, _ent: u64) -> Option<(bool, bool)> {
         None
