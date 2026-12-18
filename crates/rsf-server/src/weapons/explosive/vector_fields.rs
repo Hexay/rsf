@@ -24,17 +24,8 @@ macro_rules! prefab_field {
 
 prefab_field!("timerAmountMin", |x: &super::ExplosiveFields| V::F32(x.timer_min));
 prefab_field!("timerAmountMax", |x: &super::ExplosiveFields| V::F32(x.timer_max));
-prefab_field!("explosionRadius", |x: &super::ExplosiveFields| V::F32(x.explosion_radius));
-prefab_field!("minExplosionRadius", |x: &super::ExplosiveFields| V::F32(x.min_explosion_radius));
-prefab_field!("explodeOnContact", |x: &super::ExplosiveFields| V::Bool(x.explode_on_contact));
-prefab_field!("onlyDamageParent", |x: &super::ExplosiveFields| V::Bool(x.only_damage_parent));
-prefab_field!("splashWallpaperThroughWalls", |x: &super::ExplosiveFields| V::Bool(x.splash_wallpaper_through_walls));
-prefab_field!("vibrationLevel", |x: &super::ExplosiveFields| V::Int(x.vibration_level.into()));
+// the rest of the prefab's constants: watch/explosive.rs
 prefab_field!("waterCausesExplosion", |x: &super::ExplosiveFields| V::Bool(x.consts.water_causes_explosion));
-prefab_field!("IgnoreAI", |x: &super::ExplosiveFields| V::Bool(x.consts.ignore_ai));
-// ExplosionEffectOffsetMode { Local, World }
-prefab_field!("explosionOffsetMode", |x: &super::ExplosiveFields| V::Int(if x.offset_local { 0 } else { 1 }));
-prefab_field!("explosionEffectOffset", |x: &super::ExplosiveFields| V::Floats(x.explosion_effect_offset.to_vec()));
 
 // `TimedExplosive.lastBounceTime`: ServerInit's Time.time (the Body's), 0 before it
 crate::probe::inventory::submit! {
