@@ -4,8 +4,9 @@
 
 use std::sync::Arc;
 
-use rsf_physics::Geom;
-use rsf_physics::library::PlacedPart;
+use rsf_physics::library::{PartShape, PlacedPart, Trs};
+use rsf_physics::rigid::attach::Primitive;
+use rsf_physics::{Geom, Vec3};
 
 use crate::local_pose;
 use crate::replay::BASE_FLAGS;
@@ -62,31 +63,47 @@ pub fn body_parts(parts: &[PlacedPart], at: [f32; 3], q: [f32; 4], layer: u32) -
         .collect()
 }
 
+/// A library shape's primitive and centre; `None` for a mesh, centred at zero.
+fn primitive(shape: PartShape) -> (Option<Primitive>, Vec3) {
+    match shape {
+        PartShape::Box { center, size } => (Some(Primitive::Box { size }), center),
+        PartShape::Sphere { center, radius } => (Some(Primitive::Sphere { radius }), center),
+        PartShape::Capsule { center, radius, height, direction } => (Some(Primitive::Capsule { radius, height, direction }), center),
+        PartShape::Mesh { .. } => (None, Vec3::ZERO),
+    }
+}
+
+/// `shape`'s pose (p, q) on the body whose transform chain is `body`, its collider's chain `chain` (root first), as
+/// Unity hands it to setLocalPose (`rsf_physics::rigid::attach::local_pose`).
+pub fn unity_shape_pose(shape: PartShape, chain: &[Trs], body: &[Trs]) -> [f32; 7] {
+    let (prim, center) = primitive(shape);
+    let (p, q) = rsf_physics::rigid::attach::local_pose(prim, chain, center, body);
+    [p.x, p.y, p.z, q.x, q.y, q.z, q.w]
+}
+
 /// `body_parts` for parts of the body's own prefab, posed as Unity's native collider setter does it
 /// (`rsf_physics::rigid::shape_pose`): each collider's chain from the body's root at `at`, `q` through world
-/// space into the body frame, with lossyScale-scaled primitives. A part it can't take keeps `body_parts`'.
+/// space into the body frame, with lossyScale-scaled primitives and mesh scale; the pose un-normalized, as PhysX's
+/// setLocalPose normalizes it. A part it can't take keeps `body_parts`'.
 pub fn unity_body_parts(parts: &[PlacedPart], at: [f32; 3], q: [f32; 4], layer: u32) -> Vec<StaticActor> {
-    use rsf_physics::library::{PartShape, Trs};
-    use rsf_physics::rigid::attach::{Primitive, convex_shape_words, shape_words};
+    use rsf_physics::rigid::attach::{convex_shape_words, shape_words};
     let root = Trs { position: rsf_physics::v3(at[0], at[1], at[2]), rotation: rsf_physics::quat(q[0], q[1], q[2], q[3]), scale: rsf_physics::Vec3::ONE };
     let mut out = body_parts(parts, at, q, layer);
     for (a, pp) in out.iter_mut().zip(parts) {
         let chain: Vec<Trs> = std::iter::once(root).chain(pp.part.chain.iter().copied()).collect();
         let body = [root];
-        let words = match pp.part.shape {
-            PartShape::Box { center, size } => shape_words(Primitive::Box { size }, false, &chain, center, &body),
-            PartShape::Sphere { center, radius } => shape_words(Primitive::Sphere { radius }, false, &chain, center, &body),
-            PartShape::Capsule { center, radius, height, direction } => shape_words(Primitive::Capsule { radius, height, direction }, false, &chain, center, &body),
-            PartShape::Mesh { .. } => convex_shape_words(false, &chain, &[], &body),
+        let words = match primitive(pp.part.shape) {
+            (Some(prim), center) => shape_words(prim, false, &chain, center, &body),
+            (None, _) => convex_shape_words(false, &chain, &[], &body),
         };
         let Ok(w) = words else { continue };
         let f = |i: usize| f32::from_bits(w[i]);
-        a.pose = [f(6), f(7), f(8), f(2), f(3), f(4), f(5)];
+        a.pose = unity_shape_pose(pp.part.shape, &chain, &body);
         match pp.part.shape {
             PartShape::Box { .. } => (a.shape.a, a.shape.b, a.shape.c) = (f(9), f(10), f(11)),
             PartShape::Sphere { .. } => a.shape.a = f(9),
             PartShape::Capsule { .. } => (a.shape.a, a.shape.b) = (f(9), f(10)),
-            PartShape::Mesh { .. } => {}
+            PartShape::Mesh { .. } => a.shape.scale = [f(10), f(11), f(12)],
         }
     }
     out

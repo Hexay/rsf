@@ -65,6 +65,16 @@ pub fn convex_shape_words(trigger: bool, collider: &[Trs], hull: &[u32], body: &
     Ok(w)
 }
 
+/// The pose Unity hands NpShape::setLocalPose for `prim` (`None`: a mesh) centred at `center`, before the
+/// normalization setLocalPose applies: a real PhysX shape takes it as is (normalizing twice moves a quaternion).
+pub fn local_pose(prim: Option<Primitive>, collider: &[Trs], center: Vec3, body: &[Trs]) -> (Vec3, Quat) {
+    let (p, q) = box_local_pose(collider, center, body);
+    match prim {
+        Some(Primitive::Capsule { direction, .. }) if direction != 0 => (p, super::shape_pose::capsule_local_rotation(collider, body, direction_rotation(direction))),
+        _ => (p, q),
+    }
+}
+
 /// Shape words for `prim` centred at `center` in the collider's frame (`collider`: its transform chain, root first)
 /// on the body whose transform chain is `body`. The collider's levels may scale (`shape_pose` carries it, as a camper
 /// module's ulp-off StoragePoint or a BBQ's hood); `Err` on a scaled body level.
@@ -72,7 +82,7 @@ pub fn shape_words(prim: Primitive, trigger: bool, collider: &[Trs], center: Vec
     if body.iter().any(|l| l.scale != Vec3::ONE) {
         return Err("collider shape: non-unit transform scale not ported".into());
     }
-    let (p, q) = box_local_pose(collider, center, body);
+    let (p, q) = local_pose(Some(prim), collider, center, body);
     let s = lossy(collider);
     let (ty, geom) = match prim {
         Primitive::Box { size } => (3, vec![size.x * s.x * 0.5, size.y * s.y * 0.5, size.z * s.z * 0.5]),
@@ -86,10 +96,6 @@ pub fn shape_words(prim: Primitive, trigger: bool, collider: &[Trs], center: Vec
             let r = radius * across;
             (2, vec![r, (height * along * 0.5 - r).max(0.0)])
         }
-    };
-    let q = match prim {
-        Primitive::Capsule { direction, .. } if direction != 0 => super::shape_pose::capsule_local_rotation(collider, body, direction_rotation(direction)),
-        _ => q,
     };
     let q = normalized(q);
     let mut w = vec![ty, if trigger { FLAGS_TRIGGER } else { FLAGS_SOLID }];
