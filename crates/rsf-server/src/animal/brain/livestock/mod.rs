@@ -217,6 +217,7 @@ pub(super) fn run_job(world: &mut World, ai: &super::Ai, grids: &super::sight::G
 
 /// port: Rust.Ai.Gen2.RootMotionPlayer.PlayServerTick — lockstep's invoke on live animal `e`:
 /// its clip stepped by the frame's dt, a finished clip's `CancelInvoke` queued. False: not hosted.
+#[crate::probe::hit]
 pub(super) fn run_montage(world: &mut World, e: Entity) -> bool {
     let dt = world.resource::<crate::sim::SimTime>().delta;
     let ops = SHADOW.with_borrow_mut(|s| {
