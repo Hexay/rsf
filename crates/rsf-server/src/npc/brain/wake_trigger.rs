@@ -40,6 +40,7 @@ fn setup_ai_ran(world: &World) -> bool {
 /// port: GenerateDungeonBase.SetupAI — each WakeTrigger's `Init` (`SetTickRate(true)`) as a start
 /// row, sender spawned here; the trigger joins the zone wake whose zone it holds, else its own.
 /// TODO(exact): ours' zones are npcs.json's world (1000/12345): a big map's lab has no zone to sleep.
+#[crate::probe::hit]
 pub fn start_rows(world: &mut World) -> Vec<crate::determinism::boot_queue::Row> {
     if !world.contains_resource::<ZoneSleep>() || !setup_ai_ran(world) {
         return Vec::new();
@@ -82,15 +83,15 @@ pub fn start_rows(world: &mut World) -> Vec<crate::determinism::boot_queue::Row>
 }
 
 impl Trigger {
-    /// port: WakeAIZ.BoxCheck / SphereCheck (`FilterNonNPCInTrigger`)
+    /// `FilterNonNPCInTrigger`: the OBB (`BoxCheck`) or the sphere (`SphereCheck`) holds `p`.
     fn holds(&self, p: V3) -> bool {
         let d = sub(p, self.centre);
-        if !self.is_box {
-            return rsf_ai::math::dot(d, d) <= self.radius * self.radius;
-        }
-        let [x, y, z, w] = self.rotation;
-        let l = rotate([-x, -y, -z, w], d);
-        (0..3).all(|i| l[i].abs() <= self.half[i])
+        let in_box = || {
+            let [x, y, z, w] = self.rotation;
+            let l = rotate([-x, -y, -z, w], d);
+            (0..3).all(|i| l[i].abs() <= self.half[i])
+        };
+        wake_aiz_port::filter_non_npc_in_trigger(self.is_box, in_box, || rsf_ai::math::dot(d, d) <= self.radius * self.radius)
     }
 }
 
