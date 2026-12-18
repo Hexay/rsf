@@ -98,7 +98,8 @@ pub struct Dwelling {
 }
 
 /// A non-entity invoke sender's cadence: `(type, place, repeat, random)`. One on an entity has
-/// no place yet: `on_entity` is the entity's position (vanilla keys it by the entity's prefab).
+/// no place yet: `on_entity` is the entity's position and `place` its path below the entity's root
+/// (vanilla keys it by the entity's prefab plus that path, `InvokeOrder.Where`).
 #[derive(Debug, Clone)]
 pub struct Ticker {
     pub type_name: String,
@@ -240,6 +241,12 @@ fn dwelling(v: &Value, pool: &StringPool) -> Dwelling {
 }
 
 /// A scene object: those under a spawned entity (junkpiles, dive sites) come with it.
+/// The GameObject's path under its entity's root (`/AI/DwellersReset` in a dwelling, "" on the root).
+fn below_root(v: &Value) -> String {
+    let s = |k: &str| v.get(k).and_then(Value::as_str).unwrap_or("");
+    s("$path").strip_prefix(s("$root")).unwrap_or("").to_owned()
+}
+
 fn scene(v: &Value) -> bool {
     v.get("$root").and_then(Value::as_str).is_some_and(|r| r.starts_with("assets/bundled/prefabs/autospawn/"))
 }
@@ -281,7 +288,7 @@ pub fn parse(json: &Value, pool: &StringPool) -> Data {
     // PuzzleReset.Start: InvokeRandomized(ResetTick, …, resetTickTime (private, 10), 0.5) when it ever resets
     let puzzles = arr(json, "puzzles").filter(|p| b(p, "$active") && f(p, "timeBetweenResets").is_finite());
     let puzzles = puzzles.map(|p| {
-        let (place, on_entity) = if scene(p) { (place(p), None) } else { (String::new(), Some(vec(p, "$position"))) };
+        let (place, on_entity) = if scene(p) { (place(p), None) } else { (below_root(p), Some(vec(p, "$position"))) };
         // GetSpawnGroups' overlap order, as the dump wrote it (vanilla's uids follow it)
         let groups: Vec<String> = arr(p, "$spawnGroups").filter_map(Value::as_str).map(str::to_owned).collect();
         let resets = arr(p, "$resetObjects").filter_map(Value::as_str).map(str::to_owned).collect();

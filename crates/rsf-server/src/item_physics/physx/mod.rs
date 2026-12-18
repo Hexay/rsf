@@ -3,7 +3,7 @@
 //! resource, made at the first step), stepped at the 16 Hz fixed step on `PhysicsClock`; statics
 //! load per cell around the bodies (`cells`). Design and limits: docs/server/PHYSX.md.
 
-mod actor_pose;
+pub mod actor_pose;
 mod bodies;
 pub mod boat;
 pub mod buoyancy;
