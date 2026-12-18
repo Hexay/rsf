@@ -18,10 +18,19 @@ pub fn any_mounted(world: &World, v: Entity) -> bool {
 }
 
 /// port: BaseVehicle.PlayerIsMounted — the player's `GetMountedVehicle` (its seat's
-/// `VehicleParent`) is this one.
+/// `VehicleParent`) is this one. A mountable that is no vehicle (MLRS) takes the base's.
 #[crate::probe::hit]
 pub fn player_is_mounted(world: &World, v: Entity, player: Entity) -> bool {
+    if !is_a(world, v, "BaseVehicle") {
+        return mountable_player_is_mounted(world, v, player);
+    }
     world.get::<super::Mounted>(player).and_then(|m| vehicle_parent(world, m.seat)) == Some(v)
+}
+
+/// port: BaseMountable.PlayerIsMounted — the player's `GetMounted` is this one.
+#[crate::probe::hit]
+pub fn mountable_player_is_mounted(world: &World, m: Entity, player: Entity) -> bool {
+    world.get::<super::Mounted>(player).is_some_and(|x| x.seat == m)
 }
 
 /// port: BaseVehicle.IsStationary
