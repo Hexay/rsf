@@ -56,6 +56,10 @@ pub fn server_init(world: &mut World, e: Entity) {
         if let Some(disk) = world.get::<crate::persist::load::SavedRecord>(e).map(|r| r.0.clone()) {
             super::load_record(world, e, &disk, true);
         }
+        // the load restores the values, not the queue: ServerInit's QueueSyncVars still send
+        for id in out.queued {
+            crate::entity::sync_vars::queue(world, e, id, super::sync::layout);
+        }
         return;
     }
     write_sync_vars(world, e, &l, sheep, out);
