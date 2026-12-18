@@ -206,7 +206,7 @@ pub fn install_tickers(world: &mut World) -> Vec<(String, String, Entity, f32, f
         let (place, on) = match t.on_entity {
             None => (t.place, None),
             Some(at) => match entity_at(world, at) {
-                Some((e, _, p)) => (p, Some(e)),
+                Some((e, _, p)) => (p.replacen('@', &format!("{}@", t.place), 1), Some(e)),
                 None => {
                     tracing::warn!("spawn groups: no {} carrier at {at:?}", t.type_name);
                     continue;
