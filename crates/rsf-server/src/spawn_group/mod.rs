@@ -104,7 +104,7 @@ type Parsed = Option<(std::path::PathBuf, std::sync::Arc<serde_json::Value>)>;
 /// resource: a new one mid-boot shifts archetype ids (`entity::net_cached`).
 static BOOT: std::sync::Mutex<Parsed> = std::sync::Mutex::new(None);
 
-pub(super) fn read(world: &World) -> Option<std::sync::Arc<serde_json::Value>> {
+pub(crate) fn read(world: &World) -> Option<std::sync::Arc<serde_json::Value>> {
     let truth = &world.resource::<crate::config::ServerConfig>().truth;
     let w = world.resource::<crate::world::WorldInfo>();
     // older dumps wrote one world's groups as spawngroups.json (`load` checks its world)

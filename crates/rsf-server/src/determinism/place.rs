@@ -132,7 +132,7 @@ pub(crate) fn place(path: &str, t: &Transform) -> String {
 }
 
 /// A GameObject hierarchy path (`/`-led) and a position's bits.
-fn place_bits(hierarchy: &str, p: rsf_physics::Vec3) -> String {
+pub(crate) fn place_bits(hierarchy: &str, p: rsf_physics::Vec3) -> String {
     let b = |v: f32| format!("{:08x}", v.to_bits());
     format!("{hierarchy}@{},{},{}", b(p.x), b(p.y), b(p.z))
 }

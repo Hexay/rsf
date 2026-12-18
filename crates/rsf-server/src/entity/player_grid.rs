@@ -27,14 +27,24 @@ pub fn cell(p: Vec3) -> (i32, i32) {
     (clamp((p.x + CENTER) / CELL), clamp((p.z + CENTER) / CELL))
 }
 
+/// The cells `Grid.Query` / `Grid.Subscribe` cover around `pos`: `((x0, x1), (z0, z1))`, inclusive.
+pub fn cell_rect(pos: PVec3, radius: f32) -> ((i32, i32), (i32, i32)) {
+    ((clamp((pos.x + CENTER - radius) / CELL), clamp((pos.x + CENTER + radius) / CELL)), (clamp((pos.z + CENTER - radius) / CELL), clamp((pos.z + CENTER + radius) / CELL)))
+}
+
 /// port: BaseEntity.Query.EntityTree.MovePlayer — `Grid.Move`: a player in the grid takes its
 /// transform's cell.
 #[crate::probe::hit]
 pub fn move_player(world: &mut World, e: Entity) {
     let Some(pos) = world.get::<Transform>(e).map(|t| t.position) else { return };
-    if let Some(mut p) = world.get_mut::<Player>(e).filter(|p| p.grid_cell.is_some()) {
-        p.grid_cell = Some(cell(pos));
+    let new = cell(pos);
+    let Some(old) = world.get::<Player>(e).and_then(|p| p.grid_cell).filter(|&c| c != new) else { return };
+    if let Some(mut p) = world.get_mut::<Player>(e) {
+        p.grid_cell = Some(new);
     }
+    // Node.Remove's then Node.Add's OnNodeContentsChanged
+    crate::npc::brain::wake_trigger::grid_changed(world, old);
+    crate::npc::brain::wake_trigger::grid_changed(world, new);
 }
 
 /// `BasePlayer.NetworkPositionTick`'s `Query.Server.Move` for the players about to broadcast a move
@@ -50,8 +60,7 @@ pub fn move_dirty(world: &mut World) {
 /// cells the square covers, x-major; NPCs excluded.
 #[crate::probe::hit]
 pub fn players_in_grid(world: &mut World, pos: PVec3, radius: f32) -> Vec<Entity> {
-    let (x0, x1) = (clamp((pos.x + CENTER - radius) / CELL), clamp((pos.x + CENTER + radius) / CELL));
-    let (z0, z1) = (clamp((pos.z + CENTER - radius) / CELL), clamp((pos.z + CENTER + radius) / CELL));
+    let ((x0, x1), (z0, z1)) = cell_rect(pos, radius);
     let mut found: Vec<((i32, i32, u64), Entity)> = world
         .query::<(Entity, &Networkable, &Player)>()
         .iter(world)

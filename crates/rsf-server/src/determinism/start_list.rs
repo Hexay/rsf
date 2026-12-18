@@ -88,6 +88,7 @@ pub fn start_invokes(world: &mut World) -> InvokeHandler {
     list.extend(crate::events::schedule::start_rows(world));
     list.extend(crate::metabolism::rain_grace::start_row(world));
     list.push(ai_navmesh_row(world));
+    list.extend(crate::npc::brain::wake_trigger::start_rows(world));
     list.sort_by(|a, b| a.0.cmp(&b.0));
     super::invoke_dump::note_sites(world, list.iter().map(|r| (r.2.key, r.1.as_str())));
     let mut h = InvokeHandler::default();
