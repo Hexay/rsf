@@ -1,7 +1,6 @@
 //! The rsf-ai `predator` graphs on an animal brain (`Wolf2FSM`, `CrocodileFSM`, `JellyfishFSM`, `SeaTurtleFSM`)
 //! over [`Predator`], the animal host seen through the predator kinds, and their outside
-//! triggers. Bench brains only until the state bodies are wired: `super::prefab_of` keeps these
-//! classes on their pins.
+//! triggers. The sea graphs' env: predator_swim.rs.
 
 use rsf_ai::fsm::states::react::Hit;
 use rsf_ai::fsm::{self, Fsm, StateId, Status, TransId};
@@ -217,6 +216,9 @@ impl fsm::Host for Predator {
     }
 
     fn eval(&mut self, leaf: &mut Leaf, _p: &mut Payload) -> bool {
+        if let Some(b) = self.sea_guard(leaf) {
+            return b;
+        }
         match animal_leaf(leaf) {
             Some(mut a) => self.host.guard(&mut a),
             None => self.predator_guard(leaf),

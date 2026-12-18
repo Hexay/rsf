@@ -35,6 +35,7 @@ mod predator_guards;
 mod predator_hunt;
 mod predator_invoke;
 mod predator_kinds;
+mod predator_swim;
 mod predator_tick;
 pub mod queue;
 mod restore;
@@ -224,9 +225,9 @@ impl Brain {
 pub fn init(world: &mut World) {
     livestock::install(world);
     let cfg = world.resource::<crate::config::ServerConfig>().ai.clone();
-    let Some(path) = cfg.prefabs else { return };
+    let Some(path) = cfg.prefabs.clone() else { return };
     let text = match std::fs::read_to_string(&path) {
-        Ok(t) => t,
+        Ok(t) => sea_init_records(&cfg) + &t,
         Err(e) => return tracing::warn!("rsf.ai {}: {e}", path.display()),
     };
     let curves = motion_curves(world);
@@ -244,6 +245,14 @@ pub fn init(world: &mut World) {
     fire::seed(world);
     trace::install(world);
     restore::install(world);
+}
+
+/// The swimmers' full `InitShared` records (their state fields) from the hosted-class file, put
+/// before prefabs-<build>.jsonl's gen2.json stubs: `prefab::load` takes a class's first.
+fn sea_init_records(cfg: &AiConvars) -> String {
+    let Some(text) = livestock::records_path(cfg).and_then(|p| std::fs::read_to_string(p).ok()) else { return String::new() };
+    let sea = ["\"fn\":\"Rust.Ai.Gen2.JellyfishFSM.InitShared\"", "\"fn\":\"Rust.Ai.Gen2.SeaTurtleFSM.InitShared\""];
+    text.lines().filter(|l| sea.iter().any(|s| l.contains(s))).map(|l| format!("{l}\n")).collect()
 }
 
 /// Truth gen2.json's root-motion curves; without the file every curve evaluates to 0.
@@ -276,12 +285,11 @@ fn live_class(world: &World, p: &Prefab) -> bool {
     brained(world, p) && (p.critter.is_none() || std::env::var_os("RSF_LIVE_CRITTERS").is_some())
 }
 
-/// Whether class `p` gets ours' brain: every non-predator; Wolf2 unless `rsf.wolf.live 0`, the
-/// crocodile under `rsf.croc.live`.
-/// TODO(exact): the sea predators' (Jellyfish, SeaTurtle) bodies on the host
+/// Whether class `p` gets ours' brain: every non-predator and swimmer; Wolf2 unless `rsf.wolf.live 0`,
+/// the crocodile under `rsf.croc.live`.
 fn brained(world: &World, p: &Prefab) -> bool {
     let ai = &world.resource::<crate::config::ServerConfig>().ai;
-    !predator::is_predator(p) || (p.wolf.is_some() && !ai.wolf_off) || (p.croc.is_some() && ai.croc_live)
+    !predator::is_predator(p) || p.sea.is_some() || (p.wolf.is_some() && !ai.wolf_off) || (p.croc.is_some() && ai.croc_live)
 }
 
 /// The class prefab data of animal `e`, if it should get a brain.
@@ -339,7 +347,10 @@ fn attach(world: &mut World, ai: &mut Ai, animals: &[Entity]) {
 /// `BasicAnimalFsm` / `CritterAnimalFSM` / a predator FSM's `InitShared` for animal `e` of class `prefab`,
 /// its agent bound at `at`/`rot`.
 fn give_brain(world: &mut World, ai: &mut Ai, e: Entity, prefab: Arc<Prefab>, at: [f32; 3], rot: [f32; 4]) {
-    let mut agent = match (&mut ai.nav, prefab.agent.clone()) {
+    // SwimmingNPCFSM.workQueue is the critters'; a swimmer moves by ServerSwim (MovesOnNavmesh false).
+    // TODO(exact): its RustNavMeshAgent component, which ours never binds
+    let sea = prefab.sea.is_some();
+    let mut agent = match (&mut ai.nav, prefab.agent.clone().filter(|_| !sea)) {
         (Some(nav), Some(p)) => Some(Agent::new(nav.get_mut(), p, at, rot)),
         _ => None,
     };
@@ -364,7 +375,10 @@ fn give_brain(world: &mut World, ai: &mut Ai, e: Entity, prefab: Arc<Prefab>, at
             (map((fsm, handles)), Some(part))
         }
         None => match predator::build(&prefab) {
-            Some(g) => {
+            Some(mut g) => {
+                if sea {
+                    rsf_ai::predator::sea::init_no_players(&mut g.fsm, now as f32);
+                }
                 // TODO(exact): TigerFSM's EncounterEndTrans (no tiger graph on the server)
                 let encounter_end = g.wolf.map(|w| w.encounter_end).or(g.croc.map(|c| c.encounter_end));
                 let h = Handles { death: g.death, attacked: None, dead: g.dead, encounter_end };
@@ -377,7 +391,7 @@ fn give_brain(world: &mut World, ai: &mut Ai, e: Entity, prefab: Arc<Prefab>, at
     sight.allies.init_shared(now);
     let parts = Parts { senses: prefab.senses.clone(), detect: prefab.detect.clone(), encounter: Default::default(), prefab, bodies: Bodies::default(), agent, sight, bite_at: None, death_hit: None, corpse: None, ragdoll_at: None, clips: Vec::new(), current: None, critter: part, nav_ready_at: None, entry_pins: Default::default() };
     let brain = Brain { fsm, handles, parts: Some(Excl(parts)) };
-    let critter = brain.is_critter();
+    let critter = brain.is_critter() || sea;
     match crate::item_physics::net_position::animal_tick(world, e) {
         Some(t) => _ = world.entity_mut(e).insert((brain, t, crate::item_physics::net_position::LateTick)),
         None => _ = world.entity_mut(e).insert(brain),

@@ -85,7 +85,7 @@ pub(super) fn nav_ready(recs: &Records, id: u64) -> f64 {
 
 /// `rsf.livestock`, else the class records beside `rsf.ai`'s (`prefabs-<build>.jsonl` →
 /// `livestock-<build>.jsonl`, both written by ai-prefab-states).
-fn records_path(ai: &super::super::AiConvars) -> Option<PathBuf> {
+pub(in crate::animal::brain) fn records_path(ai: &super::super::AiConvars) -> Option<PathBuf> {
     if let Some(p) = &ai.livestock {
         return Some(p.clone());
     }

@@ -59,6 +59,13 @@ pub enum Sea {
 
 impl Sea {
     const INIT_SHARED: [(&str, Sea); 2] = [("Rust.Ai.Gen2.JellyfishFSM.InitShared", Sea::Jellyfish), ("Rust.Ai.Gen2.SeaTurtleFSM.InitShared", Sea::SeaTurtle)];
+
+    fn states(self) -> &'static [(&'static str, &'static str)] {
+        match self {
+            Sea::Jellyfish => &crate::predator::sea::JELLYFISH_STATES,
+            Sea::SeaTurtle => &crate::predator::sea::SEA_TURTLE_STATES,
+        }
+    }
 }
 
 /// The key a prefabs.jsonl line carries: the owner entity's class (`Boar`, `Chicken` …).
@@ -230,6 +237,9 @@ impl Prefab {
         let critter = recs.iter().find(|r| r.f == INIT_SHARED).map(|r| critter_fields(r, &mut states));
         let wolf = wolf_init.map(|r| wolf_fields(r, &mut states));
         let croc = croc_init.map(|r| CrocParams { names: state_fields(r, &croc::STATES, &mut states) });
+        if let Some((r, s)) = sea_init {
+            state_fields(r, s.states(), &mut states);
+        }
         Prefab {
             critter,
             wolf,

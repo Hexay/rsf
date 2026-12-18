@@ -9,6 +9,8 @@ use super::Kind;
 use crate::animal::bodies::{clips, dead, f, flag, flee, int, move_to, roam};
 use crate::animal::chase::{Flee, MoveToTarget};
 use crate::animal::dead::Dead;
+use crate::animal::sea_states::{self, Drift, TurtleFlee};
+use crate::animal::swimming_fsm::RoamWater;
 use crate::animal::states::Roam;
 use crate::fsm::states::anim::{PlayAnimLoop, PlayAnimation, PlayBase};
 use crate::fsm::states::attack::{Attack, AttackWithTracking, BITE};
@@ -48,6 +50,10 @@ pub enum Body {
     Charge(CrocCharge),
     Intimidate(CrocIntimidate),
     Turn(CrocTurn),
+    Drift(Drift),
+    RoamWater(RoamWater),
+    Deactivate,
+    TurtleFlee(TurtleFlee),
 }
 
 /// The bodies of one graph, by state name (a graph's names are unique: `Bodies::build` checks).
@@ -204,6 +210,10 @@ pub fn body(k: &Kind, r: &Rec) -> Body {
         Kind::CrocCharge => Body::Charge(CrocCharge::default()),
         Kind::CrocIntimidate => Body::Intimidate(CrocIntimidate::default()),
         Kind::CrocTurn => Body::Turn(croc_turn(r)),
+        Kind::Drift => Body::Drift(sea_states::drift(r)),
+        Kind::RoamWater => Body::RoamWater(sea_states::roam_water(r)),
+        Kind::Deactivate => Body::Deactivate,
+        Kind::TurtleFlee => Body::TurtleFlee(sea_states::turtle_flee(r)),
         _ => Body::None,
     }
 }

@@ -19,6 +19,7 @@ mod shark_env;
 pub mod shark_motion;
 mod shark_states;
 pub mod states;
+pub mod sea_states;
 pub mod swimming_fsm;
 pub mod syncvars;
 pub mod water;

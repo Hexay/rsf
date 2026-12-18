@@ -37,8 +37,8 @@ impl Predator {
                 let target = GuardEnv::find_target(self).and_then(|t| self.known(t)).map(|k| (k.facts.position, k.view_forward));
                 rsf_ai::sense::growl::is_in_target_view_cone(self.host.transform_position, target, angle)
             }
-            // TODO(exact): unported guards: TargetInRange's prediction (tiger),
-            // IsTargetOnNavmesh_Slow, and SwimmingNPCFSM's NoPlayerConnectionsInRange / RecentlyHurt / LoudNoiseNearby
+            // TODO(exact): unported guards: TargetInRange's prediction (tiger), IsTargetOnNavmesh_Slow
+            // (the sea graphs' own: predator_swim.rs)
             _ => false,
         }
     }
