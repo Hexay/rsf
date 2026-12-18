@@ -63,6 +63,10 @@ fn add(s: &mut Scene, (_, kind, v, w, asleep, p, r): Pending, rid: Option<u32>) 
     let built = kinds::build(s, kind, p, [r.x, r.y, r.z, r.w], v, w)?;
     super::ids::force(&mut s.world, rid);
     let id = s.world.add_dynamic_synced([p[0], p[1], p[2], r.x, r.y, r.z, r.w], &built.shapes(), &built.body, &built.sync)?;
+    let com = (built.body.compute_mass == 2).then(|| [built.body.com_pose[0], built.body.com_pose[1], built.body.com_pose[2]]);
+    for &(index, pose) in &built.moved {
+        s.world.move_shape(id, index, pose, com);
+    }
     if built.lock != 0 {
         s.world.set_lock_flags(id, built.lock);
     }

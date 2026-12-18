@@ -33,6 +33,33 @@ pub struct BoatRb {
     pub reports: bool,
 }
 
+/// port: BaseEntity.OnParentSpawning — an entity nested in the boat's prefab (rhib.deepsea's storage drybox) spawns
+/// and `SetParent(boat, worldPositionStays)`: its GameObject leaves its prefab parent for the boat's root, the local
+/// pose re-derived from the world one. Its colliders stay on the boat's Rigidbody; Unity's next transform sync
+/// re-places each. Per such part of `parts` (the body's shapes, attach order): shape index and new pose, the root at
+/// `p`, `q`. TODO(exact): a save load destroys the nested GameObject instead (its shapes leave).
+#[crate::probe::hit]
+pub fn reparented_shapes(lib: &rsf_physics::library::ColliderLibrary, prefab: u32, parts: &[rsf_physics::library::PlacedPart], p: [f32; 3], q: [f32; 4]) -> Vec<(u32, [f32; 7])> {
+    use crate::math::unity::transform::{Local, inverse_transform_point, local, local_for_world, world_position, world_rotation};
+    use rsf_physics::library::Trs;
+    let Some(all) = lib.prefab(prefab) else { return Vec::new() };
+    let root = Trs { position: rsf_physics::v3(p[0], p[1], p[2]), rotation: rsf_physics::quat(q[0], q[1], q[2], q[3]), scale: rsf_physics::Vec3::ONE };
+    let level = |t: &Trs| Local { position: t.position, rotation: t.rotation, scale: t.scale };
+    let parts = parts.iter().enumerate().filter_map(|(i, pp)| {
+        let index = all.iter().position(|part| std::ptr::eq(part, pp.part))?;
+        let k = usize::from(lib.reroot_level(prefab, index));
+        let (up, below) = pp.part.chain.split_at_checked(k)?;
+        let entity = up.last()?;
+        let levels: Vec<Local> = std::iter::once(&root).chain(up).map(level).collect();
+        let (wp, wq) = (world_position(&levels), world_rotation(&levels));
+        let lp = inverse_transform_point(&[level(&root)], wp);
+        let lq = local(lp, local_for_world(&[level(&root), local(lp, wq)], wq)).rotation;
+        let chain: Vec<Trs> = [root, Trs { position: lp, rotation: lq, scale: entity.scale }].into_iter().chain(below.iter().copied()).collect();
+        Some((u32::try_from(i).ok()?, rsf_physx::dropped::unity_shape_pose(pp.part.shape, &chain, &[root])))
+    });
+    parts.collect()
+}
+
 /// `e`'s Rigidbody if it is a free boat: a root `BaseBoat` (`centerOfMass`) or `BaseSubmarine`
 /// (`centreOfMassTransform`) with a dumped Rigidbody and that centre of mass.
 fn rigidbody(world: &World, e: Entity) -> Option<BoatRb> {

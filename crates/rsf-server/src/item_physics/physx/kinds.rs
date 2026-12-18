@@ -110,6 +110,9 @@ pub struct Built {
     /// Unity's mass reruns as the colliders join (`rsf_physx::World::add_dynamic_synced`); empty
     /// for a kind whose creation path no trace has shown. TODO(exact): items, bags, gibs, thrown.
     pub sync: Vec<u8>,
+    /// Shapes Unity re-places at its first transform sync after the spawn (`boat::reparented_shapes`): shape
+    /// index and pose, each one mass round (`rsf_physx::World::move_shape`).
+    pub moved: Vec<(u32, [f32; 7])>,
 }
 
 impl Built {
@@ -160,7 +163,7 @@ pub fn build(s: &Scene, kind: Kind, p: [f32; 3], q: [f32; 4], v: [f32; 3], w: [f
             (sh.static_friction, sh.dynamic_friction) = (0.4, 0.4);
             sh.layer = u32::from(b.layer);
             let body = rigidbody(10.0, (0.5, 0.5), 0.05, body_flag::ENABLE_SPECULATIVE_CCD, v, w);
-            return Ok(Built { parts: Vec::new(), lone: Some(sh), body, lock: 0, reports: false, sync: Vec::new() });
+            return Ok(Built { parts: Vec::new(), lone: Some(sh), body, lock: 0, reports: false, sync: Vec::new(), moved: Vec::new() });
         }
         Kind::Thrown { prefab, rb } => {
             let parts = s.cells.library().placed_parts(prefab, Vec3::ZERO, Quat::IDENTITY, Vec3::ONE);
@@ -173,25 +176,19 @@ pub fn build(s: &Scene, kind: Kind, p: [f32; 3], q: [f32; 4], v: [f32; 3], w: [f
             if actors.is_empty() {
                 return Err("no colliders".into());
             }
-            return Ok(Built { parts: actors, lone: None, body, lock: lock_flags(rb.constraints), reports: true, sync: Vec::new() });
+            return Ok(Built { parts: actors, lone: None, body, lock: lock_flags(rb.constraints), reports: true, sync: Vec::new(), moved: Vec::new() });
         }
         Kind::Boat { prefab, rb } => {
             let lib = s.cells.library();
             // Instantiate: one rerun per collider joining; SetActive: one for the Rigidbody and one per
-            // collider (gdb on UnityPlayer 0x15c2aa0, research/thrown-handover.md). TODO(exact): Instantiate
-            // joins them parent before children (pre-order), `creation_order` is the statics' post-order
-            let all = super::cells::placed_all(lib, prefab, Vec3::ZERO, Quat::IDENTITY, Vec3::ONE);
+            // collider (gdb on UnityPlayer 0x15c2aa0, research/thrown-handover.md)
+            let all = super::cells::placed_instantiated(lib, prefab, Vec3::ZERO, Quat::IDENTITY, Vec3::ONE);
             let mut sync: Vec<u8> = all.iter().map(|&(_, trigger)| u8::from(!trigger)).collect();
             sync.extend(std::iter::repeat_n(0, 1 + all.len()));
-            // The body holds none of its child entities' colliders: vanilla's rhib.deepsea (probe of
-            // BaseBoat.VehicleFixedUpdate) has I (3375.793, 2880.799, 989.428), which these parts alone
-            // give to a few ulps; with its subents' one solid part (layer 13) it was (3379.05, 2886.01, 985.68).
-            // TODO(exact): vanilla's spawn reruns the mass as its subents (fuel_storage, rhib_storage_drybox,
-            // rhibaidriver: BaseEntity.OnParentSpawning → ProcessObject, Spawn, SetParent) attach their
-            // colliders and drop them again, each a setCMassLocalPose round trip, leaving the actor at y
-            // −8.41e-5, |q|² 1.0000194 (ours −7.30e-5, 1.0000166). Settle it with a trace of UnityPlayer's
-            // mass update (0x15c2aa0) over one rhib.deepsea spawn: shapes held and actor pose per call.
+            // The body holds the prefab's own colliders only (a spawned child entity's never join: gdb on
+            // 0x15c2aa0 over a rhib.deepsea spawn shows 44 shapes throughout).
             let parts: Vec<_> = all.into_iter().filter(|&(_, trigger)| !trigger).map(|(pp, _)| pp).collect();
+            let moved = super::boat::reparented_shapes(lib, prefab, &parts, p, q);
             let mut actors = rsf_physx::dropped::unity_body_parts(&parts, p, q, 0);
             for (a, pp) in actors.iter_mut().zip(&parts) {
                 a.shape.layer = u32::from(pp.part.layer);
@@ -202,13 +199,13 @@ pub fn build(s: &Scene, kind: Kind, p: [f32; 3], q: [f32; 4], v: [f32; 3], w: [f
             if actors.is_empty() {
                 return Err("no colliders".into());
             }
-            return Ok(Built { parts: actors, lone: None, body, lock: 0, reports: rb.reports, sync });
+            return Ok(Built { parts: actors, lone: None, body, lock: 0, reports: rb.reports, sync, moved });
         }
     };
     if actors.is_empty() {
         return Err("no colliders".into());
     }
-    Ok(Built { parts: actors, lone: None, body, lock: 0, reports: false, sync: Vec::new() })
+    Ok(Built { parts: actors, lone: None, body, lock: 0, reports: false, sync: Vec::new(), moved: Vec::new() })
 }
 
 /// `CollisionDetectionMode` → body flags, as the kinds above map theirs: ContinuousDynamic CCD,

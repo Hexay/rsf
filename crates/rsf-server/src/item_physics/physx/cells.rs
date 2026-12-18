@@ -52,10 +52,18 @@ pub(super) fn part_actor(dropped_row: u32, pp: &PlacedPart, trigger: bool) -> Op
 
 /// Prefab `prefab`'s solid and trigger (`true`) parts, placed, in creation order: one index space.
 pub(super) fn placed_all(library: &ColliderLibrary, prefab: u32, pos: Vec3, q: Quat, scale: Vec3) -> Vec<(PlacedPart<'_>, bool)> {
+    placed_in(library, library.creation_order(prefab), prefab, pos, q, scale)
+}
+
+/// `placed_all` in the order `Object.Instantiate` joins them to a dynamic prefab's Rigidbody.
+pub(super) fn placed_instantiated(library: &ColliderLibrary, prefab: u32, pos: Vec3, q: Quat, scale: Vec3) -> Vec<(PlacedPart<'_>, bool)> {
+    placed_in(library, library.instantiate_order(prefab), prefab, pos, q, scale)
+}
+
+fn placed_in(library: &ColliderLibrary, order: Vec<(bool, u32)>, prefab: u32, pos: Vec3, q: Quat, scale: Vec3) -> Vec<(PlacedPart<'_>, bool)> {
     let mut solids: Vec<Option<PlacedPart<'_>>> = library.placed_parts(prefab, pos, q, scale).into_iter().map(Some).collect();
     let mut triggers: Vec<Option<PlacedPart<'_>>> = library.placed_triggers(prefab, pos, q, scale).into_iter().map(Some).collect();
-    library
-        .creation_order(prefab)
+    order
         .into_iter()
         .filter_map(|(t, k)| {
             let list = if t { &mut triggers } else { &mut solids };

@@ -244,6 +244,17 @@ static void unity_mass_update(PxRigidDynamic* a, const PxVec3* com) {
     }
 }
 
+// port: Unity's transform sync of a moved collider on a Rigidbody (BoxCollider 0xd650a0 → setLocalPose, then the
+// mass update 0x15c2aa0 about the explicit centre of mass `com`, if any): body `id`'s shape `index` to `pose`.
+void rsfpx_move_shape(RsfWorld* w, uint32_t id, uint32_t index, const float* pose, const float* com) {
+    PxRigidDynamic* a = id < w->bodies.size() ? w->bodies[id] : nullptr;
+    PxShape* s = nullptr;
+    if (!a || a->getShapes(&s, 1, index) != 1) return;
+    s->setLocalPose(pose_of(pose));
+    const PxVec3 c = com ? PxVec3(com[0], com[1], com[2]) : PxVec3(0.0f);
+    unity_mass_update(a, com ? &c : nullptr);
+}
+
 int rsfpx_add_dynamic(RsfWorld* w, const float* pose, const RsfShape* shapes, uint32_t n, const RsfBody* b,
                       const uint8_t* sync, uint32_t n_sync) {
     PxRigidDynamic* a = w->physics->createRigidDynamic(pose_of(pose));
