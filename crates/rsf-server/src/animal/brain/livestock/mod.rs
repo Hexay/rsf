@@ -43,6 +43,7 @@ use rsf_ai::livestock::herd::Mate;
 use rsf_nav::NavMesh;
 
 pub(super) use fresh::{attach as attach_fresh, attachable as fresh_attachable};
+pub(super) use open::records_path;
 use host::Ls;
 use prefab::LsPrefab;
 use trace::Trace;

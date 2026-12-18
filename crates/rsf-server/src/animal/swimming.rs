@@ -6,6 +6,7 @@ use crate::entity::{Networkable, Transform, colliders};
 use crate::math::Vec3;
 use crate::probe::{V, inventory};
 use crate::truth::Prefabs;
+use crate::world::layers::TerrainLayers;
 
 /// `minFloorDist` and `minSurfaceDist`: private, unserialized.
 const MIN_FLOOR_DIST: f32 = 0.2;
@@ -48,17 +49,32 @@ pub fn server_init(world: &mut World, e: Entity) {
 /// `WaterLevel.GetOverallWaterDepth(point, waves: false, volumes: false)` — what `CanSwimAt` tests.
 /// TODO: `WaterSystem.Collision` ignore volumes, as [`water_clamp`].
 pub(super) fn water_depth(world: &World, point: Vec3) -> f32 {
-    let surface = world.get_resource::<crate::world::layers::TerrainLayers>().map_or(0.0, |l| l.water_level(point.x, point.z));
-    let terrain = world.get_resource::<crate::world::WorldInfo>().map_or(0.0, |w| w.height.height(point.x, point.z));
+    water_depth_with(world, world.get_resource(), point)
+}
+
+/// [`water_depth`] over `layers` (a brain pass holds them out of the world).
+pub(super) fn water_depth_with(world: &World, layers: Option<&TerrainLayers>, point: Vec3) -> f32 {
+    let (surface, terrain) = water_and_terrain_surface(world, layers, point);
     crate::math::mathf::max(0.0, surface - terrain)
 }
 
+/// `WaterLevel.GetWaterAndTerrainSurface(point, waves: false, volumes: false)`. TODO: `WaterSystem.Collision` ignore volumes.
+pub(super) fn water_and_terrain_surface(world: &World, layers: Option<&TerrainLayers>, point: Vec3) -> (f32, f32) {
+    let surface = layers.map_or(0.0, |l| l.water_level(point.x, point.z));
+    let terrain = world.get_resource::<crate::world::WorldInfo>().map_or(0.0, |w| w.height.height(point.x, point.z));
+    (surface, terrain)
+}
+
 /// port: SwimmingNPC.WaterClamp — `WaterLevel.GetWaterAndTerrainSurface(waves: false, volumes:
-/// false)`; TODO: `WaterSystem.Collision` ignore volumes, SeaTurtle's `forceSurfaceAmount` convar (0).
+/// false)`; TODO: SeaTurtle's `forceSurfaceAmount` convar (0).
 #[crate::probe::hit]
 pub(super) fn water_clamp(world: &World, _this: Entity, point: Vec3) -> Vec3 {
-    let surface = world.get_resource::<crate::world::layers::TerrainLayers>().map_or(0.0, |l| l.water_level(point.x, point.z));
-    let terrain = world.get_resource::<crate::world::WorldInfo>().map_or(0.0, |w| w.height.height(point.x, point.z));
+    water_clamp_with(world, world.get_resource(), point)
+}
+
+/// [`water_clamp`] over `layers`.
+pub(super) fn water_clamp_with(world: &World, layers: Option<&TerrainLayers>, point: Vec3) -> Vec3 {
+    let (surface, terrain) = water_and_terrain_surface(world, layers, point);
     let top = surface - MIN_SURFACE_DIST;
     let floor = (terrain + MIN_FLOOR_DIST).min(top);
     // Mathf.Clamp: min first, then max
