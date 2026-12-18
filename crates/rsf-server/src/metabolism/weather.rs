@@ -39,6 +39,7 @@ fn overrides(world: &World) -> Fields {
         rainbow: o("weather.rainbow"),
         fogginess: o("weather.fog"),
         coverage: o("weather.cloud_coverage"),
+        ocean: o("weather.ocean_scale"),
     }
 }
 
@@ -54,6 +55,11 @@ pub fn state(world: &World) -> Option<Weather> {
     let ticks = world.get_resource::<TodClock>()?.cycle.ticks();
     let seed = world.get_resource::<crate::world::WorldInfo>().map_or(0, |w| w.seed);
     Some(climate::update(p, ticks, seed, &chances(world, p), super::rain_grace::active(world), overrides(world)))
+}
+
+/// `Climate.WeatherState.OceanScale` (the mainland Beaufort `WaterSystem.UpdateOceanSimulation` reads).
+pub fn ocean_scale(world: &World) -> Option<f32> {
+    state(world).map(|w| w.state.ocean)
 }
 
 /// Overrides only (no presets or clock): the override, 0 when unset.

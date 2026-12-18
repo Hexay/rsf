@@ -18,5 +18,6 @@ pub mod perlin;
 pub mod random;
 pub mod rot;
 pub mod seed;
+pub mod umath;
 pub mod unity;
 pub mod wide;

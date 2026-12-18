@@ -9,6 +9,7 @@ pub mod boat;
 pub mod buoyancy;
 mod buoyancy_cycle;
 mod buoyancy_defs;
+mod ocean_waves;
 mod water_volumes;
 pub mod car_shapes;
 pub mod cars;

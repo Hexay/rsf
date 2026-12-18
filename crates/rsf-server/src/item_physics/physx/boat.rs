@@ -1,8 +1,8 @@
 //! A dry `BaseBoat` or `BaseSubmarine` as a PhysX body. `BaseBoat.ServerInit` makes its Rigidbody
 //! non-kinematic; a submarine's prefab Rigidbody already is and nothing makes it kinematic (only
 //! CargoShip, PlayerBoat and Tugboat call `SetToKinematic`), and riderless its `VehicleFixedUpdate`
-//! returns at `!IsMovingOrOn`. So a fresh unparented one falls and settles on its own and its
-//! children's colliders from the next FixedUpdate. Its Buoyancy and drag run before each step
+//! returns at `!IsMovingOrOn`. So a fresh unparented one falls and settles on its own colliders (not its
+//! children's: `kinds::build`) from the next FixedUpdate. Its Buoyancy and drag run before each step
 //! (`buoyancy_cycle`, `buoyancy_defs`); a dry pool's stale water volume floats it too. TODO(exact):
 //! thrust and correction forces; one spawned in water, a loaded one and a released one (`RHIB.Server_Release`)
 //! stay kinematic actors. A replay's recorded track of it is a reference only (`reference`), as
@@ -67,23 +67,6 @@ fn rigidbody(world: &World, e: Entity) -> Option<BoatRb> {
         com: [com.x, com.y, com.z],
         reports: info.is("BaseSubmarine"),
     })
-}
-
-/// A child entity's prefab and pose in its boat's frame: its colliders are the boat body's shapes
-/// (no child of a boat prefab has its own Rigidbody: children.json × components.json).
-pub type ChildPart = (u32, rsf_physics::Vec3, rsf_physics::Quat, rsf_physics::Vec3);
-
-/// `boat`'s direct children, in net id order. TODO(exact): Unity attaches them in hierarchy order;
-/// deeper descendants and children added or killed later are left out.
-pub(super) fn child_parts(world: &mut World, boat: Entity) -> Vec<ChildPart> {
-    let kids = crate::children::children_of(world, boat);
-    kids.into_iter()
-        .filter_map(|c| {
-            let (pos, rot, parent) = crate::entity::bounds::local_frame(world, c);
-            let prefab = world.get::<Networkable>(c)?.prefab_id;
-            (parent == Some(boat)).then(|| (prefab, pos, rot, crate::entity::bounds::scale_of(world, c)))
-        })
-        .collect()
 }
 
 /// [`rigidbody`] for a boat PhysX holds (`kinds::kind`).
