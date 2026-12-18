@@ -11,8 +11,6 @@ pub trait GroundPartsEnv: GroundEnv + crate::entity::BodyEnv {
     /// `rigidBody.angularVelocity`
     fn angular_velocity(&mut self, ent: u64) -> V3;
     fn set_angular_velocity(&mut self, ent: u64, w: V3);
-    /// `(rigidBody.position, rigidBody.rotation)`
-    fn body_pose(&mut self, ent: u64) -> (V3, Quat);
     /// `carPhysics.IsGrounded()` (`None`: no `carPhysics`).
     fn car_physics_grounded(&mut self, ent: u64) -> Option<bool>;
     /// `wheel.wheelCollider.transform.localPosition.z` of `GetWheels()[i]`.
@@ -104,10 +102,10 @@ pub fn car_com_multiplier(env: &mut dyn GroundPartsEnv, ent: u64, on: bool, airb
     if env.car_physics_grounded(ent) == Some(true) && on { grounded } else { airborne }
 }
 
-/// port: ModularCar.DetermineIfStationary() — `prev` is `(prevPosition, prevRotation)`; Unity's
-/// `==` on both is approximate.
-pub fn car_determine_if_stationary(env: &mut dyn GroundPartsEnv, ent: u64, prev: &mut (V3, Quat)) -> bool {
-    let (p, r) = env.body_pose(ent);
+/// port: ModularCar.DetermineIfStationary() — `(p, r)` is `(rigidBody.position, rigidBody.rotation)`,
+/// `prev` is `(prevPosition, prevRotation)`; Unity's `==` on both is approximate, so an awake body's
+/// sub-1e-5 m jitter reads stationary.
+pub fn car_determine_if_stationary((p, r): (V3, Quat), prev: &mut (V3, Quat)) -> bool {
     let result = crate::math::eq(p, prev.0) && crate::math::quat_eq(r, prev.1);
     *prev = (p, r);
     result

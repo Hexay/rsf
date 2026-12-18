@@ -189,7 +189,7 @@ fn fixed_step(world: &mut World, dt: f32) {
                     rsf_vehicle::train::fixed_update(env, v);
                     return rsf_vehicle::complete_train::reset_update_tick(v);
                 }
-                Kind::ModularCar => rsf_vehicle::base::stationary_scope(env, v, false),
+                Kind::ModularCar => rsf_vehicle::base::car_stationary_scope(env, v),
                 #[cfg(feature = "physx")]
                 Kind::Bike if crate::vehicle::bike_px::simulated(env.world, env.e) => return crate::vehicle::bike_px::fixed_update(env, v),
                 _ => return rsf_vehicle::ride::fixed_update(env, v),

@@ -47,6 +47,8 @@ pub struct Car {
     pub real_local_com: crate::math::V3,
     /// `carPhysics` once a live server simulates the car (rsf-server vehicle/car_px.rs).
     pub physics: Option<crate::car_physics::State>,
+    /// `prevPosition`, `prevRotation` (`DetermineIfStationary`; unsaved, so zero after a load).
+    pub prev_pose: (crate::math::V3, crate::math::Quat),
 }
 
 impl Default for Car {
@@ -63,6 +65,7 @@ impl Default for Car {
             total_mass: 0.0,
             real_local_com: [0.0; 3],
             physics: None,
+            prev_pose: ([0.0; 3], [0.0; 4]),
         }
     }
 }

@@ -66,9 +66,10 @@ pub fn convex_shape_words(trigger: bool, collider: &[Trs], hull: &[u32], body: &
 }
 
 /// Shape words for `prim` centred at `center` in the collider's frame (`collider`: its transform chain, root first)
-/// on the body whose transform chain is `body`. Unit scale only: `Err` on any other level scale.
+/// on the body whose transform chain is `body`. The collider's levels may scale (`shape_pose` carries it, as a camper
+/// module's ulp-off StoragePoint or a BBQ's hood); `Err` on a scaled body level.
 pub fn shape_words(prim: Primitive, trigger: bool, collider: &[Trs], center: Vec3, body: &[Trs]) -> Result<Vec<u32>, String> {
-    if collider.iter().chain(body).any(|l| l.scale != Vec3::ONE) {
+    if body.iter().any(|l| l.scale != Vec3::ONE) {
         return Err("collider shape: non-unit transform scale not ported".into());
     }
     let (p, q) = box_local_pose(collider, center, body);

@@ -216,6 +216,19 @@ impl Env for WorldEnv<'_> {
         None
     }
 
+    /// A simulated car actor's global pose, unless the world check pins `Reserved7`.
+    // TODO(exact): an unsimulated car falls back to `stationary` (keeps its flag); vanilla's awake body jitters
+    fn body_pose(&mut self, _ent: u64) -> Option<(rsf_vehicle::math::V3, rsf_vehicle::math::Quat)> {
+        if super::dump::pinned_flags(self.world, self.e).is_some() {
+            return None;
+        }
+        #[cfg(feature = "physx")]
+        if let Some(st) = crate::item_physics::physx::cars::state(self.world, self.e) {
+            return Some((st.p, st.q));
+        }
+        None
+    }
+
     fn balloon_state(&mut self, _ent: u64) -> Option<(bool, bool)> {
         let grounded = self.world.get::<crate::vehicle::balloon_ground::Grounded>(self.e).is_some_and(|g| g.0);
         Some((grounded, crate::vehicle::balloon_equip::can_modify_equipment(self.world, self.e)))

@@ -19,6 +19,21 @@ pub fn stationary_scope(env: &mut dyn Env, v: &mut Vehicle, traced_call: bool) {
     } else {
         env.stationary(v.id)
     };
+    set_stationary(env, v, s);
+}
+
+/// `stationary_scope` with ModularCar's `DetermineIfStationary` (the body's pose unchanged since the last step).
+pub fn car_stationary_scope(env: &mut dyn Env, v: &mut Vehicle) {
+    match env.body_pose(v.id) {
+        Some(pose) => {
+            let s = crate::ground_parts::car_determine_if_stationary(pose, &mut v.car.prev_pose);
+            set_stationary(env, v, Some(s));
+        }
+        None => stationary_scope(env, v, false),
+    }
+}
+
+fn set_stationary(env: &mut dyn Env, v: &mut Vehicle, s: Option<bool>) {
     if let Some(s) = s {
         let (on, off) = if s { (RESERVED7, 0) } else { (0, RESERVED7) };
         env.set_flags(v, on, off);
