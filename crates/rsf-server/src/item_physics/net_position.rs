@@ -200,6 +200,7 @@ fn transform_changed(world: &mut World, e: Entity, fixed_time: bool, group: bool
     let stamp = if fixed_time { world.get_resource::<PhysicsClock>().map_or(now, |c| c.0) } else { now };
     send_position_at(world, e, stamp);
     crate::animal::brain::food::transform_changed(world, e);
+    crate::npc::navbuild::settle::transform_changed(world, e);
 }
 
 /// `e`'s tick run by its fixed step (`PositionTickFixedTime` with a rate under the step): `run`'s
