@@ -1,0 +1,16 @@
+entry = "combat3-groundwatch-s40"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2026-12-18"
+
+[[seen]]
+when = "2026-12-18"
+kind = "internal"
+metric = "state≠"
+before = 651
+after = 652
+commit = "ac21333f5"
+wave = "20261218-042338-port-g-mlrs-pool"
+branches = ["port-g-mlrs-pool"]
