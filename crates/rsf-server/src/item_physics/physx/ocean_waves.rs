@@ -122,6 +122,7 @@ impl Ocean {
     }
 
     /// port: GetHeightBatchedJob.GetDisplacement(float,float)
+    #[crate::probe::hit]
     fn displacement(&self, p: &Pick, x: f32, z: f32) -> [f32; 3] {
         let (nx, nz) = (x * self.one_over_octave0, z * self.one_over_octave0);
         let (nx, nz) = (nx - umath::floor(nx), nz - umath::floor(nz));
@@ -137,6 +138,7 @@ impl Ocean {
     }
 
     /// port: GetHeightBatchedJob.GetHeightRaw — three displacement inversions, then the height.
+    #[crate::probe::hit]
     pub fn height_raw(&self, p: &Pick, x: f32, z: f32) -> f32 {
         let mut d = self.displacement(p, x, z);
         for _ in 0..2 {
