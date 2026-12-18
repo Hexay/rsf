@@ -118,8 +118,8 @@ impl Built {
     }
 }
 
-/// `kind`'s body at pose `p`, `q` launched at `v`, `w`; a boat's `kids` add their colliders.
-pub fn build(s: &Scene, kind: Kind, kids: &[super::boat::ChildPart], p: [f32; 3], q: [f32; 4], v: [f32; 3], w: [f32; 3]) -> Result<Built, String> {
+/// `kind`'s body at pose `p`, `q` launched at `v`, `w`.
+pub fn build(s: &Scene, kind: Kind, p: [f32; 3], q: [f32; 4], v: [f32; 3], w: [f32; 3]) -> Result<Built, String> {
     let (actors, body) = match kind {
         Kind::Item(model) => {
             let parts = s.models.placed_parts(model, Vec3::ZERO, Quat::IDENTITY, Vec3::ONE);
@@ -183,14 +183,16 @@ pub fn build(s: &Scene, kind: Kind, kids: &[super::boat::ChildPart], p: [f32; 3]
             let all = super::cells::placed_all(lib, prefab, Vec3::ZERO, Quat::IDENTITY, Vec3::ONE);
             let mut sync: Vec<u8> = all.iter().map(|&(_, trigger)| u8::from(!trigger)).collect();
             sync.extend(std::iter::repeat_n(0, 1 + all.len()));
-            let mut parts: Vec<_> = all.into_iter().filter(|&(_, trigger)| !trigger).map(|(pp, _)| pp).collect();
+            // The body holds none of its child entities' colliders: vanilla's rhib.deepsea (probe of
+            // BaseBoat.VehicleFixedUpdate) has I (3375.793, 2880.799, 989.428), which these parts alone
+            // give to a few ulps; with its subents' one solid part (layer 13) it was (3379.05, 2886.01, 985.68).
+            // TODO(exact): vanilla's spawn reruns the mass as its subents (fuel_storage, rhib_storage_drybox,
+            // rhibaidriver: BaseEntity.OnParentSpawning → ProcessObject, Spawn, SetParent) attach their
+            // colliders and drop them again, each a setCMassLocalPose round trip, leaving the actor at y
+            // −8.41e-5, |q|² 1.0000194 (ours −7.30e-5, 1.0000166). Settle it with a trace of UnityPlayer's
+            // mass update (0x15c2aa0) over one rhib.deepsea spawn: shapes held and actor pose per call.
+            let parts: Vec<_> = all.into_iter().filter(|&(_, trigger)| !trigger).map(|(pp, _)| pp).collect();
             let mut actors = rsf_physx::dropped::unity_body_parts(&parts, p, q, 0);
-            // TODO(exact): a kid's colliders join after ServerInit, each with its own rerun and Unity pose
-            let own = parts.len();
-            for &(kid, pos, rot, scale) in kids {
-                parts.extend(lib.placed_parts(kid, pos, rot, scale));
-            }
-            actors.extend(body_parts(&parts[own..], p, q, 0));
             for (a, pp) in actors.iter_mut().zip(&parts) {
                 a.shape.layer = u32::from(pp.part.layer);
             }

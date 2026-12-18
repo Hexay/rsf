@@ -22,11 +22,13 @@ pub struct Fields {
     pub rainbow: f32,
     pub fogginess: f32,
     pub coverage: f32,
+    /// `OceanScale`: the mainland ocean's Beaufort (`WaterSystem.UpdateOceanSimulation`).
+    pub ocean: f32,
 }
 
 impl Fields {
     /// `WeatherPreset.Reset` (`WeatherOverrides` before any convar).
-    pub const NONE: Fields = Fields { wind: -1.0, rain: -1.0, thunder: -1.0, rainbow: -1.0, fogginess: -1.0, coverage: -1.0 };
+    pub const NONE: Fields = Fields { wind: -1.0, rain: -1.0, thunder: -1.0, rainbow: -1.0, fogginess: -1.0, coverage: -1.0, ocean: -1.0 };
 
     fn map(self, o: Fields, f: impl Fn(f32, f32) -> f32) -> Fields {
         Fields {
@@ -36,6 +38,7 @@ impl Fields {
             rainbow: f(self.rainbow, o.rainbow),
             fogginess: f(self.fogginess, o.fogginess),
             coverage: f(self.coverage, o.coverage),
+            ocean: f(self.ocean, o.ocean),
         }
     }
 }
@@ -72,7 +75,16 @@ impl Presets {
             p.list.push(Preset {
                 name: d["name"].as_str().unwrap_or_default().to_string(),
                 kind: kind as i32,
-                v: Fields { wind: f("wind")?, rain: f("rain")?, thunder: f("thunder")?, rainbow: f("rainbow")?, fogginess: f("fogginess")?, coverage: f("coverage")? },
+                // dumps before `ocean` read as Reset's -1
+                v: Fields {
+                    wind: f("wind")?,
+                    rain: f("rain")?,
+                    thunder: f("thunder")?,
+                    rainbow: f("rainbow")?,
+                    fogginess: f("fogginess")?,
+                    coverage: f("coverage")?,
+                    ocean: hex(&d["ocean"]).unwrap_or(-1.0),
+                },
             });
         }
         Ok(p)

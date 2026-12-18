@@ -29,7 +29,7 @@ impl ClimatePort {
 
 fn fields(s: &Map<String, Value>, of: &str) -> Option<Fields> {
     let f = |k: &str| s.get(&format!("{C}{of}.{k}")).and_then(f32_of);
-    Some(Fields { wind: f("Wind")?, rain: f("Rain")?, thunder: f("Thunder")?, rainbow: f("Rainbow")?, fogginess: f("Atmosphere.Fogginess")?, coverage: f("Clouds.Coverage")? })
+    Some(Fields { wind: f("Wind")?, rain: f("Rain")?, thunder: f("Thunder")?, rainbow: f("Rainbow")?, fogginess: f("Atmosphere.Fogginess")?, coverage: f("Clouds.Coverage")?, ocean: f("OceanScale").unwrap_or(-1.0) })
 }
 
 fn put(o: &mut Map<String, Value>, of: &str, v: Fields) {

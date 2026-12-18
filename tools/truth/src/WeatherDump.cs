@@ -35,6 +35,7 @@ namespace Rsf.Truth
                         d["rainbow"] = H(p.Rainbow);
                         d["fogginess"] = H(p.Atmosphere.Fogginess);
                         d["coverage"] = H(p.Clouds.Coverage);
+                        d["ocean"] = H(p.OceanScale);
                     }
                     list.Add(d);
                 }

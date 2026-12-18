@@ -54,7 +54,8 @@ unset RSF_TRUTH RSF_TRUTH_BUILD
 vanilla_wait "${TIMEOUT:-1200}" test -f "$dump/manifest.json"
 [ -f "$dump/manifest.json" ] && sleep 2 && cp "$dump"/*.json "$dest/" && { cp "$dump"/*.bin "$dump"/*.jsonl "$dest/" 2>/dev/null || true; }
 [ -n "${SPEC:-}" ] ||
-  cp "$SERVER_DIR/RustDedicated_Data/StreamingAssets/RandomUsernames.json" "$SERVER_DIR"/RustDedicated_Data/StreamingAssets/LivestockNames*.json "$dest/"
+  cp "$SERVER_DIR/RustDedicated_Data/StreamingAssets/RandomUsernames.json" "$SERVER_DIR"/RustDedicated_Data/StreamingAssets/LivestockNames*.json \
+    "$SERVER_DIR"/RustDedicated_Data/StreamingAssets/*.physicsdata.dat "$dest/"
 
 echo "--- [rsf-truth] log lines"
 grep -a '\[rsf-truth\]' "$dest/server.log" | head -n 10
