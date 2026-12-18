@@ -38,10 +38,11 @@ pub fn sample_navmesh(world: &mut World, pos: crate::math::Vec3, max: f32) -> bo
 #[crate::probe::hit]
 pub fn navmesh_hit(world: &mut World, pos: crate::math::Vec3, max: f32) -> Option<crate::math::Vec3> {
     use rsf_ai::agent::space;
+    let npc_enable = crate::npc::npc_enable(world);
     let Some(mut ai) = world.get_resource_mut::<NpcAi>() else { return Some(pos) };
     let ai = ai.bypass_change_detection();
     let p = [pos.x, pos.y, pos.z];
-    let hit = match crate::npc::navbuild::indnav::find_at(&mut ai.ind, p).filter(|m| m.is_built()) {
+    let hit = match crate::npc::navbuild::indnav::find_at(&mut ai.ind, p).filter(|m| npc_enable && m.is_built()) {
         Some(m) => {
             let s = m.space;
             let hit = m.nav.as_mut().and_then(|n| n.get_mut().sample_position(space::to_nav(s.as_ref(), p), [max; 3], false, false));
@@ -49,6 +50,8 @@ pub fn navmesh_hit(world: &mut World, pos: crate::math::Vec3, max: f32) -> Optio
         }
         None => match ai.nav.as_mut() {
             Some(n) => n.get_mut().sample_position(p, [max; 3], false, false),
+            // npc_enable off and no global navmesh loaded (a det "none" run): vanilla has no navmesh to sample
+            None if !npc_enable => None,
             None => return Some(pos),
         },
     };

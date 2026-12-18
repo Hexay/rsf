@@ -37,6 +37,12 @@ pub fn ai_move(world: &World) -> bool {
     crate::conn::convars::flag(world, "ai.move", true)
 }
 
+/// `ConVar.AI::npc_enable`. Off, Bootstrap.StartServer builds no monument or dungeon navmesh (Bootstrap.cs AiManager
+/// block; MonumentNavMesh / DungeonNavmesh / GenerateDungeonBase check it too).
+pub fn npc_enable(world: &World) -> bool {
+    crate::conn::convars::flag(world, "ai.npc_enable", true)
+}
+
 use bevy_ecs::prelude::*;
 use rsf_proto::Limits;
 use rsf_proto::Message;
