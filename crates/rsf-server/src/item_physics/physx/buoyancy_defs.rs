@@ -277,4 +277,13 @@ pub(super) fn forget_gone(world: &mut World) {
             s.buoyancy.remove(&e);
         }
     }
+    let off: Vec<Entity> = match world.get_non_send::<Scene>() {
+        Some(s) => s.buoyancy_off.iter().copied().filter(|&e| world.get_entity(e).is_err()).collect(),
+        None => return,
+    };
+    if let Some(mut s) = world.get_non_send_mut::<Scene>() {
+        for e in off {
+            s.buoyancy_off.remove(&e);
+        }
+    }
 }

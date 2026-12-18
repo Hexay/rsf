@@ -120,17 +120,8 @@ fn take_ownership(world: &mut World, drop: Entity, player: Entity) {
 #[crate::probe::hit]
 fn evaluate_bag_conditions(world: &mut World, drop: Entity) {
     let count = world.get::<LootInventory>(drop).map_or(0, |l| l.0.items.len());
-    let on = count > 3 && sleeping(world, drop);
+    let on = count > 3 && crate::item_physics::is_sleeping(world, drop);
     flags::set(world, drop, RESERVED1, on);
-}
-
-/// `Rigidbody.IsSleeping`: no moving body left (`item_physics` drops it once asleep).
-fn sleeping(world: &World, e: Entity) -> bool {
-    #[cfg(feature = "physx")]
-    if let Some(b) = world.get::<crate::item_physics::physx::PhysxBody>(e) {
-        return matches!(b, crate::item_physics::physx::PhysxBody::Live { asleep: true, .. });
-    }
-    world.get::<crate::item_physics::ItemBody>(e).is_none()
 }
 
 /// port: DroppedItemContainer.PlayerStoppedLooting — emptied: Kill; else `ResetRemovalTime`,
