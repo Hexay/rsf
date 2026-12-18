@@ -1,9 +1,9 @@
 //! port: Buoyancy.Cycle for the boats and subs PhysX holds — `DoCycleBatched`'s mainland batch
 //! (`BuoyancyFixedUpdateBatched`, `UpdateSubmergedState`), after the vehicles' FixedUpdate and before
 //! the step, as `ServerMgr.FixedUpdate` orders them. Every instance is High priority (only kayaks and
-//! inflatables call `LowPriorityCheck`). Water: the water map and the calm ocean over Ocean |
-//! Oceanside topology, then `WaterVolumeBurst` (`water_volumes`).
-//! TODO(exact): ocean waves (`OceanSimulation.GetHeightBatch`), shore distance and flow, the deep-sea
+//! inflatables call `LowPriorityCheck`). Water: the water map and the ocean's waves (`ocean_waves`)
+//! over Ocean | Oceanside topology, then `WaterVolumeBurst` (`water_volumes`).
+//! TODO(exact): shore flow, the deep-sea
 //! batch, `WaterSystem.Collision.GetIgnore`, the deep-water raycasts; vanilla's instance list holds
 //! every Buoyancy (in-water boats, items), which `terrainHeight[i]` below reads across.
 
@@ -97,14 +97,15 @@ fn water_infos(world: &World, instances: &[Instance], vols: &[Volume]) -> Vec<Wa
             topo.map_or(0, |t| t.topology(u, v))
         })
         .collect();
+    let (waves, max_level) = wave_heights(world, &all, &terrain);
     let water_h: Vec<f32> = all
         .iter()
         .zip(&topology)
-        .map(|(p, &t)| {
+        .enumerate()
+        .map(|(j, (p, &t))| {
             let h = water.map_or(0.0, |w| w.water_height(p.x, p.z));
             let ocean = rsf_physics::water::OCEAN_LEVEL;
-            // calm sea: OceanSimulation.MaxLevel() 0, GetHeightBatch 0
-            if h < ocean && t & OCEAN_TOPOLOGY != 0 { h.max(ocean) } else { h }
+            if h < ocean + max_level && t & OCEAN_TOPOLOGY != 0 { h.max(waves[j] + ocean) } else { h }
         })
         .collect();
     let mut out = vec![WaterInfo::default(); all.len()];
@@ -141,6 +142,26 @@ fn water_infos(world: &World, instances: &[Instance], vols: &[Volume]) -> Vec<Wa
         start += inst.points.len();
     }
     out
+}
+
+/// `GetHeightArray_Native`'s ocean part per point: `OceanSimulation.GetHeightBatch` (the wave times
+/// `GetHeightAttenuation` of the mainland shore distance and terrain height) and `MaxLevel()`; a calm
+/// sea (0, 0) without the ocean dump or weather. Without a shore map `hasTerrainTexturing` reads
+/// false: shore 0, no waves.
+fn wave_heights(world: &World, all: &[Vec3], terrain: &[f32]) -> (Vec<f32>, f32) {
+    let calm = || (vec![0.0; all.len()], 0.0);
+    let Some(ocean) = super::ocean_waves::of(world) else { return calm() };
+    let Some(pick) = super::ocean_waves::pick(world, ocean) else { return calm() };
+    let shore = world.get_resource::<crate::vehicle::shore_drift::ShoreMap>();
+    let heights = all
+        .iter()
+        .zip(terrain)
+        .map(|(p, &th)| {
+            let d = shore.map_or(0.0, |s| s.0.mainland.coarse_distance([p.x, p.y, p.z]));
+            ocean.height_raw(&pick, p.x, p.z) * ocean.attenuation(d, th)
+        })
+        .collect();
+    (heights, ocean.max_level(&pick))
 }
 
 /// port: BuoyancyForceAccumulationBurst.Compute for one instance, then the batch's apply loop:
