@@ -150,6 +150,8 @@ pub fn restored_kit(world: &mut World, npc: Entity, prefab: u32) {
         crate::rand::end_call(world, "NPCPlayer.EquipLoadout");
         give(world, npc, &sets[pick]);
     }
+    // the wear's DeferredServerUpdate (delay 0) ran within boot, with no one to send to
+    crate::entity::invoke_lockstep::cancel(world, npc, crate::entity::invoke::Invoke::DeferredServerUpdate);
     let kit = world.entity_mut(npc).take::<PlayerInventory>();
     if let Some(s) = saved {
         world.entity_mut(npc).insert(s);
