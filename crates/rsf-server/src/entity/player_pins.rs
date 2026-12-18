@@ -85,6 +85,7 @@ pub fn view_angles(world: &World, e: Entity) -> Option<Vec3> {
 }
 
 /// port: BasePlayer.OverrideViewAngles — the pre-window angles are gone with it.
+#[crate::probe::hit]
 pub fn override_view_angles(world: &mut World, e: Entity, v: Vec3) {
     let mut ent = world.entity_mut(e);
     ent.remove::<PreWindowView>();
