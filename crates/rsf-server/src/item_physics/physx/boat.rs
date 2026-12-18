@@ -38,6 +38,7 @@ pub struct BoatRb {
 /// pose re-derived from the world one. Its colliders stay on the boat's Rigidbody; Unity's next transform sync
 /// re-places each. Per such part of `parts` (the body's shapes, attach order): shape index and new pose, the root at
 /// `p`, `q`. TODO(exact): a save load destroys the nested GameObject instead (its shapes leave).
+#[crate::probe::hit]
 pub fn reparented_shapes(lib: &rsf_physics::library::ColliderLibrary, prefab: u32, parts: &[rsf_physics::library::PlacedPart], p: [f32; 3], q: [f32; 4]) -> Vec<(u32, [f32; 7])> {
     use crate::math::unity::transform::{Local, inverse_transform_point, local, local_for_world, world_position, world_rotation};
     use rsf_physics::library::Trs;
