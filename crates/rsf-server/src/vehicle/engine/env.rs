@@ -196,7 +196,7 @@ impl Env for WorldEnv<'_> {
     }
 
     /// The world check's pinned `Reserved7` (velocity is physics); else as it is.
-    /// The pinned `Reserved7`; else a simulated actor's `IsSleeping() && !AnyMounted()`.
+    /// The pinned `Reserved7`; else a simulated actor's `IsSleeping() && !AnyMounted()`; else an unsimulated bike's.
     fn stationary(&mut self, _ent: u64) -> Option<bool> {
         if let Some(f) = super::dump::pinned_flags(self.world, self.e) {
             return Some(f & flags::RESERVED7 != 0);
@@ -204,6 +204,14 @@ impl Env for WorldEnv<'_> {
         #[cfg(feature = "physx")]
         if let Some(st) = crate::item_physics::physx::cars::state(self.world, self.e) {
             return Some(st.sleeping == 1 && !crate::vehicle::mountable_port::is_mounted(self.world, self.e));
+        }
+        // a bike the scene can't hold (sidecar, trike): its Rigidbody starts awake unless a live save had it asleep
+        // TODO(exact): unsimulated, so it never falls asleep again
+        #[cfg(feature = "physx")]
+        if self.world.get::<super::Engine>(self.e).is_some_and(|en| en.0.kind == rsf_vehicle::Kind::Bike)
+            && !crate::item_physics::physx::actor_pose::saved_asleep(self.world, self.e)
+        {
+            return Some(false);
         }
         None
     }
