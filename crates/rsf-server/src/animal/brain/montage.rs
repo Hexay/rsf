@@ -47,6 +47,9 @@ pub fn land_due(world: &mut World) {
 /// when a root-motion clip moved it). Gotcha: the parts leave the Brain in place; a take + insert
 /// of the component would move its table row and so the next pass's brain order.
 pub fn run(world: &mut World, e: Entity) {
+    if world.get::<Brain>(e).is_none() && super::livestock::run_montage(world, e) {
+        return;
+    }
     let Some(tf) = world.get::<Transform>(e).cloned() else { return };
     let Some(parts) = world.get_mut::<Brain>(e).and_then(|mut b| b.parts.take()) else { return };
     let Some(mut ai) = world.remove_resource::<Ai>() else {
