@@ -37,7 +37,7 @@ max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 174
+max_state_diffs = 159
 min_det_prefix = 199
 absent = [
     "det @ draws: first parting: vanilla frame #, draw # of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/NPCPlayer.TickMovement/#### / ours InvokeHandlerBase`#.DoTick/AutoTurret.SendAimDir/####",

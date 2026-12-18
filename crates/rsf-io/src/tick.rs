@@ -23,7 +23,7 @@ pub fn frame(io: &mut Io, env: &mut dyn Env, clock: Clock) {
     run_list(io, env, Which::Wheel, |io, env, id| wheel::run_job(io, env, id));
 }
 
-/// A restored graph's energies as the live server had them. A save keeps flags but not
+/// A restored live snapshot's energies as the live server had them. A save keeps flags but not
 /// `currentEnergy`, so the roots' first push after a load would be a change everywhere and redo
 /// flags live vanilla had settled otherwise (PuzzleReset's `ResetIOState` clears On without an
 /// input change). Roots push until quiet; flags, timing, invokes, queues, RNG and sends go back,
