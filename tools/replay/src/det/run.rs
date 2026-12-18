@@ -35,6 +35,16 @@ pub fn run(args: &[String]) -> Result<(), String> {
     judge::write(store, &out, &spec)
 }
 
+/// `replay det judge <store> --out DIR --frames N`: judges a finished run dir again, rewriting its report.json and report.txt.
+pub fn judge_again(args: &[String]) -> Result<(), String> {
+    let (pos, flags) = parse_flags(args, &[])?;
+    let [store] = pos.as_slice() else { return Err("usage: replay det judge <store> --out DIR --frames N".into()) };
+    let out = flag(&flags, "out").ok_or("--out required")?;
+    let frames = flag(&flags, "frames").ok_or("--frames required")?.parse::<u32>().map_err(|e| format!("--frames: {e}"))?;
+    let spec = Spec { frames, seed: 1, dt: 0.03125, navmesh: None };
+    judge::write(Path::new(store), Path::new(out), &spec)
+}
+
 fn config(store: &Path, out: &Path, spec: &Spec, map: &str, colliders: Option<&str>, server: &str) -> Result<ServerConfig, String> {
     let p = |f: &Path| f.display().to_string();
     let mut a: Vec<String> = [

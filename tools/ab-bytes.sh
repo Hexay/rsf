@@ -24,6 +24,8 @@ cd "$top" || exit 2
 . tools/rundir-lib.sh
 out=out/ab-runs/$(date +%Y%m%d-%H%M%S)-$$
 mkdir -p "$out" || exit 2
+# a lease until the sums are taken: another run's prune (a nightly's, every entry) removed 6 of a full proof's run dirs
+export RSF_REGRESS_LEASE=${RSF_REGRESS_LEASE:-$$}
 
 # run <side> <binary> <entry>…: replay, then each entry's sums; the run dirs move out of regress's own pruning
 run() {
