@@ -22,6 +22,8 @@ pub(super) struct Writes {
     overgraze: Vec<V3>,
     /// The sense tick's AddFamiliarity calls (host.rs `credits`).
     credits: Vec<(u64, f32, f32)>,
+    /// PlayServerTick's `InvokeRepeating` (true) / `CancelInvoke` (false), in call order.
+    montage: Vec<bool>,
 }
 
 /// `net`: NPCNetworking.Tick's reads after the FSM tick.
@@ -29,7 +31,7 @@ pub(super) fn take(ls: &mut Ls, net: Option<Inputs>, overgraze: Vec<V3>) -> Writ
     let mut flags = std::mem::take(&mut ls.h.flags);
     flags.extend(ls.flag_changes.drain(..).map(|(bit, on)| (bit as i32, on)));
     let pose = ls.h.parts.agent.as_ref().map(|g| (g.position, g.rotation));
-    Writes { flags, sends: std::mem::take(&mut ls.h.sends), pose, net, overgraze, credits: std::mem::take(&mut ls.credits) }
+    Writes { flags, sends: std::mem::take(&mut ls.h.sends), pose, net, overgraze, credits: std::mem::take(&mut ls.credits), montage: std::mem::take(&mut ls.h.montage_invokes) }
 }
 
 /// `w` on `e`: the owner's flag setters, its RPCs, NPCNetworking, then the agent's pose.
@@ -48,6 +50,7 @@ pub(super) fn apply(world: &mut World, e: Entity, w: Writes) {
     for p in w.overgraze {
         crate::livestock::overgrazed::mark_overgrazed(world, crate::math::Vec3 { x: p[0], y: p[1], z: p[2] });
     }
+    super::super::montage::queue(world, e, &w.montage);
     if let Some(i) = w.net {
         crate::npc::networking::tick(world, e, &i);
     }

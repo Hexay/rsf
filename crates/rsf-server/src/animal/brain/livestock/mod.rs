@@ -215,6 +215,27 @@ pub(super) fn run_job(world: &mut World, ai: &super::Ai, grids: &super::sight::G
     })
 }
 
+/// port: Rust.Ai.Gen2.RootMotionPlayer.PlayServerTick — lockstep's invoke on live animal `e`:
+/// its clip stepped by the frame's dt, a finished clip's `CancelInvoke` queued. False: not hosted.
+#[crate::probe::hit]
+pub(super) fn run_montage(world: &mut World, e: Entity) -> bool {
+    let dt = world.resource::<crate::sim::SimTime>().delta;
+    let ops = SHADOW.with_borrow_mut(|s| {
+        let (id, sh) = s.as_mut()?;
+        if *id != world.id() {
+            return None;
+        }
+        let a = sh.animals.iter_mut().find(|a| a.ls.entity == e && a.live)?;
+        a.ls.h.dt = dt;
+        // TODO(exact): livestock clips play in place (prefab.rs), so no root-motion move lands
+        a.ls.h.montage_tick();
+        Some(std::mem::take(&mut a.ls.h.montage_invokes))
+    });
+    let Some(ops) = ops else { return false };
+    super::montage::queue(world, e, &ops);
+    true
+}
+
 /// The needs queue's `TickFrailty` (clocks) on brain `id` at `Time.time` `at`: its agent's
 /// gait penalty and roam radius follow its age (restore.rs ran InitFrailty's).
 pub fn tick_frailty(world: &World, id: u64, at: f32) {
@@ -285,9 +306,11 @@ fn tick(world: &World, sh: &mut Shadow, grids: &super::sight::Grids, a: &mut Ani
     if was && let Some(g) = ls.h.parts.agent.as_ref().filter(|g| !g.following) {
         sh.trace.arrived(ls.id, g.position, now);
     }
-    // TODO(exact): livestock steps its clip here, not in PlayServerTick's invoke slot (montage.rs)
-    ls.h.montage_tick();
-    ls.h.montage_invokes.clear();
+    // under lockstep PlayServerTick is the invoke list's (montage.rs, `run_montage`); the queue ops ride the writes
+    if !world.contains_resource::<crate::entity::invoke_handler::InvokeHandler>() {
+        ls.h.montage_tick();
+        ls.h.montage_invokes.clear();
+    }
     let marks = if a.live && !graze::pinned(world, sh.live) { graze::tally(world, &mut sh.grazed, now, &mut ls.grazes) } else {
         ls.grazes.clear();
         Vec::new()
@@ -343,6 +366,7 @@ fn give_back(sh: &mut Shadow, a: &mut Animal, net: Option<rsf_ai::networking::In
     sh.nav = ls.h.nav.take();
     sh.layers = ls.h.layers.take();
     let writes = a.live.then(|| live::take(ls, net, marks));
+    ls.h.montage_invokes.clear();
     ls.h.sends.clear();
     ls.h.flags.clear();
     ls.flag_changes.clear();
