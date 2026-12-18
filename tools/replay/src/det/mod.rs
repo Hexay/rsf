@@ -92,7 +92,8 @@ pub fn main(args: &[String]) -> ExitCode {
     }
     let res = match args.first().map(String::as_str) {
         Some("run") => run::run(&args[1..]),
-        _ => Err("usage: replay det run <store> --out DIR --map F --frames N [--seed S] [--dt D] [--navmesh none] [--colliders F] [--server ARGS]".into()),
+        Some("judge") => run::judge_again(&args[1..]),
+        _ => Err("usage: replay det run <store> --out DIR --map F --frames N [--seed S] [--dt D] [--navmesh none] [--colliders F] [--server ARGS] | judge <store> --out DIR --frames N".into()),
     };
     // the entry's port-tag hits, as main.rs writes them for a window replay (porttags select)
     if let Some(p) = std::env::var_os("RSF_COVERAGE")
