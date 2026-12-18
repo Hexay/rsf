@@ -83,9 +83,10 @@ pub fn map_inputs(map: &rsf_map::Map, lib: &rsf_physics::library::ColliderLibrar
 
 /// Before the save's entities load: their rebuild requests queue for the builder.
 pub fn install_requests(world: &mut World) {
+    // BaseVehicle.TransformChanged's settle invokes are gated only on `!AI.useUnityNavmesh` (always, here)
+    world.init_resource::<settle::Settles>();
     if world.resource::<crate::config::ServerConfig>().ai.npc_live {
         world.init_resource::<queue::NavRequests>();
-        world.init_resource::<settle::Settles>();
         world.init_resource::<doorflags::DoorGates>();
     }
 }

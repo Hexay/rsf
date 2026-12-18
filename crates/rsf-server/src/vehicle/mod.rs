@@ -204,6 +204,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         let now = crate::determinism::start::time(world);
         let jitter = UnityRandom::init_state(net.id.0 as i32);
         world.entity_mut(e).insert(Vehicle { kind, next_update: now, jitter, lockstep: false, safe_zones: Default::default(), drift_status: None, shore_drift_zero: 0.0, last_explosion_spawned: 0.0, animator_steps: 0, engine_damage: Vec::new() });
+        crate::npc::navbuild::settle::vehicle_server_init(world, e);
         if kind == Kind::PlayerHelicopter {
             update::heli_server_init(world, e);
         }
