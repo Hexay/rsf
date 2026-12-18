@@ -166,7 +166,8 @@ build() {
   export RSF_REGRESS_LEASE=$$
   for ((i = 0; i < n; i += k)); do
     part=("${entries[@]:i:k}")
-    (cd "$wt" && LOCK_ENTRIES=${#part[@]} tools/locked.sh gate "$bin" regress run --fresh -j "${BASELINE_J:-7}" "${part[@]}") >"$tmp/chunk-$((100000 + i)).txt" 2>&1
+    j=${BASELINE_J:-$(. "$here/lock-lib.sh" 2>/dev/null && replay_jobs "$wt" || echo 7)}
+    (cd "$wt" && LOCK_ENTRIES=${#part[@]} tools/locked.sh gate "$bin" regress run --fresh -j "$j" "${part[@]}") >"$tmp/chunk-$((100000 + i)).txt" 2>&1
   done
   cat "$tmp"/gate.txt "$tmp"/chunk-*.txt >"$tmp/regress.txt" 2>/dev/null
   (cd "$wt" && rerun_timeouts "$bin" "$tmp/regress.txt" --fresh)

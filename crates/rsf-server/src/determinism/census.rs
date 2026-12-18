@@ -271,6 +271,7 @@ pub fn log_lines(text: &str) -> Vec<(Vec<&str>, u64)> {
             seen.entry(place(p)).or_default().push((f, id));
         }
     }
+    let by_hier = by_hierarchy(&seen);
     let owner = |p: &[&str]| -> u64 {
         if p.len() <= 9 {
             return 0;
@@ -282,7 +283,7 @@ pub fn log_lines(text: &str) -> Vec<(Vec<&str>, u64)> {
         };
         match seen.get(&place(p)) {
             Some(at) => latest(at).map_or(0, |x| x.1),
-            None if super::place::COMPONENTS.contains(&p[5]) => ancestor_owner(&place(p), &seen, latest),
+            None if super::place::COMPONENTS.contains(&p[5]) => ancestor_owner(&place(p), &by_hier, latest),
             None => 0,
         }
     };
@@ -307,27 +308,45 @@ pub fn log_lines(text: &str) -> Vec<(Vec<&str>, u64)> {
     lines.into_iter().zip(ids).collect()
 }
 
+/// A `where`'s hierarchy and position (`<hierarchy>@<x>,<y>,<z>`, f32 bits in hex).
+fn split_place(w: &str) -> Option<(&str, [f32; 3])> {
+    let (h, b) = w.rsplit_once('@')?;
+    let mut it = b.split(',').map(|x| u32::from_str_radix(x, 16).ok().map(f32::from_bits));
+    Some((h, [it.next()??, it.next()??, it.next()??]))
+}
+
+/// `seen`'s places by hierarchy, parsed once: [`ancestor_owner`]'s candidates.
+type ByHierarchy<'a> = HashMap<&'a str, Vec<([f32; 3], &'a [(i64, u64)])>>;
+
+fn by_hierarchy(seen: &HashMap<String, Vec<(i64, u64)>>) -> ByHierarchy<'_> {
+    let mut out: ByHierarchy = HashMap::new();
+    for (w, rows) in seen {
+        if let Some((h, p)) = split_place(w) {
+            out.entry(h).or_default().push((p, rows));
+        }
+    }
+    out
+}
+
 /// The owner of a component on its entity's GameObject (a vehicle's root Buoyancy, `<entity>@<pos>`
 /// with the entity moved since its last bit-equal row) or on a child (`<entity>/Buoyancy@<child pos>`):
 /// the entity whose hierarchy is `place`'s own, else its nearest `/`-ancestor, nearest by position at
 /// its latest row; 0 if none.
-fn ancestor_owner(place: &str, seen: &HashMap<String, Vec<(i64, u64)>>, latest: impl Fn(&[(i64, u64)]) -> Option<(i64, u64)>) -> u64 {
-    let split = |w: &str| -> Option<(String, [f32; 3])> {
-        let (h, b) = w.rsplit_once('@')?;
-        let mut it = b.split(',').map(|x| u32::from_str_radix(x, 16).ok().map(f32::from_bits));
-        Some((h.to_owned(), [it.next()??, it.next()??, it.next()??]))
-    };
-    let Some((mut up, at)) = split(place) else { return 0 };
+fn ancestor_owner(place: &str, by_hier: &ByHierarchy, latest: impl Fn(&[(i64, u64)]) -> Option<(i64, u64)>) -> u64 {
+    let Some((mut up, at)) = split_place(place) else { return 0 };
     let mut own = true;
     loop {
         if !own {
             let Some(i) = up.rfind('/').filter(|&i| i > 0) else { return 0 };
-            up.truncate(i);
+            up = &up[..i];
         }
         own = false;
-        let best = seen
-            .iter()
-            .filter_map(|(w, rows)| split(w).filter(|(h, _)| *h == up).and_then(|(_, p)| Some((p, latest(rows)?.1))))
+        // a total order on (distance, id): the map's iteration order can't pick another id
+        let best = by_hier
+            .get(up)
+            .into_iter()
+            .flatten()
+            .filter_map(|&(p, rows)| Some((p, latest(rows)?.1)))
             .map(|(p, id)| ((0..3).map(|k| f64::from(p[k] - at[k]).powi(2)).sum::<f64>(), id))
             .min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
         if let Some((_, id)) = best {

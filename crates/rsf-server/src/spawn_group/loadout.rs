@@ -104,8 +104,11 @@ pub fn give(world: &mut World, npc: Entity, l: &Loadout) {
 /// ItemContainer.Clear: each item removed, its held entity killed.
 fn strip(world: &mut World, npc: Entity, c: usize) {
     let Some(mut inv) = world.get_mut::<PlayerInventory>(npc) else { return };
-    let held: Vec<u64> = inv.containers.0[c].items.drain(..).map(|i| i.held_entity).filter(|&h| h != 0).collect();
-    for h in held {
+    let gone: Vec<u64> = inv.containers.0[c].items.drain(..).map(|i| i.held_entity).collect();
+    if c == WEAR && !gone.is_empty() {
+        crate::entity::player_inv_events::on_clothing_changed(world, npc);
+    }
+    for h in gone.into_iter().filter(|&h| h != 0) {
         if let Some(&e) = world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(h)) {
             crate::entity::kill::kill(world, e);
         }
@@ -128,6 +131,9 @@ fn give_item(world: &mut World, npc: Entity, c: usize, it: &LoadItem) {
     if given {
         crate::entity::held_parent::on_given_to_player(world, npc, uid);
         crate::entity::holster::on_given_before_watch(world, npc, itemid);
+        if c == WEAR {
+            crate::entity::player_inv_events::on_clothing_changed(world, npc);
+        }
     }
 }
 
@@ -144,6 +150,8 @@ pub fn restored_kit(world: &mut World, npc: Entity, prefab: u32) {
         crate::rand::end_call(world, "NPCPlayer.EquipLoadout");
         give(world, npc, &sets[pick]);
     }
+    // the wear's DeferredServerUpdate (delay 0) ran within boot, with no one to send to
+    crate::entity::invoke_lockstep::cancel(world, npc, crate::entity::invoke::Invoke::DeferredServerUpdate);
     let kit = world.entity_mut(npc).take::<PlayerInventory>();
     if let Some(s) = saved {
         world.entity_mut(npc).insert(s);

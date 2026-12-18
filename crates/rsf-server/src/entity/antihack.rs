@@ -222,8 +222,10 @@ pub fn antihack_frame(world: &mut World) {
             if out.change == PositionChange::Valid {
                 let to = crate::parent::set_local(world, e, out.position).unwrap_or(out.position);
                 move_to(world, e, to, time.seconds());
-                if let Some(mut p) = world.get_mut::<Player>(e) {
-                    super::body_facing::network_update(&mut p);
+                if let Some(view) = super::player_pins::view_angles(world, e)
+                    && let Some(mut p) = world.get_mut::<Player>(e)
+                {
+                    super::body_facing::network_update(&mut p, view);
                 }
             }
             for v in &out.violations {

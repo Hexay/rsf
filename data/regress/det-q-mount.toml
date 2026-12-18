@@ -37,8 +37,8 @@ max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 224
-min_det_prefix = 160
+max_state_diffs = 187
+min_det_prefix = 192
 absent = [
     "det @ draws: first parting: vanilla frame #, draw # of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/NPCPlayer.TickMovement/#### / ours InvokeHandlerBase`#.DoTick/AutoTurret.SendAimDir/####",
     "det @ draws: first parting: vanilla frame ##, draw # of ### (ours ###): vanilla SpawnGroup.Spawn / ours InvokeHandlerBase`#.DoTick/JunkPileWater.EnqueueNearPlayersCheck/####",
@@ -48,5 +48,6 @@ absent = [
     "det @ draws: first parting: vanilla frame ###, draw # of ## (ours ##): vanilla EntityFuelSystem.HasFuel / ours BasePlayer.RefreshColliderSize",
     "det @ draws: first parting: vanilla frame ###, draw # of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/AutoTurret.SendAimDir/#### / ours InvokeHandlerBase`#.DoTick/PuzzleReset.ResetTick/###################",
     "det @ draws: first parting: vanilla frame ###, draw # of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/Buoyancy.CheckSleepState/#################### / ours InvokeHandlerBase`#.DoTick/BaseEntity.NetworkPositionTick/####",
+    "det @ draws: first parting: vanilla frame ###, draw ### of #### (ours ####): vanilla RadialSpawnPoint.GetLocation / ours BlackboardComponent.InitShared",
 ]
-causes = ["det @ draws: first parting: vanilla frame ###, draw ### of #### (ours ####): vanilla RadialSpawnPoint.GetLocation / ours BlackboardComponent.InitShared"]
+causes = ["det @ parent: unparented in ours: f### scientistnpc_rhib vanilla #### on #### rhibdriver / ours #### on # (## in all)"]

@@ -9,7 +9,20 @@ pg config user.email t@t && pg config user.name t
 mkdir -p "$p/w/tools" "$p/w/data/regress" && cp "$wt/tools/prove.sh" "$wt/tools/rundir-lib.sh" "$wt/tools/wire-judge.py" \
   "$wt/tools/proof-accept.sh" "$wt/tools/fastgate.sh" "$wt/tools/docs-only.sh" "$wt/tools/rm-out.sh" "$p/w/tools/"
 for e in e1 e2 e3; do echo "name = \"$e\"" >"$p/w/data/regress/$e.toml"; done
-export PROVE_REC=$p/rec
+export PROVE_REC=$p/rec WIDE_LOAD=0
+# replay_jobs: 11 on an idle box only; a gate mark, a queued push or a held gate slot keeps 7
+rj() { (. "$wt/tools/lock-lib.sh" && WIDE_LOAD=$1 replay_jobs "$p/w"); }
+mkdir -p "$p/w/out/regress" "$p/w/out/fastgate"
+check "replay_jobs: idle box: 11" 0 test "$(rj 1000)" = 11
+check "replay_jobs: loaded box: 7" 0 test "$(rj 0)" = 7
+: >"$p/w/out/regress/.merge-pending.1"
+check "replay_jobs: the fast gate replaying: 7" 0 test "$(rj 1000)" = 7
+rm -f "$p/w/out/regress/.merge-pending.1" && echo x >"$p/w/out/fastgate/queue.txt"
+check "replay_jobs: a push queued: 7" 0 test "$(rj 1000)" = 7
+rm -f "$p/w/out/fastgate/queue.txt" && : >"$p/w/out/regress/.gate.lock"
+(exec 9>"$p/w/out/regress/.gate.lock" && flock 9 && exec sleep 30) & fl=$!
+check "replay_jobs: the gate slot held: 7" 0 bash -c "for i in \$(seq 50); do [ \"\$($(declare -f rj); wt='$wt' p='$p' rj 1000)\" = 7 ] && exit 0; sleep 0.1; done; exit 1"
+kill "$fl" 2>/dev/null; wait "$fl" 2>/dev/null; unset -f rj
 for s in quickcheck det-build; do printf '#!/bin/sh\necho "%s $*" >>"$PROVE_REC"\n' "$s" >"$p/w/tools/$s.sh"; done
 # prepush: PP_RELINK=1 rebuilds target/sim/replay as a real one might; PP_FAIL=1 fails
 cat >"$p/w/tools/prepush.sh" <<'EOF'
@@ -52,7 +65,7 @@ EOF
 for side in branch master; do
   cat >"$p/bin/replay-$side" <<EOF
 #!/bin/sh
-[ "\$1" = --build-info ] && { echo "{\"commit\":\"\$(git rev-parse HEAD)\",\"dirty\":false}"; exit 0; }
+[ "\$1" = --build-info ] && { echo "{\"commit\":\"\${C:-\$(git rev-parse HEAD)}\",\"dirty\":false}"; exit 0; }
 [ "\$1" = regress ] && { env | grep '^RSF_REGRESS_' | grep -v LEASE >"\$PROVE_REC.env"; echo "regress $side \$*" >>"\$PROVE_REC"
   case " \$* " in *" --cached-only "*) [ -n "\$CACHEMISS" ] && { echo "regress: 1 of 3 entries not cached for this binary (first: e1)"; exit 3; } ;; esac
   for e in "\$@"; do case \$e in regress|run|-*|[0-9]*) continue ;; esac
@@ -62,7 +75,12 @@ while [ \$# -gt 0 ]; do [ "\$1" = --out ] && o=\$2; shift; done
 mkdir -p "\$o" && echo '{"totals":{"differ":1,"payload":0},"state":{"totals":{"differences":2}}}' >"\$o/report.json" && echo $side >"\$o/ours.jsonl"
 EOF
 done
-printf '#!/bin/sh\n[ "$1" = metadata ] && { echo "{\\"target_directory\\":\\"$PWD/target\\"}"; exit 0; }\nmkdir -p target/sim && cp "%s/bin/replay-branch" target/sim/replay\n' "$p" >"$p/bin/cargo"
+# cargo: the built replay names the commit it was built from (C=)
+cat >"$p/bin/cargo" <<EOF
+#!/bin/sh
+[ "\$1" = metadata ] && { echo "{\"target_directory\":\"\$PWD/target\"}"; exit 0; }
+mkdir -p target/sim && { echo '#!/bin/sh'; echo "C=\$(git rev-parse HEAD)"; tail -n +2 "$p/bin/replay-branch"; } >target/sim/replay && chmod +x target/sim/replay
+EOF
 chmod +x "$p/w/tools/"*.sh "$p/bin/"*
 mkdir -p "$p/cap" && echo '{}' >"$p/cap/tap.jsonl"
 printf 'out/\ntarget/\n' >"$p/w/.gitignore" && echo base >"$p/w/f.txt"
@@ -125,26 +143,30 @@ sleep 1 && prove PP_FAIL=1 -- --entries e1
 check "prove: a prepush failure beside the replays blocks and is named" 0 bash -c "$(declare -f said); p='$p'; said 'ready to ship: no (.*pp' 1 && said '  prepush: prepush FAIL' 1"
 
 # a full proof the gate may accept (tools/proof-accept.sh, fastgate.sh); gate stubs in the toy first
-printf '#!/bin/sh\nexit 0\n' >"$p/w/tools/emit-merge-regen.sh" && printf 'import sys\nsys.exit(0)\n' >"$p/w/tools/replay_inputs.py"
+# replay_inputs.py: the toy's replay build inputs are src/
+printf '#!/bin/sh\nexit 0\n' >"$p/w/tools/emit-merge-regen.sh"
+printf '%s\n' 'import subprocess, sys' 'if sys.argv[1] == "touched":' \
+  '    d = subprocess.run(["git", "diff", "--name-only", sys.argv[2]], capture_output=True, text=True, check=True).stdout.split()' \
+  '    hit = [f for f in d if f.startswith("src/")]' '    hit and print(hit[0])' '    sys.exit(0 if hit else 3)' >"$p/w/tools/replay_inputs.py"
 printf '#!/bin/sh\necho "wave-judge: 0 fail(s) left"\n' >"$p/w/tools/wave-judge.sh"
 chmod +x "$p/w/tools/"*.sh && pg add -A && pg commit -q -m 'gate stubs'
 sleep 1 && prove PP_RELINK=1 -- --full
 r=$p/w/$(grep -o 'out/prove/[^ ]*/' "$p/out" | tail -n 1)
 check "prove --full: a ready full proof writes a manifest that verifies, the replay that ran kept" 0 bash -c \
-  "grep -qx 'mode full' '$r/manifest' && grep -qx 'env -' '$r/manifest' && sha256sum --quiet -c '$r/manifest.sha256' && cmp -s '$r/bin/replay' '$p/bin/replay-branch'"
+  "grep -qx 'mode full' '$r/manifest' && grep -qx 'env -' '$r/manifest' && sha256sum --quiet -c '$r/manifest.sha256' && '$r/bin/replay' --build-info | grep -q \"\$(git -C '$p/w' rev-parse HEAD)\""
 pg push -q origin fix-a
 gc=$p/gc
 git clone -q "$p/origin.git" "$gc" 2>/dev/null && ln -s "$p/w/out" "$gc/out" && git -C "$gc" config user.email t@t && git -C "$gc" config user.name t
 # pa [env…] -- <tip>: proof-accept.sh check in the gate checkout at the proven head; output in $p/pa.out
 pa() {
   local e=(); while [ "$1" != -- ]; do e+=("$1"); shift; done
-  git -C "$gc" checkout -q -f --detach origin/fix-a
+  git -C "$gc" fetch -q && git -C "$gc" checkout -q -f --detach origin/fix-a
   (cd "$gc" && env "${e[@]}" tools/proof-accept.sh check "$2" >"$p/pa.out" 2>&1)
 }
 check "proof-accept: the proven tree on its own base is accepted" 0 bash -c "$(declare -f pa); p='$p' gc='$gc'; pa -- $c2 && grep -q '^out/prove/fix-a/' '$p/pa.out'"
-check "proof-accept: master moved since the proof falls back" 2 bash -c "$(declare -f pa); p='$p' gc='$gc'; pa -- $m; r=\$?; grep -q 'master moved' '$p/pa.out' && exit \$r"
-check "proof-accept: another tree has no proof" 1 bash -c "$(declare -f pa); p='$p' gc='$gc'; pa -- $c2 >/dev/null; echo x >'$gc/x.txt' && git -C '$gc' add x.txt && git -C '$gc' commit -q -m x
-  (cd '$gc' && tools/proof-accept.sh check $c2)"
+check "proof-accept: the proven tree on a tip the proof didn't compare with is accepted (the gate re-judges)" 0 bash -c "$(declare -f pa); p='$p' gc='$gc'; pa -- $m && grep -q '^out/prove/fix-a/' '$p/pa.out'"
+check "proof-accept: a tree adding no proven commit has no proof" 1 bash -c "git -C '$gc' checkout -q -f --detach origin/master && echo x >'$gc/x.txt' && git -C '$gc' add x.txt &&
+  git -C '$gc' commit -q -m x && (cd '$gc' && tools/proof-accept.sh check $c2)"
 printf '#!/bin/sh\necho elsewhere\n' >"$p/bin/uname" && chmod +x "$p/bin/uname"
 check "proof-accept: a proof from another host falls back" 2 bash -c "$(declare -f pa); p='$p' gc='$gc'; pa PATH='$p/bin:$PATH' -- $c2; r=\$?; grep -q 'proven on' '$p/pa.out' && exit \$r"
 rm -f "$p/bin/uname"
@@ -165,6 +187,32 @@ check "proof-accept: a result file changed since the proof falls back" 2 bash -c
 rr=$p/w/out/prove/fix-a/zz-remote && mkdir -p "$rr" && : >"$rr/compare.txt"
 (cd "$p/w" && tools/proof-accept.sh write "$rr" "$(git rev-parse HEAD)" "$c2" "$c2" 3 out/ab-runs/t - buildbox)
 check "proof-accept: a remote proof (no replay here) falls back" 2 bash -c "$(declare -f pa); p='$p' gc='$gc'; pa -- $c2; r=\$?; grep -q 'no local replay (remote buildbox)' '$p/pa.out' && exit \$r"
+# a fresh proof; forge <key> <value>: its copy with one manifest line changed and rehashed, the newest manifest
+sleep 1 && prove -- --full && pg push -q origin fix-a
+r=$(realpath "$p/w/$(grep -o 'out/prove/[^ ]*/' "$p/out" | tail -n 1)") fz=$p/w/out/prove/fix-a/zz-forged
+check "proof-accept: a fresh proof of the tree is accepted again" 0 bash -c "$(declare -f pa); p='$p' gc='$gc'; pa -- $c2 && grep -qx 'out/prove/fix-a/${r##*/}' '$p/pa.out'"
+forge() { rm -rf "$fz" && cp -a "$r" "$fz" && sed -i "s#$r#$fz#g; s#^$1 .*#$1 $2#" "$fz/manifest" &&
+  awk '{ print $2 }' "$r/manifest.sha256" | sed "s#^$r/#$fz/#" | xargs -d '\n' sha256sum >"$fz/manifest.sha256"; }
+mkdir -p "$p/w/out/ab-runs/t2/b" && cp "$p/w/out/ab-runs/t/b/e1.sums" "$p/w/out/ab-runs/t/b/e2.sums" "$p/w/out/ab-runs/t2/b/"
+for kv in 'mode partial|not a ready full proof' 'ready no|not a ready full proof' 'entries 2|2 entries proven, 3 here' \
+  "ab $p/w/out/ab-runs/t2|sums for 2 of 3 entries" 'env RSF_TRUTH|proven under RSF_TRUTH' 'host elsewhere|proven on elsewhere' \
+  "head $m|the kept replay is the build of '$(pg rev-parse HEAD) false', not of the proven head ${m:0:9}"; do
+  forge ${kv%%|*}
+  check "proof-accept: a manifest's '${kv%% *}' that doesn't hold falls back" 2 bash -c "$(declare -f pa); p='$p' gc='$gc'; pa -- $c2; r=\$?; grep -qF \"${kv#*|}\" '$p/pa.out' && exit \$r"
+done
+rm -rf "$fz"
+# master moves past the proof: the gate's merge is another tree; it stands for the proof when no replay build input moved
+pg checkout -q master && echo doc >"$p/w/doc.txt" && pg add doc.txt && pg commit -q -m doc && pg push -q origin master && pg checkout -q fix-a
+pam() { git -C "$gc" fetch -q && git -C "$gc" checkout -q -f --detach origin/master && git -C "$gc" merge -q --no-edit origin/fix-a &&
+  (cd "$gc" && tools/proof-accept.sh check origin/master >"$p/pa.out" 2>&1); }
+check "proof-accept: master moved off the replay's build inputs: accepted, the other paths noted" 0 bash -c "$(declare -f pam); p='$p' gc='$gc'; pam &&
+  grep -qx 'out/prove/fix-a/${r##*/}' '$p/pa.out' && grep -q 'differs from the proven head .* in 1 path(s), none a replay build input' '$p/pa.out'"
+sleep 1 && fgd
+check "fastgate: master moved off the replay's inputs: the proof is accepted" 0 bash -c "grep -q 'FASTGATE DRY fix-a' '$p/fg.out' &&
+  grep -q '^proof-accepted: ' '$fr/select.txt' && ! grep -q 'regress run --update -j' '$PROVE_REC'"
+pg checkout -q master && mkdir -p "$p/w/src" && echo code >"$p/w/src/x.rs" && pg add src && pg commit -q -m code && pg push -q origin master && pg checkout -q fix-a
+check "proof-accept: master moved a replay build input: falls back naming it" 2 bash -c "$(declare -f pam); p='$p' gc='$gc'; pam; r=\$?
+  grep -q 'a replay build input differs from the proven head .*: src/x.rs' '$p/pa.out' && exit \$r"
 
 # baseline.sh harvest: a landing gate's verdicts and outputs count toward its commit's baseline; the rest is replayed
 pg checkout -q master && echo c3 >"$p/w/h.txt" && pg commit -q -am c3 && c3=$(pg rev-parse HEAD) && pg checkout -q fix-a

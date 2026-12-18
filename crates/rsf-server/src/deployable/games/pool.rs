@@ -4,8 +4,8 @@
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::Entity as ProtoEntity;
 
-use super::pool_host::{Host, Pool, flush};
-use super::pool_table_port::{self as table, PoolConVars, PooltableParams, PooltableState};
+use super::pool_host::{Host, Pool, flush, pool_timer};
+use super::pool_table_port::{self as table, PoolConVars, PoolTimer, PooltableParams, PooltableState};
 use super::pool_table_rpc_port as rpcs;
 use crate::deployable::ctx::{self, ReadOr, Rpc};
 use crate::entity::rpc_server::RpcError;
@@ -54,13 +54,18 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     }
 }
 
+/// `InvokeRepeating(PhysicsTick)`'s run: re-armed first, as a repeating invoke stays pending while
+/// it runs (see `invoke_lockstep::invoke_repeating`).
 pub fn physics_tick(world: &mut World, e: Entity) {
     let cv = PoolConVars::default();
+    ctx::rearm(world, e, pool_timer(PoolTimer::PhysicsTick), table::physics_rate(&cv));
     with_pool(world, e, |s, h| table::physics_tick(s, &cv, h));
 }
 
+/// `InvokeRepeating(UpdateIdleResettable, 1, 1)`'s run, re-armed as [`physics_tick`].
 pub fn update_idle_resettable(world: &mut World, e: Entity) {
     let cv = PoolConVars::default();
+    ctx::rearm(world, e, pool_timer(PoolTimer::UpdateIdleResettable), 1.0);
     with_pool(world, e, |s, h| table::update_idle_resettable(s, &cv, h));
 }
 

@@ -11,6 +11,7 @@ use crate::determinism::boot_queue::{self, Row};
 pub const SEND_ITEM_UPDATE: &str = "WorldItem.SendItemUpdate";
 pub const SEND_SYNC_VARS: &str = "BaseEntity.SendPackedSyncVarQueue";
 pub const UPDATED_VISIBLE_HOLSTERED: &str = "PlayerInventory.UpdatedVisibleHolsteredItems";
+pub const DEFERRED_SERVER_UPDATE: &str = "PlayerInventory.DeferredServerUpdate";
 pub const UPDATE_NETWORK_STAGE: &str = "StagedResourceEntity.UpdateNetworkStage";
 pub const IDLE_DESTROY: &str = "DroppedItem.IdleDestroy";
 pub const DELAYED_SERVER_FALL: &str = "BasePlayer.DelayedServerFall";
@@ -29,6 +30,7 @@ fn method(kind: Invoke) -> Option<&'static str> {
         Invoke::EnvSyncUpdateNetwork => Some(crate::metabolism::env_sync::UPDATE_NETWORK),
         Invoke::CraneUpdateParams => Some(crate::vehicle::crane_params::UPDATE_PARAMS),
         Invoke::UpdatedVisibleHolsteredItems => Some(UPDATED_VISIBLE_HOLSTERED),
+        Invoke::DeferredServerUpdate => Some(DEFERRED_SERVER_UPDATE),
         Invoke::UpdateNetworkStage => Some(UPDATE_NETWORK_STAGE),
         Invoke::IdleDestroy => Some(IDLE_DESTROY),
         Invoke::DelayedServerFall => Some(DELAYED_SERVER_FALL),

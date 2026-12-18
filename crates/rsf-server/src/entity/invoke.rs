@@ -110,12 +110,14 @@ pub enum Invoke {
     /// `BasePlayer.InflictRadsFromContainer` / `CheckRadsInContainer`, repeating (`entity::loot_rads`)
     InflictRads,
     CheckRads,
+    /// `PlayerInventory.DeferredServerUpdate` (on the player; `entity::player_inv_events`)
+    DeferredServerUpdate,
 }
 
 impl Invoke {
     /// Callers that guard with `IsInvoking` / a pending flag keep the first call.
     pub fn keeps_first(self) -> bool {
-        matches!(self, Self::UpdateNetworkStage | Self::SendItemUpdate)
+        matches!(self, Self::UpdateNetworkStage | Self::SendItemUpdate | Self::DeferredServerUpdate)
     }
 
     /// Due only on vanilla's frames ([`crate::clocks::grid::invoke_frame_reached`]), not on a free step

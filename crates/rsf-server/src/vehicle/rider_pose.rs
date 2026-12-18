@@ -36,12 +36,14 @@ pub fn send_parented(world: &mut World, player: Entity) {
     let (Some(seat), Some(at)) = (parent_seat(world, player), world.get::<crate::entity::Transform>(player).map(|t| t.position)) else { return };
     let (p, q) = super::super::mount_anchor::seat_frame(world, seat);
     let local = q.rotate_inv(rsf_physics::Vec3::from(at) - p).into();
+    crate::determinism::spawnlog::parented(world, player, Some(seat));
     send_with(world, player, Reparenting::To(local));
 }
 
 /// DismountPlayer's `SetParent(null, worldPositionStays: true, sendImmediate: true)`.
 pub fn send_unparented(world: &mut World, player: Entity) {
     if parent_seat(world, player).is_some() {
+        crate::determinism::spawnlog::parented(world, player, None);
         send_with(world, player, Reparenting::Away);
     }
 }
@@ -67,9 +69,7 @@ pub fn face_anchor(world: &mut World, player: Entity, seat: Entity) {
         return;
     }
     let view = crate::math::unity::euler_angles(anchor_rotation(world, seat)).into();
-    if let Some(mut p) = world.get_mut::<crate::entity::player::Player>(player) {
-        p.view_angles = view;
-    }
+    crate::entity::player_pins::override_view_angles(world, player, view);
 }
 
 /// `transform.localRotation.eulerAngles` of a rider: identity under a `Parent` seat, else the
