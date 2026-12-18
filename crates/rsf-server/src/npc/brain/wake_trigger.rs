@@ -141,7 +141,7 @@ fn take(world: &mut World, sender: Entity) -> Option<(ZoneSleep, usize)> {
 #[crate::probe::hit]
 pub fn tick_wake_aiz(world: &mut World, sender: Entity) {
     let Some((mut s, i)) = take(world, sender) else { return };
-    let t = s.wakes[i].trigger.as_mut().expect("take found it");
+    let Some(t) = s.wakes[i].trigger.as_mut() else { return world.insert_resource(s) };
     let offset = rsf_antihack::noclip::noclip_offset().y;
     let found = crate::entity::player_grid::players_in_grid(world, rsf_physics::v3(t.centre[0], t.centre[1], t.centre[2]), t.radius);
     let empty = found.is_empty();
