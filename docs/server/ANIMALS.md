@@ -76,7 +76,8 @@ across action windows).
   in neither the save nor the pins (no viewer ever saw them) are logged and skipped.
 - `+rsf.ai.live` keeps pinned swimmers (jellyfish, sea turtle) puppets: their window-start state
   (e.g. Deactivate) isn't seeded, so a live one misses vanilla's wake (ai15-wolfpack 12671/12672: 87
-  `Entities` sends, ours 4). Det runs (no pins) drive them live.
+  `Entities` sends, ours 4). In a pinned replay an unpinned swimmer gets no brain either (it stays put,
+  as vanilla's asleep one; ai12-hunt jellyfish 12664). Det runs (no pins) drive them live.
 - `+rsf.ai.live` keeps pinned critters (rabbit, squirrel, crabs) puppets, pins and bites: in
   windows ours' CritterAnimalFSM does not yet wake/roam as vanilla's (ai5-roam/ai8-roam2 rabbit
   12668), and a lone `TakeDamageHit` after a critter's montage (ai8-hunt 12668, t 6.23/6.30;
