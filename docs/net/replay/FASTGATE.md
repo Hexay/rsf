@@ -101,7 +101,9 @@ default. First run syncs ~30 GB of stores (~9 min), later runs only changes. No 
 ## Proof accepted
 A ready full proof (`--full` or a full-set diff, every entry) writes `<stamp>/manifest` (head, tree, merge base, compared
 baseline, entries, host, remote, trial env, its ab-bytes dir) and `manifest.sha256` over every result file, and keeps the
-replay and `-physx` child it ran in `<stamp>/bin/` (reflinks; an older proof's of that branch go). At step 6 the gate runs
+replay and `-physx` child it ran in `<stamp>/bin/` (reflinks; an older proof's of that branch go). Only when that replay
+finds every entry's outcome cached at the proof's end: a keyed input that moved during the proof would miss them all at
+the gate, so the summary says `no manifest, … not cached` instead. At step 6 the gate runs
 `tools/proof-accept.sh check <tip>` in its checkout after the merge. The proof is the newest manifest of HEAD's tree, else
 (master or the branch moved since the proof, ship.sh re-merged) the newest one whose head HEAD contains and the tip
 doesn't. It holds when the hashes match, it was a ready full proof of as many entries (and sums) as here, no trial or

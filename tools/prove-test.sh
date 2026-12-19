@@ -67,7 +67,8 @@ for side in branch master; do
 #!/bin/sh
 [ "\$1" = --build-info ] && { echo "{\"commit\":\"\${C:-\$(git rev-parse HEAD)}\",\"dirty\":false}"; exit 0; }
 [ "\$1" = regress ] && { env | grep '^RSF_REGRESS_' | grep -v LEASE >"\$PROVE_REC.env"; echo "regress $side \$*" >>"\$PROVE_REC"
-  case " \$* " in *" --cached-only "*) [ -n "\$CACHEMISS" ] && { echo "regress: 1 of 3 entries not cached for this binary (first: e1)"; exit 3; } ;; esac
+  case " \$* " in *" --cached-only "*) [ -n "\$CACHEMISS" ] && { echo "regress: 1 of 3 entries not cached for this binary (first: e1)"; exit 3; }
+    case " \$* " in *" --fresh "*) echo "regress: 0 of 3 entries not cached for this binary (first: -)"; exit 3 ;; esac ;; esac
   for e in "\$@"; do case \$e in regress|run|-*|[0-9]*) continue ;; esac
     echo "PASS    \$e    0/1 differ, 0 payload≠, 0 state≠ [1s] out/regress/\$e/last-t"; done; exit 0; }
 while [ \$# -gt 0 ]; do [ "\$1" = --out ] && o=\$2; shift; done
@@ -154,6 +155,11 @@ sleep 1 && prove PP_RELINK=1 -- --full
 r=$p/w/$(grep -o 'out/prove/[^ ]*/' "$p/out" | tail -n 1)
 check "prove --full: a ready full proof writes a manifest that verifies, the replay that ran kept" 0 bash -c \
   "grep -qx 'mode full' '$r/manifest' && grep -qx 'env -' '$r/manifest' && sha256sum --quiet -c '$r/manifest.sha256' && '$r/bin/replay' --build-info | grep -q \"\$(git -C '$p/w' rev-parse HEAD)\""
+# a keyed input moved while it ran (REGRESS.md § Outcome cache): the gate would miss its outcomes
+sleep 1 && prove CACHEMISS=1 -- --full
+r2=$p/w/$(grep -o 'out/prove/[^ ]*/' "$p/out" | tail -n 1)
+check "prove --full: outcomes not cached at the proof's end write no manifest, saying why" 0 bash -c "$(declare -f said); p='$p'
+  said 'no manifest, the gate re-runs every entry: outcomes not cached at the proof.s end .*1 of 3 entries not cached' 0 && [ ! -e '$r2/manifest' ] && [ ! -e '$r2/bin' ]"
 pg push -q origin fix-a
 gc=$p/gc
 git clone -q "$p/origin.git" "$gc" 2>/dev/null && ln -s "$p/w/out" "$gc/out" && git -C "$gc" config user.email t@t && git -C "$gc" config user.name t

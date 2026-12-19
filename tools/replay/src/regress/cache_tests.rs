@@ -83,6 +83,28 @@ fn binary_bakes_named_paths_data_and_env_each_change_the_key_and_entries_do_not(
     Ok(())
 }
 
+/// An agent's notes beside a bake (`out/physics/buoy/prove.log`, written while its proof ran) once moved every key.
+#[test]
+fn scratch_beside_a_bake_does_not_change_the_key_and_the_build_dirs_do() -> Result<(), String> {
+    let s = Scratch::new("scratch");
+    for (rel, body) in [("bin/replay", "exe"), ("out/physics/26139947/colliders5.bin", "c"), ("out/nav/m.navmesh", "n")] {
+        s.w(rel, body)?;
+    }
+    let exe = s.0.join("bin/replay");
+    let key = || inputs(&s.0, &exe, &[], "");
+    let mut seen = Seen(vec![key()?]);
+    s.w("out/physics/buoy/prove.log", "line")?;
+    s.w("out/truth/farming-plants/plants.json", "p")?;
+    assert_eq!(seen.last(), key()?, "a non-build dir under a bake root is not keyed");
+    s.w("out/physics/26139947/colliders5.bin", "c2")?;
+    seen.changed("a build dir's file", key()?);
+    s.w("out/physics/top.bin", "t")?;
+    seen.changed("a file right under a bake root", key()?);
+    s.w("out/nav/m.navmesh", "n2")?;
+    seen.changed("a navmesh", key()?);
+    Ok(())
+}
+
 fn entry(colliders: &Path, extra: &str) -> Result<Entry, String> {
     let text = format!(
         "note = \"n\"\nsource = \"s\"\n[replay]\nfrom_mark = \"a\"\nto_mark = \"b\"\nmap = \"m.map\"\nmoderators = []\n\

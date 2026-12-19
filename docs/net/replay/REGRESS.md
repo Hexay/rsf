@@ -49,7 +49,8 @@ A `--fast` window replay is deterministic, so `run` stores each entry's numbers 
 `out/regress/<name>/cache/<key>.json` (newest 6 kept) and reuses them. The key hashes the replay binary's bytes (it is
 also the judge and, but for det entries' `-physx` child, the server), the entry's `[replay]` section and pinned
 checksums, the store files the child reads that `[files]` doesn't pin (`vanilla.log`, `window.navmesh`, end save: by
-content), the bakes it reads (`out/{truth,physics,building,combat,climate,occlusion,ledger,nav}`), the files under
+content), the bakes it reads (`out/{truth,physics,building,combat,climate,occlusion,ledger,nav}`: their files and build-named dirs
+such as `26139947/`; another dir there, e.g. an agent's `out/physics/buoy/`, is scratch and not keyed), the files under
 env-named paths (`RSF_REGRESS_TRUTH`, `RSF_REGRESS_COLLIDERS`, …), libRustNative and the entry's colliders (by path +
 size + mtime + ctime + inode), every `data/` file outside `data/regress/`, `data/regress-framed/`,
 data/replay-sendcount-known.toml and `data/replay-unread.txt`'s paths, `STATEDIFF_EXAMPLES` and every `RSF_*` env var

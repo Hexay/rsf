@@ -119,7 +119,11 @@ the `top` key with its `top_gap`.
 
 `replay regress det-summary [name…]` reports this binary's cached outcomes (`regress run` first): each entry, exact or
 its prefix, with its first divergence, matched against `det/known.rs` (ours-side det settings not mirrored yet, each
-with its owner), and the total exact and prefix. A divergence no row matches is NEW.
+with its owner), and the total exact and prefix. A divergence no row matches is NEW. The divergence comes from the
+newest own run dir only when that run is this binary's (each run dir's `binary` file: the replay's and `-physx` child's
+hashes); else the row says so. `--from <regress output>` (a proof's `out/ab-runs/<stamp>/b.regress.txt`) summarizes the
+run dirs that output names instead, with any binary: they must all carry one `binary`, else it refuses (exit 2), and a
+dir pruned since, or a cached line, is listed as not run.
 
 ## Gotchas
 

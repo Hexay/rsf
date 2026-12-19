@@ -2,7 +2,7 @@
 //!
 //! A `--fast` window replay is deterministic in its inputs, so the key hashes all of them: this
 //! binary's bytes (the child and the judge), the entry's `[replay]` section and pinned file checksums, the store files
-//! the child reads that `[files]` doesn't pin (by content), the bakes it reads (`BAKES`) and the files named by
+//! the child reads that `[files]` doesn't pin (by content), the bakes it reads (`BAKES`, but agents' [`scratch`] in them) and the files named by
 //! `PATH_ENV` and [`spawn::rustnative`] (by [`stamp`]), every `data/` file outside `data/regress/`,
 //! `sendcount::KNOWN` and `UNREAD` (allow-lists, probes, schema: by content) and the env overrides in `ENV`.
 //! Ceilings are judged fresh on every run; only the replay is skipped. An entry with recorded noise is never
@@ -58,12 +58,19 @@ fn volatile(p: &Path) -> bool {
     n.ends_with("-shm") || n.ends_with(".lock")
 }
 
-/// Path, size, mtime, ctime and inode of the file `p` or every file under the dir `p` (none if absent): content
-/// hashing ~1.4 GB of bakes per run is too slow, and a rewrite that keeps size and mtime (`cp -p`) still moves ctime.
-fn stamp(p: &Path, h: &mut blake3::Hasher) -> Result<(), String> {
+/// A dir right under the bake root `bake` not named for a build (`out/physics/buoy/`): an agent's scratch, which no
+/// replay reads. Keyed, any write there moved every entry's key: proofs then missed the whole cache at the gate.
+fn scratch(bake: &Path, p: &Path) -> bool {
+    p.parent() == Some(bake) && p.is_dir() && !p.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with(|c: char| c.is_ascii_digit()))
+}
+
+/// Path, size, mtime, ctime and inode of the file `p` or every file under the dir `p` but `skip` (none if absent):
+/// content hashing ~1.4 GB of bakes per run is too slow, and a rewrite that keeps size and mtime (`cp -p`) still moves
+/// ctime.
+fn stamp(p: &Path, skip: &dyn Fn(&Path) -> bool, h: &mut blake3::Hasher) -> Result<(), String> {
     let mut fs = Vec::new();
     if p.is_dir() {
-        files(p, &volatile, &mut fs);
+        files(p, &|f| volatile(f) || skip(f), &mut fs);
     } else if p.exists() {
         fs.push(p.to_path_buf());
     }
@@ -92,10 +99,11 @@ fn inputs(root: &Path, exe: &Path, named: &[PathBuf], env: &str) -> Result<Strin
     let mut h = blake3::Hasher::new();
     h.update(entry::checksum(exe)?.as_bytes());
     for dir in BAKES {
-        stamp(&root.join(dir), &mut h)?;
+        let bake = root.join(dir);
+        stamp(&bake, &|p| scratch(&bake, p), &mut h)?;
     }
     for p in named {
-        stamp(&root.join(p), &mut h)?;
+        stamp(&root.join(p), &|_| false, &mut h)?;
     }
     let mut data = Vec::new();
     let entries = root.join(super::entry::ENTRIES);
@@ -162,9 +170,23 @@ fn entry_key(global: &str, dir: &Path, e: &Entry) -> Result<String, String> {
         }
     }
     if let Some(c) = e.replay.colliders.as_deref() {
-        stamp(Path::new(c), &mut h)?;
+        stamp(Path::new(c), &|_| false, &mut h)?;
     }
     Ok(h.finalize().to_hex()[..32].to_owned())
+}
+
+/// The file in each run dir naming the binaries that made it ([`binary_id`]).
+pub const BINARY: &str = "binary";
+
+/// The images an entry's replay runs, by content: this binary (child and judge) and, for a det entry, its `-physx`
+/// child. Equal ids, equal judge and server; a summary over run dirs holds them to one ([`super::det`]).
+pub fn binary_id(e: &Entry) -> Result<String, String> {
+    static EXE: OnceLock<Result<String, String>> = OnceLock::new();
+    let exe = EXE.get_or_init(|| entry::checksum(&super::child::self_exe()?)).clone()?;
+    match e.replay.det {
+        Some(_) => Ok(format!("{exe} {}", entry::checksum(&crate::det::physx_exe()?)?)),
+        None => Ok(format!("{exe} -")),
+    }
 }
 
 /// `replay regress key <name>…`: `<name> <key>` per entry whose captures verify (tools/ab-bytes.sh keys its
