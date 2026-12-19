@@ -11,6 +11,8 @@ use crate::loot::LootInventory;
 use crate::math::mathf::floor_to_int;
 
 pub const PRODUCE: &str = "ExcavatorArm.ProduceResources";
+/// `WorldNotificationConfig.NotificationType.ExcavatorBegunMining`.
+const EXCAVATOR_BEGUN_MINING: i32 = 1;
 
 /// port: ExcavatorArm.IsPowered
 #[crate::probe::hit]
@@ -59,8 +61,8 @@ fn set_yaw(world: &mut World, e: Entity, yaw: f32) {
     world.entity_mut(e).insert(stored);
 }
 
-/// port: ExcavatorArm.BeginMining — powered only: `On`, `ProduceResources` every tick rate.
-/// The world notification and the server effects are not modelled.
+/// port: ExcavatorArm.BeginMining — powered only: `On`, `ProduceResources` every tick rate, the
+/// `ExcavatorBegunMining` world notification at most once a minute. The server effects are not modelled.
 #[crate::probe::hit]
 pub fn begin_mining(world: &mut World, e: Entity) {
     if !is_powered(world, e) {
@@ -74,10 +76,14 @@ pub fn begin_mining(world: &mut World, e: Entity) {
         ctx::invoke(world, e, super::TIMER, rate);
     }
     let now = ctx::now(world);
-    if let Some(mut a) = world.get_mut::<Arm>(e) {
-        if now > a.next_notification_time {
+    if world.get::<Arm>(e).is_some_and(|a| now > a.next_notification_time) {
+        let at = crate::entity::bounds::world_frame(world, e).0;
+        crate::events::schedule::send_world_notification(world, EXCAVATOR_BEGUN_MINING, at.into());
+        if let Some(mut a) = world.get_mut::<Arm>(e) {
             a.next_notification_time = now + 60.0;
         }
+    }
+    if let Some(mut a) = world.get_mut::<Arm>(e) {
         a.excavator_start_time = now;
     }
 }

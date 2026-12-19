@@ -5,7 +5,7 @@ All the rules for working here. One doc, kept short: change a rule here, don't a
 ## Setup
 - `/srv/agents/work/rustframework/tools/worktree-add.sh --slot <name> -b fix-<area>`: your reused worktree
   `/srv/agents/work/rf-slot-<name>` on a new branch from origin/master. Work and build only there.
-- Your files go in `out/<area>/`, never /tmp or main's checkout. Read ≤60-line ranges; never whole JSON or captures.
+- Your files go in `out/<area>/`, never /tmp, main's checkout or inside a shared dir below (`out/physics/x/` is). Read ≤60-line ranges; never whole JSON or captures.
 - Order of work: the task main gave you, then `task port:queue`. Read your area's doc (docs/server/SERVER.md § Subsystem index).
 
 ## Loop

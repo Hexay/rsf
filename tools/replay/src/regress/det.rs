@@ -2,7 +2,7 @@
 //! prints the yardstick: exact scenarios and the exact prefix per scenario.
 
 use std::collections::BTreeMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
@@ -80,25 +80,66 @@ pub fn pin(args: &[String]) -> Result<(), String> {
     Ok(())
 }
 
-/// `regress det-summary [name…]`: per det entry this binary's cached outcome (`regress run` makes
-/// it) and the newest own run's first divergence, matched against the known causes.
+/// The run dirs a `regress run` output names, by entry (`PASS|FAIL <name> … <run dir>`; a cached line names none).
+fn run_dirs(text: &str) -> BTreeMap<String, PathBuf> {
+    text.lines()
+        .filter_map(|l| {
+            let mut w = l.split_whitespace();
+            let (Some("PASS" | "FAIL"), Some(name), Some(dir)) = (w.next(), w.next(), w.last()) else { return None };
+            dir.starts_with("out/regress/").then(|| (name.to_owned(), PathBuf::from(dir)))
+        })
+        .collect()
+}
+
+/// Where each det entry's numbers come from: this binary's cache, or the run dirs one `regress run` output names.
+enum Source {
+    Cache,
+    Runs(BTreeMap<String, PathBuf>),
+}
+
+/// `regress det-summary [name…] [--from <regress run output>]`: per det entry its outcome and first divergence,
+/// matched against the known causes. By default the outcome is this binary's cached one (`regress run` makes it) and
+/// the divergence its newest own run's, only when that run is this binary's. `--from` (a proof's
+/// `out/ab-runs/<stamp>/b.regress.txt`) reads both from the run dirs it names, which must all be one binary's
+/// (their `binary` file, `cache::binary_id`); anything else is refused, never summarized.
 pub fn summary(args: &[String]) -> Result<u8, String> {
-    let (only, _) = parse_flags(args, &[])?;
-    let names: Vec<String> = if only.is_empty() { entry::names()? } else { only };
-    let (mut total, mut exact, mut missing) = (0, 0, Vec::new());
-    let (mut prefix_sum, mut frames_sum) = (0u64, 0u64);
-    let mut by_owner: BTreeMap<&str, usize> = BTreeMap::new();
-    let mut boot_sim = Vec::new();
+    let (only, flags) = parse_flags(args, &[])?;
+    let source = match flag(&flags, "from") {
+        Some(f) => Source::Runs(run_dirs(&std::fs::read_to_string(f).map_err(|e| format!("{f}: {e}"))?)),
+        None => Source::Cache,
+    };
+    let names: Vec<String> = match (&source, only.is_empty()) {
+        (_, false) => only,
+        (Source::Runs(dirs), true) => dirs.keys().cloned().collect(),
+        (Source::Cache, true) => entry::names()?,
+    };
+    let (mut total, mut rows, mut missing, mut ids) = (0, Vec::new(), Vec::new(), BTreeMap::<String, Vec<String>>::new());
     for name in &names {
         let e = entry::load(name)?;
         if e.replay.det.is_none() {
             continue;
         }
         total += 1;
-        let Some(o) = cache::key(name, &e).ok().and_then(|k| cache::get(name, &k)) else {
-            missing.push(name.clone());
-            continue;
+        let got = match &source {
+            Source::Cache => cache::key(name, &e).ok().and_then(|k| cache::get(name, &k)).map(|o| {
+                let own = rundir::newest_own(&entry::store(name)).ok().filter(|d| stamp(d).is_some_and(|s| cache::binary_id(&e).is_ok_and(|id| id == s)));
+                (o, own.and_then(|d| report(&d)).map(|r| divergence(&r)))
+            }),
+            Source::Runs(dirs) => dirs.get(name).and_then(|d| Some((d, report(d)?))).map(|(d, r)| {
+                ids.entry(stamp(d).unwrap_or_else(|| UNSTAMPED.into())).or_default().push(name.clone());
+                (outcome::from_report(&r), Some(divergence(&r)))
+            }),
         };
+        match got {
+            Some((o, first)) => rows.push((name.clone(), o, first)),
+            None => missing.push(name.clone()),
+        }
+    }
+    one_binary(&ids)?;
+    let (mut exact, mut prefix_sum, mut frames_sum) = (0, 0u64, 0u64);
+    let mut by_owner: BTreeMap<&str, usize> = BTreeMap::new();
+    let mut boot_sim = Vec::new();
+    for (name, o, first) in rows {
         if let Some(k) = o.det_boot_sim.filter(|&k| k > 0) {
             boot_sim.push(format!("{name} ({k})"));
         }
@@ -111,14 +152,22 @@ pub fn summary(args: &[String]) -> Result<u8, String> {
             println!("EXACT   {name:<28} {n} frames");
             continue;
         }
-        let first = first_divergence(name);
+        let Some(first) = first else {
+            *by_owner.entry("unknown").or_default() += 1;
+            println!("prefix  {name:<28} {p:>6}/{n:<6} {state:>5} state≠  -  [no run dir of this binary: replay regress run --fresh {name}]");
+            continue;
+        };
         let k = known::find(&first);
         *by_owner.entry(k.map_or("new", |k| k.owner)).or_default() += 1;
         let tag = k.map_or("NEW".to_owned(), |k| format!("known {}: {}", k.owner, k.what));
         println!("prefix  {name:<28} {p:>6}/{n:<6} {state:>5} state≠  {}  [{tag}]", first.lines().next().unwrap_or("-"));
     }
     if !missing.is_empty() {
-        println!("not run by this binary ({}): replay regress run {}", missing.len(), missing.join(" "));
+        let why = match source {
+            Source::Cache => "not run by this binary",
+            Source::Runs(_) => "no run dir in --from (a cached line, or pruned)",
+        };
+        println!("{why} ({}): replay regress run {}", missing.len(), missing.join(" "));
     }
     let pct = if frames_sum == 0 { 0.0 } else { 100.0 * prefix_sum as f64 / frames_sum as f64 };
     println!("det: {exact} of {total} scenarios exact; exact prefix {prefix_sum}/{frames_sum} frames ({pct:.1}%)");
@@ -145,15 +194,60 @@ fn all_rand_sites(src: &Path, meta: &Value) -> Result<(), String> {
     }
 }
 
-/// The newest own run's first divergence and its context (report.json `det.first`), else "-".
-fn first_divergence(name: &str) -> String {
-    let report = rundir::newest_own(&entry::store(name))
-        .ok()
-        .and_then(|d| std::fs::read_to_string(d.join("report.json")).ok())
-        .and_then(|s| serde_json::from_str::<Value>(&s).ok());
-    let Some(f) = report.as_ref().map(|r| &r["det"]["first"]).filter(|f| !f.is_null()) else {
+const UNSTAMPED: &str = "none (made before run dirs named their binary)";
+
+/// `ids` (binary id → entries whose run dirs it made) names exactly one binary, else why not.
+fn one_binary(ids: &BTreeMap<String, Vec<String>>) -> Result<(), String> {
+    if ids.len() <= 1 && !ids.contains_key(UNSTAMPED) {
+        return Ok(());
+    }
+    let short = |id: &str| id.split(' ').map(|s| &s[..s.len().min(12)]).collect::<Vec<_>>().join(" ");
+    let each: Vec<String> = ids.iter().map(|(id, n)| format!("{} ({}: {}…)", short(id), n.len(), n[0])).collect();
+    Err(format!("det-summary: the run dirs aren't one binary's, refused: {}", each.join("; ")))
+}
+
+fn report(run: &Path) -> Option<Value> {
+    serde_json::from_str(&std::fs::read_to_string(run.join("report.json")).ok()?).ok()
+}
+
+/// The run dir's `cache::BINARY` id; none in a dir made before run dirs carried it.
+fn stamp(run: &Path) -> Option<String> {
+    std::fs::read_to_string(run.join(cache::BINARY)).ok().map(|s| s.trim().to_owned())
+}
+
+/// A run's first divergence and its context (report.json `det.first`).
+fn divergence(report: &Value) -> String {
+    let f = &report["det"]["first"];
+    if f.is_null() {
         return "end save only".into();
-    };
+    }
     let ctx: Vec<&str> = f["context"].as_array().map_or(&[][..], Vec::as_slice).iter().filter_map(Value::as_str).collect();
     format!("{} f{}: {}\n{}", f["stream"].as_str().unwrap_or("-"), f["frame"], f["what"].as_str().unwrap_or("-"), ctx.join("\n"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn run_dirs_are_read_from_judged_lines_only() {
+        let text = "PASS    det-a    det prefix 34/6201 [230.7s] out/regress/det-a/last-rf-x-1\n\
+                    FAIL    det-b    det prefix 1/9 — WORSE: x [5.0s] out/regress/det-b/last-rf-x-1\n\
+                    PASS    det-c    det prefix 9/9 [0.0s cached]\nERROR   det-d    replay timed out\n";
+        let d = run_dirs(text);
+        assert_eq!(d.keys().collect::<Vec<_>>(), ["det-a", "det-b"]);
+        assert_eq!(d["det-b"], PathBuf::from("out/regress/det-b/last-rf-x-1"));
+    }
+
+    #[test]
+    fn a_summary_over_two_binaries_or_unstamped_run_dirs_is_refused() {
+        let ids = |v: &[(&str, &str)]| v.iter().fold(BTreeMap::<String, Vec<String>>::new(), |mut m, (id, n)| {
+            m.entry((*id).into()).or_default().push((*n).into());
+            m
+        });
+        assert!(one_binary(&ids(&[])).is_ok());
+        assert!(one_binary(&ids(&[("a p", "e1"), ("a p", "e2")])).is_ok());
+        assert!(one_binary(&ids(&[("a p", "e1"), ("b p", "e2")])).is_err());
+        assert!(one_binary(&ids(&[(UNSTAMPED, "e1")])).is_err());
+    }
 }

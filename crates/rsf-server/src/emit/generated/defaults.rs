@@ -58,12 +58,13 @@ impl T_Collections_NativeList_System_Int32 for crate::emit::bind::EcsCx<'_> {}
 impl T_ColliderInfo for crate::emit::bind::EcsCx<'_> {}
 impl T_CombatLog for crate::emit::bind::EcsCx<'_> {}
 impl T_CompanionServer_Server for crate::emit::bind::EcsCx<'_> {}
-impl T_ConVar_DeepSea for crate::emit::bind::EcsCx<'_> {}
 impl T_ConVar_Env for crate::emit::bind::EcsCx<'_> {}
 impl T_ConnectionQueue for crate::emit::bind::EcsCx<'_> {}
+impl T_ConsoleNetwork for crate::emit::bind::EcsCx<'_> {}
 impl T_ConstructionGrade for crate::emit::bind::EcsCx<'_> {}
 impl T_ConversationData_ActionEventMissionCompletedNodeData for crate::emit::bind::EcsCx<'_> {}
 impl T_ConversationData_BranchNodeData for crate::emit::bind::EcsCx<'_> {}
+impl T_DDrawCommand for crate::emit::bind::EcsCx<'_> {}
 impl T_DamageProperties for crate::emit::bind::EcsCx<'_> {}
 impl T_Decay for crate::emit::bind::EcsCx<'_> {}
 impl T_Detonator for crate::emit::bind::EcsCx<'_> {}
