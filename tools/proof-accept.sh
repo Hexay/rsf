@@ -24,6 +24,12 @@ case ${1:-} in
         [ ! -f "$bin-physx" ] || cp --reflink=auto "$bin-physx" "$res/bin/replay-physx" || exit 1
       fi
       bin=$res/bin/replay
+      # the gate serves every outcome from the cache; --fresh with --cached-only only counts the misses
+      miss=$("$bin" regress run --cached-only --fresh $(ls data/regress/*.toml | sed 's#.*/##; s#\.toml$##') 2>&1 | tail -n 1)
+      case $miss in
+        "regress: 0 of "*) ;;
+        *) echo "outcomes not cached at the proof's end (a keyed input moved meanwhile: REGRESS.md § Outcome cache): ${miss#regress: }" >&2; exit 1 ;;
+      esac
       # an older proof of this branch can't be accepted once this one exists: its kept binaries go
       for o in "${res%/*}"/*/bin; do [ "$o" = "$res/bin" ] || [ ! -d "$o" ] || "$here/rm-out.sh" "$o" >/dev/null; done
     fi

@@ -242,8 +242,10 @@ fi
 sum+=("ready to ship: yes")
 # before ship.sh queues it: the gate looks for this manifest
 if [ -n "$full" ] && [ ${#entries[@]} = "$(all | wc -l)" ]; then
-  tools/proof-accept.sh write "$res" "$head" "$base" "$cmp" "${#entries[@]}" "$ab" "$([ -n "$remote" ] && echo - || echo "$bin")" "${remote:--}" >>"$res/progress.txt" 2>&1 ||
-    say "manifest failed: the gate will re-run every entry"
+  if ! w=$(tools/proof-accept.sh write "$res" "$head" "$base" "$cmp" "${#entries[@]}" "$ab" "$([ -n "$remote" ] && echo - || echo "$bin")" "${remote:--}" 2>&1); then
+    say "manifest failed: $w"
+    sum+=("no manifest, the gate re-runs every entry: $(tail -n 1 <<<"$w" | cut -c1-200)")
+  fi
 fi
 if [ -n "$ship" ]; then sum+=("ship: $(tools/ship.sh 2>&1 | tail -n 1)"); fi
 end ready "$res/result.txt"

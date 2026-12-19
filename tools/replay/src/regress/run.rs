@@ -23,6 +23,8 @@ pub fn replay_in(name: &str, e: &Entry, tag: &str, server: &str) -> Result<(Outc
     _ = super::rmguard::remove(&last);
     std::fs::create_dir_all(&last).map_err(|err| format!("{}: {err}", last.display()))?;
     super::lease::take(&last)?;
+    let id = cache::binary_id(e)?;
+    std::fs::write(last.join(cache::BINARY), id + "\n").map_err(|err| format!("{}: {err}", last.display()))?;
     let log_path = last.with_extension("log");
     let log = std::fs::File::create(&log_path).map_err(|err| format!("{}: {err}", log_path.display()))?;
     let mut cmd = spawn::command(name, e, tag, server, log)?;

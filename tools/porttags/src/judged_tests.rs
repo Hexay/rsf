@@ -21,7 +21,7 @@ const WRITES: &[(&str, usize, &str)] = &[
     ("regress/kicks.rs", 3, "out/regress/<e>/vanilla.log"),
     ("regress/lease.rs", 1, "<run dir>/.lease"),
     ("regress/rmguard.rs", 2, "removes a pruned run dir or its log"),
-    ("regress/run.rs", 4, "makes the empty run dir before the child, its sibling .log, the entry's coverage.json copy"),
+    ("regress/run.rs", 5, "makes the empty run dir before the child, its `binary` id (unhashed), its sibling .log, the entry's coverage.json copy"),
     ("regress/slot.rs", 1, "the filtered-replay slot lock"),
     ("statediff/rejudge.rs", 1, "`statediff --report`: rewrites a report.json"),
     ("statediff/roundtrip.rs", 3, "`statediff --roundtrip`: out/statediff/roundtrip/"),
@@ -53,7 +53,7 @@ const REFS: &[(&str, &[&str], &str)] = &[
         &["kicks::VANILLA_LOG", "outcome::baseline", "outcome::summary", "randdiff::load", "randdiff::vanilla", "run::replay_in"],
         PARENT,
     ),
-    ("regress/det.rs", &["cache::get", "cache::key", "outcome::baseline", "outcome::summary", "run::replay"], PARENT),
+    ("regress/det.rs", &["cache::BINARY", "cache::binary_id", "cache::get", "cache::key", "outcome::baseline", "outcome::from_report", "outcome::summary", "run::replay"], PARENT),
     (
         "regress/pin.rs",
         &["kicks::VANILLA_LOG", "outcome::baseline", "outcome::from_report", "outcome::summary", "run::replay", "statediff::VANILLA_END"],
