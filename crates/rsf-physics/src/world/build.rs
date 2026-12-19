@@ -147,9 +147,12 @@ impl PhysicsWorld {
         library.instantiate_world(map_key(map), &mut statics, &mut excludes);
         report.generated = statics.len() - before;
         // After every library collider, so their static indices don't move.
+        let margins_from = statics.len();
         statics.extend(super::margin::terrain_margins(&terrain));
         report.colliders = statics.len();
+        let margins = u32::try_from(margins_from).unwrap_or(u32::MAX)..u32::try_from(statics.len()).unwrap_or(u32::MAX);
         let mut world = PhysicsWorld::new(Some(terrain), statics);
+        world.set_terrain_margins(margins);
         for (i, x) in (0u32..).zip(excludes) {
             world.set_static_excludes(i, x);
         }

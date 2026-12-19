@@ -233,6 +233,10 @@ impl T_BasePlayer_PlayerServerStates_ReadOnly for crate::emit::bind::EcsCx<'_> {
     fn BasePlayer_PlayerServerStates_ReadOnly__PlayerModelStateFlags(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BasePlayer+PlayerServerStates+ReadOnly", "PlayerModelStateFlags") }
     fn BasePlayer_PlayerServerStates_ReadOnly__PlayerPos(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BasePlayer+PlayerServerStates+ReadOnly", "PlayerPos") }
 }
+impl T_BasePlayer_SpawnPoint for crate::emit::bind::EcsCx<'_> {
+    fn BasePlayer_SpawnPoint__pos(&mut self, this: Self::R) -> Vec3 { self.part_get_of(this, "BasePlayer+SpawnPoint", "pos") }
+    fn set_BasePlayer_SpawnPoint__pos(&mut self, this: Self::R, v: Vec3) { self.part_set_of(this, "BasePlayer+SpawnPoint", "pos", v) }
+}
 impl T_BaseProjectile for crate::emit::bind::EcsCx<'_> {
     fn BaseProjectile__ForceSendMagazine(&mut self, this: Self::R, saveInfo_: Self::R) -> bool {
         match self.dispatch(this, &["ArrowWeapon", "BaseLauncher", "BaseProjectile", "BlowPipeWeapon", "MiniCrossbow", "PaintballGun"]) {
@@ -498,6 +502,10 @@ impl T_ConVar_Craft for crate::emit::bind::EcsCx<'_> {
 impl T_ConVar_Creative for crate::emit::bind::EcsCx<'_> {
     fn ConVar_Creative__freeRepair(&mut self) -> bool { self.static_get_or("ConVar.Creative.freeRepair", false) }
     fn set_ConVar_Creative__freeRepair(&mut self, v: bool) { self.static_set("ConVar.Creative.freeRepair", v) }
+}
+impl T_ConVar_DeepSea for crate::emit::bind::EcsCx<'_> {
+    fn ConVar_DeepSea__debug_portal_spawnattempts(&mut self) -> bool { self.static_get_or("ConVar.DeepSea.debug_portal_spawnattempts", false) }
+    fn set_ConVar_DeepSea__debug_portal_spawnattempts(&mut self, v: bool) { self.static_set("ConVar.DeepSea.debug_portal_spawnattempts", v) }
 }
 impl T_ConVar_Livestock for crate::emit::bind::EcsCx<'_> {
     fn ConVar_Livestock__overgrazedAreaCooldownMinutes(&mut self) -> f32 { self.static_get_or("ConVar.Livestock.overgrazedAreaCooldownMinutes", f32::from_bits(0x41f00000)) }

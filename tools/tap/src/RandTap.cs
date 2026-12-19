@@ -40,7 +40,7 @@ namespace Rsf.Tap
             "LootContainer.SpawnLoot", "LootContainer.PopulateLoot", "LootSpawn.SpawnIntoContainer",
             "DropUtil.DropItems", "RandomItemDispenser.DistributeItems", "DudTimedExplosive.Explode",
             "DudTimedExplosive.RPC_Pickup", "TimedExplosive.GetRandomTimerTime",
-            "DudTimedExplosive.GetRandomTimerTime", "ServerMgr.FindSpawnPoint", "DecayEntity.OnDied",
+            "DudTimedExplosive.GetRandomTimerTime", "ServerMgr.FindSpawnPoint", "DeepSeaManager.GetDeepSeaExitPosition", "DecayEntity.OnDied",
             "DecayEntity.SpawnDebris", "FireBall.ServerInit", "FireBall.TryToSpread", "FireBall.Think",
             "ItemModProjectile.ServerProjectileHit", "ItemModProjectileSpawn.ServerProjectileHit",
             "EffectDictionary.LookupEffect",

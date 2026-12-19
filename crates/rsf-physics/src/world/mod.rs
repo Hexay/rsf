@@ -82,6 +82,8 @@ pub struct PhysicsWorld {
     map_entities: map_entities::MapEntities,
     dynamic: RwLock<DynamicSet>,
     ocean: Option<crate::water::Ocean>,
+    /// The static indices of the `TerrainMargin` planes (`margin::terrain_margins`).
+    margins: std::ops::Range<u32>,
     /// `GamePhysics::outer_bounds` for every `GamePhysics::new` on this world.
     pub outer_bounds: Option<Aabb>,
     queries: std::sync::atomic::AtomicU64,
@@ -116,6 +118,7 @@ impl PhysicsWorld {
             map_entities: Default::default(),
             dynamic: RwLock::default(),
             ocean: None,
+            margins: 0..0,
             outer_bounds: None,
             queries: Default::default(),
             id: dynamic::next_stamp(),
@@ -185,6 +188,15 @@ impl PhysicsWorld {
 
     pub fn terrain_normal(&self, x: f32, z: f32) -> Vec3 {
         self.terrain.as_ref().map_or(Vec3::UP, |t| t.normal(x, z))
+    }
+
+    pub fn set_terrain_margins(&mut self, statics: std::ops::Range<u32>) {
+        self.margins = statics;
+    }
+
+    /// Whether the collider is one of the `TerrainMargin` planes (GameObject name "TerrainMargin").
+    pub fn is_terrain_margin(&self, collider: ColliderRef) -> bool {
+        matches!(collider, ColliderRef::Static(i) if self.margins.contains(&i))
     }
 
     pub fn static_collider(&self, index: u32) -> Option<&Collider> {
