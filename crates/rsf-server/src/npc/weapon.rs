@@ -34,6 +34,9 @@ pub fn add_mod(world: &mut World, weapon: &mut Item, shortname: &str) -> bool {
         crate::building::pay::remove_item(world, &m);
         return false;
     }
+    if let Some(we) = entity_of(world, weapon.held_entity) {
+        crate::guns::magazine::mods_changed(world, we);
+    }
     if let (Some(me), Some(we)) = (entity_of(world, held_id), entity_of(world, weapon.held_entity)) {
         held::attach_to_entity(world, me, we, 0);
     }
