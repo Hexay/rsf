@@ -1,0 +1,35 @@
+note = "coverage line scripted window (r30)"
+source = "/srv/agents/work/rustframework/out/botfarm/coverage/r30"
+
+[replay]
+from_mark = "start-12"
+to_mark = "end-12"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "/srv/agents/work/rustframework/out/physics/26139947/colliders5.bin"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "1cdf8d603eadcc65f21409847bf14f550285122d925b40118300726f11750653"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "9986d4bdf06d8f37f01f6a6d7ffad4822d67272551c058554dacce89efc68bce"
+"tap.jsonl" = "a971097be51ed06c07408d763fabff20c2fb5d761a5ba4ec22cee1909a8110a4"
+"vanilla.log" = "12338a6b837eb0e5ac3fc88548ab00d9460cac7ae3b793de66796043880597ce"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "29dbe570b2f9646ae2eb9c8d0ce611d91a1c15600be04e8c712a0657581ae8ca"
+"window.end.sav" = "30b11267a285bfc59432c7c294a062621be4265e803f94ee930258f63546f54d"
+"window.navmesh" = "d3ba870cd2c352b711d4fa2a97b4449a13d8cf5c08de47a1e284cf50f843b262"
+"window.sav" = "4893412818d9017b466a604e0558fa447eca4bbc669baebea653d0b1f7fd0a48"
+
+[expect]
+max_differ = 2
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 146
+max_payload_diffs = 9
+absent = ["rpc moveitem missing destroy maincannonshell @ -: -"]
+causes = [
+    "ConsoleCommand extra effect fleshbloodimpact @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc dothrow missing effect c4_stick @ explosive.timed.entity: -",
+]
