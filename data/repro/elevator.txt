@@ -36,3 +36,10 @@ rpci elevator_lift ElevatorLift.Server_RaiseLowerFloor -2147483648 0
 wait 9000
 rpci elevator_lift ElevatorLift.Server_RaiseLowerFloor 1 1
 wait 9000
+# the lift is at the top: power on the bottom floor's call input (0) calls it down
+# (Elevator.UpdateHasPower → CallElevator → the top floor's RequestMoveLiftTo)
+teleport -258 441
+wait 1000
+spawn generator.small 0 -259 440
+wire generator.small 0 elevator 0
+wait 9000

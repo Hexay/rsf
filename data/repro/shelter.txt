@@ -1,0 +1,16 @@
+# botfarm repro script (docs/net/REPRO.md § Reach): a legacy wood shelter spawned (its door child:
+# LegacyShelter.OnChildAdded → Setup: lock; privilege, map marker, decay), the door opened and
+# closed, then a forced decay tick (LegacyShelter.DecayTick). The item's DoPlace is refused silently
+# on bigmap's flat spot (r43), so OnPlaced/AddToShelterList stay unreached.
+god
+flat -250 450 14
+clear 14
+wait 3000
+spawn legacy.shelter.wood.deployed 4
+wait 4000
+rpc legacy.shelter.wood.door Door.RPC_OpenDoor
+wait 2000
+rpc legacy.shelter.wood.door Door.RPC_CloseDoor
+wait 2000
+console decay.forcedecaytick
+wait 3000
