@@ -1,0 +1,21 @@
+# botfarm repro script (docs/net/REPRO.md § Reach): decor at the bigmap rally (-256, 440). A powered
+# igniter lights a sky lantern beside it (Igniter → IIgniteable: SkyLantern.CanIgnite/Ignite, the
+# lantern floats off); a spinner wheel spun (SpinnerWheel.RPC_Spin); a rocking chair sat in and left.
+god
+clear 20
+wait 3000
+spawn generator.small 0 -256 444
+spawn igniter.deployed 0 -253 442
+spawn skylantern.deployed 0 -253 443.2
+wire generator.small 0 igniter.deployed 0
+wait 12000
+spawn spinner.wheel.deployed 0 -259 442
+wait 1500
+rpc spinner.wheel.deployed SpinnerWheel.RPC_Spin
+wait 8000
+spawn rockingchair.deployed 0 -259 438
+wait 1500
+mount rockingchair.deployed
+wait 5000
+dismount
+wait 2000
