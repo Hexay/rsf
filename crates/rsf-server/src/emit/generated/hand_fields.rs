@@ -1302,18 +1302,6 @@ macro_rules! T_Network_Server_generated { () => {
 }; }
 #[allow(unused_macros)]
 macro_rules! T_OBB_generated { () => {
-    #[allow(non_snake_case)]
-    fn OBB__ToBounds(&mut self, this: Self::R) -> rsf_unity::unity::Bounds { rsf_emit::Core::routed(self, "OBB.ToBounds", Some(this), |cx| crate::emit::emitted::emit_OBB__ToBounds(cx, this)) }
-    #[allow(non_snake_case)]
-    fn OBB__extents(&mut self, this: Self::R) -> rsf_physics::Vec3 { self.part_get_of(this, "OBB", "extents") }
-    #[allow(non_snake_case)]
-    fn OBB__forward(&mut self, this: Self::R) -> rsf_physics::Vec3 { self.part_get_of(this, "OBB", "forward") }
-    #[allow(non_snake_case)]
-    fn OBB__position(&mut self, this: Self::R) -> rsf_physics::Vec3 { self.part_get_of(this, "OBB", "position") }
-    #[allow(non_snake_case)]
-    fn OBB__right(&mut self, this: Self::R) -> rsf_physics::Vec3 { self.part_get_of(this, "OBB", "right") }
-    #[allow(non_snake_case)]
-    fn OBB__up(&mut self, this: Self::R) -> rsf_physics::Vec3 { self.part_get_of(this, "OBB", "up") }
 }; }
 #[allow(unused_macros)]
 macro_rules! T_ObjectWorkQueue_AutoTurret_generated { () => {
