@@ -1,6 +1,10 @@
 # botfarm repro script (docs/net/REPRO.md § Reach): a pool table spawned beside the god bot; a
 # single-player game (seats the bot), two shots (dir xyz + power: RPC_RequestShoot's Vector3 + Float)
-# with the balls left to stop, then the game cancelled.
+# with the balls left to stop, then the game cancelled. After the balls stop vanilla dismounts every
+# seated player (Pooltable.DismountAllSeatedPlayers, watch_after_shot_seconds): RPC_RequestMount
+# re-seats the bot for the next shot. After that dismount the bot's cache lost the table (r33, r38: `not
+# found`; cause unknown), so a teleport beside it (the flat spot is fixed: table at -263, 440) makes
+# vanilla resend the view first.
 god
 flat -250 450 14
 clear 10
@@ -10,8 +14,16 @@ rpc pooltable.deployed Pooltable.RPC_StartSinglePlayerGame
 wait 2000
 rpcx pooltable.deployed Pooltable.RPC_RequestShoot 00000000000000000000803f0000a040
 wait 12000
+teleport -261 440
+wait 1500
+rpc pooltable.deployed Pooltable.RPC_RequestMount
+wait 2000
 rpcx pooltable.deployed Pooltable.RPC_RequestShoot 0000803f000000009a99993e0000e040
 wait 12000
+teleport -261 440
+wait 1500
+rpc pooltable.deployed Pooltable.RPC_RequestMount
+wait 2000
 rpc pooltable.deployed Pooltable.RPC_RequestCancelGame
 wait 2000
 dismount

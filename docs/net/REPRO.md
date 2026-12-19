@@ -77,7 +77,13 @@ deployable onto the nearest target by `Deployer.DoDeploy`, e.g. `io-storage-moni
 `RPC_WireStarted` at the output, `RPC_MakeConnection` from the input; the line runs bounds centre
 to bounds centre in the output's space, full Euler rotation, a child under its parent's; e.g.
 `data/repro/cctv-wired.txt`) · `drive <prefab> <ms> [buttons]` (mount the nearest, hold the
-`InputState` buttons, default FORWARD = 2, then dismount; `data/repro/drive.txt`) · `wait <ms>` ·
+`InputState` buttons, default FORWARD = 2, then dismount; `data/repro/drive.txt`) · held state
+(`script_hold.rs`): `wield <itemid>` (held until another step wields or holsters), `mount <prefab>`
+(seated on the nearest one until `dismount`; e.g. `data/repro/mlrs.txt`), `dismount`, `kill <prefab>`
+(`entid kill` of the nearest one: a patrol heli that would hurt later runs' bots) · prefab lookup
+(`script_ent.rs` `nearest`): within `NEARBY`, else, seated, anywhere in the client's cache (a seated
+bot's own position is mount-local), else a global entity however far (network group 0: a hackable
+crate, the clan manager); `rpc` steps called seated or at a far global skip the approach · `wait <ms>` ·
 `joined [ms]` (with `up --bots N`: idle until every bot's join has finished, at most `ms`, 60000;
 joins start 2.5 s apart, so a step meant for all bots at once goes after it) ·
 `god` (the bot joins with `global.god` "True" in ClientReady's info: `IsGod` for the owner bot;

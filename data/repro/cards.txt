@@ -1,0 +1,18 @@
+# botfarm repro script (docs/net/REPRO.md § Reach): a card table spawned at the bigmap rally; the god
+# bot sits (CardTableSeat), joins the game (BaseCardGameEntity.RPC_Play wants the player mounted at
+# the table), opens its storage, leaves the table and stands up.
+god
+clear 12
+wait 3000
+spawn cardtable.deployed 0 -253 442
+wait 2000
+mount cardtableseat
+wait 1500
+rpc cardtable.deployed BaseCardGameEntity.RPC_Play
+wait 2000
+rpc cardtable.deployed BaseCardGameEntity.RPC_OpenLoot
+wait 2000
+rpc cardtable.deployed BaseCardGameEntity.RPC_LeaveTable
+wait 2000
+dismount
+wait 2000
