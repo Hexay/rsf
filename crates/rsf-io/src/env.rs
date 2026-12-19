@@ -140,6 +140,11 @@ pub trait Draws: Send + Sync {
     /// A repeating invoke's jitter (`InvokeHandlerBase.DoTick`): `(id, invoke name, random)`.
     fn jitter(&mut self, id: u64, name: &str, random: f32) -> f32;
 
+    /// Whether the lent stream is lockstep's one `UnityEngine.Random` (`IOEntity.Init`'s draw: see rsf-server io::force_update).
+    fn lockstep(&self) -> bool {
+        false
+    }
+
     /// The lender takes its stream back.
     fn into_any(self: Box<Self>) -> Box<dyn std::any::Any>;
 }
@@ -158,6 +163,14 @@ impl crate::graph::Io {
         match self.draws.as_mut() {
             Some(d) => d.0.range_int(site, min, max),
             None => self.rng.range_int(min, max),
+        }
+    }
+
+    /// `Random.Range(min, max)` in `site`: the lent stream when it is lockstep's, else [`Io::rng`].
+    pub fn range_lockstep(&mut self, site: &'static str, min: f32, max: f32) -> f32 {
+        match self.draws.as_mut() {
+            Some(d) if d.0.lockstep() => d.0.range(site, min, max),
+            _ => self.rng.range(min, max),
         }
     }
 

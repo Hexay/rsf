@@ -1,8 +1,9 @@
 //! IOEntity.Init's `Invoke(MarkDirtyForceUpdateOutputs, Random.Range(1f, 1f))` for a root:
 //! under lockstep (or the fresh fill it starts on) the one-shot runs on its `InvokeHandler`
 //! (`entity::invoke_lockstep`), not rsf-io's.
-//! Gotcha: the draw stays on the graph's stream. Vanilla's census (det-rand.jsonl) has no
-//! IOEntity.Init draws, so a lent draw would take another site's census draw.
+//! Gotcha: the draw is on lockstep's stream only once it runs (a spawn after the start frame:
+//! vanilla's det-rand.jsonl has those, boot's are pinned); otherwise the graph's own stream.
+//! TODO(exact): replays keep the graph's stream though vanilla's rand.jsonl holds the site.
 
 use bevy_ecs::prelude::*;
 

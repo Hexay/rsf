@@ -156,8 +156,6 @@ pub fn add_schedules(world: &mut World) {
                 crate::autoturret::update,
                 crate::deployable::turrets::run_queue,
                 crate::deployable::sam::update,
-                // the tap steps in a ServerMgr.Update postfix, after its budgeted turret queues
-                crate::scenario::frame,
             )
                 .chain(),
             (
@@ -170,6 +168,8 @@ pub fn add_schedules(world: &mut World) {
                 life_story::run_queue,
                 crate::spawn_group::junk_water::run_list,
                 crate::io::industrial::run_queue,
+                // the tap steps in a ServerMgr.Update postfix: after its life story, junk pile and industrial queues
+                crate::scenario::frame,
                 crate::notify::contacts::frame,
                 crate::teams::update::frame,
                 crate::clans::frame,
@@ -178,7 +178,8 @@ pub fn add_schedules(world: &mut World) {
                 .chain(),
             (trees::send_pending_trees, crate::io::industrial::adaptor::run_sort_queue, crate::vehicle::engine::train_signal::frame).chain(),
             (
-                crate::entity::holster::watch_holdables,
+                // then BaseAIBrain.Start of what Update spawned (the tap's scenario): Unity's delayed Start, before coroutines
+                (crate::entity::holster::watch_holdables, crate::npc::brain::attach_spawned).chain(),
                 crate::populate::tick::mid_frame,
                 crate::spawn_group::tick::mid_frame,
                 crate::spawn_group::boat::mid_frame,
