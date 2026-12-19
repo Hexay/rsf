@@ -6827,9 +6827,27 @@ pub fn emit_DeepSeaIsland__ServerInit<C: Cx>(cx: &mut C, this: C::R) {
     return;
 }
 
+/// emit: DeepSeaManager.AdjustPortalExitPosition — `DeepSeaManager::AdjustPortalExitPosition(UnityEngine.Vector3,UnityEngine.Vector3,System.Single)` (IL hash 2e094fcca560ff054cb00d2b8697db55)
+pub fn emit_DeepSeaManager__AdjustPortalExitPosition<C: Cx>(cx: &mut C, this: C::R, mut position: Vec3, mut centerOfArea: Vec3, mut distanceToMove: f32) -> Vec3 {
+    position = cx.DeepSeaManager__SetToOceanHeight(this, position);
+    return rsf_unity::unity::move_towards_v(position, centerOfArea, distanceToMove);
+    unreachable!()
+}
+
 /// emit: DeepSeaManager.CanUseNetworkCache — `DeepSeaManager::CanUseNetworkCache(Network.Connection)` (IL hash 96d558ec03f63029173400e288f48383)
 pub fn emit_DeepSeaManager__CanUseNetworkCache<C: Cx>(cx: &mut C, this: C::R, mut connection: C::R) -> bool {
     return false;
+    unreachable!()
+}
+
+/// emit: DeepSeaManager.ConvertInputPositionToOutputPosition — `DeepSeaManager::ConvertInputPositionToOutputPosition(DeepSeaPortal,DeepSeaPortal,UnityEngine.Vector3)` (IL hash b01df59168b58c2ae88cb3d1f8782870)
+pub fn emit_DeepSeaManager__ConvertInputPositionToOutputPosition<C: Cx>(cx: &mut C, this: C::R, mut inputPortal: C::R, mut outputPortal: C::R, mut worldPosition: Vec3) -> Vec3 {
+    let mut position: Vec3 = Vec3::ZERO;
+    let mut target: Vec3 = Vec3::ZERO;
+    position = { let t0 = cx.UnityEngine_Component__get_transform(inputPortal); cx.UnityEngine_Transform__InverseTransformPoint__UnityEngine_Vector3(t0, worldPosition) };
+    let _ = { let t1 = position.x; let t2 = (((t1 as f64) * (-1.0f32 as f64)) as f32); { let mut s = position; s.x = t2; position = s }; t2 };
+    target = { let t3 = cx.UnityEngine_Component__get_transform(outputPortal); cx.UnityEngine_Transform__TransformPoint__UnityEngine_Vector3(t3, position) };
+    return { let t5 = { let mut t4 = cx.BaseEntity__WorldSpaceBounds(outputPortal); t4 }; let t6 = target; cx.OBB__ClosestPoint(t5, t6) };
     unreachable!()
 }
 
@@ -6872,6 +6890,37 @@ pub fn emit_DeepSeaManager__DestroyRadVolumes<C: Cx>(cx: &mut C, this: C::R) {
 pub fn emit_DeepSeaManager__DoOpenNotification<C: Cx>(cx: &mut C, this: C::R) {
     { let t1 = 5i32; let t2 = { let t0 = cx.DeepSeaManager__PortalEntranceTransform(); cx.UnityEngine_Transform__get_position(t0) }; cx.BasePlayer__Server_SendWorldNotificationToAllActivePlayers(t1, t2) };
     return;
+}
+
+/// emit: DeepSeaManager.FindUnoccupiedPortalSpawnLocation — `DeepSeaManager::FindUnoccupiedPortalSpawnLocation(UnityEngine.Vector3,UnityEngine.Bounds,UnityEngine.Vector3,UnityEngine.Bounds,UnityEngine.Vector3&,System.Single)` (IL hash c2646d8d929cb0fe5caf323e5afb3e9b)
+pub fn emit_DeepSeaManager__FindUnoccupiedPortalSpawnLocation<C: Cx>(cx: &mut C, this: C::R, mut normalizedPosition: Vec3, mut portalWorldBounds: Bounds, mut centerOfArea: Vec3, mut entityBounds: Bounds, spawnPos: &mut Vec3, mut distanceToMove: f32) -> bool {
+    let mut duration: f32 = 0.0f32;
+    let mut magnitude: f32 = 0.0f32;
+    let mut vector: Vec3 = Vec3::ZERO;
+    let mut vector2: Vec3 = Vec3::ZERO;
+    let mut vector3: Vec3 = Vec3::ZERO;
+    vector = cx.DeepSeaManager__AdjustPortalExitPosition(this, normalizedPosition, centerOfArea, distanceToMove);
+    vector2 = cx.DeepSeaManager__AdjustPortalExitPosition(this, rsf_unity::unity::structs::bounds_min(portalWorldBounds), centerOfArea, distanceToMove);
+    vector3 = cx.DeepSeaManager__AdjustPortalExitPosition(this, rsf_unity::unity::structs::bounds_max(portalWorldBounds), centerOfArea, distanceToMove);
+    duration = 30.0f32;
+    if cx.ConVar_DeepSea__debug_portal_spawnattempts() {
+        { let t3 = { let t0 = rsf_unity::unity::color::yellow(); let t1 = cx.default_of("NetworkableId"); let t2 = C::null(); cx.DDrawCommand__Sphere(vector, duration, t0, 10.0f32, true, true, t1, t2) }; let t4 = cx.System_Array__Empty__System_Object(); cx.ConsoleNetwork__BroadcastToAdmins(t3, t4) };
+        { let t9 = { let t5 = rsf_unity::unity::color::yellow(); let t6 = cx.str("Start"); let t7 = cx.default_of("NetworkableId"); let t8 = C::null(); cx.DDrawCommand__Text(vector, duration, t5, t6, 2.0f32, true, false, t7, t8) }; let t10 = cx.System_Array__Empty__System_Object(); cx.ConsoleNetwork__BroadcastToAdmins(t9, t10) };
+        { let t14 = { let t11 = rsf_unity::unity::color::yellow(); let t12 = cx.default_of("NetworkableId"); let t13 = C::null(); cx.DDrawCommand__Sphere(vector2, duration, t11, 10.0f32, true, true, t12, t13) }; let t15 = cx.System_Array__Empty__System_Object(); cx.ConsoleNetwork__BroadcastToAdmins(t14, t15) };
+        { let t20 = { let t16 = rsf_unity::unity::color::yellow(); let t17 = cx.str("Min"); let t18 = cx.default_of("NetworkableId"); let t19 = C::null(); cx.DDrawCommand__Text(vector2, duration, t16, t17, 2.0f32, true, false, t18, t19) }; let t21 = cx.System_Array__Empty__System_Object(); cx.ConsoleNetwork__BroadcastToAdmins(t20, t21) };
+        { let t25 = { let t22 = rsf_unity::unity::color::yellow(); let t23 = cx.default_of("NetworkableId"); let t24 = C::null(); cx.DDrawCommand__Sphere(vector3, duration, t22, 10.0f32, true, true, t23, t24) }; let t26 = cx.System_Array__Empty__System_Object(); cx.ConsoleNetwork__BroadcastToAdmins(t25, t26) };
+        { let t31 = { let t27 = rsf_unity::unity::color::yellow(); let t28 = cx.str("Max"); let t29 = cx.default_of("NetworkableId"); let t30 = C::null(); cx.DDrawCommand__Text(vector3, duration, t27, t28, 2.0f32, true, false, t29, t30) }; let t32 = cx.System_Array__Empty__System_Object(); cx.ConsoleNetwork__BroadcastToAdmins(t31, t32) };
+    }
+    magnitude = rsf_unity::unity::magnitude({ let mut t33 = rsf_unity::unity::structs::bounds_extents(entityBounds); t33 });
+    if cx.DeepSeaManager__TestPortalSpawnLocations(this, vector, vector2, magnitude, &mut *spawnPos) {
+        return true;
+    }
+    if cx.DeepSeaManager__TestPortalSpawnLocations(this, vector, vector3, magnitude, &mut *spawnPos) {
+        return true;
+    }
+    *spawnPos = Vec3::ZERO;
+    return false;
+    unreachable!()
 }
 
 /// emit: DeepSeaManager.NetworkTreesScale — `DeepSeaManager::NetworkTreesScale()` (IL hash 0c309b469013d651185caba2be1f3bd5)
@@ -7035,9 +7084,58 @@ pub fn emit_DeepSeaManager__RestoreIslandNavMeshes<C: Cx>(cx: &mut C, this: C::R
     return;
 }
 
+/// emit: DeepSeaManager.SetToOceanHeight — `DeepSeaManager::SetToOceanHeight(UnityEngine.Vector3)` (IL hash d5db1bb21ab7289477cf7382abbe0ee5)
+pub fn emit_DeepSeaManager__SetToOceanHeight<C: Cx>(cx: &mut C, this: C::R, mut position: Vec3) -> Vec3 {
+    { let mut s = position; s.y = 0.0f32; position = s };
+    return position;
+    unreachable!()
+}
+
 /// emit: DeepSeaManager.ShouldInvalidateCache — `DeepSeaManager::ShouldInvalidateCache(System.Byte)` (IL hash 988a3a3c41f0b6e401b3d43342132fc4)
 pub fn emit_DeepSeaManager__ShouldInvalidateCache<C: Cx>(cx: &mut C, this: C::R, mut id: u8) -> bool {
     return (match (id as i32) { 0i32 => 1i32, 1i32 => 1i32, 2i32 => 1i32, _ => (cx.BaseNetworkable__ShouldInvalidateCache__nv(this, id) as i32), } != 0);
+    unreachable!()
+}
+
+/// emit: DeepSeaManager.TestPortalSpawnLocations — `DeepSeaManager::TestPortalSpawnLocations(UnityEngine.Vector3,UnityEngine.Vector3,System.Single,UnityEngine.Vector3&)` (IL hash 2b3cca446c2512f8d41d58cfe1c94c93)
+pub fn emit_DeepSeaManager__TestPortalSpawnLocations<C: Cx>(cx: &mut C, this: C::R, mut startPos: Vec3, mut endPos: Vec3, mut radius: f32, spawnPos: &mut Vec3) -> bool {
+    let mut color: Color = Color::CLEAR;
+    let mut duration: f32 = 0.0f32;
+    let mut flag: bool = false;
+    let mut num: i32 = 0i32;
+    let mut vector: Vec3 = Vec3::ZERO;
+    vector = startPos;
+    num = 0i32;
+    let mut c1_bb: u32 = 0;
+    'c1: loop {
+        match c1_bb {
+            0 => {
+                if (((rsf_unity::unity::distance_v(vector, endPos) as f64) > (1.0f32 as f64)) && ({ let t0 = num; let t1 = t0.wrapping_add(1i32); num = t1; t0 } < 100i32)) {
+                    { c1_bb = 1; continue 'c1; }
+                } else {
+                    break 'c1;
+                }
+            }
+            1 => {
+                flag = cx.DeepSeaManager__IsValidPortalSpawnLocation(this, vector, radius, C::null());
+                if cx.ConVar_DeepSea__debug_portal_spawnattempts() {
+                    color = (if flag { rsf_unity::unity::color::green() } else { rsf_unity::unity::color::red() });
+                    duration = 30.0f32;
+                    { let t4 = { let t2 = cx.default_of("NetworkableId"); let t3 = C::null(); cx.DDrawCommand__Sphere(vector, duration, color, radius, true, true, t2, t3) }; let t5 = cx.System_Array__Empty__System_Object(); cx.ConsoleNetwork__BroadcastToAdmins(t4, t5) };
+                    { let t9 = { let t6 = cx.System_Int32__ToString__0(num); let t7 = cx.default_of("NetworkableId"); let t8 = C::null(); cx.DDrawCommand__Text(vector, duration, color, t6, 2.0f32, true, false, t7, t8) }; let t10 = cx.System_Array__Empty__System_Object(); cx.ConsoleNetwork__BroadcastToAdmins(t9, t10) };
+                }
+                if flag {
+                    *spawnPos = vector;
+                    return true;
+                }
+                vector = rsf_unity::unity::move_towards_v(vector, endPos, radius);
+                { c1_bb = 0; continue 'c1; }
+            }
+            _ => unreachable!(),
+        }
+    }
+    *spawnPos = Vec3::ZERO;
+    return false;
     unreachable!()
 }
 
@@ -10736,6 +10834,34 @@ pub fn emit_NetworkVisibilityGrid__EncodeCoord<C: Cx>(cx: &mut C, mut x: i32, mu
 /// emit: NetworkVisibilityGrid.IsRoomGroupId — `NetworkVisibilityGrid::IsRoomGroupId(System.UInt32)` (IL hash 56d9bc88f55057c4b6dbc678c106d03e)
 pub fn emit_NetworkVisibilityGrid__IsRoomGroupId<C: Cx>(cx: &mut C, mut groupId: u32) -> bool {
     return (((groupId as i32) as u32) >= ((-6553600i32) as u32));
+    unreachable!()
+}
+
+/// emit: OBB.BoundsEncapsulate — `OBB::BoundsEncapsulate(UnityEngine.Bounds&)` (IL hash e210bf08b819773a3efdd51cfe7f9ceb)
+pub fn emit_OBB__BoundsEncapsulate<C: Cx>(cx: &mut C, this: &mut C::R, bounds: &mut Bounds) {
+    let mut vector: Vec3 = Vec3::ZERO;
+    let mut vector2: Vec3 = Vec3::ZERO;
+    let mut vector3: Vec3 = Vec3::ZERO;
+    vector = rsf_unity::unity::builtins::scale_fv(cx.OBB__extents((*this)).x, cx.OBB__right((*this)));
+    vector2 = rsf_unity::unity::builtins::scale_fv(cx.OBB__extents((*this)).y, cx.OBB__up((*this)));
+    vector3 = rsf_unity::unity::builtins::scale_fv(cx.OBB__extents((*this)).z, cx.OBB__forward((*this)));
+    rsf_unity::unity::builtins::bounds_encapsulate(&mut *bounds, rsf_unity::unity::add_v(rsf_unity::unity::add_v(rsf_unity::unity::add_v(cx.OBB__position((*this)), vector2), vector), vector3));
+    rsf_unity::unity::builtins::bounds_encapsulate(&mut *bounds, rsf_unity::unity::sub_v(rsf_unity::unity::add_v(rsf_unity::unity::add_v(cx.OBB__position((*this)), vector2), vector), vector3));
+    rsf_unity::unity::builtins::bounds_encapsulate(&mut *bounds, rsf_unity::unity::add_v(rsf_unity::unity::sub_v(rsf_unity::unity::add_v(cx.OBB__position((*this)), vector2), vector), vector3));
+    rsf_unity::unity::builtins::bounds_encapsulate(&mut *bounds, rsf_unity::unity::sub_v(rsf_unity::unity::sub_v(rsf_unity::unity::add_v(cx.OBB__position((*this)), vector2), vector), vector3));
+    rsf_unity::unity::builtins::bounds_encapsulate(&mut *bounds, rsf_unity::unity::add_v(rsf_unity::unity::add_v(rsf_unity::unity::sub_v(cx.OBB__position((*this)), vector2), vector), vector3));
+    rsf_unity::unity::builtins::bounds_encapsulate(&mut *bounds, rsf_unity::unity::sub_v(rsf_unity::unity::add_v(rsf_unity::unity::sub_v(cx.OBB__position((*this)), vector2), vector), vector3));
+    rsf_unity::unity::builtins::bounds_encapsulate(&mut *bounds, rsf_unity::unity::add_v(rsf_unity::unity::sub_v(rsf_unity::unity::sub_v(cx.OBB__position((*this)), vector2), vector), vector3));
+    rsf_unity::unity::builtins::bounds_encapsulate(&mut *bounds, rsf_unity::unity::sub_v(rsf_unity::unity::sub_v(rsf_unity::unity::sub_v(cx.OBB__position((*this)), vector2), vector), vector3));
+    return;
+}
+
+/// emit: OBB.ToBounds — `OBB::ToBounds()` (IL hash a800bc204dfbb18b9aea8b3f825e8245)
+pub fn emit_OBB__ToBounds<C: Cx>(cx: &mut C, this: &mut C::R) -> Bounds {
+    let mut bounds: Bounds = Bounds::ZERO;
+    bounds = rsf_unity::unity::structs::bounds(cx.OBB__position((*this)), rsf_unity::unity::zero());
+    cx.OBB__BoundsEncapsulate((*this), &mut bounds);
+    return bounds;
     unreachable!()
 }
 
@@ -16292,6 +16418,37 @@ pub fn emit_BasePlayer__set_desyncTimeRaw<C: Cx>(cx: &mut C, this: C::R, mut val
 /// emit: BaseVehicleModule.PostConditionalRefresh — `BaseVehicleModule::PostConditionalRefresh()` (IL hash 1c63a979df3818c3c3b6ee46c8d0b7fa)
 pub fn emit_BaseVehicleModule__PostConditionalRefresh<C: Cx>(cx: &mut C, this: C::R) {
     return;
+}
+
+/// emit: DeepSeaManager.GetDeepSeaExitPosition — `DeepSeaManager::GetDeepSeaExitPosition(BaseEntity)` (IL hash 24c57643085e7d82b89265d140b965b0)
+pub fn emit_DeepSeaManager__GetDeepSeaExitPosition<C: Cx>(cx: &mut C, this: C::R, mut entity: C::R) -> Vec3 {
+    let mut centerOfArea: Vec3 = Vec3::ZERO;
+    let mut entrancePortal: C::R = C::null();
+    let mut exitPortal: C::R = C::null();
+    let mut num: f32 = 0.0f32;
+    let mut num2: f32 = 0.0f32;
+    let mut point: Vec3 = Vec3::ZERO;
+    let mut point2: Vec3 = Vec3::ZERO;
+    let mut portalWorldBounds: Bounds = Bounds::ZERO;
+    let mut right: Vec3 = Vec3::ZERO;
+    let mut spawnPos: Vec3 = Vec3::ZERO;
+    if !cx.DeepSeaManager__FindPortals(this, &mut entrancePortal, &mut exitPortal) {
+        { let t0 = cx.str("No entrance/exit portals found in deep sea, defaulting to spawn beach"); cx.UnityEngine_Debug__LogWarning__System_Object(t0) };
+        return (match ('n1: { Some({ let t2 = { let t1 = cx.SpawnHandler__GetSpawnPoint(); if t1 == C::null() { break 'n1 None; } t1 }; cx.BasePlayer_SpawnPoint__pos(t2) }) }) { Some(t3) => t3, None => rsf_unity::unity::zero() });
+    }
+    point2 = { let t5 = this; let t6 = exitPortal; let t7 = entrancePortal; let t8 = { let t4 = cx.UnityEngine_Component__get_transform(entity); cx.UnityEngine_Transform__get_position(t4) }; cx.DeepSeaManager__ConvertInputPositionToOutputPosition(t5, t6, t7, t8) };
+    centerOfArea = { let t9 = cx.TerrainMeta__get_Center(); cx.DeepSeaManager__SetToOceanHeight(this, t9) };
+    portalWorldBounds = { let t11 = { let mut t10 = cx.BaseEntity__WorldSpaceBounds(entrancePortal); t10 }; cx.OBB__ToBounds(t11) };
+    right = { let t12 = cx.UnityEngine_Component__get_transform(entrancePortal); cx.UnityEngine_Transform__get_right(t12) };
+    num = ((((rsf_unity::unity::magnitude({ let mut t14 = { let t13 = cx.UnityEngine_Component__get_transform(entrancePortal); cx.UnityEngine_Transform__get_position(t13) }; t14 }) as f64) - (({ let mut t16 = { let t15 = cx.UnityEngine_Component__get_transform(entrancePortal); cx.UnityEngine_Transform__get_localScale(t15) }; t16.z } as f64) * (0.5f32 as f64))) - (50.0f32 as f64)) as f32);
+    num2 = rsf_unity::mathf::max(0.0f32, ((({ let mut t18 = { let t17 = cx.UnityEngine_Component__get_transform(entrancePortal); cx.UnityEngine_Transform__get_localScale(t17) }; t18.x } as f64) - ((num as f64) * (2.0f32 as f64))) as f32));
+    rsf_unity::unity::structs::bounds_expand_v(&mut portalWorldBounds, rsf_unity::unity::builtins::neg_v(rsf_physics::v3((((rsf_unity::mathf::abs(right.x) as f64) * (num2 as f64)) as f32), 0.0f32, (((rsf_unity::mathf::abs(right.z) as f64) * (num2 as f64)) as f32))));
+    point = rsf_unity::unity::structs::bounds_closest_point(portalWorldBounds, point2);
+    if { let t19 = this; let t20 = point; let t21 = portalWorldBounds; let t22 = centerOfArea; let t23 = cx.BaseEntity__bounds(entity); let t24 = &mut spawnPos; let t25 = 20.0f32; cx.DeepSeaManager__FindUnoccupiedPortalSpawnLocation(t19, t20, t21, t22, t23, t24, t25) } {
+        return spawnPos;
+    }
+    return { let t26 = cx.UnityEngine_Component__get_transform(entrancePortal); cx.UnityEngine_Transform__get_position(t26) };
+    unreachable!()
 }
 
 /// emit: DeepSeaManager.IsInsidePortal — `DeepSeaManager::IsInsidePortal(UnityEngine.Vector3,DeepSeaPortal/PortalModeEnum)` (IL hash b8c116d530db4dfa3d5539c6d500cb3a)

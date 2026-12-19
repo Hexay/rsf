@@ -14,6 +14,12 @@ pub fn is_inside_portal(world: &World, position: Vec3, portal_mode: i32) -> bool
     e::emit_DeepSeaManager__IsInsidePortal__UnityEngine_Vector3_DeepSeaPortal_PortalModeEnum(&mut EcsCx::shared(world), position, portal_mode)
 }
 
+/// port: DeepSeaManager.GetDeepSeaExitPosition — emitted
+#[crate::probe::hit]
+pub fn exit_position(world: &mut World, manager: Entity, entity: Entity) -> Vec3 {
+    e::emit_DeepSeaManager__GetDeepSeaExitPosition(&mut EcsCx::new(world), H::Ent(manager), H::Ent(entity))
+}
+
 /// port: DeepSeaPortal.InitBounds — emitted; the statics are `deep_sea_portals::PortalStatics`
 #[crate::probe::hit]
 pub fn init_bounds(world: &mut World, portal: Entity) {

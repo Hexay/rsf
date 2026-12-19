@@ -24,6 +24,50 @@ impl WorldRng<'_, '_> {
     }
 }
 
+/// [`WorldRng`] inside one vanilla call of `call`: when the recording has that site's calls, every
+/// draw is pinned to it (as [`SUB_FILL`]'s), whatever inner site the port names.
+pub struct CallRng<'a, 'w> {
+    pub inner: WorldRng<'a, 'w>,
+    pub call: &'static str,
+}
+
+impl CallRng<'_, '_> {
+    fn pinned(&self) -> bool {
+        crate::rand::recorded(&self.inner.world.borrow(), self.call)
+    }
+}
+
+impl SpawnRng for CallRng<'_, '_> {
+    fn value(&mut self) -> f32 {
+        if !self.pinned() {
+            return self.inner.value();
+        }
+        crate::rand::value(&mut self.inner.world.borrow_mut(), self.call)
+    }
+
+    fn range_f(&mut self, min: f32, max: f32) -> f32 {
+        if !self.pinned() {
+            return self.inner.range_f(min, max);
+        }
+        crate::rand::range(&mut self.inner.world.borrow_mut(), self.call, min, max)
+    }
+
+    fn range_i(&mut self, min: i32, max: i32) -> i32 {
+        if !self.pinned() || min == max {
+            return self.inner.range_i(min, max);
+        }
+        crate::rand::range_int(&mut self.inner.world.borrow_mut(), self.call, min, max)
+    }
+
+    fn site(&mut self, site: &'static str) {
+        self.inner.site(site);
+    }
+
+    fn enter(&mut self, site: &'static str) {
+        self.inner.enter(site);
+    }
+}
+
 impl SpawnRng for WorldRng<'_, '_> {
     fn value(&mut self) -> f32 {
         let mut w = self.world.borrow_mut();
