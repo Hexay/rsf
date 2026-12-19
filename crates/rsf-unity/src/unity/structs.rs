@@ -191,6 +191,29 @@ pub fn bounds_expand_v(b: &mut Bounds, amount: Vec3) {
     b.extents = v3(e(b.extents.x, amount.x), e(b.extents.y, amount.y), e(b.extents.z, amount.z));
 }
 
+/// port: Bounds.ClosestPoint(Vector3) — native `CalculateClosestPoint`: per-axis clamp of `point - center`
+/// to ±extents, re-centred; a point inside (zero squared distance) comes back unchanged
+/// [inferred from Unity's reference source; checked on the deep-sea exit capture, not in the oracle].
+#[cover]
+pub fn bounds_closest_point(b: Bounds, point: Vec3) -> Vec3 {
+    let d = [point.x - b.center.x, point.y - b.center.y, point.z - b.center.z];
+    let e = [b.extents.x, b.extents.y, b.extents.z];
+    let mut k = d;
+    let mut sqr = 0.0f32;
+    for i in 0..3 {
+        if k[i] < -e[i] {
+            let delta = k[i] + e[i];
+            sqr += delta * delta;
+            k[i] = -e[i];
+        } else if k[i] > e[i] {
+            let delta = k[i] - e[i];
+            sqr += delta * delta;
+            k[i] = e[i];
+        }
+    }
+    if sqr == 0.0 { point } else { v3(k[0] + b.center.x, k[1] + b.center.y, k[2] + b.center.z) }
+}
+
 /// port: Bounds.Intersects(Bounds) — closed intervals on each axis (NaN never intersects).
 #[cover]
 pub fn bounds_intersects(a: Bounds, b: Bounds) -> bool {

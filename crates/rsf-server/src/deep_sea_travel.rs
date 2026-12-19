@@ -82,7 +82,7 @@ fn move_to_main_island(world: &mut World, manager: Entity, player: Entity) {
     if !crate::deep_sea::is_entity_inside_deep_sea(world, player) {
         return;
     }
-    let to = exit_position(world);
+    let to = exit_position(world, manager, player);
     pre_teleport_player(world, manager, player, false);
     teleport_entity(world, player, to);
     post_teleport_entity(world, player);
@@ -132,18 +132,37 @@ fn entrance_position(world: &mut World) -> Vec3 {
     }
 }
 
-/// port: DeepSeaManager.GetDeepSeaExitPosition — no portals: `SpawnHandler.GetSpawnPoint()`.
-#[crate::probe::hit]
-fn exit_position(world: &mut World) -> Vec3 {
-    match crate::deep_sea_portals::find_portals(world) {
-        // TODO(exact): the entrance-side portal conversion and spawn search; this is their last
-        // fallback, the entrance portal's position.
-        Some((entrance, _)) => position(world, entrance).unwrap_or(Vec3::ZERO),
-        None => {
-            tracing::warn!("No entrance/exit portals found in deep sea, defaulting to spawn beach");
-            crate::populate::player_spawn::spawn_point(world).map_or(Vec3::ZERO, |(p, _)| p)
-        }
+/// The rand tap's site around the exit's spawn-point draws (tools/tap RandTap.cs).
+const EXIT_SITE: &str = "DeepSeaManager.GetDeepSeaExitPosition";
+
+/// DeepSeaManager.GetDeepSeaExitPosition: emitted with portals; without, `SpawnHandler.GetSpawnPoint()`.
+fn exit_position(world: &mut World, manager: Entity, entity: Entity) -> Vec3 {
+    if crate::deep_sea_portals::find_portals(world).is_some() {
+        return crate::emit::live::deep_sea::exit_position(world, manager, entity).into();
     }
+    tracing::warn!("No entrance/exit portals found in deep sea, defaulting to spawn beach");
+    crate::populate::player_spawn::spawn_point_in(world, Some(EXIT_SITE)).map_or(Vec3::ZERO, |(p, _)| p)
+}
+
+/// `GamePhysics.OverlapSphere`'s mask in IsValidPortalSpawnLocation.
+const PORTAL_SPAWN_MASK: i32 = 1218511105;
+/// `Vis.Entities<BasePlayer>`'s mask (PlayerServer).
+const PLAYER_MASK: i32 = 131072;
+
+/// port: DeepSeaManager.IsValidPortalSpawnLocation
+#[crate::probe::hit]
+pub fn is_valid_portal_spawn_location(world: &World, position: rsf_physics::Vec3, radius: f32, ignore: Option<Entity>) -> bool {
+    use crate::building::vis;
+    use crate::physics::game_port::{TriggerInteraction, overlap_sphere};
+    let mut hits = Vec::new();
+    overlap_sphere(world, position, radius, &mut hits, PORTAL_SPAWN_MASK, TriggerInteraction::Ignore);
+    let phys = world.resource::<crate::physics::Physics>();
+    let blocked = hits.into_iter().any(|c| {
+        let Some((_, owner)) = phys.world.describe(c) else { return false };
+        let portal = vis::entity_of(world, owner).is_some_and(|e| ctx::is(world, e, "DeepSeaPortal"));
+        !phys.world.is_terrain_margin(c) && !portal
+    });
+    !blocked && vis::entities(world, phys, position, radius, PLAYER_MASK).into_iter().filter(|&e| world.get::<Player>(e).is_some()).all(|e| Some(e) == ignore)
 }
 
 fn position(world: &World, e: Entity) -> Option<Vec3> {
