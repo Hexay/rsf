@@ -133,10 +133,10 @@ impl Io {
     }
 
     /// An action queued since the last tick (still in `addList`), handed to the host's handler:
-    /// removed, its initial delay returned.
-    pub fn take_queued(&mut self, id: u64, name: &str) -> Option<f32> {
+    /// removed and returned.
+    pub fn take_queued(&mut self, id: u64, name: &str) -> Option<Action> {
         let i = self.invokes.add.iter().position(|a| same(a, id, name))?;
-        Some(self.invokes.add.remove(i).initial)
+        Some(self.invokes.add.remove(i))
     }
 
     /// Every queued action named `name`, out of the queue in queue order: `(id, initial)`.

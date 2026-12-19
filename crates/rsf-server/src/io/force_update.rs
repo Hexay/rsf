@@ -25,7 +25,7 @@ pub fn carry(world: &mut World, id: u64) {
         return;
     }
     let Some(e) = world.get_resource::<IoState>().and_then(|s| s.ents.get(&id).copied()) else { return };
-    let Some(t) = with_io(world, |io| io.take_queued(id, rsf_io::conn::FORCE_UPDATE)) else { return };
+    let Some(t) = with_io(world, |io| io.take_queued(id, rsf_io::conn::FORCE_UPDATE)).map(|a| a.initial) else { return };
     if world.contains_resource::<invoke_handler::InvokeHandler>() {
         invoke_handler::invoke_randomized(world, e, METHOD, t, -1.0, 0.0);
     } else {
