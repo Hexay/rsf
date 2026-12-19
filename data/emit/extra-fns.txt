@@ -175,8 +175,13 @@ DartsGameBoard.AutoSaveSyncVars
 DecayEntity.PostInitShared
 DecayEntity.StopBeingDemolishable
 DecayEntity.get_BypassInsideDecayMultiplier
+DeepSeaManager.AdjustPortalExitPosition
 DeepSeaManager.CanUseNetworkCache
+DeepSeaManager.ConvertInputPositionToOutputPosition
+DeepSeaManager.FindUnoccupiedPortalSpawnLocation
+DeepSeaManager.SetToOceanHeight
 DeepSeaManager.ShouldInvalidateCache
+DeepSeaManager.TestPortalSpawnLocations
 DeepSeaManager.get_TimeToWipe
 DensitySpawnPopulation.GetSpawnPosOverride
 DepletedArea.KillMe
@@ -322,6 +327,8 @@ NPCVendingMachine.get_CurrentEraRestriction
 NPCVendingMachine.get_ShouldRecordStats
 NetworkVisibilityGrid.EncodeCoord
 NetworkVisibilityGrid.IsRoomGroupId
+OBB.BoundsEncapsulate
+OBB.ToBounds
 OrientableLight.ServerInit
 PartyBalloon.ShouldInvalidateCache
 PlayerBoat.IsChildOfFinishedPlayerBoat
