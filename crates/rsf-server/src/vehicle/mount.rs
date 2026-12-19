@@ -247,7 +247,13 @@ pub(crate) fn mount_player_unrouted(world: &mut World, player: Entity, seat: Ent
     crate::entity::colliders::refresh_player_collider(world, player);
     world.entity_mut(seat).insert(Rider(player));
     rider_pose::send_parented(world, player);
-    move_position(world, player, rider_pose::seated_position(world, player, anchor));
+    let at = rider_pose::seated_position(world, player, anchor);
+    // TODO(exact): a human rider of a `Parent` seat still takes MovePosition's tick here
+    if npt_rider(world, player) && !super::mountable_port::should_reposition_per_frame(world, seat) {
+        place(world, player, at, false);
+    } else {
+        move_position(world, player, at);
+    }
     rider_pose::face_anchor(world, player, seat);
     send_network_update_immediate(world, player);
     update_mount_flags(world, seat);
@@ -277,8 +283,14 @@ pub(super) fn move_position(world: &mut World, player: Entity, to: Vec3) {
     place(world, player, to, true);
 }
 
+/// An NPC rider whose `NetworkPositionTick` is lockstep's handler invoke: its `TransformChanged`
+/// schedules the group update on the handler (`position_net`), not the free clock.
+fn npt_rider(world: &World, player: Entity) -> bool {
+    crate::entity::invoke_handler::is_invoking(world, player, crate::npc::poses::NPT)
+}
+
 /// [`move_position`]; `sent` false: no position update (a `Parent` seat's rider: its local pose
-/// stays the seat origin).
+/// stays the seat origin; an [`npt_rider`]'s moved transform is its own tick's `hasChanged`).
 pub(super) fn place(world: &mut World, player: Entity, to: Vec3, sent: bool) {
     let now = world.resource::<SimTime>().seconds();
     if let Some(mut ah) = world.get_mut::<AntiHack>(player) {
@@ -286,12 +298,18 @@ pub(super) fn place(world: &mut World, player: Entity, to: Vec3, sent: bool) {
     }
     let Some(mut tf) = world.get_mut::<Transform>(player) else { return };
     tf.position = to;
+    let npt = npt_rider(world, player);
     if !sent {
-        try_schedule_group_update(&mut world.entity_mut(player), now);
+        if !npt {
+            try_schedule_group_update(&mut world.entity_mut(player), now);
+        }
     } else if crate::entity::position_tick::tick(world, player) {
-        let mut ent = world.entity_mut(player);
-        ent.insert(PositionDirty);
-        try_schedule_group_update(&mut ent, now);
+        world.entity_mut(player).insert(PositionDirty);
+        if npt {
+            crate::entity::position_net::try_schedule_update_network_group(world, player);
+        } else {
+            try_schedule_group_update(&mut world.entity_mut(player), now);
+        }
     }
     tick_history::record(world, player);
     colliders::move_colliders(world, player);
