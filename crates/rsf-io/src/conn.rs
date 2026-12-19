@@ -25,8 +25,8 @@ pub fn init(io: &mut Io, id: u64) {
         }
         update_used_outputs(io, id);
         if io.n(id).kind.is_root() {
-            // gotcha: not the lent stream; vanilla's census has no Init site (see io::force_update)
-            let t = io.rng.range(1.0, 1.0);
+            // see rsf-server io::force_update for which stream
+            let t = io.range_lockstep("IOEntity.Init", 1.0, 1.0);
             io.invoke_in(id, FORCE_UPDATE, t);
         }
         apply_infinite_power(io, id);

@@ -127,6 +127,10 @@ impl rsf_io::env::Draws for LentDraws {
         crate::rand::keyed_range(w, crate::determinism::census::DO_TICK, &key, -r, r)
     }
 
+    fn lockstep(&self) -> bool {
+        self.0.0.contains_resource::<crate::rand::shared::Shared>()
+    }
+
     fn into_any(self: Box<Self>) -> Box<dyn std::any::Any> {
         self
     }

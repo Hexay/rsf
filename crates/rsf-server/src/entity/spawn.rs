@@ -209,6 +209,7 @@ pub fn create_prefab_with(
     super::regroup::update_world_entity_group(world, e);
     super::colliders::add_colliders(world, e);
     crate::npc::navbuild::runtime::on_enable(world, e);
+    crate::animal::brain::boot_pose::on_enable(world, e);
     Some(e)
 }
 
