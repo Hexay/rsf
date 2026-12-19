@@ -6,6 +6,10 @@ clear 14
 spawn foundation 3
 # after the flat teleport, a spawn reaches the bot seconds late (elevator.txt)
 wait 6000
+# stone (grade 2: Int32 grade, UInt64 skin): forcedecaytick destroys a twig one before upkeep matters (r21)
+give -2099697608 1000
+rpcx foundation BuildingBlock.DoUpgradeToGrade 020000000000000000000000
+wait 1500
 give -151838493 200
 onto -97956382 cupboard.tool.deployed foundation
 wait 1000

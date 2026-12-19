@@ -22,7 +22,7 @@ struct Instance {
     def: &'static Def,
     /// Points in world space (`FillPointData`).
     points: Vec<Vec3>,
-    /// The rigidbody's world centre of mass and mass.
+    /// `rigidBody.worldCenterOfMass` (native 0xda5fe0: getGlobalPose and getCMassLocalPose, `rotate_native`) and mass.
     com: Vec3,
     mass: f32,
 }
@@ -67,7 +67,8 @@ fn gather(world: &mut World) -> Vec<Instance> {
         // `transform.localToWorldMatrix`: the pose PhysX wrote back, rotation renormalised as the Transform stores it
         let m = rsf_unity::unity::matrix::trs(p, crate::math::unity::transform::store(q), Vec3::ONE);
         let points = def.points.iter().map(|pt| multiply_point(&m, pt.root_to_point)).collect();
-        let com = rsf_physics::math::physx::rotate(q, v3(rb.com[0], rb.com[1], rb.com[2])) + p;
+        let c = s.world.mass_frame(id).com_pose;
+        let com = rsf_physics::rigid::BodyFrame { q, p, com: v3(c[0], c[1], c[2]) }.world_com();
         out.push(Instance { e, id, def, points, com, mass: rb.mass });
     }
     out
