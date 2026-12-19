@@ -1078,6 +1078,10 @@ macro_rules! T_DecayEntity_generated { () => {
 #[allow(unused_macros)]
 macro_rules! T_DeepSeaManager_generated { () => {
     #[allow(non_snake_case)]
+    fn DeepSeaManager__AdjustPortalExitPosition(&mut self, this: Self::R, position_: rsf_physics::Vec3, centerOfArea_: rsf_physics::Vec3, distanceToMove_: f32) -> rsf_physics::Vec3 { rsf_emit::Core::routed(self, "DeepSeaManager.AdjustPortalExitPosition", Some(this), |cx| crate::emit::emitted::emit_DeepSeaManager__AdjustPortalExitPosition(cx, this, position_, centerOfArea_, distanceToMove_)) }
+    #[allow(non_snake_case)]
+    fn DeepSeaManager__ConvertInputPositionToOutputPosition(&mut self, this: Self::R, inputPortal_: Self::R, outputPortal_: Self::R, worldPosition_: rsf_physics::Vec3) -> rsf_physics::Vec3 { rsf_emit::Core::routed(self, "DeepSeaManager.ConvertInputPositionToOutputPosition", Some(this), |cx| crate::emit::emitted::emit_DeepSeaManager__ConvertInputPositionToOutputPosition(cx, this, inputPortal_, outputPortal_, worldPosition_)) }
+    #[allow(non_snake_case)]
     fn DeepSeaManager__CreateRadVolumes(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "DeepSeaManager.CreateRadVolumes", Some(this), |cx| crate::emit::emitted::emit_DeepSeaManager__CreateRadVolumes(cx, this)) }
     #[allow(non_snake_case)]
     fn DeepSeaManager__DeepSeaBounds(&mut self) -> rsf_unity::unity::Bounds { self.static_get("DeepSeaManager.DeepSeaBounds") }
@@ -1095,6 +1099,8 @@ macro_rules! T_DeepSeaManager_generated { () => {
     fn DeepSeaManager__ServerFloatingCities(&mut self) -> Self::R { self.static_get("DeepSeaManager.ServerFloatingCities") }
     #[allow(non_snake_case)]
     fn DeepSeaManager__ServerIslands(&mut self) -> Self::R { self.static_get("DeepSeaManager.ServerIslands") }
+    #[allow(non_snake_case)]
+    fn DeepSeaManager__SetToOceanHeight(&mut self, this: Self::R, position_: rsf_physics::Vec3) -> rsf_physics::Vec3 { rsf_emit::Core::routed(self, "DeepSeaManager.SetToOceanHeight", Some(this), |cx| crate::emit::emitted::emit_DeepSeaManager__SetToOceanHeight(cx, this, position_)) }
     #[allow(non_snake_case)]
     fn DeepSeaManager____sync_TimeToWipe(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "DeepSeaManager", "__sync_TimeToWipe") }
     #[allow(non_snake_case)]
@@ -1296,6 +1302,18 @@ macro_rules! T_Network_Server_generated { () => {
 }; }
 #[allow(unused_macros)]
 macro_rules! T_OBB_generated { () => {
+    #[allow(non_snake_case)]
+    fn OBB__ToBounds(&mut self, this: Self::R) -> rsf_unity::unity::Bounds { rsf_emit::Core::routed(self, "OBB.ToBounds", Some(this), |cx| crate::emit::emitted::emit_OBB__ToBounds(cx, this)) }
+    #[allow(non_snake_case)]
+    fn OBB__extents(&mut self, this: Self::R) -> rsf_physics::Vec3 { self.part_get_of(this, "OBB", "extents") }
+    #[allow(non_snake_case)]
+    fn OBB__forward(&mut self, this: Self::R) -> rsf_physics::Vec3 { self.part_get_of(this, "OBB", "forward") }
+    #[allow(non_snake_case)]
+    fn OBB__position(&mut self, this: Self::R) -> rsf_physics::Vec3 { self.part_get_of(this, "OBB", "position") }
+    #[allow(non_snake_case)]
+    fn OBB__right(&mut self, this: Self::R) -> rsf_physics::Vec3 { self.part_get_of(this, "OBB", "right") }
+    #[allow(non_snake_case)]
+    fn OBB__up(&mut self, this: Self::R) -> rsf_physics::Vec3 { self.part_get_of(this, "OBB", "up") }
 }; }
 #[allow(unused_macros)]
 macro_rules! T_ObjectWorkQueue_AutoTurret_generated { () => {

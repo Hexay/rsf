@@ -4,9 +4,11 @@
 use rsf_emit::unbound;
 use rsf_physics::vanilla::Obb;
 use rsf_physics::{Quat, Vec3};
+use rsf_unity::unity::Bounds;
 
 use super::{EcsCx, H};
 use crate::deep_sea_portals::{Portal, PortalStatics};
+use crate::emit::emitted as e;
 use crate::emit::traits::*;
 
 /// `default(OBB)`: every field zero, so it contains the origin alone.
@@ -77,6 +79,25 @@ impl T_DeepSeaManager for EcsCx<'_> {
         self.set_statics(|s| s.exit_at = at);
     }
 
+    fn DeepSeaManager__FindPortals(&mut self, _this: H, entrance: &mut H, exit: &mut H) -> bool {
+        let found = crate::deep_sea_portals::find_portals(&mut self.world);
+        (*entrance, *exit) = found.map_or((H::Null, H::Null), |(a, b)| (H::Ent(a), H::Ent(b)));
+        found.is_some()
+    }
+
+    fn DeepSeaManager__IsValidPortalSpawnLocation(&mut self, _this: H, position: Vec3, radius: f32, ignore: H) -> bool {
+        let ignore = (ignore != H::Null).then(|| self.e(ignore));
+        crate::deep_sea_travel::is_valid_portal_spawn_location(&self.world, position, radius, ignore)
+    }
+
+    fn DeepSeaManager__FindUnoccupiedPortalSpawnLocation(&mut self, this: H, normalized: Vec3, portal_bounds: Bounds, center_of_area: Vec3, entity_bounds: Bounds, spawn_pos: &mut Vec3, distance_to_move: f32) -> bool {
+        e::emit_DeepSeaManager__FindUnoccupiedPortalSpawnLocation(self, this, normalized, portal_bounds, center_of_area, entity_bounds, spawn_pos, distance_to_move)
+    }
+
+    fn DeepSeaManager__TestPortalSpawnLocations(&mut self, this: H, start: Vec3, end: Vec3, radius: f32, spawn_pos: &mut Vec3) -> bool {
+        e::emit_DeepSeaManager__TestPortalSpawnLocations(self, this, start, end, radius, spawn_pos)
+    }
+
     fn DeepSeaManager__ExitPortalDirection(&mut self, this: H) -> i32 {
         self.part_get(this, "ExitPortalDirection")
     }
@@ -129,5 +150,37 @@ impl T_DeepSeaPortal for EcsCx<'_> {
 impl T_OBB for EcsCx<'_> {
     fn OBB__Contains(&mut self, this: H, target: Vec3) -> bool {
         self.obb(this).contains(target)
+    }
+
+    fn OBB__ClosestPoint(&mut self, this: H, target: Vec3) -> Vec3 {
+        self.obb(this).closest_point(target)
+    }
+
+    fn OBB__ToBounds(&mut self, this: H) -> Bounds {
+        e::emit_OBB__ToBounds(self, &mut { this })
+    }
+
+    fn OBB__BoundsEncapsulate(&mut self, this: H, bounds: &mut Bounds) {
+        e::emit_OBB__BoundsEncapsulate(self, &mut { this }, bounds)
+    }
+
+    fn OBB__position(&mut self, this: H) -> Vec3 {
+        self.obb(this).position
+    }
+
+    fn OBB__extents(&mut self, this: H) -> Vec3 {
+        self.obb(this).extents
+    }
+
+    fn OBB__right(&mut self, this: H) -> Vec3 {
+        self.obb(this).right
+    }
+
+    fn OBB__up(&mut self, this: H) -> Vec3 {
+        self.obb(this).up
+    }
+
+    fn OBB__forward(&mut self, this: H) -> Vec3 {
+        self.obb(this).forward
     }
 }
