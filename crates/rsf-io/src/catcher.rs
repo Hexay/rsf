@@ -105,7 +105,9 @@ fn produce_blocked(io: &Io, id: u64) -> bool {
 // its uid (ReturnUID is a no-op) is taken at load: rsf-server `persist::spawn_takes`
 pub fn server_init(io: &mut Io, env: &mut dyn Env, id: u64, restored: bool) {
     crate::trace::mark("WaterCatcher.ServerInit");
-    if !restored {
+    if restored {
+        add_resource_before_load(io, id);
+    } else {
         add_resource(io, id, 1);
     }
     schedule_collect(io, env, id, "WaterCatcher.ServerInit");
@@ -225,6 +227,22 @@ pub fn add_resource(io: &mut Io, id: u64, amount: i32) {
         }
         liquid::update_on_flag(io, id);
     })
+}
+
+/// `AddResource(1)` of a SaveRestore spawn, before its `Load`: no wire connected, the inventory
+/// empty, so the item lands on the catcher (`OnItemAddedOrRemoved`'s invokes and clocks stay); then
+/// `Load`'s saved item, flags and wires replace it.
+/// TODO(exact): `produce_blocked` reads the loaded Reserved3, vanilla the prefab's.
+fn add_resource_before_load(io: &mut Io, id: u64) {
+    let outputs = std::mem::take(&mut io.m(id).outputs);
+    let x = lm(io, id);
+    let (item, connected, dirty) = (x.item.take(), std::mem::take(&mut x.connected_list), x.dirty);
+    let flags = io.n(id).flags;
+    add_resource(io, id, 1);
+    io.m(id).outputs = outputs;
+    io.m(id).flags = flags;
+    let x = lm(io, id);
+    (x.item, x.connected_list, x.dirty) = (item, connected, dirty);
 }
 
 /// port: WaterCatcher.CheckPushLiquid — the deepest liquid container with room down the chain.

@@ -16,6 +16,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     let Some(id) = super::node_id(world, e).filter(|id| is_tank(world, *id)) else { return };
     set_pressure(world, e, 0.0);
     super::with_io(world, |io| rsf_io::tank::server_init(io, id));
+    super::spawn_invokes::carry_tank(world, e, id);
 }
 
 /// port: WaterTreatmentWaterTank.DoServerDestroy — TickWaterPressure cancelled, the broadcaster's
@@ -30,6 +31,7 @@ pub fn on_kill(world: &mut World, e: Entity) {
 
 pub(super) fn destroy(world: &mut World, e: Entity) {
     let Some(id) = world.get::<crate::entity::Networkable>(e).map(|n| n.id.0) else { return };
+    crate::entity::invoke_handler::cancel_invoke(world, e, super::spawn_invokes::TICK_PRESSURE);
     super::with_io(world, |io| rsf_io::tank::do_server_destroy(io, id));
 }
 

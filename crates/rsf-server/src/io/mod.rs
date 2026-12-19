@@ -22,6 +22,7 @@ pub mod industrial;
 mod laser;
 mod life;
 pub mod liquid;
+pub mod spawn_invokes;
 mod load_class;
 pub mod map_wires;
 pub mod powergrid;

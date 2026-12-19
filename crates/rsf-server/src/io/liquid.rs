@@ -46,20 +46,26 @@ pub fn seed(world: &World, e: Entity, kind: &mut Kind, restored: bool) -> Slot {
         {
             x.max_stack = inv.0.max_stack_size;
         }
-        return None;
+        return crate::loot::container_io::fields(world, e).and_then(|f| f.starting_liquid);
     }
     slot
 }
 
 /// port: LiquidContainer.ServerInit — the `startingAmount` item arrives
-/// (`OnItemAddedOrRemoved`), then the autofill targets are found at once.
+/// (`OnItemAddedOrRemoved`), then the autofill targets are found at once. A restored node gets
+/// its saved item and flags back after (SaveRestore.Load runs `Spawn`, then `Load`).
 #[crate::probe::hit]
-pub fn server_init(io: &mut rsf_io::graph::Io, id: u64, start: Slot) {
+pub fn server_init(io: &mut rsf_io::graph::Io, id: u64, start: Slot, restored: bool) {
+    let loaded = restored.then(|| (rsf_io::liquid::lm(io, id).item.take(), io.n(id).flags));
     if start.is_some() {
         rsf_io::liquid::set_item(io, id, start);
     }
     if rsf_io::liquid::l(io, id).autofill_outputs && rsf_io::liquid::has_liquid_item(io, id) {
         rsf_io::liquid_push::update_push_liquid_targets(io, id);
+    }
+    if let Some((item, flags)) = loaded {
+        rsf_io::liquid::lm(io, id).item = item;
+        io.m(id).flags = flags;
     }
 }
 

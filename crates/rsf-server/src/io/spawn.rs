@@ -152,7 +152,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         }
         owners = io.n(id).outputs.iter().map(|s| s.connected).collect();
         if liquid {
-            super::liquid::server_init(io, id, start);
+            super::liquid::server_init(io, id, start, restored);
         }
         if catcher {
             rsf_io::catcher::server_init(io, env, id, restored);
@@ -182,6 +182,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     if !loading {
         super::force_update::carry(world, id);
     }
+    super::spawn_invokes::carry(world, e, id);
     super::tank::server_init(world, e);
     if liquid {
         super::liquid::refresh_water_level(world, e, false);
