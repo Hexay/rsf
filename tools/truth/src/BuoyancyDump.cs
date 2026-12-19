@@ -6,7 +6,7 @@ namespace Rsf.Truth
     /// <summary>
     /// buoyancy.json: per entity prefab path, every <c>Buoyancy</c> (server prefab, after PreProcess's
     /// <c>SavePointData</c>) with its serialized fields, private <c>pointData</c> as stored and <c>points</c> in
-    /// order; and every <c>PaddlingPool</c>'s water fields and its WaterVolume's prefab state (an instance keeps
+    /// order (each with <c>$siblings</c>, its sibling-index chain); and every <c>PaddlingPool</c>'s water fields and its WaterVolume's prefab state (an instance keeps
     /// each child's template <c>activeSelf</c>). Floats are f32 bits as hex (WorldBoundsDump.Bits).
     /// </summary>
     internal static class BuoyancyDump
@@ -68,6 +68,7 @@ namespace Rsf.Truth
                     ["buoyancyForce"] = WorldBoundsDump.Bits(p.buoyancyForce), ["size"] = WorldBoundsDump.Bits(p.size),
                     ["waveScale"] = WorldBoundsDump.Bits(p.waveScale), ["waveFrequency"] = WorldBoundsDump.Bits(p.waveFrequency),
                     ["doSplashEffects"] = p.doSplashEffects, ["$path"] = Path(root, p.transform),
+                    ["$siblings"] = Siblings(root, p.transform),
                 });
             d["points"] = points;
             return d;
@@ -115,6 +116,16 @@ namespace Rsf.Truth
                 });
             nodes.Reverse();
             return nodes;
+        }
+
+        /// <c>GetSiblingIndex</c> of each transform below the root down to <paramref name="t"/>, root side first:
+        /// ordered lexicographically they give the prefab's pre-order, the order Instantiate wakes (and Starts) components.
+        private static List<object> Siblings(Transform root, Transform t)
+        {
+            var path = new List<object>();
+            for (; t != null && t != root; t = t.parent) path.Add(t.GetSiblingIndex());
+            path.Reverse();
+            return path;
         }
 
         private static string Path(Transform root, Transform t)
