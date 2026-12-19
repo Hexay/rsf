@@ -91,5 +91,5 @@ full() { printf '%s\n' "$@" | python3 -I "$wt/tools/wire-judge.py" full; }
 check "fastgate: a clock or judge change asks for the full set" 0 \
   test "$(full docs/x.md crates/rsf-server/src/clocks/due.rs tools/wave-judge.sh)" = "clocks, judge: crates/rsf-server/src/clocks/due.rs (+1 more)"
 check "fastgate: an RNG in any crate asks for the full set" 0 full crates/rsf-ai/src/rng.rs
-check "fastgate: a port fn change keeps the sample" 1 full crates/rsf-server/src/metabolism/food.rs tools/replay/src/regress/run.rs
+check "fastgate: a port fn change keeps the sample" 1 full crates/rsf-server/src/metabolism/food.rs tools/replay/src/sendcounts.rs
 unset -f fqx fg vg va lg full
