@@ -14,6 +14,8 @@ pub trait Handler: Resource + bevy_ecs::component::Component<Mutability = bevy_e
     fn list(&self) -> &InvokeHandler;
     fn list_mut(&mut self) -> &mut InvokeHandler;
     fn time(world: &World) -> f32;
+    /// tools/tap InvokeOrder's one normalize, before the first DoTick from the start frame.
+    fn normalize(world: &mut World, time: f32);
 }
 
 impl Handler for InvokeHandler {
@@ -27,13 +29,19 @@ impl Handler for InvokeHandler {
     fn time(world: &World) -> f32 {
         crate::determinism::start::time(world)
     }
+    fn normalize(world: &mut World, time: f32) {
+        crate::determinism::start_list::normalize(world, time);
+    }
 }
 
 /// `InvokeHandler.LateUpdate`, then `InvokeHandlerFixedTime`'s (both -1275; det-invokes.txt logs
-/// them in this order).
+/// them in this order). Unity gives a handler created inside a LateUpdate its first one next frame.
 pub fn late_update_handlers(world: &mut World) {
+    let fixed = super::invoke_fixed::created(world);
     late_update::<InvokeHandler>(world);
-    late_update::<super::invoke_fixed::InvokeHandlerFixedTime>(world);
+    if fixed {
+        late_update::<super::invoke_fixed::InvokeHandlerFixedTime>(world);
+    }
 }
 
 #[crate::probe::hit]
@@ -46,9 +54,7 @@ pub fn late_update<H: Handler>(world: &mut World) {
     let mut h = world.resource_mut::<H>();
     h.list_mut().apply_removes();
     h.list_mut().apply_adds(time);
-    if H::CENSUS {
-        crate::determinism::start_list::normalize(world, time);
-    }
+    H::normalize(world, time);
     do_tick::<H>(world, time);
     remove_expired::<H>(world);
     let mut h = world.resource_mut::<H>();
