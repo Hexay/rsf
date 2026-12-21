@@ -28,7 +28,8 @@ struct Body {
     ent: u64,
     fixed: Vec<Pose>,
     late: Vec<Pose>,
-    /// Each `late` record's pins'-clock time (a replay's `pt`; empty in a world check).
+    /// Each record's pins'-clock time (a replay's `pt`; empty in a world check).
+    fixed_at: Vec<f64>,
     late_at: Vec<f64>,
 }
 
@@ -43,6 +44,8 @@ struct Cursor {
     body: usize,
     fixed: usize,
     late: usize,
+    /// The `fixed` record the colliders stand at.
+    placed: Option<usize>,
 }
 
 fn bits(v: &serde_json::Value) -> Option<f32> {
@@ -88,6 +91,7 @@ impl BradleyPins {
             let b = &mut bodies[i];
             if r["fn"] == FIXED {
                 b.fixed.push(pose);
+                b.fixed_at.extend(r["pt"].as_f64());
             } else {
                 b.late.push(pose);
                 b.late_at.extend(r["pt"].as_f64());
@@ -96,6 +100,9 @@ impl BradleyPins {
         for b in &mut bodies {
             if b.late_at.len() != b.late.len() {
                 b.late_at.clear();
+            }
+            if b.fixed_at.len() != b.fixed.len() {
+                b.fixed_at.clear();
             }
         }
         (!bodies.is_empty()).then_some(BradleyPins { bodies, assigned: 0 })
@@ -110,7 +117,7 @@ fn cursor(world: &mut World, e: Entity) -> Option<Cursor> {
     // launch site's InvokeHandler): Unity's first LateUpdate is then the next frame's
     let late = usize::from(world.get::<super::spawner::LaunchSpawned>(e).is_none());
     let mut pins = world.get_resource_mut::<BradleyPins>()?;
-    let c = Cursor { body: pins.assigned, fixed: 0, late };
+    let c = Cursor { body: pins.assigned, fixed: 0, late, placed: None };
     pins.assigned += 1;
     world.entity_mut(e).insert(c);
     Some(c)
@@ -129,10 +136,34 @@ fn set(b: &mut Bradley, p: &Pose, vel: bool) {
     }
 }
 
+/// How many of the body's records (`at`: their times) the pins' clock has reached; `None` untimed.
+fn reached(world: &World, c: Cursor, at: impl Fn(&Body) -> &Vec<f64>) -> Option<usize> {
+    let now = crate::populate::pinned::clock(world)?;
+    let at = at(world.get_resource::<BradleyPins>()?.bodies.get(c.body)?);
+    (!at.is_empty()).then(|| at.partition_point(|&t| t <= now))
+}
+
 /// The step's pose from the pins; false when nothing pins this Bradley.
 pub fn take(world: &mut World, e: Entity, b: &mut Bradley) -> bool {
-    let Some(c) = cursor(world, e) else { return false };    let Some(p) = pose(world, c, true, c.fixed) else { return false };
+    let Some(c) = cursor(world, e) else { return false };
+    let Some(p) = pose(world, c, true, c.fixed) else { return false };
     set(b, &p, true);
+    world.entity_mut(e).insert(Cursor { placed: Some(c.fixed), ..c });
+    true
+}
+
+/// The body's pose as the last step's physics left it, where its colliders stay while the
+/// transform interpolates up to it: the record the next step will read (with record times the
+/// first one after the pins' clock). False when they already stand there.
+pub fn take_body(world: &mut World, e: Entity, b: &mut Bradley) -> bool {
+    let Some(c) = cursor(world, e) else { return false };
+    let k = reached(world, c, |b| &b.fixed_at).unwrap_or(c.fixed);
+    if c.placed == Some(k) {
+        return false;
+    }
+    let Some(p) = pose(world, c, true, k) else { return false };
+    set(b, &p, false);
+    world.entity_mut(e).insert(Cursor { placed: Some(k), ..c });
     true
 }
 
@@ -150,11 +181,7 @@ pub fn advance(world: &mut World, e: Entity, b: &mut Bradley) {
 /// replay, whose frames are not vanilla's) the last record at or before the pins' clock.
 pub fn take_late(world: &mut World, e: Entity, b: &mut Bradley) {
     let Some(mut c) = cursor(world, e) else { return };
-    let timed = crate::populate::pinned::clock(world).and_then(|now| {
-        let at = &world.get_resource::<BradleyPins>()?.bodies.get(c.body)?.late_at;
-        (!at.is_empty()).then(|| at.partition_point(|&t| t <= now))
-    });
-    let k = match timed {
+    let k = match reached(world, c, |b| &b.late_at) {
         Some(0) => return,
         Some(n) => n - 1,
         None => c.late,

@@ -14,8 +14,8 @@ fields, transform chains of the turret parts and muzzles, bounds, body, gibs, sh
 - `movement.rs`: `UpdateMovement_Patrol` / `_Hunt`, `AdvancePathMovement`, `PathDirection`.
 - `drive.rs`: `FixedUpdate` on the 1/16 s grid, in net id order. Every hull first takes its pinned
   body pose (so `AvoidObstacles` sees the others where PhysX has them), then `DoSimpleAI` (with
-  `AvoidObstacles`) → `DoPhysicsMove` → `DoWeapons` → `DoHealing`. Then, every frame, the hull's
-  interpolated pose.
+  `AvoidObstacles`) → `DoPhysicsMove` → `DoWeapons` → `DoHealing`. Then, every frame, the
+  colliders at the body's stepped pose and the transform at its interpolated one.
 - `hull.rs`: the turret convex re-placed under `mainTurret`'s current yaw after each pose pin.
 - `turret.rs`: `DoWeaponAiming`, `LateUpdate` (`RotateTowards`, the top turret `Lerp`, three
   `AimWeaponAt`). `RotateTowards` is native: `math::unity::native_vec`, transcribed from
@@ -48,6 +48,9 @@ The WheelCollider drive is PhysX. Probe records pin it (data/vector-probes/bradl
 - `BradleyAPC.LateUpdate` gives the frame's interpolated pose (the body interpolates). Unity
   applies interpolation before `Update`, so ours writes it in the pre-Update stage. `Update`,
   the invokes and `LateUpdate` all see it. Record 0 is the spawn frame.
+- PhysX queries (AntiHack, bullets, C4) meet the body where the last step left it, ahead of the
+  transform: the colliders stand at the next `FixedUpdate` record (`take_body`; by record time in a
+  replay, whose step grid has another phase).
 
 A world check reads them from the capture's probe.jsonl; a replay from `rsf.pins` `bradley`
 (the window's records). Without probe records, the hull keeps the last pinned pose: it never
