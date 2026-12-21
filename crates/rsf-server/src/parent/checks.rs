@@ -1,13 +1,13 @@
 //! port: TriggerParent.ShouldParent and its physics checks for a player.
 
 use bevy_ecs::prelude::*;
-use rsf_physics::{Obb, QueryFilter, Vec3 as PVec3, Volume};
+use rsf_physics::{Geom, Obb, QueryFilter, Vec3 as PVec3, Volume};
 
 use crate::entity::player::Player;
 use crate::entity::player_flags;
 use crate::entity::{NetId, NetIndex, Networkable, Transform};
 use crate::physics::Physics;
-use crate::truth::parent_triggers::ParentTrigger;
+use crate::truth::parent_triggers::{Kind, ParentTrigger};
 
 /// `TriggerParent.CLIP_CHECK_MASK`.
 const CLIP_CHECK_MASK: i32 = 1_218_511_105;
@@ -19,6 +19,14 @@ pub(crate) fn obb(world: &World, host: Entity, t: &ParentTrigger, padding: f32) 
     let (pos, rot) = super::frame(world, host);
     let half = (t.size + PVec3::ONE * padding) * 0.5;
     Obb { center: pos + rot.rotate(t.center), rotation: rot.mul_native(t.rotation), half }
+}
+
+/// The trigger's collider in world space: the box, or a mesh collider's hull (never its bounds).
+pub(crate) fn shape(world: &World, phys: &Physics, host: Entity, t: &ParentTrigger) -> Option<Geom> {
+    let Some(size) = t.mesh else { return Some(Geom::Box(obb(world, host, t, 0.0))) };
+    let prefab = world.get::<Networkable>(host)?.prefab_id;
+    let (pos, rot) = super::frame(world, host);
+    phys.library.mesh_trigger(prefab, t.center, size, t.rotation, (pos, rot))
 }
 
 fn position(world: &World, player: Entity) -> Option<PVec3> {
@@ -80,18 +88,35 @@ fn has_obj_under_feet(world: &World, player: Entity, host: Entity, t: &ParentTri
     let me = world.get::<Networkable>(player).map(|n| n.id.0);
     let filter = QueryFilter { mask: UNDER_FEET_MASK, ignore_owner: me, hit_triggers: false };
     let origin = pos + PVec3::UP * 0.1;
-    let Some(hit) = world.resource::<Physics>().world.raycast(origin, down, t.size.y + 0.1, &filter) else { return false };
+    let Some(hit) = world.resource::<Physics>().world.raycast(origin, down, t.height + 0.1, &filter) else { return false };
     !(hit.owner != 0 && entity_of(world, hit.owner).is_some_and(|e| has_in_parents(world, e, host)))
 }
 
-/// port: TriggerParent.ShouldParent (+ Enclosed) for a player. Not ported: `TriggerParentExclusion`,
-/// swimming, an `associatedMountable` (its clipping exemption and dismount-position test).
+/// `BaseEntity.FindTrigger<TriggerParentExclusion>` and its ladder exemption.
+/// Gotcha: the job path (`InitialShouldParentChecks`) has the test inverted: it excludes only a climber the trigger ignores.
+fn excluded(world: &World, player: Entity, p: &Player, batched: bool) -> bool {
+    let found = p.parent_triggers.inside.iter().find_map(|c| super::trigger::triggers(world, c.host).get(c.trigger).filter(|t| t.kind == Kind::Exclusion));
+    found.is_some_and(|t| (t.ignore_if_on_ladder && crate::entity::standing::on_ladder(world, player)) == batched)
+}
+
+/// port: TriggerParent.ShouldParent (+ Enclosed) for a player. Not ported: swimming off a mesh
+/// trigger, an `associatedMountable` (its clipping exemption and dismount-position test).
 /// `batched`: RunOnTick's job path, whose clip test is the base one (no virtual `IsClipping`).
 #[crate::probe::hit]
 pub(super) fn should_parent(world: &World, player: Entity, host: Entity, t: &ParentTrigger, bypass_other: bool, batched: bool) -> bool {
     let Some(p) = world.get::<Player>(player) else { return false };
+    if t.kind == Kind::Exclusion {
+        return false;
+    }
     let mounted = world.get::<crate::vehicle::Mounted>(player).is_some();
     if !bypass_other && !t.override_other_triggers && (mounted || p.parent.is_some_and(|par| par.entity != host)) {
+        return false;
+    }
+    if excluded(world, player, p, batched) {
+        return false;
+    }
+    // TODO(exact): vanilla tests swimming for box triggers too
+    if t.mesh.is_some() && !t.parent_swimmers && crate::entity::standing::is_swimming(world, player) {
         return false;
     }
     if t.do_clipping_check && is_clipping(world, player, t.ignore_entity_colliders && !batched) {

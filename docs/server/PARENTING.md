@@ -14,6 +14,13 @@ parented, as before).
 `truth::parent_triggers::ParentTrigger` → `PrefabInfo.components.parent_triggers`. An older dump
 has none: nothing is ever parented.
 
+A mesh trigger (`excavator_yaw`, cargo ship, tugboat, ghost ships) is tested as its convex hull, never as its
+bounds: the dump's `meshCenter`/`meshSize` find the part in the collider library's `.trig` sidecar
+(`ColliderLibrary::mesh_trigger`, `parent::checks::shape`); its posed bounds only cull. A dump without these two
+keys (before 2026-12-21) has an empty box there and parents nobody.
+Gotcha: a dump's `Rigidbody.solverIterations` can be 6 instead of 3 on every prefab: vanilla loads prefabs while
+`Bootstrap` sets `defaultSolverIterations`. Boot again until only the wanted keys differ from the installed file.
+
 ## Mechanics
 
 | Vanilla | Ours |
@@ -22,6 +29,7 @@ has none: nothing is ever parented.
 | `TriggerParent.ShouldParent` / `RunOnTick` / `Parent` / `Unparent` / `FindSuitableParent` | `trigger.rs`; occupancy on `Player::parent_triggers` (no component, no resource: query-order gotcha) |
 | `TriggerParentEnclosed.IsInside` (TriggerPoint / PivotPoint, `Padding`) | `is_inside` |
 | `TriggerParentDelayedExit` (1 s, `PlayerCanReparent`) | `on_exit` / `run_on_tick` |
+| `TriggerParentExclusion` (`FindTrigger`, `IgnoreIfOnLadder`) | `Kind::Exclusion` in the same contents; `checks::excluded` (inverted in the batched re-check, as vanilla's jobs) |
 | `BaseEntity.SetParent(…, worldPositionStays, sendImmediate)` + `BasePlayer.OnParentChanging` (`TransformState`) | `parent::set_parent`: tick path re-expressed, `UpdateNetworkGroup`, immediate snapshot |
 | `transform.localPosition`; the child follows its parent | `Player::parent.local`; `Transform` stays world, `parent::follow` every frame |
 | `UpdatePositionFromTick`: `tick.parentID != parentEntity.uid` → drop; `tick_max_distance_parented` | `entity::antihack::receive_tick` |
@@ -34,7 +42,8 @@ has none: nothing is ever parented.
 
 ## Not ported
 
-- `TriggerParentExclusion`, swimming (`parentSwimmers`), the clipping dismount, and everything
+- A trigger's second collider (the tugboat's box trigger has two): only the first is tested.
+- Swimming (`parentSwimmers`) on box triggers (mesh triggers have it), the clipping dismount, and everything
   keyed on `associatedMountable`: its `IsClipping` exemption and the mounted player's
   `HasValidDismountPosition` test. `doClippingCheck` / `checkForObjUnderFeet` are ported (`checks.rs`).
 - On unparent: the vehicle-noclip pause (`TestNoClipping` with the vehicle layer), a sleeper's
