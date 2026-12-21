@@ -23,7 +23,7 @@ pub mod weapon;
 use bevy_ecs::prelude::*;
 use rsf_physics::{Quat, Vec3};
 
-pub use schedule::{run_invoke, server_init, update};
+pub use schedule::{run_invoke, run_own_invokes, server_init, update};
 
 /// One player turret's server state (vanilla's fields; times on its clocks, [`time`]).
 #[derive(Component, Debug, Clone)]
