@@ -128,9 +128,11 @@ pub fn invoke_late_spawn(world: &mut World, i: usize, delay: f32) {
     if let Some(c) = crate::spawn_group::census_id(world, i) {
         world.entity_mut(sender).insert(c);
     }
+    let a = InvokeAction { key: Key::named(sender, LATE_SPAWN), id: 0, initial: delay, repeat: -1.0, random: 0.0 };
     // TODO(exact): no InvokeHandler outside lockstep, so a live server drops LateSpawn (fresh InitialSpawn's and restored dwellings' NPCs wait for the group tick)
-    if let Some(mut h) = world.get_resource_mut::<InvokeHandler>() {
-        h.queue_add(InvokeAction { key: Key::named(sender, LATE_SPAWN), id: 0, initial: delay, repeat: -1.0, random: 0.0 });
+    match world.get_resource_mut::<InvokeHandler>() {
+        Some(mut h) => h.queue_add(a),
+        None => crate::determinism::boot_queue::hold(world, a),
     }
 }
 

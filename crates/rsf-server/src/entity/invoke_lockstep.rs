@@ -57,6 +57,8 @@ fn method(kind: Invoke) -> Option<&'static str> {
         Invoke::ResetEngineToNormal => Some(crate::vehicle::engine::train_damage::RESET_ENGINE_TO_NORMAL),
         Invoke::InflictRads => Some(super::loot_rads::INFLICT),
         Invoke::CheckRads => Some(super::loot_rads::CHECK),
+        Invoke::DungeonCheckBlocked => Some(crate::spawn_group::dungeon_fresh::CHECK_BLOCKED),
+        Invoke::BagPlayerNotify => Some(crate::base::bag::DELAYED_PLAYER_NOTIFY),
         _ => None,
     }
 }
@@ -103,6 +105,14 @@ pub fn on_handler(world: &World) -> bool {
 pub fn invoke(world: &mut World, e: Entity, kind: Invoke, delay: f32) {
     match method(kind).filter(|_| world.contains_resource::<InvokeHandler>()) {
         Some(m) if kind.keeps_first() && invoke_handler::is_invoking(world, e, m) => {}
+        Some(m) => invoke_handler::invoke_randomized(world, e, m, delay, repeat(kind), 0.0),
+        None => invoke::schedule(world, e, kind, delay),
+    }
+}
+
+/// [`invoke`] from a `ServerInit` or `Load`: held for the start list while a boot fills its world.
+pub fn invoke_spawning(world: &mut World, e: Entity, kind: Invoke, delay: f32) {
+    match method(kind).filter(|_| on_handler(world)) {
         Some(m) => invoke_handler::invoke_randomized(world, e, m, delay, repeat(kind), 0.0),
         None => invoke::schedule(world, e, kind, delay),
     }

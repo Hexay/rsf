@@ -44,6 +44,7 @@ pub fn set_parent(world: &mut World, e: Entity, parent: Option<Entity>, bone: u3
     }
     crate::io::industrial::hopper::on_parent_changing(world, e, parent);
     crate::base::oven_life::on_parent_changing(world, e, old.map(|o| o.parent), parent);
+    crate::base::bag::on_parent_changing(world, e);
     // Without worldPositionStays the local pose is kept: the old local one, or the world pose of a root.
     let (lp, lr) = match old {
         Some(o) if !world_stays => (o.local_pos, o.local_rot),

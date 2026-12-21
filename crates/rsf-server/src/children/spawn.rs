@@ -286,6 +286,7 @@ fn spawn_one(world: &mut World, d: &ChildDef, at: Made, parent: Option<(Made, u3
     }
     crate::lifecycle::spawned(world, e);
     if parented.is_some() {
+        crate::base::bag::on_parent_changing(world, e);
         crate::entity::child_colliders::add(world, e);
     }
     Some(Made { e, ..at })
