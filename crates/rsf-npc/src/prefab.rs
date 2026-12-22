@@ -147,6 +147,7 @@ pub fn parse(rec: &Value) -> Option<NpcPrefab> {
         current_speed_fraction: 1.0,
         can_use_navmesh: flag(n, "CanUseNavMesh"),
         can_use_base_nav: flag(n, "CanUseBaseNav"),
+        can_use_astar: flag(n, "CanUseAStar"),
         stopping_distance: num(n, "StoppingDistance", 0.5),
         speed_fractions: [
             num(n, "FastSpeedFraction", 1.0),

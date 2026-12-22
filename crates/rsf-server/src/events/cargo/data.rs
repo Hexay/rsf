@@ -9,6 +9,7 @@ use serde_json::Value;
 
 use crate::events::heli::data::{bits, chain_of, vec};
 use crate::math::unity::transform::Local;
+use crate::npc::brain::spawner_nav;
 
 /// One `CargoShip.harbors` entry: its `BasePath` nodes (position, `maxVelocityOnApproach`).
 #[derive(Debug, Clone)]
@@ -42,6 +43,8 @@ pub struct CargoData {
     /// `spawnGroups` as dumped (`$layout`, `$points` with their `$chain`s), parsed when a layout
     /// activates (prefab ids need the string pool).
     pub spawn_groups: Vec<Value>,
+    /// `astarGraphs`, which the groups' `$astar` index.
+    pub graphs: Vec<std::sync::Arc<spawner_nav::Graph>>,
 }
 
 impl CargoData {
@@ -64,6 +67,7 @@ impl CargoData {
             military_crate: path("militaryCratePrefab"),
             junk_crate: path("junkCratePrefab"),
             spawn_groups: arr("spawnGroups"),
+            graphs: spawner_nav::graphs(&arr("astarGraphs")),
         }
     }
 
@@ -73,8 +77,10 @@ impl CargoData {
         let of_layout = |g: &&Value| g.get("$layout").and_then(Value::as_u64) == Some(u64::from(layout));
         let groups = self.spawn_groups.iter().filter(of_layout).rev();
         groups
-            .map(|g| {
+            .enumerate()
+            .map(|(i, g)| {
                 let mut out = crate::spawn_group::anchored::parse(g, pool);
+                out.nav = spawner_nav::parse(g, i, &self.graphs);
                 let points = g.get("$points").and_then(Value::as_array).into_iter().flatten();
                 for (p, v) in out.points.iter_mut().zip(points) {
                     p.chain = v.get("$chain").map(chain_of).unwrap_or_default();
