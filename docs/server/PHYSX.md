@@ -37,7 +37,7 @@ With the flag on, these are PhysX 4.1.2 bodies instead of the sphere
   gibs rest on fireballs that vanilla's fall through (heli main 2072/2366, fix-events34).
 
 - a thrown `TimedExplosive` (`Kind::Thrown`, `thrown`): explosives.json's Rigidbody (mass, drags,
-  ContinuousDynamic, `m_Constraints` as lock flags: the survey charge's frozen rotation) over the
+  ContinuousDynamic, `m_Constraints`: a frozen rotation axis, as the survey charge's, is zero inertia about it) over the
   prefab's library colliders, launched at `DoThrowImpl`; `SetMotionEnabled(false)` (`DoStick`, a
   contact explosion) takes it out of the scene, `UnStick` puts a fresh one in at rest without
   constraints. Its shapes report touches (filter word2 bit 0, statics included,
@@ -59,9 +59,11 @@ With the flag on, these are PhysX 4.1.2 bodies instead of the sphere
   stays kinematic); the seats' MeshColliders (rhibdriver, smallboatpassenger) aren't in the library;
   no player actors, so a boat spawned on players doesn't get pushed off them (thrown-rhib-s2's tumble).
 
-- a spawn group's hackable crate (`Kind::Crate`: components.json's Rigidbody, constraints as lock flags, over
-  the library colliders) and `ItemPickup` (`Kind::Item` over its prefab's own `itemModel`), dropped at rest at
-  the spawn point (`bodies::spawned`). A CH47's crate stays with `events::fall`. Open: the rest poses aren't vanilla's yet.
+- a spawn group's hackable crate (`Kind::Crate`: components.json's Rigidbody, frozen rotation axes as above, over
+  the library colliders less the inactive `LaptopCollision`, `kinds::laptop_off`) and `ItemPickup` (`Kind::Item`
+  over its prefab's own `itemModel`), dropped at rest at the spawn point (`bodies::spawned`). A CH47's crate stays
+  with `events::fall`. Open: the crate's mass frame is vanilla's, its rotation at the first step and rest pose aren't
+  (mass reruns, TODO(exact) in `kinds.rs`).
 
 A body sphere-simulated in PhysX mode (`ItemBody`) is a Rigidbody in vanilla,
 so its colliders are not added as statics. `RSF_PX_WORLDMODELS` points the scene at a staged bake.

@@ -79,8 +79,14 @@ fn add(s: &mut Scene, (_, kind, v, w, asleep, p, r): Pending, rid: Option<u32>) 
     for &(index, pose) in &built.moved {
         s.world.move_shape(id, index, pose, com);
     }
+    for &index in &built.detached {
+        s.world.detach_shape(id, index);
+    }
     if built.lock != 0 {
         s.world.set_lock_flags(id, built.lock);
+    }
+    if built.frozen != 0 {
+        s.world.freeze_rotation(id, built.frozen);
     }
     if built.reports {
         s.world.set_reports(id);
@@ -129,7 +135,7 @@ pub fn add_pending(world: &mut World, now: f32) {
                 if tracing::enabled!(target: "physx_trace", tracing::Level::DEBUG)
                     && let Some(s) = world.get_non_send::<Scene>()
                 {
-                    tracing::debug!(target: "physx_trace", "added body {id} rid {:?}", s.world.rigid_id(id, false));
+                    tracing::debug!(target: "physx_trace", "added body {id} rid {:?} {:?} {:?}", s.world.rigid_id(id, false), s.world.mass_frame(id), s.world.state(id));
                 }
                 if let Some(dv) = world.entity_mut(e).take::<crate::item_physics::VelocityChange>()
                     && let Some(mut s) = world.get_non_send_mut::<Scene>()

@@ -184,6 +184,17 @@ void rsfpx_set_lock_flags(RsfWorld* w, uint32_t id, uint32_t flags) {
     if (a) a->setRigidDynamicLockFlags(PxRigidDynamicLockFlags(PxU8(flags)));
 }
 
+// port: Unity's RigidbodyConstraints.FreezeRotation: no lock flag, but a zero mass-space inertia on each frozen axis
+// (1 x, 2 y, 4 z), the axes of the mass frame, not the body's (read from vanilla's Sc::BodyCore, BodyStepTap).
+void rsfpx_freeze_rotation(RsfWorld* w, uint32_t id, uint32_t axes) {
+    PxRigidDynamic* a = id < w->bodies.size() ? w->bodies[id] : nullptr;
+    if (!a) return;
+    PxVec3 t = a->getMassSpaceInertiaTensor();
+    for (uint32_t i = 0; i < 3; i++)
+        if (axes >> i & 1) t[i] = 0.0f;
+    a->setMassSpaceInertiaTensor(t);
+}
+
 // Moves up to `cap` contact reports gathered since the last call into `out`; returns their number.
 uint32_t rsfpx_contacts(RsfWorld* w, RsfContact* out, uint32_t cap) {
     Events* e = events_of(w);
