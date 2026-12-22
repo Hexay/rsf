@@ -1,0 +1,41 @@
+note = "scripted ride on a cargo ship and a tugboat (data/repro/ship-ride.txt)"
+source = "/srv/agents/work/rustframework/out/botfarm/shipride/r1"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "/srv/agents/work/rustframework/out/physics/26139947/colliders5.bin"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "7db813c7cdd6e5b812ead73d4e38985e1f32e4a6d053e0aa44b00ee2f6926ecc"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "9427f1b1b16b54d5a37e15df12a9a8dac1ced32f7aaf45300fc951ec59086aaf"
+"tap.jsonl" = "49c9b151ad74bbf581fe9012dce8d67fafdb740193078b27ab3528145f866e91"
+"vanilla.log" = "671f19ccde52db2119fb4b5770abe321ea60be695ca88677d656e99aeabd8e9d"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "9cf93ce9bb618c859f2396e7f83ace5ef8cc181827f11b4345ebd9c44cc47efa"
+"window.end.sav" = "015067445edfc3f882bc3a342cbd4500503413b5b67f3e4d2cdc77a6302b5344"
+"window.navmesh" = "d84d5835f6fcf8d938d37e583417f6edce03ca61277d55ff5a32a42e8611e91f"
+"window.sav" = "563256b3005a9ca4e6d9ab9e9adc5eb25d6a229a94f46de97c5cead343499fd8"
+
+[expect]
+max_differ = 3
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 110
+max_payload_diffs = 2
+absent = [
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect pistolbullet @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn cctv.static @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn hqm-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+]
+causes = [
+    "ConsoleCommand missing effect pistolbullet @ -: -",
+    "ConsoleCommand missing effect splash @ -: -",
+    "ConsoleCommand missing spawn lr300.entity @ -: -",
+]
