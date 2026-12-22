@@ -41,7 +41,7 @@ pub fn on_spawned(world: &mut World, e: Entity, disk: &ProtoEntity, info: &crate
     world
         .entity_mut(e)
         .insert((DiskOnly::of(disk), SavedRecord(Box::new(disk.clone()))));
-    super::class_loads::load(world, e, disk);
+    super::class_loads::load(world, e, disk, info);
     crate::livestock::load(world, e, disk);
     crate::io::disk_fields::load(world, e, disk);
     if info.is("OrientableLight") {

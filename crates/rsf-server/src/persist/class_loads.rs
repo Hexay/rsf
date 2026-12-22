@@ -6,10 +6,10 @@ use rsf_proto::generated::global::NetworkableId;
 use rsf_proto::generated::protobuf::{Entity as ProtoEntity, IOEntity, ProceduralDungeon};
 
 use crate::deep_sea_sync::FoodToll;
-use crate::deployable::ctx::is;
 use crate::entity::saved::Restored;
 use crate::entity::{NetId, NetIds, Networkable};
 use crate::guns::magazine::Magazine;
+use crate::truth::PrefabInfo;
 
 type Load = fn(&mut World, Entity, &ProtoEntity);
 
@@ -21,11 +21,12 @@ const CLASSES: &[(&str, Load)] = &[
     ("DeepSeaManager", deep_sea),
 ];
 
-pub fn load(world: &mut World, e: Entity, disk: &ProtoEntity) {
+// Gotcha: `info` comes from the caller: a boot loads before `Prefabs` is a resource
+pub fn load(world: &mut World, e: Entity, disk: &ProtoEntity, info: &PrefabInfo) {
     base_load(world, e, disk);
     auto_load_sync_vars();
     for (class, f) in CLASSES {
-        if is(world, e, class) {
+        if info.is(class) {
             f(world, e, disk);
         }
     }
