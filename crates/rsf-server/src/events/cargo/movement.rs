@@ -43,7 +43,8 @@ fn sqr_magnitude(v: PVec3) -> f32 {
     (wide(v.x) * wide(v.x) + wide(v.y) * wide(v.y) + wide(v.z) * wide(v.z)) as f32
 }
 
-/// The ship's pose into its transform, marked for the position tick when it moved.
+/// The ship's pose into its transform; when it moved, its colliders follow (a rider's ground probe
+/// meets the deck) and the position tick is marked.
 pub fn write_pose(world: &mut World, e: Entity, s: &CargoShip) {
     // s.rot is already a stored rotation: normalizing it again moves it an ulp at times
     let stored = StoredRotation { q: s.rot, euler: unity::euler_angles(s.rot).into() };
@@ -55,6 +56,7 @@ pub fn write_pose(world: &mut World, e: Entity, s: &CargoShip) {
     }
     world.entity_mut(e).insert(stored);
     if moved {
+        crate::entity::colliders::move_colliders(world, e);
         net_position::mark_changed(world, e);
         net_position::mark_carried(world, e);
     }
