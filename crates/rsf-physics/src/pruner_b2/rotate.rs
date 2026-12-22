@@ -1,7 +1,7 @@
 //! port: b2RotateNodes (0x1f939e0), box2d v3.0: A's children B (c1) and C (c2); swap a child with a
 //! grandchild on the other side when that shrinks the surface area. Leaf tests are `flags & LEAF`.
 
-use super::{B2Tree, ENLARGED, area, up, union};
+use super::{B2Node, B2Tree, ENLARGED, area, up, union};
 
 /// A rotation: `out` (A's child on side `out_c1`) trades places with `inner`'s child `moved`
 /// (side `moved_c1`); `inner` keeps `stay` and takes the box `union(out, stay)`.
@@ -45,21 +45,19 @@ impl B2Tree {
             }
             (false, false) => {
                 let (area_b, area_c) = (area(b.bounds()), area(c.bounds()));
-                let mut best = area_b + area_c;
-                let mut pick = None;
-                for (s, side) in [
-                    (swap(ib, true, ic, true), area_b),
-                    (swap(ib, true, ic, false), area_b),
-                    (swap(ic, false, ib, true), area_c),
-                    (swap(ic, false, ib, false), area_c),
-                ] {
-                    let c = side + cost(&s);
-                    if c < best {
-                        best = c;
-                        pick = Some(s);
+                let with = |out: &B2Node, stay: i32| area(union(out.bounds(), self.node(stay).bounds()));
+                let costs = [area_b + with(&b, c.c2), area_b + with(&b, c.c1), area_c + with(&c, b.c2), area_c + with(&c, b.c1)];
+                let (mut best, mut pick) = (area_b + area_c, 4);
+                for (i, cost) in costs.into_iter().enumerate() {
+                    if cost < best {
+                        (best, pick) = (cost, i);
                     }
                 }
-                pick
+                match pick {
+                    0 | 1 => Some(swap(ib, true, ic, pick == 0)),
+                    2 | 3 => Some(swap(ic, false, ib, pick == 2)),
+                    _ => None,
+                }
             }
         };
         if let Some(s) = pick {

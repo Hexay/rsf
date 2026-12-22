@@ -74,16 +74,18 @@ PxVehicleUpdates against the map's statics, and compares the velocities written 
 - Ruled out on the way: PhysX version (UnityPlayer passes PX_PHYSICS_VERSION 0x04010200: 4.1.2), the query (Unity's
   own hit points injected changed nothing), wheel state (Unity's PxVehicleWheels4DynData seeded: prevJounce −maxDroop
   in air, as stock), codegen (scalar SSE, no FMA), the suspension-force block (same operation order as stock).
-- Not yet ours: the centre offsets we derive are 1–47 ulp (x/z) and 432 ulp (y) off Unity's; sprung masses
-  match here but come from ResetSprungMasses' recompute (0x1735830). Port that derivation.
 
 - Suspension frame (rsf-unity `unity::wheel::suspension_frame`, native 0x1735c70): the wheel's world point
   (`TransformPoint(center)`) minus the rigidbody's world centre of mass (unscaled localToWorld), back through the
   transposed unscaled rotation, then `−up·dist·(1−target)`; distances scaled by the wheel's |lossyScale.y|. Computed at
   the pose and mass of the call, so it carries that pose's rounding. Exact on 5 cars × 2 captures (tests/wheel.rs).
 - Sprung masses: ResetSprungMasses (0x1735830) collects every wheel's frame and hands the centres to stock
-  PxVehicleComputeSprungMasses (centre of mass 0, gravity y) with the body's mass at that moment; shapes added or
-  removed afterwards can leave the live mass 1 ulp away from it.
+  PxVehicleComputeSprungMasses (centre of mass 0, gravity y; handler 0x15be010) with the actor's `getMass`, 1 / the
+  stored inverse mass: an ulp off `Rigidbody.mass` on a 1020 kg car. One negative share makes every wheel's mass / n.
+- Radius: |radius · lossyScale.y| (at least 1e-5), MOI ½·m·r·r of that radius (0x17375fc, 0x17376d8). A rotated car's
+  lossy scale is up to 2 ulp off 1, so both differ between cars. Steer angle: (deg/360 + deg/360)·π (0x1737d57).
+- Compare a car with vanilla per step: CarShapesTap (`RSF_TAP_CAR_PX_VEL=1`) against ours' `physx_trace` car lines
+  (rsf-server physx/car_trace.rs).
 
 ## Full step (`car-spike --full`, out/car-sim/hist17)
 

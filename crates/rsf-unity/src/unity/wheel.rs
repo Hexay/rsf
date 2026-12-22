@@ -25,6 +25,8 @@ pub struct SuspensionFrame {
     /// PxVehicleSuspensionData's travel: the scaled distance split at `targetPosition`.
     pub max_compression: f32,
     pub max_droop: f32,
+    /// PxVehicleWheelData's radius, scaled (0x17375fc).
+    pub radius: f32,
 }
 
 /// Unity's native wheel setup (UnityPlayer.so 0x1735c70), no managed entry — `wheel`/`body` are the wheel's and the rigidbody's transform chains (root
@@ -35,7 +37,8 @@ pub fn suspension_frame(wheel: &[Local], body: &[Local], com: Vec3, w: &WheelSet
     let lossy_y = lossy_scale(wheel.iter().map(|n| (n.rotation, n.scale)), world_rotation(wheel)).y;
     let sy = lossy_y.abs();
     let dist = (w.suspension_distance * lossy_y).abs().max(1e-5);
-    let radius = (w.radius * lossy_y).abs().max(1e-5) - sy * w.force_app_point_distance;
+    let wheel_radius = (w.radius * lossy_y).abs().max(1e-5);
+    let radius = wheel_radius - sy * w.force_app_point_distance;
     let (rot, pos) = local_to_world_no_scale(body);
     let c = mul_columns(&rot, com);
     let com_world = v3(c.x + pos.x, c.y + pos.y, c.z + pos.z);
@@ -48,5 +51,17 @@ pub fn suspension_frame(wheel: &[Local], body: &[Local], com: Vec3, w: &WheelSet
         force_app: v3(centre.x + 0.0, centre.y - radius, 0.0 + centre.z),
         max_compression: rest,
         max_droop: dist * w.target_position,
+        radius: wheel_radius,
     }
+}
+
+/// PxVehicleWheelData's MOI from the wheel's mass and scaled radius (0x17376d8), in that order.
+pub fn moment_of_inertia(mass: f32, radius: f32) -> f32 {
+    mass.max(1e-5) * 0.5 * radius * radius
+}
+
+/// `WheelCollider.steerAngle`'s degrees as the radians PhysX gets (0x1737d57).
+pub fn steer_radians(degrees: f32) -> f32 {
+    let turns = degrees / 360.0;
+    (turns + turns) * std::f32::consts::PI
 }

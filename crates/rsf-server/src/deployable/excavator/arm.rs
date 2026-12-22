@@ -52,13 +52,9 @@ pub fn fixed_update(world: &mut World, e: Entity, dt: f32) {
 
 fn set_yaw(world: &mut World, e: Entity, yaw: f32) {
     let stored = crate::entity::bounds::StoredRotation::new(crate::math::unity::euler(rsf_physics::v3(0.0, yaw, 0.0)));
-    if let Some(mut tf) = world.get_mut::<crate::entity::Transform>(e) {
-        tf.rotation = stored.euler;
-    }
-    if let Some(mut t) = world.get_mut::<crate::item_physics::net_position::PositionTick>(e) {
-        t.changed = true;
-    }
-    world.entity_mut(e).insert(stored);
+    let pos = crate::entity::bounds::position(world, e).unwrap_or_default();
+    crate::entity::root_pose::write(world, e, pos, stored.q);
+    crate::item_physics::net_position::mark_changed(world, e);
 }
 
 /// port: ExcavatorArm.BeginMining — powered only: `On`, `ProduceResources` every tick rate, the

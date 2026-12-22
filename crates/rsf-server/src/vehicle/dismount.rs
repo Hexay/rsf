@@ -275,6 +275,7 @@ pub fn dismount_player(world: &mut World, player: Entity, seat: Entity, pinned: 
     crate::entity::player_pins::override_view_angles(world, player, Vec3::ZERO);
     move_position(world, player, res);
     send_network_update_immediate(world, player);
+    crate::entity::player_model::send_model_state(world, player, true);
     if let (Some(conn), Some(id)) = (world.get::<Player>(player).and_then(|p| p.owner), world.get::<Networkable>(player).map(|n| n.id)) {
         client_rpc(&mut world.resource_mut::<Outbox>(), conn, id, FORCE_POSITION_TO, vector_arg(res));
         let reset = world.resource::<StringPool>().get("ForceResetRotation");

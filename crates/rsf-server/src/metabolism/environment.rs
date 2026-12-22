@@ -53,11 +53,14 @@ const OCEAN_LEVEL: f32 = 0.0;
 /// The standing `playerCollider` (centre at half its height); a sleeper's is a sphere at that centre.
 const COLLIDER_HEIGHT: f32 = 1.8;
 
-/// port: BasePlayer.GetUnmountedWaterFactor — `WaterLevel.GetWaterInfo(start, end, radius)`
-/// (`InitialValidate` against the ocean at rest and the terrain height) and `WaterLevel.Factor`:
-/// how far up the player's capsule the water reaches. Never mounted or parented.
-#[crate::probe::hit]
+/// `BasePlayer.WaterFactor()`: how far up the player's capsule the water reaches (`world::player_water`).
+/// TODO(exact): a mount's `WaterFactorForPlayer`; the deep sea, where the sea at rest stands in.
 pub fn water_factor(world: &World, e: Entity) -> f32 {
+    crate::world::player_water::unmounted(world, e).unwrap_or_else(|| at_rest(world, e))
+}
+
+/// The factor in the sea at rest: no waves, volumes or parent.
+fn at_rest(world: &World, e: Entity) -> f32 {
     let p = position(world, e);
     let sleeping = world.get::<Player>(e).is_some_and(|pl| pl.has(flags::SLEEPING));
     let half = if sleeping { 0.0 } else { COLLIDER_HEIGHT * 0.5 - PLAYER_RADIUS };

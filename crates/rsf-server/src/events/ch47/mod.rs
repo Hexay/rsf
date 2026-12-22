@@ -63,7 +63,7 @@ pub struct Ch47 {
 }
 
 impl Ch47 {
-    fn new(pos: PVec3, rot: Quat) -> Self {
+    pub fn new(pos: PVec3, rot: Quat) -> Self {
         Self {
             pos,
             rot,

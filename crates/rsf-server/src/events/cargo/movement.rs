@@ -8,8 +8,6 @@ use rsf_physics::{Quat, Vec3 as PVec3, v3};
 
 use super::data::CargoData;
 use super::{CargoShip, harbor, with_ship};
-use crate::entity::Transform;
-use crate::entity::bounds::StoredRotation;
 use crate::entity::net_cached::with_query;
 use crate::item_physics::net_position;
 use crate::math::mathf::{clamp, inverse_lerp_exact, lerp_exact};
@@ -43,20 +41,9 @@ fn sqr_magnitude(v: PVec3) -> f32 {
     (wide(v.x) * wide(v.x) + wide(v.y) * wide(v.y) + wide(v.z) * wide(v.z)) as f32
 }
 
-/// The ship's pose into its transform; when it moved, its colliders follow (a rider's ground probe
-/// meets the deck) and the position tick is marked.
+/// The ship's pose into its transform (`entity::root_pose`), marked for the position ticks when it moved.
 pub fn write_pose(world: &mut World, e: Entity, s: &CargoShip) {
-    // s.rot is already a stored rotation: normalizing it again moves it an ulp at times
-    let stored = StoredRotation { q: s.rot, euler: unity::euler_angles(s.rot).into() };
-    let moved = world.get::<StoredRotation>(e).is_none_or(|r| r.q != stored.q)
-        || world.get::<Transform>(e).is_some_and(|t| PVec3::from(t.position) != s.pos);
-    if let Some(mut tf) = world.get_mut::<Transform>(e) {
-        tf.position = s.pos.into();
-        tf.rotation = stored.euler;
-    }
-    world.entity_mut(e).insert(stored);
-    if moved {
-        crate::entity::colliders::move_colliders(world, e);
+    if crate::entity::root_pose::write(world, e, s.pos, s.rot) {
         net_position::mark_changed(world, e);
         net_position::mark_carried(world, e);
     }

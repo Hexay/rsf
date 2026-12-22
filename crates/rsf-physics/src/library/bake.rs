@@ -59,6 +59,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
     // per prefab, each part's `RawPart::key` (only with door poses to pair)
     let mut door_keys = HashMap::new();
     let mut triggers = TriggerBake::default();
+    let mut water = TriggerBake::default();
     let mut creation = super::creation_order::CreationBake::default();
     let mut biomes = BiomeBake::default();
     for (id, full, stem) in &keys {
@@ -73,7 +74,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
         let mut best_site = sites[0];
         let solid = |parts: &[RawPart]| parts.iter().filter(|p| p.kind == RawKind::Solid).count();
         // Triggers never decide the site (the solid lists stay as before triggers were baked).
-        let kept = |parts: &[RawPart]| parts.iter().any(|p| p.kind != RawKind::Trigger);
+        let kept = |parts: &[RawPart]| parts.iter().any(|p| !matches!(p.kind, RawKind::Trigger | RawKind::WaterIgnore));
         if input.gib_sources.contains(id) {
             let found = sites.iter().find_map(|&s| sources.walk_gib_source(s).map(|g| (s, g)));
             let Some((site, (raw, names))) = found else {
@@ -131,6 +132,10 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
                 }
                 continue;
             }
+            if raw.kind == RawKind::WaterIgnore {
+                water.add(&sources, raw);
+                continue;
+            }
             let shape = match (raw.shape, raw.mesh) {
                 (PartShape::Mesh { convex, .. }, Some(site)) => {
                     let Some(mesh) = cache.get(&sources,site) else {
@@ -159,7 +164,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
                     list.push((part, monument));
                     continue;
                 }
-                RawKind::Solid | RawKind::Trigger => {}
+                RawKind::Solid | RawKind::Trigger | RawKind::WaterIgnore => {}
             }
             match raw.door {
                 1 => door.closed.push(parts.len() as u32),
@@ -195,6 +200,7 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
             });
         }
         triggers.finish(*id, &destroyers);
+        water.finish(*id, &destroyers);
         creation.finish(*id);
         biomes.finish(*id);
         // a gib's part index is its piece's: an undecodable mesh would shift the rest
@@ -250,6 +256,9 @@ pub fn bake(input: &BakeInput) -> io::Result<(ColliderLibrary, BakeReport)> {
     report.triggers = triggers.count();
     report.broken_meshes += triggers.broken_meshes;
     lib.triggers = triggers.set;
+    report.water_ignores = water.count();
+    report.broken_meshes += water.broken_meshes;
+    lib.water = water.set;
     lib.creation = creation.done()?;
     (report.biome_switches, report.biome_skipped, report.biome_env_overrides) = (biomes.set.switches.values().map(Vec::len).sum(), biomes.skipped, biomes.env_overrides);
     report.biome_parts = biomes.set.switches.values().flatten().flat_map(|s| &s.variants).map(|v| v.parts.len()).sum();

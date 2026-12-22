@@ -309,6 +309,7 @@ offline in milliseconds (no vanilla, no replay, no gate).
   takes `#[hit(host = true)]`. The bench keeps the static colliders (each vector's entities drop
   theirs; a bench entity on a net id `pre` names is parked meanwhile: the bench boots the map, vanilla's
   capture the m2 save, so ids collide, `vector/park.rs`); a saved node without a group (taken mid-ServerInit) leaves the one its restore joined; a
+  saved rider whose seat isn't a node sits on a stand-in with the seat's net id (`vector/seat.rs`); a
   pose key (`transform.rotation`) is set when ours models it with a setter, else the build answers it.
   Gen2 brains: a vector that records a brain component (SenseComponent, RustNavMeshAgent, NPCNetworking)
   or calls a `Rust.Ai.Gen2.` fn gets the bench's `Ai` (data/ai/prefabs, the m2 save's navmesh,
