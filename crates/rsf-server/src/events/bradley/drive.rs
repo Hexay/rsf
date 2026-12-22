@@ -15,7 +15,8 @@ use crate::math::mathf::{clamp, inverse_lerp_exact, lerp_exact, min};
 use crate::math::unity::{dot_v, magnitude};
 
 /// Each frame before `Update`: on the 1/16 s grid every Bradley's step in net id order, then
-/// (every frame) the body's interpolated pose, which Unity applies before `Update`.
+/// (every frame) the colliders at the body's stepped pose and the transform at its interpolated
+/// one, which Unity applies before `Update`.
 pub fn fixed_update(world: &mut World) {
     let mut all: Vec<(u64, Entity)> = with_query::<(Entity, &crate::entity::Networkable, &Bradley), (), _>(world, |q, w| q.iter(w).map(|(e, n, _)| (n.id.0, e)).collect());
     all.sort_unstable();
@@ -26,9 +27,7 @@ pub fn fixed_update(world: &mut World) {
             .map(|&(_, e)| {
                 let p = super::with_bradley(world, e, |world, b| super::pins::take(world, e, b)).unwrap_or(false);
                 if p {
-                    super::pins::write_pose(world, e);
-                    crate::entity::colliders::move_colliders(world, e);
-                    super::hull::pose_turret(world, e);
+                    move_hull(world, e);
                 }
                 p
             })
@@ -38,9 +37,19 @@ pub fn fixed_update(world: &mut World) {
         }
     });
     for (_, e) in all {
+        if super::with_bradley(world, e, |world, b| super::pins::take_body(world, e, b)).unwrap_or(false) {
+            move_hull(world, e);
+        }
         super::with_bradley(world, e, |world, b| super::pins::take_late(world, e, b));
         super::pins::write_pose(world, e);
     }
+}
+
+/// The transform and the colliders at the Bradley's pose.
+fn move_hull(world: &mut World, e: Entity) {
+    super::pins::write_pose(world, e);
+    crate::entity::colliders::move_colliders(world, e);
+    super::hull::pose_turret(world, e);
 }
 
 /// port: BradleyAPC.FixedUpdate — the scientists' deployed/mounting checks, the AI, the move
