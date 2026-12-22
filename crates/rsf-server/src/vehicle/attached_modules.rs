@@ -33,8 +33,12 @@ pub fn added(world: &mut World, car: Entity, module: Entity) {
     // ModuleAdded's RefreshConditionals, AddMass, RefreshModulesExcept: each conditional's collider leaving the
     // body is a mass update about the centre of mass of that moment
     super::conditionals::refresh_modules(world, car, |m| m == module);
+    super::conditionals::camper::post_conditional_refresh(world, module);
     super::car_body_live::change_mass(world, car, module, true);
     super::conditionals::refresh_modules(world, car, |m| m != module);
+    for m in attached(world, car).into_iter().filter(|&m| m != module) {
+        super::conditionals::camper::post_conditional_refresh(world, m);
+    }
 }
 
 /// `AttachedModuleEntities`: the added modules still parented to `car`.

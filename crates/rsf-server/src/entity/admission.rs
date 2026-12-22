@@ -257,6 +257,7 @@ pub fn queue_network_updates(world: &mut World) {
         for (e, id, group) in dirty {
             queue_update(world, e, id, group);
             crate::deployable::signs::frame_io::on_send_network_update(world, e);
+            crate::vehicle::car_body_detach::on_send_network_update(world, e);
         }
     }
 }

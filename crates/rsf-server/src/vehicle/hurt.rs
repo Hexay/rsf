@@ -96,6 +96,7 @@ pub fn frame(world: &mut World) {
     let reentered = pinned_now.map_or(Vec::new(), |c| super::hurt_pins::npc_enters(world, c));
     let npc_may_enter = pinned_now.is_none_or(|c| super::hurt_pins::npc_may_enter(world, c));
     for (_, host) in hosts(world) {
+        super::car_sync::sync_step(world, host);
         let mut state = world.get_mut::<HurtState>(host).map(|mut s| std::mem::take(&mut s.0)).unwrap_or_default();
         let list = triggers(world, host);
         for suffix in ["FrontTrigger", "RearTrigger"] {

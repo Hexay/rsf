@@ -6,15 +6,17 @@
 use bevy_ecs::prelude::*;
 use rsf_physics::rigid::closest::Pose;
 use rsf_physx::vehicle::{Vehicle, WheelOut};
+use rsf_unity::unity::wheel::steer_radians;
 
 use super::car_shapes::{WheelRig, actor_shapes, vehicle_wheels, wheel_rigs};
-use super::{Scene, actor_pose};
+use super::{Scene, actor_pose, car_trace};
 use crate::entity::{Networkable, Transform};
 use crate::vehicle::engine::Engine;
 
 /// One simulated car.
 pub struct CarPx {
     pub e: Entity,
+    uid: u64,
     pub id: u32,
     pub veh: Vehicle,
     pub rigs: Vec<WheelRig>,
@@ -33,6 +35,16 @@ pub struct CarPx {
     pub start: (rsf_physics::Vec3, rsf_physics::Vec3),
     /// PxRigidDynamicLockFlags as last set (a bike's sleep constraint, `vehicle::bike_px`).
     pub lock: u8,
+}
+
+impl CarPx {
+    /// eFORCE, as `PxRigidBodyExt::addForceAtPos` splits it.
+    pub fn add_force(&self, px: &mut rsf_physx::World, force: [f32; 3], torque: [f32; 3]) {
+        if car_trace::on() {
+            car_trace::force(self.uid, px, self.id, &force, &torque);
+        }
+        px.add_force_torque(self.id, force, torque, 0);
+    }
 }
 
 fn is_car(world: &World, e: Entity) -> bool {
@@ -56,6 +68,19 @@ fn qp7(p: Pose) -> [f32; 7] {
     [p.q.x, p.q.y, p.q.z, p.q.w, p.p.x, p.p.y, p.p.z]
 }
 
+/// The shapes the scene's actor holds: eSIMULATION_SHAPE (1) without eTRIGGER_SHAPE (4).
+fn solid(shapes: &[Vec<u32>]) -> impl Iterator<Item = &Vec<u32>> {
+    shapes.iter().filter(|w| w.get(1).is_some_and(|f| f & 5 == 1))
+}
+
+/// A trigger collider joined or left `e`: the actor keeps its contacts and vehicle, its mass frame is re-derived.
+/// TODO(exact): two such changes in one step are one round here.
+fn mass_round(world: &mut World, e: Entity) {
+    let Some(body) = world.get::<Engine>(e).map(|en| en.0.car.body.clone()) else { return };
+    let i = body.inertia();
+    with_car(world, e, |px, c| px.set_mass_frame(c.id, body.physx_mass(), [i.x, i.y, i.z], pose7(body.cmass)));
+}
+
 /// Cars gone or rebuilt leave the scene; wanted ones not in it join (velocities kept across a rebuild).
 pub fn sync(world: &mut World) {
     let want = wanted(world);
@@ -75,6 +100,11 @@ pub fn sync(world: &mut World) {
         let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
         if let Some(i) = s.cars.iter().position(|c| c.e == e) {
             if s.cars[i].shapes == shapes {
+                continue;
+            }
+            if solid(&s.cars[i].shapes).eq(solid(&shapes)) {
+                s.cars[i].shapes = shapes;
+                mass_round(world, e);
                 continue;
             }
             let old = s.cars.remove(i);
@@ -105,16 +135,16 @@ fn add(world: &mut World, e: Entity, (v, w): ([f32; 3], [f32; 3]), asleep: bool)
     let chain = crate::vehicle::ballista::pose::entity_chain(world, e);
     let Some(mut s) = world.get_non_send_mut::<Scene>() else { return Err("no scene".into()) };
     let mask = s.collides[usize::from(rigs[0].layer) & 31];
-    let wheels = vehicle_wheels(&chain, &rigs, body.cmass.p, body.mass, mask).ok_or("sprung masses")?;
-    // TODO(exact): PhysX keeps the inverse; 1/(1/x) can miss Unity's word
-    let inertia = [body.inv_inertia.x, body.inv_inertia.y, body.inv_inertia.z].map(|x| if x == 0.0 { 0.0 } else { 1.0 / x });
+    let wheels = vehicle_wheels(&chain, &rigs, body.cmass.p, body.physx_mass(), mask).ok_or("sprung masses")?;
+    let inertia = body.inertia();
     let mut px_body = rsf_physx::Body {
-        mass: body.mass,
-        inertia,
+        mass: body.physx_mass(),
+        inertia: [inertia.x, inertia.y, inertia.z],
         com_pose: pose7(body.cmass),
         linear_damping: 0.25,
         angular_damping: 1.5,
-        sleep_threshold: 0.005,
+        // physics.sleepthreshold (no script sets it)
+        sleep_threshold: 0.01,
         stabilization_threshold: 0.01,
         pos_iters: 3,
         vel_iters: 1,
@@ -131,6 +161,7 @@ fn add(world: &mut World, e: Entity, (v, w): ([f32; 3], [f32; 3]), asleep: bool)
     }
     let id = s.world.add_dynamic(pose7(body.global_pose()), &shapes, &px_body)?;
     s.world.set_body2world(id, qp7(body.body2world), Some(qp7(body.cmass)));
+    s.world.set_inverse_mass(id, body.inv_mass, [body.inv_inertia.x, body.inv_inertia.y, body.inv_inertia.z]);
     if asleep {
         s.world.sleep(id);
     }
@@ -144,7 +175,11 @@ fn add(world: &mut World, e: Entity, (v, w): ([f32; 3], [f32; 3]), asleep: bool)
     let uid = world.get::<Networkable>(e).map_or(0, |n| n.id.0);
     tracing::info!("physx-car-add uid {uid} body-vs-transform {:.4} m asleep {asleep}", (body.global_pose().p - pose.0).length());
     let Some(mut s) = world.get_non_send_mut::<Scene>() else { return Err("no scene".into()) };
-    s.cars.push(CarPx { e, id, veh, rigs, hits: vec![WheelOut { in_air: 1, ..Default::default() }; n], controls: vec![(0.0, 0.0, 0.0); n], enabled: vec![true; n], sprung, shapes: body.shapes, pose, start: pose, lock: 0 });
+    if car_trace::on() {
+        car_trace::setup(uid, &wheels);
+        car_trace::shapes(uid, &body);
+    }
+    s.cars.push(CarPx { e, uid, id,veh, rigs, hits: vec![WheelOut { in_air: 1, ..Default::default() }; n], controls: vec![(0.0, 0.0, 0.0); n], enabled: vec![true; n], sprung, shapes: body.shapes, pose, start: pose, lock: 0 });
     actor_pose::ensure_position_tick(world, e, prefab);
     Ok(())
 }
@@ -172,9 +207,15 @@ pub fn vehicle_updates(world: &mut World, dt: f32) {
             c.hits.iter_mut().for_each(|h| h.in_air = 1);
             continue;
         }
-        let rad: Vec<(f32, f32, f32)> = c.controls.iter().map(|&(m, b, st)| (m, b, st.to_radians())).collect();
+        let rad: Vec<(f32, f32, f32)> = c.controls.iter().map(|&(m, b, st)| (m, b, steer_radians(st))).collect();
         c.veh.controls(&rad);
-        let (_, out) = px.vehicle_step(&mut c.veh, dt, [0.0, -9.81, 0.0], None);
+        if car_trace::on() {
+            car_trace::before(c.uid, px, c.id);
+        }
+        let (vel, out) = px.vehicle_step(&mut c.veh, dt, [0.0, -9.81, 0.0], None);
+        if car_trace::on() {
+            car_trace::after(c.uid, &mut c.veh, &vel, &out);
+        }
         c.hits = out;
     }
 }

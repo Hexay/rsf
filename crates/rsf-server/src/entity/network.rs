@@ -207,6 +207,7 @@ pub fn send_network_update_immediate(world: &mut World, e: Entity) {
         send_snapshot(world, viewer, e);
     }
     crate::deployable::signs::frame_io::on_send_network_update(world, e);
+    crate::vehicle::car_body_detach::on_send_network_update(world, e);
 }
 
 /// port: BasePlayer.NetworkPositionTick → SendNetworkPositions — every frame (Inbound), for

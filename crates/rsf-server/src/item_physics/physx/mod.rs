@@ -10,6 +10,7 @@ pub mod buoyancy;
 mod buoyancy_cycle;
 mod buoyancy_defs;
 pub mod car_shapes;
+pub(crate) mod car_trace;
 pub mod cars;
 mod cells;
 mod contact_trace;

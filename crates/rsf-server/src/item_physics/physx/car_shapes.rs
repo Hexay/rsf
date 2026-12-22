@@ -5,16 +5,16 @@ use std::collections::HashMap;
 
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3;
-use rsf_physics::library::Trs;
+use rsf_physics::library::{ColliderLibrary, PartShape, Trs};
 use rsf_physics::rigid::body::Body;
 use rsf_physics::rigid::bounds::Geom;
 use rsf_physx::Shape;
 use rsf_physx::vehicle::{Wheel, sprung_masses};
 use rsf_unity::unity::transform::Local;
-use rsf_unity::unity::wheel::{WheelSettings, suspension_frame};
+use rsf_unity::unity::wheel::{WheelSettings, moment_of_inertia, suspension_frame};
 
 use crate::entity::Networkable;
-use crate::vehicle::conditionals::body_data::{BodyPrefab, BodyShape, WheelFields};
+use crate::vehicle::conditionals::body_data::{BodyCollider, BodyPrefab, BodyShape, WheelFields};
 use crate::vehicle::conditionals::data::ModuleData;
 
 /// One WheelCollider: its levels below the car root, its GameObject's layer and its settings.
@@ -40,7 +40,8 @@ pub fn wheel_rigs(prefab: &BodyPrefab, names: &[&str]) -> Option<Vec<WheelRig>> 
         .collect()
 }
 
-/// The PxVehicle wheels at the car's pose (`car`: its transform chain), sprung masses at `mass` (ResetSprungMasses).
+/// The PxVehicle wheels at the car's pose (`car`: its transform chain). ResetSprungMasses (0x15be010) shares out `mass`,
+/// the actor's `getMass`: 1 / its inverse mass, an ulp off `Rigidbody.mass` on some cars; one negative share makes all equal.
 pub fn vehicle_wheels(car: &[Local], rigs: &[WheelRig], com: Vec3, mass: f32, mask: u32) -> Option<Vec<Wheel>> {
     let mut wheels: Vec<Wheel> = rigs
         .iter()
@@ -57,10 +58,10 @@ pub fn vehicle_wheels(car: &[Local], rigs: &[WheelRig], com: Vec3, mass: f32, ma
             let f = suspension_frame(&chain, car, com, &settings);
             let app = [f.force_app.x, f.force_app.y, f.force_app.z];
             Wheel {
-                radius: w.radius,
+                radius: f.radius,
                 width: 0.1,
                 mass: w.mass,
-                moi: 0.5 * w.mass * w.radius * w.radius,
+                moi: moment_of_inertia(w.mass, f.radius),
                 damping: w.damping_rate,
                 spring: w.spring,
                 damper: w.damper,
@@ -76,8 +77,10 @@ pub fn vehicle_wheels(car: &[Local], rigs: &[WheelRig], com: Vec3, mass: f32, ma
         })
         .collect();
     let centres: Vec<[f32; 3]> = wheels.iter().map(|w| w.centre).collect();
-    for (w, m) in wheels.iter_mut().zip(sprung_masses(&centres, [0.0; 3], mass, 1)?) {
-        w.sprung_mass = m;
+    let shares = sprung_masses(&centres, [0.0; 3], mass, 1)?;
+    let equal = shares.iter().any(|&m| m < 0.0).then(|| mass / shares.len() as f32);
+    for (w, m) in wheels.iter_mut().zip(shares) {
+        w.sprung_mass = equal.unwrap_or(m);
     }
     Some(wheels)
 }
@@ -109,24 +112,40 @@ impl CarShapes {
     }
 }
 
-/// The simulated shapes of `body` (triggers left out), each on its collider's layer.
+/// Collider `c`'s own PhysicMaterial by its part in the collider library (same GameObject levels, layer and shape):
+/// `Some(None)` = the project default, `None` = no such part.
+fn collider_material(library: &ColliderLibrary, prefab: u32, c: &BodyCollider) -> Option<Option<[f32; 5]>> {
+    let same = |p: &PartShape| match (p, &c.shape) {
+        (PartShape::Box { center, size }, BodyShape::Box { center: at, size: s }) => center == at && size == s,
+        (PartShape::Sphere { center, radius }, BodyShape::Sphere { center: at, radius: r }) => center == at && radius == r,
+        (PartShape::Capsule { center, radius, .. }, BodyShape::Capsule { center: at, radius: r, .. }) => center == at && radius == r,
+        (PartShape::Mesh { .. }, BodyShape::Mesh { .. }) => true,
+        _ => false,
+    };
+    let here = |chain: &[Trs]| chain.len() == c.levels.len() && chain.iter().zip(&c.levels).all(|(a, b)| a.position == b.position && a.scale == b.scale);
+    let part = library.prefab(prefab)?.iter().position(|p| p.layer == c.layer && here(&p.chain) && same(&p.shape))?;
+    Some(library.part_material(prefab, part).map(rsf_physx::statics::baked))
+}
+
+/// The simulated shapes of `body` (triggers left out), each on its collider's layer with its PhysicMaterial.
 pub fn actor_shapes(world: &mut World, car: Entity, body: &Body) -> CarShapes {
     let prefabs = hierarchy_prefabs(world, car);
     let Some(data) = world.get_resource::<ModuleData>() else { return CarShapes::default() };
     let Ok(list) = rsf_physics::rigid::record::shape_list(&body.shapes) else { return CarShapes::default() };
+    let library = world.get_non_send::<super::Scene>().map(|s| &*s.cells.library);
     let (mut shapes, mut verts) = (Vec::new(), Vec::new());
     for (s, owner) in list.iter().zip(&body.owners) {
         // PxShapeFlag: eSIMULATION_SHAPE 1, eTRIGGER_SHAPE 4
         if s.flags & 1 == 0 || s.flags & 4 != 0 {
             continue;
         }
-        let layer = rsf_physics::rigid::shape_pose::owner(owner)
-            .and_then(|o| {
-                let prefab = data.bodies.get(prefabs.get(&o.entity)?)?;
-                let c = prefab.colliders.iter().find(|c| c.attached() && c.shape.kind() == o.kind && c.shape.center() == o.center && c.levels == o.levels)?;
-                Some(u32::from(c.layer))
-            })
-            .unwrap_or(15);
+        let found = rsf_physics::rigid::shape_pose::owner(owner).and_then(|o| {
+            let id = *prefabs.get(&o.entity)?;
+            let prefab = data.bodies.get(&id).or_else(|| data.rides.get(&id).map(|r| &r.prefab))?;
+            let c = prefab.colliders.iter().find(|c| c.attached() && c.shape.kind() == o.kind && c.shape.center() == o.center && c.levels == o.levels)?;
+            Some((id, c))
+        });
+        let layer = found.map_or(15, |(_, c)| u32::from(c.layer));
         let mut out = match &s.geom {
             Geom::Sphere { radius } => Shape::new(Shape::SPHERE, *radius, 0.0, 0.0),
             Geom::Capsule { radius, half_height } => Shape::new(Shape::CAPSULE, *radius, *half_height, 0.0),
@@ -141,6 +160,14 @@ pub fn actor_shapes(world: &mut World, car: Entity, body: &Body) -> CarShapes {
         };
         out.pose = [s.local.p.x, s.local.p.y, s.local.p.z, s.local.q.x, s.local.q.y, s.local.q.z, s.local.q.w];
         out.layer = layer;
+        let own = found.zip(library).map(|((id, c), lib)| collider_material(lib, id, c));
+        match own {
+            Some(Some(m)) => rsf_physx::statics::material(&mut out, m),
+            _ => {
+                let o = rsf_physics::rigid::shape_pose::owner(owner).map(|o| (o.entity, prefabs.get(&o.entity).copied(), o.kind, o.center));
+                tracing::debug!(target: "physx_trace", "car shape without a library part: {:?} owner {o:?}", found.map(|(id, c)| (id, &c.path)));
+            }
+        }
         shapes.push(out);
     }
     CarShapes { shapes, verts }

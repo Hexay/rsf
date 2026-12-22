@@ -19,6 +19,7 @@ pub mod consume;
 pub mod conversations;
 pub mod container_io;
 pub mod debris;
+pub mod destroy_outside;
 pub mod door_boxes;
 pub mod door_clips;
 pub mod instruments;
@@ -220,6 +221,9 @@ pub fn load(dir: &Path) -> Result<Truth, Error> {
     }
     if let Ok(text) = read(instruments::FILE) {
         instruments::apply(&mut truth.prefabs, &text)?;
+    }
+    if let Ok(text) = read(destroy_outside::FILE) {
+        destroy_outside::apply(&mut truth.prefabs, &text)?;
     }
     if let Ok(text) = read("missions.json") {
         truth.missions = missions::MissionData::from_json(&text, &truth.prefabs)?;

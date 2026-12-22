@@ -49,7 +49,7 @@ namespace Rsf.Truth
             return list;
         }
 
-        private static bool ActiveBelowRoot(Transform t, Transform root)
+        internal static bool ActiveBelowRoot(Transform t, Transform root)
         {
             for (; t != null && t != root; t = t.parent)
                 if (!t.gameObject.activeSelf) return false;
