@@ -109,13 +109,15 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
     }
     crate::entity::position_tick_vector::forget_changed();
     super::park::park(world, v, &mut before.parked);
-    build_nodes(world, v)?;
+    let loaded = super::loaded::record(world, v)?;
+    build_nodes(world, v, loaded.as_ref())?;
     super::save_arg::connect_viewer(world, v)?;
     super::save_arg::connect_players(world, v)?;
     super::gen2::host(world, v)?;
     let mut unmodelled = super::items::unrecorded(v);
     crate::persist::boot_cache::start_empty(world);
-    let loaded = loaded(v).is_some();
+    unmodelled.extend(loaded.as_ref().and_then(|r| super::loaded::unrecorded(v, r)));
+    let loaded = loaded.is_some();
     for n in &v.pre.nodes {
         // a non-entity `this` (a work queue) with nothing recorded: nothing to build
         if n.id.is_none() && n.v.iter().all(|(k, val)| val.is_null() || SPAWN_KEYS.contains(&k.as_str())) {
@@ -186,6 +188,7 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
     super::items::take_this();
     super::answers::clear();
     rsf_vectors::step::restart();
+    super::born::start(world, v);
     let ret = {
         let _scope = crate::probe::scope(world);
         let _host = crate::probe::host_scope(v.ent);
@@ -209,8 +212,12 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
     {
         crate::entity::msg_pool::hold_name_ids(world, &m);
     }
-    let this_node = super::items::take_this();
+    let this_node = super::items::take_this().or_else(|| super::born::given(world, v));
     let mut obs = Observed { calls, msg: chain.or(part), msg_chain, unmodelled, this_node, ..observe(world, v, ret, cfg.excludes, brains) };
+    // built alive (`build_nodes`): this kill is one vanilla's dead node never took
+    if let Some(n) = v.pre.nodes.iter().find(|n| n.destroyed && n.id.is_some_and(|id| obs.destroyed.contains(&id))) {
+        return Err(reason::detail(reason::not_settable(format!("{}.IsDestroyed", n.ty)), "destroyed before the call, which kills it again"));
+    }
     super::answers::take_into(&mut obs);
     Ok(obs)
 }
@@ -228,28 +235,20 @@ pub(super) fn decode(b64: &str) -> Result<ProtoEntity, String> {
     ProtoEntity::decode(&bytes, Limits::NONE).map_err(|e| format!("save: {e:?}"))
 }
 
-/// The record a `Load(LoadInfo)` override loads into a fresh `this` (pre: a prefab instance at its defaults). Ours never
-/// has that state: a record makes its entity (`entity::saved::spawn_record`, `BaseEntity.Load`'s part), so the bench builds
-/// `this` from the record, not from pre, and the call's own part runs on it. Post is compared whole.
-fn loaded(v: &Vector) -> Option<&str> {
-    let over = v.f.ends_with(".Load") && v.f != "BaseNetworkable.Load";
-    let info = v.load_info().filter(|i| over && i.get("fromDisk") == Some(&Value::Bool(true)))?;
-    let fresh = v.this().and_then(|n| n.v.get("flags")) == Some(&Value::from(0)) && v.pre.nodes.len() == 1;
-    info.get("msg").and_then(Value::as_str).filter(|_| fresh)
-}
-
-/// Saved nodes as a load would make them; then save-less ones from `prefabID` and the recorded
-/// pose (a child another node's spawn already made is kept). Bench entities are parked by now.
-fn build_nodes(world: &mut World, v: &Vector) -> Result<(), String> {
+/// Saved nodes as a load would make them, `loaded` in place of `this`' own; then save-less ones from `prefabID` and the
+/// recorded pose (a child another node's spawn already made is kept). Bench entities are parked by now.
+fn build_nodes(world: &mut World, v: &Vector, loaded: Option<&ProtoEntity>) -> Result<(), String> {
     // killed before the call, yet ours would build it alive; one without a net id is never built
     // (a fn that never reads IsDestroyed can't tell)
     let blind = super::reads::read_by_vanilla(&v.f, "pre this.IsDestroyed: destroyed") == Some(false);
     if let Some(n) = v.pre.nodes.iter().find(|n| n.destroyed && n.id.is_some() && !blind) {
         return Err(reason::detail(reason::not_settable(format!("{}.IsDestroyed", n.ty)), "destroyed before the call"));
     }
-    let loaded = loaded(v);
-    let save = |n: &Node| loaded.filter(|_| n.id == v.ent).map(str::to_owned).or_else(|| n.save.clone());
-    let records = v.pre.nodes.iter().filter_map(save).map(|s| decode(&s)).collect::<Result<Vec<_>, _>>()?;
+    let save = |n: &Node| match loaded.filter(|_| n.id == v.ent) {
+        Some(r) => Some(Ok(r.clone())),
+        None => n.save.as_deref().map(decode),
+    };
+    let records = v.pre.nodes.iter().filter_map(save).collect::<Result<Vec<_>, _>>()?;
     HOLD_NAMES.set(crate::entity::msg_pool::prime_name_ids(world, v.pre.names, &records));
     // held before ServerInit, which may cache the rotation (a crane's, a ship's, the heli's)
     crate::persist::load::spawn_records(world, &records, &mut |world| {
@@ -257,6 +256,22 @@ fn build_nodes(world: &mut World, v: &Vector) -> Result<(), String> {
             hold_rotation(world, n);
         }
     })?;
+    if let Some(e) = loaded.and(v.ent).and_then(|id| entity(world, id)) {
+        crate::entity::saved::load_rotation(world, e);
+    }
+    for r in &records {
+        super::hold::shelters(world, r);
+        if let Some(e) = r.base_networkable.as_deref().and_then(|b| entity(world, b.uid.0)) {
+            super::hold::no_container_uid(world, e, r);
+            super::hold::pooled_token(world, e);
+        }
+    }
+    for n in &v.pre.nodes {
+        if let Some(e) = n.id.and_then(|id| entity(world, id)) {
+            super::hold::null_text(world, e, n)?;
+        }
+    }
+    super::hold::research_clock(world, v, &records);
     records.iter().for_each(|r| hold_no_group(world, r));
     records.iter().for_each(|r| hold_active_item(world, r));
     records.iter().for_each(|r| hold_server_fall(world, r));
@@ -390,6 +405,7 @@ fn read_fields(world: &World, e: Entity, at: Option<&str>, pre: &Node, post: Opt
 
 fn restore(world: &mut World, before: Before) {
     super::gen2::release(world);
+    super::hold::release(world);
     // a vector's `isRestoringFromSave` sets it; the booted bench has none
     world.remove_resource::<crate::stability::LoadingSave>();
     crate::clocks::fixed::set_step(world, None);

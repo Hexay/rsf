@@ -298,9 +298,12 @@ offline in milliseconds (no vanilla, no replay, no gate).
   awake players), invokers come from `#[hit]`/`#[port]`, one per `/// port:` line (a later line's only
   for a tag no port carries: `vector::Alias`); a vector's method no tag spells as it does runs under
   its namespace-less, `+`-nested or accessor-less spelling (`vector/spelling.rs`). A `Load(LoadInfo)` override's
-  fresh `this` is built from the record, whose `BaseEntity.Load` part ours does at spawn (`scope.rs` `loaded`): its vector
-  checks the whole loaded entity. A node killed before the call is built alive if the fn never reads
-  `IsDestroyed`, else the vector skips. Post is compared as
+  fresh `this` is built from the record, whose `BaseEntity.Load` part ours does at spawn (`vector/loaded.rs`): its vector
+  checks the whole loaded entity, but for the group (`Spawn`'s until every Load is done) and what a more derived
+  override loads after the call, which start at pre's values. A call that gives `this` its net id (`InitLoad`) is
+  compared on it, as the field `net.ID` (`rsf_vectors::born`). A node killed before the call is built alive if the fn
+  never reads `IsDestroyed` and ours' call doesn't kill it, else the vector skips. `vector/hold.rs` puts back what the
+  restore can't take from a save: a container without a uid yet, a ResearchTable's own save clock, a player's shelter count. Post is compared as
   save-proto leaves; `out` params and statics no save holds, as the invoker reports them (`vector/answers.rs`).
   A Save vector's recorded msg is compared with ours' whole save of `this` (`Observed::msg_chain`).
   A vector with a pre field ours doesn't model runs anyway. A pass stands. A fail is

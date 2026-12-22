@@ -234,6 +234,10 @@ impl NetIds {
         self.issue(id.0);
     }
 
+    pub fn registered(&self) -> impl Iterator<Item = u64> {
+        self.known.iter().copied()
+    }
+
     /// An id vanilla gave out later in the recording; `take` passes over it.
     pub fn reserve(&mut self, id: NetId) {
         self.known.insert(id.0);

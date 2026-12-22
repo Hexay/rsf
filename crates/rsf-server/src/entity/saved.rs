@@ -199,7 +199,7 @@ pub fn spawn_record(world: &mut World, e: &ProtoEntity, info: &PrefabInfo, npc_h
 /// it store-normalised, so its angles (Save's `localEulerAngles`) are that round trip. Disk loads
 /// only: a running vanilla's save (`live_save`, a vector's pre) carries its live angles already.
 #[crate::probe::hit]
-fn load_rotation(world: &mut World, e: Entity) {
+pub fn load_rotation(world: &mut World, e: Entity) {
     let Some(raw) = world.get::<Transform>(e).map(|t| t.rotation) else { return };
     let rotation = loaded_euler(raw);
     if let Some(mut t) = world.get_mut::<Transform>(e) {

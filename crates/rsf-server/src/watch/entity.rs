@@ -95,7 +95,10 @@ inventory::submit! {
 fn parent_bone(w: &World, e: Entity) -> Option<V> {
     w.get::<Networkable>(e)?;
     let owned = || w.get::<Held>(e).filter(|h| h.owner.is_some()).map(|h| h.bone);
-    Some(V::from(w.get::<Parented>(e).map(|p| p.bone).or_else(owned).or_else(|| held_bone(w, e)).map_or(0, u64::from)))
+    // BaseEntity.Load sets it from the record even when `Find(parent)` is null
+    let saved = || w.get::<Restored>(e)?.0.parent.as_deref().map(|p| p.bone);
+    let bone = w.get::<Parented>(e).map(|p| p.bone).or_else(owned).or_else(|| held_bone(w, e)).or_else(saved);
+    Some(V::from(bone.map_or(0, u64::from)))
 }
 
 /// The bone a slot or restored child holds before PostServerLoad parents it (`children::parent_bone_of`).

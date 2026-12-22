@@ -99,6 +99,8 @@ inventory::submit! {
             let mask = u32::from_value(v).ok_or_else(|| format!("not a mask: {v}"))?;
             if mask != 0 {
                 w.entity_mut(e).insert(Queued { mask, layout: |_| None });
+            } else {
+                w.entity_mut(e).remove::<Queued>();
             }
             Ok(())
         }),

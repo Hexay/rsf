@@ -249,6 +249,7 @@ pub fn parse(line: &str, dir: &Path) -> Result<Vector, String> {
     };
     crate::killed::pair(&mut v);
     crate::lost::drop(&mut v);
+    crate::born::name(&mut v);
     Ok(v)
 }
 
