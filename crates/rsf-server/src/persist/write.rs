@@ -39,7 +39,12 @@ fn dotnet_len(out: &mut Vec<u8>, mut n: usize) {
 
 /// Every save-list entry's disk record, in save-list order: `Save(forDisk)` of a live entity
 /// (`GetSaveCache`), a dormant record as it loaded.
-pub fn records(world: &World) -> Vec<Vec<u8>> {
+pub fn records(world: &World) -> Vec<rsf_proto::generated::protobuf::Entity> {
+    let decode = |b: Vec<u8>| rsf_proto::generated::protobuf::Entity::decode(&b, rsf_proto::Limits::NONE).ok();
+    record_bytes(world).into_iter().filter_map(decode).collect()
+}
+
+fn record_bytes(world: &World) -> Vec<Vec<u8>> {
     let clock = *world.resource::<SimTime>();
     let info = SaveInfo::disk(clock.seconds(), clock.frame);
     let Some(list) = world.get_resource::<SaveList>() else {
@@ -66,7 +71,7 @@ pub fn records(world: &World) -> Vec<Vec<u8>> {
 #[crate::probe::hit]
 pub fn to_bytes(world: &World) -> (Vec<u8>, usize) {
     let mut out = world.get_resource::<Persist>().map_or_else(Vec::new, header);
-    let records = records(world);
+    let records = record_bytes(world);
     for b in &records {
         out.extend_from_slice(&(b.len() as u32).to_le_bytes());
         out.extend_from_slice(b);

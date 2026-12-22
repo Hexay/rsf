@@ -67,7 +67,7 @@ fn portal(world: &mut World, e: Entity, disk: &ProtoEntity) {
     }
 }
 
-/// port: BaseCorpse.Load — `parentEnt = serverEntities.Find(parentID)`: every record's entity is registered before the
+/// port: BaseCorpse.Load(LoadInfo) — `parentEnt = serverEntities.Find(parentID)`: every record's entity is registered before the
 /// first Load. Ours keeps the id and `combat::corpse::save` asks whether it is there, as Save's IsValid does.
 #[crate::probe::hit]
 fn corpse(world: &mut World, e: Entity, disk: &ProtoEntity) {
