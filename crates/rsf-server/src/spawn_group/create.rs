@@ -53,9 +53,7 @@ pub(crate) fn create_in_as(world: &mut World, id: Option<crate::entity::NetId>, 
     if let Some(groups) = nested {
         npc::dwelling_spawned(world, e, prefab, groups);
     }
-    // a vehicle's children follow base.Spawn's first update (BaseEntity.Spawn's BroadcastOnParentSpawning,
-    // BaseVehicle.SpawnSubEntities); a marker is ServerInit's. TODO(exact): other roots' embedded children too
-    let after_update = crate::children::spawns_own(world, e);
+    let after_update = crate::children::after_first_update(world, e);
     if !after_update {
         spawn_children(world, e);
     }

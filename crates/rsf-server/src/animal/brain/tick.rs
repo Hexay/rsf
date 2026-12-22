@@ -128,10 +128,14 @@ pub(super) fn tick(world: &mut World, e: Entity, ai: &mut Ai, grids: &super::sig
     {
         a.position = p;
     }
-    let (parts, left) = give_back(world, ai, layers, h);
+    let (mut parts, left) = give_back(world, ai, layers, h);
+    let frog = super::frog::take_queued(&mut parts);
     brain.parts = Some(Excl(parts));
     world.entity_mut(e).insert(brain);
     super::with_ai(world, ai, |world| {
+        if let Some(q) = frog {
+            super::frog::queue(world, e, q);
+        }
         land(world, e, left, true);
         if let Some(w) = writes {
             super::predator_tick::land(world, e, w);
