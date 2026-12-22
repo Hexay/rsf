@@ -102,11 +102,9 @@ impl Player {
         euler_angles(euler(self.view_angles.into())).into()
     }
 
-    /// `transform.forward` of the yaw-only body rotation `Quaternion.Euler(0, transform_yaw, 0)`, as the
-    /// Transform stores it (normalized: 4 ulp of the forward on some yaws).
+    /// `transform.forward`.
     pub fn transform_forward(&self) -> rsf_physics::Vec3 {
-        use crate::math::unity::{FORWARD, euler, transform::store};
-        rsf_physics::math::unity::rotate_native(store(euler(rsf_physics::v3(0.0, self.transform_yaw, 0.0))), FORWARD)
+        super::body_facing::yaw_forward(self.transform_yaw)
     }
 }
 

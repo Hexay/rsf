@@ -19,6 +19,13 @@ fn yaw(q: Quat) -> Quat {
     euler(0.0, crate::math::unity::euler_angles(q).y, 0.0)
 }
 
+/// `transform.forward` after `transform.rotation = Quaternion.Euler(0, yaw, 0)`, as the Transform
+/// stores it (normalized: up to 4 ulp of the forward on some yaws).
+pub fn yaw_forward(yaw: f32) -> rsf_physics::Vec3 {
+    use crate::math::unity::{FORWARD, transform::store};
+    rsf_physics::math::unity::rotate_native(store(euler(0.0, yaw, 0.0)), FORWARD)
+}
+
 /// port: PlayerEyes.get_parentRotation — the parent's yaw, unless mounted or unparented.
 #[crate::probe::hit]
 pub(crate) fn parent_rotation(world: &World, e: Entity) -> Quat {
