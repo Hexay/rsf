@@ -3,7 +3,7 @@
 use bevy_ecs::prelude::*;
 use rsf_net::RpcMessage;
 
-use super::metal_detector;
+use super::{handcuffs, metal_detector};
 use crate::entity::rpc_server::RpcError;
 use crate::rpc_surface::dispatch;
 
@@ -14,6 +14,9 @@ fn handler(key: &str) -> Option<Handler> {
     Some(match key {
         "BaseMetalDetector.RPC_RequestFlag" => metal_detector::request_flag,
         "BaseMetalDetector.SV_SetSweetspotScanning" => metal_detector::set_sweetspot_scanning,
+        "Handcuffs.RPC_ReqStartUnlockMiniGame" => handcuffs::req_start,
+        "Handcuffs.RPC_ReqCancelUnlockMiniGame" => handcuffs::req_cancel,
+        "Handcuffs.RPC_ReqCompleteUnlockMiniGame" => handcuffs::req_complete,
         _ => return None,
     })
 }

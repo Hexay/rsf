@@ -37,6 +37,8 @@ pub struct Caches {
     pub(super) dying: Vec<Entity>,
     /// Deployed metal detectors' state (`weapons::metal_detector`).
     pub(crate) detectors: FxHashMap<Entity, crate::weapons::metal_detector::Detector>,
+    /// `Handcuffs.unlockStartTime` while a minigame runs (`weapons::handcuffs`).
+    pub(crate) unlock_started: FxHashMap<Entity, f32>,
 }
 
 impl fmt::Debug for Caches {

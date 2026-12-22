@@ -14,6 +14,7 @@ pub mod fire_pins;
 pub mod fireball;
 pub mod flight;
 pub mod flamethrower;
+pub mod handcuffs;
 pub mod jackhammer;
 pub mod launcher;
 pub mod metal_detector;
