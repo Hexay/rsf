@@ -27,12 +27,12 @@ frame_grid = true
 "window.sav" = "664e05e47162eec02e25d1511d494048739529ca596f914b72b5c64b8b374d01"
 
 [expect]
-max_differ = 26
+max_differ = 21
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 226
-max_payload_diffs = 74
+max_state_diffs = 225
+max_payload_diffs = 75
 absent = [
     "ConsoleCommand missing destroy chickencoop.deployed @ -: -",
     "ConsoleCommand missing destroy chickencoop.deployed @ -: RPC_StartClimb: not mounted",
@@ -40,16 +40,17 @@ absent = [
     "ConsoleCommand extra destroy metalshield.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient missing update @ cassetterecorder.weapon: -",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc cl_updatenearest @ -: -",
+    "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
+    "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: player hurt: # type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy mobileinventory.entity @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: Door.DoSimpleUpgrade: IsVisible(#.#)",
     "ConsoleCommand missing destroy dartboard.mountable @ -: -",
-    "ConsoleCommand missing rpc cl_updatenearest @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
-    "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: # type # health # [player #]",
     "rpc doimmediatedemolish extra console gametip.showtoast_translated @ wall.frame.shopfront.metal: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -64,9 +65,9 @@ causes = [
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ metalshield.entity: -",
     "rpc startopendesigner missing rpc opendesigner @ mortarpattern: -",
     "rpc sv_requestfile missing rpc updateditemcontainer @ chainsaw.entity: -",
-    "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: player hurt: # type # health #.# [player #]",
 ]
 accepted = [
     "DeployedRecorder.DoStick port: thrown recorders now stick/parent; paired recorders expose their other field diffs, gather8-gaps' 36105 lands on woodbox 32805 vs vanilla's terrain (flight contact) — let through: unmapped 4>0",
     "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: state≠ 232>226",
+    "RPC was missing on master, now sent; differs by detector distance: the source is not in the recording [fix-wrong-actions-1] — let through: payload≠ 75>74",
 ]

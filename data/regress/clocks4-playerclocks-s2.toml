@@ -23,12 +23,12 @@ console = false
 "window.sav" = "78d171f6ec9851afdec52d0c60e105919d3eb0173da4b5b714ef7598e201ea2a"
 
 [expect]
-max_differ = 15
+max_differ = 9
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 426
-max_payload_diffs = 94
+max_state_diffs = 425
+max_payload_diffs = 95
 absent = [
     "rpc requestanimalstats missing update @ cow: -",
     "rpc rpc_wantsmount missing rpc cl_tooshallowtomount @ dpv.deployed: RPC_WantsMount: not mounted in the recording [user #]",
@@ -53,22 +53,25 @@ absent = [
     "rpc locksign missing destroy @ sign.post.single: -",
     "rpc server_acceptinvitation missing destroy @ clan_manager: -",
     "ConsoleCommand missing spawn hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_resetline @ -: -",
+    "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: player hurt: # type # health #.# [player #]",
+    "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
+    "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
 ]
 causes = [
     "ConsoleCommand extra spawn building_planner.entity @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing effect barricade_spawn @ -: -",
-    "ConsoleCommand missing rpc client_resetline @ -: -",
     "ConsoleCommand missing spawn building_planner.entity @ -: -",
     "rpc broadcastsignalfromclient missing update @ dpv.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc dodemolish missing effect barricade_spawn @ sign.post.single: DoDemolish rejected: CanDemolish",
     "rpc moveitem missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: player hurt: # type # health #.# [player #]",
-    "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_attackall missing rpc client_receiveaimdir @ autoturret_deployed: RPC # rejected: MaxDistance(#)",
-    "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
-    "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
     "rpc setconfig missing update @ hbhfsensor.deployed: -",
 ]
-accepted = ["frame batching: rpc_wantsmount lands in its vanilla frame; client_recievelocalrelationships at cardtable.deployed falls outside its window — let through: differ 27>26; state≠ 471>470; cause back: rpc rpc_wantsmount missing rpc client_recievelocalrelationships @ cardtable.deployed: -"]
+accepted = [
+    "frame batching: rpc_wantsmount lands in its vanilla frame; client_recievelocalrelationships at cardtable.deployed falls outside its window — let through: differ 27>26; state≠ 471>470; cause back: rpc rpc_wantsmount missing rpc client_recievelocalrelationships @ cardtable.deployed: -",
+    "RPC was missing on master, now sent; differs by item uids shifted [fix-wrong-actions-1] — let through: payload≠ 95>94",
+]

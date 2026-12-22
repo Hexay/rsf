@@ -27,8 +27,9 @@ const PATH_ENV: [&str; 5] = ["RSF_TRUTH", "RSF_REGRESS_TRUTH", "RSF_MAP", "RSF_C
 const NEUTRAL: [&str; 7] = ["RSF_REGRESS_KEEP", "RSF_COVERAGE", super::lease::ENV, super::slot::GATE_ENV, "RSF_HELD_LOCKS", "RSF_LTO", super::run::TIMEOUTS_ENV];
 /// data/ paths no replay opens, left out of the key (its header has the proof).
 const UNREAD: &str = "data/replay-unread.txt";
-/// Cached outcomes kept per entry (newest first): one per recent binary.
-const KEEP: usize = 6;
+/// Cached outcomes (about 2 kB each) kept per entry, newest first. Gotcha: agents replaying one entry again and again
+/// must not push out a full proof's outcome before the gate reads it (tools/proof-accept.sh).
+const KEEP: usize = 64;
 
 /// Whether `e`'s cached outcome may stand in for a replay: not with recorded noise, where one cached sample would
 /// stand for every later run (docs/net/replay/WIRE-JUDGE.md § Noise).

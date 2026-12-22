@@ -22,12 +22,12 @@ console = false
 "window.sav" = "68327386beff72d6efad8e4c4ff6d02bf216ee61e57d16ffe075d0b587da431e"
 
 [expect]
-max_differ = 32
+max_differ = 23
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 407
-max_payload_diffs = 133
+max_payload_diffs = 135
 absent = [
     "ConsoleCommand missing rpc client_addnewdeathmarker @ -: -",
     "ConsoleCommand missing rpc client_addnewdeathmarker @ -: AntiHack ProjectileHack: Missing ID (#)",
@@ -274,16 +274,18 @@ absent = [
     "rpc finishbuilding missing update @ boatbuildingstation.deployed: -",
     "ConsoleCommand missing spawn pipetool.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing console player.cinematic_play @ -: -",
+    "ConsoleCommand missing console player.cinematic_play @ -: SV_Drink refused at Vec# { x: -#.#, y: #.#, z: -#.# } (player at Vec# { x: -#.#, y: #.#, z: -#.# })",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: RPC_WantsPush: refused",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: MoveItem: no container #",
     "ConsoleCommand extra spawn building_planner.entity @ -: -",
-    "ConsoleCommand missing console player.cinematic_play @ -: -",
-    "ConsoleCommand missing console player.cinematic_play @ -: SV_Drink refused at Vec# { x: -#.#, y: #.#, z: -#.# } (player at Vec# { x: -#.#, y: #.#, z: -#.# })",
     "ConsoleCommand missing destroy @ -: -",
-    "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc rpc_playnpcattackimpactsound @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "rpc broadcastsignalfromclient missing rpc updateditemcontainer @ pipetool.entity: AntiHack ProjectileHack: Missing ID (#)",
@@ -295,8 +297,6 @@ causes = [
     "rpc playerattack missing rpc rpc_playnpcattackimpactsound @ player: player hurt: # type # health # [player #]",
     "rpc rpc_assist missing update @ player: -",
     "rpc rpc_requestclear extra rpc updateditemcontainer @ pipetool.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
-    "rpc server_addmarker missing rpc client_receivemarkers @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc server_clearmapmarkers extra rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/boat building platform/boatbuildingstation.deployed.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: -#.# }, max: Vec# { x: -#.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: ClanManager.Server_CreateClan: CallsPerSecond(#)",
@@ -312,4 +312,5 @@ accepted = [
     """differ 62->84; (0,0,0) teleportpos killed 1 ms before vanilla's recovery teleport (64-frame timeslice phase) [fix-cmds] — let through: cause back: ConsoleCommand missing rpc sethostilelength @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]; cause back: ConsoleCommand missing rpc sethostilelength @ -: RPC_WantsMount: not mounted in the recording [user #]; cause back: ConsoleCommand missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant")); cause back: rpc pickup missing rpc client_setjustattacked @ halloween-stone-collectable: Pickup: MaxDistance(#)/CanInteract failed; cause back: ConsoleCommand extra console chat.add @ -: -""",
     "terrain slice on vanilla frames: terrain kills/kicks follow vanilla, more actions pair; corpse pairing and cause churn — let through: kicked 15>14; cause back: ConsoleCommand extra rpc client_receiveteaminfo @ -: -; cause back: ConsoleCommand extra spawn building_planner.entity @ -: -; cause back: ConsoleCommand extra spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]; cause back: ConsoleCommand missing rpc updateditemcontainer @ -: -; cause back: ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]; cause back: rpc itemcmd missing rpc client_receiveteaminfo @ -: -; cause back: rpc moveitem extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]; cause back: rpc playerattack missing rpc rpc_playnpcattackimpactsound @ player: -; cause back: rpc rpc_assist missing update @ player: -; cause back: rpc server_clearmapmarkers extra rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/boat building platform/boatbuildingstation.deployed.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]; cause back: rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: AntiHack CooldownHack: T-#.#s (spear_wooden.entity); cause back: rpc server_receivemugshot missing rpc rpc_playnpcattackimpactsound @ relationship_manager: -",
     "Teleport sends EntityPosition before ForcePositionTo as vanilla does; the judge now sees as near a spawn master sends too [exact-modelstate-fixes] — let through: cause back: ConsoleCommand extra spawn building_planner.entity @ -: -",
+    'RPC was missing on master, now sent; differs by note label "" against absent [fix-wrong-actions-1] — let through: payload≠ 135>133',
 ]

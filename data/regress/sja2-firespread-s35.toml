@@ -23,12 +23,12 @@ console = false
 "window.sav" = "f05345c1fcb281df48477792e575daccd38da0f616077f9eee736aed9388f879"
 
 [expect]
-max_differ = 136
+max_differ = 132
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 2
-max_state_diffs = 240
-max_payload_diffs = 118
+max_state_diffs = 239
+max_payload_diffs = 122
 absent = [
     "ConsoleCommand extra destroy player_corpse @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
@@ -203,6 +203,10 @@ absent = [
     "rpc rpc_wirestarted extra destroy reinforcedwoodshield.entity @ pipetool.entity: -",
     "rpc broadcastsignalfromclient missing rpc updateditemcontainer @ reinforcedwoodshield.entity: -",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AssignToFriend: IsVisible(#)",
+    "ConsoleCommand missing rpc rpc_triggeralarm @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
+    "ConsoleCommand missing rpc rpc_triggeralarm @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: CarvablePumpkin.UpdateSign: frame out of range",
+    "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: player hurt: #.# type # health #.# [player #]",
@@ -242,8 +246,6 @@ causes = [
     "ConsoleCommand missing rpc forcepositionto @ -: -",
     "ConsoleCommand missing rpc forcepositionto @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
-    "ConsoleCommand missing rpc rpc_triggeralarm @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
-    "ConsoleCommand missing rpc rpc_triggeralarm @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: MoveItem: no item #",
@@ -281,7 +283,7 @@ causes = [
     "rpc rpc_pickupstart extra destroy pistol_revolver.entity @ wall.frame.shopfront.metal: player hurt: # type # health #.# [player #]",
     "rpc rpc_requestchangecolor extra rpc client_setjustattacked @ pipetool.entity: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_requestclear extra rpc client_setjustattacked @ pipetool.entity: -",
-    "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: CarvablePumpkin.UpdateSign: frame out of range",
+    "rpc rpc_requestflag extra rpc cl_updatenearest @ metal_detector.entity: CarvablePumpkin.UpdateSign: frame out of range",
     "rpc rpc_wantsdismount missing effect fire @ cardtable.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_wantsdismount missing rpc client_setjustattacked @ mortar.entity: -",
     "rpc rpc_wantsmount missing rpc client_setjustattacked @ mortar.entity: -",
@@ -300,7 +302,6 @@ causes = [
     'rpc sv_requestfile extra rpc client_setjustattacked @ mobilephone.weapon: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc sv_requestfile missing destroy woodenshield.entity @ building_planner.entity: -",
     "rpc sv_requestfile missing effect fire @ honeybandage.entity: AntiHack EyeHack: Distance (flare.weapon on attack with #.#m > #m)",
-    "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: DoDemolish rejected: CanInteract",
     "rpc switchammoto missing effect fire @ homing_missile_launcher.entity: -",
     "rpc togglefiremode missing effect fire @ homing_missile_launcher.entity: -",
@@ -317,4 +318,5 @@ accepted = [
     "differ 139, state≠ 239 (was 138, 239); broadcastsignalfromclient #110 update(target) goes out at the viewer's next update, past the action window; owner admission timing (fix-gridphase follow-up b) [fix-gridphase] — let through: differ 139>138",
     "differ 139, state≠ 240 (was 139, 239); TickHappiness on vanilla's next frame; chickens 36149/36208 run on ours' load phase (36149 has 2 snapshots, too few for the farm::pins fit; 36208 has none), so their exact-frame ticks still land a few ulps off; thirst 14/13 -> 5/6 ulps, hunger 36149 0 -> 4 (the +1); owner fix-clocks [fix-clocks17] — let through: state≠ 240>239",
     "differ 137, state≠ 241 (was 137, 240); critter wakes near viewer per snapshot; vanilla's unseen re-deactivation needs live critters; previous match was accidental via save flag; owner fix-livestock [fix-critters] — let through: state≠ 241>240",
+    "RPC was missing on master, now sent; differs by detector distance: the source is not in the recording [fix-wrong-actions-1] — let through: payload≠ 122>118",
 ]

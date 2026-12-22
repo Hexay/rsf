@@ -16,7 +16,7 @@ use crate::combat::corpse::PlayerCorpse;
 use crate::entity::save::SaveInfo;
 use crate::entity::save_chain::{SaveLink, flat};
 use crate::entity::spawn::Spawnable as LiveSpawnable;
-use crate::entity::{NetId, NetIndex, held::Held, player::Player};
+use crate::entity::{NetId, NetIndex, player::Player};
 use crate::gather::resource::Resource;
 use crate::guns::magazine::Magazine;
 use crate::item::save::save_container;
@@ -121,9 +121,6 @@ pub fn finish(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     crate::weapons::explosive::save_disk(world, e, msg);
     if world.get::<crate::entity::saved::Restored>(e).is_some() {
         super::clocks::advance(world, info, msg);
-    }
-    if world.get::<Held>(e).is_some() {
-        msg.base_melee = None;
     }
     if let (Some(m), Some(bp)) = (world.get::<Magazine>(e), msg.base_projectile.as_mut()) {
         bp.primary_magazine = Some(Box::new(magazine(m)));

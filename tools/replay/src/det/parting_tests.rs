@@ -2,8 +2,12 @@ use rsf_server::entity::rpc::{FINISH_LOADING, START_LOADING};
 
 use super::*;
 
+fn diverge(van: &[Vec<Msg>], ours: &[Vec<Msg>], names: &HashMap<u8, String>) -> Judged {
+    super::diverge(van, ours, names, true)
+}
+
 fn m(f: i64, h: &str) -> Msg {
-    Msg { f, ty: 149, len: 5, h: format!("{h:0<16}"), rpc: None, ent: None }
+    Msg { f, ty: 149, len: 5, h: format!("{h:0<16}"), rpc: None, ent: None, seen: None }
 }
 
 /// A snapshot of entity `e`.

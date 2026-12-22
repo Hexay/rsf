@@ -26,12 +26,12 @@ frame_grid = true
 "window.sav" = "fdeb8777faf6d2d21e540ea078ba67c2a59cd2ef86f832ad7fc1329d06a5115a"
 
 [expect]
-max_differ = 53
+max_differ = 42
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 96
-max_payload_diffs = 94
+max_state_diffs = 94
+max_payload_diffs = 98
 absent = [
     "ConsoleCommand extra destroy reinforcedwoodshield.entity @ -: AntiHack ReloadHack: Fractional reload not allowed (thompson.entity)",
     "ConsoleCommand missing destroy @ -: RPC_WantsMount: not mounted in the recording [user #]",
@@ -59,9 +59,19 @@ absent = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: player hurt: # type # health #.# [player #]",
     "rpc broadcastsignalfromclient extra destroy player @ steeringwheel.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsdismount extra destroy player @ slotmachine: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand missing rpc cl_updatenearest @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing rpc client_resetline @ -: -",
+    "ConsoleCommand missing rpc client_resetline @ -: RPC_WantsMount: DPV water too shallow (# m)",
+    "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: BaseMelee.CLEntityThrow: IsActiveItem",
+    "rpc rpc_wantsmount missing rpc client_resetline @ dpv.deployed: RPC_WantsMount: DPV water too shallow (# m)",
+    "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
+    "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
+    "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: RPC_WantsMount: DPV water too shallow (# m)",
+    "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "ConsoleCommand extra destroy cupboard.tool.shockbyte.deployed @ -: -",
 ]
 causes = [
-    "ConsoleCommand extra destroy cupboard.tool.shockbyte.deployed @ -: -",
     "ConsoleCommand extra destroy cupboard.tool.shockbyte.deployed @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack ReloadHack: Request skipped (lr#.entity)",
@@ -71,16 +81,12 @@ causes = [
     "ConsoleCommand extra spawn drumkit.deployed @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra spawn ptboat_turret_front @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing destroy cupboard.tool.shockbyte.deployed @ -: -",
-    "ConsoleCommand missing rpc cl_updatenearest @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing rpc client_resetline @ -: -",
-    "ConsoleCommand missing rpc client_resetline @ -: RPC_WantsMount: DPV water too shallow (# m)",
     "ConsoleCommand missing rpc endhosting @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing spawn turret_attackheli @ -: -",
-    "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: BaseMelee.CLEntityThrow: IsActiveItem",
     "rpc clearlist missing rpc updateditemcontainer @ playerboat_privilege: DoDemolish rejected: CanDemolish",
     "rpc dodemolish missing rpc updateditemcontainer @ slotmachinestorage: DoDemolish rejected: CanDemolish",
     "rpc doimmediatedemolish missing destroy cupboard.tool.shockbyte.deployed @ cupboard.tool.shockbyte.deployed: -",
@@ -94,17 +100,14 @@ causes = [
     "rpc rpc_trymountwithkeycode missing rpc updateditemcontainer @ steeringwheel.deployed: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc rpc_wantsdismount missing destroy cupboard.tool.shockbyte.deployed @ piano.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsdismount missing rpc updateditemcontainer @ slotmachine: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+    "rpc rpc_wantsmount extra destroy cupboard.tool.shockbyte.deployed @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc beginhosting @ chippyarcademachine: AntiHack ProjectileHack: Not throwable (skinningknife.entity)",
-    "rpc rpc_wantsmount missing rpc client_resetline @ dpv.deployed: RPC_WantsMount: DPV water too shallow (# m)",
     "rpc rpc_wantsmount missing rpc updateditemcontainer @ vineswingmountable: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
+    "rpc rpc_wantsmount missing update @ dpv.deployed: RPC_WantsMount: DPV water too shallow (# m)",
     "rpc server_playnote extra rpc updateditemcontainer @ piano.deployed: StaticInstrument.Server_PlayNote: FromMounted",
-    "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
-    "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: RPC_WantsMount: DPV water too shallow (# m)",
     "rpc server_requesttrees extra destroy powergrid_fusebox_big @ tree_manager: -",
     "rpc server_stopnote missing rpc updateditemcontainer @ piano.deployed: StaticInstrument.Server_StopNote: FromMounted",
     "rpc serverfractionalreloadinsert missing rpc updateditemcontainer @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: AntiHack ReloadHack: Fractional reload not allowed (thompson.entity)",
-    "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
-    "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
 ]
+accepted = ["RPC was missing on master, now sent; differs by detector distance: the source is not in the recording [fix-wrong-actions-1] — let through: payload≠ 98>94"]

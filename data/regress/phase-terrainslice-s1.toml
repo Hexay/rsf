@@ -23,7 +23,7 @@ console = false
 "window.sav" = "d96214c3058d8db4004012111052f1d3d9484e1bb8c6e0ae347fb08dd5c52a97"
 
 [expect]
-max_differ = 36
+max_differ = 24
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 178
@@ -245,6 +245,16 @@ absent = [
     "ConsoleCommand missing destroy @ -: -",
     "rpc rpc_lead missing destroy @ cow: -",
     "rpc rpc_pickupstart missing destroy @ piano.deployed: -",
+    "ConsoleCommand missing effect handcuffs-break @ -: -",
+    "ConsoleCommand missing effect handcuffs-break @ -: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
+    "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
+    "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
+    "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc server_requestdata missing rpc rpc_triggeralarm @ twitchrivals2023_desk.ioent: -",
+    "rpc serverfractionalreloadinsert extra destroy cupboard.tool.deployed @ thompson.entity: AntiHack ReloadHack: Fractional reload not allowed (thompson.entity)",
+    "rpc switchammoto missing destroy cupboard.tool.deployed @ thompson.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy mobileinventory.entity @ -: DoDemolish rejected: CanDemolish",
@@ -252,11 +262,8 @@ causes = [
     "ConsoleCommand missing destroy oceanwreckbuoy @ -: -",
     "ConsoleCommand missing effect barricade_spawn @ -: -",
     "ConsoleCommand missing effect drink_generic @ -: RPC_WantsMount: not mounted in the recording [user #]",
-    "ConsoleCommand missing effect handcuffs-break @ -: -",
-    "ConsoleCommand missing effect handcuffs-break @ -: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "ConsoleCommand missing rpc client_domugshot @ -: -",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
-    "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
     "ConsoleCommand missing rpc setinheritedvelocity @ -: -",
     "rpc dodemolish missing update @ waterwellstatic: DoDemolish rejected: CanDemolish",
     "rpc itemcmd extra destroy mobileinventory.entity @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
@@ -264,22 +271,15 @@ causes = [
     "rpc rpc_openfuel missing update @ batteringram.entity: AntiHack ReloadHack: Request skipped (legacybow.entity)",
     "rpc rpc_openloot missing rpc client_recievelocalrelationships @ tincan.alarm.deployed: -",
     "rpc rpc_pump missing update @ waterwellstatic: Rust.Ai.Gen#.LivestockAnimal.RPC_Lead: MaxDistance { max: #.#, check_parent: false }",
-    "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
-    "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
-    "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_setendpoint missing rpc client_stoparming @ tincan.alarm.deployed: -",
     "rpc rpc_wantsdismount missing destroy oceanwreckbuoy @ magnetcrane.entity: -",
     "rpc rpc_wantsmount extra destroy mobileinventory.entity @ ptboat: -",
     "rpc rpc_wantsmount extra update @ pedaltrike: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc forcepositiontoparentoffset @ 1module_taxi: RPC_WantsMount: IsVisible(#)",
     "rpc server_createclan missing rpc client_domugshot @ clan_manager: ShopFront.CancelClicked: IsVisible(#.#)",
-    "rpc server_requestdata missing rpc rpc_triggeralarm @ twitchrivals2023_desk.ioent: -",
-    "rpc serverfractionalreloadinsert extra destroy cupboard.tool.deployed @ thompson.entity: AntiHack ReloadHack: Fractional reload not allowed (thompson.entity)",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ metalshield.entity: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc servertoggleplay missing effect drink_generic @ modular_car_radio: -",
     "rpc svdrink missing effect drink_generic @ waterwellstatic: -",
-    "rpc switchammoto missing destroy cupboard.tool.deployed @ thompson.entity: -",
 ]
 accepted = [
     "itemact: CLEntityThrow's VerifyClientAttack exposes a handcuffs attack-clock divergence (CooldownHack T-0.44 s, combat area) — let through: differ 168>167",

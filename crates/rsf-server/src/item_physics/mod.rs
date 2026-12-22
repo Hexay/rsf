@@ -10,6 +10,7 @@ pub mod dropped_item_pose;
 pub mod effects;
 pub mod gib;
 pub mod integrate;
+pub mod live_water;
 pub mod merge;
 pub mod net_position;
 pub mod pose_sync;

@@ -31,7 +31,7 @@ pub fn yaw_position(root: &[Local], ptz: bool) -> Vec3 {
 }
 
 /// `BaseMountable.ConvertVector`
-fn convert(a: f32) -> f32 {
+pub(super) fn convert(a: f32) -> f32 {
     if a > 180.0 {
         a - 360.0
     } else if a < -180.0 {

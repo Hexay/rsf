@@ -4,11 +4,11 @@
 use crate::spawn::{SpawnRng, XorshiftRng};
 
 /// `GetEntranceIndex` = `GetGridIndex(3, 0)`.
-const ENTRANCE: (i32, i32) = (3, 0);
+pub const ENTRANCE: (i32, i32) = (3, 0);
 
-struct Grid {
+pub struct Grid {
     res: i32,
-    cells: Vec<bool>,
+    pub cells: Vec<bool>,
 }
 
 impl Grid {
@@ -17,7 +17,7 @@ impl Grid {
     }
 
     /// `GetGridState`
-    fn get(&self, x: i32, y: i32) -> bool {
+    pub fn get(&self, x: i32, y: i32) -> bool {
         let i = self.index(x, y);
         i < self.cells.len() as i32 && (0..self.res).contains(&x) && (0..self.res).contains(&y) && self.cells[i as usize]
     }
@@ -51,10 +51,29 @@ impl Grid {
 /// One spawned cell: grid x (east), y (north), whether it is the entrance.
 pub type Cell = (i32, i32, bool);
 
+/// `grid` and `seed` as GenerateGrid leaves them.
+pub struct Layout {
+    pub grid: Grid,
+    pub seed: u32,
+}
+
 /// port: ProceduralDynamicDungeon.GenerateGrid (with SetEntrance(3, 0)) — the cells the prefab
 /// pick runs over, x-major as its loops; the neighbours name the prefab (`cell_path`).
 #[crate::probe::hit]
 pub fn generate(seed: u32, res: i32) -> Vec<Cell> {
+    let g = layout(seed, res).grid;
+    let mut out = Vec::new();
+    for l in 0..res {
+        for m in 0..res {
+            if g.get(l, m) {
+                out.push((l, m, (l, m) == ENTRANCE));
+            }
+        }
+    }
+    out
+}
+
+pub fn layout(seed: u32, res: i32) -> Layout {
     let mut rng = XorshiftRng(seed);
     let mut g = Grid { res, cells: (0..res * res).map(|_| rng.range_i(0, 2) == 0).collect() };
     let (x, y) = ENTRANCE;
@@ -79,13 +98,5 @@ pub fn generate(seed: u32, res: i32) -> Vec<Cell> {
             }
         }
     }
-    let mut out = Vec::new();
-    for l in 0..res {
-        for m in 0..res {
-            if g.get(l, m) {
-                out.push((l, m, (l, m) == ENTRANCE));
-            }
-        }
-    }
-    out
+    Layout { grid: g, seed: rng.0 }
 }
