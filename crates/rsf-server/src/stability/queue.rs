@@ -107,27 +107,29 @@ pub fn cycle(world: &mut World) {
 const NEIGHBOUR_MASK: i32 = -2_010_478_334;
 
 /// port: StabilityEntity.UpdateSurroundingsQueue.NotifyNeighbours — `OnPhysicsNeighbourChanged`
-/// on every entity within `|extents| + 1` of the centre: a stability entity's `StabilityCheck`,
-/// the others' `GroundWatch` (stability entities first; vanilla interleaves in overlap order).
+/// on every entity within `|extents| + 1` of the centre, in overlap order: a stability entity's
+/// `StabilityCheck`, the others' `GroundWatch`.
 #[crate::probe::hit]
 pub fn notify_neighbours(world: &mut World, b: Bounds) {
     if !world.resource::<ServerConfig>().stability.enabled {
         return;
     }
     let radius = b.extents.length() + 1.0;
-    let near = super::links::socketed_in_sphere(world, b.center, radius);
-    for e in near {
-        if world.get::<Stability>(e).is_some() {
-            stability_check(world, e);
-        }
-    }
     let Some(phys) = world.get_resource::<crate::physics::Physics>() else {
         return;
     };
-    let others = crate::building::vis::entities(world, phys, b.center, radius, NEIGHBOUR_MASK);
-    tracing::trace!(target: "rsf_server::building", "NotifyNeighbours {:?} r {radius}: {} entities", b.center, others.len());
-    for e in others {
-        if world.get_entity(e).is_ok() && world.get::<Stability>(e).is_none() {
+    let near = crate::building::vis::entities(world, phys, b.center, radius, NEIGHBOUR_MASK);
+    if tracing::enabled!(target: "rsf_server::building", tracing::Level::TRACE) {
+        let ids: Vec<u64> = near.iter().filter_map(|&e| world.get::<Networkable>(e).map(|n| n.id.0)).collect();
+        tracing::trace!(target: "rsf_server::building", "NotifyNeighbours {:?} r {radius}: {ids:?}", b.center);
+    }
+    for e in near {
+        if world.get_entity(e).is_err() {
+            continue;
+        }
+        if world.get::<Stability>(e).is_some() {
+            stability_check(world, e);
+        } else {
             crate::building::ground_watch::on_physics_neighbour_changed(world, e);
             // A GroundWatch kill: vanilla's later receivers run on a destroyed entity, sending nothing.
             if world.get::<crate::combat::hurt::Combat>(e).is_none_or(|c| !c.dead) && world.get_entity(e).is_ok() {
