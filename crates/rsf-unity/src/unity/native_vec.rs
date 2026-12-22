@@ -60,8 +60,8 @@ fn ortho_normal(n: Vec3) -> Vec3 {
     }
 }
 
-/// `lerp` in the player: `a·(1 - t) + b·t` per lane.
-fn lerp_native(a: Vec3, b: Vec3, t: f32) -> Vec3 {
+/// `lerp` in the player: `a·(1 - t) + b·t` per lane (Rigidbody interpolation's too).
+pub fn lerp_native(a: Vec3, b: Vec3, t: f32) -> Vec3 {
     let k = 1.0 - t;
     v3(a.x * k + b.x * t, a.y * k + b.y * t, a.z * k + b.z * t)
 }

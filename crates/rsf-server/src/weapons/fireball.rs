@@ -11,7 +11,7 @@ use rsf_physics::Vec3 as PVec3;
 use rsf_physics::math::unity::normalized_managed as normalized;
 
 use super::explosive::{has_flag, set_flag};
-use super::world_object::{EntityFlags, flags};
+use super::world_object::{EntityFlags, Parented, flags};
 use crate::combat::hit::HitInfo;
 use crate::entity::invoke_handler::{InvokeHandler, invoke_randomized};
 use crate::entity::{Transform, kill, network, spawn};
@@ -201,6 +201,32 @@ pub(crate) fn spawn_fireball(world: &mut World, prefab: u32, at: PVec3, pin: Opt
     Some(e)
 }
 
+/// `CreateEntity`, `SetParent(parent)`, `Spawn`: a wreck crate's fireball, at the crate's origin and
+/// facing world identity (ServerInit). Kinematic with its collider off, so never a body.
+pub(crate) fn spawn_on(world: &mut World, prefab: u32, parent: Entity) -> Option<Entity> {
+    let fields = world.resource::<Prefabs>().get(prefab)?.fields.fireball.clone()?;
+    let at = world.get::<Transform>(parent)?.position;
+    let e = spawn::create_prefab(world, prefab, at, crate::math::Vec3::ZERO, crate::math::Vec3::new(1.0, 1.0, 1.0))?;
+    let on = Parented { parent, bone: 0, local_pos: PVec3::ZERO, local_rot: rsf_physics::Quat::IDENTITY };
+    world.entity_mut(e).insert((on, crate::children::SpawnedBy(parent)));
+    let fb = rolled(world, e, fields);
+    crate::children::parenting::set_world_pose(world, e, at.into(), rsf_physics::Quat::IDENTITY);
+    world.entity_mut(e).insert((fb, EntityFlags(ON_FIRE)));
+    crate::item_physics::net_position::start_synced(world, e);
+    crate::entity::colliders::remove_prefab_colliders(world, e);
+    network::send_network_update_immediate(world, e);
+    Some(e)
+}
+
+/// `transform.position` and `transform.localPosition`.
+pub(super) fn positions(world: &World, e: Entity) -> (PVec3, PVec3) {
+    let at = world.get::<Transform>(e).map_or(PVec3::ZERO, |x| x.position.into());
+    match (crate::children::parenting::world_pose(world, e), world.get::<Parented>(e)) {
+        (Some((p, _)), Some(par)) => (p, par.local_pos),
+        _ => (at, at),
+    }
+}
+
 /// port: FireBall.ServerInit's rolls — the `Think` phase, the lifetime and the spread time; under
 /// lockstep its three invokes go on the `InvokeHandler` (vanilla runs a frame's due ones in list
 /// order, not time order), else on the fireball's own timers (`tick`).
@@ -246,11 +272,8 @@ pub fn run_method(world: &mut World, e: Entity, method: &str) -> bool {
     true
 }
 
-/// port: FireBall.Think — stationary under 0.05 m/s since the last `Think` over this frame's
-/// `deltaTime` (`lastPos` starts at zero; pinned: from its recorded rest), the
-/// flag sent on change, and heat while stationary.
-#[crate::probe::hit]
-/// `Think`'s `IsStationary` at its due `t` (pinned: rested by its recording and not unrested).
+/// `Think`'s `IsStationary` at its due `t`, `pos` its `localPosition` (pinned: rested by its
+/// recording and not unrested).
 pub(super) fn is_stationary(world: &World, f: &FireBall, t: f32, pos: PVec3) -> bool {
     match f.rest {
         Some((at, _)) => t + 1e-3 >= at && !super::fire_pins::unrest(world, f.uid, t),
@@ -261,20 +284,24 @@ pub(super) fn is_stationary(world: &World, f: &FireBall, t: f32, pos: PVec3) -> 
     }
 }
 
+/// port: FireBall.Think — stationary under 0.05 m/s of `localPosition` since the last `Think` over
+/// this frame's `deltaTime` (`lastPos` starts at zero, so one on a crate is from its first `Think`;
+/// pinned: from its recorded rest), the flag sent on change, and heat while stationary.
+#[crate::probe::hit]
 fn think(world: &mut World, e: Entity) {
     let Some(mut f) = world.get::<FireBall>(e).cloned() else { return };
     let t = f.next_think;
     f.next_think += f.fields.tick_rate;
-    let pos: PVec3 = world.get::<Transform>(e).map_or(PVec3::ZERO, |x| x.position.into());
+    let (pos, local) = positions(world, e);
     if let Some((at, rest)) = f.rest
         && t + 1e-3 >= at
         && let Some(mut x) = world.get_mut::<Transform>(e)
     {
         x.position = rest.into();
     }
-    let stationary = is_stationary(world, &f, t, pos);
+    let stationary = is_stationary(world, &f, t, local);
     tracing::trace!(target: "rsf_server::weapons", "fireball think f{} {e:?} {pos:?} stationary {stationary}", world.resource::<crate::sim::SimTime>().frame);
-    f.last_pos = pos;
+    f.last_pos = local;
     world.entity_mut(e).insert(f.clone());
     if stationary != has_flag(world, e, STATIONARY) {
         if stationary {

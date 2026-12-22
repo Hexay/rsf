@@ -3,7 +3,7 @@
 //! `(Time.time - Time.fixedTime) / fixedDeltaTime`; colliders stay at the step pose. Checked on
 //! the Bradley crew capture: flamethrower fireball 4865's Think / NetworkPositionTick poses equal
 //! the lerp of free-fall steps (half on a step frame, the newest on the frame after).
-//! TODO: rotation stays the step's (Unity slerps it; no consumer reads a fireball's rotation).
+//! TODO(exact): rotation stays the step's (Unity slerps it; a wreck crate's `EntityPosition` sends it).
 
 use bevy_ecs::prelude::*;
 

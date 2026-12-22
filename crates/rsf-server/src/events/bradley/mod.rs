@@ -33,7 +33,7 @@ use rsf_physics::{Quat, Vec3 as PVec3, v3};
 
 use crate::entity::invoke_handler::{self, InvokeHandler};
 
-pub use death::{hurt, on_attacked};
+pub use death::{hurt, hurt_or_die, on_attacked, on_died};
 pub use drive::fixed_update;
 pub use turret::late_update;
 

@@ -13,6 +13,8 @@ use crate::entity::player::Player;
 /// `ClanScoreEventType.EnableWaterTreatmentPlant` and `clan.scoreforenablingwatertreatmentplant` (3).
 // TODO: the other `clan.scorefor*` convars and their events.
 pub const ENABLE_WATER_TREATMENT_PLANT: (i32, i32) = (15, 3);
+/// `ClanScoreEventType.DestroyedBradley` and `clan.scorefordestroyingbradley` (50).
+pub const DESTROYED_BRADLEY: (i32, i32) = (7, 50);
 
 /// `BasePlayer.IsBot`.
 const BOT_USERID_BELOW: u64 = 10_000_000;
