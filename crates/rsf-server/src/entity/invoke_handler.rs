@@ -139,7 +139,7 @@ impl InvokeHandler {
     /// port: InvokeHandlerBase.ApplyAdds
     pub(super) fn apply_adds(&mut self, time: f32) {
         for a in std::mem::take(&mut self.add.vals) {
-            tracing::trace!(target: "rsf_server::invoke", "invoke add {} {} t {time} due {}", a.key.method, a.id, time + a.initial);
+            tracing::trace!(target: "rsf_server::invoke", "invoke add {} {} t {time} due {} slot {:?} of {}", a.key.method, a.id, time + a.initial, self.idx.get(&a.key), self.keys.len());
             self.insert(a, time + a.initial);
         }
         self.add.clear();
@@ -149,7 +149,7 @@ impl InvokeHandler {
     /// port: InvokeHandlerBase.ApplyRemoves
     pub(super) fn apply_removes(&mut self) {
         for a in std::mem::take(&mut self.del.vals) {
-            tracing::trace!(target: "rsf_server::invoke", "invoke remove {} {}", a.key.method, a.id);
+            tracing::trace!(target: "rsf_server::invoke", "invoke remove {} {} slot {:?} of {}", a.key.method, a.id, self.idx.get(&a.key), self.keys.len());
             self.remove(a.key);
         }
         self.del.clear();
@@ -220,8 +220,13 @@ impl InvokeHandler {
 /// port: InvokeHandler.InvokeRandomized — queued on `sender`'s list under lockstep (cadence
 /// only: `run` has the ported actions); nothing otherwise.
 pub fn invoke_randomized(world: &mut World, sender: Entity, method: &'static str, initial: f32, repeat: f32, random: f32) {
-    let Some(id) = world.get::<super::Networkable>(sender).map(|n| n.id.0) else { return };
-    let a = InvokeAction { key: Key::named(sender, method), id, initial, repeat, random };
+    invoke_keyed(world, Key::named(sender, method), initial, repeat, random);
+}
+
+/// [`invoke_randomized`] under `key`: its `seq` tells a sender's delegates of one method apart.
+pub fn invoke_keyed(world: &mut World, key: Key, initial: f32, repeat: f32, random: f32) {
+    let Some(id) = world.get::<super::Networkable>(key.sender).map(|n| n.id.0) else { return };
+    let a = InvokeAction { key, id, initial, repeat, random };
     match world.get_resource_mut::<InvokeHandler>() {
         Some(mut h) => h.queue_add(a),
         None => crate::determinism::boot_queue::hold(world, a),

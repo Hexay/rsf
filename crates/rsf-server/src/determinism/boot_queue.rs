@@ -47,7 +47,13 @@ pub fn cancel(world: &mut World, sender: Entity, method: &'static str) {
 pub fn take(world: &mut World, list: &[Row]) -> Vec<Row> {
     let Some(q) = world.remove_resource::<BootQueue>() else { return Vec::new() };
     let have: HashSet<Key> = list.iter().map(|r| r.2.key).collect();
-    q.0.into_iter().filter(|a| !have.contains(&a.key)).filter_map(|a| row(world, a)).collect()
+    q.0.into_iter().filter(|a| !have.contains(&a.key)).filter_map(|a| row(world, a).or_else(|| group_row(world, a))).collect()
+}
+
+/// A spawn group sender's held one-shot (a restored dwelling's `LateSpawn`), at its group's place.
+fn group_row(world: &World, a: InvokeAction) -> Option<Row> {
+    let site = crate::spawn_group::sender_site(world, a.key.sender, a.key.method)?;
+    Some((format!("{site}/{:020}", a.id), site, a))
 }
 
 /// The queued repeating adds of placed senders, out of the queue into the list at their start

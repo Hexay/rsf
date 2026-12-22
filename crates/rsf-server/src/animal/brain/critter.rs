@@ -5,7 +5,7 @@
 
 use rsf_ai::animal::Leaf;
 use rsf_ai::animal::critter::{Hearing, Mind};
-use rsf_ai::animal::critter_fsm::{self, ConnectionsEnv, CritterFsmEnv, NoPlayerConnections};
+use rsf_ai::animal::critter_fsm::{self, ConnectionsEnv, CritterFsmEnv, NoPlayerConnections, StopIdle};
 use rsf_ai::animal::critter_states::{self as cs, CritterEnv, Deactivate, Interested};
 use rsf_ai::fsm::Status;
 use rsf_ai::life::record::Rec;
@@ -41,6 +41,7 @@ pub(crate) struct Part {
     pub mind: Mind,
     pub hearing: Hearing,
     pub interested: Option<Interested>,
+    pub stop_idle: Option<StopIdle>,
     /// Deactivate holds the agent paused.
     pub deactivated: bool,
     /// Its networked flags (Reserved8 interested, Reserved12 deactivated).
@@ -48,22 +49,30 @@ pub(crate) struct Part {
     /// Unpaused once: until then binds and warps move only its nav position, the transform keeps
     /// the spawn/save pose (npc42 rabbit 2690; ai5-roam/ai8-herd window.end.sav critters' y).
     pub woke: bool,
+    pub frog: Option<super::frog::Frog>,
+}
+
+/// A serialized `Vector2` field.
+fn pair(r: &Rec, k: &str, default: [f32; 2]) -> [f32; 2] {
+    let a = r.pre.get(k).and_then(Value::as_array);
+    let g = |n: usize| a.and_then(|a| rsf_ai::life::record::f32_hex(a.get(n)?)).unwrap_or(default[n]);
+    [g(0), g(1)]
+}
+
+fn stop_idle(r: Option<&Rec>) -> StopIdle {
+    let d = StopIdle::default();
+    StopIdle { idle_duration_range: r.map_or(d.idle_duration_range, |r| pair(r, "idleDurationRange", d.idle_duration_range)), ..d }
 }
 
 fn interested(r: Option<&Rec>) -> Interested {
     let d = Interested::default();
     let Some(r) = r else { return d };
-    let pair = |k: &str, x: [f32; 2]| {
-        let a = r.pre.get(k).and_then(Value::as_array);
-        let g = |n: usize| a.and_then(|a| rsf_ai::life::record::f32_hex(a.get(n)?)).unwrap_or(x[n]);
-        [g(0), g(1)]
-    };
     let i = |k: &str, x: i32| r.pre.get(k).and_then(Value::as_i64).map_or(x, |v| v as i32);
     Interested {
-        distance: pair("distanceRange", d.distance),
+        distance: pair(r, "distanceRange", d.distance),
         min_speed: i("minSpeed", d.min_speed),
         max_speed: i("maxSpeed", d.max_speed),
-        duration: pair("interestedDurationRange", d.duration),
+        duration: pair(r, "interestedDurationRange", d.duration),
         post_animation: r.pre_f32("postAnimationDuration").unwrap_or(d.post_animation),
         ..d
     }
@@ -134,7 +143,7 @@ impl Host {
         n.evaluate(self, now, owner)
     }
 
-    /// The host-run critter bodies (Deactivate, Interested); None = not one of them.
+    /// The host-run critter bodies (Deactivate, Interested, StopIdle); None = not one of them.
     pub(super) fn critter_body(&mut self, kind: rsf_ai::animal::Kind, method: &str, rec: Option<&Rec>) -> Option<Status> {
         use rsf_ai::animal::Kind;
         Some(match (kind, method) {
@@ -144,6 +153,16 @@ impl Host {
                 Status::NONE
             }
             (Kind::Deactivate, _) => critter_fsm::deactivate_update(),
+            (Kind::StopIdle, m) => {
+                let mut body = self.critter().stop_idle.take().unwrap_or_else(|| stop_idle(rec));
+                let s = match m {
+                    ".OnStateEnter" => body.enter(self),
+                    ".OnStateUpdate" => body.update(self.now as f32),
+                    _ => Status::NONE,
+                };
+                self.critter().stop_idle = Some(body);
+                s
+            }
             (Kind::Interested, m) => {
                 let mut body = self.critter().interested.take().unwrap_or_else(|| interested(rec));
                 let mut mind = self.critter().mind;

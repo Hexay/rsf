@@ -4,9 +4,9 @@
 
 use bevy_ecs::prelude::*;
 use rsf_physics::layers::{layer, mask::SERVER_PLAYERS};
-use rsf_physics::{QueryFilter, Volume};
+use rsf_physics::{ColliderRef, QueryFilter, Volume};
 
-use super::checks::{obb, should_parent};
+use super::checks::{obb, shape, should_parent};
 use crate::entity::net_cached::{net_cached, with_query};
 use crate::entity::player::{Player, flags, life};
 use crate::entity::Networkable;
@@ -98,10 +98,18 @@ fn contacts_mut(world: &mut World, player: Entity) -> Option<Mut<'_, Contacts>> 
 #[crate::probe::hit]
 fn on_enter(world: &mut World, player: Entity, host: Entity, i: usize) {
     let Some(t) = trigger(world, host, i) else { return };
-    if should_parent(world, player, host, &t, false, false) {
-        parent(world, player, host);
+    if t.kind == Kind::Exclusion {
+        // TriggerParentExclusion.InterestedInObject
+        // TODO(exact): vanilla drops this enter for good; here it is retried each step until off the ladder
+        if t.ignore_if_on_ladder && crate::entity::standing::on_ladder(world, player) {
+            return;
+        }
+    } else {
+        if should_parent(world, player, host, &t, false, false) {
+            parent(world, player, host);
+        }
+        crate::plugins::trigger_hooks::entity_enter(world, crate::plugins::trigger_hooks::TriggerKind::Parent, host, player);
     }
-    crate::plugins::trigger_hooks::entity_enter(world, crate::plugins::trigger_hooks::TriggerKind::Parent, host, player);
     let Some(mut c) = contacts_mut(world, player) else { return };
     match c.inside.iter_mut().find(|c| c.host == host && c.trigger == i) {
         Some(c) => c.left = None,
@@ -112,9 +120,15 @@ fn on_enter(world: &mut World, player: Entity, host: Entity, i: usize) {
 /// port: TriggerParent.OnEntityLeave (a sleeper stays parented when `parentSleepers`).
 #[crate::probe::hit]
 fn leave(world: &mut World, player: Entity, host: Entity, i: usize) {
-    crate::plugins::trigger_hooks::entity_leave(world, crate::plugins::trigger_hooks::TriggerKind::Parent, host, player);
+    let exclusion = trigger(world, host, i).is_some_and(|t| t.kind == Kind::Exclusion);
+    if !exclusion {
+        crate::plugins::trigger_hooks::entity_leave(world, crate::plugins::trigger_hooks::TriggerKind::Parent, host, player);
+    }
     if let Some(mut c) = contacts_mut(world, player) {
         c.inside.retain(|c| !(c.host == host && c.trigger == i));
+    }
+    if exclusion {
+        return;
     }
     let sleeping = world.get::<Player>(player).is_some_and(|p| p.has(flags::SLEEPING));
     if !(trigger(world, host, i).is_some_and(|t| t.parent_sleepers) && sleeping) {
@@ -156,6 +170,13 @@ fn overlaps(world: &World, hosts: &[(u64, Entity)]) -> Vec<(Entity, Entity, usiz
             }
             let mut refs = Vec::new();
             phys.world.trigger_overlap(&Volume::Box(obb(world, host, t, 0.0)), &QueryFilter::mask(SERVER_PLAYERS), &mut refs);
+            if t.mesh.is_some() && !refs.is_empty() {
+                let hull = shape(world, &phys, host, t);
+                refs.retain(|r| {
+                    let ColliderRef::Dynamic(h) = *r else { return false };
+                    hull.as_ref().zip(phys.world.dynamic(h)).is_some_and(|(hull, c)| hull.touches(&c.geom))
+                });
+            }
             for owner in refs.into_iter().filter_map(|r| phys.world.describe(r).map(|(_, o)| o)) {
                 if let Some(&p) = world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(owner)) {
                     out.push((p, host, i));
@@ -211,7 +232,7 @@ fn run_on_tick(world: &mut World, player: Entity, now: f32) {
             leave(world, player, k.host, k.trigger);
             continue;
         }
-        let Some(t) = trigger(world, k.host, k.trigger) else { continue };
+        let Some(t) = trigger(world, k.host, k.trigger).filter(|t| t.kind != Kind::Exclusion) else { continue };
         let should = should_parent(world, player, k.host, &t, false, true);
         if let Some(left) = k.left {
             let sleeping = world.get::<Player>(player).is_some_and(|p| p.has(flags::SLEEPING));

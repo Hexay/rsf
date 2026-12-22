@@ -54,9 +54,16 @@ fn restricted(t: &str, macros: &HashSet<String>) -> String {
     let one = |l: &str| {
         let s = l.trim_start();
         let uses_macro = s.split_once(" use ").is_some_and(|(_, r)| r.split(|c: char| !(c.is_alphanumeric() || c == '_')).any(|w| macros.contains(w)));
-        if s.starts_with("//") || uses_macro { l.to_owned() } else { l.replace("pub(crate)", "pub").replace("pub(super)", "pub") }
+        if s.starts_with("//") || uses_macro { l.to_owned() } else { in_path(&l.replace("pub(crate)", "pub").replace("pub(super)", "pub")) }
     };
     t.split_inclusive('\n').map(one).collect()
+}
+
+/// `pub(in a::b)` → `pub`.
+fn in_path(l: &str) -> String {
+    let mut parts = l.split("pub(in ");
+    let first = parts.next().unwrap_or_default().to_owned();
+    parts.fold(first, |out, p| out + "pub" + p.split_once(')').map_or(p, |(_, rest)| rest))
 }
 
 fn sig_start(s: &Signature) -> usize {
@@ -185,6 +192,11 @@ mod tests {
         assert_eq!(pubs("impl A { const fn f(&self) {} }", false), "impl A { pub const fn f(&self) {} }");
         assert_eq!(pubs("impl T for A { fn f(&self) {} }", false), "impl T for A { fn f(&self) {} }");
         assert_eq!(pubs("thread_local! { static X: &'static str = \"\"; pub static Y: i32 = 0; }", false), "thread_local! { pub static X: &'static str = \"\"; pub static Y: i32 = 0; }");
+    }
+
+    #[test]
+    fn a_path_restriction_goes() {
+        assert_eq!(pubs("pub(in crate::a::b) fn f(x: (u8, u8)) {}", false), "pub fn f(x: (u8, u8)) {}");
     }
 
     #[test]
