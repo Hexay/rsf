@@ -24,12 +24,12 @@ frame_grid = true
 "window.sav" = "4408cb2b01a60dc58689b570934fa8df463dad340eb4cb937647b2eb67150765"
 
 [expect]
-max_differ = 21
+max_differ = 20
 max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 436
-max_payload_diffs = 143
+max_payload_diffs = 141
 absent = [
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
@@ -164,6 +164,7 @@ absent = [
     "rpc clentitythrow extra destroy player @ rock.entity: BaseMelee.CLEntityThrow: IsActiveItem",
     "rpc dosimpleupgrade extra destroy player @ door.hinged.industrial_a_c: -",
     "rpc startreload extra destroy player @ homing_missile_launcher.entity: -",
+    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand missing console player.cinematic_play @ -: -",
@@ -177,7 +178,6 @@ causes = [
     "ConsoleCommand missing rpc destroyui @ -: -",
     "ConsoleCommand missing rpc destroyui @ -: ClanManager.Server_DeleteRole: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc dragrpc missing rpc clientondialfailed @ community: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd missing rpc client_receiveteaminfo @ -: -",
     "rpc rpc_knockdoor extra destroy @ door.hinged.industrial_a_c: player hurt: # type # health # [player #]",

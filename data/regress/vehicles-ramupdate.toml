@@ -23,11 +23,11 @@ console = false
 "window.sav" = "f7d1aa1b08c03640d37d98403e110005f33c3fabf7b08be1a373685ffbec9cc5"
 
 [expect]
-max_differ = 81
+max_differ = 77
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 35
-max_payload_diffs = 366
+max_payload_diffs = 365
 absent = [
     "ConsoleCommand extra destroy mortar_shell_basic @ -: -",
     "ConsoleCommand extra rpc client_batteringramupdate @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
@@ -372,6 +372,9 @@ absent = [
     "rpc server_clearmapmarkers missing destroy @ -: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
     "rpc locksign missing rpc updateditemcontainer @ goldframe.xxl: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_openloot extra rpc updateditemcontainer @ goldframe.xxl: -",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -401,9 +404,6 @@ causes = [
     "ConsoleCommand missing rpc signalfromserverex @ -: StaticInstrument.Server_StopNote: FromMounted",
     "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient extra rpc updateditemcontainer @ microphonestand.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc broadcastsignalfromclient extra update @ hosetool.entity: -",
     "rpc broadcastsignalfromclient missing destroy dpvfuelstorage @ piano.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",

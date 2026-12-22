@@ -202,6 +202,7 @@ absent = [
     "ConsoleCommand extra destroy reinforcedwoodshield.entity @ -: -",
     "rpc rpc_wirestarted extra destroy reinforcedwoodshield.entity @ pipetool.entity: -",
     "rpc broadcastsignalfromclient missing rpc updateditemcontainer @ reinforcedwoodshield.entity: -",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AssignToFriend: IsVisible(#)",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: player hurt: #.# type # health #.# [player #]",
@@ -211,6 +212,7 @@ causes = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AssignToFriend: IsVisible(#)",
     "ConsoleCommand extra rpc client_setjustattacked @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
     "ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
@@ -245,7 +247,6 @@ causes = [
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: MoveItem: no item #",
-    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AssignToFriend: IsVisible(#)",
     "ConsoleCommand missing spawn player_corpse @ -: -",
     "rpc assigntofriend extra rpc directionaldamage @ modular_car_sleepingbag_campervan: AssignToFriend: IsVisible(#)",
     "rpc broadcastsignalfromclient extra rpc client_setjustattacked @ pipetool.entity: player hurt: #.# type # health #.# [player #]",

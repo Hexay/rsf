@@ -24,7 +24,7 @@ console = false
 "window.sav" = "2d6ecf972a69c56279e1dfd7b1fdbac7b550513dfcd678203659dec432312456"
 
 [expect]
-max_differ = 45
+max_differ = 46
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
@@ -176,6 +176,7 @@ causes = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: bite # → #: target not spawned",
+    "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing destroy cupboard.tool.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -215,4 +216,5 @@ accepted = [
     "a wrecked vehicle module's storage now drops vanilla's item_drop (VehicleModuleStorage.DoServerDestroy): paired, its contents (fraction/conditions) and neighbours' sends show; unmapped/differ down elsewhere — let through: state≠ 276>271",
     "PopulateLoot spans in windows (37b7b4e5a): oilrig crate still wrong (1 -> 1), different contents — let through: state≠ 273>267",
     "loot calls pair by container (derived loot-tick draw_tags): action #7's startfiring/updateditemcontainer divergence is unchanged, only its label loses the 'body #: quiet in vanilla … starts changed' validate line (that body's starts now match); differ 52→51, state 273→202, 2 causes gone — let through: cause back: rpc startfiring missing rpc updateditemcontainer @ watergun.entity: -",
+    "Teleport sends EntityPosition before ForcePositionTo as vanilla does; the judge now sees as near a spawn master sends too [exact-modelstate-fixes] — let through: differ 46>45",
 ]

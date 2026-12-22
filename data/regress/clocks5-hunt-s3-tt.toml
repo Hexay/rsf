@@ -28,16 +28,19 @@ console = false
 "window.sav" = "9da7089877b9f7a9934805633e72cf62c70cce2ad1f8229ed9839aee27d3ad7a"
 
 [expect]
-max_differ = 84
+max_differ = 82
 max_unmapped = 3
 max_kicked = 1
 max_unequal_probes = 1610
 max_state_diffs = 241
-max_payload_diffs = 151
+max_payload_diffs = 150
 absent = [
     "ConsoleCommand extra destroy chicken @ -: player hurt: # type # health # [player #]",
     "rpc server_onclientdemorecordingstatechanged missing destroy @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner None, active item Some(#) held None)",
     "ConsoleCommand missing destroy bandage.entity @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: -",
@@ -49,6 +52,7 @@ causes = [
     "ConsoleCommand extra rpc client_remotecancelledgesture @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: MoveItem: no item #",
+    "ConsoleCommand extra spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn dead_log_c @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing console chat.add @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
@@ -74,10 +78,7 @@ causes = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
     "ConsoleCommand missing spawn bandage.entity @ -: -",
     "ConsoleCommand missing spawn bandage.entity @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
-    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn generic_deploy @ -: -",
-    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn player @ -: -",
     "ConsoleCommand missing spawn player @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing spawn wood-pile @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",

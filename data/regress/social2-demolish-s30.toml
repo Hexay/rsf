@@ -21,7 +21,7 @@ console = false
 "window.sav" = "423ad9a863f6ce731a3bbb8fe84e8d6d2a0b54f0947d89087e85d51898d07b27"
 
 [expect]
-max_differ = 23
+max_differ = 22
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
@@ -158,6 +158,7 @@ absent = [
     "rpc reqlighttoggle extra destroy metalshield.entity @ -: PatternFirework.SetShellFuseLength: IsVisible(#.#)",
     "rpc rpc_wantsmount missing destroy player_temp_ragdoll @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc rpcsyncjoints @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.retro.deployed @ -: -",
@@ -167,7 +168,6 @@ causes = [
     "ConsoleCommand extra spawn goldframe.xxl @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
-    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc addauthorize missing update @ cupboard.tool.retro.deployed: -",
     "rpc broadcastsignalfromclient missing rpc client_receiveteaminfo @ jackhammer.entity: DoDemolish rejected: CanDemolish",
     "rpc broadcastsignalfromclient missing update @ bow_hunting.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/siegetower/siegetower.entity.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",

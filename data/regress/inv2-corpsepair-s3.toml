@@ -21,12 +21,12 @@ console = false
 "window.sav" = "542e865f7492be6764aaecbfcbded82547970516ba0e4b7e059c37dcc4c43237"
 
 [expect]
-max_differ = 8
+max_differ = 7
 max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 304
-max_payload_diffs = 102
+max_payload_diffs = 99
 absent = [
     "rpc onplayerlanded missing rpc client_setjustattacked @ -: -",
     "rpc rpc_wantsdismount extra rpc client_setjustattacked @ drumkit.deployed: -",
@@ -166,14 +166,15 @@ absent = [
     "rpc moveitem missing destroy @ -: player hurt: # type # health # [player #]",
     "rpc onprojectileupdate missing destroy @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc rpc_assist missing destroy @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra spawn pistol_revolver.entity @ -: BasePlayer.UpdateSpectatePositionFromDebugCamera: InputValidation([Vector#])",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing rpc addui @ -: player hurt: # type # health # [player #]",
-    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_pickupstart extra update @ player: -",
     "rpc server_swaproles missing rpc client_recievelocalrelationships @ clan_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]

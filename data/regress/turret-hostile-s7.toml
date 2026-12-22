@@ -23,7 +23,7 @@ console = false
 "window.sav" = "a78f66baecff2ddd502fa136a9fd9b1fafa9144518a318bbe9cf082c2c3b3747"
 
 [expect]
-max_differ = 62
+max_differ = 59
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -120,6 +120,7 @@ absent = [
     'rpc doplace missing rpc client_firegun @ building_planner.entity: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))',
     "ConsoleCommand extra console gametip.showtoast_translated @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ telephone.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: SERVER_WantsFire: CanFire",
@@ -153,7 +154,6 @@ causes = [
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn barricade.medieval @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'rpc doplace extra destroy pistol_revolver.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Underground Cave"))',
     "rpc doplace extra rpc client_setjustattacked @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
     'rpc doplace missing destroy loot_barrel_2 @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',

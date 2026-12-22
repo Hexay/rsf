@@ -23,12 +23,12 @@ console = false
 "window.sav" = "871c6f41c7927a93b41517c7c25dd7d486e1e8852095745bf5e7f8ed6d89ea6f"
 
 [expect]
-max_differ = 28
+max_differ = 26
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 125
-max_payload_diffs = 103
+max_payload_diffs = 102
 absent = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra console chat.add @ -: BasePlayer.RPC_ReqForceSwapSeat: CallsPerSecond(#)",
@@ -139,6 +139,7 @@ absent = [
     "rpc rpc_openloot missing destroy @ item_drop_backpack: ClanManager.Server_AcceptInvitation: CallsPerSecond(#)",
     "rpc onprojectileupdate extra destroy player @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc rpc_openloot extra destroy player @ item_drop_backpack: ClanManager.Server_AcceptInvitation: CallsPerSecond(#)",
+    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
@@ -156,7 +157,6 @@ causes = [
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing rpc setinheritedvelocity @ -: -",
     "ConsoleCommand missing spawn bandage.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing destroy spear_wooden.entity @ -: -",
     "rpc notifydebugcameraended missing spawn spear_wooden.entity @ player: ClanManager.Server_GetLogs: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "rpc playerattack extra rpc signalfromserverex @ player: -",

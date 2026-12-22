@@ -26,11 +26,11 @@ frame_grid = true
 "window.sav" = "1c4a8efcf831f1cd2488637116b34e84e7a9e60be89a9f38f1feabe9921bfe76"
 
 [expect]
-max_differ = 1
+max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 65
-max_payload_diffs = 4
-absent = []
-causes = ["ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]"]
+max_payload_diffs = 2
+absent = ["ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]"]
+causes = []

@@ -24,7 +24,7 @@ console = false
 "window.sav" = "c452679844cc32a3c5022ad5d7ac1a3d87941298afc80b62b3ed510068e21077"
 
 [expect]
-max_differ = 53
+max_differ = 51
 max_unmapped = 7
 max_kicked = 0
 max_unequal_probes = 0
@@ -251,6 +251,8 @@ absent = [
     "rpc rpc_wantsdismount extra destroy player @ batteringram.entity: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc server_setplayerrole extra destroy player @ clan_manager: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_reqremovehood extra update @ player: BasePlayer.RPC_ReqRemoveHood: IsVisible(#.#)",
+    "ConsoleCommand missing spawn player @ -: -",
+    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra effect battering-ram-door-open-end @ -: player hurt: # type # health # [player #]",
@@ -277,8 +279,6 @@ causes = [
     "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing spawn 50cal.left.entity @ -: BasePlayer.RPC_KeepAlive: IsVisible(#.#)",
     "ConsoleCommand missing spawn 50cal.left.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
-    "ConsoleCommand missing spawn player @ -: -",
-    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "World extra effect battering-ram-door-open-end @ -: player hurt: # type # health # [player #]",
     "rpc clentitythrow missing rpc signalfromserverex @ rock.entity: AntiHack ProjectileHack: Not throwable (rock.entity)",
     "rpc issuepetcommand missing effect attack @ player: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
