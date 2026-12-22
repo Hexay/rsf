@@ -3,7 +3,7 @@
 
 use serde_json::Value;
 
-use rsf_physics::{Quat, Vec3};
+use rsf_physics::{Obb, Quat, Vec3};
 
 use super::vehicle_parts::{num, quat, vec3};
 
@@ -17,9 +17,11 @@ pub enum Kind {
     DelayedExit,
     /// `TriggerParentElevator` (an Enclosed one).
     Elevator,
+    /// `TriggerParentExclusion`: what is inside is parented by no trigger. Never a parent itself.
+    Exclusion,
 }
 
-/// One parenting trigger with its collider as a box (a non-box collider: its bounds).
+/// One parenting trigger with its collider as a box (a mesh collider: its mesh's bounds, posed).
 #[derive(Debug, Clone, PartialEq)]
 pub struct ParentTrigger {
     pub kind: Kind,
@@ -30,6 +32,14 @@ pub struct ParentTrigger {
     pub center: Vec3,
     pub size: Vec3,
     pub rotation: Quat,
+    /// A mesh collider's unscaled `sharedMesh.bounds.size`, by which `parent::checks::shape` finds its hull.
+    /// `None` from an older dump, whose box above is empty.
+    pub mesh: Option<Vec3>,
+    /// `TriggerParent.triggerHeight`: the collider's world `bounds.size.y`.
+    /// TODO(exact): vanilla takes it in Awake, at the spawn pitch and roll; this is the upright host's
+    pub height: f32,
+    /// `TriggerParentExclusion.IgnoreIfOnLadder`.
+    pub ignore_if_on_ladder: bool,
     /// `TriggerParentEnclosed.Padding`.
     pub padding: f32,
     /// `TriggerParentEnclosed.intersectionMode == PivotPoint` (else `TriggerPoint`).
@@ -73,12 +83,15 @@ pub fn parse(c: &Value) -> Option<ParentTrigger> {
         "TriggerParentEnclosed" => Kind::Enclosed,
         "TriggerParentDelayedExit" => Kind::DelayedExit,
         "TriggerParentElevator" => Kind::Elevator,
+        "TriggerParentExclusion" => Kind::Exclusion,
         _ => return None,
     };
     let col = c.get("$colliders").and_then(Value::as_array)?.first()?;
     let scale = vec3(col.get("lossyScale")).unwrap_or(rsf_physics::v3(1.0, 1.0, 1.0));
-    let (center, size, rotation) = match col.get("$type").and_then(Value::as_str) {
-        Some("BoxCollider") => (vec3(col.get("center"))?, vec3(col.get("size"))?.mul_elem(scale), quat(col.get("rotation"))),
+    let mesh = vec3(col.get("meshSize"));
+    let (center, size, rotation) = match (col.get("$type").and_then(Value::as_str), mesh) {
+        (Some("BoxCollider"), _) => (vec3(col.get("center"))?, vec3(col.get("size"))?.mul_elem(scale), quat(col.get("rotation"))),
+        (_, Some(mesh)) => (vec3(col.get("meshCenter"))?, mesh.mul_elem(scale), quat(col.get("rotation"))),
         _ => (vec3(col.get("boundsCenter"))?, vec3(col.get("boundsSize"))?, Quat::IDENTITY),
     };
     Some(ParentTrigger {
@@ -88,6 +101,9 @@ pub fn parse(c: &Value) -> Option<ParentTrigger> {
         center,
         size,
         rotation,
+        mesh,
+        height: Obb { center, rotation, half: size * 0.5 }.axes().iter().zip([size.x, size.y, size.z]).map(|(a, s)| (a.y * s).abs()).sum(),
+        ignore_if_on_ladder: flag(c, "IgnoreIfOnLadder", false),
         padding: num(c, "Padding").unwrap_or(0.0),
         pivot_point: pivot_mode(c.get("intersectionMode")),
         parent_mounted_players: flag(c, "parentMountedPlayers", false),

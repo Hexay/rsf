@@ -173,7 +173,12 @@ impl Agent {
         if env.use_unity_navmesh() {
             return env.unity_agent().map_or([0.0; 3], |a| a.destination());
         }
-        if !self.has_path(env) { self.next } else { self.path.destination() }
+        self.destination_recast()
+    }
+
+    /// [`Agent::destination_ns`] with `AI.useUnityNavmesh` off.
+    pub fn destination_recast(&self) -> V3 {
+        if !self.following { self.next } else { self.path.destination() }
     }
 
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.get_destinationWS

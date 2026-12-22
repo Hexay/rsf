@@ -13,7 +13,7 @@ use super::{ColliderLibrary, Part, PartShape, Trs, place};
 use crate::math::unity::normalize_on_store;
 use crate::math::{Quat, Vec3};
 use crate::mesh::TriMesh;
-use crate::shape::{Collider, Owner};
+use crate::shape::{Collider, Geom, Owner};
 
 /// A destroying component (`destroy`) and the trigger parts under its GameObject.
 #[derive(Clone, Debug, PartialEq)]
@@ -108,6 +108,25 @@ impl ColliderLibrary {
     /// Prefab `id`'s trigger colliders.
     pub fn triggers(&self, id: u32) -> &[Part] {
         self.triggers.parts.get(&id).map_or(&[], Vec::as_slice)
+    }
+
+    /// Prefab `id`'s mesh trigger with these mesh bounds (`center` and `rotation` in prefab space, `size` the
+    /// mesh's own), placed for an entity at the pose `at`. Parts carry no names: the truth dump's collider is
+    /// found by its geometry.
+    pub fn mesh_trigger(&self, id: u32, center: Vec3, size: Vec3, rotation: Quat, at: (Vec3, Quat)) -> Option<Geom> {
+        const EPS: f32 = 1e-3;
+        let root = Trs { position: Vec3::ZERO, rotation: Quat::IDENTITY, scale: Vec3::ONE };
+        let part = self.triggers(id).iter().find(|part| {
+            let Some(Geom::Mesh { mesh, position, rotation: q, scale, .. }) = place::place(&self.triggers.meshes, part, &root, None, place::Form::Entity) else {
+                return false;
+            };
+            let b = mesh.local_bounds();
+            let middle = position + q.rotate(((b.min + b.max) * 0.5).mul_elem(scale));
+            let turned = q.x * rotation.x + q.y * rotation.y + q.z * rotation.z + q.w * rotation.w;
+            (middle - center).length() < EPS && (b.max - b.min - size).length() < EPS && turned.abs() > 1.0 - EPS
+        })?;
+        let root = Trs { position: at.0, rotation: normalize_on_store(at.1), scale: Vec3::ONE };
+        place::place(&self.triggers.meshes, part, &root, None, place::Form::Entity)
     }
 
     pub fn trigger_count(&self) -> usize {

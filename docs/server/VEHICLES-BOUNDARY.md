@@ -48,7 +48,7 @@ Index: VEHICLES.md.
 ### Pinned from the recording (`rsf.pins`, tools/replay `vehicles.rs`, `vehicle_tracks.rs`, `vehicle_deaths.rs`)
 
 - `vehicle_tracks`: every root rigid body's poses as vanilla's physics moved it (`track.rs`) —
-  vehicles, hackable crates and any other root entity no other pin or system moves (players, AI,
+  vehicles, hackable crates and any other root entity no other pin or system moves (players, AI, the cargo ship,
   dropped items, thrown/fired things, fireballs, corpses excluded); saved and pinned-world ones by
   uid, fresh ones by prefab + spawn ≤ 1 m / ±1 s; snapshot steps carry the group; one send's later
   deliveries to other viewers are not steps (tools/replay `send_rounds`), and a step within 0.05 s

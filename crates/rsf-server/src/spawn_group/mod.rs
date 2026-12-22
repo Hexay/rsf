@@ -45,7 +45,7 @@ use bevy_ecs::prelude::*;
 pub use data::{Dwelling, Group};
 pub use invokes::run;
 pub use loadout::{NpcDefs, restored_kit};
-pub use npc::{init_shared as npc_init_shared, server_init_spawned as npc_server_init};
+pub use npc::{init_shared as npc_init_shared, position_tick_spawned, server_init_spawned as npc_server_init};
 pub use members::{Instance, retire};
 pub use npc::{DwellingGroups, awake, restored_dwelling, restored_server_init as npc_restored_server_init};
 pub(crate) use create::create_in_as;

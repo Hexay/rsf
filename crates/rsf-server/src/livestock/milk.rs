@@ -8,8 +8,8 @@ use rsf_proto::generated::protobuf::{Entity as ProtoEntity, PersistentTimer};
 use super::Timer;
 use super::genes::{self, Gene};
 use super::herd::set_networked_flag;
+use super::timers::Persistent;
 use crate::base::flags;
-use crate::entity::invoke::{Invoke, due_at, schedule};
 use crate::entity::rpc_server::RpcError;
 use crate::entity::{NetId, NetIndex, Networkable};
 use crate::gather::give::{GiveReason, create, give_item};
@@ -21,7 +21,7 @@ pub const MILK_COW: u32 = 3_387_078_280;
 const MILK_READY: i32 = flags::RESERVED9;
 /// `Cow.MilkTimerId`.
 const MILK_TIMER: i32 = 5;
-const ENABLE_MILKING: Invoke = Invoke::Livestock(Timer::EnableMilking);
+pub(super) const TIMER: Persistent = Persistent { id: MILK_TIMER, fire: Timer::EnableMilking };
 
 pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessage) -> Result<bool, RpcError> {
     if msg.name_id != MILK_COW {
@@ -102,7 +102,8 @@ pub fn try_milk_with(world: &mut World, player: Entity, e: Entity, cooldown: Opt
 /// port: PersistentTimer.Start of the milk timer — `onStarted` = `SetMilkReady(false)`.
 #[crate::probe::hit]
 fn start_timer(world: &mut World, e: Entity, duration: f32) {
-    schedule(world, e, ENABLE_MILKING, duration.max(0.0));
+    let now = world.resource::<crate::sim::SimTime>().seconds();
+    TIMER.start(world, e, now, duration);
     set_networked_flag(world, e, MILK_READY, false);
 }
 
@@ -112,8 +113,7 @@ pub(super) fn copy_timer(world: &mut World, from: Entity, to: Entity, now: f32) 
     if cow(world, from).is_none() || cow(world, to).is_none() {
         return;
     }
-    let timer = super::timers::Persistent { id: MILK_TIMER, fire: ENABLE_MILKING };
-    if timer.copy(world, from, to, now) {
+    if TIMER.copy(world, from, to, now) {
         set_networked_flag(world, to, MILK_READY, false);
     }
 }
@@ -131,7 +131,8 @@ pub fn enable_milking(world: &mut World, e: Entity) {
 pub fn load(world: &mut World, e: Entity, disk: &ProtoEntity) {
     let Some(t) = disk.livestock_animal.as_deref().and_then(|l| l.timers.iter().find(|t| t.id == MILK_TIMER)) else { return };
     if t.remaining > 0.0 {
-        schedule(world, e, ENABLE_MILKING, t.remaining);
+        let now = world.resource::<crate::sim::SimTime>().seconds();
+        TIMER.start(world, e, now, t.remaining);
     } else if let Some(mut r) = world.get_mut::<crate::entity::saved::Restored>(e)
         && let Some(b) = r.0.base_entity.as_mut()
     {
@@ -148,7 +149,7 @@ pub fn save(world: &World, uid: u64, time: f32, timers: &mut Vec<PersistentTimer
         return;
     }
     timers.retain(|t| t.id != MILK_TIMER);
-    if let Some(at) = due_at(world, e, ENABLE_MILKING) {
+    if let Some(at) = TIMER.due(world, e) {
         timers.push(PersistentTimer { id: MILK_TIMER, remaining: (at - time).max(0.0) });
     }
 }

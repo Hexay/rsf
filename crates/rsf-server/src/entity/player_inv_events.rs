@@ -20,7 +20,9 @@ pub fn do_destroy(_world: &mut World, _player: Entity) {}
 /// an NPC's loadout (`spawn_group::loadout`).
 #[crate::probe::hit]
 pub fn on_clothing_changed(world: &mut World, player: Entity) {
-    super::invoke_lockstep::invoke(world, player, super::invoke::Invoke::DeferredServerUpdate, 0.0);
+    if !super::invoke_handler::is_invoking(world, player, super::invoke_lockstep::DEFERRED_SERVER_UPDATE) {
+        super::invoke_lockstep::invoke(world, player, super::invoke::Invoke::DeferredServerUpdate, 0.0);
+    }
 }
 
 /// port: PlayerInventory.DeferredServerUpdate — `ServerUpdate(0f)`.
