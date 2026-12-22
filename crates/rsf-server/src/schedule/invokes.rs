@@ -11,6 +11,7 @@ use crate::sim::SimTime;
 pub fn run_late_invokes(world: &mut World) {
     crate::item_physics::pose_sync::resume(world);
     run(world);
+    crate::spawn_group::anchored::run_later(world);
     crate::item_physics::net_position::run_late(world);
     // TODO(exact): InvokeHandler runs its curList in add order; bites go after the other late kinds
     crate::animal::puppet::land_late_bites(world);

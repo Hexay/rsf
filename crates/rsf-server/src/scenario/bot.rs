@@ -25,7 +25,8 @@ pub fn player(world: &mut World, prefab: u32, pos: crate::math::Vec3, euler: cra
     p.health = health;
     // the sleeper load's StartSleeping isn't vanilla's: a bot never slept (sleepStartTime −1)
     crate::entity::sleep_time::on_end_sleeping(world, e);
-    crate::entity::colliders::set_player_shape(world, e);
+    let shape = crate::entity::colliders::PlayerShape::of(world, e);
+    crate::entity::colliders::set_player_shape(world, e, shape);
     crate::entity::bot_colliders::add(world, e);
     Some(e)
 }

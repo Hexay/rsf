@@ -14,14 +14,14 @@ pub struct ClothingState {
     pub weight: f32,
 }
 
-/// port: BasePlayer.UpdateMoveSpeedFromClothing — each wearable's movement, aim and weight terms.
-#[crate::probe::hit]
-pub fn update_move_speed_from_clothing(world: &mut World, player: Entity) {
-    let worn = world.get::<super::inventory::PlayerInventory>(player).map(|i| i.containers.0[crate::item::moves::WEAR].items.clone()).unwrap_or_default();
-    let defs = world.resource::<crate::truth::ItemDefinitions>();
-    let (mut num, mut num2, mut num3) = (0.0f32, 0.0f32, 0.0f32);
+/// UpdateMoveSpeedFromClothing's sums over what the player wears now.
+pub fn worn_terms(world: &World, player: Entity) -> (MoveScales, ClothingState) {
+    let mut scales = world.get::<MoveScales>(player).copied().unwrap_or_default();
     let mut state = ClothingState::default();
-    for item in &worn {
+    let (mut num, mut num2, mut num3) = (0.0f32, 0.0f32, 0.0f32);
+    let worn = world.get::<super::inventory::PlayerInventory>(player).map_or(&[][..], |i| &i.containers.0[crate::item::moves::WEAR].items[..]);
+    let Some(defs) = world.get_resource::<crate::truth::ItemDefinitions>() else { return (scales, state) };
+    for item in worn {
         let Some(w) = defs.get(item.itemid).and_then(|d| d.wear.as_ref()) else { continue };
         state.clothing_blocks_aiming |= w.blocks_aiming;
         state.equipping_blocked |= w.blocks_equipping;
@@ -37,9 +37,15 @@ pub fn update_move_speed_from_clothing(world: &mut World, player: Entity) {
         num = num.max(num7);
         num2 += num7;
     }
-    let mut scales = world.get::<MoveScales>(player).copied().unwrap_or_default();
     scales.clothing_move_speed_reduction = num2.max(num);
     scales.clothing_water_speed_bonus = num3;
+    (scales, state)
+}
+
+/// port: BasePlayer.UpdateMoveSpeedFromClothing — each wearable's movement, aim and weight terms.
+#[crate::probe::hit]
+pub fn update_move_speed_from_clothing(world: &mut World, player: Entity) {
+    let (scales, state) = worn_terms(world, player);
     world.entity_mut(player).insert((scales, state));
     if state.equipping_blocked {
         super::inventory::update_active_item(world, player, 0);

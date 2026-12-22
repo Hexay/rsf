@@ -1,5 +1,9 @@
 //! A library part's world geometry under a placement's root transform.
 
+#[cfg(test)]
+#[path = "place_tests.rs"]
+mod tests;
+
 use std::sync::Arc;
 
 use super::{Part, PartShape, Trs};
@@ -84,16 +88,32 @@ impl super::ColliderLibrary {
 
     /// An entity's part under `root` as a collider (`place_part`, its `px_shape`).
     pub fn place_collider(&self, part: &Part, root: &Trs, primitive: Option<Vec3>, owner: crate::Owner) -> Option<crate::Collider> {
-        let geom = place(&self.meshes, part, root, primitive, Form::Entity)?;
-        Some(crate::Collider { geom, layer: part.layer, owner, px: px_shape(&self.meshes, part, root, primitive) })
+        let (geom, px) = entity(&self.meshes, part, root, primitive)?;
+        Some(crate::Collider { geom, layer: part.layer, owner, px })
     }
+}
+
+/// An entity's part: `place` and its `px_shape`.
+pub(super) fn entity(meshes: &[Arc<TriMesh>], part: &Part, root: &Trs, primitive: Option<Vec3>) -> Option<(Geom, Option<PxShape>)> {
+    let geom = place(meshes, part, root, primitive, Form::Entity)?;
+    let px = match geom {
+        // `place` gives these the same geometry in the static form.
+        Geom::Mesh { .. } | Geom::Sphere { .. } => px_of(geom.clone(), part, root, primitive),
+        _ => px_shape(meshes, part, root, primitive),
+    };
+    Some((geom, px))
 }
 
 /// `part`'s shape as the static pruner bounds it (PHYSICS.md § Static tree bounds): its static-actor
 /// pose, a box's half extents from the engine lossyScale (`primitive` as in `place`), a mesh's cooked local
 /// bounds under its lossyScale. `None` for a mesh index outside `meshes`.
 pub(super) fn px_shape(meshes: &[Arc<TriMesh>], part: &Part, root: &Trs, primitive: Option<Vec3>) -> Option<PxShape> {
-    Some(match (place(meshes, part, root, primitive, Form::Static)?, part.shape) {
+    px_of(place(meshes, part, root, primitive, Form::Static)?, part, root, primitive)
+}
+
+/// `px_shape` of `part` whose static-form geometry is `geom`.
+fn px_of(geom: Geom, part: &Part, root: &Trs, primitive: Option<Vec3>) -> Option<PxShape> {
+    Some(match (geom, part.shape) {
         (Geom::Box(o), PartShape::Box { size, .. }) => PxShape::Box {
             p: o.center,
             q: o.rotation,

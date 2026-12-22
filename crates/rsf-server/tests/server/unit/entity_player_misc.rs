@@ -6,7 +6,9 @@ use bevy_ecs::prelude::*;
 use rsf_server::entity::player_cleanup::{BotIds, reserve_bot_ids};
 use rsf_server::entity::player_flags::{has_flags, pf};
 use rsf_server::entity::player_inv_find::{is_birthday, month_day};
+use rsf_proto::generated::global::ModelState;
 use rsf_server::entity::player_misc::sanitize_player_name_string;
+use rsf_server::entity::player_model::{equal, get_model_water_level};
 use rsf_server::entity::player_move::{get_offset, is_swimming_factor, is_swimming_upright};
 use rsf_server::sim::SimTime;
 
@@ -27,6 +29,18 @@ fn swimming_bars_and_hysteresis() {
     assert!(!is_swimming_upright(0.6, 1.8, false));
     assert!(is_swimming_upright(0.6, 1.8, true));
     assert!(is_swimming_upright(0.65, 1.8, false));
+    assert_eq!((get_model_water_level(0.66, true), get_model_water_level(0.66, false), get_model_water_level(0.9, true)), (0.7, 0.66, 0.9));
+}
+
+/// ModelState.Equal: `waterLevel` and `ducking` within 0.001, `inheritedVelocity` not compared.
+#[test]
+fn model_states_within_the_tolerance_are_equal() {
+    let a = ModelState { flags: 4, water_level: 0.5, ..Default::default() };
+    let v = rsf_proto::generated::unityengine::Vector3 { x: 1.0, y: 0.0, z: 0.0 };
+    assert!(equal(&a, &ModelState { water_level: 0.5005, ducking: 0.0005, inherited_velocity: v.clone(), ..a.clone() }));
+    assert!(!equal(&a, &ModelState { water_level: 0.502, ..a.clone() }));
+    assert!(!equal(&a, &ModelState { flags: 5, ..a.clone() }));
+    assert!(!equal(&a, &ModelState { look_dir: v, ..a.clone() }));
 }
 
 #[test]

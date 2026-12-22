@@ -99,7 +99,7 @@ logs `N world-generation` colliders). Re-dump per build and per world (both are 
 
 Format 05 (`DSTR`) is `colliders5.bin`; readers reject newer formats, so 04's `colliders4.bin`
 and 03's `colliders.bin` stay for branches that predate them. The `.bv4` sidecar is per file
-(`task physics:bv4`; 05's equals 04's). Sidecars beside it (`.trig`, `.root`, `.door`, `.dorl`, `.bone`, `.targ`, `.dswp`, `.crn`) carry
+(`task physics:bv4`; 05's equals 04's). Sidecars beside it (`.trig`, `.wvis` (`WaterVisibilityTrigger`s, `library/water_ignores.rs`), `.root`, `.door`, `.dorl`, `.bone`, `.targ`, `.dswp`, `.crn`) carry
 data older readers ignore, so they add to a format without bumping it (SEMANTICS.md).
 `.biom` (`library/biome_visuals.rs`) holds each `BiomeVisuals`' inactive variants: a placement
 keeps the variant for `TerrainMeta.BiomeMap.GetBiomeMaxType` at the component (or `OverrideBiome`)

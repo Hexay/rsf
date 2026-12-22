@@ -128,7 +128,7 @@ fn on_receive_tick(
         return;
     };
     if let Some(ms) = &tick.model_state {
-        p.model_state = (**ms).clone();
+        p.model.tick = Some((**ms).clone());
     }
     // Incapacitated: the tick ends here — no mount input, position or rotation.
     if p.has(crate::combat::wounded::INCAPACITATED) {

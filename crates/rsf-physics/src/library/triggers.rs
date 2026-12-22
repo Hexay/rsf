@@ -31,6 +31,18 @@ pub(super) struct Triggers {
     pub destroyers: HashMap<u32, Vec<TriggerDestroyer>>,
 }
 
+impl Triggers {
+    pub fn instantiate(&self, id: u32, at: Trs, owner: Owner, out: &mut Vec<Collider>) {
+        let root = Trs { rotation: normalize_on_store(at.rotation), ..at };
+        let form = if owner == 0 { place::Form::Static } else { place::Form::Entity };
+        for part in self.parts.get(&id).into_iter().flatten() {
+            if let Some(geom) = place::place(&self.meshes, part, &root, None, form) {
+                out.push(Collider { geom, layer: part.layer, owner, px: None });
+            }
+        }
+    }
+}
+
 /// The bake's trigger collection, prefab by prefab.
 #[derive(Default)]
 pub(super) struct TriggerBake {
@@ -96,13 +108,7 @@ impl ColliderLibrary {
     /// Prefab `id`'s trigger colliders at a placement or entity transform, as `instantiate` places
     /// solids (owner 0: a map static).
     pub fn instantiate_triggers(&self, id: u32, position: Vec3, rotation: Quat, scale: Vec3, owner: Owner, out: &mut Vec<Collider>) {
-        let root = Trs { position, rotation: normalize_on_store(rotation), scale };
-        let form = if owner == 0 { place::Form::Static } else { place::Form::Entity };
-        for part in self.triggers.parts.get(&id).into_iter().flatten() {
-            if let Some(geom) = place::place(&self.triggers.meshes, part, &root, None, form) {
-                out.push(Collider { geom, layer: part.layer, owner, px: None });
-            }
-        }
+        self.triggers.instantiate(id, Trs { position, rotation, scale }, owner, out);
     }
 
     /// Prefab `id`'s trigger colliders.
@@ -131,10 +137,6 @@ impl ColliderLibrary {
 
     pub fn trigger_count(&self) -> usize {
         self.triggers.parts.values().map(Vec::len).sum()
-    }
-
-    pub(super) fn trigger_destroyers(&self, id: u32) -> &[TriggerDestroyer] {
-        self.triggers.destroyers.get(&id).map_or(&[], Vec::as_slice)
     }
 }
 

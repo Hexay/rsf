@@ -11,6 +11,8 @@ use rustc_hash::{FxHashMap, FxHashSet};
 use super::Networkable;
 use super::net_cached::{net_cached, with_query};
 use crate::base::flags::{self, BUSY};
+use crate::events::cargo::CargoShip;
+use crate::events::ch47::Ch47;
 use crate::sim::SimTime;
 use crate::truth::Prefabs;
 
@@ -107,8 +109,9 @@ pub fn on_flags_changed(world: &mut World, e: Entity) {
 
 /// port: BaseEntity.ShouldUseCastNoClipChecks and the overrides above, for every entity now: the
 /// owners of the colliders the noclip overlap defers to the casts. The base rule (a moving
-/// entity, `GetWorldVelocity().magnitude > 0`) holds for the replay's pinned bodies only
-/// (`vehicle::track::moving`).
+/// entity, `GetWorldVelocity().magnitude > 0`) holds for a sailing cargo ship or flying CH47, what is
+/// parented to them, and the replay's pinned bodies (`vehicle::track::moving`).
+/// TODO(exact): other live vehicles, what rides on a pinned body.
 #[crate::probe::hit]
 pub fn casting_owners(world: &mut World) -> Casting {
     ensure_rules(world);
@@ -132,7 +135,19 @@ pub fn casting_owners(world: &mut World) -> Casting {
         let animating = |e: Entity| q.get(e).is_ok_and(|(_, a, p)| a.is_some_and(|a| now - a.0 <= 10.0) || flags::of(p) & BUSY != 0);
         current.extend(candidates.animated.iter().filter(|&&(e, _)| animating(e)).map(|&(_, o)| o));
     });
+    let movers: Vec<Entity> = with_query::<Entity, Or<(With<CargoShip>, With<Ch47>)>, _>(world, |q, world| q.iter(world).collect());
+    for root in movers {
+        let aboard = super::root_pose::under(world, root);
+        current.extend(std::iter::once(root).chain(aboard).filter_map(|e| moving_owner(world, e)));
+    }
     Casting { candidates, current }
+}
+
+/// `e`'s collider owner when the base rule holds for it (no override of its own) and it moves.
+fn moving_owner(world: &World, e: Entity) -> Option<Owner> {
+    let n = world.get::<Networkable>(e).filter(|n| !world.resource::<Rules>().0.contains_key(&n.prefab_id))?;
+    let v = crate::deployable::sam::velocity::world_velocity(world, e);
+    (crate::math::unity::magnitude(v) > 0.0).then(|| super::colliders::owner(n.id))
 }
 
 /// What `casting_owners` leaves in the world, in its order (the `Rules` resource, its queries'
@@ -148,6 +163,8 @@ pub fn register(world: &mut World) {
     world.register_component::<crate::building::Placed>();
     world.register_component::<flags::BaseFlags>();
     world.register_component::<crate::entity::saved::Restored>();
+    world.register_component::<CargoShip>();
+    world.register_component::<Ch47>();
 }
 
 /// `casting_owners`' answer: the `Always` owners, shared until a networkable comes or goes, and

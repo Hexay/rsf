@@ -8,9 +8,7 @@ use rsf_physics::{Quat, Vec3 as PVec3, v3};
 
 use super::PatrolHeli;
 use super::data::HeliData;
-use crate::entity::Transform;
-use crate::entity::bounds::StoredRotation;
-use crate::item_physics::net_position::PositionTick;
+use crate::item_physics::net_position::mark_changed;
 use crate::math::mathf::{clamp01, lerp_exact, min};
 use crate::math::unity::{self, look_rotation};
 
@@ -40,18 +38,10 @@ fn dt(world: &World) -> f32 {
     world.resource::<crate::sim::SimTime>().delta
 }
 
-/// The heli's pose into its transform, marked for the position tick. `h.rot` is already the stored
-/// quaternion (`set_rotation`); storing again is not idempotent (ulps in `rot`).
+/// The heli's pose into its transform (`entity::root_pose`), marked for the position tick.
 pub fn write_pose(world: &mut World, e: Entity, h: &PatrolHeli) {
-    let stored = StoredRotation { q: h.rot, euler: unity::euler_angles(h.rot).into() };
-    if let Some(mut tf) = world.get_mut::<Transform>(e) {
-        tf.position = h.pos.into();
-        tf.rotation = stored.euler;
-    }
-    if let Some(mut t) = world.get_mut::<PositionTick>(e) {
-        t.changed = true;
-    }
-    world.entity_mut(e).insert(stored);
+    crate::entity::root_pose::write(world, e, h.pos, h.rot);
+    mark_changed(world, e);
 }
 
 pub use super::parent::{set_position, set_rotation};

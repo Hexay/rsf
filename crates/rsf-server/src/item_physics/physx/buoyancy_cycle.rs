@@ -1,8 +1,8 @@
 //! port: Buoyancy.Cycle for the boats and subs PhysX holds — `DoCycleBatched`'s mainland batch
 //! (`BuoyancyFixedUpdateBatched`, `UpdateSubmergedState`), after the vehicles' FixedUpdate and before
 //! the step, as `ServerMgr.FixedUpdate` orders them. Every instance is High priority (only kayaks and
-//! inflatables call `LowPriorityCheck`). Water: the water map and the ocean's waves (`ocean_waves`)
-//! over Ocean | Oceanside topology, then `WaterVolumeBurst` (`water_volumes`).
+//! inflatables call `LowPriorityCheck`). Water: `world::water_points`, then `WaterVolumeBurst`
+//! (`world::water_volumes`).
 //! TODO(exact): shore flow, the deep-sea
 //! batch, `WaterSystem.Collision.GetIgnore`, the deep-water raycasts; vanilla's instance list holds
 //! every Buoyancy (in-water boats, items), which `terrainHeight[i]` below reads across.
@@ -12,8 +12,8 @@ use rsf_physics::{Vec3, v3};
 
 use super::Scene;
 use super::buoyancy_defs::{self, Def};
-use super::water_volumes::{self, Volume};
 use crate::world::water_level_port::WaterInfo;
+use crate::world::water_volumes::{self, Volume};
 
 /// One instance's inputs, gathered before the batch.
 struct Instance {
@@ -26,9 +26,6 @@ struct Instance {
     com: Vec3,
     mass: f32,
 }
-
-/// Ocean | Oceanside: where `GetHeightArray` takes the ocean (`384`).
-const OCEAN_TOPOLOGY: i32 = 384;
 
 pub(super) fn cycle(world: &mut World, time: f32) {
     buoyancy_defs::forget_gone(world);
@@ -74,56 +71,18 @@ fn gather(world: &mut World) -> Vec<Instance> {
     out
 }
 
-/// port: WaterSystem.GetHeightArray(ref NativeArray,ref NativeArray,ref NativeArray,ref NativeArray,ref NativeArray,bool)
-/// port: WaterLevelBurst.GetBuoyancyWaterInfoBatched
-/// Both over every point of every instance in one batch.
+/// port: WaterLevelBurst.GetBuoyancyWaterInfoBatched — every point of every instance in one batch.
 #[crate::probe::hit]
 fn water_infos(world: &World, instances: &[Instance], vols: &[Volume]) -> Vec<WaterInfo> {
-    let heights = crate::world::terrain_meta_maps::height_map(world);
-    let water = crate::world::terrain_meta_maps::water_map(world);
-    let topo = crate::world::terrain_meta_maps::topology_map(world);
     let all: Vec<Vec3> = instances.iter().flat_map(|i| i.points.iter().copied()).collect();
-    // FillPointData's uv: (p - TerrainMeta.Position) * OneOverSize
-    let meta = crate::world::terrain_meta_port::TerrainMeta::of(world);
-    let uv = |p: &Vec3| {
-        meta.as_ref().map_or((0.0, 0.0), |m| {
-            let (o, s) = (crate::world::terrain_meta_port::position(m), crate::world::terrain_meta_port::one_over_size(m));
-            ((p.x - o.x) * s.x, (p.z - o.z) * s.z)
-        })
-    };
-    let terrain: Vec<f32> = all
-        .iter()
-        .map(|p| {
-            let (u, v) = uv(p);
-            heights.map_or(0.0, |h| h.height_from_uv(u, v))
-        })
-        .collect();
-    let topology: Vec<i32> = all
-        .iter()
-        .map(|p| {
-            let (u, v) = uv(p);
-            topo.map_or(0, |t| t.topology(u, v))
-        })
-        .collect();
-    let (waves, max_level) = wave_heights(world, &all, &terrain);
-    let water_h: Vec<f32> = all
-        .iter()
-        .zip(&topology)
-        .enumerate()
-        .map(|(j, (p, &t))| {
-            let (u, v) = uv(p);
-            let h = water.map_or(0.0, |w| w.water_height_fast(u, v));
-            let ocean = rsf_physics::water::OCEAN_LEVEL;
-            if h < ocean + max_level && t & OCEAN_TOPOLOGY != 0 { h.max(waves[j] + ocean) } else { h }
-        })
-        .collect();
+    let water = crate::world::water_points::sample(world, &all, crate::world::ocean_waves::Waves::FixedStep);
     let mut out = vec![WaterInfo::default(); all.len()];
     let mut start = 0;
     for (i, inst) in instances.iter().enumerate() {
         // Gotcha: vanilla indexes the terrain heights by instance, not point (`pointTerrainHeightNativeArray[i]`).
-        let th = terrain.get(i).copied().unwrap_or(0.0);
+        let th = water.get(i).map_or(0.0, |w| w.terrain);
         for j in start..start + inst.points.len() {
-            let (p, wh) = (all[j], water_h[j]);
+            let (p, wh) = (all[j], water[j].water);
             if p.y > wh
                 && let Some(info) = water_volumes::test(vols, p)
             {
@@ -144,33 +103,13 @@ fn water_infos(world: &World, instances: &[Instance], vols: &[Volume]) -> Vec<Wa
                 overall_depth: (wh - th).max(0.0),
                 surface_level: wh,
                 terrain_height: th,
-                topology: topology[j],
+                topology: water[j].topology,
                 ..WaterInfo::default()
             };
         }
         start += inst.points.len();
     }
     out
-}
-
-/// `GetHeightArray_Native`'s ocean part per point: `OceanSimulation.GetHeightBatch` (the wave times
-/// `GetHeightAttenuation` of the mainland shore distance and terrain height) and `MaxLevel()`; a calm
-/// sea (0, 0) without the ocean dump or weather. Without a shore map `hasTerrainTexturing` reads
-/// false: shore 0, no waves.
-fn wave_heights(world: &World, all: &[Vec3], terrain: &[f32]) -> (Vec<f32>, f32) {
-    let calm = || (vec![0.0; all.len()], 0.0);
-    let Some(ocean) = super::ocean_waves::of(world) else { return calm() };
-    let Some(pick) = super::ocean_waves::pick(world, ocean) else { return calm() };
-    let shore = world.get_resource::<crate::vehicle::shore_drift::ShoreMap>();
-    let heights = all
-        .iter()
-        .zip(terrain)
-        .map(|(p, &th)| {
-            let d = shore.map_or(0.0, |s| s.0.mainland.coarse_distance([p.x, p.y, p.z]));
-            ocean.height_raw(&pick, p.x, p.z) * ocean.attenuation(d, th)
-        })
-        .collect();
-    (heights, ocean.max_level(&pick))
 }
 
 /// port: BuoyancyForceAccumulationBurst.Compute for one instance, then the batch's apply loop:

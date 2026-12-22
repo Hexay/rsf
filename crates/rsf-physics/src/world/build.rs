@@ -111,6 +111,7 @@ impl PhysicsWorld {
         let mut statics: Vec<Collider> = Vec::new();
         let mut excludes = Vec::new();
         let mut ignores = Vec::new();
+        let mut water = Vec::new();
         let mut prevent = Vec::new();
         let mut triggers = Vec::new();
         let (placements, seeded) = map_placements(map, library);
@@ -121,7 +122,7 @@ impl PhysicsWorld {
         };
         let mut nested = Vec::new();
         for MapPlacement { id, position, rotation, scale, gone, woken, .. } in placements {
-            let before = (statics.len(), ignores.len(), prevent.len(), triggers.len());
+            let before = (statics.len(), ignores.len(), prevent.len(), triggers.len(), water.len());
             for n in library.nested_entities(id, position, rotation, scale) {
                 // a kept part's static index: the placement's first plus the kept parts before it
                 let idx = n.parts.iter().filter(|p| gone.solids.binary_search(p).is_err()).map(|&p| (before.0 + p as usize - gone.solids.partition_point(|&g| g < p)) as u32).collect();
@@ -132,6 +133,7 @@ impl PhysicsWorld {
             library.instantiate_ignores(id, position, rotation, scale, &mut ignores);
             library.instantiate_prevent(id, position, rotation, scale, &mut prevent);
             library.instantiate_triggers(id, position, rotation, scale, 0, &mut triggers);
+            library.instantiate_water_ignores(id, position, rotation, scale, 0, &mut water);
             if !gone.is_empty() {
                 let placed = statics.len();
                 drop_indices(&mut statics, before.0, &gone.solids);
@@ -139,6 +141,7 @@ impl PhysicsWorld {
                 drop_indices(&mut ignores, before.1, &gone.ignores);
                 drop_indices(&mut prevent, before.2, &gone.prevent);
                 drop_indices(&mut triggers, before.3, &gone.triggers);
+                drop_indices(&mut water, before.4, &gone.water);
                 report.destroyed += placed - statics.len();
             }
             report.with_colliders += usize::from(statics.len() > before.0);
@@ -157,6 +160,7 @@ impl PhysicsWorld {
             world.set_static_excludes(i, x);
         }
         world.set_terrain_ignores(ignores);
+        world.set_water_ignores(water);
         world.set_prevent_building(prevent);
         world.set_static_triggers(triggers);
         nested.into_iter().for_each(|(id, n, idx)| world.map_entities.push(id, n, idx));

@@ -32,6 +32,8 @@ pub struct Destroyed {
     pub prevent: Vec<u32>,
     /// Trigger parts (`ColliderLibrary::triggers` order).
     pub triggers: Vec<u32>,
+    /// `WaterVisibilityTrigger` volumes (`ColliderLibrary::water_ignores` order).
+    pub water: Vec<u32>,
 }
 
 impl Destroyer {
@@ -43,7 +45,7 @@ impl Destroyer {
 
 impl Destroyed {
     pub fn is_empty(&self) -> bool {
-        self.solids.is_empty() && self.ignores.is_empty() && self.prevent.is_empty() && self.triggers.is_empty()
+        self.solids.is_empty() && self.ignores.is_empty() && self.prevent.is_empty() && self.triggers.is_empty() && self.water.is_empty()
     }
 }
 
@@ -107,9 +109,11 @@ impl ColliderLibrary {
                 out.prevent.extend(&d.prevent);
             }
         }
-        for d in self.trigger_destroyers(id) {
-            if fires(d.kind, place::chain_position(&d.chain, &root), world_seed, &no_build) {
-                out.triggers.extend(&d.triggers);
+        for (list, gone) in [(&self.triggers, &mut out.triggers), (&self.water, &mut out.water)] {
+            for d in list.destroyers.get(&id).into_iter().flatten() {
+                if fires(d.kind, place::chain_position(&d.chain, &root), world_seed, &no_build) {
+                    gone.extend(&d.triggers);
+                }
             }
         }
         out.normalize();
@@ -124,11 +128,12 @@ impl Destroyed {
         self.ignores.extend(other.ignores);
         self.prevent.extend(other.prevent);
         self.triggers.extend(other.triggers);
+        self.water.extend(other.water);
         self.normalize();
     }
 
     fn normalize(&mut self) {
-        for v in [&mut self.solids, &mut self.ignores, &mut self.prevent, &mut self.triggers] {
+        for v in [&mut self.solids, &mut self.ignores, &mut self.prevent, &mut self.triggers, &mut self.water] {
             v.sort_unstable();
             v.dedup();
         }

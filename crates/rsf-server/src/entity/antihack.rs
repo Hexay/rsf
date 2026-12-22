@@ -26,8 +26,9 @@ pub struct AntiHackConfig(pub Config);
 pub struct AntiHack {
     pub state: AntiHackState,
     /// `modelState.flags` as the last finalize left them (`CheckModelState`): what a received
-    /// tick's `ShouldIgnore` reads, while `Player::model_state` is already the tick's.
+    /// tick's `ShouldIgnore` reads.
     pub model_flags: i32,
+    pub cached: super::antihack_speed::CachedAt,
 }
 
 /// Kicks the entity layer asks for; the connection layer carries them out this frame.
@@ -35,6 +36,7 @@ pub struct AntiHack {
 pub struct PendingKicks(pub Vec<(ConnId, String)>);
 
 pub use super::antihack_life::{reset, respawn};
+pub use super::teleport::{teleport, teleport_unrouted};
 
 /// `AntiHack.ShouldIgnore`'s view of the player, with `modelState.flags` = `model_flags`.
 fn subject(p: &Player, model_flags: i32) -> Subject {
@@ -56,7 +58,7 @@ fn kick(world: &mut World, e: Entity, reason: &str) {
     }
 }
 
-fn force(world: &mut World, e: Entity, which: ForceRpc, pos: rsf_physics::Vec3) {
+pub(super) fn force(world: &mut World, e: Entity, which: ForceRpc, pos: rsf_physics::Vec3) {
     let (Some(conn), Some(id)) = (
         world.get::<Player>(e).and_then(|p| p.owner),
         world.get::<Networkable>(e).map(|n| n.id),
@@ -91,7 +93,7 @@ pub fn receive_tick(world: &mut World, e: Entity, tick: &PlayerTick) {
         .get::<AntiHack>(e)
         .zip(world.get::<Player>(e))
         .map(|(ah, p)| {
-            let flags = ah.model_flags | p.model_state.flags;
+            let flags = ah.model_flags | p.model.tick.as_ref().unwrap_or(&p.model_state).flags;
             (subject(p, ah.model_flags), flags & model_flags::MOUNTED != 0)
         })
     else {
@@ -156,7 +158,9 @@ pub fn antihack_frame(world: &mut World) {
             && !p.has(flags::RECEIVING_SNAPSHOT);
         // `PlayerCache` holds every connected player, loading, asleep or dead too.
         let cached = p.owner.is_some();
-        let (model_flags, ducking) = (p.model_state.flags, p.model_state.ducking);
+        let loading = p.has(flags::RECEIVING_SNAPSHOT);
+        let model = p.model.tick.as_ref().unwrap_or(&p.model_state);
+        let (model_flags, ducking) = (model.flags, model.ducking);
         let who = subject(p, model_flags);
         let on_ladder = super::player_triggers::in_ladder(world, e);
         // port: BasePlayer.UpdateModelState's `ms.mounted = isMounted` on the finalized state: a
@@ -189,16 +193,14 @@ pub fn antihack_frame(world: &mut World) {
         let claimed = (ah.state.path.start(), ah.state.path.end());
         let (tick_dt, finalizing) = (ah.state.dt, ah.state.pending && active);
         let cast_before = ah.state.noclip.force_cast_time;
-        // port: BasePlayer.CheckModelState — the tick's model state becomes `modelState`.
+        if ah.state.pending && !loading {
+            super::player_model::check_model_state(world, e, cfg.modelstate && ah.state.triggered(now));
+        }
         let outcome = finalizing.then(|| {
             ah.model_flags = finalized_flags;
-            let ctx = MoveContext {
-                model_flags,
-                ducking,
-                on_ladder,
-                who,
-                ..MoveContext::default()
-            };
+            let ctx = MoveContext { model_flags, ducking, on_ladder, who, ..MoveContext::default() };
+            ah.cached = super::antihack_speed::refresh(world, e, pos);
+            let ctx = super::antihack_speed::with_player_terms(world, e, cfg.speedhack_water_threshold, ah.cached, ctx);
             let local = crate::parent::antihack::into_world(world, parent, &mut ah.state);
             let mut out = env.with_env(world, e, |env| ah.state.finalize(&cfg, &game, env, &ctx, pos, now));
             if let Some(l) = local {
@@ -222,12 +224,14 @@ pub fn antihack_frame(world: &mut World) {
             if out.change == PositionChange::Valid {
                 let to = crate::parent::set_local(world, e, out.position).unwrap_or(out.position);
                 move_to(world, e, to, time.seconds());
+                super::antihack_speed::refresh(world, e, to);
                 if let Some(view) = super::player_pins::view_angles(world, e)
                     && let Some(mut p) = world.get_mut::<Player>(e)
                 {
                     super::body_facing::network_update(&mut p, view);
                 }
             }
+            super::player_model::set_water_level(world, e);
             for v in &out.violations {
                 let what = v.collider.and_then(|c| phys.world.describe(c));
                 let prefab = what.map_or("", |(_, owner)| super::antihack_log::owner_prefab(world, owner));
@@ -262,45 +266,18 @@ pub fn antihack_frame(world: &mut World) {
     }
 }
 
-/// port: BasePlayer.Teleport(Vector3) — `MovePosition` (AntiHack tick path restarts in the parent's
-/// space; `ForceUpdateTriggers`: parenting, hurt), `ForcePositionTo`; Harmony first (`plugins::route`).
-#[crate::probe::hit]
-pub fn teleport(world: &mut World, e: Entity, to: crate::math::Vec3) {
-    if !crate::plugins::route::teleport(world, e, to) {
-        teleport_unrouted(world, e, to);
-    }
-}
-
-/// [`teleport`] without Harmony routing (a patched Teleport's original; plugin position writes).
-pub fn teleport_unrouted(world: &mut World, e: Entity, to: crate::math::Vec3) {
-    let _probe = crate::probe::call(world, "BasePlayer.Teleport", |w| crate::probe::Site {
-        ent: crate::probe::ent(w, e),
-        user: crate::probe::user(w, e),
-        v: vec![("position", to.into())],
-    });
-    let now = world.resource::<SimTime>().seconds();
-    let local = crate::parent::of(world, e).map(|p| crate::parent::to_local(world, p.entity, to.into()));
-    if let Some(mut ah) = world.get_mut::<AntiHack>(e) {
-        ah.state.teleport(local.unwrap_or(to.into()));
-    }
-    if let Some(l) = local {
-        crate::parent::set_local(world, e, l);
-    }
-    move_to(world, e, to.into(), now);
-    super::player_grid::move_player(world, e);
-    super::force_triggers::force_update_triggers(world, e, true, true, true);
-    force(world, e, ForceRpc::PositionTo, to.into());
-}
-
 /// A validated move: the server position, its broadcast, the group move, tick history, colliders.
 fn move_to(world: &mut World, e: Entity, to: rsf_physics::Vec3, now: f32) {
-    let Some(mut tf) = world.get_mut::<Transform>(e) else {
-        return;
-    };
-    tf.position = to.into();
+    place(world, e, to);
     let mut ent = world.entity_mut(e);
     ent.insert(PositionDirty);
     try_schedule_group_update(&mut ent, now);
+}
+
+/// The transform there, with its tick history and colliders.
+pub(super) fn place(world: &mut World, e: Entity, to: rsf_physics::Vec3) {
+    let Some(mut tf) = world.get_mut::<Transform>(e) else { return };
+    tf.position = to.into();
     tick_history::record(world, e);
     colliders::move_colliders(world, e);
 }

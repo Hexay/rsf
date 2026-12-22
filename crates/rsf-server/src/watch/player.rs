@@ -229,14 +229,13 @@ crate::default_fields!(crate::combat::state::CombatState, Player {
     "healingWhileCrawling" => |h| h.wounding.healing_while_crawling;
 });
 
-// ours derives the collider from the current state (`PlayerShape::of`); vanilla's is the last refresh's
 inventory::submit! {
     super::Field {
         path: "hasUprightCollider",
         read: |w, e| {
             w.get::<Player>(e)?;
             let mounted = w.get::<crate::vehicle::Mounted>(e).is_some();
-            Some(V::Bool(!mounted && crate::entity::colliders::PlayerShape::of(w, e) == crate::entity::colliders::PlayerShape::Standing))
+            Some(V::Bool(!mounted && crate::entity::colliders::PlayerShape::current(w, e).upright()))
         },
         set: None,
     }

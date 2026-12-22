@@ -50,6 +50,7 @@ pub fn spawn(world: &mut World, disk: &ProtoEntity) -> Entity {
         // port: BasePlayer.ServerInit's `eyes.bodyRotation = transform.rotation` (Load's `Euler(rot)`).
         body_rotation: crate::math::unity::builtins::euler3(rot.x, rot.y, rot.z),
         model_state: bp.model_state.as_deref().cloned().unwrap_or_default(),
+        model: Default::default(),
         owner: None,
         ticks: TickStream::default(),
         last_tick_time: None,
