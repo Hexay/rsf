@@ -14,6 +14,8 @@
 40 rsf.bbsat pl1 bbs assets/prefabs/player/player.prefab 0 0 0.05
 240 rsf.call bbs FinishBuilding
 241 rsf.tag pb PlayerBoat
+# warms vanilla's proto pool: a first PlayerBoat message has no lockCode, a recycled one an empty string
+244 server.save
 250 rsf.call blk ParentForcesFullStability
 260 rsf.call pb SetFlagLocal Reserved18 true
 262 rsf.call blk ParentForcesFullStability
