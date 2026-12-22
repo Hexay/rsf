@@ -118,7 +118,7 @@ pub fn fishing_rod(world: &mut World, e: Entity, disk: &ProtoEntity) {
 fn dungeon(world: &mut World, e: Entity, disk: &ProtoEntity) {
     base(world, e, disk);
     let Some(d) = disk.procedural_dungeon.as_deref() else { return };
-    let loaded = ProceduralDungeon { seed: d.seed, exit_portal_id: NetworkableId(d.exit_portal_id.0), map_offset: d.map_offset.clone(), ..Default::default() };
+    let loaded = ProceduralDungeon { seed: d.seed, exit_portal_id: NetworkableId(d.exit_portal_id.0), map_offset: d.map_offset.clone() };
     record(world, e, |r| r.procedural_dungeon = Some(Box::new(loaded)));
 }
 
@@ -128,7 +128,8 @@ fn dungeon(world: &mut World, e: Entity, disk: &ProtoEntity) {
 #[crate::probe::hit]
 fn deep_sea(world: &mut World, e: Entity, disk: &ProtoEntity) {
     base(world, e, disk);
-    if let Some(d) = disk.deep_sea_manager.as_deref() {
+    // Gotcha: a first insert moves the manager to a new archetype, which reorders queries
+    if let Some(d) = disk.deep_sea_manager.as_deref().filter(|d| !d.food_paid.is_empty()) {
         world.entity_mut(e).insert(FoodToll(d.food_paid.clone()));
     }
 }

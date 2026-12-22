@@ -29,21 +29,23 @@ mod tests {
 
     const DIR: &str = "";
 
-    fn parse(pre: &str, post: &str) -> Vector {
+    fn parse(pre: &str, post: &str) -> Result<Vector, String> {
         let line = format!(r#"{{"fn":"A.B","ent":null,"args":{{}},"pre":{{"nodes":[{pre}],"s":{{}}}},"post":{{"nodes":[{post}],"s":{{}}}},"calls":[],"enc":3,"src":"t#1"}}"#);
-        crate::format::parse(&line, std::path::Path::new(DIR)).unwrap()
+        crate::format::parse(&line, std::path::Path::new(DIR))
     }
 
     #[test]
-    fn the_new_id_is_a_field() {
-        let v = parse(r#"{"id":null,"type":"Door","v":{"a":0},"destroyed":true}"#, r#"{"id":7,"type":"Door","v":{"a":0}}"#);
+    fn the_new_id_is_a_field() -> Result<(), String> {
+        let v = parse(r#"{"id":null,"type":"Door","v":{"a":0},"destroyed":true}"#, r#"{"id":7,"type":"Door","v":{"a":0}}"#)?;
         assert_eq!(v.pre.nodes[0].v[NET_ID], Value::Null);
         assert_eq!((v.post.nodes[0].id, &v.post.nodes[0].v[NET_ID]), (None, &Value::from(7)));
+        Ok(())
     }
 
     #[test]
-    fn a_killed_this_stays_as_recorded() {
-        let v = parse(r#"{"id":null,"type":"Door","v":{},"destroyed":true}"#, r#"{"id":null,"type":"Door","v":{},"destroyed":true}"#);
+    fn a_killed_this_stays_as_recorded() -> Result<(), String> {
+        let v = parse(r#"{"id":null,"type":"Door","v":{},"destroyed":true}"#, r#"{"id":null,"type":"Door","v":{},"destroyed":true}"#)?;
         assert!(v.pre.nodes[0].destroyed && !v.pre.nodes[0].v.contains_key(NET_ID));
+        Ok(())
     }
 }
