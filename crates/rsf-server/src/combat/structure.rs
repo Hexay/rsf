@@ -171,8 +171,9 @@ fn spawn_one(world: &mut World, e: Entity, prefab: u32, local: PVec3, rot: rsf_p
     let Some(d) = crate::entity::spawn::create_prefab(world, prefab, at.into(), rotation, one) else {
         return;
     };
-    crate::lifecycle::server_init(world, d);
-    crate::entity::network::send_network_update_immediate(world, d);
+    // DebrisEntity.ServerInit: ResetRemovalTime comes before base.ServerInit
     let after = crate::populate::pinned::despawn_after(world, d, super::convars::DEBRIS_DESPAWN);
     crate::entity::invoke_lockstep::invoke(world, d, Invoke::Kill(crate::entity::invoke_lockstep::kill::DEBRIS), after);
+    crate::lifecycle::server_init(world, d);
+    crate::entity::network::send_network_update_immediate(world, d);
 }

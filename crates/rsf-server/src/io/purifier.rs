@@ -3,9 +3,23 @@
 
 use bevy_ecs::prelude::*;
 use rsf_io::kind::Kind;
+use rsf_physics::{Vec3, v3};
 
 use super::{IoState, node_id, with_io};
 use crate::children::SpawnedBy;
+use crate::children::templates::{Attach, ChildDef};
+
+/// Where `SpawnStorageEnt` puts the storage of a purifier without a parent: `SetParent(GetParentEntity())`
+/// leaves the anchor's local pose as the world's, near the map's origin (the template's own record).
+/// TODO(exact): on a campfire it is the campfire's child at that pose.
+pub fn unparented_storage(world: &World, root: Entity, d: &ChildDef) -> Option<Vec3> {
+    let loose = matches!(d.attach, Attach::Loose) && crate::children::parent_of(world, root).is_none();
+    if !loose || !crate::deployable::ctx::is(world, root, "WaterPurifier") {
+        return None;
+    }
+    let p = &d.disk.base_entity.as_ref()?.pos;
+    Some(v3(p.x, p.y, p.z))
+}
 
 fn is_purifier(world: &World, id: u64) -> bool {
     matches!(world.resource::<IoState>().io.nodes.get(&id).map(|n| &n.kind), Some(Kind::Liquid(x)) if x.purifier.is_some())

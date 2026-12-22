@@ -24,7 +24,7 @@ frame_grid = true
 "window.sav" = "6aec7d7c4165cb8829e02b06f4129ef4687c3cf808a80eaffe6fd90f82962552"
 
 [expect]
-max_differ = 25
+max_differ = 22
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -44,6 +44,9 @@ absent = [
     "rpc trylock missing destroy lock.code @ lock.code: -",
     "ConsoleCommand missing rpc client_currentclanchanged @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: -",
+    "ConsoleCommand missing effect electric-spotlight-reorient @ -: -",
+    "rpc doimmediatedemolish missing effect electric-spotlight-reorient @ fishtrophy.deployed: -",
+    "rpc server_setdir missing effect electric-spotlight-reorient @ electric.spotlight.deployed: -",
 ]
 causes = [
     "ConsoleCommand extra console gametip.showtoast_translated @ -: -",
@@ -52,12 +55,10 @@ causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy timer @ -: -",
-    "ConsoleCommand missing effect electric-spotlight-reorient @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "rpc dodrop missing rpc updateditemcontainer @ cassetterecorder.weapon: -",
     "rpc doimmediatedemolish extra console gametip.showtoast_translated @ crate_underwater_advanced: -",
     "rpc doimmediatedemolish extra destroy timer @ timer: -",
-    "rpc doimmediatedemolish missing effect electric-spotlight-reorient @ fishtrophy.deployed: -",
     "rpc rename extra update @ modular_car_sleepingbag_campervan: -",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ crate_underwater_advanced: -",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ marketterminal: -",
@@ -66,7 +67,6 @@ causes = [
     "rpc rpc_switch extra rpc updateditemcontainer @ simpleswitch_lightswitch: -",
     "rpc rpc_takeclone missing destroy timer @ potato.entity: -",
     "rpc server_requestdata missing rpc client_receiveadditionaldata @ timer: -",
-    "rpc server_setdir missing effect electric-spotlight-reorient @ electric.spotlight.deployed: -",
     "rpc server_settime missing update @ timer: -",
     "rpc server_tryopenmarket missing destroy timer @ marketterminal: -",
     "rpc setconfig missing update @ hbhfsensor.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

@@ -23,7 +23,7 @@ console = false
 "window.sav" = "f9d08809cca06390163b7cfa713eab650f809b0f4f06883af290a8a3c691bd3f"
 
 [expect]
-max_differ = 17
+max_differ = 14
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
@@ -141,6 +141,9 @@ absent = [
     "rpc moveitem missing destroy @ -: -",
     "ConsoleCommand missing spawn flamethrower.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc addui @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc addui @ -: Planner.StartDurationPlace: IsActiveItem",
+    "ConsoleCommand missing rpc destroyui @ -: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -149,9 +152,6 @@ causes = [
     "ConsoleCommand missing destroy frog @ -: -",
     "ConsoleCommand missing destroy spear_wooden.entity @ -: -",
     "ConsoleCommand missing effect confetticannon blast @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc addui @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing rpc addui @ -: Planner.StartDurationPlace: IsActiveItem",
-    "ConsoleCommand missing rpc destroyui @ -: -",
     "rpc blast missing rpc updateditemcontainer @ confetticannon.deployed: -",
     "rpc doplace missing destroy spear_wooden.entity @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc moveitem extra rpc updateditemcontainer @ -: -",

@@ -23,12 +23,12 @@ console = false
 "window.sav" = "c36182ca1b6321a9d29ab6056b5a364012e59efb9534eaa3dd48baeb9f6e0a77"
 
 [expect]
-max_differ = 47
+max_differ = 40
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 8
 max_state_diffs = 215
-max_payload_diffs = 103
+max_payload_diffs = 104
 absent = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: -",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -150,6 +150,14 @@ absent = [
     "rpc startdurationplace extra rpc updateditemcontainer @ building_planner.entity: Planner.StartDurationPlace: IsActiveItem",
     "ConsoleCommand extra spawn calfmale @ -: MoveItem: no item #",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc addui @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc addui @ -: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
+    "ConsoleCommand missing rpc addui @ -: RPC # rejected: MaxDistance(#)",
+    "ConsoleCommand missing rpc addui @ -: player hurt: # type # health # [player #]",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: -",
@@ -170,11 +178,6 @@ causes = [
     "ConsoleCommand missing destroy junkpile_j @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: RPC # rejected: MaxDistance(#)",
     "ConsoleCommand missing destroy stag @ -: ClanManager.Server_Invite: CallsPerSecond(#)",
-    "ConsoleCommand missing rpc addui @ -: -",
-    "ConsoleCommand missing rpc addui @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing rpc addui @ -: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
-    "ConsoleCommand missing rpc addui @ -: RPC # rejected: MaxDistance(#)",
-    "ConsoleCommand missing rpc addui @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
     "VoiceData missing destroy junkpile_j @ -: SV_Drink refused at Vec# { x: -#.#, y: #.#, z: #.# } (player at Vec# { x: -#.#, y: #.#, z: #.# })",
     "rpc doplace missing destroy junkpile_g @ building_planner.entity: -",
@@ -190,9 +193,7 @@ causes = [
     "rpc rpc_wantsmount missing destroy junkpile_b @ ballistagun.static.entity: RPC_WantsMount: seat taken",
     "rpc rpc_wantsmount missing destroy junkpile_d @ ballistagun.static.entity: -",
     "rpc rpc_wantsmount missing destroy junkpile_d @ chair.deployed: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
-    "rpc server_addmarker missing rpc client_receivemarkers @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "rpc server_addmarker missing rpc client_receivemarkers @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc server_addmarker extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc server_cancelinvitation missing destroy junkpile_d @ clan_manager: RPC_WantsMount: seat taken",
     "rpc server_clearmapmarkers extra spawn pistol_revolver.entity @ -: ClanManager.Server_UpdateRole: CallsPerSecond(#)",
     "rpc server_reloadstart missing destroy junkpile_b @ ballistagun.static.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -203,4 +204,5 @@ accepted = [
     "the 1e30 bot now dies as in vanilla (ValidBounds), so its later life pairs: probes paired 41->3684, unequal 0->539 (mostly ballista aim/clipping ulps); differ 110->82, unmapped 18->3, state 1714->1055 — let through: probes≠ 539>0",
     "regroups expose a viewer subscription out of phase with vanilla at a pinned animal/NPC switch (the leave pin hid it); see commit trailers — let through: differ 58>57; cause back: ConsoleCommand missing destroy stag @ -: ClanManager.Server_Invite: CallsPerSecond(#)",
     "PopulateLoot spans in windows (37b7b4e5a): ours' ids shift by one from loot held entities; a bandage now takes calf 45201's pinned pose — let through: differ 55>52; state≠ 232>227; cause back: rpc reload extra rpc cl_stopmontage @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+    'RPC was missing on master, now sent; differs by note label "" against absent [fix-wrong-actions-1] — let through: payload≠ 104>103',
 ]

@@ -14,7 +14,7 @@ pub mod det_ids;
 pub mod important;
 pub mod invoke_dump;
 pub mod input;
-mod place;
+pub(crate) mod place;
 pub mod spawnlog;
 pub mod start;
 pub mod start_list;

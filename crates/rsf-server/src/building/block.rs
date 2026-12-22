@@ -124,6 +124,25 @@ pub fn stop_flag(world: &mut World, e: Entity, flag: i32) {
     world.entity_mut(e).insert(NetworkDirty);
 }
 
+pub const STOP_DEMOLISHABLE: &str = "DecayEntity.StopBeingDemolishable";
+pub const STOP_ROTATABLE: &str = "BuildingBlock.StopBeingRotatable";
+
+/// The stops just armed on `e`, moved to lockstep's handler when it runs ([`placed_timers`] is
+/// ours' clock).
+pub fn invoke_stops(world: &mut World, e: Entity) {
+    if !world.contains_resource::<crate::entity::invoke_handler::InvokeHandler>() {
+        return;
+    }
+    let now = world.resource::<SimTime>().seconds();
+    let Some(mut p) = world.get_mut::<Placed>(e) else { return };
+    let stops = [(STOP_DEMOLISHABLE, p.stop_demolishable_at.take()), (STOP_ROTATABLE, p.stop_rotatable_at.take())];
+    for (method, at) in stops {
+        if let Some(at) = at {
+            crate::entity::invoke_handler::invoke_randomized(world, e, method, at - now, -1.0, 0.0);
+        }
+    }
+}
+
 /// A live save's open placement windows (`persist::rehydrate::construction`) close when the
 /// recording's did (`stream_pins` `window_closes`, on the pins' clock, which starts now); unseen
 /// ones stay open. A window whose stop invoke the clock pins recorded closes there instead

@@ -12,16 +12,20 @@ pub mod effects;
 pub mod explosive;
 pub mod fire_pins;
 pub mod fireball;
+pub mod fishing_rod;
 pub mod flight;
 pub mod flamethrower;
+pub mod handcuffs;
 pub mod jackhammer;
 pub mod launcher;
+pub mod metal_detector;
 pub mod radius_damage;
 pub mod server_projectile;
 pub mod server_projectile_port;
 mod start_contact;
 pub mod throw;
 pub mod thrown;
+mod tools;
 pub mod world_object;
 pub mod world_projectile;
 
@@ -105,7 +109,7 @@ pub fn on_weapon_rpc(
         explosive::dud::RPC_PICKUP if is("DudTimedExplosive") => {
             explosive::dud::rpc_pickup(world, player, target);
         }
-        _ => return Ok(false),
+        _ => return tools::on_rpc(world, player, target, msg),
     }
     Ok(true)
 }

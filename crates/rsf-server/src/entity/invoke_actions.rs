@@ -61,6 +61,8 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         crate::vehicle::mounted_weapon::UPDATE_CLIENT => crate::vehicle::mounted_weapon::update_client(world, e, true),
         "MetalDetectorSource.SpawnSources" => crate::metal_detector_source::spawn_sources(world, e),
         "MetalDetectorSource.Timeout" => super::kill::kill(world, e),
+        crate::weapons::metal_detector::DETECT_LONG_RANGE => crate::weapons::metal_detector::detect_long_range(world, e),
+        crate::weapons::metal_detector::SEND_NEAREST_DISTANCE => crate::weapons::metal_detector::send_nearest_distance(world, e),
         m if super::invoke_lockstep::is_kill(m) => super::kill::kill(world, e),
         super::invoke_lockstep::IDLE_DESTROY => super::world_item::idle_destroy(world, e),
         super::server_fall::METHOD => super::server_fall::server_fall(world, e),
@@ -101,9 +103,16 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         crate::npc::brain::wake_trigger::TICK => crate::npc::brain::wake_trigger::tick_wake_aiz(world, e),
         crate::npc::brain::wake_trigger::SLEEP_AI => crate::npc::brain::wake_trigger::sleep_ai(world, e),
         m if crate::animal::brain::is_predator_invoke(m) => crate::animal::brain::run_predator_invoke(world, e, m, a.key.seq),
-        "BasePlayer.TeamUpdate" if world.get::<super::player::Player>(e).is_some() => {
+        super::inventory_tick::INVENTORY_UPDATE => super::inventory_tick::inventory_update(world, e),
+        super::inventory_tick::TEAM_UPDATE if world.get::<super::player::Player>(e).is_some() => {
             crate::teams::update::team_update(world, e, false);
         }
+        crate::building::block::STOP_DEMOLISHABLE => crate::building::block::stop_flag(world, e, crate::building::block::flags::DEMOLISH),
+        crate::building::block::STOP_ROTATABLE => crate::building::block::stop_flag(world, e, crate::building::block::flags::CAN_ROTATE),
+        crate::teams::update::DELAYED_TEAM_UPDATE => super::player_life::delayed_team_update(world, e),
+        crate::metabolism::offline::METHOD => crate::metabolism::offline::handler_run(world, e),
+        crate::privilege::cupboard::DELAYED_UPDATE => crate::privilege::cupboard::delayed_update(world, e),
+        crate::loot::player_loot::SEND_UPDATE => crate::loot::player_loot::run_send_update(world, e),
         super::loot_rads::INFLICT => super::loot_rads::inflict_rads_from_container(world, e),
         super::loot_rads::CHECK => super::loot_rads::check_rads_in_container(world, e),
         crate::clans::HANDLE_EVENTS => crate::clans::tracker::handle_events(world),
@@ -116,9 +125,13 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
     }
 }
 
-/// The invoke side of NPCShopKeeper.DelayedSleepEnd → BasePlayer.EndSleeping: its invokes, the
-/// forced collider refresh, and `RunOfflineMetabolism(false)` cancels the offline metabolism tick.
+/// NPCShopKeeper.DelayedSleepEnd → BasePlayer.EndSleeping for a loaded NPC: `Sleeping` off its
+/// record, its invokes, the forced collider refresh, and `RunOfflineMetabolism(false)`.
 fn npc_end_sleeping(world: &mut World, a: InvokeAction) {
+    if let Some(bp) = world.get_mut::<super::saved::Restored>(a.key.sender).as_mut().and_then(|r| r.0.base_player.as_mut()) {
+        bp.player_flags &= !super::player::flags::SLEEPING;
+    }
+    super::network::send_network_update(world, a.key.sender);
     super::player::end_sleeping_invokes(world, a.key.sender);
     super::colliders::refresh_due(world, a.key.sender, true);
     super::bot_colliders::add(world, a.key.sender);

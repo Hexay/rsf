@@ -28,7 +28,7 @@ console = false
 "window.sav" = "9da7089877b9f7a9934805633e72cf62c70cce2ad1f8229ed9839aee27d3ad7a"
 
 [expect]
-max_differ = 82
+max_differ = 73
 max_unmapped = 3
 max_kicked = 1
 max_unequal_probes = 1610
@@ -41,6 +41,11 @@ absent = [
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc destroyui @ -: -",
+    "ConsoleCommand missing rpc destroyui @ -: RPC_PickupStart: MaxDistance(#)",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "rpc server_removepointofinterest missing destroy bandage.entity @ -: BasePlayer.Server_RemovePointOfInterest: CallsPerSecond(#)",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: -",
@@ -68,10 +73,7 @@ causes = [
     "ConsoleCommand missing destroy player @ -: MoveItem: no item #",
     "ConsoleCommand missing effect metal1 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing note.inv @ -: -",
-    "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc destroyui @ -: -",
-    "ConsoleCommand missing rpc destroyui @ -: RPC_PickupStart: MaxDistance(#)",
     "ConsoleCommand missing rpc forcepositionto @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
     "ConsoleCommand missing rpc updateditemcontainer @ -: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
@@ -99,10 +101,9 @@ causes = [
     "rpc pickup missing rpc updateditemcontainer @ halloween-wood-collectable: Pickup: MaxDistance(#)/CanInteract failed",
     "rpc rpc_keepalive missing destroy @ -: BasePlayer.RPC_KeepAlive: IsVisible(#.#)",
     "rpc rpc_pickupstart extra destroy bandage.entity @ goldframe.small: RPC_PickupStart: MaxDistance(#)",
-    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_cancelinvitation missing destroy player @ clan_manager: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc server_clearpointsofinterest missing rpc updateditemcontainer @ -: -",
-    "rpc server_removepointofinterest missing destroy bandage.entity @ -: BasePlayer.Server_RemovePointOfInterest: CallsPerSecond(#)",
+    "rpc server_removepointofinterest missing destroy bandage.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc server_setplayerrole extra destroy pistol_revolver.entity @ clan_manager: player died: type None initiator # weapon # [player #]",
     "rpc server_switchammoto missing console chat.add @ mortar.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
     "rpc server_updaterole missing spawn player_corpse @ clan_manager: BasePlayer.Server_RemovePing: CallsPerSecond(#)",

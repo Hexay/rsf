@@ -116,6 +116,7 @@ pub fn fixed_update(env: &mut WorldEnv, v: &mut Vehicle) {
         None => rsf_vehicle::car_physics_update::new(&mut cenv, wheels.len(), mid, now),
     };
     rsf_vehicle::car_physics_update::fixed_update(&mut cenv, &mut st, &f.settings, &wheels, dt, speed);
+    crate::item_physics::physx::car_trace::tyres(v.id, speed, &st);
     v.car.physics = Some(st);
 }
 

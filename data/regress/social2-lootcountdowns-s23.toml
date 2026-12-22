@@ -21,12 +21,12 @@ console = false
 "window.sav" = "1a7a57790fd34dc5cce5410bcebf0795619110c86a71d648fc7ccc7795f77258"
 
 [expect]
-max_differ = 14
+max_differ = 9
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 278
 max_state_diffs = 203
-max_payload_diffs = 102
+max_payload_diffs = 103
 absent = [
     "ConsoleCommand missing destroy @ -: BasePlayer.Server_RequestLootCountdowns: CallsPerSecond(#)",
     "rpc server_clearpointsofinterest missing rpc client_receiveteaminfo @ -: -",
@@ -133,18 +133,18 @@ absent = [
     "rpc serverfractionalreloadinsert extra rpc client_setjustattacked @ pistol_revolver.entity: RPC #: IsActiveItem failed",
     "ConsoleCommand extra rpc client_currentclanchanged @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc addui @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/casino/slotmachine/slotmachine.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
-]
-causes = [
-    "ConsoleCommand missing console chat.add2 @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: StaticInstrument.Server_StopNote: FromMounted",
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc addui @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/casino/slotmachine/slotmachine.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: player hurt: # type # health #.# [player #]",
+]
+causes = [
+    "ConsoleCommand missing console chat.add2 @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd extra rpc signalfromserverex @ -: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
     "rpc moveitem missing rpc forcepositiontoparentoffset @ -: MoveItem: no item #",
     "rpc rpc_lootplayer missing update @ player: -",
-    "rpc server_addmarker missing rpc client_receivemarkers @ -: player hurt: # type # health #.# [player #]",
     "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: -",
     "rpc server_createclan missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_startgesture extra rpc signalfromserverex @ -: BasePlayer.Server_StartGesture: CallsPerSecond(#)",
@@ -154,4 +154,5 @@ accepted = [
     "net ids track vanilla (spawn pins, ported uid takes): entities pair by matched ids, other areas' causes and state pairing shift — let through: state≠ 551>546",
     "slot @1 of box 2689 holds a different item (upstream loot-roll itemid divergence); vanilla's food item is Refrigerated, old code flagged our non-food item and matched by accident — let through: state≠ 550>549",
     "vanilla kicks RPC_WantsMount user …000 x2 [fix-vehicles34b-pin] — let through: kicked 15>13",
+    'RPC was missing on master, now sent; differs by a map note from before the recording, note label "" against absent [fix-wrong-actions-1] — let through: payload≠ 103>102',
 ]

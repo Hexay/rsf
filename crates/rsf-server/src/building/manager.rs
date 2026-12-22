@@ -19,6 +19,8 @@ pub struct BuildingManager {
     pub buildings: BTreeMap<u32, Vec<Entity>>,
     /// `RoomOcclusionManager.PortalStateVersion`; kept here because a new resource reorders queries.
     pub portal_state_version: i32,
+    /// `decayEntities`: the decay entities in no building.
+    pub loose: super::world_list::WorldList,
 }
 
 impl BuildingManager {
@@ -29,11 +31,11 @@ impl BuildingManager {
         self.max_id
     }
 
-    /// port: BuildingManager.Add (id 0 entities are not tracked here)
+    /// port: BuildingManager.Add
     #[crate::probe::hit]
     fn add(&mut self, id: u32, e: Entity) {
         if id == 0 {
-            return;
+            return self.loose.add(e);
         }
         let list = self.buildings.entry(id).or_default();
         if !list.contains(&e) {
@@ -44,8 +46,13 @@ impl BuildingManager {
     /// port: BuildingManager.Remove — an emptied building is disposed.
     #[crate::probe::hit]
     fn remove(&mut self, id: u32, e: Entity) {
+        if id == 0 {
+            return self.loose.remove(e);
+        }
         if let Some(list) = self.buildings.get_mut(&id) {
-            list.retain(|&x| x != e);
+            if let Some(i) = list.iter().position(|&x| x == e) {
+                list.swap_remove(i);
+            }
             if list.is_empty() {
                 self.buildings.remove(&id);
             }

@@ -105,7 +105,8 @@ impl super::body::Body {
     /// Unity's transform sync for the `moved` owners: each of their shapes, in getShapes order [inferred from the
     /// one camper capture: the bbq's two boxes in that order], re-placed (`box_local_pose`, setLocalPose) and the mass
     /// distribution re-derived after each — BoxCollider 0xd650a0 then the Rigidbody's update 0xd7a850, one round per
-    /// shape. `chain(net id)` is the owner's transform chain, `body` the Rigidbody's, root first.
+    /// shape, none for a pose that comes out the same (a loaded camper's hood, det-ai-short 11914). `chain(net id)` is
+    /// the owner's transform chain, `body` the Rigidbody's, root first.
     pub fn sync_moved(&mut self, moved: &[u64], chain: impl Fn(u64) -> Option<Vec<Trs>>, body: &[Trs]) -> Result<(), String> {
         for i in 0..self.shapes.len() {
             let Some(o) = self.owners.get(i).and_then(|w| owner(w)).filter(|o| moved.contains(&o.entity)) else { continue };
@@ -115,8 +116,11 @@ impl super::body::Body {
             let mut collider = chain(o.entity).ok_or_else(|| format!("shape pose: owner {} has no transform", o.entity))?;
             collider.extend(o.levels);
             let (p, q) = box_local_pose(&collider, o.center, body);
+            let before = self.shapes[i].clone();
             self.set_shape_local_pose(i, p, q);
-            self.update_mass_distribution()?;
+            if self.shapes[i] != before {
+                self.update_mass_distribution()?;
+            }
         }
         Ok(())
     }
