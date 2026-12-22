@@ -7,6 +7,7 @@
 pub mod boot_queue;
 pub mod census;
 mod census_chain;
+mod census_label;
 mod census_rand;
 pub mod census_pairs;
 pub mod det_ids;

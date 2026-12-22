@@ -56,12 +56,13 @@ pub fn load_time(world: &World) -> f32 {
 
 /// [`time`] outside any fixed step: the frame's `Time.time`.
 pub fn frame_time(world: &World) -> f32 {
-    let Some(s) = world.get_resource::<StartFrame>() else {
-        let t = world.resource::<SimTime>();
-        return t.grid_tt.unwrap_or_else(|| t.seconds());
-    };
-    let k = world.resource::<SimTime>().frame.saturating_sub(s.frame);
-    (k as f64 * s.dt) as f32
+    frame_time_of(world.get_resource::<StartFrame>(), world.resource::<SimTime>())
+}
+
+/// [`frame_time`] for a system that holds the resources.
+pub fn frame_time_of(start: Option<&StartFrame>, t: &SimTime) -> f32 {
+    let Some(s) = start else { return t.grid_tt.unwrap_or_else(|| t.seconds()) };
+    (t.frame.saturating_sub(s.frame) as f64 * s.dt) as f32
 }
 
 /// tools/tap DetClock.FrameBase: lockstep's `Time.frameCount` at the start frame.

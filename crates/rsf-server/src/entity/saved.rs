@@ -286,7 +286,8 @@ fn spawn(world: &mut World, disk: &ProtoEntity, info: &PrefabInfo, npc_held: boo
 /// (RidableHorse.SaveContainer). A staged resource (ores)
 /// networks `{health, stage}` and restarts at full health, stage 0 (StagedResourceEntity.Load,
 /// fromDisk). `electricGenerator`/`puzzleReset` (ElectricGenerator.Save) and
-/// `vendingDynamicPricing` (NPCVendingMachine.Save) are disk-only;
+/// `vendingDynamicPricing` (NPCVendingMachine.Save) are disk-only, as are `clanManager` (ClanManager.Save)
+/// and `powergridManager` (PowergridManager.Save);
 /// `baseOven.cookSpeed` is network-only (BaseOven.Save). Checked per uid against vanilla:
 /// tests/vanilla_world.rs.
 #[crate::probe::hit]
@@ -308,6 +309,8 @@ pub fn network_form(disk: &ProtoEntity, info: &PrefabInfo) -> ProtoEntity {
     }
     e.hackable_locked_crate = None;
     e.mining_quarry = None;
+    e.clan_manager = None;
+    e.powergrid_manager = None;
     if let Some(h) = e.horse.as_mut() {
         (h.equipment_container, h.storage_container) = (None, None);
     }

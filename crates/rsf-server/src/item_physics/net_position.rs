@@ -201,7 +201,8 @@ fn transform_changed(world: &mut World, e: Entity, fixed_time: bool, group: bool
     } else if group {
         try_schedule_group_update(&mut world.entity_mut(e), now);
     }
-    let stamp = if fixed_time { world.get_resource::<PhysicsClock>().map_or(now, |c| c.0) } else { now };
+    let time = crate::determinism::start::time(world);
+    let stamp = if fixed_time { world.get_resource::<PhysicsClock>().map_or(time, |c| c.0) } else { time };
     send_position_at(world, e, stamp);
     crate::animal::brain::food::transform_changed(world, e);
     crate::npc::navbuild::settle::transform_changed(world, e);
@@ -216,9 +217,12 @@ pub fn start_fixed_step(world: &mut World, e: Entity, rate: f32) {
     }
 }
 
-/// One fixed step's run of [`start_fixed_step`]'s tick.
+/// One fixed step's run of [`start_fixed_step`]'s tick; lockstep's fixed-time handler runs it in LateUpdate instead.
 /// TODO(exact): `InvokeRepeatingFixedTime` taken as once per step (vanilla's RHIB at rate 0.05 sends one per step)
 pub fn fixed_step(world: &mut World, e: Entity) {
+    if crate::entity::invoke_fixed::ticks(world, e) {
+        return;
+    }
     let Some(mut t) = world.get_mut::<PositionTick>(e) else { return };
     let (fixed, group) = (t.fixed_time, t.group);
     if tick(&mut t) {

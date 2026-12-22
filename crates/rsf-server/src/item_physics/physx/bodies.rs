@@ -1,6 +1,7 @@
 //! Body life: a launch (`launch`, `settle`) or a saved body (`adopt_saved`) joins the
 //! scene at the next step as its `kinds` body; poses go back into `Transform`.
 
+use bevy_ecs::entity::EntityHashMap;
 use bevy_ecs::prelude::*;
 use rsf_physics::quat;
 
@@ -16,6 +17,18 @@ use crate::math::unity::euler_angles;
 /// A launch (`item_physics::launch_spinning`, `settle`) in PhysX mode: the body joins at the next step.
 pub fn launch_spinning(world: &mut World, e: Entity, v: rsf_physics::Vec3, w: rsf_physics::Vec3) {
     world.entity_mut(e).insert(PhysxBody::Pending { v: [v.x, v.y, v.z], w: [w.x, w.y, w.z], asleep: false });
+}
+
+/// A spawn group's spawn that is a free Rigidbody in vanilla (a hackable crate, an item pickup) falls from its
+/// spawn point: it joins at the next step at rest.
+pub fn spawned(world: &mut World, e: Entity) {
+    if !super::takes(world, e) || world.get::<PhysxBody>(e).is_some() || world.get::<ItemBody>(e).is_some() {
+        return;
+    }
+    launch_spinning(world, e, rsf_physics::Vec3::ZERO, rsf_physics::Vec3::ZERO);
+    if world.get::<PositionTick>(e).is_none() {
+        net_position::start_synced(world, e);
+    }
 }
 
 fn is_root(world: &World, e: Entity) -> bool {
@@ -67,6 +80,9 @@ fn add(s: &mut Scene, (_, kind, v, w, asleep, p, r): Pending, rid: Option<u32>) 
     for &(index, pose) in &built.moved {
         s.world.move_shape(id, index, pose, com);
     }
+    for &index in &built.detached {
+        s.world.detach_shape(id, index);
+    }
     if built.lock != 0 {
         s.world.set_lock_flags(id, built.lock);
     }
@@ -82,18 +98,32 @@ fn add(s: &mut Scene, (_, kind, v, w, asleep, p, r): Pending, rid: Option<u32>) 
 /// A pending body: entity, velocity, angular velocity, asleep, position.
 type Waiting = (Entity, [f32; 3], [f32; 3], bool, [f32; 3]);
 
+/// Vanilla's bodies enter the scene as their entities spawn: a save's in load order, later ones by net id. PhysX
+/// solves the islands in that order, four contacts at a time, so it decides last bits (docs/server/PHYSX.md).
+fn sort_by_spawn(world: &mut World, waiting: &mut [Waiting]) {
+    let mut rank = EntityHashMap::<usize>::default();
+    if world.get_non_send::<Scene>().is_some_and(|s| !s.cells.synced) {
+        rank.extend(crate::vehicle::attached_modules::load_order(world).into_iter().enumerate().map(|(i, e)| (e, i)));
+    }
+    waiting.sort_by_cached_key(|w| {
+        let loaded = rank.get(&w.0).copied().unwrap_or(usize::MAX);
+        (loaded, world.get::<crate::entity::Networkable>(w.0).map_or(0, |n| n.id.0))
+    });
+}
+
 /// Pending bodies join the scene for the step ending at `now` (a launch at its step: `grid`).
 pub fn add_pending(world: &mut World, now: f32) {
     let ours = super::grid::index(now);
     let live_awake = world.query::<&PhysxBody>().iter(world).any(|b| matches!(b, PhysxBody::Live { asleep: false, .. }));
     let mut q = world.query::<(Entity, &PhysxBody, &Transform)>();
-    let waiting: Vec<Waiting> = q
+    let mut waiting: Vec<Waiting> = q
         .iter(world)
         .filter_map(|(e, b, t)| match *b {
             PhysxBody::Pending { v, w, asleep } => Some((e, v, w, asleep, [t.position.x, t.position.y, t.position.z])),
             _ => None,
         })
         .collect();
+    sort_by_spawn(world, &mut waiting);
     for (e, v, w, asleep, p) in waiting {
         let Some(kind) = kinds::kind(world, e) else {
             world.entity_mut(e).remove::<PhysxBody>();
@@ -117,7 +147,7 @@ pub fn add_pending(world: &mut World, now: f32) {
                 if tracing::enabled!(target: "physx_trace", tracing::Level::DEBUG)
                     && let Some(s) = world.get_non_send::<Scene>()
                 {
-                    tracing::debug!(target: "physx_trace", "added body {id} rid {:?}", s.world.rigid_id(id, false));
+                    tracing::debug!(target: "physx_trace", "added body {id} rid {:?} {:?} {:?}", s.world.rigid_id(id, false), s.world.mass_frame(id), s.world.state(id));
                 }
                 if let Some(dv) = world.entity_mut(e).take::<crate::item_physics::VelocityChange>()
                     && let Some(mut s) = world.get_non_send_mut::<Scene>()
@@ -181,12 +211,13 @@ pub fn write_back(world: &mut World, now: f32) {
         if was_asleep && asleep {
             continue;
         }
+        let q = st.transform_q();
         if tracing::enabled!(target: "physx_trace", tracing::Level::DEBUG) {
             let uid = world.get::<crate::entity::Networkable>(e).map_or(0, |n| n.id.0);
-            tracing::debug!(target: "physx_trace", "step {now:.4} uid {uid} p {:?} q {:?} v {:?} w {:?} sleep {}", st.p, st.q, st.v, st.w, st.sleeping);
+            tracing::debug!(target: "physx_trace", "step {now:.4} uid {uid} p {:?} q {q:?} v {:?} w {:?} sleep {}", st.p, st.v, st.w, st.sleeping);
         }
         let pos = crate::math::Vec3::new(st.p[0], st.p[1], st.p[2]);
-        let rot: crate::math::Vec3 = euler_angles(quat(st.q[0], st.q[1], st.q[2], st.q[3])).into();
+        let rot: crate::math::Vec3 = euler_angles(quat(q[0], q[1], q[2], q[3])).into();
         let mut changed = false;
         if let Some(mut tf) = world.get_mut::<Transform>(e)
             && (tf.position != pos || tf.rotation != rot)

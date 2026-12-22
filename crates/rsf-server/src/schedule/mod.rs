@@ -8,7 +8,8 @@ pub mod invokes;
 use std::time::Duration;
 
 use bevy_ecs::prelude::*;
-use bevy_ecs::schedule::ScheduleLabel;
+use bevy_ecs::schedule::{ScheduleConfigs, ScheduleLabel};
+use bevy_ecs::system::ScheduleSystem;
 
 use crate::conn::{auth, dispatch, housekeeping};
 use crate::determinism::start::StartFrame;
@@ -71,6 +72,20 @@ impl FixedRate {
     }
 }
 
+/// `BasePlayer.ServerUpdateParallel` from its GatherPlayersToUpdate on. Under lockstep it runs where vanilla's
+/// ServerCycle does; elsewhere a step's sends must also hold what the rest of the step changed, so it runs late.
+fn player_updates() -> ScheduleConfigs<ScheduleSystem> {
+    (
+        admission::gather_players_to_update,
+        crate::occlusion::update,
+        crate::entity::player_grid::move_dirty,
+        crate::entity::valid_bounds::kill_invalid_positions,
+        network::send_network_positions,
+        admission::connected_players_update,
+    )
+        .chain()
+}
+
 pub fn add_schedules(world: &mut World) {
     let mut inbound = Schedule::new(Inbound);
     inbound.add_systems(
@@ -111,8 +126,10 @@ pub fn add_schedules(world: &mut World) {
                 crate::physics::after_sync_steps,
                 crate::vehicle::mount::player_sync_cycle,
                 crate::item::removes::heartbeat_slot.run_if(resource_exists::<StartFrame>),
-                // ServerMgr.Update, after every FixedUpdate: BasePlayer.ServerCycle's BotColliderWorkQueue (lockstep
-                // only: replays' player RefreshColliderSize draws share its stream), then GrowableEntity.BudgetedUpdate
+                // ServerMgr.Update, after every FixedUpdate: BasePlayer.ServerCycle, i.e. ServerUpdateParallel then
+                // BotColliderWorkQueue (lockstep only: replays' player RefreshColliderSize draws share its stream),
+                // then GrowableEntity.BudgetedUpdate
+                player_updates().run_if(resource_exists::<StartFrame>),
                 crate::entity::bot_colliders::run.run_if(resource_exists::<crate::rand::shared::Shared>),
                 crate::farming::frame,
                 crate::metabolism::offline::run,
@@ -131,11 +148,13 @@ pub fn add_schedules(world: &mut World) {
                 crate::deep_sea::frame,
                 crate::clocks::frame,
                 crate::entity::file_request::cycle,
-                crate::notify::missions::frame,
+                crate::notify::missions::frame.run_if(not(resource_exists::<StartFrame>)),
             )
                 .chain(),
             crate::populate::pinned::frame,
             (
+                // ServerMgr.Update: FlameTurret, AutoTurret and GunTrap.BudgetedUpdate come before NpcManagers.Tick
+                (crate::deployable::turrets::flame::run_queue, crate::autoturret::update, crate::deployable::turrets::run_queue).chain(),
                 crate::animal::puppet::frame,
                 crate::animal::brain::frame,
                 // ServerMgr.Update: SwimmingNPC.BudgetedSwim follows CritterAnimalFSM.BudgetedUpdate
@@ -152,22 +171,16 @@ pub fn add_schedules(world: &mut World) {
                 crate::vehicle::trigger_mount::ticks,
                 crate::deployable::elevator::triggers::frame,
                 crate::io::frame,
-                crate::deployable::turrets::flame::run_queue,
-                crate::autoturret::update,
-                crate::deployable::turrets::run_queue,
+                crate::autoturret::run_own_invokes,
                 crate::deployable::sam::update,
             )
                 .chain(),
             (
-                admission::gather_players_to_update,
-                crate::occlusion::update,
-                crate::entity::player_grid::move_dirty,
-                crate::entity::valid_bounds::kill_invalid_positions,
-                network::send_network_positions,
-                admission::connected_players_update,
+                player_updates().run_if(not(resource_exists::<StartFrame>)),
                 life_story::run_queue,
                 crate::spawn_group::junk_water::run_list,
                 crate::io::industrial::run_queue,
+                crate::notify::missions::frame.run_if(resource_exists::<StartFrame>),
                 // the tap steps in a ServerMgr.Update postfix: after its life story, junk pile and industrial queues
                 crate::scenario::frame,
                 crate::notify::contacts::frame,

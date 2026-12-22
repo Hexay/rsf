@@ -16,15 +16,14 @@ use crate::{IGNORED_SUPPRESS, SceneCfg, Shape};
 /// `DroppedItem`'s layer (generic_world.prefab, applied to its world model: `SetLayerRecursive`).
 pub const DROPPED_LAYER: u32 = 31;
 
-/// Vanilla's scene (§ Facts): PCM + CCD, MBP, wake reset 0.4, bounce 2, ccdThreshold ≤ 0.1,
-/// ignored layer pairs suppressed. `collides`: Unity's layer matrix (rsf-server `truth::layers`).
+/// Vanilla's scene (§ Facts): PCM + CCD, MBP, wake reset 0.4, bounce 2, no `ccdThreshold` cap
+/// (PhysicsManager's `m_FastMotionThreshold` is FLT_MAX), ignored layer pairs suppressed. `collides`: Unity's layer matrix (rsf-server `truth::layers`).
 pub fn scene_cfg(collides: [u32; 32]) -> SceneCfg {
     SceneCfg {
         bounce_threshold: 2.0,
         scene_flags: BASE_FLAGS,
         wake_counter_reset: 0.4,
         broadphase: 1,
-        ccd_threshold: 0.01,
         collides,
         ignored: IGNORED_SUPPRESS,
         ..SceneCfg::default()

@@ -139,6 +139,7 @@ pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) ->
     crate::metabolism::reset(world, e);
     switch_group(world, e, LIMBO_GROUP);
     update_network_group(world, e);
+    crate::determinism::spawnlog::spawn_returned(world, e);
     player_init(world, e, conn, &who);
     let options = super::player_clothing::has_respawn_options(world, e);
     let previous = crate::emit::live::player::has_previous_life(world, e);

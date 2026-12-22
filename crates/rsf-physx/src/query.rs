@@ -41,9 +41,10 @@ unsafe extern "C" {
 
 impl World {
     /// Static `id`'s first shape (`static_info.cpp`): global pose (p, q xyzw), the cooked triangle
-    /// mesh's local bounds (min, max; empty otherwise), world bounds at inflation 1 (min, max).
-    pub fn static_info(&self, id: u32) -> Option<[f32; 19]> {
-        let mut o = [0f32; 19];
+    /// mesh's local bounds (min, max; empty otherwise), world bounds at inflation 1 (min, max), that mesh's scale
+    /// (0 otherwise).
+    pub fn static_info(&self, id: u32) -> Option<[f32; 22]> {
+        let mut o = [0f32; 22];
         (unsafe { rsfpx_static_info(self.0, id, o.as_mut_ptr()) } != 0).then_some(o)
     }
 }
