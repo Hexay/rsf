@@ -40,6 +40,8 @@ pub struct Car {
     pub body: rsf_physics::rigid::body::Body,
     /// The server world's change tick at `body`'s last transform sync (rsf-server vehicle/car_sync.rs).
     pub synced_tick: u32,
+    /// Owners (net ids) of `body`'s boxes moved before `synced_tick` and not yet re-placed by a sync.
+    pub unsynced: Vec<u64>,
     /// `body` was built by a live server, not set by a vector: its unported paths drop it instead of failing.
     pub live_body: bool,
     /// BaseModularVehicle `TotalMass` and `realLocalCOM` (AddMass/RemoveMass).
@@ -61,6 +63,7 @@ impl Default for Car {
             death: Default::default(),
             body: Default::default(),
             synced_tick: 0,
+            unsynced: Vec::new(),
             live_body: false,
             total_mass: 0.0,
             real_local_com: [0.0; 3],

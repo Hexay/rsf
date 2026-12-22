@@ -175,12 +175,11 @@ pub fn update_triggers(world: &mut World) {
 /// equal levels keep the first bench (`InstalledUpgradeCount` 0).
 #[crate::probe::hit]
 pub fn current_craft_level(world: &mut World, player: Entity) -> f32 {
-    let Some(mut st) = world.get::<CraftLevel>(player).cloned() else {
-        return 0.0;
-    };
-    if st.triggers.is_empty() {
-        st.bench = None;
-        world.entity_mut(player).insert(st);
+    let mut st = world.get::<CraftLevel>(player).cloned().unwrap_or_default();
+    if st.triggers.is_empty() && !crate::entity::player_triggers::in_other_trigger(world, player) {
+        if let Some(mut c) = world.get_mut::<CraftLevel>(player) {
+            c.bench = None;
+        }
         return 0.0;
     }
     let now = crate::sim::realtime(world);

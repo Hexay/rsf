@@ -115,6 +115,7 @@ pub fn spawn_construction(
     if c.entity_type == "Workbench" {
         world.entity_mut(e).insert(Extra::Workbench);
     }
+    super::block::invoke_stops(world, e);
     crate::base::on_placed(world, e, b.player);
     crate::lifecycle::server_init(world, e);
     // After ServerInit: hurt's would clamp a block's grade health to the prefab's start health.

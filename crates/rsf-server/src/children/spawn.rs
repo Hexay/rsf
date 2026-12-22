@@ -233,13 +233,22 @@ fn inherit_group(world: &mut World, made: &[Option<Made>], kids: &[Vec<usize>], 
 /// nodes the transform parent is unchanged and Unity keeps the local pose (`d.pos`). The parent's own
 /// spawn pose (a replay may already have moved a fresh body to its later sighting: `vehicle::track::spawn_pose`).
 #[crate::probe::hit]
-fn kept_local_pos(world: &World, parent: Made, d: &ChildDef) -> PVec3 {
+fn kept_local_pos(world: &mut World, parent: Made, bone: u32, d: &ChildDef) -> PVec3 {
+    use super::templates::Reparent;
     use crate::math::unity::transform::{self, Local};
     let Some(r) = &d.reparent else { return d.pos };
     let (pos, rot) = crate::vehicle::track::spawn_pose(world, parent.e).map_or((parent.pos, parent.rot), |(p, q)| (PVec3::from(p), q));
     let p = Local { position: pos, rotation: rot, scale: PVec3::ONE };
-    let chain: Vec<Local> = std::iter::once(p).chain(r.via.iter().copied()).chain([r.local]).collect();
-    transform::inverse_transform_point(&[p], transform::world_position(&chain))
+    match r {
+        Reparent::Nodes { via, local } => {
+            let chain: Vec<Local> = std::iter::once(p).chain(via.iter().copied()).chain([*local]).collect();
+            transform::inverse_transform_point(&[p], transform::world_position(&chain))
+        }
+        Reparent::BoneSeat(offset) => {
+            crate::truth::bones::tree(world);
+            super::seat_pose::bone_seat_local(world, parent.e, p, bone, *offset).unwrap_or(d.pos)
+        }
+    }
 }
 
 fn spawn_one(world: &mut World, d: &ChildDef, at: Made, parent: Option<(Made, u32)>, root: Entity, in_server_init: bool) -> Option<Made> {
@@ -281,7 +290,7 @@ fn spawn_one(world: &mut World, d: &ChildDef, at: Made, parent: Option<(Made, u3
     if let Some(g) = group {
         switch_group(world, e, g);
     }
-    let parented = parent.map(|(p, bone)| Parented { parent: p.e, bone, local_pos: kept_local_pos(world, p, d), local_rot: d.rot });
+    let parented = parent.map(|(p, bone)| Parented { parent: p.e, bone, local_pos: kept_local_pos(world, p, bone, d), local_rot: d.rot });
     match parented {
         Some(p) => {
             world.entity_mut(e).insert(SpawnedBy(p.parent));

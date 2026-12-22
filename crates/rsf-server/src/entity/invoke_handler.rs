@@ -121,10 +121,13 @@ impl InvokeHandler {
 
     /// `CancelInvoke` of `k` when `IsInvoking`: listed or queued.
     pub fn cancel_running(&mut self, k: Key) {
-        let queued = self.add.idx.get(&k).map(|&i| self.add.vals[i]);
-        if let Some(a) = self.listed(k).or(queued).filter(|_| !self.del.contains(k)) {
+        if let Some(a) = self.listed_or_queued(k).filter(|_| !self.del.contains(k)) {
             self.queue_remove(a);
         }
+    }
+
+    fn listed_or_queued(&self, k: Key) -> Option<InvokeAction> {
+        self.listed(k).or_else(|| self.add.idx.get(&k).map(|&i| self.add.vals[i]))
     }
 
     #[crate::probe::hit]
@@ -249,7 +252,7 @@ pub fn cancel_invoke(world: &mut World, sender: Entity, method: &'static str) {
     let Some(mut h) = world.get_resource_mut::<InvokeHandler>() else {
         return crate::determinism::boot_queue::cancel(world, sender, method);
     };
-    if let Some(a) = h.listed(Key::named(sender, method)) {
+    if let Some(a) = h.listed_or_queued(Key::named(sender, method)) {
         h.queue_remove(a);
     }
 }

@@ -68,7 +68,7 @@ pub(super) fn spawn(world: &mut World, pins: &[WorldPin], children: bool) -> usi
         let id = p.population.or_else(|| pop.map(|i| pops[i].def.filename_string_id)).or_else(listing).unwrap_or(0);
         // A container's contents take the ids after its own, at boot and in the window alike.
         world.resource_mut::<NetIds>().rebase(p.uid);
-        let ok = crate::entity::associated::from_save(world, p.unsaved, |wd| place(wd, Some(NetId(p.uid)), p.prefab, tf, id, &w, children)).is_some();
+        let ok = crate::entity::associated::from_save(world, p.unsaved, |wd| place(wd, Some(NetId(p.uid)), p.prefab, tf, id, &w, children, false)).is_some();
         world.resource_mut::<NetIds>().restore();
         if ok {
             if p.unsaved || (pop.is_none() && (pickup || spawn_group_loot(world, p.prefab))) {

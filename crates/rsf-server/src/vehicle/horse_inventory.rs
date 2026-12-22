@@ -93,14 +93,27 @@ pub fn equipment_update(world: &mut World, e: Entity) {
     }
 }
 
-/// port: RidableHorse.SaveContainer (forDisk); `numStorageSlots` (= storage capacity).
+/// port: RidableHorse.SaveContainer (forDisk) — and of `Save`: `numStorageSlots` (= storage capacity),
+/// the model's stamina, breed and gait. TODO(exact): no `equipmentSpeedMod`, tow or lead ids; a horse
+/// without a model (a replay's) keeps its record's.
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
-    let Some(HorseInventories(storage, equipment)) = world.get::<HorseInventories>(e).filter(|_| info.for_disk) else {
+    let Some(HorseInventories(storage, equipment)) = world.get::<HorseInventories>(e) else { return };
+    let model = world.get::<super::engine::Engine>(e).map(|v| &v.0.horse);
+    if model.is_none() && !info.for_disk {
         return;
-    };
+    }
     let h = msg.horse.get_or_insert_with(|| Box::new(Horse::default()));
-    h.storage_container = Some(Box::new(crate::item::save::save_container(storage)));
-    h.equipment_container = Some(Box::new(crate::item::save::save_container(equipment)));
     h.num_storage_slots = storage.capacity;
+    if info.for_disk {
+        h.storage_container = Some(Box::new(crate::item::save::save_container(storage)));
+        h.equipment_container = Some(Box::new(crate::item::save::save_container(equipment)));
+    }
+    if let Some(m) = model {
+        (h.stamina, h.max_stamina, h.breed_index) = (m.stamina, m.max_stamina, m.breed);
+        if !info.for_disk {
+            h.gait = i32::from(m.gait);
+        }
+        h.modifiers.get_or_insert_default();
+    }
 }

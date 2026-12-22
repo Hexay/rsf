@@ -215,6 +215,16 @@ pub fn watch_touched(world: &mut World, since: bevy_ecs::change_detection::Tick)
     apply(world, touched);
 }
 
+/// [`watch_holdables`] for one player at the add itself: a player-only item's OnItemAddedOrRemoved
+/// comes before OnParentChanged creates its held entity.
+pub fn watch_added(world: &mut World, player: Entity) {
+    let (Some(old), Some(inv)) = (world.get::<Holdables>(player).cloned(), world.get::<PlayerInventory>(player)) else { return };
+    let new = holdables(world.resource::<ItemDefinitions>(), inv);
+    if new != old {
+        apply(world, vec![(player, new, Some(old))]);
+    }
+}
+
 fn holdables(defs: &ItemDefinitions, inv: &PlayerInventory) -> Holdables {
     let mut v: Vec<(usize, u64, i32)> = inv
         .containers

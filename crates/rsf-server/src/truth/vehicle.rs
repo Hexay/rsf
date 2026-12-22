@@ -12,6 +12,8 @@ pub struct MountPoint {
     pub prefab: String,
     pub pos: [f32; 3],
     pub rot: [f32; 3],
+    /// `bone`: empty for a seat on the root.
+    pub bone: String,
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -229,6 +231,7 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<VehicleFields> {
                         prefab: m.get("prefab")?.as_str()?.to_owned(),
                         pos: v3(m.get("pos")),
                         rot: v3(m.get("rot")),
+                        bone: m.get("bone").and_then(Value::as_str).unwrap_or_default().to_owned(),
                     })
                 })
                 .collect()

@@ -5,9 +5,13 @@
 
 use std::collections::{HashMap, HashSet};
 
-use bevy_ecs::prelude::Entity;
+use bevy_ecs::lifecycle::HookContext;
+use bevy_ecs::prelude::{Entity, World};
+use bevy_ecs::world::DeferredWorld;
 
-use super::NetId;
+use super::groups::{Groups, Subscriber, SubscriberIndex};
+use super::save::should_network_to_native;
+use super::{NetId, Networkable};
 
 /// `queueInternal` plus `MaxLength`.
 #[derive(Debug, Default)]
@@ -108,5 +112,30 @@ impl NetworkQueue {
         }
         found
     }
+}
+
+/// `NetworkDirty`'s add hook: SendNetworkUpdate's QueueUpdate at the call, so each viewer's queue
+/// holds vanilla's call order (a repeated call keeps the first one's place). Plugins' CanNetworkTo
+/// is asked at the flush.
+pub fn queue_at_call(mut world: DeferredWorld, ctx: HookContext) {
+    if world.contains_resource::<crate::stability::LoadingSave>() {
+        return;
+    }
+    let Some((id, Some(group))) = world.get::<Networkable>(ctx.entity).map(|n| (n.id, n.group)) else { return };
+    for v in group_viewers(&world, group) {
+        if should_network_to_native(&world, ctx.entity, v)
+            && let Some(mut sub) = world.get_mut::<Subscriber>(v)
+        {
+            sub.update_queue.add(id);
+        }
+    }
+}
+
+/// `net.group.subscribers`' players.
+pub(crate) fn group_viewers(world: &World, group: u32) -> Vec<Entity> {
+    let (Some(index), Some(groups)) = (world.get_resource::<SubscriberIndex>(), world.get_resource::<Groups>()) else {
+        return Vec::new();
+    };
+    groups.subscribers(group).iter().filter_map(|c| index.0.get(c).copied()).collect()
 }
 

@@ -148,7 +148,7 @@ pub(super) fn b(v: &Value, k: &str) -> bool {
     v.get(k).and_then(Value::as_bool).unwrap_or(false)
 }
 
-fn i(v: &Value, k: &str) -> i32 {
+pub(super) fn i(v: &Value, k: &str) -> i32 {
     v.get(k).and_then(Value::as_i64).unwrap_or(0) as i32
 }
 
