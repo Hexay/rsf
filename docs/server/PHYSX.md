@@ -37,7 +37,8 @@ With the flag on, these are PhysX 4.1.2 bodies instead of the sphere
   gibs rest on fireballs that vanilla's fall through (heli main 2072/2366, fix-events34).
 
 - a thrown `TimedExplosive` (`Kind::Thrown`, `thrown`): explosives.json's Rigidbody (mass, drags,
-  ContinuousDynamic, `m_Constraints`: a frozen rotation axis, as the survey charge's, is zero inertia about it) over the
+  ContinuousDynamic, `m_Constraints`: a frozen rotation axis, as the survey charge's, is zero inertia about it and a
+  renormalised pose after every mass update and step: rsf-physx `cpp/constraints.cpp`) over the
   prefab's library colliders, launched at `DoThrowImpl`; `SetMotionEnabled(false)` (`DoStick`, a
   contact explosion) takes it out of the scene, `UnStick` puts a fresh one in at rest without
   constraints. Its shapes report touches (filter word2 bit 0, statics included,
@@ -62,8 +63,11 @@ With the flag on, these are PhysX 4.1.2 bodies instead of the sphere
 - a spawn group's hackable crate (`Kind::Crate`: components.json's Rigidbody, frozen rotation axes as above, over
   the library colliders less the inactive `LaptopCollision`, `kinds::laptop_off`) and `ItemPickup` (`Kind::Item`
   over its prefab's own `itemModel`), dropped at rest at the spawn point (`bodies::spawned`). A CH47's crate stays
-  with `events::fall`. Open: the crate's mass frame is vanilla's, its rotation at the first step and rest pose aren't
-  (mass reruns, TODO(exact) in `kinds.rs`).
+  with `events::fall`.
+
+Bodies waiting to join do so in spawn order (`bodies::sort_by_spawn`): PhysX solves small islands in the order their
+bodies entered the scene and packs four contacts into one SIMD block, so the order decides last bits. The Transform
+takes the pose's rotation renormalised (`rsf_physx::State::transform_q`).
 
 A body sphere-simulated in PhysX mode (`ItemBody`) is a Rigidbody in vanilla,
 so its colliders are not added as statics. `RSF_PX_WORLDMODELS` points the scene at a staged bake.

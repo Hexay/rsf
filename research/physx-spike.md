@@ -19,7 +19,7 @@ has a named cause (§ Results).
 | Solver iterations | **3** pos / 1 vel (asset 6/1) | Bootstrap.cs:360 sets 3; runtime dump |
 | Global settings | gravity −9.81, bounce threshold 2, sleep threshold 0.01, default contact offset 0.01, max depenetration 10, max angular speed 7, improvedPatchFriction off | DropOracle runtime dump (`Physics.*`) |
 | Scene | MBP broadphase, PGS, patch friction, **PCM**, scene CCD on, wake-counter reset 0.4 s, enhanced determinism off | DynamicsManager bytes; spike variants (SAT diverges at first contact everywhere) |
-| CCD threshold | `PxSceneDesc::ccdThreshold` **≤ 0.1** (any of 1e-4…0.1 matches; PhysX's default FLT_MAX does not) | backpack, rawbox-cd-tilt variants |
+| CCD threshold | `PxSceneDesc::ccdThreshold` FLT_MAX (PhysicsManager `m_FastMotionThreshold`); PhysX-Custom sweeps a pair that moved more than the **smaller** of its shapes' thresholds (0.75 × least half extent; a mesh's 0 left out), not their sum | `globalgamemanagers`; UnityPlayer 0x1fe9c3c, 0x1fea4e2, 0x1fecdf0 (rsf-physx `build.rs`) |
 | Default material | "Generic", friction 0.6/0.6, bounciness 0, Average | `globalgamemanagers.assets` |
 | Terrain | TerrainCollider = PxHeightField of the `.map` "terrain" shorts, res 1025, heightScale 1000/32766, rows along x, **tess bit set** (diagonal (x,z)–(x+1,z+1)), material 0.6/0.6, no holes | DropWorld dump; terr-slope17 exact with tess, divergent without |
 | Mesh statics | cookingOptions **30** (faster sim, cleaning, weld, fast midphase → BV4, weld tolerance 0) on every one of the 8,289 static and 67 dumped entity MeshColliders; vertices and triangles = colliders.bin bit for bit | DropWorld `scol`/`ncol`, SceneDump |
@@ -50,9 +50,9 @@ What the server sets per body:
    uniformly scaled body. `drop-spike --masses` compares five orderings. Read-backs of mass and
    inertia are lossy, because PhysX stores inverses (3.5 reads back as 3.4999998). Compare against
    Unity's cached values, not `getMass()`.
-3. **ContinuousDynamic = `eENABLE_CCD`**, confirmed by rawbox-cd-flat. It also needs a scene
-   `ccdThreshold` ≤ 0.1. At the default FLT_MAX, PhysX's fast-moving cull drops the sweep: the
-   backpack penetrated where vanilla stops at exact contact (v = 0 at step 10). ContinuousSpeculative
+3. **ContinuousDynamic = `eENABLE_CCD`**, confirmed by rawbox-cd-flat. Whether a
+   pair is swept takes PhysX-Custom's threshold (§ Facts): with NVIDIA's sum the backpack penetrated a
+   box ground where vanilla stops at exact contact (v = 0 at step 10). ContinuousSpeculative
    = `eENABLE_SPECULATIVE_CCD`. Discrete = no flag.
 4. Terrain and meshes are §-Facts as listed. Every static collider is one PxRigidStatic. A mesh
    actor sits at its GameObject's world transform (`ColliderLibrary::placed_parts`: position,

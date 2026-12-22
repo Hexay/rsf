@@ -44,7 +44,10 @@ pub(super) fn log_step(world: &mut World, now: f32) {
             if p.events & TOUCH_FOUND != 0
                 && let Some(info) = u32::try_from(-1 - other).ok().and_then(|i| s.world.static_info(i))
             {
-                tracing::debug!(target: "physx_trace", "touches static {other}: pose p {:?} q {:?}", &info[..3], &info[3..7]);
+                tracing::debug!(target: "physx_trace", "touches static {other}: pose p {:?} q {:?} mesh scale {:?} bounds {:?}", &info[..3], &info[3..7], &info[19..], &info[7..13]);
+                for q in &p.points {
+                    tracing::debug!(target: "physx_trace", "  point {q:?}");
+                }
             }
             match deepest {
                 Some(d) => tracing::debug!(target: "physx_trace", "contact {now:.4} uid {uid} vs actor {other} ({owner}) points {} sep {:.4} at {:?} n {:?} events {:#x}", p.points.len(), d[6], &d[0..3], &d[3..6], p.events),

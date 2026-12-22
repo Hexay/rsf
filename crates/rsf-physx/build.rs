@@ -38,6 +38,23 @@ const BP_PATCH: &[Patch] = &[
             "bool points1In0Penetration[3] = {false, false, false};",
         )],
     ),
+    // port: PhysX-Custom's fast-moving threshold of a pair (UnityPlayer 0x1fe9c3c, 0x1fea4e2, 0x1fecdf0): the smaller
+    // of the two shapes', a mesh's zero left out; NVIDIA's adds them.
+    (
+        "lowlevel/software/src/PxsCCD.cpp",
+        "static float rsfpx_fast_moving(float a, float b, float cap) {\n\ta = a < 1e-5f ? 3.402823466e+38f : a;\n\tb = b < 1e-5f ? 3.402823466e+38f : b;\n\ta = a < b ? a : b;\n\treturn a < cap ? a : cap;\n}\n",
+        &[
+            (
+                "PxMin(fastMovingThresh0 + fastMovingThresh1, ccdThreshold);\n\n\tPxReal toi = Gu::SweepShapeShape(",
+                "rsfpx_fast_moving(fastMovingThresh0, fastMovingThresh1, ccdThreshold);\n\n\tPxReal toi = Gu::SweepShapeShape(",
+            ),
+            (
+                "PxMin(fastMovingThresh0 + fastMovingThresh1, ccdThreshold);\n\n\tmToiType = eEstimate;",
+                "rsfpx_fast_moving(fastMovingThresh0, fastMovingThresh1, ccdThreshold);\n\n\tmToiType = eEstimate;",
+            ),
+            ("PxMin(threshold0 + threshold1, mCCDThreshold);", "rsfpx_fast_moving(threshold0, threshold1, mCCDThreshold);"),
+        ],
+    ),
 ];
 
 /// Writes each patched file into `out` and swaps it into `cpp`.
