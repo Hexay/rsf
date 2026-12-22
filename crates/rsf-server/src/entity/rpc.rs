@@ -156,7 +156,7 @@ pub fn send_console_command(world: &mut bevy_ecs::world::World, player: bevy_ecs
 }
 
 /// ConsoleNetwork.SendClientCommand to the player's connection, if any.
-fn send_line(world: &mut bevy_ecs::world::World, player: bevy_ecs::entity::Entity, line: &str) {
+pub fn send_line(world: &mut bevy_ecs::world::World, player: bevy_ecs::entity::Entity, line: &str) {
     let Some(conn) = world
         .get::<super::player::Player>(player)
         .and_then(|p| p.owner)
