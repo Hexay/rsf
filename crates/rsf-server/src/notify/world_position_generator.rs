@@ -217,7 +217,7 @@ pub(super) fn align_to_ground(world: &World, wish: PVec3, corrected: &mut PVec3)
 }
 
 /// `TryGetPosition`'s one or two `TrySample`s: `(min, max)`, then `(min, 2 max)` when allowed.
-pub fn sample_position(world: &mut World, s: &mut WorldSampler, blocked: &BlockedPoints, near: PVec3, min: f32, max: f32, d: &GeneratorDistances, allow_double: bool) -> Option<PVec3> {
+pub fn sample_position(world: &mut World, s: &mut WorldSampler, blocked: &BlockedPoints, near: PVec3, (min, max): (f32, f32), d: &GeneratorDistances, allow_double: bool) -> Option<PVec3> {
     let mut at = PVec3::ZERO;
     let found = s.try_sample(world, blocked, near, (min, max), (d.min_2x, d.max_2x), &mut at)
         || (allow_double && s.try_sample(world, blocked, near, (min, d.max_2x), (d.min_2x, d.max_4x), &mut at));

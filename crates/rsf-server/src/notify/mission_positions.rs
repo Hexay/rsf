@@ -137,7 +137,7 @@ impl MissionWorld {
             }
             PositionType::World(name) => {
                 let s = self.samplers.entry(name.clone()).or_insert_with(|| sampler(world, name)).as_mut()?;
-                sample_position(world, s, &self.blocked, near, g.min_dist, g.max_dist, &d, g.allow_double)
+                sample_position(world, s, &self.blocked, near, (g.min_dist, g.max_dist), &d, g.allow_double)
             }
             PositionType::LabWithBoomboxes { sqr_min_distance } => self.lab_with_boomboxes(world, *sqr_min_distance),
             PositionType::Other => return None,
@@ -151,7 +151,7 @@ impl MissionWorld {
         let mut left = self.labs.len();
         while left > 0 {
             let lab = self.labs[unpinned_range_int(world, SITE, 0, left as i32) as usize];
-            let near = |b: &&PVec3| unity::sqr_magnitude(lab - **b) <= sqr_min_distance && crate::world::env_volumes::check(world, **b, UNDERWATER_LAB, 0.0);
+            let near = |b: &&PVec3| unity::sqr_magnitude(lab - **b) <= sqr_min_distance && crate::world::env_volumes::check(world, **b, UNDERWATER_LAB, 0.01);
             if boxes.iter().filter(near).nth(1).is_some() {
                 return Some(lab);
             }
