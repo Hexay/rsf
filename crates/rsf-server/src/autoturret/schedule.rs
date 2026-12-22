@@ -236,8 +236,7 @@ fn tick_job(world: &mut World, entity: Entity) {
     }
 }
 
-/// `ServerMgr.Update`'s turret queues: every scan, the ammo jobs, the scheduled ticks; then,
-/// without lockstep, ours' own due invokes.
+/// `ServerMgr.Update`'s turret queues: every scan, the ammo jobs, the scheduled ticks.
 pub fn update(world: &mut World) {
     let Some(mut q) = world.get_resource_mut::<Queues>() else { return };
     let scans = q.scan.clone();
@@ -257,13 +256,13 @@ pub fn update(world: &mut World) {
     for e in ticks {
         tick_job(world, e);
     }
-    if !world.contains_resource::<InvokeHandler>() {
-        run_own_invokes(world);
-    }
 }
 
 /// Ours' schedule without lockstep: each due invoke, its repeat and jitter after it.
-fn run_own_invokes(world: &mut World) {
+pub fn run_own_invokes(world: &mut World) {
+    if world.contains_resource::<InvokeHandler>() || !world.contains_resource::<Queues>() {
+        return;
+    }
     let now = f64::from(time(world));
     let mut q = world.resource_mut::<Queues>();
     let weapons: Vec<Entity> = q.weapon_due.iter().filter(|&(_, &t)| t <= now).map(|(&e, _)| e).collect();
