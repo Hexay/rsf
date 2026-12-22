@@ -27,11 +27,18 @@ pub fn groups(recs: &[Rec]) -> HashMap<u64, Vec<u64>> {
     out
 }
 
-/// Replaces each pinned pile's wire `sink_group` with its probed one.
-pub fn pin(world: &mut [Value], recs: &[Rec]) {
+/// Pins the sinks no client was near enough to be told of (`CLIENT_StartSink` goes to the pile's group), then replaces
+/// each pinned pile's wire `sink_group` with its probed one. `origin`: the pins' clock.
+pub fn pin(world: &mut [Value], recs: &[Rec], origin: f64) {
     let groups = groups(recs);
+    let sinks: HashMap<u64, f64> =
+        recs.iter().filter(|r| r.f == SINK && !r.capped && r.t >= origin).filter_map(|r| Some((r.ent?, r.t - origin))).collect();
     for w in world.iter_mut() {
-        if let Some(g) = w["uid"].as_u64().and_then(|u| groups.get(&u)).filter(|_| !w["sink"].is_null()) {
+        let Some(uid) = w["uid"].as_u64() else { continue };
+        if let Some(t) = sinks.get(&uid).filter(|_| w["sink"].is_null()) {
+            w["sink"] = serde_json::json!(t);
+        }
+        if let Some(g) = groups.get(&uid).filter(|_| !w["sink"].is_null()) {
             w["sink_group"] = serde_json::json!(g);
         }
     }
@@ -40,9 +47,27 @@ pub fn pin(world: &mut [Value], recs: &[Rec]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
 
     fn rec(line: &str) -> Result<Rec, String> {
         serde_json::from_str(line).map_err(|e| e.to_string())
+    }
+
+    #[test]
+    fn a_sink_no_client_was_told_of_is_pinned_from_its_probe() -> Result<(), String> {
+        let recs = [
+            rec(r#"{"t":9.0,"seq":1,"fn":"JunkPile.SinkAndDestroy","depth":0,"ent":1}"#)?,
+            rec(r#"{"t":12.5,"seq":2,"fn":"JunkPile.SinkAndDestroy","depth":0,"ent":2}"#)?,
+            rec(r#"{"t":12.5,"seq":3,"fn":"BaseNetworkable.Kill","depth":1,"ent":20}"#)?,
+            rec(r#"{"t":13.0,"seq":4,"fn":"JunkPile.SinkAndDestroy","depth":0,"ent":3}"#)?,
+        ];
+        let mut world = [json!({"uid": 1}), json!({"uid": 2}), json!({"uid": 3, "sink": 2.75}), json!({"uid": 4})];
+        pin(&mut world, &recs, 10.0);
+        assert_eq!(world[0]["sink"], Value::Null, "sank before the pins' clock starts");
+        assert_eq!((&world[1]["sink"], &world[1]["sink_group"]), (&json!(2.5), &json!([20])));
+        assert_eq!(world[2]["sink"], json!(2.75), "the wire's time stands");
+        assert_eq!(world[3], json!({"uid": 4}));
+        Ok(())
     }
 
     #[test]
