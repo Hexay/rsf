@@ -7,7 +7,8 @@ use rsf_physics::rigid::attach::owner_words;
 use rsf_physics::rigid::body::Body;
 use rsf_physics::rigid::shape_pose::owner;
 
-use super::car_body_live::{car_above, car_body, change_mass, collider_conditionals, data};
+use super::car_body_live::{car_above, car_body, change_mass, collider_conditionals, data, deactivation, under};
+use super::conditionals::body_data::BodyCollider;
 use super::engine::Engine;
 
 fn live(world: &World, car: Entity) -> bool {
@@ -76,26 +77,53 @@ pub fn hurt_trigger(world: &mut World, car: Entity, front: bool, on: bool) {
 /// inactive trigger's shape waits in `detached`, an activated one is appended back; a change is one mass round.
 #[crate::probe::hit]
 fn vehicle_fixed_update_hurt_trigger(world: &mut World, car: Entity, front: bool, on: bool) {
-    let Some((id, prefab, def)) = data(world, car) else { return };
     let name = if front { "PlayerHurtFrontTrigger" } else { "PlayerHurtRearTrigger" };
-    let Some(i) = prefab.colliders.iter().position(|c| c.attached() && c.path.ends_with(name)) else { return };
-    let c = &prefab.colliders[i];
-    let words = owner_words(id, c.shape.kind(), c.shape.center(), &c.levels, &collider_conditionals(def.as_ref(), &prefab.colliders, i));
+    set_active(world, car, car, on, |cols| cols.iter().position(|c| c.attached() && c.path.ends_with(name)).into_iter().collect());
+}
+
+/// `e`'s colliders `pick`ed (indices, in the order Unity reaches them) to `on` on `car`'s actor.
+fn set_active(world: &mut World, car: Entity, e: Entity, on: bool, pick: impl FnOnce(&[BodyCollider]) -> Vec<usize>) {
+    let Some((id, prefab, def)) = data(world, e) else { return };
     let Some(mut body) = car_body(world, car) else { return };
-    match (on, body.owners.iter().position(|w| *w == words)) {
-        (false, Some(at)) => {
-            let shape = body.shapes.swap_remove(at);
-            body.detached.push((shape, body.owners.swap_remove(at)));
+    let mut changed = false;
+    for i in pick(&prefab.colliders) {
+        let c = &prefab.colliders[i];
+        let words = owner_words(id, c.shape.kind(), c.shape.center(), &c.levels, &collider_conditionals(def.as_ref(), &prefab.colliders, i));
+        match (on, body.owners.iter().position(|w| *w == words)) {
+            (false, Some(at)) => {
+                let shape = body.shapes.swap_remove(at);
+                body.detached.push((shape, body.owners.swap_remove(at)));
+            }
+            (true, None) => {
+                let Some(d) = body.detached.iter().position(|(_, w)| *w == words) else { continue };
+                let (shape, w) = body.detached.remove(d);
+                body.shapes.push(shape);
+                body.owners.push(w);
+            }
+            _ => continue,
         }
-        (true, None) => {
-            let Some(d) = body.detached.iter().position(|(_, w)| *w == words) else { return };
-            let (shape, w) = body.detached.remove(d);
-            body.shapes.push(shape);
-            body.owners.push(w);
+        if !round(world, car, &mut body) {
+            return;
         }
-        _ => return,
+        changed = true;
     }
-    if round(world, car, &mut body) {
+    if changed {
         put(world, car, body);
+    }
+}
+
+/// EntityFlag_Toggle.OnSendNetworkUpdate of an entity inside a live car (a camper's barbecue): its events'
+/// `GameObject.SetActive` calls. `hasRunOnce` needs no store: SetActive to the state it has does nothing.
+pub fn on_send_network_update(world: &mut World, e: Entity) {
+    let Some(info) = super::prefab(world, e).filter(|p| !p.components.flag_toggles.is_empty()) else { return };
+    let flags = crate::base::flags::get(world, e);
+    let calls: Vec<(String, bool)> = info.components.flag_toggles.iter().flat_map(|t| t.calls(flags).to_vec()).collect();
+    let Some(car) = car_above(world, e).filter(|&c| c != e && live(world, c)) else { return };
+    for (go, on) in calls {
+        set_active(world, car, e, on, |cols| {
+            let below: Vec<usize> = (0..cols.len()).filter(|&i| under(&cols[i].path, &go)).collect();
+            let order = if on { (0..below.len() as u32).collect() } else { deactivation(cols, &go) };
+            order.into_iter().map(|k| below[k as usize]).filter(|&i| cols[i].attached()).collect()
+        });
     }
 }

@@ -37,6 +37,16 @@ pub struct CarPx {
     pub lock: u8,
 }
 
+impl CarPx {
+    /// eFORCE, as `PxRigidBodyExt::addForceAtPos` splits it.
+    pub fn add_force(&self, px: &mut rsf_physx::World, force: [f32; 3], torque: [f32; 3]) {
+        if car_trace::on() {
+            car_trace::force(self.uid, px, self.id, &force, &torque);
+        }
+        px.add_force_torque(self.id, force, torque, 0);
+    }
+}
+
 fn is_car(world: &World, e: Entity) -> bool {
     let kind_ok = |k| k == rsf_vehicle::Kind::ModularCar || (k == rsf_vehicle::Kind::Bike && crate::vehicle::bike_px::tune(world, e).is_some());
     world.get::<Engine>(e).is_some_and(|en| kind_ok(en.0.kind) && en.0.car.live_body && !en.0.car.body.shapes.is_empty())
@@ -149,6 +159,7 @@ fn add(world: &mut World, e: Entity, (v, w): ([f32; 3], [f32; 3]), asleep: bool)
     let Some(mut s) = world.get_non_send_mut::<Scene>() else { return Err("no scene".into()) };
     if car_trace::on() {
         car_trace::setup(uid, &wheels);
+        car_trace::shapes(uid, &body);
     }
     s.cars.push(CarPx { e, uid, id,veh, rigs, hits: vec![WheelOut { in_air: 1, ..Default::default() }; n], controls: vec![(0.0, 0.0, 0.0); n], enabled: vec![true; n], sprung, shapes: body.shapes, pose, start: pose, lock: 0 });
     actor_pose::ensure_position_tick(world, e, prefab);

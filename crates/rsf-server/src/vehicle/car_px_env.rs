@@ -3,6 +3,7 @@
 
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3;
+use rsf_physics::rigid::{BodyFrame, force_at_position};
 use rsf_unity::arr::V3;
 use rsf_unity::unity::transform::{self, Local};
 use rsf_vehicle::car_physics::{CarPhysicsEnv, WheelHit};
@@ -39,13 +40,10 @@ impl<'w> CarEnv<'w> {
         self.chain().into_iter().chain(levels).collect()
     }
 
-    /// The centre of mass in world space: `globalPose.transform(cMassLocalPose.p)`.
-    /// TODO(exact): from the read-back pose, not PhysX's own getGlobalPose.
-    fn com_world(&self) -> Vec3 {
+    /// The actor's getGlobalPose and centre of mass.
+    fn frame(&self) -> BodyFrame {
         let st = self.state();
-        let q = rsf_physics::quat(st.q[0], st.q[1], st.q[2], st.q[3]);
-        let c = self.inputs.center_of_mass;
-        rsf_physics::math::physx::rotate(q, rsf_physics::v3(c[0], c[1], c[2])) + rsf_physics::v3(st.p[0], st.p[1], st.p[2])
+        BodyFrame { q: rsf_physics::quat(st.q[0], st.q[1], st.q[2], st.q[3]), p: vec(st.p), com: vec(self.inputs.center_of_mass) }
     }
 }
 
@@ -158,17 +156,18 @@ impl CarPhysicsEnv for CarEnv<'_> {
     fn set_damping(&mut self, linear: f32, angular: f32) {
         self.car(|px, c| px.set_damping(c.id, linear, angular));
     }
-    /// PxRigidBodyExt::getVelocityAtPos
+    /// PxRigidBodyExt::getVelocityAtPos (0x1e6ecd0): PhysX's rotate, unlike the force's.
     fn point_velocity(&mut self, p: V3) -> V3 {
-        let st = self.state();
-        let r = vec(p) - self.com_world();
+        let (st, f) = (self.state(), self.frame());
+        let r = vec(p) - (rsf_physics::math::physx::rotate(f.q, f.com) + f.p);
         let w = vec(st.w);
         arr(vec(st.v) + w.cross(r))
     }
-    /// PxRigidBodyExt::addForceAtPos (eFORCE, wakes).
+    /// Unity's own SSE torque (0xda8150), not PxRigidBodyExt's; a zero force makes no PhysX call, so it doesn't wake.
     fn add_force_at_position(&mut self, force: V3, p: V3) {
-        let t = arr((vec(p) - self.com_world()).cross(vec(force)));
-        self.car(|px, c| px.add_force_torque(c.id, force, t, 0));
+        if let Some(f) = force_at_position(&self.frame(), vec(force), vec(p)) {
+            self.car(|px, c| c.add_force(px, arr(f.force), arr(f.torque)));
+        }
     }
     fn forward(&mut self) -> V3 {
         let q = transform::world_rotation(&self.chain());

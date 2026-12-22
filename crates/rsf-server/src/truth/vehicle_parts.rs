@@ -109,6 +109,49 @@ pub fn mount_parts(c: &Value) -> MountParts {
     MountParts { anchor, dismounts: points("dismountPositions"), stationary: points("stationaryDismounts"), eye: node("eyePositionOverride"), eye_center: node("eyeCenterOverride") }
 }
 
+/// A server-side `EntityFlag_Toggle` whose events call `GameObject.SetActive`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FlagToggle {
+    flag: i32,
+    /// `flagCheck == Any`.
+    any: bool,
+    not_flag: i32,
+    /// onFlagEnabled's calls: the GameObject's path below the root, the state set.
+    enabled: Vec<(String, bool)>,
+    disabled: Vec<(String, bool)>,
+}
+
+impl FlagToggle {
+    /// port: EntityFlag_Toggle.DoUpdate's event, whose calls these are.
+    pub fn calls(&self, flags: i32) -> &[(String, bool)] {
+        let set = if self.any { flags & self.flag != 0 } else { flags & self.flag == self.flag };
+        if set && flags & self.not_flag == 0 { &self.enabled } else { &self.disabled }
+    }
+}
+
+/// `None` for a client-side toggle or one that sets no GameObject.
+pub fn flag_toggle(c: &Value) -> Option<FlagToggle> {
+    if !flag(c, "runServerside", true) {
+        return None;
+    }
+    let calls = |key: &str| -> Vec<(String, bool)> {
+        let list = c.get(key).and_then(Value::as_array).into_iter().flatten();
+        list.filter(|x| x.get("type").and_then(Value::as_str) == Some("GameObject") && x.get("method").and_then(Value::as_str) == Some("SetActive"))
+            .filter_map(|x| Some((x.get("path")?.as_str()?.to_owned(), x.get("bool")?.as_bool()?)))
+            .collect()
+    };
+    // a combined value is dumped as "A, B"
+    let bits = |key: &str| c.get(key)?.as_str()?.split(',').map(|n| crate::base::flags::named(n.trim())).try_fold(0, |a, b| Some(a | b?));
+    let t = FlagToggle {
+        flag: bits("flag")?,
+        any: c.get("flagCheck").and_then(Value::as_str) == Some("Any"),
+        not_flag: bits("notFlag")?,
+        enabled: calls("$onFlagEnabled"),
+        disabled: calls("$onFlagDisabled"),
+    };
+    (!t.enabled.is_empty() || !t.disabled.is_empty()).then_some(t)
+}
+
 /// [`HurtTrigger::inactive_self`] from truth `$inactiveSelf` (the off nodes' names).
 fn inactive_self(c: &Value) -> bool {
     c.get("$inactiveSelf")

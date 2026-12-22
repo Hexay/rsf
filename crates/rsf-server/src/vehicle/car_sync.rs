@@ -75,6 +75,7 @@ pub fn mark_all_synced(world: &mut World) {
     let tick = world.increment_change_tick().get();
     let mut q = world.query::<&mut Engine>();
     for mut en in q.iter_mut(world) {
+        en.0.car.unsynced.clear();
         en.0.car.synced_tick = tick;
     }
 }
@@ -121,21 +122,45 @@ pub fn conditional_on(world: &mut World, car: Entity, module: Entity, k: usize, 
     }
 }
 
+/// The owners of `c`'s shapes whose chains below the car were assigned since its last sync.
+fn moved_owners(world: &World, e: Entity, c: &Car) -> Vec<u64> {
+    // never stamped: the body as a vector set it, which the probe read synced (the bench's pre checks run here)
+    if c.synced_tick == 0 {
+        return Vec::new();
+    }
+    let since = Tick::new(c.synced_tick);
+    let mut ids: Vec<u64> = c.body.owners.iter().filter(|w| w.len() > 1).map(|w| u64::from(w[0]) | u64::from(w[1]) << 32).collect();
+    ids.sort_unstable();
+    ids.dedup();
+    ids.retain(|&id| c.unsynced.contains(&id) || crate::farming::entity_of(world, id).is_some_and(|x| chain_changed(world, x, e, since)));
+    ids
+}
+
+/// `moved_owners` whose colliders are all boxes, the kind a sync can re-place.
+pub(super) fn unsynced_boxes(world: &World, e: Entity) -> Vec<u64> {
+    let Some(c) = car(world, e).filter(|c| c.live_body) else { return Vec::new() };
+    let mut ids = moved_owners(world, e, c);
+    ids.retain(|&id| c.body.owners.iter().filter_map(|w| rsf_physics::rigid::shape_pose::owner(w)).all(|o| o.entity != id || o.kind == 1));
+    ids
+}
+
+/// The transform sync before a fixed step's FixedUpdates: a camper's barbecue its module's refresh moved gets its boxes
+/// re-placed. TODO(exact): a moved collider that is no box keeps its old pose.
+pub fn sync_step(world: &mut World, e: Entity) {
+    let Some(c) = car(world, e).filter(|c| c.live_body) else { return };
+    if moved_owners(world, e, c).is_empty() {
+        return;
+    }
+    if let Err(why) = sync(world, e) {
+        tracing::debug!("car sync: {why}");
+    }
+}
+
 /// `car`'s body as a sync leaves it: `Body::sync_moved` over the owners whose chains were assigned since the last.
 pub fn synced(world: &World, e: Entity) -> Option<Result<Body, String>> {
     let c = car(world, e)?;
-    let since = Tick::new(c.synced_tick);
     let mut body = c.body.clone();
-    // never stamped: the body as a vector set it, which the probe read synced (the bench's pre checks run here)
-    if c.synced_tick == 0 {
-        return Some(Ok(body));
-    }
-    let mut moved: Vec<u64> = Vec::new();
-    for o in body.owners.iter().filter_map(|w| rsf_physics::rigid::shape_pose::owner(w)) {
-        if !moved.contains(&o.entity) && crate::farming::entity_of(world, o.entity).is_some_and(|x| chain_changed(world, x, e, since)) {
-            moved.push(o.entity);
-        }
-    }
+    let moved = moved_owners(world, e, c);
     if moved.is_empty() {
         return Some(Ok(body));
     }
@@ -150,6 +175,7 @@ pub fn sync(world: &mut World, car: Entity) -> Result<(), String> {
     if let Some(mut en) = car_mut(world, car) {
         en.0.car.body = body;
         en.0.car.synced_tick = tick;
+        en.0.car.unsynced.clear();
     }
     Ok(())
 }

@@ -3,8 +3,7 @@
 //! hierarchy parented under it appended, every collider in `GetComponentsInChildren<Collider>(true)` order, each attach
 //! one mass round; AddMass/RemoveMass through Unity's mass and centre-of-mass setters.
 //! TODO(exact): the actor pose is the car transform's, not PhysX integration's (no car simulation, step d2).
-//! Detaches (destroyed hierarchies, hurt-trigger toggles): car_body_detach.
-//! TODO(exact): a camper's heat/comfort source toggles at load are missing.
+//! Detaches (destroyed hierarchies, hurt-trigger and flag toggles): car_body_detach.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::library::Trs;
@@ -34,7 +33,6 @@ pub fn shape_words(c: &BodyCollider, collider: &[Trs], body: &[Trs]) -> Result<V
 /// collider's index in that GameObject's `GetComponentsInChildren<Collider>(true)`: tools/tap PxShapes.Conditionals.
 pub(super) fn collider_conditionals(def: Option<&ModuleDef>, cols: &[BodyCollider], i: usize) -> Vec<(u32, u32)> {
     let Some(def) = def else { return Vec::new() };
-    let under = |path: &str, go: &str| path == go || path.strip_prefix(go).is_some_and(|r| r.starts_with('/'));
     let mut out = Vec::new();
     for (k, c) in def.conditionals.iter().enumerate() {
         let Some(go) = c.path.as_deref() else { continue };
@@ -50,8 +48,16 @@ pub(super) fn collider_conditionals(def: Option<&ModuleDef>, cols: &[BodyCollide
 /// reaches them: each GameObject's after its descendants', siblings in order (gdb mass trace of car 11870's load,
 /// research/vehicles/car-sim.md § d2 (f)). A GameObject is a run of colliders with equal path and chain.
 pub(super) fn deactivation_order(def: &ModuleDef, cols: &[BodyCollider], k: usize) -> Vec<u32> {
-    let Some(go) = def.conditionals.get(k).and_then(|c| c.path.as_deref()) else { return Vec::new() };
-    let under = |path: &str, up: &str| path == up || path.strip_prefix(up).is_some_and(|r| r.starts_with('/'));
+    def.conditionals.get(k).and_then(|c| c.path.as_deref()).map_or(Vec::new(), |go| deactivation(cols, go))
+}
+
+/// Whether the GameObject at `path` is `up` or below it.
+pub(super) fn under(path: &str, up: &str) -> bool {
+    path == up || path.strip_prefix(up).is_some_and(|r| r.starts_with('/'))
+}
+
+/// [`deactivation_order`] for the GameObject at `go`.
+pub(super) fn deactivation(cols: &[BodyCollider], go: &str) -> Vec<u32> {
     let same = |a: &BodyCollider, b: &BodyCollider| a.path == b.path && a.levels == b.levels;
     let ancestor = |a: &BodyCollider, b: &BodyCollider| a.path != b.path && under(&b.path, &a.path) && b.levels.starts_with(&a.levels);
     let mut out = Vec::new();
@@ -121,13 +127,15 @@ fn append_hierarchy(world: &mut World, body: &mut Body, body_chain: &[Trs], e: E
     Ok(())
 }
 
-/// Built from the transforms as they stand, so synced now.
+/// What it gained is built from the transforms as they stand, so synced now; older boxes keep their pending sync.
 fn store(world: &mut World, car: Entity, body: Body) {
+    let unsynced = super::car_sync::unsynced_boxes(world, car);
     let tick = world.increment_change_tick().get();
     if let Some(mut en) = world.get_mut::<Engine>(car).filter(|en| lives(en.0.kind)) {
         en.0.car.body = body;
         en.0.car.live_body = true;
         en.0.car.synced_tick = tick;
+        en.0.car.unsynced = unsynced;
     }
 }
 
