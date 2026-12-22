@@ -46,5 +46,6 @@ absent = [
     "det @ draws: first parting: vanilla frame ##, draw # of ## (ours ##): vanilla RidableHorse.MovementsUpdate / ours VehicleTerrainHandler.DoTerrainCheck",
     "det @ draws: first parting: vanilla frame ##, draw ## of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/BaseEntity.NetworkPositionTick/##### / ours InvokeHandlerBase`#.DoTick/NPCShopKeeper.Greeting/####",
     "det @ draws: first parting: vanilla frame ##, draw # of #### (ours ####): vanilla JunkPileWater.UpdateNearbyPlayers / ours BallistaGun.ServerInit",
+    "det @ draws: first parting: vanilla frame ##, draw ## of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/BaseEntity.NetworkPositionTick/#### / ours InvokeHandlerBase`#.DoTick/BaseEntity.NetworkPositionTick/####",
 ]
-causes = ["det @ draws: first parting: vanilla frame ##, draw ## of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/BaseEntity.NetworkPositionTick/#### / ours InvokeHandlerBase`#.DoTick/BaseEntity.NetworkPositionTick/####"]
+causes = ["det @ draws: first parting: vanilla frame ##, draw ## of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/TrainSignal.RefreshLightState/#### / ours InvokeHandlerBase`#.DoTick/JunkPileWater.EnqueueNearPlayersCheck/####"]

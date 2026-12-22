@@ -139,7 +139,7 @@ impl InvokeHandler {
     /// port: InvokeHandlerBase.ApplyAdds
     pub(super) fn apply_adds(&mut self, time: f32) {
         for a in std::mem::take(&mut self.add.vals) {
-            tracing::trace!(target: "rsf_server::invoke", "invoke add {} {} t {time} due {}", a.key.method, a.id, time + a.initial);
+            tracing::trace!(target: "rsf_server::invoke", "invoke add {} {} t {time} due {} slot {:?} of {}", a.key.method, a.id, time + a.initial, self.idx.get(&a.key), self.keys.len());
             self.insert(a, time + a.initial);
         }
         self.add.clear();
@@ -149,7 +149,7 @@ impl InvokeHandler {
     /// port: InvokeHandlerBase.ApplyRemoves
     pub(super) fn apply_removes(&mut self) {
         for a in std::mem::take(&mut self.del.vals) {
-            tracing::trace!(target: "rsf_server::invoke", "invoke remove {} {}", a.key.method, a.id);
+            tracing::trace!(target: "rsf_server::invoke", "invoke remove {} {} slot {:?} of {}", a.key.method, a.id, self.idx.get(&a.key), self.keys.len());
             self.remove(a.key);
         }
         self.del.clear();

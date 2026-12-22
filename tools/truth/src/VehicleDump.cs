@@ -165,6 +165,12 @@ namespace Rsf.Truth
                 default:
                     d["boundsCenter"] = ser.Value(root.InverseTransformPoint(c.bounds.center));
                     d["boundsSize"] = ser.Value(c.bounds.size);
+                    // Gotcha: an inactive prefab's collider has empty bounds; its mesh still has them
+                    if (c is MeshCollider m && m.sharedMesh != null)
+                    {
+                        d["meshCenter"] = ser.Value(root.InverseTransformPoint(m.transform.TransformPoint(m.sharedMesh.bounds.center)));
+                        d["meshSize"] = ser.Value(m.sharedMesh.bounds.size);
+                    }
                     break;
             }
             return d;
