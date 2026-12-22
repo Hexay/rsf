@@ -11,7 +11,6 @@ use rsf_physics::{Vec3 as PVec3, v3};
 use super::flight::{UP, at_destination, set_target_destination};
 use super::{PatrolHeli, State, places, realtime};
 use crate::combat::hit::HitInfo;
-use crate::math::unity;
 
 const ON_DIED: &str = "PatrolHelicopter.OnDied";
 /// StartSpinout's `GetGroundInfo` mask.
@@ -137,20 +136,11 @@ pub(super) fn on_died(world: &mut World, e: Entity, info: &HitInfo) {
             }
         }
     }
-    let crate_path = field(world, "crateToDrop");
+    let path = field(world, "crateToDrop").unwrap_or_default();
+    let load = super::wreck::CrateDrop { site: ON_DIED, died: e, path, fireball, inherit: speed, gibs };
     for _ in 0..max_crates {
         let s = sphere(world);
-        let at = h.pos + v3(0.0, 1.5, 0.0) + s * crate::rand::range(world, ON_DIED, 2.0, 3.0);
-        let rot = unity::look_rotation(s, UP);
-        let c = crate_path.as_deref().and_then(|p| super::wreck::spawn_rotated(world, p, at, rot));
-        let v = speed + s * crate::rand::range(world, ON_DIED, 1.0, 3.0);
-        crate::rand::vector3_range(world, ON_DIED, -1.75, 1.75);
-        if let Some(c) = c {
-            crate::item_physics::launch(world, c, v);
-            let lock = fireball.and_then(|id| crate::weapons::fireball::spawn_fireball(world, id, at, None));
-            super::wreck::set_locking_ent(world, c, lock);
-            crate::plugins::combat_hooks::crate_spawned(world, e, c);
-        }
+        load.drop(world, h.pos, s);
     }
     crate::entity::kill::kill_mode(world, e, rsf_net::DestroyMode::GIB);
 }

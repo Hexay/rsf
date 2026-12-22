@@ -18,6 +18,9 @@ pub fn in_dynamic_pruner(world: &World, e: Entity) -> bool {
     if world.get::<BodyChild>(e).is_some() {
         return super::bounds::parent_entity(world, e).is_some_and(|p| in_dynamic_pruner(world, p));
     }
+    if crate::item_physics::gib::has_added_body(world, e) {
+        return true;
+    }
     let prefab = world.get::<Networkable>(e).map(|n| n.prefab_id);
     let info = prefab.and_then(|p| world.get_resource::<Prefabs>()?.get(p));
     match info {
