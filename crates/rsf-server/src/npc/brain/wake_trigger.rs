@@ -33,13 +33,12 @@ fn v3(v: &Value) -> V3 {
 }
 
 /// SetupAI ran: `Bootstrap.StartServer`'s AiManager block (`!nav_disable && npc_enable`).
-fn setup_ai_ran(world: &World) -> bool {
+pub(super) fn setup_ai_ran(world: &World) -> bool {
     crate::npc::npc_enable(world) && !crate::conn::convars::flag(world, "aimanager.nav_disable", false)
 }
 
 /// port: GenerateDungeonBase.SetupAI — each WakeTrigger's `Init` (`SetTickRate(true)`) as a start
 /// row, sender spawned here; the trigger joins the zone wake whose zone it holds, else its own.
-/// TODO(exact): ours' zones are npcs.json's world (1000/12345): a big map's lab has no zone to sleep.
 #[crate::probe::hit]
 pub fn start_rows(world: &mut World) -> Vec<crate::determinism::boot_queue::Row> {
     if !world.contains_resource::<ZoneSleep>() || !setup_ai_ran(world) {

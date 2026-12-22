@@ -1,4 +1,4 @@
-//! `Nav` for [`Live`]: the navigator, AIInformationZone points (truth npcs.json; handles =
+//! `Nav` for [`Live`]: the navigator, AIInformationZone points (handles =
 //! `zone << 16 | cover << 15 | index`, zone + 1 so 0 is never one) and HumanNPC actions.
 
 use rsf_ai::math::V3;

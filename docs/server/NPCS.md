@@ -66,7 +66,8 @@ memory (`on_hurt`); `BaseCombatEntity.Hurt` keeps `lastAttacker`, `lastDealtDama
 |---|---|
 | `Host`, `FleeNav` (clock, `rand` sites, entity facts, senses queries, scarecrow attack) | `host.rs` |
 | `Nav` (navigator, `AIPoint` claims, actions) | `nav.rs` |
-| `ZoneHost`, `PathHost`, `Draws`: npcs.json zones (`GetForPoint`, 5 s zone cache), move/cover/roam/flee pickers, `AIMovePointPath`s | `zones.rs`, `points.rs`, `data.rs` |
+| `ZoneHost`, `PathHost`, `Draws`: the world's zones (`GetForPoint`, 5 s zone cache), move/cover/roam/flee pickers, `AIMovePointPath`s | `zones.rs`, `points.rs`, `data.rs` |
+| The world's zones: truth monumentzones.json × the map's prefab list, in list order; an underwater lab's are merged into one `AIZ` at the end (`GenerateDungeonBase.SetupAI`) | `world_zones.rs` |
 | `ThrowHost` (`TryUseThrownWeapon`, `ServerThrow`, scarecrow beancan delay), `ReloadHost` | `throw.rs`, `arms.rs` |
 | Event spawn overrides (pub): `set_virtual_info_zone` / `clear_virtual_info_zone` (`VirtualInfoZone`: points local to a parent entity, posed from its current `Transform` on each lookup; no paths), `set_spawn_override` (`MovementTickStartDelay`; `road_spawned` is inert, RustNative ignores agent type and area mask). Set before the brain attaches | `overrides.rs` |
 | Dwelling points (`NPCDwelling.ServerInit` → `AddDynamicAIPoints`): truth npcs.json `dwellings` (prefab-space move/cover points) posed and joined to the zone `GetForPoint` picks, each kept if `ValidateAIPoint`'s CheckSphere (mask 65537, the dwelling's own colliders off) is clear; removed on the dwelling's kill (slots kept, marked gone) | `dwelling.rs` |
@@ -80,7 +81,7 @@ memory (`on_hurt`); `BaseCombatEntity.Hurt` keeps `lastAttacker`, `lastDealtDama
 
 Gaps (TODO in code): ducking, gestures, Relaxed, healing, noise, hostility,
 Chainsaw attack status/engine, networked `aiming`, `NpcFireManager.Move` (flame aim), a
-virtual zone's point grid (static zones read npcs.json `grid`, `brain/grid.rs`), the shot's ColliderInfo `Shootable` check and > 0.2 s flight
+virtual zone's point grid (static zones have theirs, `brain/world_zones.rs`), the shot's ColliderInfo `Shootable` check and > 0.2 s flight
 delay. Navmesh: vanilla's det run builds its `DefaultNavmesh` at boot, then rebuilds tiles at
 runtime (`RustNavigation.RebuildTilesInBounds`: loot crates and other DecayEntities spawning or
 dying, ores, junk piles, vehicles). The load's ~500 requests land before the det start save; the
