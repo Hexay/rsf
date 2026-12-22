@@ -1,0 +1,19 @@
+# A legacy shelter's door, and a player boat's hull before and after the boat turns wreck (`Reserved18`)
+# (probes data/vector-probes/shelter.toml).
+# Capture: SYSTEM=shelter FRAMES=auto VEC_OUT=data/vectors/server/shelter tools/locked.sh vanilla tools/vectors-run.sh
+1 ai.think false
+1 weather.ocean_scale 0
+32 rsf.spawn sh assets/prefabs/building/legacy.shelter.wood/legacy.shelter.wood.deployed.prefab -30 -36
+33 rsf.tag dr LegacyShelterDoor
+64 rsf.call dr ParentForcesFullStability
+32 rsf.spawnat bbs "assets/prefabs/deployable/boat building platform/boatbuildingstation.deployed.prefab" -112 0 -300 0
+40 rsf.bbsat blk bbs "assets/prefabs/building boat/hull.square/hull_square.prefab" 0 0 0
+40 rsf.bbsat whl bbs "assets/prefabs/deployable/boatbuilding/steeringwheel/steeringwheel.deployed.prefab" 0 0 0.1
+40 rsf.bbsat eng bbs "assets/prefabs/deployable/boatbuilding/smallengine/smallengine.deployed.prefab" 0 0 -0.1 180
+40 rsf.bbsat sl bbs "assets/prefabs/deployable/boatbuilding/sail/sail.deployed.prefab" 0.1 0 0
+40 rsf.bbsat pl1 bbs assets/prefabs/player/player.prefab 0 0 0.05
+240 rsf.call bbs FinishBuilding
+241 rsf.tag pb PlayerBoat
+250 rsf.call blk ParentForcesFullStability
+260 rsf.call pb SetFlagLocal Reserved18 true
+262 rsf.call blk ParentForcesFullStability
