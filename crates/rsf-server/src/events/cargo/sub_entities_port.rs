@@ -165,6 +165,10 @@ pub fn escape_boat_spawned(world: &mut World, ship: Entity, child: Entity) {
     }
     set_to_kinematic(world, child);
     rhib_add_fuel(world, child, 50);
+    let prefab = world.get::<Networkable>(child).map_or(0, |n| n.prefab_id);
+    if let Some((rate, _)) = world.resource::<crate::truth::Prefabs>().get(prefab).and_then(|p| p.position_tick) {
+        crate::item_physics::net_position::start_fixed_step(world, child, rate);
+    }
 }
 
 /// SpawnSubEntities' IO part for a ship whose children the template spawned: the stand's IO entity
