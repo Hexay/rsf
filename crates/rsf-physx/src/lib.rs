@@ -206,6 +206,9 @@ pub struct Body {
     /// 2: the same, then `Rigidbody.centerOfMass = com_pose`'s position: mass and inertia retaken
     /// about it, as Unity's automatic tensor is (SubmarineDuo's inertiaTensor matches bit for bit).
     pub compute_mass: u32,
+    /// `RigidbodyConstraints`' frozen rotation axes (1 x, 2 y, 4 z), applied after every mass update
+    /// (`cpp/constraints.cpp`).
+    pub frozen: u32,
 }
 
 impl Body {
@@ -228,6 +231,7 @@ impl Body {
             ang_vel: [0.0; 3],
             wake_counter: -1.0,
             compute_mass: 0,
+            frozen: 0,
         }
     }
 }
@@ -248,6 +252,16 @@ pub struct State {
     pub v: [f32; 3],
     pub w: [f32; 3],
     pub sleeping: u32,
+}
+
+impl State {
+    /// port: Transform.SetPositionAndRotation (UnityPlayer 0xd19d20) — the pose's rotation as the Transform holds it:
+    /// divided by its length, each SSE lane adding the squares in its own order.
+    pub fn transform_q(&self) -> [f32; 4] {
+        let s = self.q.map(|v| v * v);
+        let pair = |i: usize| s[(i + 1) % 4] + s[i % 4];
+        std::array::from_fn(|i| self.q[i] / (pair(i + 2) + pair(i)).sqrt())
+    }
 }
 
 unsafe extern "C" {

@@ -1,6 +1,7 @@
 //! Body life: a launch (`launch`, `settle`) or a saved body (`adopt_saved`) joins the
 //! scene at the next step as its `kinds` body; poses go back into `Transform`.
 
+use bevy_ecs::entity::EntityHashMap;
 use bevy_ecs::prelude::*;
 use rsf_physics::quat;
 
@@ -85,9 +86,6 @@ fn add(s: &mut Scene, (_, kind, v, w, asleep, p, r): Pending, rid: Option<u32>) 
     if built.lock != 0 {
         s.world.set_lock_flags(id, built.lock);
     }
-    if built.frozen != 0 {
-        s.world.freeze_rotation(id, built.frozen);
-    }
     if built.reports {
         s.world.set_reports(id);
     }
@@ -100,18 +98,32 @@ fn add(s: &mut Scene, (_, kind, v, w, asleep, p, r): Pending, rid: Option<u32>) 
 /// A pending body: entity, velocity, angular velocity, asleep, position.
 type Waiting = (Entity, [f32; 3], [f32; 3], bool, [f32; 3]);
 
+/// Vanilla's bodies enter the scene as their entities spawn: a save's in load order, later ones by net id. PhysX
+/// solves the islands in that order, four contacts at a time, so it decides last bits (docs/server/PHYSX.md).
+fn sort_by_spawn(world: &mut World, waiting: &mut [Waiting]) {
+    let mut rank = EntityHashMap::<usize>::default();
+    if world.get_non_send::<Scene>().is_some_and(|s| !s.cells.synced) {
+        rank.extend(crate::vehicle::attached_modules::load_order(world).into_iter().enumerate().map(|(i, e)| (e, i)));
+    }
+    waiting.sort_by_cached_key(|w| {
+        let loaded = rank.get(&w.0).copied().unwrap_or(usize::MAX);
+        (loaded, world.get::<crate::entity::Networkable>(w.0).map_or(0, |n| n.id.0))
+    });
+}
+
 /// Pending bodies join the scene for the step ending at `now` (a launch at its step: `grid`).
 pub fn add_pending(world: &mut World, now: f32) {
     let ours = super::grid::index(now);
     let live_awake = world.query::<&PhysxBody>().iter(world).any(|b| matches!(b, PhysxBody::Live { asleep: false, .. }));
     let mut q = world.query::<(Entity, &PhysxBody, &Transform)>();
-    let waiting: Vec<Waiting> = q
+    let mut waiting: Vec<Waiting> = q
         .iter(world)
         .filter_map(|(e, b, t)| match *b {
             PhysxBody::Pending { v, w, asleep } => Some((e, v, w, asleep, [t.position.x, t.position.y, t.position.z])),
             _ => None,
         })
         .collect();
+    sort_by_spawn(world, &mut waiting);
     for (e, v, w, asleep, p) in waiting {
         let Some(kind) = kinds::kind(world, e) else {
             world.entity_mut(e).remove::<PhysxBody>();
@@ -199,12 +211,13 @@ pub fn write_back(world: &mut World, now: f32) {
         if was_asleep && asleep {
             continue;
         }
+        let q = st.transform_q();
         if tracing::enabled!(target: "physx_trace", tracing::Level::DEBUG) {
             let uid = world.get::<crate::entity::Networkable>(e).map_or(0, |n| n.id.0);
-            tracing::debug!(target: "physx_trace", "step {now:.4} uid {uid} p {:?} q {:?} v {:?} w {:?} sleep {}", st.p, st.q, st.v, st.w, st.sleeping);
+            tracing::debug!(target: "physx_trace", "step {now:.4} uid {uid} p {:?} q {q:?} v {:?} w {:?} sleep {}", st.p, st.v, st.w, st.sleeping);
         }
         let pos = crate::math::Vec3::new(st.p[0], st.p[1], st.p[2]);
-        let rot: crate::math::Vec3 = euler_angles(quat(st.q[0], st.q[1], st.q[2], st.q[3])).into();
+        let rot: crate::math::Vec3 = euler_angles(quat(q[0], q[1], q[2], q[3])).into();
         let mut changed = false;
         if let Some(mut tf) = world.get_mut::<Transform>(e)
             && (tf.position != pos || tf.rotation != rot)

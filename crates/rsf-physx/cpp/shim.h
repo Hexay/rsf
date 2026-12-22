@@ -59,6 +59,7 @@ struct RsfBody {
     float lin_vel[3], ang_vel[3];
     float wake_counter;  // < 0: leave PhysX's default
     uint32_t compute_mass;  // 1: setMassAndUpdateInertia(mass) over the shapes, ignoring inertia/com_pose
+    uint32_t frozen;  // rsfpx_apply_constraints' axes
 };
 
 struct RsfMass {
@@ -88,8 +89,10 @@ struct RsfWorld {
     PxDefaultCpuDispatcher* dispatcher = nullptr;
     PxScene* scene = nullptr;
     std::vector<PxRigidDynamic*> bodies;  // removed: nullptr
+    std::vector<uint32_t> frozen;  // each body's RsfBody::frozen
     std::vector<PxRigidStatic*> statics;  // removed: nullptr; userData = index + 1
     std::unordered_map<uint64_t, PxBase*> meshes;  // cooked meshes by RsfShape::mesh_key
+    bool vehicle_sdk = false;  // it holds a foundation reference until closed
 };
 
 }  // extern "C"
@@ -99,6 +102,9 @@ struct RsfWorld {
 bool rsfpx_contacts_on();
 void rsfpx_events_attach(RsfWorld* w);
 void rsfpx_events_detach(RsfWorld* w);
+
+void rsfpx_apply_constraints(PxRigidDynamic* a, uint32_t axes);  // constraints.cpp
+void rsfpx_apply_step_constraints(RsfWorld* w);
 
 // shim.cpp: PxCookingParams for Unity's MeshColliderCookingOptions bits.
 extern "C" physx::PxCookingParams rsfpx_cooking_params(uint32_t unity);
