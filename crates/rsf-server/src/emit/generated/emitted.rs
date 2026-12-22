@@ -15446,6 +15446,17 @@ pub fn emit_Sprinkler__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
     return;
 }
 
+/// emit: StabilityEntity.ParentForcesFullStability — `StabilityEntity::ParentForcesFullStability()` (IL hash 845beeac4d01a85b7420ec951178a593)
+pub fn emit_StabilityEntity__ParentForcesFullStability<C: Cx>(cx: &mut C, this: C::R) -> bool {
+    let mut baseEntity: C::R = C::null();
+    baseEntity = cx.BaseNetworkable__GetParentEntity(this);
+    if cx.UnityEngine_Object__op_Inequality(baseEntity, C::null()) {
+        return cx.BaseEntity__ForceChildFullStability(baseEntity);
+    }
+    return false;
+    unreachable!()
+}
+
 /// emit: StabilityEntity.Save — `StabilityEntity::Save(BaseNetworkable/SaveInfo)` (IL hash 9ef9d4b8017d80da7ff54bfb13711b98)
 pub fn emit_StabilityEntity__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
     cx.DecayEntity__Save__nv(this, info);

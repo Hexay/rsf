@@ -882,6 +882,8 @@ pub trait T_BaseEntity: Core {
     fn BaseEntity__EnableSaving(&mut self, this: Self::R, wants_: bool) { unbound("BaseEntity.EnableSaving(Boolean)") }
     /// virtual call `BaseEntity.FindBoneID(Transform)`
     fn BaseEntity__FindBoneID(&mut self, this: Self::R, boneTransform_: Self::R) -> u32 { unbound("BaseEntity.FindBoneID(Transform)") }
+    /// virtual call `BaseEntity.ForceChildFullStability()`
+    fn BaseEntity__ForceChildFullStability(&mut self, this: Self::R) -> bool { unbound("BaseEntity.ForceChildFullStability()") }
     /// virtual call `BaseEntity.GetInheritedDropVelocity()`
     fn BaseEntity__GetInheritedDropVelocity(&mut self, this: Self::R) -> Vec3 { unbound("BaseEntity.GetInheritedDropVelocity()") }
     /// base call (non-virtual) `BaseEntity.GetInheritedDropVelocity()`
