@@ -34,7 +34,7 @@ pub fn add_marker(world: &mut World, e: Entity, args: &[u8]) -> Result<(), RpcEr
         crate::base::toast_args(world, e, BLUE_SHORT, MARKER_LIMIT, &[MAXIMUM_MAP_MARKERS.to_string()]);
         return Ok(());
     }
-    let mut note: MapNote = NetReader::new(args).proto(Limits::rpc())?;
+    let mut note: MapNote = NetReader::new(args).game_proto(Limits::rpc())?;
     let points = points_of_interest(world, id);
     if note.label.as_deref() == Some("auto-name")
         && let Some(n) = find_unused_number_name(points, 100)
@@ -59,7 +59,7 @@ pub fn update_marker(world: &mut World, e: Entity, args: &[u8]) -> Result<(), Rp
     if (points_of_interest(world, id).len() as i32) <= index {
         return Ok(());
     }
-    let mut note: MapNote = r.proto(Limits::rpc())?;
+    let mut note: MapNote = r.game_proto(Limits::rpc())?;
     validate_map_note(&mut note);
     let i = usize::try_from(index).map_err(|_| RpcError::Read)?;
     world.get_resource_or_insert_with(PlayerNotes::default).points_mut(id)[i] = note;
