@@ -9,6 +9,8 @@ use rsf_proto::generated::protobuf::{Entity as ProtoEntity, SleepingBag as Proto
 
 use super::flags::{self, RESERVED3};
 use crate::entity::bounds::position;
+use crate::entity::invoke::Invoke;
+use crate::entity::invoke_lockstep;
 use crate::entity::player::Player;
 use crate::entity::{NetworkDirty, Networkable};
 use crate::entity::save::SaveInfo;
@@ -235,6 +237,31 @@ pub fn notify_player(world: &mut World, userid: u64) {
         .map(|(e, _)| e);
     if let Some(p) = p {
         crate::entity::loading::send_respawn_options(world, p);
+    }
+}
+
+pub const DELAYED_PLAYER_NOTIFY: &str = "SleepingBag.DelayedPlayerNotify";
+
+/// port: SleepingBag.OnParentChanging — `Invoke(DelayedPlayerNotify, 0.1)`.
+#[crate::probe::hit]
+pub fn on_parent_changing(world: &mut World, bag: Entity) {
+    if fields(world, bag).is_some() {
+        invoke_lockstep::invoke_spawning(world, bag, Invoke::BagPlayerNotify, 0.1);
+    }
+}
+
+/// A save's `Load(fromDisk)` of a bag with a parent: its SetParent.
+pub fn loaded(world: &mut World, bag: Entity) {
+    if world.get::<crate::entity::saved::Restored>(bag).is_some_and(|r| r.0.parent.is_some()) {
+        on_parent_changing(world, bag);
+    }
+}
+
+/// port: SleepingBag.DelayedPlayerNotify
+#[crate::probe::hit]
+pub fn delayed_player_notify(world: &mut World, bag: Entity) {
+    if let Some(user) = world.get::<Bag>(bag).map(|b| b.deployer) {
+        notify_player(world, user);
     }
 }
 

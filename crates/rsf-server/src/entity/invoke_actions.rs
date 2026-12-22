@@ -84,7 +84,10 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         | crate::io::spawn_invokes::PUSH_TARGETS
         | crate::io::spawn_invokes::TICK_PRESSURE
         | crate::io::spawn_invokes::SLIDING_UPDATE) => crate::io::spawn_invokes::run(world, e, m),
-        crate::loot::refresh_clock::SPAWN_LOOT => crate::loot::refresh_clock::lockstep_spawn_loot(world, e),
+        crate::livestock::timers::FIRE => crate::livestock::timers::fire(world, e, a.key.seq),
+        crate::spawn_group::dungeon_fresh::CHECK_BLOCKED => crate::spawn_group::dungeon_fresh::check_blocked(world, e),
+        crate::base::bag::DELAYED_PLAYER_NOTIFY => crate::base::bag::delayed_player_notify(world, e),
+        crate::loot::refresh_clock::SPAWN_LOOT =>crate::loot::refresh_clock::lockstep_spawn_loot(world, e),
         crate::loot::fridge::ELAPSED => {
             crate::loot::refresh_clock::end_lockstep_record(world, e);
             crate::loot::fridge::on_loot_refresh_elapsed(world, e);

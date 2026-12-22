@@ -220,8 +220,13 @@ impl InvokeHandler {
 /// port: InvokeHandler.InvokeRandomized — queued on `sender`'s list under lockstep (cadence
 /// only: `run` has the ported actions); nothing otherwise.
 pub fn invoke_randomized(world: &mut World, sender: Entity, method: &'static str, initial: f32, repeat: f32, random: f32) {
-    let Some(id) = world.get::<super::Networkable>(sender).map(|n| n.id.0) else { return };
-    let a = InvokeAction { key: Key::named(sender, method), id, initial, repeat, random };
+    invoke_keyed(world, Key::named(sender, method), initial, repeat, random);
+}
+
+/// [`invoke_randomized`] under `key`: its `seq` tells a sender's delegates of one method apart.
+pub fn invoke_keyed(world: &mut World, key: Key, initial: f32, repeat: f32, random: f32) {
+    let Some(id) = world.get::<super::Networkable>(key.sender).map(|n| n.id.0) else { return };
+    let a = InvokeAction { key, id, initial, repeat, random };
     match world.get_resource_mut::<InvokeHandler>() {
         Some(mut h) => h.queue_add(a),
         None => crate::determinism::boot_queue::hold(world, a),

@@ -8,12 +8,11 @@ use rsf_proto::generated::protobuf::PersistentTimer;
 use super::Timer;
 use super::timers::Persistent;
 use super::world_env::{Outputs, WorldEnv};
-use crate::entity::invoke::Invoke;
 use crate::entity::{NetId, NetIndex, Networkable};
 
 /// `LivestockAnimal.DungTimerId`.
 pub const DUNG_TIMER: i32 = 4;
-pub(super) const TIMER: Persistent = Persistent { id: DUNG_TIMER, fire: Invoke::Livestock(Timer::Dung) };
+pub(super) const TIMER: Persistent = Persistent { id: DUNG_TIMER, fire: Timer::Dung };
 
 /// port: PersistentTimerSet.Load of the dung timer (`LivestockAnimal.Load`, fromDisk, on a disk
 /// boot): a running one starts again for what was left, a spent one runs `onElapsed`.

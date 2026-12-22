@@ -100,6 +100,7 @@ pub fn init_restored(world: &mut World) {
         });
         if let Some(takes) = &inline {
             takes.load(world, id);
+            crate::base::bag::loaded(world, e);
         }
         crate::npc::spawn::restored_start_health(world, e);
         crate::spawn_group::npc_restored_server_init(world, e);
