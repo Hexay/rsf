@@ -27,16 +27,42 @@ impl From<Written> for V {
     }
 }
 
-impl FromProbe for Written {
-    fn from_probe(_: &mut Cx, _: &str) -> Result<Self, String> {
-        Ok(Self::default())
+impl crate::probe::ProbeArg for Written {
+    fn probe_v(&self) -> V {
+        V::Str(self.base64())
     }
 }
 
+impl FromProbe for Written {
+    fn from_probe(cx: &mut Cx, name: &str) -> Result<Self, String> {
+        held(cx.v, name)
+    }
+}
+
+/// What the `Stream` arg `name` held at entry.
+fn held(v: &Vector, name: &str) -> Result<Written, String> {
+    let b64 = v.args.get(name).and_then(serde_json::Value::as_str).ok_or_else(|| format!("arg {name} not recorded"))?;
+    base64::engine::general_purpose::STANDARD.decode(b64).map(Written).map_err(|e| format!("arg {name}: {e}"))
+}
+
 impl ToWorld for Written {
-    fn put(self, _: &mut World, _: &Vector) -> Result<(), String> {
-        crate::vector::answers::put_out("stream", self.into());
+    fn put(mut self, _: &mut World, v: &Vector) -> Result<(), String> {
+        let written = self.0.split_off(held(v, "stream")?.0.len());
+        crate::vector::answers::put_out("stream", Written(written).into());
         Ok(())
+    }
+}
+
+crate::probe::inventory::submit! {
+    crate::watch::Field {
+        path: "_NetworkCache",
+        read: |w, e| Some(net_cache::live(w, e).map_or(V::Null, |c| Written(c.0.to_vec()).into())),
+        set: Some(|w, e, v| {
+            let b64 = v.as_str().ok_or("not a stream")?;
+            let bytes = base64::engine::general_purpose::STANDARD.decode(b64).map_err(|err| err.to_string())?;
+            net_cache::fill(w, e, bytes.into());
+            Ok(())
+        }),
     }
 }
 
@@ -60,6 +86,10 @@ pub fn to_stream_for_network(world: &mut World, e: Entity, stream: &mut Written,
     let usable = viewer.is_some_and(|v| net_cache::can_use(world, e, v, conn));
     if let Some(c) = net_cache::live(world, e).filter(|_| usable) {
         stream.0.extend_from_slice(&c.0);
+        return;
+    }
+    if !usable && !crate::plugins::net_hooks::edits_saves() {
+        to_stream(world, e, stream, info);
         return;
     }
     let mut out = Written::default();

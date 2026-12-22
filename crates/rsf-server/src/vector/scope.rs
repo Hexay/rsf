@@ -114,6 +114,8 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
     super::save_arg::connect_players(world, v)?;
     super::gen2::host(world, v)?;
     let mut unmodelled = super::items::unrecorded(v);
+    crate::persist::boot_cache::start_empty(world);
+    let loaded = loaded(v).is_some();
     for n in &v.pre.nodes {
         // a non-entity `this` (a work queue) with nothing recorded: nothing to build
         if n.id.is_none() && n.v.iter().all(|(k, val)| val.is_null() || SPAWN_KEYS.contains(&k.as_str())) {
@@ -133,6 +135,8 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
         // a held key (reader only) may derive from settable ones (rigidBody.GetAccumulatedForce()): check
         // it after; `flags` first, as its OnFlagsChanged writes other recorded fields (a door's animator)
         let mut keys: Vec<_> = n.v.iter().collect();
+        // a loaded `this` has its record's state; only the instance's own stamp is pre's
+        keys.retain(|(k, _)| !loaded || n.id != v.ent || k.as_str() == "creationFrame");
         keys.sort_by_cached_key(|(k, _)| (!fields::settable(world, e, &path_of(k)), k.as_str() != "flags"));
         for (k, val) in keys {
             let path = path_of(k);
@@ -224,14 +228,28 @@ pub(super) fn decode(b64: &str) -> Result<ProtoEntity, String> {
     ProtoEntity::decode(&bytes, Limits::NONE).map_err(|e| format!("save: {e:?}"))
 }
 
+/// The record a `Load(LoadInfo)` override loads into a fresh `this` (pre: a prefab instance at its defaults). Ours never
+/// has that state: a record makes its entity (`entity::saved::spawn_record`, `BaseEntity.Load`'s part), so the bench builds
+/// `this` from the record, not from pre, and the call's own part runs on it. Post is compared whole.
+fn loaded(v: &Vector) -> Option<&str> {
+    let over = v.f.ends_with(".Load") && v.f != "BaseNetworkable.Load";
+    let info = v.load_info().filter(|i| over && i.get("fromDisk") == Some(&Value::Bool(true)))?;
+    let fresh = v.this().and_then(|n| n.v.get("flags")) == Some(&Value::from(0)) && v.pre.nodes.len() == 1;
+    info.get("msg").and_then(Value::as_str).filter(|_| fresh)
+}
+
 /// Saved nodes as a load would make them; then save-less ones from `prefabID` and the recorded
 /// pose (a child another node's spawn already made is kept). Bench entities are parked by now.
 fn build_nodes(world: &mut World, v: &Vector) -> Result<(), String> {
     // killed before the call, yet ours would build it alive; one without a net id is never built
-    if let Some(n) = v.pre.nodes.iter().find(|n| n.destroyed && n.id.is_some()) {
+    // (a fn that never reads IsDestroyed can't tell)
+    let blind = super::reads::read_by_vanilla(&v.f, "pre this.IsDestroyed: destroyed") == Some(false);
+    if let Some(n) = v.pre.nodes.iter().find(|n| n.destroyed && n.id.is_some() && !blind) {
         return Err(reason::detail(reason::not_settable(format!("{}.IsDestroyed", n.ty)), "destroyed before the call"));
     }
-    let records = v.pre.nodes.iter().filter_map(|n| n.save.as_deref()).map(decode).collect::<Result<Vec<_>, _>>()?;
+    let loaded = loaded(v);
+    let save = |n: &Node| loaded.filter(|_| n.id == v.ent).map(str::to_owned).or_else(|| n.save.clone());
+    let records = v.pre.nodes.iter().filter_map(save).map(|s| decode(&s)).collect::<Result<Vec<_>, _>>()?;
     HOLD_NAMES.set(crate::entity::msg_pool::prime_name_ids(world, v.pre.names, &records));
     // held before ServerInit, which may cache the rotation (a crane's, a ship's, the heli's)
     crate::persist::load::spawn_records(world, &records, &mut |world| {

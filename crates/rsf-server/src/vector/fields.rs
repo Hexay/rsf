@@ -77,7 +77,9 @@ static POSE: [Field; 4] = [
         read: |w, e| {
             // an owned `Held`'s Transform is local to the hand (vanilla's save has no pos), the recorded key is the world one
             let held = w.get::<crate::entity::held::Held>(e).is_some_and(|h| h.owner.is_some());
-            let root = !held && crate::children::parent_of(w, e).is_none();
+            // nor is a child's pose whose parent no node carries: its save's is parent-local
+            let orphan = w.get::<crate::entity::saved::Restored>(e).is_some_and(|r| r.0.parent.as_deref().is_some_and(|p| p.uid.0 != 0));
+            let root = !held && !orphan && crate::children::parent_of(w, e).is_none();
             w.get::<crate::entity::Transform>(e).filter(|_| root).map(|t| V::from(t.position))
         },
         set: Some(|w, e, v| {

@@ -88,6 +88,9 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
         let scale = (!info.for_disk && world.get::<super::bounds::NetworkEntityScale>(e).is_some()).then(|| super::bounds::scale_of(world, e));
         let vehicle = world.resource::<crate::truth::Prefabs>().get(net.prefab_id).is_some_and(|p| p.is("BaseVehicle"));
         save_base_entity(tf, scale, info, if vehicle { fixed } else { time }, &mut msg);
+        if !super::class_saves::nests_base(world, e) {
+            super::sync_vars::auto_save(info, &mut msg);
+        }
     }
     if let Some(h) = world.get::<Held>(e) {
         save_held(world, e, h, &mut msg);

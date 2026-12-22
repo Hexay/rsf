@@ -16,6 +16,8 @@ use rsf_proto::{Limits, Message};
 use super::save_list::{SaveList, Slot};
 use crate::entity::Networkable;
 use crate::entity::save::{SaveInfo, save};
+use crate::entity::stream::Written;
+use crate::probe::V;
 use crate::sim::SimTime;
 
 struct Boot {
@@ -56,6 +58,19 @@ pub fn cleared(world: WorldId, id: u64) {
             b.kept.remove(&id);
         }
     });
+}
+
+/// No cache kept yet, and every build from now on is (a vector's `_SaveCache`).
+pub fn start_empty(world: &World) {
+    BOOT.set(Some(Boot { world: world.id(), kept: HashMap::new() }));
+}
+
+crate::probe::inventory::submit! {
+    crate::watch::Field {
+        path: "_SaveCache",
+        read: |w, e| Some(kept(w, e).map_or(V::Null, |b| Written(b).into())),
+        set: None,
+    }
 }
 
 /// `e`'s kept record as `_SaveCache` holds it.

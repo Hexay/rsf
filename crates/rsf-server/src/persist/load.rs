@@ -182,7 +182,9 @@ pub fn load_record(world: &mut World, e: Entity) {
     }
     super::rehydrate::construction(world, e, &rec);
     super::rehydrate::held(world, e, &rec);
-    super::class_loads::projectile(world, e, &rec);
+    if crate::deployable::ctx::is(world, e, "BaseProjectile") {
+        super::class_loads::projectile(world, e, &rec);
+    }
     super::rehydrate::world_item(world, e, &rec);
     super::rehydrate::corpse(world, e, &rec);
     crate::combat::drop_container::load(world, e, &rec);

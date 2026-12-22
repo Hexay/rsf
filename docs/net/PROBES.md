@@ -127,6 +127,8 @@ checked-in vectors pass (callees carry `rng`; det mode's `GetFrameBudgetForQueue
 - `out` (2026-12-13, vector probes): `{"<param>": value}` of every `out` and `ref` param after the call, in `args`' forms; absent
   when the call threw. `args` holds a `ref`'s entry value (tools/tap/src/ProbeOut.cs).
   A recording without them: its callees that have such params carry `out_lost` (`Call::out_lost`), never an answer for a port that needs them.
+- `names` (2026-12-22, in a vector's `pre`): `PlayerNameID` messages in the pool at entry, whose strings a save reuses
+  (`entity::msg_pool`). A `Stream` param or return is base64: a param's `args` value is what it held, its `out` what the call left.
 - `map` (2026-12-13, a vector probe's full records; `Vector::map`): `{"size","seed","level"}` of the world vanilla ran on.
 - `enc` (2026-12-13): the value encoding (`ProbeValue.Encoding`), also in probe-done.json and, as `Vector::enc`, on a
   vector. From 3 on `null` means null (a path: some link is null or an index is past the end), and what the tap can't
@@ -295,7 +297,10 @@ offline in milliseconds (no vanilla, no replay, no gate).
   leak check). Pre nodes load from their `save` like a live server's save (`SpawnPins::live_save`,
   awake players), invokers come from `#[hit]`/`#[port]`, one per `/// port:` line (a later line's only
   for a tag no port carries: `vector::Alias`); a vector's method no tag spells as it does runs under
-  its namespace-less, `+`-nested or accessor-less spelling (`vector/spelling.rs`). Post is compared as
+  its namespace-less, `+`-nested or accessor-less spelling (`vector/spelling.rs`). A `Load(LoadInfo)` override's
+  fresh `this` is built from the record, whose `BaseEntity.Load` part ours does at spawn (`scope.rs` `loaded`): its vector
+  checks the whole loaded entity. A node killed before the call is built alive if the fn never reads
+  `IsDestroyed`, else the vector skips. Post is compared as
   save-proto leaves; `out` params and statics no save holds, as the invoker reports them (`vector/answers.rs`).
   A Save vector's recorded msg is compared with ours' whole save of `this` (`Observed::msg_chain`).
   A vector with a pre field ours doesn't model runs anyway. A pass stands. A fail is
