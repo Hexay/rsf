@@ -96,9 +96,11 @@ entity, net id order) and `InitializeEntitySupports`. The m2 save
 (`out/m2/proceduralmap.1000.12345.289.sav`) holds no building blocks, so there is no vanilla
 golden; a synthetic save is tested instead.
 
+A child has full stability from its parent and no supports of its own (`ForceChildFullStability`,
+`AllowInitChildSupports`; PlayerBoat's overrides differ): a shelter's door, a door on a vehicle.
+
 ## Not ported
 
-Parented blocks (`AllowInitChildSupports`, `ForceChildFullStability`: boats), the elevator
-socket's physics clearance check, other entities' `OnPhysicsNeighbourChanged` (deployable
+The elevator socket's physics clearance check, other entities' `OnPhysicsNeighbourChanged` (deployable
 ground checks, `DestroyOnGroundMissing`), surroundings jobs for non-socketed combat entities'
 deaths (`BaseCombatEntity.UpdateSurroundingsOnDestroy`), wallpaper re-checks, skins.

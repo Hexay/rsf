@@ -16,6 +16,7 @@ use super::source::BuildingSource;
 use crate::Error;
 use crate::stability::BlockDefs;
 use crate::truth::ItemDefinitions;
+use crate::truth::prefab_attributes::PrefabAttributes;
 
 fn read_items(truth: &Path) -> Result<String, Error> {
     let p = truth.join("items.json");
@@ -65,6 +66,9 @@ pub fn load_both(
         return Ok((BuildingDefs::default(), blocks));
     }
     let mut building = defs(&src, &truth.items);
+    for c in building.constructions.values_mut() {
+        drop_nested_attributes(Arc::make_mut(c), &truth.prefabs.attributes);
+    }
     building.item_deployables = item_deployables(&read_items(truth_dir)?, &truth.prefabs)?;
     building.conditional = super::skin::ConditionalDefs::load(truth_dir, &truth.pool)?;
     if let Some(bake) = &src.bake {
@@ -74,6 +78,19 @@ pub fn load_both(
         building.extra = crate::base::defs::BaseDefs::read_beside(p, &truth.items)?;
     }
     Ok((building, blocks))
+}
+
+/// The bake lists a nested entity prefab's attributes as the outer one's (a legacy shelter got its door's
+/// `Deployable` and `DeployVolume`); vanilla's `PrefabAttribute.server` holds the outer prefab's alone.
+fn drop_nested_attributes(c: &mut Construction, attributes: &PrefabAttributes) {
+    if attributes.collection(c.prefab_id).is_none() {
+        return;
+    }
+    c.deployable = attributes.find_first(c.prefab_id, "Deployable").and_then(|a| deployable(&a.fields));
+    let volumes = attributes.find(c.prefab_id, "DeployVolume");
+    if volumes.len() != c.volumes.len() {
+        c.volumes.retain(|v| volumes.iter().any(|a| a.world_position == v.position && a.world_rotation == v.rotation));
+    }
 }
 
 /// `item:wood` / `wood` → itemid.

@@ -13,6 +13,7 @@ use rsf_proto::generated::protobuf::PlayerAttack;
 use crate::combat::effects::impact_effect;
 use crate::combat::hit::HitInfo;
 use crate::combat::hurt;
+use crate::deployable::small::legacy_shelter;
 use crate::entity::attack::start_attack_cooldown;
 use crate::entity::held::{Held, owner_item_lose_condition, owner_player};
 use crate::entity::inventory::PlayerInventory;
@@ -305,5 +306,7 @@ pub fn on_died(world: &mut World, e: Entity, info: &HitInfo) {
     if prefab_is(world, e, "DecayEntity") {
         crate::combat::structure::spawn_debris(world, e);
     }
+    let shelter = legacy_shelter::shelter_of(world, e);
     kill::kill_mode(world, e, DestroyMode::GIB);
+    legacy_shelter::door_died(world, shelter);
 }

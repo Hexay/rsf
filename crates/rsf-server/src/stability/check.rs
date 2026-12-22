@@ -47,13 +47,28 @@ impl Stability {
     }
 }
 
+/// `BaseEntity.AllowInitChildSupports`: PlayerBoat's override only.
+fn allow_init_child_supports(world: &World, parent: Entity) -> bool {
+    crate::deployable::ctx::is(world, parent, "PlayerBoat")
+}
+
+/// port: StabilityEntity.ParentForcesFullStability — `BaseEntity.ForceChildFullStability` is true but for a
+/// PlayerBoat's destructible wreck (Reserved18; `UseDestructibleWreckStability` and `DestructibleWrecksEnabled` on).
+#[crate::probe::hit]
+fn parent_forces_full_stability(world: &World, e: Entity) -> bool {
+    use crate::deployable::ctx;
+    crate::children::parent_of(world, e)
+        .is_some_and(|p| !(ctx::is(world, p, "PlayerBoat") && ctx::has(world, p, crate::base::flags::RESERVED18)))
+}
+
 /// port: StabilityEntity.InitializeSupports — every male `StabilitySocket`/`ConstructionSocket`
-/// link (none when grounded). TODO: parented blocks (`AllowInitChildSupports`) — no M3 parents.
+/// link (none when grounded or parented without `AllowInitChildSupports`).
 #[crate::probe::hit]
 pub fn initialize_supports(world: &mut World, e: Entity) {
     let grounded = world.get::<Stability>(e).is_some_and(|s| s.grounded);
+    let parented = crate::children::parent_of(world, e).is_some_and(|p| !allow_init_child_supports(world, p));
     let mut supports = Vec::new();
-    if !grounded {
+    if !grounded && !parented {
         entity_links(world, e, true);
         if let Some(l) = world.get::<Links>(e) {
             for (i, s) in l.def.sockets.iter().enumerate() {
@@ -106,11 +121,11 @@ fn support_entity(world: &World, e: Entity, link: usize, ignore: Entity) -> Opti
     best.map(|(o, _)| o)
 }
 
-/// The supports, or `None` when the entity counts as on the ground (grounded, or not yet
-/// initialised: vanilla answers 1 for both).
+/// The supports, or `None` when the entity counts as on the ground (grounded, held by its parent,
+/// or not yet initialised: vanilla answers 1 for all).
 fn supports_of(world: &World, e: Entity) -> Option<Vec<Support>> {
     let s = world.get::<Stability>(e)?;
-    if s.grounded {
+    if s.grounded || parent_forces_full_stability(world, e) {
         return None;
     }
     s.supports.clone()
