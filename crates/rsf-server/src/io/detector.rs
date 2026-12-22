@@ -59,6 +59,43 @@ pub fn update_triggers(world: &mut World) {
     }
 }
 
+/// port: BaseEntity.ForceUpdateTriggers (`MovePosition`'s) for the detection triggers: the ones `player` no
+/// longer overlaps leave, then the newly overlapped ones enter (a teleport onto a pressure pad).
+#[crate::probe::hit]
+pub fn force_update(world: &mut World, player: Entity, enter: bool, exit: bool) {
+    let Some(me) = world.get::<Networkable>(player).map(|n| n.id.0).filter(|_| world.get::<Player>(player).is_some()) else { return };
+    let list = sensors(world);
+    if list.is_empty() {
+        return;
+    }
+    let phys = world.resource::<Physics>().clone();
+    let (mut left, mut entered) = (Vec::new(), Vec::new());
+    for (id, e) in list {
+        let Some((volume, mask)) = crate::entity::trigger_port::prefab_trigger(world, e, MY_TRIGGER) else { continue };
+        let now = phys.world.overlap_owners(&volume, &QueryFilter::mask(mask)).contains(&me);
+        let had = world.get_resource::<DetectorTriggers>().and_then(|t| t.0.get(&id)).is_some_and(|v| v.contains(&me));
+        match (had, now) {
+            (true, false) if exit => left.push(id),
+            (false, true) if enter => entered.push(id),
+            _ => {}
+        }
+    }
+    for (id, has) in left.into_iter().map(|id| (id, false)).chain(entered.into_iter().map(|id| (id, true))) {
+        let mut trig = world.get_resource_or_init::<DetectorTriggers>();
+        let inside = trig.0.entry(id).or_default();
+        let was_empty = inside.is_empty();
+        if has {
+            inside.push(me);
+            inside.sort_unstable();
+        } else {
+            inside.retain(|&p| p != me);
+        }
+        if was_empty != inside.is_empty() {
+            super::queues::with_env(world, |io, env| rsf_io::detector::on_contents(io, env, id, has));
+        }
+    }
+}
+
 /// port: HBHFSensor.CountDetectedPlayers — awake players in the trigger, filtered by the
 /// sensor's authorized/others flags against its privilege, seen from 0.1 m in front of it and
 /// seeing 0.5 m past their closest point back.
