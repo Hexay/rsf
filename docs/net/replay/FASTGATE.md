@@ -57,7 +57,7 @@ A build drops the caller's `RSF_REGRESS_*` trial vars (a prove under `RSF_REGRES
 only), except `RSF_REGRESS_TRUTH`: master on that staged dump, kept apart in `out/baseline/truth-<key>/<sha>/`.
 
 ## Prove before shipping (`tools/prove.sh`)
-One background job after committing: merges origin/master (as ship.sh), runs trailers and quickcheck, builds replay once
+One background job after committing: merges origin/master (as ship.sh), runs trailers and quickcheck (a failure ends it there, unbuilt), builds replay once
 with the gate's profile and copies it (and its `-physx` child) to `<stamp>/bin/`, then replays the branch side only from
 that copy, fresh (the gate's sample by default; `--entries`, `--reach`, `--full`; every entry when the diff hits § Full
 set; `--capture <dir>` too), with `tools/prepush.sh` running beside the replays (its cargo builds into the same `target/`,
