@@ -197,6 +197,7 @@ namespace Rsf.Tap
                 case ConsoleSystem.Arg a: Str(sb, a.FullString.ToString()); return;
                 case HitInfo h: ProbeHit.Append(sb, h); return;
                 case BaseNetworkable.SaveInfo si: ProbeSave.Append(sb, si, msg: false); return;
+                case System.IO.Stream stream: ProbeStream.Append(sb, stream, 0); return;
                 // the hit collider (DoStick): its entity and world AABB (ours matches it to a baked part)
                 case Collider c:
                     sb.Append("{\"entity\":");

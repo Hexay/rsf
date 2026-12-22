@@ -200,10 +200,19 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
     let part = super::save_arg::take_msg();
     let chain = super::save_arg::take_chain_msg().filter(|_| v.msg.is_some()).or_else(|| part.as_ref().and_then(|_| super::save_arg::chain_msg(world, v)));
     let msg_chain = chain.is_some();
+    if HOLD_NAMES.get()
+        && let Some(m) = chain.as_ref().or(part.as_ref()).and_then(|b| ProtoEntity::decode(b, Limits::NONE).ok())
+    {
+        crate::entity::msg_pool::hold_name_ids(world, &m);
+    }
     let this_node = super::items::take_this();
     let mut obs = Observed { calls, msg: chain.or(part), msg_chain, unmodelled, this_node, ..observe(world, v, ret, cfg.excludes, brains) };
     super::answers::take_into(&mut obs);
     Ok(obs)
+}
+
+thread_local! {
+    static HOLD_NAMES: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 fn entity(world: &World, id: u64) -> Option<Entity> {
@@ -223,8 +232,7 @@ fn build_nodes(world: &mut World, v: &Vector) -> Result<(), String> {
         return Err(reason::detail(reason::not_settable(format!("{}.IsDestroyed", n.ty)), "destroyed before the call"));
     }
     let records = v.pre.nodes.iter().filter_map(|n| n.save.as_deref()).map(decode).collect::<Result<Vec<_>, _>>()?;
-    let users = records.iter().map(|r| r.autoturret.as_ref().map_or(0, |a| a.users.len()).max(r.building_privilege.as_ref().map_or(0, |b| b.users.len())));
-    crate::entity::msg_pool::prime_name_ids(world, users.max().unwrap_or(0));
+    HOLD_NAMES.set(crate::entity::msg_pool::prime_name_ids(world, v.pre.names, &records));
     // held before ServerInit, which may cache the rotation (a crane's, a ship's, the heli's)
     crate::persist::load::spawn_records(world, &records, &mut |world| {
         for n in v.pre.nodes.iter().filter(|n| n.save.is_some()) {

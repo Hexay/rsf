@@ -104,6 +104,9 @@ pub struct Snap {
     /// Entry only: `Time.timeAsDouble` bits (16 hex digits; `clk` holds only the float).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tdbl: Option<Value>,
+    /// Entry only: the `PlayerNameID`s in vanilla's pool as the call starts (a `save` probe's, since 2026-12-22).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub names: Option<usize>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

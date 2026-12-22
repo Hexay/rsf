@@ -111,6 +111,13 @@ fn store(world: &mut World, e: Entity, s: &Sign) {
     }
 }
 
+/// BaseEntity.ResetState's `ResetSyncVars` on a destroyed sign.
+pub fn reset(world: &mut World, e: Entity) {
+    let Some(mut s) = state::current(world, e) else { return };
+    signs::reset_sync_vars(&mut s);
+    store(world, e, &s);
+}
+
 /// An env for the bookkeeping writes (no player checks are reached).
 struct NoEnv;
 

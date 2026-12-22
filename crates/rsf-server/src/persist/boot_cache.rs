@@ -11,6 +11,7 @@ use std::collections::HashMap;
 use bevy_ecs::prelude::*;
 use bevy_ecs::world::WorldId;
 use rsf_proto::generated::protobuf::Entity as ProtoEntity;
+use rsf_proto::{Limits, Message};
 
 use super::save_list::{SaveList, Slot};
 use crate::entity::Networkable;
@@ -57,7 +58,24 @@ pub fn cleared(world: WorldId, id: u64) {
     });
 }
 
-/// Net id `id`'s boot-built record while its cache is kept.
+/// `e`'s kept record as `_SaveCache` holds it.
+pub fn kept(world: &World, e: Entity) -> Option<Vec<u8>> {
+    record(world, world.get::<Networkable>(e)?.id.0)?.to_bytes().ok()
+}
+
+/// `e`'s cache as a det run's save just built it; a no-op otherwise.
+pub fn keep(world: &World, e: Entity, bytes: &[u8]) {
+    let Some(id) = world.get::<Networkable>(e).map(|n| n.id.0) else { return };
+    BOOT.with_borrow_mut(|b| {
+        if let Some(b) = b.as_mut().filter(|b| b.world == world.id())
+            && let Ok(rec) = ProtoEntity::decode(bytes, Limits::NONE)
+        {
+            b.kept.insert(id, rec);
+        }
+    });
+}
+
+/// Net id `id`'s built record while its cache is kept.
 pub fn record(world: &World, id: u64) -> Option<ProtoEntity> {
     BOOT.with_borrow(|b| b.as_ref().filter(|b| b.world == world.id())?.kept.get(&id).cloned())
 }

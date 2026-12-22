@@ -9,7 +9,7 @@ use rsf_proto::Message;
 
 use super::Persist;
 use super::save_list::{SaveList, Slot};
-use crate::entity::save::{SaveInfo, save};
+use crate::entity::save::SaveInfo;
 use crate::sim::SimTime;
 use crate::world::sav::SAVE_PROTOCOL;
 
@@ -39,7 +39,7 @@ fn dotnet_len(out: &mut Vec<u8>, mut n: usize) {
 
 /// Every save-list entry's disk record, in save-list order: `Save(forDisk)` of a live entity
 /// (`GetSaveCache`), a dormant record as it loaded.
-pub fn records(world: &World) -> Vec<rsf_proto::generated::protobuf::Entity> {
+pub fn records(world: &World) -> Vec<Vec<u8>> {
     let clock = *world.resource::<SimTime>();
     let info = SaveInfo::disk(clock.seconds(), clock.frame);
     let Some(list) = world.get_resource::<SaveList>() else {
@@ -48,13 +48,13 @@ pub fn records(world: &World) -> Vec<rsf_proto::generated::protobuf::Entity> {
     list.iter()
         .filter_map(|s| match s {
             Slot::Live(e) => {
-                let id = world.get::<crate::entity::Networkable>(*e).map_or(0, |n| n.id.0);
-                super::boot_cache::record(world, id).or_else(|| save(world, *e, info))
+                let bytes = crate::entity::stream::get_save_cache(world, *e).0;
+                (!bytes.is_empty()).then_some(bytes)
             }
             Slot::Dormant(r) => {
                 let mut r = r.as_ref().clone();
                 super::clocks::advance(world, info, &mut r);
-                Some(r)
+                r.to_bytes().inspect_err(|e| tracing::warn!("Skipping saving entity: {e}")).ok().filter(|b| !b.is_empty())
             }
         })
         .collect()
@@ -66,19 +66,12 @@ pub fn records(world: &World) -> Vec<rsf_proto::generated::protobuf::Entity> {
 #[crate::probe::hit]
 pub fn to_bytes(world: &World) -> (Vec<u8>, usize) {
     let mut out = world.get_resource::<Persist>().map_or_else(Vec::new, header);
-    let mut n = 0;
-    for r in records(world) {
-        match r.to_bytes() {
-            Ok(b) if !b.is_empty() => {
-                out.extend_from_slice(&(b.len() as u32).to_le_bytes());
-                out.extend_from_slice(&b);
-                n += 1;
-            }
-            Ok(_) => {}
-            Err(e) => tracing::warn!("Skipping saving entity: {e}"),
-        }
+    let records = records(world);
+    for b in &records {
+        out.extend_from_slice(&(b.len() as u32).to_le_bytes());
+        out.extend_from_slice(b);
     }
-    (out, n)
+    (out, records.len())
 }
 
 pub fn numbered(path: &Path, i: i32) -> PathBuf {

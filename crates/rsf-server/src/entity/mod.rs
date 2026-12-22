@@ -114,6 +114,7 @@ pub mod standing;
 pub mod input_state_port;
 pub mod scriptable_port;
 pub mod state_port;
+pub mod stream;
 pub mod sync_vars;
 pub mod tick;
 pub mod tick_history;
