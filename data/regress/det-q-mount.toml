@@ -37,8 +37,8 @@ max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 86
-min_det_prefix = 538
+max_state_diffs = 73
+min_det_prefix = 542
 absent = [
     "det @ draws: first parting: vanilla frame #, draw # of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/NPCPlayer.TickMovement/#### / ours InvokeHandlerBase`#.DoTick/AutoTurret.SendAimDir/####",
     "det @ draws: first parting: vanilla frame ##, draw # of ### (ours ###): vanilla SpawnGroup.Spawn / ours InvokeHandlerBase`#.DoTick/JunkPileWater.EnqueueNearPlayersCheck/####",
@@ -53,5 +53,6 @@ absent = [
     "det @ draws: first parting: vanilla frame ###, draw ## of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/BaseEntity.NetworkPositionTick/#### / ours InvokeHandlerBase`#.DoTick/BaseEntity.NetworkPositionTick/####",
     "det @ draws: first parting: vanilla frame ###, draw ## of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/BaseEntity.NetworkPositionTick/#### / ours LootContainer.FillLoot",
     "det @ draws: first parting: vanilla frame ###, draw ## of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/BaseEntity.NetworkPositionTick/#### / ours InvokeHandlerBase`#.DoTick/BaseVehicle.AIDriverUpdateLoop/####",
+    "det @ sends: conn # join span, stream entity ####: missing in ours: vanilla Entities(##B ##f#d##) at ###, ours Entities(##B ##ec###) at ###",
 ]
-causes = ["det @ sends: conn # join span, stream entity ####: missing in ours: vanilla Entities(##B ##f#d##) at ###, ours Entities(##B ##ec###) at ###"]
+causes = ["det @ sends: conn # send #####: vanilla RPCMessage(##B #######) at ###, ours Entities(##B ##cc#b#) at ###"]
