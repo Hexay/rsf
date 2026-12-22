@@ -66,7 +66,7 @@ pub fn cl_project(world: &mut World, player: Entity, w: Entity, args: &[u8]) -> 
         repeated_elements: Some(1),
         ..Limits::rpc()
     };
-    let shoot: ProjectileShoot = NetReader::new(args).proto(limits)?;
+    let shoot: ProjectileShoot = NetReader::new(args).game_proto(limits)?;
     if shoot.projectiles.len() != 1 {
         log("ProjectileHack", &format!("Projectile count mismatch ({name})"));
         return Ok(());
