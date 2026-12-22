@@ -47,7 +47,8 @@ The WheelCollider drive is PhysX. Probe records pin it (data/vector-probes/bradl
   step's physics.
 - `BradleyAPC.LateUpdate` gives the frame's interpolated pose (the body interpolates). Unity
   applies interpolation before `Update`, so ours writes it in the pre-Update stage. `Update`,
-  the invokes and `LateUpdate` all see it. Record 0 is the spawn frame.
+  the invokes and `LateUpdate` all see it. Record 0 is the spawn frame. The frame that kills the hull
+  has no record: `OnDied` computes its pose (`pins::death_pose`).
 - PhysX queries (AntiHack, bullets, C4) meet the body where the last step left it, ahead of the
   transform: the colliders stand at the next `FixedUpdate` record (`take_body`; by record time in a
   replay, whose step grid has another phase).

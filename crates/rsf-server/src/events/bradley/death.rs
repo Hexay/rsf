@@ -111,7 +111,8 @@ pub fn hurt_or_die(world: &mut World, e: Entity, info: &mut HitInfo) {
 /// TODO(exact): the marker's SetDuration(10 min)
 #[crate::probe::hit]
 pub fn on_died(world: &mut World, e: Entity, info: &HitInfo) {
-    let Some(b) = world.get::<Bradley>(e).cloned() else { return };
+    let Some(mut b) = world.get::<Bradley>(e).cloned() else { return };
+    super::pins::death_pose(world, e, &mut b);
     let d = world.resource::<BradleyData>();
     let (marker, fire_path, crate_path, gib_path, gibs) = (d.s("debrisFieldMarker"), d.s("fireBall"), d.s("crateToDrop"), d.s("servergibs"), d.gibs.clone());
     let (max_crates, explosion) = (d.i("maxCratesToSpawn", 3), d.s("explosionEffect"));

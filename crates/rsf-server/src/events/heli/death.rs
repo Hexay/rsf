@@ -11,7 +11,6 @@ use rsf_physics::{Vec3 as PVec3, v3};
 use super::flight::{UP, at_destination, set_target_destination};
 use super::{PatrolHeli, State, places, realtime};
 use crate::combat::hit::HitInfo;
-use crate::math::unity;
 
 const ON_DIED: &str = "PatrolHelicopter.OnDied";
 /// StartSpinout's `GetGroundInfo` mask.

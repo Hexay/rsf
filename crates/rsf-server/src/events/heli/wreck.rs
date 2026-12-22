@@ -96,7 +96,8 @@ impl CrateDrop {
     /// (`physx::kinds::Kind::Crate`) flung 1–3 m/s along `dir`; its locking fireball burns on it.
     pub fn drop(&self, world: &mut World, from: PVec3, dir: PVec3) {
         let at = from + rsf_physics::v3(0.0, 1.5, 0.0) + dir * crate::rand::range(world, self.site, 2.0, 3.0);
-        let c = spawn_rotated(world, &self.path, at, unity::look_rotation(dir, PVec3::UP));
+        // its SpawnLoot's draws are OnDied's too: the speed and the spin come after them
+        let c = crate::rand::with_nested(world, self.site, |w| spawn_rotated(w, &self.path, at, unity::look_rotation(dir, PVec3::UP)));
         let v = self.inherit + dir * crate::rand::range(world, self.site, 1.0, 3.0);
         let [x, y, z] = crate::rand::vector3_range(world, self.site, -1.75, 1.75);
         let Some(c) = c else { return };

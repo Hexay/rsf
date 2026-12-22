@@ -193,6 +193,33 @@ pub fn take_late(world: &mut World, e: Entity, b: &mut Bradley) {
     world.entity_mut(e).insert(c);
 }
 
+/// The pose in the frame that kills the hull, which leaves no `LateUpdate` record. Unity writes each frame's
+/// transform as `lerp(last step, next step, (Time.time - fixedTime) / step)`, and the next step's `FixedUpdate`
+/// never comes: the same line runs through the last step's pose and the last `LateUpdate`'s.
+/// TODO(exact): Unity lerps on the double `Time.time`; the capture has it as f32 (~2 ulp of position).
+/// TODO(exact): killed in its step's first frame, the hull keeps the last record's pose.
+pub fn death_pose(world: &World, e: Entity, b: &mut Bradley) {
+    let Some((step, late, t)) = dying_frame(world, e) else { return };
+    b.pos = crate::math::unity::native_vec::lerp_native(step.pos, late.pos, t);
+    b.rot = crate::math::unity::lerp_unclamped(step.rot, late.rot, t);
+}
+
+/// The last step's pose, the last `LateUpdate`'s, and how far the frame after it is along from the one to the other.
+fn dying_frame(world: &World, e: Entity) -> Option<(Pose, Pose, f32)> {
+    const STEP: f64 = crate::clocks::fixed::FIXED_DT;
+    let body = world.get_resource::<BradleyPins>()?.bodies.get(world.get::<Cursor>(e)?.body)?;
+    let clocks = &world.get_resource::<crate::gather::pins::SpawnPins>()?.clocks;
+    let phase = crate::weapons::body_pins::recorded_phase(world)?;
+    let seen = clocks.frame_origin? + body.late_at.last()?;
+    let frames = crate::clocks::grid::recorded(clocks);
+    let k = frames.partition_point(|f| f.0 <= seen);
+    let (last, dying) = (frames.get(k.checked_sub(1)?)?.0, frames.get(k)?.0);
+    let step = ((dying - phase) / STEP).floor() * STEP + phase;
+    // ours can die before vanilla's hull does: its records then still hold
+    let alive = crate::clocks::frames::vanilla_now(world)? <= last;
+    (!alive && last > step).then_some((*body.fixed.last()?, *body.late.last()?, (dying - step) as f32 / (last - step) as f32))
+}
+
 /// The hull's pose into its transform (the pinned rotation stored as is).
 pub fn write_pose(world: &mut World, e: Entity) {
     let Some((pos, rot)) = world.get::<Bradley>(e).map(|b| (b.pos, b.rot)) else { return };
