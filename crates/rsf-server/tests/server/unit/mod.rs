@@ -40,6 +40,7 @@ mod determinism_census_chain;
 mod determinism_invoke_dump;
 mod determinism_start;
 mod emit_deep_sea;
+mod entity_antihack_speed;
 mod entity_core_ports;
 mod entity_creator;
 mod entity_groups;

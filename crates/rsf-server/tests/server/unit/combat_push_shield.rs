@@ -8,7 +8,7 @@ use rsf_server::entity::player_misc::add_temp_speed_hack_budget;
 #[test]
 fn temp_speed_hack_budget_sets_extra_speed() {
     let mut w = World::new();
-    let e = w.spawn(AntiHack { state: rsf_antihack::AntiHackState::new(rsf_physics::v3(0.0, 0.0, 0.0)), model_flags: 0 }).id();
+    let e = w.spawn(AntiHack { state: rsf_antihack::AntiHackState::new(rsf_physics::v3(0.0, 0.0, 0.0)), model_flags: 0, drag: Default::default() }).id();
     let bare = w.spawn_empty().id();
     add_temp_speed_hack_budget(&mut w, e, 5.0, 2.0);
     add_temp_speed_hack_budget(&mut w, bare, 5.0, 2.0);
