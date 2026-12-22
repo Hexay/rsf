@@ -17,9 +17,19 @@ pub enum PlayerShape {
 impl PlayerShape {
     /// port: BasePlayer.RefreshColliderSize's choice — mounted: standing (TODO: a seat's
     /// `customPlayerCollider`); incapacitated or asleep: lying down; crawling; ducked or swimming.
-    /// TODO(exact): a forced refresh evaluates `IsSwimming()` anew; ours reads the cached one always.
+    /// A forced refresh evaluates `IsSwimming()` now; ConnectedPlayersUpdate's passes the cached one
+    /// (`of_cached`).
     #[crate::probe::hit]
     pub fn of(world: &World, e: Entity) -> Self {
+        Self::pick(world, e, super::standing::is_swimming)
+    }
+
+    /// [`of`](Self::of) with `swimmingState`.
+    pub fn of_cached(world: &World, e: Entity) -> Self {
+        Self::pick(world, e, super::antihack_speed::swimming_state)
+    }
+
+    fn pick(world: &World, e: Entity, swimming: fn(&World, Entity) -> bool) -> Self {
         use super::player::{Player, flags};
         use crate::combat::wounded::{INCAPACITATED, WOUNDED};
         let (flags, model) = world.get::<Player>(e).map_or((0, 0), |p| (p.flags, p.model_state.flags));
@@ -29,16 +39,16 @@ impl PlayerShape {
             Self::LyingDown
         } else if flags & WOUNDED != 0 {
             Self::Crawling
-        } else if model & model_flags::DUCKED != 0 || super::antihack_speed::swimming_state(world, e) {
+        } else if model & model_flags::DUCKED != 0 || swimming(world, e) {
             Self::Ducked
         } else {
             Self::Standing
         }
     }
 
-    /// The size the collider has: the last refresh's, `of` before the first.
+    /// The size the collider has: the last refresh's, `of_cached` before the first.
     pub fn current(world: &World, e: Entity) -> Self {
-        world.get::<Self>(e).copied().unwrap_or_else(|| Self::of(world, e))
+        world.get::<Self>(e).copied().unwrap_or_else(|| Self::of_cached(world, e))
     }
 
     /// `hasUprightCollider`, for an unmounted player.

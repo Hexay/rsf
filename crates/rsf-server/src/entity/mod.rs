@@ -117,6 +117,7 @@ pub mod input_state_port;
 pub mod scriptable_port;
 pub mod state_port;
 pub mod sync_vars;
+mod teleport;
 pub mod tick;
 pub mod tick_history;
 pub mod tiles;

@@ -13,7 +13,9 @@ use super::ocean_waves::Waves;
 use super::water_level_port::{WaterInfo, WaterQueries, factor_along, get_water_info_along};
 use super::water_points::{self, WaterPoint};
 use super::water_volumes;
+use crate::entity::Transform;
 use crate::entity::colliders::PlayerShape;
+use crate::entity::player::{Player, flags};
 use crate::physics::Physics;
 
 /// `WaterCollision.GetIgnore(Vector3)`'s default radius.
@@ -103,11 +105,35 @@ pub fn factor(world: &mut World, player: Entity, pos: Vec3) -> Option<f32> {
         return None;
     }
     crate::truth::bones::tree(world);
-    let world = &*world;
-    let phys = world.get_resource::<Physics>()?;
-    let rot = crate::parent::of(world, player).map_or(Quat::IDENTITY, |p| crate::parent::frame(world, p.entity).1);
     let shape = PlayerShape::current(world, player);
-    let ((start, end), radius) = (capsule(shape, pos, rot), shape.radius());
+    along(world, capsule(shape, pos, rotation(world, player)), shape.radius())
+}
+
+/// port: BasePlayer.GetUnmountedWaterFactor — the collider where the player stands now, a sleeper's a
+/// sphere. None in the deep sea or without physics. Pools count once a [`factor`] has loaded the bones.
+#[crate::probe::hit]
+pub fn unmounted(world: &World, player: Entity) -> Option<f32> {
+    if parent_blocks(world, player) {
+        return Some(0.0);
+    }
+    let pos: Vec3 = world.get::<Transform>(player)?.position.into();
+    if deep_sea::contains(pos.x, pos.y, pos.z) {
+        return None;
+    }
+    let (shape, rot) = (PlayerShape::current(world, player), rotation(world, player));
+    let sleeping = world.get::<Player>(player).is_some_and(|p| p.has(flags::SLEEPING));
+    let half = if shape.height() <= 2.0 * shape.radius() || sleeping { 0.0 } else { shape.height() * 0.5 - shape.radius() };
+    let (at, up) = (pos + rotate_managed(rot, Vec3::UP * shape.center()), rotate_managed(rot, Vec3::UP));
+    along(world, (at - up * half, at + up * half), shape.radius())
+}
+
+/// `playerCollider.transform.rotation`: a parented player's is its parent's.
+fn rotation(world: &World, player: Entity) -> Quat {
+    crate::parent::of(world, player).map_or(Quat::IDENTITY, |p| crate::parent::frame(world, p.entity).1)
+}
+
+fn along(world: &World, (start, end): (Vec3, Vec3), radius: f32) -> Option<f32> {
+    let phys = world.get_resource::<Physics>()?;
     let q = PlayerWater { world, phys, capsule: Volume::Capsule { a: start, b: end, radius } };
     let info = get_water_info_along(&q, start, end, radius, true, true, None);
     Some(factor_along(&info, start, end, radius))

@@ -31,7 +31,6 @@ pub fn is_flying(world: &World, player: Entity) -> bool {
 }
 
 /// port: BasePlayer.IsSwimming() — `EvaluateSwimming(WaterFactor(), swimmingState)`.
-/// TODO(exact): `WaterFactor()` here is the sea at rest, not `world::player_water`'s.
 #[crate::probe::hit]
 pub fn is_swimming(world: &World, player: Entity) -> bool {
     let wf = crate::metabolism::environment::water_factor(world, player);

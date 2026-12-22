@@ -229,7 +229,8 @@ pub fn connected_players_update(world: &mut World) {
     crate::modifiers::update_modifiers(world, &alive);
     for &e in &in_game {
         if super::colliders::refresh_due(world, e, false) {
-            super::colliders::set_player_shape(world, e);
+            let shape = super::colliders::PlayerShape::of_cached(world, e);
+            super::colliders::set_player_shape(world, e, shape);
         }
     }
     for e in in_game {

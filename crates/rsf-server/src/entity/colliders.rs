@@ -134,7 +134,7 @@ pub(super) fn own_parts(world: &World, e: Entity, phys: &Physics) -> Option<OwnP
     let is_player = net.prefab_id == super::player::PLAYER_PREFAB || crate::npc::is(world, e);
     let mut shape = None;
     if parts.is_empty() && is_player {
-        let s = world.get::<PlayerShape>(e).copied().unwrap_or_else(|| PlayerShape::of(world, e));
+        let s = PlayerShape::current(world, e);
         parts.push(player_collider(s, tf.position.into(), owner(net.id)));
         shape = Some(s);
     }
@@ -176,12 +176,12 @@ pub fn refresh_due_with(world: &mut World, e: Entity, forced: bool, enabled: boo
 #[crate::probe::hit]
 pub fn refresh_player_collider(world: &mut World, e: Entity) {
     refresh_due(world, e, true);
-    set_player_shape(world, e);
+    let shape = PlayerShape::of(world, e);
+    set_player_shape(world, e, shape);
 }
 
 /// RefreshColliderSize's shape part.
-pub fn set_player_shape(world: &mut World, e: Entity) {
-    let shape = PlayerShape::of(world, e);
+pub fn set_player_shape(world: &mut World, e: Entity, shape: PlayerShape) {
     if world.get::<EntityColliders>(e).is_none() || world.get::<PlayerShape>(e) == Some(&shape) {
         return;
     }
