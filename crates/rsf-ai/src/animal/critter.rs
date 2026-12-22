@@ -1,7 +1,8 @@
 //! `CritterAnimalFSM.InitShared`: the rabbit/squirrel/frog/crabs graph (Rabbit/Squirrel/CrabsFSM
-//! add nothing). Guards in vanilla's add order. Only the `patrol.Enabled == false` branch: no
-//! critter prefab enables it (npc42 capture, `patrol.Enabled`).
+//! add nothing, FrogFSM overrides `idle`). Guards in vanilla's add order. Only the
+//! `patrol.Enabled == false` branch: no critter prefab enables it (npc42 capture, `patrol.Enabled`).
 
+use super::critter_fsm::{IdleState, critter_idle};
 use super::{Kind, Leaf};
 use crate::fsm::{Fsm, Host, StateId, TransId, TransKind};
 use crate::math::V3;
@@ -13,11 +14,13 @@ pub struct CritterParams {
     /// `TerrainTopology.Enum` Field | Forest | Forestside.
     pub interest_topology: i32,
     pub timeout_after_interest: f32,
+    /// The class's `idle` override.
+    pub idle: IdleState,
 }
 
 impl Default for CritterParams {
     fn default() -> Self {
-        Self { search_radius: 10.0, interest_topology: 0x1 | 0x20 | 0x40, timeout_after_interest: 60.0 }
+        Self { search_radius: 10.0, interest_topology: 0x1 | 0x20 | 0x40, timeout_after_interest: 60.0, idle: critter_idle() }
     }
 }
 
@@ -62,6 +65,8 @@ impl Hearing {
 pub mod names {
     pub const WAIT: &str = "WaitForNavMesh";
     pub const IDLE: &str = "PlayRandomAnimation";
+    /// FrogFSM's `stopIdle`.
+    pub const STOP_IDLE: &str = "Idle";
     pub const ROAM: &str = "Roam";
     pub const FLEE: &str = "Flee";
     pub const STARTLE: &str = "Startle";
@@ -97,7 +102,10 @@ fn hurt_or_noise<H: Host<Leaf = Leaf>>(f: &mut Fsm<H>) -> TransId {
 pub fn build<H: Host<State = Kind, Leaf = Leaf>>(p: &CritterParams) -> (Fsm<H>, CritterHandles) {
     use names::*;
     let mut f = Fsm::<H>::default();
-    let idle = f.state(IDLE, Kind::RandomIdle);
+    let idle = match p.idle {
+        IdleState::RandomIdle => f.state(IDLE, Kind::RandomIdle),
+        IdleState::StopIdle => f.state(STOP_IDLE, Kind::StopIdle),
+    };
     let roam = f.state(ROAM, Kind::Roam);
     let flee = f.state(FLEE, Kind::Flee);
     let startle = f.state(STARTLE, Kind::Startle);

@@ -89,6 +89,7 @@ pub enum Step {
     Wield(i32),
     Mount(String),
     Dismount,
+    Ride(String, [f32; 3], u64, f32),
     Kill(String),
     /// `only <bot> <step…>`: the step for bot index `bot` only; the others skip it.
     Only(usize, Box<Step>),
@@ -181,6 +182,11 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
             "take" => Step::Take(word(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?),
             "rpc" => Step::Rpc(word(w.next(), line)?, word(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?),
             "drive" => Step::Drive(word(w.next(), line)?, num(w.next(), line)?, w.next().map_or(Ok(crate::movement::buttons::FORWARD), |s| num(Some(s), line))?),
+            "ride" => {
+                let prefab = word(w.next(), line)?;
+                let at = [num(w.next(), line)?, num(w.next(), line)?, num(w.next(), line)?];
+                Step::Ride(prefab, at, num(w.next(), line)?, w.next().map_or(Ok(0.0), |s| num(Some(s), line))?)
+            }
             "wield" => Step::Wield(num(w.next(), line)?),
             "mount" => Step::Mount(word(w.next(), line)?),
             "dismount" => Step::Dismount,
@@ -271,6 +277,7 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         Step::Throw(item, prefab, scale) => super::script_throw::throw(bot, *item, prefab, *scale).await,
         Step::Wire(o, ok, i, ik, tool) => super::script_wire::wire(bot, (o, *ok), (i, *ik), *tool).await,
         Step::Drive(prefab, ms, buttons) => script_ent::drive(bot, prefab, *ms, *buttons).await,
+        Step::Ride(prefab, at, ms, speed) => super::script_ride::ride(bot, prefab, *at, *ms, *speed).await,
         Step::Wield(item) => super::script_hold::wield(bot, *item).await,
         Step::Mount(prefab) => super::script_hold::mount(bot, prefab).await,
         Step::Dismount => super::script_hold::dismount(bot).await,

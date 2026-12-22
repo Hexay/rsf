@@ -265,6 +265,10 @@ impl fsm::Host for Host {
         self.parts.senses.should_refresh_fast(self.parts.sight.has_player, player)
     }
 
+    fn on_ticked(&mut self, _dt: f32) {
+        self.frog_ticked();
+    }
+
     fn set_state_begin(&mut self, name: &str) {
         self.entry_begin(name);
     }

@@ -235,7 +235,7 @@ impl Bodies {
                 }
             }
             // the critter env's (host-run: `critter_states`)
-            (Kind::Deactivate | Kind::Interested, _) => Status::NONE,
+            (Kind::Deactivate | Kind::Interested | Kind::StopIdle, _) => Status::NONE,
             (Kind::Flee | Kind::Startle, m) => {
                 let slot = if kind == Kind::Flee { &mut self.flee } else { &mut self.startle };
                 let fl = slot.get_or_insert_with(|| flee(r));

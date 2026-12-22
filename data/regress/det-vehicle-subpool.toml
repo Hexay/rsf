@@ -36,7 +36,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 717
-min_det_prefix = 34
+min_det_prefix = 35
 absent = [
     "det @ draws: first parting: vanilla frame #, draw # of ## (ours #): vanilla State_PlayRandomAnimation.OnStateEnter / ours -",
     "det @ draws: first parting: vanilla frame #, draw # of ## (ours #): vanilla State_Drift.OnStateEnter / ours -",
@@ -47,5 +47,6 @@ absent = [
     "det @ draws: first parting: vanilla frame ##, draw ## of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/BaseEntity.NetworkPositionTick/##### / ours InvokeHandlerBase`#.DoTick/NPCShopKeeper.Greeting/####",
     "det @ draws: first parting: vanilla frame ##, draw # of #### (ours ####): vanilla JunkPileWater.UpdateNearbyPlayers / ours BallistaGun.ServerInit",
     "det @ draws: first parting: vanilla frame ##, draw ## of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/BaseEntity.NetworkPositionTick/#### / ours InvokeHandlerBase`#.DoTick/BaseEntity.NetworkPositionTick/####",
+    "det @ draws: first parting: vanilla frame ##, draw ## of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/TrainSignal.RefreshLightState/#### / ours InvokeHandlerBase`#.DoTick/JunkPileWater.EnqueueNearPlayersCheck/####",
 ]
-causes = ["det @ draws: first parting: vanilla frame ##, draw ## of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/TrainSignal.RefreshLightState/#### / ours InvokeHandlerBase`#.DoTick/JunkPileWater.EnqueueNearPlayersCheck/####"]
+causes = ["det @ draws: first parting: vanilla frame ##, draw ## of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/BaseEntity.NetworkPositionTick/#### / ours InvokeHandlerBase`#.DoTick/TrainSignal.RefreshLightState/####"]

@@ -85,6 +85,10 @@ fn wolf_prefab_data() -> Result<(), String> {
     let offset = "\"AnimPlayer.rootBoneLocalZOffset\":\"0x00000000\"";
     assert!(text.lines().any(|l| l.contains(rsf_ai::prefab::WOLF_INIT_SHARED) && l.contains(offset)), "ai-gen2-init writes the RootMotionPlayer field");
     assert_eq!(w.root_bone_local_z_offset, 0.0);
+    let frog = &prefabs["Frog"];
+    let c = frog.critter.ok_or("no FrogFSM.InitShared record")?;
+    assert_eq!((c.idle, c.interest_topology), (rsf_ai::animal::critter_fsm::frog_idle(), frog.topology));
+    assert_eq!(frog.senses.team.as_ref().map(|t| t.name.as_str()), Some("NPCTeam_Critters"));
     let j = &prefabs["Jellyfish"];
     assert_eq!((j.sea, j.wolf.is_none(), j.critter.is_none()), (Some(rsf_ai::prefab::Sea::Jellyfish), true, true));
     assert_eq!(j.senses.team.as_ref().map(|t| t.name.as_str()), Some("NPCTeam_Crabs"));

@@ -18,6 +18,7 @@ pub fn run_late_invokes(world: &mut World) {
     crate::animal::brain::land_due_predator_invokes(world);
     crate::animal::brain::land_due_montages(world);
     crate::events::bradley::spawner::frame(world);
+    crate::item_physics::net_position::run_fixed_late(world);
 }
 
 fn run(world: &mut World) {

@@ -136,8 +136,9 @@ const UPDATE_RPCS: [&str; 9] = [
     "cl_updatecosmetics",
 ];
 
+/// Not the cargo ship: the server moves it itself (`events::cargo::movement`, no physics).
 fn is_vehicle(path: &str) -> bool {
-    path.starts_with("assets/content/vehicles/") && !path.contains("subents/") && !path.contains("/ammo/")
+    path.starts_with("assets/content/vehicles/") && !["subents/", "/ammo/", "/cargoship/"].iter().any(|k| path.contains(k))
 }
 
 /// Root entities whose moves other pins or the server already produce: players, AI (animals,

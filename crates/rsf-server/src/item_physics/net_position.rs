@@ -95,6 +95,18 @@ pub fn mark_changed(world: &mut World, e: Entity) -> bool {
     true
 }
 
+/// `root` moved: Unity sets `hasChanged` on every transform under it too, though a child's own
+/// pose stays put (its `EntityPosition`s repeat the same local pose).
+/// TODO(exact): a saved child (`Restored`'s parent, no `Parented`) has no tick, so it sends none.
+pub fn mark_carried(world: &mut World, root: Entity) {
+    let tickers: Vec<Entity> = crate::entity::net_cached::with_query::<Entity, With<PositionTick>, _>(world, |q, w| q.iter(w).collect());
+    for e in tickers {
+        if e != root && crate::children::has_entity_in_parents(world, e, root) {
+            mark_changed(world, e);
+        }
+    }
+}
+
 /// A brain-driven animal's tick: it runs in `InvokeHandler.LateUpdate`'s slot ([`run_late`]),
 /// after Update moved the agent, so it sends this frame's pose.
 #[derive(Component, Debug, Clone, Copy)]
@@ -213,6 +225,21 @@ pub fn start_fixed_step(world: &mut World, e: Entity, rate: f32) {
     start_with(world, e, rate, true);
     if let Some(mut t) = world.get_mut::<PositionTick>(e) {
         t.next = f32::INFINITY;
+    }
+}
+
+/// The carried fixed-time ticks (the cargo ship's escape boat), in `InvokeHandlerFixedTime.LateUpdate`'s
+/// slot: once per frame that ran a fixed step. A free boat's is [`fixed_step`]'s caller in PhysX.
+pub fn run_fixed_late(world: &mut World) {
+    if crate::clocks::fixed::due_steps(world) == 0 {
+        return;
+    }
+    let mut due: Vec<(u64, Entity)> = crate::entity::net_cached::with_query::<(Entity, &crate::entity::Networkable, &PositionTick), With<crate::weapons::world_object::Parented>, _>(world, |q, w| {
+        q.iter(w).filter(|(_, _, t)| t.next == f32::INFINITY).map(|(e, n, _)| (n.id.0, e)).collect()
+    });
+    due.sort_unstable();
+    for (_, e) in due {
+        fixed_step(world, e);
     }
 }
 

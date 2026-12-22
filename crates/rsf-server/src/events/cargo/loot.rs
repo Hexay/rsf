@@ -67,6 +67,8 @@ fn spawn_crate(world: &mut World, e: Entity, s: &mut CargoShip, path: &str) {
     let local_pos = inverse_transform_point(&[root], pos);
     let local_rot = local_for_world(&[root, local(local_pos, rot)], rot);
     world.entity_mut(c).insert((Parented { parent: e, bone: 0, local_pos, local_rot }, crate::children::SpawnedBy(e)));
+    // the hackable crate's: the others have no syncPosition
+    crate::item_physics::net_position::start_synced(world, c);
 }
 
 /// port: CargoShip.StartEgress — not mid-approach, once: the horn stops, Egressing, the radiation
