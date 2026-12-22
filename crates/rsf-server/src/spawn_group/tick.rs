@@ -26,6 +26,8 @@ pub struct Individual {
     pub respawn: (f32, f32),
     pub spawned: Option<Entity>,
     pub next_spawn_time: f32,
+    /// `customBoundsCheckMask` when `useCustomBoundsCheckMask`, else SpawnHandler's mask applies.
+    pub bounds_mask: Option<i32>,
     /// See `data::Group::handler_index`.
     pub handler_index: Option<i64>,
 }
@@ -43,6 +45,7 @@ pub fn parse_individuals(json: &Value, pool: &StringPool) -> Vec<Individual> {
             respawn: (data::f(v, "respawnDelayMin"), data::f(v, "respawnDelayMax")),
             spawned: None,
             next_spawn_time: -1.0,
+            bounds_mask: data::b(v, "useCustomBoundsCheckMask").then(|| data::i(v, "customBoundsCheckMask")),
         })
     })
     .collect()
@@ -192,11 +195,17 @@ fn individual_spawn_repeating(world: &mut World, i: usize, time: f32) {
 }
 
 #[crate::probe::hit]
-/// port: IndividualSpawner.TrySpawnEntity — `enableSaving` off unless `oneTimeSpawner`.
-/// TODO: HasSpaceToSpawn (its miss draws the next spawn time).
+/// port: IndividualSpawner.TrySpawnEntity — a blocked spawner draws its next spawn time;
+/// `enableSaving` off unless `oneTimeSpawner`.
 fn try_spawn_entity(world: &mut World, i: usize) {
     let d = world.resource::<SpawnGroups>().individuals[i].clone();
     if d.spawned.is_some_and(|e| world.get_entity(e).is_ok()) {
+        return;
+    }
+    if !super::individual_port::has_space_to_spawn(world, Some(d.prefab), d.position.into(), d.rotation.into(), d.bounds_mask) {
+        let time = crate::determinism::start::time(world);
+        let next = time + rand::unpinned_range(world, "IndividualSpawner.TrySpawnEntity", d.respawn.0, d.respawn.1);
+        world.resource_mut::<SpawnGroups>().individuals[i].next_spawn_time = next;
         return;
     }
     let e = create::create(world, d.prefab, d.position, d.rotation, !d.one_time);
