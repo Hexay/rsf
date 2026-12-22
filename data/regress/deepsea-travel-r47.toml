@@ -1,0 +1,32 @@
+note = "coverage line scripted window (r47)"
+source = "/srv/agents/work/rustframework/out/botfarm/coverage/r47"
+
+[replay]
+from_mark = "start-1"
+to_mark = "end-1"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "/srv/agents/work/rustframework/out/physics/26139947/colliders5.bin"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "e9c6a5407d3138a39e90f5b31004b74399390b13af5fc78d9aa78efa78f9f878"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "d4decc43f25a6cfa20075dc72e997d7072408fc8f9bc7ee3f092a0a189287bff"
+"tap.jsonl" = "1d151f6d76d6f421bbd52235e9896f54525280de317653e17c9bfce63406d988"
+"vanilla.log" = "d0cfe4c09688c910838bb98a76e3984dbfb10b00b959f763bb43347760449050"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "af8e8fda63eabd4da2b584181923cc7afe14fffc6e5a043e716f6c6275f68ba3"
+"window.end.sav" = "0ccb6768cb957d2adb925714ab1f8cd2d7547e2441ebbd21d01fb4c621528e7a"
+"window.navmesh" = "6f0947816f4144cc23c183cb4b7c6c1a733512a2e00f29f3f1a697c304b43c31"
+"window.sav" = "f64ea483a332184a9cc2e36e28c220d987c169d3205d79ad619f772ddd5e4821"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 1548
+max_payload_diffs = 3
+absent = []
+causes = []
