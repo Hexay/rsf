@@ -37,7 +37,7 @@ fn failed_cast(world: &mut World, rod: Entity, reason: i32) {
     rpc_group(world, rod, "Client_ResetLine", Args::new().i32(reason));
 }
 
-/// port: BaseFishingRod.Server_Cancel — no line is ever out here, so only the wear and the reset remain.
+/// port: BaseFishingRod.Server_Cancel(RPCMessage) — no line is ever out here, so only the wear and the reset remain.
 #[crate::probe::hit]
 pub fn cancel(world: &mut World, _: Entity, rod: Entity, _: &[u8]) -> Result<(), RpcError> {
     owner_item_lose_condition(world, rod, CONDITION_LOSS_ON_FAIL);
