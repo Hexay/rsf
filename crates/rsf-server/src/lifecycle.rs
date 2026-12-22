@@ -130,6 +130,7 @@ pub fn init_restored(world: &mut World) {
     crate::deployable::elevator::static_load::post_server_load(world);
     crate::deep_sea_load::post_server_load(world);
     crate::spawn_group::boat_ai::load::post_server_load(world);
+    crate::deployable::small::legacy_shelter::post_server_load(world);
     world.remove_resource::<crate::stability::LoadingSave>();
     crate::stability::init_restored(world, None);
     crate::building::skin::init_restored_conditionals(world, None);

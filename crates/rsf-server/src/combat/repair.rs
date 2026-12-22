@@ -106,6 +106,7 @@ fn base_do_repair(world: &mut World, player: Entity, e: Entity, r: &Repair, k: K
         effect(world, e, r.effect.as_deref().unwrap_or(FX_REPAIR));
         crate::io::tesla::on_repair(world, e);
     }
+    crate::deployable::small::legacy_shelter::on_repair(world, e);
 }
 
 /// `list.Sum(x => x.amount)`: LINQ sums floats in double.

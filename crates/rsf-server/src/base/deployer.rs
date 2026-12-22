@@ -205,7 +205,7 @@ fn spawn_child(
 #[crate::probe::hit]
 fn on_deployed(world: &mut World, e: Entity, (player, held): (Entity, Entity), is_key: bool) {
     if is_key {
-        key_lock::on_deployed(world, e, player);
+        key_lock::on_deployed(world, e, Some(player));
     }
     crate::entity::held::take_deployed_ownership(world, e, held);
 }

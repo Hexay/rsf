@@ -107,6 +107,7 @@ fn open(world: &mut World, player: Entity, door: Entity, d: &DoorFields) {
     flags::set_local(world, door, OPEN, true);
     network::send_network_update_immediate(world, door);
     crate::plugins::world_hooks::door_opened(world, door, player);
+    crate::deployable::small::legacy_shelter::on_player_opened_door(world, door);
 }
 
 /// `Decay.BuildingDecayTouch` after a locked door opens (once a minute): resets the upkeep of

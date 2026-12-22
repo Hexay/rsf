@@ -13,6 +13,7 @@ pub mod entity_flag_port;
 pub mod fence_port;
 pub mod harbor_port;
 pub mod junk_port;
+pub mod legacy_shelter;
 pub mod legacy_shelter_port;
 pub mod metal_detector_port;
 pub mod misc_port;

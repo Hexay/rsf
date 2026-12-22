@@ -214,10 +214,13 @@ model from prefab fields + flags + `DoorState`; its `WorldEnv.set_flag` re-enter
   for manipulators; also before), the apartment door's `decayEntity`/`stabilityEntity` (ours builds
   them only for constructions), a closer-child's network group, spawn height ulps.
 - Deferred: wounded opens (`Server_NotifyWoundedOpen`/`CheckTimedOutPlayers`: crawlers never
-  open), GestureDoor delayed open/kick, LegacyShelterDoor/DoorOneWayHandOpen/SmallRamp overrides,
+  open), GestureDoor delayed open/kick, DoorOneWayHandOpen/SmallRamp overrides,
   ApartmentDoor.BreakIn, DoSimpleUpgrade, nav gates/links/NPC trigger boxes, SmallRamp's push boxes,
   collider roots (ours: baked colliders), disabled-explosive reparenting, room occlusion,
   CanBeReskinned, OnPickedUp manipulators.
+- LegacyShelter and its door: `deployable/small/legacy_shelter.rs` (component on shelters only; the owner
+  list lives in `NetIndex`'s caches). Not ported: `EntityPrivilege` blocking building,
+  `holdToPlaceDuration` (`Planner.StartDurationPlace`), without which a player's DoPlace of a shelter is refused.
 
 ## Not ported / deviations
 
