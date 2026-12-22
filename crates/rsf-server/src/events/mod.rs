@@ -22,6 +22,7 @@ pub mod convars_port;
 pub mod misc_port;
 pub mod halloween_dungeon_port;
 pub mod dungeon_destroy;
+pub mod portal;
 pub mod seasonal_port;
 pub mod schedule;
 pub mod vendor;
@@ -40,7 +41,9 @@ use crate::truth::Prefabs;
 pub const PORTED: [&str; 6] = ["CargoPlane", "PatrolHelicopter", "CargoShip", "CH47HelicopterAIController", "F15", "EggHuntEvent"];
 
 /// Entity types whose raw prefab fields truth keeps for this module and others (`PrefabInfo::io`).
-pub const RAW_FIELD_TYPES: [&str; 26] = [
+pub const RAW_FIELD_TYPES: [&str; 28] = [
+    "HalloweenDungeon",
+    "XmasDungeon",
     "Megaphone",
     "Pooltable",
     "DeepSeaIsland",

@@ -32,6 +32,26 @@ fn chain(world: &World, e: Entity) -> Option<&[String]> {
     world.get_resource::<crate::truth::Prefabs>()?.get(id).map(|p| p.chain.as_slice())
 }
 
+thread_local! {
+    static THROUGH: std::cell::RefCell<Option<String>> = const { std::cell::RefCell::new(None) };
+}
+
+/// Runs `f` with [`overrides`] stopping at `class`: the msg as it stands when that override returns,
+/// before a subclass's writes on (the bench's, a vector records it there).
+pub fn through<R>(class: &str, f: impl FnOnce() -> R) -> R {
+    THROUGH.with(|t| *t.borrow_mut() = Some(class.to_owned()));
+    let r = f();
+    THROUGH.with(|t| *t.borrow_mut() = None);
+    r
+}
+
+/// The classes whose own overrides save `e`, most-derived first.
+pub fn overrides(world: &World, e: Entity) -> &[String] {
+    let c = chain(world, e).unwrap_or_default();
+    let from = THROUGH.with(|t| t.borrow().as_ref().and_then(|t| c.iter().position(|x| x == t)));
+    &c[from.unwrap_or(0)..]
+}
+
 /// Whether `class`'s flat call site saves `e`: false when a registered link derived from `class`
 /// already nests it.
 pub fn flat(world: &World, e: Entity, class: &str) -> bool {

@@ -389,6 +389,14 @@ macro_rules! T_BaseEntity_generated { () => {
         }
     }
     #[allow(non_snake_case)]
+    fn BaseEntity__ShouldNetworkOwnerInfo(&mut self, this: Self::R) -> bool {
+        match self.dispatch(this, &["BaseEntity", "CarvablePumpkin", "Drone", "KeyLock", "PhotoFrame", "Signage", "SprayCanSpray_Freehand"]) {
+            0 => rsf_emit::Core::routed(self, "BaseEntity.ShouldNetworkOwnerInfo", Some(this), |cx| crate::emit::emitted::emit_BaseEntity__ShouldNetworkOwnerInfo(cx, this)),
+            3 => rsf_emit::Core::routed(self, "KeyLock.ShouldNetworkOwnerInfo", Some(this), |cx| crate::emit::emitted::emit_KeyLock__ShouldNetworkOwnerInfo(cx, this)),
+            _ => rsf_emit::unbound("BaseEntity.ShouldNetworkOwnerInfo(): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
     fn BaseEntity__ToPlayer(&mut self, this: Self::R) -> Self::R {
         match self.dispatch(this, &["AttackHelicopterRockets", "AttackHelicopterTurret", "BaseEntity", "BasePlayer", "Drone", "MountedWeapon"]) {
             2 => rsf_emit::Core::routed(self, "BaseEntity.ToPlayer", Some(this), |cx| crate::emit::emitted::emit_BaseEntity__ToPlayer(cx, this)),
@@ -501,6 +509,14 @@ macro_rules! T_BaseEntity_FlagsUpdateScope_generated { () => {
 }; }
 #[allow(unused_macros)]
 macro_rules! T_BaseMelee_generated { () => {
+    #[allow(non_snake_case)]
+    fn BaseMelee__canThrowAsProjectile(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseMelee", "canThrowAsProjectile") }
+    #[allow(non_snake_case)]
+    fn BaseMelee__onlyThrowAsProjectile(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseMelee", "onlyThrowAsProjectile") }
+    #[allow(non_snake_case)]
+    fn set_BaseMelee__canThrowAsProjectile(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BaseMelee", "canThrowAsProjectile", v) }
+    #[allow(non_snake_case)]
+    fn set_BaseMelee__onlyThrowAsProjectile(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BaseMelee", "onlyThrowAsProjectile", v) }
 }; }
 #[allow(unused_macros)]
 macro_rules! T_BaseModularVehicle_generated { () => {
@@ -1248,6 +1264,8 @@ macro_rules! T_Item_generated { () => {
     #[allow(non_snake_case)]
     fn Item__parent(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Item", "parent") }
     #[allow(non_snake_case)]
+    fn Item__skin(&mut self, this: Self::R) -> u64 { self.part_get_of(this, "Item", "skin") }
+    #[allow(non_snake_case)]
     fn Item__uid(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Item", "uid") }
     #[allow(non_snake_case)]
     fn set_Item__amount(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "Item", "amount", v) }
@@ -1259,6 +1277,8 @@ macro_rules! T_Item_generated { () => {
     fn set_Item__isServer(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "Item", "isServer", v) }
     #[allow(non_snake_case)]
     fn set_Item__parent(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Item", "parent", v) }
+    #[allow(non_snake_case)]
+    fn set_Item__skin(&mut self, this: Self::R, v: u64) { self.part_set_of(this, "Item", "skin", v) }
     #[allow(non_snake_case)]
     fn set_Item__uid(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Item", "uid", v) }
 }; }

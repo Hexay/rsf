@@ -164,9 +164,9 @@ fn orphans(world: &mut World) {
 
 /// The network form of weapon-made entities (`BaseEntity.Save` parent/pose/flags,
 /// `DudTimedExplosive.Save`).
-pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
+pub fn save(world: &World, e: Entity, info: crate::entity::save::SaveInfo, msg: &mut ProtoEntity) {
     world_object::save(world, e, msg);
-    explosive::save(world, e, msg);
+    explosive::save(world, e, info, msg);
     flamethrower::save(world, e, msg);
     chainsaw::save(world, e, msg);
 }

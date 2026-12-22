@@ -115,7 +115,7 @@ fn no_fuel_leaves_the_engine_off_and_the_disk_save_carries_the_children() {
     assert!(!crate::deployable::ctx::has(w, e, ON));
     let hopper = w.get::<Quarry>(e).unwrap().hopper.unwrap();
     assert!(give(w, hopper, "stones", 7));
-    let info = crate::entity::save::SaveInfo { for_connection: crate::net::ConnId(0), time: 0.0, frame: 0, for_disk: true };
+    let info = crate::entity::save::SaveInfo { for_connection: crate::net::ConnId(0), time: 0.0, frame: 0, for_disk: true, real: None };
     let mut msg = ProtoEntity::default();
     quarry::save(w, e, info, &mut msg);
     let x = msg.mining_quarry.unwrap().extractor.unwrap();
