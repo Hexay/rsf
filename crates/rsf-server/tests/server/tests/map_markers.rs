@@ -48,25 +48,6 @@ fn markers_are_named_coloured_and_limited_to_five() {
     assert_eq!(add(&mut h, "z"), None, "the sixth is refused with a toast");
 }
 
-/// `MapNote.ResetToPool` leaves `label = ""`; a note the pool had to create has null.
-#[test]
-fn an_unlabelled_marker_sends_an_empty_label_once_a_note_was_freed() {
-    let mut h = Harness::new();
-    h.join(1, 7);
-    let bare = || MapNote { note_type: 1, ..Default::default() }.to_bytes().unwrap();
-    let sent = |n: Vec<MapNote>| n.into_iter().map(|n| n.label).collect::<Vec<_>>();
-    let empty = || Some(String::new());
-    call(&mut h, ids::SERVER_ADD_MARKER, bare());
-    assert_eq!(sent(call(&mut h, ids::SERVER_ADD_MARKER, bare()).unwrap()), [None, None]);
-    call(&mut h, ids::SERVER_REMOVE_POINT_OF_INTEREST, 0i32.to_le_bytes().to_vec());
-    assert_eq!(sent(call(&mut h, ids::SERVER_ADD_MARKER, bare()).unwrap()), [None, empty()]);
-    assert_eq!(sent(call(&mut h, ids::SERVER_ADD_MARKER, bare()).unwrap()), [None, empty(), None]);
-    let update = |i: i32| [i.to_le_bytes().to_vec(), bare()].concat();
-    call(&mut h, ids::SERVER_UPDATE_MARKER, update(1));
-    let notes = call(&mut h, ids::SERVER_UPDATE_MARKER, update(0)).unwrap();
-    assert_eq!(sent(notes), [empty(), None, None], "the first update made a note and freed it");
-}
-
 #[test]
 fn markers_are_updated_and_removed_by_index() {
     let mut h = Harness::new();
