@@ -3,11 +3,12 @@
 //!
 //! ```text
 //! replay det run <store> --out DIR --map F --frames N [--seed S] [--dt D] [--navmesh none] [--colliders F] [--server "+k v …"]
+//! replay det sends <vanilla run> <run> [--exact]
 //! replay regress pin-det <det run dir> <name> --world <boot .sav> --map F [--note TEXT] [--area A]
 //! replay regress det-summary [name…]
 //! ```
 //! `run` is a det regress entry's child (`regress/spawn.rs`). An entry is exact when draws, spawns
-//! and sends (bytes, frame and order: `sends.rs`) match on every frame and the end saves have 0
+//! and sends (bytes, frame and order: `parting.rs`) match on every frame and the end saves have 0
 //! differences (no allow-list); its exact prefix is the frames before the first divergence. Exact also
 //! needs the frame-0 start lists to match (`starts.rs`; outside the prefix).
 
@@ -15,10 +16,12 @@ mod boot;
 mod join_span;
 mod judge;
 pub mod known;
+mod parting;
 mod run;
 mod sends;
 pub mod starts;
 mod subject;
+mod threaded;
 
 use std::process::ExitCode;
 
@@ -93,7 +96,8 @@ pub fn main(args: &[String]) -> ExitCode {
     let res = match args.first().map(String::as_str) {
         Some("run") => run::run(&args[1..]),
         Some("judge") => run::judge_again(&args[1..]),
-        _ => Err("usage: replay det run <store> --out DIR --map F --frames N [--seed S] [--dt D] [--navmesh none] [--colliders F] [--server ARGS] | judge <store> --out DIR --frames N".into()),
+        Some("sends") => sends::compare(&args[1..]),
+        _ => Err("usage: replay det run <store> --out DIR --map F --frames N [--seed S] [--dt D] [--navmesh none] [--colliders F] [--server ARGS] | judge <store> --out DIR --frames N | sends <vanilla run> <run> [--exact]".into()),
     };
     // the entry's port-tag hits, as main.rs writes them for a window replay (porttags select)
     if let Some(p) = std::env::var_os("RSF_COVERAGE")
