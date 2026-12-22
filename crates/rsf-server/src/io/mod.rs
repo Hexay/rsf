@@ -126,7 +126,7 @@ pub fn with_io_lent<R>(world: &mut World, always: bool, f: impl FnOnce(&mut Io) 
     let frames = std::mem::take(&mut s.io.neon_frames);
     let speakers = std::mem::take(&mut s.io.audio.rpcs);
     flush::flush(world, s);
-    force_update::carry_xor_delayed(world);
+    force_update::carry_queued(world);
     for (id, frame, send) in frames {
         if let Some(e) = world.resource::<IoState>().ents.get(&id).copied() {
             neon::set_frame(world, e, frame, send);

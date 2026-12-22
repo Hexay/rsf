@@ -80,14 +80,20 @@ fn unparent(world: &mut World, player: Entity, host: Entity) {
     if super::of(world, player).map(|p| p.entity) != Some(host) {
         return;
     }
-    let others = world.get::<Player>(player).map(|p| p.parent_triggers.inside.clone()).unwrap_or_default();
-    let other = others.iter().find(|c| {
-        c.host != host && trigger(world, c.host, c.trigger).is_some_and(|t| should_parent(world, player, c.host, &t, true, false))
-    });
-    match other {
-        Some(c) => super::set_parent(world, player, Some(c.host)),
+    match find_suitable_parent(world, player) {
+        Some(c) => parent(world, player, c.host),
         None => super::unparent(world, player),
     }
+}
+
+/// port: BaseEntity.FindSuitableParent — the first trigger the player is in that would take it, the current
+/// parent's own other triggers included (the excavator's core → its arms), a waiting leave not (`LeaveTrigger` ran).
+#[crate::probe::hit]
+fn find_suitable_parent(world: &World, player: Entity) -> Option<Contact> {
+    let p = world.get::<Player>(player)?;
+    p.parent_triggers.inside.iter().filter(|c| c.left.is_none()).copied().find(|c| {
+        trigger(world, c.host, c.trigger).is_some_and(|t| should_parent(world, player, c.host, &t, true, false))
+    })
 }
 
 fn contacts_mut(world: &mut World, player: Entity) -> Option<Mut<'_, Contacts>> {
@@ -136,27 +142,18 @@ fn leave(world: &mut World, player: Entity, host: Entity, i: usize) {
     }
 }
 
-/// `PlayerCanReparent`: another trigger would take the player.
-fn can_reparent(world: &World, player: Entity, host: Entity) -> bool {
-    let Some(p) = world.get::<Player>(player) else { return false };
-    p.parent_triggers.inside.iter().any(|c| {
-        c.host != host && trigger(world, c.host, c.trigger).is_some_and(|t| should_parent(world, player, c.host, &t, true, false))
-    })
-}
-
-/// The physics exit: DelayedExit holds an awake, alive player that no other trigger takes.
+/// The physics exit: DelayedExit holds an awake, alive player that no other trigger takes (`PlayerCanReparent`).
 fn on_exit(world: &mut World, player: Entity, host: Entity, i: usize, now: f32) {
+    if let Some(mut c) = contacts_mut(world, player)
+        && let Some(c) = c.inside.iter_mut().find(|c| c.host == host && c.trigger == i)
+    {
+        c.left = Some(now);
+    }
     let delayed = trigger(world, host, i).is_some_and(|t| t.kind == Kind::DelayedExit);
     let held = world.get::<Player>(player).is_some_and(|p| p.lifestate == life::ALIVE && !p.has(flags::SLEEPING));
-    if delayed && held && !can_reparent(world, player, host) {
-        if let Some(mut c) = contacts_mut(world, player)
-            && let Some(c) = c.inside.iter_mut().find(|c| c.host == host && c.trigger == i)
-        {
-            c.left.get_or_insert(now);
-        }
-        return;
+    if !delayed || !held || find_suitable_parent(world, player).is_some() {
+        leave(world, player, host, i);
     }
-    leave(world, player, host, i);
 }
 
 /// The players whose server colliders overlap a trigger interested in the player layer.
@@ -236,7 +233,7 @@ fn run_on_tick(world: &mut World, player: Entity, now: f32) {
         let should = should_parent(world, player, k.host, &t, false, true);
         if let Some(left) = k.left {
             let sleeping = world.get::<Player>(player).is_some_and(|p| p.has(flags::SLEEPING));
-            if sleeping || can_reparent(world, player, k.host) || !should || now - left > DELAYED_EXIT {
+            if sleeping || find_suitable_parent(world, player).is_some() || !should || now - left > DELAYED_EXIT {
                 leave(world, player, k.host, k.trigger);
                 continue;
             }

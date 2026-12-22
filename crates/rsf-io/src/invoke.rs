@@ -139,11 +139,11 @@ impl Io {
         Some(self.invokes.add.remove(i))
     }
 
-    /// Every queued action named `name`, out of the queue in queue order: `(id, initial)`.
-    pub fn take_queued_named(&mut self, name: &str) -> Vec<(u64, f32)> {
-        let (taken, kept): (Vec<_>, Vec<_>) = std::mem::take(&mut self.invokes.add).into_iter().partition(|a| a.name == name);
+    /// Every queued action `pick` selects, out of the queue in queue order.
+    pub fn take_queued_where(&mut self, pick: impl Fn(&Action) -> bool) -> Vec<Action> {
+        let (taken, kept) = std::mem::take(&mut self.invokes.add).into_iter().partition(pick);
         self.invokes.add = kept;
-        taken.into_iter().map(|a| (a.id, a.initial)).collect()
+        taken
     }
 
     /// `InvokeHandler.LateUpdate` at `self.clock.time`: runs each due action through `run`

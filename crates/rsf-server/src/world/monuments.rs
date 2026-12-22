@@ -20,6 +20,8 @@ pub struct Monuments {
     /// The `shouldDisplayOnMap` ones' `obbBounds`, from the world's own
     /// `monuments.<size>.<seed>.json` (vanilla's transforms); empty without it.
     pub displayed: Vec<Obb>,
+    /// `DestroyOutsideMonument.ourMonument` of its live carriers, an index into `obbs`; lookups only.
+    pub ours: HashMap<Entity, usize>,
 }
 
 impl Monuments {
@@ -114,5 +116,5 @@ pub fn load(world: &mut World) {
     let own = world.resource::<crate::config::ServerConfig>().truth.join(format!("monuments.{}.{}.json", info.size, info.seed));
     let displayed = std::fs::read_to_string(&own).ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()).map_or_else(Vec::new, |j| displayed(&j));
     tracing::info!("monuments: {} placed, {} on the map ({})", obbs.len(), displayed.len(), own.display());
-    world.insert_resource(Monuments { obbs, displayed });
+    world.insert_resource(Monuments { obbs, displayed, ..Default::default() });
 }
