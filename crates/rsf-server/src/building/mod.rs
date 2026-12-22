@@ -20,6 +20,7 @@ pub mod ground_watch;
 pub mod ground_watch_port;
 pub mod construction_port;
 pub mod hammer;
+pub mod hold_place;
 pub mod inside;
 mod json;
 pub mod load;

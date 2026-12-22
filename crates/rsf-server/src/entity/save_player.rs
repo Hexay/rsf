@@ -64,6 +64,7 @@ pub(super) fn save_player(world: &World, e: Entity, p: &Player, info: SaveInfo, 
 #[crate::probe::hit(host = true)]
 fn save_persisted(world: &World, e: Entity, p: &Player, info: SaveInfo, bp: &mut BasePlayer) {
     bp.reputation = world.get::<crate::notify::relationship_port::Reputation>(e).map_or(0, |r| r.value);
+    bp.shelter_count = crate::deployable::small::legacy_shelter::count(world, p.userid);
     if !info.for_disk && p.owner == Some(info.for_connection) {
         bp.persistant_data = Some(Box::default());
         if let Some(m) = super::player_pins::cached_missions(world, p.userid) {
