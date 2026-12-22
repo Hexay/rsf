@@ -36,7 +36,7 @@ struct Log {
 
 enum Ev {
     Uid(u64, &'static Location<'static>, Option<String>),
-    Spawn(Entity, u64, u32),
+    Spawn(Entity, u64, u32, Option<[f32; 3]>),
     Kill(u64, u32, Option<&'static Location<'static>>),
     Parent(u64, u64),
 }
@@ -96,7 +96,30 @@ fn callers() -> String {
 }
 
 pub fn spawned(e: Entity, n: &Networkable) {
-    push(Ev::Spawn(e, n.id.0, n.prefab_id));
+    push(Ev::Spawn(e, n.id.0, n.prefab_id, None));
+}
+
+/// `e`'s `Spawn` returns here: its queued row keeps this position, where the tap's postfix reads
+/// it. For an entity its own frame moves on (a joining player respawns at a second point).
+pub fn spawn_returned(world: &World, e: Entity) {
+    if !ON.load(Ordering::Relaxed) {
+        return;
+    }
+    let Some(at) = position(world, e) else { return };
+    let mut guard = lock();
+    let rows = guard.as_mut().into_iter().flat_map(|l| l.queue.iter_mut().rev());
+    for (_, ev) in rows {
+        if let Ev::Spawn(of, _, _, pos) = ev
+            && *of == e
+        {
+            *pos = Some(at);
+            return;
+        }
+    }
+}
+
+fn position(world: &World, e: Entity) -> Option<[f32; 3]> {
+    world.get::<Transform>(e).map(|t| [t.position.x, t.position.y, t.position.z])
 }
 
 pub fn killed(n: &Networkable) {
@@ -120,7 +143,7 @@ pub fn kill_site(at: Option<&'static Location<'static>>) -> Option<&'static Loca
     std::mem::replace(&mut *KILL_SITE.lock().unwrap_or_else(|e| e.into_inner()), at)
 }
 
-/// Writes what's queued; a spawn's position and parent are read now (end of its frame).
+/// Writes what's queued; a spawn's position (but [`spawn_returned`]'s) and parent are read now (end of its frame).
 pub fn flush(world: &World) {
     if !ON.load(Ordering::Relaxed) {
         return;
@@ -133,8 +156,8 @@ pub fn flush(world: &World) {
             Ev::Uid(id, at, Some(callers)) => {
                 serde_json::json!({ "ev": "uid", "frame": frame, "id": id, "site": format!("{}:{}", at.file(), at.line()), "callers": callers })
             }
-            Ev::Spawn(e, id, prefab) => {
-                let pos = world.get::<Transform>(e).map(|t| [t.position.x, t.position.y, t.position.z]);
+            Ev::Spawn(e, id, prefab, at) => {
+                let pos = at.or_else(|| position(world, e));
                 // vanilla's tap logs parentEntity; SpawnedBy is ownership (a loose map marker dies with its machine)
                 let parent = crate::parent::of(world, e)
                     .map(|p| p.entity)

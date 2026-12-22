@@ -4,6 +4,10 @@
 
 use bevy_ecs::prelude::*;
 use rsf_plugins::Hook;
+use rsf_proto::generated::protobuf::{OceanPaths, VectorList};
+use rsf_proto::generated::unityengine::Vector3;
+use rsf_unity::arr::arr;
+use rsf_vehicle::cargo_ship_port::cargo_approach_path;
 
 use super::data::CargoData;
 use super::{CargoShip, Convars, Timer, cancel, loot, movement, timer, with_ship};
@@ -190,6 +194,24 @@ pub fn calculate_harbor_approach_nodes(world: &mut World) {
         }
         h.approach_node = j;
     }
+}
+
+/// `BasePlayer.SendCargoPatrolPath`'s `cachedOceanPaths`: the patrol path and each harbor's
+/// approach path. `None` without a dumped patrol path.
+pub fn ocean_paths(world: &mut World) -> Option<OceanPaths> {
+    world.get_resource::<CargoData>().filter(|d| !d.patrol.is_empty())?;
+    calculate_harbor_approach_nodes(world);
+    let d = world.resource::<CargoData>();
+    let total = d.harbors.len() as i32;
+    let proto = |[x, y, z]: [f32; 3]| Vector3 { x, y, z };
+    let approach = |i: i32| {
+        let h = &d.harbors[i as usize];
+        cargo_approach_path(i, total, &mut |_| arr(d.patrol[h.approach_node]), &mut |_| h.nodes.iter().map(|n| arr(n.0)).collect())
+    };
+    Some(OceanPaths {
+        cargo_patrol_path: d.patrol.iter().map(|&p| proto(arr(p))).collect(),
+        harbor_approaches: (0..total).filter_map(approach).map(|l| VectorList { vector_points: l.into_iter().map(proto).collect() }).collect(),
+    })
 }
 
 /// port: CargoShip.TriggeredEventSpawnDockingTest — five patrol nodes before the harbor's

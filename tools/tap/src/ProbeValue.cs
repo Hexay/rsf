@@ -256,6 +256,7 @@ namespace Rsf.Tap
                     }
                     sb.Append('}');
                     return;
+                case byte[] raw when raw.Length > MaxItems: Digest(sb, raw); return;
                 case System.Collections.IEnumerable items:
                     System.Collections.IEnumerator each;
                     try { each = items.GetEnumerator(); }
@@ -277,6 +278,14 @@ namespace Rsf.Tap
                     return;
                 default: ProbeForms.Append(sb, o); return;
             }
+        }
+
+        /// A byte array too long for a list (a map layer): `{"len","md5"}`.
+        private static void Digest(StringBuilder sb, byte[] raw)
+        {
+            using (var md5 = System.Security.Cryptography.MD5.Create())
+                sb.Append("{\"len\":").Append(raw.Length.ToString(CultureInfo.InvariantCulture)).Append(",\"md5\":\"")
+                    .Append(BitConverter.ToString(md5.ComputeHash(raw)).Replace("-", "").ToLowerInvariant()).Append("\"}");
         }
 
         /// A net id, null without one: a record's `ent`, a node's `id` and `host`.

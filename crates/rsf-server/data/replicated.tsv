@@ -1,5 +1,5 @@
-# ConsoleReplicatedVars as vanilla sends them, wire order and live values: staging 25675327,
-# out/tap/25675327 (both player sessions identical). The truth dump's defaults differ for the
+# ConsoleReplicatedVars as vanilla sends them, live values: build 26139947, the join of the
+# det-q-* entries' tap.jsonl; the order is ConsoleGen's Replicated ones. The truth dump's defaults differ for the
 # weather chances, drone.maxcontrolrange and ioentity.allow_on_boats (set at runtime).
 basesculpture.useconvexcolliders	False
 boatbuildingblock.alwayrotatable	True
@@ -81,6 +81,7 @@ livestock.panelgender	False
 livestock.panelgenes	False
 livestock.paneltrust	False
 livestock.panelyield	False
+livestock.vendorwoolminimum	25
 nexus.endpoint	https://gw.facepunch.com/nexus/
 npc.vendor_attack_heli_enabled	True
 npc.vendor_hab_enabled	True

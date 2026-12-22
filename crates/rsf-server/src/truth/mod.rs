@@ -53,6 +53,7 @@ pub mod quarry;
 pub mod missions;
 pub mod npc_fields;
 mod optional_tables;
+pub mod position_generators;
 pub mod modular_car;
 pub mod parent_triggers;
 pub mod per_world;
@@ -222,6 +223,9 @@ pub fn load(dir: &Path) -> Result<Truth, Error> {
     }
     if let Ok(text) = read("missions.json") {
         truth.missions = missions::MissionData::from_json(&text, &truth.prefabs)?;
+    }
+    if let Ok(text) = read(position_generators::FILE) {
+        truth.missions.world_generators = position_generators::assets(&text)?;
     }
     optional_tables::load(&mut truth, |name| read(name).ok())?;
     if let Ok(text) = read(usernames::FILE) {

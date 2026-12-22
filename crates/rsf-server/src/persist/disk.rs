@@ -44,6 +44,8 @@ impl DiskOnly {
             resource: disk.resource.clone(),
             base_oven: disk.base_oven.clone(),
             base_vehicle: disk.base_vehicle.clone(),
+            clan_manager: disk.clan_manager.clone(),
+            powergrid_manager: disk.powergrid_manager.clone(),
             base_player: disk.base_player.clone(),
             lootable_corpse: disk.lootable_corpse.as_deref().map(|c| {
                 Box::new(ProtoLootable {
@@ -76,6 +78,8 @@ pub fn begin(world: &World, e: Entity, msg: &mut ProtoEntity) {
     msg.puzzle_reset = d.puzzle_reset;
     msg.base_oven = d.base_oven;
     msg.base_vehicle = d.base_vehicle;
+    msg.clan_manager = d.clan_manager;
+    msg.powergrid_manager = d.powergrid_manager;
     if world.get::<Resource>(e).is_none() {
         msg.resource = d.resource;
     }

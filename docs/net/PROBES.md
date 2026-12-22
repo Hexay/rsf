@@ -143,7 +143,7 @@ checked-in vectors pass (callees carry `rng`; det mode's `GetFrameBudgetForQueue
   `ItemDefinition` → itemid (a vector probe's item args: § Vectors, Items); `Rigidbody` → `{"linearVelocity","angularVelocity","position","rotation","sleeping","isKinematic"}`;
   `EncryptedValue<T>` and any one-field struct → what it holds; `GameObjectRef` → resource path (`""` unset); `Bounds`
   → `{"center","extents"}`; `DamageTypeList` → its floats; `Phrase` → `{"token","english"}`; a struct of simple fields
-  → its fields by name. A `HitInfo` arg → an object of its public fields by vanilla
+  → its fields by name; a `byte[]` over 256 long (a map layer) → `{"len","md5"}`. A `HitInfo` arg → an object of its public fields by vanilla
   name (`damageTypes` its 28 floats; tools/tap/src/ProbeHit.cs), decoded by rsf-server `vector/hit_arg.rs`.
   A `TrainTrackSpline` → `{"spline": <truth trains.json path>}` (tools/tap/src/SplineRef.cs).
   A `BaseNetworkable.SaveInfo` → `{"forDisk","forTransfer","forConnection": {"userid","player": <net id>} | null,
@@ -296,7 +296,7 @@ offline in milliseconds (no vanilla, no replay, no gate).
   awake players), invokers come from `#[hit]`/`#[port]`, one per `/// port:` line (a later line's only
   for a tag no port carries: `vector::Alias`); a vector's method no tag spells as it does runs under
   its namespace-less, `+`-nested or accessor-less spelling (`vector/spelling.rs`). Post is compared as
-  save-proto leaves.
+  save-proto leaves; `out` params and statics no save holds, as the invoker reports them (`vector/answers.rs`).
   A Save vector's recorded msg is compared with ours' whole save of `this` (`Observed::msg_chain`).
   A vector with a pre field ours doesn't model runs anyway. A pass stands. A fail is
   `fail-unmodelled` (`Outcome::FailUnmodelled`) only when vanilla's fn reads such a field (its rsre

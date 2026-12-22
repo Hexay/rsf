@@ -16,6 +16,21 @@ pub struct Body {
     pub solver_iterations: Option<(u32, u32)>,
     /// `collisionDetectionMode` by name ("Discrete", "ContinuousSpeculative", …).
     pub collision: Option<String>,
+    /// `RigidbodyConstraints` bits.
+    pub constraints: Option<u32>,
+}
+
+impl Body {
+    /// `CollisionDetectionMode`'s value.
+    pub fn collision_mode(&self) -> Option<u32> {
+        match self.collision.as_deref()? {
+            "Discrete" => Some(0),
+            "Continuous" => Some(1),
+            "ContinuousDynamic" => Some(2),
+            "ContinuousSpeculative" => Some(3),
+            _ => None,
+        }
+    }
 }
 
 fn bits(c: &Value, k: &str) -> Option<f32> {
@@ -33,6 +48,7 @@ pub fn parse(c: &Value) -> Option<Body> {
         max_angular_velocity: bits(c, "maxAngularVelocity"),
         solver_iterations: int("solverIterations").zip(int("solverVelocityIterations")),
         collision: c.get("collisionDetectionMode").and_then(Value::as_str).map(str::to_owned),
+        constraints: int("constraints"),
     })
 }
 

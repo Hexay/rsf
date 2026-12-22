@@ -79,6 +79,9 @@ Random draws (`RandTap.cs`, `rand.jsonl`), the clock taps that share that file (
 save, frame, subscription, body clocks) and `CarShapesTap.cs`: docs/net/TAP-CLOCKS.md.
 Clock records have no `s1` and are not draws.
 
+Named bodies per fixed step (`BodyStepTap.cs`, `RSF_TAP_BODYSTEPS=<net id,…>`, bodysteps.jsonl): settings, colliders,
+shapes and nearby statics at the first `FixedUpdate`, then the transform and `Sc::BodyCore` at each.
+
 Group order (`GroupOrderTap.cs`, rand.jsonl): as `SaveRestore.Save` starts and at an `rsf.mark start…` (before
 the mark line), one `{"t","tt","clock":"group_order","group":<id>,"ids":[net ids],"members":[[prefab id, world
 position x, y, z as f32 bits] per id]}` per network group with members, `ids` in `Group.networkables` (ListHashSet)
