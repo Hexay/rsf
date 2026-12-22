@@ -77,7 +77,9 @@ deployable onto the nearest target by `Deployer.DoDeploy`, e.g. `io-storage-moni
 `RPC_WireStarted` at the output, `RPC_MakeConnection` from the input; the line runs bounds centre
 to bounds centre in the output's space, full Euler rotation, a child under its parent's; e.g.
 `data/repro/cctv-wired.txt`) · `drive <prefab> <ms> [buttons]` (mount the nearest, hold the
-`InputState` buttons, default FORWARD = 2, then dismount; `data/repro/drive.txt`) · held state
+`InputState` buttons, default FORWARD = 2, then dismount; `data/repro/drive.txt`) · `ride <prefab> <x> <y> <z> <ms> [m/s]`
+(`script_ride.rs`: teleport to a point in its space, then tick there under the parent it gets, standing or
+walking to and fro; `data/repro/ship-ride.txt`) · held state
 (`script_hold.rs`): `wield <itemid>` (held until another step wields or holsters), `mount <prefab>`
 (seated on the nearest one until `dismount`; e.g. `data/repro/mlrs.txt`), `dismount`, `kill <prefab>`
 (`entid kill` of the nearest one: a patrol heli that would hurt later runs' bots) · prefab lookup
