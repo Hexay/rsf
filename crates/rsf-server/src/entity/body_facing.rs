@@ -36,6 +36,12 @@ pub fn rotation(world: &World, e: Entity) -> Quat {
     crate::math::unity::mul(parent_rotation(world, e), body)
 }
 
+/// port: PlayerEyes.MovementForward
+#[crate::probe::hit]
+pub fn movement_forward(world: &World, e: Entity) -> rsf_physics::Vec3 {
+    crate::math::unity::rotate(yaw(rotation(world, e)), rsf_physics::v3(0.0, 0.0, 1.0))
+}
+
 /// port: PlayerEyes.NetworkUpdate's `bodyRotation = Quaternion.Euler(viewAngles)` (ServerFinalizePlayers);
 /// `view` is vanilla's viewAngles (`player_pins::view_angles`).
 #[crate::probe::hit]

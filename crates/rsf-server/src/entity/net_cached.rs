@@ -35,6 +35,8 @@ pub struct Caches {
     slots: FxHashMap<TypeId, Boxed>,
     /// Entities inside `kill::destroy` (`kill::kill_mode`'s IsDestroyed guard); here, not a resource (gotcha above).
     pub(super) dying: Vec<Entity>,
+    /// Deployed metal detectors' state (`weapons::metal_detector`).
+    pub(crate) detectors: FxHashMap<Entity, crate::weapons::metal_detector::Detector>,
 }
 
 impl fmt::Debug for Caches {

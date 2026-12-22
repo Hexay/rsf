@@ -232,6 +232,7 @@ pub fn set_held(world: &mut World, e: Entity, held: bool) {
     }
     crate::guns::reload::on_held_changed(world, e);
     crate::guns::paintball::on_held_changed(world, e);
+    crate::weapons::metal_detector::on_held_changed(world, e);
     crate::liquid::on_held_changed(world, e);
 }
 
