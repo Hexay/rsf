@@ -26,7 +26,7 @@ console = false
 "window.sav" = "a623132a2a7d69dfa30d93df476d5cc00c80a938cad1c2866944246dece18916"
 
 [expect]
-max_differ = 15
+max_differ = 10
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1139
@@ -44,14 +44,14 @@ absent = [
     "ConsoleCommand missing destroy @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
     "rpc onprojectileupdate missing destroy @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc rpc_lead missing destroy @ cow: AntiHack ProjectileHack: Missing ID (#)",
-]
-causes = [
-    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
-    'ConsoleCommand extra spawn goldframe.xxl @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing spawn spear_wooden.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+]
+causes = [
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    'ConsoleCommand extra spawn goldframe.xxl @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "rpc broadcastsignalfromclient extra rpc updateditemcontainer @ tambourine.weapon: -",
     "rpc moveitem missing effect explosion_underwater_surface_medium @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc rename extra update @ modular_car_sleepingbag_campervan: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: -#.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",

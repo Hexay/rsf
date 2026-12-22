@@ -27,7 +27,7 @@ max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 374
-max_payload_diffs = 164
+max_payload_diffs = 162
 absent = [
     "ConsoleCommand extra rpc forcepositionto @ -: -",
     "ConsoleCommand missing rpc client_addnewdeathmarker @ -: -",
@@ -172,6 +172,7 @@ causes = [
     "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand missing console player.cinematic_play @ -: ClanManager.Server_GetLeaderboard: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",

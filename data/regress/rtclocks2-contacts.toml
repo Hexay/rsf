@@ -24,12 +24,12 @@ frame_grid = true
 "window.sav" = "25c033f00215a2f06a1f5180c472e7b4a8c082f747b3cbbde36f9575d7b98e42"
 
 [expect]
-max_differ = 59
+max_differ = 58
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 96
-max_payload_diffs = 98
+max_payload_diffs = 97
 absent = [
     "rpc requestrespawninformation missing rpc client_recievelocalrelationships @ -: -",
     "rpc server_changerelationship missing rpc client_recievelocalrelationships @ relationship_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -72,6 +72,7 @@ absent = [
     "ConsoleCommand missing destroy @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "rpc itemcmd missing destroy @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "rpc togglefiremode extra destroy metalshield.entity @ compound_bow.entity: -",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy waterstorage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -82,7 +83,6 @@ causes = [
     "ConsoleCommand missing rpc client_resetline @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "ConsoleCommand missing rpc updateditemcontainer @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
-    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc beginfreehandspray missing rpc updateditemcontainer @ spraycan.weapon: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc broadcastsignalfromclient extra spawn flamethrower_fireball @ flamethrower.entity: -",
     "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",

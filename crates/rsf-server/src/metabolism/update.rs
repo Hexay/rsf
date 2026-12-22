@@ -109,7 +109,7 @@ fn set_no_sprint(world: &mut World, e: Entity, on: bool) {
 }
 
 /// port: PlayerMetabolism.RunMetabolism — no game modes, tutorial, modifiers, rain or snow; water
-/// is the ocean at rest (`environment::water_factor`); workbench flags are `craft::workbench`'s.
+/// is `environment::water_factor`'s; workbench flags are `craft::workbench`'s.
 #[crate::probe::hit]
 fn run_metabolism(world: &mut World, e: Entity, delta: f32) {
     if crate::plugins::world_hooks::run_player_metabolism(world, e, delta) {

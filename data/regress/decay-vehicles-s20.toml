@@ -23,7 +23,7 @@ console = false
 "window.sav" = "7a91c1d26953dd7826a407dba66dba21524d75a078319e4b27873a3b6b69fc8a"
 
 [expect]
-max_differ = 11
+max_differ = 10
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -107,11 +107,11 @@ absent = [
     "ConsoleCommand extra destroy player @ -: player died: type None initiator # weapon # [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
     "rpc moveitem extra spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand missing destroy dartboard.deployed @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ReloadHack: T-#.#s (paintballgun.entity)",
-    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc doimmediatedemolish extra destroy dartboard.deployed @ refinery_small_deployed: -",
     "rpc moveitem extra destroy dartboard.deployed @ -: DoDemolish rejected: CanDemolish",
     "rpc rpc_makepublic extra update @ modular_car_sleepingbag_campervan: -",

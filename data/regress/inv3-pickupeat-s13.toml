@@ -23,12 +23,12 @@ console = false
 "window.sav" = "d62eb9439ba7d2889eac022e40eecde33227176d4541a39c17670adee73027e3"
 
 [expect]
-max_differ = 20
+max_differ = 19
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 134
-max_payload_diffs = 71
+max_payload_diffs = 67
 absent = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: MoveItem: no item #",
@@ -90,6 +90,7 @@ absent = [
     "rpc extinguish extra rpc client_receivevalidmissionstates @ torch.entity: RPC #: IsActiveItem failed",
     "rpc server_requestvalidmissionsupdate extra rpc client_clearteam @ -: -",
     "rpc server_createclan missing spawn survey_crater @ clan_manager: RPC_WantsMount: CanInteract",
+    "ConsoleCommand missing spawn bow_hunting.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: MoveItem: no container #",
@@ -102,7 +103,6 @@ causes = [
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: SV_Drink refused at Vec# { x: -inf, y: -#.#, z: #e# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
     "ConsoleCommand missing rpc destroyui @ -: bite # → #: target not spawned",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
-    "ConsoleCommand missing spawn bow_hunting.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc blast missing update @ confetticannon.deployed: -",
     "rpc itemcmd missing rpc client_getwoundedinformation @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem extra rpc updateditemcontainer @ -: -",

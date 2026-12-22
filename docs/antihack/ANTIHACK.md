@@ -190,8 +190,14 @@ Ported for it (server side, `entity/antihack*.rs`, `entity/cast_noclip.rs`):
   ModularCarGarage, SleepingBag, JunkPile, SlidingProgressDoor and doors/blocks with
   `useCastNoClipChecks`; doors (`AnimatedBuildingBlock`) while `Busy` or ≤ 10 s after a flags
   change or spawn; other `DecayEntity`s ≤ 5 s after `timePlaced` (DoPlace, `ChangeSkin`). Not
-  stamped while loading a save (a replay window's save was live). Moving entities (velocity > 0)
-  are not modelled.
+  stamped while loading a save (a replay window's save was live). Moving entities (velocity > 0):
+  a sailing cargo ship, a flying CH47, what is parented to them, and a replay's pinned bodies; no other live vehicle.
+- **Speed budget inputs** (`entity/antihack_speed.rs`): water factor, swimming and drag (re-read when
+  the position changed, as `ServerCachePlayerInfo`), clothing, modifiers, crawling. The weapon scale is always 1 in vanilla.
+  The water (`world/player_water.rs`) is lakes, rivers and the mainland sea with its waves, over the collider as last
+  refreshed (1.8 m, ducked or swimming 1.5 m), pools, and none inside a `WaterVisibilityTrigger` (labs: the
+  `.wvis` sidecar). TODO(exact): the deep sea's waves; there swimming isn't passed and drag and
+  clothing are left out below sea level.
 - **`EndSleeping`'s `ForceCastNoClip`** (`antihack_life::on_end_sleeping`): the feet sphere is
   tested at wake (`TestNoClipping(pos, pos)`); inside a blocking collider the player gets 1 s of
   cast-only checks (`ForceCastTime`). It counts down by `TickDeltaTime` only in `AreNoClipping`,

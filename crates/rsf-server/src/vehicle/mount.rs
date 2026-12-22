@@ -24,14 +24,12 @@ pub(crate) use super::mount_anchor::{ideal_seat, seat_frame};
 
 #[path = "mount_vector.rs"]
 mod vector;
-pub use vector::restore_rider;
+pub use vector::{restore_rider, seat_on_stand_in};
 #[path = "rider_pose.rs"]
 pub mod rider_pose;
 
 pub const RPC_WANTS_MOUNT: u32 = 4_014_300_952;
 pub const RPC_WANTS_DISMOUNT: u32 = 1_735_799_362;
-/// `ModelState.Flag.Mounted`.
-const MODEL_MOUNTED: i32 = 0x200;
 
 /// `BasePlayer.mounted`: the seat the player sits on, and where its mount anchor holds it — in
 /// the frame of the seat's root (its vehicle, or itself), which may move.
@@ -339,14 +337,10 @@ fn vehicle_update_mount_flags(world: &mut World, v: Entity) {
     flags::set(world, v, RESERVED17, driver);
 }
 
-/// The mount parts of `Save`: a mounted player's `mounted` and model state (`UpdateModelState`),
-/// a seat's `baseMountable.mounted` (network only).
+/// The mount parts of `Save`: a mounted player's `mounted`, a seat's `baseMountable.mounted` (network only).
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     if let (Some(m), Some(bp)) = (world.get::<Mounted>(e), msg.base_player.as_mut()) {
         bp.mounted = NetworkableId(world.get::<Networkable>(m.seat).map_or(0, |n| n.id.0));
-        if let Some(ms) = bp.model_state.as_mut() {
-            ms.flags |= MODEL_MOUNTED;
-        }
         return;
     }
     let rider = mounted_on(world, e).and_then(|p| world.get::<Networkable>(p));

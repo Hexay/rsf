@@ -6,15 +6,17 @@
 use bevy_ecs::prelude::*;
 use rsf_physics::rigid::closest::Pose;
 use rsf_physx::vehicle::{Vehicle, WheelOut};
+use rsf_unity::unity::wheel::steer_radians;
 
 use super::car_shapes::{WheelRig, actor_shapes, vehicle_wheels, wheel_rigs};
-use super::{Scene, actor_pose};
+use super::{Scene, actor_pose, car_trace};
 use crate::entity::{Networkable, Transform};
 use crate::vehicle::engine::Engine;
 
 /// One simulated car.
 pub struct CarPx {
     pub e: Entity,
+    uid: u64,
     pub id: u32,
     pub veh: Vehicle,
     pub rigs: Vec<WheelRig>,
@@ -105,16 +107,16 @@ fn add(world: &mut World, e: Entity, (v, w): ([f32; 3], [f32; 3]), asleep: bool)
     let chain = crate::vehicle::ballista::pose::entity_chain(world, e);
     let Some(mut s) = world.get_non_send_mut::<Scene>() else { return Err("no scene".into()) };
     let mask = s.collides[usize::from(rigs[0].layer) & 31];
-    let wheels = vehicle_wheels(&chain, &rigs, body.cmass.p, body.mass, mask).ok_or("sprung masses")?;
-    // TODO(exact): PhysX keeps the inverse; 1/(1/x) can miss Unity's word
-    let inertia = [body.inv_inertia.x, body.inv_inertia.y, body.inv_inertia.z].map(|x| if x == 0.0 { 0.0 } else { 1.0 / x });
+    let wheels = vehicle_wheels(&chain, &rigs, body.cmass.p, body.physx_mass(), mask).ok_or("sprung masses")?;
+    let inertia = body.inertia();
     let mut px_body = rsf_physx::Body {
-        mass: body.mass,
-        inertia,
+        mass: body.physx_mass(),
+        inertia: [inertia.x, inertia.y, inertia.z],
         com_pose: pose7(body.cmass),
         linear_damping: 0.25,
         angular_damping: 1.5,
-        sleep_threshold: 0.005,
+        // physics.sleepthreshold (no script sets it)
+        sleep_threshold: 0.01,
         stabilization_threshold: 0.01,
         pos_iters: 3,
         vel_iters: 1,
@@ -131,6 +133,7 @@ fn add(world: &mut World, e: Entity, (v, w): ([f32; 3], [f32; 3]), asleep: bool)
     }
     let id = s.world.add_dynamic(pose7(body.global_pose()), &shapes, &px_body)?;
     s.world.set_body2world(id, qp7(body.body2world), Some(qp7(body.cmass)));
+    s.world.set_inverse_mass(id, body.inv_mass, [body.inv_inertia.x, body.inv_inertia.y, body.inv_inertia.z]);
     if asleep {
         s.world.sleep(id);
     }
@@ -144,7 +147,10 @@ fn add(world: &mut World, e: Entity, (v, w): ([f32; 3], [f32; 3]), asleep: bool)
     let uid = world.get::<Networkable>(e).map_or(0, |n| n.id.0);
     tracing::info!("physx-car-add uid {uid} body-vs-transform {:.4} m asleep {asleep}", (body.global_pose().p - pose.0).length());
     let Some(mut s) = world.get_non_send_mut::<Scene>() else { return Err("no scene".into()) };
-    s.cars.push(CarPx { e, id, veh, rigs, hits: vec![WheelOut { in_air: 1, ..Default::default() }; n], controls: vec![(0.0, 0.0, 0.0); n], enabled: vec![true; n], sprung, shapes: body.shapes, pose, start: pose, lock: 0 });
+    if car_trace::on() {
+        car_trace::setup(uid, &wheels);
+    }
+    s.cars.push(CarPx { e, uid, id,veh, rigs, hits: vec![WheelOut { in_air: 1, ..Default::default() }; n], controls: vec![(0.0, 0.0, 0.0); n], enabled: vec![true; n], sprung, shapes: body.shapes, pose, start: pose, lock: 0 });
     actor_pose::ensure_position_tick(world, e, prefab);
     Ok(())
 }
@@ -172,9 +178,15 @@ pub fn vehicle_updates(world: &mut World, dt: f32) {
             c.hits.iter_mut().for_each(|h| h.in_air = 1);
             continue;
         }
-        let rad: Vec<(f32, f32, f32)> = c.controls.iter().map(|&(m, b, st)| (m, b, st.to_radians())).collect();
+        let rad: Vec<(f32, f32, f32)> = c.controls.iter().map(|&(m, b, st)| (m, b, steer_radians(st))).collect();
         c.veh.controls(&rad);
-        let (_, out) = px.vehicle_step(&mut c.veh, dt, [0.0, -9.81, 0.0], None);
+        if car_trace::on() {
+            car_trace::before(c.uid, px, c.id);
+        }
+        let (vel, out) = px.vehicle_step(&mut c.veh, dt, [0.0, -9.81, 0.0], None);
+        if car_trace::on() {
+            car_trace::after(c.uid, &mut c.veh, &vel, &out);
+        }
         c.hits = out;
     }
 }

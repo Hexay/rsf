@@ -30,6 +30,12 @@ pub(super) fn seat_rider(w: &mut World, seat: Entity, rider: Option<Entity>) -> 
     Ok(())
 }
 
+/// `player` seated on a new entity that is only `seat`'s net id (`vector::seat`).
+pub fn seat_on_stand_in(w: &mut World, player: Entity, seat: crate::entity::NetId) -> Result<(), String> {
+    let stand_in = w.spawn(crate::entity::Networkable { id: seat, prefab_id: 0, group: None, creation_frame: 0 }).id();
+    seat_rider(w, stand_in, Some(player))
+}
+
 /// A live snapshot's rider (`BasePlayer.Load`'s `mounted.uid`: the player was seated when it was
 /// taken). TODO: a disk load's `HandleMountedOnLoad` (MountPlayer, `AllowSleeperMounting`).
 pub fn restore_rider(w: &mut World, player: Entity, mounted: u64) {

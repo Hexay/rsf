@@ -111,5 +111,5 @@ spawngroups.json `npcs`, `RSF_IO_SPAWNGROUPS` in the check) and the check loads 
 (bone areas, armor), so the crossbow scarecrow's 2.5 % Arrow protection holds (turret-weapons 48/48).
 Sleepers and incapacitated players lie down (`entity::colliders::PlayerShape`, the forced
 `RefreshColliderSize` sites), so shots aimed at a sleeper's +0.1 m mostly miss and
-`forceDamageBlockedSleepers` does the damage, as in vanilla (turret-flap-s12). Not ported: the
-ducked/swimming collider and the 0.25 s unforced refresh of connected players.
+`forceDamageBlockedSleepers` does the damage, as in vanilla (turret-flap-s12). Connected
+players refresh every 0.25 ± 0.05 s: ducked or swimming, the capsule is 1.5 m.

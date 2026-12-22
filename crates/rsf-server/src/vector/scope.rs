@@ -234,6 +234,7 @@ fn build_nodes(world: &mut World, v: &Vector) -> Result<(), String> {
     records.iter().for_each(|r| hold_no_group(world, r));
     records.iter().for_each(|r| hold_active_item(world, r));
     records.iter().for_each(|r| hold_server_fall(world, r));
+    super::seat::mount(world, v)?;
     for n in v.pre.nodes.iter().filter(|n| n.save.is_none()) {
         let Some(id) = n.id else { continue };
         if entity(world, id).is_some() {

@@ -24,11 +24,11 @@ console = false
 "window.sav" = "d5f46f971633d634f06c922b809220f215a0616bf806efd0a0935b3c49b8f1e5"
 
 [expect]
-max_differ = 64
+max_differ = 63
 max_unmapped = 7
 max_kicked = 0
 max_unequal_probes = 0
-max_payload_diffs = 264
+max_payload_diffs = 263
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: MoveItem: no item #",
     "ConsoleCommand extra destroy torch.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_jungle_forest_saplings/hura_crepitans_sapling_b.prefab, path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -480,6 +480,7 @@ absent = [
     "rpc itemcmd missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing destroy @ -: MoveItem: no container #",
     "rpc rpc_openloot missing destroy @ woodbox_deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
@@ -507,7 +508,6 @@ causes = [
     "ConsoleCommand missing rpc signalfromserverex @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
     "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc updateitem @ -: -",
-    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "World missing rpc forcepositiontoparentoffset @ -: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
     "rpc doimmediatedemolish missing rpc signalfromserverex @ researchtable_deployed: -",
     "rpc itemcmd missing destroy pistol_revolver.entity @ -: bite # → #: target not spawned",

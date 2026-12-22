@@ -12,6 +12,7 @@ use rsf_vectors::Vector;
 use serde_json::{Map, Value};
 
 use super::host_impl::unrecorded;
+use super::nav_nodes::{self, Nodes, STACK, TARGET};
 use super::oracle::Oracle;
 use super::value::{f, v3, v3_val};
 use crate::navigator::{AgentHost, Arg, NavConvars, NavType, Navigator};
@@ -31,6 +32,7 @@ struct Agent<'o, 'v> {
     depth: u32,
     /// CalculatePath ran: `path.status` is post's.
     path_written: bool,
+    nodes: Nodes,
 }
 
 fn nav_v<'a>(v: &'a Vector, post: bool, k: &str) -> Option<&'a Value> {
@@ -57,6 +59,9 @@ fn navigator(v: &Vector) -> Navigator {
         stuck_off_navmesh: b("StuckOffNavmesh"),
         can_use_navmesh: b("CanUseNavMesh"),
         can_use_base_nav: b("CanUseBaseNav"),
+        can_use_astar: b("CanUseAStar"),
+        astar_path: None,
+        target_node: None,
         stopping_distance: fl("StoppingDistance"),
         speed_fractions: [fl("FastSpeedFraction"), fl("NormalSpeedFraction"), fl("SlowSpeedFraction"), fl("SlowestSpeedFraction")],
         speed_based_avoidance_priority: b("SpeedBasedAvoidancePriority"),
@@ -77,6 +82,7 @@ fn arg_val(a: Arg) -> Value {
         Arg::B(b) => Value::from(b),
         Arg::F(x) => f32_val(x),
         Arg::V(p) => v3_val(p),
+        Arg::Node(p) => nav_nodes::val(p),
     }
 }
 
@@ -154,6 +160,28 @@ impl AgentHost for Agent<'_, '_> {
     fn range_int(&mut self, min: i32, max: i32) -> i32 {
         self.o.rng.range_int(min, max)
     }
+    /// Inside the float overload's nested call only the start node is asked for, and only
+    /// `FindPath` (answered by post's path) reads it.
+    fn astar_closest(&mut self, p: V3) -> Option<(usize, V3)> {
+        if self.depth > 0 {
+            return Some((self.nodes.index(p), p));
+        }
+        let at = nav_nodes::pos(&self.o.leaf("BasePath.GetClosestToPoint", None, &[("point", v3_val(p))]))?;
+        Some((self.nodes.index(at), at))
+    }
+    /// The path is an `out`: post's stack.
+    fn astar_find_path(&mut self, start: usize, goal: usize) -> Option<Vec<usize>> {
+        if self.depth == 0 {
+            let args = [("start", nav_nodes::val(self.nodes.at(start))), ("goal", nav_nodes::val(self.nodes.at(goal)))];
+            if self.o.leaf("AStarPath.FindPath", None, &args) == false {
+                return None;
+            }
+        }
+        let post = self.o.v.post.nodes.iter().find(|n| n.id.is_none()).and_then(|n| n.v.get(STACK));
+        let mut path = self.nodes.stack(post.or_else(|| nav_v(self.o.v, false, STACK)))?;
+        path.reverse();
+        Some(path)
+    }
     fn begin(&mut self, fname: &'static str, args: &[(&'static str, Arg)]) {
         let owner = self.o.owner;
         let a: Vec<(&str, Value)> = args.iter().map(|&(k, x)| (k, arg_val(x))).collect();
@@ -196,14 +224,22 @@ pub fn run(v: &Vector, probed: &HashSet<String>) -> Result<Observed, String> {
     let stopped = g("Agent.isStopped").and_then(Value::as_bool).unwrap_or(false);
     let avoidance = g("Agent.avoidancePriority").and_then(Value::as_i64).unwrap_or(0);
     let hits = hits(v);
+    let mut nodes = Nodes::default();
+    nav.astar_path = nodes.stack(g(STACK));
+    nav.target_node = g(TARGET).and_then(v3).map(|p| nodes.index(p));
     let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        let mut a = Agent { o: &mut o, enabled, stopped, avoidance, pos, hits, depth: 0, path_written: false };
+        let mut a = Agent { o: &mut o, enabled, stopped, avoidance, pos, hits, depth: 0, path_written: false, nodes };
         let arg = |k: &str| v.args.get(k);
         let ret = match v.f.as_str() {
             "BaseNavigator.Stop" => {
                 a.o.trace.enter(&v.f, Some(owner), &[]);
                 nav.stop(&mut a);
                 None
+            }
+            _ if let Some(at) = arg("newTargetNode").and_then(nav_nodes::pos) => {
+                a.o.trace.enter(&v.f, Some(owner), &[]);
+                let node = a.nodes.index(at);
+                Some(nav.set_destination_node(&mut a, node, at, arg("speedFraction").map_or(1.0, f)))
             }
             _ => {
                 let p = arg("pos").and_then(v3).unwrap_or_else(|| unrecorded("pos"));
@@ -214,9 +250,9 @@ pub fn run(v: &Vector, probed: &HashSet<String>) -> Result<Observed, String> {
             }
         };
         a.o.trace.exit(ret.map(Value::from));
-        (ret, a.enabled, a.stopped, a.avoidance, a.pos, a.path_written)
+        (ret, a.enabled, a.stopped, a.avoidance, a.pos, a.path_written, a.nodes)
     }));
-    let (ret, enabled, stopped, avoidance, pos, path_written) = match run {
+    let (ret, enabled, stopped, avoidance, pos, path_written, nodes) = match run {
         Ok(x) => x,
         Err(e) => {
             return match e.downcast_ref::<String>() {
@@ -240,6 +276,8 @@ pub fn run(v: &Vector, probed: &HashSet<String>) -> Result<Observed, String> {
     put("stuckTimer", f32_val(nav.stuck_timer));
     put("stuckCheckPosition", v3_val(nav.stuck_check_position));
     put("StuckOffNavmesh", Value::from(nav.stuck_off_navmesh));
+    put(STACK, nodes.stack_val(nav.astar_path.as_ref()));
+    put(TARGET, nav.target_node.map_or(Value::Null, |i| v3_val(nodes.at(i))));
     put("transform.position", v3_val(pos));
     put("Agent.enabled", Value::from(enabled));
     put("Agent.isStopped", Value::from(stopped));

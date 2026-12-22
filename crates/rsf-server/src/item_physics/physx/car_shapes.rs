@@ -11,7 +11,7 @@ use rsf_physics::rigid::bounds::Geom;
 use rsf_physx::Shape;
 use rsf_physx::vehicle::{Wheel, sprung_masses};
 use rsf_unity::unity::transform::Local;
-use rsf_unity::unity::wheel::{WheelSettings, suspension_frame};
+use rsf_unity::unity::wheel::{WheelSettings, moment_of_inertia, suspension_frame};
 
 use crate::entity::Networkable;
 use crate::vehicle::conditionals::body_data::{BodyPrefab, BodyShape, WheelFields};
@@ -40,7 +40,8 @@ pub fn wheel_rigs(prefab: &BodyPrefab, names: &[&str]) -> Option<Vec<WheelRig>> 
         .collect()
 }
 
-/// The PxVehicle wheels at the car's pose (`car`: its transform chain), sprung masses at `mass` (ResetSprungMasses).
+/// The PxVehicle wheels at the car's pose (`car`: its transform chain). ResetSprungMasses (0x15be010) shares out `mass`,
+/// the actor's `getMass`: 1 / its inverse mass, an ulp off `Rigidbody.mass` on some cars; one negative share makes all equal.
 pub fn vehicle_wheels(car: &[Local], rigs: &[WheelRig], com: Vec3, mass: f32, mask: u32) -> Option<Vec<Wheel>> {
     let mut wheels: Vec<Wheel> = rigs
         .iter()
@@ -57,10 +58,10 @@ pub fn vehicle_wheels(car: &[Local], rigs: &[WheelRig], com: Vec3, mass: f32, ma
             let f = suspension_frame(&chain, car, com, &settings);
             let app = [f.force_app.x, f.force_app.y, f.force_app.z];
             Wheel {
-                radius: w.radius,
+                radius: f.radius,
                 width: 0.1,
                 mass: w.mass,
-                moi: 0.5 * w.mass * w.radius * w.radius,
+                moi: moment_of_inertia(w.mass, f.radius),
                 damping: w.damping_rate,
                 spring: w.spring,
                 damper: w.damper,
@@ -76,8 +77,10 @@ pub fn vehicle_wheels(car: &[Local], rigs: &[WheelRig], com: Vec3, mass: f32, ma
         })
         .collect();
     let centres: Vec<[f32; 3]> = wheels.iter().map(|w| w.centre).collect();
-    for (w, m) in wheels.iter_mut().zip(sprung_masses(&centres, [0.0; 3], mass, 1)?) {
-        w.sprung_mass = m;
+    let shares = sprung_masses(&centres, [0.0; 3], mass, 1)?;
+    let equal = shares.iter().any(|&m| m < 0.0).then(|| mass / shares.len() as f32);
+    for (w, m) in wheels.iter_mut().zip(shares) {
+        w.sprung_mass = equal.unwrap_or(m);
     }
     Some(wheels)
 }

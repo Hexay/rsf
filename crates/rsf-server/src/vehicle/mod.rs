@@ -15,6 +15,8 @@ pub mod bike_px;
 pub mod car_px;
 #[cfg(feature = "physx")]
 mod car_px_env;
+#[cfg(feature = "physx")]
+mod car_px_watch;
 mod car_body_vector;
 pub mod car_live;
 pub mod car_sync;

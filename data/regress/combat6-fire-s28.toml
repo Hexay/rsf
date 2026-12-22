@@ -248,6 +248,7 @@ absent = [
     "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_lootplayer extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -259,6 +260,7 @@ causes = [
     "ConsoleCommand extra rpc client_remotecancelledgesture @ -: VineMountable.SV_Descend: mounted",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn player @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
@@ -286,7 +288,6 @@ causes = [
     "ConsoleCommand missing spawn crate_normal_2 @ -: MoveItem: no container #",
     "ConsoleCommand missing spawn halloween-metal-collectable @ -: -",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
-    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "VoiceData missing rpc client_remotecancelledgesture @ -: -",

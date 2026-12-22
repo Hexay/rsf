@@ -25,7 +25,7 @@ frame_grid = true
 "window.sav" = "53c27a85c3883f867d6ba70f6c8ce0b3290d1ab2b1989abeb10bad749b5ed7c1"
 
 [expect]
-max_differ = 39
+max_differ = 38
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 1477
@@ -62,6 +62,7 @@ absent = [
     "ConsoleCommand missing destroy @ -: AntiHack CooldownHack: T-#.#s (honeybandage.entity)",
     "ConsoleCommand missing destroy @ -: -",
     "rpc moveitem missing destroy @ -: -",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy hammer.entity @ -: -",
@@ -73,7 +74,6 @@ causes = [
     "ConsoleCommand missing rpc client_domugshot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_resetline @ -: -",
     "ConsoleCommand missing rpc clientrpc_receivepaintballcolorchanged @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn spear_wooden.entity @ -: -",
     "rpc dodeploy missing destroy generic_deploy @ generic_deploy: DoDeploy: no entity #",
     "rpc doimmediatedemolish extra destroy generic_deploy @ minecart.planter.deployed: player hurt: #.# type # health #.# [player #]",

@@ -48,8 +48,9 @@ warns; checked in `a_saved_cargo_ship_restores`).
   horn (`PlayHorn`, repeating 8 s).
 - Cameras (`CCTV_RC.isOnCargoShip`) don't inherit that group: `UpdateCameraNetworkGroups` puts each in its
   own grid cell every fixed step the ship sails.
-- The hull's colliders move with every step (`movement::write_pose`): AntiHack's ground probe finds the
-  deck under a rider. A replay doesn't pin the ship's recorded poses: they are ours.
+- What moves its own transform (ship, patrol heli, CH47, excavator arm) writes it through
+  `entity::root_pose::write`: its colliders and its parented children's follow at once, so AntiHack's
+  ground probe finds the deck, or a crate on it, under a rider. A replay doesn't pin the ship's recorded poses: they are ours.
 - Position sends: the ship's moves set `hasChanged` on its children (`net_position::mark_carried`), so the
   escape boat (once per fixed step) and the hackable crate (~0.095 s) resend their local pose while it sails.
 - Invokes go on lockstep's `InvokeHandler` when there is one (LateUpdate order: a 0 s invoke queued
@@ -61,8 +62,10 @@ warns; checked in `a_saved_cargo_ship_restores`).
   colliders moved there (a body created at the origin: `instantiate_moved_body`); the NPC enters
   `TriggerMain` and is parented keeping its world pose at the next fixed step (it keeps its own grid
   group, and its position tick resends its local pose; the ship's kill takes it along). Without
-  `InvokeHandler` (a window replay) the groups' invokes are `SpawnGroups::later`. No brains and no
-  patrol on `AStarGraph` (`ai.think` off in the capture). Gap: 10 of the 15 local poses are ulps off (the deck hit on
+  `InvokeHandler` (a window replay) the groups' invokes are `SpawnGroups::later`. With live brains the
+  deck scientists patrol: each spawner's own virtual info zone (`$infoZone`) picks the roam point, its
+  `AStarGraph` (`$astar` into the file's `astarGraphs`: node chains and links) the path (NPCS.md
+  § Live brains, `spawner_nav.rs`); turrets have no graph and stand. Gap: 10 of the 15 local poses are ulps off (the deck hit on
   some hull shapes), so the check compares ship NPCs to 1 cm; `npc_spawn_on_cargo_ship`, the
   navmesh wait and the `triggerParents` volumes themselves are not read.
 - Harbor cranes (`cargo/crane/`; truth `cranes.json`, tools/truth `CraneDump.cs`: crane fields,

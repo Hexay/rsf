@@ -26,7 +26,7 @@ console = false
 "window.sav" = "447579f2b27db0513324f90fa773fd4833f71104f3edbba39ed645831059a239"
 
 [expect]
-max_differ = 21
+max_differ = 22
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1208
@@ -36,6 +36,7 @@ absent = ["rpc moveitem missing destroy @ -: -"]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy mortar_shell_basic @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -55,3 +56,4 @@ causes = [
     "rpc onprojectilericochet extra spawn pistol_revolver.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc rpc_wantsdismount extra destroy building_planner.entity @ mortar.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
+accepted = ["Teleport sends EntityPosition before ForcePositionTo as vanilla does; the judge now sees as near a spawn master sends too [exact-modelstate-fixes] — let through: differ 22>21"]

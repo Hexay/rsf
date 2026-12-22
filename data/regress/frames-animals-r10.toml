@@ -26,19 +26,18 @@ frame_grid = true
 "window.sav" = "6e657e1b9fbee2aee4cc91a7b5e9f5c87b0612d6c1dc42b77ef1c92b10c1fccd"
 
 [expect]
-max_differ = 8
+max_differ = 6
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 258
-max_payload_diffs = 2
-absent = []
+max_payload_diffs = 1
+absent = ["ConsoleCommand missing spawn pistol_revolver.entity @ -: -"]
 causes = [
     "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: -",
     "ConsoleCommand missing effect fleshbloodimpact @ -: -",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
     "ConsoleCommand missing rpc client_setpetprefabid @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
 ]

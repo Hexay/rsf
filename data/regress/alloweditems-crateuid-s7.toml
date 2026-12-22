@@ -24,7 +24,7 @@ console = false
 "window.sav" = "f4a697f300825dbdc0f5932a3d5db8da699c61d54eddaf29d307774ac69b6107"
 
 [expect]
-max_differ = 39
+max_differ = 40
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -84,6 +84,7 @@ absent = [
     "rpc rpc_wantsmount missing update @ magnetcrane.entity: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantspush missing update @ magnetcrane.entity: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc sv_requestfile missing update @ magnetcrane.entity: -",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: -",
@@ -92,6 +93,8 @@ causes = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand extra spawn attackhelicopter.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "ConsoleCommand extra spawn birch_big_temp @ -: -",
+    "ConsoleCommand extra spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand extra spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy chicken @ -: -",
     "ConsoleCommand missing destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -100,7 +103,6 @@ causes = [
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: player died: type None initiator # weapon # [player #]",
     "ConsoleCommand missing spawn arcadeuser @ -: -",
-    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand missing spawn halloween-bone-collectable @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
     'ConsoleCommand missing spawn player @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
@@ -128,4 +130,5 @@ causes = [
 accepted = [
     "vanilla kick RPC_WantsMount, probe seq 462813 user …001 [fix-vehicles34b-pin] — let through: kicked 1>0",
     "regroups expose a viewer subscription out of phase with vanilla at a pinned animal/NPC switch (the leave pin hid it); see commit trailers — let through: differ 51>49",
+    "Teleport sends EntityPosition before ForcePositionTo as vanilla does; the judge now sees as near a spawn master sends too [exact-modelstate-fixes] — let through: differ 40>39",
 ]

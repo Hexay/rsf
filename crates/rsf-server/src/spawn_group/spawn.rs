@@ -112,9 +112,10 @@ fn group_spawn(world: &mut World, i: usize, g: &Group, n: i32) {
 
 /// port: NPCSpawner.PostSpawnProcess
 /// `SetParent(attachToParent, worldPositionStays)` (JunkPileWaterSpawner's too). A HumanNPC's
-/// `AdditionalLosBlockingLayer` is its group's, read through `Instance` ([`super::members::los_blocking_layer`]).
-/// TODO(exact): `VirtualInfoZone` (Gen1 brains don't read npc::entity_zones) and the navigator's
-/// `Path` / `AStarGraph`; 26139947's spawners set no `Loadouts` and no `UseStatModifiers`.
+/// `AdditionalLosBlockingLayer` is its group's, read through `Instance` ([`super::members::los_blocking_layer`]);
+/// so are an anchored spawner's `VirtualInfoZone` and `AStarGraph` (`npc::brain::spawner_nav`).
+/// TODO(exact): a world spawner's `VirtualInfoZone` (Gen1 brains don't read npc::entity_zones) and `Path`;
+/// 26139947's spawners set no `Loadouts` and no `UseStatModifiers`.
 #[crate::probe::hit]
 fn post_spawn_process(world: &mut World, e: Entity, attach: Option<Entity>) {
     attach_to_parent(world, e, attach);

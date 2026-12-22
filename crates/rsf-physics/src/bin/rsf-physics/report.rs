@@ -51,6 +51,7 @@ pub fn print(r: &BakeReport, paths: &HashMap<u32, String>) {
     let (paired, unpaired) = totals(&r.crane_pairs);
     println!("cranes        {} prefabs with crane poses; colliders {paired} paired by key, {unpaired} unpaired (--crane-poses, .crn sidecar)", r.cranes);
     println!("triggers      {} trigger colliders (.trig sidecar)", r.triggers);
+    println!("water ignores {} WaterVisibilityTrigger volumes (.wvis sidecar)", r.water_ignores);
     println!("destroyers    {} RandomDestroy/DestroyIfInMonumentNoBuildZone holding colliders", r.destroyers);
     for (id, g) in &r.gibs {
         println!("gib source    {id}: {g:?}");
