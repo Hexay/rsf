@@ -75,6 +75,10 @@ pub fn set_was_dropped(world: &mut World, e: Entity) {
     crate::plugins::interact_hooks::answer_one(world, rsf_plugins::Hook::OnCrateDropped, e);
 }
 
+pub fn was_dropped(world: &World, e: Entity) -> bool {
+    world.get::<WasDropped>(e).is_some()
+}
+
 /// port: HackableLockedCrate.LandCheck's hit — `hasLanded` (its effect has no subject here). The
 /// fall stands in for the 0.015 s ray: it lands where the ray would hit.
 #[crate::probe::hit]

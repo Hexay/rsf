@@ -34,6 +34,14 @@ pub fn item_model(world: &World, itemid: i32, amount: i32) -> u32 {
     }
 }
 
+/// An `ItemPickup`'s world model: its prefab's own `itemModel`, since `PostInitShared` runs before
+/// `ItemPickup.Spawn` (or a loading save) gives it its item.
+pub fn pickup_model(world: &World, e: Entity) -> Option<u32> {
+    let info = world.resource::<Prefabs>().get(world.get::<crate::entity::Networkable>(e)?.prefab_id)?;
+    info.fields.item_pickup.as_ref()?;
+    Some(world.resource::<StringPool>().get(info.fields.item_model.as_deref()?)).filter(|&id| id != 0)
+}
+
 /// `itemid` × `amount`'s sphere (`sphere_of` its `item_model` in the world models library).
 /// `None`: a model without colliders (rockingchair3's); vanilla's body then touches nothing.
 pub fn item_sphere(world: &World, itemid: i32, amount: i32) -> Option<(f32, f32)> {

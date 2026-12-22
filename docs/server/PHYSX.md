@@ -59,10 +59,14 @@ With the flag on, these are PhysX 4.1.2 bodies instead of the sphere
   stays kinematic); the seats' MeshColliders (rhibdriver, smallboatpassenger) aren't in the library;
   no player actors, so a boat spawned on players doesn't get pushed off them (thrown-rhib-s2's tumble).
 
-A body sphere-simulated in PhysX mode (`ItemBody`: crates) is a Rigidbody in vanilla,
+- a spawn group's hackable crate (`Kind::Crate`: components.json's Rigidbody, constraints as lock flags, over
+  the library colliders) and `ItemPickup` (`Kind::Item` over its prefab's own `itemModel`), dropped at rest at
+  the spawn point (`bodies::spawned`). A CH47's crate stays with `events::fall`. Open: the rest poses aren't vanilla's yet.
+
+A body sphere-simulated in PhysX mode (`ItemBody`) is a Rigidbody in vanilla,
 so its colliders are not added as statics. `RSF_PX_WORLDMODELS` points the scene at a staged bake.
 
-Saved bodies of these types join asleep, where they lie, once their cell is loaded.
+Saved bodies of these types join awake, where they lie, once their cell is loaded (a replay's: as recorded).
 
 ## Recorded inputs (captures after 2026-11-10, docs/net/TAP.md `BodyTap`)
 

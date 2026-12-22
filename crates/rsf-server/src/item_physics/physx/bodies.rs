@@ -18,6 +18,18 @@ pub fn launch_spinning(world: &mut World, e: Entity, v: rsf_physics::Vec3, w: rs
     world.entity_mut(e).insert(PhysxBody::Pending { v: [v.x, v.y, v.z], w: [w.x, w.y, w.z], asleep: false });
 }
 
+/// A spawn group's spawn that is a free Rigidbody in vanilla (a hackable crate, an item pickup) falls from its
+/// spawn point: it joins at the next step at rest.
+pub fn spawned(world: &mut World, e: Entity) {
+    if !super::takes(world, e) || world.get::<PhysxBody>(e).is_some() || world.get::<ItemBody>(e).is_some() {
+        return;
+    }
+    launch_spinning(world, e, rsf_physics::Vec3::ZERO, rsf_physics::Vec3::ZERO);
+    if world.get::<PositionTick>(e).is_none() {
+        net_position::start_synced(world, e);
+    }
+}
+
 fn is_root(world: &World, e: Entity) -> bool {
     world.get::<Restored>(e).and_then(|r| r.0.parent.as_ref()).is_none_or(|p| p.uid.0 == 0)
 }

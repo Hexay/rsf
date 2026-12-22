@@ -34,11 +34,23 @@ pub enum Kind {
     Thrown { prefab: u32, rb: crate::weapons::data::RigidbodyDef },
     /// A dry boat's own Rigidbody (`boat`).
     Boat { prefab: u32, rb: super::boat::BoatRb },
+    /// A hackable crate's own Rigidbody.
+    Crate { prefab: u32, rb: crate::weapons::data::RigidbodyDef },
+}
+
+/// A free `HackableLockedCrate`'s dumped Rigidbody; `None` for a CH47's (`events::fall` moves it).
+fn crate_body(world: &World, e: Entity, info: &crate::truth::PrefabInfo) -> Option<crate::weapons::data::RigidbodyDef> {
+    if crate::loot::hackable::was_dropped(world, e) || crate::entity::bounds::parent_entity(world, e).is_some() {
+        return None;
+    }
+    let rb = info.components.root_body()?;
+    Some(crate::weapons::data::RigidbodyDef { mass: rb.mass?, drag: rb.drag?, angular_drag: rb.angular_drag?, collision: rb.collision_mode()?, constraints: rb.constraints? })
 }
 
 pub fn kind(world: &World, e: Entity) -> Option<Kind> {
     if let Some(w) = world.get::<WorldItem>(e) {
-        return Some(Kind::Item(crate::item_physics::world_model::item_model(world, w.0.itemid, w.0.amount)));
+        use crate::item_physics::world_model::{item_model, pickup_model};
+        return Some(Kind::Item(pickup_model(world, e).unwrap_or_else(|| item_model(world, w.0.itemid, w.0.amount))));
     }
     let prefab = world.get::<Networkable>(e)?.prefab_id;
     if let Some(b) = world.get::<crate::weapons::flight::Body>(e) {
@@ -57,6 +69,9 @@ pub fn kind(world: &World, e: Entity) -> Option<Kind> {
     if info.is("FireBall") {
         let ignores = world.get::<crate::item_physics::gib::IgnoresGibs>(e).map_or(0, |g| g.0);
         return Some(Kind::FireBall { prefab, ignores });
+    }
+    if info.is("HackableLockedCrate") {
+        return crate_body(world, e, info).map(|rb| Kind::Crate { prefab, rb });
     }
     if info.is("BaseCorpse") {
         let data = world.get_resource::<crate::combat::data::CombatData>()?;
@@ -165,7 +180,7 @@ pub fn build(s: &Scene, kind: Kind, p: [f32; 3], q: [f32; 4], v: [f32; 3], w: [f
             let body = rigidbody(10.0, (0.5, 0.5), 0.05, body_flag::ENABLE_SPECULATIVE_CCD, v, w);
             return Ok(Built { parts: Vec::new(), lone: Some(sh), body, lock: 0, reports: false, sync: Vec::new(), moved: Vec::new() });
         }
-        Kind::Thrown { prefab, rb } => {
+        Kind::Thrown { prefab, rb } | Kind::Crate { prefab, rb } => {
             let parts = s.cells.library().placed_parts(prefab, Vec3::ZERO, Quat::IDENTITY, Vec3::ONE);
             let mut actors = body_parts(&parts, p, q, 0);
             for (a, pp) in actors.iter_mut().zip(&parts) {
@@ -176,7 +191,8 @@ pub fn build(s: &Scene, kind: Kind, p: [f32; 3], q: [f32; 4], v: [f32; 3], w: [f
             if actors.is_empty() {
                 return Err("no colliders".into());
             }
-            return Ok(Built { parts: actors, lone: None, body, lock: lock_flags(rb.constraints), reports: true, sync: Vec::new(), moved: Vec::new() });
+            let reports = matches!(kind, Kind::Thrown { .. });
+            return Ok(Built { parts: actors, lone: None, body, lock: lock_flags(rb.constraints), reports, sync: Vec::new(), moved: Vec::new() });
         }
         Kind::Boat { prefab, rb } => {
             let lib = s.cells.library();
