@@ -19,12 +19,19 @@ pub fn position_tick(world: &mut World, e: Entity, info: &PrefabInfo) {
     invoke_randomized(world, e, method, initial, repeat, random);
 }
 
+/// [`position_tick`] of a non-group spawn: BaseEntity.ServerInit's, before the type's own ServerInit.
+pub fn position_tick_spawned(world: &mut World, e: Entity) {
+    let Some(prefab) = world.get::<crate::entity::Networkable>(e).map(|n| n.prefab_id) else { return };
+    if let Some(info) = world.resource::<crate::truth::Prefabs>().get(prefab).cloned() {
+        position_tick(world, e, &info);
+    }
+}
+
 /// A non-group spawn's (`scenario`'s `rsf.spawn`) NPC half of [`super::spawn::create`].
 pub fn server_init_spawned(world: &mut World, e: Entity) {
     let Some(prefab) = world.get::<crate::entity::Networkable>(e).map(|n| n.prefab_id) else { return };
     let Some(info) = world.resource::<crate::truth::Prefabs>().get(prefab).cloned() else { return };
     if info.is("NPCPlayer") {
-        position_tick(world, e, &info);
         server_init(world, e, prefab);
     } else if info.is("BaseNPC2") {
         gen2_init(world, e, prefab);
