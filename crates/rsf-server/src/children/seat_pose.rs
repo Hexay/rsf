@@ -11,6 +11,7 @@ use crate::truth::bones::Bones;
 /// TransformDirection(mount.pos)`, then `SetParent(this, bone, worldPositionStays: true)`. `None` when
 /// bones.json lacks the bone's chain. `parent`: the vehicle's root pose.
 /// TODO(exact): the Model's own transform is taken as the root's direct child.
+#[crate::probe::hit]
 pub fn bone_seat_local(world: &World, vehicle: Entity, parent: Local, bone: u32, offset: Vec3) -> Option<Vec3> {
     let model = world.get_resource::<Bones>()?.0.get(&world.get::<Networkable>(vehicle)?.prefab_id)?.model;
     let model = Local { position: model.pos, rotation: model.rot, scale: Vec3::ONE };
