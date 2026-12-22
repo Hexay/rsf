@@ -123,6 +123,7 @@ pub struct FlagToggle {
 
 impl FlagToggle {
     /// port: EntityFlag_Toggle.DoUpdate's event, whose calls these are.
+    #[crate::probe::hit]
     pub fn calls(&self, flags: i32) -> &[(String, bool)] {
         let set = if self.any { flags & self.flag != 0 } else { flags & self.flag == self.flag };
         if set && flags & self.not_flag == 0 { &self.enabled } else { &self.disabled }
