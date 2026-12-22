@@ -137,6 +137,10 @@ pub(super) fn spawn_one(world: &mut World, i: usize, g: &Group, prefab: u32, id:
     let e = super::create::create_in_as(world, id, prefab, pos, rot, unsaved, None)?;
     if let Some(a) = anchor {
         super::anchored::parent(world, a, e, pos, rot);
+        // NPCPlayer.ServerInit's, dropped without a handler (`invoke_randomized`)
+        if !crate::entity::invoke_lockstep::on_handler(world) {
+            super::anchored::invoke(world, e, "NPCPlayer.EquipTest", 0.25);
+        }
     }
     if g.type_name.ends_with("NPCSpawner") {
         post_spawn_process(world, e, attach);

@@ -80,6 +80,9 @@ fn update_movement(world: &mut World, e: Entity, s: &mut CargoShip) -> bool {
     let (desired, rot_node, kill) = desired_nodes(world, s);
     let throttle = desired_throttle(world, s, desired);
     update_ship(world, e, s, throttle, desired, rot_node);
+    write_pose(world, e, s);
+    let cameras: Vec<Entity> = crate::children::children_of(world, e).into_iter().filter(|&c| crate::events::is(world, c, "CCTV_RC")).collect();
+    super::sub_entities_port::update_camera_network_groups(world, Some(&cameras));
     let reach = if s.approaching { 8.0 } else { 80.0 };
     if distance(s.pos, desired) < reach {
         handle_node_arrival(world, e, s);

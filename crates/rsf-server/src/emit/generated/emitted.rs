@@ -2290,6 +2290,468 @@ pub fn emit_BaseMission__PlayerRequestedValidStatesUpdate<C: Cx>(cx: &mut C, mut
     return;
 }
 
+/// emit: BaseMission.PositionGenerator.TryAlignToGround — `BaseMission/PositionGenerator::TryAlignToGround(UnityEngine.Vector3,UnityEngine.Vector3&)` (IL hash 862be3f3826cbc3f07239c0a22e8d706)
+pub fn emit_BaseMission_PositionGenerator__TryAlignToGround<C: Cx>(cx: &mut C, mut wishPosition: Vec3, correctedPosition: &mut Vec3) -> bool {
+    let mut hitInfo: C::R = C::null();
+    let mut origin: Vec3 = Vec3::ZERO;
+    let mut timeWarning: C::R = C::null();
+    timeWarning = { let t0 = cx.str("BaseMission.PositionGenerator.TryAlignToGround"); cx.TimeWarning__New(t0, 0i32) };
+    let mut exit0: u32 = 0;
+    let mut rv0: bool = false;
+    's0: {
+        'c1: {
+            origin = emit_UnityEngine_Vector3Ex__WithY(cx, wishPosition, (((wishPosition.y as f64) + (50.0f32 as f64)) as f32));
+            if !cx.UnityEngine_Physics__Raycast__UnityEngine_Ray_Ref_UnityEngine_RaycastHit_System_Single_System_Int32_UnityEngine_QueryTriggerInteraction(rsf_unity::unity::structs::ray(origin, rsf_unity::unity::builtins::down()), &mut hitInfo, 50.0f32, 1218652417i32, 1i32) {
+                *correctedPosition = wishPosition;
+                { rv0 = true; exit0 = 1; break 's0; }
+            }
+            if { let t1 = cx.RaycastHitEx__GetEntity(hitInfo); let t2 = C::null(); cx.UnityEngine_Object__op_Inequality(t1, t2) } {
+                *correctedPosition = wishPosition;
+                { rv0 = false; exit0 = 2; break 's0; }
+            }
+            *correctedPosition = cx.UnityEngine_RaycastHit__get_point(hitInfo);
+            { rv0 = true; exit0 = 3; break 's0; }
+        }
+    }
+    if timeWarning != C::null() { cx.TimeWarning__Dispose(timeWarning); }
+    match exit0 {
+        1 => {
+            return rv0;
+        }
+        2 => {
+            return rv0;
+        }
+        3 => {
+            return rv0;
+        }
+        _ => {}
+    }
+    unreachable!()
+}
+
+/// emit: BaseMission.PositionGenerator.TryGetPosition — `BaseMission/PositionGenerator::TryGetPosition(BaseMission/MissionInstance,UnityEngine.Vector3&,System.Int32)` (IL hash 219e8a8fb0f1d5c5c7db4dd2e55b52fd)
+pub fn emit_BaseMission_PositionGenerator__TryGetPosition<C: Cx>(cx: &mut C, this: C::R, mut instance: C::R, outPosition: &mut Vec3, mut depth: i32) -> bool {
+    let mut correctedPosition: Vec3 = Vec3::ZERO;
+    let mut count: i32 = 0i32;
+    let mut deployableBoomBox: C::R = C::null();
+    let mut deployableBoomBox2: C::R = C::null();
+    let mut dungeonBaseEntrances: C::R = C::null();
+    let mut dungeonBaseEntrances2: C::R = C::null();
+    let mut flag: bool = false;
+    let mut i: i32 = 0i32;
+    let mut index: i32 = 0i32;
+    let mut index2: i32 = 0i32;
+    let mut j: i32 = 0i32;
+    let mut k: i32 = 0i32;
+    let mut l: i32 = 0i32;
+    let mut m: i32 = 0i32;
+    let mut mission: C::R = C::null();
+    let mut missionObjective_UnderwaterLabsBoomboxBonus: C::R = C::null();
+    let mut missionObjective_UnderwaterLabsBoomboxBonus2: C::R = C::null();
+    let mut missionPoints: bool = false;
+    let mut num: i32 = 0i32;
+    let mut num2: i32 = 0i32;
+    let mut num3: i32 = 0i32;
+    let mut obj: C::R = C::null();
+    let mut onUnitSphere: Vec3 = Vec3::ZERO;
+    let mut point: Vec3 = Vec3::ZERO;
+    let mut points: C::R = C::null();
+    let mut position: Vec3 = Vec3::ZERO;
+    let mut position2: Vec3 = Vec3::ZERO;
+    let mut position3: Vec3 = Vec3::ZERO;
+    let mut sqrMinimumDistanceToMissionPoint: f32 = 0.0f32;
+    let mut timeWarning: C::R = C::null();
+    let mut timeWarning2: C::R = C::null();
+    let mut timeWarning3: C::R = C::null();
+    let mut timeWarning4: C::R = C::null();
+    let mut vector: Vec3 = Vec3::ZERO;
+    timeWarning4 = { let t0 = cx.str("PositionGenerator.TryGetPosition"); cx.TimeWarning__New(t0, 0i32) };
+    let mut exit0: u32 = 0;
+    let mut rv0: bool = false;
+    's0: {
+        'c1: {
+            if (depth > 10i32) {
+                { let t8 = { let t4 = cx.str("Exceeded max depth while calculating position, mission: {0} missionID: {1}, identifier: {2}"); let t5 = { let t1 = cx.BaseMission_MissionInstance__GetMission(instance); cx.UnityEngine_Object__get_name(t1) }; let t6 = { let t2 = "System.UInt32"; let t3 = cx.BaseMission_MissionInstance__missionID(instance); cx.box_(t2, t3) }; let t7 = cx.BaseMission_PositionGenerator__identifier(this); cx.System_String__Format__System_String_System_Object_System_Object_System_Object(t4, t5, t6, t7) }; cx.UnityEngine_Debug__Log__System_Object(t8) };
+                *outPosition = rsf_unity::unity::zero();
+                { rv0 = false; exit0 = 1; break 's0; }
+            }
+            num = (cx.BaseMission_PositionGenerator__TryGetRelativeToPosition(this, instance, depth, &mut point) as i32);
+            *outPosition = point;
+            if (num == 0i32) {
+                { let t12 = { let t10 = cx.str("Failed to get relative to position for mission "); let t11 = { let t9 = cx.BaseMission_MissionInstance__GetMission(instance); cx.UnityEngine_Object__get_name(t9) }; cx.System_String__Concat__System_String_System_String(t10, t11) }; let t13 = cx.BaseMission_MissionInstance__GetMission(instance); cx.UnityEngine_Debug__LogError__System_Object_UnityEngine_Object(t12, t13) };
+                { rv0 = false; exit0 = 2; break 's0; }
+            }
+            let mut c2_bb: u32 = 0;
+            'c2: loop {
+                match c2_bb {
+                    0 => {
+                        match cx.BaseMission_PositionGenerator__positionType(this) {
+                            0i32 => {
+                                { c2_bb = 2; continue 'c2; }
+                            }
+                            1i32 => {
+                                { c2_bb = 4; continue 'c2; }
+                            }
+                            2i32 => {
+                                { c2_bb = 6; continue 'c2; }
+                            }
+                            3i32 => {
+                                { c2_bb = 3; continue 'c2; }
+                            }
+                            4i32 => {
+                                { c2_bb = 7; continue 'c2; }
+                            }
+                            5i32 => {
+                                { c2_bb = 1; continue 'c2; }
+                            }
+                            _ => {
+                                { c2_bb = 5; continue 'c2; }
+                            }
+                        }
+                    }
+                    1 => {
+                        dungeonBaseEntrances = { let t14 = cx.TerrainMeta__get_Path(); cx.TerrainPath__DungeonBaseEntrances(t14) };
+                        count = cx.Generic_List_DungeonBaseInfo__get_Count(dungeonBaseEntrances);
+                        if (count <= 0i32) {
+                            { rv0 = false; exit0 = 3; break 's0; }
+                        }
+                        mission = cx.BaseMission_MissionInstance__GetMission(instance);
+                        if cx.BaseScriptableObject__op_Equality(mission, C::null()) {
+                            { let t19 = { let t17 = cx.str("Failed to retrieve mission from mission instance with ID {0}"); let t18 = { let t15 = "System.UInt32"; let t16 = cx.BaseMission_MissionInstance__missionID(instance); cx.box_(t15, t16) }; cx.System_String__Format__System_String_System_Object(t17, t18) }; cx.UnityEngine_Debug__LogError__System_Object(t19) };
+                            { rv0 = false; exit0 = 4; break 's0; }
+                        }
+                        missionObjective_UnderwaterLabsBoomboxBonus = C::null();
+                        i = 0i32;
+                        let mut c3_bb: u32 = 0;
+                        'c3: loop {
+                            match c3_bb {
+                                0 => {
+                                    if (i < { let t20 = cx.BaseMission__objectives(mission); cx.len(t20) }) {
+                                        { c3_bb = 1; continue 'c3; }
+                                    } else {
+                                        break 'c3;
+                                    }
+                                }
+                                1 => {
+                                    if { missionObjective_UnderwaterLabsBoomboxBonus2 = { let t23 = { let t22 = { let t21 = cx.BaseMission__objectives(mission); cx.Arr_BaseMission_MissionObjectiveEntry__get(t21, i) }; cx.BaseMission_MissionObjectiveEntry__Get(t22) }; let t24 = "MissionObjective_UnderwaterLabsBoomboxBonus"; cx.isinst(t23, t24) }; missionObjective_UnderwaterLabsBoomboxBonus2 != C::null() } {
+                                        missionObjective_UnderwaterLabsBoomboxBonus = missionObjective_UnderwaterLabsBoomboxBonus2;
+                                        break 'c3;
+                                    }
+                                    { c3_bb = 2; continue 'c3; }
+                                }
+                                2 => {
+                                    i = i.wrapping_add(1i32);
+                                    { c3_bb = 0; continue 'c3; }
+                                }
+                                _ => unreachable!(),
+                            }
+                        }
+                        if cx.UnityEngine_Object__op_Equality(missionObjective_UnderwaterLabsBoomboxBonus, C::null()) {
+                            { let t27 = { let t25 = cx.str("Failed to find lab boombox objective in mission "); let t26 = cx.UnityEngine_Object__get_name(mission); cx.System_String__Concat__System_String_System_String(t25, t26) }; let t28 = mission; cx.UnityEngine_Debug__LogError__System_Object_UnityEngine_Object(t27, t28) };
+                            { rv0 = false; exit0 = 5; break 's0; }
+                        }
+                        num2 = 0i32;
+                        if { let t29 = cx.MissionObjective_UnderwaterLabsBoomboxBonus__requireProximityToPosition(missionObjective_UnderwaterLabsBoomboxBonus); cx.System_String__IsNullOrWhiteSpace(t29) } {
+                            timeWarning = { let t30 = cx.str("PositionGenerator.TryGetPosition.UnderwaterLabWithBoomboxes.GetValidLabDistanceIrrespective"); cx.TimeWarning__New(t30, 0i32) };
+                            let mut exit1: u32 = 0;
+                            let mut rv1: bool = false;
+                            's1: {
+                                'c4: {
+                                    j = 0i32;
+                                    let mut c5_bb: u32 = 0;
+                                    'c5: loop {
+                                        match c5_bb {
+                                            0 => {
+                                                if (j < { let t31 = cx.DeployableBoomBox__ServerStaticInstances(); cx.ListHashSet_DeployableBoomBox__get_Count(t31) }) {
+                                                    { c5_bb = 1; continue 'c5; }
+                                                } else {
+                                                    break 'c5;
+                                                }
+                                            }
+                                            1 => {
+                                                deployableBoomBox = { let t32 = cx.DeployableBoomBox__ServerStaticInstances(); cx.ListHashSet_DeployableBoomBox__get_Item(t32, j) };
+                                                if !cx.UnityEngine_Object__op_Equality(deployableBoomBox, C::null()) {
+                                                    if { let t34 = { let t33 = cx.UnityEngine_Component__get_transform(deployableBoomBox); cx.UnityEngine_Transform__get_position(t33) }; let t35 = 64i32; let t36 = 0.01f32; cx.EnvironmentManager__Check__UnityEngine_Vector3_EnvironmentType_System_Single(t34, t35, t36) } {
+                                                        num2 = num2.wrapping_add(1i32);
+                                                    }
+                                                    if (num2 >= 2i32) {
+                                                        index = cx.UnityEngine_Random__Range__System_Int32_System_Int32(0i32, count);
+                                                        *outPosition = { let t38 = { let t37 = cx.Generic_List_DungeonBaseInfo__get_Item(dungeonBaseEntrances, index); cx.UnityEngine_Component__get_transform(t37) }; cx.UnityEngine_Transform__get_position(t38) };
+                                                        { rv1 = true; exit1 = 1; break 's1; }
+                                                    }
+                                                }
+                                                { c5_bb = 2; continue 'c5; }
+                                            }
+                                            2 => {
+                                                j = j.wrapping_add(1i32);
+                                                { c5_bb = 0; continue 'c5; }
+                                            }
+                                            _ => unreachable!(),
+                                        }
+                                    }
+                                    break 'c4;
+                                }
+                            }
+                            if timeWarning != C::null() { cx.TimeWarning__Dispose(timeWarning); }
+                            match exit1 {
+                                1 => {
+                                    { rv0 = rv1; exit0 = 6; break 's0; }
+                                }
+                                _ => {}
+                            }
+                        } else {
+                            timeWarning3 = { let t39 = cx.str("PositionGenerator.TryGetPosition.UnderwaterLabWithBoomboxes.GetValidLab"); cx.TimeWarning__New(t39, 0i32) };
+                            let mut exit2: u32 = 0;
+                            let mut rv2: bool = false;
+                            's2: {
+                                'c6: {
+                                    obj = cx.Facepunch_Pool__Get__ListHashSet_UnityEngine_Vector3();
+                                    k = 0i32;
+                                    let mut c7_bb: u32 = 0;
+                                    'c7: loop {
+                                        match c7_bb {
+                                            0 => {
+                                                if (k < count) {
+                                                    { c7_bb = 1; continue 'c7; }
+                                                } else {
+                                                    break 'c7;
+                                                }
+                                            }
+                                            1 => {
+                                                { let t42 = obj; let t43 = { let t41 = { let t40 = cx.Generic_List_DungeonBaseInfo__get_Item(dungeonBaseEntrances, k); cx.UnityEngine_Component__get_transform(t40) }; cx.UnityEngine_Transform__get_position(t41) }; cx.ListHashSet_UnityEngine_Vector3__Add(t42, t43) };
+                                                { c7_bb = 2; continue 'c7; }
+                                            }
+                                            2 => {
+                                                k = k.wrapping_add(1i32);
+                                                { c7_bb = 0; continue 'c7; }
+                                            }
+                                            _ => unreachable!(),
+                                        }
+                                    }
+                                    let mut c8_bb: u32 = 0;
+                                    'c8: loop {
+                                        match c8_bb {
+                                            0 => {
+                                                if (cx.ListHashSet_UnityEngine_Vector3__get_Count(obj) > 0i32) {
+                                                    { c8_bb = 1; continue 'c8; }
+                                                } else {
+                                                    break 'c8;
+                                                }
+                                            }
+                                            1 => {
+                                                num3 = { let t44 = cx.ListHashSet_UnityEngine_Vector3__get_Count(obj); cx.UnityEngine_Random__Range__System_Int32_System_Int32(0i32, t44) };
+                                                position = { let t46 = { let t45 = cx.Generic_List_DungeonBaseInfo__get_Item(dungeonBaseEntrances, num3); cx.UnityEngine_Component__get_transform(t45) }; cx.UnityEngine_Transform__get_position(t46) };
+                                                l = 0i32;
+                                                let mut c9_bb: u32 = 0;
+                                                'c9: loop {
+                                                    match c9_bb {
+                                                        0 => {
+                                                            if (l < { let t47 = cx.DeployableBoomBox__ServerStaticInstances(); cx.ListHashSet_DeployableBoomBox__get_Count(t47) }) {
+                                                                { c9_bb = 1; continue 'c9; }
+                                                            } else {
+                                                                break 'c9;
+                                                            }
+                                                        }
+                                                        1 => {
+                                                            timeWarning2 = { let t48 = cx.str("PositionGenerator.TryGetPosition.UnderwaterLabWithBoomboxes.CheckBoombox"); cx.TimeWarning__New(t48, 0i32) };
+                                                            let mut exit3: u32 = 0;
+                                                            let mut rv3: bool = false;
+                                                            's3: {
+                                                                'c10: {
+                                                                    deployableBoomBox2 = { let t49 = cx.DeployableBoomBox__ServerStaticInstances(); cx.ListHashSet_DeployableBoomBox__get_Item(t49, l) };
+                                                                    if cx.UnityEngine_Object__op_Equality(deployableBoomBox2, C::null()) {
+                                                                        { exit3 = 1; break 's3; }
+                                                                    }
+                                                                    position2 = { let t50 = cx.UnityEngine_Component__get_transform(deployableBoomBox2); cx.UnityEngine_Transform__get_position(t50) };
+                                                                    sqrMinimumDistanceToMissionPoint = cx.MissionObjective_UnderwaterLabsBoomboxBonus__get_sqrMinimumDistanceToMissionPoint(missionObjective_UnderwaterLabsBoomboxBonus);
+                                                                    if !((rsf_unity::unity::sqr_magnitude(rsf_unity::unity::sub_v(position, position2)) as f64) > (sqrMinimumDistanceToMissionPoint as f64)) {
+                                                                        if { let t52 = { let t51 = cx.UnityEngine_Component__get_transform(deployableBoomBox2); cx.UnityEngine_Transform__get_position(t51) }; let t53 = 64i32; let t54 = 0.01f32; cx.EnvironmentManager__Check__UnityEngine_Vector3_EnvironmentType_System_Single(t52, t53, t54) } {
+                                                                            num2 = num2.wrapping_add(1i32);
+                                                                        }
+                                                                        if (num2 >= 2i32) {
+                                                                            *outPosition = position;
+                                                                            cx.Facepunch_Pool__FreeUnmanaged__Ref_ListHashSet_UnityEngine_Vector3__UnityEngine_Vector3(&mut obj);
+                                                                            { rv3 = true; exit3 = 2; break 's3; }
+                                                                        }
+                                                                    }
+                                                                    break 'c10;
+                                                                }
+                                                            }
+                                                            if timeWarning2 != C::null() { cx.TimeWarning__Dispose(timeWarning2); }
+                                                            match exit3 {
+                                                                1 => {
+                                                                    { c9_bb = 2; continue 'c9; }
+                                                                }
+                                                                2 => {
+                                                                    { rv2 = rv3; exit2 = 1; break 's2; }
+                                                                }
+                                                                _ => {}
+                                                            }
+                                                            { c9_bb = 2; continue 'c9; }
+                                                        }
+                                                        2 => {
+                                                            l = l.wrapping_add(1i32);
+                                                            { c9_bb = 0; continue 'c9; }
+                                                        }
+                                                        _ => unreachable!(),
+                                                    }
+                                                }
+                                                num2 = 0i32;
+                                                cx.ListHashSet_UnityEngine_Vector3__RemoveAt(obj, num3);
+                                                { c8_bb = 0; continue 'c8; }
+                                            }
+                                            _ => unreachable!(),
+                                        }
+                                    }
+                                    cx.Facepunch_Pool__FreeUnmanaged__Ref_ListHashSet_UnityEngine_Vector3__UnityEngine_Vector3(&mut obj);
+                                    break 'c6;
+                                }
+                            }
+                            if timeWarning3 != C::null() { cx.TimeWarning__Dispose(timeWarning3); }
+                            match exit2 {
+                                1 => {
+                                    { rv0 = rv2; exit0 = 7; break 's0; }
+                                }
+                                _ => {}
+                            }
+                        }
+                        { rv0 = false; exit0 = 8; break 's0; }
+                    }
+                    2 => {
+                        points = cx.Facepunch_Pool__Get__Generic_List_UnityEngine_Vector3();
+                        missionPoints = { let t55 = &mut points; let t56 = point; let t57 = cx.BaseMission_PositionGenerator__minDistForMovePoint_sqr(this); let t58 = cx.BaseMission_PositionGenerator__maxDistForMovePoint_sqr(this); let t59 = cx.BaseMission_PositionGenerator__Flags(this); let t60 = cx.BaseMission_PositionGenerator__ExclusionFlags(this); cx.MissionPoint__GetMissionPoints(t55, t56, t57, t58, t59, t60) };
+                        if (!missionPoints && cx.BaseMission_PositionGenerator__allowDoubleDistanceIfNoOptionsAreFound(this)) {
+                            cx.Generic_List_UnityEngine_Vector3__Clear(points);
+                            missionPoints = { let t61 = &mut points; let t62 = point; let t63 = cx.BaseMission_PositionGenerator__minDistForMovePoint_sqr(this); let t64 = cx.BaseMission_PositionGenerator__maxDistForMovePoint_2x_sqr(this); let t65 = cx.BaseMission_PositionGenerator__Flags(this); let t66 = cx.BaseMission_PositionGenerator__ExclusionFlags(this); cx.MissionPoint__GetMissionPoints(t61, t62, t63, t64, t65, t66) };
+                        }
+                        if missionPoints {
+                            *outPosition = { let t68 = points; let t69 = { let t67 = cx.Generic_List_UnityEngine_Vector3__get_Count(points); cx.UnityEngine_Random__Range__System_Int32_System_Int32(0i32, t67) }; cx.Generic_List_UnityEngine_Vector3__get_Item(t68, t69) };
+                        }
+                        cx.Facepunch_Pool__FreeUnmanaged__Ref_Generic_List_UnityEngine_Vector3__UnityEngine_Vector3(&mut points);
+                        { rv0 = missionPoints; exit0 = 9; break 's0; }
+                    }
+                    3 => {
+                        m = 0i32;
+                        let mut c11_bb: u32 = 0;
+                        'c11: loop {
+                            match c11_bb {
+                                0 => {
+                                    if (m < 10i32) {
+                                        { c11_bb = 1; continue 'c11; }
+                                    } else {
+                                        break 'c11;
+                                    }
+                                }
+                                1 => {
+                                    onUnitSphere = cx.UnityEngine_Random__get_onUnitSphere();
+                                    { let mut s = onUnitSphere; s.y = 0.0f32; onUnitSphere = s };
+                                    rsf_unity::unity::structs::normalize(&mut onUnitSphere);
+                                    vector = rsf_unity::unity::add_v(point, rsf_unity::unity::scale_v(onUnitSphere, { let t70 = cx.BaseMission_PositionGenerator__minDistForMovePoint(this); let t71 = cx.BaseMission_PositionGenerator__maxDistForMovePoint(this); cx.UnityEngine_Random__Range__System_Single_System_Single(t70, t71) }));
+                                    { let mut s = vector; s.y = cx.WaterLevel__GetWaterOrTerrainSurface(vector, false, false, C::null()); vector = s };
+                                    if cx.BaseMission_PositionGenerator__TryAlignToGround(vector, &mut correctedPosition) {
+                                        *outPosition = correctedPosition;
+                                        { rv0 = true; exit0 = 10; break 's0; }
+                                    }
+                                    { c11_bb = 2; continue 'c11; }
+                                }
+                                2 => {
+                                    m = m.wrapping_add(1i32);
+                                    { c11_bb = 0; continue 'c11; }
+                                }
+                                _ => unreachable!(),
+                            }
+                        }
+                        { rv0 = false; exit0 = 11; break 's0; }
+                    }
+                    4 => {
+                        if { let t72 = cx.BaseMission_PositionGenerator__worldPositionGenerator(this); let t73 = C::null(); cx.UnityEngine_Object__op_Inequality(t72, t73) } {
+                            flag = false;
+                            if { let t74 = cx.BaseMission_PositionGenerator__worldPositionGenerator(this); let t75 = point; let t76 = cx.BaseMission_PositionGenerator__minDistForMovePoint(this); let t77 = cx.BaseMission_PositionGenerator__maxDistForMovePoint(this); let t78 = cx.BaseMission_PositionGenerator__minDistForMovePoint_2x(this); let t79 = cx.BaseMission_PositionGenerator__maxDistForMovePoint_2x(this); let t80 = &mut position3; cx.WorldPositionGenerator__TrySample(t74, t75, t76, t77, t78, t79, t80) } {
+                                *outPosition = position3;
+                                flag = true;
+                            }
+                            if (!flag && (cx.BaseMission_PositionGenerator__allowDoubleDistanceIfNoOptionsAreFound(this) && { let t95 = cx.BaseMission_PositionGenerator__worldPositionGenerator(this); let t96 = point; let t97 = cx.BaseMission_PositionGenerator__minDistForMovePoint(this); let t98 = cx.BaseMission_PositionGenerator__maxDistForMovePoint_2x(this); let t99 = cx.BaseMission_PositionGenerator__minDistForMovePoint_2x(this); let t100 = cx.BaseMission_PositionGenerator__maxDistForMovePoint_4x(this); let t101 = &mut position3; cx.WorldPositionGenerator__TrySample(t95, t96, t97, t98, t99, t100, t101) })) {
+                                *outPosition = position3;
+                                flag = true;
+                            }
+                            { rv0 = flag; exit0 = 12; break 's0; }
+                        }
+                        { c2_bb = 5; continue 'c2; }
+                    }
+                    5 => {
+                        { let t107 = { let t104 = cx.str("Unhandled position generator type ({0}), defaulting to use {1}"); let t105 = { let t102 = "BaseMission+PositionGenerator+PositionType"; let t103 = cx.BaseMission_PositionGenerator__positionType(this); cx.box_(t102, t103) }; let t106 = cx.box_("BaseMission+PositionGenerator+PositionType", 3i32); cx.System_String__Format__System_String_System_Object_System_Object(t104, t105, t106) }; cx.UnityEngine_Debug__LogError__System_Object(t107) };
+                        { c2_bb = 3; continue 'c2; }
+                    }
+                    6 => {
+                        *outPosition = cx.DynamicDungeon__GetNextDungeonPoint();
+                        { rv0 = true; exit0 = 13; break 's0; }
+                    }
+                    7 => {
+                        dungeonBaseEntrances2 = { let t108 = cx.TerrainMeta__get_Path(); cx.TerrainPath__DungeonBaseEntrances(t108) };
+                        if (cx.Generic_List_DungeonBaseInfo__get_Count(dungeonBaseEntrances2) > 0i32) {
+                            index2 = { let t109 = cx.Generic_List_DungeonBaseInfo__get_Count(dungeonBaseEntrances2); cx.UnityEngine_Random__Range__System_Int32_System_Int32(0i32, t109) };
+                            *outPosition = { let t111 = { let t110 = cx.Generic_List_DungeonBaseInfo__get_Item(dungeonBaseEntrances2, index2); cx.UnityEngine_Component__get_transform(t110) }; cx.UnityEngine_Transform__get_position(t111) };
+                            { rv0 = true; exit0 = 14; break 's0; }
+                        }
+                        { rv0 = false; exit0 = 15; break 's0; }
+                    }
+                    _ => unreachable!(),
+                }
+            }
+        }
+    }
+    if timeWarning4 != C::null() { cx.TimeWarning__Dispose(timeWarning4); }
+    match exit0 {
+        1 => {
+            return rv0;
+        }
+        2 => {
+            return rv0;
+        }
+        3 => {
+            return rv0;
+        }
+        4 => {
+            return rv0;
+        }
+        5 => {
+            return rv0;
+        }
+        6 => {
+            return rv0;
+        }
+        7 => {
+            return rv0;
+        }
+        8 => {
+            return rv0;
+        }
+        9 => {
+            return rv0;
+        }
+        10 => {
+            return rv0;
+        }
+        11 => {
+            return rv0;
+        }
+        12 => {
+            return rv0;
+        }
+        13 => {
+            return rv0;
+        }
+        14 => {
+            return rv0;
+        }
+        15 => {
+            return rv0;
+        }
+        _ => {}
+    }
+    unreachable!()
+}
+
 /// emit: BaseMission.UpdateMissionValidStateWorkQueue.IsValidToRun — `BaseMission/UpdateMissionValidStateWorkQueue::IsValidToRun(BaseMission/MissionIdentifierData)` (IL hash d45488425718e2060af26d9d1234242b)
 pub fn emit_BaseMission_UpdateMissionValidStateWorkQueue__IsValidToRun<C: Cx>(cx: &mut C, this: C::R, mut entity: C::R) -> bool {
     return true;
@@ -3526,6 +3988,46 @@ pub fn emit_BasePlayer__ScaleDamage<C: Cx>(cx: &mut C, this: C::R, mut info: C::
         let _ = { let t37 = cx.HitInfo__damageTypes(info); cx.Rust_DamageTypeList__Total(t37) };
         { let t38 = cx.HitInfo__damageTypes(info); let t39 = cx.ConVar_Server__pveBulletDamageMultiplier(); cx.Rust_DamageTypeList__Scale(t38, 9i32, t39) };
     }
+    return;
+}
+
+/// emit: BasePlayer.SendCargoPatrolPath — `BasePlayer::SendCargoPatrolPath()` (IL hash 60bfb0dc76a1b1a7698c517fc3ebb6dc)
+pub fn emit_BasePlayer__SendCargoPatrolPath<C: Cx>(cx: &mut C, this: C::R) {
+    let mut i: i32 = 0i32;
+    let mut vectorList: C::R = C::null();
+    if !cx.BaseBoat__generate_paths() {
+        return;
+    }
+    if (cx.BasePlayer__cachedOceanPaths() == C::null()) {
+        { let t0 = cx.Facepunch_Pool__Get__ProtoBuf_OceanPaths(); cx.set_BasePlayer__cachedOceanPaths(t0) };
+        { let t1 = cx.BasePlayer__cachedOceanPaths(); { let t3 = t1; let t4 = { let t2 = cx.TerrainMeta__get_Path(); cx.TerrainPath__OceanPatrolFar(t2) }; cx.set_ProtoBuf_OceanPaths__cargoPatrolPath(t3, t4) } };
+        { let t5 = cx.BasePlayer__cachedOceanPaths(); { let t6 = cx.Generic_List_ProtoBuf_VectorList__new__0(); cx.set_ProtoBuf_OceanPaths__harborApproaches(t5, t6) } };
+        i = 0i32;
+        let mut c1_bb: u32 = 0;
+        'c1: loop {
+            match c1_bb {
+                0 => {
+                    if (i < cx.CargoShip__get_TotalAvailableHarborDockingPaths()) {
+                        { c1_bb = 1; continue 'c1; }
+                    } else {
+                        break 'c1;
+                    }
+                }
+                1 => {
+                    vectorList = cx.ProtoBuf_VectorList__new();
+                    { let t7 = cx.CargoShip__GetCargoApproachPath(i); cx.set_ProtoBuf_VectorList__vectorPoints(vectorList, t7) };
+                    { let t9 = { let t8 = cx.BasePlayer__cachedOceanPaths(); cx.ProtoBuf_OceanPaths__harborApproaches(t8) }; let t10 = vectorList; cx.Generic_List_ProtoBuf_VectorList__Add(t9, t10) };
+                    { c1_bb = 2; continue 'c1; }
+                }
+                2 => {
+                    i = i.wrapping_add(1i32);
+                    { c1_bb = 0; continue 'c1; }
+                }
+                _ => unreachable!(),
+            }
+        }
+    }
+    { let t12 = this; let t13 = { let t11 = cx.str("ReceiveCargoPatrolPath"); cx.RpcTarget__Player__System_String_BasePlayer(t11, this) }; let t14 = cx.BasePlayer__cachedOceanPaths(); cx.BaseEntity__ClientRPC__RpcTarget_ProtoBuf_OceanPaths(t12, t13, t14) };
     return;
 }
 
@@ -16378,6 +16880,246 @@ pub fn emit_WorldItem__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
     return;
 }
 
+/// emit: WorldPositionGenerator.PrecalculatePositions — `WorldPositionGenerator::PrecalculatePositions(WorldPositionGenerator)` (IL hash 558df1067696f9911de1ddb96a67d498)
+pub fn emit_WorldPositionGenerator__PrecalculatePositions<C: Cx>(cx: &mut C, mut positionGenerator: C::R) {
+    let mut baseValues: C::R = C::null();
+    let mut timeWarning: C::R = C::null();
+    if cx.WorldPositionGenerator__isInitialized(positionGenerator) {
+        return;
+    }
+    if cx.WorldPositionGenerator__isPrecalculating() {
+        { let t5 = { let t1 = cx.str("Attempted to precalculate positions for "); let t2 = cx.UnityEngine_Object__get_name(positionGenerator); let t3 = cx.str(" while already precalculating "); let t4 = { let t0 = cx.WorldPositionGenerator__precalculatePositionsInstance(); cx.UnityEngine_Object__get_name(t0) }; cx.System_String__Concat__System_String_System_String_System_String_System_String(t1, t2, t3, t4) }; cx.UnityEngine_Debug__LogWarning__System_Object(t5) };
+        return;
+    }
+    cx.set_WorldPositionGenerator__precalculatePositionsInstance(positionGenerator);
+    cx.set_WorldPositionGenerator__isPrecalculating(true);
+    timeWarning = { let t6 = cx.str("WorldPositionGenerator.PrecalculatePositions"); cx.TimeWarning__New(t6, 0i32) };
+    let mut exit0: u32 = 0;
+    's0: {
+        'c1: {
+            if (cx.WorldPositionGenerator__map() == C::null()) {
+                todo!("emit: unported Unity built-in Mathf.NextPowerOfTwo(Int32)");
+                { let t9 = { let t7 = "System.Byte"; let t8 = cx.WorldPositionGenerator__res().wrapping_mul(cx.WorldPositionGenerator__res()); cx.new_arr(t7, t8) }; cx.set_WorldPositionGenerator__map(t9) };
+            }
+            let _ = { let t31 = 0i32; let t32 = cx.WorldPositionGenerator__res(); let t33 = { let t30: Box<dyn FnMut(&mut C, i32)> = Box::new(move |cx: &mut C, mut z: i32| {
+    let mut i: i32 = 0i32;
+    let mut normX: f32 = 0.0f32;
+    let mut normZ: f32 = 0.0f32;
+    i = 0i32;
+    let mut c3_bb: u32 = 0;
+    'c3: loop {
+        match c3_bb {
+            0 => {
+                if (i < cx.WorldPositionGenerator__res()) {
+                    { c3_bb = 1; continue 'c3; }
+                } else {
+                    break 'c3;
+                }
+            }
+            1 => {
+                normX = (((((i as f32) as f64) + (0.5f32 as f64)) / ((cx.WorldPositionGenerator__res() as f32) as f64)) as f32);
+                normZ = (((((z as f32) as f64) + (0.5f32 as f64)) / ((cx.WorldPositionGenerator__res() as f32) as f64)) as f32);
+                { let t16 = { let t11 = { let t10 = cx.WorldPositionGenerator__precalculatePositionsInstance(); cx.WorldPositionGenerator__Filter(t10) }; let t12 = normX; let t13 = normZ; let t14 = true; let t15 = 0.0f32; cx.SpawnFilter__GetFactor__System_Single_System_Single_System_Boolean_System_Single(t11, t12, t13, t14, t15) }; cx.set_WorldPositionGenerator__factor(t16) };
+                if (((cx.WorldPositionGenerator__factor() as f64) > (0.0f32 as f64)) && (({ let t17 = cx.WorldPositionGenerator__precalculatePositionsInstance(); cx.WorldPositionGenerator__MaxSlopeRadius(t17) } as f64) > (0.0f32 as f64))) {
+                    { let t19 = cx.TerrainMeta__get_HeightMap(); let t20 = normX; let t21 = normZ; let t22 = ((({ let t18 = cx.WorldPositionGenerator__precalculatePositionsInstance(); cx.WorldPositionGenerator__MaxSlopeRadius(t18) } as f64) / ((cx.WorldPositionGenerator__res() as f32) as f64)) as f32); let t23 = cx.WorldPositionGenerator__get_actionSlopeCheck(); cx.TerrainMap__ForEach__System_Single_System_Single_System_Single_System_Action_System_Int32_System_Int32(t19, t20, t21, t22, t23) };
+                }
+                { let t24 = cx.WorldPositionGenerator__map();let t25 = z.wrapping_mul(cx.WorldPositionGenerator__res()).wrapping_add(i); { let t27 = t24; let t28 = t25; let t29 = (rsf_emit::rt::f_i32((if ((cx.WorldPositionGenerator__factor() as f64) >= ({ let t26 = cx.WorldPositionGenerator__precalculatePositionsInstance(); cx.WorldPositionGenerator__FilterCutoff(t26) } as f64)) { ((255.0f32 as f64) * (cx.WorldPositionGenerator__factor() as f64)) } else { (0.0f32 as f64) })) as u8); cx.Arr_System_Byte__set(t27, t28, t29) } };
+                { c3_bb = 2; continue 'c3; }
+            }
+            2 => {
+                i = i.wrapping_add(1i32);
+                { c3_bb = 0; continue 'c3; }
+            }
+            _ => unreachable!(),
+        }
+    }
+    return;
+}); cx.System_Action_System_Int32__closure(t30) }; cx.Tasks_Parallel__For__System_Int32_System_Int32_System_Action_System_Int32(t31, t32, t33) };
+            { let t34 = cx.WorldPositionGenerator__precalculatePositionsInstance(); { let t35 = cx.TerrainMeta__get_Position(); cx.set_WorldPositionGenerator___origin(t34, t35) } };
+            { let t36 = cx.WorldPositionGenerator__precalculatePositionsInstance(); { let t37 = cx.TerrainMeta__get_Size(); cx.set_WorldPositionGenerator___area(t36, t37) } };
+            baseValues = { let t38 = cx.WorldPositionGenerator__map(); cx.Linq_Enumerable__ToArray__System_Byte(t38) };
+            { let t40 = { let t39 = cx.WorldPositionGenerator__precalculatePositionsInstance(); cx.WorldPositionGenerator___quadtree(t39) }; let t41 = baseValues; cx.ByteQuadtree__UpdateValues(t40, t41) };
+            { let t42 = cx.WorldPositionGenerator__precalculatePositionsInstance(); cx.set_WorldPositionGenerator__isInitialized(t42, true) };
+            cx.set_WorldPositionGenerator__isPrecalculating(false);
+            break 'c1;
+        }
+    }
+    if timeWarning != C::null() { cx.TimeWarning__Dispose(timeWarning); }
+    return;
+}
+
+/// emit: WorldPositionGenerator.TrySample — `WorldPositionGenerator::TrySample(UnityEngine.Vector3,System.Single,System.Single,System.Single,System.Single,UnityEngine.Vector3&)` (IL hash f3e4fe2adee7254fd10d47568091ad76)
+pub fn emit_WorldPositionGenerator__TrySample<C: Cx>(cx: &mut C, this: C::R, mut origin: Vec3, mut minDist: f32, mut maxDist: f32, mut minDist_2x: f32, mut maxDist_2x: f32, position: &mut Vec3) -> bool {
+    let blockedRects: std::rc::Rc<std::cell::Cell<C::R>> = std::rc::Rc::new(std::cell::Cell::new(C::null()));
+    let mut current: C::R = C::null();
+    let mut element: C::R = C::null();
+    let mut element2: C::R = C::null();
+    let mut elementRect: C::R = C::null();
+    let elementsBuffer: std::rc::Rc<std::cell::Cell<C::R>> = std::rc::Rc::new(std::cell::Cell::new(C::null()));
+    let elementsToCheckCount: std::rc::Rc<std::cell::Cell<i32>> = std::rc::Rc::new(std::cell::Cell::new(0i32));
+    let endIdx: std::rc::Rc<std::cell::Cell<i32>> = std::rc::Rc::new(std::cell::Cell::new(0i32));
+    let mut enumerator: C::R = C::null();
+    let exclusion: std::rc::Rc<std::cell::Cell<C::R>> = std::rc::Rc::new(std::cell::Cell::new(C::null()));
+    let mut foundPosition2: Vec3 = Vec3::ZERO;
+    let mut i: i32 = 0i32;
+    let mut I_0: C::R = C::null();
+    let mut I_1: C::R = C::null();
+    let inclusion: std::rc::Rc<std::cell::Cell<C::R>> = std::rc::Rc::new(std::cell::Cell::new(C::null()));
+    let mut j: i32 = 0i32;
+    let mut key: C::R = C::null();
+    let mut num: i32 = 0i32;
+    let mut obj: C::R = C::null();
+    let potentialElementRects: std::rc::Rc<std::cell::Cell<C::R>> = std::rc::Rc::new(std::cell::Cell::new(C::null()));
+    let mut rect2: C::R = C::null();
+    let mut result: bool = false;
+    let mut timeWarning: C::R = C::null();
+    let mut value: C::R = C::null();
+    let mut vector: Vec3 = Vec3::ZERO;
+    timeWarning = { let t0 = cx.str("WorldPositionGenerator.TrySample"); cx.TimeWarning__New(t0, 0i32) };
+    let mut exit0: u32 = 0;
+    let mut rv0: bool = false;
+    's0: {
+        'c1: {
+            *position = rsf_unity::unity::zero();
+            if !cx.WorldPositionGenerator__isInitialized(this) {
+                cx.WorldPositionGenerator__PrecalculatePositions(this);
+            }
+            inclusion.set(cx.UnityEngine_Rect__new__System_Single_System_Single_System_Single_System_Single((((origin.x as f64) - (maxDist as f64)) as f32), (((origin.z as f64) - (maxDist as f64)) as f32), maxDist_2x, maxDist_2x));
+            exclusion.set(cx.UnityEngine_Rect__new__System_Single_System_Single_System_Single_System_Single((((origin.x as f64) - (minDist as f64)) as f32), (((origin.z as f64) - (minDist as f64)) as f32), minDist_2x, minDist_2x));
+            blockedRects.set(cx.Facepunch_Pool__Get__BufferList_UnityEngine_Rect());
+            enumerator = { let t2 = { let t1 = cx.BaseMission__blockedPoints(); cx.Generic_Dictionary_BaseMission_MissionInstance_ListHashSet_UnityEngine_Vector3__get_Values(t1) }; cx.Generic_Dictionary_ValueCollection_BaseMission_MissionInstance_ListHashSet_UnityEngine_Vector3__GetEnumerator(t2) };
+            'c2: {
+                let mut c3_bb: u32 = 0;
+                'c3: loop {
+                    match c3_bb {
+                        0 => {
+                            if cx.Generic_Dictionary_ValueCollection_Enumerator_BaseMission_MissionInstance_ListHashSet_UnityEngine_Vector3__MoveNext(enumerator) {
+                                { c3_bb = 1; continue 'c3; }
+                            } else {
+                                break 'c3;
+                            }
+                        }
+                        1 => {
+                            current = cx.Generic_Dictionary_ValueCollection_Enumerator_BaseMission_MissionInstance_ListHashSet_UnityEngine_Vector3__get_Current(enumerator);
+                            i = 0i32;
+                            let mut c4_bb: u32 = 0;
+                            'c4: loop {
+                                match c4_bb {
+                                    0 => {
+                                        if (i < cx.ListHashSet_UnityEngine_Vector3__get_Count(current)) {
+                                            { c4_bb = 1; continue 'c4; }
+                                        } else {
+                                            break 'c4;
+                                        }
+                                    }
+                                    1 => {
+                                        vector = cx.ListHashSet_UnityEngine_Vector3__get_Item(current, i);
+                                        element = cx.UnityEngine_Rect__new__System_Single_System_Single_System_Single_System_Single((((vector.x as f64) - (10.0f32 as f64)) as f32), (((vector.z as f64) - (10.0f32 as f64)) as f32), 20.0f32, 20.0f32);
+                                        cx.BufferList_UnityEngine_Rect__Add(blockedRects.get(), element);
+                                        { c4_bb = 2; continue 'c4; }
+                                    }
+                                    2 => {
+                                        i = i.wrapping_add(1i32);
+                                        { c4_bb = 0; continue 'c4; }
+                                    }
+                                    _ => unreachable!(),
+                                }
+                            }
+                            { c3_bb = 0; continue 'c3; }
+                        }
+                        _ => unreachable!(),
+                    }
+                }
+                break 'c2;
+            }
+            result = false;
+            if { let t3 = cx.WorldPositionGenerator___processedValuesCache(this); let t4 = cx.WorldPositionGenerator_InputValuesIdentifierData__new__UnityEngine_Vector3_System_Single_System_Single(origin, minDist, maxDist); let t5 = &mut value; cx.Generic_Dictionary_WorldPositionGenerator_InputValuesIdentifierData_WorldPositionGenerator_PreprocessedData__TryGetValue(t3, t4, t5) } {
+                potentialElementRects.set(cx.WorldPositionGenerator_PreprocessedData__preprocessedElementRects(value));
+            } else {
+                elementsBuffer.set(cx.Facepunch_Pool__Get__Generic_List_ByteQuadtree_Element());
+                obj = cx.Facepunch_Pool__Get__Generic_List_UnityEngine_Rect();
+                { let t7 = elementsBuffer.get(); let t8 = { let t6 = cx.WorldPositionGenerator___quadtree(this); cx.ByteQuadtree__get_Root(t6) }; cx.Generic_List_ByteQuadtree_Element__Add(t7, t8) };
+                j = 0i32;
+                let mut c5_bb: u32 = 0;
+                'c5: loop {
+                    match c5_bb {
+                        0 => {
+                            if (j < cx.Generic_List_ByteQuadtree_Element__get_Count(elementsBuffer.get())) {
+                                { c5_bb = 1; continue 'c5; }
+                            } else {
+                                break 'c5;
+                            }
+                        }
+                        1 => {
+                            element2 = cx.Generic_List_ByteQuadtree_Element__get_Item(elementsBuffer.get(), j);
+                            if cx.ByteQuadtree_Element__get_IsLeaf(element2) {
+                                elementRect = cx.WorldPositionGenerator__GetElementRect(this, element2);
+                                cx.Generic_List_UnityEngine_Rect__Add(obj, elementRect);
+                                { c5_bb = 2; continue 'c5; }
+                            }
+                            { let t11 = elementsBuffer.get(); let t12 = { let t9 = j; let t10 = t9.wrapping_sub(1i32); j = t10; t9 }; cx.ListEx__RemoveUnordered__ByteQuadtree_Element(t11, t12) };
+                            { let t13 = cx.ByteQuadtree_Element__get_Child1(element2); cx.WorldPositionGenerator___TrySample_g__EvaluateElement_14_2(t13) };
+                            { let t14 = cx.ByteQuadtree_Element__get_Child2(element2); cx.WorldPositionGenerator___TrySample_g__EvaluateElement_14_2(t14) };
+                            { let t15 = cx.ByteQuadtree_Element__get_Child3(element2); cx.WorldPositionGenerator___TrySample_g__EvaluateElement_14_2(t15) };
+                            { let t16 = cx.ByteQuadtree_Element__get_Child4(element2); cx.WorldPositionGenerator___TrySample_g__EvaluateElement_14_2(t16) };
+                            { c5_bb = 2; continue 'c5; }
+                        }
+                        2 => {
+                            j = j.wrapping_add(1i32);
+                            { c5_bb = 0; continue 'c5; }
+                        }
+                        _ => unreachable!(),
+                    }
+                }
+                key = cx.WorldPositionGenerator_InputValuesIdentifierData__new__UnityEngine_Vector3_System_Single_System_Single(origin, minDist, maxDist);
+                { let t18 = cx.WorldPositionGenerator___processedValuesCache(this); let t19 = key; let t20 = { I_1 = cx.WorldPositionGenerator_PreprocessedData__new(); { let t17 = cx.Generic_List_UnityEngine_Rect__ToArray(obj); cx.set_WorldPositionGenerator_PreprocessedData__preprocessedElementRects(I_1, t17) }; I_1 }; cx.Generic_Dictionary_WorldPositionGenerator_InputValuesIdentifierData_WorldPositionGenerator_PreprocessedData__Add(t18, t19, t20) };
+                potentialElementRects.set({ let t22 = { let t21 = cx.WorldPositionGenerator___processedValuesCache(this); cx.Generic_Dictionary_WorldPositionGenerator_InputValuesIdentifierData_WorldPositionGenerator_PreprocessedData__get_Item(t21, key) }; cx.WorldPositionGenerator_PreprocessedData__preprocessedElementRects(t22) });
+                { let mut t23 = elementsBuffer.get(); let t24 = cx.Facepunch_Pool__FreeUnmanaged__Ref_Generic_List_ByteQuadtree_Element__ByteQuadtree_Element(&mut t23); elementsBuffer.set(t23); t24 };
+                cx.Facepunch_Pool__FreeUnmanaged__Ref_Generic_List_UnityEngine_Rect__UnityEngine_Rect(&mut obj);
+                if ({ let t25 = cx.WorldPositionGenerator___processedValuesCache(this); cx.Generic_Dictionary_WorldPositionGenerator_InputValuesIdentifierData_WorldPositionGenerator_PreprocessedData__get_Count(t25) } > 16i32) {
+                    { let t41 = { let t39 = { let t37 = cx.str("{0} {1} added a new preprocessed values cache for input values origin: {2}, minDist: {3}, maxDist: {4} bringing total number of preprocessed value instances to {5}. "); let t38 = { I_0 = cx.new_arr("System.Object", 6i32); { let t26 = cx.str("WorldPositionGenerator"); cx.Arr_System_Object__set(I_0, 0i32, t26) }; { let t27 = cx.UnityEngine_Object__get_name(this); cx.Arr_System_Object__set(I_0, 1i32, t27) }; { let t28 = cx.box_("UnityEngine.Vector3", origin); cx.Arr_System_Object__set(I_0, 2i32, t28) }; { let t29 = cx.box_("System.Single", minDist); cx.Arr_System_Object__set(I_0, 3i32, t29) }; { let t30 = cx.box_("System.Single", maxDist); cx.Arr_System_Object__set(I_0, 4i32, t30) }; { let t34 = I_0; let t35 = 5i32; let t36 = { let t32 = "System.Int32"; let t33 = { let t31 = cx.WorldPositionGenerator___processedValuesCache(this); cx.Generic_Dictionary_WorldPositionGenerator_InputValuesIdentifierData_WorldPositionGenerator_PreprocessedData__get_Count(t31) }; cx.box_(t32, t33) }; cx.Arr_System_Object__set(t34, t35, t36) }; I_0 }; cx.System_String__Format__System_String_Arr_System_Object(t37, t38) }; let t40 = cx.str("This means that either this server either has many potential origin points for this WorldPositionGenerator, or the origin points are moving."); cx.System_String__Concat__System_String_System_String(t39, t40) }; cx.UnityEngine_Debug__LogWarning__System_Object(t41) };
+                }
+            }
+            elementsToCheckCount.set(cx.len(potentialElementRects.get()));
+            endIdx.set(elementsToCheckCount.get());
+            let mut c6_bb: u32 = 0;
+            'c6: loop {
+                match c6_bb {
+                    0 => {
+                        if (elementsToCheckCount.get() > 0i32) {
+                            { c6_bb = 1; continue 'c6; }
+                        } else {
+                            break 'c6;
+                        }
+                    }
+                    1 => {
+                        num = cx.UnityEngine_Random__Range__System_Int32_System_Int32(0i32, endIdx.get());
+                        rect2 = { let t42 = potentialElementRects.get(); cx.Arr_UnityEngine_Rect__get(t42, num) };
+                        if cx.WorldPositionGenerator___TrySample_g__IsCandidateValid_14_0(rect2, &mut foundPosition2) {
+                            result = true;
+                            *position = foundPosition2;
+                            break 'c6;
+                        }
+                        cx.WorldPositionGenerator___TrySample_g__DiscardCandidate_End_14_1(rect2, num);
+                        { c6_bb = 0; continue 'c6; }
+                    }
+                    _ => unreachable!(),
+                }
+            }
+            { let mut t43 = blockedRects.get(); let t44 = cx.Facepunch_Pool__FreeUnmanaged__Ref_BufferList_UnityEngine_Rect__UnityEngine_Rect(&mut t43); blockedRects.set(t43); t44 };
+            { rv0 = result; exit0 = 1; break 's0; }
+        }
+    }
+    if timeWarning != C::null() { cx.TimeWarning__Dispose(timeWarning); }
+    match exit0 {
+        1 => {
+            return rv0;
+        }
+        _ => {}
+    }
+    unreachable!()
+}
+
 /// emit: WorldSplineData.GetPointCubicHermite — `WorldSplineData::GetPointCubicHermite(System.Single)` (IL hash 0a01763cfc645cc30c9c02c8a78ad4a8)
 pub fn emit_WorldSplineData__GetPointCubicHermite<C: Cx>(cx: &mut C, this: C::R, mut distance: f32) -> Vec3 {
     let mut tangent: Vec3 = Vec3::ZERO;
@@ -16527,15 +17269,15 @@ pub fn emit_UnityEngine_Vector3Ex__Magnitude2D<C: Cx>(cx: &mut C, mut v: Vec3) -
     unreachable!()
 }
 
-/// emit: UnityEngine.Vector3Ex.Direction — `UnityEngine.Vector3Ex::Direction(UnityEngine.Vector3,UnityEngine.Vector3)` (IL hash 5bef6484be41290c040e12417f91cde7)
-pub fn emit_UnityEngine_Vector3Ex__Direction<C: Cx>(cx: &mut C, mut aimAt: Vec3, mut aimFrom: Vec3) -> Vec3 {
-    return rsf_unity::unity::normalized_v({ let mut t0 = rsf_unity::unity::sub_v(aimAt, aimFrom); t0 });
-    unreachable!()
-}
-
 /// emit: UnityEngine.Vector3Ex.WithY — `UnityEngine.Vector3Ex::WithY(UnityEngine.Vector3,System.Single)` (IL hash 5fedda4905d064d8ec51684b3996647f)
 pub fn emit_UnityEngine_Vector3Ex__WithY<C: Cx>(cx: &mut C, mut v: Vec3, mut y: f32) -> Vec3 {
     return rsf_physics::v3(v.x, y, v.z);
+    unreachable!()
+}
+
+/// emit: UnityEngine.Vector3Ex.Direction — `UnityEngine.Vector3Ex::Direction(UnityEngine.Vector3,UnityEngine.Vector3)` (IL hash 5bef6484be41290c040e12417f91cde7)
+pub fn emit_UnityEngine_Vector3Ex__Direction<C: Cx>(cx: &mut C, mut aimAt: Vec3, mut aimFrom: Vec3) -> Vec3 {
+    return rsf_unity::unity::normalized_v({ let mut t0 = rsf_unity::unity::sub_v(aimAt, aimFrom); t0 });
     unreachable!()
 }
 
