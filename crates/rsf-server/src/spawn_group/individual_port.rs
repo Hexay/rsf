@@ -1,5 +1,5 @@
-//! `IndividualSpawner` state members (IndividualSpawner.cs:37, 73-82, 117-124). Breadth pass:
-//! unwired; `spawn_group::tick` holds the live spawn.
+//! `IndividualSpawner` members (IndividualSpawner.cs:37, 73-82, 117-124). `spawn_group::tick` holds the live
+//! spawn and calls only `has_space_to_spawn`; the state members are a breadth pass, unwired.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::{Quat, Vec3 as PVec3, v3};
