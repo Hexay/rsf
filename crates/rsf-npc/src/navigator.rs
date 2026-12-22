@@ -45,6 +45,11 @@ pub struct Navigator {
     pub stuck_off_navmesh: bool,
     pub can_use_navmesh: bool,
     pub can_use_base_nav: bool,
+    pub can_use_astar: bool,
+    /// `currentAStarPath`, the stack's top last.
+    pub astar_path: Option<Vec<usize>>,
+    /// `targetNode` (an `AStarGraph` node).
+    pub target_node: Option<usize>,
     pub stopping_distance: f32,
     /// Fast, Normal, Slow, Slowest.
     pub speed_fractions: [f32; 4],
@@ -80,8 +85,8 @@ impl Navigator {
         r
     }
 
-    /// The float overload. Gotcha: only the NavMesh branch; base nav (pets, `DetermineNavigationType`
-    /// raycasts) and A* graphs (cargo scientists) are not ported and answer false.
+    /// The float overload. Gotcha: base nav (pets, `DetermineNavigationType` raycasts) is not ported
+    /// and answers false; no prefab sets `CanUseCustomNav`.
     pub fn set_destination(&mut self, h: &mut dyn AgentHost, mut pos: V3, fraction: f32, interval: f32, sample: f32) -> bool {
         let cv = self.cv;
         if !cv.move_ || !cv.navthink || (!cv.use_unity_navmesh && self.can_use_navmesh && !h.is_on_navmesh()) {
@@ -101,7 +106,14 @@ impl Navigator {
         if distance(pos, h.position()) <= self.stopping_distance {
             return true;
         }
-        if (self.can_use_base_nav && self.can_use_navmesh) || !self.can_use_navmesh || cv.nav_disable {
+        if !self.can_use_navmesh {
+            let Some((node, at)) = h.astar_closest(pos) else { return false };
+            h.begin("BaseNavigator.SetDestination", &[("speedFraction", Arg::F(fraction)), ("newTargetNode", Arg::Node(at))]);
+            let r = self.set_destination_node(h, node, at, fraction);
+            h.end(Some(r));
+            return r;
+        }
+        if self.can_use_base_nav || cv.nav_disable {
             return false;
         }
         if sample > 0.0 && cv.sample_navmesh {
@@ -226,10 +238,13 @@ impl Navigator {
     }
 
     /// port: BaseNavigator.Stop
-    /// AStar / Custom stops clear state these navigators never hold.
+    /// port: BaseNavigator.StopAStar
+    /// `StopCustom` is empty.
     pub fn stop(&mut self, h: &mut dyn AgentHost) {
-        if self.current == NavType::NavMesh {
-            self.set_navmesh_enabled(h, false);
+        match self.current {
+            NavType::NavMesh => self.set_navmesh_enabled(h, false),
+            NavType::AStar => (self.astar_path, self.target_node) = (None, None),
+            _ => {}
         }
         self.set_current_type(h, NavType::None);
         self.paused = false;
