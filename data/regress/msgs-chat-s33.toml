@@ -24,7 +24,7 @@ frame_grid = true
 "window.sav" = "5269412580d2e229705b6ceb00d89758941d3c99db9008ed3692cc53c2c9fa2b"
 
 [expect]
-max_differ = 18
+max_differ = 15
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 0
@@ -48,16 +48,16 @@ absent = [
     "rpc itemcmd extra destroy stag @ -: -",
     "rpc reqlighttoggleentity extra destroy polarbear @ -: -",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc destroyui @ -: -",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: -",
     "ConsoleCommand extra spawn door.double.hinged.bardoors @ -: -",
     "ConsoleCommand missing destroy @ -: -",
-    "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
-    "ConsoleCommand missing rpc destroyui @ -: -",
     "rpc itemcmd missing rpc updateditemcontainer @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc moveitem extra rpc updateditemcontainer @ -: -",
     "rpc onplayerreported missing rpc client_receiveteaminfo @ -: -",

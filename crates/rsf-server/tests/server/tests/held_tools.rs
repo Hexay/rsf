@@ -1,0 +1,121 @@
+//! Held tools' own RPCs: the metal detector's distance line, the handcuffs' unlock minigame and a
+//! fishing rod cast without a lure.
+
+use std::time::Duration;
+
+use rsf_net::Packet;
+use serde_json::{Value, json};
+
+use super::damage_fixture::{Fight, player, truth_files};
+use super::harness::*;
+use super::metabolism_fixture::{give, hold_a, rpc};
+use crate::entity::held::{Held, entity_flags};
+use crate::entity::inventory::PlayerInventory;
+use crate::entity::{NetId, NetIndex};
+use crate::net::NetCommand;
+use crate::sim::Content;
+
+const DETECTOR: i32 = 9001;
+const CUFFS: i32 = 9002;
+const ROD: i32 = 9003;
+const CLIENT_RPCS: [&str; 4] = ["CL_UpdateNearest", "CL_StartUnlockMiniGame", "CL_CancelUnlockMiniGame", "Client_ResetLine"];
+const FIRST_RPC: u32 = 7_000_001;
+
+fn content() -> Content {
+    let mut files = truth_files();
+    let mut entities: Vec<Value> = serde_json::from_str(&files[1]).unwrap();
+    let mut items: Vec<Value> = serde_json::from_str(&files[3]).unwrap();
+    for (id, name, class) in [
+        (DETECTOR, "metal.detector", "BaseMetalDetector"),
+        (CUFFS, "handcuffs", "Handcuffs"),
+        (ROD, "fishingrod.handmade", "BaseFishingRod"),
+    ] {
+        let path = format!("assets/test/{name}.entity.prefab");
+        entities.push(json!({"prefabID": 2_000_000 + id, "path": path, "type": class,
+            "typeChain": [class, "HeldEntity", "BaseEntity"], "fields": {"handBone": "r_prop"}}));
+        items.push(json!({"itemid": id, "shortname": name, "stackable": 1, "flags": "0", "itemType": "Generic",
+            "category": "Tool", "condition": {"enabled": true, "max": 100.0},
+            "components": [{"$type": "ItemModEntity", "entityPrefab": path, "playerOnlyEntity": false}]}));
+    }
+    files[1] = Value::Array(entities).to_string();
+    files[3] = Value::Array(items).to_string();
+    let mut truth = crate::truth::parse(&files).unwrap();
+    for (name, id) in CLIENT_RPCS.iter().zip(FIRST_RPC..) {
+        truth.pool.insert(name, id);
+    }
+    Content { truth, ..Default::default() }
+}
+
+/// A holding a new `itemid`: the item's uid and its held entity's id.
+fn holding(itemid: i32) -> (Fight, u64, u64) {
+    let mut f = Fight::with(content());
+    let (uid, held) = give(&mut f.h, 1, itemid, 1);
+    hold_a(&mut f, uid);
+    (f, uid, held)
+}
+
+fn call(f: &mut Fight, held: u64, key: &str, args: Vec<u8>) -> Vec<NetCommand> {
+    let decls = crate::rpc_surface::by_id();
+    let id = *decls.iter().find(|(_, d)| d.iter().any(|d| d.key == key)).unwrap().0;
+    f.h.send(1, rpc(held, id, args))
+}
+
+/// The tools' client RPCs A received: name and arguments.
+fn heard(out: &[NetCommand]) -> Vec<(&'static str, Vec<u8>)> {
+    packets(out, 1)
+        .into_iter()
+        .filter_map(|p| match p {
+            Packet::RpcMessage(r) => Some((*CLIENT_RPCS.get(r.name_id.checked_sub(FIRST_RPC)? as usize)?, r.args)),
+            _ => None,
+        })
+        .collect()
+}
+
+fn condition(f: &Fight, uid: u64) -> f32 {
+    let w = f.h.sim.world();
+    w.get::<PlayerInventory>(player(&f.h, 1)).unwrap().containers.item(uid).unwrap().condition.unwrap().0
+}
+
+#[test]
+fn a_held_detector_sends_the_nearest_distance_until_put_away() {
+    let (mut f, _, held) = holding(DETECTOR);
+    let frame = Duration::from_millis(50);
+    let sent: Vec<_> = (0..40).flat_map(|_| heard(&f.h.advance(frame))).collect();
+    let none = [f32::INFINITY.to_le_bytes(), 1f32.to_le_bytes()].concat();
+    assert!((7..=9).contains(&sent.len()), "every 0.25 s: {}", sent.len());
+    assert!(sent.iter().all(|s| *s == ("CL_UpdateNearest", none.clone())), "no source near: {sent:?}");
+
+    call(&mut f, held, "BaseMetalDetector.SV_SetSweetspotScanning", vec![1]);
+    let w = f.h.sim.world();
+    let e = w.resource::<NetIndex>().0[&NetId(held)];
+    assert_ne!(w.get::<Held>(e).unwrap().flags & entity_flags::ON, 0);
+
+    hold_a(&mut f, 0);
+    assert!((0..20).all(|_| heard(&f.h.advance(frame)).is_empty()), "put away");
+}
+
+#[test]
+fn the_unlock_minigame_wears_the_cuffs_by_the_time_played() {
+    let (mut f, uid, held) = holding(CUFFS);
+    f.h.advance(Duration::from_secs(1));
+    let names = |out: &[NetCommand]| heard(out).into_iter().map(|h| h.0).collect::<Vec<_>>();
+    let out = call(&mut f, held, "Handcuffs.RPC_ReqStartUnlockMiniGame", vec![]);
+    assert_eq!(names(&out), ["CL_CancelUnlockMiniGame", "CL_StartUnlockMiniGame"]);
+    f.h.advance(Duration::from_secs(5));
+    let out = call(&mut f, held, "Handcuffs.RPC_ReqCancelUnlockMiniGame", vec![]);
+    assert_eq!(names(&out), ["CL_CancelUnlockMiniGame"]);
+    assert!((94.8..=95.0).contains(&condition(&f, uid)), "{}", condition(&f, uid));
+}
+
+#[test]
+fn a_cast_without_a_lure_fails_and_a_cancel_costs_condition() {
+    let (mut f, uid, held) = holding(ROD);
+    f.h.advance(Duration::from_secs(1));
+    let cast = call(&mut f, held, "BaseFishingRod.Server_RequestCast", vec![0; 12]);
+    assert_eq!(heard(&cast), [("Client_ResetLine", 8i32.to_le_bytes().to_vec())]);
+    assert_eq!(condition(&f, uid), 100.0);
+    f.h.advance(Duration::from_secs(1));
+    let cancel = call(&mut f, held, "BaseFishingRod.Server_Cancel", vec![]);
+    assert_eq!(heard(&cancel), [("Client_ResetLine", 0i32.to_le_bytes().to_vec())]);
+    assert_eq!(condition(&f, uid), 98.0);
+}

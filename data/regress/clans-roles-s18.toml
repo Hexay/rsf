@@ -22,9 +22,9 @@ console = false
 "window.sav" = "9d537e650916e7aa7d28264888837c5371f89f3bc1675919401a1a192c817e18"
 
 [expect]
-max_differ = 47
+max_differ = 31
 max_unmapped = 18
-max_kicked = 14
+max_kicked = 15
 max_unequal_probes = 0
 max_state_diffs = 461
 max_payload_diffs = 87
@@ -124,17 +124,20 @@ absent = [
     "rpc rpc_wantsmount extra rpc client_horseupdate @ ridablehorse: -",
     "rpc rpc_wantsmount extra rpc client_horseupdate @ ridablehorse: MoveItem: no item #",
     "ConsoleCommand missing spawn building_planner.entity @ -: -",
+    "ConsoleCommand missing console player.cinematic_play @ -: -",
+    "ConsoleCommand missing console player.cinematic_play @ -: SV_Drink refused at Vec# { x: #.#, y: -#.#, z: -#.# } (player at Vec# { x: -#.#, y: #.#, z: -#.# })",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc addui @ -: ClanManager.Server_SetPlayerRole: CallsPerSecond(#)",
+    "ConsoleCommand missing rpc destroyui @ -: player hurt: # type # health # [player #]",
+    "rpc server_addmarker missing console gametip.showtoast_translated @ -: -",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
-    "ConsoleCommand missing console player.cinematic_play @ -: -",
-    "ConsoleCommand missing console player.cinematic_play @ -: SV_Drink refused at Vec# { x: #.#, y: -#.#, z: -#.# } (player at Vec# { x: -#.#, y: #.#, z: -#.# })",
     "ConsoleCommand missing destroy spear_wooden.entity @ -: -",
-    "ConsoleCommand missing rpc addui @ -: -",
-    "ConsoleCommand missing rpc addui @ -: ClanManager.Server_SetPlayerRole: CallsPerSecond(#)",
-    "ConsoleCommand missing rpc destroyui @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing rpc updateloot @ -: MoveItem: no container #",
     "ConsoleCommand missing spawn crate_shore @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -152,9 +155,6 @@ causes = [
     "rpc onplayerlanded missing spawn chair.deployed @ -: player hurt: # type # health # [player #]",
     "rpc pickupeat missing destroy player @ halloween-sulfur-collectible: -",
     "rpc playerrequestedtutorialstart missing spawn chair.deployed @ -: MoveItem: no item #",
-    "rpc server_addmarker missing console gametip.showtoast_translated @ -: -",
-    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
-    "rpc server_addmarker missing rpc client_receivemarkers @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc server_deleterole missing rpc forcepositiontoparentoffset @ clan_manager: -",
     "rpc server_getinvitations missing rpc forcepositiontoparentoffset @ clan_manager: ClanManager.Server_GetInvitations: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "rpc server_onclientdemorecordingstatechanged missing spawn chair.deployed @ -: MoveItem: no item #",
@@ -170,4 +170,5 @@ accepted = [
     "ServerFall landing: player pos.y 3 ulps from rsf-physics sphere-sweep distance at the 0.55 boundary — let through: state≠ 552>551",
     "frame batching: same-frame actions share one ours_t, so BallistaGun.ClampYaw probes pair to the later vanilla action — let through: probes≠ 16>6",
     "PopulateLoot spans in windows (37b7b4e5a): trash pile 2605 fixed; 2619 still wrong, now with water-bottle contents (+player uid shift) — let through: state≠ 538>506",
+    "vanilla kicks this player too, on the same action (RPC Error in Server_AddMarker) [fix-wrong-actions-1] — let through: kicked 15>14",
 ]

@@ -21,7 +21,7 @@ console = false
 "window.sav" = "423ad9a863f6ce731a3bbb8fe84e8d6d2a0b54f0947d89087e85d51898d07b27"
 
 [expect]
-max_differ = 22
+max_differ = 20
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
@@ -159,6 +159,8 @@ absent = [
     "rpc rpc_wantsmount missing destroy player_temp_ragdoll @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc rpcsyncjoints @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_pickupstart missing effect electric-spotlight-reorient @ sign.artistcanvas.xxl: player hurt: #.# type # health #.# [player #]",
+    "rpc server_setdir missing effect electric-spotlight-reorient @ electric.spotlight.tripod.deployed: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.retro.deployed @ -: -",
@@ -173,13 +175,11 @@ causes = [
     "rpc broadcastsignalfromclient missing update @ bow_hunting.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/siegetower/siegetower.entity.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem extra rpc client_receiveteaminfo @ -: DoDemolish rejected: CanDemolish",
     "rpc rpc_pickupstart missing destroy cupboard.tool.retro.deployed @ cupboard.tool.retro.deployed: -",
-    "rpc rpc_pickupstart missing effect electric-spotlight-reorient @ sign.artistcanvas.xxl: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_setendpoint missing rpc client_stoparming @ tincan.alarm.deployed: -",
     "rpc rpc_startkeycodeentry missing update @ electrical.modularcarlift.deployed: -",
     "rpc rpc_startpickup missing rpc client_receiveteaminfo @ collectableegg: -",
     "rpc rpc_wantsmount missing rpc client_receiveteaminfo @ xylophone.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_playnote extra rpc client_receiveteaminfo @ xylophone.deployed: StaticInstrument.Server_PlayNote: FromMounted",
-    "rpc server_setdir missing effect electric-spotlight-reorient @ electric.spotlight.tripod.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ metalshield.entity: player hurt: #.# type # health #.# [player #]",
     "rpc sv_requestfile missing rpc #0 @ cupboard.tool.retro.deployed: -",
 ]

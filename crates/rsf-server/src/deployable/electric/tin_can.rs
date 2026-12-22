@@ -1,6 +1,5 @@
 //! TinCanAlarm's wire: its state lives in the `Restored` record's `tinCanAlarm` (`with_tin_can`,
-//! the racks pattern), so Save writes it. The trip trigger volume (`OnObjectAdded`,
-//! `small::entities_port::tin_can_on_object_added`) is not wired yet.
+//! the racks pattern), so Save writes it. What trips it: `tin_can_trigger`.
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::{Entity as ProtoEntity, TinCanAlarm as ProtoTinCan};
@@ -34,15 +33,15 @@ pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
 /// port: TinCanAlarm.TriggerAlarm
 /// TODO(exact): ThrowLoadedItem (`loadedAmmoItem` is set only by an in-window item add).
 #[crate::probe::hit]
-fn trigger_alarm(world: &mut World, e: Entity) {
+pub(super) fn trigger_alarm(world: &mut World, e: Entity) {
     ctx::rpc_group(world, e, "RPC_TriggerAlarm", Args::new());
 }
 
 /// The can's `wireGroundWatch`: its second GroundWatch (placement order).
 const WIRE_WATCH: usize = 1;
 
-/// port: TinCanAlarm.CutWire — unarmed, `UpdateWireTip` deactivates the wire tip and its watch.
-/// TODO(exact): UpdateTrigger (the trip volume is not wired).
+/// port: TinCanAlarm.CutWire — unarmed, `UpdateWireTip` deactivates the wire tip and its watch;
+/// the zeroed record turns the trigger off (`tin_can_trigger`).
 #[crate::probe::hit]
 fn cut_wire(world: &mut World, e: Entity) {
     trigger_alarm(world, e);

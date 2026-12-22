@@ -23,12 +23,12 @@ console = false
 "window.sav" = "e277bed81438e7f36e2e1a5e6bedaba5748674ae28b664ada20c1a7cbe836a80"
 
 [expect]
-max_differ = 86
+max_differ = 73
 max_unmapped = 24
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 381
-max_payload_diffs = 44
+max_state_diffs = 380
+max_payload_diffs = 50
 absent = [
     "ConsoleCommand extra destroy torch.entity @ -: eat → #: no corpse there",
     "ConsoleCommand extra destroy torch.entity @ -: player hurt: #.# type # health # [player #]",
@@ -102,6 +102,16 @@ absent = [
     "rpc moveitem missing rpc rpc_triggeralarm @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
+    "ConsoleCommand missing rpc rpc_triggeralarm @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: rocketStoragePrefab loot RPC: attribute guard",
+    "rpc moveitem missing rpc cl_updatenearest @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc moveitem missing rpc rpc_triggeralarm @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: ModularCarRadio.ServerTogglePlay: IsVisible(#.#)",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: RPC_WantsMount: IsVisible(#)",
+    "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy mobileinventory.entity @ -: -",
@@ -131,8 +141,6 @@ causes = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing rpc client_setpetprefabid @ -: eat → #: no corpse there",
     "ConsoleCommand missing rpc client_stopfillingsounds @ -: eat → #: no corpse there",
-    "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
-    "ConsoleCommand missing rpc rpc_triggeralarm @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc setclientstate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -145,7 +153,6 @@ causes = [
     "ConsoleCommand missing spawn watergun.entity @ -: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
     "rpc broadcastsignalfromclient missing console chat.add @ honeybandage.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc broadcastsignalfromclient missing destroy mobilephone.weapon @ torch.entity: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
-    "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: rocketStoragePrefab loot RPC: attribute guard",
     "rpc broadcastsignalfromclient missing rpc client_setjustattacked @ car_4mod_01: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc doimmediatedemolish missing destroy mobilephone.weapon @ wall.external.high.adobe: -",
     "rpc doimmediatedemolish missing destroy rockets_attackheli @ rockets_attackheli: -",
@@ -155,20 +162,15 @@ causes = [
     "rpc moveitem missing destroy mobilephone.weapon @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "rpc moveitem missing destroy pistol_revolver.entity @ -: player hurt: # type # health #.# [player #]",
     "rpc moveitem missing destroy rockets_attackheli @ -: rocketStoragePrefab loot RPC: attribute guard",
-    "rpc moveitem missing rpc cl_updatenearest @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc moveitem missing rpc rpc_triggeralarm @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem missing spawn player @ -: -",
     "rpc rpc_pickupstart missing update @ attackhelicopter.entity: -",
-    "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: ModularCarRadio.ServerTogglePlay: IsVisible(#.#)",
     "rpc rpc_wantsdismount extra rpc client_remotecancelledgesture @ car_4mod_01: player hurt: # type # health # [player #]",
     "rpc rpc_wantsmount extra update @ attackhelicopter.entity: -",
     "rpc rpc_wantsmount missing console chat.add @ car_4mod_01: RPC_WantsMount: IsVisible(#)",
     "rpc rpc_wantsmount missing spawn compound_bow.entity @ xylophone.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc selectedrpsoption missing rpc signalfromserverex @ -: -",
     "rpc selectedrpsoption missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
-    "rpc server_addmarker missing rpc client_receivemarkers @ -: RPC_WantsMount: IsVisible(#)",
     "rpc server_cancelgesture extra destroy 1module_cockpit_with_engine @ -: player hurt: # type # health # [player #]",
     "rpc server_cancelgesture missing rpc signalfromserverex @ -: -",
     "rpc server_cancelinvitation missing console chat.add @ clan_manager: -",
@@ -177,8 +179,6 @@ causes = [
     "rpc server_swaproles missing destroy compound_bow.entity @ clan_manager: -",
     "rpc server_switchmode missing rpc signalfromserverex @ wallpaper.tool.entity: -",
     "rpc startopendesigner missing destroy mobilephone.weapon @ mortarpattern: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
-    "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc throwcontents missing console chat.add @ watergun.entity: -",
     "rpc updatesteaminventory missing destroy syringe_medical.entity @ -: RPC #: IsActiveItem failed",
     "rpc useself missing destroy syringe_medical.entity @ syringe_medical.entity: RPC #: IsActiveItem failed",
@@ -189,4 +189,5 @@ accepted = [
     "VehicleModuleStorage.DoServerDestroy now drops the wrecked car's engine parts (spawn item_drop no longer missing): the paired item_drop shows ours' part wear gap (conditions 140 vs 134) — let through: state≠ 392>387",
     "regress noise: payload≠ 46/46/45/45/46 over 5 runs, ceiling 45→46",
     "regress noise: payload≠ 45/45/45/45/45 over 5 runs, ceiling 46→45",
+    'RPC was missing on master, now sent; differs by detector distance: the source is not in the recording, a map note from before the recording, note label "" against absent [fix-wrong-actions-1] — let through: payload≠ 50>44',
 ]

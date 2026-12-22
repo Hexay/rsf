@@ -6,21 +6,22 @@ use std::collections::{HashMap, HashSet};
 
 use bevy_ecs::prelude::*;
 use rsf_net::{NetReader, RpcMessage};
-use rsf_proto::Message;
-use rsf_proto::generated::protobuf::MapNoteList;
 
 use super::loading::send_respawn_options;
 use super::player::Player;
 use super::rpc_inventory;
 use super::time_average::TimeAverage;
 use super::trees::{self, TreeManager};
-use super::{Networkable, rpc};
-use crate::net::Outbox;
+use super::Networkable;
+use crate::combat::map_markers;
 use crate::sim::SimTime;
 
 pub mod ids {
     pub const REQUEST_RESPAWN_INFORMATION: u32 = 52_352_806;
     pub const SERVER_REQUEST_MARKERS: u32 = 2_567_683_804;
+    pub const SERVER_ADD_MARKER: u32 = 3_047_177_092;
+    pub const SERVER_UPDATE_MARKER: u32 = 1_180_369_886;
+    pub const SERVER_REMOVE_POINT_OF_INTEREST: u32 = 31_713_840;
     pub const SERVER_CLEAR_MAP_MARKERS: u32 = 706_157_120;
     pub const SERVER_CLEAR_POINTS_OF_INTEREST: u32 = 310_453_544;
     pub const SERVER_REQUEST_LOOT_COUNTDOWNS: u32 = 2_844_621_823;
@@ -104,7 +105,23 @@ pub fn on_player_rpc(world: &mut World, e: Entity, msg: &RpcMessage) -> Result<b
         }
         ids::SERVER_REQUEST_MARKERS => {
             if calls_per_second(world, e, msg.name_id, 1) {
-                send_markers_to_client(world, e);
+                map_markers::send_markers_to_client(world, e);
+            }
+        }
+        ids::SERVER_ADD_MARKER => {
+            if calls_per_second(world, e, msg.name_id, 8) {
+                map_markers::add_marker(world, e, &msg.args).map_err(|_| RpcError::InHandler("Server_AddMarker"))?;
+            }
+        }
+        ids::SERVER_UPDATE_MARKER => {
+            if calls_per_second(world, e, msg.name_id, 1) {
+                map_markers::update_marker(world, e, &msg.args).map_err(|_| RpcError::InHandler("Server_UpdateMarker"))?;
+            }
+        }
+        ids::SERVER_REMOVE_POINT_OF_INTEREST => {
+            if calls_per_second(world, e, msg.name_id, 10) {
+                map_markers::remove_point_of_interest(world, e, &msg.args)
+                    .map_err(|_| RpcError::InHandler("Server_RemovePointOfInterest"))?;
             }
         }
         ids::SERVER_CLEAR_MAP_MARKERS => {
@@ -197,24 +214,6 @@ pub fn calls_per_second(world: &mut World, e: Entity, id: u32, limit: u64) -> bo
             true
         }
     }
-}
-
-/// port: BasePlayer.SendMarkersToClient — the death note; no points of interest yet.
-#[crate::probe::hit]
-fn send_markers_to_client(world: &mut World, e: Entity) {
-    let (Some(conn), Some(id)) = (
-        world.get::<Player>(e).and_then(|p| p.owner),
-        world.get::<Networkable>(e).map(|n| n.id),
-    ) else {
-        return;
-    };
-    let notes = crate::combat::death_marker::death_note(world, e).into_iter().collect();
-    let args = match (MapNoteList { notes }).to_bytes() {
-        Ok(b) => b,
-        Err(err) => return tracing::error!("encoding MapNoteList: {err}"),
-    };
-    let mut out = world.resource_mut::<Outbox>();
-    rpc::client_rpc(&mut out, conn, id, rpc::CLIENT_RECEIVE_MARKERS, args);
 }
 
 pub fn note_once(world: &mut World, id: u32) {
