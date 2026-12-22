@@ -61,6 +61,7 @@ fn body(f: &RideFrame) -> Body {
         ang_vel: [0.0; 3],
         wake_counter: 0.4,
         compute_mass: 0,
+        frozen: 0,
     }
 }
 

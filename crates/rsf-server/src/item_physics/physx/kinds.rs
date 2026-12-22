@@ -107,6 +107,7 @@ fn rigidbody(mass: f32, damping: (f32, f32), sleep: f32, flags: u32, v: [f32; 3]
         ang_vel: w,
         wake_counter: -1.0,
         compute_mass: 1,
+        frozen: 0,
     }
 }
 
@@ -129,8 +130,6 @@ pub struct Built {
     pub body: Body,
     /// `PxRigidDynamicLockFlags` (`Rigidbody.constraints`' positions).
     pub lock: u8,
-    /// `Rigidbody.constraints`' frozen rotation axes (`rsf_physx::World::freeze_rotation`).
-    pub frozen: u8,
     /// A script hears its collisions (`thrown::on_reports`).
     pub reports: bool,
     /// Unity's mass reruns as the colliders join (`rsf_physx::World::add_dynamic_synced`); empty
@@ -145,13 +144,13 @@ pub struct Built {
 
 impl Built {
     fn new(parts: Vec<StaticActor>, body: Body) -> Built {
-        Built { parts, lone: None, body, lock: 0, frozen: 0, reports: false, sync: Vec::new(), moved: Vec::new(), detached: Vec::new() }
+        Built { parts, lone: None, body, lock: 0, reports: false, sync: Vec::new(), moved: Vec::new(), detached: Vec::new() }
     }
 
     /// A prefab's own Rigidbody with its constraints; sleepThreshold = physics.sleepthreshold (no script sets it).
     fn constrained(parts: Vec<StaticActor>, rb: RigidbodyDef, v: [f32; 3], w: [f32; 3]) -> Built {
-        let body = rigidbody(rb.mass, (rb.drag, rb.angular_drag), 0.01, ccd_flags(rb.collision), v, w);
-        Built { lock: lock_flags(rb.constraints), frozen: frozen_axes(rb.constraints), ..Built::new(parts, body) }
+        let body = Body { frozen: frozen_axes(rb.constraints), ..rigidbody(rb.mass, (rb.drag, rb.angular_drag), 0.01, ccd_flags(rb.collision), v, w) };
+        Built { lock: lock_flags(rb.constraints), ..Built::new(parts, body) }
     }
 
     pub fn shapes(&self) -> Vec<Shape<'_>> {
@@ -228,8 +227,7 @@ pub fn build(s: &Scene, kind: Kind, p: [f32; 3], q: [f32; 4], v: [f32; 3], w: [f
         }
         Kind::Crate { prefab, rb, off } => {
             let lib = s.cells.library();
-            // TODO(exact): the mass reruns; vanilla's rotation at its first step has seen fewer than a boat's `sync`
-            let (parts, _) = instantiated(lib, prefab);
+            let (parts, sync) = instantiated(lib, prefab);
             let actors = own_parts(&parts, p, q);
             if actors.is_empty() {
                 return Err("no colliders".into());
@@ -244,7 +242,7 @@ pub fn build(s: &Scene, kind: Kind, p: [f32; 3], q: [f32; 4], v: [f32; 3], w: [f
                 left.swap_remove(at);
                 detached.push(at as u32);
             }
-            return Ok(Built { detached, ..Built::constrained(actors, rb, v, w) });
+            return Ok(Built { sync, detached, ..Built::constrained(actors, rb, v, w) });
         }
         Kind::Boat { prefab, rb } => {
             let lib = s.cells.library();
@@ -283,7 +281,7 @@ fn lock_flags(constraints: u32) -> u8 {
     ((constraints >> 1) & 7) as u8
 }
 
-/// `RigidbodyConstraints`' FreezeRotation X/Y/Z (16/32/64) as `rsf_physx::World::freeze_rotation`'s axes.
-fn frozen_axes(constraints: u32) -> u8 {
-    ((constraints >> 4) & 7) as u8
+/// `RigidbodyConstraints`' FreezeRotation X/Y/Z (16/32/64) as `rsf_physx::Body::frozen`.
+fn frozen_axes(constraints: u32) -> u32 {
+    (constraints >> 4) & 7
 }
