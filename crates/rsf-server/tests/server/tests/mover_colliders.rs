@@ -11,8 +11,14 @@ use crate::Sim;
 use crate::deployable::ctx;
 use crate::deployable::excavator::{Arm, arm};
 use crate::entity::colliders::EntityColliders;
+use crate::events::heli::PatrolHeli;
+use crate::events::heli::data::HeliData;
 use crate::math::Vec3;
+use crate::math::unity::{self, transform};
 
+/// `HelicopterTurret.UpdateTargetVisibility`'s and `PatrolHelicopterAI.PlayerVisible`'s mask, `FireGun`'s.
+const VIS_MASK: i32 = 1_218_652_417;
+const FIRE_MASK: i32 = 1_220_225_809;
 const HELI: &str = "assets/prefabs/npc/patrol helicopter/patrolhelicopter.prefab";
 const CH47: &str = "assets/prefabs/npc/ch47/ch47scientists.entity.prefab";
 const ARM: &str = "assets/content/structures/excavator/prefabs/excavator_yaw.prefab";
@@ -58,6 +64,50 @@ fn the_helicopters_fly_with_their_colliders() {
         println!("{path}: flew {flown:.1} m, colliders within {off:.1} m");
         assert!(flown > 50.0 && off < 10.0, "{path}: {flown} m, {off} m");
     }
+}
+
+/// `n` directions spread evenly over the sphere.
+fn directions(n: u32) -> impl Iterator<Item = PVec3> {
+    (0..n).map(move |i| {
+        let y = 1.0 - (f64::from(i) + 0.5) * 2.0 / f64::from(n);
+        let (r, a) = ((1.0 - y * y).sqrt(), f64::from(i) * 2.399_963_229_728_653);
+        rsf_physics::v3((r * a.cos()) as f32, y as f32, (r * a.sin()) as f32)
+    })
+}
+
+/// The heli's own traces ignore nothing (`GamePhysics.Trace` without `ignoreEntity`): how many of their
+/// possible directions meet its hull, per trace.
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn the_helis_own_traces_against_its_hull() {
+    const N: u32 = 200_000;
+    // HelicopterTurret's arc, and the 2° aim cone past it.
+    const ARC: f32 = 82.0;
+    let mut sim = super::player_water::boot();
+    let w = sim.world_mut();
+    let e = spawn(w, HELI, Vec3::new(0.0, 400.0, 0.0));
+    let own = w.get::<crate::entity::Networkable>(e).unwrap().id.0;
+    let h = w.get::<PatrolHeli>(e).unwrap();
+    let game = w.resource::<crate::physics::Physics>().game();
+    let hull = |from: PVec3, dir: PVec3, mask: i32| game.trace(from, dir, 0.0, 300.0, mask, None).is_some_and(|hit| hit.owner == own);
+    let mid = middle(w, e).0;
+    let outside = directions(1000).filter(|&d| hull(mid - d * 30.0, d, FIRE_MASK)).count();
+    println!("{outside} of 1000 rays from outside at the hull's middle hit it");
+    assert!(outside > 0, "no hull");
+    for (gun, side) in w.resource::<HeliData>().params.guns.iter().zip([-1.0, 1.0]) {
+        let mut chain = vec![transform::Local { position: h.pos, rotation: h.rot, scale: PVec3::ONE }];
+        chain.extend(gun.muzzle.iter().copied());
+        let muzzle = transform::world_position(&chain);
+        let out = unity::rotate(h.rot, rsf_physics::v3(side, 0.0, 0.0));
+        let arc: Vec<PVec3> = directions(N).filter(|&d| unity::angle_v(out, d) <= ARC).collect();
+        let shots = arc.iter().filter(|&&d| hull(muzzle + d * 2.0, d, FIRE_MASK)).count();
+        let sights = arc.iter().filter(|&&d| hull(muzzle + d * 6.0, d, VIS_MASK)).count();
+        println!("gun {side}: of {} directions {shots} shots and {sights} sight lines meet the hull", arc.len());
+    }
+    let from = h.pos - PVec3::UP * 6.0;
+    let blocked: Vec<PVec3> = directions(N).filter(|&d| hull(from + d * 5.0, d, VIS_MASK)).collect();
+    let lowest = blocked.iter().map(|d| d.y.asin().to_degrees()).fold(90.0, f32::min);
+    println!("PlayerVisible: {} of {N} directions meet the hull, the lowest {lowest:.1}° above the horizon", blocked.len());
 }
 
 #[test]
