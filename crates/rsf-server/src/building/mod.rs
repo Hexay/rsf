@@ -43,6 +43,7 @@ pub mod target;
 pub mod unplanned;
 pub mod vis;
 pub mod volume;
+pub mod world_list;
 
 use bevy_ecs::prelude::*;
 

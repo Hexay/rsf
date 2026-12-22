@@ -24,8 +24,11 @@ pub struct DecayCursor {
 }
 
 /// One `cycle` per vanilla frame since the last one: a packet's extra step between frames runs
-/// none, as five entities a frame sets when each is visited.
+/// none, as five entities a frame sets when each is visited. A lockstep step is one vanilla frame.
 pub fn frames(world: &mut World) {
+    if world.contains_resource::<crate::determinism::start::StartFrame>() {
+        return cycle(world);
+    }
     let now = world.resource::<crate::sim::SimTime>().seconds();
     let mut cur = *world.get_resource_or_init::<DecayCursor>();
     let since = cur.frames_until.unwrap_or(now - 1.0 / SERVER_FPS);
@@ -69,20 +72,16 @@ pub fn cycle(world: &mut World) {
     if num > 0 {
         cur.building = 0;
     }
-    let mut loose: Vec<(u64, Entity)> = crate::entity::net_cached::with_query::<(Entity, &Networkable, &DecayState, &crate::building::Decay), (), _>(world, |q, world| {
-        q.iter(world).filter(|(_, _, _, d)| d.building_id == 0).map(|(e, n, _, _)| (n.id.0, e)).collect()
-    });
-    loose.sort_unstable();
+    // the live list: a tick's Kill moves its last entity into the gap
     let mut num = PER_FRAME;
-    for (k, &(_, e)) in loose.iter().enumerate().skip(cur.world) {
-        if num <= 0 {
-            break;
-        }
+    let mut k = cur.world;
+    while num > 0 && let Some(e) = world.get_resource::<BuildingManager>().and_then(|m| m.loose.get(k)) {
         tick(world, e);
         num -= 1;
         if num <= 0 {
             cur.world = k;
         }
+        k += 1;
     }
     if num > 0 {
         cur.world = 0;
