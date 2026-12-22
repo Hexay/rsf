@@ -7,6 +7,7 @@
 pub(crate) mod agent;
 mod aim;
 mod arms;
+mod body;
 pub mod data;
 pub mod dump;
 pub mod dwelling;
@@ -19,6 +20,7 @@ pub mod overrides;
 mod points;
 mod sense;
 mod sleep;
+pub mod spawner_nav;
 mod strike;
 mod think;
 mod throw;
@@ -27,6 +29,7 @@ pub(crate) mod wake_trigger;
 mod zones;
 
 pub use arms::{TRIGGER_DOWN, trigger_down};
+pub use body::on_parent_changing;
 pub use sleep::{zone_exists_at, zone_index_sleeping, zone_sleeping_at};
 pub use zones::for_point as zone_for_point;
 pub use strike::{STRIKE, server_use as melee_server_use, strike};
@@ -36,7 +39,6 @@ use std::sync::Arc;
 
 use bevy_ecs::prelude::*;
 use rsf_ai::agent::Agent;
-use rsf_ai::math::V3;
 use rsf_nav::NavMesh;
 use rsf_npc::brain::{Bodies, Brain, Core};
 use rsf_npc::nav::Npc;
@@ -49,6 +51,7 @@ use rsf_npc::weapons::Fire;
 use crate::animal::brain::Excl;
 use crate::entity::{Networkable, Transform};
 use data::{NpcClass, NpcData};
+pub(crate) use aim::Facing;
 pub(crate) use host::Live;
 
 #[derive(Resource)]
@@ -66,15 +69,6 @@ pub struct NpcAi {
 pub(crate) enum Kind {
     Scientist(Brain<Scientist>),
     Scarecrow(Brain<Scarecrow>),
-}
-
-/// `BaseNavigator`'s facing override.
-#[derive(Debug, Clone, Copy, Default, PartialEq)]
-pub(crate) enum Facing {
-    #[default]
-    None,
-    Entity(u64),
-    Direction(V3),
 }
 
 /// The NPC's engine half the host answers from: senses, navigator, agent, fire timeline.
@@ -104,6 +98,8 @@ pub(crate) struct Body {
     /// `DoThrow`'s coroutine: (thrown weapon, target, due).
     pub throwing: Option<(u64, u64, f32)>,
     pub eyes: aim::Eyes,
+    /// Its anchored NPCSpawner's `VirtualInfoZone` / `AStarGraph` and the entity they ride.
+    pub spawner: Option<(Entity, Arc<spawner_nav::SpawnerNav>)>,
 }
 
 #[derive(Component)]
@@ -183,6 +179,7 @@ fn attach(world: &mut World, ai: &mut NpcAi) {
             thrower: Default::default(),
             throwing: None,
             eyes: aim::Eyes::of(world, e),
+            spawner: spawner_nav::of(world, e),
             class: class.clone(),
         };
         let core = Core { owner: id, design: class.design.clone(), think_rate: 0.25, can_be_blinded: class.prefab.can_be_blinded, heal_below_health_fraction: class.prefab.heal_below, heal_chance: class.prefab.heal_chance, disabled: overrides::disabled(world, e), ..Default::default() };
@@ -218,6 +215,7 @@ fn load_design<B: Bodies>(b: &mut Brain<B>, h: &mut dyn Npc) {
 fn with_host<R>(world: &mut World, e: Entity, ai: &mut NpcAi, brain: &mut NpcBrain, f: impl FnOnce(&mut Kind, &mut Live) -> R) -> Option<R> {
     let mut body = brain.body.take()?.into_inner();
     let id = uid(world, e)?;
+    body::follow_parent(world, e);
     // the navigator reads these live (BaseNavigator.SetDestination / Think)
     body.navigator.cv.move_ = crate::npc::ai_move(world);
     body.navigator.cv.navthink = crate::conn::convars::flag(world, "ai.navthink", true);

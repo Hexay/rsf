@@ -9,6 +9,7 @@ mod flee_impl;
 mod host_impl;
 mod navigator;
 mod nav_impl;
+mod nav_nodes;
 mod observe;
 mod oracle;
 mod path_finder;
