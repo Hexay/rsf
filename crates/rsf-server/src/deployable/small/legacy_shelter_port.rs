@@ -1,10 +1,9 @@
 //! `LegacyShelter` / `LegacyShelterDoor` (LegacyShelter.cs, LegacyShelterDoor.cs): the per-player
-//! shelter list, the door/shelter shared health and the interaction-gated decay. Breadth pass:
-//! unwired; entities are net ids, engine calls are [`ShelterEffect`]s.
+//! shelter list, the door/shelter shared health and the interaction-gated decay. Entities are net
+//! ids, engine calls are [`ShelterEffect`]s; wired by `legacy_shelter`.
 
 use std::collections::HashMap;
 
-use bevy_ecs::prelude::*;
 use rsf_proto::generated::global::NetworkableId;
 use rsf_proto::generated::protobuf::LegacyShelter as ProtoLegacyShelter;
 
@@ -13,8 +12,8 @@ pub const FP_SHELTER_DEFAULT: i32 = 1;
 /// `GetEntityDecayDuration`'s no-decay window since the door was last used (s).
 pub const INTERACT_GRACE: f32 = 64800.0;
 
-/// `LegacyShelter.sheltersPerPlayer` (net ids, list order) and `max_shelters`.
-#[derive(Resource, Debug, Clone, PartialEq, Eq)]
+/// `LegacyShelter.sheltersPerPlayer` (net ids, list order) and `max_shelters`; lives in `NetIndex`'s caches.
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SheltersPerPlayer {
     pub lists: HashMap<u64, Vec<u64>>,
     pub max_shelters: i32,

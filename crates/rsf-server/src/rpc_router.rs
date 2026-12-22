@@ -139,6 +139,12 @@ fn on_gameplay_rpc(
                 .map_err(|_| RpcError::InHandler("DoPlace"))?;
             Ok(true)
         }
+        crate::building::hold_place::START_DURATION_PLACE
+            if crate::deployable::ctx::is(world, target, "Planner") =>
+        {
+            crate::building::hold_place::start_duration_place(world, player, target);
+            Ok(true)
+        }
         crate::building::hammer::DO_UPGRADE_TO_GRADE
             if world.get::<crate::building::Block>(target).is_some() =>
         {

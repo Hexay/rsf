@@ -61,8 +61,10 @@ warns; checked in `a_saved_cargo_ship_restores`).
   colliders moved there (a body created at the origin: `instantiate_moved_body`); the NPC enters
   `TriggerMain` and is parented keeping its world pose at the next fixed step (it keeps its own grid
   group, and its position tick resends its local pose; the ship's kill takes it along). Without
-  `InvokeHandler` (a window replay) the groups' invokes are `SpawnGroups::later`. No brains and no
-  patrol on `AStarGraph` (`ai.think` off in the capture). Gap: 10 of the 15 local poses are ulps off (the deck hit on
+  `InvokeHandler` (a window replay) the groups' invokes are `SpawnGroups::later`. With live brains the
+  deck scientists patrol: each spawner's own virtual info zone (`$infoZone`) picks the roam point, its
+  `AStarGraph` (`$astar` into the file's `astarGraphs`: node chains and links) the path (NPCS.md
+  § Live brains, `spawner_nav.rs`); turrets have no graph and stand. Gap: 10 of the 15 local poses are ulps off (the deck hit on
   some hull shapes), so the check compares ship NPCs to 1 cm; `npc_spawn_on_cargo_ship`, the
   navmesh wait and the `triggerParents` volumes themselves are not read.
 - Harbor cranes (`cargo/crane/`; truth `cranes.json`, tools/truth `CraneDump.cs`: crane fields,

@@ -76,6 +76,7 @@ mod skin_fixture;
 mod vine;
 mod wall_skin;
 mod hammer_vanilla;
+mod astar_vanilla;
 mod repair_vanilla;
 mod handshake;
 mod harness;

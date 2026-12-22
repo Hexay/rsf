@@ -57,8 +57,10 @@ end() {
 [ -z "$(git status --porcelain --untracked-files=no)" ] || end not-ready "uncommitted changes"
 if [ -z "$base" ]; then
   git fetch -q origin || end not-ready "fetch failed"
-  git merge -q --no-edit origin/master >"$res/merge.txt" 2>&1 || { git merge --abort 2>/dev/null; end not-ready "merging origin/master conflicts ($res/merge.txt)"; }
+  git -c merge.emitgen.driver=true merge -q --no-edit origin/master >"$res/merge.txt" 2>&1 || { git merge --abort 2>/dev/null; end not-ready "merging origin/master conflicts ($res/merge.txt)"; }
   base=$(git merge-base HEAD origin/master)
+  # the gate regenerates emit/generated/ after its merge: without the same commit here it lands another tree than the proven one
+  tools/emit-merge-regen.sh "$base" >"$res/emit-regen.txt" 2>&1 || end not-ready "emit regen: $(tail -n 1 "$res/emit-regen.txt") ($res/emit-regen.txt)"
 else
   base=$(git rev-parse -q --verify "$base^{commit}") && git merge-base --is-ancestor "$base" HEAD || end not-ready "--base: not an ancestor of HEAD"
 fi

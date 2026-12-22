@@ -9,12 +9,21 @@ use rsf_physics::{Quat, Vec3, v3};
 
 use super::arms::held;
 use super::host::pv;
-use super::{Facing, Live};
+use super::Live;
 use crate::entity::Networkable;
 use crate::entity::player::Player;
 use crate::entity::player::flags::SLEEPING;
 use crate::math::unity::{lerp, look_rotation, rotate};
 use crate::truth::Prefabs;
+
+/// `BaseNavigator`'s facing override.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub(crate) enum Facing {
+    #[default]
+    None,
+    Entity(u64),
+    Direction(V3),
+}
 
 /// `PlayerEyes.bodyRotation` (unparented: `eyes.rotation`), `HumanNPC.lastAimSetTime`,
 /// `modelState.aiming`.
@@ -26,25 +35,23 @@ pub(crate) struct Eyes {
 }
 
 impl Eyes {
-    /// `BasePlayer.ServerInit`: `eyes.bodyRotation = transform.rotation`.
+    /// `BasePlayer.ServerInit`: `eyes.bodyRotation = transform.rotation`, then the `SetParent`s before
+    /// the brain attached.
     pub(super) fn of(world: &World, e: Entity) -> Self {
-        Eyes { rotation: crate::entity::bounds::rotation_of(world, e), last_set: 0.0, aiming: false }
-    }
-
-    /// `eyes.BodyForward()`.
-    pub(super) fn forward(&self) -> V3 {
-        pv(rotate(self.rotation, crate::math::unity::FORWARD))
+        let parent = world.get::<crate::weapons::world_object::Parented>(e).map(|p| p.parent);
+        let rotation = crate::entity::body_facing::re_expressed(world, crate::entity::bounds::rotation_of(world, e), None, parent);
+        Eyes { rotation, last_set: 0.0, aiming: false }
     }
 }
 
 impl Live<'_> {
     /// port: NPCPlayerNavigator.ApplyFacingDirectionOverride
-    /// The direction `SetAimDirection` gets this tick: the override's, else (`None`) the agent's
-    /// desired velocity on a NavMesh move. `None`: no aim set (a destroyed facing entity too).
+    /// The direction `SetAimDirection` gets this tick: the override's, else (`None`) the move's
+    /// (`UpdatePositionAndRotation`). `None`: no aim set (a destroyed facing entity too).
     #[crate::probe::hit]
-    pub(super) fn facing_aim(&self, velocity: Option<V3>) -> Option<V3> {
+    pub(super) fn facing_aim(&self, heading: Option<V3>) -> Option<V3> {
         match self.b.facing {
-            Facing::None => velocity.filter(|&v| magnitude(v) > 0.0).map(normalized),
+            Facing::None => heading,
             Facing::Direction(d) => Some(d),
             Facing::Entity(id) => {
                 let t = self.ent(id)?;
@@ -73,7 +80,7 @@ impl Live<'_> {
     }
 
     /// port: HumanNPC.SetAimDirection
-    /// Unmounted, unparented: `eyes.rotation = Lerp(eyes.rotation, LookRotation(aim,
+    /// Unmounted; parented: [`Live::parented_aim`]. Else `eyes.rotation = Lerp(eyes.rotation, LookRotation(aim,
     /// transform.up), dt · 25)`. Gotcha: `transform.up` carries the last aim's pitch, so yaw turns
     /// while pitched leave a roll that persists (vanilla's s1 eyes roll up to 20°). Scarecrows
     /// run `NPCPlayer.SetAimDirection`: world up, no Lerp, unscaled sway. Returns the new
@@ -92,6 +99,8 @@ impl Live<'_> {
         let a = v3(a[0], a[1], a[2]);
         let q = if scarecrow {
             look_rotation(a, Vec3::UP)
+        } else if let Some(parent) = self.parent() {
+            self.parented_aim(parent, a, dt * 25.0)
         } else {
             let up = rotate(crate::entity::bounds::rotation_of(self.w, self.e), Vec3::UP);
             lerp(self.b.eyes.rotation, look_rotation(a, up), dt * 25.0)

@@ -1024,6 +1024,7 @@ emit_table! {
     "SpiderWeb.Fresh" => emit_SpiderWeb__Fresh, this, ();
     "Splitter.OnCircuitChanged" => emit_Splitter__OnCircuitChanged, this, (a0 "forceUpdate": Bool);
     "Sprinkler.Save" => emit_Sprinkler__Save, this, (a0 "info": Save);
+    "StabilityEntity.ParentForcesFullStability" => emit_StabilityEntity__ParentForcesFullStability, this, ();
     "StabilityEntity.Save" => emit_StabilityEntity__Save, this, (a0 "info": Save);
     "StashContainer.ServerInit" => emit_StashContainer__ServerInit, this, ();
     "StateErrorAIEvent.Execute" => emit_StateErrorAIEvent__Execute, this, (a0 "memory": Ref, a1 "senses": Ref, a2 "stateStatus": I32);

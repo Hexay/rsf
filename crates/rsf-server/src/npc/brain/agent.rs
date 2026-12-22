@@ -3,28 +3,15 @@
 //! → `NPCPlayerNavigator.UpdatePositionAndRotation`), which moves the body.
 
 use rsf_ai::agent::tick::Frame;
-use rsf_ai::math::{V3, add, distance};
+use rsf_ai::math::{V3, add, distance, normalized};
 use rsf_nav::NavMesh;
 use rsf_npc::navigator::{AgentHost, NavType};
 
 use super::Live;
 use crate::animal::brain::Excl;
-use crate::entity::bounds::StoredRotation;
-use crate::npc::navbuild::indnav::{IndMesh, Navs};
-use crate::entity::groups::switch_group;
-use crate::entity::network::{send_network_group_change, send_network_update_position};
-use crate::entity::regroup::grid_group;
 use crate::entity::{Transform, colliders};
+use crate::npc::navbuild::indnav::{IndMesh, Navs};
 use crate::math::Vec3;
-
-/// `ServerRotation = eyes.rotation`: the transform keeps the stored quaternion (roll included).
-pub(super) fn set_server_rotation(world: &mut bevy_ecs::world::World, e: bevy_ecs::entity::Entity, q: rsf_physics::Quat) {
-    let s = StoredRotation::new(q);
-    if let Some(mut t) = world.get_mut::<Transform>(e) {
-        t.rotation = s.euler;
-    }
-    world.entity_mut(e).insert(s);
-}
 
 /// An NPC's agent at spawn, bound where it stands (`BindNavmeshAt`): the bound mesh and the agent.
 pub(super) fn spawn(nav: &mut Option<Excl<NavMesh>>, ind: &mut [IndMesh], prefab: &rsf_npc::prefab::NpcPrefab, home: V3, q: rsf_ai::agent::burst::Quat) -> (Option<usize>, Option<rsf_ai::agent::Agent>) {
@@ -105,14 +92,15 @@ impl Live<'_> {
     }
 
     /// port: BaseNavigator.UpdateMovement
-    /// Via `BaseAIBrain.DoMovementTick` (its delta is realtime; only the stuck timer reads it,
-    /// unported with `TriggerStuckEvent` off). `UpdateSpeed`: `_desiredSpeed = Speed · fraction`.
+    /// Via `BaseAIBrain.DoMovementTick` (its delta is realtime; the A* step and the stuck timer read
+    /// it, the latter unported with `TriggerStuckEvent` off). `UpdateSpeed`: `_desiredSpeed = Speed · fraction`.
     /// Any alive, unwounded NPC (`NPCPlayerNavigator.CanUpdateMovement`) sets the agent's speed and
     /// re-aims each tick (`UpdatePositionAndRotation` → the facing override), a stopped one too;
-    /// only a NavMesh move with its agent on moves the body.
+    /// only a NavMesh move with its agent on, or an A* path ([`Live::astar_tick`]), moves the body.
     #[crate::probe::hit]
     pub fn do_movement_tick(&mut self) {
-        self.b.last_move_tick = self.rt();
+        let rt = self.rt();
+        let delta = rt - std::mem::replace(&mut self.b.last_move_tick, rt);
         // BaseNavigator.Think's gate (UpdateMovement's `!AI.move` is inside it)
         if !self.b.navigator.cv.move_ || !self.b.navigator.cv.navthink {
             return;
@@ -124,6 +112,9 @@ impl Live<'_> {
         let speed = self.b.class.prefab.speed * self.b.navigator.current_speed_fraction;
         if let Some(a) = &mut self.b.agent {
             a.desired = speed;
+        }
+        if self.b.navigator.current == NavType::AStar {
+            return self.astar_tick(speed, delta);
         }
         let mut moved = None;
         if self.b.navigator.current == NavType::NavMesh && self.b.agent_on {
@@ -142,20 +133,17 @@ impl Live<'_> {
         // the facing override aims from the moved body's eyes; the velocity aim only while still on
         // the NavMesh (the arrival tick's Stop leaves the last aim)
         let moved_body = moved.is_some_and(|m| self.move_body(m.0));
-        let vel = moved.filter(|_| self.b.navigator.current == NavType::NavMesh).map(|m| m.1);
+        let vel = moved.filter(|_| self.b.navigator.current == NavType::NavMesh).map(|m| normalized(m.1));
         let aim = self.facing_aim(vel).and_then(|d| self.set_aim_direction(d));
         let turned = aim.is_some_and(|q| self.turn(q));
-        if moved_body || turned {
-            self.sync_body();
-        }
+        self.sync_if(moved_body || turned);
     }
 
     /// `ServerPosition` / `ServerRotation` (= `eyes.rotation`, full pitch), then `sync_body`.
     fn place(&mut self, p: V3, aim: Option<rsf_physics::Quat>) {
         let moved = self.move_body(p);
-        if aim.is_some_and(|q| self.turn(q)) || moved {
-            self.sync_body();
-        }
+        let turned = aim.is_some_and(|q| self.turn(q));
+        self.sync_if(turned || moved);
     }
 
     /// `TryBindNavmesh`'s `BindNavmeshAt(AgentTransform.position)`, before the agent re-anchors on
@@ -167,40 +155,6 @@ impl Live<'_> {
         }
     }
 
-    /// The transform's position only; whether it changed.
-    fn move_body(&mut self, p: V3) -> bool {
-        let pos = Vec3::new(p[0], p[1], p[2]);
-        let Some(mut tf) = self.w.get_mut::<Transform>(self.e) else { return false };
-        let changed = tf.position != pos;
-        tf.position = pos;
-        // attachToParent's: Unity keeps the local pose (`children::parenting::set_world_pose`)
-        let rot = crate::entity::bounds::transform_rotation(self.w, self.e);
-        crate::children::parenting::set_world_pose(self.w, self.e, rsf_physics::v3(p[0], p[1], p[2]), rot);
-        changed
-    }
-
-    /// `ServerRotation = eyes.rotation`; whether the transform's rotation changed.
-    fn turn(&mut self, q: rsf_physics::Quat) -> bool {
-        let was = self.w.get::<Transform>(self.e).map(|t| t.rotation);
-        set_server_rotation(self.w, self.e, q);
-        was != self.w.get::<Transform>(self.e).map(|t| t.rotation)
-    }
-
-    /// Colliders, grid group, `SendNetworkUpdate_Position` after the body moved or turned.
-    fn sync_body(&mut self) {
-        let (w, e) = (&mut *self.w, self.e);
-        colliders::move_colliders(w, e);
-        if w.get::<crate::weapons::world_object::Parented>(e).is_some() {
-            return send_network_update_position(w, e);
-        }
-        let group = grid_group(w, e);
-        let was = w.get::<crate::entity::Networkable>(e).and_then(|n| n.group);
-        if was != Some(group) && switch_group(w, e, group) && was.is_some() {
-            send_network_group_change(w, e);
-            crate::npc::follow(w, e);
-        }
-        send_network_update_position(w, e);
-    }
 }
 
 impl AgentHost for Live<'_> {
@@ -290,5 +244,11 @@ impl AgentHost for Live<'_> {
     fn set_avoidance_priority(&mut self, _p: i32) {}
     fn range_int(&mut self, min: i32, max: i32) -> i32 {
         crate::rand::range_int(self.w, "BaseNavigator.SetDestination", min, max)
+    }
+    fn astar_closest(&mut self, p: V3) -> Option<(usize, V3)> {
+        self.closest_node(p)
+    }
+    fn astar_find_path(&mut self, start: usize, goal: usize) -> Option<Vec<usize>> {
+        self.find_node_path(start, goal)
     }
 }

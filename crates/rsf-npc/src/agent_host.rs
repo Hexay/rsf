@@ -58,6 +58,14 @@ pub trait AgentHost {
     fn is_swimming(&mut self) -> bool {
         false
     }
+    /// `AStarGraph.GetClosestToPoint(p)`: the node and its `Position`; `None` without a graph.
+    fn astar_closest(&mut self, _p: V3) -> Option<(usize, V3)> {
+        None
+    }
+    /// `AStarPath.FindPath(start, goal, out path, out _)`: the path, start first.
+    fn astar_find_path(&mut self, _start: usize, _goal: usize) -> Option<Vec<usize>> {
+        None
+    }
     /// A probe's view of the navigator's own nested calls (SetDestination's float overload,
     /// `UpdateIntervalElapsed`, `SetNavMeshEnabled`, `PlaceOnNavMesh`): vanilla's argument names.
     fn begin(&mut self, _f: &'static str, _args: &[(&'static str, Arg)]) {}
@@ -70,4 +78,6 @@ pub enum Arg {
     B(bool),
     F(f32),
     V(V3),
+    /// An `IAIPathNode`, by its `Position`.
+    Node(V3),
 }
