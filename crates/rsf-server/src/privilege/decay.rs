@@ -13,6 +13,7 @@ use crate::building::Block;
 use crate::combat::health_port::max_health;
 use crate::combat::hurt::{Combat, seconds_since_attacked, set_health};
 use crate::config::ServerConfig;
+use crate::deployable::small::legacy_shelter;
 use crate::entity::Networkable;
 
 /// `DecayEntity`'s decay clocks.
@@ -99,10 +100,19 @@ pub fn entity_privilege(world: &World, e: Entity) -> Option<Entity> {
     privilege_at(world, &obb, None)
 }
 
+/// `DecayTick` by type: a shelter's and its door's overrides around [`base_decay_tick`].
+pub fn decay_tick(world: &mut World, e: Entity, force: bool) {
+    if legacy_shelter::skips_decay(world, e) {
+        return;
+    }
+    base_decay_tick(world, e, force);
+    legacy_shelter::decay_tick(world, e);
+}
+
 /// port: DecayEntity.DecayTick
 /// port: BuildingPrivlidge.DecayTick
 #[crate::probe::hit]
-pub fn decay_tick(world: &mut World, e: Entity, force: bool) {
+fn base_decay_tick(world: &mut World, e: Entity, force: bool) {
     if world.get::<Privilege>(e).is_some() && !privilege_decay_tick(world, e) {
         return;
     }
@@ -239,7 +249,8 @@ fn on_decay(world: &mut World, e: Entity, k: DecayKind, delta: f32) {
         scale *= cv.upkeep_inside_decay_scale;
     }
     if scale > 0.0 {
-        let amount = num / k.duration(&cv, g) * max_health(world, e);
+        let duration = legacy_shelter::decay_duration(world, e, k.duration(&cv, g));
+        let amount = num / duration * max_health(world, e);
         hurt_decay(world, e, amount * scale * s.variance, None, true);
     }
 }
@@ -266,7 +277,8 @@ fn heal(
     {
         return;
     }
-    let amount = max * (delta / k.duration(cv, g) * scale);
+    let duration = legacy_shelter::decay_duration(world, e, k.duration(cv, g));
+    let amount = max * (delta / duration * scale);
     set_health(world, e, (c.health + amount).mono_clamp(0.0, max));
     world.entity_mut(e).insert(crate::entity::NetworkDirty);
 }

@@ -57,18 +57,31 @@ end() {
 [ -z "$(git status --porcelain --untracked-files=no)" ] || end not-ready "uncommitted changes"
 if [ -z "$base" ]; then
   git fetch -q origin || end not-ready "fetch failed"
-  git merge -q --no-edit origin/master >"$res/merge.txt" 2>&1 || { git merge --abort 2>/dev/null; end not-ready "merging origin/master conflicts ($res/merge.txt)"; }
+  git -c merge.emitgen.driver=true merge -q --no-edit origin/master >"$res/merge.txt" 2>&1 || { git merge --abort 2>/dev/null; end not-ready "merging origin/master conflicts ($res/merge.txt)"; }
   base=$(git merge-base HEAD origin/master)
+  # the gate regenerates emit/generated/ after its merge: without the same commit here it lands another tree than the proven one
+  tools/emit-merge-regen.sh "$base" >"$res/emit-regen.txt" 2>&1 || end not-ready "emit regen: $(tail -n 1 "$res/emit-regen.txt") ($res/emit-regen.txt)"
 else
   base=$(git rev-parse -q --verify "$base^{commit}") && git merge-base --is-ancestor "$base" HEAD || end not-ready "--base: not an ancestor of HEAD"
 fi
 head=$(git rev-parse HEAD)
 say "base ${base:0:9}, head ${head:0:9}"
 
-# seconds-long checks first; none stops the run, so one run names every finding
+lint_head() {
+  grep -h -E 'UNJUSTIFIED|add a commit trailer|Vector-Skip|trailers FAIL' "$res/quickcheck.txt" "$res/trailers.txt" "$res/prepush.txt" 2>/dev/null |
+    sort -u | head -n 3 | sed 's/^ */  /' >"$res/lint-head.txt"
+  mapfile -t -O "${#sum[@]}" sum <"$res/lint-head.txt"
+  [ "$qc" = ok ] || [ -s "$res/lint-head.txt" ] || sum+=("  quickcheck: $(grep -m1 FAIL "$res/quickcheck.txt" | cut -c1-160)")
+}
+# seconds-long checks first: a failure ends the run before the build (a proof that can't ship costs an hour)
 QUICKCHECK_CLIPPY=0 tools/quickcheck.sh >"$res/quickcheck.txt" 2>&1 && qc=ok || qc=FAIL
 tools/prepush.sh --trailers "$base" HEAD >"$res/trailers.txt" 2>&1 && tl=ok || tl=FAIL
 say "quickcheck $qc, trailers $tl"
+if [ "$qc $tl" != "ok ok" ]; then
+  sum+=("checks: quickcheck $qc, trailers $tl; not built")
+  lint_head
+  end not-ready "quickcheck $qc, trailers $tl ($res/quickcheck.txt, $res/trailers.txt)"
+fi
 
 all() { ls data/regress/*.toml | sed 's#.*/##; s#\.toml$##'; }
 if fw=$(git diff --name-only "$base" HEAD | python3 -I tools/wire-judge.py full); then
@@ -228,11 +241,8 @@ wait "$pp_pid" && pp=ok || pp=FAIL
 pp_pid=
 say "prepush $pp in $(($(stat -c %Y "$res/prepush.txt") - tp))s, waited $(($(date +%s) - tw))s for it"
 sum+=("checks: quickcheck $qc, trailers $tl, prepush $pp")
-for k in qc tl pp; do [ "${!k}" = ok ] || block+=("$k"); done
-grep -h -E 'UNJUSTIFIED|add a commit trailer|Vector-Skip|trailers FAIL' "$res/quickcheck.txt" "$res/trailers.txt" "$res/prepush.txt" 2>/dev/null |
-  sort -u | head -n 3 | sed 's/^ */  /' >"$res/lint-head.txt"
-mapfile -t -O "${#sum[@]}" sum <"$res/lint-head.txt"
-[ "$qc" = ok ] || [ -s "$res/lint-head.txt" ] || sum+=("  quickcheck: $(grep -m1 FAIL "$res/quickcheck.txt" | cut -c1-160)")
+[ "$pp" = ok ] || block+=(pp)
+lint_head
 [ "$pp" = ok ] || sum+=("  prepush: $(grep -m1 FAIL "$res/prepush.txt" | cut -c1-160)")
 sum=("prove ${br} ${head:0:9} $vs" "${sum[@]}")
 if [ ${#block[@]} -gt 0 ]; then

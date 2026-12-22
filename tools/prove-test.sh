@@ -24,12 +24,15 @@ rm -f "$p/w/out/fastgate/queue.txt" && : >"$p/w/out/regress/.gate.lock"
 check "replay_jobs: the gate slot held: 7" 0 bash -c "for i in \$(seq 50); do [ \"\$($(declare -f rj); wt='$wt' p='$p' rj 1000)\" = 7 ] && exit 0; sleep 0.1; done; exit 1"
 kill "$fl" 2>/dev/null; wait "$fl" 2>/dev/null; unset -f rj
 for s in quickcheck det-build; do printf '#!/bin/sh\necho "%s $*" >>"$PROVE_REC"\n' "$s" >"$p/w/tools/$s.sh"; done
-# prepush: PP_RELINK=1 rebuilds target/sim/replay as a real one might; PP_FAIL=1 fails
+echo '[ -z "$QC_FAIL" ] || { echo "porttags lint FAIL"; exit 1; }' >>"$p/w/tools/quickcheck.sh"
+# emit-merge-regen: REGEN=1 commits a regenerated file as the real one does
+printf '#!/bin/sh\n[ -z "$REGEN" ] || { echo gen >gen.txt; git add gen.txt; git commit -q -m regen; }\n' >"$p/w/tools/emit-merge-regen.sh"
+# prepush: PP_RELINK=1 rebuilds target/sim/replay as a real one might; PP_FAIL=1 fails (not its --trailers)
 cat >"$p/w/tools/prepush.sh" <<'EOF'
 #!/bin/sh
 echo "prepush $*" >>"$PROVE_REC"
 [ -z "$PP_RELINK" ] || echo relinked >target/sim/replay
-[ -z "$PP_FAIL" ] || { echo "prepush FAIL after 1 s"; exit 1; }
+[ -z "$PP_FAIL" ] || [ "$1" = --trailers ] || { echo "prepush FAIL after 1 s"; exit 1; }
 EOF
 printf '#!/bin/sh\necho ship >>"$PROVE_REC"\necho "SHIP toy pushed"\n' >"$p/w/tools/ship.sh"
 printf '#!/bin/sh\nshift\nexec "$@"\n' >"$p/w/tools/locked.sh"
@@ -101,6 +104,12 @@ prove X=1 -- --entries e2
 check "prove: ready without --ship never ships" 0 bash -c "$(declare -f said); p='$p'; said 'ready to ship: yes' 0 && ! grep -qx ship '$PROVE_REC'"
 prove X=1 -- --entries e2 --ship
 check "prove --ship: ships when ready" 0 grep -qx ship "$PROVE_REC"
+prove REGEN=1 -- --entries e2
+check "prove: the tree proven has emit/generated/ regenerated as the gate's merge" 0 bash -c "$(declare -f said); p='$p'
+  said 'ready to ship: yes' 0 && [ \"\$(git -C '$p/w' log -1 --format=%s)\" = regen ]"
+prove QC_FAIL=1 -- --entries e2 --ship
+check "prove: a failed quickcheck ends it unbuilt, naming the finding" 0 bash -c "$(declare -f said); p='$p'
+  said 'quickcheck: porttags lint FAIL' 1 && said 'PROVE not-ready' 1 && ! grep -qE '^(det-build|prepush\$|ab-bytes|ship)' '$PROVE_REC'"
 prove AN=e3 -- --reach
 check "prove --reach: the picks only" 0 bash -c "$(declare -f said); p='$p'; said 'entries (reach): 1;' 0 && grep -qx 'ab-bytes e3' '$PROVE_REC'"
 prove AN=all -- --reach

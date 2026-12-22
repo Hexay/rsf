@@ -1,0 +1,39 @@
+# botfarm repro script (docs/net/REPRO.md § Reach): a legacy wood shelter placed by its owner
+# (LegacyShelter.OnPlaced → AddToShelterList, SendRespawnOptions; the lock deployed and locked for the owner),
+# the owner's door opened and closed (HasInteracted), a decay tick, the lock taken in vain (CanRemove), the
+# door hit with a hatchet (LegacyShelterDoor.Hurt → the shelter's ProtectedHurt), hammered inside the 30 s
+# repair cooldown (refused) and after it (OnRepair), then a second shelter: over legacyshelter.max_shelters
+# the first one gibs (DoServerDestroy). `hold`: the item wants 1.5 s of StartDurationPlace, without it
+# DoPlace is refused silently.
+god
+flat -250 450 14
+clear 14
+wait 3000
+hold 607400343 1400
+# the flat spot is (-260, 440): off it the socket's terrain check fails (error_notinterrain)
+place 607400343 legacy.shelter.wood.deployed 5 -260 444
+wait 4000
+# the door faces away from the placer
+beside legacy.shelter.wood.door
+rpc legacy.shelter.wood.door Door.RPC_OpenDoor
+wait 2000
+rpc legacy.shelter.wood.door Door.RPC_CloseDoor
+wait 2000
+console decay.forcedecaytick
+wait 1000
+rpc lock.key KeyLock.RPC_Unlock
+wait 1000
+rpc lock.key BaseLock.RPC_TakeLock
+wait 1000
+give -151838493 1000
+swing -1252059217 legacy.shelter.wood.door 4
+wait 1000
+swing 200773292 legacy.shelter.wood.door 1
+wait 31000
+swing 200773292 legacy.shelter.wood.door 2
+wait 1000
+teleport -260 440
+wait 1500
+hold 607400343 1400
+place 607400343 legacy.shelter.wood.deployed 5 -260 436
+wait 5000
