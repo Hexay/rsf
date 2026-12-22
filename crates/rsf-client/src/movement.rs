@@ -62,6 +62,9 @@ pub struct Mover {
     pub ducking: f32,
     /// `InputMessage.mouseDelta`, sent with every tick until reset (mounted guns aim with it).
     pub mouse_delta: Vector3,
+    /// `PlayerTick.parentID`: the entity whose space `pos` is in, 0 for the world.
+    /// TODO(exact): `eye_pos` is built in the same space; not checked against a real client's tick
+    pub parent: u64,
     stream: TickStream,
     sent: u64,
 }
@@ -76,6 +79,7 @@ impl Mover {
             flags: ON_GROUND,
             ducking: 0.0,
             mouse_delta: Vector3::default(),
+            parent: 0,
             stream: TickStream::default(),
             sent: 0,
         }
@@ -152,7 +156,7 @@ impl Mover {
                 y: self.pos.y + self.eye_height(),
                 z: self.pos.z,
             },
-            parent_id: Default::default(),
+            parent_id: rsf_proto::generated::global::NetworkableId(self.parent),
             delta_ms: dt.as_millis().min(u128::from(u32::MAX)) as u32,
         }
     }

@@ -1,0 +1,46 @@
+//! `ride <prefab> <x> <y> <z> <ms> [m/s]`: admin teleport to a point of the nearest one's own space (a ship's
+//! deck), then tick for `ms` under whatever parents us, as the real client does ([`Client::follow_parent`]):
+//! standing, or walking to and fro at `m/s`, 2 s each way.
+
+use rsf_net::Vector3;
+
+use super::agent::Bot;
+use super::script_ent::{missing, nearest};
+use crate::client::Client;
+use crate::error::Result;
+use crate::movement::{TICK_INTERVAL, buttons};
+
+const LEG_MS: u64 = 2000;
+
+pub async fn ride(bot: &mut Bot, short: &str, at: [f32; 3], ms: u64, speed: f32) -> Result<()> {
+    let Some(n) = nearest(bot, short) else { return missing(bot, "ride", short) };
+    let Some(yaw) = bot.client()?.cache.get(n.id).map(|e| e.rot.y) else { return missing(bot, "ride", "rotation") };
+    let (s, k) = yaw.to_radians().sin_cos();
+    let (x, z) = (at[0] * k + at[2] * s, at[2] * k - at[0] * s);
+    bot.teleport_exact(n.pos.x + x, n.pos.y + at[1], n.pos.z + z).await?;
+
+    let tick = TICK_INTERVAL.as_millis() as u64;
+    let step = speed * TICK_INTERVAL.as_secs_f32();
+    let mut now = 0;
+    let c: &mut Client = bot.client()?;
+    c.drive_with(|c| {
+        c.follow_parent();
+        now += tick;
+        if now > ms {
+            return None;
+        }
+        if step == 0.0 {
+            return Some(0);
+        }
+        let back = (now / LEG_MS) % 2 == 1;
+        c.mover_mut()?.step(if back { -step } else { step });
+        Some(if back { buttons::BACKWARD } else { buttons::FORWARD })
+    })
+    .await?;
+    if let Some(m) = c.mover_mut() {
+        m.parent = 0;
+    }
+    let pos = c.cache.own_player().map_or(Vector3::default(), |e| e.pos.clone());
+    tracing::info!(?pos, "script: ride done");
+    Ok(())
+}

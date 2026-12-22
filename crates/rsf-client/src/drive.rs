@@ -17,6 +17,15 @@ impl Client {
         self.report.corrections
     }
 
+    /// Takes over a parent change of our player's snapshot: ticks from now on are in the new parent's space
+    /// and name it, as the real client's.
+    pub fn follow_parent(&mut self) {
+        let Some((parent, pos)) = self.cache.own_player().map(|e| (e.parent, e.pos.clone())) else { return };
+        if let Some(m) = self.mover.as_mut().filter(|m| m.parent != parent) {
+            (m.parent, m.pos) = (parent, pos);
+        }
+    }
+
     /// Ticks every `TICK_INTERVAL` while handling inbound traffic. `input` sets the mover's
     /// position, angles and model state for the next tick and returns its buttons, or `None` to
     /// stop.
