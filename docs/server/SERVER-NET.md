@@ -166,7 +166,7 @@ RequestUserInformation, Approved, [World × n]
 GroupEnter 1, GroupEnter 0                 PlayerInit of a dead player: Limbo + its near ring
 Entities(own, dead, Connected|ReceivingSnapshot 264, modelState 4, createdThisFrame)
 [Entities(net_global)]                     only if ClientReady.globalNetworking (real client: no)
-RPC StartLoading                           end of PlayerInit
+RPC StartLoading, ReceiveCargoPatrolPath   end of PlayerInit (the path needs the world's cargo dump)
 GroupEnter × 229, GroupChange(own)         Respawn → RespawnAt → UpdateNetworkGroup out of Limbo
 Entities(own, alive, |Sleeping|ServerFall 262424, modelState 12)   RespawnAt's immediate update
 RPC StartLoading                           end of RespawnAt

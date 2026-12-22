@@ -82,7 +82,7 @@ diffs it against the real client's vanilla join (docs/net/CAPDIFF.md); capcheck 
   map; the client does not overwrite a server-sent checksum (WorldSetup.cs:241-244, 410-413), so a
   mismatch is not expected to reject the join.
 - **Not sent yet** (allow-listed in data/capdiff-allow.toml): default items (rock/torch),
-  ReceiveCargoPatrolPath, metabolism/modifier updates, OnModelState broadcasts, world entities,
+  metabolism/modifier updates, OnModelState broadcasts, world entities,
   Client_ReceiveTrees.
   The client may show an empty belt and no monuments' NPCs; that is expected.
 
