@@ -51,12 +51,17 @@ fn calling(p: Option<&PendingGroupUpdate>) -> bool {
     p.is_some_and(|p| p.calling)
 }
 
-/// port: BaseEntity.TryScheduleUpdateNetworkGroup
+/// port: BaseEntity.TryScheduleUpdateNetworkGroup — a player's under lockstep is its handler's invoke.
 #[crate::probe::hit(vector = super::position_tick_vector::try_schedule_update_network_group)]
 pub fn try_schedule_group_update(ent: &mut EntityWorldMut, now: f32) {
-    if !calling(ent.get::<PendingGroupUpdate>()) {
-        ent.insert(PendingGroupUpdate { at: Some(now + GROUP_UPDATE_DELAY), calling: true });
+    if calling(ent.get::<PendingGroupUpdate>()) {
+        return;
     }
+    if ent.contains::<Player>() && ent.world().contains_resource::<super::invoke_handler::InvokeHandler>() {
+        let e = ent.id();
+        return ent.world_scope(|w| super::position_net::try_schedule_update_network_group(w, e));
+    }
+    ent.insert(PendingGroupUpdate { at: Some(now + GROUP_UPDATE_DELAY), calling: true });
 }
 
 /// A lockstep sender's `isCallingUpdateNetworkGroup = true` beside its `InvokeHandler` invoke (`position_net`).

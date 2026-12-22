@@ -21,6 +21,15 @@ pub fn in_ladder(world: &World, player: Entity) -> bool {
     world.get::<Player>(player).is_some_and(|p| p.ladders.count > 0)
 }
 
+/// Whether `BasePlayer.triggers` holds anything besides workbenches (`craft::workbench`).
+/// TODO(exact): only the parent, safe zone, ladder and player detection triggers.
+pub fn in_other_trigger(world: &World, player: Entity) -> bool {
+    let held = |p: &Player| p.ladders.count > 0 || !p.parent_triggers.inside.is_empty() || !p.safe_zones.inside.is_empty();
+    let id = world.get::<super::Networkable>(player).map_or(0, |n| n.id.0);
+    let detected = |t: &crate::io::detector::DetectorTriggers| t.0.values().any(|inside| inside.contains(&id));
+    world.get::<Player>(player).is_some_and(held) || world.get_resource().is_some_and(detected)
+}
+
 fn add(world: &mut World, player: Entity, by: u8) {
     if let Some(mut p) = world.get_mut::<Player>(player) {
         p.ladders.count = p.ladders.count.wrapping_add(by);

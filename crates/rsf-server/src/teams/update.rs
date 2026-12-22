@@ -163,9 +163,14 @@ pub fn on_player_init(world: &mut World, player: Entity) {
     pending_invite(world, player, &name, leader, team);
 }
 
+pub const DELAYED_TEAM_UPDATE: &str = "BasePlayer.DelayedTeamUpdate";
+
 /// port: BasePlayer.EnterGame's `Invoke(DelayedTeamUpdate, 1f)`.
 #[crate::probe::hit]
 pub fn on_enter_game(world: &mut World, player: Entity) {
+    if world.contains_resource::<crate::entity::invoke_handler::InvokeHandler>() {
+        return crate::entity::invoke_handler::invoke_randomized(world, player, DELAYED_TEAM_UPDATE, FIRST, -1.0, 0.0);
+    }
     if crate::populate::rejoin::rejoining(world) {
         return;
     }

@@ -138,9 +138,7 @@ pub fn move_item(world: &mut World, player: Entity, args: &[u8]) -> NetResult<()
     if let Some((s, _, _)) = split.filter(|_| parked) {
         super::held_parent::on_split_to_player(world, player, s);
     }
-    for item in moved {
-        super::held_parent::moved_within_player(world, player, item);
-    }
+    super::held_parent::swapped_within_player(world, player, &moved);
     match split {
         Some((s, c, _)) if parked && c == to => super::held_parent::moved_within_player(world, player, s),
         Some((s, _, _)) if !parked => super::held_parent::on_split_to_player(world, player, s),

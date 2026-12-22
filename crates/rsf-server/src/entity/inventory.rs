@@ -126,12 +126,15 @@ fn try_give_item(world: &mut World, player: Entity, short: &str, container: usiz
         return;
     };
     crate::item_create::set_ownership_by(world, &mut item, player, OWNERSHIP_BORN);
-    let held = item.held_entity;
+    let (held, itemid) = (item.held_entity, item.itemid);
     let given = world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
         world
             .get_mut::<PlayerInventory>(player)
             .is_some_and(|mut inv| inv.containers.give(&defs, item, Some(container)).is_ok())
     });
+    if given && world.get::<super::holster::Holdables>(player).is_none() {
+        super::holster::on_added_removed_before_watch(world, player, itemid);
+    }
     if given && held != 0 {
         held::set_owner_player(world, super::NetId(held), player);
     }

@@ -86,6 +86,22 @@ fn player_updates() -> ScheduleConfigs<ScheduleSystem> {
         .chain()
 }
 
+/// The frame's FixedUpdates: before its messages under lockstep, as in vanilla; elsewhere a step holds the
+/// messages of vanilla's next frame, so they run after them.
+fn fixed_steps() -> ScheduleConfigs<ScheduleSystem> {
+    (
+        crate::clocks::fixed::begin_frame,
+        crate::events::fixed_update,
+        crate::deployable::excavator::fixed_update,
+        crate::vehicle::engine::fixed_update,
+        crate::vehicle::mlrs::fixed_update,
+        crate::deployable::sam::fixed_update,
+        crate::weapons::fixed_step,
+        crate::physics::after_sync_steps,
+    )
+        .chain()
+}
+
 pub fn add_schedules(world: &mut World) {
     let mut inbound = Schedule::new(Inbound);
     inbound.add_systems(
@@ -97,6 +113,7 @@ pub fn add_schedules(world: &mut World) {
                 crate::item_physics::pose_sync::frame_start,
                 life_story::update.run_if(not(resource_exists::<StartFrame>)),
                 crate::metabolism::tod::update,
+                fixed_steps().run_if(resource_exists::<StartFrame>),
                 // FixedUpdate's trigger callbacks precede Update's messages (phase-terrainslice-s1)
                 crate::vehicle::hurt::frame,
                 crate::vehicle::hurt_ex::frame,
@@ -116,14 +133,7 @@ pub fn add_schedules(world: &mut World) {
             crate::base::frame,
             crate::building::block::placed_timers,
             (
-                crate::clocks::fixed::begin_frame,
-                crate::events::fixed_update,
-                crate::deployable::excavator::fixed_update,
-                crate::vehicle::engine::fixed_update,
-                crate::vehicle::mlrs::fixed_update,
-                crate::deployable::sam::fixed_update,
-                crate::weapons::fixed_step,
-                crate::physics::after_sync_steps,
+                fixed_steps().run_if(not(resource_exists::<StartFrame>)),
                 crate::vehicle::mount::player_sync_cycle,
                 crate::item::removes::heartbeat_slot.run_if(resource_exists::<StartFrame>),
                 // ServerMgr.Update, after every FixedUpdate: BasePlayer.ServerCycle, i.e. ServerUpdateParallel then
