@@ -129,8 +129,8 @@ every 0.25 s ± a `Random.Range(-0.025, 0.025)` draw (site `VehicleTerrainHandle
 a ray 0.5 m up the vehicle's up and 1.5 m down it (mask 161546241) names the surface: terrain =
 truth terrain.json's splat material at `GetSplatMaxIndex(point)` (tools/truth `WorldDataDump.Terrain`),
 road names `rock`/`concrete`/`gravel`/`metal`/`path` → Road, `snow`/`sand`, `zero friction`;
-no hit → ungrounded. A generated road mesh is `rock` (`GenerateRoadMeshes.RoadPhysicMaterial`). Gap: another collider's PhysicMaterial name is not in the bake (Default),
-and `TreatSnowAsIce` tags are unknown. The snowmobile's `GetModifiedDrag` (on `CarPhysics`'
+no hit → ungrounded. A generated road mesh is `rock` (`GenerateRoadMeshes.RoadPhysicMaterial`).
+Gap: another collider's PhysicMaterial name is not in the bake (Default), and `TreatSnowAsIce` tags are unknown. The snowmobile's `GetModifiedDrag` (on `CarPhysics`'
 0.25 s drag refresh, body awake): off snow/sand/ice and grounded, `prevTerrainModDrag` moves to
 `badTerrainDrag` (truth, 1.5) at 0.33/s; `InSlowMode` (`Reserved8`) once it gets there. The
 damping it sets and `SetTempDrag` (hurt-trigger contacts) are physics.
