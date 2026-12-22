@@ -24,7 +24,7 @@ console = false
 "window.sav" = "e129ffa38d2c8280ce7c180c6879d770ebcfc67d5edc7f311d2efda4cb17ec51"
 
 [expect]
-max_differ = 125
+max_differ = 120
 max_unmapped = 14
 max_kicked = 0
 max_unequal_probes = 3223
@@ -187,6 +187,9 @@ absent = [
     'rpc moveitem missing destroy @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc server_reloadstart missing destroy @ mortar.entity: AntiHack: inside terrain (terrain_kill) at Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand missing effect explosion_underwater_surface_medium @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -235,9 +238,6 @@ causes = [
     "ConsoleCommand missing effect bounce @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing effect bounce @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect bounce @ -: RPC_WantsMount: not mounted in the recording [user #]",
-    "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    'ConsoleCommand missing effect explosion_underwater_surface_medium @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "ConsoleCommand missing effect mortar_explosion_he @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: DoPlace rejected: no target entity",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
