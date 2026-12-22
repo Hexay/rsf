@@ -109,6 +109,7 @@ mod vehicle_push;
 mod vehicle_world;
 mod io_wire;
 mod join;
+mod map_markers;
 mod medical;
 mod metabolism;
 mod metabolism_fixture;
