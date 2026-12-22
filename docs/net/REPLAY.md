@@ -67,11 +67,12 @@ DET.md, DET-LOOP.md (det scenarios).
 
 Send order is judged by det entries' `sends` stream (replay/DET.md § Judge): byte-exact, a same-frame swap is a
 divergence. Window replays don't judge order (an action compares its key multisets; payload≠ pairs by key and
-entity). One exception: vanilla sends a joining player's snapshot from thread-pool tasks racing the main thread
-(`server.useplayerupdatejobs 3`, `SendSnapshotsAsync` batches), so its order there differs between two runs.
+entity). Two exceptions: § Threaded snapshot order, and this one. Vanilla sends a joining player's snapshot from
+thread-pool tasks racing the main thread (`server.useplayerupdatejobs 3`, `SendSnapshotsAsync` batches), so its order
+there differs between two runs.
 - **Span**: on the joining connection, the sends strictly between its first `StartLoading` RPC (PlayerInit) and the
-  next `FinishLoading` RPC (EnterGame). A side without both is judged exactly. Later spans (respawns), other
-  connections and every send outside the span stay exact.
+  next `FinishLoading` RPC (EnterGame). A side without both is judged exactly. This rule leaves later
+  spans (respawns), other connections and every send outside the span exact.
 - **Streams**: batches can't be recovered from a capture, so one stream per entity id (Entities, EntityDestroy,
   GroupChange, RPCMessage) and one main stream for the rest (GroupEnter, console).
 - Inside the span, a reorder that keeps every stream's sends (bytes and frame) in vanilla's order is not a
@@ -81,6 +82,29 @@ entity). One exception: vanilla sends a joining player's snapshot from thread-po
 - **Counter**: the span positions where ours' send isn't vanilla's but the rule passed: report.txt `join span: N
   sends … excused`, report.json `det.join_excused`, the regress line `N join-order excused`.
 - Code: `tools/replay/src/det/join_span.rs`.
+
+## Threaded snapshot order
+
+Outside the join the same race runs in every `BasePlayer.SendEntitySnapshots` call: chains whose entities all have a
+valid network cache go out from thread-pool batches (`SendSnapshotsAsync`), the rest from the main thread meanwhile
+(`SendSnapshotsMain`), and the call returns when both are done. Two vanilla runs of one recording differ there.
+- **Flush**: read from vanilla's capture alone. A threaded send is an `Entities` with counter 0xffffffff
+  (`SendAsSnapshot(ordered: false)`). The flush is the run of one frame's consecutive `Entities` on a connection, cut to
+  its first and last send known to be the flush's: a threaded one, or an ordered one the SnapshotQueue must have held
+  (its group entered earlier that frame, the entity older than the frame and sent once in it, the run at most
+  `server.updatebatch` long).
+- **Still exact**: every send's bytes and frame; everything outside the flush; the ordered sends among themselves; one
+  entity's sends; a parent chain among the threaded ones; the order within a batch. Batches can't be read from a
+  capture, but each but the last holds over 64 sends (`SnapshotTaskBatchCount`), so no more sends may be mutually
+  reversed than the frame had batches: with 65 or fewer threaded sends their own order is exact.
+- **Not excused**: an ordered update at the run's edge (`M U U` against `U U M`). It may be the flush's or a send just
+  before or after the call, and the capture doesn't say which: vanilla pairs part there too. Also a run with another
+  human player's threaded snapshot: occlusion (`OcclusionSendUpdates`) sends those from threads as well.
+- A failure reads `conn C threaded snapshots of frame F, stream entity N|main: …` or `… N threaded sends in reversed
+  order, K batches`.
+- **Counter**, apart from the join's: report.txt `threaded snapshots: N sends … excused: conn C fF N, …` (each flush),
+  report.json `det.threaded_excused`, the regress line `N threaded-order excused`.
+- Code: `tools/replay/src/det/threaded.rs`, judged by `join_span::judge`.
 
 ## Output
 
