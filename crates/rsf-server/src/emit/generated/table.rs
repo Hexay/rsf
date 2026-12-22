@@ -13,6 +13,7 @@ emit_table! {
     "ArrowWeapon.ForceSendMagazine" => emit_ArrowWeapon__ForceSendMagazine, this, (a0 "saveInfo": Save);
     "AttackEntity.HasAttackCooldown" => emit_AttackEntity__HasAttackCooldown, this, ();
     "AttackEntity.VerifyClientRPC" => emit_AttackEntity__VerifyClientRPC, this, (a0 "player": Ref);
+    "AutoTurret.CanUseNetworkCache" => emit_AutoTurret__CanUseNetworkCache, this, (a0 "connection": Ref);
     "AutoTurret.HasInterference" => emit_AutoTurret__HasInterference, this, ();
     "AutoTurret.HasTarget" => emit_AutoTurret__HasTarget, this, ();
     "AutoTurret.IdleTick" => emit_AutoTurret__IdleTick, this, (a0 "dt": F32);
@@ -79,6 +80,7 @@ emit_table! {
     "BaseCorpse.ShouldInheritNetworkGroup" => emit_BaseCorpse__ShouldInheritNetworkGroup, this, ();
     "BaseEntity.AntiHackPadding" => emit_BaseEntity__AntiHackPadding, this, ();
     "BaseEntity.BroadcastEntityMessage" => emit_BaseEntity__BroadcastEntityMessage, this, (a0 "msg": Ref, a1 "radius": F32, a2 "layerMask": I32);
+    "BaseEntity.CanUseNetworkCache" => emit_BaseEntity__CanUseNetworkCache, this, (a0 "connection": Ref);
     "BaseEntity.EnableGlobalBroadcast" => emit_BaseEntity__EnableGlobalBroadcast, this, (a0 "wants": Bool);
     "BaseEntity.EnableSaving" => emit_BaseEntity__EnableSaving, this, (a0 "wants": Bool);
     "BaseEntity.FindBoneID" => emit_BaseEntity__FindBoneID, this, (a0 "boneTransform": Ref);
@@ -129,6 +131,7 @@ emit_table! {
     "BaseEntity.set_OwnerID" => emit_BaseEntity__set_OwnerID, this, (a0 "value": U64);
     "BaseEntity.set_ServerPosition" => emit_BaseEntity__set_ServerPosition, this, (a0 "value": Vec3);
     "BaseEntity.set_ServerRotation" => emit_BaseEntity__set_ServerRotation, this, (a0 "value": Quat);
+    "BaseFishingRod.Save" => emit_BaseFishingRod__Save, this, (a0 "info": Save);
     "BaseGameMode.GetActiveGameMode" => emit_BaseGameMode__GetActiveGameMode, static, (a0 "serverside": Bool);
     "BaseGameMode.TryGetActiveGameMode" => emit_BaseGameMode__TryGetActiveGameMode, static, (a0 "serverside": Bool, a1 "gameMode": Ref out);
     "BaseHelicopter.DoServerDestroy" => emit_BaseHelicopter__DoServerDestroy, this, ();
@@ -136,6 +139,7 @@ emit_table! {
     "BaseLiquidVessel.DoThrow" => emit_BaseLiquidVessel__DoThrow, this, (a0 "pos": Vec3, a1 "velocity": Vec3);
     "BaseLiquidVessel.OnHeldChanged" => emit_BaseLiquidVessel__OnHeldChanged, this, ();
     "BaseLiquidVessel.StopFilling" => emit_BaseLiquidVessel__StopFilling, this, ();
+    "BaseMelee.Save" => emit_BaseMelee__Save, this, (a0 "info": Save);
     "BaseMission.PlayerRequestedValidStatesUpdate" => emit_BaseMission__PlayerRequestedValidStatesUpdate, static, (a0 "player": Ref);
     "BaseMission.PositionGenerator.TryAlignToGround" => emit_BaseMission_PositionGenerator__TryAlignToGround, static, (a0 "wishPosition": Vec3, a1 "correctedPosition": Vec3 out);
     "BaseMission.PositionGenerator.TryGetPosition" => emit_BaseMission_PositionGenerator__TryGetPosition, this, (a0 "instance": Ref, a1 "outPosition": Vec3 out, a2 "depth": I32);
@@ -288,6 +292,8 @@ emit_table! {
     "BasePlayer.set_estimatedSpeed2D" => emit_BasePlayer__set_estimatedSpeed2D, this, (a0 "value": F32);
     "BasePlayer.set_estimatedVelocity" => emit_BasePlayer__set_estimatedVelocity, this, (a0 "value": Vec3);
     "BasePlayer.set_requestingReputationUpdate" => emit_BasePlayer__set_requestingReputationUpdate, this, (a0 "value": Bool);
+    "BasePortal.LinkPortal" => emit_BasePortal__LinkPortal, this, ();
+    "BasePortal.Save" => emit_BasePortal__Save, this, (a0 "info": Save);
     "BaseProjectile.AmmoFraction" => emit_BaseProjectile__AmmoFraction, this, ();
     "BaseProjectile.GetDamageScale" => emit_BaseProjectile__GetDamageScale, this, (a0 "getMax": Bool);
     "BaseProjectile.GetDistanceScale" => emit_BaseProjectile__GetDistanceScale, this, (a0 "getMax": Bool);
@@ -386,6 +392,7 @@ emit_table! {
     "BuildingManager.Building.Add" => emit_BuildingManager_Building__Add, this, (a0 "ent": Ref);
     "BuildingManager.Building.IsEmpty" => emit_BuildingManager_Building__IsEmpty, this, ();
     "BuildingManager.Building.Remove" => emit_BuildingManager_Building__Remove, this, (a0 "ent": Ref);
+    "BuildingPrivilegeRetro.Save" => emit_BuildingPrivilegeRetro__Save, this, (a0 "info": Save);
     "BuildingPrivlidge.CanUseNetworkCache" => emit_BuildingPrivlidge__CanUseNetworkCache, this, (a0 "connection": Ref);
     "Buoyancy.DefaultWaterImpact" => emit_Buoyancy__DefaultWaterImpact, static, ();
     "BuriedItems.DoUpdate" => emit_BuriedItems__DoUpdate, this, ();
@@ -426,6 +433,7 @@ emit_table! {
     "ChickenCoop.ChickenCoopWorkQueue.RunJob" => emit_ChickenCoop_ChickenCoopWorkQueue__RunJob, this, (a0 "entity": Ref);
     "ClanChangeTracker.HandleEvents" => emit_ClanChangeTracker__HandleEvents, this, ();
     "Climate.CheckRainGracePeriod" => emit_Climate__CheckRainGracePeriod, this, ();
+    "CodeLock.CanUseNetworkCache" => emit_CodeLock__CanUseNetworkCache, this, (a0 "connection": Ref);
     "CodeLock.TryUnlock" => emit_CodeLock__TryUnlock, this, (a0 "rpc": Ref);
     "CommandBlock.Load" => emit_CommandBlock__Load, this, (a0 "info": Ref);
     "CommandBlock.RPC_SetCommand" => emit_CommandBlock__RPC_SetCommand, this, (a0 "msg": Ref);
@@ -434,6 +442,7 @@ emit_table! {
     "CompleteTrain.get_IsLinedUpToUnload" => emit_CompleteTrain__get_IsLinedUpToUnload, this, ();
     "ComputerStation.Save" => emit_ComputerStation__Save, this, (a0 "info": Save);
     "ConnectionQueue.JoinedGame" => emit_ConnectionQueue__JoinedGame, this, (a0 "connection": Ref);
+    "ConstructableEntity.Save" => emit_ConstructableEntity__Save, this, (a0 "info": Save);
     "ContainerIOEntity.DoServerDestroy" => emit_ContainerIOEntity__DoServerDestroy, this, ();
     "ContainerIOEntity.GetIdealSlot" => emit_ContainerIOEntity__GetIdealSlot, this, (a0 "player": Ref, a1 "container": Ref, a2 "item": Ref);
     "ContainerIOEntity.OnDied" => emit_ContainerIOEntity__OnDied, this, (a0 "info": Hit);
@@ -491,6 +500,7 @@ emit_table! {
     "DroppedItemContainer.CalculateRemovalTime" => emit_DroppedItemContainer__CalculateRemovalTime, this, ();
     "DroppedItemContainer.Save" => emit_DroppedItemContainer__Save, this, (a0 "info": Save);
     "DroppedItemContainer.ShouldInheritNetworkGroup" => emit_DroppedItemContainer__ShouldInheritNetworkGroup, this, ();
+    "DudTimedExplosive.Save" => emit_DudTimedExplosive__Save, this, (a0 "info": Save);
     "DummySwitch.GetPassthroughAmount" => emit_DummySwitch__GetPassthroughAmount, this, (a0 "outputSlot": I32);
     "ElectricBattery.Save" => emit_ElectricBattery__Save, this, (a0 "info": Save);
     "ElectricBattery.SetDischarging" => emit_ElectricBattery__SetDischarging, this, (a0 "wantsOn": Bool);
@@ -518,6 +528,7 @@ emit_table! {
     "FlameThrower.OnHeldChanged" => emit_FlameThrower__OnHeldChanged, this, ();
     "FlameTurret.UpdateFlameTurretWorkQueue.ShouldAdd" => emit_FlameTurret_UpdateFlameTurretWorkQueue__ShouldAdd, this, (a0 "entity": Ref);
     "FluidSwitch.GetPassthroughAmount" => emit_FluidSwitch__GetPassthroughAmount, this, (a0 "outputSlot": I32);
+    "FrankensteinTable.Save" => emit_FrankensteinTable__Save, this, (a0 "info": Save);
     "GamePhysics.TraceRealm" => emit_GamePhysics__TraceRealm, unrunnable, (a0 "realm": I32, a1 "ray": Unsupported, a2 "radius": F32, a3 "hitInfo": Ref out, a4 "maxDistance": F32, a5 "layerMask": I32, a6 "triggerInteraction": I32, a7 "ignoreEntity": Ref);
     "GlobalNetworkHandler.TrySendNetworkUpdate" => emit_GlobalNetworkHandler__TrySendNetworkUpdate, this, (a0 "net": Ref);
     "GraveyardFence.ServerInit" => emit_GraveyardFence__ServerInit, this, ();
@@ -527,6 +538,8 @@ emit_table! {
     "GrowableEntity.SetGrowing" => emit_GrowableEntity__SetGrowing, this, (a0 "state": Bool);
     "GrowableGeneEncoding.Set" => emit_GrowableGeneEncoding__Set, static, (a0 "storage": I32, a1 "slot": I32, a2 "value": I32);
     "GunTrap.GunTrapScanWorkQueue.ShouldAdd" => emit_GunTrap_GunTrapScanWorkQueue__ShouldAdd, this, (a0 "entity": Ref);
+    "HalloweenDungeon.Save" => emit_HalloweenDungeon__Save, this, (a0 "info": Save);
+    "HalloweenDungeon.SpawnSubEntities" => emit_HalloweenDungeon__SpawnSubEntities, this, ();
     "HarborCrane.UpdateArmSupports" => emit_HarborCrane__UpdateArmSupports, this, (a0 "fwd": Vec3);
     "HarborCraneContainerPickup.AssignDestination" => emit_HarborCraneContainerPickup__AssignDestination, this, (a0 "destinations": Ref, a1 "targetShip": Ref, a2 "delay": F32);
     "HarborCraneContainerPickup.CheckMoveQueue" => emit_HarborCraneContainerPickup__CheckMoveQueue, this, ();
@@ -552,6 +565,7 @@ emit_table! {
     "HelicopterTurret.TurretThink" => emit_HelicopterTurret__TurretThink, this, ();
     "HitInfo.get_InitiatorPlayer" => emit_HitInfo__get_InitiatorPlayer, this, ();
     "HitInfo.get_attackNormal" => emit_HitInfo__get_attackNormal, this, ();
+    "HittableByTrains.SaveComponent" => emit_HittableByTrains__SaveComponent, this, (a0 "info": Save);
     "HotAirBalloon.CanModifyEquipment" => emit_HotAirBalloon__CanModifyEquipment, this, ();
     "HotAirBalloon.IsValidSAMTarget" => emit_HotAirBalloon__IsValidSAMTarget, this, (a0 "staticRespawn": Bool);
     "HotAirBalloon.OnHealthChanged" => emit_HotAirBalloon__OnHealthChanged, this, (a0 "oldvalue": F32, a1 "newvalue": F32);
@@ -564,6 +578,7 @@ emit_table! {
     "HumanNPC.IsTarget" => emit_HumanNPC__IsTarget, this, (a0 "entity": Ref);
     "HumanNPC.IsThreat" => emit_HumanNPC__IsThreat, this, (a0 "entity": Ref);
     "HumanNPC.StartHealth" => emit_HumanNPC__StartHealth, this, ();
+    "HuntingTrophy.Save" => emit_HuntingTrophy__Save, this, (a0 "info": Save);
     "IOEntity.Save" => emit_IOEntity__Save, this, (a0 "info": Save);
     "IOEntity.TouchIOState" => emit_IOEntity__TouchIOState, this, ();
     "IceFence.ServerInit" => emit_IceFence__ServerInit, this, ();
@@ -618,6 +633,7 @@ emit_table! {
     "JunkPileWater.get_Entity" => emit_JunkPileWater__get_Entity, this, ();
     "Kayak.BoatDecay" => emit_Kayak__BoatDecay, this, ();
     "Kayak.CalculateDesiredDrag" => emit_Kayak__CalculateDesiredDrag, this, ();
+    "KeyLock.ShouldNetworkOwnerInfo" => emit_KeyLock__ShouldNetworkOwnerInfo, this, ();
     "Landmine.Arm" => emit_Landmine__Arm, this, ();
     "LargeShredder.Update" => emit_LargeShredder__Update, this, ();
     "LegacyShelter.Hurt" => emit_LegacyShelter__Hurt, this, (a0 "info": Hit);
@@ -625,6 +641,7 @@ emit_table! {
     "LegacyShelterDoor.DecayTick" => emit_LegacyShelterDoor__DecayTick, this, (a0 "force": Bool);
     "LiquidContainer.CalculateCurrentEnergy" => emit_LiquidContainer__CalculateCurrentEnergy, this, (a0 "inputAmount": I32, a1 "inputSlot": I32);
     "LiquidContainer.OnInventoryDirty" => emit_LiquidContainer__OnInventoryDirty, this, ();
+    "LockOnLauncher.Save" => emit_LockOnLauncher__Save, this, (a0 "info": Save);
     "LootContainer.CancelLootRefreshCountdown" => emit_LootContainer__CancelLootRefreshCountdown, this, ();
     "LootContainer.DoServerDestroy" => emit_LootContainer__DoServerDestroy, this, ();
     "LootContainer.GenerateScrap" => emit_LootContainer__GenerateScrap, this, ();
@@ -790,6 +807,7 @@ emit_table! {
     "PoweredRemoteControlEntity.get_ViewerCount" => emit_PoweredRemoteControlEntity__get_ViewerCount, this, ();
     "PowergridManager.Save" => emit_PowergridManager__Save, this, (a0 "info": Save);
     "PressButton.ResetIOState" => emit_PressButton__ResetIOState, this, ();
+    "ProceduralDynamicDungeon.ServerInit" => emit_ProceduralDynamicDungeon__ServerInit, this, ();
     "ProjectileWeaponMod.ServerInit" => emit_ProjectileWeaponMod__ServerInit, this, ();
     "RFManager.ClampFrequency" => emit_RFManager__ClampFrequency, static, (a0 "freq": I32);
     "RFReceiver.GetPassthroughAmount" => emit_RFReceiver__GetPassthroughAmount, this, (a0 "outputSlot": I32);
@@ -1005,6 +1023,7 @@ emit_table! {
     "ShutterFrame.ShouldInvalidateCache" => emit_ShutterFrame__ShouldInvalidateCache, this, (a0 "id": U8);
     "Signage.Save" => emit_Signage__Save, this, (a0 "info": Save);
     "SimpleLight.ResetIOState" => emit_SimpleLight__ResetIOState, this, ();
+    "SimplePrivilege.Save" => emit_SimplePrivilege__Save, this, (a0 "info": Save);
     "SimpleShark.GetCurrentSpeed" => emit_SimpleShark__GetCurrentSpeed, this, ();
     "SimpleShark.IdleState.State_Weight" => emit_SimpleShark_IdleState__State_Weight, this, ();
     "SimpleShark.UpdateSpeed" => emit_SimpleShark__UpdateSpeed, this, (a0 "delta": F32);
@@ -1023,6 +1042,7 @@ emit_table! {
     "Spawnable.Save" => emit_Spawnable__Save, this, (a0 "info": Save);
     "SpiderWeb.Fresh" => emit_SpiderWeb__Fresh, this, ();
     "Splitter.OnCircuitChanged" => emit_Splitter__OnCircuitChanged, this, (a0 "forceUpdate": Bool);
+    "SprayCanColorChangeEntityComponent.SaveComponent" => emit_SprayCanColorChangeEntityComponent__SaveComponent, this, (a0 "info": Save);
     "Sprinkler.Save" => emit_Sprinkler__Save, this, (a0 "info": Save);
     "StabilityEntity.ParentForcesFullStability" => emit_StabilityEntity__ParentForcesFullStability, this, ();
     "StabilityEntity.Save" => emit_StabilityEntity__Save, this, (a0 "info": Save);
@@ -1101,6 +1121,9 @@ emit_table! {
     "VineMountable.Save" => emit_VineMountable__Save, this, (a0 "info": Save);
     "WakeAIZ.FilterIgnorenNPC" => emit_WakeAIZ__FilterIgnorenNPC, this, (a0 "p": Ref);
     "WakeAIZ.get_TimeBetweenTicksInactiveZone" => emit_WakeAIZ__get_TimeBetweenTicksInactiveZone, this, ();
+    "WantedPoster.ClearPlayer" => emit_WantedPoster__ClearPlayer, this, (a0 "msg": Ref);
+    "WantedPoster.Save" => emit_WantedPoster__Save, this, (a0 "info": Save);
+    "WantedPoster.UpdatePoster" => emit_WantedPoster__UpdatePoster, this, (a0 "msg": Ref);
     "WaterInflatable.OnCollision" => emit_WaterInflatable__OnCollision, this, (a0 "collision": Ref, a1 "hitEntity": Ref);
     "WaterLevel.Test" => emit_WaterLevel__Test__UnityEngine_Vector3_System_Boolean_System_Boolean_BaseEntity, static, (a0 "pos": Vec3, a1 "waves": Bool, a2 "volumes": Bool, a3 "forEntity": Ref);
     "WaterPump.UpdateOutputs" => emit_WaterPump__UpdateOutputs, this, ();

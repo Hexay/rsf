@@ -28,7 +28,7 @@ max_differ = 6
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 22
+max_state_diffs = 21
 max_payload_diffs = 54
 absent = [
     "rpc rpc_setalarms missing update @ electric.digitalclock.deployed: -",

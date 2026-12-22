@@ -119,6 +119,9 @@ pub struct Node {
     /// `save = true` probes: base64 of the entity's disk `Save()` (`ProtoBuf.Entity`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub save: Option<String>,
+    /// `cachedTime.RealTimeSinceStartup` bits of that `Save()` (captures since 2026-12-22).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub save_rt: Option<Value>,
     /// Post only: the call killed it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub destroyed: bool,

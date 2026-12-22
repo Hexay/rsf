@@ -156,6 +156,7 @@ fn restored_snapshots_match_vanilla() {
             for_connection: ConnId(1),
             time: vanilla.base_entity.as_ref().map_or(0.0, |b| b.time),
             frame: u64::MAX,
+            real: None,
             for_disk: false,
         };
         let ours = save(world, e, info).unwrap();

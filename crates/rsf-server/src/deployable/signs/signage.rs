@@ -197,10 +197,12 @@ pub fn update_poster(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
         return Ok(());
     }
     let mut r = rpc.read();
-    r.u64().or_kick(rpc)?;
-    r.game_string(256).or_kick(rpc)?;
+    let id = r.u64().or_kick(rpc)?;
+    let name = r.game_string(256).or_kick(rpc)?.to_owned();
     let image = bytes_or_null(&mut r, rpc)?;
+    poster(world, rpc.target, |p| (p.player_id, p.player_name) = (id, Some(name)));
     ctx::set_local(world, rpc.target, RESERVED1, true);
+    let mut crc = 0;
     if let Some(jpg) = image {
         let size = fields::field(world, rpc.target, "TextureSize");
         let dim = |k: &str| size.as_ref().and_then(|s| s[k].as_i64()).unwrap_or(0) as i32;
@@ -208,15 +210,49 @@ pub fn update_poster(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
             rpc.reject("IsValidJPG");
             return Ok(());
         }
+        crc = file_storage::crc(&jpg, file_storage::Kind::Jpg);
     }
+    poster(world, rpc.target, |p| p.image_crc = crc);
     ctx::update(world, rpc.target);
     Ok(())
 }
+
+/// `WantedPoster`'s fields, kept in its record's `wantedPoster` (`entity::class_saves`).
+fn poster(world: &mut World, e: Entity, set: impl FnOnce(&mut rsf_proto::generated::protobuf::WantedPoster)) {
+    if let Some(mut r) = world.get_mut::<crate::entity::saved::Restored>(e) {
+        set(r.0.wanted_poster.get_or_insert_with(Default::default));
+    }
+}
+
+fn poster_of(w: &World, e: Entity) -> Option<rsf_proto::generated::protobuf::WantedPoster> {
+    ctx::is(w, e, "WantedPoster").then(|| w.get::<crate::entity::saved::Restored>(e).and_then(|r| r.0.wanted_poster.as_deref().cloned()).unwrap_or_default())
+}
+
+macro_rules! poster_field {
+    ($path:literal, $f:ident, $ty:ty, |$x:ident| $v:expr) => {
+        crate::probe::inventory::submit! {
+            crate::watch::Field {
+                path: $path,
+                read: |w, e| poster_of(w, e).map(|p| { let $x = p.$f; $v }),
+                set: Some(|w, e, v| {
+                    let new = <$ty as crate::vector::FromValue>::from_value(v).ok_or_else(|| format!("can't decode {v}"))?;
+                    poster(w, e, |p| p.$f = new);
+                    Ok(())
+                }),
+            }
+        }
+    };
+}
+
+poster_field!("playerId", player_id, u64, |x| crate::probe::V::Id(x));
+poster_field!("playerName", player_name, Option<String>, |x| x.map_or(crate::probe::V::Null, crate::probe::V::Str));
+poster_field!("imageCrc", image_crc, u32, |x| crate::probe::V::Int(x.into()));
 
 /// port: WantedPoster.ClearPlayer
 #[crate::probe::hit]
 pub fn clear_poster(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     if can_update(world, rpc.player, rpc.target) {
+        poster(world, rpc.target, |p| *p = rsf_proto::generated::protobuf::WantedPoster { player_name: Some(String::new()), ..Default::default() });
         ctx::set_local(world, rpc.target, RESERVED1, false);
         ctx::update(world, rpc.target);
     }

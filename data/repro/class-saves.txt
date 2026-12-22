@@ -1,0 +1,70 @@
+# botfarm repro script, `up --world default`: Save overrides whose state is the entity's record (entity/class_saves.rs),
+# to a connected viewer: posters, portals (the entries link their dungeon's exit), a trophy with a bear's head, the
+# Frankenstein table (empty, then with items), siege constructables, a train barricade, the shelter's and the
+# tugboat's privilege (authorised: class-saves-built.txt), shelves with a spray colour, a box's code and key lock,
+# held melee / rod / launcher.
+god
+wait 2000
+clear 25
+spawn wantedposter.wantedposter2 6
+spawn huntingtrophylarge.deployed 8
+spawn halloweenportalexit 10
+spawn xmasportalexit 12
+spawn ballista.constructable.entity 14
+spawn catapult.constructable.entity 20
+spawn trainbarricade 26
+spawn salvaged_industrial_shelves.deployed 9
+spawn legacy.shelter.wood.small_privilege 7
+spawn tugboat_privilege 7
+wait 1000
+spawn frankensteintable.deployed 5
+wait 1000
+fill frankensteintable.deployed -134959124 1
+wait 500
+fill frankensteintable.deployed -1624770297 1
+wait 1000
+# UInt64 id 7, String "Zed", no image
+rpcx wantedposter.wantedposter2 WantedPoster.UpdatePoster 0700000000000000030000005a656400000000
+wait 1000
+rpc wantedposter.wantedposter2 WantedPoster.ClearPlayer
+wait 1000
+console player.createtrophy assets/rust.ai/agents/bear/bear.prefab
+fill huntingtrophylarge.deployed 209218760 1
+rpc huntingtrophylarge.deployed HuntingTrophy.ServerRequestSubmit
+wait 1000
+give -596876839 1
+rpch -596876839 SprayCan.Server_SetEntityColour salvaged_industrial_shelves.deployed 03000000
+wait 1000
+spawn halloweenportalentry 10
+wait 1000
+spawn xmasportalentry 12
+wait 1500
+flat -50 -40 80
+clear 14
+# after the flat teleport, a spawn reaches the bot seconds late (elevator.txt)
+wait 6000
+spawn box.wooden.large 6
+wait 1500
+give 1159991980 1
+deploy 1159991980 box.wooden.large
+wait 1500
+kill box.wooden.large
+wait 1000
+spawn box.wooden.large 6
+wait 1500
+give -850982208 1
+deploy -850982208 box.wooden.large
+wait 1500
+spawn explosive.satchel.deployed 15
+give 963906841 1
+wield 963906841
+wait 1000
+give 1326180354 1
+wield 1326180354
+wait 1000
+give 1569882109 1
+wield 1569882109
+wait 1000
+give -218009552 1
+wield -218009552
+wait 1500
