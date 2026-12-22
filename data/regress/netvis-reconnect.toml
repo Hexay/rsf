@@ -21,11 +21,11 @@ console = false
 "window.sav" = "1f75b0cf58aca7e058577f4ce13a1f8900de8f1a9762c758545ca4048a937d60"
 
 [expect]
-max_differ = 33
+max_differ = 30
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1546
-max_payload_diffs = 102
+max_payload_diffs = 100
 absent = [
     "ConsoleCommand extra destroy spear_wooden.entity @ -: -",
     "ConsoleCommand extra spawn player @ -: -",
@@ -177,6 +177,9 @@ absent = [
     "rpc sv_requestfile missing update @ calf: -",
     "ConsoleCommand missing destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc playerattack extra destroy player @ player: -",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn spear_wooden.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra effect generic1 @ -: -",
@@ -185,6 +188,7 @@ causes = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: -",
     "ConsoleCommand extra spawn building_planner.entity @ -: -",
+    "ConsoleCommand extra spawn building_planner.entity @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand missing console player.cinematic_play @ -: MoveItem: no item #",
     "ConsoleCommand missing destroy @ -: MoveItem: no container #",
     "ConsoleCommand missing destroy @ -: SV_Drink refused at Vec# { x: #.#, y: #.#, z: #.# } (player at Vec# { x: #.#, y: #.#, z: #.# })",
@@ -194,9 +198,6 @@ causes = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand missing spawn building_planner.entity @ -: -",
-    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing spawn spear_wooden.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc cancelclicked extra rpc updateditemcontainer @ modular_car_1mod_trade: ShopFront.CancelClicked: IsVisible(#.#)",
     "rpc itemcmd extra effect generic1 @ -: -",
     "rpc itemcmd extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",

@@ -73,7 +73,8 @@ memory (`on_hurt`); `BaseCombatEntity.Hurt` keeps `lastAttacker`, `lastDealtDama
 | Fresh world (no save loaded, free clock): `SpawnHandler.InitialSpawn`'s groups half walks SpawnHandler's list after `tick::install`, re-reading its length each step (dwellings spawned on the way append their groups, as vanilla's `j < Count`); NPCSpawners wait for their navmesh (`LateSpawn`). Vanilla 1000/12345 probe (`out/npc48/fresh/probe.jsonl`): 85 `SpawnGroup` + 22 `NPCSpawner` + 9 `IndividualSpawner` SpawnInitial from `ServerMgr.Initialize`, the NPCSpawners' spawn 10 s later from `LateSpawn` | `spawn_group/tick.rs` `initial_spawn`, `determinism/start.rs` `install_free` |
 | Dwelling groups: `SpawnGroup.Awake` registers non-temporary ones in SpawnHandler's walk; the dwelling's kill clears them, then `OnDestroy` swap-removes them (ListHashSet) — npcw1: 5 dwellings die at f128, walk cycle 104 as vanilla | `spawn_group/npc.rs`, `spawn_group/tick.rs` |
 | `SenseHost` (grids by distance, cell then net id; `CanSeeTarget` per owner type) | `sense.rs` |
-| `AgentHost` (rsf-ai `Agent` on rsf-nav), movement tick, body placement | `agent.rs` |
+| `AgentHost` (rsf-ai `Agent` on rsf-nav), movement tick; body placement, a parented NPC's pose and eyes | `agent.rs`; `body.rs` |
+| A cargo ship spawner's `VirtualInfoZone` and `AStarGraph` (EVENTS.md § Cargo ship), read through the NPC's spawn group; A* destinations (rsf-npc `nav_astar.rs`) and the A* movement tick: `MoveTowards` the path's next node at `Speed · fraction` over the tick's realtime delta | `spawner_nav.rs` |
 | `Arms`; the held weapon's `ServerUse` is `held_port::server_use_with` (BaseProjectile's: `guns/server_use.rs`) | `arms.rs` |
 | Event entities' calls (Bradley `InitScientist`, recall, `MountAPC` hand-back, `LoadAIDesignAtIndex`) | `events_api.rs` |
 

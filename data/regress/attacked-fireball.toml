@@ -24,7 +24,7 @@ frame_grid = true
 "window.sav" = "770ab8bea93b7d42715d6e44fef7f551f32d28c1090c5530de45f828aba0f610"
 
 [expect]
-max_differ = 31
+max_differ = 30
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
@@ -167,6 +167,7 @@ absent = [
     "ConsoleCommand missing rpc rpcfire @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc rpcfire @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/npc/sam_site_turret/sam_site_turret_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_getleaderboard extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc sv_requestfile extra destroy stag @ researchtable_deployed: eat → #: no corpse there",
 ]
 causes = [
     "ConsoleCommand extra destroy mobileinventory.entity @ -: player hurt: #.# type # health #.# [player #]",
@@ -192,7 +193,6 @@ causes = [
     "rpc sendfilling missing rpc rpc_triggeralarm @ waterbucket.entity: -",
     "rpc server_addsavednumber missing rpc rpc_triggeralarm @ mobilephone.weapon: -",
     "rpc server_getleaderboard extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc sv_requestfile extra destroy stag @ researchtable_deployed: eat → #: no corpse there",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: DoDemolish rejected: CanDemolish",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc togglepilotlight extra spawn lamb @ militaryflamethrower.entity: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",

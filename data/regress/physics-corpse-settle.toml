@@ -26,7 +26,7 @@ max_unmapped = 6
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 565
-max_payload_diffs = 225
+max_payload_diffs = 223
 absent = [
     "ConsoleCommand missing rpc client_clearteam @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn cannon.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

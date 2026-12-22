@@ -13,6 +13,7 @@ use rsf_physics::Vec3 as PVec3;
 
 use crate::building::geom::{euler, euler_angles, mul, rot as rot_vec};
 use crate::building::{Block, Placed};
+use crate::deployable::small::legacy_shelter;
 use crate::entity::bounds::rotation_of;
 use crate::entity::invoke::Invoke;
 use crate::entity::player::Player;
@@ -44,6 +45,10 @@ pub fn hurt(world: &mut World, e: Entity, info: &mut HitInfo) -> Outcome {
     if let Some(tower) = crate::vehicle::siege_tower::tower_of(world, e) {
         let died = !is_dead(world, tower) && crate::vehicle::siege_tower::protected_hurt(world, tower, info);
         return if died && die(world, tower) { Outcome::PassedOnDied(tower) } else { Outcome::Alive };
+    }
+    if let Some(shelter) = legacy_shelter::hurt_owner(world, e) {
+        let died = shelter.filter(|&s| legacy_shelter::protected_hurt(world, s, info));
+        return died.map_or(Outcome::Alive, Outcome::PassedOnDied);
     }
     if is_dead(world, e) {
         return Outcome::Alive;
@@ -79,6 +84,7 @@ pub fn hurt(world: &mut World, e: Entity, info: &mut HitInfo) -> Outcome {
             crate::vehicle::siege_tower::protected_hurt(world, d, info);
         }
     }
+    legacy_shelter::hurt(world, e, info);
     Outcome::Alive
 }
 

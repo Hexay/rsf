@@ -166,13 +166,14 @@ absent = [
     "rpc doplace missing rpc client_setjustattacked @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
     "rpc doplace missing rpc client_startreloading @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
     'rpc doplace missing spawn generic_world @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     'rpc doplace extra console echo @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
     'rpc doplace extra console gametip.showtoast_translated @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
     "rpc doplace extra rpc signalfromserverex @ building_planner.entity: -",

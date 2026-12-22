@@ -14,7 +14,7 @@ use super::data::Zone;
 use crate::entity::Transform;
 
 /// Virtual zone ids: `VIRTUAL + parent.index()`, so NPCs sharing a parent share point claims.
-const VIRTUAL: usize = 1 << 32;
+pub(super) const VIRTUAL: usize = 1 << 32;
 
 /// `NPCPlayer.VirtualInfoZone`: a zone whose points (`zone`, local to `parent`) ride the parent's
 /// current pose. `HumanNPC.GetInformationZone` and `HumanPathFinder` return it while set.
@@ -144,7 +144,7 @@ pub fn pose(pos: V3, q: [f32; 4], z: &Zone) -> Zone {
 impl Live<'_> {
     /// The NPC's virtual zone id, if one is set and its parent still exists.
     pub(super) fn virtual_zone(&self) -> Option<usize> {
-        let v = self.w.get::<VirtualInfoZone>(self.e)?;
+        let Some(v) = self.w.get::<VirtualInfoZone>(self.e) else { return self.anchored_zone_id() };
         self.w.get::<Transform>(v.parent)?;
         Some(VIRTUAL + v.parent.index_u32() as usize)
     }
@@ -153,6 +153,9 @@ impl Live<'_> {
     pub(super) fn zone(&self, zi: usize) -> Option<Cow<'_, Zone>> {
         if zi < VIRTUAL {
             return self.data.zones.get(zi).map(Cow::Borrowed);
+        }
+        if self.anchored_zone_id() == Some(zi) {
+            return self.anchored_zone().map(Cow::Owned);
         }
         let v = self.w.get::<VirtualInfoZone>(self.e).filter(|v| VIRTUAL + v.parent.index_u32() as usize == zi)?;
         let tf = self.w.get::<Transform>(v.parent)?;

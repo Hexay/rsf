@@ -23,7 +23,7 @@ console = false
 "window.sav" = "78d171f6ec9851afdec52d0c60e105919d3eb0173da4b5b714ef7598e201ea2a"
 
 [expect]
-max_differ = 16
+max_differ = 15
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -52,6 +52,7 @@ absent = [
     "rpc server_getleaderboard extra rpc updateditemcontainer @ clan_manager: -",
     "rpc locksign missing destroy @ sign.post.single: -",
     "rpc server_acceptinvitation missing destroy @ clan_manager: -",
+    "ConsoleCommand missing spawn hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra spawn building_planner.entity @ -: -",
@@ -59,7 +60,6 @@ causes = [
     "ConsoleCommand missing effect barricade_spawn @ -: -",
     "ConsoleCommand missing rpc client_resetline @ -: -",
     "ConsoleCommand missing spawn building_planner.entity @ -: -",
-    "ConsoleCommand missing spawn hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient missing update @ dpv.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc dodemolish missing effect barricade_spawn @ sign.post.single: DoDemolish rejected: CanDemolish",
     "rpc moveitem missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",

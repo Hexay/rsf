@@ -10,7 +10,8 @@ namespace Rsf.Truth
     /// cargo.&lt;size&gt;.&lt;seed&gt;.json: the cargo ship event's data (docs/server/EVENTS.md § Cargo ship). `ship`:
     /// CargoShip's serialized fields (HeliDump.Fields), the pose chains of the transforms they name
     /// (`transforms`) and of each `crateSpawns` entry (`crateSpawns`, in list order), `layouts`,
-    /// the layouts' scientist `spawnGroups`, its `triggerParents` (ParentDump's records).
+    /// the layouts' scientist `spawnGroups` and their `astarGraphs` (NpcSpawnerDump), its
+    /// `triggerParents` (ParentDump's records).
     /// World-dependent (hence the per-world name): `oceanPatrolFar` (generated at boot),
     /// `harbors` (CargoShip.harbors after CalculateHarborApproachNodes: approach node, path nodes'
     /// positions and maxVelocityOnApproach, the harbor transform), `ferryAvoid` (every collider
@@ -40,7 +41,9 @@ namespace Rsf.Truth
                 foreach (var t in ship.crateSpawns) crates.Add(HeliDump.ChainOf(t, go.transform));
                 root["crateSpawns"] = crates;
                 root["layouts"] = ship.layouts?.Length ?? 0;
-                root["spawnGroups"] = SpawnGroups(ship, go.transform);
+                var graphs = new List<BasePath>();
+                root["spawnGroups"] = SpawnGroups(ship, go.transform, graphs);
+                root["astarGraphs"] = NpcSpawnerDump.Graphs(graphs, go.transform);
                 // the ship isn't in components.json: its parenting triggers (scientists, players)
                 var parents = new List<object>();
                 ParentDump.Add(new Ser(maxDepth: 4, maxList: 128), go, parents);
@@ -59,7 +62,7 @@ namespace Rsf.Truth
 
         /// Each layout's SpawnGroups (NPCSpawners: the ship's scientists): fields, `$layout`, pose chain
         /// under the ship, and every spawn point with its own `activeSelf` (layouts are inactive in the prefab).
-        private static List<object> SpawnGroups(CargoShip ship, Transform root)
+        private static List<object> SpawnGroups(CargoShip ship, Transform root, List<BasePath> graphs)
         {
             var ser = new Ser(maxDepth: 2, maxList: 64);
             var list = new List<object>();
@@ -83,6 +86,7 @@ namespace Rsf.Truth
                         points.Add(pr);
                     }
                     rec["$points"] = points;
+                    if (sg is NPCSpawner s) NpcSpawnerDump.Add(rec, s, ship.layouts[i].transform, root, graphs);
                     list.Add(rec);
                 }
             }

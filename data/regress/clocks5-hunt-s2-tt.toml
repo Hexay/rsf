@@ -28,15 +28,19 @@ console = false
 "window.sav" = "d25008465667d49e8c8af24c56bdc9f3e11aa64b1497b9aa16fe9defa03f5456"
 
 [expect]
-max_differ = 39
+max_differ = 31
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 17
 max_state_diffs = 97
-max_payload_diffs = 65
+max_payload_diffs = 64
 absent = [
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: player hurt: #.# type # health #.# [player #]",
@@ -45,10 +49,6 @@ causes = [
     "ConsoleCommand missing destroy sheep @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing destroy squirrel @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc dodemolish missing spawn pistol_revolver.entity @ industrialcrafter.deployed: DoDemolish rejected: CanDemolish",
     "rpc doimmediatedemolish missing destroy modular_car_i4_engine_storage @ modular_car_i4_engine_storage: player hurt: #.# type # health #.# [player #]",
     "rpc doimmediatedemolish missing rpc client_receiveteaminfo @ sign.post.town: player hurt: #.# type # health #.# [player #]",

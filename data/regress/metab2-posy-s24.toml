@@ -24,7 +24,7 @@ frame_grid = true
 "window.sav" = "0412615cc1d4b7caf232c5a350e2e8fd5d513cddd596d248518e70b911b88f65"
 
 [expect]
-max_differ = 6
+max_differ = 5
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 211
@@ -63,11 +63,11 @@ absent = [
     "ConsoleCommand extra destroy wolf2 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy wolf2 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc doplace extra destroy polarbear @ building_planner.entity: -",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     'rpc doplace missing destroy @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
     "rpc moveitem extra destroy building_planner.entity @ -: -",
     "rpc moveitem extra destroy building_planner.entity @ -: player hurt: #.# type # health #.# [player #]",

@@ -24,7 +24,7 @@ console = false
 "window.sav" = "6f5ee610757b0430d405cf16d7c081fe2e251daabef5468a42e9c0b931bfa3bb"
 
 [expect]
-max_differ = 26
+max_differ = 25
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -135,6 +135,7 @@ absent = [
     "rpc sv_requestfile extra rpc directionaldamage @ megaphone.weapon: player hurt: #.# type # health #.# [player #]",
     "rpc sv_requestfile missing position generic_world @ frankensteintable.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc sv_requestfile missing rpc signalfromserverex @ photo.entity: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy waterstorage @ -: -",
@@ -148,7 +149,6 @@ causes = [
     "ConsoleCommand missing effect water-enter-exit @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
     "ConsoleCommand missing rpc client_resetline @ -: DismountPlayer: dismount point ours Some(Vec# { x: #.#, y: #.#, z: -#.# }), vanilla Vec# { x: #.#, y: #.#, z: -#.# } — RHIB.prefab: (#.#,#.#,-#.#) capsule [#:# #:#]; (#.#,#.#,-#.#) capsule [#:# #:#]; (#.#,#.#,-#.#) capsule [#:# #:#]; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule [#:# #:# #:# #:#]; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule [#:# #:# #:# #:# #:# #:# #:#]; (#.#,#.#,-#.#) ok",
     "ConsoleCommand missing rpc client_resetline @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc doimmediatedemolish extra console gametip.showtoast_translated @ wall.frame.shopfront.metal: -",
     "rpc requestsleepfrankenstein extra destroy waterstorage @ frankensteintable.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ wall.frame.shopfront.metal: -",

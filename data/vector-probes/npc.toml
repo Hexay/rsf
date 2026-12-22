@@ -286,13 +286,14 @@ rng = true
 fn = "BaseNavigator.SetDestination"
 ret = true
 rng = true
-args = ["pos", "speed", "speedFraction", "updateInterval", "navmeshSampleDistance"]
+args = ["pos", "speed", "speedFraction", "updateInterval", "navmeshSampleDistance", "newTargetNode"]
 state = ["lastSetDestinationTime", "paused", "currentSpeedFraction", "Destination", "CurrentNavigationType",
   "LastUsedNavigationType", "stuckTimer", "stuckCheckPosition", "CanUseNavMesh", "CanUseBaseNav", "CanUseAStar",
   "CanUseCustomNav", "StoppingDistance", "FastSpeedFraction", "NormalSpeedFraction", "SlowSpeedFraction",
   "SlowestSpeedFraction", "SpeedBasedAvoidancePriority", "StuckOffNavmesh", "transform.position",
   "Agent.enabled", "Agent.isStopped", "Agent.avoidancePriority", "Agent.npcDoorsWillOpen",
-  "path.status"]
+  "path.status", "currentAStarPath.*.Position", "targetNode.Position", "AStarGraph.nodes.*.Position",
+  "BaseEntity.transform.parent.position", "BaseEntity.transform.parent.rotation"]
 statics = ["ConVar.AI.move", "ConVar.AI.navthink", "ConVar.AI.useUnityNavmesh", "Rust.Ai.AiManager.nav_disable",
   "ConVar.AI.setdestinationsamplenavmesh", "ConVar.AI.usecalculatepath", "ConVar.AI.usesetdestinationfallback"]
 clock = true
@@ -302,6 +303,17 @@ cap = 400
 fn = "BaseNavigator.Stop"
 like = "BaseNavigator.SetDestination"
 cap = 400
+
+# The A* half (cargo deck scientists; capture on data/repro/ship-ride.txt, cap 20000)
+[[probe]]
+fn = "BasePath.GetClosestToPoint"
+args = ["point"]
+ret = true
+
+[[probe]]
+fn = "AStarPath.FindPath"
+args = ["start", "goal"]
+ret = true
 
 [[probe]]
 fn = "BaseNavigator.SetNavMeshEnabled"

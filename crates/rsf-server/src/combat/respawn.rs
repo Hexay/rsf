@@ -96,13 +96,14 @@ impl RespawnId {
     }
 }
 
-/// port: BasePlayer.SendRespawnOptions' message — the bags (`base::respawn`), no shelters or
+/// port: BasePlayer.SendRespawnOptions' message — the bags (`base::respawn`) and shelters, no
 /// Nexus; a dead player's previous life and `fadeIn` (died within 5 s).
 #[crate::probe::hit]
 pub fn respawn_information(world: &World, e: Entity) -> RespawnInformation {
     let mut msg = RespawnInformation::default();
     if let Some(p) = world.get::<Player>(e) {
         msg.spawn_options = crate::base::respawn::spawn_options(world, p.userid);
+        msg.shelter_positions = crate::deployable::small::legacy_shelter::positions(world, p.userid);
     }
     if world
         .get::<Player>(e)

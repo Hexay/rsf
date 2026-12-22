@@ -10,6 +10,7 @@ use super::harness::*;
 use crate::entity::groups::SubscriberIndex;
 use crate::entity::player::Player;
 use crate::entity::player_shape::PlayerShape;
+use crate::entity::save::{SaveInfo, save};
 use crate::math::Vec3;
 use crate::net::ConnId;
 
@@ -85,4 +86,18 @@ fn a_finalize_overrides_the_clients_server_side_bits() {
     let p = h.sim.world().get::<Player>(e).unwrap();
     assert_eq!(p.model_state.flags, ON_GROUND);
     assert!(p.model.tick.is_none());
+}
+
+/// A rider who leaves the seat with no tick after it (a disconnect) is saved without the last finalize's bit.
+#[test]
+fn a_save_takes_mounted_from_the_seat() {
+    let mut h = Harness::new();
+    h.join(1, 11);
+    h.advance(NET);
+    let e = h.sim.world().resource::<SubscriberIndex>().0[&ConnId(1)];
+    let spawn = h.sim.world().get::<crate::entity::Transform>(e).unwrap().position;
+    h.wake(1, spawn);
+    h.sim.world_mut().get_mut::<Player>(e).unwrap().model_state.flags = ON_GROUND | 0x200;
+    let saved = save(h.sim.world(), e, SaveInfo::disk(0.0, 0)).unwrap();
+    assert_eq!(saved.base_player.unwrap().model_state.unwrap().flags, ON_GROUND);
 }

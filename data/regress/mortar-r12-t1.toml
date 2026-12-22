@@ -27,16 +27,18 @@ frame_grid = true
 "window.sav" = "3db274f8304e634ba8595ec6c644ec244fbbae13a51c7471067b70c54a2283e9"
 
 [expect]
-max_differ = 4
+max_differ = 3
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1175
 max_state_diffs = 15
 max_payload_diffs = 11
-absent = ["rpc moveitem missing destroy @ -: -"]
+absent = [
+    "rpc moveitem missing destroy @ -: -",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+]
 causes = [
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem extra destroy @ -: -",
     "rpc server_switchammoto extra destroy @ ballistagun.static.entity: -",
 ]

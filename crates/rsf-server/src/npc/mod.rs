@@ -88,7 +88,9 @@ pub fn save(world: &World, e: Entity, time: f32, msg: &mut ProtoEntity) {
         bp.mortar_cooldown = world.get::<crate::persist::player_disk::LoadedTimers>(e).map_or(0.0, |t| t.mortar_until) - time;
         let flags = bp.player_flags;
         if let Some(ms) = bp.model_state.as_deref_mut() {
-            crate::entity::save_player::update_model_state(ms, flags, dead);
+            // A recorded NPC's seat isn't always modelled: its record's bit stands in.
+            let mounted = world.get::<crate::vehicle::Mounted>(e).is_some() || ms.flags & crate::entity::player::model_flags::MOUNTED != 0;
+            crate::entity::save_player::update_model_state(ms, flags, dead, mounted);
         }
     }
 }

@@ -26,12 +26,12 @@ frame_grid = true
 "window.sav" = "542fd94f89a41a5fbd6ce7db92cad8ffb15fe99e388b0c265fc1c4b691dc6ff2"
 
 [expect]
-max_differ = 25
+max_differ = 23
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 185
-max_payload_diffs = 90
+max_payload_diffs = 88
 absent = [
     "rpc requestanimalstats extra update @ calf: Chainsaw.DoReload: attacking or outside the reload window",
     "rpc rpc_pickupstart extra update @ calf: -",
@@ -59,6 +59,8 @@ absent = [
     "ConsoleCommand extra destroy reinforcedwoodshield.entity @ -: player hurt: # type # health #.# [player #]",
     "rpc updatephonename extra update @ mobilephone.weapon: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing spawn homing_missile_launcher.entity @ -: -",
+    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy mobileinventory.entity @ -: -",
@@ -68,8 +70,6 @@ causes = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
-    "ConsoleCommand missing spawn homing_missile_launcher.entity @ -: -",
-    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient missing rpc client_setjustattacked @ pooltable.mountable: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc doimmediatedemolish extra console gametip.showtoast_translated @ wall.frame.shopfront.metal: -",
     "rpc itemcmd extra destroy mobileinventory.entity @ -: -",

@@ -68,14 +68,16 @@ pub fn has_lock_permission(world: &World, l: Entity, player: Entity) -> bool {
 
 /// port: KeyLock.OnDeployed — `keyCode = Random.Range(1, 100000)`, then `Lock(deployedBy)`.
 #[crate::probe::hit]
-pub fn on_deployed(world: &mut World, l: Entity, player: Entity) {
+pub fn on_deployed(world: &mut World, l: Entity, player: Option<Entity>) {
     let code = crate::rand::range_int(world, "KeyLock.OnDeployed", 1, 100_000);
     if let Some(mut s) = world.get_mut::<LockState>(l)
         && let Kind::Key(k) = &mut s.kind
     {
         k.key_code = code;
     }
-    lock(world, l, player);
+    if let Some(player) = player {
+        lock(world, l, player);
+    }
 }
 
 /// port: KeyLock.Lock — `CanInteract`, unlocked, permitted: `LockLock` + `SendNetworkUpdate`.

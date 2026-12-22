@@ -1,0 +1,11 @@
+# What holds a block up through its parent (scenario data/scenarios/shelter.txt): a legacy shelter its door,
+# a player boat its hull until it is a destructible wreck.
+[[probe]]
+fn = "StabilityEntity.ParentForcesFullStability"
+save = true
+clock = true
+ret = true
+state = ["parentEntity.uid", "transform.rotation"]
+graph = ["parentEntity.uid"]
+statics = ["PlayerBoat.DestructibleWrecksEnabled", "PlayerBoat.UseDestructibleWreckStability"]
+cap = 40

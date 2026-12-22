@@ -178,6 +178,9 @@ fn spawn_filtered_in(world: &mut World, root: Entity, keep: impl Fn(&ChildDef) -
         let turn = if crate::deployable::display::vending_marker::is_marker(world, d.prefab) { Quat::IDENTITY } else { mul(frame.rot, d.rot) };
         let at = Made { e: root, pos: frame.pos + rot(frame.rot, d.pos), rot: turn };
         let m = spawn_one(world, d, at, parent, root, in_server_init);
+        if let (Some((p, _)), Some(m)) = (parent, m) {
+            crate::deployable::small::legacy_shelter::on_child_added(world, p.e, m.e);
+        }
         if let (Attach::Parent { index: 0, .. }, Some(m)) = (d.attach, m) {
             crate::vehicle::attached_modules::added(world, root, m.e);
         }
@@ -298,6 +301,9 @@ fn spawn_one(world: &mut World, d: &ChildDef, at: Made, parent: Option<(Made, u3
     }
     crate::lifecycle::server_init(world, e);
     crate::spawn_group::boat::server_init(world, e, root);
+    if let Some(p) = parented {
+        crate::deployable::small::legacy_shelter::before_child_spawn(world, e, p.parent);
+    }
     match parented {
         Some(p) if d.embedded => {
             // OnParentSpawning: Spawn's snapshot carries the prefab-local pose and no parent;
