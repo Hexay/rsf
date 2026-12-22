@@ -42,6 +42,7 @@ pub fn sink_and_destroy(world: &mut World, pile: Entity, group: &[Entity]) {
     if let Some(mut tf) = world.get_mut::<Transform>(pile) {
         tf.position.y -= SINK_DEPTH;
     }
+    crate::entity::colliders::move_colliders(world, pile);
     let at = world.resource::<crate::sim::SimTime>().seconds() + KILL_DELAY;
     world.get_resource_or_insert_with(Sinking::default).0.push((at, pile));
 }

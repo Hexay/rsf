@@ -93,6 +93,7 @@ pub mod position_tick;
 pub(crate) mod position_tick_vector;
 pub mod regroup;
 pub mod respawn;
+pub mod root_pose;
 pub mod rpc;
 pub mod rpc_inventory;
 mod rpc_item_cmd;

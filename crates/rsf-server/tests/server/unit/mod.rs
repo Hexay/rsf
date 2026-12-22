@@ -49,6 +49,7 @@ mod entity_net_ids;
 mod entity_net_queue;
 mod entity_network;
 mod entity_player_misc;
+mod entity_root_pose;
 mod entity_valid_bounds;
 mod entity_visibility;
 mod events_bradley_spawner;

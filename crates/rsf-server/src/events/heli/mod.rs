@@ -9,7 +9,7 @@ pub mod data;
 mod death;
 pub mod dump;
 mod flee;
-pub(crate) mod flight;
+pub mod flight;
 mod frame;
 mod guns;
 mod hits;

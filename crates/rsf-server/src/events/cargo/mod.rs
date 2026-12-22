@@ -17,7 +17,7 @@ mod timers;
 mod vector;
 
 pub use convars::Convars;
-pub use movement::fixed_update;
+pub use movement::{fixed_update, write_pose};
 pub use save::{load, save};
 pub use timers::{Timer, run_method, run_timer};
 
@@ -56,7 +56,7 @@ pub struct CargoShip {
 }
 
 impl CargoShip {
-    fn new(pos: PVec3, rot: Quat, layout: u32, slots: usize) -> Self {
+    pub fn new(pos: PVec3, rot: Quat, layout: u32, slots: usize) -> Self {
         Self {
             pos,
             rot,
