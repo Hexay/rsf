@@ -88,6 +88,8 @@ pub(super) enum RawKind {
     PreventBuilding(String),
     /// An enabled trigger collider (the `TRIG` sidecar, `library::triggers`).
     Trigger,
+    /// A `WaterVisibilityTrigger`'s collider (the `.wvis` sidecar, `library::water_ignores`).
+    WaterIgnore,
 }
 
 #[derive(Default, Debug, Clone, Copy)]

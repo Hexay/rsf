@@ -1,5 +1,5 @@
 //! A library on disk: `colliders5.bin` (`codec`) and its sidecars, `.bv4` (`mesh::bv4`),
-//! `.trig` (`codec_triggers`), `.biom` (`codec_biome`), `.root` (`roots`), `.door` and `.dorl` (`door_groups`), `.bone`
+//! `.trig` and `.wvis` (`codec_triggers`), `.biom` (`codec_biome`), `.root` (`roots`), `.door` and `.dorl` (`door_groups`), `.bone`
 //! (`part_bones`), `.targ` (`target_poses`), `.dswp` (`door_sweeps`) and `.crn` (`crane_poses`).
 
 use std::io;
@@ -38,6 +38,13 @@ impl ColliderLibrary {
                 return Err(codec::bad(&format!("triggers sidecar is build {build}, colliders {}", lib.build)));
             }
             lib.triggers = triggers;
+        }
+        if let Ok(bytes) = std::fs::read(Self::water_ignores_path(path)) {
+            let (build, water) = codec_triggers::decode(&bytes)?;
+            if build != lib.build {
+                return Err(codec::bad(&format!("water-ignore sidecar is build {build}, colliders {}", lib.build)));
+            }
+            lib.water = water;
         }
         if let Ok(bytes) = std::fs::read(Self::creation_path(path)) {
             let (build, creation) = creation_order::decode(&bytes)?;
@@ -121,6 +128,9 @@ impl ColliderLibrary {
         std::fs::write(path, codec::encode(self))?;
         if self.trigger_count() > 0 {
             std::fs::write(Self::triggers_path(path), codec_triggers::encode(&self.build, &self.triggers))?;
+        }
+        if self.water_ignore_count() > 0 {
+            std::fs::write(Self::water_ignores_path(path), codec_triggers::encode(&self.build, &self.water))?;
         }
         if !self.creation.is_empty() {
             std::fs::write(Self::creation_path(path), creation_order::encode(&self.build, &self.creation))?;

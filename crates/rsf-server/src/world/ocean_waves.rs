@@ -1,4 +1,4 @@
-//! port: OceanSimulation's CPU wave heights for the buoyancy batch — `Update`'s frame and spectrum
+//! port: OceanSimulation's CPU wave heights (`water_points`) — `Update`'s frame and spectrum
 //! pick, `GetHeightBatch` (`GetHeightBatchedJob`, Burst: f32 per op), `GetHeightAttenuation`,
 //! `MaxLevel` — over truth ocean.json and its `<name>.physicsdata.dat`. Without them the sea is calm.
 //! TODO(exact): the deep-sea simulation (`DeepSeaWeatherState`); `WaterSystem.Update` vs
@@ -157,7 +157,7 @@ static LOADED: Mutex<Vec<(PathBuf, Option<&'static Ocean>)>> = Mutex::new(Vec::n
 
 /// The truth dir's ocean, if dumped.
 pub(super) fn of(world: &World) -> Option<&'static Ocean> {
-    let truth = world.resource::<crate::config::ServerConfig>().truth.clone();
+    let truth = world.get_resource::<crate::config::ServerConfig>()?.truth.clone();
     let mut loaded = LOADED.lock().unwrap_or_else(|e| e.into_inner());
     if let Some((_, o)) = loaded.iter().find(|(p, _)| *p == truth) {
         return *o;
@@ -176,6 +176,7 @@ pub(super) fn of(world: &World) -> Option<&'static Ocean> {
 /// The pick a fixed step's buoyancy batch reads: `WaterSystem.Update` ran last in the previous
 /// frame, with `WaveTime = realtimeSinceStartup` then (`Water.scaled_time` and `Weather.ocean_time`
 /// at their defaults) and the Climate's mainland `OceanScale`. None without weather presets.
+/// TODO(exact): the players' water factors run in `ServerMgr.Update`, maybe after this frame's one.
 pub(super) fn pick(world: &World, ocean: &Ocean) -> Option<Pick> {
     let prev = crate::determinism::start::time(world) - crate::determinism::start::delta(world);
     let wave_time = crate::sim::real_time(world, prev);

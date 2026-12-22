@@ -7,6 +7,7 @@ use rsf_physics::library::Trs;
 use rsf_physics::math::unity::normalize_on_store;
 use rsf_physics::{Collider, DynamicHandle, Geom, Owner};
 
+pub use super::player_shape::PlayerShape;
 use super::bounds::{rotation_of, scale_of};
 use super::{NetId, Networkable, Transform};
 use crate::physics::Physics;
@@ -146,35 +147,6 @@ pub(super) fn own_parts(world: &World, e: Entity, phys: &Physics) -> Option<OwnP
     Some(OwnParts { parts, triggers, shape })
 }
 
-/// `BasePlayer.playerCollider`'s `CapsuleColliderInfo` as its last `RefreshColliderSize` set it
-/// (`PreInitShared`). Kept across moves; dropped with the collider (`DisablePlayerCollider`).
-#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PlayerShape {
-    Standing,
-    Crawling,
-    LyingDown,
-}
-
-impl PlayerShape {
-    /// port: BasePlayer.RefreshColliderSize's choice — mounted: standing (TODO: a seat's
-    /// `customPlayerCollider`); incapacitated or asleep: lying down; crawling. TODO: ducked or
-    /// swimming (1.5 m), refreshed every 0.25 ± 0.05 s for connected players.
-    #[crate::probe::hit]
-    pub fn of(world: &World, e: Entity) -> Self {
-        use crate::combat::wounded::{INCAPACITATED, WOUNDED};
-        let flags = world.get::<super::player::Player>(e).map_or(0, |p| p.flags);
-        if world.get::<crate::vehicle::Mounted>(e).is_some() {
-            Self::Standing
-        } else if flags & (INCAPACITATED | super::player::flags::SLEEPING) != 0 {
-            Self::LyingDown
-        } else if flags & WOUNDED != 0 {
-            Self::Crawling
-        } else {
-            Self::Standing
-        }
-    }
-}
-
 /// `BasePlayer.nextColliderRefreshTime`, on the invoke clock (`determinism::start::time`).
 #[derive(Component, Debug, Clone, Copy)]
 pub struct ColliderRefresh(f32);
@@ -217,23 +189,15 @@ pub fn set_player_shape(world: &mut World, e: Entity) {
 }
 
 /// port: BasePlayer.EnablePlayerCollider — `playerCollider` is disabled in the prefab (so the
-/// bake has none) and enabled at runtime on `Player (Server)`. Standing: the prefab's capsule (radius
-/// 0.5, height 1.8, centre 0.9); `PreInitShared` derives the others from its radius: crawling
-/// (height = radius, centre = radius), lying down (height 0, radius − 0.1, centre radius − 0.1).
+/// bake has none) and enabled at runtime on `Player (Server)`.
 #[crate::probe::hit]
 fn player_collider(shape: PlayerShape, at: rsf_physics::Vec3, owner: Owner) -> Collider {
-    let r = rsf_antihack::PLAYER_RADIUS;
-    // (radius, lower and upper sphere centres): a capsule shorter than 2r is a sphere at its centre.
-    let (radius, lo, hi) = match shape {
-        PlayerShape::Standing => (r, r, rsf_antihack::player_height(false) - r),
-        PlayerShape::Crawling => (r, r, r),
-        PlayerShape::LyingDown => (r - 0.1, r - 0.1, r - 0.1),
-    };
+    let (lo, hi) = shape.spheres();
     Collider {
         geom: Geom::Capsule {
             a: at + rsf_physics::Vec3::UP * lo,
             b: at + rsf_physics::Vec3::UP * hi,
-            radius,
+            radius: shape.radius(),
             physx: None,
         },
         layer: rsf_physics::layers::layer::PLAYER_SERVER,

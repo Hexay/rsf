@@ -73,6 +73,7 @@ pub mod player_eyes;
 pub mod player_flags;
 pub mod player_move;
 pub mod player_net;
+pub mod player_shape;
 pub mod player_stall;
 pub mod player_state;
 pub mod player_triggers;

@@ -123,11 +123,11 @@ pub fn is_swimming_upright(water_factor: f32, upright_collider_height: f32, was_
 /// port: BasePlayer.EvaluateSwimming
 #[crate::probe::hit]
 pub fn evaluate_swimming(world: &World, player: Entity, water_factor: f32, was_swimming: bool) -> bool {
-    let upright = super::colliders::PlayerShape::of(world, player) == super::colliders::PlayerShape::Standing;
-    if world.get::<crate::vehicle::Mounted>(player).is_some() || !upright {
+    let shape = super::colliders::PlayerShape::current(world, player);
+    if world.get::<crate::vehicle::Mounted>(player).is_some() || !shape.upright() {
         return is_swimming_factor(water_factor);
     }
-    is_swimming_upright(water_factor, rsf_antihack::player_height(ducked(world, player)), was_swimming)
+    is_swimming_upright(water_factor, shape.height(), was_swimming)
 }
 
 /// port: BasePlayer.WaterFactor()

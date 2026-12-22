@@ -1,0 +1,114 @@
+//! `BasePlayer.GetWaterFactors`: how much of a player's collider is under water, waves, pools and
+//! `WaterVisibilityTrigger`s (labs, tunnels) included, through `water_level_port`.
+//! TODO(exact): the deep sea's waves (`GetOceanSimulation(isDeep)`); a mount's
+//! `WaterFactorForPlayer`; the cargo ship's own `WaterVisibilityTrigger` for a player it doesn't parent.
+
+use bevy_ecs::prelude::*;
+use rsf_physics::layers::layer;
+use rsf_physics::terrain::deep_sea;
+use rsf_physics::vanilla::{Bounds, rotate_managed};
+use rsf_physics::{Obb, Quat, QueryFilter, Vec3, Volume};
+
+use super::water_level_port::{WaterInfo, WaterQueries, factor_along, get_water_info_along};
+use super::water_points::{self, WaterPoint};
+use super::water_volumes;
+use crate::entity::colliders::PlayerShape;
+use crate::physics::Physics;
+
+/// `WaterCollision.GetIgnore(Vector3)`'s default radius.
+const IGNORE_RADIUS: f32 = 0.01;
+
+/// The water lookups at one player's capsule.
+struct PlayerWater<'a> {
+    world: &'a World,
+    phys: &'a Physics,
+    capsule: Volume,
+}
+
+impl PlayerWater<'_> {
+    fn point(&self, pos: Vec3) -> WaterPoint {
+        water_points::sample(self.world, &[pos])[0]
+    }
+
+    /// The first of the player's `triggers` that is a `WaterVolume` passing `test`.
+    /// TODO(exact): `triggers` holds what the last physics step entered, in enter order; ours is the
+    /// overlap now, in net id order.
+    fn volumes(&self, test: impl Fn(&water_volumes::Volume) -> Option<WaterInfo>) -> WaterInfo {
+        let mut refs = Vec::new();
+        self.phys.world.trigger_overlap(&self.capsule, &QueryFilter::mask(1 << layer::TRIGGER).with_triggers(), &mut refs);
+        let mut owners: Vec<u64> = refs.into_iter().filter_map(|r| Some(self.phys.world.describe(r)?.1)).filter(|&o| o != 0).collect();
+        owners.sort_unstable();
+        owners.dedup();
+        let live = |o| water_volumes::live(self.world, crate::building::vis::entity_of(self.world, o)?);
+        owners.into_iter().filter_map(live).find_map(|v| test(&v)).unwrap_or_default()
+    }
+}
+
+impl WaterQueries for PlayerWater<'_> {
+    fn water_level(&self, pos: Vec3, waves: bool) -> f32 {
+        debug_assert!(waves, "GetWaterFactors passes waves: true");
+        self.point(pos).water
+    }
+
+    fn terrain_height(&self, pos: Vec3) -> Option<f32> {
+        super::terrain_meta_maps::height_map(self.world).map(|h| h.height(pos.x, pos.z))
+    }
+
+    fn volumes_at(&self, pos: Vec3, _: Option<u64>) -> WaterInfo {
+        self.volumes(|v| water_volumes::test_at(v, pos))
+    }
+
+    fn volumes_in(&self, bounds: &Bounds, _: Option<u64>) -> WaterInfo {
+        self.volumes(|v| water_volumes::test_in(v, bounds))
+    }
+
+    fn volumes_along(&self, start: Vec3, end: Vec3, radius: f32, _: Option<u64>) -> WaterInfo {
+        self.volumes(|v| water_volumes::test_along(v, start, end, radius))
+    }
+
+    fn ignore_at(&self, pos: Vec3) -> bool {
+        self.phys.world.water_ignored(&Volume::Sphere { center: pos, radius: IGNORE_RADIUS })
+    }
+
+    fn ignore_in(&self, b: &Bounds) -> bool {
+        self.phys.world.water_ignored(&Volume::Box(Obb { center: b.center, rotation: Quat::IDENTITY, half: b.extents }))
+    }
+
+    fn ignore_along(&self, start: Vec3, end: Vec3, radius: f32) -> bool {
+        self.phys.world.water_ignored(&Volume::Capsule { a: start, b: end, radius })
+    }
+}
+
+/// `GetParentEntity().BlocksWaterFor(player)`: a cargo ship always; a submarine only a rider it seats.
+fn parent_blocks(world: &World, player: Entity) -> bool {
+    crate::children::parent_of(world, player).is_some_and(|p| crate::deployable::ctx::is(world, p, "CargoShip"))
+}
+
+/// port: BasePlayerJobs.GetWaterFactorsParamsJobIndirect.Execute — the collider's sphere centres
+/// where `pos` and `rot` put it.
+#[crate::probe::hit]
+fn capsule(shape: PlayerShape, pos: Vec3, rot: Quat) -> (Vec3, Vec3) {
+    let (center, half) = (Vec3::UP * shape.center(), shape.height() * 0.5 - shape.radius());
+    (pos + rotate_managed(rot, center - Vec3::UP * half), pos + rotate_managed(rot, center + Vec3::UP * half))
+}
+
+/// port: BasePlayer.GetWaterFactors for one unmounted player at world `pos`; None in the deep sea,
+/// whose waves ours doesn't know.
+#[crate::probe::hit]
+pub fn factor(world: &mut World, player: Entity, pos: Vec3) -> Option<f32> {
+    if parent_blocks(world, player) {
+        return Some(0.0);
+    }
+    if deep_sea::contains(pos.x, pos.y, pos.z) {
+        return None;
+    }
+    crate::truth::bones::tree(world);
+    let world = &*world;
+    let phys = world.get_resource::<Physics>()?;
+    let rot = crate::parent::of(world, player).map_or(Quat::IDENTITY, |p| crate::parent::frame(world, p.entity).1);
+    let shape = PlayerShape::current(world, player);
+    let ((start, end), radius) = (capsule(shape, pos, rot), shape.radius());
+    let q = PlayerWater { world, phys, capsule: Volume::Capsule { a: start, b: end, radius } };
+    let info = get_water_info_along(&q, start, end, radius, true, true, None);
+    Some(factor_along(&info, start, end, radius))
+}

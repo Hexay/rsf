@@ -28,7 +28,7 @@ pub struct AntiHack {
     /// `modelState.flags` as the last finalize left them (`CheckModelState`): what a received
     /// tick's `ShouldIgnore` reads, while `Player::model_state` is already the tick's.
     pub model_flags: i32,
-    pub drag: super::antihack_speed::CachedDrag,
+    pub cached: super::antihack_speed::CachedAt,
 }
 
 /// Kicks the entity layer asks for; the connection layer carries them out this frame.
@@ -194,8 +194,8 @@ pub fn antihack_frame(world: &mut World) {
         let outcome = finalizing.then(|| {
             ah.model_flags = finalized_flags;
             let ctx = MoveContext { model_flags, ducking, on_ladder, who, ..MoveContext::default() };
-            let drag = ah.drag.refresh(world, e, pos);
-            let ctx = super::antihack_speed::with_player_terms(world, e, cfg.speedhack_water_threshold, drag, ctx);
+            ah.cached = super::antihack_speed::refresh(world, e, pos);
+            let ctx = super::antihack_speed::with_player_terms(world, e, cfg.speedhack_water_threshold, ah.cached, ctx);
             let local = crate::parent::antihack::into_world(world, parent, &mut ah.state);
             let mut out = env.with_env(world, e, |env| ah.state.finalize(&cfg, &game, env, &ctx, pos, now));
             if let Some(l) = local {
@@ -219,12 +219,7 @@ pub fn antihack_frame(world: &mut World) {
             if out.change == PositionChange::Valid {
                 let to = crate::parent::set_local(world, e, out.position).unwrap_or(out.position);
                 move_to(world, e, to, time.seconds());
-                if let Some(mut drag) = world.get_mut::<AntiHack>(e).map(|mut a| std::mem::take(&mut a.drag)) {
-                    drag.refresh(world, e, to);
-                    if let Some(mut a) = world.get_mut::<AntiHack>(e) {
-                        a.drag = drag;
-                    }
-                }
+                super::antihack_speed::refresh(world, e, to);
                 if let Some(view) = super::player_pins::view_angles(world, e)
                     && let Some(mut p) = world.get_mut::<Player>(e)
                 {
