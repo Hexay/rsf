@@ -24,7 +24,7 @@ pub(crate) use super::mount_anchor::{ideal_seat, seat_frame};
 
 #[path = "mount_vector.rs"]
 mod vector;
-pub use vector::restore_rider;
+pub use vector::{restore_rider, seat_on_stand_in};
 #[path = "rider_pose.rs"]
 pub mod rider_pose;
 
