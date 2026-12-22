@@ -70,7 +70,7 @@ impl<'a> Cx<'a> {
     }
 
     /// The sender of a recorded `RPCMessage` arg (`{player, read}`), when the call had one.
-    fn rpc_player(&self) -> Option<Option<u64>> {
+    pub(super) fn rpc_player(&self) -> Option<Option<u64>> {
         self.v.args.values().find_map(|a| a.as_object().filter(|o| o.contains_key("read")).map(|o| o.get("player").and_then(Value::as_u64)))
     }
 

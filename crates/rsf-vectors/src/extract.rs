@@ -175,7 +175,8 @@ fn diff(pre: &Snap, post: Snap) -> Snap {
             let inv = if n.inv != old.inv { n.inv } else { None };
             let save = if n.save != old.save { n.save } else { None };
             let keep = !v.is_empty() || inv.is_some() || save.is_some() || n.destroyed;
-            keep.then_some(Node { v, inv, save, ..n })
+            let save_rt = n.save_rt.filter(|_| save.is_some());
+            keep.then_some(Node { v, inv, save, save_rt, ..n })
         })
         .collect();
     let s = post.s.into_iter().filter(|(k, val)| pre.s.get(k) != Some(val)).collect();

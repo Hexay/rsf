@@ -1,7 +1,9 @@
-# Save overrides whose state is the entity's record (entity/class_saves.rs), to a connected viewer:
-# posters, portals, trophies, the Frankenstein table (empty, then with items), the retro cupboard
-# (before and after the bot authorises itself), siege constructables, a train barricade, the shelter's
-# and the tugboat's privilege, shelves with a spray colour component, held melee / rod / launcher.
+# botfarm repro script, `up --world default`: Save overrides whose state is the entity's record (entity/class_saves.rs),
+# to a connected viewer: posters, portals (the entries link their dungeon's exit), a trophy with a bear's head, the
+# Frankenstein table (empty, then with items), siege constructables, a train barricade, the shelter's and the
+# tugboat's privilege (authorised: class-saves-built.txt), shelves with a spray colour, a box's code and key lock,
+# held melee / rod / launcher.
+god
 wait 2000
 clear 25
 spawn wantedposter.wantedposter2 6
@@ -25,25 +27,22 @@ wait 1000
 rpcx wantedposter.wantedposter2 WantedPoster.UpdatePoster 0700000000000000030000005a656400000000
 wait 1000
 rpc wantedposter.wantedposter2 WantedPoster.ClearPlayer
+wait 1000
+console player.createtrophy assets/rust.ai/agents/bear/bear.prefab
+fill huntingtrophylarge.deployed 209218760 1
+rpc huntingtrophylarge.deployed HuntingTrophy.ServerRequestSubmit
+wait 1000
+give -596876839 1
+rpch -596876839 SprayCan.Server_SetEntityColour salvaged_industrial_shelves.deployed 03000000
+wait 1000
+spawn halloweenportalentry 10
+wait 1000
+spawn xmasportalentry 12
+wait 1500
 flat -50 -40 80
 clear 14
-spawn foundation 3
+# after the flat teleport, a spawn reaches the bot seconds late (elevator.txt)
 wait 6000
-give -2099697608 1000
-rpcx foundation BuildingBlock.DoUpgradeToGrade 020000000000000000000000
-wait 1500
-give 1488606552 1
-onto 1488606552 cupboard.tool.retro.deployed foundation
-wait 1000
-rpc cupboard.tool.retro.deployed BuildingPrivlidge.AddSelfAuthorize
-wait 1000
-give -151838493 500
-give -2099697608 300
-give 200773292 1
-fill cupboard.tool.retro.deployed -151838493 500
-fill cupboard.tool.retro.deployed -2099697608 300
-fill cupboard.tool.retro.deployed 200773292 1 24
-wait 1000
 spawn box.wooden.large 6
 wait 1500
 give 1159991980 1

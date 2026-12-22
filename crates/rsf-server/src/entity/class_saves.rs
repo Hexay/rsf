@@ -3,7 +3,7 @@
 
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::{
-    BuildingPrivilegeRetro, BuildingPrivilegeRetroTool, Entity as ProtoEntity, FrankensteinTable, IOEntity, SimpleInt,
+    BaseMelee, BuildingPrivilegeRetro, BuildingPrivilegeRetroTool, Entity as ProtoEntity, FrankensteinTable, IOEntity, SimpleInt,
 };
 
 use super::components_port::components;
@@ -27,24 +27,37 @@ const COMPONENTS: &[(&str, Save)] = &[
 
 const CLASSES: &[(&str, Save)] = &[
     ("BaseFishingRod", fishing_rod),
+    ("BaseMelee", melee),
     ("BasePortal", portal),
     ("BuildingPrivilegeRetro", privilege_retro),
     ("FrankensteinTable", frankenstein_table),
+    ("HalloweenDungeon", halloween_dungeon),
     ("HuntingTrophy", hunting_trophy),
     ("LockOnLauncher", lock_on_launcher),
     ("SimplePrivilege", simple_privilege),
     ("WantedPoster", wanted_poster),
 ];
 
-/// `BaseEntity.Save`'s component loop, then the class's own override.
+/// `BaseEntity.Save`'s component loop, unless an override nests it, then the classes' own overrides, base first.
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
+    if !is(world, e, "ConstructableEntity") {
+        save_components(world, e, info, msg);
+    }
+    let chain = super::save_chain::overrides(world, e);
+    let nests_portal = chain.iter().any(|c| c == "HalloweenDungeon");
+    for class in chain.iter().rev().filter(|c| !(nests_portal && *c == "BasePortal")) {
+        if let Some((_, f)) = CLASSES.iter().find(|(t, _)| t == class) {
+            f(world, e, info, msg);
+        }
+    }
+}
+
+/// `BaseEntity.Save`'s `Components[i].SaveComponent(info)` loop.
+pub fn save_components(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     for c in components(world, e) {
         if let Some((_, f)) = COMPONENTS.iter().find(|(t, _)| *t == c.type_name) {
             f(world, e, info, msg);
         }
-    }
-    if let Some((_, f)) = CLASSES.iter().find(|(t, _)| is(world, e, t)) {
-        f(world, e, info, msg);
     }
 }
 
@@ -74,8 +87,28 @@ fn fishing_rod(_world: &World, _e: Entity, _info: SaveInfo, msg: &mut ProtoEntit
 /// port: BasePortal.Save — `targetID`, kept in the record (`spawn_group::dungeon_fresh` links a new one).
 #[crate::probe::hit]
 fn portal(_world: &World, _e: Entity, _info: SaveInfo, msg: &mut ProtoEntity) {
-    // a HalloweenDungeon's own three fields are in the record too
-    msg.io_entity.get_or_insert_with(Default::default);
+    let target = msg.io_entity.take().map_or_else(Default::default, |io| io.generic_ent_ref1);
+    msg.io_entity = Some(Box::new(IOEntity { generic_ent_ref1: target, ..Default::default() }));
+}
+
+/// port: HalloweenDungeon.Save — over BasePortal's: `dungeonInstance`, `secondsUsed` and `timeAlive`, the record's.
+#[crate::probe::hit]
+fn halloween_dungeon(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
+    portal(world, e, info, msg);
+    let io = msg.io_entity.get_or_insert_with(Default::default);
+    if let Some(rec) = world.get::<super::saved::Restored>(e).and_then(|r| r.0.io_entity.as_deref()) {
+        io.generic_ent_ref3 = rec.generic_ent_ref3;
+        io.generic_float1 = rec.generic_float1;
+        io.generic_float2 = rec.generic_float2;
+    }
+}
+
+/// port: BaseMelee.Save — network only; both fields are the prefab's.
+#[crate::probe::hit]
+fn melee(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
+    msg.base_melee = prefab(world, e).filter(|_| !info.for_disk).map(|p| {
+        Box::new(BaseMelee { can_throw_as_projectile: p.can_throw_as_projectile, only_throw_as_projectile: p.only_throw_as_projectile })
+    });
 }
 
 /// port: BuildingPrivilegeRetro.Save — the four resource shares and the tool slots, to an

@@ -127,7 +127,8 @@ fn construction_complete(world: &mut World, e: Entity, c: &Construct) {
 
 /// port: ConstructableEntity.Save — `currentMaterials`, sized to the ingredients since ServerInit.
 #[crate::probe::hit]
-pub fn save(world: &World, e: Entity, msg: &mut rsf_proto::generated::protobuf::Entity) {
+pub fn save(world: &World, e: Entity, info: crate::entity::save::SaveInfo, msg: &mut rsf_proto::generated::protobuf::Entity) {
+    crate::entity::class_saves::save_components(world, e, info, msg);
     let Some(c) = crate::deployable::ctx::prefab(world, e).and_then(|p| p.fields.repair.construct.as_ref()) else { return };
     msg.constructable_entity = Some(Box::new(rsf_proto::generated::protobuf::ConstructableEntity { added_resources: materials(world, e, c) }));
 }

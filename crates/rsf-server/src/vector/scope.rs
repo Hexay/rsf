@@ -318,6 +318,8 @@ fn observe(world: &World, v: &Vector, ret: Option<Json>, excludes: &Excludes, mu
             obs.destroyed.insert(id);
             continue;
         };
+        let saved = v.post.node(id).filter(|p| p.save.is_some()).unwrap_or(n);
+        let info = crate::entity::save::SaveInfo { real: saved.save_rt.as_ref().and_then(<f32 as super::FromValue>::from_value), ..info };
         if n.save.is_some()
             && let Some(bytes) = crate::entity::save::save(world, e, info).and_then(|p| p.to_bytes().ok())
         {

@@ -4,14 +4,13 @@
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::global::{ItemId, NetworkableId};
 use rsf_proto::generated::protobuf::{
-    BaseMelee, Entity as ProtoEntity, HeldEntity as ProtoHeld, MapEntity as ProtoMapEntity,
-    ParentInfo,
+    Entity as ProtoEntity, HeldEntity as ProtoHeld, MapEntity as ProtoMapEntity, ParentInfo,
 };
 
 pub use super::holster::Vis;
 use super::groups::{Groups, SubscriberIndex, destroy_on, queue_for, switch_group};
 use super::network::send_network_group_change;
-use super::save::{SaveInfo, should_network_to};
+use super::save::should_network_to;
 use super::saved::LimitNetworking;
 use super::visibility::LIMBO_GROUP;
 use super::{NetId, NetIds, NetIndex, NetworkDirty, Networkable, Transform};
@@ -44,8 +43,6 @@ pub struct Held {
     pub bone: u32,
     /// `BaseEntity.flags`.
     pub flags: i32,
-    /// `BaseMelee.canThrowAsProjectile` / `onlyThrowAsProjectile`, for melee prefabs.
-    pub melee: Option<(bool, bool)>,
     /// `currentVisState`.
     pub vis: Vis,
     /// `holsterVisible`.
@@ -73,9 +70,6 @@ pub fn spawn_as(world: &mut World, prefab: u32, item_uid: u64, id: NetId) {
         owner: None,
         bone: info.hand_bone.unwrap_or(0),
         flags: entity_flags::DISABLED,
-        melee: info
-            .is("BaseMelee")
-            .then_some((info.can_throw_as_projectile, info.only_throw_as_projectile)),
         vis: Vis::Invis,
         holster_visible: false,
     };
@@ -295,7 +289,7 @@ pub fn save_map(world: &World, e: Entity, msg: &mut ProtoEntity) {
 /// port: ProjectileWeaponMod.Save — a weapon mod's item entity is no HeldEntity: no
 /// `heldEntity`, and `serverZoomLevel` stays 0 (`SetZoomLevel` is not ported).
 #[crate::probe::hit]
-pub fn save_held(world: &World, e: Entity, h: &Held, info: SaveInfo, msg: &mut ProtoEntity) {
+pub fn save_held(world: &World, e: Entity, h: &Held, msg: &mut ProtoEntity) {
     if let Some(b) = msg.base_entity.as_mut() {
         b.flags = h.flags;
     }
@@ -318,19 +312,4 @@ pub fn save_held(world: &World, e: Entity, h: &Held, info: SaveInfo, msg: &mut P
     msg.held_entity = Some(Box::new(ProtoHeld {
         item_uid: ItemId(h.item_uid),
     }));
-    if h.melee.is_some() {
-        save_melee(world, e, info, msg);
-    }
-}
-
-/// port: BaseMelee.Save — network only.
-#[crate::probe::hit]
-fn save_melee(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
-    let melee = world.get::<Held>(e).and_then(|h| h.melee);
-    msg.base_melee = melee.filter(|_| !info.for_disk).map(|(can, only)| {
-        Box::new(BaseMelee {
-            can_throw_as_projectile: can,
-            only_throw_as_projectile: only,
-        })
-    });
 }

@@ -7,7 +7,7 @@ namespace Rsf.Tap
 {
     /// <summary>
     /// A `BaseNetworkable.SaveInfo` arg (docs/net/PROBES.md § Record): `{forDisk, forTransfer,
-    /// forConnection: {userid, player} | null, time, frame}` (`cachedTime`'s Time bits and FrameCount);
+    /// forConnection: {userid, player} | null, time, frame, real}` (`cachedTime`'s Time bits, FrameCount, RealTimeSinceStartup bits);
     /// a vector probe adds `msg`, base64 of `info.msg` at entry, and the record's top-level `msg` is
     /// its form after the call (ProbeTap.Finish), so a Save override's output is recorded.
     /// </summary>
@@ -31,6 +31,8 @@ namespace Rsf.Tap
             sb.Append(",\"time\":");
             ProbeValue.Append(sb, info.cachedTime.Time);
             sb.Append(",\"frame\":").Append(info.cachedTime.FrameCount.ToString(CultureInfo.InvariantCulture));
+            sb.Append(",\"real\":");
+            ProbeValue.Append(sb, info.cachedTime.RealTimeSinceStartup);
             if (msg)
             {
                 sb.Append(",\"msg\":");

@@ -21,6 +21,7 @@ pub mod items;
 mod park;
 mod part;
 pub mod reads;
+mod rpc_arg;
 mod save_arg;
 mod scope;
 pub mod spelling;

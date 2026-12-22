@@ -60,7 +60,7 @@ pub fn fill(world: &mut World, e: Entity, bytes: Arc<[u8]>) {
 const NEVER_CACHED: &[&str] =
     &["ApartmentBuilding", "BuildingPrivlidge", "DeepSeaManager", "DisplayingBoxStorage", "SleepingBag"];
 /// Types whose `ShouldNetworkOwnerInfo` override is true.
-const OWNER_INFO: &[&str] = &["CarvablePumpkin", "Drone", "KeyLock", "PhotoFrame", "Signage", "SprayCanSpray_Freehand"];
+const OWNER_INFO: &[&str] = &["CarvablePumpkin", "Drone", "PhotoFrame", "Signage", "SprayCanSpray_Freehand"];
 
 /// port: AutoTurret.CanUseNetworkCache
 #[crate::probe::hit]
@@ -77,7 +77,17 @@ fn code_lock_can_use() -> bool {
 /// port: BaseEntity.CanUseNetworkCache — not with owner info (its own per viewer); else `server.netcache` (true).
 #[crate::probe::hit]
 fn entity_can_use(world: &World, e: Entity) -> bool {
-    !OWNER_INFO.iter().any(|t| crate::deployable::ctx::is(world, e, t))
+    let is = |t: &str| crate::deployable::ctx::is(world, e, t);
+    if is("KeyLock") {
+        return !key_lock_owner_info();
+    }
+    !OWNER_INFO.iter().any(|t| is(t))
+}
+
+/// port: KeyLock.ShouldNetworkOwnerInfo
+#[crate::probe::hit]
+fn key_lock_owner_info() -> bool {
+    true
 }
 
 /// port: BaseNetworkable.CanUseNetworkCache — `server.netcache` (true), with BasePlayer's (an

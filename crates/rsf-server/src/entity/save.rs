@@ -22,6 +22,8 @@ pub struct SaveInfo {
     pub time: f32,
     pub frame: u64,
     pub for_disk: bool,
+    /// `cachedTime.RealTimeSinceStartup` as recorded; None: ours' clock ([`Self::real_time`]).
+    pub real: Option<f32>,
 }
 
 impl SaveInfo {
@@ -35,6 +37,7 @@ impl SaveInfo {
             time,
             frame,
             for_disk: true,
+            real: None,
         }
     }
 
@@ -50,7 +53,7 @@ impl SaveInfo {
 
     /// `cachedTime.RealTimeSinceStartup`, as [`Self::game_time`].
     pub fn real_time(self, world: &World) -> f32 {
-        crate::sim::real_time(world, self.game_time(world))
+        self.real.unwrap_or_else(|| crate::sim::real_time(world, self.game_time(world)))
     }
 }
 
@@ -87,12 +90,12 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
         save_base_entity(tf, scale, info, if vehicle { fixed } else { time }, &mut msg);
     }
     if let Some(h) = world.get::<Held>(e) {
-        save_held(world, e, h, info, &mut msg);
+        save_held(world, e, h, &mut msg);
         super::held::save_map(world, e, &mut msg);
         crate::guns::magazine::save(world, e, info, &mut msg);
     }
     super::world_item::save_world_item(world, e, &mut msg);
-    crate::weapons::save(world, e, &mut msg);
+    crate::weapons::save(world, e, info, &mut msg);
     crate::liquid::weapon::save(world, e, &mut msg);
     if super::save_chain::flat(world, e, "StabilityEntity") {
         crate::stability::save(world, e, info, &mut msg);
@@ -100,7 +103,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
     crate::building::save(world, e, &mut msg);
     crate::combat::corpse::save(world, e, &mut msg);
     if crate::deployable::ctx::is(world, e, "ConstructableEntity") {
-        crate::combat::repair_construct::save(world, e, &mut msg);
+        crate::combat::repair_construct::save(world, e, info, &mut msg);
     }
     crate::combat::drop_container::save(world, e, &mut msg);
     crate::privilege::save(world, e, info, &mut msg);
@@ -287,6 +290,7 @@ pub fn send_asked_snapshot(world: &mut World, viewer: Entity, target: Entity, or
                 time: clock.seconds(),
                 frame: clock.frame,
                 for_disk: false,
+                real: None,
             };
             let Some(mut entity) = save(world, target, info) else {
                 return;

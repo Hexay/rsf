@@ -224,6 +224,30 @@ fn poster(world: &mut World, e: Entity, set: impl FnOnce(&mut rsf_proto::generat
     }
 }
 
+fn poster_of(w: &World, e: Entity) -> Option<rsf_proto::generated::protobuf::WantedPoster> {
+    ctx::is(w, e, "WantedPoster").then(|| w.get::<crate::entity::saved::Restored>(e).and_then(|r| r.0.wanted_poster.as_deref().cloned()).unwrap_or_default())
+}
+
+macro_rules! poster_field {
+    ($path:literal, $f:ident, $ty:ty, |$x:ident| $v:expr) => {
+        crate::probe::inventory::submit! {
+            crate::watch::Field {
+                path: $path,
+                read: |w, e| poster_of(w, e).map(|p| { let $x = p.$f; $v }),
+                set: Some(|w, e, v| {
+                    let new = <$ty as crate::vector::FromValue>::from_value(v).ok_or_else(|| format!("can't decode {v}"))?;
+                    poster(w, e, |p| p.$f = new);
+                    Ok(())
+                }),
+            }
+        }
+    };
+}
+
+poster_field!("playerId", player_id, u64, |x| crate::probe::V::Id(x));
+poster_field!("playerName", player_name, Option<String>, |x| x.map_or(crate::probe::V::Null, crate::probe::V::Str));
+poster_field!("imageCrc", image_crc, u32, |x| crate::probe::V::Int(x.into()));
+
 /// port: WantedPoster.ClearPlayer
 #[crate::probe::hit]
 pub fn clear_poster(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
