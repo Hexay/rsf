@@ -40,6 +40,26 @@ namespace Rsf.Truth
                 ["blockedMissions"] = mode.blockedMissions?.Where(m => m != null).Select(m => (object)m.id).ToList(),
             };
             o.Write("missions.json", tree, missions.Count);
+            PositionGenerators(o);
+        }
+
+        /// <summary>positiongenerators.json: each `WorldPositionGenerator` asset a mission's position generator names (`$name`), with its fields.</summary>
+        private static void PositionGenerators(Out o)
+        {
+            var ser = new Ser(maxDepth: 4);
+            var assets = (MissionManifest.Get().missionList ?? new ScriptableObjectRef[0])
+                .Select(r => r.Get() as BaseMission).Where(m => m != null)
+                .SelectMany(m => m.positionGenerators ?? new BaseMission.PositionGenerator[0])
+                .Select(g => g.worldPositionGenerator).Where(g => g != null)
+                .Distinct().OrderBy(g => g.name, System.StringComparer.Ordinal).ToList();
+            var tree = Out.Obj();
+            tree["generators"] = assets.Select(g =>
+            {
+                var d = ser.Fields(g);
+                d["$name"] = g.name;
+                return (object)d;
+            }).ToList();
+            o.Write("positiongenerators.json", tree, assets.Count);
         }
 
         /// <summary>Each manifest entity whose prefab is an `IMissionProvider`: its missions' ids, in `GetAllMissions()` order (conversations' assignments, then fallbacks).</summary>

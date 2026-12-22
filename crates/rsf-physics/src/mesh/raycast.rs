@@ -17,7 +17,7 @@ pub struct MeshHit {
     pub distance: f32,
     pub point: Vec3,
     pub triangle: u32,
-    /// World-space face normal (not PhysX-exact; PhysX derives it the same way up to rounding).
+    /// World-space face normal (`BV4_RaycastSingle`'s; a scaled mesh's through `processLocalNormal`).
     pub normal: Vec3,
 }
 
@@ -142,9 +142,20 @@ pub fn raycast_physx_sided(
         rotate(q, local_point.mul_elem(scale)) + p
     };
     let [a, b, c] = mesh.triangle(triangle);
-    let local_normal = (b - a).cross(c - a);
-    let inv_s = v3(1.0 / scale.x, 1.0 / scale.y, 1.0 / scale.z);
-    let normal = rotate(q, local_normal.mul_elem(inv_s)).normalize_or_zero();
+    let (e1, e2) = (a - b, a - c);
+    let mut local = v3(e1.y * e2.z - e1.z * e2.y, e1.z * e2.x - e1.x * e2.z, e1.x * e2.y - e1.y * e2.x);
+    let mut normal = if identity {
+        let [c0, c1, c2] = columns;
+        let row = |x: f32, y: f32, z: f32| (x * local.x + y * local.y) + z * local.z;
+        v3(row(c0.x, c1.x, c2.x), row(c0.y, c1.y, c2.y), row(c0.z, c1.z, c2.z))
+    } else {
+        // `processLocalNormal`: the local normal, already normalized, through `world2vertexSkew.rotateTranspose`
+        super::sweep_tri::normalize(&mut local);
+        let inv_s = v3(1.0 / scale.x, 1.0 / scale.y, 1.0 / scale.z);
+        let [m0, m1, m2] = mat33_from_quat(quat(-q.x, -q.y, -q.z, q.w)).map(|m| inv_s.mul_elem(m));
+        v3(dot3(m0, local), dot3(m1, local), dot3(m2, local))
+    };
+    super::sweep_tri::normalize(&mut normal);
     Some(MeshHit {
         distance: dist_coeff.map_or(t, |c| t * c),
         point,

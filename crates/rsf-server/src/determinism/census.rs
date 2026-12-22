@@ -9,8 +9,6 @@ use std::path::Path;
 
 use serde::Deserialize;
 
-use crate::rand::UnityRandom;
-
 pub const DO_TICK: &str = "InvokeHandlerBase`1.DoTick";
 
 /// One vanilla draw: frame since start, site, the fill key (site, or [`jitter_key`] for a
@@ -135,103 +133,13 @@ pub fn load(path: &Path) -> Result<Vec<Draw>, String> {
     }
     let invokes = dir.join("det-invokes.txt");
     if invokes.exists() {
-        label_jitter(&mut draws, &std::fs::read_to_string(&invokes).map_err(|e| format!("{}: {e}", invokes.display()))?);
+        super::census_label::label_jitter(&mut draws, &std::fs::read_to_string(&invokes).map_err(|e| format!("{}: {e}", invokes.display()))?);
     }
     Ok(draws)
 }
 
 /// The det frame clock's step (tools/tap RSF_DET_DT default; `Time.time` = frame × DT).
 pub(super) const DT: f32 = 1.0 / 32.0;
-
-/// One run of a randomized invoke: the rescheduled due before its jitter, and the due vanilla
-/// listed at its next run (`None` past the log's end).
-struct Fire {
-    key: String,
-    base: f32,
-    random: f32,
-    next: Option<f32>,
-}
-
-/// Keys each frame's DoTick draws with the randomized invoke it rescheduled (InvokeLog lines
-/// `f handler index due method target id repeat random where`; the range's first frame lists
-/// everything pending). A draw is an invoke's when DoTick's reschedule plus that draw's
-/// `Random.Range(-random, random)` is, bit for bit, the due vanilla listed at the invoke's next
-/// run: DoTick's span also holds action draws the census has no record for, so position alone
-/// can't tell. An invoke with no checkable next due (past the log's end, re-registered, killed)
-/// takes the first free draw between its checked neighbours' draws, if any.
-fn label_jitter(draws: &mut [Draw], invokes: &str) {
-    let mut runs: HashMap<String, Vec<(i64, f32, f32, f32)>> = HashMap::new();
-    let mut order: Vec<(i64, String)> = Vec::new();
-    let mut first = None;
-    for (p, id) in log_lines(invokes) {
-        let Ok(f) = p[0].parse::<i64>() else { continue };
-        let first = *first.get_or_insert(f);
-        let (due, repeat, random) = (p[3].parse::<f32>().unwrap_or(f32::NAN), p[7].parse().unwrap_or(-1.0), p[8].parse().unwrap_or(0.0));
-        if repeat < 0.0 || random <= 0.0 {
-            continue;
-        }
-        let key = jitter_key(p[4], id);
-        runs.entry(key.clone()).or_default().push((f, due, repeat, random));
-        if f != first {
-            order.push((f, key));
-        }
-    }
-    let mut fires: HashMap<i64, Vec<Fire>> = HashMap::new();
-    let mut seen: HashMap<&str, usize> = HashMap::new();
-    for (f, key) in &order {
-        let list = &runs[key];
-        let i = seen.entry(key).or_insert(0);
-        while list[*i].0 != *f {
-            *i += 1;
-        }
-        let (_, due, repeat, random) = list[*i];
-        let base = crate::entity::invoke_handler::reschedule(*f as f32 * DT, due, repeat);
-        // gotcha: repeat 0 (AIDriverUpdateLoop) makes DoTick's `% repeat` NaN: the due stays NaN, it fires
-        // every frame and no drawn value can be checked, so it takes the frame's next draw unchecked
-        // gotcha: a next due outside base ± random is a re-registration's (PuzzleReset.ResetTimer's
-        // CancelInvoke + InvokeRandomized), not this draw's: it can't be checked either
-        let next = list.get(*i + 1).map(|r| r.1).filter(|n| !n.is_nan() && (base - random..=base + random).contains(n));
-        fires.entry(*f).or_default().push(Fire { key: key.clone(), base, random, next });
-    }
-    let mut at = 0;
-    while at < draws.len() {
-        let f = draws[at].f;
-        let end = at + draws[at..].iter().take_while(|d| d.f == f).count();
-        let ticks: Vec<usize> = (at..end).filter(|&i| draws[i].site == DO_TICK).collect();
-        let fs = fires.get(&f).map_or(&[][..], Vec::as_slice);
-        let mut hit: Vec<Option<usize>> = vec![None; fs.len()];
-        let mut cursor = 0;
-        for (j, fire) in fs.iter().enumerate() {
-            let Some(next) = fire.next else { continue };
-            let k = ticks[cursor..].iter().position(|&i| fire.base + UnityRandom::from_state(draws[i].s0).range(-fire.random, fire.random) == next);
-            if let Some(k) = k {
-                hit[j] = Some(cursor + k);
-                cursor += k + 1;
-            }
-        }
-        // gotcha: a sender killed earlier in the frame is still listed but never draws (DoServerDestroy cancels its NPT)
-        let mut lo = 0;
-        for j in 0..fs.len() {
-            if let Some(t) = hit[j] {
-                lo = t + 1;
-                continue;
-            }
-            let hi = hit[j + 1..].iter().flatten().next().copied().unwrap_or(ticks.len());
-            if fs[j].next.is_none() && lo < hi {
-                hit[j] = Some(lo);
-                lo += 1;
-            } else {
-                tracing::trace!(target: "lockstep", "label: no draw for {} at {f} (base {}, next {:?})", fs[j].key, fs[j].base, fs[j].next);
-            }
-        }
-        for (fire, t) in fs.iter().zip(hit) {
-            if let Some(t) = t {
-                draws[ticks[t]].key = fire.key.clone();
-            }
-        }
-        at = end;
-    }
-}
 
 /// Vanilla's `curList` position of each invoke it ran, by census frame and [`jitter_key`]
 /// (`dir`'s det-invokes.txt; its first frame lists the pending, not the run, so it's skipped).

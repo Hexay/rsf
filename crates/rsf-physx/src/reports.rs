@@ -21,6 +21,7 @@ unsafe extern "C" {
     fn rsfpx_reports(w: *mut c_void, out: *mut Raw, cap: u32) -> u32;
     fn rsfpx_set_reports(w: *mut c_void, id: u32);
     fn rsfpx_set_lock_flags(w: *mut c_void, id: u32, flags: u32);
+    fn rsfpx_freeze_rotation(w: *mut c_void, id: u32, axes: u32);
 }
 
 /// An actor of a report: a dynamic's index, or a static's.
@@ -63,6 +64,12 @@ impl World {
     /// `PxRigidDynamicLockFlags` bits: linear x, y, z = 1, 2, 4; angular x, y, z = 8, 16, 32.
     pub fn set_lock_flags(&mut self, id: u32, flags: u8) {
         unsafe { rsfpx_set_lock_flags(self.0, id, u32::from(flags)) }
+    }
+
+    /// `RigidbodyConstraints`' frozen rotation axes (1 x, 2 y, 4 z) as Unity applies them: no inertia about that axis
+    /// of the mass frame.
+    pub fn freeze_rotation(&mut self, id: u32, axes: u8) {
+        unsafe { rsfpx_freeze_rotation(self.0, id, u32::from(axes)) }
     }
 
     /// The reports of the steps since the last call, in PhysX's report order.

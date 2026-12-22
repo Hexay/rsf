@@ -1,4 +1,4 @@
-//! The loading RPCs around a join: StartLoading (PlayerInit), OnRespawnInformation (ClientReady)
+//! The loading RPCs around a join: StartLoading and ReceiveCargoPatrolPath (PlayerInit), OnRespawnInformation (ClientReady)
 //! and EnterGame's FinishLoading → fog of war → pet link → ForceViewAnglesTo, in vanilla order
 //! (BasePlayer.EnterGame).
 
@@ -29,6 +29,18 @@ pub fn start_loading(world: &mut World, e: Entity) {
     if let Some((conn, id)) = owner(world, e) {
         let mut out = world.resource_mut::<Outbox>();
         rpc::client_rpc(&mut out, conn, id, rpc::START_LOADING, Vec::new());
+    }
+}
+
+/// port: BasePlayer.SendCargoPatrolPath — rebuilt per join (vanilla caches it). Nothing without
+/// the world's cargo dump. TODO(exact): `baseboat.generate_paths false` (ours has no such convar).
+#[crate::probe::hit(vector = crate::notify::mission_vectors::send_cargo_patrol_path)]
+pub fn send_cargo_patrol_path(world: &mut World, e: Entity) {
+    let Some((conn, id)) = owner(world, e) else { return };
+    let Some(paths) = crate::events::cargo::ocean_paths(world) else { return };
+    match paths.to_bytes() {
+        Ok(args) => rpc::client_rpc(&mut world.resource_mut::<Outbox>(), conn, id, rpc::RECEIVE_CARGO_PATROL_PATH, args),
+        Err(err) => tracing::error!("encoding OceanPaths: {err}"),
     }
 }
 

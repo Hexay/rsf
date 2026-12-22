@@ -8,6 +8,9 @@ use bevy_ecs::prelude::*;
 use super::{PhysxBody, Scene};
 use crate::entity::Networkable;
 
+/// `PxPairFlag::eNOTIFY_TOUCH_FOUND`
+const TOUCH_FOUND: u32 = 0x4;
+
 fn traced() -> &'static [u64] {
     static UIDS: OnceLock<Vec<u64>> = OnceLock::new();
     UIDS.get_or_init(|| {
@@ -38,6 +41,11 @@ pub(super) fn log_step(world: &mut World, now: f32) {
             let other = if p.a == id { p.b } else { p.a };
             let owner = super::entity_actors::owner_uid(&s.cells, other).map_or_else(|| "map/terrain".to_string(), |u| format!("uid {u}"));
             let deepest = p.points.iter().min_by(|x, y| x[6].total_cmp(&y[6]));
+            if p.events & TOUCH_FOUND != 0
+                && let Some(info) = u32::try_from(-1 - other).ok().and_then(|i| s.world.static_info(i))
+            {
+                tracing::debug!(target: "physx_trace", "touches static {other}: pose p {:?} q {:?}", &info[..3], &info[3..7]);
+            }
             match deepest {
                 Some(d) => tracing::debug!(target: "physx_trace", "contact {now:.4} uid {uid} vs actor {other} ({owner}) points {} sep {:.4} at {:?} n {:?} events {:#x}", p.points.len(), d[6], &d[0..3], &d[3..6], p.events),
                 None => tracing::debug!(target: "physx_trace", "contact {now:.4} uid {uid} vs actor {other} ({owner}) lost events {:#x}", p.events),

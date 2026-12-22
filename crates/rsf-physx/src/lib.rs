@@ -263,6 +263,7 @@ unsafe extern "C" {
     fn rsfpx_remove_static(w: *mut c_void, id: u32);
     fn rsfpx_remove_dynamic(w: *mut c_void, id: u32);
     fn rsfpx_move_shape(w: *mut c_void, id: u32, index: u32, pose: *const f32, com: *const f32);
+    fn rsfpx_detach_shape(w: *mut c_void, id: u32, index: u32);
 }
 
 /// One broadphase pair of a body: the partner's static number (1-based insertion order; 0 = a
@@ -317,6 +318,12 @@ impl World {
     pub fn move_shape(&mut self, id: u32, index: u32, pose: [f32; 7], com: Option<[f32; 3]>) {
         let com = com.as_ref().map_or(std::ptr::null(), |c| c.as_ptr());
         unsafe { rsfpx_move_shape(self.0, id, index, pose.as_ptr(), com) }
+    }
+
+    /// A collider of body `id` is disabled: its shape `index` leaves (the last shape takes its place), then one
+    /// mass rerun.
+    pub fn detach_shape(&mut self, id: u32, index: u32) {
+        unsafe { rsfpx_detach_shape(self.0, id, index) }
     }
 
     pub fn step(&mut self, dt: f32) {

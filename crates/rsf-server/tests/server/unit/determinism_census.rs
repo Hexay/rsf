@@ -105,6 +105,29 @@ fn reregistered_invoke_keys_its_jitter() {
     assert_eq!(draws.iter().map(|d| d.key.as_str()).collect::<Vec<_>>(), [key.as_str()]);
 }
 
+/// An unchecked run's draw that happens to give a later run's next due stays its own: both runs
+/// drew, and taking it for the later one would leave the first without a draw.
+#[test]
+fn chance_fit_takes_no_other_runs_draw() {
+    let (due, repeat, random) = (4096.0_f32, 0.095_f32, 0.005_f32);
+    let f = 131_072_i64;
+    let base = rsf_server::entity::invoke_handler::reschedule(due, due, repeat);
+    let next = |st| base + UnityRandom::from_state(st).range(-random, random);
+    let start = [21, 22, 23, 24];
+    let s = (0..).map(|i| ahead(start, i)).find(|&s| next(s) == next(ahead(s, 1))).unwrap();
+    let npt = "BaseEntity.NetworkPositionTick";
+    let log = |f: i64, id: u64, d: f32, repeat: f32| format!("{f} InvokeHandler 0 {d} {npt} E {id} {repeat} {random} /p@{id}");
+    let lines = [log(0, 9, due, repeat), log(f, 1, f32::NAN, 0.0), log(f, 2, due, repeat), log(f + 4, 2, next(s), repeat)];
+    let dir = std::env::temp_dir().join(format!("rsf-census-chance-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("det-rand.jsonl"), line(Some(f), census::DO_TICK, s, ahead(s, 2), 0)).unwrap();
+    std::fs::write(dir.join("det-invokes.txt"), lines.join("\n")).unwrap();
+    let draws = census::load(&dir);
+    std::fs::remove_dir_all(&dir).unwrap();
+    let keys: Vec<String> = draws.unwrap().into_iter().map(|d| d.key).collect();
+    assert_eq!(keys, [census::jitter_key(npt, 1), census::jitter_key(npt, 2)]);
+}
+
 /// A sender killed earlier in the frame is still listed but never draws: the next invoke keeps
 /// its own checked draw.
 #[test]

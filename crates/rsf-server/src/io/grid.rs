@@ -143,7 +143,7 @@ pub fn post_server_load(world: &mut World) {
         g.fuses.extend(box_fuses(world, e).into_iter().map(|uid| (e, uid)));
     }
     let order: Vec<u64> = manager
-        .and_then(|m| world.get::<crate::entity::saved::Restored>(m))
+        .and_then(|m| world.get::<crate::persist::disk::DiskOnly>(m))
         .and_then(|r| r.0.powergrid_manager.as_ref().map(|p| p.fuse_item_ids.iter().map(|i| i.0).collect()))
         .unwrap_or_default();
     let mut ordered: Vec<(Entity, u64)> = order.iter().filter_map(|&uid| g.fuses.iter().position(|f| f.1 == uid).map(|k| g.fuses.remove(k))).collect();
