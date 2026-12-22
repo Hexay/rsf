@@ -26,6 +26,7 @@ pub mod search_light_aim;
 pub mod target_colliders;
 pub mod target_hit;
 pub mod tin_can;
+pub mod tin_can_trigger;
 mod turret;
 
 pub use cctv::{Camera, loaded_zoom, update_rc_access};
