@@ -45,7 +45,7 @@ pub mod holster;
 pub mod id_pins;
 pub mod init_flags;
 pub mod inventory;
-mod inventory_tick;
+pub(crate) mod inventory_tick;
 mod inventory_cook;
 pub mod invoke;
 mod invoke_actions;

@@ -183,9 +183,7 @@ pub fn on_disconnected(world: &mut World, e: Entity) -> bool {
         return false;
     }
     update_active_item(world, e, 0);
-    if let Some(mut inv) = world.get_mut::<PlayerInventory>(e) {
-        inv.next_update = None;
-    }
+    crate::entity::inventory_tick::cancel_updates(world, e);
     if world.get::<Player>(e).is_some_and(|p| !p.has(flags::SLEEPING)) {
         crate::plugins::hooks::player_sleep(world, e);
         crate::entity::sleep_time::on_start_sleeping(world, e);

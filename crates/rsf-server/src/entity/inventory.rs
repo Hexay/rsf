@@ -183,7 +183,7 @@ fn held_entity(world: &World, id: u64) -> Option<Entity> {
     (world.get::<Held>(e).is_some() && held::is_held_entity(world, e)).then_some(e)
 }
 
-pub use super::inventory_tick::{inventory_update, start_inventory_updates};
+pub use super::inventory_tick::{run_due_updates, start_inventory_updates};
 
 /// port: PlayerInventory.ServerUpdate(float) — a delta of 0: containers take the temperature, nothing cooks.
 #[crate::probe::hit]

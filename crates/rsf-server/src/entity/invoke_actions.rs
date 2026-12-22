@@ -101,7 +101,8 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         crate::npc::brain::wake_trigger::TICK => crate::npc::brain::wake_trigger::tick_wake_aiz(world, e),
         crate::npc::brain::wake_trigger::SLEEP_AI => crate::npc::brain::wake_trigger::sleep_ai(world, e),
         m if crate::animal::brain::is_predator_invoke(m) => crate::animal::brain::run_predator_invoke(world, e, m, a.key.seq),
-        "BasePlayer.TeamUpdate" if world.get::<super::player::Player>(e).is_some() => {
+        super::inventory_tick::INVENTORY_UPDATE => super::inventory_tick::inventory_update(world, e),
+        super::inventory_tick::TEAM_UPDATE if world.get::<super::player::Player>(e).is_some() => {
             crate::teams::update::team_update(world, e, false);
         }
         super::loot_rads::INFLICT => super::loot_rads::inflict_rads_from_container(world, e),

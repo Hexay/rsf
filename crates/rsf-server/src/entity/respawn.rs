@@ -261,7 +261,7 @@ pub fn loaded_sleeper_scheduled_death(world: &mut World, e: Entity) {
 }
 
 /// port: BasePlayer.StartSleeping (flags; `SetServerFall(true)` arms the fall invoke;
-/// `CancelInvoke(InventoryUpdate)`, `inventory.loot.Clear`).
+/// the `CancelInvoke`s, `inventory.loot.Clear`).
 #[crate::probe::hit]
 pub fn start_sleeping(world: &mut World, e: Entity) {
     if world.get::<Player>(e).is_none_or(|p| p.has(flags::SLEEPING)) {
@@ -274,9 +274,7 @@ pub fn start_sleeping(world: &mut World, e: Entity) {
     p.set(flags::SLEEPING, true);
     super::sleep_time::on_start_sleeping(world, e);
     super::server_fall::set_server_fall(world, e, true);
-    if let Some(mut inv) = world.get_mut::<super::inventory::PlayerInventory>(e) {
-        inv.next_update = None;
-    }
+    super::inventory_tick::cancel_updates(world, e);
     crate::loot::panel::clear(world, e);
     crate::plugins::player_hooks::player_collider_enable(world, e);
     crate::vehicle::hurt::remove_from_triggers(world, e);

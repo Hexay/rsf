@@ -137,7 +137,7 @@ pub fn add_schedules(world: &mut World) {
                 crate::events::frame,
             )
                 .chain(),
-            inventory::inventory_update,
+            inventory::run_due_updates.run_if(not(resource_exists::<StartFrame>)),
             crate::item_physics::step_bodies,
             crate::combat::tick::combat_tick,
             crate::weapons::frame,
