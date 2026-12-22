@@ -49,6 +49,24 @@ impl Groups {
         push_unique(self.members.entry(group).or_default(), id);
     }
 
+    /// Only the members `keep` holds for, in their order.
+    pub fn retain(&mut self, keep: impl Fn(NetId) -> bool) {
+        self.members.values_mut().for_each(|v| v.retain(|&id| keep(id)));
+        self.members.retain(|_, v| !v.is_empty());
+    }
+
+    /// `id` joins `group` behind the members from slot `from` on, but ahead of those `behind` holds for.
+    pub fn join_between(&mut self, group: u32, id: NetId, from: usize, behind: impl Fn(NetId) -> bool) {
+        let v = self.members.entry(group).or_default();
+        if v.contains(&id) {
+            return;
+        }
+        let (after, before): (Vec<NetId>, Vec<NetId>) = v.split_off(from).into_iter().partition(|&m| behind(m));
+        v.extend(before);
+        v.push(id);
+        v.extend(after);
+    }
+
     /// `id` to just before (or after) `anchor` when on its other side: a pinned slot order vanilla
     /// reached through leaves a replay doesn't carry (`npc::AheadOfParent`).
     pub fn move_next_to(&mut self, group: u32, id: NetId, anchor: NetId, before: bool) {

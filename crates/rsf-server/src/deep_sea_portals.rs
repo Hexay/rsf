@@ -102,7 +102,9 @@ fn cardinal(direction: i32, d: f32) -> ((f32, f32), f32) {
 
 fn spawn(world: &mut World, at: Vec3, yaw: f32, scale: Vec3, portal: Portal) {
     let Some(prefab) = world.resource::<crate::truth::Prefabs>().id_of(PREFAB) else { return };
-    let Some(e) = crate::entity::spawn::create_prefab(world, prefab, at, Vec3::new(0.0, yaw, 0.0), scale) else { return };
+    // `localScale` without `networkEntityScale`: only the trigger size is networked
+    let local = crate::entity::bounds::EntityScale(scale.into());
+    let Some(e) = crate::entity::spawn::create_prefab_with(world, None, prefab, at, Vec3::new(0.0, yaw, 0.0), Vec3::new(1.0, 1.0, 1.0), local) else { return };
     if let Some(mut r) = world.get_mut::<Restored>(e) {
         r.0.deep_sea_portal = Some(Box::new(DeepSeaPortal { trigger_size: Vector3 { x: scale.x, y: scale.y, z: scale.z }, portal_mode: portal.mode }));
     }

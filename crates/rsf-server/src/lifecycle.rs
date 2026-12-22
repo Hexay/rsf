@@ -85,6 +85,7 @@ pub fn init_restored(world: &mut World) {
     let inline = crate::children::restored::inline_boot(world).then(|| crate::persist::spawn_takes::Loop::open(world));
     if let Some(takes) = &inline {
         takes.sort(&mut es);
+        crate::entity::group_order::open_boot(world, &es);
     }
     world.insert_resource(crate::deep_sea_nav::DefaultNavBuilding);
     for &(id, e) in &es {
@@ -92,11 +93,17 @@ pub fn init_restored(world: &mut World) {
             takes.spawn(world, id);
         }
         crate::children::links::spawned_first(world, e, |world| {
-            server_init(world, e);
-            crate::spawn_group::restored_dwelling(world, e);
-            if inline.is_some() {
-                crate::children::restored::server_init_children(world, e);
+            let init = |world: &mut World| {
+                server_init(world, e);
+                crate::spawn_group::restored_dwelling(world, e);
+            };
+            if inline.is_none() {
+                return init(world);
             }
+            crate::entity::group_order::boot_spawn(world, e, |world| {
+                init(world);
+                crate::children::restored::server_init_children(world, e);
+            });
         });
         if let Some(takes) = &inline {
             takes.load(world, id);
