@@ -15,9 +15,11 @@ pub const START_DURATION_PLACE: u32 = 3_892_284_151;
 /// the time, on this planner.
 #[crate::probe::hit]
 pub fn start_duration_place(world: &mut World, player: Entity, planner: Entity) {
-    if !crate::entity::rpc_server::calls_per_second(world, player, START_DURATION_PLACE, 10)
-        || !crate::melee::is_active_item(world, player, planner)
-    {
+    if !crate::entity::rpc_server::calls_per_second(world, player, START_DURATION_PLACE, 10) {
+        return;
+    }
+    if !crate::melee::is_active_item(world, player, planner) {
+        tracing::debug!(target: "rsf_server::validate", "Planner.StartDurationPlace: IsActiveItem");
         return;
     }
     let Some(at) = crate::entity::held::owner_player(world, planner).and_then(|o| position(world, o)) else { return };
