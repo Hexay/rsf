@@ -104,6 +104,7 @@ mod event_world_compare;
 mod npc_world;
 mod npc_world_sci2;
 mod player_water;
+mod mover_colliders;
 mod player_world;
 mod event_world_cases;
 mod vehicle_push;
