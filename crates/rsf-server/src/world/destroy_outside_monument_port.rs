@@ -14,24 +14,18 @@ use crate::spawn_group::group_port::monument_is_in_bounds;
 pub const CHECK: &str = "DestroyOutsideMonument.CheckPosition";
 pub const DESTROY: &str = "DestroyOutsideMonument.DoOutsideMonument";
 
-/// The prefab carrying the component and its `checkEvery` (its CheckPosition rows in vanilla's
-/// det-invokes.txt repeat at 30 ± 3). TODO(exact): no truth file lists the component's carriers.
-const CARRIER: (&str, f32) = ("assets/content/vehicles/crane_magnet/shreddable_pickuptruck.prefab", 30.0);
-
 fn position(world: &World, e: Entity) -> Option<Vec3> {
     world.get::<crate::entity::Transform>(e).map(|t| our_pos(t.position.into()))
 }
 
 /// [`on_enable`] of a just created `e` of `prefab`, before its Spawn (lockstep's handler only).
 pub fn enable_spawned(world: &mut World, e: Entity, prefab: u32) {
-    if world.resource::<crate::truth::StringPool>().name(prefab) != CARRIER.0 {
-        return;
-    }
+    let Some(check_every) = world.resource::<crate::truth::Prefabs>().get(prefab).and_then(|i| i.fields.destroy_outside_every) else { return };
     let (Some(pos), Some(m)) = (position(world, e), world.get_resource::<Monuments>()) else { return };
     let tests: Vec<_> = m.obbs.iter().map(|o| move |p: Vec3| monument_is_in_bounds(o, p)).collect();
     let tests: Vec<&dyn Fn(Vec3) -> bool> = tests.iter().map(|t| t as _).collect();
     let mut ours = None;
-    let action = on_enable(&mut ours, pos, &tests, CARRIER.1);
+    let action = on_enable(&mut ours, pos, &tests, check_every);
     if let (Some(i), Some(mut m)) = (ours, world.get_resource_mut::<Monuments>()) {
         m.ours.insert(e, i);
     }

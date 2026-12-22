@@ -23,7 +23,7 @@ console = false
 "window.sav" = "5ed92d882d3146a67054390444b3ee5909bd491fd6e72e9dcba055c89218cebe"
 
 [expect]
-max_differ = 90
+max_differ = 89
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
@@ -171,6 +171,8 @@ absent = [
     "ConsoleCommand extra spawn spear_wooden.entity @ -: -",
     "ConsoleCommand missing destroy reinforcedwoodshield.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc requestparachutedeploy extra spawn reinforcedwoodshield.entity @ -: BasePlayer.RequestParachuteDeploy: CallsPerSecond(#)",
+    "ConsoleCommand missing spawn homing_missile_launcher.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy generic_world @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -179,6 +181,7 @@ causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: RPC_WantsMount: seat taken",
     "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy player @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -211,8 +214,6 @@ causes = [
     "ConsoleCommand missing spawn building_planner.entity @ -: -",
     "ConsoleCommand missing spawn generic_deploy @ -: -",
     "ConsoleCommand missing spawn hammer.entity @ -: -",
-    "ConsoleCommand missing spawn homing_missile_launcher.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn spear_wooden.entity @ -: -",
     "rpc clientkeepconnectionalive missing destroy pistol_revolver.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc dodeploy extra rpc forcepositiontoparentoffset @ generic_deploy: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",

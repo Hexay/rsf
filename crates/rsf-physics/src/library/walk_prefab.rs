@@ -175,12 +175,23 @@ impl Sources<'_> {
                 key: (names.clone(), u8::MAX),
                 biome,
             };
+            let first = colliders.first().map(|(c, k, _)| (*c, *k));
+            let water = match volume.water_trigger(first) {
+                Some(IgnoreTrigger::Added(shape)) => Some((0, shape, None)),
+                Some(IgnoreTrigger::Resized(comp, shape)) => Some((comp, shape, None)),
+                Some(IgnoreTrigger::Collider(comp)) => colliders
+                    .first()
+                    .and_then(|(_, class, v)| self.shape_of(go_site, *class, v, skipped))
+                    .map(|(shape, mesh)| (comp, shape, mesh)),
+                None => None,
+            };
+            out.extend(water.map(|(comp, shape, mesh)| (comp, part(shape, mesh, 0, RawKind::WaterIgnore, comp))));
             // EnvironmentVolume's collider is a trigger: each volume is in the trigger set too.
             let mut volume_part = |comp, shape, mesh| {
                 out.push((comp, part(shape, mesh, 0, RawKind::TerrainIgnore, comp)));
                 out.push((comp, part(shape, mesh, 0, RawKind::Trigger, comp)));
             };
-            let trigger = volume.trigger(colliders.first().map(|(c, k, _)| (*c, *k)));
+            let trigger = volume.trigger(first);
             let trigger_comp = match trigger {
                 Some(IgnoreTrigger::Added(shape)) => {
                     volume_part(0, shape, None);

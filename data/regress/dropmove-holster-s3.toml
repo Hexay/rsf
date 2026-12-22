@@ -21,12 +21,12 @@ console = false
 "window.sav" = "338beeb62f9232b2f54b3718a789779017e0f2cb34a8c3e11e87531e5e74594c"
 
 [expect]
-max_differ = 57
+max_differ = 50
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 182
-max_payload_diffs = 108
+max_payload_diffs = 101
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_cockpit_armored.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -122,6 +122,11 @@ absent = [
     "rpc moveitem missing destroy @ -: MoveItem: no item #",
     "rpc rpc_reqremovehood missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsdismount missing destroy @ 1module_cockpit_armored: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_wantsdismount missing rpc forcepositiontoparentoffset @ xylophone.deployed: RPC # rejected: MaxDistance(#)",
+    "rpc rpc_wantsmount missing rpc forcepositiontoparentoffset @ xylophone.deployed: RPC_WantsMount: not mounted in the recording [user #]",
 ]
 causes = [
     "ConsoleCommand extra rpc client_currentclanchanged @ -: player hurt: # type # health #.# [player #]",
@@ -142,10 +147,7 @@ causes = [
     "ConsoleCommand missing rpc client_bodyvelocity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc destroyui @ -: -",
     "ConsoleCommand missing rpc destroyui @ -: bite # → #: target not spawned",
-    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
-    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: MoveItem: no item #",
-    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc blast missing effect confetticannon blast @ confetticannon.deployed: player hurt: # type # health # [player #]",
     "rpc dodeploy missing effect genericdig @ generic_deploy: -",
     "rpc extinguish extra console chat.add @ torch.entity: DoDemolish rejected: CanDemolish",
@@ -160,9 +162,7 @@ causes = [
     "rpc rpc_keepalive extra rpc signalfromserverex @ player: player hurt: # type # health # [player #]",
     "rpc rpc_reqforceswapseat extra update @ player: BasePlayer.RPC_ReqForceSwapSeat: CallsPerSecond(#)",
     "rpc rpc_startclimb missing rpc client_bodyvelocity @ unknown: BasePlayer.RPC_ReqRemoveCuffs: CallsPerSecond(#)",
-    "rpc rpc_wantsdismount missing rpc forcepositiontoparentoffset @ xylophone.deployed: RPC # rejected: MaxDistance(#)",
     "rpc rpc_wantsmount missing effect genericdig @ chair.deployed: RPC_WantsMount: CanInteract",
-    "rpc rpc_wantsmount missing rpc forcepositiontoparentoffset @ xylophone.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing spawn boar.corpse @ 1module_cockpit_armored: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: player hurt: # type # health #.# [player #]",
     "rpc server_cancelinvite missing effect generic1 @ clan_manager: -",

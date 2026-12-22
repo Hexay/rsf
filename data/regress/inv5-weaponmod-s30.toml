@@ -80,6 +80,7 @@ absent = [
     "rpc itemcmd extra spawn codelockedhackablecrate_ghostship @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: player hurt: # type # health # [player #]",
     "rpc dothrow missing rpc updateditemcontainer @ cassetterecorder.weapon: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
@@ -91,7 +92,7 @@ causes = [
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# })))",
-    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn homing_missile_launcher.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc clentitythrow extra destroy carvable.pumpkin @ industrial_torch.entity: AntiHack ProjectileHack: Not throwable (industrial_torch.entity)",
     "rpc dothrow missing rpc updateditemcontainer @ cassetterecorder.weapon: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc playerattack missing rpc updateditemcontainer @ player: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# })))",

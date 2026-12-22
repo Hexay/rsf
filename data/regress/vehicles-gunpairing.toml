@@ -186,6 +186,7 @@ absent = [
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'rpc moveitem missing destroy @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc server_reloadstart missing destroy @ mortar.entity: AntiHack: inside terrain (terrain_kill) at Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -211,6 +212,7 @@ causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: RPC #: IsActiveItem failed",
+    "ConsoleCommand extra spawn building_planner.entity @ -: -",
     "ConsoleCommand missing console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing console chat.add @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -243,7 +245,6 @@ causes = [
     'ConsoleCommand missing rpc client_setpetprefabid @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "ConsoleCommand missing rpc forceresetrotation @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
-    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'rpc doplace extra destroy @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc doplace extra destroy bear @ building_planner.entity: -",
     'rpc doplace extra destroy mortar_shell_basic @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',

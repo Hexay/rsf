@@ -48,8 +48,9 @@ warns; checked in `a_saved_cargo_ship_restores`).
   horn (`PlayHorn`, repeating 8 s).
 - Cameras (`CCTV_RC.isOnCargoShip`) don't inherit that group: `UpdateCameraNetworkGroups` puts each in its
   own grid cell every fixed step the ship sails.
-- The hull's colliders move with every step (`movement::write_pose`): AntiHack's ground probe finds the
-  deck under a rider. A replay doesn't pin the ship's recorded poses: they are ours.
+- What moves its own transform (ship, patrol heli, CH47, excavator arm) writes it through
+  `entity::root_pose::write`: its colliders and its parented children's follow at once, so AntiHack's
+  ground probe finds the deck, or a crate on it, under a rider. A replay doesn't pin the ship's recorded poses: they are ours.
 - Position sends: the ship's moves set `hasChanged` on its children (`net_position::mark_carried`), so the
   escape boat (once per fixed step) and the hackable crate (~0.095 s) resend their local pose while it sails.
 - Invokes go on lockstep's `InvokeHandler` when there is one (LateUpdate order: a 0 s invoke queued

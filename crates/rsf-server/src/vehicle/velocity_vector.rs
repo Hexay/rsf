@@ -38,7 +38,13 @@ crate::probe::inventory::submit! {
 crate::probe::inventory::submit! {
     Field {
         path: "rigidBody.linearVelocity",
-        read: |w, e| crate::deployable::ctx::is(w, e, "BaseVehicle").then(|| V::from(super::base_vehicle::local_velocity_server(w, e))),
+        read: |w, e| {
+            #[cfg(feature = "physx")]
+            if let Some(v) = super::car_px::velocity(w, e) {
+                return Some(V::from(v));
+            }
+            crate::deployable::ctx::is(w, e, "BaseVehicle").then(|| V::from(super::base_vehicle::local_velocity_server(w, e)))
+        },
         set: Some(set),
     }
 }

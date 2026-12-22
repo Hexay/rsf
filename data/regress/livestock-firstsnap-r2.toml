@@ -31,6 +31,6 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 55
-max_payload_diffs = 1
+max_payload_diffs = 0
 absent = ["ConsoleCommand extra rpc updateditemcontainer @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned"]
 causes = []

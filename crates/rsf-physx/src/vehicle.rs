@@ -59,6 +59,7 @@ unsafe extern "C" {
     fn rsfpx_vehicle_free(v: *mut c_void);
     fn rsfpx_vehicle_seed_dyn(v: *mut c_void, words: *const u32, n: u32);
     fn rsfpx_set_body2world(w: *mut c_void, id: u32, qp: *const f32, b2a: *const f32);
+    fn rsfpx_set_inverse_mass(w: *mut c_void, id: u32, inv_mass: f32, inv_inertia: *const f32);
     fn rsfpx_vehicle_read_dyn(v: *mut c_void, words: *mut u32, n: u32);
     fn rsfpx_vehicle_controls(v: *mut c_void, drive: *const f32, brake: *const f32, steer: *const f32);
     fn rsfpx_sprung_masses(n: u32, offsets: *const f32, com: *const f32, mass: f32, gravity_dir: u32, out: *mut f32) -> bool;
@@ -92,6 +93,11 @@ impl World {
     pub fn set_body2world(&mut self, id: u32, qp: [f32; 7], b2a: Option<[f32; 7]>) {
         let ba = b2a.as_ref().map_or(std::ptr::null(), |b| b.as_ptr());
         unsafe { rsfpx_set_body2world(self.0, id, qp.as_ptr(), ba) }
+    }
+
+    /// Body `id`'s stored inverse mass and mass-space inverse inertia, unrounded by a reciprocal.
+    pub fn set_inverse_mass(&mut self, id: u32, inv_mass: f32, inv_inertia: [f32; 3]) {
+        unsafe { rsfpx_set_inverse_mass(self.0, id, inv_mass, inv_inertia.as_ptr()) }
     }
 
     /// Suspension raycasts + PxVehicleUpdates. `inject[i]`: replace wheel i's blocking hit (point, normal).

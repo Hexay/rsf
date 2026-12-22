@@ -77,6 +77,7 @@ pub struct PhysicsWorld {
     /// `Collider.excludeLayers` of the statics that have any, by index.
     static_excludes: std::collections::HashMap<u32, i32>,
     ignores: ignores::TerrainIgnores,
+    water_ignores: ignores::TerrainIgnores,
     prevent: prevent::PreventVolumes,
     triggers: triggers::Triggers,
     map_entities: map_entities::MapEntities,
@@ -113,6 +114,7 @@ impl PhysicsWorld {
             static_tree: None,
             static_excludes: Default::default(),
             ignores: ignores::TerrainIgnores::new(Vec::new()),
+            water_ignores: ignores::TerrainIgnores::new(Vec::new()),
             prevent: Default::default(),
             triggers: Default::default(),
             map_entities: Default::default(),

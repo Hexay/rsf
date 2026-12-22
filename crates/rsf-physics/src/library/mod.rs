@@ -40,6 +40,7 @@ mod walk;
 mod walk_gibs;
 mod walk_biome;
 mod walk_prefab;
+mod water_ignores;
 
 pub use actors::{PhysMaterial, PlacedPart, WorldPart};
 pub use bake::{BakeInput, BakeReport, bake};
@@ -142,6 +143,8 @@ pub struct ColliderLibrary {
     reroots: HashMap<u32, Vec<u8>>,
     /// Trigger colliders, from the `.trig` sidecar (`triggers`).
     triggers: triggers::Triggers,
+    /// `WaterVisibilityTrigger` volumes, from the `.wvis` sidecar (`water_ignores`).
+    water: triggers::Triggers,
     /// Non-unit prefab root scales, from the `.root` sidecar (`roots`).
     root_scales: HashMap<u32, Vec3>,
     /// Door collider groups, from the `.door` sidecar (`door_groups`).

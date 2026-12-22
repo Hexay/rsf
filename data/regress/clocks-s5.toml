@@ -21,7 +21,7 @@ console = false
 "window.sav" = "20fcd0139616b91e40e38fff7c061922542fd0a647e336c13959b148a42dd0f1"
 
 [expect]
-max_differ = 34
+max_differ = 33
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2
@@ -228,6 +228,7 @@ absent = [
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc sv_togglereverse missing destroy @ smallengine.deployed: -",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -245,7 +246,6 @@ causes = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ReloadHack: Fractional reload not allowed (paintballgun.entity)",
     "ConsoleCommand missing spawn hatchet.entity @ -: -",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn player_corpse @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc itemcmd extra console chat.add @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
     "rpc moveitem extra console chat.add @ -: -",

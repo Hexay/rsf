@@ -47,6 +47,8 @@ fn tick(world: &mut World, e: Entity, h: &mut PatrolHeli) {
     targets::update_target_list(world, e, h);
     flight::move_to_destination(world, h);
     flight::update_rotation(world, h);
+    // the hull is on the guns' and target traces' masks: they meet it where it stands now
+    flight::write_pose(world, e, h);
     update_spotlight(world, h);
     let time = crate::determinism::start::time(world);
     let dt = world.resource::<crate::sim::SimTime>().delta;

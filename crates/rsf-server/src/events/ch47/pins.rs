@@ -126,17 +126,9 @@ pub fn advance(world: &mut World, e: Entity, h: &mut Ch47) {
     }
 }
 
-/// The CH47's pose into its transform (the pinned rotation stored as is) and its riders'.
+/// The CH47's pose into its transform (`entity::root_pose`), marked for the position tick.
 pub fn write_pose(world: &mut World, e: Entity) {
     let Some((pos, rot)) = world.get::<Ch47>(e).map(|h| (h.pos, h.rot)) else { return };
-    // already as Unity stored it: no second normalize
-    let stored = crate::entity::bounds::StoredRotation { q: rot, euler: crate::math::unity::euler_angles(rot).into() };
-    if let Some(mut tf) = world.get_mut::<crate::entity::Transform>(e) {
-        tf.position = pos.into();
-        tf.rotation = stored.euler;
-    }
-    if let Some(mut t) = world.get_mut::<crate::item_physics::net_position::PositionTick>(e) {
-        t.changed = true;
-    }
-    world.entity_mut(e).insert(stored);
+    crate::entity::root_pose::write(world, e, pos, rot);
+    crate::item_physics::net_position::mark_changed(world, e);
 }
