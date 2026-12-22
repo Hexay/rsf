@@ -43,6 +43,7 @@ pub enum Step {
     Socket(i32, String, String, String),
     Deploy(i32, String),
     Onto(i32, String, String),
+    Hold(i32, u64),
     /// `spawn <prefab> [ahead] [x z]`: at (x, z) when given, else `ahead` m off in a random direction.
     Spawn(String, f32, Option<(f32, f32)>),
     Flat(f32, f32, f32),
@@ -147,6 +148,7 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
                 Step::Place(item, prefab, ahead, at)
             }
             "deploy" => Step::Deploy(num(w.next(), line)?, word(w.next(), line)?),
+            "hold" => Step::Hold(num(w.next(), line)?, num(w.next(), line)?),
             "onto" => Step::Onto(num(w.next(), line)?, word(w.next(), line)?, word(w.next(), line)?),
             "socket" => Step::Socket(num(w.next(), line)?, word(w.next(), line)?, word(w.next(), line)?, word(w.next(), line)?),
             "spawn" => {
@@ -233,6 +235,7 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         Step::Place(item, prefab, ahead, at) => script_ent::place(bot, *item, prefab, *ahead, *at).await,
         Step::Socket(item, prefab, target, socket) => script_ent::place_socket(bot, *item, prefab, (target, socket)).await,
         Step::Deploy(item, target) => super::script_deploy::deploy(bot, *item, target).await,
+        Step::Hold(item, ms) => super::script_deploy::hold(bot, *item, *ms).await,
         Step::Onto(item, prefab, target) => super::script_deploy::onto(bot, *item, prefab, target).await,
         Step::Spawn(prefab, ahead, at) => script_ent::spawn(bot, prefab, *ahead, *at).await,
         Step::Flat(x, z, r) => script_ent::teleport_flat(bot, *x, *z, *r).await,

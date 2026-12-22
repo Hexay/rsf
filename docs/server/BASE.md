@@ -219,8 +219,8 @@ model from prefab fields + flags + `DoorState`; its `WorldEnv.set_flag` re-enter
   collider roots (ours: baked colliders), disabled-explosive reparenting, room occlusion,
   CanBeReskinned, OnPickedUp manipulators.
 - LegacyShelter and its door: `deployable/small/legacy_shelter.rs` (component on shelters only; the owner
-  list lives in `NetIndex`'s caches). Not ported: `EntityPrivilege` blocking building,
-  `holdToPlaceDuration` (`Planner.StartDurationPlace`), without which a player's DoPlace of a shelter is refused.
+  list lives in `NetIndex`'s caches). Not ported: `EntityPrivilege` blocking building.
+- Hold-to-place deployables (shelters, boats): `building/hold_place.rs`, the hold's start per planner in `NetIndex`'s caches.
 
 ## Not ported / deviations
 

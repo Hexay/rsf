@@ -37,6 +37,8 @@ pub struct Caches {
     pub(super) dying: Vec<Entity>,
     /// `LegacyShelter.sheltersPerPlayer`; here for the same reason.
     pub(crate) shelters: crate::deployable::small::legacy_shelter_port::SheltersPerPlayer,
+    /// `Planner.serverStartDurationPlacementPosition` and `…Time` by planner; here for the same reason.
+    pub(crate) duration_places: FxHashMap<Entity, (rsf_physics::Vec3, f32)>,
 }
 
 impl fmt::Debug for Caches {

@@ -42,7 +42,12 @@ pub(super) fn nearest(bot: &mut Bot, short: &str) -> Option<Near> {
             let (id, prefab, pos, flags, parent) = ents.into_iter().find(|e| bot.sh.truth.short(e.1).eq_ignore_ascii_case(short))?;
             return Some(Near { id, prefab, pos, flags, dist: 0.0, parent, player: None });
         }
-        let mut g = v.globals.iter().find(|n| t.short(n.prefab).eq_ignore_ascii_case(short))?.clone();
+        let Some(mut g) = v.globals.iter().find(|n| t.short(n.prefab).eq_ignore_ascii_case(short)).cloned() else {
+            let mut cached: Vec<_> = bot.client().ok()?.cache.iter().map(|e| (e.id, e.prefab_id, e.pos.clone(), e.parent)).collect();
+            cached.retain(|e| bot.sh.truth.short(e.1).eq_ignore_ascii_case(short));
+            tracing::info!(target: "rsf_client::script", short, pos = ?v.pos, near = v.near.len(), ?cached, "not found");
+            return None;
+        };
         g.pos = bot.client().ok()?.cache.get(g.id)?.pos.clone();
         g.dist = ((g.pos.x - v.pos.x).powi(2) + (g.pos.y - v.pos.y).powi(2) + (g.pos.z - v.pos.z).powi(2)).sqrt();
         return Some(g);

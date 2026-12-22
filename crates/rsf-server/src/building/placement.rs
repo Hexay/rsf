@@ -199,8 +199,7 @@ pub fn update_placement(cx: &Cx, c: &Construction, target: &mut Target) -> Optio
             continue;
         };
         target.building_blocked = blocked;
-        // TODO: holdToPlaceDuration (StartDurationPlace) — only boat/large deployables use it.
-        if c.hold_to_place_duration > 0.0 {
+        if c.hold_to_place_duration > 0.0 && !super::hold_place::held_long_enough(cx.world, target.player, c.hold_to_place_duration) {
             return None;
         }
         return Some((p.position, p.rotation));
