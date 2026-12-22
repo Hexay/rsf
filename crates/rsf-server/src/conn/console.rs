@@ -53,6 +53,7 @@ pub fn run_player(world: &mut World, conn: ConnId, arg: &Arg, admin: bool) -> Op
             None
         }
         ("player", sub) if super::cinematic::run(world, player, sub, arg) => None,
+        ("cui", sub) => return super::cui::run(world, conn, sub),
         ("global", "teleportpos") if admin => {
             teleportpos(world, player, args);
             None
