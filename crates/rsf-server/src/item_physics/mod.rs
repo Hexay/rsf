@@ -10,8 +10,11 @@ pub mod dropped_item_pose;
 pub mod effects;
 pub mod gib;
 pub mod integrate;
+pub mod live_water;
 pub mod merge;
 pub mod net_position;
+mod ocean_waves;
+mod water_volumes;
 pub mod pose_sync;
 pub mod rest_pins;
 #[cfg(feature = "physx")]

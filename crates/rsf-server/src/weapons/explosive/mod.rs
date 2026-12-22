@@ -2,6 +2,7 @@
 //! launched, a fuse (`SetFuse` → `Explode`), sticking to what they hit (`stick`), the explosion's
 //! effect and damage (`radius`), and the dud's fizzle and pickup (`dud`).
 
+mod blast_effect;
 pub mod dud;
 pub mod flame;
 pub mod radius;
@@ -218,9 +219,9 @@ pub fn spawn_and_explode(world: &mut World, x: Entity, creator: Option<Entity>) 
     true
 }
 
-/// port: TimedExplosive.Explode(Vector3) — the explosion effect (broadcast), the damage
+/// port: TimedExplosive.Explode(Vector3) — the effects (`blast_effect`, broadcast), the damage
 /// (`radius::damage`, `SeismicSensor.Notify`, NpcNoiseManager.OnExplosion), then `Kill(Gib)`. No
-/// water (underwater/surface effects) or AI blinding.
+/// AI blinding.
 #[crate::probe::hit]
 pub fn explode(world: &mut World, e: Entity) {
     let Some(f) = fields(world, e) else {
@@ -232,17 +233,7 @@ pub fn explode(world: &mut World, e: Entity) {
     // `GetComponent<Collider>().enabled = false`: it does not shadow its own blast.
     crate::entity::colliders::remove_colliders(world, e);
     let pos: PVec3 = world.get::<Transform>(e).map_or(PVec3::ZERO, |t| t.position.into());
-    if let Some(fx) = f.explosion_effect.as_deref() {
-        let [x, y, z] = f.explosion_effect_offset;
-        let off = rsf_physics::v3(x, y, z);
-        let at = if f.offset_local {
-            pos + rotation_of(world, e).rotate(off)
-        } else {
-            pos + off
-        };
-        let normal = explosion_normal(world, e, &f);
-        super::effects::run_broadcast(world, fx, at, normal);
-    }
+    blast_effect::run(world, e, &f, pos);
     if !f.damage_types.is_empty() {
         let c = crate::entity::bounds::center_point(world, e);
         radius::damage(world, e, &f);

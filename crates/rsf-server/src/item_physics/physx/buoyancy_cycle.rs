@@ -12,7 +12,8 @@ use rsf_physics::{Vec3, v3};
 
 use super::Scene;
 use super::buoyancy_defs::{self, Def};
-use super::water_volumes::{self, Volume};
+use crate::item_physics::live_water::{OCEAN_TOPOLOGY, wave_heights};
+use crate::item_physics::water_volumes::{self, Volume};
 use crate::world::water_level_port::WaterInfo;
 
 /// One instance's inputs, gathered before the batch.
@@ -26,9 +27,6 @@ struct Instance {
     com: Vec3,
     mass: f32,
 }
-
-/// Ocean | Oceanside: where `GetHeightArray` takes the ocean (`384`).
-const OCEAN_TOPOLOGY: i32 = 384;
 
 pub(super) fn cycle(world: &mut World, time: f32) {
     buoyancy_defs::forget_gone(world);
@@ -151,26 +149,6 @@ fn water_infos(world: &World, instances: &[Instance], vols: &[Volume]) -> Vec<Wa
         start += inst.points.len();
     }
     out
-}
-
-/// `GetHeightArray_Native`'s ocean part per point: `OceanSimulation.GetHeightBatch` (the wave times
-/// `GetHeightAttenuation` of the mainland shore distance and terrain height) and `MaxLevel()`; a calm
-/// sea (0, 0) without the ocean dump or weather. Without a shore map `hasTerrainTexturing` reads
-/// false: shore 0, no waves.
-fn wave_heights(world: &World, all: &[Vec3], terrain: &[f32]) -> (Vec<f32>, f32) {
-    let calm = || (vec![0.0; all.len()], 0.0);
-    let Some(ocean) = super::ocean_waves::of(world) else { return calm() };
-    let Some(pick) = super::ocean_waves::pick(world, ocean) else { return calm() };
-    let shore = world.get_resource::<crate::vehicle::shore_drift::ShoreMap>();
-    let heights = all
-        .iter()
-        .zip(terrain)
-        .map(|(p, &th)| {
-            let d = shore.map_or(0.0, |s| s.0.mainland.coarse_distance([p.x, p.y, p.z]));
-            ocean.height_raw(&pick, p.x, p.z) * ocean.attenuation(d, th)
-        })
-        .collect();
-    (heights, ocean.max_level(&pick))
 }
 
 /// port: BuoyancyForceAccumulationBurst.Compute for one instance, then the batch's apply loop:
