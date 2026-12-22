@@ -24,6 +24,7 @@ pub mod model_flags {
     pub const ON_GROUND: i32 = 4;
     pub const SLEEPING: i32 = 8;
     pub const FLYING: i32 = 0x40;
+    pub const MOUNTED: i32 = 0x200;
     pub const RELAXED: i32 = 0x400;
     pub const CRAWLING: i32 = 0x1000;
     pub const LOADING: i32 = 0x2000;

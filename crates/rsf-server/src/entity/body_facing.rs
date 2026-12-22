@@ -10,6 +10,7 @@ use rsf_physics::{Quat, quat};
 
 use super::player::Player;
 use crate::gather::pins::SpawnPins;
+use crate::weapons::world_object::Parented;
 
 /// A use takes recorded values this far past ours' game clock: vanilla's record is stamped with
 /// its frame's `Time.time`, which ours may reach a step later.
@@ -19,20 +20,36 @@ fn yaw(q: Quat) -> Quat {
     euler(0.0, crate::math::unity::euler_angles(q).y, 0.0)
 }
 
+/// `transform.forward` after `transform.rotation = Quaternion.Euler(0, yaw, 0)`, as the Transform
+/// stores it (normalized: up to 4 ulp of the forward on some yaws).
+pub fn yaw_forward(yaw: f32) -> rsf_physics::Vec3 {
+    use crate::math::unity::{FORWARD, transform::store};
+    rsf_physics::math::unity::rotate_native(store(euler(0.0, yaw, 0.0)), FORWARD)
+}
+
 /// port: PlayerEyes.get_parentRotation — the parent's yaw, unless mounted or unparented.
 #[crate::probe::hit]
 pub(crate) fn parent_rotation(world: &World, e: Entity) -> Quat {
     if world.get::<crate::vehicle::Mounted>(e).is_some() {
         return Quat::IDENTITY;
     }
-    world.get::<Player>(e).and_then(|p| p.parent).map_or(Quat::IDENTITY, |p| yaw(super::bounds::rotation_of(world, p.entity)))
+    let parent = match world.get::<Player>(e) {
+        Some(p) => p.parent.map(|p| p.entity),
+        None => world.get::<Parented>(e).map(|p| p.parent),
+    };
+    parent.map_or(Quat::IDENTITY, |p| yaw(super::bounds::rotation_of(world, p)))
 }
 
 /// port: PlayerEyes.get_rotation — `parentRotation * bodyRotation`.
-/// An NPC (no `Player`) keeps its eyes in `ServerRotation`: its transform's (`NPCPlayer.SetAimDirection`).
+/// An NPC (no `Player`) keeps its `bodyRotation` in `ServerRotation`: its transform's local rotation
+/// (`NPCPlayer.SetAimDirection`).
 #[crate::probe::hit]
 pub fn rotation(world: &World, e: Entity) -> Quat {
-    let body = world.get::<Player>(e).map_or_else(|| super::bounds::rotation_of(world, e), |p| p.body_rotation);
+    let body = match (world.get::<Player>(e), world.get::<Parented>(e)) {
+        (Some(p), _) => p.body_rotation,
+        (None, Some(p)) => p.local_rot,
+        (None, None) => super::bounds::rotation_of(world, e),
+    };
     crate::math::unity::mul(parent_rotation(world, e), body)
 }
 
@@ -47,15 +64,21 @@ pub fn network_update(p: &mut Player, view: crate::math::Vec3) {
 /// for the old parent's `localToWorldMatrix`, then the new one's `worldToLocalMatrix`.
 #[crate::probe::hit]
 pub fn transform_state(world: &mut World, player: Entity, old: Option<Entity>, new: Option<Entity>) {
+    let Some(q) = world.get::<Player>(player).map(|p| p.body_rotation) else { return };
+    let q = re_expressed(world, q, old, new);
+    if let Some(mut p) = world.get_mut::<Player>(player) {
+        p.body_rotation = q;
+    }
+}
+
+/// `TransformState`'s product on a `bodyRotation` (a player's or a live NPC brain's).
+pub(crate) fn re_expressed(world: &World, body: Quat, old: Option<Entity>, new: Option<Entity>) -> Quat {
     let to_world = old.map(|o| yaw(super::bounds::rotation_of(world, o)));
     let to_local = new.map(|n| {
         let q = super::bounds::rotation_of(world, n);
         yaw(quat(-q.x, -q.y, -q.z, q.w))
     });
-    let Some(mut p) = world.get_mut::<Player>(player) else { return };
-    for m in [to_world, to_local].into_iter().flatten() {
-        p.body_rotation = crate::math::unity::mul(m, p.body_rotation);
-    }
+    [to_world, to_local].into_iter().flatten().fold(body, |q, m| crate::math::unity::mul(m, q))
 }
 
 fn q_of(bits: [u32; 4]) -> Quat {

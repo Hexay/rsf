@@ -178,6 +178,8 @@ impl ColliderLibrary {
                         ignores: variant.ignores.clone(),
                         prevent: variant.prevent.clone(),
                         triggers: variant.triggers.clone(),
+                        // TODO(exact): a WaterVisibilityTrigger under a switch (the 26139947 bake has none)
+                        water: Vec::new(),
                     }),
                     (true, false) => out.added.push((s as u16, v as u8)),
                     _ => {}

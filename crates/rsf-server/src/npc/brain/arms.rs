@@ -124,7 +124,7 @@ impl Arms for Live<'_> {
         self.eyes()
     }
     fn eyes_forward(&mut self) -> V3 {
-        self.b.eyes.forward()
+        self.look_forward()
     }
     fn center_point(&mut self, target: u64) -> V3 {
         self.ent(target).map_or([0.0; 3], |t| pv(crate::entity::bounds::center_point(self.w, t)))
@@ -152,7 +152,7 @@ impl Arms for Live<'_> {
         use crate::entity::held_port::{UseParams, UsePose, server_use_with};
         let Some(g) = held(self.w, self.e) else { return };
         let eyes = self.eyes();
-        let fwd = self.b.eyes.forward();
+        let fwd = self.look_forward();
         let pose = UsePose { eyes: Some((rsf_physics::v3(eyes[0], eyes[1], eyes[2]), rsf_physics::v3(fwd[0], fwd[1], fwd[2]))), ..Default::default() };
         server_use_with(self.w, g, &UseParams { damage_modifier: damage_scale, ..UseParams::DEFAULT }, pose);
     }

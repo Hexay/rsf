@@ -26,7 +26,7 @@ frame_grid = true
 "window.sav" = "0b8e85dd6149de58a2fa1743703e8fc4a8f1ff8ee05b6984e4c8e1400de9bf97"
 
 [expect]
-max_differ = 19
+max_differ = 18
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -42,11 +42,11 @@ absent = [
     "rpc startreload missing effect fleshbloodimpact @ pistol_revolver.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc startreload missing effect fleshbloodimpact @ pistol_revolver.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc startreload missing effect fleshbloodimpact @ pistol_revolver.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
 ]
 causes = [
     "ConsoleCommand missing effect fleshbloodimpact @ -: -",
     "ConsoleCommand missing effect generic3 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
     "rpc moveitem missing effect fleshbloodimpact @ -: -",
     "rpc onprojectileattack extra effect generic1 @ -: -",
     "rpc onprojectileattack missing effect generic1 @ -: -",

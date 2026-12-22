@@ -27,12 +27,12 @@ frame_grid = true
 "window.sav" = "7d3fe1a82ff0e7f4de1c1c92a5183d9420bf3fc6d8ac7c19c7f8cbe614b42013"
 
 [expect]
-max_differ = 20
+max_differ = 18
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 81
 max_state_diffs = 42
-max_payload_diffs = 29
+max_payload_diffs = 28
 absent = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
@@ -40,6 +40,8 @@ absent = [
     "rpc moveitem missing effect damage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc milkcow missing rpc updateditemcontainer @ calfmale: player hurt: #.# type # health # [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: player hurt: #.# type # health #.# [player #]",
@@ -50,8 +52,6 @@ causes = [
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: player hurt: #.# type # health # [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc doplace missing effect decal_bullet_flesh_exit_01 @ building_planner.entity: player hurt: #.# type # health # [player #]",
     "rpc doplace missing rpc signalfromserverex @ building_planner.entity: -",
     "rpc moveitem extra destroy building_planner.entity @ -: player hurt: #.# type # health #.# [player #]",

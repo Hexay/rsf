@@ -24,7 +24,7 @@ console = false
 "window.sav" = "f24793388342e8a6c10e0146be1545d27c18ef8b4109ec10bcbd9b8bb230e507"
 
 [expect]
-max_differ = 24
+max_differ = 21
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 5167
@@ -54,6 +54,9 @@ absent = [
     "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy mortar_shell_basic @ -: player hurt: #.# type # health #.# [player #]",
     'rpc doplace missing spawn homing_missile_launcher.entity @ building_planner.entity: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand missing spawn building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -65,9 +68,6 @@ causes = [
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    'ConsoleCommand missing spawn building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
-    "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
     'rpc doplace extra destroy flashlight.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
     'rpc moveitem extra destroy mortar_shell_basic @ -: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
     "rpc moveitem extra rpc client_receiveteaminfo @ -: -",

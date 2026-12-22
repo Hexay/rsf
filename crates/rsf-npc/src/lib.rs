@@ -28,6 +28,7 @@ mod npc_rules;
 pub mod navigator;
 pub mod move_host;
 mod nav_aim;
+mod nav_astar;
 pub mod nav_move;
 pub mod path_finder;
 pub mod prefab;

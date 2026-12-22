@@ -1,34 +1,87 @@
-//! BasePlayer's model-state broadcast and per-tick misc (pings, held entity, weapon-drawn timer)
-//! (breadth pass, unwired).
+//! BasePlayer's model state (a tick's, its finalize, `OnModelState`), and the unwired per-tick misc
+//! (pings, held entity, weapon-drawn timer).
 
 use bevy_ecs::prelude::*;
+use rsf_antihack::env::model_flags;
 use rsf_proto::Message;
 use rsf_proto::generated::global::ModelState;
+use rsf_proto::generated::unityengine::Vector3;
 
-use super::player::Player;
+use super::player::{Player, life};
+use crate::math::{Vec3, unity};
 use crate::truth::StringPool;
 
-/// `lastModelState`: the copy `SendModelState` compared against; `None` until the first send.
-#[derive(Component, Debug, Clone, Default)]
-pub struct LastModelState(pub Option<ModelState>);
+/// What BasePlayer keeps beside `modelState`.
+#[derive(Debug, Clone, Default)]
+pub struct ModelSync {
+    /// `modelStateTick`: the last tick's, until a finalize makes it `modelState`.
+    pub tick: Option<ModelState>,
+    /// `lastModelState`: what `SendModelState` compares against; `None` until the first send.
+    pub last_sent: Option<ModelState>,
+}
+
+/// port: ModelState.Equal
+#[crate::probe::hit]
+pub fn equal(a: &ModelState, b: &ModelState) -> bool {
+    let eq = |a: &Vector3, b: &Vector3| unity::eq_v(Vec3::from_proto(a).into(), Vec3::from_proto(b).into());
+    let far = |a: f32, b: f32| (a - b).abs() > 0.001;
+    a.flags == b.flags
+        && !far(a.water_level, b.water_level)
+        && eq(&a.look_dir, &b.look_dir)
+        && a.pose_type == b.pose_type
+        && a.guide_prefab == b.guide_prefab
+        && eq(&a.guide_position, &b.guide_position)
+        && eq(&a.guide_rotation, &b.guide_rotation)
+        && a.guide_valid == b.guide_valid
+        && !far(a.ducking, b.ducking)
+}
+
+/// port: BasePlayer.CheckModelState — the last tick's model state becomes `modelState`.
+/// TODO(exact): no `TriggerForce` is modelled, so `inheritedVelocity` always goes.
+#[crate::probe::hit]
+pub fn check_model_state(world: &mut World, player: Entity, keep_ducked: bool) {
+    let mounted = world.get::<crate::vehicle::Mounted>(player).is_some();
+    let Some(mut p) = world.get_mut::<Player>(player) else { return };
+    let Some(mut ms) = p.model.tick.take() else { return };
+    ms.inherited_velocity = Vector3::default();
+    if keep_ducked {
+        ms.flags = ms.flags & !model_flags::DUCKED | p.model_state.flags & model_flags::DUCKED;
+    }
+    super::save_player::update_model_state(&mut ms, p.flags, p.lifestate == life::DEAD, mounted);
+    p.model_state = ms;
+}
+
+/// port: BasePlayer.GetModelWaterLevel
+#[crate::probe::hit]
+pub fn get_model_water_level(water_factor: f32, is_swimming: bool) -> f32 {
+    if is_swimming { crate::math::mathf::max(water_factor, 0.7) } else { water_factor }
+}
+
+/// ServerFinalizePlayers' `modelState.waterLevel` from the cached water state.
+/// TODO(exact): the deep sea's factor is unknown; the sea at rest stands in.
+pub fn set_water_level(world: &mut World, player: Entity) {
+    let Some(c) = world.get::<super::antihack::AntiHack>(player).map(|a| a.cached) else { return };
+    let factor = c.water_factor.unwrap_or_else(|| crate::metabolism::environment::water_factor(world, player));
+    if let Some(mut p) = world.get_mut::<Player>(player) {
+        p.model_state.water_level = get_model_water_level(factor, c.swimming);
+    }
+}
 
 /// port: BasePlayer.HasModelStateChanged
 #[crate::probe::hit]
 pub fn has_model_state_changed(world: &World, player: Entity) -> bool {
-    let Some(last) = world.get::<LastModelState>(player).and_then(|l| l.0.as_ref()) else { return true };
-    // TODO(exact): needs ModelState.Equal (0.001 waterLevel tolerance); proto equality is exact.
-    world.get::<Player>(player).is_none_or(|p| p.model_state != *last)
+    world.get::<Player>(player).is_none_or(|p| p.model.last_sent.as_ref().is_none_or(|last| !equal(last, &p.model_state)))
 }
 
 /// port: BasePlayer.SendModelState — `OnModelState(modelState)` to the network group on a change (or forced).
 #[crate::probe::hit]
 pub fn send_model_state(world: &mut World, player: Entity, force: bool) {
-    let none = world.get::<LastModelState>(player).is_none_or(|l| l.0.is_none());
-    if !(force || none || has_model_state_changed(world, player)) {
+    if !(force || has_model_state_changed(world, player)) {
         return;
     }
-    let Some(ms) = world.get::<Player>(player).map(|p| p.model_state.clone()) else { return };
-    world.entity_mut(player).insert(LastModelState(Some(ms.clone())));
+    let Some(mut p) = world.get_mut::<Player>(player) else { return };
+    let ms = p.model_state.clone();
+    p.model.last_sent = Some(ms.clone());
     let name = world.resource::<StringPool>().get("OnModelState");
     super::rpc::rpc_to_group(world, player, name, ms.to_bytes().unwrap_or_default());
 }

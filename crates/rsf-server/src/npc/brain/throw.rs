@@ -85,7 +85,7 @@ pub(super) fn due(h: &mut Live) {
     if let (Some(to), Some(weapon)) = (to, is_thrown(h.w, w)) {
         // a thrown weapon's ModifyAIAim is a no-op
         if let Some(q) = h.set_aim_direction(normalized(sub(to, h.me()))) {
-            super::agent::set_server_rotation(h.w, h.e, q);
+            h.turn(q);
         }
         h.w.entity_mut(weapon).remove::<crate::entity::attack::AttackCooldown>();
         server_throw(h, weapon, to);

@@ -24,11 +24,11 @@ frame_grid = true
 "window.sav" = "234089f1497ce49f671a6bef9f62d8c32241cb556b1d806810545c54aa30a265"
 
 [expect]
-max_differ = 11
+max_differ = 5
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 43
+max_state_diffs = 42
 max_payload_diffs = 48
 absent = [
     "ConsoleCommand missing effect pistolbullet @ -: -",
@@ -70,15 +70,15 @@ absent = [
     "rpc doplace extra destroy lasersight.entity @ building_planner.entity: -",
     "rpc doplace extra destroy stag @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'rpc doplace extra destroy wolf2 @ building_planner.entity: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
 ]
 causes = [
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect attack @ -: -",
     "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing effect attack @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
 ]
 accepted = [
     "seeded NPC held-item mods (flashlight/lasersight under the gun, vanilla's) add members to NPC cells; budgeted UpdateSubscriptions spends networkables.Count, so one viewer group step moves: extra animal/player destroy. A/B on merged master: mods off = old ceiling, on = +1, nothing else differs — let through: differ 23>22",

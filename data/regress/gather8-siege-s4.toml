@@ -27,13 +27,17 @@ frame_grid = true
 "window.sav" = "f7c8e488ec40a51455d8fda3cbf5344451cffb437c4522737603cc79f3de9299"
 
 [expect]
-max_differ = 17
+max_differ = 15
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2889
 max_state_diffs = 14
 max_payload_diffs = 81
-absent = ["ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]"]
+absent = [
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+]
 causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None  part None at None, path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -44,8 +48,6 @@ causes = [
     "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: player hurt: #.# type # health #.# [player #]",
     'ConsoleCommand missing rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
-    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     'rpc doplace missing effect attack @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
     "rpc doplace missing effect attack @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem extra rpc updateditemcontainer @ -: -",

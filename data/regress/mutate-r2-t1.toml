@@ -30,8 +30,8 @@ max_differ = 66
 max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 28
-max_payload_diffs = 36
+max_state_diffs = 26
+max_payload_diffs = 35
 absent = ["ConsoleCommand missing destroy @ -: -"]
 causes = [
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: -",

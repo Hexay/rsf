@@ -23,7 +23,7 @@ console = false
 "window.sav" = "dc04dabc43bf6ee61bd2d9369078e0ae9dcada86601de0e76732f16e48d0bc81"
 
 [expect]
-max_differ = 10
+max_differ = 9
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1461
@@ -55,12 +55,12 @@ absent = [
     "ConsoleCommand extra spawn creosote_bush_dry_b @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: -",
     "ConsoleCommand extra rpc updatehackprogress @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem extra destroy building_planner.entity @ -: -",
     "rpc moveitem extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem extra destroy building_planner.entity @ -: SERVER_FireClientProjectile: attribute guard",

@@ -123,10 +123,12 @@ absent = [
     "rpc rpc_wantsmount extra rpc client_horseupdate @ horsesaddle: -",
     "rpc rpc_wantsmount extra rpc client_horseupdate @ ridablehorse: -",
     "rpc rpc_wantsmount extra rpc client_horseupdate @ ridablehorse: MoveItem: no item #",
+    "ConsoleCommand missing spawn building_planner.entity @ -: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
+    "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: SV_Drink refused at Vec# { x: #.#, y: -#.#, z: -#.# } (player at Vec# { x: -#.#, y: #.#, z: -#.# })",
     "ConsoleCommand missing destroy spear_wooden.entity @ -: -",
@@ -135,7 +137,6 @@ causes = [
     "ConsoleCommand missing rpc destroyui @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing rpc updateloot @ -: MoveItem: no container #",
-    "ConsoleCommand missing spawn building_planner.entity @ -: -",
     "ConsoleCommand missing spawn crate_shore @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "World missing destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",

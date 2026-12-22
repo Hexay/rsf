@@ -24,7 +24,7 @@ console = false
 "window.sav" = "da82fcfde63d16998e8c480a0ad5d480097672cb8b934c65144fa993ba46bb59"
 
 [expect]
-max_differ = 8
+max_differ = 7
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 5772
@@ -78,12 +78,12 @@ absent = [
     "rpc moveitem extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc moveitem extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_hack missing destroy @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
+    "ConsoleCommand missing spawn building_planner.entity @ -: -",
 ]
 causes = [
     'ConsoleCommand extra rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Fishing Village"))',
     "ConsoleCommand missing destroy mortar_shell_basic @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn building_planner.entity @ -: -",
     "rpc doplace missing destroy creosote_bush_dry_a @ building_planner.entity: -",
     'rpc doplace missing effect explosion_underwater_surface_medium @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     'rpc server_reloadstart missing update @ ballistagun.static.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',

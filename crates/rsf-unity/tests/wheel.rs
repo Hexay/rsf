@@ -4,7 +4,7 @@
 
 use rsf_physics::{Quat, Vec3, v3};
 use rsf_unity::unity::transform::Local;
-use rsf_unity::unity::wheel::{WheelSettings, suspension_frame};
+use rsf_unity::unity::wheel::{WheelSettings, moment_of_inertia, suspension_frame};
 
 fn f(h: u32) -> f32 {
     f32::from_bits(h)
@@ -44,6 +44,14 @@ fn check(car: &Car) {
         assert_eq!(bits(fr.centre), *centre, "wheel {k} centre");
         assert_eq!(bits(fr.force_app), *app, "wheel {k} force app");
         assert_eq!((fr.max_compression, fr.max_droop), (0.1875, 0.0625), "wheel {k} travel");
+    }
+}
+
+/// Radius and MOI words of the live wheels of det-ai-short's cars 11994, 11822 and 11870 (mass 25).
+#[test]
+fn moment_of_inertia_from_the_scaled_radius() {
+    for (radius, moi) in [(0x3eb3_3332, 0x3fc3_fffd), (0x3eb3_3333, 0x3fc4_0000), (0x3eb3_3334, 0x3fc4_0002)] {
+        assert_eq!(moment_of_inertia(25.0, f(radius)).to_bits(), moi, "radius {radius:08x}");
     }
 }
 

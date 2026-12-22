@@ -30,17 +30,11 @@ pub fn is_flying(world: &World, player: Entity) -> bool {
     model_flags_of(world, player) & model_flags::FLYING != 0
 }
 
-/// port: BasePlayer.IsSwimming() — `EvaluateSwimming(WaterFactor(), swimmingState)`. TODO
-/// `swimmingState`'s hysteresis (0.9 m once swimming): ours always takes the 1.17 m entry bar.
+/// port: BasePlayer.IsSwimming() — `EvaluateSwimming(WaterFactor(), swimmingState)`.
 #[crate::probe::hit]
 pub fn is_swimming(world: &World, player: Entity) -> bool {
     let wf = crate::metabolism::environment::water_factor(world, player);
-    let shape = super::colliders::PlayerShape::of(world, player);
-    if world.get::<crate::vehicle::Mounted>(player).is_some() || shape != super::colliders::PlayerShape::Standing {
-        return wf >= 0.65;
-    }
-    let ducked = model_flags_of(world, player) & model_flags::DUCKED != 0;
-    wf * rsf_antihack::player_height(ducked) >= 1.17
+    super::player_move::evaluate_swimming(world, player, wf, super::antihack_speed::swimming_state(world, player))
 }
 
 /// port: BasePlayer.OnLadder — the model state's bit, not wounded, in a ladder trigger.

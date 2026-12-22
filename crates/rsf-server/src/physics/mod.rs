@@ -47,6 +47,9 @@ impl Physics {
             library.prefab_count()
         );
         tracing::info!("physics: {} static triggers, {} prefab triggers (.trig sidecar)", world.static_trigger_count(), library.trigger_count());
+        if world.water_ignore_count() == 0 {
+            tracing::warn!("physics: no WaterVisibilityTriggers (.wvis sidecar): a player in an underwater lab counts as swimming");
+        }
         Ok(Self {
             world: Arc::new(world),
             library: Arc::new(library),

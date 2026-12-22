@@ -127,6 +127,7 @@ mod rewrite;
 mod run;
 mod sav;
 mod save_gap;
+mod spawn_yaw;
 mod spawndiff;
 mod saved;
 mod server;
