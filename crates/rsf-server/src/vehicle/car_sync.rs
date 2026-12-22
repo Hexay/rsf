@@ -147,35 +147,44 @@ pub(super) fn unsynced_boxes(world: &World, e: Entity) -> Vec<u64> {
 /// The transform sync before a fixed step's FixedUpdates: a camper's barbecue its module's refresh moved gets its boxes
 /// re-placed. TODO(exact): a moved collider that is no box keeps its old pose.
 pub fn sync_step(world: &mut World, e: Entity) {
-    let Some(c) = car(world, e).filter(|c| c.live_body) else { return };
-    if moved_owners(world, e, c).is_empty() {
+    let moved = unsynced_boxes(world, e);
+    if moved.is_empty() {
         return;
     }
-    if let Err(why) = sync(world, e) {
-        tracing::debug!("car sync: {why}");
+    match placed(world, e, &moved) {
+        Some(Ok(body)) => set_synced(world, e, body),
+        Some(Err(why)) => tracing::debug!("car sync: {why}"),
+        None => {}
+    }
+}
+
+/// `car`'s body with the `moved` owners' shapes re-placed.
+fn placed(world: &World, e: Entity, moved: &[u64]) -> Option<Result<Body, String>> {
+    let mut body = car(world, e)?.body.clone();
+    let owner = |id: u64| crate::farming::entity_of(world, id).map(|x| chain(world, x));
+    Some(body.sync_moved(moved, owner, &chain(world, e)).map(|()| body))
+}
+
+fn set_synced(world: &mut World, car: Entity, body: Body) {
+    let tick = world.increment_change_tick().get();
+    if let Some(mut en) = car_mut(world, car) {
+        en.0.car.body = body;
+        en.0.car.synced_tick = tick;
+        en.0.car.unsynced.clear();
     }
 }
 
 /// `car`'s body as a sync leaves it: `Body::sync_moved` over the owners whose chains were assigned since the last.
 pub fn synced(world: &World, e: Entity) -> Option<Result<Body, String>> {
     let c = car(world, e)?;
-    let mut body = c.body.clone();
     let moved = moved_owners(world, e, c);
-    if moved.is_empty() {
-        return Some(Ok(body));
-    }
-    let owner = |id: u64| crate::farming::entity_of(world, id).map(|x| chain(world, x));
-    Some(body.sync_moved(&moved, owner, &chain(world, e)).map(|()| body))
+    if moved.is_empty() { Some(Ok(c.body.clone())) } else { placed(world, e, &moved) }
 }
 
 /// Runs the pending sync on `car`'s body in place.
 pub fn sync(world: &mut World, car: Entity) -> Result<(), String> {
-    let Some(body) = synced(world, car).transpose()? else { return Ok(()) };
-    let tick = world.increment_change_tick().get();
-    if let Some(mut en) = car_mut(world, car) {
-        en.0.car.body = body;
-        en.0.car.synced_tick = tick;
-        en.0.car.unsynced.clear();
+    if let Some(body) = synced(world, car).transpose()? {
+        set_synced(world, car, body);
     }
     Ok(())
 }

@@ -68,6 +68,19 @@ fn qp7(p: Pose) -> [f32; 7] {
     [p.q.x, p.q.y, p.q.z, p.q.w, p.p.x, p.p.y, p.p.z]
 }
 
+/// The shapes the scene's actor holds: eSIMULATION_SHAPE (1) without eTRIGGER_SHAPE (4).
+fn solid(shapes: &[Vec<u32>]) -> impl Iterator<Item = &Vec<u32>> {
+    shapes.iter().filter(|w| w.get(1).is_some_and(|f| f & 5 == 1))
+}
+
+/// A trigger collider joined or left `e`: the actor keeps its contacts and vehicle, its mass frame is re-derived.
+/// TODO(exact): two such changes in one step are one round here.
+fn mass_round(world: &mut World, e: Entity) {
+    let Some(body) = world.get::<Engine>(e).map(|en| en.0.car.body.clone()) else { return };
+    let i = body.inertia();
+    with_car(world, e, |px, c| px.set_mass_frame(c.id, body.physx_mass(), [i.x, i.y, i.z], pose7(body.cmass)));
+}
+
 /// Cars gone or rebuilt leave the scene; wanted ones not in it join (velocities kept across a rebuild).
 pub fn sync(world: &mut World) {
     let want = wanted(world);
@@ -87,6 +100,11 @@ pub fn sync(world: &mut World) {
         let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
         if let Some(i) = s.cars.iter().position(|c| c.e == e) {
             if s.cars[i].shapes == shapes {
+                continue;
+            }
+            if solid(&s.cars[i].shapes).eq(solid(&shapes)) {
+                s.cars[i].shapes = shapes;
+                mass_round(world, e);
                 continue;
             }
             let old = s.cars.remove(i);
