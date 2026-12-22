@@ -84,10 +84,19 @@ pub fn spawn_for_group(world: &mut World, root: Entity) {
 
 /// Whether `root`'s type spawns template children of its own (a vehicle's seats, a workcart's
 /// parts): [`spawn_for_group`] then spawns all of them through [`spawn_for`].
-pub fn spawns_own(world: &World, root: Entity) -> bool {
+fn spawns_own(world: &World, root: Entity) -> bool {
     let own = |d: &ChildDef| !d.skip && !d.embedded && !d.marker && matches!(d.attach, Attach::Parent { index: 0, .. });
     let prefab = crate::entity::spawn::template_id(world, root);
     prefab.and_then(|p| world.get_resource::<ChildTemplates>()?.get(p)).is_some_and(|defs| defs.iter().any(own))
+}
+
+/// Whether all [`spawn_for_group`] spawns for `root` follows base.Spawn's first update (BaseEntity.Spawn's
+/// `BroadcastOnParentSpawning`, `BaseVehicle.SpawnSubEntities`); a map marker is its ServerInit's.
+// TODO(exact): a root with both spawns its embedded children before the update too
+pub fn after_first_update(world: &World, root: Entity) -> bool {
+    let prefab = crate::entity::spawn::template_id(world, root);
+    let marker = prefab.and_then(|p| world.get_resource::<ChildTemplates>()?.get(p)).is_some_and(|defs| defs.iter().any(|d| !d.skip && d.marker));
+    !marker || spawns_own(world, root)
 }
 
 /// `root`'s template children of class `class` only (a loaded root making a missing one again).
