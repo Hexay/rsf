@@ -2,15 +2,17 @@
 //! and a respawn show: the providers' missions and whether each can be accepted. The providers
 //! are the saved monument NPCs (`NPCMissionProvider`) and their missions come from missions.json
 //! (`truth::missions`), which also decides validity unless a position generator or a world
-//! objective does; those take vanilla's pinned state (`rsf.pins` `missions`), which is the whole
-//! list for an older dump. With neither nothing is sent — gotcha: vanilla always has providers,
-//! and with none it would answer only inside the cooldown, with an empty list.
+//! objective does. Those take vanilla's pinned state (`rsf.pins` `missions`, the whole list for an
+//! older dump); unpinned, the generators run (`mission_positions`). With no providers and no pins
+//! nothing is sent — gotcha: vanilla always has providers, and with none it would answer only
+//! inside the cooldown, with an empty list.
 
 use bevy_ecs::prelude::*;
 use rsf_proto::Message;
 use rsf_proto::generated::global::NetworkableId;
 use rsf_proto::generated::protobuf::{MissionAcceptState, MissionAcceptStatesList};
 
+use super::mission_positions::MissionWorld;
 use crate::entity::Networkable;
 use crate::entity::player::{Player, flags};
 use crate::entity::rpc_server::calls_per_second;
@@ -31,13 +33,22 @@ struct State {
     updated: f32,
 }
 
+/// One provider's mission; `valid` when missions.json or a pin decides it.
+#[derive(Debug, Clone, Copy)]
+struct Candidate {
+    provider: u64,
+    mission: u32,
+    valid: Option<bool>,
+}
+
 /// `BaseMission`'s statics: `server_missionInstanceValidStates` (insertion order),
 /// `validStatesToProcess`, `playersRequestingValidStatesUpdate`, `lastServerValidMissionsUpdateTime`.
 #[derive(Resource, Debug, Clone)]
 pub struct Missions {
-    /// Every provider's missions in `NPCTalking.serverMissionProviders` order, with the validity
-    /// vanilla computed.
-    catalog: Vec<State>,
+    /// Every provider's missions in `NPCTalking.serverMissionProviders` order.
+    catalog: Vec<Candidate>,
+    /// Read from truth at the first mission that needs it.
+    world: Option<MissionWorld>,
     states: Vec<State>,
     pending: Vec<usize>,
     waiters: Vec<Entity>,
@@ -49,22 +60,19 @@ pub struct Missions {
 impl Missions {
     /// From the pins' `[provider, mission, canAccept]` rows; `None` when there are none.
     pub fn from_pins(rows: &[[u64; 3]]) -> Option<Self> {
-        let catalog: Vec<State> = rows
-            .iter()
-            .map(|&[provider, mission, ok]| State { provider, mission: mission as u32, valid: ok != 0, updated: 0.0 })
-            .collect();
+        let catalog = rows.iter().map(|&[provider, mission, ok]| Candidate { provider, mission: mission as u32, valid: Some(ok != 0) }).collect();
         Self::new(catalog)
     }
 
-    fn new(catalog: Vec<State>) -> Option<Self> {
+    fn new(catalog: Vec<Candidate>) -> Option<Self> {
         // Gotcha: vanilla's server ran long before anyone joined, so the first request always
         // starts the queue; 0 (the C# default) would answer it from an empty table.
-        (!catalog.is_empty()).then(|| Self { catalog, states: Vec::new(), pending: Vec::new(), waiters: Vec::new(), last_queue: f32::NEG_INFINITY, queued_at: f32::NEG_INFINITY })
+        (!catalog.is_empty()).then(|| Self { catalog, world: None, states: Vec::new(), pending: Vec::new(), waiters: Vec::new(), last_queue: f32::NEG_INFINITY, queued_at: f32::NEG_INFINITY })
     }
 
     /// The world's providers (saved NPCs of a provider prefab, in net id order as the save spawns
     /// them: `NPCTalking.serverMissionProviders`) and their missions (missions.json); each one's
-    /// validity computed where no world decides it, else vanilla's pinned one, else valid.
+    /// validity where no world decides it, else vanilla's pinned one, else left to [`finish_queue`].
     fn from_world(world: &mut World, pins: &[[u64; 3]]) -> Option<Self> {
         let data = world.get_resource::<MissionData>()?.clone();
         let mut providers: Vec<(u64, u32)> = world
@@ -78,10 +86,7 @@ impl Missions {
         let catalog = providers
             .into_iter()
             .flat_map(|(provider, prefab)| data.providers[&prefab].iter().map(move |&m| (provider, m)))
-            .map(|(provider, mission)| {
-                let valid = data.validity(mission).or_else(|| pinned(provider, mission)).unwrap_or(true);
-                State { provider, mission, valid, updated: 0.0 }
-            })
+            .map(|(provider, mission)| Candidate { provider, mission, valid: data.validity(mission).or_else(|| pinned(provider, mission)) })
             .collect();
         Self::new(catalog)
     }
@@ -182,8 +187,21 @@ fn finish_queue(world: &mut World) {
     // right after the start), not at the later send: ids2-dropzero rsfbot1's join found them stale
     // 3.127 s after the start though the send was 2.90 s back.
     let updated = m.last_queue;
-    for i in std::mem::take(&mut m.pending) {
-        let c = State { updated, ..m.catalog[i] };
+    let jobs: Vec<(usize, Candidate)> = std::mem::take(&mut m.pending).into_iter().map(|i| (i, m.catalog[i])).collect();
+    let mut positions = m.world.take();
+    let states: Vec<State> = jobs
+        .into_iter()
+        .map(|(i, c)| {
+            // TODO(exact): a mission with a generator or objective not ported counts as valid
+            let valid = c.valid.unwrap_or_else(|| {
+                positions.get_or_insert_with(|| MissionWorld::load(world)).validate(world, i as u64, c.provider, c.mission).unwrap_or(true)
+            });
+            State { provider: c.provider, mission: c.mission, valid, updated }
+        })
+        .collect();
+    let mut m = world.resource_mut::<Missions>();
+    m.world = positions;
+    for c in states {
         match m.states.iter_mut().find(|s| s.provider == c.provider && s.mission == c.mission) {
             Some(s) => *s = c,
             None => m.states.push(c),

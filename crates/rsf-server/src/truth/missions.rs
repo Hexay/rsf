@@ -8,6 +8,7 @@ use bevy_ecs::prelude::Resource;
 use serde_json::Value;
 
 use super::Prefabs;
+use super::position_generators::{self, PositionGenerator, WorldGeneratorDef};
 use crate::Error;
 
 /// `MissionObjective` types whose `IsObjectiveValid` is not the base one (it needs the world).
@@ -22,8 +23,8 @@ const WORLD_OBJECTIVES: [&str; 5] = [
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct MissionDef {
     pub required_tags: Vec<String>,
-    /// `positionGenerators.Length`: each one samples the world (mission points, topology).
-    pub position_generators: usize,
+    /// `positionGenerators`: each one samples the world (`notify::mission_positions`).
+    pub generators: Vec<PositionGenerator>,
     /// An objective's `IsObjectiveValid` reads the world.
     pub world_objectives: bool,
 }
@@ -37,6 +38,8 @@ pub struct MissionData {
     pub enabled: bool,
     /// The active game mode's tags and blocked mission ids.
     pub mode: Option<(Vec<String>, Vec<u32>)>,
+    /// positiongenerators.json's assets by name; empty with an older dump.
+    pub world_generators: HashMap<String, WorldGeneratorDef>,
 }
 
 fn strings(v: Option<&Value>) -> Vec<String> {
@@ -55,19 +58,19 @@ impl MissionData {
             .and_then(Value::as_array)
             .into_iter()
             .flatten()
-            .filter_map(|m| {
-                let id = m.get("$id")?.as_u64()? as u32;
+            .filter_map(|m| Some((m.get("$id")?.as_u64()? as u32, m)))
+            .map(|(id, m)| {
                 let world_objectives = m.get("$objectives").and_then(Value::as_array).into_iter().flatten().any(|o| {
                     o.get("$type").and_then(Value::as_str).is_some_and(|t| WORLD_OBJECTIVES.contains(&t))
                 });
                 let def = MissionDef {
                     required_tags: strings(m.get("requiredGameModeTags")),
-                    position_generators: m.get("positionGenerators").and_then(Value::as_array).map_or(0, Vec::len),
+                    generators: position_generators::of_mission(m)?,
                     world_objectives,
                 };
-                Some((id, def))
+                Ok((id, def))
             })
-            .collect();
+            .collect::<Result<_, Error>>()?;
         let providers = v
             .get("providers")
             .and_then(Value::as_array)
@@ -79,7 +82,7 @@ impl MissionData {
             .collect();
         let mode = v.get("gameMode").filter(|m| m.is_object()).map(|m| (strings(m.get("tags")), ids(m.get("blockedMissions"))));
         let enabled = v.get("missionsenabled").and_then(Value::as_bool).unwrap_or(true);
-        Ok(Self { missions, providers, enabled, mode })
+        Ok(Self { missions, providers, enabled, mode, world_generators: HashMap::new() })
     }
 
     /// port: BaseMission.Server_UpdateMissionValidState as far as it needs no world — `None` when
@@ -95,6 +98,6 @@ impl MissionData {
         {
             return Some(false);
         }
-        (m.position_generators == 0 && !m.world_objectives).then_some(true)
+        (m.generators.is_empty() && !m.world_objectives).then_some(true)
     }
 }
