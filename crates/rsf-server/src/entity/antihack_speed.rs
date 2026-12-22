@@ -22,8 +22,7 @@ pub struct CachedAt {
     pub swimming: bool,
 }
 
-/// port: BasePlayer.ServerCachePlayerInfo's part for a moved player (`recachePosDependentOnly`).
-#[crate::probe::hit]
+/// The speed budget's part of `BasePlayer.ServerCachePlayerInfo` for a moved player (`recachePosDependentOnly`).
 pub fn refresh(world: &mut World, e: Entity, pos: PVec3) -> CachedAt {
     let Some(was) = world.get::<AntiHack>(e).map(|a| a.cached) else { return CachedAt::default() };
     if rsf_unity::unity::eq_v(was.at, pos) {

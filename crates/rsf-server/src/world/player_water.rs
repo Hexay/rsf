@@ -92,9 +92,8 @@ fn capsule(shape: PlayerShape, pos: Vec3, rot: Quat) -> (Vec3, Vec3) {
     (pos + rotate_managed(rot, center - Vec3::UP * half), pos + rotate_managed(rot, center + Vec3::UP * half))
 }
 
-/// port: BasePlayer.GetWaterFactors for one unmounted player at world `pos`; None in the deep sea,
-/// whose waves ours doesn't know.
-#[crate::probe::hit]
+/// `BasePlayer.GetWaterFactors` for one unmounted player at world `pos`; None in the deep sea,
+/// whose waves ours doesn't know. No port tag until the module's TODO(exact)s are resolved.
 pub fn factor(world: &mut World, player: Entity, pos: Vec3) -> Option<f32> {
     if parent_blocks(world, player) {
         return Some(0.0);
