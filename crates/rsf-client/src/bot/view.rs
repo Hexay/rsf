@@ -10,6 +10,8 @@ use crate::world::player_flags;
 
 /// How far "nearby" reaches; past this an action needs a walk first.
 pub const NEARBY: f32 = 40.0;
+/// Parents followed for a child's position (a lock on a shelter's door has two).
+pub(super) const MAX_PARENTS: usize = 4;
 
 #[derive(Debug, Clone)]
 pub struct Near {
@@ -95,7 +97,7 @@ impl View {
         v.main_uid = inv.container_uid(MAIN).unwrap_or(0);
         v.belt_uid = inv.container_uid(BELT).unwrap_or(0);
         for e in c.cache.iter() {
-            // A child's position is parent-local: place it at the parent (rotation ignored).
+            // A child's position is parent-local: place it at its parents (rotation ignored).
             // Global-group managers sit at the origin: targets with no approach.
             if e.group == 0 && e.parent == 0 && e.player.is_none() {
                 v.globals.push(Near {
@@ -115,7 +117,14 @@ impl View {
             }
             let pos = match parent {
                 Some(p) if p.id == v.own_id => v.pos.clone(),
-                Some(p) => Vector3 { x: p.pos.x + e.pos.x, y: p.pos.y + e.pos.y, z: p.pos.z + e.pos.z },
+                Some(p) => {
+                    let up = |id: u64| (id != 0).then(|| c.cache.get(id)).flatten();
+                    std::iter::successors(Some(p), |p| up(p.parent)).take(MAX_PARENTS).fold(e.pos.clone(), |at, p| Vector3 {
+                        x: p.pos.x + at.x,
+                        y: p.pos.y + at.y,
+                        z: p.pos.z + at.z,
+                    })
+                }
                 None => e.pos.clone(),
             };
             let d = dist(&pos, &v.pos);

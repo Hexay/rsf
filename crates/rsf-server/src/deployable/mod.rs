@@ -148,6 +148,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     sam::server_init(world, e);
     turrets::server_init(world, e);
     small::beehive::server_init(world, e);
+    small::legacy_shelter::server_init(world, e);
 }
 
 /// `rsf.call` of a trap or mailbox method (`+rsf.scenario`; `first`: the first argument's tagged
@@ -188,6 +189,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     excavator::save(world, e, info, msg);
     elevator::save(world, e, msg);
     small::beehive::save(world, e, info, msg);
+    small::legacy_shelter::save(world, e, msg);
 }
 
 /// A client RPC on a world or held entity; `false` when no family ports it.

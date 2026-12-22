@@ -29,7 +29,7 @@ pub(super) fn prefab_id(bot: &Bot, short: &str) -> Option<u32> {
     ids.next().is_none().then_some(id)
 }
 
-/// The nearest entity whose prefab file name is `short`, a child placed with its parent's yaw
+/// The nearest entity whose prefab file name is `short`, a child placed with its parents' yaw
 /// (the view drops it); else a global one (network group 0: a hackable crate, the clan manager)
 /// at its own position, however far.
 pub(super) fn nearest(bot: &mut Bot, short: &str) -> Option<Near> {
@@ -42,7 +42,12 @@ pub(super) fn nearest(bot: &mut Bot, short: &str) -> Option<Near> {
             let (id, prefab, pos, flags, parent) = ents.into_iter().find(|e| bot.sh.truth.short(e.1).eq_ignore_ascii_case(short))?;
             return Some(Near { id, prefab, pos, flags, dist: 0.0, parent, player: None });
         }
-        let mut g = v.globals.iter().find(|n| t.short(n.prefab).eq_ignore_ascii_case(short))?.clone();
+        let Some(mut g) = v.globals.iter().find(|n| t.short(n.prefab).eq_ignore_ascii_case(short)).cloned() else {
+            let mut cached: Vec<_> = bot.client().ok()?.cache.iter().map(|e| (e.id, e.prefab_id, e.pos.clone(), e.parent)).collect();
+            cached.retain(|e| bot.sh.truth.short(e.1).eq_ignore_ascii_case(short));
+            tracing::info!(target: "rsf_client::script", short, pos = ?v.pos, near = v.near.len(), ?cached, "not found");
+            return None;
+        };
         g.pos = bot.client().ok()?.cache.get(g.id)?.pos.clone();
         g.dist = ((g.pos.x - v.pos.x).powi(2) + (g.pos.y - v.pos.y).powi(2) + (g.pos.z - v.pos.z).powi(2)).sqrt();
         return Some(g);
@@ -50,10 +55,16 @@ pub(super) fn nearest(bot: &mut Bot, short: &str) -> Option<Near> {
     let mut n = n.clone();
     if n.parent != 0 && n.parent != v.own_id {
         let c = bot.client().ok()?;
-        let (p, e) = (c.cache.get(n.parent)?, c.cache.get(n.id)?);
-        let (s, k) = p.rot.y.to_radians().sin_cos();
-        let (x, z) = (e.pos.x * k + e.pos.z * s, -e.pos.x * s + e.pos.z * k);
-        n.pos = Vector3 { x: p.pos.x + x, y: p.pos.y + e.pos.y, z: p.pos.z + z };
+        let mut at = c.cache.get(n.id)?.pos.clone();
+        let mut parent = n.parent;
+        for _ in 0..super::view::MAX_PARENTS {
+            let Some(p) = (parent != 0).then(|| c.cache.get(parent)).flatten() else { break };
+            let (s, k) = p.rot.y.to_radians().sin_cos();
+            let (x, z) = (at.x * k + at.z * s, -at.x * s + at.z * k);
+            at = Vector3 { x: p.pos.x + x, y: p.pos.y + at.y, z: p.pos.z + z };
+            parent = p.parent;
+        }
+        n.pos = at;
     }
     Some(n)
 }

@@ -172,6 +172,7 @@ fn take_lock(world: &mut World, player: Entity, l: Entity) {
     };
     if !crate::loot::pickup::can_interact(world, player)
         || !f.can_remove
+        || crate::deployable::small::legacy_shelter::cannot_remove(world, l)
         || is_locked(world, l)
         || crate::plugins::world_hooks::can_pickup_lock(world, player, l)
     {

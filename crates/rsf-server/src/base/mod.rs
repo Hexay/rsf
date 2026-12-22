@@ -104,6 +104,7 @@ pub fn server_init(world: &mut World, e: Entity) {
 /// `OnPlaced` of a construction the planner spawns (before its `ServerInit`).
 pub fn on_placed(world: &mut World, e: Entity, player: Entity) {
     bag::on_placed(world, e, player);
+    crate::deployable::small::legacy_shelter::on_placed(world, e, player);
 }
 
 /// `OnFlagsChanged` of base-life entities.

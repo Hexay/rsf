@@ -35,6 +35,10 @@ pub struct Caches {
     slots: FxHashMap<TypeId, Boxed>,
     /// Entities inside `kill::destroy` (`kill::kill_mode`'s IsDestroyed guard); here, not a resource (gotcha above).
     pub(super) dying: Vec<Entity>,
+    /// `LegacyShelter.sheltersPerPlayer`; here for the same reason.
+    pub(crate) shelters: crate::deployable::small::legacy_shelter_port::SheltersPerPlayer,
+    /// `Planner.serverStartDurationPlacementPosition` and `…Time` by planner; here for the same reason.
+    pub(crate) duration_places: FxHashMap<Entity, (rsf_physics::Vec3, f32)>,
 }
 
 impl fmt::Debug for Caches {
