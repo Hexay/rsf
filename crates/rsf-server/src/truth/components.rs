@@ -246,6 +246,10 @@ fn parse_components(list: &[Value]) -> Components {
             "TriggerParent" | "TriggerParentEnclosed" | "TriggerParentDelayedExit" | "TriggerParentElevator" => {
                 out.parent_triggers.extend(super::parent_triggers::parse(c))
             }
+            "TriggerParentExclusion" => {
+                out.parent_triggers.extend(super::parent_triggers::parse(c));
+                out.triggers.push(c.clone());
+            }
             t if t.starts_with("Decor") => out.decor.push(c.clone()),
             _ if c.get("$interestLayers").is_some() => out.triggers.push(c.clone()),
             _ => {}
