@@ -29,7 +29,7 @@ mod zones;
 pub use convars::Convars;
 pub use death::hurt_generic;
 pub use flee::clear_flares;
-pub use hits::on_attacked;
+pub use hits::{hurt, on_attacked};
 pub use parent::helis_of;
 pub use save::save;
 pub use frame::{fixed_update, update};

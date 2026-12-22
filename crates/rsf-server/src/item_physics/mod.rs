@@ -180,6 +180,7 @@ pub fn step_bodies(world: &mut World) {
     track::run(world);
     effects::fire_pinned(world);
     merge::fire_pinned(world);
+    crate::events::heli::wreck::carry_locking_ents(world);
     net_position::run(world);
 }
 

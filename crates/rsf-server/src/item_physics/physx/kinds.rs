@@ -29,6 +29,9 @@ pub enum Kind {
     /// ContinuousDynamic: rsf-assets-scan --prefab); `ignores`: a gib group it never touches
     /// (`gib::IgnoresGibs`, 0 = none).
     FireBall { prefab: u32, ignores: u32 },
+    /// The Rigidbody `OnDied` adds to a wreck's crate (`events::heli::wreck::CrateDrop`; a loaded or
+    /// console-spawned crate has none): mass 2, ContinuousDynamic.
+    Crate { prefab: u32, ignores: u32 },
     /// `ServerGib.PhysicsInit`: the prefab's gib source piece `index` (worldmodels.bin), `group`'s
     /// pieces ignored (`item_physics::gib`).
     Gib { prefab: u32, index: u16, group: u32 },
@@ -75,9 +78,14 @@ pub fn kind(world: &World, e: Entity) -> Option<Kind> {
     if info.is("DroppedItemContainer") {
         return Some(Kind::Bag(prefab));
     }
+    let ignores = world.get::<crate::item_physics::gib::IgnoresGibs>(e).map(|g| g.0);
     if info.is("FireBall") {
-        let ignores = world.get::<crate::item_physics::gib::IgnoresGibs>(e).map_or(0, |g| g.0);
-        return Some(Kind::FireBall { prefab, ignores });
+        // on a wreck's crate: kinematic, its collider off
+        let held = world.get::<crate::weapons::world_object::Parented>(e).is_some();
+        return (!held).then_some(Kind::FireBall { prefab, ignores: ignores.unwrap_or(0) });
+    }
+    if info.is("LockedByEntCrate") {
+        return ignores.map(|ignores| Kind::Crate { prefab, ignores });
     }
     if info.is("HackableLockedCrate") {
         return crate_body(world, e, info).map(|rb| Kind::Crate { prefab, rb, off: laptop_off(world, e) });
@@ -191,14 +199,18 @@ pub fn build(s: &Scene, kind: Kind, p: [f32; 3], q: [f32; 4], v: [f32; 3], w: [f
             let parts = s.cells.library().placed_parts(prefab, Vec3::ZERO, Quat::IDENTITY, Vec3::ONE);
             (own_parts(&parts, p, q), rigidbody(1.0, (1.0, 3.0), 0.01, body_flag::ENABLE_CCD, v, w))
         }
-        Kind::FireBall { prefab, ignores } => {
+        Kind::FireBall { prefab, ignores } | Kind::Crate { prefab, ignores } => {
             let parts = s.cells.library().placed_parts(prefab, Vec3::ZERO, Quat::IDENTITY, Vec3::ONE);
             let mut actors = own_parts(&parts, p, q);
             for a in &mut actors {
                 a.shape.ignores = ignores;
             }
             // sleepThreshold = physics.sleepthreshold (no script sets it)
-            (actors, rigidbody(0.1, (0.0, 0.05), 0.01, body_flag::ENABLE_CCD, v, w))
+            let (mass, damping) = match kind {
+                Kind::Crate { .. } => (2.0, (0.5 * (2.0 / 5.0), 0.2 * (2.0 / 5.0))),
+                _ => (0.1, (0.0, 0.05)),
+            };
+            (actors, rigidbody(mass, damping, 0.01, body_flag::ENABLE_CCD, v, w))
         }
         Kind::Gib { prefab, index, group } => {
             let parts = s.models.placed_parts(prefab, Vec3::ZERO, Quat::IDENTITY, Vec3::ONE);
