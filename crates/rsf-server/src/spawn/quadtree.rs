@@ -52,6 +52,11 @@ impl ByteQuadtree {
         self.upper.len() + 1
     }
 
+    /// Level 0, row-major.
+    pub fn base(&self) -> &[u8] {
+        &self.base
+    }
+
     pub fn size(&self) -> usize {
         self.size
     }

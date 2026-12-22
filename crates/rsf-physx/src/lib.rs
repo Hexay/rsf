@@ -206,6 +206,9 @@ pub struct Body {
     /// 2: the same, then `Rigidbody.centerOfMass = com_pose`'s position: mass and inertia retaken
     /// about it, as Unity's automatic tensor is (SubmarineDuo's inertiaTensor matches bit for bit).
     pub compute_mass: u32,
+    /// `RigidbodyConstraints`' frozen rotation axes (1 x, 2 y, 4 z), applied after every mass update
+    /// (`cpp/constraints.cpp`).
+    pub frozen: u32,
 }
 
 impl Body {
@@ -228,6 +231,7 @@ impl Body {
             ang_vel: [0.0; 3],
             wake_counter: -1.0,
             compute_mass: 0,
+            frozen: 0,
         }
     }
 }
@@ -250,6 +254,16 @@ pub struct State {
     pub sleeping: u32,
 }
 
+impl State {
+    /// port: Transform.SetPositionAndRotation (UnityPlayer 0xd19d20) — the pose's rotation as the Transform holds it:
+    /// divided by its length, each SSE lane adding the squares in its own order.
+    pub fn transform_q(&self) -> [f32; 4] {
+        let s = self.q.map(|v| v * v);
+        let pair = |i: usize| s[(i + 1) % 4] + s[i % 4];
+        std::array::from_fn(|i| self.q[i] / (pair(i + 2) + pair(i)).sqrt())
+    }
+}
+
 unsafe extern "C" {
     fn rsfpx_new(cfg: *const SceneCfg) -> *mut c_void;
     fn rsfpx_free(w: *mut c_void);
@@ -263,6 +277,7 @@ unsafe extern "C" {
     fn rsfpx_remove_static(w: *mut c_void, id: u32);
     fn rsfpx_remove_dynamic(w: *mut c_void, id: u32);
     fn rsfpx_move_shape(w: *mut c_void, id: u32, index: u32, pose: *const f32, com: *const f32);
+    fn rsfpx_detach_shape(w: *mut c_void, id: u32, index: u32);
 }
 
 /// One broadphase pair of a body: the partner's static number (1-based insertion order; 0 = a
@@ -317,6 +332,12 @@ impl World {
     pub fn move_shape(&mut self, id: u32, index: u32, pose: [f32; 7], com: Option<[f32; 3]>) {
         let com = com.as_ref().map_or(std::ptr::null(), |c| c.as_ptr());
         unsafe { rsfpx_move_shape(self.0, id, index, pose.as_ptr(), com) }
+    }
+
+    /// A collider of body `id` is disabled: its shape `index` leaves (the last shape takes its place), then one
+    /// mass rerun.
+    pub fn detach_shape(&mut self, id: u32, index: u32) {
+        unsafe { rsfpx_detach_shape(self.0, id, index) }
     }
 
     pub fn step(&mut self, dt: f32) {

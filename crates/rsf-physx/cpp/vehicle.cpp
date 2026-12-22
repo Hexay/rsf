@@ -59,9 +59,8 @@ static void zero_tire(const void*, PxF32, PxF32, PxF32, PxF32, PxF32, PxF32, PxF
 }
 
 bool rsfpx_vehicle_sdk(RsfWorld* w, uint32_t mode) {
-    static bool done = false;
-    if (!done && !PxInitVehicleSDK(*w->physics)) return false;
-    done = true;
+    if (!w->vehicle_sdk && !PxInitVehicleSDK(*w->physics)) return false;
+    w->vehicle_sdk = true;
     PxVehicleSetBasisVectors(PxVec3(0, 1, 0), PxVec3(0, 0, 1));
     PxVehicleSetUpdateMode(mode ? PxVehicleUpdateMode::eACCELERATION : PxVehicleUpdateMode::eVELOCITY_CHANGE);
     return true;

@@ -75,13 +75,7 @@ fn rigidbody(world: &World, e: Entity) -> Option<BoatRb> {
         return None;
     }
     let rb = info.components.root_body()?;
-    let collision = match rb.collision.as_deref()? {
-        "Discrete" => 0,
-        "Continuous" => 1,
-        "ContinuousDynamic" => 2,
-        "ContinuousSpeculative" => 3,
-        _ => return None,
-    };
+    let collision = rb.collision_mode()?;
     let com = crate::deployable::ctx::field_point(world, e, com_field)?;
     Some(BoatRb {
         mass: rb.mass?,

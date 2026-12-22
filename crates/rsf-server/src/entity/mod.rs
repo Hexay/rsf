@@ -32,6 +32,7 @@ pub mod estimated;
 pub mod file_request;
 pub mod global;
 pub mod global_handler_port;
+pub mod group_order;
 pub mod group_pins;
 pub mod flags_port;
 pub mod groups;

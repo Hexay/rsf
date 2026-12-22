@@ -10,6 +10,7 @@ use serde_json::Value;
 use crate::agent::Params;
 use crate::animal::basic::BasicParams;
 use crate::animal::critter::{self, CritterParams};
+use crate::animal::critter_fsm;
 use crate::life::record::{Rec, f32_hex};
 use crate::life::{self, basic_params, facts, loco};
 use crate::montage::Clip;
@@ -78,6 +79,9 @@ pub const HOSTED_INIT: [&str; 3] = ["Rust.Ai.Gen2.LivestockAnimalFSM.InitShared"
 
 const INIT_SHARED: &str = "Rust.Ai.Gen2.CritterAnimalFSM.InitShared";
 
+/// Written from truth gen2.json by `ai-gen2-init`, which names a record by its FSM class.
+pub const FROG_INIT_SHARED: &str = "Rust.Ai.Gen2.FrogFSM.InitShared";
+
 /// Written from truth gen2.json by `ai-gen2-init` (no capture probes a Wolf2's InitShared).
 pub const WOLF_INIT_SHARED: &str = "Rust.Ai.Gen2.Wolf2FSM.InitShared";
 
@@ -109,7 +113,8 @@ fn wolf_fields(init: &Rec, states: &mut HashMap<String, Rec>) -> WolfParams {
 }
 
 /// `InitShared`'s state fields (`<field>.<key>`) → the state they belong to (critter::names).
-const CRITTER_STATES: [(&str, &str); 6] = [
+const CRITTER_STATES: [(&str, &str); 7] = [
+    ("stopIdle.", critter::names::STOP_IDLE),
     ("randomIdle.", critter::names::IDLE),
     ("roam.", critter::names::ROAM),
     ("flee.", critter::names::FLEE),
@@ -132,6 +137,7 @@ fn critter_fields(init: &Rec, states: &mut HashMap<String, Rec>) -> CritterParam
         search_radius: init.pre_f32("_interestedTransition.searchRadius").unwrap_or(d.search_radius),
         interest_topology: t("interestTopology").and_then(Value::as_i64).map_or(d.interest_topology, |v| v as i32),
         timeout_after_interest: init.pre_f32("_interestedTransition.timeoutAfterInterest").unwrap_or(d.timeout_after_interest),
+        idle: if init.f == FROG_INIT_SHARED { critter_fsm::frog_idle() } else { critter_fsm::critter_idle() },
     }
 }
 
@@ -223,8 +229,9 @@ impl Prefab {
         let wolf_init = recs.iter().find(|r| r.f == WOLF_INIT_SHARED);
         let croc_init = recs.iter().find(|r| r.f == CROC_INIT_SHARED);
         let sea_init = recs.iter().find_map(|r| Sea::INIT_SHARED.iter().find(|(f, _)| r.f == *f).map(|(_, s)| (r, *s)));
+        let frog_init = recs.iter().find(|r| r.f == FROG_INIT_SHARED);
         // the team keys sit on the first FSM tick, or on a gen2.json InitShared record
-        let gen2_init = wolf_init.or(croc_init).or(sea_init.map(|(r, _)| r));
+        let gen2_init = wolf_init.or(croc_init).or(frog_init).or(sea_init.map(|(r, _)| r));
         let fsm = recs.iter().find(|r| r.f == "Rust.Ai.Gen2.FSMComponent.Tick").or(gen2_init).map(|t| facts::at_tick(t, false)).unwrap_or_default();
         let senses = Senses { team: fsm.team, forget_after: fsm.forget_after, ..Senses::default() };
         let sight = recs.iter().find(|r| r.f == life::vision::TICK).map(life::vision::params).unwrap_or_default();
@@ -234,7 +241,7 @@ impl Prefab {
         if let Some(o) = recs.iter().filter(|r| r.method() == "OnStateEnter").find_map(|r| r.pre_v3("AttackOffset")) {
             basic.attack_offset = o;
         }
-        let critter = recs.iter().find(|r| r.f == INIT_SHARED).map(|r| critter_fields(r, &mut states));
+        let critter = recs.iter().find(|r| r.f == INIT_SHARED).or(frog_init).map(|r| critter_fields(r, &mut states));
         let wolf = wolf_init.map(|r| wolf_fields(r, &mut states));
         let croc = croc_init.map(|r| CrocParams { names: state_fields(r, &croc::STATES, &mut states) });
         if let Some((r, s)) = sea_init {

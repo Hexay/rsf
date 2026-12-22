@@ -29,6 +29,8 @@ pub struct Observed {
     pub statics: Map<String, Value>,
     pub rng: Option<[i64; 4]>,
     pub ret: Option<Value>,
+    /// `out` params after the call, against [`Vector::out`]; one the port doesn't report isn't compared.
+    pub out: Map<String, Value>,
     pub calls: Vec<Call>,
     /// The fn ran without a world: callees and node saves are unknown, so neither compared nor proof.
     pub unobserved: bool,
@@ -236,6 +238,11 @@ fn compare(port: &dyn Port, v: &Vector, obs: &Observed) -> Result<(), String> {
         && obs.ret.as_ref() != Some(want)
     {
         return Err(format!("ret: vanilla {want} ours {}", obs.ret.as_ref().map(Value::to_string).unwrap_or("none".into())));
+    }
+    for (k, got) in &obs.out {
+        if v.out.get(k) != Some(got) {
+            return Err(format!("out {k}: vanilla {} ours {got}", v.out.get(k).map(Value::to_string).unwrap_or("not recorded".into())));
+        }
     }
     if v.partial || obs.unobserved {
         return Ok(());

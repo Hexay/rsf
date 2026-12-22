@@ -217,6 +217,7 @@ pub fn send_network_positions(
     groups: Res<Groups>,
     occl: Option<Res<Occlusion>>,
     time: Res<SimTime>,
+    start: Option<Res<crate::determinism::start::StartFrame>>,
     mut outbox: ResMut<Outbox>,
 ) {
     let mut moved: Vec<_> = moved.iter().collect();
@@ -236,7 +237,8 @@ pub fn send_network_positions(
             .and_then(|o| o.unoccluded(net.id.0))
             .unwrap_or(groups.subscribers(g));
         let (pos, parent) = crate::parent::network_position(p, tf);
-        send_position(&mut outbox, to, net, (pos, parent), p.view_angles, time.seconds());
+        let stamp = crate::determinism::start::frame_time_of(start.as_deref(), &time);
+        send_position(&mut outbox, to, net, (pos, parent), p.view_angles, stamp);
     }
 }
 
@@ -244,7 +246,7 @@ pub fn send_network_positions(
 #[crate::probe::hit]
 pub fn send_network_update_position(world: &mut World, e: Entity) {
     super::rust_log::log_entry(world, e, super::rust_log::EntryType::Network, 3, &|| "SendNetworkUpdate_Position".into());
-    let now = world.resource::<SimTime>().seconds();
+    let now = crate::determinism::start::time(world);
     send_position_at(world, e, now);
 }
 

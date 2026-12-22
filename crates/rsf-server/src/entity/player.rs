@@ -170,9 +170,8 @@ pub fn update_network_group(world: &mut World, e: Entity) {
 /// (`net.StartSubscriber`: own group, then the near ring), own snapshot, `net_global`'s
 /// snapshot, RPC StartLoading, the admin UI commands, the craft queue (`SendToOwner`);
 /// `previousLifeStory` from the user's persistence (`combat::persistence`), the StatSave invoke's
-/// draws (the save itself is not ported), `requestingReputationUpdate`. No ocean patrol path
-/// yet, so no ReceiveCargoPatrolPath (TODO BaseBoat.GenerateOceanPatrolPath). Harmony patches
-/// run first (`plugins::route_server`).
+/// draws (the save itself is not ported), the cargo patrol path, `requestingReputationUpdate`.
+/// Harmony patches run first (`plugins::route_server`).
 #[crate::probe::hit]
 pub fn player_init(world: &mut World, e: Entity, conn: ConnId, who: &PlayerIdentity) {
     crate::plugins::route_server::player_init(world, e, who.userid, &who.name, |w| player_init_unrouted(w, e, conn, who));
@@ -213,6 +212,7 @@ fn player_init_unrouted(world: &mut World, e: Entity, conn: ConnId, who: &Player
         super::rpc::command(world, e, "debug.setinvis_ui", &off);
     }
     crate::craft::crafter::send_to_owner(world, e);
+    loading::send_cargo_patrol_path(world, e);
     crate::teams::update::on_player_init(world, e);
     crate::notify::relationship_port::set_requesting_reputation_update(world, e, true);
     crate::plugins::player_connected(world, e);

@@ -34,9 +34,8 @@ pub(crate) fn create_in_as(world: &mut World, id: Option<crate::entity::NetId>, 
     }
     // Gotcha: the Transform keeps CreateEntity's quaternion, not its Euler round trip (ulps that
     // move ray hits by ~1e-3 at |x| ≈ 5000: a dock dwelling's deck).
-    let euler = rot.to_euler();
-    let q = crate::math::unity::transform::store(rsf_physics::quat(rot.x, rot.y, rot.z, rot.w));
-    let stored = crate::entity::bounds::StoredRotation { q, euler };
+    let stored = crate::entity::bounds::StoredRotation::new(rsf_physics::quat(rot.x, rot.y, rot.z, rot.w));
+    let euler = stored.euler;
     let e = crate::entity::spawn::create_prefab_with(world, id, prefab, pos, euler, Vec3::new(1.0, 1.0, 1.0), stored)?;
     if let Some(population) = population {
         world.entity_mut(e).insert(crate::entity::spawn::Spawnable { population, prefab, position: pos });
@@ -53,9 +52,7 @@ pub(crate) fn create_in_as(world: &mut World, id: Option<crate::entity::NetId>, 
     if let Some(groups) = nested {
         npc::dwelling_spawned(world, e, prefab, groups);
     }
-    // a vehicle's children follow base.Spawn's first update (BaseEntity.Spawn's BroadcastOnParentSpawning,
-    // BaseVehicle.SpawnSubEntities); a marker is ServerInit's. TODO(exact): other roots' embedded children too
-    let after_update = crate::children::spawns_own(world, e);
+    let after_update = crate::children::after_first_update(world, e);
     if !after_update {
         spawn_children(world, e);
     }
@@ -70,6 +67,8 @@ pub(crate) fn create_in_as(world: &mut World, id: Option<crate::entity::NetId>, 
         spawn_children(world, e);
     }
     crate::lifecycle::spawned(world, e);
+    #[cfg(feature = "physx")]
+    crate::item_physics::physx::spawned(world, e);
     Some(e)
 }
 

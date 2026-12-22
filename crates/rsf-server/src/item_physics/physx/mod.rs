@@ -32,7 +32,7 @@ use rsf_physics::library::ColliderLibrary;
 
 use crate::config::ServerConfig;
 
-pub use bodies::launch_spinning;
+pub use bodies::{launch_spinning, spawned};
 pub use reference::claim as claim_reference;
 
 /// A body simulated by PhysX: its id, or until the next step adds it, its launch velocity and

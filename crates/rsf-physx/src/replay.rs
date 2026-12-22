@@ -54,8 +54,7 @@ impl Default for Setup {
             ccd_dynamic: body_flag::ENABLE_CCD,
             world_round: true,
             ccd_max_passes: 1,
-            // Any value in 1e-4..=0.1 matches vanilla; PhysX's FLT_MAX culls the backpack's sweep.
-            ccd_threshold: 0.01,
+            ccd_threshold: f32::MAX,
             scale_mode: 0,
             collides: [u32::MAX; 32],
             ignored: crate::IGNORED_SUPPRESS,
@@ -246,6 +245,7 @@ pub fn add_body(world: &mut World, b: &BodyDump, colliders: &[Collider], s0: [f3
         ang_vel: [s0[10], s0[11], s0[12]],
         wake_counter: -1.0,
         compute_mass: u32::from(setup.mass == Mass::Computed),
+        frozen: 0,
     };
     let round_at = setup.world_round.then_some(([s0[0], s0[1], s0[2]], [s0[3], s0[4], s0[5], s0[6]]));
     let meshes = meshes(colliders)?;

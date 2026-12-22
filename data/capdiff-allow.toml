@@ -83,9 +83,6 @@ reason = "vanilla re-sends simulated state (IO power, loot refresh, deferred typ
 key = "cadence out Entities(own)"
 reason = "vanilla re-sends the owner ~every 1-2 s after UpdateMetabolism/modifier ticks; no metabolism sim in M1"
 [[allow]]
-key = "seq missing out RPCMessage receivecargopatrolpath(own)"
-reason = "PlayerInit sends it only with TerrainMeta.Path.OceanPatrolFar; BaseBoat.GenerateOceanPatrolPath not ported"
-[[allow]]
 key = "seq missing out GroupEnter"
 reason = "vanilla's RespawnAt passes through a second neighbouring cell (GroupEnter x41 + GroupChange of player, rock, torch) before its snapshot; unexplained since out/tap/m2-vanilla (docs/net/CAPDIFF.md)"
 [[allow]]

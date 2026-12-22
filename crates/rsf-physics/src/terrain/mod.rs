@@ -156,6 +156,11 @@ impl Terrain {
         self.normal01_in(&self.meta, norm_x, norm_z)
     }
 
+    /// port: TerrainHeightMap.GetNormal(int, int): one texel's.
+    pub fn normal_at(&self, x: i32, z: i32) -> Vec3 {
+        self.cell_normal(&self.meta, x, z)
+    }
+
     fn normal01_in(&self, data: &[i16], norm_x: f32, norm_z: f32) -> Vec3 {
         let last = self.res - 1;
         // Every step is f32 here: `float num2 = uv.x * (float)num;` stores to a float local.

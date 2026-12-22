@@ -2,7 +2,8 @@
 //! lists them with every other invoke (det start list): LiquidContainer.OnItemAddedOrRemoved's
 //! 0.1 s pair (a water catcher's AddResource), SlidingProgressDoor.Spawn's 10 Hz ServerUpdate,
 //! WaterTreatmentWaterTank.ServerInit's 5 s TickWaterPressure.
-//! TODO(exact): later queuings stay on rsf-io's handler, and its `IsInvoking` guards don't see a carried one.
+//! TODO(exact): later queuings but UpdateDrainAmount's (`force_update::carry_queued`) stay on rsf-io's
+//! handler, and its `IsInvoking` guards don't see a carried one.
 
 use bevy_ecs::prelude::*;
 

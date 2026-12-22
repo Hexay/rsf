@@ -5,6 +5,7 @@
 //! `tests/vectors.rs` runs `data/vectors/server/**` through [`ServerPort`].
 
 mod also;
+pub(crate) mod answers;
 mod arg;
 pub mod by_value;
 mod callees;
@@ -36,7 +37,7 @@ pub use also::{Alias, shared_tags, stale_also};
 pub use fields::collisions as field_collisions;
 pub use arg::{Cx, Dec, DecArg, DecSkip, FromProbe, FromValue, RpcRead, path_nodes, ret_json};
 pub use part::{Leaf, PutArg, PutSkip, ToWorld, host};
-pub use save_arg::put_chain_msg;
+pub use save_arg::{lend_connection, put_chain_msg};
 pub use bevy_ecs::world::World;
 pub use rsf_vectors::Vector;
 pub use serde_json::Value as Json;

@@ -5,24 +5,27 @@
 use bevy_ecs::prelude::*;
 use rsf_physics::{QueryFilter, Vec3 as PVec3, v3};
 
+use super::invoke_handler::{self, InvokeHandler, Key};
 use super::player::{Player, flags, life};
 use super::{NetworkDirty, Transform};
 
 /// `ServerFall`'s layer mask.
 const MASK: i32 = 1_537_286_401;
-/// `fallTickRate`; `InvokeRandomized`'s ±10 % jitter is taken at its mean.
+/// `fallTickRate`; off lockstep, `InvokeRandomized`'s ±10 % jitter is taken at its mean.
 const TICK: f32 = 0.1;
+pub const METHOD: &str = "BasePlayer.ServerFall";
 /// `GetHeight(ducked: true) * 0.5`.
 const HALF_DUCKED: f32 = 1.1 * 0.5;
 /// `Physics.gravity.y`.
 const GRAVITY: f32 = -9.81;
 
-/// The running `ServerFall` invoke: `lastFallTime`, `fallVelocity` and its next run (`Time.time`).
+/// The running `ServerFall` invoke: `lastFallTime`, `fallVelocity` and its next run (`Time.time`);
+/// `None` = lockstep's `InvokeHandler` runs it.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Fall {
     last: f32,
     velocity: f32,
-    next: f32,
+    next: Option<f32>,
 }
 
 impl Fall {
@@ -37,36 +40,45 @@ impl Fall {
 #[crate::probe::hit]
 pub fn set_server_fall(world: &mut World, e: Entity, on: bool) {
     let now = crate::determinism::start::time(world);
-    let vy =super::estimated::get(world, e).velocity.y;
+    let vy = super::estimated::get(world, e).velocity.y;
+    let handled = world.contains_resource::<InvokeHandler>();
     let Some(mut p) = world.get_mut::<Player>(e) else {
         return;
     };
     if !on {
         p.fall = None;
         p.set(flags::SERVER_FALL, false);
+        if let Some(mut h) = world.get_resource_mut::<InvokeHandler>() {
+            h.cancel_running(Key::named(e, METHOD));
+        }
     } else if p.fall.is_none() {
         p.set(flags::SERVER_FALL, true);
-        p.fall = Some(Fall { last: now - TICK, velocity: vy, next: now });
+        p.fall = Some(Fall { last: now - TICK, velocity: vy, next: (!handled).then_some(now) });
+        if handled {
+            invoke_handler::invoke_randomized(world, e, METHOD, 0.0, TICK, TICK * 0.1);
+        }
     }
 }
 
-/// The due `ServerFall` invokes, in net-id order, in `InvokeHandler.LateUpdate`'s slot: a
-/// respawn's delay-0 first run lands in its own frame.
+/// The due `ServerFall` invokes on ours' clock, in net-id order, in `InvokeHandler.LateUpdate`'s
+/// slot: a respawn's delay-0 first run lands in its own frame.
 pub fn update(world: &mut World) {
-    let now = world.resource::<crate::sim::SimTime>().seconds();
     let invoke_now = crate::determinism::start::time(world);
     let mut due: Vec<(u64, Entity)> = super::net_cached::with_query::<(Entity, &Player, &super::Networkable), (), _>(world, |q, w| {
-        q.iter(w).filter(|(_, p, _)| p.fall.is_some_and(|f| f.next <= invoke_now)).map(|(e, _, n)| (n.id.0, e)).collect()
+        let is_due = |p: &Player| p.fall.and_then(|f| f.next).is_some_and(|next| next <= invoke_now);
+        q.iter(w).filter(|(_, p, _)| is_due(p)).map(|(e, _, n)| (n.id.0, e)).collect()
     });
     due.sort_unstable();
     for (_, e) in due {
-        server_fall(world, e, now);
+        server_fall(world, e);
     }
 }
 
 /// port: BasePlayer.ServerFall
 #[crate::probe::hit]
-fn server_fall(world: &mut World, e: Entity, now: f32) {
+pub(super) fn server_fall(world: &mut World, e: Entity) {
+    let now = world.resource::<crate::sim::SimTime>().seconds();
+    let time = crate::determinism::start::time(world);
     let Some(p) = world.get::<Player>(e) else { return };
     let incapacitated = p.has(crate::combat::wounded::INCAPACITATED);
     if p.lifestate != life::ALIVE || p.parent.is_some() || (!incapacitated && !p.has(flags::SLEEPING)) {
@@ -75,9 +87,10 @@ fn server_fall(world: &mut World, e: Entity, now: f32) {
     }
     let Some(mut fall) = p.fall else { return };
     // Gotcha: on the invoke's clock, not ours: the first run (delay 0) sees Time.time - lastFallTime = 0.1.
-    let num = fall.next - fall.last;
-    fall.last = fall.next;
-    fall.next += TICK;
+    let at = fall.next.unwrap_or(time);
+    let num = at - fall.last;
+    fall.last = at;
+    fall.next = fall.next.map(|n| n + TICK);
     fall.velocity += GRAVITY * 2.5 * 0.5 * num;
     let num5 = (fall.velocity * num).abs();
     let position: PVec3 = world.get::<Transform>(e).map_or(PVec3::ZERO, |t| t.position.into());

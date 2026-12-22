@@ -17,6 +17,7 @@ mod timers;
 mod vector;
 
 pub use convars::Convars;
+pub use harbor::ocean_paths;
 pub use movement::{fixed_update, write_pose};
 pub use save::{load, save};
 pub use timers::{Timer, run_method, run_timer};

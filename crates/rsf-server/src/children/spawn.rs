@@ -79,15 +79,31 @@ pub fn spawn_for_group(world: &mut World, root: Entity) {
     if spawns_own(world, root) {
         return spawn_for(world, root);
     }
-    spawn_filtered(world, root, |d| !d.skip && (d.marker || d.embedded || matches!(d.attach, Attach::Parent { index, .. } if index > 0)));
+    let keep = |d: &ChildDef| !d.skip && (d.marker || d.embedded || matches!(d.attach, Attach::Parent { index, .. } if index > 0));
+    // TODO(exact): a root with embedded children too makes them after its group, its markers before
+    let only_markers = prefab.and_then(|p| world.get_resource::<ChildTemplates>()?.get(p)).is_some_and(|t| t.iter().filter(|d| keep(d)).all(|d| d.marker && d.special_group.is_some()));
+    if only_markers {
+        crate::entity::group_order::after_markers(world, root, |w| spawn_filtered(w, root, keep));
+    } else {
+        spawn_filtered(world, root, keep);
+    }
 }
 
 /// Whether `root`'s type spawns template children of its own (a vehicle's seats, a workcart's
 /// parts): [`spawn_for_group`] then spawns all of them through [`spawn_for`].
-pub fn spawns_own(world: &World, root: Entity) -> bool {
+fn spawns_own(world: &World, root: Entity) -> bool {
     let own = |d: &ChildDef| !d.skip && !d.embedded && !d.marker && matches!(d.attach, Attach::Parent { index: 0, .. });
     let prefab = crate::entity::spawn::template_id(world, root);
     prefab.and_then(|p| world.get_resource::<ChildTemplates>()?.get(p)).is_some_and(|defs| defs.iter().any(own))
+}
+
+/// Whether all [`spawn_for_group`] spawns for `root` follows base.Spawn's first update (BaseEntity.Spawn's
+/// `BroadcastOnParentSpawning`, `BaseVehicle.SpawnSubEntities`); a map marker is its ServerInit's.
+// TODO(exact): a root with both spawns its embedded children before the update too
+pub fn after_first_update(world: &World, root: Entity) -> bool {
+    let prefab = crate::entity::spawn::template_id(world, root);
+    let marker = prefab.and_then(|p| world.get_resource::<ChildTemplates>()?.get(p)).is_some_and(|defs| defs.iter().any(|d| !d.skip && d.marker));
+    !marker || spawns_own(world, root)
 }
 
 /// `root`'s template children of class `class` only (a loaded root making a missing one again).
@@ -225,6 +241,10 @@ fn spawn_one(world: &mut World, d: &ChildDef, at: Made, parent: Option<(Made, u3
     let mut disk = d.disk.clone();
     disk.parent = None;
     disk.storage_box = None;
+    // NPCMissionProvider.ServerInit's AssignMissions(ProviderID(), ..): the template carries the dumped world's provider
+    if let (Some(m), Some(n)) = (disk.mission_map_marker.as_mut(), world.get::<Networkable>(root)) {
+        m.mission_provider_net_id = rsf_proto::generated::global::NetworkableId(n.id.0);
+    }
     let net = Networkable {
         id,
         prefab_id: d.prefab,

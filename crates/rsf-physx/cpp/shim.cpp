@@ -194,6 +194,7 @@ void rsfpx_free(RsfWorld* w) {
     rsfpx_events_detach(w);
     w->dispatcher->release();
     w->cooking->release();
+    if (w->vehicle_sdk) PxCloseVehicleSDK();
     w->physics->release();
     w->foundation->release();
     delete w;
@@ -230,18 +231,18 @@ void rsfpx_remove_dynamic(RsfWorld* w, uint32_t id) {
 
 // port: Rigidbody mass sync (UnityPlayer 0x15c2aa0) — with a non-trigger, non-heightfield shape,
 // setMassAndUpdateInertia(getMass()); without one Unity's defaults (identity mass frame: no pose change).
-// Each is a setCMassLocalPose round trip that never renormalises the pose (research/thrown-handover.md).
-static void unity_mass_update(PxRigidDynamic* a, const PxVec3* com) {
+// Each is a setCMassLocalPose round trip that never renormalises the pose (research/thrown-handover.md); the
+// constraints, if any, are applied again after each.
+static void unity_mass_update(PxRigidDynamic* a, const PxVec3* com, uint32_t frozen) {
     PxShape* s[64];
-    for (PxU32 at = 0, n = a->getNbShapes(); at < n; at += 64) {
+    bool solid = false;
+    for (PxU32 at = 0, n = a->getNbShapes(); at < n && !solid; at += 64) {
         const PxU32 got = a->getShapes(s, 64, at);
-        for (PxU32 i = 0; i < got; i++) {
-            if (!(s[i]->getFlags() & PxShapeFlag::eTRIGGER_SHAPE) && s[i]->getGeometryType() != PxGeometryType::eHEIGHTFIELD) {
-                PxRigidBodyExt::setMassAndUpdateInertia(*a, a->getMass(), com);
-                return;
-            }
-        }
+        for (PxU32 i = 0; i < got && !solid; i++)
+            solid = !(s[i]->getFlags() & PxShapeFlag::eTRIGGER_SHAPE) && s[i]->getGeometryType() != PxGeometryType::eHEIGHTFIELD;
     }
+    if (solid) PxRigidBodyExt::setMassAndUpdateInertia(*a, a->getMass(), com);
+    rsfpx_apply_constraints(a, frozen);
 }
 
 // port: Unity's transform sync of a moved collider on a Rigidbody (BoxCollider 0xd650a0 → setLocalPose, then the
@@ -252,7 +253,16 @@ void rsfpx_move_shape(RsfWorld* w, uint32_t id, uint32_t index, const float* pos
     if (!a || a->getShapes(&s, 1, index) != 1) return;
     s->setLocalPose(pose_of(pose));
     const PxVec3 c = com ? PxVec3(com[0], com[1], com[2]) : PxVec3(0.0f);
-    unity_mass_update(a, com ? &c : nullptr);
+    unity_mass_update(a, com ? &c : nullptr, w->frozen[id]);
+}
+
+// port: Unity's OnDisable of a collider on a Rigidbody: body `id` loses shape `index`, then one mass update.
+void rsfpx_detach_shape(RsfWorld* w, uint32_t id, uint32_t index) {
+    PxRigidDynamic* a = id < w->bodies.size() ? w->bodies[id] : nullptr;
+    PxShape* s = nullptr;
+    if (!a || a->getShapes(&s, 1, index) != 1) return;
+    a->detachShape(*s);
+    unity_mass_update(a, nullptr, w->frozen[id]);
 }
 
 int rsfpx_add_dynamic(RsfWorld* w, const float* pose, const RsfShape* shapes, uint32_t n, const RsfBody* b,
@@ -273,6 +283,7 @@ int rsfpx_add_dynamic(RsfWorld* w, const float* pose, const RsfShape* shapes, ui
         }
         w->scene->addActor(*a);
         w->bodies.push_back(a);
+        w->frozen.push_back(0);
         return int(w->bodies.size() - 1);
     }
     uint32_t next = 0;
@@ -285,13 +296,17 @@ int rsfpx_add_dynamic(RsfWorld* w, const float* pose, const RsfShape* shapes, ui
         return true;
     };
     // sync: Unity's mass updates as the colliders join (see World::add_dynamic_synced); the rest attach after.
-    if (b->compute_mass && n_sync) a->setMass(b->mass);
+    // The Rigidbody's own first update has no shape yet: constraints only.
+    if (b->compute_mass && n_sync) {
+        a->setMass(b->mass);
+        rsfpx_apply_constraints(a, b->frozen);
+    }
     for (uint32_t i = 0; i < n_sync && b->compute_mass; i++) {
         if (sync[i] && next < n && !attach_next()) {
             a->release();
             return -1;
         }
-        unity_mass_update(a, nullptr);
+        unity_mass_update(a, nullptr, b->frozen);
     }
     while (next < n) {
         if (!attach_next()) {
@@ -306,6 +321,7 @@ int rsfpx_add_dynamic(RsfWorld* w, const float* pose, const RsfShape* shapes, ui
             const PxVec3 com(b->com_pose[0], b->com_pose[1], b->com_pose[2]);
             PxRigidBodyExt::setMassAndUpdateInertia(*a, b->mass, &com);
         }
+        if (!n_sync || b->compute_mass == 2) rsfpx_apply_constraints(a, b->frozen);
     } else {
         a->setMass(b->mass);
         a->setMassSpaceInertiaTensor(PxVec3(b->inertia[0], b->inertia[1], b->inertia[2]));
@@ -324,12 +340,14 @@ int rsfpx_add_dynamic(RsfWorld* w, const float* pose, const RsfShape* shapes, ui
     a->setAngularVelocity(PxVec3(b->ang_vel[0], b->ang_vel[1], b->ang_vel[2]));
     if (b->wake_counter >= 0.0f) a->setWakeCounter(b->wake_counter);
     w->bodies.push_back(a);
+    w->frozen.push_back(b->frozen);
     return int(w->bodies.size() - 1);
 }
 
 void rsfpx_step(RsfWorld* w, float dt) {
     w->scene->simulate(dt);
     w->scene->fetchResults(true);
+    rsfpx_apply_step_constraints(w);
 }
 
 void rsfpx_state(RsfWorld* w, uint32_t id, RsfState* out) {

@@ -153,6 +153,7 @@ pub fn finish_entity(world: &mut World, e: Entity) {
     crate::npc::entity_zones::on_spawn(world, e);
     crate::building::unplanned::before_server_init(world, e);
     crate::spawn_group::npc_init_shared(world, e);
+    crate::spawn_group::position_tick_spawned(world, e);
     crate::lifecycle::server_init(world, e);
     crate::spawn_group::npc_server_init(world, e);
     crate::children::spawn_with_first_update(world, e, |w| {
@@ -210,6 +211,7 @@ pub fn create_prefab_with(
     super::colliders::add_colliders(world, e);
     crate::npc::navbuild::runtime::on_enable(world, e);
     crate::animal::brain::boot_pose::on_enable(world, e);
+    crate::world::destroy_outside_monument_port::enable_spawned(world, e, prefab);
     Some(e)
 }
 
