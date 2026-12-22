@@ -42,19 +42,25 @@ pub fn run(world: &mut World, e: Entity) {
 
 pub const XOR_DELAYED: &str = "XORSwitch.UpdateFlags_Delayed";
 
-/// XORSwitch.UpdateFromInput's first-input `Invoke(UpdateFlags_Delayed, 0.1)`s rsf-io just queued,
-/// moved in queue order to lockstep's `InvokeHandler`, where vanilla lists them with every other invoke.
-/// TODO(exact): rsf-io's `IsInvoking` guard no longer sees a carried one (a ResetState within 0.1 s).
-pub fn carry_xor_delayed(world: &mut World) {
+/// The one-shots [`carry_queued`] moves: rsf-io's name, the handler's.
+const CARRIED: [(&str, &str); 2] =
+    [(rsf_io::gates::UPDATE_FLAGS_DELAYED, XOR_DELAYED), (rsf_io::liquid::UPDATE_DRAIN_AMOUNT, super::spawn_invokes::DRAIN)];
+
+/// The 0.1 s one-shots rsf-io just queued (XORSwitch.UpdateFromInput's first-input UpdateFlags_Delayed,
+/// LiquidContainer.UpdateOutputs' UpdateDrainAmount), moved in queue order to lockstep's `InvokeHandler`,
+/// where vanilla lists them with every other invoke.
+/// TODO(exact): rsf-io's `IsInvoking` guard no longer sees a carried XOR one (a ResetState within 0.1 s).
+pub fn carry_queued(world: &mut World) {
     if !world.contains_resource::<invoke_handler::InvokeHandler>() {
         return;
     }
     let Some(mut s) = world.get_resource_mut::<IoState>() else { return };
-    let taken = s.io.take_queued_named(rsf_io::gates::UPDATE_FLAGS_DELAYED);
-    for (id, t) in taken {
-        if let Some(e) = world.resource::<IoState>().ents.get(&id).copied() {
-            invoke_handler::invoke_randomized(world, e, XOR_DELAYED, t, -1.0, 0.0);
-        }
+    let s = &mut *s;
+    let method = |name: &str| CARRIED.iter().find(|c| c.0 == name).map(|c| c.1);
+    let taken = s.io.take_queued_where(|a| method(&a.name).is_some() && s.ents.contains_key(&a.id));
+    let rows: Vec<_> = taken.into_iter().filter_map(|a| Some((*s.ents.get(&a.id)?, method(&a.name)?, a.initial))).collect();
+    for (e, method, initial) in rows {
+        invoke_handler::invoke_randomized(world, e, method, initial, -1.0, 0.0);
     }
 }
 
