@@ -9,7 +9,7 @@ use rsf_physics::{Quat, Vec3 as PVec3, Volume};
 use super::PatrolHeli;
 use crate::entity::Networkable;
 use crate::math::unity::transform::{self, Local};
-use crate::truth::parent_triggers::ParentTrigger;
+use crate::truth::parent_triggers::{Kind, ParentTrigger};
 
 /// The host's world pose and the heli's local pose under it.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -87,7 +87,12 @@ fn overlaps(world: &mut World, e: Entity, h: &PatrolHeli) -> Vec<(Entity, usize)
     for &(_, host) in hosts.iter() {
         for (i, t) in triggers(world, host).iter().enumerate() {
             let vol = Volume::Box(crate::parent::checks::obb(world, host, t, 0.0));
-            if parts.iter().any(|c| t.interest_layers & (1 << c.layer) != 0 && c.geom.overlaps(&vol)) {
+            let near = |c: &rsf_physics::Collider| t.interest_layers & (1 << c.layer) != 0 && c.geom.overlaps(&vol);
+            if !parts.iter().any(near) {
+                continue;
+            }
+            let hull = t.mesh.and_then(|_| crate::parent::checks::shape(world, &phys, host, t));
+            if t.mesh.is_none() || hull.is_some_and(|hull| parts.iter().any(|c| near(c) && hull.touches(&c.geom))) {
                 out.push((host, i));
             }
         }
@@ -96,10 +101,10 @@ fn overlaps(world: &mut World, e: Entity, h: &PatrolHeli) -> Vec<(Entity, usize)
 }
 
 /// port: TriggerParent.ShouldParent — a non-player: not under another entity, unless the trigger
-/// overrides it.
+/// overrides it. An exclusion never parents (no exclusion's interest layers take a heli collider).
 #[crate::probe::hit]
 fn should_parent(h: &PatrolHeli, host: Entity, t: &ParentTrigger, bypass: bool) -> bool {
-    bypass || t.override_other_triggers || h.parent.is_none_or(|p| p.host == host)
+    t.kind != Kind::Exclusion && (bypass || t.override_other_triggers || h.parent.is_none_or(|p| p.host == host))
 }
 
 /// port: TriggerParent.OnEntityLeave — `Unparent`: another trigger it is in, else none.

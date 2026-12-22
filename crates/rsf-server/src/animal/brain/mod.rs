@@ -15,6 +15,7 @@ mod entry_pins;
 pub mod env;
 pub mod fire;
 pub mod food;
+mod frog;
 pub(crate) mod gen2;
 mod guard_env;
 pub mod hazards;
@@ -373,7 +374,7 @@ fn give_brain(world: &mut World, ai: &mut Ai, e: Entity, prefab: Arc<Prefab>, at
             let mind = critter_fsm::Mind { location: None, last_interest: born };
             let (mut fsm, handles) = critter_fsm::build::<Host>(c);
             rsf_ai::animal::critter_fsm::init_no_players(&mut fsm, now as f32);
-            let part = critter::Part { mind, hearing: critter_fsm::Hearing::server_init(now as f32), ..Default::default() };
+            let part = critter::Part { mind, hearing: critter_fsm::Hearing::server_init(now as f32), frog: frog::attach(world, e), ..Default::default() };
             (map((fsm, handles)), Some(part))
         }
         None => match predator::build(&prefab) {

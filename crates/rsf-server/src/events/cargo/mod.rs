@@ -164,8 +164,9 @@ pub fn server_init(world: &mut World, e: Entity) {
         save::load(world, e, m);
     }
     let tick = world.resource::<crate::truth::Prefabs>().get(world.get::<crate::entity::Networkable>(e).map_or(0, |n| n.prefab_id)).and_then(|p| p.position_tick);
-    if let Some((rate, fixed)) = tick {
-        crate::item_physics::net_position::start_with(world, e, rate, fixed);
+    if let Some((rate, _)) = tick {
+        // CargoShip.GetNetworkTime is Time.fixedTime, though its tick runs on Time.time
+        crate::item_physics::net_position::start_with(world, e, rate, true);
     }
 }
 

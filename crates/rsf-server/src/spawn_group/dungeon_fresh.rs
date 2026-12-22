@@ -7,11 +7,14 @@
 use std::collections::HashMap;
 
 use bevy_ecs::prelude::*;
+use rsf_physics::{QueryFilter, v3};
 use serde_json::Value;
 
 use super::data::{quat, vec};
 use super::dungeon_cells::{DungeonCells, cell_path};
 use super::{SpawnGroups, dungeon_grid, npc};
+use crate::entity::invoke::Invoke;
+use crate::entity::invoke_lockstep;
 use crate::math::Vec3;
 use crate::spawn::quat::Quat;
 use crate::truth::{Prefabs, StringPool};
@@ -79,15 +82,37 @@ fn fresh(world: &World, e: Entity) -> bool {
         && !world.contains_resource::<crate::stability::LoadingSave>()
 }
 
-/// port: HalloweenDungeon.ServerInit (not loading a save): `timeAlive = Random.Range(0, 60)`, then
-/// SpawnSubEntities. TODO: Update's lifetime/radiation, DropToGround, `Invoke(CheckBlocked, 0.25)`.
+pub const CHECK_BLOCKED: &str = "HalloweenDungeon.CheckBlocked";
+
+/// port: HalloweenDungeon.ServerInit — not loading a save: `timeAlive = Random.Range(0, 60)`, then
+/// SpawnSubEntities. TODO: Update's lifetime/radiation.
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
-    if !is(world, e, "HalloweenDungeon") || !fresh(world, e) {
+    if !is(world, e, "HalloweenDungeon") {
         return;
     }
-    crate::rand::unpinned_range(world, "HalloweenDungeon.ServerInit", 0.0, 60.0);
-    spawn_sub_entities(world);
+    if fresh(world, e) {
+        crate::rand::unpinned_range(world, "HalloweenDungeon.ServerInit", 0.0, 60.0);
+        spawn_sub_entities(world);
+    }
+    // a running server's snapshot: vanilla ran its ServerInit before the window
+    let live_save = world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save);
+    if !(live_save && world.contains_resource::<crate::stability::LoadingSave>()) {
+        invoke_lockstep::invoke_spawning(world, e, Invoke::DungeonCheckBlocked, 0.25);
+    }
+}
+
+/// [`CHECK_BLOCKED`]'s run at `localEntryExitPos`, dropped to the ground (10 m, any layer) and up 0.05.
+/// TODO(exact): vanilla drops it in ServerInit, on the world as it stood then.
+pub fn check_blocked(world: &mut World, e: Entity) {
+    let Some(local) = crate::deployable::ctx::field_point(world, e, "localEntryExitPos") else { return };
+    let (pos, rot) = crate::entity::bounds::world_frame(world, e);
+    let mut at = pos + rot.rotate(local);
+    let from = at + v3(0.0, 0.25, 0.0);
+    if let Some(hit) = world.resource::<crate::physics::Physics>().world.raycast(from, v3(0.0, -1.0, 0.0), 10.25, &QueryFilter::mask(-1)) {
+        at = hit.point;
+    }
+    crate::events::seasonal_port::check_blocked(world, e, at + v3(0.0, 0.05, 0.0));
 }
 
 /// port: HalloweenDungeon.PostServerLoad — `timeAlive += Random.Range(0, 60)` on the loaded

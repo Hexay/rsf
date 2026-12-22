@@ -9,13 +9,12 @@ use rsf_proto::generated::protobuf::{Entity as ProtoEntity, LivestockAnimal, Per
 use super::Timer;
 use super::timers::Persistent;
 use super::world_env::{Outputs, WorldEnv};
-use crate::entity::invoke::Invoke;
 use crate::entity::saved::Restored;
 use crate::entity::{NetId, NetIndex, Networkable};
 
 /// `LivestockAnimal.AgeTimerId`.
 pub const AGE_TIMER: i32 = 1;
-const TIMER: Persistent = Persistent { id: AGE_TIMER, fire: Invoke::Livestock(Timer::Age) };
+pub(super) const TIMER: Persistent = Persistent { id: AGE_TIMER, fire: Timer::Age };
 
 fn record(world: &mut World, e: Entity) -> Option<Mut<'_, Box<LivestockAnimal>>> {
     let r = world.get_mut::<Restored>(e)?;

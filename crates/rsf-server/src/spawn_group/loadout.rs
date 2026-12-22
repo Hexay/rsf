@@ -127,13 +127,23 @@ fn give_item(world: &mut World, npc: Entity, c: usize, it: &LoadItem) {
     let given = world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
         world.get_mut::<PlayerInventory>(npc).is_some_and(|mut inv| inv.containers.give(&defs, item, Some(c)).is_ok())
     });
-    // OnParentChanged: a playerOnlyEntity item (MedicalTool) creates its held entity here
     if given {
+        // Item.SetParent: the container's onItemAddedRemoved (Insert), then OnParentChanged
+        added(world, npc, uid, itemid);
+        // a playerOnlyEntity item (MedicalTool) creates its held entity here
         crate::entity::held_parent::on_given_to_player(world, npc, uid);
-        crate::entity::holster::on_added_removed_before_watch(world, npc, itemid);
-        if c == WEAR {
-            crate::entity::player_inv_events::on_clothing_changed(world, npc);
-        }
+    }
+}
+
+/// The `onItemAddedRemoved` of the container item `uid` landed in: OnClothingChanged for
+/// `containerWear` (its backpack slot re-times the holster update), else OnItemAddedOrRemoved.
+fn added(world: &mut World, npc: Entity, uid: u64, itemid: i32) {
+    let Some(inv) = world.get::<PlayerInventory>(npc) else { return };
+    let worn = inv.containers.0[WEAR].items.iter().find(|i| i.uid == uid).map(|i| i.position);
+    let Some(slot) = worn else { return crate::entity::holster::on_added_removed_before_watch(world, npc, itemid) };
+    crate::entity::player_inv_events::on_clothing_changed(world, npc);
+    if slot == crate::item::container::BACKPACK_SLOT {
+        crate::entity::holster::queue_update(world, npc);
     }
 }
 

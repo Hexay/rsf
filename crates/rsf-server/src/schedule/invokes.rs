@@ -18,6 +18,7 @@ pub fn run_late_invokes(world: &mut World) {
     crate::animal::brain::land_due_predator_invokes(world);
     crate::animal::brain::land_due_montages(world);
     crate::events::bradley::spawner::frame(world);
+    crate::item_physics::net_position::run_fixed_late(world);
 }
 
 fn run(world: &mut World) {
@@ -60,7 +61,9 @@ fn run(world: &mut World) {
             Invoke::BalloonScheduleOff => crate::vehicle::engine::boat::balloon_schedule_off(world, e),
             Invoke::SiegeExplode => crate::vehicle::siege_explosive::actually_explode(world, e),
             Invoke::HeliTurretRefresh => crate::vehicle::engine::turret::refresh_invoke(world, e),
-            Invoke::Livestock(t) => crate::livestock::run_timer(world, e, t),
+            Invoke::Livestock(t) => crate::livestock::timers::ran_out(world, e, t),
+            Invoke::DungeonCheckBlocked => crate::spawn_group::dungeon_fresh::check_blocked(world, e),
+            Invoke::BagPlayerNotify => crate::base::bag::delayed_player_notify(world, e),
             Invoke::Event(t) => crate::events::run_timer(world, e, t),
             Invoke::SendSyncVars => crate::entity::sync_vars::send_queue(world, e),
             Invoke::EnvSyncUpdateNetwork => crate::metabolism::env_sync::update_network(world, e),

@@ -45,6 +45,10 @@ warns; checked in `a_saved_cargo_ship_restores`).
   back on the path; egress (Reserved8, FerryAvoid ±7° rays, radiation count, `DelayedDestroy`).
 - Loot rounds: 1 hackable, 1 elite, 4 military, 4 normal crates on random free slots, spawned at
   the slot's stored world pose and parented keeping it; the horn (`PlayHorn`, repeating 8 s).
+- The hull's colliders move with every step (`movement::write_pose`): AntiHack's ground probe finds the
+  deck under a rider. A replay doesn't pin the ship's recorded poses: they are ours.
+- Position sends: the ship's moves set `hasChanged` on its children (`net_position::mark_carried`), so the
+  escape boat (once per fixed step) and the hackable crate (~0.095 s) resend their local pose while it sails.
 - Invokes go on lockstep's `InvokeHandler` when there is one (LateUpdate order: a 0 s invoke queued
   by a running one waits a frame), else `entity::invoke` (`cargo/timers.rs`).
 - Scientists: the chosen layout's `NPCSpawner`s (cargo `spawnGroups`, 13 in layout 0, 15 in

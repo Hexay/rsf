@@ -21,6 +21,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     crate::animal::brain::food::server_init(world, e);
     crate::animal::swimming::server_init(world, e);
     crate::animal::shark::server_init(world, e);
+    crate::animal::chicken::server_init(world, e);
     crate::dive_buoy::server_init(world, e);
     crate::npc::networking::server_init(world, e);
     crate::livestock::init::server_init(world, e);
@@ -107,6 +108,7 @@ pub fn init_restored(world: &mut World) {
         });
         if let Some(takes) = &inline {
             takes.load(world, id);
+            crate::base::bag::loaded(world, e);
         }
         crate::npc::spawn::restored_start_health(world, e);
         crate::spawn_group::npc_restored_server_init(world, e);

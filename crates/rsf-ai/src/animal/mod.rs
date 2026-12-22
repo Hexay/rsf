@@ -39,6 +39,8 @@ pub enum Kind {
     Deactivate,
     /// `State_PlayRandomAnimation` (the critters' idle).
     RandomIdle,
+    /// `CritterAnimalFSM.State_Idle` (FrogFSM's idle).
+    StopIdle,
     /// `CritterAnimalFSM.State_Interested`.
     Interested,
     /// The critters' second `State_Flee` (`startle`).

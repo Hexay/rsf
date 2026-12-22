@@ -112,6 +112,10 @@ pub enum Invoke {
     CheckRads,
     /// `PlayerInventory.DeferredServerUpdate` (on the player; `entity::player_inv_events`)
     DeferredServerUpdate,
+    /// `HalloweenDungeon.CheckBlocked` (`spawn_group::dungeon_fresh`)
+    DungeonCheckBlocked,
+    /// `SleepingBag.DelayedPlayerNotify` (`base::bag`)
+    BagPlayerNotify,
 }
 
 impl Invoke {

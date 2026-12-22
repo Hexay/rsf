@@ -85,7 +85,10 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         | crate::io::spawn_invokes::PUSH_TARGETS
         | crate::io::spawn_invokes::TICK_PRESSURE
         | crate::io::spawn_invokes::SLIDING_UPDATE) => crate::io::spawn_invokes::run(world, e, m),
-        crate::loot::refresh_clock::SPAWN_LOOT => crate::loot::refresh_clock::lockstep_spawn_loot(world, e),
+        crate::livestock::timers::FIRE => crate::livestock::timers::fire(world, e, a.key.seq),
+        crate::spawn_group::dungeon_fresh::CHECK_BLOCKED => crate::spawn_group::dungeon_fresh::check_blocked(world, e),
+        crate::base::bag::DELAYED_PLAYER_NOTIFY => crate::base::bag::delayed_player_notify(world, e),
+        crate::loot::refresh_clock::SPAWN_LOOT =>crate::loot::refresh_clock::lockstep_spawn_loot(world, e),
         crate::loot::fridge::ELAPSED => {
             crate::loot::refresh_clock::end_lockstep_record(world, e);
             crate::loot::fridge::on_loot_refresh_elapsed(world, e);
@@ -93,6 +96,8 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         "NPCVendingMachine.InstallFromVendingOrders" => crate::deployable::display::lockstep_install(world, e),
         crate::animal::brain::PLAY_SERVER_TICK => crate::animal::brain::run_montage(world, e),
         crate::animal::brain::CLEAN_EXPIRED_FACTS => crate::animal::brain::clean_expired_facts(world, e),
+        crate::world::destroy_outside_monument_port::CHECK => crate::world::destroy_outside_monument_port::run_check(world, e),
+        crate::world::destroy_outside_monument_port::DESTROY => crate::world::destroy_outside_monument_port::destroy(world, e),
         crate::npc::brain::wake_trigger::TICK => crate::npc::brain::wake_trigger::tick_wake_aiz(world, e),
         crate::npc::brain::wake_trigger::SLEEP_AI => crate::npc::brain::wake_trigger::sleep_ai(world, e),
         m if crate::animal::brain::is_predator_invoke(m) => crate::animal::brain::run_predator_invoke(world, e, m, a.key.seq),

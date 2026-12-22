@@ -34,6 +34,10 @@ impl PhysicsWorld {
         self.triggers.statics = statics;
     }
 
+    pub fn static_triggers(&self) -> &[Collider] {
+        &self.triggers.statics
+    }
+
     pub fn static_trigger_count(&self) -> usize {
         self.triggers.statics.len()
     }

@@ -5,7 +5,7 @@ use bevy_ecs::prelude::*;
 
 use super::spawn::spawn_initial;
 use super::{Group, GroupSender, Live, SpawnGroups, action, loadout, tick};
-use crate::entity::invoke_handler::{InvokeHandler, invoke_randomized};
+use crate::entity::invoke_handler::{InvokeAction, InvokeHandler, Key, invoke_randomized};
 use crate::math::Vec3;
 use crate::rand;
 use crate::spawn::quat::Quat;
@@ -19,12 +19,19 @@ pub fn position_tick(world: &mut World, e: Entity, info: &PrefabInfo) {
     invoke_randomized(world, e, method, initial, repeat, random);
 }
 
+/// [`position_tick`] of a non-group spawn: BaseEntity.ServerInit's, before the type's own ServerInit.
+pub fn position_tick_spawned(world: &mut World, e: Entity) {
+    let Some(prefab) = world.get::<crate::entity::Networkable>(e).map(|n| n.prefab_id) else { return };
+    if let Some(info) = world.resource::<crate::truth::Prefabs>().get(prefab).cloned() {
+        position_tick(world, e, &info);
+    }
+}
+
 /// A non-group spawn's (`scenario`'s `rsf.spawn`) NPC half of [`super::spawn::create`].
 pub fn server_init_spawned(world: &mut World, e: Entity) {
     let Some(prefab) = world.get::<crate::entity::Networkable>(e).map(|n| n.prefab_id) else { return };
     let Some(info) = world.resource::<crate::truth::Prefabs>().get(prefab).cloned() else { return };
     if info.is("NPCPlayer") {
-        position_tick(world, e, &info);
         server_init(world, e, prefab);
     } else if info.is("BaseNPC2") {
         gen2_init(world, e, prefab);
@@ -32,15 +39,20 @@ pub fn server_init_spawned(world: &mut World, e: Entity) {
 }
 
 #[crate::probe::hit]
-/// port: BlackboardComponent.InitShared — its `Random.value` (TODO: the CleanExpiredFacts repeat,
-/// drawless). BaseEntity.Spawn runs InitShared before ServerInit: callers draw it first.
+/// port: BlackboardComponent.InitShared — `InvokeHandler.Instance.InvokeRepeating(CleanExpiredFacts, Random.value, 1)`
+/// (a boot's are `start_list::blackboard_rows`). BaseEntity.Spawn runs InitShared before ServerInit: callers call it first.
+// TODO(exact): vanilla's sender is the handler, so the repeat outlives the NPC; ours' ends with it
 pub fn init_shared(world: &mut World, e: Entity) {
     let Some(prefab) = world.get::<crate::entity::Networkable>(e).map(|n| n.prefab_id) else { return };
     if !world.resource::<crate::truth::Prefabs>().get(prefab).is_some_and(|i| i.is("BaseNPC2")) {
         return;
     }
     if world.get_resource::<loadout::NpcDefs>().and_then(|d| d.0.get(&prefab)).is_some_and(|d| d.blackboard) {
-        rand::value(world, "BlackboardComponent.InitShared");
+        let initial = rand::value(world, "BlackboardComponent.InitShared");
+        if let Some(mut h) = world.get_resource_mut::<InvokeHandler>() {
+            let key = Key::named(e, crate::animal::brain::CLEAN_EXPIRED_FACTS);
+            h.queue_add(InvokeAction { key, id: 0, initial, repeat: 1.0, random: 0.0 });
+        }
     }
 }
 
