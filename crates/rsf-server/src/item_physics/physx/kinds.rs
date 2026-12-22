@@ -40,7 +40,7 @@ pub enum Kind {
     /// A dry boat's own Rigidbody (`boat`).
     Boat { prefab: u32, rb: super::boat::BoatRb },
     /// A hackable crate's own Rigidbody; `off`: the bone whose colliders are inactive (0 = none, `laptop_off`).
-    Crate { prefab: u32, rb: RigidbodyDef, off: u32 },
+    HackableCrate { prefab: u32, rb: RigidbodyDef, off: u32 },
 }
 
 /// The crate's two server-side `EntityFlag_Toggle`s (components.json: Reserved1, then Reserved3) both `SetActive` its
@@ -88,7 +88,7 @@ pub fn kind(world: &World, e: Entity) -> Option<Kind> {
         return ignores.map(|ignores| Kind::Crate { prefab, ignores });
     }
     if info.is("HackableLockedCrate") {
-        return crate_body(world, e, info).map(|rb| Kind::Crate { prefab, rb, off: laptop_off(world, e) });
+        return crate_body(world, e, info).map(|rb| Kind::HackableCrate { prefab, rb, off: laptop_off(world, e) });
     }
     if info.is("BaseCorpse") {
         let data = world.get_resource::<crate::combat::data::CombatData>()?;
@@ -238,7 +238,7 @@ pub fn build(s: &Scene, kind: Kind, p: [f32; 3], q: [f32; 4], v: [f32; 3], w: [f
             }
             return Ok(Built { reports: true, ..Built::constrained(actors, rb, v, w) });
         }
-        Kind::Crate { prefab, rb, off } => {
+        Kind::HackableCrate { prefab, rb, off } => {
             let lib = s.cells.library();
             // TODO(exact): the mass reruns; vanilla's rotation at its first step has seen fewer than a boat's `sync`
             let (parts, _) = instantiated(lib, prefab);
