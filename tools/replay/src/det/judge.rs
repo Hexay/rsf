@@ -23,6 +23,7 @@ pub fn write(store: &Path, out: &Path, spec: &Spec) -> Result<(), String> {
     found.extend(firsts(&store.join("det-spawns.jsonl"), &out.join("det-spawns.jsonl"), OFFSET, 0.01, &pool)?);
     let (boot_takes, boot_div) = boot_progress(&store.join("det-spawns.jsonl"), &out.join("det-spawns.jsonl"), OFFSET)?;
     let sends = super::sends::first(store, out)?;
+    let (excused_text, threaded_excused) = (sends.excused_text(), sends.threaded_sends());
     found.extend(sends.first);
     found.sort_by_key(|f| f.frame);
     let state = crate::statediff::strict(&store.join("det-end.sav"), &out.join(OURS_END), &store.join(WORLD), &pool)?;
@@ -47,9 +48,7 @@ pub fn write(store: &Path, out: &Path, spec: &Spec) -> Result<(), String> {
     for f in &found {
         head += &format!("  first {} at frame {}: {}\n", f.stream, f.frame, f.what);
     }
-    if sends.excused > 0 {
-        head += &format!("  join span: {} sends out of vanilla's order excused (every stream in order)\n", sends.excused);
-    }
+    head += &excused_text;
     let end = (store.join("det-end.sav"), out.join(OURS_END), store.join(WORLD));
     // ungated: a scoping failure must not fail the run's verdict
     let subject = super::subject::judge(store, out, OFFSET, prefix_none(spec), &pool, (&end.0, &end.1, &end.2)).unwrap_or_else(|e| json!({ "error": e }));
@@ -68,6 +67,7 @@ pub fn write(store: &Path, out: &Path, spec: &Spec) -> Result<(), String> {
             "frames": spec.frames + 1,
             "prefix": prefix,
             "join_excused": sends.excused,
+            "threaded_excused": threaded_excused,
             "exact": exact,
             "boot_sim": boot_sim,
             "boot_sim_sites": boot["sim"],

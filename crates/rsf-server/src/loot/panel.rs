@@ -22,6 +22,7 @@ use crate::truth::{Prefabs, StringPool};
 
 #[path = "panel_move.rs"]
 mod take;
+pub(crate) use super::player_loot::mark_dirty;
 pub use take::move_from_loot;
 
 pub const RPC_OPEN_LOOT: u32 = 331_989_034;
@@ -31,7 +32,8 @@ const OPEN: i32 = 8;
 const LOOTABLE_DOESNT_EXIST: crate::building::errors::Phrase =
     ("error_lootabledoesntexist", "The lootable container no longer exists!");
 
-/// `BasePlayer.inventory.loot`: the source, its `containers`, when the debounced update is due.
+/// `BasePlayer.inventory.loot`: the source, its `containers`, when the debounced update is due
+/// (infinite: the `InvokeHandler` holds it).
 #[derive(Component, Debug, Clone, Default)]
 pub struct Looting {
     pub source: Option<Entity>,
@@ -98,10 +100,12 @@ pub fn open_loot_panel(world: &mut World, player: Entity, target: Entity, panel:
 }
 
 /// port: PlayerLoot.StartLootingEntity — `entitySource` (the caller has cleared the previous
-/// loot), then OnLootEntity.
+/// loot, whose update may still be due), MarkDirty, then OnLootEntity.
 #[crate::probe::hit]
 pub fn start_looting(world: &mut World, player: Entity, source: Entity) {
-    world.entity_mut(player).insert(Looting { source: Some(source), ..Default::default() });
+    let send_at = world.get::<Looting>(player).and_then(|l| l.send_at);
+    world.entity_mut(player).insert(Looting { source: Some(source), send_at, ..Default::default() });
+    mark_dirty(world, player);
     crate::plugins::hooks::loot_entity(world, player, source);
 }
 
@@ -163,8 +167,8 @@ pub(crate) fn send_update(world: &mut World, player: Entity) {
         }
         msg.containers.extend(container(world, c).map(save_container));
     }
-    if let Some(mut l) = world.get_mut::<Looting>(player) {
-        l.send_at = None;
+    if world.get_mut::<Looting>(player).is_some_and(|mut l| l.send_at.take().is_some()) {
+        crate::entity::invoke_handler::cancel_invoke(world, player, super::player_loot::SEND_UPDATE);
     }
     let (Some(conn), Some(id)) = (
         world.get::<Player>(player).and_then(|p| p.owner),
@@ -175,17 +179,6 @@ pub(crate) fn send_update(world: &mut World, player: Entity) {
     let name = world.resource::<StringPool>().get("UpdateLoot");
     let args = msg.to_bytes().unwrap_or_default();
     client_rpc(&mut world.resource_mut::<Outbox>(), conn, id, name, args);
-}
-
-/// port: PlayerLoot.MarkDirty — one update 0.1 s later.
-#[crate::probe::hit]
-pub(crate) fn mark_dirty(world: &mut World, player: Entity) {
-    let now = world.resource::<SimTime>().seconds();
-    if let Some(mut l) = world.get_mut::<Looting>(player)
-        && l.send_at.is_none()
-    {
-        l.send_at = Some(now + 0.1);
-    }
 }
 
 /// port: PlayerLoot.Clear — the closing update, `PlayerStoppedLooting` (Open off; an emptied

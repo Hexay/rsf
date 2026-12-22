@@ -23,7 +23,7 @@ console = false
 "window.sav" = "b278fa561f8c6946f0fa66a97ee4acda6a858d651735fd594786d4c5467cee15"
 
 [expect]
-max_differ = 33
+max_differ = 29
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -113,6 +113,10 @@ absent = [
     "rpc reload missing destroy @ pistol_revolver.entity: RPC #: IsActiveItem failed",
     "rpc rpc_pickupstart missing destroy @ hazmat_youtooz.deployed: -",
     "rpc serverrpc_underwearchange missing destroy @ -: -",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: AntiHack ReloadHack: Fractional reload not allowed (m#.entity)",
+    "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: AntiHack ReloadHack: Fractional reload not allowed (m#.entity)",
+    "rpc switchammoto missing rpc updateditemcontainer @ m249.entity: AntiHack ReloadHack: Fractional reload not allowed (m#.entity)",
 ]
 causes = [
     "ConsoleCommand extra destroy arrow @ -: -",
@@ -135,16 +139,12 @@ causes = [
     "rpc requestparachutedeploy missing rpc client_domugshot @ -: -",
     "rpc rpc_openfuel missing update @ submarineduo.entity: AntiHack ReloadHack: Fractional reload not allowed (m#.entity)",
     "rpc rpc_reqremovecuffs missing rpc updateditemcontainer @ -: -",
-    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
-    "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: AntiHack ReloadHack: Fractional reload not allowed (m#.entity)",
     "rpc server_kick extra rpc client_domugshot @ clan_manager: -",
     "rpc server_overfishingcheck extra rpc client_domugshot @ fishing_rod.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: AntiHack ReloadHack: Fractional reload not allowed (m#.entity)",
     "rpc server_startdeploying missing rpc client_startdeploying @ electric.fairylights.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc serverfractionalreloadinsert missing rpc client_resetline @ m249.entity: AntiHack ReloadHack: Fractional reload not allowed (m#.entity)",
     "rpc setconfig missing update @ hbhfsensor.deployed: -",
     "rpc setshellfuselength missing update @ mortarpattern: -",
-    "rpc switchammoto missing rpc updateditemcontainer @ m249.entity: AntiHack ReloadHack: Fractional reload not allowed (m#.entity)",
 ]
 accepted = [
     "fix-hackcrate: saved hackable crates now exist, era-filtered loot and rolls shift the shared uid/draw sequence; matched crate actions expose other areas' causes (hunt-2 s16/s20/s27/s29/s31: hundreds of actions fixed) — let through: differ 87>85; cause back: rpc rpc_wantsdismount missing update @ minicopter.entity: -",

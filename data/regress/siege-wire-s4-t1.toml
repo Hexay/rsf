@@ -25,17 +25,19 @@ console = false
 "window.sav" = "d41247c6d2ab704acd7bfbed07bf4dfadaee369625caa34c625df764a92da85b"
 
 [expect]
-max_differ = 6
+max_differ = 3
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1367
 max_state_diffs = 44
 max_payload_diffs = 31
-absent = ["ConsoleCommand extra destroy ballistagun.static.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]"]
-causes = [
+absent = [
+    "ConsoleCommand extra destroy ballistagun.static.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: -",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient missing effect explosion_underwater_surface_medium @ syringe_medical.entity: -",
+]
+causes = [
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc doplace extra spawn creosote_bush_d @ building_planner.entity: -",
     "rpc rpc_wantsmount extra rpc updateditemcontainer @ ballistagun.static.entity: -",
 ]

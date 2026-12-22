@@ -21,15 +21,14 @@ console = false
 "window.sav" = "871b5309a67d196ee4f9e6c81efc3eba6e93a1f7ffcfe3892749b18b9e165a4d"
 
 [expect]
-max_differ = 4
+max_differ = 2
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 29
 max_payload_diffs = 8
-absent = []
+absent = ["ConsoleCommand missing rpc addui @ -: -"]
 causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
-    "ConsoleCommand missing rpc addui @ -: -",
     "rpc moveitem missing destroy bandage.entity @ -: -",
 ]

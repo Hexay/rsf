@@ -103,6 +103,11 @@ fn blocked_by_monument(volumes: &[(usize, Collider)], i: usize, at: Vec3) -> boo
 }
 
 impl PhysicsWorld {
+    /// Whether the collider is a `GenerateRoadMeshes` "Road Mesh".
+    pub fn is_road_mesh(&self, collider: super::ColliderRef) -> bool {
+        matches!(collider, super::ColliderRef::Static(i) if self.roads.contains(&i))
+    }
+
     pub fn from_map(
         map: &rsf_map::Map,
         library: &ColliderLibrary,
@@ -147,7 +152,8 @@ impl PhysicsWorld {
             report.with_colliders += usize::from(statics.len() > before.0);
         }
         let before = statics.len();
-        library.instantiate_world(map_key(map), &mut statics, &mut excludes);
+        let names = library.instantiate_world(map_key(map), &mut statics, &mut excludes);
+        let roads = (before as u32..).zip(names).filter(|(_, n)| n.ends_with("/Road_Mesh")).map(|(i, _)| i).collect();
         report.generated = statics.len() - before;
         // After every library collider, so their static indices don't move.
         let margins_from = statics.len();
@@ -156,6 +162,7 @@ impl PhysicsWorld {
         let margins = u32::try_from(margins_from).unwrap_or(u32::MAX)..u32::try_from(statics.len()).unwrap_or(u32::MAX);
         let mut world = PhysicsWorld::new(Some(terrain), statics);
         world.set_terrain_margins(margins);
+        world.roads = roads;
         for (i, x) in (0u32..).zip(excludes) {
             world.set_static_excludes(i, x);
         }

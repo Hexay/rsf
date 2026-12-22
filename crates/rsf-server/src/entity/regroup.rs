@@ -119,6 +119,8 @@ fn retry_missing_parent(world: &mut World, e: Entity) {
 pub(super) fn run_handler_invoke(world: &mut World, e: Entity) {
     if parent_ref_set(world, e) && inherits_network_group(world, e) {
         update_world_entity_group(world, e);
+    } else if world.get::<super::player::Player>(e).is_some() {
+        super::player::update_network_group(world, e);
     } else {
         // TODO(exact): the regroup itself (ours regroups per frame / puppet pins; research/navwire-handover.md)
         super::network::group_update_ran(world, e);

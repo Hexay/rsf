@@ -82,8 +82,7 @@ fn connected(world: &World, e: Entity) -> bool {
 }
 
 /// port: BasePlayer.TeamUpdate(bool) — the team as this player sees it; a full update first
-/// refreshes every other member found, then the leader. No tutorials, achievements, map notes
-/// or pings.
+/// refreshes every other member found, then the leader. No tutorials, achievements or pings.
 #[crate::probe::hit]
 pub fn team_update(world: &mut World, player: Entity, full: bool) {
     let team_id = current_team(world, player);
@@ -111,6 +110,7 @@ pub fn team_update(world: &mut World, player: Entity, full: bool) {
             team_update(world, p, false);
         }
     }
+    msg.leader_map_notes = crate::combat::map_markers::points_of_interest(world, team.leader).to_vec();
     match msg.to_bytes() {
         Ok(args) => own_rpc(world, player, "CLIENT_ReceiveTeamInfo", args),
         Err(e) => tracing::error!("encoding PlayerTeam: {e}"),
@@ -163,9 +163,14 @@ pub fn on_player_init(world: &mut World, player: Entity) {
     pending_invite(world, player, &name, leader, team);
 }
 
+pub const DELAYED_TEAM_UPDATE: &str = "BasePlayer.DelayedTeamUpdate";
+
 /// port: BasePlayer.EnterGame's `Invoke(DelayedTeamUpdate, 1f)`.
 #[crate::probe::hit]
 pub fn on_enter_game(world: &mut World, player: Entity) {
+    if world.contains_resource::<crate::entity::invoke_handler::InvokeHandler>() {
+        return crate::entity::invoke_handler::invoke_randomized(world, player, DELAYED_TEAM_UPDATE, FIRST, -1.0, 0.0);
+    }
     if crate::populate::rejoin::rejoining(world) {
         return;
     }

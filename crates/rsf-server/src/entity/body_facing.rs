@@ -53,11 +53,34 @@ pub fn rotation(world: &World, e: Entity) -> Quat {
     crate::math::unity::mul(parent_rotation(world, e), body)
 }
 
+/// port: PlayerEyes.MovementForward
+#[crate::probe::hit]
+pub fn movement_forward(world: &World, e: Entity) -> rsf_physics::Vec3 {
+    crate::math::unity::rotate(yaw(rotation(world, e)), rsf_physics::v3(0.0, 0.0, 1.0))
+}
+
 /// port: PlayerEyes.NetworkUpdate's `bodyRotation = Quaternion.Euler(viewAngles)` (ServerFinalizePlayers);
 /// `view` is vanilla's viewAngles (`player_pins::view_angles`).
 #[crate::probe::hit]
 pub fn network_update(p: &mut Player, view: crate::math::Vec3) {
     p.body_rotation = euler(view.x, view.y, view.z);
+}
+
+/// ServerFinalizePlayers' `tickViewAngles != viewAngles` (Vector3 ==, approximate; once a frame
+/// however many ticks came): raw angles, `transform.rotation` to identity [mobile mounts keep
+/// theirs: not modelled], the broadcast and NetworkPositionTick's group update. Whether it turned.
+pub fn finalize_view(world: &mut World, e: Entity, now: f32) -> bool {
+    let Some(mut p) = world.get_mut::<Player>(e) else { return false };
+    if crate::math::unity::eq_v(p.tick_view_angles.into(), p.view_angles.into()) {
+        return false;
+    }
+    p.view_angles = p.tick_view_angles;
+    p.transform_yaw = 0.0;
+    let mut ent = world.entity_mut(e);
+    ent.remove::<super::player_pins::PreWindowView>();
+    ent.insert(super::PositionDirty);
+    super::network::try_schedule_group_update(&mut ent, now);
+    true
 }
 
 /// port: BasePlayer.TransformState's eyes part — `Euler(0, matrix.rotation.eulerAngles.y, 0) * bodyRotation`

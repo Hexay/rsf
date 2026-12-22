@@ -21,7 +21,7 @@ console = false
 "window.sav" = "338beeb62f9232b2f54b3718a789779017e0f2cb34a8c3e11e87531e5e74594c"
 
 [expect]
-max_differ = 50
+max_differ = 44
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 0
@@ -127,6 +127,14 @@ absent = [
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsdismount missing rpc forcepositiontoparentoffset @ xylophone.deployed: RPC # rejected: MaxDistance(#)",
     "rpc rpc_wantsmount missing rpc forcepositiontoparentoffset @ xylophone.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing console player.cinematic_play @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc addui @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing rpc destroyui @ -: -",
+    "ConsoleCommand missing rpc destroyui @ -: bite # → #: target not spawned",
+    "rpc reqlighttoggleentity missing effect genericdig @ -: BasePlayer.Server_UpdateMarker: CallsPerSecond(#)",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: player hurt: # type # health #.# [player #]",
+    "rpc server_updatemarker missing effect genericdig @ -: BasePlayer.Server_UpdateMarker: CallsPerSecond(#)",
 ]
 causes = [
     "ConsoleCommand extra rpc client_currentclanchanged @ -: player hurt: # type # health #.# [player #]",
@@ -134,19 +142,14 @@ causes = [
     "ConsoleCommand extra rpc signalfromserverex @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra rpc signalfromserverex @ -: eat → #: no corpse there",
     "ConsoleCommand extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
-    "ConsoleCommand missing console player.cinematic_play @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect confetticannon blast @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect generic1 @ -: ClanManager.Server_SetMotd: CallsPerSecond(#)",
     "ConsoleCommand missing effect generic1 @ -: player hurt: # type # health # [player #]",
-    "ConsoleCommand missing rpc addui @ -: -",
-    "ConsoleCommand missing rpc addui @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc client_bodyvelocity @ -: -",
     "ConsoleCommand missing rpc client_bodyvelocity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_bodyvelocity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc client_bodyvelocity @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing rpc client_bodyvelocity @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing rpc destroyui @ -: -",
-    "ConsoleCommand missing rpc destroyui @ -: bite # → #: target not spawned",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: MoveItem: no item #",
     "rpc blast missing effect confetticannon blast @ confetticannon.deployed: player hurt: # type # health # [player #]",
     "rpc dodeploy missing effect genericdig @ generic_deploy: -",
@@ -158,17 +161,16 @@ causes = [
     "rpc moveitem missing rpc client_bodyvelocity @ -: BasePlayer.RPC_ReqRemoveCuffs: CallsPerSecond(#)",
     "rpc moveitem missing rpc client_bodyvelocity @ -: MoveItem: no item #",
     "rpc moveitem missing rpc client_bodyvelocity @ -: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc reqlighttoggleentity missing effect genericdig @ -: BasePlayer.Server_UpdateMarker: CallsPerSecond(#)",
+    "rpc reqlighttoggleentity missing effect genericdig @ -: RPC_WantsMount: CanInteract",
     "rpc rpc_keepalive extra rpc signalfromserverex @ player: player hurt: # type # health # [player #]",
     "rpc rpc_reqforceswapseat extra update @ player: BasePlayer.RPC_ReqForceSwapSeat: CallsPerSecond(#)",
     "rpc rpc_startclimb missing rpc client_bodyvelocity @ unknown: BasePlayer.RPC_ReqRemoveCuffs: CallsPerSecond(#)",
     "rpc rpc_wantsmount missing effect genericdig @ chair.deployed: RPC_WantsMount: CanInteract",
     "rpc rpc_wantsmount missing spawn boar.corpse @ 1module_cockpit_armored: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc server_addmarker missing rpc client_receivemarkers @ -: player hurt: # type # health #.# [player #]",
     "rpc server_cancelinvite missing effect generic1 @ clan_manager: -",
     "rpc server_changerelationship extra rpc signalfromserverex @ relationship_manager: player hurt: # type # health # [player #]",
     "rpc server_getscoreevents extra destroy mobileinventory.entity @ clan_manager: player hurt: # type # health # [player #]",
-    "rpc server_updatemarker missing effect genericdig @ -: BasePlayer.Server_UpdateMarker: CallsPerSecond(#)",
+    "rpc server_updatemarker missing effect genericdig @ -: RPC_WantsMount: CanInteract",
     "rpc serverfractionalreloadinsert missing effect genericdig @ pistol_revolver.entity: RPC #: IsActiveItem failed",
 ]
 accepted = ["one ForcePositionToParentOffset action moves; no terrain kill in the window, terrain checks now on vanilla slice frames — let through: differ 88>87"]

@@ -19,16 +19,16 @@ pub const COMMUNITY_PREFAB: u32 = 2_528_878_115;
 /// a save either (entity/global.rs).
 #[crate::probe::hit]
 pub(super) fn community(world: &mut World) -> Option<u64> {
-    let restored = world
-        .query::<&Networkable>()
-        .iter(world)
-        .find(|n| n.prefab_id == COMMUNITY_PREFAB)
-        .map(|n| n.id.0);
-    if restored.is_some() {
-        return restored;
+    if let Some(id) = find_community(world) {
+        return Some(id.0);
     }
     // Aside: turning plugins on must not shift the ids the world's entities get.
     crate::entity::NetIds::aside(world, spawn)
+}
+
+/// `CommunityEntity.ServerInstance`'s net id, when it exists.
+pub fn find_community(world: &mut World) -> Option<NetId> {
+    world.query::<&Networkable>().iter(world).find(|n| n.prefab_id == COMMUNITY_PREFAB).map(|n| n.id)
 }
 
 fn spawn(world: &mut World) -> Option<u64> {

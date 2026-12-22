@@ -221,15 +221,17 @@ pub fn antihack_frame(world: &mut World) {
             super::estimated::update(world, e, claimed.0, claimed.1, super::estimated::tick_dt(world, e, claimed, tick_dt));
         }
         if let Some(out) = outcome {
-            if out.change == PositionChange::Valid {
+            let moved = out.change == PositionChange::Valid;
+            if moved {
                 let to = crate::parent::set_local(world, e, out.position).unwrap_or(out.position);
                 move_to(world, e, to, time.seconds());
                 super::antihack_speed::refresh(world, e, to);
-                if let Some(view) = super::player_pins::view_angles(world, e)
-                    && let Some(mut p) = world.get_mut::<Player>(e)
-                {
-                    super::body_facing::network_update(&mut p, view);
-                }
+            }
+            if (super::body_facing::finalize_view(world, e, time.seconds()) || moved)
+                && let Some(view) = super::player_pins::view_angles(world, e)
+                && let Some(mut p) = world.get_mut::<Player>(e)
+            {
+                super::body_facing::network_update(&mut p, view);
             }
             super::player_model::set_water_level(world, e);
             for v in &out.violations {

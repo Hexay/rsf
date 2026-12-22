@@ -4,8 +4,10 @@ use bevy_ecs::prelude::*;
 
 use super::panel::Looting;
 use crate::entity::Networkable;
+use crate::entity::invoke_handler::{InvokeHandler, invoke_randomized};
 use crate::entity::player_missions::{MissionEventPayload, process_mission_event};
 use crate::item::ItemContainer;
+use crate::sim::SimTime;
 
 /// `BaseMission.MissionEventType.OPEN_STORAGE`.
 const OPEN_STORAGE: i32 = 16;
@@ -74,12 +76,29 @@ pub fn is_looting(world: &World, player: Entity) -> bool {
     world.get::<Looting>(player).is_some_and(|l| !l.containers.is_empty())
 }
 
-/// port: PlayerLoot.SendImmediate — cancel the debounced update and send now.
+pub const SEND_UPDATE: &str = "PlayerLoot.SendUpdate";
+
+/// port: PlayerLoot.MarkDirty — one update 0.1 s later: on lockstep's handler, else `panel::loot_tick`'s.
+#[crate::probe::hit]
+pub(crate) fn mark_dirty(world: &mut World, player: Entity) {
+    let handler = world.contains_resource::<InvokeHandler>();
+    let at = if handler { f32::INFINITY } else { world.resource::<SimTime>().seconds() + 0.1 };
+    let Some(mut l) = world.get_mut::<Looting>(player).filter(|l| l.send_at.is_none()) else { return };
+    l.send_at = Some(at);
+    if handler {
+        invoke_randomized(world, player, SEND_UPDATE, 0.1, -1.0, 0.0);
+    }
+}
+
+/// port: PlayerLoot.SendImmediate — `send_update` cancels the debounced update.
 #[crate::probe::hit]
 pub fn send_immediate(world: &mut World, player: Entity) {
-    if let Some(mut l) = world.get_mut::<Looting>(player)
-        && l.send_at.is_some()
-    {
+    super::panel::send_update(world, player);
+}
+
+/// The handler's `SendUpdate`, its invoke already off the list.
+pub fn run_send_update(world: &mut World, player: Entity) {
+    if let Some(mut l) = world.get_mut::<Looting>(player) {
         l.send_at = None;
     }
     super::panel::send_update(world, player);

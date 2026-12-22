@@ -39,6 +39,8 @@ pub struct Player {
     pub health: f32,
     /// `viewAngles`, degrees, as the tick's `aimAngles` carried them (not wrapped).
     pub view_angles: Vec3,
+    /// `tickViewAngles`: the last tick's, `view_angles` once finalized (`body_facing::finalize_view`).
+    pub tick_view_angles: Vec3,
     /// `transform.rotation` yaw, degrees: the spawn point's, identity once ticks set view
     /// angles (BasePlayer.cs:15989-15995).
     pub transform_yaw: f32,
@@ -182,6 +184,8 @@ fn player_init_unrouted(world: &mut World, e: Entity, conn: ConnId, who: &Player
         return;
     };
     p.set(flags::CONNECTED, true);
+    crate::metabolism::offline::run_offline_metabolism(world, e, false);
+    let Some(mut p) = world.get_mut::<Player>(e) else { return };
     p.userid = who.userid;
     p.name = who.name.clone();
     p.owner = Some(conn);
@@ -261,9 +265,10 @@ pub fn end_sleeping(world: &mut World, e: Entity) {
     let Some(mut p) = world.get_mut::<Player>(e) else { return };
     p.set(flags::SLEEPING, false);
     super::sleep_time::on_end_sleeping(world, e);
-    super::server_fall::set_server_fall(world, e, false);
     world.entity_mut(e).insert(NetworkDirty);
     let repeat = end_sleeping_invokes(world, e);
+    super::server_fall::set_server_fall(world, e, false);
+    crate::metabolism::offline::run_offline_metabolism(world, e, false);
     super::inventory::start_inventory_updates(world, e, repeat);
     crate::plugins::player_hooks::player_collider_enable(world, e);
     super::colliders::refresh_player_collider(world, e);
@@ -277,17 +282,18 @@ pub fn end_sleeping(world: &mut World, e: Entity) {
 }
 
 /// BasePlayer.EndSleeping's invokes: ScheduledDeath cancelled, InventoryUpdate's repeat draw
-/// (returned: ours' own inventory update runs on it), and under lockstep the vanilla
-/// InvokeHandler's InventoryUpdate, TeamUpdate and UpdateClanLastSeen.
+/// (returned: off lockstep `inventory_tick::run_due_updates` runs on it), and under lockstep the
+/// vanilla InvokeHandler's InventoryUpdate, TeamUpdate and UpdateClanLastSeen.
 pub fn end_sleeping_invokes(world: &mut World, e: Entity) -> f32 {
+    use super::inventory_tick::{INVENTORY_UPDATE, TEAM_UPDATE, UPDATE_CLAN_LAST_SEEN};
     use super::invoke_handler::invoke_randomized;
     super::invoke_handler::cancel_invoke(world, e, super::respawn::SCHEDULED_DEATH);
     let repeat = 0.1 * crate::rand::unpinned_range(world, "BasePlayer.EndSleeping", 0.99, 1.01);
-    invoke_randomized(world, e, "BasePlayer.InventoryUpdate", 1.0, repeat, 0.0);
+    invoke_randomized(world, e, INVENTORY_UPDATE, 1.0, repeat, 0.0);
     if crate::teams::MAX_TEAM_SIZE > 0 {
-        invoke_randomized(world, e, "BasePlayer.TeamUpdate", 1.0, 4.0, 1.0);
+        invoke_randomized(world, e, TEAM_UPDATE, 1.0, 4.0, 1.0);
     }
-    invoke_randomized(world, e, "BasePlayer.UpdateClanLastSeen", 300.0, 300.0, 60.0);
+    invoke_randomized(world, e, UPDATE_CLAN_LAST_SEEN, 300.0, 300.0, 60.0);
     repeat
 }
 

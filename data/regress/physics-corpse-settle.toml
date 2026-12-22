@@ -21,7 +21,7 @@ console = false
 "window.sav" = "f935e6bd104c18fe3f02dcdc21d45fcce6d30d08e0d0d72515a92bc0b7ad3d10"
 
 [expect]
-max_differ = 50
+max_differ = 44
 max_unmapped = 6
 max_kicked = 0
 max_unequal_probes = 0
@@ -329,8 +329,12 @@ absent = [
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: player hurt: #.# type # health #.# [player #]",
     "rpc pickup missing spawn metal_detector.entity @ generic_world: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing effect fleshbloodimpact @ -: -",
     "ConsoleCommand missing effect fleshbloodimpact @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing console player.cinematic_play @ -: -",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc addui @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc addui @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing rpc destroyui @ -: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -340,14 +344,10 @@ causes = [
     "ConsoleCommand extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra spawn generic_world @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing console chat.add @ -: -",
-    "ConsoleCommand missing console player.cinematic_play @ -: -",
+    "ConsoleCommand missing effect fleshbloodimpact @ -: -",
     "ConsoleCommand missing effect fleshbloodimpact @ -: player hurt: #.# type # health # [player #]",
     "ConsoleCommand missing effect metal1 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing note.inv @ -: -",
-    "ConsoleCommand missing rpc addui @ -: -",
-    "ConsoleCommand missing rpc addui @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc addui @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing rpc destroyui @ -: -",
     "ConsoleCommand missing rpc directionaldamage @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: #.# type # health # [player #]",
@@ -382,4 +382,5 @@ accepted = [
     "exact probed NPC hit amounts (DirectionalDamage is whole hp): players live/die as vanilla's, more calls pair; causes shift — let through: cause back: ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]; cause back: ConsoleCommand missing effect fleshbloodimpact @ -: player hurt: #.# type # health #.# [player #]",
     "state≠ up from pairing: missing/extra 11/13→7/11; squirrel 34324 at 6.428 s (vanilla InitEntityLinks 6.4288) [fix-subs6] — let through: state≠ 574>571",
     "differ 57, state≠ 574 (was 57, 574); cause swap in server_requesttrees' window: signalfromserverex now misses, client_receivevalidmissionstates now lands (EnterGame frame); owner admission timing (fix-gridphase follow-up b) [fix-gridphase] — let through: cause back: rpc server_requesttrees missing rpc signalfromserverex @ tree_manager: -",
+    "label only: the same message is missing on the same action on master, behind one that is sent now [fix-wrong-actions-1] — let through: cause back: ConsoleCommand missing effect fleshbloodimpact @ -: -",
 ]

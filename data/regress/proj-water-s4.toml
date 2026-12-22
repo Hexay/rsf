@@ -24,7 +24,7 @@ console = false
 "window.sav" = "4eac320aa7bc65bdf5bb9050ceeb0871bf06d10846fc9bb49ce993d3c2a894bb"
 
 [expect]
-max_differ = 21
+max_differ = 18
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1821
@@ -83,13 +83,15 @@ absent = [
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     'rpc doplace extra console gametip.showtoast_translated @ building_planner.entity: DoPlace rejected: placement Some(("error_notinterrain", "Not in terrain"))',
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    'rpc moveitem missing effect explosion_underwater_surface_medium @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
+    'rpc server_cancelgesture missing effect explosion_underwater_surface_medium @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     'ConsoleCommand missing rpc client_setjustattacked @ -: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
     "ConsoleCommand missing spawn wood-collectable @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -100,9 +102,7 @@ causes = [
     'rpc doplace missing rpc client_batteringramupdate @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
     "rpc doplace missing rpc client_batteringramupdate @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem extra destroy building_planner.entity @ -: eat → #: no corpse there",
-    'rpc moveitem missing effect explosion_underwater_surface_medium @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "rpc playerattack missing rpc client_batteringramupdate @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    'rpc server_cancelgesture missing effect explosion_underwater_surface_medium @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "rpc server_cancelreload extra rpc client_batteringramupdate @ mortar.entity: -",
     "rpc server_switchammoto missing rpc client_batteringramupdate @ ballistagun.static.entity: eat → #: no corpse there",
     "rpc server_switchammoto missing rpc client_batteringramupdate @ mortar.entity: eat → #: no corpse there",

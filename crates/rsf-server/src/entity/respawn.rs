@@ -92,6 +92,7 @@ pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) ->
         lifestate: life::DEAD,
         health: 0.0,
         view_angles: Vec3::ZERO,
+        tick_view_angles: Vec3::ZERO,
         transform_yaw: point.yaw,
         // port: BasePlayer.ServerInit's `eyes.bodyRotation = transform.rotation` (the spawn point's).
         body_rotation: crate::math::unity::builtins::euler3(0.0, point.yaw, 0.0),
@@ -140,6 +141,7 @@ pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) ->
     crate::metabolism::reset(world, e);
     switch_group(world, e, LIMBO_GROUP);
     update_network_group(world, e);
+    super::global::spawn_finished(world, e);
     crate::determinism::spawnlog::spawn_returned(world, e);
     player_init(world, e, conn, &who);
     let options = super::player_clothing::has_respawn_options(world, e);
@@ -215,6 +217,7 @@ pub fn respawn_at(world: &mut World, e: Entity, point: SpawnPoint) {
     crate::plugins::player_hooks::enable_player_collider(world, e);
     super::tick_history::reset(world, e);
     super::antihack::respawn(world, e);
+    super::force_triggers::force_update_triggers(world, e, true, true, true);
     super::estimated::reset(world, e);
     update_network_group(world, e);
     start_sleeping(world, e);
@@ -261,7 +264,7 @@ pub fn loaded_sleeper_scheduled_death(world: &mut World, e: Entity) {
 }
 
 /// port: BasePlayer.StartSleeping (flags; `SetServerFall(true)` arms the fall invoke;
-/// `CancelInvoke(InventoryUpdate)`, `inventory.loot.Clear`).
+/// the `CancelInvoke`s, `inventory.loot.Clear`).
 #[crate::probe::hit]
 pub fn start_sleeping(world: &mut World, e: Entity) {
     if world.get::<Player>(e).is_none_or(|p| p.has(flags::SLEEPING)) {
@@ -273,10 +276,9 @@ pub fn start_sleeping(world: &mut World, e: Entity) {
     };
     p.set(flags::SLEEPING, true);
     super::sleep_time::on_start_sleeping(world, e);
+    super::inventory_tick::cancel_updates(world, e);
     super::server_fall::set_server_fall(world, e, true);
-    if let Some(mut inv) = world.get_mut::<super::inventory::PlayerInventory>(e) {
-        inv.next_update = None;
-    }
+    crate::metabolism::offline::run_offline_metabolism(world, e, true);
     crate::loot::panel::clear(world, e);
     crate::plugins::player_hooks::player_collider_enable(world, e);
     crate::vehicle::hurt::remove_from_triggers(world, e);
