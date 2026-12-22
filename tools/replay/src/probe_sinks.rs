@@ -7,6 +7,8 @@ use std::collections::{HashMap, HashSet};
 
 use serde_json::Value;
 
+use rsf_server::populate::junkpile::SINK_DEPTH;
+
 use crate::probes::Rec;
 
 const SINK: &str = "JunkPile.SinkAndDestroy";
@@ -28,7 +30,8 @@ pub fn groups(recs: &[Rec]) -> HashMap<u64, Vec<u64>> {
 }
 
 /// Pins the sinks no client was near enough to be told of (`CLIENT_StartSink` goes to the pile's group), then replaces
-/// each pinned pile's wire `sink_group` with its probed one. `origin`: the pins' clock.
+/// each pinned pile's wire `sink_group` with its probed one. A pile first seen `sunk` stands undropped until its sink
+/// (social2-poi-s38: 25820, dropped twice, was no longer vanilla's). `origin`: the pins' clock.
 pub fn pin(world: &mut [Value], recs: &[Rec], origin: f64) {
     let groups = groups(recs);
     let sinks: HashMap<u64, f64> =
@@ -37,6 +40,9 @@ pub fn pin(world: &mut [Value], recs: &[Rec], origin: f64) {
         let Some(uid) = w["uid"].as_u64() else { continue };
         if let Some(t) = sinks.get(&uid).filter(|_| w["sink"].is_null()) {
             w["sink"] = serde_json::json!(t);
+            if w["sunk"] == true && let Some(y) = w["pos"][1].as_f64() {
+                w["pos"][1] = serde_json::json!(y as f32 + SINK_DEPTH);
+            }
         }
         if let Some(g) = groups.get(&uid).filter(|_| !w["sink"].is_null()) {
             w["sink_group"] = serde_json::json!(g);
@@ -67,6 +73,17 @@ mod tests {
         assert_eq!((&world[1]["sink"], &world[1]["sink_group"]), (&json!(2.5), &json!([20])));
         assert_eq!(world[2]["sink"], json!(2.75), "the wire's time stands");
         assert_eq!(world[3], json!({"uid": 4}));
+        Ok(())
+    }
+
+    #[test]
+    fn a_pile_first_seen_sunk_stands_undropped_until_its_sink() -> Result<(), String> {
+        let recs = [rec(r#"{"t":12.5,"seq":1,"fn":"JunkPile.SinkAndDestroy","depth":0,"ent":1}"#)?];
+        let sunk = |uid: u64| json!({"uid": uid, "pos": [1.0, -1.5, 2.0], "sunk": true});
+        let mut world = [sunk(1), sunk(2)];
+        pin(&mut world, &recs, 10.0);
+        assert_eq!(world[0]["pos"], json!([1.0, 3.5, 2.0]));
+        assert_eq!(world[1]["pos"], json!([1.0, -1.5, 2.0]), "its sink is not in the recording");
         Ok(())
     }
 
