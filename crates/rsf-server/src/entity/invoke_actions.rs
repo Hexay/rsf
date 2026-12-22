@@ -63,6 +63,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         "MetalDetectorSource.Timeout" => super::kill::kill(world, e),
         m if super::invoke_lockstep::is_kill(m) => super::kill::kill(world, e),
         super::invoke_lockstep::IDLE_DESTROY => super::world_item::idle_destroy(world, e),
+        super::server_fall::METHOD => super::server_fall::server_fall(world, e),
         super::invoke_lockstep::DELAYED_SERVER_FALL => super::player_triggers::delayed_server_fall(world, e),
         super::invoke_lockstep::REMOVE_CORPSE => crate::combat::corpse::remove_corpse(world, e),
         super::force_triggers::ACTION => super::force_triggers::action(world, e),
