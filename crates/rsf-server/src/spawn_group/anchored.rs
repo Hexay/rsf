@@ -34,12 +34,37 @@ pub fn awake(world: &mut World, anchor: Entity, groups: Vec<Group>) -> Vec<usize
         out.push(i);
         if force {
             let sender = world.spawn(GroupSender(i)).id();
-            if let Some(mut h) = world.get_resource_mut::<InvokeHandler>() {
-                h.queue_add(action(sender, method, 1.0, -1.0, 0.0));
-            }
+            invoke(world, sender, method, 1.0);
         }
     }
     out
+}
+
+/// `Invoke(method, delay)` of an anchored group or its spawn: `InvokeHandler`'s, else
+/// `SpawnGroups::later`. A loading save's groups wait for the start list (`boot_invokes`); in a
+/// window replay their NPCs are the recording's.
+// TODO(exact): a replay has no default navmesh state, so an NPCSpawner never waits (LateSpawn, 10 s) as
+// vanilla's does when the window starts mid-build
+pub(crate) fn invoke(world: &mut World, sender: Entity, method: &'static str, delay: f32) {
+    if let Some(mut h) = world.get_resource_mut::<InvokeHandler>() {
+        h.queue_add(action(sender, method, delay, -1.0, 0.0));
+    } else if !world.contains_resource::<crate::stability::LoadingSave>() {
+        let at = world.resource::<crate::sim::SimTime>().seconds() + delay;
+        world.resource_mut::<SpawnGroups>().later.push((at, sender, method));
+    }
+}
+
+/// The due [`SpawnGroups::later`] invokes, in add order.
+pub fn run_later(world: &mut World) {
+    let now = world.resource::<crate::sim::SimTime>().seconds();
+    let Some(mut s) = world.get_resource_mut::<SpawnGroups>().filter(|s| s.later.iter().any(|l| l.0 <= now)) else { return };
+    let (due, later): (Vec<_>, Vec<_>) = std::mem::take(&mut s.later).into_iter().partition(|l| l.0 <= now);
+    s.later = later;
+    for (_, sender, method) in due {
+        if world.get_entity(sender).is_ok() {
+            super::run(world, method, sender);
+        }
+    }
 }
 
 fn anchor_root(world: &World, anchor: Entity) -> Option<Local> {
@@ -99,15 +124,27 @@ pub(super) fn parent(world: &mut World, anchor: Entity, e: Entity, pos: Vec3, ro
 }
 
 #[crate::probe::hit]
-/// port: TriggerParent.OnEntityEnter → Parent → `SetParent(anchor, worldPositionStays: true)`,
-/// in the physics step after the anchors' FixedUpdate moved them (call it there).
+/// port: TriggerParent.OnEntityEnter → Parent → `SetParent(anchor, worldPositionStays: true,
+/// sendImmediate: true)`, in the physics step after the anchors' FixedUpdate moved them (call it
+/// there). A rider's `NetworkPositionTick` resends its local pose and regroups it while the anchor moves.
 pub fn enter_triggers(world: &mut World) {
     let pending: Vec<(Entity, PendingParent)> = world.query::<(Entity, &PendingParent)>().iter(world).map(|(e, p)| (e, *p)).collect();
     for (e, p) in pending {
         world.entity_mut(e).remove::<PendingParent>();
-        let Some(root) = anchor_root(world, p.anchor) else { continue };
-        let local_pos = inverse_transform_point(&[root], p.pos);
-        let local_rot = local_for_world(&[root, local(local_pos, p.rot)], p.rot);
-        world.entity_mut(e).insert(Parented { parent: p.anchor, bone: 0, local_pos, local_rot });
+        if anchor_root(world, p.anchor).is_none() {
+            continue;
+        }
+        set_parent_at(world, e, p.anchor, p.pos, p.rot, true);
+        crate::item_physics::net_position::start_synced(world, e);
     }
+}
+
+/// `SetParent(anchor, worldPositionStays: true)` of `e` standing at exactly `pos`/`rot`: its
+/// `Transform` keeps the rotation as Euler angles, so the local pose comes from these.
+pub fn set_parent_at(world: &mut World, e: Entity, anchor: Entity, pos: PVec3, rot: PQuat, immediate: bool) {
+    let Some(root) = anchor_root(world, anchor) else { return };
+    let local_pos = inverse_transform_point(&[root], pos);
+    let local_rot = local_for_world(&[root, local(local_pos, rot)], rot);
+    crate::children::parenting::set_parent(world, e, Some(anchor), 0, true, immediate);
+    world.entity_mut(e).insert(Parented { parent: anchor, bone: 0, local_pos, local_rot });
 }

@@ -209,6 +209,7 @@ fn inherit_group(world: &mut World, made: &[Option<Made>], kids: &[Vec<usize>], 
     for &j in &kids[i] {
         let Some(m) = made[j] else { continue };
         if world.get::<Networkable>(m.e).is_some_and(|n| n.group.is_none()) {
+            let group = if crate::entity::regroup::inherits_network_group(world, m.e) { group } else { crate::entity::regroup::grid_group(world, m.e) };
             switch_group_then(world, m.e, group, |w| inherit_group(w, made, kids, j, group));
         }
     }

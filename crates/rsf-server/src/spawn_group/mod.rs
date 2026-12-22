@@ -81,6 +81,9 @@ pub struct SpawnGroups {
     pub dungeons: Vec<data::Dungeon>,
     pub individuals: Vec<tick::Individual>,
     pub boats: Vec<boat::Spawner>,
+    /// A world without `InvokeHandler` (a window replay): the anchored groups' pending invokes as
+    /// `(due, sender, method)` ([`anchored::run_later`]).
+    pub later: Vec<(f32, Entity, &'static str)>,
 }
 
 /// The dungeon entity of `SpawnGroups::dungeons[i]`.
@@ -154,7 +157,7 @@ pub fn load(world: &mut World) {
     // dungeon cells' groups follow the scene's (`data::dungeons`)
     let scene = d.dungeons.iter().flat_map(|x| &x.cells).flat_map(|c| c.1.iter().copied()).min().unwrap_or(d.groups.len());
     let live = d.groups.into_iter().map(Live::new).collect();
-    world.insert_resource(SpawnGroups { live, dwellings: d.dwellings, dungeons: d.dungeons, individuals, boats: d.boats });
+    world.insert_resource(SpawnGroups { live, dwellings: d.dwellings, dungeons: d.dungeons, individuals, boats: d.boats, later: Vec::new() });
     npc::awake_scene(world, scene);
     world.insert_resource(Tickers(d.tickers));
     dungeon_fresh::load(world, &json);
