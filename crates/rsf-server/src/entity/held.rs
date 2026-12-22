@@ -4,8 +4,7 @@
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::global::{ItemId, NetworkableId};
 use rsf_proto::generated::protobuf::{
-    BaseMelee, Entity as ProtoEntity, HeldEntity as ProtoHeld, MapEntity as ProtoMapEntity,
-    ParentInfo,
+    Entity as ProtoEntity, HeldEntity as ProtoHeld, MapEntity as ProtoMapEntity, ParentInfo,
 };
 
 pub use super::holster::Vis;
@@ -44,8 +43,6 @@ pub struct Held {
     pub bone: u32,
     /// `BaseEntity.flags`.
     pub flags: i32,
-    /// `BaseMelee.canThrowAsProjectile` / `onlyThrowAsProjectile`, for melee prefabs.
-    pub melee: Option<(bool, bool)>,
     /// `currentVisState`.
     pub vis: Vis,
     /// `holsterVisible`.
@@ -73,9 +70,6 @@ pub fn spawn_as(world: &mut World, prefab: u32, item_uid: u64, id: NetId) {
         owner: None,
         bone: info.hand_bone.unwrap_or(0),
         flags: entity_flags::DISABLED,
-        melee: info
-            .is("BaseMelee")
-            .then_some((info.can_throw_as_projectile, info.only_throw_as_projectile)),
         vis: Vis::Invis,
         holster_visible: false,
     };
@@ -275,7 +269,7 @@ pub(crate) fn set_limit_networking(world: &mut World, e: Entity, on: bool) {
     }
 }
 
-/// port: HeldEntity.Save + BaseEntity.Save's flags/parent + BaseMelee.Save (network branch).
+/// port: HeldEntity.Save + BaseEntity.Save's flags/parent.
 /// port: MapEntity.Save — no `ImageUpdate` yet, so a new map's images stay 0; a loaded one keeps
 /// its record's (`Restored`).
 #[crate::probe::hit]
@@ -318,10 +312,4 @@ pub fn save_held(world: &World, e: Entity, h: &Held, msg: &mut ProtoEntity) {
     msg.held_entity = Some(Box::new(ProtoHeld {
         item_uid: ItemId(h.item_uid),
     }));
-    msg.base_melee = h.melee.map(|(can, only)| {
-        Box::new(BaseMelee {
-            can_throw_as_projectile: can,
-            only_throw_as_projectile: only,
-        })
-    });
 }

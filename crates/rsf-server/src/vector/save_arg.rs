@@ -113,7 +113,8 @@ fn save_info(world: &World, v: &rsf_vectors::Vector) -> Result<SaveInfo, String>
         None => SaveInfo::NO_CONNECTION,
         Some(id) => ConnId(BENCH_CONN + id.ok_or("info.forConnection: no player")?),
     };
-    Ok(SaveInfo { for_connection, time, frame, for_disk })
+    let real = info.get("real").and_then(f32::from_value);
+    Ok(SaveInfo { for_connection, time, frame, for_disk, real })
 }
 
 impl FromProbe for SaveInfo {
@@ -124,12 +125,13 @@ impl FromProbe for SaveInfo {
 
 /// Vanilla's recorded msg after an override holds its whole `base.Save` chain, while a port is one
 /// part of ours' flat `entity::save::save`. So a vector with a msg compares that whole save of
-/// `this` (`Observed::msg_chain`). None: no msg recorded, or `this` isn't a networkable.
+/// `this` (`Observed::msg_chain`) up to the recorded override (`save_chain::through`). None: no msg recorded, or `this` isn't a networkable.
 pub fn chain_msg(world: &World, v: &rsf_vectors::Vector) -> Option<Vec<u8>> {
     v.msg.as_ref()?;
     let e = super::net_entity(world, &Value::from(v.ent?)).ok()??;
     let info = save_info(world, v).ok()?;
-    crate::entity::save::save(world, e, info)?.to_bytes().ok()
+    let class = v.f.rsplit_once('.').map_or(v.f.as_str(), |(c, _)| c);
+    crate::entity::save_chain::through(class, || crate::entity::save::save(world, e, info))?.to_bytes().ok()
 }
 
 /// A Load's `disk`/`msg`: the LoadInfo's record. A Save's `msg`: the SaveInfo's entry msg, else

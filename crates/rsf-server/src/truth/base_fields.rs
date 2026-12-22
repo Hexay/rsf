@@ -61,6 +61,8 @@ pub struct BaseFields {
     pub storage_allowed_items: Vec<String>,
     /// `StorageContainer.allowedItem` / `allowedItem2` alone (Beehive.ItemFilter's per-slot items).
     pub storage_allowed_item: [Option<String>; 2],
+    /// `BuildingPrivlidge.allowedConstructionItems` (shortnames).
+    pub allowed_construction_items: Vec<String>,
     /// `Door.useCastNoClipChecks` / `BuildingBlock.useCastNoClipChecks`.
     pub use_cast_noclip_checks: bool,
     pub firework: Option<super::firework::FireworkFields>,
@@ -129,6 +131,12 @@ fn s(v: &Value, key: &str) -> Option<String> {
 
 fn item(v: &Value, key: &str) -> Option<String> {
     s(v, key).map(|r| ref_name(&r).to_owned())
+}
+
+/// A list of references by shortname, nulls dropped.
+fn names(v: &Value, key: &str) -> Vec<String> {
+    let list = v.get(key).and_then(Value::as_array).into_iter().flatten();
+    list.filter_map(Value::as_str).filter(|r| !r.is_empty()).map(|r| ref_name(r).to_owned()).collect()
 }
 
 /// `RespawnInformation.SpawnOptions.RespawnType` by name.
@@ -228,10 +236,9 @@ impl BaseFields {
             needs_building_privilege_to_use: b(v, "needsBuildingPrivilegeToUse", false),
             require_auth_if_not_locked: (is("StorageContainer") || is("ContainerIOEntity")).then(|| b(v, "requireAuthIfNotLocked", false)),
             container_io_panel: is("ContainerIOEntity").then(|| s(v, "lootPanelName").unwrap_or_else(|| "generic".into())),
+            allowed_construction_items: names(v, "allowedConstructionItems"),
             storage_allowed_items: if is("StorageContainer") {
-                let list = v.get("allowedItems").and_then(Value::as_array).into_iter().flatten();
-                let list = list.filter_map(Value::as_str).filter(|r| !r.is_empty()).map(|r| ref_name(r).to_owned());
-                list.chain(item(v, "allowedItem")).chain(item(v, "allowedItem2")).collect()
+                names(v, "allowedItems").into_iter().chain(item(v, "allowedItem")).chain(item(v, "allowedItem2")).collect()
             } else {
                 Vec::new()
             },
