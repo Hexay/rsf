@@ -10,8 +10,9 @@
 
 use bevy_ecs::prelude::*;
 
-use super::groups::{Groups, Subscriber, SubscriberIndex};
+use super::groups::Subscriber;
 use super::net_cached::with_query;
+use super::net_queue::group_viewers;
 use super::network::{subscribers_in_order, update_subscriptions_of};
 use super::player::{Player, flags, life};
 use super::save::should_network_to;
@@ -239,8 +240,9 @@ pub fn connected_players_update(world: &mut World) {
 }
 
 /// port: BaseNetworkable.SendNetworkUpdate → BasePlayer.QueueUpdate(Update) — each dirty entity's
-/// network cache invalidated, then it joins the queue of every subscriber it `ShouldNetworkTo`, by
-/// id; then its `SendOnSendNetworkUpdate`, whose sends join the next pass.
+/// network cache invalidated, then it joins the queue of every subscriber it `ShouldNetworkTo` and
+/// `net_queue::queue_at_call` didn't reach (no group yet at the call), by id; then its
+/// `SendOnSendNetworkUpdate`, whose sends join the next pass.
 #[crate::probe::hit]
 pub fn queue_network_updates(world: &mut World) {
     loop {
@@ -265,11 +267,7 @@ fn queue_update(world: &mut World, e: Entity, id: u64, group: Option<u32>) {
     super::rust_log::log_entry(world, e, super::rust_log::EntryType::Network, 3, &|| "SendNetworkUpdate".into());
     super::net_cache::invalidate_queued(world, e, filled_after);
     let Some(g) = group else { return };
-    let viewers: Vec<Entity> = {
-        let index = &world.resource::<SubscriberIndex>().0;
-        world.resource::<Groups>().subscribers(g).iter().filter_map(|c| index.get(c).copied()).collect()
-    };
-    for v in viewers {
+    for v in group_viewers(world, g) {
         if !should_network_to(world, e, v) {
             continue;
         }
