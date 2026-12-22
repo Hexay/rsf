@@ -39,6 +39,10 @@ pub struct Caches {
     pub(crate) shelters: crate::deployable::small::legacy_shelter_port::SheltersPerPlayer,
     /// `Planner.serverStartDurationPlacementPosition` and `…Time` by planner; here for the same reason.
     pub(crate) duration_places: FxHashMap<Entity, (rsf_physics::Vec3, f32)>,
+    /// Deployed metal detectors' state (`weapons::metal_detector`).
+    pub(crate) detectors: FxHashMap<Entity, crate::weapons::metal_detector::Detector>,
+    /// `Handcuffs.unlockStartTime` while a minigame runs (`weapons::handcuffs`).
+    pub(crate) unlock_started: FxHashMap<Entity, f32>,
 }
 
 impl fmt::Debug for Caches {

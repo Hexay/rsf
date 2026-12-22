@@ -82,8 +82,7 @@ fn connected(world: &World, e: Entity) -> bool {
 }
 
 /// port: BasePlayer.TeamUpdate(bool) — the team as this player sees it; a full update first
-/// refreshes every other member found, then the leader. No tutorials, achievements, map notes
-/// or pings.
+/// refreshes every other member found, then the leader. No tutorials, achievements or pings.
 #[crate::probe::hit]
 pub fn team_update(world: &mut World, player: Entity, full: bool) {
     let team_id = current_team(world, player);
@@ -111,6 +110,7 @@ pub fn team_update(world: &mut World, player: Entity, full: bool) {
             team_update(world, p, false);
         }
     }
+    msg.leader_map_notes = crate::combat::map_markers::points_of_interest(world, team.leader).to_vec();
     match msg.to_bytes() {
         Ok(args) => own_rpc(world, player, "CLIENT_ReceiveTeamInfo", args),
         Err(e) => tracing::error!("encoding PlayerTeam: {e}"),

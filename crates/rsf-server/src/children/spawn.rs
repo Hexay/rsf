@@ -176,7 +176,10 @@ fn spawn_filtered_in(world: &mut World, root: Entity, keep: impl Fn(&ChildDef) -
         let frame = parent.map_or(base, |(p, _)| p);
         // VendingMachine.UpdateMapMarker's CreateEntity(…, Quaternion.identity): the marker never turns with its machine
         let turn = if crate::deployable::display::vending_marker::is_marker(world, d.prefab) { Quat::IDENTITY } else { mul(frame.rot, d.rot) };
-        let at = Made { e: root, pos: frame.pos + rot(frame.rot, d.pos), rot: turn };
+        let at = match crate::io::purifier::unparented_storage(world, root, d) {
+            Some(pos) => Made { e: root, pos, rot: d.rot },
+            None => Made { e: root, pos: frame.pos + rot(frame.rot, d.pos), rot: turn },
+        };
         let m = spawn_one(world, d, at, parent, root, in_server_init);
         if let (Some((p, _)), Some(m)) = (parent, m) {
             crate::deployable::small::legacy_shelter::on_child_added(world, p.e, m.e);

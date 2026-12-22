@@ -116,6 +116,9 @@ pub enum Invoke {
     DungeonCheckBlocked,
     /// `SleepingBag.DelayedPlayerNotify` (`base::bag`)
     BagPlayerNotify,
+    /// `BaseMetalDetector.DetectLongRange` / `SendNearestDistance`, repeating (`weapons::metal_detector`)
+    DetectLongRange,
+    SendNearestDistance,
 }
 
 impl Invoke {

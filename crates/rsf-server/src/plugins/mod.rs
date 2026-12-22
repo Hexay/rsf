@@ -41,7 +41,7 @@ use crate::entity::player::Player;
 use crate::sim::SimTime;
 
 pub use connect::{client_auth, player_connected, player_disconnected, set_info, user_approve};
-pub use net::COMMUNITY_PREFAB;
+pub use net::{COMMUNITY_PREFAB, find_community};
 
 /// The host build for the staging build: `task plugins:build`.
 pub const DEFAULT_PLUGIN_HOST: &str = "out/plugins/26139947";

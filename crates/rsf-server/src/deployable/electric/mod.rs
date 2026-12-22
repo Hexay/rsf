@@ -26,6 +26,7 @@ pub mod search_light_aim;
 pub mod target_colliders;
 pub mod target_hit;
 pub mod tin_can;
+pub mod tin_can_trigger;
 mod turret;
 
 pub use cctv::{Camera, loaded_zoom, update_rc_access};
@@ -104,6 +105,7 @@ pub fn handler(key: &str) -> Option<Handler> {
         "PoweredRemoteControlEntity.Server_AdminUpdateIdentifier" => cctv_rpc::admin_update_identifier,
         "PoweredRemoteControlEntity.SERVER_RequestOpenRCPanel" => cctv_rpc::request_open_rc_panel,
         "CCTV_RC.Server_SetDir" => cctv_aim::server_set_dir,
+        "OrientableLight.SERVER_SetDir" => orientable_aim::server_set_dir,
         "ComputerStation.BeginControllingBookmark" => computer_rpc::begin_controlling_bookmark,
         "ComputerStation.Server_DisconnectControl" => computer_rpc::disconnect_control,
         "ComputerStation.AddBookmark" => computer_rpc::add_bookmark,
