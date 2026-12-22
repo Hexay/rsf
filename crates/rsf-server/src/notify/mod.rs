@@ -12,6 +12,7 @@ pub mod mission_instance_port;
 pub mod mission_point_port;
 pub mod mission_positions;
 pub mod mission_provider_port;
+pub(crate) mod mission_vectors;
 pub mod missions;
 pub mod pins;
 pub mod relationship_port;

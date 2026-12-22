@@ -200,6 +200,13 @@ public class ProbeEncodingTests : ArmedTap
     }
 
     [Fact]
+    public void ALongByteArrayIsItsDigest()
+    {
+        Assert.Equal("[0,0]", Json(new byte[2]));
+        Assert.Equal("{\"len\":1024,\"md5\":\"0f343b0931126a20f133d67c2b018a3b\"}", Json(new byte[1024]));
+    }
+
+    [Fact]
     public void StructsOfTheSecondRecording()
     {
         const string x = "[\"0x3f800000\",\"0x00000000\",\"0x00000000\"]", zero = "[\"0x00000000\",\"0x00000000\",\"0x00000000\"]";

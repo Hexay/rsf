@@ -1,0 +1,12 @@
+# What a join asks of the world: the cargo ship's path (twice: built, then from the cache) and the mission valid
+# states, which look for a position for every provider's missions (probes data/vector-probes/missions.toml).
+# Capture: SYSTEM=missions FRAMES=auto VEC_OUT=data/vectors/server/missions tools/locked.sh vanilla tools/vectors-run.sh
+1 ai.think false
+32 rsf.spawn pl assets/prefabs/player/player.prefab -44 -36
+40 rsf.call pl SendCargoPatrolPath
+41 rsf.call pl SendCargoPatrolPath
+48 rsf.call pl Server_RequestValidMissionsUpdate pl
+# the provider moved: its WorldPositionGenerator lists would else be the first request's, reordered
+2040 rsf.tag mp NPCMissionProvider 30.94 1.99 -238.49
+2040 rsf.call mp set_ServerPosition 27,2,-235
+2048 rsf.call pl Server_RequestValidMissionsUpdate pl

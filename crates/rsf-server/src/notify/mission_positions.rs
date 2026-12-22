@@ -11,12 +11,12 @@ use super::mission_point_port::{MissionPoint, MissionPoints, get_mission_points}
 use super::world_position_generator::{WorldSampler, sample_position};
 use crate::entity::{NetId, NetIndex, Networkable, Transform};
 use crate::math::unity;
-use crate::populate::Spawner;
+use crate::physics::Physics;
 use crate::rand::unpinned_range_int;
 use crate::truth::missions::MissionData;
 use crate::truth::position_generators::{PositionGenerator, PositionType, RelativeTo};
 use crate::world::WorldInfo;
-use crate::world::height::{TERRAIN_HEIGHT, TERRAIN_Y};
+use crate::world::layers::TerrainLayers;
 
 const SITE: &str = "PositionGenerator.TryGetPosition";
 const DIVE_SITE: &str = "DiveSite";
@@ -34,10 +34,15 @@ pub struct MissionWorld {
     dive_site_flags: Option<i32>,
     labs: Vec<PVec3>,
     blocked: BlockedPoints,
-    samplers: HashMap<String, Option<WorldSampler>>,
+    pub(super) samplers: HashMap<String, Option<WorldSampler>>,
 }
 
 impl MissionWorld {
+    /// A recorded state: its registered points, labs and blocked points.
+    pub(super) fn of(points: MissionPoints, labs: Vec<PVec3>, blocked: BlockedPoints) -> Self {
+        Self { points, labs, blocked, ..Self::default() }
+    }
+
     /// From the world's truth files (`missionpoints.<size>.<seed>.json`, `monuments.<size>.<seed>.json`).
     // TODO(exact): a dropToGround point is taken where it was before MissionPoint.DropToGround
     // TODO(exact): DungeonBaseEntrances read as the lab monuments, in list order (same prefab roots; the list itself isn't dumped)
@@ -88,7 +93,7 @@ impl MissionWorld {
         all
     }
 
-    /// port: BaseMission.Server_UpdateMissionValidState's position generators — whether each of `mission`'s
+    /// `BaseMission.Server_UpdateMissionValidState`'s position generators — whether each of `mission`'s
     /// finds a position for `provider`; `None` when one isn't ported, its data is missing or an
     /// objective reads the world too. `handle` = the mission's catalog index.
     pub fn validate(&mut self, world: &mut World, handle: u64, provider: u64, mission: u32) -> Option<bool> {
@@ -119,8 +124,8 @@ impl MissionWorld {
     }
 
     /// port: BaseMission.PositionGenerator.TryGetPosition — outer `None`: a type not ported.
-    #[crate::probe::hit]
-    fn try_get_position(&mut self, world: &mut World, g: &PositionGenerator, near: PVec3) -> Option<Option<PVec3>> {
+    #[crate::probe::hit(vector = super::mission_vectors::try_get_position)]
+    pub(super) fn try_get_position(&mut self, world: &mut World, g: &PositionGenerator, near: PVec3) -> Option<Option<PVec3>> {
         let d = cache_distance_values(g.min_dist, g.max_dist);
         Some(match &g.kind {
             PositionType::MissionPoint { flags, exclusion_flags } => {
@@ -156,11 +161,11 @@ impl MissionWorld {
     }
 }
 
-fn sampler(world: &World, name: &str) -> Option<WorldSampler> {
-    let def = world.get_resource::<MissionData>()?.world_generators.get(name)?;
-    let layers = world.get_resource::<Spawner>()?.layers();
-    let s = layers.size;
-    WorldSampler::new(def, layers, rsf_physics::v3(-s * 0.5, TERRAIN_Y, -s * 0.5), rsf_physics::v3(s, TERRAIN_HEIGHT, s))
+pub(super) fn sampler(world: &World, name: &str) -> Option<WorldSampler> {
+    // a world without terrain can't say whether a position exists
+    world.get_resource::<TerrainLayers>()?;
+    world.get_resource::<Physics>()?.world.terrain()?;
+    world.get_resource::<MissionData>()?.world_generators.get(name).map(WorldSampler::new)
 }
 
 /// `IMissionProvider.ProviderPosition`: the NPC's transform.

@@ -11,7 +11,10 @@ use crate::physics::Physics;
 use crate::rand::{unpinned_range_int, unpinned_value};
 use crate::spawn::quadtree::{ByteQuadtree, Node};
 use crate::truth::position_generators::WorldGeneratorDef;
+use crate::world::height::{TERRAIN_HEIGHT, TERRAIN_Y};
 use crate::world::layers::TerrainLayers;
+use crate::world::terrain_maps_port::{for_each, slope};
+use crate::world::world_misc_port::slope_check;
 
 /// `float.Epsilon`: at or under it `CheckSphereRadius` means no sphere check.
 const NO_SPHERE: f32 = f32::from_bits(1);
@@ -52,35 +55,38 @@ impl Rect {
     }
 }
 
-/// One asset's state: `_quadtree`, `_origin`, `_area` and `_processedValuesCache` (each list keeps
-/// the order its discarded candidates left).
+/// What `PrecalculatePositions` leaves on an asset: `_quadtree`, `_origin` and `_area`.
 #[derive(Debug, Clone)]
-pub struct WorldSampler {
-    def: WorldGeneratorDef,
-    tree: ByteQuadtree,
-    origin: PVec3,
-    area: PVec3,
-    cache: HashMap<[u32; 5], Vec<Rect>>,
+pub struct Positions {
+    pub(super) tree: ByteQuadtree,
+    pub(super) origin: PVec3,
+    pub(super) area: PVec3,
 }
 
-impl WorldSampler {
-    /// port: WorldPositionGenerator.PrecalculatePositions — `None` for an asset with a slope check.
-    // TODO(exact): MaxSlopeRadius (DungeonGen, only the test provider's dungeonmission)
-    #[crate::probe::hit]
-    pub fn new(def: &WorldGeneratorDef, layers: &TerrainLayers, origin: PVec3, area: PVec3) -> Option<Self> {
-        if def.max_slope_radius > 0.0 {
-            return None;
-        }
+impl Positions {
+    /// port: WorldPositionGenerator.PrecalculatePositions — `None` in a world without terrain.
+    #[crate::probe::hit(vector = super::mission_vectors::precalculate_positions)]
+    pub(super) fn precalculate(world: &World, def: &WorldGeneratorDef) -> Option<Self> {
+        let layers = world.get_resource::<TerrainLayers>()?;
+        let terrain = world.get_resource::<Physics>()?.world.terrain()?;
+        let s = layers.size;
+        let (origin, area) = (rsf_physics::v3(-s * 0.5, TERRAIN_Y, -s * 0.5), rsf_physics::v3(s, TERRAIN_HEIGHT, s));
         let res = crate::math::cast::f32_u32(layers.size * 0.25).next_power_of_two() as usize;
         let axes: Vec<_> = (0..res).map(|i| layers.axis((i as f32 + 0.5) / res as f32)).collect();
         let mut map = Vec::with_capacity(res * res);
-        for &z in &axes {
-            for &x in &axes {
-                let f = def.filter.factor_axes(layers, x, z);
+        for (j, &z) in axes.iter().enumerate() {
+            for (i, &x) in axes.iter().enumerate() {
+                let mut f = def.filter.factor_axes(layers, x, z);
+                if f > 0.0 && def.max_slope_radius > 0.0 {
+                    let norm = |i: usize| (i as f32 + 0.5) / res as f32;
+                    for_each(terrain.res() as usize, norm(i), norm(j), def.max_slope_radius / res as f32, |x, z| {
+                        slope_check(slope(terrain.normal_at(x as i32, z as i32)), def.max_slope_degrees, &mut f);
+                    });
+                }
                 map.push(if f >= def.cutoff { crate::math::cast::f32_u8(255.0 * f) } else { 0 });
             }
         }
-        Some(Self { def: def.clone(), tree: ByteQuadtree::new(&map), origin, area, cache: HashMap::new() })
+        Some(Self { tree: ByteQuadtree::new(&map), origin, area })
     }
 
     /// port: WorldPositionGenerator.GetElementRect
@@ -119,29 +125,58 @@ impl WorldSampler {
         out
     }
 
+}
+
+/// One asset's state: its positions once first sampled and `_processedValuesCache` (each list keeps the order
+/// its discarded candidates left).
+#[derive(Debug, Clone)]
+pub struct WorldSampler {
+    def: WorldGeneratorDef,
+    pub(super) positions: Option<Positions>,
+    cache: HashMap<[u32; 5], Vec<Rect>>,
+}
+
+impl WorldSampler {
+    pub fn new(def: &WorldGeneratorDef) -> Self {
+        Self { def: def.clone(), positions: None, cache: HashMap::new() }
+    }
+
     /// port: WorldPositionGenerator.TrySample
-    #[crate::probe::hit]
-    pub fn try_sample(&mut self, world: &mut World, blocked: &BlockedPoints, origin: PVec3, (min, max): (f32, f32), (min_2x, max_2x): (f32, f32)) -> Option<PVec3> {
+    #[crate::probe::hit(vector = super::mission_vectors::try_sample)]
+    pub fn try_sample(
+        &mut self,
+        world: &mut World,
+        blocked: &BlockedPoints,
+        origin: PVec3,
+        (min, max): (f32, f32),
+        (min_2x, max_2x): (f32, f32),
+        position: &mut PVec3,
+    ) -> bool {
         const SITE: &str = "WorldPositionGenerator.TrySample";
+        if self.positions.is_none() {
+            self.positions = Positions::precalculate(world, &self.def);
+        }
+        *position = PVec3::ZERO;
+        let Some(positions) = &self.positions else { return false };
         let key = [origin.x, origin.y, origin.z, min, max].map(f32::to_bits);
         let mut rects = match self.cache.remove(&key) {
             Some(r) => r,
-            None => self.candidates(&Rect::new(origin.x - max, origin.z - max, max_2x, max_2x), &Rect::new(origin.x - min, origin.z - min, min_2x, min_2x)),
+            None => positions.candidates(&Rect::new(origin.x - max, origin.z - max, max_2x, max_2x), &Rect::new(origin.x - min, origin.z - min, min_2x, min_2x)),
         };
         let taken: Vec<Rect> = blocked.0.values().flatten().map(|p| Rect::new(p.x - 10.0, p.z - 10.0, 20.0, 20.0)).collect();
         let mut end = rects.len();
-        let mut found = None;
+        let mut result = false;
         while end > 0 {
             let i = unpinned_range_int(world, SITE, 0, end as i32) as usize;
-            found = self.candidate(world, &taken, &rects[i]);
-            if found.is_some() {
+            if let Some(found) = self.candidate(world, &taken, &rects[i]) {
+                (result, *position) = (true, found);
                 break;
             }
             end -= 1;
             rects.swap(i, end);
         }
         self.cache.insert(key, rects);
-        found
+        result
     }
 
     /// port: WorldPositionGenerator.IsCandidateValid
@@ -166,27 +201,25 @@ impl WorldSampler {
             c
         };
         p.y = if self.def.above_water { crate::events::ch47::water_or_terrain_surface(world, p) } else { height(world, p) };
-        align_to_ground(world, p)
+        align_to_ground(world, p, &mut p).then_some(p)
     }
 }
 
-/// port: BaseMission.PositionGenerator.TryAlignToGround — `None` over an entity.
-#[crate::probe::hit]
-fn align_to_ground(world: &World, wish: PVec3) -> Option<PVec3> {
+/// port: BaseMission.PositionGenerator.TryAlignToGround — `false` over an entity.
+#[crate::probe::hit(vector = super::mission_vectors::try_align_to_ground)]
+pub(super) fn align_to_ground(world: &World, wish: PVec3, corrected: &mut PVec3) -> bool {
     let from = rsf_physics::v3(wish.x, wish.y + 50.0, wish.z);
     let filter = rsf_physics::QueryFilter::mask(ALIGN_MASK);
-    match world.resource::<Physics>().world.raycast(from, rsf_physics::v3(0.0, -1.0, 0.0), 50.0, &filter) {
-        None => Some(wish),
-        Some(hit) if hit.owner != 0 => None,
-        Some(hit) => Some(hit.point),
-    }
+    let hit = world.resource::<Physics>().world.raycast(from, rsf_physics::v3(0.0, -1.0, 0.0), 50.0, &filter);
+    let on_entity = hit.as_ref().is_some_and(|h| h.owner != 0);
+    *corrected = hit.filter(|_| !on_entity).map_or(wish, |h| h.point);
+    !on_entity
 }
 
 /// `TryGetPosition`'s one or two `TrySample`s: `(min, max)`, then `(min, 2 max)` when allowed.
 pub fn sample_position(world: &mut World, s: &mut WorldSampler, blocked: &BlockedPoints, near: PVec3, min: f32, max: f32, d: &GeneratorDistances, allow_double: bool) -> Option<PVec3> {
-    let first = s.try_sample(world, blocked, near, (min, max), (d.min_2x, d.max_2x));
-    if first.is_some() || !allow_double {
-        return first;
-    }
-    s.try_sample(world, blocked, near, (min, d.max_2x), (d.min_2x, d.max_4x))
+    let mut at = PVec3::ZERO;
+    let found = s.try_sample(world, blocked, near, (min, max), (d.min_2x, d.max_2x), &mut at)
+        || (allow_double && s.try_sample(world, blocked, near, (min, d.max_2x), (d.min_2x, d.max_4x), &mut at));
+    found.then_some(at)
 }
