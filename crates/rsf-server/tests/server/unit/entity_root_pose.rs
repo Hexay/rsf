@@ -6,6 +6,7 @@ use bevy_ecs::prelude::*;
 use rsf_physics::library::{ColliderLibrary, Part, PartShape};
 use rsf_physics::{Quat, QueryFilter, Vec3 as PVec3, layers::layer, v3};
 use rsf_server::children::SpawnedBy;
+use rsf_server::entity::cast_noclip::casting_owners;
 use rsf_server::entity::colliders::add_colliders;
 use rsf_server::entity::{NetId, Networkable, Transform};
 use rsf_server::events::cargo::CargoShip;
@@ -81,4 +82,28 @@ fn a_crate_rides_the_ship() {
     assert_eq!(under(&w, TO), Some(1));
     assert_eq!(under(&w, TO + v3(5.0, 5.0, 0.0)), Some(2));
     assert_eq!(under(&w, PVec3::ZERO), None);
+}
+
+/// BaseEntity.ShouldUseCastNoClipChecks: `GetWorldVelocity().magnitude > 0`.
+#[test]
+fn a_sailing_ship_and_its_load_go_to_the_noclip_casts() {
+    let mut w = world();
+    let (ship, mut s) = ship_with_crate(&mut w);
+    w.entity_mut(ship).insert(s.clone());
+    let c = casting_owners(&mut w);
+    assert!(c.contains(1) && c.contains(2));
+    s.velocity = PVec3::ZERO;
+    w.entity_mut(ship).insert(s);
+    let c = casting_owners(&mut w);
+    assert!(!c.contains(1) && !c.contains(2), "docked");
+}
+
+#[test]
+fn a_flying_ch47_goes_to_the_noclip_casts() {
+    let mut w = world();
+    let e = spawn(&mut w, 1, HULL);
+    let mut h = Ch47::new(TO, Quat::IDENTITY);
+    h.vel = v3(0.0, 0.0, 12.0);
+    w.entity_mut(e).insert(h);
+    assert!(casting_owners(&mut w).contains(1));
 }
