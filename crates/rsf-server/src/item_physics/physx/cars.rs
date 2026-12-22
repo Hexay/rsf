@@ -114,7 +114,8 @@ fn add(world: &mut World, e: Entity, (v, w): ([f32; 3], [f32; 3]), asleep: bool)
         com_pose: pose7(body.cmass),
         linear_damping: 0.25,
         angular_damping: 1.5,
-        sleep_threshold: 0.005,
+        // physics.sleepthreshold (no script sets it)
+        sleep_threshold: 0.01,
         stabilization_threshold: 0.01,
         pos_iters: 3,
         vel_iters: 1,
