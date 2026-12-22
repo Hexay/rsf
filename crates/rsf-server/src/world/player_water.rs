@@ -9,6 +9,7 @@ use rsf_physics::terrain::deep_sea;
 use rsf_physics::vanilla::{Bounds, rotate_managed};
 use rsf_physics::{Obb, Quat, QueryFilter, Vec3, Volume};
 
+use super::ocean_waves::Waves;
 use super::water_level_port::{WaterInfo, WaterQueries, factor_along, get_water_info_along};
 use super::water_points::{self, WaterPoint};
 use super::water_volumes;
@@ -27,7 +28,7 @@ struct PlayerWater<'a> {
 
 impl PlayerWater<'_> {
     fn point(&self, pos: Vec3) -> WaterPoint {
-        water_points::sample(self.world, &[pos])[0]
+        water_points::sample(self.world, &[pos], Waves::Update)[0]
     }
 
     /// The first of the player's `triggers` that is a `WaterVolume` passing `test`.

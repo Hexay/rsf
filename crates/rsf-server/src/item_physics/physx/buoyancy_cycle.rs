@@ -75,7 +75,7 @@ fn gather(world: &mut World) -> Vec<Instance> {
 #[crate::probe::hit]
 fn water_infos(world: &World, instances: &[Instance], vols: &[Volume]) -> Vec<WaterInfo> {
     let all: Vec<Vec3> = instances.iter().flat_map(|i| i.points.iter().copied()).collect();
-    let water = crate::world::water_points::sample(world, &all);
+    let water = crate::world::water_points::sample(world, &all, crate::world::ocean_waves::Waves::FixedStep);
     let mut out = vec![WaterInfo::default(); all.len()];
     let mut start = 0;
     for (i, inst) in instances.iter().enumerate() {

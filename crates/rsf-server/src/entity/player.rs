@@ -45,6 +45,7 @@ pub struct Player {
     /// `eyes.bodyRotation` (`super::body_facing`).
     pub body_rotation: rsf_physics::Quat,
     pub model_state: ModelState,
+    pub model: super::player_model::ModelSync,
     pub owner: Option<ConnId>,
     /// `lastReceivedTick` and its decoder.
     pub ticks: TickStream,
@@ -101,10 +102,11 @@ impl Player {
         euler_angles(euler(self.view_angles.into())).into()
     }
 
-    /// `transform.forward` of the yaw-only body rotation `Quaternion.Euler(0, transform_yaw, 0)`.
+    /// `transform.forward` of the yaw-only body rotation `Quaternion.Euler(0, transform_yaw, 0)`, as the
+    /// Transform stores it (normalized: 4 ulp of the forward on some yaws).
     pub fn transform_forward(&self) -> rsf_physics::Vec3 {
-        use crate::math::unity::{FORWARD, euler};
-        rsf_physics::math::unity::rotate_native(euler(rsf_physics::v3(0.0, self.transform_yaw, 0.0)), FORWARD)
+        use crate::math::unity::{FORWARD, euler, transform::store};
+        rsf_physics::math::unity::rotate_native(store(euler(rsf_physics::v3(0.0, self.transform_yaw, 0.0))), FORWARD)
     }
 }
 

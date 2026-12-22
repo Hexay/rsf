@@ -5,7 +5,7 @@
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3;
 
-use super::ocean_waves::{self, Ocean, Pick};
+use super::ocean_waves::{self, Ocean, Pick, Waves};
 use super::terrain_meta_maps::{height_map, topology_map, water_map};
 use super::terrain_meta_port::{TerrainMeta, one_over_size, position};
 
@@ -22,10 +22,10 @@ pub struct WaterPoint {
 /// port: WaterSystem.GetHeightArray(ref NativeArray,ref NativeArray,ref NativeArray,ref NativeArray,ref NativeArray,bool)
 /// A calm sea without the ocean dump or weather.
 #[crate::probe::hit]
-pub fn sample(world: &World, points: &[Vec3]) -> Vec<WaterPoint> {
+pub fn sample(world: &World, points: &[Vec3], waves: Waves) -> Vec<WaterPoint> {
     let (heights, water, topo) = (height_map(world), water_map(world), topology_map(world));
     let meta = TerrainMeta::of(world);
-    let sea = ocean_waves::of(world).and_then(|o| Some((o, ocean_waves::pick(world, o)?)));
+    let sea = ocean_waves::of(world).and_then(|o| Some((o, ocean_waves::pick(world, o, waves)?)));
     let max_level = sea.as_ref().map_or(0.0, |(o, p)| o.max_level(p));
     let ocean = rsf_physics::water::OCEAN_LEVEL;
     let at = |p: &Vec3| {

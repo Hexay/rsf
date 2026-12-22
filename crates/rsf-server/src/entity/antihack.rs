@@ -26,7 +26,7 @@ pub struct AntiHackConfig(pub Config);
 pub struct AntiHack {
     pub state: AntiHackState,
     /// `modelState.flags` as the last finalize left them (`CheckModelState`): what a received
-    /// tick's `ShouldIgnore` reads, while `Player::model_state` is already the tick's.
+    /// tick's `ShouldIgnore` reads.
     pub model_flags: i32,
     pub cached: super::antihack_speed::CachedAt,
 }
@@ -92,7 +92,7 @@ pub fn receive_tick(world: &mut World, e: Entity, tick: &PlayerTick) {
         .get::<AntiHack>(e)
         .zip(world.get::<Player>(e))
         .map(|(ah, p)| {
-            let flags = ah.model_flags | p.model_state.flags;
+            let flags = ah.model_flags | p.model.tick.as_ref().unwrap_or(&p.model_state).flags;
             (subject(p, ah.model_flags), flags & model_flags::MOUNTED != 0)
         })
     else {
@@ -157,7 +157,9 @@ pub fn antihack_frame(world: &mut World) {
             && !p.has(flags::RECEIVING_SNAPSHOT);
         // `PlayerCache` holds every connected player, loading, asleep or dead too.
         let cached = p.owner.is_some();
-        let (model_flags, ducking) = (p.model_state.flags, p.model_state.ducking);
+        let loading = p.has(flags::RECEIVING_SNAPSHOT);
+        let model = p.model.tick.as_ref().unwrap_or(&p.model_state);
+        let (model_flags, ducking) = (model.flags, model.ducking);
         let who = subject(p, model_flags);
         let on_ladder = super::player_triggers::in_ladder(world, e);
         // port: BasePlayer.UpdateModelState's `ms.mounted = isMounted` on the finalized state: a
@@ -190,7 +192,9 @@ pub fn antihack_frame(world: &mut World) {
         let claimed = (ah.state.path.start(), ah.state.path.end());
         let (tick_dt, finalizing) = (ah.state.dt, ah.state.pending && active);
         let cast_before = ah.state.noclip.force_cast_time;
-        // port: BasePlayer.CheckModelState — the tick's model state becomes `modelState`.
+        if ah.state.pending && !loading {
+            super::player_model::check_model_state(world, e, cfg.modelstate && ah.state.triggered(now));
+        }
         let outcome = finalizing.then(|| {
             ah.model_flags = finalized_flags;
             let ctx = MoveContext { model_flags, ducking, on_ladder, who, ..MoveContext::default() };
@@ -226,6 +230,7 @@ pub fn antihack_frame(world: &mut World) {
                     super::body_facing::network_update(&mut p, view);
                 }
             }
+            super::player_model::set_water_level(world, e);
             for v in &out.violations {
                 let what = v.collider.and_then(|c| phys.world.describe(c));
                 let prefab = what.map_or("", |(_, owner)| super::antihack_log::owner_prefab(world, owner));
@@ -284,21 +289,31 @@ pub fn teleport_unrouted(world: &mut World, e: Entity, to: crate::math::Vec3) {
     if let Some(l) = local {
         crate::parent::set_local(world, e, l);
     }
-    move_to(world, e, to.into(), now);
+    place(world, e, to.into());
     super::player_grid::move_player(world, e);
+    if !super::valid_bounds::test(world, e) {
+        // TODO(exact): `OnInvalidPosition` kills here; ours at the next broadcast.
+        world.entity_mut(e).insert(PositionDirty);
+    } else if super::position_tick::tick(world, e) {
+        try_schedule_group_update(&mut world.entity_mut(e), now);
+        super::network::send_network_update_position(world, e);
+    }
     super::force_triggers::force_update_triggers(world, e, true, true, true);
     force(world, e, ForceRpc::PositionTo, to.into());
 }
 
 /// A validated move: the server position, its broadcast, the group move, tick history, colliders.
 fn move_to(world: &mut World, e: Entity, to: rsf_physics::Vec3, now: f32) {
-    let Some(mut tf) = world.get_mut::<Transform>(e) else {
-        return;
-    };
-    tf.position = to.into();
+    place(world, e, to);
     let mut ent = world.entity_mut(e);
     ent.insert(PositionDirty);
     try_schedule_group_update(&mut ent, now);
+}
+
+/// The transform there, with its tick history and colliders.
+fn place(world: &mut World, e: Entity, to: rsf_physics::Vec3) {
+    let Some(mut tf) = world.get_mut::<Transform>(e) else { return };
+    tf.position = to.into();
     tick_history::record(world, e);
     colliders::move_colliders(world, e);
 }

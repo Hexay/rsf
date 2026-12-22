@@ -173,13 +173,23 @@ pub(super) fn of(world: &World) -> Option<&'static Ocean> {
     o
 }
 
-/// The pick a fixed step's buoyancy batch reads: `WaterSystem.Update` ran last in the previous
-/// frame, with `WaveTime = realtimeSinceStartup` then (`Water.scaled_time` and `Weather.ocean_time`
-/// at their defaults) and the Climate's mainland `OceanScale`. None without weather presets.
-/// TODO(exact): the players' water factors run in `ServerMgr.Update`, maybe after this frame's one.
-pub(super) fn pick(world: &World, ocean: &Ocean) -> Option<Pick> {
-    let prev = crate::determinism::start::time(world) - crate::determinism::start::delta(world);
-    let wave_time = crate::sim::real_time(world, prev);
+/// Which `WaterSystem.Update` a reader sees: it runs after a frame's fixed steps and before
+/// `ServerMgr.Update` (det-q-presence frame 532's `waterLevel` holds frame 529's waves, not 528's).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Waves {
+    /// A fixed step's: the previous frame's.
+    FixedStep,
+    /// `ServerMgr.Update`'s: this frame's.
+    Update,
+}
+
+/// The pick a reader sees: `WaveTime = realtimeSinceStartup` at its `WaterSystem.Update`
+/// (`Water.scaled_time` and `Weather.ocean_time` at their defaults) and the Climate's mainland
+/// `OceanScale`. None without weather presets.
+pub(super) fn pick(world: &World, ocean: &Ocean, waves: Waves) -> Option<Pick> {
+    let now = crate::determinism::start::time(world);
+    let at = if waves == Waves::Update { now } else { now - crate::determinism::start::delta(world) };
+    let wave_time = crate::sim::real_time(world, at);
     let beaufort = crate::metabolism::weather::ocean_scale(world)?;
     tracing::trace!("ocean waves: time {wave_time} beaufort {beaufort}");
     Some(ocean.update(wave_time, beaufort))

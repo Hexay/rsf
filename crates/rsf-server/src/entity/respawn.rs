@@ -100,6 +100,7 @@ pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) ->
             flags: model_flags::ON_GROUND,
             ..Default::default()
         },
+        model: Default::default(),
         owner: None,
         ticks: TickStream::default(),
         last_tick_time: None,
