@@ -138,6 +138,7 @@ pub(super) fn own_parts(world: &World, e: Entity, phys: &Physics) -> Option<OwnP
         parts.push(player_collider(s, tf.position.into(), owner(net.id)));
         shape = Some(s);
     }
+    parts.extend(crate::item_physics::gib::collider(world, e, phys, at, rot));
     let corpse = world
         .get_resource::<crate::combat::data::CombatData>()
         .and_then(|d| d.corpses.get(&net.prefab_id));
