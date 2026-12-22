@@ -20,6 +20,26 @@ fn is_module(world: &World, e: Entity) -> bool {
 /// TODO(exact): added at the spawn; vanilla's add is the next LateUpdate's 0 s invoke.
 #[crate::probe::hit]
 pub fn added(world: &mut World, car: Entity, module: Entity) {
+    join(world, car, module, super::conditionals::camper::post_conditional_refresh);
+}
+
+/// A loaded module's add. A live save's modules were in the running vanilla's `AttachedModuleEntities`,
+/// where ModuleEntityAdded returns at once: list and body are rebuilt, but nothing is re-placed (the saved
+/// local poses carry the rounding of the car's pose at the real add). A booted save's add runs in full.
+/// TODO(exact): a module whose add was still queued when the live save was written.
+pub fn loaded(world: &mut World, car: Entity, module: Entity) {
+    if live_save(world) {
+        join(world, car, module, |_, _| {});
+    } else {
+        added(world, car, module);
+    }
+}
+
+fn live_save(world: &World) -> bool {
+    world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save)
+}
+
+fn join(world: &mut World, car: Entity, module: Entity, post_refresh: fn(&mut World, Entity)) {
     if !is_module(world, module) {
         return;
     }
@@ -33,11 +53,11 @@ pub fn added(world: &mut World, car: Entity, module: Entity) {
     // ModuleAdded's RefreshConditionals, AddMass, RefreshModulesExcept: each conditional's collider leaving the
     // body is a mass update about the centre of mass of that moment
     super::conditionals::refresh_modules(world, car, |m| m == module);
-    super::conditionals::camper::post_conditional_refresh(world, module);
+    post_refresh(world, module);
     super::car_body_live::change_mass(world, car, module, true);
     super::conditionals::refresh_modules(world, car, |m| m != module);
     for m in attached(world, car).into_iter().filter(|&m| m != module) {
-        super::conditionals::camper::post_conditional_refresh(world, m);
+        post_refresh(world, m);
     }
 }
 
@@ -68,8 +88,7 @@ pub fn set_attached(world: &mut World, car: Entity, ids: &[u64]) {
 /// spawn order, or its boot save's file order); botfarm's boot saves and live spawns are both net
 /// id order (out/car-rigidbody/savorder.txt: only slot-reused window saves differ).
 pub fn load_order(world: &mut World) -> Vec<Entity> {
-    let live = world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save);
-    if !live && let Some(list) = world.get_resource::<SaveList>() {
+    if !live_save(world) && let Some(list) = world.get_resource::<SaveList>() {
         return list.iter().filter_map(|s| if let Slot::Live(e) = s { Some(*e) } else { None }).collect();
     }
     let mut es: Vec<(u64, Entity)> = world.query::<(Entity, &Networkable)>().iter(world).map(|(e, n)| (n.id.0, e)).collect();
