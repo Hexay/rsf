@@ -12,7 +12,8 @@ pub fn unbuilt(v: &Vector) -> Vec<(u64, u64)> {
     let node = |id: u64| v.pre.nodes.iter().any(|n| n.id == Some(id));
     let rider = |n: &rsf_vectors::format::Node| {
         let seat = super::scope::decode(n.save.as_deref()?).ok()?.base_player?.mounted.0;
-        Some((n.id?, seat)).filter(|_| seat != 0 && !node(seat))
+        let rider = n.id?;
+        (seat != 0 && !node(seat)).then_some((rider, seat))
     };
     v.pre.nodes.iter().filter_map(rider).collect()
 }
