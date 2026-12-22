@@ -12,6 +12,7 @@ mod buoyancy_defs;
 mod ocean_waves;
 mod water_volumes;
 pub mod car_shapes;
+mod car_trace;
 pub mod cars;
 mod cells;
 mod contact_trace;

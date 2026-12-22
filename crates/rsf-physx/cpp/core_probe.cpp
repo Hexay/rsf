@@ -78,6 +78,14 @@ void rsfpx_set_body2world(RsfWorld* w, uint32_t id, const float* qp, const float
     static_cast<NpRigidDynamic*>(w->bodies[id])->getScbBodyFast().setBody2World(t, false);
 }
 
+// Body `id`'s stored inverses, which setMass and setMassSpaceInertiaTensor would take from a reciprocal of a reciprocal.
+void rsfpx_set_inverse_mass(RsfWorld* w, uint32_t id, float inv_mass, const float* inv_inertia) {
+    if (!core_of(w, id)) return;
+    Scb::Body& b = static_cast<NpRigidDynamic*>(w->bodies[id])->getScbBodyFast();
+    b.setInverseMass(inv_mass);
+    b.setInverseInertia(PxVec3(inv_inertia[0], inv_inertia[1], inv_inertia[2]));
+}
+
 // 0 BodyCore::mCore, 1 PxsBodyCore::body2Actor, 2 Scene::mLLContext, 3 PxsContext::mTransformCache,
 // 4 the cache array's data pointer in PxsTransformCache, 5 sizeof(PxsCachedTransform),
 // 6 PxsBodyCore::wakeCounter, 7 Scene::mContactDistance, 8 Scene::mBoundsArray.
