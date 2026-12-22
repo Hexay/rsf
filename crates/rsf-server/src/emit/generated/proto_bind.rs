@@ -25,6 +25,7 @@ impl T_Facepunch_Pool for crate::emit::bind::EcsCx<'_> {
     fn Facepunch_Pool__Get__ProtoBuf_MiningQuarry(&mut self) -> H { self.new_msg::<P::MiningQuarry>() }
     fn Facepunch_Pool__Get__ProtoBuf_Motorboat(&mut self) -> H { self.new_msg::<P::Motorboat>() }
     fn Facepunch_Pool__Get__ProtoBuf_NPCTargetState(&mut self) -> H { self.new_msg::<P::NPCTargetState>() }
+    fn Facepunch_Pool__Get__ProtoBuf_OceanPaths(&mut self) -> H { self.new_msg::<P::OceanPaths>() }
     fn Facepunch_Pool__Get__ProtoBuf_PlayerMetabolism(&mut self) -> H { self.new_msg::<P::PlayerMetabolism>() }
     fn Facepunch_Pool__Get__ProtoBuf_PlayerNameID(&mut self) -> H { self.new_msg::<P::PlayerNameID>() }
     fn Facepunch_Pool__Get__ProtoBuf_PowergridManager(&mut self) -> H { self.new_msg::<P::PowergridManager>() }
@@ -302,6 +303,12 @@ impl T_ProtoBuf_NPCTargetState for crate::emit::bind::EcsCx<'_> {
     fn set_ProtoBuf_NPCTargetState__desiredSwimDepth(&mut self, this: Self::R, v: f32) { self.slot_set(this, |m: &mut P::NPCTargetState| &mut m.desired_swim_depth, v) }
     fn set_ProtoBuf_NPCTargetState__lookDirection(&mut self, this: Self::R, v: Vec3) { self.slot_set(this, |m: &mut P::NPCTargetState| &mut m.look_direction, v) }
 }
+impl T_ProtoBuf_OceanPaths for crate::emit::bind::EcsCx<'_> {
+    fn ProtoBuf_OceanPaths__cargoPatrolPath(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::OceanPaths| &mut m.cargo_patrol_path) }
+    fn ProtoBuf_OceanPaths__harborApproaches(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::OceanPaths| &mut m.harbor_approaches) }
+    fn set_ProtoBuf_OceanPaths__cargoPatrolPath(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::OceanPaths| &mut m.cargo_patrol_path, v) }
+    fn set_ProtoBuf_OceanPaths__harborApproaches(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::OceanPaths| &mut m.harbor_approaches, v) }
+}
 impl T_ProtoBuf_PlayerMetabolism for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_PlayerMetabolism__bleeding(&mut self, this: Self::R) -> f32 { self.slot_get(this, |m: &mut P::PlayerMetabolism| &mut m.bleeding) }
     fn ProtoBuf_PlayerMetabolism__calories(&mut self, this: Self::R) -> f32 { self.slot_get(this, |m: &mut P::PlayerMetabolism| &mut m.calories) }
@@ -419,6 +426,11 @@ impl T_ProtoBuf_Telephone for crate::emit::bind::EcsCx<'_> {
     fn set_ProtoBuf_Telephone__savedNumbers(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Telephone| &mut m.saved_numbers, v) }
     fn set_ProtoBuf_Telephone__usingPlayer(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Telephone| &mut m.using_player, v) }
     fn set_ProtoBuf_Telephone__voicemail(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Telephone| &mut m.voicemail, v) }
+}
+impl T_ProtoBuf_VectorList for crate::emit::bind::EcsCx<'_> {
+    fn ProtoBuf_VectorList__new(&mut self) -> H { self.new_msg::<P::VectorList>() }
+    fn ProtoBuf_VectorList__vectorPoints(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::VectorList| &mut m.vector_points) }
+    fn set_ProtoBuf_VectorList__vectorPoints(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::VectorList| &mut m.vector_points, v) }
 }
 impl T_ProtoBuf_VendingMachine for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_VendingMachine__inDeepSea(&mut self, this: Self::R) -> bool { self.slot_get(this, |m: &mut P::VendingMachine| &mut m.in_deep_sea) }

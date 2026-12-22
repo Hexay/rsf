@@ -112,6 +112,7 @@ impl T_BaseBoat for crate::emit::bind::EcsCx<'_> {
     fn BaseBoat__do_shore_drift(&mut self) -> bool { self.static_get_or("BaseBoat.do_shore_drift", true) }
     fn BaseBoat__driftDelayedUntil(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BaseBoat", "driftDelayedUntil") }
     fn BaseBoat__drift_speed(&mut self) -> f32 { self.static_get_or("BaseBoat.drift_speed", f32::from_bits(0x3f800000)) }
+    fn BaseBoat__generate_paths(&mut self) -> bool { self.static_get_or("BaseBoat.generate_paths", true) }
     fn BaseBoat__lastDriftCheckStatus(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseBoat", "lastDriftCheckStatus") }
     fn BaseBoat__preventDecayIndoors(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseBoat", "preventDecayIndoors") }
     fn BaseBoat__secondsBetweenShoreDrift(&mut self) -> i32 { self.static_get("BaseBoat.secondsBetweenShoreDrift") }
@@ -120,6 +121,7 @@ impl T_BaseBoat for crate::emit::bind::EcsCx<'_> {
     fn set_BaseBoat__do_shore_drift(&mut self, v: bool) { self.static_set("BaseBoat.do_shore_drift", v) }
     fn set_BaseBoat__driftDelayedUntil(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "BaseBoat", "driftDelayedUntil", v) }
     fn set_BaseBoat__drift_speed(&mut self, v: f32) { self.static_set("BaseBoat.drift_speed", v) }
+    fn set_BaseBoat__generate_paths(&mut self, v: bool) { self.static_set("BaseBoat.generate_paths", v) }
     fn set_BaseBoat__lastDriftCheckStatus(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseBoat", "lastDriftCheckStatus", v) }
     fn set_BaseBoat__preventDecayIndoors(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BaseBoat", "preventDecayIndoors", v) }
     fn set_BaseBoat__secondsBetweenShoreDrift(&mut self, v: i32) { self.static_set("BaseBoat.secondsBetweenShoreDrift", v) }
@@ -178,12 +180,16 @@ impl T_BaseMetabolism_BasePlayer for crate::emit::bind::EcsCx<'_> {
     fn set_BaseMetabolism_BasePlayer__owner(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseMetabolism`1[[BasePlayer]]", "owner", v) }
 }
 impl T_BaseMission for crate::emit::bind::EcsCx<'_> {
+    fn BaseMission__blockedPoints(&mut self) -> Self::R { self.static_get("BaseMission.blockedPoints") }
     fn BaseMission__lastServerValidMissionsUpdateTime(&mut self) -> f32 { self.static_get("BaseMission.lastServerValidMissionsUpdateTime") }
     fn BaseMission__missionValidStateWorkQueueCooldown(&mut self) -> f32 { self.static_get_or("BaseMission.missionValidStateWorkQueueCooldown", f32::from_bits(0x40400000)) }
+    fn BaseMission__objectives(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseMission", "objectives") }
     fn BaseMission__playersRequestingValidStatesUpdate(&mut self) -> Self::R { self.static_get("BaseMission.playersRequestingValidStatesUpdate") }
     fn BaseMission__validStatesToProcess(&mut self) -> Self::R { self.static_get("BaseMission.validStatesToProcess") }
+    fn set_BaseMission__blockedPoints(&mut self, v: Self::R) { self.static_set("BaseMission.blockedPoints", v) }
     fn set_BaseMission__lastServerValidMissionsUpdateTime(&mut self, v: f32) { self.static_set("BaseMission.lastServerValidMissionsUpdateTime", v) }
     fn set_BaseMission__missionValidStateWorkQueueCooldown(&mut self, v: f32) { self.static_set("BaseMission.missionValidStateWorkQueueCooldown", v) }
+    fn set_BaseMission__objectives(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseMission", "objectives", v) }
     fn set_BaseMission__playersRequestingValidStatesUpdate(&mut self, v: Self::R) { self.static_set("BaseMission.playersRequestingValidStatesUpdate", v) }
     fn set_BaseMission__validStatesToProcess(&mut self, v: Self::R) { self.static_set("BaseMission.validStatesToProcess", v) }
 }
@@ -192,6 +198,36 @@ impl T_BaseMission_MissionInstance for crate::emit::bind::EcsCx<'_> {
     fn BaseMission_MissionInstance__status(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "BaseMission+MissionInstance", "status") }
     fn set_BaseMission_MissionInstance__missionID(&mut self, this: Self::R, v: u32) { self.part_set_of(this, "BaseMission+MissionInstance", "missionID", v) }
     fn set_BaseMission_MissionInstance__status(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "BaseMission+MissionInstance", "status", v) }
+}
+impl T_BaseMission_PositionGenerator for crate::emit::bind::EcsCx<'_> {
+    fn BaseMission_PositionGenerator__ExclusionFlags(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "BaseMission+PositionGenerator", "ExclusionFlags") }
+    fn BaseMission_PositionGenerator__Flags(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "BaseMission+PositionGenerator", "Flags") }
+    fn BaseMission_PositionGenerator__allowDoubleDistanceIfNoOptionsAreFound(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseMission+PositionGenerator", "allowDoubleDistanceIfNoOptionsAreFound") }
+    fn BaseMission_PositionGenerator__identifier(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseMission+PositionGenerator", "identifier") }
+    fn BaseMission_PositionGenerator__maxDistForMovePoint(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BaseMission+PositionGenerator", "maxDistForMovePoint") }
+    fn BaseMission_PositionGenerator__maxDistForMovePoint_2x(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BaseMission+PositionGenerator", "maxDistForMovePoint_2x") }
+    fn BaseMission_PositionGenerator__maxDistForMovePoint_2x_sqr(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BaseMission+PositionGenerator", "maxDistForMovePoint_2x_sqr") }
+    fn BaseMission_PositionGenerator__maxDistForMovePoint_4x(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BaseMission+PositionGenerator", "maxDistForMovePoint_4x") }
+    fn BaseMission_PositionGenerator__maxDistForMovePoint_sqr(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BaseMission+PositionGenerator", "maxDistForMovePoint_sqr") }
+    fn BaseMission_PositionGenerator__minDistForMovePoint(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BaseMission+PositionGenerator", "minDistForMovePoint") }
+    fn BaseMission_PositionGenerator__minDistForMovePoint_2x(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BaseMission+PositionGenerator", "minDistForMovePoint_2x") }
+    fn BaseMission_PositionGenerator__minDistForMovePoint_sqr(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BaseMission+PositionGenerator", "minDistForMovePoint_sqr") }
+    fn BaseMission_PositionGenerator__positionType(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "BaseMission+PositionGenerator", "positionType") }
+    fn BaseMission_PositionGenerator__worldPositionGenerator(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseMission+PositionGenerator", "worldPositionGenerator") }
+    fn set_BaseMission_PositionGenerator__ExclusionFlags(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "BaseMission+PositionGenerator", "ExclusionFlags", v) }
+    fn set_BaseMission_PositionGenerator__Flags(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "BaseMission+PositionGenerator", "Flags", v) }
+    fn set_BaseMission_PositionGenerator__allowDoubleDistanceIfNoOptionsAreFound(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BaseMission+PositionGenerator", "allowDoubleDistanceIfNoOptionsAreFound", v) }
+    fn set_BaseMission_PositionGenerator__identifier(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseMission+PositionGenerator", "identifier", v) }
+    fn set_BaseMission_PositionGenerator__maxDistForMovePoint(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "BaseMission+PositionGenerator", "maxDistForMovePoint", v) }
+    fn set_BaseMission_PositionGenerator__maxDistForMovePoint_2x(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "BaseMission+PositionGenerator", "maxDistForMovePoint_2x", v) }
+    fn set_BaseMission_PositionGenerator__maxDistForMovePoint_2x_sqr(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "BaseMission+PositionGenerator", "maxDistForMovePoint_2x_sqr", v) }
+    fn set_BaseMission_PositionGenerator__maxDistForMovePoint_4x(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "BaseMission+PositionGenerator", "maxDistForMovePoint_4x", v) }
+    fn set_BaseMission_PositionGenerator__maxDistForMovePoint_sqr(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "BaseMission+PositionGenerator", "maxDistForMovePoint_sqr", v) }
+    fn set_BaseMission_PositionGenerator__minDistForMovePoint(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "BaseMission+PositionGenerator", "minDistForMovePoint", v) }
+    fn set_BaseMission_PositionGenerator__minDistForMovePoint_2x(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "BaseMission+PositionGenerator", "minDistForMovePoint_2x", v) }
+    fn set_BaseMission_PositionGenerator__minDistForMovePoint_sqr(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "BaseMission+PositionGenerator", "minDistForMovePoint_sqr", v) }
+    fn set_BaseMission_PositionGenerator__positionType(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "BaseMission+PositionGenerator", "positionType", v) }
+    fn set_BaseMission_PositionGenerator__worldPositionGenerator(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseMission+PositionGenerator", "worldPositionGenerator", v) }
 }
 impl T_BaseModifiers_BasePlayer for crate::emit::bind::EcsCx<'_> {
     fn BaseModifiers_BasePlayer__dirty(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseModifiers`1[[BasePlayer]]", "dirty") }
@@ -666,6 +702,10 @@ impl T_DeepSeaManager_WipeStep for crate::emit::bind::EcsCx<'_> {
     fn DeepSeaManager_WipeStep__timeLeft(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "DeepSeaManager+WipeStep", "timeLeft") }
     fn DeepSeaManager_WipeStep__triggerFloatingCityAlarm(&mut self, this: Self::R) -> bool { self.part_get_of(this, "DeepSeaManager+WipeStep", "triggerFloatingCityAlarm") }
 }
+impl T_DeployableBoomBox for crate::emit::bind::EcsCx<'_> {
+    fn DeployableBoomBox__ServerStaticInstances(&mut self) -> Self::R { self.static_get("DeployableBoomBox.ServerStaticInstances") }
+    fn set_DeployableBoomBox__ServerStaticInstances(&mut self, v: Self::R) { self.static_set("DeployableBoomBox.ServerStaticInstances", v) }
+}
 impl T_Door for crate::emit::bind::EcsCx<'_> {
     fn Door__canHandOpen(&mut self, this: Self::R) -> bool { self.part_get_of(this, "Door", "canHandOpen") }
     fn Door__canNpcOpen(&mut self, this: Self::R) -> bool { self.part_get_of(this, "Door", "canNpcOpen") }
@@ -1121,6 +1161,11 @@ impl T_MiningQuarry for crate::emit::bind::EcsCx<'_> {
 impl T_MiningQuarry_ChildPrefab for crate::emit::bind::EcsCx<'_> {
     fn MiningQuarry_ChildPrefab__instance(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "MiningQuarry+ChildPrefab", "instance") }
     fn set_MiningQuarry_ChildPrefab__instance(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "MiningQuarry+ChildPrefab", "instance", v) }
+}
+impl T_MissionObjective_UnderwaterLabsBoomboxBonus for crate::emit::bind::EcsCx<'_> {
+    fn MissionObjective_UnderwaterLabsBoomboxBonus__get_sqrMinimumDistanceToMissionPoint(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "MissionObjective_UnderwaterLabsBoomboxBonus.get_sqrMinimumDistanceToMissionPoint", Some(this), |cx| cx.part_get_of(this, "MissionObjective_UnderwaterLabsBoomboxBonus", "<sqrMinimumDistanceToMissionPoint>k__BackingField")) }
+    fn MissionObjective_UnderwaterLabsBoomboxBonus__requireProximityToPosition(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "MissionObjective_UnderwaterLabsBoomboxBonus", "requireProximityToPosition") }
+    fn set_MissionObjective_UnderwaterLabsBoomboxBonus__requireProximityToPosition(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "MissionObjective_UnderwaterLabsBoomboxBonus", "requireProximityToPosition", v) }
 }
 impl T_ModelState for crate::emit::bind::EcsCx<'_> {
     fn ModelState__waterLevel(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "ModelState", "waterLevel") }
@@ -1874,8 +1919,10 @@ impl T_TerrainMeta for crate::emit::bind::EcsCx<'_> {
     fn TerrainMeta__get_Texturing(&mut self) -> Self::R { rsf_emit::Core::routed(self, "TerrainMeta.get_Texturing", None, |cx| cx.static_get("TerrainMeta.<Texturing>k__BackingField")) }
 }
 impl T_TerrainPath for crate::emit::bind::EcsCx<'_> {
+    fn TerrainPath__DungeonBaseEntrances(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "TerrainPath", "DungeonBaseEntrances") }
     fn TerrainPath__Monuments(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "TerrainPath", "Monuments") }
     fn TerrainPath__OceanPatrolFar(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "TerrainPath", "OceanPatrolFar") }
+    fn set_TerrainPath__DungeonBaseEntrances(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "TerrainPath", "DungeonBaseEntrances", v) }
     fn set_TerrainPath__Monuments(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "TerrainPath", "Monuments", v) }
     fn set_TerrainPath__OceanPatrolFar(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "TerrainPath", "OceanPatrolFar", v) }
 }
@@ -2077,6 +2124,38 @@ impl T_World for crate::emit::bind::EcsCx<'_> {
 impl T_WorldItem for crate::emit::bind::EcsCx<'_> {
     fn WorldItem__item(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "WorldItem", "item") }
     fn set_WorldItem__item(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "WorldItem", "item", v) }
+}
+impl T_WorldPositionGenerator for crate::emit::bind::EcsCx<'_> {
+    fn WorldPositionGenerator__Filter(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "WorldPositionGenerator", "Filter") }
+    fn WorldPositionGenerator__FilterCutoff(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "WorldPositionGenerator", "FilterCutoff") }
+    fn WorldPositionGenerator__MaxSlopeRadius(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "WorldPositionGenerator", "MaxSlopeRadius") }
+    fn WorldPositionGenerator___area(&mut self, this: Self::R) -> Vec3 { self.part_get_of(this, "WorldPositionGenerator", "_area") }
+    fn WorldPositionGenerator___origin(&mut self, this: Self::R) -> Vec3 { self.part_get_of(this, "WorldPositionGenerator", "_origin") }
+    fn WorldPositionGenerator___processedValuesCache(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "WorldPositionGenerator", "_processedValuesCache") }
+    fn WorldPositionGenerator___quadtree(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "WorldPositionGenerator", "_quadtree") }
+    fn WorldPositionGenerator__factor(&mut self) -> f32 { self.static_get("WorldPositionGenerator.factor") }
+    fn WorldPositionGenerator__isInitialized(&mut self, this: Self::R) -> bool { self.part_get_of(this, "WorldPositionGenerator", "isInitialized") }
+    fn WorldPositionGenerator__isPrecalculating(&mut self) -> bool { self.static_get("WorldPositionGenerator.isPrecalculating") }
+    fn WorldPositionGenerator__map(&mut self) -> Self::R { self.static_get("WorldPositionGenerator.map") }
+    fn WorldPositionGenerator__precalculatePositionsInstance(&mut self) -> Self::R { self.static_get("WorldPositionGenerator.precalculatePositionsInstance") }
+    fn WorldPositionGenerator__res(&mut self) -> i32 { self.static_get("WorldPositionGenerator.res") }
+    fn set_WorldPositionGenerator__Filter(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "WorldPositionGenerator", "Filter", v) }
+    fn set_WorldPositionGenerator__FilterCutoff(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "WorldPositionGenerator", "FilterCutoff", v) }
+    fn set_WorldPositionGenerator__MaxSlopeRadius(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "WorldPositionGenerator", "MaxSlopeRadius", v) }
+    fn set_WorldPositionGenerator___area(&mut self, this: Self::R, v: Vec3) { self.part_set_of(this, "WorldPositionGenerator", "_area", v) }
+    fn set_WorldPositionGenerator___origin(&mut self, this: Self::R, v: Vec3) { self.part_set_of(this, "WorldPositionGenerator", "_origin", v) }
+    fn set_WorldPositionGenerator___processedValuesCache(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "WorldPositionGenerator", "_processedValuesCache", v) }
+    fn set_WorldPositionGenerator___quadtree(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "WorldPositionGenerator", "_quadtree", v) }
+    fn set_WorldPositionGenerator__factor(&mut self, v: f32) { self.static_set("WorldPositionGenerator.factor", v) }
+    fn set_WorldPositionGenerator__isInitialized(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "WorldPositionGenerator", "isInitialized", v) }
+    fn set_WorldPositionGenerator__isPrecalculating(&mut self, v: bool) { self.static_set("WorldPositionGenerator.isPrecalculating", v) }
+    fn set_WorldPositionGenerator__map(&mut self, v: Self::R) { self.static_set("WorldPositionGenerator.map", v) }
+    fn set_WorldPositionGenerator__precalculatePositionsInstance(&mut self, v: Self::R) { self.static_set("WorldPositionGenerator.precalculatePositionsInstance", v) }
+    fn set_WorldPositionGenerator__res(&mut self, v: i32) { self.static_set("WorldPositionGenerator.res", v) }
+}
+impl T_WorldPositionGenerator_PreprocessedData for crate::emit::bind::EcsCx<'_> {
+    fn WorldPositionGenerator_PreprocessedData__preprocessedElementRects(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "WorldPositionGenerator+PreprocessedData", "preprocessedElementRects") }
+    fn set_WorldPositionGenerator_PreprocessedData__preprocessedElementRects(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "WorldPositionGenerator+PreprocessedData", "preprocessedElementRects", v) }
 }
 impl T_ZoneController for crate::emit::bind::EcsCx<'_> {
     fn ZoneController__get_Instance(&mut self) -> Self::R { rsf_emit::Core::routed(self, "ZoneController.get_Instance", None, |cx| cx.static_get("ZoneController.<Instance>k__BackingField")) }

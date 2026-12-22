@@ -7,8 +7,7 @@ use bevy_ecs::prelude::*;
 use super::data::CargoData;
 use super::{CargoShip, Convars, Timer, cancel, repeating, timer, with_ship};
 use crate::base::flags::RESERVED8;
-use crate::math::unity::transform::{inverse_transform_point, local, local_for_world, world_position, world_rotation};
-use crate::weapons::world_object::Parented;
+use crate::math::unity::transform::{local, world_position, world_rotation};
 
 /// `EventTimeRemaining`
 pub fn event_time_remaining(world: &World, s: &CargoShip) -> f32 {
@@ -64,9 +63,7 @@ fn spawn_crate(world: &mut World, e: Entity, s: &mut CargoShip, path: &str) {
     }) else {
         return;
     };
-    let local_pos = inverse_transform_point(&[root], pos);
-    let local_rot = local_for_world(&[root, local(local_pos, rot)], rot);
-    world.entity_mut(c).insert((Parented { parent: e, bone: 0, local_pos, local_rot }, crate::children::SpawnedBy(e)));
+    crate::spawn_group::anchored::set_parent_at(world, c, e, pos, rot, false);
     // the hackable crate's: the others have no syncPosition
     crate::item_physics::net_position::start_synced(world, c);
 }
