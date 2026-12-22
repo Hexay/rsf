@@ -125,9 +125,9 @@ fn construction_complete(world: &mut World, e: Entity, c: &Construct) {
     }
 }
 
-/// Its `constructableEntity.addedResources` once a hit changed them.
+/// port: ConstructableEntity.Save — `currentMaterials`, sized to the ingredients since ServerInit.
+#[crate::probe::hit]
 pub fn save(world: &World, e: Entity, msg: &mut rsf_proto::generated::protobuf::Entity) {
-    if let Some(c) = world.get::<Construction>(e) {
-        msg.constructable_entity.get_or_insert_with(Default::default).added_resources = c.0.clone();
-    }
+    let Some(c) = crate::deployable::ctx::prefab(world, e).and_then(|p| p.fields.repair.construct.as_ref()) else { return };
+    msg.constructable_entity = Some(Box::new(rsf_proto::generated::protobuf::ConstructableEntity { added_resources: materials(world, e, c) }));
 }

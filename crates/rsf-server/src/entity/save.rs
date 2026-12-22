@@ -87,7 +87,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
         save_base_entity(tf, scale, info, if vehicle { fixed } else { time }, &mut msg);
     }
     if let Some(h) = world.get::<Held>(e) {
-        save_held(world, e, h, &mut msg);
+        save_held(world, e, h, info, &mut msg);
         super::held::save_map(world, e, &mut msg);
         crate::guns::magazine::save(world, e, info, &mut msg);
     }
@@ -99,11 +99,14 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
     }
     crate::building::save(world, e, &mut msg);
     crate::combat::corpse::save(world, e, &mut msg);
-    crate::combat::repair_construct::save(world, e, &mut msg);
+    if crate::deployable::ctx::is(world, e, "ConstructableEntity") {
+        crate::combat::repair_construct::save(world, e, &mut msg);
+    }
     crate::combat::drop_container::save(world, e, &mut msg);
     crate::privilege::save(world, e, info, &mut msg);
     crate::base::save(world, e, info, &mut msg);
     crate::deployable::save(world, e, info, &mut msg);
+    super::class_saves::save(world, e, info, &mut msg);
     if crate::deployable::ctx::is(world, e, "ContainerIOEntity") {
         if super::save_chain::flat(world, e, "ContainerIOEntity") {
             crate::persist::disk::container_io_save(world, e, info, &mut msg);

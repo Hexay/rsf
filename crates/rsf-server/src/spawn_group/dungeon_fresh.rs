@@ -92,8 +92,12 @@ pub fn server_init(world: &mut World, e: Entity) {
         return;
     }
     if fresh(world, e) {
-        crate::rand::unpinned_range(world, "HalloweenDungeon.ServerInit", 0.0, 60.0);
-        spawn_sub_entities(world);
+        let alive = crate::rand::unpinned_range(world, "HalloweenDungeon.ServerInit", 0.0, 60.0);
+        // TODO(exact): Update adds each frame's deltaTime; only a disk save runs it on (`persist::clocks`)
+        if let Some(mut r) = world.get_mut::<crate::entity::saved::Restored>(e) {
+            r.0.io_entity.get_or_insert_with(Default::default).generic_float2 = alive;
+        }
+        spawn_sub_entities(world, e);
     }
     // a running server's snapshot: vanilla ran its ServerInit before the window
     let live_save = world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save);
@@ -131,12 +135,13 @@ pub fn portal_post_server_load(world: &mut World, e: Entity) {
 
 /// port: HalloweenDungeon.SpawnSubEntities — the dungeon at `TryFindFreeNetworkGroup`'s point,
 /// identity rotation; its Spawn's OnParentSpawning spawns the cells' nested entities.
-/// TODO: `mapOffset`, the portal links (`targetPortal`, LinkPortal).
+/// The dungeon's record takes `mapOffset`, the two portals' records their link.
 #[crate::probe::hit]
-fn spawn_sub_entities(world: &mut World) {
+fn spawn_sub_entities(world: &mut World, portal: Entity) {
     let Some(prefab) = world.resource::<FreshDungeons>().dungeons.keys().copied().find(|&p| world.resource::<StringPool>().name(p).ends_with("/minedungeon.prefab")) else { return };
     let Some(at) = try_find_free_network_group(world) else { return };
     let Some(d) = crate::entity::spawn::create_entity(world, prefab, at, Vec3::ZERO) else { return };
+    link_portals(world, portal, d, at);
     let cells = world.get::<DungeonCells>(d).map(|c| c.0.clone()).unwrap_or_default();
     for (cell, pos) in cells {
         let ents = world.resource::<FreshDungeons>().cells.get(&cell).map(|c| c.entities.clone()).unwrap_or_default();
@@ -146,6 +151,29 @@ fn spawn_sub_entities(world: &mut World) {
             if let Some(n) = crate::entity::spawn::create_entity_scaled(world, p, add(pos, local), r.euler, one, r) {
                 crate::children::parenting::set_parent(world, n, Some(d), 0, true, false);
             }
+        }
+    }
+}
+
+/// SpawnSubEntities' `mapOffset` and the two `BasePortal.LinkPortal`s, in the entities' records.
+fn link_portals(world: &mut World, portal: Entity, dungeon: Entity, at: Vec3) {
+    use crate::entity::saved::Restored;
+    use rsf_proto::generated::global::NetworkableId;
+    let Some(from) = world.get::<crate::entity::Transform>(portal).map(|t| t.position) else { return };
+    let Some(mut r) = world.get_mut::<Restored>(dungeon) else { return };
+    let rec = r.0.procedural_dungeon.get_or_insert_with(Default::default);
+    rec.map_offset = rsf_proto::generated::unityengine::Vector3 { x: from.x - at.x, y: from.y - at.y, z: from.z - at.z };
+    let exit_id = rec.exit_portal_id;
+    let dungeon_id = NetworkableId(crate::deployable::ctx::net_id(world, dungeon));
+    if let Some(mut r) = world.get_mut::<Restored>(portal) {
+        r.0.io_entity.get_or_insert_with(Default::default).generic_ent_ref3 = dungeon_id;
+    }
+    let exit = world.resource::<crate::entity::NetIndex>().0.get(&crate::entity::NetId(exit_id.0)).copied();
+    let Some(exit) = exit else { return };
+    let portal_id = NetworkableId(crate::deployable::ctx::net_id(world, portal));
+    for (e, target) in [(portal, exit_id), (exit, portal_id)] {
+        if let Some(mut r) = world.get_mut::<Restored>(e) {
+            r.0.io_entity.get_or_insert_with(Default::default).generic_ent_ref1 = target;
         }
     }
 }
@@ -176,7 +204,13 @@ pub fn dungeon_server_init(world: &mut World, e: Entity) {
     let exit = entrance.and_then(|(cell, at)| Some((world.resource::<FreshDungeons>().cells.get(&cell)?.exit_point?, at)));
     if let Some(((local, rot), at)) = exit {
         let r = stored(rot);
-        crate::entity::spawn::create_entity_scaled(world, def.exit_portal, add(at, local), r.euler, Vec3::new(1.0, 1.0, 1.0), r);
+        let exit = crate::entity::spawn::create_entity_scaled(world, def.exit_portal, add(at, local), r.euler, Vec3::new(1.0, 1.0, 1.0), r);
+        let id = exit.map_or(0, |x| crate::deployable::ctx::net_id(world, x));
+        if let Some(mut r) = world.get_mut::<crate::entity::saved::Restored>(e) {
+            let rec = r.0.procedural_dungeon.get_or_insert_with(Default::default);
+            rec.seed = seed;
+            rec.exit_portal_id = rsf_proto::generated::global::NetworkableId(id);
+        }
     }
 }
 

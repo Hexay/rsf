@@ -23,6 +23,7 @@ pub mod base_misc_port;
 pub mod close_connections;
 pub mod networkable_groups_port;
 pub mod colliders;
+pub mod class_saves;
 pub mod components_port;
 pub mod force_triggers;
 pub mod entity_tree_port;

@@ -295,10 +295,15 @@ pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
         }));
     }
     if fields(world, e).is_some_and(|f| f.dud.is_some()) {
-        msg.dud_explosive = Some(Box::new(DudExplosive {
-            fuse_time_left: x.explode_time - crate::sim::realtime(world),
-        }));
+        save_dud(world, e, msg);
     }
+}
+
+/// port: DudTimedExplosive.Save
+#[crate::probe::hit]
+fn save_dud(world: &World, e: Entity, msg: &mut ProtoEntity) {
+    let Some(x) = world.get::<Explosive>(e) else { return };
+    msg.dud_explosive = Some(Box::new(DudExplosive { fuse_time_left: x.explode_time - crate::sim::realtime(world) }));
 }
 
 /// `RFTimedExplosive.Save`'s forDisk `explosive.freq` (`GetFrequency`: ours arms no RF C4, so

@@ -11,7 +11,7 @@ use rsf_proto::generated::protobuf::{
 pub use super::holster::Vis;
 use super::groups::{Groups, SubscriberIndex, destroy_on, queue_for, switch_group};
 use super::network::send_network_group_change;
-use super::save::should_network_to;
+use super::save::{SaveInfo, should_network_to};
 use super::saved::LimitNetworking;
 use super::visibility::LIMBO_GROUP;
 use super::{NetId, NetIds, NetIndex, NetworkDirty, Networkable, Transform};
@@ -275,7 +275,7 @@ pub(crate) fn set_limit_networking(world: &mut World, e: Entity, on: bool) {
     }
 }
 
-/// port: HeldEntity.Save + BaseEntity.Save's flags/parent + BaseMelee.Save (network branch).
+/// port: HeldEntity.Save + BaseEntity.Save's flags/parent.
 /// port: MapEntity.Save — no `ImageUpdate` yet, so a new map's images stay 0; a loaded one keeps
 /// its record's (`Restored`).
 #[crate::probe::hit]
@@ -295,7 +295,7 @@ pub fn save_map(world: &World, e: Entity, msg: &mut ProtoEntity) {
 /// port: ProjectileWeaponMod.Save — a weapon mod's item entity is no HeldEntity: no
 /// `heldEntity`, and `serverZoomLevel` stays 0 (`SetZoomLevel` is not ported).
 #[crate::probe::hit]
-pub fn save_held(world: &World, e: Entity, h: &Held, msg: &mut ProtoEntity) {
+pub fn save_held(world: &World, e: Entity, h: &Held, info: SaveInfo, msg: &mut ProtoEntity) {
     if let Some(b) = msg.base_entity.as_mut() {
         b.flags = h.flags;
     }
@@ -318,7 +318,16 @@ pub fn save_held(world: &World, e: Entity, h: &Held, msg: &mut ProtoEntity) {
     msg.held_entity = Some(Box::new(ProtoHeld {
         item_uid: ItemId(h.item_uid),
     }));
-    msg.base_melee = h.melee.map(|(can, only)| {
+    if h.melee.is_some() {
+        save_melee(world, e, info, msg);
+    }
+}
+
+/// port: BaseMelee.Save — network only.
+#[crate::probe::hit]
+fn save_melee(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
+    let melee = world.get::<Held>(e).and_then(|h| h.melee);
+    msg.base_melee = melee.filter(|_| !info.for_disk).map(|(can, only)| {
         Box::new(BaseMelee {
             can_throw_as_projectile: can,
             only_throw_as_projectile: only,

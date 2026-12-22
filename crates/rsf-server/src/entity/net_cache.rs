@@ -56,22 +56,29 @@ pub fn fill(world: &mut World, e: Entity, bytes: Arc<[u8]>) {
     world.entity_mut(e).insert(NetCache(bytes, at, before));
 }
 
-/// Types whose `CanUseNetworkCache` is always false (overrides, or `ShouldNetworkOwnerInfo`).
-const NEVER_CACHED: &[&str] = &[
-    "ApartmentBuilding",
-    "AutoTurret",
-    "BuildingPrivlidge",
-    "CodeLock",
-    "DeepSeaManager",
-    "DisplayingBoxStorage",
-    "SleepingBag",
-    "CarvablePumpkin",
-    "Drone",
-    "KeyLock",
-    "PhotoFrame",
-    "Signage",
-    "SprayCanSpray_Freehand",
-];
+/// Types whose `CanUseNetworkCache` override is always false.
+const NEVER_CACHED: &[&str] =
+    &["ApartmentBuilding", "BuildingPrivlidge", "DeepSeaManager", "DisplayingBoxStorage", "SleepingBag"];
+/// Types whose `ShouldNetworkOwnerInfo` override is true.
+const OWNER_INFO: &[&str] = &["CarvablePumpkin", "Drone", "KeyLock", "PhotoFrame", "Signage", "SprayCanSpray_Freehand"];
+
+/// port: AutoTurret.CanUseNetworkCache
+#[crate::probe::hit]
+fn auto_turret_can_use() -> bool {
+    false
+}
+
+/// port: CodeLock.CanUseNetworkCache
+#[crate::probe::hit]
+fn code_lock_can_use() -> bool {
+    false
+}
+
+/// port: BaseEntity.CanUseNetworkCache — not with owner info (its own per viewer); else `server.netcache` (true).
+#[crate::probe::hit]
+fn entity_can_use(world: &World, e: Entity) -> bool {
+    !OWNER_INFO.iter().any(|t| crate::deployable::ctx::is(world, e, t))
+}
 
 /// port: BaseNetworkable.CanUseNetworkCache — `server.netcache` (true), with BasePlayer's (an
 /// admin viewer or the player's own connection: no) and BaseProjectile's (not to its owner)
@@ -87,6 +94,12 @@ pub fn can_use(world: &World, target: Entity, viewer: Entity, conn: ConnId) -> b
     if NEVER_CACHED.iter().any(|t| is(t)) {
         return false;
     }
+    if is("AutoTurret") {
+        return auto_turret_can_use();
+    }
+    if is("CodeLock") {
+        return code_lock_can_use();
+    }
     // NPC players (ScarecrowNPC, HumanNPC) carry no `Player` but take BasePlayer's override too.
     if world.get::<Player>(target).is_some() || is("BasePlayer") {
         let admin = world.get::<Player>(viewer).is_some_and(|v| v.has(flags::IS_ADMIN));
@@ -96,7 +109,7 @@ pub fn can_use(world: &World, target: Entity, viewer: Entity, conn: ConnId) -> b
         let owner = super::held::owner_player(world, target).and_then(|o| world.get::<Player>(o)?.owner);
         return owner != Some(conn);
     }
-    true
+    entity_can_use(world, target)
 }
 
 /// `e`'s cache, if any, as filled at its current pose: a replay pin's correction of a pose vanilla
