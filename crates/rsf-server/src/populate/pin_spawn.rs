@@ -111,6 +111,10 @@ pub(super) fn placeable(world: &World, s: &Spawner, p: &WorldPin) -> Option<(Opt
         .iter()
         .position(|q| q.prefabs.iter().any(|e| e.id == p.prefab))
         .filter(|_| !s.skipped_prefabs.contains(&p.prefab));
+    // an in-window LockedByEntCrate is a wreck's (heli or Bradley OnDied)
+    if p.at.is_some() && world.resource::<crate::truth::Prefabs>().get(p.prefab).is_some_and(|i| i.is("LockedByEntCrate")) {
+        return None;
+    }
     // A junkpile's spawn groups place simulated types no population has (crates, vehicle parts);
     // a monument's, item pickups (keycards).
     let pickup = world.resource::<crate::truth::Prefabs>().get(p.prefab).is_some_and(|i| i.fields.item_pickup.is_some());

@@ -48,8 +48,9 @@ pub fn on_attacked(world: &mut World, e: Entity, info: &mut HitInfo) {
     if !crate::combat::state::is_dead(world, e) {
         crate::combat::hurt::do_hit_notify(world, e, info);
     }
-    if let Some(dead) = hurt(world, e, info) {
-        return on_died(world, dead, info);
+    hurt_or_die(world, e, info);
+    if world.get::<Bradley>(e).is_none() {
+        return;
     }
     let Some(p) = info.initiator.filter(|&p| world.get::<crate::entity::player::Player>(p).is_some()) else { return };
     if crate::events::is(world, p, "ScientistNPC") || crate::combat::state::is_dead(world, e) {
@@ -97,18 +98,29 @@ fn sphere(world: &mut World) -> PVec3 {
     v3(x, y, z)
 }
 
-/// port: BradleyAPC.OnDied — the debris marker, server gibs (no inherited velocity), 12 −
-/// `maxCratesToSpawn` fireballs flung from 1.5 m up, the crates 2–3 m out (flat directions) each
-/// locked by a fireball; then the kill.
+/// `Hurt`, then `OnDied` when it kills.
+pub fn hurt_or_die(world: &mut World, e: Entity, info: &mut HitInfo) {
+    if let Some(dead) = hurt(world, e, info) {
+        on_died(world, dead, info);
+    }
+}
+
+/// port: BradleyAPC.OnDied — the debris marker, the explosion effect, server gibs (no inherited
+/// velocity), 12 − `maxCratesToSpawn` fireballs flung from 1.5 m up, the crates 2–3 m out (flat
+/// directions) each locked by a fireball, the killer's clan score; then the kill.
+/// TODO(exact): the marker's SetDuration(10 min)
 #[crate::probe::hit]
-pub fn on_died(world: &mut World, e: Entity, _info: &HitInfo) {
-    let Some(b) = world.get::<Bradley>(e).cloned() else { return };
+pub fn on_died(world: &mut World, e: Entity, info: &HitInfo) {
+    let Some(mut b) = world.get::<Bradley>(e).cloned() else { return };
+    super::pins::death_pose(world, e, &mut b);
     let d = world.resource::<BradleyData>();
     let (marker, fire_path, crate_path, gib_path, gibs) = (d.s("debrisFieldMarker"), d.s("fireBall"), d.s("crateToDrop"), d.s("servergibs"), d.gibs.clone());
-    let max_crates = d.i("maxCratesToSpawn", 3);
+    let (max_crates, explosion) = (d.i("maxCratesToSpawn", 3), d.s("explosionEffect"));
     if !marker.is_empty() {
         crate::events::spawn(world, &marker, b.pos.into());
     }
+    let eye = super::turret::world_position(world, &b, "mainTurretEyePos");
+    crate::weapons::effects::run_broadcast(world, &explosion, eye, UP);
     let group = crate::events::heli::wreck::create_gibs_from(world, &gib_path, &gibs, b.pos, b.rot, PVec3::ZERO);
     let fireball = world.resource::<crate::truth::Prefabs>().id_of(&fire_path);
     for _ in 0..12 - max_crates {
@@ -122,20 +134,15 @@ pub fn on_died(world: &mut World, e: Entity, _info: &HitInfo) {
             crate::item_physics::launch(world, f, v);
         }
     }
+    let load = crate::events::heli::wreck::CrateDrop { site: ON_DIED, died: e, path: crate_path, fireball, inherit: PVec3::ZERO, gibs: group };
     for _ in 0..max_crates {
         let s = sphere(world);
         let s = unity::normalized_v(v3(s.x, 0.0, s.z));
-        let at = b.pos + v3(0.0, 1.5, 0.0) + s * crate::rand::range(world, ON_DIED, 2.0, 3.0);
-        let c = crate::events::heli::wreck::spawn_rotated(world, &crate_path, at, unity::look_rotation(s, UP));
-        let v = s * crate::rand::range(world, ON_DIED, 1.0, 3.0);
-        crate::rand::vector3_range(world, ON_DIED, -1.75, 1.75);
-        if let Some(c) = c {
-            crate::item_physics::launch(world, c, v);
-            let lock = fireball.and_then(|id| crate::weapons::fireball::spawn_fireball(world, id, at, None));
-            crate::events::heli::wreck::set_locking_ent(world, c, lock);
-            crate::plugins::combat_hooks::crate_spawned(world, e, c);
-        }
+        load.drop(world, b.pos, s);
     }
     super::scientists::kill_spawned_scientists(world, e);
+    if let Some(p) = info.initiator.filter(|&p| world.get::<crate::entity::player::Player>(p).is_some()) {
+        crate::clans::score::add_clan_score(world, p, crate::clans::score::DESTROYED_BRADLEY);
+    }
     crate::entity::kill::kill_mode(world, e, rsf_net::DestroyMode::GIB);
 }
