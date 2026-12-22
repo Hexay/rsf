@@ -47,10 +47,7 @@ pub fn check_model_state(world: &mut World, player: Entity, keep_ducked: bool) {
     if keep_ducked {
         ms.flags = ms.flags & !model_flags::DUCKED | p.model_state.flags & model_flags::DUCKED;
     }
-    super::save_player::update_model_state(&mut ms, p.flags, p.lifestate == life::DEAD);
-    if p.lifestate != life::DEAD && !p.has(super::player::flags::SPECTATING) {
-        ms.flags = ms.flags & !model_flags::MOUNTED | if mounted { model_flags::MOUNTED } else { 0 };
-    }
+    super::save_player::update_model_state(&mut ms, p.flags, p.lifestate == life::DEAD, mounted);
     p.model_state = ms;
 }
 

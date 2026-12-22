@@ -37,7 +37,8 @@ pub(super) fn save_player(world: &World, e: Entity, p: &Player, info: SaveInfo, 
             .and_then(|s| s.0.get(&info.for_connection))
             .and_then(|&v| world.get::<Player>(v))
             .is_some_and(|v| v.has(flags::IS_ADMIN));
-    save_base_player(p, world.get::<PlayerInventory>(e), (info, info.game_time(world)), viewer_admin, msg);
+    let mounted = world.get::<crate::vehicle::Mounted>(e).is_some();
+    save_base_player(p, world.get::<PlayerInventory>(e), (info, info.game_time(world)), viewer_admin, mounted, msg);
     let unredacted = info.for_disk || viewer_admin || p.owner == Some(info.for_connection);
     if let Some(bp) = msg.base_player.as_deref_mut() {
         bp.current_team = crate::teams::saved_current_team(world, p.userid, unredacted);
@@ -92,6 +93,7 @@ fn save_base_player(
     inv: Option<&PlayerInventory>,
     (info, time): (SaveInfo, f32),
     viewer_admin: bool,
+    mounted: bool,
     msg: &mut ProtoEntity,
 ) {
     let owner = p.owner == Some(info.for_connection);
@@ -105,7 +107,7 @@ fn save_base_player(
         skin_mesh: -1.0,
         model_state: Some(Box::new({
             let mut ms = p.model_state.clone();
-            update_model_state(&mut ms, p.flags, p.lifestate == super::player::life::DEAD);
+            update_model_state(&mut ms, p.flags, p.lifestate == super::player::life::DEAD, mounted);
             ms
         })),
         inventory: inv.map(|i| Box::new(i.save(owner, info.for_disk))),
@@ -138,10 +140,10 @@ fn save_base_player(
 }
 
 /// port: BasePlayer.UpdateModelState — alive and not spectating: the flag-backed bits follow
-/// `flags` (a player's, or a player-type NPC's record: `npc::save`).
-/// TODO(exact): `mounted` is left to the mount save (vehicle::mount) or the record; `isInvisible` isn't modelled.
+/// `flags` (a player's, or a player-type NPC's record: `npc::save`), `mounted` is `isMounted`.
+/// TODO(exact): `isInvisible` isn't modelled.
 #[crate::probe::hit]
-pub fn update_model_state(ms: &mut ModelState, flags: i32, dead: bool) {
+pub fn update_model_state(ms: &mut ModelState, flags: i32, dead: bool, mounted: bool) {
     use super::player_flags::pf;
     if dead || flags & pf::SPECTATING == pf::SPECTATING {
         return;
@@ -149,6 +151,7 @@ pub fn update_model_state(ms: &mut ModelState, flags: i32, dead: bool) {
     let has = |f: i32| flags & f == f;
     for (bit, on) in [
         (model_flags::SLEEPING, has(pf::SLEEPING)),
+        (model_flags::MOUNTED, mounted),
         (model_flags::RAGDOLLING, has(pf::RAGDOLLING)),
         (model_flags::RELAXED, has(pf::RELAXED)),
         (model_flags::CRAWLING, has(pf::WOUNDED) && !has(pf::INCAPACITATED)),
