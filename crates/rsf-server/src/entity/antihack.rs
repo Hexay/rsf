@@ -269,6 +269,7 @@ pub fn antihack_frame(world: &mut World) {
 /// A validated move: the server position, its broadcast, the group move, tick history, colliders.
 fn move_to(world: &mut World, e: Entity, to: rsf_physics::Vec3, now: f32) {
     place(world, e, to);
+    super::net_cache::invalidate(world, e);
     let mut ent = world.entity_mut(e);
     ent.insert(PositionDirty);
     try_schedule_group_update(&mut ent, now);

@@ -99,6 +99,8 @@ fn contents_survive_save_and_load() {
     let jug = w.get::<PlayerInventory>(me).unwrap().containers.item(uid).cloned().unwrap();
     let saved = save_item(&jug);
     let loaded = load_item(&saved, w.resource::<ItemDefinitions>()).unwrap();
-    assert_eq!(loaded.contents, jug.contents);
+    // `dirty` and `unsent` together are vanilla's `dirty`
+    let vanilla = |c: &crate::item::ItemContainer| crate::item::ItemContainer { dirty: c.dirty || c.unsent, unsent: false, ..c.clone() };
+    assert_eq!(loaded.contents.as_deref().map(vanilla), jug.contents.as_deref().map(vanilla));
     assert_eq!(save_item(&loaded), saved);
 }

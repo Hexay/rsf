@@ -86,7 +86,9 @@ pub fn delta(world: &World) -> f32 {
 
 /// After boot: the next step is vanilla's start frame.
 pub fn install(world: &mut World, dt: f64, c: &super::DetermConvars) {
-    crate::persist::boot_cache::build(world);
+    if super::det(world) {
+        crate::persist::boot_cache::build(world);
+    }
     let frame = world.resource::<SimTime>().frame + 1;
     let seed = c.seed.unwrap_or(1);
     let draws = load_or_off("rsf.detfill", c.fill.as_deref(), census::load).unwrap_or_default();
@@ -153,6 +155,9 @@ pub fn install_free(world: &mut World) {
         return;
     }
     boot_world(world, fresh_world(world));
+    if crate::persist::boot_cache::is_live(world) {
+        crate::persist::boot_cache::build(world);
+    }
 }
 
 /// ServerMgr's boot after the load: on a fresh world SpawnMapEntities and InitialSpawn's

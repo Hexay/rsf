@@ -153,6 +153,7 @@ pub fn save_now(world: &mut World) -> bool {
     let Some(path) = p.path.as_deref() else {
         return false;
     };
+    boot_cache::warm_up(world);
     let (bytes, n) = write::to_bytes(world);
     match write::write_file(path, &bytes, p.backups) {
         Ok(()) => {

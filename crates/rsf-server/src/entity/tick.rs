@@ -165,6 +165,7 @@ fn on_receive_tick(
         return;
     }
     if turned.is_some() {
+        super::net_cache::invalidate(world, e);
         // port: BasePlayer.NetworkPositionTick — a turn alone is broadcast and schedules the group update.
         let mut ent = world.entity_mut(e);
         ent.remove::<super::player_pins::PreWindowView>();
