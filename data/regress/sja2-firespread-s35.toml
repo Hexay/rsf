@@ -27,7 +27,7 @@ max_differ = 136
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 2
-max_state_diffs = 240
+max_state_diffs = 239
 max_payload_diffs = 118
 absent = [
     "ConsoleCommand extra destroy player_corpse @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
