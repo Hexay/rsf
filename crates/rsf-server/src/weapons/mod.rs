@@ -12,6 +12,7 @@ pub mod effects;
 pub mod explosive;
 pub mod fire_pins;
 pub mod fireball;
+pub mod fishing_rod;
 pub mod flight;
 pub mod flamethrower;
 pub mod handcuffs;

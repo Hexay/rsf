@@ -79,6 +79,7 @@ mod hammer_vanilla;
 mod repair_vanilla;
 mod handshake;
 mod harness;
+mod held_tools;
 mod holster;
 mod sash;
 mod inventory;
