@@ -67,6 +67,8 @@ pub enum Step {
     RpcBool(String, String, bool),
     /// `rpcx <prefab> <Type.Method> <hex>`: raw argument bytes (a `msg.read.Proto<T>()` body).
     RpcRaw(String, String, Vec<u8>),
+    /// `rpch <itemid> <Type.Method> <target prefab> <hex>` (script_hold.rs).
+    RpcHeld(i32, String, String, Vec<u8>),
     Wait(u64),
     /// `joined [ms]`: idles until every bot's join has finished (joined or failed), at most `ms`
     /// (60000).
@@ -203,6 +205,7 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
             "rpci" => Step::RpcInt(word(w.next(), line)?, word(w.next(), line)?, num(w.next(), line)?, w.next().map(|b| b == "1")),
             "rpcb" => Step::RpcBool(word(w.next(), line)?, word(w.next(), line)?, word(w.next(), line)? == "1"),
             "rpcx" => Step::RpcRaw(word(w.next(), line)?, word(w.next(), line)?, hex(&word(w.next(), line)?, line)?),
+            "rpch" => Step::RpcHeld(num(w.next(), line)?, word(w.next(), line)?, word(w.next(), line)?, hex(&word(w.next(), line)?, line)?),
             "wait" => Step::Wait(num(w.next(), line)?),
             "joined" => Step::Joined(w.next().map_or(Ok(60_000), |s| num(Some(s), line))?),
             "god" => Step::God,
@@ -262,6 +265,7 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         Step::RpcInt(prefab, method, arg, b) => script_ent::rpc(bot, prefab, method, 0, RpcArg::Int(*arg, *b)).await,
         Step::RpcBool(prefab, method, b) => script_ent::rpc(bot, prefab, method, 0, RpcArg::Bool(*b)).await,
         Step::RpcRaw(prefab, method, bytes) => script_ent::rpc(bot, prefab, method, 0, RpcArg::Raw(bytes)).await,
+        Step::RpcHeld(item, method, target, bytes) => super::script_hold::rpc_held(bot, *item, method, target, bytes).await,
         Step::Wait(ms) => bot.idle(*ms).await,
         Step::Joined(ms) => wait_joined(bot, *ms).await,
         Step::God => Ok(()),

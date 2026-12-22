@@ -19,6 +19,7 @@ use super::flight::Body;
 use super::world_object::{EntityFlags, flags};
 use crate::entity::bounds::rotation_of;
 use crate::entity::net_cached::with_query;
+use crate::entity::save::SaveInfo;
 use crate::entity::{NetworkDirty, Networkable, Transform, kill};
 use crate::rand;
 use crate::sim::SimTime;
@@ -267,7 +268,7 @@ fn explosion_normal(world: &World, e: Entity, f: &ExplosiveFields) -> PVec3 {
 
 /// `DudTimedExplosive.Save` (`dudExplosive.fuseTimeLeft`) and `RFTimedExplosive.Save`
 /// (`explosive.creatorID`; the disk `freq`: [`save_disk`]).
-pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
+pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     let Some(x) = world.get::<Explosive>(e) else {
         return;
     };
@@ -286,10 +287,15 @@ pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
         }));
     }
     if fields(world, e).is_some_and(|f| f.dud.is_some()) {
-        msg.dud_explosive = Some(Box::new(DudExplosive {
-            fuse_time_left: x.explode_time - crate::sim::realtime(world),
-        }));
+        save_dud(world, e, info, msg);
     }
+}
+
+/// port: DudTimedExplosive.Save
+#[crate::probe::hit]
+fn save_dud(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
+    let Some(x) = world.get::<Explosive>(e) else { return };
+    msg.dud_explosive = Some(Box::new(DudExplosive { fuse_time_left: x.explode_time - info.real_time(world) }));
 }
 
 /// `RFTimedExplosive.Save`'s forDisk `explosive.freq` (`GetFrequency`: ours arms no RF C4, so

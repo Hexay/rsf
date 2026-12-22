@@ -47,7 +47,7 @@ fn save_of(w: &World, e: Entity) -> Option<P::Entity> {
     // a field read, not a call: the Save chain's records stay out of the trace
     let _quiet = crate::probe::muted();
     let sim = w.resource::<crate::sim::SimTime>();
-    let info = SaveInfo { for_connection: SaveInfo::NO_CONNECTION, time: sim.seconds(), frame: sim.frame, for_disk: true };
+    let info = SaveInfo::disk(sim.seconds(), sim.frame);
     crate::entity::save::save(w, e, info)
 }
 

@@ -136,7 +136,7 @@ fn a_blocked_turn_stops_and_resets_the_aim() {
 fn the_snapshot_carries_the_ballista_gun() {
     let mut b = Bal::new();
     let snap = |b: &Bal| {
-        let info = SaveInfo { for_connection: ConnId(1), time: 0.0, frame: 0, for_disk: false };
+        let info = SaveInfo { for_connection: ConnId(1), time: 0.0, frame: 0, for_disk: false, real: None };
         save(b.h.sim.world(), b.gun, info).unwrap().ballista_gun
     };
     let g = snap(&b).expect("ballistaGun");

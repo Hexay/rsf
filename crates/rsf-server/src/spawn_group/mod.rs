@@ -15,6 +15,7 @@ pub mod counters_port;
 mod create;
 mod data;
 pub mod dungeon_cells;
+mod dungeon_fields;
 pub mod dungeon_fresh;
 pub mod dungeon_grid;
 pub mod dungeon_path_port;
