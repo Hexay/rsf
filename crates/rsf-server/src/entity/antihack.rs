@@ -227,12 +227,11 @@ pub fn antihack_frame(world: &mut World) {
                 move_to(world, e, to, time.seconds());
                 super::antihack_speed::refresh(world, e, to);
             }
-            if super::body_facing::finalize_view(world, e, time.seconds()) || moved {
-                if let Some(view) = super::player_pins::view_angles(world, e)
-                    && let Some(mut p) = world.get_mut::<Player>(e)
-                {
-                    super::body_facing::network_update(&mut p, view);
-                }
+            if (super::body_facing::finalize_view(world, e, time.seconds()) || moved)
+                && let Some(view) = super::player_pins::view_angles(world, e)
+                && let Some(mut p) = world.get_mut::<Player>(e)
+            {
+                super::body_facing::network_update(&mut p, view);
             }
             super::player_model::set_water_level(world, e);
             for v in &out.violations {
