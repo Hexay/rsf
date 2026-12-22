@@ -12,7 +12,11 @@ use crate::world::WorldInfo;
 
 /// The grid cell of `e`'s position at its prefab's `networkRange`.
 pub fn grid_group(world: &World, e: Entity) -> u32 {
-    let pos = world.get::<Transform>(e).map_or(crate::math::Vec3::ZERO, |t| t.position);
+    // Gotcha: a `Parented` rider's `Transform` is its world pose as of its last write, not as its parent moves on
+    let pos = match world.get::<crate::weapons::world_object::Parented>(e) {
+        Some(_) => super::bounds::world_frame(world, e).0.into(),
+        None => world.get::<Transform>(e).map_or(crate::math::Vec3::ZERO, |t| t.position),
+    };
     let range = world
         .get::<Networkable>(e)
         .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
@@ -185,7 +189,17 @@ pub fn inherits_network_group(world: &World, e: Entity) -> bool {
     if p.is("CargoShipContainer") {
         return crate::events::cargo::crane::container::should_inherit_network_group();
     }
+    // CCTV_RC.isOnCargoShip
+    if p.is("CCTV_RC") && on_cargo_ship(world, e) {
+        return false;
+    }
     !OWN_GROUP_TYPES.iter().any(|t| p.is(t))
+}
+
+/// `GetComponentInParent<CargoShip>() != null`
+fn on_cargo_ship(world: &World, e: Entity) -> bool {
+    let up = |&e: &Entity| crate::children::parent_of(world, e);
+    std::iter::successors(up(&e), up).take(8).any(|p| crate::deployable::ctx::is(world, p, "CargoShip"))
 }
 
 fn inherits_network_group_vector(world: &mut World, v: &crate::vector::Vector) -> Result<Option<crate::vector::Json>, String> {

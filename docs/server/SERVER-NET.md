@@ -118,9 +118,13 @@ other commands are logged and ignored.
 
 Mission valid states (`notify/missions.rs`): EnterGame and the RPC run
 `PlayerRequestedValidStatesUpdate` — a running queue waits, a request 3 s after the last queue
-start runs one (answered one frame later to waiters awake and connected), else the table goes out
-at once. The providers (monument `NPCMissionProvider`s, not spawned) and validity are not ported:
-the botfarm replay pins vanilla's first list (`rsf.pins` `missions`); without it nothing is sent.
+start runs one (answered to waiters awake and connected when it ends: the same frame under lockstep,
+else one later), else the table goes out at once. The providers are the saved monument NPCs. A
+mission's validity comes from missions.json, or from the pins (`rsf.pins` `missions`, the replay's
+first recorded list), or from its position generators (`notify/mission_positions.rs`,
+`world_position_generator.rs`; they draw). Those need positiongenerators.json,
+`missionpoints.<size>.<seed>.json` and `monuments.<size>.<seed>.json`. Dive sites' mission points are
+the live entities'. World-reading objectives (deep sea) aren't ported: such a mission counts as valid.
 
 ### Contacts
 
@@ -162,7 +166,7 @@ RequestUserInformation, Approved, [World × n]
 GroupEnter 1, GroupEnter 0                 PlayerInit of a dead player: Limbo + its near ring
 Entities(own, dead, Connected|ReceivingSnapshot 264, modelState 4, createdThisFrame)
 [Entities(net_global)]                     only if ClientReady.globalNetworking (real client: no)
-RPC StartLoading                           end of PlayerInit
+RPC StartLoading, ReceiveCargoPatrolPath   end of PlayerInit (the path needs the world's cargo dump)
 GroupEnter × 229, GroupChange(own)         Respawn → RespawnAt → UpdateNetworkGroup out of Limbo
 Entities(own, alive, |Sleeping|ServerFall 262424, modelState 12)   RespawnAt's immediate update
 RPC StartLoading                           end of RespawnAt

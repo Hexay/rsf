@@ -753,6 +753,8 @@ macro_rules! T_BasePlayer_generated { () => {
     #[allow(non_snake_case)]
     fn BasePlayer__cachedCraftLevel(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BasePlayer", "cachedCraftLevel") }
     #[allow(non_snake_case)]
+    fn BasePlayer__cachedOceanPaths(&mut self) -> Self::R { self.static_get("BasePlayer.cachedOceanPaths") }
+    #[allow(non_snake_case)]
     fn BasePlayer__cachedProtection(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BasePlayer", "cachedProtection") }
     #[allow(non_snake_case)]
     fn BasePlayer__clanId(&mut self, this: Self::R) -> i64 { self.part_get_of(this, "BasePlayer", "clanId") }
@@ -883,6 +885,8 @@ macro_rules! T_BasePlayer_generated { () => {
     fn set_BasePlayer__activeTalkingToNpc(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BasePlayer", "activeTalkingToNpc", v) }
     #[allow(non_snake_case)]
     fn set_BasePlayer__cachedCraftLevel(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "BasePlayer", "cachedCraftLevel", v) }
+    #[allow(non_snake_case)]
+    fn set_BasePlayer__cachedOceanPaths(&mut self, v: Self::R) { self.static_set("BasePlayer.cachedOceanPaths", v) }
     #[allow(non_snake_case)]
     fn set_BasePlayer__cachedProtection(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BasePlayer", "cachedProtection", v) }
     #[allow(non_snake_case)]

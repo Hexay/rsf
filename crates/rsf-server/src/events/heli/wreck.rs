@@ -71,10 +71,59 @@ pub fn create_gibs_from(world: &mut World, path: &str, gibs: &[GibPose], pos: PV
         let [x, y, z] = crate::rand::vector3_range(world, "ServerGib.CreateGibs", -1.0, 1.0);
         let Some(g) = g else { continue };
         world.entity_mut(g).insert(crate::item_physics::gib::GibPiece { index: index as u16, group });
+        crate::entity::colliders::rebuild_colliders(world, g);
         crate::item_physics::launch_spinning(world, g, inherit + n * 3.0, unity::normalized_v(rsf_physics::v3(x, y, z)));
         crate::item_physics::net_position::start_synced(world, g);
     }
     group
+}
+
+/// The crates one `OnDied` (`PatrolHelicopter`'s and `BradleyAPC`'s are the same code) drops.
+pub struct CrateDrop {
+    /// The dying type's draw site.
+    pub site: &'static str,
+    pub died: Entity,
+    pub path: String,
+    pub fireball: Option<u32>,
+    /// The wreck's velocity.
+    pub inherit: PVec3,
+    /// The wreck's gibs, which the crates ignore.
+    pub gibs: u32,
+}
+
+impl CrateDrop {
+    /// A crate 2–3 m out from 1.5 m over `from` along `dir`, facing it, given a Rigidbody
+    /// (`physx::kinds::Kind::Crate`) flung 1–3 m/s along `dir`; its locking fireball burns on it.
+    pub fn drop(&self, world: &mut World, from: PVec3, dir: PVec3) {
+        let at = from + rsf_physics::v3(0.0, 1.5, 0.0) + dir * crate::rand::range(world, self.site, 2.0, 3.0);
+        // its SpawnLoot's draws are OnDied's too: the speed and the spin come after them
+        let c = crate::rand::with_nested(world, self.site, |w| spawn_rotated(w, &self.path, at, unity::look_rotation(dir, PVec3::UP)));
+        let v = self.inherit + dir * crate::rand::range(world, self.site, 1.0, 3.0);
+        let [x, y, z] = crate::rand::vector3_range(world, self.site, -1.75, 1.75);
+        let Some(c) = c else { return };
+        world.entity_mut(c).insert(crate::item_physics::gib::IgnoresGibs(self.gibs));
+        crate::entity::colliders::rebuild_colliders(world, c);
+        crate::item_physics::launch_spinning(world, c, v, rsf_physics::v3(x, y, z));
+        crate::item_physics::net_position::start_synced(world, c);
+        let lock = self.fireball.and_then(|id| crate::weapons::fireball::spawn_on(world, id, c));
+        set_locking_ent(world, c, lock);
+        crate::plugins::combat_hooks::crate_spawned(world, self.died, c);
+    }
+}
+
+/// Every locking fireball's `Transform` after its falling crate's, moved ones ticking
+/// (`transform.hasChanged` is the hierarchy's).
+pub fn carry_locking_ents(world: &mut World) {
+    let locks: Vec<Entity> = with_query::<&CrateLock, (), _>(world, |q, w| q.iter(w).map(|l| l.by).collect());
+    for by in locks {
+        let Some((pos, rot)) = crate::children::parenting::world_pose(world, by) else { continue };
+        let euler: crate::math::Vec3 = unity::euler_angles(rot).into();
+        let still = world.get::<crate::entity::Transform>(by).is_none_or(|t| t.position == pos.into() && t.rotation == euler);
+        if !still {
+            crate::children::parenting::set_pose(world, by, pos, rot);
+            crate::item_physics::net_position::mark_changed(world, by);
+        }
+    }
 }
 
 fn set_locked(world: &mut World, e: Entity, on: bool) {

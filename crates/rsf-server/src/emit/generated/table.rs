@@ -137,6 +137,8 @@ emit_table! {
     "BaseLiquidVessel.OnHeldChanged" => emit_BaseLiquidVessel__OnHeldChanged, this, ();
     "BaseLiquidVessel.StopFilling" => emit_BaseLiquidVessel__StopFilling, this, ();
     "BaseMission.PlayerRequestedValidStatesUpdate" => emit_BaseMission__PlayerRequestedValidStatesUpdate, static, (a0 "player": Ref);
+    "BaseMission.PositionGenerator.TryAlignToGround" => emit_BaseMission_PositionGenerator__TryAlignToGround, static, (a0 "wishPosition": Vec3, a1 "correctedPosition": Vec3 out);
+    "BaseMission.PositionGenerator.TryGetPosition" => emit_BaseMission_PositionGenerator__TryGetPosition, this, (a0 "instance": Ref, a1 "outPosition": Vec3 out, a2 "depth": I32);
     "BaseMission.UpdateMissionValidStateWorkQueue.IsValidToRun" => emit_BaseMission_UpdateMissionValidStateWorkQueue__IsValidToRun, this, (a0 "entity": Ref);
     "BaseModularVehicle.GetSocket" => emit_BaseModularVehicle__GetSocket, this, (a0 "index": I32);
     "BaseModularVehicle.MountEligable" => emit_BaseModularVehicle__MountEligable, this, (a0 "player": Ref);
@@ -235,6 +237,7 @@ emit_table! {
     "BasePlayer.ResetWoundingVars" => emit_BasePlayer__ResetWoundingVars, this, ();
     "BasePlayer.SV_ClothingChanged" => emit_BasePlayer__SV_ClothingChanged, this, ();
     "BasePlayer.ScaleDamage" => emit_BasePlayer__ScaleDamage, this, (a0 "info": Hit);
+    "BasePlayer.SendCargoPatrolPath" => emit_BasePlayer__SendCargoPatrolPath, this, ();
     "BasePlayer.SendDeathInformation" => emit_BasePlayer__SendDeathInformation, this, ();
     "BasePlayer.SendRespawnOptions" => emit_BasePlayer__SendRespawnOptions, this, ();
     "BasePlayer.SendWoundedInformation" => emit_BasePlayer__SendWoundedInformation, this, (a0 "timeLeft": F32);
@@ -1112,6 +1115,8 @@ emit_table! {
     "World.get_Seed" => emit_World__get_Seed, static, ();
     "World.get_Size" => emit_World__get_Size, static, ();
     "WorldItem.Save" => emit_WorldItem__Save, this, (a0 "info": Save);
+    "WorldPositionGenerator.PrecalculatePositions" => emit_WorldPositionGenerator__PrecalculatePositions, static, (a0 "positionGenerator": Ref);
+    "WorldPositionGenerator.TrySample" => emit_WorldPositionGenerator__TrySample, this, (a0 "origin": Vec3, a1 "minDist": F32, a2 "maxDist": F32, a3 "minDist_2x": F32, a4 "maxDist_2x": F32, a5 "position": Vec3 out);
     "WorldSplineData.GetPointCubicHermite" => emit_WorldSplineData__GetPointCubicHermite, this, (a0 "distance": F32);
     "BasePlayer.ApplyWoundedStartTime" => emit_BasePlayer__ApplyWoundedStartTime, this, ();
     "BasePlayer.get_IsAiming" => emit_BasePlayer__get_IsAiming, this, ();
@@ -1130,6 +1135,6 @@ emit_table! {
     "PlayerMetabolism.UpdateWorkbenchFlags" => emit_PlayerMetabolism__UpdateWorkbenchFlags, this, ();
     "RidableHorse.get_IsForSale" => emit_RidableHorse__get_IsForSale, this, ();
     "UnityEngine.Vector3Ex.Magnitude2D" => emit_UnityEngine_Vector3Ex__Magnitude2D, static, (a0 "v": Vec3);
-    "UnityEngine.Vector3Ex.Direction" => emit_UnityEngine_Vector3Ex__Direction, static, (a0 "aimAt": Vec3, a1 "aimFrom": Vec3);
     "UnityEngine.Vector3Ex.WithY" => emit_UnityEngine_Vector3Ex__WithY, static, (a0 "v": Vec3, a1 "y": F32);
+    "UnityEngine.Vector3Ex.Direction" => emit_UnityEngine_Vector3Ex__Direction, static, (a0 "aimAt": Vec3, a1 "aimFrom": Vec3);
 }

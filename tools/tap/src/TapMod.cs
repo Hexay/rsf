@@ -70,6 +70,7 @@ namespace Rsf.Tap
                 CarShapesTap.Arm(_harmony, _dir);
                 ConstraintIdsTap.Arm(_harmony, _dir);
                 SolverDumpTap.Arm();
+                BodyStepTap.Arm(_harmony, _dir);
                 PxCensusTap.Arm(_harmony, _dir);
                 OcclusionTap.Arm(_harmony);
                 // Last: it patches every Assembly-CSharp method, the hooks above included.

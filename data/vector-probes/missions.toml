@@ -1,0 +1,45 @@
+# Mission positions and the cargo path sent at a join (data/scenarios/missions.txt): BaseMission.PositionGenerator,
+# WorldPositionGenerator, BasePlayer.SendCargoPatrolPath. Decoded by rsf-server's `notify/mission_vectors.rs`.
+
+[[probe]]
+fn = "WorldPositionGenerator.PrecalculatePositions"
+clock = true
+watch = ["positionGenerator.name", "positionGenerator.FilterCutoff", "positionGenerator.aboveWater", "positionGenerator.MaxSlopeRadius", "positionGenerator.MaxSlopeDegrees", "positionGenerator.CheckSphereRadius", "positionGenerator.CheckSphereMask.value", "positionGenerator.Filter.SplatType", "positionGenerator.Filter.BiomeType", "positionGenerator.Filter.TopologyAny", "positionGenerator.Filter.TopologyAll", "positionGenerator.Filter.TopologyNot"]
+statics = ["WorldPositionGenerator.precalculatePositionsInstance.name", "WorldPositionGenerator.res", "WorldPositionGenerator.map", "WorldPositionGenerator.precalculatePositionsInstance._origin", "WorldPositionGenerator.precalculatePositionsInstance._area", "WorldPositionGenerator.precalculatePositionsInstance._quadtree.Root.Value"]
+cap = 40
+
+[[probe]]
+fn = "WorldPositionGenerator.TrySample"
+clock = true
+rng = true
+ret = true
+state = ["name", "isInitialized","_processedValuesCache.Keys.*.origin", "_processedValuesCache.Keys.*.minDist", "_processedValuesCache.Keys.*.maxDist"]
+statics = ["BaseMission.blockedPoints.Values.*.*"]
+cap = 200
+
+[[probe]]
+fn = "BaseMission.PositionGenerator.TryAlignToGround"
+clock = true
+ret = true
+statics = ["BaseMission.missionsenabled"]
+cap = 200
+
+[[probe]]
+fn = "BaseMission.PositionGenerator.TryGetPosition"
+save = true
+roots = ["DeployableBoomBox.ServerStaticInstances"]
+clock = true
+rng = true
+ret = true
+watch = ["instance.missionID", "instance.GetMissionProvider().ProviderPosition()"]
+state = ["worldPositionGenerator.isInitialized","identifier", "minDistForMovePoint", "maxDistForMovePoint", "allowDoubleDistanceIfNoOptionsAreFound", "relativeTo", "positionType", "Flags", "ExclusionFlags", "worldPositionGenerator.name", "worldPositionGenerator._processedValuesCache.Keys.*.origin", "worldPositionGenerator._processedValuesCache.Keys.*.minDist", "worldPositionGenerator._processedValuesCache.Keys.*.maxDist"]
+statics = ["BaseMission.blockedPoints.Values.*.*", "MissionPoint.server_allMissionPoints.*.Flags", "MissionPoint.server_allMissionPoints.*.transform.position", "TerrainMeta.Path.DungeonBaseEntrances.*.transform.position"]
+cap = 200
+
+[[probe]]
+fn = "BasePlayer.SendCargoPatrolPath"
+save = true
+clock = true
+state = ["transform.rotation"]
+statics = ["BaseBoat.generate_paths", "BasePlayer.cachedOceanPaths.cargoPatrolPath", "BasePlayer.cachedOceanPaths.harborApproaches.*.vectorPoints"]
+cap = 10

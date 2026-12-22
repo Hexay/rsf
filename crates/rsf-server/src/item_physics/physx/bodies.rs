@@ -18,6 +18,18 @@ pub fn launch_spinning(world: &mut World, e: Entity, v: rsf_physics::Vec3, w: rs
     world.entity_mut(e).insert(PhysxBody::Pending { v: [v.x, v.y, v.z], w: [w.x, w.y, w.z], asleep: false });
 }
 
+/// A spawn group's spawn that is a free Rigidbody in vanilla (a hackable crate, an item pickup) falls from its
+/// spawn point: it joins at the next step at rest.
+pub fn spawned(world: &mut World, e: Entity) {
+    if !super::takes(world, e) || world.get::<PhysxBody>(e).is_some() || world.get::<ItemBody>(e).is_some() {
+        return;
+    }
+    launch_spinning(world, e, rsf_physics::Vec3::ZERO, rsf_physics::Vec3::ZERO);
+    if world.get::<PositionTick>(e).is_none() {
+        net_position::start_synced(world, e);
+    }
+}
+
 fn is_root(world: &World, e: Entity) -> bool {
     world.get::<Restored>(e).and_then(|r| r.0.parent.as_ref()).is_none_or(|p| p.uid.0 == 0)
 }
@@ -67,8 +79,14 @@ fn add(s: &mut Scene, (_, kind, v, w, asleep, p, r): Pending, rid: Option<u32>) 
     for &(index, pose) in &built.moved {
         s.world.move_shape(id, index, pose, com);
     }
+    for &index in &built.detached {
+        s.world.detach_shape(id, index);
+    }
     if built.lock != 0 {
         s.world.set_lock_flags(id, built.lock);
+    }
+    if built.frozen != 0 {
+        s.world.freeze_rotation(id, built.frozen);
     }
     if built.reports {
         s.world.set_reports(id);
@@ -117,7 +135,7 @@ pub fn add_pending(world: &mut World, now: f32) {
                 if tracing::enabled!(target: "physx_trace", tracing::Level::DEBUG)
                     && let Some(s) = world.get_non_send::<Scene>()
                 {
-                    tracing::debug!(target: "physx_trace", "added body {id} rid {:?}", s.world.rigid_id(id, false));
+                    tracing::debug!(target: "physx_trace", "added body {id} rid {:?} {:?} {:?}", s.world.rigid_id(id, false), s.world.mass_frame(id), s.world.state(id));
                 }
                 if let Some(dv) = world.entity_mut(e).take::<crate::item_physics::VelocityChange>()
                     && let Some(mut s) = world.get_non_send_mut::<Scene>()
@@ -125,7 +143,7 @@ pub fn add_pending(world: &mut World, now: f32) {
                     s.world.add_velocity_change(id, [dv.0.x, dv.0.y, dv.0.z]);
                 }
                 world.entity_mut(e).insert(PhysxBody::Live { id, asleep });
-                if matches!(kind, Kind::FireBall { .. }) {
+                if matches!(kind, Kind::FireBall { .. } | Kind::Crate { .. }) {
                     world.entity_mut(e).insert(super::interp::Interp::at(p));
                 }
                 super::reference::record(world, e, p);
