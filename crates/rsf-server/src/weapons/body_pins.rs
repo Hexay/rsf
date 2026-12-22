@@ -79,7 +79,7 @@ pub fn clock(world: &World) -> Option<f64> {
 
 /// `Time.fixedTime`'s phase mod the step in vanilla's `Time.time`, from the tap's marker rows
 /// (`clock_ticks.fixed`); None without them or without `frame_origin` (Time.time unknown).
-fn recorded_phase(world: &World) -> Option<f64> {
+pub fn recorded_phase(world: &World) -> Option<f64> {
     let p = world.get_resource::<SpawnPins>()?;
     p.clocks.frame_origin?;
     let row = p.clocks.fixed.get("0")?.front()?;

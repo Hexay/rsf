@@ -8,7 +8,7 @@ use serde_json::{Map, Value};
 use crate::check::{Outcome, Port, check};
 use crate::format::{Node, Vector};
 
-/// The recorded outputs of `v` (a pass) whose change fails it: `ret`, changed and kept fields, callees,
+/// The recorded outputs of `v` (a pass) whose change fails it: `ret`, `out` params, changed and kept fields, callees,
 /// statics, Random state. Kept fields stop at the first that does.
 pub fn witnesses(port: &dyn Port, v: &Vector, probed: &HashSet<String>) -> Vec<String> {
     let fails = |t: &Vector| match check(port, t, probed) {
@@ -28,6 +28,11 @@ pub fn witnesses(port: &dyn Port, v: &Vector, probed: &HashSet<String>) -> Vec<S
     };
     if let Some(r) = &v.ret {
         attempt("ret".into(), &|t| t.ret = Some(bump(r)));
+    }
+    for (k, x) in &v.out {
+        attempt(format!("out {k}"), &|t| {
+            t.out.insert(k.clone(), bump(x));
+        });
     }
     if !v.partial && !v.calls.is_empty() {
         attempt("calls".into(), &|t| {

@@ -34,7 +34,7 @@ fn prefab_is(world: &World, e: Entity, t: &str) -> bool {
 #[crate::probe::hit]
 pub(super) fn radial_damage(world: &mut World, e: Entity, f: &FireBallFields) {
     let creator = world.get::<super::FireBall>(e).and_then(|b| b.creator);
-    let pos: PVec3 = world.get::<Transform>(e).map_or(PVec3::ZERO, |x| x.position.into());
+    let (pos, _) = super::positions(world, e);
     radial_damage_from(world, e, pos, creator, f);
 }
 
@@ -45,11 +45,11 @@ pub(super) fn radial_damage(world: &mut World, e: Entity, f: &FireBallFields) {
 pub(super) fn extinguish_invoke(world: &mut World, e: Entity, think: &'static str) {
     let now = crate::determinism::start::time(world);
     let ghost = crate::entity::invoke_handler::due_by(world, e, think, now)
-        .then(|| world.get::<super::FireBall>(e).cloned().zip(world.get::<Transform>(e).map(|x| PVec3::from(x.position))))
+        .then(|| world.get::<super::FireBall>(e).cloned().map(|f| (f, super::positions(world, e))))
         .flatten()
-        .filter(|(f, pos)| super::is_stationary(world, f, now, *pos));
+        .filter(|(f, (_, local))| super::is_stationary(world, f, now, *local));
     crate::entity::kill::kill(world, e);
-    if let Some((f, pos)) = ghost {
+    if let Some((f, (pos, _))) = ghost {
         radial_damage_from(world, e, pos, f.creator, &f.fields);
     }
 }

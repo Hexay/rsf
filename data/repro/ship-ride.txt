@@ -1,0 +1,17 @@
+# botfarm repro script (docs/net/REPRO.md § Scripts, `ride`): a player on a moving parent
+# (docs/server/PARENTING.md): standing, then walking on the cargo ship's deck while it sails, then in a
+# beached tugboat's wheelhouse (a dismount position). The wait before `wet` lets the tugboat's spawn pose
+# reach the bot: a replay finds a vehicle's recorded track by it. Record with
+# RSF_TAP_RAND_SITES=TerrainMeta.RandomPointOffshore,CargoShip.Spawn (docs/net/TAP-CLOCKS.md), or ours' ship starts elsewhere.
+god
+console spawn.cargoshipevent
+wait 15000
+ride cargoshiptest 0.74 9.52 23 20000
+ride cargoshiptest 0.74 9.52 23 12000 1.5
+teleport 647 -247
+wait 7000
+wet tugboat 654 -240 4 10
+wait 6000
+ride tugboat 0 5.9 1.343 15000
+flat -250 450 14
+wait 3000

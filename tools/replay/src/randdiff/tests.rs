@@ -26,32 +26,33 @@ fn log(recs: Vec<Rec>) -> Log {
 
 /// Labels only name draws: with two runs listed, a draw too many or too few on either side still parts the frame.
 #[test]
-fn a_label_hides_no_extra_or_missing_draw() {
+fn a_label_hides_no_extra_or_missing_draw() -> Result<(), Box<dyn std::error::Error>> {
     let npt = "BaseEntity.NetworkPositionTick";
     let dir = std::env::temp_dir().join(format!("rsf-det-label-{}", std::process::id()));
-    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::create_dir_all(&dir)?;
     let listed = |f: i64, id: u64| format!("{f} InvokeHandler 0 0.03125 {npt} E {id} 0.095 0.005 /p@{id}");
-    std::fs::write(dir.join("det-invokes.txt"), [listed(0, 9), listed(1, 1), listed(1, 2)].join("\n")).unwrap();
-    let mut parts = |vanilla: usize, ours: &[String]| {
+    std::fs::write(dir.join("det-invokes.txt"), [listed(0, 9), listed(1, 1), listed(1, 2)].join("\n"))?;
+    let parts = |vanilla: usize, ours: &[String]| -> Result<Option<String>, Box<dyn std::error::Error>> {
         let s0 = [1, 2, 3, 4];
         let mut g = UnityRandom::from_state(s0);
         (0..vanilla).for_each(|_| _ = g.next_u32());
         let rec = serde_json::json!({ "f": 1, "site": DO_TICK, "s0": s0, "s1": g.s, "ent": 0 });
-        std::fs::write(dir.join("det-rand.jsonl"), rec.to_string()).unwrap();
+        std::fs::write(dir.join("det-rand.jsonl"), rec.to_string())?;
         let recs = ours.iter().map(|k| Rec { frame: Some(1), key: Some(k.clone()), ..sim(0, DO_TICK, "a.rs:1", 1) }).collect();
-        let (text, json, clean) = det::diff(&dir, &log(recs), 0, 10).unwrap();
+        let (text, json, clean) = det::diff(&dir, &log(recs), 0, 10)?;
         assert_eq!(clean, json["first"].is_null(), "{text}");
-        (!clean).then(|| text.lines().next().unwrap().to_string())
+        Ok((!clean).then(|| text.lines().next().unwrap_or_default().to_string()))
     };
     let (a, b) = (jitter_key(npt, 1), jitter_key(npt, 2));
     let both = [a.clone(), b.clone()];
-    assert_eq!(parts(2, &both), None);
+    assert_eq!(parts(2, &both)?, None);
     let named = |r: Option<String>, counts: &str| assert!(r.as_deref().is_some_and(|t| t.contains(counts)), "{r:?}");
-    named(parts(3, &both), "draw 2 of 3 (ours 2)");
-    named(parts(1, &both), "draw 1 of 1 (ours 2)");
-    named(parts(2, &both[..1]), "draw 1 of 2 (ours 1)");
-    named(parts(2, &[a, b, DO_TICK.into()]), "draw 2 of 2 (ours 3)");
-    std::fs::remove_dir_all(&dir).unwrap();
+    named(parts(3, &both)?, "draw 2 of 3 (ours 2)");
+    named(parts(1, &both)?, "draw 1 of 1 (ours 2)");
+    named(parts(2, &both[..1])?, "draw 1 of 2 (ours 1)");
+    named(parts(2, &[a, b, DO_TICK.into()])?, "draw 2 of 2 (ours 3)");
+    std::fs::remove_dir_all(&dir)?;
+    Ok(())
 }
 
 #[test]

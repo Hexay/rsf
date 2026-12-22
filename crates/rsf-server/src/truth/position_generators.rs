@@ -50,6 +50,7 @@ pub struct WorldGeneratorDef {
     pub cutoff: f32,
     pub above_water: bool,
     pub max_slope_radius: f32,
+    pub max_slope_degrees: f32,
     pub check_sphere_radius: f32,
     pub check_sphere_mask: i32,
 }
@@ -143,6 +144,7 @@ pub fn assets(json: &str) -> Result<HashMap<String, WorldGeneratorDef>, Error> {
             cutoff: float(g, "FilterCutoff"),
             above_water: g.get("aboveWater").and_then(Value::as_bool).unwrap_or(false),
             max_slope_radius: float(g, "MaxSlopeRadius"),
+            max_slope_degrees: float(g, "MaxSlopeDegrees"),
             check_sphere_radius: float(g, "CheckSphereRadius"),
             check_sphere_mask: g.get("CheckSphereMask").and_then(Value::as_i64).unwrap_or(0) as i32,
         };

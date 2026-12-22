@@ -34,7 +34,7 @@ pub fn start_loading(world: &mut World, e: Entity) {
 
 /// port: BasePlayer.SendCargoPatrolPath — rebuilt per join (vanilla caches it). Nothing without
 /// the world's cargo dump. TODO(exact): `baseboat.generate_paths false` (ours has no such convar).
-#[crate::probe::hit]
+#[crate::probe::hit(vector = crate::notify::mission_vectors::send_cargo_patrol_path)]
 pub fn send_cargo_patrol_path(world: &mut World, e: Entity) {
     let Some((conn, id)) = owner(world, e) else { return };
     let Some(paths) = crate::events::cargo::ocean_paths(world) else { return };

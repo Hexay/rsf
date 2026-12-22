@@ -20,6 +20,24 @@ pub struct IgnoresGibs(pub u32);
 #[derive(Component, Debug, Clone, PartialEq, Eq)]
 pub struct GibName(pub String);
 
+/// Whether a script gave `e` the Rigidbody its prefab lacks (`ServerGib.PhysicsInit`, `OnDied`'s crates).
+pub fn has_added_body(world: &World, e: Entity) -> bool {
+    world.get::<GibPiece>(e).is_some() || world.get::<IgnoresGibs>(e).is_some()
+}
+
+/// port: ServerGib.PhysicsInit — the piece's convex MeshCollider at `at`, `rot` (Default layer).
+#[crate::probe::hit]
+pub fn collider(world: &World, e: Entity, phys: &crate::physics::Physics, at: rsf_physics::Vec3, rot: rsf_physics::Quat) -> Option<rsf_physics::Collider> {
+    let (piece, net) = (world.get::<GibPiece>(e)?, world.get::<crate::entity::Networkable>(e)?);
+    let part = phys.world_models.prefab(net.prefab_id)?.get(usize::from(piece.index))?;
+    let root = rsf_physics::library::Trs {
+        position: at,
+        rotation: rsf_physics::math::unity::normalize_on_store(rot),
+        scale: rsf_physics::Vec3::ONE,
+    };
+    phys.world_models.place_collider(part, &root, None, crate::entity::colliders::owner(net.id))
+}
+
 /// `HelicopterDebris` cools down (`OnCooledDown`) this long after `ServerInit`.
 pub const COOL_DOWN: f32 = 480.0;
 

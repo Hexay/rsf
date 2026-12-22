@@ -11,6 +11,7 @@ use super::Explosive;
 use crate::building::Block;
 use crate::combat::hit::HitInfo;
 use crate::combat::hurt::Combat;
+use crate::combat::hurt_call::hurt_info as hurt;
 use crate::entity::bounds::{center_point, closest_point};
 use crate::entity::guards::is_visible_from;
 use crate::entity::player::Player;
@@ -97,19 +98,6 @@ fn radius_damage(world: &mut World, e: Entity, f: &ExplosiveFields, pos: PVec3, 
         ..Default::default()
     };
     crate::weapons::radius_damage::radius_damage(world, &p);
-}
-
-/// `entity.Hurt(info)` without `OnAttacked`: players through `BasePlayer.Hurt`, the rest
-/// through `BuildingBlock/BaseCombatEntity.Hurt` and their death.
-fn hurt(world: &mut World, t: Entity, info: &mut HitInfo) {
-    if world.get::<Player>(t).is_some() {
-        return crate::combat::player::hurt(world, t, info);
-    }
-    if world.get::<Combat>(t).is_some()
-        && let Some(dead) = crate::combat::structure::hurt(world, t, info).killed(t)
-    {
-        crate::melee::on_died(world, dead, info);
-    }
 }
 
 fn is_combat(world: &World, e: Entity) -> bool {
