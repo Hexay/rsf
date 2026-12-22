@@ -71,6 +71,7 @@ pub fn create_gibs_from(world: &mut World, path: &str, gibs: &[GibPose], pos: PV
         let [x, y, z] = crate::rand::vector3_range(world, "ServerGib.CreateGibs", -1.0, 1.0);
         let Some(g) = g else { continue };
         world.entity_mut(g).insert(crate::item_physics::gib::GibPiece { index: index as u16, group });
+        crate::entity::colliders::rebuild_colliders(world, g);
         crate::item_physics::launch_spinning(world, g, inherit + n * 3.0, unity::normalized_v(rsf_physics::v3(x, y, z)));
         crate::item_physics::net_position::start_synced(world, g);
     }
@@ -100,6 +101,7 @@ impl CrateDrop {
         let [x, y, z] = crate::rand::vector3_range(world, self.site, -1.75, 1.75);
         let Some(c) = c else { return };
         world.entity_mut(c).insert(crate::item_physics::gib::IgnoresGibs(self.gibs));
+        crate::entity::colliders::rebuild_colliders(world, c);
         crate::item_physics::launch_spinning(world, c, v, rsf_physics::v3(x, y, z));
         crate::item_physics::net_position::start_synced(world, c);
         let lock = self.fireball.and_then(|id| crate::weapons::fireball::spawn_on(world, id, c));
