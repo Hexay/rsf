@@ -23,12 +23,12 @@ console = false
 "window.sav" = "18ca3907cd838e81c53cc5d2e478eceef338aebfd6f42ee27acec671fd5b4b0b"
 
 [expect]
-max_differ = 31
+max_differ = 19
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 65
-max_payload_diffs = 95
+max_state_diffs = 64
+max_payload_diffs = 93
 absent = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra console chat.add @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -197,6 +197,16 @@ absent = [
     "ConsoleCommand missing destroy sam_site_turret_deployed @ -: -",
     "ConsoleCommand missing destroy sam_site_turret_deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/voiceaudio/telephone/telephone.deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc broadcastsignalfromclient missing destroy sam_site_turret_deployed @ cowbell.weapon: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/voiceaudio/telephone/telephone.deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc client_resetline @ -: -",
+    "ConsoleCommand missing rpc client_resetline @ -: RPC #: IsActiveItem failed",
+    "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
+    "rpc moveitem missing rpc client_resetline @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
+    "rpc moveitem missing rpc rpc_triggeralarm @ -: eat → #: no corpse there",
+    "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
+    "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
+    "rpc sv_requestfile missing rpc client_resetline @ syringe_medical.entity: -",
+    "rpc useother missing rpc client_resetline @ syringe_medical.entity: RPC #: IsActiveItem failed",
+    "rpc useself missing rpc client_resetline @ syringe_medical.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy stag @ -: bite # → #: target not spawned",
@@ -205,28 +215,18 @@ causes = [
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: eat → #: no corpse there",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: eat → #: no corpse there",
-    "ConsoleCommand missing rpc client_resetline @ -: -",
-    "ConsoleCommand missing rpc client_resetline @ -: RPC #: IsActiveItem failed",
-    "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
     "rpc doimmediatedemolish missing destroy flares_playerheli @ flares_playerheli: -",
     "rpc moveitem extra rpc client_recievelocalrelationships @ -: RPC #: IsActiveItem failed",
     "rpc moveitem extra rpc client_recievelocalrelationships @ -: eat → #: no corpse there",
     "rpc moveitem missing effect battering-ram-door-open-end @ -: SV_Launch: IsActiveItem failed",
-    "rpc moveitem missing rpc client_resetline @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
-    "rpc moveitem missing rpc rpc_triggeralarm @ -: eat → #: no corpse there",
     "rpc requestparachutedeploy extra rpc client_recievelocalrelationships @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "rpc rpc_opendoor missing effect battering-ram-door-open-end @ batteringram.entity: SV_Launch: IsActiveItem failed",
     "rpc rpc_wantsmount missing update @ scraptransporthelicopter: BaseMelee.CLEntityThrow: IsActiveItem",
-    "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
     "rpc server_getclanmetadata extra rpc client_receiveteaminfo @ clan_manager: -",
-    "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
     "rpc server_updateplayernote missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_updateplayernote missing rpc client_recievelocalrelationships @ relationship_manager: eat → #: no corpse there",
     "rpc server_updaterole missing destroy flares_playerheli @ clan_manager: eat → #: no corpse there",
     "rpc sv_launch missing effect battering-ram-door-open-end @ homing_missile_launcher.entity: SV_Launch: IsActiveItem failed",
-    "rpc sv_requestfile missing rpc client_resetline @ syringe_medical.entity: -",
-    "rpc useother missing rpc client_resetline @ syringe_medical.entity: RPC #: IsActiveItem failed",
-    "rpc useself missing rpc client_resetline @ syringe_medical.entity: -",
 ]
 accepted = [
     "contact RPCs answered: SendRelationships invoke sends land one action later (invoke phase), net +3 differ — let through: differ 62>59",

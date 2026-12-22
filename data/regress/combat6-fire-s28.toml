@@ -23,7 +23,7 @@ console = false
 "window.sav" = "319612fb9172780a08a501b921c2858e9d136198fac2ae13c220a0b401e2995e"
 
 [expect]
-max_differ = 75
+max_differ = 69
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
@@ -248,6 +248,11 @@ absent = [
     "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_lootplayer extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing console player.cinematic_play @ -: -",
+    "ConsoleCommand missing console player.cinematic_play @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc destroyui @ -: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -259,10 +264,9 @@ causes = [
     "ConsoleCommand extra rpc client_remotecancelledgesture @ -: VineMountable.SV_Descend: mounted",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn player @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing console chat.add @ -: -",
-    "ConsoleCommand missing console player.cinematic_play @ -: -",
-    "ConsoleCommand missing console player.cinematic_play @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy @ -: ClanManager.Server_SwapRoles: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
@@ -272,9 +276,7 @@ causes = [
     "ConsoleCommand missing destroy sheep @ -: -",
     "ConsoleCommand missing effect submarine collision effect abovewater @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing note.inv @ -: -",
-    "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
-    "ConsoleCommand missing rpc destroyui @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc sethostilelength @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/batteringram/batteringram.entity.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -286,7 +288,6 @@ causes = [
     "ConsoleCommand missing spawn crate_normal_2 @ -: MoveItem: no container #",
     "ConsoleCommand missing spawn halloween-metal-collectable @ -: -",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
-    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "VoiceData missing rpc client_remotecancelledgesture @ -: -",

@@ -26,7 +26,7 @@ console = false
 "window.sav" = "ead1bf0e7d5b5ad3116acab38dd899cc79e0e87d389b255889fa33b827451bbe"
 
 [expect]
-max_differ = 15
+max_differ = 3
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 0
@@ -38,16 +38,16 @@ absent = [
     "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
-]
-causes = [
     "ConsoleCommand extra spawn woodbox_deployed @ -: -",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
-    "ConsoleCommand missing destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc addui @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc addui @ -: MoveItem: no item #",
     "ConsoleCommand missing rpc destroyui @ -: -",
     "ConsoleCommand missing rpc destroyui @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+]
+causes = [
+    "ConsoleCommand missing destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem extra rpc updateloot @ -: -",
     "rpc server_requesttrees extra destroy torch.entity @ tree_manager: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
 ]

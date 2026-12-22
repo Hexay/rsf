@@ -24,12 +24,12 @@ frame_grid = true
 "window.sav" = "36bac9277e56d82950126884973011c7c01a15de8edb55350a273b8fb05dd9b8"
 
 [expect]
-max_differ = 30
+max_differ = 22
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 365
 max_state_diffs = 70
-max_payload_diffs = 82
+max_payload_diffs = 79
 absent = [
     "ConsoleCommand missing destroy mortar.entity @ -: -",
     "ConsoleCommand missing destroy mortar.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -55,6 +55,14 @@ absent = [
     "ConsoleCommand extra destroy player @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing effect fleshbloodimpact @ -: -",
     "rpc requestlightfuse missing effect fleshbloodimpact @ mortar.entity: -",
+    "ConsoleCommand missing spawn building_planner.entity @ -: -",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing console player.cinematic_play @ -: -",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc addui @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing rpc destroyui @ -: -",
+    "ConsoleCommand missing rpc destroyui @ -: AntiHack ProjectileHack: Missing ID (#)",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -62,15 +70,7 @@ causes = [
     "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra rpc updatehackprogress @ -: -",
-    "ConsoleCommand missing console player.cinematic_play @ -: -",
     "ConsoleCommand missing destroy bandage.entity @ -: player hurt: # type # health # [player #]",
-    "ConsoleCommand missing rpc addui @ -: -",
-    "ConsoleCommand missing rpc addui @ -: RPC_WantsMount: not mounted in the recording [user #]",
-    "ConsoleCommand missing rpc destroyui @ -: -",
-    "ConsoleCommand missing rpc destroyui @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "ConsoleCommand missing spawn building_planner.entity @ -: -",
-    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient extra rpc signalfromserverex @ mortar.entity: player hurt: # type # health # [player #]",
     "rpc itemcmd extra rpc client_receiveteaminfo @ -: -",
     "rpc onprojectileupdate extra rpc signalfromserverex @ -: AntiHack ProjectileHack: Missing ID (#)",

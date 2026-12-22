@@ -21,12 +21,12 @@ console = false
 "window.sav" = "df42d4ca7dc64e5eef58ab8fdde7c11422a0a302bf8966ed2d8a658bce4248b5"
 
 [expect]
-max_differ = 29
+max_differ = 23
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 391
-max_payload_diffs = 281
+max_payload_diffs = 279
 absent = [
     "ConsoleCommand extra destroy item_drop_backpack @ -: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
     "ConsoleCommand missing rpc client_horseupdate @ -: RPC #: IsActiveItem failed",
@@ -77,7 +77,6 @@ absent = [
     "ConsoleCommand extra destroy @ -: RelationshipManager.SERVER_UpdatePlayerNote: CallsPerSecond(#)",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: RPC_WantsMount: IsVisible(#)",
     "ConsoleCommand extra rpc cl_playadditivemontage @ -: bite # → #: attacker or target not spawned",
-    "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing console chat.add @ -: RelationshipManager.SERVER_UpdatePlayerNote: CallsPerSecond(#)",
@@ -232,21 +231,23 @@ absent = [
     'World missing destroy chicken.corpse @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "rpc switchammoto missing destroy chicken.corpse @ pistol_revolver.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy player @ -: player hurt: # type # health # [player #]",
-]
-causes = [
-    "ConsoleCommand extra console chat.add2 @ -: AntiHack AttackHack: Owner not found (cannon.deployed)",
-    "ConsoleCommand missing console player.cinematic_play @ -: -",
-    "ConsoleCommand missing rpc addui @ -: -",
-    "ConsoleCommand missing rpc cl_playadditivemontage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing rpc destroyui @ -: -",
-    "ConsoleCommand missing rpc signalfromserverex @ -: -",
-    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc signalfromserverex @ -: BasePlayer.RequestServerEmoji: CallsPerSecond(#)",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing console player.cinematic_play @ -: -",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc destroyui @ -: -",
+]
+causes = [
+    "ConsoleCommand extra console chat.add2 @ -: AntiHack AttackHack: Owner not found (cannon.deployed)",
+    "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
+    "ConsoleCommand extra spawn player @ -: -",
+    "ConsoleCommand missing rpc cl_playadditivemontage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: -",
+    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: BasePlayer.RequestServerEmoji: CallsPerSecond(#)",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     'World extra destroy pistol_revolver.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "World extra spawn spear_wooden.entity @ -: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
     "rpc itemcmd missing rpc cl_playadditivemontage @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chair/chair.deployed.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -278,4 +279,5 @@ accepted = [
     "vehicles47 per-frame UpdateNetworkGroup invoke + join pin: GroupChange series vs the tap (out/veh47 groups.py): ≤20 ms matches up, ours−vanilla median ≈0 ms (master +0.4..+19 ms); remaining rows are pre-existing (positions, joins, sub-frame races on captures without frame stamps). Per-entry numbers in the commit's Regress-Accept trailers — let through: cause back: ConsoleCommand extra spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "subscription-pass pin / per-session group invokes: player visibility edges at re-phased pass boundaries (rows in commit trailers) — let through: cause back: ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "bite pin target 39214 is vanilla's horse (prefab 2086004806) but ours' 2477536592 entity under that id: id_pins::pinned_entity refuses it, so validate's 'bite 28863 → 39214: target not spawned' becomes the montage cause's label; outputs byte-identical (ab-bytes 0 DIFF) — let through: cause back: rpc serverrpc_underwearchange missing rpc cl_playadditivemontage @ player: bite # → #: target not spawned",
+    "Teleport sends EntityPosition before ForcePositionTo as vanilla does; the judge now sees as near a spawn master sends too [exact-modelstate-fixes] — let through: cause back: ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
 ]

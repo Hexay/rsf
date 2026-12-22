@@ -27,12 +27,12 @@ frame_grid = true
 "window.sav" = "5e45c5ce22a4ad2250ef0db728b730aa8d9759fe3fad9ed5f12acda325c8f4b3"
 
 [expect]
-max_differ = 18
+max_differ = 8
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 49
-max_payload_diffs = 51
+max_payload_diffs = 49
 absent = [
     "VoiceData missing spawn survey_crater @ -: -",
     "rpc rpc_lootplayer missing spawn survey_crater @ -: PatternFirework.SetShellFuseLength: IsVisible(#.#)",
@@ -44,19 +44,19 @@ absent = [
     "rpc itemcmd extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc itemcmd missing rpc updateditemcontainer @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing console player.cinematic_play @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc addui @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_addmarker missing console gametip.showtoast_translated @ -: -",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
 ]
 causes = [
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing console player.cinematic_play @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: RPC #: IsActiveItem failed",
-    "ConsoleCommand missing rpc addui @ -: -",
-    "ConsoleCommand missing rpc addui @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "World extra rpc client_recievelocalrelationships @ -: -",
     "rpc moveitem missing destroy pistol_revolver.entity @ -: -",
     "rpc rpc_reqremovecuffs missing effect decal_bullet_flesh_entry_01 @ player: BasePlayer.RPC_ReqRemoveCuffs: CallsPerSecond(#)",
-    "rpc server_addmarker missing console gametip.showtoast_translated @ -: -",
-    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_getclanmetadata missing rpc client_recievelocalrelationships @ -: RPC_StartClimb: not mounted",
     "rpc serversetfireworkdesign missing update @ mortarpattern: BasePlayer.PlayerRequestedTutorialStart: CallsPerSecond(#)",
     "rpc startdurationplace missing effect decal_bullet_flesh_entry_01 @ building_planner.entity: Planner.StartDurationPlace: IsActiveItem",

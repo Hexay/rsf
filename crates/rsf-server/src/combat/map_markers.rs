@@ -71,9 +71,9 @@ pub fn update_marker(world: &mut World, e: Entity, args: &[u8]) -> Result<(), Rp
 }
 
 /// `msg.read.Proto<MapNote>()`: into a pooled note, which is lost when the bytes don't parse.
-fn read_note(world: &mut World, r: NetReader) -> Result<MapNote, RpcError> {
+fn read_note(world: &mut World, mut r: NetReader) -> Result<MapNote, RpcError> {
     let taken = world.get_resource_or_insert_with(PlayerNotes::default).take_note();
-    let read: MapNote = r.proto(Limits::rpc())?;
+    let read: MapNote = r.game_proto(Limits::rpc())?;
     Ok(MapNote { label: read.label.or(taken.label), ..read })
 }
 

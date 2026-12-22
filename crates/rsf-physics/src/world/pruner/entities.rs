@@ -3,7 +3,7 @@
 //! updateObjectsAndInflateBounds 0x1f90d10 (MoveProxy). A collider the capture already held takes
 //! its dumped leaf instead of a new proxy (TODO(exact): the tree holds the capture's entities, ours may differ).
 
-use std::collections::HashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::{Cell, Leaf, StaticTree, cell, fit, kind_of, near, node_box};
 use crate::layers::Layer;
@@ -14,12 +14,21 @@ use crate::shape::Collider;
 /// The dump's solid entity leaves no collider of ours has taken, by box centre cell.
 #[derive(Clone, Default)]
 pub(super) struct Unclaimed {
-    grid: HashMap<Cell, Vec<(u32, String, Layer)>>,
+    grid: FxHashMap<Cell, Vec<(u32, String, Layer)>>,
+    /// The coarse cells from which `near` reaches a leaf ever added: one lookup rules out most colliders.
+    reach: FxHashSet<Cell>,
+}
+
+/// The 8 m cell holding `cell`'s 0.25 m one.
+fn coarse((x, y, z): Cell) -> Cell {
+    (x >> 5, y >> 5, z >> 5)
 }
 
 impl Unclaimed {
     pub(super) fn add(&mut self, node: u32, b: &Aabb, kind: &str, layer: Layer) {
-        self.grid.entry(cell(b.center())).or_default().push((node, kind.to_string(), layer));
+        let at = cell(b.center());
+        self.grid.entry(at).or_default().push((node, kind.to_string(), layer));
+        self.reach.extend(near(at).map(coarse));
     }
 }
 
@@ -79,8 +88,12 @@ impl StaticTree {
     /// The unclaimed leaf of `c`'s kind and layer nearest its bounds (`fit`), taken.
     fn claim(&mut self, c: &Collider, aabb: &Aabb) -> Option<u32> {
         let kind = kind_of(&c.geom);
+        let centre = cell(aabb.center());
+        if !self.unclaimed.reach.contains(&coarse(centre)) {
+            return None;
+        }
         let mut best: Option<(f32, Cell, usize)> = None;
-        for at in near(cell(aabb.center())) {
+        for at in near(centre) {
             for (k, (node, kd, layer)) in self.unclaimed.grid.get(&at).into_iter().flatten().enumerate() {
                 if *layer != c.layer || kd != kind {
                     continue;
@@ -95,5 +108,24 @@ impl StaticTree {
         let (_, at, k) = best?;
         let list = self.unclaimed.grid.get_mut(&at)?;
         Some(list.remove(k).0)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::math::v3;
+
+    #[test]
+    fn every_cell_that_looks_at_a_leaf_is_in_reach() {
+        for p in [v3(0.0, 0.0, 0.0), v3(7.99, 8.0, -8.0), v3(-0.01, 15.9, 1e30), v3(-1e30, 3.0, -1234.6)] {
+            let mut u = Unclaimed::default();
+            u.add(0, &Aabb { min: p, max: p }, "BoxCollider", 0);
+            let leaf = cell(p);
+            // `near` is symmetric: these are the centres whose scan visits the leaf's cell.
+            for centre in near(leaf) {
+                assert!(near(centre).any(|c| c == leaf) && u.reach.contains(&coarse(centre)), "{centre:?}");
+            }
+        }
     }
 }

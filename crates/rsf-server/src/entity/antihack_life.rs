@@ -21,6 +21,7 @@ pub fn reset(world: &mut World, e: Entity) {
     world.entity_mut(e).insert(AntiHack {
         state: AntiHackState::new(pos.into()),
         model_flags,
+        cached: Default::default(),
     });
 }
 

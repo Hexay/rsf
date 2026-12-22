@@ -165,6 +165,27 @@ crate::probe::inventory::submit! {
     }
 }
 
+crate::probe::inventory::submit! {
+    crate::watch::Field {
+        path: "enableSaving",
+        read: |w, e| {
+            let prefab = w.get::<Networkable>(e)?.prefab_id;
+            let off = w.get::<Unsaved>(e).is_some();
+            // TODO(exact): a prefab ours never saves isn't vanilla's runtime flag (a live BikeDriverSeat's is true)
+            (off || saves_prefab(w.get_resource::<Prefabs>(), prefab)).then_some(crate::probe::V::Bool(!off))
+        },
+        set: Some(|w, e, v| {
+            let on = v.as_bool().ok_or("not a bool")?;
+            if on {
+                w.entity_mut(e).remove::<Unsaved>();
+            } else if super::held_saving::saves(w, e) {
+                w.entity_mut(e).insert(Unsaved);
+            }
+            (super::held_saving::saves(w, e) == on).then_some(()).ok_or_else(|| crate::vector::fields::UNMODELLED.into())
+        }),
+    }
+}
+
 /// port: BaseEntity.EnableSaving(bool) (false) — `e` leaves the save list for good.
 #[crate::probe::hit]
 pub fn disable_saving(world: &mut World, e: Entity) {

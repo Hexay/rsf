@@ -24,12 +24,12 @@ console = false
 "window.sav" = "5b8b71aeb90d70226d5cbbd94e7cbbef92abc33cd6132d2f66fed77fda220fa3"
 
 [expect]
-max_differ = 25
+max_differ = 19
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 2
 max_state_diffs = 126
-max_payload_diffs = 68
+max_payload_diffs = 65
 absent = [
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing console chat.add @ -: -",
@@ -186,24 +186,24 @@ absent = [
     "rpc sv_requestlongtermdata missing destroy @ vendingmachine.deployed: -",
     "rpc itemcmd extra destroy player @ -: -",
     "rpc rpc_wantsdismount extra destroy player @ chair.deployed: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc dragrpc missing rpc forcepositiontoparentoffset @ community: -",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc addui @ -: MoveItem: no item #",
+    "ConsoleCommand missing rpc destroyui @ -: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing effect attack @ -: player hurt: #.# type # health # [player #]",
-    "ConsoleCommand missing rpc addui @ -: -",
-    "ConsoleCommand missing rpc addui @ -: MoveItem: no item #",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
-    "ConsoleCommand missing rpc destroyui @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing spawn chair.deployed @ -: -",
-    "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
-    "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc dragrpc missing rpc forcepositiontoparentoffset @ community: -",
     "rpc moveitem extra destroy stonehatchet.entity @ -: -",
     "rpc reqlighttoggle missing rpc updateditemcontainer @ -: -",
     "rpc rpc_assist missing effect attack @ -: player hurt: #.# type # health #.# [player #]",

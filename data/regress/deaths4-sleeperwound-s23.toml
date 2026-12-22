@@ -24,7 +24,7 @@ console = false
 "window.sav" = "c452679844cc32a3c5022ad5d7ac1a3d87941298afc80b62b3ed510068e21077"
 
 [expect]
-max_differ = 53
+max_differ = 46
 max_unmapped = 7
 max_kicked = 0
 max_unequal_probes = 0
@@ -251,14 +251,18 @@ absent = [
     "rpc rpc_wantsdismount extra destroy player @ batteringram.entity: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc server_setplayerrole extra destroy player @ clan_manager: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_reqremovehood extra update @ player: BasePlayer.RPC_ReqRemoveHood: IsVisible(#.#)",
+    "ConsoleCommand missing spawn player @ -: -",
+    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing console player.cinematic_play @ -: -",
+    "ConsoleCommand missing console player.cinematic_play @ -: BasePlayer.Server_UpdateMarker: CallsPerSecond(#)",
+    "ConsoleCommand missing rpc addui @ -: player hurt: # type # health #.# [player #]",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
 ]
 causes = [
     "ConsoleCommand extra effect battering-ram-door-open-end @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing console chat.add @ -: BasePlayer.RPC_ReqRemoveHood: IsVisible(#.#)",
-    "ConsoleCommand missing console player.cinematic_play @ -: -",
-    "ConsoleCommand missing console player.cinematic_play @ -: BasePlayer.Server_UpdateMarker: CallsPerSecond(#)",
     "ConsoleCommand missing effect attack @ -: -",
     "ConsoleCommand missing effect attack @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -267,7 +271,6 @@ causes = [
     "ConsoleCommand missing effect attack @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing effect attack @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing effect battering-ram-door-open-end @ -: -",
-    "ConsoleCommand missing rpc addui @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_batteringramupdate @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc client_remotecancelledgesture @ -: -",
@@ -277,8 +280,6 @@ causes = [
     "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing spawn 50cal.left.entity @ -: BasePlayer.RPC_KeepAlive: IsVisible(#.#)",
     "ConsoleCommand missing spawn 50cal.left.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
-    "ConsoleCommand missing spawn player @ -: -",
-    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "World extra effect battering-ram-door-open-end @ -: player hurt: # type # health # [player #]",
     "rpc clentitythrow missing rpc signalfromserverex @ rock.entity: AntiHack ProjectileHack: Not throwable (rock.entity)",
     "rpc issuepetcommand missing effect attack @ player: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
@@ -290,7 +291,6 @@ causes = [
     "rpc rpc_reqdorestrainedpush missing effect attack @ -: player hurt: # type # health # [player #]",
     "rpc rpc_reqforceswapseat missing effect attack @ -: BasePlayer.RPC_ReqForceSwapSeat: IsVisible(#.#)",
     "rpc selectedrpsoption extra spawn pistol_revolver.entity @ -: player hurt: #.# type # health #.# [player #]",
-    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_cancelgesture missing rpc client_remotecancelledgesture @ -: -",
     "rpc server_onclientdemorecordingstatechanged extra console chat.add @ -: -",
     "rpc server_requestlootcountdowns missing effect battering-ram-door-open-end @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",

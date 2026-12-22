@@ -140,6 +140,8 @@ pub struct Fields {
     /// `InstrumentKeyController.Bindings.NotePlayedStatName` of the entity's `KeyController`
     /// (`instruments`).
     pub note_played_stat: Option<String>,
+    /// `DestroyOutsideMonument.checkEvery` of a carrier (`destroy_outside`).
+    pub destroy_outside_every: Option<f32>,
     /// Set for every `BaseCombatEntity` and `BaseMelee`.
     pub combat: Option<CombatFields>,
     pub melee: Option<MeleeFields>,
@@ -304,6 +306,7 @@ impl Fields {
             livestock: super::livestock::parse(v, chain),
             npc: super::npc_fields::parse(v, chain),
             note_played_stat: None,
+            destroy_outside_every: None,
         }
     }
 }

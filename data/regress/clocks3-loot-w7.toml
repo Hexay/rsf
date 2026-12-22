@@ -26,7 +26,7 @@ frame_grid = true
 "window.sav" = "542fd94f89a41a5fbd6ce7db92cad8ffb15fe99e388b0c265fc1c4b691dc6ff2"
 
 [expect]
-max_differ = 25
+max_differ = 18
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -59,6 +59,14 @@ absent = [
     "ConsoleCommand extra destroy reinforcedwoodshield.entity @ -: player hurt: # type # health #.# [player #]",
     "rpc updatephonename extra update @ mobilephone.weapon: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing spawn homing_missile_launcher.entity @ -: -",
+    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc rpc_triggeralarm @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc moveitem missing rpc cl_updatenearest @ -: DoDemolish rejected: CanDemolish",
+    "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
+    "rpc rpc_wantsdismount missing rpc rpc_triggeralarm @ pooltable.mountable: player hurt: # type # health # [player #]",
+    "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: RPC_WantsMount: DPV water too shallow (# m)",
+    "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: RPC_WantsMount: not mounted in the recording [user #]",
 ]
 causes = [
     "ConsoleCommand extra destroy mobileinventory.entity @ -: -",
@@ -66,21 +74,15 @@ causes = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "ConsoleCommand missing rpc client_setjustattacked @ -: RPC_WantsMount: not mounted in the recording [user #]",
-    "ConsoleCommand missing rpc rpc_triggeralarm @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
-    "ConsoleCommand missing spawn homing_missile_launcher.entity @ -: -",
-    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient missing rpc client_setjustattacked @ pooltable.mountable: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc doimmediatedemolish extra console gametip.showtoast_translated @ wall.frame.shopfront.metal: -",
     "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
-    "rpc moveitem missing rpc cl_updatenearest @ -: DoDemolish rejected: CanDemolish",
     "rpc rpc_lead missing rpc rpc_dopush @ cow: player hurt: # type # health #.# [player #]",
     "rpc rpc_openfuel missing update @ dpv.deployed: -",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ wall.frame.shopfront.metal: -",
-    "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
-    "rpc rpc_wantsdismount missing rpc rpc_triggeralarm @ pooltable.mountable: player hurt: # type # health # [player #]",
     "rpc rpc_wantsmount missing rpc signalfromserverex @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: player hurt: # type # health #.# [player #]",
-    "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: RPC_WantsMount: DPV water too shallow (# m)",
-    "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: RPC_WantsMount: not mounted in the recording [user #]",
 ]
+accepted = ["RPC was missing on master, now sent; differs by detector distance: the source is not in the recording [fix-wrong-actions-1] — let through: payload≠ 90>88"]

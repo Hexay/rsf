@@ -53,6 +53,7 @@ pub fn run(world: &mut World) {
 #[crate::probe::hit]
 pub fn server_update_bots(world: &mut World, e: Entity) {
     if refresh_due_with(world, e, false, true) {
-        set_player_shape(world, e);
+        let shape = super::colliders::PlayerShape::of(world, e);
+        set_player_shape(world, e, shape);
     }
 }

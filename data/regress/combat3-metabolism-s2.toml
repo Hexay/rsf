@@ -21,7 +21,7 @@ console = false
 "window.sav" = "371d95987c1e7a3e3f07e7bb8ff6dd56b814750197d96de27f407e5b520e2a30"
 
 [expect]
-max_differ = 13
+max_differ = 11
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 32
@@ -208,11 +208,12 @@ absent = [
     "rpc moveitem missing destroy @ -: StaticInstrument.Server_PlayNote: FromMounted",
     "rpc rpc_wantsmount missing destroy @ drumkit.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_stopnote missing destroy @ drumkit.deployed: StaticInstrument.Server_StopNote: FromMounted",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: DoDemolish rejected: CanDemolish",
 ]
 causes = [
     'ConsoleCommand extra rpc client_batteringramupdate @ -: DoPlace rejected: placement Some(("", "Blocked by Battering Ram"))',
     "ConsoleCommand missing effect barricade_spawn @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/drumkit/drumkit.deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc doimmediatedemolish extra console gametip.showtoast_translated @ crate_underwater_advanced: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc locksign extra update @ reactivetarget_deployed: -",
     "rpc moveitem missing rpc client_batteringramupdate @ -: player hurt: #.# type # health #.# [player #]",
@@ -220,7 +221,6 @@ causes = [
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ crate_underwater_advanced: -",
     "rpc rpc_openloot missing rpc client_receiveplayers @ modular_car_1mod_trade: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_wantsmount missing effect barricade_spawn @ drumkit.deployed: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc server_addmarker missing rpc client_receivemarkers @ -: DoDemolish rejected: CanDemolish",
     "rpc server_startdeploying missing rpc client_startdeploying @ electric.fairylights.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc server_stopdeploying missing rpc client_stopdeploying @ electric.fairylights.deployed: HBHFSensor.SetConfig: IsVisible(#.#)",
 ]

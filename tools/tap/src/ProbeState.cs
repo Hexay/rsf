@@ -273,7 +273,11 @@ namespace Rsf.Tap
                     string save = null, err = null;
                     try { save = EntitySave.Base64(n); }
                     catch (Exception e) { err = e.GetType().Name; }
-                    if (save != null) sb.Append(",\"save\":\"").Append(save).Append('"');
+                    if (save != null)
+                    {
+                        sb.Append(",\"save\":\"").Append(save).Append("\",\"save_rt\":");
+                        ProbeValue.Append(sb, EntitySave.RealTime);
+                    }
                     else sb.Append(",\"save_error\":\"").Append(err).Append('"');
                 }
             }

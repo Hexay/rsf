@@ -84,6 +84,19 @@ fn markers_are_updated_and_removed_by_index() {
     assert_eq!(call(&mut h, ids::SERVER_REQUEST_MARKERS, Vec::new()), Some(Vec::new()));
 }
 
+/// The bodies are from vanilla's taps (combat2-eats-s18, clans-roles-s18).
+#[test]
+fn a_note_ends_at_a_zero_key_and_kicks_only_when_malformed() {
+    let mut h = Harness::new();
+    h.join(1, 7);
+    let body = [0x00, 0xf8, 0x8c, 0x07, 0xf9, 0x4c, 0x96, 0xdf];
+    assert_eq!(call(&mut h, ids::SERVER_ADD_MARKER, body.to_vec()).map(|n| n.len()), Some(1));
+    let update = [&0i32.to_le_bytes()[..], &body[..]].concat();
+    assert_eq!(call(&mut h, ids::SERVER_UPDATE_MARKER, update).map(|n| n.len()), Some(1));
+    let out = h.send(1, RpcMessage { entity: A_ID, name_id: ids::SERVER_ADD_MARKER, args: vec![0xbe] }.encode().unwrap());
+    assert_eq!(kicked(&out, 1).as_deref(), Some("RPC Error in Server_AddMarker"));
+}
+
 #[test]
 fn unused_names_and_colours_run_out() {
     let all: Vec<MapNote> = (0..6).map(|i| note(&(i + 1).to_string(), i)).collect();

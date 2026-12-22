@@ -24,7 +24,7 @@ console = false
 "window.sav" = "b1d9e16f9b817034dae286cc5ab68e95a4df6d4c79df97e68229d0abb3cc3e2f"
 
 [expect]
-max_differ = 16
+max_differ = 13
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 2781
@@ -59,6 +59,7 @@ absent = [
     'ConsoleCommand extra destroy wolf2 @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "rpc moveitem extra destroy chicken @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
 ]
 causes = [
     'ConsoleCommand extra rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
@@ -67,7 +68,6 @@ causes = [
     "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect beancan_grenade_explosion @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     'rpc doplace extra rpc updateditemcontainer @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     "rpc moveitem extra destroy building_planner.entity @ -: -",
     'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',

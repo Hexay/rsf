@@ -141,7 +141,7 @@ pub fn build(session: Session, names: &Names) -> Result<Plan, String> {
             .find_map(|p| match p.packet(){
                 Some(Packet::RpcMessage(r)) if names.get(r.name_id) == "forceviewanglesto" => {
                     let f = rsf_net::NetReader::new(&r.args).vector3().ok()?;
-                    Some(f.x.atan2(f.z).to_degrees().rem_euclid(360.0))
+                    Some(crate::spawn_yaw::of_forward(f.x, f.z))
                 }
                 _ => None,
             })

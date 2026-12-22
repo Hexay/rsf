@@ -147,7 +147,7 @@ checked-in vectors pass (callees carry `rng`; det mode's `GetFrameBudgetForQueue
   name (`damageTypes` its 28 floats; tools/tap/src/ProbeHit.cs), decoded by rsf-server `vector/hit_arg.rs`.
   A `TrainTrackSpline` → `{"spline": <truth trains.json path>}` (tools/tap/src/SplineRef.cs).
   A `BaseNetworkable.SaveInfo` → `{"forDisk","forTransfer","forConnection": {"userid","player": <net id>} | null,
-  "time": <cachedTime.Time bits>, "frame": <cachedTime.FrameCount>}`; a vector probe adds `"msg"`
+  "time": <cachedTime.Time bits>, "frame": <cachedTime.FrameCount>, "real": <its RealTimeSinceStartup bits, since 2026-12-22>}`; a vector probe adds `"msg"`
   (base64 `ProtoBuf.Entity` of `info.msg` at entry) and writes the record's top-level `"msg"`, its form
   after the call (tools/tap/src/ProbeSave.cs; captures after 2026-11-23, older ones record `{}`).
   A vector probe's `BaseNetworkable.LoadInfo` → `{"fromDisk","fromCopy","fromTransfer","msg"}`, `msg` the
@@ -240,7 +240,7 @@ offline in milliseconds (no vanilla, no replay, no gate).
   whose entities join the walk's start, e.g. `RFManager._listeners`), `overrides` (also patch
   every subclass override, recorded as `Sub.Method`), `like` (copy those keys from a probe),
   `save` (each networkable node carries `save` = base64 `ProtoBuf.Entity` of `Save(forDisk)` +
-  `PostSave`, `tools/tap/src/EntitySave.cs`; a node the call killed: `"destroyed":true`, no save,
+  `PostSave`, `tools/tap/src/EntitySave.cs`, and `save_rt`, the RealTimeSinceStartup it ran at; a node the call killed: `"destroyed":true`, no save,
   its entry net id (Kill drops `net`; captures before 2026-11-20 wrote `"id":null`: `replay vectors`
   fills it by position from a raw probe.jsonl, loading a stored vector pairs it by type and order or
   skips it, rule in crates/rsf-vectors/src/killed.rs); a save that throws (a probe before
@@ -309,6 +309,7 @@ offline in milliseconds (no vanilla, no replay, no gate).
   takes `#[hit(host = true)]`. The bench keeps the static colliders (each vector's entities drop
   theirs; a bench entity on a net id `pre` names is parked meanwhile: the bench boots the map, vanilla's
   capture the m2 save, so ids collide, `vector/park.rs`); a saved node without a group (taken mid-ServerInit) leaves the one its restore joined; a
+  saved rider whose seat isn't a node sits on a stand-in with the seat's net id (`vector/seat.rs`); a
   pose key (`transform.rotation`) is set when ours models it with a setter, else the build answers it.
   Gen2 brains: a vector that records a brain component (SenseComponent, RustNavMeshAgent, NPCNetworking)
   or calls a `Rust.Ai.Gen2.` fn gets the bench's `Ai` (data/ai/prefabs, the m2 save's navmesh,

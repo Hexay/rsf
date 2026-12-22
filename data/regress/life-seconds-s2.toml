@@ -24,7 +24,7 @@ console = false
 "window.sav" = "37e0cdfae78816d142bdb13f8b1cf85d888f3883b1254e15837341071d30b854"
 
 [expect]
-max_differ = 30
+max_differ = 27
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -72,6 +72,10 @@ absent = [
     "ConsoleCommand extra destroy woodenshield.entity @ -: -",
     "rpc moveitem missing destroy @ -: -",
     "rpc moveitem missing destroy @ -: AntiHack CooldownHack: T-#.#s (honeybandage.entity)",
+    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
+    "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
@@ -80,7 +84,6 @@ causes = [
     "ConsoleCommand missing effect barricade_spawn @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     'ConsoleCommand missing rpc client_receiveteaminfo @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
-    "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc dodemolish missing effect barricade_spawn @ sign.post.single: DoDemolish rejected: CanDemolish",
     "rpc dodrop extra destroy cassetterecorder.weapon @ cassetterecorder.weapon: body #: quiet in vanilla, no whole-window subscriber; starts changed",
     "rpc doimmediatedemolish missing rpc client_receiveteaminfo @ codelockedhackablecrate_oilrig: RPC # rejected: MaxDistance(#)",
@@ -93,10 +96,8 @@ causes = [
     "rpc reload missing rpc client_receiveteaminfo @ lr300.entity: AntiHack ReloadHack: T-#.#s (lr#.entity)",
     "rpc reload missing rpc signalfromserverex @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc requestrespawninformation extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
-    "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc rpc_wantsmount missing update @ dpv.deployed: RPC_WantsMount: DPV water too shallow (# m)",
-    "rpc server_addmarker missing rpc client_receivemarkers @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
+    "rpc server_addmarker extra destroy cassetterecorder.weapon @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
     "rpc server_deleterole extra rpc client_receiveteaminfo @ clan_manager: -",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
     'rpc setstrobespeed missing rpc client_receiveteaminfo @ strobelight: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',

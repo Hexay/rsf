@@ -37,6 +37,8 @@ pub(super) struct TerrainVolume {
     trigger: Option<(Vec3, Vec3)>,
     /// The GameObject's `EnvironmentVolume` `Center`/`Size`.
     volume: Option<(Vec3, Vec3)>,
+    /// A `WaterVisibilityTrigger`'s own `Center`/`Size`.
+    water: Option<(Vec3, Vec3)>,
 }
 
 impl TerrainVolume {
@@ -50,6 +52,8 @@ impl TerrainVolume {
             self.trigger = Some(cs());
         } else if fields.contains(&"NetworkType") && fields.contains(&"Center") && fields.contains(&"Size") {
             self.volume = Some(cs());
+        } else if fields.contains(&"togglePhysics") && fields.contains(&"toggleVisuals") {
+            self.water = Some(cs());
         }
     }
 
@@ -63,7 +67,15 @@ impl TerrainVolume {
     }
 
     pub(super) fn trigger(&self, first: Option<(i64, i32)>) -> Option<IgnoreTrigger> {
-        let own = self.trigger?;
+        self.placed(self.trigger?, first)
+    }
+
+    /// [`Self::trigger`] for a `WaterVisibilityTrigger`, the other `EnvironmentVolumeTrigger`.
+    pub(super) fn water_trigger(&self, first: Option<(i64, i32)>) -> Option<IgnoreTrigger> {
+        self.placed(self.water?, first)
+    }
+
+    fn placed(&self, own: (Vec3, Vec3), first: Option<(i64, i32)>) -> Option<IgnoreTrigger> {
         let (center, size) = self.volume.unwrap_or(own);
         let resized = PartShape::Box { center, size };
         Some(match first {

@@ -23,7 +23,7 @@ console = false
 "window.sav" = "a7d4e45fd10833ffb4962f885c079d9ed0e4299bce5ba9c7a99d53f68ed9b9c4"
 
 [expect]
-max_differ = 79
+max_differ = 78
 max_unmapped = 11
 max_kicked = 0
 max_unequal_probes = 0
@@ -131,6 +131,7 @@ absent = [
     "rpc startreload missing destroy @ lr300.entity: -",
     "rpc sv_requestfile extra rpc client_firegun @ scrapframe.small: player hurt: #.# type # health # [player #]",
     "rpc itemcmd extra rpc client_setjustattacked @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
+    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy player @ -: -",
@@ -167,7 +168,6 @@ causes = [
     "ConsoleCommand missing spawn building_planner.entity @ -: -",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient extra rpc directionaldamage @ food_pie_generic.entity: player hurt: # type # health #.# [player #]",
     "rpc broadcastsignalfromclient missing effect generic1 @ mace.entity: -",
     "rpc broadcastsignalfromclient missing rpc client_setjustattacked @ militaryflamethrower.entity: player hurt: #.# type # health # [player #]",

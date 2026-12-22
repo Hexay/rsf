@@ -102,8 +102,13 @@ impl ColliderLibrary {
                 _ => part,
             };
             let rerooted = if form == place::Form::Static { self.rerooted(id, i, part, &root) } else { None };
-            let (part, at) = rerooted.as_ref().map_or((part, &root), |(p, r)| (p, r));            if let Some(geom) = place::place(&self.meshes, part, at, None, form) {
-                let px = if form == place::Form::Entity { place::px_shape(&self.meshes, part, at, None) } else { None };
+            let (part, at) = rerooted.as_ref().map_or((part, &root), |(p, r)| (p, r));
+            let placed = if form == place::Form::Entity {
+                place::entity(&self.meshes, part, at, None)
+            } else {
+                place::place(&self.meshes, part, at, None, form).map(|g| (g, None))
+            };
+            if let Some((geom, px)) = placed {
                 out.push(Collider { geom, layer: part.layer, owner, px });
                 if let Some(x) = excludes.as_deref_mut() {
                     x.push(part.exclude_layers);

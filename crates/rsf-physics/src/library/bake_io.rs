@@ -74,6 +74,8 @@ pub struct BakeReport {
     pub rerooted: usize,
     /// Trigger colliders (the `.trig` sidecar).
     pub triggers: usize,
+    /// `WaterVisibilityTrigger` volumes (the `.wvis` sidecar).
+    pub water_ignores: usize,
     /// `BiomeVisuals` switches kept (the `.biom` sidecar), their inactive variants' solids, those
     /// variants' other colliders left out, and switches with `EnvironmentVolumeOverrides`.
     pub biome_switches: usize,

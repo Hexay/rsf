@@ -148,7 +148,7 @@ fn only_an_admin_viewer_sees_another_players_health() {
     let (a, b) = (player(&f.h, 1), f.b());
     f.h.sim.world_mut().get_mut::<Player>(b).unwrap().health = 23.0;
     let seen = |f: &Fight| {
-        let info = SaveInfo { for_connection: ConnId(1), time: 0.0, frame: 0, for_disk: false };
+        let info = SaveInfo { for_connection: ConnId(1), time: 0.0, frame: 0, for_disk: false, real: None };
         save(f.h.sim.world(), b, info).unwrap().base_combat.unwrap().health
     };
     assert_eq!(seen(&f), 100.0);

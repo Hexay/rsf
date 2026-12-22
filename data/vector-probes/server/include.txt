@@ -13,6 +13,10 @@ CH47AIBrain.* state brain.<CurrentState>k__BackingField.<TimeInState>k__BackingF
 CH47AIBrain.* state numCrates # CanDropCrate, on the host
 CH47AIBrain.* state shouldLand # ShouldLand, on the host
 
+# A network save's createdThisFrame (BaseNetworkable.Save, past a component's own closure).
+*.Save state creationFrame
+*.SaveComponent state creationFrame
+
 # Heli targets: `_targetList` holds plain targetinfo objects, which no graph edge makes nodes.
 PatrolHelicopterAI.* state _targetList.*.ply
 PatrolHelicopterAI.* graph _targetList.*.ply # the targeted players are built
