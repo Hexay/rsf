@@ -24,12 +24,12 @@ console = false
 "window.sav" = "c40be199931d7917963f1c9228ca44a6725658dec359618574ffe1c6820212bf"
 
 [expect]
-max_differ = 24
+max_differ = 19
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 163
-max_payload_diffs = 64
+max_payload_diffs = 68
 absent = [
     "ConsoleCommand missing destroy player_corpse @ -: AntiHack AttackHack: Player down (minigun.entity)",
     "ConsoleCommand missing destroy player_corpse @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
@@ -127,6 +127,11 @@ absent = [
     "ConsoleCommand extra destroy bear @ -: -",
     "rpc milkcow extra update @ calfmale: -",
     "rpc serverfractionalreloadinsert missing destroy @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+    "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc server_requestdata missing rpc rpc_triggeralarm @ waterwellstatic: -",
+    "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
 ]
 causes = [
     "ConsoleCommand missing destroy @ -: -",
@@ -134,25 +139,21 @@ causes = [
     "ConsoleCommand missing destroy goldframe.xxl @ -: -",
     "ConsoleCommand missing effect drink_generic @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: RPC #: IsActiveItem failed",
-    "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc moveitem missing destroy @ -: -",
     "rpc moveitem missing destroy goldframe.xxl @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing destroy spear_wooden.entity @ -: -",
     "rpc reload missing update @ homing_missile_launcher.entity: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
     "rpc rpc_assist extra update @ player: -",
     "rpc rpc_pump missing update @ waterwellstatic: player hurt: #.# type # health #.# [player #]",
-    "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc rpc_setendpoint missing rpc client_stoparming @ tincan.alarm.deployed: -",
     "rpc rpc_wantsmount missing update @ dpv.deployed: RPC_WantsMount: DPV water too shallow (# m)",
-    "rpc server_requestdata missing rpc rpc_triggeralarm @ waterwellstatic: -",
     "rpc setcurrentuser missing destroy spear_wooden.entity @ telephone.deployed: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
-    "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc sv_requestfile missing rpc updateloot @ waterwellstatic: -",
-    "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc svdrink missing effect drink_generic @ waterwellstatic: -",
     "rpc switchammoto missing rpc client_receiveteaminfo @ m249.entity: player hurt: # type # health # [player #]",
 ]
 accepted = [
     'unmasked, not caused: #52 server_setspinbutton was rejected IsActiveItem in the base run (player wrongly downed after a CooldownHack chain); now the item is active and ours has no SpinUpWeapon.Server_SetSpinButton handler ("RPC 2014484270 has no M1 handler" in that action). Differ 81 -> 32, state 210 -> 180, 51 causes gone. [fix-gatherfarm11-pin] — let through: cause back: rpc server_setspinbutton missing rpc updateditemcontainer @ minigun.entity: -',
     "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: state≠ 163>162",
+    "RPC was missing on master, now sent; differs by detector distance: the source is not in the recording [fix-wrong-actions-1] — let through: payload≠ 68>64",
 ]

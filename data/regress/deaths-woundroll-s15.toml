@@ -23,11 +23,11 @@ console = false
 "window.sav" = "f2caf700fbb1978f56c964972cf5f3451c9d4162d246b8f5d7c7823188c26552"
 
 [expect]
-max_differ = 17
+max_differ = 11
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 69
+max_state_diffs = 68
 max_payload_diffs = 47
 absent = [
     "ConsoleCommand missing destroy building_planner.entity @ -: -",
@@ -118,23 +118,23 @@ absent = [
     "rpc throwegg missing spawn homing_missile_launcher.entity @ pumpkin_basket.entity: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "rpc server_requesttrees extra rpc updateditemcontainer @ tree_manager: -",
+    "ConsoleCommand missing rpc client_resetline @ -: -",
+    "rpc dodemolish missing rpc client_resetline @ woodbox_deployed: DoDemolish rejected: CanDemolish",
+    "rpc rpc_pickupstart missing rpc client_resetline @ woodbox_deployed: -",
+    "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
+    "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy sheep @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
-    "ConsoleCommand missing rpc client_resetline @ -: -",
     "ConsoleCommand missing rpc rpc_playnpcattackimpactsound @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "rpc dodemolish missing rpc client_resetline @ woodbox_deployed: DoDemolish rejected: CanDemolish",
     'rpc doplace extra effect experiment-start @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
     "rpc moveitem extra destroy building_planner.entity @ -: -",
     "rpc rpc_cancelpendingwire missing update @ pipetool.entity: -",
-    "rpc rpc_pickupstart missing rpc client_resetline @ woodbox_deployed: -",
-    "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
     "rpc server_release missing rpc rpc_playnpcattackimpactsound @ ptboat: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc server_reloadstart extra destroy mobileinventory.entity @ ballistagun.static.entity: -",
-    "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
 ]
 accepted = [
     "differ 19, state≠ 76 (was 19, 74); ToD phase narrowed by probed inventory temperature steps (dateTime/metabolism temperature diffs drop) leaves the last inventory tick's container temperature one ToD step ahead (hour read at the tick, player-22723 item; pre-existing, masked by the old phase); owner fix-metabpin [fix-todphase] — let through: state≠ 76>74",

@@ -29,12 +29,12 @@ frame_grid = true
 "window.sav" = "66a6df5009ea14f4ab97a3d8b4896d8f0aa92b51bf396db0cf77e7c179ddece3"
 
 [expect]
-max_differ = 72
+max_differ = 52
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2
-max_state_diffs = 111
-max_payload_diffs = 125
+max_state_diffs = 110
+max_payload_diffs = 127
 absent = [
     "ConsoleCommand missing destroy building_planner.entity @ -: -",
     "ConsoleCommand missing rpc clientonshotfired @ -: -",
@@ -78,6 +78,24 @@ absent = [
     "rpc rpc_requestshoot missing update @ pooltable.deployed: -",
     "rpc serverhangup missing destroy @ telephone.deployed: WantedPoster.UpdatePoster: IsValidJPG",
     "rpc serverplayvoicemail extra destroy fuel_storage @ telephone.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/hot air balloon/hotairballoon.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc cl_updatenearest @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand missing rpc client_resetline @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand missing rpc rpc_triggeralarm @ -: AntiHack ReloadHack: T-#.#s (minigun.entity)",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: ChickenCoop.SubmitEggForHatching: no egg in slot #",
+    "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: AntiHack ReloadHack: Fractional reload not allowed (minigun.entity)",
+    "rpc doimmediatedemolish missing rpc client_resetline @ ptboat_turret_front: -",
+    "rpc requestanimalstats missing rpc updateditemcontainer @ chickencoop.deployed: -",
+    "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
+    "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: RPC_WantsMount: IsVisible(#)",
+    "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc rpc_wantsdismount missing effect handcuffs-break @ cannon.deployed: -",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
+    "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: DoDemolish rejected: CanDemolish",
+    "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: AntiHack ReloadHack: Fractional reload not allowed (minigun.entity)",
+    "rpc sv_requestfile missing rpc client_resetline @ ptboat_turret_front: -",
+    "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.retro.deployed @ -: -",
@@ -90,48 +108,33 @@ causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing destroy cupboard.tool.retro.deployed @ -: -",
     "ConsoleCommand missing destroy cupboard.tool.retro.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc cl_updatenearest @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing rpc client_bodyvelocity @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "ConsoleCommand missing rpc client_currentclanchanged @ -: DoDemolish rejected: CanDemolish",
-    "ConsoleCommand missing rpc client_resetline @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_cockpit_with_engine.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
-    "ConsoleCommand missing rpc rpc_triggeralarm @ -: AntiHack ReloadHack: T-#.#s (minigun.entity)",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: ChickenCoop.SubmitEggForHatching: no egg in slot #",
     "rpc addauthorize missing update @ cupboard.tool.retro.deployed: -",
-    "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: AntiHack ReloadHack: Fractional reload not allowed (minigun.entity)",
     "rpc cleararea missing rpc updateditemcontainer @ boatbuildingstation.deployed: DartsGameBoard.RPC_ReceiveDartHit: no game controller",
     "rpc clearlist missing destroy cupboard.tool.retro.deployed @ cupboard.tool.retro.deployed: -",
     "rpc doimmediatedemolish extra console gametip.showtoast_translated @ marketterminal: -",
-    "rpc doimmediatedemolish missing rpc client_resetline @ ptboat_turret_front: -",
     "rpc dothrow extra rpc updateditemcontainer @ survey_charge: AntiHack CooldownHack: T-#.#s (honeybandage.entity)",
     "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
     "rpc itemcmd extra destroy mobileinventory.entity @ -: DoDemolish rejected: CanDemolish",
     "rpc itemcmd extra destroy mobileinventory.entity @ -: RPC_StartClimb: not mounted",
     "rpc paste missing destroy mobileinventory.entity @ copy_paste: -",
     "rpc removeselfauthorize missing update @ cupboard.tool.retro.deployed: -",
-    "rpc requestanimalstats missing rpc updateditemcontainer @ chickencoop.deployed: -",
     "rpc rpc_cancelpendingwire extra destroy mobileinventory.entity @ pipetool.entity: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_freecratetimer extra destroy squirrel @ crate_underwater_advanced: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc rpc_opendoor missing rpc updateditemcontainer @ door.hinged.industrial_a_c: -",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ marketterminal: -",
     "rpc rpc_openturret missing rpc rpc_openlootpanel @ attackhelicopter.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
-    "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: RPC_WantsMount: IsVisible(#)",
-    "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc rpc_setendpoint missing rpc client_stoparming @ tincan.alarm.deployed: -",
     "rpc rpc_startsingleplayergame extra destroy cupboard.tool.retro.deployed @ pooltable.deployed: -",
     "rpc rpc_switch extra destroy cupboard.tool.retro.deployed @ simpleswitch_lightswitch: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc rpc_wantsdismount missing effect handcuffs-break @ cannon.deployed: -",
-    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
-    "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
     "rpc server_claim extra update @ ridablehorse: AntiHack ReloadHack: T-#.#s (paintballgun.entity)",
     "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: Ignite/Extinguish: IsActiveItem failed",
     "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: -",
     "rpc server_release missing update @ rhib: RHIB.Server_Release: IsVisible(#.#)",
-    "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: DoDemolish rejected: CanDemolish",
     "rpc server_requestdata extra destroy mobileinventory.entity @ spinner.wheel.deployed: -",
     "rpc server_requesttrees extra destroy mobileinventory.entity @ tree_manager: -",
     "rpc server_setanimationstyle missing update @ xmas.advanced.lights.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -140,11 +143,8 @@ causes = [
     "rpc server_updatevolume extra destroy mobileinventory.entity @ boombox.deployed: -",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
     "rpc setconfig missing update @ hbhfsensor.deployed: -",
-    "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: AntiHack ReloadHack: Fractional reload not allowed (minigun.entity)",
     "rpc sv_requestfile missing rpc client_receiveteaminfo @ spraycan.weapon: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_cockpit_with_engine.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
-    "rpc sv_requestfile missing rpc client_resetline @ ptboat_turret_front: -",
     "rpc sv_requestfile missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
-    "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc swaphotbar missing rpc updateditemcontainer @ -: Signage.UnLockSign: CanUnlockSign",
     "rpc trycreateteam extra rpc client_receiveteaminfo @ relationship_manager: -",
     "rpc useother extra destroy lock.code.a.pilot @ bandage.entity: AntiHack CooldownHack: T-#.#s (bandage.entity)",
@@ -152,4 +152,5 @@ causes = [
 accepted = [
     "differ 104, state≠ 123 (was 103, 123); action #58 update(target) moves one free 240 Hz step (21.5469 -> 21.5511) past its window under frame_run_shift's us re-timing, the 168/198 free-step class; owner fix-clocks [fix-clocks13] — let through: differ 104>103",
     "per-entity pairing reveals hidden diffs — let through: payload≠ 177>175",
+    "RPC was missing on master, now sent; differs by handcuffs condition uses vanilla's wall time [fix-wrong-actions-1] — let through: payload≠ 127>125",
 ]

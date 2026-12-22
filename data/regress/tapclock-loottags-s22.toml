@@ -23,12 +23,12 @@ console = false
 "window.sav" = "a84df3eba5f6ebcd939cd402d209b552a84abae3b2751860fbd4bca1276b794b"
 
 [expect]
-max_differ = 16
+max_differ = 7
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 207
-max_payload_diffs = 101
+max_payload_diffs = 105
 absent = [
     "ConsoleCommand missing destroy @ -: MoveItem: no item #",
     "ConsoleCommand missing destroy lasersight.entity @ -: -",
@@ -113,24 +113,24 @@ absent = [
     "rpc rpc_openloot missing rpc updateditemcontainer @ item_drop_backpack: body #: quiet in vanilla, no whole-window subscriber; starts changed",
     "rpc rpc_startsingleplayergame missing console echo @ pooltable.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc serverfractionalreloadinsert missing spawn metal_detector.entity @ pistol_revolver.entity: AntiHack ReloadHack: Fractional reload not allowed (pistol_revolver.entity)",
+    "ConsoleCommand missing rpc cl_updatenearest @ -: AntiHack ReloadHack: Fractional reload not allowed (pistol_revolver.entity)",
+    "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: -#.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
+    "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
+    "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
+    "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc setpressed missing effect handcuffs-break @ detonator.entity: -",
+    "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
 ]
 causes = [
     "ConsoleCommand missing destroy generic_world @ -: -",
     "ConsoleCommand missing destroy generic_world @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand missing destroy lasersight.entity @ -: AntiHack ProjectileHack: Not throwable (hatchet.entity)",
     "ConsoleCommand missing destroy lasersight.entity @ -: DoImmediateDemolish rejected: CanInteract",
-    "ConsoleCommand missing rpc cl_updatenearest @ -: AntiHack ReloadHack: Fractional reload not allowed (pistol_revolver.entity)",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ReloadHack: Fractional reload not allowed (lr#.entity)",
-    "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: -#.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
-    "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
-    "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
-    "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: -",
     "rpc serverfractionalreloadinsert missing rpc updateditemcontainer @ lr300.entity: AntiHack ReloadHack: Fractional reload not allowed (lr#.entity)",
-    "rpc setpressed missing effect handcuffs-break @ detonator.entity: -",
-    "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
-    "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
 ]
 accepted = [
     "rsfbot0 dies in-window by mounting a pool table while wounded (Pooltable.RPC_StartSinglePlayerGame, not ported); the old previous_lives pin copied that in-window life story onto our surviving player — let through: state≠ 395>377",
@@ -140,4 +140,5 @@ accepted = [
     "state≠ 382>380: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); no mine-only rows (probe/state ulps only) [fix-gatherfarm34-pin] — let through: state≠ 382>380",
     "a wrecked vehicle module's storage now drops vanilla's item_drop (VehicleModuleStorage.DoServerDestroy): paired, its contents (fraction/conditions) and neighbours' sends show; unmapped/differ down elsewhere — let through: state≠ 389>381",
     "per-entity pairing reveals hidden diffs — let through: payload≠ 109>106",
+    "RPC was missing on master, now sent; differs by detector distance: the source is not in the recording [fix-wrong-actions-1] — let through: payload≠ 105>101",
 ]

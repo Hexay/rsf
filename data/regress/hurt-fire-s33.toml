@@ -23,12 +23,12 @@ console = false
 "window.sav" = "2e9a66c80806cdab7f94b7310bbb4635c95a633958ea88c3c844d73052446739"
 
 [expect]
-max_differ = 27
+max_differ = 20
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 644
 max_state_diffs = 92
-max_payload_diffs = 104
+max_payload_diffs = 105
 absent = [
     "ConsoleCommand extra effect fire @ -: -",
     "ConsoleCommand missing effect fire @ -: RPC_WantsMount: not mounted in the recording [user #]",
@@ -127,16 +127,18 @@ absent = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing console player.cinematic_play @ -: -",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc destroyui @ -: -",
+    "rpc moveitem missing effect explosion_underwater_surface_medium @ -: -",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
 ]
 causes = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing console player.cinematic_play @ -: -",
     "ConsoleCommand missing destroy cupboard.tool.retro.deployed @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: player hurt: # type # health # [player #]",
-    "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc destroyui @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: player hurt: # type # health # [player #]",
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: ClanManager.Server_UpdateRole: CallsPerSecond(#)",
@@ -144,13 +146,11 @@ causes = [
     "rpc locksign extra update @ reactivetarget_deployed: -",
     "rpc moveitem extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem extra rpc signalfromserverex @ -: MoveItem: no item #",
-    "rpc moveitem missing effect explosion_underwater_surface_medium @ -: -",
     "rpc reqlighttoggle extra spawn woodbox_deployed @ -: -",
     "rpc rpc_knockdoor extra rpc signalfromserverex @ door.hinged.industrial_a_c: door RPC #: MaxDistance(#)",
     "rpc rpc_reqforceswapseat extra rpc client_setjustattacked @ -: -",
     "rpc rpc_reqforceswapseat missing rpc client_setjustattacked @ -: BasePlayer.RPC_ReqForceSwapSeat: CallsPerSecond(#)",
     "rpc rpc_wantsdismount extra effect wooden-box-deploy @ chair.deployed: -",
-    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_requestvalidmissionsupdate extra rpc client_receivevalidmissionstates @ -: -",
     "rpc server_updateplayernote missing rpc client_recievelocalrelationships @ relationship_manager: MoveItem: no item #",
     "rpc unlocksign extra update @ reactivetarget_deployed: -",
@@ -165,4 +165,5 @@ accepted = [
     "IO snapshots now carry ioEntity; one MoveItem's item uid is translated before the replay learns it (MoveItem: no item), end save identical to master's and same final idmap — let through: differ 34>33; cause back: rpc moveitem missing rpc setinheritedvelocity @ -: MoveItem: no item #",
     "frame batching: same-frame actions share one ours_t and re-pair probes; differ 33->31, 2 causes gone — let through: probes≠ 750>736",
     "vehicles47 per-frame group invoke: conn 14 pinned own switch Ready+349 ms (tap Ready+357, 16 Hz pass +403); vanilla's re-spawns of 2 players after its switch are missing in ours (subscription content, pre-existing) — let through: differ 29>28",
+    'RPC was missing on master, now sent; differs by a map note from before the recording, note label "" against absent [fix-wrong-actions-1] — let through: payload≠ 105>104',
 ]

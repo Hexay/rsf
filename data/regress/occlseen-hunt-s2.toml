@@ -29,11 +29,11 @@ console = false
 "window.sav" = "b576cecb019a5e2b944c641af411a628329108179b0cc766c2b908a8f17bb5e8"
 
 [expect]
-max_differ = 41
+max_differ = 34
 max_unmapped = 9
 max_kicked = 0
 max_unequal_probes = 2265
-max_state_diffs = 119
+max_state_diffs = 118
 max_payload_diffs = 179
 absent = [
     "ConsoleCommand extra spawn reinforcedwoodshield.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -65,6 +65,12 @@ absent = [
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_resetline @ -: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# })))",
+    "ConsoleCommand missing rpc client_resetline @ -: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
+    "rpc playerattack missing rpc client_resetline @ player: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_hack missing rpc client_resetline @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
+    "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# })))",
+    "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# })))",
 ]
 causes = [
     "ConsoleCommand extra console gametip.showtoast_translated @ -: player hurt: # type # health #.# [player #]",
@@ -76,8 +82,6 @@ causes = [
     "ConsoleCommand missing destroy mortar_shell_basic @ -: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "ConsoleCommand missing effect generic1 @ -: AntiHack ProjectileHack: Not throwable (jackhammer.entity)",
     "ConsoleCommand missing rpc client_remotecancelledgesture @ -: SV_Drink refused at Vec# { x: -#.#, y: #.#, z: -#.# } (player at Vec# { x: -#.#, y: #.#, z: -#.# })",
-    "ConsoleCommand missing rpc client_resetline @ -: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# })))",
-    "ConsoleCommand missing rpc client_resetline @ -: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "ConsoleCommand missing rpc forceresetrotation @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand missing rpc forceresetrotation @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc forceresetrotation @ -: player hurt: # type # health # [player #]",
@@ -85,9 +89,7 @@ causes = [
     "rpc moveitem missing rpc forceresetrotation @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc playerattack extra rpc client_recievelocalrelationships @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "rpc playerattack missing rpc client_recievelocalrelationships @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
-    "rpc playerattack missing rpc client_resetline @ player: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc reload extra destroy horsesaddle @ pistol_revolver.entity: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# })))",
-    "rpc rpc_hack missing rpc client_resetline @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ slotmachinestorage: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ rowboat_storage: AntiHack CooldownHack: T-#.#s (syringe_medical.entity)",
     "rpc rpc_pickupstart extra update @ attackhelicopter.entity: -",
@@ -96,9 +98,7 @@ causes = [
     "rpc rpc_wantsmount extra update @ pedaltrike: AntiHack ReloadHack: Fractional reload not allowed (ak#u.glass.entity)",
     "rpc rpc_wantsmount missing effect generic1 @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc forcepositionto @ attackhelicopter.entity: RPC_WantsMount: IsVisible(#)",
-    "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# })))",
     "rpc server_cancelinvitation missing effect generic1 @ clan_manager: -",
-    "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# })))",
     "rpc server_requesttrees extra spawn boatbuildingstation.deployed @ tree_manager: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc server_sendfreshcontacts missing rpc client_remotecancelledgesture @ relationship_manager: player hurt: #.# type # health #.# [player #]",
     "rpc startreload extra spawn pistol_revolver.entity @ pistol_revolver.entity: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# })))",

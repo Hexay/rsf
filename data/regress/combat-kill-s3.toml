@@ -24,7 +24,7 @@ console = false
 "window.sav" = "d5f46f971633d634f06c922b809220f215a0616bf806efd0a0935b3c49b8f1e5"
 
 [expect]
-max_differ = 63
+max_differ = 57
 max_unmapped = 7
 max_kicked = 0
 max_unequal_probes = 0
@@ -217,7 +217,6 @@ absent = [
     "ConsoleCommand extra rpc client_remotecancelledgesture @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_pendinginvite @ -: -",
     "ConsoleCommand missing rpc client_pendinginvite @ -: RPC_WantsMount: not mounted in the recording [user #]",
-    "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: bite # → #: attacker or target not spawned",
@@ -481,6 +480,11 @@ absent = [
     "rpc moveitem missing destroy @ -: MoveItem: no container #",
     "rpc rpc_openloot missing destroy @ woodbox_deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing console player.cinematic_play @ -: -",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc addui @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc destroyui @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand missing rpc destroyui @ -: MoveItem: no item #",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
@@ -491,18 +495,14 @@ causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: RPC_StartClimb: not mounted",
     "ConsoleCommand extra voice 0 @ -: -",
     "ConsoleCommand missing console echo @ -: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: -#.# }), vanilla Vec# { x: -#.#, y: #.#, z: -#.# } — PedalTrike.prefab: (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) capsule [t]; (-#.#,#.#,-#.#) capsule [t]; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok",
-    "ConsoleCommand missing console player.cinematic_play @ -: -",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: MoveItem: no container #",
     "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: bite # → #: target not spawned",
     "ConsoleCommand missing destroy player @ -: MoveItem: no item #",
-    "ConsoleCommand missing rpc addui @ -: -",
-    "ConsoleCommand missing rpc addui @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc bikeupdatesp @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: RPC # rejected: MaxDistance(#)",
-    "ConsoleCommand missing rpc destroyui @ -: DoDemolish rejected: CanDemolish",
-    "ConsoleCommand missing rpc destroyui @ -: MoveItem: no item #",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: MoveItem: no item #",
     "ConsoleCommand missing rpc signalfromserverex @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
@@ -553,4 +553,5 @@ accepted = [
     "ServerFall port (vanilla casts + MovePosition, AntiHack TickCache.Reset) shifts sleepers' network-group and AntiHack timing after teleports/respawns — let through: cause back: rpc onfeedbackreport missing position generic_world @ -: -; cause back: rpc moveitem extra destroy @ -: MoveItem: no item #",
     "VoiceData is a diff key now (fix-plugins14): one extra relayed voice at join, PlayerGrid staleness (research/plugins-handover.md) — let through: differ 76>75",
     """every action row identical to master; master's "body 33202: quiet in vanilla" line no longer fires [fix-subs6] — let through: cause back: rpc server_requesttrees missing position generic_world @ tree_manager: -""",
+    "label only: the same message is missing on the same action on master, behind one that is sent now [fix-wrong-actions-1] — let through: cause back: ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
 ]

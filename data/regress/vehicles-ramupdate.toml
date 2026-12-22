@@ -23,11 +23,11 @@ console = false
 "window.sav" = "f7d1aa1b08c03640d37d98403e110005f33c3fabf7b08be1a373685ffbec9cc5"
 
 [expect]
-max_differ = 77
+max_differ = 67
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 35
-max_payload_diffs = 365
+max_payload_diffs = 368
 absent = [
     "ConsoleCommand extra destroy mortar_shell_basic @ -: -",
     "ConsoleCommand extra rpc client_batteringramupdate @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
@@ -375,6 +375,18 @@ absent = [
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect electric-spotlight-reorient @ -: DoDemolish rejected: CanDemolish",
+    "ConsoleCommand missing effect handcuffs-break @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    'ConsoleCommand missing rpc cl_updatenearest @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
+    "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
+    "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
+    "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_setdir missing effect electric-spotlight-reorient @ electric.spotlight.tripod.deployed: -",
+    "rpc serverfractionalreloadinsert missing effect electric-spotlight-reorient @ ak47u.glass.entity: AntiHack ReloadHack: Fractional reload not allowed (ak#u.glass.entity)",
+    "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: player hurt: # type # health # [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -389,10 +401,7 @@ causes = [
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: ConfettiCannon.Blast: IsVisible(#.#)",
     "ConsoleCommand missing effect battering-ram-door-close-end @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing effect battering-ram-door-close-end @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing effect electric-spotlight-reorient @ -: DoDemolish rejected: CanDemolish",
-    "ConsoleCommand missing effect handcuffs-break @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing position generic_world @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    'ConsoleCommand missing rpc cl_updatenearest @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/boatbuilding/cannon/cannon.deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -407,7 +416,6 @@ causes = [
     "rpc broadcastsignalfromclient extra rpc updateditemcontainer @ microphonestand.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc broadcastsignalfromclient extra update @ hosetool.entity: -",
     "rpc broadcastsignalfromclient missing destroy dpvfuelstorage @ piano.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
-    "rpc broadcastsignalfromclient missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc broadcastsignalfromclient missing rpc signalfromserverex @ pedaltrike: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc doimmediatedemolish extra rpc forcepositiontoparentoffset @ modular_car_fuel_storage: RPC # rejected: MaxDistance(#)",
     "rpc doimmediatedemolish missing rpc signalfromserverex @ electrical.branch.deployed: RPC_WantsMount: not mounted in the recording [user #]",
@@ -424,11 +432,7 @@ causes = [
     "rpc rpc_configureframe missing rpc client_setjustattacked @ goldframe.xxl: player hurt: # type # health # [player #]",
     "rpc rpc_hack missing rpc signalfromserverex @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "rpc rpc_pickupstart missing destroy dpvfuelstorage @ dpv.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
-    "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
-    "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
-    "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc rpc_requestchangecolor missing rpc updateditemcontainer @ hosetool.entity: -",
-    "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_setendpoint missing rpc client_remotecancelledgesture @ tincan.alarm.deployed: StaticInstrument.Server_StopNote: FromMounted",
     "rpc rpc_takelock missing rpc signalfromserverex @ lock.code: PlayerAttack: IsActiveItem failed",
     "rpc rpc_wantsdismount missing rpc signalfromserverex @ piano.deployed: -",
@@ -440,13 +444,10 @@ causes = [
     "rpc server_getclanmetadata extra rpc updateditemcontainer @ clan_manager: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc server_requestdata extra rpc updateditemcontainer @ command.block.deployed: -",
     "rpc server_requestopenrcpanel missing rpc client_openrcpanel @ industrial_autoturret_deployed: -",
-    "rpc server_setdir missing effect electric-spotlight-reorient @ electric.spotlight.tripod.deployed: -",
     "rpc server_stopnote missing rpc signalfromserverex @ piano.deployed: StaticInstrument.Server_StopNote: FromMounted",
-    "rpc serverfractionalreloadinsert missing effect electric-spotlight-reorient @ ak47u.glass.entity: AntiHack ReloadHack: Fractional reload not allowed (ak#u.glass.entity)",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ metalshield.entity: AntiHack ReloadHack: Fractional reload not allowed (minigun.entity)",
     "rpc servertoggleplay missing destroy hatchet.entity @ boomboxportable.weapon: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
-    "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: player hurt: # type # health # [player #]",
+    "rpc sv_setsweetspotscanning missing rpc client_setjustattacked @ metal_detector.entity: player hurt: # type # health # [player #]",
     "rpc svdrink missing destroy creosote_bush_d @ paddlingpool.deployed: -",
 ]
 accepted = [
@@ -461,4 +462,5 @@ accepted = [
     "fix-mount: the client's stale tick after a dismount is dropped, so that dismount pairs and later actions' first-rejection labels shift (no new divergent action vs master runs) [fix-mount] — let through: cause back: ConsoleCommand extra destroy boomboxportable.weapon @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]; cause back: ConsoleCommand missing destroy boomboxportable.weapon @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "label only, #18 diverges identically; IOEntity.Server_RequestData IsVisible line dropped, differ 135->134 (out/b15-diag b19) [fix-gatherfarm24-pin] — let through: cause back: ConsoleCommand missing rpc signalfromserverex @ -: DoDemolish rejected: CanDemolish",
     "subscription-pass pin: viewer passes now in vanilla's phase (passmatch 5/11->11/11 car2, 20/68->64/69 inv5, 103/180->171/179 mount); exposed visibility edges at pass boundaries — let through: cause back: ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "RPC was missing on master, now sent; differs by detector distance: the source is not in the recording [fix-wrong-actions-1] — let through: payload≠ 368>365",
 ]

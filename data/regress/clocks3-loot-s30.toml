@@ -23,12 +23,12 @@ console = false
 "window.sav" = "f91c7d2906e4101817aabc5556a8a6079b042f7c3a4f058ecc7579a632710ba4"
 
 [expect]
-max_differ = 33
+max_differ = 22
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 136
-max_payload_diffs = 79
+max_state_diffs = 135
+max_payload_diffs = 81
 absent = [
     "ConsoleCommand extra position generic_world @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
     "rpc itemcmd missing rpc client_remotecancelledgesture @ -: -",
@@ -115,6 +115,14 @@ absent = [
     "ConsoleCommand missing destroy @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
     "rpc moveitem extra destroy metalshield.entity @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
+    "ConsoleCommand missing effect electric-spotlight-reorient @ -: -",
+    "ConsoleCommand missing rpc client_resetline @ -: -",
+    "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
+    "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
+    "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
+    "rpc server_requestvalidmissionsupdate missing rpc client_resetline @ -: -",
+    "rpc server_setdir missing effect electric-spotlight-reorient @ electric.spotlight.deployed: -",
+    "rpc updatespectatepositionfromdebugcamera missing rpc client_resetline @ -: -",
 ]
 causes = [
     "ConsoleCommand extra rpc forcepositionto @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -122,9 +130,6 @@ causes = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/summer_dlc/abovegroundpool/abovegroundpool.deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: -#.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc forceresetrotation @ -: SeatClippedWorld: seat clipping [vehicle #v#]",
     "ConsoleCommand extra rpc snowmobileupdate @ -: SeatClippedWorld: seat clipping [vehicle #v#]",
-    "ConsoleCommand missing effect electric-spotlight-reorient @ -: -",
-    "ConsoleCommand missing rpc client_resetline @ -: -",
-    "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
     "rpc addauthorize extra rpc snowmobileupdate @ playerboat_privilege: SeatClippedWorld: seat clipping [vehicle #v#]",
     "rpc broadcastsignalfromclient extra rpc snowmobileupdate @ snowmobile: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc broadcastsignalfromclient missing update @ m249.entity: -",
@@ -138,15 +143,10 @@ causes = [
     "rpc rpc_pickupstart extra rpc snowmobileupdate @ snowmobile: SeatClippedWorld: seat clipping [vehicle #v#]",
     "rpc rpc_wantsdismount extra rpc snowmobileupdate @ snowmobile: SeatClippedWorld: seat clipping [vehicle #v#]",
     "rpc rpc_wantsmount missing rpc forcepositionto @ snowmobile: SeatClippedWorld: seat clipping [vehicle #v#]",
-    "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
-    "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
-    "rpc server_requestvalidmissionsupdate missing rpc client_resetline @ -: -",
-    "rpc server_setdir missing effect electric-spotlight-reorient @ electric.spotlight.deployed: -",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ metalshield.entity: -",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: -",
     "rpc sv_requestfile extra rpc snowmobileupdate @ playerboat_privilege: SeatClippedWorld: seat clipping [vehicle #v#]",
     "rpc sv_requestfile missing destroy flares_playerheli @ cow: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc updatespectatepositionfromdebugcamera missing rpc client_resetline @ -: -",
 ]
 accepted = [
     "payload≠ 79>78: gate-payload-pair (c6caab246) changed the count, server bytes same vs c6caab246^1 (out/gate/judgeids/ab-8p.txt) [gate-ceilings-1] — let through: payload≠ 79>78",
@@ -154,4 +154,5 @@ accepted = [
     "holster weapon-mod fix: duplicate revolvers/spears re-pair (end-state pairing, one action moves); same divergences, ids swapped — let through: state≠ 196>194",
     "IsSeatClipping now probed under mount pins: exposes vanilla-only CheckSeatsForClipping/refused-mount calls (unported), previously unprobed — let through: probes≠ 1>0",
     'cause label only (differ 62 = 62, state 182->181): the doimmediatedemolish flares_playerheli miss now carries the nearest validate line "Rust.Ai.Gen2.Cow.MilkCow: IsVisible(3.0)" at 0.189 s; the b23-diag binaries (master aa6a7bd2 + npc43 alone, + vehicles37 alone, none of batch 24) log the same line and report the same cause back, so it predates this batch (out/b23-diag, batch 24 wave 20261118-195407) [fix-tool7b-pin] — let through: cause back: rpc doimmediatedemolish missing destroy flares_playerheli @ flares_playerheli: Rust.Ai.Gen#.Cow.MilkCow: IsVisible(#.#)',
+    "RPC was missing on master, now sent; differs by container temperature 1e-5 off [fix-wrong-actions-1] — let through: payload≠ 81>79",
 ]
