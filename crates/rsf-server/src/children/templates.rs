@@ -155,7 +155,7 @@ fn child(c: RawChild, prefabs: &Prefabs) -> Result<ChildDef, Error> {
 
 /// Pairs each seat on a bone with its mount point: `BaseVehicle` spawns `mountPoints` in order.
 fn bone_seats(defs: &mut [ChildDef], root: &crate::truth::PrefabInfo, prefabs: &Prefabs) {
-    let Some(v) = &root.vehicle else { return };
+    let Some(v) = &root.fields.vehicle else { return };
     let mut points: Vec<_> = v.mount_points.iter().filter(|m| !m.bone.is_empty()).collect();
     for d in defs.iter_mut().filter(|d| !d.embedded && matches!(d.attach, Attach::Parent { index: 0, bone } if bone != 0)) {
         if let Some(i) = points.iter().position(|m| prefabs.id_of(&m.prefab) == Some(d.prefab)) {
