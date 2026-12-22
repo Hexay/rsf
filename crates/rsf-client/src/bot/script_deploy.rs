@@ -1,7 +1,8 @@
 //! `deploy <itemid> <target prefab>`: a slot deployable (a lock, a storage monitor) onto the
 //! nearest target: wield the item, stand by the target, `Deployer.DoDeploy(ray, entityID)`.
-//! `onto <itemid> <prefab> <foundation prefab>`: Planner DoPlace of the item's deployable on top of the
-//! nearest foundation (a tool cupboard, which wants construction), standing on it as siege's guns do.
+//! `onto <itemid> <prefab> <foundation prefab> [dist]`: Planner DoPlace of the item's deployable on top of the
+//! nearest foundation (a tool cupboard, which wants construction), standing on it as siege's guns do, or on the
+//! ground `dist` m from its centre (a pool table, whose deploy volume covers the foundation).
 //! `hold <itemid> <ms>`: wield a planner item, `Planner.StartDurationPlace`, stand still for `ms`; the `place`
 //! after it passes a deployable's `holdToPlaceDuration` (a legacy shelter's 1.5 s, give or take 0.5).
 
@@ -17,11 +18,18 @@ use crate::error::Result;
 
 const START_DURATION_PLACE: u32 = 3_892_284_151;
 
-pub async fn onto(bot: &mut Bot, item: i32, short: &str, target: &str) -> Result<()> {
+pub async fn onto(bot: &mut Bot, item: i32, short: &str, target: &str, dist: Option<f32>) -> Result<()> {
     let Some(prefab) = prefab_id(bot, short) else { return missing(bot, "onto", short) };
     let Some(t) = nearest(bot, target) else { return missing(bot, "onto", target) };
     let Some(h) = bot.wield(item, 1).await? else { return missing(bot, "onto", "item") };
-    let (stand, at) = on_top(&bot.view().pos, &t.pos);
+    let (mut stand, at) = on_top(&bot.view().pos, &t.pos);
+    if let Some(d) = dist {
+        let (dx, dz) = (stand.x - at.x, stand.z - at.z);
+        let k = d / dx.hypot(dz).max(1e-3);
+        (stand.x, stand.z) = (at.x + dx * k, at.z + dz * k);
+        let Some(y) = bot.sh.ground(stand.x, stand.z) else { return missing(bot, "onto", "map") };
+        stand.y = y + 0.05;
+    }
     bot.teleport_exact(stand.x, stand.y, stand.z).await?;
     bot.idle(3_000).await?;
     bot.place_on(h.entity, prefab, &at, (t.id, 0), PVec3 { x: 0.0, y: 1.0, z: 0.0 }).await?;

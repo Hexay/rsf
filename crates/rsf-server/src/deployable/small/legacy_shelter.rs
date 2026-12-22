@@ -115,6 +115,9 @@ pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
     if let Some(s) = state(world, e) {
         msg.legacy_shelter = Some(Box::new(port::save(&s)));
     }
+    if let Some(p) = msg.building_privilege.as_deref_mut().filter(|_| ctx::is(world, e, "EntityPrivilege")) {
+        p.users = crate::entity::msg_pool::pooled_name_ids(world, p.users.iter().map(|u| u.userid));
+    }
 }
 
 /// `DoServerDestroy` past the base's (its children are gone).

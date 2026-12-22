@@ -8,10 +8,12 @@
 god
 flat -250 450 14
 clear 14
-spawn foundation 3
+# (-260, 443) is refused: "Blocked by terrain"
+spawn foundation 3 -263 440
 # after the flat teleport, a spawn reaches the bot seconds late (elevator.txt)
 wait 6000
-onto -1748166144 pooltable.deployed foundation
+# from the ground beside it: on the foundation the bot stands in the table's deploy volume
+onto -1748166144 pooltable.deployed foundation 2.6
 wait 3000
 rpc pooltable.deployed Pooltable.RPC_StartSinglePlayerGame
 wait 2000

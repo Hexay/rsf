@@ -10,8 +10,11 @@ flat -250 450 14
 clear 14
 wait 3000
 hold 607400343 1400
-place 607400343 legacy.shelter.wood.deployed 5 -250 455
+# the flat spot is (-260, 440): off it the socket's terrain check fails (error_notinterrain)
+place 607400343 legacy.shelter.wood.deployed 5 -260 444
 wait 4000
+# the door faces away from the placer
+beside legacy.shelter.wood.door
 rpc legacy.shelter.wood.door Door.RPC_OpenDoor
 wait 2000
 rpc legacy.shelter.wood.door Door.RPC_CloseDoor
@@ -29,8 +32,8 @@ swing 200773292 legacy.shelter.wood.door 1
 wait 31000
 swing 200773292 legacy.shelter.wood.door 2
 wait 1000
-teleport -250 450
+teleport -260 440
 wait 1500
 hold 607400343 1400
-place 607400343 legacy.shelter.wood.deployed 5 -250 445
+place 607400343 legacy.shelter.wood.deployed 5 -260 436
 wait 5000

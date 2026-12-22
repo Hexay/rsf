@@ -42,7 +42,7 @@ pub enum Step {
     Place(i32, String, f32, Option<(f32, f32)>),
     Socket(i32, String, String, String),
     Deploy(i32, String),
-    Onto(i32, String, String),
+    Onto(i32, String, String, Option<f32>),
     Hold(i32, u64),
     /// `spawn <prefab> [ahead] [x z]`: at (x, z) when given, else `ahead` m off in a random direction.
     Spawn(String, f32, Option<(f32, f32)>),
@@ -149,7 +149,12 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
             }
             "deploy" => Step::Deploy(num(w.next(), line)?, word(w.next(), line)?),
             "hold" => Step::Hold(num(w.next(), line)?, num(w.next(), line)?),
-            "onto" => Step::Onto(num(w.next(), line)?, word(w.next(), line)?, word(w.next(), line)?),
+            "onto" => Step::Onto(
+                num(w.next(), line)?,
+                word(w.next(), line)?,
+                word(w.next(), line)?,
+                w.next().map(|s| num(Some(s), line)).transpose()?,
+            ),
             "socket" => Step::Socket(num(w.next(), line)?, word(w.next(), line)?, word(w.next(), line)?, word(w.next(), line)?),
             "spawn" => {
                 let prefab = word(w.next(), line)?;
@@ -236,7 +241,7 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         Step::Socket(item, prefab, target, socket) => script_ent::place_socket(bot, *item, prefab, (target, socket)).await,
         Step::Deploy(item, target) => super::script_deploy::deploy(bot, *item, target).await,
         Step::Hold(item, ms) => super::script_deploy::hold(bot, *item, *ms).await,
-        Step::Onto(item, prefab, target) => super::script_deploy::onto(bot, *item, prefab, target).await,
+        Step::Onto(item, prefab, target, dist) => super::script_deploy::onto(bot, *item, prefab, target, *dist).await,
         Step::Spawn(prefab, ahead, at) => script_ent::spawn(bot, prefab, *ahead, *at).await,
         Step::Flat(x, z, r) => script_ent::teleport_flat(bot, *x, *z, *r).await,
         Step::Wet(prefab, x, z, r, dry) => script_ent::spawn_wet(bot, prefab, *x, *z, *r, *dry).await,

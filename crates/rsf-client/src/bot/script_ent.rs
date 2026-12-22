@@ -29,7 +29,7 @@ pub(super) fn prefab_id(bot: &Bot, short: &str) -> Option<u32> {
     ids.next().is_none().then_some(id)
 }
 
-/// The nearest entity whose prefab file name is `short`, a child placed with its parent's yaw
+/// The nearest entity whose prefab file name is `short`, a child placed with its parents' yaw
 /// (the view drops it); else a global one (network group 0: a hackable crate, the clan manager)
 /// at its own position, however far.
 pub(super) fn nearest(bot: &mut Bot, short: &str) -> Option<Near> {
@@ -55,10 +55,16 @@ pub(super) fn nearest(bot: &mut Bot, short: &str) -> Option<Near> {
     let mut n = n.clone();
     if n.parent != 0 && n.parent != v.own_id {
         let c = bot.client().ok()?;
-        let (p, e) = (c.cache.get(n.parent)?, c.cache.get(n.id)?);
-        let (s, k) = p.rot.y.to_radians().sin_cos();
-        let (x, z) = (e.pos.x * k + e.pos.z * s, -e.pos.x * s + e.pos.z * k);
-        n.pos = Vector3 { x: p.pos.x + x, y: p.pos.y + e.pos.y, z: p.pos.z + z };
+        let mut at = c.cache.get(n.id)?.pos.clone();
+        let mut parent = n.parent;
+        for _ in 0..super::view::MAX_PARENTS {
+            let Some(p) = (parent != 0).then(|| c.cache.get(parent)).flatten() else { break };
+            let (s, k) = p.rot.y.to_radians().sin_cos();
+            let (x, z) = (at.x * k + at.z * s, -at.x * s + at.z * k);
+            at = Vector3 { x: p.pos.x + x, y: p.pos.y + at.y, z: p.pos.z + z };
+            parent = p.parent;
+        }
+        n.pos = at;
     }
     Some(n)
 }
