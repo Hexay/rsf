@@ -3,7 +3,6 @@
 //! `ServerUse_Strike` (two traces along the body's forward, the first hit of another category
 //! takes `Σ damageTypes × npcDamageScale` Slash). No scarecrow weapon has a `swingEffect`.
 //! A non-flesh hit's impact material is "generic", not its collider's.
-//! TODO: Chainsaw's `SetAttackStatus` (Busy flag, AttackTick) and engine.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::{Vec3, v3};
@@ -103,7 +102,7 @@ pub fn strike(world: &mut World, weapon: Entity) {
             let mut info = HitInfo::new_damage(Some(owner), x, crate::combat::damage::SLASH, m.damage, at, start);
             crate::melee::on_attacked(world, x, &mut info);
             if world.get_entity(x).is_ok() {
-                impact(world, x, hit.point, fwd * -1.0);
+                impact(world, weapon, x, hit.point, fwd * -1.0);
             }
             struck = true;
             if world.get_entity(x).is_err() || crate::clocks::sentry::scan::blocks_projectiles(world, Some(x)) {
@@ -116,8 +115,8 @@ pub fn strike(world: &mut World, weapon: Entity) {
     }
 }
 
-/// `Effect.server.ImpactEffect` of the strike's HitInfo (Flesh on players and NPCs).
-fn impact(world: &mut World, x: Entity, point: Vec3, normal: Vec3) {
+/// `ServerUse_OnHit` and `Effect.server.ImpactEffect` of the strike's HitInfo (Flesh on players and NPCs).
+fn impact(world: &mut World, weapon: Entity, x: Entity, point: Vec3, normal: Vec3) {
     let flesh = world.get::<crate::entity::player::Player>(x).is_some() || crate::npc::is(world, x);
     let material = if flesh { "Flesh" } else { "generic" };
     let info = HitInfo {
@@ -127,5 +126,6 @@ fn impact(world: &mut World, x: Entity, point: Vec3, normal: Vec3) {
         hit_material: world.resource::<crate::truth::StringPool>().get(material),
         ..Default::default()
     };
+    crate::weapons::chainsaw::server_use_on_hit(world, weapon, info.hit_material);
     crate::combat::effects::impact_effect(world, &info, None);
 }

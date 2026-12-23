@@ -76,6 +76,7 @@ unsafe extern "C" {
     fn rsfpx_vehicle_seed_dyn(v: *mut c_void, words: *const u32, n: u32);
     fn rsfpx_set_body2world(w: *mut c_void, id: u32, qp: *const f32, b2a: *const f32);
     fn rsfpx_set_inverse_mass(w: *mut c_void, id: u32, inv_mass: f32, inv_inertia: *const f32);
+    fn rsfpx_store_mass_frame(w: *mut c_void, id: u32, inv_mass: f32, inv_inertia: *const f32, cmass: *const f32);
     fn rsfpx_vehicle_read_dyn(v: *mut c_void, words: *mut u32, n: u32);
     fn rsfpx_vehicle_controls(v: *mut c_void, drive: *const f32, brake: *const f32, steer: *const f32);
     fn rsfpx_sprung_masses(n: u32, offsets: *const f32, com: *const f32, mass: f32, gravity_dir: u32, out: *mut f32) -> bool;
@@ -114,6 +115,12 @@ impl World {
     /// Body `id`'s stored inverse mass and mass-space inverse inertia, unrounded by a reciprocal.
     pub fn set_inverse_mass(&mut self, id: u32, inv_mass: f32, inv_inertia: [f32; 3]) {
         unsafe { rsfpx_set_inverse_mass(self.0, id, inv_mass, inv_inertia.as_ptr()) }
+    }
+
+    /// Unity's mass / inertiaTensor / centerOfMass+inertiaTensorRotation setters, given the values they leave stored
+    /// (`cmass`: q xyzw normalized, p xyz); the actor's pose stays, its body2World follows.
+    pub fn store_mass_frame(&mut self, id: u32, inv_mass: f32, inv_inertia: [f32; 3], cmass: [f32; 7]) {
+        unsafe { rsfpx_store_mass_frame(self.0, id, inv_mass, inv_inertia.as_ptr(), cmass.as_ptr()) }
     }
 
     /// Suspension raycasts + PxVehicleUpdates.
@@ -175,5 +182,26 @@ impl Vehicle {
 impl Drop for Vehicle {
     fn drop(&mut self) {
         unsafe { rsfpx_vehicle_free(self.raw) }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{Body, SceneCfg, Shape, World};
+
+    /// A car's mass round in vanilla (body2World before and after, the stored centre-of-mass frame).
+    #[test]
+    fn a_stored_mass_frame_is_not_normalized_again() {
+        let _one = crate::one_world();
+        let f = |w: [u32; 7]| w.map(f32::from_bits);
+        let before = f([0xbd8f_fb63, 0xbf72_d02d, 0xbbf3_6a79, 0x3e9e_1de2, 0x432e_1a91, 0x419f_64ef, 0x4106_333b]);
+        let after = f([0xbd8f_fb62, 0xbf72_d02c, 0xbbf3_6a78, 0x3e9e_1de0, 0x432e_1a91, 0x419f_64ef, 0x4106_333b]);
+        let cmass = f([0x3d81_d9e0, 0xb723_df87, 0xb83f_dc12, 0x3f7f_7c23, 0x3566_dcdd, 0x3f06_af18, 0x3d26_f4a2]);
+        let mut w = World::new(&SceneCfg::default()).expect("scene");
+        let body = Body { mass: 100.0, inertia: [50.0; 3], body_flags: 0, ..Body::kinematic() };
+        let id = w.add_dynamic([0.0, 2.0, 0.0, 0.0, 0.0, 0.0, 1.0], &[Shape::new(Shape::BOX, 1.0, 0.5, 2.0)], &body).expect("body");
+        w.set_body2world(id, before, Some(cmass));
+        w.store_mass_frame(id, 0.01, [0.02; 3], cmass);
+        assert_eq!(w.body_core(id)[..14], [after, cmass].concat());
     }
 }

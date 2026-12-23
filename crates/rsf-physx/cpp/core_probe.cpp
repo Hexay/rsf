@@ -86,6 +86,16 @@ void rsfpx_set_inverse_mass(RsfWorld* w, uint32_t id, float inv_mass, const floa
     b.setInverseInertia(PxVec3(inv_inertia[0], inv_inertia[1], inv_inertia[2]));
 }
 
+// setMass, setMassSpaceInertiaTensor and setCMassLocalPose with what those leave stored (`cmass`: q xyzw, p xyz): the
+// setters would take the inverses and normalize q a second time.
+void rsfpx_store_mass_frame(RsfWorld* w, uint32_t id, float inv_mass, const float* inv_inertia, const float* cmass) {
+    if (!core_of(w, id)) return;
+    rsfpx_set_inverse_mass(w, id, inv_mass, inv_inertia);
+    PxTransform t;
+    std::memcpy(&t, cmass, sizeof(float) * 7);
+    static_cast<NpRigidDynamic*>(w->bodies[id])->setCMassLocalPoseInternal(t);
+}
+
 // 0 BodyCore::mCore, 1 PxsBodyCore::body2Actor, 2 Scene::mLLContext, 3 PxsContext::mTransformCache,
 // 4 the cache array's data pointer in PxsTransformCache, 5 sizeof(PxsCachedTransform),
 // 6 PxsBodyCore::wakeCounter, 7 Scene::mContactDistance, 8 Scene::mBoundsArray.

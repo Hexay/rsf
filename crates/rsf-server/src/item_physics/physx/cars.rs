@@ -77,8 +77,8 @@ fn solid(shapes: &[Vec<u32>]) -> impl Iterator<Item = &Vec<u32>> {
 /// TODO(exact): two such changes in one step are one round here.
 fn mass_round(world: &mut World, e: Entity) {
     let Some(body) = world.get::<Engine>(e).map(|en| en.0.car.body.clone()) else { return };
-    let i = body.inertia();
-    with_car(world, e, |px, c| px.set_mass_frame(c.id, body.physx_mass(), [i.x, i.y, i.z], pose7(body.cmass)));
+    let i = body.inv_inertia;
+    with_car(world, e, |px, c| px.store_mass_frame(c.id, body.inv_mass, [i.x, i.y, i.z], qp7(body.cmass)));
 }
 
 /// Cars gone or rebuilt leave the scene; wanted ones not in it join (velocities kept across a rebuild).

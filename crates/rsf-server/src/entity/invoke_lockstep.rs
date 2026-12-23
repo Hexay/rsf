@@ -63,6 +63,10 @@ fn method(kind: Invoke) -> Option<&'static str> {
         Invoke::DetectLongRange => Some(crate::weapons::metal_detector::DETECT_LONG_RANGE),
         Invoke::SendNearestDistance => Some(crate::weapons::metal_detector::SEND_NEAREST_DISTANCE),
         Invoke::ShieldBlockTick => Some(super::shield::BLOCK_TICK),
+        Invoke::ChainsawEngineTick => Some(crate::weapons::chainsaw::ENGINE_TICK),
+        Invoke::ChainsawAttackTick => Some(crate::weapons::chainsaw::ATTACK_TICK),
+        Invoke::ChainsawDisableHitEffects => Some(crate::weapons::chainsaw::DISABLE_HIT_EFFECTS),
+        Invoke::ChainsawDelayedStopAttack => Some(crate::weapons::chainsaw::DELAYED_STOP_ATTACK),
         _ => None,
     }
 }
@@ -79,6 +83,7 @@ fn repeat(kind: Invoke) -> f32 {
         Invoke::DetectLongRange => crate::weapons::metal_detector::DETECT_TICK,
         Invoke::SendNearestDistance => crate::weapons::metal_detector::NEAREST_TICK,
         Invoke::ShieldBlockTick => 0.0,
+        Invoke::ChainsawEngineTick | Invoke::ChainsawAttackTick => crate::weapons::chainsaw::TICK,
         _ => -1.0,
     }
 }

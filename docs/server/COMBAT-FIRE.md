@@ -52,7 +52,8 @@ and the item's `ammoCount`. Sim time for vanilla's `realtimeSinceStartup`; no NP
   (`fuelPerSec`) → `ReduceAmmo` (empty stops the engine); holstering stops it; `DoReload` only
   1.125–9 s (`reloadDuration` × ¼…2) after the client's `Reload` signal; hits set
   `Reserved8` flesh / `Reserved7` wood / `Reserved6` else, cleared 0.5 s later; `unload_ammo`;
-  fuel saved as the primary magazine. NPC paths (`ServerNPCStart`, `ServerUse`) and
-  `CollectedForCrafting` (also the flamethrower's) are not ported.
+  fuel saved as the primary magazine. A scarecrow's (`chainsaw_npc`) starts as it is equipped,
+  burns no fuel, and is `Busy` from `ServerUse` until `attackSpacing + 0.5` s later.
+  `CollectedForCrafting` (also the flamethrower's) is not ported.
 - `Jackhammer` (`weapons::jackhammer`): `Server_SetEngineStatus` (unguarded) = `Reserved8`, off on
   holster.
