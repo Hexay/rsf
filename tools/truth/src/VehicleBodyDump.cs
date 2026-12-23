@@ -5,7 +5,7 @@ using UnityEngine;
 namespace Rsf.Truth
 {
     /// <summary>
-    /// vehiclebodies.json: per PlayerHelicopter, Bike, RidableHorse and BatteringRam prefab its colliders in
+    /// vehiclebodies.json: per PlayerHelicopter, Bike, RidableHorse, BatteringRam and MagnetCrane prefab its joint count, its colliders in
     /// `GetComponentsInChildren&lt;Collider&gt;(true)` order (CarBodyDump's record, wheels included) and, from one
     /// instance spawned at the origin and killed at once, the Rigidbody after ServerInit (its COM/inertia overrides:
     /// BaseHelicopter.com, ScrapTransportHelicopter's inertiaTensor, RidableHorse's centreOfMassTransform): mass,
@@ -29,7 +29,7 @@ namespace Rsf.Truth
                 var go = Game.Prefab(kv.Key);
                 if (go == null) continue;
                 var ent = go.GetComponent<BaseEntity>();
-                if (!(ent is PlayerHelicopter) && !(ent is Bike) && !(ent is RidableHorse) && !(ent is BatteringRam)) continue;
+                if (!(ent is PlayerHelicopter) && !(ent is Bike) && !(ent is RidableHorse) && !(ent is BatteringRam) && !(ent is MagnetCrane)) continue;
                 var cols = new List<object>();
                 foreach (var c in go.GetComponentsInChildren<Collider>(true)) cols.Add(CarBodyDump.Collider(c, go.transform));
                 var rec = Out.Obj();
@@ -39,6 +39,7 @@ namespace Rsf.Truth
                 var hinges = new List<object>();
                 foreach (var j in go.GetComponentsInChildren<HingeJoint>(true)) hinges.Add(Hinge(j, go.transform));
                 if (hinges.Count > 0) rec["hinges"] = hinges;
+                rec["joints"] = go.GetComponentsInChildren<Joint>(true).Length;
                 prefabs[kv.Key.ToLowerInvariant()] = rec;
             }
             Debug.Log($"[rsf-truth] vehiclebodies: {prefabs.Count} prefabs");

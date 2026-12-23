@@ -92,8 +92,8 @@ pub fn sprung_masses(offsets: &[[f32; 3]], com: [f32; 3], mass: f32, gravity_dir
 
 /// Borrows its world for every call; drop it before the world.
 pub struct Vehicle {
-    raw: *mut c_void,
-    n: usize,
+    pub(crate) raw: *mut c_void,
+    pub(crate) n: usize,
 }
 
 impl World {
@@ -154,6 +154,10 @@ impl World {
 }
 
 impl Vehicle {
+    pub fn wheels(&self) -> usize {
+        self.n
+    }
+
     pub fn rest(&mut self) {
         unsafe { rsfpx_vehicle_rest(self.raw) }
     }

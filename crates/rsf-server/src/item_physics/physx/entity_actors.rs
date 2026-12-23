@@ -45,6 +45,10 @@ fn remove(px: &mut rsf_physx::World, actor: Actor) {
 }
 
 impl Cells {
+    pub(super) fn kinematic_of(&self, e: Entity) -> Option<u32> {
+        self.entities.get(&e).and_then(|p| if let Actor::Kinematic(id) = p.actor { Some(id) } else { None })
+    }
+
     /// A Rigidbody prefab's parts on a layer in `row` as one actor's parts at `pos`, `q`; None: no part kept.
     pub(super) fn compound(&self, prefab: u32, (pos, q, scale): (Vec3, Quat, Vec3), row: u32) -> Option<Vec<rsf_physx::statics::StaticActor>> {
         let all = placed_all(&self.library, prefab, Vec3::ZERO, Quat::IDENTITY, scale);
