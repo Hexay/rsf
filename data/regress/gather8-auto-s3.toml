@@ -26,7 +26,7 @@ console = false
 "window.sav" = "08eb2899c2d709da50b4d0392db233e5a0a2286afcdff52d7b9f396fdb01b7f5"
 
 [expect]
-max_differ = 10
+max_differ = 8
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -35,16 +35,16 @@ max_payload_diffs = 19
 absent = [
     "ConsoleCommand missing destroy computerstation.ioent @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/boats/rhib/rhib.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "rpc doimmediatedemolish extra console gametip.showtoast_translated @ slotmachinestorage: AntiHack ReloadHack: Request skipped (minigun.entity)",
+    "rpc rpc_openloot extra rpc rpc_openlootpanel @ slotmachinestorage: -",
 ]
 causes = [
     "ConsoleCommand missing destroy computerstation.ioent @ -: -",
     "ConsoleCommand missing destroy computerstation.ioent @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/boats/rhib/rhib.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc consume extra rpc updateditemcontainer @ food_pie_generic.entity: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc dodeploy extra spawn spray.decal @ generic_deploy: -",
-    "rpc doimmediatedemolish extra console gametip.showtoast_translated @ slotmachinestorage: AntiHack ReloadHack: Request skipped (minigun.entity)",
     "rpc dosimpleupgrade missing rpc updateditemcontainer @ door.hinged.industrial_a_c: -",
     "rpc moveitem extra rpc updateditemcontainer @ -: player hurt: # type # health #.# [player #]",
     "rpc rpc_openfuel missing update @ dpv.deployed: -",
-    "rpc rpc_openloot extra rpc rpc_openlootpanel @ slotmachinestorage: -",
     "rpc startreload missing rpc updateditemcontainer @ pistol_revolver.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]

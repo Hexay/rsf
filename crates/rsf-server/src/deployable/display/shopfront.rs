@@ -1,22 +1,18 @@
 //! `ShopFront` trades on `rsf_deploy::vending::shopfront`: `AcceptClicked`, `CancelClicked`, the
-//! `CompleteTrade` invoke. The traders (`vendorPlayer`, `customerPlayer`) are set by
-//! `PlayerOpenLoot`, not ported yet (the scenario sets them).
+//! `CompleteTrade` invoke; the traders (`vendorPlayer`, `customerPlayer`) of `PlayerOpenLoot`.
 
 use bevy_ecs::prelude::*;
 use rsf_deploy::env::Env;
 use rsf_deploy::vending::shopfront::{self as sf, ShopEnv, ShopFront};
 
 use super::{Timer, timer};
-use crate::deployable::ctx::{self, Rpc};
-use crate::entity::Transform;
-use crate::entity::inventory::PlayerInventory;
+use crate::deployable::ctx::{self, Args, Rpc};
+use crate::entity::bounds::world_frame;
 use crate::entity::rpc_server::RpcError;
 use crate::farming::entity_of;
+use crate::gather::give::{GiveReason, give_item};
+use crate::loot::player_loot::{LootRef, add_container, send_immediate};
 use crate::loot::{CustomerInventory, LootInventory};
-use crate::truth::ItemDefinitions;
-
-/// `ShopFront.maxUseAngle` (every shop front prefab: 27).
-const MAX_USE_ANGLE: f32 = 27.0;
 
 /// `vendorPlayer` / `customerPlayer` (net ids).
 #[derive(Component, Debug, Clone, Copy, Default)]
@@ -35,11 +31,10 @@ impl Env for World2<'_> {
 
 impl ShopEnv for World2<'_> {
     fn right_dot(&mut self, s: u64, player: u64) -> f32 {
-        let pos = |id| entity_of(self.0, id).and_then(|e| self.0.get::<Transform>(e)).copied();
-        let (Some(a), Some(b)) = (pos(s), pos(player)) else { return 0.0 };
-        let q = crate::math::unity::builtins::euler3(a.rotation.x, a.rotation.y, a.rotation.z);
+        let pose = |id| entity_of(self.0, id).map(|e| world_frame(self.0, e));
+        let (Some((a, q)), Some((b, _))) = (pose(s), pose(player)) else { return 0.0 };
         let right = q.rotate(rsf_physics::v3(1.0, 0.0, 0.0));
-        let d = [b.position.x - a.position.x, b.position.y - a.position.y, b.position.z - a.position.z];
+        let d = [b.x - a.x, b.y - a.y, b.z - a.z];
         let mag = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
         if mag <= 1e-5 {
             return 0.0;
@@ -72,12 +67,9 @@ impl ShopEnv for World2<'_> {
         } else {
             self.0.get_mut::<LootInventory>(e).and_then(|mut c| c.0.remove(uid))
         };
-        let Some(item) = item else { return };
-        self.0.resource_scope(|world, defs: Mut<ItemDefinitions>| {
-            if let Some(mut inv) = world.get_mut::<PlayerInventory>(p) {
-                let _ = inv.containers.give(&defs, item, None);
-            }
-        });
+        if let Some(item) = item {
+            give_item(self.0, p, item, GiveReason::Generic);
+        }
     }
 
     fn container_flags(&mut self, s: u64, customer: bool, flags: i32) {
@@ -99,15 +91,17 @@ impl ShopEnv for World2<'_> {
 pub fn with_shop<R>(world: &mut World, e: Entity, f: impl FnOnce(&mut dyn ShopEnv, &mut ShopFront) -> R) -> Option<R> {
     let t = world.get::<Traders>(e).copied().unwrap_or_default();
     let before = ctx::flags(world, e);
+    // a destroyed trader is Unity's `== null`
+    let alive = |id: &u64| entity_of(world, *id).is_some();
     let mut s = ShopFront {
         id: ctx::net_id(world, e),
         flags: before,
-        vendor: t.vendor,
-        customer: t.customer,
+        vendor: t.vendor.filter(alive),
+        customer: t.customer.filter(alive),
         vendor_inv_flags: world.get::<LootInventory>(e)?.0.flags,
         customer_inv_flags: world.get::<CustomerInventory>(e)?.0.flags,
         capacity: world.get::<LootInventory>(e)?.0.capacity,
-        angle_dot: 1.0 - MAX_USE_ANGLE / 90.0,
+        angle_dot: 1.0 - ctx::prefab(world, e)?.fields.base.max_use_angle / 90.0,
     };
     let r = f(&mut World2(world), &mut s);
     let changed = before ^ s.flags;
@@ -122,6 +116,73 @@ pub fn with_shop<R>(world: &mut World, e: Entity, f: impl FnOnce(&mut dyn ShopEn
         world.entity_mut(e).insert(Traders { vendor: s.vendor, customer: s.customer });
     }
     Some(r)
+}
+
+/// `ShopFront.LootEligable` (`rsf_deploy`).
+pub fn loot_eligable(world: &mut World, e: Entity, player: Entity) -> bool {
+    let p = ctx::net_id(world, player);
+    with_shop(world, e, |env, s| sf::loot_eligable(env, s, Some(p))).unwrap_or(false)
+}
+
+/// port: ShopFront.PlayerOpenLoot — after StorageContainer's (`opened`): the customer side joins
+/// the panel; the player takes the free side they stand at, even when the panel was refused.
+/// TODO(exact): `MoveItem` into or out of the customer side (`CanAccept*Item`, `CanMoveFrom`).
+#[crate::probe::hit]
+pub fn player_open_loot(world: &mut World, e: Entity, player: Entity, opened: bool) -> bool {
+    if opened {
+        add_container(world, player, LootRef::Customer(e));
+        send_immediate(world, player);
+    }
+    let p = ctx::net_id(world, player);
+    if with_shop(world, e, |env, s| sf::assign_trader(env, s, p)).flatten().is_none() {
+        return false;
+    }
+    update_players(world, e);
+    opened
+}
+
+/// port: ShopFront.PlayerStoppedLooting — a trader's items go back and their side is free; `false`
+/// for a player who is no trader (the shop front stays Open). `true` for any other entity.
+#[crate::probe::hit]
+pub fn player_stopped_looting(world: &mut World, e: Entity, player: Entity) -> bool {
+    if !ctx::is(world, e, "ShopFront") {
+        return true;
+    }
+    let p = ctx::net_id(world, player);
+    let trading = |env: &mut dyn ShopEnv, s: &mut ShopFront| sf::is_trading_player(env, s, Some(p));
+    if !with_shop(world, e, trading).unwrap_or(false) {
+        return false;
+    }
+    return_player_items(world, e, player);
+    with_shop(world, e, |env, s| sf::trader_left(env, s, p));
+    update_players(world, e);
+    true
+}
+
+/// port: ShopFront.ReturnPlayerItems — the player's side, last item first.
+#[crate::probe::hit]
+fn return_player_items(world: &mut World, e: Entity, player: Entity) {
+    let p = ctx::net_id(world, player);
+    let vendor = |env: &mut dyn ShopEnv, s: &mut ShopFront| sf::is_player_vendor(env, s, Some(p));
+    let customer = !with_shop(world, e, vendor).unwrap_or(true);
+    let side = if customer {
+        world.get::<CustomerInventory>(e).map(|c| &c.0)
+    } else {
+        world.get::<LootInventory>(e).map(|c| &c.0)
+    };
+    let uids: Vec<u64> = side.map_or_else(Vec::new, |c| c.items.iter().rev().map(|i| i.uid).collect());
+    let shop = ctx::net_id(world, e);
+    for uid in uids {
+        World2(world).give(p, shop, customer, uid);
+    }
+}
+
+/// port: ShopFront.UpdatePlayers
+#[crate::probe::hit]
+fn update_players(world: &mut World, e: Entity) {
+    let Some((vendor, customer)) = with_shop(world, e, |_, s| (s.vendor, s.customer)) else { return };
+    let args = Args::default().u64(vendor.unwrap_or(0)).u64(customer.unwrap_or(0));
+    ctx::rpc_group(world, e, "CLIENT_ReceivePlayers", args);
 }
 
 /// port: ShopFront.AcceptClicked

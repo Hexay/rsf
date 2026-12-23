@@ -1100,6 +1100,9 @@ emit_table! {
     "TinCanAlarm.OnObjects" => emit_TinCanAlarm__OnObjects, this, ();
     "ToggleableLightWeapon.OnHeldChanged" => emit_ToggleableLightWeapon__OnHeldChanged, this, ();
     "ToggleableLightWeapon.SetIsOn" => emit_ToggleableLightWeapon__SetIsOn, this, (a0 "isOn": Bool);
+    "TrainCar.AnyPlayersOnTrainCar" => emit_TrainCar__AnyPlayersOnTrainCar, this, ();
+    "TrainCar.DecayTick" => emit_TrainCar__DecayTick, this, ();
+    "TrainCar.GetDecayMinutes" => emit_TrainCar__GetDecayMinutes, this, (a0 "hasPassengers": Bool);
     "TrainCar.OnFlagsChanged" => emit_TrainCar__OnFlagsChanged, this, (a0 "old": I32, a1 "next": I32);
     "TrainCar.SpaceIsClear" => emit_TrainCar__SpaceIsClear, this, ();
     "TrainEngine.get_EngineIsSlowed" => emit_TrainEngine__get_EngineIsSlowed, this, ();

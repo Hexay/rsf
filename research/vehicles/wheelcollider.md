@@ -86,6 +86,8 @@ PxVehicleUpdates against the map's statics, and compares the velocities written 
 - Sprung masses: ResetSprungMasses (0x1735830) collects every wheel's frame and hands the centres to stock
   PxVehicleComputeSprungMasses (centre of mass 0, gravity y; handler 0x15be010) with the actor's `getMass`, 1 / the
   stored inverse mass: an ulp off `Rigidbody.mass` on a 1020 kg car. One negative share makes every wheel's mass / n.
+  A collider joining or leaving the Rigidbody runs it again, triggers included, at the car's pose then: it writes the
+  sprung mass, centre and force points only; maxCompression, maxDroop and radius stay as the wheel's setters left them.
 - Radius: |radius · lossyScale.y| (at least 1e-5), MOI ½·m·r·r of that radius (0x17375fc, 0x17376d8). A rotated car's
   lossy scale is up to 2 ulp off 1, so both differ between cars. Steer angle
   (0x1738020): clamped to ±360, 0 under 1e-5 or if NaN, then (deg/360 + deg/360)·π.

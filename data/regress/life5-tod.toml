@@ -23,12 +23,12 @@ console = false
 "window.sav" = "5e3a5488552588c6c73b8f305f8b84c442dd19350c76bc77e7cf4b7863cb8f28"
 
 [expect]
-max_differ = 24
+max_differ = 20
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 264
-max_payload_diffs = 87
+max_state_diffs = 255
+max_payload_diffs = 82
 absent = [
     "ConsoleCommand extra destroy building_planner.entity @ -: -",
     "ConsoleCommand extra destroy building_planner.entity @ -: bite # → #: attacker or target not spawned",
@@ -177,6 +177,9 @@ absent = [
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
     "ConsoleCommand missing rpc directionaldamage @ -: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
     "ConsoleCommand missing rpc directionaldamage @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: # type # health #.# [player #]",
+    "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: -",
 ]
 causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: player hurt: # type # health #.# [player #]",
@@ -185,15 +188,12 @@ causes = [
     "ConsoleCommand missing destroy grenade.beancan.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing effect metal1 @ -: -",
     "ConsoleCommand missing effect metal1 @ -: player hurt: # type # health #.# [player #]",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: -",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: # type # health #.# [player #]",
     "rpc broadcastsignalfromclient missing destroy chainsaw.entity @ detonator.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem missing destroy grenade.beancan.entity @ -: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem missing effect metal1 @ -: -",
     "rpc playerattack missing effect metal1 @ player: PlayerAttack: IsActiveItem failed",
     "rpc rpc_wantsmount missing destroy grenade.beancan.entity @ vineswingmountable: RPC_WantsMount: IsVisible(#)",
     "rpc rpc_wantsmount missing effect metal1 @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: -",
     "rpc setfiring extra rpc hitnotify @ flamethrower.entity: player hurt: #.# type # health #.# [player #]",
     "rpc startreload missing effect metal1 @ ak47u.glass.entity: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc switchammoto extra rpc hitnotify @ minigun.entity: player hurt: #.# type # health #.# [player #]",

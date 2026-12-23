@@ -40,10 +40,14 @@ fn is(world: &World, e: Entity, class: &str) -> bool {
 }
 
 /// port: TrainCar.AnyPlayersOnTrainCar
-/// TODO(exact): a player in `platformParentTrigger` it doesn't parent counts too (veh-traindecay cap#4): take `Player::parent_triggers`.
 #[crate::probe::hit]
 fn any_players_on_train_car(world: &mut World, car: Entity) -> bool {
-    crate::vehicle::base_vehicle::any_mounted(world, car) || !crate::parent::riders_of(world, car).is_empty()
+    crate::vehicle::base_vehicle::any_mounted(world, car) || crate::parent::contents::platform_has_player(world, car)
+}
+
+/// `CompleteTrain.AnyPlayersOnTrain` of `car`'s train.
+pub(super) fn any_players_on_train(world: &mut World, car: Entity) -> bool {
+    complete_train(world, car).into_iter().any(|c| any_players_on_train_car(world, c))
 }
 
 /// port: TrainCarUnloadable.IsEmpty — the saved `lootPercent`.
@@ -88,7 +92,7 @@ fn can_die_from_decay_now(world: &World, car: Entity, train: &[Entity]) -> bool 
 #[crate::probe::hit]
 pub fn decay_tick(world: &mut World, car: Entity) {
     let train = complete_train(world, car);
-    let occupied = crate::vehicle::seats::has_driver(world, car) || train.iter().any(|&c| any_players_on_train_car(world, c));
+    let occupied = crate::vehicle::seats::has_driver(world, car) || any_players_on_train(world, car);
     let now = crate::determinism::start::time(world);
     let Some(mut d) = world.get::<crate::vehicle::Vehicle>(car).map(|v| v.train_decay) else { return };
     if occupied {

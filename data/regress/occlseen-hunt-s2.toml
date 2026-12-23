@@ -29,7 +29,7 @@ console = false
 "window.sav" = "b576cecb019a5e2b944c641af411a628329108179b0cc766c2b908a8f17bb5e8"
 
 [expect]
-max_differ = 34
+max_differ = 32
 max_unmapped = 9
 max_kicked = 0
 max_unequal_probes = 2265
@@ -71,9 +71,10 @@ absent = [
     "rpc rpc_hack missing rpc client_resetline @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# })))",
     "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# })))",
+    "ConsoleCommand extra console gametip.showtoast_translated @ -: player hurt: # type # health #.# [player #]",
+    "rpc rpc_openloot extra rpc rpc_openlootpanel @ slotmachinestorage: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
 ]
 causes = [
-    "ConsoleCommand extra console gametip.showtoast_translated @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra destroy generic_deploy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy hammer.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
@@ -90,7 +91,6 @@ causes = [
     "rpc playerattack extra rpc client_recievelocalrelationships @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "rpc playerattack missing rpc client_recievelocalrelationships @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "rpc reload extra destroy horsesaddle @ pistol_revolver.entity: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# })))",
-    "rpc rpc_openloot extra rpc rpc_openlootpanel @ slotmachinestorage: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ rowboat_storage: AntiHack CooldownHack: T-#.#s (syringe_medical.entity)",
     "rpc rpc_pickupstart extra update @ attackhelicopter.entity: -",
     "rpc rpc_wantsdismount missing rpc client_recievelocalrelationships @ modularcarpassengerseatlesslegroomleft: player hurt: #.# type # health #.# [player #]",

@@ -27,11 +27,11 @@ frame_grid = true
 "window.sav" = "9f989b2ddd3d48847df7ca8481b3e629c36bf5a1dda7fd17a5867af03af842f1"
 
 [expect]
-max_differ = 16
+max_differ = 13
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 122
+max_state_diffs = 120
 max_payload_diffs = 36
 absent = [
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/playerioents/commandblock/command.block.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -101,6 +101,9 @@ absent = [
     "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand extra destroy wolf2 @ -: player hurt: # type # health #.# [player #]",
+    "rpc doimmediatedemolish extra console gametip.showtoast_translated @ marketterminal: player hurt: # type # health # [player #]",
+    "rpc rpc_openloot extra rpc rpc_openlootpanel @ marketterminal: -",
+    "rpc serversetfireworkdesign missing update @ mortarpattern: SprayCan.ChangeWallpaper: MaxDistance { max: #.#, check_parent: false }",
 ]
 causes = [
     "ConsoleCommand extra rpc hitnotify @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -109,15 +112,12 @@ causes = [
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: PlayerAttack: IsActiveItem failed",
-    "rpc doimmediatedemolish extra console gametip.showtoast_translated @ marketterminal: player hurt: # type # health # [player #]",
     "rpc moveitem missing destroy @ -: player hurt: #.# type # health #.# [player #]",
     "rpc onprojectilericochet missing rpc client_setjustattacked @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc playerattack extra rpc hitnotify @ player: AntiHack EffectHack: Tried to run an impact effect outside of entity 'scientistnpc_junkpile_pistol' bounds by #.#m",
     "rpc playerattack missing effect decal_bullet_flesh_exit_01 @ player: player hurt: #.# type # health #.# [player #]",
     "rpc playerattack missing rpc client_setjustattacked @ player: PlayerAttack: IsActiveItem failed",
-    "rpc rpc_openloot extra rpc rpc_openlootpanel @ marketterminal: -",
     "rpc server_requesttrees extra rpc client_receivevalidmissionstates @ tree_manager: -",
-    "rpc serversetfireworkdesign missing update @ mortarpattern: SprayCan.ChangeWallpaper: MaxDistance { max: #.#, check_parent: false }",
     "rpc sv_drink missing effect decal_bullet_flesh_entry_01 @ player: SV_Drink refused at Vec# { x: #.#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
 ]
 accepted = [

@@ -69,6 +69,7 @@ pub struct VehicleOut {
 unsafe extern "C" {
     fn rsfpx_vehicle_sdk(w: *mut c_void, mode: u32) -> bool;
     fn rsfpx_vehicle_new(w: *mut c_void, body: u32, wheels: *const Wheel, n: u32, flags: u32) -> *mut c_void;
+    fn rsfpx_vehicle_reset_sprung_masses(v: *mut c_void, wheels: *const Wheel);
     fn rsfpx_vehicle_rest(v: *mut c_void);
     fn rsfpx_vehicle_raycast(v: *mut c_void, out: *mut WheelRay);
     fn rsfpx_vehicle_update(v: *mut c_void, dt: f32, gravity: *const f32, out: *mut WheelOut, vo: *mut VehicleOut, inject: *const f32);
@@ -157,6 +158,13 @@ impl Vehicle {
         unsafe { rsfpx_vehicle_rest(self.raw) }
     }
 
+    /// WheelCollider.ResetSprungMasses: every wheel's sprung mass, centre and force points from `wheels`; its travel, radius
+    /// and moving state stay.
+    pub fn reset_sprung_masses(&mut self, wheels: &[Wheel]) {
+        assert_eq!(wheels.len(), self.n, "one frame per wheel");
+        unsafe { rsfpx_vehicle_reset_sprung_masses(self.raw, wheels.as_ptr()) }
+    }
+
     /// Its first 256 words: the dyn data, then (stock layout) the block's constraint shader data.
     pub fn dyn_words(&mut self) -> [u32; 256] {
         let mut w = [0u32; 256];
@@ -187,7 +195,33 @@ impl Drop for Vehicle {
 
 #[cfg(test)]
 mod tests {
+    use super::Wheel;
     use crate::{Body, SceneCfg, Shape, World};
+
+    #[test]
+    fn reset_sprung_masses_moves_the_wheels_and_keeps_their_travel_and_state() {
+        let _one = crate::one_world();
+        let mut w = World::new(&SceneCfg::default()).expect("scene");
+        let body = Body { mass: 100.0, inertia: [50.0; 3], body_flags: 0, ..Body::kinematic() };
+        let id = w.add_dynamic([0.0, 2.0, 0.0, 0.0, 0.0, 0.0, 1.0], &[Shape::new(Shape::BOX, 1.0, 0.5, 2.0)], &body).expect("body");
+        let wheels = |y: f32, sprung_mass: f32| {
+            [[-1.0, y, 1.5], [1.0, y, 1.5], [-1.0, y, -1.5], [1.0, y, -1.5]].map(|centre| Wheel {
+                radius: 0.5, width: 0.1, mass: 25.0, moi: 3.0, damping: 0.25, spring: 20500.0, damper: 2500.0, max_compression: 0.25, max_droop: 0.125,
+                sprung_mass, centre, susp_dir: [0.0, -1.0, 0.0], susp_app: centre, tire_app: centre, layer_mask: 1,
+            })
+        };
+        let mut v = w.vehicle(id, &wheels(-0.5, 25.0), 0, 0).expect("vehicle");
+        let state: Vec<u32> = (1..=24u8).map(|i| f32::from(i).to_bits()).collect();
+        v.seed_dyn(&state);
+        let before = w.vehicle_raycast(&mut v);
+        // the ray starts max_compression + radius above the centre: a new travel would move it further
+        v.reset_sprung_masses(&wheels(-0.25, 30.0).map(|x| Wheel { max_compression: 0.5, max_droop: 0.25, radius: 0.75, ..x }));
+        let after = w.vehicle_raycast(&mut v);
+        assert_eq!(v.dyn_words()[..24], state);
+        for (a, b) in before.iter().zip(&after) {
+            assert_eq!([b.start[0] - a.start[0], b.start[1] - a.start[1], b.start[2] - a.start[2]], [0.0, 0.25, 0.0]);
+        }
+    }
 
     /// A car's mass round in vanilla (body2World before and after, the stored centre-of-mass frame).
     #[test]

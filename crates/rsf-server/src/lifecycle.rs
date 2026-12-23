@@ -29,6 +29,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     crate::entity::tree_spawn::on_tree_spawned(world, e);
     crate::loot::server_init(world, e);
     crate::loot::hackable::server_init(world, e);
+    crate::loot::freeable::server_init(world, e);
     crate::loot::container_io::server_init(world, e);
     crate::events::server_init(world, e);
     crate::stability::server_init(world, e);

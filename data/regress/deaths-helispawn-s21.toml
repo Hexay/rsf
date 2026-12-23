@@ -24,7 +24,7 @@ frame_grid = true
 "window.sav" = "3a3bb498ed9577bf7f9b4a15b9e7020f6ef0ebbba73a44f40486280013cb8d3f"
 
 [expect]
-max_differ = 11
+max_differ = 9
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -205,9 +205,10 @@ absent = [
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: -",
+    "ConsoleCommand extra console gametip.showtoast_translated @ -: -",
+    "rpc rpc_openloot extra rpc rpc_openlootpanel @ marketterminal: -",
 ]
 causes = [
-    "ConsoleCommand extra console gametip.showtoast_translated @ -: -",
     "ConsoleCommand extra destroy @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/io/electric/switches/gearbox/gearbox.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -216,7 +217,6 @@ causes = [
     "rpc doimmediatedemolish extra console gametip.showtoast_translated @ crate_underwater_basic: -",
     "rpc rpc_opendoor missing update @ siegetower.drawbridge_01: door RPC #: MaxDistance(#)",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ crate_underwater_basic: -",
-    "rpc rpc_openloot extra rpc rpc_openlootpanel @ marketterminal: -",
     "rpc server_clearmapmarkers extra rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_rear_seats.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: -#.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 accepted = [

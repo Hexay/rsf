@@ -21,11 +21,11 @@ console = false
 "window.sav" = "338beeb62f9232b2f54b3718a789779017e0f2cb34a8c3e11e87531e5e74594c"
 
 [expect]
-max_differ = 33
+max_differ = 30
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 182
+max_state_diffs = 181
 max_payload_diffs = 101
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
@@ -144,12 +144,13 @@ absent = [
     "rpc moveitem extra rpc signalfromserverex @ -: MoveItem: no container #",
     "rpc rpc_keepalive extra rpc signalfromserverex @ player: player hurt: # type # health # [player #]",
     "rpc server_changerelationship extra rpc signalfromserverex @ relationship_manager: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing effect confetticannon blast @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc blast missing effect confetticannon blast @ confetticannon.deployed: player hurt: # type # health # [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_currentclanchanged @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing console chat.add @ -: -",
-    "ConsoleCommand missing effect confetticannon blast @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect generic1 @ -: ClanManager.Server_SetMotd: CallsPerSecond(#)",
     "ConsoleCommand missing effect generic1 @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc client_bodyvelocity @ -: -",
@@ -158,7 +159,6 @@ causes = [
     "ConsoleCommand missing rpc client_bodyvelocity @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing rpc client_bodyvelocity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: MoveItem: no item #",
-    "rpc blast missing effect confetticannon blast @ confetticannon.deployed: player hurt: # type # health # [player #]",
     "rpc dodeploy missing effect genericdig @ generic_deploy: -",
     "rpc extinguish extra console chat.add @ torch.entity: DoDemolish rejected: CanDemolish",
     "rpc moveitem extra rpc client_receiveteaminfo @ -: player hurt: #.# type # health #.# [player #]",

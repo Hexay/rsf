@@ -1,17 +1,14 @@
 //! Vehicle decay on a live server's `InvokeHandler` (`vehicle::decay`): each class left alone loses health
 //! per run, and one in use loses none.
 
-use bevy_ecs::prelude::{Entity, World};
-use rsf_proto::generated::global::NetworkableId;
+use bevy_ecs::prelude::Entity;
 
 use super::harness::Harness;
 use super::invoke_effects::{BALLOON, BIKE, CAR, HELI, HORSE, ROWBOAT, SEAT, SUB, TUG, WAGON, WORKCART, live, spawn, stay};
 use crate::combat::state::health;
 use crate::conn::convars::ConsoleVars;
-use crate::entity::Networkable;
 use crate::entity::groups::SubscriberIndex;
 use crate::entity::invoke_handler::{InvokeHandler, Key};
-use crate::entity::saved::Restored;
 use crate::math::Vec3;
 use crate::net::ConnId;
 use crate::vehicle::engine::{Engine, boat_decay, horse, train_car};
@@ -21,7 +18,7 @@ const AT: Vec3 = Vec3::new(5.0, 1.0, 5.0);
 const LONG_AGO: f32 = -1.0e6;
 
 /// The synthetic truth has no such variable, and `set` skips unknown names.
-fn convar(h: &mut Harness, name: &str, value: &str) {
+pub(super) fn convar(h: &mut Harness, name: &str, value: &str) {
     let v = serde_json::json!([{"fullName": name, "current": value, "type": "Single", "flags": ["ServerAdmin"], "variable": true}]);
     h.sim.world_mut().insert_resource(ConsoleVars::from_json(&v.to_string()).unwrap());
 }
@@ -129,24 +126,24 @@ fn a_train_car_left_alone_dies_after_its_minutes() {
 }
 
 /// A workcart (3 min to live) that `killofftracktrains` leaves alone: no track in this world.
-fn workcart(h: &mut Harness, at: Vec3) -> Entity {
+pub(super) fn workcart(h: &mut Harness, at: Vec3) -> Entity {
     let e = spawn(h.sim.world_mut(), WORKCART, at);
     crate::entity::invoke::cancel(h.sim.world_mut(), e, crate::entity::invoke::Invoke::KillMessage);
     e
 }
 
 /// `decayingFor`, `None` once the car is gone.
-fn decaying_for(h: &Harness, e: Entity) -> Option<f32> {
+pub(super) fn decaying_for(h: &Harness, e: Entity) -> Option<f32> {
     h.sim.world().get::<Vehicle>(e).map(|v| v.train_decay.decaying_for)
 }
 
-fn joined(h: &mut Harness) -> Entity {
+pub(super) fn joined(h: &mut Harness) -> Entity {
     h.join(1, 7);
     h.sim.world().resource::<SubscriberIndex>().0[&ConnId(1)]
 }
 
 /// The 3 minutes count from the last tick with somebody aboard, up to 66 s before they left.
-fn dies_its_minutes_later(h: &mut Harness, cars: &[Entity]) {
+pub(super) fn dies_its_minutes_later(h: &mut Harness, cars: &[Entity]) {
     stay(h, 113);
     assert!(cars.iter().all(|&e| decaying_for(h, e).is_some()), "died early");
     stay(h, 135);
@@ -170,23 +167,4 @@ fn a_seated_passenger_restarts_a_train_cars_decay() {
     crate::vehicle::dismount::dismount_player_lite(h.sim.world_mut(), p, seat);
     h.disconnect(1);
     dies_its_minutes_later(&mut h, &[e]);
-}
-
-#[test]
-fn a_sleeper_on_one_car_keeps_the_whole_train() {
-    let mut h = live();
-    convar(&mut h, "traincar.decayminutes", "3");
-    let p = joined(&mut h);
-    h.disconnect(1);
-    let [front, rear, lone] = [0.0, 20.0, 40.0].map(|z| workcart(&mut h, Vec3::new(5.0, 1.0, z)));
-    let w = h.sim.world_mut();
-    let id = |w: &World, e: Entity| NetworkableId(w.get::<Networkable>(e).unwrap().id.0);
-    let (front_id, rear_id) = (id(w, front), id(w, rear));
-    w.get_mut::<Restored>(front).unwrap().0.base_train.get_or_insert_default().rear_coupling_id = rear_id;
-    w.get_mut::<Restored>(rear).unwrap().0.base_train.get_or_insert_default().front_coupling_id = front_id;
-    crate::parent::set_parent(w, p, Some(rear));
-    stay(&mut h, 300);
-    assert_eq!([front, rear, lone].map(|e| decaying_for(&h, e)), [Some(0.0), Some(0.0), None]);
-    crate::parent::set_parent(h.sim.world_mut(), p, None);
-    dies_its_minutes_later(&mut h, &[front, rear]);
 }

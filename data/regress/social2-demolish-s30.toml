@@ -25,7 +25,7 @@ max_differ = 18
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 210
+max_state_diffs = 209
 max_payload_diffs = 83
 absent = [
     "rpc server_clearpointsofinterest missing rpc client_receiveteaminfo @ -: -",

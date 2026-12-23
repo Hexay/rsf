@@ -16571,6 +16571,78 @@ pub fn emit_ToggleableLightWeapon__SetIsOn<C: Cx>(cx: &mut C, this: C::R, mut is
     return;
 }
 
+/// emit: TrainCar.AnyPlayersOnTrainCar — `TrainCar::AnyPlayersOnTrainCar()` (IL hash e112e4e45a80a60fa8952a691c37996a)
+pub fn emit_TrainCar__AnyPlayersOnTrainCar<C: Cx>(cx: &mut C, this: C::R) -> bool {
+    let mut enumerator: C::R = C::null();
+    if cx.BaseMountable__AnyMounted(this) {
+        return true;
+    }
+    if ({ let t1 = cx.TrainCar__platformParentTrigger(this); let t2 = C::null(); cx.UnityEngine_Object__op_Inequality(t1, t2) } && { let t3 = cx.TrainCar__platformParentTrigger(this); cx.TriggerBase__get_HasAnyEntityContents(t3) }) {
+        enumerator = { let t5 = { let t4 = cx.TrainCar__platformParentTrigger(this); cx.TriggerBase__entityContents(t4) }; cx.Generic_HashSet_BaseEntity__GetEnumerator(t5) };
+        'c1: {
+            let mut c2_bb: u32 = 0;
+            'c2: loop {
+                match c2_bb {
+                    0 => {
+                        if cx.Generic_HashSet_Enumerator_BaseEntity__MoveNext(enumerator) {
+                            { c2_bb = 1; continue 'c2; }
+                        } else {
+                            break 'c2;
+                        }
+                    }
+                    1 => {
+                        if { let t7 = { let t6 = cx.Generic_HashSet_Enumerator_BaseEntity__get_Current(enumerator); cx.BaseEntity__ToPlayer(t6) }; let t8 = C::null(); cx.UnityEngine_Object__op_Inequality(t7, t8) } {
+                            return true;
+                        }
+                        { c2_bb = 0; continue 'c2; }
+                    }
+                    _ => unreachable!(),
+                }
+            }
+            break 'c1;
+        }
+    }
+    return false;
+    unreachable!()
+}
+
+/// emit: TrainCar.DecayTick — `TrainCar::DecayTick()` (IL hash 015bd29f68f4a51163328ea6d9994469)
+pub fn emit_TrainCar__DecayTick<C: Cx>(cx: &mut C, this: C::R) {
+    let mut flag: bool = false;
+    let mut num: f32 = 0.0f32;
+    let mut num2: f32 = 0.0f32;
+    let mut time: f32 = 0.0f32;
+    if (cx.TrainCar__completeTrain(this) == C::null()) {
+        return;
+    }
+    flag = (cx.BaseVehicle__HasDriver(this) || { let t1 = cx.TrainCar__completeTrain(this); cx.CompleteTrain__AnyPlayersOnTrain(t1) });
+    if flag {
+        cx.set_TrainCar__decayingFor(this, 0.0f32);
+    }
+    num = (((cx.TrainCar__GetDecayMinutes(this, flag) as f64) * (60.0f32 as f64)) as f32);
+    time = cx.UnityEngine_Time__get_time();
+    num2 = (((time as f64) - (cx.TrainCar__lastDecayTick(this) as f64)) as f32);
+    cx.set_TrainCar__lastDecayTick(this, time);
+    if ((num as f64) != (f32::from_bits(0x7f800000) as f64)) {
+        let _ = { let t2 = cx.TrainCar__decayingFor(this); let t3 = (((t2 as f64) + (num2 as f64)) as f32); cx.set_TrainCar__decayingFor(this, t3); t3 };
+        if (((cx.TrainCar__decayingFor(this) as f64) >= (num as f64)) && cx.TrainCar__CanDieFromDecayNow(this)) {
+            cx.TrainCar__ActualDeath(this);
+        }
+    }
+    return;
+}
+
+/// emit: TrainCar.GetDecayMinutes — `TrainCar::GetDecayMinutes(System.Boolean)` (IL hash f3caa2ba3a9f9014e54a791582aad46f)
+pub fn emit_TrainCar__GetDecayMinutes<C: Cx>(cx: &mut C, this: C::R, mut hasPassengers: bool) -> f32 {
+    let mut flag: bool = false;
+    flag = (cx.TrainCar__get_IsAtAStation(this) && ((rsf_unity::unity::distance_v(cx.TrainCar__spawnOrigin(this), { let t0 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t0) }) as f64) < (50.0f32 as f64)));
+    if (((hasPassengers || cx.TrainCar__AnyPlayersNearby(this, 30.0f32)) | flag) || cx.TrainCar__get_IsOnAboveGroundSpawnRail(this)) {
+        return f32::from_bits(0x7f800000);
+    }
+    return (((cx.TrainCar__decayminutes() as f64) * (cx.TrainCar__decayTimeMultiplier(this) as f64)) as f32);
+    unreachable!()
+}
+
 /// emit: TrainCar.OnFlagsChanged — `TrainCar::OnFlagsChanged(BaseEntity/Flags,BaseEntity/Flags)` (IL hash c52e40d0584ff2f50f9287b214f52bf8)
 pub fn emit_TrainCar__OnFlagsChanged<C: Cx>(cx: &mut C, this: C::R, mut old: i32, mut next: i32) {
     cx.BaseEntity__OnFlagsChanged__nv(this, old, next);

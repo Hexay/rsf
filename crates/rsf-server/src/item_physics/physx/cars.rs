@@ -8,7 +8,7 @@ use rsf_physics::rigid::closest::Pose;
 use rsf_physx::vehicle::{Vehicle, WheelOut, WheelRay};
 use rsf_unity::unity::wheel::steer_radians;
 
-use super::car_shapes::{WheelRig, actor_shapes, vehicle_wheels, wheel_rigs};
+use super::car_shapes::{ShapeChange, WheelRig, actor_shapes, shape_change, vehicle_wheels, wheel_rigs};
 use super::{Scene, actor_pose, car_trace};
 use crate::entity::{Networkable, Transform};
 use crate::vehicle::engine::Engine;
@@ -70,17 +70,23 @@ fn qp7(p: Pose) -> [f32; 7] {
     [p.q.x, p.q.y, p.q.z, p.q.w, p.p.x, p.p.y, p.p.z]
 }
 
-/// The shapes the scene's actor holds: eSIMULATION_SHAPE (1) without eTRIGGER_SHAPE (4).
-fn solid(shapes: &[Vec<u32>]) -> impl Iterator<Item = &Vec<u32>> {
-    shapes.iter().filter(|w| w.get(1).is_some_and(|f| f & 5 == 1))
-}
-
-/// A trigger collider joined or left `e`: the actor keeps its contacts and vehicle, its mass frame is re-derived.
+/// `ShapeChange::MassRound` of `e`: its mass frame is re-derived, then the wheels' centres, force points and sprung masses
+/// at the car's pose now (wheelcollider.md § Sprung masses).
 /// TODO(exact): two such changes in one step are one round here.
 fn mass_round(world: &mut World, e: Entity) {
     let Some(body) = world.get::<Engine>(e).map(|en| en.0.car.body.clone()) else { return };
+    let chain = crate::vehicle::ballista::pose::entity_chain(world, e);
     let i = body.inv_inertia;
-    with_car(world, e, |px, c| px.store_mass_frame(c.id, body.inv_mass, [i.x, i.y, i.z], qp7(body.cmass)));
+    with_car(world, e, |px, c| {
+        px.store_mass_frame(c.id, body.inv_mass, [i.x, i.y, i.z], qp7(body.cmass));
+        // the wheels' query filters stay, so no mask
+        let Some(wheels) = vehicle_wheels(&chain, &c.rigs, body.cmass.p, body.physx_mass(), 0) else { return };
+        c.veh.reset_sprung_masses(&wheels);
+        c.sprung = wheels.iter().map(|w| w.sprung_mass).collect();
+        if car_trace::on() {
+            car_trace::setup(c.uid, &wheels);
+        }
+    });
 }
 
 /// Cars gone or rebuilt leave the scene; wanted ones not in it join (velocities kept across a rebuild).
@@ -101,13 +107,14 @@ pub fn sync(world: &mut World) {
         let shapes = world.get::<Engine>(e).map(|en| en.0.car.body.shapes.clone()).unwrap_or_default();
         let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
         if let Some(i) = s.cars.iter().position(|c| c.e == e) {
-            if s.cars[i].shapes == shapes {
-                continue;
-            }
-            if solid(&s.cars[i].shapes).eq(solid(&shapes)) {
-                s.cars[i].shapes = shapes;
-                mass_round(world, e);
-                continue;
+            match shape_change(&s.cars[i].shapes, &shapes) {
+                ShapeChange::None => continue,
+                ShapeChange::MassRound => {
+                    s.cars[i].shapes = shapes;
+                    mass_round(world, e);
+                    continue;
+                }
+                ShapeChange::Rebuild => {}
             }
             let old = s.cars.remove(i);
             let st = s.world.state(old.id);
