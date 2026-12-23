@@ -273,6 +273,13 @@ pub fn server_init(io: &mut Io, env: &mut dyn GarageEnv, id: u64, g: &mut Garage
     })
 }
 
+/// FixedUpdate's `Flag_PlayerObstructing` (`any`: `playerTrigger.HasAnyContents`).
+pub fn update_player_obstructing(io: &mut Io, id: u64, any: bool) {
+    if player_obstructing_lift(io, id) != any {
+        io.flags_scope(id, Some(Send::Update), |io| io.m(id).set(RESERVED10, any));
+    }
+}
+
 /// port: ModularCarGarage.FixedUpdate
 pub fn fixed_update(io: &mut Io, env: &mut dyn GarageEnv, id: u64, g: &mut Garage) {
     if !g.magnet_snap {
@@ -280,9 +287,7 @@ pub fn fixed_update(io: &mut Io, env: &mut dyn GarageEnv, id: u64, g: &mut Garag
     }
     if g.has_player_trigger {
         let any = env.player_trigger_has_any_contents(id);
-        if player_obstructing_lift(io, id) != any {
-            io.flags_scope(id, Some(Send::Update), |io| io.m(id).set(RESERVED10, any));
-        }
+        update_player_obstructing(io, id, any);
     }
     update_car_occupant(io, env, id, g);
     let car = occupant(env, id, g);

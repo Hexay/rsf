@@ -4,6 +4,7 @@
 //! the family's port. Status and what is not ported: docs/server/DEPLOYABLES.md.
 
 pub mod boat_station;
+pub mod car_lift;
 pub mod ctx;
 
 pub mod display;
@@ -141,6 +142,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     racks::server_init(world, e);
     traps::server_init(world, e);
     elevator::server_init(world, e);
+    car_lift::server_init(world, e);
     quarry::server_init(world, e);
     quarry::survey::crater_server_init(world, e);
     excavator::server_init(world, e);
@@ -188,6 +190,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     quarry::save(world, e, info, msg);
     excavator::save(world, e, info, msg);
     elevator::save(world, e, msg);
+    car_lift::save(world, e, msg);
     small::beehive::save(world, e, info, msg);
     small::legacy_shelter::save(world, e, msg);
 }

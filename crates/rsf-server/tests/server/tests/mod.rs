@@ -56,6 +56,7 @@ mod damage_structure;
 mod drop_loot;
 mod death_marker;
 mod elevator_static;
+mod car_lift;
 mod decay;
 mod director;
 mod disconnect;

@@ -184,7 +184,7 @@ pub fn add_schedules(world: &mut World) {
                 crate::vehicle::hurt::ticks,
                 crate::vehicle::hurt_ex_tick::ticks,
                 crate::vehicle::trigger_mount::ticks,
-                crate::deployable::elevator::triggers::frame,
+                (crate::deployable::elevator::triggers::frame, crate::deployable::car_lift::frame).chain(),
                 crate::io::frame,
                 crate::autoturret::run_own_invokes,
                 crate::deployable::sam::update,
