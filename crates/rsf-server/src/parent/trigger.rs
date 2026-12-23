@@ -156,6 +156,16 @@ fn on_exit(world: &mut World, player: Entity, host: Entity, i: usize, now: f32) 
     }
 }
 
+/// port: BaseEntity.RemoveFromTriggers for the parenting triggers (a death's `DisablePlayerCollider`).
+#[crate::probe::hit]
+pub fn remove_from_triggers(world: &mut World, player: Entity) {
+    let Some(mut c) = contacts_mut(world, player) else { return };
+    c.seen.clear();
+    for k in c.inside.clone() {
+        leave(world, player, k.host, k.trigger);
+    }
+}
+
 /// The players whose server colliders overlap a trigger interested in the player layer.
 fn overlaps(world: &World, hosts: &[(u64, Entity)]) -> Vec<(Entity, Entity, usize)> {
     let phys = world.resource::<Physics>().clone();

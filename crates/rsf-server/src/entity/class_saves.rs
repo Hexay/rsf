@@ -34,6 +34,7 @@ const CLASSES: &[(&str, Save)] = &[
     ("HalloweenDungeon", halloween_dungeon),
     ("HuntingTrophy", hunting_trophy),
     ("LockOnLauncher", lock_on_launcher),
+    ("PatternFirework", pattern_firework),
     ("SimplePrivilege", simple_privilege),
     ("WantedPoster", wanted_poster),
 ];
@@ -169,6 +170,10 @@ fn hunting_trophy(_world: &World, _e: Entity, _info: SaveInfo, _msg: &mut ProtoE
 fn lock_on_launcher(_world: &World, _e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     let lock = msg.io_entity.as_ref().map_or(0.0, |io| io.generic_float1);
     msg.io_entity = (!info.for_disk).then(|| Box::new(IOEntity { generic_float1: lock, ..Default::default() }));
+}
+
+fn pattern_firework(world: &World, e: Entity, _info: SaveInfo, msg: &mut ProtoEntity) {
+    msg.pattern_firework = Some(Box::new(crate::deployable::small::pattern_firework::state_of(world, e)));
 }
 
 /// port: SimplePrivilege.Save — `authorizedPlayers` is the record's `users`.

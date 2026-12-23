@@ -270,11 +270,13 @@ pub fn on_attacked(world: &mut World, target: Entity, info: &mut HitInfo) {
     let node = world.get::<HotspotOwner>(target).map(|h| h.0);
     crate::deployable::traps::on_attacked(world, target, info);
     crate::io::device::reactive_on_attacked(world, target, info);
+    crate::loot::freeable::on_attacked(world, target, info);
     let animal = crate::animal::is(world, target);
     match hurt::on_attacked(world, target, info).killed(target) {
         Some(dead) => on_died(world, dead, info),
         None => {
             crate::base::firework::on_attacked(world, target, info);
+            crate::deployable::display::confetti::on_attacked(world, target, info);
             crate::deployable::electric::tin_can::on_attacked(world, target, info);
             crate::clocks::sentry::on_attacked(world, target, info);
             crate::autoturret::on_attacked(world, target, info);

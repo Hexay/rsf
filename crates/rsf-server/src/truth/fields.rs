@@ -72,6 +72,7 @@ pub struct MeleeFields {
     pub lit_strike_fx: Option<String>,
     pub ai_strike_delay: f32,
     pub attack_radius: f32,
+    pub can_untie_crates: bool,
 }
 
 /// `ResourceEntity` / `TreeEntity` / `OreResourceEntity` fields.
@@ -228,6 +229,7 @@ impl Fields {
             lit_strike_fx: s(v, "litStrikeFX"),
             ai_strike_delay: f(v, "aiStrikeDelay", 0.2),
             attack_radius: f(v, "attackRadius", 0.3),
+            can_untie_crates: b(v, "canUntieCrates", false),
         });
         let resource = is("ResourceEntity").then(|| ResourceFields {
             base_protection: s(v, "baseProtection").map(|p| ref_name(&p).to_owned()),

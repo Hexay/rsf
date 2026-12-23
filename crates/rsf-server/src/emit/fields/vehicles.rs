@@ -248,6 +248,12 @@ inventory::submit! {
     crate::watch::Field { path: "spawnOrigin", read: |w, e| train_decay(w, e).map(|d| V::from(d.spawn_origin)), set: Some(|w, e, j| set_train_decay(w, e, j, |d, x| d.spawn_origin = x)) }
 }
 
+/// field: CompleteTrain.disposed
+inventory::submit! {
+    // ours' train is rebuilt from the couplings at each use, never a stale object
+    crate::watch::Field { path: "completeTrain.disposed", read: |w, e| train_decay(w, e).map(|_| V::Bool(false)), set: None }
+}
+
 /// field: TrainTrackSpline.isStation
 inventory::submit! {
     crate::watch::Field { path: "_frontTrackSection.isStation", read: |w, e| front_track(w, e).map(|s| V::Bool(s.is_station)), set: None }

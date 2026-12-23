@@ -17,6 +17,27 @@ use crate::entity::Networkable;
 use crate::vehicle::conditionals::body_data::{BodyCollider, BodyPrefab, BodyShape, WheelFields};
 use crate::vehicle::conditionals::data::ModuleData;
 
+/// What a car's new shape list asks of its actor.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ShapeChange {
+    None,
+    /// Only trigger colliders joined or left: the actor keeps its contacts and vehicle.
+    MassRound,
+    Rebuild,
+}
+
+pub fn shape_change(old: &[Vec<u32>], new: &[Vec<u32>]) -> ShapeChange {
+    // the shapes the actor holds: eSIMULATION_SHAPE (1) without eTRIGGER_SHAPE (4)
+    let solid = |w: &&Vec<u32>| w.get(1).is_some_and(|f| f & 5 == 1);
+    if old == new {
+        ShapeChange::None
+    } else if old.iter().filter(solid).eq(new.iter().filter(solid)) {
+        ShapeChange::MassRound
+    } else {
+        ShapeChange::Rebuild
+    }
+}
+
 /// One WheelCollider: its levels below the car root, its GameObject's layer and its settings.
 #[derive(Debug, Clone)]
 pub struct WheelRig {

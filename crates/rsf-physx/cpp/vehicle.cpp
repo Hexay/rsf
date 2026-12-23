@@ -67,6 +67,23 @@ bool rsfpx_vehicle_sdk(RsfWorld* w, uint32_t mode) {
     return true;
 }
 
+static void set_offsets(PxVehicleWheelsSimData& sim, uint32_t i, const RsfWheel& x) {
+    sim.setWheelCentreOffset(i, v3(x.centre));
+    sim.setSuspForceAppPointOffset(i, v3(x.susp_app));
+    sim.setTireForceAppPointOffset(i, v3(x.tire_app));
+}
+
+// Every wheel's sprung mass and offsets, as Unity's ResetSprungMasses writes them; the rest of its data is kept.
+void rsfpx_vehicle_reset_sprung_masses(RsfVehicle* v, const RsfWheel* wh) {
+    PxVehicleWheelsSimData& sim = v->veh->mWheelsSimData;
+    for (uint32_t i = 0; i < v->n; i++) {
+        PxVehicleSuspensionData sd = sim.getSuspensionData(i);
+        sd.mSprungMass = wh[i].sprung_mass;
+        sim.setSuspensionData(i, sd);
+        set_offsets(sim, i, wh[i]);
+    }
+}
+
 RsfVehicle* rsfpx_vehicle_new(RsfWorld* w, uint32_t body, const RsfWheel* wh, uint32_t n, uint32_t sim_flags) {
     if (body >= w->bodies.size() || !w->bodies[body] || n == 0) return nullptr;
     PxRigidDynamic* actor = w->bodies[body];
@@ -86,10 +103,8 @@ RsfVehicle* rsfpx_vehicle_new(RsfWorld* w, uint32_t body, const RsfWheel* wh, ui
         sim->setWheelData(i, wd);
         sim->setSuspensionData(i, sd);
         sim->setTireData(i, td);
+        set_offsets(*sim, i, x);
         sim->setSuspTravelDirection(i, v3(x.susp_dir));
-        sim->setWheelCentreOffset(i, v3(x.centre));
-        sim->setSuspForceAppPointOffset(i, v3(x.susp_app));
-        sim->setTireForceAppPointOffset(i, v3(x.tire_app));
         sim->setSceneQueryFilterData(i, PxFilterData(x.layer_mask, body + 1, 0, 0));
         sim->setWheelShapeMapping(i, -1);
     }
