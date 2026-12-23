@@ -40,18 +40,32 @@ pub fn spawn_modules(world: &mut World, car: Entity) {
         }
         let Some(condition) = before_module(world, car, module, Some(i as i32)) else { continue };
         taken[span].iter_mut().for_each(|t| *t = true);
-        let stored = crate::entity::bounds::StoredRotation::new(car_rot);
-        let at = pos + rot(car_rot, sockets[i]);
-        let one = crate::math::Vec3::new(1.0, 1.0, 1.0);
-        let Some(m) = crate::entity::spawn::create_entity_scaled(world, module, at.into(), stored.euler, one, stored) else { continue };
-        crate::children::parenting::set_parent(world, m, Some(car), 0, true, false);
-        world.entity_mut(m).insert(crate::children::SpawnedBy(car));
-        super::attached_modules::added(world, car, m);
-        if let Some(mut r) = world.get_mut::<Restored>(m) {
-            r.0.vehicle_module = Some(Box::new(rsf_proto::generated::protobuf::VehicleModule { socket_index: i as i32 }));
-        }
-        world.entity_mut(m).insert(NetworkDirty);
-        set_up_module(world, m, condition);
+        create_module(world, car, module, i as i32, (pos + rot(car_rot, sockets[i]), car_rot), condition);
     }
     super::modular_car::after_preset(world, car);
+}
+
+/// port: BaseModularVehicle.CreatePhysicalModuleEntity — the module at its socket's world pose `at`, a child of `car`.
+#[crate::probe::hit]
+pub fn create_module(world: &mut World, car: Entity, module: u32, socket: i32, at: (PVec3, rsf_physics::Quat), condition: f32) -> Option<Entity> {
+    let stored = crate::entity::bounds::StoredRotation::new(at.1);
+    let one = crate::math::Vec3::new(1.0, 1.0, 1.0);
+    let m = crate::entity::spawn::create_entity_scaled(world, module, at.0.into(), stored.euler, one, stored)?;
+    crate::children::parenting::set_parent(world, m, Some(car), 0, true, false);
+    world.entity_mut(m).insert(crate::children::SpawnedBy(car));
+    super::attached_modules::added(world, car, m);
+    if let Some(mut r) = world.get_mut::<Restored>(m) {
+        r.0.vehicle_module = Some(Box::new(rsf_proto::generated::protobuf::VehicleModule { socket_index: socket }));
+    }
+    world.entity_mut(m).insert(NetworkDirty);
+    set_up_module(world, m, condition);
+    Some(m)
+}
+
+/// The world pose of `car`'s socket `i`.
+pub fn socket_pose(world: &World, car: Entity, i: i32) -> Option<(PVec3, rsf_physics::Quat)> {
+    let prefab = crate::entity::spawn::template_id(world, car)?;
+    let socket = world.resource::<ModuleData>().chassis.get(&prefab)?.get(usize::try_from(i).ok()?)?.position;
+    let car_rot = crate::entity::bounds::rotation_of(world, car);
+    Some((PVec3::from(world.get::<Transform>(car)?.position) + rot(car_rot, socket), car_rot))
 }

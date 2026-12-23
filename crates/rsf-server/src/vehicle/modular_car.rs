@@ -1,8 +1,9 @@
 //! A spawned `ModularCar`'s items: the `ModularVehicleInventory` (module and chassis containers,
 //! the chassis item), a module item before each preset module's entity (the car's template
 //! children), and the admin bonus (fuel, engine parts). A loaded car's: `modular_load`. Module
-//! editing is not ported.
+//! editing on a lift: `edit`.
 
+pub mod edit;
 mod lift_fields;
 pub mod lift_hold;
 pub mod lock;

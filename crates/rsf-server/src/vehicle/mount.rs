@@ -327,7 +327,7 @@ pub(super) fn update_mount_flags(world: &mut World, seat: Entity) {
 
 /// port: BaseVehicle.UpdateMountFlags — `InUse`, `Reserved11` (full), `Reserved17` (a driver).
 #[crate::probe::hit]
-fn vehicle_update_mount_flags(world: &mut World, v: Entity) {
+pub(super) fn vehicle_update_mount_flags(world: &mut World, v: Entity) {
     let seats = super::engine::car::seats(world, v);
     let n = seats.iter().filter(|&&s| mounted_on(world, s).is_some()).count();
     let driver = super::engine::car::has_driver(world, v);
