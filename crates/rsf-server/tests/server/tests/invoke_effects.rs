@@ -49,7 +49,7 @@ fn content() -> Content {
     add(WORKCART, &["TrainEngine", "TrainCar"], &VEHICLE, json!({"startHealth": 800.0, "decayTimeMultiplier": 1.0}));
     add(WAGON, &["TrainCar"], &VEHICLE, json!({"startHealth": 800.0, "decayTimeMultiplier": 4.0}));
     add(SEAT, &["BaseVehicleSeat", "BaseVehicleMountPoint"], &VEHICLE[1..], health.clone());
-    add(LAND_PILE,&["JunkPile"], &["BaseEntity"], json!({}));
+    add(LAND_PILE, &["JunkPile"], &["BaseEntity"], json!({}));
     add(WATER_PILE, &["JunkPileWater", "JunkPile"], &["BaseEntity"], json!({}));
     add(CRATE, &["StorageContainer"], &COMBAT, health.clone());
     add(SCIENTIST_CRATE, &["StorageContainer"], &COMBAT, health.clone());
