@@ -33,6 +33,7 @@ pub const TUG: u32 = 0x7500_000c;
 pub const SUB: u32 = 0x7500_000d;
 pub const HORSE: u32 = 0x7500_000e;
 pub const WAGON: u32 = 0x7500_000f;
+pub const SEAT: u32 = 0x7500_0010;
 
 const COMBAT: [&str; 2] = ["BaseCombatEntity", "BaseEntity"];
 const VEHICLE: [&str; 4] = ["BaseVehicle", "BaseMountable", "BaseCombatEntity", "BaseEntity"];
@@ -47,7 +48,8 @@ fn content() -> Content {
     let health = json!({"startHealth": 500.0});
     add(WORKCART, &["TrainEngine", "TrainCar"], &VEHICLE, json!({"startHealth": 800.0, "decayTimeMultiplier": 1.0}));
     add(WAGON, &["TrainCar"], &VEHICLE, json!({"startHealth": 800.0, "decayTimeMultiplier": 4.0}));
-    add(LAND_PILE, &["JunkPile"], &["BaseEntity"], json!({}));
+    add(SEAT, &["BaseVehicleSeat", "BaseVehicleMountPoint"], &VEHICLE[1..], health.clone());
+    add(LAND_PILE,&["JunkPile"], &["BaseEntity"], json!({}));
     add(WATER_PILE, &["JunkPileWater", "JunkPile"], &["BaseEntity"], json!({}));
     add(CRATE, &["StorageContainer"], &COMBAT, health.clone());
     add(SCIENTIST_CRATE, &["StorageContainer"], &COMBAT, health.clone());
