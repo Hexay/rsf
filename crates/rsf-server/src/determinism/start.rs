@@ -86,7 +86,9 @@ pub fn delta(world: &World) -> f32 {
 
 /// After boot: the next step is vanilla's start frame.
 pub fn install(world: &mut World, dt: f64, c: &super::DetermConvars) {
-    crate::persist::boot_cache::build(world);
+    if super::det(world) {
+        crate::persist::boot_cache::build(world);
+    }
     let frame = world.resource::<SimTime>().frame + 1;
     let seed = c.seed.unwrap_or(1);
     let draws = load_or_off("rsf.detfill", c.fill.as_deref(), census::load).unwrap_or_default();
@@ -144,15 +146,27 @@ pub fn install(world: &mut World, dt: f64, c: &super::DetermConvars) {
     }
 }
 
+fn recorded(pins: &crate::gather::pins::SpawnPins) -> bool {
+    pins.pins_world() || pins.live_save
+}
+
+/// Whether a start list follows the save's load, so the invokes it registers are held for it (a loaded cow's `PersistentTimer.Fire`).
+pub fn holds_load(c: &super::DetermConvars, pins: &crate::gather::pins::SpawnPins) -> bool {
+    c.lockstep > 0.0 || (c.start_follows && !recorded(pins))
+}
+
 /// A free-clock server: a fresh world's map entities, vanilla's boot invokes, junk piles and spawn-group tick as [`install`]
 /// has them, minus its seeded stream, census and start frame. A recorded world's (`rsf.pins`)
 /// spawns come from its pins instead.
 pub fn install_free(world: &mut World) {
-    let pins = world.get_resource::<crate::gather::pins::SpawnPins>();
-    if pins.is_some_and(|p| p.pins_world() || p.live_save) {
+    if world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(recorded) {
         return;
     }
     boot_world(world, fresh_world(world));
+    // TODO(exact): a live server saves without `_SaveCache`; what is unproven: out/handover/port-unnamed.md § Save cache
+    if crate::persist::boot_cache::is_live(world) && world.resource::<crate::ServerConfig>().save_check.is_some() {
+        crate::persist::boot_cache::build(world);
+    }
 }
 
 /// ServerMgr's boot after the load: on a fresh world SpawnMapEntities and InitialSpawn's
@@ -185,7 +199,7 @@ fn fresh_world(world: &World) -> bool {
 /// A fresh, unrecorded world: its boot spawns come from `install`/[`install_free`], not `Sim::new`.
 pub fn boots_fresh(world: &World) -> bool {
     let pins = world.get_resource::<crate::gather::pins::SpawnPins>();
-    fresh_world(world) && !pins.is_some_and(|p| p.pins_world() || p.live_save)
+    fresh_world(world) && !pins.is_some_and(recorded)
 }
 
 /// `TOD_Time.timeFraction` at the det run's start (det.jsonl start record `todfrac`, f32 bits).

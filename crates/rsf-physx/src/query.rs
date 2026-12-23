@@ -18,9 +18,15 @@ pub struct QueryHit {
 unsafe extern "C" {
     fn rsfpx_sweep_sphere(w: *mut c_void, origin: *const f32, radius: f32, dir: *const f32, max: f32, out: *mut QueryHit) -> i32;
     fn rsfpx_raycast(w: *mut c_void, origin: *const f32, dir: *const f32, max: f32, out: *mut QueryHit) -> i32;
+    fn rsfpx_check_sphere(w: *mut c_void, center: *const f32, radius: f32) -> i32;
 }
 
 impl World {
+    /// `Physics.CheckSphere`.
+    pub fn check_sphere(&self, center: [f32; 3], radius: f32) -> bool {
+        unsafe { rsfpx_check_sphere(self.0, center.as_ptr(), radius) != 0 }
+    }
+
     /// `PxScene::sweep` of a sphere at `origin` (identity rotation) along unit `dir`.
     pub fn sweep_sphere(&self, origin: [f32; 3], radius: f32, dir: [f32; 3], max: f32) -> Option<QueryHit> {
         let mut h = QueryHit::default();

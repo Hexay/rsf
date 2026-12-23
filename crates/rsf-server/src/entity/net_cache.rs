@@ -21,10 +21,10 @@ pub struct NetCache(pub Arc<[u8]>, pub Option<(Vec3, Vec3)>, pub Tick);
 
 /// The cache of `e`, unless a move or an update queued since the fill dropped it.
 pub fn live(world: &World, e: Entity) -> Option<&NetCache> {
-    world.get::<NetCache>(e).filter(|c| !moved_or_dirty(world, e, c))
+    world.get::<NetCache>(e).filter(|c| !moved_or_dirty(world, e, c) && !super::contents_dirty::pending(world, e))
 }
 
-fn pose(world: &World, e: Entity) -> Option<(Vec3, Vec3)> {
+pub fn pose(world: &World, e: Entity) -> Option<(Vec3, Vec3)> {
     world.get::<super::Transform>(e).map(|t| (t.position, t.rotation))
 }
 
@@ -44,13 +44,19 @@ fn moved_or_dirty(world: &World, e: Entity, c: &NetCache) -> bool {
         .entity(e)
         .get_ref::<super::NetworkDirty>()
         .is_some_and(|d| d.last_changed().is_newer_than(c.2, world.read_change_tick()));
+    queued || moved_since(world, e, c.1)
+}
+
+/// Whether `e` left `at`, its pose at a cache's fill ([`moved_or_dirty`]'s rule).
+pub fn moved_since(world: &World, e: Entity, at: Option<(Vec3, Vec3)>) -> bool {
     let ticked = world.get::<crate::item_physics::net_position::PositionTick>(e).is_some()
         && world.get::<crate::item_physics::track::Track>(e).is_none();
-    queued || (!ticked && pose(world, e) != c.1)
+    !ticked && pose(world, e) != at
 }
 
 /// Fills `e`'s cache with `bytes` ([`live`]).
 pub fn fill(world: &mut World, e: Entity, bytes: Arc<[u8]>) {
+    super::contents_dirty::apply(world, e);
     let at = pose(world, e);
     let before = world.increment_change_tick();
     world.entity_mut(e).insert(NetCache(bytes, at, before));
@@ -137,6 +143,9 @@ pub fn invalidate(world: &mut World, e: Entity) {
     if let Ok(mut em) = world.get_entity_mut(e) {
         em.remove::<NetCache>();
     }
+    if let Some(n) = world.get::<super::Networkable>(e) {
+        crate::persist::boot_cache::cleared(world.id(), n.id.0);
+    }
     invalidated(world, e);
 }
 
@@ -145,17 +154,16 @@ pub fn invalidate(world: &mut World, e: Entity) {
 /// as vanilla's queued update then sends it; `filled_after` is [`live`] while `NetworkDirty` was set.
 #[crate::probe::hit]
 pub fn invalidate_queued(world: &mut World, e: Entity, filled_after: bool) {
-    if filled_after {
-        invalidated(world, e);
-    } else {
-        invalidate(world, e);
+    if !filled_after && let Ok(mut em) = world.get_entity_mut(e) {
+        em.remove::<NetCache>();
     }
+    invalidated(world, e);
 }
 
+/// `NetworkDirty`'s insert hook cleared the save cache at the call; one built since stays.
 fn invalidated(world: &mut World, e: Entity) {
     if let Some(n) = world.get::<super::Networkable>(e) {
         crate::animal::brain::livestock_save_cache::cleared(world.id(), n.id.0);
-        crate::persist::boot_cache::cleared(world.id(), n.id.0);
     }
     super::rust_log::log_entry(world, e, super::rust_log::EntryType::Network, 3, &|| "InvalidateNetworkCache".into());
 }

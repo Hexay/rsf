@@ -10,7 +10,7 @@ pub fn player(world: &mut World, prefab: u32, pos: crate::math::Vec3, euler: cra
     let terrain = world.resource::<crate::world::WorldInfo>().height.height(pos.x, pos.z);
     let range = crate::entity::spawn::network_range(&info);
     let group = world.resource::<crate::entity::visibility::VisibilityGrid>().group_id(pos, terrain, range);
-    let mut rec = crate::entity::spawn::network_template(world, prefab, &info, crate::math::Vec3::new(1.0, 1.0, 1.0));
+    let mut rec = crate::entity::spawn::network_template(world, prefab, &info);
     rec.base_networkable = Some(Box::new(BaseNetworkable { uid: rsf_proto::generated::global::NetworkableId(id.0), group, prefab_id: prefab }));
     rec.base_entity = Some(Box::new(BaseEntity { pos: pos.proto(), rot: euler.proto(), ..Default::default() }));
     let userid = bot_id(world);

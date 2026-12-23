@@ -72,6 +72,7 @@ pub fn do_healing(world: &mut World, e: Entity, b: &mut Bradley) {
     if h < max {
         let amount = (wide(max) / 300.0 * wide(crate::item_physics::FIXED_DT)) as f32;
         crate::combat::hurt::set_health(world, e, h.min(max) + amount.min(max - h));
+        crate::entity::network::send_network_update(world, e);
         on_health_changed(world, e);
     }
     let _ = b;

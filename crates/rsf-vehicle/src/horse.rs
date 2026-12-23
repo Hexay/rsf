@@ -110,6 +110,8 @@ pub struct Horse {
     pub breed: i32,
     /// The body's sleep as the model last set it (`Sleep`/`WakeUp`; spawned awake).
     pub asleep: bool,
+    /// `modifiers.dirty`: set on a spawned horse until its first fixed step sends it.
+    pub modifiers_dirty: bool,
 }
 
 impl Default for Horse {
@@ -144,6 +146,7 @@ impl Default for Horse {
             next_collision_damage: 0.0,
             breed: -1,
             asleep: false,
+            modifiers_dirty: false,
         }
     }
 }

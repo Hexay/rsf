@@ -59,6 +59,40 @@ impl Bv4 {
         self.triangles[i as usize].map(|v| self.vertices[v as usize])
     }
 
+    /// The unordered traversal (`BV4_ProcessStreamSwizzledNoOrderQ`): `meets` gets each child's doubled centre
+    /// and extents, `leaf` each cooked triangle under a child that passes, until it returns true.
+    pub fn overlap(&self, meets: impl Fn([f32; 3], [f32; 3]) -> bool, mut leaf: impl FnMut(u32) -> bool) -> bool {
+        let mut run_leaf = |prim: u32| {
+            let (first, count) = leaf_range(prim);
+            (first..first + count).any(&mut leaf)
+        };
+        if self.nodes.is_empty() {
+            return run_leaf(self.triangles.len() as u32);
+        }
+        let coeff = ([self.min_coeff.x, self.min_coeff.y, self.min_coeff.z], [self.max_coeff.x, self.max_coeff.y, self.max_coeff.z]);
+        let mut stack = Vec::with_capacity(64);
+        stack.push(self.init_data);
+        while let Some(child) = stack.pop() {
+            let base = ((child >> CHILD_OFFSET_SHIFT) * 4) as usize;
+            let n = &self.nodes[base..base + 16];
+            let children = 2 + ((child >> 1) & 3).min(2) as usize;
+            for x in (0..children).rev() {
+                let lo: [f32; 3] = std::array::from_fn(|a| f32::from(n[a * 4 + x] as i16) * coeff.0[a]);
+                let hi: [f32; 3] = std::array::from_fn(|a| f32::from((n[a * 4 + x] >> 16) as i16) * coeff.1[a]);
+                if !meets(std::array::from_fn(|a| hi[a] + lo[a]), std::array::from_fn(|a| hi[a] - lo[a])) {
+                    continue;
+                }
+                let data = n[12 + x];
+                if data & 1 == 0 {
+                    stack.push(data);
+                } else if run_leaf(data >> 1) {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
     /// The sweep traversal: a box of half-size `extents` from `origin` along `dir` (mesh space)
     /// up to `max`. `leaf(triangle, stabbed)` runs per cooked triangle in PhysX's order; it may
     /// change `stabbed` (`mStabbedFace.mDistance`), which culls the rest, and returns true to stop.

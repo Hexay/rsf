@@ -33,6 +33,7 @@ const COMMANDS: &[(&str, Command)] = &[
     ("global.banlist", groups::banlist),
     ("global.banlistex", groups::banlistex),
     ("global.listid", groups::listid),
+    ("server.save", crate::persist::save_command),
     ("server.writecfg", groups::writecfg),
     ("global.mute", mute::mute),
     ("global.unmute", mute::unmute),

@@ -7,11 +7,19 @@ use std::collections::{BTreeMap, HashMap};
 use rsf_proto::Message;
 use rsf_proto::generated::protobuf::Entity as ProtoEntity;
 
-/// `Debug` text → `a.b.c = leaf` for every non-`None` leaf.
+/// `Debug` text → `a.b.c = leaf` for every non-`None` leaf; a list's later elements are `a.b.c[1]`, `[2]`, ….
 pub fn flatten(debug: &str) -> BTreeMap<String, String> {
     let mut out = BTreeMap::new();
+    let mut seen = HashMap::<String, usize>::new();
     let (mut path, mut key, mut cur) = (Vec::<String>::new(), String::new(), String::new());
+    let (mut quoted, mut escaped) = (false, false);
     for c in debug.chars() {
+        if quoted || c == '"' {
+            quoted = quoted != (c == '"' && !escaped);
+            escaped = quoted && c == '\\' && !escaped;
+            cur.push(c);
+            continue;
+        }
         match c {
             ':' => key = std::mem::take(&mut cur).trim().to_owned(),
             '{' | '[' | '(' => {
@@ -20,14 +28,17 @@ pub fn flatten(debug: &str) -> BTreeMap<String, String> {
             }
             ',' | '}' | ']' | ')' => {
                 let v = cur.trim();
-                if !key.is_empty() && !v.is_empty() && v != "None" {
-                    let mut p: Vec<&str> = path
+                if !v.is_empty() && v != "None" {
+                    let p: Vec<&str> = path
                         .iter()
+                        .chain([&key])
                         .map(String::as_str)
                         .filter(|s| !s.is_empty())
                         .collect();
-                    p.push(&key);
-                    out.insert(p.join("."), v.to_owned());
+                    let p = p.join(".");
+                    let n = seen.entry(p.clone()).or_insert(0);
+                    out.insert(if *n == 0 { p } else { format!("{p}[{n}]") }, v.to_owned());
+                    *n += 1;
                 }
                 key.clear();
                 cur.clear();

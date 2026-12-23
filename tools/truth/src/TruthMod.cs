@@ -25,7 +25,7 @@ namespace Rsf.Truth
                 _harmony.Patch(AccessTools.Method(typeof(ServerMgr), "Update"), postfix: new HarmonyMethod(typeof(TruthMod), nameof(UpdatePostfix)));
                 if (Environment.GetEnvironmentVariable("RSF_TRUTH") == "1") MapSpawnDump.Arm(_harmony);
                 if (LiveSpawn.Armed) LiveSpawn.Arm(_harmony);
-                if (Environment.GetEnvironmentVariable("RSF_TRUTH") == "1" && MonumentTriggerDump.Selected) MonumentTriggerDump.Arm(_harmony);
+                if (Environment.GetEnvironmentVariable("RSF_TRUTH") == "1" && (MonumentTriggerDump.Selected || MonumentZoneDump.Selected)) MonumentTriggerDump.Arm(_harmony);
                 Debug.Log("[rsf-truth] armed");
             }
             catch (Exception ex) { Debug.LogError("[rsf-truth] load failed: " + ex); }
@@ -137,6 +137,7 @@ namespace Rsf.Truth
             o.Run("unitymath_icalls", MathIcalls.Dump);
             o.Run("radiation", RadiationDump.Radiation);
             o.Run("monumenttriggers", MonumentTriggerDump.Triggers);
+            o.Run("monumentzones", MonumentZoneDump.Zones);
             o.Run("powergrid", PowergridDump.Powergrid);
             o.Run("powergridstages", PowergridDump.Stages);
             o.Run("powerlinespawns", PowergridDump.PowerlineSpawns);

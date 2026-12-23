@@ -5,10 +5,11 @@
 //! `sweep_scaled`. See docs/physics/PHYSICS.md § Sphere sweeps.
 
 use super::TriMesh;
+use super::frame::MeshFrame;
 use super::raycast::MeshHit;
 use super::sweep_scaled::{scaled_basis, sweep_sphere_scaled};
 use super::sweep_tri::{normalize, sphere_impact, sweep_sphere_vs_tri};
-use crate::math::physx::{mat33_from_quat, mat33_padded, quat_normalized};
+use crate::math::physx::{mat33_padded, quat_normalized};
 use crate::math::px_query::{center_extents, scene_clip};
 use crate::math::{Quat, Vec3, v3};
 
@@ -81,21 +82,8 @@ pub fn sweep_sphere_physx(
     if scale != Vec3::ONE {
         return sweep_sphere_scaled(mesh, position, rotation, scale, center, radius, dir, max);
     }
-    let q = quat_normalized(rotation);
-    let identity_rot = q.x.to_bits() == 0 && q.y.to_bits() == 0 && q.z.to_bits() == 0 && q.w.to_bits() == 1f32.to_bits();
-    let zero_pos = position.x.to_bits() == 0 && position.y.to_bits() == 0 && position.z.to_bits() == 0;
-    let world = (!identity_rot || !zero_pos).then(|| {
-        let columns = if identity_rot { [v3(1.0, 0.0, 0.0), v3(0.0, 1.0, 0.0), v3(0.0, 0.0, 1.0)] } else { mat33_from_quat(q) };
-        (columns, position)
-    });
-    let dot3 = |c: Vec3, v: Vec3| (c.x * v.x + c.y * v.y) + c.z * v.z;
-    let (local_o, local_d) = match world {
-        Some(([c0, c1, c2], p)) => {
-            let local = |c: Vec3| dot3(c, center) - dot3(c, p);
-            (v3(local(c0), local(c1), local(c2)), v3(dot3(c0, dir), dot3(c1, dir), dot3(c2, dir)))
-        }
-        None => (center, dir),
-    };
+    let frame = MeshFrame::new(position, rotation);
+    let (local_o, local_d) = (frame.local_point(center), frame.local_dir(dir));
 
     // `triSphereSweep`: (best, best alignment, kept (distance, triangle)).
     let mut state = (f32::MAX, 2.0f32, None);
@@ -133,11 +121,7 @@ pub fn sweep_sphere_physx(
     }
 
     let (t, tri, triangle) = state.2.filter(|&(t, _, _)| t != 0.0)?;
-    let tri = tri.map(|v| match world {
-        // `PxMat44::transform`: the columns scaled and summed, then the translation.
-        Some(([c0, c1, c2], p)) => c0 * v.x + c1 * v.y + c2 * v.z + p,
-        None => v,
-    });
+    let tri = tri.map(|v| frame.world_point(v));
     let (point, normal) = sphere_impact(center, dir, t, &tri);
     Some(MeshHit { distance: t, point, triangle, normal })
 }
