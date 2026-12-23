@@ -98,7 +98,9 @@ impl Sources {
         if f.names.is_empty() && f.params.is_empty() {
             out.unresolved.push(format!("{path}: fn {}", func.map_or(String::new(), |f| self.0.funcs[f].sig.ident.to_string())));
         }
-        f.names.into_iter().for_each(|n| drop(out.names.entry(n).or_insert_with(|| path.clone())));
+        for n in f.names {
+            out.names.entry(n).or_insert_with(|| path.clone());
+        }
         f.params
     }
 
