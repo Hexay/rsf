@@ -43,9 +43,11 @@ pub fn start_ragdoll(world: &mut World, e: Entity) -> bool {
     dropped
 }
 
-/// port: SimpleShark.OnDied, FarmableAnimal.OnDied — the corpse; the caller's base `OnDied` kills at
-/// once, so the shark's delayed `KillMessage` never runs.
+/// port: SimpleShark.OnDied — the corpse; the caller's base `OnDied` kills at once, so the delayed
+/// `KillMessage` never runs.
+/// port: FarmableAnimal.OnDied
 /// TODO(exact): RidableHorse.OnDied's `HorseCorpse` (its flags, inventories and equipment).
+#[crate::probe::hit]
 pub fn on_died(world: &mut World, e: Entity) {
     let drops = |p: &crate::truth::PrefabInfo| p.is("SimpleShark") || p.is("FarmableAnimal");
     if world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)).is_some_and(drops) {
