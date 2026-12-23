@@ -14,7 +14,6 @@ unsafe extern "C" {
     fn rsfpx_set_velocity(w: *mut c_void, id: u32, v: *const f32, av: *const f32);
     fn rsfpx_add_force_torque(w: *mut c_void, id: u32, f: *const f32, t: *const f32, mode: u32);
     fn rsfpx_set_damping(w: *mut c_void, id: u32, linear: f32, angular: f32);
-    fn rsfpx_set_mass_frame(w: *mut c_void, id: u32, mass: f32, inertia: *const f32, com_pose: *const f32);
     fn rsfpx_sleep(w: *mut c_void, id: u32);
     fn rsfpx_wake(w: *mut c_void, id: u32);
 }
@@ -58,11 +57,6 @@ impl World {
     /// `Rigidbody.linearDamping` / `angularDamping`.
     pub fn set_damping(&mut self, id: u32, linear: f32, angular: f32) {
         unsafe { rsfpx_set_damping(self.0, id, linear, angular) }
-    }
-
-    /// The body's mass, mass-space inertia and centre-of-mass frame (p xyz, q xyzw).
-    pub fn set_mass_frame(&mut self, id: u32, mass: f32, inertia: [f32; 3], com_pose: [f32; 7]) {
-        unsafe { rsfpx_set_mass_frame(self.0, id, mass, inertia.as_ptr(), com_pose.as_ptr()) }
     }
 
     pub fn sleep(&mut self, id: u32) {

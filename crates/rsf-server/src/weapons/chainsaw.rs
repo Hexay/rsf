@@ -1,8 +1,7 @@
 //! `Chainsaw` (and the chainsword) on the held entity: its fuel (`ammo`, networked as the primary
 //! magazine's contents and mirrored into the item's `ammoCount`), the engine (`On`) and attack
 //! (`Busy`) states with their 1 s fuel ticks, the hit-material flags (`Reserved6/7/8`), and the
-//! reload/unload of low grade fuel. Players only: `ServerNPCStart`, `ServerUse` and
-//! `ServerUse_OnHit` are NPC paths (no NPC AI holds one).
+//! reload/unload of low grade fuel. An NPC's paths: `chainsaw_npc.rs`.
 
 use bevy_ecs::prelude::*;
 use rsf_net::{NetReader, RpcMessage};
@@ -10,7 +9,8 @@ use rsf_proto::generated::protobuf::{BaseProjectile as ProtoProjectile, Entity a
 
 use crate::base::flags::{BUSY, ON, RESERVED6, RESERVED7, RESERVED8};
 use crate::entity::held::{Held, owner_player};
-use crate::entity::invoke::{Invoke, cancel, schedule};
+use crate::entity::invoke::Invoke;
+use crate::entity::invoke_lockstep::{cancel, invoke, invoke_repeating};
 use crate::entity::rpc_server::RpcError;
 use crate::entity::{NetworkDirty, Networkable};
 use crate::truth::Prefabs;
@@ -18,7 +18,17 @@ use crate::truth::chainsaw::ChainsawFields;
 
 #[path = "chainsaw_fuel.rs"]
 mod fuel;
-pub use fuel::{do_reload, server_command};
+pub use fuel::{burn, do_reload, server_command};
+#[path = "chainsaw_npc.rs"]
+mod npc;
+pub use npc::{delayed_stop_attack, server_npc_start, server_use, server_use_on_hit};
+
+pub const ENGINE_TICK: &str = "Chainsaw.EngineTick";
+pub const ATTACK_TICK: &str = "Chainsaw.AttackTick";
+pub const DISABLE_HIT_EFFECTS: &str = "Chainsaw.DisableHitEffects";
+pub const DELAYED_STOP_ATTACK: &str = "Chainsaw.DelayedStopAttack";
+/// `InvokeRepeating`'s period of `EngineTick` and `AttackTick`.
+pub const TICK: f32 = 1.0;
 
 /// `Chainsaw` RPCs.
 pub const DO_RELOAD: u32 = 3_381_353_917;
@@ -107,7 +117,7 @@ pub fn set_engine_status(world: &mut World, w: Entity, status: bool, mode: Mode)
     end_scope(world, w, old, mode);
     cancel(world, w, Invoke::ChainsawEngineTick);
     if status {
-        schedule(world, w, Invoke::ChainsawEngineTick, 0.0);
+        invoke_repeating(world, w, Invoke::ChainsawEngineTick, 0.0, TICK);
     }
 }
 
@@ -121,7 +131,7 @@ pub fn set_attack_status(world: &mut World, w: Entity, status: bool, mode: Mode)
     end_scope(world, w, old, mode);
     cancel(world, w, Invoke::ChainsawAttackTick);
     if status {
-        schedule(world, w, Invoke::ChainsawAttackTick, 0.0);
+        invoke_repeating(world, w, Invoke::ChainsawAttackTick, 0.0, TICK);
     }
 }
 
@@ -148,21 +158,6 @@ pub fn reduce_ammo(world: &mut World, w: Entity, firing_time: f32) {
         world.entity_mut(w).insert(NetworkDirty);
     }
     fuel::mark_item_dirty(world, w);
-}
-
-/// `ReduceAmmo`'s remainder step: whole units burnt and what is left.
-pub fn burn(remainder: f32, firing_time: f32) -> (i32, f32) {
-    let mut rest = remainder + firing_time;
-    if rest < 1.0 {
-        return (0, rest);
-    }
-    let mut n = crate::math::mathf::floor_to_int(rest);
-    rest -= n as f32;
-    if rest >= 1.0 {
-        n += 1;
-        rest -= 1.0;
-    }
-    (n, rest)
 }
 
 /// port: Chainsaw.EngineTick — idle fuel; a sleeping owner turns it off.
@@ -271,7 +266,7 @@ fn enable_hit_effect(world: &mut World, w: Entity, hit_material: u32) {
     set_flag(world, w, RESERVED6 | RESERVED7 | RESERVED8, false);
     set_flag(world, w, flag, true);
     end_scope(world, w, old, Mode::Flags);
-    schedule(world, w, Invoke::ChainsawDisableHitEffects, 0.5);
+    invoke(world, w, Invoke::ChainsawDisableHitEffects, 0.5);
 }
 
 /// port: Chainsaw.DisableHitEffects

@@ -31,6 +31,7 @@ pub fn belt_slot0(world: &World, npc: Entity) -> Option<Item> {
 
 /// port: NPCPlayer.EquipWeapon(Boolean)
 /// port: ScientistNPC.EquipWeapon(Boolean)
+/// port: ScarecrowNPC.EquipWeapon(Boolean)
 /// Every caller is `EquipTest` (skipDeployDelay true).
 #[crate::probe::hit]
 pub fn equip_weapon(world: &mut World, npc: Entity) {
@@ -44,6 +45,9 @@ pub fn equip_weapon(world: &mut World, npc: Entity) {
         crate::guns::magazine::set_ammo_count(world, gun, c);
     }
     crate::weapons::flamethrower::top_up_ammo(world, gun);
+    if super::is_scarecrow(world, npc) {
+        crate::weapons::chainsaw::server_npc_start(world, gun);
+    }
     if !is_type(world, npc, "ScientistNPC") || item.contents.is_none() {
         return;
     }

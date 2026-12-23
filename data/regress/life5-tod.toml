@@ -23,7 +23,7 @@ console = false
 "window.sav" = "5e3a5488552588c6c73b8f305f8b84c442dd19350c76bc77e7cf4b7863cb8f28"
 
 [expect]
-max_differ = 26
+max_differ = 24
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -175,6 +175,8 @@ absent = [
     "rpc broadcastsignalfromclient missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: player hurt: # type # health #.# [player #]",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: -",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
+    "ConsoleCommand missing rpc directionaldamage @ -: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
+    "ConsoleCommand missing rpc directionaldamage @ -: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: player hurt: # type # health #.# [player #]",
@@ -183,8 +185,6 @@ causes = [
     "ConsoleCommand missing destroy grenade.beancan.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing effect metal1 @ -: -",
     "ConsoleCommand missing effect metal1 @ -: player hurt: # type # health #.# [player #]",
-    "ConsoleCommand missing rpc directionaldamage @ -: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
-    "ConsoleCommand missing rpc directionaldamage @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: # type # health #.# [player #]",
     "rpc broadcastsignalfromclient missing destroy chainsaw.entity @ detonator.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

@@ -23,12 +23,12 @@ console = false
 "window.sav" = "f05345c1fcb281df48477792e575daccd38da0f616077f9eee736aed9388f879"
 
 [expect]
-max_differ = 131
-max_unmapped = 3
+max_differ = 45
+max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2
-max_state_diffs = 235
-max_payload_diffs = 123
+max_state_diffs = 172
+max_payload_diffs = 76
 absent = [
     "ConsoleCommand extra destroy player_corpse @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
@@ -57,7 +57,6 @@ absent = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing rpc client_setjustattacked @ -: SamSite.ToggleDefenderMode: IsVisible(#.#)",
     "ConsoleCommand missing rpc client_setjustattacked @ -: UseOther: refused (interact true, amount true, near false)",
-    "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc rpcfire @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc rpcfire @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
@@ -90,7 +89,6 @@ absent = [
     "rpc itemcmd missing destroy fireball @ -: -",
     "rpc itemcmd missing rpc client_setjustattacked @ -: -",
     "rpc itemcmd missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc itemcmd missing rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem missing rpc client_setjustattacked @ -: -",
     "rpc moveitem missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -211,25 +209,18 @@ absent = [
     "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
     "rpc itemcmd extra destroy mobileinventory.entity @ -: player hurt: #.# type # health #.# [player #]",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: -",
-]
-causes = [
     "ConsoleCommand extra console echo @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra destroy woodenshield.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand extra rpc client_setjustattacked @ -: -",
-    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AssignToFriend: IsVisible(#)",
     "ConsoleCommand extra rpc client_setjustattacked @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
     "ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: # type # health #.# [player #]",
-    "ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra rpc directionaldamage @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra rpc directionaldamage @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/npc/sam_site_turret/sam_site_turret_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing console echo @ -: -",
-    "ConsoleCommand missing destroy attackhelidriver @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy junkpile_water_c @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy loot_barrel_2 @ -: -",
     "ConsoleCommand missing destroy loot_barrel_2 @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
@@ -245,7 +236,6 @@ causes = [
     "ConsoleCommand missing effect fire @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "ConsoleCommand missing effect fire @ -: DismountPlayer: invalid dismount point, killing the player",
     "ConsoleCommand missing effect fire @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc forcepositionto @ -: -",
     "ConsoleCommand missing rpc forcepositionto @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
@@ -259,7 +249,6 @@ causes = [
     "rpc broadcastsignalfromclient missing destroy player_corpse @ metal_detector.entity: CarvablePumpkin.UpdateSign: frame out of range",
     "rpc broadcastsignalfromclient missing effect fire @ flare.weapon: body #: quiet in vanilla, no whole-window subscriber; starts changed",
     "rpc broadcastsignalfromclient missing effect fire @ syringe_medical.entity: -",
-    "rpc broadcastsignalfromclient missing update @ boomboxportable.weapon: player hurt: #.# type # health #.# [player #]",
     "rpc dodeploy missing effect fire @ generic_deploy: player hurt: #.# type # health # [player #]",
     "rpc dodrop missing effect fire @ flare.weapon: AntiHack EyeHack: Distance (flare.weapon on attack with #.#m > #m)",
     'rpc doplace extra rpc client_setjustattacked @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
@@ -267,8 +256,6 @@ causes = [
     "rpc initiatecall extra rpc client_setjustattacked @ mobilephone.weapon: player hurt: #.# type # health #.# [player #]",
     "rpc itemcmd extra rpc client_setjustattacked @ -: -",
     "rpc itemcmd extra rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc itemcmd extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
-    "rpc itemcmd missing destroy crate_normal_2 @ -: -",
     "rpc itemcmd missing destroy generic_deploy @ -: -",
     "rpc itemcmd missing destroy woodenshield.entity @ -: -",
     "rpc itemcmd missing destroy woodenshield.entity @ -: AntiHack ProjectileHack: Missing ID (#)",
@@ -280,22 +267,15 @@ causes = [
     "rpc reload missing destroy pistol_revolver.entity @ homing_missile_launcher.entity: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",
     "rpc rpc_cancelpendingwire extra rpc client_setjustattacked @ pipetool.entity: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_closedoor missing update @ door.hinged.industrial_a_c: door RPC #: MaxDistance(#)",
-    "rpc rpc_hack missing destroy loot_barrel_2 @ codelockedhackablecrate: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "rpc rpc_makeconnection extra rpc client_setjustattacked @ pipetool.entity: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_opendoor missing update @ door.hinged.industrial_a_c: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_pickupstart extra destroy pistol_revolver.entity @ wall.frame.shopfront.metal: player hurt: # type # health #.# [player #]",
     "rpc rpc_requestchangecolor extra rpc client_setjustattacked @ pipetool.entity: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_requestclear extra rpc client_setjustattacked @ pipetool.entity: -",
-    "rpc rpc_requestflag extra rpc cl_updatenearest @ metal_detector.entity: CarvablePumpkin.UpdateSign: frame out of range",
     "rpc rpc_wantsdismount missing effect fire @ cardtable.deployed: player hurt: #.# type # health #.# [player #]",
-    "rpc rpc_wantsdismount missing rpc client_setjustattacked @ mortar.entity: -",
-    "rpc rpc_wantsmount missing rpc client_setjustattacked @ mortar.entity: -",
     'rpc rpc_wirestarted extra rpc client_setjustattacked @ pipetool.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc server_addsavednumber extra rpc client_setjustattacked @ mobilephone.weapon: player hurt: #.# type # health #.# [player #]",
-    "rpc server_reloadstart missing rpc client_setjustattacked @ mortar.entity: -",
     "rpc server_requestcurrentstate extra rpc client_setjustattacked @ mobilephone.weapon: -",
-    "rpc server_requesttrees extra rpc client_receivevalidmissionstates @ tree_manager: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
-    "rpc server_switchammoto missing rpc client_setjustattacked @ mortar.entity: -",
     "rpc serversendvoicemail extra rpc client_setjustattacked @ mobilephone.weapon: player hurt: #.# type # health #.# [player #]",
     "rpc serverstopvoicemail extra rpc client_setjustattacked @ mobilephone.weapon: player hurt: #.# type # health #.# [player #]",
     "rpc startdurationplace missing effect fire @ building_planner.entity: -",
@@ -311,6 +291,40 @@ causes = [
     "rpc useother missing effect fire @ syringe_medical.entity: UseOther: refused (interact true, amount true, near false)",
     "rpc useself missing effect fire @ syringe_medical.entity: AntiHack CooldownHack: T-#.#s (syringe_medical.entity)",
 ]
+causes = [
+    "ConsoleCommand extra destroy fireball @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra destroy player_corpse @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: -",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand extra rpc rpcfire @ -: -",
+    "ConsoleCommand extra rpc rpcfire @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing destroy attackhelidriver @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy junkpile_water_c @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy loot_barrel_2 @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing destroy player_corpse @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: -",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/npc/sam_site_turret/sam_site_turret_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc broadcastsignalfromclient missing rpc client_setjustattacked @ metal_detector.entity: CarvablePumpkin.UpdateSign: frame out of range",
+    "rpc broadcastsignalfromclient missing update @ boomboxportable.weapon: player hurt: #.# type # health #.# [player #]",
+    "rpc itemcmd extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc itemcmd missing destroy crate_normal_2 @ -: -",
+    "rpc itemcmd missing rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc moveitem extra rpc rpcfire @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_hack missing destroy loot_barrel_2 @ codelockedhackablecrate: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
+    "rpc rpc_requestflag extra rpc cl_updatenearest @ metal_detector.entity: CarvablePumpkin.UpdateSign: frame out of range",
+    "rpc rpc_wantsdismount missing rpc client_setjustattacked @ mortar.entity: -",
+    "rpc rpc_wantsmount missing rpc client_setjustattacked @ mortar.entity: -",
+    "rpc server_reloadstart missing rpc client_setjustattacked @ mortar.entity: -",
+    "rpc server_requesttrees extra rpc client_receivevalidmissionstates @ tree_manager: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "rpc server_switchammoto missing rpc client_setjustattacked @ mortar.entity: -",
+    "rpc servertoggleblock extra rpc client_setjustattacked @ woodenshield.entity: player hurt: #.# type # health #.# [player #]",
+    "rpc sv_requestfile extra rpc client_setjustattacked @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
+    "rpc sv_requestfile extra rpc client_setjustattacked @ woodenshield.entity: -",
+    "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: DoDemolish rejected: CanDemolish",
+]
 accepted = [
     "OnKilled corpse push: sphere corpses land elsewhere; +1 pairs, backpacks 4→3 differ, but a signal cause returns — let through: cause back: ConsoleCommand extra rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/npc/sam_site_turret/sam_site_turret_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "OnKilled corpse push: sphere corpses land elsewhere; +1 pairs, backpacks 4→3 differ, but a signal cause returns [spike-physx] — let through: cause back: ConsoleCommand extra rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/npc/sam_site_turret/sam_site_turret_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -322,4 +336,5 @@ accepted = [
     "differ 137, state≠ 241 (was 137, 240); critter wakes near viewer per snapshot; vanilla's unseen re-deactivation needs live critters; previous match was accidental via save flag; owner fix-livestock [fix-critters] — let through: state≠ 241>240",
     "RPC was missing on master, now sent; differs by detector distance: the source is not in the recording [fix-wrong-actions-1] — let through: payload≠ 122>118",
     "ClientUpdateShieldPowerTime value only; bit-equal when recomputed on recorded frame lengths [stack-1223e] — let through: payload≠ 123>122",
+    "131 to 45 wrong, 3 to 0 unmapped; the missing SetJustAttacked is on master too, in the same or a neighbouring action [stack-1223g] — let through: cause back: ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]; cause back: rpc itemcmd missing rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
 ]

@@ -46,7 +46,7 @@ pub fn hits(recs: &[Rec], origin: f64, killers: &HashMap<u64, String>) -> Vec<Np
         // A blast is the pinned throw's, which goes off in ours (`npc_hits::drop_thrown`).
         let (Some(npc), Some(damage), Some(kind)) = (npc, damage, kind.filter(|&k| k != EXPLOSION)) else { continue };
         let killer = killers.get(&npc).cloned();
-        out.push(NpcHit { t: r.t - origin, userid, npc, point_start: [0.0; 3], damage_type: kind as usize, damage, killer });
+        out.push(NpcHit { t: r.t - origin, userid, npc, point_start: [0.0; 3], damage_type: kind as usize, damage, impact: None, killer });
     }
     out
 }

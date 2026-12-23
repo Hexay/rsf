@@ -1,4 +1,4 @@
-//! `Chainsaw` flag predicates and the NPC start (Chainsaw.cs:235-270). Breadth pass: unwired.
+//! `Chainsaw` flag predicates (Chainsaw.cs:235-250). Breadth pass: unwired.
 
 use bevy_ecs::prelude::*;
 
@@ -20,22 +20,4 @@ pub fn is_attacking(world: &World, e: Entity) -> bool {
 #[crate::probe::hit]
 pub fn flags_is_hitting_something(world: &World, e: Entity) -> bool {
     has(world, e, RESERVED6) || has(world, e, RESERVED7) || has(world, e, RESERVED8)
-}
-
-/// What `ServerNPCStart` does next.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum NpcStart {
-    /// `DoReload(default)` then `SetEngineStatus(true, SendNetworkUpdate_Flags)`.
-    ReloadAndStart,
-    Nothing,
-}
-
-/// port: Chainsaw.ServerNPCStart — only with the engine off and an NPC owner.
-#[crate::probe::hit]
-pub fn server_npc_start(world: &World, e: Entity, owner_is_npc: Option<bool>) -> NpcStart {
-    if !has(world, e, ON) && owner_is_npc == Some(true) {
-        NpcStart::ReloadAndStart
-    } else {
-        NpcStart::Nothing
-    }
 }

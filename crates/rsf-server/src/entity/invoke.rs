@@ -32,6 +32,8 @@ pub enum Invoke {
     ChainsawEngineTick,
     ChainsawAttackTick,
     ChainsawDisableHitEffects,
+    /// `Chainsaw.DelayedStopAttack` (an NPC's `ServerUse`, `attackSpacing + 0.5` on)
+    ChainsawDelayedStopAttack,
     /// `BaseLiquidVessel.FillCheck` (repeating every 0.3 s while filling)
     FillCheck,
     /// `LiquidWeapon.FireTick` (repeating every `FireRate` while firing)

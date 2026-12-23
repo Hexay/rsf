@@ -21,12 +21,12 @@ console = false
 "window.sav" = "f935e6bd104c18fe3f02dcdc21d45fcce6d30d08e0d0d72515a92bc0b7ad3d10"
 
 [expect]
-max_differ = 44
+max_differ = 37
 max_unmapped = 6
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 565
-max_payload_diffs = 223
+max_payload_diffs = 221
 absent = [
     "ConsoleCommand missing rpc client_clearteam @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn cannon.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -335,20 +335,23 @@ absent = [
     "ConsoleCommand missing rpc addui @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc addui @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc destroyui @ -: -",
+    "ConsoleCommand extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing rpc directionaldamage @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc moveitem extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
+    "rpc rpc_wantsmount extra rpc signalfromserverex @ slotmachine: RPC_WantsMount: CanInteract",
+    "rpc server_getclan missing rpc directionaldamage @ clan_manager: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra note.inv @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: BasePlayer.Server_AddPing: CallsPerSecond(#)",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra spawn generic_world @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing effect fleshbloodimpact @ -: -",
     "ConsoleCommand missing effect fleshbloodimpact @ -: player hurt: #.# type # health # [player #]",
     "ConsoleCommand missing effect metal1 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing note.inv @ -: -",
-    "ConsoleCommand missing rpc directionaldamage @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: #.# type # health # [player #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: #.# type # health #.# [player #]",
@@ -358,15 +361,13 @@ causes = [
     "rpc droprpc missing rpc signalfromserverex @ community: player hurt: #.# type # health #.# [player #]",
     "rpc itemcmd missing effect metal1 @ -: -",
     "rpc itemcmd missing effect metal1 @ -: RPC_WantsMount: CanInteract",
-    "rpc moveitem extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "rpc onprojectileupdate extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc rpc_wantsdismount missing rpc signalfromserverex @ chair.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_wantsdismount missing rpc updateditemcontainer @ chair.deployed: player hurt: #.# type # health #.# [player #]",
-    "rpc rpc_wantsmount extra rpc signalfromserverex @ slotmachine: RPC_WantsMount: CanInteract",
     "rpc rpc_wantsmount missing effect metal1 @ slotmachine: RPC_WantsMount: CanInteract",
     "rpc rpc_wantsmount missing rpc signalfromserverex @ chair.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_addping extra rpc client_currentclanchanged @ -: BasePlayer.Server_AddPing: CallsPerSecond(#)",
-    "rpc server_getclan missing rpc directionaldamage @ clan_manager: player hurt: #.# type # health #.# [player #]",
+    "rpc server_getleaderboard missing rpc signalfromserverex @ clan_manager: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_getlogs missing rpc client_receiveclanlogs @ clan_manager: player hurt: #.# type # health #.# [player #]",
     "rpc server_requesttrees missing rpc signalfromserverex @ tree_manager: -",
 ]
