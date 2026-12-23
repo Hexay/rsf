@@ -213,6 +213,8 @@ fn boot_invokes(world: &mut World) -> Vec<(String, String, InvokeAction)> {
         // OfflineMetabolism is StartSleeping's: only a load starts an NPC asleep
         let skip = |m: &str| {
             (fresh && ((!unsaved && m == "ElectricGenerator.ForcePuzzleReset") || m == "BasePlayer.OfflineMetabolism"))
+                // GhostShip overrides StartTimeout with nothing
+                || (m == crate::spawn_group::junk_sink::CHECK_EMPTY && info.is("GhostShip"))
                 || (m == crate::clans::HANDLE_EVENTS && !clans)
                 || (m.starts_with("RelationshipManager.") && !(lockstep && crate::notify::relationship_port::CONTACTS))
         };

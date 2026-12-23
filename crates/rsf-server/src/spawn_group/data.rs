@@ -198,7 +198,7 @@ pub(crate) fn handler_index(v: &Value) -> Option<i64> {
     v.get("$handlerIndex").and_then(Value::as_i64).filter(|&i| i >= 0)
 }
 
-pub(crate) fn group(v: &Value, pool: &StringPool) -> Group {
+pub fn group(v: &Value, pool: &StringPool) -> Group {
     let prefabs = arr(v, "prefabs").map(|e| (e.get("prefab").and_then(Value::as_str).map(|p| pool.get(p)), i(e, "weight"))).collect();
     Group {
         type_name: v.get("$type").and_then(Value::as_str).unwrap_or("SpawnGroup").to_owned(),
@@ -235,9 +235,11 @@ fn arr<'a>(json: &'a Value, k: &str) -> impl Iterator<Item = &'a Value> {
 fn dwelling(v: &Value, pool: &StringPool) -> Dwelling {
     let list: Vec<&Value> = arr(v, "groups").collect();
     let index = |path: &str| list.iter().position(|g| g.get("$path").and_then(Value::as_str) == Some(path));
+    // a pile's NPCSpawn, which the dump lacks: its one JunkpileNPCSpawner (entities.json)
+    let npc_spawn = || list.iter().position(|g| g.get("$type").and_then(Value::as_str) == Some("JunkpileNPCSpawner"));
     Dwelling {
         npc_spawn_chance: f(v, "NPCSpawnChance"),
-        npc_spawner: v.get("npcSpawner").and_then(Value::as_str).and_then(index),
+        npc_spawner: v.get("npcSpawner").and_then(Value::as_str).and_then(index).or_else(npc_spawn),
         spawn_groups: arr(v, "spawnGroups").filter_map(Value::as_str).filter_map(index).collect(),
         groups: list.iter().map(|g| group(g, pool)).collect(),
     }

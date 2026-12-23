@@ -1,11 +1,12 @@
 //! Junk piles' spawn groups: each pile's prefab groups awake (at load, or at a population's
 //! spawn), and its `SpawnInitialCoroutine` — `WaitForSeconds(1)`, then per `spawngroups` entry a
-//! `waitForEndOfFrame` and its SpawnInitial, so one group per frame end. TODO: the pile's
-//! TimeOut / CheckEmpty / KillIfOnSleepingBag actions (registered, cadence only).
+//! `waitForEndOfFrame` and its SpawnInitial, so one group per frame end. The pile's end:
+//! `super::junk_sink`.
 
 use bevy_ecs::prelude::*;
 
-use super::{SpawnGroups, npc, spawn};
+use super::{SpawnGroups, junk_sink, npc, spawn};
+use crate::conn::convars;
 use crate::entity::invoke_handler::invoke_randomized;
 use crate::entity::{Networkable, Transform};
 use crate::sim::SimTime;
@@ -54,10 +55,10 @@ pub fn install(world: &mut World) {
         spawned.push(e);
     }
     world.get_resource_or_init::<Coroutines>().0.extend(out);
-    // SaveRestore: every record's Awake at CreateEntity, then each one's Spawn → ServerInit; only
-    // lockstep's handler takes the invokes (elsewhere their draws would only shift sim streams)
-    let lockstep = crate::determinism::lockstep_on(world);
-    for e in spawned.into_iter().filter(|_| lockstep) {
+    // SaveRestore: every record's Awake at CreateEntity, then each one's Spawn → ServerInit; without
+    // a handler to come their draws would only shift sim streams
+    let handler = crate::entity::invoke_lockstep::on_handler(world);
+    for e in spawned.into_iter().filter(|_| handler) {
         start_timeout(world, e, crate::rand::range);
         sleeping_bag_check(world, e, crate::rand::range);
     }
@@ -75,15 +76,20 @@ fn start_timeout(world: &mut World, e: Entity, draw: Draw) {
         return;
     }
     let timeout = 1800.0 + draw(world, "JunkPile.StartTimeout", -30.0, 30.0);
-    invoke_randomized(world, e, "JunkPile.TimeOut", timeout, -1.0, 0.0);
-    invoke_randomized(world, e, "JunkPile.CheckEmpty", 10.0, 30.0, 5.0);
+    invoke_randomized(world, e, junk_sink::TIME_OUT, timeout, -1.0, 0.0);
+    invoke_randomized(world, e, junk_sink::CHECK_EMPTY, 10.0, 30.0, 5.0);
 }
 
-/// JunkPile.Spawn's `Invoke(KillIfOnSleepingBag, DestroyIfSpawnOnSleepingBagTime, half)`.
+/// JunkPile.Spawn's `Invoke(KillIfOnSleepingBag, DestroyIfSpawnOnSleepingBagTime, half)`, if
+/// `DestroyIfSpawnOnSleepingBag`.
 fn sleeping_bag_check(world: &mut World, e: Entity, draw: Draw) {
-    let half = SLEEPING_BAG_CHECK * 0.5;
-    let check = SLEEPING_BAG_CHECK + draw(world, "FacepunchBehaviour.Invoke", -half, half);
-    invoke_randomized(world, e, "JunkPile.KillIfOnSleepingBag", check, -1.0, 0.0);
+    if !convars::flag(world, "junkpile.destroyifspawnonsleepingbag", true) {
+        return;
+    }
+    let time = convars::float(world, "junkpile.destroyifspawnonsleepingbagtime", SLEEPING_BAG_CHECK);
+    let half = time * 0.5;
+    let check = time + draw(world, "FacepunchBehaviour.Invoke", -half, half);
+    invoke_randomized(world, e, junk_sink::ON_BAG, check, -1.0, 0.0);
 }
 
 /// The pile's groups awake (`npc::dwelling_awake`), each `attachToParent` group's on `e`.

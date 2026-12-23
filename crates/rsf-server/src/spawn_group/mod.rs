@@ -23,6 +23,8 @@ pub mod dungeon_port;
 pub mod group_port;
 mod invokes;
 pub mod junk;
+pub mod junk_buoyancy;
+pub mod junk_sink;
 pub mod junk_water;
 mod loadout;
 pub mod members;
@@ -67,11 +69,13 @@ pub struct Live {
     pub attach: Option<Entity>,
     /// The entity whose prefab holds the group (a dwelling, a pile): its invokes' place and id.
     pub owner: Option<Entity>,
+    /// `ObjectsRemoved`.
+    pub objects_removed: i32,
 }
 
 impl Live {
     fn new(def: Group) -> Self {
-        Self { free: vec![true; def.points.len()], def, spawned: Vec::new(), clock: None, anchor: None, attach: None, owner: None }
+        Self { free: vec![true; def.points.len()], def, spawned: Vec::new(), clock: None, anchor: None, attach: None, owner: None, objects_removed: 0 }
     }
 }
 
@@ -277,6 +281,7 @@ pub(crate) fn census_id(world: &World, i: usize) -> Option<crate::determinism::c
 pub fn on_destroy(world: &mut World, e: Entity) {
     members::retire(world, e);
     npc::cleanup_spawned(world, e);
+    junk_sink::on_destroy(world, e);
 }
 
 pub(crate) fn action(sender: Entity, method: &'static str, initial: f32, repeat: f32, random: f32) -> InvokeAction {
