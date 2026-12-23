@@ -21,7 +21,21 @@ fn world_position(world: &World, e: Entity) -> crate::math::Vec3 {
 
 /// The grid cell of `e`'s position at its prefab's `networkRange`.
 pub fn grid_group(world: &World, e: Entity) -> u32 {
-    let pos = world_position(world, e);
+    cell_at(world, e, world_position(world, e))
+}
+
+/// [`grid_group`] for `SetParent(null, worldPositionStays: true)`: an owned held item (and what hangs on it)
+/// is placed from its owner's root, bones.json having no `Model` bones for the server's player.
+/// Gotcha: a dead owner's item unparents without `worldPositionStays` (`holster::unparent_to_cell`): `grid_group`.
+fn kill_group(world: &World, e: Entity) -> u32 {
+    let at = world_position(world, e);
+    let root = std::iter::successors(Some(e), |&e| super::bounds::parent_entity(world, e)).take(8).last().unwrap_or(e);
+    let owner = super::held::owner_player(world, root).and_then(|p| Some((p, world.get::<Transform>(p)?.position)));
+    let pos = owner.map_or(at, |(p, pos)| (rsf_physics::Vec3::from(pos) + super::bounds::rotation_of(world, p).rotate(at.into())).into());
+    cell_at(world, e, pos)
+}
+
+fn cell_at(world: &World, e: Entity, pos: crate::math::Vec3) -> u32 {
     let range = world
         .get::<Networkable>(e)
         .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
@@ -64,7 +78,8 @@ fn update_group(world: &mut World, e: Entity, unparented: bool) {
     let Some(net) = world.get::<Networkable>(e) else {
         return;
     };
-    if net.group.is_some() && (world.get::<super::player::Player>(e).is_some() || super::held::owner_player(world, e).is_some()) {
+    let held = !unparented && super::held::owner_player(world, e).is_some();
+    if net.group.is_some() && (held || world.get::<super::player::Player>(e).is_some()) {
         return;
     }
     if world.get::<super::groups::GlobalBroadcast>(e).is_some() {
@@ -88,12 +103,13 @@ fn update_group(world: &mut World, e: Entity, unparented: bool) {
     } else if let Some(group) = try_get_room_group(world, e) {
         switch_and_send(world, e, group);
     } else {
-        let group = grid_group(world, e);
+        let group = if unparented { kill_group(world, e) } else { grid_group(world, e) };
         switch_and_send(world, e, group);
     }
 }
 
-/// `DoServerDestroy`'s `SetParent(null, true)`: `UpdateNetworkGroup` with `parentEntity` cleared. A
+/// `DoServerDestroy`'s `SetParent(null, true)`: `UpdateNetworkGroup` with `parentEntity` cleared. A shown
+/// held item goes from its owner's cell to the one of its own `networkRange` (a planner's is Small). A
 /// player regroups to its cell too: one killed away from its viewers' cells (a dead player kicked at
 /// the origin) leaves them with one EntityDestroy, its Kill pair going to the new cell.
 pub fn kill_regroup(world: &mut World, e: Entity) {
