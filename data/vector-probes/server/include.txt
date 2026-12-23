@@ -49,6 +49,13 @@ ModularCar.ModuleHurt state rigidBody.PxBody2WorldQ # the COM frame: the world i
 ModularCar.ModuleHurt state rigidBody.PxBody2WorldP
 ModularCar.ModuleHurt state rigidBody.PxLinAcc # the accumulators GetAccumulatedForce/Torque read
 ModularCar.ModuleHurt state rigidBody.PxAngAcc
+ModularCarGarage.* state vehicleLift.position # where the lift's animation has it
+ModularCarGarage.* state vehicleLiftPos.position
+ModularCarGarage.* state vehicleLiftPos.rotation
+ModularCarGarage.* state vehicleLiftAnim.isPlaying
+ModularCarGarage.* state transform.position
+ModularCarGarage.* state rigidBody.isKinematic # the car's
+ModularCarGarage.* graph occupantTrigger.<carOccupant>k__BackingField
 ModularCar.ModuleHurt state rigidBody.PxLinDv
 ModularCar.ModuleHurt state rigidBody.PxAngDv
 ModularCar.ModuleHurt state rigidBody.PxShapes # the shapes AddExplosionForce's ClosestPointOnBounds walks, getShapes order
