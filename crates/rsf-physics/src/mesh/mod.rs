@@ -3,6 +3,8 @@
 
 pub mod bv4;
 pub mod bv4_map;
+mod frame;
+mod overlap;
 mod ray_capsule;
 mod raycast;
 pub(crate) mod sweep;
@@ -10,6 +12,7 @@ pub(crate) mod sweep_scaled;
 pub(crate) mod sweep_tri;
 mod triangle;
 
+pub use overlap::overlap_sphere;
 pub use raycast::{MeshHit, raycast_physx, raycast_physx_sided};
 pub use sweep::{sweep_sphere_physx, sweep_sphere_scene};
 pub(crate) use triangle::intersect_ray_triangle_enlarged;
