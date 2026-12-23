@@ -45,20 +45,15 @@ pub fn network_range(info: &PrefabInfo) -> NetworkRange {
     }
 }
 
-/// The save chain of a freshly spawned entity of this type: `baseEntity` (scale when not one),
-/// `baseCombat` {Alive, `StartHealth()`} for combat entities, `resource` {startHealth, stage 0} for
-/// staged resources (StagedResourceEntity.Save), `decayEntity` {buildingID 0} for decay entities
+/// The save chain of a freshly spawned entity of this type: `baseEntity`, `baseCombat`
+/// {Alive, `StartHealth()`} for combat entities, `resource` {startHealth, stage 0} for staged
+/// resources (StagedResourceEntity.Save), `decayEntity` {buildingID 0} for decay entities
 /// (DecayEntity.Save).
-pub fn network_template(world: &World, prefab: u32, info: &PrefabInfo, scale: Vec3) -> ProtoEntity {
+pub fn network_template(world: &World, prefab: u32, info: &PrefabInfo) -> ProtoEntity {
     let mut e = ProtoEntity {
         base_entity: Some(Box::new(BaseEntity::default())),
         ..Default::default()
     };
-    if scale != Vec3::new(1.0, 1.0, 1.0)
-        && let Some(b) = e.base_entity.as_mut()
-    {
-        b.scale = scale.proto();
-    }
     if info.is("BaseCombatEntity") {
         e.base_combat = Some(Box::new(BaseCombat {
             state: 0,
@@ -201,8 +196,11 @@ pub fn create_prefab_with(
         creation_frame: world.resource::<SimTime>().frame,
     };
     let tf = Transform { position, rotation };
-    let template = Restored(network_template(world, prefab, &info, scale));
+    let template = Restored(network_template(world, prefab, &info));
     let e = world.spawn((net, tf, template, extra)).id();
+    if scale != Vec3::new(1.0, 1.0, 1.0) {
+        world.entity_mut(e).insert(super::bounds::EntityScale(scale.into()));
+    }
     if runtime != prefab {
         world.entity_mut(e).insert(PrefabTemplate(prefab));
     }
@@ -228,7 +226,7 @@ pub fn create_limited(world: &mut World, prefab: u32, position: Vec3) -> Option<
         creation_frame: world.resource::<SimTime>().frame,
     };
     let tf = Transform { position, rotation: Vec3::ZERO };
-    let template = Restored(network_template(world, prefab, &info, Vec3::new(1.0, 1.0, 1.0)));
+    let template = Restored(network_template(world, prefab, &info));
     let e = world.spawn((net, tf, template, super::saved::LimitNetworking)).id();
     world.resource_mut::<NetIndex>().0.insert(id, e);
     world.resource_mut::<super::groups::Groups>().join(super::visibility::LIMBO_GROUP, id);
