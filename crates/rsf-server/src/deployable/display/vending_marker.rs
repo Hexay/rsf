@@ -73,7 +73,7 @@ fn create(world: &mut World, vm: Entity) -> Option<u64> {
     let id = world.resource_mut::<NetIds>().take();
     let net = Networkable { id, prefab_id: prefab, group: None, creation_frame: world.resource::<SimTime>().frame };
     let tf = Transform { position, rotation: crate::math::Vec3::ZERO };
-    let template = Restored(crate::entity::spawn::network_template(world, prefab, &info, crate::math::Vec3::new(1.0, 1.0, 1.0)));
+    let template = Restored(crate::entity::spawn::network_template(world, prefab, &info));
     let e = world.spawn((net, tf, template, crate::persist::save_list::Unsaved, SpawnedBy(vm), VendMarker::default())).id();
     world.resource_mut::<NetIndex>().0.insert(id, e);
     let group = crate::entity::regroup::grid_group(world, e);
