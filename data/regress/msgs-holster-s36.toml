@@ -24,7 +24,7 @@ frame_grid = true
 "window.sav" = "da5844249ae3763c4cd2ae9aa19c0bc38767c20f6095398cec0ae7a5814dd699"
 
 [expect]
-max_differ = 27
+max_differ = 24
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -78,17 +78,23 @@ absent = [
     "rpc reqlighttoggleentity extra destroy metalshield.entity @ -: -",
     "rpc startopendesigner extra destroy metalshield.entity @ mortarpattern: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
     "rpc server_changewallpapertoolskin extra rpc client_changeskin @ wallpaper.tool.entity: DismountPlayer: dismount point ours Some(Vec# { x: #.#, y: #.#, z: -#.# }), vanilla Vec# { x: #.#, y: #.#, z: -#.# } — VineSwingMountable.prefab: (#.#,#.#,-#.#) capsule [t]; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule [t #:#]; (#.#,#.#,-#.#) capsule [t]; (#.#,#.#,-#.#) capsule [t #:#]; (#.#,#.#,-#.#) capsule [t #:#]; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule [t #:#]",
+    "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
+    "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
+    "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
+    "rpc sv_requestfile extra destroy mobileinventory.entity @ torch.entity: -",
+    "rpc sv_requestfile extra destroy mobileinventory.entity @ watergun.entity: AntiHack CooldownHack: T-#.#s (torch.entity)",
 ]
 causes = [
+    "ConsoleCommand extra destroy cupboard.tool.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing destroy cupboard.tool.deployed @ -: -",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc updateitem @ -: -",
     "ConsoleCommand missing spawn fuel_storage @ -: -",
     "rpc broadcastsignalfromclient extra rpc client_changeskin @ cassetterecorder.weapon: -",
-    "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
     "rpc itemcmd missing destroy @ -: -",
     "rpc itemcmd missing rpc signalfromserverex @ -: -",
     "rpc itemcmd missing rpc updateitem @ -: -",
@@ -96,19 +102,16 @@ causes = [
     "rpc playerattack missing rpc client_setjustattacked @ vineswingmountable: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc pumpwater extra rpc updateditemcontainer @ watergun.entity: -",
     "rpc rpc_lootplayer missing rpc updateitem @ player: -",
-    "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc rpc_reqremovecuffs missing update @ player: BasePlayer.RPC_ReqRemoveCuffs: IsVisible(#.#)",
-    "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc server_changewallpapertoolskin extra rpc client_changeskin @ wallpaper.tool.entity: DismountPlayer: dismount point ours Some(Vec# { x: #.#, y: #.#, z: -#.# }), vanilla Vec# { x: #.#, y: #.#, z: -#.# } — VineSwingMountable.prefab: (#.#,#.#,-#.#) capsule [t]; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule [#:# t]; (#.#,#.#,-#.#) capsule [t]; (#.#,#.#,-#.#) capsule [#:# t]; (#.#,#.#,-#.#) capsule [#:# t]; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule [#:# t]",
     "rpc server_changewallpapertoolskin extra spawn cctv_deployed @ wallpaper.tool.entity: WallpaperPlanner.SERVER_ChangeWallpaperToolSkin: IsActiveItem",
     "rpc server_setmotd extra rpc updateditemcontainer @ clan_manager: -",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ metalshield.entity: -",
-    "rpc sv_requestfile extra destroy mobileinventory.entity @ torch.entity: -",
-    "rpc sv_requestfile extra destroy mobileinventory.entity @ watergun.entity: AntiHack CooldownHack: T-#.#s (torch.entity)",
     "rpc sv_requestfile extra rpc client_changeskin @ vineswingmountable: -",
 ]
 accepted = [
     "payload≠ 75>74: gate-payload-pair (c6caab246) changed the count, server bytes same vs c6caab246^1 (out/gate/judgeids/ab-8p.txt) [gate-ceilings-1] — let through: payload≠ 75>74",
     "differ 36>35: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …5186 #84 41.757s rpc throwcontents | missing: -  extra: rpc updateditemcontainer(own); missing: rpc updateitem(other)  extra: - [fix-gatherfarm34-pin] — let through: differ 36>35",
     "gf41 terrain checks on their frame: player 38493's terrain kill now on vanilla's ClockTap check frame (tt 51.39028, was one step late); previousLife.secondsAlive/Wilderness one frame short (163.58467 vs 163.58858) = ours' life story credits a frame after its terrain check, vanilla LifeStoryUpdate precedes ValidateAgainstTerrain (wip-gatherfarm41-lifestory) — let through: state≠ 243>241",
+    "the building-less decay cycle walks vanilla's list; vanilla's position in it at the window's start is not in the capture, and master matched because its short list visited at once [exact-front-1222] — let through: differ 27>25",
 ]

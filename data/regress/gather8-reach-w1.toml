@@ -27,7 +27,7 @@ frame_grid = true
 "window.sav" = "a448962e465b9afd8b163c6edb5d4dbdebd81142693bb2bcaef1d9f92464c39a"
 
 [expect]
-max_differ = 23
+max_differ = 16
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -52,16 +52,21 @@ absent = [
     "rpc sv_requestfile missing destroy @ cow: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect handcuffs-break @ -: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "rpc broadcastsignalfromclient missing effect handcuffs-break @ handcuffs.entity: RPC #: IsActiveItem failed",
+    "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
+    "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
+    "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
+    "rpc serverfractionalreloadinsert missing effect handcuffs-break @ pistol_revolver.entity: RPC #: IsActiveItem failed",
 ]
 causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing console gametip.showtoast_translated @ -: -",
-    "ConsoleCommand missing effect handcuffs-break @ -: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "ConsoleCommand missing rpc client_bodyvelocity @ -: -",
     "ConsoleCommand missing rpc setinheritedvelocity @ -: -",
     "ConsoleCommand missing rpc updateitem @ -: AntiHack ProjectileHack: Not throwable (handcuffs.entity)",
     "rpc addselfauthorize extra rpc updateditemcontainer @ legacy.shelter.wood.small_privilege: AntiHack EyeHack: Distance (survey_charge on attack with #.#m > #m)",
-    "rpc broadcastsignalfromclient missing effect handcuffs-break @ handcuffs.entity: RPC #: IsActiveItem failed",
     "rpc clearlist missing rpc updateditemcontainer @ legacy.shelter.wood.small_privilege: DoDemolish rejected: CanDemolish",
     "rpc clentitythrow missing rpc updateitem @ handcuffs.entity: AntiHack ProjectileHack: Not throwable (handcuffs.entity)",
     "rpc dodemolish missing rpc updateditemcontainer @ beartrap: DoDemolish rejected: CanDemolish",
@@ -69,12 +74,7 @@ causes = [
     "rpc itemcmd missing rpc updateitem @ -: AntiHack ProjectileHack: Not throwable (handcuffs.entity)",
     "rpc repairitem extra rpc updateditemcontainer @ repairbench_deployed: -",
     "rpc rpc_pickupstart missing rpc updateditemcontainer @ repairbench_deployed: DoDemolish rejected: CanDemolish",
-    "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
-    "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
-    "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
-    "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc rpc_wantsmount extra rpc updateloot @ magnetcrane.entity: player hurt: #.# type # health #.# [player #]",
     "rpc sendfilling extra rpc updateditemcontainer @ smallwaterbottle.entity: -",
     "rpc server_setanimationstyle missing update @ xmas.advanced.lights.deployed: player hurt: #.# type # health #.# [player #]",
-    "rpc serverfractionalreloadinsert missing effect handcuffs-break @ pistol_revolver.entity: RPC #: IsActiveItem failed",
 ]

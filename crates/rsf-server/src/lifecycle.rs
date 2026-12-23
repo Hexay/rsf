@@ -52,8 +52,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     crate::notify::contacts::server_init(world, e);
     crate::metal_detector_source::server_init(world, e);
     crate::metabolism::env_sync::server_init(world, e);
-    crate::spawn_group::dungeon_fresh::server_init(world, e);
-    crate::spawn_group::dungeon_fresh::dungeon_server_init(world, e);
+    crate::spawn_group::dungeon_fresh::init(world, e);
     crate::weapons::fire_pins::server_init_loaded(world, e);
     crate::weapons::explosive::stick::server_init_loaded(world, e);
     // port: BuildingBlock.ServerInit's UpdateSkin (a restored block's Load(fromDisk) one too): the

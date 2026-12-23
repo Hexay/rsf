@@ -23,6 +23,7 @@ namespace Rsf.Tap
         {
             public string Fn;
             public (string Name, int Index)[] Args, Outs;
+            public string StreamParam;
             public (string Key, int Root, string[] Members)[] Watch;
             /// Index of the first BasePlayer parameter, else -1.
             public int UserArg;
@@ -66,6 +67,7 @@ namespace Rsf.Tap
             public ConsoleSystem.Arg Console;
             /// A vector probe's SaveInfo msg: written as the record's `msg` after the call (ProbeSave).
             public ProtoBuf.Entity Msg;
+            public StreamArg Stream;
             /// A `max` probe's skipped call: `Sb` is null and its skip line is written at exit only when
             /// a record was written while it ran (`_records` moved past this).
             public long RecordsAtEntry;
@@ -121,6 +123,7 @@ namespace Rsf.Tap
                 Vector = vector,
                 Args = args.ToArray(),
                 Outs = vector != null ? Outs(m) : Array.Empty<(string, int)>(),
+                StreamParam = Array.Find(m.GetParameters(), p => typeof(System.IO.Stream).IsAssignableFrom(p.ParameterType))?.Name,
                 Watch = spec.Watch.Select(w => { var (i, s) = Rooted(w); return (w, i, s); }).ToArray(),
                 UserArg = Array.FindIndex(ps, p => typeof(BasePlayer).IsAssignableFrom(p.ParameterType.IsByRef ? p.ParameterType.GetElementType() : p.ParameterType)),
                 Budget = budget,
@@ -232,6 +235,8 @@ namespace Rsf.Tap
             if (b.Vector != null)
             {
                 if (Array.Find(__args, a => a is BaseNetworkable.SaveInfo) is BaseNetworkable.SaveInfo si) __state.Msg = si.msg;
+                if (b.StreamParam != null && Array.Find(__args, a => a is System.IO.Stream) is System.IO.Stream stream)
+                    __state.Stream = new StreamArg { Name = b.StreamParam, Stream = stream, From = ProbeStream.Length(stream) };
                 var pre = new StringBuilder(512);
                 __state.Ids = new Dictionary<object, ulong>(RefEq.Instance);
                 __state.Nodes = ProbeState.Snapshot(pre, b.Vector, ProbeState.Roots(b.Vector, __instance, __args), "pre", entry: true, __state.Ids);
@@ -368,12 +373,18 @@ namespace Rsf.Tap
                 }
             }
             sb.Append('}');
-            if (call.Exit != null && !threw)
+            if ((call.Exit != null || call.Stream != null) && !threw)
             {
                 sb.Append(",\"out\":{");
                 var first = true;
-                foreach (var (name, i) in call.B.Outs)
-                    Arg(sb, ref first, name, call.Exit.TryGetValue(i, out var value) ? value : new Unrecorded(call.B.Fn, "no exit value"), vector: true);
+                if (call.Exit != null)
+                    foreach (var (name, i) in call.B.Outs)
+                        Arg(sb, ref first, name, call.Exit.TryGetValue(i, out var value) ? value : new Unrecorded(call.B.Fn, "no exit value"), vector: true);
+                if (call.Stream != null)
+                {
+                    Key(sb, ref first, call.Stream.Name);
+                    ProbeStream.Append(sb, call.Stream.Stream, call.Stream.From);
+                }
                 sb.Append('}');
             }
             if (call.Msg != null)

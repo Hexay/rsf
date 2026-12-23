@@ -26,13 +26,19 @@ frame_grid = true
 "window.sav" = "8b1771d13a43438dd1a48fd9ea1fd23006f6365876514b62cc0542bbfd0c1c1e"
 
 [expect]
-max_differ = 66
+max_differ = 61
 max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 27
+max_state_diffs = 26
 max_payload_diffs = 35
-absent = ["ConsoleCommand missing destroy @ -: -"]
+absent = [
+    "ConsoleCommand missing destroy @ -: -",
+    "ConsoleCommand missing console player.cinematic_play @ -: -",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc destroyui @ -: -",
+    "ConsoleCommand missing rpc destroyui @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+]
 causes = [
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: -",
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -40,16 +46,12 @@ causes = [
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: MoveItem: no item #",
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: player hurt: # type # health # [player #]",
-    "ConsoleCommand missing console player.cinematic_play @ -: -",
-    "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field_large/oak_b.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: MoveItem: no container #",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: RPC_WantsMount: not mounted in the recording [user #]",
-    "ConsoleCommand missing rpc destroyui @ -: -",
-    "ConsoleCommand missing rpc destroyui @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "EAC missing rpc client_recievelocalrelationships @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc doimmediatedemolish extra console gametip.showtoast_translated @ crate_underwater_advanced: -",
     "rpc fogimageupdate extra rpc client_recievelocalrelationships @ -: -",

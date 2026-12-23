@@ -319,6 +319,13 @@ pub fn read_autosave(env: &mut dyn Env, s: &mut Sign, r: &mut dyn SyncRead) {
     })
 }
 
+/// port: Signage.ResetSyncVars
+/// port: PhotoFrame.ResetSyncVars
+/// — BaseEntity.ResetState, as the destroyed sign goes to the prefab pool.
+pub fn reset_sync_vars(s: &mut Sign) {
+    s.easel_id = 0;
+}
+
 /// port: Signage.AutoLoadSyncVars
 /// port: PhotoFrame.AutoLoadSyncVars
 /// port: OrnateFrame.AutoLoadSyncVars

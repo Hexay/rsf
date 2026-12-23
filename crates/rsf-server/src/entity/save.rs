@@ -22,6 +22,8 @@ pub struct SaveInfo {
     pub time: f32,
     pub frame: u64,
     pub for_disk: bool,
+    /// `cachedTime.RealTimeSinceStartup` as recorded; None: ours' clock ([`Self::real_time`]).
+    pub real: Option<f32>,
 }
 
 impl SaveInfo {
@@ -35,6 +37,7 @@ impl SaveInfo {
             time,
             frame,
             for_disk: true,
+            real: None,
         }
     }
 
@@ -50,7 +53,7 @@ impl SaveInfo {
 
     /// `cachedTime.RealTimeSinceStartup`, as [`Self::game_time`].
     pub fn real_time(self, world: &World) -> f32 {
-        crate::sim::real_time(world, self.game_time(world))
+        self.real.unwrap_or_else(|| crate::sim::real_time(world, self.game_time(world)))
     }
 }
 
@@ -85,6 +88,9 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
         let scale = (!info.for_disk && world.get::<super::bounds::NetworkEntityScale>(e).is_some()).then(|| super::bounds::scale_of(world, e));
         let vehicle = world.resource::<crate::truth::Prefabs>().get(net.prefab_id).is_some_and(|p| p.is("BaseVehicle"));
         save_base_entity(tf, scale, info, if vehicle { fixed } else { time }, &mut msg);
+        if !super::class_saves::nests_base(world, e) {
+            super::sync_vars::auto_save(info, &mut msg);
+        }
     }
     if let Some(h) = world.get::<Held>(e) {
         save_held(world, e, h, &mut msg);
@@ -92,18 +98,21 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
         crate::guns::magazine::save(world, e, info, &mut msg);
     }
     super::world_item::save_world_item(world, e, &mut msg);
-    crate::weapons::save(world, e, &mut msg);
+    crate::weapons::save(world, e, info, &mut msg);
     crate::liquid::weapon::save(world, e, &mut msg);
     if super::save_chain::flat(world, e, "StabilityEntity") {
         crate::stability::save(world, e, info, &mut msg);
     }
     crate::building::save(world, e, &mut msg);
     crate::combat::corpse::save(world, e, &mut msg);
-    crate::combat::repair_construct::save(world, e, &mut msg);
+    if crate::deployable::ctx::is(world, e, "ConstructableEntity") {
+        crate::combat::repair_construct::save(world, e, info, &mut msg);
+    }
     crate::combat::drop_container::save(world, e, &mut msg);
     crate::privilege::save(world, e, info, &mut msg);
     crate::base::save(world, e, info, &mut msg);
     crate::deployable::save(world, e, info, &mut msg);
+    super::class_saves::save(world, e, info, &mut msg);
     if crate::deployable::ctx::is(world, e, "ContainerIOEntity") {
         if super::save_chain::flat(world, e, "ContainerIOEntity") {
             crate::persist::disk::container_io_save(world, e, info, &mut msg);
@@ -269,7 +278,6 @@ pub fn send_asked_snapshot(world: &mut World, viewer: Entity, target: Entity, or
     let Some(conn) = world.get::<Subscriber>(viewer).map(|s| s.conn) else {
         return;
     };
-    let usable = super::net_cache::can_use(world, target, viewer, conn);
     if super::warm_cache::pending(world, target) {
         super::warm_cache::install_one(world, target);
         super::warm_cache::consume(world, target);
@@ -277,33 +285,13 @@ pub fn send_asked_snapshot(world: &mut World, viewer: Entity, target: Entity, or
     if world.get::<super::net_cache::NetCache>(target).is_some() && super::net_cache::live(world, target).is_none() {
         super::net_cache::invalidate(world, target);
     }
-    let cached = super::net_cache::live(world, target).filter(|_| usable).map(|c| c.0.clone());
-    let entity = match cached {
-        Some(bytes) => bytes,
-        None => {
-            let info = SaveInfo {
-                for_connection: conn,
-                time: clock.seconds(),
-                frame: clock.frame,
-                for_disk: false,
-            };
-            let Some(mut entity) = save(world, target, info) else {
-                return;
-            };
-            crate::plugins::net_hooks::entity_saved(world, target, viewer, &mut entity);
-            let bytes: std::sync::Arc<[u8]> = match rsf_proto::Message::to_bytes(&entity) {
-                Ok(b) => b.into(),
-                Err(e) => {
-                    tracing::warn!("entity {target:?} snapshot did not encode: {e:?}");
-                    return;
-                }
-            };
-            if usable {
-                super::net_cache::fill(world, target, bytes.clone());
-            }
-            bytes
-        }
-    };
+    let info = SaveInfo { for_connection: conn, time: clock.seconds(), frame: clock.frame, for_disk: false, real: None };
+    let mut stream = super::stream::Written::default();
+    super::stream::to_stream_for_network(world, target, &mut stream, info);
+    if stream.0.is_empty() {
+        return;
+    }
+    let entity: std::sync::Arc<[u8]> = stream.0.into();
     let Some(mut sub) = world.get_mut::<Subscriber>(viewer) else {
         return;
     };

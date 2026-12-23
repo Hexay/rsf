@@ -23,7 +23,7 @@ console = false
 "window.sav" = "871c6f41c7927a93b41517c7c25dd7d486e1e8852095745bf5e7f8ed6d89ea6f"
 
 [expect]
-max_differ = 26
+max_differ = 23
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 0
@@ -140,6 +140,7 @@ absent = [
     "rpc onprojectileupdate extra destroy player @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc rpc_openloot extra destroy player @ item_drop_backpack: ClanManager.Server_AcceptInvitation: CallsPerSecond(#)",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc addui @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
@@ -153,7 +154,6 @@ causes = [
     'ConsoleCommand missing destroy @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Underground Cave"))',
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand missing destroy spear_wooden.entity @ -: -",
-    "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing rpc setinheritedvelocity @ -: -",
     "ConsoleCommand missing spawn bandage.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

@@ -138,7 +138,7 @@ pub fn run(cx: &mut Cx, recs: Vec<Record>, marks_: &[Mark], rand: &[draws::Rec],
                 pins["conveyor_frames"] = serde_json::json!(crate::probe_conveyor::stops(recs, g.origin()));
             }
             if let Some(world) = pins["world"].as_array_mut() {
-                crate::probe_sinks::pin(world, recs);
+                crate::probe_sinks::pin(world, recs, g.origin());
                 crate::probe_held::pin(world, recs, &saved);
             }
             if let (Some(base), Some(world)) = (uid_base, pins["world"].as_array_mut()) {

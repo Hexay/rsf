@@ -256,6 +256,12 @@ pub fn emit_AttackEntity__VerifyClientRPC<C: Cx>(cx: &mut C, this: C::R, mut pla
     unreachable!()
 }
 
+/// emit: AutoTurret.CanUseNetworkCache — `AutoTurret::CanUseNetworkCache(Network.Connection)` (IL hash 96d558ec03f63029173400e288f48383)
+pub fn emit_AutoTurret__CanUseNetworkCache<C: Cx>(cx: &mut C, this: C::R, mut connection: C::R) -> bool {
+    return false;
+    unreachable!()
+}
+
 /// emit: AutoTurret.HasInterference — `AutoTurret::HasInterference()` (IL hash 06ff169fac53c166b4daac6b9d432637)
 pub fn emit_AutoTurret__HasInterference<C: Cx>(cx: &mut C, this: C::R) -> bool {
     if cx.AutoTurret__ShouldApplyInterference(this) {
@@ -1429,6 +1435,15 @@ pub fn emit_BaseEntity__BroadcastEntityMessage<C: Cx>(cx: &mut C, this: C::R, mu
     return;
 }
 
+/// emit: BaseEntity.CanUseNetworkCache — `BaseEntity::CanUseNetworkCache(Network.Connection)` (IL hash 2c7020b67e76ee43a4c8d8f5caba727a)
+pub fn emit_BaseEntity__CanUseNetworkCache<C: Cx>(cx: &mut C, this: C::R, mut connection: C::R) -> bool {
+    if cx.BaseEntity__ShouldNetworkOwnerInfo(this) {
+        return false;
+    }
+    return cx.BaseNetworkable__CanUseNetworkCache__nv(this, connection);
+    unreachable!()
+}
+
 /// emit: BaseEntity.EnableGlobalBroadcast — `BaseEntity::EnableGlobalBroadcast(System.Boolean)` (IL hash a49bd251a2bc6bb906e495c0a7c5c740)
 pub fn emit_BaseEntity__EnableGlobalBroadcast<C: Cx>(cx: &mut C, this: C::R, mut wants: bool) {
     if (cx.BaseNetworkable__globalBroadcast(this) != wants) {
@@ -1961,6 +1976,47 @@ pub fn emit_BaseEntity__RestoreCanSave<C: Cx>(cx: &mut C, this: C::R) {
     return;
 }
 
+/// emit: BaseEntity.SV_PackedSyncVarNetStart — `BaseEntity::SV_PackedSyncVarNetStart()` (IL hash bef9184078f6db2bfba01b5e36cce5c6)
+pub fn emit_BaseEntity__SV_PackedSyncVarNetStart<C: Cx>(cx: &mut C, this: C::R) -> C::R {
+    let mut netWrite: C::R = C::null();
+    let mut timeWarning: C::R = C::null();
+    let mut timeWarning2: C::R = C::null();
+    timeWarning2 = { let t0 = cx.str("PackedSyncVar"); cx.TimeWarning__New(t0, 0i32) };
+    let mut exit0: u32 = 0;
+    let mut rv0: C::R = C::null();
+    's0: {
+        'c1: {
+            netWrite = { let t1 = cx.Network_Net__sv(); cx.Network_BaseNetwork__StartWrite(t1) };
+            timeWarning = { let t2 = cx.str("Headers"); cx.TimeWarning__New(t2, 0i32) };
+            let mut exit1: u32 = 0;
+            let mut rv1: C::R = C::null();
+            's1: {
+                'c2: {
+                    cx.Network_NetWrite__PacketID(netWrite, 28u8);
+                    { let t4 = netWrite; let t5 = { let t3 = cx.BaseNetworkable__net(this); cx.Network_Networkable__ID(t3) }; cx.Network_NetWrite__EntityID(t4, t5) };
+                    { let t6 = cx.BaseEntity___serverSyncVarQueue(this); cx.Network_NetWrite__UInt32(netWrite, t6) };
+                    { rv1 = netWrite; exit1 = 1; break 's1; }
+                }
+            }
+            if timeWarning != C::null() { cx.TimeWarning__Dispose(timeWarning); }
+            match exit1 {
+                1 => {
+                    { rv0 = rv1; exit0 = 1; break 's0; }
+                }
+                _ => {}
+            }
+        }
+    }
+    if timeWarning2 != C::null() { cx.TimeWarning__Dispose(timeWarning2); }
+    match exit0 {
+        1 => {
+            return rv0;
+        }
+        _ => {}
+    }
+    unreachable!()
+}
+
 /// emit: BaseEntity.SV_PackedSyncVarSendQueue — `BaseEntity::SV_PackedSyncVarSendQueue()` (IL hash 413cbc3844f01249676e4006feae11eb)
 pub fn emit_BaseEntity__SV_PackedSyncVarSendQueue<C: Cx>(cx: &mut C, this: C::R) {
     let mut b: u8 = 0u8;
@@ -2005,6 +2061,12 @@ pub fn emit_BaseEntity__SV_PackedSyncVarSendQueue<C: Cx>(cx: &mut C, this: C::R)
     return;
 }
 
+/// emit: BaseEntity.SendPackedSyncVarQueue — `BaseEntity::SendPackedSyncVarQueue()` (IL hash 64c19c3a9006c4ea3f4a033b709dd948)
+pub fn emit_BaseEntity__SendPackedSyncVarQueue<C: Cx>(cx: &mut C, this: C::R) {
+    cx.BaseEntity__SV_PackedSyncVarSendQueue(this);
+    return;
+}
+
 /// emit: BaseEntity.ShouldInheritNetworkGroup — `BaseEntity::ShouldInheritNetworkGroup()` (IL hash d45488425718e2060af26d9d1234242b)
 pub fn emit_BaseEntity__ShouldInheritNetworkGroup<C: Cx>(cx: &mut C, this: C::R) -> bool {
     return true;
@@ -2021,6 +2083,14 @@ pub fn emit_BaseEntity__ShouldNetworkOwnerInfo<C: Cx>(cx: &mut C, this: C::R) ->
 pub fn emit_BaseEntity__ShouldUseCastNoClipChecks<C: Cx>(cx: &mut C, this: C::R) -> bool {
     return ((rsf_unity::unity::magnitude({ let mut t0 = cx.BaseEntity__GetWorldVelocity(this); t0 }) as f64) > (0.0f32 as f64));
     unreachable!()
+}
+
+/// emit: BaseEntity.StopSyncVars — `BaseEntity::StopSyncVars()` (IL hash 5bfb98f84c27f3a1131677ed9b091e0f)
+pub fn emit_BaseEntity__StopSyncVars<C: Cx>(cx: &mut C, this: C::R) {
+    if { let t0 = cx.BaseEntity___sendPackedSyncVarQueueAction(this); cx.FacepunchBehaviour__IsInvoking(this, t0) } {
+        { let t1 = cx.BaseEntity___sendPackedSyncVarQueueAction(this); cx.FacepunchBehaviour__CancelInvoke(this, t1) };
+    }
+    return;
 }
 
 /// emit: BaseEntity.ToPlayer — `BaseEntity::ToPlayer()` (IL hash 6a4ad00077b318dca369ae28330b7161)
@@ -2165,6 +2235,25 @@ pub fn emit_BaseEntity__set_ServerRotation<C: Cx>(cx: &mut C, this: C::R, mut va
     return;
 }
 
+/// emit: BaseFishingRod.Load — `BaseFishingRod::Load(BaseNetworkable/LoadInfo)` (IL hash 089b2ad9c877734ded480747d729762c)
+pub fn emit_BaseFishingRod__Load<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
+    cx.HeldEntity__Load__nv(this, info);
+    if ((!cx.BaseNetworkable__get_isServer(this) || !cx.BaseNetworkable_LoadInfo__fromDisk(info)) && ({ let t0 = cx.BaseNetworkable_LoadInfo__msg(info); cx.ProtoBuf_Entity__simpleUID(t0) } != C::null())) {
+        { let t3 = cx.BaseFishingRod__currentBobber(this); let t4 = { let t2 = { let t1 = cx.BaseNetworkable_LoadInfo__msg(info); cx.ProtoBuf_Entity__simpleUID(t1) }; cx.ProtoBuf_SimpleUID__uid(t2) }; cx.EntityRef_FishingBobber__set_uid(t3, t4) };
+    }
+    return;
+}
+
+/// emit: BaseFishingRod.Save — `BaseFishingRod::Save(BaseNetworkable/SaveInfo)` (IL hash 4a5845c51e6d04e99fd886d66ed3cf90)
+pub fn emit_BaseFishingRod__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
+    cx.HeldEntity__Save__nv(this, info);
+    if ({ let t0 = cx.BaseFishingRod__currentBobber(this); cx.EntityRef_FishingBobber__get_IsSet(t0) } && ({ let t1 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__simpleUID(t1) } == C::null())) {
+        { let t2 = cx.BaseNetworkable_SaveInfo__msg(info); { let t3 = cx.Facepunch_Pool__Get__ProtoBuf_SimpleUID(); cx.set_ProtoBuf_Entity__simpleUID(t2, t3) } };
+        { let t5 = { let t4 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__simpleUID(t4) }; { let t7 = t5; let t8 = { let t6 = cx.BaseFishingRod__currentBobber(this); cx.EntityRef_FishingBobber__get_uid(t6) }; cx.set_ProtoBuf_SimpleUID__uid(t7, t8) } };
+    }
+    return;
+}
+
 /// emit: BaseGameMode.GetActiveGameMode — `BaseGameMode::GetActiveGameMode(System.Boolean)` (IL hash e8a72dd8138e0b04c7f47e139157c876)
 pub fn emit_BaseGameMode__GetActiveGameMode<C: Cx>(cx: &mut C, mut serverside: bool) -> C::R {
     return cx.BaseGameMode__svActiveGameMode();
@@ -2266,6 +2355,17 @@ pub fn emit_BaseLiquidVessel__OnHeldChanged<C: Cx>(cx: &mut C, this: C::R) {
 pub fn emit_BaseLiquidVessel__StopFilling<C: Cx>(cx: &mut C, this: C::R) {
     { let t1 = this; let t2 = { let t0 = cx.str("CLIENT_StopFillingSounds"); cx.RpcTarget__NetworkGroup__System_String(t0) }; cx.BaseEntity__ClientRPC__RpcTarget(t1, t2) };
     { let t3 = cx.delegate(this, "BaseLiquidVessel.FillCheck"); cx.FacepunchBehaviour__CancelInvoke(this, t3) };
+    return;
+}
+
+/// emit: BaseMelee.Save — `BaseMelee::Save(BaseNetworkable/SaveInfo)` (IL hash 6367c4ea04ef5434afe7e1cbaf82fe49)
+pub fn emit_BaseMelee__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
+    cx.HeldEntity__Save__nv(this, info);
+    if !cx.BaseNetworkable_SaveInfo__forDisk(info) {
+        { let t0 = cx.BaseNetworkable_SaveInfo__msg(info); { let t1 = cx.Facepunch_Pool__Get__ProtoBuf_BaseMelee(); cx.set_ProtoBuf_Entity__baseMelee(t0, t1) } };
+        { let t3 = { let t2 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__baseMelee(t2) }; { let t4 = cx.BaseMelee__canThrowAsProjectile(this); cx.set_ProtoBuf_BaseMelee__canThrowAsProjectile(t3, t4) } };
+        { let t6 = { let t5 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__baseMelee(t5) }; { let t7 = cx.BaseMelee__onlyThrowAsProjectile(this); cx.set_ProtoBuf_BaseMelee__onlyThrowAsProjectile(t6, t7) } };
+    }
     return;
 }
 
@@ -2944,6 +3044,18 @@ pub fn emit_BaseNavigator__UpdateNavigation<C: Cx>(cx: &mut C, this: C::R, mut d
     return;
 }
 
+/// emit: BaseNetworkable.AutoLoadSyncVars — `BaseNetworkable::AutoLoadSyncVars(BaseNetworkable/LoadInfo)` (IL hash 96d558ec03f63029173400e288f48383)
+pub fn emit_BaseNetworkable__AutoLoadSyncVars<C: Cx>(cx: &mut C, this: C::R, mut load: C::R) -> bool {
+    return false;
+    unreachable!()
+}
+
+/// emit: BaseNetworkable.AutoSaveSyncVars — `BaseNetworkable::AutoSaveSyncVars(BaseNetworkable/SaveInfo)` (IL hash 96d558ec03f63029173400e288f48383)
+pub fn emit_BaseNetworkable__AutoSaveSyncVars<C: Cx>(cx: &mut C, this: C::R, mut save: C::R) -> bool {
+    return false;
+    unreachable!()
+}
+
 /// emit: BaseNetworkable.GetNetworkPosition — `BaseNetworkable::GetNetworkPosition()` (IL hash 81eed10f6dd04ce6cacbbe6a812ace59)
 pub fn emit_BaseNetworkable__GetNetworkPosition<C: Cx>(cx: &mut C, this: C::R) -> Vec3 {
     if cx.BaseNetworkable__get_UseParallelSaves() {
@@ -2990,6 +3102,25 @@ pub fn emit_BaseNetworkable__GetRootParentEntity<C: Cx>(cx: &mut C, this: C::R) 
     unreachable!()
 }
 
+/// emit: BaseNetworkable.GetSaveCache — `BaseNetworkable::GetSaveCache()` (IL hash 7d7e29c83428413f1c73c4c40866553d)
+pub fn emit_BaseNetworkable__GetSaveCache<C: Cx>(cx: &mut C, this: C::R) -> C::R {
+    let mut saveInfo: C::R = C::null();
+    let mut saveInfo2: C::R = C::null();
+    if (cx.BaseNetworkable___SaveCache(this) == C::null()) {
+        if !{ let t1 = cx.BaseNetworkable__EntityMemoryStreamPool(); let mut t0 = cx.BaseNetworkable___SaveCache(this); let t2 = cx.Concurrent_ConcurrentQueue_IO_MemoryStream__TryDequeue(t1, &mut t0); cx.set_BaseNetworkable___SaveCache(this, t0); t2 } {
+            { let t3 = cx.IO_MemoryStream__new__System_Int32(8i32); cx.set_BaseNetworkable___SaveCache(this, t3) };
+        }
+        saveInfo = cx.default_of("BaseNetworkable+SaveInfo");
+        { let s = cx.set_BaseNetworkable_SaveInfo__forDisk(saveInfo, true); saveInfo = s };
+        { let s = { let t4 = cx.BaseNetworkable_ThreadSafeTime__TakeSnapshot(); cx.set_BaseNetworkable_SaveInfo__cachedTime(saveInfo, t4) }; saveInfo = s };
+        saveInfo2 = saveInfo;
+        { let t5 = cx.BaseNetworkable___SaveCache(this); cx.BaseNetworkable__ToStream(this, t5, saveInfo2) };
+        let _ = { let t6 = cx.ConVar_Server__savecachesize(); let t7 = t6.wrapping_add(({ let t8 = cx.BaseNetworkable___SaveCache(this); cx.IO_Stream__get_Length(t8) } as i32)); cx.set_ConVar_Server__savecachesize(t7); t7 };
+    }
+    return cx.BaseNetworkable___SaveCache(this);
+    unreachable!()
+}
+
 /// emit: BaseNetworkable.GetSubscribers — `BaseNetworkable::GetSubscribers()` (IL hash 47c83308f7e58fa7e7961964bb3695c7)
 pub fn emit_BaseNetworkable__GetSubscribers<C: Cx>(cx: &mut C, this: C::R) -> C::R {
     if (cx.BaseNetworkable__net(this) == C::null()) {
@@ -3008,6 +3139,13 @@ pub fn emit_BaseNetworkable__HasParent<C: Cx>(cx: &mut C, this: C::R) -> bool {
     unreachable!()
 }
 
+/// emit: BaseNetworkable.InitLoad — `BaseNetworkable::InitLoad(NetworkableId)` (IL hash 9e495720c5df1b07b575a1ecc2eef968)
+pub fn emit_BaseNetworkable__InitLoad<C: Cx>(cx: &mut C, this: C::R, mut entityID: C::R) {
+    { let t1 = this; let t2 = { let t0 = cx.Network_Net__sv(); cx.Network_Server__CreateNetworkable__NetworkableId(t0, entityID) }; cx.set_BaseNetworkable__net(t1, t2) };
+    { let t3 = cx.BaseNetworkable__serverEntities(); cx.BaseNetworkable_EntityRealm__RegisterID(t3, this) };
+    return;
+}
+
 /// emit: BaseNetworkable.IsFullySpawned — `BaseNetworkable::IsFullySpawned()` (IL hash 8a3a06bdec208705d73d825ee151f5aa)
 pub fn emit_BaseNetworkable__IsFullySpawned<C: Cx>(cx: &mut C, this: C::R) -> bool {
     return cx.BaseNetworkable__isSpawned(this);
@@ -3017,6 +3155,19 @@ pub fn emit_BaseNetworkable__IsFullySpawned<C: Cx>(cx: &mut C, this: C::R) -> bo
 /// emit: BaseNetworkable.KillMessage — `BaseNetworkable::KillMessage()` (IL hash 3c59ca03af438e74164325e3227f66a3)
 pub fn emit_BaseNetworkable__KillMessage<C: Cx>(cx: &mut C, this: C::R) {
     cx.BaseNetworkable__Kill(this, 0u8, true);
+    return;
+}
+
+/// emit: BaseNetworkable.Load — `BaseNetworkable::Load(BaseNetworkable/LoadInfo)` (IL hash a9a6f3ff8a6704d039540fa9c53f10cc)
+pub fn emit_BaseNetworkable__Load<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
+    let mut baseNetworkable: C::R = C::null();
+    let mut I_0: C::R = C::null();
+    if ({ let t0 = cx.BaseNetworkable_LoadInfo__msg(info); cx.ProtoBuf_Entity__baseNetworkable(t0) } != C::null()) {
+        baseNetworkable = { let t1 = cx.BaseNetworkable_LoadInfo__msg(info); cx.ProtoBuf_Entity__baseNetworkable(t1) };
+        if (((cx.BaseNetworkable__prefabID(this) as i32) != (cx.ProtoBuf_BaseNetworkable__prefabID(baseNetworkable) as i32)) && (0i32 == 0i32)) {
+            { let t19 = { let t18 = { I_0 = cx.new_arr("System.String", 6i32); { let t2 = cx.str("Prefab IDs don't match! "); cx.Arr_System_String__set(I_0, 0i32, t2) }; { let t4 = I_0; let t5 = 1i32; let t6 = { let t3 = cx.BaseNetworkable__prefabID(this); cx.System_UInt32__ToString__0(t3) }; cx.Arr_System_String__set(t4, t5, t6) }; { let t7 = cx.str("/"); cx.Arr_System_String__set(I_0, 2i32, t7) }; { let t9 = I_0; let t10 = 3i32; let t11 = { let t8 = cx.ProtoBuf_BaseNetworkable__prefabID(baseNetworkable); cx.System_UInt32__ToString__0(t8) }; cx.Arr_System_String__set(t9, t10, t11) }; { let t12 = cx.str(" -> "); cx.Arr_System_String__set(I_0, 4i32, t12) }; { let t15 = I_0; let t16 = 5i32; let t17 = ('n1: { { let t14 = { let t13 = cx.UnityEngine_Component__get_gameObject(this); if t13 == C::null() { break 'n1 C::null(); } t13 }; cx.System_Object__ToString(t14) } }); cx.Arr_System_String__set(t15, t16, t17) }; I_0 }; cx.System_String__Concat__Arr_System_String(t18) }; let t20 = cx.UnityEngine_Component__get_gameObject(this); cx.UnityEngine_Debug__LogError__System_Object_UnityEngine_Object(t19, t20) };
+        }
+    }
     return;
 }
 
@@ -3131,6 +3282,70 @@ pub fn emit_BaseNetworkable__SendNetworkUpdateImmediate<C: Cx>(cx: &mut C, this:
 pub fn emit_BaseNetworkable__ShouldChildrenInheritNetworkGroup<C: Cx>(cx: &mut C, this: C::R) -> bool {
     return true;
     unreachable!()
+}
+
+/// emit: BaseNetworkable.ToStream — `BaseNetworkable::ToStream(System.IO.Stream,BaseNetworkable/SaveInfo)` (IL hash 90479bbe62925616df9a72f836d614c4)
+pub fn emit_BaseNetworkable__ToStream<C: Cx>(cx: &mut C, this: C::R, mut stream: C::R, mut saveInfo: C::R) {
+    let mut entity: C::R = C::null();
+    entity = { let t0 = cx.Facepunch_Pool__Get__ProtoBuf_Entity(); { let s = cx.set_BaseNetworkable_SaveInfo__msg(saveInfo, t0); saveInfo = s }; t0 };
+    let mut exit0: u32 = 0;
+    's0: {
+        'c1: {
+            cx.BaseNetworkable__Save(this, saveInfo);
+            if ({ let t1 = cx.BaseNetworkable_SaveInfo__msg(saveInfo); cx.ProtoBuf_Entity__baseEntity(t1) } == C::null()) {
+                { let t6 = { let t4 = ('n2: { { let t3 = { let t2 = this; if t2 == C::null() { break 'n2 C::null(); } t2 }; cx.System_Object__ToString(t3) } }); let t5 = cx.str(": ToStream - no BaseEntity!?"); cx.System_String__Concat__System_String_System_String(t4, t5) }; cx.UnityEngine_Debug__LogError__System_Object(t6) };
+            }
+            if ({ let t7 = cx.BaseNetworkable_SaveInfo__msg(saveInfo); cx.ProtoBuf_Entity__baseNetworkable(t7) } == C::null()) {
+                { let t12 = { let t10 = ('n3: { { let t9 = { let t8 = this; if t8 == C::null() { break 'n3 C::null(); } t8 }; cx.System_Object__ToString(t9) } }); let t11 = cx.str(": ToStream - no baseNetworkable!?"); cx.System_String__Concat__System_String_System_String(t10, t11) }; cx.UnityEngine_Debug__LogError__System_Object(t12) };
+            }
+            { let t13 = cx.BaseNetworkable_SaveInfo__msg(saveInfo); cx.ProtoStreamExtensions__WriteToStream(t13, stream, false, 2097152i32) };
+            cx.BaseNetworkable__PostSave(this, saveInfo);
+            break 'c1;
+        }
+    }
+    if entity != C::null() { cx.ProtoBuf_Entity__Dispose(entity); }
+    return;
+}
+
+/// emit: BaseNetworkable.ToStreamForNetwork — `BaseNetworkable::ToStreamForNetwork(System.IO.Stream,BaseNetworkable/SaveInfo)` (IL hash e563fde538a283d9a2e6c679d01f5c4f)
+pub fn emit_BaseNetworkable__ToStreamForNetwork<C: Cx>(cx: &mut C, this: C::R, mut stream: C::R, mut saveInfo: C::R) {
+    let mut obj: C::R = C::null();
+    let mut result: C::R = C::null();
+    if !{ let t0 = cx.BaseNetworkable_SaveInfo__forConnection(saveInfo); cx.BaseNetworkable__CanUseNetworkCache(this, t0) } {
+        cx.BaseNetworkable__ToStream(this, stream, saveInfo);
+        return;
+    }
+    if (cx.BaseNetworkable___NetworkCache(this) == C::null()) {
+        if !{ let t1 = cx.BaseNetworkable__EntityMemoryStreamPool(); let t2 = &mut result; cx.Concurrent_ConcurrentQueue_IO_MemoryStream__TryDequeue(t1, t2) } {
+            result = cx.IO_MemoryStream__new__System_Int32(8i32);
+        }
+        let mut exit0: u32 = 0;
+        if let Err(thrown0) = rsf_emit::rt::try_(|| { 's0: {
+            'c1: {
+                cx.BaseNetworkable__ToStream(this, result, saveInfo);
+                break 'c1;
+            }
+        } }) {
+            if true {
+                'c2: {
+                    cx.IO_Stream__SetLength(result, (0i32 as i64));
+                    { let t3 = cx.BaseNetworkable__EntityMemoryStreamPool(); cx.Concurrent_ConcurrentQueue_IO_MemoryStream__Enqueue(t3, result) };
+                    std::panic::panic_any(thrown0.clone());
+                }
+            } else {
+                std::panic::panic_any(thrown0);
+            }
+        }
+        if ({ let t5 = C::null(); let mut t4 = cx.BaseNetworkable___NetworkCache(this); let t6 = cx.Threading_Interlocked__CompareExchange__Ref_IO_MemoryStream_IO_MemoryStream_IO_MemoryStream__IO_MemoryStream(&mut t4, result, t5); cx.set_BaseNetworkable___NetworkCache(this, t4); t6 } == C::null()) {
+            cx.set_BaseNetworkable___NetworkCache(this, result);
+            let _ = { let t7 = cx.ConVar_Server__netcachesize(); let t8 = t7.wrapping_add((cx.IO_Stream__get_Length(result) as i32)); cx.set_ConVar_Server__netcachesize(t8); t8 };
+        } else {
+            cx.IO_Stream__SetLength(result, (0i32 as i64));
+            { let t9 = cx.BaseNetworkable__EntityMemoryStreamPool(); cx.Concurrent_ConcurrentQueue_IO_MemoryStream__Enqueue(t9, result) };
+        }
+    }
+    { let t10 = cx.BaseNetworkable___NetworkCache(this); cx.IO_MemoryStream__WriteTo(t10, stream) };
+    return;
 }
 
 /// emit: BaseNetworkable.get_ShortPrefabName — `BaseNetworkable::get_ShortPrefabName()` (IL hash 4acb5e4283ec4ab6748c9d08fa67b13e)
@@ -4949,6 +5164,38 @@ pub fn emit_BasePlayer__set_requestingReputationUpdate<C: Cx>(cx: &mut C, this: 
     return;
 }
 
+/// emit: BasePortal.LinkPortal — `BasePortal::LinkPortal()` (IL hash e6cf133a3b75ad7590a05e576fd3f96e)
+pub fn emit_BasePortal__LinkPortal<C: Cx>(cx: &mut C, this: C::R) {
+    let mut baseNetworkable: C::R = C::null();
+    if { let t0 = cx.BasePortal__targetPortal(this); let t1 = C::null(); cx.UnityEngine_Object__op_Inequality(t0, t1) } {
+        { let t4 = this; let t5 = { let t3 = { let t2 = cx.BasePortal__targetPortal(this); cx.BaseNetworkable__net(t2) }; cx.Network_Networkable__ID(t3) }; cx.set_BasePortal__targetID(t4, t5) };
+    }
+    if ({ let t7 = cx.BasePortal__targetPortal(this); let t8 = C::null(); cx.UnityEngine_Object__op_Equality(t7, t8) } && { let t9 = cx.BasePortal__targetID(this); cx.NetworkableId__get_IsValid(t9) }) {
+        baseNetworkable = { let t10 = cx.BaseNetworkable__serverEntities(); let t11 = cx.BasePortal__targetID(this); cx.BaseNetworkable_EntityRealm__Find(t10, t11) };
+        if cx.UnityEngine_Object__op_Inequality(baseNetworkable, C::null()) {
+            { let t12 = cx.UnityEngine_Component__GetComponent__0__BasePortal(baseNetworkable); cx.set_BasePortal__targetPortal(this, t12) };
+        }
+    }
+    return;
+}
+
+/// emit: BasePortal.Load — `BasePortal::Load(BaseNetworkable/LoadInfo)` (IL hash bb7c4022fca63a0b54e45619c639862b)
+pub fn emit_BasePortal__Load<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
+    cx.BaseCombatEntity__Load__nv(this, info);
+    if ({ let t0 = cx.BaseNetworkable_LoadInfo__msg(info); cx.ProtoBuf_Entity__ioEntity(t0) } != C::null()) {
+        { let t3 = this; let t4 = { let t2 = { let t1 = cx.BaseNetworkable_LoadInfo__msg(info); cx.ProtoBuf_Entity__ioEntity(t1) }; cx.ProtoBuf_IOEntity__genericEntRef1(t2) }; cx.set_BasePortal__targetID(t3, t4) };
+    }
+    return;
+}
+
+/// emit: BasePortal.Save — `BasePortal::Save(BaseNetworkable/SaveInfo)` (IL hash d3d98427b86d96a1c6d69f7b1a0c3b13)
+pub fn emit_BasePortal__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
+    cx.BaseCombatEntity__Save__nv(this, info);
+    { let t0 = cx.BaseNetworkable_SaveInfo__msg(info); { let t1 = cx.Facepunch_Pool__Get__ProtoBuf_IOEntity(); cx.set_ProtoBuf_Entity__ioEntity(t0, t1) } };
+    { let t3 = { let t2 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__ioEntity(t2) }; { let t4 = cx.BasePortal__targetID(this); cx.set_ProtoBuf_IOEntity__genericEntRef1(t3, t4) } };
+    return;
+}
+
 /// emit: BaseProjectile.AmmoFraction — `BaseProjectile::AmmoFraction()` (IL hash 68f5fdb17df23ce7ed49bbf7bfcba809)
 pub fn emit_BaseProjectile__AmmoFraction<C: Cx>(cx: &mut C, this: C::R) -> f32 {
     return (((({ let t0 = cx.BaseProjectile__primaryMagazine(this); cx.BaseProjectile_Magazine__contents(t0) } as f32) as f64) / (({ let t1 = cx.BaseProjectile__primaryMagazine(this); cx.BaseProjectile_Magazine__capacity(t1) } as f32) as f64)) as f32);
@@ -4977,6 +5224,15 @@ pub fn emit_BaseProjectile__GetFarDamageScale<C: Cx>(cx: &mut C, this: C::R, mut
 pub fn emit_BaseProjectile__GetFarDistanceScale<C: Cx>(cx: &mut C, this: C::R, mut getMax: bool) -> f32 {
     return cx.BaseProjectile__farDistanceScale(this);
     unreachable!()
+}
+
+/// emit: BaseProjectile.Load — `BaseProjectile::Load(BaseNetworkable/LoadInfo)` (IL hash 7f1cc4ba4163aa9ce0a34e98761f9131)
+pub fn emit_BaseProjectile__Load<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
+    cx.HeldEntity__Load__nv(this, info);
+    if (({ let t0 = cx.BaseNetworkable_LoadInfo__msg(info); cx.ProtoBuf_Entity__baseProjectile(t0) } != C::null()) && ({ let t2 = { let t1 = cx.BaseNetworkable_LoadInfo__msg(info); cx.ProtoBuf_Entity__baseProjectile(t1) }; cx.ProtoBuf_BaseProjectile__primaryMagazine(t2) } != C::null())) {
+        { let t5 = cx.BaseProjectile__primaryMagazine(this); let t6 = { let t4 = { let t3 = cx.BaseNetworkable_LoadInfo__msg(info); cx.ProtoBuf_Entity__baseProjectile(t3) }; cx.ProtoBuf_BaseProjectile__primaryMagazine(t4) }; cx.BaseProjectile_Magazine__Load(t5, t6) };
+    }
+    return;
 }
 
 /// emit: BaseProjectile.OnReloadStarted — `BaseProjectile::OnReloadStarted()` (IL hash 26326b39a8137ad3ebb81d302defa48f)
@@ -6091,6 +6347,80 @@ pub fn emit_BuildingManager_Building__Remove<C: Cx>(cx: &mut C, this: C::R, mut 
     return;
 }
 
+/// emit: BuildingPrivilegeRetro.Save — `BuildingPrivilegeRetro::Save(BaseNetworkable/SaveInfo)` (IL hash 2be9136f889cb55757305de78066564b)
+pub fn emit_BuildingPrivilegeRetro__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
+    let mut buildingPrivilegeRetroTool: C::R = C::null();
+    let mut current: C::R = C::null();
+    let mut enumerator: C::R = C::null();
+    let mut i: i32 = 0i32;
+    let mut list: C::R = C::null();
+    let mut slot: C::R = C::null();
+    cx.BuildingPrivlidge__Save__nv(this, info);
+    { let t0 = cx.BaseNetworkable_SaveInfo__msg(info); { let t1 = cx.Facepunch_Pool__Get__ProtoBuf_BuildingPrivilegeRetro(); cx.set_ProtoBuf_Entity__buildingPrivilegeRetro(t0, t1) } };
+    if (cx.BaseNetworkable_SaveInfo__forDisk(info) || (!{ let t4 = ('n1: { { let t3 = { let t2 = cx.BaseNetworkable_SaveInfo__forConnection(info); if t2 == C::null() { break 'n1 C::null(); } t2 }; cx.Network_Connection__player(t3) } }); let t5 = C::null(); cx.UnityEngine_Object__op_Inequality(t4, t5) } || !{ let t9 = this; let t10 = { let t7 = { let t6 = cx.BaseNetworkable_SaveInfo__forConnection(info); cx.Network_Connection__player(t6) }; let t8 = "BasePlayer"; cx.isinst(t7, t8) }; cx.BuildingPrivlidge__IsAuthed__BasePlayer(t9, t10) })) {
+        return;
+    }
+    list = cx.Facepunch_Pool__Get__Generic_List_System_Single();
+    { let t11 = cx.BuildingPrivilegeRetro__GetResourceProportion(this, (-151838493i32)); cx.Generic_List_System_Single__Add(list, t11) };
+    { let t12 = cx.BuildingPrivilegeRetro__GetResourceProportion(this, (-2099697608i32)); cx.Generic_List_System_Single__Add(list, t12) };
+    { let t13 = cx.BuildingPrivilegeRetro__GetResourceProportion(this, 69511070i32); cx.Generic_List_System_Single__Add(list, t13) };
+    { let t14 = cx.BuildingPrivilegeRetro__GetResourceProportion(this, 317398316i32); cx.Generic_List_System_Single__Add(list, t14) };
+    { let t16 = { let t15 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__buildingPrivilegeRetro(t15) }; cx.set_ProtoBuf_BuildingPrivilegeRetro__resources(t16, list) };
+    { let t18 = { let t17 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__buildingPrivilegeRetro(t17) }; { let t19 = cx.Facepunch_Pool__Get__Generic_List_ProtoBuf_BuildingPrivilegeRetroTool(); cx.set_ProtoBuf_BuildingPrivilegeRetro__tools(t18, t19) } };
+    i = 24i32;
+    let mut c2_bb: u32 = 0;
+    'c2: loop {
+        match c2_bb {
+            0 => {
+                if (i <= 28i32) {
+                    { c2_bb = 1; continue 'c2; }
+                } else {
+                    break 'c2;
+                }
+            }
+            1 => {
+                slot = { let t20 = cx.StorageContainer__get_inventory(this); cx.ItemContainer__GetSlot(t20, i) };
+                buildingPrivilegeRetroTool = cx.Facepunch_Pool__Get__ProtoBuf_BuildingPrivilegeRetroTool();
+                if (slot != C::null()) {
+                    enumerator = { let t21 = cx.BuildingPrivlidge__allowedConstructionItems(this); cx.Generic_List_ItemDefinition__GetEnumerator(t21) };
+                    'c3: {
+                        let mut c4_bb: u32 = 0;
+                        'c4: loop {
+                            match c4_bb {
+                                0 => {
+                                    if cx.Generic_List_Enumerator_ItemDefinition__MoveNext(enumerator) {
+                                        { c4_bb = 1; continue 'c4; }
+                                    } else {
+                                        break 'c4;
+                                    }
+                                }
+                                1 => {
+                                    current = cx.Generic_List_Enumerator_ItemDefinition__get_Current(enumerator);
+                                    if ({ let t22 = cx.Item__info(slot); cx.ItemDefinition__itemid(t22) } == cx.ItemDefinition__itemid(current)) {
+                                        { let t23 = cx.ItemDefinition__itemid(current); cx.set_ProtoBuf_BuildingPrivilegeRetroTool__itemID(buildingPrivilegeRetroTool, t23) };
+                                        { let t24 = cx.Item__skin(slot); cx.set_ProtoBuf_BuildingPrivilegeRetroTool__skinid(buildingPrivilegeRetroTool, t24) };
+                                    }
+                                    { c4_bb = 0; continue 'c4; }
+                                }
+                                _ => unreachable!(),
+                            }
+                        }
+                        break 'c3;
+                    }
+                }
+                { let t27 = { let t26 = { let t25 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__buildingPrivilegeRetro(t25) }; cx.ProtoBuf_BuildingPrivilegeRetro__tools(t26) }; let t28 = buildingPrivilegeRetroTool; cx.Generic_List_ProtoBuf_BuildingPrivilegeRetroTool__Add(t27, t28) };
+                { c2_bb = 2; continue 'c2; }
+            }
+            2 => {
+                i = i.wrapping_add(1i32);
+                { c2_bb = 0; continue 'c2; }
+            }
+            _ => unreachable!(),
+        }
+    }
+    return;
+}
+
 /// emit: BuildingPrivlidge.CanUseNetworkCache — `BuildingPrivlidge::CanUseNetworkCache(Network.Connection)` (IL hash 96d558ec03f63029173400e288f48383)
 pub fn emit_BuildingPrivlidge__CanUseNetworkCache<C: Cx>(cx: &mut C, this: C::R, mut connection: C::R) -> bool {
     return false;
@@ -6792,6 +7122,12 @@ pub fn emit_Climate__CheckRainGracePeriod<C: Cx>(cx: &mut C, this: C::R) {
     return;
 }
 
+/// emit: CodeLock.CanUseNetworkCache — `CodeLock::CanUseNetworkCache(Network.Connection)` (IL hash 96d558ec03f63029173400e288f48383)
+pub fn emit_CodeLock__CanUseNetworkCache<C: Cx>(cx: &mut C, this: C::R, mut connection: C::R) -> bool {
+    return false;
+    unreachable!()
+}
+
 /// emit: CodeLock.TryUnlock — `CodeLock::TryUnlock(BaseEntity/RPCMessage)` (IL hash af59266642e30a4edad9a1af890cdf29)
 pub fn emit_CodeLock__TryUnlock<C: Cx>(cx: &mut C, this: C::R, mut rpc: C::R) {
     if ({ let t4 = cx.BaseEntity_RPCMessage__player(rpc); cx.BasePlayer__CanInteract__0(t4) } && (cx.BaseEntity__IsLocked(this) && (!cx.CodeLock__IsCodeEntryBlocked(this) && { let t15 = cx.CodeLock__whitelistPlayers(this); let t16 = { let t14 = { let t13 = cx.BaseEntity_RPCMessage__player(rpc); cx.BasePlayer__userID(t13) }; cx.EncryptedValue_System_UInt64__op_Implicit__EncryptedValue_System_UInt64(t14) }; cx.Generic_List_System_UInt64__Contains(t15, t16) }))) {
@@ -6879,6 +7215,14 @@ pub fn emit_ComputerStation__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R)
 /// emit: ConnectionQueue.JoinedGame — `ConnectionQueue::JoinedGame(Network.Connection)` (IL hash 8f3bbb7c3760eb10651474fa4adeba95)
 pub fn emit_ConnectionQueue__JoinedGame<C: Cx>(cx: &mut C, this: C::R, mut connection: C::R) {
     cx.ConnectionQueue__RemoveConnection(this, connection);
+    return;
+}
+
+/// emit: ConstructableEntity.Save — `ConstructableEntity::Save(BaseNetworkable/SaveInfo)` (IL hash f0d9c196db8a75aa047311af93aaa994)
+pub fn emit_ConstructableEntity__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
+    cx.StorageContainer__Save__nv(this, info);
+    { let t0 = cx.BaseNetworkable_SaveInfo__msg(info); { let t1 = cx.Facepunch_Pool__Get__ProtoBuf_ConstructableEntity(); cx.set_ProtoBuf_Entity__constructableEntity(t0, t1) } };
+    { let t3 = { let t2 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__constructableEntity(t2) }; { let t5 = t3; let t6 = { let t4 = cx.ConstructableEntity__currentMaterials(this); cx.Linq_Enumerable__ToList__System_Int32(t4) }; cx.set_ProtoBuf_ConstructableEntity__addedResources(t5, t6) } };
     return;
 }
 
@@ -7425,6 +7769,30 @@ pub fn emit_DeepSeaManager__FindUnoccupiedPortalSpawnLocation<C: Cx>(cx: &mut C,
     unreachable!()
 }
 
+/// emit: DeepSeaManager.Load — `DeepSeaManager::Load(BaseNetworkable/LoadInfo)` (IL hash 5bd0e9b09395851388bef7384084bc40)
+pub fn emit_DeepSeaManager__Load<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
+    cx.BaseEntity__Load__nv(this, info);
+    if (({ let t0 = cx.BaseNetworkable_LoadInfo__msg(info); cx.ProtoBuf_Entity__deepSeaManager(t0) } == C::null()) || !cx.BaseNetworkable__get_isServer(this)) {
+        return;
+    }
+    if (cx.BaseNetworkable_LoadInfo__fromDisk(info) && cx.BaseEntity__IsBusy(this)) {
+        if ((cx.DeepSeaManager__get_TimeToWipe(this) as f64) <= (0.0f32 as f64)) {
+            { let t1 = cx.str("Loaded save with deep sea closing, closing again..."); cx.DeepSeaManager__Log(t1) };
+            cx.DeepSeaManager__CloseDeepSea(this, true);
+        } else {
+            if ((cx.DeepSeaManager__get_TimeToNextOpening(this) as f64) <= (0.0f32 as f64)) {
+                { let t2 = cx.str("Loaded save with deep sea opening, closing and reopening..."); cx.DeepSeaManager__Log(t2) };
+                let _ = { let t3 = cx.DeepSeaManager__CloseAndOpenDeepSeaAsync(this); cx.UnityEngine_MonoBehaviour__StartCoroutine__Collections_IEnumerator(this, t3) };
+            }
+        }
+    }
+    { let t4 = cx.DeepSeaManager__foodTollPaid(this); cx.Generic_List_System_UInt64__Clear(t4) };
+    if ({ let t6 = { let t5 = cx.BaseNetworkable_LoadInfo__msg(info); cx.ProtoBuf_Entity__deepSeaManager(t5) }; cx.ProtoBuf_DeepSeaManager__foodPaid(t6) } != C::null()) {
+        { let t9 = cx.DeepSeaManager__foodTollPaid(this); let t10 = { let t8 = { let t7 = cx.BaseNetworkable_LoadInfo__msg(info); cx.ProtoBuf_Entity__deepSeaManager(t7) }; cx.ProtoBuf_DeepSeaManager__foodPaid(t8) }; cx.Generic_List_System_UInt64__AddRange(t9, t10) };
+    }
+    return;
+}
+
 /// emit: DeepSeaManager.NetworkTreesScale — `DeepSeaManager::NetworkTreesScale()` (IL hash 0c309b469013d651185caba2be1f3bd5)
 pub fn emit_DeepSeaManager__NetworkTreesScale<C: Cx>(cx: &mut C, this: C::R) {
     let mut current: C::R = C::null();
@@ -7963,6 +8331,14 @@ pub fn emit_DroppedItemContainer__ShouldInheritNetworkGroup<C: Cx>(cx: &mut C, t
     unreachable!()
 }
 
+/// emit: DudTimedExplosive.Save — `DudTimedExplosive::Save(BaseNetworkable/SaveInfo)` (IL hash fa2efb723da8d092fc7d674e347c85d1)
+pub fn emit_DudTimedExplosive__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
+    cx.TimedExplosive__Save__nv(this, info);
+    { let t0 = cx.BaseNetworkable_SaveInfo__msg(info); { let t1 = cx.Facepunch_Pool__Get__ProtoBuf_DudExplosive(); cx.set_ProtoBuf_Entity__dudExplosive(t0, t1) } };
+    { let t3 = { let t2 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__dudExplosive(t2) }; { let t5 = t3; let t6 = (((cx.DudTimedExplosive__explodeTime(this) as f64) - ({ let mut t4 = cx.BaseNetworkable_SaveInfo__cachedTime(info); cx.BaseNetworkable_ThreadSafeTime__RealTimeSinceStartup(t4) } as f64)) as f32); cx.set_ProtoBuf_DudExplosive__fuseTimeLeft(t5, t6) } };
+    return;
+}
+
 /// emit: DummySwitch.GetPassthroughAmount — `DummySwitch::GetPassthroughAmount(System.Int32)` (IL hash ff17beeaf452a89110e22eabcc892dc9)
 pub fn emit_DummySwitch__GetPassthroughAmount<C: Cx>(cx: &mut C, this: C::R, mut outputSlot: i32) -> i32 {
     if !cx.BaseEntity__IsOn(this) {
@@ -8309,6 +8685,44 @@ pub fn emit_FluidSwitch__GetPassthroughAmount<C: Cx>(cx: &mut C, this: C::R, mut
     unreachable!()
 }
 
+/// emit: FrankensteinTable.Save — `FrankensteinTable::Save(BaseNetworkable/SaveInfo)` (IL hash c32bd33378ac1b17c5bc34f5f0e1a193)
+pub fn emit_FrankensteinTable__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
+    let mut i: i32 = 0i32;
+    let mut slot: C::R = C::null();
+    cx.StorageContainer__Save__nv(this, info);
+    if cx.BaseNetworkable_SaveInfo__forDisk(info) {
+        return;
+    }
+    { let t0 = cx.BaseNetworkable_SaveInfo__msg(info); { let t1 = cx.Facepunch_Pool__Get__ProtoBuf_FrankensteinTable(); cx.set_ProtoBuf_Entity__FrankensteinTable(t0, t1) } };
+    { let t3 = { let t2 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__FrankensteinTable(t2) }; { let t4 = cx.Generic_List_System_Int32__new__0(); cx.set_ProtoBuf_FrankensteinTable__itemIds(t3, t4) } };
+    i = 0i32;
+    let mut c1_bb: u32 = 0;
+    'c1: loop {
+        match c1_bb {
+            0 => {
+                if (i < { let t5 = cx.StorageContainer__get_inventory(this); cx.ItemContainer__capacity(t5) }) {
+                    { c1_bb = 1; continue 'c1; }
+                } else {
+                    break 'c1;
+                }
+            }
+            1 => {
+                slot = { let t6 = cx.StorageContainer__get_inventory(this); cx.ItemContainer__GetSlot(t6, i) };
+                if (slot != C::null()) {
+                    { let t10 = { let t8 = { let t7 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__FrankensteinTable(t7) }; cx.ProtoBuf_FrankensteinTable__itemIds(t8) }; let t11 = { let t9 = cx.Item__info(slot); cx.ItemDefinition__itemid(t9) }; cx.Generic_List_System_Int32__Add(t10, t11) };
+                }
+                { c1_bb = 2; continue 'c1; }
+            }
+            2 => {
+                i = i.wrapping_add(1i32);
+                { c1_bb = 0; continue 'c1; }
+            }
+            _ => unreachable!(),
+        }
+    }
+    return;
+}
+
 /// emit: GamePhysics.TraceRealm — `GamePhysics::TraceRealm(GamePhysics/Realm,UnityEngine.Ray,System.Single,UnityEngine.RaycastHit&,System.Single,System.Int32,UnityEngine.QueryTriggerInteraction,BaseEntity)` (IL hash 4dc2ab8ba503b432e4d81acb52408537)
 pub fn emit_GamePhysics__TraceRealm<C: Cx>(cx: &mut C, mut realm: i32, mut ray: Ray, mut radius: f32, hitInfo: &mut C::R, mut maxDistance: f32, mut layerMask: i32, mut triggerInteraction: i32, mut ignoreEntity: C::R) -> bool {
     let mut hitInfo2: C::R = C::null();
@@ -8392,6 +8806,41 @@ pub fn emit_GunTrap_GunTrapScanWorkQueue__ShouldAdd<C: Cx>(cx: &mut C, this: C::
     }
     return false;
     unreachable!()
+}
+
+/// emit: HalloweenDungeon.Save — `HalloweenDungeon::Save(BaseNetworkable/SaveInfo)` (IL hash 84ce6942d4924d5ef867c1658211ae6f)
+pub fn emit_HalloweenDungeon__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
+    cx.BasePortal__Save__nv(this, info);
+    if ({ let t0 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__ioEntity(t0) } == C::null()) {
+        { let t1 = cx.BaseNetworkable_SaveInfo__msg(info); { let t2 = cx.Facepunch_Pool__Get__ProtoBuf_IOEntity(); cx.set_ProtoBuf_Entity__ioEntity(t1, t2) } };
+    }
+    { let t4 = { let t3 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__ioEntity(t3) }; { let t6 = t4; let t7 = { let t5 = cx.HalloweenDungeon__dungeonInstance(this); cx.EntityRef_ProceduralDynamicDungeon__get_uid(t5) }; cx.set_ProtoBuf_IOEntity__genericEntRef3(t6, t7) } };
+    { let t9 = { let t8 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__ioEntity(t8) }; { let t10 = cx.HalloweenDungeon__secondsUsed(this); cx.set_ProtoBuf_IOEntity__genericFloat1(t9, t10) } };
+    { let t12 = { let t11 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__ioEntity(t11) }; { let t13 = cx.HalloweenDungeon__timeAlive(this); cx.set_ProtoBuf_IOEntity__genericFloat2(t12, t13) } };
+    return;
+}
+
+/// emit: HalloweenDungeon.SpawnSubEntities — `HalloweenDungeon::SpawnSubEntities()` (IL hash 0c780ac186f963ba3d7e2a9d4ff741cd)
+pub fn emit_HalloweenDungeon__SpawnSubEntities<C: Cx>(cx: &mut C, this: C::R) {
+    let mut baseEntity: C::R = C::null();
+    let mut basePortal: C::R = C::null();
+    let mut component: C::R = C::null();
+    let mut spawnPoint: Vec3 = Vec3::ZERO;
+    if !cx.ProceduralDynamicDungeon__TryFindFreeNetworkGroup(&mut spawnPoint) {
+        { let t0 = cx.str("No dungeon spawn point"); cx.UnityEngine_Debug__LogError__System_Object(t0) };
+        { let t1 = cx.delegate(this, "HalloweenDungeon.DelayedDestroy"); cx.FacepunchBehaviour__Invoke__System_Action_System_Single(this, t1, 5.0f32) };
+        return;
+    }
+    baseEntity = { let t3 = cx.GameManager__server(); let t4 = { let t2 = cx.HalloweenDungeon__dungeonPrefab(this); cx.ResourceRef_UnityEngine_GameObject__get_resourcePath(t2) }; let t5 = spawnPoint; let t6 = rsf_unity::unity::builtins::identity(); let t7 = true; cx.GameManager__CreateEntity(t3, t4, t5, t6, t7) };
+    component = cx.UnityEngine_Component__GetComponent__0__ProceduralDynamicDungeon(baseEntity);
+    { let t9 = component; let t10 = rsf_unity::unity::sub_v({ let t8 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t8) }, spawnPoint); cx.set_ProceduralDynamicDungeon__mapOffset(t9, t10) };
+    cx.BaseNetworkable__Spawn(baseEntity);
+    { let t11 = cx.HalloweenDungeon__dungeonInstance(this); cx.EntityRef_ProceduralDynamicDungeon__Set(t11, component) };
+    basePortal = { let t12 = cx.ProceduralDynamicDungeon__GetExitPortal__0(component); cx.set_BasePortal__targetPortal(this, t12); t12 };
+    cx.set_BasePortal__targetPortal(basePortal, this);
+    cx.BasePortal__LinkPortal(this);
+    cx.BasePortal__LinkPortal(basePortal);
+    return;
 }
 
 /// emit: HarborCrane.UpdateArmSupports — `HarborCrane::UpdateArmSupports(UnityEngine.Vector3)` (IL hash e87086c0ad1451f86b8525f2110a51c8)
@@ -9012,6 +9461,15 @@ pub fn emit_HitInfo__get_attackNormal<C: Cx>(cx: &mut C, this: C::R) -> Vec3 {
     unreachable!()
 }
 
+/// emit: HittableByTrains.SaveComponent — `HittableByTrains::SaveComponent(BaseNetworkable/SaveInfo)` (IL hash 97345fe19dc88fc0806ce4d6934d5e56)
+pub fn emit_HittableByTrains__SaveComponent<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
+    let mut flag: bool = false;
+    flag = ({ let t1 = { let t0 = cx.EntityComponent_BaseCombatEntity__get_baseEntity(this); cx.BaseCombatEntity__lastAttacker(t0) }; let t2 = "TrainCar"; cx.isinst(t1, t2) } != C::null());
+    { let t3 = cx.BaseNetworkable_SaveInfo__msg(info); { let t4 = cx.Facepunch_Pool__Get__ProtoBuf_SimpleInt(); cx.set_ProtoBuf_Entity__simpleInt(t3, t4) } };
+    { let t6 = { let t5 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__simpleInt(t5) }; cx.set_ProtoBuf_SimpleInt__value(t6, ((flag && true) as i32)) };
+    return;
+}
+
 /// emit: HotAirBalloon.CanModifyEquipment — `HotAirBalloon::CanModifyEquipment()` (IL hash 1f9dc8511e1a809d85069e86e52b6dba)
 pub fn emit_HotAirBalloon__CanModifyEquipment<C: Cx>(cx: &mut C, this: C::R) -> bool {
     if (cx.BaseNetworkable__get_isServer(this) && ((cx.UnityEngine_Time__get_time() as f64) < (cx.HotAirBalloon__NextUpgradeTime(this) as f64))) {
@@ -9122,6 +9580,16 @@ pub fn emit_HumanNPC__IsThreat<C: Cx>(cx: &mut C, this: C::R, mut entity: C::R) 
 pub fn emit_HumanNPC__StartHealth<C: Cx>(cx: &mut C, this: C::R) -> f32 {
     return cx.BaseCombatEntity__startHealth(this);
     unreachable!()
+}
+
+/// emit: HuntingTrophy.Save — `HuntingTrophy::Save(BaseNetworkable/SaveInfo)` (IL hash 49f5d0b6ebc50cd47afaef2e927efa0f)
+pub fn emit_HuntingTrophy__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
+    cx.StorageContainer__Save__nv(this, info);
+    if (cx.HuntingTrophy__CurrentTrophyData(this) != C::null()) {
+        { let t0 = cx.BaseNetworkable_SaveInfo__msg(info); { let t1 = cx.Facepunch_Pool__Get__ProtoBuf_HeadData(); cx.set_ProtoBuf_Entity__headData(t0, t1) } };
+        { let t3 = cx.HuntingTrophy__CurrentTrophyData(this); let t4 = { let t2 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__headData(t2) }; cx.ProtoBuf_HeadData__CopyTo(t3, t4) };
+    }
+    return;
 }
 
 /// emit: IOEntity.Save — `IOEntity::Save(BaseNetworkable/SaveInfo)` (IL hash 8daab43251a77f4af601dfaebe9f4c9f)
@@ -9413,6 +9881,13 @@ pub fn emit_Item__get_isBroken<C: Cx>(cx: &mut C, this: C::R) -> bool {
 
 /// emit: ItemAmount.OnBeforeSerialize — `ItemAmount::OnBeforeSerialize()` (IL hash 1c63a979df3818c3c3b6ee46c8d0b7fa)
 pub fn emit_ItemAmount__OnBeforeSerialize<C: Cx>(cx: &mut C, this: C::R) {
+    return;
+}
+
+/// emit: ItemBasedFlowRestrictor.PreServerLoad — `ItemBasedFlowRestrictor::PreServerLoad()` (IL hash 046e17c406dafaffea664bb17c6bfe7b)
+pub fn emit_ItemBasedFlowRestrictor__PreServerLoad<C: Cx>(cx: &mut C, this: C::R) {
+    cx.BaseNetworkable__PreServerLoad__nv(this);
+    cx.ItemBasedFlowRestrictor__CreateInventory(this, false);
     return;
 }
 
@@ -9900,6 +10375,12 @@ pub fn emit_Kayak__CalculateDesiredDrag<C: Cx>(cx: &mut C, this: C::R) -> f32 {
     unreachable!()
 }
 
+/// emit: KeyLock.ShouldNetworkOwnerInfo — `KeyLock::ShouldNetworkOwnerInfo()` (IL hash d45488425718e2060af26d9d1234242b)
+pub fn emit_KeyLock__ShouldNetworkOwnerInfo<C: Cx>(cx: &mut C, this: C::R) -> bool {
+    return true;
+    unreachable!()
+}
+
 /// emit: Landmine.Arm — `Landmine::Arm()` (IL hash 26f97d96d1063fcc4a6ee1f791b6a028)
 pub fn emit_Landmine__Arm<C: Cx>(cx: &mut C, this: C::R) {
     cx.BaseEntity__SetFlagLocal(this, 2i32, true, false);
@@ -9952,6 +10433,17 @@ pub fn emit_LiquidContainer__CalculateCurrentEnergy<C: Cx>(cx: &mut C, this: C::
 pub fn emit_LiquidContainer__OnInventoryDirty<C: Cx>(cx: &mut C, this: C::R) {
     cx.ContainerIOEntity__OnInventoryDirty__nv(this);
     cx.LiquidContainer__RefreshWaterLevel(this);
+    return;
+}
+
+/// emit: LockOnLauncher.Save — `LockOnLauncher::Save(BaseNetworkable/SaveInfo)` (IL hash dcf8b25832d3409f0717ebccdcb4e92f)
+pub fn emit_LockOnLauncher__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
+    cx.BaseProjectile__Save__nv(this, info);
+    if !cx.BaseNetworkable_SaveInfo__forDisk(info) {
+        { let t0 = cx.BaseNetworkable_SaveInfo__msg(info); { let t1 = cx.Facepunch_Pool__Get__ProtoBuf_IOEntity(); cx.set_ProtoBuf_Entity__ioEntity(t0, t1) } };
+        { let t3 = { let t2 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__ioEntity(t2) }; { let t4 = cx.LockOnLauncher__currentLockTime(this); cx.set_ProtoBuf_IOEntity__genericFloat1(t3, t4) } };
+        { let t5 = cx.LockOnLauncher__currentLockTime(this); cx.set_LockOnLauncher__lastSentLockTime(this, t5) };
+    }
     return;
 }
 
@@ -11386,6 +11878,12 @@ pub fn emit_OrientableLight__ServerInit<C: Cx>(cx: &mut C, this: C::R) {
     return;
 }
 
+/// emit: OrnateFrame.ShouldInvalidateCache — `OrnateFrame::ShouldInvalidateCache(System.Byte)` (IL hash 2376478c506b885e44f11f67b7768921)
+pub fn emit_OrnateFrame__ShouldInvalidateCache<C: Cx>(cx: &mut C, this: C::R, mut id: u8) -> bool {
+    return (match (id as i32) { 1i32 => 1i32, 2i32 => 1i32, _ => (cx.PhotoFrame__ShouldInvalidateCache__nv(this, id) as i32), } != 0);
+    unreachable!()
+}
+
 /// emit: OvergrazedArea.IsOvergrazed — `OvergrazedArea::IsOvergrazed(UnityEngine.Vector3)` (IL hash 933607c51eff834c16dd04aeed9495a9)
 pub fn emit_OvergrazedArea__IsOvergrazed<C: Cx>(cx: &mut C, mut position: Vec3) -> bool {
     if cx.ConVar_Livestock__overgrazingEnabled() {
@@ -12689,6 +13187,35 @@ pub fn emit_PressButton__ResetIOState<C: Cx>(cx: &mut C, this: C::R) {
     cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
     { let t0 = cx.PressButton__get_actionUnpress(this); cx.FacepunchBehaviour__CancelInvoke(this, t0) };
     { let t1 = cx.PressButton__get_actionUnpowerTime(this); cx.FacepunchBehaviour__CancelInvoke(this, t1) };
+    return;
+}
+
+/// emit: ProceduralDynamicDungeon.Load — `ProceduralDynamicDungeon::Load(BaseNetworkable/LoadInfo)` (IL hash 5e0d8e4f2db873e70a92e667510031da)
+pub fn emit_ProceduralDynamicDungeon__Load<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
+    cx.BaseEntity__Load__nv(this, info);
+    if ({ let t0 = cx.BaseNetworkable_LoadInfo__msg(info); cx.ProtoBuf_Entity__proceduralDungeon(t0) } != C::null()) {
+        { let t4 = this; let t5 = { let t3 = { let t2 = { let t1 = cx.BaseNetworkable_LoadInfo__msg(info); cx.ProtoBuf_Entity__proceduralDungeon(t1) }; cx.ProtoBuf_ProceduralDungeon__seed(t2) }; cx.set_ProceduralDynamicDungeon__seed(this, t3); t3 }; cx.set_ProceduralDynamicDungeon__baseseed(t4, t5) };
+        { let t8 = cx.ProceduralDynamicDungeon__exitPortal(this); let t9 = { let t7 = { let t6 = cx.BaseNetworkable_LoadInfo__msg(info); cx.ProtoBuf_Entity__proceduralDungeon(t6) }; cx.ProtoBuf_ProceduralDungeon__exitPortalID(t7) }; cx.EntityRef_BasePortal__set_uid(t8, t9) };
+        { let t12 = this; let t13 = { let t11 = { let t10 = cx.BaseNetworkable_LoadInfo__msg(info); cx.ProtoBuf_Entity__proceduralDungeon(t10) }; cx.ProtoBuf_ProceduralDungeon__mapOffset(t11) }; cx.set_ProceduralDynamicDungeon__mapOffset(t12, t13) };
+    }
+    return;
+}
+
+/// emit: ProceduralDynamicDungeon.ServerInit — `ProceduralDynamicDungeon::ServerInit()` (IL hash 461b102149de491fe30e0250cc891068)
+pub fn emit_ProceduralDynamicDungeon__ServerInit<C: Cx>(cx: &mut C, this: C::R) {
+    let mut component: C::R = C::null();
+    let mut flag: bool = false;
+    if !cx.Rust_Application__isLoadingSave() {
+        { let t1 = this; let t2 = { let t0 = (cx.UnityEngine_Random__Range__System_Int32_System_Int32(0i32, 12345567i32) as u32); cx.set_ProceduralDynamicDungeon__seed(this, t0); t0 }; cx.set_ProceduralDynamicDungeon__baseseed(t1, t2) };
+    }
+    cx.BaseEntity__ServerInit__nv(this);
+    flag = false;
+    if (!cx.Rust_Application__isLoadingSave() && !flag) {
+        cx.ProceduralDynamicDungeon__DoGeneration(this);
+        component = { let t13 = { let t8 = cx.GameManager__server(); let t9 = { let t3 = cx.ProceduralDynamicDungeon__exitPortalPrefab(this); cx.ResourceRef_UnityEngine_GameObject__get_resourcePath(t3) }; let t10 = { let t5 = { let t4 = cx.ProceduralDynamicDungeon__entranceHack(this); cx.ProceduralDungeonCell__exitPointHack(t4) }; cx.UnityEngine_Transform__get_position(t5) }; let t11 = { let t7 = { let t6 = cx.ProceduralDynamicDungeon__entranceHack(this); cx.ProceduralDungeonCell__exitPointHack(t6) }; cx.UnityEngine_Transform__get_rotation(t7) }; let t12 = true; cx.GameManager__CreateEntity(t8, t9, t10, t11, t12) }; cx.UnityEngine_Component__GetComponent__0__BasePortal(t13) };
+        cx.BaseNetworkable__Spawn(component);
+        { let t14 = cx.ProceduralDynamicDungeon__exitPortal(this); cx.EntityRef_BasePortal__Set(t14, component) };
+    }
     return;
 }
 
@@ -15278,6 +15805,44 @@ pub fn emit_SimpleLight__ResetIOState<C: Cx>(cx: &mut C, this: C::R) {
     return;
 }
 
+/// emit: SimplePrivilege.Save — `SimplePrivilege::Save(BaseNetworkable/SaveInfo)` (IL hash 9811483f18601e0d6ac7feeca67566c9)
+pub fn emit_SimplePrivilege__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
+    let mut current: u64 = 0u64;
+    let mut enumerator: C::R = C::null();
+    let mut playerNameID: C::R = C::null();
+    cx.BaseEntity__Save__nv(this, info);
+    { let t0 = cx.BaseNetworkable_SaveInfo__msg(info); { let t1 = cx.Facepunch_Pool__Get__ProtoBuf_BuildingPrivilege(); cx.set_ProtoBuf_Entity__buildingPrivilege(t0, t1) } };
+    if (cx.SimplePrivilege__authorizedPlayers(this) == C::null()) {
+        return;
+    }
+    { let t3 = { let t2 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__buildingPrivilege(t2) }; { let t4 = cx.Facepunch_Pool__Get__Generic_List_ProtoBuf_PlayerNameID(); cx.set_ProtoBuf_BuildingPrivilege__users(t3, t4) } };
+    enumerator = { let t5 = cx.SimplePrivilege__authorizedPlayers(this); cx.Generic_HashSet_System_UInt64__GetEnumerator(t5) };
+    'c1: {
+        let mut c2_bb: u32 = 0;
+        'c2: loop {
+            match c2_bb {
+                0 => {
+                    if cx.Generic_HashSet_Enumerator_System_UInt64__MoveNext(enumerator) {
+                        { c2_bb = 1; continue 'c2; }
+                    } else {
+                        break 'c2;
+                    }
+                }
+                1 => {
+                    current = cx.Generic_HashSet_Enumerator_System_UInt64__get_Current(enumerator);
+                    playerNameID = cx.Facepunch_Pool__Get__ProtoBuf_PlayerNameID();
+                    cx.set_ProtoBuf_PlayerNameID__userid(playerNameID, current);
+                    { let t8 = { let t7 = { let t6 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__buildingPrivilege(t6) }; cx.ProtoBuf_BuildingPrivilege__users(t7) }; let t9 = playerNameID; cx.Generic_List_ProtoBuf_PlayerNameID__Add(t8, t9) };
+                    { c2_bb = 0; continue 'c2; }
+                }
+                _ => unreachable!(),
+            }
+        }
+        break 'c1;
+    }
+    return;
+}
+
 /// emit: SimpleShark.GetCurrentSpeed — `SimpleShark::GetCurrentSpeed()` (IL hash d73934bc49c634c31d11a358143e170c)
 pub fn emit_SimpleShark__GetCurrentSpeed<C: Cx>(cx: &mut C, this: C::R) -> f32 {
     return cx.SimpleShark__currentSpeed(this);
@@ -15433,6 +15998,16 @@ pub fn emit_SpiderWeb__Fresh<C: Cx>(cx: &mut C, this: C::R) -> bool {
 /// emit: Splitter.OnCircuitChanged — `Splitter::OnCircuitChanged(System.Boolean)` (IL hash 2ea4c52a7a0066998c61e22965ce3ea4)
 pub fn emit_Splitter__OnCircuitChanged<C: Cx>(cx: &mut C, this: C::R, mut forceUpdate: bool) {
     cx.IOEntity__MarkDirtyForceUpdateOutputs(this);
+    return;
+}
+
+/// emit: SprayCanColorChangeEntityComponent.SaveComponent — `SprayCanColorChangeEntityComponent::SaveComponent(BaseNetworkable/SaveInfo)` (IL hash 12304285bad3db044ba0f6ec9ce71756)
+pub fn emit_SprayCanColorChangeEntityComponent__SaveComponent<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
+    cx.EntityComponentBase__SaveComponent__nv(this, info);
+    if (cx.SprayCanColorChangeEntityComponent__get_currentColorIndex(this) != 0) {
+        { let t0 = cx.BaseNetworkable_SaveInfo__msg(info); { let t1 = cx.Facepunch_Pool__Get__ProtoBuf_SimpleUInt(); cx.set_ProtoBuf_Entity__simpleUint(t0, t1) } };
+        { let t3 = { let t2 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__simpleUint(t2) }; { let t4 = cx.SprayCanColorChangeEntityComponent__get_currentColorIndex(this); cx.set_ProtoBuf_SimpleUInt__value(t3, t4) } };
+    }
     return;
 }
 
@@ -16729,6 +17304,64 @@ pub fn emit_WakeAIZ__FilterIgnorenNPC<C: Cx>(cx: &mut C, this: C::R, mut p: C::R
 pub fn emit_WakeAIZ__get_TimeBetweenTicksInactiveZone<C: Cx>(cx: &mut C, this: C::R) -> f32 {
     return 0.15f32;
     unreachable!()
+}
+
+/// emit: WantedPoster.ClearPlayer — `WantedPoster::ClearPlayer(BaseEntity/RPCMessage)` (IL hash 29103597a0bc98d212dd0a25f4ba882b)
+pub fn emit_WantedPoster__ClearPlayer<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    if (!{ let t1 = cx.BaseEntity_RPCMessage__player(msg); let t2 = C::null(); cx.UnityEngine_Object__op_Equality(t1, t2) } && { let t3 = cx.BaseEntity_RPCMessage__player(msg); cx.WantedPoster__CanUpdateSign(this, t3) }) {
+        cx.set_WantedPoster__playerId(this, ((0i32 as i64) as u64));
+        { let t4 = cx.System_String__Empty(); cx.set_WantedPoster__playerName(this, t4) };
+        cx.BaseEntity__SetFlagLocal(this, 128i32, false, false);
+        if (cx.WantedPoster__imageCrc(this) != 0) {
+            { let t6 = cx.FileStorage__server(); let t7 = cx.WantedPoster__imageCrc(this); let t8 = cx.WantedPoster__get_FileType(this); let t9 = { let t5 = cx.BaseNetworkable__net(this); cx.Network_Networkable__ID(t5) }; let t10 = 0u32; cx.FileStorage__RemoveExact(t6, t7, t8, t9, t10) };
+            cx.set_WantedPoster__imageCrc(this, 0u32);
+        }
+        cx.BaseNetworkable__SendNetworkUpdate(this, 0i32);
+    }
+    return;
+}
+
+/// emit: WantedPoster.Save — `WantedPoster::Save(BaseNetworkable/SaveInfo)` (IL hash 673bd8727a6fd6e6911a71fc4856da90)
+pub fn emit_WantedPoster__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
+    cx.DecayEntity__Save__nv(this, info);
+    { let t0 = cx.BaseNetworkable_SaveInfo__msg(info); { let t1 = cx.Facepunch_Pool__Get__ProtoBuf_WantedPoster(); cx.set_ProtoBuf_Entity__wantedPoster(t0, t1) } };
+    { let t3 = { let t2 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__wantedPoster(t2) }; { let t4 = cx.WantedPoster__imageCrc(this); cx.set_ProtoBuf_WantedPoster__imageCrc(t3, t4) } };
+    { let t6 = { let t5 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__wantedPoster(t5) }; { let t7 = cx.WantedPoster__playerId(this); cx.set_ProtoBuf_WantedPoster__playerId(t6, t7) } };
+    { let t9 = { let t8 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__wantedPoster(t8) }; { let t10 = cx.WantedPoster__playerName(this); cx.set_ProtoBuf_WantedPoster__playerName(t9, t10) } };
+    return;
+}
+
+/// emit: WantedPoster.UpdatePoster — `WantedPoster::UpdatePoster(BaseEntity/RPCMessage)` (IL hash e1e2468b4e29508d05aba1dde66f99b7)
+pub fn emit_WantedPoster__UpdatePoster<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut array: C::R = C::null();
+    let mut num: u64 = 0u64;
+    let mut text: C::R = C::null();
+    if ({ let t0 = cx.BaseEntity_RPCMessage__player(msg); let t1 = C::null(); cx.UnityEngine_Object__op_Equality(t0, t1) } || !{ let t2 = cx.BaseEntity_RPCMessage__player(msg); cx.WantedPoster__CanUpdateSign(this, t2) }) {
+        return;
+    }
+    num = { let t3 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__UInt64(t3) };
+    text = { let t4 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__String(t4, 256i32, false) };
+    array = { let t5 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__BytesWithSize__System_UInt32_System_Boolean(t5, 10485760u32, false) };
+    cx.set_WantedPoster__playerId(this, num);
+    cx.set_WantedPoster__playerName(this, text);
+    cx.BaseEntity__SetFlagLocal(this, 128i32, true, false);
+    if (array == C::null()) {
+        if (cx.WantedPoster__imageCrc(this) != 0) {
+            { let t7 = cx.FileStorage__server(); let t8 = cx.WantedPoster__imageCrc(this); let t9 = cx.WantedPoster__get_FileType(this); let t10 = { let t6 = cx.BaseNetworkable__net(this); cx.Network_Networkable__ID(t6) }; let t11 = 0u32; cx.FileStorage__RemoveExact(t7, t8, t9, t10, t11) };
+        }
+        cx.set_WantedPoster__imageCrc(this, 0u32);
+    } else {
+        if !{ let t14 = array; let t15 = { let mut t12 = cx.WantedPoster__get_TextureSize(this); cx.Vector2i__x(t12) }; let t16 = { let mut t13 = cx.WantedPoster__get_TextureSize(this); cx.Vector2i__y(t13) }; let t17 = false; cx.ImageProcessing__IsValidJPG__Arr_System_Byte_System_Int32_System_Int32_System_Boolean(t14, t15, t16, t17) } {
+            return;
+        }
+        if (cx.WantedPoster__imageCrc(this) != 0) {
+            { let t19 = cx.FileStorage__server(); let t20 = cx.WantedPoster__imageCrc(this); let t21 = cx.WantedPoster__get_FileType(this); let t22 = { let t18 = cx.BaseNetworkable__net(this); cx.Network_Networkable__ID(t18) }; let t23 = 0u32; cx.FileStorage__RemoveExact(t19, t20, t21, t22, t23) };
+        }
+        { let t30 = this; let t31 = { let t25 = cx.FileStorage__server(); let t26 = array; let t27 = cx.WantedPoster__get_FileType(this); let t28 = { let t24 = cx.BaseNetworkable__net(this); cx.Network_Networkable__ID(t24) }; let t29 = 0u32; cx.FileStorage__Store(t25, t26, t27, t28, t29) }; cx.set_WantedPoster__imageCrc(t30, t31) };
+        { let t32 = cx.BaseEntity_RPCMessage__player(msg); let t33 = cx.str("wanted_poster"); let t34 = cx.len(array); cx.Rust_Analytics_Azure__OnUGCCreated(t32, this, t33, t34, 0i32) };
+    }
+    cx.BaseNetworkable__SendNetworkUpdate(this, 0i32);
+    return;
 }
 
 /// emit: WaterInflatable.OnCollision — `WaterInflatable::OnCollision(UnityEngine.Collision,BaseEntity)` (IL hash fae94daf054a631213074ba100ca8784)

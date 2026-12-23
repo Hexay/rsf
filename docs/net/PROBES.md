@@ -127,6 +127,8 @@ checked-in vectors pass (callees carry `rng`; det mode's `GetFrameBudgetForQueue
 - `out` (2026-12-13, vector probes): `{"<param>": value}` of every `out` and `ref` param after the call, in `args`' forms; absent
   when the call threw. `args` holds a `ref`'s entry value (tools/tap/src/ProbeOut.cs).
   A recording without them: its callees that have such params carry `out_lost` (`Call::out_lost`), never an answer for a port that needs them.
+- `names` (2026-12-22, in a vector's `pre`): `PlayerNameID` messages in the pool at entry, whose strings a save reuses
+  (`entity::msg_pool`). A `Stream` param or return is base64: a param's `args` value is what it held, its `out` what the call left.
 - `map` (2026-12-13, a vector probe's full records; `Vector::map`): `{"size","seed","level"}` of the world vanilla ran on.
 - `enc` (2026-12-13): the value encoding (`ProbeValue.Encoding`), also in probe-done.json and, as `Vector::enc`, on a
   vector. From 3 on `null` means null (a path: some link is null or an index is past the end), and what the tap can't
@@ -147,7 +149,7 @@ checked-in vectors pass (callees carry `rng`; det mode's `GetFrameBudgetForQueue
   name (`damageTypes` its 28 floats; tools/tap/src/ProbeHit.cs), decoded by rsf-server `vector/hit_arg.rs`.
   A `TrainTrackSpline` → `{"spline": <truth trains.json path>}` (tools/tap/src/SplineRef.cs).
   A `BaseNetworkable.SaveInfo` → `{"forDisk","forTransfer","forConnection": {"userid","player": <net id>} | null,
-  "time": <cachedTime.Time bits>, "frame": <cachedTime.FrameCount>}`; a vector probe adds `"msg"`
+  "time": <cachedTime.Time bits>, "frame": <cachedTime.FrameCount>, "real": <its RealTimeSinceStartup bits, since 2026-12-22>}`; a vector probe adds `"msg"`
   (base64 `ProtoBuf.Entity` of `info.msg` at entry) and writes the record's top-level `"msg"`, its form
   after the call (tools/tap/src/ProbeSave.cs; captures after 2026-11-23, older ones record `{}`).
   A vector probe's `BaseNetworkable.LoadInfo` → `{"fromDisk","fromCopy","fromTransfer","msg"}`, `msg` the
@@ -240,7 +242,7 @@ offline in milliseconds (no vanilla, no replay, no gate).
   whose entities join the walk's start, e.g. `RFManager._listeners`), `overrides` (also patch
   every subclass override, recorded as `Sub.Method`), `like` (copy those keys from a probe),
   `save` (each networkable node carries `save` = base64 `ProtoBuf.Entity` of `Save(forDisk)` +
-  `PostSave`, `tools/tap/src/EntitySave.cs`; a node the call killed: `"destroyed":true`, no save,
+  `PostSave`, `tools/tap/src/EntitySave.cs`, and `save_rt`, the RealTimeSinceStartup it ran at; a node the call killed: `"destroyed":true`, no save,
   its entry net id (Kill drops `net`; captures before 2026-11-20 wrote `"id":null`: `replay vectors`
   fills it by position from a raw probe.jsonl, loading a stored vector pairs it by type and order or
   skips it, rule in crates/rsf-vectors/src/killed.rs); a save that throws (a probe before
@@ -295,7 +297,13 @@ offline in milliseconds (no vanilla, no replay, no gate).
   leak check). Pre nodes load from their `save` like a live server's save (`SpawnPins::live_save`,
   awake players), invokers come from `#[hit]`/`#[port]`, one per `/// port:` line (a later line's only
   for a tag no port carries: `vector::Alias`); a vector's method no tag spells as it does runs under
-  its namespace-less, `+`-nested or accessor-less spelling (`vector/spelling.rs`). Post is compared as
+  its namespace-less, `+`-nested or accessor-less spelling (`vector/spelling.rs`). A `Load(LoadInfo)` override's
+  fresh `this` is built from the record, whose `BaseEntity.Load` part ours does at spawn (`vector/loaded.rs`): its vector
+  checks the whole loaded entity, but for the group (`Spawn`'s until every Load is done) and what a more derived
+  override loads after the call, which start at pre's values. A call that gives `this` its net id (`InitLoad`) is
+  compared on it, as the field `net.ID` (`rsf_vectors::born`). A node killed before the call is built alive if the fn
+  never reads `IsDestroyed` and ours' call doesn't kill it, else the vector skips. `vector/hold.rs` puts back what the
+  restore can't take from a save: a container without a uid yet, a ResearchTable's own save clock, a player's shelter count. Post is compared as
   save-proto leaves; `out` params and statics no save holds, as the invoker reports them (`vector/answers.rs`).
   A Save vector's recorded msg is compared with ours' whole save of `this` (`Observed::msg_chain`).
   A vector with a pre field ours doesn't model runs anyway. A pass stands. A fail is

@@ -1,7 +1,6 @@
 //! `HalloweenDungeon` (the portal into a procedural dungeon): lifetime, exit radiation, collapse,
-//! save/load. Breadth pass: unwired. The dungeon entity's queries and kills are [`DungeonHost`]'s.
+//! load (Save: `entity::class_saves`). Breadth pass: unwired. The dungeon entity's queries and kills are [`DungeonHost`]'s.
 
-use rsf_proto::generated::global::NetworkableId;
 use rsf_proto::generated::protobuf::IOEntity as IoEntity;
 
 /// `HalloweenDungeon` server state.
@@ -121,14 +120,6 @@ pub fn clear_all_entities_in_dungeon(s: &HalloweenDungeonState, host: &mut dyn D
         }
         host.kill(e);
     }
-}
-
-/// port: HalloweenDungeon.Save (after base) — `ioEntity.genericEntRef3/genericFloat1/genericFloat2`.
-#[crate::probe::hit]
-pub fn save(s: &HalloweenDungeonState, io: &mut IoEntity) {
-    io.generic_ent_ref3 = NetworkableId(s.dungeon_uid);
-    io.generic_float1 = s.seconds_used;
-    io.generic_float2 = s.time_alive;
 }
 
 /// port: HalloweenDungeon.Load (after base) — disk loads only.

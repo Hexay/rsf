@@ -138,6 +138,7 @@ fn bow_reload_fills_the_magazine_and_the_arrow_sticks_in_the_player_it_hurts() {
         for_connection: crate::net::ConnId(1),
         time: 0.0,
         frame: 0,
+        real: None,
         for_disk: false,
     };
     let snap = crate::entity::save::save(w, *e, info).unwrap();
@@ -279,6 +280,7 @@ fn a_weapon_mods_item_entity_saves_as_a_projectile_weapon_mod() {
         for_connection: crate::net::ConnId(1),
         time: 0.0,
         frame: 0,
+        real: None,
         for_disk: true,
     };
     let snap = crate::entity::save::save(w, e, info).unwrap();

@@ -12,6 +12,8 @@ mod spray;
 pub mod state;
 mod sync;
 
+pub use sync::reset as reset_sync_vars;
+
 use bevy_ecs::prelude::*;
 use rsf_proto::generated::protobuf::Entity as ProtoEntity;
 

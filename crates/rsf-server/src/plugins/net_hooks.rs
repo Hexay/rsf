@@ -25,6 +25,11 @@ pub fn can_network_to(world: &mut World, target: Entity, viewer: Entity) -> Opti
     call_out(world, Hook::CanNetworkTo, target, Some(viewer), Args::default()).1
 }
 
+/// Whether a plugin takes [`entity_saved`].
+pub fn edits_saves() -> bool {
+    subscribed(Hook::OnEntitySaved)
+}
+
 /// OnEntitySaved(entity, saveInfo) — BaseNetworkable.ToStream after `Save`, before the write, for
 /// a connection only (Oxide's IOnEntitySaved skips disk saves); `viewer` = `forConnection`'s
 /// player, `msg` the proto (Bytes), replaced by a plugin's edit. Returns whether it was edited.
