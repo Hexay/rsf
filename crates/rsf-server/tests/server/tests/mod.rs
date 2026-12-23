@@ -61,6 +61,7 @@ mod director;
 mod disconnect;
 mod net_ids;
 mod notify;
+mod npc_points;
 mod npcs;
 mod explosive_fall;
 mod explosives;

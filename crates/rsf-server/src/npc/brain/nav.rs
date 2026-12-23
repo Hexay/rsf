@@ -97,13 +97,10 @@ impl Nav for Live<'_> {
         self.point(point).map_or(0.0, |p| p.1)
     }
     fn set_used_by(&mut self, point: u64, duration: Option<f32>) {
-        let until = duration.map_or(f32::INFINITY, |d| self.now() + d);
-        self.used.insert(point, (self.uid, until));
+        self.claim(point, duration);
     }
     fn clear_if_used_by(&mut self, point: u64) {
-        if self.used.get(&point).is_some_and(|u| u.0 == self.uid) {
-            self.used.remove(&point);
-        }
+        self.release(point);
     }
     /// `BaseNavigator.Path`: set by an `NPCSpawner` only (none spawns ours).
     fn nav_path(&mut self) -> Option<u64> {

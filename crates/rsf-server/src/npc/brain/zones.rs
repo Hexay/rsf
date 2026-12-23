@@ -146,8 +146,7 @@ impl ZoneHost for Live<'_> {
         self.pos_of(id)
     }
     fn point_user(&mut self, point: u64) -> Option<u64> {
-        let now = self.now();
-        self.used.get(&point).filter(|u| u.1 > now).map(|u| u.0)
+        self.user_of(point)
     }
     fn is_player(&mut self, id: u64) -> bool {
         self.ent(id).is_some_and(|e| self.is_player_like(e))

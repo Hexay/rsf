@@ -48,7 +48,7 @@ impl Live<'_> {
         self.with_zone(zi, |z, h| {
             let r = best_roam_point(Some(z), h, q);
             if tracing::enabled!(target: "rsf_server::npc", tracing::Level::TRACE) {
-                let near: Vec<_> = z.moves.iter().filter(|p| rsf_ai::math::distance(p.pos, anchor) < 8.0).map(|p| (p.id, p.pos, p.active, h.used.get(&p.id).copied())).collect();
+                let near: Vec<_> = z.moves.iter().filter(|p| rsf_ai::math::distance(p.pos, anchor) < 8.0).map(|p| (p.id, p.pos, p.active, h.user_of(p.id))).collect();
                 tracing::trace!(target: "rsf_server::npc", "npc roampick {} anchor {anchor:?} pos {pos:?} fwd {fwd:?} home {max_home} max {max_dist} -> {r:?} near {near:?}", h.uid);
             }
             r
