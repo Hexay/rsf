@@ -47,6 +47,7 @@ impl RunningServer {
     /// Loads the map, binds, and starts both threads.
     pub fn spawn(mut cfg: ServerConfig, auth: Box<dyn Auth>) -> Result<Self, Error> {
         let lockstep = crate::determinism::lockstep_defaults(&mut cfg);
+        cfg.determ.start_follows = true;
         let determ = cfg.determ.clone();
         let (map, content, combat) = load_world(&cfg)?;
         let (input, input_rx) = mpsc::channel::<SimInput>();

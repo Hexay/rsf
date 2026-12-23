@@ -23,7 +23,7 @@ mod strafe;
 pub(crate) mod targets;
 mod vector;
 pub mod water;
-pub(crate) mod wreck;
+pub mod wreck;
 mod zones;
 
 pub use convars::Convars;

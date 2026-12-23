@@ -95,6 +95,7 @@ mod occlusion_trace;
 mod persist_held_saving;
 mod persist_save_list;
 mod persist_spawn_takes;
+mod persist_boot_cache;
 mod persist_write;
 mod plugins_effects;
 mod populate_collider_pins;

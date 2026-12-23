@@ -151,7 +151,7 @@ impl HuntEnv for Predator {
 
     /// `droppedItem.item.MarkDirty()` → `WorldItem.OnItemDirty` → `DoItemNetworking`.
     fn mark_item_dirty(&mut self, id: u64) {
-        self.on_food(id, crate::entity::invoke_lockstep::send_item_update);
+        self.on_food(id, crate::entity::world_item::on_item_dirty);
     }
 
     fn right(&mut self) -> V3 {

@@ -159,11 +159,12 @@ pub(crate) fn send_update(world: &mut World, player: Entity) {
         msg.entity_id = NetworkableId(world.get::<Networkable>(s).map_or(0, |n| n.id.0));
     }
     for c in world.get::<Looting>(player).map(|l| l.containers.clone()).unwrap_or_default() {
-        if let LootRef::Inventory(e) = c
-            && let Some(mut inv) = world.get_mut::<LootInventory>(e)
-        {
-            // Sent as it is now: earlier changes need no update of their own.
-            super::nested::take_dirty(&mut inv.0);
+        if let LootRef::Inventory(e) = c {
+            crate::entity::contents_dirty::apply(world, e);
+            if let Some(mut inv) = world.get_mut::<LootInventory>(e) {
+                // Sent as it is now: earlier changes need no update of their own.
+                super::nested::take_dirty(&mut inv.0);
+            }
         }
         msg.containers.extend(container(world, c).map(save_container));
     }
@@ -252,6 +253,7 @@ pub fn loot_tick(world: &mut World) {
             let changed = match dirty.iter().find(|(s, _)| *s == src) {
                 Some(&(_, d)) => d,
                 None => {
+                    crate::entity::contents_dirty::apply(world, src);
                     let d = world.get_mut::<LootInventory>(src).is_some_and(|mut c| super::nested::take_dirty(&mut c.0));
                     if d {
                         crate::deployable::display::on_loot_dirty(world, src);

@@ -122,6 +122,8 @@ fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
     }
     crate::combat::corpse::drop_items(world, e);
     crate::deployable::signs::reset_sync_vars(world, e);
+    // TerminateOnServer's InvalidateNetworkCache
+    super::net_cache::invalidate(world, e);
     world.despawn(e);
 }
 

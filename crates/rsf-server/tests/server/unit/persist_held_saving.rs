@@ -1,7 +1,8 @@
 use bevy_ecs::prelude::*;
 
 use rsf_server::entity::{NetId, NetIndex, Networkable};
-use rsf_server::item::Item;
+use rsf_server::item::container::Accept;
+use rsf_server::item::{Item, ItemContainer};
 use rsf_server::persist::held_saving::*;
 use rsf_server::persist::save_list::{SaveList, Unsaved};
 
@@ -13,6 +14,26 @@ fn held_item(world: &mut World, uid: u64, unsaved: bool) -> (Item, Entity) {
     let mut item = Item::new(uid - 1, &def, 1, 0);
     item.held_entity = uid;
     (item, e)
+}
+
+/// A mod put on a gun an NPC already carries (`ScientistNPC.EquipWeapon`) saves only once the gun does.
+#[test]
+fn a_mod_on_a_forbidden_gun_is_not_saved() {
+    let mut world = World::new();
+    world.init_resource::<SaveList>();
+    world.init_resource::<NetIndex>();
+    let (mut gun, _) = held_item(&mut world, 11, false);
+    let (sight, e) = held_item(&mut world, 21, false);
+    let mut contents = ItemContainer::server_initialize(30, 4, 0, 0, Accept::Any);
+    contents.insert(sight).unwrap();
+    gun.contents = Some(Box::new(contents));
+    set_mod_parent(&mut world, &gun);
+    assert!(world.resource::<SaveList>().contains(e));
+    forbid(&mut world, [&Item { contents: None, ..gun.clone() }]);
+    set_mod_parent(&mut world, &gun);
+    assert!(!world.resource::<SaveList>().contains(e));
+    restore(&mut world, &gun);
+    assert!(world.resource::<SaveList>().contains(e));
 }
 
 #[test]

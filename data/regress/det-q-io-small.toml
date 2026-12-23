@@ -37,7 +37,7 @@ max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 41
+max_state_diffs = 31
 min_det_prefix = 1921
 absent = [
     "det @ draws: first parting: vanilla frame #, draw # of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/NPCPlayer.TickMovement/#### / ours InvokeHandlerBase`#.DoTick/AutoTurret.SendAimDir/####",
@@ -57,5 +57,6 @@ absent = [
     "det @ sends: conn # send #####: vanilla RPCMessage(##B #d###b#) at ###, ours RPCMessage(##B ###fc##) at ###",
     "det @ sends: conn # send #####: vanilla Entities(###B #ba#b##) at ###, ours Entities(###B ######e) at ###",
     "det @ sends: conn # send #####: out of order in frame ####: vanilla sends Entities(###B ####d#d) first, ours Entities(###B ###fe#c)",
+    "det @ sends: conn # send #####: vanilla Entities(##B #ccc###) at ####, ours Entities(##B ###f###) at ####",
 ]
-causes = ["det @ sends: conn # send #####: vanilla Entities(##B #ccc###) at ####, ours Entities(##B ###f###) at ####"]
+causes = ["det @ sends: conn # send #####: vanilla Entities(##B ###adbd) at ####, ours Entities(##B #d##c#f) at ####"]

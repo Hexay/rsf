@@ -61,6 +61,7 @@ pub mod map_entities;
 pub mod map_post;
 pub mod map_spawn;
 pub mod msg_pool;
+pub mod contents_dirty;
 pub mod net_cache;
 pub mod net_queue;
 pub mod net_cached;
