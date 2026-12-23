@@ -91,6 +91,7 @@ mod life_stats;
 mod liquids;
 mod livestock;
 mod livestock_timers;
+mod invoke_effects;
 mod train_sync;
 mod train_space;
 mod loot_container_io;
