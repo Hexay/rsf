@@ -40,6 +40,7 @@ pub fn add_mod(world: &mut World, weapon: &mut Item, shortname: &str) -> bool {
     if let (Some(me), Some(we)) = (entity_of(world, held_id), entity_of(world, weapon.held_entity)) {
         held::attach_to_entity(world, me, we, 0);
     }
+    crate::persist::held_saving::set_mod_parent(world, weapon);
     true
 }
 
