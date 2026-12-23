@@ -72,7 +72,7 @@ fn run(world: &mut World) {
             Invoke::DetectLongRange => crate::weapons::metal_detector::detect_long_range(world, e),
             Invoke::SendNearestDistance => crate::weapons::metal_detector::send_nearest_distance(world, e),
             Invoke::ShieldBlockTick => crate::entity::shield::run_block_tick(world, e),
-            Invoke::SetFullySpun =>crate::autoturret::spin::set_fully_spun(world, e),
+            Invoke::SetFullySpun => crate::autoturret::spin::set_fully_spun(world, e),
             Invoke::StopMainTrigger => crate::autoturret::spin::stop_main_trigger(world, e),
             Invoke::SpinConditionLoss => {
                 let next = at + 1.0 - world.resource::<SimTime>().seconds();

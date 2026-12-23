@@ -7,14 +7,13 @@ use rsf_net::NetReader;
 use rsf_proto::generated::unityengine::Vector3;
 
 use super::held::{Held, entity_flags, owner_item_lose_condition};
-use super::held_port::{get_owner_player, is_shield};
+use super::held_port::{get_owner_player, held_has_flag as has_flag, is_shield};
 use super::holster::update_shield_state;
 use super::invoke::{Invoke, Invokes};
 use super::invoke_lockstep::{cancel, invoke_repeating, pending, rearm};
 use super::player::Player;
 use super::player_held::get_held_entity;
 use super::rpc_server::RpcError;
-use super::state_port::has_flag;
 use super::{Networkable, Transform};
 use crate::base::flags::{BROKEN, RESERVED6};
 use crate::combat::hit::HitInfo;
