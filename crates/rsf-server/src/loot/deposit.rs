@@ -5,6 +5,7 @@ use bevy_ecs::prelude::*;
 
 use super::LootInventory;
 use super::panel::{Looting, clear, mark_dirty};
+use super::player_loot::LootRef;
 use crate::entity::NetIds;
 use crate::entity::bounds::{distance, eyes_position};
 use crate::entity::held_parent::on_entered_loot;
@@ -16,9 +17,16 @@ use crate::truth::ItemDefinitions;
 /// nested in its items (a backpack's, a weapon's contents).
 #[crate::probe::hit]
 pub fn looted_container(world: &World, player: Entity, container: u64) -> Option<Entity> {
-    let src = world.get::<Looting>(player)?.source?;
-    let inv = world.get::<LootInventory>(src)?;
-    super::nested::container(&inv.0, container).map(|_| src)
+    let l = world.get::<Looting>(player)?;
+    let holds = |e: Entity| world.get::<LootInventory>(e).and_then(|i| super::nested::container(&i.0, container)).is_some();
+    let looted = l.containers.iter().filter_map(|c| if let LootRef::Inventory(e) = *c { Some(e) } else { None });
+    l.source.into_iter().chain(looted).find(|&e| holds(e))
+}
+
+/// More than 3 m from the looted entity (`src`: the one that holds the container, a lift's car's module storage).
+fn out_of_reach(world: &World, player: Entity, src: Entity) -> bool {
+    let source = world.get::<Looting>(player).and_then(|l| l.source).filter(|&s| crate::deployable::car_lift::loot::is_lift(world, s));
+    distance(world, source.unwrap_or(src), eyes_position(world, player)) > 3.0
 }
 
 /// The open loot panel's source, if it has a container.
@@ -39,7 +47,7 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
     if Some(container) == root && crate::base::storage::deposit(world, player, src, uid, slot, amount) {
         return;
     }
-    if world.get_entity(src).is_err() || distance(world, src, eyes_position(world, player)) > 3.0 {
+    if world.get_entity(src).is_err() || out_of_reach(world, player, src) {
         clear(world, player);
         return;
     }

@@ -50,6 +50,7 @@ fn handler(key: &str) -> Option<Handler> {
         .or_else(|| quarry::handler(key))
         .or_else(|| excavator::handler(key))
         .or_else(|| boat_station::handler(key))
+        .or_else(|| car_lift::rpc::handler(key))
         .or_else(|| (key == "ElevatorLift.Server_RaiseLowerFloor").then_some(elevator::lift::rpc_raise_lower_floor as Handler))
         .or_else(|| (key == "HackableLockedCrate.RPC_Hack").then_some(crate::loot::hackable::rpc_hack as Handler))
         .or_else(|| (key == "CollectableEasterEgg.RPC_StartPickUp").then_some(crate::events::hunt::rpc_start_pick_up as Handler))

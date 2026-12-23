@@ -7,6 +7,7 @@ use crate::trace::traced;
 
 /// `FinishDestroyingChassis` (the chassis-destroy invoke).
 pub const FINISH_DESTROYING_CHASSIS: &str = "FinishDestroyingChassis";
+const TIME_TO_DESTROY_CHASSIS: f32 = 10.0;
 /// `MoveLiftUp` / `MoveLiftDown` invokes (animation: [`move_lift_up`], [`move_lift_down`]).
 pub const MOVE_LIFT_UP: &str = "ModularCarGarage.MoveLiftUp";
 pub const MOVE_LIFT_DOWN: &str = "ModularCarGarage.MoveLiftDown";
@@ -43,6 +44,8 @@ pub struct Garage {
     pub magnet_snap: bool,
     /// `playerTrigger != null`.
     pub has_player_trigger: bool,
+    /// SetOccupantState stopped at a RefreshLoot of the host's ([`GarageEnv::refresh_loot`]).
+    pub loot_pending: bool,
 }
 
 /// SetOccupantState's arguments.
@@ -91,8 +94,9 @@ pub trait GarageEnv {
     fn magnet_snap(&mut self, id: u64, car: u64);
     /// `playerTrigger.HasAnyContents`.
     fn player_trigger_has_any_contents(&mut self, id: u64) -> bool;
-    /// `RefreshLoot`: each looting player's `loot.Clear()` then `PlayerOpenLoot`.
-    fn refresh_loot(&mut self, id: u64);
+    /// `RefreshLoot`: each looting player's `loot.Clear()` then `PlayerOpenLoot`. `true`: the host does it once the
+    /// graph is back in the world, then calls [`refresh_lift_state`] and [`hold_occupant`].
+    fn refresh_loot(&mut self, id: u64) -> bool;
     /// `Vis.Colliders(position, radius, layerMask)`: each sleeping attached rigidbody woken.
     fn wake_rigidbodies(&mut self, id: u64, radius: f32, mask: i32);
     /// `vehicleLiftAnim`: `None` when the garage has none.
@@ -154,7 +158,10 @@ pub fn set_occupant_state(io: &mut Io, env: &mut dyn GarageEnv, id: u64, g: &mut
         io.send(id, Send::Update);
         if had_editable != editable {
             // EditableOccupantLeft / EditableOccupantEntered: both RefreshLoot
-            env.refresh_loot(id);
+            g.loot_pending = env.refresh_loot(id);
+            if g.loot_pending {
+                return;
+            }
         }
         refresh_lift_state(io, env, id, g, false);
     })
@@ -259,8 +266,24 @@ pub fn stop_chassis_destroy(io: &mut Io, id: u64) {
         if io.is_invoking(id, FINISH_DESTROYING_CHASSIS) {
             io.cancel_invoke(id, FINISH_DESTROYING_CHASSIS);
         }
-        io.flags_scope(id, Some(Send::Update), |io| io.m(id).set(RESERVED6, false));
+        set_destroying_chassis(io, id, false);
     })
+}
+
+/// port: ModularCarGarage.RPC_StartDestroyingChassis — past its car's `HasAnyModules`.
+pub fn start_destroying_chassis(io: &mut Io, id: u64) {
+    io.invoke_in(id, FINISH_DESTROYING_CHASSIS, TIME_TO_DESTROY_CHASSIS);
+    set_destroying_chassis(io, id, true);
+}
+
+/// `Flag_DestroyingChassis`.
+pub fn set_destroying_chassis(io: &mut Io, id: u64, on: bool) {
+    io.flags_scope(id, Some(Send::Update), |io| io.m(id).set(RESERVED6, on));
+}
+
+/// `Flag_EnteringKeycode`.
+pub fn set_entering_keycode(io: &mut Io, id: u64, on: bool) {
+    io.flags_scope(id, Some(Send::Update), |io| io.m(id).set(RESERVED9, on));
 }
 
 /// port: ModularCarGarage.ServerInit — after the base's; `magnetSnap` is the host's.
@@ -290,6 +313,13 @@ pub fn fixed_update(io: &mut Io, env: &mut dyn GarageEnv, id: u64, g: &mut Garag
         update_player_obstructing(io, id, any);
     }
     update_car_occupant(io, env, id, g);
+    if !g.loot_pending {
+        hold_occupant(io, env, id, g);
+    }
+}
+
+/// FixedUpdate past UpdateCarOccupant.
+pub fn hold_occupant(io: &mut Io, env: &mut dyn GarageEnv, id: u64, g: &mut Garage) {
     let car = occupant(env, id, g);
     match car {
         Some(c) if env.car_could_be_edited(c) && env.car_speed(c) <= 1.0 => {

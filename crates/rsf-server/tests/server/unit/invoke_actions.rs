@@ -34,7 +34,6 @@ fn sources() -> invoke_scan::Sources {
 const IO_OPEN: &[(&str, &str)] = &[
     ("ElectricGenerator.ForcePuzzleReset", "on InvokeHandler (spawn_group::invokes)"),
     ("PhoneController.WatchForDisconnects", "a display timer (deployable::media)"),
-    ("FinishDestroyingChassis", "TODO: the car lift's RPCs aren't ported"),
 ];
 
 /// rsf-io's own handler: what it queues against `tick::run_invoke`, and what that hands the host

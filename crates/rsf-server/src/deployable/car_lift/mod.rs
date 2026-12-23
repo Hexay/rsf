@@ -1,11 +1,13 @@
 //! ModularCarGarage on the live server: its rules are `rsf_io::garage`, its On is the io node's
 //! (`rsf_io::device::cable`); here its record, triggers, life cycle and FixedUpdate. The platform's clip and poses:
 //! [`platform`]; the car on it: [`host`]. Without `carlift.json` a lift has no occupant.
-//! TODO(exact): its RPCs, looting and the chassis destroy.
+//! Its RPCs: [`rpc`]; its panel: [`loot`].
 
 mod fields;
 pub mod host;
+pub mod loot;
 pub mod platform;
+pub mod rpc;
 
 use bevy_ecs::prelude::*;
 use rsf_io::garage::{self, Garage, GarageEnv, LiftState, OccupantLock};
@@ -34,6 +36,8 @@ pub struct CarLift {
     /// TODO(exact): a HashSet reuses the slots of those that left.
     in_zone: Vec<Entity>,
     trigger_car: Option<Entity>,
+    /// `lootingPlayers`. TODO(exact): a HashSet reuses the slots of those that left.
+    looting: Vec<Entity>,
     /// `magnetSnap.prevSnapLocation`.
     prev_snap: Vec3,
     /// A live snapshot's lift, whose triggers fill only at the next physics step.
@@ -98,10 +102,15 @@ pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
     }));
 }
 
+/// `carOccupant`.
+fn car_occupant(world: &World, l: &CarLift) -> Option<Entity> {
+    let locked = l.garage.locked_occupant.and_then(|id| networkable_port::find(world, NetId(id)));
+    locked.or(l.trigger_car).filter(|&c| world.get::<Networkable>(c).is_some())
+}
+
 /// `carOccupant`, once fully spawned.
 fn occupant(world: &World, l: &CarLift) -> Option<Entity> {
-    let locked = l.garage.locked_occupant.and_then(|id| networkable_port::find(world, NetId(id)));
-    locked.or(l.trigger_car).filter(|&c| networkable_port::is_fully_spawned(world, c))
+    car_occupant(world, l).filter(|&c| networkable_port::is_fully_spawned(world, c))
 }
 
 /// `OnFlagsChanged`'s UpdateOccupantMode (`rsf_io::garage`), here for changes made inside and outside the graph.
@@ -174,7 +183,17 @@ fn fixed_update(world: &mut World, e: Entity) {
             garage::update_player_obstructing(io, id, any);
         }
     });
-    with_lift(world, e, |io, env, id, g| garage::fixed_update(io, env, id, g));
+    let refresh = with_lift(world, e, |io, env, id, g| {
+        garage::fixed_update(io, env, id, g);
+        std::mem::take(&mut g.loot_pending)
+    });
+    if refresh == Some(true) {
+        loot::refresh_loot(world, e);
+        with_lift(world, e, |io, env, id, g| {
+            garage::refresh_lift_state(io, env, id, g, false);
+            garage::hold_occupant(io, env, id, g);
+        });
+    }
 }
 
 /// Killed cars leave the trigger and the lock (Unity's null); a replay's pinned car has no body to hold.

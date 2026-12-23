@@ -23,6 +23,8 @@ pub enum LootRef {
     Corpse(Entity, usize),
     /// A horse's storage (`true`) or equipment.
     Horse(Entity, bool),
+    /// A modular car's chassis container (`true`) or its modules'.
+    Modular(Entity, bool),
 }
 
 impl LootRef {
@@ -30,7 +32,7 @@ impl LootRef {
     fn entity_owner(self) -> Option<Entity> {
         match self {
             LootRef::Player(..) => None,
-            LootRef::Inventory(e) | LootRef::Corpse(e, _) | LootRef::Horse(e, _) => Some(e),
+            LootRef::Inventory(e) | LootRef::Corpse(e, _) | LootRef::Horse(e, _) | LootRef::Modular(e, _) => Some(e),
         }
     }
 }
@@ -47,6 +49,7 @@ pub fn container(world: &World, c: LootRef) -> Option<&ItemContainer> {
         LootRef::Horse(e, storage) => world
             .get::<crate::vehicle::horse_inventory::HorseInventories>(e)
             .map(|inv| if storage { &inv.0 } else { &inv.1 }),
+        LootRef::Modular(e, chassis) => crate::vehicle::modular_car::edit::container(world, e, chassis),
     }
 }
 

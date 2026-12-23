@@ -112,8 +112,10 @@ impl GarageEnv for LiftHost<'_> {
     fn player_trigger_has_any_contents(&mut self, _id: u64) -> bool {
         self.lift(|l| l.player_inside).unwrap_or(false)
     }
-    /// TODO(exact): nobody loots a lift until RPC_OpenLoot is ported.
-    fn refresh_loot(&mut self, _id: u64) {}
+    /// A looter's panel opens and closes through the world's flags: `fixed_update` does it.
+    fn refresh_loot(&mut self, _id: u64) -> bool {
+        self.lift(|l| !l.looting.is_empty()).unwrap_or(false)
+    }
 
     /// TODO(exact): only cars and bikes sleep in the PhysX scene as vehicles here; the other rigidbodies aren't woken.
     fn wake_rigidbodies(&mut self, _id: u64, radius: f32, mask: i32) {

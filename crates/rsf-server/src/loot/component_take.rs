@@ -61,6 +61,22 @@ pub fn take_out(
     true
 }
 
+/// Slot 0 of `e`'s inventory, a stack at most: split off, or all of it unlocked (`LockUnlock(false)`).
+pub fn take_stack(world: &mut World, e: Entity) -> Option<Item> {
+    let inv = &world.get::<crate::loot::LootInventory>(e)?.0;
+    let mut item = inv.items[inv.slot(0)?].clone();
+    let (uid, stack) = (item.uid, world.resource::<ItemDefinitions>().get(item.itemid)?.stackable);
+    let left = (item.amount - stack).max(0);
+    if left > 0 {
+        item.uid = world.resource_mut::<crate::entity::NetIds>().take().0;
+        item.amount = stack;
+    } else {
+        item.flags &= !crate::item::item_flags::IS_LOCKED;
+    }
+    settle_in(&mut world.get_mut::<crate::loot::LootInventory>(e)?.0, uid, left);
+    Some(item)
+}
+
 /// `settle` for an item `uid` in `c`: removed, or left at `left`.
 pub fn settle_in(c: &mut crate::item::ItemContainer, uid: u64, left: i32) {
     if let Some(i) = c.items.iter().position(|x| x.uid == uid) {

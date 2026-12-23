@@ -12,7 +12,6 @@ use crate::entity::rpc_server::RpcError;
 use crate::loot::panel::player_open_loot;
 use crate::rpc_surface::dispatch::{conditions, decl_for};
 
-// TODO: ModularCarGarage's RPC_RequestAddLock, RPC_RequestRemoveLock and RPC_RequestNewCode, with the lift (`rsf_io::garage`)
 const RPCS: [&str; 5] = [
     "VehicleModuleStorage.RPC_Open",
     "ModularCar.RPC_OpenFuelWithKeycode",

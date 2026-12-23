@@ -213,6 +213,7 @@ pub fn clear(world: &mut World, player: Entity) {
     crate::io::fog::player_stopped_looting(world, source);
     crate::deployable::excavator::player_stopped_looting(world, source, player);
     set_open(world, source, false);
+    crate::deployable::car_lift::loot::player_stopped_looting(world, source, player);
     crate::deployable::display::vending_guard::stopped_looting(world, source, player);
     if crate::autoturret::brain(world, source).is_some() {
         crate::autoturret::weapon::player_stopped_looting(world, source);
@@ -279,7 +280,8 @@ pub fn loot_tick(world: &mut World) {
                     && !crate::combat::corpse_loot::is_corpse(world, src)
                     && !crate::vehicle::horse_inventory::loot::is_horse(world, src))
                 || !crate::deployable::display::vending_invisible::can_be_looted(world, src)
-                || !crate::vehicle::engine::heli_flares::can_be_looted(world, src);
+                || !crate::vehicle::engine::heli_flares::can_be_looted(world, src)
+                || !crate::deployable::car_lift::loot::can_be_looted(world, src);
             if gone || distance(world, src, eyes_position(world, p)) > 3.0 {
                 clear(world, p);
             }

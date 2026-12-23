@@ -21,11 +21,19 @@ use crate::vehicle::engine::Engine;
 use crate::vehicle::modular_car::lift_hold;
 
 const LIFT: u32 = 0x7500_0001;
-const CAR: u32 = 0x7500_0002;
-const COCKPIT: u32 = 0x7500_0003;
-const ENGINE: u32 = 0x7500_0004;
+pub(super) const CAR: u32 = 0x7500_0002;
+pub(super) const COCKPIT: u32 = 0x7500_0003;
+pub(super) const ENGINE: u32 = 0x7500_0004;
+pub(super) const COCKPIT_ITEM: i32 = 750_003;
+pub(super) const ENGINE_ITEM: i32 = 750_004;
 const SEAT: u32 = 0x7500_0005;
 const GEN: u32 = 0x7500_0006;
+pub(super) const TRUNK: u32 = 0x7500_0007;
+pub(super) const BOX: u32 = 0x7500_0008;
+pub(super) const TANK: u32 = 0x7500_0009;
+pub(super) const TRUNK_ITEM: i32 = 750_007;
+pub(super) const METAL: i32 = 750_010;
+pub(super) const CRUDE: i32 = 750_011;
 const LIFT_PATH: &str = "assets/test/lift.prefab";
 /// Vehicle_World.
 const LAYER: u8 = 13;
@@ -40,15 +48,38 @@ fn content() -> Content {
     let slot = |main: bool| json!({"type": "Electric", "mainPowerSlot": main, "rootConnectionsOnly": false, "niceName": "Power", "wireColour": "Gray", "lineThickness": 0.0});
     const VEHICLE: [&str; 2] = ["BaseVehicle", "BaseMountable"];
     let car = json!({"startHealth": 300.0, "fuelStoragePrefab": "assets/test/fuel.prefab", "rigidBody": "Rigidbody:car", "moduleSockets": [{}, {}]});
-    add(LIFT, "lift", &["ModularCarGarage", "ContainerIOEntity", "IOEntity", "DecayEntity"], json!({"ioType": "Electric", "inputs": [slot(true)], "outputs": [], "startHealth": 100.0}));
+    add(LIFT, "lift", &["ModularCarGarage", "ContainerIOEntity", "IOEntity", "DecayEntity"], json!({"ioType": "Electric", "inputs": [slot(true)], "outputs": [], "startHealth": 100.0,
+        "lootPanelName": "vehicleediting", "lockResourceCost": {"itemDef": "item:metal.fragments", "amount": 75.0}}));
     add(GEN, "generator", &["ElectricGenerator", "IOEntity", "DecayEntity"], json!({"ioType": "Electric", "electricAmount": 100.0, "inputs": [], "outputs": [slot(false)]}));
     add(CAR, "car", &[&["ModularCar", "BaseModularVehicle", "GroundVehicle"][..], &VEHICLE].concat(), car);
     let cockpit = json!({"startHealth": 200.0, "mountPoints": [{"isDriver": true, "prefab": "assets/test/seat.prefab"}]});
     add(COCKPIT, "cockpit", &[&["VehicleModuleSeating", "BaseVehicleModule"][..], &VEHICLE].concat(), cockpit);
     add(ENGINE, "engine", &[&["VehicleModuleEngine", "BaseVehicleModule"][..], &VEHICLE].concat(), json!({"startHealth": 200.0}));
     add(SEAT, "seat", &["ModularCarSeat", "MouseSteerableSeat", "BaseVehicleSeat", "BaseVehicleMountPoint", "BaseMountable"], json!({"startHealth": 100.0}));
+    add(TRUNK, "trunk", &[&["VehicleModuleStorage", "VehicleModuleSeating", "BaseVehicleModule"][..], &VEHICLE].concat(), json!({"startHealth": 200.0}));
+    add(BOX, "box", &["StorageContainer", "DecayEntity"], json!({"startHealth": 100.0, "inventorySlots": 6}));
+    let tank = json!({"ioType": "LiquidOil", "inputs": [], "outputs": [], "numSlots": 1, "maxStackSize": 2000, "allowedContents": "-1", "startHealth": 100.0});
+    add(TANK, "tank", &["LiquidContainerCrude", "LiquidContainer", "ContainerIOEntity", "IOEntity", "DecayEntity"], tank);
     files[1] = Value::Array(list).to_string();
+    let mut comps: Value = serde_json::from_str(&files[2]).unwrap();
+    // without bounds nothing is ever visible (`guards::visible_ray`)
+    let bounds = json!({"center": {"x": 0.0, "y": 1.35, "z": 0.0}, "extents": {"x": 1.5, "y": 1.35, "z": 1.5}});
+    comps["prefabs"].as_array_mut().unwrap().push(json!({"prefabID": LIFT, "path": LIFT_PATH, "bounds": bounds, "components": []}));
+    files[2] = comps.to_string();
+    let mut items: Vec<Value> = serde_json::from_str(&files[3]).unwrap();
+    for (itemid, name, stack) in [(METAL, "metal.fragments", 1000), (CRUDE, "crude.oil", 500)] {
+        items.push(json!({"itemid": itemid, "shortname": name, "stackable": stack, "flags": "0", "itemType": "Generic","category": "Resources",
+            "condition": {"enabled": false, "max": 0.0}, "components": []}));
+    }
+    for (itemid, name) in [(COCKPIT_ITEM, "cockpit"), (ENGINE_ITEM, "engine"), (TRUNK_ITEM, "trunk")] {
+        items.push(json!({"itemid": itemid, "shortname": format!("vehicle.test.{name}"), "stackable": 1, "category": "Component",
+            "condition": {"enabled": true, "max": 200.0, "repairable": true},
+            "components": [{"$type": "ItemModVehicleModule", "entityPrefab": format!("assets/test/{name}.prefab"), "socketsTaken": 1}]}));
+    }
+    files[3] = Value::Array(items).to_string();
     let mut truth = crate::truth::parse(&files).unwrap();
+    let engine = json!({"$itemid": ENGINE_ITEM, "time": 1.0, "amountToCreate": 1, "ingredients": [{"itemDef": "item:metal.fragments", "amount": 100.0}]});
+    truth.blueprints = crate::truth::blueprints::Blueprints::from_json(&json!({"blueprints": [engine]}).to_string(), &truth.items).unwrap();
     crate::truth::car_lift::apply(&mut truth.prefabs, &platform().to_string()).unwrap();
     let mut library = ColliderLibrary::default();
     let shape = PartShape::Box { center: PVec3::ZERO, size: v3(0.8, 0.8, 0.8) };
@@ -68,15 +99,15 @@ fn platform() -> Value {
         "occupant_zone": {"chain": [arm, end], "center": [0.0, 0.0, 0.0], "size": [2.0, 1.0, 2.0], "layers": 1 << LAYER}}})
 }
 
-struct Rig {
-    h: Harness,
-    lift: Entity,
-    car: Entity,
+pub(super) struct Rig {
+    pub h: Harness,
+    pub lift: Entity,
+    pub car: Entity,
 }
 
-const AT: Vec3 = Vec3::new(0.0, 30.0, 0.0);
+pub(super) const AT: Vec3 = Vec3::new(0.0, 30.0, 0.0);
 
-fn spawn(w: &mut World, prefab: u32, at: Vec3, parent: Option<Entity>) -> Entity {
+pub(super) fn spawn(w: &mut World, prefab: u32, at: Vec3, parent: Option<Entity>) -> Entity {
     let e = crate::entity::spawn::spawn_prefab(w, prefab, at, Vec3::ZERO, Vec3::new(1.0, 1.0, 1.0)).unwrap();
     crate::lifecycle::server_init(w, e);
     if parent.is_some() {
@@ -85,13 +116,13 @@ fn spawn(w: &mut World, prefab: u32, at: Vec3, parent: Option<Entity>) -> Entity
     e
 }
 
-fn id(w: &World, e: Entity) -> u64 {
+pub(super) fn id(w: &World, e: Entity) -> u64 {
     w.get::<Networkable>(e).unwrap().id.0
 }
 
 impl Rig {
     /// A settled lift and a chassis 0.3 m beside its snap point, with a cockpit and an engine if `complete`.
-    fn new(complete: bool, powered: bool) -> Self {
+    pub fn new(complete: bool, powered: bool) -> Self {
         let mut h = Harness::with_content(|_| {}, content());
         h.join(1, 7);
         let w = h.sim.world_mut();
@@ -114,13 +145,13 @@ impl Rig {
         r
     }
 
-    fn run(&mut self, seconds: f32) {
+    pub fn run(&mut self, seconds: f32) {
         for _ in 0..(seconds * 20.0) as u32 {
             self.h.advance(Duration::from_millis(50));
         }
     }
 
-    fn w(&mut self) -> &mut World {
+    pub fn w(&mut self) -> &mut World {
         self.h.sim.world_mut()
     }
 
@@ -129,9 +160,28 @@ impl Rig {
         self.w().get::<CarLift>(e).unwrap().clone()
     }
 
-    fn held(&mut self) -> bool {
+    pub fn held(&mut self) -> bool {
         let car = self.car;
         lift_hold::is_kinematic(self.w(), car)
+    }
+
+    /// The player in a new driver's seat on the car's first module, 0.3 s later.
+    pub fn mount(&mut self) -> Entity {
+        let (me, car) = (player(&self.h, 1), self.car);
+        let w = self.w();
+        let cockpit = crate::vehicle::attached_modules::attached(w, car)[0];
+        let seat = spawn(w, SEAT, AT, Some(cockpit));
+        crate::vehicle::mount::mount_player(w, me, seat, AT);
+        self.run(0.3);
+        seat
+    }
+
+    pub fn cut_power(&mut self) {
+        let lift = self.lift;
+        let w = self.w();
+        let l = id(w, lift);
+        crate::io::with_io(w, |io| rsf_io::conn::clear_connections(io, l));
+        self.run(0.2);
     }
 }
 
@@ -169,29 +219,24 @@ fn power_lost_leaves_a_complete_car_held_but_unsnapped() {
     let mut r = Rig::new(true, true);
     r.run(0.2);
     assert!(r.held());
-    let lift = r.lift;
-    let w = r.w();
-    let l = id(w, lift);
-    crate::io::with_io(w, |io| rsf_io::conn::clear_connections(io, l));
-    r.run(0.2);
+    r.cut_power();
     let car = r.car;
     let at = crate::entity::bounds::position(r.w(), car);
     r.run(1.0);
     assert!(r.held() && !lift_hold::immune_to_decay(r.w(), car));
     assert_eq!(crate::entity::bounds::position(r.w(), car), at);
+    let seat = r.mount();
+    assert!(!r.held(), "its driver frees it");
+    crate::vehicle::dismount::dismount_all_players(r.w(), seat);
+    r.run(0.3);
+    assert!(!r.held(), "not grabbed again without power");
 }
 
 #[test]
 fn a_mounted_car_is_let_go_and_grabbed_again_when_empty() {
     let mut r = Rig::new(true, true);
     r.run(1.0);
-    let car = r.car;
-    let me = player(&r.h, 1);
-    let w = r.w();
-    let cockpit = crate::vehicle::attached_modules::attached(w, car)[0];
-    let seat = spawn(w, SEAT, AT, Some(cockpit));
-    crate::vehicle::mount::mount_player(w, me, seat, AT);
-    r.run(0.3);
+    let seat = r.mount();
     assert!(!r.held() && !r.lift().garage.has_editable_occupant);
     crate::vehicle::dismount::dismount_all_players(r.w(), seat);
     r.run(0.3);

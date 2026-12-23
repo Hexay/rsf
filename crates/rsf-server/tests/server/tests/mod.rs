@@ -58,6 +58,7 @@ mod death_marker;
 mod elevator_static;
 mod car_lift;
 mod car_lift_car;
+mod car_lift_rpcs;
 mod decay;
 mod director;
 mod disconnect;
