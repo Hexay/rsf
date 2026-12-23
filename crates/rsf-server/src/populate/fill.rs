@@ -13,6 +13,7 @@ use crate::entity::{NetId, Transform, colliders};
 use crate::math::Vec3;
 use crate::physics::Physics;
 use crate::spawn::{SpawnContext, SpawnConvars, SpawnDecision, SpawnRng};
+use crate::spawn_group::junk;
 use crate::world::WorldInfo;
 
 /// `SpawnHandler.FillPopulations` at startup, over the seeded spawner stream.
@@ -125,9 +126,7 @@ fn with_ctx(world: &RefCell<&mut World>, s: &mut Spawner, rng: &mut dyn SpawnRng
                 // its children's ids follow it, as vanilla's (spawn_group::create_in)
                 world.resource_mut::<crate::entity::NetIds>().take_next_as(id.0);
             }
-            let Some(e) = place(world, id, prefab, tf, ids[d.population], &w, true) else { return false };
-            crate::spawn_group::junk::spawned(world, e);
-            true
+            place(world, id, prefab, tf, ids[d.population], &w, true, true).is_some()
         })
     };
     let placed = match pop {
@@ -151,13 +150,15 @@ fn place_live(world: &mut World, id: Option<NetId>, d: &SpawnDecision, populatio
 }
 
 /// Spawns a population's prefab (`id`: a net id taken beforehand) with its decor scale; with
-/// `children` its `ServerInit` children too (a pinned restore's come from the save).
-pub(super) fn place(world: &mut World, id: Option<NetId>, prefab: u32, tf: Transform, population: u32, w: &Env, children: bool) -> Option<Entity> {
+/// `children` its `ServerInit` children too (a pinned restore's come from the save); with `live_pile`
+/// a junk pile's groups and timers (a pinned pile's spawns are pins themselves).
+#[allow(clippy::too_many_arguments)]
+pub(super) fn place(world: &mut World, id: Option<NetId>, prefab: u32, tf: Transform, population: u32, w: &Env, children: bool, live_pile: bool) -> Option<Entity> {
     let seed = world.resource::<WorldInfo>().seed;
     let scale = decor_scale(world, prefab, tf.position, tf.rotation, seed, w)
         .unwrap_or_else(|| crate::entity::bounds::prefab_scale(world, prefab).into());
     // a pinned spawn's position is vanilla's own already
-    let at = if id.is_none() { crate::spawn_group::junk::spawn_position(world, prefab, tf.position) } else { tf.position };
+    let at = if id.is_none() { junk::spawn_position(world, prefab, tf.position) } else { tf.position };
     let e = crate::entity::spawn::create_prefab_as(world, id, prefab, at, tf.rotation, scale)?;
     if scale != Vec3::new(1.0, 1.0, 1.0) {
         world.entity_mut(e).insert(EntityScale(scale.into()));
@@ -168,12 +169,19 @@ pub(super) fn place(world: &mut World, id: Option<NetId>, prefab: u32, tf: Trans
         prefab,
         position: tf.position,
     });
+    let pile = live_pile.then(|| junk::awake(world, e)).flatten();
     crate::lifecycle::server_init(world, e);
+    if let Some(p) = &pile {
+        junk::server_init(world, e, p);
+    }
     crate::entity::network::send_network_update_immediate(world, e);
     crate::lifecycle::spawned(world, e);
     crate::gather::tree_addition::link_pinned(world, e);
     if children {
         crate::children::spawn_for(world, e);
+    }
+    if pile.is_some() {
+        junk::spawned(world, e);
     }
     Some(e)
 }

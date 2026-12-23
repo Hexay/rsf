@@ -48,6 +48,7 @@ pub struct Components {
     /// A mountable's anchor and dismount points (newer dumps only).
     pub mount: Option<super::vehicle_parts::MountParts>,
     pub hurt_triggers: Vec<super::vehicle_parts::HurtTrigger>,
+    pub flag_toggles: Vec<super::vehicle_parts::FlagToggle>,
     /// Every Rigidbody (`truth::rigidbody`; path `""` = root): colliders under one sit in the dynamic pruner (dumps since 2026-11-24).
     pub rigidbodies: Vec<super::rigidbody::Body>,
     /// A ground vehicle's `waterloggedPoint` in prefab space (newer dumps only).
@@ -236,6 +237,7 @@ fn parse_components(list: &[Value]) -> Components {
             "Waterlogged" => out.waterlogged = super::vehicle_parts::vec3(c.get("position")),
             "TorpedoFiringPoint" => out.torpedo_point = super::vehicle_parts::pose(c),
             "TriggerHurtNotChild" => out.hurt_triggers.extend(super::vehicle_parts::hurt_trigger(c)),
+            "EntityFlag_Toggle" => out.flag_toggles.extend(super::vehicle_parts::flag_toggle(c)),
             "BallistaNodes" => out.ballista = super::ballista_nodes::parse(c),
             "HealthThresholds" => out.thresholds = super::hab_equipment::parse_thresholds(c).unwrap_or_default(),
             "NPCNetworking" => {

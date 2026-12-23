@@ -18,6 +18,8 @@ const SPAWN_INITIAL: &str = "SpawnGroup.SpawnInitial";
 /// An `IndividualSpawner` SpawnHandler holds (truth `individuals`, `$handlerIndex` ≥ 0).
 #[derive(Debug, Clone)]
 pub struct Individual {
+    /// `$type`: `IndividualSpawner` or a subclass; SpawnOrder sorts by it first.
+    pub type_name: String,
     pub place: String,
     pub prefab: u32,
     pub position: Vec3,
@@ -26,6 +28,8 @@ pub struct Individual {
     pub respawn: (f32, f32),
     pub spawned: Option<Entity>,
     pub next_spawn_time: f32,
+    /// `customBoundsCheckMask` when `useCustomBoundsCheckMask`, else SpawnHandler's mask applies.
+    pub bounds_mask: Option<i32>,
     /// See `data::Group::handler_index`.
     pub handler_index: Option<i64>,
 }
@@ -35,6 +39,7 @@ pub fn parse_individuals(json: &Value, pool: &StringPool) -> Vec<Individual> {
     list.filter_map(|v| {
         Some(Individual {
             handler_index: data::handler_index(v),
+            type_name: v.get("$type")?.as_str()?.to_owned(),
             place: data::place(v),
             prefab: pool.get(v.get("entityPrefab")?.as_str()?),
             position: data::vec(v, "$position"),
@@ -43,6 +48,7 @@ pub fn parse_individuals(json: &Value, pool: &StringPool) -> Vec<Individual> {
             respawn: (data::f(v, "respawnDelayMin"), data::f(v, "respawnDelayMax")),
             spawned: None,
             next_spawn_time: -1.0,
+            bounds_mask: data::b(v, "useCustomBoundsCheckMask").then(|| data::i(v, "customBoundsCheckMask")),
         })
     })
     .collect()
@@ -91,7 +97,7 @@ pub fn install(world: &mut World) {
         let key = format!("{}{}", l.def.type_name, l.def.place);
         keyed.push(((rank(l.def.handler_index), key), Entry::Group(i)));
     }
-    keyed.extend(s.individuals.iter().enumerate().map(|(i, d)| ((rank(d.handler_index), format!("IndividualSpawner{}", d.place)), Entry::Individual(i))));
+    keyed.extend(s.individuals.iter().enumerate().map(|(i, d)| ((rank(d.handler_index), format!("{}{}", d.type_name, d.place)), Entry::Individual(i))));
     keyed.sort_by(|a, b| a.0.cmp(&b.0));
     tracing::info!("spawn group tick: {} entries", keyed.len());
     world.insert_resource(GroupTick { walk: keyed.into_iter().map(|k| k.1).collect(), at: At::Wait(1.0) });
@@ -192,11 +198,21 @@ fn individual_spawn_repeating(world: &mut World, i: usize, time: f32) {
 }
 
 #[crate::probe::hit]
-/// port: IndividualSpawner.TrySpawnEntity — `enableSaving` off unless `oneTimeSpawner`.
-/// TODO: HasSpaceToSpawn (its miss draws the next spawn time).
+/// port: IndividualSpawner.TrySpawnEntity — a blocked spawner draws its next spawn time;
+/// `enableSaving` off unless `oneTimeSpawner`.
 fn try_spawn_entity(world: &mut World, i: usize) {
     let d = world.resource::<SpawnGroups>().individuals[i].clone();
+    // port: IndividualSpawnerNexusOnly.TrySpawnEntity — active only under NexusServer.Started, never true here
+    if d.type_name == "IndividualSpawnerNexusOnly" {
+        return;
+    }
     if d.spawned.is_some_and(|e| world.get_entity(e).is_ok()) {
+        return;
+    }
+    if !super::individual_port::has_space_to_spawn(world, Some(d.prefab), d.position.into(), d.rotation.into(), d.bounds_mask) {
+        let time = crate::determinism::start::time(world);
+        let next = time + rand::unpinned_range(world, "IndividualSpawner.TrySpawnEntity", d.respawn.0, d.respawn.1);
+        world.resource_mut::<SpawnGroups>().individuals[i].next_spawn_time = next;
         return;
     }
     let e = create::create(world, d.prefab, d.position, d.rotation, !d.one_time);
@@ -216,7 +232,8 @@ pub fn initial_spawn(world: &mut World) {
         match e {
             // IndividualSpawner.SpawnInitial is TrySpawnEntity
             Entry::Individual(i) => {
-                tracing::debug!("spawn groups: initial {j} IndividualSpawner{}", world.resource::<SpawnGroups>().individuals[i].place);
+                let d = &world.resource::<SpawnGroups>().individuals[i];
+                tracing::debug!("spawn groups: initial {j} {}{}", d.type_name, d.place);
                 try_spawn_entity(world, i)
             }
             Entry::Group(i) => {

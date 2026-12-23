@@ -6,7 +6,7 @@
 //! the owner's net id is dropped from the totals). Ours' frame = vanilla's + `--offset` (default
 //! 1: ours' first step is frame 1).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use rsf_server::determinism::census::{self, DO_TICK};
@@ -43,7 +43,9 @@ pub fn diff(vanilla: &Path, ours: &super::Log, offset: i64, frames: i64) -> Resu
         let (a, b) = (v.get(&f).map_or(&[][..], Vec::as_slice), o.get(&f).map_or(&[][..], Vec::as_slice));
         a.iter().for_each(|s| *vt.entry(group(s)).or_default() += 1);
         b.iter().for_each(|s| *ot.entry(group(s)).or_default() += 1);
-        for g in b.iter().map(|s| group(s)).chain(a.iter().map(|s| group(s)).filter(|g| ot.contains_key(g))) {
+        // a population fill's frame draws ~100,000 of one key: each key once, equal frames not at all
+        let groups: BTreeSet<&str> = if a == b { BTreeSet::new() } else { b.iter().map(|s| group(s)).chain(a.iter().map(|s| group(s)).filter(|g| ot.contains_key(g))).collect() };
+        for g in groups {
             let only = |xs: &[String]| {
                 let mut v = xs.iter().filter(|s| group(s) == g).cloned().collect::<Vec<_>>();
                 v.sort_unstable();

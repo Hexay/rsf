@@ -1,11 +1,10 @@
 //! A det run's send stream: per connection (ordinal of first appearance), every server→client message
 //! in send order with its frame, compared byte for byte. Vanilla's is tap.jsonl's `dir:out` records
 //! (`sf` − det.jsonl's start frame); ours' is `sends.jsonl`, written by `run.rs` from each step's
-//! commands. Exact means same bytes, same frame, same order: a same-frame swap is a divergence, except
-//! across streams inside a connection's join span (`join_span.rs`).
+//! commands. `parting.rs` compares them.
 //! Only sends that reach a connection count: vanilla's recipient-less writes are dropped.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::io::{BufRead, BufReader, BufWriter, Write};
 use std::path::Path;
 
@@ -13,32 +12,46 @@ use rsf_net::{Direction, Packet};
 use rsf_server::net::NetCommand;
 use serde_json::{Value, json};
 
-use super::join_span::{self, Fault, Kind};
-use crate::spawndiff::first::First;
+use super::parting::{Judged, diverge};
+use super::threaded::{self, Seen};
+use crate::regress::{flag, parse_flags};
 
 pub const OURS: &str = "sends.jsonl";
 
-#[derive(Debug, Clone, PartialEq)]
-struct Msg {
-    f: i64,
-    ty: u8,
-    len: usize,
-    h: String,
+#[derive(Debug, Clone)]
+pub struct Msg {
+    pub f: i64,
+    pub ty: u8,
+    pub len: usize,
+    pub h: String,
     /// RPC name id: the join span's StartLoading / FinishLoading markers.
-    rpc: Option<u32>,
-    /// Entity id: the join span's stream key.
-    ent: Option<u64>,
+    pub rpc: Option<u32>,
+    /// Entity id: a span's stream key.
+    pub ent: Option<u64>,
+    /// Vanilla's side only: the evidence `threaded.rs` reads.
+    pub seen: Option<Seen>,
 }
 
-/// `(rpc, ent)` of a send, from its bytes.
-fn tag(data: &[u8]) -> (Option<u32>, Option<u64>) {
-    match Packet::decode(Direction::ServerToClient, data) {
-        Ok(Packet::RpcMessage(r)) => (Some(r.name_id), Some(r.entity)),
-        Ok(Packet::Entities(e)) => (None, e.entity.base_networkable.as_ref().map(|n| n.uid.0)),
-        Ok(Packet::EntityDestroy(d)) => (None, Some(d.id)),
-        Ok(Packet::GroupChange(g)) => (None, Some(g.id)),
+/// The same send: bytes and frame.
+impl PartialEq for Msg {
+    fn eq(&self, o: &Self) -> bool {
+        (self.f, self.ty, self.len, &self.h) == (o.f, o.ty, o.len, &o.h)
+    }
+}
+
+/// `(rpc, ent)` of a send.
+fn tag(p: Option<&Packet>) -> (Option<u32>, Option<u64>) {
+    match p {
+        Some(Packet::RpcMessage(r)) => (Some(r.name_id), Some(r.entity)),
+        Some(Packet::Entities(e)) => (None, e.entity.base_networkable.as_ref().map(|n| n.uid.0)),
+        Some(Packet::EntityDestroy(d)) => (None, Some(d.id)),
+        Some(Packet::GroupChange(g)) => (None, Some(g.id)),
         _ => (None, None),
     }
+}
+
+fn decode(data: &[u8]) -> Option<Packet> {
+    Packet::decode(Direction::ServerToClient, data).ok()
 }
 
 /// `RSF_DET_SENDS_RAW=1` adds each send's bytes as hex (`raw`), to decode a differing send.
@@ -55,7 +68,7 @@ impl Writer {
         for c in cmds {
             let NetCommand::Send { conn, data, .. } = c else { continue };
             let ord = conn.0.wrapping_sub(rsf_server::determinism::input::CONN_BASE);
-            let (rpc, ent) = tag(data);
+            let (rpc, ent) = tag(decode(data).as_ref());
             let mut rec = json!({ "f": f, "c": ord, "ty": data.first().copied().unwrap_or(0), "len": data.len(), "h": hash(data), "r": rpc, "e": ent });
             if self.1 {
                 rec["raw"] = data.iter().map(|b| format!("{b:02x}")).collect::<String>().into();
@@ -113,10 +126,22 @@ fn vanilla(store: &Path) -> Result<(Conns, HashMap<u8, String>), String> {
         let raw = v["raw"].as_str().and_then(unhex).ok_or(format!("tap.jsonl: send without raw bytes: {l:.120}"))?;
         let ty = raw.first().copied().unwrap_or(0);
         names.entry(ty).or_insert_with(|| v["type"].as_str().unwrap_or("?").to_owned());
-        let (rpc, ent) = tag(&raw);
-        conns[n].push(Msg { f: v["sf"].as_i64().unwrap_or(0) - start, ty, len: raw.len(), h: hash(&raw), rpc, ent });
+        let packet = decode(&raw);
+        let (rpc, ent) = tag(packet.as_ref());
+        let seen = packet.as_ref().and_then(threaded::seen);
+        conns[n].push(Msg { f: v["sf"].as_i64().unwrap_or(0) - start, ty, len: raw.len(), h: hash(&raw), rpc, ent, seen });
+    }
+    let spawned = spawns(&store.join("det-spawns.jsonl"))?;
+    for c in &mut conns {
+        threaded::mark_queued(c, &spawned);
     }
     Ok((conns, names))
+}
+
+/// (frame, net id) of every spawn in vanilla's spawn log.
+fn spawns(p: &Path) -> Result<HashSet<(i64, u64)>, String> {
+    let rows = lines(p)?.filter(|l| l.contains("\"ev\":\"spawn\"")).filter_map(|l| serde_json::from_str::<Value>(&l).ok());
+    Ok(rows.filter_map(|v| Some((v["f"].as_i64()?, v["id"].as_u64()?))).collect())
 }
 
 fn ours(p: &Path) -> Result<Vec<Vec<Msg>>, String> {
@@ -129,7 +154,7 @@ fn ours(p: &Path) -> Result<Vec<Vec<Msg>>, String> {
         }
         let ty = v["ty"].as_u64().unwrap_or(0) as u8;
         let (rpc, ent) = (v["r"].as_u64().map(|r| r as u32), v["e"].as_u64());
-        conns[c].push(Msg { f: v["f"].as_i64().unwrap_or(0), ty, len: v["len"].as_u64().unwrap_or(0) as usize, h: v["h"].as_str().unwrap_or("").to_owned(), rpc, ent });
+        conns[c].push(Msg { f: v["f"].as_i64().unwrap_or(0), ty, len: v["len"].as_u64().unwrap_or(0) as usize, h: v["h"].as_str().unwrap_or("").to_owned(), rpc, ent, seen: None });
     }
     Ok(conns)
 }
@@ -138,16 +163,27 @@ fn unhex(s: &str) -> Option<Vec<u8>> {
     (0..s.len()).step_by(2).map(|i| s.get(i..i + 2).and_then(|b| u8::from_str_radix(b, 16).ok())).collect()
 }
 
-/// The sends stream's first divergence, and how many sends the join-span rule excused.
-pub struct Judged {
-    pub first: Option<First>,
-    pub excused: usize,
-}
-
 /// The earliest frame where a connection's sends part: bytes, frame or order.
 pub fn first(store: &Path, out: &Path) -> Result<Judged, String> {
     let (van, names) = vanilla(store)?;
-    Ok(diverge(&van, &ours(&out.join(OURS))?, &names))
+    Ok(diverge(&van, &ours(&out.join(OURS))?, &names, true))
+}
+
+/// `replay det sends <vanilla run> <run> [--exact]`: the sends stream alone, against ours' run dir or a second
+/// vanilla run of the same recording. `--exact` leaves the threaded-snapshot rule out.
+pub fn compare(args: &[String]) -> Result<(), String> {
+    let (pos, flags) = parse_flags(args, &["exact"])?;
+    let [store, run] = pos.as_slice() else { return Err("usage: replay det sends <vanilla run> <run> [--exact]".into()) };
+    let (van, names) = vanilla(Path::new(store))?;
+    let run = Path::new(run);
+    let other = if run.join(OURS).is_file() { ours(&run.join(OURS))? } else { vanilla(run)?.0 };
+    let j = diverge(&van, &other, &names, flag(&flags, "exact").is_none());
+    match &j.first {
+        Some(f) => println!("sends: part at frame {}: {}", f.frame, f.what),
+        None => println!("sends: equal"),
+    }
+    print!("{}", j.excused_text());
+    Ok(())
 }
 
 /// [`first`] over the bot connections' entity traffic only (Entities, EntityDestroy, RPCMessage):
@@ -157,73 +193,5 @@ pub fn first_conn_scoped(store: &Path, out: &Path) -> Result<Judged, String> {
     let keep = [T::Entities.wire(), T::EntityDestroy.wire(), T::RPCMessage.wire()];
     let only = |cs: Conns| -> Conns { cs.into_iter().map(|c| c.into_iter().filter(|m| keep.contains(&m.ty)).collect()).collect() };
     let (van, names) = vanilla(store)?;
-    Ok(diverge(&only(van), &only(ours(&out.join(OURS))?), &names))
+    Ok(diverge(&only(van), &only(ours(&out.join(OURS))?), &names, true))
 }
-
-/// One connection's first parting: (frame, what, index for the context).
-type Part = (i64, String, usize);
-
-fn diverge(van: &[Vec<Msg>], ours: &[Vec<Msg>], names: &HashMap<u8, String>) -> Judged {
-    let name = |m: &Msg| format!("{}({}B #{})", names.get(&m.ty).map_or_else(|| m.ty.to_string(), Clone::clone), m.len, &m.h[..6]);
-    let (mut best, mut excused): (Option<First>, usize) = (None, 0);
-    for c in 0..van.len().max(ours.len()) {
-        let (a, b) = (van.get(c).map_or(&[][..], Vec::as_slice), ours.get(c).map_or(&[][..], Vec::as_slice));
-        let (part, n) = conn(c, a, b, &name);
-        excused += n;
-        let Some((frame, what, i)) = part else { continue };
-        let ctx = |s: &[Msg], who: &str| s.iter().skip(i).take(4).map(|m| format!("{who} f{} {}", m.f, name(m))).collect::<Vec<_>>();
-        if best.as_ref().is_none_or(|f| frame < f.frame) {
-            best = Some(First { stream: "sends", frame, what, context: [ctx(a, "vanilla"), ctx(b, "ours")].concat() });
-        }
-    }
-    Judged { first: best, excused }
-}
-
-/// Exact from the start; a first parting inside both sides' join span is judged by `join_span` instead,
-/// and exactly again after the span when it passes.
-fn conn(c: usize, a: &[Msg], b: &[Msg], name: &dyn Fn(&Msg) -> String) -> (Option<Part>, usize) {
-    let first = |from: usize| (from..a.len().max(b.len())).find(|&i| a.get(i) != b.get(i));
-    let Some(i) = first(0) else { return (None, 0) };
-    let spans = (join_span::span(a, |m| m.rpc), join_span::span(b, |m| m.rpc));
-    let (Some(sa), Some(sb)) = spans else { return (Some(exact(c, a, b, i, name)), 0) };
-    if i < sa.0 || sa.0 != sb.0 || i >= sa.1.max(sb.1) {
-        return (Some(exact(c, a, b, i, name)), 0);
-    }
-    match join_span::judge(&a[sa.0..sa.1], &b[sb.0..sb.1], |m| m.ent) {
-        Ok(n) => (first(sa.1).map(|j| exact(c, a, b, j, name)), n),
-        Err(f) => (Some(fault(c, &a[sa.0..sa.1], &b[sb.0..sb.1], sa.0, &f, name)), 0),
-    }
-}
-
-fn exact(c: usize, a: &[Msg], b: &[Msg], i: usize, name: &dyn Fn(&Msg) -> String) -> Part {
-    let what = match (a.get(i), b.get(i)) {
-        (Some(x), Some(y)) if x.f == y.f && b[i..].iter().take_while(|m| m.f == x.f).any(|m| m.h == x.h) => {
-            format!("conn {c} send #{i}: out of order in frame {}: vanilla sends {} first, ours {}", x.f, name(x), name(y))
-        }
-        (Some(x), Some(y)) if x.h == y.h => format!("conn {c} send #{i}: {} at vanilla frame {}, ours {}", name(x), x.f, y.f),
-        (Some(x), Some(y)) => format!("conn {c} send #{i}: vanilla {} at {}, ours {} at {}", name(x), x.f, name(y), y.f),
-        (Some(x), None) => format!("conn {c} send #{i}: vanilla {} at {}, ours sends no more", name(x), x.f),
-        (None, Some(y)) => format!("conn {c} send #{i}: ours {} at {}, vanilla sends no more", name(y), y.f),
-        (None, None) => unreachable!("a parting index has a send on one side"),
-    };
-    let frame = [a.get(i), b.get(i)].into_iter().flatten().map(|m| m.f).min().unwrap_or(0);
-    (frame, what, i)
-}
-
-fn fault(c: usize, a: &[Msg], b: &[Msg], from: usize, f: &Fault, name: &dyn Fn(&Msg) -> String) -> Part {
-    let (x, y) = (f.van.map(|i| &a[i]), f.ours.map(|i| &b[i]));
-    let side = |m: Option<&Msg>| m.map_or_else(|| "none".to_owned(), |m| format!("{} at {}", name(m), m.f));
-    let kind = match f.kind {
-        Kind::Missing => "missing in ours",
-        Kind::Extra => "extra in ours",
-        Kind::OutOfOrder => "out of order",
-    };
-    let stream = f.stream.map_or_else(|| "main".to_owned(), |e| format!("entity {e}"));
-    let what = format!("conn {c} join span, stream {stream}: {kind}: vanilla {}, ours {}", side(x), side(y));
-    let frame = [x, y].into_iter().flatten().map(|m| m.f).min().unwrap_or(0);
-    (frame, what, from + f.van.or(f.ours).unwrap_or(0))
-}
-
-#[cfg(test)]
-#[path = "sends_tests.rs"]
-mod tests;

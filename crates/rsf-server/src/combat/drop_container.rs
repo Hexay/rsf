@@ -127,7 +127,10 @@ pub fn removal_time(world: &World, e: Entity) -> f32 {
     if !prefab.and_then(|p| p.fields.base.dropped.as_ref()).is_some_and(|d| d.item_based_despawn) {
         return ITEM_DESPAWN * 16.0 * CONTAINER_SCALE;
     }
-    let items = world.get::<LootInventory>(e).map(|l| l.0.items.clone()).unwrap_or_default();
+    // Gotcha: SaveRestore spawns a loaded entity before its Load: ServerInit finds an empty container
+    let live = world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save);
+    let loading = world.get::<crate::persist::load::SavedRecord>(e).is_some() && !live;
+    let items = world.get::<LootInventory>(e).filter(|_| !loading).map(|l| l.0.items.clone()).unwrap_or_default();
     items.iter().map(|i| crate::entity::world_item::despawn_duration(world, i)).fold(ITEM_DESPAWN_QUICK, f32::max)
 }
 
@@ -146,9 +149,10 @@ pub fn is_drop(world: &World, e: Entity) -> bool {
     world.get::<crate::entity::Networkable>(e).and_then(|n| p.get(n.prefab_id)).is_some_and(|i| i.is("DroppedItemContainer"))
 }
 
-/// port: DroppedItemContainer.ServerInit — `ResetRemovalTime` over what `TakeFrom` or `Load` put
-/// in it first; an `entity.spawn`ed one has no inventory, so `itemdespawn_quick` when item based
-/// (a replay's `saved_despawns` pin re-arms a restored one at the pins' clock start).
+/// port: DroppedItemContainer.ServerInit — `ResetRemovalTime` over what `TakeFrom` put in it
+/// first; an `entity.spawn`ed or loaded one is empty, so `itemdespawn_quick` when item based (a
+/// replay's `saved_despawns` pin re-arms a restored one at the pins' clock start; a running
+/// server's save, `SpawnPins::live_save`, was never reloaded).
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     if is_drop(world, e) {

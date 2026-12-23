@@ -1,7 +1,7 @@
-//! A user's death marker (`BasePlayer.ServerCurrentDeathNote` = `State.deathMarker`, kept per
-//! user like the rest of PlayerState): set at each death, sent in `Client_ReceiveMarkers`,
-//! cleared by `Server_ClearMapMarkers`. In memory only; a marker from before a replay's window
-//! is unknown here.
+//! A user's map notes (kept per user like the rest of PlayerState): the death marker
+//! (`BasePlayer.ServerCurrentDeathNote` = `State.deathMarker`), set at each death and cleared by
+//! `Server_ClearMapMarkers`, and the points of interest (`map_markers`). In memory only; notes
+//! from before a replay's window are unknown here.
 
 use std::collections::HashMap;
 
@@ -17,17 +17,33 @@ use crate::net::Outbox;
 /// StringPool id of `Client_AddNewDeathMarker`.
 const CLIENT_ADD_NEW_DEATH_MARKER: u32 = 1_090_824_565;
 
-#[derive(Resource, Debug, Default)]
-pub struct DeathMarkers(HashMap<u64, MapNote>);
+#[derive(Debug, Default)]
+struct Notes {
+    death: Option<MapNote>,
+    points: Vec<MapNote>,
+}
 
-fn userid(world: &World, e: Entity) -> Option<u64> {
+#[derive(Resource, Debug, Default)]
+pub struct PlayerNotes(HashMap<u64, Notes>);
+
+impl PlayerNotes {
+    pub fn points(&self, userid: u64) -> &[MapNote] {
+        self.0.get(&userid).map_or(&[], |n| &n.points)
+    }
+
+    pub fn points_mut(&mut self, userid: u64) -> &mut Vec<MapNote> {
+        &mut self.0.entry(userid).or_default().points
+    }
+}
+
+pub fn userid(world: &World, e: Entity) -> Option<u64> {
     world.get::<Player>(e).map(|p| p.userid)
 }
 
 /// The player's `ServerCurrentDeathNote`.
 pub fn death_note(world: &World, e: Entity) -> Option<MapNote> {
     let id = userid(world, e)?;
-    world.get_resource::<DeathMarkers>()?.0.get(&id).cloned()
+    world.get_resource::<PlayerNotes>()?.0.get(&id)?.death.clone()
 }
 
 /// port: BasePlayer.Server_LogDeathMarker — the note (type 0) moved to `position` and sent
@@ -36,8 +52,8 @@ pub fn death_note(world: &World, e: Entity) -> Option<MapNote> {
 pub fn log_death_marker(world: &mut World, e: Entity, position: rsf_physics::Vec3) {
     let Some(id) = userid(world, e) else { return };
     let note = {
-        let mut markers = world.get_resource_or_insert_with(DeathMarkers::default);
-        let note = markers.0.entry(id).or_default();
+        let mut notes = world.get_resource_or_insert_with(PlayerNotes::default);
+        let note = notes.0.entry(id).or_default().death.get_or_insert_default();
         note.world_position = Vector3 { x: position.x, y: position.y, z: position.z };
         note.clone()
     };
@@ -54,19 +70,21 @@ pub fn log_death_marker(world: &mut World, e: Entity, position: rsf_physics::Vec
     rpc::client_rpc(&mut world.resource_mut::<Outbox>(), conn, net, CLIENT_ADD_NEW_DEATH_MARKER, args);
 }
 
-/// port: BasePlayer.Server_ClearMapMarkers — the death note (no points of interest exist here),
-/// then `TeamUpdate`.
+/// port: BasePlayer.Server_ClearMapMarkers — the death note and the points of interest, then
+/// `TeamUpdate`.
 #[crate::probe::hit]
 pub fn clear(world: &mut World, e: Entity) {
-    if let (Some(id), Some(mut m)) = (userid(world, e), world.get_resource_mut::<DeathMarkers>()) {
+    if let (Some(id), Some(mut m)) = (userid(world, e), world.get_resource_mut::<PlayerNotes>()) {
         m.0.remove(&id);
     }
     crate::teams::update::team_update(world, e, false);
 }
 
-/// port: BasePlayer.Server_ClearPointsOfInterest — the (never kept) points of interest, then
-/// `TeamUpdate`.
+/// port: BasePlayer.Server_ClearPointsOfInterest — then `TeamUpdate`.
 #[crate::probe::hit]
 pub fn clear_points_of_interest(world: &mut World, e: Entity) {
+    if let (Some(id), Some(mut m)) = (userid(world, e), world.get_resource_mut::<PlayerNotes>()) {
+        m.points_mut(id).clear();
+    }
     crate::teams::update::team_update(world, e, false);
 }

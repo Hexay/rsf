@@ -24,12 +24,12 @@ console = false
 "window.sav" = "62d470d5944d650569b1580cb598c57003684f9f1df82a7c7dba94d402206b50"
 
 [expect]
-max_differ = 32
+max_differ = 27
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 118
-max_payload_diffs = 75
+max_state_diffs = 117
+max_payload_diffs = 76
 absent = [
     "ConsoleCommand extra destroy food_pie_generic.entity @ -: -",
     "ConsoleCommand missing destroy food_pie_generic.entity @ -: -",
@@ -108,11 +108,14 @@ absent = [
     "ConsoleCommand extra spawn reinforcedwoodshield.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra spawn reinforcedwoodshield.entity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
+    "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
+    "ConsoleCommand extra destroy mobileinventory.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra destroy mobileinventory.entity @ -: player hurt: # type # health #.# [player #]",
+    "rpc itemcmd extra destroy mobileinventory.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy hammer.entity @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
-    "ConsoleCommand extra destroy mobileinventory.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
-    "ConsoleCommand extra destroy mobileinventory.entity @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
@@ -125,7 +128,6 @@ causes = [
     "rpc clentitythrow extra update @ jackhammer.entity: AntiHack ProjectileHack: Not throwable (jackhammer.entity)",
     "rpc consume missing rpc updateditemcontainer @ food_pie_generic.entity: -",
     "rpc dodrink extra rpc updateditemcontainer @ waterpistol.entity: -",
-    "rpc itemcmd extra destroy mobileinventory.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc itemcmd extra position generic_world @ -: -",
     "rpc itemcmd missing rpc updateitem @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
     "rpc moveitem extra rpc signalfromserverex @ -: -",
@@ -137,8 +139,6 @@ causes = [
     "rpc rpc_requestqualityupdate extra rpc updateditemcontainer @ blue_berry.entity: -",
     "rpc rpc_useportal missing effect disappear @ halloweenportalentry: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_wantsmount extra rpc updateloot @ magnetcrane.entity: player hurt: # type # health #.# [player #]",
-    "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
-    "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
     "rpc server_updateradioip extra destroy woodbox_deployed @ boomboxportable.weapon: -",
     "rpc sv_requestfile extra rpc updateditemcontainer @ waterpistol.entity: -",
     "rpc sv_requestfile missing rpc updateitem @ detonator.entity: -",
@@ -148,4 +148,5 @@ accepted = [
     "vanilla kick RPC_WantsMount, probe seq 751742 user …002 [fix-vehicles34b-pin] — let through: kicked 1>0",
     "subscription-budget reshuffle from vanilla-grounded NPC group membership (see commit) — let through: differ 46>45",
     "differ 45>44: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …9929 #50 17.321s rpc startfiring | missing: -  extra: rpc updateditemcontainer(own) [fix-gatherfarm34-pin] — let through: differ 45>44",
+    "RPC was missing on master, now sent; differs by container temperature 1e-5 off [fix-wrong-actions-1] — let through: payload≠ 76>75",
 ]

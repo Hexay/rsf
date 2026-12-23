@@ -33,6 +33,7 @@ pub use save::{refresh_protected_minutes, save};
 /// `ServerInit` of cupboards and decay entities. Called by `lifecycle::server_init`.
 pub fn server_init(world: &mut World, e: Entity) {
     cupboard::server_init(world, e);
+    crate::building::world_list::server_init(world, e);
     decay::server_init(world, e);
 }
 

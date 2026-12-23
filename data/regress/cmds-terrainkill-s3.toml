@@ -24,7 +24,7 @@ console = false
 "window.sav" = "da23652dad6c524579a4ed93aa98c6fc29466102fa8462c90ce2115775b0c804"
 
 [expect]
-max_differ = 17
+max_differ = 12
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
@@ -86,15 +86,16 @@ absent = [
     "rpc useother extra rpc updateditemcontainer @ bandage.entity: AntiHack CooldownHack: T-#.#s (bandage.entity)",
     "rpc clearplayer missing destroy @ wantedposter.wantedposter2: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing console player.cinematic_play @ -: -",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc destroyui @ -: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: -",
+    "ConsoleCommand extra rpc client_remotecancelledgesture @ -: -",
     "ConsoleCommand extra spawn chicken @ -: MoveItem: no item #",
     "ConsoleCommand missing console chat.add @ -: -",
-    "ConsoleCommand missing console player.cinematic_play @ -: -",
-    "ConsoleCommand missing rpc addui @ -: -",
-    "ConsoleCommand missing rpc destroyui @ -: -",
     "VoiceData missing effect confetticannon blast @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc blast missing update @ confetticannon.deployed: -",
     "rpc broadcastsignalfromclient extra update @ bandage.entity: -",

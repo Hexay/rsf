@@ -6,6 +6,7 @@ use bevy_ecs::prelude::*;
 use super::auth_list::AuthList;
 use super::convars::UpkeepConvars;
 use crate::config::ServerConfig;
+use crate::entity::invoke_handler::{InvokeHandler, invoke_randomized};
 use crate::entity::net_cached::with_query;
 use crate::entity::saved::Restored;
 use crate::entity::{NetworkDirty, Networkable};
@@ -162,9 +163,15 @@ pub fn recalculate_group_upkeep(world: &mut World, e: Entity) {
     }
 }
 
-/// port: BuildingPrivlidge.AddDelayedUpdate — (re)invoke `DelayedUpdate` in 1 s.
+pub const DELAYED_UPDATE: &str = "BuildingPrivlidge.DelayedUpdate";
+
+/// port: BuildingPrivlidge.AddDelayedUpdate — (re)invoke `DelayedUpdate` in 1 s: on lockstep's
+/// handler, else on ours' clock ([`run_delayed_updates`]).
 #[crate::probe::hit]
 pub fn add_delayed_update(world: &mut World, e: Entity) {
+    if world.contains_resource::<InvokeHandler>() {
+        return invoke_randomized(world, e, DELAYED_UPDATE, 1.0, -1.0, 0.0);
+    }
     let at = world.resource::<SimTime>().seconds() + 1.0;
     if let Some(mut p) = world.get_mut::<Privilege>(e) {
         p.delayed_update_at = Some(at);
@@ -181,7 +188,7 @@ pub fn building_dirty(world: &mut World, building: u32) {
 
 /// port: BuildingPrivlidge.DelayedUpdate — `MarkProtectedMinutesDirty` + `SendNetworkUpdate`.
 #[crate::probe::hit]
-fn delayed_update(world: &mut World, e: Entity) {
+pub fn delayed_update(world: &mut World, e: Entity) {
     let now = crate::sim::realtime(world);
     if let Some(mut p) = world.get_mut::<Privilege>(e) {
         p.next_protected_calc = now;

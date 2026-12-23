@@ -74,7 +74,7 @@ pub fn module_added(world: &mut World, car: Entity, module: Entity) {
     if world.get::<ModularInventory>(car).is_none() || !world.resource::<Prefabs>().get(prefab).is_some_and(|p| p.is("BaseVehicleModule")) {
         return;
     }
-    super::attached_modules::added(world, car, module);
+    super::attached_modules::loaded(world, car, module);
     let def = world.resource::<ItemDefinitions>().iter().find(|d| d.vehicle_module == Some(prefab)).map(|d| d.itemid);
     let Some(mut item) = def.and_then(|d| crate::item_create::create(world, d, 1)) else { return };
     let health = crate::combat::state::health(world, module);

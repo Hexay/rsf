@@ -8,12 +8,10 @@ use super::groups::SubscriberIndex;
 use super::inventory::update_active_item;
 use super::network::send_network_update_immediate;
 use super::player::{Player, buttons, end_sleeping, life};
-use super::PositionDirty;
 use super::input_state_port::{InputMessage, InputState};
 use super::player_flags;
 use crate::math::Vec3;
 use crate::net::ConnId;
-use crate::sim::SimTime;
 
 /// port: ServerMgr.OnPlayerTick → BasePlayer.OnReceivedTick — decode against the baseline and
 /// refresh `lastTickTime`; a connection without a player is ignored (`packet.Player() == null`).
@@ -22,14 +20,13 @@ pub fn on_player_tick(world: &mut World, conn: ConnId, packet: &[u8]) -> NetResu
     let Some(&e) = world.resource::<SubscriberIndex>().0.get(&conn) else {
         return Ok(());
     };
-    // `now` is the group update's clock; `lastTickTime` is `Time.time`.
-    let (now, tick_time) = (world.resource::<SimTime>().seconds(), super::attack::attack_time(world));
+    let tick_time = super::attack::attack_time(world);
     let Some(mut p) = world.get_mut::<Player>(e) else {
         return Ok(());
     };
     let tick = p.ticks.decode(packet)?;
     p.last_tick_time = Some(tick_time);
-    on_receive_tick(world, e, &tick, now);
+    on_receive_tick(world, e, &tick);
     Ok(())
 }
 
@@ -70,12 +67,7 @@ fn input_state(p: &Player) -> InputState {
 /// update) and holsters (`UpdateActiveItem(0)`). Awake: the tick's active item, model state,
 /// then (not incapacitated) mount input, position and view angles.
 #[crate::probe::hit]
-fn on_receive_tick(
-    world: &mut World,
-    e: Entity,
-    tick: &PlayerTick,
-    now: f32,
-) {
+fn on_receive_tick(world: &mut World, e: Entity, tick: &PlayerTick) {
     let Some(mut p) = world.get_mut::<Player>(e) else {
         return;
     };
@@ -141,35 +133,14 @@ fn on_receive_tick(
     // port: UpdateRotationFromTick's NaN kick (the decoder's ValidateFiniteValue already rejects them).
     let finite = |v: &rsf_proto::generated::unityengine::Vector3| v.x.is_finite() && v.y.is_finite() && v.z.is_finite();
     let invalid = tick.input_state.as_ref().is_some_and(|i| !finite(&i.aim_angles) || !finite(&i.mouse_delta));
-    // port: ServerFinalizePlayers' `tickViewAngles != viewAngles` (Vector3 ==, approximate):
-    // raw angles, and `transform.rotation` to identity [mobile mounts keep theirs: not modelled].
-    let turned = tick
-        .input_state
-        .as_ref()
-        .filter(|_| !invalid)
-        .map(|i| Vec3::from_proto(&i.aim_angles))
-        .filter(|a| !crate::math::unity::eq_v((*a).into(), p.view_angles.into()));
-    if let Some(a) = turned {
-        p.view_angles = a;
-        p.transform_yaw = 0.0;
-        super::body_facing::network_update(&mut p, a);
+    if let Some(i) = tick.input_state.as_ref().filter(|_| !invalid) {
+        p.tick_view_angles = Vec3::from_proto(&i.aim_angles);
     }
     // Every tick enters the AntiHack tick path, unmoved ones too: its finalize this frame
     // (`antihack::antihack_frame`) is what zeroes `estimatedVelocity` once the player stands
     // still (UpdatePositionFromTick / UpdateRotationFromTick set `TickNeedsFinalizing`).
     super::antihack::receive_tick(world, e, tick);
-    if invalid {
-        if let Some(conn) = world.get::<Player>(e).and_then(|p| p.owner) {
-            crate::conn::kick_player(world, conn, "Kicked: Invalid Rotation");
-        }
-        return;
-    }
-    if turned.is_some() {
-        super::net_cache::invalidate(world, e);
-        // port: BasePlayer.NetworkPositionTick — a turn alone is broadcast and schedules the group update.
-        let mut ent = world.entity_mut(e);
-        ent.remove::<super::player_pins::PreWindowView>();
-        ent.insert(PositionDirty);
-        super::network::try_schedule_group_update(&mut ent, now);
+    if invalid && let Some(conn) = world.get::<Player>(e).and_then(|p| p.owner) {
+        crate::conn::kick_player(world, conn, "Kicked: Invalid Rotation");
     }
 }

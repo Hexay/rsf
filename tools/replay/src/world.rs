@@ -29,6 +29,9 @@ pub struct WorldPin {
     /// What its spawn groups held then (`SpawnGroup.Clear`): the uids destroyed in that frame.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub sink_group: Vec<u64>,
+    /// A junkpile first seen after its sink: `pos` is already the dropped one.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub sunk: bool,
     /// Older than the .sav's newest entity, so alive when it was written, yet not in it:
     /// `enableSaving` was off (a SpawnGroup's spawn).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
@@ -184,10 +187,12 @@ pub fn runtime_world_since(plan: &Plan, life: &Life, saved: &HashSet<u64>, names
                 }
                 let b = e.entity.base_entity.as_deref();
                 let v = |f: fn(&rsf_proto::generated::protobuf::BaseEntity) -> [f32; 3]| b.map_or([0.0; 3], f);
+                let path = names.get(n.prefab_id);
                 let pin = WorldPin {
                     uid,
                     prefab: n.prefab_id,
-                    path: names.get(n.prefab_id),
+                    sunk: hosts(&path) && b.is_some_and(|b| b.flags & rsf_server::base::flags::RESERVED8 != 0),
+                    path,
                     pos: v(|b| [b.pos.x, b.pos.y, b.pos.z]),
                     rot: v(|b| [b.rot.x, b.rot.y, b.rot.z]),
                     at: None,

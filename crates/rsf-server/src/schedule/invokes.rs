@@ -69,6 +69,8 @@ fn run(world: &mut World) {
             Invoke::SendSyncVars => crate::entity::sync_vars::send_packed_sync_var_queue(world, e),
             Invoke::EnvSyncUpdateNetwork => crate::metabolism::env_sync::update_network(world, e),
             Invoke::CraneUpdateParams => crate::vehicle::crane_params::update_params(world, e),
+            Invoke::DetectLongRange => crate::weapons::metal_detector::detect_long_range(world, e),
+            Invoke::SendNearestDistance => crate::weapons::metal_detector::send_nearest_distance(world, e),
             Invoke::SetFullySpun => crate::autoturret::spin::set_fully_spun(world, e),
             Invoke::StopMainTrigger => crate::autoturret::spin::stop_main_trigger(world, e),
             Invoke::SpinConditionLoss => {

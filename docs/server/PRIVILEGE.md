@@ -72,9 +72,9 @@ inventory covered it.
 
 `DecayState` (decay/upkeep timers, last tick, variance) at `ServerInit` of placed decay entities.
 `cycle` = `ServerBuildingManager.Cycle`: 5 `DecayTick`s a frame over the buildings' members and 5
-over building-less decay entities, once per 240 fps frame (a packet's extra step runs none),
-the stop index re-ticked next frame (Inbound, after
-stability). `DecayTick` acts once `decay.tick` (or the deployable's override) has passed;
+over the building-less ones (`BuildingManager::loose`: every `DecayEntity`, loot containers too, in
+vanilla's list order), once per 240 fps frame (a packet's extra step runs none; under lockstep once
+per step), the stop index re-ticked next frame (Inbound, after stability). `DecayTick` acts once `decay.tick` (or the deployable's override) has passed;
 `OnDecay`: `num = Δt × decay.scale`; with `decay.upkeep` the upkeep timer grows by `num` and,
 above 0, buys `max(timer, 600)` s from `GetBuildingPrivilege` (a block: its building's cupboard
 only; others fall back to the nearest privilege); still under 1 → heal (`Δt / duration ×

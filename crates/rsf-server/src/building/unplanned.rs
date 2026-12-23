@@ -53,4 +53,5 @@ pub fn before_server_init(world: &mut World, e: Entity) {
     if c.entity_type == "Workbench" {
         world.entity_mut(e).insert(Extra::Workbench);
     }
+    super::block::invoke_stops(world, e);
 }
