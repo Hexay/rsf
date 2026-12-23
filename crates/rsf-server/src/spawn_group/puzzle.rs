@@ -76,10 +76,8 @@ pub fn reset_objects(world: &mut World, places: &[String]) -> ResetObjects {
             out.push(ResetObject::Boats(boat::Manager { spawner, boats: Vec::new() }));
             continue;
         }
-        let sphere = position_of(p).and_then(|at| super::entity_at(world, at)).map(|(e, ..)| e);
-        if let Some(e) = sphere.filter(|&e| world.get::<crate::radiation_sphere::RadiationSphere>(e).is_some()) {
-            out.push(ResetObject::Radiation(e));
-        }
+        let sphere = position_of(p).and_then(|at| super::puzzle_links::with::<crate::radiation_sphere::RadiationSphere>(world, at));
+        out.extend(sphere.map(ResetObject::Radiation));
     }
     ResetObjects(out)
 }

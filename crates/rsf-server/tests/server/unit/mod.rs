@@ -119,6 +119,7 @@ mod rcon_wire;
 mod spawn_group_dungeon_cells;
 mod spawn_group_dungeon_grid;
 mod spawn_group_group_port;
+mod spawn_group_puzzle_links;
 mod spawn_group_puzzle_rad;
 mod spawn_quat;
 mod truth_ballista_nodes;

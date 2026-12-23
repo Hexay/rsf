@@ -28,8 +28,9 @@ mod loadout;
 pub mod members;
 mod npc;
 pub mod pinned;
-mod puzzle;
+pub mod puzzle;
 pub(crate) mod puzzle_io;
+pub mod puzzle_links;
 pub mod puzzle_port;
 pub mod puzzle_rad;
 pub mod puzzle_scenario;
@@ -209,7 +210,7 @@ pub fn install_tickers(world: &mut World) -> Vec<(String, String, Entity, f32, f
     for t in world.remove_resource::<Tickers>().unwrap_or_default().0 {
         let (place, on) = match t.on_entity {
             None => (t.place, None),
-            Some(at) => match entity_at(world, at) {
+            Some(at) => match puzzle_links::carrier(world, at, t.class.as_deref()) {
                 Some((e, _, p)) => (p.replacen('@', &format!("{}@", t.place), 1), Some(e)),
                 None => {
                     tracing::warn!("spawn groups: no {} carrier at {at:?}", t.type_name);
@@ -239,12 +240,17 @@ pub fn install_tickers(world: &mut World) -> Vec<(String, String, Entity, f32, f
     out
 }
 
-/// The networked entity at exactly `at`: its net id and place (`determinism::start::place`).
-pub(super) fn entity_at(world: &mut World, at: crate::math::Vec3) -> Option<(Entity, u64, String)> {
+/// The networked entities at exactly `at`: net id and place (`determinism::start::place`).
+fn entities_at(world: &mut World, at: crate::math::Vec3) -> Vec<(Entity, u64, String)> {
     let mut q = world.query::<(Entity, &crate::entity::Networkable, &crate::entity::Transform)>();
     let same = |t: &crate::entity::Transform| [t.position.x, t.position.y, t.position.z].map(f32::to_bits) == [at.x, at.y, at.z].map(f32::to_bits);
-    let (e, net, t) = q.iter(world).find(|(_, _, t)| same(t))?;
-    Some((e, net.id.0, crate::determinism::start::place(world.resource::<crate::truth::StringPool>().name(net.prefab_id), t)))
+    let place = |n: &crate::entity::Networkable, t| crate::determinism::start::place(world.resource::<crate::truth::StringPool>().name(n.prefab_id), t);
+    q.iter(world).filter(|(_, _, t)| same(t)).map(|(e, n, t)| (e, n.id.0, place(n, t))).collect()
+}
+
+/// The first of [`entities_at`], for what stands alone at its point.
+pub(super) fn entity_at(world: &mut World, at: crate::math::Vec3) -> Option<(Entity, u64, String)> {
+    entities_at(world, at).into_iter().next()
 }
 
 /// tools/tap InvokeOrder.Where for a group inside an entity's prefab: the root GameObject is

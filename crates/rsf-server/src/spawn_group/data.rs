@@ -107,6 +107,8 @@ pub struct Ticker {
     pub type_name: String,
     pub place: String,
     pub on_entity: Option<Vec3>,
+    /// The class of the entity on the sender's own GameObject (truth `$entity`).
+    pub class: Option<String>,
     pub repeat: f32,
     pub random: f32,
     /// A puzzle reset's `GetSpawnGroups` (places, the dump's overlap order; see `puzzle::det_group_order`).
@@ -296,7 +298,8 @@ pub fn parse(json: &Value, pool: &StringPool) -> Data {
         let groups: Vec<String> = arr(p, "$spawnGroups").filter_map(Value::as_str).map(str::to_owned).collect();
         let resets = arr(p, "$resetObjects").filter_map(Value::as_str).map(str::to_owned).collect();
         let puzzle = Some(Box::new(super::puzzle_tick::Cfg::parse(p)));
-        Ticker { type_name: "PuzzleReset".into(), place, on_entity, repeat: 10.0, random: 0.5, groups, resets, puzzle }
+        let class = p.get("$entity").and_then(Value::as_str).map(str::to_owned);
+        Ticker { type_name: "PuzzleReset".into(), place, on_entity, class, repeat: 10.0, random: 0.5, groups, resets, puzzle }
     });
     Data {
         seed: json.get("seed").and_then(Value::as_u64).unwrap_or(0) as u32,
