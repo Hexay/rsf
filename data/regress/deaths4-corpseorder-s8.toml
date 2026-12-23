@@ -25,12 +25,12 @@ frame_grid = true
 "window.sav" = "49d725aa65e232eecfcfa12b887e1c212930b2af42005d8e9e70b6ce90963e6c"
 
 [expect]
-max_differ = 7
+max_differ = 6
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 61
-max_payload_diffs = 67
+max_state_diffs = 59
+max_payload_diffs = 54
 absent = [
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack ProjectileHack: Missing ID (#)",
@@ -51,12 +51,12 @@ absent = [
     "ConsoleCommand missing rpc addui @ -: MoveItem: no container #",
     "ConsoleCommand missing rpc destroyui @ -: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "ConsoleCommand missing destroy wolf2 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
-    "ConsoleCommand missing destroy wolf2 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc requestparachutedeploy missing rpc client_recievelocalrelationships @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc rpc_reqdorestrainedpush missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

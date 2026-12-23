@@ -62,6 +62,8 @@ pub enum Invoke {
     MountedWeaponUpdateClient,
     /// `ModularCar.SpawnPreassignedModules`' `HandleAdminBonus` call
     AdminBonus,
+    /// `ModularCarCodeLock.ClearCodeEntryBlocked` (on the car)
+    CarCodeEntryUnblock,
     /// A livestock animal's delayed call (`crate::livestock::Timer`).
     Livestock(crate::livestock::Timer),
     /// `BaseEntity.SendPackedSyncVarQueue` (`super::sync_vars`)

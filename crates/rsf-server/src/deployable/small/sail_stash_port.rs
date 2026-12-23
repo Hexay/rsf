@@ -1,5 +1,5 @@
 //! `Sail` flags and wind-blocked cache (Sail.cs:68, 240-290) and `StashContainer`'s hide toggle
-//! (StashContainer.cs:96-180; the RPC side is `deployable::display::misc`). Breadth pass: unwired.
+//! (StashContainer.cs:96-180; its world side is `deployable::display::stash`). The sail's part is unwired.
 
 use crate::base::flags::{BUSY, RESERVED3, RESERVED5, RESERVED12, RESERVED13, RESERVED14};
 
