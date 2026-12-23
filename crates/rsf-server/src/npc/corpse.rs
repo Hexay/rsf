@@ -55,6 +55,7 @@ fn corpse_of(world: &World, prefab: u32, user_id: u64, name: &str) -> (String, S
 }
 
 /// port: GingerbreadNPC.get_CorpseResourcePath
+#[crate::probe::hit]
 fn gingerbread_corpse(world: &World, prefab: u32, user_id: u64) -> String {
     let fields = world.resource::<Prefabs>().get(prefab).map(|p| &p.corpse);
     let path = if crate::world::statics_port::is_female(user_id) { fields.and_then(|c| c.female.clone()) } else { fields.and_then(|c| c.male.clone()) };
