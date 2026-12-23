@@ -1,6 +1,6 @@
 //! `Physics.Overlap*` / `Check*` over the whole world.
 
-use super::pruner::Leaf;
+use super::pruner::{Leaf, NodeTest};
 use super::{ColliderRef, DynamicSet, PhysicsWorld, QueryFilter};
 use crate::math::{Quat, Vec3};
 use crate::narrow::gjk::Obb;
@@ -80,13 +80,13 @@ impl PhysicsWorld {
         found: impl FnMut(ColliderRef) -> bool,
     ) -> bool {
         self.count_query();
-        self.scan(volume, filter, found)
+        self.scan(volume, &NodeTest::query(volume), filter, found)
     }
 
     /// A trigger's contacts from the simulation step: an overlap that is not a query (no
     /// transform sync, not in `query_count`).
     pub fn trigger_overlap(&self, volume: &Volume, filter: &QueryFilter, out: &mut Vec<ColliderRef>) {
-        self.scan(volume, filter, |r| {
+        self.scan(volume, &NodeTest::bounds(volume), filter, |r| {
             out.push(r);
             false
         });
@@ -95,10 +95,11 @@ impl PhysicsWorld {
     fn scan(
         &self,
         volume: &Volume,
+        test: &NodeTest,
         filter: &QueryFilter,
         mut found: impl FnMut(ColliderRef) -> bool,
     ) -> bool {
-        self.scan_pruners(volume, filter, &mut |r, _| found(r)) || self.overlap_triggers(volume, filter, &mut found)
+        self.scan_pruners(volume, test, filter, &mut |r, _| found(r)) || self.overlap_triggers(volume, filter, &mut found)
     }
 
     /// PhysX's scene overlap (NpSceneQueries.cpp:766-806): the static pruner, then the
@@ -106,13 +107,13 @@ impl PhysicsWorld {
     /// returns `true`. With the world's tree the static pruner is terrain, map statics and entity
     /// colliders off a Rigidbody in BVHPruner::overlap order, then statics the tree doesn't hold;
     /// without one: terrain, statics, entity colliders in slot order.
-    pub(crate) fn scan_pruners(&self, volume: &Volume, filter: &QueryFilter, found: &mut impl FnMut(ColliderRef, Owner) -> bool) -> bool {
+    pub(crate) fn scan_pruners(&self, volume: &Volume, test: &NodeTest, filter: &QueryFilter, found: &mut impl FnMut(ColliderRef, Owner) -> bool) -> bool {
         let query = volume.aabb();
         let statics = filter.mask & self.static_layers != 0;
         let dynamic = self.read_dynamic();
         let Some(tree) = dynamic.static_tree() else {
             drop(dynamic);
-            return self.scan_untreed(volume, filter, found);
+            return self.scan_untreed(volume, test, filter, found);
         };
         let terrain = filter.sees_terrain() && self.terrain.as_ref().is_some_and(|t| t.heightfield().overlaps(volume));
         let static_hit = |i: u32| {
@@ -120,7 +121,7 @@ impl PhysicsWorld {
             (statics && filter.accepts(c.layer, c.owner) && self.static_live(i) && c.geom.overlaps(volume)).then_some(c.owner)
         };
         let mut stop = false;
-        tree.walk_overlap(&query, |leaf| {
+        tree.walk_overlap(test, |leaf| {
             stop = match leaf {
                 Leaf::Terrain => terrain && found(ColliderRef::Terrain, 0),
                 Leaf::Static(i) => static_hit(i).is_some_and(|o| found(ColliderRef::Static(i), o)),
@@ -136,7 +137,7 @@ impl PhysicsWorld {
         }
         // TODO(exact): statics the dump doesn't place sit somewhere in vanilla's tree, not after it.
         self.static_bvh.query(&query, |i| {
-            if !stop && tree.outside[i as usize] && let Some(o) = static_hit(i) {
+            if !stop && tree.outside[i as usize] && let Some(o) = static_hit(i) && test.admits(&self.statics[i as usize]) {
                 stop = found(ColliderRef::Static(i), o);
             }
         });
@@ -144,11 +145,11 @@ impl PhysicsWorld {
             return true;
         }
         dynamic.near_box(&query, filter.mask).into_iter().any(|(h, c)| {
-            dynamic.on_body(h) && filter.accepts(c.layer, c.owner) && c.geom.overlaps(volume) && found(ColliderRef::Dynamic(h), c.owner)
+            dynamic.on_body(h) && filter.accepts(c.layer, c.owner) && c.geom.overlaps(volume) && test.admits(c) && found(ColliderRef::Dynamic(h), c.owner)
         })
     }
 
-    fn scan_untreed(&self, volume: &Volume, filter: &QueryFilter, found: &mut impl FnMut(ColliderRef, Owner) -> bool) -> bool {
+    fn scan_untreed(&self, volume: &Volume, test: &NodeTest, filter: &QueryFilter, found: &mut impl FnMut(ColliderRef, Owner) -> bool) -> bool {
         if filter.sees_terrain()
             && let Some(t) = &self.terrain
             && t.heightfield().overlaps(volume)
@@ -161,7 +162,7 @@ impl PhysicsWorld {
         if filter.mask & self.static_layers != 0 {
             self.static_bvh.query(&query, |i| {
                 let c = &self.statics[i as usize];
-                if !stop && filter.accepts(c.layer, c.owner) && self.static_live(i) && c.geom.overlaps(volume) {
+                if !stop && filter.accepts(c.layer, c.owner) && self.static_live(i) && c.geom.overlaps(volume) && test.admits(c) {
                     stop = found(ColliderRef::Static(i), c.owner);
                 }
             });
@@ -170,7 +171,7 @@ impl PhysicsWorld {
             return true;
         }
         self.read_dynamic().near_box(&query, filter.mask).into_iter().any(|(h, c)| {
-            filter.accepts(c.layer, c.owner) && c.geom.overlaps(volume) && found(ColliderRef::Dynamic(h), c.owner)
+            filter.accepts(c.layer, c.owner) && c.geom.overlaps(volume) && test.admits(c) && found(ColliderRef::Dynamic(h), c.owner)
         })
     }
 }

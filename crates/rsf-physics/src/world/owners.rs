@@ -1,6 +1,7 @@
 //! Which entities a volume touches: `overlap_owners`, and a per-caller cache of it for triggers
 //! that ask every frame from the same place (turret `TargetTrigger`s).
 
+use super::pruner::NodeTest;
 use super::{PhysicsWorld, QueryFilter};
 use crate::math::Vec3;
 use crate::shape::{Collider, Owner, Volume};
@@ -18,7 +19,7 @@ impl PhysicsWorld {
     /// without walking the statics when none has an owner (terrain and water have none).
     pub fn overlap_owners(&self, volume: &Volume, filter: &QueryFilter) -> Vec<Owner> {
         self.count_query();
-        let query = volume.aabb();
+        let (query, test) = (volume.aabb(), NodeTest::query(volume));
         let mut out = Vec::new();
         // Owners found so far, hashed once there are many (a big base in a blast).
         let mut many: Option<rustc_hash::FxHashSet<Owner>> = None;
@@ -27,7 +28,7 @@ impl PhysicsWorld {
                 return;
             }
             let found = many.as_ref().map_or_else(|| out.contains(&c.owner), |s| s.contains(&c.owner));
-            if found || !c.geom.overlaps(volume) {
+            if found || !c.geom.overlaps(volume) || !test.admits(c) {
                 return;
             }
             out.push(c.owner);
@@ -52,7 +53,7 @@ impl PhysicsWorld {
         self.count_query();
         let mut out = Vec::new();
         let mut seen = rustc_hash::FxHashSet::default();
-        self.scan_pruners(volume, filter, &mut |_, owner| {
+        self.scan_pruners(volume, &NodeTest::query(volume), filter, &mut |_, owner| {
             if owner != 0 && seen.insert(owner) {
                 out.push(owner);
             }

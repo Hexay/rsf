@@ -4,9 +4,12 @@
 //! research/physx-pruner.md.
 
 mod entities;
+mod node_test;
 #[cfg(test)]
 mod tests;
 mod walk;
+
+pub(crate) use node_test::NodeTest;
 
 use std::collections::HashMap;
 

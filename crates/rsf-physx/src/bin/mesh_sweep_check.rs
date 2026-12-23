@@ -3,19 +3,23 @@
 //! after cooking's reorder, not comparable). P scaled mesh colliders of the world (World layer,
 //! non-unit `lossyScale`; `UNIT=1`: unit-scale ones), N sweeps aimed at each, PhysX on a scene of
 //! that collider alone vs `mesh::sweep_sphere_scene`. Meshes load with their `.bv4` sidecar
-//! (`task physics:bv4`). `OVERLAP=1`: sphere overlaps at the point of touching instead. See docs/physics/PHYSICS.md § Sphere sweeps.
+//! (`task physics:bv4`). `OVERLAP=1`: sphere overlaps at the point of touching instead, against the whole world's
+//! `PhysicsWorld::overlap` over its `--pruner` dump. See docs/physics/ORACLE.md § Sphere sweeps.
 
 use rsf_physics::library::PlacedPart;
 use rsf_physics::math::unity::normalized_managed;
 use rsf_unity::unity::builtins::euler3 as euler;
 use rsf_physics::mesh::sweep_sphere_scene;
-use rsf_physics::{Geom, Quat, Vec3, v3};
+use rsf_physics::math::physx::quat_normalized_seq;
+use rsf_physics::{ColliderRef, Geom, PhysicsWorld, QueryFilter, Quat, Vec3, Volume, v3};
 use rsf_physx::query::QueryHit;
 use rsf_physx::statics::{self, LIBRARY, MAP, STRINGPOOL, WorldSrc};
 use rsf_physx::{SceneCfg, World};
 
 const WORLD_LAYER: u8 = 16;
 const TERRAIN_LAYER: u8 = 23;
+/// `statics::MAP`'s dumped static pruner.
+const PRUNER: &str = "out/physics/26139947/pruner.1000.12345.txt";
 
 struct Rng(u64);
 
@@ -99,22 +103,21 @@ fn all_parts(src: &WorldSrc) -> Vec<PlacedPart<'_>> {
     out
 }
 
-/// A scene of `a` alone whose stored pose is the game's: `createRigidStatic` normalises it, and
-/// this build sums the magnitude sequentially where the game sums pairwise
-/// (`math::physx::quat_normalized`). The raw pose first, then the game's normalised one as input;
-/// `None` when neither lands on the game's bits.
-fn oracle(a: &statics::StaticActor, rotation: Quat) -> Option<World> {
-    let q = rsf_physics::math::physx::quat_normalized(rotation);
-    let want = [q.x, q.y, q.z, q.w].map(f32::to_bits);
-    let mut normalized = a.pose;
-    normalized[3..7].copy_from_slice(&[q.x, q.y, q.z, q.w]);
-    // One World at a time (PxFoundation is a singleton): find_map drops a rejected one first.
-    [a.pose, normalized].into_iter().find_map(|pose| {
-        let mut px = World::new(&SceneCfg::default()).expect("PhysX world");
-        px.add_static(pose, &[a.shape()]).expect("add mesh");
-        let info = px.static_info(0).expect("static info");
-        info[3..7].iter().map(|f| f.to_bits()).eq(want).then_some(px)
-    })
+/// A scene of `a` alone; `None` when its stored rotation isn't ours (`createRigidStatic` normalises it). The global
+/// pose it reports went through a product with the identity, which turns -0 into 0: compared as numbers.
+fn oracle(a: &statics::StaticActor) -> Option<World> {
+    let q = quat_normalized_seq(Quat { x: a.pose[3], y: a.pose[4], z: a.pose[5], w: a.pose[6] });
+    let mut px = World::new(&SceneCfg::default()).expect("PhysX world");
+    px.add_static(a.pose, &[a.shape()]).expect("add mesh");
+    let info = px.static_info(0).expect("static info");
+    (info[3..7] == [q.x, q.y, q.z, q.w]).then_some(px)
+}
+
+/// The static of `src.physics` that is `geom`.
+fn static_index(world: &PhysicsWorld, geom: &Geom) -> Option<u32> {
+    let Geom::Mesh { mesh, position, rotation, scale, .. } = geom else { return None };
+    let same = |g: &Geom| matches!(g, Geom::Mesh { mesh: m, position: p, rotation: r, scale: s, .. } if std::ptr::eq(&**m, &**mesh) && p == position && r == rotation && s == scale);
+    world.statics().iter().position(|c| c.layer == WORLD_LAYER && same(&c.geom)).and_then(|i| u32::try_from(i).ok())
 }
 
 /// `--cast "ox oy oz dx dy dz radius max mask"` (f32 bits in hex, mask in hex; radius 0: a ray): one sweep through a
@@ -170,7 +173,7 @@ fn capsules(src: &WorldSrc, rng: &mut Rng, parts: usize, n: u32) {
     for _ in 0..parts.min(caps.len()) {
         let pp = &caps[(rng.next() % caps.len() as u64) as usize];
         let a = statics::actor(pp, String::new());
-        let px = oracle(&a, Quat { x: a.pose[3], y: a.pose[4], z: a.pose[5], w: a.pose[6] });
+        let px = oracle(&a);
         skipped += u32::from(px.is_none());
         let Some(px) = &px else { continue };
         let b = pp.geom.aabb();
@@ -194,9 +197,12 @@ fn capsules(src: &WorldSrc, rng: &mut Rng, parts: usize, n: u32) {
     println!("{skipped} parts skipped (pose normalises to other bits)");
 }
 
-/// `OVERLAP=1`: `Physics.CheckSphere` of spheres within a few ulps of touching a random triangle's face, edge or corner.
-fn touching(t: &mut Tally, rng: &mut Rng, px: &World, geom: &Geom, n: u32) {
+/// `OVERLAP=1`: `Physics.CheckSphere` of spheres within a few ulps of touching a random triangle's face, edge or corner;
+/// ours is whether `Physics.OverlapSphere` in the whole world lists static `index`, which is `geom`.
+fn touching(t: &mut Tally, rng: &mut Rng, px: &World, world: &PhysicsWorld, (index, geom): (u32, &Geom), n: u32) {
     let Geom::Mesh { mesh, position, rotation, scale, .. } = geom else { return };
+    let filter = QueryFilter::mask(1 << WORLD_LAYER);
+    let mut listed = Vec::new();
     for _ in 0..n {
         let [a, b, c] = mesh.triangle((rng.next() % mesh.triangle_count() as u64) as u32).map(|v| rotation.rotate(v.mul_elem(*scale)) + *position);
         let (mut u, mut v) = (rng.unit(), rng.unit());
@@ -209,7 +215,10 @@ fn touching(t: &mut Tally, rng: &mut Rng, px: &World, geom: &Geom, n: u32) {
         let radius = if rng.next() & 1 == 0 { 0.5 } else { 0.05 * 40f32.powf(rng.unit()) };
         let side = if rng.next() & 1 == 0 { 1.0 } else { -1.0 };
         let center = a + (b - a) * u + (c - a) * v + normalized_managed((b - a).cross(c - a)) * (radius * side);
-        let (p, ours) = (px.check_sphere(arr(center), radius), geom.overlaps(&rsf_physics::Volume::Sphere { center, radius }));
+        listed.clear();
+        world.overlap(&Volume::Sphere { center, radius }, &filter, &mut listed);
+        let ours = listed.contains(&ColliderRef::Static(index));
+        let p = px.check_sphere(arr(center), radius);
         t.total += 1;
         t.hits += u32::from(p);
         t.miss_vs_hit += u32::from(p != ours);
@@ -222,7 +231,10 @@ fn touching(t: &mut Tally, rng: &mut Rng, px: &World, geom: &Geom, n: u32) {
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let opt = |k: &str, d: &str| args.iter().position(|a| a == k).map_or(d.to_string(), |i| args[i + 1].clone());
-    let src = WorldSrc::load(&opt("--map", MAP), &opt("--library", LIBRARY), &opt("--stringpool", STRINGPOOL)).expect("world");
+    let mut src = WorldSrc::load(&opt("--map", MAP), &opt("--library", LIBRARY), &opt("--stringpool", STRINGPOOL)).expect("world");
+    let stats = src.physics.set_static_tree(&std::fs::read_to_string(opt("--pruner", PRUNER)).expect("--pruner")).expect("pruner tree");
+    println!("pruner tree: {} leaves, {} matched, {} statics outside", stats.leaves, stats.matched, stats.statics_outside);
+    let src = src;
     if let Some(spec) = args.iter().position(|a| a == "--cast").map(|i| args[i + 1].clone()) {
         return cast(&src, &spec);
     }
@@ -241,17 +253,19 @@ fn main() {
         .collect();
     let what = if unit { "unit-scale" } else { "scaled" };
     println!("{} {what} World-layer meshes", meshes.len());
-    let (mut t, mut skipped) = (Tally::default(), 0);
+    let (mut t, mut skipped, mut missing) = (Tally::default(), 0, 0);
     for _ in 0..parts.min(meshes.len()) {
         let pp = &meshes[(rng.next() % meshes.len() as u64) as usize];
         let Geom::Mesh { mesh, position, rotation, scale, .. } = &pp.geom else { continue };
-        let px = oracle(&statics::actor(pp, String::new()), *rotation);
+        let px = oracle(&statics::actor(pp, String::new()));
         skipped += u32::from(px.is_none());
         let b = pp.geom.aabb();
         let part_before = t.mismatches();
         if overlap {
-            if let Some(px) = &px {
-                touching(&mut t, &mut rng, px, &pp.geom, n);
+            let index = static_index(&src.physics, &pp.geom);
+            missing += u32::from(index.is_none());
+            if let (Some(px), Some(index)) = (&px, index) {
+                touching(&mut t, &mut rng, px, &src.physics, (index, &pp.geom), n);
             }
             continue;
         }
@@ -272,8 +286,6 @@ fn main() {
         }
     }
     t.print(&format!("{} ({what} World meshes)", if overlap { "overlap" } else { "sweep" }));
-    if skipped != 0 {
-        println!("{skipped} parts skipped: this PhysX normalises their pose to other bits than the game");
-    }
+    println!("{skipped} parts skipped: another rotation in PhysX; {missing} not a static of the world");
     std::process::exit(i32::from(t.mismatches() != 0));
 }
