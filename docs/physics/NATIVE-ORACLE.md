@@ -64,7 +64,10 @@ or face. `hf-sweep-check` (source PhysX) builds its field the same flat-then-mod
 culled, the nearer of the two); the callback's distance is the shape-space hit projected on the
 unnormalised local ray, the point `pose + hit`, the normal `getNormalAtShapePoint`. Oracle
 `hf-sweep-check --rays`: 20,000 rays, 8,093 hits, 0 differences in hit/miss, distance, point or
-normal. The heli strafe check's `RefreshTargetPosition` ground point matches vanilla's bits
+normal. UnityPlayer's own function (0x2037300, the `hr` line; `rsf-physics terrain-ray-check --oracle
+<physx_oracle> --map <map> --field <stem>`, which writes the oracle's field from the map): 1,000,000 rays,
+708,789 hits, 0 differ. The ray's length changes the rounding of the hit (the walk normalises `dir · length`),
+so the colliders tested before the terrain matter: see § Pruner order. The heli strafe check's `RefreshTargetPosition` ground point matches vanilla's bits
 (x 130.0000153, from `(x / rowScale) · rowScale`).
 
 **Box sphere sweeps: ported, bit-exact** (2026-11-13). `narrow::sphere_box` transcribes
