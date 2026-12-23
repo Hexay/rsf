@@ -24,7 +24,7 @@ frame_grid = true
 "window.sav" = "da5844249ae3763c4cd2ae9aa19c0bc38767c20f6095398cec0ae7a5814dd699"
 
 [expect]
-max_differ = 27
+max_differ = 24
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -80,6 +80,9 @@ absent = [
     "rpc server_changewallpapertoolskin extra rpc client_changeskin @ wallpaper.tool.entity: DismountPlayer: dismount point ours Some(Vec# { x: #.#, y: #.#, z: -#.# }), vanilla Vec# { x: #.#, y: #.#, z: -#.# } — VineSwingMountable.prefab: (#.#,#.#,-#.#) capsule [t]; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule [t #:#]; (#.#,#.#,-#.#) capsule [t]; (#.#,#.#,-#.#) capsule [t #:#]; (#.#,#.#,-#.#) capsule [t #:#]; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule [t #:#]",
     "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
+    "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
+    "rpc sv_requestfile extra destroy mobileinventory.entity @ torch.entity: -",
+    "rpc sv_requestfile extra destroy mobileinventory.entity @ watergun.entity: AntiHack CooldownHack: T-#.#s (torch.entity)",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -92,7 +95,6 @@ causes = [
     "ConsoleCommand missing rpc updateitem @ -: -",
     "ConsoleCommand missing spawn fuel_storage @ -: -",
     "rpc broadcastsignalfromclient extra rpc client_changeskin @ cassetterecorder.weapon: -",
-    "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
     "rpc itemcmd missing destroy @ -: -",
     "rpc itemcmd missing rpc signalfromserverex @ -: -",
     "rpc itemcmd missing rpc updateitem @ -: -",
@@ -105,8 +107,6 @@ causes = [
     "rpc server_changewallpapertoolskin extra spawn cctv_deployed @ wallpaper.tool.entity: WallpaperPlanner.SERVER_ChangeWallpaperToolSkin: IsActiveItem",
     "rpc server_setmotd extra rpc updateditemcontainer @ clan_manager: -",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ metalshield.entity: -",
-    "rpc sv_requestfile extra destroy mobileinventory.entity @ torch.entity: -",
-    "rpc sv_requestfile extra destroy mobileinventory.entity @ watergun.entity: AntiHack CooldownHack: T-#.#s (torch.entity)",
     "rpc sv_requestfile extra rpc client_changeskin @ vineswingmountable: -",
 ]
 accepted = [
