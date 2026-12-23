@@ -69,6 +69,8 @@ mod item_graph;
 mod item_physics_car_shapes;
 mod item_physics_effects;
 mod item_physics_net_position;
+#[cfg(feature = "physx")]
+mod item_physics_wheel_ids;
 mod item_removes;
 mod item_take_backpack;
 mod livestock_familiarity;

@@ -88,6 +88,11 @@ impl WheelIds {
         self.held.get(&e).map(|h| h.root.as_slice()).filter(|r| !r.is_empty())
     }
 
+    /// The ids of each child Rigidbody's blocks; none while its wheels are off.
+    pub fn children(&self, e: Entity) -> &[Vec<u32>] {
+        self.held.get(&e).map_or(&[], |h| &h.children)
+    }
+
     pub fn joints(&self, e: Entity) -> &[u32] {
         self.held.get(&e).map_or(&[], |h| &h.joints)
     }
@@ -199,74 +204,5 @@ pub fn after_update(world: &mut World, e: Entity) {
     };
     if let Some(mut s) = world.get_non_send_mut::<Scene>() {
         s.wheel_ids.wheels(e, on);
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn rig(wheels: usize) -> Rig {
-        Rig { wheels, ..Rig::default() }
-    }
-
-    fn sidecar() -> Rig {
-        Rig { wheels: 3, child_wheels: vec![1], joints: 1 }
-    }
-
-    fn ids(rigs: &[Rig]) -> (WheelIds, Vec<Entity>) {
-        let mut w = WheelIds::default();
-        let es: Vec<Entity> = (0..rigs.len()).map(|i| Entity::from_raw_u32(u32::try_from(i).expect("few") + 1).expect("entity")).collect();
-        for (i, (e, r)) in es.iter().zip(rigs).enumerate() {
-            w.enter(*e, i as u64, r.clone());
-        }
-        (w, es)
-    }
-
-    #[test]
-    fn a_car_past_128_shapes_draws_anew_once() {
-        let (mut w, e) = ids(&[rig(4), rig(4), rig(4)]);
-        assert_eq!(e.iter().map(|&e| w.root(e).expect("on")[0]).collect::<Vec<_>>(), [1, 3, 5]);
-        w.crossed(e[1]);
-        assert_eq!(w.root(e[1]), Some(&[6][..]));
-        w.step_done();
-        w.crossed(e[1]);
-        assert_eq!(w.root(e[1]), Some(&[6][..]), "it has its aggregate");
-    }
-
-    #[test]
-    fn the_last_wheel_switched_off_frees_the_ids_and_the_next_vehicle_takes_them_after_the_step() {
-        let (mut w, e) = ids(&[rig(1), rig(1), rig(1)]);
-        w.wheels(e[0], false);
-        assert_eq!(w.root(e[0]), None);
-        w.wheels(e[1], false);
-        w.wheels(e[1], true);
-        assert_eq!(w.root(e[1]), Some(&[3][..]), "nothing freed comes back before the step");
-        w.step_done();
-        w.wheels(e[0], true);
-        assert_eq!(w.root(e[0]), Some(&[1][..]), "the last one freed first");
-    }
-
-    #[test]
-    fn a_sidecar_keeps_its_joint_and_wakes_with_its_wheels_apart() {
-        let (mut w, e) = ids(&[sidecar()]);
-        let h = &w.held[&e[0]];
-        assert_eq!((&h.root, &h.children, &h.joints), (&vec![1], &vec![vec![2]], &vec![3]));
-        w.wheels(e[0], false);
-        w.step_done();
-        w.wheels(e[0], true);
-        let h = &w.held[&e[0]];
-        assert_eq!((&h.root, &h.children, &h.joints), (&vec![2], &vec![vec![1]], &vec![3]));
-    }
-
-    #[test]
-    fn a_killed_vehicle_frees_all_it_held() {
-        let (mut w, e) = ids(&[sidecar(), rig(2)]);
-        assert_eq!(w.root(e[1]), Some(&[4][..]));
-        w.leave(e[0]);
-        assert!(!w.holds(e[0]) && w.holders() == [e[1]]);
-        w.step_done();
-        w.enter(e[0], 9, rig(2));
-        assert_eq!(w.root(e[0]), Some(&[3][..]));
     }
 }
