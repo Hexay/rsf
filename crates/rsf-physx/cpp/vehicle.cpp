@@ -4,6 +4,7 @@
 #include "vehicle/PxVehicleNoDrive.h"
 #include "vehicle/PxVehicleUpdate.h"
 #include "vehicle/PxVehicleTireFriction.h"
+#include "PxVehicleSuspWheelTire4.h"
 
 extern "C" {
 
@@ -147,13 +148,33 @@ void rsfpx_vehicle_controls(RsfVehicle* v, const float* drive, const float* brak
     }
 }
 
-// One raycast + PxVehicleUpdates; the actor's velocities change as PhysX's update mode says.
-// `inject` (n × 7: flag, point xyz, normal xyz; null = none): replaces a wheel's blocking hit point/normal
-// after the raycasts (the update builds its hit plane from these two only).
-void rsfpx_vehicle_step(RsfWorld*, RsfVehicle* v, float dt, const float* gravity, RsfWheelOut* out, RsfVehicleOut* vo,
-                        const float* inject) {
+struct RsfWheelRay {
+    float start[3], dir[3], length;
+    uint32_t layer_mask;
+    uint32_t on_terrain;  // the blocking hit is a height field's
+};
+
+// The suspension raycasts, kept for the next rsfpx_vehicle_update.
+void rsfpx_vehicle_raycast(RsfVehicle* v, RsfWheelRay* out) {
     PxVehicleWheels* vs[1] = {v->veh};
     PxVehicleSuspensionRaycasts(v->bq, 1, vs, v->n, v->results.data());
+    const PxVehicleWheels4DynData* dyn = v->veh->mWheelsDynData.getWheel4DynData();
+    for (uint32_t i = 0; i < v->n; i++) {
+        const auto& ray = reinterpret_cast<const PxVehicleWheels4DynData::SuspLineRaycast&>(dyn[i / 4].mQueryOrCachedHitResults);
+        const PxRaycastQueryResult& r = v->results[i];
+        put(out[i].start, ray.mStarts[i % 4]);
+        put(out[i].dir, ray.mDirs[i % 4]);
+        out[i].length = ray.mLengths[i % 4];
+        out[i].layer_mask = v->veh->mWheelsSimData.getSceneQueryFilterData(i).word0;
+        out[i].on_terrain = r.hasBlock && r.block.shape->getGeometryType() == PxGeometryType::eHEIGHTFIELD;
+    }
+}
+
+// PxVehicleUpdates on the last raycasts; the actor's velocities change as PhysX's update mode says.
+// `inject` (n × 7: flag, point xyz, normal xyz; null = none): replaces a wheel's blocking hit point/normal
+// (the update builds its hit plane from these two only).
+void rsfpx_vehicle_update(RsfVehicle* v, float dt, const float* gravity, RsfWheelOut* out, RsfVehicleOut* vo, const float* inject) {
+    PxVehicleWheels* vs[1] = {v->veh};
     for (uint32_t i = 0; inject && i < v->n; i++) {
         const float* x = inject + 7 * i;
         if (x[0] != 0 && v->results[i].hasBlock) {

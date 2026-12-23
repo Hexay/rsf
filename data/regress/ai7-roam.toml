@@ -26,8 +26,11 @@ max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 21
+max_state_diffs = 22
 max_payload_diffs = 0
 absent = []
 causes = []
-accepted = ["state 30->31 = wolf 28883's 3 unseen bites on bear 28806 (vanilla SenseComponent.Hurt draws; vanilla end save has bear.corpse 31525) now kill the bear as vanilla did; ours' corpse id 31406 differs (missing + extra instead of missing) [fix-npc49-pin] — let through: state≠ 31>30"]
+accepted = [
+    "state 30->31 = wolf 28883's 3 unseen bites on bear 28806 (vanilla SenseComponent.Hurt draws; vanilla end save has bear.corpse 31525) now kill the bear as vanilla did; ours' corpse id 31406 differs (missing + extra instead of missing) [fix-npc49-pin] — let through: state≠ 31>30",
+    "state +1, our end save now holds the wolf.corpse that vanilla's holds, unpaired; no action differs [stack-1223f] — let through: state≠ 22>21",
+]

@@ -39,8 +39,10 @@ fn content() -> Content {
             "containedItems": [{"amount": 100.0, "itemDef": "item:wood"}], "finishBonus": [],
             "maxDestroyFractionForFinishBonus": 0.2, "forceFullFinishBonus": false}]}));
     files[2] = c.to_string();
+    let mut truth = crate::truth::parse(&files).unwrap();
+    truth.prefabs.corpses.insert(BEAR, Some(BEAR_CORPSE));
     Content {
-        truth: crate::truth::parse(&files).unwrap(),
+        truth,
         ..Default::default()
     }
 }

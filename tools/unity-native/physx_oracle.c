@@ -6,6 +6,7 @@
 //   "rc origin dir p0 p1 r"                            Gu::intersectRayCapsule
 //   "bx half q p origin r dir length flags"            sweepCapsule_BoxGeom, a sphere (q: xyzw)
 //   "hf q p origin r dir length flags"                 sweepCapsule_HeightFieldGeom, a sphere
+//   "hr p origin dir length flags"                     raycast_heightField, unrotated (oracle_hfray.c)
 //   "ef force pos radius up mode bmin bmax q p com"    Rigidbody.AddExplosionForce (oracle_rigid.c)
 //   "cp pos actor-pose cmass n shapes…"                Rigidbody.ClosestPointOnBounds (oracle_rigid.c)
 //   "wb pos actor-pose cmass n shapes…"                NpRigidDynamic::getWorldBounds(1.01) (oracle_rigid.c)
@@ -146,6 +147,7 @@ static int load_hf(const char* samples_path, const char* terrain_path) {
 #include "oracle_mass.c"
 #include "oracle_pose.c"
 #include "oracle_b2.c"
+#include "oracle_hfray.c"
 
 int main(int argc, char** argv) {
     const char* so = argc > 1 ? argv[1] : "/srv/agents/work/rust-builds/26139947/UnityPlayer.so";
@@ -210,6 +212,8 @@ int main(int argc, char** argv) {
             int r = sweep_hf((const Geom*)hf_geom, &hp, &cap, &cp, &lss, dir, f(tok[15]), &hit, &fl, 0.0f);
             unsigned face; memcpy(&face, hit.head + 0x10, 4);
             printf("%d %08x %08x %08x %08x %08x %08x %08x %u  %.9g\n", r & 1, b(hit.dist), b(hit.pos[0]), b(hit.pos[1]), b(hit.pos[2]), b(hit.nrm[0]), b(hit.nrm[1]), b(hit.nrm[2]), face, hit.dist);
+        } else if (!strcmp(tok[0], "hr") && n >= 12 && have_hf) {
+            hr_line(tok, base);
         } else if (!strcmp(tok[0], "ef") && n >= 24) {
             ef_line(tok, base);
         } else if (!strcmp(tok[0], "cp") && n >= 15) {

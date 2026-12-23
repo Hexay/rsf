@@ -60,8 +60,10 @@ pub fn moment_of_inertia(mass: f32, radius: f32) -> f32 {
     mass.max(1e-5) * 0.5 * radius * radius
 }
 
-/// `WheelCollider.steerAngle`'s degrees as the radians PhysX gets (0x1737d57).
+/// `WheelCollider.steerAngle`'s degrees as the radians PhysX gets (0x1738020): clamped to a turn either way, 0 when
+/// NaN or under 1e-5.
 pub fn steer_radians(degrees: f32) -> f32 {
-    let turns = degrees / 360.0;
+    let kept = if degrees.is_nan() || degrees.abs() < 1e-5 { 0.0 } else { degrees.clamp(-360.0, 360.0) };
+    let turns = kept / 360.0;
     (turns + turns) * std::f32::consts::PI
 }

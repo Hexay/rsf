@@ -88,6 +88,7 @@ pub mod weapon;
 pub mod wear;
 pub mod world_bounds;
 pub mod color_swap;
+pub mod corpse_prefabs;
 pub mod convex_hulls;
 pub mod env_volumes;
 pub mod spawn_points;
@@ -213,6 +214,7 @@ pub fn load(dir: &Path) -> Result<Truth, Error> {
     truth.prefabs.monument_triggers = triggers::MonumentTriggers::from_json(&read(triggers::MONUMENT_FILE)?)?.into();
     truth.prefabs.monument_zones = monument_zones::MonumentZones::from_json(&read(monument_zones::FILE)?)?.into();
     truth.prefabs.scriptables = scriptables::Scriptables::from_json(&read(scriptables::FILE)?)?.into();
+    corpse_prefabs::apply(&mut truth.prefabs, &read(corpse_prefabs::FILE)?)?;
     if let Ok(text) = read("unsaved.json") {
         truth.prefabs.set_unsaved(&text)?;
     }

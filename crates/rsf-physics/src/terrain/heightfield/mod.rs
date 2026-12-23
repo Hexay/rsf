@@ -111,6 +111,16 @@ impl Heightfield {
         self.px.raycast(origin, dir, max)
     }
 
+    /// The terrain position (`terrain-ray-check`).
+    pub fn origin(&self) -> Vec3 {
+        self.origin
+    }
+
+    /// The field as tools/unity-native's `physx_oracle` loads it: `(.samples, .terrain)`.
+    pub fn native_files(&self) -> (Vec<u8>, String) {
+        self.px.native_files()
+    }
+
     /// Nearest hit of a ray (`radius` 0) or sphere sweep along unit `dir`, front faces only; a
     /// sphere touching at the start does not hit.
     pub(crate) fn cast(&self, radius: f32, origin: Vec3, dir: Vec3, max: f32) -> Option<ShapeHit> {
