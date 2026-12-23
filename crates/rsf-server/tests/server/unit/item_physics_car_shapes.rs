@@ -40,6 +40,10 @@ fn the_wheels_follow_the_centre_of_mass() {
     let wheels = |z: f32| vehicle_wheels(&car, &rigs, v3(0.0, 0.5, z), 1000.0, 0).unwrap();
     let (even, front) = (wheels(0.0), wheels(1.0));
     assert_eq!(even.iter().map(|w| w.sprung_mass).collect::<Vec<_>>(), [250.0; 4]);
-    assert_eq!(front.iter().map(|w| w.sprung_mass).collect::<Vec<_>>(), [375.0, 375.0, 125.0, 125.0]);
+    // PhysX's own shares, an ulp off the ideal 375 and 125
+    let from_com = [[-1.0, 0.0, 1.0], [1.0, 0.0, 1.0], [-1.0, 0.0, -3.0], [1.0, 0.0, -3.0]];
+    let shares = rsf_physx::vehicle::sprung_masses(&from_com, [0.0; 3], 1000.0, 1).unwrap();
+    assert_eq!(front.iter().map(|w| w.sprung_mass).collect::<Vec<_>>(), shares);
+    assert_eq!(shares.iter().map(|m| m.round()).collect::<Vec<_>>(), [375.0, 375.0, 125.0, 125.0]);
     assert!(even.iter().zip(&front).all(|(a, b)| b.centre == [a.centre[0], a.centre[1], a.centre[2] - 1.0]));
 }
