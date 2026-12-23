@@ -86,23 +86,39 @@ fn set_flag(world: &mut World, e: Entity, flag: i32, on: bool) {
 }
 
 /// `Shield.OnFlagsChanged`'s effects on the world; nothing for another entity.
-/// TODO(exact): the two colliders (held entities have none here), and `DestroyShield` (what sticks in it).
+/// TODO(exact): the two colliders (held entities have none here).
 pub fn on_flags_changed(world: &mut World, e: Entity, old: i32, next: i32) {
     if old == next || world.get::<Shield>(e).is_none() {
         return;
     }
     let r = shield_on_flags_changed(old, next);
     if r.broken_toggled {
-        let Some(held) = get_owner_player(world, e).and_then(|p| get_held_entity(world, p)) else { return };
-        update_shield_state(world, held, true);
+        let Some(owner) = get_owner_player(world, e) else { return };
+        let held = get_held_entity(world, owner);
+        if let Some(held) = held {
+            update_shield_state(world, held, true);
+        }
         if next & BROKEN != 0 {
-            update_shield_state(world, held, false);
+            destroy_shield(world, e);
+            if let Some(held) = held {
+                update_shield_state(world, held, false);
+            }
         }
     } else if r.lowered {
         set_flag(world, e, RESERVED6, false);
         if let Some(mut s) = world.get_mut::<Shield>(e) {
             s.wants_block = false;
         }
+    }
+}
+
+/// port: Shield.DestroyShield — what sticks in it comes loose where it is, in the order it was added.
+/// TODO(exact): a child's world pose is the one last written, not followed through the owner's movement.
+#[crate::probe::hit]
+fn destroy_shield(world: &mut World, e: Entity) {
+    let kids = crate::children::parented_children(world, e);
+    for c in crate::children::links::in_add_order(world, e, kids) {
+        crate::children::parenting::set_parent(world, c, None, 0, true, false);
     }
 }
 
