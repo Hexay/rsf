@@ -1,0 +1,16 @@
+entry = "proj-water-s4"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2026-12-23"
+
+[[seen]]
+when = "2026-12-23"
+kind = "internal"
+metric = "state≠"
+before = 96
+after = 97
+commit = "02ffb762c"
+wave = "20261223-054254-stack-1223b"
+branches = ["stack-1223b"]

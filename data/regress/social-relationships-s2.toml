@@ -23,11 +23,11 @@ console = false
 "window.sav" = "4023c652423754d33c03c7406073fe73d8471e58c6d536b4684bf1f63793a2f0"
 
 [expect]
-max_differ = 57
+max_differ = 53
 max_unmapped = 16
 max_kicked = 0
 max_unequal_probes = 615
-max_payload_diffs = 376
+max_payload_diffs = 380
 absent = [
     "ConsoleCommand extra destroy gearbox @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy slotmachinestorage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -521,6 +521,10 @@ absent = [
     "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc server_setdir missing effect electric-spotlight-reorient @ electric.spotlight.deployed: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     'rpc server_setdir missing effect electric-spotlight-reorient @ electric.spotlight.tripod.deployed: DoPlace rejected: placement Some(("", "Blocked by Anchor"))',
+    "rpc broadcastsignalfromclient missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc broadcastsignalfromclient missing rpc clientupdateshieldpowertime @ woodenshield.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
+    "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -536,8 +540,6 @@ causes = [
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing effect barricade_spawn @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
-    "rpc broadcastsignalfromclient missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "rpc broadcastsignalfromclient missing rpc clientupdateshieldpowertime @ woodenshield.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc clentitythrow extra rpc client_setjustattacked @ handcuffs.entity: AntiHack ProjectileHack: Not throwable (handcuffs.entity)",
     "rpc dodemolish extra destroy mortar_shell_basic @ hull.triangle: DoDemolish rejected: CanDemolish",
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
@@ -568,8 +570,6 @@ causes = [
     "rpc server_requesttrees missing rpc client_receivevalidmissionstates @ tree_manager: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc server_setdir extra update @ electric.spotlight.deployed: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "rpc server_setplayerrole extra spawn homing_missile_launcher.entity @ clan_manager: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
-    "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
-    "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
     "rpc startopendesigner missing rpc opendesigner @ mortarpattern: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: -#.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc sv_requestfile extra update @ homing_missile_launcher.entity: -",
     "rpc sv_requestfile missing destroy mortar_shell_basic @ hull.triangle: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -594,4 +594,5 @@ accepted = [
     "PopulateLoot spans in windows (37b7b4e5a): better (missing spawns dead_log_c/trumpet_tree_c now placed); a cause regrouped — let through: cause back: ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "bite pin no longer doubles a player's Stab (vanilla sends one DirectionalDamage per Stab); ours' pre-existing 4th Stab on the wounded player 24030 now lands one Stab later, moving its death rows #61->#63 and #181->#186 (research/subs-handover.md push 3) [fix-subs3] — let through: differ 232>231; cause back: rpc doimmediatedemolish extra destroy pistol_revolver.entity @ foundation: AntiHack CooldownHack: T-#.#s (spear_wooden.entity); cause back: ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "#172 cause relabelled to the real divergence (vanilla's probe: VerifyClientAttack false/HasAttackCooldown true at 90.282, ours lands it; ours' Time.time runs ahead of vanilla's lagging clock, capture has no ClockTap tt; extra hit byte-identical on master); differ 232→80, 136 causes gone [fix-subs6] — let through: cause back: ConsoleCommand extra effect generic1 @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "ClientUpdateShieldPowerTime value only; no frames in this capture, same cause inferred, not provable here [stack-1223e] — let through: payload≠ 380>376",
 ]

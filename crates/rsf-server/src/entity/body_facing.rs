@@ -76,6 +76,7 @@ pub fn finalize_view(world: &mut World, e: Entity, now: f32) -> bool {
     }
     p.view_angles = p.tick_view_angles;
     p.transform_yaw = 0.0;
+    super::net_cache::invalidate(world, e);
     let mut ent = world.entity_mut(e);
     ent.remove::<super::player_pins::PreWindowView>();
     ent.insert(super::PositionDirty);

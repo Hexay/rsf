@@ -27,7 +27,7 @@ frame_grid = true
 "window.sav" = "8de818ec0ff8b859b9df567b3e9b882a23732b699263ea6f877af54858cc991b"
 
 [expect]
-max_differ = 77
+max_differ = 76
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 333
@@ -50,6 +50,7 @@ absent = [
     'ConsoleCommand missing destroy @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc dodemolish extra destroy woodenshield.entity @ spraylinedecal: -",
     "ConsoleCommand missing spawn woodenshield.entity @ -: -",
+    "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: -",
@@ -111,7 +112,6 @@ causes = [
     "rpc server_reloadstart missing console chat.add @ ballistagun.static.entity: MoveItem: no item #",
     "rpc server_stopnote missing destroy bear @ cowbell.weapon: InstrumentTool.Server_StopNote: IsActiveItem",
     "rpc serverfractionalreloadinsert missing rpc client_bodyvelocity @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
-    "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
     "rpc startreload missing rpc client_bodyvelocity @ pistol_revolver.entity: -",
     "rpc startreload missing rpc updateditemcontainer @ pistol_revolver.entity: -",
     "rpc sv_launch missing rpc client_bodyvelocity @ homing_missile_launcher.entity: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",

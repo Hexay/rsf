@@ -23,12 +23,12 @@ console = false
 "window.sav" = "f91c7d2906e4101817aabc5556a8a6079b042f7c3a4f058ecc7579a632710ba4"
 
 [expect]
-max_differ = 22
+max_differ = 20
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 135
-max_payload_diffs = 81
+max_state_diffs = 127
+max_payload_diffs = 79
 absent = [
     "ConsoleCommand extra position generic_world @ -: AntiHack EyeHack: Distance (cassetterecorder.weapon on attack with #.#m > #m)",
     "rpc itemcmd missing rpc client_remotecancelledgesture @ -: -",
@@ -123,11 +123,13 @@ absent = [
     "rpc server_requestvalidmissionsupdate missing rpc client_resetline @ -: -",
     "rpc server_setdir missing effect electric-spotlight-reorient @ electric.spotlight.deployed: -",
     "rpc updatespectatepositionfromdebugcamera missing rpc client_resetline @ -: -",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/summer_dlc/abovegroundpool/abovegroundpool.deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: -#.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ metalshield.entity: -",
+    "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: -",
 ]
 causes = [
     "ConsoleCommand extra rpc forcepositionto @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/summer_dlc/abovegroundpool/abovegroundpool.deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: -#.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra rpc forceresetrotation @ -: SeatClippedWorld: seat clipping [vehicle #v#]",
     "ConsoleCommand extra rpc snowmobileupdate @ -: SeatClippedWorld: seat clipping [vehicle #v#]",
     "rpc addauthorize extra rpc snowmobileupdate @ playerboat_privilege: SeatClippedWorld: seat clipping [vehicle #v#]",
@@ -141,10 +143,10 @@ causes = [
     "rpc moveitem extra spawn spinner.wheel.deployed @ -: -",
     "rpc removeselfauthorize extra rpc snowmobileupdate @ playerboat_privilege: SeatClippedWorld: seat clipping [vehicle #v#]",
     "rpc rpc_pickupstart extra rpc snowmobileupdate @ snowmobile: SeatClippedWorld: seat clipping [vehicle #v#]",
+    "rpc rpc_wantsdismount extra rpc signalfromserverex @ magnetcrane.entity: AntiHack ProjectileHack: Missing ID (#)",
     "rpc rpc_wantsdismount extra rpc snowmobileupdate @ snowmobile: SeatClippedWorld: seat clipping [vehicle #v#]",
     "rpc rpc_wantsmount missing rpc forcepositionto @ snowmobile: SeatClippedWorld: seat clipping [vehicle #v#]",
-    "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ metalshield.entity: -",
-    "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: -",
+    "rpc rpc_wantsmount missing rpc signalfromserverex @ magnetcrane.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/confetticannon/confetticannon.deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc sv_requestfile extra rpc snowmobileupdate @ playerboat_privilege: SeatClippedWorld: seat clipping [vehicle #v#]",
     "rpc sv_requestfile missing destroy flares_playerheli @ cow: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]

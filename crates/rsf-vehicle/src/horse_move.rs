@@ -33,6 +33,10 @@ pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
     }
     traced(env, "RidableHorse.VehicleFixedUpdate", Some(v.id), &[], |env| {
         crate::base::stationary_scope(env, v, false);
+        // port: HorseModifiers.SendNetworkUpdateIfDirty
+        if std::mem::take(&mut v.horse.modifiers_dirty) {
+            env.send_network_update(v.id);
+        }
         let body = env.horse_body(v.id);
         let dt = env.fixed_dt();
         update_stamina(env, v, dt, swimming(v));

@@ -195,5 +195,6 @@ pub fn toggle_fire_mode(world: &mut World, player: Entity, w: Entity) {
     };
     h.flags ^= BURST_TOGGLE;
     let flags = h.flags;
+    crate::entity::net_cache::invalidate(world, w);
     send_flags(world, w, flags);
 }

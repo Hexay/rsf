@@ -14,6 +14,8 @@ pub struct MessagePools {
     /// Loaded records holding an `rcEntity`: SaveRestore.Load keeps every record's message until
     /// the load ends, then disposes them all (SaveRestore.cs:306), so the pool holds that many.
     loaded_rc: AtomicUsize,
+    /// Markers' messages (VendingMachine.Save makes its own with `new`) and the loaded records'.
+    vending: AtomicUsize,
 }
 
 /// Takes `n` from `pool(world)`: how many of them come back pooled.
@@ -32,6 +34,16 @@ pub fn pooled_name_ids(world: &World, users: impl IntoIterator<Item = u64>) -> V
 pub fn pooled_rc_entity(world: &World, identifier: Option<String>) -> RCEntity {
     let pooled = take(world, 1, |p| &p.rc_entities) > 0;
     RCEntity { identifier, password: pooled.then(String::new), ..Default::default() }
+}
+
+/// `Pool.Get<ProtoBuf.VendingMachine>()`'s `translationToken`, as the pool leaves it.
+pub fn pooled_vending_token(world: &World) -> Option<String> {
+    (take(world, 1, |p| &p.vending) > 0).then(String::new)
+}
+
+/// A loaded record that holds a `vendingMachine`: disposed at the load's end, as [`note_loaded_rc`]'s.
+pub fn note_loaded_vending(world: &mut World) {
+    world.get_resource_or_init::<MessagePools>().vending.fetch_max(1, Ordering::Relaxed);
 }
 
 /// A loaded record that holds an `rcEntity` (see [`MessagePools::loaded_rc`]).

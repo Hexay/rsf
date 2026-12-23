@@ -53,7 +53,7 @@ fn record_bytes(world: &World) -> Vec<Vec<u8>> {
     list.iter()
         .filter_map(|s| match s {
             Slot::Live(e) => {
-                let bytes = crate::entity::stream::get_save_cache(world, *e).0;
+                let bytes = crate::entity::stream::save_bytes(world, *e).0;
                 (!bytes.is_empty()).then_some(bytes)
             }
             Slot::Dormant(r) => {

@@ -26,6 +26,7 @@ mod think;
 mod throw;
 pub(crate) mod vector;
 pub(crate) mod wake_trigger;
+pub mod world_zones;
 mod zones;
 
 pub use arms::{TRIGGER_DOWN, trigger_down};
@@ -108,6 +109,12 @@ pub struct NpcBrain {
     body: Option<Excl<Body>>,
 }
 
+/// The world's zones, none without a map.
+fn world_zones(world: &World) -> Vec<data::Zone> {
+    let (Some(info), Some(prefabs)) = (world.get_resource::<crate::world::WorldInfo>(), world.get_resource::<crate::truth::Prefabs>()) else { return Vec::new() };
+    world_zones::build(&info.prefabs, &prefabs.monument_zones, wake_trigger::setup_ai_ran(world))
+}
+
 /// Startup with `rsf.npc.live`: npcs.json (`rsf.npcs`, else the truth dir's), the designs beside
 /// `rsf.rustnative`'s install, the navmesh.
 pub fn init(world: &mut World) {
@@ -120,7 +127,7 @@ pub fn init(world: &mut World) {
     let Some(designs) = ai.npc_designs.clone().or_else(|| data::designs_dir(ai.rustnative.as_deref())) else {
         return tracing::warn!("rsf.npc.live: no cfg/ai (set rsf.rustnative or rsf.npc.designs)");
     };
-    let data = match data::load(&npcs, &designs) {
+    let data = match data::load(&npcs, &designs, world_zones(world)) {
         Ok(d) => d,
         Err(e) => return tracing::warn!("rsf.npc.live: {e}"),
     };

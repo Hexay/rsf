@@ -29,11 +29,11 @@ frame_grid = true
 "window.sav" = "66a6df5009ea14f4ab97a3d8b4896d8f0aa92b51bf396db0cf77e7c179ddece3"
 
 [expect]
-max_differ = 40
+max_differ = 38
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2
-max_state_diffs = 110
+max_state_diffs = 106
 max_payload_diffs = 127
 absent = [
     "ConsoleCommand missing destroy building_planner.entity @ -: -",
@@ -110,6 +110,8 @@ absent = [
     "rpc server_requestdata extra destroy mobileinventory.entity @ spinner.wheel.deployed: -",
     "rpc server_requesttrees extra destroy mobileinventory.entity @ tree_manager: -",
     "rpc server_updatevolume extra destroy mobileinventory.entity @ boombox.deployed: -",
+    "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
+    "rpc sv_requestfile missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.retro.deployed @ -: -",
@@ -143,10 +145,8 @@ causes = [
     "rpc server_setanimationstyle missing update @ xmas.advanced.lights.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc server_startdeploying missing rpc client_startdeploying @ xmas.advanced.lights.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_stoparming missing rpc rpc_triggeralarm @ tincan.alarm.deployed: -",
-    "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
     "rpc setconfig missing update @ hbhfsensor.deployed: -",
     "rpc sv_requestfile missing rpc client_receiveteaminfo @ spraycan.weapon: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_cockpit_with_engine.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
-    "rpc sv_requestfile missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
     "rpc swaphotbar missing rpc updateditemcontainer @ -: Signage.UnLockSign: CanUnlockSign",
     "rpc trycreateteam extra rpc client_receiveteaminfo @ relationship_manager: -",
     "rpc useother extra destroy lock.code.a.pilot @ bandage.entity: AntiHack CooldownHack: T-#.#s (bandage.entity)",

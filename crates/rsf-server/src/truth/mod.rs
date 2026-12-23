@@ -53,6 +53,7 @@ pub mod loot;
 pub mod medical;
 pub mod quarry;
 pub mod missions;
+pub mod monument_zones;
 pub mod npc_fields;
 mod optional_tables;
 pub mod position_generators;
@@ -211,6 +212,7 @@ pub fn load(dir: &Path) -> Result<Truth, Error> {
     }
     truth.convars = crate::conn::convars::ConsoleVars::from_json(&read("convars.json")?)?;
     truth.prefabs.monument_triggers = triggers::MonumentTriggers::from_json(&read(triggers::MONUMENT_FILE)?)?.into();
+    truth.prefabs.monument_zones = monument_zones::MonumentZones::from_json(&read(monument_zones::FILE)?)?.into();
     truth.prefabs.scriptables = scriptables::Scriptables::from_json(&read(scriptables::FILE)?)?.into();
     corpse_prefabs::apply(&mut truth.prefabs, &read(corpse_prefabs::FILE)?)?;
     if let Ok(text) = read("unsaved.json") {

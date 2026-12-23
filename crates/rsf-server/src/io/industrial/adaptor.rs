@@ -85,7 +85,7 @@ pub fn server_init(world: &mut World, e: Entity) {
 }
 
 fn any_dirty(c: &ItemContainer) -> bool {
-    c.dirty || c.items.iter().filter_map(|i| i.contents.as_deref()).any(any_dirty)
+    c.dirty || c.unsent || c.items.iter().filter_map(|i| i.contents.as_deref()).any(any_dirty)
 }
 
 /// port: StorageContainer.OnInventoryDirty → `RequestSort` — a parent's dirty mark seen once per
@@ -110,6 +110,7 @@ pub fn poll_dirty(world: &mut World) {
         }
         let looted = crate::entity::net_cached::with_query::<&Looting, (), _>(world, |q, w| q.iter(w).any(|l| l.source == Some(p)));
         if !looted {
+            crate::entity::contents_dirty::apply(world, p);
             if let Some(mut c) = world.get_mut::<LootInventory>(p) {
                 crate::loot::nested::take_dirty(&mut c.0);
             }

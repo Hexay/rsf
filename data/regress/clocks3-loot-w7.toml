@@ -26,11 +26,11 @@ frame_grid = true
 "window.sav" = "542fd94f89a41a5fbd6ce7db92cad8ffb15fe99e388b0c265fc1c4b691dc6ff2"
 
 [expect]
-max_differ = 16
+max_differ = 15
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 185
+max_state_diffs = 181
 max_payload_diffs = 90
 absent = [
     "rpc requestanimalstats extra update @ calf: Chainsaw.DoReload: attacking or outside the reload window",
@@ -69,6 +69,7 @@ absent = [
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand extra destroy mobileinventory.entity @ -: -",
     "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
+    "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: player hurt: # type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
@@ -83,6 +84,5 @@ causes = [
     "rpc rpc_openfuel missing update @ dpv.deployed: -",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ wall.frame.shopfront.metal: -",
     "rpc rpc_wantsmount missing rpc signalfromserverex @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: player hurt: # type # health #.# [player #]",
 ]
 accepted = ["RPC was missing on master, now sent; differs by detector distance: the source is not in the recording [fix-wrong-actions-1] — let through: payload≠ 90>88"]

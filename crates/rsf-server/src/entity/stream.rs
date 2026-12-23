@@ -117,13 +117,19 @@ fn edit(world: &mut World, e: Entity, viewer: Entity, out: &mut Written) {
 
 /// port: BaseNetworkable.GetSaveCache — the `.sav` record built by the last save, until `InvalidateNetworkCache`.
 #[crate::probe::hit]
-pub fn get_save_cache(world: &World, e: Entity) -> Written {
+pub fn get_save_cache(world: &mut World, e: Entity) -> Written {
+    let out = save_bytes(world, e);
+    crate::persist::boot_cache::keep(world, e, &out.0);
+    out
+}
+
+/// [`get_save_cache`]'s bytes, none kept.
+pub fn save_bytes(world: &World, e: Entity) -> Written {
     if let Some(kept) = crate::persist::boot_cache::kept(world, e) {
-        return Written(kept);
+        return Written(kept.to_vec());
     }
     let clock = world.resource::<crate::sim::SimTime>();
     let mut out = Written::default();
     to_stream(world, e, &mut out, SaveInfo::disk(clock.seconds(), clock.frame));
-    crate::persist::boot_cache::keep(world, e, &out.0);
     out
 }
