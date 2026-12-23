@@ -69,6 +69,7 @@ fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
     children_on_parent_removed(world, e, id);
     crate::deployable::small::legacy_shelter::do_server_destroy(world, e);
     crate::vehicle::car_body_detach::destroyed(world, e);
+    super::sync_vars::stop_sync_vars(world, e);
     crate::animal::brain::food::destroy_shared(world, e);
     crate::deep_sea_portals::on_kill(world, e);
     crate::animal::brain::fire::remove(world, e);
@@ -120,6 +121,7 @@ fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
             .push(s);
     }
     crate::combat::corpse::drop_items(world, e);
+    crate::deployable::signs::reset_sync_vars(world, e);
     world.despawn(e);
 }
 

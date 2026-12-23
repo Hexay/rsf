@@ -594,6 +594,7 @@ impl T_ConVar_Server for crate::emit::bind::EcsCx<'_> {
     fn ConVar_Server__max_explosive_protection(&mut self) -> f32 { self.static_get_or("ConVar.Server.max_explosive_protection", f32::from_bits(0x3f400000)) }
     fn ConVar_Server__meleearmor(&mut self) -> f32 { self.static_get_or("ConVar.Server.meleearmor", f32::from_bits(0x3f800000)) }
     fn ConVar_Server__metabolismtick(&mut self) -> f32 { self.static_get_or("ConVar.Server.metabolismtick", f32::from_bits(0x3f800000)) }
+    fn ConVar_Server__netcachesize(&mut self) -> i32 { self.static_get_or("ConVar.Server.netcachesize", 0i32) }
     fn ConVar_Server__playertimeout(&mut self) -> i32 { self.static_get_or("ConVar.Server.playertimeout", 60i32) }
     fn ConVar_Server__premium(&mut self) -> bool { self.static_get_or("ConVar.Server.premium", false) }
     fn ConVar_Server__premiumRecheckInterval(&mut self) -> f32 { self.static_get_or("ConVar.Server.premiumRecheckInterval", f32::from_bits(0x43960000)) }
@@ -601,6 +602,7 @@ impl T_ConVar_Server for crate::emit::bind::EcsCx<'_> {
     fn ConVar_Server__pvpBulletDamageMultiplier(&mut self) -> f32 { self.static_get_or("ConVar.Server.pvpBulletDamageMultiplier", f32::from_bits(0x3f800000)) }
     fn ConVar_Server__radiation(&mut self) -> bool { self.static_get_or("ConVar.Server.radiation", true) }
     fn ConVar_Server__rewounddelay(&mut self) -> f32 { self.static_get_or("ConVar.Server.rewounddelay", f32::from_bits(0x42700000)) }
+    fn ConVar_Server__savecachesize(&mut self) -> i32 { self.static_get_or("ConVar.Server.savecachesize", 0i32) }
     fn ConVar_Server__woundedmaxfoodandwaterbonus(&mut self) -> f32 { self.static_get_or("ConVar.Server.woundedmaxfoodandwaterbonus", f32::from_bits(0x3e800000)) }
     fn ConVar_Server__woundedmaxoverfedchance(&mut self) -> f32 { self.static_get_or("ConVar.Server.woundedmaxoverfedchance", f32::from_bits(0x3f800000)) }
     fn ConVar_Server__woundedrecoverchance(&mut self) -> f32 { self.static_get_or("ConVar.Server.woundedrecoverchance", f32::from_bits(0x3e4ccccd)) }
@@ -619,6 +621,7 @@ impl T_ConVar_Server for crate::emit::bind::EcsCx<'_> {
     fn set_ConVar_Server__max_explosive_protection(&mut self, v: f32) { self.static_set("ConVar.Server.max_explosive_protection", v) }
     fn set_ConVar_Server__meleearmor(&mut self, v: f32) { self.static_set("ConVar.Server.meleearmor", v) }
     fn set_ConVar_Server__metabolismtick(&mut self, v: f32) { self.static_set("ConVar.Server.metabolismtick", v) }
+    fn set_ConVar_Server__netcachesize(&mut self, v: i32) { self.static_set("ConVar.Server.netcachesize", v) }
     fn set_ConVar_Server__playertimeout(&mut self, v: i32) { self.static_set("ConVar.Server.playertimeout", v) }
     fn set_ConVar_Server__premium(&mut self, v: bool) { self.static_set("ConVar.Server.premium", v) }
     fn set_ConVar_Server__premiumRecheckInterval(&mut self, v: f32) { self.static_set("ConVar.Server.premiumRecheckInterval", v) }
@@ -626,6 +629,7 @@ impl T_ConVar_Server for crate::emit::bind::EcsCx<'_> {
     fn set_ConVar_Server__pvpBulletDamageMultiplier(&mut self, v: f32) { self.static_set("ConVar.Server.pvpBulletDamageMultiplier", v) }
     fn set_ConVar_Server__radiation(&mut self, v: bool) { self.static_set("ConVar.Server.radiation", v) }
     fn set_ConVar_Server__rewounddelay(&mut self, v: f32) { self.static_set("ConVar.Server.rewounddelay", v) }
+    fn set_ConVar_Server__savecachesize(&mut self, v: i32) { self.static_set("ConVar.Server.savecachesize", v) }
     fn set_ConVar_Server__woundedmaxfoodandwaterbonus(&mut self, v: f32) { self.static_set("ConVar.Server.woundedmaxfoodandwaterbonus", v) }
     fn set_ConVar_Server__woundedmaxoverfedchance(&mut self, v: f32) { self.static_set("ConVar.Server.woundedmaxoverfedchance", v) }
     fn set_ConVar_Server__woundedrecoverchance(&mut self, v: f32) { self.static_set("ConVar.Server.woundedrecoverchance", v) }

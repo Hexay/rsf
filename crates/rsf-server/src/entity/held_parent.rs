@@ -82,6 +82,12 @@ pub fn on_split_to_player(world: &mut World, player: Entity, item_uid: u64) {
 /// the associated entity's `UpdateParent` (later in `itemMods`).
 #[crate::probe::hit]
 pub fn on_left_player(world: &mut World, item: &mut Item) {
+    release_held(world, item);
+    super::associated::update_parent(world, item, None);
+}
+
+/// `on_left_player`'s ItemModEntity half.
+pub fn release_held(world: &mut World, item: &mut Item) {
     let id = NetId(item.held_entity);
     if id.0 != 0 && player_only(world, item.itemid) {
         if let Some(&e) = world.resource::<NetIndex>().0.get(&id) {
@@ -91,7 +97,6 @@ pub fn on_left_player(world: &mut World, item: &mut Item) {
     } else if id.0 != 0 {
         clear_owner_player(world, id);
     }
-    super::associated::update_parent(world, item, None);
 }
 
 /// port: Item.MoveToContainer from the player into a loot container — `on_left_player`, then

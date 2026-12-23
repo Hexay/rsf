@@ -14,7 +14,7 @@ use crate::entity::saved::Restored;
 use crate::entity::{NetworkDirty, Transform, kill};
 use crate::truth::StringPool;
 
-const SINK_DEPTH: f32 = 5.0;
+pub const SINK_DEPTH: f32 = 5.0;
 const KILL_DELAY: f32 = 22.0;
 
 /// Piles sinking, with when `KillMe` runs.

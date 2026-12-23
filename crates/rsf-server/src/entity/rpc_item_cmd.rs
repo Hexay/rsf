@@ -83,10 +83,11 @@ pub fn item_cmd(world: &mut World, player: Entity, args: &[u8]) -> NetResult<Opt
             inv.containers.0[from].remove(uid)
         }
     });
-    if let Some(mut d) = dropped {
-        super::held_parent::on_left_player(world, &mut d);
-        world_item::drop_moving(world, d, eyes, velocity);
-    }
+    match dropped {
+        Some(d) if split_uid.is_some() => world_item::drop_moving(world, d, eyes, velocity),
+        Some(d) => world_item::drop_held(world, d, (player, item.position), eyes, velocity),
+        None => None,
+    };
     super::rpc::signal_broadcast(world, player, super::rpc::SIGNAL_GESTURE, "drop_item", 0);
     // drop runs no ServerUpdate: main/belt go out on the next InventoryUpdate; wear's OnClothingChanged
     // invokes DeferredServerUpdate this frame
@@ -158,7 +159,12 @@ fn drop_from_loot(world: &mut World, player: Entity, uid: u64, amount: Option<i3
     crate::loot::panel::mark_dirty(world, player);
     let velocity = crate::item_physics::velocity::item_cmd_drop(world, player, angle);
     let eyes = eyes(world, player);
-    world_item::drop_moving(world, item, eyes, velocity);
+    if split {
+        world_item::drop_moving(world, item, eyes, velocity);
+    } else {
+        let slot = item.position;
+        world_item::drop_held(world, item, (src, slot), eyes, velocity);
+    }
     crate::base::storage::after_take(world, src, &orig, !split);
     super::rpc::signal_broadcast(world, player, super::rpc::SIGNAL_GESTURE, "drop_item", 0);
 }

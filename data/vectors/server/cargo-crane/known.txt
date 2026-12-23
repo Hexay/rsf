@@ -2,9 +2,6 @@ HarborCraneContainerPickup.ProcessCraneMovement cap-cargo-crane#21439 # the carr
 HarborCraneContainerPickup.ProcessCraneMovement cap-cargo-crane#21444 # as #21439
 HarborCraneContainerPickup.ProcessCraneMovement cap-cargo-crane#28962 # as #21439
 CargoShipContainer.ShouldInheritNetworkGroup cap-cargo-crane#58728 # capture artifact: the tap attached the frame's later probed calls (other containers' ToggleHurtCollider, cranes' UpdateArm) to it; the override calls nothing (ret matches)
-BaseEntity.ShouldInheritNetworkGroup cap-cargo-crane#43 # as sentry-target#6231 (the map sentry's live-save container UID)
-BaseEntity.ShouldInheritNetworkGroup cap-cargo-crane#48 # as sentry-target#6231: the map Telephone's live save has no container UID
-BaseEntity.ShouldInheritNetworkGroup cap-cargo-crane#52 # as sentry-target#6231: the map boombox's live save has no container UID
 HarborCraneContainerPickup.ReplenishContainers cap-cargo-crane#3885 # real differ, untriaged (was fail-unmodelled on maxTargetHeight, which vanilla zeroes before reading): queued move's target net id and leaves
 HarborCraneContainerPickup.ReplenishContainers cap-cargo-crane#3886 # as #3885
 HarborCraneContainerPickup.ReplenishContainers cap-cargo-crane#3902 # as #3885

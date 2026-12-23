@@ -41,6 +41,7 @@ pub fn on_spawned(world: &mut World, e: Entity, disk: &ProtoEntity, info: &crate
     world
         .entity_mut(e)
         .insert((DiskOnly::of(disk), SavedRecord(Box::new(disk.clone()))));
+    super::class_loads::load(world, e, disk, info);
     crate::livestock::load(world, e, disk);
     crate::io::disk_fields::load(world, e, disk);
     if info.is("OrientableLight") {
@@ -142,9 +143,8 @@ pub fn spawn_records(world: &mut World, records: &[ProtoEntity], before_init: &m
         if world.resource::<crate::entity::NetIndex>().0.contains_key(&NetId(bn.uid.0)) {
             return Err(format!("uid {} already taken", bn.uid.0));
         }
-        let mut ids = world.resource_mut::<NetIds>();
-        ids.register(NetId(bn.uid.0));
-        register_uids(&mut ids, rec);
+        super::class_loads::init_load(world, NetId(bn.uid.0));
+        register_uids(&mut world.resource_mut::<NetIds>(), rec);
         let parent = rec.parent.as_deref().and_then(|p| world.resource::<crate::entity::NetIndex>().0.get(&NetId(p.uid.0)).copied());
         let npc_held = parent.is_some_and(|p| crate::npc::is(world, p));
         out.push(crate::entity::saved::spawn_record(world, rec, &info, npc_held));
@@ -182,6 +182,9 @@ pub fn load_record(world: &mut World, e: Entity) {
     }
     super::rehydrate::construction(world, e, &rec);
     super::rehydrate::held(world, e, &rec);
+    if crate::deployable::ctx::is(world, e, "BaseProjectile") {
+        super::class_loads::projectile(world, e, &rec);
+    }
     super::rehydrate::world_item(world, e, &rec);
     super::rehydrate::corpse(world, e, &rec);
     crate::combat::drop_container::load(world, e, &rec);

@@ -109,6 +109,44 @@ pub fn drop_turned(
     velocity: rsf_physics::Vec3,
     rotation: Option<rsf_physics::Quat>,
 ) -> Option<Entity> {
+    drop_from(world, item, None, pos, velocity, rotation)
+}
+
+/// `drop_moving` of an item just taken out of `holder`'s (a player's or box's) slot `slot`: vanilla's Drop makes the
+/// world item while the holder still has the item, and only then runs `RemoveFromContainer`.
+pub fn drop_held(
+    world: &mut World,
+    mut item: Item,
+    (holder, slot): (Entity, i32),
+    pos: Vec3,
+    velocity: rsf_physics::Vec3,
+) -> Option<Entity> {
+    item.position = slot;
+    drop_from(world, item, Some(holder), pos, velocity, None)
+}
+
+/// Item.RemoveFromContainer of the item `e` holds: OnParentChanged's held entity, then its associated entity.
+fn remove_from_container(world: &mut World, e: Entity, mut item: Item, holder: Entity) -> Item {
+    item.position = 0;
+    if world.get::<super::inventory::PlayerInventory>(holder).is_some() {
+        super::held_parent::release_held(world, &mut item);
+    }
+    super::associated::update_parent(world, &item, Some(e));
+    if let Some(mut w) = world.get_mut::<WorldItem>(e) {
+        w.0 = item.clone();
+    }
+    super::net_cache::invalidate(world, e);
+    item
+}
+
+fn drop_from(
+    world: &mut World,
+    item: Item,
+    holder: Option<Entity>,
+    pos: Vec3,
+    velocity: rsf_physics::Vec3,
+    rotation: Option<rsf_physics::Quat>,
+) -> Option<Entity> {
     let prefab = world.resource::<Prefabs>().id_of(GENERIC_WORLD_PREFAB)?;
     let id = world.resource_mut::<NetIds>().take();
     let net = Networkable {
@@ -131,16 +169,20 @@ pub fn drop_turned(
     crate::animal::brain::food::server_init(world, e);
     let group = super::regroup::grid_group(world, e);
     switch_group(world, e, group);
-    // SetWorldEntity → OnMovedToWorld.
-    super::associated::update_parent(world, &item, Some(e));
-    crate::persist::held_saving::restore(world, &item);
     // Spawn's SendNetworkUpdateImmediate; the group enter's queued update follows.
     super::network::send_network_update_immediate(world, e);
     set_world_entity(world, e);
+    // SetWorldEntity → OnMovedToWorld: GetEntityForParenting is still the holder.
+    super::associated::update_parent(world, &item, Some(holder.unwrap_or(e)));
+    crate::persist::held_saving::restore(world, &item);
     // WorldItem.InitializeItem → OnItemDirty → DoItemNetworking.
     super::invoke_lockstep::send_item_update(world, e);
     start_despawn(world, e);
     crate::item_physics::launch(world, e, velocity);
+    let item = match holder {
+        Some(h) => remove_from_container(world, e, item, h),
+        None => item,
+    };
     crate::plugins::world_hooks::item_dropped(world, e, &item);
     Some(e)
 }

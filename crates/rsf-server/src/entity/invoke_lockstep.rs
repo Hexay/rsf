@@ -191,6 +191,17 @@ pub fn send_sync_vars(world: &mut World, e: Entity) {
     }
 }
 
+/// `IsInvoking(SendPackedSyncVarQueue)` → `CancelInvoke`.
+pub fn stop_sync_vars(world: &mut World, e: Entity) {
+    if world.contains_resource::<InvokeHandler>() {
+        if invoke_handler::is_invoking(world, e, SEND_SYNC_VARS) {
+            invoke_handler::cancel_invoke(world, e, SEND_SYNC_VARS);
+        }
+    } else if invoke::due_at(world, e, Invoke::SendSyncVars).is_some() {
+        invoke::cancel(world, e, Invoke::SendSyncVars);
+    }
+}
+
 /// The handled kinds ours' clock holds as lockstep starts, as one-shot start-list rows due when
 /// they would have run. A refresh countdown's entry stays as its record (`loot::refresh_clock`),
 /// parked; the rest leave ours' clock.

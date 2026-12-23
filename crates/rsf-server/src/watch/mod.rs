@@ -10,6 +10,7 @@ mod explosive;
 pub mod pinned;
 mod player;
 pub mod spec;
+mod spawnable;
 mod weapon;
 
 use std::collections::HashSet;

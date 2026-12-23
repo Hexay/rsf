@@ -116,6 +116,7 @@ impl MarkerEnv for WorldEnv<'_> {
 
 /// port: VendingMachineMapMarker.Save — the shop name, the machine's id and its orders (every
 /// item is allowed: `Server.Era` None).
+// TODO(exact): droneAccessible and translationToken (IsLocalized machines, else the pooled "") aren't written.
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
     let Some(mk) = world.get::<VendMarker>(e) else { return };

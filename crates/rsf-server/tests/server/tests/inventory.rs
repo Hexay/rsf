@@ -265,13 +265,16 @@ fn item_cmd_drop_spawns_a_world_item() {
     let mut args = TORCH.to_le_bytes().to_vec();
     args.extend(4u32.to_le_bytes());
     args.extend(b"drop");
-    h.send(1, rpc(ITEM_CMD, args));
+    let slot = inv(&h).containers.item(TORCH).unwrap().position;
+    let out = h.send(1, rpc(ITEM_CMD, args));
     assert!(inv(&h).containers.find(TORCH).is_none());
+    let sent = snapshots(&out, 1).into_iter().find_map(|s| s.world_item?.item).unwrap();
+    assert_eq!((sent.uid, sent.slot), (ItemId(TORCH), slot), "Spawn's snapshot goes before RemoveFromContainer");
     let w = h.sim.world();
     let mut q = w
         .try_query::<&crate::entity::world_item::WorldItem>()
         .unwrap();
-    assert_eq!(q.iter(w).map(|wi| wi.0.uid).collect::<Vec<_>>(), [TORCH]);
+    assert_eq!(q.iter(w).map(|wi| (wi.0.uid, wi.0.position)).collect::<Vec<_>>(), [(TORCH, 0)]);
     assert_eq!(held(&h, TORCH_HELD).0.owner, None, "ClearOwnerPlayer");
 }
 

@@ -35,7 +35,15 @@ inventory::submit! {
 }
 
 inventory::submit! {
-    Field { path: "seed", read: |w, e| Some(V::Int(generated(w, e)?.map_or(0, |l| l.seed).into())), set: None }
+    Field {
+        path: "seed",
+        // before ServerInit generates the layout: the loaded record's
+        read: |w, e| {
+            let loaded = || w.get::<crate::entity::saved::Restored>(e).and_then(|r| r.0.procedural_dungeon.as_deref().map(|d| d.seed));
+            Some(V::Int(generated(w, e)?.map(|l| l.seed).or_else(loaded).unwrap_or(0).into()))
+        },
+        set: None,
+    }
 }
 
 inventory::submit! {

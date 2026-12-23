@@ -8,7 +8,7 @@ use bevy_ecs::prelude::*;
 use rsf_proto::generated::global::NetworkableId;
 use rsf_proto::generated::protobuf::{
     BaseResource, BuildingPrivilege, BuildingPrivilegeGroupMember, Entity as ProtoEntity,
-    LootableCorpse as ProtoLootable, LootableCorpsePrivate, Magazine as ProtoMagazine, ModularCar as ProtoModularCar, OwnerInfo, PlayerNameID, Spawnable,
+    LootableCorpse as ProtoLootable, LootableCorpsePrivate, Magazine as ProtoMagazine, ModularCar as ProtoModularCar, OwnerInfo, Spawnable,
     StorageBox,
 };
 
@@ -102,7 +102,7 @@ pub fn finish(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
         d.upkeep_timer = s.upkeep_timer;
     }
     if let Some(p) = world.get::<Privilege>(e) {
-        msg.building_privilege = Some(Box::new(privilege(p)));
+        msg.building_privilege = Some(Box::new(privilege(world, p)));
     }
     if ctx::is(world, e, "ItemBasedFlowRestrictor") {
         restrictor_save(world, e, msg);
@@ -206,18 +206,11 @@ fn resource(world: &World, e: Entity, msg: &mut ProtoEntity) {
 }
 
 /// port: BuildingPrivlidge.Save (forDisk) — `recentGroupMembers` when any, every authorised
-/// userid (a fresh `PlayerNameID`: no name).
+/// userid.
 #[crate::probe::hit]
-fn privilege(p: &Privilege) -> BuildingPrivilege {
+fn privilege(world: &World, p: &Privilege) -> BuildingPrivilege {
     BuildingPrivilege {
-        users: p
-            .authorized
-            .iter()
-            .map(|userid| PlayerNameID {
-                username: None,
-                userid,
-            })
-            .collect(),
+        users: crate::entity::msg_pool::pooled_name_ids(world, p.authorized.iter()),
         recent_group_members: p
             .recent
             .iter()

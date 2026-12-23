@@ -119,6 +119,7 @@ fn spawns(recs: &[Rec], origin: f64, uid_base: u64, names: &Names) -> Vec<WorldP
             at: Some(r.t - origin),
             sink: None,
             sink_group: Vec::new(),
+            sunk: false,
             unsaved: false,
             snapshot: String::new(),
             children: Vec::new(),

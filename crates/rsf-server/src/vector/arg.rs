@@ -189,6 +189,12 @@ impl FromValue for u64 {
     }
 }
 
+impl FromValue for NetId {
+    fn from_value(v: &Value) -> Option<Self> {
+        v.as_u64().map(NetId)
+    }
+}
+
 /// The positions of the vector's path nodes (`{pos}` args, AStarNode `{g,h,pos,parent}` args and
 /// by-value `this` fields), first seen first. A path-node param is an index into these, and a
 /// static fn's path is rebuilt from them (docs/net/PROBES.md § Vectors, path nodes).

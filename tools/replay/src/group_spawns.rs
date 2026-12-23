@@ -32,6 +32,7 @@ pub fn pins(world: &[Value], spawns: &[Spawn], origin: f64, uid_base: u64, names
                 at: Some(s.t - origin),
                 sink: None,
                 sink_group: Vec::new(),
+                sunk: false,
                 unsaved: false,
                 snapshot: String::new(),
                 children: Vec::new(),

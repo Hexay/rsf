@@ -115,10 +115,13 @@ emit_table! {
     "BaseEntity.RPC_Server.IsActiveItem.Test" => emit_BaseEntity_RPC_Server_IsActiveItem__Test, static, (a0 "id": U32, a1 "debugName": Ref, a2 "ent": Ref, a3 "player": Ref);
     "BaseEntity.RemoveFromTriggers" => emit_BaseEntity__RemoveFromTriggers, this, ();
     "BaseEntity.RestoreCanSave" => emit_BaseEntity__RestoreCanSave, this, ();
+    "BaseEntity.SV_PackedSyncVarNetStart" => emit_BaseEntity__SV_PackedSyncVarNetStart, this, ();
     "BaseEntity.SV_PackedSyncVarSendQueue" => emit_BaseEntity__SV_PackedSyncVarSendQueue, this, ();
+    "BaseEntity.SendPackedSyncVarQueue" => emit_BaseEntity__SendPackedSyncVarQueue, this, ();
     "BaseEntity.ShouldInheritNetworkGroup" => emit_BaseEntity__ShouldInheritNetworkGroup, this, ();
     "BaseEntity.ShouldNetworkOwnerInfo" => emit_BaseEntity__ShouldNetworkOwnerInfo, this, ();
     "BaseEntity.ShouldUseCastNoClipChecks" => emit_BaseEntity__ShouldUseCastNoClipChecks, this, ();
+    "BaseEntity.StopSyncVars" => emit_BaseEntity__StopSyncVars, this, ();
     "BaseEntity.ToPlayer" => emit_BaseEntity__ToPlayer, this, ();
     "BaseEntity.UpdateNetworkGroup" => emit_BaseEntity__UpdateNetworkGroup, this, ();
     "BaseEntity.get_AlsoVisCheckParent" => emit_BaseEntity__get_AlsoVisCheckParent, this, ();
@@ -131,6 +134,7 @@ emit_table! {
     "BaseEntity.set_OwnerID" => emit_BaseEntity__set_OwnerID, this, (a0 "value": U64);
     "BaseEntity.set_ServerPosition" => emit_BaseEntity__set_ServerPosition, this, (a0 "value": Vec3);
     "BaseEntity.set_ServerRotation" => emit_BaseEntity__set_ServerRotation, this, (a0 "value": Quat);
+    "BaseFishingRod.Load" => emit_BaseFishingRod__Load, this, (a0 "info": Ref);
     "BaseFishingRod.Save" => emit_BaseFishingRod__Save, this, (a0 "info": Save);
     "BaseGameMode.GetActiveGameMode" => emit_BaseGameMode__GetActiveGameMode, static, (a0 "serverside": Bool);
     "BaseGameMode.TryGetActiveGameMode" => emit_BaseGameMode__TryGetActiveGameMode, static, (a0 "serverside": Bool, a1 "gameMode": Ref out);
@@ -164,13 +168,18 @@ emit_table! {
     "BaseNavigator.IsSwimming" => emit_BaseNavigator__IsSwimming, this, ();
     "BaseNavigator.StopNavMesh" => emit_BaseNavigator__StopNavMesh, this, ();
     "BaseNavigator.UpdateNavigation" => emit_BaseNavigator__UpdateNavigation, this, (a0 "delta": F32);
+    "BaseNetworkable.AutoLoadSyncVars" => emit_BaseNetworkable__AutoLoadSyncVars, this, (a0 "load": Ref);
+    "BaseNetworkable.AutoSaveSyncVars" => emit_BaseNetworkable__AutoSaveSyncVars, this, (a0 "save": Save);
     "BaseNetworkable.GetNetworkPosition" => emit_BaseNetworkable__GetNetworkPosition, this, ();
     "BaseNetworkable.GetNetworkRotation" => emit_BaseNetworkable__GetNetworkRotation, this, ();
     "BaseNetworkable.GetRootParentEntity" => emit_BaseNetworkable__GetRootParentEntity, this, ();
+    "BaseNetworkable.GetSaveCache" => emit_BaseNetworkable__GetSaveCache, this, ();
     "BaseNetworkable.GetSubscribers" => emit_BaseNetworkable__GetSubscribers, this, ();
     "BaseNetworkable.HasParent" => emit_BaseNetworkable__HasParent, this, ();
+    "BaseNetworkable.InitLoad" => emit_BaseNetworkable__InitLoad, this, (a0 "entityID": Ref);
     "BaseNetworkable.IsFullySpawned" => emit_BaseNetworkable__IsFullySpawned, this, ();
     "BaseNetworkable.KillMessage" => emit_BaseNetworkable__KillMessage, this, ();
+    "BaseNetworkable.Load" => emit_BaseNetworkable__Load, this, (a0 "info": Ref);
     "BaseNetworkable.OnChildAdded" => emit_BaseNetworkable__OnChildAdded, this, (a0 "child": Ref);
     "BaseNetworkable.OnChildRemoved" => emit_BaseNetworkable__OnChildRemoved, this, (a0 "child": Ref);
     "BaseNetworkable.OnKilled" => emit_BaseNetworkable__OnKilled, this, ();
@@ -180,6 +189,8 @@ emit_table! {
     "BaseNetworkable.SendNetworkGroupChange" => emit_BaseNetworkable__SendNetworkGroupChange, this, ();
     "BaseNetworkable.SendNetworkUpdateImmediate" => emit_BaseNetworkable__SendNetworkUpdateImmediate, this, ();
     "BaseNetworkable.ShouldChildrenInheritNetworkGroup" => emit_BaseNetworkable__ShouldChildrenInheritNetworkGroup, this, ();
+    "BaseNetworkable.ToStream" => emit_BaseNetworkable__ToStream, this, (a0 "stream": Ref, a1 "saveInfo": Save);
+    "BaseNetworkable.ToStreamForNetwork" => emit_BaseNetworkable__ToStreamForNetwork, this, (a0 "stream": Ref, a1 "saveInfo": Save);
     "BaseNetworkable.get_ShortPrefabName" => emit_BaseNetworkable__get_ShortPrefabName, this, ();
     "BaseNetworkableEx.IsValid" => emit_BaseNetworkableEx__IsValid, static, (a0 "ent": Ref);
     "BaseNpc.get_IsNpc" => emit_BaseNpc__get_IsNpc, this, ();
@@ -293,12 +304,14 @@ emit_table! {
     "BasePlayer.set_estimatedVelocity" => emit_BasePlayer__set_estimatedVelocity, this, (a0 "value": Vec3);
     "BasePlayer.set_requestingReputationUpdate" => emit_BasePlayer__set_requestingReputationUpdate, this, (a0 "value": Bool);
     "BasePortal.LinkPortal" => emit_BasePortal__LinkPortal, this, ();
+    "BasePortal.Load" => emit_BasePortal__Load, this, (a0 "info": Ref);
     "BasePortal.Save" => emit_BasePortal__Save, this, (a0 "info": Save);
     "BaseProjectile.AmmoFraction" => emit_BaseProjectile__AmmoFraction, this, ();
     "BaseProjectile.GetDamageScale" => emit_BaseProjectile__GetDamageScale, this, (a0 "getMax": Bool);
     "BaseProjectile.GetDistanceScale" => emit_BaseProjectile__GetDistanceScale, this, (a0 "getMax": Bool);
     "BaseProjectile.GetFarDamageScale" => emit_BaseProjectile__GetFarDamageScale, this, (a0 "getMax": Bool);
     "BaseProjectile.GetFarDistanceScale" => emit_BaseProjectile__GetFarDistanceScale, this, (a0 "getMax": Bool);
+    "BaseProjectile.Load" => emit_BaseProjectile__Load, this, (a0 "info": Ref);
     "BaseProjectile.OnReloadStarted" => emit_BaseProjectile__OnReloadStarted, this, ();
     "BaseProjectile.Save" => emit_BaseProjectile__Save, this, (a0 "info": Save);
     "BaseProjectile.SetLightsOn" => emit_BaseProjectile__SetLightsOn, this, (a0 "isOn": Bool);
@@ -468,6 +481,7 @@ emit_table! {
     "DeepSeaManager.DestroyRadVolumes" => emit_DeepSeaManager__DestroyRadVolumes, this, ();
     "DeepSeaManager.DoOpenNotification" => emit_DeepSeaManager__DoOpenNotification, this, ();
     "DeepSeaManager.FindUnoccupiedPortalSpawnLocation" => emit_DeepSeaManager__FindUnoccupiedPortalSpawnLocation, unrunnable, (a0 "normalizedPosition": Vec3, a1 "portalWorldBounds": Unsupported, a2 "centerOfArea": Vec3, a3 "entityBounds": Unsupported, a4 "spawnPos": Vec3 out, a5 "distanceToMove": F32);
+    "DeepSeaManager.Load" => emit_DeepSeaManager__Load, this, (a0 "info": Ref);
     "DeepSeaManager.NetworkTreesScale" => emit_DeepSeaManager__NetworkTreesScale, this, ();
     "DeepSeaManager.OnWipeStepReached" => emit_DeepSeaManager__OnWipeStepReached, this, (a0 "step": Ref);
     "DeepSeaManager.PostServerLoad" => emit_DeepSeaManager__PostServerLoad, this, ();
@@ -597,6 +611,7 @@ emit_table! {
     "Item.get_hasCondition" => emit_Item__get_hasCondition, this, ();
     "Item.get_isBroken" => emit_Item__get_isBroken, this, ();
     "ItemAmount.OnBeforeSerialize" => emit_ItemAmount__OnBeforeSerialize, this, ();
+    "ItemBasedFlowRestrictor.PreServerLoad" => emit_ItemBasedFlowRestrictor__PreServerLoad, this, ();
     "ItemBasedFlowRestrictor.Save" => emit_ItemBasedFlowRestrictor__Save, this, (a0 "info": Save);
     "ItemBasedFlowRestrictor.TickPassthroughItemDecay" => emit_ItemBasedFlowRestrictor__TickPassthroughItemDecay, this, ();
     "ItemContainer.AddItem" => emit_ItemContainer__AddItem, this, (a0 "itemToCreate": Ref, a1 "amount": I32, a2 "skin": U64, a3 "limitStack": I32);
@@ -725,6 +740,7 @@ emit_table! {
     "OBB.BoundsEncapsulate" => emit_OBB__BoundsEncapsulate, unrunnable, (a0 "bounds": ByRef);
     "OBB.ToBounds" => emit_OBB__ToBounds, unrunnable, ();
     "OrientableLight.ServerInit" => emit_OrientableLight__ServerInit, this, ();
+    "OrnateFrame.ShouldInvalidateCache" => emit_OrnateFrame__ShouldInvalidateCache, this, (a0 "id": U8);
     "OvergrazedArea.IsOvergrazed" => emit_OvergrazedArea__IsOvergrazed, static, (a0 "position": Vec3);
     "OvergrazedArea.MarkOvergrazed" => emit_OvergrazedArea__MarkOvergrazed, static, (a0 "position": Vec3);
     "Parachute.IsValidSAMTarget" => emit_Parachute__IsValidSAMTarget, this, (a0 "staticRespawn": Bool);
@@ -807,6 +823,7 @@ emit_table! {
     "PoweredRemoteControlEntity.get_ViewerCount" => emit_PoweredRemoteControlEntity__get_ViewerCount, this, ();
     "PowergridManager.Save" => emit_PowergridManager__Save, this, (a0 "info": Save);
     "PressButton.ResetIOState" => emit_PressButton__ResetIOState, this, ();
+    "ProceduralDynamicDungeon.Load" => emit_ProceduralDynamicDungeon__Load, this, (a0 "info": Ref);
     "ProceduralDynamicDungeon.ServerInit" => emit_ProceduralDynamicDungeon__ServerInit, this, ();
     "ProjectileWeaponMod.ServerInit" => emit_ProjectileWeaponMod__ServerInit, this, ();
     "RFManager.ClampFrequency" => emit_RFManager__ClampFrequency, static, (a0 "freq": I32);

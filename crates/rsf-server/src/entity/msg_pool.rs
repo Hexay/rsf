@@ -4,8 +4,8 @@
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use bevy_ecs::prelude::*;
-use rsf_proto::generated::protobuf::{PlayerNameID, RCEntity};
+use bevy_ecs::prelude::{Resource, World};
+use rsf_proto::generated::protobuf::{Entity, PlayerNameID, RCEntity};
 
 #[derive(Resource, Debug, Default)]
 pub struct MessagePools {
@@ -41,7 +41,25 @@ pub fn note_loaded_rc(world: &mut World) {
     p.rc_entities.fetch_max(n, Ordering::Relaxed);
 }
 
-/// A vector's pre saves went through vanilla's pools: they hold at least `name_ids`.
-pub fn prime_name_ids(world: &mut World, name_ids: usize) {
-    world.get_resource_or_init::<MessagePools>().name_ids.fetch_max(name_ids, Ordering::Relaxed);
+/// The pool as a vector's call starts: `recorded`, else what its pre saves gave back. Whether [`hold_name_ids`] may count
+/// on it: an unrecorded pool whose pre saves got `""` holds more than they show.
+pub fn prime_name_ids(world: &mut World, recorded: Option<usize>, pre: &[Entity]) -> bool {
+    let n = recorded.unwrap_or_else(|| pre.iter().map(|m| users(m).len()).max().unwrap_or(0));
+    world.get_resource_or_init::<MessagePools>().name_ids.store(n, Ordering::Relaxed);
+    recorded.is_some() || !pre.iter().flat_map(users).any(|u| u.username.is_some())
+}
+
+/// `msg` is not disposed until after the vector's post saves: they do without its ids.
+pub fn hold_name_ids(world: &World, msg: &Entity) {
+    if let Some(p) = world.get_resource::<MessagePools>() {
+        p.name_ids.store(p.name_ids.load(Ordering::Relaxed).saturating_sub(users(msg).len()), Ordering::Relaxed);
+    }
+}
+
+fn users(m: &Entity) -> &[PlayerNameID] {
+    match (&m.autoturret, &m.building_privilege) {
+        (Some(a), _) => &a.users,
+        (_, Some(b)) => &b.users,
+        _ => &[],
+    }
 }

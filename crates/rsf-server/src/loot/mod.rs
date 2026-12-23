@@ -285,6 +285,7 @@ pub fn drop_items(world: &mut World, e: Entity) {
         let dx = rand::range(world, DROP_ITEMS, -0.25, 0.25);
         let dz = rand::range(world, DROP_ITEMS, -0.25, 0.25);
         let p = at + rsf_physics::v3(dx, 1.0, dz);
-        world_item::drop(world, item, p.into());
+        // DropUtil.DropItems takes the item out of its slot before it makes the world item
+        world_item::drop(world, crate::item::Item { position: 0, ..item }, p.into());
     }
 }

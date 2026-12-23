@@ -117,6 +117,7 @@ pub mod standing;
 pub mod input_state_port;
 pub mod scriptable_port;
 pub mod state_port;
+pub mod stream;
 pub mod sync_vars;
 mod teleport;
 pub mod tick;
@@ -231,6 +232,10 @@ impl NetIds {
         self.last = self.last.max(id.0);
         self.known.insert(id.0);
         self.issue(id.0);
+    }
+
+    pub fn registered(&self) -> impl Iterator<Item = u64> {
+        self.known.iter().copied()
     }
 
     /// An id vanilla gave out later in the recording; `take` passes over it.

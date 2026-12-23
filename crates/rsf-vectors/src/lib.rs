@@ -8,6 +8,7 @@
 
 pub mod arg_names;
 pub mod board;
+pub mod born;
 pub mod check;
 pub mod cli;
 pub mod cover;
