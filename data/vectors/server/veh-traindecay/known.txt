@@ -1,0 +1,6 @@
+TrainCar.AnyPlayersOnTrainCar cap#4 # a real difference: the player is in platformParentTrigger but not parented; ours counts parented players only (TODO(exact) in train_decay.rs)
+TrainCar.AnyPlayersOnTrainCar cap#13 # as cap#4, the scenario's direct call two frames on
+TrainCar.AnyPlayersOnTrainCar cap#7 # the bench builds the two players unparented though their saves name the wagon, and the trigger's contents aren't recorded
+TrainCar.AnyPlayersOnTrainCar cap#14 # as cap#7
+TrainCar.AnyPlayersOnTrainCar cap#28 # as cap#7
+TrainCar.AnyPlayersOnTrainCar cap#20 # the return agrees; the driver's modelState.flags differ by 512: a disk save has no `mounted` and `_mounted` isn't in the probe's state

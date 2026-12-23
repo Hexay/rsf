@@ -31,6 +31,13 @@ AutoTurret.* graph interferringTurrets
 AutoTurret.* graph targetTrigger.entityContents
 AutoTurret.* state targetTrigger.entityContents
 AutoTurret.* state totalAmmo # Reload's HasReserveAmmo, read past the closure's frontier
+# Who is aboard a train car: on its platform (a TriggerParent subclass field, as the turret's) or in a seat.
+TrainCar.AnyPlayersOnTrainCar graph platformParentTrigger.entityContents
+TrainCar.AnyPlayersOnTrainCar graph mountPoints.*.mountable
+TrainCar.AnyPlayersOnTrainCar graph _mounted
+TrainCar.DecayTick graph platformParentTrigger.entityContents
+TrainCar.DecayTick graph mountPoints.*.mountable
+TrainCar.DecayTick graph _mounted
 ModularCar.PropagateDamageToModules graph children # the engine storages AcceptPropagatedDamage's OnModuleDamaged draws on
 ModularCar.ModuleHurt graph children # as PropagateDamageToModules
 ModularCar.ModuleHurt state rigidBody.GetAccumulatedForce() # DoExplosionForce's push as PhysX holds it: mass · (F · invMass) (research/vehicles/car-sim.md)
