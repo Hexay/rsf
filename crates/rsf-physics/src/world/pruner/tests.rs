@@ -139,6 +139,47 @@ fn an_entity_collider_takes_the_captures_leaf_else_a_new_proxy() {
     assert_eq!(seen, [Leaf::Terrain, Leaf::Entity(5)]);
 }
 
+/// A slope over a slab buried 0.3 deep; `top` places the terrain's node centre above or below the slab's.
+fn slope_over_slab(top: f32) -> crate::world::PhysicsWorld {
+    use crate::math::{Quat, v3};
+    let data: Vec<i16> = (0..65 * 65i16).map(|i| 16383 + 30 * (i % 65 - 32) + 20 * (i / 65 - 32)).collect();
+    let slab = crate::narrow::gjk::Obb { center: v3(0.0, -1.3, 0.0), rotation: Quat::IDENTITY, half: v3(5.0, 1.0, 5.0) };
+    let slab = crate::shape::Collider { geom: crate::shape::Geom::Box(slab), layer: crate::layers::layer::WORLD, owner: 0, px: None };
+    let mut w = crate::world::PhysicsWorld::new(crate::terrain::Terrain::new(256, data.clone(), &data), vec![slab]);
+    let dump = format!(
+        "pruner root 2 count 3\nn 2 0 1 -1 1 1 {}\nn 0 7 0 2 0 5 {}\nn 1 8 0 2 0 5 {}\nleaf 0 0 0 TerrainCollider 23 0 - Terrain\nleaf 1 0 0 BoxCollider 16 0 - a\n",
+        hex([-128.0, -900.0, -128.0, 128.0, 900.0, 128.0]),
+        hex([-128.0, -900.0, -128.0, 128.0, top, 128.0]),
+        hex([-5.05, -2.31, -5.05, 5.05, -0.29, 5.05]),
+    );
+    let stats = w.set_static_tree(&dump).unwrap_or_else(|e| panic!("{e}"));
+    assert_eq!(stats.matched, 2);
+    w
+}
+
+#[test]
+fn a_collider_tested_before_the_terrain_shortens_its_ray() {
+    use crate::math::v3;
+    let (slab_first, terrain_first) = (slope_over_slab(100.0), slope_over_slab(1000.0));
+    let all = crate::world::QueryFilter::default();
+    let slab_only = crate::world::QueryFilter::mask(crate::layers::bit(crate::layers::layer::WORLD));
+    let field = slab_first.terrain.as_ref().unwrap_or_else(|| panic!("terrain")).heightfield();
+    let mut moved = 0;
+    for i in 0..400u16 {
+        let (x, z) = (f32::from(i % 20) * 0.031, f32::from(i / 20) * 0.029);
+        let (from, dir) = (v3(x, 1.0, z), v3(x * 0.3 - 0.1, -1.0, z * 0.5 - 0.1).normalize_or_zero());
+        let past = slab_first.raycast(from, dir, 1.7, &slab_only).unwrap_or_else(|| panic!("slab")).distance;
+        let alone = |reach: f32| field.cast(0.0, from, dir, reach).map(|h| (h.t, h.point));
+        let taken = |w: &crate::world::PhysicsWorld| w.raycast_terrain_in_order(from, dir, 1.7, &all).map(|h| (h.distance, h.point));
+        assert!(alone(past).is_some());
+        assert_eq!(taken(&slab_first), alone(past));
+        assert_eq!(taken(&terrain_first), alone(1.7));
+        moved += u32::from(alone(past) != alone(1.7));
+    }
+    assert!(moved > 0);
+    assert!(slab_first.raycast_terrain_in_order(v3(0.0, -0.2, 0.0), v3(0.0, -1.0, 0.0), 2.0, &all).is_none());
+}
+
 #[test]
 fn a_shrunk_distance_prunes_popped_nodes() {
     let t = tree();
