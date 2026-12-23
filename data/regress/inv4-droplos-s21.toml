@@ -23,7 +23,7 @@ console = false
 "window.sav" = "18ca3907cd838e81c53cc5d2e478eceef338aebfd6f42ee27acec671fd5b4b0b"
 
 [expect]
-max_differ = 19
+max_differ = 21
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -216,9 +216,11 @@ causes = [
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: eat → #: no corpse there",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: eat → #: no corpse there",
     "rpc doimmediatedemolish missing destroy flares_playerheli @ flares_playerheli: -",
+    "rpc dothrow missing update @ survey_charge: AntiHack EyeHack: Distance (survey_charge on attack with #.#m > #m)",
     "rpc moveitem extra rpc client_recievelocalrelationships @ -: RPC #: IsActiveItem failed",
     "rpc moveitem extra rpc client_recievelocalrelationships @ -: eat → #: no corpse there",
     "rpc moveitem missing effect battering-ram-door-open-end @ -: SV_Launch: IsActiveItem failed",
+    "rpc reload extra spawn smartalarm @ pistol_revolver.entity: AntiHack ReloadHack: Request skipped (pistol_revolver.entity)",
     "rpc requestparachutedeploy extra rpc client_recievelocalrelationships @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "rpc rpc_opendoor missing effect battering-ram-door-open-end @ batteringram.entity: SV_Launch: IsActiveItem failed",
     "rpc rpc_wantsmount missing update @ scraptransporthelicopter: BaseMelee.CLEntityThrow: IsActiveItem",
@@ -233,4 +235,5 @@ accepted = [
     "IsSeatClipping now probed under mount pins: exposes vanilla-only CheckSeatsForClipping/refused-mount calls (unported), previously unprobed — let through: probes≠ 2>0",
     "regroups expose a viewer subscription out of phase with vanilla at a pinned animal/NPC switch (the leave pin hid it); see commit trailers — let through: differ 34>33",
     "DeployedRecorder.DoStick port: thrown recorders now stick/parent; paired recorders expose their other field diffs, gather8-gaps' 36105 lands on woodbox 32805 vs vanilla's terrain (flight contact) — let through: state≠ 88>75",
+    "sends at a frame or window edge; frames now vanilla's [fix-wrong-actions-3] — let through: differ 21>19",
 ]

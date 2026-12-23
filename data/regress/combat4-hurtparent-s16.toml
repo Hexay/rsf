@@ -28,7 +28,7 @@ max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 165
-max_payload_diffs = 81
+max_payload_diffs = 83
 absent = [
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand missing console echo @ -: -",
@@ -151,15 +151,17 @@ absent = [
     "rpc milkcow extra update @ cow: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",
     "rpc rpc_pickupstart extra update @ cow: -",
     "rpc sv_requestfile extra update @ cow: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: -",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing destroy chicken @ -: -",
     "ConsoleCommand missing destroy handcuffs.entity @ -: player hurt: # type # health # [player #]",
-    "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: # type # health # [player #]",
     "rpc doimmediatedemolish missing console gametip.showtoast_translated @ cupboard.tool.deployed: -",
-    "rpc moveitem missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc moveitem missing rpc client_setjustattacked @ -: player hurt: # type # health # [player #]",
     "rpc removeselfauthorize missing update @ cupboard.tool.deployed: -",
     "rpc rpc_lead extra destroy chicken @ cow: -",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ cupboard.tool.deployed: -",
@@ -174,4 +176,5 @@ accepted = [
     "gf33 frame-early pins: same sv_drink action, ours' extras now a strict subset of master's (bardoors destroy/spawn pair gone), so the absent cause string matches the shorter list; differ 23 = master — let through: cause back: rpc sv_drink extra spawn mortarpattern @ -: SV_Drink refused at Vec# { x: #.#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
     "a wrecked vehicle module's storage now drops vanilla's item_drop (VehicleModuleStorage.DoServerDestroy): paired, its contents (fraction/conditions) and neighbours' sends show; unmapped/differ down elsewhere — let through: state≠ 168>163",
     "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: state≠ 169>165",
+    "container temperature one time-of-day step off at the frame's edge; frames now vanilla's [fix-wrong-actions-3] — let through: payload≠ 83>81",
 ]
