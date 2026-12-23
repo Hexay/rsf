@@ -125,7 +125,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> R
 /// port: BaseMountable.WantsMount — a vehicle's mount point defers to its vehicle
 /// (`BaseVehicle.AttemptMount`: the ideal free seat).
 #[crate::probe::hit]
-fn wants_mount(world: &mut World, player: Entity, target: Entity) -> Result<(), RpcError> {
+pub(super) fn wants_mount(world: &mut World, player: Entity, target: Entity) -> Result<(), RpcError> {
     if !crate::base::door::can_interact(world, player, false) {
         tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: CanInteract");
         return Ok(());

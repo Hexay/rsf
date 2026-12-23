@@ -134,6 +134,7 @@ mod quarry_vanilla;
 mod survey_vanilla;
 mod query;
 mod restart_hooks;
+mod restart_property;
 mod rpc;
 mod rpc_errors;
 mod saved;

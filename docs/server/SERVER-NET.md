@@ -219,7 +219,8 @@ On the sender's own player (`FromOwner`):
 | OnPlayerLanded(f32) | read (bad args kick, as vanilla); fall damage TODO |
 | RPC_StartClimb (any player's, for the sender) | InputValidation; a relative point on a missing entity throws (kick); unmounted → nothing; the climb TODO (`vehicle::climb`) |
 | Paste (CopyPasteEntity, admin) | no paste data → "Pasted 0 entities" echo, as vanilla's caught NRE; pasting TODO (`admin::paste`) |
-| RPC_OpenFuelWithKeycode, RPC_TryMountWithKeycode (ModularCar), RPC_TryOpenWithKeycode (its storage modules) | car code locks not modelled: CodeEntryFailed to the car's group (`vehicle::keycode`) |
+| RPC_OpenFuelWithKeycode, RPC_TryMountWithKeycode (ModularCar), RPC_TryOpenWithKeycode (its storage modules) | the car's code lock (`vehicle::modular_car::lock`): a refused code sends CodeEntryFailed to the car's group (`vehicle::keycode`) |
+| RPC_RequestAddLock, RPC_RequestRemoveLock, RPC_RequestNewCode (ModularCarGarage), RPC_DestroyLock (VehicleModuleSeating) | set and clear that lock; the lift's own state (occupant, lift, networked lock state) is not wired |
 | RequestServerEmoji | CallsPerSecond(1); no server emoji → no reply |
 | PlayerAttack, Pickup, RPC_OpenLoot, MoveItem from loot | M2 W5, `rpc_router.rs` — see GATHER.md |
 | CLProject, StartReload, Reload, SwitchAmmoTo, ToggleFireMode (guns); OnProjectileUpdate/Ricochet/Attack | M4 W2, `guns/` — see COMBAT-GUNS.md |
