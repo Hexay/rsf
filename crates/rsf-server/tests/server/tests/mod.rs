@@ -42,6 +42,7 @@ mod loot_refused;
 mod shop_front_players;
 mod pattern_firework;
 mod confetti_cannon;
+mod paintball_color;
 mod base_oven;
 mod children;
 mod craft;
