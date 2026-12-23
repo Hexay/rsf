@@ -107,7 +107,7 @@ fn a_live_restart_queues_each_kinds_invoke() {
         let (h, e) = restarted(prefab, prepare);
         let w = h.sim.world();
         let at = match clock {
-            Handler(m) => w.resource::<InvokeHandler>().due_of(Key::named(e, m)),
+            Handler(m) => w.resource::<InvokeHandler>().listed_all().find(|(a, _)| a.key == Key::named(e, m)).map(|(_, due)| due),
             Own(t) => due_at(w, e, Invoke::Deployable(t)).map(|at| at - w.resource::<SimTime>().seconds()),
         };
         let ok = match due {
