@@ -7,8 +7,6 @@ use rsf_vehicle::env::Env;
 
 use crate::base::flags;
 use crate::entity::invoke;
-use crate::entity::net_cached::with_query;
-use crate::entity::player::Player;
 use crate::entity::Networkable;
 
 pub struct WorldEnv<'w> {
@@ -132,9 +130,8 @@ impl Env for WorldEnv<'_> {
         Some(super::dump::pinned_depth(self.world, self.e).unwrap_or_else(|| crate::vehicle::hurt_tick::speed(self.world, self.e)))
     }
 
-    fn any_players_on_train(&mut self, ent: u64) -> bool {
-        let e = self.e;
-        self.any_mounted(ent) || with_query::<&Player, (), _>(self.world, |q, w| q.iter(w).any(|p| p.parent.is_some_and(|x| x.entity == e)))
+    fn any_players_on_train(&mut self, _ent: u64) -> bool {
+        super::train_decay::any_players_on_train(self.world, self.e)
     }
 
     /// The world check's pinned `Reserved6`; else none (the spline walk is not ported).

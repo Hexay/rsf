@@ -29,6 +29,7 @@ Gotcha: a dump's `Rigidbody.solverIterations` can be 6 instead of 3 on every pre
 | `TriggerParent.ShouldParent` / `RunOnTick` / `Parent` / `Unparent` / `FindSuitableParent` | `trigger.rs`; occupancy on `Player::parent_triggers` (no component, no resource: query-order gotcha) |
 | `TriggerParentEnclosed.IsInside` (TriggerPoint / PivotPoint, `Padding`) | `is_inside` |
 | `TriggerParentDelayedExit` (1 s, `PlayerCanReparent`) | `on_exit` / `run_on_tick` |
+| `TrainCar.AnyPlayersOnTrainCar`: a player in `platformParentTrigger.entityContents`, parented or not | `parent::contents::platform_has_player` (the field's path from fieldposes.json; sleepers and the dead are out) |
 | `TriggerParentExclusion` (`FindTrigger`, `IgnoreIfOnLadder`) | `Kind::Exclusion` in the same contents; `checks::excluded` (inverted in the batched re-check, as vanilla's jobs) |
 | `BaseEntity.SetParent(…, worldPositionStays, sendImmediate)` + `BasePlayer.OnParentChanging` (`TransformState`) | `parent::set_parent`: tick path re-expressed, `UpdateNetworkGroup`, immediate snapshot |
 | `transform.localPosition`; the child follows its parent | `Player::parent.local`; `Transform` stays world, `parent::follow` every frame |

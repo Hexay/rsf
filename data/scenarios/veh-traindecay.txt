@@ -1,6 +1,7 @@
 # TrainCar.DecayTick, GetDecayMinutes and AnyPlayersOnTrainCar for rsf-server's vector bench: the invoke is
 # called by hand, 3 s to live. idle: a workcart nobody is on; drv: one on the tunnel track, driven, then left;
-# flat: a wagon with players standing on it; ore: a full unloadable wagon. Off the track but for drv.
+# flat: a wagon with players standing on it; ore: a full unloadable wagon; slp, die: a wagon whose player falls
+# asleep and wakes, or dies; lad: a workcart with a player on its ladder only. Off the track but for drv.
 # Probes data/vector-probes/server/veh-traindecay.toml, FRAMES=auto, into data/vectors/server/veh-traindecay.
 1 ai.think false
 1 traincar.killofftracktrains false
@@ -10,6 +11,9 @@
 16 rsf.spawnat drv assets/content/vehicles/trains/workcart/workcart.entity.prefab 89.5061493 -44.7099991 152.999924 90
 16 rsf.spawn flat assets/content/vehicles/trains/wagons/trainwagona.entity.prefab -20 -60
 16 rsf.spawn ore assets/content/vehicles/trains/wagons/trainwagonunloadable.entity.prefab -47 -90
+16 rsf.spawn slp assets/content/vehicles/trains/wagons/trainwagona.entity.prefab -20 -90
+16 rsf.spawn die assets/content/vehicles/trains/wagons/trainwagona.entity.prefab -20 -30
+16 rsf.spawn lad assets/content/vehicles/trains/workcart/workcart.entity.prefab -47 -62
 32 rsf.spawnat pd assets/prefabs/player/player.prefab 89.5 -44.2 153
 32 rsf.spawn p1 assets/prefabs/player/player.prefab -20 -60 0 1.6
 32 rsf.spawn p2 assets/prefabs/player/player.prefab -20 -57 0 2.2
@@ -36,9 +40,25 @@
 162 rsf.call p1 Kill
 162 rsf.call p2 Kill
 164 rsf.call flat AnyPlayersOnTrainCar
+192 rsf.spawn s1 assets/prefabs/player/player.prefab -20 -90 0 2.2
+192 rsf.spawn d1 assets/prefabs/player/player.prefab -20 -30 0 2.2
+192 rsf.spawn l1 assets/prefabs/player/player.prefab -49.1 -64.97 0 0.5
 200 rsf.call idle DecayTick
 200 rsf.call drv DecayTick
 200 rsf.call flat DecayTick
 200 rsf.call ore DecayTick
+210 rsf.call s1 StartSleeping
+210 rsf.call slp AnyPlayersOnTrainCar
+212 rsf.call slp AnyPlayersOnTrainCar
+220 rsf.call slp AnyPlayersOnTrainCar
+220 rsf.call slp DecayTick
+220 rsf.call d1 Die null
+220 rsf.call die AnyPlayersOnTrainCar
+224 rsf.call die AnyPlayersOnTrainCar
+224 rsf.call lad AnyPlayersOnTrainCar
+270 rsf.call slp AnyPlayersOnTrainCar
+272 rsf.call s1 EndSleeping
+272 rsf.call slp AnyPlayersOnTrainCar
+280 rsf.call slp AnyPlayersOnTrainCar
 290 rsf.call flat DecayTick
 304 rsf.end
