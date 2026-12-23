@@ -24,11 +24,11 @@ frame_grid = true
 "window.sav" = "de4b6aa3b9dc6f4814ea052dc8ccf8d5cdaaf9923d89cfeff68a0cdf43fd770e"
 
 [expect]
-max_differ = 18
+max_differ = 13
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 272
-max_state_diffs = 72
+max_state_diffs = 71
 max_payload_diffs = 117
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
@@ -137,22 +137,22 @@ absent = [
     "rpc rpc_pickupstart missing rpc rpcsyncjoints @ marketterminal: -",
     "rpc server_setplayernotes missing destroy player_temp_ragdoll @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: DoDemolish rejected: CanDemolish",
+    "rpc doimmediatedemolish extra console gametip.showtoast_translated @ marketterminal: -",
+    "rpc rpc_openloot extra rpc rpc_openlootpanel @ marketterminal: -",
+    "rpc rpc_openloot missing rpc client_receiveplayers @ modular_car_1mod_trade: -",
+    "rpc rpc_pickupstart missing rpc client_receiveplayers @ fogmachine: -",
+    "rpc rpc_wantsmount missing rpc client_receiveplayers @ modularcarpassengerseatright: RPC_WantsMount: not mounted in the recording [user #]",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc endhosting @ -: -",
-    "rpc doimmediatedemolish extra console gametip.showtoast_translated @ marketterminal: -",
     "rpc reload missing rpc destroyentity @ legacybow.entity: AntiHack ReloadHack: Request skipped (legacybow.entity)",
     "rpc rpc_freecratetimer missing rpc client_receiveteaminfo @ crate_underwater_basic: -",
-    "rpc rpc_openloot extra rpc rpc_openlootpanel @ marketterminal: -",
-    "rpc rpc_openloot missing rpc client_receiveplayers @ modular_car_1mod_trade: -",
-    "rpc rpc_pickupstart missing rpc client_receiveplayers @ fogmachine: -",
     "rpc rpc_reqforcemountnearest missing rpc destroyentity @ player: RPC_WantsPush: refused",
     "rpc rpc_wantsdismount missing rpc client_receiveteaminfo @ player_temp_ragdoll: RPC_WantsDismount: no valid dismount position in the recording (ours: valid true)",
     "rpc rpc_wantsmount missing rpc beginhosting @ chippyarcademachine: AntiHack ReloadHack: Request skipped (legacybow.entity)",
-    "rpc rpc_wantsmount missing rpc client_receiveplayers @ modularcarpassengerseatright: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_lead extra rpc client_receiveteaminfo @ ridablehorse: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_setanimationstyle missing update @ xmas.advanced.lights.deployed: -",
     "rpc serverrequestemojidata missing rpc cl_addpredatorhuntingplayer @ -: -",

@@ -25,11 +25,11 @@ frame_grid = true
 "window.sav" = "bf3b577e576a2a292f699199567f6315259e1cc3ebd9b5b7ed2a21d43abfe5bf"
 
 [expect]
-max_differ = 26
+max_differ = 24
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 37
+max_state_diffs = 36
 max_payload_diffs = 64
 absent = [
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
@@ -66,6 +66,8 @@ absent = [
     "ConsoleCommand extra spawn codelockedhackablecrate_ghostship @ -: RPC #: IsActiveItem failed",
     "rpc sv_requestfile extra spawn codelockedhackablecrate_ghostship @ largecandleset: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/boats/ptboat/ptboat.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc serversetfireworkdesign missing update @ mortarpattern: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "rpc setshellfuselength missing update @ mortarpattern: -",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
@@ -84,8 +86,6 @@ causes = [
     "rpc rpc_wantspush missing update @ pedalbike: -",
     "rpc server_addping extra rpc updateditemcontainer @ -: -",
     "rpc server_updateplayernote missing rpc client_recievelocalrelationships @ relationship_manager: fuelStoragePrefab loot RPC: vehicle refused",
-    "rpc serversetfireworkdesign missing update @ mortarpattern: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
-    "rpc setshellfuselength missing update @ mortarpattern: -",
     "rpc sv_requestfile extra rpc updateditemcontainer @ building_planner.entity: -",
     "rpc trycreateteam extra rpc client_receiveteaminfo @ relationship_manager: -",
 ]

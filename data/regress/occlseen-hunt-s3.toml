@@ -29,11 +29,11 @@ console = false
 "window.sav" = "c7a0814115a7c8daf9160195dbe3a16495226f5546e79320655ae1fff0ce3d9d"
 
 [expect]
-max_differ = 9
+max_differ = 6
 max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 60
+max_state_diffs = 59
 max_payload_diffs = 28
 absent = [
     "EAC extra spawn reinforcedwoodshield.entity @ -: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
@@ -54,6 +54,8 @@ absent = [
     "ConsoleCommand missing rpc destroyui @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc rpc_open missing rpc rpc_openlootpanel @ 1module_engine: -",
+    "rpc serversetfireworkdesign missing update @ mortarpattern: -",
+    "rpc setshellfuselength missing update @ mortarpattern: -",
 ]
 causes = [
     "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
@@ -62,6 +64,4 @@ causes = [
     "rpc broadcastsignalfromclient extra console chat.add @ torch.entity: -",
     "rpc moveitem missing rpc updateditemcontainer @ -: -",
     "rpc server_requesttrees missing rpc client_receivevalidmissionstates @ tree_manager: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
-    "rpc serversetfireworkdesign missing update @ mortarpattern: -",
-    "rpc setshellfuselength missing update @ mortarpattern: -",
 ]

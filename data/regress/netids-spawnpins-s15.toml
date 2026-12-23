@@ -23,12 +23,12 @@ console = false
 "window.sav" = "e9393a14add8b683e013598d21c72eb8e06c49a514be9341df9bb7bac81f9a49"
 
 [expect]
-max_differ = 9
+max_differ = 6
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1742
-max_state_diffs = 130
-max_payload_diffs = 88
+max_state_diffs = 116
+max_payload_diffs = 86
 absent = [
     "rpc clentitythrow missing update @ chainsaw.entity: -",
     "rpc milkcow missing update @ cow: DoDemolish rejected: CanDemolish",
@@ -94,17 +94,17 @@ absent = [
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
     "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
+    "rpc rpc_changecode missing rpc updateditemcontainer @ lock.code: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsdismount missing rpc updateditemcontainer @ drumkit.deployed: AntiHack ReloadHack: T-#.#s (paintballgun.entity)",
+    "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: RPC_WantsMount: not mounted in the recording [user #]",
 ]
 causes = [
     "ConsoleCommand missing destroy smallcandleset @ -: -",
     "ConsoleCommand missing rpc forceresetrotation @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand missing rpc forceresetrotation @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc onprojectileupdate missing rpc forceresetrotation @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc rpc_changecode missing rpc updateditemcontainer @ lock.code: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc rpc_wantsdismount missing rpc updateditemcontainer @ drumkit.deployed: AntiHack ReloadHack: T-#.#s (paintballgun.entity)",
     "rpc rpc_wantsmount missing rpc forcepositionto @ minicopter.entity: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc forcepositionto @ twitch_rivals_sofa.deployed: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: RPC_WantsMount: not mounted in the recording [user #]",
 ]
 accepted = [
     "payload≠ 87>86: same-build noise, 86/87/86 on one binary (21706eda0, out/gate/judge-ids.tsv); ceiling at the top of the spread [gate-ceilings-1] — let through: payload≠ 87>86",

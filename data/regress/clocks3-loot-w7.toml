@@ -26,7 +26,7 @@ frame_grid = true
 "window.sav" = "542fd94f89a41a5fbd6ce7db92cad8ffb15fe99e388b0c265fc1c4b691dc6ff2"
 
 [expect]
-max_differ = 15
+max_differ = 13
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -70,6 +70,8 @@ absent = [
     "ConsoleCommand extra destroy mobileinventory.entity @ -: -",
     "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: player hurt: # type # health #.# [player #]",
+    "rpc doimmediatedemolish extra console gametip.showtoast_translated @ wall.frame.shopfront.metal: -",
+    "rpc rpc_openloot extra rpc rpc_openlootpanel @ wall.frame.shopfront.metal: -",
 ]
 causes = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
@@ -79,10 +81,8 @@ causes = [
     "ConsoleCommand missing rpc signalfromserverex @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "rpc broadcastsignalfromclient missing rpc client_setjustattacked @ pooltable.mountable: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
-    "rpc doimmediatedemolish extra console gametip.showtoast_translated @ wall.frame.shopfront.metal: -",
     "rpc rpc_lead missing rpc rpc_dopush @ cow: player hurt: # type # health #.# [player #]",
     "rpc rpc_openfuel missing update @ dpv.deployed: -",
-    "rpc rpc_openloot extra rpc rpc_openlootpanel @ wall.frame.shopfront.metal: -",
     "rpc rpc_wantsmount missing rpc signalfromserverex @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
 ]
 accepted = ["RPC was missing on master, now sent; differs by detector distance: the source is not in the recording [fix-wrong-actions-1] — let through: payload≠ 90>88"]

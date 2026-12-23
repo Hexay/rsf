@@ -23,12 +23,12 @@ console = false
 "window.sav" = "7a91c1d26953dd7826a407dba66dba21524d75a078319e4b27873a3b6b69fc8a"
 
 [expect]
-max_differ = 10
+max_differ = 7
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 151
-max_payload_diffs = 93
+max_state_diffs = 142
+max_payload_diffs = 94
 absent = [
     "ConsoleCommand missing rpc forceresetrotation @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc forceresetrotation @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -108,17 +108,17 @@ absent = [
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
     "rpc moveitem extra spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ReloadHack: T-#.#s (paintballgun.entity)",
+    "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: -",
+    "rpc sv_requestfile missing rpc updateditemcontainer @ spookyspeaker: -",
 ]
 causes = [
     "ConsoleCommand missing destroy dartboard.deployed @ -: RPC #: IsActiveItem failed",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ReloadHack: T-#.#s (paintballgun.entity)",
     "rpc doimmediatedemolish extra destroy dartboard.deployed @ refinery_small_deployed: -",
     "rpc moveitem extra destroy dartboard.deployed @ -: DoDemolish rejected: CanDemolish",
     "rpc rpc_makepublic extra update @ modular_car_sleepingbag_campervan: -",
-    "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: -",
     "rpc setconfig missing update @ hbhfsensor.deployed: -",
     "rpc startreload missing destroy dartboard.deployed @ pistol_revolver.entity: RPC #: IsActiveItem failed",
-    "rpc sv_requestfile missing rpc updateditemcontainer @ spookyspeaker: -",
     "rpc sv_requestfile missing update @ homing_missile_launcher.entity: -",
 ]
 accepted = [
@@ -128,4 +128,5 @@ accepted = [
     "inv5: PaintballGun.OnHeldChanged stamps instanceData (colour of the unported Server_PaintballColorChanged: 0 vs vanilla's 1) and locks/bear traps pair more actions; differ down 1-4 each — let through: state≠ 271>270",
     "per-type AntiHackPadding (PlayerCorpse 0.9): melee gathers on a player_corpse at +56.944/+85.049 now pass (were MeleeHack 0.1007/0.1159 m > 0.1) and draw LookupEffect at vanilla's times (+56.944 state = vanilla's call 2 exactly, DoGather/GiveResources 1/1); the remaining offset is the pre-existing extra car-trigger draw at +68.812 (base has it too, hidden by the missing gather draw) (randdiff vs rand.jsonl; handover Open 5) — let through: differ 39>36; cause back: ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]; cause back: rpc sv_descend missing effect decal_bullet_flesh_entry_01 @ vineswingmountable: DismountPlayer: dismount point ours Some(Vec# { x: #.#, y: #.#, z: -#.# }), vanilla Vec# { x: #.#, y: #.#, z: -#.# } — VineSwingMountable.prefab: (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) capsule; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule",
     "differ 11, state≠ 160 (was 10, 160); sv_requestfile #45 update(target) goes out at the viewer's next update, past the action window; owner admission timing (fix-gridphase follow-up b) [fix-gridphase] — let through: differ 11>10",
+    "differ 10 to 7; the paint colour change's container update, 1 of 88 bytes differs: a temperature's low byte [stack-1223j] — let through: payload≠ 94>93",
 ]

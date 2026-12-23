@@ -24,11 +24,11 @@ frame_grid = true
 "window.sav" = "5fa2f401b741581c160926143676e07a44e828b7661303647f0519570a740b0f"
 
 [expect]
-max_differ = 9
+max_differ = 5
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 52
+max_state_diffs = 50
 max_payload_diffs = 50
 absent = [
     "ConsoleCommand missing rpc cl_updatenearest @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -92,16 +92,16 @@ absent = [
     "rpc sv_requestfile missing effect handcuffs-break @ tincan.alarm.deployed: -",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc rpc_openloot extra rpc rpc_openlootpanel @ wall.frame.shopfront.metal: -",
+    "rpc serversetfireworkdesign missing update @ mortarpattern: -",
+    "rpc sv_requestfile extra console gametip.showtoast_translated @ wall.frame.shopfront.metal: -",
 ]
 causes = [
     "ConsoleCommand missing rpc destroyentity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc endhosting @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem extra rpc updateloot @ -: -",
-    "rpc rpc_openloot extra rpc rpc_openlootpanel @ wall.frame.shopfront.metal: -",
     "rpc rpc_setendpoint missing rpc client_stoparming @ tincan.alarm.deployed: -",
     "rpc rpc_wantsmount missing rpc beginhosting @ chippyarcademachine: -",
-    "rpc serversetfireworkdesign missing update @ mortarpattern: -",
-    "rpc sv_requestfile extra console gametip.showtoast_translated @ wall.frame.shopfront.metal: -",
 ]
 accepted = [
     "IsSeatClipping now probed under mount pins: exposes vanilla-only CheckSeatsForClipping/refused-mount calls (unported), previously unprobed — let through: probes≠ 4>0",
