@@ -23,11 +23,11 @@ console = false
 "window.sav" = "2e9a66c80806cdab7f94b7310bbb4635c95a633958ea88c3c844d73052446739"
 
 [expect]
-max_differ = 19
+max_differ = 17
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 644
-max_state_diffs = 92
+max_state_diffs = 90
 max_payload_diffs = 105
 absent = [
     "ConsoleCommand extra effect fire @ -: -",
@@ -133,9 +133,10 @@ absent = [
     "rpc moveitem missing effect explosion_underwater_surface_medium @ -: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "ConsoleCommand missing destroy cupboard.tool.retro.deployed @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc moveitem extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 causes = [
-    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -144,7 +145,6 @@ causes = [
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: ClanManager.Server_UpdateRole: CallsPerSecond(#)",
     "rpc itemcmd extra rpc signalfromserverex @ -: MoveItem: no item #",
     "rpc locksign extra update @ reactivetarget_deployed: -",
-    "rpc moveitem extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem extra rpc signalfromserverex @ -: MoveItem: no item #",
     "rpc reqlighttoggle extra spawn woodbox_deployed @ -: -",
     "rpc rpc_knockdoor extra rpc signalfromserverex @ door.hinged.industrial_a_c: door RPC #: MaxDistance(#)",

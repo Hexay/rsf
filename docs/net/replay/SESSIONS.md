@@ -45,14 +45,10 @@ unchanged (the gate's).
   late). Early ones keep their time: snapping them too was 5 worse / 9 better on the full set; the
   worse ones read were free-clock re-phasing (`Sim::next_deadline` counts from the last step).
   Older captures take their frames from ClockTap's records
-  (`frames.rs`; `--frames false` turns it off): vanilla reads a frame's packets before it writes
-  any record of that frame, so a packet's frame is the first recorded frame after it (every
-  packet of 10 stamped windows agreed). Only where the records before and after the packet are
-  of adjacent frames (`Time.time`s under two of the capture's shortest frames apart): turret-only
-  stretches skip ~20 frames, and lumping their packets answered a join's gives in one frame
-  where vanilla took several. A derived frame starts at its first packet's warped time, not its
-  `Time.time`: the frame after a hitch keeps a `Time.time` one step on (the next catches up), up
-  to 60 ms behind the warp every pin and probe is on (hang-spread-s29's shots ran that early).
+  (`frames.rs`, its rules and their basis in vanilla; `--frames false` turns it off): between two
+  frames' food spoiling / livestock needs records with a job in common, the packets are the later
+  frame's; elsewhere the older gap rule. Checked against the stamps of all stamped captures: the
+  only packet placed wrong was in a frame whose `ServerMgr.Update` threw.
   Captures without records keep per-packet times: a fixed sub-ms gap is not vanilla's frame
   boundary (`git log --grep coalesc`). Ours stamps one frame's responses alike, so probes'
   user-less records (`probes::slot_of`) break a tie between members' windows by vanilla's later
