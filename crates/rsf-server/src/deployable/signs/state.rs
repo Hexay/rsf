@@ -1,6 +1,7 @@
 //! Each sign's `rsf_deploy::signs::Sign`: its prefab's slots after `ServerInit`, a restored
-//! record's messages (`Load`), live flags and owner. Kept as a [`SignState`] only once edited: a
-//! first insert moves the entity to a new archetype, which no untouched sign should.
+//! record's messages (`Load`), live flags and owner. Kept as a [`SignState`] only once edited, or on a placed
+//! OrnateFrame (`FrameText` null, which the `syncVars` bytes can't say): a first insert moves the entity to a new
+//! archetype, which no untouched sign should.
 
 use bevy_ecs::prelude::*;
 use crate::math::cast::MonoClamp;
@@ -75,7 +76,9 @@ fn load(world: &World, s: &mut Sign, msg: &ProtoEntity) {
 
 /// `e`'s sign now, `None` when it is none of the family's classes.
 pub fn current(world: &World, e: Entity) -> Option<Sign> {
-    let mut s = match world.get::<SignState>(e) {
+    let kept = world.get::<SignState>(e);
+    let no_text = kept.is_some_and(|s| s.0.frame_text.is_none());
+    let mut s = match kept {
         Some(s) => s.0.clone(),
         None => {
             let class = class(world, e)?;
@@ -95,6 +98,10 @@ pub fn current(world: &World, e: Entity) -> Option<Sign> {
     s.owner_id = access::owner(world, e);
     let vars = world.get::<Restored>(e).and_then(|r| r.0.base_entity.as_deref()?.sync_vars.as_deref());
     super::sync::read_vars(&mut WorldEnv(world), &mut s, vars);
+    // the bytes write null as ""
+    if no_text && s.frame_text.as_deref() == Some("") {
+        s.frame_text = None;
+    }
     Some(s)
 }
 

@@ -94,6 +94,9 @@ namespace Rsf.Tap
                 sb.Append(",\"tdbl\":");
                 ProbeValue.Append(sb, Time.timeAsDouble);
             }
+            // the pooled PlayerNameIDs the call may take, after this snapshot's own saves: a pooled one saves `username` as ""
+            if (entry && v.Save)
+                sb.Append(",\"names\":").Append(Facepunch.Pool.Directory.TryGetValue(typeof(ProtoBuf.PlayerNameID), out var names) ? names.ItemsInStack : 0);
             if (v.Rng) sb.Append(",\"rng\":").Append(RandTap.Ints(UnityEngine.Random.state));
             sb.Append('}');
             return nodes;

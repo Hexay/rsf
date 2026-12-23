@@ -6,7 +6,6 @@ BaseEntity::saveList # every saved entity: as a root it walks the whole map, whi
 BaseNetworkable::_prefabName* # cached prefab path strings
 BaseNetworkable::_limitedNetworking # network visibility, not game state
 BaseNetworkable::networkRange # network visibility
-BaseEntity::_serverSyncVarQueue # network sync bookkeeping
 BaseEntity::syncPosition # network sync
 BasePlayer::ActivePlayerInd # index into activePlayerList
 BasePlayer::UserIDString # userID's cached string; userid is in the save

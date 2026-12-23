@@ -97,6 +97,9 @@ pub fn edit(world: &mut World, e: Entity, f: impl FnOnce(&mut dyn Env, &mut Sign
     f(&mut env, &mut s);
     let queued = env.queued;
     store(world, e, &s);
+    if let Some(mut kept) = world.get_mut::<state::SignState>(e) {
+        kept.0.frame_text = s.frame_text.clone();
+    }
     queue_all(world, e, s.frame, queued);
     true
 }
@@ -109,6 +112,13 @@ fn store(world: &mut World, e: Entity, s: &Sign) {
     if let Some(v) = signs::auto_save(&mut NoEnv, s, &mut buf) {
         b.sync_vars = Some(v);
     }
+}
+
+/// BaseEntity.ResetState's `ResetSyncVars` on a destroyed sign.
+pub fn reset(world: &mut World, e: Entity) {
+    let Some(mut s) = state::current(world, e) else { return };
+    signs::reset_sync_vars(&mut s);
+    store(world, e, &s);
 }
 
 /// An env for the bookkeeping writes (no player checks are reached).
@@ -141,6 +151,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         return;
     }
     if !loading {
+        world.entity_mut(e).insert(state::SignState(s));
         edit(world, e, |env, s| signs::ornate_server_init(env, s));
         return;
     }

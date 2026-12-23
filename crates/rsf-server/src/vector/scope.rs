@@ -44,6 +44,8 @@ struct Before {
     streams: Option<crate::rand::SimStreams>,
     /// Net-id-keyed clock state (livestock `conditions`): a later vector reusing the id must not see it.
     pins: Option<crate::gather::pins::SpawnPins>,
+    /// A static by userid, which captures share: a despawned shelter stays in its owner's list.
+    shelters: crate::deployable::small::legacy_shelter_port::SheltersPerPlayer,
     /// Convars the vector set, with their bench values.
     undo: Vec<(String, String)>,
     /// `World.Seed`, which a vector's static sets.
@@ -71,6 +73,7 @@ pub fn run(world: &mut World, v: &Vector, call: Call, cfg: Cfg) -> Result<Observ
         missions: world.contains_resource::<crate::notify::missions::Missions>(),
         streams: world.get_resource::<crate::rand::SimStreams>().cloned(),
         pins: world.get_resource::<crate::gather::pins::SpawnPins>().cloned(),
+        shelters: world.resource::<NetIndex>().1.shelters.clone(),
         undo: Vec::new(),
         seed: world.get_resource::<crate::world::WorldInfo>().map(|w| w.seed),
         parked: Vec::new(),
@@ -109,11 +112,15 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
     }
     crate::entity::position_tick_vector::forget_changed();
     super::park::park(world, v, &mut before.parked);
-    build_nodes(world, v)?;
+    let loaded = super::loaded::record(world, v)?;
+    build_nodes(world, v, loaded.as_ref())?;
     super::save_arg::connect_viewer(world, v)?;
     super::save_arg::connect_players(world, v)?;
     super::gen2::host(world, v)?;
     let mut unmodelled = super::items::unrecorded(v);
+    crate::persist::boot_cache::start_empty(world);
+    unmodelled.extend(loaded.as_ref().and_then(|r| super::loaded::unrecorded(v, r)));
+    let loaded = loaded.is_some();
     for n in &v.pre.nodes {
         // a non-entity `this` (a work queue) with nothing recorded: nothing to build
         if n.id.is_none() && n.v.iter().all(|(k, val)| val.is_null() || SPAWN_KEYS.contains(&k.as_str())) {
@@ -133,6 +140,8 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
         // a held key (reader only) may derive from settable ones (rigidBody.GetAccumulatedForce()): check
         // it after; `flags` first, as its OnFlagsChanged writes other recorded fields (a door's animator)
         let mut keys: Vec<_> = n.v.iter().collect();
+        // a loaded `this` has its record's state; only the instance's own stamp is pre's
+        keys.retain(|(k, _)| !loaded || n.id != v.ent || k.as_str() == "creationFrame");
         keys.sort_by_cached_key(|(k, _)| (!fields::settable(world, e, &path_of(k)), k.as_str() != "flags"));
         for (k, val) in keys {
             let path = path_of(k);
@@ -182,6 +191,7 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
     super::items::take_this();
     super::answers::clear();
     rsf_vectors::step::restart();
+    super::born::start(world, v);
     let ret = {
         let _scope = crate::probe::scope(world);
         let _host = crate::probe::host_scope(v.ent);
@@ -200,10 +210,23 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
     let part = super::save_arg::take_msg();
     let chain = super::save_arg::take_chain_msg().filter(|_| v.msg.is_some()).or_else(|| part.as_ref().and_then(|_| super::save_arg::chain_msg(world, v)));
     let msg_chain = chain.is_some();
-    let this_node = super::items::take_this();
+    if HOLD_NAMES.get()
+        && let Some(m) = chain.as_ref().or(part.as_ref()).and_then(|b| ProtoEntity::decode(b, Limits::NONE).ok())
+    {
+        crate::entity::msg_pool::hold_name_ids(world, &m);
+    }
+    let this_node = super::items::take_this().or_else(|| super::born::given(world, v));
     let mut obs = Observed { calls, msg: chain.or(part), msg_chain, unmodelled, this_node, ..observe(world, v, ret, cfg.excludes, brains) };
+    // built alive (`build_nodes`): this kill is one vanilla's dead node never took
+    if let Some(n) = v.pre.nodes.iter().find(|n| n.destroyed && n.id.is_some_and(|id| obs.destroyed.contains(&id))) {
+        return Err(reason::detail(reason::not_settable(format!("{}.IsDestroyed", n.ty)), "destroyed before the call, which kills it again"));
+    }
     super::answers::take_into(&mut obs);
     Ok(obs)
+}
+
+thread_local! {
+    static HOLD_NAMES: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
 fn entity(world: &World, id: u64) -> Option<Entity> {
@@ -215,22 +238,43 @@ pub(super) fn decode(b64: &str) -> Result<ProtoEntity, String> {
     ProtoEntity::decode(&bytes, Limits::NONE).map_err(|e| format!("save: {e:?}"))
 }
 
-/// Saved nodes as a load would make them; then save-less ones from `prefabID` and the recorded
-/// pose (a child another node's spawn already made is kept). Bench entities are parked by now.
-fn build_nodes(world: &mut World, v: &Vector) -> Result<(), String> {
+/// Saved nodes as a load would make them, `loaded` in place of `this`' own; then save-less ones from `prefabID` and the
+/// recorded pose (a child another node's spawn already made is kept). Bench entities are parked by now.
+fn build_nodes(world: &mut World, v: &Vector, loaded: Option<&ProtoEntity>) -> Result<(), String> {
     // killed before the call, yet ours would build it alive; one without a net id is never built
-    if let Some(n) = v.pre.nodes.iter().find(|n| n.destroyed && n.id.is_some()) {
+    // (a fn that never reads IsDestroyed can't tell)
+    let blind = super::reads::read_by_vanilla(&v.f, "pre this.IsDestroyed: destroyed") == Some(false);
+    if let Some(n) = v.pre.nodes.iter().find(|n| n.destroyed && n.id.is_some() && !blind) {
         return Err(reason::detail(reason::not_settable(format!("{}.IsDestroyed", n.ty)), "destroyed before the call"));
     }
-    let records = v.pre.nodes.iter().filter_map(|n| n.save.as_deref()).map(decode).collect::<Result<Vec<_>, _>>()?;
-    let users = records.iter().map(|r| r.autoturret.as_ref().map_or(0, |a| a.users.len()).max(r.building_privilege.as_ref().map_or(0, |b| b.users.len())));
-    crate::entity::msg_pool::prime_name_ids(world, users.max().unwrap_or(0));
+    let save = |n: &Node| match loaded.filter(|_| n.id == v.ent) {
+        Some(r) => Some(Ok(r.clone())),
+        None => n.save.as_deref().map(decode),
+    };
+    let records = v.pre.nodes.iter().filter_map(save).collect::<Result<Vec<_>, _>>()?;
+    HOLD_NAMES.set(crate::entity::msg_pool::prime_name_ids(world, v.pre.names, &records));
     // held before ServerInit, which may cache the rotation (a crane's, a ship's, the heli's)
     crate::persist::load::spawn_records(world, &records, &mut |world| {
         for n in v.pre.nodes.iter().filter(|n| n.save.is_some()) {
             hold_rotation(world, n);
         }
     })?;
+    if let Some(e) = loaded.and(v.ent).and_then(|id| entity(world, id)) {
+        crate::entity::saved::load_rotation(world, e);
+    }
+    for r in &records {
+        super::hold::shelters(world, r);
+        if let Some(e) = r.base_networkable.as_deref().and_then(|b| entity(world, b.uid.0)) {
+            super::hold::no_container_uid(world, e, r);
+            super::hold::pooled_token(world, e);
+        }
+    }
+    for n in &v.pre.nodes {
+        if let Some(e) = n.id.and_then(|id| entity(world, id)) {
+            super::hold::null_text(world, e, n)?;
+        }
+    }
+    super::hold::research_clock(world, v, &records);
     records.iter().for_each(|r| hold_no_group(world, r));
     records.iter().for_each(|r| hold_active_item(world, r));
     records.iter().for_each(|r| hold_server_fall(world, r));
@@ -364,6 +408,7 @@ fn read_fields(world: &World, e: Entity, at: Option<&str>, pre: &Node, post: Opt
 
 fn restore(world: &mut World, before: Before) {
     super::gen2::release(world);
+    super::hold::release(world);
     // a vector's `isRestoringFromSave` sets it; the booted bench has none
     world.remove_resource::<crate::stability::LoadingSave>();
     crate::clocks::fixed::set_step(world, None);
@@ -430,7 +475,9 @@ fn restore(world: &mut World, before: Before) {
     super::park::unpark(world, before.parked);
     super::save_arg::disconnect_viewers(world, &|e| before.entities.contains(&e));
     super::subscribers::release(world);
-    world.resource_mut::<NetIndex>().0.retain(|_, e| before.entities.contains(e));
+    let index = world.resource_mut::<NetIndex>().into_inner();
+    index.0.retain(|_, e| before.entities.contains(e));
+    index.1.shelters = before.shelters;
     world.insert_resource(before.ids);
     world.insert_resource(Outbox::default());
 }

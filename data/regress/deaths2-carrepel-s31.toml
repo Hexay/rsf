@@ -23,7 +23,7 @@ console = false
 "window.sav" = "e277bed81438e7f36e2e1a5e6bedaba5748674ae28b664ada20c1a7cbe836a80"
 
 [expect]
-max_differ = 73
+max_differ = 70
 max_unmapped = 24
 max_kicked = 0
 max_unequal_probes = 0
@@ -112,10 +112,11 @@ absent = [
     "rpc server_addmarker missing rpc client_receivemarkers @ -: RPC_WantsMount: IsVisible(#)",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
-]
-causes = [
     "ConsoleCommand extra destroy mobileinventory.entity @ -: -",
     "ConsoleCommand extra destroy mobileinventory.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
+]
+causes = [
     "ConsoleCommand extra effect carcollisioneffect @ -: -",
     "ConsoleCommand extra effect carcollisioneffect @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra effect fleshbloodimpact @ -: player hurt: # type # health #.# [player #]",
@@ -156,7 +157,6 @@ causes = [
     "rpc broadcastsignalfromclient missing rpc client_setjustattacked @ car_4mod_01: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc doimmediatedemolish missing destroy mobilephone.weapon @ wall.external.high.adobe: -",
     "rpc doimmediatedemolish missing destroy rockets_attackheli @ rockets_attackheli: -",
-    "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
     "rpc itemcmd missing destroy legacybow.entity @ -: eat → #: no corpse there",
     "rpc itemcmd missing destroy mobilephone.weapon @ -: -",
     "rpc moveitem missing destroy mobilephone.weapon @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",

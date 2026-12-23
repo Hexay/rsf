@@ -23,7 +23,7 @@ console = false
 "window.sav" = "b99c6f6fe2401e8495cd8cc08a44518dd5a7f208e300e6721804dbe9082be471"
 
 [expect]
-max_differ = 12
+max_differ = 9
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -95,15 +95,15 @@ absent = [
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/siegetower/siegetower.entity.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_freecratetimer missing effect electric-spotlight-reorient @ crate_underwater_advanced: DoDemolish rejected: CanDemolish",
     "rpc server_setdir missing effect electric-spotlight-reorient @ electric.spotlight.tripod.deployed: RPC # rejected: MaxDistance(#)",
+    "ConsoleCommand extra destroy mobileinventory.entity @ -: -",
+    "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
 ]
 causes = [
-    "ConsoleCommand extra destroy mobileinventory.entity @ -: -",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/npc/sam_site_turret/sam_site_turret_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: -#.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra spawn timer @ -: -",
     "ConsoleCommand missing destroy generic_world @ -: -",
     "ConsoleCommand missing destroy generic_world @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
-    "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
     "rpc rpc_openloot extra rpc updateditemcontainer @ industrialcrafter.deployed: -",
     "rpc setconfig missing update @ hbhfsensor.deployed: -",
     "rpc sv_requestfile missing destroy generic_world @ industrialconveyor.deployed: RPC_WantsMount: not mounted in the recording [user #]",

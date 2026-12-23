@@ -4,6 +4,7 @@
 //! opts in: docs/server/PERSISTENCE.md.
 
 pub mod boot_cache;
+pub mod class_loads;
 pub mod clocks;
 pub mod compare;
 pub mod disk;

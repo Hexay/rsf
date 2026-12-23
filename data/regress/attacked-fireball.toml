@@ -24,7 +24,7 @@ frame_grid = true
 "window.sav" = "770ab8bea93b7d42715d6e44fef7f551f32d28c1090c5530de45f828aba0f610"
 
 [expect]
-max_differ = 19
+max_differ = 13
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
@@ -177,21 +177,21 @@ absent = [
     "rpc server_addsavednumber missing rpc rpc_triggeralarm @ mobilephone.weapon: -",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: DoDemolish rejected: CanDemolish",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "ConsoleCommand extra destroy mobileinventory.entity @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc dodrink extra destroy mobileinventory.entity @ smallwaterbottle.entity: player hurt: #.# type # health #.# [player #]",
+    "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
+    "rpc lockballoon extra destroy mobileinventory.entity @ circle_balloon.deployed: -",
+    "rpc rpc_pickupstart extra destroy mobileinventory.entity @ frankensteintable.deployed: -",
 ]
 causes = [
-    "ConsoleCommand extra destroy mobileinventory.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc rpcfire @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc rpcfire @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/npc/sam_site_turret/sam_site_turret_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: DoUpgradeToGrade rejected: CanChangeToGrade",
     "ConsoleCommand missing rpc updateditemcontainer @ -: RPC_PickupStart: MaxDistance(#)",
-    "rpc dodrink extra destroy mobileinventory.entity @ smallwaterbottle.entity: player hurt: #.# type # health #.# [player #]",
     "rpc dothrow missing rpc updateditemcontainer @ cassetterecorder.weapon: RPC # rejected: MaxDistance(#)",
-    "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
-    "rpc lockballoon extra destroy mobileinventory.entity @ circle_balloon.deployed: -",
     "rpc moveitem missing destroy mortarpattern @ -: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
     "rpc reload missing destroy mortarpattern @ homing_missile_launcher.entity: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
-    "rpc rpc_pickupstart extra destroy mobileinventory.entity @ frankensteintable.deployed: -",
     "rpc rpc_pickupstart missing rpc rpcfire @ advendcalendar.deployed: -",
     "rpc rpc_requestgift missing rpc rpcfire @ advendcalendar.deployed: -",
     "rpc server_getleaderboard extra rpc forcepositiontoparentoffset @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",

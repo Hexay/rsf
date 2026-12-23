@@ -9,6 +9,7 @@ use super::LootInventory;
 use crate::item::Item;
 use crate::probe::{V, inventory};
 use crate::truth::ItemDefinitions;
+use crate::vector::FromValue;
 use crate::watch::Field;
 
 fn items(w: &World, e: Entity) -> Option<&[Item]> {
@@ -79,6 +80,59 @@ inventory::submit! {
         path: "inventory.itemList.*.info.itemType",
         read: |w, e| list(w, e, |w, i| w.resource::<ItemDefinitions>().get(i.itemid).map_or(Value::Null, |d| Value::from(d.item_type))),
         set: Some(|_, _, v| array(v).map(|_| ())),
+    }
+}
+
+inventory::submit! {
+    Field {
+        path: "inventory.capacity",
+        read: |w, e| w.get::<LootInventory>(e).map(|i| V::Int(i.0.capacity.into())),
+        set: Some(|w, e, v| {
+            let n = i32::from_value(v).ok_or("not an int")?;
+            w.get_mut::<LootInventory>(e).ok_or("no inventory")?.0.capacity = n;
+            Ok(())
+        }),
+    }
+}
+
+inventory::submit! {
+    Field {
+        path: "inventory.allowedContents",
+        read: |w, e| w.get::<LootInventory>(e).map(|i| V::Int(i.0.allowed_contents.into())),
+        set: Some(|w, e, v| {
+            let n = i32::from_value(v).ok_or("not an int")?;
+            w.get_mut::<LootInventory>(e).ok_or("no inventory")?.0.allowed_contents = n;
+            Ok(())
+        }),
+    }
+}
+
+inventory::submit! {
+    Field {
+        path: "inventory.uid",
+        read: |w, e| w.get::<LootInventory>(e).map(|i| V::from(i.0.uid)),
+        set: Some(|w, e, v| {
+            let uid = u64::from_value(v).ok_or("not a uid")?;
+            w.get_mut::<LootInventory>(e).ok_or("no inventory")?.0.uid = uid;
+            Ok(())
+        }),
+    }
+}
+
+// read-only: a `LootInventory` is its entity's, on the server
+inventory::submit! {
+    Field {
+        path: "inventory.entityOwner",
+        read: |w, e| w.get::<LootInventory>(e).map(|_| V::ent(w, e)),
+        set: None,
+    }
+}
+
+inventory::submit! {
+    Field {
+        path: "inventory.isServer",
+        read: |w, e| w.get::<LootInventory>(e).map(|_| V::Bool(true)),
+        set: None,
     }
 }
 

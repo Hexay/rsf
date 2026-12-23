@@ -27,7 +27,7 @@ frame_grid = true
 "window.sav" = "664e05e47162eec02e25d1511d494048739529ca596f914b72b5c64b8b374d01"
 
 [expect]
-max_differ = 21
+max_differ = 17
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 0
@@ -43,9 +43,12 @@ absent = [
     "ConsoleCommand missing rpc cl_updatenearest @ -: -",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: player hurt: # type # health #.# [player #]",
+    "ConsoleCommand extra destroy mobileinventory.entity @ -: -",
+    "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
+    "rpc onfeedbackreport extra destroy mobileinventory.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc rpc_openloot extra destroy mobileinventory.entity @ wall.frame.shopfront.metal: -",
 ]
 causes = [
-    "ConsoleCommand extra destroy mobileinventory.entity @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: Door.DoSimpleUpgrade: IsVisible(#.#)",
     "ConsoleCommand missing destroy dartboard.mountable @ -: -",
@@ -54,11 +57,9 @@ causes = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: # type # health # [player #]",
     "rpc doimmediatedemolish extra console gametip.showtoast_translated @ wall.frame.shopfront.metal: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
-    "rpc onfeedbackreport extra destroy mobileinventory.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc playerattack missing update @ player: player hurt: # type # health #.# [player #]",
     "rpc reqlighttoggleentity missing rpc updateditemcontainer @ -: -",
-    "rpc rpc_openloot extra destroy mobileinventory.entity @ wall.frame.shopfront.metal: -",
+    "rpc rpc_openloot extra rpc rpc_openlootpanel @ wall.frame.shopfront.metal: -",
     "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc server_setenginestatus missing rpc updateditemcontainer @ jackhammer.entity: AntiHack ReloadHack: Fractional reload not allowed (paintballgun.entity)",
     "rpc serversetfireworkdesign missing update @ mortarpattern: -",

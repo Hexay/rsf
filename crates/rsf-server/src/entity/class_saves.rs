@@ -38,6 +38,11 @@ const CLASSES: &[(&str, Save)] = &[
     ("WantedPoster", wanted_poster),
 ];
 
+/// Whether `e`'s override makes `base.Save`'s `AutoSaveSyncVars` call inside its own `#[hit]`.
+pub fn nests_base(world: &World, e: Entity) -> bool {
+    is(world, e, "SimplePrivilege") || is(world, e, "BuildingPrivilegeRetro")
+}
+
 /// `BaseEntity.Save`'s component loop, unless an override nests it, then the classes' own overrides, base first.
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     if !is(world, e, "ConstructableEntity") {
@@ -115,6 +120,7 @@ fn melee(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
 /// authorised viewer only.
 #[crate::probe::hit]
 fn privilege_retro(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
+    super::sync_vars::auto_save(info, msg);
     let mut out = BuildingPrivilegeRetro::default();
     let viewer = crate::base::viewer_userid(world, info.for_connection);
     let authed = !info.for_disk
@@ -167,7 +173,8 @@ fn lock_on_launcher(_world: &World, _e: Entity, info: SaveInfo, msg: &mut ProtoE
 
 /// port: SimplePrivilege.Save — `authorizedPlayers` is the record's `users`.
 #[crate::probe::hit]
-fn simple_privilege(_world: &World, _e: Entity, _info: SaveInfo, msg: &mut ProtoEntity) {
+fn simple_privilege(_world: &World, _e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
+    super::sync_vars::auto_save(info, msg);
     let users = msg.building_privilege.take().map_or_else(Vec::new, |p| p.users);
     let p = msg.building_privilege.insert(Default::default());
     p.users = users;

@@ -116,6 +116,13 @@ fn shuffle(v: &mut [Vector], mut s: u64) {
     }
 }
 
+/// `<a> → <b>`, each from 80 chars before they part.
+fn parting(a: &str, b: &str) -> String {
+    let same = a.chars().zip(b.chars()).take_while(|(x, y)| x == y).count();
+    let part = |s: &str| s.chars().skip(same.saturating_sub(80)).take(160).collect::<String>();
+    format!("{} → {}", part(a), part(b))
+}
+
 #[test]
 fn every_also_row_has_a_callable_port() {
     let stale = rsf_server::vector::stale_also();
@@ -161,7 +168,8 @@ fn server_vectors() {
     if let Some(s) = seed {
         shuffle(&mut all, s.wrapping_mul(0x9e37_79b9_7f4a_7c15).max(1));
         let again = run_all(&all, &port);
-        let moved: Vec<&String> = rep.outcomes.iter().filter(|(k, o)| again.outcomes.get(*k) != Some(*o)).map(|(k, _)| k).collect();
+        let differ = rep.outcomes.iter().filter(|(k, o)| again.outcomes.get(*k) != Some(*o));
+        let moved: Vec<String> = differ.map(|(k, o)| format!("{k}: {}", parting(&format!("{o:?}"), &format!("{:?}", again.outcomes.get(k))))).collect();
         assert!(moved.is_empty(), "outcomes differ between shuffled runs (leak): {moved:?}");
     }
     let collisions = rsf_server::vector::field_collisions();

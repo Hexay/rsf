@@ -23,7 +23,7 @@ console = false
 "window.sav" = "c36182ca1b6321a9d29ab6056b5a364012e59efb9534eaa3dd48baeb9f6e0a77"
 
 [expect]
-max_differ = 40
+max_differ = 32
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 8
@@ -158,6 +158,14 @@ absent = [
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing destroy junkpile_a @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand missing destroy junkpile_j @ -: -",
+    "VoiceData missing destroy junkpile_j @ -: SV_Drink refused at Vec# { x: -#.#, y: #.#, z: #.# } (player at Vec# { x: -#.#, y: #.#, z: #.# })",
+    "rpc rpc_wantsdismount missing destroy junkpile_a @ ballistagun.static.entity: player hurt: # type # health # [player #]",
+    "rpc rpc_wantsdismount missing destroy junkpile_b @ ballistagun.static.entity: SERVER_FireClientProjectile: attribute guard",
+    "rpc rpc_wantsmount missing destroy junkpile_b @ ballistagun.static.entity: RPC_WantsMount: seat taken",
+    "rpc server_reloadstart missing destroy junkpile_b @ ballistagun.static.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc serversetfireworkdesign missing destroy junkpile_j @ mortarpattern: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
 ]
 causes = [
     "ConsoleCommand extra destroy chicken @ -: -",
@@ -167,7 +175,6 @@ causes = [
     "ConsoleCommand missing destroy bandage.entity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing destroy junkpile_a @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy junkpile_a @ -: MoveItem: no item #",
-    "ConsoleCommand missing destroy junkpile_a @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing destroy junkpile_b @ -: -",
     "ConsoleCommand missing destroy junkpile_c @ -: -",
     "ConsoleCommand missing destroy junkpile_c @ -: Signage.UpdateSign: IsValidPNG",
@@ -175,11 +182,9 @@ causes = [
     "ConsoleCommand missing destroy junkpile_g @ -: -",
     "ConsoleCommand missing destroy junkpile_g @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy junkpile_i @ -: -",
-    "ConsoleCommand missing destroy junkpile_j @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: RPC # rejected: MaxDistance(#)",
     "ConsoleCommand missing destroy stag @ -: ClanManager.Server_Invite: CallsPerSecond(#)",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
-    "VoiceData missing destroy junkpile_j @ -: SV_Drink refused at Vec# { x: -#.#, y: #.#, z: #.# } (player at Vec# { x: -#.#, y: #.#, z: #.# })",
     "rpc doplace missing destroy junkpile_g @ building_planner.entity: -",
     "rpc itemcmd missing destroy junkpile_i @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc moveitem missing destroy junkpile_a @ -: MoveItem: no item #",
@@ -188,16 +193,12 @@ causes = [
     "rpc onprojectileattack missing spawn pistol_revolver.entity @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc rpc_changecode extra rpc updateditemcontainer @ lock.code: -",
     "rpc rpc_openloot missing destroy junkpile_d @ codelockedhackablecrate_oilrig: -",
-    "rpc rpc_wantsdismount missing destroy junkpile_a @ ballistagun.static.entity: player hurt: # type # health # [player #]",
-    "rpc rpc_wantsdismount missing destroy junkpile_b @ ballistagun.static.entity: SERVER_FireClientProjectile: attribute guard",
-    "rpc rpc_wantsmount missing destroy junkpile_b @ ballistagun.static.entity: RPC_WantsMount: seat taken",
     "rpc rpc_wantsmount missing destroy junkpile_d @ ballistagun.static.entity: -",
     "rpc rpc_wantsmount missing destroy junkpile_d @ chair.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc rpc_wantsmount missing update @ ballistagun.static.entity: RPC_WantsMount: seat taken",
     "rpc server_addmarker extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc server_cancelinvitation missing destroy junkpile_d @ clan_manager: RPC_WantsMount: seat taken",
     "rpc server_clearmapmarkers extra spawn pistol_revolver.entity @ -: ClanManager.Server_UpdateRole: CallsPerSecond(#)",
-    "rpc server_reloadstart missing destroy junkpile_b @ ballistagun.static.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "rpc serversetfireworkdesign missing destroy junkpile_j @ mortarpattern: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
 ]
 accepted = [
     "per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned startup loot rolls (LootSpawn.SpawnIntoContainer/PopulateLoot) give other items: state 1706→1714 (+guitar/bow/waterbottle, -hatchet held entities) — let through: state≠ 1714>1706",

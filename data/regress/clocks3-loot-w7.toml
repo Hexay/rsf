@@ -26,7 +26,7 @@ frame_grid = true
 "window.sav" = "542fd94f89a41a5fbd6ce7db92cad8ffb15fe99e388b0c265fc1c4b691dc6ff2"
 
 [expect]
-max_differ = 18
+max_differ = 16
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -67,9 +67,10 @@ absent = [
     "rpc rpc_wantsdismount missing rpc rpc_triggeralarm @ pooltable.mountable: player hurt: # type # health # [player #]",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: RPC_WantsMount: DPV water too shallow (# m)",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand extra destroy mobileinventory.entity @ -: -",
+    "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
 ]
 causes = [
-    "ConsoleCommand extra destroy mobileinventory.entity @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "ConsoleCommand missing rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_setjustattacked @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
@@ -78,7 +79,6 @@ causes = [
     "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "rpc broadcastsignalfromclient missing rpc client_setjustattacked @ pooltable.mountable: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc doimmediatedemolish extra console gametip.showtoast_translated @ wall.frame.shopfront.metal: -",
-    "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
     "rpc rpc_lead missing rpc rpc_dopush @ cow: player hurt: # type # health #.# [player #]",
     "rpc rpc_openfuel missing update @ dpv.deployed: -",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ wall.frame.shopfront.metal: -",
