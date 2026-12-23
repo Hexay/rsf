@@ -144,46 +144,63 @@ fn a_dropped_item_keeps_its_item_and_resting_place() {
     assert!((p.y - rest.y).abs() < 0.05, "{p:?} vs {rest:?}");
 }
 
+/// A save file of its own, gone with its backups on drop.
+struct SaveFile(std::path::PathBuf);
+
+impl SaveFile {
+    fn new(w: &mut World, name: &str) -> Self {
+        let path = std::env::temp_dir().join(format!("rsf-{name}-{}.sav", std::process::id()));
+        w.resource_mut::<crate::persist::Persist>().path = Some(path.clone());
+        Self(path)
+    }
+
+    /// The first item's amount in cupboard `tc`, set unannounced, saved by `save` and read from the file.
+    fn amount_after(&self, w: &mut World, tc: u64, amount: i32, save: impl FnOnce(&mut World)) -> i32 {
+        w.get_mut::<LootInventory>(at(w, tc)).unwrap().0.items[0].amount = amount;
+        save(w);
+        let sav = crate::world::sav::load(&self.0).unwrap();
+        let rec = sav.entities.iter().find(|e| e.base_networkable.as_ref().is_some_and(|n| n.uid.0 == tc)).unwrap();
+        rec.storage_box.as_ref().unwrap().contents.as_ref().unwrap().contents[0].amount
+    }
+}
+
+impl Drop for SaveFile {
+    fn drop(&mut self) {
+        for f in [self.0.clone(), self.0.with_extension("sav.1"), self.0.with_extension("sav.2")] {
+            _ = std::fs::remove_file(f);
+        }
+    }
+}
+
 /// A live server's autosave holds a change no `InvalidateNetworkCache` announced.
 #[test]
 fn a_live_autosave_writes_an_unannounced_change() {
     let (mut b, [.., tc]) = base();
-    let path = std::env::temp_dir().join(format!("rsf-live-autosave-{}.sav", std::process::id()));
     let w = b.h.sim.world_mut();
+    let file = SaveFile::new(w, "live-autosave");
     {
         let mut p = w.resource_mut::<crate::persist::Persist>();
-        (p.path, p.interval, p.host_date, p.loaded) = (Some(path.clone()), 0.0, true, true);
+        (p.interval, p.host_date, p.loaded) = (0.0, true, true);
     }
     assert!(crate::persist::boot_cache::is_live(w));
     crate::determinism::start::install_free(w);
-    let mut saved = |amount: i32| {
-        w.get_mut::<LootInventory>(at(w, tc)).unwrap().0.items[0].amount = amount;
-        crate::persist::save_regularly(w);
-        let sav = crate::world::sav::load(&path).unwrap();
-        let rec = sav.entities.iter().find(|e| e.base_networkable.as_ref().is_some_and(|n| n.uid.0 == tc)).unwrap();
-        rec.storage_box.as_ref().unwrap().contents.as_ref().unwrap().contents[0].amount
-    };
+    let mut saved = |amount| file.amount_after(w, tc, amount, crate::persist::save_regularly);
     assert_eq!((saved(90), saved(80)), (90, 80));
-    for f in [path.clone(), path.with_extension("sav.1"), path.with_extension("sav.2")] {
-        _ = std::fs::remove_file(f);
-    }
 }
 
-/// ConVar.Server.save: every `saveList` entity's caches go before the save, stale ones too.
+/// ConVar.Server.save: every `saveList` entity's caches go before the save. An autosave with caches on keeps the
+/// old bytes of an unannounced change; `server.save` writes it.
 #[test]
 fn server_save_drops_every_cache() {
-    use crate::persist::boot_cache::{keep, kept, start_empty};
-    let (mut b, ids) = base();
+    let (mut b, [.., tc]) = base();
     let w = b.h.sim.world_mut();
-    start_empty(w);
-    let es = ids.map(|id| at(w, id));
-    for e in es {
-        keep(w, e, b"old");
-        crate::entity::net_cache::fill(w, e, b"net".as_slice().into());
-        assert!(kept(w, e).is_some());
-    }
-    crate::console::run(w, &crate::console::Source::Server, "server.save");
-    assert!(es.iter().all(|&e| kept(w, e).is_none() && crate::entity::net_cache::live(w, e).is_none()));
+    let file = SaveFile::new(w, "server-save");
+    crate::persist::boot_cache::start_empty(w);
+    let autosave = |w: &mut World| _ = crate::persist::save_now(w);
+    assert_eq!(file.amount_after(w, tc, 90, autosave), 90);
+    assert_eq!(file.amount_after(w, tc, 80, autosave), 90, "the cache is stale");
+    let command = |w: &mut World| _ = crate::console::run(w, &crate::console::Source::Server, "server.save");
+    assert_eq!(file.amount_after(w, tc, 70, command), 70);
 }
 
 /// `recs` as a disk load saves them again: each rotation round-tripped (`entity::saved::loaded_euler`).

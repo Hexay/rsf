@@ -27,11 +27,11 @@ frame_grid = true
 "window.sav" = "9f989b2ddd3d48847df7ca8481b3e629c36bf5a1dda7fd17a5867af03af842f1"
 
 [expect]
-max_differ = 17
+max_differ = 16
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 117
+max_state_diffs = 122
 max_payload_diffs = 36
 absent = [
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/playerioents/commandblock/command.block.deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -100,9 +100,9 @@ absent = [
     "rpc playerattack missing rpc client_resetline @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "ConsoleCommand extra destroy wolf2 @ -: player hurt: # type # health #.# [player #]",
 ]
 causes = [
-    "ConsoleCommand extra destroy wolf2 @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra rpc hitnotify @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: player hurt: # type # health #.# [player #]",
@@ -120,4 +120,7 @@ causes = [
     "rpc serversetfireworkdesign missing update @ mortarpattern: SprayCan.ChangeWallpaper: MaxDistance { max: #.#, check_parent: false }",
     "rpc sv_drink missing effect decal_bullet_flesh_entry_01 @ player: SV_Drink refused at Vec# { x: #.#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
 ]
-accepted = ["internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: state≠ 122>120"]
+accepted = [
+    "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: state≠ 122>120",
+    "state +5, a missing wolf.corpse is now present and its pose fields differ; 17 to 16 wrong actions [stack-1223f] — let through: state≠ 122>117",
+]
