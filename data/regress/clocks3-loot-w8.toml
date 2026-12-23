@@ -25,12 +25,12 @@ console = false
 "window.sav" = "4b6ec634330682d5f54c4981763e494e698246cf57aa428eee2a5dd2f25bac8c"
 
 [expect]
-max_differ = 53
+max_differ = 50
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 287
-max_payload_diffs = 109
+max_state_diffs = 286
+max_payload_diffs = 106
 absent = [
     "ConsoleCommand missing destroy boomboxportable.weapon @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
@@ -54,6 +54,10 @@ absent = [
     "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "ConsoleCommand missing effect generic1 @ -: player hurt: # type # health #.# [player #]",
+    "rpc itemcmd missing effect generic1 @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc playerattack missing destroy wolf2 @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc playerattack missing effect generic1 @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: player hurt: #.# type # health #.# [player #]",
@@ -68,7 +72,6 @@ causes = [
     "ConsoleCommand missing destroy boomboxportable.weapon @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: player hurt: # type # health #.# [player #]",
-    "ConsoleCommand missing effect generic1 @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing position generic_world @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand missing rpc client_clearteam @ -: -",
     "ConsoleCommand missing rpc client_getwoundedinformation @ -: player hurt: # type # health #.# [player #]",
@@ -88,12 +91,10 @@ causes = [
     "rpc clproject extra spawn car_2mod_04 @ pistol_revolver.entity: -",
     "rpc dodeploy extra spawn pistol_revolver.entity @ generic_deploy: -",
     "rpc dodrink missing rpc client_setjustattacked @ watergun.entity: player hurt: # type # health #.# [player #]",
-    "rpc itemcmd missing effect generic1 @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc itemcmd missing destroy wolf2 @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc itemcmd missing rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "rpc milkcow missing destroy @ calfmale: Rust.Ai.Gen#.Cow.MilkCow: IsVisible(#.#)",
     "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc playerattack missing destroy wolf2 @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "rpc playerattack missing effect generic1 @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc reload extra rpc updateditemcontainer @ pistol_revolver.entity: -",
     "rpc rpc_requestflag missing rpc client_setjustattacked @ metal_detector.entity: -",
     "rpc server_updatemarker extra rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",

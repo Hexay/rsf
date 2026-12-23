@@ -4,6 +4,7 @@
 
 mod misc;
 pub mod shopfront;
+pub mod stash;
 pub mod vending;
 mod vending_admin;
 pub mod vending_defs;
@@ -43,7 +44,7 @@ pub fn handler(key: &str) -> Option<Handler> {
         "VendingMachine.RPC_UpdateShopName" => vending_admin::update_shop_name,
         "ShopFront.AcceptClicked" => shopfront::accept_clicked,
         "ShopFront.CancelClicked" => shopfront::cancel_clicked,
-        "StashContainer.RPC_HideStash" => misc::hide_stash,
+        "StashContainer.RPC_HideStash" => stash::hide_stash,
         "DoorCloser.RPC_Take" => misc::door_closer_take,
         _ => return None,
     })
@@ -59,13 +60,16 @@ pub enum Timer {
     InstallFromVendingOrders,
     CompleteTrade,
     RemoveFromNetworkRange,
+    /// on the player
+    CheckStashReveal,
     SendClose,
     /// on the door: `ForceOpenNPCDoor`
     CloseRequest,
 }
 
 impl Timer {
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 8] = [
+        Self::CheckStashReveal,
         Self::CompletePendingOrder,
         Self::InvisibleCompletePendingOrder,
         Self::FullUpdate,
@@ -82,6 +86,7 @@ impl Timer {
             Self::FullUpdate => "VendingMachine.FullUpdate",
             Self::CompleteTrade => "ShopFront.CompleteTrade",
             Self::RemoveFromNetworkRange => "StashContainer.RemoveFromNetworkRange",
+            Self::CheckStashReveal => "BasePlayer.CheckStashRevealInvoke",
             Self::SendClose => "DoorCloser.SendClose",
             Self::CloseRequest => "Door.CloseRequest",
             // its own lockstep path: `lockstep_install`, `hand_install_to_lockstep`
@@ -111,7 +116,8 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
         }
         Timer::InstallFromVendingOrders => vending_load::run_npc(world, e, "InstallFromVendingOrders"),
         Timer::CompleteTrade => shopfront::complete_trade(world, e),
-        Timer::RemoveFromNetworkRange => misc::remove_from_network_range(world, e),
+        Timer::RemoveFromNetworkRange => stash::remove_from_network_range(world, e),
+        Timer::CheckStashReveal => stash::check_stash_reveal(world, e),
         Timer::SendClose => crate::base::door_model::closer_send_close(world, e),
         Timer::CloseRequest => {
             crate::base::door_model::with_door(world, e, |env, d| rsf_deploy::doors::close_request(env, d));
@@ -161,7 +167,7 @@ pub fn lockstep_install(world: &mut World, e: Entity) {
 
 pub fn server_init(world: &mut World, e: Entity) {
     vending_load::server_init(world, e);
-    misc::stash_server_init(world, e);
+    stash::server_init(world, e);
 }
 
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {

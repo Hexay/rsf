@@ -4,6 +4,7 @@
 //! transcribe PhysX 4.1.2 (GuHeightFieldUtil.h, GuSweepsHF.cpp, NpSceneQueries.cpp): see
 //! docs/physics/PHYSICS.md § Sphere sweeps.
 
+mod native;
 mod ray;
 mod sweep;
 mod trace;

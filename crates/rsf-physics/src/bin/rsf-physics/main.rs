@@ -25,6 +25,7 @@
 //!   rsf-physics mass-check --oracle <physx_oracle> [--n N] [--lines FILE]    (mass_check.rs)
 //!   rsf-physics pose-check --oracle <physx_oracle> [--n N] [--lines FILE]    (pose_check.rs)
 //!   rsf-physics terrain-sweep-check --oracle <physx_oracle> --samples F --terrain F --map M … (terrain_check.rs)
+//!   rsf-physics terrain-ray-check --oracle <physx_oracle> --map M --field <stem> [--rays F] [--n N]  (ray_check.rs)
 //!   rsf-physics pruner-check --oracle <physx_oracle> --pruner <dump> [--n N]   (pruner_check.rs)
 //!   rsf-physics b2-check --oracle <physx_oracle> [--seeds N] [--ops N]          (b2_check.rs)
 //!   compare / probe take `--pruner <dump>`: vanilla's static pruner tree (tools/truth PxPruner.cs)
@@ -47,6 +48,7 @@ mod oracle;
 mod oracle_lines;
 mod probe;
 mod pruner_check;
+mod ray_check;
 mod report;
 mod sweep_check;
 mod terrain_check;
@@ -78,6 +80,7 @@ fn main() -> ExitCode {
         Some("mass-check") => mass_check::run(&argv),
         Some("pose-check") => pose_check::run(&argv),
         Some("terrain-sweep-check") => terrain_check::run(&argv),
+        Some("terrain-ray-check") => ray_check::run(&argv),
         Some("pruner-check") => pruner_check::run(&argv),
         Some("b2-check") => b2_check::run(&argv),
         _ => {

@@ -117,14 +117,14 @@ fn can_open(world: &mut World, info: &PrefabInfo, rpc: Rpc, player: Entity, vehi
         Rpc::Storage => !flags::has(world, vehicle, ON) && !mounted && free_or_me(driver_of(world, vehicle)),
         Rpc::TorpedoStorage => mounted_here,
         Rpc::Ammo => !flags::has(world, vehicle, RESERVED11),
+        Rpc::Fuel if info.is("ModularCar") => car_can_be_looted(world, vehicle, player),
         _ => true,
     }
 }
 
 /// port: StorageContainer.CanBeLooted's module part (each `BaseVehicleModule` ancestor) and
 /// EngineStorage.CanBeLooted (its engine module) → BaseVehicleModule.CanBeLooted: off a vehicle
-/// refuses; a `ModularCar` lets a player mounted on it loot, anyone else only with the lock's
-/// leave (`PlayerCanUseThis`, General) and while it is off.
+/// refuses, a `ModularCar` answers for its modules.
 #[crate::probe::hit]
 pub fn modules_allow_loot(world: &World, storage: Entity, player: Entity) -> bool {
     let is = |e: Entity, t: &str| super::prefab(world, e).is_some_and(|i| i.is(t));
@@ -137,10 +137,7 @@ pub fn modules_allow_loot(world: &World, storage: Entity, player: Entity) -> boo
             let Some(car) = parent_of(world, e).filter(|&v| is(v, "BaseModularVehicle")) else {
                 return false;
             };
-            if is(car, "ModularCar")
-                && !mounted_under(world, player, car)
-                && (!super::modular_car::lock::player_can_use(world, car, player, false) || flags::has(world, car, ON))
-            {
+            if is(car, "ModularCar") && !car_can_be_looted(world, car, player) {
                 return false;
             }
         }
@@ -185,6 +182,16 @@ pub fn drop_storage_unit(world: &mut World, vehicle: Entity) {
     if let Some(s) = child_storage(world, &info, vehicle, "storageUnitPrefab") {
         crate::loot::drop_items(world, s);
     }
+}
+
+/// port: ModularCar.CanBeLooted — a player mounted on it, else the lock's leave (General), the car off and
+/// alive (`BaseVehicle.CanBeLooted`).
+#[crate::probe::hit]
+pub(super) fn car_can_be_looted(world: &World, car: Entity, player: Entity) -> bool {
+    mounted_under(world, player, car)
+        || (super::modular_car::lock::player_can_use(world, car, player, false)
+            && !flags::has(world, car, ON)
+            && !crate::combat::state::is_dead(world, car))
 }
 
 /// port: VehicleModuleStorage.DoServerDestroy — `vehicle.vehiclesdroploot` (on): `GetContainer()`

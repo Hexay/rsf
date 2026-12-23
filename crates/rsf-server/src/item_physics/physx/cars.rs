@@ -5,7 +5,7 @@
 
 use bevy_ecs::prelude::*;
 use rsf_physics::rigid::closest::Pose;
-use rsf_physx::vehicle::{Vehicle, WheelOut};
+use rsf_physx::vehicle::{Vehicle, WheelOut, WheelRay};
 use rsf_unity::unity::wheel::steer_radians;
 
 use super::car_shapes::{WheelRig, actor_shapes, vehicle_wheels, wheel_rigs};
@@ -198,8 +198,21 @@ pub fn follow_transforms(world: &mut World) {
     }
 }
 
+/// A suspension ray's terrain hit as vanilla's static pruner reaches it: the height field rounds the hit by the ray's
+/// length, which the colliders tested before it shorten. The scene's own pruner tests them in another order.
+fn terrain_hit(physics: &rsf_physics::PhysicsWorld, r: &WheelRay) -> Option<([f32; 3], [f32; 3])> {
+    if r.on_terrain == 0 {
+        return None;
+    }
+    let v = |a: [f32; 3]| rsf_physics::v3(a[0], a[1], a[2]);
+    let filter = rsf_physics::QueryFilter::mask(r.layer_mask.cast_signed());
+    let h = physics.raycast_terrain_in_order(v(r.start), v(r.dir), r.length, &filter)?;
+    Some(([h.point.x, h.point.y, h.point.z], [h.normal.x, h.normal.y, h.normal.z]))
+}
+
 /// Each car's suspension raycasts and PxVehicleUpdates (Unity's, before the scene simulates).
 pub fn vehicle_updates(world: &mut World, dt: f32) {
+    let physics = world.get_resource::<crate::physics::Physics>().map(|p| p.world.clone());
     let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
     let Scene { world: px, cars, .. } = &mut *s;
     for c in cars.iter_mut() {
@@ -212,7 +225,9 @@ pub fn vehicle_updates(world: &mut World, dt: f32) {
         if car_trace::on() {
             car_trace::before(c.uid, px, c.id);
         }
-        let (vel, out) = px.vehicle_step(&mut c.veh, dt, [0.0, -9.81, 0.0], None);
+        let rays = px.vehicle_raycast(&mut c.veh);
+        let ground: Vec<_> = rays.iter().map(|r| physics.as_deref().and_then(|p| terrain_hit(p, r))).collect();
+        let (vel, out) = px.vehicle_update(&mut c.veh, dt, [0.0, -9.81, 0.0], Some(&ground));
         if car_trace::on() {
             car_trace::after(c.uid, &mut c.veh, &vel, &out);
         }

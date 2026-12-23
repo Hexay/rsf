@@ -4,7 +4,34 @@
 
 use rsf_physics::{Quat, Vec3, v3};
 use rsf_unity::unity::transform::Local;
-use rsf_unity::unity::wheel::{WheelSettings, moment_of_inertia, suspension_frame};
+use rsf_unity::unity::wheel::{WheelSettings, moment_of_inertia, steer_radians, suspension_frame};
+
+/// Vanilla's `steerAngle` set and read back (probe on a live car); the getter is `rad · 0.5 / π · 360` (0x1738120).
+#[test]
+fn steer_angle_reads_back_as_vanillas() {
+    let pairs = [
+        (0x3672_4354, 0),
+        (0x3727_c5ab, 0),
+        (0x3910_6390, 0x3910_6390),
+        (0x3a83_126f, 0x3a83_126e),
+        (0x3f00_0000, 0x3f00_0001),
+        (0x4204_0000, 0x4204_0000),
+        (0x42c8_0000, 0x42c8_0001),
+        (0x4334_0000, 0x4334_0000),
+        (0x4348_0000, 0x4348_0001),
+        (0x43b3_fffd, 0x43b3_fffd),
+        (0x43b4_0000, 0x43b4_0000),
+        (0x43b4_8000, 0x43b4_0000),
+        (0xc348_0000, 0xc348_0001),
+    ];
+    for (set, get) in pairs {
+        let back = steer_radians(f(set)) * 0.5 / std::f32::consts::PI * 360.0;
+        assert_eq!(back.to_bits(), get, "{}", f(set));
+    }
+    assert_ne!(steer_radians(f(0x3727_c5ac)), 0.0);
+    assert_ne!(steer_radians(f(0xb727_c5ac)), 0.0);
+    assert_eq!(steer_radians(f32::NAN), 0.0);
+}
 
 fn f(h: u32) -> f32 {
     f32::from_bits(h)

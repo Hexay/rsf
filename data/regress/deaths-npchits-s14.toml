@@ -27,7 +27,7 @@ max_differ = 48
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 1679
-max_state_diffs = 47
+max_state_diffs = 48
 max_payload_diffs = 42
 absent = [
     "ConsoleCommand extra destroy homing_missile_launcher.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -118,4 +118,5 @@ accepted = [
     "relabel of action 59's missing cl_playadditivemontage (cactus hurt moves the nearest validate line to too_far); same divergence as base [fix-queue8] — let through: cause back: ConsoleCommand missing rpc cl_playadditivemontage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: probes≠ 1679>1678",
     "Teleport sends EntityPosition before ForcePositionTo as vanilla does; the judge now sees as near a spawn master sends too [exact-modelstate-fixes] — let through: differ 48>47",
+    "state +1, our end save now holds the wolf.corpse that vanilla's holds, unpaired; no action changed [stack-1223f] — let through: state≠ 48>47",
 ]

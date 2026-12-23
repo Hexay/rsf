@@ -28,7 +28,7 @@ console = false
 "window.sav" = "e22a48ea177a26ac9504d1f2d06c0ad8f684c0376cb59260eb647055d6f7dc2f"
 
 [expect]
-max_differ = 32
+max_differ = 30
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -70,6 +70,8 @@ absent = [
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "ConsoleCommand missing console gametip.showtoast_translated @ -: -",
+    "rpc rpc_open missing rpc rpc_openlootpanel @ 1module_engine: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -79,7 +81,6 @@ causes = [
     "ConsoleCommand extra rpc signalfromserverex @ -: SERVER_FireClientProjectile: attribute guard",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
-    "ConsoleCommand missing console gametip.showtoast_translated @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy hatchet.entity @ -: UseOther: refused (interact true, amount true, near false)",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -96,7 +97,6 @@ causes = [
     "rpc playerattack extra destroy stag @ player: player hurt: # type # health # [player #]",
     'rpc playerattack extra rpc signalfromserverex @ player: DoPlace rejected: placement Some(("", "Blocked by Wood Storage Box"))',
     "rpc rpc_changecode extra rpc updateditemcontainer @ lock.code: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc rpc_open missing rpc rpc_openlootpanel @ 1module_engine: -",
     "rpc rpc_pickupstart missing rpc updateditemcontainer @ carvable.pumpkin: -",
     "rpc starttutorial extra rpc updateditemcontainer @ player: -",
     "rpc sv_requestfile extra rpc updateditemcontainer @ waterjug.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",

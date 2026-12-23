@@ -118,17 +118,17 @@ fn socket_active(socket: &Socket, s: &data::SocketSettings) -> bool {
 }
 
 /// port: BaseVehicleModule.RefreshConditional — health, lock, adjacency, then each socket the
-/// conditional spans. Car locks are not modelled (`IsLockable` false). `adjacent` is
+/// conditional spans. `lockable` is `Vehicle.IsLockable`; `adjacent` is
 /// `(TryGetAdjacentModuleInFront, TryGetAdjacentModuleBehind)`, asked only past the health and lock checks.
 #[crate::probe::hit]
-pub fn conditional_active(c: &Conditional, me: Placed, look: Look, adjacent: &mut dyn FnMut() -> (Option<Look>, Option<Look>), sockets: &[Socket], health: f32) -> bool {
+pub fn conditional_active(c: &Conditional, me: Placed, look: Look, adjacent: &mut dyn FnMut() -> (Option<Look>, Option<Look>), sockets: &[Socket], health: f32, lockable: bool) -> bool {
     let mut on = true;
     if c.on_health {
         let (lo, hi) = c.health;
         on = if approximately(lo, hi) { approximately(health, lo) } else { health > lo && health <= hi };
     }
     if on && c.on_lockable {
-        on = !c.lockable;
+        on = lockable == c.lockable;
     }
     if on && c.on_adjacent {
         let (in_front, in_behind) = adjacent();
@@ -173,6 +173,7 @@ pub fn refresh_modules(world: &mut World, car: Entity, which: impl Fn(Entity) ->
     let mods = attached(world, car, data, &sockets);
     let defs: Vec<Option<ModuleDef>> = mods.iter().map(|m| data.modules.get(&m.prefab).cloned()).collect();
     let looks: Vec<(Entity, Look)> = mods.iter().zip(&defs).map(|(m, d)| (m.e, (m.prefab, d.as_ref().map_or(0, |d| d.visual_group)))).collect();
+    let lockable = super::modular_car::lock::has_a_lock(world, car);
     let mut changed = Vec::new();
     for (&m, def) in mods.iter().zip(&defs) {
         let Some(def) = def.as_ref().filter(|_| which(m.e)) else { continue };
@@ -180,7 +181,7 @@ pub fn refresh_modules(world: &mut World, car: Entity, which: impl Fn(Entity) ->
         let look = (m.prefab, def.visual_group);
         let mut adj = None;
         let mut adjacent = || *adj.get_or_insert_with(|| adjacent_looks(world, m.e, &looks));
-        let active = def.conditionals.iter().map(|c| conditional_active(c, m, look, &mut adjacent, &sockets, health)).collect();
+        let active = def.conditionals.iter().map(|c| conditional_active(c, m, look, &mut adjacent, &sockets, health, lockable)).collect();
         let now = ModuleConditionals { first_socket: m.first, active };        if world.get::<ModuleConditionals>(m.e) != Some(&now) {
             changed.push((m.e, now));
         }
