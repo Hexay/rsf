@@ -94,6 +94,7 @@ impl Placed<'_> {
 }
 
 /// port: AIInformationZone.Init — `areaBox` from the zone's transform.
+#[crate::probe::hit]
 fn area_box(chain: &[Local], b: Bounds) -> obb::Obb {
     let rotation = world_rotation(chain);
     let scale = lossy_scale(chain.iter().map(|l| (l.rotation, l.scale)), rotation);
@@ -134,6 +135,7 @@ fn reparent(chain: &[Local], parent: &[Local]) -> Local {
 }
 
 /// port: AIInformationZone.EncapsulateBounds
+#[crate::probe::hit]
 fn encapsulate_bounds(zones: &[&Live]) -> Bounds {
     let mut result = Bounds { center: arr(world_position(&zones[0].chain)), extents: [0.0; 3] };
     for z in zones {
@@ -147,6 +149,7 @@ fn encapsulate_bounds(zones: &[&Live]) -> Bounds {
 
 /// port: AIInformationZone.Merge
 /// Over an entrance's zones into its new `AIZ`, then `SetParent(entrance)`.
+#[crate::probe::hit]
 fn merge(placed: &[Placed], zones: &[&Live], entrance: &[Local]) -> Zone {
     let position = world_position(entrance);
     let aiz = vec![Local { position, rotation: Quat::IDENTITY, scale: Vec3::ONE }];
@@ -193,6 +196,7 @@ fn zone_under(placed: &[Placed], live: &[Live], base: &Base) -> Option<usize> {
 
 /// port: GenerateDungeonBase.SetupAI — the merged zones; what they were merged from is destroyed.
 /// port: DungeonBaseLink.Initialize — each link joins its closest entrance, in Awake order.
+#[crate::probe::hit]
 fn setup_ai(placed: &[Placed], live: &mut [Live]) -> Vec<Zone> {
     let (entrances, links) = (bases(placed, |p| &p.entrances), bases(placed, |p| &p.links));
     let closest = |link: &Base| {
