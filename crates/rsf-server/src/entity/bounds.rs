@@ -80,7 +80,7 @@ impl StoredRotation {
     }
 }
 
-/// A parented entity whose `Transform` still holds its world pose (a seed planted in a planter).
+/// A parented entity whose `Transform` still holds its world pose (a seed planted in a planter, a deployed lock).
 #[derive(Component, Debug, Clone, Copy, PartialEq)]
 pub struct WorldTransform;
 
