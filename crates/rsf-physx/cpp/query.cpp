@@ -36,4 +36,10 @@ int rsfpx_raycast(RsfWorld* w, const float* origin, const float* dir, float max,
     return 1;
 }
 
+int rsfpx_check_sphere(RsfWorld* w, const float* center, float radius) {
+    PxOverlapBuffer buf;
+    const PxTransform pose(PxVec3(center[0], center[1], center[2]), PxQuat(PxIdentity));
+    return w->scene->overlap(PxSphereGeometry(radius), pose, buf, PxQueryFilterData(PxQueryFlag::eSTATIC | PxQueryFlag::eDYNAMIC | PxQueryFlag::eANY_HIT));
+}
+
 }  // extern "C"

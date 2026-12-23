@@ -3,7 +3,7 @@
 //! after cooking's reorder, not comparable). P scaled mesh colliders of the world (World layer,
 //! non-unit `lossyScale`; `UNIT=1`: unit-scale ones), N sweeps aimed at each, PhysX on a scene of
 //! that collider alone vs `mesh::sweep_sphere_scene`. Meshes load with their `.bv4` sidecar
-//! (`task physics:bv4`). See docs/physics/PHYSICS.md § Sphere sweeps.
+//! (`task physics:bv4`). `OVERLAP=1`: sphere overlaps at the point of touching instead. See docs/physics/PHYSICS.md § Sphere sweeps.
 
 use rsf_physics::library::PlacedPart;
 use rsf_physics::math::unity::normalized_managed;
@@ -194,6 +194,31 @@ fn capsules(src: &WorldSrc, rng: &mut Rng, parts: usize, n: u32) {
     println!("{skipped} parts skipped (pose normalises to other bits)");
 }
 
+/// `OVERLAP=1`: `Physics.CheckSphere` of spheres within a few ulps of touching a random triangle's face, edge or corner.
+fn touching(t: &mut Tally, rng: &mut Rng, px: &World, geom: &Geom, n: u32) {
+    let Geom::Mesh { mesh, position, rotation, scale, .. } = geom else { return };
+    for _ in 0..n {
+        let [a, b, c] = mesh.triangle((rng.next() % mesh.triangle_count() as u64) as u32).map(|v| rotation.rotate(v.mul_elem(*scale)) + *position);
+        let (mut u, mut v) = (rng.unit(), rng.unit());
+        match rng.next() % 3 {
+            0 => (u, v) = (0.0, 0.0),
+            1 => v = 0.0,
+            _ if u + v > 1.0 => (u, v) = (1.0 - u, 1.0 - v),
+            _ => {}
+        }
+        let radius = if rng.next() & 1 == 0 { 0.5 } else { 0.05 * 40f32.powf(rng.unit()) };
+        let side = if rng.next() & 1 == 0 { 1.0 } else { -1.0 };
+        let center = a + (b - a) * u + (c - a) * v + normalized_managed((b - a).cross(c - a)) * (radius * side);
+        let (p, ours) = (px.check_sphere(arr(center), radius), geom.overlaps(&rsf_physics::Volume::Sphere { center, radius }));
+        t.total += 1;
+        t.hits += u32::from(p);
+        t.miss_vs_hit += u32::from(p != ours);
+        if p != ours && t.miss_vs_hit <= 12 {
+            println!("  diff {center:?} r {radius}: physx {p} ours {ours}, mesh at {position:?} {rotation:?} scale {scale:?}");
+        }
+    }
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let opt = |k: &str, d: &str| args.iter().position(|a| a == k).map_or(d.to_string(), |i| args[i + 1].clone());
@@ -208,6 +233,7 @@ fn main() {
     if std::env::var_os("CAPS").is_some_and(|v| !v.is_empty()) {
         return capsules(&src, &mut rng, parts, n);
     }
+    let overlap = std::env::var_os("OVERLAP").is_some_and(|v| !v.is_empty());
     let unit = std::env::var_os("UNIT").is_some_and(|v| !v.is_empty());
     let meshes: Vec<PlacedPart> = all_parts(&src)
         .into_iter()
@@ -223,6 +249,12 @@ fn main() {
         skipped += u32::from(px.is_none());
         let b = pp.geom.aabb();
         let part_before = t.mismatches();
+        if overlap {
+            if let Some(px) = &px {
+                touching(&mut t, &mut rng, px, &pp.geom, n);
+            }
+            continue;
+        }
         for _ in 0..n {
             let target = v3(rng.range(b.min.x, b.max.x), rng.range(b.min.y, b.max.y), rng.range(b.min.z, b.max.z));
             let dir = normalized_managed(v3(rng.range(-1.0, 1.0), rng.range(-1.0, 0.6), rng.range(-1.0, 1.0)));
@@ -239,7 +271,7 @@ fn main() {
             println!("    part at {:?} scale {scale:?} rot {rotation:?}: {} mismatches", pp.position, t.mismatches() - part_before);
         }
     }
-    t.print(&format!("sweep ({what} World meshes)"));
+    t.print(&format!("{} ({what} World meshes)", if overlap { "overlap" } else { "sweep" }));
     if skipped != 0 {
         println!("{skipped} parts skipped: this PhysX normalises their pose to other bits than the game");
     }
