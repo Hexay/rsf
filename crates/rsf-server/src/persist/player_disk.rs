@@ -103,7 +103,6 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     if let Some(l) = loaded {
         bp.respawn_id = respawned.or_else(|| l.respawn_id.clone());
         bp.current_team = l.current_team;
-        bp.paintball_color = l.paintball_color;
         bp.tutorial_allowance = l.tutorial_allowance;
         bp.persistant_data = l.persistant_data.clone().filter(|_| p.owner.is_none());
         // Modifiers tick only for active players (unported): a loaded life keeps them as loaded.

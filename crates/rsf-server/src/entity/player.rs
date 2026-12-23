@@ -79,6 +79,8 @@ pub struct Player {
     pub grid_cell: Option<(i32, i32)>,
     /// `PlayHeavyLandingAnimation` (`vehicle::parachute`).
     pub heavy_landing: bool,
+    /// `server_paintballColor` (`guns::paintball`).
+    pub paintball_color: i32,
 }
 
 impl Player {

@@ -17,6 +17,8 @@ const OPEN_STORAGE: i32 = 16;
 pub enum LootRef {
     /// The entity's `LootInventory` (`StorageContainer.inventory` and kin).
     Inventory(Entity),
+    /// `ShopFront.customerInventory`.
+    Customer(Entity),
     /// A player's `PlayerInventory.containers[i]` (`RPC_LootPlayer`).
     Player(Entity, usize),
     /// `PlayerCorpse.containers[i]`.
@@ -30,8 +32,20 @@ impl LootRef {
     fn entity_owner(self) -> Option<Entity> {
         match self {
             LootRef::Player(..) => None,
-            LootRef::Inventory(e) | LootRef::Corpse(e, _) | LootRef::Horse(e, _) => Some(e),
+            LootRef::Inventory(e) | LootRef::Customer(e) | LootRef::Corpse(e, _) | LootRef::Horse(e, _) => Some(e),
         }
+    }
+}
+
+/// Settles `c`'s pending `MarkDirty`s and takes its `onDirty`; only the entity's own `inventory`
+/// and `customerInventory` report one.
+pub(super) fn take_dirty(world: &mut World, c: LootRef) -> bool {
+    let (LootRef::Inventory(e) | LootRef::Customer(e)) = c else { return false };
+    crate::entity::contents_dirty::apply(world, e);
+    if matches!(c, LootRef::Customer(_)) {
+        world.get_mut::<super::CustomerInventory>(e).is_some_and(|mut i| super::nested::take_dirty(&mut i.0))
+    } else {
+        world.get_mut::<super::LootInventory>(e).is_some_and(|mut i| super::nested::take_dirty(&mut i.0))
     }
 }
 
@@ -39,6 +53,7 @@ impl LootRef {
 pub fn container(world: &World, c: LootRef) -> Option<&ItemContainer> {
     match c {
         LootRef::Inventory(e) => world.get::<super::LootInventory>(e).map(|i| &i.0),
+        LootRef::Customer(e) => world.get::<super::CustomerInventory>(e).map(|i| &i.0),
         LootRef::Player(e, i) => world
             .get::<crate::entity::inventory::PlayerInventory>(e)
             .filter(|_| world.get::<crate::entity::player::Player>(e).is_some())

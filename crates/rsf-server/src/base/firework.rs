@@ -1,6 +1,7 @@
 //! `BaseFirework` / `RepeatingFirework` (mortars, pattern boomers, roman candles, volcanoes): heat
 //! lights the fuse (`OnAttacked` → `StaggeredTryLightFuse`), it burns, fires and goes out, and the
-//! spent firework is removed. Not ported: `Ignite` from a torch, pattern designs.
+//! spent firework is removed. Not ported: `Ignite` from a torch. Pattern designs:
+//! `deployable::small::pattern_firework`.
 
 use std::collections::HashSet;
 

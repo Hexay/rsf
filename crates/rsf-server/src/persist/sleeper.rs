@@ -70,6 +70,7 @@ pub fn spawn(world: &mut World, disk: &ProtoEntity) -> Entity {
         fall: None,
         grid_cell: Some(crate::entity::player_grid::cell(pos)),
         heavy_landing: false,
+        paintball_color: bp.paintball_color,
     };
     let net = Networkable {
         id,
