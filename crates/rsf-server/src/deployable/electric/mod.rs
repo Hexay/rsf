@@ -23,6 +23,7 @@ mod lights;
 pub mod orientable_aim;
 pub(crate) mod rf;
 pub mod search_light_aim;
+pub mod string_lights;
 pub mod target_colliders;
 pub mod target_hit;
 pub mod tin_can;
@@ -101,6 +102,12 @@ pub fn handler(key: &str) -> Option<Handler> {
         "PagerEntity.ServerSetFrequency" => rf::pager_set_frequency,
         "TinCanAlarm.SERVER_StartArming" => rf::start_arming,
         "TinCanAlarm.SERVER_StopArming" => rf::stop_arming,
+        "TinCanAlarm.RPC_SetEndPoint" => tin_can::set_end_point,
+        "StringLights.SERVER_StartDeploying" => string_lights::start_deploying,
+        "StringLights.SERVER_StopDeploying" => string_lights::stop_deploying,
+        "StringLights.SERVER_AddPoint" => string_lights::add_point,
+        "StringLights.SERVER_RemovePoint" => string_lights::remove_point,
+        "ChristmasLights.SERVER_SetAnimationStyle" => string_lights::set_animation_style,
         "PoweredRemoteControlEntity.Server_SetID" => cctv_rpc::server_set_id,
         "PoweredRemoteControlEntity.Server_AdminUpdateIdentifier" => cctv_rpc::admin_update_identifier,
         "PoweredRemoteControlEntity.SERVER_RequestOpenRCPanel" => cctv_rpc::request_open_rc_panel,
@@ -168,6 +175,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     computer::save(world, e, info, msg);
     rf::pager_save(world, e, msg);
     tin_can::save(world, e, msg);
+    string_lights::save(world, e, msg);
     super::sam::save(world, e, msg);
 }
 

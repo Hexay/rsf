@@ -226,7 +226,7 @@ pub fn use_item(item: &mut Item, n: i32) -> bool {
 
 /// port: Item.ReduceItemOwnership → TransferOwnership(null, amount): the newest shares first.
 #[crate::probe::hit]
-fn reduce_ownership(item: &mut Item, mut n: i32) {
+pub(crate) fn reduce_ownership(item: &mut Item, mut n: i32) {
     let Some(shares) = item.ownership.as_mut() else {
         return;
     };
