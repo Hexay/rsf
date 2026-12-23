@@ -39,6 +39,7 @@ mod base_key;
 mod base_lock;
 mod base_loot_items;
 mod loot_refused;
+mod shop_front_players;
 mod base_oven;
 mod children;
 mod craft;
