@@ -20,8 +20,6 @@ pub const TARGET_ACQUIRED: &str = "assets/prefabs/npc/autoturret/effects/targeta
 pub const TARGET_LOST: &str = "assets/prefabs/npc/autoturret/effects/targetlost.prefab";
 /// `ConVar.Sentry.scantimer`.
 pub const SCAN_TIMER: f32 = 1.0;
-/// `NPCAutoTurret.sleeperhostiledelay`.
-pub const SLEEPER_HOSTILE_DELAY: f32 = 1200.0;
 pub const VISIBILITY_OFFSETS: [f32; 3] = [0.0, 0.15, -0.15];
 const BLOCK_EYE: i32 = 136_314_880;
 const SOLID: i32 = rsf_physics::layers::mask::SOLID;
@@ -43,6 +41,11 @@ pub fn aim_offset(world: &World, t: Entity) -> Vec3 {
     }
 }
 
+/// `NPCAutoTurret.sleeperhostiledelay`.
+pub fn sleeper_hostile_delay(world: &World) -> f32 {
+    crate::conn::convars::float(world, "npcautoturret.sleeperhostiledelay", 1200.0)
+}
+
 /// port: NPCAutoTurret.IsEntityHostile — `useSleeperHostile` always on (every sentry prefab's).
 #[crate::probe::hit]
 pub(crate) fn is_entity_hostile(world: &World, _turret: Entity, ent: Entity) -> bool {
@@ -58,7 +61,7 @@ pub(crate) fn hostile_for(world: &World, e: Entity, asleep_for: Option<f32>) -> 
     if crate::npc::is(world, e) {
         return !["ScientistNPC", "BanditGuard", "NPCShopKeeper"].iter().any(|c| ctx::is(world, e, c));
     }
-    asleep_for.is_some_and(|s| s >= SLEEPER_HOSTILE_DELAY) || is_hostile(world, e)
+    asleep_for.is_some_and(|s| s >= sleeper_hostile_delay(world)) || is_hostile(world, e)
 }
 
 /// port: NPCAutoTurret.Ignore — by class only (`player is ScientistNPC || player is BanditGuard`).

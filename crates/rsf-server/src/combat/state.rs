@@ -4,7 +4,7 @@
 
 use bevy_ecs::prelude::*;
 use crate::math::cast::MonoClamp;
-use rsf_proto::generated::protobuf::PlayerLifeStory;
+use rsf_proto::generated::protobuf::{PlayerLifeStory, PlayerLifeStoryDeathInfo};
 
 use super::hit::HitInfo;
 use super::hurt::{Combat, set_health};
@@ -67,6 +67,8 @@ pub struct CombatState {
     /// `nextSuicideTime`.
     pub next_suicide: f32,
     pub cached_non_suicide_hit: Option<DeathBlow>,
+    /// `cachedOverrideDeathInfo`: what the next logged death starts from.
+    pub override_death_info: Option<PlayerLifeStoryDeathInfo>,
     /// `previousLifeStory` as it was saved at `LifeStoryEnd`.
     pub previous_life: Option<PlayerLifeStory>,
     /// A player's `lastNotifyFrame` (non-players keep theirs in `Combat`).

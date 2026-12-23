@@ -112,7 +112,7 @@ pub fn init_restored(world: &mut World) {
         crate::npc::spawn::restored_start_health(world, e);
         crate::spawn_group::npc_restored_server_init(world, e);
         // SaveRestore.Load's `Load(fromDisk)` after Spawn: its StartSleeping
-        crate::entity::respawn::loaded_sleeper_scheduled_death(world, e);
+        crate::entity::scheduled_death::loaded_sleeper(world, e);
         // SaveRestore.Load's `Spawn()`: after ServerInit
         crate::entity::components_port::broadcast_on_parent_spawning(world, e);
     }
