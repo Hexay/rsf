@@ -10,13 +10,18 @@ use super::{Networkable, Transform};
 use crate::truth::Prefabs;
 use crate::world::WorldInfo;
 
+/// `transform.position`, through the parent chain: a slot or restored child's `Transform` is local, a
+/// `Parented` one's is its world pose as of its last write. A player's `Transform` is its world pose.
+fn world_position(world: &World, e: Entity) -> crate::math::Vec3 {
+    if world.get::<super::player::Player>(e).is_some() {
+        return world.get::<Transform>(e).map_or(crate::math::Vec3::ZERO, |t| t.position);
+    }
+    super::bounds::world_frame(world, e).0.into()
+}
+
 /// The grid cell of `e`'s position at its prefab's `networkRange`.
 pub fn grid_group(world: &World, e: Entity) -> u32 {
-    // Gotcha: a `Parented` rider's `Transform` is its world pose as of its last write, not as its parent moves on
-    let pos = match world.get::<crate::weapons::world_object::Parented>(e) {
-        Some(_) => super::bounds::world_frame(world, e).0.into(),
-        None => world.get::<Transform>(e).map_or(crate::math::Vec3::ZERO, |t| t.position),
-    };
+    let pos = world_position(world, e);
     let range = world
         .get::<Networkable>(e)
         .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
