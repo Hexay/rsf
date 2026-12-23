@@ -279,14 +279,16 @@ namespace Rsf.Tap
             return Convert.ChangeType(s, t, CultureInfo.InvariantCulture);
         }
 
-        /// An Item argument `<tag>/<main|belt|wear>/<slot>` (a player's) or `<tag>/<slot>` (a storage's inventory).
-        private static Item FindItem(string s)
+        /// An Item argument `<tag>/<main|belt|wear>/<slot>` (a player's), `<tag>/<slot>` (a storage's inventory, a modular
+        /// car's module items) or `<tag>/chassis/<slot>` (its chassis item).
+        internal static Item FindItem(string s)
         {
             var p = s.Split('/');
             var e = Find(p[0]);
             if (!int.TryParse(p[p.Length - 1], out var slot)) return null;
             if (e is BasePlayer pl && p.Length == 3)
                 return (p[1] == "main" ? pl.inventory.containerMain : p[1] == "wear" ? pl.inventory.containerWear : pl.inventory.containerBelt)?.GetSlot(slot);
+            if (e is BaseModularVehicle mv) return (p.Length == 3 ? mv.Inventory.ChassisContainer : mv.Inventory.ModuleContainer).GetSlot(slot);
             return (e as StorageContainer)?.inventory?.GetSlot(slot);
         }
 

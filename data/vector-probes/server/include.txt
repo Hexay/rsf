@@ -60,6 +60,30 @@ ModularCarGarage.* state vehicleLiftAnim.isPlaying
 ModularCarGarage.* state transform.position
 ModularCarGarage.* state rigidBody.isKinematic # the car's
 ModularCarGarage.* graph occupantTrigger.<carOccupant>k__BackingField
+# Which items a modular car holds: its two containers are never saved, and ModularVehicleInventory is no node.
+# The bench rebuilds them from these (vehicle/modular_car/vector.rs).
+BaseModularVehicle.ModuleCanBeAdded state <Inventory>k__BackingField.moduleContainer.uid
+BaseModularVehicle.ModuleCanBeAdded state <Inventory>k__BackingField.moduleContainer.itemList.*.uid
+BaseModularVehicle.ModuleCanBeAdded graph <Inventory>k__BackingField.moduleContainer
+BaseModularVehicle.*VehicleItem state <Inventory>k__BackingField.moduleContainer.uid
+BaseModularVehicle.*VehicleItem state <Inventory>k__BackingField.moduleContainer.itemList.*.uid
+BaseModularVehicle.*VehicleItem state <Inventory>k__BackingField.chassisContainer.uid
+BaseModularVehicle.*VehicleItem state <Inventory>k__BackingField.chassisContainer.itemList.*.uid
+BaseModularVehicle.*VehicleItem graph <Inventory>k__BackingField.moduleContainer
+BaseModularVehicle.*VehicleItem graph <Inventory>k__BackingField.chassisContainer
+ModularCarGarage.RPC_*Item state <Inventory>k__BackingField.moduleContainer.uid
+ModularCarGarage.RPC_*Item state <Inventory>k__BackingField.moduleContainer.itemList.*.uid
+ModularCarGarage.RPC_*Item state <Inventory>k__BackingField.chassisContainer.uid
+ModularCarGarage.RPC_*Item state <Inventory>k__BackingField.chassisContainer.itemList.*.uid
+ModularCarGarage.RPC_*Item graph <Inventory>k__BackingField.moduleContainer
+ModularCarGarage.RPC_*Item graph <Inventory>k__BackingField.chassisContainer
+# The player's open panel (PlayerLoot, no node): its source and containers.
+ModularCarGarage.RPC_*Item state inventory.loot.entitySource
+ModularCarGarage.RPC_*Item state inventory.loot.containers.*.uid
+ModularCarGarage.RefreshLoot state inventory.loot.entitySource
+ModularCarGarage.RefreshLoot state inventory.loot.containers.*.uid
+ModularCarGarage.RefreshLoot graph lootingPlayers
+ModularCarGarage.Server_RequestFuelExtract state lootingPlayers
 ModularCar.ModuleHurt state rigidBody.PxLinDv
 ModularCar.ModuleHurt state rigidBody.PxAngDv
 ModularCar.ModuleHurt state rigidBody.PxShapes # the shapes AddExplosionForce's ClosestPointOnBounds walks, getShapes order
