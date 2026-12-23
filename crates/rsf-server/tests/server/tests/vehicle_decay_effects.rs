@@ -97,6 +97,15 @@ fn a_vehicle_in_use_does_not_decay() {
 }
 
 #[test]
+fn a_fresh_modules_rolled_health_is_saved() {
+    let mut h = live();
+    let e = spawn(h.sim.world_mut(), HELI, AT);
+    crate::vehicle::modular_car::set_up_module(h.sim.world_mut(), e, 40.0);
+    let saved = h.sim.world().get::<crate::entity::saved::Restored>(e).and_then(|r| r.0.base_combat.as_deref().map(|c| c.health));
+    assert_eq!((health(h.sim.world(), e), saved), (40.0, Some(40.0)));
+}
+
+#[test]
 fn a_train_car_left_alone_dies_after_its_minutes() {
     for (prefab, minutes) in [(WORKCART, 3.0_f32), (WAGON, 12.0)] {
         let mut h = live();

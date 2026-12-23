@@ -119,9 +119,10 @@ pub fn before_module(world: &mut World, car: Entity, module: u32, socket: Option
 #[crate::probe::hit]
 pub fn set_up_module(world: &mut World, module: Entity, condition: f32) {
     let max = super::prefab(world, module).map(|i| i.id).and_then(|id| crate::combat::hurt::vehicle_module_max_health(world, id));
-    let Some(mut c) = world.get_mut::<crate::combat::hurt::Combat>(module) else { return };
-    c.health = condition;
-    c.dead = false;
+    if crate::combat::hurt::store_health(world, module, condition).is_none() {
+        return;
+    }
+    crate::combat::hurt::set_dead(world, module, false);
     if max.is_some_and(|m| condition < m) {
         world.entity_mut(module).insert(NetworkDirty);
     }
