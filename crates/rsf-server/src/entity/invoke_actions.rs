@@ -17,26 +17,17 @@ pub const CADENCE_ONLY: &[(&str, &str)] = &[
     ("BasePlayer.StatSave", "TODO"),
     ("BaseProjectile.DelayedModSetup", "TODO"),
     ("BaseProjectile.DelayedModsChanged", "TODO"),
-    ("BaseSubmarine.SubmarineDecay", "TODO"),
-    ("Bike.BikeDecay", "TODO: recorded runs only (clocks::decay)"),
     ("BoatAI.NightCheck", "TODO"),
     ("BoatBuildingStation.CheckAutoClose", "TODO"),
     ("Chicken.QueueEggDropCheck", "TODO: check that animal::chicken lays without it"),
     ("DiveSiteBuoy.UpdateMovement", "TODO"),
-    ("HotAirBalloon.DecayTick", "TODO: recorded runs only (clocks::decay)"),
     ("Kayak.LowPriorityCheck", "TODO"),
     ("MissionPoint.DropToGround", "TODO"),
-    ("ModularCar.DecayTick", "TODO: recorded runs only (clocks::decay)"),
     ("MonumentBlocker.DecayTick", "TODO: recorded runs only (clocks::queues)"),
-    ("MotorRowboat.BoatDecay", "TODO: recorded runs only (vehicle::engine::boat_decay)"),
     ("NPCPlayer.TickMovement", "TODO"),
-    ("PlayerBoat.BoatDecay", "TODO"),
     ("PlayerBoat.CheckForPlayersAboard", "TODO"),
-    ("PlayerHelicopter.DecayTick", "TODO: recorded runs only (clocks::decay)"),
     ("RadiationSphere.UpdateRadiation", "TODO"),
-    ("RidableHorse.HorseDecay", "TODO: recorded runs only (clocks::horse)"),
     ("SimpleShark.CheckSleepState", "TODO"),
-    ("TrainCar.DecayTick", "TODO"),
     ("VendingMachineMapMarker.TryUpdatePosition", "TODO"),
     ("VineSwingingTree.RefreshVineState", "TODO"),
 ];
@@ -56,6 +47,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) -> bool {
         || crate::item_physics::buoyant::run_method(world, e, a.key.method)
         || crate::deployable::sam::run_invoke(world, e, a.key.method)
         || crate::autoturret::run_invoke(world, e, a.key.method)
+        || crate::vehicle::decay::run_method(world, e, a.key.method)
     {
         return true;
     }

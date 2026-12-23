@@ -93,6 +93,7 @@ mod livestock;
 mod livestock_timers;
 mod invoke_effects;
 mod junk_pile_effects;
+mod vehicle_decay_effects;
 mod train_sync;
 mod train_space;
 mod loot_container_io;

@@ -64,7 +64,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         let _ = chassis.insert(item);
     }
     world.entity_mut(e).insert(ModularInventory { modules, chassis, attached: Vec::new() });
-    let Some(s) = m.spawn.filter(|s| s.configurations > 0) else { return };
+    let Some(s) = m.spawn.filter(|s| s.configurations > 0) else { return schedule_decay(world, e) };
     let roll = crate::rand::range_int(world, SPAWN_ROLLS, 0, s.configurations);
     let car = crate::entity::spawn::template_id(world, e);
     let preset = world.get_resource::<ModuleData>().zip(car).and_then(|(d, c)| d.presets.get(&c)?.get(roll as usize).cloned());
@@ -77,17 +77,15 @@ pub fn server_init(world: &mut World, e: Entity) {
     }
 }
 
-/// The end of SpawnPreassignedModules, `Invoke(HandleAdminBonus, 0)` (after the modules' own
-/// ServerInit invokes), then ServerInit's decay draw.
-pub fn after_preset(world: &mut World, car: Entity) {
-    crate::entity::invoke_lockstep::invoke(world, car, Invoke::AdminBonus, 0.0);
-    decay_draw(world);
+fn schedule_decay(world: &mut World, car: Entity) {
+    super::decay::schedule_decay(world, car, super::decay::CAR, "ModularCar.ServerInit");
 }
 
-/// ModularCar.ServerInit's `InvokeRandomized(DecayTick, Random.Range(30, 60), 60, 6)` draw, after
-/// SpawnPreassignedModules. TODO: the invoke itself for a fresh car (clocks::decay has loaded ones).
-pub fn decay_draw(world: &mut World) {
-    crate::rand::unpinned_range(world, "ModularCar.ServerInit", 30.0, 60.0);
+/// The end of SpawnPreassignedModules,`Invoke(HandleAdminBonus, 0)` (after the modules' own
+/// ServerInit invokes), then ServerInit's DecayTick.
+pub fn after_preset(world: &mut World, car: Entity) {
+    crate::entity::invoke_lockstep::invoke(world, car, Invoke::AdminBonus, 0.0);
+    schedule_decay(world, car);
 }
 
 /// port: ModularCar.SpawnPreassignedModules — its per-socket `ItemManager.Create` (condition × the start health
