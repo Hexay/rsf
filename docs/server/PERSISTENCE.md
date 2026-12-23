@@ -147,7 +147,8 @@ not Connected; a botfarm window's live save (`rsf.pins` `live_save`) keeps an ov
 negative `remainingTime`, so it finishes at the next `ServerUpdate` as in the running vanilla
 instead of restarting). `post_load` (`PostServerLoad`): decay clocks, cupboard recent members, a resource's
 saved health (staged ones restart full), health clamped to `maxHealthOverride` or the grade's max
-(none when the dump has no max: vehicle modules), wounded sleepers die. A vending machine
+(none when the dump has no max: vehicle modules), wounded sleepers die; not in a `live_save` window: code lockouts
+end, a research starts its time over, an experiment is dropped, a wreck's crate finds its fireball again. A vending machine
 (`ContainerIOEntity`, not a `StorageContainer`) loads its stock in `vending::server_init`.
 
 No save loaded: `ServerMgr`'s `SpawnMapEntities(FindMapEntities())` = `entity::map_spawn::spawn_fresh`
