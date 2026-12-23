@@ -70,6 +70,7 @@ pub struct BaseFields {
     /// `Door.useCastNoClipChecks` / `BuildingBlock.useCastNoClipChecks`.
     pub use_cast_noclip_checks: bool,
     pub firework: Option<super::firework::FireworkFields>,
+    pub confetti: Option<super::firework::ConfettiFields>,
     pub landmine: Option<super::landmine::LandmineFields>,
     pub gun_trap: Option<super::turret::GunTrapFields>,
     pub flame_turret: Option<super::turret::FlameTurretFields>,
@@ -252,6 +253,7 @@ impl BaseFields {
             storage_allowed_item: if is("StorageContainer") { [item(v, "allowedItem"), item(v, "allowedItem2")] } else { [None, None] },
             use_cast_noclip_checks: b(v, "useCastNoClipChecks", false),
             firework: super::firework::parse(v, chain),
+            confetti: super::firework::parse_confetti(v, chain),
             landmine: super::landmine::parse(v, chain),
             gun_trap: super::turret::parse_gun_trap(v, chain),
             flame_turret: super::turret::parse_flame(v, chain),

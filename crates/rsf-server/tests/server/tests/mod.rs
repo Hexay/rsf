@@ -41,6 +41,7 @@ mod base_loot_items;
 mod loot_refused;
 mod shop_front_players;
 mod pattern_firework;
+mod confetti_cannon;
 mod base_oven;
 mod children;
 mod craft;
