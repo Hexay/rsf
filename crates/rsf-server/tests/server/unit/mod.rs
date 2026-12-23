@@ -71,6 +71,8 @@ mod item_graph;
 mod item_physics_car_shapes;
 mod item_physics_effects;
 mod item_physics_net_position;
+#[cfg(feature = "physx")]
+mod item_physics_wheel_ids;
 mod item_removes;
 mod item_take_backpack;
 mod livestock_familiarity;
@@ -119,6 +121,7 @@ mod rcon_wire;
 mod spawn_group_dungeon_cells;
 mod spawn_group_dungeon_grid;
 mod spawn_group_group_port;
+mod spawn_group_puzzle_links;
 mod spawn_group_puzzle_rad;
 mod spawn_quat;
 mod truth_ballista_nodes;

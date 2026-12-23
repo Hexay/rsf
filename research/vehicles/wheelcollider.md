@@ -189,11 +189,29 @@ vehicle constraint; vehicle updates 173/173 exact).
   the entity-scene move). Boot-save load order: pedaltrike (0 freed, 1), two ridablehorses (2, 3; one 1-body
   constraint each), cars 2572 (4 freed, 5), 2596 (6, 7), 2612 (8, 9); then 2572's camper attach re-inserts its actor
   (RigidSim 12125 → 12606) and rebuilds 5 → 10. Ram activation: door 5, ram 8 6 freed then 4 0, joint 11.
-  Root-body WheelCollider vehicles (cars, trike, ram) build twice on activation, the door's once: cause unknown
-  (not ConfigureVehicleSubsteps: CarPhysics is made in ServerInit, after). Frees: horses 2 3 (frame +132), cars
+  Vehicles with more than two wheels build again as they grow (§ Constraint ids). Frees: horses 2 3 (frame +132), cars
   on CarPhysics sleep (disable_wheels_when_sleeping), trike 1 later.
 - A ConstraintSim (so its id) is also destroyed and re-made when an attached actor leaves and re-enters the scene
   (ScConstraintSim.cpp), so re-inserts free and draw ids like rebuilds.
+
+## Constraint ids
+
+Ours: rsf-physx `constraint_pool` (the pool), `given_ids` (ids set on our scene's constraints), rsf-server
+`physx/wheel_ids` (who holds which) and `physx/wheel_stand_ins`. Addresses are UnityPlayer.so 26139947.
+- Pool: the last freed id comes back first, freed ids only after the step; freeing the highest shrinks the range.
+- Wheels: the first makes a vehicle with 2 slots; with no slot free a new one with 2 more is made, then the old one
+  freed. One constraint, so one id, per 4 slots (0x17370d0, 0x1735640).
+- Re-insert: a shape that brings an actor outside an aggregate to 129 moves it into one of its own, out of the scene
+  and back (0x15b0e60). Assumed: the aggregate stays when shapes leave.
+- Free: the last wheel switched off frees the vehicle and its ids (0x1737b50): a horse's after 5 s at rest,
+  CarPhysics' after 10 s.
+- Order: the save's file order at load, children's colliders after all entities; assumed later: kills, then spawns
+  by net id. A sidecar takes its root's wheels, its hinge body's, then its joint; the ram's door comes first.
+- Solve: ids descending in blocks of four; fewer than four left over are solved one by one, which rounds differently.
+  A lane reaches the others by its presence only (`a_lane_beside_a_car_counts_by_its_presence_only`).
+- Stand-ins: a resting horse, sidecar bike or crane is a shapeless body with its wheels as a PxVehicle. Its RigidSim
+  id is a reserved one (`World::reserve_rigid_id`): the vehicle's id is its kinematic actor's, and PhysX reads
+  RigidSim ids for shape pairs and queries only.
 
 ## Ram server plan (parked 2026-12-13, data/tracked/ram-physics.toml)
 
@@ -207,11 +225,7 @@ Parked by main: 3–4 days for no live payload≠ movement (breadth before exact
    and DoorAngle (HingeJoint.angle, native: still to derive) into vehicle/update.rs `ram_wheel_and_door`.
 5. Stand-ins, then pin det ram-land and check our `World::constraints` against ramland-6 cids with no seeding.
 
-Stand-ins (main's conditions, 2026-12-13): a placeholder PxConstraint (no rows: ids only, never solving) per
-vanilla vehicle block or joint of rides we don't simulate (pedaltrike, ridablehorse, bikes), created and freed only
-by our ported entity events (activation, re-insert, sleep wheel-disable, destroy), never captured ids or a
-per-entity table; one module, one doc comment (mirrors unsimulated rides' constraint lifecycle; real simulation
-replaces it); build-twice on activation stays TODO(exact) citing the ramland-6 evidence line above.
+Stand-ins: § Constraint ids.
 Without the trike and horses the ram blocks would draw (0, 7): reversed solve order, about 26 exact steps lost.
 
 Live entries: their scene holds the whole map's vehicle history, so the free list at window start is unknown.

@@ -20,6 +20,13 @@ pub fn transform_pose(world: &World, e: Entity) -> Option<Pose> {
     world.get::<Transform>(e).map(|t| (t.position.into(), t.rotation.into()))
 }
 
+/// `e`'s actor pose (p xyz, q xyzw) from its Transform.
+pub fn pose_of(world: &World, e: Entity) -> Option<[f32; 7]> {
+    let (p, _) = transform_pose(world, e)?;
+    let q = crate::entity::bounds::rotation_of(world, e);
+    Some([p.x, p.y, p.z, q.x, q.y, q.z, q.w])
+}
+
 /// Per `(e, last pose)`, the Transform assigned since the last write-back and its actor pose (p xyz, q xyzw): the
 /// caller teleports the actor there, waking it (Unity's transform sync).
 pub fn moved(world: &World, actors: &[(Entity, Pose)]) -> Vec<Option<(Pose, [f32; 7])>> {
