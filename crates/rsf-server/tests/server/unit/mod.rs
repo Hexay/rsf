@@ -65,6 +65,8 @@ mod io_plugin_hooks;
 mod item_contents;
 mod item_cooking;
 mod item_graph;
+#[cfg(feature = "physx")]
+mod item_physics_car_shapes;
 mod item_physics_effects;
 mod item_physics_net_position;
 mod item_removes;

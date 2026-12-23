@@ -67,19 +67,21 @@ bool rsfpx_vehicle_sdk(RsfWorld* w, uint32_t mode) {
     return true;
 }
 
-static void set_suspension(PxVehicleWheelsSimData& sim, uint32_t i, const RsfWheel& x) {
-    PxVehicleSuspensionData sd;
-    sd.mSpringStrength = x.spring; sd.mSpringDamperRate = x.damper; sd.mMaxCompression = x.max_compression;
-    sd.mMaxDroop = x.max_droop; sd.mSprungMass = x.sprung_mass;
-    sim.setSuspensionData(i, sd);
+static void set_offsets(PxVehicleWheelsSimData& sim, uint32_t i, const RsfWheel& x) {
     sim.setWheelCentreOffset(i, v3(x.centre));
     sim.setSuspForceAppPointOffset(i, v3(x.susp_app));
     sim.setTireForceAppPointOffset(i, v3(x.tire_app));
 }
 
-// The suspension data and offsets of every wheel, its dynamic state kept.
-void rsfpx_vehicle_suspension(RsfVehicle* v, const RsfWheel* wh) {
-    for (uint32_t i = 0; i < v->n; i++) set_suspension(v->veh->mWheelsSimData, i, wh[i]);
+// Every wheel's sprung mass and offsets, as Unity's ResetSprungMasses writes them; the rest of its data is kept.
+void rsfpx_vehicle_reset_sprung_masses(RsfVehicle* v, const RsfWheel* wh) {
+    PxVehicleWheelsSimData& sim = v->veh->mWheelsSimData;
+    for (uint32_t i = 0; i < v->n; i++) {
+        PxVehicleSuspensionData sd = sim.getSuspensionData(i);
+        sd.mSprungMass = wh[i].sprung_mass;
+        sim.setSuspensionData(i, sd);
+        set_offsets(sim, i, wh[i]);
+    }
 }
 
 RsfVehicle* rsfpx_vehicle_new(RsfWorld* w, uint32_t body, const RsfWheel* wh, uint32_t n, uint32_t sim_flags) {
@@ -94,10 +96,14 @@ RsfVehicle* rsfpx_vehicle_new(RsfWorld* w, uint32_t body, const RsfWheel* wh, ui
         PxVehicleWheelData wd;
         wd.mRadius = x.radius; wd.mWidth = x.width; wd.mMass = x.mass; wd.mMOI = x.moi; wd.mDampingRate = x.damping;
         wd.mMaxBrakeTorque = 1e9f; wd.mMaxHandBrakeTorque = 0; wd.mMaxSteer = PxPi * 0.5f; wd.mToeAngle = 0;
+        PxVehicleSuspensionData sd;
+        sd.mSpringStrength = x.spring; sd.mSpringDamperRate = x.damper; sd.mMaxCompression = x.max_compression;
+        sd.mMaxDroop = x.max_droop; sd.mSprungMass = x.sprung_mass;
         PxVehicleTireData td;
         sim->setWheelData(i, wd);
+        sim->setSuspensionData(i, sd);
         sim->setTireData(i, td);
-        set_suspension(*sim, i, x);
+        set_offsets(*sim, i, x);
         sim->setSuspTravelDirection(i, v3(x.susp_dir));
         sim->setSceneQueryFilterData(i, PxFilterData(x.layer_mask, body + 1, 0, 0));
         sim->setWheelShapeMapping(i, -1);

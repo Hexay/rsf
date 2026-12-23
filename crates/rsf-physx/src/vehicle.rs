@@ -69,7 +69,7 @@ pub struct VehicleOut {
 unsafe extern "C" {
     fn rsfpx_vehicle_sdk(w: *mut c_void, mode: u32) -> bool;
     fn rsfpx_vehicle_new(w: *mut c_void, body: u32, wheels: *const Wheel, n: u32, flags: u32) -> *mut c_void;
-    fn rsfpx_vehicle_suspension(v: *mut c_void, wheels: *const Wheel);
+    fn rsfpx_vehicle_reset_sprung_masses(v: *mut c_void, wheels: *const Wheel);
     fn rsfpx_vehicle_rest(v: *mut c_void);
     fn rsfpx_vehicle_raycast(v: *mut c_void, out: *mut WheelRay);
     fn rsfpx_vehicle_update(v: *mut c_void, dt: f32, gravity: *const f32, out: *mut WheelOut, vo: *mut VehicleOut, inject: *const f32);
@@ -158,10 +158,11 @@ impl Vehicle {
         unsafe { rsfpx_vehicle_rest(self.raw) }
     }
 
-    /// Every wheel's suspension data and offsets anew; speeds, angles and jounces stay.
-    pub fn set_suspension(&mut self, wheels: &[Wheel]) {
+    /// WheelCollider.ResetSprungMasses: every wheel's sprung mass, centre and force points from `wheels`; its travel, radius
+    /// and moving state stay.
+    pub fn reset_sprung_masses(&mut self, wheels: &[Wheel]) {
         assert_eq!(wheels.len(), self.n, "one frame per wheel");
-        unsafe { rsfpx_vehicle_suspension(self.raw, wheels.as_ptr()) }
+        unsafe { rsfpx_vehicle_reset_sprung_masses(self.raw, wheels.as_ptr()) }
     }
 
     /// Its first 256 words: the dyn data, then (stock layout) the block's constraint shader data.
@@ -198,7 +199,7 @@ mod tests {
     use crate::{Body, SceneCfg, Shape, World};
 
     #[test]
-    fn a_new_suspension_frame_keeps_the_wheel_state() {
+    fn reset_sprung_masses_moves_the_wheels_and_keeps_their_travel_and_state() {
         let _one = crate::one_world();
         let mut w = World::new(&SceneCfg::default()).expect("scene");
         let body = Body { mass: 100.0, inertia: [50.0; 3], body_flags: 0, ..Body::kinematic() };
@@ -213,7 +214,8 @@ mod tests {
         let state: Vec<u32> = (1..=24u8).map(|i| f32::from(i).to_bits()).collect();
         v.seed_dyn(&state);
         let before = w.vehicle_raycast(&mut v);
-        v.set_suspension(&wheels(-0.25, 30.0));
+        // the ray starts max_compression + radius above the centre: a new travel would move it further
+        v.reset_sprung_masses(&wheels(-0.25, 30.0).map(|x| Wheel { max_compression: 0.5, max_droop: 0.25, radius: 0.75, ..x }));
         let after = w.vehicle_raycast(&mut v);
         assert_eq!(v.dyn_words()[..24], state);
         for (a, b) in before.iter().zip(&after) {
