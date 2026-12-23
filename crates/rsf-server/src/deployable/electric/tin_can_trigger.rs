@@ -12,11 +12,12 @@ use crate::deployable::small::entities_port::{TinCanTrigger, WireOutcome, WireTo
 use crate::entity::bounds::{position, rotation_of};
 use crate::entity::net_cached::{net_cached, put_slot, take_slot};
 use crate::entity::saved::Restored;
-use crate::entity::trigger_frame::trigger_frame;
+use crate::entity::trigger_frame::prefab_trigger;
 use crate::entity::{NetId, NetIndex, Networkable, player_flags};
 use crate::math::unity::{add_v, distance_v, scale_v, sub_v};
 use crate::physics::Physics;
-use crate::truth::Prefabs;
+
+const TRIGGER: &str = "PlayerDetectionTrigger";
 
 /// `wireOrigin.localPosition`.
 const WIRE_ORIGIN: Vec3 = v3(-0.11384256, 1.0211657, -0.010747274);
@@ -42,17 +43,10 @@ fn cans(world: &mut World) -> Cans {
     Cans(cans)
 }
 
-/// The prefab's `trigger` at the can's pose, and its `interestLayers`.
-fn prefab_trigger(world: &World, e: Entity) -> Option<(Volume, i32)> {
-    let id = world.get::<Networkable>(e)?.prefab_id;
-    let t = world.resource::<Prefabs>().get(id)?.components.of_type("PlayerDetectionTrigger").next()?;
-    Some((t.world_volumes(&trigger_frame(world, e)).into_iter().next()?, t.interest_layers))
-}
-
 /// port: TinCanAlarm.UpdateTrigger — its volume; `None` while off.
 #[crate::probe::hit]
 fn volume(world: &World, e: Entity) -> Option<Volume> {
-    let (default, _) = prefab_trigger(world, e)?;
+    let (default, _) = prefab_trigger(world, e, TRIGGER)?;
     let Some(record) = world.get::<Restored>(e).and_then(|r| r.0.tin_can_alarm.as_ref()) else { return Some(default) };
     let end = v3(record.end_point.x, record.end_point.y, record.end_point.z);
     if end == Vec3::ZERO {
@@ -99,7 +93,7 @@ pub fn step(world: &mut World) {
     trips.0.retain(|id, _| cans.0.iter().any(|(c, _)| c == id));
     for &(id, e) in &cans.0 {
         let trip = trips.0.entry(id).or_default();
-        let Some((_, mask)) = prefab_trigger(world, e) else { continue };
+        let Some((_, mask)) = prefab_trigger(world, e, TRIGGER) else { continue };
         let mut now = volume(world, e).map_or_else(Vec::new, |v| phys.world.overlap_owners(&v, &QueryFilter::mask(mask)));
         now.sort_unstable();
         for &o in now.iter().filter(|o| !trip.contents.contains(o)) {

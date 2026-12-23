@@ -18,10 +18,10 @@ pub const TRY_UNLOCK: u32 = 1_718_262;
 pub const UNLOCK_WITH_CODE: u32 = 418_605_506;
 
 /// `codelock.maxfailedattempts` / `codelock.lockoutcooldown` (convars.json defaults).
-const MAX_FAILED_ATTEMPTS: f32 = 8.0;
-const LOCKOUT_COOLDOWN: f32 = 900.0;
+pub const MAX_FAILED_ATTEMPTS: f32 = 8.0;
+pub const LOCKOUT_COOLDOWN: f32 = 900.0;
 /// `CodeLock.blockwarning`.
-const BLOCK_WARNING: (&str, &str) = (
+pub const BLOCK_WARNING: (&str, &str) = (
     "codelock.blockwarning",
     "Further failed attempts will block code entry for some time",
 );
@@ -98,7 +98,7 @@ pub fn on_rpc(world: &mut World, player: Entity, l: Entity, id: u32, args: &[u8]
 }
 
 /// `StringEx.IsNumeric`: .NET's `^[0-9]+$`, whose `$` also matches before a final newline.
-fn is_numeric(s: &str) -> bool {
+pub fn is_numeric(s: &str) -> bool {
     let s = s.strip_suffix('\n').unwrap_or(s);
     !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit())
 }
@@ -255,7 +255,7 @@ fn unlock_with_code(world: &mut World, player: Entity, l: Entity, r: &mut NetRea
 }
 
 /// `BasePlayer.Hurt(amount, ElectricShock, lock, useProtection: false)`.
-fn shock(world: &mut World, player: Entity, l: Entity, amount: f32) {
+pub fn shock(world: &mut World, player: Entity, l: Entity, amount: f32) {
     let at = crate::entity::bounds::position(world, player).unwrap_or_default();
     let from = crate::entity::bounds::position(world, l).unwrap_or_default();
     let t = crate::truth::fields::damage_type("ElectricShock").unwrap_or(20);
