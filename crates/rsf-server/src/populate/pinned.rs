@@ -241,6 +241,12 @@ pub fn frame(world: &mut World) {
             continue;
         };
         let group: Vec<Entity> = p.sink_group.iter().filter_map(|u| index.get(&NetId(*u)).copied()).collect();
-        super::junkpile::sink_and_destroy(world, pile, &group);
+        super::junkpile::sink_and_destroy(world, pile, |w| {
+            for e in group {
+                if w.get_entity(e).is_ok() {
+                    crate::entity::kill::kill(w, e);
+                }
+            }
+        }, |_| {});
     }
 }

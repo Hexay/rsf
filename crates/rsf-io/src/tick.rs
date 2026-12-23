@@ -70,7 +70,7 @@ pub fn method(name: &str) -> &'static str {
     match name {
         "AddCharge" => "ElectricBattery.AddCharge",
         "TickUsage" => "ElectricBattery.TickUsage",
-        DECAY => "ItemBasedFlowRestrictor.TickPassthroughItemDecay",
+        DECAY => DECAY_TICK,
         windmill::WIND_UPDATE => WIND_UPDATE,
         detector::UPDATE_PASSTHROUGH => UPDATE_PASSTHROUGH,
         pump::CREATE_WATER => CREATE_WATER,
@@ -169,14 +169,19 @@ pub fn run_invoke(io: &mut Io, id: u64, name: &str) {
         crate::tesla::DISCHARGE => io.host_invokes.push((id, crate::tesla::DISCHARGE)),
         crate::purifier::CONVERT_WATER => crate::purifier::convert_water_invoke(io, id),
         crate::purifier::CHECK_COOL_DOWN => io.host_invokes.push((id, crate::purifier::CHECK_COOL_DOWN_METHOD)),
-        DECAY | windmill::WIND_UPDATE | detector::UPDATE_PASSTHROUGH | pump::CREATE_WATER | sprinkler::DO_SPLASH | crate::laser::VISIBILITY_CHECK | crate::fog::CHECK_TRIGGER => {
-            io.host_invokes.push((id, method(name)))
-        }
+        DECAY => io.host_invokes.push((id, DECAY_TICK)),
+        windmill::WIND_UPDATE => io.host_invokes.push((id, WIND_UPDATE)),
+        detector::UPDATE_PASSTHROUGH => io.host_invokes.push((id, UPDATE_PASSTHROUGH)),
+        pump::CREATE_WATER => io.host_invokes.push((id, CREATE_WATER)),
+        sprinkler::DO_SPLASH => io.host_invokes.push((id, DO_SPLASH)),
+        crate::laser::VISIBILITY_CHECK => io.host_invokes.push((id, crate::laser::VISIBILITY_CHECK)),
+        crate::fog::CHECK_TRIGGER => io.host_invokes.push((id, crate::fog::CHECK_TRIGGER)),
         _ => debug_assert!(false, "unknown IO invoke {name}"),
     }
 }
 
 /// Host invokes that ask the engine: the host runs them with its [`Env`] ([`run_host_invoke`]).
+pub const DECAY_TICK: &str = "ItemBasedFlowRestrictor.TickPassthroughItemDecay";
 pub const WIND_UPDATE: &str = "ElectricWindmill.WindUpdate";
 pub const UPDATE_PASSTHROUGH: &str = "HBHFSensor.UpdatePassthroughAmount";
 pub const CREATE_WATER: &str = "WaterPump.CreateWater";

@@ -1,11 +1,39 @@
-//! What lockstep's `InvokeHandler` runs per invoke (`invoke_handler::do_tick`): ours' port where
-//! there is one; the rest are cadence only (`determinism::start`).
+//! What lockstep's `InvokeHandler` runs per invoke (`invoke_tick::do_tick`): ours' port. A method
+//! without one is listed in [`CADENCE_ONLY`] or is a bug: the handler warns once per name, and
+//! `unit::invoke_actions` fails on any name the sources schedule.
 
 use bevy_ecs::prelude::*;
 
 use super::invoke_handler::{InvokeAction, cancel_invoke};
 
-pub(super) fn run(world: &mut World, a: InvokeAction) {
+/// The scheduled methods that run nothing here, each with the reason.
+pub const CADENCE_ONLY: &[(&str, &str)] = &[
+    ("Bike.UpdateClients", "run by vehicle::update"),
+    ("ModularCar.UpdateClients", "run by vehicle::update"),
+    ("TrainCar.UpdateClients", "run by vehicle::update"),
+    ("BasePlayer.UpdateClanLastSeen", "run by clans::player"),
+    ("DynamicNavMesh.FinishBuildingNavmesh", "lands Unity's navmesh build, nothing else"),
+    ("BasePlayer.ScheduledDeath", "TODO"),
+    ("BasePlayer.StatSave", "TODO"),
+    ("BaseProjectile.DelayedModSetup", "TODO"),
+    ("BaseProjectile.DelayedModsChanged", "TODO"),
+    ("BoatAI.NightCheck", "TODO"),
+    ("BoatBuildingStation.CheckAutoClose", "TODO"),
+    ("Chicken.QueueEggDropCheck", "TODO: check that animal::chicken lays without it"),
+    ("DiveSiteBuoy.UpdateMovement", "TODO"),
+    ("Kayak.LowPriorityCheck", "TODO"),
+    ("MissionPoint.DropToGround", "TODO"),
+    ("MonumentBlocker.DecayTick", "TODO: recorded runs only (clocks::queues)"),
+    ("NPCPlayer.TickMovement", "TODO"),
+    ("PlayerBoat.CheckForPlayersAboard", "TODO"),
+    ("RadiationSphere.UpdateRadiation", "TODO"),
+    ("SimpleShark.CheckSleepState", "TODO"),
+    ("VendingMachineMapMarker.TryUpdatePosition", "TODO"),
+    ("VineSwingingTree.RefreshVineState", "TODO"),
+];
+
+/// Runs `a`'s body; false: its method has no action here.
+pub(super) fn run(world: &mut World, a: InvokeAction) -> bool {
     let e = a.key.sender;
     if crate::spawn_group::run(world, a.key.method, e) || crate::events::cargo::run_method(world, e, a.key.method) || crate::events::ch47::run_method(world, e, a.key.method)
         || crate::events::bradley::run_method(world, e, a.key.method)
@@ -17,8 +45,11 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         || crate::notify::contacts::run_method(world, a.key.method)
         || crate::events::schedule::run_method(world, e, a.key.method)
         || crate::item_physics::buoyant::run_method(world, e, a.key.method)
+        || crate::deployable::sam::run_invoke(world, e, a.key.method)
+        || crate::autoturret::run_invoke(world, e, a.key.method)
+        || crate::vehicle::decay::run_method(world, e, a.key.method)
     {
-        return;
+        return true;
     }
     match a.key.method {
         "ItemBasedFlowRestrictor.TickPassthroughItemDecay" => crate::io::fuse::tick_decay(world, e),
@@ -42,6 +73,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         crate::vehicle::crane_params::UPDATE_PARAMS => crate::vehicle::crane_params::update_params(world, e),
         crate::deployable::electric::candle::BURN => crate::deployable::electric::candle::burn(world, e),
         crate::vehicle::engine::train::HAZARDS => crate::vehicle::engine::train::check_for_hazards(world, e),
+        crate::vehicle::engine::train_damage::RESET_ENGINE_TO_NORMAL => crate::vehicle::engine::train_damage::reset_engine_to_normal(world, e),
         crate::vehicle::engine::train_signal::REFRESH => crate::vehicle::engine::train_signal::refresh_light_state(world, e),
         crate::vehicle::update::HELI_UPDATE | crate::vehicle::update::SUB_UPDATE | crate::vehicle::engine::horse::UPDATE => crate::vehicle::update::lockstep_update_invoke(world, e),
         crate::vehicle::engine::turret::REFRESH => crate::vehicle::engine::turret::refresh_gun_state(world, e),
@@ -110,8 +142,10 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         crate::npc::brain::wake_trigger::SLEEP_AI => crate::npc::brain::wake_trigger::sleep_ai(world, e),
         m if crate::animal::brain::is_predator_invoke(m) => crate::animal::brain::run_predator_invoke(world, e, m, a.key.seq),
         super::inventory_tick::INVENTORY_UPDATE => super::inventory_tick::inventory_update(world, e),
-        super::inventory_tick::TEAM_UPDATE if world.get::<super::player::Player>(e).is_some() => {
-            crate::teams::update::team_update(world, e, false);
+        super::inventory_tick::TEAM_UPDATE => {
+            if world.get::<super::player::Player>(e).is_some() {
+                crate::teams::update::team_update(world, e, false);
+            }
         }
         crate::building::block::STOP_DEMOLISHABLE => crate::building::block::stop_flag(world, e, crate::building::block::flags::DEMOLISH),
         crate::building::block::STOP_ROTATABLE => crate::building::block::stop_flag(world, e, crate::building::block::flags::CAN_ROTATE),
@@ -123,12 +157,9 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         super::loot_rads::CHECK => super::loot_rads::check_rads_in_container(world, e),
         crate::clans::HANDLE_EVENTS => crate::clans::tracker::handle_events(world),
         "NPCVendingMachine.Refill" | "NPCVendingMachine.HourCheck" => crate::deployable::display::run_npc_invoke(world, e, a.key.method),
-        m => {
-            if !crate::deployable::sam::run_invoke(world, e, m) {
-                crate::autoturret::run_invoke(world, e, m);
-            }
-        }
+        _ => return false,
     }
+    true
 }
 
 /// NPCShopKeeper.DelayedSleepEnd → BasePlayer.EndSleeping for a loaded NPC: `Sleeping` off its

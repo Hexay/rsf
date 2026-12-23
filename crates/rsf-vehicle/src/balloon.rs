@@ -9,11 +9,13 @@ pub const SCHEDULE_OFF: &str = "HotAirBalloon.ScheduleOff";
 
 const RESERVED2: i32 = 0x100;
 
-/// `inflationLevel` and `sinceLastBlast`'s zero time ([`Env::time`]), both saved.
+/// `inflationLevel` and `sinceLastBlast`'s zero time ([`Env::time`]), both saved;
+/// `lastFailedDecayPosition` (rsf-server `vehicle::decay`).
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Balloon {
     pub inflation: f32,
     pub last_blast: f32,
+    pub last_failed_decay: [f32; 3],
 }
 
 impl Balloon {

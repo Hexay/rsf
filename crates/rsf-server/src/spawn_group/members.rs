@@ -28,6 +28,7 @@ pub fn retire(world: &mut World, e: Entity) {
     let mut s = world.resource_mut::<SpawnGroups>();
     let l = &mut s.live[group];
     l.spawned.retain(|&(s, _)| s != e);
+    l.objects_removed += 1;
     if l.def.points[point].kind != PointKind::Radial {
         l.free[point] = true;
     }

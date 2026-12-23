@@ -5,7 +5,7 @@
 //! not ported are cadence only: their jitter draws, nothing else. The tick: `super::invoke_tick`;
 //! `InvokeHandlerFixedTime`'s list is the same type (`super::invoke_fixed`).
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 
 use bevy_ecs::prelude::*;
 
@@ -85,6 +85,8 @@ pub struct InvokeHandler {
     pub(super) spawning: Vec<Entity>,
     /// The installed start rows' sort keys until the start frame's normalize (`determinism::start_list::normalize`).
     pub(crate) start_keys: Option<HashMap<Key, String>>,
+    /// The methods that came due without an action (`super::invoke_actions`).
+    pub unhandled: BTreeSet<&'static str>,
 }
 
 impl InvokeHandler {

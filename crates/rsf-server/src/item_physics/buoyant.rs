@@ -116,6 +116,6 @@ pub fn run_method(world: &mut World, e: Entity, method: &str) -> bool {
     #[cfg(not(feature = "physx"))]
     {
         let _ = (world, e);
-        method == CHECK_SLEEP
+        method.starts_with("Buoyancy.")
     }
 }
