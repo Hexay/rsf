@@ -93,11 +93,6 @@ pub fn run_player(world: &mut World, conn: ConnId, arg: &Arg, admin: bool) -> Op
             super::admin_entity::entid(world, args);
             None
         }
-        ("server", "save") if admin => {
-            crate::persist::boot_cache::invalidate_all(world);
-            crate::persist::do_automated_save(world, true);
-            None
-        }
         ("global", "respawn_sleepingbag") => {
             crate::base::respawn::respawn_sleepingbag(world, player, args)
         }

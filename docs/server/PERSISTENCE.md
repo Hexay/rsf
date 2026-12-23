@@ -9,11 +9,18 @@
 +server.saveinterval 600 +server.savebackupcount 2
 ```
 
-Saves: every `server.saveinterval` s (`save_regularly`, Housekeeping 1 Hz), the admin console's
-`server.save` (`conn/console.rs`, auth level ≥ 1, no reply), and shutdown (`Sim::shutdown`: kick
-everyone — they become sleepers — then save, as `ServerMgr.Shutdown`). Without `rsf.persist`
+Saves: every `server.saveinterval` s (`save_regularly`, Housekeeping 1 Hz), `server.save`
+(`persist::save_command`: any admin source, no reply), and shutdown (`Sim::shutdown`: kick
+everyone — they become sleepers — then `server.save`, as `ServerMgr.Shutdown`). Without `rsf.persist`
 nothing is written. Writes go to `<path>.new`, flushed, renamed over `<path>`; before that
 `ShiftSaveBackups` moves `<path>.1…` (at least 2 kept, `<path>.1` is the previous save).
+
+## Save cache (`boot_cache.rs`)
+
+An autosave reuses each entity's bytes until an `InvalidateNetworkCache` clears them, as vanilla's does;
+`server.save` and shutdown clear them all first. `+rsf.savecheck <out.tsv>` (off by default) lists, before each save,
+every field where kept bytes differ from the entity now: time, uid, type, field, kept, now (`cache_audit.rs`).
+Each such field is either stale in vanilla too, or a missing invalidation here.
 
 ## Format and order (`write.rs`, `save_list.rs`)
 
@@ -189,7 +196,7 @@ Wall clock: `Persist.epoch0` (one read at startup) makes `Epoch.Current` (cupboa
 ## Not yet
 
 Offline metabolism of sleepers (W4's), putting items into a sleeper, the sleeper's safe-zone
-death, `ReserveBotIds`, the duplicate-player check, the save cache (we re-save every entity),
+death, `ReserveBotIds`, the duplicate-player check,
 `navmesh` files, the burned container uids vanilla's load takes in `StorageContainer.ServerInit`.
 
 ## Still unrecorded

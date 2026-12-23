@@ -14,6 +14,7 @@ use bevy_ecs::prelude::*;
 use bevy_ecs::world::WorldId;
 
 use super::save_list::{SaveList, Slot};
+use crate::deployable::ctx;
 use crate::entity::{Networkable, contents_dirty, net_cache};
 use crate::math::Vec3;
 use crate::probe::V;
@@ -22,6 +23,9 @@ struct Kept {
     bytes: Arc<[u8]>,
     /// Where it was filled, for ours' moves that bypass `TransformChanged` ([`moved`]).
     pose: Option<(Vec3, Vec3)>,
+    /// `flags` at the fill: after a Load only `SetFlagLocal` and `FlagsUpdateScope.Set` write them, and every
+    /// `FlagsUpdateMode` clears the cache, so other flags now mean it was cleared.
+    flags: i32,
 }
 
 struct Boot {
@@ -57,7 +61,7 @@ pub fn warm_up(world: &mut World) {
     }
 }
 
-fn live(world: &World) -> Vec<Entity> {
+pub(super) fn live(world: &World) -> Vec<Entity> {
     world.get_resource::<SaveList>().map_or_else(Vec::new, |list| {
         list.iter().filter_map(|s| if let Slot::Live(e) = s { Some(*e) } else { None }).collect()
     })
@@ -109,11 +113,11 @@ fn moved(world: &World, e: Entity, at: Option<(Vec3, Vec3)>) -> bool {
 /// `e`'s `_SaveCache`.
 pub fn kept(world: &World, e: Entity) -> Option<Arc<[u8]>> {
     let id = world.get::<Networkable>(e)?.id.0;
-    let (bytes, at) = BOOT.with_borrow(|b| {
+    let (bytes, at, flags) = BOOT.with_borrow(|b| {
         let k = b.as_ref().filter(|b| b.world == world.id())?.kept.get(&id)?;
-        Some((k.bytes.clone(), k.pose))
+        Some((k.bytes.clone(), k.pose, k.flags))
     })?;
-    (!moved(world, e, at) && !contents_dirty::pending(world, e)).then_some(bytes)
+    (flags == ctx::flags(world, e) && !moved(world, e, at) && !contents_dirty::pending(world, e)).then_some(bytes)
 }
 
 /// `e`'s cache as a save just built it; a no-op while caches are off.
@@ -123,10 +127,10 @@ pub fn keep(world: &mut World, e: Entity, bytes: &[u8]) {
     }
     contents_dirty::apply(world, e);
     let Some(id) = world.get::<Networkable>(e).map(|n| n.id.0) else { return };
-    let pose = net_cache::pose(world, e);
+    let (pose, flags) = (net_cache::pose(world, e), ctx::flags(world, e));
     BOOT.with_borrow_mut(|b| {
         if let Some(b) = b {
-            b.kept.insert(id, Kept { bytes: bytes.into(), pose });
+            b.kept.insert(id, Kept { bytes: bytes.into(), pose, flags });
         }
     });
 }

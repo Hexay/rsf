@@ -123,6 +123,8 @@ pub struct ServerConfig {
     pub save_interval: u32,
     /// `server.savebackupcount` (2; at least 2 are kept).
     pub save_backup_count: i32,
+    /// `rsf.savecheck <out.tsv>`: `persist::cache_audit`.
+    pub save_check: Option<PathBuf>,
     /// `antihack.server_occlusion_*`, `rsf.serverocclusion`, `rsf.occlusion <grid|none>`.
     pub occlusion: crate::occlusion::OcclusionConvars,
     /// `rsf.epoch <unix seconds>`: the epoch at boot (sim second `rsf.clock`) instead of the wall clock (lockstep
@@ -191,6 +193,7 @@ impl ServerConfig {
             persist: None,
             save_interval: 600,
             save_backup_count: 2,
+            save_check: None,
             occlusion: Default::default(),
             epoch: None,
             clock: Default::default(),

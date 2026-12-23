@@ -1,4 +1,5 @@
 use bevy_ecs::prelude::*;
+use rsf_server::base::flags::{BaseFlags, OPEN};
 use rsf_server::deployable::quarry::Quarry;
 use rsf_server::entity::net_cache::{fill, live};
 use rsf_server::entity::{NetId, NetworkDirty, Networkable};
@@ -62,6 +63,24 @@ fn a_send_clears_at_the_call() {
     keep(&mut w, e, b"new");
     rsf_server::entity::net_cache::invalidate_queued(&mut w, e, false);
     assert!(kept(&w, e).is_some());
+}
+
+/// Every `FlagsUpdateMode` clears the cache, also where ours writes the flags with no call.
+#[test]
+fn a_flag_change_drops_the_save_cache() {
+    let mut w = World::new();
+    let e = w.spawn((net(5), BaseFlags(0))).id();
+    start_empty(&w);
+    keep(&mut w, e, b"closed");
+    assert!(kept(&w, e).is_some());
+    w.get_mut::<BaseFlags>(e).unwrap().0 = OPEN;
+    assert!(kept(&w, e).is_none());
+}
+
+/// `server.save` is a server command: stdin, RCON and ServerMgr.Shutdown reach it, not only a client.
+#[test]
+fn server_save_runs_without_a_player() {
+    assert!(rsf_server::admin::find("server.save").is_some());
 }
 
 /// MiningQuarry.ServerInit: its fuel storage's and hopper's `onDirty` clear the quarry's too.
