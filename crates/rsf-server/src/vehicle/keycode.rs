@@ -4,9 +4,12 @@
 use bevy_ecs::prelude::*;
 use rsf_net::{NetReader, RpcMessage};
 
+use super::loot;
 use super::modular_car::lock;
 use crate::deployable::ctx::{Args, rpc_group};
+use crate::entity::bounds::{distance, eyes_position};
 use crate::entity::rpc_server::RpcError;
+use crate::loot::panel::player_open_loot;
 use crate::rpc_surface::dispatch::{conditions, decl_for};
 
 // TODO: ModularCarGarage's RPC_RequestAddLock, RPC_RequestRemoveLock and RPC_RequestNewCode, with the lift (`rsf_io::garage`)
@@ -29,7 +32,7 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
         return Ok(true);
     }
     match decl.method {
-        "RPC_Open" => super::loot::open_module_storage(world, player, target),
+        "RPC_Open" => open_storage(world, player, target),
         "RPC_DestroyLock" => {
             if let Some(car) = lock::car_of_module(world, target)
                 && lock::player_can_destroy_lock(world, target, car, player)
@@ -55,9 +58,29 @@ fn keycode(world: &mut World, player: Entity, target: Entity, key: &str, msg: &R
         return Ok(());
     }
     match key {
-        "ModularCar.RPC_OpenFuelWithKeycode" => super::loot::open_fuel(world, player, car),
+        "ModularCar.RPC_OpenFuelWithKeycode" => open_fuel(world, player, car),
         "ModularCar.RPC_TryMountWithKeycode" => super::mount::wants_mount(world, player, car)?,
-        _ => super::loot::open_module_storage(world, player, target),
+        _ => open_storage(world, player, target),
     }
     Ok(())
+}
+
+/// `CanBeLooted`, then `EntityFuelSystem.LootFuel`.
+fn open_fuel(world: &mut World, player: Entity, car: Entity) {
+    if loot::car_can_be_looted(world, car, player)
+        && let Some(s) = loot::fuel_storage(world, car)
+        && distance(world, s, eyes_position(world, player)) <= 3.0
+    {
+        player_open_loot(world, player, s);
+    }
+}
+
+/// port: VehicleModuleStorage.TryOpen — the module's own `CanBeLooted` before the container's toasts.
+#[crate::probe::hit]
+fn open_storage(world: &mut World, player: Entity, module: Entity) {
+    if let Some(&s) = super::engine::car::children(world, module, "StorageContainer").first()
+        && loot::modules_allow_loot(world, s, player)
+    {
+        player_open_loot(world, player, s);
+    }
 }

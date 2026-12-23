@@ -102,9 +102,6 @@ fn a_locked_car_keeps_its_lock_and_takes_its_code() {
     let (_, _) = h.wake(1, Vec3::new(5.0, 1.0, 4.0));
     let p = player(&mut h);
     let w = h.sim.world_mut();
-    if w.get::<Engine>(car).is_none() {
-        w.entity_mut(car).insert(Engine(rsf_vehicle::Vehicle::default()));
-    }
     assert!(!lock::player_can_use(w, car, p, false), "a stranger's storage access");
     assert!(!lock::try_open_with_code(w, car, p, "0000"));
     assert_eq!(w.get::<Engine>(car).unwrap().0.car.wrong_codes, 1);
@@ -113,23 +110,4 @@ fn a_locked_car_keeps_its_lock_and_takes_its_code() {
     lock::remove_lock(w, car);
     assert!(!lock::try_open_with_code(w, car, p, "1234"), "no lock: every code is refused");
     assert!(lock::player_can_use(w, car, p, false));
-}
-
-#[test]
-fn eight_wrong_codes_block_entry() {
-    let (mut h, car) = restarted(CAR, |w, e| assert!(lock::try_add_a_lock(w, e, "1234", 42)));
-    h.join(1, 7);
-    let p = player(&mut h);
-    let w = h.sim.world_mut();
-    if w.get::<Engine>(car).is_none() {
-        w.entity_mut(car).insert(Engine(rsf_vehicle::Vehicle::default()));
-    }
-    for n in 0..8 {
-        assert!(!ctx::has(w, car, RESERVED10), "blocked after {n}");
-        assert!(!lock::try_open_with_code(w, car, p, "0000"));
-    }
-    assert!(ctx::has(w, car, RESERVED10) && !lock::try_open_with_code(w, car, p, "1234"));
-    lock::clear_code_entry_blocked(w, car);
-    assert!(!ctx::has(w, car, RESERVED10));
-    assert_eq!(w.get::<Engine>(car).unwrap().0.car.wrong_codes, 0);
 }

@@ -187,32 +187,11 @@ pub fn drop_storage_unit(world: &mut World, vehicle: Entity) {
 /// port: ModularCar.CanBeLooted — a player mounted on it, else the lock's leave (General), the car off and
 /// alive (`BaseVehicle.CanBeLooted`).
 #[crate::probe::hit]
-fn car_can_be_looted(world: &World, car: Entity, player: Entity) -> bool {
+pub(super) fn car_can_be_looted(world: &World, car: Entity, player: Entity) -> bool {
     mounted_under(world, player, car)
         || (super::modular_car::lock::player_can_use(world, car, player, false)
             && !flags::has(world, car, ON)
             && !crate::combat::state::is_dead(world, car))
-}
-
-/// ModularCar.RPC_OpenFuel's body.
-pub fn open_fuel(world: &mut World, player: Entity, car: Entity) {
-    let fuel = super::prefab(world, car).cloned().and_then(|i| child_storage(world, &i, car, "fuelStoragePrefab"));
-    if let Some(s) = fuel
-        && car_can_be_looted(world, car, player)
-        && distance(world, s, eyes_position(world, player)) <= 3.0
-    {
-        player_open_loot(world, player, s);
-    }
-}
-
-/// port: VehicleModuleStorage.TryOpen — the module's own `CanBeLooted` before the container's toasts.
-#[crate::probe::hit]
-pub fn open_module_storage(world: &mut World, player: Entity, module: Entity) {
-    if let Some(&s) = super::engine::car::children(world, module, "StorageContainer").first()
-        && modules_allow_loot(world, s, player)
-    {
-        player_open_loot(world, player, s);
-    }
 }
 
 /// port: VehicleModuleStorage.DoServerDestroy — `vehicle.vehiclesdroploot` (on): `GetContainer()`

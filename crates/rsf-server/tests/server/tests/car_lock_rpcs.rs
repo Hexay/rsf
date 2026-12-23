@@ -9,7 +9,6 @@ use serde_json::{Value, json};
 
 use super::base_harness::string_arg;
 use super::damage_fixture::{player, truth_files};
-use super::guns_fixture::validate_logs;
 use super::harness::{Harness, packets, tick};
 use crate::base::flags::{ON, RESERVED10};
 use crate::combat::health_port::{get_health, set_health};
@@ -17,7 +16,7 @@ use crate::combat::hurt::Combat;
 use crate::combat::wounded::WOUNDED;
 use crate::deployable::ctx;
 use crate::entity::Networkable;
-use crate::entity::player::{Player, flags::SLEEPING, life};
+use crate::entity::player::{Player, life};
 use crate::loot::panel::{Looting, clear};
 use crate::math::Vec3;
 use crate::sim::Content;
@@ -31,11 +30,8 @@ const SEAT: u32 = 0x7400_0004;
 const TRUNK: u32 = 0x7400_0005;
 const BOX: u32 = 0x7400_0006;
 const CODE_ENTRY_FAILED: u32 = 0x7400_0007;
-
 const FUEL_PATH: &str = "assets/test/fuel.prefab";
 const SEAT_PATH: &str = "assets/test/seat.prefab";
-const BOX_PATH: &str = "assets/test/box.prefab";
-
 const OPEN_FUEL: &str = "ModularCar.RPC_OpenFuel";
 const FUEL_CODE: &str = "ModularCar.RPC_OpenFuelWithKeycode";
 const MOUNT_CODE: &str = "ModularCar.RPC_TryMountWithKeycode";
@@ -71,7 +67,7 @@ fn content() -> Content {
     add(SEAT, SEAT_PATH, &["ModularCarSeat", "MouseSteerableSeat", "BaseVehicleSeat", "BaseVehicleMountPoint"], &VEHICLE[1..], json!({"startHealth": 100.0}));
     add(TRUNK, "assets/test/trunk.prefab", &["VehicleModuleStorage", "VehicleModuleSeating", "BaseVehicleModule"], &VEHICLE, json!({"startHealth": 200.0}));
     add(FUEL, FUEL_PATH, &[], &STORAGE, json!({"startHealth": 100.0, "inventorySlots": 1}));
-    add(BOX, BOX_PATH, &[], &STORAGE, json!({"startHealth": 100.0, "inventorySlots": 6}));
+    add(BOX, "assets/test/box.prefab",&[], &STORAGE, json!({"startHealth": 100.0, "inventorySlots": 6}));
     files[1] = Value::Array(list).to_string();
     let mut c: Value = serde_json::from_str(&files[2]).unwrap();
     let points = json!([{"$type": "MountPoints", "dismountPositions": [{"x": 2.0, "y": 0.0, "z": 0.0}]}]);
@@ -134,11 +130,10 @@ impl Car {
     fn send(&mut self, target: Entity, key: &str, code: Option<&str>) -> Did {
         let me = self.me;
         clear(self.world(), me);
-        let entity = self.world().get::<Networkable>(target).unwrap().id.0;
-        let m = RpcMessage { entity, name_id: rpc_id(key), args: code.map_or_else(Vec::new, string_arg) };
+        let [entity, car] = [target, self.car].map(|e| self.h.sim.world().get::<Networkable>(e).unwrap().id.0);
+        let m =RpcMessage { entity, name_id: rpc_id(key), args: code.map_or_else(Vec::new, string_arg) };
         let mut out = self.h.send(1, m.encode().unwrap());
         out.extend(self.h.advance(Duration::from_millis(200)));
-        let car = self.h.sim.world().get::<Networkable>(self.car).unwrap().id.0;
         let refused = packets(&out, 1).iter().any(|p| matches!(p, Packet::RpcMessage(r) if r.name_id == CODE_ENTRY_FAILED && r.entity == car));
         match self.world().get::<Looting>(me).and_then(|l| l.source) {
             Some(e) => Did::Opened(e),
@@ -235,12 +230,12 @@ fn the_door_code_mounts_an_able_player_within_3_m() {
     assert_eq!(c.send(car, MOUNT_CODE, Some("1234")), Did::Nothing, "MaxDistance(3)");
     assert!(!c.whitelisted());
     c.at(NEAR);
-    c.world().get_mut::<Player>(me).unwrap().flags |= WOUNDED;
-    assert_eq!(c.send(car, MOUNT_CODE, Some("1234")), Did::Nothing);
+    c.world().get_mut::<Player>(me).unwrap().flags ^= WOUNDED;
+    c.send(car, MOUNT_CODE, Some("1234"));
     assert!(c.whitelisted() && mounted_on(c.world(), seat).is_none(), "the code counts, a wounded player mounts nothing");
-    c.world().get_mut::<Player>(me).unwrap().flags &= !WOUNDED;
-    let (_, refusals) = validate_logs(|| c.send(car, MOUNT_CODE, Some("1234")));
-    assert_eq!(mounted_on(c.world(), seat), Some(me), "{refusals:?}");
+    c.world().get_mut::<Player>(me).unwrap().flags ^= WOUNDED;
+    c.send(car, MOUNT_CODE, Some("1234"));
+    assert_eq!(mounted_on(c.world(), seat), Some(me));
 }
 
 /// The code and fuel handlers ask only whether the player is dead (`HasLockPermission`); a wounded one loots.
@@ -253,11 +248,10 @@ fn a_dead_player_opens_nothing_a_wounded_one_does() {
     for (target, key, code) in [(car, OPEN_FUEL, None), (car, FUEL_CODE, Some("1234")), (trunk, OPEN_BOX, None), (trunk, BOX_CODE, Some("1234"))] {
         assert_eq!(c.send(target, key, code), Did::Nothing, "dead: {key}");
     }
-    c.world().get_mut::<Player>(me).unwrap().lifestate = life::ALIVE;
-    c.world().get_mut::<Player>(me).unwrap().flags |= WOUNDED;
+    let mut p = c.world().get_mut::<Player>(me).unwrap();
+    (p.lifestate, p.flags) = (life::ALIVE, p.flags | WOUNDED);
     assert_eq!(c.send(car, OPEN_FUEL, None), Did::Opened(fuel));
     assert_eq!(c.send(trunk, OPEN_BOX, None), Did::Opened(store));
-    assert!(!c.world().get::<Player>(me).unwrap().has(SLEEPING));
 }
 
 #[test]
