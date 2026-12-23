@@ -1,8 +1,11 @@
 //! Creating stacks and placing new items: `Item.SplitItem`, `PlayerInventory.GiveItem`.
 
-use super::Item;
+use rsf_proto::generated::protobuf::{Item as ProtoItem, ItemInstanceData};
+
 use super::moves::{BELT, Containers, MAIN, MoveOpts, Moving, WEAR};
-use crate::truth::ItemDefinitions;
+use super::{Item, bp_target};
+use crate::clocks::refrigeration::{IN_REFRIGERATED_CONTAINER, REFRIGERATED};
+use crate::truth::{ItemDefinition, ItemDefinitions};
 use crate::truth::items::def_flags;
 
 impl Containers {
@@ -60,7 +63,32 @@ pub fn split_item(defs: &ItemDefinitions, src: &mut Item, n: i32, new_uid: u64, 
     src.amount -= n;
     let mut out = Item::new(new_uid, def, n, src.skin);
     src.migrate_ownership(&mut out, n);
+    split_data(def, src, &mut out);
     Some(out)
+}
+
+/// What Item.SplitItem copies onto the new item: blueprint target, name, icon, genes, a food's spoiling. No other flag.
+/// TODO(exact): a level 3 blueprint's `dataInt` and `IsOn` (no stackable item with one has a `dataInt`).
+pub fn split_data(def: &ItemDefinition, src: &Item, out: &mut Item) {
+    let target = bp_target(src);
+    if target != 0 {
+        out.instance_data.get_or_insert_with(Box::default).blueprint_target = target;
+    }
+    if let Some(u) = src.unmodelled.as_ref().filter(|u| u.name.is_some() || u.icon_image_id != 0) {
+        out.unmodelled = Some(Box::new(ProtoItem { name: u.name.clone(), icon_image_id: u.icon_image_id, ..Default::default() }));
+    }
+    let Some(data) = src.instance_data.as_ref() else { return };
+    if def.genetics && data.data_int != 0 {
+        out.instance_data = Some(Box::new(ItemInstanceData { data_int: data.data_int, ..Default::default() }));
+    }
+    if def.spoil_hours.is_some() {
+        out.instance_data = Some(Box::new(ItemInstanceData {
+            data_float: data.data_float,
+            refrigerated_seconds: data.refrigerated_seconds,
+            ..Default::default()
+        }));
+        out.flags |= src.flags & (REFRIGERATED | IN_REFRIGERATED_CONTAINER);
+    }
 }
 
 impl Containers {

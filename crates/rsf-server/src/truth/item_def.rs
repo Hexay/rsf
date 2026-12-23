@@ -9,6 +9,8 @@ pub struct ItemDefinition {
     pub stackable: i32,
     pub flags: u32,
     pub item_type: i32,
+    /// `amountType` is `Genetics`: `instanceData.dataInt` holds the genes.
+    pub genetics: bool,
     /// `condition.max` when `condition.enabled`.
     pub max_condition: Option<f32>,
     /// `condition.max` even when disabled (a car's chassis: `ModularCar.MaxHealth`).

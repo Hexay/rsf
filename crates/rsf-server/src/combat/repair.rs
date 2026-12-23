@@ -202,7 +202,7 @@ pub fn pay_item_repair(world: &mut World, player: Entity, item: &crate::item::It
     let mut list: Vec<Cost> = list.iter().map(|&(itemid, amount)| Cost { itemid, amount }).collect();
     strip_component_cost(defs, bps, &mut list, 1.0);
     list.retain(|c| defs.get(c.itemid).is_some_and(|d| d.category != "Component"));
-    let costs: Vec<(i32, i32)> = list.iter().map(|c| (c.itemid, (c.amount * fraction).ceil() as i32)).collect();
+    let costs: Vec<(i32, i32)> = list.iter().map(|c| (c.itemid, crate::math::mathf::ceil_to_int(c.amount * fraction))).collect();
     if costs.iter().any(|&(id, n)| crate::building::pay::get_amount(world, player, id) < n) {
         return false;
     }

@@ -103,7 +103,7 @@ fn request_add_lock(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let Some((item, amount)) = lock_cost(world, rpc.target) else { return Ok(()) };
     let user = ctx::userid(world, rpc.player);
     if crate::building::pay::get_amount(world, rpc.player, item) as f32 >= amount && lock::try_add_a_lock(world, car, &code, user) {
-        crate::building::pay::take(world, rpc.player, item, amount.ceil() as i32);
+        crate::building::pay::take(world, rpc.player, item, crate::math::mathf::ceil_to_int(amount));
         effect(world, rpc.target, "addRemoveLockEffect");
     }
     Ok(())
