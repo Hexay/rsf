@@ -1,5 +1,5 @@
-//! Pinned NPC hits (rsf.pins `npc_hits`): vanilla's scarecrows, scientists and player turrets
-//! have AI the server does not run (the sentries it does: `clocks::sentry`), so a replay lands their recorded hits on the players at the
+//! Pinned NPC hits (rsf.pins `npc_hits`): vanilla's scarecrows and scientists
+//! have AI the server does not run, so a replay lands their recorded hits on the players at the
 //! recording's time (docs/net/replay/HOW-IT-WORKS.md § How it works (Pins)).
 
 use bevy_ecs::prelude::*;

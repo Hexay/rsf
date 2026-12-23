@@ -136,10 +136,12 @@ Reference for docs/net/REPLAY.md (read its § Which tool first).
     s23) gets its player's concluding `WoundingTick` (`CalculateRecoveryChance` at depth 1) when
     that is the player's first wound end in the window (`wounds::pin_probed`).
   - `npc_hits` (`npc_hits.rs`, several sessions): each `DirectionalDamage` on a replayed player
-    whose `PointStart` is nearest an `assets/prefabs/npc/` or `assets/rust.ai/agents/npcplayer/`
-    (scientists) entity or a monument sentry
-    (`sentry_scientists/sentry.*`; scarecrows, turrets: AI the server does not run): time, user, type, the post-armor amount, a
-    player-type NPC's `displayName (userID)` (`killer`: the death line names it); the server
+    whose recorded initiator is a player-type NPC (scarecrow, scientist: AI the server does not
+    run). The capture names it: `Hurt` calls the attacker's `MarkHostileFor`, whose
+    `SetHostileLength` precedes the victim's `Client_SetJustAttacked` and `DirectionalDamage`
+    (`npc_hits::initiators`). Fire, turrets, SAM sites and `kill` send none, and ours simulates them.
+    Pinned: time, user, type, the post-armor amount, the NPC's
+    `displayName (userID)` (`killer`: the death line names it); the server
     lands it as an unprotected, weaponless `OnAttacked` (`combat::npc_hits`; an NPC's melee
     `HitInfo` has no `WeaponPrefab`, so its lethal Slash kills outright, as vanilla's did), a
     Slash followed by `ServerUse_Strike`'s Flesh `ImpactEffect`. A hit an animal's `bites` pin

@@ -1,24 +1,24 @@
 //! rsf.pins `npc_hits` (rsf_server::combat::npc_hits): the hits vanilla's NPCs (scarecrows,
-//! scientists, player turrets — AI the server does not run) landed on the replayed
-//! players, read off each player's `DirectionalDamage` whose `PointStart` lies at an NPC. The
-//! monuments' sentries are not pinned: the server runs their targeting (`clocks::sentry`).
+//! scientists — AI the server does not run) landed on the replayed players: each player's
+//! `DirectionalDamage` whose recorded initiator ([`initiators`]) is one. Any other hit (sentry, SAM site,
+//! fire, `kill`) is the server's own to simulate.
 //! An immortal (god) player's `Hurt` returns before `DirectionalDamage`: a melee strike on one
 //! shows only as `TakeDamageHit`, `aiStrikeDelay` after the NPC's `Signal.Attack` swing
 //! (`BaseMelee.ServerUse` → `ServerUse_Strike`), and is pinned from that pair.
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use capdiff::names::Names;
+use capdiff::session::Pkt;
 use rsf_net::{Direction, NetReader, Packet};
 use serde::Serialize;
 
 use crate::animals::{BITE, Bite};
 use crate::group::{Group, Member};
 
-const PLAYER: &str = "assets/prefabs/player/player.prefab";
-/// `PointStart` is the attacker's position (an NPC's root; a player's eyes).
-const ATTACKER_RANGE: f32 = 3.0;
-const EYE_HEIGHT: f32 = 1.5;
+/// An immortal victim's striker stood this near at its swing.
+const STRIKER_RANGE: f32 = 3.0;
 /// Both pins read one `DirectionalDamage` onto the pins' clock (float shifts apart).
 const SAME_HIT: f64 = 0.01;
 /// `DamageType.Explosion`.
@@ -51,19 +51,14 @@ pub struct NpcHit {
     pub killer: Option<String>,
 }
 
-/// An NPC or player seen in the stream.
-struct Seen {
-    npc: bool,
-    pos: [f32; 3],
-    killer: Option<String>,
-}
-
 fn dist(a: [f32; 3], b: [f32; 3]) -> f32 {
     ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt()
 }
 
 pub fn npc_hits(g: &Group, names: &Names) -> Vec<NpcHit> {
-    let mut out: Vec<NpcHit> = g.members.iter().flat_map(|m| member_hits(g, m, names)).collect();
+    let killers = killers(g, names);
+    let by = initiators(&g.merged.session.packets, names);
+    let mut out: Vec<NpcHit> = g.members.iter().flat_map(|m| member_hits(g, m, names, &killers, &by)).collect();
     out.sort_by(|a, b| a.t.total_cmp(&b.t));
     out.dedup_by(|a, b| a.userid == b.userid && (a.t - b.t).abs() < 1e-6);
     out
@@ -108,10 +103,49 @@ pub fn drop_thrown(hits: &mut Vec<NpcHit>, throws: &[crate::npc_throws::Throw]) 
     hits.retain(|h| h.damage_type != EXPLOSION || !blast(h));
 }
 
-fn member_hits(g: &Group, m: &Member, names: &Names) -> Vec<NpcHit> {
+/// Each `DirectionalDamage`'s initiator, for hits by a `BasePlayer` (NPCs included). One `Hurt` sends, in
+/// order, the attacker's `SetHostileLength` (`MarkHostileFor`), the victim's `Client_SetJustAttacked`, then
+/// the victim's `DirectionalDamage`; an NPC's own RPC has no recipient, so `packets` is the whole capture.
+/// A fireball, trap, turret, animal or `kill` sends no `SetHostileLength`.
+/// TODO(exact): nor does an NPC in a safe zone (`MarkHostileFor` returns): its hits go unpinned.
+fn initiators(packets: &[Pkt], names: &Names) -> HashMap<*const Packet, u64> {
+    let mut out = HashMap::new();
+    let mut frame: Option<&Pkt> = None;
+    let mut marked: Option<u64> = None;
+    let mut attacked: HashMap<u64, u64> = HashMap::new();
+    for p in packets.iter().filter(|p| p.dir == Direction::ServerToClient) {
+        let Some(Packet::RpcMessage(r)) = p.packet() else { continue };
+        let name = names.get(r.name_id);
+        if !["sethostilelength", "client_setjustattacked", "directionaldamage"].contains(&name.as_str()) {
+            continue;
+        }
+        if !frame.is_some_and(|f| same_frame(f, p)) {
+            marked = None;
+            attacked.clear();
+        }
+        frame = Some(p);
+        match name.as_str() {
+            "sethostilelength" => marked = Some(r.entity),
+            "client_setjustattacked" => {
+                attacked.remove(&r.entity);
+                attacked.extend(marked.take().map(|by| (r.entity, by)));
+            }
+            _ => out.extend(p.decoded.as_ref().map(Arc::as_ptr).zip(attacked.remove(&r.entity))),
+        }
+    }
+    out
+}
+
+fn same_frame(a: &Pkt, b: &Pkt) -> bool {
+    match (a.send_time, b.send_time) {
+        (Some(x), Some(y)) => x == y,
+        _ => b.t - a.t <= SAME_FRAME,
+    }
+}
+
+fn member_hits(g: &Group, m: &Member, names: &Names, killers: &HashMap<u64, String>, by: &HashMap<*const Packet, u64>) -> Vec<NpcHit> {
     let s = &m.plan.session;
-    // Last position seen: a player's at eye height.
-    let mut seen: HashMap<u64, Seen> = HashMap::new();
+    let mut seen: HashMap<u64, [f32; 3]> = HashMap::new();
     let mut out = Vec::new();
     let mut swings: HashMap<u64, f64> = HashMap::new();
     let mut last_directional = f64::NEG_INFINITY;
@@ -119,25 +153,18 @@ fn member_hits(g: &Group, m: &Member, names: &Names) -> Vec<NpcHit> {
         match p.packet(){
             Some(Packet::Entities(e)) => {
                 let (Some(n), Some(b)) = (&e.entity.base_networkable, e.entity.base_entity.as_deref()) else { continue };
-                let path = names.get(n.prefab_id);
-                let npc = is_npc(&path);
-                if !npc && path != PLAYER {
-                    continue;
+                if killers.contains_key(&n.uid.0) || Some(n.uid.0) == s.own_id {
+                    seen.insert(n.uid.0, [b.pos.x, b.pos.y, b.pos.z]);
                 }
-                let lift = if npc { 0.0 } else { EYE_HEIGHT };
-                let killer = e.entity.base_player.as_deref().map(killer);
-                let pos = [b.pos.x, b.pos.y + lift, b.pos.z];
-                seen.insert(n.uid.0, Seen { npc, pos, killer });
             }
             Some(Packet::EntityPosition(e)) => {
                 if let Some(v) = seen.get_mut(&e.id) {
-                    let lift = if v.npc { 0.0 } else { EYE_HEIGHT };
-                    v.pos = [e.position.x, e.position.y + lift, e.position.z];
+                    *v = [e.position.x, e.position.y, e.position.z];
                 }
             }
             Some(Packet::RpcMessage(r))
                 if names.get(r.name_id) == "signalfromserverex"
-                    && seen.get(&r.entity).is_some_and(|v| v.npc)
+                    && killers.contains_key(&r.entity)
                     && NetReader::new(&r.args).i32().ok() == Some(SIGNAL_ATTACK) =>
             {
                 swings.insert(r.entity, p.t);
@@ -148,17 +175,17 @@ fn member_hits(g: &Group, m: &Member, names: &Names) -> Vec<NpcHit> {
                     && p.t > m.life.finish_loading
                     && p.t - last_directional > SAME_FRAME =>
             {
-                let Some(own) = s.own_id.and_then(|o| seen.get(&o)).map(|v| [v.pos[0], v.pos[1] - EYE_HEIGHT, v.pos[2]]) else { continue };
+                let Some(&own) = s.own_id.and_then(|o| seen.get(&o)) else { continue };
                 let striker = swings
                     .iter()
-                    .filter(|&(u, &t)| p.t - t <= STRIKE_WINDOW && seen.get(u).is_some_and(|v| dist(v.pos, own) <= ATTACKER_RANGE))
+                    .filter(|&(u, &t)| p.t - t <= STRIKE_WINDOW && seen.get(u).is_some_and(|&v| dist(v, own) <= STRIKER_RANGE))
                     .max_by(|a, b| a.1.total_cmp(b.1).then(b.0.cmp(a.0)))
                     .map(|(&u, _)| u);
                 let Some(npc) = striker else { continue };
                 swings.remove(&npc);
-                let v = &seen[&npc];
                 let t = m.unix(p.t) - g.origin();
-                out.push(NpcHit { t, userid: s.userid, npc, point_start: v.pos, damage_type: SLASH, damage: IMMORTAL_STRIKE, killer: v.killer.clone() });
+                let killer = killers.get(&npc).cloned();
+                out.push(NpcHit { t, userid: s.userid, npc, point_start: seen[&npc], damage_type: SLASH, damage: IMMORTAL_STRIKE, killer });
             }
             Some(Packet::RpcMessage(r))
                 if names.get(r.name_id) == "directionaldamage" && Some(r.entity) == s.own_id && p.t > m.life.finish_loading =>
@@ -166,15 +193,11 @@ fn member_hits(g: &Group, m: &Member, names: &Names) -> Vec<NpcHit> {
                 last_directional = p.t;
                 let mut rd = NetReader::new(&r.args);
                 let (Ok(x), Ok(y), Ok(z), Ok(kind), Ok(amount)) = (rd.f32(), rd.f32(), rd.f32(), rd.i32(), rd.i32()) else { continue };
-                let at = [x, y, z];
-                let nearest = seen
-                    .iter()
-                    .filter(|&(&u, v)| Some(u) != s.own_id && dist(v.pos, at) <= ATTACKER_RANGE)
-                    .min_by(|a, b| dist(a.1.pos, at).total_cmp(&dist(b.1.pos, at)).then(a.0.cmp(b.0)));
-                if let Some((&npc, v)) = nearest.filter(|(_, v)| v.npc) {
+                let initiator = p.decoded.as_ref().and_then(|d| by.get(&Arc::as_ptr(d)));
+                if let Some((&npc, killer)) = initiator.and_then(|u| killers.get_key_value(u)) {
                     let t = m.unix(p.t) - g.origin();
-                    let killer = v.killer.clone();
-                    out.push(NpcHit { t, userid: s.userid, npc, point_start: at, damage_type: kind as usize, damage: amount as f32, killer });
+                    let killer = Some(killer.clone());
+                    out.push(NpcHit { t, userid: s.userid, npc, point_start: [x, y, z], damage_type: kind as usize, damage: amount as f32, killer });
                 }
             }
             _ => {}
@@ -195,6 +218,35 @@ mod tests {
 
     fn bite(t: f64, userid: u64, damage_type: usize) -> Bite {
         Bite { t, attacker: 2695, target: 0, userid, damage: 35.0, damage_type, pos: None, victim: 0 }
+    }
+
+    const HOSTILE: u32 = 1;
+    const ATTACKED: u32 = 2;
+    const DAMAGE: u32 = 3;
+
+    fn rpc(send_time: f32, entity: u64, name_id: u32) -> Pkt {
+        let packet = Packet::RpcMessage(Box::new(rsf_net::RpcMessage { entity, name_id, args: Vec::new() }));
+        Pkt { t: f64::from(send_time), dir: Direction::ServerToClient, ty: String::new(), len: 0, raw: Vec::new(), decoded: Some(Arc::new(packet)), shared: false, label: String::new(), unheard: false, frame_t: None, frame_time: None, frame_stamped: false, send_time: Some(send_time), conn: 0 }
+    }
+
+    /// sja2-flamepin s10: fireball hits beside a SAM site; `BaseCombatEntity.Hurt` marks only a BasePlayer attacker.
+    #[test]
+    fn a_hit_is_its_recorded_initiators() {
+        let (npc, me, other, wolf) = (50, 7, 8, 90);
+        let names = Names::from_pairs([(HOSTILE, "sethostilelength"), (ATTACKED, "client_setjustattacked"), (DAMAGE, "directionaldamage")].map(|(i, n)| (i, n.to_owned())));
+        let packets = [
+            // The NPC's shot, then a fireball on both players in its frame.
+            rpc(1.0, npc, HOSTILE), rpc(1.0, me, ATTACKED), rpc(1.0, me, DAMAGE),
+            rpc(1.0, me, ATTACKED), rpc(1.0, me, DAMAGE), rpc(1.0, other, ATTACKED), rpc(1.0, other, DAMAGE),
+            // The NPC hits an animal, then fire hits the player.
+            rpc(2.0, npc, HOSTILE), rpc(2.0, wolf, ATTACKED), rpc(2.0, me, ATTACKED), rpc(2.0, me, DAMAGE),
+            // A record of an earlier frame.
+            rpc(3.0, npc, HOSTILE), rpc(3.1, me, ATTACKED), rpc(3.1, me, DAMAGE),
+        ];
+        let by = initiators(&packets, &names);
+        let hits = packets.iter().filter(|p| matches!(p.packet(), Some(Packet::RpcMessage(r)) if r.name_id == DAMAGE));
+        let got: Vec<_> = hits.map(|p| p.decoded.as_ref().and_then(|d| by.get(&Arc::as_ptr(d))).copied()).collect();
+        assert_eq!(got, [Some(npc), None, None, None, None]);
     }
 
     /// batch-2 s2: a bear and the scarecrow both within 3 m of the same DirectionalDamage — the
