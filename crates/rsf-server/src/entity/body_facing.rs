@@ -66,6 +66,23 @@ pub fn network_update(p: &mut Player, view: crate::math::Vec3) {
     p.body_rotation = euler(view.x, view.y, view.z);
 }
 
+/// ServerFinalizePlayers' `tickViewAngles != viewAngles` (Vector3 ==, approximate; once a frame
+/// however many ticks came): raw angles, `transform.rotation` to identity [mobile mounts keep
+/// theirs: not modelled], the broadcast and NetworkPositionTick's group update. Whether it turned.
+pub fn finalize_view(world: &mut World, e: Entity, now: f32) -> bool {
+    let Some(mut p) = world.get_mut::<Player>(e) else { return false };
+    if crate::math::unity::eq_v(p.tick_view_angles.into(), p.view_angles.into()) {
+        return false;
+    }
+    p.view_angles = p.tick_view_angles;
+    p.transform_yaw = 0.0;
+    let mut ent = world.entity_mut(e);
+    ent.remove::<super::player_pins::PreWindowView>();
+    ent.insert(super::PositionDirty);
+    super::network::try_schedule_group_update(&mut ent, now);
+    true
+}
+
 /// port: BasePlayer.TransformState's eyes part — `Euler(0, matrix.rotation.eulerAngles.y, 0) * bodyRotation`
 /// for the old parent's `localToWorldMatrix`, then the new one's `worldToLocalMatrix`.
 #[crate::probe::hit]

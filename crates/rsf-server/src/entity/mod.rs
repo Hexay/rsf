@@ -46,7 +46,7 @@ pub mod holster;
 pub mod id_pins;
 pub mod init_flags;
 pub mod inventory;
-mod inventory_tick;
+pub(crate) mod inventory_tick;
 mod inventory_cook;
 pub mod invoke;
 mod invoke_actions;
@@ -349,10 +349,10 @@ pub struct Transform {
     pub rotation: Vec3,
 }
 
-/// `SendNetworkUpdate()` was called: queued for each subscriber's next update at the frame's end
-/// (`admission`).
+/// `SendNetworkUpdate()` was called: it takes its place in each subscriber's queue at the insert
+/// (`net_queue::queue_at_call`); the cache and the rest follow at the frame's end.
 #[derive(Component, Debug, Default)]
-#[component(on_insert = crate::vehicle::track_sends::on_dirty)]
+#[component(on_add = net_queue::queue_at_call, on_insert = crate::vehicle::track_sends::on_dirty)]
 pub struct NetworkDirty;
 
 /// `transform.hasChanged`: broadcast the position on the next Network run.

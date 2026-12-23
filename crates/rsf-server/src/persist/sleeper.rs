@@ -46,6 +46,7 @@ pub fn spawn(world: &mut World, disk: &ProtoEntity) -> Entity {
         lifestate: life::ALIVE,
         health: 0.0,
         view_angles: Vec3::ZERO,
+        tick_view_angles: Vec3::ZERO,
         transform_yaw: rot.y,
         // port: BasePlayer.ServerInit's `eyes.bodyRotation = transform.rotation` (Load's `Euler(rot)`).
         body_rotation: crate::math::unity::builtins::euler3(rot.x, rot.y, rot.z),
@@ -183,9 +184,7 @@ pub fn on_disconnected(world: &mut World, e: Entity) -> bool {
         return false;
     }
     update_active_item(world, e, 0);
-    if let Some(mut inv) = world.get_mut::<PlayerInventory>(e) {
-        inv.next_update = None;
-    }
+    crate::entity::inventory_tick::cancel_updates(world, e);
     if world.get::<Player>(e).is_some_and(|p| !p.has(flags::SLEEPING)) {
         crate::plugins::hooks::player_sleep(world, e);
         crate::entity::sleep_time::on_start_sleeping(world, e);

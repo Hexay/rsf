@@ -44,13 +44,13 @@ fn path(place: &str) -> &str {
 #[crate::probe::hit]
 /// port: DeepSeaIsland.ServerInit / GhostShip.ServerInit's groups — an island's `_spawnGroups`
 /// awake (SpawnGroup.Awake at instantiate); a ghost ship's are its JunkPile's
-/// ([`crate::spawn_group::junk::spawned`]), taken in `_spawnGroups` order (markers: `deep_sea_markers`).
+/// ([`crate::spawn_group::junk::spawn_whole`]), taken in `_spawnGroups` order (markers: `deep_sea_markers`).
 pub fn server_init(world: &mut World, e: Entity) {
     let Some(prefab) = world.get::<crate::entity::Networkable>(e).map(|n| n.prefab_id) else { return };
     let defs = world.get_resource::<SpawnerDefs>().and_then(|d| d.0.get(&prefab)).cloned().unwrap_or_default();
     world.init_resource::<SpawnGroups>();
     let live = if ctx::is(world, e, "GhostShip") {
-        let all = crate::spawn_group::junk::spawned(world, e);
+        let all = crate::spawn_group::junk::spawn_whole(world, e);
         let groups = world.resource::<SpawnGroups>();
         defs.iter().filter_map(|d| all.iter().copied().find(|&i| path(&groups.live[i].def.place) == path(&d.place))).collect()
     } else {

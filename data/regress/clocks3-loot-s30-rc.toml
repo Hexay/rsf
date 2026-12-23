@@ -69,9 +69,9 @@ absent = [
     "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: RPC_WantsMount: DPV water too shallow (# m)",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
+    "ConsoleCommand extra destroy cupboard.tool.shockbyte.deployed @ -: -",
 ]
 causes = [
-    "ConsoleCommand extra destroy cupboard.tool.shockbyte.deployed @ -: -",
     "ConsoleCommand extra destroy cupboard.tool.shockbyte.deployed @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack ReloadHack: Request skipped (lr#.entity)",
@@ -100,6 +100,7 @@ causes = [
     "rpc rpc_trymountwithkeycode missing rpc updateditemcontainer @ steeringwheel.deployed: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc rpc_wantsdismount missing destroy cupboard.tool.shockbyte.deployed @ piano.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsdismount missing rpc updateditemcontainer @ slotmachine: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+    "rpc rpc_wantsmount extra destroy cupboard.tool.shockbyte.deployed @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc beginhosting @ chippyarcademachine: AntiHack ProjectileHack: Not throwable (skinningknife.entity)",
     "rpc rpc_wantsmount missing rpc updateditemcontainer @ vineswingmountable: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsmount missing update @ dpv.deployed: RPC_WantsMount: DPV water too shallow (# m)",

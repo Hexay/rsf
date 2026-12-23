@@ -7,12 +7,34 @@ use bevy_ecs::prelude::*;
 
 use super::Metabolism;
 use crate::combat::convars::METABOLISM_TICK;
+use crate::entity::invoke_handler::{self, InvokeHandler, Key};
 use crate::entity::player::{Player, flags};
+
+pub const METHOD: &str = "BasePlayer.OfflineMetabolism";
+
+/// port: BasePlayer.RunOfflineMetabolism — on lockstep's handler; [`run`] is ours' clock.
+#[crate::probe::hit(vector = skip("lockstep handler state"))]
+pub fn run_offline_metabolism(world: &mut World, e: Entity, state: bool) {
+    if state && world.contains_resource::<InvokeHandler>() {
+        invoke_handler::invoke_randomized(world, e, METHOD, METABOLISM_TICK, METABOLISM_TICK, METABOLISM_TICK / 10.0);
+    } else if let Some(mut h) = world.get_resource_mut::<InvokeHandler>() {
+        h.cancel_running(Key::named(e, METHOD));
+    }
+}
+
+/// The handler's OfflineMetabolism (a loaded NPC's is cadence only: it has no [`Metabolism`]).
+pub fn handler_run(world: &mut World, e: Entity) {
+    if world.get::<Metabolism>(e).is_some() {
+        let now = world.resource::<crate::sim::SimTime>().seconds();
+        tick(world, e, now, now);
+    }
+}
 
 /// port: BasePlayer.OfflineMetabolism — every frame (the invoke, `Metabolism::offline_next`): a
 /// sleeper gets its invoke the frame it is first seen asleep, a woken one loses it. The ±0.1 s
 /// jitter is left out (its mean). A replay runs vanilla's pinned ticks instead, at their time
 /// (`super::pins::due_ticks`). Not ported: `containerWear.OnCycle(1)` (cooking in the wear container).
+/// TODO(exact): under lockstep only a sleeper from the save still runs here (no start-list row).
 #[crate::probe::hit]
 pub fn run(world: &mut World) {
     let now = world.resource::<crate::sim::SimTime>().seconds();
@@ -20,6 +42,9 @@ pub fn run(world: &mut World) {
         q.iter(world).map(|(e, p, m)| (e, p.has(flags::SLEEPING), m.offline_next)).collect()
     });
     for (e, sleeping, next) in players {
+        if invoke_handler::is_invoking(world, e, METHOD) {
+            continue;
+        }
         match (sleeping, next) {
             (false, Some(_)) => super::get_mut(world, e).offline_next = None,
             (true, None) => super::get_mut(world, e).offline_next = Some(now + METABOLISM_TICK),

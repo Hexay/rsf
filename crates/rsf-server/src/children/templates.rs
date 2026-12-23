@@ -25,12 +25,14 @@ pub enum Attach {
     Loose,
 }
 
-/// The prefab's own pose of an embedded child: the nodes between it and its parent entity (root
-/// first) and its local pose under the last.
+/// Where a `SetParent(worldPositionStays)` child stood in the world before it.
 #[derive(Debug, Clone)]
-pub struct Reparent {
-    pub via: Vec<Local>,
-    pub local: Local,
+pub enum Reparent {
+    /// An embedded child: the nodes between it and its parent entity (root first) and its local pose
+    /// under the last.
+    Nodes { via: Vec<Local>, local: Local },
+    /// A seat on a bone: its `MountPointInfo.pos` (`seat_pose`).
+    BoneSeat(Vec3),
 }
 
 #[derive(Debug, Clone)]
@@ -53,7 +55,7 @@ pub struct ChildDef {
     /// Nested in the root's prefab: spawned after the root and parented after its first snapshot
     /// (`BaseEntity.OnParentSpawning`), which therefore has no parent but the local pose.
     pub embedded: bool,
-    /// An embedded child under non-entity nodes: `OnParentSpawning`'s `SetParent(worldPositionStays)`
+    /// An embedded child under non-entity nodes, or a seat on a bone: `SetParent(worldPositionStays)`
     /// re-derives its local position from the parent's spawn pose (children/spawn.rs `kept_local_pos`).
     pub reparent: Option<Reparent>,
     /// Its `Save(forDisk)`.
@@ -101,7 +103,7 @@ fn local(p: [f32; 3], q: [f32; 4], s: [f32; 3]) -> Local {
 fn reparent(p: RawPrefabPose) -> Option<Reparent> {
     let node = |n: &[f32; 10]| local([n[0], n[1], n[2]], [n[3], n[4], n[5], n[6]], [n[7], n[8], n[9]]);
     let l = p.local;
-    (!p.via.is_empty()).then(|| Reparent { via: p.via.iter().map(node).collect(), local: local([l[0], l[1], l[2]], [l[3], l[4], l[5], l[6]], [1.0; 3]) })
+    (!p.via.is_empty()).then(|| Reparent::Nodes { via: p.via.iter().map(node).collect(), local: local([l[0], l[1], l[2]], [l[3], l[4], l[5], l[6]], [1.0; 3]) })
 }
 
 #[derive(Deserialize)]
@@ -151,12 +153,27 @@ fn child(c: RawChild, prefabs: &Prefabs) -> Result<ChildDef, Error> {
     })
 }
 
+/// Pairs each seat on a bone with its mount point: `BaseVehicle` spawns `mountPoints` in order.
+fn bone_seats(defs: &mut [ChildDef], root: &crate::truth::PrefabInfo, prefabs: &Prefabs) {
+    let Some(v) = &root.fields.vehicle else { return };
+    let mut points: Vec<_> = v.mount_points.iter().filter(|m| !m.bone.is_empty()).collect();
+    for d in defs.iter_mut().filter(|d| !d.embedded && matches!(d.attach, Attach::Parent { index: 0, bone } if bone != 0)) {
+        if let Some(i) = points.iter().position(|m| prefabs.id_of(&m.prefab) == Some(d.prefab)) {
+            let [x, y, z] = points.remove(i).pos;
+            d.reparent = Some(Reparent::BoneSeat(rsf_physics::v3(x, y, z)));
+        }
+    }
+}
+
 impl ChildTemplates {
     pub fn from_json(json: &str, prefabs: &Prefabs) -> Result<Self, Error> {
         let raw: Raw = serde_json::from_str(json).map_err(|e| format!("children.json: {e}"))?;
         let mut out = HashMap::new();
         for p in raw.prefabs {
             let mut defs = p.children.into_iter().map(|c| child(c, prefabs)).collect::<Result<Vec<_>, _>>()?;
+            if let Some(root) = prefabs.get(p.prefab_id) {
+                bone_seats(&mut defs, root, prefabs);
+            }
             if prefabs.get(p.prefab_id).is_some_and(|r| crate::deep_sea_markers::ROOTS.iter().any(|t| r.is(t))) {
                 defs.iter_mut().filter(|d| d.marker).for_each(|d| d.skip = true);
             }

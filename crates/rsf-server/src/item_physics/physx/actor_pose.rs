@@ -38,7 +38,9 @@ pub fn moved(world: &World, actors: &[(Entity, Pose)]) -> Vec<Option<(Pose, [f32
 pub fn write(world: &mut World, e: Entity, p: Vec3, q: Quat) -> Option<Pose> {
     let stored = StoredRotation::new(q);
     let pos = crate::math::Vec3::new(p.x, p.y, p.z);
-    let moved = world.get::<Transform>(e).is_some_and(|t| t.position != pos || t.rotation != stored.euler);
+    // a turn under the euler angles' resolution still changes the quaternion
+    let turned = world.get::<StoredRotation>(e) != Some(&stored);
+    let moved = world.get::<Transform>(e).is_some_and(|t| t.position != pos || t.rotation != stored.euler || turned);
     if !moved {
         return None;
     }

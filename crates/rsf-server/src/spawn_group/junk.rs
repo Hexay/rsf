@@ -99,31 +99,55 @@ fn awake_attached(world: &mut World, prefab: u32, e: Entity, tf: Transform) -> V
     live
 }
 
-#[crate::probe::hit]
-/// port: JunkPile.ServerInit of a pile a population spawned — its groups' Awake
-/// (at instantiate), StartTimeout (GhostShip's is empty), `StartCoroutine(SpawnInitialCoroutine)`,
-/// then Spawn's `Invoke(KillIfOnSleepingBag, 4, 2)`; JunkPileWater.ServerInit's
-/// EnqueueNearPlayersCheck. The pile's live groups (prefab group order) come back.
-/// port: JunkPile.Spawn
-pub fn spawned(world: &mut World, e: Entity) -> Vec<usize> {
-    let Some(prefab) = world.get::<Networkable>(e).map(|n| n.prefab_id) else { return Vec::new() };
-    let Some(info) = world.resource::<Prefabs>().get(prefab).cloned() else { return Vec::new() };
-    if !info.is("JunkPile") || !world.contains_resource::<SpawnGroups>() {
-        return Vec::new();
-    }
-    let order = world.get_resource::<SpawnGroups>().and_then(|s| s.dwellings.get(&prefab)).map(|d| d.spawn_groups.clone());
-    let Some(tf) = world.get::<Transform>(e).copied() else { return Vec::new() };
+/// A pile awake but not yet spawned.
+pub struct Pile {
+    water: bool,
+    /// Its live groups, in prefab group order.
+    live: Vec<usize>,
+    /// Those of `spawngroups`, in its order.
+    initial: Vec<usize>,
+}
+
+/// A spawned pile's groups' Awake (at instantiate, before `Spawn`); None for other prefabs.
+pub fn awake(world: &mut World, e: Entity) -> Option<Pile> {
+    let prefab = world.get::<Networkable>(e)?.prefab_id;
+    let info = world.resource::<Prefabs>().get(prefab).filter(|i| i.is("JunkPile"))?;
+    let water = info.is("JunkPileWater");
+    let order = world.get_resource::<SpawnGroups>()?.dwellings.get(&prefab).map(|d| d.spawn_groups.clone()).unwrap_or_default();
+    let tf = world.get::<Transform>(e).copied()?;
     world.entity_mut(e).insert(Started);
     let live = awake_attached(world, prefab, e, tf);
+    let initial = order.iter().filter_map(|&g| live.get(g).copied()).collect();
+    Some(Pile { water, live, initial })
+}
+
+#[crate::probe::hit]
+/// port: JunkPile.ServerInit of a spawned pile, after base.ServerInit — StartTimeout (GhostShip's is
+/// empty), `StartCoroutine(SpawnInitialCoroutine)`; then JunkPileWater.ServerInit's
+/// EnqueueNearPlayersCheck.
+pub fn server_init(world: &mut World, e: Entity, pile: &Pile) {
     start_timeout(world, e, crate::rand::unpinned_range);
-    let groups = order.unwrap_or_default().iter().filter_map(|&g| live.get(g).copied()).collect();
     let until = crate::determinism::start::time(world) + 1.0;
+    let groups = pile.initial.clone();
     world.get_resource_or_init::<Coroutines>().0.push(Coroutine { until, groups, next: 0, last: None });
-    if info.is("JunkPileWater") {
+    if pile.water {
         invoke_randomized(world, e, "JunkPileWater.EnqueueNearPlayersCheck", 0.0, 0.75, 0.25);
     }
+}
+
+#[crate::probe::hit]
+/// port: JunkPile.Spawn — after `base.Spawn` (its network update and its nested children), the sleeping-bag check.
+pub fn spawned(world: &mut World, e: Entity) {
     sleeping_bag_check(world, e, crate::rand::unpinned_range);
-    live
+}
+
+/// [`awake`], [`server_init`] and [`spawned`] in one: the pile's live groups.
+/// TODO(exact): a ghost ship's `base.Spawn` lies between the last two.
+pub fn spawn_whole(world: &mut World, e: Entity) -> Vec<usize> {
+    let Some(pile) = awake(world, e) else { return Vec::new() };
+    server_init(world, e, &pile);
+    spawned(world, e);
+    pile.live
 }
 
 /// port: JunkPileWater.Spawn — before `base.Spawn`, the pile moves to the water surface

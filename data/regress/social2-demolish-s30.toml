@@ -21,7 +21,7 @@ console = false
 "window.sav" = "423ad9a863f6ce731a3bbb8fe84e8d6d2a0b54f0947d89087e85d51898d07b27"
 
 [expect]
-max_differ = 20
+max_differ = 19
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
@@ -161,10 +161,10 @@ absent = [
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_pickupstart missing effect electric-spotlight-reorient @ sign.artistcanvas.xxl: player hurt: #.# type # health #.# [player #]",
     "rpc server_setdir missing effect electric-spotlight-reorient @ electric.spotlight.tripod.deployed: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand extra destroy cupboard.tool.retro.deployed @ -: player hurt: # type # health # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.retro.deployed @ -: -",
-    "ConsoleCommand extra destroy cupboard.tool.retro.deployed @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn goldframe.xxl @ -: -",

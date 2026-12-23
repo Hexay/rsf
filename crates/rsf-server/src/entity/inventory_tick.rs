@@ -1,12 +1,17 @@
 //! `BasePlayer.InventoryUpdate`'s invoke: started on wake, rescheduled on the invoke grid, or run
-//! at vanilla's recorded runs (ClockTap `inventory`) when the capture has them.
+//! at vanilla's recorded runs (ClockTap `inventory`) when the capture has them. Under lockstep the
+//! `InvokeHandler` runs it (`super::invoke_actions`).
 
 use bevy_ecs::prelude::*;
 
 use super::inventory::{INVENTORY_UPDATE_PERIOD, PlayerInventory, server_update_by};
+use super::invoke_handler::cancel_invoke;
 use super::player::Player;
 use crate::sim::SimTime;
 
+pub const INVENTORY_UPDATE: &str = "BasePlayer.InventoryUpdate";
+pub const TEAM_UPDATE: &str = "BasePlayer.TeamUpdate";
+pub const UPDATE_CLAN_LAST_SEEN: &str = "BasePlayer.UpdateClanLastSeen";
 const INVENTORY_UPDATE_DELAY: f32 = 1.0;
 
 /// port: BasePlayer.EndSleeping's `InvokeRepeating(InventoryUpdate, 1f, repeat)` — `repeat` is
@@ -24,9 +29,18 @@ pub fn start_inventory_updates(world: &mut World, player: Entity, repeat: f32) {
     }
 }
 
-/// port: BasePlayer.InventoryUpdate (the invoke, every frame: Inbound) → PlayerInventory.ServerUpdate(0.1).
-#[crate::probe::hit]
-pub fn inventory_update(world: &mut World) {
+/// StartSleeping's `CancelInvoke`s.
+pub fn cancel_updates(world: &mut World, player: Entity) {
+    if let Some(mut inv) = world.get_mut::<PlayerInventory>(player) {
+        inv.next_update = None;
+    }
+    for method in [INVENTORY_UPDATE, TEAM_UPDATE, UPDATE_CLAN_LAST_SEEN] {
+        cancel_invoke(world, player, method);
+    }
+}
+
+/// The due [`inventory_update`]s off lockstep, every frame (Inbound).
+pub fn run_due_updates(world: &mut World) {
     let now = world.resource::<SimTime>().seconds();
     for e in super::network::subscribers_in_order(world) {
         let Some((at, run, repeat)) = world.get::<PlayerInventory>(e).and_then(|i| Some((i.next_update?, i.next_run, i.update_period))) else {
@@ -35,18 +49,22 @@ pub fn inventory_update(world: &mut World) {
         if at > now {
             continue;
         }
-        let alive = world
-            .get::<Player>(e)
-            .is_some_and(|p| p.lifestate == super::player::life::ALIVE);
         // InvokeHandlerBase.DoTick: the next run stays on the invoke's grid.
         let (next, next_run) = pinned_tick(world, e, now, run, super::invoke_handler::reschedule(now, at, repeat));
         if let Some(mut inv) = world.get_mut::<PlayerInventory>(e) {
             (inv.next_update, inv.next_run) = (next, next_run);
         }
-        if alive {
-            let temperature = crate::metabolism::environment::late_temperature(world, e);
-            server_update_by(world, e, INVENTORY_UPDATE_PERIOD, temperature);
-        }
+        inventory_update(world, e);
+    }
+}
+
+/// port: BasePlayer.InventoryUpdate → PlayerInventory.ServerUpdate(0.1).
+#[crate::probe::hit]
+pub fn inventory_update(world: &mut World, e: Entity) {
+    let runs = world.get::<Player>(e).is_some_and(|p| p.owner.is_some() && p.lifestate == super::player::life::ALIVE);
+    if runs {
+        let temperature = crate::metabolism::environment::late_temperature(world, e);
+        server_update_by(world, e, INVENTORY_UPDATE_PERIOD, temperature);
     }
 }
 

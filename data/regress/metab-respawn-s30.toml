@@ -25,7 +25,7 @@ frame_grid = true
 "window.sav" = "9dae8020f39818316c746749682ed23a26f80a86a201eae3b3011289d127bd84"
 
 [expect]
-max_differ = 28
+max_differ = 26
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -75,11 +75,13 @@ absent = [
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: RPC_WantsMount: IsVisible(#)",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc switchammoto extra destroy waterstorage @ ak47u.glass.entity: -",
+    "ConsoleCommand extra destroy cupboard.tool.retro.deployed @ -: -",
+    "ConsoleCommand missing destroy cupboard.tool.retro.deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc moveitem extra destroy cupboard.tool.retro.deployed @ -: -",
+    "rpc svnotescreenshot extra destroy cupboard.tool.retro.deployed @ tool_camera: -",
 ]
 causes = [
-    "ConsoleCommand extra destroy cupboard.tool.retro.deployed @ -: -",
     "ConsoleCommand extra destroy rabbit @ -: -",
-    "ConsoleCommand missing destroy cupboard.tool.retro.deployed @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy cupboard.tool.retro.deployed @ -: AntiHack ReloadHack: Request skipped (paintballgun.entity)",
     "ConsoleCommand missing destroy rabbit @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -88,7 +90,7 @@ causes = [
     "rpc broadcastsignalfromclient missing destroy rabbit @ motorbike: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc broadcastsignalfromclient missing rpc clientupdateshieldpowertime @ woodenshield.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc clearlist missing console gametip.showtoast_translated @ cupboard.tool.retro.deployed: -",
-    "rpc moveitem extra destroy cupboard.tool.retro.deployed @ -: -",
+    "rpc dodemolish extra destroy cupboard.tool.retro.deployed @ cupboard.tool.retro.deployed: DoDemolish rejected: CanDemolish",
     "rpc onprojectilericochet extra destroy rabbit @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc rpc_openloot missing rpc rpc_openlootpanel @ cupboard.tool.retro.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsmount missing destroy rabbit @ 2module_camper: RPC_WantsMount: not mounted in the recording [user #]",
@@ -98,10 +100,10 @@ causes = [
     "rpc server_stopdeploying missing rpc client_stopdeploying @ electric.bulbstringlights.deployed: -",
     "rpc serverfractionalreloadinsert missing rpc updateditemcontainer @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ woodenshield.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc startdurationplace extra destroy cupboard.tool.retro.deployed @ building_planner.entity: DoDemolish rejected: CanDemolish",
     "rpc sv_requestfile missing rpc #0 @ cupboard.tool.retro.deployed: -",
     "rpc sv_requestfile missing rpc updateditemcontainer @ salvaged_cleaver.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc sv_requestfile missing rpc updateitem @ sign.hanging: -",
-    "rpc svnotescreenshot extra destroy cupboard.tool.retro.deployed @ tool_camera: -",
 ]
 accepted = [
     "inv5: PaintballGun.OnHeldChanged stamps instanceData (colour of the unported Server_PaintballColorChanged: 0 vs vanilla's 1) and locks/bear traps pair more actions; differ down 1-4 each — let through: state≠ 190>188",
