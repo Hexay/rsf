@@ -141,6 +141,7 @@ mod rpc_errors;
 mod saved;
 mod schedule;
 mod server_projectile;
+mod shield;
 mod sleeper;
 mod spawn;
 mod spawn_data;

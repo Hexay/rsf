@@ -27,11 +27,11 @@ frame_grid = true
 "window.sav" = "664e05e47162eec02e25d1511d494048739529ca596f914b72b5c64b8b374d01"
 
 [expect]
-max_differ = 17
+max_differ = 16
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 225
+max_state_diffs = 221
 max_payload_diffs = 75
 absent = [
     "ConsoleCommand missing destroy chickencoop.deployed @ -: -",
@@ -47,6 +47,7 @@ absent = [
     "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
     "rpc onfeedbackreport extra destroy mobileinventory.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_openloot extra destroy mobileinventory.entity @ wall.frame.shopfront.metal: -",
+    "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ metalshield.entity: -",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -63,7 +64,6 @@ causes = [
     "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc server_setenginestatus missing rpc updateditemcontainer @ jackhammer.entity: AntiHack ReloadHack: Fractional reload not allowed (paintballgun.entity)",
     "rpc serversetfireworkdesign missing update @ mortarpattern: -",
-    "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ metalshield.entity: -",
     "rpc startopendesigner missing rpc opendesigner @ mortarpattern: -",
     "rpc sv_requestfile missing rpc updateditemcontainer @ chainsaw.entity: -",
 ]

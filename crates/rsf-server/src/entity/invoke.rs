@@ -121,6 +121,8 @@ pub enum Invoke {
     /// `BaseMetalDetector.DetectLongRange` / `SendNearestDistance`, repeating (`weapons::metal_detector`)
     DetectLongRange,
     SendNearestDistance,
+    /// `Shield.ShieldBlockTick`, every frame (`entity::shield`)
+    ShieldBlockTick,
 }
 
 impl Invoke {

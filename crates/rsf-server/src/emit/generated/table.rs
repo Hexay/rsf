@@ -212,6 +212,7 @@ emit_table! {
     "BasePlayer.EvaluateSwimming" => emit_BasePlayer__EvaluateSwimming, this, (a0 "waterFactor": F32, a1 "wasSwimming": Bool);
     "BasePlayer.GatherPlayersToUpdate" => emit_BasePlayer__GatherPlayersToUpdate, static, (a0 "playerStates": Ref out, a1 "deltaTime": F32, a2 "indices": Ref);
     "BasePlayer.GetActiveMissionIndex" => emit_BasePlayer__GetActiveMissionIndex, this, ();
+    "BasePlayer.GetActiveShield" => emit_BasePlayer__GetActiveShield, this, ();
     "BasePlayer.GetDropPosition" => emit_BasePlayer__GetDropPosition, this, ();
     "BasePlayer.GetInheritedDropVelocity" => emit_BasePlayer__GetInheritedDropVelocity, this, ();
     "BasePlayer.GetInjureState" => emit_BasePlayer__GetInjureState, this, ();
@@ -1037,6 +1038,7 @@ emit_table! {
     "ServerMgr.DoTick" => emit_ServerMgr__DoTick, this, ();
     "ServerMgr.OnReplicatedVarChanged" => emit_ServerMgr__OnReplicatedVarChanged, static, (a0 "fullName": Ref, a1 "value": Ref);
     "ServerProjectile.get_mask" => emit_ServerProjectile__get_mask, this, ();
+    "Shield.OnFlagsChanged" => emit_Shield__OnFlagsChanged, this, (a0 "old": I32, a1 "next": I32);
     "ShutterFrame.ShouldInvalidateCache" => emit_ShutterFrame__ShouldInvalidateCache, this, (a0 "id": U8);
     "Signage.Save" => emit_Signage__Save, this, (a0 "info": Save);
     "SimpleLight.ResetIOState" => emit_SimpleLight__ResetIOState, this, ();

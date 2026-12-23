@@ -3748,6 +3748,24 @@ pub fn emit_BasePlayer__GetActiveMissionIndex<C: Cx>(cx: &mut C, this: C::R) -> 
     unreachable!()
 }
 
+/// emit: BasePlayer.GetActiveShield — `BasePlayer::GetActiveShield()` (IL hash 750a3771d4b313c7dbd12c8b33fc23a8)
+pub fn emit_BasePlayer__GetActiveShield<C: Cx>(cx: &mut C, this: C::R) -> C::R {
+    let mut anyBackpack: C::R = C::null();
+    let mut component: C::R = C::null();
+    if !{ let t0 = cx.BasePlayer__GetHeldEntity(this); cx.UnityEngine_Object__op_Implicit(t0) } {
+        return C::null();
+    }
+    if !{ let t1 = cx.BasePlayer__GetHeldEntity(this); cx.HeldEntity__canBeUsedWithShield(t1) } {
+        return C::null();
+    }
+    anyBackpack = { let t2 = cx.BasePlayer__get_inventory(this); cx.PlayerInventory__GetAnyBackpack(t2) };
+    if ((anyBackpack != C::null()) && { let t5 = cx.Item__info(anyBackpack); let t6 = &mut component; cx.UnityEngine_Component__TryGetComponent__Ref_ItemModShield__ItemModShield(t5, t6) }) {
+        return { let t7 = cx.Item__GetHeldEntity(anyBackpack); let t8 = "Shield"; cx.isinst(t7, t8) };
+    }
+    return C::null();
+    unreachable!()
+}
+
 /// emit: BasePlayer.GetDropPosition — `BasePlayer::GetDropPosition()` (IL hash 4fdd6eff202f503de206674a1379842e)
 pub fn emit_BasePlayer__GetDropPosition<C: Cx>(cx: &mut C, this: C::R) -> Vec3 {
     return { let t0 = cx.BasePlayer__get_eyes(this); cx.PlayerEyes__get_position(t0) };
@@ -15718,6 +15736,50 @@ pub fn emit_ServerMgr__OnReplicatedVarChanged<C: Cx>(cx: &mut C, mut fullName: C
 pub fn emit_ServerProjectile__get_mask<C: Cx>(cx: &mut C, this: C::R) -> i32 {
     return 1237003025i32;
     unreachable!()
+}
+
+/// emit: Shield.OnFlagsChanged — `Shield::OnFlagsChanged(BaseEntity/Flags,BaseEntity/Flags)` (IL hash 3718e8a6bbde2ffa6c37baf2dab07abb)
+pub fn emit_Shield__OnFlagsChanged<C: Cx>(cx: &mut C, this: C::R, mut old: i32, mut next: i32) {
+    let mut flag: bool = false;
+    let mut flagsUpdateScope: C::R = C::null();
+    let mut heldEntity: C::R = C::null();
+    let mut ownerPlayer: C::R = C::null();
+    cx.BaseEntity__OnFlagsChanged__nv(this, old, next);
+    flag = (((next & 4096i32) != 4096i32) && ((next & 1024i32) == 1024i32));
+    if !cx.BaseNetworkable__get_isServer(this) {
+        return;
+    }
+    if (((old & 4096i32) == 4096i32) != ((next & 4096i32) == 4096i32)) {
+        ownerPlayer = cx.HeldEntity__GetOwnerPlayer(this);
+        if cx.UnityEngine_Object__op_Inequality(ownerPlayer, C::null()) {
+            heldEntity = cx.BasePlayer__GetHeldEntity(ownerPlayer);
+            if cx.UnityEngine_Object__op_Inequality(heldEntity, C::null()) {
+                cx.HeldEntity__UpdateShieldState(heldEntity, true);
+            }
+            if ((next & 4096i32) == 4096i32) {
+                cx.Shield__DestroyShield(this);
+                if cx.UnityEngine_Object__op_Inequality(heldEntity, C::null()) {
+                    cx.HeldEntity__UpdateShieldState(heldEntity, false);
+                }
+            }
+        }
+    } else {
+        if (((old & 1024i32) == 1024i32) && ((next & 1024i32) != 1024i32)) {
+            flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 2i32);
+            let mut exit0: u32 = 0;
+            's0: {
+                'c1: {
+                    cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 16384i32, false, false);
+                    break 'c1;
+                }
+            }
+            cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+            cx.set_Shield__serverWantsBlock(this, false);
+        }
+    }
+    cx.Shield__SetMainColliderState(this, (flag && ((next & 16384i32) == 16384i32)));
+    cx.Shield__SetSideColliderState(this, (flag && ((next & 16384i32) != 16384i32)));
+    return;
 }
 
 /// emit: ShutterFrame.ShouldInvalidateCache — `ShutterFrame::ShouldInvalidateCache(System.Byte)` (IL hash 60227165e9f45a2e8ca0abe120d73396)

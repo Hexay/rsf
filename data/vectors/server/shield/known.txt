@@ -1,0 +1,1 @@
+BasePlayer.GetActiveShield cap-full1#27317902 # the held entity 32024 is no recorded node (only the ScarecrowNPC is), so ours' first GetHeldEntity finds none and returns; vanilla's finds it and asks again

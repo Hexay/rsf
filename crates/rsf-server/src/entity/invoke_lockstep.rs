@@ -62,6 +62,7 @@ fn method(kind: Invoke) -> Option<&'static str> {
         Invoke::BagPlayerNotify => Some(crate::base::bag::DELAYED_PLAYER_NOTIFY),
         Invoke::DetectLongRange => Some(crate::weapons::metal_detector::DETECT_LONG_RANGE),
         Invoke::SendNearestDistance => Some(crate::weapons::metal_detector::SEND_NEAREST_DISTANCE),
+        Invoke::ShieldBlockTick => Some(super::shield::BLOCK_TICK),
         _ => None,
     }
 }
@@ -77,6 +78,7 @@ fn repeat(kind: Invoke) -> f32 {
         Invoke::CheckRads => super::loot_rads::CHECK_PERIOD,
         Invoke::DetectLongRange => crate::weapons::metal_detector::DETECT_TICK,
         Invoke::SendNearestDistance => crate::weapons::metal_detector::NEAREST_TICK,
+        Invoke::ShieldBlockTick => 0.0,
         _ => -1.0,
     }
 }

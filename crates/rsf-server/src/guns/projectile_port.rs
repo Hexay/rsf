@@ -139,9 +139,10 @@ pub fn set_lights_on(world: &mut World, gun: Entity, is_on: bool) {
 }
 
 /// port: BaseProjectile.OnReloadStarted — `UpdateShieldState(false)`.
-// TODO(exact): HeldEntity.UpdateShieldState has no rsf-server port (shields not modelled).
 #[crate::probe::hit]
-pub fn on_reload_started(_world: &mut World, _gun: Entity) {}
+pub fn on_reload_started(world: &mut World, gun: Entity) {
+    crate::entity::holster::update_shield_state(world, gun, false);
+}
 
 /// port: BaseProjectile.CanUseNetworkCache — the owner's own connection never shares the cache.
 // TODO(exact): `IsBeingSpectated` (spectators not modelled) is taken as false.

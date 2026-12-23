@@ -18,13 +18,31 @@ pub struct HeldWorld<'w> {
     pub world: &'w mut World,
     /// Held entities whose flags changed inside a port (their `SendNetworkUpdate`).
     dirty: Vec<u64>,
+    /// `(entity, old, next)` of each flag change: a shield's `OnFlagsChanged` runs once it is put back.
+    changes: Vec<(u64, i32, i32)>,
+}
+
+impl<'w> HeldWorld<'w> {
+    fn new(world: &'w mut World) -> Self {
+        Self { world, dirty: Vec::new(), changes: Vec::new() }
+    }
+}
+
+/// `HeldEntity.UpdateShieldState` on held entity `e`.
+pub fn update_shield_state(world: &mut World, e: Entity, held: bool) {
+    let Some(mut h) = to_port(world, e) else { return };
+    let mut env = HeldWorld::new(world);
+    rsf_deploy::racks::held::update_shield_state(&mut env, &mut h, held);
+    if env.dirty.contains(&h.id) {
+        put_back(world, e, &h, true);
+    }
 }
 
 /// `f` (a `racks::held` visibility port) on held entity `e`, then `UpdateHeldItemVisibility`'s
 /// `SendNetworkUpdate` when it switched.
 pub fn show(world: &mut World, e: Entity, f: fn(&mut dyn HeldEnv, &mut PortHeld) -> bool) -> bool {
     let Some(mut h) = to_port(world, e) else { return false };
-    let mut env = HeldWorld { world, dirty: Vec::new() };
+    let mut env = HeldWorld::new(world);
     let switched = f(&mut env, &mut h);
     let dirty = env.dirty.contains(&h.id);
     put_back(world, e, &h, switched || dirty);
@@ -103,7 +121,8 @@ impl HeldEnv for HeldWorld<'_> {
         crate::entity::held::log_parent(self.world, e);
     }
 
-    fn flags_changed(&mut self, h: &PortHeld, _old: i32) {
+    fn flags_changed(&mut self, h: &PortHeld, old: i32) {
+        self.changes.push((h.id, old, h.flags));
         if let Some(mut held) = entity_of(self.world, h.id).and_then(|e| self.world.get_mut::<Held>(e)) {
             held.flags = h.flags;
         }
@@ -122,7 +141,7 @@ impl HeldEnv for HeldWorld<'_> {
 
     fn wants_shield_on_back(&mut self, player: u64) -> bool {
         entity_of(self.world, player)
-            .is_some_and(|p| crate::entity::player_lookup::get_info_bool(self.world, p, "client.shieldonback", false))
+            .is_some_and(|p| crate::entity::shield::wants_on_back(self.world, p))
     }
 
     fn take_held(&mut self, id: u64) -> Option<PortHeld> {
@@ -133,5 +152,10 @@ impl HeldEnv for HeldWorld<'_> {
         let Some(e) = entity_of(self.world, h.id) else { return };
         let send = self.dirty.contains(&h.id);
         put_back(self.world, e, &h, send);
+        for (id, old, next) in std::mem::take(&mut self.changes) {
+            if id == h.id {
+                crate::entity::shield::on_flags_changed(self.world, e, old, next);
+            }
+        }
     }
 }

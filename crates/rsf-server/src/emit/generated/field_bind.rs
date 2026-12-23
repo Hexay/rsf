@@ -1874,6 +1874,10 @@ impl T_ServerProjectile for crate::emit::bind::EcsCx<'_> {
     fn ServerProjectile__speed(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "ServerProjectile", "speed") }
     fn set_ServerProjectile__speed(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "ServerProjectile", "speed", v) }
 }
+impl T_Shield for crate::emit::bind::EcsCx<'_> {
+    fn Shield__serverWantsBlock(&mut self, this: Self::R) -> bool { self.part_get_of(this, "Shield", "serverWantsBlock") }
+    fn set_Shield__serverWantsBlock(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "Shield", "serverWantsBlock", v) }
+}
 impl T_Signage for crate::emit::bind::EcsCx<'_> {
     fn Signage__editHistory(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Signage", "editHistory") }
     fn Signage__textureIDs(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Signage", "textureIDs") }

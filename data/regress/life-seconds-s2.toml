@@ -28,8 +28,8 @@ max_differ = 27
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 473
-max_payload_diffs = 137
+max_state_diffs = 469
+max_payload_diffs = 138
 absent = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: SprayCan.ChangeWallpaper: MaxDistance { max: #.#, check_parent: false }",
     "rpc rpc_pickupstart missing rpc client_domugshot @ lamb: bite # → #: attacker or target not spawned",
@@ -76,6 +76,7 @@ absent = [
     "rpc rpc_reqcancelunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
+    "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
@@ -99,7 +100,7 @@ causes = [
     "rpc rpc_wantsmount missing update @ dpv.deployed: RPC_WantsMount: DPV water too shallow (# m)",
     "rpc server_addmarker extra destroy cassetterecorder.weapon @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
     "rpc server_deleterole extra rpc client_receiveteaminfo @ clan_manager: -",
-    "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
+    "rpc servertoggleblock missing rpc updateditemcontainer @ woodenshield.entity: -",
     'rpc setstrobespeed missing rpc client_receiveteaminfo @ strobelight: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     'rpc sv_requestfile extra rpc updateditemcontainer @ woodenshield.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc updatesign missing rpc client_receiveteaminfo @ reactivetarget_deployed: Signage.UpdateSign: frame out of range",
@@ -110,4 +111,5 @@ accepted = [
     "differ 35>33: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …2627 #83 41.358s rpc moveitem | missing: -  extra: rpc updateditemcontainer(other) [fix-gatherfarm34-pin] — let through: differ 35>33",
     "differ 35 -> 36, unmapped 1 -> 0: #106 54.390s rpc doimmediatedemolish targets a CodelockedHackableCrate_Oilrig ours now sends as vanilla (all 4 oil rig crates first sent in group 0 like the vanilla tap: uids 14785 14881 23159 23748; before only 2), so the action maps; its one diff, missing rpc client_receiveteaminfo(own), is the same one the unmapped row showed before [fix-events3-pin] — let through: differ 36>35",
     "row #48 identical to master; uid 24904 now vanilla's prefab 525502317 (vanilla 58.331, ours 58.34; master sacks at 44.98/61.49) [fix-subs6] — let through: cause back: ConsoleCommand extra destroy woodenshield.entity @ -: -",
+    "ClientUpdateShieldPowerTime value only; no frames in this capture, its -rc twin is bit-equal [stack-1223e] — let through: payload≠ 138>137",
 ]

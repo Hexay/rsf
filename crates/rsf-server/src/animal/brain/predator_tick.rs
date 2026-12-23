@@ -248,8 +248,8 @@ pub(super) fn land_effect(world: &mut World, e: Entity, x: Effect) {
             let Some(t) = entity(world, target) else { return };
             let (at, from) = (position(world, t).unwrap_or_default(), position(world, e).unwrap_or_default());
             // `OnAttacked(…, ignoreShield: false)`
-            let attacker = shield_port::Attacker { position: [from.x, from.y, from.z], rotation };
-            if shield_port::process_angle_based_shield_detection(world, t, attacker) {
+            let attacker = shield_port::Attacker { entity: e, position: [from.x, from.y, from.z], rotation };
+            if shield_port::process_angle_based_shield_detection(world, t, damage, damage_type as usize, attacker) {
                 return;
             }
             let mut info = HitInfo::new_damage(Some(e), t, damage_type as usize, damage, at, from);
