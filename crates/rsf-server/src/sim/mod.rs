@@ -104,8 +104,7 @@ impl Sim {
         physics.server_preprocess(&content.truth.prefabs);
         world.insert_resource(physics);
         if let Some(sav) = &content.save {
-            // lockstep's start list holds every invoke the load registers, as vanilla's does
-            if world.resource::<ServerConfig>().determ.lockstep > 0.0 {
+            if crate::determinism::start::holds_load(&world.resource::<ServerConfig>().determ, &content.pins) {
                 crate::determinism::boot_queue::open(&mut world);
             }
             let report = saved::load(&mut world, sav, &content.truth.prefabs, content.pins.live_save);

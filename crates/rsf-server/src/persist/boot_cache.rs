@@ -3,8 +3,8 @@
 //! rebuilds only the caches an `InvalidateNetworkCache` cleared since. An entity never cleared
 //! saves its old bytes: decay timers, clock fields as at the fill (a loaded loot countdown keeps
 //! its saved remainder) and state changed without a network update (food spoiling's
-//! `DeductTimeFromFoodItem(setDirty: false)`). On in det runs (`determinism::det`) and on a live
-//! server; a recorded window, lockstep too, pins those fields from vanilla's saves instead.
+//! `DeductTimeFromFoodItem(setDirty: false)`). On in det runs (`determinism::det`), off on a live
+//! server (`+rsf.savecheck` turns it on); a recorded window, lockstep too, pins those fields from vanilla's saves instead.
 
 use std::cell::RefCell;
 use std::collections::HashMap;

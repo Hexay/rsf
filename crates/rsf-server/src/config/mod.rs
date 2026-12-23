@@ -123,7 +123,7 @@ pub struct ServerConfig {
     pub save_interval: u32,
     /// `server.savebackupcount` (2; at least 2 are kept).
     pub save_backup_count: i32,
-    /// `rsf.savecheck <out.tsv>`: `persist::cache_audit`.
+    /// `rsf.savecheck <out.tsv>`: `persist::cache_audit`; turns a live server's save cache on.
     pub save_check: Option<PathBuf>,
     /// `antihack.server_occlusion_*`, `rsf.serverocclusion`, `rsf.occlusion <grid|none>`.
     pub occlusion: crate::occlusion::OcclusionConvars,

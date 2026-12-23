@@ -17,9 +17,10 @@ nothing is written. Writes go to `<path>.new`, flushed, renamed over `<path>`; b
 
 ## Save cache (`boot_cache.rs`)
 
-An autosave reuses each entity's bytes until an `InvalidateNetworkCache` clears them, as vanilla's does;
-`server.save` and shutdown clear them all first. `+rsf.savecheck <out.tsv>` (off by default) lists, before each save,
-every field where kept bytes differ from the entity now: time, uid, type, field, kept, now (`cache_audit.rs`).
+In a det run an autosave reuses each entity's bytes until an `InvalidateNetworkCache` clears them, as vanilla's does;
+`server.save` and shutdown clear them all first. A live server has no cache: every save writes the entity as it is.
+`+rsf.savecheck <out.tsv>` (debug) turns the cache on there and lists, before each save, every field where kept bytes
+differ from the entity now: time, uid, type, field, kept, now (`cache_audit.rs`).
 Each such field is either stale in vanilla too, or a missing invalidation here.
 
 ## Format and order (`write.rs`, `save_list.rs`)
