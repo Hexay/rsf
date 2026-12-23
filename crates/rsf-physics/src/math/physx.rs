@@ -32,17 +32,16 @@ pub fn mat33_padded(q: Quat) -> [Vec3; 3] {
     ]
 }
 
-/// `PxQuat::getNormalized`: reciprocal-then-multiply, with the magnitude summed pairwise
-/// `(x²+y²)+(z²+w²)`. `NpRigidStatic::setGlobalPose` stores the pose through this, so every
-/// consumer of a static actor's rotation must use it.
+/// `PxQuat::getNormalized` with the magnitude summed pairwise `(x²+y²)+(z²+w²)`: a body's, not a static
+/// actor's ([`quat_normalized_seq`]).
 pub fn quat_normalized(q: Quat) -> Quat {
     let mag_sq = (q.x * q.x + q.y * q.y) + (q.z * q.z + q.w * q.w);
     let s = 1.0f32 / mag_sq.sqrt();
     quat(q.x * s, q.y * s, q.z * s, q.w * s)
 }
 
-/// `quat_normalized` with the magnitude summed in order `((x²+y²)+z²)+w²`: the pose Unity gives a
-/// static collider's actor (PHYSICS.md § Sphere sweeps, capsules; fitted on live PxShapes).
+/// `PxQuat::getNormalized` with the magnitude summed in order `((x²+y²)+z²)+w²`: the pose of a static
+/// collider's actor (ORACLE.md § Sphere sweeps: live PxShapes, and the boxes of vanilla's pruner tree).
 pub fn quat_normalized_seq(q: Quat) -> Quat {
     let mag_sq = q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w;
     let s = 1.0f32 / mag_sq.sqrt();

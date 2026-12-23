@@ -8,7 +8,7 @@
 
 use super::TriMesh;
 use super::triangle::{impact, intersect_ray_triangle_both, intersect_ray_triangle_enlarged};
-use crate::math::physx::{mat33_from_quat, quat_normalized, rotate, rotate_inv};
+use crate::math::physx::{mat33_from_quat, quat_normalized_seq, rotate, rotate_inv};
 use crate::math::{Quat, Vec3, quat, v3};
 
 /// `PxRaycastHit` as `Collider.Raycast` reports it.
@@ -51,7 +51,7 @@ pub fn raycast_physx_sided(
     max_distance: f32,
     backfaces: bool,
 ) -> Option<MeshHit> {
-    let q = quat_normalized(rotation);
+    let q = quat_normalized_seq(rotation);
     let p = position;
     let identity = scale == Vec3::ONE;
     let columns = mat33_from_quat(q);

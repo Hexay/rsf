@@ -7,9 +7,10 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 use super::{Cell, Leaf, StaticTree, cell, fit, kind_of, near, node_box};
 use crate::layers::Layer;
+use crate::math::physx::quat_normalized_seq;
 use crate::math::{Aabb, px_bounds};
 use crate::pruner_aabb::Box3;
-use crate::shape::Collider;
+use crate::shape::{Collider, Geom};
 
 /// The dump's solid entity leaves no collider of ours has taken, by box centre cell.
 #[derive(Clone, Default)]
@@ -33,19 +34,20 @@ impl Unclaimed {
 }
 
 /// The box an add or a transform sync gives `c`'s leaf: `Gu::computeBounds` at `SQ_PRUNER_INFLATION` of its
-/// `PxShape` (PHYSICS.md § Static tree bounds), else (`false`) TODO(exact): mesh and convex bounds, the
-/// collider's AABB inflated as `Sq::inflateBounds`.
-fn bounds(c: &Collider, aabb: &Aabb) -> (([f32; 3], [f32; 3]), bool) {
-    match &c.px {
-        Some(s) => {
-            let b = s.bounds(px_bounds::PRUNER_INFLATION);
-            (([b.min.x, b.min.y, b.min.z], [b.max.x, b.max.y, b.max.z]), true)
+/// `PxShape` (NATIVE-ORACLE.md § Static tree bounds; a map's triangle mesh has none and gives its own), else
+/// (`false`) TODO(exact): the collider's AABB inflated as `Sq::inflateBounds`.
+pub(super) fn bounds(c: &Collider, aabb: &Aabb) -> (([f32; 3], [f32; 3]), bool) {
+    let b = match (&c.px, &c.geom) {
+        (Some(s), _) => s.bounds(px_bounds::PRUNER_INFLATION),
+        (None, Geom::Mesh { mesh, position, rotation, scale, convex: false }) => {
+            px_bounds::mesh(quat_normalized_seq(*rotation), *position, *scale, &mesh.local_bounds(), px_bounds::PRUNER_INFLATION)
         }
-        None => {
+        _ => {
             let b = Box3::from(*aabb).inflated();
-            ((b.min, b.max), false)
+            return ((b.min, b.max), false);
         }
-    }
+    };
+    (([b.min.x, b.min.y, b.min.z], [b.max.x, b.max.y, b.max.z]), true)
 }
 
 impl StaticTree {

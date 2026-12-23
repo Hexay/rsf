@@ -3,8 +3,9 @@
 //! wall is decided by these roundings. Oracle: `rsf-physx`'s `mesh-sweep-check` with `OVERLAP=1`.
 
 use super::TriMesh;
+use super::box_cull::BoxCull;
 use super::frame::MeshFrame;
-use crate::math::physx::{quat_normalized, rotate_inv};
+use crate::math::physx::{quat_normalized_seq, rotate_inv};
 use crate::math::{Aabb, Quat, Vec3, v3};
 use crate::narrow::aos;
 
@@ -20,15 +21,19 @@ pub fn overlap_sphere(mesh: &TriMesh, position: Vec3, rotation: Quat, scale: Vec
         };
     }
     // `IntersectSphereVsMeshCallback`: the triangles scaled, the sphere in pose space.
-    let c = rotate_inv(quat_normalized(rotation), center - position);
+    let c = rotate_inv(quat_normalized_seq(rotation), center - position);
     let flip = scale.x * scale.y * scale.z < 0.0;
     let touches = |[a, b, c2]: [Vec3; 3]| {
         let [b, c2] = if flip { [c2, b] } else { [b, c2] };
         distance_squared_aos(c, a.mul_elem(scale), b.mul_elem(scale), c2.mul_elem(scale)) <= radius2
     };
+    let cull = BoxCull::new(center, radius, position, rotation, scale);
+    let reaches = |tri| cull.meets_triangle(tri) && touches(tri);
+    if let Some(tree) = mesh.bv4() {
+        return tree.overlap(|c2, e2| cull.meets_node(c2, e2), |i| reaches(tree.triangle(i)));
+    }
     let inv = v3(1.0 / scale.x, 1.0 / scale.y, 1.0 / scale.z);
-    // TODO(exact): vanilla culls with the sphere's box (BV4_OverlapBoxCB); only a triangle within rounding of its face can differ.
-    any_near(mesh, c.mul_elem(inv), v3((radius * inv.x).abs(), (radius * inv.y).abs(), (radius * inv.z).abs()), touches)
+    any_near(mesh, c.mul_elem(inv), v3((radius * inv.x).abs(), (radius * inv.y).abs(), (radius * inv.z).abs()), reaches)
 }
 
 fn any_near(mesh: &TriMesh, center: Vec3, extents: Vec3, touches: impl Fn([Vec3; 3]) -> bool) -> bool {

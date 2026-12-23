@@ -29,6 +29,25 @@ fn a_sphere_one_radius_from_a_wall_touches_it() {
     }
 }
 
+/// Not the roundings (`mesh-sweep-check` has those): the box cull drops no triangle a sphere clearly reaches.
+#[test]
+fn a_scaled_turned_mirrored_wall_keeps_its_reach() {
+    let Geom::Mesh { mesh, position, .. } = wall() else { panic!("mesh") };
+    let half = std::f32::consts::FRAC_1_SQRT_2;
+    for scale in [v3(1.0, 1.0000002, 1.0), v3(2.0, 3.0, 0.5), v3(1.0, 1.5, -1.0)] {
+        for rotation in [Quat::IDENTITY, Quat { x: 0.0, y: half, z: 0.0, w: half }, Quat { x: 0.5, y: 0.5, z: -0.5, w: 0.5 }] {
+            let geom = Geom::Mesh { mesh: mesh.clone(), position, rotation, scale, convex: false };
+            let at = |x: f32, y: f32, z: f32| rotation.rotate(v3(x, y, z).mul_elem(scale)) + position;
+            for (y, z) in [(0.1, -17.0), (2.5, 0.0), (4.9, 17.0)] {
+                let normal = rotation.rotate(v3(1.0, 0.0, 0.0));
+                let touches = |gap: f32| geom.overlaps(&Volume::Sphere { center: at(0.0, y, z) + normal * gap, radius: 0.5 });
+                assert!(touches(0.499) && touches(-0.499), "scale {scale:?} rotation {rotation:?} at {y} {z}");
+                assert!(!touches(0.501) && !touches(-0.501), "scale {scale:?} rotation {rotation:?} at {y} {z}");
+            }
+        }
+    }
+}
+
 #[test]
 fn a_sphere_one_ulp_further_than_its_radius_misses() {
     assert_eq!(touching(855.25f32.next_down(), 0.5).0, 0);

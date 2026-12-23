@@ -68,6 +68,24 @@ fn a_sync_moves_each_entity_collider_once_in_creation_order() {
 }
 
 #[test]
+fn a_sphere_past_a_boxs_corner_misses_the_node_its_aabb_meets() {
+    let t = tree();
+    let reached = |test: &super::NodeTest| {
+        let mut out = Vec::new();
+        t.walk_overlap(test, |l| {
+            out.push(l);
+            false
+        });
+        out
+    };
+    let ball = crate::shape::Volume::Sphere { center: crate::math::v3(1.9, 7.9, 0.0), radius: 1.0 };
+    assert_eq!(reached(&super::NodeTest::bounds(&ball)), [t.leaves[1]]);
+    assert!(reached(&super::NodeTest::query(&ball)).is_empty());
+    let touching = crate::shape::Volume::Sphere { center: crate::math::v3(2.0, 6.0, 0.0), radius: 1.0 };
+    assert_eq!(reached(&super::NodeTest::query(&touching)), [t.leaves[1]]);
+}
+
+#[test]
 fn an_entity_collider_far_off_the_map_gets_a_new_proxy() {
     let mut t = entity_tree();
     let far = ball(1e30);
@@ -106,7 +124,7 @@ fn an_entity_collider_takes_the_captures_leaf_else_a_new_proxy() {
     assert_eq!(by_key, preorder);
     let mut walked = Vec::new();
     let all = crate::math::Aabb::new(crate::math::v3(-50.0, -50.0, -50.0), crate::math::v3(50.0, 50.0, 50.0));
-    t.walk_overlap(&all, |l| {
+    t.walk_overlap(&super::NodeTest::Bounds(all), |l| {
         walked.push(l);
         false
     });

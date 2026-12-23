@@ -9,7 +9,7 @@ use super::frame::MeshFrame;
 use super::raycast::MeshHit;
 use super::sweep_scaled::{scaled_basis, sweep_sphere_scaled};
 use super::sweep_tri::{normalize, sphere_impact, sweep_sphere_vs_tri};
-use crate::math::physx::{mat33_padded, quat_normalized};
+use crate::math::physx::{mat33_padded, quat_normalized_seq};
 use crate::math::px_query::{center_extents, scene_clip};
 use crate::math::{Quat, Vec3, v3};
 
@@ -31,7 +31,7 @@ pub(crate) fn keep(dist: f32, align: f32, best: f32, best_align: f32, max: f32) 
 /// `Gu::computeBounds` of the mesh shape (`transformNoEmptyTestV` of the cooked local bounds):
 /// world `(min, max)`.
 pub(super) fn world_bounds(mesh: &TriMesh, position: Vec3, rotation: Quat, scale: Vec3) -> (Vec3, Vec3) {
-    let r = mat33_padded(quat_normalized(rotation));
+    let r = mat33_padded(quat_normalized_seq(rotation));
     let m = if scale.x.to_bits() == 1f32.to_bits() && scale.y.to_bits() == 1f32.to_bits() && scale.z.to_bits() == 1f32.to_bits() {
         r
     } else {
