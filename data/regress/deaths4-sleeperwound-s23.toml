@@ -24,7 +24,7 @@ console = false
 "window.sav" = "c452679844cc32a3c5022ad5d7ac1a3d87941298afc80b62b3ed510068e21077"
 
 [expect]
-max_differ = 46
+max_differ = 43
 max_unmapped = 7
 max_kicked = 0
 max_unequal_probes = 0
@@ -257,6 +257,9 @@ absent = [
     "ConsoleCommand missing console player.cinematic_play @ -: BasePlayer.Server_UpdateMarker: CallsPerSecond(#)",
     "ConsoleCommand missing rpc addui @ -: player hurt: # type # health #.# [player #]",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "ConsoleCommand missing rpc directionaldamage @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc rpc_destroylock missing rpc directionaldamage @ 1module_taxi: player hurt: #.# type # health #.# [player #]",
+    "rpc serverrequestemojidata missing rpc directionaldamage @ player: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra effect battering-ram-door-open-end @ -: player hurt: # type # health # [player #]",
@@ -275,7 +278,6 @@ causes = [
     "ConsoleCommand missing rpc client_batteringramupdate @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc client_remotecancelledgesture @ -: -",
     "ConsoleCommand missing rpc client_remotecancelledgesture @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc directionaldamage @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc setinheritedvelocity @ -: ClanManager.Server_SetPlayerRole: CallsPerSecond(#)",
     "ConsoleCommand missing rpc signalfromserverex @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing spawn 50cal.left.entity @ -: BasePlayer.RPC_KeepAlive: IsVisible(#.#)",
@@ -285,7 +287,6 @@ causes = [
     "rpc issuepetcommand missing effect attack @ player: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
     "rpc onprojectilericochet missing effect attack @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc onprojectileupdate missing effect attack @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc rpc_destroylock missing rpc directionaldamage @ 1module_taxi: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_keepalive missing effect attack @ -: BasePlayer.RPC_KeepAlive: IsVisible(#.#)",
     "rpc rpc_opendoor extra effect battering-ram-door-open-end @ batteringram.entity: player hurt: # type # health # [player #]",
     "rpc rpc_reqdorestrainedpush missing effect attack @ -: player hurt: # type # health # [player #]",
@@ -296,7 +297,6 @@ causes = [
     "rpc server_requestlootcountdowns missing effect battering-ram-door-open-end @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_setlogo missing effect attack @ clan_manager: -",
     "rpc server_setplayerrole extra console chat.add @ clan_manager: ClanManager.Server_SetPlayerRole: CallsPerSecond(#)",
-    "rpc serverrequestemojidata missing rpc directionaldamage @ player: player hurt: #.# type # health #.# [player #]",
     "rpc startopendesigner missing effect attack @ mortarpattern: PatternFirework.StartOpenDesigner: IsVisible(#.#)",
     "rpc switchammoto missing rpc signalfromserverex @ homing_missile_launcher.entity: player hurt: #.# type # health #.# [player #]",
 ]

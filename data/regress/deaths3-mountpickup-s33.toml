@@ -24,7 +24,7 @@ frame_grid = true
 "window.sav" = "36bac9277e56d82950126884973011c7c01a15de8edb55350a273b8fb05dd9b8"
 
 [expect]
-max_differ = 22
+max_differ = 14
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 365
@@ -63,24 +63,24 @@ absent = [
     "ConsoleCommand missing rpc addui @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing rpc destroyui @ -: -",
     "ConsoleCommand missing rpc destroyui @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
+    "rpc broadcastsignalfromclient extra rpc signalfromserverex @ mortar.entity: player hurt: # type # health # [player #]",
+    "rpc onprojectileupdate extra rpc signalfromserverex @ -: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc playerattack extra rpc signalfromserverex @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc server_adminupdateidentifier extra rpc signalfromserverex @ 1module_taxi: ClanManager.Server_GetInvitations: CallsPerSecond(#)",
+    "rpc server_getinvitations extra rpc signalfromserverex @ clan_manager: ClanManager.Server_GetInvitations: CallsPerSecond(#)",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: -",
-    "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra rpc updatehackprogress @ -: -",
     "ConsoleCommand missing destroy bandage.entity @ -: player hurt: # type # health # [player #]",
-    "rpc broadcastsignalfromclient extra rpc signalfromserverex @ mortar.entity: player hurt: # type # health # [player #]",
     "rpc itemcmd extra rpc client_receiveteaminfo @ -: -",
-    "rpc onprojectileupdate extra rpc signalfromserverex @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc paste missing spawn 50cal.single.entity @ copy_paste: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
-    "rpc playerattack extra rpc signalfromserverex @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack missing update @ player: -",
     "rpc reqlighttoggle missing rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
     "rpc requestjoingesture missing update @ player: player hurt: # type # health #.# [player #]",
-    "rpc server_adminupdateidentifier extra rpc signalfromserverex @ 1module_taxi: ClanManager.Server_GetInvitations: CallsPerSecond(#)",
-    "rpc server_getinvitations extra rpc signalfromserverex @ clan_manager: ClanManager.Server_GetInvitations: CallsPerSecond(#)",
     "rpc server_getlogs missing effect metal1 @ clan_manager: -",
     "rpc server_getlogs missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc sv_requestfile missing spawn 50cal.single.entity @ lr300.entity: -",
