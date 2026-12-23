@@ -106,6 +106,8 @@ impl Car {
         let start = crate::entity::bounds::position(h.sim.world(), me).unwrap();
         let (ticks, _) = h.wake(1, Vec3::new(start.x, start.y, start.z));
         let w = h.sim.world_mut();
+        // a live server's invokes run by method name (`entity::invoke_actions`)
+        w.insert_resource(crate::entity::invoke_handler::InvokeHandler::default());
         crate::entity::antihack::teleport(w, me, NEAR);
         let mut spawn = |prefab: u32, parent: Option<Entity>| {
             let e = crate::entity::spawn::spawn_prefab(w, prefab, Vec3::new(5.0, 1.0, 5.0), Vec3::ZERO, Vec3::new(1.0, 1.0, 1.0)).unwrap();
