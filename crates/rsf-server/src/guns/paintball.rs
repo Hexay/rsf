@@ -15,6 +15,7 @@ use crate::gather::give::{GiveReason, create, give_item};
 use crate::guns::magazine::{Magazine, set_ammo_count};
 use crate::item::Item;
 use crate::item::moves::{BELT, WEAR};
+use crate::math::cast::MonoClamp;
 
 /// PaintballColorLookup's `colors.Length` and items (`paintballgun`, `paintballoveralls.suit`).
 const COLORS: i32 = 5;
@@ -22,7 +23,7 @@ pub(crate) const GUN_ITEM: i32 = -707_792_719;
 pub(crate) const OVERALLS_ITEM: i32 = -1_014_934_560;
 
 fn clamp_color(color: i32) -> i32 {
-    color.clamp(0, COLORS - 1)
+    color.mono_clamp(0, COLORS - 1)
 }
 
 fn set_color(item: &mut Item, color: i32) {
