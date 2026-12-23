@@ -37,9 +37,11 @@ transcribes `sweepCapsule_MeshGeom_BV4`:
   index order over our own BVH, which is not exact on ties.
 - World bounds (the clip) use `Gu::computeBounds`' SSE `QuatGetMat33V` diagonal
   (`math::physx::mat33_padded`) over the cooked local bounds; vertices use scalar `PxMat33`.
-- Static poses go through the game's pairwise quaternion normalisation
-  (`math::physx::quat_normalized`). The source-built PhysX sums sequentially, so for about half
-  the meshes it stores other bits; `mesh-sweep-check` skips those (it says how many).
+- Static poses are normalised with the magnitude summed in order (`math::physx::quat_normalized_seq`), as the
+  source-built PhysX does: of the 130 mesh colliders of the 1000.12345 map where a pairwise sum gives other bits,
+  87 have a box in vanilla's pruner tree that only the sequential one gives, none one only the pairwise gives.
+- A sphere overlap first passes the pruner's own sphere test on the collider's box (`pruner/node_test.rs`), which can
+  drop a flat mesh the sphere just touches. `OVERLAP=1` measures `PhysicsWorld::overlap` over the dumped tree.
 
 Oracle: `rsf-physx`'s `mesh-sweep-check [--parts P --n N]` (`UNIT=1` for unit-scale meshes)
 sweeps random spheres at World-layer meshes of the 26139947 map through PhysX 4.1.2 and ours:

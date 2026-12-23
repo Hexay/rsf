@@ -5,7 +5,7 @@
 use super::TriMesh;
 use super::box_cull::BoxCull;
 use super::frame::MeshFrame;
-use crate::math::physx::{quat_normalized, rotate_inv};
+use crate::math::physx::{quat_normalized_seq, rotate_inv};
 use crate::math::{Aabb, Quat, Vec3, v3};
 use crate::narrow::aos;
 
@@ -21,7 +21,7 @@ pub fn overlap_sphere(mesh: &TriMesh, position: Vec3, rotation: Quat, scale: Vec
         };
     }
     // `IntersectSphereVsMeshCallback`: the triangles scaled, the sphere in pose space.
-    let c = rotate_inv(quat_normalized(rotation), center - position);
+    let c = rotate_inv(quat_normalized_seq(rotation), center - position);
     let flip = scale.x * scale.y * scale.z < 0.0;
     let touches = |[a, b, c2]: [Vec3; 3]| {
         let [b, c2] = if flip { [c2, b] } else { [b, c2] };

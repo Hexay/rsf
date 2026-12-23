@@ -1,6 +1,6 @@
 //! `setupWorldMatrix`: a unit-scale mesh's pose as BV4 queries use it.
 
-use crate::math::physx::{mat33_from_quat, quat_normalized};
+use crate::math::physx::{mat33_from_quat, quat_normalized_seq};
 use crate::math::{Quat, Vec3, v3};
 
 /// The rotation's columns and the translation; `None` for the bitwise identity (`worldm_Aligned` null).
@@ -12,7 +12,7 @@ fn dot3(c: Vec3, v: Vec3) -> f32 {
 
 impl MeshFrame {
     pub fn new(position: Vec3, rotation: Quat) -> MeshFrame {
-        let q = quat_normalized(rotation);
+        let q = quat_normalized_seq(rotation);
         let identity_rot = q.x.to_bits() == 0 && q.y.to_bits() == 0 && q.z.to_bits() == 0 && q.w.to_bits() == 1f32.to_bits();
         let zero_pos = position.x.to_bits() == 0 && position.y.to_bits() == 0 && position.z.to_bits() == 0;
         MeshFrame((!identity_rot || !zero_pos).then(|| {

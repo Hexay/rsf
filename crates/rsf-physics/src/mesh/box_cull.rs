@@ -1,7 +1,7 @@
 //! `BV4_OverlapBoxCB`'s culling: which nodes and triangles of a scaled mesh an axis-aligned world box reaches, tested in
 //! vertex space. Term order is PhysX 4.1's throughout; `V4Dot3` sums x, y, z in that order.
 
-use crate::math::physx::{mat33_from_quat, quat_normalized, rotate_inv};
+use crate::math::physx::{mat33_from_quat, quat_normalized_seq, rotate_inv};
 use crate::math::{Quat, Vec3, quat, v3};
 use crate::narrow::aos;
 
@@ -88,7 +88,7 @@ fn optimize_bounding_box(basis: &mut [Vec3; 3]) -> [f32; 3] {
 impl BoxCull {
     /// `computeVertexSpaceOBB` of the world box `center` ± `half`, then `setupBoxParams`.
     pub fn new(center: Vec3, half: f32, position: Vec3, rotation: Quat, scale: Vec3) -> BoxCull {
-        let q = quat_normalized(rotation);
+        let q = quat_normalized_seq(rotation);
         let inverse = mat33_from_quat(quat(-q.x, -q.y, -q.z, q.w));
         let scale_inv = [v3(1.0 / scale.x, 0.0, 0.0), v3(0.0, 1.0 / scale.y, 0.0), v3(0.0, 0.0, 1.0 / scale.z)];
         let m = inverse.map(|c| mul(scale_inv, c));

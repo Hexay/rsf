@@ -131,7 +131,7 @@ impl Geom {
                 ..
             } => {
                 let b = mesh.local_bounds();
-                let q = physx::quat_normalized(*rotation);
+                let q = physx::quat_normalized_seq(*rotation);
                 Aabb::of_points((0..8).map(|i| {
                     let corner = Vec3 {
                         x: if i & 1 == 0 { b.min.x } else { b.max.x },

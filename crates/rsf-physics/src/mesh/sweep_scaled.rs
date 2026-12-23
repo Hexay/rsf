@@ -7,7 +7,7 @@ use super::TriMesh;
 use super::raycast::MeshHit;
 use super::sweep::{SAME_DISTANCE, keep};
 use super::sweep_tri::{closest_point_on_triangle, sphere_impact, sweep_sphere_vs_tri};
-use crate::math::physx::{mat33_from_quat, quat_normalized, rotate_inv};
+use crate::math::physx::{mat33_from_quat, quat_normalized_seq, rotate_inv};
 use crate::math::{Quat, Vec3, v3};
 
 /// `PxMat33(q) * scale.toMat33()`, the scale matrix diagonal (Unity's scale rotation is identity).
@@ -82,7 +82,7 @@ pub fn sweep_sphere_scaled(
     dir: Vec3,
     max: f32,
 ) -> Option<MeshHit> {
-    let r = mat33_from_quat(quat_normalized(rotation));
+    let r = mat33_from_quat(quat_normalized_seq(rotation));
     let m = scaled_basis(r, scale);
     // `PxMeshScale::hasNegativeDeterminant`: a mirrored mesh's triangles wind the other way.
     let flip = scale.x * scale.y * scale.z < 0.0;
@@ -116,7 +116,7 @@ pub fn sweep_sphere_scaled(
     };
 
     if let Some(b) = mesh.bv4() {
-        let q = quat_normalized(rotation);
+        let q = quat_normalized_seq(rotation);
         let (origin, extents, sweep_dir, dist1) = sweep_data(rotate_inv(q, center - position), rotate_inv(q, dir), radius, scale, max);
         let coef = dist1 / max;
         let mut overlap = false;

@@ -101,10 +101,8 @@ impl StaticTree {
 
     /// Sq::BVHPruner::overlap (UnityPlayer.so 0x1f90f10): stack DFS: a passing node descends into child1 with
     /// child2 pushed (tested when popped), a passing leaf reports and the walk pops; `leaf` returns
-    /// `true` to stop. The node test is `query`'s AABB against the node box, looser than the
-    /// geometry's own test; the narrow phase drops the extra leaves, so the order of reported ones holds.
-    // TODO(exact): `SphereAABBTest` on the box can drop a flat mesh the sphere just touches (`mesh-sweep-check`, OVERLAP=1).
-    pub(crate) fn walk_overlap(&self, query: &crate::math::Aabb, mut leaf: impl FnMut(Leaf) -> bool) {
+    /// `true` to stop.
+    pub(crate) fn walk_overlap(&self, test: &super::NodeTest, mut leaf: impl FnMut(Leaf) -> bool) {
         if self.tree.root == NULL {
             return;
         }
@@ -113,7 +111,7 @@ impl StaticTree {
         while let Some(mut i) = stack.pop() {
             loop {
                 let n = &nodes[i as usize];
-                if !super::node_box(n).intersects(query) {
+                if !test.meets(&super::node_box(n)) {
                     break;
                 }
                 if n.is_leaf() {
