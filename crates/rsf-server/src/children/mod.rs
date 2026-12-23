@@ -8,6 +8,7 @@ pub mod bone_id;
 pub mod links;
 pub mod parenting;
 pub mod restored;
+mod seat_pose;
 pub mod spawn;
 pub mod templates;
 

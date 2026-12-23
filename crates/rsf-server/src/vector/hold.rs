@@ -1,5 +1,5 @@
 //! State the pre saves record that ours' restore replaces or takes from entities outside the vector, put back after the
-//! build and dropped by [`release`].
+//! build and dropped by [`release`] (the shelter lists by the scope's own restore).
 
 use bevy_ecs::prelude::{Entity, World};
 use rsf_proto::generated::protobuf::Entity as ProtoEntity;
@@ -55,9 +55,6 @@ pub fn shelters(world: &mut World, r: &ProtoEntity) {
 
 pub fn release(world: &mut World) {
     world.remove_resource::<LoadedAt>();
-    let lists = &mut world.resource_mut::<NetIndex>().into_inner().1.shelters.lists;
-    lists.values_mut().for_each(|l| l.retain(|id| *id != 0));
-    lists.retain(|_, l| !l.is_empty());
 }
 
 /// A ResearchTable saves `researchFinishedTime - realtime`: the record's part counts from its own save's realtime.

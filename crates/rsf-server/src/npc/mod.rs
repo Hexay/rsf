@@ -80,13 +80,12 @@ pub fn restorable(info: &crate::truth::PrefabInfo) -> bool {
     info.is("NPCPlayer")
 }
 
-/// port: BasePlayer.Save's `mortarCooldown` (`-GetNetworkTime` for a player that never fired a
-/// mortar) and `UpdateModelState` on the copy, on every NPC snapshot.
+/// port: BasePlayer.Save's `mortarCooldown` (what is left of a loaded NPC's, else `-GetNetworkTime`) and `UpdateModelState` on the copy, on every NPC snapshot.
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, time: f32, msg: &mut ProtoEntity) {
     let dead = msg.base_combat.as_ref().is_some_and(|c| c.state == crate::entity::player::life::DEAD);
     if let Some(bp) = msg.base_player.as_mut().filter(|_| is(world, e)) {
-        bp.mortar_cooldown = -time;
+        bp.mortar_cooldown = world.get::<crate::persist::player_disk::LoadedTimers>(e).map_or(0.0, |t| t.mortar_until) - time;
         let flags = bp.player_flags;
         if let Some(ms) = bp.model_state.as_deref_mut() {
             // A recorded NPC's seat isn't always modelled: its record's bit stands in.

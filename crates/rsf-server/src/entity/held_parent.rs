@@ -33,6 +33,7 @@ pub fn on_given_to_player(world: &mut World, player: Entity, item_uid: u64) {
         let Some(prefab) = world.resource::<ItemDefinitions>().get(itemid).and_then(|d| d.held_entity) else {
             return;
         };
+        super::holster::watch_added(world, player);
         held = spawn(world, prefab, item_uid).0;
         if let Some(mut inv) = world.get_mut::<PlayerInventory>(player)
             && let Some((c, i)) = inv.containers.find(item_uid)
@@ -81,6 +82,12 @@ pub fn on_split_to_player(world: &mut World, player: Entity, item_uid: u64) {
 /// the associated entity's `UpdateParent` (later in `itemMods`).
 #[crate::probe::hit]
 pub fn on_left_player(world: &mut World, item: &mut Item) {
+    release_held(world, item);
+    super::associated::update_parent(world, item, None);
+}
+
+/// `on_left_player`'s ItemModEntity half.
+pub fn release_held(world: &mut World, item: &mut Item) {
     let id = NetId(item.held_entity);
     if id.0 != 0 && player_only(world, item.itemid) {
         if let Some(&e) = world.resource::<NetIndex>().0.get(&id) {
@@ -90,7 +97,6 @@ pub fn on_left_player(world: &mut World, item: &mut Item) {
     } else if id.0 != 0 {
         clear_owner_player(world, id);
     }
-    super::associated::update_parent(world, item, None);
 }
 
 /// port: Item.MoveToContainer from the player into a loot container — `on_left_player`, then
@@ -109,6 +115,18 @@ pub fn on_entered_loot(world: &mut World, item: &mut Item, owner: Option<Entity>
 /// `SetParent(newcontainer)`: OnParentChanged without, then with the owner.
 #[crate::probe::hit]
 pub fn moved_within_player(world: &mut World, player: Entity, item_uid: u64) {
+    left_container(world, player, item_uid);
+    on_given_to_player(world, player, item_uid);
+}
+
+/// `Item.MoveToContainer`'s swap: the moved item (`items`' last) leaves first, then the
+/// displaced one; that one lands first.
+pub fn swapped_within_player(world: &mut World, player: Entity, items: &[u64]) {
+    items.iter().rev().for_each(|&i| left_container(world, player, i));
+    items.iter().for_each(|&i| on_given_to_player(world, player, i));
+}
+
+fn left_container(world: &mut World, player: Entity, item_uid: u64) {
     let Some(mut item) = world
         .get::<PlayerInventory>(player)
         .and_then(|inv| inv.containers.item(item_uid))
@@ -122,5 +140,4 @@ pub fn moved_within_player(world: &mut World, player: Entity, item_uid: u64) {
     {
         inv.containers.0[c].items[i].held_entity = item.held_entity;
     }
-    on_given_to_player(world, player, item_uid);
 }

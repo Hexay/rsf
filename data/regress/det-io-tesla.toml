@@ -36,8 +36,8 @@ max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 747
-min_det_prefix = 44
+max_state_diffs = 741
+min_det_prefix = 73
 absent = [
     "det @ draws: first parting: vanilla frame #, draw # of ## (ours #): vanilla State_PlayRandomAnimation.OnStateEnter / ours -",
     "det @ draws: first parting: vanilla frame #, draw # of ## (ours #): vanilla State_Drift.OnStateEnter / ours -",
@@ -50,5 +50,6 @@ absent = [
     "det @ draws: first parting: vanilla frame ##, draw # of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/TrainSignal.RefreshLightState/#### / ours InvokeHandlerBase`#.DoTick/BaseEntity.NetworkPositionTick/#####",
     "det @ draws: first parting: vanilla frame ##, draw ## of ### (ours ###): vanilla InvokeHandlerBase`#.DoTick/BaseEntity.NetworkPositionTick/##### / ours InvokeHandlerBase`#.DoTick/BaseEntity.NetworkPositionTick/#####",
     "det @ draws: first parting: vanilla frame ##, draw # of ## (ours ##): vanilla VehicleTerrainHandler.DoTerrainCheck / ours RidableHorse.MovementsUpdate",
+    "det @ draws: first parting: vanilla frame ##, draw ### of ### (ours ###): vanilla IndividualSpawner.TrySpawnEntity / ours -",
 ]
-causes = ["det @ draws: first parting: vanilla frame ##, draw # of ## (ours ##): vanilla RidableHorse.MovementsUpdate / ours VehicleTerrainHandler.DoTerrainCheck"]
+causes = ["det @ draws: first parting: vanilla frame ##, draw ## of ### (ours ###): vanilla HumanPathFinder.GetBestRoamPoint / ours JunkPileWater.UpdateNearbyPlayers"]

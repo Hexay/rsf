@@ -24,7 +24,7 @@ frame_grid = true
 "window.sav" = "f9638f75d6ced41734030cf9573e020a348fd81078d1f5dee77928fceaf1c303"
 
 [expect]
-max_differ = 36
+max_differ = 24
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
@@ -71,6 +71,10 @@ absent = [
     "ConsoleCommand extra destroy wolf2 @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/bundled/prefabs/autospawn/resource/v#_temp_field/oak_e.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc addui @ -: ConfettiCannon.Blast: IsVisible(#.#)",
+    "rpc server_addmarker missing console gametip.showtoast_translated @ -: -",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
@@ -78,16 +82,12 @@ causes = [
     "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: -",
     "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: ClanManager.Server_SetPlayerNotes: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: RPC_WantsMount: not mounted in the recording [user #]",
-    "ConsoleCommand missing rpc addui @ -: -",
-    "ConsoleCommand missing rpc addui @ -: ConfettiCannon.Blast: IsVisible(#.#)",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc dodeploy extra destroy generic_deploy @ generic_deploy: -",
     "rpc doplace extra destroy building_planner.entity @ building_planner.entity: -",
     "rpc itemcmd missing rpc updateditemcontainer @ -: -",
-    "rpc server_addmarker missing console gametip.showtoast_translated @ -: -",
-    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_getclan missing rpc client_receiveactionresult @ clan_manager: -",
 ]
 accepted = [

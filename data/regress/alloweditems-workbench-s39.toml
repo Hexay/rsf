@@ -24,7 +24,7 @@ console = false
 "window.sav" = "c80d6acab00596b28b0912b9fa471a2297b4ab9a4076dc6cbe82d1f963947870"
 
 [expect]
-max_differ = 32
+max_differ = 27
 max_unmapped = 8
 max_kicked = 0
 max_unequal_probes = 770
@@ -42,7 +42,6 @@ absent = [
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc forcepositionto @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra spawn building_planner.entity @ -: -",
@@ -96,35 +95,38 @@ absent = [
     "ConsoleCommand missing destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     'rpc doplace missing destroy stag @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Fishing Village"))',
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-]
-causes = [
-    "ConsoleCommand missing destroy junkpile_a @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing destroy junkpile_c @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy junkpile_c @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing destroy junkpile_d @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: -",
+    "rpc moveitem missing effect explosion_underwater_surface_medium @ -: -",
     "ConsoleCommand missing destroy junkpile_e @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy junkpile_g @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy junkpile_h @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy junkpile_h @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy loot_barrel_2 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc doplace missing destroy junkpile_h @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+]
+causes = [
+    "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy junkpile_a @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy junkpile_c @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy junkpile_c @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy junkpile_d @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy mortar.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy mortar_shell_basic @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand missing destroy mortar_shell_basic @ -: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
     "ConsoleCommand missing destroy scientistnpc_junkpile_pistol @ -: player hurt: #.# type # health #.# [player #]",
     'ConsoleCommand missing destroy wolf2 @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect attack @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing spawn chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'rpc doplace extra destroy mortar_shell_basic @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     'rpc doplace extra rpc updateditemcontainer @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc doplace missing destroy building_planner.entity @ building_planner.entity: DoPlace rejected: movement antihack",
     "rpc doplace missing destroy flashlight.entity @ building_planner.entity: -",
-    "rpc doplace missing destroy junkpile_h @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'rpc doplace missing effect attack @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
     'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "rpc moveitem missing destroy junkpile_c @ -: player hurt: #.# type # health #.# [player #]",
-    "rpc moveitem missing effect explosion_underwater_surface_medium @ -: -",
     "rpc server_reloadstart extra destroy @ mortar.entity: player hurt: # type # health # [player #]",
     "rpc server_reloadstart missing destroy junkpile_e @ mortar.entity: -",
 ]
@@ -138,4 +140,5 @@ accepted = [
     'regroups expose a viewer subscription out of phase with vanilla at a pinned animal/NPC switch (the leave pin hid it); see commit trailers — let through: cause back: ConsoleCommand missing destroy wolf2 @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant")); cause back: ConsoleCommand missing destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]',
     "probes≠ 1363>1291; state≠ 173>172: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); no mine-only rows (probe/state ulps only) [fix-gatherfarm34-pin] — let through: probes≠ 1363>1291; state≠ 173>172",
     "differ 33, state≠ 177 (was 33, 173); critter wakes near viewer per snapshot; vanilla's unseen re-deactivation needs live critters; previous match was accidental via save flag; owner fix-livestock [fix-critters] — let through: state≠ 177>173",
+    "30 to 27 wrong actions, none newly wrong; action 41's extra forced positions were there before, its missing junkpile destroy is fixed and the rest is filed under a cause retired earlier [stack-1223a] — let through: cause back: ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]

@@ -21,7 +21,7 @@ console = false
 "window.sav" = "f76bdc217c4217538a473ff0efd5e9594fc2b9856bc58bcb11a445398c26619e"
 
 [expect]
-max_differ = 15
+max_differ = 13
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -150,6 +150,8 @@ absent = [
     "rpc moveitem missing spawn pooltable.mountable @ -: -",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
+    "ConsoleCommand missing rpc rpc_triggeralarm @ -: RPC_WantsMount: IsVisible(#)",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -157,8 +159,6 @@ causes = [
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
-    "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
-    "ConsoleCommand missing rpc rpc_triggeralarm @ -: RPC_WantsMount: IsVisible(#)",
     "rpc doplace extra position generic_world @ building_planner.entity: -",
     "rpc droprpc extra spawn generic_world @ community: -",
     "rpc moveitem extra destroy building_planner.entity @ -: player hurt: # type # health # [player #]",

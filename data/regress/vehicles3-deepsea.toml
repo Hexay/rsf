@@ -23,12 +23,12 @@ console = false
 "window.sav" = "198c1c2ad8880a4ac0c7d622e612def9b841484295caeeddb9f8552b5c9bffb9"
 
 [expect]
-max_differ = 29
+max_differ = 28
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 178
-max_payload_diffs = 94
+max_payload_diffs = 95
 absent = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_j.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy lock.code.a.pilot @ -: FlameThrower.TogglePilotLight: IsActiveItem",
@@ -136,6 +136,7 @@ absent = [
     "ConsoleCommand missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_fuel_tank.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsdismount missing update @ magnetcrane.entity: -",
     "rpc server_addsavednumber extra destroy batteringram.head @ mobilephone.weapon: -",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
 ]
 causes = [
     "ConsoleCommand extra spawn door.double.hinged.bardoors @ -: -",
@@ -160,7 +161,6 @@ causes = [
     "rpc rpc_wantsdismount missing rpc updateditemcontainer @ drumkit.deployed: -",
     "rpc rpc_wantsmount missing rpc beginhosting @ chippyarcademachine: -",
     "rpc rpc_wantsmount missing rpc forcepositionto @ scraptransporthelicopter: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_cancelreload missing update @ catapult.entity: siege RPC: attribute guard",
     "rpc startreload missing spawn playerboat_privilege @ pistol_revolver.entity: RPC #: IsActiveItem failed",
     "rpc sv_requestfile missing rpc getsnapshotfromserver @ thompson.entity: -",
@@ -173,4 +173,5 @@ accepted = [
     "kicked 1->2 is vanilla's own in-window kick (hunt-7/s26 vanilla.log: rsfbot0 kicked: RPC Error in Server_RemoveSavedNumber); ours kicks with the same reason [fix-plugins43-pin] — let through: kicked 2>1",
     "regroups expose a viewer subscription out of phase with vanilla at a pinned animal/NPC switch (the leave pin hid it); see commit trailers — let through: differ 42>41",
     "per-entity pairing reveals hidden diffs — let through: payload≠ 102>101",
+    "RPC was missing on master, now sent; differs by a map note from before the recording [fix-wrong-actions-1] — let through: payload≠ 95>94",
 ]

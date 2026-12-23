@@ -17,6 +17,7 @@ impl T_Facepunch_Pool for crate::emit::bind::EcsCx<'_> {
     fn Facepunch_Pool__Get__ProtoBuf_Door(&mut self) -> H { self.new_msg::<P::Door>() }
     fn Facepunch_Pool__Get__ProtoBuf_DudExplosive(&mut self) -> H { self.new_msg::<P::DudExplosive>() }
     fn Facepunch_Pool__Get__ProtoBuf_Elevator(&mut self) -> H { self.new_msg::<P::Elevator>() }
+    fn Facepunch_Pool__Get__ProtoBuf_Entity(&mut self) -> H { self.new_msg::<P::Entity>() }
     fn Facepunch_Pool__Get__ProtoBuf_FrankensteinTable(&mut self) -> H { self.new_msg::<P::FrankensteinTable>() }
     fn Facepunch_Pool__Get__ProtoBuf_HarborCrane(&mut self) -> H { self.new_msg::<P::HarborCrane>() }
     fn Facepunch_Pool__Get__ProtoBuf_HarborCrane_QueuedMove(&mut self) -> H { self.new_msg::<P::HarborCraneQueuedMove>() }
@@ -65,6 +66,10 @@ impl T_ProtoBuf_BaseMelee for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_BaseMelee__onlyThrowAsProjectile(&mut self, this: Self::R) -> bool { self.slot_get(this, |m: &mut P::BaseMelee| &mut m.only_throw_as_projectile) }
     fn set_ProtoBuf_BaseMelee__canThrowAsProjectile(&mut self, this: Self::R, v: bool) { self.slot_set(this, |m: &mut P::BaseMelee| &mut m.can_throw_as_projectile, v) }
     fn set_ProtoBuf_BaseMelee__onlyThrowAsProjectile(&mut self, this: Self::R, v: bool) { self.slot_set(this, |m: &mut P::BaseMelee| &mut m.only_throw_as_projectile, v) }
+}
+impl T_ProtoBuf_BaseNetworkable for crate::emit::bind::EcsCx<'_> {
+    fn ProtoBuf_BaseNetworkable__prefabID(&mut self, this: Self::R) -> u32 { self.slot_get(this, |m: &mut P::BaseNetworkable| &mut m.prefab_id) }
+    fn set_ProtoBuf_BaseNetworkable__prefabID(&mut self, this: Self::R, v: u32) { self.slot_set(this, |m: &mut P::BaseNetworkable| &mut m.prefab_id, v) }
 }
 impl T_ProtoBuf_BaseProjectile for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_BaseProjectile__primaryMagazine(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::BaseProjectile| &mut m.primary_magazine) }
@@ -124,6 +129,10 @@ impl T_ProtoBuf_ConversationResponseStatesList for crate::emit::bind::EcsCx<'_> 
     fn ProtoBuf_ConversationResponseStatesList__list(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::ConversationResponseStatesList| &mut m.list) }
     fn set_ProtoBuf_ConversationResponseStatesList__list(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::ConversationResponseStatesList| &mut m.list, v) }
 }
+impl T_ProtoBuf_DeepSeaManager for crate::emit::bind::EcsCx<'_> {
+    fn ProtoBuf_DeepSeaManager__foodPaid(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::DeepSeaManager| &mut m.food_paid) }
+    fn set_ProtoBuf_DeepSeaManager__foodPaid(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::DeepSeaManager| &mut m.food_paid, v) }
+}
 impl T_ProtoBuf_Door for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_Door__canHandOpen(&mut self, this: Self::R) -> bool { self.slot_get(this, |m: &mut P::Door| &mut m.can_hand_open) }
     fn ProtoBuf_Door__canNpcOpen(&mut self, this: Self::R) -> bool { self.slot_get(this, |m: &mut P::Door| &mut m.can_npc_open) }
@@ -145,7 +154,9 @@ impl T_ProtoBuf_Elevator for crate::emit::bind::EcsCx<'_> {
 impl T_ProtoBuf_Entity for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_Entity__FrankensteinTable(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.frankenstein_table) }
     fn ProtoBuf_Entity__autoturret(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.autoturret) }
+    fn ProtoBuf_Entity__baseEntity(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.base_entity) }
     fn ProtoBuf_Entity__baseMelee(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.base_melee) }
+    fn ProtoBuf_Entity__baseNetworkable(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.base_networkable) }
     fn ProtoBuf_Entity__baseProjectile(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.base_projectile) }
     fn ProtoBuf_Entity__baseVehicle(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.base_vehicle) }
     fn ProtoBuf_Entity__boomBox(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.boom_box) }
@@ -154,6 +165,7 @@ impl T_ProtoBuf_Entity for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_Entity__commandBlock(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.command_block) }
     fn ProtoBuf_Entity__computerStation(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.computer_station) }
     fn ProtoBuf_Entity__constructableEntity(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.constructable_entity) }
+    fn ProtoBuf_Entity__deepSeaManager(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.deep_sea_manager) }
     fn ProtoBuf_Entity__door(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.door) }
     fn ProtoBuf_Entity__dudExplosive(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.dud_explosive) }
     fn ProtoBuf_Entity__elevator(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.elevator) }
@@ -169,6 +181,7 @@ impl T_ProtoBuf_Entity for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_Entity__motorBoat(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.motor_boat) }
     fn ProtoBuf_Entity__npcTargetState(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.npc_target_state) }
     fn ProtoBuf_Entity__powergridManager(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.powergrid_manager) }
+    fn ProtoBuf_Entity__proceduralDungeon(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.procedural_dungeon) }
     fn ProtoBuf_Entity__rcEntity(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.rc_entity) }
     fn ProtoBuf_Entity__resource(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.resource) }
     fn ProtoBuf_Entity__samSite(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.sam_site) }
@@ -189,7 +202,9 @@ impl T_ProtoBuf_Entity for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_Entity__worldItem(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.world_item) }
     fn set_ProtoBuf_Entity__FrankensteinTable(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.frankenstein_table, v) }
     fn set_ProtoBuf_Entity__autoturret(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.autoturret, v) }
+    fn set_ProtoBuf_Entity__baseEntity(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.base_entity, v) }
     fn set_ProtoBuf_Entity__baseMelee(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.base_melee, v) }
+    fn set_ProtoBuf_Entity__baseNetworkable(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.base_networkable, v) }
     fn set_ProtoBuf_Entity__baseProjectile(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.base_projectile, v) }
     fn set_ProtoBuf_Entity__baseVehicle(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.base_vehicle, v) }
     fn set_ProtoBuf_Entity__boomBox(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.boom_box, v) }
@@ -198,6 +213,7 @@ impl T_ProtoBuf_Entity for crate::emit::bind::EcsCx<'_> {
     fn set_ProtoBuf_Entity__commandBlock(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.command_block, v) }
     fn set_ProtoBuf_Entity__computerStation(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.computer_station, v) }
     fn set_ProtoBuf_Entity__constructableEntity(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.constructable_entity, v) }
+    fn set_ProtoBuf_Entity__deepSeaManager(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.deep_sea_manager, v) }
     fn set_ProtoBuf_Entity__door(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.door, v) }
     fn set_ProtoBuf_Entity__dudExplosive(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.dud_explosive, v) }
     fn set_ProtoBuf_Entity__elevator(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.elevator, v) }
@@ -213,6 +229,7 @@ impl T_ProtoBuf_Entity for crate::emit::bind::EcsCx<'_> {
     fn set_ProtoBuf_Entity__motorBoat(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.motor_boat, v) }
     fn set_ProtoBuf_Entity__npcTargetState(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.npc_target_state, v) }
     fn set_ProtoBuf_Entity__powergridManager(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.powergrid_manager, v) }
+    fn set_ProtoBuf_Entity__proceduralDungeon(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.procedural_dungeon, v) }
     fn set_ProtoBuf_Entity__rcEntity(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.rc_entity, v) }
     fn set_ProtoBuf_Entity__resource(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.resource, v) }
     fn set_ProtoBuf_Entity__samSite(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.sam_site, v) }
@@ -423,6 +440,14 @@ impl T_ProtoBuf_PlayerState for crate::emit::bind::EcsCx<'_> {
 impl T_ProtoBuf_PowergridManager for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_PowergridManager__fuseItemIds(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::PowergridManager| &mut m.fuse_item_ids) }
     fn set_ProtoBuf_PowergridManager__fuseItemIds(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::PowergridManager| &mut m.fuse_item_ids, v) }
+}
+impl T_ProtoBuf_ProceduralDungeon for crate::emit::bind::EcsCx<'_> {
+    fn ProtoBuf_ProceduralDungeon__exitPortalID(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::ProceduralDungeon| &mut m.exit_portal_id) }
+    fn ProtoBuf_ProceduralDungeon__mapOffset(&mut self, this: Self::R) -> Vec3 { self.slot_get(this, |m: &mut P::ProceduralDungeon| &mut m.map_offset) }
+    fn ProtoBuf_ProceduralDungeon__seed(&mut self, this: Self::R) -> u32 { self.slot_get(this, |m: &mut P::ProceduralDungeon| &mut m.seed) }
+    fn set_ProtoBuf_ProceduralDungeon__exitPortalID(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::ProceduralDungeon| &mut m.exit_portal_id, v) }
+    fn set_ProtoBuf_ProceduralDungeon__mapOffset(&mut self, this: Self::R, v: Vec3) { self.slot_set(this, |m: &mut P::ProceduralDungeon| &mut m.map_offset, v) }
+    fn set_ProtoBuf_ProceduralDungeon__seed(&mut self, this: Self::R, v: u32) { self.slot_set(this, |m: &mut P::ProceduralDungeon| &mut m.seed, v) }
 }
 impl T_ProtoBuf_RCEntity for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_RCEntity__aim(&mut self, this: Self::R) -> Vec3 { self.slot_get(this, |m: &mut P::RCEntity| &mut m.aim) }

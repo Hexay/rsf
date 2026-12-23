@@ -29,7 +29,7 @@ console = false
 "window.sav" = "c7a0814115a7c8daf9160195dbe3a16495226f5546e79320655ae1fff0ce3d9d"
 
 [expect]
-max_differ = 16
+max_differ = 10
 max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 0
@@ -47,20 +47,20 @@ absent = [
     "rpc moveitem extra destroy player @ -: MoveItem: no container #",
     "rpc serverfractionalreloadinsert extra destroy player @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-]
-causes = [
-    "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand missing console player.cinematic_play @ -: -",
     "ConsoleCommand missing rpc addui @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand missing rpc destroyui @ -: -",
     "ConsoleCommand missing rpc destroyui @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand missing rpc destroyui @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+]
+causes = [
+    "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand missing spawn player @ -: RPC #: IsActiveItem failed",
     "EAC missing destroy @ -: RPC #: IsActiveItem failed",
     "rpc broadcastsignalfromclient extra console chat.add @ torch.entity: -",
     "rpc moveitem missing rpc updateditemcontainer @ -: -",
     "rpc rpc_open missing rpc rpc_openlootpanel @ 1module_engine: -",
-    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_requesttrees missing rpc client_receivevalidmissionstates @ tree_manager: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc serversetfireworkdesign missing update @ mortarpattern: -",
     "rpc setshellfuselength missing update @ mortarpattern: -",

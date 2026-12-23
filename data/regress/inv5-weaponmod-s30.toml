@@ -23,7 +23,7 @@ console = false
 "window.sav" = "f70f4da7d29e5a131c43a17395d39e55c26bbbf55f84a34596f6e9209ec15105"
 
 [expect]
-max_differ = 24
+max_differ = 17
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -81,6 +81,11 @@ absent = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: player hurt: # type # health # [player #]",
     "rpc dothrow missing rpc updateditemcontainer @ cassetterecorder.weapon: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing effect handcuffs-break @ -: -",
+    "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
+    "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
+    "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
+    "rpc serverfractionalreloadinsert missing rpc rpc_triggeralarm @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
@@ -88,19 +93,14 @@ causes = [
     "ConsoleCommand extra spawn playerboat_privilege @ -: -",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing effect handcuffs-break @ -: -",
-    "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# })))",
     "ConsoleCommand missing spawn homing_missile_launcher.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc clentitythrow extra destroy carvable.pumpkin @ industrial_torch.entity: AntiHack ProjectileHack: Not throwable (industrial_torch.entity)",
     "rpc dothrow missing rpc updateditemcontainer @ cassetterecorder.weapon: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc playerattack missing rpc updateditemcontainer @ player: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# })))",
-    "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
-    "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc sendfilling missing rpc updateditemcontainer @ watergun.entity: -",
     "rpc server_requesttrees missing destroy pistol_revolver.entity @ tree_manager: -",
-    "rpc serverfractionalreloadinsert missing rpc rpc_triggeralarm @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc serverfractionalreloadinsert missing spawn pistol_revolver.entity @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc throwcontents extra rpc updateditemcontainer @ watergun.entity: -",
 ]

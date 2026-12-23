@@ -73,6 +73,8 @@ fn post_load_children(world: &mut World, roots: &[Entity]) {
         } else if is(world, prefab, "HackableLockedCrate") {
             spawn_filtered(world, root, kept);
         }
+        // BaseNetworkable.PostServerLoad's SendOnSendNetworkUpdate
+        crate::vehicle::car_body_detach::on_send_network_update(world, root);
     }
     boot_only(world, &crate::vehicle::modular_load::modules_added);
 }

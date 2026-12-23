@@ -22,7 +22,7 @@ console = false
 "window.sav" = "816feb916ad937382467553ba74205250aaa2e9acbe9bd937a8df683907c5b64"
 
 [expect]
-max_differ = 41
+max_differ = 35
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
@@ -164,6 +164,12 @@ absent = [
     "rpc pickup missing spawn metalshield.entity @ generic_world: -",
     "rpc server_clearmapmarkers missing spawn metalshield.entity @ -: bite # → #: target not spawned",
     "rpc swaphotbar missing destroy instant_camera.entity @ -: -",
+    "ConsoleCommand missing console player.cinematic_play @ -: -",
+    "ConsoleCommand missing console player.cinematic_play @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand missing console player.cinematic_play @ -: ClanManager.Server_GetLeaderboard: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc addui @ -: bite # → #: target not spawned",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: MoveItem: no item #",
 ]
 causes = [
     "ConsoleCommand extra destroy player @ -: -",
@@ -173,12 +179,7 @@ causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing console player.cinematic_play @ -: -",
-    "ConsoleCommand missing console player.cinematic_play @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
-    "ConsoleCommand missing console player.cinematic_play @ -: ClanManager.Server_GetLeaderboard: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "ConsoleCommand missing destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc addui @ -: -",
-    "ConsoleCommand missing rpc addui @ -: bite # → #: target not spawned",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -194,7 +195,6 @@ causes = [
     "rpc playerattack missing destroy player @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc requestjoingesture missing rpc signalfromserverex @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_tryopenwithkeycode missing rpc signalfromserverex @ 1module_taxi: -",
-    "rpc server_addmarker missing rpc client_receivemarkers @ -: MoveItem: no item #",
     "rpc server_notifywoundedopen extra rpc client_recievelocalrelationships @ door.hinged.industrial_a_c: player hurt: #.# type # health #.# [player #]",
     "rpc server_requesttrees missing position generic_world @ tree_manager: -",
     "rpc server_updateplayernote missing rpc signalfromserverex @ relationship_manager: MoveItem: no item #",

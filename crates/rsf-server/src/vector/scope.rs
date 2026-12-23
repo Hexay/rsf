@@ -44,6 +44,8 @@ struct Before {
     streams: Option<crate::rand::SimStreams>,
     /// Net-id-keyed clock state (livestock `conditions`): a later vector reusing the id must not see it.
     pins: Option<crate::gather::pins::SpawnPins>,
+    /// A static by userid, which captures share: a despawned shelter stays in its owner's list.
+    shelters: crate::deployable::small::legacy_shelter_port::SheltersPerPlayer,
     /// Convars the vector set, with their bench values.
     undo: Vec<(String, String)>,
     /// `World.Seed`, which a vector's static sets.
@@ -71,6 +73,7 @@ pub fn run(world: &mut World, v: &Vector, call: Call, cfg: Cfg) -> Result<Observ
         missions: world.contains_resource::<crate::notify::missions::Missions>(),
         streams: world.get_resource::<crate::rand::SimStreams>().cloned(),
         pins: world.get_resource::<crate::gather::pins::SpawnPins>().cloned(),
+        shelters: world.resource::<NetIndex>().1.shelters.clone(),
         undo: Vec::new(),
         seed: world.get_resource::<crate::world::WorldInfo>().map(|w| w.seed),
         parked: Vec::new(),
@@ -472,7 +475,9 @@ fn restore(world: &mut World, before: Before) {
     super::park::unpark(world, before.parked);
     super::save_arg::disconnect_viewers(world, &|e| before.entities.contains(&e));
     super::subscribers::release(world);
-    world.resource_mut::<NetIndex>().0.retain(|_, e| before.entities.contains(e));
+    let index = world.resource_mut::<NetIndex>().into_inner();
+    index.0.retain(|_, e| before.entities.contains(e));
+    index.1.shelters = before.shelters;
     world.insert_resource(before.ids);
     world.insert_resource(Outbox::default());
 }

@@ -1,0 +1,120 @@
+//! `Handcuffs`' unlock minigame: its start, cancel and completion, and the wear of the time played.
+//! TODO(exact): locking a victim (`RPC_ReqLock`, `SV_HandcuffVictim`) and `SetLockedByRestraint`.
+
+use bevy_ecs::prelude::*;
+use rsf_physics::Vec3;
+
+use crate::deployable::ctx::{Args, pooled};
+use crate::entity::held::{Held, owner_player};
+use crate::entity::inventory::PlayerInventory;
+use crate::entity::player::Player;
+use crate::entity::rpc_server::RpcError;
+use crate::entity::{NetIndex, Networkable, player_flags, rpc, sash};
+use crate::net::Outbox;
+use crate::sim::SimTime;
+
+/// handcuffs.entity's `ConditionLossPerSecond` and `escapeEffect`.
+const CONDITION_LOSS_PER_SECOND: f32 = 1.0;
+const ESCAPE_EFFECT: &str = "assets/prefabs/tools/handcuffs/effects/handcuffs-break.prefab";
+/// `Item.Flag.IsOn`.
+const IS_ON: i32 = 2;
+
+fn started(world: &mut World) -> &mut rustc_hash::FxHashMap<Entity, f32> {
+    &mut world.resource_mut::<NetIndex>().into_inner().1.unlock_started
+}
+
+fn now(world: &World) -> f32 {
+    world.resource::<SimTime>().seconds()
+}
+
+/// port: Handcuffs.RPC_ReqStartUnlockMiniGame
+/// port: Handcuffs.SV_StartUnlockMiniGame
+/// port: Handcuffs.StartUnlockMiniGame
+#[crate::probe::hit]
+pub fn req_start(world: &mut World, player: Entity, cuffs: Entity, _: &[u8]) -> Result<(), RpcError> {
+    if crate::combat::state::is_dead(world, player) || crate::combat::wounded::is_wounded(world, player) {
+        return Ok(());
+    }
+    interrupt_unlock_mini_game(world, cuffs);
+    let at = now(world);
+    started(world).insert(cuffs, at);
+    to_player(world, cuffs, player, "CL_StartUnlockMiniGame", Args::new());
+    Ok(())
+}
+
+/// port: Handcuffs.RPC_ReqCancelUnlockMiniGame
+/// port: Handcuffs.SV_CancelUnlockMiniGame
+#[crate::probe::hit]
+pub fn req_cancel(world: &mut World, _: Entity, cuffs: Entity, _: &[u8]) -> Result<(), RpcError> {
+    interrupt_unlock_mini_game(world, cuffs);
+    Ok(())
+}
+
+/// port: Handcuffs.RPC_ReqCompleteUnlockMiniGame
+/// port: Handcuffs.SV_ReqCompleteUnlockMiniGame
+#[crate::probe::hit]
+pub fn req_complete(world: &mut World, player: Entity, cuffs: Entity, _: &[u8]) -> Result<(), RpcError> {
+    interrupt_unlock_mini_game(world, cuffs);
+    crate::combat::effects::run_on(world, ESCAPE_EFFECT, player, 0, Vec3::ZERO, Vec3::ZERO, 0, 0);
+    Ok(())
+}
+
+/// port: Handcuffs.InterruptUnlockMiniGame — not pushed or damaged (only a restrained player is).
+#[crate::probe::hit]
+fn interrupt_unlock_mini_game(world: &mut World, cuffs: Entity) {
+    if let Some(at) = started(world).remove(&cuffs) {
+        let elapsed = now(world) - at;
+        modify_condition_for_elapsed_time(world, cuffs, elapsed);
+    }
+    if let Some(owner) = owner_player(world, cuffs) {
+        to_player(world, cuffs, owner, "CL_CancelUnlockMiniGame", Args::new().f32(0.0));
+    }
+}
+
+/// port: Handcuffs.ModifyConditionForElapsedTime
+#[crate::probe::hit]
+fn modify_condition_for_elapsed_time(world: &mut World, cuffs: Entity, elapsed: f32) {
+    let (Some(owner), Some(uid)) = (owner_player(world, cuffs), world.get::<Held>(cuffs).map(|h| h.item_uid)) else { return };
+    let Some(mut inv) = world.get_mut::<PlayerInventory>(owner) else { return };
+    let Some((c, i)) = inv.containers.find(uid) else { return };
+    let item = &mut inv.containers.0[c].items[i];
+    let condition = item.condition.map_or(0.0, |(c, _)| c);
+    let mut loss = elapsed * CONDITION_LOSS_PER_SECOND;
+    if loss + 1.0 >= condition {
+        loss = condition;
+    }
+    if elapsed <= 0.0 || (loss <= 1.0 && loss < condition) {
+        return;
+    }
+    let (dirty, _) = item.lose_condition(loss);
+    let broken = item.is_broken();
+    if dirty {
+        inv.containers.0[c].dirty = true;
+    }
+    if broken {
+        crate::emit::live::player::apply_wounded_start_time(world, owner);
+        unlock(world, cuffs, owner, uid);
+        crate::building::pay::use_item(world, owner, uid);
+    }
+}
+
+/// port: Handcuffs.SetLocked — `flag` false.
+#[crate::probe::hit]
+fn unlock(world: &mut World, cuffs: Entity, owner: Entity, uid: u64) {
+    if let Some(mut inv) = world.get_mut::<PlayerInventory>(owner)
+        && let Some((c, i)) = inv.containers.find(uid)
+    {
+        inv.containers.0[c].items[i].flags &= !IS_ON;
+    }
+    sash::set_player_flag(world, owner, player_flags::pf::IS_RESTRAINED, false);
+    to_player(world, cuffs, owner, "CL_SetLocked", Args::new().bool(false));
+}
+
+/// `ClientRPC(RpcTarget.Player(name, player), …)`.
+fn to_player(world: &mut World, cuffs: Entity, player: Entity, name: &str, args: Args) {
+    let (Some(conn), Some(id)) = (world.get::<Player>(player).and_then(|p| p.owner), world.get::<Networkable>(cuffs).map(|n| n.id)) else {
+        return;
+    };
+    let name_id = pooled(world, name);
+    rpc::client_rpc(&mut world.resource_mut::<Outbox>(), conn, id, name_id, args.0);
+}

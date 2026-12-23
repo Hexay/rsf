@@ -67,6 +67,7 @@ pub fn start_being_demolishable(world: &mut World, e: Entity) {
     if let Some(mut p) = world.get_mut::<Placed>(e) {
         p.stop_demolishable_at = Some(at);
     }
+    crate::building::block::invoke_stops(world, e);
 }
 
 /// port: DecayEntity.Save — after `base.Save`: `decayEntity.buildingID`, and on disk the two timers.

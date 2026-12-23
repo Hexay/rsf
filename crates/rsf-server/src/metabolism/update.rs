@@ -109,7 +109,7 @@ fn set_no_sprint(world: &mut World, e: Entity, on: bool) {
 }
 
 /// port: PlayerMetabolism.RunMetabolism — no game modes, tutorial, modifiers, rain or snow; water
-/// is `environment::water_factor`'s; workbench flags are `craft::workbench`'s.
+/// is `environment::water_factor`'s.
 #[crate::probe::hit]
 fn run_metabolism(world: &mut World, e: Entity, delta: f32) {
     if crate::plugins::world_hooks::run_player_metabolism(world, e, delta) {
@@ -122,6 +122,7 @@ fn run_metabolism(world: &mut World, e: Entity, delta: f32) {
     let god = crate::entity::player::is_god(world, e);
     let env = late_temperature(world, e);
     let mut comfort_target = current_comfort(world, e);
+    crate::emit::live::player::update_workbench_flags(world, e);
     let (cold, waterproof) = clothing(world, e);
     let since_attacked = seconds_since_attacked(world, e);
     let (speed, speed_2d) = speeds(world, e);

@@ -21,12 +21,12 @@ console = false
 "window.sav" = "8098a87597031eb809e955f7e05e7b26b6f86515cde5899ca84903f624eaffe3"
 
 [expect]
-max_differ = 39
+max_differ = 24
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2906
-max_state_diffs = 651
-max_payload_diffs = 110
+max_state_diffs = 650
+max_payload_diffs = 114
 absent = [
     "rpc rpc_wantsmount missing destroy drumkit.deployed @ drumkit.deployed: RPC_WantsMount: IsVisible(#)",
     "ConsoleCommand extra destroy stag @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -180,10 +180,18 @@ absent = [
     "rpc moveitem missing destroy chicken.corpse @ -: -",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-]
-causes = [
     "ConsoleCommand extra destroy waterstorage @ -: -",
     "ConsoleCommand extra destroy waterstorage @ -: AntiHack ReloadHack: Request skipped (thompson.entity)",
+    "ConsoleCommand missing effect handcuffs-break @ -: -",
+    "ConsoleCommand missing rpc client_resetline @ -: -",
+    "rpc reload extra destroy waterstorage @ thompson.entity: AntiHack ReloadHack: Request skipped (thompson.entity)",
+    "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
+    "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
+    "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
+]
+causes = [
     "ConsoleCommand extra rpc updatehackprogress @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand extra spawn spear_wooden.entity @ -: -",
@@ -191,20 +199,12 @@ causes = [
     "ConsoleCommand missing destroy junkpile_e @ -: -",
     "ConsoleCommand missing destroy junkpile_g @ -: -",
     "ConsoleCommand missing effect damage @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing effect handcuffs-break @ -: -",
-    "ConsoleCommand missing rpc client_resetline @ -: -",
     "ConsoleCommand missing rpc signalfromserverex @ -: -",
     "rpc moveitem missing destroy junkpile_g @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc onprojectileupdate missing destroy junkpile_h @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc reload extra destroy waterstorage @ thompson.entity: AntiHack ReloadHack: Request skipped (thompson.entity)",
     "rpc requestanimalstats missing destroy junkpile_c @ cow: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: -",
-    "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc rpc_wantsdismount missing update @ catapult.entity: -",
     "rpc rpc_wantsmount missing rpc signalfromserverex @ drumkit.deployed: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
-    "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
-    "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
     "rpc serversetfireworkdesign missing update @ mortarpattern: -",
 ]
 accepted = [
@@ -213,4 +213,5 @@ accepted = [
     "probe bites on players: vanilla's two HitInfo.Init bites (12 pre-armor each) replace the wire's single post-armor 6; differ 155<168 / state +4, one stag destroy cause back — let through: state≠ 1068>1064",
     "subscription-pass pin: viewer passes now in vanilla's phase (passmatch 5/11->11/11 car2, 20/68->64/69 inv5, 103/180->171/179 mount); exposed visibility edges at pass boundaries — let through: cause back: rpc rpc_pickupstart missing spawn mortarpattern @ player: -",
     "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: state≠ 652>651",
+    'RPC was missing on master, now sent; differs by item uids shifted, a map note from before the recording, note label "" against absent [fix-wrong-actions-1] — let through: payload≠ 114>110',
 ]

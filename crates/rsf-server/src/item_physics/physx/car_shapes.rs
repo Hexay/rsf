@@ -5,7 +5,7 @@ use std::collections::HashMap;
 
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3;
-use rsf_physics::library::Trs;
+use rsf_physics::library::{ColliderLibrary, PartShape, Trs};
 use rsf_physics::rigid::body::Body;
 use rsf_physics::rigid::bounds::Geom;
 use rsf_physx::Shape;
@@ -14,7 +14,7 @@ use rsf_unity::unity::transform::Local;
 use rsf_unity::unity::wheel::{WheelSettings, moment_of_inertia, suspension_frame};
 
 use crate::entity::Networkable;
-use crate::vehicle::conditionals::body_data::{BodyPrefab, BodyShape, WheelFields};
+use crate::vehicle::conditionals::body_data::{BodyCollider, BodyPrefab, BodyShape, WheelFields};
 use crate::vehicle::conditionals::data::ModuleData;
 
 /// One WheelCollider: its levels below the car root, its GameObject's layer and its settings.
@@ -112,24 +112,40 @@ impl CarShapes {
     }
 }
 
-/// The simulated shapes of `body` (triggers left out), each on its collider's layer.
+/// Collider `c`'s own PhysicMaterial by its part in the collider library (same GameObject levels, layer and shape):
+/// `Some(None)` = the project default, `None` = no such part.
+fn collider_material(library: &ColliderLibrary, prefab: u32, c: &BodyCollider) -> Option<Option<[f32; 5]>> {
+    let same = |p: &PartShape| match (p, &c.shape) {
+        (PartShape::Box { center, size }, BodyShape::Box { center: at, size: s }) => center == at && size == s,
+        (PartShape::Sphere { center, radius }, BodyShape::Sphere { center: at, radius: r }) => center == at && radius == r,
+        (PartShape::Capsule { center, radius, .. }, BodyShape::Capsule { center: at, radius: r, .. }) => center == at && radius == r,
+        (PartShape::Mesh { .. }, BodyShape::Mesh { .. }) => true,
+        _ => false,
+    };
+    let here = |chain: &[Trs]| chain.len() == c.levels.len() && chain.iter().zip(&c.levels).all(|(a, b)| a.position == b.position && a.scale == b.scale);
+    let part = library.prefab(prefab)?.iter().position(|p| p.layer == c.layer && here(&p.chain) && same(&p.shape))?;
+    Some(library.part_material(prefab, part).map(rsf_physx::statics::baked))
+}
+
+/// The simulated shapes of `body` (triggers left out), each on its collider's layer with its PhysicMaterial.
 pub fn actor_shapes(world: &mut World, car: Entity, body: &Body) -> CarShapes {
     let prefabs = hierarchy_prefabs(world, car);
     let Some(data) = world.get_resource::<ModuleData>() else { return CarShapes::default() };
     let Ok(list) = rsf_physics::rigid::record::shape_list(&body.shapes) else { return CarShapes::default() };
+    let library = world.get_non_send::<super::Scene>().map(|s| &*s.cells.library);
     let (mut shapes, mut verts) = (Vec::new(), Vec::new());
     for (s, owner) in list.iter().zip(&body.owners) {
         // PxShapeFlag: eSIMULATION_SHAPE 1, eTRIGGER_SHAPE 4
         if s.flags & 1 == 0 || s.flags & 4 != 0 {
             continue;
         }
-        let layer = rsf_physics::rigid::shape_pose::owner(owner)
-            .and_then(|o| {
-                let prefab = data.bodies.get(prefabs.get(&o.entity)?)?;
-                let c = prefab.colliders.iter().find(|c| c.attached() && c.shape.kind() == o.kind && c.shape.center() == o.center && c.levels == o.levels)?;
-                Some(u32::from(c.layer))
-            })
-            .unwrap_or(15);
+        let found = rsf_physics::rigid::shape_pose::owner(owner).and_then(|o| {
+            let id = *prefabs.get(&o.entity)?;
+            let prefab = data.bodies.get(&id).or_else(|| data.rides.get(&id).map(|r| &r.prefab))?;
+            let c = prefab.colliders.iter().find(|c| c.attached() && c.shape.kind() == o.kind && c.shape.center() == o.center && c.levels == o.levels)?;
+            Some((id, c))
+        });
+        let layer = found.map_or(15, |(_, c)| u32::from(c.layer));
         let mut out = match &s.geom {
             Geom::Sphere { radius } => Shape::new(Shape::SPHERE, *radius, 0.0, 0.0),
             Geom::Capsule { radius, half_height } => Shape::new(Shape::CAPSULE, *radius, *half_height, 0.0),
@@ -144,6 +160,14 @@ pub fn actor_shapes(world: &mut World, car: Entity, body: &Body) -> CarShapes {
         };
         out.pose = [s.local.p.x, s.local.p.y, s.local.p.z, s.local.q.x, s.local.q.y, s.local.q.z, s.local.q.w];
         out.layer = layer;
+        let own = found.zip(library).map(|((id, c), lib)| collider_material(lib, id, c));
+        match own {
+            Some(Some(m)) => rsf_physx::statics::material(&mut out, m),
+            _ => {
+                let o = rsf_physics::rigid::shape_pose::owner(owner).map(|o| (o.entity, prefabs.get(&o.entity).copied(), o.kind, o.center));
+                tracing::debug!(target: "physx_trace", "car shape without a library part: {:?} owner {o:?}", found.map(|(id, c)| (id, &c.path)));
+            }
+        }
         shapes.push(out);
     }
     CarShapes { shapes, verts }
