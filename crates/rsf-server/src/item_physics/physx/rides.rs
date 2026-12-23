@@ -42,7 +42,7 @@ pub fn wanted(world: &mut World) -> Vec<Entity> {
     all.into_iter().filter(|&e| is_ride(world, e)).collect()
 }
 
-fn body(f: &RideFrame) -> Body {
+pub(super) fn body(f: &RideFrame) -> Body {
     let (c, r) = (f.centre_of_mass, f.inertia_rotation);
     Body {
         mass: f.mass,
