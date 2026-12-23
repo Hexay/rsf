@@ -24,11 +24,11 @@ frame_grid = true
 "window.sav" = "da5844249ae3763c4cd2ae9aa19c0bc38767c20f6095398cec0ae7a5814dd699"
 
 [expect]
-max_differ = 24
+max_differ = 23
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 223
+max_state_diffs = 219
 max_payload_diffs = 75
 absent = [
     "ConsoleCommand extra destroy jackhammer.entity @ -: AntiHack ProjectileHack: Not throwable (jackhammer.entity)",
@@ -83,6 +83,7 @@ absent = [
     "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
     "rpc sv_requestfile extra destroy mobileinventory.entity @ torch.entity: -",
     "rpc sv_requestfile extra destroy mobileinventory.entity @ watergun.entity: AntiHack CooldownHack: T-#.#s (torch.entity)",
+    "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ metalshield.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -106,7 +107,6 @@ causes = [
     "rpc server_changewallpapertoolskin extra rpc client_changeskin @ wallpaper.tool.entity: DismountPlayer: dismount point ours Some(Vec# { x: #.#, y: #.#, z: -#.# }), vanilla Vec# { x: #.#, y: #.#, z: -#.# } — VineSwingMountable.prefab: (#.#,#.#,-#.#) capsule [t]; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule [#:# t]; (#.#,#.#,-#.#) capsule [t]; (#.#,#.#,-#.#) capsule [#:# t]; (#.#,#.#,-#.#) capsule [#:# t]; (#.#,#.#,-#.#) ok; (#.#,#.#,-#.#) capsule [#:# t]",
     "rpc server_changewallpapertoolskin extra spawn cctv_deployed @ wallpaper.tool.entity: WallpaperPlanner.SERVER_ChangeWallpaperToolSkin: IsActiveItem",
     "rpc server_setmotd extra rpc updateditemcontainer @ clan_manager: -",
-    "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ metalshield.entity: -",
     "rpc sv_requestfile extra rpc client_changeskin @ vineswingmountable: -",
 ]
 accepted = [

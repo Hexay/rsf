@@ -23,12 +23,12 @@ console = false
 "window.sav" = "f05345c1fcb281df48477792e575daccd38da0f616077f9eee736aed9388f879"
 
 [expect]
-max_differ = 132
+max_differ = 131
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 2
-max_state_diffs = 239
-max_payload_diffs = 122
+max_state_diffs = 235
+max_payload_diffs = 123
 absent = [
     "ConsoleCommand extra destroy player_corpse @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast #.# [player #]",
@@ -210,6 +210,7 @@ absent = [
     "ConsoleCommand extra destroy mobileinventory.entity @ -: player hurt: #.# type # health #.# [player #]",
     "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
     "rpc itemcmd extra destroy mobileinventory.entity @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: -",
 ]
 causes = [
     "ConsoleCommand extra console echo @ -: player hurt: #.# type # health #.# [player #]",
@@ -297,7 +298,6 @@ causes = [
     "rpc server_switchammoto missing rpc client_setjustattacked @ mortar.entity: -",
     "rpc serversendvoicemail extra rpc client_setjustattacked @ mobilephone.weapon: player hurt: #.# type # health #.# [player #]",
     "rpc serverstopvoicemail extra rpc client_setjustattacked @ mobilephone.weapon: player hurt: #.# type # health #.# [player #]",
-    "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: -",
     "rpc startdurationplace missing effect fire @ building_planner.entity: -",
     "rpc startreload extra destroy @ homing_missile_launcher.entity: -",
     "rpc sv_requestfile extra console echo @ wall.frame.shopfront.metal: player hurt: # type # health #.# [player #]",
@@ -321,4 +321,5 @@ accepted = [
     "differ 139, state≠ 240 (was 139, 239); TickHappiness on vanilla's next frame; chickens 36149/36208 run on ours' load phase (36149 has 2 snapshots, too few for the farm::pins fit; 36208 has none), so their exact-frame ticks still land a few ulps off; thirst 14/13 -> 5/6 ulps, hunger 36149 0 -> 4 (the +1); owner fix-clocks [fix-clocks17] — let through: state≠ 240>239",
     "differ 137, state≠ 241 (was 137, 240); critter wakes near viewer per snapshot; vanilla's unseen re-deactivation needs live critters; previous match was accidental via save flag; owner fix-livestock [fix-critters] — let through: state≠ 241>240",
     "RPC was missing on master, now sent; differs by detector distance: the source is not in the recording [fix-wrong-actions-1] — let through: payload≠ 122>118",
+    "ClientUpdateShieldPowerTime value only; bit-equal when recomputed on recorded frame lengths [stack-1223e] — let through: payload≠ 123>122",
 ]

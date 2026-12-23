@@ -24,11 +24,11 @@ frame_grid = true
 "window.sav" = "25c033f00215a2f06a1f5180c472e7b4a8c082f747b3cbbde36f9575d7b98e42"
 
 [expect]
-max_differ = 18
+max_differ = 17
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 92
+max_state_diffs = 88
 max_payload_diffs = 92
 absent = [
     "rpc requestrespawninformation missing rpc client_recievelocalrelationships @ -: -",
@@ -100,6 +100,7 @@ absent = [
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc useother missing rpc client_resetline @ bandage.entity: RPC #: IsActiveItem failed",
+    "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ metalshield.entity: -",
 ]
 causes = [
     "ConsoleCommand extra rpc signalfromserverex @ -: DismountPlayer: invalid dismount point, killing the player",
@@ -117,7 +118,6 @@ causes = [
     "rpc server_clearmapmarkers extra rpc client_receiveteaminfo @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "rpc server_overfishingcheck extra spawn drone.deployed @ fishing_rod.entity: -",
     "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: SprayCan.ChangeWallpaper: MaxDistance { max: #.#, check_parent: false }",
-    "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ metalshield.entity: -",
     "rpc setfiring missing spawn flamethrower_fireball @ flamethrower.entity: -",
     "rpc swaphotbar extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]

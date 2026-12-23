@@ -26,11 +26,11 @@ frame_grid = true
 "window.sav" = "fdeb8777faf6d2d21e540ea078ba67c2a59cd2ef86f832ad7fc1329d06a5115a"
 
 [expect]
-max_differ = 42
+max_differ = 41
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 94
+max_state_diffs = 90
 max_payload_diffs = 98
 absent = [
     "ConsoleCommand extra destroy reinforcedwoodshield.entity @ -: AntiHack ReloadHack: Fractional reload not allowed (thompson.entity)",
@@ -70,6 +70,7 @@ absent = [
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "ConsoleCommand extra destroy cupboard.tool.shockbyte.deployed @ -: -",
+    "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: AntiHack ReloadHack: Fractional reload not allowed (thompson.entity)",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.shockbyte.deployed @ -: RPC_WantsMount: not mounted in the recording [user #]",
@@ -108,6 +109,5 @@ causes = [
     "rpc server_requesttrees extra destroy powergrid_fusebox_big @ tree_manager: -",
     "rpc server_stopnote missing rpc updateditemcontainer @ piano.deployed: StaticInstrument.Server_StopNote: FromMounted",
     "rpc serverfractionalreloadinsert missing rpc updateditemcontainer @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
-    "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: AntiHack ReloadHack: Fractional reload not allowed (thompson.entity)",
 ]
 accepted = ["RPC was missing on master, now sent; differs by detector distance: the source is not in the recording [fix-wrong-actions-1] — let through: payload≠ 98>94"]

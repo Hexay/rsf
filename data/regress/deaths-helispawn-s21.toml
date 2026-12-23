@@ -24,11 +24,11 @@ frame_grid = true
 "window.sav" = "3a3bb498ed9577bf7f9b4a15b9e7020f6ef0ebbba73a44f40486280013cb8d3f"
 
 [expect]
-max_differ = 12
+max_differ = 11
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 95
+max_state_diffs = 91
 max_payload_diffs = 126
 absent = [
     "ConsoleCommand extra destroy homing_missile_launcher.entity @ -: DoDemolish rejected: CanDemolish",
@@ -204,6 +204,7 @@ absent = [
     "rpc rpc_requestflag missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: -",
 ]
 causes = [
     "ConsoleCommand extra console gametip.showtoast_translated @ -: -",
@@ -217,7 +218,6 @@ causes = [
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ crate_underwater_basic: -",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ marketterminal: -",
     "rpc server_clearmapmarkers extra rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_rear_seats.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: -#.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: -",
 ]
 accepted = [
     "differ 24, state≠ 108 (was 23, 108); UpdatedVisibleHolsteredItems invoke runs in the update's frame, not vanilla's invoke frame (no step there); fixed by on_vanilla_frame for all kinds; owner fix-queue [fix-queue16] — let through: differ 24>23",
