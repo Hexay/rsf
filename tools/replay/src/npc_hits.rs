@@ -15,6 +15,7 @@ use rsf_net::{Direction, NetReader, Packet};
 use serde::Serialize;
 
 use crate::animals::{BITE, Bite};
+use crate::hit_health::Health;
 use crate::group::{Group, Member};
 
 /// An immortal victim's striker stood this near at its swing.
@@ -26,10 +27,14 @@ const EXPLOSION: usize = 16;
 /// A blast's `DirectionalDamage`s go out in its frame, around the grenade's `Kill` (pins' clock).
 const GRENADE_HIT: f64 = 0.1;
 /// `DirectionalDamage` and `TakeDamageHit` of one hit go out in the same frame.
-const SAME_FRAME: f64 = 0.05;
+pub const SAME_FRAME: f64 = 0.05;
 /// `ServerUse_Strike` runs `aiStrikeDelay` (0.1 or 0.2 s, out/truth entities.json) after the swing, plus a frame.
 const STRIKE_WINDOW: f64 = 0.3;
 const SIGNAL_ATTACK: i32 = 0;
+/// `ImpactEffect`'s particle for a hit on Flesh.
+const FLESH_FX: &str = "fleshbloodimpact";
+/// `DamageType.Bullet`: `BaseProjectile.ServerUse`'s.
+const BULLET: usize = 9;
 /// `DamageType.Slash`: `ServerUse_Strike`'s.
 const SLASH: usize = 10;
 /// An immortal victim's `Hurt` returns before reading the amount (no `DirectionalDamage` shows it):
@@ -44,8 +49,12 @@ pub struct NpcHit {
     pub npc: u64,
     pub point_start: [f32; 3],
     pub damage_type: usize,
-    /// `DirectionalDamage`'s amount: after the player's protection, rounded up.
+    /// After the player's protection ([`Health::damage`]).
     pub damage: f32,
+    /// A gun hit's `HitPositionLocal`: the Flesh `ImpactEffect` `BaseProjectile.ServerUse` runs right after its
+    /// `OnAttacked`. None for a hit only the probes show (`probe_npc_hits`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub impact: Option<[f32; 3]>,
     /// A player-type NPC's `displayName (userID)` (its snapshot's `basePlayer`), as the death
     /// line names it.
     pub killer: Option<String>,
@@ -149,6 +158,8 @@ fn member_hits(g: &Group, m: &Member, names: &Names, killers: &HashMap<u64, Stri
     let mut out = Vec::new();
     let mut swings: HashMap<u64, f64> = HashMap::new();
     let mut last_directional = f64::NEG_INFINITY;
+    let mut unplaced: Option<usize> = None;
+    let mut health = Health::default();
     for p in s.packets.iter().filter(|p| p.dir == Direction::ServerToClient && p.t <= m.life.end) {
         match p.packet(){
             Some(Packet::Entities(e)) => {
@@ -185,19 +196,30 @@ fn member_hits(g: &Group, m: &Member, names: &Names, killers: &HashMap<u64, Stri
                 swings.remove(&npc);
                 let t = m.unix(p.t) - g.origin();
                 let killer = killers.get(&npc).cloned();
-                out.push(NpcHit { t, userid: s.userid, npc, point_start: seen[&npc], damage_type: SLASH, damage: IMMORTAL_STRIKE, killer });
+                out.push(NpcHit { t, userid: s.userid, npc, point_start: seen[&npc], damage_type: SLASH, damage: IMMORTAL_STRIKE, impact: None, killer });
+            }
+            Some(Packet::Effect(fx)) if Some(fx.0.entity.0) == s.own_id && names.get(fx.0.pooledstringid).contains(FLESH_FX) => {
+                let hit = unplaced.take().filter(|_| p.t - last_directional <= SAME_FRAME).and_then(|i| out.get_mut(i));
+                if let Some(h) = hit {
+                    h.impact = Some([fx.0.origin.x, fx.0.origin.y, fx.0.origin.z]);
+                }
+            }
+            Some(Packet::RpcMessage(r)) if names.get(r.name_id) == "updatemetabolism" && Some(r.entity) == s.own_id => {
+                health.sent(p.t, &r.args);
             }
             Some(Packet::RpcMessage(r))
                 if names.get(r.name_id) == "directionaldamage" && Some(r.entity) == s.own_id && p.t > m.life.finish_loading =>
             {
                 last_directional = p.t;
+                unplaced = None;
                 let mut rd = NetReader::new(&r.args);
                 let (Ok(x), Ok(y), Ok(z), Ok(kind), Ok(amount)) = (rd.f32(), rd.f32(), rd.f32(), rd.i32(), rd.i32()) else { continue };
                 let initiator = p.decoded.as_ref().and_then(|d| by.get(&Arc::as_ptr(d)));
                 if let Some((&npc, killer)) = initiator.and_then(|u| killers.get_key_value(u)) {
                     let t = m.unix(p.t) - g.origin();
                     let killer = Some(killer.clone());
-                    out.push(NpcHit { t, userid: s.userid, npc, point_start: [x, y, z], damage_type: kind as usize, damage: amount as f32, killer });
+                    out.push(NpcHit { t, userid: s.userid, npc, point_start: [x, y, z], damage_type: kind as usize, damage: health.damage(p.t, amount as f32), impact: None, killer });
+                    unplaced = (kind as usize == BULLET).then(|| out.len() - 1);
                 }
             }
             _ => {}
@@ -213,7 +235,7 @@ mod tests {
     const SLASH: usize = 10;
 
     fn hit(t: f64, userid: u64, damage_type: usize) -> NpcHit {
-        NpcHit { t, userid, npc: 2650, point_start: [0.0; 3], damage_type, damage: 16.0, killer: None }
+        NpcHit { t, userid, npc: 2650, point_start: [0.0; 3], damage_type, damage: 16.0, impact: None, killer: None }
     }
 
     fn bite(t: f64, userid: u64, damage_type: usize) -> Bite {

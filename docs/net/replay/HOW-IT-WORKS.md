@@ -140,8 +140,9 @@ Reference for docs/net/REPLAY.md (read its § Which tool first).
     run). The capture names it: `Hurt` calls the attacker's `MarkHostileFor`, whose
     `SetHostileLength` precedes the victim's `Client_SetJustAttacked` and `DirectionalDamage`
     (`npc_hits::initiators`). Fire, turrets, SAM sites and `kill` send none, and ours simulates them.
-    Pinned: time, user, type, the post-armor amount, the NPC's
-    `displayName (userID)` (`killer`: the death line names it); the server
+    Pinned: time, user, type, the amount after `ScaleDamage` (the health the owner's
+    `UpdateMetabolism` just before showed gone: `hit_health.rs`), where a gun hit landed (the Flesh
+    `ImpactEffect` after it: `PointEnd`, which picks the flinch), the NPC's `displayName (userID)` (`killer`: the death line names it); the server
     lands it as an unprotected, weaponless `OnAttacked` (`combat::npc_hits`; an NPC's melee
     `HitInfo` has no `WeaponPrefab`, so its lethal Slash kills outright, as vanilla's did), a
     Slash followed by `ServerUse_Strike`'s Flesh `ImpactEffect`. A hit an animal's `bites` pin

@@ -172,6 +172,9 @@ pub fn hurt(world: &mut World, e: Entity, info: &mut HitInfo) {
 /// weapon's (`BaseMelee.damageProperties`, set by PlayerAttack).
 #[crate::probe::hit]
 pub fn scale_damage(world: &mut World, e: Entity, info: &mut HitInfo) {
+    if info.scaled {
+        return;
+    }
     crate::vehicle::scale_damage_for_player(world, e, info);
     if info.use_protection {
         let a = bone_area(world, info);
