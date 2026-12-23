@@ -27,8 +27,8 @@ max_differ = 78
 max_unmapped = 11
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 136
-max_payload_diffs = 91
+max_state_diffs = 140
+max_payload_diffs = 92
 absent = [
     "ConsoleCommand extra console echo @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -111,7 +111,6 @@ absent = [
     "rpc sv_requestfile missing console echo @ scrapframe.small: player hurt: #.# type # health #.# [player #]",
     "rpc switchammoto missing position generic_world @ minigun.entity: player hurt: # type # health #.# [player #]",
     "rpc consume missing rpc updateditemcontainer @ food_pie_generic.entity: player hurt: # type # health #.# [player #]",
-    "rpc itemcmd missing rpc updateditemcontainer @ -: player hurt: # type # health #.# [player #]",
     "rpc switchammoto missing rpc updateditemcontainer @ minigun.entity: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing destroy lr300.entity @ -: -",
@@ -119,7 +118,6 @@ absent = [
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn item_drop @ -: -",
     "rpc itemcmd extra rpc client_setjustattacked @ -: player hurt: # type # health #.# [player #]",
-    "rpc server_setspinbutton missing destroy mace.entity @ minigun.entity: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing destroy cassetterecorder.deployed @ -: bite # → #: target not spawned",
     "rpc dothrow missing destroy cassetterecorder.deployed @ cassetterecorder.weapon: -",
     "rpc server_requesttrees missing destroy cassetterecorder.deployed @ tree_manager: -",
@@ -132,8 +130,14 @@ absent = [
     "rpc sv_requestfile extra rpc client_firegun @ scrapframe.small: player hurt: #.# type # health # [player #]",
     "rpc itemcmd extra rpc client_setjustattacked @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing destroy wolf2 @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc broadcastsignalfromclient missing rpc client_setjustattacked @ militaryflamethrower.entity: player hurt: #.# type # health # [player #]",
+    "rpc itemcmd missing rpc updateditemcontainer @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
+    "rpc server_setspinbutton missing destroy mace.entity @ minigun.entity: body #: quiet in vanilla, no whole-window subscriber; starts changed",
+    "rpc sv_requestfile missing destroy wolf2 @ militaryflamethrower.entity: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
+    "ConsoleCommand extra destroy @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra destroy player @ -: -",
     "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -144,7 +148,6 @@ causes = [
     'ConsoleCommand missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Blocked by Battering Ram"))',
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy player @ -: player hurt: #.# type # health # [player #]",
-    "ConsoleCommand missing destroy wolf2 @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy woodenshield.entity @ -: -",
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: player hurt: #.# type # health #.# [player #]",
@@ -170,7 +173,7 @@ causes = [
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc broadcastsignalfromclient extra rpc directionaldamage @ food_pie_generic.entity: player hurt: # type # health #.# [player #]",
     "rpc broadcastsignalfromclient missing effect generic1 @ mace.entity: -",
-    "rpc broadcastsignalfromclient missing rpc client_setjustattacked @ militaryflamethrower.entity: player hurt: #.# type # health # [player #]",
+    "rpc broadcastsignalfromclient missing rpc hitnotify @ militaryflamethrower.entity: player hurt: #.# type # health # [player #]",
     "rpc broadcastsignalfromclient missing rpc updateditemcontainer @ minigun.entity: -",
     "rpc changeitemskin missing console gametip.showtoast_translated @ spraycan.weapon: -",
     "rpc changewallpaper missing destroy building_planner.entity @ spraycan.weapon: SprayCan.ChangeWallpaper: MaxDistance { max: #.#, check_parent: false }",
@@ -181,7 +184,7 @@ causes = [
     'rpc doplace missing destroy building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Battering Ram"))',
     "rpc itemcmd missing destroy woodenshield.entity @ -: -",
     "rpc itemcmd missing rpc signalfromserverex @ -: -",
-    "rpc itemcmd missing rpc updateditemcontainer @ -: body #: quiet in vanilla, no whole-window subscriber; starts changed",
+    "rpc itemcmd missing rpc updateditemcontainer @ -: player hurt: # type # health #.# [player #]",
     "rpc playerattack missing effect generic1 @ player_corpse: BaseMelee.CLEntityThrow: IsActiveItem",
     "rpc playerattack missing rpc client_setjustattacked @ player: PlayerAttack: IsActiveItem failed",
     "rpc reload missing effect generic1 @ minigun.entity: AntiHack ReloadHack: Request skipped (minigun.entity)",
@@ -189,7 +192,7 @@ causes = [
     "rpc reload missing rpc updateditemcontainer @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc rpc_wantsdismount missing destroy building_planner.entity @ pedalbike: -",
     "rpc server_addping extra destroy @ -: -",
-    "rpc server_setspinbutton missing destroy mace.entity @ minigun.entity: body #: quiet in vanilla, no whole-window subscriber; starts changed",
+    "rpc server_setspinbutton missing destroy mace.entity @ minigun.entity: player hurt: # type # health #.# [player #]",
     "rpc serverfractionalreloadinsert extra rpc client_setjustattacked @ minigun.entity: AntiHack ReloadHack: Fractional reload not allowed (minigun.entity)",
     "rpc serverfractionalreloadinsert missing rpc updateditemcontainer @ paintballgun.entity: AntiHack ReloadHack: Fractional reload not allowed (paintballgun.entity)",
     "rpc serverfractionalreloadinsert missing update @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
@@ -197,9 +200,9 @@ causes = [
     "rpc setfiring missing rpc client_setjustattacked @ militaryflamethrower.entity: player hurt: #.# type # health #.# [player #]",
     "rpc startreload extra rpc client_setjustattacked @ minigun.entity: player hurt: # type # health #.# [player #]",
     "rpc startreload missing spawn woodenshield.entity @ paintballgun.entity: -",
-    "rpc sv_requestfile missing destroy wolf2 @ militaryflamethrower.entity: player hurt: #.# type # health #.# [player #]",
     "rpc sv_requestfile missing rpc client_setjustattacked @ food_pie_generic.entity: PlayerAttack: IsActiveItem failed",
     "rpc sv_requestfile missing rpc client_setjustattacked @ paintballgun.entity: -",
+    "rpc sv_requestfile missing rpc hitnotify @ militaryflamethrower.entity: player hurt: #.# type # health #.# [player #]",
     "rpc switchammoto extra rpc client_setjustattacked @ minigun.entity: player hurt: # type # health #.# [player #]",
 ]
 accepted = [
@@ -208,4 +211,5 @@ accepted = [
     "the corpse hit at +57.903 now passes on vanilla's draw time (11/11 calls); later pairs keep the pre-existing minigun/wolf timing divergence (randdiff vs rand.jsonl) [fix-gatherfarm5] — let through: cause back: ConsoleCommand extra destroy player @ -: -; cause back: ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]; cause back: ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "cause back only (state 205 -> 191): ConsoleCommand missing destroy pistol_revolver.entity re-pairs after an AntiHack too_far window moved 1-4 ms [fix-gatherfarm34-pin] — let through: cause back: ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "DeployedRecorder.DoStick port: thrown recorders now stick/parent; paired recorders expose their other field diffs, gather8-gaps' 36105 lands on woodbox 32805 vs vanilla's terrain (flight contact) — let through: state≠ 193>183",
+    "missing entities 8 to 4, 78 wrong as before; the new differences follow a death by a heat hit the replay pins to an NPC (npc_hits), open [stack-1223f] — let through: state≠ 140>136; payload≠ 92>91; cause back: rpc itemcmd missing rpc updateditemcontainer @ -: player hurt: # type # health #.# [player #]; cause back: rpc server_setspinbutton missing destroy mace.entity @ minigun.entity: player hurt: # type # health #.# [player #]",
 ]

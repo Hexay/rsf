@@ -25,10 +25,11 @@ max_differ = 2
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 161
+max_state_diffs = 162
 max_payload_diffs = 2
 absent = []
 causes = [
     "ConsoleCommand missing rpc client_setpetprefabid @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc directionaldamage @ -: -",
 ]
+accepted = ["internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: state≠ 162>161"]

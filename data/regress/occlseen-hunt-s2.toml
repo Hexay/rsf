@@ -33,7 +33,7 @@ max_differ = 34
 max_unmapped = 9
 max_kicked = 0
 max_unequal_probes = 2265
-max_state_diffs = 118
+max_state_diffs = 119
 max_payload_diffs = 179
 absent = [
     "ConsoleCommand extra spawn reinforcedwoodshield.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -105,3 +105,4 @@ causes = [
     "rpc sv_requestfile missing rpc updateditemcontainer @ timer: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc switchammoto missing effect generic1 @ homing_missile_launcher.entity: AntiHack ProjectileHack: Not throwable (jackhammer.entity)",
 ]
+accepted = ["state +1, our end save now holds the wolf.corpse that vanilla's holds, unpaired; no action changed [stack-1223f] — let through: state≠ 119>118"]
