@@ -121,6 +121,7 @@ mod truth_ballista_nodes;
 mod truth_base_items;
 mod truth_chainsaw;
 mod truth_component_triggers;
+mod truth_corpse_prefabs;
 mod truth_destroy_outside;
 mod truth_triggers;
 mod truth_convex_hulls;

@@ -301,6 +301,7 @@ pub fn on_died(world: &mut World, e: Entity, info: &HitInfo) {
     if crate::animal::is(world, e) {
         return crate::animal::on_died(world, e, info);
     }
+    crate::animal::corpse::on_died(world, e);
     if world.get::<HotspotOwner>(e).is_some() {
         ore::hotspot_died(world, e);
     }
