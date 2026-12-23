@@ -24,7 +24,7 @@ console = false
 "window.sav" = "0cb5d1d5c23973e1a537dccdf33517a086c51e2e3b3f0a6c53fa04bc65dd51f2"
 
 [expect]
-max_differ = 11
+max_differ = 10
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -68,12 +68,13 @@ absent = [
     "ConsoleCommand missing console player.cinematic_play @ -: -",
     "ConsoleCommand missing rpc addui @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing rpc destroyui @ -: -",
+    "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra rpc signalfromserverex @ -: -",
     "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
-    "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc itemcmd extra rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc itemcmd extra rpc signalfromserverex @ -: MoveItem: no container #",
     "rpc itemcmd extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
