@@ -164,7 +164,8 @@ fn can_open(world: &mut World, player: Entity, e: Entity) -> bool {
         crate::base::toast(world, player, 5, CONTAINER_LOCKED);
         return false;
     }
-    true
+    // PlayerLoot.StartLootingEntity
+    !crate::deployable::ctx::is(world, e, "ModularCarGarage") || crate::deployable::car_lift::loot::can_be_looted(world, e)
 }
 
 /// `PlayerStoppedLooting` of the fuse boxes is empty: `Open` stays set.

@@ -8,10 +8,12 @@ pub mod host;
 pub mod loot;
 pub mod platform;
 pub mod rpc;
+mod vector;
+pub mod zone;
 
 use bevy_ecs::prelude::*;
 use rsf_io::garage::{self, Garage, GarageEnv, LiftState, OccupantLock};
-use rsf_physics::{QueryFilter, Vec3, Volume};
+use rsf_physics::Vec3;
 use rsf_proto::generated::protobuf::{Entity as ProtoEntity, VehicleLift};
 
 use crate::base::flags;
@@ -19,7 +21,6 @@ use crate::entity::net_cached::with_query;
 use crate::entity::trigger_port::prefab_trigger;
 use crate::entity::{NetId, Networkable, networkable_port};
 use crate::persist::load::SavedRecord;
-use crate::physics::Physics;
 use crate::vehicle::engine::Engine;
 use crate::vehicle::modular_car::lift_hold;
 use host::with_lift;
@@ -141,9 +142,13 @@ pub fn on_kill(world: &mut World, e: Entity) {
     }
 }
 
-/// port: ModularCarGarage.DoServerDestroy
-#[crate::probe::hit]
+/// port: ModularCarGarage.DoServerDestroy — then IOEntity's (`io::spawn::on_kill`).
+#[crate::probe::hit(vector = vector::do_server_destroy)]
 fn do_server_destroy(world: &mut World, e: Entity) {
+    let_the_car_go(world, e);
+}
+
+fn let_the_car_go(world: &mut World, e: Entity) {
     let Some(l) = world.get::<CarLift>(e) else { return };
     if occupant(world, l).is_none() {
         return;
@@ -209,52 +214,5 @@ fn forget_gone(world: &mut World, e: Entity) {
     }
     if let Some(mut l) = world.get_mut::<CarLift>(e) {
         (l.in_zone, l.trigger_car, l.garage.locked_occupant) = (in_zone, trigger_car, locked);
-    }
-}
-
-fn player_zone_occupied(world: &World, e: Entity) -> bool {
-    let Some((volume, layers)) = prefab_trigger(world, e, PLAYER_TRIGGER) else { return false };
-    let mut hits = Vec::new();
-    world.resource::<Physics>().world.trigger_overlap(&volume, &QueryFilter::mask(layers), &mut hits);
-    !hits.is_empty()
-}
-
-/// The modular cars whose own colliders are in the occupant zone.
-fn cars_in_zone(world: &World, e: Entity) -> Vec<Entity> {
-    let Some((zone, layers)) = platform::occupant_zone(world, e) else { return Vec::new() };
-    let mut ids = world.resource::<Physics>().world.overlap_owners(&Volume::Box(zone), &QueryFilter::mask(layers));
-    ids.sort_unstable();
-    ids.into_iter().filter_map(|id| networkable_port::find(world, NetId(id))).filter(|&c| super::ctx::is(world, c, "ModularCar")).collect()
-}
-
-/// `VehicleLiftOccupantTrigger`'s OnEntityLeave of the cars gone, then OnEntityEnter of the new ones.
-fn update_zone(l: &mut CarLift, inside: &[Entity]) {
-    for gone in l.in_zone.extract_if(.., |c| !inside.contains(c)).collect::<Vec<_>>() {
-        if l.trigger_car == Some(gone) {
-            l.trigger_car = l.in_zone.first().copied();
-        }
-    }
-    for &c in inside {
-        if !l.in_zone.contains(&c) {
-            l.in_zone.push(c);
-        }
-        l.trigger_car.get_or_insert(c);
-    }
-}
-
-/// The lifts' triggers after a frame's physics.
-/// TODO(exact): once per frame, also when it held several steps.
-pub fn frame(world: &mut World) {
-    if !crate::vehicle::hurt::physics_stepped(world) {
-        return;
-    }
-    for e in lifts(world) {
-        let player_inside = player_zone_occupied(world, e);
-        let cars = cars_in_zone(world, e);
-        if let Some(mut l) = world.get_mut::<CarLift>(e) {
-            l.player_inside = player_inside;
-            l.awaits_zone = false;
-            update_zone(&mut l, &cars);
-        }
     }
 }

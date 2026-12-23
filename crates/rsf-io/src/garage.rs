@@ -3,7 +3,7 @@
 //! garage's own fields are [`Garage`], held by the host next to the node.
 
 use crate::graph::{Io, ON, OPEN, RESERVED6, RESERVED9, RESERVED10, Send};
-use crate::trace::traced;
+use crate::trace::{int, traced};
 
 /// `FinishDestroyingChassis` (the chassis-destroy invoke).
 pub const FINISH_DESTROYING_CHASSIS: &str = "FinishDestroyingChassis";
@@ -140,9 +140,11 @@ pub fn update_occupant_mode(io: &mut Io, env: &mut dyn GarageEnv, id: u64, g: &G
     })
 }
 
-/// port: ModularCarGarage.OnFlagsChanged — after the base's.
-pub fn on_flags_changed(io: &mut Io, env: &mut dyn GarageEnv, id: u64, g: &Garage) {
-    traced(io, "ModularCarGarage.OnFlagsChanged", Some(id), Vec::new, |io| update_occupant_mode(io, env, id, g))
+/// port: ModularCarGarage.OnFlagsChanged — its call; UpdateOccupantMode is the host's, once the graph's flags reach the
+/// world.
+pub fn on_flags_changed(io: &mut Io, id: u64, old: i32) {
+    let next = io.n(id).flags;
+    traced(io, "ModularCarGarage.OnFlagsChanged", Some(id), || vec![("old", int(old)), ("next", int(next))], |_| {})
 }
 
 /// port: ModularCarGarage.SetOccupantState

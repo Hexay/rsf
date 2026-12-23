@@ -96,8 +96,37 @@ inventory::submit! {
         set: Some(|w, e, v| {
             let car = net_entity(w, v)?;
             let id = car.and_then(|c| w.get::<crate::entity::Networkable>(c)).map(|n| n.id.0);
-            // the vectors don't record `carOccupant`; a held car sits in the zone, GrabOccupant took it from there
-            edit(w, e, |l| (l.garage.locked_occupant, l.trigger_car) = (id, car))
+            // the lift's vectors don't record its trigger; a held car sits in it, GrabOccupant took it from there
+            edit(w, e, |l| (l.garage.locked_occupant, l.trigger_car, l.in_zone) = (id, car, car.into_iter().collect()))
+        }),
+    }
+}
+
+inventory::submit! {
+    Field {
+        path: "occupantTrigger.<carOccupant>k__BackingField",
+        read: |w, e| {
+            let id = |c| w.get::<crate::entity::Networkable>(c).map(|n| V::Id(n.id.0));
+            w.get::<CarLift>(e).map(|l| l.trigger_car.and_then(id).unwrap_or(V::Null))
+        },
+        set: Some(|w, e, v| {
+            let car = net_entity(w, v)?;
+            edit(w, e, |l| (l.trigger_car, l.in_zone) = (car, car.into_iter().collect()))
+        }),
+    }
+}
+
+inventory::submit! {
+    Field {
+        path: "lootingPlayers",
+        read: |w, e| {
+            let id = |&p: &Entity| w.get::<crate::entity::Networkable>(p).map(|n| n.id.0);
+            w.get::<CarLift>(e).map(|l| V::Json(l.looting.iter().filter_map(id).collect()))
+        },
+        set: Some(|w, e, v| {
+            let ids = v.as_array().ok_or("not a list")?;
+            let players = ids.iter().map(|id| net_entity(w, id)).collect::<Result<Vec<_>, _>>()?;
+            edit(w, e, |l| l.looting = players.into_iter().flatten().collect())
         }),
     }
 }

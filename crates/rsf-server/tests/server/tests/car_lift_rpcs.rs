@@ -162,6 +162,29 @@ fn a_stopped_destroy_leaves_the_chassis_and_one_with_modules_never_starts() {
 }
 
 #[test]
+fn an_unpowered_lift_opens_no_panel() {
+    for powered in [false, true] {
+        let mut r = Rig::new(false, powered);
+        r.run(3.0);
+        send(&mut r, "RPC_OpenEditing");
+        assert_eq!((lift_has(&mut r, flags::OPEN), !looted(&mut r).is_empty()), (powered, powered));
+    }
+}
+
+/// Vanilla vector v3#3644: Shutdown's OnFlagsChanged sets `inEditableLocation` again after ReleaseOccupant cleared it.
+#[test]
+fn a_car_freed_from_a_raised_powered_lift_stays_editable() {
+    let mut r = Rig::new(true, true);
+    r.run(1.0);
+    send(&mut r, "RPC_OpenEditing");
+    r.run(3.0);
+    let (lift, car) = (r.lift, r.car);
+    assert!(lift_hold::is_editable_now(r.w(), car));
+    crate::entity::kill::kill(r.w(), lift);
+    assert!(!r.held() && lift_hold::is_editable_now(r.w(), car));
+}
+
+#[test]
 fn a_bare_chassis_is_built_into_a_complete_car_on_the_lift_and_taken_apart() {
     let mut r = chassis();
     let (car, lift, me) = (r.car, r.lift, player(&r.h, 1));

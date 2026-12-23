@@ -67,6 +67,7 @@ fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
     crate::livestock::lifecycle::on_destroy(world, e);
     crate::events::dungeon_destroy::before_base(world, e);
     cancel_destroyed_invokes(world, e);
+    crate::deployable::car_lift::zone::on_car_killed(world, e);
     children_on_parent_removed(world, e, id);
     crate::deployable::small::legacy_shelter::do_server_destroy(world, e);
     crate::vehicle::car_body_detach::destroyed(world, e);
