@@ -64,12 +64,16 @@ pub fn can_move_from(world: &mut World, car: Entity, item: &Item) -> CanMoveFrom
         return Err(CANT_MOVE_CHASSIS);
     }
     match get_module_for_item(world, car, item) {
-        Some(m) if !can_be_moved_now(world, m) => {
-            let stores = crate::vehicle::prefab(world, m).is_some_and(|p| p.is("VehicleModuleStorage") || p.is("VehicleModuleCamper"));
-            Err(if stores { STORAGE_CANT_BE_MOVED } else { CANNOT_MOVE })
-        }
+        Some(m) if !can_be_moved_now(world, m) => Err(cannot_be_moved_now_reason(world, m)),
         _ => Ok(()),
     }
+}
+
+/// port: BaseVehicleModule.CannotBeMovedNowReason
+#[crate::probe::hit]
+pub fn cannot_be_moved_now_reason(world: &World, module: Entity) -> (&'static str, &'static str) {
+    let stores = crate::vehicle::prefab(world, module).is_some_and(|p| p.is("VehicleModuleStorage") || p.is("VehicleModuleCamper"));
+    if stores { STORAGE_CANT_BE_MOVED } else { CANNOT_MOVE }
 }
 
 fn sockets_taken(world: &World, item: &Item) -> Option<i32> {

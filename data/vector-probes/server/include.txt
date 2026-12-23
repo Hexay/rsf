@@ -84,6 +84,9 @@ ModularCarGarage.RefreshLoot state inventory.loot.entitySource
 ModularCarGarage.RefreshLoot state inventory.loot.containers.*.uid
 ModularCarGarage.RefreshLoot graph lootingPlayers
 ModularCarGarage.Server_RequestFuelExtract state lootingPlayers
+# The uid of what they make.
+ModularCarGarage.Server_RequestFuelExtract statics Network.Net.sv.lastValueGiven
+BaseModularVehicle.CreatePhysicalModuleEntity statics Network.Net.sv.lastValueGiven
 ModularCar.ModuleHurt state rigidBody.PxLinDv
 ModularCar.ModuleHurt state rigidBody.PxAngDv
 ModularCar.ModuleHurt state rigidBody.PxShapes # the shapes AddExplosionForce's ClosestPointOnBounds walks, getShapes order

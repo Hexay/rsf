@@ -118,6 +118,12 @@ fn module_storage(world: &mut World, module: Entity) -> Option<Entity> {
     boxes.iter().find(|b| !b.1).or(boxes.first()).map(|b| b.0)
 }
 
+/// port: ModularCarGarage.TryGetModuleForItem
+#[crate::probe::port(this = lift, vector = super::vector::module_for_item)]
+pub fn try_get_module_for_item(world: &World, lift: Entity, item: &Item) -> Option<Entity> {
+    edit::get_module_for_item(world, car_on(world, lift)?, item)
+}
+
 /// port: ModularCarGarage.RPC_SelectedLootItem
 #[crate::probe::port(this = lift, vector = super::vector::selected)]
 pub fn selected(world: &mut World, player: Entity, lift: Entity, uid: u64) {
@@ -127,7 +133,7 @@ pub fn selected(world: &mut World, player: Entity, lift: Entity, uid: u64) {
     let Some(car) = car_on(world, lift) else { return };
     let Some(item) = edit::get_vehicle_item(world, car, uid) else { return };
     let mut changed = remove_container_at(world, player, MODULE_STORAGE);
-    if let Some(module) = edit::get_module_for_item(world, car, &item)
+    if let Some(module) = try_get_module_for_item(world, lift, &item)
         && let Some(storage) = module_storage(world, module)
     {
         add_container(world, player, LootRef::Inventory(storage));

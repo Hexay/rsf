@@ -5,7 +5,7 @@
 # PROBES=data/vector-probes/server/car-lift-edit.toml
 # K, L, P and Q stand on foundations: a combat entity that goes away (a module, a car) makes its neighbours check their
 # ground, and a lift whose five AreaChecks don't all find some within 5 cm dies. V, in the air, shows it. A foundation's
-# floor is 0.1 above its origin.
+# floor is 0.1 above its origin; the fifth check is 2.029 m from the lift's centre, over a foundation of its own (fK3 …).
 1 ai.think false
 1 physics.groundwatchdebug true
 1 stability.log_ground_missing_death true
@@ -17,6 +17,14 @@
 32 rsf.spawnat fP2 "assets/prefabs/building core/foundation/foundation.prefab" 4.5 23.9 -111 0
 32 rsf.spawnat fQ1 "assets/prefabs/building core/foundation/foundation.prefab" 21.5 23.9 -111 0
 32 rsf.spawnat fQ2 "assets/prefabs/building core/foundation/foundation.prefab" 24.5 23.9 -111 0
+32 rsf.spawnat fK3 "assets/prefabs/building core/foundation/foundation.prefab" 23 23.9 -126 0
+32 rsf.spawnat fL3 "assets/prefabs/building core/foundation/foundation.prefab" 3 23.9 -126 0
+32 rsf.spawnat fP3 "assets/prefabs/building core/foundation/foundation.prefab" 3 23.9 -114 0
+32 rsf.spawnat fQ3 "assets/prefabs/building core/foundation/foundation.prefab" 23 23.9 -114 0
+33 rsf.call fK3 ChangeGrade Stone
+33 rsf.call fL3 ChangeGrade Stone
+33 rsf.call fP3 ChangeGrade Stone
+33 rsf.call fQ3 ChangeGrade Stone
 33 rsf.call fK1 ChangeGrade Stone
 33 rsf.call fK2 ChangeGrade Stone
 33 rsf.call fL1 ChangeGrade Stone

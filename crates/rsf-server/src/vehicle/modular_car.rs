@@ -7,7 +7,7 @@ pub mod edit;
 mod lift_fields;
 pub mod lift_hold;
 pub mod lock;
-mod vector;
+pub(crate) mod vector;
 pub(crate) mod vector_items;
 
 use bevy_ecs::prelude::*;

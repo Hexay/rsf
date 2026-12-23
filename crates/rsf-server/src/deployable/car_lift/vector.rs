@@ -41,6 +41,12 @@ pub fn player_stopped_looting(world: &mut World, v: &Vector) -> Result<Option<Js
     Ok(None)
 }
 
+pub fn module_for_item(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
+    let lift = Entity::from_probe(&mut Cx::new(world, v), "this")?;
+    let item = crate::vehicle::modular_car::vector::item(world, v, "item")?;
+    Ok(Some(loot::try_get_module_for_item(world, lift, &item).is_some().into()))
+}
+
 pub fn selected(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
     let rpc = Rpc::from_probe(&mut Cx::new(world, v), "msg")?;
     let uid = rpc.args.first_chunk().map(|b| u64::from_le_bytes(*b)).ok_or("no item id in the message")?;

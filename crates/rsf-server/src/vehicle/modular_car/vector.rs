@@ -13,7 +13,7 @@ fn entity(world: &mut World, v: &Vector, arg: &str) -> Result<Entity, String> {
 }
 
 /// The item the vector's `arg` names, from its recorded node.
-fn item(world: &World, v: &Vector, arg: &str) -> Result<Item, String> {
+pub(crate) fn item(world: &World, v: &Vector, arg: &str) -> Result<Item, String> {
     let uid = v.args.get(arg).and_then(|a| a.get("item")).and_then(Json::as_u64).ok_or_else(|| format!("arg {arg}: no item"))?;
     super::vector_items::item(world, v, uid)
 }
@@ -58,9 +58,11 @@ pub fn vehicle_item(world: &mut World, v: &Vector) -> Result<Option<Json>, Strin
 pub fn can_move_from(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
     let (car, item) = (entity(world, v, "this")?, item(world, v, "item")?);
     let answer = edit::can_move_from(world, car, &item);
-    Ok(Some(match answer {
-        Ok(()) => json!({"allowed": true, "reasonForFailure": null}),
-        // TODO(exact): no recorded refusal shows how the tap writes the phrase
-        Err(_) => return Err("a refusal's phrase isn't decoded".into()),
-    }))
+    // vanilla's answer carries the module's reason even when it allows the move
+    let reason = match answer {
+        Err(reason) => Some(reason),
+        Ok(()) => edit::get_module_for_item(world, car, &item).map(|m| edit::cannot_be_moved_now_reason(world, m)),
+    };
+    let reason = reason.map(|(token, english)| json!({"english": english, "token": token}));
+    Ok(Some(json!({"allowed": answer.is_ok(), "reasonForFailure": reason})))
 }
