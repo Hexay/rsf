@@ -104,7 +104,9 @@ fn do_tick<H: Handler>(world: &mut World, time: f32) {
         } else {
             world.resource_mut::<H>().list_mut().queue_remove(a);
         }
-        super::invoke_actions::run(world, a);
+        if !super::invoke_actions::run(world, a) && world.resource_mut::<H>().list_mut().unhandled.insert(a.key.method) && super::invoke_actions::CADENCE_ONLY.iter().all(|(m, _)| *m != a.key.method) {
+            tracing::warn!(target: "rsf_server::invoke", "invoke {} of entity {} has no action", a.key.method, a.id);
+        }
     }
 }
 

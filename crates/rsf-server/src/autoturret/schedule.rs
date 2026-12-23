@@ -135,15 +135,15 @@ pub(super) fn update_attached_weapon_pending(world: &World, e: Entity) -> bool {
 
 /// An `InvokeHandler` action of a turret; `false`: not one of these.
 pub fn run_invoke(world: &mut World, e: Entity, method: &str) -> bool {
-    if world.get::<Brain>(e).is_none() {
-        return false;
-    }
-    match method {
-        SERVER_THINK => server_think(world, e),
-        SERVER_DO => server_do(world, e),
-        SEND_AIM_DIR => send_aim_dir(world, e),
-        UPDATE_ATTACHED_WEAPON => weapon::update_attached_weapon(world, e),
+    let run: fn(&mut World, Entity) = match method {
+        SERVER_THINK => server_think,
+        SERVER_DO => server_do,
+        SEND_AIM_DIR => send_aim_dir,
+        UPDATE_ATTACHED_WEAPON => weapon::update_attached_weapon,
         _ => return false,
+    };
+    if world.get::<Brain>(e).is_some() {
+        run(world, e);
     }
     true
 }
