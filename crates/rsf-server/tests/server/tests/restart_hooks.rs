@@ -27,12 +27,13 @@ const FIREBALL: u32 = 3_550_347_674;
 pub(super) const STASH: u32 = 2_568_831_788;
 pub(super) const CAR: u32 = 3_730_875_555;
 
-/// The stash's `server_trigger` (components.json).
-fn stash_trigger() -> Value {
+/// The stash's bounds and `server_trigger` (components.json).
+fn stash_parts() -> Value {
+    let bounds = json!({"center": {"x": 0.0, "y": 0.04, "z": 0.0}, "extents": {"x": 0.15, "y": 0.03, "z": 0.19}});
     let one = json!({"x": 1.0, "y": 1.0, "z": 1.0});
     let zero = json!({"x": 0.0, "y": 0.0, "z": 0.0});
     let id = json!({"w": 1.0, "x": 0.0, "y": 0.0, "z": 0.0});
-    json!({"prefabID": STASH, "path": "Assets/Prefabs/Deployable/Small Stash/small_stash_deployed.prefab", "$rootScale": one, "components": [{
+    json!({"prefabID": STASH, "path": "Assets/Prefabs/Deployable/Small Stash/small_stash_deployed.prefab", "bounds": bounds, "$rootScale": one, "components": [{
         "$type": "TriggerStashPlayer", "$name": "server_trigger", "$path": "server_trigger", "$enabled": true, "$active": false,
         "$interestLayers": 131_072, "$layer": 18, "$lossyScale": one, "$position": zero, "$rotation": id,
         "$colliders": [{"$type": "SphereCollider", "center": zero, "enabled": true, "isTrigger": true, "lossyScale": one, "radius": 4.0, "rotation": id}],
@@ -60,7 +61,7 @@ fn content() -> Content {
     const CAR_CHAIN: [&str; 7] = ["ModularCar", "BaseModularVehicle", "GroundVehicle", "BaseVehicle", "BaseMountable", "BaseCombatEntity", "BaseEntity"];
     add(CAR, "assets/content/vehicles/modularcar/2module_car_spawned.entity.prefab", &CAR_CHAIN, json!({"startHealth": 300.0}));
     let mut c: Value = serde_json::from_str(&files[2]).unwrap();
-    c["prefabs"].as_array_mut().unwrap().push(stash_trigger());
+    c["prefabs"].as_array_mut().unwrap().push(stash_parts());
     files[2] = c.to_string();
     files[1] = Value::Array(e).to_string();
     Content { truth: crate::truth::parse(&files).unwrap(), ..Default::default() }

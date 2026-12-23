@@ -15,6 +15,7 @@ mod car_attach;
 mod car_body;
 mod car_detach;
 mod car_fall;
+mod car_lock_rpcs;
 mod loopback;
 mod rcon;
 mod building_deploy;

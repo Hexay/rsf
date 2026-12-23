@@ -4,8 +4,9 @@
 use std::time::Duration;
 
 use bevy_ecs::prelude::{Entity, World};
+use rsf_net::{Packet, Payload, RpcMessage};
 
-use super::harness::{Harness, tick};
+use super::harness::{Harness, packets, tick};
 use super::restart_hooks::{CAR, STASH, restarted};
 use crate::base::flags::{RESERVED5, RESERVED10};
 use crate::deployable::ctx;
@@ -59,6 +60,33 @@ fn a_buried_stash_stays_buried_and_can_be_dug_up() {
     assert!(!ctx::has(w, stash, RESERVED5), "two seconds' look uncovers it: {seen:?}");
     assert_ne!(group(h.sim.world(), stash), Some(LIMBO_GROUP));
     assert!(should_network_to(h.sim.world_mut(), stash, p));
+}
+
+/// `limitNetworking` tells a viewer twice: OnNetworkLimitStart, then the switch to Limbo.
+#[test]
+fn a_client_within_3_m_buries_a_stash() {
+    let (mut h, stash) = restarted(STASH, |_, _| {});
+    h.join(1, 7);
+    let p = player(&mut h);
+    let start = crate::entity::bounds::position(h.sim.world(), p).unwrap();
+    h.wake(1, Vec3::new(start.x, start.y, start.z));
+    h.advance(Duration::from_secs(4));
+    let id = h.sim.world().get::<Networkable>(stash).unwrap().id.0;
+    let name_id = *crate::rpc_surface::by_id().iter().find(|(_, d)| d.iter().any(|d| d.key == "StashContainer.RPC_HideStash")).unwrap().0;
+    let hide = |h: &mut Harness, at: Vec3| {
+        crate::entity::antihack::teleport(h.sim.world_mut(), p, at);
+        let mut out = h.send(1, RpcMessage { entity: id, name_id, args: vec![] }.encode().unwrap());
+        for _ in 0..35 {
+            out.extend(h.advance(Duration::from_millis(100)));
+        }
+        packets(&out, 1).iter().filter(|m| matches!(m, Packet::EntityDestroy(d) if d.id == id)).count()
+    };
+    assert_eq!(hide(&mut h, Vec3::new(5.0, 1.0, 9.0)), 0, "IsVisible(3)");
+    assert!(!ctx::has(h.sim.world(), stash, RESERVED5));
+    let (destroys, refusals) = super::guns_fixture::validate_logs(|| hide(&mut h, Vec3::new(5.0, 1.0, 4.0)));
+    assert_eq!(destroys, 2, "{refusals:?} flags {:x}", ctx::flags(h.sim.world(), stash));
+    assert!(ctx::has(h.sim.world(), stash, RESERVED5));
+    assert_eq!(group(h.sim.world(), stash), Some(LIMBO_GROUP));
 }
 
 #[test]
