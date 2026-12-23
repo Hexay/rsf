@@ -7,7 +7,7 @@ fn = "TrainCar.DecayTick"
 save = true
 clock = true
 ret = true
-state = ["_frontTrackSection.aboveGroundSpawn", "_frontTrackSection.isStation", "completeTrain.disposed", "decayTimeMultiplier", "decayingFor", "flags", "lastDecayTick", "lootTypeIndex", "spawnOrigin", "storageInstance", "transform.rotation", "wagonType"]
+state = ["_frontTrackSection.aboveGroundSpawn", "_frontTrackSection.isStation", "_mounted", "completeTrain.disposed", "decayTimeMultiplier", "decayingFor", "flags", "lastDecayTick", "lootTypeIndex", "platformParentTrigger.entityContents", "spawnOrigin", "storageInstance", "transform.rotation", "wagonType"]
 graph = ["_mounted", "completeTrain.trainCars", "mountPoints.*.mountable", "platformParentTrigger.entityContents", "storageInstance"]
 statics = ["FrankensteinPet.decayminutes", "PlayerBoat.decayminutes", "RidableHorse.decayMinutes", "TrainCar.decayminutes", "TrainCarUnloadable.decayminutesafterunload"]
 cap = 60
@@ -27,7 +27,7 @@ fn = "TrainCar.AnyPlayersOnTrainCar"
 save = true
 clock = true
 ret = true
-state = ["flags", "transform.rotation"]
+state = ["_mounted", "flags", "platformParentTrigger.entityContents", "transform.rotation"]
 graph = ["_mounted", "mountPoints.*.mountable", "platformParentTrigger.entityContents"]
 cap = 60
 

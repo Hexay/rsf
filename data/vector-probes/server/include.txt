@@ -35,6 +35,10 @@ AutoTurret.* state totalAmmo # Reload's HasReserveAmmo, read past the closure's 
 TrainCar.AnyPlayersOnTrainCar graph platformParentTrigger.entityContents
 TrainCar.AnyPlayersOnTrainCar graph mountPoints.*.mountable
 TrainCar.AnyPlayersOnTrainCar graph _mounted
+TrainCar.AnyPlayersOnTrainCar state platformParentTrigger.entityContents
+TrainCar.AnyPlayersOnTrainCar state _mounted # the seat's rider, on the seat's node
+TrainCar.DecayTick state platformParentTrigger.entityContents
+TrainCar.DecayTick state _mounted
 TrainCar.DecayTick graph platformParentTrigger.entityContents
 TrainCar.DecayTick graph mountPoints.*.mountable
 TrainCar.DecayTick graph _mounted
