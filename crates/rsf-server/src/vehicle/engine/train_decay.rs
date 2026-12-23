@@ -40,7 +40,7 @@ fn is(world: &World, e: Entity, class: &str) -> bool {
 }
 
 /// port: TrainCar.AnyPlayersOnTrainCar
-/// TODO(exact): `platformParentTrigger.entityContents` is taken as the players parented to the car.
+/// TODO(exact): a player in `platformParentTrigger` it doesn't parent counts too (veh-traindecay cap#4): take `Player::parent_triggers`.
 #[crate::probe::hit]
 fn any_players_on_train_car(world: &mut World, car: Entity) -> bool {
     crate::vehicle::base_vehicle::any_mounted(world, car) || !crate::parent::riders_of(world, car).is_empty()
@@ -53,14 +53,14 @@ fn is_empty(world: &World, car: Entity) -> bool {
     is(world, car, "TrainCarUnloadable") && world.get::<Restored>(car).and_then(|r| r.0.base_train.as_deref()).is_some_and(|b| b.loot_percent == 0.0)
 }
 
-fn front_track(world: &World, car: Entity) -> Option<&Spline> {
+pub(crate) fn front_track(world: &World, car: Entity) -> Option<&Spline> {
     world.get_resource::<TrainTracks>()?.splines.get(world.get::<TrackUser>(car)?.spline)
 }
 
 /// port: TrainCar.GetDecayMinutes
 /// port: TrainCarUnloadable.GetDecayMinutes
 #[crate::probe::hit]
-fn get_decay_minutes(world: &World, car: Entity, spawn_origin: Vec3, has_passengers: bool) -> f32 {
+fn get_decay_minutes(world: &World, car: Entity, has_passengers: bool) -> f32 {
     let (multiplier, unloads) = crate::vehicle::prefab(world, car)
         .and_then(|i| i.fields.vehicle.as_ref())
         .map_or((1.0, false), |v| (v.decay_time_multiplier, v.ore_or_fuel_wagon));
@@ -69,6 +69,7 @@ fn get_decay_minutes(world: &World, car: Entity, spawn_origin: Vec3, has_passeng
     }
     let at = crate::entity::bounds::position(world, car).unwrap_or_default();
     let (station, above_ground) = front_track(world, car).map_or((false, false), |s| (s.is_station, s.above_ground_spawn));
+    let spawn_origin = world.get::<crate::vehicle::Vehicle>(car).map_or(Vec3::ZERO, |v| v.train_decay.spawn_origin);
     let near_origin = station && crate::math::unity::distance_v(spawn_origin, at) < 50.0;
     if has_passengers || crate::entity::close_connections::has_close_connections(world, at.into(), 30.0) || near_origin || above_ground {
         return f32::INFINITY;
@@ -93,7 +94,7 @@ pub fn decay_tick(world: &mut World, car: Entity) {
     if occupied {
         d.decaying_for = 0.0;
     }
-    let limit = get_decay_minutes(world, car, d.spawn_origin, occupied) * 60.0;
+    let limit = get_decay_minutes(world, car, occupied) * 60.0;
     let since = now - d.last_tick;
     d.last_tick = now;
     let counts = limit != f32::INFINITY;

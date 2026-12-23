@@ -38,7 +38,8 @@ pub struct VanillaIds(pub HashMap<String, u64>);
 /// [`jitter_key`] of `sender`'s invoke under the id vanilla's census knows it by: a tagged (or
 /// `NpcPairs`-paired) entity's, or such a spawn's child's at the same id offset (children spawn
 /// in prefab order).
-pub fn census_key(world: &bevy_ecs::world::World, method: &str, sender: bevy_ecs::entity::Entity, id: u64) -> String {
+pub fn census_key(world: &bevy_ecs::world::World, method: &str, sender: crate::entity::invoke_sender::Sender, id: u64) -> String {
+    let Some(sender) = sender.entity() else { return jitter_key(method, id) };
     let pairs = world.get_resource::<super::census_pairs::NpcPairs>();
     let vanilla = world.get_resource::<VanillaIds>().and_then(|v| {
         let (tags, _) = world.get_resource::<crate::scenario::Scenario>()?.tags();

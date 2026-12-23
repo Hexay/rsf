@@ -9,6 +9,7 @@ use std::collections::HashSet;
 use bevy_ecs::prelude::*;
 
 use crate::entity::invoke_handler::{InvokeAction, InvokeHandler, Key};
+use crate::entity::invoke_sender::Sender;
 use crate::entity::Networkable;
 use crate::truth::Prefabs;
 
@@ -36,7 +37,7 @@ pub fn hold(world: &mut World, a: InvokeAction) {
 }
 
 /// `CancelInvoke` while held.
-pub fn cancel(world: &mut World, sender: Entity, method: &'static str) {
+pub fn cancel(world: &mut World, sender: Sender, method: &'static str) {
     if let Some(mut q) = world.get_resource_mut::<BootQueue>() {
         q.0.retain(|x| x.key.sender != sender || x.key.method != method);
     }
@@ -52,7 +53,7 @@ pub fn take(world: &mut World, list: &[Row]) -> Vec<Row> {
 
 /// A spawn group sender's held one-shot (a restored dwelling's `LateSpawn`), at its group's place.
 fn group_row(world: &World, a: InvokeAction) -> Option<Row> {
-    let site = crate::spawn_group::sender_site(world, a.key.sender, a.key.method)?;
+    let site = crate::spawn_group::sender_site(world, a.key.sender.entity()?, a.key.method)?;
     Some((format!("{site}/{:020}", a.id), site, a))
 }
 
@@ -61,7 +62,7 @@ fn group_row(world: &World, a: InvokeAction) -> Option<Row> {
 /// `ApplyAdds` at time 0 already gives them `initial`, as vanilla's list has (LateSpawn's).
 pub fn phase_queued_repeats(world: &mut World) {
     let taken = world.resource_scope(|world, mut h: Mut<InvokeHandler>| {
-        h.take_queued(|a| a.repeat > 0.0 && super::place::entity_place(world, a.key.sender, a.key.method).is_some())
+        h.take_queued(|a| a.repeat > 0.0 && a.key.sender.entity().is_some_and(|e| super::place::entity_place(world, e, a.key.method).is_some()))
     });
     let mut rows: Vec<Row> = taken.into_iter().filter_map(|a| row(world, a)).collect();
     rows.sort_by(|a, b| a.0.cmp(&b.0));
@@ -80,17 +81,17 @@ fn log_queued_one_shots(world: &World) {
         return;
     }
     for a in world.resource::<InvokeHandler>().queued().iter().filter(|a| a.repeat < 0.0) {
-        let site = row(world, *a).map(|r| r.1).or_else(|| crate::spawn_group::sender_site(world, a.key.sender, a.key.method));
-        if let Some(site) = site {
+        if let Some((_, site, _)) = row(world, *a).or_else(|| group_row(world, *a)) {
             tracing::debug!(target: "lockstep", "start invoke {} {} {site} {}", a.key.method, a.initial, a.id);
         }
     }
 }
 
 pub fn row(world: &World, a: InvokeAction) -> Option<Row> {
-    let net = world.get::<Networkable>(a.key.sender)?;
+    let sender = a.key.sender.entity()?;
+    let net = world.get::<Networkable>(sender)?;
     let info = world.resource::<Prefabs>().get(net.prefab_id)?;
-    let place = super::place::entity_place(world, a.key.sender, a.key.method)?;
+    let place = super::place::entity_place(world, sender, a.key.method)?;
     let site = format!("{}/{}/{place}", super::place::sender_type(&info.type_name, a.key.method), a.key.method);
     Some((format!("{site}/{:020}", a.id), site, a))
 }

@@ -26,8 +26,7 @@ pub(crate) struct Live<'w> {
     pub nav: Option<&'w NavMesh>,
     pub navs: crate::npc::navbuild::indnav::Navs<'w>,
     pub data: &'w super::data::NpcData,
-    /// `AIPoint.SetUsedBy` claims: point → (owner, until).
-    pub used: &'w mut std::collections::HashMap<u64, (u64, f32)>,
+    pub used: &'w mut super::claims::Claims,
     pub zones: &'w mut Vec<rsf_npc::zone::Zone>,
 }
 

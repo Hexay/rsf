@@ -149,6 +149,14 @@ impl Live<'_> {
         Some(VIRTUAL + v.parent.index_u32() as usize)
     }
 
+    /// The entity this NPC's virtual zone `zi` rides on.
+    pub(super) fn virtual_parent(&self, zi: usize) -> Option<Entity> {
+        if self.anchored_zone_id() == Some(zi) {
+            return self.b.spawner.as_ref().map(|s| s.0);
+        }
+        self.w.get::<VirtualInfoZone>(self.e).map(|v| v.parent).filter(|p| VIRTUAL + p.index_u32() as usize == zi)
+    }
+
     /// Zone `zi` in world space: the world's as built, a virtual one posed from its parent now.
     pub(super) fn zone(&self, zi: usize) -> Option<Cow<'_, Zone>> {
         if zi < VIRTUAL {

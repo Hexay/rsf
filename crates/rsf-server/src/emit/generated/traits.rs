@@ -3043,6 +3043,8 @@ pub trait T_CompanionServer_Server: Core {
 }
 
 pub trait T_CompleteTrain: Core {
+    /// call `CompleteTrain.AnyPlayersOnTrain()`
+    fn CompleteTrain__AnyPlayersOnTrain(&mut self, this: Self::R) -> bool { unbound("CompleteTrain.AnyPlayersOnTrain()") }
     /// call `CompleteTrain.get_LinedUpToUnload()`
     fn CompleteTrain__get_LinedUpToUnload(&mut self, this: Self::R) -> i32 { unbound("CompleteTrain.get_LinedUpToUnload()") }
 }
@@ -10397,14 +10399,54 @@ pub trait T_ToggleableLightWeapon: Core {
 }
 
 pub trait T_TrainCar: Core {
+    /// call `TrainCar.ActualDeath()`
+    fn TrainCar__ActualDeath(&mut self, this: Self::R) { unbound("TrainCar.ActualDeath()") }
+    /// call `TrainCar.AnyPlayersNearby(Single)`
+    fn TrainCar__AnyPlayersNearby(&mut self, this: Self::R, maxDist_: f32) -> bool { unbound("TrainCar.AnyPlayersNearby(Single)") }
+    /// virtual call `TrainCar.CanDieFromDecayNow()`
+    fn TrainCar__CanDieFromDecayNow(&mut self, this: Self::R) -> bool { unbound("TrainCar.CanDieFromDecayNow()") }
     /// call `TrainCar.ColliderIsPartOfTrain(Collider)`
     fn TrainCar__ColliderIsPartOfTrain(&mut self, this: Self::R, collider_: Self::R) -> bool { unbound("TrainCar.ColliderIsPartOfTrain(Collider)") }
+    /// virtual call `TrainCar.GetDecayMinutes(Boolean)`
+    fn TrainCar__GetDecayMinutes(&mut self, this: Self::R, hasPassengers_: bool) -> f32 { unbound("TrainCar.GetDecayMinutes(Boolean)") }
     /// virtual call `TrainCar.ServerFlagsChanged(Flags, Flags)`
     fn TrainCar__ServerFlagsChanged(&mut self, this: Self::R, old_: i32, next_: i32) { unbound("TrainCar.ServerFlagsChanged(Flags, Flags)") }
     /// static field `TrainCar.TrainTurretInaccuratePerVelocity`
     fn TrainCar__TrainTurretInaccuratePerVelocity(&mut self) -> f32 { unbound("TrainCar.TrainTurretInaccuratePerVelocity") }
+    /// field `TrainCar.completeTrain`
+    fn TrainCar__completeTrain(&mut self, this: Self::R) -> Self::R { unbound("TrainCar.completeTrain") }
+    /// field `TrainCar.decayTimeMultiplier`
+    fn TrainCar__decayTimeMultiplier(&mut self, this: Self::R) -> f32 { unbound("TrainCar.decayTimeMultiplier") }
+    /// field `TrainCar.decayingFor`
+    fn TrainCar__decayingFor(&mut self, this: Self::R) -> f32 { unbound("TrainCar.decayingFor") }
+    /// static field `TrainCar.decayminutes`
+    fn TrainCar__decayminutes(&mut self) -> f32 { unbound("TrainCar.decayminutes") }
+    /// call `TrainCar.get_IsAtAStation()`
+    fn TrainCar__get_IsAtAStation(&mut self, this: Self::R) -> bool { unbound("TrainCar.get_IsAtAStation()") }
+    /// call `TrainCar.get_IsOnAboveGroundSpawnRail()`
+    fn TrainCar__get_IsOnAboveGroundSpawnRail(&mut self, this: Self::R) -> bool { unbound("TrainCar.get_IsOnAboveGroundSpawnRail()") }
+    /// field `TrainCar.lastDecayTick`
+    fn TrainCar__lastDecayTick(&mut self, this: Self::R) -> f32 { unbound("TrainCar.lastDecayTick") }
+    /// field `TrainCar.platformParentTrigger`
+    fn TrainCar__platformParentTrigger(&mut self, this: Self::R) -> Self::R { unbound("TrainCar.platformParentTrigger") }
+    /// field `TrainCar.spawnOrigin`
+    fn TrainCar__spawnOrigin(&mut self, this: Self::R) -> Vec3 { unbound("TrainCar.spawnOrigin") }
     /// static field set `TrainCar.TrainTurretInaccuratePerVelocity`
     fn set_TrainCar__TrainTurretInaccuratePerVelocity(&mut self, v: f32) { unbound("TrainCar.TrainTurretInaccuratePerVelocity") }
+    /// field set `TrainCar.completeTrain`
+    fn set_TrainCar__completeTrain(&mut self, this: Self::R, v: Self::R) { unbound("TrainCar.completeTrain") }
+    /// field set `TrainCar.decayTimeMultiplier`
+    fn set_TrainCar__decayTimeMultiplier(&mut self, this: Self::R, v: f32) { unbound("TrainCar.decayTimeMultiplier") }
+    /// field set `TrainCar.decayingFor`
+    fn set_TrainCar__decayingFor(&mut self, this: Self::R, v: f32) { unbound("TrainCar.decayingFor") }
+    /// static field set `TrainCar.decayminutes`
+    fn set_TrainCar__decayminutes(&mut self, v: f32) { unbound("TrainCar.decayminutes") }
+    /// field set `TrainCar.lastDecayTick`
+    fn set_TrainCar__lastDecayTick(&mut self, this: Self::R, v: f32) { unbound("TrainCar.lastDecayTick") }
+    /// field set `TrainCar.platformParentTrigger`
+    fn set_TrainCar__platformParentTrigger(&mut self, this: Self::R, v: Self::R) { unbound("TrainCar.platformParentTrigger") }
+    /// field set `TrainCar.spawnOrigin`
+    fn set_TrainCar__spawnOrigin(&mut self, this: Self::R, v: Vec3) { unbound("TrainCar.spawnOrigin") }
 }
 
 pub trait T_TrainSignal: Core {
@@ -10561,6 +10603,8 @@ pub trait T_TriggerBase: Core {
     fn TriggerBase__RemoveEntity(&mut self, this: Self::R, ent_: Self::R) { unbound("TriggerBase.RemoveEntity(BaseEntity)") }
     /// field `TriggerBase.entityContents`
     fn TriggerBase__entityContents(&mut self, this: Self::R) -> Self::R { unbound("TriggerBase.entityContents") }
+    /// call `TriggerBase.get_HasAnyEntityContents()`
+    fn TriggerBase__get_HasAnyEntityContents(&mut self, this: Self::R) -> bool { unbound("TriggerBase.get_HasAnyEntityContents()") }
     /// field set `TriggerBase.entityContents`
     fn set_TriggerBase__entityContents(&mut self, this: Self::R, v: Self::R) { unbound("TriggerBase.entityContents") }
 }

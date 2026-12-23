@@ -42,7 +42,7 @@ pub fn is_method(method: &str) -> bool {
 
 fn named(e: Entity, id: u64, action: &str, state: usize, delay: f32) -> Option<InvokeAction> {
     let method = METHODS.iter().find(|(a, _)| *a == action)?.1;
-    Some(InvokeAction { key: Key { sender: e, method, seq: STATE_SEQ | state as u32 }, id, initial: delay, repeat: -1.0, random: 0.0 })
+    Some(InvokeAction { key: Key { sender: e.into(), method, seq: STATE_SEQ | state as u32 }, id, initial: delay, repeat: -1.0, random: 0.0 })
 }
 
 pub const CLEAN_EXPIRED_FACTS: &str = "BlackboardComponent.CleanExpiredFacts";

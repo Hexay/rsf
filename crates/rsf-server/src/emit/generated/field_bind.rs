@@ -2029,8 +2029,28 @@ impl T_ToggleableLightWeapon for crate::emit::bind::EcsCx<'_> {
     }
 }
 impl T_TrainCar for crate::emit::bind::EcsCx<'_> {
+    fn TrainCar__GetDecayMinutes(&mut self, this: Self::R, hasPassengers_: bool) -> f32 {
+        match self.dispatch(this, &["TrainCar", "TrainCarUnloadable"]) {
+            0 => rsf_emit::Core::routed(self, "TrainCar.GetDecayMinutes", Some(this), |cx| crate::emit::emitted::emit_TrainCar__GetDecayMinutes(cx, this, hasPassengers_)),
+            _ => rsf_emit::unbound("TrainCar.GetDecayMinutes(Boolean): an override with no emitted body"),
+        }
+    }
     fn TrainCar__TrainTurretInaccuratePerVelocity(&mut self) -> f32 { self.static_get_or("TrainCar.TrainTurretInaccuratePerVelocity", f32::from_bits(0x3dcccccd)) }
+    fn TrainCar__completeTrain(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "TrainCar", "completeTrain") }
+    fn TrainCar__decayTimeMultiplier(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "TrainCar", "decayTimeMultiplier") }
+    fn TrainCar__decayingFor(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "TrainCar", "decayingFor") }
+    fn TrainCar__decayminutes(&mut self) -> f32 { self.static_get_or("TrainCar.decayminutes", f32::from_bits(0x41f00000)) }
+    fn TrainCar__lastDecayTick(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "TrainCar", "lastDecayTick") }
+    fn TrainCar__platformParentTrigger(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "TrainCar", "platformParentTrigger") }
+    fn TrainCar__spawnOrigin(&mut self, this: Self::R) -> Vec3 { self.part_get_of(this, "TrainCar", "spawnOrigin") }
     fn set_TrainCar__TrainTurretInaccuratePerVelocity(&mut self, v: f32) { self.static_set("TrainCar.TrainTurretInaccuratePerVelocity", v) }
+    fn set_TrainCar__completeTrain(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "TrainCar", "completeTrain", v) }
+    fn set_TrainCar__decayTimeMultiplier(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "TrainCar", "decayTimeMultiplier", v) }
+    fn set_TrainCar__decayingFor(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "TrainCar", "decayingFor", v) }
+    fn set_TrainCar__decayminutes(&mut self, v: f32) { self.static_set("TrainCar.decayminutes", v) }
+    fn set_TrainCar__lastDecayTick(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "TrainCar", "lastDecayTick", v) }
+    fn set_TrainCar__platformParentTrigger(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "TrainCar", "platformParentTrigger", v) }
+    fn set_TrainCar__spawnOrigin(&mut self, this: Self::R, v: Vec3) { self.part_set_of(this, "TrainCar", "spawnOrigin", v) }
 }
 impl T_TrainSignal for crate::emit::bind::EcsCx<'_> {
     fn TrainSignal__HasOccupant(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "TrainSignal.HasOccupant", Some(this), |cx| crate::emit::emitted::emit_TrainSignal__HasOccupant(cx, this)) }
