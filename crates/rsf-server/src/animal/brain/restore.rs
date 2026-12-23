@@ -398,7 +398,10 @@ fn walk(h: &mut Host, e: &Entry, saved: Option<rsf_ai::math::V3>) {
         }
         return;
     }
+    // TODO(exact): the smoothed delta before the entry; the first frame's stands in for it
+    let mut smooth = rsf_unity::time::SmoothDelta::steady(e.frames[0].1);
     for &(t, dt) in &e.frames {
-        a.tick(nav, Frame { dt, smooth_dt: dt, time: t as f32 });
+        smooth.advance(dt);
+        a.tick(nav, Frame { dt, smooth_dt: smooth.seconds(), time: t as f32 });
     }
 }
