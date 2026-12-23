@@ -155,6 +155,7 @@ pub fn build(world: &World, e: Entity, prefab: Arc<LsPrefab>, speeds: Option<[f3
         set_depth: 0,
         now,
         dt: 0.0,
+        smooth_dt: 0.0,
         health: 1.0,
         pose,
         transform_position: pose.0,
