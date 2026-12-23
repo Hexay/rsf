@@ -68,6 +68,13 @@ pub fn set_parent(world: &mut World, item: &Item, owner: Option<Entity>) {
     }
 }
 
+/// `Item.SetParent(weapon.contents)`'s choice for `weapon`'s mods: the gun's own, their container chains end at one owner.
+pub fn set_mod_parent(world: &mut World, weapon: &Item) {
+    if held(world, weapon).is_some_and(|gun| world.get::<SaveForbidden>(gun).is_some()) {
+        forbid(world, weapon.contents.iter().flat_map(|c| &c.items));
+    }
+}
+
 /// `enableSaving` of a live entity.
 pub fn saves(world: &World, e: Entity) -> bool {
     world.get::<Unsaved>(e).is_none()

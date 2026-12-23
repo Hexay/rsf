@@ -15,7 +15,7 @@ use rsf_ai::scientist::{Kind, Leaf};
 use rsf_nav::NavMesh;
 
 use super::Parts;
-use crate::combat::hurt::{Combat, seconds_since_attacked, set_health};
+use crate::combat::hurt::{Combat, seconds_since_attacked};
 use crate::entity::groups::switch_group;
 use crate::entity::network::{send_network_group_change, send_network_update_position};
 use crate::entity::regroup::grid_group;
@@ -230,7 +230,7 @@ impl ScientistEnv for Host {
         if let Some(max) = max.filter(|&m| m > 0.0 && health / m < 1.0)
             && seconds_since_attacked(&self.w, self.e) > 120.0
         {
-            set_health(&mut self.w, self.e, max);
+            crate::combat::health_port::set_health_and_send(&mut self.w, self.e, max);
         }
     }
     fn set_relaxed(&mut self, relaxed: bool) {

@@ -18,6 +18,11 @@ const COUNT_CELL: f32 = 20.0;
 /// `SpawnDistribution.Sample`'s tries per call.
 const SAMPLE_TRIES: usize = 15;
 
+/// `sum += a * b` as Mono stores it: the product stays double, one rounding.
+fn mul_add_mono(sum: f32, a: f32, b: f32) -> f32 {
+    (f64::from(sum) + f64::from(a) * f64::from(b)) as f32
+}
+
 /// Which check decided one of `Sample`'s tries ([`SpawnDistribution::try_once`]).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum TryOutcome {
@@ -172,10 +177,10 @@ impl SpawnDistribution {
     ) -> Option<(Vec3, Quat)> {
         rng.site("SpawnDistribution.Sample");
         for _ in 0..SAMPLE_TRIES {
-            let mut x = self.origin.x + node.x as f32 * self.cell.x;
-            let mut z = self.origin.z + node.y as f32 * self.cell.z;
-            x += rng.value() * self.cell.x;
-            z += rng.value() * self.cell.z;
+            let mut x = mul_add_mono(self.origin.x, node.x as f32, self.cell.x);
+            let mut z = mul_add_mono(self.origin.z, node.y as f32, self.cell.z);
+            x = mul_add_mono(x, rng.value(), self.cell.x);
+            z = mul_add_mono(z, rng.value(), self.cell.z);
             x += rng.range_f(-dithering, dithering);
             z += rng.range_f(-dithering, dithering);
             let TryOutcome::Ok(pos) = self.try_once(world, handler, node, x, z, radius, filter) else { continue };

@@ -2,7 +2,7 @@
 //! coops and farm animals; research tables, repair benches, workbenches.
 
 mod animal;
-mod bench;
+pub(crate) mod bench;
 mod coop;
 pub mod pins;
 pub mod workbench_port;

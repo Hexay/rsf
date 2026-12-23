@@ -119,6 +119,7 @@ pub fn finish(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     crate::livestock::familiarity::save(world, e, msg);
     crate::livestock::condition::save(world, e, msg);
     crate::weapons::explosive::save_disk(world, e, msg);
+    crate::events::heli::wreck::save(world, e, msg);
     if world.get::<crate::entity::saved::Restored>(e).is_some() {
         super::clocks::advance(world, info, msg);
     }

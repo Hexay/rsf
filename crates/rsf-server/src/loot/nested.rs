@@ -40,10 +40,10 @@ pub fn holder_mut(c: &mut ItemContainer, uid: u64) -> Option<&mut ItemContainer>
 }
 
 /// port: ItemContainer.MarkDirty's parent chain — whether `c` or any container under it changed
-/// since the last call; clears them all.
+/// since the last call; clears them all. The owner's caches first: `entity::contents_dirty::apply`.
 #[crate::probe::hit]
 pub fn take_dirty(c: &mut ItemContainer) -> bool {
-    let mut dirty = std::mem::take(&mut c.dirty);
+    let mut dirty = std::mem::take(&mut c.dirty) | std::mem::take(&mut c.unsent);
     for n in c.items.iter_mut().filter_map(|i| i.contents.as_deref_mut()) {
         dirty |= take_dirty(n);
     }

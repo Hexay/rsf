@@ -212,6 +212,32 @@ pub fn research_finished(world: &mut World, e: Entity) {
     ctx::update(world, e);
 }
 
+/// The benches' `PostServerLoad`: no saved state leaves an inventory locked.
+pub fn post_server_load(world: &mut World, e: Entity) {
+    if ctx::is(world, e, "ResearchTable") {
+        research_post_server_load(world, e);
+    } else if ctx::is(world, e, "Workbench") {
+        workbench_post_server_load(world, e);
+    }
+}
+
+/// port: ResearchTable.PostServerLoad — a research saved in progress starts its time over.
+#[crate::probe::hit]
+fn research_post_server_load(world: &mut World, e: Entity) {
+    if ctx::has(world, e, ON) {
+        ctx::invoke(world, e, timer(Timer::ResearchFinished), RESEARCH_DURATION);
+    }
+    set_locked(world, e, false);
+}
+
+/// port: Workbench.PostServerLoad — an experiment saved in progress is dropped.
+/// TODO(exact): RebuildUpgradeCache and RefreshRuntimeUpgrades (upgrades are not modelled).
+#[crate::probe::hit]
+fn workbench_post_server_load(world: &mut World, e: Entity) {
+    ctx::set(world, e, ON, false);
+    set_locked(world, e, false);
+}
+
 /// port: RepairBench.RepairItem — only with an item in slot 0; repair costs are not ported (TODO).
 #[crate::probe::hit]
 pub fn repair_item(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {

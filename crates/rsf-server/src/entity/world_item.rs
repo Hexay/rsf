@@ -283,6 +283,12 @@ fn saved(world: &World, e: Entity) -> Option<rsf_proto::generated::protobuf::Ite
     Some(item)
 }
 
+/// `Item.MarkDirty` of a world item: `WorldItem.OnItemDirty`'s `InvalidateNetworkCache`, `DoItemNetworking`.
+pub fn on_item_dirty(world: &mut World, e: Entity) {
+    super::net_cache::invalidate(world, e);
+    super::invoke_lockstep::send_item_update(world, e);
+}
+
 /// port: WorldItem.SendItemUpdate — ClientRPC `UpdateItem` {item} to the network group.
 #[crate::probe::hit]
 pub fn send_item_update(world: &mut World, e: Entity) {

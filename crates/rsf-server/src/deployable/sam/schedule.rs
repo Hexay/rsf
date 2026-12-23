@@ -8,6 +8,7 @@ use bevy_ecs::prelude::*;
 
 use super::{Sam, scan, time, weapon};
 use crate::entity::invoke_handler::{InvokeHandler, cancel_invoke, invoke_randomized};
+use crate::entity::invoke_lockstep::on_handler;
 
 pub const TARGET_SCAN: &str = "SamSite.TargetScan";
 pub const WEAPON_TICK: &str = "SamSite.WeaponTick";
@@ -54,13 +55,13 @@ fn lockstep(world: &World) -> bool {
     world.contains_resource::<InvokeHandler>()
 }
 
-/// `InvokeRandomized(TargetScan, 1, 3, 0.2)`; a restored SAM's is lockstep's boot list.
+/// `InvokeRandomized(TargetScan, 1, 3, 0.2)`; a window replay's restored SAM: [`seed_restored`].
 pub(super) fn server_init(world: &mut World, e: Entity) {
+    if on_handler(world) {
+        return invoke_randomized(world, e, TARGET_SCAN, 1.0, SCAN.0, SCAN.1);
+    }
     if world.get_resource::<crate::stability::LoadingSave>().is_some() {
         return;
-    }
-    if lockstep(world) {
-        return invoke_randomized(world, e, TARGET_SCAN, 1.0, SCAN.0, SCAN.1);
     }
     let at = f64::from(time(world)) + 1.0;
     world.get_resource_or_init::<Dues>().scan.insert(e, at);
@@ -76,7 +77,7 @@ pub(super) fn forget(world: &mut World, e: Entity) {
 
 /// `Invoke(SelfHeal, delay)` (a pending one replaced).
 pub(super) fn invoke_self_heal(world: &mut World, e: Entity, delay: f32) {
-    if lockstep(world) {
+    if on_handler(world) {
         return invoke_randomized(world, e, SELF_HEAL, delay, -1.0, 0.0);
     }
     let at = f64::from(time(world)) + f64::from(delay);

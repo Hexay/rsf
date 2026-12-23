@@ -217,7 +217,9 @@ pub fn apply_restored_scale(world: &mut World, layers: &TerrainLayers) {
 /// port: BushEntity.InitShared
 #[crate::probe::hit]
 pub fn apply_spawned_scale(world: &mut World, e: Entity) {
-    if world.contains_resource::<crate::stability::LoadingSave>() || world.get::<EntityScale>(e).is_some() {
+    // TODO(exact): a scene one's decor starts from its scene scale, not the prefab's
+    let scaled = world.get::<EntityScale>(e).is_some() && world.get::<crate::entity::map_spawn::SceneSpawned>(e).is_none();
+    if world.contains_resource::<crate::stability::LoadingSave>() || scaled {
         return;
     }
     let (Some(seed), Some(phys), Some(n), Some(tf)) = (

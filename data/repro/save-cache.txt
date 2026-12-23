@@ -1,0 +1,30 @@
+# botfarm repro script (docs/net/REPRO.md), bigmap: what a save keeps from its save cache. A box and a burning
+# furnace whose contents change (each move clears the cache), and a foundation, wall and box nobody touches (their
+# decay timers stay at the last fill). Run it with +decay.tick 20 so DecayTicks pass before the end save.
+god
+flat -250 450 14
+clear 14
+spawn foundation 3
+wait 6000
+spawn box.wooden.large 0 -247 447
+spawn furnace 0 -253 447
+spawn woodbox_deployed 0 -250 446
+wait 2000
+give -151838493 1000
+give -4031221 300
+give 69511070 40
+wait 500
+fill box.wooden.large -151838493 400
+fill box.wooden.large 69511070 40
+wait 1000
+fill furnace -151838493 300
+fill furnace -4031221 300
+wait 500
+rpcb furnace BaseOven.SVSwitch 1
+wait 12000
+take box.wooden.large 1
+wait 12000
+take furnace 1
+wait 10000
+fill box.wooden.large -151838493 100
+wait 8000

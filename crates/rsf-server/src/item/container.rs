@@ -42,7 +42,10 @@ pub struct ItemContainer {
     pub temperature: f32,
     /// `itemList`, in insertion order (it is the save order).
     pub items: Vec<Item>,
+    /// `MarkDirty` ran and its owner's caches weren't dropped yet (`entity::contents_dirty`).
     pub dirty: bool,
+    /// The rest of vanilla's `dirty`: caches dropped, the inventory or panel send still due.
+    pub unsent: bool,
     pub accept: Accept,
     /// `onlyAllowedItems` itemids (`SetOnlyAllowedItem`); empty: any.
     pub allowed_items: Vec<i32>,
@@ -73,6 +76,7 @@ impl ItemContainer {
             temperature: 15.0,
             items: Vec::new(),
             dirty: true,
+            unsent: false,
             accept,
             allowed_items: Vec::new(),
             available_slots: Vec::new(),

@@ -203,7 +203,7 @@ pub(crate) fn spawn_fireball(world: &mut World, prefab: u32, at: PVec3, pin: Opt
 
 /// `CreateEntity`, `SetParent(parent)`, `Spawn`: a wreck crate's fireball, at the crate's origin and
 /// facing world identity (ServerInit). Kinematic with its collider off, so never a body.
-pub(crate) fn spawn_on(world: &mut World, prefab: u32, parent: Entity) -> Option<Entity> {
+pub fn spawn_on(world: &mut World, prefab: u32, parent: Entity) -> Option<Entity> {
     let fields = world.resource::<Prefabs>().get(prefab)?.fields.fireball.clone()?;
     let at = world.get::<Transform>(parent)?.position;
     let e = spawn::create_prefab(world, prefab, at, crate::math::Vec3::ZERO, crate::math::Vec3::new(1.0, 1.0, 1.0))?;

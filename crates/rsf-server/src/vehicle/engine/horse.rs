@@ -80,6 +80,8 @@ pub fn server_init(world: &mut World, e: Entity) {
 /// over it (the movement's part of RidableHorse.Load, rsf_vehicle::horse_save::horse_load).
 fn insert_engine(world: &mut World, e: Entity, id: u64, breed: i32) {
     let mut horse = Horse::new(breed);
+    // TODO(exact): a loaded one's boot steps sent it before anyone subscribed
+    horse.modifiers_dirty = world.get::<SavedRecord>(e).is_none();
     if let Some(saved) = world.get::<SavedRecord>(e).and_then(|r| r.0.horse.as_deref()) {
         (horse.breed, horse.stamina, horse.max_stamina) = (saved.breed_index, saved.stamina, saved.max_stamina);
     }
