@@ -1,5 +1,6 @@
 //! `replay sav near <file.sav> x z r [--prefab S] [--names F]`: a save's entities within r (XZ) of
-//! a point, nearest first, each with its saved children. See docs/net/REPLAY.md § Which tool.
+//! a point, nearest first, each with its saved children. `replay sav diff <a.sav> <b.sav>`: every
+//! field that differs, by net id. See docs/net/REPLAY.md § Which tool.
 
 use std::collections::HashMap;
 use std::fmt::Write as _;
@@ -15,7 +16,7 @@ use crate::events::short;
 
 type Flags = Vec<(String, String)>;
 
-const USAGE: &str = "usage: replay sav near <file.sav> <x> <z> <r> [--prefab S] [--names stringpool.json]";
+const USAGE: &str = "usage: replay sav near <file.sav> <x> <z> <r> [--prefab S] | diff <a.sav> <b.sav>  [--names stringpool.json]";
 
 pub fn main(args: &[String]) -> ExitCode {
     match run(args) {
@@ -32,15 +33,33 @@ pub fn main(args: &[String]) -> ExitCode {
 
 fn run(args: &[String]) -> Result<String, String> {
     let (pos, flags) = split_args(args)?;
-    let [sub, file, x, z, r] = pos.as_slice() else { return Err(USAGE.into()) };
-    if sub != "near" {
-        return Err(USAGE.into());
-    }
-    let num = |s: &String| s.parse::<f32>().map_err(|e| format!("{s}: {e}"));
     let default_names = format!("{DEFAULT_TRUTH}/stringpool.json");
     let names = Names::load(flag(&flags, "names").unwrap_or(&default_names))?;
-    let sav = rsf_server::world::sav::load(Path::new(file)).map_err(|e| e.to_string())?;
-    Ok(near(&sav.entities, &names, (num(x)?, num(z)?, num(r)?), flag(&flags, "prefab")))
+    let load = |file: &String| rsf_server::world::sav::load(Path::new(file)).map(|s| s.entities).map_err(|e| e.to_string());
+    let num = |s: &String| s.parse::<f32>().map_err(|e| format!("{s}: {e}"));
+    match pos.iter().map(String::as_str).collect::<Vec<_>>().as_slice() {
+        ["near", _, _, _, _] => Ok(near(&load(&pos[1])?, &names, (num(&pos[2])?, num(&pos[3])?, num(&pos[4])?), flag(&flags, "prefab"))),
+        ["diff", _, _] => Ok(diff(&load(&pos[1])?, &load(&pos[2])?, &names)),
+        _ => Err(USAGE.into()),
+    }
+}
+
+/// A row per field that differs, by net id: `uid prefab field a b`; then the records only one side has.
+fn diff(a: &[Entity], b: &[Entity], names: &Names) -> String {
+    let r = rsf_server::persist::compare::compare(a, b, |p| short(&names.get(p)).to_owned());
+    let mut out = String::new();
+    for (uid, prefab, fields) in &r.differ {
+        for (field, x, y) in fields {
+            let text = |v: &Option<String>| v.clone().unwrap_or_else(|| "-".into());
+            let _ = writeln!(out, "{uid}\t{prefab}\t{field}\t{}\t{}", text(x), text(y));
+        }
+    }
+    for (side, only) in [("a", &r.only_a), ("b", &r.only_b)] {
+        for (uid, prefab) in only {
+            let _ = writeln!(out, "{uid}\t{prefab}\t<only {side}>\t-\t-");
+        }
+    }
+    out
 }
 
 /// Only `--k` is a flag: `regress::parse_flags` takes `-k` too, which eats negative coordinates.

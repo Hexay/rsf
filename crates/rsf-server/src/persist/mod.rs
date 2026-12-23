@@ -4,6 +4,7 @@
 //! opts in: docs/server/PERSISTENCE.md.
 
 pub mod boot_cache;
+pub mod cache_audit;
 pub mod class_loads;
 pub mod clocks;
 pub mod compare;
@@ -153,6 +154,8 @@ pub fn save_now(world: &mut World) -> bool {
     let Some(path) = p.path.as_deref() else {
         return false;
     };
+    cache_audit::run(world);
+    boot_cache::warm_up(world);
     let (bytes, n) = write::to_bytes(world);
     match write::write_file(path, &bytes, p.backups) {
         Ok(()) => {
@@ -166,7 +169,15 @@ pub fn save_now(world: &mut World) -> bool {
     }
 }
 
-/// port: SaveRestore.SaveRegularly — checked once a second (Housekeeping).
+/// port: ConVar.Server.save — every cache dropped first, so this save (ServerMgr.Shutdown's too) holds no old bytes.
+#[crate::probe::hit]
+pub fn save_command(world: &mut World, _: &crate::console::Arg) -> String {
+    boot_cache::invalidate_all(world);
+    do_automated_save(world, true);
+    String::new()
+}
+
+/// port: SaveRestore.SaveRegularly— checked once a second (Housekeeping).
 #[crate::probe::hit]
 pub fn save_regularly(world: &mut World) {
     let now = crate::sim::realtime(world);

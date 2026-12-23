@@ -10,8 +10,10 @@ use rsf_proto::generated::protobuf::{Entity as ProtoEntity, VendingMachine as Ve
 use super::vending::Vending;
 use super::vending_env::WorldEnv;
 use super::vending_save::proto_order;
+use crate::base::flags::RESERVED3;
 use crate::children::SpawnedBy;
 use crate::deployable::ctx;
+use crate::entity::msg_pool::pooled_vending_token;
 use crate::entity::saved::Restored;
 use crate::entity::{NetIds, NetIndex, Networkable, Transform};
 use crate::farming::entity_of;
@@ -114,17 +116,28 @@ impl MarkerEnv for WorldEnv<'_> {
     }
 }
 
+/// `VendingMachine.IsLocalized`, a prefab constant.
+fn is_localized(world: &World, machine: Entity) -> bool {
+    ctx::prefab(world, machine).and_then(|p| p.io.as_ref()?.get("IsLocalized")?.as_bool()).unwrap_or(false)
+}
+
 /// port: VendingMachineMapMarker.Save — the shop name, the machine's id and its orders (every
 /// item is allowed: `Server.Era` None).
-// TODO(exact): droneAccessible and translationToken (IsLocalized machines, else the pooled "") aren't written.
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
     let Some(mk) = world.get::<VendMarker>(e) else { return };
-    let vm = msg.vending_machine.get_or_insert_with(|| Box::new(VendingProto::default()));
+    // a marker restored from a snapshot: its token shows a pool already used
+    let used = msg.vending_machine.as_ref().is_some_and(|v| v.translation_token.is_some());
+    let translation_token = pooled_vending_token(world).or(used.then(String::new));
+    let vm = msg.vending_machine.insert(Box::new(VendingProto { translation_token, ..Default::default() }));
     vm.shop_name = Some(mk.shop_name.clone());
     let Some(machine) = mk.vm.and_then(|id| world.resource::<NetIndex>().0.get(&crate::entity::NetId(id)).copied()) else { return };
     vm.network_id = NetworkableId(mk.vm.unwrap_or(0));
+    vm.drone_accessible = ctx::has(world, machine, RESERVED3);
     if let Some(v) = world.get::<Vending>(machine) {
+        if v.m.npc.is_some() && is_localized(world, machine) {
+            vm.translation_token = Some(super::vending_defs::of(world, machine).translation_token);
+        }
         vm.sell_order_container = Some(Box::new(VendingMachineSellOrderContainer { sell_orders: v.m.orders.iter().map(proto_order).collect() }));
     }
 }

@@ -264,6 +264,14 @@ fn shock(world: &mut World, player: Entity, l: Entity, amount: f32) {
     crate::combat::player::hurt(world, player, &mut info);
 }
 
+/// port: CodeLock.PostServerLoad — a lockout ends with a restart (its invoke is not saved).
+#[crate::probe::hit]
+pub fn post_server_load(world: &mut World, l: Entity) {
+    if matches!(world.get::<LockState>(l).map(|s| &s.kind), Some(Kind::Code(_))) {
+        flags::set(world, l, RESERVED11, false);
+    }
+}
+
 /// port: CodeLock.ClearCodeEntryBlocked — the lockout invoke, every frame.
 #[crate::probe::hit]
 pub fn tick(world: &mut World) {

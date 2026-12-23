@@ -53,6 +53,8 @@ pub struct DetermConvars {
     /// `rsf.detinvokes <file>` (+ `rsf.detinvokes.all 1`): see [`invoke_dump`].
     pub invokes: Option<PathBuf>,
     pub invokes_all: bool,
+    /// Set by `runtime`, no convar: [`start::install_free`] follows the load.
+    pub start_follows: bool,
 }
 
 impl DetermConvars {

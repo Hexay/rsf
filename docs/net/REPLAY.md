@@ -60,6 +60,7 @@ DET.md, DET-LOOP.md (det scenarios).
 | Re-arm vanilla probes without a restart? | `repro run --probes F` / RCON `rsf.probes F` (PROBES.md § Re-arming a running vanilla) |
 | Which messages did each side send after action N, when, and did one land just past its window? | `replay actions <report.json \| replay out> [--action N\|A-B] [--all] [--conn C]` (replay/STREAMS.md § Actions) |
 | Which entities does a `.sav` hold near a point (prefab, net id, pos, children)? | `replay sav near <file.sav> x z r [--prefab S]` (`sav.rs`) |
+| Which fields differ between two `.sav` files, by net id? | `replay sav diff <a.sav> <b.sav>` (`sav.rs`) |
 | Is a result iteration-order dependent? | `regress run --canary` (replay/STREAMS.md § Order canaries) |
 | Is our port of a pure/native vanilla fn bit-exact, and on which inputs does it differ? | `data/oracle/<name>.toml` + `SERVER_DIR=<clone> task oracle:run`, then `task oracle` (TRUTH-EXTRACTOR.md § Oracle) |
 

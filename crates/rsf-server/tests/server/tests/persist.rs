@@ -144,6 +144,48 @@ fn a_dropped_item_keeps_its_item_and_resting_place() {
     assert!((p.y - rest.y).abs() < 0.05, "{p:?} vs {rest:?}");
 }
 
+/// A live server's autosave holds a change no `InvalidateNetworkCache` announced.
+#[test]
+fn a_live_autosave_writes_an_unannounced_change() {
+    let (mut b, [.., tc]) = base();
+    let path = std::env::temp_dir().join(format!("rsf-live-autosave-{}.sav", std::process::id()));
+    let w = b.h.sim.world_mut();
+    {
+        let mut p = w.resource_mut::<crate::persist::Persist>();
+        (p.path, p.interval, p.host_date, p.loaded) = (Some(path.clone()), 0.0, true, true);
+    }
+    assert!(crate::persist::boot_cache::is_live(w));
+    crate::determinism::start::install_free(w);
+    let mut saved = |amount: i32| {
+        w.get_mut::<LootInventory>(at(w, tc)).unwrap().0.items[0].amount = amount;
+        crate::persist::save_regularly(w);
+        let sav = crate::world::sav::load(&path).unwrap();
+        let rec = sav.entities.iter().find(|e| e.base_networkable.as_ref().is_some_and(|n| n.uid.0 == tc)).unwrap();
+        rec.storage_box.as_ref().unwrap().contents.as_ref().unwrap().contents[0].amount
+    };
+    assert_eq!((saved(90), saved(80)), (90, 80));
+    for f in [path.clone(), path.with_extension("sav.1"), path.with_extension("sav.2")] {
+        _ = std::fs::remove_file(f);
+    }
+}
+
+/// ConVar.Server.save: every `saveList` entity's caches go before the save, stale ones too.
+#[test]
+fn server_save_drops_every_cache() {
+    use crate::persist::boot_cache::{keep, kept, start_empty};
+    let (mut b, ids) = base();
+    let w = b.h.sim.world_mut();
+    start_empty(w);
+    let es = ids.map(|id| at(w, id));
+    for e in es {
+        keep(w, e, b"old");
+        crate::entity::net_cache::fill(w, e, b"net".as_slice().into());
+        assert!(kept(w, e).is_some());
+    }
+    crate::console::run(w, &crate::console::Source::Server, "server.save");
+    assert!(es.iter().all(|&e| kept(w, e).is_none() && crate::entity::net_cache::live(w, e).is_none()));
+}
+
 /// `recs` as a disk load saves them again: each rotation round-tripped (`entity::saved::loaded_euler`).
 fn as_loaded(mut recs: Vec<rsf_proto::generated::protobuf::Entity>) -> Vec<rsf_proto::generated::protobuf::Entity> {
     for b in recs.iter_mut().filter_map(|e| e.base_entity.as_deref_mut()) {

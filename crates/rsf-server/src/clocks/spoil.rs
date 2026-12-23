@@ -137,7 +137,7 @@ fn deduct_world(world: &mut World, e: Entity, uid: u64, cold: Cold, dt: f32) -> 
     };
     let (d, itemid) = (deduct(item, cold, dt, false), item.itemid);
     if d.dirty {
-        crate::entity::invoke_lockstep::send_item_update(world, e);
+        crate::entity::world_item::on_item_dirty(world, e);
     }
     d.spoiled.then_some(itemid)
 }

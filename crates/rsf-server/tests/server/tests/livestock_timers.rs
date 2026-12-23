@@ -6,6 +6,7 @@ use bevy_ecs::prelude::{Entity, World};
 use serde_json::{Value, json};
 
 use super::damage_fixture::{Fight, truth_files};
+use super::harness::Harness;
 use super::livestock::{patch_truth, spawn_cow};
 use crate::combat::hurt::Combat;
 use crate::entity::Transform;
@@ -76,6 +77,29 @@ fn a_strangers_cow_only_re_arms() {
     run_timer(w, c, Timer::Dung);
     assert_eq!(dung_near(w, at), 0, "CanDung needs IsLeadable (trustToLead 300)");
     assert!(due_at(w, c, Invoke::Livestock(Timer::Dung)).is_some());
+}
+
+/// PersistentTimerSet.Load on a live server's restart: the start list carries the timer, so it fires and re-arms.
+#[test]
+fn a_restarted_live_server_fires_a_loaded_timer() {
+    let mut f = Fight::with(content());
+    let c = cow(&mut f, 299.0);
+    let w = f.h.sim.world_mut();
+    let id = w.get::<crate::entity::Networkable>(c).unwrap().id;
+    let now = w.resource::<crate::sim::SimTime>().seconds();
+    crate::livestock::dung::start(w, c, now, 2.0);
+    let save = crate::world::sav::from_bytes(&crate::persist::write::to_bytes(w).0).unwrap();
+    let mut h = Harness::with_content(|cfg| cfg.determ.start_follows = true, Content { save: Some(save), ..content() });
+    crate::determinism::start::install_free(h.sim.world_mut());
+    let due = |h: &Harness| {
+        let w = h.sim.world();
+        due_at(w, w.resource::<crate::entity::NetIndex>().0[&id], Invoke::Livestock(Timer::Dung))
+    };
+    assert!(due(&h).is_some_and(|at| at < 2.5), "{:?}", due(&h));
+    for _ in 0..40 {
+        h.advance(std::time::Duration::from_millis(100));
+    }
+    assert!(due(&h).is_some_and(|at| at > 100.0), "{:?}", due(&h));
 }
 
 const CALF: u32 = 1_700_627_756;
