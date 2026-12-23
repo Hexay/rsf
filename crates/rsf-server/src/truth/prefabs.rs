@@ -63,6 +63,8 @@ pub struct PrefabInfo {
     pub components: super::components::Components,
     /// Its trigger reference fields, resolved against `components` (`PrefabInfo::trigger_ref`).
     pub trigger_refs: super::triggers::TriggerRefs,
+    /// Its own component's corpse references; what an animal drops is [`Prefabs::corpses`].
+    pub corpse: super::corpse_prefabs::CorpseFields,
 }
 
 /// `HeldEntity.HolsterInfo.HolsterSlot`.
@@ -108,6 +110,8 @@ pub struct Prefabs {
     loaded: FxHashMap<u32, u32>,
     /// Prefabs whose chain holds [`ANIMAL_TYPE`] (`animal::is_animal`, per frame per networkable).
     animals: FxHashSet<u32>,
+    /// Animal → its corpse (`corpse_prefabs::apply`, required by `truth::load`); `None`: it has none.
+    pub corpses: FxHashMap<u32, Option<u32>>,
     /// livestockspecials.json (`LivestockSpecialTable.Instance`); None = no file, or the asset didn't load.
     pub livestock_specials: Option<rsf_ai::livestock::specials::SpecialTable>,
     /// livestockspecies.json; empty = no file (an infant then never grows).
@@ -180,8 +184,9 @@ impl Prefabs {
     pub fn from_json(json: &str, pool: &HashMap<String, u32>) -> Result<Self, Error> {
         let raw: Vec<Raw> =
             serde_json::from_str(json).map_err(|e| format!("entities.json: {e}"))?;
+        let corpses = raw.iter().map(|r| super::corpse_prefabs::CorpseFields::parse(&r.fields, &r.path)).collect::<Result<Vec<_>, _>>()?;
         let loaded = raw.iter().filter_map(|r| r.loaded.filter(|&l| l != r.prefab_id).map(|l| (r.prefab_id, l))).collect();
-        let mut p = Self::new(raw.into_iter().map(|r| {
+        let mut p = Self::new(raw.into_iter().zip(corpses).map(|(r, corpse)| {
             let fields: RawFields = serde_json::from_value(r.fields.clone()).unwrap_or_default();
             let bone = |b: &str| pool.get(&b.to_ascii_lowercase()).copied();
             PrefabInfo {
@@ -200,6 +205,7 @@ impl Prefabs {
                 can_throw_as_projectile: fields.can_throw_as_projectile,
                 only_throw_as_projectile: fields.only_throw_as_projectile,
                 global_billboard: fields.global_billboard.unwrap_or(true),
+                corpse,
                 id: r.prefab_id,
                 path: r.path,
                 bounds: None,

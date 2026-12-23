@@ -22,20 +22,41 @@ use crate::truth::{ItemDefinitions, Prefabs};
 #[derive(Component, Debug, Clone, Copy)]
 pub struct AnimalCorpse;
 
-/// `State_Dead.CorpsePrefab`: the prefab beside the animal's, `<name>.corpse.prefab` (Bear →
-/// Bear.Corpse, PolarBear → PolarBear.Corpse, Boar → Boar.Corpse) [inferred from the names].
+/// `CorpsePrefab`, `None` when the data says the animal has none.
 fn corpse_prefab(world: &World, animal: u32) -> Option<u32> {
-    let prefabs = world.resource::<Prefabs>();
-    let path = prefabs.get(animal)?.path.to_ascii_lowercase();
-    prefabs.id_of(&format!("{}.corpse.prefab", path.strip_suffix(".prefab")?))
+    let corpse = world.resource::<Prefabs>().corpses.get(&animal);
+    if corpse.is_none() {
+        tracing::error!("animal prefab {animal}: no corpse record (truth::corpse_prefabs)");
+    }
+    *corpse?
 }
 
-/// port: State_Dead.StartRagdoll — `DropCorpse` (BaseEntity.DropCorpse →
-/// BaseCorpse.ServerInitCorpse: the animal's centre and rotation, `parentEnt`), `Spawn`, then
-/// the animal's `KillMessage` 0.5 s later. `false` when its type has no corpse. The corpse is not
-/// a `LootableCorpse` for the types here, so no inventory or `LootSpawnSlots`.
+/// port: State_Dead.StartRagdoll — [`drop_corpse`], then the animal's `KillMessage` 0.5 s later.
+/// `false` when its type has no corpse.
+/// TODO(exact): Scientist2's corpse is a `LootableCorpse`: `TakeFrom`, its title and `LootSpawnSlots`.
 #[crate::probe::hit]
 pub fn start_ragdoll(world: &mut World, e: Entity) -> bool {
+    let dropped = drop_corpse(world, e);
+    if dropped {
+        crate::entity::invoke_lockstep::invoke(world, e, Invoke::Kill(crate::entity::invoke_lockstep::kill::KILL_MESSAGE), 0.5);
+    }
+    dropped
+}
+
+/// port: SimpleShark.OnDied, FarmableAnimal.OnDied — the corpse; the caller's base `OnDied` kills at
+/// once, so the shark's delayed `KillMessage` never runs.
+/// TODO(exact): RidableHorse.OnDied's `HorseCorpse` (its flags, inventories and equipment).
+pub fn on_died(world: &mut World, e: Entity) {
+    let drops = |p: &crate::truth::PrefabInfo| p.is("SimpleShark") || p.is("FarmableAnimal");
+    if world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)).is_some_and(drops) {
+        drop_corpse(world, e);
+    }
+}
+
+/// `DropCorpse` (BaseEntity.DropCorpse → BaseCorpse.ServerInitCorpse: the animal's centre and
+/// rotation, `parentEnt`) and `Spawn`.
+/// TODO(exact): `TakeChildren` (what is parented to the animal moves to its corpse).
+fn drop_corpse(world: &mut World, e: Entity) -> bool {
     if !crate::combat::convars::CORPSES {
         return false;
     }
@@ -57,7 +78,6 @@ pub fn start_ragdoll(world: &mut World, e: Entity) -> bool {
     let launch = crate::item_physics::velocity::corpse_launch(world);
     let shape = body(world, prefab);
     crate::item_physics::settle(world, c, launch, shape, crate::item_physics::net_position::RATE);
-    crate::entity::invoke_lockstep::invoke(world, e, Invoke::Kill(crate::entity::invoke_lockstep::kill::KILL_MESSAGE), 0.5);
     true
 }
 

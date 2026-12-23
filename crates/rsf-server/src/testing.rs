@@ -171,6 +171,7 @@ pub fn write_synthetic_truth(dir: &Path) -> std::io::Result<PathBuf> {
     std::fs::write(dir.join("convars.json"), "[]")?;
     std::fs::write(dir.join(crate::truth::triggers::MONUMENT_FILE), r#"{"prefabs":[],"failed":[]}"#)?;
     std::fs::write(dir.join(crate::truth::scriptables::FILE), "{}")?;
+    std::fs::write(dir.join(crate::truth::corpse_prefabs::FILE), r#"{"prefabs":[]}"#)?;
     Ok(dir.to_path_buf())
 }
 

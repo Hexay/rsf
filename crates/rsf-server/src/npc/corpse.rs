@@ -20,6 +20,7 @@ use crate::truth::Prefabs;
 
 const SCIENTIST_CORPSE: &str = "assets/prefabs/npc/scientist/scientist_corpse.prefab";
 const MURDERER_CORPSE: &str = "assets/prefabs/npc/murderer/murderer_corpse.prefab";
+const FRANKENSTEIN_CORPSE: &str = "assets/rust.ai/agents/NPCPlayer/pet/frankensteinpet_corpse.prefab";
 /// `server.npccorpsedespawn` (NPCPlayerCorpse.GetRemovalTime).
 pub const NPC_CORPSE_DESPAWN: f32 = 600.0;
 /// `NPCPlayer.CreateCorpse`'s `SetLootableIn(2f)`.
@@ -38,12 +39,26 @@ pub fn is_npc_corpse(world: &World, e: Entity) -> bool {
 }
 
 /// `CorpsePath` and `OverrideCorpseName` by type (`displayName` = its networked name).
-fn corpse_of(world: &World, prefab: u32, name: &str) -> (&'static str, String) {
+/// TODO(exact): Gingerbread's empty containers and Frankenstein's cleared clothes.
+fn corpse_of(world: &World, prefab: u32, user_id: u64, name: &str) -> (String, String) {
     if is_type(world, prefab, "ScarecrowNPC") {
-        return (MURDERER_CORPSE, "Scarecrow".into());
+        return (MURDERER_CORPSE.into(), "Scarecrow".into());
+    }
+    if is_type(world, prefab, "GingerbreadNPC") {
+        return (gingerbread_corpse(world, prefab, user_id), "Gingerbread".into());
+    }
+    if is_type(world, prefab, "FrankensteinPet") {
+        return (FRANKENSTEIN_CORPSE.into(), "Frankenstein".into());
     }
     let name = if is_type(world, prefab, "NPCShopKeeper") { "Shopkeeper".into() } else { name.to_owned() };
-    (SCIENTIST_CORPSE, name)
+    (SCIENTIST_CORPSE.into(), name)
+}
+
+/// port: GingerbreadNPC.get_CorpseResourcePath
+fn gingerbread_corpse(world: &World, prefab: u32, user_id: u64) -> String {
+    let fields = world.resource::<Prefabs>().get(prefab).map(|p| &p.corpse);
+    let path = if crate::world::statics_port::is_female(user_id) { fields.and_then(|c| c.female.clone()) } else { fields.and_then(|c| c.male.clone()) };
+    path.unwrap_or_else(|| MURDERER_CORPSE.into())
 }
 
 /// port: BasePlayer.OnDied (an NPC) → NPCPlayer.CreateCorpse, Strip, SendNetworkUpdateImmediate,
@@ -68,8 +83,11 @@ fn create_corpse(world: &mut World, e: Entity) -> Option<Entity> {
     let id = world.get::<Networkable>(e)?.id;
     let tf = *world.get::<Transform>(e)?;
     let bp = world.get::<Restored>(e)?.0.base_player.as_deref().cloned().unwrap_or_default();
-    let (path, name) = corpse_of(world, prefab, bp.name.as_deref().unwrap_or_default());
-    let corpse_prefab = world.resource::<Prefabs>().id_of(path)?;
+    let (path, name) = corpse_of(world, prefab, bp.userid, bp.name.as_deref().unwrap_or_default());
+    let Some(corpse_prefab) = world.resource::<Prefabs>().id_of(&path) else {
+        tracing::error!("npc {}: no corpse prefab {path}", id.0);
+        return None;
+    };
     let mut wear_c = {
         let uid = world.resource_mut::<NetIds>().take().0;
         ItemContainer::server_initialize(uid, 8, 0, 2, Accept::Any)
