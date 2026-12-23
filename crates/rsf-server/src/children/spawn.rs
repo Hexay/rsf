@@ -189,6 +189,7 @@ fn spawn_filtered_in(world: &mut World, root: Entity, keep: impl Fn(&ChildDef) -
         }
         if let (Some(c), Some(m)) = (condition, m) {
             crate::vehicle::modular_car::set_up_module(world, m.e, c);
+            crate::vehicle::modular_car::refresh_after_set_up(world, m.e);
         }
         if let (Attach::Parent { index: 0, .. }, Some(m)) = (d.attach, m) {
             top = Some(m.e);

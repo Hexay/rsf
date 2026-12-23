@@ -93,7 +93,10 @@ pub fn set_mode(world: &mut World, e: Entity, in_editable_location: bool, immune
     if let Some(mut en) = world.get_mut::<Engine>(e) {
         let c = &mut en.0.car;
         (c.in_editable_location, c.immune_to_decay) = (in_editable_location, immune_to_decay);
+        // the record's own read, which no vanilla caller of the two fields makes
+        let quiet = crate::probe::muted();
         let editable = is_editable_now(world, e);
+        drop(quiet);
         record_editable(world, e, editable);
     }
 }

@@ -22,7 +22,7 @@ pub fn container(world: &World, car: Entity, chassis: bool) -> Option<&ItemConta
 }
 
 /// port: BaseModularVehicle.GetVehicleItem
-#[crate::probe::hit]
+#[crate::probe::hit(vector = super::vector::vehicle_item)]
 pub fn get_vehicle_item(world: &World, car: Entity, uid: u64) -> Option<Item> {
     [true, false].into_iter().find_map(|c| container(world, car, c)?.items.iter().find(|i| i.uid == uid).cloned())
 }
@@ -39,7 +39,7 @@ pub fn module_prefab(world: &World, item: &Item) -> Option<u32> {
 /// port: BaseModularVehicle.GetModuleForItem — ours: the attached module whose socket is the item's.
 /// TODO(exact): `conditionals::attached` misses a module made after its car's spawn (never a `BodyChild`), so its
 /// conditionals don't refresh.
-#[crate::probe::hit]
+#[crate::probe::hit(vector = super::vector::module_for_item)]
 pub fn get_module_for_item(world: &World, car: Entity, item: &Item) -> Option<Entity> {
     module_prefab(world, item)?;
     let socket = |m: Entity| world.get::<Restored>(m).and_then(|r| r.0.vehicle_module.as_ref()).map(|v| v.socket_index);
@@ -58,7 +58,7 @@ fn can_be_moved_now(world: &mut World, module: Entity) -> bool {
 }
 
 /// port: BaseModularVehicle.CanMoveFrom
-#[crate::probe::hit]
+#[crate::probe::hit(vector = super::vector::can_move_from)]
 pub fn can_move_from(world: &mut World, car: Entity, item: &Item) -> CanMoveFromResponse {
     if is_chassis(world, item) {
         return Err(CANT_MOVE_CHASSIS);

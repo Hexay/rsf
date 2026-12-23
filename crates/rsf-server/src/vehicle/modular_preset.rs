@@ -6,7 +6,7 @@ use bevy_ecs::prelude::*;
 use rsf_physics::Vec3 as PVec3;
 
 use super::conditionals::data::ModuleData;
-use super::modular_car::{PresetModules, before_module, set_up_module};
+use super::modular_car::{PresetModules, before_module, refresh_after_set_up, set_up_module};
 use crate::building::geom::rot;
 use crate::entity::saved::Restored;
 use crate::entity::{NetworkDirty, Transform};
@@ -59,6 +59,7 @@ pub fn create_module(world: &mut World, car: Entity, module: u32, socket: i32, a
     }
     world.entity_mut(m).insert(NetworkDirty);
     set_up_module(world, m, condition);
+    refresh_after_set_up(world, m);
     Some(m)
 }
 

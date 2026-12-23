@@ -49,7 +49,7 @@ pub fn set_entering_keycode(world: &mut World, lift: Entity, on: bool) {
 }
 
 /// port: ModularCarGarage.PlayerOpenLoot
-#[crate::probe::hit]
+#[crate::probe::port(this = lift)]
 pub fn player_open_loot(world: &mut World, player: Entity, lift: Entity) -> bool {
     set_entering_keycode(world, lift, false);
     if !crate::loot::container_io::player_open_loot(world, player, lift) {
@@ -72,7 +72,7 @@ pub fn player_open_loot(world: &mut World, player: Entity, lift: Entity) -> bool
 }
 
 /// port: ModularCarGarage.PlayerStoppedLooting — past the base's `Open` off; typing a keycode keeps the lift up.
-#[crate::probe::hit]
+#[crate::probe::hit(vector = super::vector::player_stopped_looting)]
 pub fn player_stopped_looting(world: &mut World, lift: Entity, player: Entity) {
     if !is_lift(world, lift) || flags::has(world, lift, RESERVED9) {
         return;
@@ -119,7 +119,7 @@ fn module_storage(world: &mut World, module: Entity) -> Option<Entity> {
 }
 
 /// port: ModularCarGarage.RPC_SelectedLootItem
-#[crate::probe::hit]
+#[crate::probe::port(this = lift, vector = super::vector::selected)]
 pub fn selected(world: &mut World, player: Entity, lift: Entity, uid: u64) {
     if !loots(world, player, lift) {
         return;
@@ -139,7 +139,7 @@ pub fn selected(world: &mut World, player: Entity, lift: Entity, uid: u64) {
 }
 
 /// port: ModularCarGarage.RPC_DeselectedLootItem
-#[crate::probe::hit]
+#[crate::probe::port(this = lift)]
 pub fn deselected(world: &mut World, player: Entity, lift: Entity) {
     if loots(world, player, lift) && remove_container_at(world, player, MODULE_STORAGE) {
         send_immediate(world, player);
