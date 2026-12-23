@@ -41,6 +41,21 @@ pub struct WheelOut {
     pub lat_dir: [f32; 3],
 }
 
+/// One wheel's suspension raycast as PxVehicleSuspensionRaycasts issued it.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default)]
+pub struct WheelRay {
+    pub start: [f32; 3],
+    pub dir: [f32; 3],
+    pub length: f32,
+    pub layer_mask: u32,
+    /// 1: its blocking hit is the terrain's.
+    pub on_terrain: u32,
+}
+
+/// Per wheel, a hit (point, normal) in place of the raycast's.
+pub type Hits = [Option<([f32; 3], [f32; 3])>];
+
 /// The update's result for the actor: in velocity-change mode the new velocities.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default)]
@@ -55,7 +70,8 @@ unsafe extern "C" {
     fn rsfpx_vehicle_sdk(w: *mut c_void, mode: u32) -> bool;
     fn rsfpx_vehicle_new(w: *mut c_void, body: u32, wheels: *const Wheel, n: u32, flags: u32) -> *mut c_void;
     fn rsfpx_vehicle_rest(v: *mut c_void);
-    fn rsfpx_vehicle_step(w: *mut c_void, v: *mut c_void, dt: f32, gravity: *const f32, out: *mut WheelOut, vo: *mut VehicleOut, inject: *const f32);
+    fn rsfpx_vehicle_raycast(v: *mut c_void, out: *mut WheelRay);
+    fn rsfpx_vehicle_update(v: *mut c_void, dt: f32, gravity: *const f32, out: *mut WheelOut, vo: *mut VehicleOut, inject: *const f32);
     fn rsfpx_vehicle_free(v: *mut c_void);
     fn rsfpx_vehicle_seed_dyn(v: *mut c_void, words: *const u32, n: u32);
     fn rsfpx_set_body2world(w: *mut c_void, id: u32, qp: *const f32, b2a: *const f32);
@@ -100,8 +116,21 @@ impl World {
         unsafe { rsfpx_set_inverse_mass(self.0, id, inv_mass, inv_inertia.as_ptr()) }
     }
 
-    /// Suspension raycasts + PxVehicleUpdates. `inject[i]`: replace wheel i's blocking hit (point, normal).
-    pub fn vehicle_step(&mut self, v: &mut Vehicle, dt: f32, gravity: [f32; 3], inject: Option<&[Option<([f32; 3], [f32; 3])>]>) -> (VehicleOut, Vec<WheelOut>) {
+    /// Suspension raycasts + PxVehicleUpdates.
+    pub fn vehicle_step(&mut self, v: &mut Vehicle, dt: f32, gravity: [f32; 3], inject: Option<&Hits>) -> (VehicleOut, Vec<WheelOut>) {
+        self.vehicle_raycast(v);
+        self.vehicle_update(v, dt, gravity, inject)
+    }
+
+    /// The suspension raycasts, kept for the next `vehicle_update`.
+    pub fn vehicle_raycast(&mut self, v: &mut Vehicle) -> Vec<WheelRay> {
+        let mut out = vec![WheelRay::default(); v.n];
+        unsafe { rsfpx_vehicle_raycast(v.raw, out.as_mut_ptr()) };
+        out
+    }
+
+    /// PxVehicleUpdates on the last raycasts. `inject[i]` replaces wheel i's blocking hit, if it has one.
+    pub fn vehicle_update(&mut self, v: &mut Vehicle, dt: f32, gravity: [f32; 3], inject: Option<&Hits>) -> (VehicleOut, Vec<WheelOut>) {
         let mut out = vec![WheelOut::default(); v.n];
         let mut vo = VehicleOut::default();
         let flat: Option<Vec<f32>> = inject.map(|h| {
@@ -111,7 +140,7 @@ impl World {
             }).collect()
         });
         let ip = flat.as_ref().map_or(std::ptr::null(), |f| f.as_ptr());
-        unsafe { rsfpx_vehicle_step(self.0, v.raw, dt, gravity.as_ptr(), out.as_mut_ptr(), &mut vo, ip) };
+        unsafe { rsfpx_vehicle_update(v.raw, dt, gravity.as_ptr(), out.as_mut_ptr(), &mut vo, ip) };
         (vo, out)
     }
 }

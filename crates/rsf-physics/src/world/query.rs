@@ -1,5 +1,6 @@
 //! `Physics.Raycast` / `SphereCast` over the whole world.
 
+use super::dynamic::{DynamicHandle, DynamicSet};
 use super::pruner::Leaf;
 use super::{ColliderRef, Hit, PhysicsWorld, QueryFilter};
 use crate::layers::layer;
@@ -74,6 +75,15 @@ fn narrow(c: &Collider, radius: f32, origin: Vec3, dir: Vec3, reach: f32, backfa
         c.geom.raycast(origin, dir, reach, backfaces)
     } else {
         c.geom.sweep_sphere(radius, origin, dir, reach)
+    }
+}
+
+fn cast_entity(dynamic: &DynamicSet, (handle, c): (DynamicHandle, &Collider), filter: &QueryFilter, radius: f32, origin: Vec3, dir: Vec3, sink: &mut Sink) {
+    if filter.accepts(c.layer, c.owner)
+        && let Some(hit) = narrow(c, radius, origin, dir, sink.reach, sink.backfaces)
+    {
+        sink.part = dynamic.tie_order(handle);
+        sink.record(hit, ColliderRef::Dynamic(handle), c.layer, c.owner);
     }
 }
 
@@ -175,53 +185,12 @@ impl PhysicsWorld {
             trace: trace.then(Vec::new),
             backfaces,
         };
-        let statics = filter.mask & self.static_layers != 0;
         let dynamic = self.read_dynamic();
-        let entity = |handle, c: &Collider, sink: &mut Sink| {
-            if filter.accepts(c.layer, c.owner)
-                && let Some(hit) = narrow(c, radius, origin, dir, sink.reach, backfaces)
-            {
-                sink.part = dynamic.tie_order(handle);
-                sink.record(hit, ColliderRef::Dynamic(handle), c.layer, c.owner);
-            }
-        };
-        // The heightfield sweep depends on the distance an earlier hit shrank: vanilla's tree
-        // order decides (PHYSICS.md § Native oracle); without a tree the terrain goes first.
-        let tree = dynamic.static_tree();
-        if let Some(tree) = tree {
-            tree.walk(origin, dir, radius, sink.reach, |leaf| match leaf {
-                Leaf::Terrain => self.cast_terrain(filter, radius, origin, dir, &mut sink),
-                Leaf::Static(i) if statics => self.cast_static(i, filter, radius, origin, dir, &mut sink),
-                Leaf::Entity(i) => dynamic.live(i).and_then(|(h, c)| {
-                    entity(h, c, &mut sink);
-                    (sink.collect == Collect::Nearest).then_some(sink.reach)
-                }),
-                _ => None,
-            });
-        } else {
-            self.cast_terrain(filter, radius, origin, dir, &mut sink);
-        }
-        let outside = tree.map(|t| &t.outside);
-        if statics {
-            self.static_bvh.ray(origin, dir, sink.reach, radius, |i, _| {
-                if outside.is_some_and(|o| !o[i as usize]) {
-                    return None;
-                }
-                self.cast_static(i, filter, radius, origin, dir, &mut sink)
-            });
-        }
-        if tree.is_none() {
-            // TODO(exact): without the world's tree, entity colliders off a Rigidbody come in slot order.
-            for (handle, c) in dynamic.near_ray(origin, dir, sink.reach, radius, filter.mask) {
-                if !dynamic.on_body(handle) {
-                    entity(handle, c, &mut sink);
-                }
-            }
-        }
+        self.cast_pruned(&dynamic, filter, radius, origin, dir, &mut sink);
         // NpSceneQueries.cpp:736-738: a sweep's distance is clamped to PX_MAX_SWEEP_DISTANCE.
         let start = if radius > 0.0 { sink.reach.min(1e8) } else { sink.reach };
         dynamic.cast_bodies(origin, dir, start, radius, |handle, c, d| {
-            entity(handle, c, &mut sink);
+            cast_entity(&dynamic, (handle, c), filter, radius, origin, dir, &mut sink);
             if sink.collect == Collect::Nearest {
                 *d = d.min(sink.reach);
             }
@@ -232,6 +201,54 @@ impl PhysicsWorld {
             sink.record(hit, r, layer, owner);
         }
         sink.trace
+    }
+
+    /// The terrain's hit if it is the nearest of the static pruner's along unit `dir`, taken as given (a WheelCollider's
+    /// suspension ray never was a managed `Ray`); triggers and bodies are not seen.
+    pub fn raycast_terrain_in_order(&self, origin: Vec3, dir: Vec3, max: f32, filter: &QueryFilter) -> Option<Hit> {
+        self.count_query();
+        let mut out = Vec::with_capacity(1);
+        let mut sink = Sink { collect: Collect::Nearest, max, reach: max, out: &mut out, part: None, best_part: None, trace: None, backfaces: false };
+        self.cast_pruned(&self.read_dynamic(), filter, 0.0, origin, dir, &mut sink);
+        out.pop().filter(|h| h.collider == ColliderRef::Terrain)
+    }
+
+    /// The static pruner's part of a cast: terrain, statics, entity colliders off a Rigidbody.
+    fn cast_pruned(&self, dynamic: &DynamicSet, filter: &QueryFilter, radius: f32, origin: Vec3, dir: Vec3, sink: &mut Sink) {
+        let statics = filter.mask & self.static_layers != 0;
+        // The heightfield sweep depends on the distance an earlier hit shrank: vanilla's tree
+        // order decides (PHYSICS.md § Native oracle); without a tree the terrain goes first.
+        let tree = dynamic.static_tree();
+        if let Some(tree) = tree {
+            tree.walk(origin, dir, radius, sink.reach, |leaf| match leaf {
+                Leaf::Terrain => self.cast_terrain(filter, radius, origin, dir, sink),
+                Leaf::Static(i) if statics => self.cast_static(i, filter, radius, origin, dir, sink),
+                Leaf::Entity(i) => dynamic.live(i).and_then(|collider| {
+                    cast_entity(dynamic, collider, filter, radius, origin, dir, sink);
+                    (sink.collect == Collect::Nearest).then_some(sink.reach)
+                }),
+                _ => None,
+            });
+        } else {
+            self.cast_terrain(filter, radius, origin, dir, sink);
+        }
+        let outside = tree.map(|t| &t.outside);
+        if statics {
+            self.static_bvh.ray(origin, dir, sink.reach, radius, |i, _| {
+                if outside.is_some_and(|o| !o[i as usize]) {
+                    return None;
+                }
+                self.cast_static(i, filter, radius, origin, dir, sink)
+            });
+        }
+        if tree.is_none() {
+            // TODO(exact): without the world's tree, entity colliders off a Rigidbody come in slot order.
+            for (handle, c) in dynamic.near_ray(origin, dir, sink.reach, radius, filter.mask) {
+                if !dynamic.on_body(handle) {
+                    cast_entity(dynamic, (handle, c), filter, radius, origin, dir, sink);
+                }
+            }
+        }
     }
 
     /// The terrain's hit into `sink`; the shrunk reach when it records one and `sink` keeps the nearest.

@@ -74,6 +74,10 @@ PxVehicleUpdates against the map's statics, and compares the velocities written 
 - Ruled out on the way: PhysX version (UnityPlayer passes PX_PHYSICS_VERSION 0x04010200: 4.1.2), the query (Unity's
   own hit points injected changed nothing), wheel state (Unity's PxVehicleWheels4DynData seeded: prevJounce −maxDroop
   in air, as stock), codegen (scalar SSE, no FMA), the suspension-force block (same operation order as stock).
+- A wheel's terrain hit depends on what the ray met before: `raycast_heightField` rounds by the ray's length, which each
+  earlier hit shortens. So a tree in reach of the ray can move the hit by an ulp of the terrain frame's height (6e-5).
+  The scene's own pruner tests in another order: `cars::terrain_hit` takes the terrain's hit from
+  `PhysicsWorld::raycast_terrain_in_order` (vanilla's static tree).
 
 - Suspension frame (rsf-unity `unity::wheel::suspension_frame`, native 0x1735c70): the wheel's world point
   (`TransformPoint(center)`) minus the rigidbody's world centre of mass (unscaled localToWorld), back through the
