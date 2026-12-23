@@ -19,8 +19,9 @@ use crate::entity::invoke::Invoke;
 use crate::entity::invoke_lockstep::pending;
 use crate::entity::inventory::PlayerInventory;
 use crate::entity::player::Player;
-use crate::entity::{NetId, NetIndex};
+use crate::entity::{NetId, NetIndex, Transform};
 use crate::item::moves::WEAR;
+use crate::math::Vec3;
 use crate::net::NetCommand;
 use crate::sim::Content;
 
@@ -218,6 +219,21 @@ fn no_block_and_a_bite_from_behind_leave_the_hit_to_the_caller() {
     assert!(args(&out, 1, HIT).is_empty());
     near(s.health(), health, 1e-2);
     assert_eq!(s.condition(), condition);
+}
+
+/// A client's zero shield pose, clamped by `ServerTick`; `SetOwnerPlayer` starts at `Identity()` again.
+#[test]
+fn the_tick_holds_the_pose_and_a_new_owner_resets_it() {
+    let mut s = Worn::new();
+    s.f.wait(0.2);
+    let a = player(&s.f.h, 1);
+    let w = s.f.h.sim.world_mut();
+    let t = *w.get::<Transform>(s.e).unwrap();
+    assert_eq!(t.position, Vec3::new(0.0, 0.66, 0.0));
+    near(t.rotation.x, 2.5, 1e-5);
+    crate::entity::held::set_owner_player(w, NetId(s.id), a);
+    let t = w.get::<Transform>(s.e).unwrap();
+    assert_eq!((t.position, t.rotation), (Vec3::ZERO, Vec3::ZERO));
 }
 
 /// A hit on the shield's own collider: mitigated without a block too, but no power is spent.

@@ -115,6 +115,10 @@ pub fn set_owner_player(world: &mut World, held: NetId, player: Entity) {
     let Some(owner) = world.get::<Networkable>(player).map(|n| (n.id, n.group)) else {
         return;
     };
+    // `gameObject.Identity()`
+    if let Some(mut t) = world.get_mut::<Transform>(e) {
+        *t = Transform::default();
+    }
     let hand = hand_bone(world, e);
     let mut was = None;
     if let Some(mut h) = world.get_mut::<Held>(e) {

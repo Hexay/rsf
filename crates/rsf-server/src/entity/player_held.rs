@@ -30,6 +30,7 @@ pub fn can_be_used_with_shield(world: &World, held: Entity) -> bool {
 /// port: BasePlayer.GetActiveShield — the worn shield, with something held that takes one.
 #[crate::probe::hit]
 pub fn get_active_shield(world: &World, player: Entity) -> Option<Entity> {
+    get_held_entity(world, player)?;
     if !can_be_used_with_shield(world, get_held_entity(world, player)?) {
         return None;
     }
