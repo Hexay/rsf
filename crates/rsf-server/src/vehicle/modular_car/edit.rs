@@ -87,7 +87,7 @@ fn socket_is_free(world: &World, modules: &ItemContainer, socket: i32, item: &It
 }
 
 /// port: BaseModularVehicle.ModuleCanBeAdded — `socket` < 0: TryGetFreeSocket's. The socket, when it can.
-#[crate::probe::hit]
+#[crate::probe::hit(vector = super::vector::module_can_be_added)]
 pub fn module_can_be_added(world: &World, car: Entity, item: &Item, socket: i32) -> Option<i32> {
     let modules = container(world, car, false)?;
     if world.resource::<ItemDefinitions>().get(item.itemid).is_none_or(|d| d.category != "Component") {

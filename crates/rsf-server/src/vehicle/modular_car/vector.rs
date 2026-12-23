@@ -6,8 +6,7 @@ use serde_json::json;
 use super::{edit, set_up_module};
 use crate::item::Item;
 use crate::probe::V;
-use crate::truth::ItemDefinitions;
-use crate::vector::{Cx, FromProbe, FromValue, Json, Vector, items, ret_json};
+use crate::vector::{Cx, FromProbe, FromValue, Json, Vector, ret_json};
 
 fn entity(world: &mut World, v: &Vector, arg: &str) -> Result<Entity, String> {
     Entity::from_probe(&mut Cx::new(world, v), arg)
@@ -16,14 +15,21 @@ fn entity(world: &mut World, v: &Vector, arg: &str) -> Result<Entity, String> {
 /// The item the vector's `arg` names, from its recorded node.
 fn item(world: &World, v: &Vector, arg: &str) -> Result<Item, String> {
     let uid = v.args.get(arg).and_then(|a| a.get("item")).and_then(Json::as_u64).ok_or_else(|| format!("arg {arg}: no item"))?;
-    let of_uid = |n: &&rsf_vectors::format::Node| n.v.get("uid").and_then(Json::as_u64) == Some(uid);
-    let n = items::nodes(v, "Item").find(of_uid).ok_or_else(|| format!("arg {arg}: item {uid} not recorded"))?;
-    let def = items::info(n).and_then(|i| world.resource::<ItemDefinitions>().get(i)).ok_or("item without its definition")?;
-    let float = |k: &str| n.v.get(k).and_then(f32::from_value).ok_or_else(|| format!("Item.{k} not recorded"));
-    let mut item = Item::new(uid, def, 1, 0);
-    item.position = n.v.get("position").and_then(i32::from_value).ok_or("Item.position not recorded")?;
-    item.condition = Some((float("_condition")?, float("_maxCondition")?));
-    Ok(item)
+    super::vector_items::item(world, v, uid)
+}
+
+fn socket(v: &Vector) -> Result<i32, String> {
+    v.args.get("socketIndex").and_then(i32::from_value).ok_or_else(|| "arg socketIndex not recorded".into())
+}
+
+pub fn module_can_be_added(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
+    let car = entity(world, v, "this")?;
+    let item = match v.args.get("moduleItem") {
+        // ours takes an item: no caller of it has none
+        Some(Json::Null) => return Err("a call without an item".into()),
+        _ => item(world, v, "moduleItem")?,
+    };
+    Ok(Some(json!(edit::module_can_be_added(world, car, &item, socket(v)?).is_some())))
 }
 
 pub fn set_up(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
@@ -42,7 +48,7 @@ pub fn module_for_item(world: &mut World, v: &Vector) -> Result<Option<Json>, St
 pub fn vehicle_item(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
     let car = entity(world, v, "this")?;
     let uid = v.args.get("itemUID").and_then(Json::as_u64).ok_or("arg itemUID not recorded")?;
-    // a Save holds no module items, and the probe doesn't read them
+    // a Save holds no module items (`vector_items` rebuilds them)
     if !v.pre.nodes.iter().any(|n| n.ty == "ItemContainer") {
         return Err("BaseModularVehicle.Inventory: not recorded".into());
     }
