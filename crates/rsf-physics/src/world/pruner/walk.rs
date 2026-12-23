@@ -103,6 +103,7 @@ impl StaticTree {
     /// child2 pushed (tested when popped), a passing leaf reports and the walk pops; `leaf` returns
     /// `true` to stop. The node test is `query`'s AABB against the node box, looser than the
     /// geometry's own test; the narrow phase drops the extra leaves, so the order of reported ones holds.
+    // TODO(exact): `SphereAABBTest` on the box can drop a flat mesh the sphere just touches (`mesh-sweep-check`, OVERLAP=1).
     pub(crate) fn walk_overlap(&self, query: &crate::math::Aabb, mut leaf: impl FnMut(Leaf) -> bool) {
         if self.tree.root == NULL {
             return;

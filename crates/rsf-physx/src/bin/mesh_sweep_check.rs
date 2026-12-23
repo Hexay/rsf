@@ -9,7 +9,8 @@ use rsf_physics::library::PlacedPart;
 use rsf_physics::math::unity::normalized_managed;
 use rsf_unity::unity::builtins::euler3 as euler;
 use rsf_physics::mesh::sweep_sphere_scene;
-use rsf_physics::{Geom, Quat, Vec3, v3};
+use rsf_physics::math::{physx::quat_normalized, px_bounds};
+use rsf_physics::{Aabb, Geom, Quat, Vec3, v3};
 use rsf_physx::query::QueryHit;
 use rsf_physx::statics::{self, LIBRARY, MAP, STRINGPOOL, WorldSrc};
 use rsf_physx::{SceneCfg, World};
@@ -194,9 +195,21 @@ fn capsules(src: &WorldSrc, rng: &mut Rng, parts: usize, n: u32) {
     println!("{skipped} parts skipped (pose normalises to other bits)");
 }
 
+const SQ_PRUNER_INFLATION: f32 = 1.01;
+
+/// `SphereAABBTest`: the scene's pruner drops the collider before the narrow phase; on a flat mesh a touching sphere can fail it.
+fn sphere_meets_bounds(b: &Aabb, center: Vec3, radius: f32) -> bool {
+    let offset = center - (b.min + b.max) * 0.5;
+    let extents = (b.max - b.min) * 0.5;
+    let closest = v3(offset.x.clamp(-extents.x, extents.x), offset.y.clamp(-extents.y, extents.y), offset.z.clamp(-extents.z, extents.z));
+    let d = offset - closest;
+    radius * radius >= d.y * d.y + (d.x * d.x + d.z * d.z)
+}
+
 /// `OVERLAP=1`: `Physics.CheckSphere` of spheres within a few ulps of touching a random triangle's face, edge or corner.
 fn touching(t: &mut Tally, rng: &mut Rng, px: &World, geom: &Geom, n: u32) {
     let Geom::Mesh { mesh, position, rotation, scale, .. } = geom else { return };
+    let bounds = px_bounds::mesh(quat_normalized(*rotation), *position, *scale, &mesh.local_bounds(), SQ_PRUNER_INFLATION);
     for _ in 0..n {
         let [a, b, c] = mesh.triangle((rng.next() % mesh.triangle_count() as u64) as u32).map(|v| rotation.rotate(v.mul_elem(*scale)) + *position);
         let (mut u, mut v) = (rng.unit(), rng.unit());
@@ -209,7 +222,8 @@ fn touching(t: &mut Tally, rng: &mut Rng, px: &World, geom: &Geom, n: u32) {
         let radius = if rng.next() & 1 == 0 { 0.5 } else { 0.05 * 40f32.powf(rng.unit()) };
         let side = if rng.next() & 1 == 0 { 1.0 } else { -1.0 };
         let center = a + (b - a) * u + (c - a) * v + normalized_managed((b - a).cross(c - a)) * (radius * side);
-        let (p, ours) = (px.check_sphere(arr(center), radius), geom.overlaps(&rsf_physics::Volume::Sphere { center, radius }));
+        let ours = sphere_meets_bounds(&bounds, center, radius) && geom.overlaps(&rsf_physics::Volume::Sphere { center, radius });
+        let p = px.check_sphere(arr(center), radius);
         t.total += 1;
         t.hits += u32::from(p);
         t.miss_vs_hit += u32::from(p != ours);
