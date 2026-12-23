@@ -39,6 +39,8 @@ pub struct HitInfo {
     pub projectile: Option<Box<super::projectile::ProjectileHit>>,
     /// `damageProperties` when not the weapon prefab's (a projectile's: `Projectile.damageProperties`).
     pub damage_properties: Option<String>,
+    /// A pinned hit's amount is vanilla's after `ScaleDamage`: ours skips it.
+    pub scaled: bool,
 }
 
 impl Default for HitInfo {
@@ -49,6 +51,7 @@ impl Default for HitInfo {
             do_hit_effects: true,
             do_decals: true,
             use_protection: true,
+            scaled: false,
             source: 0,
             did_hit: false,
             hit_entity: None,
