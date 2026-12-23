@@ -11,7 +11,7 @@ use crate::entity::inventory;
 use crate::entity::network::send_network_update_immediate;
 
 /// port: BaseProjectile.TryReloadMagazine — `TryReload`, then `SendNetworkUpdateImmediate`, the
-/// removals and `inventory.ServerUpdate(0)` (no shields).
+/// removals and `inventory.ServerUpdate(0)`; the shield back up unless a fractional reload goes on.
 #[crate::probe::hit]
 pub fn try_reload_magazine(world: &mut World, player: Entity, w: Entity, desired: i32) -> bool {
     let owner = owner_player(world, w).unwrap_or(player);
@@ -24,6 +24,11 @@ pub fn try_reload_magazine(world: &mut World, player: Entity, w: Entity, desired
     send_network_update_immediate(world, w);
     if let Some(owner) = owner_player(world, w) {
         inventory::server_update(world, owner);
+    }
+    let fractional = weapon_fields(world, w).is_some_and(|f| f.fractional_reload);
+    let loaded = world.get::<Magazine>(w).is_none_or(|m| m.contents == m.capacity || !ammo::has_ammo(world, player, m.ammo_types));
+    if !fractional || loaded {
+        crate::entity::holster::update_shield_state(world, w, true);
     }
     true
 }

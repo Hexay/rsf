@@ -19,12 +19,26 @@ pub fn get_held_entity(world: &World, player: Entity) -> Option<Entity> {
     super::held::is_held_entity(world, e).then_some(e)
 }
 
-/// port: BasePlayer.GetActiveShield
+/// `HeldEntity.canBeUsedWithShield`.
+pub fn can_be_used_with_shield(world: &World, held: Entity) -> bool {
+    world
+        .get::<super::Networkable>(held)
+        .and_then(|n| world.resource::<crate::truth::Prefabs>().get(n.prefab_id))
+        .is_some_and(|p| p.can_be_used_with_shield)
+}
+
+/// port: BasePlayer.GetActiveShield — the worn shield, with something held that takes one.
 #[crate::probe::hit]
 pub fn get_active_shield(world: &World, player: Entity) -> Option<Entity> {
-    get_held_entity(world, player)?;
-    // TODO(exact): needs HeldEntity.canBeUsedWithShield and ItemModShield (truth has neither); no shields.
-    None
+    if !can_be_used_with_shield(world, get_held_entity(world, player)?) {
+        return None;
+    }
+    let item = crate::item::take::any_backpack(&world.get::<PlayerInventory>(player)?.containers)?;
+    if !world.resource::<crate::truth::ItemDefinitions>().get(item.itemid)?.shield {
+        return None;
+    }
+    let e = world.resource::<NetIndex>().0.get(&NetId(item.held_entity)).copied()?;
+    super::held_port::is_shield(world, e).then_some(e)
 }
 
 /// port: BasePlayer.TryGetActiveShield

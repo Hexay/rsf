@@ -121,7 +121,7 @@ pub fn start_reload(world: &mut World, player: Entity, w: Entity) {
         s.fractional_inserts = 0;
     });
     switch_ammo_types_if_needed(world, player, w);
-    // OnReloadStarted: UpdateShieldState (no shields).
+    super::projectile_port::on_reload_started(world, w);
     let cooldown = reload_duration(world, player, w);
     let desync = desync_clamped(world, Some(player)).unwrap_or(0.1);
     let delta = world.resource::<SimTime>().delta;
@@ -161,10 +161,11 @@ pub fn reload(world: &mut World, player: Entity, w: Entity) {
             return fail(world, format!("T+{idle}s"));
         }
     }
+    if fractional {
+        set_state(world, w, |s| s.next_reload_time = f32::NEG_INFINITY);
+        crate::entity::holster::update_shield_state(world, w, true);
+    }
     set_state(world, w, |s| {
-        if fractional {
-            s.next_reload_time = f32::NEG_INFINITY;
-        }
         s.started = false;
         s.finished = true;
     });

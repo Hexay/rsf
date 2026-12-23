@@ -88,6 +88,7 @@ pub fn spawn_as(world: &mut World, prefab: u32, item_uid: u64, id: NetId) {
     crate::guns::magazine::invoke_delayed_mod_setup(world, e);
     crate::weapons::flamethrower::server_init(world, e, None);
     crate::weapons::chainsaw::server_init(world, e, None);
+    super::shield::server_init(world, e);
     super::network::send_network_update_immediate(world, e);
 }
 
@@ -102,7 +103,7 @@ pub fn is_held_entity(world: &World, e: Entity) -> bool {
 }
 
 /// port: HeldEntity.SetOwnerPlayer — parent to the player's hand bone (the child inherits the
-/// parent's group: `UpdateNetworkGroup` + GroupChange), then `SetHeld(false)`.
+/// parent's group: `UpdateNetworkGroup` + GroupChange), then `SetHeld(false)`, unless it is a shield.
 #[crate::probe::hit]
 pub fn set_owner_player(world: &mut World, held: NetId, player: Entity) {
     let Some(&e) = world.resource::<NetIndex>().0.get(&held) else {
@@ -127,7 +128,11 @@ pub fn set_owner_player(world: &mut World, held: NetId, player: Entity) {
         send_network_group_change(world, e);
     }
     log_parent(world, e);
-    set_held(world, e, false);
+    if super::held_port::is_shield(world, e) {
+        world.entity_mut(e).insert(NetworkDirty);
+    } else {
+        set_held(world, e, false);
+    }
 }
 
 /// A held entity's `SetParent` in the det spawn log: ours' parent link is `Held.owner`.
@@ -195,24 +200,32 @@ pub fn unparent(world: &mut World, e: Entity) {
 
 /// port: HeldEntity.SetHeld — Reserved4 = held; not held is invisible (`UpdateVisiblity_Invis`:
 /// back to the hand bone, limitNetworking, Disabled); `SendNetworkUpdate`. Holding keeps the
-/// current bone: `UpdatedVisibleHolsteredItems` moves it to the hand.
+/// current bone: `UpdatedVisibleHolsteredItems` moves it to the hand. The owner's shield follows.
 #[crate::probe::hit]
 pub fn set_held(world: &mut World, e: Entity, held: bool) {
+    let was_held = super::held_port::is_deployed(world, e);
     crate::weapons::chainsaw::set_held(world, e, held);
     crate::weapons::jackhammer::set_held(world, e, held);
     crate::deployable::electric::detonator_set_held(world, e, held);
     if !held {
         super::holster::update_visibility_invis(world, e);
     }
+    if was_held || held {
+        // `bHeld && canBeUsedWithShield`: the port tests the latter itself
+        super::holster::update_shield_state(world, e, held);
+    }
     let Some(mut h) = world.get_mut::<Held>(e) else {
         return;
     };
+    let old = h.flags;
     h.flags = if held {
         (h.flags | entity_flags::HELD) & !entity_flags::DISABLED
     } else {
         (h.flags & !entity_flags::HELD) | entity_flags::DISABLED
     };
+    let next = h.flags;
     set_limit_networking(world, e, !held);
+    super::shield::on_flags_changed(world, e, old, next);
     world.entity_mut(e).insert(NetworkDirty);
     let owner = world
         .get::<Held>(e)
@@ -228,6 +241,7 @@ pub fn set_held(world: &mut World, e: Entity, held: bool) {
     crate::guns::paintball::on_held_changed(world, e);
     crate::weapons::metal_detector::on_held_changed(world, e);
     crate::liquid::on_held_changed(world, e);
+    super::shield::on_set_held(world, e);
 }
 
 /// port: BaseNetworkable.limitNetworking (setter) — OnNetworkLimitStart destroys it on the

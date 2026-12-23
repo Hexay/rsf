@@ -115,7 +115,7 @@ pub fn tick_pings(_world: &mut World, _player: Entity) {
 pub fn held_entity_server_tick(world: &mut World, player: Entity) {
     let Some(held) = super::player_held::get_held_entity(world, player) else { return };
     super::held_port::server_tick(world, held, player);
-    // TODO(exact): `canBeUsedWithShield &&` (no shields: see GetActiveShield); then Shield.ServerTick.
+    // `canBeUsedWithShield`: GetActiveShield tests it too
     if let Some(shield) = super::player_held::try_get_active_shield(world, player) {
         super::held_port::server_tick(world, shield, player);
     }

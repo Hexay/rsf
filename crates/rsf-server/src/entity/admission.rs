@@ -205,7 +205,7 @@ fn phases(world: &World, e: Entity) -> Option<&[[f64; 2]]> {
 /// `GetOrUpdateProtectedMinutes`), this frame's `SendNetworkUpdate`s join their viewers' queues,
 /// then the admitted players' queues go out, a loaded one enters the game, and the alive ones in
 /// game (not one entering it now) run their metabolism; then the in-game ones' collider refresh
-/// and, after all of those, their changed model states.
+/// and, after all of those, their changed model states; then ServerUpdatePlayerTickMisc.
 #[crate::probe::hit]
 pub fn connected_players_update(world: &mut World) {
     crate::privilege::refresh_protected_minutes(world);
@@ -237,6 +237,7 @@ pub fn connected_players_update(world: &mut World) {
     for e in in_game {
         super::player_model::send_model_state(world, e, false);
     }
+    super::player_model::server_update_player_tick_misc(world, &admitted);
 }
 
 /// port: BaseNetworkable.SendNetworkUpdate → BasePlayer.QueueUpdate(Update) — each dirty entity's

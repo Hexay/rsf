@@ -106,6 +106,7 @@ pub mod swap_hotbar;
 pub mod rpc_server;
 pub mod sash;
 pub mod secondary;
+pub mod shield;
 pub mod sleep_time;
 pub mod save;
 pub mod save_chain;
