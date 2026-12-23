@@ -156,7 +156,7 @@ pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
     }
 }
 
-/// port: LockedByEntCrate.Load — a locking entity the save lacks (a fireball) unlocks the crate.
+/// port: LockedByEntCrate.Load — a locking entity the save lacks unlocks the crate.
 #[crate::probe::hit]
 pub fn load(world: &mut World, e: Entity, rec: &ProtoEntity) {
     let Some(id) = rec.locked_by_ent_crate.as_ref().map(|l| l.locking_ent_id.0).filter(|&id| id != 0) else { return };

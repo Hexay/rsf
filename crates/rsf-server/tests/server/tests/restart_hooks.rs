@@ -24,6 +24,7 @@ const RESEARCH: u32 = 146_554_961;
 const WORKBENCH: u32 = 2_561_955_800;
 const CODE_LOCK: u32 = 3_518_824_735;
 const CRATE: u32 = 1_314_849_795;
+const FIREBALL: u32 = 3_550_347_674;
 
 fn content() -> Content {
     let mut files = synthetic_truth_files();
@@ -42,6 +43,7 @@ fn content() -> Content {
     add(WORKBENCH, "assets/prefabs/deployable/tier 1 workbench/workbench1.deployed.prefab", &of("Workbench", &BOX), json!({"startHealth": 500.0, "inventorySlots": 12}));
     add(CODE_LOCK, "assets/prefabs/locks/keypad/lock.code.prefab", &["CodeLock", "BaseLock", "BaseEntity"], json!({}));
     add(CRATE, "assets/prefabs/npc/patrol helicopter/heli_crate.prefab", &of("LockedByEntCrate", &of("LootContainer", &BOX)), json!({"startHealth": 100.0, "inventorySlots": 6}));
+    add(FIREBALL, "assets/bundled/prefabs/oilfireballsmall.prefab", &["FireBall", "BaseEntity"], json!({"lifeTimeMin": 3.0, "lifeTimeMax": 4.0}));
     files[1] = Value::Array(e).to_string();
     Content { truth: crate::truth::parse(&files).unwrap(), ..Default::default() }
 }
@@ -141,9 +143,25 @@ fn a_bench_saved_working_gives_its_inventory_back() {
     assert!(!ctx::has(h.sim.world(), e, ON), "ResearchAttemptFinished ran");
 }
 
-/// The locking fireball is not saved, so the crate it guarded opens.
+/// A wreck's crate: its fireball is saved too and rolls its life again, and the crate opens once it is out.
 #[test]
-fn a_crate_saved_burning_opens_after_a_restart() {
+fn a_crate_saved_burning_opens_once_its_fire_is_out() {
+    let (mut h, e) = restarted(CRATE, |w, e| {
+        let fire = crate::weapons::fireball::spawn_on(w, FIREBALL, e);
+        crate::events::heli::wreck::set_locking_ent(w, e, fire);
+        assert!(fire.is_some() && ctx::has(w, e, LOCKED));
+    });
+    assert!(ctx::has(h.sim.world(), e, LOCKED) && ctx::has(h.sim.world(), e, ON_FIRE), "locked while the fire burns");
+    // life at most 4 · 1.1 s, then the next Think
+    for _ in 0..60 {
+        h.advance(std::time::Duration::from_millis(100));
+    }
+    assert!(!ctx::has(h.sim.world(), e, LOCKED) && !ctx::has(h.sim.world(), e, ON_FIRE), "open once it is out");
+}
+
+/// `serverEntities.Find` misses: SetLockingEnt(null).
+#[test]
+fn a_crate_whose_locking_entity_is_not_in_the_save_opens() {
     let (h, e) = restarted(CRATE, |w, e| {
         let fire = spawn(w, LANDMINE);
         crate::events::heli::wreck::set_locking_ent(w, e, Some(fire));
