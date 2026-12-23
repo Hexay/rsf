@@ -125,7 +125,8 @@ fn leading_sets_the_flag_and_sync_var_until_stopped_or_broken() {
     let mut f = Fight::with(content());
     let a = player(&f.h, 1);
     let id = userid(f.h.sim.world(), a);
-    let c = cow(&mut f, id, 300.0, false);
+    // above the tier's 300: no senses credit the player here, so the needs queue forgets them
+    let c = cow(&mut f, id, 301.0, false);
     let w = f.h.sim.world_mut();
     let net = w.get::<Networkable>(a).unwrap().id.0;
     assert!(!lead::try_lead(w, a, c, false), "only the leader stops a lead");

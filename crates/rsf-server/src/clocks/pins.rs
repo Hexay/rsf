@@ -277,6 +277,8 @@ pub struct ClockPins {
     pub familiar_recorded: Option<bool>,
     #[serde(skip)]
     pub spoil_recorded: Option<bool>,
+    #[serde(skip)]
+    pub needs_recorded: Option<bool>,
 }
 
 pub use super::due::{Now, due};

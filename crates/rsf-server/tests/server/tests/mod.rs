@@ -92,6 +92,7 @@ mod item_actions;
 mod life_stats;
 mod liquids;
 mod livestock;
+mod livestock_needs;
 mod livestock_timers;
 mod train_sync;
 mod train_space;

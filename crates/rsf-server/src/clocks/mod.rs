@@ -2,8 +2,8 @@
 //! turrets' idle sweep, monument blockers' decay grace timer, food spoiling, the
 //! livestock needs, NPC vending machines' sales countdown and horse decay; the relationship update
 //! queue's runs (`relation_runs`) and loot refresh countdowns (`loot_countdown`), dung timer restarts (`dung_restart`) for their owners. A replay runs them on the recording's ticks (`rsf.pins` `clock_ticks`, tools/tap
-//! ClockTap); without them (live play, older captures) they stay as loaded, but food spoils on
-//! ours' own queue (`spoil_queue`). See
+//! ClockTap); without them (live play, older captures) they stay as loaded, but food spoils and
+//! livestock needs tick on ours' own queues (`spoil_queue`, `needs`). See
 //! docs/server/PERSISTENCE.md § Disk form.
 
 pub(crate) mod decay;
@@ -14,6 +14,7 @@ pub mod frames;
 pub mod grid;
 mod horse;
 mod loot;
+pub mod needs;
 pub use loot::by_ticks as loot_by_ticks;
 pub mod pins;
 pub mod queues;
@@ -37,7 +38,6 @@ use rsf_proto::generated::unityengine::Vector3;
 
 use crate::entity::Networkable;
 use crate::gather::pins::SpawnPins;
-use crate::truth::Prefabs;
 use pins::{ClockPins, Now, Tick, due};
 
 fn entity(world: &World, id: u64) -> Option<Entity> {
@@ -180,6 +180,9 @@ pub fn frame(world: &mut World) {
         let budget = if crate::determinism::unbudgeted(world) { usize::MAX } else { spoil_queue::JOBS_PER_FRAME };
         spoil_queue::run(world, budget, None);
     }
+    if needs::runs_own(world) {
+        needs::run_own(world);
+    }
     let pins = world.get_resource_mut::<SpawnPins>().filter(|p| p.clocks.recorded || !p.clocks.vehicle_decay.is_empty());
     let Some(mut c) = pins.map(|mut p| std::mem::take(&mut p.clocks)) else {
         return;
@@ -234,23 +237,7 @@ fn run(world: &mut World, c: &mut ClockPins, now: Now) {
     if c.spoil_recorded() {
         spoil_queue::run(world, budget, Some(spoil_queue::Recorded { spoil: &c.spoil, alias: &c.spoil_alias }));
     }
-    let familiar = c.familiar_recorded();
-    for (at, id, tick) in due(&mut c.needs, now) {
-        let (Some(e), Some(dt)) = (entity(world, id), tick.dt()) else { continue };
-        let Some(f) = world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)).and_then(|p| p.fields.livestock.clone()) else {
-            continue;
-        };
-        let needs = c.animals.entry(id).or_insert_with(|| queues::loaded_needs(world, e));
-        crate::livestock::condition::tick(world, e, &mut c.conditions, c.livestock_cond.get(&id).copied(), id, needs, dt);
-        queues::tick_needs(needs, &f, &tick, dt);
-        if !crate::livestock::milk::animal_dead(world, e) {
-            if familiar {
-                crate::livestock::familiarity::tick(world, e, at, dt);
-            }
-            crate::animal::brain::livestock_tick_frailty(world, id, at);
-            crate::livestock::lead::tick_lead(world, e);
-        }
-    }
+    needs::run_recorded(world, c, now);
     for (at, id, tick) in due(&mut c.herd_familiar, now) {
         crate::livestock::familiarity::add_pinned(world, id, at, &tick);
     }

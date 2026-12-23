@@ -23,6 +23,7 @@ pub mod hurt;
 mod leaves;
 mod live;
 mod navtiles;
+pub mod needs;
 mod open;
 mod prefab;
 mod reactions;
