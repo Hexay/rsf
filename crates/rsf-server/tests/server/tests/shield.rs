@@ -11,15 +11,16 @@ use serde_json::{Value, json};
 use super::damage_fixture::{A_ROCK, Fight, player, truth_files};
 use super::harness::*;
 use super::metabolism_fixture::rpc;
-use crate::base::flags::{RESERVED4, RESERVED6};
+use crate::base::flags::{BROKEN, RESERVED4, RESERVED6};
 use crate::combat::hit::HitInfo;
 use crate::combat::shield_port::{Attacker, process_angle_based_shield_detection};
 use crate::entity::held::Held;
 use crate::entity::invoke::Invoke;
 use crate::entity::invoke_lockstep::pending;
 use crate::entity::inventory::PlayerInventory;
-use crate::entity::player::Player;
-use crate::entity::{NetId, NetIndex, Transform};
+use crate::entity::player::{Player, life};
+use crate::entity::world_item::WorldItem;
+use crate::entity::{NetId, NetIndex, Networkable, Transform};
 use crate::item::moves::WEAR;
 use crate::math::Vec3;
 use crate::net::NetCommand;
@@ -249,4 +250,86 @@ fn a_hit_on_the_lowered_shield_is_mitigated_without_power() {
     near(condition - s.condition(), 4.8, 1e-3);
     assert!(powers(&out).is_empty());
     assert_eq!(args(&out, 1, HIT).len(), 1);
+}
+
+impl Worn {
+    /// The dropped items' (net id, uid, position), in net id order.
+    fn dropped(&mut self) -> Vec<(u64, u64, Vec3)> {
+        let w = self.f.h.sim.world_mut();
+        let mut q = w.query::<(&Networkable, &WorldItem, &Transform)>();
+        let mut v: Vec<_> = q.iter(w).map(|(n, i, t)| (n.id.0, i.0.uid, t.position)).collect();
+        v.sort_by_key(|d| d.0);
+        v
+    }
+
+    fn worn(&self) -> bool {
+        let inv = self.f.h.sim.world().get::<PlayerInventory>(player(&self.f.h, 1)).unwrap();
+        inv.containers.0[WEAR].find(self.item).is_some()
+    }
+}
+
+/// `PlayerBelt.DropActive`: the shield first, the active item after it, from the same point.
+#[test]
+fn a_death_drops_the_shield_before_the_held_item() {
+    let mut s = Worn::new();
+    let a = player(&s.f.h, 1);
+    crate::combat::wounded::die(s.f.h.sim.world_mut(), a, None);
+    let d = s.dropped();
+    assert_eq!(d.iter().map(|d| d.1).collect::<Vec<_>>(), [s.item, A_ROCK]);
+    assert_eq!(d[0].2, d[1].2);
+    assert!(!s.worn());
+}
+
+/// `BasePlayer.Die` drops before `WoundInsteadOfDying`.
+#[test]
+fn a_wounded_player_loses_the_shield_too() {
+    let mut s = Worn::new();
+    let a = player(&s.f.h, 1);
+    let at = rsf_physics::Vec3::from(s.f.a_pos);
+    let mut info = HitInfo::new_damage(None, a, BITE, 16.0, at, at);
+    info.use_protection = false;
+    let w = s.f.h.sim.world_mut();
+    w.get_mut::<Player>(a).unwrap().health = 5.0;
+    crate::combat::player::on_attacked(w, a, &mut info);
+    let p = w.get::<Player>(a).unwrap();
+    assert!(p.has(crate::combat::wounded::WOUNDED) && p.lifestate != life::DEAD);
+    assert_eq!(s.dropped().iter().map(|d| d.1).collect::<Vec<_>>(), [s.item, A_ROCK]);
+    assert!(!s.worn());
+}
+
+/// `GetActiveShield` needs a held item that takes a shield.
+#[test]
+fn a_death_with_nothing_held_drops_no_shield() {
+    let mut s = Worn::new();
+    let a = player(&s.f.h, 1);
+    s.f.h.sim.world_mut().get_mut::<PlayerInventory>(a).unwrap().active_item = 0;
+    let at = rsf_physics::Vec3::from(s.f.a_pos);
+    crate::combat::death::drop_active(s.f.h.sim.world_mut(), a, at, rsf_physics::Vec3::ZERO);
+    assert!(s.dropped().is_empty());
+    assert!(s.worn());
+}
+
+/// `Shield.DestroyShield`, with something held or not.
+#[test]
+fn a_broken_shield_lets_go_of_what_sticks_in_it() {
+    for held in [true, false] {
+        let mut s = Worn::new();
+        let (a, e) = (player(&s.f.h, 1), s.e);
+        let at = Vec3::new(s.f.a_pos.x, s.f.a_pos.y + 1.0, s.f.a_pos.z);
+        let w = s.f.h.sim.world_mut();
+        let stuck = [0.0, 0.5].map(|dx| {
+            let it = crate::gather::give::create(w, SHIELD, 1).unwrap();
+            let c = crate::entity::world_item::drop(w, it, Vec3::new(at.x + dx, at.y, at.z)).unwrap();
+            crate::children::parenting::set_parent(w, c, Some(e), 0, true, false);
+            c
+        });
+        assert!(stuck.iter().all(|&c| crate::children::parent_of(w, c) == Some(e)));
+        let before = stuck.map(|c| w.get::<Transform>(c).unwrap().position);
+        if !held {
+            w.get_mut::<PlayerInventory>(a).unwrap().active_item = 0;
+        }
+        crate::entity::shield::on_flags_changed(w, e, 0, BROKEN);
+        assert!(stuck.iter().all(|&c| crate::children::parent_of(w, c).is_none()), "held: {held}");
+        assert_eq!(stuck.map(|c| w.get::<Transform>(c).unwrap().position), before);
+    }
 }
