@@ -124,3 +124,7 @@ fn distance_squared_aos(p: Vec3, a: Vec3, b: Vec3, c: Vec3) -> f32 {
     let v = p - closest;
     aos::dot(v, v)
 }
+
+#[cfg(test)]
+#[path = "overlap_tests.rs"]
+mod tests;
