@@ -130,6 +130,7 @@ mod base_oven_electric;
 mod quarry_vanilla;
 mod survey_vanilla;
 mod query;
+mod restart_hooks;
 mod rpc;
 mod rpc_errors;
 mod saved;

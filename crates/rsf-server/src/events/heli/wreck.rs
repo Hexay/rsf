@@ -3,10 +3,13 @@
 
 use bevy_ecs::prelude::*;
 use rsf_physics::{Quat, Vec3 as PVec3};
+use rsf_proto::generated::global::NetworkableId;
+use rsf_proto::generated::protobuf::{Entity as ProtoEntity, LockedByEntCrate};
 
 use crate::base::flags::{self, LOCKED, ON_FIRE};
 use crate::entity::bounds::StoredRotation;
 use crate::entity::net_cached::with_query;
+use crate::entity::{NetId, NetIndex, Networkable};
 use crate::math::unity;
 
 /// `lockingEnt` and the `Think` invoke's next due (`Time.time`).
@@ -142,6 +145,23 @@ pub fn set_locking_ent(world: &mut World, e: Entity, by: Option<Entity>) {
         world.entity_mut(e).insert(CrateLock { by, next });
         set_locked(world, e, true);
     }
+}
+
+/// port: LockedByEntCrate.Save — disk only: the locking entity while it lives.
+#[crate::probe::hit]
+pub fn save(world: &World, e: Entity, msg: &mut ProtoEntity) {
+    let by = world.get::<CrateLock>(e).and_then(|l| world.get::<Networkable>(l.by)).map(|n| n.id.0);
+    if let Some(id) = by {
+        msg.locked_by_ent_crate = Some(Box::new(LockedByEntCrate { locking_ent_id: NetworkableId(id) }));
+    }
+}
+
+/// port: LockedByEntCrate.Load — a locking entity the save lacks (a fireball) unlocks the crate.
+#[crate::probe::hit]
+pub fn load(world: &mut World, e: Entity, rec: &ProtoEntity) {
+    let Some(id) = rec.locked_by_ent_crate.as_ref().map(|l| l.locking_ent_id.0).filter(|&id| id != 0) else { return };
+    let by = world.resource::<NetIndex>().0.get(&NetId(id)).copied();
+    set_locking_ent(world, e, by);
 }
 
 /// port: LockedByEntCrate.Think — due ones, every 1 s.

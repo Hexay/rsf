@@ -220,6 +220,7 @@ pub fn post_load(world: &mut World) {
         .collect();
     es.sort_unstable();
     let mut sleepers = Vec::new();
+    let live = world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save);
     for (_, e) in es {
         let Some(rec) = world.entity_mut(e).take::<SavedRecord>() else {
             continue;
@@ -266,6 +267,13 @@ pub fn post_load(world: &mut World) {
         crate::vehicle::base_vehicle::owner::post_load(world, e);
         crate::io::disk_fields::post_server_load(world, e);
         crate::deployable::sam::heal::post_server_load(world, e);
-        crate::spawn_group::dungeon_fresh::portal_post_server_load(world, e);    }
+        crate::spawn_group::dungeon_fresh::portal_post_server_load(world, e);
+        // a running vanilla's save (a replay's window) was never loaded there
+        if !live {
+            crate::events::heli::wreck::load(world, e, &rec);
+            crate::base::code_lock::post_server_load(world, e);
+            crate::deployable::farm::bench::post_server_load(world, e);
+        }
+    }
     super::sleeper::post_load(world, &sleepers);
 }
