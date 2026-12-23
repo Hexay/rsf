@@ -18,6 +18,7 @@ pub mod legacy_shelter_port;
 pub mod metal_detector_port;
 pub mod misc_port;
 pub mod npc_vending_port;
+pub mod pattern_firework;
 pub mod sail_stash_port;
 pub mod saves_port;
 pub mod shredder_pose_port;

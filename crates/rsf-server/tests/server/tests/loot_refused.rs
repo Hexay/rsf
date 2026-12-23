@@ -25,7 +25,7 @@ pub(super) fn typed_box(classes: &[&str]) -> (Builder, u64) {
     (b, id_of(&bx))
 }
 
-fn retype(b: &mut Builder, classes: &[&str]) {
+pub(super) fn retype(b: &mut Builder, classes: &[&str]) {
     let mut prefabs = b.h.sim.world_mut().resource_mut::<Prefabs>();
     let p = prefabs.get_mut(WOODBOX).unwrap();
     p.type_name = classes[0].into();
