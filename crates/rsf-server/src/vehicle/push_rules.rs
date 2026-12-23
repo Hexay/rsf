@@ -7,7 +7,6 @@ use rsf_physics::{Vec3 as PVec3, v3};
 use super::base_vehicle::{is_flipped, is_stationary as stationary};
 use crate::base::flags::{self, BROKEN, ON, RESERVED6, RESERVED12, RESERVED16};
 use crate::entity::bounds::world_frame;
-use crate::entity::player::{Player, life};
 use crate::entity::standing::{is_on_ground, is_standing_on_entity, is_swimming, on_ladder};
 
 /// `Vehicle Detailed`.
@@ -84,8 +83,7 @@ fn ground_vehicle(world: &World, pusher: Entity, target: Entity) -> bool {
 }
 
 /// port: BaseModularVehicle.CanPushNow — TODO `IsEditableNow` (a car
-/// lift's `inEditableLocation`): never. Car code locks are not modelled (`keycode`), so
-/// `CarLock.HasLockPermission` is the pusher being alive.
+/// lift's `inEditableLocation`): never.
 /// port: ModularCar.CanPushNow
 #[crate::probe::hit]
 fn modular_vehicle(world: &World, pusher: Entity, target: Entity) -> bool {
@@ -95,8 +93,7 @@ fn modular_vehicle(world: &World, pusher: Entity, target: Entity) -> bool {
     if !is(world, target, "ModularCar") {
         return true;
     }
-    let alive = world.get::<Player>(pusher).is_some_and(|p| p.lifestate == life::ALIVE);
-    !(crate::world::safe_zone_trigger::in_safe_zone(world, pusher) && !alive)
+    !(crate::world::safe_zone_trigger::in_safe_zone(world, pusher) && !super::modular_car::lock::has_lock_permission(world, target, pusher))
 }
 
 /// port: BaseSiegeWeapon.CanPushNow

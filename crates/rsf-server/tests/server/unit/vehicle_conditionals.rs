@@ -79,7 +79,7 @@ fn conditionals_match_vanilla() {
             for (i, (cond, want)) in data.modules[&m.prefab].conditionals.iter().zip(active).enumerate() {
                 checked += 1;
                 let mut adjacent = || (at(m.first as isize - 1), at((m.first + m.taken) as isize));
-                let got = conditional_active(cond, *m, look(m), &mut adjacent, sockets, *health);
+                let got = conditional_active(cond, *m, look(m), &mut adjacent, sockets, *health, false);
                 if Some(got) != *want {
                     bad.push(format!("car {n} socket {} cond {i}: ours {got} vanilla {want:?}", m.first));
                 }
