@@ -149,7 +149,7 @@ impl Live<'_> {
         Some(VIRTUAL + v.parent.index_u32() as usize)
     }
 
-    /// Zone `zi` in world space: npcs.json's as loaded, a virtual one posed from its parent now.
+    /// Zone `zi` in world space: the world's as built, a virtual one posed from its parent now.
     pub(super) fn zone(&self, zi: usize) -> Option<Cow<'_, Zone>> {
         if zi < VIRTUAL {
             return self.data.zones.get(zi).map(Cow::Borrowed);

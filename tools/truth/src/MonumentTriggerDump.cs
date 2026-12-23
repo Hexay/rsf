@@ -50,13 +50,24 @@ namespace Rsf.Truth
             return false;
         }
 
-        public static void Triggers(Out o)
+        /// <summary>The placeable world prefabs' paths, sorted.</summary>
+        public static SortedSet<string> WorldPrefabs()
         {
-            var ser = new Ser(maxDepth: 4, maxList: 128);
             var paths = new SortedSet<string>(StringComparer.Ordinal);
             foreach (var p in GameManifest.Current.prefabProperties)
                 if (p.name.StartsWith(Autospawn, StringComparison.Ordinal) && Array.TrueForAll(Skip, s => !p.name.Contains(s)))
                     paths.Add(p.name);
+            return paths;
+        }
+
+        /// <summary>Monument prefabs are large: drops the processed copy before the next one loads.</summary>
+        public static void Drop(string path) =>
+            ((PrefabPreProcess)AccessTools.Field(typeof(GameManager), "preProcessed").GetValue(GameManager.server)).Invalidate(path);
+
+        public static void Triggers(Out o)
+        {
+            var ser = new Ser(maxDepth: 4, maxList: 128);
+            var paths = WorldPrefabs();
             var prefabs = new List<object>();
             var failed = new List<object>();
             foreach (var path in paths)
@@ -76,8 +87,7 @@ namespace Rsf.Truth
                     d["$entity"] = ent != null ? ent.PrefabName : null;
                     triggers.Add(d);
                 }
-                // monument prefabs are large: drop the processed copy before loading the next one
-                ((PrefabPreProcess)AccessTools.Field(typeof(GameManager), "preProcessed").GetValue(GameManager.server)).Invalidate(path);
+                Drop(path);
                 if (triggers.Count == 0) continue;
                 var rec = Out.Obj();
                 rec["path"] = path;

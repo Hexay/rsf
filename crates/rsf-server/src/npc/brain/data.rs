@@ -1,6 +1,6 @@
 //! What live NPC brains read at startup: truth `npcs.json` (`tools/truth/src/NpcDump.cs`) → each
 //! prefab's brain/navigator/agent config (`rsf_npc::prefab`), its decoded designs (the install's
-//! `cfg/ai/<Filename>`), and the `AIInformationZone`s with their points and paths.
+//! `cfg/ai/<Filename>`) and dwelling points; the world's zones (world_zones.rs) as brains use them.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -136,29 +136,6 @@ fn dwelling(d: &Value) -> Option<(u32, DwellingPoints)> {
     Some((d.get("prefabID")?.as_u64()? as u32, DwellingPoints { moves: list("movePoints").map(move_point).collect(), covers: cover_points(list("coverPoints")) }))
 }
 
-fn zone(z: &Value) -> Zone {
-    let b = z.get("areaBox");
-    let list = |k: &str| z.get(k).and_then(Value::as_array).into_iter().flatten();
-    let cover_index = super::grid::compact(list("coverPoints").map(active));
-    Zone {
-        grid: super::grid::parse(z, list("movePoints").count(), &cover_index),
-        position: v3(z.get("position")),
-        center: v3(b.and_then(|b| b.get("position"))),
-        extents: v3(b.and_then(|b| b.get("extents"))),
-        rotation: quat(b.and_then(|b| b.get("rotation"))),
-        virtual_: z.get("virtual").is_some_and(flag),
-        dungeon_wake: z.get("shouldSleepAI").is_some_and(flag) && z.get("$path").and_then(Value::as_str).is_some_and(|p| p.ends_with("/AIZ")),
-        move_points: list("movePoints").map(move_point).collect(),
-        cover_points: cover_points(list("coverPoints")),
-        paths: list("paths")
-            .map(|p| MovePath {
-                looped: p.get("loopMode").and_then(Value::as_str) != Some("Reverse"),
-                points: p.get("points").and_then(Value::as_array).into_iter().flatten().filter_map(|i| i.as_u64().map(|i| i as usize)).collect(),
-            })
-            .collect(),
-    }
-}
-
 fn path_params(p: &Value) -> PathParams {
     let n = p.get("navigator");
     let get = |k: &str| n.and_then(|n| n.get(k)).cloned().unwrap_or(Value::from(0));
@@ -178,8 +155,8 @@ pub fn designs_dir(rustnative: Option<&Path>) -> Option<PathBuf> {
     rustnative?.ancestors().map(|a| a.join("cfg/ai")).find(|d| d.is_dir())
 }
 
-/// `npcs.json` → every brain prefab whose design decodes.
-pub fn load(npcs: &Path, designs: &Path) -> Result<NpcData, String> {
+/// `npcs.json` → every brain prefab whose design decodes, over the world's `zones`.
+pub fn load(npcs: &Path, designs: &Path, zones: Vec<Zone>) -> Result<NpcData, String> {
     let text = std::fs::read_to_string(npcs).map_err(|e| format!("{}: {e}", npcs.display()))?;
     let v: Value = serde_json::from_str(&text).map_err(|e| format!("{}: {e}", npcs.display()))?;
     let raw: HashMap<u32, &Value> = v.get("prefabs").and_then(Value::as_array).into_iter().flatten().filter_map(|p| Some((p.get("prefabID")?.as_u64()? as u32, p))).collect();
@@ -196,7 +173,6 @@ pub fn load(npcs: &Path, designs: &Path) -> Result<NpcData, String> {
         let path = raw.get(&p.prefab_id).map_or_else(PathParams::default, |r| path_params(r));
         classes.insert(p.prefab_id, Arc::new(NpcClass { prefab: p, design, path }));
     }
-    let zones = v.get("zones").and_then(Value::as_array).into_iter().flatten().map(zone).collect();
     let dwellings = v.get("dwellings").and_then(Value::as_array).into_iter().flatten().filter_map(dwelling).collect();
     Ok(NpcData { classes, zones, dwellings, entity_zones: crate::npc::entity_zones::parse(&v) })
 }
