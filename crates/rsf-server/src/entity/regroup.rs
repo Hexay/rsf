@@ -24,15 +24,31 @@ pub fn grid_group(world: &World, e: Entity) -> u32 {
     cell_at(world, e, world_position(world, e))
 }
 
-/// [`grid_group`] for `SetParent(null, worldPositionStays: true)`: an owned held item (and what hangs on it)
-/// is placed from its owner's root, bones.json having no `Model` bones for the server's player.
+/// [`grid_group`] for `SetParent(null, worldPositionStays: true)`: a held item's `Transform` is local to its
+/// parent's bone (`Held::owner`: a player, a turret, the gun a mod sits on), so the walk goes on through it.
+/// bones.json has no player: its item is placed from its root.
 /// Gotcha: a dead owner's item unparents without `worldPositionStays` (`holster::unparent_to_cell`): `grid_group`.
-fn kill_group(world: &World, e: Entity) -> u32 {
-    let at = world_position(world, e);
-    let root = std::iter::successors(Some(e), |&e| super::bounds::parent_entity(world, e)).take(8).last().unwrap_or(e);
-    let owner = super::held::owner_player(world, root).and_then(|p| Some((p, world.get::<Transform>(p)?.position)));
-    let pos = owner.map_or(at, |(p, pos)| (rsf_physics::Vec3::from(pos) + super::bounds::rotation_of(world, p).rotate(at.into())).into());
-    cell_at(world, e, pos)
+/// TODO(exact): a turret's bone is at its rest pose, vanilla's follows the aim.
+fn kill_group(world: &mut World, e: Entity) -> u32 {
+    let (mut pos, mut at) = (rsf_physics::Vec3::ZERO, e);
+    for _ in 0..8 {
+        if world.get::<super::player::Player>(at).is_some() {
+            pos = rsf_physics::Vec3::from(world_position(world, at)) + super::bounds::rotation_of(world, at).rotate(pos);
+            break;
+        }
+        let (local_pos, local_rot, parent) = super::bounds::local_frame(world, at);
+        pos = local_pos + local_rot.rotate(pos);
+        at = if let Some(p) = parent {
+            p
+        } else {
+            let Some(p) = super::held::owner_player(world, at) else { break };
+            let bone = world.get::<super::held::Held>(at).map_or(0, |h| h.bone);
+            let bone = crate::children::parenting::bone_pose(world, p, bone).1;
+            pos = bone.pos + bone.rot.rotate(pos);
+            p
+        };
+    }
+    cell_at(world, e, pos.into())
 }
 
 fn cell_at(world: &World, e: Entity, pos: crate::math::Vec3) -> u32 {

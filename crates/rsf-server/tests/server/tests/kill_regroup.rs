@@ -5,15 +5,20 @@ use std::time::Duration;
 
 use bevy_ecs::prelude::*;
 use rsf_net::Packet;
+use rsf_physics::{quat, v3};
 use rsf_proto::generated::global::NetworkableId;
 use rsf_proto::generated::protobuf::ParentInfo;
 
 use super::gather::player;
 use super::harness::*;
 use crate::base::slots::Child;
-use crate::entity::{NetId, NetIndex, Transform, kill::kill, saved::Restored};
+use crate::entity::held::{Held, Vis};
+use crate::entity::{NetId, NetIndex, Networkable, Transform, kill::kill, saved::Restored, spawn::create_prefab};
 use crate::math::Vec3;
 use crate::testing::synthetic::BARREL;
+use crate::weapons::world_object::Parented;
+
+const ATTACH: u32 = 1_563_909_777;
 
 fn destroys(out: &[crate::net::NetCommand], id: u64) -> usize {
     packets(out, 1).iter().filter(|p| matches!(p, Packet::EntityDestroy(d) if d.id == id)).count()
@@ -60,6 +65,43 @@ fn a_killed_restored_child_keeps_its_parents_cell() {
         let mut r = w.get::<Restored>(e).unwrap().clone();
         r.0.parent = Some(Box::new(ParentInfo { uid: NetworkableId(parent.0), bone: 0 }));
         w.entity_mut(e).insert(r);
+    });
+    assert_eq!(n, 2);
+}
+
+/// A gun in a turret's bone: its owner is the turret, not a player (`MountedWeapon`, `AutoTurret`).
+fn in_turret(w: &mut World, gun: Entity, turret: NetId) {
+    w.entity_mut(gun).insert(Held {
+        item_uid: 0,
+        owner: Some(turret),
+        bone: ATTACH,
+        flags: 0,
+        vis: Vis::Invis,
+        holster_visible: false,
+    });
+}
+
+#[test]
+fn a_killed_turrets_gun_keeps_its_turrets_cell() {
+    assert_eq!(child_destroys(in_turret), 2, "an auto turret's");
+    let n = child_destroys(|w, e, turret| {
+        in_turret(w, e, turret);
+        let parent = w.resource::<NetIndex>().0[&turret];
+        w.entity_mut(e).insert(Parented { parent, bone: ATTACH, local_pos: v3(0.0, 0.0, 0.0), local_rot: quat(0.0, 0.0, 0.0, 1.0) });
+    });
+    assert_eq!(n, 2, "a mounted weapon's");
+}
+
+#[test]
+fn a_killed_guns_mod_keeps_the_boats_cell() {
+    let n = child_destroys(|w, weapon_mod, boat| {
+        let [turret, gun] = [(); 2].map(|()| create_prefab(w, BARREL, Vec3::ZERO, Vec3::ZERO, Vec3::new(1.0, 1.0, 1.0)).unwrap());
+        let id = |w: &World, e| w.get::<Networkable>(e).unwrap().id;
+        let parent = w.resource::<NetIndex>().0[&boat];
+        w.entity_mut(turret).insert(Parented { parent, bone: 0, local_pos: v3(0.0, 0.0, 0.0), local_rot: quat(0.0, 0.0, 0.0, 1.0) });
+        let (turret, gun_id) = (id(w, turret), id(w, gun));
+        in_turret(w, gun, turret);
+        in_turret(w, weapon_mod, gun_id);
     });
     assert_eq!(n, 2);
 }
