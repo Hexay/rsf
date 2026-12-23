@@ -11,7 +11,7 @@ use crate::entity::bounds::position;
 use crate::entity::inventory::PlayerInventory;
 use crate::entity::life_story::add_life_stat;
 use crate::entity::player::Player;
-use crate::entity::{Networkable, held_parent, network, rpc, world_item};
+use crate::entity::{Networkable, network, rpc, world_item};
 use crate::item::moves::BELT;
 use crate::truth::{Prefabs, StringPool};
 
@@ -37,12 +37,13 @@ pub fn drop_active(world: &mut World, e: Entity, position: rsf_physics::Vec3, ve
     if crate::plugins::interact_hooks::player_drop_active_item(world, e, uid) {
         return;
     }
-    let item = world
-        .get_mut::<PlayerInventory>(e)
-        .and_then(|mut inv| inv.containers.0[BELT].remove(uid));
-    let Some(mut item) = item else { return };
-    held_parent::on_left_player(world, &mut item);
-    world_item::drop_moving(world, item, position.into(), velocity);
+    let taken = world.get_mut::<PlayerInventory>(e).and_then(|mut inv| {
+        let belt = &mut inv.containers.0[BELT];
+        let slot = belt.items[belt.find(uid)?].position;
+        Some((belt.remove(uid)?, slot))
+    });
+    let Some((item, slot)) = taken else { return };
+    world_item::drop_held(world, item, (e, slot), position.into(), velocity);
     if let Some(mut inv) = world.get_mut::<PlayerInventory>(e) {
         inv.active_item = 0;
     }
