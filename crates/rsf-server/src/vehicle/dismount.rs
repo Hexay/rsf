@@ -113,8 +113,15 @@ fn invalid_dismount(world: &mut World, player: Entity, seat: Entity) {
         client_rpc(&mut world.resource_mut::<Outbox>(), conn, id, FORCE_POSITION_TO, vector_arg(res));
     }
     crate::combat::commands::suicide(world, player);
+    arcade_dismounted(world, player, seat);
     update_mount_flags(world, seat);
     world.entity_mut(seat).insert(NetworkDirty);
+}
+
+fn arcade_dismounted(world: &mut World, player: Entity, seat: Entity) {
+    if let Some(v) = super::base_vehicle::vehicle_parent(world, seat) {
+        crate::deployable::games::arcade::player_dismounted(world, v, player);
+    }
 }
 
 fn leave_seat(world: &mut World, player: Entity, seat: Entity) {
@@ -219,6 +226,7 @@ pub(super) fn leave_in_place(world: &mut World, player: Entity, m: Mounted, seat
         if let Some(v) = super::base_vehicle::vehicle_parent(world, m.seat) {
             super::base_vehicle::player_dismounted(world, v, player);
         }
+        arcade_dismounted(world, player, m.seat);
         update_mount_flags(world, m.seat);
         super::ballista::on_dismounted(world, m.seat);
     }
@@ -276,6 +284,7 @@ pub fn dismount_player(world: &mut World, player: Entity, seat: Entity, pinned: 
     move_position(world, player, res);
     send_network_update_immediate(world, player);
     crate::entity::player_model::send_model_state(world, player, true);
+    arcade_dismounted(world, player, seat);
     if let (Some(conn), Some(id)) = (world.get::<Player>(player).and_then(|p| p.owner), world.get::<Networkable>(player).map(|n| n.id)) {
         client_rpc(&mut world.resource_mut::<Outbox>(), conn, id, FORCE_POSITION_TO, vector_arg(res));
         let reset = world.resource::<StringPool>().get("ForceResetRotation");

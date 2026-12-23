@@ -222,6 +222,9 @@ pub(crate) fn attempt_mount(world: &mut World, player: Entity, seat: Entity) -> 
         Outcome::Unpinned => anchor_position(world, seat).into(),
     };
     mount_player(world, player, seat, pos);
+    if let Some(v) = super::base_vehicle::vehicle_parent(world, seat).filter(|&v| super::base_vehicle::player_is_mounted(world, v, player)) {
+        crate::deployable::games::arcade::player_mounted(world, v, player);
+    }
     Ok(())
 }
 
