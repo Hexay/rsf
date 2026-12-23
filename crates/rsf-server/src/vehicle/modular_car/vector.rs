@@ -61,7 +61,7 @@ pub fn can_move_from(world: &mut World, v: &Vector) -> Result<Option<Json>, Stri
     // vanilla's answer carries the module's reason even when it allows the move
     let reason = match answer {
         Err(reason) => Some(reason),
-        Ok(()) => edit::get_module_for_item(world, car, &item).map(|m| edit::cannot_be_moved_now_reason(world, m)),
+        Ok(()) => edit::get_module_for_item(world, car, &item).and_then(|m| edit::cannot_be_moved_now_reason(world, m)),
     };
     let reason = reason.map(|(token, english)| json!({"english": english, "token": token}));
     Ok(Some(json!({"allowed": answer.is_ok(), "reasonForFailure": reason})))

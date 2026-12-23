@@ -114,12 +114,21 @@ fn occupant(world: &World, l: &CarLift) -> Option<Entity> {
     car_occupant(world, l).filter(|&c| networkable_port::is_fully_spawned(world, c))
 }
 
-/// `OnFlagsChanged`'s UpdateOccupantMode (`rsf_io::garage`), here for changes made inside and outside the graph.
-pub fn on_flags_changed(world: &mut World, e: Entity, new: i32) {
-    let Some(l) = world.get::<CarLift>(e) else { return };
+/// `OnFlagsChanged`, for changes made inside and outside the graph.
+pub fn on_flags_changed(world: &mut World, e: Entity) {
+    if world.get::<CarLift>(e).is_some() {
+        update_occupant_mode(world, e);
+    }
+}
+
+/// port: ModularCarGarage.UpdateOccupantMode — `rsf_io::garage`'s, on the flags the world has.
+#[crate::probe::port(this = lift)]
+fn update_occupant_mode(world: &mut World, lift: Entity) {
+    let Some(l) = world.get::<CarLift>(lift) else { return };
     let Some(car) = occupant(world, l) else { return };
     let editable = l.garage.has_editable_occupant && l.garage.vehicle_lift_state == LiftState::Up;
-    lift_hold::set_mode(world, car, editable, new & flags::ON != 0);
+    let on = flags::has(world, lift, flags::ON);
+    lift_hold::set_mode(world, car, editable, on);
 }
 
 /// `MoveLiftUp` / `MoveLiftDown`, from InvokeHandler.

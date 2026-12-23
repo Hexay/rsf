@@ -103,7 +103,7 @@ mod persist_boot_cache;
 mod persist_write;
 mod plugins_effects;
 mod populate_collider_pins;
-mod probe;
+pub(crate) mod probe;
 mod probe_trace;
 mod rand;
 mod rand_lend;

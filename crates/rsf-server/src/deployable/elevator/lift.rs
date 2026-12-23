@@ -234,8 +234,7 @@ pub fn rpc_raise_lower_floor(world: &mut World, rpc: &Rpc) -> Result<(), RpcErro
     let old = ctx::flags(world, l);
     let mut new = old | if up { RESERVED1 } else { RESERVED2 };
     new = if target == i32::MIN || target == i32::MAX { new | RESERVED6 } else { new & !RESERVED6 };
-    crate::base::flags::set_local(world, l, new & !old, true);
-    crate::base::flags::set_local(world, l, old & !new, false);
+    crate::base::flags::replace_local(world, l, new);
     if new != old {
         ctx::update(world, l);
     }

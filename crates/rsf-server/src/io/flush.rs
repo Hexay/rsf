@@ -29,9 +29,7 @@ pub(super) fn flush(world: &mut World, mut s: IoState) {
     gearbox::write_back(world, gears);
     tank::write_back(world, tanks);
     for (e, new) in changed {
-        let old = ctx::flags(world, e);
-        ctx::set_local(world, e, new & !old, true);
-        ctx::set_local(world, e, old & !new, false);
+        ctx::replace_local(world, e, new);
     }
     for ((_, send), e) in sends.into_iter().zip(ents) {
         let Some(e) = e.filter(|&e| world.get_entity(e).is_ok()) else { continue };

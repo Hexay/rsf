@@ -146,6 +146,20 @@ fn a_bare_chassis_is_destroyed_ten_seconds_after_the_call_and_not_from_afar() {
 }
 
 #[test]
+fn a_flag_the_graph_sets_runs_on_flags_changed_once() {
+    use crate::probe::{ProbeConfig, Probes};
+    use crate::unit::probe::{Sink, lines};
+    let mut r = Rig::new(false, false);
+    r.run(3.0);
+    let sink = Sink::default();
+    let cfg = ProbeConfig::parse("[[probe]]\nfn = \"ModularCarGarage.UpdateOccupantMode\"\n").unwrap();
+    r.w().insert_resource(Probes::new(cfg, 0.0, Box::new(sink.clone())));
+    send(&mut r, "RPC_StartDestroyingChassis");
+    assert!(lift_has(&mut r, RESERVED6));
+    assert_eq!(lines(&sink).len(), 1);
+}
+
+#[test]
 fn a_stopped_destroy_leaves_the_chassis_and_one_with_modules_never_starts() {
     let mut r = Rig::new(false, false);
     r.run(3.0);
