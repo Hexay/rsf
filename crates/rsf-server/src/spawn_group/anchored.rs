@@ -15,7 +15,7 @@ use crate::math::unity::{look_rotation, rotate};
 use crate::spawn::quat::Quat;
 use crate::weapons::world_object::Parented;
 
-pub(crate) use super::data::group as parse;
+pub use super::data::group as parse;
 
 #[crate::probe::hit]
 /// port: SpawnGroup.Awake of the anchor's groups as they activate (`RefreshActiveLayout`): the

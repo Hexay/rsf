@@ -74,8 +74,7 @@ pub const HELI_UPDATE: &str = "PlayerHelicopter.UpdateNetwork";
 
 /// port: PlayerHelicopter.ServerInit — `InvokeRandomized(UpdateNetwork, 0, 0.2, 0.05)` and
 /// `InvokeRandomized(DecayTick, Random.Range(30, 60), 60, 6)`. Under lockstep both go on the
-/// shared invoke list (their jitter is a DoTick draw; DecayTick is cadence only: its gate holds
-/// for 600 s past `ServerInit`'s `realtimeSinceStartup`); else UpdateNetwork keeps the vehicle's
+/// shared invoke list (their jitter is a DoTick draw; DecayTick: `vehicle::decay`); else UpdateNetwork keeps the vehicle's
 /// own cadence (`vehicle::frame`).
 #[crate::probe::hit]
 pub fn heli_server_init(world: &mut World, e: Entity) {
@@ -94,7 +93,7 @@ pub const SUB_UPDATE: &str = "BaseSubmarine.UpdateClients";
 
 /// port: BaseSubmarine.ServerInit — `InvokeRandomized(UpdateClients, 0, 0.15, 0.02)` and
 /// `InvokeRandomized(SubmarineDecay, Random.Range(30, 60), 60, 6)`, on the shared list under
-/// lockstep as [`heli_server_init`]'s (SubmarineDecay cadence only).
+/// lockstep as [`heli_server_init`]'s.
 #[crate::probe::hit]
 pub fn sub_server_init(world: &mut World, e: Entity) {
     let decay = crate::rand::unpinned_range(world, "BaseSubmarine.ServerInit", 30.0, 60.0);

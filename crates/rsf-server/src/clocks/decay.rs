@@ -16,10 +16,22 @@ use crate::entity::saved::Restored;
 use crate::privilege::decay::{hurt_decay, recorded_on_decay};
 use crate::truth::Prefabs;
 
-/// `modularcar.outsidedecayminutes`.
-const CAR_DECAY_MINUTES: f32 = 864.0;
-/// `hotairballoon.outsidedecayminutes`.
-const BALLOON_DECAY_MINUTES: f32 = 180.0;
+fn minutes(world: &World, var: &str, def: f32) -> f32 {
+    crate::conn::convars::float(world, var, def)
+}
+
+pub(crate) fn balloon_minutes(world: &World) -> f32 {
+    minutes(world, "hotairballoon.outsidedecayminutes", 180.0)
+}
+
+pub(crate) fn bike_minutes(world: &World) -> f32 {
+    minutes(world, "bike.outsidedecayminutes", 1440.0)
+}
+
+pub(crate) fn heli_minutes(world: &World, outside: bool) -> f32 {
+    let (var, def) = if outside { ("playerhelicopter.outsidedecayminutes", 480.0) } else { ("playerhelicopter.insidedecayminutes", 2880.0) };
+    minutes(world, var, def)
+}
 
 fn restored(world: &World, id: u64) -> Option<Entity> {
     entity(world, id).filter(|&e| world.get::<Restored>(e).is_some())
@@ -59,10 +71,10 @@ fn vehicle_decay(world: &mut World, e: Entity, outside: bool) {
         crate::vehicle::siege_tower::decay_tick(world, e, outside, max);
     } else if info.is("Bike") {
         if outside {
-            self_decay(world, e, 1.0 / BIKE_DECAY_MINUTES);
+            self_decay(world, e, 1.0 / bike_minutes(world));
         }
     } else if info.is("PlayerHelicopter") {
-        self_decay(world, e, 1.0 / if outside { HELI_OUTSIDE_MINUTES } else { HELI_INSIDE_MINUTES });
+        self_decay(world, e, 1.0 / heli_minutes(world, outside));
     } else if info.is("MotorRowboat") {
         if !crate::base::flags::has(world, e, crate::base::flags::BROKEN) {
             let m = boat_minutes(world, "motorrowboat");
@@ -74,11 +86,6 @@ fn vehicle_decay(world: &mut World, e: Entity, outside: bool) {
     }
 }
 
-/// `bike.outsidedecayminutes`; `minicopter`/`PlayerHelicopter` `outsidedecayminutes`,
-/// `insidedecayminutes`.
-const BIKE_DECAY_MINUTES: f32 = 1440.0;
-const HELI_OUTSIDE_MINUTES: f32 = 480.0;
-const HELI_INSIDE_MINUTES: f32 = 2880.0;
 /// `WaterVehicleDecay`'s `decayTickRate` (every caller passes 60).
 pub(crate) const BOAT_DECAY_TICK: f32 = 60.0;
 
@@ -95,11 +102,8 @@ pub(crate) fn boat_minutes(world: &World, class: &str) -> BoatMinutes {
     BoatMinutes { outside: var("outsidedecayminutes", 180.0), deep: var("deepwaterdecayminutes", 120.0), start_delay: var("decaystartdelayminutes", 45.0) }
 }
 
-/// port: Bike.BikeDecay past their gates: `Hurt(MaxHealth × frac,
-/// Decay, this, useProtection: false)`.
-/// port: PlayerHelicopter.DecayTick
-#[crate::probe::hit]
-fn self_decay(world: &mut World, e: Entity, frac: f32) {
+/// `Hurt(MaxHealth × frac, Decay, this, useProtection: false)`.
+pub(crate) fn self_decay(world: &mut World, e: Entity, frac: f32) {
     let amount = max_health(world, e) * frac;
     hurt_decay(world, e, amount, Some(e), false);
 }
@@ -141,11 +145,10 @@ fn water_decay_past_gate(world: &mut World, e: Entity, decay_tick_rate: f32, out
     }
 }
 
-/// port: ModularCar.DecayTick past its gate (not destroyed, on, immune, dead or within 10 min of
-/// the engine running) → `DoDecayDamage`: every module takes the largest module's share.
-#[crate::probe::hit]
-fn car_decay(world: &mut World, e: Entity, outside: bool) {
-    let mut num = 1.0 / CAR_DECAY_MINUTES;
+/// ModularCar.DecayTick past its gate (not destroyed, on, immune, dead or within 10 min of
+/// the engine running: `vehicle::decay`) → `DoDecayDamage`: every module takes the largest module's share.
+pub(crate) fn car_decay(world: &mut World, e: Entity, outside: bool) {
+    let mut num = 1.0 / minutes(world, "modularcar.outsidedecayminutes", 864.0);
     if !outside {
         num *= 0.1;
     }
@@ -154,11 +157,10 @@ fn car_decay(world: &mut World, e: Entity, outside: bool) {
     crate::vehicle::engine::car::do_decay_damage(world, e, &modules, max * num);
 }
 
-/// port: HotAirBalloon.DecayTick past its gate (alive, not blasted for 600 s, not a fully
+/// HotAirBalloon.DecayTick past its gate (`vehicle::decay`: alive, not blasted for 600 s, not a fully
 /// inflated balloon that moved): `Hurt(MaxHealth / outsidedecayminutes)` outside or inflated,
 /// without protection, on the restored balloon or a dormant record (`horse::Target`). False: not a
 /// balloon.
-#[crate::probe::hit]
 fn balloon_decay(world: &mut World, uid: u64, outside: bool) -> bool {
     let Some((target, rec)) = super::horse::record(world, uid) else { return false };
     let prefab = rec.base_networkable.as_deref().map_or(0, |n| n.prefab_id);
@@ -171,6 +173,6 @@ fn balloon_decay(world: &mut World, uid: u64, outside: bool) -> bool {
         return true;
     }
     let Some(max) = (if c.max_health_override > 0.0 { Some(c.max_health_override) } else { start }) else { return true };
-    super::horse::hurt_target(world, target, c.health, max * (1.0 / BALLOON_DECAY_MINUTES));
+    super::horse::hurt_target(world, target, c.health, max * (1.0 / balloon_minutes(world)));
     true
 }

@@ -5,7 +5,7 @@ use bevy_ecs::prelude::*;
 use rsf_vehicle::{Kind, Vehicle};
 
 use super::Engine;
-use crate::clocks::decay::{BOAT_DECAY_TICK, boat_minutes, water_vehicle_decay};
+use crate::clocks::decay::{BOAT_DECAY_TICK, BoatMinutes, boat_minutes, water_vehicle_decay};
 
 /// `BaseBoat.preventDecayIndoors` (prefab).
 pub fn prevent_decay_indoors(world: &World, e: Entity) -> bool {
@@ -17,8 +17,7 @@ fn rowboat(world: &World, e: Entity) -> Option<&Vehicle> {
 }
 
 /// port: MotorRowboat.ServerInit — after BaseBoat's (`timeSinceLastUsedFuel = 0` is the model's):
-/// `InvokeRandomized(BoatDecay, Random.Range(30, 60), 60, 6)`: cadence only on lockstep's handler (a
-/// loaded boat's is `determinism::start`'s table); the decay itself is [`boat_decay`]'s model.
+/// `InvokeRandomized(BoatDecay, Random.Range(30, 60), 60, 6)` (a loaded boat's: `determinism::start_list`).
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     let first = crate::rand::range(world, "MotorRowboat.ServerInit", 30.0, 60.0);
@@ -27,16 +26,22 @@ pub fn server_init(world: &mut World, e: Entity) {
 
 pub const DECAY: &str = "MotorRowboat.BoatDecay";
 
+fn tug_minutes(world: &World) -> BoatMinutes {
+    let minutes = crate::conn::convars::float(world, "tugboat.tugdecayminutes", 2160.0);
+    BoatMinutes { outside: minutes, deep: minutes, start_delay: crate::conn::convars::float(world, "tugboat.tugdecaystartdelayminutes", 1440.0) }
+}
+
 /// port: MotorRowboat.BoatDecay — none while `IsDying` (Broken), else `WaterVehicleDecay(this, 60,
 /// timeSinceLastUsedFuel, motorrowboat's decay convars, preventDecayIndoors)`.
+/// port: Tugboat.BoatDecay — tugboat's own convars, `tugdecayminutes` for both rates.
 #[crate::probe::hit]
 pub fn boat_decay(world: &mut World, e: Entity) {
     if crate::vehicle::boat_load::is_dying(world, e) {
         return;
     }
-    let Some(last_used_fuel) = rowboat(world, e).map(|v| v.boat.last_used_fuel) else { return };
+    let Some((last_used_fuel, tug)) = rowboat(world, e).map(|v| (v.boat.last_used_fuel, v.boat.tug)) else { return };
     let since = crate::determinism::start::time(world) - last_used_fuel;
-    let m = boat_minutes(world, "motorrowboat");
+    let m = if tug { tug_minutes(world) } else { boat_minutes(world, "motorrowboat") };
     let prevent = prevent_decay_indoors(world, e);
     water_vehicle_decay(world, e, BOAT_DECAY_TICK, since, m.outside, m.deep, m.start_delay, prevent);
 }

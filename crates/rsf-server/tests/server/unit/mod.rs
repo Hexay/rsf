@@ -61,6 +61,8 @@ mod events_heli_parent;
 mod gather_dispenser;
 mod gather_stream_pins;
 mod guns_math;
+mod invoke_actions;
+mod invoke_scan;
 mod io_plugin_hooks;
 mod item_contents;
 mod item_cooking;

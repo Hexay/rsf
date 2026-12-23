@@ -49,7 +49,7 @@ pub mod inventory;
 pub(crate) mod inventory_tick;
 mod inventory_cook;
 pub mod invoke;
-mod invoke_actions;
+pub mod invoke_actions;
 pub mod invoke_fixed;
 pub mod invoke_handler;
 pub mod invoke_lockstep;

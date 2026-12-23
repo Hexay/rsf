@@ -35,6 +35,7 @@ pub mod torpedo;
 pub mod train;
 pub mod train_car;
 pub mod train_damage;
+pub mod train_decay;
 pub mod train_phantom;
 pub mod train_signal;
 mod train_signal_fields;

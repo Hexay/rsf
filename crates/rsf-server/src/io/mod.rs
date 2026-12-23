@@ -192,7 +192,13 @@ pub fn with_io_lent<R>(world: &mut World, always: bool, f: impl FnOnce(&mut Io) 
                 });
             }
             m if device::host_invoke(world, e, id, m) => {}
-            _ => fuse::tick_decay(world, e),
+            rsf_io::tick::DECAY_TICK => fuse::tick_decay(world, e),
+            m => {
+                static WARNED: std::sync::Mutex<std::collections::BTreeSet<&str>> = std::sync::Mutex::new(std::collections::BTreeSet::new());
+                if WARNED.lock().is_ok_and(|mut w| w.insert(m)) {
+                    tracing::warn!(target: "rsf_server::invoke", "io invoke {m} of entity {id} has no action");
+                }
+            }
         }
     }
     r
