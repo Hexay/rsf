@@ -106,6 +106,7 @@ pub mod server_fall;
 pub mod swap_hotbar;
 pub mod rpc_server;
 pub mod sash;
+pub mod scheduled_death;
 pub mod secondary;
 pub mod shield;
 pub mod sleep_time;

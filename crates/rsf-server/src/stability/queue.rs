@@ -137,10 +137,14 @@ pub fn notify_neighbours(world: &mut World, b: Bounds) {
     }
 }
 
-/// port: OBB.ToBounds — the axis-aligned box around an entity's world bounds.
-#[crate::probe::hit]
+/// `WorldSpaceBounds().ToBounds()`.
 pub(crate) fn aabb_bounds(world: &World, e: Entity) -> Option<Bounds> {
-    let obb = world_bounds(world, e)?;
+    world_bounds(world, e).map(|obb| to_bounds(&obb))
+}
+
+/// port: OBB.ToBounds
+#[crate::probe::hit]
+pub(crate) fn to_bounds(obb: &rsf_physics::vanilla::Obb) -> Bounds {
     let (r, u, f) = (
         obb.right * obb.extents.x,
         obb.up * obb.extents.y,
@@ -156,10 +160,10 @@ pub(crate) fn aabb_bounds(world: &World, e: Entity) -> Option<Bounds> {
         }
     }
     let extents = (aabb.max - aabb.min) * 0.5;
-    Some(Bounds {
+    Bounds {
         center: aabb.min + extents,
         extents,
-    })
+    }
 }
 
 /// port: StabilityEntity.UpdateSurroundingEntities — queue the world bounds for `NotifyNeighbours`.

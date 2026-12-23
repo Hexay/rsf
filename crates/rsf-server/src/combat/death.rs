@@ -66,18 +66,19 @@ pub fn drop_active(world: &mut World, e: Entity, position: rsf_physics::Vec3, ve
 }
 
 /// port: BasePlayer.LifeStoryLogDeath — `deathInfo` from the death blow (attacker, its distance,
-/// the weapon's short prefab name, the bone), else the last attacker within 60 s.
+/// the weapon's short prefab name, the bone), else the last attacker within 60 s; on top of the
+/// `SetOverrideDeathBlow` one, which only a player with a life story uses up.
 #[crate::probe::hit]
 fn death_info(
-    world: &World,
+    world: &mut World,
     e: Entity,
     blow: Option<DeathBlow>,
     last: usize,
 ) -> PlayerLifeStoryDeathInfo {
-    let mut d = PlayerLifeStoryDeathInfo {
-        last_damage_type: last as i32,
-        ..Default::default()
-    };
+    let logged = world.get::<Player>(e).is_some_and(|p| p.life_story.is_some());
+    let mut d = logged.then(|| state(world, e).override_death_info.take()).flatten().unwrap_or_default();
+    d.last_damage_type = last as i32;
+    let world: &World = world;
     let attacker = |d: &mut PlayerLifeStoryDeathInfo, a: Entity| super::attacker_info::attacker_info(world, a, d);
     match blow {
         Some(b) => {

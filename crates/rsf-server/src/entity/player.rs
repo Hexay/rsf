@@ -287,7 +287,7 @@ pub fn end_sleeping(world: &mut World, e: Entity) {
 pub fn end_sleeping_invokes(world: &mut World, e: Entity) -> f32 {
     use super::inventory_tick::{INVENTORY_UPDATE, TEAM_UPDATE, UPDATE_CLAN_LAST_SEEN};
     use super::invoke_handler::invoke_randomized;
-    super::invoke_handler::cancel_invoke(world, e, super::respawn::SCHEDULED_DEATH);
+    super::invoke_handler::cancel_invoke(world, e, super::scheduled_death::SCHEDULED_DEATH);
     let repeat = 0.1 * crate::rand::unpinned_range(world, "BasePlayer.EndSleeping", 0.99, 1.01);
     invoke_randomized(world, e, INVENTORY_UPDATE, 1.0, repeat, 0.0);
     if crate::teams::MAX_TEAM_SIZE > 0 {
