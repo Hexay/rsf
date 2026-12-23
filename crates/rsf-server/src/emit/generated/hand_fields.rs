@@ -377,6 +377,10 @@ macro_rules! T_BaseEntity_generated { () => {
     #[allow(non_snake_case)]
     fn BaseEntity__RemoveFromTriggers(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "BaseEntity.RemoveFromTriggers", Some(this), |cx| crate::emit::emitted::emit_BaseEntity__RemoveFromTriggers(cx, this)) }
     #[allow(non_snake_case)]
+    fn BaseEntity__SV_PackedSyncVarNetStart(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "BaseEntity.SV_PackedSyncVarNetStart", Some(this), |cx| crate::emit::emitted::emit_BaseEntity__SV_PackedSyncVarNetStart(cx, this)) }
+    #[allow(non_snake_case)]
+    fn BaseEntity__SV_PackedSyncVarSendQueue(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "BaseEntity.SV_PackedSyncVarSendQueue", Some(this), |cx| crate::emit::emitted::emit_BaseEntity__SV_PackedSyncVarSendQueue(cx, this)) }
+    #[allow(non_snake_case)]
     fn BaseEntity__ShouldInheritNetworkGroup(&mut self, this: Self::R) -> bool {
         match self.dispatch(this, &["BaseCorpse", "BaseEntity", "BasePlayer", "CCTV_RC", "CargoShipContainer", "Drone", "DroppedItem", "DroppedItemContainer", "FireBall", "HelicopterDebris"]) {
             0 => rsf_emit::Core::routed(self, "BaseCorpse.ShouldInheritNetworkGroup", Some(this), |cx| crate::emit::emitted::emit_BaseCorpse__ShouldInheritNetworkGroup(cx, this)),
@@ -422,6 +426,8 @@ macro_rules! T_BaseEntity_generated { () => {
     fn BaseEntity___forceUpdateTriggersCallback(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseEntity", "_forceUpdateTriggersCallback") }
     #[allow(non_snake_case)]
     fn BaseEntity___name(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseEntity", "_name") }
+    #[allow(non_snake_case)]
+    fn BaseEntity___sendPackedSyncVarQueueAction(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseEntity", "_sendPackedSyncVarQueueAction") }
     #[allow(non_snake_case)]
     fn BaseEntity___serverSyncVarQueue(&mut self, this: Self::R) -> u32 { self.part_get_of(this, "BaseEntity", "_serverSyncVarQueue") }
     #[allow(non_snake_case)]
@@ -475,6 +481,8 @@ macro_rules! T_BaseEntity_generated { () => {
     fn set_BaseEntity___forceUpdateTriggersCallback(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseEntity", "_forceUpdateTriggersCallback", v) }
     #[allow(non_snake_case)]
     fn set_BaseEntity___name(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseEntity", "_name", v) }
+    #[allow(non_snake_case)]
+    fn set_BaseEntity___sendPackedSyncVarQueueAction(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseEntity", "_sendPackedSyncVarQueueAction", v) }
     #[allow(non_snake_case)]
     fn set_BaseEntity___serverSyncVarQueue(&mut self, this: Self::R, v: u32) { self.part_set_of(this, "BaseEntity", "_serverSyncVarQueue", v) }
     #[allow(non_snake_case)]
@@ -638,6 +646,21 @@ macro_rules! T_BaseMountable_generated { () => {
 #[allow(unused_macros)]
 macro_rules! T_BaseNetworkable_generated { () => {
     #[allow(non_snake_case)]
+    fn BaseNetworkable__CanUseNetworkCache(&mut self, this: Self::R, connection_: Self::R) -> bool {
+        match self.dispatch(this, &["ApartmentBuilding", "ApartmentRoom", "AutoTurret", "BaseEntity", "BaseNetworkable", "BasePlayer", "BaseProjectile", "BuildingPrivlidge", "CodeLock", "DeepSeaManager", "DisplayingBoxStorage", "RentableShop", "SleepingBag"]) {
+            2 => rsf_emit::Core::routed(self, "AutoTurret.CanUseNetworkCache", Some(this), |cx| crate::emit::emitted::emit_AutoTurret__CanUseNetworkCache(cx, this, connection_)),
+            3 => rsf_emit::Core::routed(self, "BaseEntity.CanUseNetworkCache", Some(this), |cx| crate::emit::emitted::emit_BaseEntity__CanUseNetworkCache(cx, this, connection_)),
+            7 => rsf_emit::Core::routed(self, "BuildingPrivlidge.CanUseNetworkCache", Some(this), |cx| crate::emit::emitted::emit_BuildingPrivlidge__CanUseNetworkCache(cx, this, connection_)),
+            8 => rsf_emit::Core::routed(self, "CodeLock.CanUseNetworkCache", Some(this), |cx| crate::emit::emitted::emit_CodeLock__CanUseNetworkCache(cx, this, connection_)),
+            9 => rsf_emit::Core::routed(self, "DeepSeaManager.CanUseNetworkCache", Some(this), |cx| crate::emit::emitted::emit_DeepSeaManager__CanUseNetworkCache(cx, this, connection_)),
+            10 => rsf_emit::Core::routed(self, "DisplayingBoxStorage.CanUseNetworkCache", Some(this), |cx| crate::emit::emitted::emit_DisplayingBoxStorage__CanUseNetworkCache(cx, this, connection_)),
+            12 => rsf_emit::Core::routed(self, "SleepingBag.CanUseNetworkCache", Some(this), |cx| crate::emit::emitted::emit_SleepingBag__CanUseNetworkCache(cx, this, connection_)),
+            _ => rsf_emit::unbound("BaseNetworkable.CanUseNetworkCache(Connection): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
+    fn BaseNetworkable__EntityMemoryStreamPool(&mut self) -> Self::R { self.static_get("BaseNetworkable.EntityMemoryStreamPool") }
+    #[allow(non_snake_case)]
     fn BaseNetworkable__GetSubscribers(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "BaseNetworkable.GetSubscribers", Some(this), |cx| crate::emit::emitted::emit_BaseNetworkable__GetSubscribers(cx, this)) }
     #[allow(non_snake_case)]
     fn BaseNetworkable__HasParent(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "BaseNetworkable.HasParent", Some(this), |cx| crate::emit::emitted::emit_BaseNetworkable__HasParent(cx, this)) }
@@ -647,6 +670,59 @@ macro_rules! T_BaseNetworkable_generated { () => {
     fn BaseNetworkable__OnKilled__nv(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "BaseNetworkable.OnKilled", Some(this), |cx| crate::emit::emitted::emit_BaseNetworkable__OnKilled(cx, this)) }
     #[allow(non_snake_case)]
     fn BaseNetworkable__PostInitShared__nv(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "BaseNetworkable.PostInitShared", Some(this), |cx| crate::emit::emitted::emit_BaseNetworkable__PostInitShared(cx, this)) }
+    #[allow(non_snake_case)]
+    fn BaseNetworkable__Save(&mut self, this: Self::R, info_: Self::R) {
+        match self.dispatch(this, &["ApartmentBuilding", "ApartmentDoor", "ApartmentLock", "ApartmentMailbox", "ApartmentRoom", "ApartmentUpkeepTerminal", "AssociatedSculptureStorage", "AttackHelicopter", "AttackHelicopterRockets", "AttackHelicopterTurret", "AudioVisualisationEntity", "AutoTurret", "BallistaGun", "BaseAnimalRagdoll", "BaseArcadeMachine", "BaseBoat", "BaseCardGameEntity", "BaseCombatEntity", "BaseCorpse", "BaseEntity", "BaseFishingRod", "BaseGameMode", "BaseMelee", "BaseModularVehicle", "BaseMountable", "BaseNetworkable", "BaseNpc", "BaseOven", "BasePlayer", "BasePortal", "BaseProjectile", "BaseRagdoll", "BaseSculpture", "BaseSubmarine", "BaseVehicle", "BaseVehicleModule", "BatteringRam", "Beehive", "Bike", "BoatAI", "BoatBuildingBlock", "BoatBuildingStation", "BradleyAPC", "BuildingBlock", "BuildingPrivilegeRetro", "BuildingPrivlidge", "BuriedItems", "CCTV_RC", "CardGamePlayerStorage", "CardReader", "CargoPlane", "CargoShip", "CargoShipContainer", "CarvablePumpkin", "Cassette", "Catapult", "Chainsaw", "ChickenCoop", "ChristmasLights", "CinematicScenePlaybackEntity", "ClanManager", "CoalingTower", "CodeLock", "CommandBlock", "ComputerStation", "ConnectedSpeaker", "ConstructableEntity", "ContainerCorpse", "ContainerIOEntity", "DartsGameBoard", "DecayEntity", "DeepSeaManager", "DeepSeaPortal", "DeliveryDrone", "DeployableBoomBox", "Detonator", "DieselEngine", "DigitalClock", "DisplayingBoxStorage", "DiverPropulsionVehicle", "Door", "DoorManipulator", "Drone", "DroppedItemContainer", "DudTimedExplosive", "EggHuntEvent", "ElectricBattery", "ElectricGenerator", "ElectricOven", "ElectricWaterWheel", "ElectricWindmill", "ElectricalBranch", "Elevator", "ElevatorLift", "ElevatorStatic", "EnvSync", "ExcavatorArm", "ExcavatorSignalComputer", "FarmableAnimal", "FishMount", "FlagTogglePhotoFrame", "FlameThrower", "FrankensteinTable", "GameModeCapturePoint", "GrowableEntity", "HBHFSensor", "HackableLockedCrate", "HalloweenDungeon", "HarborCraneContainerPickup", "HarborCraneStatic", "HeadEntity", "HeldBoomBox", "HeldEntity", "HitchTrough", "HorseCorpse", "HotAirBalloon", "HuntingTrophy", "IOEntity", "IndustrialConveyor", "IndustrialCrafter", "IndustrialStorageAdaptor", "InvisibleVendingMachine", "ItemBasedFlowRestrictor", "KeyLock", "Landmine", "LegacyShelter", "LiquidWeapon", "LockOnLauncher", "LockedByEntCrate", "LootContainer", "LootableCorpse", "MLRS", "MagnetCrane", "Mailbox", "Mannequin", "MapEntity", "MapMarkerMissionProvider", "MarketTerminal", "Marketplace", "MicrophoneStand", "MiningQuarry", "MixingTable", "MobilePhone", "ModularCar", "ModularCarGarage", "ModularCarRadio", "MonumentBlocker", "MortarEntityOld", "MotorRowboat", "MountedWeapon", "NPCShopKeeper", "NPCVendingMachine", "NeonSign", "NexusDockTerminal", "NexusFerry", "NexusIsland", "OilSwitchBroadcast", "OrientableLight", "PaddlingPool", "PagerEntity", "PaintedItemStorageEntity", "PatrolHelicopter", "PatternFirework", "PercentFullStorageContainer", "PhotoEntity", "PhotoFrame", "PlanterBox", "PlayerBoat", "PlayerCorpse", "PlayerHelicopter", "PlayerHelicopterWithFlares", "Pooltable", "PowerCounter", "PoweredRemoteControlEntity", "PowergridFuseBox", "PowergridManager", "PressButton", "ProceduralDynamicDungeon", "ProceduralLift", "ProjectileWeaponMod", "RFBroadcaster", "RFReceiver", "RFTimedExplosive", "ReclaimManager", "ReclaimTerminal", "RelationshipManager", "RemoteControlEntity", "RentableShop", "ResearchTable", "ResourceEntity", "RespawnableLootFridge", "RidableHorse", "RockingChair", "LivestockAnimal", "EngineStorage", "SamSite", "SatelliteControlComputer", "SatelliteCrash", "SatelliteCrashRemains", "SearchLight", "SeismicSensor", "ServerGib", "ShutterFrame", "SiegeTower", "SignContent", "Signage", "SimplePrivilege", "SkullTrophy", "SleepingBag", "SleepingBagCamper", "SlidingProgressDoor", "SlotMachine", "SmallEngine", "SmartAlarm", "Snowmobile", "SphereEntity", "SpinnerWheel", "SprayCanSpray", "SprayCanSpray_Freehand", "Sprinkler", "StabilityEntity", "StagedResourceEntity", "StaticRespawnArea", "SteeringWheel", "StorageContainer", "StringLights", "Telephone", "TerritoryZoneController", "TimedExplosive", "TimerSwitch", "TinCanAlarm", "TrainCar", "TrainCarUnloadable", "TrainEngine", "TravellingVendor", "Tugboat", "TutorialIsland", "VehicleModuleCamper", "VehicleModuleStorage", "VendingMachine", "VendingMachineMapMarker", "VineMountable", "VineSwingingTree", "VineSwingingTreeStump", "WallpaperPlanner", "WantedPoster", "WaterCatcher", "WaterWell", "WaypointRace", "WeaponRack", "WheelSwitch", "WhitelistLootContainer", "WipeLaptopEntity", "WipeTimer", "Workbench", "WorldItem", "ZiplineArrivalPoint", "ZiplineLaunchPoint", "ZiplineMountable"]) {
+            11 => rsf_emit::Core::routed(self, "AutoTurret.Save", Some(this), |cx| crate::emit::emitted::emit_AutoTurret__Save(cx, this, info_)),
+            20 => rsf_emit::Core::routed(self, "BaseFishingRod.Save", Some(this), |cx| crate::emit::emitted::emit_BaseFishingRod__Save(cx, this, info_)),
+            22 => rsf_emit::Core::routed(self, "BaseMelee.Save", Some(this), |cx| crate::emit::emitted::emit_BaseMelee__Save(cx, this, info_)),
+            29 => rsf_emit::Core::routed(self, "BasePortal.Save", Some(this), |cx| crate::emit::emitted::emit_BasePortal__Save(cx, this, info_)),
+            30 => rsf_emit::Core::routed(self, "BaseProjectile.Save", Some(this), |cx| crate::emit::emitted::emit_BaseProjectile__Save(cx, this, info_)),
+            32 => rsf_emit::Core::routed(self, "BaseSculpture.Save", Some(this), |cx| crate::emit::emitted::emit_BaseSculpture__Save(cx, this, info_)),
+            34 => rsf_emit::Core::routed(self, "BaseVehicle.Save", Some(this), |cx| crate::emit::emitted::emit_BaseVehicle__Save(cx, this, info_)),
+            39 => rsf_emit::Core::routed(self, "BoatAI.Save", Some(this), |cx| crate::emit::emitted::emit_BoatAI__Save(cx, this, info_)),
+            44 => rsf_emit::Core::routed(self, "BuildingPrivilegeRetro.Save", Some(this), |cx| crate::emit::emitted::emit_BuildingPrivilegeRetro__Save(cx, this, info_)),
+            47 => rsf_emit::Core::routed(self, "CCTV_RC.Save", Some(this), |cx| crate::emit::emitted::emit_CCTV_RC__Save(cx, this, info_)),
+            56 => rsf_emit::Core::routed(self, "Chainsaw.Save", Some(this), |cx| crate::emit::emitted::emit_Chainsaw__Save(cx, this, info_)),
+            63 => rsf_emit::Core::routed(self, "CommandBlock.Save", Some(this), |cx| crate::emit::emitted::emit_CommandBlock__Save(cx, this, info_)),
+            64 => rsf_emit::Core::routed(self, "ComputerStation.Save", Some(this), |cx| crate::emit::emitted::emit_ComputerStation__Save(cx, this, info_)),
+            66 => rsf_emit::Core::routed(self, "ConstructableEntity.Save", Some(this), |cx| crate::emit::emitted::emit_ConstructableEntity__Save(cx, this, info_)),
+            68 => rsf_emit::Core::routed(self, "ContainerIOEntity.Save", Some(this), |cx| crate::emit::emitted::emit_ContainerIOEntity__Save(cx, this, info_)),
+            80 => rsf_emit::Core::routed(self, "Door.Save", Some(this), |cx| crate::emit::emitted::emit_Door__Save(cx, this, info_)),
+            83 => rsf_emit::Core::routed(self, "DroppedItemContainer.Save", Some(this), |cx| crate::emit::emitted::emit_DroppedItemContainer__Save(cx, this, info_)),
+            84 => rsf_emit::Core::routed(self, "DudTimedExplosive.Save", Some(this), |cx| crate::emit::emitted::emit_DudTimedExplosive__Save(cx, this, info_)),
+            86 => rsf_emit::Core::routed(self, "ElectricBattery.Save", Some(this), |cx| crate::emit::emitted::emit_ElectricBattery__Save(cx, this, info_)),
+            89 => rsf_emit::Core::routed(self, "ElectricWaterWheel.Save", Some(this), |cx| crate::emit::emitted::emit_ElectricWaterWheel__Save(cx, this, info_)),
+            90 => rsf_emit::Core::routed(self, "ElectricWindmill.Save", Some(this), |cx| crate::emit::emitted::emit_ElectricWindmill__Save(cx, this, info_)),
+            92 => rsf_emit::Core::routed(self, "Elevator.Save", Some(this), |cx| crate::emit::emitted::emit_Elevator__Save(cx, this, info_)),
+            102 => rsf_emit::Core::routed(self, "FrankensteinTable.Save", Some(this), |cx| crate::emit::emitted::emit_FrankensteinTable__Save(cx, this, info_)),
+            107 => rsf_emit::Core::routed(self, "HalloweenDungeon.Save", Some(this), |cx| crate::emit::emitted::emit_HalloweenDungeon__Save(cx, this, info_)),
+            112 => rsf_emit::Core::routed(self, "HeldEntity.Save", Some(this), |cx| crate::emit::emitted::emit_HeldEntity__Save(cx, this, info_)),
+            115 => rsf_emit::Core::routed(self, "HotAirBalloon.Save", Some(this), |cx| crate::emit::emitted::emit_HotAirBalloon__Save(cx, this, info_)),
+            116 => rsf_emit::Core::routed(self, "HuntingTrophy.Save", Some(this), |cx| crate::emit::emitted::emit_HuntingTrophy__Save(cx, this, info_)),
+            117 => rsf_emit::Core::routed(self, "IOEntity.Save", Some(this), |cx| crate::emit::emitted::emit_IOEntity__Save(cx, this, info_)),
+            120 => rsf_emit::Core::routed(self, "IndustrialStorageAdaptor.Save", Some(this), |cx| crate::emit::emitted::emit_IndustrialStorageAdaptor__Save(cx, this, info_)),
+            122 => rsf_emit::Core::routed(self, "ItemBasedFlowRestrictor.Save", Some(this), |cx| crate::emit::emitted::emit_ItemBasedFlowRestrictor__Save(cx, this, info_)),
+            127 => rsf_emit::Core::routed(self, "LockOnLauncher.Save", Some(this), |cx| crate::emit::emitted::emit_LockOnLauncher__Save(cx, this, info_)),
+            129 => rsf_emit::Core::routed(self, "LootContainer.Save", Some(this), |cx| crate::emit::emitted::emit_LootContainer__Save(cx, this, info_)),
+            131 => rsf_emit::Core::routed(self, "MLRS.Save", Some(this), |cx| crate::emit::emitted::emit_MLRS__Save(cx, this, info_)),
+            140 => rsf_emit::Core::routed(self, "MiningQuarry.Save", Some(this), |cx| crate::emit::emitted::emit_MiningQuarry__Save(cx, this, info_)),
+            175 => rsf_emit::Core::routed(self, "PowergridManager.Save", Some(this), |cx| crate::emit::emitted::emit_PowergridManager__Save(cx, this, info_)),
+            189 => rsf_emit::Core::routed(self, "ResourceEntity.Save", Some(this), |cx| crate::emit::emitted::emit_ResourceEntity__Save(cx, this, info_)),
+            190 => rsf_emit::Core::routed(self, "RespawnableLootFridge.Save", Some(this), |cx| crate::emit::emitted::emit_RespawnableLootFridge__Save(cx, this, info_)),
+            195 => rsf_emit::Core::routed(self, "SamSite.Save", Some(this), |cx| crate::emit::emitted::emit_SamSite__Save(cx, this, info_)),
+            205 => rsf_emit::Core::routed(self, "Signage.Save", Some(this), |cx| crate::emit::emitted::emit_Signage__Save(cx, this, info_)),
+            206 => rsf_emit::Core::routed(self, "SimplePrivilege.Save", Some(this), |cx| crate::emit::emitted::emit_SimplePrivilege__Save(cx, this, info_)),
+            219 => rsf_emit::Core::routed(self, "Sprinkler.Save", Some(this), |cx| crate::emit::emitted::emit_Sprinkler__Save(cx, this, info_)),
+            220 => rsf_emit::Core::routed(self, "StabilityEntity.Save", Some(this), |cx| crate::emit::emitted::emit_StabilityEntity__Save(cx, this, info_)),
+            226 => rsf_emit::Core::routed(self, "Telephone.Save", Some(this), |cx| crate::emit::emitted::emit_Telephone__Save(cx, this, info_)),
+            239 => rsf_emit::Core::routed(self, "VendingMachine.Save", Some(this), |cx| crate::emit::emitted::emit_VendingMachine__Save(cx, this, info_)),
+            241 => rsf_emit::Core::routed(self, "VineMountable.Save", Some(this), |cx| crate::emit::emitted::emit_VineMountable__Save(cx, this, info_)),
+            245 => rsf_emit::Core::routed(self, "WantedPoster.Save", Some(this), |cx| crate::emit::emitted::emit_WantedPoster__Save(cx, this, info_)),
+            255 => rsf_emit::Core::routed(self, "WorldItem.Save", Some(this), |cx| crate::emit::emitted::emit_WorldItem__Save(cx, this, info_)),
+            _ => rsf_emit::unbound("BaseNetworkable.Save(SaveInfo): an override with no emitted body"),
+        }
+    }
     #[allow(non_snake_case)]
     fn BaseNetworkable__SendNetworkGroupChange(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "BaseNetworkable.SendNetworkGroupChange", Some(this), |cx| crate::emit::emitted::emit_BaseNetworkable__SendNetworkGroupChange(cx, this)) }
     #[allow(non_snake_case)]
@@ -659,12 +735,18 @@ macro_rules! T_BaseNetworkable_generated { () => {
         }
     }
     #[allow(non_snake_case)]
+    fn BaseNetworkable__ToStream(&mut self, this: Self::R, stream_: Self::R, saveInfo_: Self::R) { rsf_emit::Core::routed(self, "BaseNetworkable.ToStream", Some(this), |cx| crate::emit::emitted::emit_BaseNetworkable__ToStream(cx, this, stream_, saveInfo_)) }
+    #[allow(non_snake_case)]
     fn BaseNetworkable__UpdateNetworkGroup(&mut self, this: Self::R) {
         match self.dispatch(this, &["BaseEntity", "BaseNetworkable"]) {
             0 => rsf_emit::Core::routed(self, "BaseEntity.UpdateNetworkGroup", Some(this), |cx| crate::emit::emitted::emit_BaseEntity__UpdateNetworkGroup(cx, this)),
             _ => rsf_emit::unbound("BaseNetworkable.UpdateNetworkGroup(): an override with no emitted body"),
         }
     }
+    #[allow(non_snake_case)]
+    fn BaseNetworkable___NetworkCache(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseNetworkable", "_NetworkCache") }
+    #[allow(non_snake_case)]
+    fn BaseNetworkable___SaveCache(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseNetworkable", "_SaveCache") }
     #[allow(non_snake_case)]
     fn BaseNetworkable___prefabNameWithoutExtension(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseNetworkable", "_prefabNameWithoutExtension") }
     #[allow(non_snake_case)]
@@ -685,6 +767,12 @@ macro_rules! T_BaseNetworkable_generated { () => {
     fn BaseNetworkable__prefabID(&mut self, this: Self::R) -> u32 { self.part_get_of(this, "BaseNetworkable", "prefabID") }
     #[allow(non_snake_case)]
     fn BaseNetworkable__serverEntities(&mut self) -> Self::R { self.static_get("BaseNetworkable.serverEntities") }
+    #[allow(non_snake_case)]
+    fn set_BaseNetworkable__EntityMemoryStreamPool(&mut self, v: Self::R) { self.static_set("BaseNetworkable.EntityMemoryStreamPool", v) }
+    #[allow(non_snake_case)]
+    fn set_BaseNetworkable___NetworkCache(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseNetworkable", "_NetworkCache", v) }
+    #[allow(non_snake_case)]
+    fn set_BaseNetworkable___SaveCache(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseNetworkable", "_SaveCache", v) }
     #[allow(non_snake_case)]
     fn set_BaseNetworkable___prefabNameWithoutExtension(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseNetworkable", "_prefabNameWithoutExtension", v) }
     #[allow(non_snake_case)]
@@ -1124,6 +1212,10 @@ macro_rules! T_DeepSeaManager_generated { () => {
     #[allow(non_snake_case)]
     fn DeepSeaManager____sync_TimeToWipe(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "DeepSeaManager", "__sync_TimeToWipe") }
     #[allow(non_snake_case)]
+    fn DeepSeaManager__foodTollPaid(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "DeepSeaManager", "foodTollPaid") }
+    #[allow(non_snake_case)]
+    fn DeepSeaManager__get_TimeToNextOpening(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "DeepSeaManager.get_TimeToNextOpening", Some(this), |cx| cx.part_get_of(this, "DeepSeaManager", "<TimeToNextOpening>k__BackingField")) }
+    #[allow(non_snake_case)]
     fn DeepSeaManager__get_TimeToWipe(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "DeepSeaManager.get_TimeToWipe", Some(this), |cx| crate::emit::emitted::emit_DeepSeaManager__get_TimeToWipe(cx, this)) }
     #[allow(non_snake_case)]
     fn DeepSeaManager__set_CurrentEntrancePortalDirection(&mut self, this: Self::R, value_: i32) { rsf_emit::Core::routed(self, "DeepSeaManager.set_CurrentEntrancePortalDirection", Some(this), |cx| cx.part_set_of(this, "DeepSeaManager", "<CurrentEntrancePortalDirection>k__BackingField", value_)) }
@@ -1135,6 +1227,8 @@ macro_rules! T_DeepSeaManager_generated { () => {
     fn set_DeepSeaManager__ServerIslands(&mut self, v: Self::R) { self.static_set("DeepSeaManager.ServerIslands", v) }
     #[allow(non_snake_case)]
     fn set_DeepSeaManager____sync_TimeToWipe(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "DeepSeaManager", "__sync_TimeToWipe", v) }
+    #[allow(non_snake_case)]
+    fn set_DeepSeaManager__foodTollPaid(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "DeepSeaManager", "foodTollPaid", v) }
 }; }
 #[allow(unused_macros)]
 macro_rules! T_DeepSeaPortal_generated { () => {
