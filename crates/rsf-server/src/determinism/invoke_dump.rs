@@ -13,6 +13,7 @@ use bevy_ecs::prelude::*;
 
 use crate::entity::Networkable;
 use crate::entity::invoke_handler::{InvokeAction, Key};
+use crate::entity::invoke_sender::Sender;
 use crate::truth::Prefabs;
 
 #[derive(Resource)]
@@ -67,25 +68,35 @@ pub fn frame(world: &mut World, handler: &str, time: f32, rows: &[(InvokeAction,
 }
 
 fn line(world: &World, f: i64, handler: &str, i: usize, a: InvokeAction, due: f32) -> String {
-    let net = world.get::<Networkable>(a.key.sender);
+    let e = match a.key.sender {
+        Sender::Entity(e) => e,
+        // TODO(exact): the point's GameObject path and position, as InvokeOrder.Where has them
+        Sender::AiPoint { point, .. } => return row(f, handler, i, a, due, crate::npc::brain::point_type(point), 0, "-"),
+    };
+    let net = world.get::<Networkable>(e);
     let info = net.and_then(|n| world.resource::<Prefabs>().get(n.prefab_id));
     let (ty, id, at) = match (net, info) {
         (Some(n), Some(p)) => {
             let ty = super::place::log_type(&p.type_name, a.key.method).to_owned();
             // a component's invoke targets the component, not a BaseNetworkable: InvokeLog's id is 0
             let id = if ty == p.type_name { n.id.0 } else { 0 };
-            (ty, id, super::place::sender_where(world, a.key.sender, a.key.method).unwrap_or_else(|| "-".into()))
+            (ty, id, super::place::sender_where(world, e, a.key.method).unwrap_or_else(|| "-".into()))
         }
         // a MonoBehaviour sender (spawn group, puzzle ticker): its start-list site; InvokeLog's id is 0
         _ => unnetworked(world, a).map_or(("-".into(), 0, "-".into()), |(t, p)| (t, 0, p)),
     };
+    row(f, handler, i, a, due, &ty, id, &at)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn row(f: i64, handler: &str, i: usize, a: InvokeAction, due: f32, ty: &str, id: u64, at: &str) -> String {
     format!("{f} {handler} {i} {} {} {ty} {id} {} {} {at}\n", cs_r(due), a.key.method, cs_r(a.repeat), cs_r(a.random))
 }
 
 /// An unnetworked sender's type and place, from its `type/method/place` site.
 fn unnetworked(world: &World, a: InvokeAction) -> Option<(String, String)> {
     let noted = world.get_resource::<InvokeDump>().and_then(|d| d.sites.get(&a.key).cloned());
-    let site = noted.or_else(|| crate::spawn_group::sender_site(world, a.key.sender, a.key.method))?;
+    let site = noted.or_else(|| crate::spawn_group::sender_site(world, a.key.sender.entity()?, a.key.method))?;
     let (ty, rest) = site.split_once('/')?;
     let place = rest.strip_prefix(a.key.method)?.strip_prefix('/')?;
     Some((ty.to_owned(), place.to_owned()))

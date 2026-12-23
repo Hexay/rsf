@@ -67,7 +67,7 @@ pub fn late_update<H: Handler>(world: &mut World) {
 fn do_tick<H: Handler>(world: &mut World, time: f32) {
     if H::CENSUS && world.contains_resource::<crate::npc::poses::TickPoses>() {
         let h = world.resource::<H>().list();
-        let due: Vec<Entity> = h.keys.iter().zip(&h.dues).filter(|(a, d)| a.key.method == crate::npc::poses::NPT && time >= **d).map(|(a, _)| a.key.sender).collect();
+        let due: Vec<Entity> = h.keys.iter().zip(&h.dues).filter(|(a, d)| a.key.method == crate::npc::poses::NPT && time >= **d).filter_map(|(a, _)| a.key.sender.entity()).collect();
         crate::npc::poses::record_due(world, &due);
     }
     let order = visit_order::<H>(world);
@@ -83,8 +83,7 @@ fn do_tick<H: Handler>(world: &mut World, time: f32) {
         if time < due {
             continue;
         }
-        let alive = world.get_entity(a.key.sender).is_ok();
-        if !alive || world.resource::<H>().list().del.contains(a.key) {
+        if !a.key.sender.alive(world) || world.resource::<H>().list().del.contains(a.key) {
             world.resource_mut::<H>().list_mut().queue_remove(a);
             continue;
         }
@@ -147,7 +146,7 @@ fn remove_expired<H: Handler>(world: &mut World) {
     let mut dead = Vec::new();
     while at < end {
         let a = world.resource::<H>().list().keys[at];
-        if world.get_entity(a.key.sender).is_err() {
+        if !a.key.sender.alive(world) {
             dead.push(a);
         }
         at += 1;

@@ -48,7 +48,7 @@ impl Persistent {
     }
 
     fn key(&self, e: Entity) -> Key {
-        Key { sender: e, method: FIRE, seq: self.id as u32 }
+        Key { sender: e.into(), method: FIRE, seq: self.id as u32 }
     }
 
     /// port: PersistentTimer.Start — `CancelInvoke(Fire)`, `timeLeft = TimeUntil(max(0, duration))`

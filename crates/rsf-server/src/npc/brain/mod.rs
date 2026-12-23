@@ -8,6 +8,7 @@ pub(crate) mod agent;
 mod aim;
 mod arms;
 mod body;
+mod claims;
 pub mod data;
 pub mod dump;
 pub mod dwelling;
@@ -31,6 +32,7 @@ mod zones;
 
 pub use arms::{TRIGGER_DOWN, trigger_down};
 pub use body::on_parent_changing;
+pub use claims::{CLEAR_USED, clear_used, point_exists, point_type};
 pub use sleep::{zone_exists_at, zone_index_sleeping, zone_sleeping_at};
 pub use zones::for_point as zone_for_point;
 pub use strike::{STRIKE, server_use as melee_server_use, strike};
@@ -61,7 +63,7 @@ pub struct NpcAi {
     pub nav: Option<Excl<NavMesh>>,
     /// Independent navmeshes' native meshes (`navbuild::indnav`).
     pub ind: Vec<crate::npc::navbuild::indnav::IndMesh>,
-    pub used: std::collections::HashMap<u64, (u64, f32)>,
+    pub used: claims::Claims,
     /// Each zone's picker state (`data::Zone::picker`), indexed as `data.zones`.
     pub zones: Vec<rsf_npc::zone::Zone>,
 }

@@ -9,20 +9,21 @@ use std::collections::HashMap;
 
 use bevy_ecs::prelude::*;
 
+use super::invoke_sender::Sender;
 pub use super::invoke_tick::reschedule;
 
 /// `InvokeAction`'s identity: its sender and delegate. A named method's delegate is the method
 /// (`seq` 0); each closure add is a distinct delegate (`seq` from [`invoke_closure`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct Key {
-    pub sender: Entity,
+    pub sender: Sender,
     pub method: &'static str,
     pub seq: u32,
 }
 
 impl Key {
-    pub const fn named(sender: Entity, method: &'static str) -> Self {
-        Self { sender, method, seq: 0 }
+    pub fn named(sender: impl Into<Sender>, method: &'static str) -> Self {
+        Self { sender: sender.into(), method, seq: 0 }
     }
 }
 
@@ -88,9 +89,9 @@ pub struct InvokeHandler {
 }
 
 impl InvokeHandler {
-    /// The senders of `method`'s listed actions, in `curList` order.
+    /// The entities sending `method`'s listed actions, in `curList` order.
     pub fn listed_senders<'a>(&'a self, method: &'a str) -> impl Iterator<Item = Entity> + 'a {
-        self.keys.iter().filter(move |a| a.key.method == method).map(|a| a.key.sender)
+        self.keys.iter().filter(move |a| a.key.method == method).filter_map(|a| a.key.sender.entity())
     }
 
     /// `curList.Add`, bypassing the queue: `determinism::start`'s normalized boot list.
@@ -228,7 +229,7 @@ pub fn invoke_randomized(world: &mut World, sender: Entity, method: &'static str
 
 /// [`invoke_randomized`] under `key`: its `seq` tells a sender's delegates of one method apart.
 pub fn invoke_keyed(world: &mut World, key: Key, initial: f32, repeat: f32, random: f32) {
-    let Some(id) = world.get::<super::Networkable>(key.sender).map(|n| n.id.0) else { return };
+    let Some(id) = key.sender.net_id(world) else { return };
     let a = InvokeAction { key, id, initial, repeat, random };
     match world.get_resource_mut::<InvokeHandler>() {
         Some(mut h) => h.queue_add(a),
@@ -242,13 +243,14 @@ pub fn invoke_closure(world: &mut World, sender: Entity, method: &'static str, d
     let id = world.get::<super::Networkable>(sender)?.id.0;
     let mut h = world.get_resource_mut::<InvokeHandler>()?;
     h.last_seq = h.last_seq.checked_add(1).unwrap_or(1);
-    let key = Key { sender, method, seq: h.last_seq };
+    let key = Key { sender: sender.into(), method, seq: h.last_seq };
     h.queue_add(InvokeAction { key, id, initial: delay, repeat: -1.0, random: 0.0 });
     Some(key.seq)
 }
 
 /// `CancelInvoke(method)` on `sender` (nothing without lockstep's handler).
-pub fn cancel_invoke(world: &mut World, sender: Entity, method: &'static str) {
+pub fn cancel_invoke(world: &mut World, sender: impl Into<Sender>, method: &'static str) {
+    let sender = sender.into();
     let Some(mut h) = world.get_resource_mut::<InvokeHandler>() else {
         return crate::determinism::boot_queue::cancel(world, sender, method);
     };

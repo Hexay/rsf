@@ -6,7 +6,10 @@ use bevy_ecs::prelude::*;
 use super::invoke_handler::{InvokeAction, cancel_invoke};
 
 pub(super) fn run(world: &mut World, a: InvokeAction) {
-    let e = a.key.sender;
+    if a.key.method == crate::npc::brain::CLEAR_USED {
+        return crate::npc::brain::clear_used(world, a.key.sender);
+    }
+    let Some(e) = a.key.sender.entity() else { return };
     if crate::spawn_group::run(world, a.key.method, e) || crate::events::cargo::run_method(world, e, a.key.method) || crate::events::ch47::run_method(world, e, a.key.method)
         || crate::events::bradley::run_method(world, e, a.key.method)
         || crate::events::f15::run_method(world, e, a.key.method)
@@ -29,7 +32,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         crate::deep_sea::SERVER_TICK => crate::deep_sea::server_tick(world, e),
         crate::deep_sea_terrain::APPLY => crate::deep_sea_terrain::apply(world, e),
         crate::deployable::excavator::arm::PRODUCE => crate::deployable::excavator::arm::produce_resources(world, e),
-        "NPCShopKeeper.DelayedSleepEnd" => npc_end_sleeping(world, a),
+        "NPCShopKeeper.DelayedSleepEnd" => npc_end_sleeping(world, e),
         crate::npc::shopkeeper::GREETING => {
             crate::npc::shopkeeper::greeting(world, e);
         }
@@ -133,14 +136,14 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
 
 /// NPCShopKeeper.DelayedSleepEnd → BasePlayer.EndSleeping for a loaded NPC: `Sleeping` off its
 /// record, its invokes, the forced collider refresh, and `RunOfflineMetabolism(false)`.
-fn npc_end_sleeping(world: &mut World, a: InvokeAction) {
-    if let Some(bp) = world.get_mut::<super::saved::Restored>(a.key.sender).as_mut().and_then(|r| r.0.base_player.as_mut()) {
+fn npc_end_sleeping(world: &mut World, e: Entity) {
+    if let Some(bp) = world.get_mut::<super::saved::Restored>(e).as_mut().and_then(|r| r.0.base_player.as_mut()) {
         bp.player_flags &= !super::player::flags::SLEEPING;
     }
-    super::network::send_network_update(world, a.key.sender);
-    super::player::end_sleeping_invokes(world, a.key.sender);
-    super::colliders::refresh_due(world, a.key.sender, true);
-    super::bot_colliders::add(world, a.key.sender);
-    cancel_invoke(world, a.key.sender, "BasePlayer.OfflineMetabolism");
-    crate::plugins::hooks::player_sleep_ended(world, a.key.sender);
+    super::network::send_network_update(world, e);
+    super::player::end_sleeping_invokes(world, e);
+    super::colliders::refresh_due(world, e, true);
+    super::bot_colliders::add(world, e);
+    cancel_invoke(world, e, "BasePlayer.OfflineMetabolism");
+    crate::plugins::hooks::player_sleep_ended(world, e);
 }
