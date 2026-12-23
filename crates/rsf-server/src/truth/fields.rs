@@ -165,6 +165,7 @@ pub struct Fields {
     pub fireball: Option<super::fireball::FireBallFields>,
     pub flamethrower: Option<super::flamethrower::FlameThrowerFields>,
     pub chainsaw: Option<super::chainsaw::ChainsawFields>,
+    pub shield: Option<super::shield::ShieldFields>,
     pub item_pickup: Option<super::item_pickup::ItemPickupFields>,
     /// Vehicles and mountables (`truth::vehicle`); the attack heli and its pod (`truth::attack_heli`).
     pub vehicle: Option<super::vehicle::VehicleFields>,
@@ -300,6 +301,7 @@ impl Fields {
             fireball: super::fireball::parse(v, chain),
             flamethrower: super::flamethrower::parse(v, chain),
             chainsaw: super::chainsaw::parse(v, chain),
+            shield: super::shield::parse(v, chain),
             item_pickup: super::item_pickup::parse(v, chain),
             vehicle: super::vehicle::parse(v, chain),
             attack: super::attack_heli::parse(v, chain),

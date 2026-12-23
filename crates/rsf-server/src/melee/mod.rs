@@ -244,6 +244,9 @@ pub fn on_attacked(world: &mut World, target: Entity, info: &mut HitInfo) {
     if world.get::<Player>(target).is_some() {
         return crate::combat::player::on_attacked(world, target, info);
     }
+    if world.get::<crate::entity::shield::Shield>(target).is_some() {
+        return crate::entity::shield::on_attacked(world, target, info);
+    }
     if world.get::<hurt::Combat>(target).is_none() {
         return;
     }

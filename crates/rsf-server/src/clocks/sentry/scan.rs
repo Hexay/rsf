@@ -26,7 +26,7 @@ pub const VISIBILITY_OFFSETS: [f32; 3] = [0.0, 0.15, -0.15];
 const BLOCK_EYE: i32 = 136_314_880;
 const SOLID: i32 = rsf_physics::layers::mask::SOLID;
 
-/// port: AutoTurret.AimOffset
+/// port: AutoTurret.AimOffset — TODO(exact): a blocking player's shield (its world position).
 #[crate::probe::hit]
 pub fn aim_offset(world: &World, t: Entity) -> Vec3 {
     let Some(p) = world.get::<Player>(t) else {

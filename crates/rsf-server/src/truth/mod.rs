@@ -29,6 +29,7 @@ pub mod repair_fields;
 pub mod fireball;
 pub mod firework;
 pub mod chainsaw;
+pub mod shield;
 pub mod flamethrower;
 pub mod game_object_ref;
 pub mod gather_items;

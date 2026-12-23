@@ -7,6 +7,7 @@ use rsf_deploy::racks::held;
 
 #[path = "holster_env.rs"]
 mod env;
+pub use env::update_shield_state;
 
 use super::held::{Held, entity_flags, hand_bone, owner_player, set_limit_networking};
 use super::inventory::PlayerInventory;
@@ -85,7 +86,7 @@ pub fn update_held_item_visibility(world: &mut World, e: Entity) {
         update_visibility_invis(world, e);
         return;
     };
-    let in_hand = active_held(world, p) == Some(e);
+    let in_hand = active_held(world, p) == Some(e) || super::held_port::is_shield(world, e) && super::held_port::is_deployed(world, e);
     let holstered = world.get::<Held>(e).is_some_and(|h| h.holster_visible);
     if in_hand {
         env::show(world, e, held::update_visibility_hand);
@@ -123,7 +124,7 @@ pub(crate) fn held_hostile_score(world: &World, player: Entity) -> f32 {
 /// port: PlayerInventory.UpdatedVisibleHolsteredItems — every holdable item's held entity that
 /// is a `HeldEntity` (a weapon mod's is not: it would shift the unstable sort) (main, belt, wear
 /// in `itemList` order; a shield only from wear), most hostile first (`List.Sort`, unstable); per
-/// holster slot the first one not deployed is shown, the rest hidden.
+/// holster slot the first one not deployed is shown, the rest hidden. Then the held item's shield state.
 #[crate::probe::hit]
 pub fn updated_visible_holstered_items(world: &mut World, player: Entity) {
     let Some(inv) = world.get::<PlayerInventory>(player) else {
@@ -169,6 +170,9 @@ pub fn updated_visible_holstered_items(world: &mut World, player: Entity) {
             free[slot] = false;
         }
         set_visible_while_holstered(world, e, show);
+    }
+    if let Some(held) = super::player_held::get_held_entity(world, player) {
+        update_shield_state(world, held, true);
     }
 }
 

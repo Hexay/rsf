@@ -21,6 +21,7 @@ fn temp_speed_hack_budget_sets_extra_speed() {
 fn shield_test_skips_non_players() {
     let mut w = World::new();
     let t = w.spawn_empty().id();
-    let a = Attacker { position: [0.0, 0.0, 1.0], rotation: [0.0, 0.0, 0.0, 1.0] };
-    assert!(!process_angle_based_shield_detection(&mut w, t, a));
+    let entity = w.spawn_empty().id();
+    let a = Attacker { entity, position: [0.0, 0.0, 1.0], rotation: [0.0, 0.0, 0.0, 1.0] };
+    assert!(!process_angle_based_shield_detection(&mut w, t, 10.0, 0, a));
 }

@@ -818,6 +818,8 @@ macro_rules! T_BasePlayer_generated { () => {
         }
     }
     #[allow(non_snake_case)]
+    fn BasePlayer__GetActiveShield(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "BasePlayer.GetActiveShield", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__GetActiveShield(cx, this)) }
+    #[allow(non_snake_case)]
     fn BasePlayer__GetInjureState(&mut self, this: Self::R) -> i32 { rsf_emit::Core::routed(self, "BasePlayer.GetInjureState", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__GetInjureState(cx, this)) }
     #[allow(non_snake_case)]
     fn BasePlayer__GetRecoveryChance(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "BasePlayer.GetRecoveryChance", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__GetRecoveryChance(cx, this)) }

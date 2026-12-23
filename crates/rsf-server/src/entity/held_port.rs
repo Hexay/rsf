@@ -32,7 +32,7 @@ fn parent(world: &World, e: Entity) -> Option<Entity> {
 }
 
 /// A held entity's flags live in `Held.flags` (`flags::get` never reads them).
-fn held_has_flag(world: &World, e: Entity, f: i32) -> bool {
+pub(super) fn held_has_flag(world: &World, e: Entity, f: i32) -> bool {
     world.get::<Held>(e).map_or_else(|| has_flag(world, e, f), |h| h.flags & f == f)
 }
 
@@ -217,6 +217,10 @@ pub fn server_use_with(world: &mut World, e: Entity, p: &UseParams, pose: UsePos
     }
 }
 
-/// port: HeldEntity.ServerTick — empty on HeldEntity. TODO(exact): Shield's override (the only one).
+/// port: HeldEntity.ServerTick — empty on HeldEntity; Shield's override is the only one.
 #[crate::probe::hit]
-pub fn server_tick(_world: &mut World, _e: Entity, _by_player: Entity) {}
+pub fn server_tick(world: &mut World, e: Entity, by_player: Entity) {
+    if is_shield(world, e) {
+        super::shield::server_tick(world, e, by_player);
+    }
+}

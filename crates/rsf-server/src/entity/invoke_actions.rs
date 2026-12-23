@@ -63,6 +63,7 @@ pub(super) fn run(world: &mut World, a: InvokeAction) {
         "MetalDetectorSource.Timeout" => super::kill::kill(world, e),
         crate::weapons::metal_detector::DETECT_LONG_RANGE => crate::weapons::metal_detector::detect_long_range(world, e),
         crate::weapons::metal_detector::SEND_NEAREST_DISTANCE => crate::weapons::metal_detector::send_nearest_distance(world, e),
+        super::shield::BLOCK_TICK => super::shield::run_block_tick(world, e),
         m if super::invoke_lockstep::is_kill(m) => super::kill::kill(world, e),
         super::invoke_lockstep::IDLE_DESTROY => super::world_item::idle_destroy(world, e),
         super::server_fall::METHOD => super::server_fall::server_fall(world, e),
