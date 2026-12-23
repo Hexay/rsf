@@ -73,12 +73,23 @@ fn solid(shapes: &[Vec<u32>]) -> impl Iterator<Item = &Vec<u32>> {
     shapes.iter().filter(|w| w.get(1).is_some_and(|f| f & 5 == 1))
 }
 
-/// A trigger collider joined or left `e`: the actor keeps its contacts and vehicle, its mass frame is re-derived.
+/// A trigger collider joined or left `e`: the actor keeps its contacts and vehicle, its mass frame is re-derived, and
+/// the wheels' suspension frames and sprung masses with it, at the car's pose now.
 /// TODO(exact): two such changes in one step are one round here.
 fn mass_round(world: &mut World, e: Entity) {
     let Some(body) = world.get::<Engine>(e).map(|en| en.0.car.body.clone()) else { return };
+    let chain = crate::vehicle::ballista::pose::entity_chain(world, e);
     let i = body.inv_inertia;
-    with_car(world, e, |px, c| px.store_mass_frame(c.id, body.inv_mass, [i.x, i.y, i.z], qp7(body.cmass)));
+    with_car(world, e, |px, c| {
+        px.store_mass_frame(c.id, body.inv_mass, [i.x, i.y, i.z], qp7(body.cmass));
+        // the wheels' query filters stay, so no mask
+        let Some(wheels) = vehicle_wheels(&chain, &c.rigs, body.cmass.p, body.physx_mass(), 0) else { return };
+        c.veh.set_suspension(&wheels);
+        c.sprung = wheels.iter().map(|w| w.sprung_mass).collect();
+        if car_trace::on() {
+            car_trace::setup(c.uid, &wheels);
+        }
+    });
 }
 
 /// Cars gone or rebuilt leave the scene; wanted ones not in it join (velocities kept across a rebuild).
