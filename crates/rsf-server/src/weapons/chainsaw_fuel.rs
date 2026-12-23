@@ -17,6 +17,21 @@ fn set_ammo(world: &mut World, w: Entity, n: i32) {
     }
 }
 
+/// `ReduceAmmo`'s remainder step: whole units burnt and what is left.
+pub fn burn(remainder: f32, firing_time: f32) -> (i32, f32) {
+    let mut rest = remainder + firing_time;
+    if rest < 1.0 {
+        return (0, rest);
+    }
+    let mut n = crate::math::mathf::floor_to_int(rest);
+    rest -= n as f32;
+    if rest >= 1.0 {
+        n += 1;
+        rest -= 1.0;
+    }
+    (n, rest)
+}
+
 /// port: Chainsaw.MarkChainsawItemDirty — `GetItem().MarkDirty()`: the item's `ammoCount`
 /// (`ammo + 1`, Item.Save) goes out with the container's next update.
 #[crate::probe::hit]

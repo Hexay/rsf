@@ -14,16 +14,21 @@ use serde_json::{Value, json};
 
 use super::damage_fixture::{Fight, player, truth_files};
 use super::harness::packets;
+use crate::base::flags::{BUSY, ON};
 use crate::combat::corpse::PlayerCorpse;
 use crate::combat::hit::HitInfo;
 use crate::combat::{damage, hurt::Combat};
-use crate::entity::{NetId, NetIndex, Networkable};
+use crate::entity::invoke::Invoke;
+use crate::entity::invoke_handler::{self, InvokeHandler};
+use crate::entity::{NetId, NetIndex, Networkable, held, held_port, invoke_lockstep};
 use crate::sim::Content;
-use crate::truth::StringPool;
+use crate::truth::{ItemDefinitions, StringPool};
+use crate::weapons::chainsaw;
 
 const SCARECROW: u32 = 3_473_349_223;
 const CORPSE: u32 = 2_400_390_439;
 const SICKLE: u32 = 124_547_093;
+const CHAINSAW: u32 = 1_802_634_117;
 const NPC: u64 = 900_000;
 const HELD: u64 = 900_010;
 
@@ -38,6 +43,9 @@ fn content() -> Content {
         "fields": {"startHealth": 100.0}}));
     e.push(json!({"prefabID": SICKLE, "path": "assets/prefabs/weapons/sickle/sickle.entity.prefab", "type": "BaseMelee",
         "typeChain": ["BaseMelee", "AttackEntity", "HeldEntity", "BaseEntity"], "fields": {}}));
+    e.push(json!({"prefabID": CHAINSAW, "path": "assets/prefabs/weapons/chainsaw/chainsaw.entity.prefab", "type": "Chainsaw",
+        "typeChain": ["Chainsaw", "BaseMelee", "AttackEntity", "HeldEntity", "BaseEntity"],
+        "fields": {"ammo": 5, "attackSpacing": 0.75, "fuelPerSec": 1.0}}));
     files[1] = Value::Array(e).to_string();
     Content { truth: crate::truth::parse(&files).unwrap(), ..Default::default() }
 }
@@ -108,4 +116,46 @@ fn a_scarecrow_takes_scaled_hits_flinches_and_dies_into_its_corpse() {
     let w = f.h.sim.world();
     let left = w.get::<crate::combat::corpse_loot::LootableAt>(corpse).unwrap().0 - w.resource::<crate::sim::SimTime>().seconds();
     assert!((1.8..=2.0).contains(&left), "SetLootableIn(2): {left} s left");
+}
+
+#[test]
+fn a_scarecrow_equipping_a_chainsaw_runs_its_engine_without_burning_fuel() {
+    let mut f = Fight::with(content());
+    let wood = f.h.sim.world().resource::<ItemDefinitions>().by_name("wood").unwrap().clone();
+    let mut msg = snapshot(&f, wood.itemid);
+    let a = player(&f.h, 1);
+    let w = f.h.sim.world_mut();
+    msg.base_networkable.as_mut().unwrap().group = w.get::<Networkable>(a).unwrap().group.unwrap();
+    crate::npc::spawn::spawn(w, NPC, SCARECROW, msg, None);
+    let npc = w.resource::<NetIndex>().0[&NetId(NPC)];
+    let id = held::spawn(w, CHAINSAW, HELD);
+    held::set_owner_player(w, id, npc);
+    let saw = w.resource::<NetIndex>().0[&id];
+    let mut item = crate::item::Item::new(HELD, &wood, 1, 0);
+    item.held_entity = id.0;
+    let mut inv = crate::entity::inventory::PlayerInventory::server_init(&mut w.resource_mut::<crate::entity::NetIds>());
+    inv.containers.0[crate::item::moves::BELT].items.push(item);
+    w.entity_mut(npc).insert(inv);
+    crate::npc::equip::equip_weapon(w, npc);
+    let flags = |f: &Fight| f.h.sim.world().get::<held::Held>(saw).unwrap().flags & (ON | BUSY);
+    assert_eq!(flags(&f), ON, "ServerNPCStart");
+
+    let w = f.h.sim.world_mut();
+    held_port::server_use(w, saw);
+    assert!(invoke_lockstep::pending(w, saw, Invoke::ChainsawAttackTick));
+    assert_eq!(flags(&f), ON | BUSY, "ServerUse");
+    f.wait(1.0);
+    assert_eq!(flags(&f), ON | BUSY, "attackSpacing 0.75 + 0.5 s not yet over");
+    f.wait(0.5);
+    assert_eq!(flags(&f), ON, "DelayedStopAttack");
+    f.wait(1.0);
+    let w = f.h.sim.world_mut();
+    assert_eq!(chainsaw::ammo(w, saw), Some(5), "ReduceAmmo leaves an NPC's");
+    assert!(invoke_lockstep::pending(w, saw, Invoke::ChainsawEngineTick), "still repeating");
+
+    chainsaw::set_held(w, saw, false);
+    assert!(!invoke_lockstep::pending(w, saw, Invoke::ChainsawEngineTick), "holstered");
+    w.insert_resource(InvokeHandler::default());
+    chainsaw::server_npc_start(w, saw);
+    assert!(invoke_handler::is_invoking(w, saw, chainsaw::ENGINE_TICK), "on lockstep's handler");
 }

@@ -3,6 +3,7 @@
 use bevy_ecs::prelude::*;
 
 use crate::entity::invoke::{Invoke, schedule, take_due};
+use crate::entity::invoke_lockstep::rearm;
 use crate::entity::{kill, torch, world_item};
 use crate::gather::{ore, stage, tree};
 use crate::sim::SimTime;
@@ -85,8 +86,8 @@ fn run(world: &mut World) {
             Invoke::FlameTick => crate::weapons::flamethrower::flame_tick(world, e, at),
             Invoke::StopFlameState => crate::weapons::flamethrower::stop_flame_state(world, e),
             Invoke::ChainsawEngineTick | Invoke::ChainsawAttackTick => {
-                // Rescheduled first: the tick may stop the engine, which cancels it.
-                schedule(world, e, kind, at + 1.0 - world.resource::<SimTime>().seconds());
+                // Re-armed first: the tick may stop the engine, which cancels it.
+                rearm(world, e, kind, crate::weapons::chainsaw::TICK);
                 if kind == Invoke::ChainsawEngineTick {
                     crate::weapons::chainsaw::engine_tick(world, e);
                 } else {
@@ -94,6 +95,7 @@ fn run(world: &mut World) {
                 }
             }
             Invoke::ChainsawDisableHitEffects => crate::weapons::chainsaw::disable_hit_effects(world, e),
+            Invoke::ChainsawDelayedStopAttack => crate::weapons::chainsaw::delayed_stop_attack(world, e),
             Invoke::UseFuel => {
                 torch::use_fuel(world, e);
                 // InvokeRepeating keeps its own period, not the frame it ran on.
