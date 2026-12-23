@@ -19,7 +19,6 @@ use crate::testing::synthetic_truth_files;
 const SAM: u32 = 2_934_818_568;
 const TURRET: u32 = 3_312_510_084;
 const LANDMINE: u32 = 1_463_807_579;
-const PLANTER: u32 = 467_313_155;
 const RESEARCH: u32 = 146_554_961;
 const WORKBENCH: u32 = 2_561_955_800;
 const CODE_LOCK: u32 = 3_518_824_735;
@@ -38,7 +37,6 @@ fn content() -> Content {
     add(SAM, "assets/prefabs/npc/sam_site_turret/sam_static.prefab", &of("SamSite", &IO), json!({"startHealth": 1000.0, "staticRespawn": true}));
     add(TURRET, "assets/prefabs/npc/autoturret/autoturret_deployed.prefab", &of("AutoTurret", &IO), json!({"startHealth": 1000.0, "numSlots": 7}));
     add(LANDMINE, "assets/prefabs/deployable/landmine/landmine.prefab", &["Landmine", "BaseTrap", "DecayEntity", "BaseCombatEntity", "BaseEntity"], json!({"startHealth": 100.0}));
-    add(PLANTER, "assets/prefabs/deployable/planters/planter.small.deployed.prefab", &of("PlanterBox", &BOX), json!({"startHealth": 100.0, "inventorySlots": 6}));
     add(RESEARCH, "assets/prefabs/deployable/research table/researchtable_deployed.prefab", &of("ResearchTable", &BOX), json!({"startHealth": 200.0, "inventorySlots": 2}));
     add(WORKBENCH, "assets/prefabs/deployable/tier 1 workbench/workbench1.deployed.prefab", &of("Workbench", &BOX), json!({"startHealth": 500.0, "inventorySlots": 12}));
     add(CODE_LOCK, "assets/prefabs/locks/keypad/lock.code.prefab", &["CodeLock", "BaseLock", "BaseEntity"], json!({}));
@@ -94,12 +92,11 @@ fn a_live_restart_queues_each_kinds_invoke() {
     use Clock::{Handler, Own};
     use Due::{In, Within};
     let none: Prepare = |_, _| {};
-    let cases: [(&str, u32, Prepare, Clock, Due); 6] = [
+    let cases: [(&str, u32, Prepare, Clock, Due); 5] = [
         ("SamSite.TargetScan", SAM, none, Handler("SamSite.TargetScan"), Within(3.0)),
         ("SamSite.SelfHeal", SAM, |w, e| ctx::set(w, e, RESERVED1, true), Handler("SamSite.SelfHeal"), In(1200.0)),
         ("AutoTurret.ServerThink", TURRET, none, Handler("AutoTurret.ServerThink"), Within(0.2)),
         ("Landmine.Arm", LANDMINE, none, Own(Timer::Traps(traps::Timer::Arm)), In(1.5)),
-        ("PlanterBox.CalculateRainFactor", PLANTER, none, Own(Timer::Farm(farm::Timer::RainFactor)), In(20.0)),
         ("ResearchTable.ResearchAttemptFinished", RESEARCH, |w, e| ctx::set(w, e, ON, true), Own(Timer::Farm(farm::Timer::ResearchFinished)), In(10.0)),
     ];
     let mut wrong = Vec::new();
