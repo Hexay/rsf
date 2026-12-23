@@ -37,7 +37,7 @@ max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 56
+max_state_diffs = 46
 min_det_prefix = 754
 absent = [
     "det @ draws: first parting: vanilla frame #, draw # of ## (ours ##): vanilla InvokeHandlerBase`#.DoTick/NPCPlayer.TickMovement/#### / ours InvokeHandlerBase`#.DoTick/AutoTurret.SendAimDir/####",
@@ -56,5 +56,6 @@ absent = [
     "det @ sends: conn # join span, stream entity ####: missing in ours: vanilla Entities(##B ##f#d##) at ###, ours Entities(##B ##ec###) at ###",
     "det @ sends: conn # send #####: vanilla RPCMessage(##B #######) at ###, ours Entities(##B ##cc#b#) at ###",
     "det @ sends: conn # send #####: vanilla Entities(###B #cfe###) at ###, ours Entities(###B ##e#d##) at ###",
+    "det @ sends: conn # send #####: vanilla Entities(##B ##a####) at ###, ours Entities(##B #######) at ###",
 ]
-causes = ["det @ sends: conn # send #####: vanilla Entities(##B ##a####) at ###, ours Entities(##B #######) at ###"]
+causes = ["det @ sends: conn # send #####: vanilla EntityPosition(##B ##e####) at ###, ours PackedSyncVar(##B ##a####) at ###"]
