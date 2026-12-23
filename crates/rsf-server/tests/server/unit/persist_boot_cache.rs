@@ -83,6 +83,28 @@ fn server_save_runs_without_a_player() {
     assert!(rsf_server::admin::find("server.save").is_some());
 }
 
+/// WorldItem.OnItemDirty: `InvalidateNetworkCache` before `DoItemNetworking`.
+#[test]
+fn a_dirty_world_item_drops_both_caches() {
+    let mut w = World::new();
+    w.init_resource::<rsf_server::sim::SimTime>();
+    let e = w.spawn(net(5)).id();
+    start_empty(&w);
+    keep(&mut w, e, b"old");
+    fill(&mut w, e, b"net".as_slice().into());
+    rsf_server::entity::world_item::on_item_dirty(&mut w, e);
+    assert!(kept(&w, e).is_none() && live(&w, e).is_none());
+}
+
+/// A second item in a list is its own row, a bracket in a name is no list.
+#[test]
+fn flatten_keeps_every_list_element() {
+    let f = rsf_server::persist::compare::flatten(r#"E { name: "a[1], b: 2", list: [I { n: 1 }, I { n: 2 }], ids: [7, 8] }"#);
+    let row = |k: &str| f.get(k).map(String::as_str);
+    assert_eq!((row("name"), row("list.n"), row("list.n[1]")), (Some(r#""a[1], b: 2""#), Some("1"), Some("2")));
+    assert_eq!((row("ids"), row("ids[1]"), row("b")), (Some("7"), Some("8"), None));
+}
+
 /// MiningQuarry.ServerInit: its fuel storage's and hopper's `onDirty` clear the quarry's too.
 #[test]
 fn a_quarry_hears_its_storages() {

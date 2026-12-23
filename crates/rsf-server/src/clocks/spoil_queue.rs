@@ -144,7 +144,7 @@ fn run_world(world: &mut World, e: Entity, uids: &[u64], own: bool, q: &mut Spoi
         walk(c, uids, cold, &mut |i, cold| changed |= job(i, cold, q, now, &mut spoiled));
     }
     if changed {
-        crate::entity::invoke_lockstep::send_item_update(world, e);
+        crate::entity::world_item::on_item_dirty(world, e);
     }
     spoiled
 }
