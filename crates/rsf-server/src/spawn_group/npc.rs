@@ -187,7 +187,7 @@ pub fn cleanup_spawned(world: &mut World, e: Entity) {
     // turn null for InvokeHandler.RemoveExpired
     let senders: Vec<Entity> = world.query::<(Entity, &GroupSender)>().iter(world).filter(|(_, s)| groups.contains(&s.0)).map(|(e, _)| e).collect();
     for s in senders {
-        world.despawn(s);
+        crate::entity::invoke_tick::destroy_object(world, s);
     }
 }
 

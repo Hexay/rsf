@@ -25,11 +25,20 @@ impl Sender {
         }
     }
 
-    /// Unity's `sender != null`.
+    /// Unity's `sender != null`: one killed by an invoke of this frame still is (`super::invoke_tick::destroy_object`).
     pub fn alive(self, world: &World) -> bool {
+        let destroyed = |e| world.get_resource::<super::invoke_handler::InvokeHandler>().is_some_and(|h| h.destroyed.as_ref().is_some_and(|d| d.contains(&e)));
+        self.exists(world)
+            || match self {
+                Self::Entity(e) | Self::AiPoint { parent: Some(e), .. } => destroyed(e),
+                Self::AiPoint { parent: None, .. } => false,
+            }
+    }
+
+    /// Whether ours still has it: a killed one leaves the world at once.
+    pub(super) fn exists(self, world: &World) -> bool {
         match self {
-            Self::Entity(e) => world.get_entity(e).is_ok(),
-            Self::AiPoint { parent: Some(p), .. } => world.get_entity(p).is_ok(),
+            Self::Entity(e) | Self::AiPoint { parent: Some(e), .. } => world.get_entity(e).is_ok(),
             Self::AiPoint { point, parent: None } => crate::npc::brain::point_exists(world, point),
         }
     }

@@ -42,6 +42,36 @@ pub fn late_update_handlers(world: &mut World) {
     if fixed {
         late_update::<super::invoke_fixed::InvokeHandlerFixedTime>(world);
     }
+    let gone = world.get_resource_mut::<InvokeHandler>().and_then(|mut h| h.destroyed.take());
+    for e in gone.into_iter().flatten() {
+        on_destroy(world, e);
+    }
+}
+
+/// The frame's invokes start: an object one of them destroys stays until they are done.
+pub fn begin_invokes(world: &mut World) {
+    if let Some(mut h) = world.get_resource_mut::<InvokeHandler>() {
+        h.destroyed = Some(Vec::new());
+    }
+}
+
+/// `Object.Destroy` of `e`'s GameObject (no server prefab is pooled: Poolable is an IClientComponent). Unity runs
+/// it after the current pass: one from Update or FixedUpdate is null in this frame's DoTick (det-build-siege
+/// f969), one from an invoke is not, so a due repeat of it still draws its jitter (det-critters f128).
+/// TODO(exact): a coroutine's kill counts as Update's; not seen in a recording.
+pub fn destroy_object(world: &mut World, e: Entity) {
+    let deferred = world.get_resource_mut::<InvokeHandler>().is_some_and(|mut h| h.destroyed.as_mut().map(|d| d.push(e)).is_some());
+    if !deferred {
+        on_destroy(world, e);
+    }
+    world.despawn(e);
+}
+
+/// BaseAIBrain.OnDestroy's `StopMovementTick`.
+fn on_destroy(world: &mut World, e: Entity) {
+    if let Some(mut h) = world.get_resource_mut::<InvokeHandler>() {
+        h.cancel_running(super::invoke_handler::Key::named(e, crate::npc::brain::TICK_MOVEMENT));
+    }
 }
 
 #[crate::probe::hit]
@@ -103,7 +133,10 @@ fn do_tick<H: Handler>(world: &mut World, time: f32) {
         } else {
             world.resource_mut::<H>().list_mut().queue_remove(a);
         }
-        super::invoke_actions::run(world, a);
+        // TODO(exact): vanilla runs the action on the destroyed object too (a FireBall's Think: `weapons::fireball_damage`)
+        if a.key.sender.exists(world) {
+            super::invoke_actions::run(world, a);
+        }
     }
 }
 

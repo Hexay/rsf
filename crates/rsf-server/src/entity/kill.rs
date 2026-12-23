@@ -124,19 +124,34 @@ fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
     crate::deployable::signs::reset_sync_vars(world, e);
     // TerminateOnServer's InvalidateNetworkCache
     super::net_cache::invalidate(world, e);
-    world.despawn(e);
+    super::invoke_tick::destroy_object(world, e);
 }
 
-/// port: LootContainer.DoServerDestroy's `CancelLootRefreshCountdown`, then BaseEntity.DoServerDestroy's
-/// `ToggleNetworkPositionTick(false)`: lockstep's handlers drop them now, not at `RemoveExpired`.
+/// What `Kill` cancels itself, in its order; every other invoke of `e` keeps its row while the object lives (`invoke_tick::destroy_object`).
+const CANCELLED_BY_KILL: [&str; 7] = [
+    // BasePlayer.OnKilled
+    crate::metabolism::offline::METHOD,
+    // DoServerDestroy: PowergridManager, WaterTreatmentWaterTank, LootContainer's `CancelLootRefreshCountdown`, BaseEntity's `ToggleNetworkPositionTick(false)`
+    crate::io::grid::SERVER_TICK,
+    crate::io::grid::DETERIORATION_TICK,
+    crate::io::spawn_invokes::TICK_PRESSURE,
+    crate::loot::refresh_clock::SPAWN_LOOT,
+    crate::npc::poses::NPT,
+    // DestroyOutsideMonument.OnDisable (`SetActive(false)`)
+    crate::world::destroy_outside_monument_port::CHECK,
+];
+
+/// port: LootContainer.DoServerDestroy's `CancelLootRefreshCountdown`, BaseEntity.DoServerDestroy's
+/// `ToggleNetworkPositionTick(false)` and the rest of [`CANCELLED_BY_KILL`].
 #[crate::probe::hit]
 fn cancel_destroyed_invokes(world: &mut World, e: Entity) {
     use super::invoke_handler::{InvokeHandler, Key};
     use super::invoke_tick::Handler;
     let npt = crate::npc::poses::NPT;
     if let Some(mut h) = world.get_resource_mut::<InvokeHandler>() {
-        h.cancel_running(Key::named(e, crate::loot::refresh_clock::SPAWN_LOOT));
-        h.cancel_running(Key::named(e, npt));
+        for method in CANCELLED_BY_KILL {
+            h.cancel_running(Key::named(e, method));
+        }
     }
     if let Some(mut h) = world.get_resource_mut::<super::invoke_fixed::InvokeHandlerFixedTime>() {
         h.list_mut().cancel_running(Key::named(e, npt));
