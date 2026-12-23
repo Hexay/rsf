@@ -201,7 +201,8 @@ fn compare(port: &dyn Port, v: &Vector, obs: &Observed) -> Result<(), String> {
     for n in &v.pre.nodes {
         let Some(id) = n.id else { continue };
         let changed = v.post.node(id);
-        let killed = changed.is_some_and(|c| c.destroyed);
+        // one killed before the call stays: the port built it alive (its fn can't tell)
+        let killed = changed.is_some_and(|c| c.destroyed) && !n.destroyed;
         if killed != obs.destroyed.contains(&id) {
             return Err(format!("{}#{id}: vanilla {} ours {}", n.ty, life(killed), life(!killed)));
         }

@@ -1,7 +1,8 @@
 //! `MetalDetectorSource`: a hidden marker the MetalDetectorSource population spawns; after a
 //! short delay it picks 2–4 buried sub-source spots around itself and dies when none is valid.
-//! TODO: Save's spawn locations, RemoveSource (digging a spot up).
+//! TODO: Save's spawn locations.
 
+pub mod detect;
 mod watch;
 
 use bevy_ecs::prelude::*;

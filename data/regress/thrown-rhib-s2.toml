@@ -28,12 +28,12 @@ console = false
 "window.sav" = "e22a48ea177a26ac9504d1f2d06c0ad8f684c0376cb59260eb647055d6f7dc2f"
 
 [expect]
-max_differ = 33
+max_differ = 32
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 111
-max_payload_diffs = 150
+max_payload_diffs = 151
 absent = [
     "ConsoleCommand extra console chat.add @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -69,6 +69,7 @@ absent = [
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -97,7 +98,6 @@ causes = [
     "rpc rpc_changecode extra rpc updateditemcontainer @ lock.code: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_open missing rpc rpc_openlootpanel @ 1module_engine: -",
     "rpc rpc_pickupstart missing rpc updateditemcontainer @ carvable.pumpkin: -",
-    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc starttutorial extra rpc updateditemcontainer @ player: -",
     "rpc sv_requestfile extra rpc updateditemcontainer @ waterjug.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc throwcontents missing rpc updateditemcontainer @ waterjug.entity: -",
@@ -106,4 +106,5 @@ causes = [
 accepted = [
     "regress noise: payload≠ 153/152/152/152/152 over 5 runs, ceiling 152→153",
     "regress noise: payload≠ 152/152/152/152/152 over 5 runs, ceiling 153→152",
+    "RPC was missing on master, now sent; differs by a map note from before the recording [fix-wrong-actions-1] — let through: payload≠ 151>150",
 ]

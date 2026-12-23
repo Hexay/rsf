@@ -119,9 +119,6 @@ pub fn held(world: &mut World, e: Entity, rec: &ProtoEntity) {
         owner: parent.map(|p| NetId(p.uid.0)),
         bone: parent.map_or_else(|| info.hand_bone.unwrap_or(0), |p| p.bone),
         flags,
-        melee: info
-            .is("BaseMelee")
-            .then_some((info.can_throw_as_projectile, info.only_throw_as_projectile)),
         vis: crate::entity::holster::Vis::Invis,
         holster_visible: false,
     });

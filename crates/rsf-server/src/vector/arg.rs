@@ -70,7 +70,7 @@ impl<'a> Cx<'a> {
     }
 
     /// The sender of a recorded `RPCMessage` arg (`{player, read}`), when the call had one.
-    fn rpc_player(&self) -> Option<Option<u64>> {
+    pub(super) fn rpc_player(&self) -> Option<Option<u64>> {
         self.v.args.values().find_map(|a| a.as_object().filter(|o| o.contains_key("read")).map(|o| o.get("player").and_then(Value::as_u64)))
     }
 
@@ -186,6 +186,12 @@ ints!(i8, i16, i32, i64, u8, u16, u32);
 impl FromValue for u64 {
     fn from_value(v: &Value) -> Option<Self> {
         if v.is_null() { Some(0) } else { v.as_u64().or_else(|| v.as_i64().and_then(|i| u64::try_from(i).ok())) }
+    }
+}
+
+impl FromValue for NetId {
+    fn from_value(v: &Value) -> Option<Self> {
+        v.as_u64().map(NetId)
     }
 }
 

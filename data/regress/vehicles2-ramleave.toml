@@ -21,7 +21,7 @@ console = false
 "window.sav" = "29739df67750d022344f632ede2c7ba2c0b51b79bb20db14830e05c256251083"
 
 [expect]
-max_differ = 15
+max_differ = 13
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1681
@@ -105,6 +105,9 @@ absent = [
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: -",
+    "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    'rpc doplace missing effect explosion_underwater_surface_medium @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
+    'rpc onfeedbackreport missing effect explosion_underwater_surface_medium @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
 ]
 causes = [
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
@@ -114,11 +117,9 @@ causes = [
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
-    'rpc doplace missing effect explosion_underwater_surface_medium @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
+    'rpc doplace extra destroy mortar_shell_basic @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
     "rpc moveitem missing rpc directionaldamage @ -: player hurt: #.# type # health #.# [player #]",
-    'rpc onfeedbackreport missing effect explosion_underwater_surface_medium @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
     "rpc rpc_wantsmount missing rpc updateditemcontainer @ mortar.entity: -",
 ]
 accepted = [

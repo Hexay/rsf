@@ -118,7 +118,7 @@ pub fn add_schedules(world: &mut World) {
                 crate::vehicle::hurt::frame,
                 crate::vehicle::hurt_ex::frame,
                 crate::world::monument_ladders::frame,
-                crate::deployable::turrets::trigger_step,
+                (crate::deployable::turrets::trigger_step, crate::deployable::electric::tin_can_trigger::step).chain(),
                 crate::base::door_push::frame,
                 dispatch::on_network_message,
                 life_story::update.run_if(resource_exists::<StartFrame>),

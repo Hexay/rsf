@@ -1,0 +1,90 @@
+# botfarm repro script, bigmap, run by tools/save-boot.sh: one of everything whose Load or sync var
+# state wants a save made with it in it (persist/class_loads.rs, entity/stream.rs, entity/sync_vars.rs).
+# A shelter, OnPlaced by the bot (its privilege authorises the owner), a retro cupboard before and after AddSelfAuthorize,
+# signs and frames planted on an easel (EaselId), then one killed in the frame its var was queued
+# (StopSyncVars) and one later (ResetSyncVars), an ornate frame's text and colour, linked portals and their
+# dungeons, a corpse whose dead player is still there, one whose player is gone and a bear's, guns with rounds in, a rod,
+# the deep sea's paid food toll.
+god
+flat -250 450 14
+clear 14
+wait 3000
+console rsf.tag me BasePlayer
+console rsf.tag sea DeepSeaManager
+console rsf.call sea RegisterPaidFoodToll me
+console rsf.spawn sh assets/prefabs/building/legacy.shelter.wood/legacy.shelter.wood.deployed.prefab -262 452
+wait 2000
+console rsf.call sh OnPlaced me
+wait 1000
+# its door was set up before it had an owner, so nobody is on the privilege's list yet
+console rsf.tag pv EntityPrivilege
+console rsf.call pv AddPlayer me
+console rsf.call pv SendNetworkUpdateImmediate
+console rsf.call pv InvalidateNetworkCache
+wait 1000
+console server.save
+wait 2000
+spawn foundation 3
+wait 6000
+give 1488606552 1
+onto 1488606552 cupboard.tool.retro.deployed foundation
+wait 1000
+rpc cupboard.tool.retro.deployed BuildingPrivlidge.AddSelfAuthorize
+wait 1000
+give -151838493 500
+give 200773292 1
+wait 500
+fill cupboard.tool.retro.deployed -151838493 500
+fill cupboard.tool.retro.deployed 200773292 1 24
+wait 1000
+console rsf.spawn ea assets/prefabs/deployable/easel_deployable/easel.deployed.prefab -244 450
+console rsf.spawn eb assets/prefabs/deployable/easel_deployable/easel.deployed.prefab -244 454
+console rsf.spawn ec assets/prefabs/deployable/easel_deployable/easel.deployed.prefab -244 446
+wait 1000
+console rsf.plant si ea assets/prefabs/deployable/signs/sign.small.wood.prefab 0 1 0
+console rsf.plant ph eb assets/prefabs/misc/summer_dlc/photoframe/photoframe.portrait.prefab 0 1 0
+console rsf.plant or ec "assets/prefabs/misc/artist_dlc/ornate frame/goldframe.medium.prefab" 0 1 0
+wait 1000
+console rsf.call or set_FrameText Zed
+wait 1000
+console rsf.call or set_FrameText Zedd
+console rsf.call or Kill
+wait 1000
+console rsf.call si Kill
+console rsf.call ph Kill
+wait 1000
+console rsf.plant si ea assets/prefabs/deployable/signs/sign.small.wood.prefab 0 1 0
+console rsf.call si Kill
+wait 1000
+console rsf.plant ph eb assets/prefabs/misc/summer_dlc/photoframe/photoframe.portrait.prefab 0 1 0
+console rsf.call ph Kill
+wait 1000
+console rsf.plant si ea assets/prefabs/deployable/signs/sign.small.wood.prefab 0 1 0
+console rsf.plant ph eb assets/prefabs/misc/summer_dlc/photoframe/photoframe.portrait.prefab 0 1 0
+wait 1000
+spawn halloweenportalexit 10
+spawn xmasportalexit 12
+wait 1000
+spawn halloweenportalentry 10
+spawn xmasportalentry 12
+wait 1500
+console rsf.spawn pa assets/prefabs/player/player.prefab -240 440
+console rsf.spawn pb assets/prefabs/player/player.prefab -238 440
+console rsf.spawn be assets/rust.ai/agents/bear/bear.prefab -236 444
+wait 1000
+console rsf.call pa Die
+console rsf.call pb Die
+console rsf.call be Die
+wait 1000
+console rsf.call pb Kill
+give 1545779598 1
+wield 1545779598
+wait 1000
+give 795371088 1
+wield 795371088
+wait 1000
+give 963906841 1
+wield 963906841
+wait 1500
+console server.save
+wait 3000

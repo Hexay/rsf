@@ -21,12 +21,12 @@ console = false
 "window.sav" = "3acc97658d497dec6fc6cc063e976650f70228c698c554707f2c612007b07b6d"
 
 [expect]
-max_differ = 27
+max_differ = 24
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 178
-max_payload_diffs = 56
+max_payload_diffs = 58
 absent = [
     "ConsoleCommand extra destroy rustigeegg_f.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -135,6 +135,8 @@ absent = [
     "ConsoleCommand missing rpc rpcsyncjoints @ -: RPC #: IsActiveItem failed",
     "rpc dodemolish missing destroy player_temp_ragdoll @ spinner.wheel.deployed: DoDemolish rejected: CanDemolish",
     "rpc switchammoto missing destroy player_temp_ragdoll @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: RPC_WantsMount: not mounted in the recording [user #]",
 ]
 causes = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -148,8 +150,6 @@ causes = [
     "rpc rpc_opengunnerview missing rpc client_setjustattacked @ attackhelicopter.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_pickupstart missing rpc client_setjustattacked @ pooltable.mountable: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_wantsdismount missing rpc client_setjustattacked @ pooltable.mountable: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
-    "rpc server_addmarker missing rpc client_receivemarkers @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: -",
     "rpc serverfractionalreloadinsert missing rpc forcepositionto @ pistol_revolver.entity: RPC #: IsActiveItem failed",
     "rpc sv_requestfile missing rpc client_setjustattacked @ pooltable.mountable: -",
@@ -162,4 +162,5 @@ accepted = [
     "found-condition roll back (PopulateLoot per-site stream re-aligned to vanilla: more pinned PopulateLoot/SpawnIntoContainer calls, first mismatch later or closer in time) — let through: state≠ 378>374",
     "found-condition roll, PopulateLoot stream re-aligned to vanilla [fix-turret2] — let through: state≠ 378>374; cause back: rpc rpc_lead extra update @ calfmale: Rust.Ai.Gen#.LivestockAnimal.RPC_Lead: MaxDistance { max: #.#, check_parent: false }",
     "differ 41, state≠ 181 (was 40, 181); the trucks' group counts expose the same remove-pass divergence (a chicken's subscription leave at #32); owner fix-snapqueue [fix-trucks] — let through: differ 41>40",
+    'RPC was missing on master, now sent; differs by a map note from before the recording, note label "" against absent [fix-wrong-actions-1] — let through: payload≠ 58>56',
 ]

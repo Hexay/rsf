@@ -31,8 +31,8 @@ max_differ = 77
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 333
-max_state_diffs = 351
-max_payload_diffs = 56
+max_state_diffs = 350
+max_payload_diffs = 57
 absent = [
     "ConsoleCommand missing console chat.add @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None , path Vec# { x: #.#, y: #.#, z: #.# } -> Vec# { x: #.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -127,4 +127,7 @@ causes = [
     "rpc trylock missing rpc client_stopnote @ lock.code: InstrumentTool.Server_StopNote: IsActiveItem",
     "rpc updatespectatepositionfromdebugcamera missing rpc client_bodyvelocity @ -: -",
 ]
-accepted = ["differ 78, state≠ 387 (was 80, 384); woodenshield 34567 flags/bone: vanilla's pickup equips it to invWear@7 (GetIdealPickupContainer equipOnPickup, unported, item/give.rs TODO) and holsters it; ours puts it in invBelt@5 (A too), where the IsShield filter hides it, so master matched only by lacking the filter; owner fix-queue [fix-shieldvis] — let through: state≠ 387>384"]
+accepted = [
+    "differ 78, state≠ 387 (was 80, 384); woodenshield 34567 flags/bone: vanilla's pickup equips it to invWear@7 (GetIdealPickupContainer equipOnPickup, unported, item/give.rs TODO) and holsters it; ours puts it in invBelt@5 (A too), where the IsShield filter hides it, so master matched only by lacking the filter; owner fix-queue [fix-shieldvis] — let through: state≠ 387>384",
+    "markers RPC was missing on master; its death note needs a death that ours lacks on master too [fix-wrong-actions-1] — let through: payload≠ 57>56",
+]

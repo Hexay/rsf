@@ -59,6 +59,8 @@ fn method(kind: Invoke) -> Option<&'static str> {
         Invoke::CheckRads => Some(super::loot_rads::CHECK),
         Invoke::DungeonCheckBlocked => Some(crate::spawn_group::dungeon_fresh::CHECK_BLOCKED),
         Invoke::BagPlayerNotify => Some(crate::base::bag::DELAYED_PLAYER_NOTIFY),
+        Invoke::DetectLongRange => Some(crate::weapons::metal_detector::DETECT_LONG_RANGE),
+        Invoke::SendNearestDistance => Some(crate::weapons::metal_detector::SEND_NEAREST_DISTANCE),
         _ => None,
     }
 }
@@ -72,6 +74,8 @@ fn repeat(kind: Invoke) -> f32 {
         Invoke::CraneUpdateParams => crate::vehicle::crane_params::PERIOD,
         Invoke::InflictRads => super::loot_rads::INFLICT_PERIOD,
         Invoke::CheckRads => super::loot_rads::CHECK_PERIOD,
+        Invoke::DetectLongRange => crate::weapons::metal_detector::DETECT_TICK,
+        Invoke::SendNearestDistance => crate::weapons::metal_detector::NEAREST_TICK,
         _ => -1.0,
     }
 }
@@ -184,6 +188,17 @@ pub fn send_sync_vars(world: &mut World, e: Entity) {
         }
     } else if invoke::due_at(world, e, Invoke::SendSyncVars).is_none() {
         invoke::schedule(world, e, Invoke::SendSyncVars, super::sync_vars::SEND_DELAY);
+    }
+}
+
+/// `IsInvoking(SendPackedSyncVarQueue)` → `CancelInvoke`.
+pub fn stop_sync_vars(world: &mut World, e: Entity) {
+    if world.contains_resource::<InvokeHandler>() {
+        if invoke_handler::is_invoking(world, e, SEND_SYNC_VARS) {
+            invoke_handler::cancel_invoke(world, e, SEND_SYNC_VARS);
+        }
+    } else if invoke::due_at(world, e, Invoke::SendSyncVars).is_some() {
+        invoke::cancel(world, e, Invoke::SendSyncVars);
     }
 }
 

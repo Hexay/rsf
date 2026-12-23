@@ -23,7 +23,7 @@ console = false
 "window.sav" = "d3e66fbd2190c6c20492888864455c33582b45f8a94adab8b85ad6b61bb00e36"
 
 [expect]
-max_differ = 32
+max_differ = 30
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1
@@ -225,6 +225,8 @@ absent = [
     "ConsoleCommand missing rpc client_clearteam @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/boats/ptboat/ptboat.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc moveitem extra rpc updateditemcontainer @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/boats/ptboat/ptboat.prefab, path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast #.# [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc reload missing rpc client_receiveteaminfo @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -246,11 +248,9 @@ causes = [
     "rpc playerattack extra rpc updateditemcontainer @ player: player hurt: # type # health # [player #]",
     "rpc playerattack extra update @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack missing rpc updateditemcontainer @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
-    "rpc reload missing rpc client_receiveteaminfo @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc rpc_assist extra rpc updateditemcontainer @ player: player hurt: # type # health # [player #]",
     "rpc rpc_keepalive missing spawn pistol_revolver.entity @ -: -",
     "rpc rpc_useportal missing destroy player @ halloweenportalentry: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_cancelgesture extra spawn industrial_autoturret_deployed @ -: -",
     "rpc server_createrole missing destroy pistol_revolver.entity @ clan_manager: -",
     "rpc server_requestdata missing spawn pistol_revolver.entity @ industrial_autoturret_deployed: -",

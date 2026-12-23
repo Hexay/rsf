@@ -25,7 +25,7 @@ console = false
 "window.sav" = "19860d57444fab94241969691452a92318da2ed5465a2b2e6da9d3d8e6a015a9"
 
 [expect]
-max_differ = 36
+max_differ = 24
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
@@ -36,6 +36,12 @@ absent = [
     "VoiceData extra destroy hammer.entity @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "rpc rpc_wantsmount missing rpc forcepositiontoparentoffset @ pooltable.mountable: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing console player.cinematic_play @ -: -",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc addui @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None  part None at None, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing rpc destroyui @ -: -",
+    "rpc server_addmarker missing console gametip.showtoast_translated @ -: -",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy bandage.entity @ -: player hurt: # type # health # [player #]",
@@ -45,15 +51,11 @@ causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: ClanManager.Server_SetPlayerRole: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "ConsoleCommand extra spawn chair.deployed @ -: -",
     "ConsoleCommand missing console echo @ -: -",
-    "ConsoleCommand missing console player.cinematic_play @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc addui @ -: -",
-    "ConsoleCommand missing rpc addui @ -: AntiHack SpeedHack # (level #), collider (layer, owner) None  part None at None, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_clearteam @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand missing rpc client_clearteam @ -: MoveItem: no item #",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc destroyui @ -: -",
     'ConsoleCommand missing rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc ignite missing destroy @ torch.entity: -",
     "rpc itemcmd missing rpc updateditemcontainer @ -: -",
@@ -63,8 +65,6 @@ causes = [
     "rpc rpc_lootplayer missing update @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_reqforceswapseat missing spawn spear_wooden.entity @ -: -",
     "rpc rpc_wantsmount extra spawn spear_wooden.entity @ chair.deployed: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc server_addmarker missing console gametip.showtoast_translated @ -: -",
-    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_setplayerrole extra rpc updateditemcontainer @ clan_manager: ClanManager.Server_SetPlayerRole: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "rpc sv_drink extra spawn lamb @ -: SV_Drink refused at Vec# { x: #.#e-#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
 ]

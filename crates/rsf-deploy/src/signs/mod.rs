@@ -26,7 +26,7 @@ pub use neon::{Lights, Neon, clamp_color, ensure_lights, set_animation_speed};
 pub use save::{SignSave, owner_info, save_photo_frame, save_sign, should_network_owner_info};
 pub use sync::{
     BLACK, SyncRead, auto_load, auto_save, on_sync_var, ornate_server_init, ornate_set_frame_text, ornate_set_text_colour,
-    read_autosave, set_easel_id, set_frame_text, set_shutter_open, set_text_colour, shutter_flag_toggled, toggle_shutter,
+    read_autosave, reset_sync_vars, set_easel_id, set_frame_text, set_shutter_open, set_text_colour, shutter_flag_toggled, toggle_shutter,
     base_write, weaver_id, write_autosave, write_autosave_base, write_sync_var,
 };
 

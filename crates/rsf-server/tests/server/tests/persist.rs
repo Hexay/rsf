@@ -171,12 +171,14 @@ fn a_base_and_its_builder_survive_a_restart_and_resave_byte_exact() {
     assert!(p.has(flags::SLEEPING) && !p.has(flags::CONNECTED) && p.owner.is_none());
     // Everything but the builder (connected then, a sleeper now) saves as it did.
     let type_of = |p: u32| p.to_string();
+    records(w2); // a process's first save takes unpooled PlayerNameIDs, see entity::msg_pool; w1 saved in `restart`
     let r = compare(&as_loaded(records(w1)), &records(w2), type_of);
     let others: Vec<_> = r.differ.iter().filter(|(u, _, _)| *u != me_id).collect();
     assert!(others.is_empty(), "{}", r.summary());
     assert!(r.only_a.is_empty() && r.only_b.is_empty() && r.same_order, "{}", r.summary());
     // The restored world saves as it loaded, each load round-tripping rotations once more.
     let h3 = restart(w2, content(&[]));
+    records(h3.sim.world());
     let r = compare(&as_loaded(records(w2)), &records(h3.sim.world()), type_of);
     assert!(r.differ.is_empty() && r.only_a.is_empty() && r.only_b.is_empty() && r.same_order, "{}", r.summary());
     // The builder's next join resumes the sleeper: same id, same inventory.

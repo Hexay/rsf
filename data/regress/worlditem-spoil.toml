@@ -24,12 +24,12 @@ frame_grid = true
 "window.sav" = "de4b6aa3b9dc6f4814ea052dc8ccf8d5cdaaf9923d89cfeff68a0cdf43fd770e"
 
 [expect]
-max_differ = 19
+max_differ = 18
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 272
 max_state_diffs = 72
-max_payload_diffs = 116
+max_payload_diffs = 117
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: -",
@@ -136,6 +136,7 @@ absent = [
     "rpc rpc_openloot missing destroy torch.entity @ marketterminal: -",
     "rpc rpc_pickupstart missing rpc rpcsyncjoints @ marketterminal: -",
     "rpc server_setplayernotes missing destroy player_temp_ragdoll @ clan_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: DoDemolish rejected: CanDemolish",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: player hurt: #.# type # health #.# [player #]",
@@ -152,7 +153,6 @@ causes = [
     "rpc rpc_wantsdismount missing rpc client_receiveteaminfo @ player_temp_ragdoll: RPC_WantsDismount: no valid dismount position in the recording (ours: valid true)",
     "rpc rpc_wantsmount missing rpc beginhosting @ chippyarcademachine: AntiHack ReloadHack: Request skipped (legacybow.entity)",
     "rpc rpc_wantsmount missing rpc client_receiveplayers @ modularcarpassengerseatright: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc server_addmarker missing rpc client_receivemarkers @ -: DoDemolish rejected: CanDemolish",
     "rpc server_lead extra rpc client_receiveteaminfo @ ridablehorse: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_setanimationstyle missing update @ xmas.advanced.lights.deployed: -",
     "rpc serverrequestemojidata missing rpc cl_addpredatorhuntingplayer @ -: -",
@@ -163,4 +163,5 @@ accepted = [
     "a wrecked vehicle module's storage now drops vanilla's item_drop (VehicleModuleStorage.DoServerDestroy): paired, its contents (fraction/conditions) and neighbours' sends show; unmapped/differ down elsewhere — let through: differ 87>86",
     "mount pinned at vanilla's frame (tap 831.511 RPC_WantsMount): 222 more BallistaGun probes pair; all 272 unequal are BallistaGun aim-chain ulps (known aim gap), 0 from mount sites — let through: probes≠ 272>105",
     "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: state≠ 78>76",
+    "RPC was missing on master, now sent; differs by a map note from before the recording [fix-wrong-actions-1] — let through: payload≠ 117>116",
 ]

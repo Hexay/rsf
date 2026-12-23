@@ -21,14 +21,14 @@ console = false
 "window.sav" = "afd360ff7d0f42ba3404855b782c2fc0aeb655c1e57f9aecfea65d7e59618f5c"
 
 [expect]
-max_differ = 2
+max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 20
 max_payload_diffs = 6
-absent = []
-causes = [
+absent = [
     "ConsoleCommand missing rpc addui @ -: -",
     "ConsoleCommand missing rpc destroyui @ -: -",
 ]
+causes = []

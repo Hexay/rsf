@@ -1,0 +1,32 @@
+note = "coverage line scripted window (r46)"
+source = "/srv/agents/work/rustframework/out/botfarm/coverage/r46"
+
+[replay]
+from_mark = "start-2"
+to_mark = "end-2"
+map = "proceduralmap.2000.2026.289.map"
+colliders = "/srv/agents/work/rustframework/out/physics/26139947/colliders5.bin"
+moderators = [76561190000000000]
+console = false
+
+[files]
+"probe.jsonl" = "9fbb1c9ea316cfda43cbb275703b3efccb72967f859fed1a3538ed991b54b359"
+"proceduralmap.2000.2026.289.map" = "086f507a1a9c639ed7797bb687d48265b58e1b9d1fcc4050437a096ee242f687"
+"rand.jsonl" = "a9254332c14d2c0800141fd21c69c6e0ba59f9c9256c8e40f2f7d61c09de8905"
+"tap.jsonl" = "8dd5e31268ce1c8fe24e483329d76d75e9b4a7ea887bc2597c4e914fa6613cba"
+"vanilla.log" = "b2c5ad78849fdcc265f65be21a4126128c7f8a0d754bba69af48b2b24d789a27"
+"window.clans.db" = "f9123d2a87f35dbaeca8ed6eb11bc24756866b4a134dfb091131a5560c00d6f8"
+"window.clans.db-wal" = "1b203c522c8afa618d4aedd39977bc2b9f575ac6a1301b8f3a9ace8852b9ad39"
+"window.end.sav" = "a4d5d4df1bbcc14f9292755f44fff5a7fc0c0d9bb533d937289d5211493d9da1"
+"window.navmesh" = "234f455cb1f3b71fb00d18a5b88d1be959e73c254808e4b462fd346ced211764"
+"window.sav" = "8ea1e8dcc87bbcda2f39f50e8c864c9132c9b7121207320c253d6e2adc961323"
+
+[expect]
+max_differ = 0
+max_unmapped = 0
+max_kicked = 0
+max_unequal_probes = 0
+max_state_diffs = 9
+max_payload_diffs = 0
+absent = ["ConsoleCommand extra destroy legacy.shelter.wood.door @ -: -"]
+causes = []

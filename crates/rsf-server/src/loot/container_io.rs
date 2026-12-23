@@ -23,6 +23,23 @@ pub fn fields(world: &World, e: Entity) -> Option<ContainerIoFields> {
         .and_then(|p| p.fields.base.container_io.clone())
 }
 
+/// `CreateInventory`; uid 0 is `giveUID: false`.
+fn create_inventory(world: &World, f: &ContainerIoFields, uid: u64) -> ItemContainer {
+    let mut c = ItemContainer::server_initialize(uid, f.num_slots, 0, 0, Accept::Any);
+    c.allowed_contents = f.allowed_contents;
+    c.max_stack_size = f.max_stack_size;
+    c.allowed_items = f.allowed_items.iter().filter_map(|n| world.resource::<ItemDefinitions>().by_name(n).map(|d| d.itemid)).collect();
+    c
+}
+
+/// port: ItemBasedFlowRestrictor.PreServerLoad — `CreateInventory(giveUID: false)`: `Load` gives it the saved uid.
+#[crate::probe::hit]
+fn flow_restrictor_pre_server_load(world: &mut World, e: Entity) {
+    let Some(f) = fields(world, e) else { return };
+    let c = create_inventory(world, &f, 0);
+    world.entity_mut(e).insert(LootInventory(c));
+}
+
 /// port: ContainerIOEntity.ServerInit → CreateInventory (+ Load's `storageBox` at `numSlots`, its
 /// saved allowedContents, allowed items and maxStackSize over CreateInventory's: a crude tank's 2000;
 /// `LiquidContainer.ServerInit`'s `startingAmount`), ItemBasedFlowRestrictor /
@@ -34,6 +51,9 @@ pub fn server_init(world: &mut World, e: Entity) {
         return;
     }
     let disk = world.entity_mut(e).take::<Disk>();
+    if disk.is_some() && crate::deployable::ctx::is(world, e, "ItemBasedFlowRestrictor") {
+        flow_restrictor_pre_server_load(world, e);
+    }
     let saved = disk
         .as_ref()
         .and_then(|d| d.0.storage_box.as_deref())
@@ -50,11 +70,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         }
         None => {
             let uid = world.resource_mut::<NetIds>().take().0;
-            let mut c = ItemContainer::server_initialize(uid, f.num_slots, 0, 0, Accept::Any);
-            c.allowed_contents = f.allowed_contents;
-            c.max_stack_size = f.max_stack_size;
-            c.allowed_items = f.allowed_items.iter().filter_map(|n| world.resource::<ItemDefinitions>().by_name(n).map(|d| d.itemid)).collect();
-            c
+            create_inventory(world, &f, uid)
         }
     };
     let defs = world.resource::<ItemDefinitions>();

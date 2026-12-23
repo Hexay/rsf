@@ -15,6 +15,32 @@ pub const WIPE_END_PHASE_DURATION: f32 = 1800.0;
 #[derive(Component, Debug, Clone, Default, PartialEq)]
 pub struct FoodToll(pub Vec<u64>);
 
+crate::probe::inventory::submit! {
+    crate::watch::Field {
+        path: "foodTollPaid",
+        read: |w, e| {
+            let paid = || w.get::<FoodToll>(e).map(|t| t.0.clone()).unwrap_or_default();
+            crate::deployable::ctx::is(w, e, "DeepSeaManager").then(|| crate::probe::V::Json(paid().into()))
+        },
+        set: Some(|w, e, v| {
+            let paid = serde_json::from_value(v.clone()).map_err(|e| e.to_string())?;
+            w.entity_mut(e).insert(FoodToll(paid));
+            Ok(())
+        }),
+    }
+}
+
+/// `foodTollPaid.Clear()`: the field and the record a disk save writes it from.
+pub fn clear_toll(world: &mut World, e: Entity) {
+    if let Some(mut t) = world.get_mut::<FoodToll>(e) {
+        t.0.clear();
+    }
+    let record = world.get_mut::<crate::entity::saved::Restored>(e);
+    if let Some(d) = record.and_then(|r| r.into_inner().0.deep_sea_manager.as_deref_mut()) {
+        d.food_paid.clear();
+    }
+}
+
 /// port: DeepSeaManager.__GetWeaverID
 #[crate::probe::hit]
 pub fn weaver_id(name: &str) -> u8 {

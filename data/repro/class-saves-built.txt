@@ -1,0 +1,33 @@
+# botfarm repro script (docs/net/REPRO.md § Reach), bigmap: the privileges of class-saves.txt with an authorised
+# viewer. A retro cupboard on a foundation, before and after AddSelfAuthorize, then stocked with a tool in slot 24
+# (BuildingPrivilegeRetro.Save); a placed shelter, whose privilege authorises its owner (SimplePrivilege.Save:
+# EntityPrivilege.CanAdministrate is always false, so AddSelfAuthorize does nothing).
+god
+flat -250 450 14
+clear 14
+spawn foundation 3
+# after the flat teleport, a spawn reaches the bot seconds late (elevator.txt)
+wait 6000
+give -2099697608 1000
+rpcx foundation BuildingBlock.DoUpgradeToGrade 020000000000000000000000
+wait 1500
+give 1488606552 1
+onto 1488606552 cupboard.tool.retro.deployed foundation
+wait 1000
+rpc cupboard.tool.retro.deployed BuildingPrivlidge.AddSelfAuthorize
+wait 1000
+give -151838493 500
+give -2099697608 300
+give 200773292 1
+wait 500
+fill cupboard.tool.retro.deployed -151838493 500
+fill cupboard.tool.retro.deployed -2099697608 300
+fill cupboard.tool.retro.deployed 200773292 1 24
+wait 1000
+kill cupboard.tool.retro.deployed
+kill foundation
+clear 14
+wait 3000
+hold 607400343 1400
+place 607400343 legacy.shelter.wood.deployed 5 -260 444
+wait 4000

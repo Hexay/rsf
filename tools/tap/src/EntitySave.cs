@@ -13,6 +13,9 @@ namespace Rsf.Tap
     {
         internal static bool Saving;
 
+        /// `cachedTime.RealTimeSinceStartup` of the last `Base64`.
+        internal static float RealTime;
+
         private static readonly MemoryStream Buf = new MemoryStream();
 
         // BasePlayer.Save(forDisk) writes the player state out and clears this: a snapshot must not
@@ -23,6 +26,7 @@ namespace Rsf.Tap
             var p = n as BasePlayer;
             var dirty = !ReferenceEquals(p, null) && StateDirty(p);
             var info = new BaseNetworkable.SaveInfo { forDisk = true, cachedTime = BaseNetworkable.ThreadSafeTime.TakeSnapshot() };
+            RealTime = info.cachedTime.RealTimeSinceStartup;
             var outer = Saving;
             Saving = true;
             try

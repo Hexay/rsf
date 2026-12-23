@@ -21,7 +21,7 @@ console = false
 "window.sav" = "9cccae42f1a6f894f69c74227fc7412553275931d5c7a2f58c9a2dd2c18521fe"
 
 [expect]
-max_differ = 39
+max_differ = 33
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
@@ -199,28 +199,29 @@ absent = [
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc addui @ -: -",
+    "ConsoleCommand missing rpc addui @ -: MoveItem: no container #",
+    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "ConsoleCommand missing destroy junkpile_a @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
+    "ConsoleCommand missing destroy junkpile_c @ -: -",
+    "ConsoleCommand missing destroy junkpile_d @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing destroy junkpile_h @ -: -",
+    "ConsoleCommand missing destroy junkpile_i @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: player died: type None initiator # weapon # [player #]",
-    "ConsoleCommand missing destroy junkpile_a @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand missing destroy junkpile_b @ -: -",
     "ConsoleCommand missing destroy junkpile_b @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy junkpile_c @ -: -",
-    "ConsoleCommand missing destroy junkpile_d @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy junkpile_g @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand missing destroy junkpile_h @ -: -",
-    "ConsoleCommand missing destroy junkpile_i @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy junkpile_j @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand missing effect attack @ -: -",
     "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     'ConsoleCommand missing effect attack @ -: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
     "ConsoleCommand missing effect attack @ -: player hurt: #.# type # health # [player #]",
     "ConsoleCommand missing effect attack @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing rpc addui @ -: -",
-    "ConsoleCommand missing rpc addui @ -: MoveItem: no container #",
     "ConsoleCommand missing spawn player_corpse @ -: player hurt: # type # health # [player #]",
     "rpc clentitythrow missing destroy junkpile_a @ spear_wooden.entity: BaseMelee.CLEntityThrow: IsActiveItem",
     "rpc consume extra destroy food_pie_generic.entity @ food_pie_generic.entity: -",
@@ -232,7 +233,6 @@ causes = [
     "rpc rpc_pickupstart missing destroy junkpile_h @ calf: -",
     "rpc rpc_wantsdismount extra update @ minicopter.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsmount missing update @ minicopter.entity: -",
-    "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_requesttrees extra destroy crate_normal_2 @ tree_manager: -",
 ]
 accepted = [

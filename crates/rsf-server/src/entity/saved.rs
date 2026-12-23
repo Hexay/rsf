@@ -99,7 +99,7 @@ pub fn load(world: &mut World, sav: &SavFile, prefabs: &Prefabs, live_save: bool
             report.unknown_prefab += 1;
             continue;
         };
-        world.resource_mut::<NetIds>().register(NetId(bn.uid.0));
+        crate::persist::class_loads::init_load(world, NetId(bn.uid.0));
         crate::persist::load::register_uids(&mut world.resource_mut::<NetIds>(), e);
         crate::persist::spawn_takes::note(world, e, info);
         last = last.max(bn.uid.0);
@@ -123,6 +123,9 @@ pub fn load(world: &mut World, sav: &SavFile, prefabs: &Prefabs, live_save: bool
             let ent = spawn_record(world, e, info, npc_held);
             if !live_save {
                 load_rotation(world, ent);
+                if info.is("BaseFishingRod") {
+                    crate::persist::class_loads::fishing_rod(world, ent, e);
+                }
                 if npcs.contains(&uid) {
                     crate::npc::spawn::start_life_story(world, ent);
                 }
@@ -196,7 +199,7 @@ pub fn spawn_record(world: &mut World, e: &ProtoEntity, info: &PrefabInfo, npc_h
 /// it store-normalised, so its angles (Save's `localEulerAngles`) are that round trip. Disk loads
 /// only: a running vanilla's save (`live_save`, a vector's pre) carries its live angles already.
 #[crate::probe::hit]
-fn load_rotation(world: &mut World, e: Entity) {
+pub fn load_rotation(world: &mut World, e: Entity) {
     let Some(raw) = world.get::<Transform>(e).map(|t| t.rotation) else { return };
     let rotation = loaded_euler(raw);
     if let Some(mut t) = world.get_mut::<Transform>(e) {
