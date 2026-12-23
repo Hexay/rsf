@@ -155,7 +155,7 @@ pub fn fixed_update(world: &mut World) {
 /// `Reserved7`, a car's modules' fuel burn (`VehicleModuleEngine.VehicleFixedUpdate`) before its own
 /// `CheckEngineState`, a bike's or snowmobile's burn and check, a helicopter's, a boat's, a submarine's and a
 /// train's step. Then the balloons' own `FixedUpdate` (a MonoBehaviour's: after ServerMgr's, vanilla's census),
-/// then the magnet cranes' Animator (`crane_colliders`).
+/// then the magnet cranes' Animator (`crane_colliders`) and the car lifts' FixedUpdate.
 #[crate::probe::hit]
 fn fixed_step(world: &mut World, dt: f32) {
     #[cfg(feature = "physx")]
@@ -172,9 +172,12 @@ fn fixed_step(world: &mut World, dt: f32) {
         pinned_wake::fixed_step(world, e, dt);
     }
     let (balloons, mountables): (Vec<_>, Vec<_>) = due.into_iter().partition(|d| d.2 == Kind::Balloon);
-    for (_, e, _) in mountables.into_iter().chain(balloons) {
+    for (_, e, kind) in mountables.into_iter().chain(balloons) {
         crate::vehicle::clipping::vehicle_fixed_update(world, e);
         crate::vehicle::base_vehicle::owner::check_safe_area(world, e);
+        if kind == Kind::ModularCar {
+            crate::vehicle::modular_car::lift_hold::fixed_update(world, e);
+        }
         with_engine(world, e, |env, v| {
             match v.kind {
                 Kind::Heli => return rsf_vehicle::heli::fixed_update(env, v),
@@ -207,6 +210,7 @@ fn fixed_step(world: &mut World, dt: f32) {
         });
     }
     crate::vehicle::crane_colliders::animator_step(world);
+    crate::deployable::car_lift::fixed_step(world);
 }
 
 /// port: PlayerHelicopter.OnFlagsChanged for a change made outside the model (wheel flags, mount

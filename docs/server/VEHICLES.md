@@ -64,6 +64,21 @@ VEHICLES-FAMILIES.md § Trains.
 
 VEHICLES-FAMILIES.md § Module conditionals.
 
+## Car lift
+
+`deployable/car_lift/` (rules: `rsf_io::garage`; the car's side: `vehicle/modular_car/lift_hold.rs`), geometry and
+clip from truth `carlift.json` (without it a lift has no occupant). The RPCs, looting and the chassis destroy are
+not ported. Recorded by `data/scenarios/car-lift.txt` with `RSF_TAP_LIFT=1`:
+
+- A fixed step runs the cars' VehicleFixedUpdate, the lifts' FixedUpdate, then physics and the trigger callbacks: a
+  car entering the zone in one step is grabbed in the next.
+- `vehicleLiftAnim` advances once per frame between Update and LateUpdate by `Time.deltaTime`; a move starts in
+  LateUpdate (an invoke). It still plays in the frame it reaches its end and stops in the next, `time` rewound, the
+  joints left at the end. A reversal keeps `time`.
+- `downPos` is zero on every instance, so MoveLiftDown on a stopped lift starts from the top, also at spawn and load.
+- Setting the car kinematic, or back, makes its colliders leave and re-enter the zone in the same physics step.
+- Without power a complete car stays held where it is, no longer snapped; an incomplete one is held and lifted anyway.
+
 ## Vehicle vendor
 
 VEHICLES-FAMILIES.md § Vehicle vendor.

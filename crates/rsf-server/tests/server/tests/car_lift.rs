@@ -57,13 +57,19 @@ fn a_new_lift_saves_an_empty_platform() {
 }
 
 #[test]
-fn a_loaded_lift_keeps_its_occupant_state() {
+fn a_loaded_lift_starts_empty_unless_the_save_is_a_running_servers() {
     let mut h = harness();
     let w = h.sim.world_mut();
     let e = lift(w, Vec3::new(0.0, 30.0, 0.0));
     let was = VehicleLift { platform_is_occupied: true, editable_occupant: true, driveable_occupant: false, occupant_lock_state: 2 };
     let record = ProtoEntity { vehicle_lift: Some(Box::new(was.clone())), ..Default::default() };
     w.entity_mut(e).remove::<car_lift::CarLift>().insert(SavedRecord(Box::new(record)));
+    car_lift::server_init(w, e);
+    assert_eq!(saved(w, e), Some(VehicleLift::default()));
+    let mut pins = crate::gather::pins::SpawnPins::default();
+    pins.live_save = true;
+    w.insert_resource(pins);
+    w.entity_mut(e).remove::<car_lift::CarLift>();
     car_lift::server_init(w, e);
     assert_eq!(saved(w, e), Some(was));
 }

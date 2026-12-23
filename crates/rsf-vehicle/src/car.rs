@@ -54,6 +54,12 @@ pub struct Car {
     /// `CarLock.wrongCodes`, `lastWrongTime` (`None`: never).
     pub wrong_codes: i32,
     pub last_wrong_time: Option<f32>,
+    /// BaseModularVehicle `disablePhysics` (a car lift holds it kinematic), `inEditableLocation`, `immuneToDecay`,
+    /// `prevEditable`.
+    pub disable_physics: bool,
+    pub in_editable_location: bool,
+    pub immune_to_decay: bool,
+    pub prev_editable: bool,
 }
 
 impl Default for Car {
@@ -74,6 +80,10 @@ impl Default for Car {
             prev_pose: ([0.0; 3], [0.0; 4]),
             wrong_codes: 0,
             last_wrong_time: None,
+            disable_physics: false,
+            in_editable_location: false,
+            immune_to_decay: false,
+            prev_editable: false,
         }
     }
 }

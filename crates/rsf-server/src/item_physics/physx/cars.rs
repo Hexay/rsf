@@ -35,6 +35,8 @@ pub struct CarPx {
     pub start: (rsf_physics::Vec3, rsf_physics::Vec3),
     /// PxRigidDynamicLockFlags as last set (a bike's sleep constraint, `vehicle::bike_px`).
     pub lock: u8,
+    /// `rigidBody.isKinematic` (a car lift holds it).
+    pub kinematic: bool,
 }
 
 impl CarPx {
@@ -179,7 +181,10 @@ fn add(world: &mut World, e: Entity, (v, w): ([f32; 3], [f32; 3]), asleep: bool)
         car_trace::setup(uid, &wheels);
         car_trace::shapes(uid, &body);
     }
-    s.cars.push(CarPx { e, uid, id,veh, rigs, hits: vec![WheelOut { in_air: 1, ..Default::default() }; n], controls: vec![(0.0, 0.0, 0.0); n], enabled: vec![true; n], sprung, shapes: body.shapes, pose, start: pose, lock: 0 });
+    s.cars.push(CarPx { e, uid, id,veh, rigs, hits: vec![WheelOut { in_air: 1, ..Default::default() }; n], controls: vec![(0.0, 0.0, 0.0); n], enabled: vec![true; n], sprung, shapes: body.shapes, pose, start: pose, lock: 0, kinematic: false });
+    if crate::vehicle::modular_car::lift_hold::is_kinematic(world, e) {
+        super::car_hold::set_kinematic(world, e, true);
+    }
     actor_pose::ensure_position_tick(world, e, prefab);
     Ok(())
 }
@@ -192,7 +197,7 @@ pub fn follow_transforms(world: &mut World) {
     let Scene { world: px, cars, .. } = &mut *s;
     for (c, m) in cars.iter_mut().zip(moved) {
         if let Some((pose, at)) = m {
-            px.set_body_pose(c.id, at, true);
+            px.set_body_pose(c.id, at, !c.kinematic);
             c.pose = pose;
         }
     }
@@ -216,7 +221,7 @@ pub fn vehicle_updates(world: &mut World, dt: f32) {
     let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
     let Scene { world: px, cars, .. } = &mut *s;
     for c in cars.iter_mut() {
-        if !c.enabled.iter().any(|&on| on) {
+        if c.kinematic || !c.enabled.iter().any(|&on| on) {
             c.hits.iter_mut().for_each(|h| h.in_air = 1);
             continue;
         }
@@ -237,9 +242,9 @@ pub fn vehicle_updates(world: &mut World, dt: f32) {
 
 /// Awake cars' poses into their Transforms and `Car::body`.
 pub fn write_back(world: &mut World) {
-    let states: Vec<(usize, Entity, rsf_physx::State)> =
-        world.get_non_send::<Scene>().map(|s| s.cars.iter().enumerate().map(|(i, c)| (i, c.e, s.world.state(c.id))).collect()).unwrap_or_default();
-    for (i, e, st) in states {
+    let states: Vec<(usize, Entity, rsf_physx::State, bool)> =
+        world.get_non_send::<Scene>().map(|s| s.cars.iter().enumerate().map(|(i, c)| (i, c.e, s.world.state(c.id), c.kinematic)).collect()).unwrap_or_default();
+    for (i, e, st, kinematic) in states {
         let q = rsf_physics::quat(st.q[0], st.q[1], st.q[2], st.q[3]);
         let p = rsf_physics::v3(st.p[0], st.p[1], st.p[2]);
         if let Some(mut en) = world.get_mut::<Engine>(e) {
@@ -248,7 +253,8 @@ pub fn write_back(world: &mut World) {
             b.lin_vel = rsf_physics::v3(st.v[0], st.v[1], st.v[2]);
             b.ang_vel = rsf_physics::v3(st.w[0], st.w[1], st.w[2]);
         }
-        if st.sleeping == 1 {
+        // a kinematic body follows its Transform, never the other way
+        if kinematic || st.sleeping == 1 {
             continue;
         }
         if let Some(pose) = actor_pose::write(world, e, p, q)

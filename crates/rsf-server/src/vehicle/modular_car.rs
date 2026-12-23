@@ -1,8 +1,10 @@
 //! A spawned `ModularCar`'s items: the `ModularVehicleInventory` (module and chassis containers,
 //! the chassis item), a module item before each preset module's entity (the car's template
 //! children), and the admin bonus (fuel, engine parts). A loaded car's: `modular_load`. Module
-//! editing and the lift are not ported.
+//! editing is not ported.
 
+mod lift_fields;
+pub mod lift_hold;
 pub mod lock;
 
 use bevy_ecs::prelude::*;

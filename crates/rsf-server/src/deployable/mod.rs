@@ -142,7 +142,6 @@ pub fn server_init(world: &mut World, e: Entity) {
     racks::server_init(world, e);
     traps::server_init(world, e);
     elevator::server_init(world, e);
-    car_lift::server_init(world, e);
     quarry::server_init(world, e);
     quarry::survey::crater_server_init(world, e);
     excavator::server_init(world, e);
