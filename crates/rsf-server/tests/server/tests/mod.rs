@@ -38,6 +38,7 @@ mod base_harness;
 mod base_key;
 mod base_lock;
 mod base_loot_items;
+mod loot_refused;
 mod base_oven;
 mod children;
 mod craft;

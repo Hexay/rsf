@@ -8,15 +8,12 @@ use rsf_deploy::vending::shopfront::{self as sf, ShopEnv, ShopFront};
 
 use super::{Timer, timer};
 use crate::deployable::ctx::{self, Rpc};
-use crate::entity::Transform;
+use crate::entity::bounds::world_frame;
 use crate::entity::inventory::PlayerInventory;
 use crate::entity::rpc_server::RpcError;
 use crate::farming::entity_of;
 use crate::loot::{CustomerInventory, LootInventory};
 use crate::truth::ItemDefinitions;
-
-/// `ShopFront.maxUseAngle` (every shop front prefab: 27).
-const MAX_USE_ANGLE: f32 = 27.0;
 
 /// `vendorPlayer` / `customerPlayer` (net ids).
 #[derive(Component, Debug, Clone, Copy, Default)]
@@ -35,11 +32,10 @@ impl Env for World2<'_> {
 
 impl ShopEnv for World2<'_> {
     fn right_dot(&mut self, s: u64, player: u64) -> f32 {
-        let pos = |id| entity_of(self.0, id).and_then(|e| self.0.get::<Transform>(e)).copied();
-        let (Some(a), Some(b)) = (pos(s), pos(player)) else { return 0.0 };
-        let q = crate::math::unity::builtins::euler3(a.rotation.x, a.rotation.y, a.rotation.z);
+        let pose = |id| entity_of(self.0, id).map(|e| world_frame(self.0, e));
+        let (Some((a, q)), Some((b, _))) = (pose(s), pose(player)) else { return 0.0 };
         let right = q.rotate(rsf_physics::v3(1.0, 0.0, 0.0));
-        let d = [b.position.x - a.position.x, b.position.y - a.position.y, b.position.z - a.position.z];
+        let d = [b.x - a.x, b.y - a.y, b.z - a.z];
         let mag = (d[0] * d[0] + d[1] * d[1] + d[2] * d[2]).sqrt();
         if mag <= 1e-5 {
             return 0.0;
@@ -107,7 +103,7 @@ pub fn with_shop<R>(world: &mut World, e: Entity, f: impl FnOnce(&mut dyn ShopEn
         vendor_inv_flags: world.get::<LootInventory>(e)?.0.flags,
         customer_inv_flags: world.get::<CustomerInventory>(e)?.0.flags,
         capacity: world.get::<LootInventory>(e)?.0.capacity,
-        angle_dot: 1.0 - MAX_USE_ANGLE / 90.0,
+        angle_dot: 1.0 - ctx::prefab(world, e)?.fields.base.max_use_angle / 90.0,
     };
     let r = f(&mut World2(world), &mut s);
     let changed = before ^ s.flags;
@@ -122,6 +118,12 @@ pub fn with_shop<R>(world: &mut World, e: Entity, f: impl FnOnce(&mut dyn ShopEn
         world.entity_mut(e).insert(Traders { vendor: s.vendor, customer: s.customer });
     }
     Some(r)
+}
+
+/// `ShopFront.LootEligable` (`rsf_deploy`).
+pub fn loot_eligable(world: &mut World, e: Entity, player: Entity) -> bool {
+    let p = ctx::net_id(world, player);
+    with_shop(world, e, |env, s| sf::loot_eligable(env, s, Some(p))).unwrap_or(false)
 }
 
 /// port: ShopFront.AcceptClicked

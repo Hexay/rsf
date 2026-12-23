@@ -58,7 +58,7 @@ pub fn rpc_open_loot(world: &mut World, player: Entity, target: Entity) -> bool 
     }
     let lootable = super::hackable::is_lootable(world, target).or_else(|| crate::events::supply_drop::is_lootable(world, target)).unwrap_or(s.is_lootable);
     let visible = crate::rpc_surface::guards::test(world, player, target, RPC_OPEN_LOOT, crate::rpc_surface::Guard::IsVisibleTwoWay(3.0));
-    if !visible || !lootable || !can_interact(world, player) {
+    if !visible || !lootable || !can_interact(world, player) || crate::combat::drop_loot::blocked_by_mountable(world, player) {
         return true;
     }
     if crate::deployable::mailbox::player_open_loot(world, target, player).is_none() {
@@ -279,7 +279,9 @@ pub fn loot_tick(world: &mut World) {
                     && !crate::combat::corpse_loot::is_corpse(world, src)
                     && !crate::vehicle::horse_inventory::loot::is_horse(world, src))
                 || !crate::deployable::display::vending_invisible::can_be_looted(world, src)
-                || !crate::vehicle::engine::heli_flares::can_be_looted(world, src);
+                || !crate::vehicle::engine::heli_flares::can_be_looted(world, src)
+                || !crate::base::storage::can_be_looted(world, src, p)
+                || crate::entity::flags_port::is_transferring(world, src);
             if gone || distance(world, src, eyes_position(world, p)) > 3.0 {
                 clear(world, p);
             }

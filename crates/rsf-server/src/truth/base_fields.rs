@@ -52,6 +52,10 @@ pub struct BaseFields {
     pub storage_monitorable: bool,
     pub only_one_user: bool,
     pub needs_building_privilege_to_use: bool,
+    pub must_be_mounted_to_use: bool,
+    /// `ShopFront.maxUseAngle`, `ModularVehicleShopFront.maxUseDistance`.
+    pub max_use_angle: f32,
+    pub max_use_distance: f32,
     /// `requireAuthIfNotLocked` of a `StorageContainer` or `ContainerIOEntity`.
     pub require_auth_if_not_locked: Option<bool>,
     /// `ContainerIOEntity.lootPanelName`.
@@ -234,6 +238,9 @@ impl BaseFields {
             storage_monitorable: is("StorageContainer") && b(v, "isMonitorable", false),
             only_one_user: b(v, "onlyOneUser", false),
             needs_building_privilege_to_use: b(v, "needsBuildingPrivilegeToUse", false),
+            must_be_mounted_to_use: b(v, "mustBeMountedToUse", false),
+            max_use_angle: f(v, "maxUseAngle", 27.0),
+            max_use_distance: f(v, "maxUseDistance", 1.5),
             require_auth_if_not_locked: (is("StorageContainer") || is("ContainerIOEntity")).then(|| b(v, "requireAuthIfNotLocked", false)),
             container_io_panel: is("ContainerIOEntity").then(|| s(v, "lootPanelName").unwrap_or_else(|| "generic".into())),
             allowed_construction_items: names(v, "allowedConstructionItems"),

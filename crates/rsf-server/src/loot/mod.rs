@@ -8,6 +8,7 @@ pub mod deposit;
 pub mod drone;
 pub mod fill;
 mod destroy;
+pub mod freeable;
 pub mod fridge;
 pub mod fridge_disk;
 mod fridge_vector;
