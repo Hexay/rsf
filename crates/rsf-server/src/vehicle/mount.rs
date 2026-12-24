@@ -244,7 +244,8 @@ pub(crate) fn mount_player_unrouted(world: &mut World, player: Entity, seat: Ent
     ensure_dismounted(world, player);
     crate::parent::drop_for_mount(world, player);
     let m = Mounted::new(world, seat, anchor);
-    world.entity_mut(player).insert(m);
+    // the rider's rotation is its seat's from here on (`rider_pose::local_rotation`)
+    world.entity_mut(player).insert(m).remove::<crate::entity::bounds::StoredRotation>();
     crate::entity::colliders::refresh_player_collider(world, player);
     world.entity_mut(seat).insert(Rider(player));
     rider_pose::send_parented(world, player);

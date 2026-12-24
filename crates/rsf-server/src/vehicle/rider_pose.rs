@@ -73,11 +73,14 @@ pub fn face_anchor(world: &mut World, player: Entity, seat: Entity) {
 }
 
 /// `transform.localRotation.eulerAngles` of a rider: identity under a `Parent` seat, else the
-/// anchor's rotation. Gotcha: vanilla's is the last `MountedPlayerSync`'s; ours reads the anchor now.
+/// anchor's rotation. Gotcha: vanilla's is the last `MountedPlayerSync`'s; ours reads the anchor now, except where a
+/// vector's recorded one is held (`vector::scope`).
 pub fn local_rotation(world: &World, player: Entity) -> Option<Vec3> {
     let seat = world.get::<Mounted>(player)?.seat;
     if parent_seat(world, player).is_some() {
         return Some(Vec3::ZERO);
     }
-    Some(crate::math::unity::euler_angles(anchor_rotation(world, seat)).into())
+    // not `held_rotation`: a loaded rider's `RestoredEuler` is older than its seat's pose
+    let q = world.get::<crate::entity::bounds::StoredRotation>(player).map_or_else(|| anchor_rotation(world, seat), |s| s.q);
+    Some(crate::math::unity::euler_angles(q).into())
 }

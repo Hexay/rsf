@@ -39,6 +39,13 @@ pub fn sv_switch(world: &mut World, player: Entity, e: Entity, msg: RpcRead) -> 
     Ok(())
 }
 
+/// port: ModularCarOven.PlayerOpenLoot — its module's `CanBeLooted` before the base's plugin hook and toasts.
+/// No caller names a `panelToOpen` for an oven.
+#[crate::probe::port(this = e)]
+pub fn player_open_loot(world: &mut World, player: Entity, e: Entity) -> bool {
+    module_allows(world, e, player) && crate::loot::panel::open_storage(world, player, e, None)
+}
+
 /// port: ModularCarOven.OnCooked — a cook step under water ends in `StopCooking`; any other oven's does nothing.
 #[crate::probe::hit(vector = on_cooked_vector)]
 pub fn stops_after_cook(world: &mut World, e: Entity) -> bool {
@@ -60,6 +67,38 @@ fn on_cooked_vector(world: &mut World, v: &crate::vector::Vector) -> Result<Opti
         oven::stop_cooking(world, e);
     }
     Ok(None)
+}
+
+fn storage_of(world: &World, e: Entity) -> Option<&crate::loot::LootInventory> {
+    world.get(e).filter(|_| is(world, e))
+}
+
+inventory::submit! {
+    Field {
+        path: "_inventory.temperature",
+        read: |w, e| storage_of(w, e).map(|i| V::from(i.0.temperature)),
+        set: Some(|w, e, v| {
+            let t = <f32 as crate::vector::FromValue>::from_value(v).ok_or_else(|| format!("can't decode {v}"))?;
+            w.get_mut::<crate::loot::LootInventory>(e).ok_or("no inventory")?.0.temperature = t;
+            Ok(())
+        }),
+    }
+}
+
+inventory::submit! {
+    Field {
+        path: "temperature",
+        read: |w, e| is(w, e).then(|| super::oven_model::model(w, e)).flatten().map(|o| V::Int(o.def.temperature.into())),
+        set: None,
+    }
+}
+
+inventory::submit! {
+    Field {
+        path: "panelName",
+        read: |w, e| is(w, e).then(|| crate::deployable::ctx::prefab(w, e)?.fields.storage.as_ref().map(|s| V::Str(s.panel_name.clone())))?,
+        set: None,
+    }
 }
 
 inventory::submit! {
