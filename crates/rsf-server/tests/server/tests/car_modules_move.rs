@@ -107,7 +107,7 @@ fn drive_away(w: &mut World, car: Entity) {
     on_the_car(w, car, TO, turned);
     for (i, m) in attached(w, car).into_iter().enumerate() {
         assert_eq!(w.get::<ModuleConditionals>(m), Some(&ModuleConditionals { first_socket: i, active: vec![i == 0] }));
-        stands(w, at(TO, turned, SOCKETS[i] + FRONT_ONLY), Some(m).filter(|_| i == 0));
+        stands(w, at(TO, turned, SOCKETS[i] + FRONT_ONLY), (i == 0).then_some(m));
     }
 }
 

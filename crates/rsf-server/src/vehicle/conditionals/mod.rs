@@ -62,7 +62,7 @@ fn attached(world: &World, car: Entity, data: &ModuleData, sockets: &[Socket]) -
 
 /// The socket a module was made at (`AssociatedItemInstance.position`) or saved with.
 /// TODO(exact): a booted save's module deduces its own; the two agree unless the save was edited.
-fn recorded_socket(world: &World, e: Entity) -> Option<usize> {
+pub(crate) fn recorded_socket(world: &World, e: Entity) -> Option<usize> {
     let module = world.get::<crate::entity::saved::Restored>(e)?.0.vehicle_module.as_ref()?;
     usize::try_from(module.socket_index).ok()
 }
