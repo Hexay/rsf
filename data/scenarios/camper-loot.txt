@@ -1,0 +1,119 @@
+# A camper's locker, storage box and barbecue, a drone's storage and IO containers (docs/net/PROBES.md § Vectors; the
+# same functions from a client's RPCs: data/repro/camper-loot.txt). Car c: refused from beside it and from its cockpit,
+# opened from a camper seat, the lift's GetContainer as the containers fill, the barbecue lit, cooking and put out; a
+# player on a chair inside the camper's bounds; the camper killed full. Car w stands in the sea: its barbecue refuses the
+# switch and a cook step puts it out. A camper on no car. A drone in the open; a fog machine, a fridge and a turret in
+# use, Transferring and unauthorized. Run: SYSTEM=camper-loot FRAMES=auto PROBES=data/vector-probes/server/camper-loot.toml
+# TODO(exact) not captured: d2 (safe zone) is gone before frame 40; `st` tags the car's fuel storage, so GetContainer never
+# answers the camper's box; p2 is gone by frame 241, so nobody asks the dead car.
+1 ai.think false
+1 weather.ocean_scale 0
+# containers and players beside c
+32 rsf.spawn p2 assets/prefabs/player/player.prefab 15.6 -123.8
+32 rsf.spawn pf assets/prefabs/player/player.prefab 3 -124.4
+32 rsf.spawn pg assets/prefabs/player/player.prefab 4.2 -123
+32 rsf.spawn fm "assets/content/props/fog machine/fogmachine.prefab" 3 -123
+32 rsf.spawn ph assets/prefabs/player/player.prefab 23 -124.6
+32 rsf.spawn pi assets/prefabs/player/player.prefab 24.6 -123
+32 rsf.spawn fr assets/prefabs/deployable/fridge/fridge.deployed.prefab 23 -123
+32 rsf.spawn pt assets/prefabs/player/player.prefab 33 -124.6
+32 rsf.spawn tu assets/prefabs/npc/autoturret/autoturret_deployed.prefab 33 -123
+32 rsf.spawn pd assets/prefabs/player/player.prefab 3 -112.2
+32 rsf.spawn d1 assets/prefabs/deployable/drone/drone.deployed.prefab 3 -111 0 0.3
+32 rsf.spawn ps assets/prefabs/player/player.prefab 20.8 -227.4
+32 rsf.spawn d2 assets/prefabs/deployable/drone/drone.deployed.prefab 20.8 -226.2 0 0.3
+40 rsf.call fm PlayerOpenLoot pf
+44 rsf.call fm PlayerOpenLoot pg
+48 rsf.call fm PlayerStoppedLooting pf
+50 rsf.call fm SetFlagLocal Transferring True
+52 rsf.call fm PlayerOpenLoot pg
+54 rsf.call fm SetFlagLocal Transferring False
+56 rsf.call fm PlayerOpenLoot pg
+40 rsf.call fr PlayerOpenLoot ph
+44 rsf.call fr PlayerOpenLoot pi
+48 rsf.call fr PlayerStoppedLooting ph
+50 rsf.call fr SetFlagLocal Transferring True
+52 rsf.call fr PlayerOpenLoot pi
+54 rsf.call fr SetFlagLocal Transferring False
+40 rsf.call tu PlayerOpenLoot pt
+42 rsf.auth tu pt
+44 rsf.call tu PlayerOpenLoot pt
+40 rsf.call d1 SV_OpenStorage pd
+40 rsf.call d2 SV_OpenStorage ps
+# c
+100 rsf.spawn pl assets/prefabs/player/player.prefab 10.6 -123.8
+100 rsf.spawn pc assets/prefabs/player/player.prefab 10.6 -121.8
+100 rsf.spawn c assets/content/vehicles/modularcar/admin_prefabs/3_modules/car_3mod_07.prefab 13 -123 0 0.6
+104 rsf.tag cam VehicleModuleCamper 13 18.8 -123.75
+104 rsf.tag ov ModularCarOven 13 18.8 -123.75
+104 rsf.tag lk Locker 13 18.8 -123.75
+104 rsf.tag st StorageContainer 13 18.8 -124.4
+104 rsf.tag se ModularCarSeat 13 19.1 -123.9
+104 rsf.tag co ModularCarSeat 13 19.1 -121.4
+105 rsf.call se GetParentEntity
+105 rsf.call co GetParentEntity
+105 rsf.call st GetParentEntity
+105 rsf.call cam GetContainer
+106 rsf.call cam RPC_OpenLocker p2
+106 rsf.call cam RPC_OpenStorage p2
+106 rsf.call ov PlayerOpenLoot p2
+106 rsf.call ov SVSwitch p2|b:1
+108 rsf.call co MountPlayer pc
+109 rsf.call pc get_isMounted
+110 rsf.call cam RPC_OpenLocker pc
+110 rsf.call ov PlayerOpenLoot pc
+112 rsf.call se MountPlayer pl
+113 rsf.call pl get_isMounted
+114 rsf.call cam RPC_OpenLocker pl
+118 rsf.call lk PlayerStoppedLooting pl
+120 rsf.call cam RPC_OpenStorage pl
+124 rsf.call st PlayerStoppedLooting pl
+126 rsf.call ov PlayerOpenLoot pl
+130 rsf.call ov PlayerStoppedLooting pl
+132 rsf.give st stones 40
+134 rsf.call cam GetContainer
+136 rsf.give ov wood 20
+138 rsf.call cam GetContainer
+140 rsf.give lk tshirt 1
+140 rsf.give lk shoes.boots 1
+142 rsf.call cam GetContainer
+146 rsf.call ov SVSwitch pl|b:0
+148 rsf.call ov SVSwitch pl|b:1
+150 rsf.call ov SVSwitch pl|b:1
+152 rsf.call ov OnCooked
+220 rsf.call ov SVSwitch pc|b:0
+224 rsf.call ov SVSwitch pl|b:0
+230 rsf.call pl EnsureDismounted
+232 rsf.call cam RPC_OpenLocker pl
+234 rsf.spawnat ch assets/prefabs/deployable/chair/chair.deployed.prefab 13 18.2 -123.75
+234 rsf.call ch MountPlayer p2
+235 rsf.call p2 get_isMounted
+235 rsf.call cam RPC_OpenStorage p2
+236 rsf.call p2 EnsureDismounted
+236 rsf.call ch Kill
+240 rsf.set c lifestate Dead
+241 rsf.call cam RPC_OpenLocker p2
+242 rsf.set c lifestate Alive
+250 rsf.call cam Kill
+# a camper on no car
+260 rsf.spawn lo assets/content/vehicles/modularcar/module_entities/2module_camper.prefab 23 -111 0 1
+261 rsf.call lo RPC_OpenStorage pi
+261 rsf.call lo GetContainer
+# w, under water
+300 rsf.spawnat wp assets/prefabs/player/player.prefab -112 -1.5 -302.5
+300 rsf.spawnat w assets/content/vehicles/modularcar/admin_prefabs/3_modules/car_3mod_07.prefab -112 -3 -300
+304 rsf.tag wo ModularCarOven -112 -2 -300.75
+304 rsf.tag wc VehicleModuleCamper -112 -2 -300.75
+304 rsf.tag ws ModularCarSeat -112 -1.9 -300.9
+305 rsf.call ws MountPlayer wp
+305 rsf.call ws GetParentEntity
+306 rsf.call wp get_isMounted
+306 rsf.give wo wood 20
+307 rsf.call wo SVSwitch wp|b:1
+308 rsf.call wo StartCooking
+309 rsf.call wo IsOn
+310 rsf.call wo OnCooked
+311 rsf.call wo IsOn
+312 rsf.call wo StartCooking
+380 rsf.call wo IsOn
+384 rsf.end

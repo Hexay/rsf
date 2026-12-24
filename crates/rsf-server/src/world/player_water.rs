@@ -21,6 +21,11 @@ use crate::physics::Physics;
 /// `WaterCollision.GetIgnore(Vector3)`'s default radius.
 const IGNORE_RADIUS: f32 = 0.01;
 
+/// `WaterCollision.GetIgnore(pos)` over the map's volumes.
+pub fn ignored_at(phys: &Physics, pos: Vec3) -> bool {
+    phys.world.water_ignored(&Volume::Sphere { center: pos, radius: IGNORE_RADIUS })
+}
+
 /// The water lookups at one player's capsule.
 struct PlayerWater<'a> {
     world: &'a World,
@@ -70,7 +75,7 @@ impl WaterQueries for PlayerWater<'_> {
     }
 
     fn ignore_at(&self, pos: Vec3) -> bool {
-        self.phys.world.water_ignored(&Volume::Sphere { center: pos, radius: IGNORE_RADIUS })
+        ignored_at(self.phys, pos)
     }
 
     fn ignore_in(&self, b: &Bounds) -> bool {

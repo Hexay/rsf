@@ -42,7 +42,7 @@ pub(super) fn open(world: &World, fresh: bool) -> Option<(Shadow, Option<Vec<u64
         (Some(lib), Some(mesh)) => NavMesh::load(lib, mesh, 1).map_err(|e| tracing::warn!("rsf.livestock.navmesh: {e}")).ok(),
         _ => None,
     };
-    let speeds = std::fs::read_to_string(cfg.truth.join(rsf_ai::motion_curves::FILE)).map_or_else(|_| HashMap::new(), |t| prefab::gait_speeds(&t));
+    let own = std::fs::read_to_string(cfg.truth.join(rsf_ai::motion_curves::FILE)).map_or_else(|_| HashMap::new(), |t| prefab::own(&t));
     let live = cfg.ai.livestock_live;
     let mut animals = Vec::new();
     if restoring {
@@ -51,8 +51,8 @@ pub(super) fn open(world: &World, fresh: bool) -> Option<(Shadow, Option<Vec<u64
         for (id, e) in ents {
             let (Some(p), Some(start)) = (class_of(world, &prefabs, e), recs.start.get(&id)) else { continue };
             let calls = recs.calls.get(&id).map_or(&[][..], Vec::as_slice);
-            let speed = world.get::<Networkable>(e).and_then(|n| speeds.get(&n.prefab_id)).copied();
-            if let Some((fsm, ls)) = restore::build(world, e, p, speed, start, calls, &mut nav, nav_ready(&recs, id)) {
+            let mine = world.get::<Networkable>(e).and_then(|n| own.get(&n.prefab_id));
+            if let Some((fsm, ls)) = restore::build(world, e, p, mine, start, calls, &mut nav, nav_ready(&recs, id)) {
                 let skips = recs.skips.get(&id).cloned().unwrap_or_default();
                 animals.push(Animal { fsm, ls, traced: 0, from: f64::from(start.at), skips, live, world_rand: false });
             }
@@ -74,7 +74,7 @@ pub(super) fn open(world: &World, fresh: bool) -> Option<(Shadow, Option<Vec<u64
     let ids = live.then(|| animals.iter().map(|a| a.ls.id).collect());
     let grazed = graze::start_cells(world);
     let tiles = cfg.ai.livestock_navtiles.as_deref().map_or_else(Default::default, |p| navtiles::Tiles::load(p, opened));
-    let sh = Shadow { nav, layers, ai, animals, trace, prev: f64::NEG_INFINITY, live, grazed, tiles, prefabs, recs, speeds };
+    let sh = Shadow { nav, layers, ai, animals, trace, prev: f64::NEG_INFINITY, live, grazed, tiles, prefabs, recs, own };
     Some((sh, ids))
 }
 

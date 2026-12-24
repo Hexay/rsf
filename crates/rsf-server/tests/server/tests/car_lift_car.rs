@@ -33,6 +33,10 @@ pub(super) const TRUNK: u32 = 0x7500_0007;
 pub(super) const BOX: u32 = 0x7500_0008;
 pub(super) const TANK: u32 = 0x7500_0009;
 pub(super) const LOCKER: u32 = 0x7500_000a;
+pub(super) const CAMPER: u32 = 0x7500_000b;
+pub(super) const OVEN: u32 = 0x7500_000c;
+pub(super) const DRONE: u32 = 0x7500_000d;
+pub(super) const DRONE_BOX: u32 = 0x7500_000e;
 pub(super) const TRUNK_ITEM: i32 = 750_007;
 pub(super) const METAL: i32 = 750_010;
 pub(super) const CRUDE: i32 = 750_011;
@@ -61,13 +65,20 @@ fn content() -> Content {
     add(TRUNK, "trunk", &[&["VehicleModuleStorage", "VehicleModuleSeating", "BaseVehicleModule"][..], &VEHICLE].concat(), json!({"startHealth": 200.0}));
     add(BOX, "box", &["StorageContainer", "DecayEntity"], json!({"startHealth": 100.0, "inventorySlots": 6}));
     add(LOCKER, "locker", &["Locker", "StorageContainer", "DecayEntity"], json!({"startHealth": 100.0, "inventorySlots": 42}));
+    add(CAMPER, "camper", &[&["VehicleModuleCamper", "VehicleModuleSeating", "BaseVehicleModule"][..], &VEHICLE].concat(), json!({"startHealth": 200.0}));
+    let oven = json!({"startHealth": 100.0, "inventorySlots": 12, "fuelSlots": 1, "inputSlots": 4, "outputSlots": 7, "allowByproductCreation": true});
+    add(OVEN, "caroven", &["ModularCarOven", "BaseOven", "StorageContainer", "DecayEntity"], oven);
+    add(DRONE, "drone", &["Drone", "RemoteControlEntity"], json!({"startHealth": 100.0}));
+    add(DRONE_BOX, "dronebox", &["DroneStorage", "StorageContainer", "DecayEntity"], json!({"startHealth": 100.0, "inventorySlots": 1}));
     let tank = json!({"ioType": "LiquidOil", "inputs": [], "outputs": [], "numSlots": 1, "maxStackSize": 2000, "allowedContents": "-1", "startHealth": 100.0});
     add(TANK, "tank", &["LiquidContainerCrude", "LiquidContainer", "ContainerIOEntity", "IOEntity", "DecayEntity"], tank);
     files[1] = Value::Array(list).to_string();
     let mut comps: Value = serde_json::from_str(&files[2]).unwrap();
     // without bounds nothing is ever visible (`guards::visible_ray`)
     let bounds = json!({"center": {"x": 0.0, "y": 1.35, "z": 0.0}, "extents": {"x": 1.5, "y": 1.35, "z": 1.5}});
-    for (id, path) in [(LIFT, LIFT_PATH), (LOCKER, "assets/test/locker.prefab")] {
+    let bounded =
+        [(LIFT, LIFT_PATH), (LOCKER, "assets/test/locker.prefab"), (CAMPER, "assets/test/camper.prefab"), (DRONE, "assets/test/drone.prefab"), (TANK, "assets/test/tank.prefab")];
+    for (id, path) in bounded {
         comps["prefabs"].as_array_mut().unwrap().push(json!({"prefabID": id, "path": path, "bounds": bounds, "components": []}));
     }
     files[2] = comps.to_string();

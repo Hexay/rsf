@@ -6166,6 +6166,15 @@ pub fn emit_BaseVehicleModule__AcceptPropagatedDamage<C: Cx>(cx: &mut C, this: C
     return;
 }
 
+/// emit: BaseVehicleModule.CanBeLooted — `BaseVehicleModule::CanBeLooted(BasePlayer)` (IL hash 2ba9f67ef4bfe63326aa58a4a77c51b1)
+pub fn emit_BaseVehicleModule__CanBeLooted<C: Cx>(cx: &mut C, this: C::R, mut player: C::R) -> bool {
+    if !cx.BaseVehicleModule__get_IsOnAVehicle(this) {
+        return false;
+    }
+    return { let t0 = cx.BaseVehicleModule__get_Vehicle(this); cx.BaseEntity__CanBeLooted(t0, player) };
+    unreachable!()
+}
+
 /// emit: BaseVehicleModule.CanBeMovedNow — `BaseVehicleModule::CanBeMovedNow()` (IL hash 1c3fc1b735442876ce77184c4b6b878b)
 pub fn emit_BaseVehicleModule__CanBeMovedNow<C: Cx>(cx: &mut C, this: C::R) -> bool {
     if cx.BaseVehicleModule__get_IsOnAVehicle(this) {
@@ -7618,6 +7627,21 @@ pub fn emit_ConstructableEntity__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C
     return;
 }
 
+/// emit: ContainerIOEntity.CanOpenLootPanel — `ContainerIOEntity::CanOpenLootPanel(BasePlayer,System.String)` (IL hash 25f8273d91d9a105f156ec1496e3f2c0)
+pub fn emit_ContainerIOEntity__CanOpenLootPanel<C: Cx>(cx: &mut C, this: C::R, mut player: C::R, mut panelName: C::R) -> bool {
+    let mut baseLock: C::R = C::null();
+    if !cx.BaseEntity__CanBeLooted(this, player) {
+        return false;
+    }
+    baseLock = { let t0 = cx.BaseEntity__GetSlot(this, 0i32); let t1 = "BaseLock"; cx.isinst(t0, t1) };
+    if (cx.UnityEngine_Object__op_Inequality(baseLock, C::null()) && !cx.BaseLock__OnTryToOpen(baseLock, player)) {
+        { let t2 = cx.PlayerInventoryErrors__ContainerLocked(); let t3 = cx.System_Array__Empty__System_String(); cx.BasePlayer__ShowToast(player, 5i32, t2, false, t3) };
+        return false;
+    }
+    return true;
+    unreachable!()
+}
+
 /// emit: ContainerIOEntity.DoServerDestroy — `ContainerIOEntity::DoServerDestroy()` (IL hash 83954fc479abf602a8ab3460b179da90)
 pub fn emit_ContainerIOEntity__DoServerDestroy<C: Cx>(cx: &mut C, this: C::R) {
     cx.IOEntity__DoServerDestroy__nv(this);
@@ -7636,6 +7660,36 @@ pub fn emit_ContainerIOEntity__OnDied<C: Cx>(cx: &mut C, this: C::R, mut info: C
     cx.ContainerIOEntity__DropItems(this, C::null());
     cx.DecayEntity__OnDied__nv(this, info);
     return;
+}
+
+/// emit: ContainerIOEntity.PlayerOpenLoot — `ContainerIOEntity::PlayerOpenLoot(BasePlayer,System.String,System.Boolean)` (IL hash db8d2eb63b1fbdda4fee130990907e73)
+pub fn emit_ContainerIOEntity__PlayerOpenLoot<C: Cx>(cx: &mut C, this: C::R, mut player: C::R, mut panelToOpen: C::R, mut doPositionChecks: bool) -> bool {
+    if ((cx.ContainerIOEntity__needsBuildingPrivilegeToUse(this) || { let t1 = cx.ContainerIOEntity__requireAuthIfNotLocked(this); cx.StorageContainer__ShouldRequireAuthIfNoCodelock(this, t1) }) && !cx.BasePlayer__CanBuild__0(player)) {
+        return false;
+    }
+    if (cx.ContainerIOEntity__needsBuildingPrivilegeToUse(this) && !cx.BasePlayer__CanBuild__0(player)) {
+        return false;
+    }
+    if ((cx.ContainerIOEntity__onlyOneUser(this) && cx.BaseEntity__IsOpen(this)) || cx.BaseEntity__IsTransferring(this)) {
+        { let t2 = cx.StorageContainer__LockedMessage(); let t3 = cx.System_Array__Empty__System_String(); cx.BasePlayer__ShowToast(player, 1i32, t2, false, t3) };
+        return false;
+    }
+    if { let t4 = cx.str(""); cx.System_String__op_Equality(panelToOpen, t4) } {
+        panelToOpen = cx.ContainerIOEntity__lootPanelName(this);
+    }
+    if !cx.ContainerIOEntity__CanOpenLootPanel(this, player, panelToOpen) {
+        return false;
+    }
+    if { let t6 = { let t5 = cx.BasePlayer__get_inventory(player); cx.PlayerInventory__loot(t5) }; let t7 = this; let t8 = doPositionChecks; cx.PlayerLoot__StartLootingEntity(t6, t7, t8) } {
+        cx.BaseEntity__SetFlagLocal(this, 8i32, true, false);
+        { let t10 = { let t9 = cx.BasePlayer__get_inventory(player); cx.PlayerInventory__loot(t9) }; let t11 = cx.ContainerIOEntity___inventory(this); cx.PlayerLoot__AddContainer(t10, t11) };
+        { let t13 = { let t12 = cx.BasePlayer__get_inventory(player); cx.PlayerInventory__loot(t12) }; cx.PlayerLoot__SendImmediate(t13) };
+        { let t15 = player; let t16 = { let t14 = cx.str("RPC_OpenLootPanel"); cx.RpcTarget__Player__System_String_BasePlayer(t14, player) }; let t17 = panelToOpen; cx.BaseEntity__ClientRPC__RpcTarget_System_String(t15, t16, t17) };
+        cx.BaseNetworkable__SendNetworkUpdate(this, 0i32);
+        return true;
+    }
+    return false;
+    unreachable!()
 }
 
 /// emit: ContainerIOEntity.Save — `ContainerIOEntity::Save(BaseNetworkable/SaveInfo)` (IL hash b11a1ba5d73837bbff5bbff61000f6cd)
@@ -8625,6 +8679,27 @@ pub fn emit_Door__UpdateColliderStates<C: Cx>(cx: &mut C, this: C::R) {
 pub fn emit_DoorManipulator__Init<C: Cx>(cx: &mut C, this: C::R) {
     cx.IOEntity__Init__nv(this);
     cx.DoorManipulator__SetupInitialDoorConnection(this);
+    return;
+}
+
+/// emit: Drone.CanBeLooted — `Drone::CanBeLooted(BasePlayer)` (IL hash d30d8208be78b2c10fd74bda4f560ceb)
+pub fn emit_Drone__CanBeLooted<C: Cx>(cx: &mut C, this: C::R, mut player: C::R) -> bool {
+    if (cx.BaseNetworkable__get_isServer(this) && { let t1 = cx.BaseEntity__WorldSpaceBounds(this); cx.TriggerSafeZone__IsBoundsInsideSafeZone(t1, false) }) {
+        return false;
+    }
+    return cx.BaseEntity__CanBeLooted__nv(this, player);
+    unreachable!()
+}
+
+/// emit: Drone.SV_OpenStorage — `Drone::SV_OpenStorage(BaseEntity/RPCMessage)` (IL hash 40fa3f5bf9177becc265929776b44f8b)
+pub fn emit_Drone__SV_OpenStorage<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut droneStorage: C::R = C::null();
+    if { let t0 = cx.BaseEntity_RPCMessage__player(msg); cx.BaseEntity__CanBeLooted(this, t0) } {
+        droneStorage = { let t1 = cx.Drone__storageDrop(this); cx.EntityRef_DroneStorage__Get(t1, true) };
+        if !cx.UnityEngine_Object__op_Equality(droneStorage, C::null()) {
+            let _ = { let t2 = cx.BaseEntity_RPCMessage__player(msg); let t3 = cx.str(""); cx.StorageContainer__PlayerOpenLoot(droneStorage, t2, t3, true) };
+        }
+    }
     return;
 }
 
@@ -11879,6 +11954,32 @@ pub fn emit_ModularCarGarage__get_HasOccupant<C: Cx>(cx: &mut C, this: C::R) -> 
 pub fn emit_ModularCarGarage__get_PlayerObstructingLift<C: Cx>(cx: &mut C, this: C::R) -> bool {
     return cx.BaseEntity__HasFlag(this, 262144i32);
     unreachable!()
+}
+
+/// emit: ModularCarOven.OnCooked — `ModularCarOven::OnCooked()` (IL hash d943a9119e15d63b4ae6b5c27c53d57b)
+pub fn emit_ModularCarOven__OnCooked<C: Cx>(cx: &mut C, this: C::R) {
+    cx.BaseOven__OnCooked__nv(this);
+    if { let t1 = { let t0 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t0) }; let t2 = true; let t3 = false; let t4 = C::null(); cx.WaterLevel__Test__UnityEngine_Vector3_System_Boolean_System_Boolean_BaseEntity(t1, t2, t3, t4) } {
+        cx.BaseOven__StopCooking(this);
+    }
+    return;
+}
+
+/// emit: ModularCarOven.PlayerOpenLoot — `ModularCarOven::PlayerOpenLoot(BasePlayer,System.String,System.Boolean)` (IL hash 6b8fc5e61c6a54b6f9f2081464401a43)
+pub fn emit_ModularCarOven__PlayerOpenLoot<C: Cx>(cx: &mut C, this: C::R, mut player: C::R, mut panelToOpen: C::R, mut doPositionChecks: bool) -> bool {
+    if ({ let t0 = cx.ModularCarOven__get_ModuleParent(this); let t1 = C::null(); cx.UnityEngine_Object__op_Equality(t0, t1) } || !{ let t2 = cx.ModularCarOven__get_ModuleParent(this); cx.BaseEntity__CanBeLooted(t2, player) }) {
+        return false;
+    }
+    return cx.StorageContainer__PlayerOpenLoot__nv(this, player, panelToOpen, doPositionChecks);
+    unreachable!()
+}
+
+/// emit: ModularCarOven.SVSwitch — `ModularCarOven::SVSwitch(BaseEntity/RPCMessage)` (IL hash 122a150ffe92461da80989e27b78e9e4)
+pub fn emit_ModularCarOven__SVSwitch<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    if (!{ let t0 = cx.ModularCarOven__get_ModuleParent(this); let t1 = C::null(); cx.UnityEngine_Object__op_Equality(t0, t1) } && ({ let t2 = cx.ModularCarOven__get_ModuleParent(this); let t3 = cx.BaseEntity_RPCMessage__player(msg); cx.BaseEntity__CanBeLooted(t2, t3) } && !{ let t5 = { let t4 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t4) }; let t6 = true; let t7 = false; let t8 = C::null(); cx.WaterLevel__Test__UnityEngine_Vector3_System_Boolean_System_Boolean_BaseEntity(t5, t6, t7, t8) })) {
+        cx.BaseOven__SVSwitch__nv(this, msg);
+    }
+    return;
 }
 
 /// emit: MonumentBlocker.ServerInit — `MonumentBlocker::ServerInit()` (IL hash de5f1e84699a52d3caaf8bda9953beb9)
@@ -18355,6 +18456,83 @@ pub fn emit_VehicleLiftOccupantTrigger__OnEntityLeave<C: Cx>(cx: &mut C, this: C
     return;
 }
 
+/// emit: VehicleModuleCamper.CanBeLooted — `VehicleModuleCamper::CanBeLooted(BasePlayer)` (IL hash 51ce3097a4349c5f3245fda54c6ff1a4)
+pub fn emit_VehicleModuleCamper__CanBeLooted<C: Cx>(cx: &mut C, this: C::R, mut player: C::R) -> bool {
+    if (cx.BaseVehicleModule__get_IsOnAVehicle(this) && { let t1 = cx.BaseVehicleModule__get_Vehicle(this); cx.BaseCombatEntity__IsDead(t1) }) {
+        return cx.BaseVehicleModule__CanBeLooted__nv(this, player);
+    }
+    if cx.BaseVehicleModule__CanBeLooted__nv(this, player) {
+        return cx.VehicleModuleSeating__IsOnThisModule(this, player);
+    }
+    return false;
+    unreachable!()
+}
+
+/// emit: VehicleModuleCamper.GetContainer — `VehicleModuleCamper::GetContainer()` (IL hash 7cd7d196f86bf04ad722e26041e49850)
+pub fn emit_VehicleModuleCamper__GetContainer<C: Cx>(cx: &mut C, this: C::R) -> C::R {
+    let mut baseOven: C::R = C::null();
+    let mut locker: C::R = C::null();
+    let mut storageContainer: C::R = C::null();
+    locker = { let t0 = cx.VehicleModuleCamper__activeLocker(this); let t1 = cx.BaseNetworkable__get_isServer(this); cx.EntityRef_Locker__Get(t0, t1) };
+    if (cx.UnityEngine_Object__op_Inequality(locker, C::null()) && (cx.BaseNetworkableEx__IsValid(locker) && !{ let t2 = cx.StorageContainer__get_inventory(locker); cx.ItemContainer__IsEmpty(t2) })) {
+        return locker;
+    }
+    baseOven = { let t3 = cx.VehicleModuleCamper__activeBbq(this); let t4 = cx.BaseNetworkable__get_isServer(this); cx.EntityRef_BaseOven__Get(t3, t4) };
+    if (cx.UnityEngine_Object__op_Inequality(baseOven, C::null()) && (cx.BaseNetworkableEx__IsValid(baseOven) && !{ let t5 = cx.StorageContainer__get_inventory(baseOven); cx.ItemContainer__IsEmpty(t5) })) {
+        return baseOven;
+    }
+    storageContainer = { let t6 = cx.VehicleModuleCamper__activeStorage(this); let t7 = cx.BaseNetworkable__get_isServer(this); cx.EntityRef_StorageContainer__Get(t6, t7) };
+    if (cx.UnityEngine_Object__op_Inequality(storageContainer, C::null()) && (cx.BaseNetworkableEx__IsValid(storageContainer) && !{ let t8 = cx.StorageContainer__get_inventory(storageContainer); cx.ItemContainer__IsEmpty(t8) })) {
+        return storageContainer;
+    }
+    return C::null();
+    unreachable!()
+}
+
+/// emit: VehicleModuleCamper.IsOnThisModule — `VehicleModuleCamper::IsOnThisModule(BasePlayer)` (IL hash f278c69a99d912cd67f72b2af1238cd3)
+pub fn emit_VehicleModuleCamper__IsOnThisModule<C: Cx>(cx: &mut C, this: C::R, mut player: C::R) -> bool {
+    if cx.VehicleModuleSeating__IsOnThisModule__nv(this, player) {
+        return true;
+    }
+    if !cx.BasePlayer__get_isMounted(player) {
+        return false;
+    }
+    return { let t3 = { let mut t2 = { let t0 = cx.UnityEngine_Component__get_transform(this); let t1 = cx.BaseEntity__bounds(this); cx.OBB__new__UnityEngine_Transform_UnityEngine_Bounds(t0, t1) }; t2 }; let t4 = cx.BaseEntity__CenterPoint(player); cx.OBB__Contains(t3, t4) };
+    unreachable!()
+}
+
+/// emit: VehicleModuleCamper.RPC_OpenLocker — `VehicleModuleCamper::RPC_OpenLocker(BaseEntity/RPCMessage)` (IL hash bcf1d0ce43c9fbf89f9c4d1a7b74f721)
+pub fn emit_VehicleModuleCamper__RPC_OpenLocker<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut itemContainerEntity: C::R = C::null();
+    let mut player: C::R = C::null();
+    player = cx.BaseEntity_RPCMessage__player(msg);
+    if (!cx.UnityEngine_Object__op_Equality(player, C::null()) && cx.BaseEntity__CanBeLooted(this, player)) {
+        itemContainerEntity = { let t0 = cx.VehicleModuleCamper__activeLocker(this); let t1 = cx.BaseNetworkable__get_isServer(this); cx.EntityRef_Locker__Get(t0, t1) };
+        if !cx.ObjectEx__IsUnityNull__IItemContainerEntity(itemContainerEntity) {
+            let _ = { let t2 = cx.str(""); cx.IItemContainerEntity__PlayerOpenLoot(itemContainerEntity, player, t2, true) };
+        } else {
+            { let t6 = { let t4 = { let t3 = cx.System_Object__GetType(this); cx.Reflection_MemberInfo__get_Name(t3) }; let t5 = cx.str(": No container component found."); cx.System_String__Concat__System_String_System_String(t4, t5) }; cx.UnityEngine_Debug__LogError__System_Object(t6) };
+        }
+    }
+    return;
+}
+
+/// emit: VehicleModuleCamper.RPC_OpenStorage — `VehicleModuleCamper::RPC_OpenStorage(BaseEntity/RPCMessage)` (IL hash 774a825c9ba13b6dac025fb21cfeb5a7)
+pub fn emit_VehicleModuleCamper__RPC_OpenStorage<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut itemContainerEntity: C::R = C::null();
+    let mut player: C::R = C::null();
+    player = cx.BaseEntity_RPCMessage__player(msg);
+    if (!cx.UnityEngine_Object__op_Equality(player, C::null()) && cx.BaseEntity__CanBeLooted(this, player)) {
+        itemContainerEntity = { let t0 = cx.VehicleModuleCamper__activeStorage(this); let t1 = cx.BaseNetworkable__get_isServer(this); cx.EntityRef_StorageContainer__Get(t0, t1) };
+        if !cx.ObjectEx__IsUnityNull__IItemContainerEntity(itemContainerEntity) {
+            let _ = { let t2 = cx.str(""); cx.IItemContainerEntity__PlayerOpenLoot(itemContainerEntity, player, t2, true) };
+        } else {
+            { let t6 = { let t4 = { let t3 = cx.System_Object__GetType(this); cx.Reflection_MemberInfo__get_Name(t3) }; let t5 = cx.str(": No container component found."); cx.System_String__Concat__System_String_System_String(t4, t5) }; cx.UnityEngine_Debug__LogError__System_Object(t6) };
+        }
+    }
+    return;
+}
+
 /// emit: VehicleModuleEngine.Hurt — `VehicleModuleEngine::Hurt(HitInfo)` (IL hash d1a7c6bdc3458e8dbf8ce95d15ebf643)
 pub fn emit_VehicleModuleEngine__Hurt<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
     let mut engineStorage: C::R = C::null();
@@ -18377,6 +18555,17 @@ pub fn emit_VehicleModuleEngine__OnHealthChanged<C: Cx>(cx: &mut C, this: C::R, 
         { let t2 = this; let t3 = { let t0 = cx.VehicleModuleStorage__GetContainer(this); let t1 = "Rust.Modular.EngineStorage"; cx.isinst(t0, t1) }; cx.VehicleModuleEngine__RefreshPerformanceStats(t2, t3) };
     }
     return;
+}
+
+/// emit: VehicleModuleSeating.IsOnThisModule — `VehicleModuleSeating::IsOnThisModule(BasePlayer)` (IL hash effa0cbe4c3496296707436fac997a28)
+pub fn emit_VehicleModuleSeating__IsOnThisModule<C: Cx>(cx: &mut C, this: C::R, mut player: C::R) -> bool {
+    let mut mounted: C::R = C::null();
+    mounted = cx.BasePlayer__GetMounted(player);
+    if cx.UnityEngine_Object__op_Inequality(mounted, C::null()) {
+        return { let t2 = { let t0 = cx.BaseNetworkable__GetParentEntity(mounted); let t1 = "VehicleModuleSeating"; cx.isinst(t0, t1) }; let t3 = this; cx.UnityEngine_Object__op_Equality(t2, t3) };
+    }
+    return false;
+    unreachable!()
 }
 
 /// emit: VehicleModuleStorage.Hurt — `VehicleModuleStorage::Hurt(HitInfo)` (IL hash 28043ee321c5d62c3e7a68375b0e322b)

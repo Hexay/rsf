@@ -6,6 +6,7 @@ pub mod bag;
 mod bag_fields;
 pub mod bag_load;
 pub mod bag_rpc;
+pub mod car_oven;
 pub mod code_lock;
 pub mod cook;
 pub mod defs;
@@ -76,6 +77,10 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
     }
     if msg.name_id == oven::SV_SWITCH && world.get::<oven::Oven>(target).is_some() {
         if !crate::rpc_surface::guards::test(world, player, target, msg.name_id, crate::rpc_surface::Guard::distance(3.0)) {
+            return Ok(true);
+        }
+        if car_oven::is(world, target) {
+            car_oven::sv_switch(world, player, target, crate::vector::RpcRead(msg.args.clone())).map_err(|_| RpcError::InHandler("SVSwitch"))?;
             return Ok(true);
         }
         let on = rsf_net::NetReader::new(&msg.args)

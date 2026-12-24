@@ -17,6 +17,8 @@ pub mod car_px;
 mod car_px_env;
 #[cfg(feature = "physx")]
 mod car_px_watch;
+mod camper_fields;
+pub mod camper_loot;
 mod car_body_vector;
 pub mod car_live;
 pub mod car_sync;
@@ -299,7 +301,8 @@ fn reschedule(world: &mut World, e: Entity, now: f32) {
 
 /// Client RPCs on vehicles and mountables; `false` when none takes it.
 pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessage) -> Result<bool, RpcError> {
-    if loot::on_rpc(world, player, target, msg.name_id)
+    if camper_loot::on_rpc(world, player, target, msg.name_id)
+        || loot::on_rpc(world, player, target, msg.name_id)
         || keycode::on_rpc(world, player, target, msg)?
         || push::on_rpc(world, player, target, msg.name_id)
         || siege::on_rpc(world, player, target, msg.name_id)
