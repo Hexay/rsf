@@ -4,9 +4,11 @@
 //! read by the server: a set only changes the reply, except the ones forwarded in [`apply`].
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use bevy_ecs::prelude::*;
 
+use super::convar_index::{ServerIndex, auto_correct_tags};
 use crate::Error;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -18,20 +20,25 @@ pub enum Kind {
 }
 
 #[derive(Debug, Clone)]
-struct ConVar {
-    value: String,
-    kind: Kind,
+pub(super) struct ConVar {
+    pub(super) value: String,
+    pub(super) kind: Kind,
     /// `ServerAdmin`: what an admin source may run.
-    admin: bool,
+    pub(super) admin: bool,
     /// `RconOnly`: refused to a connection or a command block (`Arg.HasPermission`).
     rcon_only: bool,
+    /// `Saved`: written to serverauto.cfg.
+    pub(super) saved: bool,
+    replicated: bool,
+    /// `Command.Default`, else the field's own initial value.
+    pub(super) default: String,
     /// The C# field, `Class.field` (`ConVar.Server.x` for the ConVar classes).
-    source: String,
+    pub(super) source: String,
 }
 
-/// `ConsoleSystem.Index` variables by lowercase full name, and a [`ConsoleVars::stamp`].
+/// `ConsoleSystem.Index` variables by lowercase full name, a [`ConsoleVars::stamp`] and the name lookup.
 #[derive(Resource, Debug, Clone, Default)]
-pub struct ConsoleVars(HashMap<String, ConVar>, u64);
+pub struct ConsoleVars(pub(super) HashMap<String, ConVar>, u64, Arc<ServerIndex>);
 
 fn next_stamp() -> u64 {
     static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
@@ -52,9 +59,18 @@ impl ConsoleVars {
             variable: bool,
             #[serde(default)]
             source: Option<String>,
+            #[serde(default)]
+            default_value: Option<String>,
+            #[serde(default)]
+            default_override: Option<String>,
         }
         let raw: Vec<Raw> = serde_json::from_str(json).map_err(|e| format!("convars.json: {e}"))?;
         let has = |r: &Raw, f: &str| r.flags.iter().any(|x| x == f);
+        let index = ServerIndex::new(
+            raw.iter()
+                .filter(|r| has(r, "ServerAdmin") || has(r, "ServerUser"))
+                .map(|r| (r.full_name.as_str(), r.source.as_deref().unwrap_or_default())),
+        );
         Ok(Self(
             raw.into_iter()
                 .filter(|r| r.variable)
@@ -67,12 +83,35 @@ impl ConsoleVars {
                     };
                     let (admin, rcon_only) = (has(&r, "ServerAdmin"), has(&r, "RconOnly"));
                     let source = r.source.clone().unwrap_or_default();
-                    let v = ConVar { value: r.current.clone().unwrap_or_default(), kind, admin, rcon_only, source };
+                    let (saved, replicated) = (has(&r, "Saved"), has(&r, "Replicated"));
+                    let default = r.default_override.or(r.default_value).unwrap_or_default();
+                    let value = r.current.unwrap_or_default();
+                    let v = ConVar { value, kind, admin, rcon_only, saved, replicated, default, source };
                     (r.full_name.to_lowercase(), v)
                 })
                 .collect(),
             next_stamp(),
+            Arc::new(index),
         ))
+    }
+
+    pub fn index(&self) -> &ServerIndex {
+        &self.2
+    }
+
+    /// `Command.Replicated`: a startup argument for one goes to the (absent) client side and sets nothing.
+    pub fn is_replicated(&self, name: &str) -> bool {
+        self.0.get(name).is_some_and(|v| v.replicated)
+    }
+
+    /// `name`'s `SetOveride` of `raw` read back.
+    /// TODO(exact): the other setters that change their value (server.era, env.nightlight_*).
+    fn coerce(&self, name: &str, kind: Kind, raw: &str) -> String {
+        match name {
+            "server.tags" => auto_correct_tags(raw, self.get("server.pve").is_some_and(to_bool)),
+            "player.tickrate_sv" | "player.tickrate_cl" => crate::console_args::to_int(raw).clamp(16, 128).to_string(),
+            _ => parse(kind, raw),
+        }
     }
 
     pub fn get(&self, name: &str) -> Option<&str> {
@@ -103,8 +142,10 @@ impl ConsoleVars {
 
     /// The server's own `Command.Set` (no reply, no permission check); unknown names are ignored.
     pub fn set(&mut self, name: &str, raw: &str) {
+        let Some(kind) = self.0.get(name).map(|v| v.kind) else { return };
+        let value = self.coerce(name, kind, raw);
         if let Some(v) = self.0.get_mut(name) {
-            v.value = parse(v.kind, raw);
+            v.value = value;
             self.1 = next_stamp();
         }
     }
@@ -145,7 +186,7 @@ pub fn display(kind: Kind, value: &str) -> String {
 pub fn get_or_set(world: &mut World, name: &str, set: Option<&str>) -> Option<String> {
     let var = world.get_resource::<ConsoleVars>()?.0.get(name)?.clone();
     let Some(raw) = set else { return Some(var.value) };
-    let v = parse(var.kind, raw);
+    let v = world.resource::<ConsoleVars>().coerce(name, var.kind, raw);
     apply(world, name, &v);
     {
         let mut vars = world.resource_mut::<ConsoleVars>();
@@ -189,12 +230,7 @@ pub fn flag(world: &World, name: &str, def: bool) -> bool {
 /// port: StringExtensions.ToBool(StringView)
 #[crate::probe::hit]
 pub(crate) fn to_bool(s: &str) -> bool {
-    match s.trim() {
-        "1" | "True" => true,
-        "0" | "False" | "" => false,
-        t if t.eq_ignore_ascii_case("true") => true,
-        t => t.parse::<f64>().is_ok_and(|v| v != 0.0),
-    }
+    s == "1" || ["true", "t", "yes", "y"].iter().any(|t| s.trim().eq_ignore_ascii_case(t))
 }
 
 /// port: StringExtensions.QuoteSafe — `"…"` with `"` escaped and a trailing `\` doubled.
@@ -216,7 +252,7 @@ pub fn quote_safe(s: &str) -> String {
 }
 
 /// The variables the server reads live (the same groups `ServerConfig` takes at startup).
-fn apply(world: &mut World, name: &str, value: &str) {
+pub(super) fn apply(world: &mut World, name: &str, value: &str) {
     if crate::events::heli::Convars::set(world, name, value)
         || crate::events::cargo::Convars::set(world, name, value)
         || crate::spawn_group::puzzle_tick::Convars::set(world, name, value)

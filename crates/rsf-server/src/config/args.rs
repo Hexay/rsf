@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use super::{ServerConfig, parse_bool};
+use crate::conn::convar_engine_port::root_folder;
 
 /// `none` (any case) = off.
 fn path_or_none(value: String) -> Option<PathBuf> {
@@ -14,7 +15,25 @@ fn path_or_none(value: String) -> Option<PathBuf> {
 impl ServerConfig {
     /// Parses `+server.port 28015 +rsf.map out/maps/x.map …`; `rsf.map` is required.
     pub fn from_args(args: impl IntoIterator<Item = String>) -> Result<Self, String> {
-        let mut cfg = Self::new(PathBuf::new());
+        Self::new(PathBuf::new()).with_args(args)
+    }
+
+    /// [`Self::from_args`] over settings the cfg files made.
+    pub(super) fn with_args(mut self, args: impl IntoIterator<Item = String>) -> Result<Self, String> {
+        let cfg_dir = self.apply_args(args)?;
+        if self.map.as_os_str().is_empty() {
+            return Err("+rsf.map <path to .map> is required".into());
+        }
+        self.cfg_dir = match cfg_dir {
+            Some(dir) => path_or_none(dir),
+            None => Some(PathBuf::from(root_folder(&self.identity)).join("cfg")),
+        };
+        Ok(self)
+    }
+
+    /// Sets each `+name value`; returns `rsf.cfgdir`'s when given.
+    pub(super) fn apply_args(&mut self, args: impl IntoIterator<Item = String>) -> Result<Option<String>, String> {
+        let cfg = self;
         let mut ip = cfg.bind.ip();
         let mut port = cfg.bind.port();
         let mut cfg_dir = None;
@@ -64,7 +83,7 @@ impl ServerConfig {
                 "rsf.truth" => cfg.truth = value.into(),
                 "rsf.climate" => cfg.climate = value.into(),
                 "server.identity" => cfg.identity = value,
-                "rsf.cfgdir" => cfg_dir = Some(path_or_none(value)),
+                "rsf.cfgdir" => cfg_dir = Some(value),
                 "craft.instant" => cfg.craft_instant = flag()?,
                 "rsf.persist" => cfg.persist = Some(value.into()),
                 "rsf.savecheck" => cfg.save_check = Some(value.into()),
@@ -109,12 +128,8 @@ impl ServerConfig {
                 _ => return Err(format!("unknown setting {name}")),
             }
         }
-        if cfg.map.as_os_str().is_empty() {
-            return Err("+rsf.map <path to .map> is required".into());
-        }
         cfg.bind = SocketAddr::new(ip, port);
-        cfg.cfg_dir = cfg_dir.unwrap_or_else(|| Some(PathBuf::from("server").join(&cfg.identity).join("cfg")));
-        Ok(cfg)
+        Ok(cfg_dir)
     }
 }
 

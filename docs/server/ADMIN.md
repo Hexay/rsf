@@ -22,6 +22,28 @@ Vanilla 26139947 behaviour, spec in `research/17-auth-users-moderation.md` §1, 
   `IsAdmin` = auth level ≠ 0. Chat name colour by group.
 - `users::is_banned(&mut World, steamid) -> bool` for other auth paths (family-share owner).
 
+## Cfg files (`config/boot.rs`, `console/cfg_files.rs`, `conn/convar_index.rs`)
+
+`serverauto.cfg` and `server.cfg` in the same folder as users.cfg. Only `main.rs` reads them (`init_config`); `from_args`
+alone (replays, det runs, bots) never does, and neither does `+rsf.cfgdir none`.
+
+- Order (Bootstrap.cs:182-191, :314, :328; Server.cs:1364): command line, `serverauto.cfg`, `server.cfg`, users/bans, command
+  line again, then the world. So the command line wins over `server.cfg`, which wins over `serverauto.cfg`. A *replicated*
+  variable (`decay.upgrade_*`, `server.motd`, …) is the exception: vanilla runs its `+x` as the client's and sets nothing, so the
+  file wins. Ours still takes such a `+x` when no file sets it (TODO(exact)).
+- Lines: split at `\n`, trimmed, empty ones and those starting with `#` skipped (`//` is an unknown command). One value per line, quoted
+  if it has spaces. A name without a class (`pve true`) is the first class's that has it. UTF-8, a byte order mark is fine.
+- Before the scene is loaded `env.*` time and most `weather.*` can't be set, by a file or the command line (`needs_scene`);
+  `server.readcfg` on the running server sets them.
+- Vanilla prints nothing for a bad line. Ours logs each setting taken and names each line skipped, and why.
+- Commands in the file (`ownerid`) run once the world is loaded, after users.cfg. Vanilla runs them before it, and their save
+  empties users.cfg and bans.cfg down to the file's own ids.
+- `serverauto.cfg` is written whole by `server.writecfg` and at a boot without a `server.server_id` (a new one is made): every saved
+  variable in `ConsoleGen.All`'s order (`gen_order`), so comments and unknown lines in it go, as in vanilla. `server.cfg` is never written.
+  All cfg files are written to a temporary file and renamed; a file that can't be read or written stays as it is.
+- There is no `exec` in this build. `rcon.password` is no variable: command line only.
+- Tests: `unit/config_boot.rs` (with a vanilla boot's files, `tests/server/servercfg/`), `tests/users_cfg.rs`.
+
 ## Commands (`crates/rsf-server/src/admin/`)
 
 All `[ServerVar]`: an admin source only. Saves = writes both cfg files.
@@ -34,7 +56,7 @@ All `[ServerVar]`: an admin source only. Saves = writes both cfg files.
 | unban, skipqueueid, removeskipqueue | no | skip-queue is data only (no queue) |
 | moderatorid / ownerid / removemoderator / removeowner | yes | live `IsAdmin` + auth level; ownerid refused below auth level 2 |
 | banlist, banlistex, listid | – | |
-| server.writecfg | yes | serverauto.cfg: TODO |
+| server.readcfg / server.writecfg | – / yes | § Cfg files |
 | mute `<player> [dur]` / unmute / mutelist | – | `ChatMute` flag; expiry swept each 60 s; mute state not persisted (TODO) |
 | status, players, say | – | ping/violation/kicks/queue columns are 0 |
 

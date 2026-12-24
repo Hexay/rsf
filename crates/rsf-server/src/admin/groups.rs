@@ -1,5 +1,5 @@
-//! Group membership (`moderatorid`, `ownerid`, `skipqueueid` and their removals), the ban lists
-//! and `server.writecfg` (ConVar/Admin.cs, ConVar/Server.cs).
+//! Group membership (`moderatorid`, `ownerid`, `skipqueueid` and their removals) and the ban lists
+//! (ConVar/Admin.cs).
 
 use bevy_ecs::prelude::*;
 
@@ -153,12 +153,4 @@ pub fn banlistex(world: &mut World, _: &Arg) -> String {
 #[crate::probe::hit]
 pub fn listid(world: &mut World, _: &Arg) -> String {
     bans(world, |u, now| u.ban_list_string(true, now))
-}
-
-/// port: ConVar.Server.writecfg — `ServerUsers.Save`.
-// TODO: serverauto.cfg (`SaveToConfigString`: every Saved ServerAdmin variable).
-#[crate::probe::hit]
-pub fn writecfg(world: &mut World, _: &Arg) -> String {
-    cfg::save(world);
-    "Config Saved".into()
 }

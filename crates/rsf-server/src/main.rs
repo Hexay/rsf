@@ -14,7 +14,7 @@ fn main() -> ExitCode {
         .with(tracing_subscriber::fmt::layer())
         .with(rsf_server::rcon::log::Layer)
         .init();
-    let cfg = match ServerConfig::from_args(std::env::args().skip(1)) {
+    let cfg = match rsf_server::config::boot::init_config(std::env::args().skip(1).collect()) {
         Ok(c) => c,
         Err(e) => {
             eprintln!("rsf-server: {e}");

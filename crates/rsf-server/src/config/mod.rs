@@ -2,6 +2,7 @@
 //! vanilla's (`out/truth/26139947/convars.json`) except where noted.
 
 pub mod args;
+pub mod boot;
 
 use std::net::SocketAddr;
 use std::path::PathBuf;

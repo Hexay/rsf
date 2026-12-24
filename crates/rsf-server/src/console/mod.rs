@@ -2,12 +2,14 @@
 //! console, the server console (stdin), WebRCON, cfg files and startup arguments. The reply is the return
 //! value; the caller delivers it to its source. API and how to add a source: docs/server/ADMIN.md.
 
+pub mod cfg_files;
 pub mod stdin;
 pub mod text;
 
 use bevy_ecs::prelude::*;
 
 use crate::conn::connection;
+use crate::conn::convars::ConsoleVars;
 use crate::console_args::{Args, split_args};
 use crate::net::ConnId;
 
@@ -61,6 +63,8 @@ pub struct Arg {
     /// `FullString`: everything after the name, trimmed.
     pub full: String,
     pub args: Args,
+    /// The line named no parent: [`Arg::resolve`] may find it in any class.
+    pub bare: bool,
 }
 
 impl Arg {
@@ -70,7 +74,8 @@ impl Arg {
     pub fn parse(source: Source, line: &str) -> Option<Self> {
         let mut command = line.trim().to_owned();
         let dot = command.find('.');
-        if dot.is_none_or(|d| d == 0 || command[..d].contains(' ')) {
+        let bare = dot.is_none_or(|d| d == 0 || command[..d].contains(' '));
+        if bare {
             command = format!("global.{command}");
         }
         let start = command.find('.')? + 1;
@@ -85,7 +90,16 @@ impl Arg {
             name: command[..end].to_lowercase(),
             args: Args(split_args(&full)),
             full,
+            bare,
         })
+    }
+
+    /// `BuildCommand`'s `Index.Server.Find`: the name becomes the entry's; false when vanilla has none.
+    pub fn resolve(&mut self, vars: &ConsoleVars) -> bool {
+        let found = vars.index().find(&self.name, self.bare).map(str::to_owned);
+        let known = found.is_some();
+        self.name = found.unwrap_or_else(|| std::mem::take(&mut self.name));
+        known
     }
 
     /// The `parent.sub` halves of the name.
@@ -99,7 +113,10 @@ impl Arg {
 /// player commands (they need the caller's player), then the admin commands, then the variables.
 #[crate::probe::hit]
 pub fn run(world: &mut World, source: &Source, line: &str) -> Option<String> {
-    let arg = Arg::parse(source.clone(), line)?;
+    let mut arg = Arg::parse(source.clone(), line)?;
+    if let Some(vars) = world.get_resource::<ConsoleVars>() {
+        arg.resolve(vars);
+    }
     if let Some(reply) = crate::plugins::console(world, source, line) {
         return Some(reply);
     }
@@ -135,13 +152,15 @@ pub fn run_printed(world: &mut World, source: &Source, line: &str) -> Option<Str
     reply
 }
 
-/// port: ConsoleSystem.RunFile with `Option.Server.Quiet()` — each non-empty line not starting
-/// with `#`, nothing printed.
+/// port: ConsoleSystem.RunFile with `Option.Server.Quiet()` — each [`file_lines`] line, nothing printed.
 #[crate::probe::hit]
 pub fn run_file(world: &mut World, text: &str) {
-    for line in text.split('\n').map(str::trim) {
-        if !line.is_empty() && !line.starts_with('#') {
-            run(world, &Source::Server, line);
-        }
+    for line in file_lines(text) {
+        run(world, &Source::Server, line);
     }
+}
+
+/// A cfg file's commands: its trimmed lines, but for empty ones and those starting with `#`.
+pub fn file_lines(text: &str) -> impl Iterator<Item = &str> {
+    text.split('\n').map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#'))
 }
