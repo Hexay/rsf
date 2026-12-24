@@ -86,7 +86,7 @@ pub fn clock(world: &World) -> f32 {
 /// seat: a tick whose model state (finalized or its own) says mounted is dropped, as vanilla drops
 /// a mounted player's.
 #[crate::probe::port(this = e)]
-pub fn receive_tick(world: &mut World, e: Entity, tick: &PlayerTick) {
+pub fn receive_tick(world: &mut World, e: Entity, tick: &PlayerTick, was_player_stalled: bool) {
     let now = clock(world);
     let cfg = world.get_resource_or_init::<AntiHackConfig>().0.clone();
     let Some((who, mounted)) = world
@@ -106,7 +106,7 @@ pub fn receive_tick(world: &mut World, e: Entity, tick: &PlayerTick) {
         eye_pos: rsf_physics::v3(tick.eye_pos.x, tick.eye_pos.y, tick.eye_pos.z),
         parent_matches: tick.parent_id.0 == parent,
         mounted: mounted || world.get::<crate::vehicle::Mounted>(e).is_some(),
-        stalled: false,
+        stalled: was_player_stalled,
         has_parent: parent != 0,
         who,
     };

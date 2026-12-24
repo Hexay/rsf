@@ -11,7 +11,7 @@ use crate::entity::player::{Player, flags};
 use crate::math::Vec3;
 use crate::net::ConnId;
 
-fn position_of(h: &Harness, conn: u64) -> Vec3 {
+pub(super) fn position_of(h: &Harness, conn: u64) -> Vec3 {
     let w = h.sim.world();
     let e = w.resource::<SubscriberIndex>().0[&ConnId(conn)];
     w.get::<Transform>(e).unwrap().position
@@ -23,7 +23,7 @@ fn sleeping(h: &Harness, conn: u64) -> bool {
     w.get::<Player>(e).unwrap().has(flags::SLEEPING)
 }
 
-fn positions(ps: &[Packet], id: u64) -> Vec<Vec3> {
+pub(super) fn positions(ps: &[Packet], id: u64) -> Vec<Vec3> {
     ps.iter()
         .filter_map(|p| match p {
             Packet::EntityPosition(e) if e.id == id => Some(Vec3::from_proto(&e.position)),
@@ -33,7 +33,7 @@ fn positions(ps: &[Packet], id: u64) -> Vec<Vec3> {
 }
 
 /// A and B joined at the same spawn, entered and woke; returns A's spawn and tick stream.
-fn two_players(h: &mut Harness) -> (Vec3, TickStream) {
+pub(super) fn two_players(h: &mut Harness) -> (Vec3, TickStream) {
     h.join(1, 11);
     h.join(2, 22);
     h.advance(NET);

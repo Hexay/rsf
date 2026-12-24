@@ -52,7 +52,7 @@ fn live(save: Option<SavFile>) -> Builder {
     let mut sim = Sim::new(cfg, map, Box::new(DevAuth::default()), content);
     sim.world_mut().insert_resource(combat);
     sim.step(Duration::ZERO, Vec::new());
-    Builder::new(Harness { sim, now: Duration::from_millis(1) })
+    Builder::new(Harness::from_sim(sim))
 }
 
 fn place(b: &mut Builder, prefab: u32, pos: PVec3) -> Entity {

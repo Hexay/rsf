@@ -52,10 +52,7 @@ fn site(spawn: [f32; 3]) -> Builder {
     let map = crate::world::map::load(&map_path, None).unwrap();
     let mut sim = Sim::new(cfg, map, Box::new(DevAuth::default()), content);
     sim.step(Duration::ZERO, Vec::new());
-    Builder::new(Harness {
-        sim,
-        now: Duration::from_millis(1),
-    })
+    Builder::new(Harness::from_sim(sim))
 }
 
 fn close(a: f32, b: f32, tol: f32) -> bool {
