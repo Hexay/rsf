@@ -8,7 +8,7 @@ use rsf_physics::Vec3 as PVec3;
 
 use super::verify::log;
 use crate::entity::tick_history::magnitude;
-use crate::truth::projectile::{AmmoDef, WeaponFields};
+use crate::truth::projectile::AmmoDef;
 
 /// `Projectile.lifeTime`.
 pub const LIFETIME: f32 = 8.0;
@@ -16,7 +16,7 @@ pub const LIFETIME: f32 = 8.0;
 pub const PROTECTION: i32 = 6;
 pub const FORGIVENESS: f32 = 0.5;
 
-/// `Projectile.Modifier` (no weapon mods yet: the weapon's own scales).
+/// `Projectile.Modifier`; a gun's: `attachments::projectile_modifier`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Modifier {
     pub damage_scale: f32,
@@ -37,19 +37,6 @@ impl Modifier {
         far_damage_scale: -1.0,
         far_distance_scale: -1.0,
     };
-
-    /// port: BaseProjectile.GetProjectileModifier (`ProjectileWeaponMod` sums/products are 0/1).
-    #[crate::probe::hit]
-    pub fn of(w: &WeaponFields) -> Self {
-        Self {
-            damage_scale: w.damage_scale,
-            damage_offset: 0.0,
-            distance_scale: w.distance_scale,
-            distance_offset: 0.0,
-            far_damage_scale: w.far_damage_scale,
-            far_distance_scale: w.far_distance_scale,
-        }
-    }
 }
 
 /// `BasePlayer.FiredProjectile`.

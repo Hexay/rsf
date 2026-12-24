@@ -85,8 +85,8 @@ pub fn from_loot(world: &mut World, player: Entity, src: Entity, uid: u64, to: u
 #[crate::probe::hit]
 pub fn to_loot(world: &mut World, player: Entity, src: Entity, container: u64, uid: u64, slot: i32, amount: i32) -> bool {
     let Some((from, item)) = world.get::<PlayerInventory>(player).and_then(|inv| {
-        let (c, i) = inv.containers.find(uid)?;
-        Some((c, inv.containers.0[c].items[i].clone()))
+        let from = super::nested::parent(&inv.containers, uid)?;
+        Some((from.uid, from.items[from.find(uid)?].clone()))
     }) else {
         return false;
     };
@@ -100,7 +100,7 @@ pub fn to_loot(world: &mut World, player: Entity, src: Entity, container: u64, u
     }
     let split = amount.mono_clamp(1, item.amount) < item.amount;
     let free = world.get::<PlayerInventory>(player).and_then(|inv| {
-        let c = &inv.containers.0[from];
+        let c = super::nested::find(&inv.containers, from)?;
         (0..c.capacity).find(|&s| !c.slot_taken(s))
     });
     let back_slot = match (split, free) {
@@ -111,9 +111,9 @@ pub fn to_loot(world: &mut World, player: Entity, src: Entity, container: u64, u
     let defs = world.resource::<ItemDefinitions>();
     let back_ok = world
         .get::<PlayerInventory>(player)
-        .is_some_and(|inv| inv.containers.0[from].can_accept_item(defs, &occupant, back_slot));
-    let back = world.get::<PlayerInventory>(player).map_or(0, |inv| inv.containers.0[from].uid);
-    if !back_ok || !crate::plugins::item_hooks::can_accept_item(world, back, &occupant, back_slot, Some(player)) {
+        .and_then(|inv| super::nested::find(&inv.containers, from))
+        .is_some_and(|c| c.can_accept_item(defs, &occupant, back_slot));
+    if !back_ok || !crate::plugins::item_hooks::can_accept_item(world, from, &occupant, back_slot, Some(player)) {
         return true;
     }
     let mut part = item.clone();
@@ -123,7 +123,7 @@ pub fn to_loot(world: &mut World, player: Entity, src: Entity, container: u64, u
         part.held_entity = 0;
     }
     let Some(mut inv) = world.get_mut::<PlayerInventory>(player) else { return true };
-    let c = &mut inv.containers.0[from];
+    let Some(c) = inv.containers.0.iter_mut().find_map(|c| super::nested::container_mut(c, from)) else { return true };
     if split {
         if let Some(i) = c.find(uid) {
             c.items[i].amount -= amount;

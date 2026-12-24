@@ -53,7 +53,7 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
     }
     let Some(item) = world
         .get::<PlayerInventory>(player)
-        .and_then(|inv| inv.containers.item(uid))
+        .and_then(|inv| super::nested::item(&inv.containers, uid))
         .cloned()
     else {
         tracing::debug!(target: "rsf_server::validate", "MoveItem to loot: no item {uid}");
@@ -69,7 +69,10 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
         tracing::debug!(target: "rsf_server::validate", "MoveItem to loot: locked");
         return;
     }
-    let slot = ideal_slot(world, src, Some(container) == root, target, &item).unwrap_or(slot);
+    let mut slot = ideal_slot(world, src, Some(container) == root, target, &item).unwrap_or(slot);
+    if slot == -1 {
+        slot = super::nested::conflict_slot(target, world.resource::<ItemDefinitions>(), &item).unwrap_or(-1);
+    }
     let occupant = (slot >= 0).then(|| target.slot(slot).map(|i| target.items[i].clone())).flatten();
     let defs = world.resource::<ItemDefinitions>();
     if let Some(o) = occupant.filter(|o| o.uid != item.uid && !o.can_stack(defs, target.max_stackable(o), &item))
@@ -86,6 +89,7 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
         return;
     }
     if super::swap::to_loot(world, player, src, container, uid, slot, amount) {
+        push_out_conflicting(world, player, src, container, uid);
         return;
     }
     let mut part = item.clone();
@@ -120,6 +124,20 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
         crate::deployable::mailbox::on_item_added_or_removed(world, src, true);
         crate::deployable::small::beehive::on_item_added_or_removed(world, src);
     }
+    push_out_conflicting(world, player, src, container, uid);
+}
+
+/// Item.RemoveConflictingSlots of the player's `uid`, now in `src`'s `container` (a gun in a box).
+fn push_out_conflicting(world: &mut World, player: Entity, src: Entity, container: u64, uid: u64) {
+    let out = world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
+        let mut l = world.get_mut::<LootInventory>(src)?;
+        let holds = super::nested::container(&l.0, container)?;
+        if holds.available_slots.is_empty() {
+            return None;
+        }
+        Some(super::nested::take_conflicting(super::nested::container_mut(&mut l.0, container)?, &defs, uid))
+    });
+    super::nested::give_conflicting(world, player, out.unwrap_or_default());
 }
 
 /// Item.MoveToContainer's `IIdealSlotEntity.GetIdealSlot` step for an unslotted move into an
@@ -174,14 +192,17 @@ fn take_from_player(world: &mut World, player: Entity, uid: u64, n: i32) {
     let Some(mut inv) = world.get_mut::<PlayerInventory>(player) else {
         return;
     };
-    let Some((c, i)) = inv.containers.find(uid) else {
+    let Some(c) = inv.containers.0.iter_mut().find_map(|c| super::nested::holder_mut(c, uid)) else {
         return;
     };
-    let left = inv.containers.0[c].items[i].amount - n;
+    let Some(i) = c.find(uid) else {
+        return;
+    };
+    let left = c.items[i].amount - n;
     if left <= 0 {
-        let _: Option<Item> = inv.containers.0[c].remove(uid);
+        let _: Option<Item> = c.remove(uid);
     } else {
-        inv.containers.0[c].items[i].amount = left;
-        inv.containers.0[c].dirty = true;
+        c.items[i].amount = left;
+        c.dirty = true;
     }
 }

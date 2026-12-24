@@ -79,6 +79,7 @@ mod fuzz;
 mod gather;
 mod gather_tools;
 mod ground_watch;
+mod gun_mods;
 mod guns;
 mod guns_fixture;
 mod hammer;
