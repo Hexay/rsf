@@ -193,7 +193,7 @@ use crate::math::mathf::round_to_int;
 
 /// port: RepairBench.RepairAnItem's cost (`mustKnowBlueprint` off), taken; `false`: nothing to repair, or too little.
 /// TODO(exact): `condition.repairable` and `ItemModRepair` aren't read (every vehicle module: repairable, without one).
-#[crate::probe::hit]
+#[crate::probe::port(ent = None, user = None)]
 pub fn pay_item_repair(world: &mut World, player: Entity, item: &crate::item::Item) -> bool {
     let Some((condition, max)) = item.condition.filter(|(c, max)| c != max) else { return false };
     let fraction = (1.0 - condition / max) * 0.2;

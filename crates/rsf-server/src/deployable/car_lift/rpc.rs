@@ -165,7 +165,9 @@ fn request_fuel_extract(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let car = loot::car_occupant(world, rpc.target).ok_or_else(|| rpc.err())?;
     for module in attached(world, car) {
         let tank = crate::children::children_of(world, module).into_iter().find(|&k| ctx::is(world, k, "LiquidContainerCrude"));
-        if let Some(item) = tank.and_then(|t| crate::loot::component_take::take_stack(world, t)) {
+        let Some(tank) = tank else { continue };
+        if let Some(item) = crate::loot::component_take::take_stack(world, tank) {
+            crate::io::liquid::sync(world, tank);
             crate::gather::give::give_item(world, rpc.player, item, crate::gather::give::GiveReason::Generic);
         }
     }
