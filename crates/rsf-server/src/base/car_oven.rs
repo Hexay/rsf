@@ -85,6 +85,25 @@ inventory::submit! {
     }
 }
 
+/// A stamp of `Oven`: vanilla's TimeSince, recorded as the `Time.time` it was zeroed at.
+macro_rules! cook_stamp {
+    ($path:literal, $field:ident) => {
+        inventory::submit! {
+            Field {
+                path: $path,
+                read: |w, e| w.get::<oven::Oven>(e).filter(|_| is(w, e)).map(|o| V::F32(o.$field)),
+                set: Some(|w, e, v| {
+                    let at = <f32 as crate::vector::FromValue>::from_value(v).ok_or_else(|| format!("can't decode {v}"))?;
+                    w.get_mut::<oven::Oven>(e).ok_or("no oven")?.$field = at;
+                    Ok(())
+                }),
+            }
+        }
+    };
+}
+cook_stamp!("lastCookUpdate", last_cook);
+cook_stamp!("lastCookVisualsUpdate", last_cook_visuals);
+
 inventory::submit! {
     Field {
         path: "temperature",

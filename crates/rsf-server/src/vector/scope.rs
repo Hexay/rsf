@@ -24,6 +24,7 @@ use crate::net::Outbox;
 use crate::determinism::start::StartFrame;
 use crate::rand::shared::Shared;
 use crate::sim::{RealTimeSkew, SimTime};
+use crate::world::safe_zones::SafeZones;
 
 type Call = fn(&mut World, &Vector) -> Result<Option<Json>, String>;
 
@@ -50,6 +51,8 @@ struct Before {
     undo: Vec<(String, String)>,
     /// `World.Seed`, which a vector's static sets.
     seed: Option<u32>,
+    /// The bench map's safe zones, while a vector of another map runs with that map's.
+    zones: Option<SafeZones>,
     parked: Vec<super::park::Parked>,
 }
 
@@ -76,11 +79,24 @@ pub fn run(world: &mut World, v: &Vector, call: Call, cfg: Cfg) -> Result<Observ
         shelters: world.resource::<NetIndex>().1.shelters.clone(),
         undo: Vec::new(),
         seed: world.get_resource::<crate::world::WorldInfo>().map(|w| w.seed),
+        zones: take_recorded_zones(world, v),
         parked: Vec::new(),
     };
     let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| build_call_observe(world, v, call, &cfg, &mut before)));
     restore(world, before);
     r.unwrap_or_else(|p| super::world_size::no_samples(&*p).map_or_else(|| std::panic::resume_unwind(p), Err))
+}
+
+/// Puts the recorded map's safe zones in; the bench's own come back when they were swapped out.
+fn take_recorded_zones(world: &mut World, v: &Vector) -> Option<SafeZones> {
+    let map = v.map.as_ref()?;
+    let bench = world.get_resource::<crate::world::WorldInfo>().map(|w| (w.size, w.seed))?;
+    if bench == (map.size, map.seed) {
+        return None;
+    }
+    let old = world.remove_resource::<SafeZones>()?;
+    crate::world::safe_zones::load_world(world, map.size, map.seed);
+    Some(old)
 }
 
 fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, before: &mut Before) -> Result<Observed, String> {
@@ -311,9 +327,14 @@ fn hold_rotation(world: &mut World, n: &rsf_vectors::format::Node) {
     // (unwinding the world one is ulps off). TODO: other restored children (a crane's container,
     // a saddle on a bone) still hold the world one, which their own readers rely on.
     let root_seat = crate::children::parent_bone_of(world, e).is_some_and(|(_, bone)| bone == 0) && is_mountable(world, e);
-    if crate::vehicle::car_pose_vector::local_child(world, e) || root_seat {
-        return;
-    }
+    let q = if crate::vehicle::car_pose_vector::local_child(world, e) || root_seat {
+        // a module's socket quaternion, which its Euler rebuilds ulps off
+        let local = n.v.get("transform.localRotation").and_then(<rsf_physics::Quat as super::FromValue>::from_value);
+        let Some(local) = local else { return };
+        local
+    } else {
+        q
+    };
     if let Some(euler) = world.get::<crate::entity::Transform>(e).map(|t| t.rotation) {
         world.entity_mut(e).insert(crate::entity::bounds::StoredRotation { q, euler });
     }
@@ -420,6 +441,9 @@ fn restore(world: &mut World, before: Before) {
     super::world_size::restore(world);
     if let (Some(seed), Some(mut w)) = (before.seed, world.get_resource_mut::<crate::world::WorldInfo>()) {
         w.seed = seed;
+    }
+    if let Some(z) = before.zones {
+        world.insert_resource(z);
     }
     if !before.shared {
         world.remove_resource::<Shared>();

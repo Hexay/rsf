@@ -35,6 +35,14 @@ crate::probe::inventory::submit! {
 
 crate::probe::inventory::submit! {
     Field {
+        path: "transform.localRotation",
+        read: |w, e| held_in_car(w, e).then(|| crate::entity::bounds::held_rotation(w, e).map(V::from))?,
+        set: None,
+    }
+}
+
+crate::probe::inventory::submit! {
+    Field {
         path: "transform.rotation",
         read: |w, e| held_in_car(w, e).then(|| V::from(world_rotation(&entity_chain(w, e)))),
         set: None,
