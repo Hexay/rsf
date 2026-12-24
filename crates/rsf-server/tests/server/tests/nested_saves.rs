@@ -19,8 +19,11 @@ use crate::item::{Item, ItemContainer};
 use crate::loot::nested;
 use crate::truth::ItemDefinitions;
 
-/// Every item inside another: its uid, id, amount, slot and condition, under its container's uid.
-fn insides(cs: &Containers) -> Vec<(u64, u64, i32, i32, i32, Option<(f32, f32)>)> {
+/// An item inside another: its container's uid, then its uid, id, amount, slot and condition.
+type Inside = (u64, u64, i32, i32, i32, Option<(f32, f32)>);
+type Rule<'a> = (&'a str, &'a dyn Fn(&mut ItemContainer));
+
+fn insides(cs: &Containers) -> Vec<Inside> {
     let contents = cs.0.iter().flat_map(|c| &c.items).filter_map(|i| i.contents.as_deref());
     contents.flat_map(|c| c.items.iter().map(|i| (c.uid, i.uid, i.itemid, i.amount, i.position, i.condition))).collect()
 }
@@ -83,7 +86,7 @@ fn loading_never_asks_what_a_container_accepts() {
         change(&mut c);
         c
     };
-    let kinds: [(&str, &dyn Fn(&mut ItemContainer)); 5] = [
+    let kinds: [Rule; 5] = [
         ("attachment slots", &|c| c.available_slots = vec![1]),
         ("a fish trap's or bag's allowed items", &|c| c.allowed_items = vec![SCOPE]),
         ("a bottle's contents type", &|c| c.allowed_contents = 2),
