@@ -111,8 +111,8 @@ pub struct Ticker {
     pub class: Option<String>,
     pub repeat: f32,
     pub random: f32,
-    /// A puzzle reset's `GetSpawnGroups` (places, the dump's overlap order; see `puzzle::det_group_order`).
-    pub groups: Vec<String>,
+    /// A puzzle reset's `GetSpawnGroups` (the dump's overlap order; see `puzzle::det_group_order`).
+    pub groups: Vec<super::puzzle_links::GroupRef>,
     /// Its `GetResetObjects` (places, in the dump's order).
     pub resets: Vec<String>,
     pub puzzle: Option<Box<super::puzzle_tick::Cfg>>,
@@ -296,8 +296,7 @@ pub fn parse(json: &Value, pool: &StringPool) -> Data {
     let puzzles = arr(json, "puzzles").filter(|p| b(p, "$active") && f(p, "timeBetweenResets").is_finite());
     let puzzles = puzzles.map(|p| {
         let (place, on_entity) = if scene(p) { (place(p), None) } else { (below_root(p), Some(vec(p, "$position"))) };
-        // GetSpawnGroups' overlap order, as the dump wrote it (vanilla's uids follow it)
-        let groups: Vec<String> = arr(p, "$spawnGroups").filter_map(Value::as_str).map(str::to_owned).collect();
+        let groups = super::puzzle_links::parse(p);
         let resets = arr(p, "$resetObjects").filter_map(Value::as_str).map(str::to_owned).collect();
         let puzzle = Some(Box::new(super::puzzle_tick::Cfg::parse(p)));
         let class = p.get("$entity").and_then(Value::as_str).map(str::to_owned);

@@ -23,7 +23,7 @@ console = false
 "window.sav" = "4023c652423754d33c03c7406073fe73d8471e58c6d536b4684bf1f63793a2f0"
 
 [expect]
-max_differ = 52
+max_differ = 49
 max_unmapped = 16
 max_kicked = 0
 max_unequal_probes = 615
@@ -526,6 +526,8 @@ absent = [
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
     "rpc startopendesigner missing rpc opendesigner @ mortarpattern: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: -#.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc playerattack extra rpc signalfromserverex @ player: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -535,7 +537,6 @@ causes = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: PatternFirework.ServerSetFireworkDesign: IsVisible(#.#)",
     "ConsoleCommand extra rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     'ConsoleCommand extra spawn building_planner.entity @ -: DoPlace rejected: placement Some(("", "Blocked by Anchor"))',
     "ConsoleCommand missing console chat.add @ -: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: RPC_WantsMount: not mounted in the recording [user #]",
@@ -551,7 +552,6 @@ causes = [
     "rpc onprojectileupdate missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc playerattack extra destroy building_planner.entity @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack extra effect generic1 @ player: player hurt: # type # health #.# [player #]",
-    "rpc playerattack extra rpc signalfromserverex @ player: -",
     "rpc playerattack missing destroy building_planner.entity @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack missing effect generic1 @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack missing effect generic1 @ player_corpse: -",

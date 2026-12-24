@@ -266,6 +266,8 @@ namespace Rsf.Tap
             if (t == typeof(ItemId)) return FindItem(s)?.uid ?? default(ItemId);
             if (t == typeof(HitInfo) && s == "null") return null;
             if (t == typeof(BaseEntity.RPCMessage)) return ScenarioRpcBody.Message(s);
+            // a list the method fills (FindFoodTroughs' results)
+            if (s == "[]" && t.IsGenericType && t.GetGenericTypeDefinition() == typeof(List<>)) return Activator.CreateInstance(t);
             if (t == typeof(Vector3))
             {
                 var c = s.Split(',').Select(x => float.Parse(x, CultureInfo.InvariantCulture)).ToArray();

@@ -28,6 +28,7 @@ impl T_Assertions_Assert for crate::emit::bind::EcsCx<'_> {}
 impl T_Ballistics for crate::emit::bind::EcsCx<'_> {}
 impl T_BaseCardGameEntity for crate::emit::bind::EcsCx<'_> {}
 impl T_BaseEntityEx for crate::emit::bind::EcsCx<'_> {}
+impl T_BaseEntity_Query_EntityTree for crate::emit::bind::EcsCx<'_> {}
 impl T_BaseMission_MissionObjectiveEntry for crate::emit::bind::EcsCx<'_> {}
 impl T_BaseNetworkable_EntityRealm for crate::emit::bind::EcsCx<'_> {}
 impl T_BaseOven for crate::emit::bind::EcsCx<'_> {}
@@ -51,6 +52,9 @@ impl T_CardinalDirectionEx for crate::emit::bind::EcsCx<'_> {}
 impl T_Chandelier for crate::emit::bind::EcsCx<'_> {}
 impl T_ChickenCoop for crate::emit::bind::EcsCx<'_> {}
 impl T_CollectionEx for crate::emit::bind::EcsCx<'_> {}
+impl T_Collections_NativeArray_AntiHack_PlayerFlyhackState for crate::emit::bind::EcsCx<'_> {}
+impl T_Collections_NativeArray_AntiHack_PlayerNoclipState for crate::emit::bind::EcsCx<'_> {}
+impl T_Collections_NativeArray_AntiHack_PlayerSpeedhackState for crate::emit::bind::EcsCx<'_> {}
 impl T_Collections_NativeArray_AntiHack_PlayerState for crate::emit::bind::EcsCx<'_> {}
 impl T_Collections_NativeArray_BasePlayer_CachedState for crate::emit::bind::EcsCx<'_> {}
 impl T_Collections_NativeArray_ReadOnly_BasePlayer_PositionChange for crate::emit::bind::EcsCx<'_> {}
@@ -119,6 +123,7 @@ impl T_GamePhysics for crate::emit::bind::EcsCx<'_> {}
 impl T_Gen2_BaseNPC2 for crate::emit::bind::EcsCx<'_> {}
 impl T_Gen2_CritterAnimalFSM_State_Deactivate for crate::emit::bind::EcsCx<'_> {}
 impl T_Gen2_FSMStateBase for crate::emit::bind::EcsCx<'_> {}
+impl T_Gen2_LivestockCensus for crate::emit::bind::EcsCx<'_> {}
 impl T_Gen2_LivestockGeneRange for crate::emit::bind::EcsCx<'_> {}
 impl T_Gen2_LivestockNames for crate::emit::bind::EcsCx<'_> {}
 impl T_Gen2_NpcNoiseManager for crate::emit::bind::EcsCx<'_> {}
@@ -180,10 +185,12 @@ impl T_Generic_List_Enumerator_ClanChangeTracker_InvitationCreatedEvent for crat
 impl T_Generic_List_Enumerator_ClanChangeTracker_MembershipChangedEvent for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_HarborCraneContainerPickup_QueuedMove for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_HeldEntity for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_List_Enumerator_HitchTrough for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_Item for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_ItemAmount for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_ItemContainer for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_ItemDefinition for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_List_Enumerator_LiquidContainer for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_Modular_ConditionalObject for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_MonumentInfo for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_Network_Connection for crate::emit::bind::EcsCx<'_> {}
@@ -205,12 +212,14 @@ impl T_Generic_List_Enumerator_VineMountable_VinePoint for crate::emit::bind::Ec
 impl T_Generic_List_HarborCraneContainerPickup_ContainerStack for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_HarborCraneContainerPickup_QueuedMove for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_HeldEntity for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_List_HitchTrough for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Item for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ItemAmount for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ItemContainer for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ItemDefinition for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ItemId for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ItemManager_ItemRemove for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_List_LiquidContainer for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Modular_ConditionalObject for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Modular_ModularVehicleSocket for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_MonumentInfo for crate::emit::bind::EcsCx<'_> {}
@@ -314,6 +323,7 @@ impl T_Network_Connection_ClientInfo for crate::emit::bind::EcsCx<'_> {}
 impl T_Network_NetRead for crate::emit::bind::EcsCx<'_> {}
 impl T_Network_NetWrite for crate::emit::bind::EcsCx<'_> {}
 impl T_Network_SendInfo for crate::emit::bind::EcsCx<'_> {}
+impl T_Network_TimeAverageValueLookup_System_UInt32 for crate::emit::bind::EcsCx<'_> {}
 impl T_ObjectEx for crate::emit::bind::EcsCx<'_> {}
 impl T_ObjectWorkQueue_BasePlayer for crate::emit::bind::EcsCx<'_> {}
 impl T_ObjectWorkQueue_FlameTurret for crate::emit::bind::EcsCx<'_> {}
@@ -384,6 +394,7 @@ impl T_Tasks_Parallel for crate::emit::bind::EcsCx<'_> {}
 impl T_TerrainHeightMap for crate::emit::bind::EcsCx<'_> {}
 impl T_TerrainMap for crate::emit::bind::EcsCx<'_> {}
 impl T_TerrainTexturing for crate::emit::bind::EcsCx<'_> {}
+impl T_TerrainWaterFlowMapBurst_GetFlowDirections_000072F2_BurstDirectCall for crate::emit::bind::EcsCx<'_> {}
 impl T_Threading_Interlocked for crate::emit::bind::EcsCx<'_> {}
 impl T_TickInterpolatorCache for crate::emit::bind::EcsCx<'_> {}
 impl T_TimeSince for crate::emit::bind::EcsCx<'_> {}
@@ -419,5 +430,7 @@ impl T_VehicleSpawnPoint for crate::emit::bind::EcsCx<'_> {}
 impl T_VehicleSpawner_IVehicleSpawnUser for crate::emit::bind::EcsCx<'_> {}
 impl T_VineMountable_VinePoint for crate::emit::bind::EcsCx<'_> {}
 impl T_Vis for crate::emit::bind::EcsCx<'_> {}
+impl T_WaterResource for crate::emit::bind::EcsCx<'_> {}
 impl T_WaterTreatmentFlowRateBroadcast for crate::emit::bind::EcsCx<'_> {}
+impl T_WaterTypes for crate::emit::bind::EcsCx<'_> {}
 impl T_WorldPositionGenerator_InputValuesIdentifierData for crate::emit::bind::EcsCx<'_> {}

@@ -35,8 +35,8 @@ max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 681
-min_det_prefix = 129
+max_state_diffs = 538
+min_det_prefix = 161
 absent = [
     "det @ draws: first parting: vanilla frame #, draw # of ## (ours #): vanilla State_PlayRandomAnimation.OnStateEnter / ours -",
     "det @ draws: first parting: vanilla frame #, draw # of ## (ours #): vanilla State_Drift.OnStateEnter / ours -",
@@ -55,5 +55,7 @@ absent = [
     "det @ draws: first parting: vanilla frame ##, draw # of ### (ours ###): vanilla RidableHorse.MovementsUpdate / ours VehicleTerrainHandler.DoTerrainCheck",
     "det @ draws: first parting: vanilla frame ##, draw ## of ### (ours ###): vanilla InvokeHandlerBase`#.DoTick/BaseEntity.NetworkPositionTick/##### / ours InvokeHandlerBase`#.DoTick/NPCPlayer.TickMovement/#####",
     "det @ draws: first parting: vanilla frame ###, draw # of ### (ours ###): vanilla RidableHorse.MovementsUpdate / ours VehicleTerrainHandler.DoTerrainCheck",
+    "det @ draws: first parting: vanilla frame ###, draw ## of ### (ours ###): vanilla RustNavMeshAgent.SampleConnectedPositions / ours State_CircleDynamic.OnStateEnter",
+    "det @ draws: first parting: vanilla frame ###, draw ### of #### (ours ####): vanilla SpawnGroup.GetPrefab / ours SpawnGroup.Spawn",
 ]
-causes = ["det @ draws: first parting: vanilla frame ###, draw ## of ### (ours ###): vanilla RustNavMeshAgent.SampleConnectedPositions / ours State_CircleDynamic.OnStateEnter"]
+causes = ["det @ draws: first parting: vanilla frame ###, draw ## of ### (ours ###): vanilla State_Patrol.TrySetPatrolDestination / ours State_ConsumeAtLocation.OnStateUpdate"]

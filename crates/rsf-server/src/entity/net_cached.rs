@@ -43,6 +43,8 @@ pub struct Caches {
     pub(crate) detectors: FxHashMap<Entity, crate::weapons::metal_detector::Detector>,
     /// `Handcuffs.unlockStartTime` while a minigame runs (`weapons::handcuffs`).
     pub(crate) unlock_started: FxHashMap<Entity, f32>,
+    /// `BaseEntity.Query.Server`; here for the same reason, locked so that a reader can seat the newly spawned.
+    pub(super) tree: std::sync::Mutex<super::entity_tree_port::EntityTree>,
 }
 
 impl fmt::Debug for Caches {

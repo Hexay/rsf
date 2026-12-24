@@ -24,7 +24,7 @@ console = false
 "window.sav" = "07e31eb39d02ba680336eee4a0c82e3ae6dff488b2cc1e31c1050fbfed16e4cf"
 
 [expect]
-max_differ = 40
+max_differ = 38
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -230,6 +230,8 @@ absent = [
     "ConsoleCommand missing spawn homing_missile_launcher.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc rpc_setendpoint missing rpc client_stoparming @ tincan.alarm.deployed: -",
+    "ConsoleCommand missing rpc rpc_playnpcattackimpactsound @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc broadcastsignalfromclient missing rpc rpc_playnpcattackimpactsound @ slotmachine: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
 ]
 causes = [
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: -",
@@ -247,11 +249,9 @@ causes = [
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc client_setpetprefabid @ -: -",
     "ConsoleCommand missing rpc client_setpetprefabid @ -: player hurt: #.# type # health #.# [player #]",
-    "ConsoleCommand missing rpc rpc_playnpcattackimpactsound @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: -#.# }), vanilla Vec# { x: -#.#, y: #.#, z: -#.# } — player_temp_ragdoll.prefab: (-#.#,#.#,-#.#) capsule [t]; (-#.#,#.#,-#.#) capsule [t]; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "rpc broadcastsignalfromclient missing rpc rpc_playnpcattackimpactsound @ slotmachine: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc doplace missing effect attack @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
     "rpc doplace missing spawn biofuel_generator.stirmount @ building_planner.entity: -",
     "rpc playerattack extra destroy @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",

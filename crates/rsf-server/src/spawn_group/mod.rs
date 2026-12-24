@@ -211,7 +211,10 @@ pub fn boot_invokes(world: &mut World) -> Vec<(String, &'static str, String, Inv
 /// saved, EVENTS.md § Puzzles) but `debug.puzzlereset` needs the senders.
 pub fn install_tickers(world: &mut World) -> Vec<(String, String, Entity, f32, f32)> {
     let mut out = Vec::new();
-    for t in world.remove_resource::<Tickers>().unwrap_or_default().0 {
+    let Some(Tickers(tickers)) = world.remove_resource() else { return out };
+    let live = world.resource::<SpawnGroups>().live.iter().map(|l| puzzle_links::GroupRef { place: l.def.place.clone(), handler: l.def.handler_index });
+    let live: Vec<_> = live.collect();
+    for t in tickers {
         let (place, on) = match t.on_entity {
             None => (t.place, None),
             Some(at) => match puzzle_links::carrier(world, at, t.class.as_deref()) {
@@ -222,10 +225,7 @@ pub fn install_tickers(world: &mut World) -> Vec<(String, String, Entity, f32, f
                 }
             },
         };
-        let groups: Vec<usize> = {
-            let live = &world.resource::<SpawnGroups>().live;
-            t.groups.iter().filter_map(|p| live.iter().position(|l| &l.def.place == p)).collect()
-        };
+        let groups = puzzle_links::groups(&live, &t.groups);
         members::adopt_window(world, &groups);
         let resets = puzzle::reset_objects(world, &t.resets);
         let sender = world.spawn((Ticker, puzzle::Puzzle(groups), resets)).id();

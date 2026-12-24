@@ -1,0 +1,16 @@
+entry = "netvis-dismountkill"
+kind = "internal"
+status = "open"
+owner = "exactness"
+cause = "unknown"
+opened = "2026-12-24"
+
+[[seen]]
+when = "2026-12-24"
+kind = "internal"
+metric = "probes≠"
+before = 2
+after = 4
+commit = "3ebc5b0c0"
+wave = "20261224-111747-stack-1224k"
+branches = ["stack-1224k"]

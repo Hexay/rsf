@@ -63,6 +63,10 @@ pub struct MountPin {
     /// `Time.time` of the frame that handled the last client packet before the change
     /// (`rsf_server::vehicle::pins::MountPin::after`); `None` without one or without frame stamps.
     pub after: Option<f32>,
+    /// A rider's mount: when the `RPC_WantsMount` came that dismounted it from its old seat and mounted it on this
+    /// one (`rsf_server::vehicle::pins::MountPin::changes_seat`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub changes_seat: Option<f64>,
 }
 
 /// A `TriggerPlayerForce` push (`ApplyInheritedVelocity` → `SetInheritedVelocity`): pins'-clock
@@ -108,16 +112,19 @@ fn dies_after(s: &capdiff::session::Session, i: usize) -> bool {
 }
 
 /// Per userid, every mount and dismount vanilla accepted in the window, in order.
-pub fn mounts(g: &Group) -> BTreeMap<String, Vec<MountPin>> {
+pub fn mounts(g: &Group, names: &Names) -> BTreeMap<String, Vec<MountPin>> {
     let mut out: BTreeMap<String, Vec<MountPin>> = BTreeMap::new();
     for m in &g.members {
         let s = &m.plan.session;
         let mut prefab: HashMap<u64, u32> = HashMap::new();
         let mut last = 0u64;
         let mut handled: Option<f32> = None;
+        // The last client packet's time when it is an `RPC_WantsMount`, and the one the last dismount came from.
+        let (mut request, mut left_by): (Option<f64>, Option<f64>) = (None, None);
         for (i, p) in s.packets.iter().enumerate() {
             if p.dir == Direction::ClientToServer {
                 handled = p.frame_time;
+                request = matches!(p.packet(), Some(Packet::RpcMessage(r)) if names.get(r.name_id) == "rpc_wantsmount").then_some(p.t);
             }
             if let (Some(Packet::Entities(e)), Direction::ServerToClient) = (p.packet(), p.dir)
                 && let Some(n) = &e.entity.base_networkable
@@ -131,6 +138,8 @@ pub fn mounts(g: &Group) -> BTreeMap<String, Vec<MountPin>> {
             }
             let seat = if mounted != 0 { mounted } else { last };
             last = mounted;
+            let asked = request.filter(|_| mounted != 0 && left_by == request);
+            left_by = request.filter(|_| mounted == 0);
             if p.t < m.life.finish_loading || p.t > m.life.end {
                 continue;
             }
@@ -143,6 +152,7 @@ pub fn mounts(g: &Group) -> BTreeMap<String, Vec<MountPin>> {
                 dies: mounted == 0 && dies_after(s, i),
                 parent_prefab: e.parent.as_ref().and_then(|p| prefab.get(&p.uid.0)).copied().unwrap_or(0),
                 after: handled,
+                changes_seat: asked.map(|t| m.unix(t) - g.origin()),
             });
         }
     }

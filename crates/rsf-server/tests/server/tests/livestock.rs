@@ -47,7 +47,7 @@ pub fn patch_truth(files: &mut [String]) {
 }
 
 /// `WriteAutoSaveSyncVars` with no name, partner, leader or home.
-fn sync_vars(male: bool, genes: i32) -> Vec<u8> {
+pub(super) fn sync_vars(male: bool, genes: i32) -> Vec<u8> {
     let mut b = vec![u8::from(male)];
     b.extend([0u8; 8]);
     b.extend(0u32.to_le_bytes());

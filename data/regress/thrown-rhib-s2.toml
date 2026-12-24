@@ -28,12 +28,12 @@ console = false
 "window.sav" = "e22a48ea177a26ac9504d1f2d06c0ad8f684c0376cb59260eb647055d6f7dc2f"
 
 [expect]
-max_differ = 27
+max_differ = 23
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 111
-max_payload_diffs = 151
+max_payload_diffs = 147
 absent = [
     "ConsoleCommand extra console chat.add @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -76,12 +76,13 @@ absent = [
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'rpc consume extra destroy food_pie_generic.entity @ food_pie_generic.entity: DoPlace rejected: placement Some(("", "Blocked by Wood Storage Box"))',
     "rpc moveitem extra destroy building_planner.entity @ -: RPC_WantsMount: IsVisible(#)",
+    'ConsoleCommand extra rpc signalfromserverex @ -: DoPlace rejected: placement Some(("", "Blocked by Wood Storage Box"))',
+    "ConsoleCommand extra rpc signalfromserverex @ -: SERVER_FireClientProjectile: attribute guard",
+    'rpc playerattack extra rpc signalfromserverex @ player: DoPlace rejected: placement Some(("", "Blocked by Wood Storage Box"))',
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra destroy chicken @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/building core/foundation/foundation.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
-    'ConsoleCommand extra rpc signalfromserverex @ -: DoPlace rejected: placement Some(("", "Blocked by Wood Storage Box"))',
-    "ConsoleCommand extra rpc signalfromserverex @ -: SERVER_FireClientProjectile: attribute guard",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc updateditemcontainer @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -96,7 +97,6 @@ causes = [
     "rpc itemcmd missing console chat.add @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc moveitem extra destroy hatchet.entity @ -: -",
     "rpc playerattack extra destroy stag @ player: player hurt: # type # health # [player #]",
-    'rpc playerattack extra rpc signalfromserverex @ player: DoPlace rejected: placement Some(("", "Blocked by Wood Storage Box"))',
     "rpc rpc_changecode extra rpc updateditemcontainer @ lock.code: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_pickupstart missing rpc updateditemcontainer @ carvable.pumpkin: -",
     "rpc starttutorial extra rpc updateditemcontainer @ player: -",

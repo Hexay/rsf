@@ -130,7 +130,7 @@ pub fn save_container_with(c: &ItemContainer, include_contents: bool) -> ProtoCo
         allow_items_to_increase_to_max_stack_size: c.allow_items_to_increase_to_max_stack_size,
         volume: c.volume,
         available_slots: c.available_slots.clone(),
-        contents: c.items.iter().map(|i| save_item_with(i, include_contents)).collect(),
+        contents: c.items.iter().filter(|i| i.is_valid()).map(|i| save_item_with(i, include_contents)).collect(),
     }
 }
 

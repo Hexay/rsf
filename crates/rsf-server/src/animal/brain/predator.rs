@@ -56,6 +56,8 @@ pub(crate) enum InvokeOp {
     /// no `CancelInvoke(action)` matches it.
     Closure { call: AllyWrite, delay: f32 },
     Cancel { action: &'static str, state: usize },
+    /// The clip player's `InvokeRepeating` (true) / `CancelInvoke` (false) of `PlayServerTick`.
+    Montage(bool),
 }
 
 /// An invoke on [`Graph::pending`]: without lockstep, every invoke with its due time; under

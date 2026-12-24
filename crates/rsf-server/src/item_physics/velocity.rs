@@ -51,6 +51,21 @@ pub fn corpse_launch(world: &mut World) -> (PVec3, PVec3) {
     (rsf_physics::v3(v.x, v.y + 1.0, v.z), w)
 }
 
+/// port: BaseCorpse.ServerInit — `SetupRigidBody` launches a loaded corpse as it does a fresh one (`isLoadingSave`
+/// isn't asked). A running server's saved corpse has its recorded motion instead (`physx::saved`).
+#[crate::probe::hit]
+pub fn loaded_corpse(world: &mut World, e: Entity) {
+    let booting = world.contains_resource::<crate::stability::LoadingSave>() && !crate::vehicle::attached_modules::live_save(world);
+    if !booting || !crate::deployable::ctx::is(world, e, "BaseCorpse") {
+        return;
+    }
+    let (_v, _w) = corpse_launch(world);
+    #[cfg(feature = "physx")]
+    if super::physx::enabled(world) {
+        super::physx::launch_spinning(world, e, _v, _w);
+    }
+}
+
 /// port: BasePlayer.OnKilled's corpse push — `AddForce((attackNormal + up × 0.5).normalized ×
 /// 1, VelocityChange)` (player_corpse is no ragdoll); none without a HitInfo. A suicide's pooled
 /// HitInfo has `PointEnd` zero, so it pushes away from the world origin. Mounted deaths' ragdoll

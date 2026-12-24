@@ -4,7 +4,8 @@ use rsf_server::livestock::husbandry::*;
 fn a_wild_calf_reports_vanillas_yield_and_sale_value() {
     let v = serde_json::json!({"Age": "Infant", "TimeToGrow": 3600.0, "DungInterval": 600.0, "MilkDef": "item:milk", "MilkAmount": 1, "MilkCooldown": 300.0});
     let f = crate::truth::livestock::parse(&v, &["Cow".into(), "LivestockAnimal".into()]).unwrap();
-    let a = Animal { f: &f, genes: 0x041A_D659, condition: 1.0, age_left: None, bred: false, species_sale: 1.0 };
+    let cv = rsf_ai::livestock::Convars::default();
+    let a = Animal { f: &f, genes: 0x041A_D659, condition: 1.0, age_left: None, bred: false, species_sale: 1.0, cv: &cv };
     let y = a.yield_now().unwrap();
     assert_eq!((y.amount, y.interval, y.best_of_breed), (1, 300.0, 0.3125));
     assert_eq!(a.dung(), None, "a calf has no DungItem");

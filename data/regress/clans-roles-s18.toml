@@ -22,7 +22,7 @@ console = false
 "window.sav" = "9d537e650916e7aa7d28264888837c5371f89f3bc1675919401a1a192c817e18"
 
 [expect]
-max_differ = 31
+max_differ = 30
 max_unmapped = 18
 max_kicked = 15
 max_unequal_probes = 0
@@ -132,6 +132,7 @@ absent = [
     "rpc server_addmarker missing console gametip.showtoast_translated @ -: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -161,7 +162,6 @@ causes = [
     "rpc server_receivemugshot missing spawn player_corpse @ -: -",
     "rpc server_requesttrees missing spawn chair.deployed @ tree_manager: -",
     "rpc server_setplayernotes missing rpc client_receiveteaminfo @ clan_manager: bite # → #: target not spawned",
-    "rpc server_setplayerrole missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc sv_descend missing console echo @ vineswingmountable: AntiHack: inside terrain (terrain_kill) at Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_descend missing destroy player @ vineswingmountable: DismountPlayer: dismount point ours Some(Vec# { x: -#.#, y: #.#, z: -#.# }), vanilla Vec# { x: -#.#, y: #.#, z: -#.# } — VineSwingMountable.prefab: (-#.#,#.#,-#.#) capsule [t]; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) capsule [t]; (-#.#,#.#,-#.#) capsule [t]; (-#.#,#.#,-#.#) capsule [t]; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok; (-#.#,#.#,-#.#) ok",
 ]

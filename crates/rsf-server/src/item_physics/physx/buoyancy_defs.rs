@@ -42,6 +42,8 @@ pub(super) struct Def {
     pub use_underwater_drag: bool,
     pub underwater_drag: f32,
     pub waves_effect: f32,
+    pub flow_force_disabled: bool,
+    pub flow_movement_scale: f32,
     pub water_impact: Option<String>,
     pub points: Vec<Point>,
     /// `points` indices in `BuoyancyPoint.Start` order: the prefab's pre-order (`$siblings`), else `points` order.
@@ -116,6 +118,8 @@ fn parse_def(prefab: &Value) -> Option<Def> {
         use_underwater_drag: b("useUnderwaterDrag", false),
         underwater_drag: f("underwaterDrag", 2.0),
         waves_effect: f("wavesEffect", 1.0),
+        flow_force_disabled: b("FlowForceDisabled", false),
+        flow_movement_scale: f("flowMovementScale", 1.0),
         water_impact: v.get("waterImpacts").and_then(Value::as_array).and_then(|a| a.first()).and_then(Value::as_str).filter(|s| !s.is_empty()).map(str::to_owned),
         points,
         start_order,
@@ -153,53 +157,6 @@ pub(super) fn of(world: &World, e: Entity) -> Option<&'static Def> {
     defs(world).get(&path)
 }
 
-/// The held boats with a Buoyancy, in `ListComponent<Buoyancy>` order (spawn order: net id here),
-/// each started: `BuoyancyPoint.Start`'s `randomOffset = Random.Range(0, 20)` per point, before
-/// its first FixedUpdate.
-pub(super) fn held(world: &mut World) -> Vec<(Entity, u32, &'static Def, super::boat::BoatRb)> {
-    let mut q = world.query::<(Entity, &super::PhysxBody, &Networkable)>();
-    let mut live: Vec<(u64, Entity, u32)> = q
-        .iter(world)
-        .filter_map(|(e, b, n)| match *b {
-            super::PhysxBody::Live { id, .. } => Some((n.id.0, e, id)),
-            _ => None,
-        })
-        .collect();
-    live.sort_unstable();
-    let mut out = Vec::new();
-    for (_, e, id) in live {
-        let (Some(def), Some(rb)) = (of(world, e), super::boat::held(world, e)) else { continue };
-        // TODO(exact): Kayak's LowPriorityCheck (Low priority: a clamp to the surface, no forces)
-        if world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)).is_some_and(|i| i.is("Kayak")) {
-            continue;
-        }
-        let started = world.get_non_send::<Scene>().is_some_and(|s| s.buoyancy.contains_key(&e));
-        if !started {
-            // TODO(exact): vanilla draws these off its real Random sequence; det scenarios should too (isolated stream here)
-            // TODO(exact): a point listed twice in `points` is one component: vanilla draws for it once
-            let mut random_offset = vec![0.0; def.points.len()];
-            for &k in &def.start_order {
-                random_offset[k] = crate::rand::shared::isolated_range(world, "BuoyancyPoint", "BuoyancyPoint.Start", 0.0, 20.0);
-            }
-            let st = Buoyancy {
-                scale: def.scale,
-                submerged: 0.0,
-                time_in_water: 0.0,
-                time_out_of_water: 0.0,
-                random_offset,
-                was_submerged: vec![false; def.points.len()],
-                artificial_height: false,
-                damping: (rb.drag, rb.angular_drag),
-                default_damping: (rb.drag, rb.angular_drag),
-            };
-            let Some(mut s) = world.get_non_send_mut::<Scene>() else { continue };
-            s.buoyancy.insert(e, st);
-        }
-        out.push((e, id, def, rb));
-    }
-    out
-}
-
 /// Sets the body's damping and remembers it (vanilla reads `rigidBody.linearDamping` back).
 pub(super) fn set_damping(s: &mut Scene, e: Entity, id: u32, linear: f32, angular: f32) {
     s.world.set_damping(id, linear, angular);
@@ -211,7 +168,7 @@ pub(super) fn set_damping(s: &mut Scene, e: Entity, id: u32, linear: f32, angula
 /// The physics half of each held boat's `VehicleFixedUpdate` at fixed time `now`, before
 /// `Buoyancy.Cycle`.
 pub(super) fn vehicle_drag(world: &mut World, now: f32) {
-    for (e, id, _, rb) in held(world) {
+    for (e, id, _, rb) in super::buoyancy_start::held(world) {
         let Some(info) = world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)) else { continue };
         let (rowboat, sub) = (info.fields.vehicle.as_ref().and_then(|v| v.rowboat_drag), info.is("BaseSubmarine"));
         if let Some(d) = rowboat {

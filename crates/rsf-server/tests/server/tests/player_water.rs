@@ -12,11 +12,16 @@ use crate::{ServerConfig, Sim};
 const OUT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../out");
 
 pub(super) fn boot() -> Sim {
+    boot_with(|_| {})
+}
+
+pub(super) fn boot_with(edit: impl FnOnce(&mut ServerConfig)) -> Sim {
     let out = Path::new(OUT);
     let mut c = ServerConfig::new(out.join("m2-26139947/proceduralmap.1000.12345.289.map"));
     c.truth = out.join("truth/26139947");
     let staged = std::env::var("RSF_WORLD_COLLIDERS").map(Into::into);
     c.colliders = Some(staged.unwrap_or_else(|_| out.join("physics/26139947/colliders5.bin")));
+    edit(&mut c);
     let (map, content, combat) = crate::runtime::load_world(&c).unwrap();
     let mut sim = Sim::new(c, map, Box::new(DevAuth::default()), content);
     sim.world_mut().insert_resource(combat);

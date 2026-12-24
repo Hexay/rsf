@@ -71,7 +71,8 @@ fn with_animal<R>(world: &World, e: Entity, f: impl FnOnce(&Animal) -> R) -> Opt
     // get_Condition: health plus TickCondition's unsent part.
     let health = (f64::from(health) + f64::from(super::condition::unsent_health(world, e))) as f32;
     let condition = if max > 0.0 { (health / max).clamp(0.0, 1.0) } else { 0.0 };
-    Some(f(&Animal { f: fields, genes: sv.genes, condition, age_left, bred: l.mother.0 != 0, species_sale: species_sale_scale(world, e) }))
+    let (species_sale, cv) = (species_sale_scale(world, e), super::convars::of(world));
+    Some(f(&Animal { f: fields, genes: sv.genes, condition, age_left, bred: l.mother.0 != 0, species_sale, cv: &cv }))
 }
 
 fn stats(world: &mut World, player: Entity, e: Entity) -> Option<LivestockAnimal> {

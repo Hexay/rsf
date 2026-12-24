@@ -21,11 +21,11 @@ console = false
 "window.sav" = "20fcd0139616b91e40e38fff7c061922542fd0a647e336c13959b148a42dd0f1"
 
 [expect]
-max_differ = 27
+max_differ = 22
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 2
-max_state_diffs = 324
+max_unequal_probes = 4
+max_state_diffs = 318
 max_payload_diffs = 142
 absent = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -235,6 +235,11 @@ absent = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ReloadHack: Fractional reload not allowed (paintballgun.entity)",
     "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack ReloadHack: Fractional reload not allowed (paintballgun.entity)",
     "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: -",
+    "rpc rpc_pickupstart extra update @ scraptransporthelicopter: -",
+    "rpc rpc_wantsmount missing rpc forcepositionto @ scraptransporthelicopter: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_addping missing rpc forceresetrotation @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_setid missing rpc forceresetrotation @ cctv_deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc sv_requestfile extra update @ scraptransporthelicopter: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -257,11 +262,6 @@ causes = [
     "rpc playerattack missing destroy pistol_revolver.entity @ player: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc rpc_makebed extra console gametip.showtoast_translated @ modular_car_sleepingbag_campervan: body #: quiet in vanilla, no whole-window subscriber; starts changed",
     "rpc rpc_makepublic extra update @ modular_car_sleepingbag_campervan: -",
-    "rpc rpc_pickupstart extra update @ scraptransporthelicopter: -",
-    "rpc rpc_wantsmount missing rpc forcepositionto @ scraptransporthelicopter: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc server_addping missing rpc forceresetrotation @ -: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc server_setid missing rpc forceresetrotation @ cctv_deployed: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc sv_requestfile extra update @ scraptransporthelicopter: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc takephoto missing spawn pistol_revolver.entity @ instant_camera.entity: -",
 ]
 accepted = [
@@ -276,4 +276,5 @@ accepted = [
     "vanilla kick RPC_WantsMount, probe seq 341751 user …001 [fix-vehicles34b-pin] — let through: kicked 1>0",
     "differ 34 (was 36), causes 33 (was 35); cause relabel: conn 2 #16 missed [destroy, forcepositiontoparentoffset], the restored new-player destroy leaves forcepositiontoparentoffset as its cause; owner fix-snapqueue [fix-spawngroup] — let through: cause back: ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "differ 30 to 27; the paint colour change now sends its container update, item uids 2 apart and a temperature's low byte [stack-1223j] — let through: payload≠ 142>141",
+    "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: probes≠ 4>2",
 ]

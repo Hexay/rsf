@@ -21,7 +21,7 @@ console = false
 "window.sav" = "1f75b0cf58aca7e058577f4ce13a1f8900de8f1a9762c758545ca4048a937d60"
 
 [expect]
-max_differ = 25
+max_differ = 24
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1546
@@ -186,6 +186,7 @@ absent = [
     "ConsoleCommand missing rpc destroyui @ -: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc server_getclanmetadata missing rpc client_getclanmetadataresponse @ clan_manager: -",
 ]
 causes = [
     "ConsoleCommand extra effect generic1 @ -: -",
@@ -205,7 +206,6 @@ causes = [
     "rpc playerattack extra effect generic1 @ player: -",
     "rpc playerattack extra effect generic1 @ player: ClanManager.Server_SetPlayerRole: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     'rpc playerattack extra effect generic1 @ player: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
-    "rpc server_getclanmetadata missing rpc client_getclanmetadataresponse @ clan_manager: -",
     "rpc server_requesttrees extra effect generic1 @ tree_manager: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
 ]
 accepted = [

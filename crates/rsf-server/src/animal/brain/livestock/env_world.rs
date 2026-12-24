@@ -95,25 +95,28 @@ impl Ls {
         footprint::resting_footprint_for(&mut e, id, destination, stopping)
     }
 
-    /// `FindFoodTroughs` / `FindDrinkBarrels`: the `class` entities in `ConsumeSearchRadius`; one
-    /// found is unported (`CanEatFrom` / `CanDrinkFrom` read its inventory).
-    pub(super) fn w_deployables(&mut self, class: &str) -> Vec<u64> {
+    /// port: Rust.Ai.Gen2.LivestockAnimal.FindFoodTroughs
+    /// port: Rust.Ai.Gen2.LivestockAnimal.FindDrinkBarrels
+    #[crate::probe::hit]
+    pub(super) fn w_deployables(&mut self, class: &str, mut usable: impl FnMut(&mut Self, u64) -> bool) -> Vec<u64> {
         let r = self.own.params.consume_search_radius;
         if r <= 0.0 {
             return Vec::new();
         }
         let centre = rsf_ai::animal::env::AnimalEnv::position(&mut self.h);
-        let w = self.world();
-        let prefabs = w.resource::<crate::truth::Prefabs>();
-        let Some(ix) = w.get_resource::<crate::entity::NetIndex>() else { return Vec::new() };
-        let near = ix.0.values().any(|&e| {
-            let is = w.get::<crate::entity::Networkable>(e).and_then(|n| prefabs.get(n.prefab_id)).is_some_and(|p| p.is(class));
-            is && w.get::<Transform>(e).is_some_and(|t| math::distance([t.position.x, t.position.y, t.position.z], centre) <= r)
-        });
-        if near {
-            self.unported(&format!("{class} in consume range"));
+        let mut found = crate::livestock::feed::in_sphere(self.world(), class, p3(centre), r);
+        found.retain(|&id| usable(self, id));
+        found
+    }
+
+    /// port: Rust.Ai.Gen2.LivestockAnimal.IsDrinkableShore
+    #[crate::probe::hit]
+    pub(super) fn w_drinkable_shore(&mut self, p: V3) -> bool {
+        if !self.w_topology(p, crate::liquid::water::FRESH_TOPOLOGY) {
+            return false;
         }
-        Vec::new()
+        let depth = rsf_ai::animal::env::AnimalEnv::water_depth(self, p);
+        depth >= self.own.params.min_standing_water_depth && depth <= self.own.params.max_standing_water_depth
     }
 
     pub(super) fn w_on_navmesh(&mut self) -> bool {

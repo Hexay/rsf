@@ -8,6 +8,7 @@ pub mod conditions;
 pub mod defs;
 
 use std::collections::{HashSet, VecDeque};
+use std::sync::Arc;
 
 use bevy_ecs::prelude::*;
 use bevy_ecs::world::DeferredWorld;
@@ -66,23 +67,14 @@ pub fn update_skin(world: &mut World, e: Entity, force: bool) {
 /// port: BuildingBlock.ChangeSkin(GameObjectRef)
 #[crate::probe::hit]
 fn change_skin(world: &mut World, e: Entity, force: bool) {
-    let (Some(c), Some(b)) = (world.get::<Placed>(e).map(|p| p.construction.clone()), world.get::<Block>(e).copied())
-    else {
+    let Some(b) = world.get::<Block>(e).copied() else {
         return;
     };
-    let Some(path) = c
-        .grade(b.grade, b.skin)
-        .and_then(|g| g.skin_prefab.clone())
-        .or_else(|| c.default_grade().and_then(|g| g.skin_prefab.clone()))
-    else {
+    let Some((skin_id, models)) = skin_object(world, e, b.grade, b.skin) else {
         return;
     };
-    let skin_id = world.resource::<StringPool>().get(&path);
     let last = world.get::<Skin>(e).copied();
     let new_skin = last.is_none_or(|l| l.grade != b.grade || l.skin != b.skin);
-    let models = world
-        .get_resource::<super::BuildingDefs>()
-        .and_then(|d| d.conditional.0.get(&skin_id).cloned());
     let state = conditional_env::apply(world, e, skin_id, models.as_deref().map(Vec::as_slice));
     let new_state = last.map_or(0, |l| l.model_state) != state;
     world.entity_mut(e).insert(Skin { grade: b.grade, skin: b.skin, model_state: state });
@@ -97,10 +89,38 @@ fn change_skin(world: &mut World, e: Entity, force: bool) {
     }
 }
 
-/// The skin's colliders plus every set model's that exists on the server
-/// (`ConditionalModel.InstantiateSkin`: `onServer`, at its pose under the block).
+/// The prefab id of `e`'s skin object at this grade, and its conditional models.
+fn skin_object(world: &World, e: Entity, grade: i32, skin: u64) -> Option<(u32, Option<Arc<Vec<defs::Model>>>)> {
+    let c = &world.get::<Placed>(e)?.construction;
+    let path = c
+        .grade(grade, skin)
+        .and_then(|g| g.skin_prefab.as_deref())
+        .or_else(|| c.default_grade().and_then(|g| g.skin_prefab.as_deref()))?;
+    let id = world.resource::<StringPool>().get(path);
+    let models = world.get_resource::<super::BuildingDefs>().and_then(|d| d.conditional.0.get(&id).cloned());
+    Some((id, models))
+}
+
+/// The colliders of `e`'s current skin where it stands (a moved block's); false without a skin.
+pub fn add_colliders(world: &mut World, e: Entity) -> bool {
+    let Some(s) = world.get::<Skin>(e).copied() else {
+        return false;
+    };
+    let Some((skin_id, models)) = skin_object(world, e, s.grade, s.skin) else {
+        return false;
+    };
+    instantiate(world, e, skin_id, models.as_deref().map(Vec::as_slice), s.model_state);
+    true
+}
+
 fn rebuild_colliders(world: &mut World, e: Entity, skin_id: u32, models: Option<&[defs::Model]>, state: u64) {
     remove_colliders(world, e);
+    instantiate(world, e, skin_id, models, state);
+}
+
+/// The skin's colliders plus every set model's that exists on the server
+/// (`ConditionalModel.InstantiateSkin`: `onServer`, at its pose under the block).
+fn instantiate(world: &mut World, e: Entity, skin_id: u32, models: Option<&[defs::Model]>, state: u64) {
     let (Some(phys), Some(net), Some(tf)) = (
         world.get_resource::<Physics>().cloned(),
         world.get::<Networkable>(e).cloned(),

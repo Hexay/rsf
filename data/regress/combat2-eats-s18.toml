@@ -22,7 +22,7 @@ console = false
 "window.sav" = "68327386beff72d6efad8e4c4ff6d02bf216ee61e57d16ffe075d0b587da431e"
 
 [expect]
-max_differ = 23
+max_differ = 18
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 0
@@ -279,6 +279,11 @@ absent = [
     "ConsoleCommand missing rpc addui @ -: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc rpc_playnpcattackimpactsound @ -: -",
+    "rpc itemcmd missing rpc rpc_playnpcattackimpactsound @ -: -",
+    "rpc playerattack missing rpc rpc_playnpcattackimpactsound @ player: player hurt: # type # health # [player #]",
+    "rpc server_invite missing rpc rpc_playnpcattackimpactsound @ clan_manager: -",
+    "rpc server_receivemugshot missing rpc rpc_playnpcattackimpactsound @ relationship_manager: -",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: RPC_WantsPush: refused",
@@ -286,23 +291,18 @@ causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: MoveItem: no container #",
     "ConsoleCommand extra spawn building_planner.entity @ -: -",
     "ConsoleCommand missing destroy @ -: -",
-    "ConsoleCommand missing rpc rpc_playnpcattackimpactsound @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "rpc broadcastsignalfromclient missing rpc updateditemcontainer @ pipetool.entity: AntiHack ProjectileHack: Missing ID (#)",
     "rpc itemcmd missing rpc client_receiveteaminfo @ -: -",
-    "rpc itemcmd missing rpc rpc_playnpcattackimpactsound @ -: -",
     "rpc moveitem extra rpc updateditemcontainer @ -: -",
     "rpc moveitem extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc onprojectilericochet missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc playerattack missing rpc rpc_playnpcattackimpactsound @ player: player hurt: # type # health # [player #]",
     "rpc rpc_assist missing update @ player: -",
     "rpc rpc_requestclear extra rpc updateditemcontainer @ pipetool.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc server_clearmapmarkers extra rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/boat building platform/boatbuildingstation.deployed.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: -#.# }, max: Vec# { x: -#.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: ClanManager.Server_CreateClan: CallsPerSecond(#)",
     "rpc server_getlogs missing rpc client_receiveclanlogs @ clan_manager: -",
-    "rpc server_invite missing rpc rpc_playnpcattackimpactsound @ clan_manager: -",
-    "rpc server_receivemugshot missing rpc rpc_playnpcattackimpactsound @ relationship_manager: -",
 ]
 accepted = [
     "uids: id shift moves client_setjustattacked between adjacent playerattack/pickup actions (+2 differ), 1 cause gone — let through: differ 109>107",

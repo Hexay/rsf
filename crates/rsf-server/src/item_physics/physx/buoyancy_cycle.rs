@@ -3,8 +3,7 @@
 //! the step, as `ServerMgr.FixedUpdate` orders them. Every instance is High priority (only kayaks and
 //! inflatables call `LowPriorityCheck`). Water: `world::water_points`, then `WaterVolumeBurst`
 //! (`world::water_volumes`).
-//! TODO(exact): shore flow, the deep-sea
-//! batch, `WaterSystem.Collision.GetIgnore`, the deep-water raycasts; vanilla's instance list holds
+//! TODO(exact): the deep-sea batch, `WaterSystem.Collision.GetIgnore`, the deep-water raycasts; vanilla's instance list holds
 //! every Buoyancy (in-water boats, items), which `terrainHeight[i]` below reads across.
 
 use bevy_ecs::prelude::*;
@@ -52,7 +51,7 @@ fn multiply_point(m: &[[f32; 4]; 4], p: Vec3) -> Vec3 {
 /// The held boats with a running Buoyancy, their points placed (`FillPointData`).
 fn gather(world: &mut World) -> Vec<Instance> {
     let mut out = Vec::new();
-    for (e, id, def, rb) in buoyancy_defs::held(world) {
+    for (e, id, def, rb) in super::buoyancy_start::held(world) {
         let Some(s) = world.get_non_send::<Scene>() else { break };
         // buoyancyScale 0 or a disabled Buoyancy (`buoyancy::sleep`): DoCycle returns at once
         if s.buoyancy.get(&e).is_none_or(|b| b.scale == 0.0) || super::buoyancy::disabled(s, e) {
@@ -144,8 +143,8 @@ fn apply(world: &mut World, inst: &Instance, infos: &[WaterInfo], time: f32) {
         if def.scale_force_with_mass {
             f *= inst.mass;
         }
-        // TODO(exact): natural water's flow force (shore distance, WaterFlowMap)
-        let fv = v3(0.0, wave * t * f, 0.0);
+        let [x, z] = flow(world, def, p, info).map_or([0.0; 2], |(dir, k)| dir.map(|d| d * (f * 0.025 * k * def.flow_movement_scale)));
+        let fv = v3(x, wave * t * f, z);
         force = force + fv;
         torque = torque + (p - inst.com).cross(fv);
     }
@@ -154,7 +153,7 @@ fn apply(world: &mut World, inst: &Instance, infos: &[WaterInfo], time: f32) {
         tracing::debug!(target: "physx_trace", "buoy uid {} t {time} n {submerged} scale {} f {:?} tq {:?}", n.id.0, st.scale, force, torque);
     }
     let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
-    // forces only push up, so a zero force means a zero torque: one call stands for both
+    // every submerged point pushes up, so a zero force means a zero torque: one call stands for both
     if force.length_squared() > 0.0 {
         s.world.add_force_torque(inst.id, [force.x, force.y, force.z], [torque.x, torque.y, torque.z], 0);
     }
@@ -173,6 +172,22 @@ fn apply(world: &mut World, inst: &Instance, infos: &[WaterInfo], time: f32) {
     if now_submerged != was_submerged && def.use_underwater_drag {
         buoyancy_defs::underwater_drag(&mut s, inst.e, inst.id, now_submerged, def.underwater_drag);
     }
+}
+
+/// Natural water within 60 m of the shore pushes along its flow: the direction at `p` and the shore's share. None off a
+/// lake, in a water volume, or without the shore maps.
+/// TODO(exact): Burst's own `math.pow` (libm here).
+fn flow(world: &World, def: &Def, p: Vec3, info: &WaterInfo) -> Option<([f32; 2], f32)> {
+    if info.artifical_water || def.flow_force_disabled || info.topology & 0x10000 != 0 {
+        return None;
+    }
+    let shore = world.get_resource::<crate::vehicle::shore_drift::ShoreMap>()?.0.mainland.coarse_distance([p.x, p.y, p.z]).abs();
+    // math.saturate(math.unlerp(60, 0, x))
+    let near = ((shore - 60.0) / (0.0 - 60.0)).clamp(0.0, 1.0);
+    if near <= 1E-06 {
+        return None;
+    }
+    Some((crate::world::water_flow::direction(world, p)?, near.powf(0.5)))
 }
 
 /// The apply loop's splash: a point crossing the surface faster than 1 m/s runs the water impact

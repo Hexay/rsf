@@ -41,7 +41,7 @@ fn send_with(r: &mut Rig, method: &str, args: Vec<u8>) {
     send_from(r, method, args, at);
 }
 
-fn send(r: &mut Rig, method: &str) {
+pub(super) fn send(r: &mut Rig, method: &str) {
     send_with(r, method, Vec::new());
 }
 
@@ -55,7 +55,7 @@ fn car_lives(r: &mut Rig) -> bool {
     r.w().get::<Networkable>(car).is_some()
 }
 
-fn give(r: &mut Rig, itemid: i32, amount: i32) -> u64 {
+pub(super) fn give(r: &mut Rig, itemid: i32, amount: i32) -> u64 {
     let me = player(&r.h, 1);
     let w = r.w();
     let item = crate::item_create::create(w, itemid, amount).unwrap();
@@ -72,7 +72,7 @@ fn has(r: &mut Rig, itemid: i32) -> i32 {
 }
 
 /// The client's MoveItem, whole stack.
-fn move_item(r: &mut Rig, uid: u64, container: u64, slot: i8) {
+pub(super) fn move_item(r: &mut Rig, uid: u64, container: u64, slot: i8) {
     let me = player(&r.h, 1);
     let entity = id(r.w(), me);
     let args = [&uid.to_le_bytes()[..], &container.to_le_bytes(), &[slot as u8], &1u32.to_le_bytes(), &0i32.to_le_bytes()].concat();
@@ -86,7 +86,7 @@ fn prefabs_on(r: &mut Rig) -> Vec<u32> {
 }
 
 /// A bare chassis with two sockets, up on a powered lift.
-fn chassis() -> Rig {
+pub(super) fn chassis() -> Rig {
     let mut r = Rig::new(false, true);
     let socket = |z| Socket { location: 0, wheel: 0, position: rsf_physics::v3(0.0, 0.0, z) };
     let mut data = ModuleData::default();

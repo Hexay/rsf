@@ -4469,6 +4469,26 @@ pub fn emit_BasePlayer__RemovePlayerRigidbody<C: Cx>(cx: &mut C, this: C::R) {
     return;
 }
 
+/// emit: BasePlayer.ResetAntiHack — `BasePlayer::ResetAntiHack(BasePlayer,Unity.Collections.NativeArray`1<AntiHack/PlayerState>,Unity.Collections.NativeArray`1<AntiHack/PlayerNoclipState>,Unity.Collections.NativeArray`1<AntiHack/PlayerSpeedhackState>,Unity.Collections.NativeArray`1<AntiHack/PlayerFlyhackState>)` (IL hash 52eb6cc98b2b95659e7b23f059f569ef)
+pub fn emit_BasePlayer__ResetAntiHack<C: Cx>(cx: &mut C, mut player: C::R, mut playerStates: C::R, mut noclipStates: C::R, mut speedhackStates: C::R, mut flyhackStates: C::R) {
+    if (cx.BasePlayer__ActivePlayerInd(player) != (-1i32)) {
+        if cx.Collections_NativeArray_AntiHack_PlayerState__get_IsCreated(playerStates) {
+            { let t0 = cx.BasePlayer__ActivePlayerInd(player); let t1 = cx.default_of("AntiHack+PlayerState"); cx.Collections_NativeArray_AntiHack_PlayerState__set_Item(playerStates, t0, t1) };
+        }
+        if cx.Collections_NativeArray_AntiHack_PlayerNoclipState__get_IsCreated(noclipStates) {
+            { let t2 = cx.BasePlayer__ActivePlayerInd(player); let t3 = cx.default_of("AntiHack+PlayerNoclipState"); cx.Collections_NativeArray_AntiHack_PlayerNoclipState__set_Item(noclipStates, t2, t3) };
+        }
+        if cx.Collections_NativeArray_AntiHack_PlayerSpeedhackState__get_IsCreated(speedhackStates) {
+            { let t4 = cx.BasePlayer__ActivePlayerInd(player); let t5 = cx.default_of("AntiHack+PlayerSpeedhackState"); cx.Collections_NativeArray_AntiHack_PlayerSpeedhackState__set_Item(speedhackStates, t4, t5) };
+        }
+        if cx.Collections_NativeArray_AntiHack_PlayerFlyhackState__get_IsCreated(flyhackStates) {
+            { let t6 = cx.BasePlayer__ActivePlayerInd(player); let t7 = cx.default_of("AntiHack+PlayerFlyhackState"); cx.Collections_NativeArray_AntiHack_PlayerFlyhackState__set_Item(flyhackStates, t6, t7) };
+        }
+    }
+    { let t8 = cx.BasePlayer__rpcHistory(player); cx.Network_TimeAverageValueLookup_System_UInt32__Clear(t8) };
+    return;
+}
+
 /// emit: BasePlayer.ResetWoundingVars — `BasePlayer::ResetWoundingVars()` (IL hash d8a97c36158fc5ce46309490dbe0aca0)
 pub fn emit_BasePlayer__ResetWoundingVars<C: Cx>(cx: &mut C, this: C::R) {
     { let t0 = cx.delegate(this, "BasePlayer.WoundingTick"); cx.FacepunchBehaviour__CancelInvoke(this, t0) };
@@ -15239,6 +15259,168 @@ pub fn emit_Gen2_LivestockAnimal__CanBreed<C: Cx>(cx: &mut C, this: C::R) -> boo
     unreachable!()
 }
 
+/// emit: Rust.Ai.Gen2.LivestockAnimal.CanDrinkFrom — `Rust.Ai.Gen2.LivestockAnimal::CanDrinkFrom(LiquidContainer)` (IL hash e0f0f48b0dc3e097b54eed3d2706f3d7)
+pub fn emit_Gen2_LivestockAnimal__CanDrinkFrom<C: Cx>(cx: &mut C, this: C::R, mut container: C::R) -> bool {
+    let mut liquidItem: C::R = C::null();
+    if (cx.UnityEngine_Object__op_Equality(container, C::null()) || (cx.BaseNetworkable__get_IsDestroyed(container) || cx.BaseCombatEntity__IsDead(container))) {
+        return false;
+    }
+    liquidItem = cx.LiquidContainer__GetLiquidItem(container);
+    if ((liquidItem != C::null()) && { let t2 = cx.Item__info(liquidItem); let t3 = cx.WaterTypes__get_WaterItemDef(); cx.UnityEngine_Object__op_Equality(t2, t3) }) {
+        return (cx.Item__amount(liquidItem) >= cx.Gen2_LivestockAnimal__WaterForADrink(this));
+    }
+    return false;
+    unreachable!()
+}
+
+/// emit: Rust.Ai.Gen2.LivestockAnimal.CanEatFrom — `Rust.Ai.Gen2.LivestockAnimal::CanEatFrom(HitchTrough,Item&)` (IL hash 1084fadaddae3b7ea2351f89c205fe96)
+pub fn emit_Gen2_LivestockAnimal__CanEatFrom<C: Cx>(cx: &mut C, this: C::R, mut trough: C::R, foundItem: &mut C::R) -> bool {
+    let mut component: C::R = C::null();
+    let mut current: C::R = C::null();
+    let mut enumerator: C::R = C::null();
+    *foundItem = C::null();
+    if (cx.UnityEngine_Object__op_Equality(trough, C::null()) || (cx.BaseNetworkable__get_IsDestroyed(trough) || cx.BaseCombatEntity__IsDead(trough))) {
+        return false;
+    }
+    enumerator = { let t1 = { let t0 = cx.StorageContainer__get_inventory(trough); cx.ItemContainer__itemList(t0) }; cx.Generic_List_Item__GetEnumerator(t1) };
+    'c1: {
+        let mut c2_bb: u32 = 0;
+        'c2: loop {
+            match c2_bb {
+                0 => {
+                    if cx.Generic_List_Enumerator_Item__MoveNext(enumerator) {
+                        { c2_bb = 1; continue 'c2; }
+                    } else {
+                        break 'c2;
+                    }
+                }
+                1 => {
+                    current = cx.Generic_List_Enumerator_Item__get_Current(enumerator);
+                    if ({ let t2 = cx.Item__info(current); let t3 = &mut component; cx.UnityEngine_Component__TryGetComponent__Ref_ItemModConsumable__ItemModConsumable(t2, t3) } && (cx.ItemModConsumable__chickenCoopFood(component) && ((cx.Gen2_LivestockAnimal__TroughFullnessOf(this, component) as f64) > (0.0f32 as f64)))) {
+                        *foundItem = current;
+                        return true;
+                    }
+                    { c2_bb = 0; continue 'c2; }
+                }
+                _ => unreachable!(),
+            }
+        }
+        break 'c1;
+    }
+    return false;
+    unreachable!()
+}
+
+/// emit: Rust.Ai.Gen2.LivestockAnimal.ConsumeFromBarrel — `Rust.Ai.Gen2.LivestockAnimal::ConsumeFromBarrel(LiquidContainer)` (IL hash eed295fd01af41006b75e0d2ed4bd5bd)
+pub fn emit_Gen2_LivestockAnimal__ConsumeFromBarrel<C: Cx>(cx: &mut C, this: C::R, mut container: C::R) {
+    if cx.Gen2_LivestockAnimal__CanDrinkFrom(this, container) {
+        { let t0 = cx.LiquidContainer__GetLiquidItem(container); let t1 = cx.Gen2_LivestockAnimal__WaterForADrink(this); cx.Item__UseItem(t0, t1) };
+    }
+    return;
+}
+
+/// emit: Rust.Ai.Gen2.LivestockAnimal.ConsumeFromTrough — `Rust.Ai.Gen2.LivestockAnimal::ConsumeFromTrough(HitchTrough)` (IL hash ec907abc3fc5f3a624dee82d76f7ceea)
+pub fn emit_Gen2_LivestockAnimal__ConsumeFromTrough<C: Cx>(cx: &mut C, this: C::R, mut trough: C::R) -> bool {
+    let mut foundItem: C::R = C::null();
+    if !cx.Gen2_LivestockAnimal__CanEatFrom(this, trough, &mut foundItem) {
+        return false;
+    }
+    let _ = { let t0 = cx.Gen2_LivestockAnimal__troughFullnessStored(this); let t1 = (((t0 as f64) + ({ let t3 = this; let t4 = { let t2 = cx.Item__info(foundItem); cx.UnityEngine_Component__GetComponent__0__ItemModConsumable(t2) }; cx.Gen2_LivestockAnimal__TroughFullnessOf(t3, t4) } as f64)) as f32); cx.set_Gen2_LivestockAnimal__troughFullnessStored(this, t1); t1 };
+    cx.Item__UseItem(foundItem, 1i32);
+    { let t6 = { let t5 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t5) }; cx.Gen2_LivestockCensus__RecordTroughItemEaten(t6) };
+    return true;
+    unreachable!()
+}
+
+/// emit: Rust.Ai.Gen2.LivestockAnimal.FindDrinkBarrels — `Rust.Ai.Gen2.LivestockAnimal::FindDrinkBarrels(System.Collections.Generic.List`1<BaseEntity>)` (IL hash 7597e7650abd8fd7e8abee259e863f70)
+pub fn emit_Gen2_LivestockAnimal__FindDrinkBarrels<C: Cx>(cx: &mut C, this: C::R, mut results: C::R) {
+    let mut current: C::R = C::null();
+    let mut enumerator: C::R = C::null();
+    let mut pooledList: C::R = C::null();
+    if ((cx.Gen2_LivestockAnimal__ConsumeSearchRadius(this) as f64) <= (0.0f32 as f64)) {
+        return;
+    }
+    pooledList = cx.Facepunch_Pool__Get__PooledList_LiquidContainer();
+    let mut exit0: u32 = 0;
+    's0: {
+        'c1: {
+            { let t1 = cx.BaseEntity_Query__Server(); let t2 = { let t0 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t0) }; let t3 = cx.Gen2_LivestockAnimal__ConsumeSearchRadius(this); let t4 = pooledList; let t5 = 1i32; cx.BaseEntity_Query_EntityTree__GetInSphere__UnityEngine_Vector3_System_Single_Generic_List_LiquidContainer_BaseEntity_Query_DistanceCheckType__LiquidContainer(t1, t2, t3, t4, t5) };
+            enumerator = cx.Generic_List_LiquidContainer__GetEnumerator(pooledList);
+            'c2: {
+                let mut c3_bb: u32 = 0;
+                'c3: loop {
+                    match c3_bb {
+                        0 => {
+                            if cx.Generic_List_Enumerator_LiquidContainer__MoveNext(enumerator) {
+                                { c3_bb = 1; continue 'c3; }
+                            } else {
+                                break 'c3;
+                            }
+                        }
+                        1 => {
+                            current = cx.Generic_List_Enumerator_LiquidContainer__get_Current(enumerator);
+                            if cx.Gen2_LivestockAnimal__CanDrinkFrom(this, current) {
+                                cx.Generic_List_BaseEntity__Add(results, current);
+                            }
+                            { c3_bb = 0; continue 'c3; }
+                        }
+                        _ => unreachable!(),
+                    }
+                }
+                break 'c2;
+            }
+            break 'c1;
+        }
+    }
+    if pooledList != C::null() { cx.System_IDisposable__Dispose(pooledList); }
+    return;
+}
+
+/// emit: Rust.Ai.Gen2.LivestockAnimal.FindFoodTroughs — `Rust.Ai.Gen2.LivestockAnimal::FindFoodTroughs(System.Collections.Generic.List`1<BaseEntity>)` (IL hash ab97d39c1102efa0bcd27d2e0d8ebaee)
+pub fn emit_Gen2_LivestockAnimal__FindFoodTroughs<C: Cx>(cx: &mut C, this: C::R, mut results: C::R) {
+    let mut current: C::R = C::null();
+    let mut enumerator: C::R = C::null();
+    let mut foundItem: C::R = C::null();
+    let mut pooledList: C::R = C::null();
+    if ((cx.Gen2_LivestockAnimal__ConsumeSearchRadius(this) as f64) <= (0.0f32 as f64)) {
+        return;
+    }
+    pooledList = cx.Facepunch_Pool__Get__PooledList_HitchTrough();
+    let mut exit0: u32 = 0;
+    's0: {
+        'c1: {
+            { let t1 = cx.BaseEntity_Query__Server(); let t2 = { let t0 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t0) }; let t3 = cx.Gen2_LivestockAnimal__ConsumeSearchRadius(this); let t4 = pooledList; let t5 = 1i32; cx.BaseEntity_Query_EntityTree__GetInSphere__UnityEngine_Vector3_System_Single_Generic_List_HitchTrough_BaseEntity_Query_DistanceCheckType__HitchTrough(t1, t2, t3, t4, t5) };
+            enumerator = cx.Generic_List_HitchTrough__GetEnumerator(pooledList);
+            'c2: {
+                let mut c3_bb: u32 = 0;
+                'c3: loop {
+                    match c3_bb {
+                        0 => {
+                            if cx.Generic_List_Enumerator_HitchTrough__MoveNext(enumerator) {
+                                { c3_bb = 1; continue 'c3; }
+                            } else {
+                                break 'c3;
+                            }
+                        }
+                        1 => {
+                            current = cx.Generic_List_Enumerator_HitchTrough__get_Current(enumerator);
+                            if cx.Gen2_LivestockAnimal__CanEatFrom(this, current, &mut foundItem) {
+                                cx.Generic_List_BaseEntity__Add(results, current);
+                            }
+                            { c3_bb = 0; continue 'c3; }
+                        }
+                        _ => unreachable!(),
+                    }
+                }
+                break 'c2;
+            }
+            break 'c1;
+        }
+    }
+    if pooledList != C::null() { cx.System_IDisposable__Dispose(pooledList); }
+    return;
+}
+
 /// emit: Rust.Ai.Gen2.LivestockAnimal.FoundLine — `Rust.Ai.Gen2.LivestockAnimal::FoundLine(System.String)` (IL hash cfe170cc1ee2b53279ee7c64a8d39871)
 pub fn emit_Gen2_LivestockAnimal__FoundLine<C: Cx>(cx: &mut C, this: C::R, mut locale: C::R) {
     { let t0 = cx.Gen2_LivestockAnimal__get_AnimalName(this); cx.Gen2_LivestockAnimal__set_LineStem(this, t0) };
@@ -15278,6 +15460,20 @@ pub fn emit_Gen2_LivestockAnimal__InitGenes<C: Cx>(cx: &mut C, this: C::R) {
 /// emit: Rust.Ai.Gen2.LivestockAnimal.IsClear — `Rust.Ai.Gen2.LivestockAnimal::IsClear(System.Single)` (IL hash 2cd5dd8b2a6b398f8b46175e6111ff3d)
 pub fn emit_Gen2_LivestockAnimal__IsClear<C: Cx>(cx: &mut C, mut clearance: f32) -> bool {
     return ((clearance as f64) >= (0.25f32 as f64));
+    unreachable!()
+}
+
+/// emit: Rust.Ai.Gen2.LivestockAnimal.IsDrinkableShore — `Rust.Ai.Gen2.LivestockAnimal::IsDrinkableShore(UnityEngine.Vector3)` (IL hash d446db92884b8f153e5ae00bcb5b048d)
+pub fn emit_Gen2_LivestockAnimal__IsDrinkableShore<C: Cx>(cx: &mut C, this: C::R, mut position: Vec3) -> bool {
+    let mut waterDepth: f32 = 0.0f32;
+    if !cx.WaterResource__IsFreshWater(position) {
+        return false;
+    }
+    waterDepth = cx.WaterLevel__GetWaterDepth(position, false, false, C::null());
+    if ((waterDepth as f64) >= (cx.Gen2_LivestockAnimal__MinStandingWaterDepth(this) as f64)) {
+        return ((waterDepth as f64) <= (cx.Gen2_LivestockAnimal__MaxStandingWaterDepth(this) as f64));
+    }
+    return false;
     unreachable!()
 }
 
@@ -15426,6 +15622,82 @@ pub fn emit_Gen2_LivestockAnimal__SetNetworkedFlag<C: Cx>(cx: &mut C, this: C::R
         }
     }
     cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+    return;
+}
+
+/// emit: Rust.Ai.Gen2.LivestockAnimal.TakeTroughFullness — `Rust.Ai.Gen2.LivestockAnimal::TakeTroughFullness(System.Single)` (IL hash e5272e3bb217c6eb28e83168cc0b079b)
+pub fn emit_Gen2_LivestockAnimal__TakeTroughFullness<C: Cx>(cx: &mut C, this: C::R, mut wanted: f32) -> f32 {
+    let mut num: f32 = 0.0f32;
+    let mut c1_bb: u32 = 0;
+    'c1: loop {
+        match c1_bb {
+            0 => {
+                if (((cx.Gen2_LivestockAnimal__troughFullnessStored(this) as f64) < (wanted as f64)) && { let t1 = cx.Gen2_LivestockAnimal__grazingTrough(this); cx.Gen2_LivestockAnimal__ConsumeFromTrough(this, t1) }) {
+                    { c1_bb = 1; continue 'c1; }
+                } else {
+                    break 'c1;
+                }
+            }
+            1 => {
+                { c1_bb = 0; continue 'c1; }
+            }
+            _ => unreachable!(),
+        }
+    }
+    num = rsf_unity::mathf::min(wanted, cx.Gen2_LivestockAnimal__troughFullnessStored(this));
+    let _ = { let t2 = cx.Gen2_LivestockAnimal__troughFullnessStored(this); let t3 = (((t2 as f64) - (num as f64)) as f32); cx.set_Gen2_LivestockAnimal__troughFullnessStored(this, t3); t3 };
+    return num;
+    unreachable!()
+}
+
+/// emit: Rust.Ai.Gen2.LivestockAnimal.TickNeeds — `Rust.Ai.Gen2.LivestockAnimal::TickNeeds()` (IL hash a107b1acd67c3867bbf020cac5772c53)
+pub fn emit_Gen2_LivestockAnimal__TickNeeds<C: Cx>(cx: &mut C, this: C::R) {
+    let mut i: i32 = 0i32;
+    let mut num: f32 = 0.0f32;
+    let mut num2: f32 = 0.0f32;
+    let mut num3: f32 = 0.0f32;
+    let mut num4: f32 = 0.0f32;
+    let mut reference: () = (); // Rust.Ai.Gen2.LivestockAnimal.TickableNeed&: no Rust type
+    let mut reference2: () = (); // Rust.Ai.Gen2.LivestockAnimal.TickableNeed&: no Rust type
+    let mut reference3: () = (); // Rust.Ai.Gen2.LivestockAnimal.TickableNeed&: no Rust type
+    let mut timeSince: C::R = C::null();
+    timeSince = cx.Gen2_LivestockAnimal__lastNeedsTick(this);
+    { let t0 = cx.TimeSince__op_Implicit__System_Single(0.0f32); cx.set_Gen2_LivestockAnimal__lastNeedsTick(this, t0) };
+    { let t1 = cx.TimeSince__op_Implicit__TimeSince(timeSince); cx.Gen2_LivestockAnimal__TickCondition(this, t1) };
+    num = ((if ({ let t2 = cx.TOD_Sky__get_Instance(); cx.TOD_Sky__get_IsNight(t2) } || (cx.Gen2_LivestockAnimal__IsSleeping(this) || cx.Gen2_LivestockAnimal__IsResting(this))) { (cx.Gen2_LivestockAnimal__SleepingDecayScale(this) as f64) } else { (1.0f32 as f64) }) as f32);
+    i = 0i32;
+    let mut c1_bb: u32 = 0;
+    'c1: loop {
+        match c1_bb {
+            0 => {
+                if (i < { let t3 = cx.Gen2_LivestockAnimal__needs(this); cx.len(t3) }) {
+                    { c1_bb = 1; continue 'c1; }
+                } else {
+                    break 'c1;
+                }
+            }
+            1 => {
+                todo!("emit: LdElema");
+                todo!("emit: by-ref local of type Rust.Ai.Gen2.LivestockAnimal.TickableNeed&");
+                todo!("emit: by-ref local of type Rust.Ai.Gen2.LivestockAnimal.TickableNeed&");
+                { c1_bb = 2; continue 'c1; }
+            }
+            2 => {
+                i = i.wrapping_add(1i32);
+                { c1_bb = 0; continue 'c1; }
+            }
+            _ => unreachable!(),
+        }
+    }
+    if ((if cx.Gen2_LivestockAnimal__IsGrazing(this) { { let t5 = cx.Gen2_LivestockAnimal__needs(this); cx.len(t5) } } else { 0i32 }) != 0) {
+        todo!("emit: LdElema");
+        num3 = ((if cx.Gen2_LivestockAnimal__get_IsGrazingFromTrough(this) { (rsf_unity::mathf::clamp01(cx.Gen2_LivestockAnimal__TroughFullnessCeiling(this)) as f64) } else { (1.0f32 as f64) }) as f32);
+        todo!("emit: by-ref local of type Rust.Ai.Gen2.LivestockAnimal.TickableNeed&");
+    }
+    if (cx.Gen2_LivestockAnimal__IsDrinking(this) && ({ let t6 = cx.Gen2_LivestockAnimal__needs(this); cx.len(t6) } > 2i32)) {
+        todo!("emit: LdElema");
+        todo!("emit: by-ref local of type Rust.Ai.Gen2.LivestockAnimal.TickableNeed&");
+    }
     return;
 }
 
@@ -17444,6 +17716,12 @@ pub fn emit_TerrainMeta__OutOfMarginPlusTutorialBounds<C: Cx>(cx: &mut C, mut wo
 pub fn emit_TerrainMeta__get_Center<C: Cx>(cx: &mut C) -> Vec3 {
     return rsf_unity::unity::add_v(cx.TerrainMeta__get_Position(), rsf_unity::unity::scale_v(cx.TerrainMeta__get_Size(), 0.5f32));
     unreachable!()
+}
+
+/// emit: TerrainWaterFlowMapBurst.GetFlowDirections — `TerrainWaterFlowMapBurst::GetFlowDirections(Unity.Collections.NativeArray`1<UnityEngine.Vector3>&,Unity.Collections.NativeArray`1<Unity.Mathematics.float3>&,Unity.Collections.NativeArray`1<System.Byte>&,System.Int32&)` (IL hash 7b6dc91512fc66821871cb76231b58bc)
+pub fn emit_TerrainWaterFlowMapBurst__GetFlowDirections<C: Cx>(cx: &mut C, positions3D: &mut C::R, results: &mut C::R, source: &mut C::R, res: &mut i32) {
+    cx.TerrainWaterFlowMapBurst_GetFlowDirections_000072F2_BurstDirectCall__Invoke(&mut *positions3D, &mut *results, &mut *source, &mut *res);
+    return;
 }
 
 /// emit: TimedExplosive.DoStick — `TimedExplosive::DoStick(UnityEngine.Vector3,UnityEngine.Vector3,BaseEntity,UnityEngine.Collider)` (IL hash f8194f83b49311075e20348ebcf7e73d)

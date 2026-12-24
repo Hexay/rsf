@@ -21,13 +21,20 @@ use crate::truth::StringPool;
 
 const BEAR: u32 = 1_799_741_974;
 const BEAR_CORPSE: u32 = 4_102_891_990;
+const PANTHER: u32 = 0x7300_0010;
 
 fn content() -> Content {
     let mut files = truth_files();
+    let mut pool: Value = serde_json::from_str(&files[0]).unwrap();
+    pool["byName"]["rpc_playnpcattackimpactsound"] = json!(0x7300_0011);
+    pool["byName"]["rpc_dopush"] = json!(0x7300_0012);
+    files[0] = pool.to_string();
     let mut e: Vec<Value> = serde_json::from_str(&files[1]).unwrap();
     e.push(json!({"prefabID": BEAR, "path": "assets/rust.ai/agents/bear/bear.prefab", "type": "Bear",
         "typeChain": ["Bear", "BaseNPC2", "BaseCombatEntity", "BaseEntity"],
         "fields": {"startHealth": 30.0, "sendsHitNotification": true}}));
+    e.push(json!({"prefabID": PANTHER, "path": "assets/test/panther.prefab", "type": "Panther",
+        "typeChain": ["Panther", "BaseNPC2", "BaseCombatEntity", "BaseEntity"], "fields": {"startHealth": 30.0}}));
     e.push(json!({"prefabID": BEAR_CORPSE, "path": "assets/rust.ai/agents/bear/bear.corpse.prefab",
         "type": "BaseCorpse", "typeChain": ["BaseCorpse", "BaseCombatEntity", "BaseEntity"],
         "fields": {"startHealth": 100.0}}));
@@ -48,9 +55,13 @@ fn content() -> Content {
 }
 
 fn bear(f: &mut Fight) -> (Entity, u64) {
+    animal(f, BEAR)
+}
+
+fn animal(f: &mut Fight, prefab: u32) -> (Entity, u64) {
     let at = Vec3::new(f.a_pos.x + 2.0, f.a_pos.y, f.a_pos.z);
     let w = f.h.sim.world_mut();
-    let e = crate::entity::spawn::spawn_prefab(w, BEAR, at, Vec3::ZERO, Vec3::new(1.0, 1.0, 1.0)).unwrap();
+    let e = crate::entity::spawn::spawn_prefab(w, prefab, at, Vec3::ZERO, Vec3::new(1.0, 1.0, 1.0)).unwrap();
     crate::lifecycle::server_init(w, e);
     (e, w.get::<Networkable>(e).unwrap().id.0)
 }
@@ -78,6 +89,25 @@ fn a_pinned_bite_hurts_the_player_with_its_direction() {
     let pool = f.h.sim.world().resource::<StringPool>().clone();
     assert_eq!(rpc_named(&out, &pool, "DirectionalDamage"), 1);
     assert_eq!(rpc_named(&out, &pool, "TakeDamageHit"), 1);
+}
+
+/// Only `TigerFSM`'s `State_DeadlyAttack` sounds its impact and pushes: 15 forward, 15 to the target's side, 3 up.
+#[test]
+fn a_pinned_panther_bite_sounds_and_pushes_the_player() {
+    for (prefab, n) in [(BEAR, 0), (PANTHER, 1)] {
+        let mut f = Fight::with(content());
+        let (_, attacker) = animal(&mut f, prefab);
+        let b = BitePin { t: 0.0, attacker, target: 0, userid: 0, damage: 20.0, damage_type: damage::BITE, pos: None, victim: 0 };
+        crate::animal::bite::bite(f.h.sim.world_mut(), &b);
+        let out = packets(&f.wait(0.1), 1);
+        let pool = f.h.sim.world().resource::<StringPool>().clone();
+        assert_eq!(rpc_named(&out, &pool, "RPC_PlayNPCAttackImpactSound"), n);
+        let push = pool.get("RPC_DoPush");
+        let pushes: Vec<_> = out.iter().filter_map(|p| if let Packet::RpcMessage(r) = p { (r.name_id == push).then_some(&r.args) } else { None }).collect();
+        // it faces +z, the player stands to its left
+        let force: Vec<u8> = [-15.0f32, 3.0, 15.0].iter().flat_map(|x| x.to_le_bytes()).collect();
+        assert_eq!(pushes, vec![&force; n]);
+    }
 }
 
 #[test]

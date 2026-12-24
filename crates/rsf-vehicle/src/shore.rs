@@ -59,6 +59,11 @@ impl ShoreData {
         Taps { i00: i00 as usize, i10: (i00 + dx) as usize, i01: i01 as usize, i11: (i01 + dx) as usize, fx, fz }
     }
 
+    /// port: TerrainTexturing.ShoreData.GetRawShoreVector(Vector2) — the texel at `u`, `v`, unfiltered.
+    pub fn raw_vector(&self, u: f32, v: f32) -> [f32; 4] {
+        self.vectors[self.taps((u, v)).i00]
+    }
+
     /// port: TerrainTexturing.ShoreData.GetCoarseDistanceToShore(Vector3)
     pub fn coarse_distance(&self, pos: V3) -> f32 {
         let t = self.taps(self.uv(pos));

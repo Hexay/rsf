@@ -25,7 +25,7 @@ frame_grid = true
 "window.sav" = "8ebb1225bb3cedffb715d8f13a4a5b47ff4d06313f1333a775f2d6c03aabc913"
 
 [expect]
-max_differ = 27
+max_differ = 21
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 29
@@ -80,11 +80,12 @@ absent = [
     "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc doplace extra destroy building_planner.entity @ building_planner.entity: player hurt: # type # health # [player #]",
     "rpc playerattack extra destroy building_planner.entity @ player: player hurt: # type # health # [player #]",
+    "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+    "rpc playerattack extra rpc signalfromserverex @ player: -",
 ]
 causes = [
     "ConsoleCommand extra destroy squirrel @ -: -",
     "ConsoleCommand extra position generic_world @ -: -",
-    "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn generic_world @ -: -",
@@ -95,7 +96,6 @@ causes = [
     "rpc milkcow missing update @ cow: -",
     "rpc moveitem missing destroy @ -: -",
     "rpc onprojectileupdate extra rpc client_receiveteaminfo @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc playerattack extra rpc signalfromserverex @ player: -",
     "rpc requestanimalstats missing update @ cow: -",
     "rpc rpc_lead missing update @ cow: -",
     "rpc rpc_pickupstart missing rpc client_receiveteaminfo @ chickencoop.deployed: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",

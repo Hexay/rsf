@@ -260,6 +260,7 @@ absent = [
     "rpc rpc_wantsmount extra destroy mobileinventory.entity @ ptboat: -",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ metalshield.entity: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc rpc_setendpoint missing rpc client_stoparming @ tincan.alarm.deployed: -",
+    "rpc server_createclan missing rpc client_domugshot @ clan_manager: ShopFront.CancelClicked: IsVisible(#.#)",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -279,7 +280,7 @@ causes = [
     "rpc rpc_wantsdismount missing destroy oceanwreckbuoy @ magnetcrane.entity: -",
     "rpc rpc_wantsmount extra update @ pedaltrike: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc forcepositiontoparentoffset @ 1module_taxi: RPC_WantsMount: IsVisible(#)",
-    "rpc server_createclan missing rpc client_domugshot @ clan_manager: ShopFront.CancelClicked: IsVisible(#.#)",
+    "rpc server_createclan missing rpc client_domugshot @ clan_manager: -",
     "rpc servertoggleplay missing effect drink_generic @ modular_car_radio: -",
     "rpc svdrink missing effect drink_generic @ waterwellstatic: -",
 ]

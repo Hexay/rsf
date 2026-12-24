@@ -69,7 +69,8 @@ pub(super) fn lend(world: &World, e: Entity, ai: &Ai, g: &mut Graph, mut host: H
 }
 
 /// `p`'s blackboard and bodies back on `g`; its animal host and queued writes.
-pub(super) fn give_back(p: Predator, g: &mut Graph) -> (Host, Writes) {
+pub(super) fn give_back(mut p: Predator, g: &mut Graph) -> (Host, Writes) {
+    p.take_montage_invokes();
     g.blackboard = p.blackboard;
     g.bodies = p.bodies;
     g.state_pause = p.host.state_pause;

@@ -92,14 +92,7 @@ fn use_ammo(world: &mut World, e: Entity) {
     let Some(name) = super::field_str(world, e, "ammoType").and_then(|n| n.strip_prefix("item:").map(str::to_owned)) else { return };
     let Some(itemid) = world.resource::<crate::truth::ItemDefinitions>().by_name(&name).map(|d| d.itemid) else { return };
     let Some(uid) = world.get::<crate::loot::LootInventory>(e).and_then(|inv| inv.0.items.iter().find(|i| i.itemid == itemid && i.amount > 0).map(|i| i.uid)) else { return };
-    let n = crate::plugins::item_hooks::item_use_in(world, e, uid, 1);
-    let Some(mut inv) = world.get_mut::<crate::loot::LootInventory>(e) else { return };
-    let Some(i) = inv.0.find(uid) else { return };
-    let gone = crate::item::take::use_item(&mut inv.0.items[i], n);
-    inv.0.dirty = true;
-    if gone {
-        crate::item::removes::queue_loot(world, e, uid);
-    }
+    crate::vehicle::engine::torpedo::use_storage_item(world, e, uid);
 }
 
 /// port: SamSite.FireProjectile — `creatorEntity` this; inherited + aim × speed × multiplier.

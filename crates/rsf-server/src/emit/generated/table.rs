@@ -264,6 +264,7 @@ emit_table! {
     "BasePlayer.OnNetworkGroupLeave" => emit_BasePlayer__OnNetworkGroupLeave, this, (a0 "group": Ref);
     "BasePlayer.RadiationProtection" => emit_BasePlayer__RadiationProtection, this, ();
     "BasePlayer.RemovePlayerRigidbody" => emit_BasePlayer__RemovePlayerRigidbody, this, ();
+    "BasePlayer.ResetAntiHack" => emit_BasePlayer__ResetAntiHack, static, (a0 "player": Ref, a1 "playerStates": Ref, a2 "noclipStates": Ref, a3 "speedhackStates": Ref, a4 "flyhackStates": Ref);
     "BasePlayer.ResetWoundingVars" => emit_BasePlayer__ResetWoundingVars, this, ();
     "BasePlayer.SV_ClothingChanged" => emit_BasePlayer__SV_ClothingChanged, this, ();
     "BasePlayer.ScaleDamage" => emit_BasePlayer__ScaleDamage, this, (a0 "info": Hit);
@@ -963,11 +964,18 @@ emit_table! {
     "Rust.Ai.Gen2.LivestockAnimal.AddFamiliarity" => emit_Gen2_LivestockAnimal__AddFamiliarity, this, (a0 "userId": U64, a1 "seconds": F32, a2 "reason": I32);
     "Rust.Ai.Gen2.LivestockAnimal.CanBeAnsweredFor" => emit_Gen2_LivestockAnimal__CanBeAnsweredFor, this, (a0 "attacker": Ref, a1 "combatAttacker": Ref out);
     "Rust.Ai.Gen2.LivestockAnimal.CanBreed" => emit_Gen2_LivestockAnimal__CanBreed, this, ();
+    "Rust.Ai.Gen2.LivestockAnimal.CanDrinkFrom" => emit_Gen2_LivestockAnimal__CanDrinkFrom, this, (a0 "container": Ref);
+    "Rust.Ai.Gen2.LivestockAnimal.CanEatFrom" => emit_Gen2_LivestockAnimal__CanEatFrom, this, (a0 "trough": Ref, a1 "foundItem": Ref out);
+    "Rust.Ai.Gen2.LivestockAnimal.ConsumeFromBarrel" => emit_Gen2_LivestockAnimal__ConsumeFromBarrel, this, (a0 "container": Ref);
+    "Rust.Ai.Gen2.LivestockAnimal.ConsumeFromTrough" => emit_Gen2_LivestockAnimal__ConsumeFromTrough, this, (a0 "trough": Ref);
+    "Rust.Ai.Gen2.LivestockAnimal.FindDrinkBarrels" => emit_Gen2_LivestockAnimal__FindDrinkBarrels, this, (a0 "results": Ref);
+    "Rust.Ai.Gen2.LivestockAnimal.FindFoodTroughs" => emit_Gen2_LivestockAnimal__FindFoodTroughs, this, (a0 "results": Ref);
     "Rust.Ai.Gen2.LivestockAnimal.FoundLine" => emit_Gen2_LivestockAnimal__FoundLine, this, (a0 "locale": Ref);
     "Rust.Ai.Gen2.LivestockAnimal.GeneScaleOf" => emit_Gen2_LivestockAnimal__GeneScaleOf, static, (a0 "genome": I32, a1 "gene": I32);
     "Rust.Ai.Gen2.LivestockAnimal.GrowIntoAdult" => emit_Gen2_LivestockAnimal__GrowIntoAdult, this, ();
     "Rust.Ai.Gen2.LivestockAnimal.InitGenes" => emit_Gen2_LivestockAnimal__InitGenes, this, ();
     "Rust.Ai.Gen2.LivestockAnimal.IsClear" => emit_Gen2_LivestockAnimal__IsClear, static, (a0 "clearance": F32);
+    "Rust.Ai.Gen2.LivestockAnimal.IsDrinkableShore" => emit_Gen2_LivestockAnimal__IsDrinkableShore, this, (a0 "position": Vec3);
     "Rust.Ai.Gen2.LivestockAnimal.IsDrinking" => emit_Gen2_LivestockAnimal__IsDrinking, this, ();
     "Rust.Ai.Gen2.LivestockAnimal.IsFrisky" => emit_Gen2_LivestockAnimal__IsFrisky, this, ();
     "Rust.Ai.Gen2.LivestockAnimal.IsGrazing" => emit_Gen2_LivestockAnimal__IsGrazing, this, ();
@@ -987,6 +995,8 @@ emit_table! {
     "Rust.Ai.Gen2.LivestockAnimal.SetFrisky" => emit_Gen2_LivestockAnimal__SetFrisky, this, (a0 "frisky": Bool);
     "Rust.Ai.Gen2.LivestockAnimal.SetGrazing" => emit_Gen2_LivestockAnimal__SetGrazing, this, (a0 "grazing": Bool);
     "Rust.Ai.Gen2.LivestockAnimal.SetNetworkedFlag" => emit_Gen2_LivestockAnimal__SetNetworkedFlag, this, (a0 "flag": I32, a1 "value": Bool);
+    "Rust.Ai.Gen2.LivestockAnimal.TakeTroughFullness" => emit_Gen2_LivestockAnimal__TakeTroughFullness, this, (a0 "wanted": F32);
+    "Rust.Ai.Gen2.LivestockAnimal.TickNeeds" => emit_Gen2_LivestockAnimal__TickNeeds, this, ();
     "Rust.Ai.Gen2.LivestockAnimal.get_ActsCurious" => emit_Gen2_LivestockAnimal__get_ActsCurious, this, ();
     "Rust.Ai.Gen2.LivestockAnimal.get_Condition" => emit_Gen2_LivestockAnimal__get_Condition, this, ();
     "Rust.Ai.Gen2.LivestockAnimal.get_Fullness" => emit_Gen2_LivestockAnimal__get_Fullness, this, ();
@@ -1146,6 +1156,7 @@ emit_table! {
     "TerrainMeta.OutOfMargin" => emit_TerrainMeta__OutOfMargin, static, (a0 "worldPos": Vec3);
     "TerrainMeta.OutOfMarginPlusTutorialBounds" => emit_TerrainMeta__OutOfMarginPlusTutorialBounds, static, (a0 "worldPos": Vec3);
     "TerrainMeta.get_Center" => emit_TerrainMeta__get_Center, static, ();
+    "TerrainWaterFlowMapBurst.GetFlowDirections" => emit_TerrainWaterFlowMapBurst__GetFlowDirections, static, (a0 "positions3D": Ref out, a1 "results": Ref out, a2 "source": Ref out, a3 "res": I32 out);
     "TimedExplosive.DoStick" => emit_TimedExplosive__DoStick, this, (a0 "position": Vec3, a1 "normal": Vec3, a2 "ent": Ref, a3 "collider": Ref);
     "TimedExplosive.PostServerLoad" => emit_TimedExplosive__PostServerLoad, this, ();
     "TimerSwitch.GetPassthroughAmount" => emit_TimerSwitch__GetPassthroughAmount, this, (a0 "outputSlot": I32);
