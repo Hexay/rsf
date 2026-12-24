@@ -78,9 +78,13 @@ fn can_open_loot_panel(world: &mut World, e: Entity, player: Entity) -> bool {
 /// (Red_Normal "storage.locked"), `onlyOneUser` while open (Red_Normal "storage.in_use"),
 /// `CanOpenLootPanel`.
 /// port: SlotMachineStorage.PlayerOpenLoot — `IsPlayerValid` before any toast.
+/// port: ModularCarOven.PlayerOpenLoot — its module's `CanBeLooted` before any toast.
 #[crate::probe::hit]
 pub fn can_open(world: &mut World, player: Entity, e: Entity) -> bool {
     if crate::deployable::ctx::is(world, e, "SlotMachineStorage") && !slot_machine_player_valid(world, e, player) {
+        return false;
+    }
+    if super::car_oven::is(world, e) && !super::car_oven::module_allows(world, e, player) {
         return false;
     }
     if is_locked(world, e) || is_transferring(world, e) {
