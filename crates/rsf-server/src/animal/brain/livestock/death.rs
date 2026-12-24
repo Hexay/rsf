@@ -3,7 +3,7 @@
 
 use bevy_ecs::prelude::*;
 use rsf_ai::animal::env::AnimalEnv;
-use rsf_ai::fsm::Status;
+use rsf_ai::fsm::{Fsm, Status};
 use rsf_ai::livestock::{LivestockEnv, flags};
 use rsf_ai::livestock_fsm::{self, Hit};
 
@@ -21,17 +21,22 @@ pub fn on_died(world: &World, e: Entity, info: Option<&HitInfo>) -> bool {
     });
     if live {
         super::with_animal(world, e, |fsm, ls, _, _| {
-            let hit = info.map(|i| {
-                let n = i.attack_normal();
-                Hit { attack_normal: [n.x, n.y, n.z], damage_total: i.damage_types.total() }
-            });
-            ls.hit = hit;
-            ls.h.parts.death_hit = hit.map(|h| h.attack_normal);
-            let h = ls.handles;
-            livestock_fsm::on_died(ls, fsm, &h, hit.as_ref(), ());
+            trigger(fsm, ls, info);
         });
     }
     live
+}
+
+/// `OnDied`'s body on its FSM; vanilla's return.
+pub(super) fn trigger(fsm: &mut Fsm<Ls>, ls: &mut Ls, info: Option<&HitInfo>) -> bool {
+    let hit = info.map(|i| {
+        let n = i.attack_normal();
+        Hit { attack_normal: [n.x, n.y, n.z], damage_total: i.damage_types.total() }
+    });
+    ls.hit = hit;
+    ls.h.parts.death_hit = hit.map(|h| h.attack_normal);
+    let h = ls.handles;
+    livestock_fsm::on_died(ls, fsm, &h, hit.as_ref(), ())
 }
 
 /// port: Rust.Ai.Gen2.State_Dead.OnStateEnter (an `INaturalDeathPose` owner)

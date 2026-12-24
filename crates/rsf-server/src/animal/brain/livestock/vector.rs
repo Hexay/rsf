@@ -2,18 +2,67 @@
 //! call goes through the leaf the FSM itself asks.
 
 use bevy_ecs::prelude::*;
+use rsf_ai::fsm::{Status, TransKind};
 use rsf_ai::livestock_fsm::LivestockFsmEnv;
 
+use super::super::vector::dead::{Entered, Recorded};
 use super::host::Ls;
 use super::{SHADOW, fresh, give_back, lend};
+use crate::combat::hit::HitInfo;
+use crate::combat::hurt::Combat;
 use crate::entity::NetId;
 use crate::livestock::feed;
-use crate::probe::{V, invoker};
+use crate::probe::{self, Site, V, invoker};
 use crate::vector::answers;
 
-/// An FSM on `e` that no queue ticks; whether it is livestock.
-pub fn attach(world: &World, e: Entity) -> bool {
-    fresh::build(world, e).is_some()
+/// An FSM on `e` that no queue ticks; whether it is livestock. A dead one gets its FSM too: vanilla's
+/// outlives the death.
+pub fn attach(world: &mut World, e: Entity) -> bool {
+    let dead = world.get_mut::<Combat>(e).is_some_and(|mut c| std::mem::take(&mut c.dead));
+    let built = fresh::build(world, e).is_some();
+    if dead && let Some(mut c) = world.get_mut::<Combat>(e) {
+        c.dead = true;
+    }
+    built
+}
+
+/// Whether [`attach`] gave `e` an FSM.
+pub fn hosts(world: &World, e: Entity) -> bool {
+    super::with_owner(world, e, |_| ()).is_some()
+}
+
+/// `State_Dead.OnStateEnter` on `e`'s host with the recorded agent and hit; `seen` gets what it
+/// left, then it lands as a tick's (the agent's pose aside).
+pub fn enter_dead(world: &mut World, e: Entity, agent: &Recorded, hit: Option<&HitInfo>, seen: fn(&World, Entity, &Entered)) -> Result<Status, String> {
+    let (status, mut w) = with_host(world, e, |ls| {
+        agent.onto(&mut ls.h.parts, hit)?;
+        let status = super::death::enter(ls);
+        Ok::<_, String>((status, super::live::take(ls, None, Vec::new())))
+    })?;
+    w.pose = None;
+    seen(world, e, &Entered { status, sends: w.sends.clone(), wait: w.ragdoll.filter(|t| *t > 0.0), now: w.ragdoll == Some(0.0) });
+    super::live::apply(world, e, w);
+    Ok(status)
+}
+
+const TRIGGER: &str = "Rust.Ai.Gen2.Trans_Triggerable_HitInfo.Trigger";
+
+/// Reports `DeathTrans.Trigger` when the FSM holds it triggered after the call.
+#[invoker("Rust.Ai.Gen2.LivestockAnimalFSM.OnDied")]
+fn on_died(world: &mut World, this: Entity, hit_info: Option<HitInfo>) -> bool {
+    let mut out = None;
+    super::with_animal(world, this, |fsm, ls, _, _| {
+        let ret = super::death::trigger(fsm, ls, hit_info.as_ref());
+        let triggered = matches!(fsm.trans[ls.handles.death_trans.0 as usize].kind, TransKind::Triggerable { triggered: true, param: Some(()) });
+        out = Some((ret, triggered, ls.h.parts.death_hit.is_none()));
+    });
+    let Some((ret, triggered, null)) = out else { panic!("the bench gives `this` a started FSM") };
+    if triggered {
+        // a hit's own args aren't reported: State_Dead's vectors check what the port keeps of it
+        let v = if null { vec![("originalHitInfo", V::Null)] } else { Vec::new() };
+        drop(probe::call(world, TRIGGER, |_| Site { ent: None, user: None, v }));
+    }
+    ret
 }
 
 /// The bench's animals gone (scope restore).

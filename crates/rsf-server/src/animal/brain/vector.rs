@@ -19,6 +19,9 @@ pub(crate) mod fields;
 #[path = "vector_invoke.rs"]
 mod invoke;
 
+#[path = "vector_dead.rs"]
+pub(crate) mod dead;
+
 /// Components whose recorded fields live on the brain.
 pub const PARTS: [&str; 4] = ["SenseComponent", "RustNavMeshAgent", "NPCNetworking", "NPCEncounterTimer"];
 

@@ -17,8 +17,8 @@ use crate::truth::StringPool;
 /// One tick's writes, taken from the host before the shadow drops them.
 pub(super) struct Writes {
     flags: Vec<(i32, bool)>,
-    sends: Vec<(&'static str, Vec<u8>)>,
-    pose: Option<(V3, [f32; 4])>,
+    pub(super) sends: Vec<(&'static str, Vec<u8>)>,
+    pub(super) pose: Option<(V3, [f32; 4])>,
     net: Option<Inputs>,
     /// `MarkOvergrazed` positions (graze.rs).
     overgraze: Vec<V3>,
@@ -29,7 +29,7 @@ pub(super) struct Writes {
     /// `ConsumeFromBarrel` calls (host.rs `drinks`).
     drinks: Vec<(u64, i32)>,
     /// `State_Dead`'s `Invoke(StartRagdoll)` delay (0: at once).
-    ragdoll: Option<f32>,
+    pub(super) ragdoll: Option<f32>,
 }
 
 /// `net`: NPCNetworking.Tick's reads after the FSM tick.
