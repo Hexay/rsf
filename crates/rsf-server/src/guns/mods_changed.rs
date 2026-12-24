@@ -96,7 +96,7 @@ pub fn mods_changed(world: &mut World, weapon: Entity) {
 #[crate::probe::hit]
 pub fn delayed_mods_changed(world: &mut World, weapon: Entity) {
     let Some(built_in) = weapon_fields(world, weapon).map(|f| f.magazine.built_in_size) else { return };
-    let capacity = (super::attachments::magazine_capacity(world, weapon) * built_in as f32).ceil() as i32;
+    let capacity = crate::math::mathf::ceil_to_int(super::attachments::magazine_capacity(world, weapon) * built_in as f32);
     let Some(m) = world.get::<Magazine>(weapon).copied().filter(|m| m.capacity != capacity) else { return };
     if m.contents > 0 && m.contents > capacity {
         unload(world, weapon, m.ammo_type, m.contents);
