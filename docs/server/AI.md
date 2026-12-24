@@ -209,7 +209,9 @@ rejoins at the tail), before the Gen1 brains (`AIThinkManager`): FSM tick then a
 queued FSM), lockstep's clock.
 The host owns the world for the tick (`std::mem::take`) and the bound navmesh (moved out of
 `NpcAi`). A patrol point must lie in the `NpcZone` that held the scientist at its spawn (`sci2/zones.rs`,
-truth npczones.json: the oil rigs' floors). Not wired: `TryOpenDoors`, senses (HasTarget false, so
+truth npczones.json: the oil rigs' floors), and after each move it opens the NPC doors within 3 m
+(`sci2/doors.rs`). Not wired: an opened door's poly flags on a rig's independent navmesh
+(`navbuild/doorflags.rs` writes the default one only, so the path isn't replanned), senses (HasTarget false, so
 every target branch short-circuits; Heavy and Shotgun scientists run the plain graph, theirs differs only
 with a target), blackboard, ghost ships' own `NpcZone`s, the `isScientist` eye rotation, networked anim
 flags, moving nav spaces (ghost ships).

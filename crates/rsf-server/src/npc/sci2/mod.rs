@@ -3,6 +3,7 @@
 //! frame, at its turn in the animals' `defaultWorkQueue` (`animal::brain::queue`), the FSM tick then
 //! its agent (`RustNavMeshAgent.Tick`), then the body. See docs/server/AI.md § Scientist2.
 
+pub mod doors;
 mod host;
 mod poses;
 pub mod zones;
@@ -259,12 +260,16 @@ pub(crate) fn run_job(world: &mut World, e: Entity, now: f64) -> Option<bool> {
             has_target: false,
         });
     }
-    h.agent_tick();
+    let moved = h.agent_tick();
     let (parts, nav) = h.finish(world);
+    let opens = moved && parts.agent.as_ref().is_some_and(|a| a.p.can_open_doors);
     put_nav(&mut ai, bound, nav);
     brain.parts = Some(Excl::new(parts));
     world.entity_mut(e).insert(brain);
     world.insert_resource(ai);
+    if opens {
+        doors::try_open_doors(world, e);
+    }
     if let Some(i) = net {
         crate::npc::networking::tick(world, e, &i);
     }

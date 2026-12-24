@@ -49,11 +49,10 @@ impl Host {
         (self.parts, self.nav)
     }
 
-    /// `RustNavMeshAgent.Tick` after the FSM's. TODO: `TryOpenDoors` after a move.
-    pub(super) fn agent_tick(&mut self) {
-        if let (Some(a), Some(nav)) = (&mut self.parts.agent, &self.nav) {
-            a.tick(nav, crate::npc::agent_frame(&self.w, self.now as f32));
-        }
+    /// `RustNavMeshAgent.Tick` after the FSM's; whether it moved along a path.
+    pub(super) fn agent_tick(&mut self) -> bool {
+        let (Some(a), Some(nav)) = (&mut self.parts.agent, &self.nav) else { return false };
+        a.tick(nav, crate::npc::agent_frame(&self.w, self.now as f32))
     }
 
     fn agent(&mut self) -> Option<(&mut Agent, &NavMesh)> {
