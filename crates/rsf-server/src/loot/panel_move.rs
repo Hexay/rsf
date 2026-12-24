@@ -8,7 +8,12 @@ use rsf_plugins::{Hook, subscribed};
 use super::{Looting, clear, mark_dirty};
 use crate::entity::bounds::{distance, eyes_position};
 use crate::entity::inventory::{PlayerInventory, server_update};
-use crate::item::Item;
+use crate::building::errors::show_toast;
+use crate::entity::move_guards::can_move_items_from;
+use crate::entity::nested_loot;
+use crate::entity::nested_move::Move;
+use crate::entity::rpc_inventory::INVALID_CONTAINER;
+use crate::item::{Item, item_flags};
 use crate::item::moves::{MoveOpts, Moving};
 use crate::plugins::action_hooks::{MoveArgs, can_move_item};
 use crate::loot::{LootInventory, nested, swap};
@@ -19,6 +24,9 @@ use crate::truth::ItemDefinitions;
 /// not loot (the caller's normal path). Args as MoveItem.
 #[crate::probe::hit]
 pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResult<bool> {
+    if crate::entity::flags_port::is_transferring(world, player) {
+        return Ok(true);
+    }
     let mut r = NetReader::new(args);
     let (uid, container, slot) = (r.u64()?, r.u64()?, i32::from(r.i8()?));
     let amount = r.u32()? as i32;
@@ -55,14 +63,26 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
     let Some(mut item) = holder.find(uid).map(|i| holder.items[i].clone()) else {
         return Ok(false);
     };
-    if slot < -1 || root_locked || holder.is_locked() || !crate::deployable::display::vending_guard::can_move_from(world, src, player) {
+    let locked = root_locked || holder.is_locked() || item.has_flag(item_flags::IS_LOCKED);
+    let (from, max_stack) = (holder.uid, holder.max_stackable(&item).max(1));
+    if slot < -1 || locked || !can_move_items_from(world, player, src, &item) {
         return Ok(true);
     }
-    let take = if amount <= 0 { item.amount } else { amount }.mono_clamp(1, holder.max_stackable(&item).max(1)).min(item.amount);
+    let take = if amount <= 0 { item.amount } else { amount }.mono_clamp(1, max_stack).min(item.amount);
     let left = item.amount - take;
     let to = world
         .get::<PlayerInventory>(player)
         .and_then(|inv| inv.containers.container_of_uid(container));
+    if container != 0 && to.is_none() {
+        let m = Move { uid, from, to: container, slot, amount: take };
+        if nested_loot::run(world, player, src, &m, &item) {
+            server_update(world, player);
+        } else {
+            tracing::debug!(target: "rsf_server::validate", "MoveItem from loot: no container {container}");
+            show_toast(world, player, INVALID_CONTAINER, &[]);
+        }
+        return Ok(true);
+    }
     if left == 0
         && let Some(to) = to
         && swap::from_loot(world, player, src, uid, to, slot)

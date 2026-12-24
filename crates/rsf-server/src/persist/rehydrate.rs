@@ -11,7 +11,7 @@ use crate::combat::corpse::PlayerCorpse;
 use crate::entity::held::Held;
 use crate::entity::inventory::PlayerInventory;
 use crate::entity::player::Player;
-use crate::entity::saved::Restored;
+use crate::entity::saved::{LimitNetworking, Restored};
 use crate::entity::world_item::WorldItem;
 use crate::entity::{NetId, NetIndex, Networkable};
 use crate::guns::magazine::Magazine;
@@ -97,7 +97,7 @@ pub fn construction(world: &mut World, e: Entity, rec: &ProtoEntity) {
 #[crate::probe::hit]
 pub fn held(world: &mut World, e: Entity, rec: &ProtoEntity) {
     let Some(h) = rec.held_entity.as_deref() else {
-        return;
+        return weapon_mod(world, e, rec);
     };
     let parent = rec.parent.as_deref();
     let owner = parent.and_then(|p| world.resource::<NetIndex>().0.get(&NetId(p.uid.0)).copied());
@@ -145,6 +145,36 @@ pub fn held(world: &mut World, e: Entity, rec: &ProtoEntity) {
         m.contents = s.contents;
         m.ammo_type = s.ammo_type;
         m.capacity = s.capacity;
+    }
+}
+
+/// port: BaseEntity.Load of a `ProjectileWeaponMod` — SetParent onto the saved parent's bone (its
+/// children end up in load order), the flags as saved; no `ownerItemUID` (it is no HeldEntity).
+/// Its record stays for the zoom level, its parent now `Held.owner`.
+/// port: ProjectileWeaponMod.PostServerLoad
+fn weapon_mod(world: &mut World, e: Entity, rec: &ProtoEntity) {
+    if !crate::deployable::ctx::is(world, e, "ProjectileWeaponMod") {
+        return;
+    }
+    let parent = rec.parent.as_deref().filter(|p| p.uid.0 != 0);
+    let flags = rec.base_entity.as_ref().map_or(0, |b| b.flags);
+    if let Some(mut r) = world.get_mut::<Restored>(e) {
+        r.0.parent = None;
+    }
+    world.entity_mut(e).insert(Held {
+        item_uid: 0,
+        owner: parent.map(|p| NetId(p.uid.0)),
+        bone: parent.map_or(0, |p| p.bone),
+        flags,
+        vis: crate::entity::holster::Vis::Invis,
+        holster_visible: false,
+    });
+    let owner = parent.and_then(|p| world.resource::<NetIndex>().0.get(&NetId(p.uid.0)).copied());
+    crate::children::links::relink(world, e, owner, owner);
+    if crate::guns::weapon_mod_port::post_server_load_limit_networking(flags & crate::base::flags::DISABLED != 0) {
+        world.entity_mut(e).insert(LimitNetworking);
+    } else {
+        world.entity_mut(e).remove::<LimitNetworking>();
     }
 }
 

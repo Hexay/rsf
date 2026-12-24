@@ -139,6 +139,7 @@ pub struct ModFields {
     pub projectile_damage: Modifier,
     pub projectile_distance: Modifier,
     pub repeat_delay: Modifier,
+    pub magazine_capacity: Modifier,
 }
 
 fn modifier(v: &Value, key: &str) -> Modifier {
@@ -287,6 +288,7 @@ impl WeaponPrefab {
                 projectile_damage: modifier(v, "projectileDamage"),
                 projectile_distance: modifier(v, "projectileDistance"),
                 repeat_delay: modifier(v, "repeatDelay"),
+                magazine_capacity: modifier(v, "magazineCapacity"),
             }),
         }
     }

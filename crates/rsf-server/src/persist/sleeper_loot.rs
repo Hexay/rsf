@@ -5,6 +5,7 @@
 use bevy_ecs::prelude::*;
 use crate::math::cast::MonoClamp;
 
+use crate::entity::move_guards;
 use crate::entity::inventory::{PlayerInventory, server_update};
 use crate::entity::player::{Player, flags};
 use crate::item::Item;
@@ -75,7 +76,7 @@ pub fn move_from(world: &mut World, looter: Entity, src: Entity, uid: u64, conta
     else {
         return false;
     };
-    if slot < -1 {
+    if slot < -1 || move_guards::locked_in_player(world, src, uid) || !move_guards::can_move_items_from(world, looter, src, &item) {
         return true;
     }
     let take = if amount <= 0 { item.amount } else { amount.mono_clamp(1, item.amount) };

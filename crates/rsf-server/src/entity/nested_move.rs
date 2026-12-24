@@ -15,7 +15,7 @@ use crate::item::{Item, ItemContainer};
 use crate::loot::nested;
 use crate::truth::ItemDefinitions;
 
-pub(super) struct Move {
+pub struct Move {
     pub uid: u64,
     pub from: u64,
     pub to: u64,
@@ -56,7 +56,7 @@ fn put(cs: &mut Containers, (place, c): (Place, ItemContainer)) -> bool {
 }
 
 /// The move on `cs`; nothing changes when an item would end up inside itself (`Item.CanMoveTo`'s `IsChildContainer`).
-fn shift(defs: &ItemDefinitions, cs: &mut Containers, m: &Move, split: Option<u64>, answer: Option<&SplitAnswer>, gate: &mut Gate) {
+pub(super) fn shift(defs: &ItemDefinitions, cs: &mut Containers, m: &Move, split: Option<u64>, answer: Option<&SplitAnswer>, gate: &mut Gate) {
     let into_itself = nested::item(cs, m.uid).and_then(|i| i.contents.as_deref()).is_some_and(|c| nested::container(c, m.to).is_some());
     if into_itself {
         return;
@@ -85,7 +85,7 @@ fn shift(defs: &ItemDefinitions, cs: &mut Containers, m: &Move, split: Option<u6
     }
 }
 
-fn places(cs: &Containers, m: &Move) -> Vec<(u64, u64, i32)> {
+pub(super) fn places(cs: &Containers, m: &Move) -> Vec<(u64, u64, i32)> {
     let mut uids = vec![m.from, m.to];
     uids.dedup();
     let items = |uid| nested::find(cs, uid).into_iter().flat_map(move |c| c.items.iter().map(move |i| (i.uid, uid, i.position)));
@@ -93,18 +93,18 @@ fn places(cs: &Containers, m: &Move) -> Vec<(u64, u64, i32)> {
 }
 
 /// Each `onItemAddedRemoved` of a gun's contents: `BaseProjectile.ModsChanged`.
-fn mods_changed(world: &mut World, player: Entity, container: u64, times: usize) {
+pub(super) fn mods_changed(world: &mut World, player: Entity, container: u64, times: usize) {
     let gun = world
         .get::<PlayerInventory>(player)
         .and_then(|i| nested::owner(&i.containers, container))
         .and_then(|i| world.resource::<NetIndex>().0.get(&NetId(i.held_entity)).copied());
     if let Some(gun) = gun {
-        (0..times).for_each(|_| crate::guns::magazine::mods_changed(world, gun));
+        (0..times).for_each(|_| crate::guns::mods_changed::mods_changed(world, gun));
     }
 }
 
 /// Item.RemoveConflictingSlots of the item that arrived in a gun's contents; how many it pushed out.
-fn push_out_conflicting(world: &mut World, player: Entity, m: &Move) -> usize {
+pub(super) fn push_out_conflicting(world: &mut World, player: Entity, m: &Move) -> usize {
     let out = world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
         let mut inv = world.get_mut::<PlayerInventory>(player)?;
         let c = inv.containers.0.iter_mut().find_map(|c| nested::container_mut(c, m.to))?;
