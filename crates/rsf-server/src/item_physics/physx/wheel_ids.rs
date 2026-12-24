@@ -201,15 +201,17 @@ pub fn after_update(world: &mut World, e: Entity) {
     if !world.get_non_send::<Scene>().is_some_and(|s| s.wheel_ids.holds(e)) {
         return;
     }
-    let on = match world.get::<Engine>(e).map(|en| (en.0.kind, en.0.horse.asleep)) {
-        Some((Kind::Horse, asleep)) => !asleep,
-        Some((Kind::Heli, _)) => true,
-        Some(_) => match world.get_non_send::<Scene>().and_then(|s| s.cars.iter().find(|c| c.e == e)) {
-            Some(c) => c.enabled.contains(&true),
-            None => !super::wheel_stand_ins::parked(world, e),
-        },
-        None => return,
+    let Some((kind, asleep)) = world.get::<Engine>(e).map(|en| (en.0.kind, en.0.horse.asleep)) else { return };
+    let simulated = world.get_non_send::<Scene>().and_then(|s| s.cars.iter().find(|c| c.e == e)).map(|c| c.enabled.contains(&true));
+    let on = match kind {
+        Kind::Horse => !asleep,
+        Kind::Heli => true,
+        _ => simulated.unwrap_or_else(|| !super::wheel_stand_ins::parked(world, e)),
     };
+    // TODO(exact): an unsimulated crane or heli sleeps by PhysX's own rule, which nothing here knows
+    if on && simulated.is_none() && matches!(kind, Kind::Horse | Kind::Bike) {
+        crate::entity::position_net::body_written(world, e);
+    }
     if let Some(mut s) = world.get_non_send_mut::<Scene>() {
         s.wheel_ids.wheels(e, on);
     }

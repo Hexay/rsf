@@ -13,11 +13,11 @@ use crate::net::ConnId;
 #[derive(Component, Debug, Clone, Copy, Default, PartialEq)]
 pub struct TransferProtection(pub f32);
 
-/// port: BaseNetworkable.GetSubscribers — the group's subscribers; none outside a group.
+/// port: BaseNetworkable.GetSubscribers — null outside a group and for a group nobody ever subscribed to.
 #[crate::probe::hit]
 pub fn get_subscribers(world: &World, e: Entity) -> Option<Vec<ConnId>> {
     let g = world.get::<Networkable>(e)?.group?;
-    Some(world.resource::<Groups>().subscribers(g).to_vec())
+    world.resource::<Groups>().subscriber_list(g).map(<[_]>::to_vec)
 }
 
 /// port: BaseEntity.DisableTransferProtection — up through protected parents, the flag off
@@ -34,10 +34,8 @@ pub fn disable_transfer_protection(world: &mut World, e: Entity) {
         let scope = start_set_flags(world, e, FlagsUpdateMode::SendNetworkUpdate);
         scope.set(world, PROTECTED, false, false);
         scope.dispose(world);
-        if let (Some(subs), Some(id)) = (get_subscribers(world, e), world.get::<Networkable>(e).map(|n| n.id)) {
-            for c in subs {
-                super::groups::queue_for(world, c, id);
-            }
+        if let Some(subs) = get_subscribers(world, e) {
+            super::groups::on_network_subscribers_enter(world, e, &subs);
         }
         if let Some(mut t) = world.get_mut::<TransferProtection>(e) {
             t.0 = 0.0;

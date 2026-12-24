@@ -241,7 +241,6 @@ fn with_host<R>(world: &mut World, e: Entity, ai: &mut NpcAi, brain: &mut NpcBra
 /// The frame's brains: attach new NPCs, think the due ones, step the agents.
 pub fn frame(world: &mut World) {
     let Some(mut ai) = world.remove_resource::<NpcAi>() else { return };
-    navtiles::frame(world, ai.nav.as_mut().map(|n| n.get_mut()));
     attach(world, &mut ai);
     sleep::frame(world, &mut ai);
     let human_tick = think::human_queue_frame(world);

@@ -53,6 +53,10 @@ pub struct Player {
     pub ticks: TickStream,
     /// `lastTickTime` in sim seconds; `None` until the first Tick.
     pub last_tick_time: Option<f32>,
+    /// `lastStallTime`, 0 before any (`super::player_stall`).
+    pub last_stall_time: f32,
+    /// `stallProtectionTime`: seconds left in which the player can't count as stalled.
+    pub stall_protection_time: f32,
     /// `desyncTimeRaw`: cached once a frame by `admission::gather_players_to_update`, so an RPC
     /// read sees the previous frame's (a Tick earlier in this frame does not lower it).
     pub desync_time_raw: f32,
@@ -165,7 +169,7 @@ pub fn update_network_group(world: &mut World, e: Entity) {
         let mut children = super::held::children_of(world, id);
         children.extend(crate::base::slots::children_of(world, id));
         for child in crate::children::links::in_add_order(world, e, children) {
-            switch_group(world, child, group);
+            super::held_children::switch_group(world, child, group);
         }
     }
 }

@@ -68,7 +68,7 @@ fn unparent_to_cell(world: &mut World, e: Entity) {
     let was = world.get_mut::<Held>(e).and_then(|mut h| h.owner.take());
     crate::children::links::relink_ids(world, e, was, None);
     let cell = super::regroup::grid_group(world, e);
-    if super::groups::switch_group(world, e, cell) {
+    if super::held_children::switch_group(world, e, cell) {
         super::network::send_network_group_change(world, e);
     }
 }

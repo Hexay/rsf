@@ -260,7 +260,24 @@ inventory::submit! {
     }
 }
 
-crate::default_fields!(crate::entity::player_stall::Stall, Player {
-    "lastStallTime" => |h| h.last_stall_time;
-    "stallProtectionTime" => |h| h.stall_protection_time;
-});
+macro_rules! stall_field {
+    ($path:literal, $field:ident) => {
+        inventory::submit! {
+            super::Field {
+                path: $path,
+                read: |w, e| w.get::<Player>(e).map(|p| V::F32(p.$field)),
+                set: Some(|w, e, v| {
+                    let t = float(v)?;
+                    let Some(mut p) = w.get_mut::<Player>(e) else {
+                        return if t == 0.0 { Ok(()) } else { Err("not settable (an NPC never stalls)".into()) };
+                    };
+                    p.$field = t;
+                    Ok(())
+                }),
+            }
+        }
+    };
+}
+
+stall_field!("lastStallTime", last_stall_time);
+stall_field!("stallProtectionTime", stall_protection_time);

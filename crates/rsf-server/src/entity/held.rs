@@ -8,9 +8,9 @@ use rsf_proto::generated::protobuf::{
 };
 
 pub use super::holster::Vis;
-use super::groups::{Groups, SubscriberIndex, destroy_on, queue_for, switch_group};
+use super::groups::destroy_on;
+use super::held_children::switch_group;
 use super::network::send_network_group_change;
-use super::save::should_network_to;
 use super::saved::LimitNetworking;
 use super::visibility::LIMBO_GROUP;
 use super::{NetId, NetIds, NetIndex, NetworkDirty, Networkable, Transform};
@@ -85,7 +85,7 @@ pub fn spawn_as(world: &mut World, prefab: u32, item_uid: u64, id: NetId) {
     world.resource_mut::<NetIndex>().0.insert(id, e);
     switch_group(world, e, LIMBO_GROUP);
     crate::guns::magazine::server_init(world, e);
-    crate::guns::magazine::invoke_delayed_mod_setup(world, e);
+    crate::guns::mods_changed::invoke_delayed_mod_setup(world, e);
     crate::weapons::flamethrower::server_init(world, e, None);
     crate::weapons::chainsaw::server_init(world, e, None);
     super::shield::server_init(world, e);
@@ -248,8 +248,7 @@ pub fn set_held(world: &mut World, e: Entity, held: bool) {
     super::shield::on_set_held(world, e);
 }
 
-/// port: BaseNetworkable.limitNetworking (setter) — OnNetworkLimitStart destroys it on the
-/// subscribers that may no longer see it; OnNetworkLimitEnd queues it for all of them.
+/// port: BaseNetworkable.limitNetworking (setter)
 #[crate::probe::hit]
 pub(crate) fn set_limit_networking(world: &mut World, e: Entity, on: bool) {
     if on {
@@ -259,32 +258,15 @@ pub(crate) fn set_limit_networking(world: &mut World, e: Entity, on: bool) {
     if world.get::<LimitNetworking>(e).is_some() == on {
         return;
     }
-    let Some(net) = world.get::<Networkable>(e).cloned() else {
+    if world.get::<Networkable>(e).is_none() {
         return;
-    };
-    let subs = net
-        .group
-        .map(|g| world.resource::<Groups>().subscribers(g).to_vec())
-        .unwrap_or_default();
+    }
     if on {
         world.entity_mut(e).insert(LimitNetworking);
-        let index = world.resource::<SubscriberIndex>().0.clone();
-        let gone: Vec<_> = subs
-            .into_iter()
-            .filter(|c| {
-                index
-                    .get(c)
-                    .is_some_and(|&v| !should_network_to(world, e, v))
-            })
-            .collect();
-        if !gone.is_empty() {
-            destroy_on(world, &gone, net.id);
-        }
+        super::held_children::on_network_limit_start(world, e);
     } else {
         world.entity_mut(e).remove::<LimitNetworking>();
-        for c in subs {
-            queue_for(world, c, net.id);
-        }
+        super::held_children::on_network_limit_end(world, e);
     }
 }
 
@@ -306,7 +288,7 @@ pub fn save_map(world: &World, e: Entity, msg: &mut ProtoEntity) {
 }
 
 /// port: ProjectileWeaponMod.Save — a weapon mod's item entity is no HeldEntity: no
-/// `heldEntity`, and `serverZoomLevel` stays 0 (`SetZoomLevel` is not ported).
+/// `heldEntity`; `serverZoomLevel` is the loaded one or 0 (`SetZoomLevel` is not ported).
 #[crate::probe::hit]
 pub fn save_held(world: &World, e: Entity, h: &Held, msg: &mut ProtoEntity) {
     if let Some(b) = msg.base_entity.as_mut() {
@@ -324,7 +306,7 @@ pub fn save_held(world: &World, e: Entity, h: &Held, msg: &mut ProtoEntity) {
             .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
             .is_some_and(|p| p.is("ProjectileWeaponMod"));
         if weapon_mod {
-            msg.projectile_weapon_mod = Some(Box::default());
+            msg.projectile_weapon_mod.get_or_insert_default();
         }
         return;
     }

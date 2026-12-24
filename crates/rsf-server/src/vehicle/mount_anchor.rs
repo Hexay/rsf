@@ -13,7 +13,7 @@ use crate::math::Vec3;
 /// An owner-locked vehicle: none for a stranger outside the creator's team, driver seats only
 /// for a creator without a team.
 #[crate::probe::hit]
-pub(crate) fn ideal_seat(world: &mut World, vehicle: Entity, player: Entity) -> Option<Entity> {
+pub fn ideal_seat(world: &mut World, vehicle: Entity, player: Entity) -> Option<Entity> {
     let eyes = crate::entity::bounds::eyes_position(world, player);
     let p = world.get::<Player>(player)?;
     let (fwd, userid) = (Vec3::forward_from_euler(p.view_angles), p.userid);
@@ -35,16 +35,18 @@ pub(crate) fn ideal_seat(world: &mut World, vehicle: Entity, player: Entity) -> 
     let is_pinned = |s: Entity| world.get::<Networkable>(s).map(|n| n.prefab_id) == want;
     let any_pinned = free.iter().any(|&s| is_pinned(s));
     let replaying = super::pins::replaying(world);
-    // `vanilla_d` runs clip checks as vanilla's loop (replay: only for a mount it made, by its seat).
-    let (mut best, mut best_d, mut vanilla_d) = (None, f32::INFINITY, f32::INFINITY);
+    // Vanilla's pick (replay: only for a mount it made), and the nearest seat of the pinned type where that isn't one.
+    let (mut best, mut best_d) = (None, f32::INFINITY);
+    let (mut pinned, mut pinned_d) = (None, f32::INFINITY);
     let mut owner_locked = None;
     for s in free {
         let d = crate::math::unity::distance_v(anchor_position(world, s), aim);
-        let clip = d <= vanilla_d && (!replaying || want.is_some()) && super::clipping::is_seat_clipping(world, vehicle, s);
-        if d <= vanilla_d && !clip {
-            vanilla_d = d;
-        }
-        if d > best_d || (any_pinned && !is_pinned(s)) || (!replaying && clip) {
+        let open = d <= best_d
+            && (!replaying || want.is_some())
+            && !super::clipping::is_seat_clipping(world, vehicle, s)
+            && super::seats::swap::is_seat_visible(world, vehicle, s, player);
+        let near = replaying && d <= pinned_d && (!any_pinned || is_pinned(s));
+        if !open && !near {
             continue;
         }
         // Gotcha: vanilla calls OnlyOwnerAccessible per seat reaching this check, in its
@@ -53,9 +55,14 @@ pub(crate) fn ideal_seat(world: &mut World, vehicle: Entity, player: Entity) -> 
         if locked && is_creator && !creator_team && !super::is_driver_seat(world, vehicle, s) {
             continue;
         }
-        (best, best_d) = (Some(s), d);
+        if open {
+            (best, best_d) = (Some(s), d);
+        }
+        if near {
+            (pinned, pinned_d) = (Some(s), d);
+        }
     }
-    best
+    best.filter(|&s| !any_pinned || is_pinned(s)).or(pinned)
 }
 
 /// A seat's world pose: a child's pose is local to its parent.

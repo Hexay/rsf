@@ -45,27 +45,7 @@ pub fn ammo_def(world: &World, itemid: i32) -> Option<AmmoDef> {
         .cloned()
 }
 
-/// port: BaseProjectile.ServerInit's `Invoke(DelayedModSetup, 0.1)` (after [`server_init`]'s
-/// magazine). TODO(exact): DelayedModSetup's ModsChanged hookup is cadence only.
-#[crate::probe::hit]
-pub fn invoke_delayed_mod_setup(world: &mut World, weapon: Entity) {
-    if is_projectile(world, weapon) && crate::determinism::lockstep_on(world) {
-        crate::entity::invoke_handler::invoke_randomized(world, weapon, "BaseProjectile.DelayedModSetup", 0.1, -1.0, 0.0);
-    }
-}
-
-/// port: BaseProjectile.ModsChanged — `Invoke(DelayedModsChanged, 0.1)` once DelayedModSetup has
-/// hooked the gun's contents (its invoke no longer pending). TODO(exact): DelayedModsChanged's
-/// magazine resize is cadence only; only `npc::weapon::add_mod` calls this, not every contents move.
-#[crate::probe::hit]
-pub fn mods_changed(world: &mut World, weapon: Entity) {
-    use crate::entity::invoke_handler::{invoke_randomized, is_invoking};
-    if is_projectile(world, weapon) && crate::determinism::lockstep_on(world) && !is_invoking(world, weapon, "BaseProjectile.DelayedModSetup") {
-        invoke_randomized(world, weapon, "BaseProjectile.DelayedModsChanged", 0.1, -1.0, 0.0);
-    }
-}
-
-fn is_projectile(world: &World, weapon: Entity) -> bool {
+pub(super) fn is_projectile(world: &World, weapon: Entity) -> bool {
     world.get::<Networkable>(weapon).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)).is_some_and(|i| i.is("BaseProjectile"))
 }
 

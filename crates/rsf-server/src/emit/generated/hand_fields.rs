@@ -742,6 +742,14 @@ macro_rules! T_BaseNetworkable_generated { () => {
     #[allow(non_snake_case)]
     fn BaseNetworkable__OnKilled__nv(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "BaseNetworkable.OnKilled", Some(this), |cx| crate::emit::emitted::emit_BaseNetworkable__OnKilled(cx, this)) }
     #[allow(non_snake_case)]
+    fn BaseNetworkable__OnNetworkLimitEnd(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "BaseNetworkable.OnNetworkLimitEnd", Some(this), |cx| crate::emit::emitted::emit_BaseNetworkable__OnNetworkLimitEnd(cx, this)) }
+    #[allow(non_snake_case)]
+    fn BaseNetworkable__OnNetworkLimitStart(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "BaseNetworkable.OnNetworkLimitStart", Some(this), |cx| crate::emit::emitted::emit_BaseNetworkable__OnNetworkLimitStart(cx, this)) }
+    #[allow(non_snake_case)]
+    fn BaseNetworkable__OnNetworkSubscribersEnter(&mut self, this: Self::R, connections_: Self::R) { rsf_emit::Core::routed(self, "BaseNetworkable.OnNetworkSubscribersEnter", Some(this), |cx| crate::emit::emitted::emit_BaseNetworkable__OnNetworkSubscribersEnter(cx, this, connections_)) }
+    #[allow(non_snake_case)]
+    fn BaseNetworkable__OnNetworkSubscribersLeave(&mut self, this: Self::R, connections_: Self::R) { rsf_emit::Core::routed(self, "BaseNetworkable.OnNetworkSubscribersLeave", Some(this), |cx| crate::emit::emitted::emit_BaseNetworkable__OnNetworkSubscribersLeave(cx, this, connections_)) }
+    #[allow(non_snake_case)]
     fn BaseNetworkable__PostInitShared__nv(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "BaseNetworkable.PostInitShared", Some(this), |cx| crate::emit::emitted::emit_BaseNetworkable__PostInitShared(cx, this)) }
     #[allow(non_snake_case)]
     fn BaseNetworkable__Save(&mut self, this: Self::R, info_: Self::R) {
@@ -911,6 +919,8 @@ macro_rules! T_BasePlayer_generated { () => {
     #[allow(non_snake_case)]
     fn BasePlayer__ServerUpdateBots(&mut self, this: Self::R, deltaTime_: f32) { rsf_emit::Core::routed(self, "BasePlayer.ServerUpdateBots", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__ServerUpdateBots(cx, this, deltaTime_)) }
     #[allow(non_snake_case)]
+    fn BasePlayer__TakingRestraintItemError(&mut self) -> Self::R { self.static_get("BasePlayer.TakingRestraintItemError") }
+    #[allow(non_snake_case)]
     fn BasePlayer__UpdateMoveSpeedFromClothing(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "BasePlayer.UpdateMoveSpeedFromClothing", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__UpdateMoveSpeedFromClothing(cx, this)) }
     #[allow(non_snake_case)]
     fn BasePlayer__UpdateProtectionFromClothing(&mut self, this: Self::R) {
@@ -1054,6 +1064,8 @@ macro_rules! T_BasePlayer_generated { () => {
     fn set_BasePlayer__ActivePlayerInd(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "BasePlayer", "ActivePlayerInd", v) }
     #[allow(non_snake_case)]
     fn set_BasePlayer__OcclusionFrameCache(&mut self, v: Self::R) { self.static_set("BasePlayer.OcclusionFrameCache", v) }
+    #[allow(non_snake_case)]
+    fn set_BasePlayer__TakingRestraintItemError(&mut self, v: Self::R) { self.static_set("BasePlayer.TakingRestraintItemError", v) }
     #[allow(non_snake_case)]
     fn set_BasePlayer___activeMissionIndex(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "BasePlayer", "_activeMissionIndex", v) }
     #[allow(non_snake_case)]
@@ -1490,6 +1502,8 @@ macro_rules! T_IOEntity_generated { () => {
 macro_rules! T_Item_generated { () => {
     #[allow(non_snake_case)]
     fn Item__HasFlag(&mut self, this: Self::R, f_: i32) -> bool { rsf_emit::Core::routed(self, "Item.HasFlag", Some(this), |cx| crate::emit::emitted::emit_Item__HasFlag(cx, this, f_)) }
+    #[allow(non_snake_case)]
+    fn Item__IsOn(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "Item.IsOn", Some(this), |cx| crate::emit::emitted::emit_Item__IsOn(cx, this)) }
     #[allow(non_snake_case)]
     fn Item__amount(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "Item", "amount") }
     #[allow(non_snake_case)]

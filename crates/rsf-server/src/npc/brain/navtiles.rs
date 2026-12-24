@@ -42,9 +42,10 @@ pub fn init(world: &mut World, path: Option<&std::path::Path>) {
 }
 
 /// The frame's due tile changes. `SimTime.frame` runs 2 ahead of vanilla's det (census) frame.
-pub fn frame(world: &mut World, nav: Option<&mut NavMesh>) {
-    let (Some(nav), Some(frame)) = (nav, world.get_resource::<crate::sim::SimTime>().map(|t| t.frame)) else { return };
-    let Some(mut tiles) = world.get_resource_mut::<NavTiles>() else { return };
+pub fn frame(time: Option<Res<crate::sim::SimTime>>, tiles: Option<ResMut<NavTiles>>, ai: Option<ResMut<super::NpcAi>>) {
+    let (Some(time), Some(mut tiles), Some(mut ai)) = (time, tiles, ai) else { return };
+    let Some(nav) = ai.nav.as_mut().map(|n| n.get_mut()) else { return };
+    let frame = time.frame;
     let n = tiles.land(nav, frame.saturating_sub(2));
     if n > 0 {
         tracing::debug!(target: "rsf_server::npc", "npc navtiles f{frame}: {n} tile changes landed");

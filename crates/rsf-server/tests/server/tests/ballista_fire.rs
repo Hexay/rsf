@@ -147,6 +147,7 @@ fn a_bolt_off_the_muzzle_is_dropped_but_still_spends_the_round() {
 #[test]
 fn refused_shots_change_nothing() {
     let mut b = loaded_ballista();
+    b.h.ticking = false;
     let (at, _) = muzzle(&b);
     let out = shoot(&mut b, &[(1, at), (2, at)]);
     assert_eq!((fired(&b, 1), forced_aim_syncs(&out, &b), b.state().magazine.contents), (false, 0, 1), "count mismatch");

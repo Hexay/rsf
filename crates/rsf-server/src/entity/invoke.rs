@@ -102,6 +102,8 @@ pub enum Invoke {
     DropRemoveMe,
     /// `BaseVehicle.ClearRecentDriver` (`vehicle::base_vehicle`)
     ClearRecentDriver,
+    /// `BaseProjectile.DelayedModsChanged` (`guns::mods_changed`)
+    DelayedModsChanged,
     /// `BaseCorpse.RemoveCorpse` (`combat::corpse`)
     RemoveCorpse,
     /// IOEntity.Init's `MarkDirtyForceUpdateOutputs` for a root, moved off rsf-io's handler

@@ -12,6 +12,7 @@ use rsf_proto::generated::protobuf::Entity as ProtoEntity;
 use serde_json::{Map, Value};
 
 use super::{Cx, FromProbe, FromValue, ToWorld};
+use crate::conn::{ConnState, Connection, Connections};
 use crate::entity::groups::SubscriberIndex;
 use crate::entity::player::Player;
 use crate::entity::save::SaveInfo;
@@ -70,7 +71,8 @@ pub fn connect_viewer(world: &mut World, v: &rsf_vectors::Vector) -> Result<(), 
 }
 
 /// A pre player saved Connected (the capture's bot) had a live connection in vanilla, but ours'
-/// load drops it from a sleeping player (vanilla's disk `Load`). So the bench lends it one.
+/// load drops it from a sleeping player (vanilla's disk `Load`). So the bench lends it one, with the
+/// info vanilla's had where the vector knows it.
 pub fn connect_players(world: &mut World, v: &rsf_vectors::Vector) -> Result<(), String> {
     use crate::entity::player::flags::CONNECTED;
     for n in &v.pre.nodes {
@@ -81,7 +83,13 @@ pub fn connect_players(world: &mut World, v: &rsf_vectors::Vector) -> Result<(),
         let Some(e) = super::net_entity(world, &Value::from(id))? else { continue };
         let Some(mut p) = world.get_mut::<Player>(e) else { continue };
         p.set(CONNECTED, true);
-        lend_connection(world, e, id)?;
+        let conn = lend_connection(world, e, id)?;
+        if let Some(info) = &n.info {
+            let mut c = Connection::new(conn, ([127, 0, 0, 1], 0).into(), world.resource::<crate::sim::SimTime>().now);
+            (c.state, c.connected, c.info) = (ConnState::Connected, true, info.clone());
+            let c = world.spawn(c).id();
+            world.resource_mut::<Connections>().0.insert(conn, c);
+        }
     }
     Ok(())
 }
@@ -96,6 +104,11 @@ pub fn disconnect_viewers(world: &mut World, kept: &dyn Fn(Entity) -> bool) {
         }
         keep
     });
+    for c in &gone {
+        if let Some(e) = world.resource_mut::<Connections>().0.remove(c) {
+            world.despawn(e);
+        }
+    }
     let mut groups = world.resource_mut::<crate::entity::groups::Groups>();
     for c in gone {
         groups.groups_of(c).into_iter().for_each(|g| groups.unsubscribe(g, c));

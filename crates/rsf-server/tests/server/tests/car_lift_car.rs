@@ -27,7 +27,7 @@ pub(super) const COCKPIT: u32 = 0x7500_0003;
 pub(super) const ENGINE: u32 = 0x7500_0004;
 pub(super) const COCKPIT_ITEM: i32 = 750_003;
 pub(super) const ENGINE_ITEM: i32 = 750_004;
-const SEAT: u32 = 0x7500_0005;
+pub(super) const SEAT: u32 = 0x7500_0005;
 const GEN: u32 = 0x7500_0006;
 pub(super) const TRUNK: u32 = 0x7500_0007;
 pub(super) const BOX: u32 = 0x7500_0008;
@@ -53,7 +53,8 @@ fn content() -> Content {
     };
     let slot = |main: bool| json!({"type": "Electric", "mainPowerSlot": main, "rootConnectionsOnly": false, "niceName": "Power", "wireColour": "Gray", "lineThickness": 0.0});
     const VEHICLE: [&str; 2] = ["BaseVehicle", "BaseMountable"];
-    let car = json!({"startHealth": 300.0, "fuelStoragePrefab": "assets/test/fuel.prefab", "rigidBody": "Rigidbody:car", "moduleSockets": [{}, {}]});
+    let car = json!({"startHealth": 300.0, "fuelStoragePrefab": "assets/test/fuel.prefab", "rigidBody": "Rigidbody:car", "moduleSockets": [{}, {}],
+        "clippingAndVisChecks": true});
     add(LIFT, "lift", &["ModularCarGarage", "ContainerIOEntity", "IOEntity", "DecayEntity"], json!({"ioType": "Electric", "inputs": [slot(true)], "outputs": [], "startHealth": 100.0,
         "lootPanelName": "vehicleediting", "lockResourceCost": {"itemDef": "item:metal.fragments", "amount": 75.0}}));
     add(GEN, "generator", &["ElectricGenerator", "IOEntity", "DecayEntity"], json!({"ioType": "Electric", "electricAmount": 100.0, "inputs": [], "outputs": [slot(false)]}));

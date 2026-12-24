@@ -60,6 +60,7 @@ fn run(world: &mut World) {
             Invoke::TrainSignalRefresh => crate::vehicle::engine::train_signal::refresh_timer(world, e),
             Invoke::CheckInvalidBoat => crate::vehicle::boat_load::check_invalid_boat(world, e),
             Invoke::BoatActualDeath => crate::vehicle::boat_load::actual_death(world, e),
+            Invoke::DelayedModsChanged => crate::guns::mods_changed::delayed_mods_changed(world, e),
             Invoke::ForceUpdateTriggers => crate::entity::force_triggers::action(world, e),
             Invoke::ResetEngineToNormal => crate::vehicle::engine::train_damage::reset_engine_to_normal(world, e),
             Invoke::DismountAllPlayers => crate::vehicle::boat_load::dismount_all_players(world, e),

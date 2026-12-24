@@ -8,7 +8,7 @@ use super::panel::{Looting, clear, mark_dirty};
 use super::player_loot::LootRef;
 use crate::entity::NetIds;
 use crate::entity::bounds::{distance, eyes_position};
-use crate::entity::held_parent::on_entered_loot;
+use crate::entity::nested_loot::{box_mods_changed, entered_box};
 use crate::entity::inventory::PlayerInventory;
 use crate::item::Item;
 use crate::truth::ItemDefinitions;
@@ -112,12 +112,8 @@ pub fn move_to_loot(world: &mut World, player: Entity, src: Entity, container: u
     }
     let after = crate::item::give::SplitAnswer::source_after(answer.as_ref(), item.amount, part.amount, part.amount - placed);
     take_from_player(world, player, uid, item.amount - after);
-    if let Some(h) = super::nested::holder_mut(&mut loot, uid)
-        && let Some(i) = h.find(uid)
-    {
-        on_entered_loot(world, &mut h.items[i], (Some(container) == root).then_some(src));
-    }
     world.entity_mut(src).insert(LootInventory(loot));
+    entered_box(world, src, uid);
     mark_dirty(world, player);
     if Some(container) == root {
         crate::farming::fertilizer::on_item_added(world, src, part.itemid);
@@ -138,6 +134,7 @@ fn push_out_conflicting(world: &mut World, player: Entity, src: Entity, containe
         Some(super::nested::take_conflicting(super::nested::container_mut(&mut l.0, container)?, &defs, uid))
     });
     super::nested::give_conflicting(world, player, out.unwrap_or_default());
+    box_mods_changed(world, src, container);
 }
 
 /// Item.MoveToContainer's `IIdealSlotEntity.GetIdealSlot` step for an unslotted move into an
@@ -153,7 +150,7 @@ fn ideal_slot(world: &World, src: Entity, root: bool, target: &crate::item::Item
 /// How much of `part` goes in: onto the last stack of it with room, an auto-placed (`slot` -1)
 /// remainder trying again (`MoveToContainer`'s `flag` retry), else into `slot` or the first free one.
 /// `gate`: OnMaxStackable's answers.
-fn place(defs: &ItemDefinitions, loot: &mut crate::item::ItemContainer, mut part: Item, slot: i32, gate: &mut crate::item::gate::Gate) -> i32 {
+pub(crate) fn place(defs: &ItemDefinitions, loot: &mut crate::item::ItemContainer, mut part: Item, slot: i32, gate: &mut crate::item::gate::Gate) -> i32 {
     let mut placed = 0;
     let bp = crate::item::bp_target(&part);
     loop {

@@ -124,7 +124,7 @@ pub fn add_schedules(world: &mut World) {
                     crate::deployable::display::stash::trigger_step,
                 )
                     .chain(),
-                crate::base::door_push::frame,
+                (crate::base::door_push::frame, crate::vehicle::track_step::before_messages).chain(),
                 dispatch::on_network_message,
                 life_story::update.run_if(resource_exists::<StartFrame>),
             )
@@ -138,7 +138,9 @@ pub fn add_schedules(world: &mut World) {
             crate::base::frame,
             crate::building::block::placed_timers,
             (
-                fixed_steps().run_if(not(resource_exists::<StartFrame>)),
+                (crate::vehicle::track_step::before_fixed, fixed_steps(), crate::vehicle::track_step::after_fixed)
+                    .chain()
+                    .run_if(not(resource_exists::<StartFrame>)),
                 crate::vehicle::mount::player_sync_cycle,
                 crate::item::removes::heartbeat_slot.run_if(resource_exists::<StartFrame>),
                 // ServerMgr.Update, after every FixedUpdate: BasePlayer.ServerCycle, i.e. ServerUpdateParallel then
@@ -170,12 +172,12 @@ pub fn add_schedules(world: &mut World) {
             (
                 // ServerMgr.Update: FlameTurret, AutoTurret and GunTrap.BudgetedUpdate come before NpcManagers.Tick
                 (crate::deployable::turrets::flame::run_queue, crate::autoturret::update, crate::deployable::turrets::run_queue).chain(),
+                crate::npc::brain::navtiles::frame,
                 crate::animal::puppet::frame,
                 crate::animal::brain::frame,
                 // ServerMgr.Update: SwimmingNPC.BudgetedSwim follows CritterAnimalFSM.BudgetedUpdate
                 crate::animal::swim_tick::frame,
                 crate::npc::brain::frame,
-                crate::npc::sci2::frame,
                 crate::events::dump::late,
                 crate::vehicle::frame,
                 crate::parent::trigger::frame,
