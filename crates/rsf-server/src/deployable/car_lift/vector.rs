@@ -13,12 +13,48 @@ fn set_entry_flags(world: &mut World, v: &Vector, e: Entity) -> Result<(), Strin
     if v.this().is_some_and(|n| n.v.contains_key("flags")) {
         return Ok(());
     }
+    let _setup = crate::probe::muted();
     let call = |f: &str| v.calls.iter().find(|c| c.f == f && c.ent == v.ent);
     match call("ModularCarGarage.OnFlagsChanged").and_then(|c| c.args.get("old")) {
         Some(flags) => fields::set(world, e, "flags", flags),
         None if call("ModularCarGarage.IOStateChanged").is_some() => Ok(()),
         None => Err("ModularCarGarage.flags of a destroyed lift: not recorded".into()),
     }
+}
+
+const TRIGGER_CAR: &str = "occupantTrigger.<carOccupant>k__BackingField";
+
+/// The trigger's car, where the capture walked to it but recorded no edge. The probes of OnFlagsChanged and
+/// UpdateOccupantMode walk two (car-lift.toml `graph`): `lockedOccupant` and the trigger's car.
+fn set_trigger_car(world: &mut World, v: &Vector, lift: Entity) -> Result<(), String> {
+    let Some(this) = v.this() else { return Ok(()) };
+    if this.v.contains_key(TRIGGER_CAR) || this.v.get("lockedOccupant") != Some(&Json::Null) {
+        return Ok(());
+    }
+    let Some(car) = v.pre.nodes.iter().find(|n| n.ty == "ModularCar") else { return Ok(()) };
+    let id = car.id.ok_or("the trigger's car: no net id")?;
+    fields::set(world, lift, TRIGGER_CAR, &id.into())
+}
+
+pub fn update_occupant_mode(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
+    let lift = Entity::from_probe(&mut Cx::new(world, v), "this")?;
+    set_trigger_car(world, v, lift)?;
+    super::update_occupant_mode(world, lift);
+    Ok(None)
+}
+
+pub fn on_flags_changed(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
+    let lift = Entity::from_probe(&mut Cx::new(world, v), "this")?;
+    let old = i32::from_probe(&mut Cx::new(world, v), "old")?;
+    let next = i32::from_probe(&mut Cx::new(world, v), "next")?;
+    {
+        // the call finds the new flags already written; a destroyed lift has no Save that holds them
+        let _setup = crate::probe::muted();
+        fields::set(world, lift, "flags", &next.into())?;
+    }
+    set_trigger_car(world, v, lift)?;
+    super::on_flags_changed(world, lift, old, next);
+    Ok(None)
 }
 
 /// `DoServerDestroy` on `this`: the lift's, then IOEntity's; its record is opened here to span both.

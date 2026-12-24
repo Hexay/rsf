@@ -43,6 +43,8 @@ pub struct CarLift {
     prev_snap: Vec3,
     /// A live snapshot's lift, whose triggers fill only at the next physics step.
     awaits_zone: bool,
+    /// The flags being written are the graph's, which recorded their OnFlagsChanged (`rsf_io::garage`).
+    graph_flags: bool,
 }
 
 /// port: ModularCarGarage.ServerInit
@@ -114,15 +116,29 @@ fn occupant(world: &World, l: &CarLift) -> Option<Entity> {
     car_occupant(world, l).filter(|&c| networkable_port::is_fully_spawned(world, c))
 }
 
-/// `OnFlagsChanged`, for changes made inside and outside the graph.
-pub fn on_flags_changed(world: &mut World, e: Entity) {
-    if world.get::<CarLift>(e).is_some() {
-        update_occupant_mode(world, e);
+/// Around the graph's flags reaching a lift (`io::flush`).
+pub fn set_graph_flags(world: &mut World, e: Entity, on: bool) {
+    if let Some(mut l) = world.get_mut::<CarLift>(e) {
+        l.graph_flags = on;
     }
 }
 
+/// `OnFlagsChanged` of any entity, for changes made inside and outside the graph.
+pub fn flags_changed(world: &mut World, e: Entity, old: i32, next: i32) {
+    let Some(l) = world.get::<CarLift>(e) else { return };
+    let _recorded = l.graph_flags.then(crate::probe::muted);
+    on_flags_changed(world, e, old, next);
+}
+
+/// port: ModularCarGarage.OnFlagsChanged
+#[crate::probe::port(this = lift, vector = vector::on_flags_changed)]
+fn on_flags_changed(world: &mut World, lift: Entity, old: i32, next: i32) {
+    let _ = (old, next);
+    update_occupant_mode(world, lift);
+}
+
 /// port: ModularCarGarage.UpdateOccupantMode — `rsf_io::garage`'s, on the flags the world has.
-#[crate::probe::port(this = lift)]
+#[crate::probe::port(this = lift, vector = vector::update_occupant_mode)]
 fn update_occupant_mode(world: &mut World, lift: Entity) {
     let Some(l) = world.get::<CarLift>(lift) else { return };
     let Some(car) = occupant(world, l) else { return };

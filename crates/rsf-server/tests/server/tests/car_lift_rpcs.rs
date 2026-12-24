@@ -146,17 +146,29 @@ fn a_bare_chassis_is_destroyed_ten_seconds_after_the_call_and_not_from_afar() {
 }
 
 #[test]
-fn a_flag_the_graph_sets_runs_on_flags_changed_once() {
+fn a_flag_change_runs_on_flags_changed_once() {
     use crate::probe::{ProbeConfig, Probes};
     use crate::unit::probe::{Sink, lines};
     let mut r = Rig::new(false, false);
     r.run(3.0);
     let sink = Sink::default();
-    let cfg = ProbeConfig::parse("[[probe]]\nfn = \"ModularCarGarage.UpdateOccupantMode\"\n").unwrap();
-    r.w().insert_resource(Probes::new(cfg, 0.0, Box::new(sink.clone())));
+    let cfg = ["OnFlagsChanged", "UpdateOccupantMode"].map(|f| format!("[[probe]]\nfn = \"ModularCarGarage.{f}\"\n")).concat();
+    r.w().insert_resource(Probes::new(ProbeConfig::parse(&cfg).unwrap(), 0.0, Box::new(sink.clone())));
+    let calls = |sink: &Sink| -> Vec<(String, u64)> {
+        lines(sink).iter().map(|l| (l["fn"].as_str().unwrap().to_owned(), l["depth"].as_u64().unwrap())).collect()
+    };
+    // records come in exit order
+    let once = [("ModularCarGarage.UpdateOccupantMode".to_owned(), 1), ("ModularCarGarage.OnFlagsChanged".to_owned(), 0)];
     send(&mut r, "RPC_StartDestroyingChassis");
     assert!(lift_has(&mut r, RESERVED6));
-    assert_eq!(lines(&sink).len(), 1);
+    assert_eq!(calls(&sink), once, "set in the graph");
+
+    let lift = r.lift;
+    {
+        let _scope = crate::probe::scope(r.w());
+        flags::set(r.w(), lift, RESERVED9, true);
+    }
+    assert_eq!(calls(&sink)[2..], once, "set outside it");
 }
 
 #[test]

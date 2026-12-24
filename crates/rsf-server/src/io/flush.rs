@@ -5,7 +5,7 @@ use bevy_ecs::prelude::*;
 use rsf_io::graph::Send;
 
 use super::{IoState, biofuel, gearbox, liquid, tank};
-use crate::deployable::ctx;
+use crate::deployable::{car_lift, ctx};
 use crate::entity::net_cached::with_query;
 
 /// The graph's flags onto the entities (`OnFlagsChanged` runs), then its sends in call order:
@@ -29,7 +29,9 @@ pub(super) fn flush(world: &mut World, mut s: IoState) {
     gearbox::write_back(world, gears);
     tank::write_back(world, tanks);
     for (e, new) in changed {
+        car_lift::set_graph_flags(world, e, true);
         ctx::replace_local(world, e, new);
+        car_lift::set_graph_flags(world, e, false);
     }
     for ((_, send), e) in sends.into_iter().zip(ents) {
         let Some(e) = e.filter(|&e| world.get_entity(e).is_ok()) else { continue };

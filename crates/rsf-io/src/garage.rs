@@ -140,11 +140,13 @@ pub fn update_occupant_mode(io: &mut Io, env: &mut dyn GarageEnv, id: u64, g: &G
     })
 }
 
-/// port: ModularCarGarage.OnFlagsChanged — its call; UpdateOccupantMode is the host's, once the graph's flags reach the
-/// world.
+/// port: ModularCarGarage.OnFlagsChanged — the calls, where vanilla makes them; what UpdateOccupantMode assigns is the
+/// host's, once the graph's flags reach the world.
 pub fn on_flags_changed(io: &mut Io, id: u64, old: i32) {
     let next = io.n(id).flags;
-    traced(io, "ModularCarGarage.OnFlagsChanged", Some(id), || vec![("old", int(old)), ("next", int(next))], |_| {})
+    traced(io, "ModularCarGarage.OnFlagsChanged", Some(id), || vec![("old", int(old)), ("next", int(next))], |io| {
+        traced(io, "ModularCarGarage.UpdateOccupantMode", Some(id), Vec::new, |_| {})
+    })
 }
 
 /// port: ModularCarGarage.SetOccupantState
