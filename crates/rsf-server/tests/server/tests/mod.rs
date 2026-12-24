@@ -144,6 +144,8 @@ mod npc_world;
 mod npc_world_sci2;
 mod player_water;
 #[cfg(feature = "physx")]
+mod physx_bike_rest;
+#[cfg(feature = "physx")]
 mod physx_boats;
 #[cfg(feature = "physx")]
 mod loaded_bodies;

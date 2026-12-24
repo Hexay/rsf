@@ -42,13 +42,13 @@ pub struct StandIns {
 }
 
 /// CarPhysics' `lastMovingTime`, and whether its last step put the body to sleep.
-struct Rest {
-    last_moving: f32,
-    asleep: bool,
+pub struct Rest {
+    pub last_moving: f32,
+    pub asleep: bool,
 }
 
 impl Rest {
-    fn step(&mut self, now: f32, moving: bool, can_sleep: bool) -> bool {
+    pub fn step(&mut self, now: f32, moving: bool, can_sleep: bool) -> bool {
         if moving {
             self.last_moving = now;
         }
@@ -175,18 +175,4 @@ pub(super) fn add(world: &mut World, w: &Wanted) -> Option<()> {
     let joints = if w.kind == Kind::Bike { w.joints.iter().filter_map(|&j| px.row(id, j)).collect() } else { Vec::new() };
     stand_ins.of.insert(w.e, StandIn { veh, joints, body: id, ids: w.ids.clone() });
     Some(())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_parked_bike_sleeps_past_ten_seconds() {
-        let mut r = Rest { last_moving: 0.0625, asleep: false };
-        assert!(!r.step(10.0625, false, true));
-        assert!(r.step(10.125, false, true) && r.asleep);
-        assert!(!r.step(10.1875, true, false) && !r.asleep, "a driver wakes it");
-        assert!(!r.step(20.1875, false, true));
-    }
 }
