@@ -23,7 +23,7 @@ console = false
 "window.sav" = "471270586ae7b0a04578d3db0102e29905a337342502236433794187ff2c352d"
 
 [expect]
-max_differ = 14
+max_differ = 13
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -131,6 +131,7 @@ absent = [
     "rpc sv_requestfile missing rpc updateditemcontainer @ minicopter.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy modular_car_1mod_trade @ -: -",
     "rpc doimmediatedemolish missing destroy modular_car_1mod_trade @ modular_car_1mod_trade: -",
+    "rpc rpc_startkeycodeentry missing update @ electrical.modularcarlift.deployed: -",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receiveplayers @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_taxi.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -141,7 +142,6 @@ causes = [
     "rpc moveitem missing rpc rpcsyncjoints @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc rename extra update @ modular_car_sleepingbag_campervan: -",
     "rpc rpc_openloot extra rpc client_receiveplayers @ modular_car_1mod_trade: -",
-    "rpc rpc_startkeycodeentry missing update @ electrical.modularcarlift.deployed: -",
     "rpc rpc_wantsmount missing update @ dpv.deployed: RPC_WantsMount: DPV water too shallow (# m)",
     "rpc server_setmotd missing rpc updateditemcontainer @ clan_manager: -",
     "rpc sv_requestfile extra rpc client_receiveplayers @ boomboxportable.weapon: -",

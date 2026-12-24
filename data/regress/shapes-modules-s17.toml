@@ -23,11 +23,11 @@ console = false
 "window.sav" = "db90cd223847736de72d99c65aa33f43100b11434e7da99e2ff170e292c99df6"
 
 [expect]
-max_differ = 14
+max_differ = 13
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2
-max_state_diffs = 130
+max_state_diffs = 129
 max_payload_diffs = 48
 absent = [
     "ConsoleCommand extra rpc client_clearteam @ -: -",
@@ -113,6 +113,7 @@ absent = [
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc endhosting @ -: -",
     "rpc rpc_wantsmount missing rpc beginhosting @ chippyarcademachine: -",
+    "rpc rpc_startkeycodeentry missing update @ electrical.modularcarlift.deployed: -",
 ]
 causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: player hurt: # type # health #.# [player #]",
@@ -121,7 +122,6 @@ causes = [
     "ConsoleCommand missing effect fleshbloodimpact @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc doplace missing effect decal_bullet_flesh_exit_01 @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "rpc doplace missing effect fleshbloodimpact @ building_planner.entity: -",
-    "rpc rpc_startkeycodeentry missing update @ electrical.modularcarlift.deployed: -",
     "rpc server_reloadstart missing destroy butcherknife.entity @ mortar.entity: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_reloadstart missing effect fleshbloodimpact @ mortar.entity: -",
     "rpc server_switchammoto missing rpc client_setjustattacked @ mortar.entity: AntiHack ReloadHack: Request skipped (homing_missile_launcher.entity)",

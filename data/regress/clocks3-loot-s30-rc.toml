@@ -26,7 +26,7 @@ frame_grid = true
 "window.sav" = "fdeb8777faf6d2d21e540ea078ba67c2a59cd2ef86f832ad7fc1329d06a5115a"
 
 [expect]
-max_differ = 39
+max_differ = 37
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -73,6 +73,8 @@ absent = [
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: AntiHack ReloadHack: Fractional reload not allowed (thompson.entity)",
     "ConsoleCommand missing rpc endhosting @ -: -",
     "rpc rpc_wantsmount missing rpc beginhosting @ chippyarcademachine: AntiHack ProjectileHack: Not throwable (skinningknife.entity)",
+    "rpc rpc_diedwithkeypadopen missing update @ electrical.modularcarlift.deployed: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
+    "rpc rpc_startkeycodeentry missing update @ electrical.modularcarlift.deployed: -",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.shockbyte.deployed @ -: RPC_WantsMount: not mounted in the recording [user #]",
@@ -96,9 +98,7 @@ causes = [
     "rpc moveitem missing destroy chicken @ -: -",
     "rpc moveitem missing rpc updateditemcontainer @ -: player hurt: # type # health # [player #]",
     "rpc removeselfauthorize missing update @ cupboard.tool.shockbyte.deployed: -",
-    "rpc rpc_diedwithkeypadopen missing update @ electrical.modularcarlift.deployed: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc rpc_openloot missing rpc updateditemcontainer @ powergrid_fusebox_big: -",
-    "rpc rpc_startkeycodeentry missing update @ electrical.modularcarlift.deployed: -",
     "rpc rpc_trymountwithkeycode missing rpc updateditemcontainer @ steeringwheel.deployed: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc rpc_wantsdismount missing destroy cupboard.tool.shockbyte.deployed @ piano.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsdismount missing rpc updateditemcontainer @ slotmachine: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
