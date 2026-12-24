@@ -316,20 +316,27 @@ impl T_BaseProjectile for crate::emit::bind::EcsCx<'_> {
     fn BaseProjectile__distanceScale(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BaseProjectile", "distanceScale") }
     fn BaseProjectile__farDamageScale(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BaseProjectile", "farDamageScale") }
     fn BaseProjectile__farDistanceScale(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BaseProjectile", "farDistanceScale") }
+    fn BaseProjectile__modsChangedInitialized(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseProjectile", "modsChangedInitialized") }
     fn BaseProjectile__primaryMagazine(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseProjectile", "primaryMagazine") }
     fn set_BaseProjectile__damageScale(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "BaseProjectile", "damageScale", v) }
     fn set_BaseProjectile__distanceScale(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "BaseProjectile", "distanceScale", v) }
     fn set_BaseProjectile__farDamageScale(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "BaseProjectile", "farDamageScale", v) }
     fn set_BaseProjectile__farDistanceScale(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "BaseProjectile", "farDistanceScale", v) }
+    fn set_BaseProjectile__modsChangedInitialized(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BaseProjectile", "modsChangedInitialized", v) }
     fn set_BaseProjectile__primaryMagazine(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseProjectile", "primaryMagazine", v) }
 }
 impl T_BaseProjectile_Magazine for crate::emit::bind::EcsCx<'_> {
     fn BaseProjectile_Magazine__ammoType(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseProjectile+Magazine", "ammoType") }
     fn BaseProjectile_Magazine__capacity(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "BaseProjectile+Magazine", "capacity") }
     fn BaseProjectile_Magazine__contents(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "BaseProjectile+Magazine", "contents") }
+    fn BaseProjectile_Magazine__definition(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseProjectile+Magazine", "definition") }
     fn set_BaseProjectile_Magazine__ammoType(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseProjectile+Magazine", "ammoType", v) }
     fn set_BaseProjectile_Magazine__capacity(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "BaseProjectile+Magazine", "capacity", v) }
     fn set_BaseProjectile_Magazine__contents(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "BaseProjectile+Magazine", "contents", v) }
+    fn set_BaseProjectile_Magazine__definition(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseProjectile+Magazine", "definition", v) }
+}
+impl T_BaseProjectile_Magazine_Definition for crate::emit::bind::EcsCx<'_> {
+    fn BaseProjectile_Magazine_Definition__builtInSize(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "BaseProjectile+Magazine+Definition", "builtInSize") }
 }
 impl T_BaseScriptableObject for crate::emit::bind::EcsCx<'_> {
     fn BaseScriptableObject__FilenameStringId(&mut self, this: Self::R) -> u32 { self.part_get_of(this, "BaseScriptableObject", "FilenameStringId") }
@@ -1097,6 +1104,7 @@ impl T_ItemContainer for crate::emit::bind::EcsCx<'_> {
     fn ItemContainer__allowItemsToIncreaseToMaxStackSize(&mut self, this: Self::R) -> bool { self.part_get_of(this, "ItemContainer", "allowItemsToIncreaseToMaxStackSize") }
     fn ItemContainer__capacity(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "ItemContainer", "capacity") }
     fn ItemContainer__dirty(&mut self, this: Self::R) -> bool { self.part_get_of(this, "ItemContainer", "dirty") }
+    fn ItemContainer__entityOwner(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemContainer", "entityOwner") }
     fn ItemContainer__flags(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "ItemContainer", "flags") }
     fn ItemContainer__itemList(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemContainer", "itemList") }
     fn ItemContainer__onItemAddedRemoved(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemContainer", "onItemAddedRemoved") }
@@ -1104,6 +1112,7 @@ impl T_ItemContainer for crate::emit::bind::EcsCx<'_> {
     fn set_ItemContainer__allowItemsToIncreaseToMaxStackSize(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "ItemContainer", "allowItemsToIncreaseToMaxStackSize", v) }
     fn set_ItemContainer__capacity(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "ItemContainer", "capacity", v) }
     fn set_ItemContainer__dirty(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "ItemContainer", "dirty", v) }
+    fn set_ItemContainer__entityOwner(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemContainer", "entityOwner", v) }
     fn set_ItemContainer__flags(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "ItemContainer", "flags", v) }
     fn set_ItemContainer__itemList(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemContainer", "itemList", v) }
     fn set_ItemContainer__onItemAddedRemoved(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemContainer", "onItemAddedRemoved", v) }
@@ -1687,7 +1696,12 @@ impl T_PlayerInventory for crate::emit::bind::EcsCx<'_> {
 }
 impl T_PlayerInventoryErrors for crate::emit::bind::EcsCx<'_> {
     fn PlayerInventoryErrors__ContainerLocked(&mut self) -> Self::R { self.static_get("PlayerInventoryErrors.ContainerLocked") }
+    fn PlayerInventoryErrors__InventoryLockedError(&mut self) -> Self::R { self.static_get("PlayerInventoryErrors.InventoryLockedError") }
     fn set_PlayerInventoryErrors__ContainerLocked(&mut self, v: Self::R) { self.static_set("PlayerInventoryErrors.ContainerLocked", v) }
+    fn set_PlayerInventoryErrors__InventoryLockedError(&mut self, v: Self::R) { self.static_set("PlayerInventoryErrors.InventoryLockedError", v) }
+}
+impl T_PlayerInventory_CanMoveFromResponse for crate::emit::bind::EcsCx<'_> {
+    fn PlayerInventory_CanMoveFromResponse__allowed(&mut self, this: Self::R) -> bool { self.part_get_of(this, "PlayerInventory+CanMoveFromResponse", "allowed") }
 }
 impl T_PlayerLoot for crate::emit::bind::EcsCx<'_> {
     fn PlayerLoot__Clear(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "PlayerLoot.Clear", Some(this), |cx| crate::emit::emitted::emit_PlayerLoot__Clear(cx, this)) }
@@ -1773,7 +1787,11 @@ impl T_ProceduralDynamicDungeon for crate::emit::bind::EcsCx<'_> {
     fn set_ProceduralDynamicDungeon__seed(&mut self, this: Self::R, v: u32) { self.part_set_of(this, "ProceduralDynamicDungeon", "seed", v) }
 }
 impl T_ProjectileWeaponMod for crate::emit::bind::EcsCx<'_> {
+    fn ProjectileWeaponMod__SelectMagCap(&mut self) -> Self::R { self.static_get("ProjectileWeaponMod.SelectMagCap") }
+    fn ProjectileWeaponMod__SelectScalar(&mut self) -> Self::R { self.static_get("ProjectileWeaponMod.SelectScalar") }
     fn ProjectileWeaponMod__isLight(&mut self, this: Self::R) -> bool { self.part_get_of(this, "ProjectileWeaponMod", "isLight") }
+    fn set_ProjectileWeaponMod__SelectMagCap(&mut self, v: Self::R) { self.static_set("ProjectileWeaponMod.SelectMagCap", v) }
+    fn set_ProjectileWeaponMod__SelectScalar(&mut self, v: Self::R) { self.static_set("ProjectileWeaponMod.SelectScalar", v) }
     fn set_ProjectileWeaponMod__isLight(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "ProjectileWeaponMod", "isLight", v) }
 }
 impl T_ProtectionProperties for crate::emit::bind::EcsCx<'_> {

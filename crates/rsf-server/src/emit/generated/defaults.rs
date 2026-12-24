@@ -345,7 +345,7 @@ impl T_PhotoFrame for crate::emit::bind::EcsCx<'_> {}
 impl T_PlayerBoat for crate::emit::bind::EcsCx<'_> {}
 impl T_PlayerBoatLock for crate::emit::bind::EcsCx<'_> {}
 impl T_PlayerHelicopter for crate::emit::bind::EcsCx<'_> {}
-impl T_PlayerInventory_CanMoveFromResponse for crate::emit::bind::EcsCx<'_> {}
+impl T_PlayerInventory_ICanMoveFrom for crate::emit::bind::EcsCx<'_> {}
 impl T_PlayerModifiers for crate::emit::bind::EcsCx<'_> {}
 impl T_PoolPhysics_Engine for crate::emit::bind::EcsCx<'_> {}
 impl T_PoolableEx for crate::emit::bind::EcsCx<'_> {}
@@ -383,6 +383,7 @@ impl T_System_Action_System_Int32 for crate::emit::bind::EcsCx<'_> {}
 impl T_System_Array for crate::emit::bind::EcsCx<'_> {}
 impl T_System_Comparison_UnityEngine_Transform for crate::emit::bind::EcsCx<'_> {}
 impl T_System_DateTimeOffset for crate::emit::bind::EcsCx<'_> {}
+impl T_System_Delegate for crate::emit::bind::EcsCx<'_> {}
 impl T_System_Func_ItemAmount_System_Single for crate::emit::bind::EcsCx<'_> {}
 impl T_System_IDisposable for crate::emit::bind::EcsCx<'_> {}
 impl T_System_Int32 for crate::emit::bind::EcsCx<'_> {}

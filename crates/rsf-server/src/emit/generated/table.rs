@@ -197,6 +197,10 @@ emit_table! {
     "BaseNetworkable.OnChildAdded" => emit_BaseNetworkable__OnChildAdded, this, (a0 "child": Ref);
     "BaseNetworkable.OnChildRemoved" => emit_BaseNetworkable__OnChildRemoved, this, (a0 "child": Ref);
     "BaseNetworkable.OnKilled" => emit_BaseNetworkable__OnKilled, this, ();
+    "BaseNetworkable.OnNetworkLimitEnd" => emit_BaseNetworkable__OnNetworkLimitEnd, this, ();
+    "BaseNetworkable.OnNetworkLimitStart" => emit_BaseNetworkable__OnNetworkLimitStart, this, ();
+    "BaseNetworkable.OnNetworkSubscribersEnter" => emit_BaseNetworkable__OnNetworkSubscribersEnter, this, (a0 "connections": Ref);
+    "BaseNetworkable.OnNetworkSubscribersLeave" => emit_BaseNetworkable__OnNetworkSubscribersLeave, this, (a0 "connections": Ref);
     "BaseNetworkable.PostInitShared" => emit_BaseNetworkable__PostInitShared, this, ();
     "BaseNetworkable.ResetState" => emit_BaseNetworkable__ResetState, this, ();
     "BaseNetworkable.ResetSyncVars" => emit_BaseNetworkable__ResetSyncVars, this, ();
@@ -216,6 +220,7 @@ emit_table! {
     "BasePlayer.BotColliderWorkQueue.RunJob" => emit_BasePlayer_BotColliderWorkQueue__RunJob, this, (a0 "entity": Ref);
     "BasePlayer.CalculateRecoveryChance" => emit_BasePlayer__CalculateRecoveryChance, this, ();
     "BasePlayer.CanMountMountablesNow" => emit_BasePlayer__CanMountMountablesNow, this, ();
+    "BasePlayer.CanMoveFrom" => emit_BasePlayer__CanMoveFrom, this, (a0 "player": Ref, a1 "item": Ref);
     "BasePlayer.CheckDeathCondition" => emit_BasePlayer__CheckDeathCondition, this, (a0 "info": Hit);
     "BasePlayer.ClearFiredProjectiles" => emit_BasePlayer__ClearFiredProjectiles, this, ();
     "BasePlayer.ClearTeam" => emit_BasePlayer__ClearTeam, this, ();
@@ -323,11 +328,14 @@ emit_table! {
     "BasePortal.Load" => emit_BasePortal__Load, this, (a0 "info": Ref);
     "BasePortal.Save" => emit_BasePortal__Save, this, (a0 "info": Save);
     "BaseProjectile.AmmoFraction" => emit_BaseProjectile__AmmoFraction, this, ();
+    "BaseProjectile.DelayedModSetup" => emit_BaseProjectile__DelayedModSetup, this, ();
+    "BaseProjectile.DelayedModsChanged" => emit_BaseProjectile__DelayedModsChanged, this, ();
     "BaseProjectile.GetDamageScale" => emit_BaseProjectile__GetDamageScale, this, (a0 "getMax": Bool);
     "BaseProjectile.GetDistanceScale" => emit_BaseProjectile__GetDistanceScale, this, (a0 "getMax": Bool);
     "BaseProjectile.GetFarDamageScale" => emit_BaseProjectile__GetFarDamageScale, this, (a0 "getMax": Bool);
     "BaseProjectile.GetFarDistanceScale" => emit_BaseProjectile__GetFarDistanceScale, this, (a0 "getMax": Bool);
     "BaseProjectile.Load" => emit_BaseProjectile__Load, this, (a0 "info": Ref);
+    "BaseProjectile.ModsChanged" => emit_BaseProjectile__ModsChanged, this, (a0 "item": Ref, a1 "added": Bool, a2 "sourcePlayer": Ref);
     "BaseProjectile.OnReloadStarted" => emit_BaseProjectile__OnReloadStarted, this, ();
     "BaseProjectile.Save" => emit_BaseProjectile__Save, this, (a0 "info": Save);
     "BaseProjectile.SetLightsOn" => emit_BaseProjectile__SetLightsOn, this, (a0 "isOn": Bool);
@@ -861,6 +869,7 @@ emit_table! {
     "PlayerEyes.set_rotation" => emit_PlayerEyes__set_rotation, this, (a0 "value": Quat);
     "PlayerHelicopterWithFlares.GetFlares" => emit_PlayerHelicopterWithFlares__GetFlares, this, ();
     "PlayerHelicopterWithFlares.OnChildAdded" => emit_PlayerHelicopterWithFlares__OnChildAdded, this, (a0 "child": Ref);
+    "PlayerInventory.CanMoveItemsFrom" => emit_PlayerInventory__CanMoveItemsFrom, this, (a0 "entity": Ref, a1 "item": Ref);
     "PlayerInventory.DeferredServerUpdate" => emit_PlayerInventory__DeferredServerUpdate, this, ();
     "PlayerInventory.OnItemRadiationChanged" => emit_PlayerInventory__OnItemRadiationChanged, this, (a0 "item": Ref, a1 "rads": F32);
     "PlayerInventory.Strip" => emit_PlayerInventory__Strip, this, ();

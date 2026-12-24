@@ -3488,6 +3488,157 @@ pub fn emit_BaseNetworkable__OnKilled<C: Cx>(cx: &mut C, this: C::R) {
     return;
 }
 
+/// emit: BaseNetworkable.OnNetworkLimitEnd — `BaseNetworkable::OnNetworkLimitEnd()` (IL hash 2b776e366dc483e78879e3f98ec05d56)
+pub fn emit_BaseNetworkable__OnNetworkLimitEnd<C: Cx>(cx: &mut C, this: C::R) {
+    let mut enumerator: C::R = C::null();
+    let mut subscribers: C::R = C::null();
+    { let t0 = cx.str("OnNetworkLimitEnd"); cx.BaseMonoBehaviour__LogEntry__RustLog_EntryType_System_Int32_System_String(this, 1i32, 2i32, t0) };
+    subscribers = cx.BaseNetworkable__GetSubscribers(this);
+    if (subscribers == C::null()) {
+        return;
+    }
+    cx.BaseNetworkable__OnNetworkSubscribersEnter(this, subscribers);
+    if (cx.BaseNetworkable__children(this) == C::null()) {
+        return;
+    }
+    enumerator = { let t1 = cx.BaseNetworkable__children(this); cx.Generic_List_BaseEntity__GetEnumerator(t1) };
+    'c1: {
+        let mut c2_bb: u32 = 0;
+        'c2: loop {
+            match c2_bb {
+                0 => {
+                    if cx.Generic_List_Enumerator_BaseEntity__MoveNext(enumerator) {
+                        { c2_bb = 1; continue 'c2; }
+                    } else {
+                        break 'c2;
+                    }
+                }
+                1 => {
+                    { let t2 = cx.Generic_List_Enumerator_BaseEntity__get_Current(enumerator); cx.BaseNetworkable__OnNetworkLimitEnd(t2) };
+                    { c2_bb = 0; continue 'c2; }
+                }
+                _ => unreachable!(),
+            }
+        }
+        break 'c1;
+    }
+    return;
+}
+
+/// emit: BaseNetworkable.OnNetworkLimitStart — `BaseNetworkable::OnNetworkLimitStart()` (IL hash 8c7a9daf9efe0e8bb4f2ada6a810bb34)
+pub fn emit_BaseNetworkable__OnNetworkLimitStart<C: Cx>(cx: &mut C, this: C::R) {
+    let mut current: C::R = C::null();
+    let mut enumerator: C::R = C::null();
+    let mut enumerator2: C::R = C::null();
+    let mut obj: C::R = C::null();
+    let mut subscribers: C::R = C::null();
+    { let t0 = cx.str("OnNetworkLimitStart"); cx.BaseMonoBehaviour__LogEntry__RustLog_EntryType_System_Int32_System_String(this, 1i32, 2i32, t0) };
+    subscribers = cx.BaseNetworkable__GetSubscribers(this);
+    if ((subscribers == C::null()) || cx.CollectionEx__IsEmpty__Network_Connection(subscribers)) {
+        return;
+    }
+    obj = cx.Facepunch_Pool__Get__Generic_List_Network_Connection();
+    enumerator = cx.Generic_List_Network_Connection__GetEnumerator(subscribers);
+    'c1: {
+        let mut c2_bb: u32 = 0;
+        'c2: loop {
+            match c2_bb {
+                0 => {
+                    if cx.Generic_List_Enumerator_Network_Connection__MoveNext(enumerator) {
+                        { c2_bb = 1; continue 'c2; }
+                    } else {
+                        break 'c2;
+                    }
+                }
+                1 => {
+                    current = cx.Generic_List_Enumerator_Network_Connection__get_Current(enumerator);
+                    if !{ let t3 = this; let t4 = { let t1 = cx.Network_Connection__player(current); let t2 = "BasePlayer"; cx.isinst(t1, t2) }; cx.BaseNetworkable__ShouldNetworkTo(t3, t4) } {
+                        cx.Generic_List_Network_Connection__Add(obj, current);
+                    }
+                    { c2_bb = 0; continue 'c2; }
+                }
+                _ => unreachable!(),
+            }
+        }
+        break 'c1;
+    }
+    cx.BaseNetworkable__OnNetworkSubscribersLeave(this, obj);
+    cx.Facepunch_Pool__FreeUnmanaged__Ref_Generic_List_Network_Connection__Network_Connection(&mut obj);
+    if (cx.BaseNetworkable__children(this) == C::null()) {
+        return;
+    }
+    enumerator2 = { let t5 = cx.BaseNetworkable__children(this); cx.Generic_List_BaseEntity__GetEnumerator(t5) };
+    'c3: {
+        let mut c4_bb: u32 = 0;
+        'c4: loop {
+            match c4_bb {
+                0 => {
+                    if cx.Generic_List_Enumerator_BaseEntity__MoveNext(enumerator2) {
+                        { c4_bb = 1; continue 'c4; }
+                    } else {
+                        break 'c4;
+                    }
+                }
+                1 => {
+                    { let t6 = cx.Generic_List_Enumerator_BaseEntity__get_Current(enumerator2); cx.BaseNetworkable__OnNetworkLimitStart(t6) };
+                    { c4_bb = 0; continue 'c4; }
+                }
+                _ => unreachable!(),
+            }
+        }
+        break 'c3;
+    }
+    return;
+}
+
+/// emit: BaseNetworkable.OnNetworkSubscribersEnter — `BaseNetworkable::OnNetworkSubscribersEnter(System.Collections.Generic.List`1<Network.Connection>)` (IL hash ade385bf63dd909fe68b264396c1a801)
+pub fn emit_BaseNetworkable__OnNetworkSubscribersEnter<C: Cx>(cx: &mut C, this: C::R, mut connections: C::R) {
+    let mut basePlayer: C::R = C::null();
+    let mut enumerator: C::R = C::null();
+    if (!{ let t0 = cx.Network_Net__sv(); cx.Network_BaseNetwork__IsConnected(t0) } || (!cx.BaseNetworkable__get_isServer(this) || cx.CollectionEx__IsEmpty__Network_Connection(connections))) {
+        return;
+    }
+    enumerator = cx.Generic_List_Network_Connection__GetEnumerator(connections);
+    'c1: {
+        let mut c2_bb: u32 = 0;
+        'c2: loop {
+            match c2_bb {
+                0 => {
+                    if cx.Generic_List_Enumerator_Network_Connection__MoveNext(enumerator) {
+                        { c2_bb = 1; continue 'c2; }
+                    } else {
+                        break 'c2;
+                    }
+                }
+                1 => {
+                    basePlayer = { let t2 = { let t1 = cx.Generic_List_Enumerator_Network_Connection__get_Current(enumerator); cx.Network_Connection__player(t1) }; let t3 = "BasePlayer"; cx.isinst(t2, t3) };
+                    if !cx.UnityEngine_Object__op_Equality(basePlayer, C::null()) {
+                        { let t4 = cx.isinst(this, "BaseEntity"); cx.BasePlayer__QueueUpdate(basePlayer, 0i32, t4) };
+                    }
+                    { c2_bb = 0; continue 'c2; }
+                }
+                _ => unreachable!(),
+            }
+        }
+        break 'c1;
+    }
+    return;
+}
+
+/// emit: BaseNetworkable.OnNetworkSubscribersLeave — `BaseNetworkable::OnNetworkSubscribersLeave(System.Collections.Generic.List`1<Network.Connection>)` (IL hash bbdc3597ab4a513e8488b8e0c08dc387)
+pub fn emit_BaseNetworkable__OnNetworkSubscribersLeave<C: Cx>(cx: &mut C, this: C::R, mut connections: C::R) {
+    let mut netWrite: C::R = C::null();
+    if ({ let t0 = cx.Network_Net__sv(); cx.Network_BaseNetwork__IsConnected(t0) } && (cx.BaseNetworkable__get_isServer(this) && ((connections != C::null()) && !cx.CollectionEx__IsEmpty__Network_Connection(connections)))) {
+        { let t1 = cx.str("LeaveVisibility"); cx.BaseMonoBehaviour__LogEntry__RustLog_EntryType_System_Int32_System_String(this, 1i32, 2i32, t1) };
+        netWrite = { let t2 = cx.Network_Net__sv(); cx.Network_BaseNetwork__StartWrite(t2) };
+        cx.Network_NetWrite__PacketID(netWrite, 6u8);
+        { let t4 = netWrite; let t5 = { let t3 = cx.BaseNetworkable__net(this); cx.Network_Networkable__ID(t3) }; cx.Network_NetWrite__EntityID(t4, t5) };
+        cx.Network_NetWrite__UInt8(netWrite, 0u8);
+        { let t6 = cx.Network_SendInfo__new__Generic_List_Network_Connection(connections); cx.Network_NetWrite__Send(netWrite, t6) };
+    }
+    return;
+}
+
 /// emit: BaseNetworkable.PostInitShared — `BaseNetworkable::PostInitShared()` (IL hash 1c63a979df3818c3c3b6ee46c8d0b7fa)
 pub fn emit_BaseNetworkable__PostInitShared<C: Cx>(cx: &mut C, this: C::R) {
     return;
@@ -3769,6 +3920,25 @@ pub fn emit_BasePlayer__CanMountMountablesNow<C: Cx>(cx: &mut C, this: C::R) -> 
         return !cx.BasePlayer__IsWounded(this);
     }
     return false;
+    unreachable!()
+}
+
+/// emit: BasePlayer.CanMoveFrom — `BasePlayer::CanMoveFrom(BasePlayer,Item)` (IL hash ea18b4f2f3bf6d5b8d7b6e566a015e47)
+pub fn emit_BasePlayer__CanMoveFrom<C: Cx>(cx: &mut C, this: C::R, mut player: C::R, mut item: C::R) -> C::R {
+    let mut itemContainer: C::R = C::null();
+    if cx.BasePlayer__get_IsRestrainedOrSurrendering(this) {
+        itemContainer = ('n1: { { let t1 = { let t0 = item; if t0 == C::null() { break 'n1 C::null(); } t0 }; cx.Item__parent(t1) } });
+        if (itemContainer == C::null()) {
+            return cx.PlayerInventory_CanMoveFromResponse__Success();
+        }
+        if cx.ItemContainer__IsLocked(itemContainer) {
+            return { let t2 = cx.PlayerInventoryErrors__InventoryLockedError(); cx.PlayerInventory_CanMoveFromResponse__Failure(t2) };
+        }
+        if ((itemContainer == { let t6 = cx.BasePlayer__get_inventory(this); cx.PlayerInventory__containerBelt(t6) }) && (cx.Item__IsOn(item) && { let t11 = { let t10 = cx.Item__info(item); cx.UnityEngine_Component__GetComponent__0__ItemModRestraint(t10) }; let t12 = C::null(); cx.UnityEngine_Object__op_Inequality(t11, t12) })) {
+            return { let t13 = cx.BasePlayer__TakingRestraintItemError(); cx.PlayerInventory_CanMoveFromResponse__Failure(t13) };
+        }
+    }
+    return cx.PlayerInventory_CanMoveFromResponse__Success();
     unreachable!()
 }
 
@@ -5542,6 +5712,62 @@ pub fn emit_BaseProjectile__AmmoFraction<C: Cx>(cx: &mut C, this: C::R) -> f32 {
     unreachable!()
 }
 
+/// emit: BaseProjectile.DelayedModSetup — `BaseProjectile::DelayedModSetup()` (IL hash 51d27a398df115e93d2e9d355b258c39)
+pub fn emit_BaseProjectile__DelayedModSetup<C: Cx>(cx: &mut C, this: C::R) {
+    let mut contents: C::R = C::null();
+    let mut item: C::R = C::null();
+    if !cx.BaseProjectile__modsChangedInitialized(this) {
+        item = cx.HeldEntity__GetCachedItem(this);
+        if ((item != C::null()) && (cx.Item__contents(item) != C::null())) {
+            contents = cx.Item__contents(item);
+            { let t4 = contents; let t5 = { let t2 = { let t0 = cx.ItemContainer__onItemAddedRemoved(contents); let t1 = cx.delegate(this, "BaseProjectile.ModsChanged"); cx.System_Delegate__Combine__System_Delegate_System_Delegate(t0, t1) }; let t3 = "System.Action`3[[Item],[System.Boolean],[BasePlayer]]"; cx.castclass(t2, t3) }; cx.set_ItemContainer__onItemAddedRemoved(t4, t5) };
+            cx.set_BaseProjectile__modsChangedInitialized(this, true);
+        }
+    }
+    return;
+}
+
+/// emit: BaseProjectile.DelayedModsChanged — `BaseProjectile::DelayedModsChanged()` (IL hash f189024838ac47c65a7f8950a8a0995b)
+pub fn emit_BaseProjectile__DelayedModsChanged<C: Cx>(cx: &mut C, this: C::R) {
+    let mut contents: i32 = 0i32;
+    let mut item: C::R = C::null();
+    let mut itemContainer: C::R = C::null();
+    let mut num: i32 = 0i32;
+    let mut ownerPlayer: C::R = C::null();
+    let mut vPos: Vec3 = Vec3::ZERO;
+    num = rsf_unity::mathf::ceil_to_int(((({ let t0 = cx.ProjectileWeaponMod__SelectMagCap(); let t1 = cx.ProjectileWeaponMod__SelectScalar(); cx.ProjectileWeaponMod__Mult__BaseEntity_System_Func_ProjectileWeaponMod_ProjectileWeaponMod_Modifier_System_Func_ProjectileWeaponMod_Modifier_System_Single_System_Boolean(this, t0, t1, false) } as f64) * (({ let t2 = cx.BaseProjectile__primaryMagazine(this); { let t3 = cx.BaseProjectile_Magazine__definition(t2); cx.BaseProjectile_Magazine_Definition__builtInSize(t3) } } as f32) as f64)) as f32));
+    if (num == { let t4 = cx.BaseProjectile__primaryMagazine(this); cx.BaseProjectile_Magazine__capacity(t4) }) {
+        return;
+    }
+    if (({ let t5 = cx.BaseProjectile__primaryMagazine(this); cx.BaseProjectile_Magazine__contents(t5) } > 0i32) && ({ let t6 = cx.BaseProjectile__primaryMagazine(this); cx.BaseProjectile_Magazine__contents(t6) } > num)) {
+        let _ = { let t7 = cx.BaseProjectile__primaryMagazine(this); cx.BaseProjectile_Magazine__ammoType(t7) };
+        contents = { let t8 = cx.BaseProjectile__primaryMagazine(this); cx.BaseProjectile_Magazine__contents(t8) };
+        ownerPlayer = cx.HeldEntity__GetOwnerPlayer(this);
+        itemContainer = C::null();
+        if cx.UnityEngine_Object__op_Inequality(ownerPlayer, C::null()) {
+            itemContainer = { let t9 = cx.BasePlayer__get_inventory(ownerPlayer); cx.PlayerInventory__containerMain(t9) };
+        } else {
+            if (cx.HeldEntity__GetCachedItem(this) != C::null()) {
+                itemContainer = { let t10 = cx.HeldEntity__GetCachedItem(this); cx.Item__parent(t10) };
+            }
+        }
+        cx.BaseProjectile__SetAmmoCount(this, 0i32);
+        if (itemContainer != C::null()) {
+            item = { let t12 = { let t11 = cx.BaseProjectile__primaryMagazine(this); cx.BaseProjectile_Magazine__ammoType(t11) }; let t13 = contents; let t14 = ((0i32 as i64) as u64); let t15 = true; let t16 = ((0i32 as i64) as u64); cx.ItemManager__Create(t12, t13, t14, t15, t16) };
+            if !cx.Item__MoveToContainer(item, itemContainer, (-1i32), true, false, C::null(), true) {
+                vPos = { let t17 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t17) };
+                if { let t18 = cx.ItemContainer__entityOwner(itemContainer); let t19 = C::null(); cx.UnityEngine_Object__op_Inequality(t18, t19) } {
+                    vPos = rsf_unity::unity::add_v({ let t21 = { let t20 = cx.ItemContainer__entityOwner(itemContainer); cx.UnityEngine_Component__get_transform(t20) }; cx.UnityEngine_Transform__get_position(t21) }, rsf_unity::unity::scale_v(rsf_unity::unity::up(), 0.25f32));
+                }
+                let _ = cx.Item__Drop(item, vPos, rsf_unity::unity::scale_v(rsf_unity::unity::up(), 5.0f32), rsf_physics::quat(0.0, 0.0, 0.0, 0.0));
+            }
+        }
+    }
+    { let t22 = cx.BaseProjectile__primaryMagazine(this); cx.set_BaseProjectile_Magazine__capacity(t22, num) };
+    cx.BaseNetworkable__SendNetworkUpdate(this, 0i32);
+    return;
+}
+
 /// emit: BaseProjectile.GetDamageScale — `BaseProjectile::GetDamageScale(System.Boolean)` (IL hash c5f3b3da823a9a0af61476802950e435)
 pub fn emit_BaseProjectile__GetDamageScale<C: Cx>(cx: &mut C, this: C::R, mut getMax: bool) -> f32 {
     return cx.BaseProjectile__damageScale(this);
@@ -5572,6 +5798,12 @@ pub fn emit_BaseProjectile__Load<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) 
     if (({ let t0 = cx.BaseNetworkable_LoadInfo__msg(info); cx.ProtoBuf_Entity__baseProjectile(t0) } != C::null()) && ({ let t2 = { let t1 = cx.BaseNetworkable_LoadInfo__msg(info); cx.ProtoBuf_Entity__baseProjectile(t1) }; cx.ProtoBuf_BaseProjectile__primaryMagazine(t2) } != C::null())) {
         { let t5 = cx.BaseProjectile__primaryMagazine(this); let t6 = { let t4 = { let t3 = cx.BaseNetworkable_LoadInfo__msg(info); cx.ProtoBuf_Entity__baseProjectile(t3) }; cx.ProtoBuf_BaseProjectile__primaryMagazine(t4) }; cx.BaseProjectile_Magazine__Load(t5, t6) };
     }
+    return;
+}
+
+/// emit: BaseProjectile.ModsChanged — `BaseProjectile::ModsChanged(Item,System.Boolean,BasePlayer)` (IL hash f83c3632d6ebc6fa44e48ae03fdb2068)
+pub fn emit_BaseProjectile__ModsChanged<C: Cx>(cx: &mut C, this: C::R, mut item: C::R, mut added: bool, mut sourcePlayer: C::R) {
+    { let t0 = cx.delegate(this, "BaseProjectile.DelayedModsChanged"); cx.FacepunchBehaviour__Invoke__System_Action_System_Single(this, t0, 0.1f32) };
     return;
 }
 
@@ -13826,6 +14058,23 @@ pub fn emit_PlayerHelicopterWithFlares__OnChildAdded<C: Cx>(cx: &mut C, this: C:
         cx.set_HelicopterFlares__owner(helicopterFlares, this);
     }
     return;
+}
+
+/// emit: PlayerInventory.CanMoveItemsFrom — `PlayerInventory::CanMoveItemsFrom(BaseEntity,Item)` (IL hash a3059801fdc9aeec774f3c97467c19e2)
+pub fn emit_PlayerInventory__CanMoveItemsFrom<C: Cx>(cx: &mut C, this: C::R, mut entity: C::R, mut item: C::R) -> C::R {
+    let mut canMoveFrom: C::R = C::null();
+    let mut result: C::R = C::null();
+    if { canMoveFrom = cx.isinst(entity, "PlayerInventory+ICanMoveFrom"); canMoveFrom != C::null() } {
+        result = { let t0 = cx.EntityComponent_BasePlayer__get_baseEntity(this); cx.PlayerInventory_ICanMoveFrom__CanMoveFrom(canMoveFrom, t0, item) };
+        if !cx.PlayerInventory_CanMoveFromResponse__allowed(result) {
+            return result;
+        }
+    }
+    if { let t1 = cx.BaseGameMode__GetActiveGameMode(true); cx.UnityEngine_Object__op_Implicit(t1) } {
+        return { let t2 = cx.BaseGameMode__GetActiveGameMode(true); cx.BaseGameMode__CanMoveItemsFrom(t2, this, entity, item) };
+    }
+    return cx.PlayerInventory_CanMoveFromResponse__Success();
+    unreachable!()
 }
 
 /// emit: PlayerInventory.DeferredServerUpdate — `PlayerInventory::DeferredServerUpdate()` (IL hash b8c8c433368c4052c7daf181ee4cc7fd)
