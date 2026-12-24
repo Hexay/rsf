@@ -18,6 +18,11 @@ fn ms(t: u64) -> Duration {
     Duration::from_millis(t)
 }
 
+/// Its clients tick only when the test says so.
+fn silent() -> Harness {
+    Harness { ticking: false, ..Harness::new() }
+}
+
 fn a(h: &Harness) -> bevy_ecs::entity::Entity {
     h.sim.world().resource::<SubscriberIndex>().0[&ConnId(1)]
 }
@@ -39,7 +44,7 @@ fn step_x(h: &mut Harness, s: &mut TickStream, after: Duration, dx: f32) -> (Vec
 
 #[test]
 fn a_stall_starts_0_8_s_after_the_last_tick_and_drops_every_rpc() {
-    let mut h = Harness::new();
+    let mut h = silent();
     let (spawn, mut s) = two_players(&mut h);
     h.send(1, tick(&mut s, spawn, Vec3::ZERO));
     h.now += ms(750);
@@ -55,7 +60,7 @@ fn a_stall_starts_0_8_s_after_the_last_tick_and_drops_every_rpc() {
 
 #[test]
 fn a_stalled_viewer_gets_no_positions() {
-    let mut h = Harness::new();
+    let mut h = silent();
     let (spawn, mut s) = two_players(&mut h);
     let mut b = TickStream::default();
     let mut b_steps = |h: &mut Harness, x: f32| {
@@ -74,7 +79,7 @@ fn a_stalled_viewer_gets_no_positions() {
 
 #[test]
 fn ticks_move_nothing_until_2_5_s_after_the_stall() {
-    let mut h = Harness::new();
+    let mut h = silent();
     let (spawn, mut s) = two_players(&mut h);
     h.send(1, tick(&mut s, spawn, Vec3::ZERO));
     let forced = |ps: &[Packet]| {
@@ -92,7 +97,7 @@ fn ticks_move_nothing_until_2_5_s_after_the_stall() {
 
 #[test]
 fn stall_protection_counts_down_and_only_grows_when_applied() {
-    let mut h = Harness::new();
+    let mut h = silent();
     let (spawn, mut s) = two_players(&mut h);
     h.send(1, tick(&mut s, spawn, Vec3::ZERO));
     let e = a(&h);
@@ -118,7 +123,7 @@ fn stall_protection_counts_down_and_only_grows_when_applied() {
 
 #[test]
 fn a_sleeper_never_stalls_and_forgets_its_stall() {
-    let mut h = Harness::new();
+    let mut h = silent();
     h.join(1, 11);
     h.advance(NET);
     let at = position_of(&h, 1);

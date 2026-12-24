@@ -11,6 +11,7 @@ use rsf_proto::generated::protobuf::ClientReady;
 use crate::Sim;
 use crate::config::ServerConfig;
 use crate::conn::auth::DevAuth;
+use crate::entity::player::Player;
 use crate::math::Vec3;
 use crate::net::{ConnId, NetCommand, NetEvent};
 use crate::sim::Content;
@@ -47,9 +48,15 @@ pub fn client(userid: u64) -> u64 {
 pub struct Harness {
     pub sim: Sim,
     pub now: Duration,
+    /// Clients that ticked once keep ticking, as live ones do: a step finds none over 0.8 s silent (`player_stall`).
+    pub ticking: bool,
 }
 
 impl Harness {
+    pub fn from_sim(sim: Sim) -> Self {
+        Self { sim, now: Duration::from_millis(1), ticking: true }
+    }
+
     pub fn new() -> Self {
         Self::with(|_| {})
     }
@@ -92,14 +99,20 @@ impl Harness {
         let mut sim = Sim::new(cfg, map, auth, content);
         // The first Network/Housekeeping runs are due at 0: get them out of the way.
         sim.step(Duration::ZERO, Vec::new());
-        Self {
-            sim,
-            now: Duration::from_millis(1),
-        }
+        Self::from_sim(sim)
     }
 
     /// One loop at the current time.
     pub fn step(&mut self, events: Vec<NetEvent>) -> Vec<NetCommand> {
+        if self.ticking {
+            let now = self.now.as_secs_f32();
+            let w = self.sim.world_mut();
+            for mut p in w.query::<&mut Player>().iter_mut(w) {
+                if p.last_tick_time.is_some_and(|t| now - t > 0.8) {
+                    p.last_tick_time = Some(now);
+                }
+            }
+        }
         self.sim.step(self.now, events)
     }
 

@@ -14,14 +14,13 @@ fn time(world: &World) -> f32 {
     super::attack::attack_time(world)
 }
 
-fn since_last_tick(p: &Player, now: f32) -> f32 {
-    p.last_tick_time.filter(|&t| t != 0.0).map_or(0.0, |t| now - t)
-}
-
 /// port: BasePlayer.get_timeSinceLastTick — 0 before the first tick.
 #[crate::probe::hit]
 pub fn time_since_last_tick(world: &World, player: Entity) -> f32 {
-    world.get::<Player>(player).map_or(0.0, |p| since_last_tick(p, time(world)))
+    match world.get::<Player>(player).and_then(|p| p.last_tick_time) {
+        Some(t) if t != 0.0 => time(world) - t,
+        _ => 0.0,
+    }
 }
 
 /// port: BasePlayer.get_timeSinceLastStall — 60 before any stall.
@@ -33,26 +32,21 @@ pub fn time_since_last_stall(world: &World, player: Entity) -> f32 {
     }
 }
 
-/// [`is_stalled`] at `Time.time` = `now`, for a system without the world.
-pub fn is_stalled_at(p: &mut Player, now: f32) -> bool {
+/// port: BasePlayer.get_isStalled — no tick for over `rpcstallthreshold` (dead or asleep: never, and the
+/// stall time resets); stamps `lastStallTime`.
+#[crate::probe::hit]
+pub fn is_stalled(world: &mut World, player: Entity) -> bool {
+    let (now, since) = (time(world), time_since_last_tick(world, player));
+    let Some(mut p) = world.get_mut::<Player>(player) else { return false };
     if p.lifestate == life::DEAD || p.has(flags::SLEEPING) {
         p.last_stall_time = 0.0;
         return false;
     }
-    let since = since_last_tick(p, now);
     let stalled = p.stall_protection_time <= 0.0 && since != 0.0 && since > RPC_STALL_THRESHOLD;
     if stalled {
         p.last_stall_time = now;
     }
     stalled
-}
-
-/// port: BasePlayer.get_isStalled — no tick for over `rpcstallthreshold` (dead or asleep: never, and the
-/// stall time resets); stamps `lastStallTime`.
-#[crate::probe::hit]
-pub fn is_stalled(world: &mut World, player: Entity) -> bool {
-    let now = time(world);
-    world.get_mut::<Player>(player).is_some_and(|mut p| is_stalled_at(&mut p, now))
 }
 
 /// port: BasePlayer.ApplyStallProtection

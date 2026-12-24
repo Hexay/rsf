@@ -214,48 +214,36 @@ pub fn send_network_update_immediate(world: &mut World, e: Entity) {
 /// players whose tick moved or turned them (FinalizeTickParallel's `toBroadcastIndices`, not
 /// gated on `serverTickInterval`), EntityPosition to the group's subscribers, the owner
 /// included (with server occlusion: its `unoccludedSubscribers`), stalled ones left out,
-/// ReliableUnordered + Immediate. Each also `TryScheduleUpdateNetworkGroup`s — a turn alone starts the 5 s group invoke too.
+/// ReliableUnordered + Immediate. Each also `TryScheduleUpdateNetworkGroup`s — a turn alone starts
+/// the 5 s group invoke too.
 /// TODO(exact): each one's `NpcFireManager.Move` (a burning player's fire stays where it was added).
 #[crate::probe::hit]
-pub fn send_network_positions(
-    mut commands: Commands,
-    mut players: ParamSet<(Query<MovedPlayer, With<PositionDirty>>, Query<&mut Player>)>,
-    index: Res<SubscriberIndex>,
-    groups: Res<Groups>,
-    occl: Option<Res<Occlusion>>,
-    time: Res<SimTime>,
-    start: Option<Res<crate::determinism::start::StartFrame>>,
-    mut outbox: ResMut<Outbox>,
-) {
-    let stamp = crate::determinism::start::frame_time_of(start.as_deref(), &time);
-    let mut sends = Vec::new();
-    let moved = players.p0();
-    let mut moved: Vec<_> = moved.iter().collect();
-    moved.sort_by_key(|(_, n, _, _, _)| n.id);
-    for (e, net, tf, p, pending) in moved {
-        commands.entity(e).remove::<PositionDirty>();
-        if !calling(pending) {
-            commands.entity(e).insert(PendingGroupUpdate {
-                at: Some(time.seconds() + GROUP_UPDATE_DELAY),
-                calling: true,
-            });
+pub fn send_network_positions(world: &mut World) {
+    let time = world.resource::<SimTime>();
+    let stamp = crate::determinism::start::frame_time_of(world.get_resource(), time);
+    let due = time.seconds() + GROUP_UPDATE_DELAY;
+    let mut moved = super::net_cached::with_query::<MovedPlayer, With<PositionDirty>, _>(world, |q, world| {
+        let sends = q.iter(world).map(|(e, net, tf, p, pending)| {
+            let at = crate::parent::network_position(p, tf);
+            (e, net.clone(), at, p.view_angles, crate::occlusion::supports(p), calling(pending))
+        });
+        sends.collect::<Vec<_>>()
+    });
+    moved.sort_by_key(|(_, n, ..)| n.id);
+    for (e, net, at, view_angles, occluded, calling) in moved {
+        world.entity_mut(e).remove::<PositionDirty>();
+        if !calling {
+            world.entity_mut(e).insert(PendingGroupUpdate { at: Some(due), calling: true });
         }
         let Some(g) = net.group else { continue };
-        let to = occl
-            .as_ref()
-            .filter(|_| crate::occlusion::supports(p))
-            .and_then(|o| o.unoccluded(net.id.0))
-            .unwrap_or(groups.subscribers(g));
-        sends.push((net.clone(), to, crate::parent::network_position(p, tf), p.view_angles));
-    }
-    let mut viewers = players.p1();
-    for (net, to, at, view_angles) in sends {
-        let mut to = to.to_vec();
+        let occl = world.get_resource::<Occlusion>().filter(|_| occluded);
+        let seen_by = occl.and_then(|o| o.unoccluded(net.id.0));
+        let mut to = seen_by.unwrap_or(world.resource::<Groups>().subscribers(g)).to_vec();
         to.retain(|c| {
-            let viewer = index.0.get(c).and_then(|&v| viewers.get_mut(v).ok());
-            !viewer.is_some_and(|mut p| super::player_stall::is_stalled_at(&mut p, stamp))
+            let viewer = world.resource::<SubscriberIndex>().0.get(c).copied();
+            !viewer.is_some_and(|v| super::player_stall::is_stalled(world, v))
         });
-        send_position(&mut outbox, &to, &net, at, view_angles, stamp);
+        send_position(&mut world.resource_mut::<Outbox>(), &to, &net, at, view_angles, stamp);
     }
 }
 
