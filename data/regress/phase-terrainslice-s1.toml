@@ -23,7 +23,7 @@ console = false
 "window.sav" = "d96214c3058d8db4004012111052f1d3d9484e1bb8c6e0ae347fb08dd5c52a97"
 
 [expect]
-max_differ = 22
+max_differ = 21
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 178
@@ -259,6 +259,7 @@ absent = [
     "rpc itemcmd extra destroy mobileinventory.entity @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc rpc_wantsmount extra destroy mobileinventory.entity @ ptboat: -",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ metalshield.entity: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "rpc rpc_setendpoint missing rpc client_stoparming @ tincan.alarm.deployed: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -275,7 +276,6 @@ causes = [
     "rpc rpc_openfuel missing update @ batteringram.entity: AntiHack ReloadHack: Request skipped (legacybow.entity)",
     "rpc rpc_openloot missing rpc client_recievelocalrelationships @ tincan.alarm.deployed: -",
     "rpc rpc_pump missing update @ waterwellstatic: Rust.Ai.Gen#.LivestockAnimal.RPC_Lead: MaxDistance { max: #.#, check_parent: false }",
-    "rpc rpc_setendpoint missing rpc client_stoparming @ tincan.alarm.deployed: -",
     "rpc rpc_wantsdismount missing destroy oceanwreckbuoy @ magnetcrane.entity: -",
     "rpc rpc_wantsmount extra update @ pedaltrike: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc forcepositiontoparentoffset @ 1module_taxi: RPC_WantsMount: IsVisible(#)",

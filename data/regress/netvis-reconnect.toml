@@ -185,6 +185,7 @@ absent = [
     "ConsoleCommand missing rpc addui @ -: RPC_StartClimb: not mounted",
     "ConsoleCommand missing rpc destroyui @ -: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
 ]
 causes = [
     "ConsoleCommand extra effect generic1 @ -: -",
@@ -197,7 +198,6 @@ causes = [
     "ConsoleCommand missing destroy @ -: MoveItem: no container #",
     "ConsoleCommand missing destroy @ -: SV_Drink refused at Vec# { x: #.#, y: #.#, z: #.# } (player at Vec# { x: #.#, y: #.#, z: #.# })",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand missing spawn building_planner.entity @ -: -",
     "rpc cancelclicked extra rpc updateditemcontainer @ modular_car_1mod_trade: ShopFront.CancelClicked: IsVisible(#.#)",
     "rpc itemcmd extra effect generic1 @ -: -",

@@ -105,14 +105,14 @@ pub(super) fn cancel_weapon_tick(world: &mut World, e: Entity) {
 
 /// An `InvokeHandler` action of a SAM; `false`: not one of these.
 pub fn run_invoke(world: &mut World, e: Entity, method: &str) -> bool {
-    if world.get::<Sam>(e).is_none() {
-        return false;
-    }
-    match method {
-        TARGET_SCAN => scan::target_scan(world, e),
-        WEAPON_TICK => weapon::weapon_tick(world, e),
-        SELF_HEAL => super::heal::self_heal(world, e),
+    let run: fn(&mut World, Entity) = match method {
+        TARGET_SCAN => scan::target_scan,
+        WEAPON_TICK => weapon::weapon_tick,
+        SELF_HEAL => super::heal::self_heal,
         _ => return false,
+    };
+    if world.get::<Sam>(e).is_some() {
+        run(world, e);
     }
     true
 }

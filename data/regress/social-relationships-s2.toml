@@ -23,7 +23,7 @@ console = false
 "window.sav" = "4023c652423754d33c03c7406073fe73d8471e58c6d536b4684bf1f63793a2f0"
 
 [expect]
-max_differ = 53
+max_differ = 52
 max_unmapped = 16
 max_kicked = 0
 max_unequal_probes = 615
@@ -525,6 +525,7 @@ absent = [
     "rpc broadcastsignalfromclient missing rpc clientupdateshieldpowertime @ woodenshield.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
+    "rpc startopendesigner missing rpc opendesigner @ mortarpattern: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: -#.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -570,7 +571,6 @@ causes = [
     "rpc server_requesttrees missing rpc client_receivevalidmissionstates @ tree_manager: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "rpc server_setdir extra update @ electric.spotlight.deployed: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "rpc server_setplayerrole extra spawn homing_missile_launcher.entity @ clan_manager: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
-    "rpc startopendesigner missing rpc opendesigner @ mortarpattern: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: -#.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc sv_requestfile extra update @ homing_missile_launcher.entity: -",
     "rpc sv_requestfile missing destroy mortar_shell_basic @ hull.triangle: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]

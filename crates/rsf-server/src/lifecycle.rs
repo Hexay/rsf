@@ -30,6 +30,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     crate::entity::tree_spawn::on_tree_spawned(world, e);
     crate::loot::server_init(world, e);
     crate::loot::hackable::server_init(world, e);
+    crate::loot::freeable::server_init(world, e);
     crate::loot::container_io::server_init(world, e);
     crate::events::server_init(world, e);
     crate::stability::server_init(world, e);
@@ -40,6 +41,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     crate::entity::invoke_fixed::server_init(world, e);
     crate::deployable::server_init(world, e);
     crate::io::spawn::server_init(world, e);
+    crate::deployable::car_lift::server_init(world, e);
     crate::loot::fridge::server_init(world, e);
     crate::entity::init_flags::server_init(world, e);
     crate::io::industrial::server_init(world, e);
@@ -113,7 +115,7 @@ pub fn init_restored(world: &mut World) {
         crate::npc::spawn::restored_start_health(world, e);
         crate::spawn_group::npc_restored_server_init(world, e);
         // SaveRestore.Load's `Load(fromDisk)` after Spawn: its StartSleeping
-        crate::entity::respawn::loaded_sleeper_scheduled_death(world, e);
+        crate::entity::scheduled_death::loaded_sleeper(world, e);
         // SaveRestore.Load's `Spawn()`: after ServerInit
         crate::entity::components_port::broadcast_on_parent_spawning(world, e);
     }

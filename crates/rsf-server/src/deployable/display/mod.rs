@@ -2,6 +2,7 @@
 //! terminals and camper beds are not ported (docs/server/DEPLOYABLES.md); mannequins and weapon
 //! racks are `deployable::racks`, mailboxes `deployable::mailbox`.
 
+pub mod confetti;
 mod misc;
 pub mod shopfront;
 pub mod stash;
@@ -44,6 +45,7 @@ pub fn handler(key: &str) -> Option<Handler> {
         "VendingMachine.RPC_UpdateShopName" => vending_admin::update_shop_name,
         "ShopFront.AcceptClicked" => shopfront::accept_clicked,
         "ShopFront.CancelClicked" => shopfront::cancel_clicked,
+        "ConfettiCannon.Blast" => confetti::rpc_blast,
         "StashContainer.RPC_HideStash" => stash::hide_stash,
         "DoorCloser.RPC_Take" => misc::door_closer_take,
         _ => return None,
@@ -65,10 +67,14 @@ pub enum Timer {
     SendClose,
     /// on the door: `ForceOpenNPCDoor`
     CloseRequest,
+    TriggerBlast,
+    ClearBusy,
 }
 
 impl Timer {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 10] = [
+        Self::TriggerBlast,
+        Self::ClearBusy,
         Self::CheckStashReveal,
         Self::CompletePendingOrder,
         Self::InvisibleCompletePendingOrder,
@@ -89,6 +95,8 @@ impl Timer {
             Self::CheckStashReveal => "BasePlayer.CheckStashRevealInvoke",
             Self::SendClose => "DoorCloser.SendClose",
             Self::CloseRequest => "Door.CloseRequest",
+            Self::TriggerBlast => "ConfettiCannon.TriggerBlast",
+            Self::ClearBusy => "ConfettiCannon.ClearBusy",
             // its own lockstep path: `lockstep_install`, `hand_install_to_lockstep`
             Self::InstallFromVendingOrders => return None,
         })
@@ -118,6 +126,8 @@ pub fn run_timer(world: &mut World, e: Entity, t: Timer) {
         Timer::CompleteTrade => shopfront::complete_trade(world, e),
         Timer::RemoveFromNetworkRange => stash::remove_from_network_range(world, e),
         Timer::CheckStashReveal => stash::check_stash_reveal(world, e),
+        Timer::TriggerBlast => confetti::trigger_blast(world, e),
+        Timer::ClearBusy => confetti::clear_busy(world, e),
         Timer::SendClose => crate::base::door_model::closer_send_close(world, e),
         Timer::CloseRequest => {
             crate::base::door_model::with_door(world, e, |env, d| rsf_deploy::doors::close_request(env, d));

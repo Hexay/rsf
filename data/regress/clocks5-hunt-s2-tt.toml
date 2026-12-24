@@ -28,7 +28,7 @@ console = false
 "window.sav" = "d25008465667d49e8c8af24c56bdc9f3e11aa64b1497b9aa16fe9defa03f5456"
 
 [expect]
-max_differ = 28
+max_differ = 23
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 17
@@ -44,24 +44,24 @@ absent = [
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     'rpc server_addmarker missing rpc client_receivemarkers @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
     "rpc server_addmarker missing rpc client_receivemarkers @ -: player hurt: # type # health # [player #]",
+    "ConsoleCommand extra destroy building_planner.entity @ -: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing destroy @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc doimmediatedemolish missing destroy modular_car_i4_engine_storage @ modular_car_i4_engine_storage: player hurt: #.# type # health #.# [player #]",
+    "rpc playerattack missing destroy modular_car_i4_engine_storage @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
+    "rpc requestdeployandeditboat missing destroy @ steeringwheel.deployed: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
-    "ConsoleCommand extra destroy building_planner.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: -",
-    "ConsoleCommand missing destroy @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy sheep @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing destroy squirrel @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc dodemolish missing spawn pistol_revolver.entity @ industrialcrafter.deployed: DoDemolish rejected: CanDemolish",
-    "rpc doimmediatedemolish missing destroy modular_car_i4_engine_storage @ modular_car_i4_engine_storage: player hurt: #.# type # health #.# [player #]",
     "rpc doimmediatedemolish missing rpc client_receiveteaminfo @ sign.post.town: player hurt: #.# type # health #.# [player #]",
     "rpc doplace missing rpc client_receiveteaminfo @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
     "rpc dragrpc extra rpc updateditemcontainer @ community: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc moveitem extra rpc client_receiveteaminfo @ -: player hurt: #.# type # health #.# [player #]",
     "rpc moveitem missing rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc playerattack extra rpc signalfromserverex @ player: -",
-    "rpc playerattack missing destroy modular_car_i4_engine_storage @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
-    "rpc requestdeployandeditboat missing destroy @ steeringwheel.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_openloot extra spawn pistol_revolver.entity @ industrialcrafter.deployed: -",
     "rpc rpc_pump missing update @ waterwellstatic: -",
     "rpc rpc_updatesplinedistance extra destroy sheep @ pooltable.mountable: PooltableMountable.RPC_UpdateSplineDistance: FromMounted",

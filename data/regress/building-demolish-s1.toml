@@ -23,7 +23,7 @@ console = false
 "window.sav" = "02f8c4be1c123df44240db31021f0125ae04e7c0353c00c55f88b3520b8023c7"
 
 [expect]
-max_differ = 100
+max_differ = 95
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -349,6 +349,10 @@ absent = [
     "rpc server_setdir missing effect electric-spotlight-reorient @ electric.spotlight.deployed: -",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: ConfettiCannon.Blast: IsVisible(#.#)",
+    "rpc setshellfuselength missing update @ mortarpattern: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc server_setanimationstyle missing update @ xmas.advanced.lights.deployed: -",
+    "rpc server_startdeploying missing rpc client_startdeploying @ xmas.advanced.lights.deployed: body #: quiet in vanilla, no whole-window subscriber; starts changed",
+    "rpc server_stopdeploying missing rpc client_stopdeploying @ xmas.advanced.lights.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy siegetower.drawbridge_01 @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/siegeweapons/catapult/catapult.entity.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
@@ -423,10 +427,6 @@ causes = [
     "rpc server_getleaderboard missing rpc client_clearteam @ clan_manager: Signage.UnLockSign: CanUnlockSign",
     "rpc server_requesttrees missing destroy @ tree_manager: -",
     "rpc server_requesttrees missing rpc client_receivevalidmissionstates @ tree_manager: -",
-    "rpc server_setanimationstyle missing update @ xmas.advanced.lights.deployed: -",
-    "rpc server_startdeploying missing rpc client_startdeploying @ xmas.advanced.lights.deployed: body #: quiet in vanilla, no whole-window subscriber; starts changed",
-    "rpc server_stopdeploying missing rpc client_stopdeploying @ xmas.advanced.lights.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc setshellfuselength missing update @ mortarpattern: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc setwantson missing rpc updateditemcontainer @ spookyspeaker: -",
     "rpc startdurationplace missing effect decal_bullet_flesh_exit_01 @ wallpaper.tool.entity: -",
     "rpc sv_openstorage extra rpc updateditemcontainer @ drone.deployed: body #: quiet in vanilla, no whole-window subscriber; starts changed",

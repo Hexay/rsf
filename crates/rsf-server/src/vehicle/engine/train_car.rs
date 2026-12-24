@@ -1,5 +1,5 @@
-//! `TrainCar`'s spawn-time side: `ServerInit`'s invokes (cadence only: `UpdateClients` and
-//! `DecayTick` bodies are not ported), `Spawn`'s snap onto the track (`train_track`) and the
+//! `TrainCar`'s spawn-time side: `ServerInit`'s invokes (`UpdateClients` runs in `vehicle::update`,
+//! `DecayTick` is `train_decay`),`Spawn`'s snap onto the track (`train_track`) and the
 //! spawned car's `baseTrain` save.
 
 use bevy_ecs::prelude::*;

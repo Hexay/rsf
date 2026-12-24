@@ -1,9 +1,14 @@
 //! A spawned `ModularCar`'s items: the `ModularVehicleInventory` (module and chassis containers,
 //! the chassis item), a module item before each preset module's entity (the car's template
 //! children), and the admin bonus (fuel, engine parts). A loaded car's: `modular_load`. Module
-//! editing and the lift are not ported.
+//! editing on a lift: `edit`.
 
+pub mod edit;
+mod lift_fields;
+pub mod lift_hold;
 pub mod lock;
+pub(crate) mod vector;
+pub(crate) mod vector_items;
 
 use bevy_ecs::prelude::*;
 
@@ -64,7 +69,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         let _ = chassis.insert(item);
     }
     world.entity_mut(e).insert(ModularInventory { modules, chassis, attached: Vec::new() });
-    let Some(s) = m.spawn.filter(|s| s.configurations > 0) else { return };
+    let Some(s) = m.spawn.filter(|s| s.configurations > 0) else { return schedule_decay(world, e) };
     let roll = crate::rand::range_int(world, SPAWN_ROLLS, 0, s.configurations);
     let car = crate::entity::spawn::template_id(world, e);
     let preset = world.get_resource::<ModuleData>().zip(car).and_then(|(d, c)| d.presets.get(&c)?.get(roll as usize).cloned());
@@ -77,17 +82,15 @@ pub fn server_init(world: &mut World, e: Entity) {
     }
 }
 
-/// The end of SpawnPreassignedModules, `Invoke(HandleAdminBonus, 0)` (after the modules' own
-/// ServerInit invokes), then ServerInit's decay draw.
-pub fn after_preset(world: &mut World, car: Entity) {
-    crate::entity::invoke_lockstep::invoke(world, car, Invoke::AdminBonus, 0.0);
-    decay_draw(world);
+fn schedule_decay(world: &mut World, car: Entity) {
+    super::decay::schedule_decay(world, car, super::decay::CAR, "ModularCar.ServerInit");
 }
 
-/// ModularCar.ServerInit's `InvokeRandomized(DecayTick, Random.Range(30, 60), 60, 6)` draw, after
-/// SpawnPreassignedModules. TODO: the invoke itself for a fresh car (clocks::decay has loaded ones).
-pub fn decay_draw(world: &mut World) {
-    crate::rand::unpinned_range(world, "ModularCar.ServerInit", 30.0, 60.0);
+/// The end of SpawnPreassignedModules,`Invoke(HandleAdminBonus, 0)` (after the modules' own
+/// ServerInit invokes), then ServerInit's DecayTick.
+pub fn after_preset(world: &mut World, car: Entity) {
+    crate::entity::invoke_lockstep::invoke(world, car, Invoke::AdminBonus, 0.0);
+    schedule_decay(world, car);
 }
 
 /// port: ModularCar.SpawnPreassignedModules — its per-socket `ItemManager.Create` (condition × the start health
@@ -116,17 +119,21 @@ pub fn before_module(world: &mut World, car: Entity, module: u32, socket: Option
 }
 
 /// port: BaseModularVehicle.SetUpModule — `InitializeHealth(item condition)` (the template
-/// child's own saved health is the truth run's roll), a network update when below max, and its
-/// OnHealthChanged's RefreshConditionals.
-#[crate::probe::hit]
+/// child's own saved health is the truth run's roll) and a network update when below max.
+#[crate::probe::hit(vector = vector::set_up)]
 pub fn set_up_module(world: &mut World, module: Entity, condition: f32) {
     let max = super::prefab(world, module).map(|i| i.id).and_then(|id| crate::combat::hurt::vehicle_module_max_health(world, id));
-    let Some(mut c) = world.get_mut::<crate::combat::hurt::Combat>(module) else { return };
-    c.health = condition;
-    c.dead = false;
+    if crate::combat::hurt::store_health(world, module, condition).is_none() {
+        return;
+    }
+    crate::combat::hurt::set_dead(world, module, false);
     if max.is_some_and(|m| condition < m) {
         world.entity_mut(module).insert(NetworkDirty);
     }
+}
+
+/// The invoked ModuleEntityAdded's RefreshConditionals, which sees the item's health.
+pub fn refresh_after_set_up(world: &mut World, module: Entity) {
     if let Some(car) = crate::entity::bounds::parent_entity(world, module) {
         super::conditionals::refresh_car(world, car);
         super::conditionals::camper::post_conditional_refresh(world, module);

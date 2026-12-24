@@ -23,7 +23,7 @@ console = false
 "window.sav" = "f7d1aa1b08c03640d37d98403e110005f33c3fabf7b08be1a373685ffbec9cc5"
 
 [expect]
-max_differ = 66
+max_differ = 62
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 35
@@ -388,11 +388,13 @@ absent = [
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: player hurt: # type # health # [player #]",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ metalshield.entity: AntiHack ReloadHack: Fractional reload not allowed (minigun.entity)",
+    "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra destroy building_planner.entity @ -: player hurt: # type # health # [player #]",
+    "rpc broadcastsignalfromclient missing destroy dpvfuelstorage @ piano.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
+    "rpc rpc_pickupstart missing destroy dpvfuelstorage @ dpv.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
-    "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra destroy building_planner.entity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand extra rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_batteringramupdate @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing console chat.add @ -: -",
@@ -416,7 +418,6 @@ causes = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
     "rpc broadcastsignalfromclient extra rpc updateditemcontainer @ microphonestand.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc broadcastsignalfromclient extra update @ hosetool.entity: -",
-    "rpc broadcastsignalfromclient missing destroy dpvfuelstorage @ piano.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc broadcastsignalfromclient missing rpc signalfromserverex @ pedaltrike: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc doimmediatedemolish extra rpc forcepositiontoparentoffset @ modular_car_fuel_storage: RPC # rejected: MaxDistance(#)",
     "rpc doimmediatedemolish missing rpc signalfromserverex @ electrical.branch.deployed: RPC_WantsMount: not mounted in the recording [user #]",
@@ -432,7 +433,6 @@ causes = [
     "rpc rpc_assist missing rpc signalfromserverex @ player: PlayerAttack: IsActiveItem failed",
     "rpc rpc_configureframe missing rpc client_setjustattacked @ goldframe.xxl: player hurt: # type # health # [player #]",
     "rpc rpc_hack missing rpc signalfromserverex @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
-    "rpc rpc_pickupstart missing destroy dpvfuelstorage @ dpv.deployed: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc rpc_requestchangecolor missing rpc updateditemcontainer @ hosetool.entity: -",
     "rpc rpc_setendpoint missing rpc client_remotecancelledgesture @ tincan.alarm.deployed: StaticInstrument.Server_StopNote: FromMounted",
     "rpc rpc_takelock missing rpc signalfromserverex @ lock.code: PlayerAttack: IsActiveItem failed",

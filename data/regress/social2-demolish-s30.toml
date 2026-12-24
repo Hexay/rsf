@@ -21,11 +21,11 @@ console = false
 "window.sav" = "423ad9a863f6ce731a3bbb8fe84e8d6d2a0b54f0947d89087e85d51898d07b27"
 
 [expect]
-max_differ = 18
+max_differ = 16
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 210
+max_state_diffs = 209
 max_payload_diffs = 83
 absent = [
     "rpc server_clearpointsofinterest missing rpc client_receiveteaminfo @ -: -",
@@ -163,6 +163,7 @@ absent = [
     "rpc server_setdir missing effect electric-spotlight-reorient @ electric.spotlight.tripod.deployed: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra destroy cupboard.tool.retro.deployed @ -: player hurt: # type # health # [player #]",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ metalshield.entity: player hurt: #.# type # health #.# [player #]",
+    "rpc rpc_startkeycodeentry missing update @ electrical.modularcarlift.deployed: -",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.retro.deployed @ -: -",
@@ -177,7 +178,6 @@ causes = [
     "rpc moveitem extra rpc client_receiveteaminfo @ -: DoDemolish rejected: CanDemolish",
     "rpc rpc_pickupstart missing destroy cupboard.tool.retro.deployed @ cupboard.tool.retro.deployed: -",
     "rpc rpc_setendpoint missing rpc client_stoparming @ tincan.alarm.deployed: -",
-    "rpc rpc_startkeycodeentry missing update @ electrical.modularcarlift.deployed: -",
     "rpc rpc_startpickup missing rpc client_receiveteaminfo @ collectableegg: -",
     "rpc rpc_wantsmount missing rpc client_receiveteaminfo @ xylophone.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_playnote extra rpc client_receiveteaminfo @ xylophone.deployed: StaticInstrument.Server_PlayNote: FromMounted",

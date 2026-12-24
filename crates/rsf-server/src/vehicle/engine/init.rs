@@ -90,6 +90,8 @@ pub fn server_init(world: &mut World, e: Entity) {
             human: f.human.map(|(percent_food, ..)| rsf_vehicle::human::Human { vehicle: net.id.0, percent_food }),
             ..Default::default()
         },
+        // ModularCar.ServerInit: `lastEngineOnTime = realtimeSinceStartup`
+        car: rsf_vehicle::car::Car { last_engine_on_time: crate::sim::real_time(world, now), ..Default::default() },
         heli: rsf_vehicle::heli::Heli {
             fuel_per_sec: f.max_fuel_per_sec,
             lift_dot_max: f.lift_dot_max,

@@ -24,7 +24,7 @@ console = false
 "window.sav" = "6f5ee610757b0430d405cf16d7c081fe2e251daabef5468a42e9c0b931bfa3bb"
 
 [expect]
-max_differ = 14
+max_differ = 8
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -145,19 +145,19 @@ absent = [
     "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: player hurt: #.# type # health #.# [player #]",
     "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
-]
-causes = [
+    "rpc doimmediatedemolish extra console gametip.showtoast_translated @ wall.frame.shopfront.metal: -",
+    "rpc rpc_openloot extra rpc rpc_openlootpanel @ wall.frame.shopfront.metal: -",
     "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing destroy @ -: player hurt: # type # health #.# [player #]",
+    "rpc rpc_openloot missing update @ electrical.modularcarlift.deployed: -",
+    "rpc rpc_startkeycodeentry missing update @ electrical.modularcarlift.deployed: -",
+]
+causes = [
     "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect attack @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing effect water-enter-exit @ -: -",
     "ConsoleCommand missing effect water-enter-exit @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
-    "rpc doimmediatedemolish extra console gametip.showtoast_translated @ wall.frame.shopfront.metal: -",
-    "rpc rpc_openloot extra rpc rpc_openlootpanel @ wall.frame.shopfront.metal: -",
-    "rpc rpc_openloot missing update @ electrical.modularcarlift.deployed: -",
-    "rpc rpc_startkeycodeentry missing update @ electrical.modularcarlift.deployed: -",
     "rpc server_getinvitations missing effect attack @ clan_manager: -",
 ]
 accepted = [

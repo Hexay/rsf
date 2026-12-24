@@ -23,7 +23,7 @@ console = false
 "window.sav" = "9051aebbda0a1ebb469076a8f2547510e4f43419c3a773ab316c911fae09aeb8"
 
 [expect]
-max_differ = 7
+max_differ = 4
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2688
@@ -52,14 +52,14 @@ absent = [
     "rpc moveitem missing destroy @ -: -",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
-]
-causes = [
     "ConsoleCommand extra destroy @ -: -",
     "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "rpc server_reloadstart extra destroy @ ballistagun.static.entity: -",
+]
+causes = [
     "ConsoleCommand missing spawn 50cal.left.entity @ -: -",
     'rpc doplace missing destroy junkpile_a @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc moveitem missing destroy junkpile_b @ -: -",
-    "rpc server_reloadstart extra destroy @ ballistagun.static.entity: -",
     "rpc server_requestcast missing destroy wolf2 @ fishing_rod.entity: -",
 ]
 accepted = [

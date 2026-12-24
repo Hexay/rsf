@@ -12,6 +12,7 @@ use serde_json::Value;
 use crate::probe::{V, inventory};
 use crate::vector::Leaf;
 use crate::vehicle::engine::Engine;
+use crate::vehicle::engine::train_decay::{TrainDecay, front_track};
 
 /// A host without the model (a vector bench's bare entity) is unmodelled there, not a failed restore.
 const UNMODELLED: &str = crate::vector::fields::UNMODELLED;
@@ -219,6 +220,48 @@ inventory::submit! {
         read: |w, e| crate::deployable::ctx::is(w, e, "TrainCar").then_some(V::F32(crate::vehicle::engine::train_car::DECAY_TICK_SPACING)),
         set: None,
     }
+}
+
+fn train_decay(w: &World, e: Entity) -> Option<&TrainDecay> {
+    w.get::<crate::vehicle::Vehicle>(e).filter(|_| crate::deployable::ctx::is(w, e, "TrainCar")).map(|v| &v.train_decay)
+}
+
+fn set_train_decay<T: Leaf>(w: &mut World, e: Entity, j: &Value, f: fn(&mut TrainDecay, T)) -> Result<(), String> {
+    let x = T::from_json(j, w)?;
+    train_decay(w, e).ok_or(UNMODELLED)?;
+    f(&mut w.get_mut::<crate::vehicle::Vehicle>(e).ok_or(UNMODELLED)?.train_decay, x);
+    Ok(())
+}
+
+/// field: TrainCar.decayingFor
+inventory::submit! {
+    crate::watch::Field { path: "decayingFor", read: |w, e| train_decay(w, e).map(|d| V::F32(d.decaying_for)), set: Some(|w, e, j| set_train_decay(w, e, j, |d, x| d.decaying_for = x)) }
+}
+
+/// field: TrainCar.lastDecayTick
+inventory::submit! {
+    crate::watch::Field { path: "lastDecayTick", read: |w, e| train_decay(w, e).map(|d| V::F32(d.last_tick)), set: Some(|w, e, j| set_train_decay(w, e, j, |d, x| d.last_tick = x)) }
+}
+
+/// field: TrainCar.spawnOrigin
+inventory::submit! {
+    crate::watch::Field { path: "spawnOrigin", read: |w, e| train_decay(w, e).map(|d| V::from(d.spawn_origin)), set: Some(|w, e, j| set_train_decay(w, e, j, |d, x| d.spawn_origin = x)) }
+}
+
+/// field: CompleteTrain.disposed
+inventory::submit! {
+    // ours' train is rebuilt from the couplings at each use, never a stale object
+    crate::watch::Field { path: "completeTrain.disposed", read: |w, e| train_decay(w, e).map(|_| V::Bool(false)), set: None }
+}
+
+/// field: TrainTrackSpline.isStation
+inventory::submit! {
+    crate::watch::Field { path: "_frontTrackSection.isStation", read: |w, e| front_track(w, e).map(|s| V::Bool(s.is_station)), set: None }
+}
+
+/// field: TrainTrackSpline.aboveGroundSpawn
+inventory::submit! {
+    crate::watch::Field { path: "_frontTrackSection.aboveGroundSpawn", read: |w, e| front_track(w, e).map(|s| V::Bool(s.above_ground_spawn)), set: None }
 }
 
 /// field: BuildingBlock.forceSkinRefresh

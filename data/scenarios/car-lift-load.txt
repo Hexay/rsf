@@ -1,0 +1,11 @@
+# Boots car-lift.txt's det-end.sav (SAVE=…, beside the m2 .map): lift F with a bare chassis up on it and G with a
+# finished car find their cars again; then G is opened. RSF_TAP_LIFT=1 FRAMES=auto.
+1 ai.think false
+1 rsf.tag F ModularCarGarage 13 0 -111
+1 rsf.tag G ModularCarGarage 33 0 -123
+1 rsf.tag cF ModularCar 13 0 -111
+1 rsf.tag cG ModularCar 33 0 -123
+64 rsf.spawn pG assets/prefabs/player/player.prefab 33 -125.2 0 2.5
+97 rsf.call G PlayerOpenLoot pG
+163 rsf.call G PlayerStoppedLooting pG
+256 rsf.end

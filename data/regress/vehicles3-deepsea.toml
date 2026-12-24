@@ -23,12 +23,12 @@ console = false
 "window.sav" = "198c1c2ad8880a4ac0c7d622e612def9b841484295caeeddb9f8552b5c9bffb9"
 
 [expect]
-max_differ = 28
+max_differ = 22
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 178
-max_payload_diffs = 95
+max_payload_diffs = 94
 absent = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_j.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy lock.code.a.pilot @ -: FlameThrower.TogglePilotLight: IsActiveItem",
@@ -137,6 +137,12 @@ absent = [
     "rpc rpc_wantsdismount missing update @ magnetcrane.entity: -",
     "rpc server_addsavednumber extra destroy batteringram.head @ mobilephone.weapon: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "ConsoleCommand missing rpc endhosting @ -: -",
+    "rpc doimmediatedemolish missing destroy modular_car_2mod_fuel_tank @ modular_car_2mod_fuel_tank: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc itemcmd missing destroy modular_car_2mod_fuel_tank @ -: -",
+    "rpc reload missing rpc destroyentity @ thompson.entity: AntiHack ReloadHack: Request skipped (thompson.entity)",
+    "rpc rpc_wantsmount missing rpc beginhosting @ chippyarcademachine: -",
+    "rpc sv_requestfile missing rpc getsnapshotfromserver @ thompson.entity: -",
 ]
 causes = [
     "ConsoleCommand extra spawn door.double.hinged.bardoors @ -: -",
@@ -146,24 +152,18 @@ causes = [
     "ConsoleCommand missing effect fleshbloodimpact @ -: DismountPlayer: invalid dismount point, killing the player",
     "ConsoleCommand missing effect metal1 @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_fuel_tank.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing rpc endhosting @ -: -",
     "ConsoleCommand missing rpc forceresetrotation @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing rpc forceresetrotation @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing spawn mace.baseballbat @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc doimmediatedemolish missing destroy modular_car_2mod_fuel_tank @ modular_car_2mod_fuel_tank: AntiHack ProjectileHack: Missing ID (#)",
     "rpc doreload missing rpc updateditemcontainer @ flamethrower.entity: -",
-    "rpc itemcmd missing destroy modular_car_2mod_fuel_tank @ -: -",
     "rpc paste missing destroy player @ copy_paste: player hurt: # type # health # [player #]",
-    "rpc reload missing rpc destroyentity @ thompson.entity: AntiHack ReloadHack: Request skipped (thompson.entity)",
     "rpc reqlighttoggleentity missing effect metal1 @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_camper.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc rpc_pickupstart missing update @ batteringram.entity: -",
     "rpc rpc_wantsdismount missing rpc updateditemcontainer @ drumkit.deployed: -",
-    "rpc rpc_wantsmount missing rpc beginhosting @ chippyarcademachine: -",
     "rpc rpc_wantsmount missing rpc forcepositionto @ scraptransporthelicopter: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_cancelreload missing update @ catapult.entity: siege RPC: attribute guard",
     "rpc startreload missing spawn playerboat_privilege @ pistol_revolver.entity: RPC #: IsActiveItem failed",
-    "rpc sv_requestfile missing rpc getsnapshotfromserver @ thompson.entity: -",
     "rpc useself missing rpc updateditemcontainer @ syringe_medical.entity: -",
 ]
 accepted = [

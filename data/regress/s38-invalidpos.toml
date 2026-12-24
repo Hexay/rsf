@@ -24,7 +24,7 @@ frame_grid = true
 "window.sav" = "f9638f75d6ced41734030cf9573e020a348fd81078d1f5dee77928fceaf1c303"
 
 [expect]
-max_differ = 24
+max_differ = 22
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
@@ -75,6 +75,8 @@ absent = [
     "ConsoleCommand missing rpc addui @ -: ConfettiCannon.Blast: IsVisible(#.#)",
     "rpc server_addmarker missing console gametip.showtoast_translated @ -: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "rpc dodeploy extra destroy generic_deploy @ generic_deploy: -",
+    "rpc doplace extra destroy building_planner.entity @ building_planner.entity: -",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
@@ -85,8 +87,6 @@ causes = [
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc dodeploy extra destroy generic_deploy @ generic_deploy: -",
-    "rpc doplace extra destroy building_planner.entity @ building_planner.entity: -",
     "rpc itemcmd missing rpc updateditemcontainer @ -: -",
     "rpc server_getclan missing rpc client_receiveactionresult @ clan_manager: -",
 ]

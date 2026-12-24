@@ -70,6 +70,7 @@ pub fn spawn(world: &mut World, disk: &ProtoEntity) -> Entity {
         fall: None,
         grid_cell: Some(crate::entity::player_grid::cell(pos)),
         heavy_landing: false,
+        paintball_color: bp.paintball_color,
     };
     let net = Networkable {
         id,
@@ -187,6 +188,7 @@ pub fn on_disconnected(world: &mut World, e: Entity) -> bool {
     crate::entity::inventory_tick::cancel_updates(world, e);
     if world.get::<Player>(e).is_some_and(|p| !p.has(flags::SLEEPING)) {
         crate::plugins::hooks::player_sleep(world, e);
+        crate::entity::scheduled_death::schedule(world, e, false);
         crate::entity::sleep_time::on_start_sleeping(world, e);
         crate::vehicle::dismount::on_start_sleeping(world, e);
         crate::entity::server_fall::set_server_fall(world, e, true);

@@ -24,7 +24,7 @@ frame_grid = true
 "window.sav" = "4408cb2b01a60dc58689b570934fa8df463dad340eb4cb937647b2eb67150765"
 
 [expect]
-max_differ = 13
+max_differ = 12
 max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 0
@@ -171,6 +171,7 @@ absent = [
     "ConsoleCommand missing rpc destroyui @ -: -",
     "ConsoleCommand missing rpc destroyui @ -: ClanManager.Server_DeleteRole: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "rpc server_startdeploying missing rpc client_startdeploying @ xmas.advanced.lights.deployed: -",
 ]
 causes = [
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -184,7 +185,6 @@ causes = [
     "rpc rpc_knockdoor extra destroy @ door.hinged.industrial_a_c: player hurt: # type # health # [player #]",
     "rpc rpc_openloot missing rpc clientondialfailed @ telephone.deployed: -",
     "rpc server_changerelationship extra rpc client_receiveteaminfo @ relationship_manager: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
-    "rpc server_startdeploying missing rpc client_startdeploying @ xmas.advanced.lights.deployed: -",
     "rpc setcurrentuser missing rpc clientondialfailed @ telephone.deployed: -",
 ]
 accepted = [

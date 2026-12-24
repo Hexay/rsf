@@ -342,6 +342,7 @@ fn lend(world: &World, sh: &mut Shadow, a: &mut Animal, now: f64, dt: f32) {
     let ls = &mut a.ls;
     ls.h.now = now;
     ls.h.dt = dt;
+    ls.h.smooth_dt = world.resource::<crate::sim::SimTime>().smooth_delta();
     ls.own.needs = restore::needs_of(world, ls.entity);
     ls.h.last_attacked = super::host::last_attacked_of(world, ls.entity);
     if let Some(mut t) = ls.h.rand.0.get_resource_mut::<crate::sim::SimTime>() {

@@ -43,6 +43,11 @@ fn cans(world: &mut World) -> Cans {
     Cans(cans)
 }
 
+/// `wireOrigin.position`
+pub(super) fn wire_origin(world: &World, e: Entity) -> Option<Vec3> {
+    Some(position(world, e)? + rotation_of(world, e).rotate(WIRE_ORIGIN))
+}
+
 /// port: TinCanAlarm.UpdateTrigger — its volume; `None` while off.
 #[crate::probe::hit]
 fn volume(world: &World, e: Entity) -> Option<Volume> {
@@ -52,7 +57,7 @@ fn volume(world: &World, e: Entity) -> Option<Volume> {
     if end == Vec3::ZERO {
         return None;
     }
-    let origin = position(world, e)? + rotation_of(world, e).rotate(WIRE_ORIGIN);
+    let origin = wire_origin(world, e)?;
     let rotation = crate::math::rot::look_rotation(sub_v(end, origin), Vec3::UP);
     let half = v3(WIDTH, WIDTH, distance_v(end, origin)) * 0.5;
     Some(Volume::Box(Obb { center: scale_v(add_v(origin, end), 0.5), rotation, half }))

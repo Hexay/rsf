@@ -1,5 +1,5 @@
-//! Pinned NPC hits (rsf.pins `npc_hits`): vanilla's scarecrows, scientists and player turrets
-//! have AI the server does not run (the sentries it does: `clocks::sentry`), so a replay lands their recorded hits on the players at the
+//! Pinned NPC hits (rsf.pins `npc_hits`): vanilla's scarecrows and scientists
+//! have AI the server does not run, so a replay lands their recorded hits on the players at the
 //! recording's time (docs/net/replay/HOW-IT-WORKS.md § How it works (Pins)).
 
 use bevy_ecs::prelude::*;
@@ -16,8 +16,11 @@ pub struct NpcHit {
     pub userid: u64,
     pub point_start: [f32; 3],
     pub damage_type: usize,
-    /// Already after the player's protection (vanilla's `DirectionalDamage` amount).
+    /// What the hit took: after vanilla's `ScaleDamage` (the player's protection, its mount's).
     pub damage: f32,
+    /// A gun hit's `HitPositionLocal`.
+    #[serde(default)]
+    pub impact: Option<[f32; 3]>,
     /// A player-type NPC's `displayName (userID)`: the death line's killer.
     #[serde(default)]
     pub killer: Option<String>,
@@ -49,6 +52,17 @@ pub fn frame(world: &mut World) {
     }
 }
 
+/// `HitInfo.PointEnd` (the flinch's direction): `BaseProjectile.ServerUse`'s `hit.point`, `DamageUtil.RadiusDamage`'s
+/// `ClosestPoint(pos)`. `ServerUse_Strike`'s constructor (`HitInfo.Init`) leaves it zero.
+/// TODO(exact): a gun hit without `impact` (only the probes show it) keeps zero too.
+fn point_end(world: &World, e: Entity, hit: &NpcHit, start: rsf_physics::Vec3) -> Option<rsf_physics::Vec3> {
+    match hit.damage_type {
+        super::damage::BULLET => hit.impact.map(|[x, y, z]| crate::parent::to_world(world, e, rsf_physics::v3(x, y, z))),
+        super::damage::EXPLOSION => Some(crate::entity::bounds::closest_point(world, e, start)),
+        _ => None,
+    }
+}
+
 /// One pinned hit on the player with its userid.
 pub fn land(world: &mut World, hit: &NpcHit) {
     if hit.damage_type >= crate::truth::fields::DAMAGE_TYPES {
@@ -63,6 +77,11 @@ pub fn land(world: &mut World, hit: &NpcHit) {
     let start = rsf_physics::v3(x, y, z);
     let mut info = HitInfo::new_damage(None, e, hit.damage_type, hit.damage, at, start);
     info.use_protection = false;
+    info.scaled = true;
+    if let Some(end) = point_end(world, e, hit, start) {
+        info.point_end = end;
+        info.hit_position_world = end;
+    }
     if let Some(k) = hit.killer.clone() {
         world.entity_mut(e).insert(NpcKiller(k));
     }

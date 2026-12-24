@@ -24,7 +24,7 @@ frame_grid = true
 "window.sav" = "8efff4056671df01100e64fd73edff12b988d084be822478bb4e17faa19c24ef"
 
 [expect]
-max_differ = 8
+max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -49,8 +49,6 @@ absent = [
     "ConsoleCommand missing destroy @ -: -",
     "rpc doplace missing destroy @ building_planner.entity: -",
     "ConsoleCommand missing spawn building_planner.entity @ -: -",
-]
-causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -58,6 +56,7 @@ causes = [
     'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Blocked by Tree"))',
     'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
 ]
+causes = []
 accepted = [
     "differ 16->17; joins now match vanilla's groups (g+372, g+464 g-43); conn 2's teleport at #36 leaves its groups in other remove-limit batches (vanilla 77, before 111/22, now 22/144), so conn 3's player moves out before the leave and no destroys go [fix-gatherfarm28-pin] — let through: differ 17>16",
     "differ 9, state≠ 59 (was 9, 54); critter wakes near viewer per snapshot; vanilla's unseen re-deactivation needs live critters; previous match was accidental via save flag; owner fix-livestock [fix-critters] — let through: state≠ 59>54",

@@ -24,7 +24,7 @@ console = false
 "window.sav" = "d5f46f971633d634f06c922b809220f215a0616bf806efd0a0935b3c49b8f1e5"
 
 [expect]
-max_differ = 57
+max_differ = 56
 max_unmapped = 7
 max_kicked = 0
 max_unequal_probes = 0
@@ -485,6 +485,7 @@ absent = [
     "ConsoleCommand missing rpc addui @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc destroyui @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing rpc destroyui @ -: MoveItem: no item #",
+    "rpc startopendesigner missing rpc opendesigner @ mortarpattern: player hurt: # type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
@@ -534,7 +535,6 @@ causes = [
     "rpc server_setcolor missing rpc signalfromserverex @ syringe_medical.entity: MoveItem: no item #",
     "rpc serverfractionalreloadinsert missing update @ homing_missile_launcher.entity: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc setmode extra destroy @ microphonestand.deployed: body #: quiet in vanilla, no whole-window subscriber; starts changed",
-    "rpc startopendesigner missing rpc opendesigner @ mortarpattern: player hurt: # type # health #.# [player #]",
     "rpc sv_descend missing rpc signalfromserverex @ vineswingmountable: player hurt: # type # health # [player #]",
     "rpc sv_requestfile missing update @ boomboxportable.weapon: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc switchammoto missing console chat.add @ -: -",

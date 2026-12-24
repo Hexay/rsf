@@ -8,11 +8,14 @@ use super::hit::HitInfo;
 use super::state::{DeathBlow, state};
 use super::{damage, wounded};
 use crate::entity::bounds::position;
+use crate::entity::held::Held;
 use crate::entity::inventory::PlayerInventory;
 use crate::entity::life_story::add_life_stat;
 use crate::entity::player::Player;
+use crate::entity::player_held::try_get_active_shield;
+use crate::entity::player_inv_events::on_clothing_changed;
 use crate::entity::{Networkable, network, rpc, world_item};
-use crate::item::moves::BELT;
+use crate::item::moves::{BELT, WEAR};
 use crate::truth::{Prefabs, StringPool};
 
 /// BasePlayer.Die's `DropActive` throw: its two draws (stream keyed `PlayerBelt.DropActive`, kept
@@ -24,10 +27,26 @@ pub fn drop_active_velocity(world: &mut World) -> rsf_physics::Vec3 {
     crate::item_physics::velocity::death_throw(x, z)
 }
 
-/// port: PlayerBelt.DropActive — the active item dropped at `position` moving at `velocity`,
-/// `svActiveItemID` cleared. No shields or boomerangs.
+/// `Item.Drop` of `uid` in the player's `container`; `false`: not there.
+fn drop_item(world: &mut World, e: Entity, (container, uid): (usize, u64), position: rsf_physics::Vec3, velocity: rsf_physics::Vec3) -> bool {
+    let taken = world.get_mut::<PlayerInventory>(e).and_then(|mut inv| {
+        let c = &mut inv.containers.0[container];
+        let slot = c.items[c.find(uid)?].position;
+        Some((c.remove(uid)?, slot))
+    });
+    let Some((item, slot)) = taken else { return false };
+    world_item::drop_held(world, item, (e, slot), position.into(), velocity);
+    true
+}
+
+/// port: PlayerBelt.DropActive — the shield in use, then the active item, dropped at `position` moving
+/// at `velocity`; `svActiveItemID` cleared. TODO(exact): a thrown boomerang.
 #[crate::probe::hit]
 pub fn drop_active(world: &mut World, e: Entity, position: rsf_physics::Vec3, velocity: rsf_physics::Vec3) {
+    let shield = try_get_active_shield(world, e).and_then(|s| world.get::<Held>(s)).map(|h| h.item_uid);
+    if shield.is_some_and(|uid| drop_item(world, e, (WEAR, uid), position, velocity)) {
+        on_clothing_changed(world, e);
+    }
     let Some(uid) = world
         .get::<PlayerInventory>(e)
         .and_then(|i| i.active().map(|item| item.uid))
@@ -37,13 +56,9 @@ pub fn drop_active(world: &mut World, e: Entity, position: rsf_physics::Vec3, ve
     if crate::plugins::interact_hooks::player_drop_active_item(world, e, uid) {
         return;
     }
-    let taken = world.get_mut::<PlayerInventory>(e).and_then(|mut inv| {
-        let belt = &mut inv.containers.0[BELT];
-        let slot = belt.items[belt.find(uid)?].position;
-        Some((belt.remove(uid)?, slot))
-    });
-    let Some((item, slot)) = taken else { return };
-    world_item::drop_held(world, item, (e, slot), position.into(), velocity);
+    if !drop_item(world, e, (BELT, uid), position, velocity) {
+        return;
+    }
     if let Some(mut inv) = world.get_mut::<PlayerInventory>(e) {
         inv.active_item = 0;
     }
@@ -51,18 +66,19 @@ pub fn drop_active(world: &mut World, e: Entity, position: rsf_physics::Vec3, ve
 }
 
 /// port: BasePlayer.LifeStoryLogDeath — `deathInfo` from the death blow (attacker, its distance,
-/// the weapon's short prefab name, the bone), else the last attacker within 60 s.
+/// the weapon's short prefab name, the bone), else the last attacker within 60 s; on top of the
+/// `SetOverrideDeathBlow` one, which only a player with a life story uses up.
 #[crate::probe::hit]
 fn death_info(
-    world: &World,
+    world: &mut World,
     e: Entity,
     blow: Option<DeathBlow>,
     last: usize,
 ) -> PlayerLifeStoryDeathInfo {
-    let mut d = PlayerLifeStoryDeathInfo {
-        last_damage_type: last as i32,
-        ..Default::default()
-    };
+    let logged = world.get::<Player>(e).is_some_and(|p| p.life_story.is_some());
+    let mut d = logged.then(|| state(world, e).override_death_info.take()).flatten().unwrap_or_default();
+    d.last_damage_type = last as i32;
+    let world: &World = world;
     let attacker = |d: &mut PlayerLifeStoryDeathInfo, a: Entity| super::attacker_info::attacker_info(world, a, d);
     match blow {
         Some(b) => {
@@ -102,6 +118,7 @@ pub fn on_died(world: &mut World, e: Entity, info: Option<&HitInfo>) {
     crate::entity::player::end_sleeping(world, e);
     crate::loot::panel::clear(world, e);
     add_life_stat(world, e, "deaths", 1);
+    crate::parent::trigger::remove_from_triggers(world, e);
     crate::entity::colliders::remove_colliders(world, e);
     let was_wounded = flags_on_death & wounded::WOUNDED != 0;
     wounded::stop_wounded(world, e);

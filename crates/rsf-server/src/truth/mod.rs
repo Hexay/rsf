@@ -15,6 +15,7 @@ pub mod base_items;
 pub mod blueprints;
 pub mod bones;
 pub mod components;
+pub mod car_lift;
 pub mod consume;
 pub mod conversations;
 pub mod container_io;
@@ -220,6 +221,9 @@ pub fn load(dir: &Path) -> Result<Truth, Error> {
     }
     if let Ok(text) = read(door_clips::FILE) {
         door_clips::apply(&mut truth.prefabs, &text)?;
+    }
+    if let Ok(text) = read(car_lift::FILE) {
+        car_lift::apply(&mut truth.prefabs, &text)?;
     }
     if let Ok(text) = read(door_boxes::FILE) {
         door_boxes::apply(&mut truth.prefabs, &text)?;

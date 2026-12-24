@@ -222,6 +222,9 @@ pub(crate) fn attempt_mount(world: &mut World, player: Entity, seat: Entity) -> 
         Outcome::Unpinned => anchor_position(world, seat).into(),
     };
     mount_player(world, player, seat, pos);
+    if let Some(v) = super::base_vehicle::vehicle_parent(world, seat).filter(|&v| super::base_vehicle::player_is_mounted(world, v, player)) {
+        crate::deployable::games::arcade::player_mounted(world, v, player);
+    }
     Ok(())
 }
 
@@ -327,7 +330,7 @@ pub(super) fn update_mount_flags(world: &mut World, seat: Entity) {
 
 /// port: BaseVehicle.UpdateMountFlags — `InUse`, `Reserved11` (full), `Reserved17` (a driver).
 #[crate::probe::hit]
-fn vehicle_update_mount_flags(world: &mut World, v: Entity) {
+pub(super) fn vehicle_update_mount_flags(world: &mut World, v: Entity) {
     let seats = super::engine::car::seats(world, v);
     let n = seats.iter().filter(|&&s| mounted_on(world, s).is_some()).count();
     let driver = super::engine::car::has_driver(world, v);

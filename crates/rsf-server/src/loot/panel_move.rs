@@ -37,6 +37,10 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
     {
         return Ok(true);
     }
+    if crate::deployable::car_lift::loot::move_from(world, player, src, uid, container, slot, amount) {
+        return Ok(true);
+    }
+    let src = crate::deployable::car_lift::loot::storage_with(world, player, uid).unwrap_or(src);
     let Some(LootInventory(mut c)) = world.get::<LootInventory>(src).cloned() else {
         let moved = crate::persist::sleeper_loot::move_from(world, player, src, uid, container, slot, amount)
             || crate::combat::corpse_loot::move_from(world, player, src, uid, container, slot, amount)

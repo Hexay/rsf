@@ -10,7 +10,7 @@ use super::slots::{self, Child};
 use super::{code_lock::Code, flags::BaseFlags, key_lock};
 use crate::building::BuildingDefs;
 use crate::building::errors::{NO_PERMISSION, TOO_FAR_AWAY, show_toast};
-use crate::entity::bounds::{distance, position, world_bounds};
+use crate::entity::bounds::{WorldTransform, distance, position, world_bounds};
 use crate::entity::groups::switch_group;
 use crate::entity::held::{Held, owner_player};
 use crate::entity::inventory::PlayerInventory;
@@ -177,7 +177,7 @@ fn spawn_child(
     let one = crate::math::Vec3::new(1.0, 1.0, 1.0);
     let e = crate::entity::spawn::create_prefab(world, prefab, tf.position, tf.rotation, one)?;
     let bone = world.resource::<StringPool>().get(slots::anchor_name(slot));
-    world.entity_mut(e).insert(Child { parent: parent_net.id, bone });
+    world.entity_mut(e).insert((Child { parent: parent_net.id, bone }, WorldTransform));
     if let Some(g) = parent_net.group {
         switch_group(world, e, g);
     }

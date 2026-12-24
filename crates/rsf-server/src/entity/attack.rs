@@ -73,7 +73,7 @@ pub fn start_attack_cooldown(
     owner: Option<Entity>,
     cooldown: f32,
 ) {
-    let delta = world.resource::<SimTime>().delta;
+    let delta = world.resource::<SimTime>().slack_delta();
     // An ownerless weapon's desync is 0.1 (CalculateCooldownTime); an NPC owner never ticks: 0.
     let desync = owner.map_or(0.1, |o| desync_clamped(world, Some(o)).unwrap_or(0.0));
     let next = world

@@ -24,7 +24,7 @@ console = false
 "window.sav" = "c80d6acab00596b28b0912b9fa471a2297b4ab9a4076dc6cbe82d1f963947870"
 
 [expect]
-max_differ = 27
+max_differ = 25
 max_unmapped = 8
 max_kicked = 0
 max_unequal_probes = 770
@@ -103,6 +103,8 @@ absent = [
     "ConsoleCommand missing destroy junkpile_h @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy loot_barrel_2 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc doplace missing destroy junkpile_h @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc doplace missing destroy flashlight.entity @ building_planner.entity: -",
+    "rpc server_reloadstart extra destroy @ mortar.entity: player hurt: # type # health # [player #]",
 ]
 causes = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -123,11 +125,9 @@ causes = [
     'rpc doplace extra destroy mortar_shell_basic @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     'rpc doplace extra rpc updateditemcontainer @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc doplace missing destroy building_planner.entity @ building_planner.entity: DoPlace rejected: movement antihack",
-    "rpc doplace missing destroy flashlight.entity @ building_planner.entity: -",
     'rpc doplace missing effect attack @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
     'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "rpc moveitem missing destroy junkpile_c @ -: player hurt: #.# type # health #.# [player #]",
-    "rpc server_reloadstart extra destroy @ mortar.entity: player hurt: # type # health # [player #]",
     "rpc server_reloadstart missing destroy junkpile_e @ mortar.entity: -",
 ]
 accepted = [

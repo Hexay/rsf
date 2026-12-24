@@ -21,11 +21,11 @@ console = false
 "window.sav" = "955fe7f9912a017b0d5ed26e34391f0574fa1c95a6719f53754c878832df67ae"
 
 [expect]
-max_differ = 11
+max_differ = 10
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 270
+max_state_diffs = 269
 max_payload_diffs = 118
 absent = [
     "ConsoleCommand extra destroy autoturret_deployed @ -: -",
@@ -250,6 +250,7 @@ absent = [
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ metalshield.entity: -",
     "rpc sv_requestfile missing rpc clientupdateshieldpowertime @ metalshield.entity: AntiHack ProjectileHack: Missing ID (#)",
+    "rpc moveitem extra destroy building_planner.entity @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.deployed @ -: -",
@@ -257,7 +258,6 @@ causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack ReloadHack: T-#.#s (homing_missile_launcher.entity)",
     "ConsoleCommand missing destroy junkpile_c @ -: player died: type None initiator # weapon # [player #]",
     "rpc doimmediatedemolish missing destroy cupboard.tool.deployed @ cupboard.tool.deployed: -",
-    "rpc moveitem extra destroy building_planner.entity @ -: -",
     "rpc onprojectileattack missing destroy cupboard.tool.deployed @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc onprojectileupdate missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc rpc_reqcancelunlockminigame extra console chat.add @ handcuffs.entity: -",

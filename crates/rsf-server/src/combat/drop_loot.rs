@@ -35,7 +35,7 @@ fn fields(world: &World, e: Entity) -> Option<crate::truth::base_fields::Dropped
 
 /// port: BasePlayer.IsBlockedFromLootingByMountable — the seat's `blockLooting`.
 #[crate::probe::hit]
-fn blocked_by_mountable(world: &World, player: Entity) -> bool {
+pub(crate) fn blocked_by_mountable(world: &World, player: Entity) -> bool {
     let Some(seat) = world.get::<crate::vehicle::mount::Mounted>(player).map(|m| m.seat) else { return false };
     let prefabs = world.resource::<Prefabs>();
     world.get::<Networkable>(seat).and_then(|n| prefabs.get(n.prefab_id)).is_some_and(|p| p.fields.base.block_looting)

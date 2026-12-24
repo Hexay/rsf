@@ -102,8 +102,8 @@ fn post_server_load_snaps_a_free_gun_to_its_aim() {
     assert!((yaw_fwd(&b) - aim).abs().max_element() < 1e-4, "{:?}", yaw_fwd(&b));
 }
 
-/// The rider's health lost to a 20-point hit on a mounted gun of `kind`.
-fn rider_loss(kind: Option<&str>) -> f32 {
+/// The rider's health lost to a 20-point hit (`pinned`: an NPC's, `combat::npc_hits`) on a mounted gun of `kind`.
+fn rider_loss(kind: Option<&str>, pinned: bool) -> f32 {
     let mut b = gun(kind, |f| f["mountedProtection"] = json!("ProtectionProperties:Half"));
     let w = b.h.sim.world_mut();
     w.resource_mut::<Protections>().insert("Half", Protection([0.5; DAMAGE_TYPES]));
@@ -111,14 +111,26 @@ fn rider_loss(kind: Option<&str>) -> f32 {
     let p = player(&b.h, 1);
     let w = b.h.sim.world_mut();
     let before = crate::combat::state::health(w, p);
-    let mut info = HitInfo::new_damage(None, p, GENERIC, 20.0, PVec3::ZERO, PVec3::ZERO);
-    crate::combat::player::hurt(w, p, &mut info);
+    if pinned {
+        let userid = w.get::<crate::entity::player::Player>(p).unwrap().userid;
+        let hit = crate::combat::npc_hits::NpcHit { t: 0.0, userid, point_start: [0.0; 3], damage_type: GENERIC, damage: 20.0, impact: None, killer: None };
+        crate::combat::npc_hits::land(w, &hit);
+    } else {
+        let mut info = HitInfo::new_damage(None, p, GENERIC, 20.0, PVec3::ZERO, PVec3::ZERO);
+        crate::combat::player::hurt(w, p, &mut info);
+    }
     before - crate::combat::state::health(w, p)
 }
 
 #[test]
 fn a_cannon_rider_takes_its_mounted_protection() {
-    assert_eq!(rider_loss(Some("Cannon")), 10.0);
-    assert_eq!(rider_loss(Some("Mortar")), 10.0, "Cannon.ScaleDamageForPlayer");
-    assert_eq!(rider_loss(None), 20.0, "not a Cannon: no override");
+    assert_eq!(rider_loss(Some("Cannon"), false), 10.0);
+    assert_eq!(rider_loss(Some("Mortar"), false), 10.0, "Cannon.ScaleDamageForPlayer");
+    assert_eq!(rider_loss(None, false), 20.0, "not a Cannon: no override");
+}
+
+/// vehicles-gunpairing at 56.76: a pinned amount is what vanilla's `ScaleDamage` left.
+#[test]
+fn a_pinned_npc_hit_on_a_rider_is_not_scaled_again() {
+    assert_eq!(rider_loss(Some("Mortar"), true), 20.0);
 }

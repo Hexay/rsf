@@ -14,6 +14,7 @@ pub mod live_water;
 pub mod merge;
 pub mod net_position;
 pub mod pose_sync;
+pub mod pose_write;
 pub mod rest_pins;
 #[cfg(feature = "physx")]
 pub mod physx;

@@ -11,18 +11,78 @@ use crate::entity::bounds::{distance, eyes_position};
 use crate::entity::inventory::PlayerInventory;
 use crate::item::Item;
 use crate::truth::{ItemDefinitions, Prefabs};
+use crate::vehicle::mount::Mounted;
 
 type Phrase = (&'static str, &'static str);
 pub(crate) const LOCKED_MESSAGE: Phrase = ("storage.locked", "Can't loot right now");
 const IN_USE: Phrase = ("storage.in_use", "Already in use");
 pub(crate) const CONTAINER_LOCKED: Phrase = ("error_containerlocked", "Container locked");
 
+/// port: StorageContainer.CanBeLooted, with its overrides' own conditions first. True for what is
+/// no storage container.
+/// port: SlotMachineStorage.CanBeLooted
+/// port: FreeableLootContainer.CanBeLooted
+/// port: ModularVehicleShopFront.CanBeLooted
+#[crate::probe::hit]
+pub fn can_be_looted(world: &World, e: Entity, player: Entity) -> bool {
+    let Some(p) = crate::deployable::ctx::prefab(world, e).filter(|p| p.is("StorageContainer")) else { return true };
+    if p.is("SlotMachineStorage") && !slot_machine_player_valid(world, e, player)
+        || p.is("FreeableLootContainer") && crate::loot::freeable::is_tied_down(world, e)
+        || p.is("ModularVehicleShopFront") && distance(world, e, eyes_position(world, player)) > p.fields.base.max_use_distance
+    {
+        return false;
+    }
+    crate::vehicle::loot::modules_allow_loot(world, e, player)
+        && (!p.fields.base.needs_building_privilege_to_use || crate::privilege::lookup::can_build(world, player))
+        && (!p.fields.base.must_be_mounted_to_use || world.get::<Mounted>(player).is_some())
+        && !is_transferring(world, e)
+}
+
+/// port: SlotMachineStorage.IsPlayerValid — seated at the machine that holds the storage.
+#[crate::probe::hit]
+fn slot_machine_player_valid(world: &World, e: Entity, player: Entity) -> bool {
+    let seat = world.get::<Mounted>(player).map(|m| m.seat);
+    seat.is_some() && seat == super::slots::parent_of(world, e)
+}
+
+/// port: MarketTerminal.CanPlayerInteract — no customer, an expired one, or the customer.
+#[crate::probe::hit]
+fn terminal_allows(world: &World, e: Entity, player: Entity) -> bool {
+    let Some(t) = world.get::<crate::entity::saved::Restored>(e).and_then(|r| r.0.market_terminal.as_deref()) else { return true };
+    // TODO(exact): counted from clock 0, where a save loads; a save loaded later would expire early.
+    let left = t.time_until_expiry - crate::determinism::start::time(world);
+    t.customer_steam_id == 0 || left <= 0.0 || super::lock::user(world, player) == t.customer_steam_id
+}
+
+/// port: StorageContainer.CanOpenLootPanel — `CanBeLooted`, then a lock's `OnTryToOpen` (Error
+/// "Container locked"), with the overrides' own conditions around it.
+/// port: MarketTerminal.CanOpenLootPanel
+/// port: ShopFront.CanOpenLootPanel
+#[crate::probe::hit]
+fn can_open_loot_panel(world: &mut World, e: Entity, player: Entity) -> bool {
+    use crate::deployable::ctx::is;
+    if is(world, e, "MarketTerminal") && !(terminal_allows(world, e, player) && super::flags::has(world, e, super::flags::RESERVED1)) {
+        return false;
+    }
+    if !can_be_looted(world, e, player) {
+        return false;
+    }
+    if !super::lock::entity_can_open(world, e, player) {
+        super::toast(world, player, 5, CONTAINER_LOCKED);
+        return false;
+    }
+    !is(world, e, "ShopFront") || crate::deployable::display::shopfront::loot_eligable(world, e, player)
+}
+
 /// port: StorageContainer.PlayerOpenLoot's checks before `StartLootingEntity` — `IsLocked`
 /// (Red_Normal "storage.locked"), `onlyOneUser` while open (Red_Normal "storage.in_use"),
-/// `CanOpenLootPanel`: `needsBuildingPrivilegeToUse` needs `CanBuild`, a lock's `OnTryToOpen`
-/// (Error "Container locked"). No transfers or vehicle parents.
+/// `CanOpenLootPanel`.
+/// port: SlotMachineStorage.PlayerOpenLoot — `IsPlayerValid` before any toast.
 #[crate::probe::hit]
 pub fn can_open(world: &mut World, player: Entity, e: Entity) -> bool {
+    if crate::deployable::ctx::is(world, e, "SlotMachineStorage") && !slot_machine_player_valid(world, e, player) {
+        return false;
+    }
     if is_locked(world, e) || is_transferring(world, e) {
         super::toast(world, player, 1, LOCKED_MESSAGE);
         return false;
@@ -38,17 +98,7 @@ pub fn can_open(world: &mut World, player: Entity, e: Entity) -> bool {
         super::toast(world, player, 1, IN_USE);
         return false;
     }
-    if !crate::vehicle::loot::modules_allow_loot(world, e, player) {
-        return false;
-    }
-    if base.needs_building_privilege_to_use && !crate::privilege::lookup::can_build(world, player) {
-        return false;
-    }
-    if !super::lock::entity_can_open(world, e, player) {
-        super::toast(world, player, 5, CONTAINER_LOCKED);
-        return false;
-    }
-    true
+    can_open_loot_panel(world, e, player)
 }
 
 /// MoveItem of `amount` of the player's item `uid` into an oven being looted (`slot` -1: the
@@ -104,6 +154,7 @@ fn split(world: &mut World, item: &Item, amount: i32, answer: Option<&crate::ite
         Some(d) => {
             let mut i = Item::new(uid, d, amount, item.skin);
             i.position = item.position;
+            crate::item::give::split_data(d, item, &mut i);
             i
         }
         None => Item {

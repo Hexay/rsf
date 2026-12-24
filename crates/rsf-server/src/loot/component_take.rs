@@ -6,8 +6,9 @@ use crate::math::cast::MonoClamp;
 
 use crate::entity::inventory::{PlayerInventory, server_update};
 use crate::item::Item;
-use crate::item::give::SplitAnswer;
+use crate::item::give::{SplitAnswer, split_item};
 use crate::item::moves::{MoveOpts, Moving};
+use crate::loot::LootInventory;
 use crate::loot::panel::mark_dirty;
 use crate::truth::ItemDefinitions;
 
@@ -59,6 +60,25 @@ pub fn take_out(
     mark_dirty(world, looter);
     server_update(world, looter);
     true
+}
+
+/// Slot 0 of `e`'s inventory, a stack at most: split off, or all of it unlocked (`LockUnlock(false)`).
+pub fn take_stack(world: &mut World, e: Entity) -> Option<Item> {
+    let inv = &world.get::<LootInventory>(e)?.0;
+    let slot = inv.slot(0)?;
+    let mut item = inv.items[slot].clone();
+    let stack = world.resource::<ItemDefinitions>().get(item.itemid)?.stackable;
+    if item.amount <= stack {
+        item.flags &= !crate::item::item_flags::IS_LOCKED;
+        settle_in(&mut world.get_mut::<LootInventory>(e)?.0, item.uid, 0);
+        return Some(item);
+    }
+    let uid = world.resource_mut::<crate::entity::NetIds>().take().0;
+    let part = split_item(world.resource::<ItemDefinitions>(), &mut item, stack, uid, None);
+    let inv = &mut world.get_mut::<LootInventory>(e)?.0;
+    inv.items[slot] = item;
+    inv.dirty = true;
+    part
 }
 
 /// `settle` for an item `uid` in `c`: removed, or left at `left`.
