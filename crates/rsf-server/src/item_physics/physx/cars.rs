@@ -8,7 +8,7 @@ use rsf_physics::rigid::closest::Pose;
 use rsf_physx::vehicle::{Vehicle, WheelOut, WheelRay};
 use rsf_unity::unity::wheel::steer_radians;
 
-use super::car_shapes::{ShapeChange, WheelRig, actor_shapes, shape_change, vehicle_wheels, wheel_rigs};
+use super::car_shapes::{ShapeChange, WheelRig, actor_shapes, shape_change, solid,vehicle_wheels, wheel_rigs};
 use super::{Scene, actor_pose, car_trace};
 use crate::entity::{Networkable, Transform};
 use crate::vehicle::engine::Engine;
@@ -58,7 +58,8 @@ impl CarPx {
 }
 
 fn is_car(world: &World, e: Entity) -> bool {
-    let kind_ok = |k| k == rsf_vehicle::Kind::ModularCar || (k == rsf_vehicle::Kind::Bike && crate::vehicle::bike_px::tune(world, e).is_some());
+    use rsf_vehicle::Kind;
+    let kind_ok = |k| matches!(k, Kind::ModularCar | Kind::Crane) || (k == Kind::Bike && crate::vehicle::bike_px::tune(world, e).is_some());
     world.get::<Engine>(e).is_some_and(|en| kind_ok(en.0.kind) && en.0.car.live_body && !en.0.car.body.shapes.is_empty())
         && world.get::<crate::weapons::world_object::Parented>(e).is_none()
 }
@@ -83,9 +84,17 @@ fn qp7(p: Pose) -> [f32; 7] {
 /// TODO(exact): two such changes in one step are one round here.
 fn mass_round(world: &mut World, e: Entity) {
     let Some(body) = world.get::<Engine>(e).map(|en| en.0.car.body.clone()) else { return };
+    store_mass(world, e, &body, true);
+}
+
+/// `body`'s mass frame into `e`'s actor and, after an UpdateMassDistribution (`wheels`), ResetSprungMasses.
+pub fn store_mass(world: &mut World, e: Entity, body: &rsf_physics::rigid::body::Body, wheels: bool) {
     let chain = crate::vehicle::ballista::pose::entity_chain(world, e);
     let i = body.inv_inertia;
     with_car(world, e, |px, c| {
+        if !wheels {
+            return px.set_inverse_mass(c.id, body.inv_mass, [i.x, i.y, i.z]);
+        }
         px.store_mass_frame(c.id, body.inv_mass, [i.x, i.y, i.z], qp7(body.cmass));
         // the wheels' query filters stay, so no mask
         let Some(wheels) = vehicle_wheels(&chain, &c.rigs, body.cmass.p, body.physx_mass(), 0) else { return };
@@ -101,7 +110,7 @@ fn mass_round(world: &mut World, e: Entity) {
 pub fn sync(world: &mut World) {
     let want = wanted(world);
     let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
-    let mut kept_vel = Vec::new();
+    let (mut kept_vel, mut wheels_kept) = (Vec::new(), Vec::new());
     let (cars, gone): (Vec<_>, Vec<_>) = std::mem::take(&mut s.cars).into_iter().partition(|c| want.contains(&c.e));
     s.cars = cars;
     gone.into_iter().for_each(|c| c.leave(&mut s.world));
@@ -118,8 +127,9 @@ pub fn sync(world: &mut World) {
                 }
                 ShapeChange::Rebuild => {}
             }
-            let old = s.cars.remove(i);
+            let mut old = s.cars.remove(i);
             let st = s.world.state(old.id);
+            wheels_kept.push((e, std::mem::take(&mut old.enabled), std::mem::take(&mut old.controls), old.kinematic));
             old.leave(&mut s.world);
             kept_vel.push((e, st.v, st.w, st.sleeping == 1));
         }
@@ -129,7 +139,33 @@ pub fn sync(world: &mut World) {
         if let Err(why) = add(world, e, vel, asleep) {
             tracing::debug!("physx car: {why}");
         }
+        if let Some((_, enabled, controls, kinematic)) = wheels_kept.pop() {
+            with_car(world, e, |px, c| {
+                (c.enabled, c.controls) = (enabled, controls);
+                if kinematic && !c.kinematic {
+                    c.kinematic = true;
+                    px.set_kinematic(c.id, true);
+                }
+            });
+        }
     }
+}
+
+/// `e`'s colliders `moved` (index in `Car::body.shapes`) to their new local poses, no mass rerun (an explicit tensor).
+pub fn move_shapes(world: &mut World, e: Entity, moved: &[usize]) {
+    let Some(shapes) = world.get::<Engine>(e).map(|en| en.0.car.body.shapes.clone()) else { return };
+    with_car(world, e, |px, c| {
+        for &i in moved {
+            // the actor holds the solid shapes only (`car_shapes::solid`)
+            if !solid(&shapes[i]) {
+                continue;
+            }
+            let at = shapes[..i].iter().filter(|w| solid(w)).count() as u32;
+            let f = |k: usize| f32::from_bits(shapes[i][k]);
+            px.set_shape_pose(c.id, at, [f(6), f(7), f(8), f(2), f(3), f(4), f(5)]);
+        }
+        c.shapes = shapes;
+    });
 }
 
 pub(super) fn add(world: &mut World, e: Entity, (v, w): ([f32; 3], [f32; 3]), asleep: bool) -> Result<(), String> {

@@ -31,4 +31,23 @@ impl Body {
         let was = std::mem::replace(&mut self.kinematic, on);
         if was && !on { self.update_mass_distribution_com(self.unity_com) } else { Ok(()) }
     }
+
+    /// `rigidBody.ResetInertiaTensor()` (icall 0x842820 → 0xdac4b0): nothing while the tensor is automatic already, else
+    /// automatic and one UpdateMassDistribution about the explicit centre of mass; no transform sync. True when it ran.
+    pub fn unity_reset_inertia_tensor(&mut self) -> Result<bool, String> {
+        if !std::mem::take(&mut self.explicit_tensor) {
+            return Ok(false);
+        }
+        self.update_mass_distribution()?;
+        Ok(true)
+    }
+
+    /// `rigidBody.inertiaTensor = d` (icall 0x842630 → 0xda9230) under an explicit centre of mass: slot 0x1c only, the
+    /// tensor's rotation stays. A lane that isn't positive logs and changes nothing.
+    pub fn unity_set_inertia_tensor(&mut self, d: Vec3) {
+        if d.x > 0.0 && d.y > 0.0 && d.z > 0.0 {
+            self.explicit_tensor = true;
+            self.set_mass_space_inertia_tensor(d);
+        }
+    }
 }

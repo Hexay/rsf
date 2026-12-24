@@ -26,12 +26,15 @@ pub enum ShapeChange {
     Rebuild,
 }
 
+/// A shape the actor holds: eSIMULATION_SHAPE (1) without eTRIGGER_SHAPE (4).
+pub fn solid(w: &[u32]) -> bool {
+    w.get(1).is_some_and(|f| f & 5 == 1)
+}
+
 pub fn shape_change(old: &[Vec<u32>], new: &[Vec<u32>]) -> ShapeChange {
-    // the shapes the actor holds: eSIMULATION_SHAPE (1) without eTRIGGER_SHAPE (4)
-    let solid = |w: &&Vec<u32>| w.get(1).is_some_and(|f| f & 5 == 1);
     if old == new {
         ShapeChange::None
-    } else if old.iter().filter(solid).eq(new.iter().filter(solid)) {
+    } else if old.iter().filter(|w| solid(w)).eq(new.iter().filter(|w| solid(w))) {
         ShapeChange::MassRound
     } else {
         ShapeChange::Rebuild

@@ -36,6 +36,8 @@ pub struct Inputs {
     pub center_of_mass: [f32; 3],
     /// A bike's own ICar answers (`Bike`, not `IHandbrakeCar`).
     pub bike: Option<BikeIcar>,
+    /// `MagnetCrane.GetMaxDriveForce` for its own `GetAdjustedDriveForce` (no `IHandbrakeCar` either).
+    pub crane: Option<f32>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -69,6 +71,29 @@ fn inputs(env: &mut WorldEnv, v: &Vehicle, bike: Option<rsf_vehicle::bike_port::
         mass: b.mass,
         center_of_mass: [b.cmass.p.x, b.cmass.p.y, b.cmass.p.z],
         bike: None,
+        crane: None,
+    }
+}
+
+/// MagnetCrane's ICar: `GetThrottleInput`, `GetBrakeInput`, `GetSteerInput`, `GetMaxDriveForce` = engineKW · 10,
+/// `GetMaxForwardSpeed` = 13, `GetSteerSpeedMod` false.
+fn crane_inputs(env: &mut WorldEnv, v: &Vehicle, engine_kw: i32) -> Inputs {
+    let (c, b, force) = (&v.crane, &v.car.body, engine_kw as f32 * 10.0);
+    Inputs {
+        has_driver: rsf_vehicle::env::has_driver(env, v.id),
+        is_on: state(v) == EngineState::On,
+        throttle: c.throttle_input,
+        // ours ports no PlayerServerInput: `handbrakeOn` stays its initial true (rsf_vehicle::crane::get_brake_input)
+        brake: 1.0,
+        steer: c.steer_input,
+        max_drive_force: force,
+        max_forward_speed: 13.0,
+        surface: rsf_vehicle::ground_parts::on_surface(Some(&v.terrain)),
+        since_last_push: super::push::since_last_push(env.world, env.e),
+        mass: b.mass,
+        center_of_mass: [b.cmass.p.x, b.cmass.p.y, b.cmass.p.z],
+        crane: Some(force),
+        ..Inputs::default()
     }
 }
 
@@ -94,6 +119,7 @@ fn bike_inputs(env: &mut WorldEnv, v: &Vehicle, tune: rsf_vehicle::bike_port::Bi
         mass: b.mass,
         center_of_mass: [b.cmass.p.x, b.cmass.p.y, b.cmass.p.z],
         bike: Some(BikeIcar { tune, health_fraction, flags: v.flags, burnout: v.ride.burnout }),
+        crane: None,
     }
 }
 
@@ -103,10 +129,14 @@ pub fn fixed_update(env: &mut WorldEnv, v: &mut Vehicle) {
     let e = env.e;
     let Some(f) = fields(env.world, e) else { return };
     let rear = if f.bike.is_some() { 1 } else { 2 };
-    let Some(mid) = cars::with_car(env.world, e, |_, c| mid_wheel_pos(c, rear)) else { return };
+    // MagnetCrane.GetWheelsMidPos is 0
+    let Some(mid) = cars::with_car(env.world, e, |_, c| if f.crane_kw.is_some() { 0.0 } else { mid_wheel_pos(c, rear) }) else { return };
     let speed = rsf_vehicle::env::get_speed(env, "GroundVehicle.GetSpeed", v.id);
     let dt = crate::item_physics::FIXED_DT;
-    let inputs = inputs(env, v, f.bike);
+    let inputs = match f.crane_kw {
+        Some(kw) => crane_inputs(env, v, kw),
+        None => inputs(env, v, f.bike),
+    };
     let wheels: Vec<CarWheel> = f.wheels.iter().map(|(w, _)| *w).collect();
     // CarPhysics' ctor stamps lastMovingTime with realtime; the sleep check reads Time.time
     let now = crate::sim::realtime(env.world);

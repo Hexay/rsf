@@ -51,6 +51,8 @@ pub fn animator_step(world: &mut World) {
         let step = v.animator_steps;
         if phys.library.crane_poses(id).is_some_and(|p| p.moves_at(step)) {
             crate::entity::colliders::move_colliders(world, e);
+            #[cfg(feature = "physx")]
+            super::crane_body::pose_arm(world, e, &phys.library, id, step);
         }
     }
 }

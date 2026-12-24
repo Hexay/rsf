@@ -86,7 +86,12 @@ impl CraneTickEnv for Tick<'_, '_> {
         rsf_vehicle::base::stationary_scope(self.env, self.v, false);
     }
 
-    // TODO(exact): Rigidbody.ResetInertiaTensor + the customInertiaTensor blend (physics).
+    #[cfg(feature = "physx")]
+    fn blend_inertia_tensor(&mut self, _ent: u64, custom: V3) {
+        crate::vehicle::crane_body::blend_inertia_tensor(self.env.world, self.env.e, self.v, custom);
+    }
+
+    #[cfg(not(feature = "physx"))]
     fn blend_inertia_tensor(&mut self, _ent: u64, _custom: V3) {}
 
     fn realtime(&mut self) -> f32 {
@@ -97,11 +102,15 @@ impl CraneTickEnv for Tick<'_, '_> {
         crate::item_physics::FIXED_DT
     }
 
-    // TODO(exact): CarPhysics<MagnetCrane>.FixedUpdate (tank treads; physics).
-    fn car_physics_fixed_update(&mut self, _ent: u64) {}
+    fn car_physics_fixed_update(&mut self, _ent: u64) {
+        #[cfg(feature = "physx")]
+        crate::vehicle::car_px::fixed_update(self.env, self.v);
+    }
 
-    // TODO(exact): MagnetCrane's sleepingCollider.SetActive(rigidBody.IsSleeping()) (physics).
-    fn sync_sleeping_collider(&mut self, _ent: u64) {}
+    fn sync_sleeping_collider(&mut self, _ent: u64) {
+        #[cfg(feature = "physx")]
+        crate::vehicle::crane_body::sync_sleeping_collider(self.env.world, self.env.e, self.v);
+    }
 
     fn terrain_handler_fixed_update(&mut self, _ent: u64) {
         rsf_vehicle::terrain::fixed_update(self.env, self.v);

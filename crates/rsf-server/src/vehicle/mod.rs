@@ -32,6 +32,8 @@ pub mod clipping;
 pub mod collision_damage;
 pub mod comfort;
 pub mod conditionals;
+#[cfg(feature = "physx")]
+pub mod crane_body;
 pub mod crane_colliders;
 pub mod crane_params;
 pub(crate) mod crude_explosion;

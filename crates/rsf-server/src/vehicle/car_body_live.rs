@@ -86,15 +86,19 @@ pub(super) fn data(world: &World, e: Entity) -> Option<(u64, BodyPrefab, Option<
     Some((n.id.0, prefab.clone(), d.modules.get(&n.prefab_id).cloned()))
 }
 
-/// The kinds whose Rigidbody is a live `Car::body`: modular cars, and bikes in physx mode (`create`).
+/// The kinds whose Rigidbody is a live `Car::body`: modular cars, and bikes and magnet cranes in physx mode (`create`).
 fn lives(kind: rsf_vehicle::Kind) -> bool {
-    matches!(kind, rsf_vehicle::Kind::ModularCar | rsf_vehicle::Kind::Bike)
+    use rsf_vehicle::Kind;
+    matches!(kind, Kind::ModularCar | Kind::Bike | Kind::Crane)
 }
 
 /// A bike's Rigidbody after `Bike.ServerInit` (`centerOfMass`, `inertiaTensor = customInertiaTensor`).
 fn ride_frame(world: &World, e: Entity) -> Option<super::conditionals::ride_bodies::RideFrame> {
-    let n = world.get::<Networkable>(e)?;
-    Some(world.get_resource::<ModuleData>()?.rides.get(&n.prefab_id)?.frame)
+    Some(ride(world, e)?.frame)
+}
+
+fn ride(world: &World, e: Entity) -> Option<&super::conditionals::ride_bodies::RideBody> {
+    world.get_resource::<ModuleData>()?.rides.get(&world.get::<Networkable>(e)?.prefab_id)
 }
 
 /// `e`'s own attached colliders appended to `body`, one mass round each; none when its shapes are there already. An
@@ -107,7 +111,10 @@ fn append_owner(world: &World, body: &mut Body, body_chain: &[Trs], e: Entity) -
         return Ok(());
     }
     let owner_chain = super::car_sync::chain(world, e);
-    for (i, c) in prefab.colliders.iter().enumerate().filter(|(_, c)| c.attached()) {
+    // a collider under a child Rigidbody (a crane's magnet) is that body's
+    let child_bodies = ride(world, e).map_or(&[][..], |r| &r.child_bodies);
+    let own = |c: &BodyCollider| c.attached() && !child_bodies.iter().any(|b| under(&c.path, b));
+    for (i, c) in prefab.colliders.iter().enumerate().filter(|(_, c)| own(c)) {
         let mut chain = owner_chain.clone();
         chain.extend(c.levels.iter().copied());
         body.shapes.push(shape_words(c, &chain, body_chain)?);

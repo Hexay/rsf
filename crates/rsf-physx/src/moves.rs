@@ -9,6 +9,7 @@ unsafe extern "C" {
     fn rsfpx_set_static_pose(w: *mut c_void, id: u32, pose: *const f32);
     fn rsfpx_set_body_pose(w: *mut c_void, id: u32, pose: *const f32, wake: u32);
     fn rsfpx_kinematic_target(w: *mut c_void, id: u32, pose: *const f32);
+    fn rsfpx_set_shape_pose(w: *mut c_void, id: u32, index: u32, pose: *const f32);
     fn rsfpx_set_kinematic(w: *mut c_void, id: u32, on: u32);
     fn rsfpx_add_velocity_change(w: *mut c_void, id: u32, dv: *const f32);
     fn rsfpx_set_velocity(w: *mut c_void, id: u32, v: *const f32, av: *const f32);
@@ -19,6 +20,12 @@ unsafe extern "C" {
 }
 
 impl World {
+    /// Body `id`'s shape `index` (attach order) to `pose` (setLocalPose normalizes it), no mass rerun: a moved collider
+    /// of a Rigidbody whose tensor and centre of mass are explicit (`move_shape` reruns it).
+    pub fn set_shape_pose(&mut self, id: u32, index: u32, pose: [f32; 7]) {
+        unsafe { rsfpx_set_shape_pose(self.0, id, index, pose.as_ptr()) }
+    }
+
     /// `PxRigidStatic::setGlobalPose`: wakes no body touching it.
     pub fn set_static_pose(&mut self, id: u32, pose: [f32; 7]) {
         unsafe { rsfpx_set_static_pose(self.0, id, pose.as_ptr()) }
