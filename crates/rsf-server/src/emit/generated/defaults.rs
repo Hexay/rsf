@@ -384,6 +384,7 @@ impl T_Tasks_Parallel for crate::emit::bind::EcsCx<'_> {}
 impl T_TerrainHeightMap for crate::emit::bind::EcsCx<'_> {}
 impl T_TerrainMap for crate::emit::bind::EcsCx<'_> {}
 impl T_TerrainTexturing for crate::emit::bind::EcsCx<'_> {}
+impl T_TerrainWaterFlowMapBurst_GetFlowDirections_000072F2_BurstDirectCall for crate::emit::bind::EcsCx<'_> {}
 impl T_Threading_Interlocked for crate::emit::bind::EcsCx<'_> {}
 impl T_TickInterpolatorCache for crate::emit::bind::EcsCx<'_> {}
 impl T_TimeSince for crate::emit::bind::EcsCx<'_> {}
