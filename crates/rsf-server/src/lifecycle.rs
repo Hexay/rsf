@@ -91,12 +91,17 @@ pub fn init_restored(world: &mut World) {
         crate::entity::group_order::open_boot(world, &es);
     }
     world.insert_resource(crate::deep_sea_nav::DefaultNavBuilding);
+    // SaveRestore.Load creates every record before the first Spawn
+    for &(_, e) in &es {
+        crate::npc::entity_zones::on_enable(world, e);
+    }
     for &(id, e) in &es {
         if let Some(takes) = &inline {
             takes.spawn(world, id);
         }
         crate::children::links::spawned_first(world, e, |world| {
             let init = |world: &mut World| {
+                crate::npc::entity_zones::init_shared(world, e);
                 server_init(world, e);
                 crate::spawn_group::restored_dwelling(world, e);
             };
