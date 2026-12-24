@@ -11,7 +11,7 @@ namespace Rsf.Truth
     /// prefab its `visualGroup`, sockets taken and live `conditionals` (BaseVehicleModule
     /// RefreshConditional's settings, and every Collider under the conditional's GameObject:
     /// type, layer, isTrigger, module-space centre as f32 bits; a CamperSeatConfig's `seatConfig`
-    /// chains); `chassis` per car prefab its
+    /// chains), a camper's `sleepingBagPoints`; `chassis` per car prefab, admin ones too, its
     /// sockets' (location, wheel); `cars`: spawned cars (ModuleEntityAdded run at once) with each
     /// module's socket and conditional `IsActive`, the check of a port.
     /// </summary>
@@ -87,9 +87,12 @@ namespace Rsf.Truth
                 defs[m.PrefabName] = Def(m, (List<ConditionalObject>)conds.GetValue(m));
                 m.Kill();
             }
-            foreach (var n in new[] { 2, 3, 4 })
+            // every other car: the bare chassis and the admin prefabs (car_2mod_01)
+            foreach (var entity in GameManifest.Current.entities)
             {
-                var path = $"assets/content/vehicles/modularcar/car_chassis_{n}module.entity.prefab";
+                var path = entity.ToLowerInvariant();
+                if (!path.StartsWith("assets/content/vehicles/modularcar/") || chassis.ContainsKey(path)) continue;
+                if (Game.Prefab(path)?.GetComponent<BaseModularVehicle>() == null) continue;
                 var car = GameManager.server.CreateEntity(path, new Vector3(0f, 900f, 0f), Quaternion.identity) as BaseModularVehicle;
                 if (car == null) continue;
                 car.Spawn();
@@ -166,6 +169,12 @@ namespace Rsf.Truth
                 cl.Add(e);
             }
             d["conditionals"] = cl;
+            if (m is VehicleModuleCamper camper)
+            {
+                var beds = new List<object>();
+                foreach (var t in camper.SleepingBagPoints ?? new Transform[0]) beds.Add(t == null ? null : HeliDump.ChainOf(t, m.transform));
+                d["sleepingBagPoints"] = beds;
+            }
             return d;
         }
 
