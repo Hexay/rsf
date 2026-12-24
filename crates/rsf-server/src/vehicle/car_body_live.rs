@@ -18,15 +18,29 @@ use crate::entity::Networkable;
 
 /// `c`'s shape words on the body (`collider`: the collider's transform chain, root first; `body`: the car's).
 pub fn shape_words(c: &BodyCollider, collider: &[Trs], body: &[Trs]) -> Result<Vec<u32>, String> {
-    let prim = match c.shape {
-        BodyShape::Box { size, .. } => Primitive::Box { size },
-        BodyShape::Sphere { radius, .. } => Primitive::Sphere { radius },
-        BodyShape::Capsule { radius, height, direction, .. } => Primitive::Capsule { radius, height, direction },
-        BodyShape::Mesh { convex: true, hull: Some(ref tail), .. } => return rsf_physics::rigid::attach::convex_shape_words(c.trigger, collider, tail, body),
-        BodyShape::Mesh { .. } => return Err(format!("{}: MeshCollider without a cooked convex hull", c.path)),
-        BodyShape::Wheel => return Err(format!("{}: a WheelCollider has no shape", c.path)),
-    };
-    primitive_words(prim, c.trigger, collider, c.shape.center(), body)
+    if let Some(prim) = primitive(&c.shape) {
+        return primitive_words(prim, c.trigger, collider, c.shape.center(), body);
+    }
+    match c.shape {
+        BodyShape::Mesh { convex: true, hull: Some(ref tail), .. } => rsf_physics::rigid::attach::convex_shape_words(c.trigger, collider, tail, body),
+        BodyShape::Mesh { .. } => Err(format!("{}: MeshCollider without a cooked convex hull", c.path)),
+        _ => Err(format!("{}: a WheelCollider has no shape", c.path)),
+    }
+}
+
+/// The pose Unity hands `c`'s shape, chains as [`shape_words`]'; the words hold it normalized.
+#[cfg(feature = "physx")]
+pub(super) fn shape_pose(c: &BodyCollider, collider: &[Trs], body: &[Trs]) -> (rsf_physics::Vec3, rsf_physics::Quat) {
+    rsf_physics::rigid::attach::local_pose(primitive(&c.shape), collider, c.shape.center(), body)
+}
+
+fn primitive(shape: &BodyShape) -> Option<Primitive> {
+    match *shape {
+        BodyShape::Box { size, .. } => Some(Primitive::Box { size }),
+        BodyShape::Sphere { radius, .. } => Some(Primitive::Sphere { radius }),
+        BodyShape::Capsule { radius, height, direction, .. } => Some(Primitive::Capsule { radius, height, direction }),
+        BodyShape::Mesh { .. } | BodyShape::Wheel => None,
+    }
 }
 
 /// Each conditional of `def` holding collider `i` of `cols` (its GameObject at or above the collider's) with the

@@ -175,6 +175,8 @@ pub struct Vehicle {
     pub last_explosion_spawned: f32,
     /// A magnet crane's Fixed-mode Animator steps since spawn (`crane_colliders`), here for the same reason.
     pub animator_steps: u32,
+    /// The local rotation that Animator last wrote its own GameObject (`crane_body`); `None`: the prefab's.
+    pub animator_node: Option<rsf_physics::Quat>,
     /// A train engine's `EngineDamageOverTime.recentDamage` (time, amount), here for the same reason.
     pub engine_damage: Vec<(f32, f32)>,
     /// A loaded boat's `BuoyancyPoint.randomOffset`s, drawn before its body exists (`physx::boat::server_init`).
@@ -217,7 +219,7 @@ pub fn server_init(world: &mut World, e: Entity) {
         let now = crate::determinism::start::time(world);
         let jitter = UnityRandom::init_state(net.id.0 as i32);
         let train_decay = engine::train_decay::TrainDecay { decaying_for: 0.0, last_tick: now, spawn_origin };
-        world.entity_mut(e).insert(Vehicle { kind, next_update: now, jitter, lockstep: false, safe_zones: Default::default(), drift_status: None, shore_drift_zero: 0.0, last_explosion_spawned: 0.0, animator_steps: 0, engine_damage: Vec::new(), buoyancy_offsets: Vec::new(), train_decay });
+        world.entity_mut(e).insert(Vehicle { kind, next_update: now, jitter, lockstep: false, safe_zones: Default::default(), drift_status: None, shore_drift_zero: 0.0, last_explosion_spawned: 0.0, animator_steps: 0, animator_node: None, engine_damage: Vec::new(), buoyancy_offsets: Vec::new(), train_decay });
         crate::npc::navbuild::settle::vehicle_server_init(world, e);
         if matches!(kind, Kind::Bike { .. }) {
             decay::schedule_decay(world, e, decay::BIKE, "Bike.ServerInit");

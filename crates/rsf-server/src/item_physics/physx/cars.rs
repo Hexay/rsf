@@ -151,18 +151,18 @@ pub fn sync(world: &mut World) {
     }
 }
 
-/// `e`'s colliders `moved` (index in `Car::body.shapes`) to their new local poses, no mass rerun (an explicit tensor).
-pub fn move_shapes(world: &mut World, e: Entity, moved: &[usize]) {
+/// `e`'s colliders `moved` (index in `Car::body.shapes`, pose as Unity hands it over) to their new local poses, no mass
+/// rerun (an explicit tensor).
+pub fn move_shapes(world: &mut World, e: Entity, moved: &[(usize, Pose)]) {
     let Some(shapes) = world.get::<Engine>(e).map(|en| en.0.car.body.shapes.clone()) else { return };
     with_car(world, e, |px, c| {
-        for &i in moved {
+        for &(i, pose) in moved {
             // the actor holds the solid shapes only (`car_shapes::solid`)
             if !solid(&shapes[i]) {
                 continue;
             }
             let at = shapes[..i].iter().filter(|w| solid(w)).count() as u32;
-            let f = |k: usize| f32::from_bits(shapes[i][k]);
-            px.set_shape_pose(c.id, at, [f(6), f(7), f(8), f(2), f(3), f(4), f(5)]);
+            px.set_shape_pose(c.id, at, pose7(pose));
         }
         c.shapes = shapes;
     });
