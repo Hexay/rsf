@@ -10,6 +10,7 @@ use crate::sim::SimTime;
 
 /// Every due `entity::invoke` call, in `InvokeHandler.LateUpdate`'s slot of the frame.
 pub fn run_late_invokes(world: &mut World) {
+    crate::entity::invoke_tick::begin_invokes(world);
     crate::item_physics::pose_sync::resume(world);
     run(world);
     crate::spawn_group::anchored::run_later(world);

@@ -84,6 +84,8 @@ pub struct InvokeHandler {
     pub(super) npt: HashMap<Entity, super::position_net::Tick>,
     /// Senders between their `Networkable` and Spawn's tail (`super::global::spawn_finished`).
     pub(super) spawning: Vec<Entity>,
+    /// Senders destroyed while this frame's invokes run (`super::invoke_tick::destroy_object`); None outside them.
+    pub(super) destroyed: Option<Vec<Entity>>,
     /// The installed start rows' sort keys until the start frame's normalize (`determinism::start_list::normalize`).
     pub(crate) start_keys: Option<HashMap<Key, String>>,
     /// The methods that came due without an action (`super::invoke_actions`).
