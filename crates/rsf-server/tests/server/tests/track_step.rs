@@ -1,0 +1,108 @@
+//! `vehicle::track_step`: a physics step's pinned pose, the messages and the FixedUpdates of its frame.
+
+use std::time::Duration;
+
+use bytes::Bytes;
+use rsf_net::{Packet, Payload, RpcMessage};
+
+use super::ballista_fixture::*;
+use super::damage_fixture::player;
+use super::harness::packets;
+use super::invoke_effects::{ROWBOAT, SEAT, live, spawn};
+use super::vehicle_decay_effects::joined;
+use crate::entity::{Networkable, Transform};
+use crate::gather::pins::SpawnPins;
+use crate::math::Vec3;
+use crate::net::{ConnId, NetEvent};
+use crate::vehicle::Mounted;
+
+/// Longer than a fixed step: every frame of it steps physics.
+const FRAME: f64 = 0.07;
+/// Under `dismount::SAME_POINT` (ours is kept, not the pin's point) and exact in the coordinates' floats.
+const MOVE: f32 = 0.03125;
+
+/// The rider gets off in the frame before whose messages physics moved the gun by `MOVE`, the move stamped `stamp` s
+/// after that frame's start; `recorded` is the dismount's pinned point. Where it lands, and the packets.
+fn dismount(stamp: f64, recorded: [f32; 3]) -> (Vec3, u64, Vec<Packet>) {
+    let mut b = Bal::new();
+    b.mount();
+    assert!(b.mounted());
+    let (p, uid, w) = (player(&b.h, 1), b.gun_id, b.h.sim.world_mut());
+    let prefab = w.get::<Networkable>(b.gun).unwrap().prefab_id;
+    let Transform { position: at, rotation: rot, .. } = *w.get::<Transform>(b.gun).unwrap();
+    let mut pins = SpawnPins::default();
+    pins.vehicles.vehicle_tracks = serde_json::from_value(serde_json::json!([{
+        "uid": uid, "prefab": prefab, "spawn": [at.x, at.y, at.z],
+        "steps": [{ "t": 2.0 * FRAME + stamp, "pos": [at.x + MOVE, at.y, at.z], "rot": [rot.x, rot.y, rot.z] }],
+    }]))
+    .unwrap();
+    pins.vehicles.mounts =
+        serde_json::from_value(serde_json::json!({ "7": [{ "t": 2.0 * FRAME, "mounted": false, "pos": recorded }] })).unwrap();
+    w.insert_resource(pins);
+    w.insert_resource(crate::populate::pinned::Delayed::default());
+    crate::populate::pinned::start_clock(w);
+
+    b.h.advance(Duration::from_secs_f64(FRAME));
+    b.h.now += Duration::from_secs_f64(FRAME);
+    let msg = RpcMessage { entity: uid, name_id: crate::vehicle::mount::RPC_WANTS_DISMOUNT, args: vec![] };
+    let out = b.h.step(vec![NetEvent::Message { conn: ConnId(1), data: Bytes::from(msg.encode().unwrap()) }]);
+    let w = b.h.sim.world();
+    assert!(w.get::<Mounted>(p).is_none(), "off the gun");
+    (w.get::<Transform>(p).unwrap().position, uid, packets(&out, 1))
+}
+
+/// The point ours finds with the gun at rest, by `GetDismountPosition` alone.
+fn at_rest() -> Vec3 {
+    let mut b = Bal::new();
+    b.mount();
+    let (p, gun) = (player(&b.h, 1), b.gun);
+    crate::vehicle::dismount::dismount_player(b.h.sim.world_mut(), p, gun, None);
+    b.h.sim.world().get::<Transform>(p).unwrap().position
+}
+
+/// Vanilla's rider lands by the pose the step gave the vehicle, which it sends only after the messages
+/// (netids-spawnpins-s15 #24: ForcePositionTo at 23.643 s, the submarine's pose at 23.645 s).
+#[test]
+fn a_dismount_sees_the_pose_its_frames_step_gave() {
+    let rest = at_rest();
+    let recorded = [rest.x, rest.y, rest.z];
+    let (still, ..) = dismount(1.0, recorded);
+    assert_eq!((still.x, still.y, still.z), (rest.x, rest.y, rest.z));
+    let (moved, gun, sent) = dismount(0.005, recorded);
+    assert_eq!((moved.x - still.x, moved.y, moved.z), (MOVE, still.y, still.z));
+
+    let bytes: Vec<u8> = [moved.x, moved.y, moved.z].iter().flat_map(|v| v.to_le_bytes()).collect();
+    let forced = sent.iter().position(|p| matches!(p, Packet::RpcMessage(r) if r.args == bytes)).expect("ForcePositionTo");
+    let posed = sent.iter().position(|p| matches!(p, Packet::EntityPosition(e) if e.id == gun)).expect("the gun's pose");
+    assert!(forced < posed, "ForcePositionTo {forced}, the pose {posed}");
+}
+
+/// Vanilla's FixedUpdates come before the frame's physics step: a boat past `IsFlipped`'s 0.175 throws its riders off one
+/// step after the one that rolled it (clocks5-hunt-s1-tt RHIB 29770: up.y 0.040 at 604.458 s, off at 604.519 s).
+#[test]
+fn a_flipped_boat_dismounts_at_the_next_fixed_step() {
+    let mut h = live();
+    let at = Vec3::new(5.0, 1.0, 5.0);
+    let p = joined(&mut h);
+    let w = h.sim.world_mut();
+    let (boat, seat) = (spawn(w, ROWBOAT, at), spawn(w, SEAT, at));
+    crate::children::parenting::set_parent(w, seat, Some(boat), 0, true, false);
+    let uid = w.get::<Networkable>(boat).unwrap().id.0;
+    let mut pins = SpawnPins::default();
+    pins.vehicles.vehicle_tracks = serde_json::from_value(serde_json::json!([{
+        "uid": uid, "prefab": ROWBOAT, "spawn": [at.x, at.y, at.z],
+        "steps": [{ "t": 2.0 * FRAME + 0.005, "pos": [at.x, at.y, at.z], "rot": [0.0, 0.0, 85.0] }],
+    }]))
+    .unwrap();
+    w.insert_resource(pins);
+    w.insert_resource(crate::populate::pinned::Delayed::default());
+    crate::populate::pinned::start_clock(w);
+    crate::vehicle::mount::mount_player(w, p, seat, at);
+
+    let mut frame = || {
+        h.advance(Duration::from_secs_f64(FRAME));
+        let w = h.sim.world();
+        (w.get::<Transform>(boat).unwrap().rotation.z, w.get::<Mounted>(p).is_some())
+    };
+    assert_eq!([frame(), frame(), frame()], [(0.0, true), (85.0, true), (85.0, false)]);
+}

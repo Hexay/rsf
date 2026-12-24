@@ -13,8 +13,8 @@ use super::player_flags;
 use crate::math::Vec3;
 use crate::net::ConnId;
 
-/// port: ServerMgr.OnPlayerTick → BasePlayer.OnReceivedTick — decode against the baseline and
-/// refresh `lastTickTime`; a connection without a player is ignored (`packet.Player() == null`).
+/// port: ServerMgr.OnPlayerTick → BasePlayer.OnReceivedTick — decode against the baseline, run it
+/// with `wasStalled` as before it, then refresh `lastTickTime`; a connection without a player is ignored (`packet.Player() == null`).
 #[crate::probe::hit]
 pub fn on_player_tick(world: &mut World, conn: ConnId, packet: &[u8]) -> NetResult<()> {
     let Some(&e) = world.resource::<SubscriberIndex>().0.get(&conn) else {
@@ -25,8 +25,11 @@ pub fn on_player_tick(world: &mut World, conn: ConnId, packet: &[u8]) -> NetResu
         return Ok(());
     };
     let tick = p.ticks.decode(packet)?;
-    p.last_tick_time = Some(tick_time);
-    on_receive_tick(world, e, &tick);
+    let was_player_stalled = super::player_stall::was_stalled(world, e);
+    on_receive_tick(world, e, &tick, was_player_stalled);
+    if let Some(mut p) = world.get_mut::<Player>(e) {
+        p.last_tick_time = Some(tick_time);
+    }
     Ok(())
 }
 
@@ -67,7 +70,7 @@ fn input_state(p: &Player) -> InputState {
 /// update) and holsters (`UpdateActiveItem(0)`). Awake: the tick's active item, model state,
 /// then (not incapacitated) mount input, position and view angles.
 #[crate::probe::hit]
-fn on_receive_tick(world: &mut World, e: Entity, tick: &PlayerTick) {
+fn on_receive_tick(world: &mut World, e: Entity, tick: &PlayerTick, was_player_stalled: bool) {
     let Some(mut p) = world.get_mut::<Player>(e) else {
         return;
     };
@@ -83,8 +86,7 @@ fn on_receive_tick(world: &mut World, e: Entity, tick: &PlayerTick) {
         p.aim_angles = s.current.aim_angles;
     }
     let (buttons, aim) = (p.buttons, [p.aim_angles.x, p.aim_angles.y, p.aim_angles.z]);
-    // No stall tracking: `wasPlayerStalled` is false.
-    if crate::plugins::player_hooks::player_tick(world, e, tick, false) {
+    if crate::plugins::player_hooks::player_tick(world, e, tick, was_player_stalled) {
         return;
     }
     if world.get::<Player>(e).is_none()
@@ -139,7 +141,7 @@ fn on_receive_tick(world: &mut World, e: Entity, tick: &PlayerTick) {
     // Every tick enters the AntiHack tick path, unmoved ones too: its finalize this frame
     // (`antihack::antihack_frame`) is what zeroes `estimatedVelocity` once the player stands
     // still (UpdatePositionFromTick / UpdateRotationFromTick set `TickNeedsFinalizing`).
-    super::antihack::receive_tick(world, e, tick);
+    super::antihack::receive_tick(world, e, tick, was_player_stalled);
     if invalid && let Some(conn) = world.get::<Player>(e).and_then(|p| p.owner) {
         crate::conn::kick_player(world, conn, "Kicked: Invalid Rotation");
     }

@@ -105,6 +105,8 @@ pub fn spawn_new_player(world: &mut World, conn: ConnId, who: PlayerIdentity) ->
         owner: None,
         ticks: TickStream::default(),
         last_tick_time: None,
+        last_stall_time: 0.0,
+        stall_protection_time: 0.0,
         desync_time_raw: 0.0,
         buttons: (0, 0),
         mouse_delta: crate::math::Vec3::ZERO,
@@ -205,6 +207,7 @@ pub fn respawn_at(world: &mut World, e: Entity, point: SpawnPoint) {
     };
     p.transform_yaw = point.yaw;
     p.last_tick_time = None;
+    p.last_stall_time = 0.0;
     let userid = p.userid;
     if let Some(mut pins) = world.get_resource_mut::<SpawnPins>() {
         pins.spawned(userid);
