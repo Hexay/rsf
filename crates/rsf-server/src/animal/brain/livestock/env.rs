@@ -52,7 +52,7 @@ impl LivestockFsmEnv for Ls {
             let (o, mut e) = self.owner();
             o.is_grazing_from_trough(&mut e)
         };
-        fn has_trough_food_left() -> bool = self.own.trough_fullness_stored > 0.0 || self.own.grazing_trough.is_some_and(|t| feed::can_eat_from(self.world(), t, &self.own.params).is_some());
+        fn has_trough_food_left() -> bool = self.own.trough_fullness_stored > 0.0 || self.own.grazing_trough.is_some_and(|t| feed::can_eat_from(self.world(), self.entity, t, &self.own.params).is_some());
         fn can_breed() -> bool = self.own.is_adult() && self.own.is_male && !self.is_leading() && self.na("LivestockAnimal.CanBreed (male)", false);
         fn needs_food() -> bool = self.own.needs_food();
         fn needs_water() -> bool = self.own.needs_water();
@@ -115,9 +115,9 @@ impl LivestockFsmEnv for Ls {
         fn find_food_troughs() -> Vec<u64> = self.w_deployables("HitchTrough", |env, t| env.can_eat_from(t));
         fn find_drink_barrels() -> Vec<u64> = self.w_deployables("LiquidContainer", |env, c| env.can_drink_from(c));
         fn is_drinkable_shore(p: V3) -> bool = self.w_drinkable_shore(p);
-        fn can_eat_from(source: u64) -> bool = feed::can_eat_from(self.world(), source, &self.own.params).is_some();
+        fn can_eat_from(source: u64) -> bool = feed::can_eat_from(self.world(), self.entity, source, &self.own.params).is_some();
         fn is_hitch_trough(id: u64) -> bool = super::env_owner::entity_of(self.world(), id).is_some_and(|e| crate::deployable::ctx::is(self.world(), e, "HitchTrough"));
-        fn can_drink_from(source: u64) -> bool = feed::can_drink_from(self.world(), source, self.own.water_for_a_drink()).is_some();
+        fn can_drink_from(source: u64) -> bool = feed::can_drink_from(self.world(), self.entity, source, self.own.water_for_a_drink());
         fn consume_from_barrel(source: u64) -> () = {
             let drink = self.own.water_for_a_drink();
             self.drinks.push((source, drink));

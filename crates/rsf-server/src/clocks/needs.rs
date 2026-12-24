@@ -30,6 +30,8 @@ const BUDGET_MS: f64 = 0.100_000_001_490_116_12;
 pub struct NeedsQueue {
     list: Vec<(Entity, f32)>,
     current: usize,
+    /// `LivestockCensus.TroughItemsEaten`.
+    pub trough_items_eaten: i32,
 }
 
 impl NeedsQueue {
@@ -84,6 +86,18 @@ crate::probe::inventory::submit! {
         path: "lastNeedsTick",
         read: |w, e| w.get_resource::<PopulationTick>()?.1.needs_queue.list.iter().find(|a| a.0 == e).map(|a| crate::probe::V::F32(a.1)),
         set: Some(|w, e, v| set_last_tick(w, e, rsf_vectors::format::f32_of(v).ok_or("not a float")?)),
+    }
+}
+
+crate::probe::inventory::submit! {
+    crate::watch::Static {
+        path: "Rust.Ai.Gen2.LivestockCensus.<TroughItemsEaten>k__BackingField",
+        read: |w| w.get_resource::<PopulationTick>().map_or(crate::probe::V::Null, |t| crate::probe::V::Int(t.1.needs_queue.trough_items_eaten.into())),
+        set: Some(|w, v| {
+            let n = v.as_i64().and_then(|n| n.try_into().ok()).ok_or("not an int")?;
+            w.get_resource_mut::<PopulationTick>().ok_or("no PopulationTick")?.1.needs_queue.trough_items_eaten = n;
+            Ok(())
+        }),
     }
 }
 
@@ -199,8 +213,9 @@ enum Source<'a> {
     Own(f32),
 }
 
-/// `TickNeeds` of `e` on its held state.
+/// port: Rust.Ai.Gen2.LivestockAnimal.TickNeeds — on `e`'s held state.
 // TODO(exact): a recorded job leaves PersonalSpace as loaded and, with no FSM of ours, a trough's food uneaten
+#[crate::probe::port(this = e, vector = skip("tick_one"))]
 fn tick_animal(world: &mut World, e: Entity, id: u64, dt: f32, animals: &mut HashMap<u64, Needs>, conditions: &mut HashMap<u64, Condition>, from: Source) {
     let Some(f) = world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)).and_then(|p| p.fields.livestock.clone()) else {
         return;
@@ -229,7 +244,7 @@ fn eat(world: &mut World, e: Entity, tick: &Tick, needs: &mut Needs, f: &Livesto
         && let Some((trough, mut stored)) = brain::grazing_trough(world, e)
         && let Some((fullness, _)) = needs.first_mut()
     {
-        feed::graze_trough(world, trough, &f.params, &mut stored, fullness, f.fullness_fill_rate * dt);
+        feed::graze_trough(world, e, trough, &f.params, &mut stored, fullness, f.fullness_fill_rate * dt);
         brain::store_trough_fullness(world, e, stored);
     }
 }

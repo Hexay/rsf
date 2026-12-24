@@ -32,6 +32,7 @@ mod restore;
 pub mod save_cache;
 mod senses;
 mod trace;
+pub mod vector;
 
 use std::cell::RefCell;
 use std::collections::HashMap;

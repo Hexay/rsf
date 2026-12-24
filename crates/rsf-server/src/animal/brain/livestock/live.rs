@@ -40,7 +40,7 @@ pub(super) fn take(ls: &mut Ls, net: Option<Inputs>, overgraze: Vec<V3>) -> Writ
 /// `w` on `e`: its drink, the owner's flag setters, its RPCs, NPCNetworking, then the agent's pose.
 pub(super) fn apply(world: &mut World, e: Entity, w: Writes) {
     for (container, drink) in w.drinks {
-        crate::livestock::feed::consume_from_barrel(world, container, drink);
+        crate::livestock::feed::consume_from_barrel(world, e, container, drink);
     }
     for (bit, on) in w.flags {
         crate::livestock::herd::set_networked_flag(world, e, bit, on);

@@ -43,10 +43,8 @@ pub fn loaded_needs(world: &World, e: Entity) -> Needs {
         .unwrap_or_default()
 }
 
-/// port: Rust.Ai.Gen2.LivestockAnimal.TickNeeds — the countdowns, decay and the grazing/drinking fill, with
-/// the AI's state as `tick`'s flags (`TickCondition` runs before it: `livestock::condition`; need 1's
-/// `TickPersonalSpace` and a trough's fill are `super::needs`').
-#[crate::probe::hit(vector = skip("super::needs::tick_one"))]
+/// `TickNeeds`' countdowns, decay and grazing/drinking fill, with the AI's state as `tick`'s flags (the whole
+/// of it: `super::needs`).
 pub fn tick_needs(needs: &mut Needs, f: &LivestockFields, tick: &Tick, dt: f32) {
     let scale = if tick.has(SLEEPING) { f.sleeping_decay_scale } else { 1.0 };
     for (i, (value, next)) in needs.iter_mut().enumerate() {

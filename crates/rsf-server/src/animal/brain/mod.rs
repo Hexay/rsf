@@ -56,6 +56,7 @@ pub use hurt::components_hurt;
 pub use livestock::needs as livestock_needs;
 pub use livestock::save_cache as livestock_save_cache;
 pub use livestock::tick_frailty as livestock_tick_frailty;
+pub use livestock::vector as livestock_vector;
 pub(crate) use nav_ready::BoundAgent;
 pub use sense_component::{desired_swim_depth, find_target, get_eye_transform};
 

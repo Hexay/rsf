@@ -22,12 +22,20 @@ thread_local! {
 /// in `WaitForNavMesh` and joins defaultWorkQueue; whether it did (`brain::attach`).
 #[crate::probe::hit]
 pub fn attach(world: &mut World, e: Entity) -> bool {
-    let Some(id) = eligible(world, e) else { return false };
+    let Some(id) = build(world, e) else { return false };
+    tracing::debug!("livestock {id}: fresh LivestockAnimalFSM, live");
+    join_queue(world, e);
+    true
+}
+
+/// [`attach`] without its queue: `e`'s net id, once it has an FSM.
+pub(super) fn build(world: &World, e: Entity) -> Option<u64> {
+    let id = eligible(world, e)?;
     if !opened(world) {
-        return false;
+        return None;
     }
     let now = crate::clocks::vanilla::time(world);
-    let built = SHADOW.with_borrow_mut(|s| {
+    SHADOW.with_borrow_mut(|s| {
         let (_, sh) = s.as_mut().filter(|(w, _)| *w == world.id())?;
         if sh.animals.iter().any(|a| a.ls.entity == e) {
             return None;
@@ -41,14 +49,8 @@ pub fn attach(world: &mut World, e: Entity) -> bool {
         ls.ai = sh.ai.clone();
         let skips = sh.recs.skips.get(&id).cloned().unwrap_or_default();
         sh.animals.push(Animal { fsm, ls, traced: 0, from: now, skips, live: true, world_rand: true });
-        Some(())
-    });
-    if built.is_none() {
-        return false;
-    }
-    tracing::debug!("livestock {id}: fresh LivestockAnimalFSM, live");
-    join_queue(world, e);
-    true
+        Some(id)
+    })
 }
 
 /// `f` with the world's draws lent to `a`'s host when they are its own (`world_rand`), under its

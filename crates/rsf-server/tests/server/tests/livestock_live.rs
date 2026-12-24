@@ -188,6 +188,98 @@ fn a_thirsty_cow_drinks_at_a_fresh_shore_before_a_barrel() {
     assert!(until(&mut h, 20.0, |w| need(w, e, 2) > 0.99));
 }
 
+/// Vanilla's `IsDrinkableShore` calls round bigmap's lake (`transform.position` bits, answer).
+const SHORES: [([u32; 3], bool); 74] = [
+    ([0xc2a95a0f, 0x40e002ca, 0xc409bc48], true),
+    ([0xc2d2b49f, 0x40e563ed, 0xc4087547], false),
+    ([0xc2c96416, 0x40de29dd, 0xc4082f68], true),
+    ([0xc2c4593a, 0x40fd6592, 0xc4072b3c], false),
+    ([0xc2c545bd, 0x40d41aba, 0xc40d0050], true),
+    ([0xc2a6314d, 0x40e8c0bc, 0xc40a35d7], false),
+    ([0xc2d5d3c3, 0x410288b2, 0xc407521d], false),
+    ([0xc2d368e2, 0x40e6bc0f, 0xc4087a53], false),
+    ([0xc2cb27a4, 0x40ca6461, 0xc4091513], false),
+    ([0xc2c1e5f3, 0x40c501d6, 0xc408c7b7], false),
+    ([0xc2bd0ff0, 0x40e7a3ca, 0xc407bf8f], false),
+    ([0xc2bccf6a, 0x40d5fb8e, 0xc40d94e9], true),
+    ([0xc29e4d85, 0x4106def3, 0xc40ab19b], false),
+    ([0xc2d8a0cd, 0x40e32f24, 0xc4098351], false),
+    ([0xc2cf5603, 0x40d78c0a, 0xc4093a72], true),
+    ([0xc2ca602a, 0x40ddeb76, 0xc40834aa], true),
+    ([0xc2cca71c, 0x410265ab, 0xc4070b51], false),
+    ([0xc2cad475, 0x40fb96d8, 0xc40e09f7], false),
+    ([0xc2abf9f2, 0x40d88b08, 0xc40b3585], true),
+    ([0xc2a24fd4, 0x41081828, 0xc408f546], false),
+    ([0xc2abc841, 0x40e6247b, 0xc40920af], false),
+    ([0xc2b18503, 0x40b4b7f9, 0xc40a15ac], false),
+    ([0xc2b029b8, 0x40c74927, 0xc40b44ba], false),
+    ([0xc2a881d2, 0x40ed456c, 0xc40bfc52], false),
+    ([0xc2d6e77c, 0x40e367de, 0xc40b5bad], false),
+    ([0xc2ce5126, 0x40f9b386, 0xc4077c4e], false),
+    ([0xc2d64444, 0x40f56954, 0xc40826a2], false),
+    ([0xc2d81fca, 0x40e3d5b1, 0xc40952f4], false),
+    ([0xc2d2cd2a, 0x40cbb5d0, 0xc40a5158], false),
+    ([0xc2c96a98, 0x40b91577, 0xc40a8cc8], false),
+    ([0xc2c1777a, 0x40ae3457, 0xc409e274], false),
+    ([0xc2bf9bf4, 0x40c64a22, 0xc408b622], false),
+    ([0xc2c4ee94, 0x40ecaff5, 0xc407b7be], false),
+    ([0xc2b00c73, 0x41057c4a, 0xc40e360c], false),
+    ([0xc2a99ad2, 0x40e6cb42, 0xc40bc004], false),
+    ([0xc2a7612c, 0x40ff87bf, 0xc408e05a], false),
+    ([0xc2aec3ca, 0x40ca6df2, 0xc409a2f7], false),
+    ([0xc2afafbf, 0x40c4c807, 0xc40ad3b0], false),
+    ([0xc2d57f90, 0x40d57017, 0xc409c4c9], true),
+    ([0xc2ca53f3, 0x410131e6, 0xc40e580a], false),
+    ([0xc2a1bee2, 0x410be36a, 0xc408bd5b], false),
+    ([0xc2a189ea, 0x40fbf35e, 0xc409ef6f], false),
+    ([0xc2c815ae, 0x40bdc39e, 0xc4097102], false),
+    ([0xc2b8adc6, 0x40e23272, 0xc40dd1fa], false),
+    ([0xc2c9550f, 0x40fd7508, 0xc4074afe], false),
+    ([0xc2dbe033, 0x40efb0a3, 0xc409638a], false),
+    ([0xc2d33b67, 0x40cc2327, 0xc409e6c3], false),
+    ([0xc2ca386e, 0x40c1bab6, 0xc4097ff6], false),
+    ([0xc2c61eac, 0x40d42241, 0xc4086b5d], true),
+    ([0xc2c1d09d, 0x40f28864, 0xc40e3a5e], false),
+    ([0xc2a56e02, 0x40f26b92, 0xc40b050e], false),
+    ([0xc2a2c356, 0x40f89868, 0xc40a7021], false),
+    ([0xc2aa9ecb, 0x410316ea, 0xc4082c4e], false),
+    ([0xc2ab66ba, 0x40dbc412, 0xc40b4fa7], true),
+    ([0xc2ad6e59, 0x40f63516, 0xc4085b1e], false),
+    ([0xc2aff66f, 0x4106013d, 0xc4077ac7], false),
+    ([0xc2b534ba, 0x40c0b56b, 0xc40c37d1], false),
+    ([0xc2b6f585, 0x40bc2363, 0xc409390c], false),
+    ([0xc2bdac24, 0x40ff01a2, 0xc406f3fa], false),
+    ([0xc2c3aee8, 0x40e6201c, 0xc407e227], false),
+    ([0xc2c45e92, 0x40ca6ff1, 0xc40cb9e4], false),
+    ([0xc2c51b08, 0x40c2d557, 0xc40c1d3d], false),
+    ([0xc2c53866, 0x40bc5b71, 0xc40b9caf], false),
+    ([0xc2c6f05a, 0x40e7ac78, 0xc40d91c3], false),
+    ([0xc2cd3252, 0x40e7b010, 0xc4080290], false),
+    ([0xc2d0513a, 0x40c304eb, 0xc409d6e9], false),
+    ([0xc2d213a1, 0x40cd3de0, 0xc40b03d6], false),
+    ([0xc2d3f5e4, 0x40d80a5a, 0xc4094591], true),
+    ([0xc2d4a3bf, 0x4101e4b1, 0xc4074237], false),
+    ([0xc2d5b909, 0x40e4661a, 0xc408da51], false),
+    ([0xc2d66048, 0x40f680ff, 0xc4081d57], false),
+    ([0xc2d8cc56, 0x40dd344a, 0xc40a4db1], true),
+    ([0xc2d9f868, 0x40eec1c3, 0xc40bb0d0], false),
+    ([0xc2e20e28, 0x40ff466a, 0xc40a9afd], false),
+];
+
+#[test]
+fn a_shore_is_drinkable_where_vanilla_says_so() {
+    let Some(mut h) = world() else { return };
+    let e = cow(&mut h, SHORE, 1.0, 1.0);
+    h.advance(FRAME);
+    let w = h.sim.world_mut();
+    let differ: Vec<_> = SHORES
+        .iter()
+        .map(|&(p, vanilla)| (p.map(f32::from_bits), vanilla))
+        .filter(|&([x, y, z], vanilla)| crate::animal::brain::livestock_vector::is_drinkable_shore(w, e, rsf_physics::v3(x, y, z)) != vanilla)
+        .collect();
+    assert!(differ.is_empty(), "{differ:?}");
+}
+
 #[test]
 fn a_trough_brings_its_water_storage() {
     let Some(mut h) = world() else { return };
