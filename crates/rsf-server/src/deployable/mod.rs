@@ -4,6 +4,7 @@
 //! the family's port. Status and what is not ported: docs/server/DEPLOYABLES.md.
 
 pub mod boat_station;
+pub mod car_lift;
 pub mod ctx;
 
 pub mod display;
@@ -49,6 +50,7 @@ fn handler(key: &str) -> Option<Handler> {
         .or_else(|| quarry::handler(key))
         .or_else(|| excavator::handler(key))
         .or_else(|| boat_station::handler(key))
+        .or_else(|| car_lift::rpc::handler(key))
         .or_else(|| small::pattern_firework::handler(key))
         .or_else(|| (key == "ElevatorLift.Server_RaiseLowerFloor").then_some(elevator::lift::rpc_raise_lower_floor as Handler))
         .or_else(|| (key == "HackableLockedCrate.RPC_Hack").then_some(crate::loot::hackable::rpc_hack as Handler))
@@ -191,6 +193,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     quarry::save(world, e, info, msg);
     excavator::save(world, e, info, msg);
     elevator::save(world, e, msg);
+    car_lift::save(world, e, msg);
     small::beehive::save(world, e, info, msg);
     small::legacy_shelter::save(world, e, msg);
 }

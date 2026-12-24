@@ -1,0 +1,160 @@
+# Editing on modular car lifts (docs/server/VEHICLES.md § Car lift): K, a chassis with a fuel tank up on a powered lift,
+# gives its crude, gets and loses modules, repairs and a lock; L, unpowered, an engine alone on its chassis (stuck: no
+# editing, no destroying) until power comes; N, a finished car held, let go, mounted and driven off its lift; P, a chassis
+# destroyed after its 10 s; Q, the same with a module added meanwhile. Run: RSF_TAP_LIFT=1 SYSTEM=car-lift-edit FRAMES=auto
+# PROBES=data/vector-probes/server/car-lift-edit.toml
+# K, L, P and Q stand on foundations: a combat entity that goes away (a module, a car) makes its neighbours check their
+# ground, and a lift whose five AreaChecks don't all find some within 5 cm dies. V, in the air, shows it. A foundation's
+# floor is 0.1 above its origin; the fifth check is 2.029 m from the lift's centre, over a foundation of its own (fK3 …).
+1 ai.think false
+1 physics.groundwatchdebug true
+1 stability.log_ground_missing_death true
+32 rsf.spawnat fK1 "assets/prefabs/building core/foundation/foundation.prefab" 21.5 23.9 -123 0
+32 rsf.spawnat fK2 "assets/prefabs/building core/foundation/foundation.prefab" 24.5 23.9 -123 0
+32 rsf.spawnat fL1 "assets/prefabs/building core/foundation/foundation.prefab" 1.5 23.9 -123 0
+32 rsf.spawnat fL2 "assets/prefabs/building core/foundation/foundation.prefab" 4.5 23.9 -123 0
+32 rsf.spawnat fP1 "assets/prefabs/building core/foundation/foundation.prefab" 1.5 23.9 -111 0
+32 rsf.spawnat fP2 "assets/prefabs/building core/foundation/foundation.prefab" 4.5 23.9 -111 0
+32 rsf.spawnat fQ1 "assets/prefabs/building core/foundation/foundation.prefab" 21.5 23.9 -111 0
+32 rsf.spawnat fQ2 "assets/prefabs/building core/foundation/foundation.prefab" 24.5 23.9 -111 0
+32 rsf.spawnat fK3 "assets/prefabs/building core/foundation/foundation.prefab" 23 23.9 -126 0
+32 rsf.spawnat fL3 "assets/prefabs/building core/foundation/foundation.prefab" 3 23.9 -126 0
+32 rsf.spawnat fP3 "assets/prefabs/building core/foundation/foundation.prefab" 3 23.9 -114 0
+32 rsf.spawnat fQ3 "assets/prefabs/building core/foundation/foundation.prefab" 23 23.9 -114 0
+33 rsf.call fK3 ChangeGrade Stone
+33 rsf.call fL3 ChangeGrade Stone
+33 rsf.call fP3 ChangeGrade Stone
+33 rsf.call fQ3 ChangeGrade Stone
+33 rsf.call fK1 ChangeGrade Stone
+33 rsf.call fK2 ChangeGrade Stone
+33 rsf.call fL1 ChangeGrade Stone
+33 rsf.call fL2 ChangeGrade Stone
+33 rsf.call fP1 ChangeGrade Stone
+33 rsf.call fP2 ChangeGrade Stone
+33 rsf.call fQ1 ChangeGrade Stone
+33 rsf.call fQ2 ChangeGrade Stone
+36 rsf.spawnat K "assets/prefabs/deployable/modular car lift/electrical.modularcarlift.deployed.prefab" 23 24 -123 0
+36 rsf.spawn gK assets/prefabs/deployable/playerioents/generators/generator.small.prefab 23 -118
+36 rsf.spawnat pK assets/prefabs/player/player.prefab 23 24 -125.2 0
+36 rsf.spawnat pX assets/prefabs/player/player.prefab 24.5 24 -125.2 0
+36 rsf.spawnat L "assets/prefabs/deployable/modular car lift/electrical.modularcarlift.deployed.prefab" 3 24 -123 0
+36 rsf.spawnat pL assets/prefabs/player/player.prefab 3 24 -125.2 0
+36 rsf.spawn N "assets/prefabs/deployable/modular car lift/electrical.modularcarlift.deployed.prefab" 13 -123 90
+36 rsf.spawn gN assets/prefabs/deployable/playerioents/generators/generator.small.prefab 17 -121
+36 rsf.spawn pN assets/prefabs/player/player.prefab 11.4 -123.7
+36 rsf.spawnat P "assets/prefabs/deployable/modular car lift/electrical.modularcarlift.deployed.prefab" 3 24 -111 0
+36 rsf.spawnat Q "assets/prefabs/deployable/modular car lift/electrical.modularcarlift.deployed.prefab" 23 24 -111 0
+36 rsf.spawnat pP assets/prefabs/player/player.prefab 3 24 -113.2 0
+36 rsf.spawn V "assets/prefabs/deployable/modular car lift/electrical.modularcarlift.deployed.prefab" -17 -123 0 2.5
+36 rsf.spawn pV assets/prefabs/player/player.prefab -17 -125.2 0 2.5
+40 rsf.wire gK 0 K 0
+40 rsf.wire gN 0 N 0
+64 rsf.spawnat cK assets/content/vehicles/modularcar/car_chassis_4module.entity.prefab 23 24.6 -122.9 90
+64 rsf.spawnat cL assets/content/vehicles/modularcar/car_chassis_3module.entity.prefab 3 24.6 -123 90
+64 rsf.spawn cN assets/content/vehicles/modularcar/admin_prefabs/2_modules/car_2mod_01.prefab 13 -123 180 0.6
+64 rsf.spawnat cP assets/content/vehicles/modularcar/car_chassis_3module.entity.prefab 3 24.6 -111 90
+64 rsf.spawnat cQ assets/content/vehicles/modularcar/car_chassis_3module.entity.prefab 23 24.6 -111 90
+# V
+150 rsf.call pV Kill
+# K: the tank filled as if off the lift (crude is refused in an editable location)
+200 rsf.give cK vehicle.2mod.fuel.tank 1 2
+204 rsf.tag tK LiquidContainerCrude
+208 rsf.set cK inEditableLocation False
+208 rsf.give tK crude.oil 700
+208 rsf.set cK inEditableLocation True
+# opened, modules on: a cockpit, a taken socket, no module, no component, no item, the first free socket, none left
+240 rsf.call K RPC_OpenEditing pK
+250 rsf.give cK vehicle.1mod.cockpit 1 0
+254 rsf.give cK vehicle.1mod.storage 1 0
+258 rsf.give cK gears 1 1
+260 rsf.give cK wood 1 1
+262 rsf.call cK TryAddModule pK/main/20 1
+266 rsf.give cK vehicle.1mod.engine 1 -1
+270 rsf.give cK vehicle.1mod.storage 1 -1
+282 rsf.call K RPC_SelectedLootItem pK|I:cK/1
+290 rsf.call K RPC_SelectedLootItem pK|I:cK/2
+298 rsf.call K RPC_SelectedLootItem pK|I:cK/chassis/0
+306 rsf.call K RPC_SelectedLootItem pX|I:cK/2
+310 rsf.call K RPC_SelectedLootItem pK|I:cK/1
+314 rsf.call K RPC_DeselectedLootItem pK
+318 rsf.call K RPC_DeselectedLootItem pK
+# the crude: no looter, a full stack, the rest, nothing
+322 rsf.call K Server_RequestFuelExtract pX
+326 rsf.call K Server_RequestFuelExtract pK
+330 rsf.call K Server_RequestFuelExtract pK
+334 rsf.call K Server_RequestFuelExtract pK
+# the empty tank off, a storage on; it may be moved until an item is in it
+338 rsf.call pX GiveItem cK/2
+346 rsf.give cK vehicle.1mod.storage 1 2
+348 rsf.tag sK StorageContainer
+350 rsf.call K RPC_SelectedLootItem pK|I:cK/2
+354 rsf.call cK CanMoveFrom pK cK/2
+358 rsf.give sK wood 100
+362 rsf.call cK CanMoveFrom pK cK/2
+366 rsf.call K RPC_DeselectedLootItem pK
+# repairs: a full one, a hurt one without and with materials, an unhurt one, an empty socket
+378 rsf.call K RPC_RepairItem pK|I:cK/0
+382 rsf.tag mK VehicleModuleSeating 23 24 -123
+386 rsf.hit mK pX 50 Explosion
+394 rsf.call K RPC_RepairItem pK|I:cK/0
+398 rsf.give pK metal.fragments 1000
+400 rsf.give pK wood 1000
+402 rsf.give pK metal.refined 100
+406 rsf.call K RPC_RepairItem pK|I:cK/0
+410 rsf.call K RPC_RepairItem pK|I:cK/1
+414 rsf.call K RPC_RepairItem pK|I:cK/3
+# the lock: no materials, a bad code, a good one, a second, new codes, the keypad, off
+420 rsf.call K RPC_RequestAddLock pX|s:1234
+424 rsf.call K RPC_RequestAddLock pK|s:12a4
+428 rsf.call K RPC_RequestAddLock pK|s:1234
+432 rsf.call K RPC_RequestAddLock pK|s:5678
+436 rsf.call K RPC_RequestNewCode pK|s:9
+440 rsf.call K RPC_RequestNewCode pK|s:4321
+444 rsf.call K RPC_StartKeycodeEntry pK
+452 rsf.call K RPC_DiedWithKeypadOpen pK
+460 rsf.call K RPC_RequestRemoveLock pK
+464 rsf.call K RPC_RequestRemoveLock pK
+468 rsf.call K RPC_RequestNewCode pK|s:4321
+480 rsf.call K RPC_OpenEditing pK
+488 rsf.call K RPC_StartDestroyingChassis pK
+492 rsf.call pX GiveItem cK/2
+496 rsf.call K PlayerStoppedLooting pK
+# L: an engine alone
+200 rsf.give cL vehicle.1mod.engine 1 0
+300 rsf.dumplift L
+304 rsf.call L CanBeLooted pL
+308 rsf.call L RPC_OpenEditing pL
+312 rsf.call L RPC_StartDestroyingChassis pL
+700 rsf.dumplift L
+704 rsf.call cL IsComplete
+708 rsf.call L RPC_StartDestroyingChassis pL
+720 rsf.spawn gL assets/prefabs/deployable/playerioents/generators/generator.small.prefab 3 -118
+724 rsf.wire gL 0 L 0
+800 rsf.call L RPC_OpenEditing pL
+804 rsf.give cL vehicle.2mod.fuel.tank 1 2
+808 rsf.call pX GiveItem cL/0
+816 rsf.call L PlayerStoppedLooting pL
+# N: held, let go, mounted through the RPC (the second mount only counts if that one was refused), driven off
+240 rsf.call N RPC_OpenEditing pN
+290 rsf.call cN get_IsEditableNow
+300 rsf.call N PlayerStoppedLooting pN
+400 rsf.call cN RPC_WantsMount pN
+402 rsf.dumpveh
+404 rsf.call cN AttemptMount pN False
+410 rsf.call cN get_IsEditableNow
+420-620/1 rsf.input pN FORWARD
+480 rsf.dumpveh
+540 rsf.dumplift N
+560 rsf.dumpveh
+621-660/1 rsf.input pN -
+640 rsf.dumpveh
+670 rsf.call pN EnsureDismounted
+680 rsf.call cN get_IsEditableNow
+690 rsf.dumplift N
+# P, Q
+200 rsf.call P RPC_StartDestroyingChassis pP
+240 rsf.call P RPC_StopDestroyingChassis pP
+280 rsf.call P RPC_StartDestroyingChassis pP
+200 rsf.call Q RPC_StartDestroyingChassis pP
+360 rsf.give cQ vehicle.1mod.engine 1 0
+900 rsf.end

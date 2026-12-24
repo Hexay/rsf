@@ -114,11 +114,16 @@ pub fn with_io<R>(world: &mut World, f: impl FnOnce(&mut Io) -> R) -> R {
 /// [`with_io`] with the world's draws lent to the graph for `f` (`always`, else only when a
 /// RANDSwitch may roll: `queues::lend_draws`).
 pub fn with_io_lent<R>(world: &mut World, always: bool, f: impl FnOnce(&mut Io) -> R) -> R {
+    with_io_world(world, always, |io, _| f(io))
+}
+
+/// [`with_io_lent`] with the world, which has no [`IoState`] meanwhile.
+pub fn with_io_world<R>(world: &mut World, always: bool, f: impl FnOnce(&mut Io, plugin_hooks::ScopeWorld<'_>) -> R) -> R {
     let mut s = world.remove_resource::<IoState>().unwrap_or_default();
     crate::probe::io_sink::attach(world, &mut s.io);
     s.io.clock = clock(world);
     queues::lend_draws(world, &mut s.io, always);
-    let r = plugin_hooks::scope(world, &mut s.io, |io, _| f(io));
+    let r = plugin_hooks::scope(world, &mut s.io, f);
     queues::return_draws(world, &mut s.io);
     let missing = std::mem::take(&mut s.io.find_door);
     let host = std::mem::take(&mut s.io.host_invokes);
@@ -178,6 +183,9 @@ pub fn with_io_lent<R>(world: &mut World, always: bool, f: impl FnOnce(&mut Io) 
             rsf_io::clock::STOP_RINGING => crate::deployable::electric::clock::stop_ringing_rpc(world, e),
             rsf_io::elevator::CALL_ELEVATOR => crate::deployable::elevator::call_elevator(world, e),
             rsf_io::elevator::REFRESH_POWER_STATUS => crate::deployable::elevator::refresh_power_status(world, e),
+            rsf_io::garage::FINISH_DESTROYING_CHASSIS => crate::deployable::car_lift::rpc::finish_destroying_chassis(world, e),
+            rsf_io::garage::MOVE_LIFT_UP => crate::deployable::car_lift::move_lift(world, e, true),
+            rsf_io::garage::MOVE_LIFT_DOWN => crate::deployable::car_lift::move_lift(world, e, false),
             rsf_io::kinetic::ROTATE_CHECK => crate::deployable::electric::kinetic::rotate_progress(world, e, id),
             rsf_io::biofuel::DISMOUNT_ALL => biofuel::dismount_all(world, e),
             rsf_io::gearbox::DESTROY_ITEM => fuse::destroy_passthrough_item(world, e),

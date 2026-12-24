@@ -68,6 +68,7 @@ pub fn update_has_power(io: &mut Io, id: u64, amount: i32, slot: i32) {
         Kind::Cctv => crate::remote::update_has_power(io, id, amount, slot),
         Kind::Liquid(x) if x.pump.is_some() || powered_purifier(x) => flags_hooked(io, id, amount, slot),
         Kind::Plain { .. } if io.n(id).ty == "SearchLight" || crate::audio::is_listener(&io.n(id).ty) => flags_hooked(io, id, amount, slot),
+        Kind::Device(_) if io.n(id).ty == "ModularCarGarage" => flags_hooked(io, id, amount, slot),
         _ => device::update_has_power(io, id, amount, slot),
     }
 }
@@ -270,6 +271,8 @@ pub fn on_flags_changed(io: &mut Io, id: u64, old: i32) {
         crate::conveyor::on_flags_changed(io, id, old);
     } else if let Kind::Hopper = &io.n(id).kind {
         crate::hopper::on_flags_changed(io, id, old);
+    } else if io.n(id).ty == "ModularCarGarage" {
+        crate::garage::on_flags_changed(io, id, old);
     }
 }
 

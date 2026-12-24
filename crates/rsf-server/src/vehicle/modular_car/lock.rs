@@ -17,7 +17,7 @@ pub const CLEAR_CODE_ENTRY_BLOCKED: &str = "ModularCarCodeLock.ClearCodeEntryBlo
 /// `ModularCarCodeLock.LOCK_DESTROY_HEALTH`
 const LOCK_DESTROY_HEALTH: f32 = 0.2;
 
-fn code(world: &World, car: Entity) -> &str {
+pub(super) fn code(world: &World, car: Entity) -> &str {
     world.get::<DiskOnly>(car).and_then(|d| d.0.modular_car.as_deref()?.lock_code.as_deref()).unwrap_or("")
 }
 
@@ -27,7 +27,7 @@ pub fn has_a_lock(world: &World, car: Entity) -> bool {
 }
 
 /// `Code = text`; the networked `hasLock` follows it.
-fn set_code(world: &mut World, car: Entity, text: String) {
+pub(super) fn set_code(world: &mut World, car: Entity, text: String) {
     let has = !text.is_empty();
     if world.get::<DiskOnly>(car).is_none() {
         world.entity_mut(car).insert(DiskOnly(Box::<ProtoEntity>::default()));
@@ -38,7 +38,7 @@ fn set_code(world: &mut World, car: Entity, text: String) {
     with_networked(world, car, |m| m.has_lock = has);
 }
 
-fn with_networked<R>(world: &mut World, car: Entity, f: impl FnOnce(&mut ModularCar) -> R) -> Option<R> {
+pub(super) fn with_networked<R>(world: &mut World, car: Entity, f: impl FnOnce(&mut ModularCar) -> R) -> Option<R> {
     let r = world.get_mut::<Restored>(car)?;
     Some(f(r.into_inner().0.modular_car.get_or_insert_with(Box::default)))
 }
@@ -95,7 +95,7 @@ fn code_entry_blocked(world: &World, car: Entity, player: Entity) -> bool {
 }
 
 /// port: ModularCarCodeLock.TrySetNewCode
-#[crate::probe::hit]
+#[crate::probe::port(ent = None, user = None)]
 pub fn try_set_new_code(world: &mut World, car: Entity, code: &str, userid: u64) -> bool {
     if code.encode_utf16().count() != 4 || !crate::base::code_lock::is_numeric(code) {
         return false;
@@ -107,7 +107,7 @@ pub fn try_set_new_code(world: &mut World, car: Entity, code: &str, userid: u64)
 }
 
 /// port: ModularCarCodeLock.TryAddALock — answers `HasALock`, whatever the code.
-#[crate::probe::hit]
+#[crate::probe::port(ent = None, user = None)]
 pub fn try_add_a_lock(world: &mut World, car: Entity, code: &str, userid: u64) -> bool {
     if crate::combat::state::is_dead(world, car) {
         return false;
@@ -117,7 +117,7 @@ pub fn try_add_a_lock(world: &mut World, car: Entity, code: &str, userid: u64) -
 }
 
 /// port: ModularCarCodeLock.RemoveLock — the whitelist stays.
-#[crate::probe::hit]
+#[crate::probe::port(ent = None, user = None)]
 pub fn remove_lock(world: &mut World, car: Entity) {
     if has_a_lock(world, car) {
         set_code(world, car, String::new());

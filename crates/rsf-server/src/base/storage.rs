@@ -154,6 +154,7 @@ fn split(world: &mut World, item: &Item, amount: i32, answer: Option<&crate::ite
         Some(d) => {
             let mut i = Item::new(uid, d, amount, item.skin);
             i.position = item.position;
+            crate::item::give::split_data(d, item, &mut i);
             i
         }
         None => Item {

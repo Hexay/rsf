@@ -157,6 +157,7 @@ pub fn run_invoke(io: &mut Io, id: u64, name: &str) {
         crate::strobe::SELF_DAMAGE => io.host_invokes.push((id, crate::strobe::SELF_DAMAGE)),
         crate::life::FORCE_PUZZLE_RESET => io.host_invokes.push((id, crate::life::FORCE_PUZZLE_RESET)),
         crate::life::WATCH_FOR_DISCONNECTS => io.host_invokes.push((id, crate::life::WATCH_FOR_DISCONNECTS)),
+        crate::garage::FINISH_DESTROYING_CHASSIS => io.host_invokes.push((id, crate::garage::FINISH_DESTROYING_CHASSIS)),
         crate::garage::MOVE_LIFT_UP => io.host_invokes.push((id, crate::garage::MOVE_LIFT_UP)),
         crate::garage::MOVE_LIFT_DOWN => io.host_invokes.push((id, crate::garage::MOVE_LIFT_DOWN)),
         crate::crafter::CHECK_CRAFT => io.host_invokes.push((id, crate::crafter::CHECK_CRAFT)),

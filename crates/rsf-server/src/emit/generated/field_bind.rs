@@ -1249,6 +1249,61 @@ impl T_ModularCar for crate::emit::bind::EcsCx<'_> {
     fn set_ModularCar__deathDamageCounter(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "ModularCar", "deathDamageCounter", v) }
     fn set_ModularCar__timeSinceDeath(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ModularCar", "timeSinceDeath", v) }
 }
+impl T_ModularCarGarage for crate::emit::bind::EcsCx<'_> {
+    fn ModularCarGarage__GrabOccupant(&mut self, this: Self::R, occupant_: Self::R) { rsf_emit::Core::routed(self, "ModularCarGarage.GrabOccupant", Some(this), |cx| crate::emit::emitted::emit_ModularCarGarage__GrabOccupant(cx, this, occupant_)) }
+    fn ModularCarGarage__MoveLift(&mut self, this: Self::R, desiredLiftState_: i32, startDelay_: f32, forced_: bool) { rsf_emit::Core::routed(self, "ModularCarGarage.MoveLift", Some(this), |cx| crate::emit::emitted::emit_ModularCarGarage__MoveLift(cx, this, desiredLiftState_, startDelay_, forced_)) }
+    fn ModularCarGarage__RefreshLiftState(&mut self, this: Self::R, forced_: bool) { rsf_emit::Core::routed(self, "ModularCarGarage.RefreshLiftState", Some(this), |cx| crate::emit::emitted::emit_ModularCarGarage__RefreshLiftState(cx, this, forced_)) }
+    fn ModularCarGarage__RefreshOnOffState(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "ModularCarGarage.RefreshOnOffState", Some(this), |cx| crate::emit::emitted::emit_ModularCarGarage__RefreshOnOffState(cx, this)) }
+    fn ModularCarGarage__ReleaseOccupant(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "ModularCarGarage.ReleaseOccupant", Some(this), |cx| crate::emit::emitted::emit_ModularCarGarage__ReleaseOccupant(cx, this)) }
+    fn ModularCarGarage__SetOccupantState(&mut self, this: Self::R, hasOccupant_: bool, editableOccupant_: bool, driveableOccupant_: bool, occupantLockState_: i32, forced_: bool) { rsf_emit::Core::routed(self, "ModularCarGarage.SetOccupantState", Some(this), |cx| crate::emit::emitted::emit_ModularCarGarage__SetOccupantState(cx, this, hasOccupant_, editableOccupant_, driveableOccupant_, occupantLockState_, forced_)) }
+    fn ModularCarGarage__StopChassisDestroy(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "ModularCarGarage.StopChassisDestroy", Some(this), |cx| crate::emit::emitted::emit_ModularCarGarage__StopChassisDestroy(cx, this)) }
+    fn ModularCarGarage__UpdateCarOccupant(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "ModularCarGarage.UpdateCarOccupant", Some(this), |cx| crate::emit::emitted::emit_ModularCarGarage__UpdateCarOccupant(cx, this)) }
+    fn ModularCarGarage__UpdateOccupantMode(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "ModularCarGarage.UpdateOccupantMode", Some(this), |cx| crate::emit::emitted::emit_ModularCarGarage__UpdateOccupantMode(cx, this)) }
+    fn ModularCarGarage__addRemoveLockEffect(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ModularCarGarage", "addRemoveLockEffect") }
+    fn ModularCarGarage__animName(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ModularCarGarage", "animName") }
+    fn ModularCarGarage__changeLockCodeEffect(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ModularCarGarage", "changeLockCodeEffect") }
+    fn ModularCarGarage__downPos(&mut self, this: Self::R) -> Vec3 { self.part_get_of(this, "ModularCarGarage", "downPos") }
+    fn ModularCarGarage__get_HasDriveableOccupant(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "ModularCarGarage.get_HasDriveableOccupant", Some(this), |cx| cx.part_get_of(this, "ModularCarGarage", "<HasDriveableOccupant>k__BackingField")) }
+    fn ModularCarGarage__get_HasEditableOccupant(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "ModularCarGarage.get_HasEditableOccupant", Some(this), |cx| cx.part_get_of(this, "ModularCarGarage", "<HasEditableOccupant>k__BackingField")) }
+    fn ModularCarGarage__get_HasOccupant(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "ModularCarGarage.get_HasOccupant", Some(this), |cx| crate::emit::emitted::emit_ModularCarGarage__get_HasOccupant(cx, this)) }
+    fn ModularCarGarage__get_OccupantLockState(&mut self, this: Self::R) -> i32 { rsf_emit::Core::routed(self, "ModularCarGarage.get_OccupantLockState", Some(this), |cx| cx.part_get_of(this, "ModularCarGarage", "<OccupantLockState>k__BackingField")) }
+    fn ModularCarGarage__get_PlatformIsOccupied(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "ModularCarGarage.get_PlatformIsOccupied", Some(this), |cx| cx.part_get_of(this, "ModularCarGarage", "<PlatformIsOccupied>k__BackingField")) }
+    fn ModularCarGarage__get_PlayerObstructingLift(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "ModularCarGarage.get_PlayerObstructingLift", Some(this), |cx| crate::emit::emitted::emit_ModularCarGarage__get_PlayerObstructingLift(cx, this)) }
+    fn ModularCarGarage__liftMoveTime(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "ModularCarGarage", "liftMoveTime") }
+    fn ModularCarGarage__lockResourceCost(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ModularCarGarage", "lockResourceCost") }
+    fn ModularCarGarage__lockedOccupant(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ModularCarGarage", "lockedOccupant") }
+    fn ModularCarGarage__lootingPlayers(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ModularCarGarage", "lootingPlayers") }
+    fn ModularCarGarage__magnetSnap(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ModularCarGarage", "magnetSnap") }
+    fn ModularCarGarage__needsElectricity(&mut self, this: Self::R) -> bool { self.part_get_of(this, "ModularCarGarage", "needsElectricity") }
+    fn ModularCarGarage__occupantTrigger(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ModularCarGarage", "occupantTrigger") }
+    fn ModularCarGarage__playerTrigger(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ModularCarGarage", "playerTrigger") }
+    fn ModularCarGarage__repairEffect(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ModularCarGarage", "repairEffect") }
+    fn ModularCarGarage__set_HasDriveableOccupant(&mut self, this: Self::R, value_: bool) { rsf_emit::Core::routed(self, "ModularCarGarage.set_HasDriveableOccupant", Some(this), |cx| cx.part_set_of(this, "ModularCarGarage", "<HasDriveableOccupant>k__BackingField", value_)) }
+    fn ModularCarGarage__set_HasEditableOccupant(&mut self, this: Self::R, value_: bool) { rsf_emit::Core::routed(self, "ModularCarGarage.set_HasEditableOccupant", Some(this), |cx| cx.part_set_of(this, "ModularCarGarage", "<HasEditableOccupant>k__BackingField", value_)) }
+    fn ModularCarGarage__set_OccupantLockState(&mut self, this: Self::R, value_: i32) { rsf_emit::Core::routed(self, "ModularCarGarage.set_OccupantLockState", Some(this), |cx| cx.part_set_of(this, "ModularCarGarage", "<OccupantLockState>k__BackingField", value_)) }
+    fn ModularCarGarage__set_PlatformIsOccupied(&mut self, this: Self::R, value_: bool) { rsf_emit::Core::routed(self, "ModularCarGarage.set_PlatformIsOccupied", Some(this), |cx| cx.part_set_of(this, "ModularCarGarage", "<PlatformIsOccupied>k__BackingField", value_)) }
+    fn ModularCarGarage__vehicleLift(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ModularCarGarage", "vehicleLift") }
+    fn ModularCarGarage__vehicleLiftAnim(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ModularCarGarage", "vehicleLiftAnim") }
+    fn ModularCarGarage__vehicleLiftPos(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ModularCarGarage", "vehicleLiftPos") }
+    fn ModularCarGarage__vehicleLiftState(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "ModularCarGarage", "vehicleLiftState") }
+    fn set_ModularCarGarage__addRemoveLockEffect(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ModularCarGarage", "addRemoveLockEffect", v) }
+    fn set_ModularCarGarage__animName(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ModularCarGarage", "animName", v) }
+    fn set_ModularCarGarage__changeLockCodeEffect(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ModularCarGarage", "changeLockCodeEffect", v) }
+    fn set_ModularCarGarage__downPos(&mut self, this: Self::R, v: Vec3) { self.part_set_of(this, "ModularCarGarage", "downPos", v) }
+    fn set_ModularCarGarage__liftMoveTime(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "ModularCarGarage", "liftMoveTime", v) }
+    fn set_ModularCarGarage__lockResourceCost(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ModularCarGarage", "lockResourceCost", v) }
+    fn set_ModularCarGarage__lockedOccupant(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ModularCarGarage", "lockedOccupant", v) }
+    fn set_ModularCarGarage__lootingPlayers(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ModularCarGarage", "lootingPlayers", v) }
+    fn set_ModularCarGarage__magnetSnap(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ModularCarGarage", "magnetSnap", v) }
+    fn set_ModularCarGarage__needsElectricity(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "ModularCarGarage", "needsElectricity", v) }
+    fn set_ModularCarGarage__occupantTrigger(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ModularCarGarage", "occupantTrigger", v) }
+    fn set_ModularCarGarage__playerTrigger(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ModularCarGarage", "playerTrigger", v) }
+    fn set_ModularCarGarage__repairEffect(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ModularCarGarage", "repairEffect", v) }
+    fn set_ModularCarGarage__vehicleLift(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ModularCarGarage", "vehicleLift", v) }
+    fn set_ModularCarGarage__vehicleLiftAnim(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ModularCarGarage", "vehicleLiftAnim", v) }
+    fn set_ModularCarGarage__vehicleLiftPos(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ModularCarGarage", "vehicleLiftPos", v) }
+    fn set_ModularCarGarage__vehicleLiftState(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "ModularCarGarage", "vehicleLiftState", v) }
+}
 impl T_ModularCarSeat for crate::emit::bind::EcsCx<'_> {
     fn ModularCarSeat__associatedSeatingModule(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ModularCarSeat", "associatedSeatingModule") }
     fn set_ModularCarSeat__associatedSeatingModule(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ModularCarSeat", "associatedSeatingModule", v) }
@@ -1257,6 +1312,10 @@ impl T_Modular_EngineStorage for crate::emit::bind::EcsCx<'_> {
     fn Modular_EngineStorage__OnModuleDamaged(&mut self, this: Self::R, damageTaken_: f32) { rsf_emit::Core::routed(self, "Rust.Modular.EngineStorage.OnModuleDamaged", Some(this), |cx| crate::emit::emitted::emit_Modular_EngineStorage__OnModuleDamaged(cx, this, damageTaken_)) }
     fn Modular_EngineStorage__internalDamageMultiplier(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "EngineStorage", "internalDamageMultiplier") }
     fn set_Modular_EngineStorage__internalDamageMultiplier(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "EngineStorage", "internalDamageMultiplier", v) }
+}
+impl T_Modular_ItemModVehicleChassis for crate::emit::bind::EcsCx<'_> {
+    fn Modular_ItemModVehicleChassis__CantMoveChassisError(&mut self) -> Self::R { self.static_get("Rust.Modular.ItemModVehicleChassis.CantMoveChassisError") }
+    fn set_Modular_ItemModVehicleChassis__CantMoveChassisError(&mut self, v: Self::R) { self.static_set("Rust.Modular.ItemModVehicleChassis.CantMoveChassisError", v) }
 }
 impl T_Modular_ItemModVehicleModule for crate::emit::bind::EcsCx<'_> {
     fn Modular_ItemModVehicleModule__socketsTaken(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "ItemModVehicleModule", "socketsTaken") }
@@ -2165,6 +2224,14 @@ impl T_Vector2i for crate::emit::bind::EcsCx<'_> {
 }
 impl T_VehicleEngineController_GroundVehicle for crate::emit::bind::EcsCx<'_> {
     fn VehicleEngineController_GroundVehicle__get_FuelSystem(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "VehicleEngineController`1[[GroundVehicle]].get_FuelSystem", Some(this), |cx| cx.part_get_of(this, "VehicleEngineController`1[[GroundVehicle]]", "<FuelSystem>k__BackingField")) }
+}
+impl T_VehicleLiftOccupantTrigger for crate::emit::bind::EcsCx<'_> {
+    fn VehicleLiftOccupantTrigger__checkNonModularCarVehicles(&mut self, this: Self::R) -> bool { self.part_get_of(this, "VehicleLiftOccupantTrigger", "checkNonModularCarVehicles") }
+    fn VehicleLiftOccupantTrigger__get_carOccupant(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "VehicleLiftOccupantTrigger.get_carOccupant", Some(this), |cx| cx.part_get_of(this, "VehicleLiftOccupantTrigger", "<carOccupant>k__BackingField")) }
+    fn VehicleLiftOccupantTrigger__get_vehicleOccupant(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "VehicleLiftOccupantTrigger.get_vehicleOccupant", Some(this), |cx| cx.part_get_of(this, "VehicleLiftOccupantTrigger", "<vehicleOccupant>k__BackingField")) }
+    fn VehicleLiftOccupantTrigger__set_carOccupant(&mut self, this: Self::R, value_: Self::R) { rsf_emit::Core::routed(self, "VehicleLiftOccupantTrigger.set_carOccupant", Some(this), |cx| cx.part_set_of(this, "VehicleLiftOccupantTrigger", "<carOccupant>k__BackingField", value_)) }
+    fn VehicleLiftOccupantTrigger__set_vehicleOccupant(&mut self, this: Self::R, value_: Self::R) { rsf_emit::Core::routed(self, "VehicleLiftOccupantTrigger.set_vehicleOccupant", Some(this), |cx| cx.part_set_of(this, "VehicleLiftOccupantTrigger", "<vehicleOccupant>k__BackingField", value_)) }
+    fn set_VehicleLiftOccupantTrigger__checkNonModularCarVehicles(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "VehicleLiftOccupantTrigger", "checkNonModularCarVehicles", v) }
 }
 impl T_VehicleSpawner for crate::emit::bind::EcsCx<'_> {
     fn VehicleSpawner__IsPadOccupied(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "VehicleSpawner.IsPadOccupied", Some(this), |cx| crate::emit::emitted::emit_VehicleSpawner__IsPadOccupied(cx, this)) }
