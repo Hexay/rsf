@@ -264,6 +264,7 @@ emit_table! {
     "BasePlayer.OnNetworkGroupLeave" => emit_BasePlayer__OnNetworkGroupLeave, this, (a0 "group": Ref);
     "BasePlayer.RadiationProtection" => emit_BasePlayer__RadiationProtection, this, ();
     "BasePlayer.RemovePlayerRigidbody" => emit_BasePlayer__RemovePlayerRigidbody, this, ();
+    "BasePlayer.ResetAntiHack" => emit_BasePlayer__ResetAntiHack, static, (a0 "player": Ref, a1 "playerStates": Ref, a2 "noclipStates": Ref, a3 "speedhackStates": Ref, a4 "flyhackStates": Ref);
     "BasePlayer.ResetWoundingVars" => emit_BasePlayer__ResetWoundingVars, this, ();
     "BasePlayer.SV_ClothingChanged" => emit_BasePlayer__SV_ClothingChanged, this, ();
     "BasePlayer.ScaleDamage" => emit_BasePlayer__ScaleDamage, this, (a0 "info": Hit);

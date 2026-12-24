@@ -51,6 +51,9 @@ impl T_CardinalDirectionEx for crate::emit::bind::EcsCx<'_> {}
 impl T_Chandelier for crate::emit::bind::EcsCx<'_> {}
 impl T_ChickenCoop for crate::emit::bind::EcsCx<'_> {}
 impl T_CollectionEx for crate::emit::bind::EcsCx<'_> {}
+impl T_Collections_NativeArray_AntiHack_PlayerFlyhackState for crate::emit::bind::EcsCx<'_> {}
+impl T_Collections_NativeArray_AntiHack_PlayerNoclipState for crate::emit::bind::EcsCx<'_> {}
+impl T_Collections_NativeArray_AntiHack_PlayerSpeedhackState for crate::emit::bind::EcsCx<'_> {}
 impl T_Collections_NativeArray_AntiHack_PlayerState for crate::emit::bind::EcsCx<'_> {}
 impl T_Collections_NativeArray_BasePlayer_CachedState for crate::emit::bind::EcsCx<'_> {}
 impl T_Collections_NativeArray_ReadOnly_BasePlayer_PositionChange for crate::emit::bind::EcsCx<'_> {}
@@ -314,6 +317,7 @@ impl T_Network_Connection_ClientInfo for crate::emit::bind::EcsCx<'_> {}
 impl T_Network_NetRead for crate::emit::bind::EcsCx<'_> {}
 impl T_Network_NetWrite for crate::emit::bind::EcsCx<'_> {}
 impl T_Network_SendInfo for crate::emit::bind::EcsCx<'_> {}
+impl T_Network_TimeAverageValueLookup_System_UInt32 for crate::emit::bind::EcsCx<'_> {}
 impl T_ObjectEx for crate::emit::bind::EcsCx<'_> {}
 impl T_ObjectWorkQueue_BasePlayer for crate::emit::bind::EcsCx<'_> {}
 impl T_ObjectWorkQueue_FlameTurret for crate::emit::bind::EcsCx<'_> {}
