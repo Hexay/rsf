@@ -1,4 +1,4 @@
-//! `vehicle::track_step`: a physics step's pinned pose and the messages of its frame.
+//! `vehicle::track_step`: a physics step's pinned pose, the messages and the FixedUpdates of its frame.
 
 use std::time::Duration;
 
@@ -8,6 +8,8 @@ use rsf_net::{Packet, Payload, RpcMessage};
 use super::ballista_fixture::*;
 use super::damage_fixture::player;
 use super::harness::packets;
+use super::invoke_effects::{ROWBOAT, SEAT, live, spawn};
+use super::vehicle_decay_effects::joined;
 use crate::entity::{Networkable, Transform};
 use crate::gather::pins::SpawnPins;
 use crate::math::Vec3;
@@ -73,4 +75,34 @@ fn a_dismount_sees_the_pose_its_frames_step_gave() {
     let forced = sent.iter().position(|p| matches!(p, Packet::RpcMessage(r) if r.args == bytes)).expect("ForcePositionTo");
     let posed = sent.iter().position(|p| matches!(p, Packet::EntityPosition(e) if e.id == gun)).expect("the gun's pose");
     assert!(forced < posed, "ForcePositionTo {forced}, the pose {posed}");
+}
+
+/// Vanilla's FixedUpdates come before the frame's physics step: a boat past `IsFlipped`'s 0.175 throws its riders off one
+/// step after the one that rolled it (clocks5-hunt-s1-tt RHIB 29770: up.y 0.040 at 604.458 s, off at 604.519 s).
+#[test]
+fn a_flipped_boat_dismounts_at_the_next_fixed_step() {
+    let mut h = live();
+    let at = Vec3::new(5.0, 1.0, 5.0);
+    let p = joined(&mut h);
+    let w = h.sim.world_mut();
+    let (boat, seat) = (spawn(w, ROWBOAT, at), spawn(w, SEAT, at));
+    crate::children::parenting::set_parent(w, seat, Some(boat), 0, true, false);
+    let uid = w.get::<Networkable>(boat).unwrap().id.0;
+    let mut pins = SpawnPins::default();
+    pins.vehicles.vehicle_tracks = serde_json::from_value(serde_json::json!([{
+        "uid": uid, "prefab": ROWBOAT, "spawn": [at.x, at.y, at.z],
+        "steps": [{ "t": 2.0 * FRAME + 0.005, "pos": [at.x, at.y, at.z], "rot": [0.0, 0.0, 85.0] }],
+    }]))
+    .unwrap();
+    w.insert_resource(pins);
+    w.insert_resource(crate::populate::pinned::Delayed::default());
+    crate::populate::pinned::start_clock(w);
+    crate::vehicle::mount::mount_player(w, p, seat, at);
+
+    let mut frame = || {
+        h.advance(Duration::from_secs_f64(FRAME));
+        let w = h.sim.world();
+        (w.get::<Transform>(boat).unwrap().rotation.z, w.get::<Mounted>(p).is_some())
+    };
+    assert_eq!([frame(), frame(), frame()], [(0.0, true), (85.0, true), (85.0, false)]);
 }

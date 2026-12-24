@@ -138,7 +138,9 @@ pub fn add_schedules(world: &mut World) {
             crate::base::frame,
             crate::building::block::placed_timers,
             (
-                fixed_steps().run_if(not(resource_exists::<StartFrame>)),
+                (crate::vehicle::track_step::before_fixed, fixed_steps(), crate::vehicle::track_step::after_fixed)
+                    .chain()
+                    .run_if(not(resource_exists::<StartFrame>)),
                 crate::vehicle::mount::player_sync_cycle,
                 crate::item::removes::heartbeat_slot.run_if(resource_exists::<StartFrame>),
                 // ServerMgr.Update, after every FixedUpdate: BasePlayer.ServerCycle, i.e. ServerUpdateParallel then

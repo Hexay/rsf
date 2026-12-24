@@ -27,6 +27,14 @@ pub struct StepPin {
     pub group: Option<u32>,
 }
 
+impl StepPin {
+    /// Its position and rotation.
+    pub(super) fn pose(&self) -> (Vec3, Vec3) {
+        let v = |a: [f32; 3]| Vec3::new(a[0], a[1], a[2]);
+        (v(self.pos), v(self.rot))
+    }
+}
+
 #[derive(Debug, Clone, Deserialize)]
 pub struct TrackPin {
     pub uid: u64,
@@ -70,7 +78,7 @@ fn claim(world: &mut World, e: Entity, k: TrackPin) {
     let last_step = (!k.moving_at_save).then(|| k.steps.back().map(|s| s.t));
     let mut ent = world.entity_mut(e);
     let ragdoll = super::ragdoll::Pins::new(k.joints, k.ends);
-    ent.insert((Track(k.steps, None, spawn, None, Default::default(), ragdoll), super::track_sends::OwnSend::default()));
+    ent.insert((Track(k.steps, None, spawn, None, Default::default(), ragdoll, None), super::track_sends::OwnSend::default()));
     if !k.updates.is_empty() {
         ent.insert(UpdatePins(k.updates));
     }
@@ -88,7 +96,7 @@ fn claim(world: &mut World, e: Entity, k: TrackPin) {
 
 /// The poses still to come; the last one applied (pins' clock), the velocity it implies, and a
 /// helicopter body's sleep (`engine::pinned_wake`; kept here: no component insert mid-replay), a
-/// temp ragdoll's pins.
+/// temp ragdoll's pins, the body's other pose during a frame (`track_step`).
 #[derive(Component, Debug, Clone, Default)]
 pub struct Track(
     VecDeque<StepPin>,
@@ -97,6 +105,7 @@ pub struct Track(
     pub(super) Option<rsf_physics::Vec3>,
     pub rsf_vehicle::body_sleep::BodySleep,
     pub(super) super::ragdoll::Pins,
+    pub(super) Option<(Vec3, Vec3)>,
 );
 
 impl Track {
@@ -300,11 +309,14 @@ fn take_due_steps<'a>(tracks: impl Iterator<Item = (Entity, &'a Networkable, Mut
     }
 }
 
+pub(super) fn pose_of(world: &World, e: Entity) -> Option<(Vec3, Vec3)> {
+    world.get::<Transform>(e).map(|tf| (tf.position, tf.rotation))
+}
+
 /// Body and colliders to a recorded pose, nothing sent.
-pub(super) fn place(world: &mut World, e: Entity, s: &StepPin) {
+pub(super) fn place(world: &mut World, e: Entity, pose: (Vec3, Vec3)) {
     if let Some(mut tf) = world.get_mut::<Transform>(e) {
-        tf.position = Vec3::new(s.pos[0], s.pos[1], s.pos[2]);
-        tf.rotation = Vec3::new(s.rot[0], s.rot[1], s.rot[2]);
+        (tf.position, tf.rotation) = pose;
     }
     colliders::move_colliders(world, e);
 }
@@ -319,7 +331,7 @@ fn pose(world: &mut World, e: Entity, s: &StepPin) {
     {
         return;
     }
-    place(world, e, s);
+    place(world, e, s.pose());
     let Some(g) = s.group else {
         send_network_update_position(world, e);
         return;
