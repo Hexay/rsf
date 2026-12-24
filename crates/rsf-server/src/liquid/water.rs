@@ -13,7 +13,7 @@ use crate::item_mod::{LastConsume, can_consume, consume_loose};
 use crate::truth::ItemDefinitions;
 
 /// `TerrainTopology` River | Riverside | Lake | Lakeside: `WaterResource.IsFreshWater`'s mask.
-const FRESH_TOPOLOGY: i32 = 245_760;
+pub const FRESH_TOPOLOGY: i32 = 245_760;
 const OCEAN_LEVEL: f32 = 0.0;
 
 /// port: WaterResource.SV_GetAtPoint — fresh water on river/lake topology, else salt water.

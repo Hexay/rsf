@@ -1,0 +1,24 @@
+# What a hungry or thirsty animal finds (data/scenarios/livestock-find.txt): the troughs and barrels in the
+# grid cells round it, in the grid's order, and the list that comes back. Vectors: data/vectors/server/livestock-find.
+
+[[probe]]
+fn = "Rust.Ai.Gen2.LivestockAnimal.FindFoodTroughs"
+save = true
+clock = true
+state = ["<IsDestroyed>k__BackingField", "ConsumeSearchRadius", "TroughFullnessPerCalorie", "lifestate", "transform.position", "transform.rotation"]
+sphere = ["HitchTrough", "ConsumeSearchRadius"]
+
+[[probe]]
+fn = "Rust.Ai.Gen2.LivestockAnimal.FindDrinkBarrels"
+save = true
+clock = true
+state = ["<IsDestroyed>k__BackingField", "BarrelWaterPerDrink", "ConsumeSearchRadius", "lifestate", "transform.position", "transform.rotation"]
+graph = ["parentEntity.uid"]
+sphere = ["LiquidContainer", "ConsumeSearchRadius"]
+
+[[probe]]
+fn = "Rust.Ai.Gen2.LivestockAnimal.IsDrinkableShore"
+save = true
+clock = true
+ret = true
+state = ["MaxStandingWaterDepth", "MinStandingWaterDepth", "transform.rotation"]

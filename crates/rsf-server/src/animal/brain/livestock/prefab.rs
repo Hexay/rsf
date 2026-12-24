@@ -142,10 +142,16 @@ impl LsPrefab {
             ("StandUpDuration", &mut p.stand_up_duration),
             ("WakeUpDuration", &mut p.wake_up_duration),
             ("ConsumeSearchRadius", &mut p.consume_search_radius),
+            ("TroughFullnessPerCalorie", &mut p.trough_fullness_per_calorie),
+            ("MinStandingWaterDepth", &mut p.min_standing_water_depth),
+            ("MaxStandingWaterDepth", &mut p.max_standing_water_depth),
         ] {
             if let Some(v) = f(k) {
                 *slot = v;
             }
+        }
+        if let Some(v) = self.int("baseEntity.BarrelWaterPerDrink") {
+            p.barrel_water_per_drink = v;
         }
         p
     }

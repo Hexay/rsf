@@ -132,6 +132,7 @@ pub struct Livestock {
     pub home_tc: Option<u64>,
     pub home_position: V3,
     pub grazing_trough: Option<u64>,
+    pub trough_fullness_stored: f32,
     /// `__sync_*` (setters in `sync.rs`).
     /// port: Rust.Ai.Gen2.LivestockAnimal.Genes
     pub genes: i32,

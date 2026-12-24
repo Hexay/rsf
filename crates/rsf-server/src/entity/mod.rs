@@ -330,6 +330,7 @@ fn networkable_added(mut world: bevy_ecs::world::DeferredWorld, ctx: bevy_ecs::l
     if let Some(n) = world.get::<Networkable>(ctx.entity) {
         crate::determinism::spawnlog::spawned(ctx.entity, n);
     }
+    entity_tree_port::add(&world, ctx.entity);
     crate::plugins::hooks::note_spawned(&mut world, ctx.entity);
     global::note_spawning(&mut world, ctx.entity);
     crate::npc::navbuild::hooks::on_spawn(&mut world, ctx.entity);
@@ -346,6 +347,8 @@ fn networkable_removed(mut world: bevy_ecs::world::DeferredWorld, ctx: bevy_ecs:
             index.2.remove(&id);
         }
     }
+    // despawned without `kill`; a killed one has left already
+    entity_tree_port::remove(&world, ctx.entity, false);
     crate::npc::navbuild::hooks::on_kill(&mut world, ctx.entity);
     crate::animal::brain::queue::on_kill(&mut world, ctx.entity);
     global::drop_spawning(&mut world, ctx.entity);

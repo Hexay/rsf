@@ -3,7 +3,7 @@
 //! which live.rs spawns before the next animal ticks.
 
 use bevy_ecs::prelude::*;
-use rsf_ai::livestock::overgrazing::{GrazeConvars, GrazeEnv, GrazedCell, GrazedCells};
+use rsf_ai::livestock::overgrazing::{GrazeEnv, GrazedCell, GrazedCells};
 use rsf_ai::math::V3;
 
 use crate::livestock::overgrazed::is_overgrazed_read;
@@ -51,7 +51,10 @@ pub(super) fn pinned(world: &World, herd_live: bool) -> bool {
 // TODO(exact): vanilla tallies inside the FSM tick (later reads that tick see the area)
 pub(super) fn tally(world: &World, cells: &mut GrazedCells, now: f64, grazes: &mut Vec<V3>) -> Vec<V3> {
     let mut env = Env { world, now: now as f32, marks: Vec::new() };
-    let cv = GrazeConvars::default();
+    if grazes.is_empty() {
+        return Vec::new();
+    }
+    let cv = crate::livestock::convars::graze(world);
     for p in grazes.drain(..) {
         cells.register_graze(&mut env, &cv, p);
     }

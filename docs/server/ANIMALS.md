@@ -133,6 +133,7 @@ docs/net/TAP.md); seen animals stay with `animal::puppet` (§ Pins).
 | The area itself: Limbo, `limitNetworking`, `KillMe` 30 min after spawn | ported (`overgrazed::mark_overgrazed`) |
 | A loaded area's expiry | ported: 30 min after ours' load (`expire_loaded`); replays pin vanilla's phase (`depleted_kill`: its `ServerInit` time is not in the save) |
 | Needs ticks | pinned clock (`needs`, docs/server/PERSISTENCE.md); `TickNeeds` ported; fresh spawns start at `StartingFullness`/1/`StartingHydration` (ported) |
+| Troughs and barrels: a grazing animal's fill out of a `HitchTrough` (`TakeTroughFullness`, up to `TroughFullnessCeiling` 0.8), `ConsumeFromBarrel`, fresh shores | ported (`feed`, on our own needs queue and live FSMs); vectors `livestock-feed*`, live tests `livestock_live.rs` |
 | Stats panel `RequestAnimalStats` → `OnReceivedAnimalStats` | ported (`stats`, `husbandry`, `genes`) |
 | Sync vars (IsMale … LeadingPlayer, Genes): kept in the auto-saved `baseEntity.syncVars` bytes, a change sent as `PackedSyncVar` 0.0333 s later | ported (`sync`) |
 | Trust `TrustOf` / `TrustsToHandle` (≥ `trustToLead` 300) | ported from the acquaintances (`trust`) |

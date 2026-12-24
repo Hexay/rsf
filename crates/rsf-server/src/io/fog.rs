@@ -43,10 +43,11 @@ pub fn use_slot0(world: &mut World, e: Entity, n: i32) {
     let Some(mut inv) = world.get_mut::<LootInventory>(e) else { return };
     let Some(i) = inv.0.find(uid) else { return };
     let gone = crate::item::take::use_item(&mut inv.0.items[i], n);
-    inv.0.dirty = true;
-    super::fuse::mark_looters(world, e);
     if gone {
         crate::item::removes::queue_loot(world, e, uid);
+    } else if n > 0 {
+        inv.0.dirty = true;
+        super::fuse::mark_looters(world, e);
     }
 }
 
