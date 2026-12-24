@@ -96,6 +96,11 @@ pub(super) fn held(world: &World, e: Entity) -> Option<BoatRb> {
     rigidbody(world, e)
 }
 
+/// Whether PhysX holds the boat: a replay's pinned poses don't move it.
+pub fn holds(world: &World, e: Entity) -> bool {
+    held(world, e).is_some()
+}
+
 /// port: BaseBoat.ServerInit — `rigidBody.isKinematic = false` on a PhysX scene, for a fresh boat
 /// out of the water (`WaterFactor` 0): it joins at the next step at rest, its `syncPosition` tick
 /// run by the fixed step.
@@ -146,7 +151,7 @@ pub(super) fn position_ticks(world: &mut World) {
 /// A replay's pinned pose of a boat PhysX holds: not applied, logged against ours (`physx-boat`
 /// lines). True when it took the pose.
 pub fn reference(world: &World, e: Entity, t: f64, pos: [f32; 3]) -> bool {
-    if held(world, e).is_none() {
+    if !holds(world, e) {
         return false;
     }
     let ours = world.get::<crate::entity::Transform>(e).map_or(rsf_physics::Vec3::ZERO, |tf| tf.position.into());

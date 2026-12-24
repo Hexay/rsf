@@ -16,7 +16,7 @@ use crate::gather::pins::SpawnPins;
 use crate::math::Vec3;
 
 /// How long after a physics step its poses are stamped, at most (pins' clock).
-const STEP_STAMP_LAG: f64 = 0.010;
+pub(super) const STEP_STAMP_LAG: f64 = 0.010;
 
 #[derive(Debug, Clone, Copy, Deserialize)]
 pub struct StepPin {
@@ -112,6 +112,11 @@ impl Track {
     /// A snapshot step (a `SendNetworkUpdate`) still to come at exactly `t`.
     pub(super) fn snapshot_at(&self, t: f64) -> bool {
         self.0.iter().any(|s| s.t == t && s.group.is_some())
+    }
+
+    /// The last pose still to come by `t`.
+    pub(super) fn last_due(&self, t: f64) -> Option<StepPin> {
+        self.0.iter().take_while(|s| s.t <= t).last().copied()
     }
 }
 
@@ -295,6 +300,15 @@ fn take_due_steps<'a>(tracks: impl Iterator<Item = (Entity, &'a Networkable, Mut
     }
 }
 
+/// Body and colliders to a recorded pose, nothing sent.
+pub(super) fn place(world: &mut World, e: Entity, s: &StepPin) {
+    if let Some(mut tf) = world.get_mut::<Transform>(e) {
+        tf.position = Vec3::new(s.pos[0], s.pos[1], s.pos[2]);
+        tf.rotation = Vec3::new(s.rot[0], s.rot[1], s.rot[2]);
+    }
+    colliders::move_colliders(world, e);
+}
+
 /// A recorded pose: moved there; a snapshot step moves it into its recorded group and is a
 /// `SendNetworkUpdate`, a position step a `SendNetworkUpdate_Position`.
 fn pose(world: &mut World, e: Entity, s: &StepPin) {
@@ -305,11 +319,7 @@ fn pose(world: &mut World, e: Entity, s: &StepPin) {
     {
         return;
     }
-    if let Some(mut tf) = world.get_mut::<Transform>(e) {
-        tf.position = Vec3::new(s.pos[0], s.pos[1], s.pos[2]);
-        tf.rotation = Vec3::new(s.rot[0], s.rot[1], s.rot[2]);
-    }
-    colliders::move_colliders(world, e);
+    place(world, e, s);
     let Some(g) = s.group else {
         send_network_update_position(world, e);
         return;
