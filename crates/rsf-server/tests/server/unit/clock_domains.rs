@@ -19,7 +19,7 @@ const DT: f64 = 0.03125;
 /// 3600 s ahead of `Time.time` as the tap's DetClock.
 fn lockstep() -> World {
     let mut w = World::new();
-    w.insert_resource(SimTime { now: Duration::from_secs_f64(1_000_000.1), frame: 50, delta: DT as f32, grid_tt: None });
+    w.insert_resource(SimTime { now: Duration::from_secs_f64(1_000_000.1), frame: 50, delta: DT as f32, ..Default::default() });
     w.insert_resource(StartFrame { frame: 10, dt: DT });
     w.insert_resource(RealTimeSkew(3600.0));
     w
@@ -102,6 +102,24 @@ fn attack_cooldown_is_time_time() {
     let want = calculate_cooldown_time(f32::NEG_INFINITY, 1.0, now, 0.1, DT as f32);
     assert_eq!(w.get::<AttackCooldown>(weapon).unwrap().next_attack_time, want);
     assert!(has_attack_cooldown(&w, weapon));
+}
+
+/// The frame a cooldown forgives is `max(deltaTime, smoothDeltaTime)`: a short frame among long
+/// ones still forgives the smoothed one (was its own delta).
+#[test]
+fn a_short_frame_forgives_the_smoothed_delta() {
+    let mut w = lockstep();
+    let (weapon, short) = (w.spawn_empty().id(), 0.005);
+    let mut t = w.resource_mut::<SimTime>();
+    t.set_delta(0.1);
+    t.set_delta(short);
+    let smooth = t.smooth_delta();
+    assert!(smooth > 0.04, "{smooth}");
+    start_attack_cooldown(&mut w, weapon, None, 1.0);
+    let now = (40.0 * DT) as f32;
+    let want = calculate_cooldown_time(f32::NEG_INFINITY, 1.0, now, 0.1, smooth);
+    assert_eq!(w.get::<AttackCooldown>(weapon).unwrap().next_attack_time, want);
+    assert!(want < calculate_cooldown_time(f32::NEG_INFINITY, 1.0, now, 0.1, short));
 }
 
 /// A save-loaded team (`teamStartTime` unsaved) reports vanilla's first `teamLifetime` on the send

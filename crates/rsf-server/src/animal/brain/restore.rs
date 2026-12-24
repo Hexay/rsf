@@ -344,7 +344,7 @@ pub(super) fn seed_target(senses: &mut rsf_ai::senses::Senses, e: &Entry) {
 }
 
 /// The host side of an entry at `entered`: the pinned navmesh exit, the senses' tick phase, the
-/// agent warped to the entry's pose at the entry's recorded speed (else from rest); the pose it had.
+/// agent placed at the entry's pose at the entry's recorded speed (else from rest); the pose it had.
 fn seed(h: &mut Host, e: &Entry, pos: [u32; 3]) -> Option<rsf_ai::math::V3> {
     let rec = &e.rec;
     h.parts.nav_ready_at = e.nav_ready;
@@ -354,7 +354,7 @@ fn seed(h: &mut Host, e: &Entry, pos: [u32; 3]) -> Option<rsf_ai::math::V3> {
     }
     let saved = h.parts.agent.as_ref().map(|a| a.position);
     if let (Some(a), Some(nav)) = (&mut h.parts.agent, &h.nav) {
-        a.warp(nav, bits(pos));
+        a.place(nav, bits(pos));
         if let (Some(s), Some(d)) = (rec.speed, rec.damp) {
             a.set_current_speed(f32::from_bits(s), f32::from_bits(d));
         }
@@ -398,7 +398,10 @@ fn walk(h: &mut Host, e: &Entry, saved: Option<rsf_ai::math::V3>) {
         }
         return;
     }
+    // TODO(exact): the smoothed delta before the entry; the first frame's stands in for it
+    let mut smooth = rsf_unity::time::SmoothDelta::steady(e.frames[0].1);
     for &(t, dt) in &e.frames {
-        a.tick(nav, Frame { dt, smooth_dt: dt, time: t as f32 });
+        smooth.advance(dt);
+        a.tick(nav, Frame { dt, smooth_dt: smooth.seconds(), time: t as f32 });
     }
 }

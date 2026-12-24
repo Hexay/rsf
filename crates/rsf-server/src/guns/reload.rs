@@ -124,7 +124,7 @@ pub fn start_reload(world: &mut World, player: Entity, w: Entity) {
     super::projectile_port::on_reload_started(world, w);
     let cooldown = reload_duration(world, player, w);
     let desync = desync_clamped(world, Some(player)).unwrap_or(0.1);
-    let delta = world.resource::<SimTime>().delta;
+    let delta = world.resource::<SimTime>().slack_delta();
     let t = now(world);
     set_state(world, w, |s| {
         s.next_reload_time =

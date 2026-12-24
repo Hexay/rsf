@@ -15,6 +15,7 @@ mod livestock_sync;
 mod managers;
 mod math_cal;
 mod predator;
+mod restored_agent;
 mod rotation_cal;
 mod scientist;
 mod sense_misc_port;

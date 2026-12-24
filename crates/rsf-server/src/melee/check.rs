@@ -57,7 +57,7 @@ pub fn validate(world: &World, player: Entity, info: &HitInfo, max_distance: f32
     let time = world.resource::<SimTime>();
     let mut ok = true;
     let forg = 1.0 + FORGIVENESS;
-    let frames = SERVER_FRAMES * time.delta.max(FIXED_DELTA);
+    let frames = SERVER_FRAMES * time.slack_delta().max(FIXED_DELTA);
     let desync = desync_clamped(world, Some(player)).unwrap_or(0.0);
     let dt = (desync + CLIENT_FRAMES / 60.0 + frames) * forg;
     let target = info.hit_entity;

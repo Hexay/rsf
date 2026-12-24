@@ -30,6 +30,7 @@ pub struct Host {
     pub(super) set_depth: u32,
     pub(super) now: f64,
     pub(super) dt: f32,
+    pub(super) smooth_dt: f32,
     pub(super) health: f32,
     /// The owner's pose when it has no agent.
     pub(super) pose: ([f32; 3], [f32; 4]),
@@ -123,7 +124,7 @@ impl Host {
     /// Brain `e`'s host over `parts` at `pose`, lent `ai`'s navmesh, `layers` and the world's draws
     /// (tick.rs `give_back` returns them).
     pub(super) fn lend(world: &mut World, e: Entity, ai: &mut Ai, layers: &mut Option<TerrainLayers>, parts: Parts, pose: (math::V3, [f32; 4]), target: Option<Facts>) -> Host {
-        let (now, dt) = (crate::clocks::vanilla::time(world), world.resource::<SimTime>().delta);
+        let time = *world.resource::<SimTime>();
         let target_mounted = mounted_of(world, target.as_ref());
         Host {
             parts,
@@ -132,8 +133,9 @@ impl Host {
             rand: lend_detached(world),
             forced: None,
             set_depth: 0,
-            now,
-            dt,
+            now: crate::clocks::vanilla::time(world),
+            dt: time.delta,
+            smooth_dt: time.smooth_delta(),
             health: health_fraction(world, e),
             pose,
             transform_position: world.get::<Transform>(e).map_or(pose.0, |tf| [tf.position.x, tf.position.y, tf.position.z]),
@@ -156,7 +158,7 @@ impl Host {
     /// `RustNavMeshAgent.Tick` after the FSM's.
     pub(super) fn agent_tick(&mut self) {
         if let (Some(a), Some(nav)) = (&mut self.parts.agent, &self.nav) {
-            a.tick(nav, Frame { dt: self.dt, smooth_dt: self.dt, time: self.now as f32 });
+            a.tick(nav, Frame { dt: self.dt, smooth_dt: self.smooth_dt, time: self.now as f32 });
         }
     }
 
