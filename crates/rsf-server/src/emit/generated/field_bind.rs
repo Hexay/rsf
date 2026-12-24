@@ -101,6 +101,18 @@ impl T_BaseAIEvent for crate::emit::bind::EcsCx<'_> {
     fn BaseAIEvent__get_Rate(&mut self, this: Self::R) -> i32 { rsf_emit::Core::routed(self, "BaseAIEvent.get_Rate", Some(this), |cx| cx.part_get_of(this, "BaseAIEvent", "<Rate>k__BackingField")) }
     fn BaseAIEvent__set_Result(&mut self, this: Self::R, value_: bool) { rsf_emit::Core::routed(self, "BaseAIEvent.set_Result", Some(this), |cx| cx.part_set_of(this, "BaseAIEvent", "<Result>k__BackingField", value_)) }
 }
+impl T_BaseArcadeMachine for crate::emit::bind::EcsCx<'_> {
+    fn BaseArcadeMachine__scores(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseArcadeMachine", "scores") }
+    fn set_BaseArcadeMachine__scores(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseArcadeMachine", "scores", v) }
+}
+impl T_BaseArcadeMachine_ScoreEntry for crate::emit::bind::EcsCx<'_> {
+    fn BaseArcadeMachine_ScoreEntry__displayName(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseArcadeMachine+ScoreEntry", "displayName") }
+    fn BaseArcadeMachine_ScoreEntry__playerID(&mut self, this: Self::R) -> u64 { self.part_get_of(this, "BaseArcadeMachine+ScoreEntry", "playerID") }
+    fn BaseArcadeMachine_ScoreEntry__score(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "BaseArcadeMachine+ScoreEntry", "score") }
+    fn set_BaseArcadeMachine_ScoreEntry__displayName(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseArcadeMachine+ScoreEntry", "displayName", v) }
+    fn set_BaseArcadeMachine_ScoreEntry__playerID(&mut self, this: Self::R, v: u64) { self.part_set_of(this, "BaseArcadeMachine+ScoreEntry", "playerID", v) }
+    fn set_BaseArcadeMachine_ScoreEntry__score(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "BaseArcadeMachine+ScoreEntry", "score", v) }
+}
 impl T_BaseBoat for crate::emit::bind::EcsCx<'_> {
     fn BaseBoat__DriftDelayed(&mut self, this: Self::R) -> bool {
         match self.dispatch(this, &["BaseBoat"]) {
@@ -477,6 +489,10 @@ impl T_CargoShipContainer for crate::emit::bind::EcsCx<'_> {
 impl T_Chainsaw for crate::emit::bind::EcsCx<'_> {
     fn Chainsaw__ammo(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "Chainsaw", "ammo") }
     fn set_Chainsaw__ammo(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "Chainsaw", "ammo", v) }
+}
+impl T_ChristmasLights for crate::emit::bind::EcsCx<'_> {
+    fn ChristmasLights__animationStyle(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "ChristmasLights", "animationStyle") }
+    fn set_ChristmasLights__animationStyle(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "ChristmasLights", "animationStyle", v) }
 }
 impl T_ClanChangeTracker for crate::emit::bind::EcsCx<'_> {
     fn ClanChangeTracker___chatMessageEvents(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ClanChangeTracker", "_chatMessageEvents") }
@@ -1933,6 +1949,18 @@ impl T_Sprinkler for crate::emit::bind::EcsCx<'_> {
 impl T_SteeringWheel for crate::emit::bind::EcsCx<'_> {
     fn SteeringWheel__get_BoatLock(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "SteeringWheel.get_BoatLock", Some(this), |cx| cx.part_get_of(this, "SteeringWheel", "<BoatLock>k__BackingField")) }
     fn SteeringWheel__set_ServerSteeringRotation(&mut self, this: Self::R, value_: f32) { rsf_emit::Core::routed(self, "SteeringWheel.set_ServerSteeringRotation", Some(this), |cx| cx.part_set_of(this, "SteeringWheel", "<ServerSteeringRotation>k__BackingField", value_)) }
+}
+impl T_StringLights for crate::emit::bind::EcsCx<'_> {
+    fn StringLights__Save__nv(&mut self, this: Self::R, info_: Self::R) { rsf_emit::Core::routed(self, "StringLights.Save", Some(this), |cx| crate::emit::emitted::emit_StringLights__Save(cx, this, info_)) }
+    fn StringLights__lengthUsed(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "StringLights", "lengthUsed") }
+    fn StringLights__points(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "StringLights", "points") }
+    fn set_StringLights__lengthUsed(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "StringLights", "lengthUsed", v) }
+    fn set_StringLights__points(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "StringLights", "points", v) }
+}
+impl T_StringLights_PointEntry for crate::emit::bind::EcsCx<'_> {
+    fn StringLights_PointEntry__normal(&mut self, this: Self::R) -> Vec3 { self.part_get_of(this, "StringLights+PointEntry", "normal") }
+    fn StringLights_PointEntry__point(&mut self, this: Self::R) -> Vec3 { self.part_get_of(this, "StringLights+PointEntry", "point") }
+    fn StringLights_PointEntry__slack(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "StringLights+PointEntry", "slack") }
 }
 impl T_StringPool for crate::emit::bind::EcsCx<'_> {
     fn StringPool__closest(&mut self) -> u32 { self.static_get("StringPool.closest") }

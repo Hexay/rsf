@@ -154,6 +154,7 @@ impl T_Generic_LinkedListNode_ItemCraftTask for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_LinkedList_Enumerator_ItemCraftTask for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_LinkedList_ItemCraftTask for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Ai_AStarNode for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_List_BaseArcadeMachine_ScoreEntry for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_BaseEntity for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_BasePathNode for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_BasePlayer for crate::emit::bind::EcsCx<'_> {}
@@ -189,6 +190,7 @@ impl T_Generic_List_Enumerator_ProtoBuf_VendingMachine_SellOrder for crate::emit
 impl T_Generic_List_Enumerator_ProtoBuf_VoicemailEntry for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_RepairableVehiclePad for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_SamSite_ISamSiteTarget for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_List_Enumerator_StringLights_PointEntry for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_System_UInt64 for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_TimedExplosive for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_TrainSignal_SplineSection for crate::emit::bind::EcsCx<'_> {}
@@ -213,11 +215,13 @@ impl T_Generic_List_Network_Connection for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_PatrolHelicopterAI_DangerZone for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_PatrolHelicopterAI_targetinfo for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_PowergridManager_InsertedFuseEntry for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_List_ProtoBuf_ArcadeMachine_ScoreEntry for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ProtoBuf_BaseVehicle_MountPoint for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ProtoBuf_BuildingPrivilegeRetroTool for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ProtoBuf_HarborCrane_QueuedMove for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ProtoBuf_IOEntity_IOConnection for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ProtoBuf_IOEntity_IOConnection_LineVec for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_List_ProtoBuf_LightString_StringPoint for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ProtoBuf_PlayerNameID for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ProtoBuf_VectorList for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ProtoBuf_VendingMachine_SellOrder for crate::emit::bind::EcsCx<'_> {}
@@ -227,6 +231,7 @@ impl T_Generic_List_ProtoBuf_WireLineAnchorInfo for crate::emit::bind::EcsCx<'_>
 impl T_Generic_List_RepairableVehiclePad for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_SamSite_ISamSiteTarget for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_SmokeGrenade for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_List_StringLights_PointEntry for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_System_Boolean for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_System_Int32 for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_System_Single for crate::emit::bind::EcsCx<'_> {}

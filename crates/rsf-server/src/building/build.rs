@@ -134,6 +134,8 @@ pub fn do_build(
         crate::io::splash_targets::register(world, e);
         crate::vehicle::siege_explosive::on_deployed(world, e, player);
         crate::deployable::elevator::on_deployed(world, e, player);
+        crate::deployable::electric::tin_can::on_deployed(world, e, player);
+        crate::deployable::electric::string_lights::on_deployed(world, e, player);
         if crate::io::node_id(world, e).is_some() && world.get::<crate::io::turret::TurretAuth>(e).is_some() {
             crate::deployable::electric::add_self_authorize(world, e, player);
         }

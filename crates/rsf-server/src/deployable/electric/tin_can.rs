@@ -2,14 +2,25 @@
 //! the racks pattern), so Save writes it. What trips it: `tin_can_trigger`.
 
 use bevy_ecs::prelude::*;
+use rsf_physics::{Vec3, Volume, v3};
 use rsf_proto::generated::protobuf::{Entity as ProtoEntity, TinCanAlarm as ProtoTinCan};
 
 use crate::combat::damage;
 use crate::combat::hit::HitInfo;
-use crate::deployable::ctx::{self, Args};
+use crate::deployable::ctx::{self, Args, ReadOr, Rpc};
+use crate::entity::Networkable;
+use crate::entity::rpc_server::RpcError;
 use crate::entity::saved::Restored;
+use crate::math::unity::{distance_v, normalized_v};
+use crate::physics::Physics;
 
 const TIN_CAN: &str = "TinCanAlarm";
+/// `RPC_SetEndPoint`'s reach from the eyes.
+const ARM_REACH: f32 = 3.0;
+const MAX_WIRE_LENGTH: f64 = 6.0;
+/// `IsGoingThroughWalls`' and `IsOnValidEntities`' layers.
+const WALL_MASK: i32 = 1_218_519_297;
+const END_MASK: i32 = 1_084_293_377;
 
 pub fn is_tin_can(world: &World, e: Entity) -> bool {
     ctx::is(world, e, TIN_CAN)
@@ -48,6 +59,63 @@ fn cut_wire(world: &mut World, e: Entity) {
     with_tin_can(world, e, |t| t.end_point = Default::default());
     crate::building::ground_watch::set_watch_active(world, e, WIRE_WATCH, false);
     ctx::update(world, e);
+}
+
+/// port: TinCanAlarm.OnDeployed
+#[crate::probe::hit]
+pub fn on_deployed(world: &mut World, e: Entity, player: Entity) {
+    if is_tin_can(world, e) {
+        super::rf::player_starts_arming(world, e, player);
+    }
+}
+
+/// port: TinCanAlarm.RPC_SetEndPoint — not only the arming player's; the setter stops arming.
+#[crate::probe::hit]
+pub fn set_end_point(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
+    let (e, player) = (rpc.target, rpc.player);
+    let v = rpc.read().vector3().or_kick(rpc)?;
+    let at = v3(v.x, v.y, v.z);
+    let Some(origin) = super::tin_can_trigger::wire_origin(world, e) else { return Ok(()) };
+    let max = ctx::prefab(world, e).and_then(|p| p.io.as_ref()?.get("maxWireLength")?.as_f64()).unwrap_or(MAX_WIRE_LENGTH) as f32;
+    let refused = distance_v(crate::entity::bounds::eyes_position(world, player), at) > ARM_REACH
+        || distance_v(origin, at) > max
+        || !crate::entity::guards::is_visible_and_can_see(world, player, at)
+        || through_walls(world, e, origin, at)
+        || !in_valid_volume(world, at)
+        || !on_valid_entities(world, at)
+        || !super::can_build(world, player);
+    if refused {
+        return Ok(());
+    }
+    with_tin_can(world, e, |t| t.end_point = v);
+    crate::building::ground_watch::set_watch_active(world, e, WIRE_WATCH, true);
+    ctx::update(world, e);
+    super::rf::player_stops_arming(world, e, player);
+    Ok(())
+}
+
+/// port: TinCanAlarm.IsGoingThroughWalls
+#[crate::probe::hit]
+fn through_walls(world: &World, e: Entity, origin: Vec3, at: Vec3) -> bool {
+    let (Some(phys), Some(id)) = (world.get_resource::<Physics>(), world.get::<Networkable>(e).map(|n| n.id.0)) else { return false };
+    let hit = |from: Vec3, to: Vec3| phys.game().trace(from, normalized_v(to - from), 0.0, distance_v(origin, at), WALL_MASK, Some(id)).is_some();
+    hit(origin, at) || hit(at, origin)
+}
+
+/// port: TinCanAlarm.IsInValidVolume — a Prevent_Building collider outside a monument refuses.
+/// TODO(exact): `BlockPlacement` tags and `ColliderInfo.Flags.Tunnels` are not baked.
+#[crate::probe::hit]
+fn in_valid_volume(world: &World, at: Vec3) -> bool {
+    let sphere = Volume::Sphere { center: at, radius: 0.1 };
+    let map_free = world.get_resource::<Physics>().is_none_or(|p| p.world.prevent_building(&sphere).iter().all(|m| !m.is_empty()));
+    map_free && crate::building::entity_prevent::overlapping(world, &sphere).is_empty()
+}
+
+/// port: TinCanAlarm.IsOnValidEntities
+#[crate::probe::hit]
+fn on_valid_entities(world: &World, at: Vec3) -> bool {
+    let near = crate::weapons::explosive::radius::vis_entities(world, at, 0.1, END_MASK);
+    !near.into_iter().any(|e| ["AnimatedBuildingBlock", "ElevatorLift", "Elevator"].iter().any(|c| ctx::is(world, e, c)))
 }
 
 /// port: TinCanAlarm.OnGroundMissing — `main`/`wire`: `groundWatch`/`wireGroundWatch.OnGround()`.

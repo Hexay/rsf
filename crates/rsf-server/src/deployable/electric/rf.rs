@@ -240,33 +240,45 @@ pub fn pager_save(world: &World, e: Entity, msg: &mut rsf_proto::generated::prot
     }
 }
 
-/// `TinCanAlarm.usingPlayer`.
+/// `usingPlayer` of a TinCanAlarm or a StringLights.
 #[derive(Component, Debug, Clone, Copy)]
-pub struct ArmingPlayer(Entity);
+pub struct ArmingPlayer(pub(super) Entity);
 
-/// port: TinCanAlarm.SERVER_StartArming → PlayerStartsArming — not in use and `CanBuild`:
-/// `Reserved5` (queued) and `CLIENT_StartArming` to the player. The wire-deploying tick is not
-/// ported.
+/// port: TinCanAlarm.PlayerStartsArming — unless in use.
+/// TODO(exact): `ServerOnWireDeploying` (a player who leaves stops arming).
+#[crate::probe::hit]
+pub(super) fn player_starts_arming(world: &mut World, can: Entity, player: Entity) {
+    if ctx::has(world, can, RESERVED5) {
+        return;
+    }
+    world.entity_mut(can).insert(ArmingPlayer(player));
+    ctx::set(world, can, RESERVED5, true);
+    ctx::rpc_player(world, can, player, "CLIENT_StartArming", Args::new());
+}
+
+/// port: TinCanAlarm.PlayerStopsArming
+#[crate::probe::hit]
+pub(super) fn player_stops_arming(world: &mut World, can: Entity, player: Entity) {
+    world.entity_mut(can).remove::<ArmingPlayer>();
+    ctx::set(world, can, RESERVED5, false);
+    ctx::rpc_player(world, can, player, "CLIENT_StopArming", Args::new());
+}
+
+/// port: TinCanAlarm.SERVER_StartArming
 #[crate::probe::hit]
 pub fn start_arming(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
-    if ctx::has(world, rpc.target, RESERVED5) || !can_build(world, rpc.player) {
-        return Ok(());
+    if can_build(world, rpc.player) {
+        player_starts_arming(world, rpc.target, rpc.player);
     }
-    world.entity_mut(rpc.target).insert(ArmingPlayer(rpc.player));
-    ctx::set(world, rpc.target, RESERVED5, true);
-    ctx::rpc_player(world, rpc.target, rpc.player, "CLIENT_StartArming", Args::new());
     Ok(())
 }
 
-/// port: TinCanAlarm.SERVER_StopArming → PlayerStopsArming — the arming player only.
+/// port: TinCanAlarm.SERVER_StopArming — the arming player only.
 #[crate::probe::hit]
 pub fn stop_arming(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     let using = world.get::<ArmingPlayer>(rpc.target).map(|a| a.0);
-    if using != Some(rpc.player) || !can_build(world, rpc.player) {
-        return Ok(());
+    if using == Some(rpc.player) && can_build(world, rpc.player) {
+        player_stops_arming(world, rpc.target, rpc.player);
     }
-    world.entity_mut(rpc.target).remove::<ArmingPlayer>();
-    ctx::set(world, rpc.target, RESERVED5, false);
-    ctx::rpc_player(world, rpc.target, rpc.player, "CLIENT_StopArming", Args::new());
     Ok(())
 }

@@ -51,6 +51,7 @@ emit_table! {
     "BaseAIBrain.StopMovementTick" => emit_BaseAIBrain__StopMovementTick, this, ();
     "BaseAIEvent.get_ExecutionRate" => emit_BaseAIEvent__get_ExecutionRate, this, ();
     "BaseAIEvent.get_ShouldSetOutputEntityMemory" => emit_BaseAIEvent__get_ShouldSetOutputEntityMemory, this, ();
+    "BaseArcadeMachine.Save" => emit_BaseArcadeMachine__Save, this, (a0 "info": Save);
     "BaseBoat.CheckDriftToShore" => emit_BaseBoat__CheckDriftToShore, this, ();
     "BaseBoat.DriftDelayed" => emit_BaseBoat__DriftDelayed, this, ();
     "BaseBoat.WaterVehicleDecay" => emit_BaseBoat__WaterVehicleDecay, static, (a0 "entity": Ref, a1 "decayTickRate": F32, a2 "timeSinceLastUsed": F32, a3 "outsideDecayMinutes": F32, a4 "deepWaterDecayMinutes": F32, a5 "decayStartDelayMinutes": F32, a6 "preventDecayIndoors": Bool);
@@ -445,6 +446,7 @@ emit_table! {
     "Chainsaw.SetHeld" => emit_Chainsaw__SetHeld, this, (a0 "bHeld": Bool);
     "Chandelier.ServerInit" => emit_Chandelier__ServerInit, this, ();
     "ChickenCoop.ChickenCoopWorkQueue.RunJob" => emit_ChickenCoop_ChickenCoopWorkQueue__RunJob, this, (a0 "entity": Ref);
+    "ChristmasLights.Save" => emit_ChristmasLights__Save, this, (a0 "info": Save);
     "ClanChangeTracker.HandleEvents" => emit_ClanChangeTracker__HandleEvents, this, ();
     "Climate.CheckRainGracePeriod" => emit_Climate__CheckRainGracePeriod, this, ();
     "CodeLock.CanUseNetworkCache" => emit_CodeLock__CanUseNetworkCache, this, (a0 "connection": Ref);
@@ -1075,6 +1077,7 @@ emit_table! {
     "StorageContainer.OnItemAddedOrRemoved" => emit_StorageContainer__OnItemAddedOrRemoved, this, (a0 "item": Ref, a1 "added": Bool, a2 "sourcePlayer": Ref);
     "StorageContainer.OnItemAddedToStack" => emit_StorageContainer__OnItemAddedToStack, this, (a0 "item": Ref, a1 "amount": I32, a2 "sourcePlayer": Ref);
     "StorageContainer.PlayerStoppedLooting" => emit_StorageContainer__PlayerStoppedLooting, this, (a0 "player": Ref);
+    "StringLights.Save" => emit_StringLights__Save, this, (a0 "info": Save);
     "StrobeLight.UpdateSpeedFlags" => emit_StrobeLight__UpdateSpeedFlags, this, (a0 "sendNetworkUpdate": Bool);
     "SupplyDrop.CheckNightLight" => emit_SupplyDrop__CheckNightLight, this, ();
     "SupplyDrop.RemoveParachute" => emit_SupplyDrop__RemoveParachute, this, ();

@@ -12,9 +12,29 @@ pub struct SimTime {
     pub delta: f32,
     /// Vanilla's f32 `Time.time` of the stepping frame grid's frame this step is (`clocks::grid::time_of`).
     pub grid_tt: Option<f32>,
+    pub smooth: rsf_unity::time::SmoothDelta,
 }
 
+/// `Time.maximumDeltaTime` (Bootstrap.Init_Config).
+const MAX_DELTA: f32 = 0.125;
+
 impl SimTime {
+    /// The next frame's `deltaTime`. Gotcha: `delta` itself isn't capped (clocks/fixed.rs).
+    pub fn set_delta(&mut self, delta: f32) {
+        self.delta = delta;
+        self.smooth.advance(delta.min(MAX_DELTA));
+    }
+
+    /// `Time.smoothDeltaTime`.
+    pub fn smooth_delta(&self) -> f32 {
+        self.smooth.seconds()
+    }
+
+    /// `max(deltaTime, smoothDeltaTime)`, the anti-hack slack's frame.
+    pub fn slack_delta(&self) -> f32 {
+        self.delta.max(self.smooth_delta())
+    }
+
     /// `Time.time`-like seconds, what network times and timeouts use.
     pub fn seconds(&self) -> f32 {
         self.now.as_secs_f32()

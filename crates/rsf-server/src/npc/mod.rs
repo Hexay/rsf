@@ -37,6 +37,12 @@ pub fn ai_move(world: &World) -> bool {
     crate::conn::convars::flag(world, "ai.move", true)
 }
 
+/// This frame's clock for a `RustNavMeshAgent.Tick`, at the caller's `Time.time`.
+pub fn agent_frame(world: &World, time: f32) -> rsf_ai::agent::tick::Frame {
+    let t = world.resource::<crate::sim::SimTime>();
+    rsf_ai::agent::tick::Frame { dt: t.delta, smooth_dt: t.smooth_delta(), time }
+}
+
 /// `ConVar.AI::npc_enable`. Off, Bootstrap.StartServer builds no monument or dungeon navmesh (Bootstrap.cs AiManager
 /// block; MonumentNavMesh / DungeonNavmesh / GenerateDungeonBase check it too).
 pub fn npc_enable(world: &World) -> bool {
