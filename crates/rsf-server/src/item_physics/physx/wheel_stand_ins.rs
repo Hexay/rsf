@@ -72,14 +72,14 @@ fn torques(kind: Kind) -> (f32, f32) {
     }
 }
 
-struct Wanted {
-    e: Entity,
+pub(super) struct Wanted {
+    pub(super) e: Entity,
     kind: Kind,
     ids: Vec<u32>,
     joints: Vec<u32>,
 }
 
-fn wanted(world: &mut World) -> Vec<Wanted> {
+pub(super) fn wanted(world: &mut World) -> Vec<Wanted> {
     let Some(s) = world.get_non_send::<Scene>() else { return Vec::new() };
     let holders: Vec<Wanted> = s
         .wheel_ids
@@ -126,7 +126,7 @@ pub fn update(world: &mut World, dt: f32) {
     }
 }
 
-fn add(world: &mut World, w: &Wanted) -> Option<()> {
+pub(super) fn add(world: &mut World, w: &Wanted) -> Option<()> {
     let prefab = world.get::<Networkable>(w.e)?.prefab_id;
     let ride = world.get_resource::<ModuleData>()?.rides.get(&prefab)?;
     let on_root = |p: &str| !ride.child_bodies.iter().any(|b| p.starts_with(&format!("{b}/")));

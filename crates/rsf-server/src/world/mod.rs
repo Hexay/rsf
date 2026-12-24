@@ -24,6 +24,7 @@ pub mod terrain_maps_port;
 pub mod terrain_meta_maps;
 pub mod terrain_meta_port;
 pub mod water_level_port;
+pub mod water_flow;
 pub mod water_points;
 pub mod water_system_port;
 pub mod water_volumes;

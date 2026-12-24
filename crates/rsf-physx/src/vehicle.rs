@@ -78,6 +78,7 @@ unsafe extern "C" {
     fn rsfpx_set_body2world(w: *mut c_void, id: u32, qp: *const f32, b2a: *const f32);
     fn rsfpx_set_inverse_mass(w: *mut c_void, id: u32, inv_mass: f32, inv_inertia: *const f32);
     fn rsfpx_store_mass_frame(w: *mut c_void, id: u32, inv_mass: f32, inv_inertia: *const f32, cmass: *const f32);
+    fn rsfpx_solver_iterations(w: *mut c_void, id: u32, out: *mut u32);
     fn rsfpx_vehicle_read_dyn(v: *mut c_void, words: *mut u32, n: u32);
     fn rsfpx_vehicle_controls(v: *mut c_void, drive: *const f32, brake: *const f32, steer: *const f32);
     fn rsfpx_sprung_masses(n: u32, offsets: *const f32, com: *const f32, mass: f32, gravity_dir: u32, out: *mut f32) -> bool;
@@ -122,6 +123,13 @@ impl World {
     /// (`cmass`: q xyzw normalized, p xyz); the actor's pose stays, its body2World follows.
     pub fn store_mass_frame(&mut self, id: u32, inv_mass: f32, inv_inertia: [f32; 3], cmass: [f32; 7]) {
         unsafe { rsfpx_store_mass_frame(self.0, id, inv_mass, inv_inertia.as_ptr(), cmass.as_ptr()) }
+    }
+
+    /// Body `id`'s position and velocity iterations.
+    pub fn solver_iterations(&self, id: u32) -> (u32, u32) {
+        let mut n = [0; 2];
+        unsafe { rsfpx_solver_iterations(self.0, id, n.as_mut_ptr()) };
+        (n[0], n[1])
     }
 
     /// Suspension raycasts + PxVehicleUpdates.
