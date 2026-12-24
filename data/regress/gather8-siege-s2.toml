@@ -27,7 +27,7 @@ frame_grid = true
 "window.sav" = "7d3fe1a82ff0e7f4de1c1c92a5183d9420bf3fc6d8ac7c19c7f8cbe614b42013"
 
 [expect]
-max_differ = 14
+max_differ = 12
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 81
@@ -46,6 +46,8 @@ absent = [
     "rpc moveitem extra destroy building_planner.entity @ -: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_pickupstart extra destroy building_planner.entity @ calfmale: -",
     "rpc server_reloadstart extra destroy building_planner.entity @ mortar.entity: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
+    "rpc doplace missing rpc signalfromserverex @ building_planner.entity: -",
 ]
 causes = [
     "ConsoleCommand missing destroy frog @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -53,10 +55,8 @@ causes = [
     "ConsoleCommand missing effect attack @ -: player hurt: #.# type # health # [player #]",
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: player hurt: #.# type # health # [player #]",
-    "ConsoleCommand missing rpc signalfromserverex @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
     "rpc doplace missing effect decal_bullet_flesh_exit_01 @ building_planner.entity: player hurt: #.# type # health # [player #]",
-    "rpc doplace missing rpc signalfromserverex @ building_planner.entity: -",
     "rpc moveitem extra rpc client_setjustattacked @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc server_switchammoto missing rpc updateditemcontainer @ mortar.entity: player hurt: #.# type # health #.# [player #]",
 ]

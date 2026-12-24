@@ -46,7 +46,8 @@ pub fn build(
     let mut mission_at_once: BTreeMap<String, Vec<f64>> = BTreeMap::new();
     let mut spawns: BTreeMap<String, Vec<[f32; 4]>> = BTreeMap::new();
     let mut new_players: BTreeMap<String, Vec<[f32; 4]>> = BTreeMap::new();
-    let mut a = animals::animals(plan, span, names);
+    let evidence = crate::bite_evidence::Evidence::new(probe_bites.is_some(), plan, names);
+    let mut a = animals::animals(plan, span, names, &evidence);
     // A wire "bite" by a non-biter is a hurt trigger's hit (siege tower), which no probe bite replaces.
     let biters: HashSet<u64> = probe_bites.iter().flatten().map(|b| b.attacker).collect();
     let replaced = |b: &animals::Bite| crate::probe_bites::covers(b.damage_type) && biters.contains(&b.attacker);
@@ -77,7 +78,7 @@ pub fn build(
         if !m.preconnected && let Some(p) = crate::plan::new_player_point(&m.plan) {
             new_players.entry(user.to_string()).or_default().push(p);
         }
-        let own = animals::animals(&m.plan, &m.life, names).bites.into_iter();
+        let own = animals::animals(&m.plan, &m.life, names, &evidence).bites.into_iter();
         let own = own.filter(|b| b.target == 0 && !replaced(b));
         a.bites.extend(own.map(|b| animals::Bite { t: b.t + d, userid: user, ..b }));
     }
@@ -137,7 +138,7 @@ pub fn build(
         "merges": merges,
         "missions": missions::missions(plan, names),
         "vehicle_collisions": vehicles::collisions(plan, span, names),
-        "mounts": vehicles::mounts(g),
+        "mounts": vehicles::mounts(g, names),
         "vehicle_pushes": vehicles::pushes(g, names),
         "vehicle_tracks": vehicle_tracks::tracks(plan, span, names, (saved, &spawned_ids), &aim_ticks::unridden(aim, plan, span), &vehicle_tracks::viewers(g.members.iter().map(|m| &m.plan.session))),
         "saved_fireballs": saved_fires,

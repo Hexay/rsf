@@ -154,7 +154,8 @@ Reference for docs/net/REPLAY.md (read its § Which tool first).
     The wire misses hits by a shooter never networked to the target (hunt-13 s9, s32): with
     vanilla's probes, `probe_npc_hits.rs` adds each `BasePlayer.Hurt` whose `MarkHostileFor`
     names a player-type NPC the wire showed and no wire hit within 0.06 s stands for (its
-    post-`ScaleDamage` total and majority type; no Explosion).
+    post-`ScaleDamage` total and majority type; no Explosion), and `probe_npc_shots.rs` each gun hit
+    whose `Hurt` found the player immortal (`IsImmortalTo`: god, or just wounded).
     An Explosion hit within 0.1 s of a pinned `npc_throws` grenade's boom by the same NPC is
     dropped: ours' replayed grenade lands its own blast (hunt-11 s15: players hit twice).
     The NPC itself is spawned and puppeted from the `npcs` pins below.

@@ -29,7 +29,7 @@ console = false
 "window.sav" = "c7a0814115a7c8daf9160195dbe3a16495226f5546e79320655ae1fff0ce3d9d"
 
 [expect]
-max_differ = 6
+max_differ = 5
 max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 0
@@ -56,9 +56,9 @@ absent = [
     "rpc rpc_open missing rpc rpc_openlootpanel @ 1module_engine: -",
     "rpc serversetfireworkdesign missing update @ mortarpattern: -",
     "rpc setshellfuselength missing update @ mortarpattern: -",
+    "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
 ]
 causes = [
-    "ConsoleCommand extra rpc signalfromserverex @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand missing spawn player @ -: RPC #: IsActiveItem failed",
     "EAC missing destroy @ -: RPC #: IsActiveItem failed",
     "rpc broadcastsignalfromclient extra console chat.add @ torch.entity: -",

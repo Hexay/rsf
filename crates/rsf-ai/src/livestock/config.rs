@@ -119,11 +119,29 @@ pub struct Convars {
     pub breed_search_radius: f32,
     pub grudge_range: f32,
     pub trust_to_tolerate: f32,
+    pub familiarity_forget_scale: f32,
+    pub lead_break_distance: f32,
+    pub price_condition_floor: f32,
+    pub price_condition_full: f32,
+    pub price_worst_scale: f32,
+    pub price_age_prime: f32,
+    pub price_oldest_scale: f32,
+    pub price_wild_penalty: f32,
+    pub price_gene_weight: f32,
 }
 
 impl Default for Convars {
     fn default() -> Self {
         Self {
+            familiarity_forget_scale: 3.0,
+            lead_break_distance: 7.0,
+            price_condition_floor: 0.15,
+            price_condition_full: 0.8,
+            price_worst_scale: 0.4,
+            price_age_prime: 0.5,
+            price_oldest_scale: 0.5,
+            price_wild_penalty: 0.85,
+            price_gene_weight: 1.0,
             breeding_enabled: true,
             breed_search_radius: 30.0,
             grudge_range: 8.0,

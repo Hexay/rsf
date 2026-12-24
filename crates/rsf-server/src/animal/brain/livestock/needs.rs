@@ -5,9 +5,24 @@ use rsf_ai::livestock::Need;
 
 use super::{SHADOW, herd};
 
-/// `IsGrazingFromTrough` of `e`; false without a brain.
-pub fn grazes_from_trough(world: &World, e: Entity) -> bool {
-    super::with_owner(world, e, |o| o.grazing_trough.is_some()).unwrap_or(false)
+/// `grazingTrough` of `e` while it stands and `troughFullnessStored`; `None` without a brain.
+pub fn grazing_trough(world: &World, e: Entity) -> Option<(u64, f32)> {
+    let (trough, stored) = super::with_owner(world, e, |o| o.grazing_trough.map(|t| (t, o.trough_fullness_stored)))??;
+    super::env_owner::entity_of(world, trough).map(|_| (trough, stored))
+}
+
+/// `Agent.destination` of `e` while it follows a path: on the way to Graze or Drink, the spot it chose.
+pub fn walks_to(world: &World, e: Entity) -> Option<[f32; 3]> {
+    SHADOW.with_borrow(|s| {
+        let (_, sh) = s.as_ref().filter(|(id, _)| *id == world.id())?;
+        let agent = sh.animals.iter().find(|a| a.ls.entity == e)?.ls.h.parts.agent.as_ref()?;
+        agent.following.then(|| agent.destination_recast())
+    })
+}
+
+/// `troughFullnessStored` of `e`.
+pub fn store_trough_fullness(world: &World, e: Entity, stored: f32) {
+    super::with_owner(world, e, |o| o.trough_fullness_stored = stored);
 }
 
 /// `TickPersonalSpace` on `e` at `Time.time` `at`: `needs[PersonalSpace]` from `value` after

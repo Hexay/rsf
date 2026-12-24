@@ -77,6 +77,7 @@ fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
     super::sync_vars::stop_sync_vars(world, e);
     crate::animal::brain::food::destroy_shared(world, e);
     crate::deep_sea_portals::on_kill(world, e);
+    super::entity_tree_port::remove(world, e, false);
     crate::animal::brain::fire::remove(world, e);
     crate::events::dungeon_destroy::after_base(world, e);
     crate::spawn_group::on_destroy(world, e);
