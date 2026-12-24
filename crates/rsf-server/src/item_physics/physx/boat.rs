@@ -25,7 +25,6 @@ pub struct BoatRb {
     pub angular_drag: f32,
     pub sleep: f32,
     pub max_angular: f32,
-    pub iters: (u32, u32),
     /// `CollisionDetectionMode` as `kinds::ccd_flags` takes it.
     pub collision: u32,
     pub com: [f32; 3],
@@ -83,7 +82,6 @@ fn rigidbody(world: &World, e: Entity) -> Option<BoatRb> {
         angular_drag: rb.angular_drag?,
         sleep: rb.sleep_threshold?,
         max_angular: rb.max_angular_velocity?,
-        iters: rb.solver_iterations?,
         collision,
         com: [com.x, com.y, com.z],
         reports: info.is("BaseSubmarine"),
