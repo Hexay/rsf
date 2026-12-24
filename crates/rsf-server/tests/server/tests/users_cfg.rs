@@ -6,6 +6,7 @@ use std::time::Duration;
 use rsf_net::Payload;
 
 use super::harness::*;
+use crate::testing::synthetic_truth;
 use crate::users::{ServerUsers, UserGroup};
 
 const EPOCH: f64 = 1_800_000_000.0;
@@ -64,6 +65,52 @@ fn saving_commands_write_and_others_do_not() {
         std::fs::read_to_string(d.join("bans.cfg")).unwrap(),
         "banid 76561198000000007 \"bob\" \"reason\" -1\r\n"
     );
+    _ = std::fs::remove_dir_all(&d);
+}
+
+const VARS: &str = r#"[
+ {"fullName":"heli.guns","current":"1","type":"Int32","flags":["ServerAdmin"],"variable":true,"source":"ConVar.PatrolHelicopter.guns"},
+ {"fullName":"server.motd","current":"","type":"String","flags":["ServerAdmin","Saved","Replicated"],"variable":true,"source":"ConVar.Server.motd"},
+ {"fullName":"server.planttick","current":"60","type":"Single","flags":["ServerAdmin"],"variable":true,"source":"ConVar.Server.planttick"}
+]"#;
+
+/// A world booted with cfg folder `d` and `convars` as the boot's settings.
+fn with_vars(d: &std::path::Path, convars: &[(&str, &str)]) -> Harness {
+    let mut truth = synthetic_truth();
+    truth.convars = crate::conn::convars::ConsoleVars::from_json(VARS).unwrap();
+    for (k, v) in convars {
+        truth.convars.set(k, v);
+    }
+    let boot = |c: &mut crate::ServerConfig| {
+        c.cfg_dir = Some(d.to_owned());
+        c.convars = convars.iter().map(|(k, v)| ((*k).to_owned(), (*v).to_owned())).collect();
+    };
+    Harness::with_content(boot, crate::sim::Content { truth, ..Default::default() })
+}
+
+#[test]
+fn boot_settings_reach_what_keeps_its_own_copy() {
+    let d = dir("bootset");
+    let h = with_vars(&d, &[("heli.guns", "0"), ("server.motd", "hi"), ("server.planttick", "45")]);
+    let w = h.sim.world();
+    assert_eq!(w.resource::<crate::events::heli::Convars>().guns, 0);
+    assert_eq!(w.resource::<crate::farming::FarmConvars>().0.planttick, 45.0);
+    let sent = &w.resource::<crate::conn::replicated::ReplicatedVars>().0;
+    assert!(sent.contains(&("server.motd".into(), "hi".into())), "clients get it at the join");
+}
+
+#[test]
+fn written_and_read_back_on_a_live_server() {
+    let d = dir("live");
+    let mut h = with_vars(&d, &[]);
+    h.sim.console("server.motd \"a \\\"b\\\"\"");
+    assert_eq!(h.sim.console("server.writecfg").as_deref(), Some("Config Saved"));
+    assert_eq!(std::fs::read_to_string(d.join("serverauto.cfg")).unwrap(), "server.motd \"a \\\"b\\\"\"\n");
+    h.sim.console("motd changed");
+    std::fs::write(d.join("server.cfg"), "guns 0\nserver.readcfg\nnosuch 1").unwrap();
+    assert_eq!(h.sim.console("server.readcfg").as_deref(), Some("Server Config Loaded"));
+    assert_eq!(h.sim.console("server.motd").as_deref(), Some("server.motd: \"a \\\"b\\\"\""));
+    assert_eq!(h.sim.world().resource::<crate::events::heli::Convars>().guns, 0);
     _ = std::fs::remove_dir_all(&d);
 }
 

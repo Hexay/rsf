@@ -7,6 +7,7 @@ pub mod auth;
 pub mod chat;
 pub mod chat_history;
 pub mod convar_engine_port;
+pub mod convar_index;
 pub mod chat_say;
 pub mod cinematic;
 pub mod cui;
