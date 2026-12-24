@@ -18,7 +18,8 @@ use crate::truth::Prefabs;
 use crate::vector::{Cx, FromValue, Vector, hit_arg};
 use crate::world::layers::TerrainLayers;
 
-const GET_ANIM_HASH: &str = "Rust.Ai.Gen2.RootMotionPlayer+PlayServerState.GetAnimHash";
+const ON_STATE_ENTER: &str = "Rust.Ai.Gen2.State_Dead.OnStateEnter";
+const GET_ANIM_HASH:&str = "Rust.Ai.Gen2.RootMotionPlayer+PlayServerState.GetAnimHash";
 const INVOKE: &str = "FacepunchBehaviour.Invoke";
 const START_RAGDOLL: &str = "Rust.Ai.Gen2.State_Dead.StartRagdoll";
 const PLAY_MONTAGE: &str = "CL_PlayMontageDelayed";
@@ -91,19 +92,24 @@ fn on_state_enter(world: &mut World, v: &Vector) -> Out {
 /// `o` as vanilla's direct callees, in its order.
 fn report(world: &World, e: Entity, o: &Entered) {
     let id = world.get::<Networkable>(e).map(|n| n.id.0);
+    let _rec = traced(ON_STATE_ENTER, |s| s.ent = id);
     for (_, args) in o.sends.iter().filter(|(n, _)| *n == PLAY_MONTAGE) {
         let hash = args.first_chunk::<4>().map_or(0, |b| i32::from_le_bytes(*b));
-        let call = probe::call(world, GET_ANIM_HASH, |_| Site { ent: None, user: None, v: Vec::new() });
-        probe::ret(call, V::Int(i64::from(hash)));
+        probe::ret(traced(GET_ANIM_HASH, |_| ()), V::Int(i64::from(hash)));
     }
     if let Some(t) = o.wait {
-        drop(probe::call(world, INVOKE, |_| Site { ent: id, user: None, v: vec![("time", t.into())] }));
+        drop(traced(INVOKE, |s| (s.ent, s.v) = (id, vec![("time", t.into())])));
     }
     // without a corpse vanilla's OnStateEnter calls Kill itself
     let corpse = world.get::<Networkable>(e).is_some_and(|n| world.resource::<Prefabs>().corpses.get(&n.prefab_id).is_some_and(Option::is_some));
     if o.now && corpse {
-        drop(probe::call(world, START_RAGDOLL, |_| Site { ent: id, user: None, v: Vec::new() }));
+        drop(traced(START_RAGDOLL, |s| s.ent = id));
     }
+}
+
+/// `tag` in the bench's trace: a direct callee only inside a record of the vector's own fn.
+pub(in crate::animal::brain) fn traced(tag: &str, site: impl FnOnce(&mut Site)) -> Option<probe::Call> {
+    probe::open(tag, true, false, || None, site)
 }
 
 /// The `Dead` state of `e`'s animal or predator graph entered, its writes landed as a tick's.

@@ -5,14 +5,14 @@ use bevy_ecs::prelude::*;
 use rsf_ai::fsm::{Status, TransKind};
 use rsf_ai::livestock_fsm::LivestockFsmEnv;
 
-use super::super::vector::dead::{Entered, Recorded};
+use super::super::vector::dead::{Entered, Recorded, traced};
 use super::host::Ls;
 use super::{SHADOW, fresh, give_back, lend};
 use crate::combat::hit::HitInfo;
 use crate::combat::hurt::Combat;
 use crate::entity::NetId;
 use crate::livestock::feed;
-use crate::probe::{self, Site, V, invoker};
+use crate::probe::{V, invoker};
 use crate::vector::answers;
 
 /// An FSM on `e` that no queue ticks; whether it is livestock. A dead one gets its FSM too: vanilla's
@@ -45,6 +45,7 @@ pub fn enter_dead(world: &mut World, e: Entity, agent: &Recorded, hit: Option<&H
     Ok(status)
 }
 
+const ON_DIED: &str = "Rust.Ai.Gen2.LivestockAnimalFSM.OnDied";
 const TRIGGER: &str = "Rust.Ai.Gen2.Trans_Triggerable_HitInfo.Trigger";
 
 /// Reports `DeathTrans.Trigger` when the FSM holds it triggered after the call.
@@ -58,9 +59,11 @@ fn on_died(world: &mut World, this: Entity, hit_info: Option<HitInfo>) -> bool {
     });
     let Some((ret, triggered, null)) = out else { panic!("the bench gives `this` a started FSM") };
     if triggered {
-        // a hit's own args aren't reported: State_Dead's vectors check what the port keeps of it
+        // the port keeps two values of the hit, not vanilla's object: only a null one is reported
         let v = if null { vec![("originalHitInfo", V::Null)] } else { Vec::new() };
-        drop(probe::call(world, TRIGGER, |_| Site { ent: None, user: None, v }));
+        let id = crate::probe::ent(world, this);
+        let _rec = traced(ON_DIED, |s| s.ent = id);
+        drop(traced(TRIGGER, |s| (s.ent, s.v) = (id, v)));
     }
     ret
 }
