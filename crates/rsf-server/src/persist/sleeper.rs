@@ -108,7 +108,8 @@ pub fn load(world: &mut World, e: Entity, rec: &ProtoEntity) {
         .item_crafter
         .as_deref()
         .and_then(|c| super::player_disk::load_crafter(world, c));
-    let awake = world.contains_resource::<LoadAwake>() && bp.player_flags & flags::SLEEPING == 0;
+    let live_body = awake_body(world, bp.player_flags);
+    let awake = live_body || world.contains_resource::<LoadAwake>() && bp.player_flags & flags::SLEEPING == 0;
     let story = match bp.current_life.as_deref() {
         Some(l) => Some(LifeStory::loaded(l)),
         None => (lifestate == life::ALIVE && !awake).then(|| LifeStory {
@@ -149,7 +150,17 @@ pub fn load(world: &mut World, e: Entity, rec: &ProtoEntity) {
         state(world, e).previous_life = Some(prev.clone());
         crate::combat::persistence::add_saved_life_story(world, bp.userid, prev.clone());
     }
-    crate::plugins::player_hooks::enable_player_collider(world, e);
+    // Its `Die` was a DisablePlayerCollider.
+    if !(live_body && lifestate != life::ALIVE) {
+        crate::plugins::player_hooks::enable_player_collider(world, e);
+    }
+}
+
+/// A body a replayed window's save holds neither Connected nor Sleeping. Vanilla's server never loaded that save, so
+/// Load's `StartSleeping` didn't run: a dead sleeper `Die` woke up (netvis-reconnect 33109, sent with flags 0x8000).
+fn awake_body(world: &World, saved: i32) -> bool {
+    saved & (flags::SLEEPING | flags::CONNECTED) == 0
+        && world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save)
 }
 
 /// The end of the load: `BasePlayer.Load`'s `if (IsWounded()) Die()` for every loaded sleeper.

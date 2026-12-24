@@ -6,6 +6,8 @@ use std::path::Path;
 use bevy_ecs::prelude::*;
 
 use super::{ServerUsers, User, UserGroup};
+use crate::conn::convar_index::sanitize_config_value;
+use crate::console::cfg_files::{read_all_text, write_all_text};
 use crate::console_args::quote_safe;
 
 /// port: ServerUsers.Load — clear, then `bans.cfg` and `users.cfg` run as quiet server-console
@@ -20,10 +22,11 @@ pub fn load(world: &mut World) {
     };
     for file in ["bans.cfg", "users.cfg"] {
         let path = dir.join(file);
-        let Ok(text) = std::fs::read_to_string(&path) else {
-            continue;
-        };
-        if !text.is_empty() {
+        let text = read_all_text(&path).unwrap_or_else(|e| {
+            tracing::error!("{}: {e}", path.display());
+            None
+        });
+        if let Some(text) = text.filter(|t| !t.is_empty()) {
             tracing::info!("Running {}", path.display());
             crate::console::run_file(world, &text);
         }
@@ -66,13 +69,6 @@ fn line(cmd: &str, u: &User) -> String {
 }
 
 fn write(dir: &Path, bans: &str, users: &str) -> std::io::Result<()> {
-    std::fs::create_dir_all(dir)?;
-    std::fs::write(dir.join("bans.cfg"), bans)?;
-    std::fs::write(dir.join("users.cfg"), users)
-}
-
-/// port: ConsoleSystem.SanitizeConfigValue — line breaks removed.
-#[crate::probe::hit]
-fn sanitize_config_value(s: &str) -> String {
-    s.replace(['\r', '\n'], "")
+    write_all_text(&dir.join("bans.cfg"), bans)?;
+    write_all_text(&dir.join("users.cfg"), users)
 }

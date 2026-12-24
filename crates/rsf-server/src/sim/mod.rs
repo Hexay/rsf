@@ -122,6 +122,7 @@ impl Sim {
         world.insert_resource(content.truth.decay);
         world.insert_resource(content.truth.children);
         world.insert_resource(content.truth.convars);
+        crate::conn::convar_index::apply_boot(&mut world);
         world.insert_resource(content.truth.missions);
         world.insert_resource(content.truth.usernames);
         world.insert_resource(content.truth.terrain);
