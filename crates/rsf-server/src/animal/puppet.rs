@@ -47,6 +47,8 @@ struct Puppet {
     events: VecDeque<(f64, Event)>,
     /// Vanilla's frame (`Time.time`) of its first snapshot to anyone.
     first_tt: Option<f32>,
+    /// `Time.time` its pinned death clip's wait ends (`super::death_clip`).
+    death_due: Option<f64>,
 }
 
 #[derive(Resource, Default)]
@@ -261,7 +263,18 @@ fn puppet(p: AnimalPin, mut events: Vec<(f64, Event)>) -> Puppet {
     events.extend(p.regroups.into_iter().map(|r| (r.t, Event::Regroup(r.group))));
     events.extend(p.rpcs.into_iter().map(|r| (r.t, Event::Rpc(r))));
     events.sort_by(|a, b| a.0.total_cmp(&b.0));
-    Puppet { uid: p.uid, events: events.into(), first_tt }
+    Puppet { uid: p.uid, events: events.into(), first_tt, death_due: None }
+}
+
+/// Puppet `uid`'s pinned death clip landed: its wait ends at `due`.
+pub fn note_death(world: &mut World, uid: u64, due: f64) {
+    if let Some(p) = world.resource_mut::<Puppets>().list.iter_mut().find(|p| p.uid == uid) {
+        p.death_due = Some(due);
+    }
+}
+
+pub fn death_due(world: &World, uid: u64) -> Option<f64> {
+    world.get_resource::<Puppets>()?.list.iter().find(|p| p.uid == uid)?.death_due
 }
 
 /// When the next pinned event is due, as a loop deadline (`Sim::next_deadline`): vanilla's
@@ -345,7 +358,10 @@ pub fn frame(world: &mut World) {
             Event::Step(s) => step(world, e, &s),
             Event::Leave => hide(world, e),
             Event::Regroup(g) => regroup(world, e, g),
-            Event::Rpc(r) => rpc_to_group(world, e, r.name, hex(&r.args)),
+            Event::Rpc(r) => {
+                rpc_to_group(world, e, r.name, hex(&r.args));
+                super::death_clip::pinned(world, e, uid, &r);
+            }
             Event::Snap(s, dirty) => crate::npc::apply_snapshot(world, e, &s, dirty),
             Event::Throw(t) => crate::npc::throws::throw(world, e, &t),
             Event::Show(_) => show_child(world, e),

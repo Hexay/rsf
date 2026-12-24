@@ -15,7 +15,7 @@ mod climate;
 pub(crate) mod fields;
 pub(crate) mod foreign;
 mod gen2;
-mod hit_arg;
+pub mod hit_arg;
 mod hold;
 mod item_graph;
 mod item_mods;

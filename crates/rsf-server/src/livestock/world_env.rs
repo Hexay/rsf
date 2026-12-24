@@ -103,12 +103,13 @@ impl ConditionEnv for WorldEnv<'_> {
         if !self.writes {
             return;
         }
-        let mut info = HitInfo { hit_entity: Some(self.e), ..Default::default() };
-        if let Some(h) = hunger {
+        let info = hunger.map(|h| {
+            let mut info = HitInfo { hit_entity: Some(self.e), ..Default::default() };
             info.damage_types.0[crate::combat::damage::HUNGER] += h;
-        }
+            info
+        });
         if crate::combat::hurt::die(self.world, self.e) {
-            crate::melee::on_died(self.world, self.e, &info);
+            crate::animal::on_died(self.world, self.e, info.as_ref());
         }
     }
 }

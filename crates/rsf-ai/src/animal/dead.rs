@@ -1,5 +1,5 @@
-//! `State_Dead` for an animal with a corpse prefab: the death clip and when the corpse drops.
-//! Not ported: the natural-death pose (`INaturalDeathPose`), stats/achievements, the corpse's loot.
+//! `State_Dead`: the death clip and when the corpse drops (a type without one is killed then).
+//! Not ported: stats/achievements, the corpse's loot.
 
 use super::env::{AnimalEnv, MontageId};
 use crate::fsm::Status;
@@ -15,11 +15,22 @@ pub struct Dead {
     pub ragdoll_below: f32,
     /// `ai.defaultInterpolationDelay`.
     pub interp: f32,
+    /// `peacefulNaturalDeath`, `peacefulDeathSettleTime`: an `INaturalDeathPose` owner's only.
+    pub peaceful: bool,
+    pub settle: f32,
     pub anim: Option<MontageId>,
 }
 
+/// `ai.defaultInterpolationDelay`'s default.
+pub const INTERP: f32 = 0.1;
+
 /// `RustNavMeshAgent.Speeds.Run`.
 const RUN: i32 = 3;
+
+/// `max(0, seconds) + ai.defaultInterpolationDelay`.
+fn delayed(seconds: f32, interp: f32) -> f32 {
+    (f64::from(0f32.max(seconds)) + f64::from(interp)) as f32
+}
 
 impl Dead {
     /// port: Rust.Ai.Gen2.State_Dead.OnStateEnter
@@ -28,19 +39,33 @@ impl Dead {
         Status::NONE
     }
 
+    /// `PlayDeathAnim`'s clip. `ahead`: running, no HitInfo, or hit along its forward; `swimming`:
+    /// an agent that can swim and does.
+    pub fn clip(&self, ahead: bool, swimming: bool) -> Option<&Clip> {
+        let (s, f) = (self.static_clip.as_ref(), self.forward_clip.as_ref());
+        let clip = if ahead { f.or(s) } else { s.or(f) };
+        self.swimming_clip.as_ref().filter(|_| swimming).or(clip)
+    }
+
+    /// The delay of `PlayDeathAnim`'s Invoke once `clip` plays.
+    pub fn wait(&self, clip: &Clip) -> f32 {
+        delayed(clip.length - self.ragdoll_below, self.interp)
+    }
+
+    /// `OnStateEnter`'s Invoke delay when an `INaturalDeathPose` owner dies without a clip;
+    /// `None`: its clip plays. `natural`: no HitInfo; `posed`: `IsHoldingPose`.
+    pub fn pose_wait(&self, natural: bool, posed: bool) -> Option<f32> {
+        ((natural && self.peaceful) || posed).then(|| delayed(if natural { self.settle } else { 0.0 }, self.interp))
+    }
+
     /// port: Rust.Ai.Gen2.State_Dead.PlayDeathAnim
     fn play_death_anim(&mut self, env: &mut impl AnimalEnv) {
         let hit = env.death_hit();
         let ahead = env.agent_speed() > env.gait_speed(RUN) || hit.is_none_or(|n| math::dot(n, env.forward()) >= 0.0);
-        let (s, f) = (self.static_clip.as_ref(), self.forward_clip.as_ref());
-        let mut clip = if ahead { f.or(s) } else { s.or(f) };
-        if self.swimming_clip.is_some() && env.can_swim() && env.swimming() {
-            clip = self.swimming_clip.as_ref();
-        }
-        let Some(c) = clip.cloned() else { return env.start_ragdoll() };
+        let swimming = self.swimming_clip.is_some() && env.can_swim() && env.swimming();
+        let Some(c) = self.clip(ahead, swimming).cloned() else { return env.start_ragdoll() };
         self.anim = Some(env.play_root_motion(&c));
-        let w = f64::from;
-        env.invoke_ragdoll((w(0f32.max(c.length - self.ragdoll_below)) + w(self.interp)) as f32);
+        env.invoke_ragdoll(self.wait(&c));
     }
 
     /// port: Rust.Ai.Gen2.State_Dead.OnStateExit

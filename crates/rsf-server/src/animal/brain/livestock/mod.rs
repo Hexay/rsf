@@ -10,6 +10,7 @@ mod animal_env;
 mod base_env;
 mod bodies;
 mod bodies_prefab;
+pub mod death;
 mod defence;
 mod env;
 mod env_owner;
@@ -160,7 +161,7 @@ pub fn frame(world: &mut World) {
             }
         }
         let mut animals = std::mem::take(&mut sh.animals);
-        let (mut mates, mut bodies): (Vec<Mate>, Vec<herd::Body>) = animals.iter_mut().map(|a| herd::snapshot(&mut a.ls)).unzip();
+        let (mut mates, mut bodies): (Vec<Mate>, Vec<herd::Body>) = animals.iter_mut().map(|a| herd::snapshot(world, &mut a.ls)).unzip();
         // TODO(exact): vanilla's brain grid moves as each animal does; this is the pass's start
         let grids = super::sight::Grids::of_read(world);
         for i in 0..animals.len() {
@@ -172,7 +173,7 @@ pub fn frame(world: &mut World) {
             a.ls.bodies.clone_from(&bodies);
             let own = sh.ai.clone();
             _ = tick(world, sh, &grids, a, now, dt, world.get_resource::<super::Ai>().or(own.as_deref()));
-            (mates[i], bodies[i]) = herd::snapshot(&mut a.ls);
+            (mates[i], bodies[i]) = herd::snapshot(world, &mut a.ls);
             let calls = std::mem::take(&mut a.ls.sensed_calls);
             sensed_calls(world, sh, &mut animals, calls, now, None);
         }
@@ -197,9 +198,11 @@ pub(super) fn run_job(world: &mut World, ai: &super::Ai, grids: &super::sight::G
         }
         let i = sh.animals.iter().position(|a| a.ls.entity == e && a.live)?;
         let mut animals = std::mem::take(&mut sh.animals);
-        let ran = animals[i].started(now).then(|| {
+        // State_Dead has no way out and nothing to update
+        let dead = animals[i].ls.cur == Some(animals[i].ls.handles.dead);
+        let ran = (!dead && animals[i].started(now)).then(|| {
             // the herd as it stands at this turn: earlier turns this frame have moved
-            let (mates, bodies): (Vec<Mate>, Vec<herd::Body>) = animals.iter_mut().map(|a| herd::snapshot(&mut a.ls)).unzip();
+            let (mates, bodies): (Vec<Mate>, Vec<herd::Body>) = animals.iter_mut().map(|a| herd::snapshot(world, &mut a.ls)).unzip();
             let dt = world.resource::<crate::sim::SimTime>().delta;
             let a = &mut animals[i];
             a.ls.herd = mates;
