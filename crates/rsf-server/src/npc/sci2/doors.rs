@@ -6,6 +6,7 @@ use rsf_unity::arr::distance;
 
 use crate::base::door_model::{DoorState, with_door};
 use crate::entity::{Networkable, Transform};
+use crate::math::cast::f32_i32;
 use crate::probe::V;
 
 /// `AI.npc_door_trigger_size`.
@@ -18,7 +19,7 @@ crate::probe::inventory::submit! {
 }
 
 fn cell(p: [f32; 3]) -> (i32, i32) {
-    ((p[0] / CELL).floor() as i32, (p[2] / CELL).floor() as i32)
+    (f32_i32((p[0] / CELL).floor()), f32_i32((p[2] / CELL).floor()))
 }
 
 fn at(t: &Transform) -> [f32; 3] {
