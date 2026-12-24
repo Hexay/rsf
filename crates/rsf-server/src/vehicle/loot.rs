@@ -123,8 +123,7 @@ fn can_open(world: &mut World, info: &PrefabInfo, rpc: Rpc, player: Entity, vehi
 }
 
 /// port: StorageContainer.CanBeLooted's module part (each `BaseVehicleModule` ancestor) and
-/// EngineStorage.CanBeLooted (its engine module) → BaseVehicleModule.CanBeLooted: off a vehicle
-/// refuses, a `ModularCar` answers for its modules.
+/// EngineStorage.CanBeLooted (its engine module).
 #[crate::probe::hit]
 pub fn modules_allow_loot(world: &World, storage: Entity, player: Entity) -> bool {
     let is = |e: Entity, t: &str| super::prefab(world, e).is_some_and(|i| i.is(t));
@@ -133,13 +132,8 @@ pub fn modules_allow_loot(world: &World, storage: Entity, player: Entity) -> boo
         return false;
     }
     while let Some(e) = up {
-        if is(e, "BaseVehicleModule") {
-            let Some(car) = parent_of(world, e).filter(|&v| is(v, "BaseModularVehicle")) else {
-                return false;
-            };
-            if is(car, "ModularCar") && !car_can_be_looted(world, car, player) {
-                return false;
-            }
+        if is(e, "BaseVehicleModule") && !super::camper_loot::module_can_be_looted(world, e, player) {
+            return false;
         }
         up = parent_of(world, e);
     }

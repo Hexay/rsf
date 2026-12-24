@@ -254,6 +254,10 @@ impl OvenEnv for WorldEnv<'_> {
         }
     }
 
+    fn stops_after_cook(&mut self, _oven: &ovens::Oven) -> bool {
+        super::car_oven::stops_after_cook(self.world, self.e)
+    }
+
     fn flags_changed(&mut self, o: &ovens::Oven, old: i32, update: Option<Update>) {
         let changed = old ^ o.flags;
         for bit in (0..32).map(|b| 1i32 << b).filter(|b| changed & b != 0) {

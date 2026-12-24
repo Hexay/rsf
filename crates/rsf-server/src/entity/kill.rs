@@ -53,6 +53,9 @@ fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
     crate::deployable::car_lift::on_kill(world, e);
     crate::vehicle::loot::drop_storage_unit(world, e);
     crate::vehicle::loot::module_storage_do_server_destroy(world, e);
+    if crate::vehicle::camper_loot::is_camper(world, e) {
+        crate::vehicle::camper_loot::do_server_destroy(world, e);
+    }
     if crate::vehicle::mount::is_mountable(world, e) {
         crate::vehicle::mountable_port::do_server_destroy(world, e);
     }
