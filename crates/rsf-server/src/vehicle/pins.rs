@@ -50,6 +50,11 @@ impl MountPin {
     fn due(&self, world: &World, t: f64) -> bool {
         self.t <= t + AFTER && self.after.and_then(|a| crate::clocks::grid::reached(world, a)).is_none_or(|r| r)
     }
+
+    /// Whether the request that changed the seat is the one handled at `t`.
+    fn asked_at(&self, t: f64) -> bool {
+        self.changes_seat.is_some_and(|asked| (t - asked).abs() <= ONE_FRAME)
+    }
 }
 
 /// A `TriggerPlayerForce` push vanilla sent the player (`SetInheritedVelocity` arguments, hex).
@@ -100,8 +105,8 @@ const NEAR_VEHICLE: f32 = 12.0;
 /// How far a pinned mount change may sit from the request that caused it.
 const BEFORE: f64 = 0.2;
 const AFTER: f64 = 1.0;
-/// How much sooner than vanilla's a replayed request may run (one frame).
-const EARLY: f64 = 0.05;
+/// How far from vanilla's a replayed request may run (one frame).
+const ONE_FRAME: f64 = 0.05;
 
 fn clock(world: &World) -> Option<f64> {
     crate::populate::pinned::clock(world)
@@ -191,11 +196,19 @@ pub fn pinned_seat(world: &World, userid: u64) -> Option<u32> {
     (m.mounted && m.due(world, t) && m.seat_prefab != 0).then_some(m.seat_prefab)
 }
 
-/// Whether the dismount at `i` is `MountPlayer`'s `EnsureDismounted` for the mount after it, asked for by now (`t`).
+/// Whether the dismount at `i` is `MountPlayer`'s `EnsureDismounted` for the mount after it, asked for now (`t`).
 /// `ensure_dismounted` takes it once the mount is accepted.
 fn changes_seat(q: &VecDeque<MountPin>, i: usize, t: f64) -> bool {
     let (Some(off), Some(on)) = (q.get(i), q.get(i + 1)) else { return false };
-    !off.mounted && on.changes_seat.is_some_and(|asked| t >= asked - EARLY)
+    !off.mounted && on.asked_at(t)
+}
+
+/// `player`'s `RPC_WantsMount` was handled: a seat change it asked for and didn't get is no later request's.
+pub(super) fn seat_change_handled(world: &mut World, player: Entity) {
+    let (Some(t), Some(userid)) = (clock(world), world.get::<crate::entity::player::Player>(player).map(|p| p.userid)) else { return };
+    let Some(mut pins) = world.get_resource_mut::<SpawnPins>() else { return };
+    let Some(q) = pins.vehicles.mounts.get_mut(&userid.to_string()) else { return };
+    q.iter_mut().filter(|m| m.asked_at(t)).for_each(|m| m.changes_seat = None);
 }
 
 /// Whether mounts are pinned: `outcome` never says `Unpinned`.
