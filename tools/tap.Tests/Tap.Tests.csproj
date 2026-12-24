@@ -6,6 +6,7 @@
 
   <PropertyGroup>
     <TargetFramework>net9.0</TargetFramework>
+    <RollForward>Major</RollForward>
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <IsPackable>false</IsPackable>
@@ -17,6 +18,7 @@
     <Compile Include="$(TapSrc)\*.cs" LinkBase="tap" />
     <Compile Include="..\truth\src\PxIds.cs" LinkBase="tap" />
     <Reference Remove="0Harmony" />
+    <Reference Include="UnityEngine.AnimationModule"><HintPath>$(RustManagedDir)\UnityEngine.AnimationModule.dll</HintPath></Reference>
     <Reference Update="@(Reference)" Private="true" />
     <PackageReference Include="Lib.Harmony" Version="2.4.2" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
