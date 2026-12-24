@@ -67,6 +67,19 @@ fn with_pending(world: &mut World, e: Entity, f: impl FnOnce(&mut Vec<Pending>))
     }
 }
 
+impl super::predator::Predator {
+    /// Queues a body's `op` behind the clip player's own so far: State_Howl's ally invokes precede the
+    /// `PlayServer` its base `OnStateEnter` runs, and one `InvokeHandler` list takes both in call order.
+    pub(super) fn queue_invoke(&mut self, op: InvokeOp) {
+        self.take_montage_invokes();
+        self.invokes.push(op);
+    }
+
+    pub(super) fn take_montage_invokes(&mut self) {
+        self.invokes.extend(self.host.montage_invokes.drain(..).map(InvokeOp::Montage));
+    }
+}
+
 /// `InvokeHandler.Invoke` / `CancelInvoke` (each a `QueueAdd` / `QueueRemove`) for brain `e`'s
 /// `ops`, in order, at vanilla time `now`.
 pub(super) fn flush(world: &mut World, e: Entity, now: f64, ops: Vec<InvokeOp>) {
@@ -74,6 +87,7 @@ pub(super) fn flush(world: &mut World, e: Entity, now: f64, ops: Vec<InvokeOp>) 
     let lockstep = world.contains_resource::<InvokeHandler>();
     for op in ops {
         match op {
+            InvokeOp::Montage(play) => super::montage::queue(world, e, &[play]),
             InvokeOp::Add { action, state, delay } if lockstep => {
                 if let Some(a) = named(e, id, action, state, delay) {
                     world.resource_mut::<InvokeHandler>().queue_add(a);

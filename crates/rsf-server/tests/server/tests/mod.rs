@@ -159,4 +159,5 @@ mod voice;
 mod weapons;
 mod weapons_fixture;
 mod wound_pins;
+mod wolf_invokes;
 mod world;
