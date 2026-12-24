@@ -47,7 +47,10 @@ namespace Rsf.Truth
             {
                 var rec = Pose(ser, r, r.transform);
                 // GetSpawnGroups / GetResetObjects: physics overlaps at the reset, as groups' $path@$position
-                rec["$spawnGroups"] = r.GetSpawnGroups().Where(g => g != null).Select(g => Place(g.transform)).ToList();
+                var overlap = r.GetSpawnGroups().Where(g => g != null).ToList();
+                rec["$spawnGroups"] = overlap.Select(g => Place(g.transform)).ToList();
+                // two groups can share a place: their `$handlerIndex`, in the same order
+                rec["$spawnGroupHandlers"] = overlap.Select(g => order.TryGetValue(g, out var hi) ? hi : -1).ToList();
                 rec["$resetObjects"] = r.GetResetObjects().Where(x => x != null).Select(x => Place(x.transform)).ToList();
                 var ent = r.GetComponent<BaseEntity>();
                 rec["$entity"] = ent == null ? null : ent.GetType().Name;
