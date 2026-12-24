@@ -54,6 +54,7 @@ mod chat_say;
 mod clans;
 mod fog;
 mod free_clock;
+mod killed_invokes;
 mod corpse_rejoin;
 mod damage;
 mod damage_fixture;
