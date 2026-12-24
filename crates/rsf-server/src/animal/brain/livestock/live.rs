@@ -8,6 +8,8 @@ use rsf_ai::math::V3;
 use rsf_ai::networking::Inputs;
 
 use super::host::Ls;
+use crate::entity::invoke::Invoke;
+use crate::entity::invoke_lockstep::invoke;
 use crate::entity::rpc::rpc_to_group;
 use crate::gather::pins::SpawnPins;
 use crate::truth::StringPool;
@@ -26,6 +28,8 @@ pub(super) struct Writes {
     montage: Vec<bool>,
     /// `ConsumeFromBarrel` calls (host.rs `drinks`).
     drinks: Vec<(u64, i32)>,
+    /// `State_Dead`'s `Invoke(StartRagdoll)` delay (0: at once).
+    ragdoll: Option<f32>,
 }
 
 /// `net`: NPCNetworking.Tick's reads after the FSM tick.
@@ -34,7 +38,9 @@ pub(super) fn take(ls: &mut Ls, net: Option<Inputs>, overgraze: Vec<V3>) -> Writ
     flags.extend(ls.flag_changes.drain(..).map(|(bit, on)| (bit as i32, on)));
     let pose = ls.h.parts.agent.as_ref().map(|g| (g.position, g.rotation));
     let (credits, drinks) = (std::mem::take(&mut ls.credits), std::mem::take(&mut ls.drinks));
-    Writes { flags, sends: std::mem::take(&mut ls.h.sends), pose, net, overgraze, credits, montage: std::mem::take(&mut ls.h.montage_invokes), drinks }
+    let now = std::mem::take(&mut ls.h.ragdoll_now).then_some(0.0);
+    let ragdoll = ls.h.parts.ragdoll_at.take().map(|at| (at - ls.h.now) as f32).or(now);
+    Writes { flags, sends: std::mem::take(&mut ls.h.sends), pose, net, overgraze, credits, montage: std::mem::take(&mut ls.h.montage_invokes), drinks, ragdoll }
 }
 
 /// `w` on `e`: its drink, the owner's flag setters, its RPCs, NPCNetworking, then the agent's pose.
@@ -57,6 +63,9 @@ pub(super) fn apply(world: &mut World, e: Entity, w: Writes) {
         crate::livestock::overgrazed::mark_overgrazed(world, crate::math::Vec3 { x: p[0], y: p[1], z: p[2] });
     }
     super::super::montage::queue(world, e, &w.montage);
+    if let Some(delay) = w.ragdoll {
+        invoke(world, e, Invoke::StartRagdoll, delay);
+    }
     if let Some(i) = w.net {
         crate::npc::networking::tick(world, e, &i);
     }

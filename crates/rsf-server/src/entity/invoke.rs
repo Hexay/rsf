@@ -66,6 +66,8 @@ pub enum Invoke {
     CarCodeEntryUnblock,
     /// A livestock animal's delayed call (`crate::livestock::Timer`).
     Livestock(crate::livestock::Timer),
+    /// `State_Dead.StartRagdoll` / `KillOwner`, the death clip played (`animal::death_clip`)
+    StartRagdoll,
     /// `BaseEntity.SendPackedSyncVarQueue` (`super::sync_vars`)
     SendSyncVars,
     /// `EnvSync.UpdateNetwork`, repeating (`metabolism::env_sync`)

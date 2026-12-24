@@ -16,7 +16,8 @@ pub const UPDATE_NETWORK_STAGE: &str = "StagedResourceEntity.UpdateNetworkStage"
 pub const IDLE_DESTROY: &str = "DroppedItem.IdleDestroy";
 pub const DELAYED_SERVER_FALL: &str = "BasePlayer.DelayedServerFall";
 pub const REMOVE_CORPSE: &str = "BaseCorpse.RemoveCorpse";
-pub const DROP_REMOVE_ME: &str = "DroppedItemContainer.RemoveMe";
+pub const START_RAGDOLL: &str = "State_Dead.StartRagdoll";
+pub const DROP_REMOVE_ME:&str = "DroppedItemContainer.RemoveMe";
 pub const STOP_BONUS_GAME: &str = "TreeEntity.StopBonusGame";
 pub const RESPAWN_BONUS: &str = "OreResourceEntity.RespawnBonus";
 
@@ -37,6 +38,7 @@ fn method(kind: Invoke) -> Option<&'static str> {
         Invoke::Kill(m) if !m.is_empty() => Some(m),
         Invoke::KillMessage => Some(kill::KILL_MESSAGE),
         Invoke::RemoveCorpse => Some(REMOVE_CORPSE),
+        Invoke::StartRagdoll => Some(START_RAGDOLL),
         Invoke::DropRemoveMe => Some(DROP_REMOVE_ME),
         Invoke::Event(t) => crate::events::lockstep::method(t),
         Invoke::StopBonusGame => Some(STOP_BONUS_GAME),

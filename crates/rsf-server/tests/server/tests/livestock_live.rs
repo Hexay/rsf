@@ -25,7 +25,7 @@ const TROUGH: &str = "assets/prefabs/deployable/hitch & trough/hitchtrough.deplo
 const BARREL: &str = "assets/prefabs/deployable/liquidbarrel/waterbarrel.prefab";
 pub(super) const BARE: (f32, f32) = (488.0, -200.0);
 const SHORE: (f32, f32) = (-104.0, -566.0);
-const FRAME: Duration = Duration::from_millis(33);
+pub(super) const FRAME: Duration = Duration::from_millis(33);
 
 pub(super) fn world() -> Option<Harness> {
     world_with(|_| ())

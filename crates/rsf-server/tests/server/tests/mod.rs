@@ -1,5 +1,6 @@
 //! Headless in-process tests: decoded packets in, outgoing packets asserted. See `harness`.
 
+mod animal_deaths;
 mod animals;
 mod arcade_host;
 mod ballista;

@@ -32,7 +32,7 @@ pub fn tick_personal_space(world: &World, e: Entity, value: f32, at: f32, second
     let moved = SHADOW.with_borrow_mut(|s| {
         let (_, sh) = s.as_mut().filter(|(w, _)| *w == world.id())?;
         let own = sh.animals.iter().position(|a| a.ls.entity == e)?;
-        let (mates, bodies) = sh.animals.iter_mut().map(|a| herd::snapshot(&mut a.ls)).unzip();
+        let (mates, bodies) = sh.animals.iter_mut().map(|a| herd::snapshot(world, &mut a.ls)).unzip();
         let ls = &mut sh.animals[own].ls;
         (ls.herd, ls.bodies) = (mates, bodies);
         // `own.needs` is empty until the brain's first pass (mod.rs `lend`)
