@@ -7,7 +7,8 @@ use crate::base::flags::ON;
 use crate::entity::held::Held;
 use crate::entity::{NetIndex, Networkable};
 use crate::truth::Prefabs;
-use crate::truth::weapon::ModFields;
+use crate::truth::projectile::WeaponFields;
+use crate::truth::weapon::{ModFields, Modifier};
 
 /// `gun`'s weapon-mod children, by net id.
 fn mods(world: &mut World, gun: Entity) -> Vec<(Entity, ModFields)> {
@@ -51,19 +52,45 @@ pub fn update_attachments_state(world: &mut World, gun: Entity) {
 }
 
 /// port: ProjectileWeaponMod.MulModValues
-/// With `SumModValues`, over `SelectSightAimCone`: `GetAimCone`'s (scale, offset). A mod with
-/// `needsOnForEffects` counts only while `On` (`IsValid`).
+/// With `SumModValues`, over one selector: (scale, offset). A mod with `needsOnForEffects` counts
+/// only while `On` (`IsValid`).
 #[crate::probe::hit]
-pub fn sight_aim_cone(world: &mut World, gun: Entity) -> (f32, f32) {
+fn mul_and_sum(world: &mut World, gun: Entity, select: impl Fn(&ModFields) -> Modifier) -> (f32, f32) {
     let (mut scale, mut offset) = (1.0f32, 0.0f32);
     for (e, m) in mods(world, gun) {
         let valid = !m.needs_on_for_effects || flags(world, e) & ON != 0;
-        if valid && m.sight_aim_cone.enabled {
-            scale *= m.sight_aim_cone.scalar;
-            offset += m.sight_aim_cone.offset;
+        let by = select(&m);
+        if valid && by.enabled {
+            scale *= by.scalar;
+            offset += by.offset;
         }
     }
     (scale, offset)
+}
+
+/// `GetAimCone`'s (scale, offset): `SelectSightAimCone`.
+pub fn sight_aim_cone(world: &mut World, gun: Entity) -> (f32, f32) {
+    mul_and_sum(world, gun, |m| m.sight_aim_cone)
+}
+
+/// `ScaleRepeatDelay`'s (scale, offset): `SelectRepeatDelay`.
+pub fn repeat_delay(world: &mut World, gun: Entity) -> (f32, f32) {
+    mul_and_sum(world, gun, |m| m.repeat_delay)
+}
+
+/// port: BaseProjectile.GetProjectileModifier
+#[crate::probe::hit]
+pub fn projectile_modifier(world: &mut World, gun: Entity, w: &WeaponFields) -> super::fired::Modifier {
+    let damage = mul_and_sum(world, gun, |m| m.projectile_damage);
+    let distance = mul_and_sum(world, gun, |m| m.projectile_distance);
+    super::fired::Modifier {
+        damage_scale: damage.0 * w.damage_scale,
+        damage_offset: damage.1,
+        distance_scale: distance.0 * w.distance_scale,
+        distance_offset: distance.1,
+        far_damage_scale: w.far_damage_scale,
+        far_distance_scale: w.far_distance_scale,
+    }
 }
 
 /// port: BaseProjectile.IsSilenced — a silencer child that isn't Broken.

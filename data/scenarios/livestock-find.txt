@@ -1,0 +1,69 @@
+# What a hungry or thirsty animal finds (RSF_SCENARIO, tools/tap/src/Scenario.cs): `<frame after start> <command>`.
+# Small map (out/m2-26139947). Troughs and barrels at one height round (-46, -34), 10 m, 20 m and 25 m away and
+# past 25 m; grid cell edges lie at x, z = -48 and -16. Each call runs in the frame its animal spawns, before it moves.
+# Then troughs and barrels go and others come, which take the free places of their cell. The map has no fresh water,
+# so every shore is refused. Vectors: data/vectors/server/livestock-find (docs/net/PROBES.md § Vectors).
+32 rsf.spawnat ta "assets/prefabs/deployable/hitch & trough/hitchtrough.deployed.prefab" -36 44 -34
+32 rsf.spawnat tb "assets/prefabs/deployable/hitch & trough/hitchtrough.deployed.prefab" -56 44 -34
+32 rsf.spawnat tc "assets/prefabs/deployable/hitch & trough/hitchtrough.deployed.prefab" -46 44 -24
+32 rsf.spawnat td "assets/prefabs/deployable/hitch & trough/hitchtrough.deployed.prefab" -46 44 -44
+32 rsf.spawnat te "assets/prefabs/deployable/hitch & trough/hitchtrough.deployed.prefab" -46 44 -54
+32 rsf.spawnat tf "assets/prefabs/deployable/hitch & trough/hitchtrough.deployed.prefab" -46 44 -14
+32 rsf.spawnat tg "assets/prefabs/deployable/hitch & trough/hitchtrough.deployed.prefab" -21 44 -34
+32 rsf.spawnat to "assets/prefabs/deployable/hitch & trough/hitchtrough.deployed.prefab" -30 44 -10
+32 rsf.give ta red.berry 5
+32 rsf.give tb corn 3
+32 rsf.give td red.berry 1
+32 rsf.give te corn 2
+32 rsf.give tf wood 100
+32 rsf.give tg pumpkin 1
+32 rsf.give to corn 4
+36 rsf.spawnat wa assets/prefabs/deployable/liquidbarrel/waterbarrel.prefab -38 44 -40
+36 rsf.spawnat wb assets/prefabs/deployable/liquidbarrel/waterbarrel.prefab -54 44 -40
+36 rsf.spawnat wc assets/prefabs/deployable/liquidbarrel/waterbarrel.prefab -40 44 -26
+36 rsf.spawnat wd assets/prefabs/deployable/liquidbarrel/waterbarrel.prefab -52 44 -26
+36 rsf.spawnat we assets/prefabs/deployable/liquidbarrel/waterbarrel.prefab -40 44 -42
+36 rsf.spawnat wf assets/prefabs/deployable/liquidbarrel/waterbarrel.prefab -52 44 -42
+36 rsf.spawnat wo assets/prefabs/deployable/liquidbarrel/waterbarrel.prefab -30 44 -12
+36 rsf.give wa water 2000
+36 rsf.give wb water 1000
+36 rsf.give wc water 500
+36 rsf.give we water.salt 1000
+36 rsf.give wf water 3
+36 rsf.give wo water 1000
+40 rsf.spawnat cow assets/rust.ai/agents/cow/cow.prefab -46 44 -34
+40 rsf.call cow FindFoodTroughs []
+40 rsf.call cow FindDrinkBarrels []
+40 rsf.call cow IsDrinkableShore -280,-0.44363737,-4
+40 rsf.call cow IsDrinkableShore -256,-0.33572316,2
+40 rsf.call cow IsDrinkableShore -46,44.573368,-34
+# one goes, one comes: the newcomer has the highest net id
+40 rsf.call ta Kill
+40 rsf.spawnat tn "assets/prefabs/deployable/hitch & trough/hitchtrough.deployed.prefab" -46 44 -24
+40 rsf.give tn corn 1
+40 rsf.call cow FindFoodTroughs []
+40 rsf.call wa Kill
+40 rsf.spawnat wn assets/prefabs/deployable/liquidbarrel/waterbarrel.prefab -54 44 -28
+40 rsf.spawnat wm assets/prefabs/deployable/liquidbarrel/waterbarrel.prefab -38 44 -28
+40 rsf.give wn water 1000
+40 rsf.give wm water 1000
+40 rsf.call cow FindDrinkBarrels []
+# another animal, another centre
+48 rsf.spawnat sheep assets/rust.ai/agents/sheep/sheep.prefab -58 44 -44
+48 rsf.call sheep FindFoodTroughs []
+48 rsf.call sheep FindDrinkBarrels []
+# two go, two come back in the other order
+56 rsf.call td Kill
+56 rsf.call tg Kill
+56 rsf.spawnat tp "assets/prefabs/deployable/hitch & trough/hitchtrough.deployed.prefab" -36 44 -34
+56 rsf.spawnat tq "assets/prefabs/deployable/hitch & trough/hitchtrough.deployed.prefab" -46 44 -44
+56 rsf.give tp red.berry 2
+56 rsf.give tq red.berry 2
+56 rsf.spawnat cow2 assets/rust.ai/agents/cow/cow.prefab -46 44 -34
+56 rsf.call cow2 FindFoodTroughs []
+56 rsf.call cow2 FindDrinkBarrels []
+# nothing near
+64 rsf.spawnat calf assets/rust.ai/agents/calf/calf.prefab 60 44 60
+64 rsf.call calf FindFoodTroughs []
+64 rsf.call calf FindDrinkBarrels []
+72 rsf.end

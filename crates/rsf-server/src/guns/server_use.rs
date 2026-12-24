@@ -10,7 +10,6 @@ use crate::combat::hit::HitInfo;
 use crate::entity::attack::{AttackCooldown, attack_time};
 use crate::entity::held_port::{UseParams, UsePose};
 use crate::guns::broadcast::{SIGNAL_ATTACK, forced_projectile_effect, signal_broadcast_with_fallback};
-use crate::guns::fired::Modifier;
 use crate::guns::magazine::{Magazine, ammo_def, modify_ammo_count, weapon_fields};
 use crate::truth::Prefabs;
 
@@ -113,7 +112,8 @@ pub fn server_use(world: &mut World, w: Entity, p: &UseParams, pose: UsePose) {
                 ..Default::default()
             };
             distance = h.distance;
-            crate::guns::attack::calculate_damage(&ammo.projectile, &mut info, Modifier::of(&f), 1.0);
+            let modifier = crate::guns::attachments::projectile_modifier(world, w, &f);
+            crate::guns::attack::calculate_damage(&ammo.projectile, &mut info, modifier, 1.0);
             info.damage_types.scale_all(scale);
             let flight = if velocity > 0.0 { h.distance / velocity } else { 0.0 };
             if flight > 0.2 {

@@ -68,6 +68,7 @@ pub fn install_ticks_since_stopped(world: &mut World, e: Entity, n: u8) {
 /// `ValidBounds` (not global), `OnInvalidPosition` instead.
 #[crate::probe::hit(vector = skip("lockstep handler state"))]
 pub(crate) fn transform_changed(world: &mut World, e: Entity) {
+    super::entity_tree_port::move_entity(world, e);
     crate::animal::brain::fire::move_entity(world, e);
     if world.get::<Networkable>(e).is_some() {
         super::net_cache::invalidate(world, e);

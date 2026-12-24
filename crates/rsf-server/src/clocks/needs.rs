@@ -1,5 +1,5 @@
 //! `LivestockAnimal.NeedsQueue`: a replay's recorded jobs, else ours' own run of the list (det runs,
-//! `rsf.livestock.live`). A server without that convar runs none: its animals' needs stay as loaded.
+//! `rsf.livestock.live`, a server whose herd has its brains and navmesh; without them its needs stay as loaded).
 
 use std::collections::HashMap;
 use std::time::Instant;
@@ -16,8 +16,10 @@ use crate::base::flags;
 use crate::entity::Networkable;
 use crate::gather::pins::SpawnPins;
 use crate::livestock::condition::{self, Condition};
+use crate::livestock::feed;
 use crate::populate::tick::PopulationTick;
 use crate::truth::Prefabs;
+use crate::truth::livestock::LivestockFields;
 
 /// `ServerMgr.Update`'s `NeedsQueue.RunList(0.1f)`.
 const BUDGET_MS: f64 = 0.100_000_001_490_116_12;
@@ -28,6 +30,8 @@ const BUDGET_MS: f64 = 0.100_000_001_490_116_12;
 pub struct NeedsQueue {
     list: Vec<(Entity, f32)>,
     current: usize,
+    /// `LivestockCensus.TroughItemsEaten`.
+    pub trough_items_eaten: i32,
 }
 
 impl NeedsQueue {
@@ -58,12 +62,52 @@ impl NeedsQueue {
     }
 }
 
+/// One job's `TickNeeds` alone, `timeSince` off `this`' `lastNeedsTick` in the queue (the vector bench).
+#[crate::probe::invoker("Rust.Ai.Gen2.LivestockAnimal.TickNeeds")]
+fn tick_one(world: &mut World, this: Entity) {
+    let now = crate::determinism::start::time(world);
+    let Some(id) = world.get::<Networkable>(this).map(|n| n.id.0) else { return };
+    let mut t = world.resource_mut::<PopulationTick>();
+    let Some(a) = t.1.needs_queue.list.iter_mut().find(|a| a.0 == this) else { return };
+    let dt = now - std::mem::replace(&mut a.1, now);
+    Job { world, e: this, id, at: now, dt, recorded: None }.tick_needs();
+}
+
+fn set_last_tick(world: &mut World, e: Entity, at: f32) -> Result<(), String> {
+    let mut t = world.get_resource_mut::<PopulationTick>().ok_or("no PopulationTick")?;
+    let q = &mut t.1.needs_queue;
+    q.remove(e);
+    q.add(e, at);
+    Ok(())
+}
+
+crate::probe::inventory::submit! {
+    crate::watch::Field {
+        path: "lastNeedsTick",
+        read: |w, e| w.get_resource::<PopulationTick>()?.1.needs_queue.list.iter().find(|a| a.0 == e).map(|a| crate::probe::V::F32(a.1)),
+        set: Some(|w, e, v| set_last_tick(w, e, rsf_vectors::format::f32_of(v).ok_or("not a float")?)),
+    }
+}
+
+crate::probe::inventory::submit! {
+    crate::watch::Static {
+        path: "Rust.Ai.Gen2.LivestockCensus.<TroughItemsEaten>k__BackingField",
+        read: |w| w.get_resource::<PopulationTick>().map_or(crate::probe::V::Null, |t| crate::probe::V::Int(t.1.needs_queue.trough_items_eaten.into())),
+        set: Some(|w, v| {
+            let n = v.as_i64().and_then(|n| n.try_into().ok()).ok_or("not an int")?;
+            w.get_resource_mut::<PopulationTick>().ok_or("no PopulationTick")?.1.needs_queue.trough_items_eaten = n;
+            Ok(())
+        }),
+    }
+}
+
 /// Whether ours runs the queue this frame, after `ServerMgr.Update`'s water catchers.
 // TODO(exact): a wire replay whose capture lacks the jobs runs none; a wall-clock budget there would make it differ run to run
 pub fn runs_own(world: &mut World) -> bool {
-    // TODO(exact): vanilla always runs it; a server (no `rsf.pins`) joins once troughs feed and barrels water the herd (livestock::feed)
-    let own = world.resource::<crate::config::ServerConfig>().ai.livestock_live || crate::determinism::unbudgeted(world);
-    own && !world.get_resource_mut::<SpawnPins>().is_some_and(|mut p| p.clocks.needs_recorded())
+    let cfg = world.resource::<crate::config::ServerConfig>();
+    // vanilla always runs it; a herd that can't walk to food would starve
+    let own = if cfg.pins.is_some() { cfg.ai.livestock_live } else { crate::animal::brain::livestock_walks(world) };
+    (own || crate::determinism::unbudgeted(world)) && !world.get_resource_mut::<SpawnPins>().is_some_and(|mut p| p.clocks.needs_recorded())
 }
 
 /// The frame's run on `RunList`'s stopwatch (det runs: no budget, `determinism::unbudgeted`).
@@ -171,8 +215,9 @@ enum Source<'a> {
     Own(f32),
 }
 
-/// `TickNeeds` of `e` on its held state.
-// TODO(exact): a recorded job leaves PersonalSpace as loaded
+/// port: Rust.Ai.Gen2.LivestockAnimal.TickNeeds — on `e`'s held state.
+// TODO(exact): a recorded job leaves PersonalSpace as loaded and, with no FSM of ours, a trough's food uneaten
+#[crate::probe::port(this = e, vector = skip("tick_one"))]
 fn tick_animal(world: &mut World, e: Entity, id: u64, dt: f32, animals: &mut HashMap<u64, Needs>, conditions: &mut HashMap<u64, Condition>, from: Source) {
     let Some(f) = world.get::<Networkable>(e).and_then(|n| world.resource::<Prefabs>().get(n.prefab_id)).and_then(|p| p.fields.livestock.clone()) else {
         return;
@@ -180,16 +225,29 @@ fn tick_animal(world: &mut World, e: Entity, id: u64, dt: f32, animals: &mut Has
     let needs = animals.entry(id).or_insert_with(|| queues::loaded_needs(world, e));
     if let Source::Own(at) = from {
         condition::tick(world, e, conditions, condition::Start::Known, id, needs, dt);
-        // TODO(exact): TakeTroughFullness; the FSM takes no trough yet (brain env `is_hitch_trough`)
         let tick = Tick::from(TickData { dt: Some(dt.to_bits()), flags: Some(state(world, e)), ..Default::default() });
         let space = needs.get(1).and_then(|&(value, next)| if next - dt > 0.0 { None } else { Some((value, next - dt)) });
         queues::tick_needs(needs, &f, &tick, dt);
         if let (Some((value, next)), Some(n)) = (space, needs.get_mut(1)) {
             n.0 = brain::tick_personal_space(world, e, value, at, f.need_tick_frequency - next);
         }
+        eat(world, e, &tick, needs, &f, dt);
     } else if let Source::Recorded(tick, start) = from {
         condition::tick(world, e, conditions, condition::Start::Pinned(start), id, needs, dt);
         queues::tick_needs(needs, &f, tick, dt);
+        eat(world, e, tick, needs, &f, dt);
+    }
+}
+
+/// `TickNeeds`' grazing fill of an animal whose FSM holds a trough.
+fn eat(world: &mut World, e: Entity, tick: &Tick, needs: &mut Needs, f: &LivestockFields, dt: f32) {
+    if tick.has(GRAZING)
+        && tick.has(TROUGH)
+        && let Some((trough, mut stored)) = brain::grazing_trough(world, e)
+        && let Some((fullness, _)) = needs.first_mut()
+    {
+        feed::graze_trough(world, e, trough, &f.params, &mut stored, fullness, f.fullness_fill_rate * dt);
+        brain::store_trough_fullness(world, e, stored);
     }
 }
 
@@ -199,6 +257,6 @@ fn state(world: &World, e: Entity) -> u8 {
     let bit = |on: bool, b: u8| if on { b } else { 0 };
     bit(crate::metabolism::sun::is_night(world) || has(ls::SLEEPING) || has(ls::RESTING), SLEEPING)
         | bit(has(ls::GRAZING), GRAZING)
-        | bit(brain::grazes_from_trough(world, e), TROUGH)
+        | bit(brain::grazing_trough(world, e).is_some(), TROUGH)
         | bit(has(ls::DRINKING), DRINKING)
 }

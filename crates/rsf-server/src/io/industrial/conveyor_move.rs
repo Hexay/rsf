@@ -207,8 +207,9 @@ pub fn attempt_move(world: &mut World, used_up: &mut bool, (src, dst): (Entity, 
             d.0.dirty = true;
         }
         let emptied = world.get_mut::<LootInventory>(src).is_some_and(|mut s| {
-            s.0.dirty = true;
-            s.0.find(key.uid).is_some_and(|j| crate::item::take::use_item(&mut s.0.items[j], n6))
+            let gone = s.0.find(key.uid).is_some_and(|j| crate::item::take::use_item(&mut s.0.items[j], n6));
+            s.0.dirty |= !gone && n6 > 0;
+            gone
         });
         if emptied {
             crate::item::removes::queue_loot(world, src, key.uid);

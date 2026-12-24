@@ -8,25 +8,40 @@
 //! never draws, so either side can have spares. A value alone fits by chance (about 1 in 10,000 for
 //! a NetworkPositionTick), so no run is matched on its own: of the labellings that keep these
 //! rules, [`align`] takes the one that explains the most runs.
+//!
+//! Twins, two senders under one key (puzzle resets at one spot), are told apart by nothing in the
+//! log: a run of theirs owns only a draw that gives exactly one of the key's later dues, and that no
+//! other draw of the frame gives. Any other stays unlabelled, a difference.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use super::census::{DO_TICK, DT, Draw, jitter_key, log_lines};
 use crate::entity::invoke_handler::reschedule;
 use crate::rand::UnityRandom;
 
 /// One run of a randomized invoke: the rescheduled due before its jitter, and the due vanilla
-/// listed at its next run (`None`: no draw can be checked against it).
+/// listed at its next run (none: no draw can be checked against it; a twin: each it may be).
 struct Fire {
     key: String,
     base: f32,
     random: f32,
-    next: Option<f32>,
+    next: Vec<f32>,
+    twin: bool,
 }
 
 impl Fire {
-    fn fits(&self, d: &Draw) -> bool {
-        self.next.is_none_or(|n| self.base + UnityRandom::from_state(d.s0).range(-self.random, self.random) == n)
+    fn due(&self, d: &Draw) -> f32 {
+        self.base + UnityRandom::from_state(d.s0).range(-self.random, self.random)
+    }
+
+    /// Whether draw `k` of the frame's `ticks` can be this run's.
+    fn fits(&self, draws: &[Draw], ticks: &[usize], k: usize) -> bool {
+        if self.next.is_empty() {
+            return true;
+        }
+        let due = self.due(&draws[ticks[k]]);
+        let given = self.next.iter().filter(|&&n| n == due).count();
+        given == 1 && (!self.twin || ticks.iter().filter(|&&t| self.due(&draws[t]) == due).count() == 1)
     }
 }
 
@@ -35,6 +50,7 @@ impl Fire {
 fn fires(invokes: &str) -> HashMap<i64, Vec<Fire>> {
     let mut runs: HashMap<String, Vec<(i64, f32, f32, f32)>> = HashMap::new();
     let mut order: Vec<(i64, String)> = Vec::new();
+    let mut twins: HashSet<String> = HashSet::new();
     let mut first = None;
     for (p, id) in log_lines(invokes) {
         let Ok(f) = p[0].parse::<i64>() else { continue };
@@ -44,7 +60,11 @@ fn fires(invokes: &str) -> HashMap<i64, Vec<Fire>> {
             continue;
         }
         let key = jitter_key(p[4], id);
-        runs.entry(key.clone()).or_default().push((f, due, repeat, random));
+        let list = runs.entry(key.clone()).or_default();
+        if list.last().is_some_and(|r| r.0 == f) {
+            twins.insert(key.clone());
+        }
+        list.push((f, due, repeat, random));
         if f != first {
             order.push((f, key));
         }
@@ -61,8 +81,11 @@ fn fires(invokes: &str) -> HashMap<i64, Vec<Fire>> {
         let base = reschedule(*f as f32 * DT, due, repeat);
         // gotcha: repeat 0 (AIDriverUpdateLoop) makes DoTick's `% repeat` NaN: the due stays NaN and it fires every frame
         // gotcha: a next due outside base ± random is a re-registration's (PuzzleReset.ResetTimer), not this draw's
-        let next = list.get(*i + 1).map(|r| r.1).filter(|n| !n.is_nan() && (base - random..=base + random).contains(n));
-        fires.entry(*f).or_default().push(Fire { key: key.clone(), base, random, next });
+        let twin = twins.contains(key);
+        let later = list[*i + 1..].iter().filter(|r| r.0 > *f).take(if twin { usize::MAX } else { 1 });
+        let next = later.map(|r| r.1).filter(|n| (base - random..=base + random).contains(n)).collect();
+        fires.entry(*f).or_default().push(Fire { key: key.clone(), base, random, next, twin });
+        *i += 1;
     }
     fires
 }
@@ -109,7 +132,7 @@ pub(super) fn label_jitter(draws: &mut [Draw], invokes: &str) {
         let end = at + draws[at..].iter().take_while(|d| d.f == f).count();
         let ticks: Vec<usize> = (at..end).filter(|&i| draws[i].site == DO_TICK).collect();
         let fs = fires.get(&f).map_or(&[][..], Vec::as_slice);
-        let hit = align(fs.len(), ticks.len(), |j| fs[j].next.is_some(), |j, k| fs[j].fits(&draws[ticks[k]]));
+        let hit = align(fs.len(), ticks.len(), |j| !fs[j].next.is_empty(), |j, k| fs[j].fits(draws, &ticks, k));
         for (fire, k) in fs.iter().zip(hit) {
             match k {
                 Some(k) => draws[ticks[k]].key = fire.key.clone(),

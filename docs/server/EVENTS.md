@@ -166,7 +166,8 @@ on top; capture with bots (patrons need real connections).
   kill, groups cleared, respawn 1 s later, `OnPuzzleReset` (boats, radiation spheres, the oil rig
   world notification: oilrig_1 Large, oilrig_2 Small). `ForcePuzzleReset` at boot skips alerts.
   Console: `debug.puzzlereset [m]`, the six `server.monumentpuzzle*` / `debug.puzzle*` convars.
-- Two generators can stand at one point (bigmap: 2 pairs): each reset takes one of its own
+- Two generators, or two groups of one puzzle, can stand at one point (bigmap: 2 pairs, 1 pair): each
+  reset takes a generator of its own and names each group once, told apart by `$spawnGroupHandlers`
   (`spawn_group/puzzle_links.rs`).
 - Groups in `GetSpawnGroups` order: the dump's overlap order (one boot's broadphase), except at a
   det start, where tools/tap SpawnOrder sorts the list by `InvokeOrder.Where` ordinal and ours

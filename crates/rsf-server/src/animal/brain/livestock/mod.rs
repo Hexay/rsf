@@ -32,6 +32,7 @@ mod restore;
 pub mod save_cache;
 mod senses;
 mod trace;
+pub mod vector;
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -43,6 +44,7 @@ use rsf_ai::fsm::Fsm;
 use rsf_ai::livestock::herd::Mate;
 use rsf_nav::NavMesh;
 
+pub use fresh::walks;
 pub(super) use fresh::{attach as attach_fresh, attachable as fresh_attachable};
 pub(super) use open::records_path;
 use host::Ls;
@@ -373,6 +375,7 @@ fn give_back(sh: &mut Shadow, a: &mut Animal, net: Option<rsf_ai::networking::In
     ls.h.flags.clear();
     ls.flag_changes.clear();
     ls.credits.clear();
+    ls.drinks.clear();
     for (n, t) in ls.entered.drain(..) {
         sh.trace.ours(ls.id, &n, t);
     }

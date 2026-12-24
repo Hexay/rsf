@@ -36,6 +36,7 @@ pub fn cell_rect(pos: PVec3, radius: f32) -> ((i32, i32), (i32, i32)) {
 /// transform's cell.
 #[crate::probe::hit]
 pub fn move_player(world: &mut World, e: Entity) {
+    super::entity_tree_port::move_entity(world, e);
     let Some(pos) = world.get::<Transform>(e).map(|t| t.position) else { return };
     let new = cell(pos);
     let Some(old) = world.get::<Player>(e).and_then(|p| p.grid_cell).filter(|&c| c != new) else { return };

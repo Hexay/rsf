@@ -32,14 +32,14 @@ pub const SAME_FRAME: f64 = 0.05;
 const STRIKE_WINDOW: f64 = 0.3;
 const SIGNAL_ATTACK: i32 = 0;
 /// `ImpactEffect`'s particle for a hit on Flesh.
-const FLESH_FX: &str = "fleshbloodimpact";
+pub const FLESH_FX: &str = "fleshbloodimpact";
 /// `DamageType.Bullet`: `BaseProjectile.ServerUse`'s.
-const BULLET: usize = 9;
+pub const BULLET: usize = 9;
 /// `DamageType.Slash`: `ServerUse_Strike`'s.
-const SLASH: usize = 10;
+pub const SLASH: usize = 10;
 /// An immortal victim's `Hurt` returns before reading the amount (no `DirectionalDamage` shows it):
 /// any positive one lands alike.
-const IMMORTAL_STRIKE: f32 = 1.0;
+pub const IMMORTAL_STRIKE: f32 = 1.0;
 
 #[derive(Debug, Clone, Serialize)]
 pub struct NpcHit {

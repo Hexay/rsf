@@ -7,10 +7,9 @@ use std::collections::HashMap;
 use capdiff::names::Names;
 use capdiff::session::Pkt;
 use rsf_net::{Direction, NetReader, Packet, TickStream};
-use rsf_proto::Limits;
-use rsf_proto::generated::protobuf::{PlayerAttack, PlayerProjectileAttack};
 use serde::Serialize;
 
+use crate::bite_evidence::{Evidence, hit_id};
 use crate::plan::{Life, Plan};
 use crate::regroups::{self, Regroup};
 
@@ -150,7 +149,7 @@ const CLIENT_ATTACK_WINDOW: f64 = 1.0;
 /// `State_AnimalBite.Damage`'s default, for a species the session never bit a mortal player with.
 const DEFAULT_BITE_DAMAGE: f32 = 20.0;
 /// `DirectionalDamage` and `TakeDamageHit` of one hit go out in the same frame.
-const SAME_FRAME: f64 = 0.05;
+pub const SAME_FRAME: f64 = 0.05;
 
 fn is_zero(v: &u64) -> bool {
     *v == 0
@@ -176,17 +175,6 @@ fn gun_end(args: &[u8]) -> Option<[f32; 3]> {
     let mut r = NetReader::new(args);
     r.bool().ok()?;
     Some([r.f32().ok()?, r.f32().ok()?, r.f32().ok()?])
-}
-
-/// The entity a client `PlayerAttack` / `OnProjectileAttack` hit.
-fn hit_id(name: &str, args: &[u8]) -> Option<u64> {
-    let r = NetReader::new(args);
-    let attack = match name {
-        "playerattack" => r.proto::<PlayerAttack>(Limits::rpc()).ok()?.attack,
-        "onprojectileattack" => r.proto::<PlayerProjectileAttack>(Limits::rpc()).ok()?.player_attack?.attack,
-        _ => None,
-    };
-    attack.map(|a| a.hit_id.0).filter(|&h| h != 0)
 }
 
 #[derive(Default)]
@@ -220,8 +208,9 @@ fn immortal_biter(seen: &HashMap<u64, Seen>, names: &Names, montage: Option<(f64
     wolf.or(montage.map(|m| m.1))
 }
 
-pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
+pub fn animals(plan: &Plan, life: &Life, names: &Names, evidence: &Evidence) -> Animals {
     let own = plan.session.own_id;
+    let mut client_hits = evidence.on(own, plan.session.start);
     let t0 = life.finish_loading;
     // The join's snapshots share FinishLoading's timestamp: at `t0` is still the start. The
     // life's last frame (its wounding bite) is in; poses and RPCs run on through the replay's
@@ -336,6 +325,8 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names) -> Animals {
                     }
                 } else if name == "takedamagehit"
                     && Some(r.entity) == own
+                    && !client_hits.take(p.t)
+                    && !evidence.probed
                     && p.t - last_explained > SAME_FRAME
                     && bite_in_life(p.t)
                     && let Some(attacker) = immortal_biter(&seen, names, last_montage.filter(|&(t, _)| p.t - t <= BITE_MONTAGE_WINDOW), own_pos)

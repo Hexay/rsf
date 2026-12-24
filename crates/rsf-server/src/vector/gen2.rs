@@ -12,7 +12,7 @@ use rsf_vectors::format::Node;
 use serde_json::{Map, Value};
 
 use super::{Vector, net_entity};
-use crate::animal::brain::{Ai, Excl, vector as brain};
+use crate::animal::brain::{Ai, Excl, livestock_vector, vector as brain};
 
 /// The bench's `Ai`, outside the world between Gen2 vectors.
 #[derive(Resource)]
@@ -28,6 +28,10 @@ pub fn load(root: &Path, world: &mut World) {
     let mesh = root.join("out/m2-26139947/proceduralmap.1000.12345.289.sav.navmesh");
     let lib = std::env::var("RSF_RUSTNATIVE").unwrap_or_else(|_| "/srv/agents/work/rust-builds/26139947/RustDedicated_Data/Plugins/libRustNative.so".into());
     let nav = rsf_nav::NavMesh::load(Path::new(&lib), &mesh, 1).map_err(|e| tracing::warn!("vector bench: no navmesh ({e}): Gen2 brains get no agent")).ok();
+    // what `livestock_vector::attach` opens its host from
+    let cfg = &mut world.resource_mut::<crate::ServerConfig>().ai;
+    cfg.prefabs = Some(root.join("data/ai/prefabs-26139947.jsonl"));
+    (cfg.livestock_native, cfg.livestock_navmesh) = (Some(lib.into()), Some(mesh));
     world.insert_resource(BenchAi(Ai { prefabs, nav: nav.map(Excl::new), teams: rsf_ai::prefab::teams(&text), corpse_teams: rsf_ai::prefab::corpse_source_teams(&text), ..Default::default() }));
 }
 
@@ -45,7 +49,7 @@ pub fn host(world: &mut World, v: &Vector) -> Result<(), String> {
     world.insert_resource(ai);
     for id in v.pre.nodes.iter().filter_map(|n| n.id) {
         if let Some(e) = net_entity(world, &Value::from(id))? {
-            brain::attach(world, e);
+            let _ = brain::attach(world, e) || livestock_vector::attach(world, e);
         }
     }
     Ok(())
@@ -55,6 +59,7 @@ pub fn host(world: &mut World, v: &Vector) -> Result<(), String> {
 pub fn release(world: &mut World) {
     if let Some(ai) = world.remove_resource::<Ai>() {
         world.insert_resource(BenchAi(ai));
+        livestock_vector::release(world);
     }
 }
 

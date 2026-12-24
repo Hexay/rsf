@@ -20,6 +20,7 @@ namespace Rsf.Tap
         public string[][] Graph;
         public (string Key, Func<object> Get)[] Statics;
         public Func<object>[] Roots;
+        public ProbeSphere Sphere;
         public bool Clock, Rng, Invokes, Save;
 
         public const int MaxNodes = 64;
@@ -35,6 +36,7 @@ namespace Rsf.Tap
                 Graph = s.Graph.Select(Rel).Select(p => p.Split('.')).ToArray(),
                 Statics = s.Statics.Select(p => (p, ProbeValue.Static(p) ?? Missing(p))).ToArray(),
                 Roots = s.Roots.Select(p => ProbeValue.Static(p) ?? Missing(p)).ToArray(),
+                Sphere = ProbeSphere.Bind(s.Sphere),
                 Clock = s.Clock,
                 Rng = s.Rng,
                 Invokes = s.Invokes,
@@ -73,6 +75,7 @@ namespace Rsf.Tap
             sb.Append("],\"s\":{");
             var first = true;
             foreach (var (key, get) in v.Statics) ProbeValue.Field(sb, ref first, key, get());
+            if (v.Sphere != null && nodes.Count > 0) ProbeValue.Field(sb, ref first, v.Sphere.Key, v.Sphere.Walk(nodes[0]));
             sb.Append('}');
             if (entry && v.Clock)
             {
@@ -119,6 +122,9 @@ namespace Rsf.Tap
                 else if (a is HitInfo h)
                     foreach (var e in ProbeHit.Roots(h))
                         yield return e;
+            if (v.Sphere != null)
+                foreach (var e in v.Sphere.Walk(self))
+                    yield return e;
             foreach (var r in v.Roots)
                 foreach (var t in Targets(r()))
                     yield return t;

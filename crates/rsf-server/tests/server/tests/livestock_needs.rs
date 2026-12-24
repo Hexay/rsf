@@ -24,17 +24,18 @@ use crate::sim::{Content, SimTime};
 const DT: f64 = 0.03125;
 const SAVED: (f32, f32) = (0.951_395_3, 3.609_054_6);
 
-/// Lockstep, or a free-clock server with `rsf.livestock.live`.
+/// Lockstep, or a free-clock replay with `rsf.livestock.live`.
 fn world(lockstep: bool) -> Harness {
-    world_with(lockstep, !lockstep)
+    world_with(lockstep, !lockstep, !lockstep)
 }
 
-fn world_with(lockstep: bool, live: bool) -> Harness {
+fn world_with(lockstep: bool, live: bool, replay: bool) -> Harness {
     let mut files = truth_files();
     patch_truth(&mut files);
     let content = Content { truth: crate::truth::parse(&files).unwrap(), ..Default::default() };
     let set = |c: &mut crate::ServerConfig| {
         c.ai.livestock_live = live;
+        c.pins = replay.then(|| "pins.json".into());
         if lockstep {
             c.determ.lockstep = DT;
         }
@@ -102,21 +103,23 @@ fn a_det_run_makes_a_loaded_cow_want_grass_at_vanillas_frame() {
 }
 
 #[test]
-fn a_plain_server_leaves_the_needs_as_loaded() {
-    let mut h = world_with(false, false);
-    let w = h.sim.world_mut();
-    let e = cow(w, SAVED);
-    for s in [3.5, 3.7, 60.0, 3600.0, 7200.0] {
-        at(w, s);
-        crate::clocks::frame(w);
+fn a_server_whose_herd_cannot_walk_leaves_the_needs_as_loaded() {
+    for live in [false, true] {
+        let mut h = world_with(false, live, false);
+        let w = h.sim.world_mut();
+        let e = cow(w, SAVED);
+        for s in [3.5, 3.7, 60.0, 3600.0, 7200.0] {
+            at(w, s);
+            crate::clocks::frame(w);
+        }
+        assert_eq!(crate::clocks::needs(w, e), vec![SAVED; 3]);
+        assert!(!wants_grass(w, e));
+        assert_eq!(crate::livestock::condition::unsent_health(w, e), 0.0, "no neglect");
     }
-    assert_eq!(crate::clocks::needs(w, e), vec![SAVED; 3]);
-    assert!(!wants_grass(w, e));
-    assert_eq!(crate::livestock::condition::unsent_health(w, e), 0.0, "no neglect");
 }
 
 #[test]
-fn a_server_with_livestock_live_runs_the_queue_each_frame() {
+fn a_replay_with_livestock_live_runs_the_queue_each_frame() {
     let mut h = world(false);
     let w = h.sim.world_mut();
     let e = cow(w, SAVED);

@@ -128,6 +128,59 @@ fn chance_fit_takes_no_other_runs_draw() {
     assert_eq!(keys, [census::jitter_key(npt, 1), census::jitter_key(npt, 2)]);
 }
 
+/// The frame and key of each DoTick draw, for `det` records `(frame, state, draws)` and the twins'
+/// (one place, `PuzzleReset 0`) listed `(frame, due)`.
+fn twin_labels(tag: &str, det: &[(i64, [u32; 4], usize)], listed: &[(i64, f32)]) -> Vec<(i64, bool)> {
+    let dir = std::env::temp_dir().join(format!("rsf-census-twins-{tag}-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let recs: Vec<String> = det.iter().map(|&(f, s, n)| line(Some(f), census::DO_TICK, s, ahead(s, n), 0)).collect();
+    let rows: Vec<String> = listed.iter().map(|(f, due)| format!("{f} InvokeHandler 0 {due} PuzzleReset.ResetTick PuzzleReset 0 10 1 /p@1")).collect();
+    std::fs::write(dir.join("det-rand.jsonl"), recs.join("\n")).unwrap();
+    std::fs::write(dir.join("det-invokes.txt"), rows.join("\n")).unwrap();
+    let draws = census::load(&dir);
+    std::fs::remove_dir_all(&dir).unwrap();
+    let key = census::jitter_key("PuzzleReset.ResetTick", census::place_id("/p@1"));
+    let draws = draws.unwrap();
+    assert!(draws.iter().all(|d| d.key == key || d.key == census::DO_TICK));
+    draws.iter().map(|d| (d.f, d.key == key)).collect()
+}
+
+/// The next due that a twin's run at frame `f`, due `due`, lists after the draw at `s`.
+fn twin_next(f: i64, due: f32, s: [u32; 4]) -> f32 {
+    let base = rsf_server::entity::invoke_handler::reschedule(f as f32 / 32.0, due, 10.0);
+    base + UnityRandom::from_state(s).range(-1.0, 1.0)
+}
+
+/// Two senders under one key: each run's draw is the one that gives one of the key's later dues, whichever
+/// comes first in the log; one that gives none of them, or one that two rows list, stays unlabelled.
+#[test]
+fn twins_own_only_a_draw_that_gives_one_later_due() {
+    let (a, b) = ((1, 0.03125_f32), (5, 0.15625_f32));
+    let s = [31, 32, 33, 34];
+    let first = twin_next(a.0, a.1, s);
+    let t = (1..).map(|i| ahead(s, i)).find(|&t| twin_next(b.0, b.1, t) < first).unwrap();
+    let second = twin_next(b.0, b.1, t);
+    let det = [(a.0, s, 1), (b.0, t, 1)];
+    let labels = |tag, x, y| twin_labels(tag, &det, &[(0, a.1), (0, b.1), a, b, (400, x), (420, y)]);
+    assert_eq!(labels("one", second, first), [(1, true), (5, true)]);
+    assert_eq!(labels("neither", second, first + 0.001), [(1, false), (5, true)]);
+    assert_eq!(labels("both", first, first), [(1, false), (5, false)]);
+}
+
+/// Twins due in one frame each take their own draw; a due that two draws of the frame give is neither's.
+#[test]
+fn twins_of_one_frame_take_a_due_each() {
+    let (f, due) = (131_072_i64, 4096.0_f32);
+    let next = |s| twin_next(f, due, s);
+    let labels = |tag, s, n, x, y| twin_labels(tag, &[(f, s, n)], &[(0, due), (0, due), (f, due), (f, due), (f + 300, x), (f + 340, y)]);
+    let s = [41, 42, 43, 44];
+    let (x, y) = (next(s), next(ahead(s, 1)));
+    assert_ne!(x, y);
+    assert_eq!(labels("frame", s, 2, y, x), [(f, true), (f, true)]);
+    let same = (0..).map(|i| ahead(s, i)).find(|&s| next(s) == next(ahead(s, 1))).unwrap();
+    assert_eq!(labels("chance", same, 2, next(same), next(same) + 0.25), [(f, false), (f, false)]);
+}
+
 /// A sender killed earlier in the frame is still listed but never draws: the next invoke keeps
 /// its own checked draw.
 #[test]

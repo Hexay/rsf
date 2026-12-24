@@ -27,26 +27,23 @@ pub fn hour_check(left: f32, since: f32) -> f32 {
     left - since
 }
 
-/// The loaded record's needs (`TickableNeed.LoadFrom`); a record without livestock state is a
-/// fresh spawn: `InitShared`'s Fullness, PersonalSpace and Hydration at their starting values,
-/// each due at once.
+/// `InitShared`'s Fullness, PersonalSpace and Hydration at their starting values, each due at once, then
+/// those the loaded record holds (`TickableNeed.LoadFrom`; a save may lack them).
 pub fn loaded_needs(world: &World, e: Entity) -> Needs {
     let saved = world.get::<crate::entity::saved::Restored>(e).and_then(|r| r.0.livestock_animal.as_deref());
-    if let Some(l) = saved {
-        return l.needs.iter().map(|n| (n.need_value, n.need_tick)).collect();
-    }
+    let saved = saved.map_or(&[][..], |l| l.needs.as_slice()).iter().map(|n| (n.need_value, n.need_tick));
     let f = world
         .get::<crate::entity::Networkable>(e)
         .and_then(|n| world.resource::<crate::truth::Prefabs>().get(n.prefab_id))
         .and_then(|p| p.fields.livestock.as_ref());
-    f.map(|f| vec![(f.starting_fullness.clamp(0.0, 1.0), 0.0), (1.0, 0.0), (f.starting_hydration.clamp(0.0, 1.0), 0.0)])
-        .unwrap_or_default()
+    let Some(f) = f else { return saved.collect() };
+    let mut needs = vec![(f.starting_fullness.clamp(0.0, 1.0), 0.0), (1.0, 0.0), (f.starting_hydration.clamp(0.0, 1.0), 0.0)];
+    needs.iter_mut().zip(saved).for_each(|(n, s)| *n = s);
+    needs
 }
 
-/// port: Rust.Ai.Gen2.LivestockAnimal.TickNeeds — the countdowns, decay and the grazing/drinking fill, with
-/// the AI's state as `tick`'s flags (`TickCondition` runs before it: `livestock::condition`; need 1's
-/// `TickPersonalSpace` is `super::needs`'). Not ported: a trough's fill (`TakeTroughFullness`).
-#[crate::probe::hit]
+/// `TickNeeds`' countdowns, decay and grazing/drinking fill, with the AI's state as `tick`'s flags (the whole
+/// of it: `super::needs`).
 pub fn tick_needs(needs: &mut Needs, f: &LivestockFields, tick: &Tick, dt: f32) {
     let scale = if tick.has(SLEEPING) { f.sleeping_decay_scale } else { 1.0 };
     for (i, (value, next)) in needs.iter_mut().enumerate() {

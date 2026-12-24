@@ -312,6 +312,12 @@ pub fn save_held(world: &World, e: Entity, h: &Held, msg: &mut ProtoEntity) {
     if let Some(b) = msg.base_entity.as_mut() {
         b.flags = h.flags;
     }
+    msg.parent = h.owner.map(|o| {
+        Box::new(ParentInfo {
+            uid: NetworkableId(o.0),
+            bone: h.bone,
+        })
+    });
     if !is_held_entity(world, e) {
         let weapon_mod = world
             .get::<Networkable>(e)
@@ -322,12 +328,6 @@ pub fn save_held(world: &World, e: Entity, h: &Held, msg: &mut ProtoEntity) {
         }
         return;
     }
-    msg.parent = h.owner.map(|o| {
-        Box::new(ParentInfo {
-            uid: NetworkableId(o.0),
-            bone: h.bone,
-        })
-    });
     msg.held_entity = Some(Box::new(ProtoHeld {
         item_uid: ItemId(h.item_uid),
     }));
