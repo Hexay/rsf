@@ -69,6 +69,11 @@ pub(super) fn with_world_rand<R>(world: &mut World, a: &mut Animal, f: impl FnOn
     })
 }
 
+/// Whether the herd has live FSMs and a navmesh to walk to food on (`clocks::needs`).
+pub fn walks(world: &World) -> bool {
+    SHADOW.with_borrow(|s| s.as_ref().is_some_and(|(w, sh)| *w == world.id() && sh.nav.is_some() && sh.animals.iter().any(|a| a.live)))
+}
+
 /// Whether [`attach`] would take `e` (read-only, per frame: `scan::attachable`).
 pub fn attachable(world: &World, e: Entity) -> bool {
     if eligible(world, e).is_none() {

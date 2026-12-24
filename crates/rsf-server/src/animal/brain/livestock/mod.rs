@@ -44,6 +44,7 @@ use rsf_ai::fsm::Fsm;
 use rsf_ai::livestock::herd::Mate;
 use rsf_nav::NavMesh;
 
+pub use fresh::walks;
 pub(super) use fresh::{attach as attach_fresh, attachable as fresh_attachable};
 pub(super) use open::records_path;
 use host::Ls;

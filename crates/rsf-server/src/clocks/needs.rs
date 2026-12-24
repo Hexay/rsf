@@ -1,5 +1,5 @@
 //! `LivestockAnimal.NeedsQueue`: a replay's recorded jobs, else ours' own run of the list (det runs,
-//! `rsf.livestock.live`). A server without that convar runs none: its animals' needs stay as loaded.
+//! `rsf.livestock.live`, a server whose herd has its brains and navmesh; without them its needs stay as loaded).
 
 use std::collections::HashMap;
 use std::time::Instant;
@@ -104,9 +104,10 @@ crate::probe::inventory::submit! {
 /// Whether ours runs the queue this frame, after `ServerMgr.Update`'s water catchers.
 // TODO(exact): a wire replay whose capture lacks the jobs runs none; a wall-clock budget there would make it differ run to run
 pub fn runs_own(world: &mut World) -> bool {
-    // TODO(exact): vanilla always runs it; a server (no `rsf.pins`) joins once troughs feed and barrels water the herd (livestock::feed)
-    let own = world.resource::<crate::config::ServerConfig>().ai.livestock_live || crate::determinism::unbudgeted(world);
-    own && !world.get_resource_mut::<SpawnPins>().is_some_and(|mut p| p.clocks.needs_recorded())
+    let cfg = world.resource::<crate::config::ServerConfig>();
+    // vanilla always runs it; a herd that can't walk to food would starve
+    let own = if cfg.pins.is_some() { cfg.ai.livestock_live } else { crate::animal::brain::livestock_walks(world) };
+    (own || crate::determinism::unbudgeted(world)) && !world.get_resource_mut::<SpawnPins>().is_some_and(|mut p| p.clocks.needs_recorded())
 }
 
 /// The frame's run on `RunList`'s stopwatch (det runs: no budget, `determinism::unbudgeted`).
