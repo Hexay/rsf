@@ -201,6 +201,7 @@ pub fn build(world: &World, e: Entity, prefab: Arc<LsPrefab>, own: Option<&Own>,
         hit: None,
         fam: crate::livestock::familiarity::Familiarity::loaded(&[]),
         credits: Vec::new(),
+        adopted: None,
         sensed_calls: Vec::new(),
         ai: None,
         w: WorldRef::none(),
@@ -211,6 +212,9 @@ pub fn build(world: &World, e: Entity, prefab: Arc<LsPrefab>, own: Option<&Own>,
         return None;
     };
     ls.h.now = start.last.get("tt").and_then(Value::as_u64).map_or(now, |b| f64::from(f32::from_bits(b as u32)));
+    if start.mind.is_empty() {
+        crate::livestock::record::load_owner(world, e, &mut ls.own);
+    }
     ls.begin(world);
     ls.tick_frailty();
     ls.h.nav = nav.take();

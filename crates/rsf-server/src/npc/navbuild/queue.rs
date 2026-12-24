@@ -33,6 +33,14 @@ struct Built {
     result: Result<Vec<u8>, Fail>,
 }
 
+/// What a tick landed: the tiles added, in landing order, and the independent navmeshes whose
+/// tiles stand for ones landed before the det start save.
+#[derive(Default)]
+pub struct Landed {
+    pub added: Vec<NavTile>,
+    pub boot: Vec<usize>,
+}
+
 #[derive(Resource)]
 pub struct TileBuilder {
     inputs: Arc<MapInputs>,
@@ -150,7 +158,7 @@ impl TileBuilder {
     }
 
     /// Lands the due results: AddTile, or FailTile for a failed build. Appends the added tiles.
-    fn land(&mut self, nav: &mut NavMesh, ind: &mut [IndMesh], frame: u64, added: &mut Vec<NavTile>) {
+    fn land(&mut self, nav: &mut NavMesh, ind: &mut [IndMesh], frame: u64, landed: &mut Landed) {
         // the det start save gates the default navmesh only (npcw7: rigs/lab land at f0–10)
         let gated = self.is_default_navmesh_save_gated(frame);
         let (due, rest): (Vec<Built>, Vec<Built>) =
@@ -160,17 +168,18 @@ impl TileBuilder {
             let (None, [tx, ty]) = b.tile else {
                 let ok = b.tile.0.and_then(|i| ind.get_mut(i)).is_some_and(|m| m.land(b.tile.1, b.result.as_deref().ok()));
                 if self.silent.remove(&b.tile) {
+                    landed.boot.extend(b.tile.0.filter(|i| !landed.boot.contains(i)));
                     continue;
                 }
                 tracing::debug!(target: "rsf_server::navbuild", "navbuild ind land f{frame} {:?} ok {} native {ok} {:?}", b.tile, b.result.is_ok(), b.result.as_ref().err());
                 if b.result.is_ok() {
-                    added.push(b.tile);
+                    landed.added.push(b.tile);
                 }
                 continue;
             };
             let ok = match &b.result {
                 Ok(data) => nav.add_tile(tx, ty, data) && {
-                    added.push(b.tile);
+                    landed.added.push(b.tile);
                     true
                 },
                 Err(_) => {
@@ -220,12 +229,11 @@ impl TileBuilder {
 
 /// port: Rust.Ai.Gen2.Nav.BackgroundTileBuilder.TickOnMainThread
 /// Lands due results, then collects and builds every queued tile. `frame` is the det frame.
-/// Returns the tiles added, in landing order.
 #[crate::probe::hit]
-pub fn tick(world: &mut World, nav: &mut NavMesh, ind: &mut [IndMesh], frame: u64) -> Vec<NavTile> {
-    let mut added = Vec::new();
-    let Some(mut b) = world.remove_resource::<TileBuilder>() else { return added };
-    b.land(nav, ind, frame, &mut added);
+pub fn tick(world: &mut World, nav: &mut NavMesh, ind: &mut [IndMesh], frame: u64) -> Landed {
+    let mut landed = Landed::default();
+    let Some(mut b) = world.remove_resource::<TileBuilder>() else { return landed };
+    b.land(nav, ind, frame, &mut landed);
     let requests = world.get_resource_mut::<NavRequests>().map(|mut r| std::mem::take(&mut r.0)).unwrap_or_default();
     let shore = world.get_resource::<ShoreMap>().map(|s| &s.0);
     for r in requests {
@@ -246,19 +254,23 @@ pub fn tick(world: &mut World, nav: &mut NavMesh, ind: &mut [IndMesh], frame: u6
             b.built.push(Built { tile: t, due, result });
         }
     }
-    b.land(nav, ind, frame, &mut added);
+    b.land(nav, ind, frame, &mut landed);
     world.insert_resource(b);
-    added
+    landed
 }
 
-/// The synchronous `RustNavmesh` constructor: builds and lands navmesh `i`'s tiles now.
-pub fn build_now(world: &mut World, nav: &NavMesh, ind: &mut [IndMesh], i: usize) {
-    let (Some(b), Some(phys)) = (world.remove_resource::<TileBuilder>(), world.get_resource::<crate::physics::Physics>().cloned()) else { return };
+/// The synchronous `RustNavmesh` constructor: builds and lands navmesh `i`'s tiles now. The tiles added.
+pub fn build_now(world: &mut World, nav: &NavMesh, ind: &mut [IndMesh], i: usize) -> Vec<NavTile> {
+    let mut added = Vec::new();
+    let (Some(b), Some(phys)) = (world.remove_resource::<TileBuilder>(), world.get_resource::<crate::physics::Physics>().cloned()) else { return added };
     for t in b.ind.0[i].tiles(i).collect::<Vec<_>>() {
         let result = b.build(world, nav, &phys.library, t);
-        ind[i].land(t.1, result.as_deref().ok());
+        if ind[i].land(t.1, result.as_deref().ok()) && result.is_ok() {
+            added.push(t);
+        }
     }
     world.insert_resource(b);
+    added
 }
 
 /// port: Rust.Ai.Gen2.Nav.RustNavigation.RebuildTilesInBounds

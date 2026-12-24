@@ -128,6 +128,8 @@ pub struct Prefabs {
     pub monument_triggers: std::sync::Arc<super::triggers::MonumentTriggers>,
     /// monumentzones.json (required by `truth::load`).
     pub monument_zones: std::sync::Arc<super::monument_zones::MonumentZones>,
+    /// npczones.json (required by `truth::load`).
+    pub npc_zones: std::sync::Arc<super::npc_zones::NpcZones>,
     /// scriptables.json (required by `truth::load`).
     pub scriptables: std::sync::Arc<super::scriptables::Scriptables>,
 }

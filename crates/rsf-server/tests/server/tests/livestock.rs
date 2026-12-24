@@ -121,6 +121,27 @@ fn strangers_bulls_and_unready_cows_give_no_milk() {
 }
 
 #[test]
+fn an_adopted_cupboard_is_sent_and_saved() {
+    let mut f = Fight::with(content());
+    let a = player(&f.h, 1);
+    let id = userid(f.h.sim.world(), a);
+    let c = cow(&mut f, id, 300.0, false);
+    let w = f.h.sim.world_mut();
+    let uid = w.get::<Networkable>(c).unwrap().id.0;
+    let tc = 0x1122_3344_5566u64;
+    sync::set_home_tc(w, c, tc);
+    let home = |s: &rsf_net::PackedSyncVar| s.mask & 16 != 0 && s.values.windows(8).any(|v| v == tc.to_le_bytes());
+    let sent = |out: Vec<Packet>| out.iter().filter(|p| matches!(p, Packet::PackedSyncVar(s) if home(s))).count();
+    assert_eq!(sent(packets(&f.wait(0.1), 1)), 1, "HomeTc (weaver id 4) to the group");
+    sync::set_home_tc(f.h.sim.world_mut(), c, tc);
+    assert_eq!(sent(packets(&f.wait(0.1), 1)), 0, "unchanged");
+    let save = crate::world::sav::from_bytes(&crate::persist::write::to_bytes(f.h.sim.world()).0).unwrap();
+    let h = super::harness::Harness::with_content(|_| (), crate::sim::Content { save: Some(save), ..content() });
+    let c = h.sim.world().resource::<crate::entity::NetIndex>().0[&crate::entity::NetId(uid)];
+    assert_eq!(sync::of(h.sim.world(), c).home_tc, tc, "over a save and a load");
+}
+
+#[test]
 fn leading_sets_the_flag_and_sync_var_until_stopped_or_broken() {
     let mut f = Fight::with(content());
     let a = player(&f.h, 1);

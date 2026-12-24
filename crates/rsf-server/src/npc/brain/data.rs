@@ -90,6 +90,8 @@ pub struct NpcData {
     pub zones: Vec<Zone>,
     pub dwellings: HashMap<u32, DwellingPoints>,
     pub entity_zones: HashMap<u32, crate::npc::entity_zones::EntityZoneDef>,
+    /// `NpcZone.zones` (`npc::sci2::zones`).
+    pub npc_zones: Arc<[rsf_ai::sense::zone::NpcZone]>,
 }
 
 fn v3(v: Option<&Value>) -> V3 {
@@ -174,7 +176,7 @@ pub fn load(npcs: &Path, designs: &Path, zones: Vec<Zone>) -> Result<NpcData, St
         classes.insert(p.prefab_id, Arc::new(NpcClass { prefab: p, design, path }));
     }
     let dwellings = v.get("dwellings").and_then(Value::as_array).into_iter().flatten().filter_map(dwelling).collect();
-    Ok(NpcData { classes, zones, dwellings, entity_zones: crate::npc::entity_zones::parse(&v) })
+    Ok(NpcData { classes, zones, dwellings, entity_zones: crate::npc::entity_zones::parse(&v), npc_zones: Arc::default() })
 }
 
 /// Point handles: `(zone + 1) << 16 | cover << 15 | index` (0 is never one).

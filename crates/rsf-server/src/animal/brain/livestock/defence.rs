@@ -46,6 +46,8 @@ struct DefEnv<'a> {
     fam: &'a mut Familiarity,
     credits: &'a mut Vec<(u64, f32, f32)>,
     calls: Vec<MateCall>,
+    /// The setters' queued var ids.
+    queued: Vec<u8>,
     unported: Vec<&'static str>,
 }
 
@@ -58,10 +60,13 @@ pub fn sense(world: &World, ai: &Ai, grids: &Grids, ls: &mut Ls, pose: ([f32; 3]
     super::super::sight::sense_observed(world, me, ai, grids, parts, pose, now, |senses, id, dt| {
         let sight = ServerSight { me: Some(me), ..ServerSight::new(world, ai) };
         let own = owner.env.reborrow();
-        let mut env = DefEnv { own, senses, sight, fam: &mut *owner.fam, credits: &mut *owner.credits, calls: Vec::new(), unported: Vec::new() };
+        let mut env = DefEnv { own, senses, sight, fam: &mut *owner.fam, credits: &mut *owner.credits, calls: Vec::new(), queued: Vec::new(), unported: Vec::new() };
         let player = env.player(id);
         owner.o.on_player_sensed(&mut env, &cv, player, dt);
         owner.calls.extend(env.calls);
+        if env.queued.contains(&crate::livestock::sync::HOME_TC) {
+            *owner.adopted = owner.o.home_tc;
+        }
         unported.extend(env.unported);
     });
     for u in unported {
@@ -107,7 +112,7 @@ fn with_env(
     };
     let (owner, senses) = ls.owner_senses();
     let sight = ServerSight { me: Some(me), ..ServerSight::new(world, ai) };
-    let mut env = DefEnv { own: owner.env, senses, sight, fam: owner.fam, credits: owner.credits, calls: Vec::new(), unported: Vec::new() };
+    let mut env = DefEnv { own: owner.env, senses, sight, fam: owner.fam, credits: owner.credits, calls: Vec::new(), queued: Vec::new(), unported: Vec::new() };
     f(owner.o, &mut env, &cv);
     let (calls, unported) = (env.calls, env.unported);
     for u in unported {
@@ -198,7 +203,9 @@ impl TrustEnv for DefEnv<'_> {
 }
 
 impl SyncQueue for DefEnv<'_> {
-    fn queue_sync_var(&mut self, _id: u8) {}
+    fn queue_sync_var(&mut self, id: u8) {
+        self.queued.push(id);
+    }
 }
 
 impl DefenceEnv for DefEnv<'_> {
@@ -253,9 +260,12 @@ impl DefenceEnv for DefEnv<'_> {
     fn stop_leading(&mut self) {
         self.unported.push("LivestockAnimal.StopLeading");
     }
+    /// `GetBuildingPrivilege(cached: true)`: asked at most every 5 s, past the cache's 1 s.
     fn building_privilege(&mut self) -> Option<u64> {
-        self.unported.push("LivestockAnimal.GetBuildingPrivilege");
-        None
+        let w = self.own.world;
+        let obb = crate::entity::bounds::world_bounds(w, entity_of(w, self.own.id)?)?;
+        let tc = crate::privilege::lookup::privilege_at(w, &obb, None)?;
+        w.get::<Networkable>(tc).map(|n| n.id.0)
     }
     fn mate_on_herd_mate_hurt(&mut self, mate: u64, attacker: Option<u64>, victim: u64) {
         self.calls.push(MateCall::HerdMateHurt { mate, attacker, victim });

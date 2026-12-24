@@ -39,5 +39,15 @@ namespace Rsf.Tap
             }
             arg.ReplyWith($"rsf.dumpnpc {n}");
         }
+
+        /// `RustNavDoorGates.ReassertInBounds` as `IndependantNavmesh.Rebuild` calls it, over a box round a tagged entity.
+        public static void Reassert(ConsoleSystem.Arg arg)
+        {
+            var e = Scenario.Find(arg.GetString(0));
+            if (e == null) { arg.ReplyWith("rsf.reassert: no " + arg.GetString(0)); return; }
+            var at = e.transform.position + new Vector3(arg.GetFloat(1), arg.GetFloat(2), arg.GetFloat(3));
+            Rust.Ai.Gen2.Nav.RustNavDoorGates.ReassertInBounds(new Bounds(at, new Vector3(arg.GetFloat(4), arg.GetFloat(5), arg.GetFloat(6))));
+            arg.ReplyWith("rsf.reassert ok");
+        }
     }
 }

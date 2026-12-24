@@ -33,6 +33,7 @@ fn an_old_taps_null_goes_by_the_members_type() {
 fn the_fixed_taps_null_is_real_and_its_marker_is_not_a_value() {
     let v = vector("A.B", Some(3), "ElevatorStatic", json!({ "liftEntity": null, "x": { "$unrecorded": "Foo" }, "y": [1, { "$unrecorded": "Bar" }] }), None);
     assert_eq!(keys(&v.pre.nodes[0]), ["liftEntity"]);
+    assert_eq!(keys(&v.post.nodes[0]), ["liftEntity", "x"], "written and not null");
     assert_eq!(v.lost.iter().map(|l| l.ty.as_str()).collect::<Vec<_>>(), ["Foo", "Bar"]);
 }
 

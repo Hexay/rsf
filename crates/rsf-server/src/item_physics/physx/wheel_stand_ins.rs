@@ -37,8 +37,24 @@ struct StandIn {
 #[derive(Default)]
 pub struct StandIns {
     of: EntityHashMap<StandIn>,
-    /// CarPhysics' `lastMovingTime` of those whose CarPhysics doesn't run.
-    last_moving: EntityHashMap<f32>,
+    /// Those whose CarPhysics doesn't run.
+    rest: EntityHashMap<Rest>,
+}
+
+/// CarPhysics' `lastMovingTime`, and whether its last step put the body to sleep.
+pub struct Rest {
+    pub last_moving: f32,
+    pub asleep: bool,
+}
+
+impl Rest {
+    pub fn step(&mut self, now: f32, moving: bool, can_sleep: bool) -> bool {
+        if moving {
+            self.last_moving = now;
+        }
+        self.asleep = can_sleep && f64::from(now) > f64::from(self.last_moving) + SLEEP_DELAY;
+        self.asleep
+    }
 }
 
 impl StandIns {
@@ -57,11 +73,12 @@ pub(super) fn parked(world: &mut World, e: Entity) -> bool {
     let driven = base_vehicle::get_driver(world, e).is_some();
     let moving = driven || base_vehicle::local_velocity_server(world, e).length() > SLEEP_SPEED;
     let Some(mut s) = world.get_non_send_mut::<Scene>() else { return false };
-    let last = s.stand_ins.last_moving.entry(e).or_insert(now);
-    if moving {
-        *last = now;
-    }
-    can_sleep && !driven && f64::from(now) > f64::from(*last) + SLEEP_DELAY
+    s.stand_ins.rest.entry(e).or_insert(Rest { last_moving: now, asleep: false }).step(now, moving, can_sleep && !driven)
+}
+
+/// Whether [`parked`] last put `e`'s body to sleep: `rigidBody.IsSleeping()` until its next CarPhysics step.
+pub fn asleep(world: &World, e: Entity) -> bool {
+    world.get_non_send::<Scene>().and_then(|s| s.stand_ins.rest.get(&e).map(|r| r.asleep)).unwrap_or(false)
 }
 
 /// (motor, brake) as the scripts leave them at rest: RidableHorse.ApplyHandBrake, else CarPhysics' parked branch.
@@ -105,7 +122,7 @@ pub fn update(world: &mut World, dt: f32) {
         let Scene { world: px, stand_ins, wheel_ids, .. } = &mut *s;
         let stale: Vec<Entity> = stand_ins.of.iter().filter(|(e, i)| !want.iter().any(|w| w.e == **e && w.ids == i.ids)).map(|(e, _)| *e).collect();
         stale.into_iter().for_each(|e| stand_ins.leave(px, e));
-        stand_ins.last_moving.retain(|e, _| wheel_ids.holds(*e));
+        stand_ins.rest.retain(|e, _| wheel_ids.holds(*e));
     }
     for w in want {
         if world.get_non_send::<Scene>().is_some_and(|s| !s.stand_ins.of.contains_key(&w.e)) && add(world, &w).is_none() {

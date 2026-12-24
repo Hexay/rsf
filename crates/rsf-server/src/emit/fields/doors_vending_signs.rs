@@ -8,8 +8,9 @@ use rsf_deploy::vending::Machine;
 use crate::base::door_model::DoorState;
 use crate::deployable::display::vending::Vending;
 use crate::deployable::signs::state;
+use crate::entity::cast_noclip::AnimationStateChange;
 use crate::probe::{V, inventory};
-use crate::vector::Json;
+use crate::vector::{FromValue, Json};
 use crate::vector::fields::UNMODELLED;
 
 fn bool_of(v: &Json) -> Result<bool, String> {
@@ -50,6 +51,38 @@ inventory::submit! {
         path: "animatorNeedsInitializing",
         read: |w, e| door(w, e, |s| V::Bool(s.anim_needs_init)),
         set: Some(|w, e, v| set_door(w, e, v, |s, x| s.anim_needs_init = x)),
+    }
+}
+
+/// field: Door.isSecurityDoor
+inventory::submit! {
+    crate::watch::Field {
+        path: "isSecurityDoor",
+        read: |w, e| door(w, e, |s| V::Bool(s.is_security_door)),
+        set: Some(|w, e, v| set_door(w, e, v, |s, x| s.is_security_door = x)),
+    }
+}
+
+// gotcha: the tap has no end of the clip: a door set animating never finishes
+/// field: AnimatedBuildingBlock.isAnimating
+inventory::submit! {
+    crate::watch::Field {
+        path: "isAnimating",
+        read: |w, e| door(w, e, |s| V::Bool(s.busy_until.is_some())),
+        set: Some(|w, e, v| set_door(w, e, v, |s, x| s.busy_until = x.then_some(s.busy_until.unwrap_or(f32::INFINITY)))),
+    }
+}
+
+/// field: AnimatedBuildingBlock.lastAnimationStateChange
+inventory::submit! {
+    crate::watch::Field {
+        path: "lastAnimationStateChange",
+        read: |w, e| w.get::<DoorState>(e).map(|_| V::F32(w.get::<AnimationStateChange>(e).map_or(0.0, |a| a.0))),
+        set: Some(|w, e, v| {
+            let t = f32::from_value(v).ok_or_else(|| format!("not a float: {v}"))?;
+            w.get_entity_mut(e).map_err(|_| UNMODELLED)?.insert(AnimationStateChange(t));
+            Ok(())
+        }),
     }
 }
 

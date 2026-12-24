@@ -33,14 +33,45 @@ pub fn pins(store: &Path, out: &Path) -> Result<PathBuf, String> {
     }
     let recs = draws::load(&store.join("tap.jsonl").display().to_string())?;
     let cut = recs.iter().rposition(|r| r.s0 == seeded).ok_or("rand.jsonl: no call starts at the census's seeded state")?;
+    let recs = split_decay(&recs[..cut]);
     let mut calls: BTreeMap<String, Vec<[u32; 8]>> = BTreeMap::new();
-    for r in draws::outermost(&recs[..cut]) {
+    for r in draws::outermost(&recs) {
         let ([a, b, c, d], [e, f, g, h]) = (r.s0, r.s1);
         calls.entry(r.site.clone()).or_default().push([a, b, c, d, e, f, g, h]);
     }
     let p = out.join(PINS);
     std::fs::write(&p, serde_json::json!({ "draws": calls, "boot": true }).to_string()).map_err(|e| format!("{}: {e}", p.display()))?;
     Ok(p)
+}
+
+const DECAY: &str = "DecayEntity.ServerInit";
+
+/// Each decayVariance draw left in the one call ours draws it from. A saved record's (depth 0, or
+/// opening a chain of subclass ServerInits) is rsf_server `privilege::decay_load`'s, so those
+/// calls start after it; one inside a spawner's call (a tree's hive, a dwelling's crate) is
+/// drawn nested in that, so its own row goes. A call left without draws goes too.
+fn split_decay(recs: &[draws::Rec]) -> Vec<draws::Rec> {
+    let mut out: Vec<Option<draws::Rec>> = recs.iter().cloned().map(Some).collect();
+    for (i, r) in recs.iter().enumerate().filter(|(_, r)| r.site == DECAY) {
+        let mut depth = r.depth;
+        let callers: Vec<usize> = (i + 1..recs.len())
+            .take_while(|_| r.depth > 0)
+            .filter(|&j| {
+                let up = recs[j].depth < depth;
+                depth = depth.min(recs[j].depth);
+                up
+            })
+            .take(r.depth as usize)
+            .collect();
+        if callers.iter().any(|&j| !recs[j].site.ends_with(".ServerInit") || recs[j].s0 != r.s0) {
+            out[i] = None;
+            continue;
+        }
+        for j in callers {
+            out[j] = Some(draws::Rec { s0: r.s1, ..recs[j].clone() }).filter(|c| c.s0 != c.s1);
+        }
+    }
+    out.into_iter().flatten().collect()
 }
 
 /// The first `lines` records of ours' randlog (its boot) by gen, and the `sim` ones per site.
@@ -60,4 +91,28 @@ pub fn report(randlog: &Path, lines: usize) -> Result<Value, String> {
 
 pub fn count_lines(p: &Path) -> usize {
     std::fs::File::open(p).map_or(0, |f| BufReader::new(f).lines().count())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// det-critters' boot: a water catcher and a hive's tree, each spanning a decay draw.
+    #[test]
+    fn a_decay_draw_stays_in_one_call() {
+        let rec = |site: &str, depth, a: u32, b: u32| draws::Rec { t: 0.0, site: site.into(), depth, s0: [a; 4], s1: [b; 4], ent: None, tag: 0 };
+        let recs = [
+            rec(DECAY, 0, 1, 2),
+            rec(DECAY, 1, 2, 3),
+            rec("WaterCatcher.ServerInit", 0, 2, 4),
+            rec(DECAY, 2, 5, 6),
+            rec("TreeEntity.TryAddTreeAddition", 1, 4, 6),
+            rec("TreeEntity.ServerInit", 0, 4, 6),
+            rec(DECAY, 1, 6, 7),
+            rec("Door.ServerInit", 0, 6, 7),
+        ];
+        let kept: Vec<_> = split_decay(&recs).iter().map(|r| (r.site.clone(), r.s0[0], r.s1[0])).collect();
+        let want = [(DECAY, 1, 2), (DECAY, 2, 3), ("WaterCatcher.ServerInit", 3, 4), ("TreeEntity.TryAddTreeAddition", 4, 6), ("TreeEntity.ServerInit", 4, 6), (DECAY, 6, 7)];
+        assert_eq!(kept, want.map(|(s, a, b)| (s.to_owned(), a, b)));
+    }
 }

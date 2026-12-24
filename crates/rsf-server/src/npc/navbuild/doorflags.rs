@@ -1,8 +1,7 @@
-//! `RustNavDoorGates`' poly-flag writes on the default navmesh: the registry (`allDoors` in
-//! `Register` order, `doorGrid`), owners, the aperture ref cache, tile reasserts. Doors register
-//! in `Door.ServerInit`; they write once the builder runs (vanilla: never while the save loads,
-//! `ReassertAll` when the default navmesh is set). TODO: independent navmeshes (underwater labs:
-//! their tile landings queue reasserts too; those doors' default-navmesh writes change no polys).
+//! `RustNavDoorGates`' poly-flag writes on the default navmesh and on the independent one a door
+//! stands in: the registry (`allDoors` in `Register` order, `doorGrid`), owners, the aperture ref
+//! cache, tile reasserts. Doors register in `Door.ServerInit`; they write once the builder runs
+//! (vanilla: never while the save loads, `ReassertAll` when the default navmesh is set).
 
 use std::sync::Arc;
 
@@ -14,6 +13,7 @@ use rsf_nav::build::tile::Mat4;
 use super::MapInputs;
 use super::doorcheck::DoorCheck;
 use super::gates::{DoorGeo, expand};
+use super::indnav::IndMesh;
 use crate::base::flags::{self, OPEN, RESERVED1};
 use crate::entity::{Networkable, Transform};
 
@@ -235,13 +235,19 @@ pub fn on_door_toggled(world: &mut World, e: Entity) {
     with_nav(world, |world, g, nav| g.apply_doors(world, nav, vec![e], false));
 }
 
-/// Runs `f` on the registry and the default navmesh (no-op while either is out of the world).
-pub fn with_nav(world: &mut World, f: impl FnOnce(&World, &mut DoorGates, &mut NavMesh)) {
+/// The navmeshes doors write to.
+pub struct Meshes<'a> {
+    pub default: &'a mut NavMesh,
+    pub ind: &'a mut [IndMesh],
+}
+
+/// Runs `f` on the registry and the navmeshes (no-op while either is out of the world).
+pub fn with_nav(world: &mut World, f: impl FnOnce(&World, &mut DoorGates, &mut Meshes<'_>)) {
     let Some(mut ai) = world.remove_resource::<crate::npc::brain::NpcAi>() else { return };
     if let (Some(nav), Some(mut g)) = (ai.nav.as_mut(), world.remove_resource::<DoorGates>()) {
         if g.inputs.is_some() {
             g.frame = super::det_frame(world).unwrap_or(0);
-            f(world, &mut g, nav.get_mut());
+            f(world, &mut g, &mut Meshes { default: nav.get_mut(), ind: &mut ai.ind });
         }
         world.insert_resource(g);
     }
@@ -250,3 +256,5 @@ pub fn with_nav(world: &mut World, f: impl FnOnce(&World, &mut DoorGates, &mut N
 
 #[path = "doorapply.rs"]
 mod apply;
+#[path = "doorvector.rs"]
+mod vector;

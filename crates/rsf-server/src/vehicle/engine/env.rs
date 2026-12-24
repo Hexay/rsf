@@ -202,13 +202,15 @@ impl Env for WorldEnv<'_> {
         if let Some(st) = crate::item_physics::physx::cars::state(self.world, self.e) {
             return Some(st.sleeping == 1 && !crate::vehicle::mountable_port::is_mounted(self.world, self.e));
         }
-        // a bike the scene can't hold (sidecar, trike): its Rigidbody starts awake unless a live save had it asleep
-        // TODO(exact): unsimulated, so it never falls asleep again
+        // a bike the scene can't hold (sidecar, trike): its Rigidbody starts awake unless a live save had it asleep,
+        // and CarPhysics puts it to sleep
+        // TODO(exact): unsimulated, so neither PhysX's own sleep nor a push's WakeUp reaches it
         #[cfg(feature = "physx")]
         if self.world.get::<super::Engine>(self.e).is_some_and(|en| en.0.kind == rsf_vehicle::Kind::Bike)
             && !crate::item_physics::physx::actor_pose::saved_asleep(self.world, self.e)
         {
-            return Some(false);
+            let asleep = crate::item_physics::physx::wheel_stand_ins::asleep(self.world, self.e);
+            return Some(asleep && !crate::vehicle::mountable_port::is_mounted(self.world, self.e));
         }
         None
     }

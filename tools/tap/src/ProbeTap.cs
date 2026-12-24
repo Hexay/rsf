@@ -48,6 +48,8 @@ namespace Rsf.Tap
             public StringBuilder Sb;
             public Bound B;
             public List<object> Nodes;
+            public object Self;
+            public object[] Args;
             public Dictionary<object, ulong> Ids;
             public string Pre;
             public bool Skip;
@@ -239,7 +241,8 @@ namespace Rsf.Tap
                     __state.Stream = new StreamArg { Name = b.StreamParam, Stream = stream, From = ProbeStream.Length(stream) };
                 var pre = new StringBuilder(512);
                 __state.Ids = new Dictionary<object, ulong>(RefEq.Instance);
-                __state.Nodes = ProbeState.Snapshot(pre, b.Vector, ProbeState.Roots(b.Vector, __instance, __args), "pre", entry: true, __state.Ids);
+                (__state.Self, __state.Args) = (__instance, __args);
+                __state.Nodes = ProbeState.Snapshot(pre, b.Vector, ProbeState.Roots(b.Vector, __instance, __args), __instance, __args, "pre", entry: true, __state.Ids);
                 __state.Pre = pre.ToString();
             }
             _ticks += Stopwatch.GetTimestamp() - t0;
@@ -395,7 +398,7 @@ namespace Rsf.Tap
             if (call.Pre != null)
             {
                 sb.Append(call.Pre);
-                ProbeState.Snapshot(sb, call.B.Vector, call.Nodes, "post", entry: false, call.Ids);
+                ProbeState.Snapshot(sb, call.B.Vector, call.Nodes, call.Self, call.Args, "post", entry: false, call.Ids);
             }
             if (call.Light && call.B.Vector.Rng) sb.Append(",\"post\":{\"rng\":").Append(RandTap.Ints(UnityEngine.Random.state)).Append('}');
             // its `ret` is null without being the fn's
