@@ -55,6 +55,14 @@ impl Queues {
     fn of(&mut self, critter: bool) -> &mut WorkQueue {
         if critter { &mut self.critter } else { &mut self.default }
     }
+
+    fn leave(&mut self, e: Entity) {
+        for q in [&mut self.default, &mut self.critter] {
+            if let Some(i) = q.position(e) {
+                q.remove(i);
+            }
+        }
+    }
 }
 
 /// port: FSMComponent.SetFsmActive — `true`: brain `e` joins its queue (live livestock: `livestock::install`).
@@ -63,21 +71,35 @@ pub fn activate(world: &mut World, e: Entity, critter: bool) {
     super::pass_mut(world).queues.of(critter).add(e);
 }
 
+/// port: FSMComponent.SetFsmActive — `false`: brain `e` leaves its queue.
+#[crate::probe::hit]
+pub fn deactivate(world: &mut World, e: Entity) {
+    super::pass_mut(world).queues.leave(e);
+}
+
+/// How many brains `defaultWorkQueue` holds ([`sort_new`]'s mark).
+pub fn queued(world: &mut World) -> usize {
+    super::pass_mut(world).queues.default.list.len()
+}
+
+/// The brains that joined `defaultWorkQueue` since it held `mark`, in spawn order (net id): the
+/// frame's animals and scientists attach in two passes, vanilla's queue has them as they spawned.
+pub fn sort_new(world: &mut World, mark: usize) {
+    let mut new = super::pass_mut(world).queues.default.list.split_off(mark);
+    new.sort_by_key(|&e| world.get::<Networkable>(e).map(|n| n.id.0));
+    super::pass_mut(world).queues.default.list.extend(new);
+}
+
 /// The `Networkable` remove hook: a queued brain's [`destroy_shared`], so a kill inside the run swap-removes at once.
 pub fn on_kill(world: &mut DeferredWorld, e: Entity) {
     let Some(mut p) = world.get_resource_mut::<Pass>() else { return };
-    let qs = &mut p.queues;
-    for q in [&mut qs.default, &mut qs.critter] {
-        if let Some(i) = q.position(e) {
-            destroy_shared(q, i);
-        }
-    }
+    destroy_shared(&mut p.queues, e);
 }
 
-/// port: FSMComponent.DestroyShared — `SetFsmActive(false)`: the FSM at `i` leaves its queue.
+/// port: FSMComponent.DestroyShared — `SetFsmActive(false)`: brain `e` leaves its queue.
 #[crate::probe::hit]
-fn destroy_shared(q: &mut WorkQueue, i: usize) {
-    q.remove(i);
+fn destroy_shared(qs: &mut Queues, e: Entity) {
+    qs.leave(e);
 }
 
 /// port: PersistentObjectWorkQueue.RunList — `job` on each slot from `currentIndex`, wrapping at the
@@ -132,7 +154,7 @@ fn seed(world: &mut World, critter: bool) {
 /// + FSM tick) runs in the frame at vanilla time `now`: not when vanilla's budget stopped the
 /// frame's run before it.
 #[crate::probe::hit]
-pub(super) fn runs(world: &mut World, uid: u64, now: f64) -> bool {
+pub(crate) fn runs(world: &mut World, uid: u64, now: f64) -> bool {
     let Some(mut pins) = world.get_resource_mut::<SpawnPins>() else { return true };
     let Some(q) = pins.clocks.fsm_skip.get_mut(&uid.to_string()) else { return true };
     let reach = REACH.as_secs_f64();

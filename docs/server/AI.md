@@ -202,9 +202,11 @@ mostly gain `destroy/spawn <animal>(other)` diffs: ours roams elsewhere than van
 
 Every `ScientistNPC2` (oil rig spawners; puzzle reset respawn) gets a `Sci2Brain` at its first frame:
 Scientist2FSM graph, agent bound where it stands (`Navs::bind_at`: the rig's static independent
-navmesh), prefab agent values in `sci2::agent_params` (capture deepsea-npc32). Per frame, ascending
-net id, after the Gen1 brains: FSM tick then agent tick (vanilla's `FSMComponent.BudgetedUpdate`
-then `RustNavMeshAgent.TickEnabledComponents`; DetClock runs every queued FSM), lockstep's clock.
+navmesh), prefab agent values in `sci2::agent_params` (capture deepsea-npc32). Per frame, at its turn
+in the animals' `defaultWorkQueue` (`animal/brain/queue.rs`: spawn order, a kill swap-removes, a wake
+rejoins at the tail), before the Gen1 brains (`AIThinkManager`): FSM tick then agent tick (vanilla's
+`FSMComponent.BudgetedUpdate` then `RustNavMeshAgent.TickEnabledComponents`; DetClock runs every
+queued FSM), lockstep's clock.
 The host owns the world for the tick (`std::mem::take`) and the bound navmesh (moved out of
 `NpcAi`). Not wired: senses (HasTarget false, so every target branch short-circuits), blackboard,
 `NpcZone`s (no truth dump: every point inside), `TryOpenDoors`, the `isScientist` eye rotation,
