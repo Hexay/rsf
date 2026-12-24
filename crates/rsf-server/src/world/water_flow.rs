@@ -5,19 +5,23 @@
 use std::f32::consts::PI;
 
 use bevy_ecs::prelude::*;
+use rsf_ai::agent::rotation::{sleef_cosf, sleef_sinf};
 use rsf_physics::Vec3;
 use rsf_unity::{arr, cast, mathf};
+use serde_json::json;
 
 use super::terrain_meta_maps::{height_map, topology_map};
 use super::terrain_meta_port::{TerrainMeta, one_over_size, position};
+use crate::probe::{V, bits};
+use crate::vector::answers::put_out;
+use crate::vector::{FromValue, Json, Vector};
 use crate::vehicle::shore_drift::ShoreMap;
 
 /// Ocean | River | Lake.
 const WATER_TOPOLOGY: i32 = 0x14080;
 
 /// port: TerrainWaterFlowMapBurst.GetFlowDirections — at one point: x and z (None: no such map).
-/// TODO(exact): Burst's own sin and cos (libm here).
-#[crate::probe::hit]
+#[crate::probe::hit(vector = directions)]
 pub fn direction(world: &World, p: Vec3) -> Option<[f32; 2]> {
     let meta = TerrainMeta::of(world)?;
     let res = height_map(world)?.res();
@@ -25,7 +29,20 @@ pub fn direction(world: &World, p: Vec3) -> Option<[f32; 2]> {
     let (o, s) = (position(&meta), one_over_size(&meta));
     let cell = |n: f32| cast::f32_i32(n * last as f32).clamp(0, last) as usize; // clamp-ok: a map has a cell, last >= 0
     let angle = byte_to_angle(flow_byte(world, res, cell((p.x - o.x) * s.x), cell((p.z - o.z) * s.z), s.x)?);
-    Some([angle.sin(), angle.cos()])
+    Some([sleef_sinf(angle), sleef_cosf(angle)])
+}
+
+/// The recorded call: `direction` at each of `positions3D`, reported as `results`.
+fn directions(world: &mut World, v: &Vector) -> Result<Option<Json>, String> {
+    let points = v.args.get("positions3D").and_then(Json::as_array).ok_or("positions3D not recorded")?;
+    let at = |p: &Json| {
+        let p = Vec3::from_value(p).ok_or_else(|| format!("positions3D: can't decode {p}"))?;
+        let [x, z] = direction(world, p).ok_or("no water flow map")?;
+        Ok(json!({"x": bits(x), "y": bits(0.0), "z": bits(z)}))
+    };
+    let results = points.iter().map(at).collect::<Result<Vec<_>, String>>()?;
+    put_out("results", V::Json(results.into()));
+    Ok(None)
 }
 
 /// port: TerrainWaterFlowMap.WriteWaterFlowFromShoreVectors — cell (`x`, `z`); one off the water stays 0.
