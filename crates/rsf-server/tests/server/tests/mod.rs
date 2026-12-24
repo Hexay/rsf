@@ -79,6 +79,7 @@ mod net_ids;
 mod notify;
 mod npc_points;
 mod npc_door_navmesh;
+mod npc_dwelling_restart;
 mod npc_sci2_patrol;
 mod npc_sci2_queue;
 mod npcs;
