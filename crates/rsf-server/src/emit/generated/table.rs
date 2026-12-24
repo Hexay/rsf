@@ -367,6 +367,7 @@ emit_table! {
     "BaseVehicle.get_RecentlyPushed" => emit_BaseVehicle__get_RecentlyPushed, this, ();
     "BaseVehicle.get_allMountPoints" => emit_BaseVehicle__get_allMountPoints, this, ();
     "BaseVehicleModule.AcceptPropagatedDamage" => emit_BaseVehicleModule__AcceptPropagatedDamage, this, (a0 "amount": F32, a1 "type": I32, a2 "attacker": Ref, a3 "useProtection": Bool);
+    "BaseVehicleModule.CanBeLooted" => emit_BaseVehicleModule__CanBeLooted, this, (a0 "player": Ref);
     "BaseVehicleModule.CanBeMovedNow" => emit_BaseVehicleModule__CanBeMovedNow, this, ();
     "BaseVehicleModule.GetNumSocketsTaken" => emit_BaseVehicleModule__GetNumSocketsTaken, this, ();
     "BaseVehicleModule.Hurt" => emit_BaseVehicleModule__Hurt, this, (a0 "info": Hit);
@@ -475,9 +476,11 @@ emit_table! {
     "ComputerStation.Save" => emit_ComputerStation__Save, this, (a0 "info": Save);
     "ConnectionQueue.JoinedGame" => emit_ConnectionQueue__JoinedGame, this, (a0 "connection": Ref);
     "ConstructableEntity.Save" => emit_ConstructableEntity__Save, this, (a0 "info": Save);
+    "ContainerIOEntity.CanOpenLootPanel" => emit_ContainerIOEntity__CanOpenLootPanel, this, (a0 "player": Ref, a1 "panelName": Ref);
     "ContainerIOEntity.DoServerDestroy" => emit_ContainerIOEntity__DoServerDestroy, this, ();
     "ContainerIOEntity.GetIdealSlot" => emit_ContainerIOEntity__GetIdealSlot, this, (a0 "player": Ref, a1 "container": Ref, a2 "item": Ref);
     "ContainerIOEntity.OnDied" => emit_ContainerIOEntity__OnDied, this, (a0 "info": Hit);
+    "ContainerIOEntity.PlayerOpenLoot" => emit_ContainerIOEntity__PlayerOpenLoot, this, (a0 "player": Ref, a1 "panelToOpen": Ref, a2 "doPositionChecks": Bool);
     "ContainerIOEntity.Save" => emit_ContainerIOEntity__Save, this, (a0 "info": Save);
     "ConversationData.ConversationCondition.Passes" => emit_ConversationData_ConversationCondition__Passes, this, (a0 "player": Ref, a1 "provider": Ref);
     "ConversationData.GetFirstSpeechNodeFrom" => emit_ConversationData__GetFirstSpeechNodeFrom, this, (a0 "player": Ref, a1 "provider": Ref, a2 "guid": Ref, a3 "nodeIndex": I32 out);
@@ -525,6 +528,8 @@ emit_table! {
     "Door.Save" => emit_Door__Save, this, (a0 "info": Save);
     "Door.UpdateColliderStates" => emit_Door__UpdateColliderStates, this, ();
     "DoorManipulator.Init" => emit_DoorManipulator__Init, this, ();
+    "Drone.CanBeLooted" => emit_Drone__CanBeLooted, this, (a0 "player": Ref);
+    "Drone.SV_OpenStorage" => emit_Drone__SV_OpenStorage, this, (a0 "msg": Ref);
     "Drone.ShouldInheritNetworkGroup" => emit_Drone__ShouldInheritNetworkGroup, this, ();
     "Drone.get_PositionTickFixedTime" => emit_Drone__get_PositionTickFixedTime, this, ();
     "DroppedItem.DroppedItemUnderwaterQueue.RunJob" => emit_DroppedItem_DroppedItemUnderwaterQueue__RunJob, this, (a0 "entity": Ref);
@@ -743,6 +748,9 @@ emit_table! {
     "ModularCarGarage.UpdateOccupantMode" => emit_ModularCarGarage__UpdateOccupantMode, this, ();
     "ModularCarGarage.get_HasOccupant" => emit_ModularCarGarage__get_HasOccupant, this, ();
     "ModularCarGarage.get_PlayerObstructingLift" => emit_ModularCarGarage__get_PlayerObstructingLift, this, ();
+    "ModularCarOven.OnCooked" => emit_ModularCarOven__OnCooked, this, ();
+    "ModularCarOven.PlayerOpenLoot" => emit_ModularCarOven__PlayerOpenLoot, this, (a0 "player": Ref, a1 "panelToOpen": Ref, a2 "doPositionChecks": Bool);
+    "ModularCarOven.SVSwitch" => emit_ModularCarOven__SVSwitch, this, (a0 "msg": Ref);
     "MonumentBlocker.ServerInit" => emit_MonumentBlocker__ServerInit, this, ();
     "MonumentInfo.TierToMask" => emit_MonumentInfo__TierToMask, static, (a0 "tier": I32);
     "MotorRowboat.BoatDecay" => emit_MotorRowboat__BoatDecay, this, ();
@@ -1192,8 +1200,14 @@ emit_table! {
     "VacuumBreather.QuaternionExtensions.RequiredRotation" => emit_VacuumBreather_QuaternionExtensions__RequiredRotation, static, (a0 "from": Quat, a1 "to": Quat);
     "VehicleLiftOccupantTrigger.OnEntityEnter" => emit_VehicleLiftOccupantTrigger__OnEntityEnter, this, (a0 "ent": Ref);
     "VehicleLiftOccupantTrigger.OnEntityLeave" => emit_VehicleLiftOccupantTrigger__OnEntityLeave, this, (a0 "ent": Ref);
+    "VehicleModuleCamper.CanBeLooted" => emit_VehicleModuleCamper__CanBeLooted, this, (a0 "player": Ref);
+    "VehicleModuleCamper.GetContainer" => emit_VehicleModuleCamper__GetContainer, this, ();
+    "VehicleModuleCamper.IsOnThisModule" => emit_VehicleModuleCamper__IsOnThisModule, this, (a0 "player": Ref);
+    "VehicleModuleCamper.RPC_OpenLocker" => emit_VehicleModuleCamper__RPC_OpenLocker, this, (a0 "msg": Ref);
+    "VehicleModuleCamper.RPC_OpenStorage" => emit_VehicleModuleCamper__RPC_OpenStorage, this, (a0 "msg": Ref);
     "VehicleModuleEngine.Hurt" => emit_VehicleModuleEngine__Hurt, this, (a0 "info": Hit);
     "VehicleModuleEngine.OnHealthChanged" => emit_VehicleModuleEngine__OnHealthChanged, this, (a0 "oldValue": F32, a1 "newValue": F32);
+    "VehicleModuleSeating.IsOnThisModule" => emit_VehicleModuleSeating__IsOnThisModule, this, (a0 "player": Ref);
     "VehicleModuleStorage.Hurt" => emit_VehicleModuleStorage__Hurt, this, (a0 "info": Hit);
     "VehicleModuleStorage.TrySpawnExplosion" => emit_VehicleModuleStorage__TrySpawnExplosion, this, (a0 "info": Hit);
     "VehicleSpawner.FindRepairableVehiclePad" => emit_VehicleSpawner__FindRepairableVehiclePad, this, ();

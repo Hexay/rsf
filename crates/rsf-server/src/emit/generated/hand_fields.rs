@@ -304,6 +304,18 @@ macro_rules! T_BaseEntity_generated { () => {
     #[allow(non_snake_case)]
     fn BaseEntity__BroadcastEntityMessage(&mut self, this: Self::R, msg_: Self::R, radius_: f32, layerMask_: i32) { rsf_emit::Core::routed(self, "BaseEntity.BroadcastEntityMessage", Some(this), |cx| crate::emit::emitted::emit_BaseEntity__BroadcastEntityMessage(cx, this, msg_, radius_, layerMask_)) }
     #[allow(non_snake_case)]
+    fn BaseEntity__CanBeLooted(&mut self, this: Self::R, player_: Self::R) -> bool {
+        match self.dispatch(this, &["BaseEntity", "BasePlayer", "BaseSubmarine", "BaseVehicle", "BaseVehicleModule", "BatteringRam", "Bike", "CardGamePlayerStorage", "Catapult", "CatapultAmmoContainer", "ContainerCorpse", "DiverPropulsionVehicle", "Drone", "FreeableLootContainer", "HelicopterFlares", "InvisibleVendingMachine", "MLRS", "MagnetCrane", "ModularCar", "ModularCarGarage", "ModularVehicleShopFront", "RespawnableLootFridge", "EngineStorage", "SingleUseMissionStorageContainer", "SlotMachineStorage", "Snowmobile", "StaticMissionItemDispenser", "StorageContainer", "TrainCarUnloadable", "TrainEngine", "VehicleModuleCamper", "VehicleModuleEngine"]) {
+            4 => rsf_emit::Core::routed(self, "BaseVehicleModule.CanBeLooted", Some(this), |cx| crate::emit::emitted::emit_BaseVehicleModule__CanBeLooted(cx, this, player_)),
+            12 => rsf_emit::Core::routed(self, "Drone.CanBeLooted", Some(this), |cx| crate::emit::emitted::emit_Drone__CanBeLooted(cx, this, player_)),
+            14 => rsf_emit::Core::routed(self, "HelicopterFlares.CanBeLooted", Some(this), |cx| crate::emit::emitted::emit_HelicopterFlares__CanBeLooted(cx, this, player_)),
+            19 => rsf_emit::Core::routed(self, "ModularCarGarage.CanBeLooted", Some(this), |cx| crate::emit::emitted::emit_ModularCarGarage__CanBeLooted(cx, this, player_)),
+            21 => rsf_emit::Core::routed(self, "RespawnableLootFridge.CanBeLooted", Some(this), |cx| crate::emit::emitted::emit_RespawnableLootFridge__CanBeLooted(cx, this, player_)),
+            30 => rsf_emit::Core::routed(self, "VehicleModuleCamper.CanBeLooted", Some(this), |cx| crate::emit::emitted::emit_VehicleModuleCamper__CanBeLooted(cx, this, player_)),
+            _ => rsf_emit::unbound("BaseEntity.CanBeLooted(BasePlayer): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
     fn BaseEntity__EnableSaving(&mut self, this: Self::R, wants_: bool) { rsf_emit::Core::routed(self, "BaseEntity.EnableSaving", Some(this), |cx| crate::emit::emitted::emit_BaseEntity__EnableSaving(cx, this, wants_)) }
     #[allow(non_snake_case)]
     fn BaseEntity__FindBoneID(&mut self, this: Self::R, boneTransform_: Self::R) -> u32 {
@@ -365,6 +377,8 @@ macro_rules! T_BaseEntity_generated { () => {
     fn BaseEntity__IsOnFire(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "BaseEntity.IsOnFire", Some(this), |cx| crate::emit::emitted::emit_BaseEntity__IsOnFire(cx, this)) }
     #[allow(non_snake_case)]
     fn BaseEntity__IsOpen(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "BaseEntity.IsOpen", Some(this), |cx| crate::emit::emitted::emit_BaseEntity__IsOpen(cx, this)) }
+    #[allow(non_snake_case)]
+    fn BaseEntity__IsTransferring(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "BaseEntity.IsTransferring", Some(this), |cx| crate::emit::emitted::emit_BaseEntity__IsTransferring(cx, this)) }
     #[allow(non_snake_case)]
     fn BaseEntity__OnAttacked(&mut self, this: Self::R, info_: Self::R) {
         match self.dispatch(this, &["AutoTurret", "Barricade", "BaseAnimalNPC", "BaseCombatEntity", "BaseCorpse", "BaseEntity", "BaseFirework", "BasePlayer", "BaseVehicle", "BearTrap", "BeeSwarmAI", "BradleyAPC", "CH47HelicopterAIController", "Candle", "CeilingLight", "ConfettiCannon", "CookingWorkbenchBbq", "FlameTurret", "FreeableLootContainer", "GingerbreadNPC", "HackableLockedCrate", "HelicopterDebris", "HotAirBalloon", "LootContainer", "MagnetCrane", "MonumentBlocker", "OreHotSpot", "OreResourceEntity", "PatrolHelicopter", "ReactiveTarget", "ResourceEntity", "BaseNPC2", "ScientistNPC2", "Sheep", "SatelliteCrashRemains", "ScientistNPC", "Shield", "SimpleShark", "SkyLantern", "SurveyCrater", "TinCanAlarm", "TrainEngine", "TravellingVendor", "TreeEntity", "VineSwingingTree", "WildlifeHazard"]) {
@@ -1199,6 +1213,8 @@ macro_rules! T_BaseVehicleModule_generated { () => {
     #[allow(non_snake_case)]
     fn BaseVehicleModule__AssociatedItemInstance(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseVehicleModule", "AssociatedItemInstance") }
     #[allow(non_snake_case)]
+    fn BaseVehicleModule__CanBeLooted__nv(&mut self, this: Self::R, player_: Self::R) -> bool { rsf_emit::Core::routed(self, "BaseVehicleModule.CanBeLooted", Some(this), |cx| crate::emit::emitted::emit_BaseVehicleModule__CanBeLooted(cx, this, player_)) }
+    #[allow(non_snake_case)]
     fn BaseVehicleModule__CanBeMovedNow(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "BaseVehicleModule.CanBeMovedNow", Some(this), |cx| crate::emit::emitted::emit_BaseVehicleModule__CanBeMovedNow(cx, this)) }
     #[allow(non_snake_case)]
     fn BaseVehicleModule__GetNumSocketsTaken(&mut self, this: Self::R) -> i32 { rsf_emit::Core::routed(self, "BaseVehicleModule.GetNumSocketsTaken", Some(this), |cx| crate::emit::emitted::emit_BaseVehicleModule__GetNumSocketsTaken(cx, this)) }
@@ -1245,19 +1261,45 @@ macro_rules! T_BaseVehicleModule_generated { () => {
 #[allow(unused_macros)]
 macro_rules! T_ContainerIOEntity_generated { () => {
     #[allow(non_snake_case)]
+    fn ContainerIOEntity__CanOpenLootPanel(&mut self, this: Self::R, player_: Self::R, panelName_: Self::R) -> bool {
+        match self.dispatch(this, &["ContainerIOEntity", "RentableShopVendingMachine", "VendingMachine"]) {
+            0 => rsf_emit::Core::routed(self, "ContainerIOEntity.CanOpenLootPanel", Some(this), |cx| crate::emit::emitted::emit_ContainerIOEntity__CanOpenLootPanel(cx, this, player_, panelName_)),
+            _ => rsf_emit::unbound("ContainerIOEntity.CanOpenLootPanel(BasePlayer, String): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
     fn ContainerIOEntity__DoServerDestroy__nv(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "ContainerIOEntity.DoServerDestroy", Some(this), |cx| crate::emit::emitted::emit_ContainerIOEntity__DoServerDestroy(cx, this)) }
     #[allow(non_snake_case)]
     fn ContainerIOEntity__PlayerOpenLoot(&mut self, this: Self::R, player_: Self::R, panelToOpen_: Self::R, doPositionChecks_: bool) -> bool {
         match self.dispatch(this, &["BiofuelGenerator", "ContainerIOEntity", "Fridge", "InvisibleVendingMachine", "ModularCarGarage", "VendingMachine"]) {
+            1 => rsf_emit::Core::routed(self, "ContainerIOEntity.PlayerOpenLoot", Some(this), |cx| crate::emit::emitted::emit_ContainerIOEntity__PlayerOpenLoot(cx, this, player_, panelToOpen_, doPositionChecks_)),
             3 => rsf_emit::Core::routed(self, "InvisibleVendingMachine.PlayerOpenLoot", Some(this), |cx| crate::emit::emitted::emit_InvisibleVendingMachine__PlayerOpenLoot(cx, this, player_, panelToOpen_, doPositionChecks_)),
             4 => rsf_emit::Core::routed(self, "ModularCarGarage.PlayerOpenLoot", Some(this), |cx| crate::emit::emitted::emit_ModularCarGarage__PlayerOpenLoot(cx, this, player_, panelToOpen_, doPositionChecks_)),
             _ => rsf_emit::unbound("ContainerIOEntity.PlayerOpenLoot(BasePlayer, String, Boolean): an override with no emitted body"),
         }
     }
     #[allow(non_snake_case)]
+    fn ContainerIOEntity__PlayerOpenLoot__nv(&mut self, this: Self::R, player_: Self::R, panelToOpen_: Self::R, doPositionChecks_: bool) -> bool { rsf_emit::Core::routed(self, "ContainerIOEntity.PlayerOpenLoot", Some(this), |cx| crate::emit::emitted::emit_ContainerIOEntity__PlayerOpenLoot(cx, this, player_, panelToOpen_, doPositionChecks_)) }
+    #[allow(non_snake_case)]
     fn ContainerIOEntity___inventory(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ContainerIOEntity", "_inventory") }
     #[allow(non_snake_case)]
+    fn ContainerIOEntity__lootPanelName(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ContainerIOEntity", "lootPanelName") }
+    #[allow(non_snake_case)]
+    fn ContainerIOEntity__needsBuildingPrivilegeToUse(&mut self, this: Self::R) -> bool { self.part_get_of(this, "ContainerIOEntity", "needsBuildingPrivilegeToUse") }
+    #[allow(non_snake_case)]
+    fn ContainerIOEntity__onlyOneUser(&mut self, this: Self::R) -> bool { self.part_get_of(this, "ContainerIOEntity", "onlyOneUser") }
+    #[allow(non_snake_case)]
+    fn ContainerIOEntity__requireAuthIfNotLocked(&mut self, this: Self::R) -> bool { self.part_get_of(this, "ContainerIOEntity", "requireAuthIfNotLocked") }
+    #[allow(non_snake_case)]
     fn set_ContainerIOEntity___inventory(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ContainerIOEntity", "_inventory", v) }
+    #[allow(non_snake_case)]
+    fn set_ContainerIOEntity__lootPanelName(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ContainerIOEntity", "lootPanelName", v) }
+    #[allow(non_snake_case)]
+    fn set_ContainerIOEntity__needsBuildingPrivilegeToUse(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "ContainerIOEntity", "needsBuildingPrivilegeToUse", v) }
+    #[allow(non_snake_case)]
+    fn set_ContainerIOEntity__onlyOneUser(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "ContainerIOEntity", "onlyOneUser", v) }
+    #[allow(non_snake_case)]
+    fn set_ContainerIOEntity__requireAuthIfNotLocked(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "ContainerIOEntity", "requireAuthIfNotLocked", v) }
 }; }
 #[allow(unused_macros)]
 macro_rules! T_DecayEntity_generated { () => {
@@ -1588,15 +1630,26 @@ macro_rules! T_StabilityEntity_generated { () => {
 #[allow(unused_macros)]
 macro_rules! T_StorageContainer_generated { () => {
     #[allow(non_snake_case)]
+    fn StorageContainer__LockedMessage(&mut self) -> Self::R { self.static_get("StorageContainer.LockedMessage") }
+    #[allow(non_snake_case)]
     fn StorageContainer__OnInventoryFirstCreated__nv(&mut self, this: Self::R, container_: Self::R) { rsf_emit::Core::routed(self, "StorageContainer.OnInventoryFirstCreated", Some(this), |cx| crate::emit::emitted::emit_StorageContainer__OnInventoryFirstCreated(cx, this, container_)) }
     #[allow(non_snake_case)]
     fn StorageContainer__OnItemAddedOrRemoved__nv(&mut self, this: Self::R, item_: Self::R, added_: bool, sourcePlayer_: Self::R) { rsf_emit::Core::routed(self, "StorageContainer.OnItemAddedOrRemoved", Some(this), |cx| crate::emit::emitted::emit_StorageContainer__OnItemAddedOrRemoved(cx, this, item_, added_, sourcePlayer_)) }
+    #[allow(non_snake_case)]
+    fn StorageContainer__PlayerOpenLoot(&mut self, this: Self::R, player_: Self::R, panelToOpen_: Self::R, doPositionChecks_: bool) -> bool {
+        match self.dispatch(this, &["BigWheelBettingTerminal", "DisplayingBoxStorage", "Mailbox", "ModularCarOven", "ReclaimTerminal", "ResearchTable", "ShopFront", "SlotMachineStorage", "StaticMissionItemDispenser", "StorageContainer", "WhitelistLootContainer", "Workbench"]) {
+            3 => rsf_emit::Core::routed(self, "ModularCarOven.PlayerOpenLoot", Some(this), |cx| crate::emit::emitted::emit_ModularCarOven__PlayerOpenLoot(cx, this, player_, panelToOpen_, doPositionChecks_)),
+            _ => rsf_emit::unbound("StorageContainer.PlayerOpenLoot(BasePlayer, String, Boolean): an override with no emitted body"),
+        }
+    }
     #[allow(non_snake_case)]
     fn StorageContainer__dropsLoot(&mut self, this: Self::R) -> bool { self.part_get_of(this, "StorageContainer", "dropsLoot") }
     #[allow(non_snake_case)]
     fn StorageContainer__isTransferringIndustrialItem(&mut self, this: Self::R) -> bool { self.part_get_of(this, "StorageContainer", "isTransferringIndustrialItem") }
     #[allow(non_snake_case)]
     fn StorageContainer__triggerInventoryDirty(&mut self, this: Self::R) -> bool { self.part_get_of(this, "StorageContainer", "triggerInventoryDirty") }
+    #[allow(non_snake_case)]
+    fn set_StorageContainer__LockedMessage(&mut self, v: Self::R) { self.static_set("StorageContainer.LockedMessage", v) }
     #[allow(non_snake_case)]
     fn set_StorageContainer__dropsLoot(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "StorageContainer", "dropsLoot", v) }
     #[allow(non_snake_case)]

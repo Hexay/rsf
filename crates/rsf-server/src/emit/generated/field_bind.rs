@@ -760,6 +760,10 @@ impl T_Door for crate::emit::bind::EcsCx<'_> {
     fn set_Door__canNpcOpen(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "Door", "canNpcOpen", v) }
     fn set_Door__isSecurityDoor(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "Door", "isSecurityDoor", v) }
 }
+impl T_Drone for crate::emit::bind::EcsCx<'_> {
+    fn Drone__storageDrop(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Drone", "storageDrop") }
+    fn set_Drone__storageDrop(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Drone", "storageDrop", v) }
+}
 impl T_DroppedItemContainer for crate::emit::bind::EcsCx<'_> {
     fn DroppedItemContainer__ItemBasedDespawn(&mut self, this: Self::R) -> bool { self.part_get_of(this, "DroppedItemContainer", "ItemBasedDespawn") }
     fn DroppedItemContainer__inventory(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "DroppedItemContainer", "inventory") }
@@ -1681,6 +1685,10 @@ impl T_PlayerInventory for crate::emit::bind::EcsCx<'_> {
     fn set_PlayerInventory__hostileComparer(&mut self, v: Self::R) { self.static_set("PlayerInventory.hostileComparer", v) }
     fn set_PlayerInventory__loot(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "PlayerInventory", "loot", v) }
 }
+impl T_PlayerInventoryErrors for crate::emit::bind::EcsCx<'_> {
+    fn PlayerInventoryErrors__ContainerLocked(&mut self) -> Self::R { self.static_get("PlayerInventoryErrors.ContainerLocked") }
+    fn set_PlayerInventoryErrors__ContainerLocked(&mut self, v: Self::R) { self.static_set("PlayerInventoryErrors.ContainerLocked", v) }
+}
 impl T_PlayerLoot for crate::emit::bind::EcsCx<'_> {
     fn PlayerLoot__Clear(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "PlayerLoot.Clear", Some(this), |cx| crate::emit::emitted::emit_PlayerLoot__Clear(cx, this)) }
     fn PlayerLoot___markDirtyCallback(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "PlayerLoot", "_markDirtyCallback") }
@@ -2268,6 +2276,25 @@ impl T_VehicleLiftOccupantTrigger for crate::emit::bind::EcsCx<'_> {
     fn VehicleLiftOccupantTrigger__set_carOccupant(&mut self, this: Self::R, value_: Self::R) { rsf_emit::Core::routed(self, "VehicleLiftOccupantTrigger.set_carOccupant", Some(this), |cx| cx.part_set_of(this, "VehicleLiftOccupantTrigger", "<carOccupant>k__BackingField", value_)) }
     fn VehicleLiftOccupantTrigger__set_vehicleOccupant(&mut self, this: Self::R, value_: Self::R) { rsf_emit::Core::routed(self, "VehicleLiftOccupantTrigger.set_vehicleOccupant", Some(this), |cx| cx.part_set_of(this, "VehicleLiftOccupantTrigger", "<vehicleOccupant>k__BackingField", value_)) }
     fn set_VehicleLiftOccupantTrigger__checkNonModularCarVehicles(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "VehicleLiftOccupantTrigger", "checkNonModularCarVehicles", v) }
+}
+impl T_VehicleModuleCamper for crate::emit::bind::EcsCx<'_> {
+    fn VehicleModuleCamper__GetContainer(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "VehicleModuleCamper.GetContainer", Some(this), |cx| crate::emit::emitted::emit_VehicleModuleCamper__GetContainer(cx, this)) }
+    fn VehicleModuleCamper__activeBbq(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "VehicleModuleCamper", "activeBbq") }
+    fn VehicleModuleCamper__activeLocker(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "VehicleModuleCamper", "activeLocker") }
+    fn VehicleModuleCamper__activeStorage(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "VehicleModuleCamper", "activeStorage") }
+    fn set_VehicleModuleCamper__activeBbq(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "VehicleModuleCamper", "activeBbq", v) }
+    fn set_VehicleModuleCamper__activeLocker(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "VehicleModuleCamper", "activeLocker", v) }
+    fn set_VehicleModuleCamper__activeStorage(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "VehicleModuleCamper", "activeStorage", v) }
+}
+impl T_VehicleModuleSeating for crate::emit::bind::EcsCx<'_> {
+    fn VehicleModuleSeating__IsOnThisModule(&mut self, this: Self::R, player_: Self::R) -> bool {
+        match self.dispatch(this, &["VehicleModuleCamper", "VehicleModuleSeating"]) {
+            0 => rsf_emit::Core::routed(self, "VehicleModuleCamper.IsOnThisModule", Some(this), |cx| crate::emit::emitted::emit_VehicleModuleCamper__IsOnThisModule(cx, this, player_)),
+            1 => rsf_emit::Core::routed(self, "VehicleModuleSeating.IsOnThisModule", Some(this), |cx| crate::emit::emitted::emit_VehicleModuleSeating__IsOnThisModule(cx, this, player_)),
+            _ => rsf_emit::unbound("VehicleModuleSeating.IsOnThisModule(BasePlayer): an override with no emitted body"),
+        }
+    }
+    fn VehicleModuleSeating__IsOnThisModule__nv(&mut self, this: Self::R, player_: Self::R) -> bool { rsf_emit::Core::routed(self, "VehicleModuleSeating.IsOnThisModule", Some(this), |cx| crate::emit::emitted::emit_VehicleModuleSeating__IsOnThisModule(cx, this, player_)) }
 }
 impl T_VehicleSpawner for crate::emit::bind::EcsCx<'_> {
     fn VehicleSpawner__IsPadOccupied(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "VehicleSpawner.IsPadOccupied", Some(this), |cx| crate::emit::emitted::emit_VehicleSpawner__IsPadOccupied(cx, this)) }

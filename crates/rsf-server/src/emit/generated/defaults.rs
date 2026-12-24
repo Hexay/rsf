@@ -29,6 +29,7 @@ impl T_Ballistics for crate::emit::bind::EcsCx<'_> {}
 impl T_BaseCardGameEntity for crate::emit::bind::EcsCx<'_> {}
 impl T_BaseEntityEx for crate::emit::bind::EcsCx<'_> {}
 impl T_BaseEntity_Query_EntityTree for crate::emit::bind::EcsCx<'_> {}
+impl T_BaseLock for crate::emit::bind::EcsCx<'_> {}
 impl T_BaseMission_MissionObjectiveEntry for crate::emit::bind::EcsCx<'_> {}
 impl T_BaseNetworkable_EntityRealm for crate::emit::bind::EcsCx<'_> {}
 impl T_BaseOven for crate::emit::bind::EcsCx<'_> {}
@@ -96,14 +97,17 @@ impl T_EntityComponent_BaseEntity for crate::emit::bind::EcsCx<'_> {}
 impl T_EntityComponent_BasePlayer for crate::emit::bind::EcsCx<'_> {}
 impl T_EntityFuelSystem for crate::emit::bind::EcsCx<'_> {}
 impl T_EntityRef for crate::emit::bind::EcsCx<'_> {}
+impl T_EntityRef_BaseOven for crate::emit::bind::EcsCx<'_> {}
 impl T_EntityRef_BasePortal for crate::emit::bind::EcsCx<'_> {}
 impl T_EntityRef_CargoShip for crate::emit::bind::EcsCx<'_> {}
 impl T_EntityRef_CargoShipContainer for crate::emit::bind::EcsCx<'_> {}
 impl T_EntityRef_Door for crate::emit::bind::EcsCx<'_> {}
+impl T_EntityRef_DroneStorage for crate::emit::bind::EcsCx<'_> {}
 impl T_EntityRef_ElevatorLift for crate::emit::bind::EcsCx<'_> {}
 impl T_EntityRef_FishingBobber for crate::emit::bind::EcsCx<'_> {}
 impl T_EntityRef_HelicopterFlares for crate::emit::bind::EcsCx<'_> {}
 impl T_EntityRef_IOEntity for crate::emit::bind::EcsCx<'_> {}
+impl T_EntityRef_Locker for crate::emit::bind::EcsCx<'_> {}
 impl T_EntityRef_NPCShopKeeper for crate::emit::bind::EcsCx<'_> {}
 impl T_EntityRef_ProceduralDynamicDungeon for crate::emit::bind::EcsCx<'_> {}
 impl T_EntityRef_RepairableVehiclePad for crate::emit::bind::EcsCx<'_> {}
@@ -312,6 +316,7 @@ impl T_MissionPoint for crate::emit::bind::EcsCx<'_> {}
 impl T_MobilePhone for crate::emit::bind::EcsCx<'_> {}
 impl T_Model for crate::emit::bind::EcsCx<'_> {}
 impl T_ModularCarCodeLock for crate::emit::bind::EcsCx<'_> {}
+impl T_ModularCarOven for crate::emit::bind::EcsCx<'_> {}
 impl T_Modular_ModularVehicleInventory for crate::emit::bind::EcsCx<'_> {}
 impl T_Modular_ModularVehicleSocket for crate::emit::bind::EcsCx<'_> {}
 impl T_MonumentInfo for crate::emit::bind::EcsCx<'_> {}
@@ -423,9 +428,7 @@ impl T_UnityEngine_Rigidbody for crate::emit::bind::EcsCx<'_> {}
 impl T_UnityEngine_SphereCollider for crate::emit::bind::EcsCx<'_> {}
 impl T_VacuumBreather_PidQuaternionController for crate::emit::bind::EcsCx<'_> {}
 impl T_ValidBounds for crate::emit::bind::EcsCx<'_> {}
-impl T_VehicleModuleCamper for crate::emit::bind::EcsCx<'_> {}
 impl T_VehicleModuleEngine for crate::emit::bind::EcsCx<'_> {}
-impl T_VehicleModuleSeating for crate::emit::bind::EcsCx<'_> {}
 impl T_VehicleSpawnPoint for crate::emit::bind::EcsCx<'_> {}
 impl T_VehicleSpawner_IVehicleSpawnUser for crate::emit::bind::EcsCx<'_> {}
 impl T_VineMountable_VinePoint for crate::emit::bind::EcsCx<'_> {}
