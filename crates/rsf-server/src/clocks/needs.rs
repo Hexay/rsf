@@ -181,7 +181,7 @@ fn tick_animal(world: &mut World, e: Entity, id: u64, dt: f32, animals: &mut Has
         condition::tick(world, e, conditions, condition::Start::Known, id, needs, dt);
         // TODO(exact): TakeTroughFullness; the FSM takes no trough yet (brain env `is_hitch_trough`)
         let tick = Tick::from(TickData { dt: Some(dt.to_bits()), flags: Some(state(world, e)), ..Default::default() });
-        let space = needs.get(1).map(|&(value, next)| (value, next - dt)).filter(|n| !(n.1 > 0.0));
+        let space = needs.get(1).and_then(|&(value, next)| if next - dt > 0.0 { None } else { Some((value, next - dt)) });
         queues::tick_needs(needs, &f, &tick, dt);
         if let (Some((value, next)), Some(n)) = (space, needs.get_mut(1)) {
             n.0 = brain::tick_personal_space(world, e, value, at, f.need_tick_frequency - next);
