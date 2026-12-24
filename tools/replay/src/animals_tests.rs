@@ -125,6 +125,46 @@ fn a_god_players_hit_in_an_explosions_frame_is_no_bite() {
     assert_eq!(bites, vec![(2.5, 10)]);
 }
 
+/// Three hits after a bear's montage: a bite, a car's repel hit (its impact sits at camper-v3's rounded-off
+/// (0, 1.0000002, 0)), and both in one frame, the bite first.
+#[test]
+fn a_hit_with_an_impact_on_the_player_is_no_bite() {
+    let impact = |t: f64| {
+        let origin = Vector3 { x: 0.0, y: f32::from_bits(0x3f80_0002), z: 0.0 };
+        let fx = rsf_proto::generated::global::EffectData { pooledstringid: 104, entity: NetworkableId(OWN), origin, ..Default::default() };
+        pkt(t, Packet::Effect(Box::new(rsf_net::Effect(fx))))
+    };
+    let (montage, hit) = (|t: f64| rpc(t, 10, 100, Vec::new()), |t: f64| rpc(t, OWN, 103, Vec::new()));
+    let packets = vec![
+        ent(1.0, 10, BEAR, 0.0),
+        montage(7.0),
+        hit(7.5),
+        montage(12.0),
+        hit(12.5),
+        impact(12.501),
+        montage(15.0),
+        hit(15.5),
+        hit(15.501),
+        impact(15.502),
+    ];
+    let plan = Plan {
+        session: Session { conn: 1, start: 0.0, userid: 1, own_id: Some(OWN), packets, notes: Vec::new() },
+        ready: 0.0,
+        join: Vec::new(),
+        lives: Vec::new(),
+    };
+    let life = Life { index: 1, spawn: [0.0; 3], yaw: 0.0, finish_loading: 5.0, end: 20.0, end_reason: "test", dead: false };
+    let names = Names::from_pairs([
+        (BEAR, "assets/rust.ai/agents/bear/bear.prefab".to_owned()),
+        (100, "cl_playmontagedelayed".to_owned()),
+        (103, "takedamagehit".to_owned()),
+        (104, "assets/bundled/prefabs/fx/impacts/blunt/flesh/fleshbloodimpact.prefab".to_owned()),
+    ]);
+    let a = animals(&plan, &life, &names, &Evidence::default());
+    let bites: Vec<(f64, u64)> = a.bites.iter().map(|b| (b.t, b.attacker)).collect();
+    assert_eq!(bites, vec![(2.5, 10), (10.5, 10)]);
+}
+
 /// A bear's montage and hit at 7.5 s, another client's `PlayerAttack` on the god player at 12.499 s with a montage before it.
 #[test]
 fn a_client_hit_on_a_god_player_is_no_bite() {

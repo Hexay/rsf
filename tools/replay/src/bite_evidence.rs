@@ -49,6 +49,44 @@ impl Evidence {
     }
 }
 
+/// The player's own `TakeDamageHit`s, numbered from 1 in wire order, and those followed by an impact on the player.
+///
+/// `Effect.server.ImpactEffect` has no animal caller (`State_AnimalBite`, `State_Attack`: `OnAttacked` alone); every
+/// caller with a struck player runs it after that hit's `OnAttacked`: a trigger (`TriggerHurtNotChild`), a turret, a
+/// melee weapon. So the impact's origin says nothing here (a trigger's is `InverseTransformPoint(position + up)`,
+/// which rounds off (0, 1, 0)).
+#[derive(Default)]
+pub struct OwnHits {
+    count: usize,
+    last: f64,
+    impacted: std::collections::HashSet<usize>,
+}
+
+impl OwnHits {
+    /// A `TakeDamageHit` at `t`: its number.
+    pub fn hit(&mut self, t: f64) -> usize {
+        self.count += 1;
+        self.last = t;
+        self.count
+    }
+
+    /// The number of the `TakeDamageHit` a `DirectionalDamage` seen now belongs to: `Hurt` sends it first.
+    pub fn next(&self) -> usize {
+        self.count + 1
+    }
+
+    /// An impact effect on the player at `t`: the hit just before it in that frame is no animal's.
+    pub fn impact(&mut self, t: f64) {
+        if self.count > 0 && t - self.last <= SAME_FRAME {
+            self.impacted.insert(self.count);
+        }
+    }
+
+    pub fn impacted(&self, number: usize) -> bool {
+        self.impacted.contains(&number)
+    }
+}
+
 /// One player's client hits not yet matched to a `TakeDamageHit`.
 pub struct ClientHits(Vec<f64>);
 
