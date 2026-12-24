@@ -41,11 +41,11 @@ pub(super) fn build(world: &World, e: Entity) -> Option<u64> {
             return None;
         }
         let p = class_of(world, &sh.prefabs, e)?;
-        let speed = sh.speeds.get(&world.get::<Networkable>(e)?.prefab_id).copied();
+        let own = sh.own.get(&world.get::<Networkable>(e)?.prefab_id);
         let start = Start { at: now as f32, t: f64::NEG_INFINITY, last: Map::new(), mind: Map::new() };
         // replay: vanilla's recorded WaitForNavMesh exit; else the navmesh is built
         let ready = sh.recs.entries.get(&id).and_then(|q| q.first()).map_or(now, |r| f64::from(r.tt));
-        let (fsm, mut ls) = restore::build(world, e, p, speed, &start, &[], &mut sh.nav, ready)?;
+        let (fsm, mut ls) = restore::build(world, e, p, own, &start, &[], &mut sh.nav, ready)?;
         ls.ai = sh.ai.clone();
         let skips = sh.recs.skips.get(&id).cloned().unwrap_or_default();
         sh.animals.push(Animal { fsm, ls, traced: 0, from: now, skips, live: true, world_rand: true });

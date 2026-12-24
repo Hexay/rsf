@@ -20,7 +20,7 @@ use super::super::host::Host;
 use super::super::Parts;
 use super::bodies::Bodies;
 use super::host::{Ls, WorldRef};
-use super::prefab::LsPrefab;
+use super::prefab::{LsPrefab, Own};
 use super::records::{Start, bool_of, ent_of, f32_of, f64_of, v3_of};
 use crate::entity::{Networkable, Transform};
 use crate::rand::lend::Lent;
@@ -100,19 +100,20 @@ pub fn lent_draws(world: &World, id: u64, start: &Start, calls: &[(f64, String, 
     Lent(w)
 }
 
-/// `e`'s host and FSM from `start`; `speeds`: its own prefab's gait speeds (prefab.rs
-/// `gait_speeds`) over its class record's; `nav_ready_at`: the navmesh-ready pin.
+/// `e`'s host and FSM from `start`; `own`: its prefab's own values over its class record's
+/// `prefab`; `nav_ready_at`: the navmesh-ready pin.
 #[allow(clippy::too_many_arguments)]
-pub fn build(world: &World, e: Entity, prefab: Arc<LsPrefab>, speeds: Option<[f32; 6]>, start: &Start, calls: &[(f64, String, [u32; 8])], nav: &mut Option<NavMesh>, nav_ready_at: f64) -> Option<(Fsm<Ls>, Ls)> {
+pub fn build(world: &World, e: Entity, prefab: Arc<LsPrefab>, own: Option<&Own>, start: &Start, calls: &[(f64, String, [u32; 8])], nav: &mut Option<NavMesh>, nav_ready_at: f64) -> Option<(Fsm<Ls>, Ls)> {
     let (n, tf) = (world.get::<Networkable>(e)?, world.get::<Transform>(e)?);
     let (id, prefab_id) = (n.id.0, n.prefab_id);
     let q = crate::math::unity::euler(rsf_physics::v3(tf.rotation.x, tf.rotation.y, tf.rotation.z));
     let pose = ([tf.position.x, tf.position.y, tf.position.z], [q.x, q.y, q.z, q.w]);
+    let prefab = own.map_or_else(|| prefab.clone(), |o| Arc::new(prefab.with_own(o)));
     let gen2 = prefab.gen2.clone();
     let agent = match (nav.as_mut(), gen2.agent.clone()) {
         (Some(nav), Some(mut p)) => {
-            if let Some(s) = speeds {
-                p.speeds = s;
+            if let Some(o) = own {
+                p.speeds = o.speeds;
             }
             Some(Agent::loaded(nav, p, pose.0, pose.1))
         }
@@ -173,7 +174,7 @@ pub fn build(world: &World, e: Entity, prefab: Arc<LsPrefab>, speeds: Option<[f3
         ai_move: crate::npc::ai_move(world),
     };
     let needs = needs_of(world, e);
-    let (mut fsm, handles) = lf::graph::build::<Ls>(prefab.flag("patrol.enabled").unwrap_or(false));
+    let (mut fsm, handles) = lf::graph::build::<Ls>(prefab.flag("patrol.enabled").unwrap_or(false), prefab.transition_fields());
     lf::graph::name_states(&mut fsm, |field| prefab.name(field));
     let mut ls = Ls {
         h,

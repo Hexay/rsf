@@ -80,6 +80,7 @@ mod livestock_genes;
 mod livestock_herd;
 mod livestock_husbandry;
 mod livestock_kick;
+mod livestock_prefab;
 mod livestock_stats;
 mod livestock_sync;
 mod loot_countdown_clock;

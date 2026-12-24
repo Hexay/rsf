@@ -25,7 +25,7 @@ mod live;
 mod navtiles;
 pub mod needs;
 mod open;
-mod prefab;
+pub mod prefab;
 mod reactions;
 mod records;
 mod restore;
@@ -99,10 +99,10 @@ struct Shadow {
     grazed: rsf_ai::livestock::overgrazing::GrazedCells,
     /// `rsf.livestock.navtiles`: vanilla's recorded tile landings (navtiles.rs).
     tiles: navtiles::Tiles,
-    /// The class records, the window's records and gait speeds, for fresh.rs's later builds.
+    /// The class records, the window's records and the prefabs' own values, for fresh.rs's later builds.
     prefabs: HashMap<String, Arc<LsPrefab>>,
     recs: records::Records,
-    speeds: HashMap<u32, [f32; 6]>,
+    own: HashMap<u32, prefab::Own>,
 }
 
 thread_local! {
