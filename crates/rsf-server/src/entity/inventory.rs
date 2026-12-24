@@ -229,8 +229,7 @@ fn send_containers(world: &mut World, player: Entity, snapshot: bool) {
     // (type,NetworkInventoryMode, UpdateItemContainer) per SendUpdatedInventoryInternal call.
     let mut sends = Vec::new();
     for (ty, c) in inv.containers.0.iter_mut().enumerate() {
-        if snapshot || c.unsent {
-            c.unsent = false;
+        if crate::loot::nested::take_dirty(c) || snapshot {
             let msg = |include| {
                 UpdateItemContainer { r#type: ty as i32, container: vec![save_container_with(c, include)] }
                     .to_bytes()

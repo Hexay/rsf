@@ -41,6 +41,7 @@ pub mod hierarchy_port;
 pub mod guards;
 pub mod held;
 pub mod held_parent;
+mod nested_move;
 pub mod held_port;
 pub mod holster;
 pub mod id_pins;

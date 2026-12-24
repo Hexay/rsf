@@ -2,6 +2,7 @@
 
 use super::Item;
 use super::container_flags::{IS_LOCKED, NO_ITEM_INPUT};
+use super::graph::container_slots::ITEM_SLOT_NONE;
 use crate::truth::ItemDefinitions;
 use crate::truth::items::{contents, def_flags};
 
@@ -133,18 +134,31 @@ impl ItemContainer {
     }
 
     /// port: ItemContainer.CanAcceptItem — the callback and contents type, an item container's
-    /// whitelist and `onlyAllowedItems`. Attachment slots (`availableSlots`) refuse everything:
-    /// TODO `ItemDefinition.occupySlots` is not in the dump. No blockedItems; every item's volume
-    /// is 0 (items.json), never above a container's.
+    /// whitelist and `onlyAllowedItems`, the attachment slots (`availableSlots`). No blockedItems;
+    /// every item's volume is 0 (items.json), never above a container's.
     #[crate::probe::hit]
     pub fn can_accept_item(&self, defs: &ItemDefinitions, item: &Item, target: i32) -> bool {
         self.can_accept_item_with(defs, item, target, None)
     }
 
+    /// `availableSlots`: an unbroken item all of whose `occupySlots` the container has.
+    fn has_slots_for(&self, defs: &ItemDefinitions, item: &Item) -> bool {
+        let wanted = defs.get(item.itemid).map_or(0, |d| d.occupy_slots);
+        let broken = item.condition.is_some_and(|(c, _)| c <= 0.0);
+        let slots = self.available_slots.iter().fold(0, |a, s| a | s);
+        self.available_slots.is_empty() || !broken && wanted != 0 && wanted != ITEM_SLOT_NONE && slots & wanted == wanted
+    }
+
+    /// `HasAvailableSlotsDefined` and Item.DoItemSlotsConflict.
+    pub fn slots_conflict(&self, defs: &ItemDefinitions, a: &Item, b: &Item) -> bool {
+        let of = |i: &Item| defs.get(i.itemid).map_or(0, |d| d.occupy_slots);
+        !self.available_slots.is_empty() && of(a) & of(b) != 0
+    }
+
     /// As `can_accept_item`; `callback` = a plugin's CanWearItem answer replacing the callback's.
     pub fn can_accept_item_with(&self, defs: &ItemDefinitions, item: &Item, target: i32, callback: Option<bool>) -> bool {
         if !self.whitelist.is_empty() && !self.whitelist.contains(&item.itemid)
-            || !self.available_slots.is_empty()
+            || !self.has_slots_for(defs, item)
             || !self.allowed_items.is_empty() && !self.allowed_items.contains(&item.itemid)
         {
             return false;

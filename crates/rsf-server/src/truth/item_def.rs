@@ -75,6 +75,10 @@ pub struct ItemDefinition {
     pub quick_despawn: bool,
     /// `Item.despawnMultiplier`: from `despawnRarity`, else `rarity` (the redirect target's).
     pub despawn_multiplier: i32,
+    /// `ItemModSound.effect` (`OnAttachToWeapon`, its only type).
+    pub attach_effect: Option<String>,
+    /// `ItemModEntity.defaultBone`.
+    pub default_bone: Option<String>,
     /// An `ItemModAssociatedEntity` (`entity::associated`).
     pub associated: Option<associated::AssociatedDef>,
     /// `ItemModVehicleModule.entityPrefab` (`BaseVehicleModule.AssociatedItemDef`).
