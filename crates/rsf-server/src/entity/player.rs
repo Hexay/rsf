@@ -312,6 +312,7 @@ pub fn on_disconnected(world: &mut World, conn: ConnId) {
             groups.unsubscribe(g, conn);
         }
     }
+    super::rpc_server::clear_rpc_history(world, e);
     crate::clans::player::on_disconnected(world, e);
     crate::persist::sleeper::on_disconnected(world, e);
 }
