@@ -95,6 +95,21 @@ pub(super) const STATES: [(Kind, &str, &str); 39] = [
     (Kind::DebugMoveTo, "DebugMoveTo", "debugMoveTo"),
 ];
 
+/// The component's serialized `*Transition` fields the prefabs set apart from the classes' defaults.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TransitionFields {
+    /// `grazeTransition.searchRadius`
+    pub graze_search_radius: f32,
+    /// `strayedFromMotherTransition.strayDistance`
+    pub mother_stray_distance: f32,
+}
+
+impl Default for TransitionFields {
+    fn default() -> Self {
+        Self { graze_search_radius: 10.0, mother_stray_distance: 15.0 }
+    }
+}
+
 /// The world-reading guards, with their fields. Slow ones are wrapped in `TransKind::Slow`.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Leaf {

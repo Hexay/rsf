@@ -51,20 +51,29 @@ pub fn cook(env: &mut dyn OvenEnv, o: &mut Oven, dt: f32) {
         let speed = smelting_speed(env, o);
         increase_cook_time(env, o, dt * speed);
         env.fire_mod_cook(o, dt);
-        let Some(uid) = fuel else { return };
-        let t = cooking_temperature(env, o);
-        let Some(i) = o.item(uid) else { return };
-        let it = &mut o.items[i];
-        it.fuel -= dt * (t / 200.0);
-        let lit = it.set(item_flags::ON_FIRE, true);
-        let spent = it.fuel <= 0.0;
-        if lit {
-            env.dirty(o);
+        if let Some(uid) = fuel {
+            burn(env, o, uid, dt);
         }
-        if spent {
-            consume_fuel(env, o, uid);
+        if env.stops_after_cook(o) {
+            stop_cooking(env, o);
         }
     })
+}
+
+/// `Cook`'s fuel item: burns at the oven's temperature and is lit; spent, `ConsumeFuel`.
+fn burn(env: &mut dyn OvenEnv, o: &mut Oven, uid: u64, dt: f32) {
+    let t = cooking_temperature(env, o);
+    let Some(i) = o.item(uid) else { return };
+    let it = &mut o.items[i];
+    it.fuel -= dt * (t / 200.0);
+    let lit = it.set(item_flags::ON_FIRE, true);
+    let spent = it.fuel <= 0.0;
+    if lit {
+        env.dirty(o);
+    }
+    if spent {
+        consume_fuel(env, o, uid);
+    }
 }
 
 /// port: BaseOven.IncreaseCookTime — `amount` shared between the Cooking items (removed ones

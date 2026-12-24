@@ -1,14 +1,16 @@
 //! `WaterLevel.GetWaterInfo` at a point of the running world ([`WaterQueries`]): the water map and the
-//! mainland ocean's waves (`world::water_points`), then the placed `WaterVolume`s.
-//! TODO(exact): `WaterSystem.Collision.GetIgnore`, the deep sea's own ocean simulation.
+//! mainland ocean's waves (`world::water_points`), then the placed `WaterVolume`s, but for the map's
+//! `WaterVisibilityTrigger`s. TODO(exact): an entity's own triggers, the deep sea's own ocean simulation.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3;
 use rsf_physics::vanilla::Bounds;
 
+use crate::physics::Physics;
 use crate::world::height::TERRAIN_Y;
 use crate::world::layers::TerrainLayers;
 use crate::world::ocean_waves::Waves;
+use crate::world::player_water::ignored_at;
 use crate::world::terrain_meta_maps::height_map;
 use crate::world::water_level_port::{WaterInfo, WaterQueries, get_water_info};
 use crate::world::water_points;
@@ -23,6 +25,11 @@ struct LiveWater<'w> {
 pub fn water_info(world: &mut World, pos: Vec3, waves: bool, volumes: bool) -> WaterInfo {
     let vols = if volumes { water_volumes::collect(world) } else { Vec::new() };
     get_water_info(&LiveWater { world, volumes: vols }, pos, waves, volumes, None)
+}
+
+/// `WaterLevel.Test(pos, waves: false, volumes: false)`.
+pub fn under_still_water(world: &World, pos: Vec3) -> bool {
+    get_water_info(&LiveWater { world, volumes: Vec::new() }, pos, false, false, None).is_valid
 }
 
 impl WaterQueries for LiveWater<'_> {
@@ -48,8 +55,8 @@ impl WaterQueries for LiveWater<'_> {
         unimplemented!("only point queries are wired")
     }
 
-    fn ignore_at(&self, _: Vec3) -> bool {
-        false
+    fn ignore_at(&self, pos: Vec3) -> bool {
+        self.world.get_resource::<Physics>().is_some_and(|p| ignored_at(p, pos))
     }
 
     fn ignore_in(&self, _: &Bounds) -> bool {

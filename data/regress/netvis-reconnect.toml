@@ -21,7 +21,7 @@ console = false
 "window.sav" = "1f75b0cf58aca7e058577f4ce13a1f8900de8f1a9762c758545ca4048a937d60"
 
 [expect]
-max_differ = 24
+max_differ = 11
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1546
@@ -187,11 +187,16 @@ absent = [
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc server_getclanmetadata missing rpc client_getclanmetadataresponse @ clan_manager: -",
-]
-causes = [
     "ConsoleCommand extra effect generic1 @ -: -",
     "ConsoleCommand extra effect generic1 @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand extra effect generic1 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc itemcmd extra effect generic1 @ -: -",
+    "rpc playerattack extra effect generic1 @ player: -",
+    "rpc playerattack extra effect generic1 @ player: ClanManager.Server_SetPlayerRole: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
+    'rpc playerattack extra effect generic1 @ player: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
+    "rpc server_requesttrees extra effect generic1 @ tree_manager: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
+]
+causes = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc signalfromserverex @ -: -",
     "ConsoleCommand extra spawn building_planner.entity @ -: -",
@@ -201,12 +206,7 @@ causes = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing spawn building_planner.entity @ -: -",
     "rpc cancelclicked extra rpc updateditemcontainer @ modular_car_1mod_trade: ShopFront.CancelClicked: IsVisible(#.#)",
-    "rpc itemcmd extra effect generic1 @ -: -",
     "rpc itemcmd extra rpc signalfromserverex @ -: player hurt: # type # health # [player #]",
-    "rpc playerattack extra effect generic1 @ player: -",
-    "rpc playerattack extra effect generic1 @ player: ClanManager.Server_SetPlayerRole: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
-    'rpc playerattack extra effect generic1 @ player: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
-    "rpc server_requesttrees extra effect generic1 @ tree_manager: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
 ]
 accepted = [
     "uids: held-entity ids moved; pistol_revolver spawn/destroy lands on neighbouring actions, differ 118->115 — let through: cause back: ConsoleCommand missing rpc client_remotecancelledgesture @ -: -; cause back: rpc itemcmd missing rpc updateditemcontainer @ -: -; cause back: rpc moveitem missing spawn pistol_revolver.entity @ -: -; cause back: rpc server_invite missing destroy pistol_revolver.entity @ clan_manager: -",

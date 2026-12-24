@@ -1,7 +1,7 @@
 //! LivestockAnimalFSM's graph on a scripted host (InitShared's wiring), and its pure members.
 
 use rsf_ai::fsm::{Fsm, Host, Status};
-use rsf_ai::livestock_fsm::graph::{self, Kind, Leaf};
+use rsf_ai::livestock_fsm::graph::{self, Kind, Leaf, TransitionFields};
 use rsf_ai::livestock_fsm::profiler::{Profiler, Section};
 use rsf_ai::livestock_fsm::states::Rest;
 use rsf_ai::livestock_fsm::{Handles, wants_to_be_alone};
@@ -50,7 +50,7 @@ impl Host for Mock {
 
 fn setup(patrol: bool) -> (Fsm<Mock>, Handles, Mock) {
     let mut h = Mock::default();
-    let (mut f, handles) = graph::build::<Mock>(patrol);
+    let (mut f, handles) = graph::build::<Mock>(patrol, TransitionFields::default());
     f.set_state(&mut h, handles.wait, (), None);
     f.set_active(true);
     (f, handles, h)

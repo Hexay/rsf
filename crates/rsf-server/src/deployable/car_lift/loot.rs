@@ -108,14 +108,15 @@ fn remove_container_at(world: &mut World, player: Entity, index: usize) -> bool 
     true
 }
 
-/// `VehicleModuleStorage.GetContainer` / `VehicleModuleCamper.GetContainer`: the module's storage.
-/// TODO(exact): a camper answers its locker, then its barbecue, when they hold something, else its storage box; ours
-/// its first storage that holds something, else its first.
+/// `VehicleModuleStorage.GetContainer` (its one storage child) or a camper's.
 fn module_storage(world: &mut World, module: Entity) -> Option<Entity> {
-    let stores = crate::deployable::ctx::prefab(world, module).is_some_and(|p| p.is("VehicleModuleStorage") || p.is("VehicleModuleCamper"));
+    use crate::vehicle::camper_loot;
+    if camper_loot::is_camper(world, module) {
+        return camper_loot::get_container(world, module);
+    }
+    let stores = crate::deployable::ctx::is(world, module, "VehicleModuleStorage");
     let kids = if stores { crate::children::children_of(world, module) } else { Vec::new() };
-    let boxes: Vec<(Entity, bool)> = kids.into_iter().filter_map(|k| Some((k, world.get::<crate::loot::LootInventory>(k)?.0.items.is_empty()))).collect();
-    boxes.iter().find(|b| !b.1).or(boxes.first()).map(|b| b.0)
+    kids.into_iter().find(|&k| world.get::<crate::loot::LootInventory>(k).is_some())
 }
 
 /// port: ModularCarGarage.TryGetModuleForItem

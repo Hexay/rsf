@@ -42,6 +42,12 @@ TrainCar.DecayTick state _mounted
 TrainCar.DecayTick graph platformParentTrigger.entityContents
 TrainCar.DecayTick graph mountPoints.*.mountable
 TrainCar.DecayTick graph _mounted
+# A camper's module holds its socket's quaternion, not its saved Euler's; the barbecue asks the module who sits where.
+VehicleModuleCamper.* state transform.localRotation
+VehicleModuleSeating.IsOnThisModule state transform.localRotation
+ModularCarOven.* state transform.localRotation
+ModularCarOven.PlayerOpenLoot graph mounted.uid
+ModularCarOven.SVSwitch graph mounted.uid
 ModularCar.PropagateDamageToModules graph children # the engine storages AcceptPropagatedDamage's OnModuleDamaged draws on
 ModularCar.ModuleHurt graph children # as PropagateDamageToModules
 ModularCar.ModuleHurt state rigidBody.GetAccumulatedForce() # DoExplosionForce's push as PhysX holds it: mass · (F · invMass) (research/vehicles/car-sim.md)

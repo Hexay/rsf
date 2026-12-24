@@ -70,7 +70,7 @@ impl Ls {
     }
 
     pub(super) fn w_check_sphere(&mut self, p: V3, radius: f32, mask: i32) -> bool {
-        phys::check_sphere_realm(self.world(), p3(p), radius, mask, TriggerInteraction::UseGlobal)
+        phys::check_sphere_realm(self.world(), p3(p), radius, mask, TriggerInteraction::Ignore)
     }
 
     pub(super) fn w_line_of_sight(&mut self, a: V3, b: V3, mask: i32, ignore: u64) -> bool {
