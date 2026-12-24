@@ -10,13 +10,48 @@ use super::{Networkable, Transform};
 use crate::truth::Prefabs;
 use crate::world::WorldInfo;
 
+/// `transform.position`, through the parent chain: a slot or restored child's `Transform` is local, a
+/// `Parented` one's is its world pose as of its last write. A player's `Transform` is its world pose.
+fn world_position(world: &World, e: Entity) -> crate::math::Vec3 {
+    if world.get::<super::player::Player>(e).is_some() {
+        return world.get::<Transform>(e).map_or(crate::math::Vec3::ZERO, |t| t.position);
+    }
+    super::bounds::world_frame(world, e).0.into()
+}
+
 /// The grid cell of `e`'s position at its prefab's `networkRange`.
 pub fn grid_group(world: &World, e: Entity) -> u32 {
-    // Gotcha: a `Parented` rider's `Transform` is its world pose as of its last write, not as its parent moves on
-    let pos = match world.get::<crate::weapons::world_object::Parented>(e) {
-        Some(_) => super::bounds::world_frame(world, e).0.into(),
-        None => world.get::<Transform>(e).map_or(crate::math::Vec3::ZERO, |t| t.position),
-    };
+    cell_at(world, e, world_position(world, e))
+}
+
+/// [`grid_group`] for `SetParent(null, worldPositionStays: true)`: a held item's `Transform` is local to its
+/// parent's bone (`Held::owner`: a player, a turret, the gun a mod sits on), so the walk goes on through it.
+/// bones.json has no player: its item is placed from its root.
+/// Gotcha: a dead owner's item unparents without `worldPositionStays` (`holster::unparent_to_cell`): `grid_group`.
+/// TODO(exact): a turret's bone is at its rest pose, vanilla's follows the aim.
+fn kill_group(world: &mut World, e: Entity) -> u32 {
+    let (mut pos, mut at) = (rsf_physics::Vec3::ZERO, e);
+    for _ in 0..8 {
+        if world.get::<super::player::Player>(at).is_some() {
+            pos = rsf_physics::Vec3::from(world_position(world, at)) + super::bounds::rotation_of(world, at).rotate(pos);
+            break;
+        }
+        let (local_pos, local_rot, parent) = super::bounds::local_frame(world, at);
+        pos = local_pos + local_rot.rotate(pos);
+        at = if let Some(p) = parent {
+            p
+        } else {
+            let Some(p) = super::held::owner_player(world, at) else { break };
+            let bone = world.get::<super::held::Held>(at).map_or(0, |h| h.bone);
+            let bone = crate::children::parenting::bone_pose(world, p, bone).1;
+            pos = bone.pos + bone.rot.rotate(pos);
+            p
+        };
+    }
+    cell_at(world, e, pos.into())
+}
+
+fn cell_at(world: &World, e: Entity, pos: crate::math::Vec3) -> u32 {
     let range = world
         .get::<Networkable>(e)
         .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
@@ -59,7 +94,8 @@ fn update_group(world: &mut World, e: Entity, unparented: bool) {
     let Some(net) = world.get::<Networkable>(e) else {
         return;
     };
-    if net.group.is_some() && (world.get::<super::player::Player>(e).is_some() || super::held::owner_player(world, e).is_some()) {
+    let held = !unparented && super::held::owner_player(world, e).is_some();
+    if net.group.is_some() && (held || world.get::<super::player::Player>(e).is_some()) {
         return;
     }
     if world.get::<super::groups::GlobalBroadcast>(e).is_some() {
@@ -83,12 +119,13 @@ fn update_group(world: &mut World, e: Entity, unparented: bool) {
     } else if let Some(group) = try_get_room_group(world, e) {
         switch_and_send(world, e, group);
     } else {
-        let group = grid_group(world, e);
+        let group = if unparented { kill_group(world, e) } else { grid_group(world, e) };
         switch_and_send(world, e, group);
     }
 }
 
-/// `DoServerDestroy`'s `SetParent(null, true)`: `UpdateNetworkGroup` with `parentEntity` cleared. A
+/// `DoServerDestroy`'s `SetParent(null, true)`: `UpdateNetworkGroup` with `parentEntity` cleared. A shown
+/// held item goes from its owner's cell to the one of its own `networkRange` (a planner's is Small). A
 /// player regroups to its cell too: one killed away from its viewers' cells (a dead player kicked at
 /// the origin) leaves them with one EntityDestroy, its Kill pair going to the new cell.
 pub fn kill_regroup(world: &mut World, e: Entity) {

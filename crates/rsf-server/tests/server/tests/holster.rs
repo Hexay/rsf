@@ -11,8 +11,11 @@ use super::harness::*;
 use super::metabolism_fixture::{give, hold_a};
 use crate::entity::held::{Held, Vis, entity_flags};
 use crate::entity::saved::LimitNetworking;
-use crate::entity::{NetId, NetIndex};
+use crate::entity::{NetId, NetIndex, Networkable};
+use crate::math::Vec3;
 use crate::sim::Content;
+use crate::truth::Prefabs;
+use crate::world::WorldInfo;
 
 pub(super) const SPEAR: i32 = 1_540_934_679;
 const HATCHET: i32 = -1_583_967_946;
@@ -101,6 +104,38 @@ fn killing_a_hidden_held_entity_destroys_it_twice_for_its_owner_once_for_others(
             .count()
     };
     assert_eq!((destroys(1), destroys(2)), (2, 1));
+}
+
+/// Destroys (owner, viewer `away` m off) for a killed spear in the owner's hand, its prefab `networkRange` Small.
+fn shown_kill_destroys(away: f32) -> (usize, usize) {
+    let mut f = Fight::with(content());
+    let (uid, spear) = give(&mut f.h, 1, SPEAR, 1);
+    hold_a(&mut f, uid);
+    f.a_item = uid;
+    let x = f.a_pos.x + away;
+    f.b_pos = Vec3::new(x, f.h.sim.world().resource::<WorldInfo>().height.height(x, f.a_pos.z), f.a_pos.z);
+    let b = super::damage_fixture::player(&f.h, 2);
+    crate::entity::antihack::teleport(f.h.sim.world_mut(), b, f.b_pos);
+    // Gotcha: a teleported viewer regroups up to 5 s later and drops its old far cells in a pass after that.
+    for _ in 0..16 {
+        f.wait(0.5);
+    }
+    let shown = state(&f, spear);
+    assert_eq!((shown.0, shown.3), (Vis::Hand, false));
+    let w = f.h.sim.world_mut();
+    let e = w.resource::<NetIndex>().0[&NetId(spear)];
+    let prefab = w.get::<Networkable>(e).unwrap().prefab_id;
+    w.resource_mut::<Prefabs>().get_mut(prefab).unwrap().network_range = Some("Small".to_owned());
+    crate::entity::kill::kill(w, e);
+    let out = f.h.advance(Duration::from_millis(5));
+    let count = |conn| packets(&out, conn).iter().filter(|p| matches!(p, rsf_net::Packet::EntityDestroy(d) if d.id == spear)).count();
+    (count(1), count(2))
+}
+
+#[test]
+fn a_killed_shown_item_leaves_for_its_own_ranges_cell() {
+    assert_eq!(shown_kill_destroys(200.0), (2, 1), "in the player's Medium range, not in the item's Small one");
+    assert_eq!(shown_kill_destroys(40.0), (2, 2));
 }
 
 #[test]

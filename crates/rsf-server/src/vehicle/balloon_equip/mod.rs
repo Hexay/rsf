@@ -12,6 +12,7 @@ use rsf_physics::Vec3 as PVec3;
 use crate::base::slots::Child;
 use crate::combat::hit::HitInfo;
 use crate::combat::hurt::Outcome;
+use crate::entity::bounds::WorldTransform;
 use crate::entity::rpc_server::RpcError;
 use crate::entity::{Networkable, Transform};
 use crate::truth::hab_equipment::HabEquipment;
@@ -97,7 +98,8 @@ fn apply_to_hab(world: &mut World, hab: Entity, eq: &HabEquipment) {
     let (Some(tf), Some(net)) = (world.get::<Transform>(hab).copied(), world.get::<Networkable>(hab).cloned()) else { return };
     let one = crate::math::Vec3::new(1.0, 1.0, 1.0);
     let Some(e) = crate::entity::spawn::create_prefab(world, eq.prefab, tf.position, tf.rotation, one) else { return };
-    world.entity_mut(e).insert((Child { parent: net.id, bone: 0 }, crate::children::SpawnedBy(hab), Toggle::default()));
+    // TODO(exact): the world pose stays the equip's as the balloon flies on
+    world.entity_mut(e).insert((Child { parent: net.id, bone: 0 }, WorldTransform, crate::children::SpawnedBy(hab), Toggle::default()));
     set_mask_bytes(world, e, 0);
     if let Some(g) = net.group {
         crate::entity::groups::switch_group(world, e, g);
