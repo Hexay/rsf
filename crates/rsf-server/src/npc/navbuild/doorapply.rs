@@ -209,6 +209,9 @@ impl DoorGates {
     /// port: Rust.Ai.Gen2.Nav.RustNavDoorGates.ReassertInBounds
     #[crate::probe::hit]
     pub fn reassert_in_bounds(&mut self, world: &World, nav: &mut Meshes<'_>, b: &Bounds) {
+        if self.doors.is_empty() {
+            return;
+        }
         let near = self.reaching(world, &expanded(b, 10.0), 0.0, None);
         self.apply_doors(world, nav, near, false);
     }

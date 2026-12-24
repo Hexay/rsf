@@ -9,12 +9,13 @@ use bevy_ecs::prelude::*;
 use rsf_nav::build::params::{BuildParams, Payload};
 use serde_json::Value;
 
-use super::{Bounds, DoorGates, MapInputs, Meshes, NavMesh};
+use super::{Bounds, DoorGates, Entry, MapInputs, Meshes, NavMesh};
 use crate::npc::navbuild::{TerrainLayers, gates::DoorNav, statics::Index};
 use crate::vector::{FromValue, Json, Vector, net_entity};
 
 const TAG: &str = "Rust.Ai.Gen2.Nav.RustNavDoorGates.ReassertInBounds";
 const GRID: &str = "Rust.Ai.Gen2.Nav.RustNavDoorGates.doorGrid";
+const COUNT: &str = "Rust.Ai.Gen2.Nav.RustNavDoorGates.allDoors.Count";
 
 fn bounds(v: &Value) -> Option<Bounds> {
     let at = |k: &str| {
@@ -36,6 +37,10 @@ fn gates(world: &World, v: &Vector) -> Result<DoorGates, String> {
             return Err(format!("door {id} is no gate here"));
         }
     }
+    // the doors of other cells, of which the record has the count only
+    let count = v.pre.s.get(COUNT).and_then(Value::as_u64).ok_or("allDoors.Count not recorded")? as usize;
+    let elsewhere = count.checked_sub(g.doors.len()).ok_or("more doors in the cells than in allDoors")?;
+    g.doors.extend((0..elsewhere).map(|_| Entry { e: Entity::PLACEHOLDER, grid: [0.0; 3], owners: None, refs: None }));
     Ok(g)
 }
 
