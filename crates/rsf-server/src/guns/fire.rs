@@ -10,7 +10,7 @@ use rsf_proto::generated::protobuf::ProjectileShoot;
 
 use super::broadcast::{SIGNAL_ATTACK, mark_hostile_for, projectile_effect};
 use super::broadcast::{send_flags, signal_broadcast_with_fallback};
-use super::fired::{Modifier, Shot, cleanup_expired, has_fired, note_fired};
+use super::fired::{Shot, cleanup_expired, has_fired, note_fired};
 use super::magazine::{Magazine, ammo_def, modify_ammo_count, weapon_fields};
 use super::reload::{ReloadState, has_reload_cooldown};
 use super::verify::{log, short_name, verify_client_attack};
@@ -107,6 +107,7 @@ pub fn cl_project(
     signal_broadcast_with_fallback(world, w, SIGNAL_ATTACK, source, attack_fx.as_deref(), reach);
     cleanup_expired(world, player);
     crate::determinism::det_ids::next_guid(world); // projectileGroupId: see determinism::det_ids
+    let modifier = super::attachments::projectile_modifier(world, w, &fields);
     for p in &shoot.projectiles {
         if has_fired(world, player, p.projectile_id) {
             log(
@@ -125,7 +126,7 @@ pub fn cl_project(
             start_vel: v(&p.start_vel),
             weapon: Some(w),
             velocity_scale: fields.projectile_velocity_scale,
-            modifier: Modifier::of(&fields),
+            modifier,
             ammo_itemid: mag.ammo_type,
             ammo: &ammo,
             position_offset: PVec3::ZERO,
@@ -143,26 +144,21 @@ pub fn cl_project(
     let fired = format!("{}_fired", ammo.category);
     crate::entity::life_story::add_life_stat(world, player, &fired, shoot.projectiles.len() as i32);
     crate::entity::player_life::life_story_shot_fired(world, player, w);
-    let held_flags = world.get::<Held>(w).map_or(0, |h| h.flags);
-    let cooldown =
-        scale_repeat_delay(&fields, held_flags, fields.repeat_delay) + fields.animation_delay;
+    let cooldown = scale_repeat_delay(world, w, &fields, fields.repeat_delay) + fields.animation_delay;
     start_attack_cooldown(world, w, Some(player), cooldown);
     mark_hostile_for(world, player);
     update_item_condition(world, w, ammo.barrel_condition_loss, infinite);
     Ok(())
 }
 
-/// port: BaseProjectile.ScaleRepeatDelay — no weapon mods: `delay × internal burst scale`
-/// (`UsingInternalBurstMode`).
+/// port: BaseProjectile.ScaleRepeatDelay — the mods' `SelectRepeatDelay` and the internal burst
+/// scale (`UsingInternalBurstMode`).
 #[crate::probe::hit]
-pub(crate) fn scale_repeat_delay(f: &WeaponFields, entity_flags: i32, delay: f32) -> f32 {
+pub fn scale_repeat_delay(world: &mut World, gun: Entity, f: &WeaponFields, delay: f32) -> f32 {
+    let entity_flags = world.get::<Held>(gun).map_or(0, |h| h.flags);
+    let (scale, offset) = super::attachments::repeat_delay(world, gun);
     let burst = f.is_burst_weapon && !burst_disabled(f, entity_flags);
-    delay
-        * if burst {
-            f.internal_burst_fire_rate_scale
-        } else {
-            1.0
-        }
+    delay * scale * if burst { f.internal_burst_fire_rate_scale } else { 1.0 } + offset
 }
 
 /// port: BaseProjectile.IsBurstDisabled — `Reserved6 == defaultOn`.

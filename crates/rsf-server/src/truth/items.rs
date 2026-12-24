@@ -219,6 +219,8 @@ impl ItemDefinitions {
                 volume: r.volume,
                 quick_despawn: r.quick_despawn,
                 despawn_multiplier: despawn,
+                attach_effect: mod_ref(&r.components, "ItemModSound", "effect"),
+                default_bone: mod_ref(&r.components, "ItemModEntity", "defaultBone"),
                 associated: super::associated::parse(&r.components, prefabs),
                 world_model_sizes: r.world_model_overrides.iter().flatten().map(|o| o.min_stack_size).collect(),
                 world_model,

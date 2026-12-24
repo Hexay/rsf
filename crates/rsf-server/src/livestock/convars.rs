@@ -1,16 +1,44 @@
 //! `ConVar.Livestock`'s live values as rsf-ai's [`Convars`]: each `livestock.<name>` the console
 //! holds, else the C# initialiser (`Convars::default`).
 
+use std::cell::RefCell;
+use std::sync::Arc;
+
 use bevy_ecs::prelude::*;
 use rsf_ai::livestock::Convars;
+use rsf_ai::livestock::overgrazing::GrazeConvars;
 
-use crate::conn::convars::{ConsoleVars, flag, float};
+use crate::conn::convars::{ConsoleVars, flag, float, int};
 
-fn int(world: &World, name: &str, def: i32) -> i32 {
-    world.get_resource::<ConsoleVars>().and_then(|v| v.get(name)).and_then(|s| s.trim().parse().ok()).unwrap_or(def)
+thread_local! {
+    /// The last values parsed here and their [`ConsoleVars::stamp`].
+    static PARSED: RefCell<(Option<u64>, Arc<Convars>)> = RefCell::new((None, Arc::default()));
 }
 
-pub fn of(world: &World) -> Convars {
+/// The values as of now; parsed again only after a console set.
+pub fn of(world: &World) -> Arc<Convars> {
+    let Some(stamp) = world.get_resource::<ConsoleVars>().map(ConsoleVars::stamp) else { return Arc::default() };
+    PARSED.with_borrow_mut(|(at, c)| {
+        if *at != Some(stamp) {
+            (*at, *c) = (Some(stamp), Arc::new(parse(world)));
+        }
+        c.clone()
+    })
+}
+
+/// The overgrazing part (`OvergrazedArea.RegisterGraze`).
+pub fn graze(world: &World) -> GrazeConvars {
+    let d = GrazeConvars::default();
+    GrazeConvars {
+        enabled: flag(world, "livestock.overgrazingenabled", d.enabled),
+        radius: float(world, "livestock.overgrazedarearadius", d.radius),
+        cooldown_minutes: float(world, "livestock.overgrazedareacooldownminutes", d.cooldown_minutes),
+        grazes_until_overgrazed: int(world, "livestock.grazesuntilovergrazed", d.grazes_until_overgrazed),
+        debug: flag(world, "livestock.debugovergrazing", d.debug),
+    }
+}
+
+fn parse(world: &World) -> Convars {
     let mut c = Convars::default();
     for (name, slot) in [
         ("agescale", &mut c.age_scale),
@@ -51,12 +79,21 @@ pub fn of(world: &World) -> Convars {
         ("devnamechance", &mut c.dev_name_chance),
         ("familiarityradius", &mut c.familiarity_radius),
         ("familiarityrate", &mut c.familiarity_rate),
+        ("familiarityforgetscale", &mut c.familiarity_forget_scale),
         ("defendreactiontime", &mut c.defend_reaction_time),
         ("familiarityhurtpenalty", &mut c.familiarity_hurt_penalty),
         ("familiaritydistresspenalty", &mut c.familiarity_distress_penalty),
         ("breedsearchradius", &mut c.breed_search_radius),
         ("grudgerange", &mut c.grudge_range),
         ("trusttotolerate", &mut c.trust_to_tolerate),
+        ("leadbreakdistance", &mut c.lead_break_distance),
+        ("priceconditionfloor", &mut c.price_condition_floor),
+        ("priceconditionfull", &mut c.price_condition_full),
+        ("priceworstscale", &mut c.price_worst_scale),
+        ("priceageprime", &mut c.price_age_prime),
+        ("priceoldestscale", &mut c.price_oldest_scale),
+        ("pricewildpenalty", &mut c.price_wild_penalty),
+        ("pricegeneweight", &mut c.price_gene_weight),
     ] {
         *slot = float(world, &format!("livestock.{name}"), *slot);
     }

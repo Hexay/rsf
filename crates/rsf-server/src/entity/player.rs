@@ -246,6 +246,8 @@ pub fn spawn_player_sleeping(
         .query::<(Entity, &Networkable, &Player)>()
         .iter(world)
         .filter(|(_, _, p)| p.userid == who.userid && p.owner.is_none())
+        // `Die`'s EndSleeping took a dead one out of the lookup.
+        .filter(|(_, _, p)| p.lifestate == life::ALIVE || p.has(flags::SLEEPING))
         .map(|(e, n, p)| (p.has(flags::SLEEPING), n.id.0, e))
         .max_by_key(|&(sleeping, id, _)| (sleeping, id))?;
     if !sleeping {

@@ -1,0 +1,50 @@
+# botfarm repro script (docs/net/REPRO.md): a camper's locker, storage and barbecue refused from beside it, then opened
+# from one of its seats, the storage filled, the barbecue filled, lit and put out; the camper killed; a drone's storage
+# opened in the open; an IO container opened. The same functions on a deterministic run: data/scenarios/camper-loot.txt.
+# Gotcha: vanilla's RPC_WantsMount refuses the seat from beside the car (IsVisible), so the bot stands in the cabin.
+god
+flat -256 440 60
+clear 25
+wait 2000
+console entity.spawn car_3mod_07 -242,4.2,399.84 0,0,1
+wait 6000
+beside 2module_camper
+wait 1000
+rpc 2module_camper VehicleModuleCamper.RPC_OpenLocker
+wait 1000
+rpc 2module_camper VehicleModuleCamper.RPC_OpenStorage
+wait 1000
+rpcx bbq.campermodule ModularCarOven.SVSwitch 01
+wait 1000
+rpc bbq.campermodule StorageContainer.RPC_OpenLoot
+wait 1000
+front modularcarpassengerseatsidewayleft 0.7
+wait 500
+mount modularcarpassengerseatsidewayleft
+wait 2000
+rpc 2module_camper VehicleModuleCamper.RPC_OpenLocker
+wait 1500
+rpc 2module_camper VehicleModuleCamper.RPC_OpenStorage
+wait 1500
+fill modular_car_camper_storage -151838493 100
+wait 1500
+fill bbq.campermodule -151838493 200
+wait 1500
+rpcx bbq.campermodule ModularCarOven.SVSwitch 01
+wait 4000
+rpcx bbq.campermodule ModularCarOven.SVSwitch 00
+wait 1500
+dismount
+wait 2000
+rpcx bbq.campermodule ModularCarOven.SVSwitch 01
+wait 1000
+kill 2module_camper
+wait 3000
+spawn drone.deployed 3
+wait 3000
+rpc drone.deployed Drone.SV_OpenStorage
+wait 2000
+spawn fogmachine 3
+wait 2000
+rpc fogmachine ContainerIOEntity.RPC_OpenLoot
+wait 2000

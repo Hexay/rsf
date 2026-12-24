@@ -54,7 +54,8 @@ across action windows).
   damage = the RPC's amount, i.e. after the player's protection — exact for a naked player). An
   immortal (`global.god`) player's `Hurt` returns before `DirectionalDamage`, but `OnAttacked`
   still sends `TakeDamageHit` and a flinch: a lone `TakeDamageHit` (no `UpdateMetabolism` in
-  its frame either: cold damage sends both, hunt-13 s31) ≤ 1 s after an animal's
+  its frame either: cold damage sends both, hunt-13 s31; no client's hit on the player in the frame, and
+  no `HitInfo.Init` probes, which name every bite: `tools/replay/src/bite_evidence.rs`) ≤ 1 s after an animal's
   `CL_PlayMontage*` is that animal's bite, unless a wolf stands within 6 m of the player's last
   tick (Wolf2's `State_Attack` plays no montage: `animals::immortal_biter`)
   (damage: the species' bite seen elsewhere, else
@@ -132,6 +133,7 @@ docs/net/TAP.md); seen animals stay with `animal::puppet` (§ Pins).
 | The area itself: Limbo, `limitNetworking`, `KillMe` 30 min after spawn | ported (`overgrazed::mark_overgrazed`) |
 | A loaded area's expiry | ported: 30 min after ours' load (`expire_loaded`); replays pin vanilla's phase (`depleted_kill`: its `ServerInit` time is not in the save) |
 | Needs ticks | pinned clock (`needs`, docs/server/PERSISTENCE.md); `TickNeeds` ported; fresh spawns start at `StartingFullness`/1/`StartingHydration` (ported) |
+| Troughs and barrels: a grazing animal's fill out of a `HitchTrough` (`TakeTroughFullness`, up to `TroughFullnessCeiling` 0.8), `ConsumeFromBarrel`, fresh shores | ported (`feed`, on our own needs queue and live FSMs); vectors `livestock-feed*`, live tests `livestock_live.rs` |
 | Stats panel `RequestAnimalStats` → `OnReceivedAnimalStats` | ported (`stats`, `husbandry`, `genes`) |
 | Sync vars (IsMale … LeadingPlayer, Genes): kept in the auto-saved `baseEntity.syncVars` bytes, a change sent as `PackedSyncVar` 0.0333 s later | ported (`sync`) |
 | Trust `TrustOf` / `TrustsToHandle` (≥ `trustToLead` 300) | ported from the acquaintances (`trust`) |

@@ -160,6 +160,10 @@ impl T_BaseCorpse for crate::emit::bind::EcsCx<'_> {
 impl T_BaseEntity_MovementModify for crate::emit::bind::EcsCx<'_> {
     fn BaseEntity_MovementModify__drag(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BaseEntity+MovementModify", "drag") }
 }
+impl T_BaseEntity_Query for crate::emit::bind::EcsCx<'_> {
+    fn BaseEntity_Query__Server(&mut self) -> Self::R { self.static_get("BaseEntity+Query.Server") }
+    fn set_BaseEntity_Query__Server(&mut self, v: Self::R) { self.static_set("BaseEntity+Query.Server", v) }
+}
 impl T_BaseEntity_RPCMessage for crate::emit::bind::EcsCx<'_> {
     fn BaseEntity_RPCMessage__player(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseEntity+RPCMessage", "player") }
     fn BaseEntity_RPCMessage__read(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseEntity+RPCMessage", "read") }
@@ -756,6 +760,10 @@ impl T_Door for crate::emit::bind::EcsCx<'_> {
     fn set_Door__canNpcOpen(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "Door", "canNpcOpen", v) }
     fn set_Door__isSecurityDoor(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "Door", "isSecurityDoor", v) }
 }
+impl T_Drone for crate::emit::bind::EcsCx<'_> {
+    fn Drone__storageDrop(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Drone", "storageDrop") }
+    fn set_Drone__storageDrop(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Drone", "storageDrop", v) }
+}
 impl T_DroppedItemContainer for crate::emit::bind::EcsCx<'_> {
     fn DroppedItemContainer__ItemBasedDespawn(&mut self, this: Self::R) -> bool { self.part_get_of(this, "DroppedItemContainer", "ItemBasedDespawn") }
     fn DroppedItemContainer__inventory(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "DroppedItemContainer", "inventory") }
@@ -811,32 +819,59 @@ impl T_Gen2_Frog for crate::emit::bind::EcsCx<'_> {
     fn Gen2_Frog__set_NavTarget(&mut self, this: Self::R, value_: Vec3) { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.Frog.set_NavTarget", Some(this), |cx| cx.part_set_of(this, "Frog", "<NavTarget>k__BackingField", value_)) }
 }
 impl T_Gen2_LivestockAnimal for crate::emit::bind::EcsCx<'_> {
+    fn Gen2_LivestockAnimal__CanDrinkFrom(&mut self, this: Self::R, container_: Self::R) -> bool { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.CanDrinkFrom", Some(this), |cx| crate::emit::emitted::emit_Gen2_LivestockAnimal__CanDrinkFrom(cx, this, container_)) }
+    fn Gen2_LivestockAnimal__ConsumeFromTrough(&mut self, this: Self::R, trough_: Self::R) -> bool { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.ConsumeFromTrough", Some(this), |cx| crate::emit::emitted::emit_Gen2_LivestockAnimal__ConsumeFromTrough(cx, this, trough_)) }
+    fn Gen2_LivestockAnimal__ConsumeSearchRadius(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "LivestockAnimal", "ConsumeSearchRadius") }
+    fn Gen2_LivestockAnimal__FindFoodTroughs(&mut self, this: Self::R, results_: Self::R) { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.FindFoodTroughs", Some(this), |cx| crate::emit::emitted::emit_Gen2_LivestockAnimal__FindFoodTroughs(cx, this, results_)) }
     fn Gen2_LivestockAnimal__GrowEffect(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "LivestockAnimal", "GrowEffect") }
+    fn Gen2_LivestockAnimal__IsDrinking(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.IsDrinking", Some(this), |cx| crate::emit::emitted::emit_Gen2_LivestockAnimal__IsDrinking(cx, this)) }
     fn Gen2_LivestockAnimal__IsFrisky(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.IsFrisky", Some(this), |cx| crate::emit::emitted::emit_Gen2_LivestockAnimal__IsFrisky(cx, this)) }
+    fn Gen2_LivestockAnimal__IsGrazing(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.IsGrazing", Some(this), |cx| crate::emit::emitted::emit_Gen2_LivestockAnimal__IsGrazing(cx, this)) }
     fn Gen2_LivestockAnimal__IsHerdMate(&mut self, this: Self::R, candidate_: Self::R) -> bool { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.IsHerdMate", Some(this), |cx| crate::emit::emitted::emit_Gen2_LivestockAnimal__IsHerdMate(cx, this, candidate_)) }
     fn Gen2_LivestockAnimal__IsHoldingAPoseFlag(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.IsHoldingAPoseFlag", Some(this), |cx| crate::emit::emitted::emit_Gen2_LivestockAnimal__IsHoldingAPoseFlag(cx, this)) }
     fn Gen2_LivestockAnimal__IsLeading(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.IsLeading", Some(this), |cx| crate::emit::emitted::emit_Gen2_LivestockAnimal__IsLeading(cx, this)) }
     fn Gen2_LivestockAnimal__IsLyingIn(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.IsLyingIn", Some(this), |cx| crate::emit::emitted::emit_Gen2_LivestockAnimal__IsLyingIn(cx, this)) }
     fn Gen2_LivestockAnimal__IsResting(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.IsResting", Some(this), |cx| crate::emit::emitted::emit_Gen2_LivestockAnimal__IsResting(cx, this)) }
     fn Gen2_LivestockAnimal__IsSleeping(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.IsSleeping", Some(this), |cx| crate::emit::emitted::emit_Gen2_LivestockAnimal__IsSleeping(cx, this)) }
+    fn Gen2_LivestockAnimal__MaxStandingWaterDepth(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "LivestockAnimal", "MaxStandingWaterDepth") }
+    fn Gen2_LivestockAnimal__MinStandingWaterDepth(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "LivestockAnimal", "MinStandingWaterDepth") }
     fn Gen2_LivestockAnimal__RollGenome(&mut self) -> i32 { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.RollGenome", None, |cx| crate::emit::emitted::emit_Gen2_LivestockAnimal__RollGenome(cx)) }
     fn Gen2_LivestockAnimal__SetGrazing(&mut self, this: Self::R, grazing_: bool) { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.SetGrazing", Some(this), |cx| crate::emit::emitted::emit_Gen2_LivestockAnimal__SetGrazing(cx, this, grazing_)) }
     fn Gen2_LivestockAnimal__SetNetworkedFlag(&mut self, this: Self::R, flag_: i32, value_: bool) { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.SetNetworkedFlag", Some(this), |cx| crate::emit::emitted::emit_Gen2_LivestockAnimal__SetNetworkedFlag(cx, this, flag_, value_)) }
+    fn Gen2_LivestockAnimal__SleepingDecayScale(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "LivestockAnimal", "SleepingDecayScale") }
+    fn Gen2_LivestockAnimal__TroughFullnessCeiling(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "LivestockAnimal", "TroughFullnessCeiling") }
     fn Gen2_LivestockAnimal__conditionUnsentHealth(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "LivestockAnimal", "conditionUnsentHealth") }
     fn Gen2_LivestockAnimal__get_AnimalName(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.get_AnimalName", Some(this), |cx| cx.part_get_of(this, "LivestockAnimal", "<AnimalName>k__BackingField")) }
     fn Gen2_LivestockAnimal__get_DecayStarted(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.get_DecayStarted", Some(this), |cx| cx.part_get_of(this, "LivestockAnimal", "<DecayStarted>k__BackingField")) }
     fn Gen2_LivestockAnimal__get_IsCurious(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.get_IsCurious", Some(this), |cx| cx.part_get_of(this, "LivestockAnimal", "<IsCurious>k__BackingField")) }
     fn Gen2_LivestockAnimal__get_IsDependent(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.get_IsDependent", Some(this), |cx| crate::emit::emitted::emit_Gen2_LivestockAnimal__get_IsDependent(cx, this)) }
     fn Gen2_LivestockAnimal__get_IsMale(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.get_IsMale", Some(this), |cx| cx.part_get_of(this, "LivestockAnimal", "<IsMale>k__BackingField")) }
+    fn Gen2_LivestockAnimal__grazingTrough(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "LivestockAnimal", "grazingTrough") }
+    fn Gen2_LivestockAnimal__lastNeedsTick(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "LivestockAnimal", "lastNeedsTick") }
+    fn Gen2_LivestockAnimal__needs(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "LivestockAnimal", "needs") }
     fn Gen2_LivestockAnimal__saleValueScale(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "LivestockAnimal", "saleValueScale") }
     fn Gen2_LivestockAnimal__set_Generation(&mut self, this: Self::R, value_: i32) { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.set_Generation", Some(this), |cx| cx.part_set_of(this, "LivestockAnimal", "<Generation>k__BackingField", value_)) }
     fn Gen2_LivestockAnimal__set_Genes(&mut self, this: Self::R, value_: i32) { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.set_Genes", Some(this), |cx| cx.part_set_of(this, "LivestockAnimal", "<Genes>k__BackingField", value_)) }
     fn Gen2_LivestockAnimal__set_HeirNamed(&mut self, this: Self::R, value_: bool) { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.set_HeirNamed", Some(this), |cx| cx.part_set_of(this, "LivestockAnimal", "<HeirNamed>k__BackingField", value_)) }
     fn Gen2_LivestockAnimal__set_LineStem(&mut self, this: Self::R, value_: Self::R) { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.set_LineStem", Some(this), |cx| cx.part_set_of(this, "LivestockAnimal", "<LineStem>k__BackingField", value_)) }
     fn Gen2_LivestockAnimal__set_NameLocale(&mut self, this: Self::R, value_: Self::R) { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockAnimal.set_NameLocale", Some(this), |cx| cx.part_set_of(this, "LivestockAnimal", "<NameLocale>k__BackingField", value_)) }
+    fn Gen2_LivestockAnimal__troughFullnessStored(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "LivestockAnimal", "troughFullnessStored") }
+    fn set_Gen2_LivestockAnimal__ConsumeSearchRadius(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "LivestockAnimal", "ConsumeSearchRadius", v) }
     fn set_Gen2_LivestockAnimal__GrowEffect(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "LivestockAnimal", "GrowEffect", v) }
+    fn set_Gen2_LivestockAnimal__MaxStandingWaterDepth(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "LivestockAnimal", "MaxStandingWaterDepth", v) }
+    fn set_Gen2_LivestockAnimal__MinStandingWaterDepth(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "LivestockAnimal", "MinStandingWaterDepth", v) }
+    fn set_Gen2_LivestockAnimal__SleepingDecayScale(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "LivestockAnimal", "SleepingDecayScale", v) }
+    fn set_Gen2_LivestockAnimal__TroughFullnessCeiling(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "LivestockAnimal", "TroughFullnessCeiling", v) }
     fn set_Gen2_LivestockAnimal__conditionUnsentHealth(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "LivestockAnimal", "conditionUnsentHealth", v) }
+    fn set_Gen2_LivestockAnimal__grazingTrough(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "LivestockAnimal", "grazingTrough", v) }
+    fn set_Gen2_LivestockAnimal__lastNeedsTick(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "LivestockAnimal", "lastNeedsTick", v) }
+    fn set_Gen2_LivestockAnimal__needs(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "LivestockAnimal", "needs", v) }
     fn set_Gen2_LivestockAnimal__saleValueScale(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "LivestockAnimal", "saleValueScale", v) }
+    fn set_Gen2_LivestockAnimal__troughFullnessStored(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "LivestockAnimal", "troughFullnessStored", v) }
+}
+impl T_Gen2_LivestockAnimal_TickableNeed for crate::emit::bind::EcsCx<'_> {
+    fn Gen2_LivestockAnimal_TickableNeed__NeedValue(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "LivestockAnimal+TickableNeed", "NeedValue") }
+    fn Gen2_LivestockAnimal_TickableNeed__NextTick(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "LivestockAnimal+TickableNeed", "NextTick") }
 }
 impl T_Gen2_LivestockGenome for crate::emit::bind::EcsCx<'_> {
     fn Gen2_LivestockGenome__GetAllele(&mut self, genome_: i32, gene_: i32, copy_: i32) -> i32 { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockGenome.GetAllele", None, |cx| crate::emit::emitted::emit_Gen2_LivestockGenome__GetAllele(cx, genome_, gene_, copy_)) }
@@ -1129,6 +1164,10 @@ impl T_ItemModAnimalEquipment for crate::emit::bind::EcsCx<'_> {
     fn set_ItemModAnimalEquipment__hideHair(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "ItemModAnimalEquipment", "hideHair", v) }
     fn set_ItemModAnimalEquipment__riderProtection(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemModAnimalEquipment", "riderProtection", v) }
     fn set_ItemModAnimalEquipment__speedModifier(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "ItemModAnimalEquipment", "speedModifier", v) }
+}
+impl T_ItemModConsumable for crate::emit::bind::EcsCx<'_> {
+    fn ItemModConsumable__chickenCoopFood(&mut self, this: Self::R) -> bool { self.part_get_of(this, "ItemModConsumable", "chickenCoopFood") }
+    fn set_ItemModConsumable__chickenCoopFood(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "ItemModConsumable", "chickenCoopFood", v) }
 }
 impl T_ItemModProjectile for crate::emit::bind::EcsCx<'_> {
     fn ItemModProjectile__projectileVelocity(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "ItemModProjectile", "projectileVelocity") }
@@ -1646,6 +1685,10 @@ impl T_PlayerInventory for crate::emit::bind::EcsCx<'_> {
     fn set_PlayerInventory__hostileComparer(&mut self, v: Self::R) { self.static_set("PlayerInventory.hostileComparer", v) }
     fn set_PlayerInventory__loot(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "PlayerInventory", "loot", v) }
 }
+impl T_PlayerInventoryErrors for crate::emit::bind::EcsCx<'_> {
+    fn PlayerInventoryErrors__ContainerLocked(&mut self) -> Self::R { self.static_get("PlayerInventoryErrors.ContainerLocked") }
+    fn set_PlayerInventoryErrors__ContainerLocked(&mut self, v: Self::R) { self.static_set("PlayerInventoryErrors.ContainerLocked", v) }
+}
 impl T_PlayerLoot for crate::emit::bind::EcsCx<'_> {
     fn PlayerLoot__Clear(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "PlayerLoot.Clear", Some(this), |cx| crate::emit::emitted::emit_PlayerLoot__Clear(cx, this)) }
     fn PlayerLoot___markDirtyCallback(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "PlayerLoot", "_markDirtyCallback") }
@@ -2072,6 +2115,7 @@ impl T_System_ValueTuple_UnityEngine_Vector3_System_Single for crate::emit::bind
 }
 impl T_TOD_Sky for crate::emit::bind::EcsCx<'_> {
     fn TOD_Sky__Cycle(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "TOD_Sky", "Cycle") }
+    fn TOD_Sky__get_IsNight(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "TOD_Sky.get_IsNight", Some(this), |cx| cx.part_get_of(this, "TOD_Sky", "<IsNight>k__BackingField")) }
     fn set_TOD_Sky__Cycle(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "TOD_Sky", "Cycle", v) }
 }
 impl T_Telephone for crate::emit::bind::EcsCx<'_> {
@@ -2232,6 +2276,25 @@ impl T_VehicleLiftOccupantTrigger for crate::emit::bind::EcsCx<'_> {
     fn VehicleLiftOccupantTrigger__set_carOccupant(&mut self, this: Self::R, value_: Self::R) { rsf_emit::Core::routed(self, "VehicleLiftOccupantTrigger.set_carOccupant", Some(this), |cx| cx.part_set_of(this, "VehicleLiftOccupantTrigger", "<carOccupant>k__BackingField", value_)) }
     fn VehicleLiftOccupantTrigger__set_vehicleOccupant(&mut self, this: Self::R, value_: Self::R) { rsf_emit::Core::routed(self, "VehicleLiftOccupantTrigger.set_vehicleOccupant", Some(this), |cx| cx.part_set_of(this, "VehicleLiftOccupantTrigger", "<vehicleOccupant>k__BackingField", value_)) }
     fn set_VehicleLiftOccupantTrigger__checkNonModularCarVehicles(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "VehicleLiftOccupantTrigger", "checkNonModularCarVehicles", v) }
+}
+impl T_VehicleModuleCamper for crate::emit::bind::EcsCx<'_> {
+    fn VehicleModuleCamper__GetContainer(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "VehicleModuleCamper.GetContainer", Some(this), |cx| crate::emit::emitted::emit_VehicleModuleCamper__GetContainer(cx, this)) }
+    fn VehicleModuleCamper__activeBbq(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "VehicleModuleCamper", "activeBbq") }
+    fn VehicleModuleCamper__activeLocker(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "VehicleModuleCamper", "activeLocker") }
+    fn VehicleModuleCamper__activeStorage(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "VehicleModuleCamper", "activeStorage") }
+    fn set_VehicleModuleCamper__activeBbq(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "VehicleModuleCamper", "activeBbq", v) }
+    fn set_VehicleModuleCamper__activeLocker(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "VehicleModuleCamper", "activeLocker", v) }
+    fn set_VehicleModuleCamper__activeStorage(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "VehicleModuleCamper", "activeStorage", v) }
+}
+impl T_VehicleModuleSeating for crate::emit::bind::EcsCx<'_> {
+    fn VehicleModuleSeating__IsOnThisModule(&mut self, this: Self::R, player_: Self::R) -> bool {
+        match self.dispatch(this, &["VehicleModuleCamper", "VehicleModuleSeating"]) {
+            0 => rsf_emit::Core::routed(self, "VehicleModuleCamper.IsOnThisModule", Some(this), |cx| crate::emit::emitted::emit_VehicleModuleCamper__IsOnThisModule(cx, this, player_)),
+            1 => rsf_emit::Core::routed(self, "VehicleModuleSeating.IsOnThisModule", Some(this), |cx| crate::emit::emitted::emit_VehicleModuleSeating__IsOnThisModule(cx, this, player_)),
+            _ => rsf_emit::unbound("VehicleModuleSeating.IsOnThisModule(BasePlayer): an override with no emitted body"),
+        }
+    }
+    fn VehicleModuleSeating__IsOnThisModule__nv(&mut self, this: Self::R, player_: Self::R) -> bool { rsf_emit::Core::routed(self, "VehicleModuleSeating.IsOnThisModule", Some(this), |cx| crate::emit::emitted::emit_VehicleModuleSeating__IsOnThisModule(cx, this, player_)) }
 }
 impl T_VehicleSpawner for crate::emit::bind::EcsCx<'_> {
     fn VehicleSpawner__IsPadOccupied(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "VehicleSpawner.IsPadOccupied", Some(this), |cx| crate::emit::emitted::emit_VehicleSpawner__IsPadOccupied(cx, this)) }

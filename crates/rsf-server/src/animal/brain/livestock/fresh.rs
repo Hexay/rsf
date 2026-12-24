@@ -22,33 +22,35 @@ thread_local! {
 /// in `WaitForNavMesh` and joins defaultWorkQueue; whether it did (`brain::attach`).
 #[crate::probe::hit]
 pub fn attach(world: &mut World, e: Entity) -> bool {
-    let Some(id) = eligible(world, e) else { return false };
+    let Some(id) = build(world, e) else { return false };
+    tracing::debug!("livestock {id}: fresh LivestockAnimalFSM, live");
+    join_queue(world, e);
+    true
+}
+
+/// [`attach`] without its queue: `e`'s net id, once it has an FSM.
+pub(super) fn build(world: &World, e: Entity) -> Option<u64> {
+    let id = eligible(world, e)?;
     if !opened(world) {
-        return false;
+        return None;
     }
     let now = crate::clocks::vanilla::time(world);
-    let built = SHADOW.with_borrow_mut(|s| {
+    SHADOW.with_borrow_mut(|s| {
         let (_, sh) = s.as_mut().filter(|(w, _)| *w == world.id())?;
         if sh.animals.iter().any(|a| a.ls.entity == e) {
             return None;
         }
         let p = class_of(world, &sh.prefabs, e)?;
-        let speed = sh.speeds.get(&world.get::<Networkable>(e)?.prefab_id).copied();
+        let own = sh.own.get(&world.get::<Networkable>(e)?.prefab_id);
         let start = Start { at: now as f32, t: f64::NEG_INFINITY, last: Map::new(), mind: Map::new() };
         // replay: vanilla's recorded WaitForNavMesh exit; else the navmesh is built
         let ready = sh.recs.entries.get(&id).and_then(|q| q.first()).map_or(now, |r| f64::from(r.tt));
-        let (fsm, mut ls) = restore::build(world, e, p, speed, &start, &[], &mut sh.nav, ready)?;
+        let (fsm, mut ls) = restore::build(world, e, p, own, &start, &[], &mut sh.nav, ready)?;
         ls.ai = sh.ai.clone();
         let skips = sh.recs.skips.get(&id).cloned().unwrap_or_default();
         sh.animals.push(Animal { fsm, ls, traced: 0, from: now, skips, live: true, world_rand: true });
-        Some(())
-    });
-    if built.is_none() {
-        return false;
-    }
-    tracing::debug!("livestock {id}: fresh LivestockAnimalFSM, live");
-    join_queue(world, e);
-    true
+        Some(id)
+    })
 }
 
 /// `f` with the world's draws lent to `a`'s host when they are its own (`world_rand`), under its
@@ -65,6 +67,11 @@ pub(super) fn with_world_rand<R>(world: &mut World, a: &mut Animal, f: impl FnOn
         crate::rand::lend::give_back_detached(world, lent);
         r
     })
+}
+
+/// Whether the herd has live FSMs and a navmesh to walk to food on (`clocks::needs`).
+pub fn walks(world: &World) -> bool {
+    SHADOW.with_borrow(|s| s.as_ref().is_some_and(|(w, sh)| *w == world.id() && sh.nav.is_some() && sh.animals.iter().any(|a| a.live)))
 }
 
 /// Whether [`attach`] would take `e` (read-only, per frame: `scan::attachable`).

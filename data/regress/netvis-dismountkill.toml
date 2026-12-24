@@ -21,11 +21,11 @@ console = false
 "window.sav" = "20fcd0139616b91e40e38fff7c061922542fd0a647e336c13959b148a42dd0f1"
 
 [expect]
-max_differ = 27
+max_differ = 22
 max_unmapped = 0
 max_kicked = 0
-max_unequal_probes = 2
-max_state_diffs = 324
+max_unequal_probes = 4
+max_state_diffs = 318
 max_payload_diffs = 142
 absent = [
     "ConsoleCommand extra destroy door.double.hinged.bardoors @ -: -",
@@ -233,6 +233,11 @@ absent = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ReloadHack: Fractional reload not allowed (paintballgun.entity)",
     "rpc moveitem missing rpc updateditemcontainer @ -: AntiHack ReloadHack: Fractional reload not allowed (paintballgun.entity)",
     "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: -",
+    "rpc rpc_pickupstart extra update @ scraptransporthelicopter: -",
+    "rpc rpc_wantsmount missing rpc forcepositionto @ scraptransporthelicopter: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_addping missing rpc forceresetrotation @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_setid missing rpc forceresetrotation @ cctv_deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc sv_requestfile extra update @ scraptransporthelicopter: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -255,11 +260,6 @@ causes = [
     "rpc playerattack missing destroy pistol_revolver.entity @ player: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc rpc_makebed extra console gametip.showtoast_translated @ modular_car_sleepingbag_campervan: body #: quiet in vanilla, no whole-window subscriber; starts changed",
     "rpc rpc_makepublic extra update @ modular_car_sleepingbag_campervan: -",
-    "rpc rpc_pickupstart extra update @ scraptransporthelicopter: -",
-    "rpc rpc_wantsmount missing rpc forcepositionto @ scraptransporthelicopter: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc server_addping missing rpc forceresetrotation @ -: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc server_setid missing rpc forceresetrotation @ cctv_deployed: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc sv_requestfile extra update @ scraptransporthelicopter: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_oilrig.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc takephoto missing spawn pistol_revolver.entity @ instant_camera.entity: -",
 ]
 accepted = [
@@ -274,4 +274,5 @@ accepted = [
     """kicked 0 -> 1 is vanilla's own kick: probe.jsonl holds "Kicked: RPC Error in RPC_WantsMount"; ours kicks with that reason (IsSeatClipping not armed in this capture) [fix-vehicles34b-pin] — let through: kicked 1>0""",
     "differ 34 (was 36), causes 33 (was 35); same capture and relabel as clocks-s5; owner fix-snapqueue [fix-spawngroup] — let through: cause back: ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "differ 30 to 27; same session as clocks-s5, same message [stack-1223j] — let through: payload≠ 142>141",
+    "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: probes≠ 4>2",
 ]

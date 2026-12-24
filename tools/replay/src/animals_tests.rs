@@ -2,10 +2,11 @@ use capdiff::names::Names;
 use capdiff::session::{Pkt, Session};
 use rsf_net::{DestroyMode, Direction, Entities, EntityDestroy, Packet, RpcMessage};
 use rsf_proto::generated::global::NetworkableId;
-use rsf_proto::generated::protobuf::{BaseEntity, BaseNetworkable, Entity};
+use rsf_proto::generated::protobuf::{Attack, BaseEntity, BaseNetworkable, Entity, PlayerAttack};
 use rsf_proto::generated::unityengine::Vector3;
 
 use super::animals;
+use crate::bite_evidence::Evidence;
 use crate::plan::{Life, Plan};
 
 const BEAR: u32 = 1;
@@ -79,7 +80,7 @@ fn animals_pin_start_track_leaves_montages_and_bites() {
         (101, "directionaldamage".to_owned()),
         (102, "client_setjustattacked".to_owned()),
     ]);
-    let a = animals(&plan, &life, &names);
+    let a = animals(&plan, &life, &names, &Evidence::default());
     let bear = &a.pins[0];
     assert_eq!(bear.start.map(|s| (s.t, s.group)), Some((-4.0, Some(42))));
     assert_eq!(bear.track.iter().map(|s| s.t).collect::<Vec<_>>(), vec![1.0]);
@@ -119,9 +120,46 @@ fn a_god_players_hit_in_an_explosions_frame_is_no_bite() {
         (103, "takedamagehit".to_owned()),
         (104, "assets/content/effects/explosions/explosion landmine.prefab".to_owned()),
     ]);
-    let a = animals(&plan, &life, &names);
+    let a = animals(&plan, &life, &names, &Evidence::default());
     let bites: Vec<(f64, u64)> = a.bites.iter().map(|b| (b.t, b.attacker)).collect();
     assert_eq!(bites, vec![(2.5, 10)]);
+}
+
+/// A bear's montage and hit at 7.5 s, another client's `PlayerAttack` on the god player at 12.499 s with a montage before it.
+#[test]
+fn a_client_hit_on_a_god_player_is_no_bite() {
+    let hit = PlayerAttack { attack: Some(Box::new(Attack { hit_id: NetworkableId(OWN), ..Default::default() })), ..Default::default() };
+    let Ok(raw) = rsf_net::NetWriter::new(rsf_net::MessageType::RPCMessage).finish_proto(&hit) else { unreachable!() };
+    let mut attack = rpc(12.499, 600, 105, raw[1..].to_vec());
+    attack.dir = Direction::ClientToServer;
+    let packets = vec![
+        ent(1.0, 10, BEAR, 0.0),
+        rpc(7.0, 10, 100, Vec::new()),
+        rpc(7.5, OWN, 103, Vec::new()),
+        rpc(12.0, 10, 100, Vec::new()),
+        attack,
+        rpc(12.5, OWN, 103, Vec::new()),
+    ];
+    let plan = Plan {
+        session: Session { conn: 1, start: 0.0, userid: 1, own_id: Some(OWN), packets, notes: Vec::new() },
+        ready: 0.0,
+        join: Vec::new(),
+        lives: Vec::new(),
+    };
+    let life = Life { index: 1, spawn: [0.0; 3], yaw: 0.0, finish_loading: 5.0, end: 20.0, end_reason: "test", dead: false };
+    let names = Names::from_pairs([
+        (BEAR, "assets/rust.ai/agents/bear/bear.prefab".to_owned()),
+        (100, "cl_playmontagedelayed".to_owned()),
+        (103, "takedamagehit".to_owned()),
+        (105, "playerattack".to_owned()),
+    ]);
+    let bites = |evidence: Evidence| {
+        let a = animals(&plan, &life, &names, &evidence);
+        a.bites.iter().map(|b| (b.t, b.attacker)).collect::<Vec<_>>()
+    };
+    assert_eq!(bites(Evidence::default()), vec![(2.5, 10), (7.5, 10)]);
+    assert_eq!(bites(Evidence::new(false, &plan, &names)), vec![(2.5, 10)]);
+    assert_eq!(bites(Evidence::new(true, &plan, &names)), vec![]);
 }
 
 #[test]
@@ -158,7 +196,7 @@ fn a_god_players_bite_skips_a_far_montage_for_a_wolf_in_reach() {
         (100, "cl_playmontagedelayed".to_owned()),
         (103, "takedamagehit".to_owned()),
     ]);
-    let a = animals(&plan, &life, &names);
+    let a = animals(&plan, &life, &names, &Evidence::default());
     let bites: Vec<(f64, u64)> = a.bites.iter().map(|b| (b.t, b.attacker)).collect();
     assert_eq!(bites, vec![(2.5, 11)]);
 }
@@ -189,7 +227,7 @@ fn a_mode0_destroy_pair_is_a_kill_and_a_single_one_a_leave() {
     };
     let life = Life { index: 1, spawn: [0.0; 3], yaw: 0.0, finish_loading: 5.0, end: 20.0, end_reason: "test", dead: false };
     let names = Names::from_pairs([(BEAR, "assets/rust.ai/agents/bear/bear.prefab".to_owned())]);
-    let a = animals(&plan, &life, &names);
+    let a = animals(&plan, &life, &names, &Evidence::default());
     let leaves = |uid: u64| a.pins.iter().find(|p| p.uid == uid).map(|p| p.leaves.clone());
     assert_eq!(leaves(12), Some(vec![3.0]), "one destroy: a group switch");
     assert_eq!(leaves(10), Some(Vec::new()), "Kill's TerminateOnClient + OnNetworkSubscribersLeave pair");

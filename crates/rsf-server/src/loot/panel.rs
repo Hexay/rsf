@@ -77,6 +77,9 @@ pub fn player_open_loot(world: &mut World, player: Entity, target: Entity) -> bo
 
 /// [`player_open_loot`] with `panelToOpen` (`None`: the prefab's `panelName`).
 pub fn open_loot_panel(world: &mut World, player: Entity, target: Entity, panel: Option<&str>) -> bool {
+    if crate::base::car_oven::is(world, target) {
+        return crate::base::car_oven::player_open_loot(world, player, target);
+    }
     let opened = open_storage(world, player, target, panel);
     if crate::deployable::ctx::is(world, target, "ShopFront") {
         return crate::deployable::display::shopfront::player_open_loot(world, target, player, opened);
@@ -84,7 +87,8 @@ pub fn open_loot_panel(world: &mut World, player: Entity, target: Entity, panel:
     opened
 }
 
-fn open_storage(world: &mut World, player: Entity, target: Entity, panel: Option<&str>) -> bool {
+/// `StorageContainer.PlayerOpenLoot` without its overrides.
+pub(crate) fn open_storage(world: &mut World, player: Entity, target: Entity, panel: Option<&str>) -> bool {
     let Some(s) = world
         .get::<Networkable>(target)
         .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))

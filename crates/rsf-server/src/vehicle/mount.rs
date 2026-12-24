@@ -112,14 +112,21 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> R
         return Ok(false);
     }
     if name == RPC_WANTS_MOUNT {
-        if !crate::rpc_surface::guards::test(world, player, target, name, crate::rpc_surface::Guard::IsVisible(3.0)) {
-            tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: IsVisible(3)");            return Ok(true);
-        }
-        wants_mount(world, player, target)?;
+        let res = rpc_wants_mount(world, player, target);
+        super::pins::seat_change_handled(world, player);
+        res?;
     } else {
         super::dismount::rpc_wants_dismount(world, player, target);
     }
     Ok(true)
+}
+
+fn rpc_wants_mount(world: &mut World, player: Entity, target: Entity) -> Result<(), RpcError> {
+    if !crate::rpc_surface::guards::test(world, player, target, RPC_WANTS_MOUNT, crate::rpc_surface::Guard::IsVisible(3.0)) {
+        tracing::debug!(target: "rsf_server::validate", "RPC_WantsMount: IsVisible(3)");
+        return Ok(());
+    }
+    wants_mount(world, player, target)
 }
 
 /// port: BaseMountable.WantsMount — a vehicle's mount point defers to its vehicle
@@ -244,7 +251,8 @@ pub(crate) fn mount_player_unrouted(world: &mut World, player: Entity, seat: Ent
     ensure_dismounted(world, player);
     crate::parent::drop_for_mount(world, player);
     let m = Mounted::new(world, seat, anchor);
-    world.entity_mut(player).insert(m);
+    // the rider's rotation is its seat's from here on (`rider_pose::local_rotation`)
+    world.entity_mut(player).insert(m).remove::<crate::entity::bounds::StoredRotation>();
     crate::entity::colliders::refresh_player_collider(world, player);
     world.entity_mut(seat).insert(Rider(player));
     rider_pose::send_parented(world, player);

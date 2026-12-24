@@ -12,15 +12,19 @@ fn trust() -> [f32; 4] {
 
 #[test]
 fn credits_accumulate_and_forget_after_the_nearby_timeout() {
-    let max = trust()[3];
+    let mut cv = rsf_ai::livestock::Convars::default();
+    let max = cv.max_trust;
     let mut f = Familiarity::loaded(&[]);
     f.credit(10.0, 7, 1.0, max);
     f.credit(11.0, 7, 0.5, max);
     assert_eq!(known(&f), vec![(7, 1.5)]);
-    assert!(!f.tick(12.5, 3.0, max), "credited 1.5 s ago: kept");
-    assert!(f.tick(14.0, 3.0, max));
+    assert!(!f.tick(12.5, 3.0, &cv), "credited 1.5 s ago: kept");
+    assert!(f.tick(14.0, 3.0, &cv));
     assert_eq!(known(&f), vec![(7, 0.5)]);
-    f.tick(20.0, 3.0, max);
+    cv.familiarity_forget_scale = 0.0;
+    assert!(!f.tick(17.0, 3.0, &cv), "0 never forgets");
+    cv.familiarity_forget_scale = 3.0;
+    f.tick(20.0, 3.0, &cv);
     assert!(known(&f).is_empty(), "forgotten at zero");
 }
 

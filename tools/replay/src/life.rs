@@ -54,7 +54,7 @@ fn life_pins(cx: &LifeCx, life: &plan::Life) -> serde_json::Value {
         "draws": draws::for_life(cx.rand, plan, life, None),
         "ballista_ticks": crate::aim_ticks::for_life(cx.aim, plan, life),
         "ballista_sends": crate::aim_ticks::sends(cx.aim, plan, life, names),
-        "animals": animals::animals(plan, life, names),
+        "animals": animals::animals(plan, life, names, &Default::default()),
         "lookups": pins::lookups(plan, life, names),
         "despawns": pins::despawns(plan, life),
         "impacts": impacts,

@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use rsf_ai::life::record::{Rec, f32_hex};
 use rsf_ai::livestock::Params;
+use rsf_ai::livestock_fsm::graph::TransitionFields;
 use rsf_ai::montage::Clip;
 use rsf_ai::prefab::Prefab;
 use serde_json::{Map, Value};
@@ -14,6 +15,7 @@ use serde_json::{Map, Value};
 const INIT_SHARED: &str = "Rust.Ai.Gen2.LivestockAnimalFSM.InitShared";
 const AGENT: &str = "baseEntity.RestingAgent.";
 
+#[derive(Clone)]
 pub struct LsPrefab {
     pub fields: Map<String, Value>,
     /// The shared animal host's prefab: the agent's params and favored terrain.
@@ -69,6 +71,21 @@ impl LsPrefab {
         let mut p = Self { fields, gen2: Arc::new(gen2), params: Params::default() };
         p.params = p.owner_params();
         p
+    }
+
+    /// The class record with the prefab's own fields over it.
+    pub fn with_own(&self, own: &Own) -> Self {
+        let mut p = self.clone();
+        p.fields.extend(own.fields.iter().map(|(k, v)| ((*k).to_owned(), v.clone())));
+        p
+    }
+
+    pub fn transition_fields(&self) -> TransitionFields {
+        let d = TransitionFields::default();
+        TransitionFields {
+            graze_search_radius: self.f("grazeTransition.searchRadius").unwrap_or(d.graze_search_radius),
+            mother_stray_distance: self.f("strayedFromMotherTransition.strayDistance").unwrap_or(d.mother_stray_distance),
+        }
     }
 
     pub fn f(&self, k: &str) -> Option<f32> {
@@ -142,10 +159,16 @@ impl LsPrefab {
             ("StandUpDuration", &mut p.stand_up_duration),
             ("WakeUpDuration", &mut p.wake_up_duration),
             ("ConsumeSearchRadius", &mut p.consume_search_radius),
+            ("TroughFullnessPerCalorie", &mut p.trough_fullness_per_calorie),
+            ("MinStandingWaterDepth", &mut p.min_standing_water_depth),
+            ("MaxStandingWaterDepth", &mut p.max_standing_water_depth),
         ] {
             if let Some(v) = f(k) {
                 *slot = v;
             }
+        }
+        if let Some(v) = self.int("baseEntity.BarrelWaterPerDrink") {
+            p.barrel_water_per_drink = v;
         }
         p
     }
@@ -165,14 +188,53 @@ pub fn load(text: &str) -> HashMap<String, Arc<LsPrefab>> {
     out
 }
 
-/// Each prefab's RustNavMeshAgent gait speeds (sneak … fullSprint) from truth gen2.json: a lamb
-/// or calf shares its class record (`Sheep`, `Cow`) but has its own (half the adult's).
-pub fn gait_speeds(gen2_json: &str) -> HashMap<u32, [f32; 6]> {
+/// `RustNavMeshAgent.Speeds` in order.
+const GAITS: [&str; 6] = ["Sneak", "Walk", "Jog", "Run", "Sprint", "FullSprint"];
+
+/// The FSM fields in which one class's prefabs differ (bull, calf; lamb), and those the class
+/// record lacks.
+const OWN_FIELDS: [&str; 7] = [
+    "grazeTransition.searchRadius",
+    "strayedFromMotherTransition.strayDistance",
+    "follow.minSpeed",
+    "graze.minSpeed",
+    "graze.maxSpeed",
+    "roam.minSpeed",
+    "roam.maxSpeed",
+];
+
+/// What a prefab has of its own, from truth gen2.json: a bull or calf shares the record of its
+/// class (`Cow`), a lamb `Sheep`'s.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Own {
+    /// Its RustNavMeshAgent's gait speeds, sneak … fullSprint.
+    pub speeds: [f32; 6],
+    /// [`OWN_FIELDS`], as the class record writes them.
+    fields: Vec<(&'static str, Value)>,
+}
+
+/// A gen2.json value as the records have it: a float's bits in hex, a gait's number.
+fn recorded(v: &Value) -> Option<Value> {
+    if let Some(gait) = v.as_str() {
+        return GAITS.iter().position(|g| *g == gait).map(Value::from);
+    }
+    v.as_f64().map(|v| Value::from(format!("0x{:08x}", (v as f32).to_bits())))
+}
+
+/// Each prefab's [`Own`] by prefab id.
+pub fn own(gen2_json: &str) -> HashMap<u32, Own> {
     let Ok(j) = serde_json::from_str::<Value>(gen2_json) else { return HashMap::new() };
     let speeds = |a: &Value| {
         let f = |k: &str| a.get(k).and_then(Value::as_f64).map(|v| v as f32);
         Some([f("sneakSpeed")?, f("walkSpeed")?, f("jogSpeed")?, f("runSpeed")?, f("sprintSpeed")?, f("fullSprintSpeed")?])
     };
-    let prefabs = j.get("prefabs").and_then(Value::as_array).map_or(&[][..], Vec::as_slice);
-    prefabs.iter().filter_map(|p| Some((u32::try_from(p.get("prefabID")?.as_u64()?).ok()?, speeds(p.get("agent")?)?))).collect()
+    let of = |p: &Value| {
+        let field = |k: &'static str| {
+            let (at, key) = k.split_once('.')?;
+            Some((k, recorded(p.get("fsm")?.get(at)?.get(key)?)?))
+        };
+        let own = Own { speeds: speeds(p.get("agent")?)?, fields: OWN_FIELDS.into_iter().filter_map(field).collect() };
+        Some((u32::try_from(p.get("prefabID")?.as_u64()?).ok()?, own))
+    };
+    j.get("prefabs").and_then(Value::as_array).map_or(&[][..], Vec::as_slice).iter().filter_map(of).collect()
 }

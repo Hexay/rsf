@@ -53,6 +53,9 @@ fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
     crate::deployable::car_lift::on_kill(world, e);
     crate::vehicle::loot::drop_storage_unit(world, e);
     crate::vehicle::loot::module_storage_do_server_destroy(world, e);
+    if crate::vehicle::camper_loot::is_camper(world, e) {
+        crate::vehicle::camper_loot::do_server_destroy(world, e);
+    }
     if crate::vehicle::mount::is_mountable(world, e) {
         crate::vehicle::mountable_port::do_server_destroy(world, e);
     }
@@ -74,6 +77,7 @@ fn destroy(world: &mut World, e: Entity, mode: DestroyMode) {
     super::sync_vars::stop_sync_vars(world, e);
     crate::animal::brain::food::destroy_shared(world, e);
     crate::deep_sea_portals::on_kill(world, e);
+    super::entity_tree_port::remove(world, e, false);
     crate::animal::brain::fire::remove(world, e);
     crate::events::dungeon_destroy::after_base(world, e);
     crate::spawn_group::on_destroy(world, e);

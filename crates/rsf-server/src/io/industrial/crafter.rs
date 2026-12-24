@@ -104,7 +104,7 @@ pub fn run_job(world: &mut World, e: Entity, id: u64) {
 /// port: IndustrialCrafter.ConsumeInputIngredient — vanilla stops only at a slot it took
 /// nothing from.
 #[crate::probe::hit]
-fn consume_input_ingredient(world: &mut World, e: Entity, itemid: i32, mut left: f32) -> bool {
+pub fn consume_input_ingredient(world: &mut World, e: Entity, itemid: i32, mut left: f32) -> bool {
     let mut used_up = Vec::new();
     let done = (|| {
         let mut c = world.get_mut::<LootInventory>(e)?;
@@ -112,10 +112,12 @@ fn consume_input_ingredient(world: &mut World, e: Entity, itemid: i32, mut left:
         for i in INPUTS {
             let Some(k) = c.slot(i).filter(|&k| c.items[k].itemid == itemid) else { continue };
             let took = left.min(c.items[k].amount as f32);
-            if crate::item::take::use_item(&mut c.items[k], crate::math::cast::f32_i32(took)) {
+            let n = crate::math::cast::f32_i32(took);
+            if crate::item::take::use_item(&mut c.items[k], n) {
                 used_up.push(c.items[k].uid);
+            } else {
+                c.dirty |= n > 0;
             }
-            c.dirty = true;
             left -= took;
             if took <= 0.0 {
                 return Some(true);

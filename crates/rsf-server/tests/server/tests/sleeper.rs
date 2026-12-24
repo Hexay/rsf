@@ -5,16 +5,20 @@
 use std::time::Duration;
 
 use rsf_net::{Packet, Payload, RpcMessage};
-use rsf_proto::generated::protobuf::{PlayerUpdateLoot, UpdateItemContainer};
+use rsf_proto::generated::global::NetworkableId;
+use rsf_proto::generated::protobuf::{BaseCombat, BaseNetworkable, BasePlayer, Entity, PlayerUpdateLoot, UpdateItemContainer};
 use rsf_proto::{Limits, Message};
 
 use super::harness::*;
 use crate::entity::groups::SubscriberIndex;
 use crate::entity::inventory::{PlayerInventory, UPDATED_ITEM_CONTAINER};
-use crate::entity::player::{Player, flags, life};
+use crate::entity::player::{PLAYER_PREFAB, Player, flags, life};
 use crate::entity::rpc_inventory::MOVE_ITEM;
+use crate::entity::sash::DISPLAY_SASH;
 use crate::entity::{NetId, NetIndex};
+use crate::gather::pins::SpawnPins;
 use crate::net::ConnId;
+use crate::persist::sleeper;
 use crate::persist::sleeper_loot::RPC_LOOT_PLAYER;
 
 fn player(h: &Harness, id: u64) -> Option<bevy_ecs::entity::Entity> {
@@ -149,6 +153,55 @@ fn a_killed_sleeper_leaves_a_corpse_and_its_user_respawns_new() {
     let e = h.sim.world().resource::<SubscriberIndex>().0[&ConnId(3)];
     let id = h.sim.world().get::<crate::entity::Networkable>(e).unwrap().id.0;
     assert!(id > B_ID + 7, "a new player: {id}");
+}
+
+const BODY_ID: u64 = 90_001;
+
+/// A dead body of user 22,000,000 saved with `saved` flags, loaded from a running server's save (`live`) or a real one.
+fn load_body(saved: i32, live: bool) -> Harness {
+    let mut h = Harness::new();
+    h.join(1, 11);
+    let w = h.sim.world_mut();
+    w.resource_mut::<SpawnPins>().live_save = live;
+    let rec = Entity {
+        base_networkable: Some(Box::new(BaseNetworkable { uid: NetworkableId(BODY_ID), group: 0, prefab_id: PLAYER_PREFAB })),
+        base_player: Some(Box::new(BasePlayer { userid: 22_000_000, player_flags: saved, ..Default::default() })),
+        base_combat: Some(Box::new(BaseCombat { state: life::DEAD, health: 3.25, ..Default::default() })),
+        ..Default::default()
+    };
+    let e = sleeper::spawn(w, &rec);
+    sleeper::load(w, e, &rec);
+    h
+}
+
+/// netvis-reconnect 33109: saved with 0x8004, sent with 0x8000. A sleeper's 0.6 m padding let impact effects through.
+#[test]
+fn a_running_servers_awake_body_stays_awake() {
+    let h = load_body(DISPLAY_SASH, true);
+    assert_eq!(flags_of(&h, BODY_ID), DISPLAY_SASH);
+    let (w, e) = (h.sim.world(), player(&h, BODY_ID).unwrap());
+    assert_eq!(crate::entity::bounds::antihack_padding(w, e), 0.1);
+    assert_eq!(crate::entity::sleep_time::seconds_sleeping(w, e), 0.0);
+    assert!(w.get::<crate::entity::colliders::EntityColliders>(e).is_none(), "Die's DisablePlayerCollider");
+}
+
+#[test]
+fn every_other_saved_player_loads_asleep() {
+    for (saved, live) in [(DISPLAY_SASH, false), (DISPLAY_SASH | flags::CONNECTED, true), (DISPLAY_SASH | flags::SLEEPING, true)] {
+        let h = load_body(saved, live);
+        assert_eq!(flags_of(&h, BODY_ID), DISPLAY_SASH | flags::SLEEPING, "saved {saved:#x}, live {live}");
+    }
+}
+
+/// `FindSleeping` misses it: a new player, and the body stays.
+#[test]
+fn the_user_of_an_awake_body_joins_as_a_new_player() {
+    let mut h = load_body(DISPLAY_SASH, true);
+    h.join(2, 22_000_000);
+    let own = h.sim.world().resource::<SubscriberIndex>().0[&ConnId(2)];
+    let body = player(&h, BODY_ID).expect("the body stays");
+    assert_ne!(own, body);
+    assert!(h.sim.world().get::<Player>(body).unwrap().owner.is_none());
 }
 
 #[test]

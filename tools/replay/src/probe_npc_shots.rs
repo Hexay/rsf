@@ -8,13 +8,20 @@ use std::collections::HashMap;
 use serde::Serialize;
 use serde_json::Value;
 
-use crate::probes::Rec;
+use crate::npc_hits::{BULLET, FLESH_FX, IMMORTAL_STRIKE, NpcHit, SLASH};
+use crate::probes::{Rec, player_users};
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct Hit {
     pub ent: u64,
     /// `hit.point`, when its `IsVisible` was probed.
     pub point: Option<[f32; 3]>,
+    /// `Hurt`'s `IsImmortalTo` (the hit's first): the player took no damage, so the wire has no `DirectionalDamage`.
+    #[serde(skip)]
+    pub immortal: Option<bool>,
+    /// `HitPositionLocal`, from the hit's Flesh `ImpactEffect`.
+    #[serde(skip)]
+    pub local: Option<[f32; 3]>,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -81,7 +88,18 @@ impl Pending {
                 let Some(ent) = r.ent else { return };
                 self.armed -= 1;
                 let point = self.points.iter().position(|p| p.0 == ent).map(|i| self.points.remove(i).1);
-                self.hits.push(Hit { ent, point });
+                self.hits.push(Hit { ent, point, immortal: None, local: None });
+            }
+            "BasePlayer.IsImmortalTo" => {
+                if let Some(h) = self.hits.last_mut().filter(|h| Some(h.ent) == r.ent && h.immortal.is_none()) {
+                    h.immortal = r.v.get("ret").and_then(Value::as_bool);
+                }
+            }
+            "Effect+server.Run" if r.v.get("strName").and_then(Value::as_str).is_some_and(|s| s.contains(FLESH_FX)) => {
+                let on = r.v.get("ent").and_then(Value::as_u64);
+                if let Some(h) = self.hits.last_mut().filter(|h| Some(h.ent) == on) {
+                    h.local = h.local.or(vec3(r.v.get("posLocal")));
+                }
             }
             _ => {}
         }
@@ -147,8 +165,31 @@ fn fill_from_gun(shots: &mut [Shot]) {
     }
 }
 
+/// The shots' hits on real players who were immortal to them: `OnAttacked` sent `TakeDamageHit` and the flinch only.
+/// TODO(exact): `PointStart` is the gun's `MuzzlePoint`, not the eyes.
+fn immortal_hits(shots: &[Shot], players: &HashMap<u64, u64>) -> Vec<NpcHit> {
+    let real = |ent: u64| players.get(&ent).copied().filter(|&u| u > u64::from(u32::MAX));
+    let hit = |s: &Shot, h: &Hit| {
+        let userid = real(h.ent).filter(|_| h.immortal == Some(true))?;
+        Some(NpcHit { t: s.t, userid, npc: 0, point_start: s.eyes?, damage_type: BULLET, damage: IMMORTAL_STRIKE, impact: h.local, killer: None })
+    };
+    shots.iter().flat_map(|s| s.hits.iter().filter_map(move |h| hit(s, h))).collect()
+}
+
+/// `pins["npc_shots"]`, and into `pins["npc_hits"]` each hit on an immortal player, in place of the strike
+/// (`npc_hits.rs`) or bite the wire's lone `TakeDamageHit` passed for.
 pub fn pin(pins: &mut Value, recs: &[Rec], origin: f64) {
-    pins["npc_shots"] = serde_json::json!(shots(recs, origin));
+    let shots = shots(recs, origin);
+    let immortal = immortal_hits(&shots, &player_users(recs));
+    pins["npc_shots"] = serde_json::json!(shots);
+    let same = |w: &Value| immortal.iter().any(|h| w["userid"].as_u64() == Some(h.userid) && w["t"].as_f64().is_some_and(|t| (t - h.t).abs() < SAME_CALL));
+    if let Some(bites) = pins["animals"]["bites"].as_array_mut() {
+        bites.retain(|b| b["victim"].as_u64().is_some_and(|v| v != 0) || !same(b));
+    }
+    let Some(hits) = pins["npc_hits"].as_array_mut() else { return };
+    hits.retain(|w| w["damage_type"].as_u64() != Some(SLASH as u64) || w["damage"].as_f64() != Some(f64::from(IMMORTAL_STRIKE)) || !same(w));
+    hits.extend(immortal.iter().filter_map(|h| serde_json::to_value(h).ok()));
+    hits.sort_by(|a, b| a["t"].as_f64().unwrap_or(0.0).total_cmp(&b["t"].as_f64().unwrap_or(0.0)));
 }
 
 #[cfg(test)]
@@ -187,10 +228,49 @@ mod tests {
         assert_eq!(s.len(), 2);
         assert_eq!((s[0].t, s[0].gun, s[0].seed, s[0].pos), (10.0, 24344, 53, [1.0, 2.0, 3.0]));
         assert_eq!((s[0].scale, s[0].distance), (Some(f32::from_bits(0x3e2ccccc)), f32::from_bits(0x3fbb7417)));
-        let hits = vec![Hit { ent: 34515, point: Some([1.0, 2.0, -4.0]) }, Hit { ent: 36082, point: None }];
+        let hit = |ent, point| Hit { ent, point, immortal: None, local: None };
+        let hits = vec![hit(34515, Some([1.0, 2.0, -4.0])), hit(36082, None)];
         assert_eq!((s[0].eyes, s[0].mounted, s[0].hits.clone()), (Some([1.0, 2.0, -3.0]), Some(true), hits), "IsVisible capped for the 2nd");
         assert!(s[1].hits.is_empty() && s[1].eyes.is_none(), "a miss, a second later");
         assert_eq!((s[1].scale, s[1].mounted), (s[0].scale, Some(true)), "the gun's");
+        Ok(())
+    }
+
+    /// gather8-auto-s3 28.22 s: a bullet on a player its wounding made immortal; the wire has a lone `TakeDamageHit`.
+    #[test]
+    fn a_shot_on_an_immortal_player_is_a_hit_and_no_bite() -> Result<(), String> {
+        const USER: u64 = 76561190000000000;
+        let pins_for = |immortal: bool| -> Result<Value, String> {
+            let is_immortal = format!(r#"{{"t":110,"seq":4,"fn":"BasePlayer.IsImmortalTo","ent":7,"user":{USER},"v":{{"ret":{immortal}}}}}"#);
+            let recs: Vec<Rec> = [
+                r#"{"t":110,"seq":1,"fn":"BaseEntity.IsVisible","ent":7,"v":{"position":["0x3f800000","0x40000000","0xc0400000"],"target":["0x3f800000","0x40000000","0xc0800000"],"maxDistance":"0x43960000","ret":true}}"#,
+                r#"{"t":110,"seq":2,"fn":"Projectile.CalculateDamage","v":{}}"#,
+                r#"{"t":110,"seq":3,"fn":"BaseCombatEntity.DoHitNotify","ent":7,"v":{}}"#,
+                &is_immortal,
+                r#"{"t":110,"seq":5,"fn":"BasePlayer.IsImmortalTo","ent":7,"v":{"ret":true}}"#,
+                r#"{"t":110,"seq":6,"fn":"Effect+server.Run","v":{"strName":"fx/fleshbloodimpact.prefab","ent":7,"posLocal":["0x0","0x3f800000","0x0"]}}"#,
+                r#"{"t":110,"seq":7,"fn":"BaseProjectile.CreateProjectileEffectClientside","ent":9,"v":{"prefabName":"p","pos":["0x0","0x0","0x0"],"velocity":["0x0","0x0","0x0"],"seed":7,"forceClientsideEffects":true}}"#,
+            ]
+            .into_iter()
+            .map(rec)
+            .collect::<Result<_, _>>()?;
+            let mut pins = serde_json::json!({
+                "npc_hits": [{ "t": 10.002, "userid": USER, "damage_type": SLASH, "damage": IMMORTAL_STRIKE }],
+                "animals": { "bites": [{ "t": 10.002, "userid": USER }, { "t": 12.0, "userid": USER }] },
+            });
+            pin(&mut pins, &recs, 100.0);
+            Ok(pins)
+        };
+        let pins = pins_for(true)?;
+        let hits = pins["npc_hits"].as_array().ok_or("no hits")?;
+        assert_eq!(hits.len(), 1, "the shot, not the strike");
+        assert_eq!((hits[0]["damage_type"].as_u64(), hits[0]["userid"].as_u64()), (Some(BULLET as u64), Some(USER)));
+        assert_eq!((&hits[0]["point_start"], &hits[0]["impact"]), (&serde_json::json!([1.0, 2.0, -3.0]), &serde_json::json!([0.0, 1.0, 0.0])));
+        assert_eq!(pins["animals"]["bites"].as_array().map(Vec::len), Some(1), "the bite of another moment stays");
+
+        let pins = pins_for(false)?;
+        assert_eq!(pins["npc_hits"][0]["damage_type"].as_u64(), Some(SLASH as u64), "the hit that wounds is the wire's");
+        assert_eq!(pins["animals"]["bites"].as_array().map(Vec::len), Some(2));
         Ok(())
     }
 }

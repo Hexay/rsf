@@ -25,13 +25,14 @@ mod live;
 mod navtiles;
 pub mod needs;
 mod open;
-mod prefab;
+pub mod prefab;
 mod reactions;
 mod records;
 mod restore;
 pub mod save_cache;
 mod senses;
 mod trace;
+pub mod vector;
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -43,6 +44,7 @@ use rsf_ai::fsm::Fsm;
 use rsf_ai::livestock::herd::Mate;
 use rsf_nav::NavMesh;
 
+pub use fresh::walks;
 pub(super) use fresh::{attach as attach_fresh, attachable as fresh_attachable};
 pub(super) use open::records_path;
 use host::Ls;
@@ -97,10 +99,10 @@ struct Shadow {
     grazed: rsf_ai::livestock::overgrazing::GrazedCells,
     /// `rsf.livestock.navtiles`: vanilla's recorded tile landings (navtiles.rs).
     tiles: navtiles::Tiles,
-    /// The class records, the window's records and gait speeds, for fresh.rs's later builds.
+    /// The class records, the window's records and the prefabs' own values, for fresh.rs's later builds.
     prefabs: HashMap<String, Arc<LsPrefab>>,
     recs: records::Records,
-    speeds: HashMap<u32, [f32; 6]>,
+    own: HashMap<u32, prefab::Own>,
 }
 
 thread_local! {
@@ -373,6 +375,7 @@ fn give_back(sh: &mut Shadow, a: &mut Animal, net: Option<rsf_ai::networking::In
     ls.h.flags.clear();
     ls.flag_changes.clear();
     ls.credits.clear();
+    ls.drinks.clear();
     for (n, t) in ls.entered.drain(..) {
         sh.trace.ours(ls.id, &n, t);
     }

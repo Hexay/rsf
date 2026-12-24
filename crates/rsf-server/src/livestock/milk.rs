@@ -65,7 +65,7 @@ pub fn try_milk(world: &mut World, player: Entity, e: Entity) -> bool {
 #[crate::probe::hit]
 pub fn milked_amount_unrouted(world: &World, e: Entity) -> Option<i32> {
     let amount = cow(world, e)?.milk.as_ref()?.1;
-    let scale = genes::scale(super::sync::of(world, e).genes, Gene::Yield);
+    let scale = genes::scale(super::sync::of(world, e).genes, Gene::Yield, &super::convars::of(world));
     Some(super::husbandry::round_to_int(amount as f32 * scale).max(1))
 }
 
@@ -82,7 +82,7 @@ pub fn try_milk_with(world: &mut World, player: Entity, e: Entity, cooldown: Opt
         super::lead::on_grabbed_by(world, player, e);
         return false;
     }
-    let scale = genes::scale(super::sync::of(world, e).genes, Gene::Yield);
+    let scale = genes::scale(super::sync::of(world, e).genes, Gene::Yield, &super::convars::of(world));
     let Some((item, _, prefab_cooldown)) = f.milk else { return false };
     let cooldown = cooldown.unwrap_or(prefab_cooldown);
     let native = milked_amount_unrouted(world, e).unwrap_or(1);
