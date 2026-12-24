@@ -1,5 +1,6 @@
 //! An agent put at a recorded pose stands still there. Needs vanilla's libRustNative and the det
 //! start navmesh (as lives.rs); without them it checks nothing.
+#![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use rsf_ai::agent::tick::Frame;
 use rsf_ai::agent::{Agent, Params};

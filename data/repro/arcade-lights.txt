@@ -1,0 +1,57 @@
+# botfarm repro script, `up --world default --probes data/vector-probes/server/arcade-lights.toml`: Save of an
+# arcade machine with a host (no scores, then a full table with a tie and one score pushed out) and of light
+# strings (no point, three, six; the Xmas string's animation style), disk and network saves.
+god
+wait 2000
+flat -50 -40 80
+clear 20
+# after the flat teleport, a spawn reaches the bot seconds late (elevator.txt)
+wait 6000
+spawn chippyarcademachine 6
+wait 3000
+front chippyarcademachine 1.2
+wait 1000
+mount chippyarcademachine
+wait 1500
+rpci chippyarcademachine BaseArcadeMachine.RequestAddScore 17
+wait 1700
+rpci chippyarcademachine BaseArcadeMachine.RequestAddScore 90
+wait 1700
+console server.save
+wait 3000
+rpci chippyarcademachine BaseArcadeMachine.RequestAddScore 3
+wait 1700
+rpci chippyarcademachine BaseArcadeMachine.RequestAddScore 90
+wait 1700
+rpci chippyarcademachine BaseArcadeMachine.RequestAddScore -5
+wait 1700
+rpci chippyarcademachine BaseArcadeMachine.RequestAddScore 44
+wait 1700
+console server.save
+wait 3000
+dismount
+wait 1500
+spawn electric.bulbstringlights.deployed 8
+wait 2000
+console rsf.tag sl StringLights
+console rsf.call sl AddPoint 1.37,0.52,-0.81 0,1,0 0.5 true
+console rsf.call sl AddPoint 2.91,1.13,-0.27 0.6,0.8,0 1.25 true
+console rsf.call sl AddLengthUsed 4
+console rsf.call sl InvalidateNetworkCache
+wait 1000
+spawn xmas.advanced.lights.deployed 10
+wait 2000
+rpci xmas.advanced.lights.deployed ChristmasLights.SERVER_SetAnimationStyle 4
+wait 1500
+console rsf.tag xl ChristmasLights
+console rsf.call xl AddPoint -1.21,0.33,0.94 0,0,1 0 true
+console rsf.call xl InvalidateNetworkCache
+console server.save
+wait 3000
+console rsf.call sl AddPoint 3.3,2.05,0.66 0,1,0 2 true
+console rsf.call sl AddPoint 4.18,1.71,1.49 -1,0,0 0 true
+console rsf.call sl AddPoint 5.02,0.09,2.2 0,1,0 0.75 true
+console rsf.call sl AddLengthUsed 5
+console rsf.call sl InvalidateNetworkCache
+rpci xmas.advanced.lights.deployed ChristmasLights.SERVER_SetAnimationStyle 7
+wait 2000
