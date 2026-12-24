@@ -11,6 +11,7 @@ pub mod board;
 pub mod born;
 pub mod check;
 pub mod cli;
+pub mod client_info;
 pub mod cover;
 pub mod cs_format;
 pub mod cs_parse;

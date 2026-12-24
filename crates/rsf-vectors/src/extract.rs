@@ -9,6 +9,7 @@ use std::path::Path;
 
 use serde_json::{Map, Value};
 
+use crate::client_info::ClientInfo;
 use crate::format::{Call, MapId, Node, Snap, Vector};
 
 #[derive(Default)]
@@ -63,6 +64,7 @@ fn split_tail(list: &mut Vec<Pending>, f: impl Fn(&Pending) -> bool) -> Vec<Pend
 pub fn extract(probe: &Path, out: &Path, opt: &Options) -> Result<Summary, String> {
     let file = std::fs::File::open(probe).map_err(|e| format!("{}: {e}", probe.display()))?;
     let run = probe.parent().and_then(|p| p.file_name()).map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+    let clients = ClientInfo::load(&probe.with_file_name("tap.jsonl"))?;
     let mut pending: Vec<Vec<Pending>> = Vec::new();
     let mut kept: BTreeMap<String, Vec<Vector>> = BTreeMap::new();
     let mut shapes: HashMap<(String, String), usize> = HashMap::new();
@@ -127,6 +129,10 @@ pub fn extract(probe: &Path, out: &Path, opt: &Options) -> Result<Summary, Strin
         if list.len() < opt.cap && *n < opt.per_shape {
             *n += 1;
             e.1 += 1;
+            let mut v = v;
+            if let (Some(c), Some(t)) = (&clients, rec.get("t").and_then(Value::as_f64)) {
+                c.fill(&mut v, t)?;
+            }
             list.push(v);
         }
     }

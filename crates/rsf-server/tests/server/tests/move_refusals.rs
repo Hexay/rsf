@@ -10,9 +10,10 @@ use serde_json::json;
 use super::damage_fixture::player;
 use super::gun_mods::{GUN, LASER, LIGHT, PACK, PLAIN, SCOPE, harness, move_item};
 use super::harness::*;
-use super::metabolism_fixture::give;
+use super::metabolism_fixture::{give, health};
 use crate::base::flags::{BaseFlags, RESERVED8, set_local};
 use crate::entity::inventory::PlayerInventory;
+use crate::entity::player::Player;
 use crate::entity::player_flags::pf;
 use crate::entity::{NetId, NetIds, Networkable, Transform};
 use crate::item::container::Accept;
@@ -20,7 +21,7 @@ use crate::item::moves::{BELT, MAIN};
 use crate::item::{Item, ItemContainer, item_flags};
 use crate::loot::LootInventory;
 use crate::loot::panel::Looting;
-use crate::net::NetCommand;
+use crate::net::{ConnId, NetCommand};
 use crate::truth::Prefabs;
 
 const IS_ON: i32 = 2;
@@ -147,7 +148,16 @@ fn a_fuse_is_not_taken_out_of_a_powergrid_box() {
     let fuse = made(&mut h, PLAIN);
     let uid = fuse.uid;
     open(&mut h, "PowergridFuseBox", vec![(fuse, 0)]);
+    let me = player(&h, 1);
+    let before = health(&h, me);
     refused(&mut h, uid, "fusebox.cannotremove");
+    assert_eq!(health(&h, me), before - 2.0);
+
+    let w = h.sim.world_mut();
+    w.get_mut::<Player>(me).unwrap().flags |= pf::IS_ADMIN;
+    crate::conn::connection_mut(w, ConnId(1)).unwrap().info.insert("global.god".into(), "True".into());
+    refused(&mut h, uid, "fusebox.cannotremove");
+    assert_eq!(health(&h, me), before - 2.0);
 }
 
 #[test]
