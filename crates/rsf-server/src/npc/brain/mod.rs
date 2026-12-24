@@ -156,6 +156,7 @@ pub fn init(world: &mut World) {
     npc.nav = nav.map(Excl::new);
     world.insert_resource(sleep::ZoneSleep::new(&npc.data.zones));
     world.insert_resource(npc);
+    crate::npc::navbuild::runtime::restored(world);
 }
 
 fn uid(world: &World, e: Entity) -> Option<u64> {

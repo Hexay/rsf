@@ -34,6 +34,11 @@ pub(super) fn world() -> Option<Harness> {
 }
 
 pub(super) fn world_with(change: impl FnOnce(&mut crate::ServerConfig)) -> Option<Harness> {
+    world_from(change, |_| ())
+}
+
+/// [`world_with`], its content changed by `fill`; the config names the map file.
+pub(super) fn world_from(change: impl FnOnce(&mut crate::ServerConfig), fill: impl FnOnce(&mut Content)) -> Option<Harness> {
     let root = std::fs::canonicalize(ROOT).unwrap();
     // a slot's `out` links to the main checkout, whose neighbour is rust-builds
     let out = std::fs::canonicalize(root.join("out")).ok()?;
@@ -47,11 +52,13 @@ pub(super) fn world_with(change: impl FnOnce(&mut crate::ServerConfig)) -> Optio
     }
     let parsed = crate::physics::parse_map(&map).unwrap();
     let layers = crate::world::layers::TerrainLayers::from_map(&parsed).ok();
-    let content = Content { truth: crate::truth::load(&truth).unwrap(), layers, ..Default::default() };
+    let mut content = Content { truth: crate::truth::load(&truth).unwrap(), layers, ..Default::default() };
+    fill(&mut content);
     let info = crate::world::map::load(Path::new(&map), None).unwrap();
     let auth = Box::new(crate::conn::auth::DevAuth::default());
     let set = |c: &mut crate::ServerConfig| {
         c.truth = truth;
+        c.map = map;
         c.ai.prefabs = Some(at("data/ai/prefabs-26139947.jsonl"));
         c.ai.navmesh = Some(nav);
         c.ai.rustnative = Some(native);
