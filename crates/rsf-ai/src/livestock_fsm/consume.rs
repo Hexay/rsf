@@ -41,8 +41,8 @@ pub struct ConsumeSearch {
 impl ConsumeSearch {
     /// `Trans_IsGrazeLocationInRange()`: Field | Forest | Forestside; splats 48; Arid | Temperate |
     /// Tundra | Jungle.
-    pub fn graze() -> Self {
-        Self::new(Need::Graze { search_radius: 10.0, grazing_splats: 48, grazing_biomes: 0x1 | 0x2 | 0x4 | 0x10 }, 0x1 | 0x20 | 0x40)
+    pub fn graze(search_radius: f32) -> Self {
+        Self::new(Need::Graze { search_radius, grazing_splats: 48, grazing_biomes: 0x1 | 0x2 | 0x4 | 0x10 }, 0x1 | 0x20 | 0x40)
     }
 
     /// `Trans_IsDrinkSourceInRange()`: River | Riverside | Lake | Lakeside.

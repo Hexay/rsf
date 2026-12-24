@@ -2,7 +2,7 @@
 //! component's `*Transition` fields, the `trans_And*` locals) are one [`TransId`] each, as in
 //! vanilla; `a & b & c` nests left (`Trans_And { Trans_And { a, b }, c }`).
 
-pub use super::kinds::{Kind, Leaf};
+pub use super::kinds::{Kind, Leaf, TransitionFields};
 
 use super::kinds::STATES;
 use super::consume::ConsumeSearch;
@@ -43,7 +43,7 @@ pub struct Handles {
 /// port: Rust.Ai.Gen2.LivestockAnimalFSM.InitShared
 /// The server branch after `base.InitShared()`; the caller sets [`super::Mind::new`], then
 /// `set_state(handles.wait)` and `set_active(true)`.
-pub fn build<H: Host<State = Kind, Leaf = Leaf>>(patrol_enabled: bool) -> (Fsm<H>, Handles) {
+pub fn build<H: Host<State = Kind, Leaf = Leaf>>(patrol_enabled: bool, fields: TransitionFields) -> (Fsm<H>, Handles) {
     let mut b = B::<H> { f: Fsm::default() };
     let s: Vec<StateId> = STATES.iter().map(|&(k, n, _)| b.f.state(n, k)).collect();
     let [idle, roam, frisky, follow, turn_to_leader, curious, patrol, graze, drink, flee, sleep, rest, food_search, seek_mate, await_mate, frolic, mate, pregnant, newborn, stay_near_mother, hurt, turn_and_run, get_up, raise_head, warn_approach, warn, charge_run, headbutt, kick, kick_behind, turn_to_face, turn_cantering, observe, return_to_herd, dead, mount_vehicle, mounted, dismount_vehicle, debug_move]: [StateId; 39] =
@@ -52,7 +52,7 @@ pub fn build<H: Host<State = Kind, Leaf = Leaf>>(patrol_enabled: bool) -> (Fsm<H
     let food_roam = b.leaf(Leaf::AfterFailedFoodSearch(AfterFailedFoodSearch::looks_elsewhere()));
     let very_happy = b.leaf(Leaf::IsVeryHappy { chance: 0.15 });
     let curious_t = b.leaf(Leaf::IsCuriousAboutPlayer);
-    let graze_t = b.leaf(Leaf::ConsumeLocationInRange(ConsumeSearch::graze()));
+    let graze_t = b.leaf(Leaf::ConsumeLocationInRange(ConsumeSearch::graze(fields.graze_search_radius)));
     let drink_t = b.leaf(Leaf::ConsumeLocationInRange(ConsumeSearch::drink()));
     let food_search_failed = b.leaf(Leaf::AfterFailedFoodSearch(AfterFailedFoodSearch::failed()));
     let bedtime_rest = b.leaf(Leaf::WantsBedtimeRest(WantsBedtimeRest::default()));
@@ -62,7 +62,7 @@ pub fn build<H: Host<State = Kind, Leaf = Leaf>>(patrol_enabled: bool) -> (Fsm<H
     let mate_request = b.leaf(Leaf::HasMateRequest);
     let suitor_frolicking = b.leaf(Leaf::SuitorIsFrolicking);
     let male = b.leaf(Leaf::IsMale);
-    let strayed_mother = b.leaf(Leaf::StrayedFromMother { stray_distance: 15.0 });
+    let strayed_mother = b.leaf(Leaf::StrayedFromMother { stray_distance: fields.mother_stray_distance });
     let lying_down = b.leaf(Leaf::IsLyingDown);
     let protective = b.leaf(Leaf::HasThreatTarget { target_protected_by_mount: false, sort: Sort::Protective });
     let herd_threatened = b.slow(Leaf::TargetNearHerd { threat_distance: 10.0 });
