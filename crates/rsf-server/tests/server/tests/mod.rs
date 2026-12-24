@@ -101,6 +101,7 @@ mod harness;
 mod held_tools;
 mod holster;
 mod sash;
+mod impact_effect_water;
 mod inventory;
 mod inventory_split;
 mod item_actions;
