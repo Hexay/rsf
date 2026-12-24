@@ -62,11 +62,13 @@ fn coordinate(i: usize, res: usize) -> f32 {
 }
 
 /// port: TerrainWaterFlowMap.ByteToAngle
+#[crate::probe::hit]
 pub fn byte_to_angle(b: u8) -> f32 {
     f32::from(b) / 255.0 * (PI * 2.0) - PI
 }
 
 /// port: TerrainWaterFlowMap.AngleToByte
+#[crate::probe::hit]
 pub fn angle_to_byte(a: f32) -> u8 {
     mathf::round_to_int((a.clamp(-PI, PI) + PI) / (PI * 2.0) * 255.0) as u8 // clamp-ok: consts, -PI < PI
 }
