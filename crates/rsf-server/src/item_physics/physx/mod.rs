@@ -20,6 +20,7 @@ mod grid;
 mod ids;
 pub mod interp;
 mod kinds;
+mod load_join;
 mod reference;
 mod rides;
 mod saved;
@@ -128,6 +129,8 @@ fn ensure_scene(world: &mut World) -> bool {
     }
     let Err(e) = init(world) else {
         bodies::adopt_saved_at_load(world);
+        wheel_ids::sync(world);
+        load_join::join(world);
         return true;
     };
     tracing::error!("physx: {e}; PhysX off, later drops use the sphere");

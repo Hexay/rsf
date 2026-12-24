@@ -69,7 +69,8 @@ With the flag on, these are PhysX 4.1.2 bodies instead of the sphere
 
 Bodies waiting to join do so in spawn order (`bodies::sort_by_spawn`): PhysX solves small islands in the order their
 bodies entered the scene and packs four contacts into one SIMD block, so the order decides last bits. The Transform
-takes the pose's rotation renormalised (`rsf_physx::State::transform_q`).
+takes the pose's rotation renormalised (`rsf_physx::State::transform_q`). A booted save's bodies join in the save's
+file order, in two passes (`physx/load_join.rs`).
 
 A body sphere-simulated in PhysX mode (`ItemBody`) is a Rigidbody in vanilla,
 so its colliders are not added as statics. `RSF_PX_WORLDMODELS` points the scene at a staged bake.

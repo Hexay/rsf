@@ -109,7 +109,22 @@ fn add(s: &mut Scene, (_, kind, v, w, asleep, p, r): Pending, rid: Option<u32>) 
 }
 
 /// A pending body: entity, velocity, angular velocity, asleep, position.
-type Waiting = (Entity, [f32; 3], [f32; 3], bool, [f32; 3]);
+pub(super) type Waiting = (Entity, [f32; 3], [f32; 3], bool, [f32; 3]);
+
+pub(super) fn waiting(world: &mut World) -> Vec<Waiting> {
+    let mut q = world.query::<(Entity, &PhysxBody, &Transform)>();
+    q.iter(world)
+        .filter_map(|(e, b, t)| match *b {
+            PhysxBody::Pending { v, w, asleep } => Some((e, v, w, asleep, [t.position.x, t.position.y, t.position.z])),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Whether vanilla makes `e`'s Rigidbody as it spawns; the others' is their prefab's.
+pub(super) fn made_at_spawn(world: &World, e: Entity) -> bool {
+    matches!(kinds::kind(world, e), Some(Kind::Item(_) | Kind::Corpse(_)))
+}
 
 /// Vanilla's bodies enter the scene as their entities spawn: a save's in load order, later ones by net id. PhysX
 /// solves the islands in that order, four contacts at a time, so it decides last bits (docs/server/PHYSX.md).
@@ -128,55 +143,53 @@ fn sort_by_spawn(world: &mut World, waiting: &mut [Waiting]) {
 pub fn add_pending(world: &mut World, now: f32) {
     let ours = super::grid::index(now);
     let live_awake = world.query::<&PhysxBody>().iter(world).any(|b| matches!(b, PhysxBody::Live { asleep: false, .. }));
-    let mut q = world.query::<(Entity, &PhysxBody, &Transform)>();
-    let mut waiting: Vec<Waiting> = q
-        .iter(world)
-        .filter_map(|(e, b, t)| match *b {
-            PhysxBody::Pending { v, w, asleep } => Some((e, v, w, asleep, [t.position.x, t.position.y, t.position.z])),
-            _ => None,
-        })
-        .collect();
+    let mut waiting = waiting(world);
     sort_by_spawn(world, &mut waiting);
-    for (e, v, w, asleep, p) in waiting {
-        let Some(kind) = kinds::kind(world, e) else {
-            world.entity_mut(e).remove::<PhysxBody>();
-            continue;
-        };
+    for w in waiting {
         let moving = live_awake || super::grid::waiting(world);
-        if !asleep && !super::grid::due(world, e, ours, moving) {
+        if !w.3 && kinds::kind(world, w.0).is_some() && !super::grid::due(world, w.0, ours, moving) {
             continue;
         }
-        super::grid::joined(world, e);
-        let pend = (e, kind, v, w, asleep, p, rotation_of(world, e));
-        if tracing::enabled!(target: "physx_trace", tracing::Level::DEBUG) {
-            let uid = world.get::<crate::entity::Networkable>(e).map_or(0, |n| n.id.0);
-            let tracked = world.get::<crate::item_physics::track::Track>(e).is_some();
-            tracing::debug!(target: "physx_trace", "add uid {uid} {kind:?} at {p:?} q {:?} v {v:?} w {w:?} asleep {asleep} tracked {tracked}", pend.6);
+        join(world, w);
+    }
+}
+
+/// `e` enters the scene now.
+pub(super) fn join(world: &mut World, (e, v, w, asleep, p): Waiting) {
+    let Some(kind) = kinds::kind(world, e) else {
+        world.entity_mut(e).remove::<PhysxBody>();
+        return;
+    };
+    super::grid::joined(world, e);
+    let pend = (e, kind, v, w, asleep, p, rotation_of(world, e));
+    if tracing::enabled!(target: "physx_trace", tracing::Level::DEBUG) {
+        let uid = world.get::<crate::entity::Networkable>(e).map_or(0, |n| n.id.0);
+        let tracked = world.get::<crate::item_physics::track::Track>(e).is_some();
+        tracing::debug!(target: "physx_trace", "add uid {uid} {kind:?} at {p:?} q {:?} v {v:?} w {w:?} asleep {asleep} tracked {tracked}", pend.6);
+    }
+    let rid = super::ids::vanilla(world, e);
+    let Some(added) = world.get_non_send_mut::<Scene>().map(|mut s| add(&mut s, pend, rid)) else { return };
+    match added {
+        Ok(id) => {
+            if tracing::enabled!(target: "physx_trace", tracing::Level::DEBUG)
+                && let Some(s) = world.get_non_send::<Scene>()
+            {
+                tracing::debug!(target: "physx_trace", "added body {id} rid {:?} {:?} {:?}", s.world.rigid_id(id, false), s.world.mass_frame(id), s.world.state(id));
+            }
+            if let Some(dv) = world.entity_mut(e).take::<crate::item_physics::VelocityChange>()
+                && let Some(mut s) = world.get_non_send_mut::<Scene>()
+            {
+                s.world.add_velocity_change(id, [dv.0.x, dv.0.y, dv.0.z]);
+            }
+            world.entity_mut(e).insert(PhysxBody::Live { id, asleep });
+            if matches!(kind, Kind::FireBall { .. } | Kind::Crate { .. }) {
+                world.entity_mut(e).insert(super::interp::Interp::at(p));
+            }
+            super::reference::record(world, e, p);
         }
-        let rid = super::ids::vanilla(world, e);
-        let Some(added) = world.get_non_send_mut::<Scene>().map(|mut s| add(&mut s, pend, rid)) else { return };
-        match added {
-            Ok(id) => {
-                if tracing::enabled!(target: "physx_trace", tracing::Level::DEBUG)
-                    && let Some(s) = world.get_non_send::<Scene>()
-                {
-                    tracing::debug!(target: "physx_trace", "added body {id} rid {:?} {:?} {:?}", s.world.rigid_id(id, false), s.world.mass_frame(id), s.world.state(id));
-                }
-                if let Some(dv) = world.entity_mut(e).take::<crate::item_physics::VelocityChange>()
-                    && let Some(mut s) = world.get_non_send_mut::<Scene>()
-                {
-                    s.world.add_velocity_change(id, [dv.0.x, dv.0.y, dv.0.z]);
-                }
-                world.entity_mut(e).insert(PhysxBody::Live { id, asleep });
-                if matches!(kind, Kind::FireBall { .. } | Kind::Crate { .. }) {
-                    world.entity_mut(e).insert(super::interp::Interp::at(p));
-                }
-                super::reference::record(world, e, p);
-            }
-            Err(err) => {
-                tracing::warn!("physx: {kind:?}: {err}: left where it is");
-                world.entity_mut(e).insert(PhysxBody::Left);
-            }
+        Err(err) => {
+            tracing::warn!("physx: {kind:?}: {err}: left where it is");
+            world.entity_mut(e).insert(PhysxBody::Left);
         }
     }
 }
