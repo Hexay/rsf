@@ -208,7 +208,7 @@ pub fn after_update(world: &mut World, e: Entity) {
         Kind::Heli => true,
         _ => simulated.unwrap_or_else(|| !super::wheel_stand_ins::parked(world, e)),
     };
-    // TODO(exact): an unsimulated crane or heli sleeps by PhysX's own rule, which nothing here knows
+    // TODO(exact): an unsimulated heli sleeps by PhysX's own rule; a crane 10 s after it settled on its suspension (`Rest` would be early)
     if on && simulated.is_none() && matches!(kind, Kind::Horse | Kind::Bike) {
         crate::entity::position_net::body_written(world, e);
     }

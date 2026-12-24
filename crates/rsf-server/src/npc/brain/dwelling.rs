@@ -39,6 +39,7 @@ pub fn add_points(world: &mut World, e: Entity) {
             taken.covers.push(z.cover_points.len());
             z.cover_points.push(c);
         }
+        tracing::trace!(target: "rsf_server::npc", "npc dwelling {:?}: zone {zi} takes {:?}", world.get::<Networkable>(e).map(|n| n.id), taken.moves.iter().map(|&i| z.move_points[i].pos).collect::<Vec<_>>());
         let picker = z.picker(zi);
         super::grid::repick(&mut ai.zones[zi], picker);
         world.entity_mut(e).insert(taken);
@@ -75,6 +76,6 @@ fn placed(world: &World, ai: &NpcAi, e: Entity) -> Option<(usize, DwellingPoints
 fn validate(world: &World, e: Entity, p: rsf_ai::math::V3) -> bool {
     let (Some(phys), Some(n)) = (world.get_resource::<crate::physics::Physics>(), world.get::<Networkable>(e)) else { return true };
     let c = add(p, [0.0, 0.6, 0.0]);
-    let filter = rsf_physics::QueryFilter::mask(VALIDATE_MASK).ignoring(crate::entity::colliders::owner(n.id));
+    let filter = rsf_physics::QueryFilter::mask(VALIDATE_MASK).with_triggers().ignoring(crate::entity::colliders::owner(n.id));
     !phys.world.check_sphere(rsf_physics::v3(c[0], c[1], c[2]), 0.5, &filter)
 }

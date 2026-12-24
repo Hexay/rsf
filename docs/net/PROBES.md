@@ -241,7 +241,8 @@ offline in milliseconds (no vanilla, no replay, no gate).
   `rng` (UnityEngine.Random state), `invokes` (pending Invoke names per node), `roots` (statics
   whose entities join the walk's start, e.g. `RFManager._listeners`), `sphere` = `["<Type>", "<radius member>"]`
   (the entities of that type in the grid cells `Query.Server.GetInSphere` walks round `this` join the start; `s`
-  lists them in the grid's order as `Query.Server[Type]`, `out` the `List` params the fn fills), `overrides` (also patch
+  lists them in the grid's order as `Query.Server[Type]`, `out` the `List` params the fn fills; `["grid", "<static SparseGrid>"]` = its `GetNeighboors` round `this`,
+  a third item `"<n>"` = `GetInBounds` of the fn's `Bounds` param expanded by n; `s` key = the static's path), `overrides` (also patch
   every subclass override, recorded as `Sub.Method`), `like` (copy those keys from a probe),
   `save` (each networkable node carries `save` = base64 `ProtoBuf.Entity` of `Save(forDisk)` +
   `PostSave`, `tools/tap/src/EntitySave.cs`, and `save_rt`, the RealTimeSinceStartup it ran at; a node the call killed: `"destroyed":true`, no save,
@@ -362,7 +363,8 @@ Never correct `clk[2]` in an existing vector.
 The old tap wrote null for a value it had no form for, whatever it held: plain objects, structs of several fields,
 delegates, `EntityRef` (a path on to its `.uid` was right). A vector line without `enc` comes from it; the fixed tap
 writes `{"$unrecorded": <type>}` there instead, and its nulls are real. `rsf_vectors::lost` drops both as a vector
-loads, so they read as unrecorded everywhere. Which old nulls: `data/vectors/lost-keys.tsv`, by the C# type the key ends on.
+loads, so they read as unrecorded everywhere, but a field `post` marks: vanilla wrote it, so ours must not hold null there.
+Which old nulls: `data/vectors/lost-keys.tsv`, by the C# type the key ends on.
 A vector whose fn, or a recorded direct callee, reads one by its IL (`lost-reads.tsv`) is refused, unless the node's disk
 save carries it, only constructors assign it (the prefab's), or a longer key recorded its parts.
 `tools/vector-lost.py <build> <dirs>` writes both tables; rerun it after adding vectors without `enc`, and per game build.

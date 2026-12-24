@@ -211,13 +211,14 @@ const SERVER_INIT: &str = "NPCDwelling.ServerInit";
 /// runs it inside the record's Spawn. Vanilla's recorded ServerInit call opens with the NPC roll
 /// and spans its groups' draws, so they draw nested in it and it ends with the dwelling.
 pub fn restored_dwelling(world: &mut World, e: Entity) {
-    // a window's pinned world already holds what vanilla's groups spawned
-    if !crate::children::restored::inline_boot(world) {
+    let Some(prefab) = world.get::<crate::entity::Networkable>(e).map(|n| n.prefab_id) else { return };
+    if !world.resource::<crate::truth::Prefabs>().get(prefab).is_some_and(|i| i.is("NPCDwelling")) {
         return;
     }
-    let Some(prefab) = world.get::<crate::entity::Networkable>(e).map(|n| n.prefab_id) else { return };
-    if !world.get_resource::<SpawnGroups>().is_some_and(|s| s.dwellings.contains_key(&prefab)) || !world.resource::<crate::truth::Prefabs>().get(prefab).is_some_and(|i| i.is("NPCDwelling")) {
-        return;
+    // a window's pinned world already holds what vanilla's groups spawned
+    let groups = crate::children::restored::inline_boot(world) && world.get_resource::<SpawnGroups>().is_some_and(|s| s.dwellings.contains_key(&prefab));
+    if !groups {
+        return crate::npc::brain::dwelling::add_points(world, e);
     }
     let Some(tf) = world.get::<crate::entity::Transform>(e).copied() else { return };
     let groups = dwelling_awake(world, prefab, tf.position, Quat::euler(tf.rotation));

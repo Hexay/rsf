@@ -22,12 +22,14 @@ pub struct Frame {
 
 impl Agent {
     /// port: Rust.Ai.Gen2.RustNavMeshAgent.Tick
-    pub fn tick(&mut self, nav: &NavMesh, fr: Frame) {
+    /// Whether it followed its path: `MoveInternal` then ends in a door opener's `TryOpenDoors` (the host's).
+    pub fn tick(&mut self, nav: &NavMesh, fr: Frame) -> bool {
         rsf_vectors::cover::hit("Rust.Ai.Gen2.RustNavMeshAgent.Tick");
-        self.tick_inner(nav, fr);
+        let moved = self.tick_inner(nav, fr);
         if !self.rebind_pending {
             self.prev = self.next;
         }
+        moved
     }
 
     /// The no-path branch's `currentSpeed` decay.
@@ -45,7 +47,7 @@ impl Agent {
         }
     }
 
-    fn tick_inner(&mut self, nav: &NavMesh, fr: Frame) {
+    fn tick_inner(&mut self, nav: &NavMesh, fr: Frame) -> bool {
         let w = f64::from;
         // TODO: isScientist without an override faces the senses' eye (the host's)
         if self.p.update_rotation
@@ -59,10 +61,11 @@ impl Agent {
             if !self.following {
                 self.ensure_anchor_valid_after_rebuild(nav);
                 if self.rebind_pending {
-                    return;
+                    return false;
                 }
             }
-            return self.idle_speed(fr);
+            self.idle_speed(fr);
+            return false;
         }
         let steer = self.steers();
         let rest = self.resting(self.stopping());
@@ -84,7 +87,7 @@ impl Agent {
                 };
                 if !ok {
                     self.reset_path();
-                    return;
+                    return false;
                 }
             }
         }
@@ -93,13 +96,13 @@ impl Agent {
         }
         if self.corners.is_empty() {
             self.reset_path();
-            return;
+            return false;
         }
         let waypoint = self.corners[0];
         let remaining = self.remaining_along_corners();
         if self.last_is_end && remaining <= rest {
             self.reset_path();
-            return;
+            return false;
         }
         if steer {
             self.pending_optimize = Some(self.corners[1.min(self.corners.len() - 1)]);
@@ -109,12 +112,12 @@ impl Agent {
                 self.dirty = true;
             }
         }
-        // door openers take the same unbatched move; their TryOpenDoors is the host's
         if self.p.can_swim {
             self.unported("RustNavMeshAgent: swimming path following");
-            return;
+            return false;
         }
         self.follow(nav, waypoint, remaining, rest, steer, fr.dt);
+        true
     }
 
     fn plan_from(&self, nav: &NavMesh, start: &mut u64, to: V3) -> Option<super::NavPath> {

@@ -120,12 +120,13 @@ live transforms, `size`, `canMove`/`forceHiRes`/`buildOnEnable`, owning entity, 
 data when the dump runs after the build); registry `navbuild/indnav.rs` (missing = none).
 `RustNavigation.RebuildTilesInBounds` rebuilds the independents in bounds first (moving ones
 refuse), then the default; their `AddTile` → `RustNavDoorGates.OnTileBuilt` queues doors in the
-tile's region (10 m) for the default's `FlushTileReasserts`, and `Rebuild` ends with
+tile's region (10 m) for `FlushTileReasserts`, which writes to the default and to the independent
+navmesh the door stands in (`doorapply.rs`, as every door toggle does), and `Rebuild` ends with
 `ReassertInBounds(bounds)`. npcw7's lab/rig door writes (all 0 polys on the default) come from
 these. Ours (`queue.rs`): `TileBuilder` holds the registry; boot `Rebuild` queues every
 independent tile row by row at `navbuild::start`, requests route independents first, builds use
 the navmesh's grid and `ForceHiRes`, and a built tile only feeds `OnTileBuilt` (its grid).
-`ReassertInBounds` is skipped (vanilla's ran before the det start save). The det start save gates
+`ReassertInBounds` runs unchecked for tiles landed before the det start save. That save gates
 only the default navmesh's landings (`rsf.navtiles.gate`); independents land through it.
 Boot timing pin: vanilla lands its still-pending boot tiles over det ticks 1–10 (wall-clock
 `addTileBudgetMs`/`collectBudgetMs` and worker latency, unseedable). The `navtiles` bin keeps the
@@ -208,9 +209,13 @@ rejoins at the tail), before the Gen1 brains (`AIThinkManager`): FSM tick then a
 `FSMComponent.BudgetedUpdate` then `RustNavMeshAgent.TickEnabledComponents`; DetClock runs every
 queued FSM), lockstep's clock.
 The host owns the world for the tick (`std::mem::take`) and the bound navmesh (moved out of
-`NpcAi`). Not wired: senses (HasTarget false, so every target branch short-circuits), blackboard,
-`NpcZone`s (no truth dump: every point inside), `TryOpenDoors`, the `isScientist` eye rotation,
-networked anim flags, moving nav spaces (ghost ships).
+`NpcAi`). A patrol point must lie in the `NpcZone` that held the scientist at its spawn (`sci2/zones.rs`,
+truth npczones.json: the oil rigs' floors), and after each move it opens the NPC doors within 3 m
+(`sci2/doors.rs`). Not wired: an opened door's poly flags on a rig's independent navmesh
+(`navbuild/doorflags.rs` writes the default one only, so the path isn't replanned), senses (HasTarget false, so
+every target branch short-circuits; Heavy and Shotgun scientists run the plain graph, theirs differs only
+with a target), blackboard, ghost ships' own `NpcZone`s, the `isScientist` eye rotation, networked anim
+flags, moving nav spaces (ghost ships).
 Sleep (`npc/entity_zones.rs`, npcs.json `entityZones`: an entity prefab's own AIInformationZones and
 WakeAIZs, root space): a ghost ship's zone sleeps at spawn (its WakeAIZ's Init) and every scientist
 spawning in it registers asleep (`NpcSleepingComponent`: no FSM or agent tick, Limbo), so vanilla's

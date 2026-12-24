@@ -55,6 +55,7 @@ pub mod medical;
 pub mod quarry;
 pub mod missions;
 pub mod monument_zones;
+pub mod npc_zones;
 pub mod npc_fields;
 mod optional_tables;
 pub mod position_generators;
@@ -225,6 +226,7 @@ pub fn load(dir: &Path) -> Result<Truth, Error> {
     if let Ok(text) = read(car_lift::FILE) {
         car_lift::apply(&mut truth.prefabs, &text)?;
     }
+    truth.prefabs.npc_zones = npc_zones::NpcZones::from_json(&read(npc_zones::FILE)?)?.into();
     if let Ok(text) = read(door_boxes::FILE) {
         door_boxes::apply(&mut truth.prefabs, &text)?;
     }

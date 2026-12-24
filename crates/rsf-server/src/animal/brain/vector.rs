@@ -7,6 +7,7 @@ use serde_json::Value;
 
 use super::gen2::{Gen2, NO_HOST, with_gen2};
 use super::{Ai, class_of, give_brain};
+use crate::npc::sci2::zones;
 use crate::probe::V;
 use crate::vector::FromValue;
 
@@ -20,7 +21,10 @@ pub(crate) mod fields;
 mod invoke;
 
 /// Components whose recorded fields live on the brain.
-pub const PARTS: [&str; 4] = ["SenseComponent", "RustNavMeshAgent", "NPCNetworking", "NPCEncounterTimer"];
+pub const PARTS: [&str; 5] = ["SenseComponent", "RustNavMeshAgent", "NPCNetworking", "NPCEncounterTimer", ZONE];
+
+const ZONE: &str = "NpcZoneComponent";
+const ABANDONED: &str = "hasAbandonnedZone";
 
 /// `RustNavMeshAgent.Speeds.Sprint`, the index of `sprintSpeed` in the agent's speeds.
 const SPRINT: usize = 4;
@@ -52,6 +56,10 @@ pub fn set(world: &mut World, e: Entity, ty: &str, field: &str, v: &Value) -> Op
     if ty == "SenseComponent" && sense::is_key(field) {
         let r = with_gen2(world, e, |_, _, mut p| sense::set(&mut p, field, v));
         return Some(r.unwrap_or_else(|| Err(NO_HOST.into())));
+    }
+    if ty == ZONE && field == ABANDONED {
+        let set = |b| zones::with_kept(world, e, |k| k.component.has_abandoned_zone = b).ok_or_else(|| NO_HOST.to_owned());
+        return Some(v.as_bool().ok_or_else(|| format!("not a bool: {v}")).and_then(set));
     }
     if let Some(r) = fields::row(fields::LIVESTOCK, field).filter(|_| ty == "LivestockAnimal") {
         return Some(super::livestock::with_owner(world, e, |l| (r.2)(l, v)).unwrap_or_else(|| Err("no livestock FSM host".into())));
@@ -122,10 +130,23 @@ pub fn read_owner(world: &World, e: Entity, keys: &[&str]) -> Option<serde_json:
     super::livestock::with_owner(world, e, |l| rows.iter().map(|(k, r)| ((*k).to_owned(), (r.1)(l).json())).collect())
 }
 
+/// `NpcZoneComponent.field`; the tap can't write an `NpcZone`, only its marker or a path into it.
+fn read_zone(k: &zones::Kept, field: &str) -> Option<V> {
+    Some(match field {
+        ABANDONED => V::Bool(k.component.has_abandoned_zone),
+        "<zone>k__BackingField" => k.position().map_or(V::Null, |_| V::Json(serde_json::json!({"$unrecorded": "Rust.Ai.Gen2.NpcZone"}))),
+        "<zone>k__BackingField.transform.position" => k.position().map_or(V::Null, |p| V::Floats(p.to_vec())),
+        _ => return None,
+    })
+}
+
 /// The brain fields among `fields` of `e`'s component `ty`, as the bench observes them.
 pub fn read(world: &mut World, e: Entity, ty: &str, keys: &[&str]) -> serde_json::Map<String, Value> {
     if ty == "LivestockAnimal" {
         return read_owner(world, e, keys).unwrap_or_default();
+    }
+    if ty == ZONE {
+        return zones::with_kept(world, e, |k| keys.iter().filter_map(|f| Some(((*f).to_owned(), read_zone(k, f)?.json()))).collect()).unwrap_or_default();
     }
     let own = world.get::<crate::entity::Networkable>(e).map_or(0, |n| n.id.0);
     let one = |p: &Gen2, k: &str| match ty == "SenseComponent" && sense::is_key(k) {

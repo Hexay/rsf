@@ -28,7 +28,7 @@ mod saved;
 mod sub_collision;
 pub mod thrown;
 pub mod wheel_ids;
-mod wheel_stand_ins;
+pub mod wheel_stand_ins;
 
 use std::collections::HashMap;
 use std::sync::Arc;

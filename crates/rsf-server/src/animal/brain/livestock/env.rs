@@ -66,7 +66,10 @@ impl LivestockFsmEnv for Ls {
         fn recently_heard_loud_noise() -> bool = self.own.recently_heard_loud_noise(self.time());
         fn heard_loud_noise_within(_range: f32) -> bool = self.na("LivestockAnimal.HeardLoudNoiseWithin", false);
         fn herd_mate_recently_hurt() -> bool = self.own.herd_mate_recently_hurt(self.time());
-        fn home_position() -> V3 = self.own.home_position;
+        fn home_position() -> V3 = {
+            let (o, mut e) = self.owner();
+            o.home_position(&mut e)
+        };
         fn leading_player() -> Option<u64> = self.own.leading_player;
         fn curious_about() -> Option<u64> = {
             let trust = self.own.curious_about.map_or(0.0, |p| Ls::trust_of(self, p));

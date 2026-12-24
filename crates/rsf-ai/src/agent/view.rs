@@ -1,5 +1,5 @@
-//! A read-only copy of `Agent`'s private `RustNavMeshAgent` fields, for the emit bind's brain-part
-//! reads (rsf-server animal/brain/vector_fields.rs); vanilla names in the field docs.
+//! A copy of `Agent`'s private `RustNavMeshAgent` fields, for the emit bind's brain-part reads and
+//! the vector bench's writes (rsf-server animal/brain/vector_fields.rs); vanilla names in the field docs.
 
 use super::{Agent, V3};
 
@@ -68,5 +68,16 @@ impl Agent {
             cached_forward: self.cached_forward,
             stopped: self.stopped,
         }
+    }
+
+    /// The vector bench's pre state: what [`Self::view`] gave, changed.
+    pub fn set_view(&mut self, v: AgentView) {
+        let AgentView { prev, acceleration, deceleration, auto_braking, tail, last_is_end, dirty, last_pull, last_pull_time, .. } = v;
+        let AgentView { seen_tiles, anchor_data, stamp, last_npc_doors, pending_optimize, stopping_override, last_full_plan, .. } = v;
+        (self.prev, self.acceleration, self.deceleration, self.auto_braking) = (prev, acceleration, deceleration, auto_braking);
+        (self.tail, self.last_is_end, self.dirty, self.last_pull, self.last_pull_time) = (tail, last_is_end, dirty, last_pull, last_pull_time);
+        (self.seen_tiles, self.anchor_data, self.stamp, self.last_npc_doors) = (seen_tiles, anchor_data, stamp, last_npc_doors);
+        (self.pending_optimize, self.stopping_override, self.last_full_plan) = (pending_optimize, stopping_override, last_full_plan);
+        (self.deviation, self.cached_forward, self.stopped) = (v.deviation, v.cached_forward, v.stopped);
     }
 }

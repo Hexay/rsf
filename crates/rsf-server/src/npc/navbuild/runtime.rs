@@ -49,11 +49,20 @@ pub fn add(world: &mut World, n: IndNav, synchronous: bool) -> Option<usize> {
         ai.ind.push(mesh);
         i
     });
+    let mut added = Vec::new();
     if let (Some(i), true, Some(nav)) = (i, synchronous, ai.nav.as_mut()) {
-        queue::build_now(world, nav.get_mut(), &mut ai.ind, i);
+        added = queue::build_now(world, nav.get_mut(), &mut ai.ind, i);
     }
     tracing::debug!(target: "rsf_server::navbuild", "navbuild add {i:?} sync {synchronous}");
     world.insert_resource(ai);
+    super::doorflags::with_nav(world, |w, g, nav| {
+        if let (Some(i), Some(b)) = (i, w.get_resource::<TileBuilder>()) {
+            for (n, t) in added {
+                g.on_tile_built(w, b.grid(n), t);
+            }
+            g.reassert_in_bounds(w, nav, &b.grid(Some(i)).p.bounds);
+        }
+    });
     i
 }
 

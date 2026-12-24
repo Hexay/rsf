@@ -8,6 +8,7 @@ use std::time::Duration;
 use bevy_ecs::prelude::{Entity, World};
 use rsf_ai::livestock::flags;
 use rsf_proto::generated::protobuf::LivestockNeed;
+use rsf_proto::generated::unityengine::Vector3;
 
 use super::harness::Harness;
 use crate::entity::networkable_port::get_parent_entity;
@@ -21,6 +22,7 @@ const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
 const MAP: &str = "out/m2-26139947-2000/proceduralmap.2000.2026.289";
 const NATIVE: &str = "../rust-builds/26139947/RustDedicated_Data/Plugins/libRustNative.so";
 pub(super) const COW: &str = "assets/rust.ai/agents/cow/cow.prefab";
+const CALF: &str = "assets/rust.ai/agents/calf/calf.prefab";
 const TROUGH: &str = "assets/prefabs/deployable/hitch & trough/hitchtrough.deployed.prefab";
 const BARREL: &str = "assets/prefabs/deployable/liquidbarrel/waterbarrel.prefab";
 pub(super) const BARE: (f32, f32) = (488.0, -200.0);
@@ -295,6 +297,38 @@ fn a_trough_brings_its_water_storage() {
     let storage = |c: Entity| crate::deployable::ctx::is(w, c, "LiquidContainer") && get_parent_entity(w, c) == Some(e);
     let held: Vec<NetId> = w.resource::<NetIndex>().0.iter().filter(|&(_, &c)| storage(c)).map(|(id, _)| *id).collect();
     assert_eq!(held.len(), 1, "{held:?}");
+}
+
+/// Past roam.homeRadius (25 m, a cow's) `TrySetRoamDestination` picks the point nearest home's way.
+#[test]
+fn a_loaded_cow_far_from_its_saved_home_roams_back_to_it() {
+    let Some(mut h) = world() else { return };
+    let e = cow(&mut h, BARE, 1.0, 1.0);
+    let w = h.sim.world_mut();
+    let home = Vector3 { x: BARE.0 + 60.0, y: w.get::<Transform>(e).unwrap().position.y, z: BARE.1 };
+    w.get_mut::<Restored>(e).unwrap().0.livestock_animal.as_mut().unwrap().home_position = home.clone();
+    let away = |w: &World| {
+        let p = w.get::<Transform>(e).unwrap().position;
+        (p.x - home.x).hypot(p.z - home.z)
+    };
+    // it rests most of the time; the map's origin lies the other way
+    assert!(until(&mut h, 240.0, |w| (away(w) - 60.0).abs() > 2.0), "it never roamed");
+    assert!(away(h.sim.world()) < 60.0, "{} m from home, from 60", away(h.sim.world()));
+}
+
+#[test]
+fn a_loaded_calf_that_strayed_walks_back_to_its_mother() {
+    let Some(mut h) = world() else { return };
+    let mother = cow(&mut h, BARE, 1.0, 1.0);
+    let w = h.sim.world_mut();
+    let calf = spawn(w, CALF, (BARE.0 + 25.0, BARE.1));
+    let id = w.get::<crate::entity::Networkable>(mother).unwrap().id.0;
+    let mut r = w.get_mut::<Restored>(calf).unwrap();
+    let l = r.0.livestock_animal.as_mut().unwrap();
+    l.mother = rsf_proto::generated::global::NetworkableId(id);
+    l.needs = vec![LivestockNeed { need_value: 1.0, need_tick: 5.0 }; 3];
+    // stayNearMother.reunitedDistance
+    assert!(until(&mut h, 40.0, |w| distance(w, calf, mother) < 4.5), "{} m apart", distance(h.sim.world(), calf, mother));
 }
 
 /// data/scenarios/livestock-find.txt's troughs: vanilla's order there (its vectors' `Query.Server[HitchTrough]`).
