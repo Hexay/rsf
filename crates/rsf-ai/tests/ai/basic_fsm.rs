@@ -107,7 +107,7 @@ fn a_restored_attack_spends_the_attack_interval() {
     let next = |spend: bool| {
         let mut h = Mock { target: true, close: true, ready: true, ..Default::default() };
         let (mut f, _) = basic::build::<Mock>(&BasicParams { attack_interval: 3.0, ..Default::default() });
-        let [chase, attack] = ["Chase", "Attack"].map(|s| f.find(s).unwrap());
+        let (Some(chase), Some(attack)) = (f.find("Chase"), f.find("Attack")) else { panic!("states of the basic graph") };
         h.now = 10.0;
         f.set_state(&mut h, attack, (), None);
         if spend {
