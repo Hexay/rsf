@@ -898,6 +898,42 @@ pub fn emit_BaseAIEvent__get_ShouldSetOutputEntityMemory<C: Cx>(cx: &mut C, this
     unreachable!()
 }
 
+/// emit: BaseArcadeMachine.Save — `BaseArcadeMachine::Save(BaseNetworkable/SaveInfo)` (IL hash 043ef843ea298f7a885ed3ee0018deb3)
+pub fn emit_BaseArcadeMachine__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
+    let mut i: i32 = 0i32;
+    let mut scoreEntry: C::R = C::null();
+    cx.BaseVehicle__Save__nv(this, info);
+    { let t0 = cx.BaseNetworkable_SaveInfo__msg(info); { let t1 = cx.Facepunch_Pool__Get__ProtoBuf_ArcadeMachine(); cx.set_ProtoBuf_Entity__arcadeMachine(t0, t1) } };
+    { let t3 = { let t2 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__arcadeMachine(t2) }; { let t4 = cx.Facepunch_Pool__Get__Generic_List_ProtoBuf_ArcadeMachine_ScoreEntry(); cx.set_ProtoBuf_ArcadeMachine__scores(t3, t4) } };
+    i = 0i32;
+    let mut c1_bb: u32 = 0;
+    'c1: loop {
+        match c1_bb {
+            0 => {
+                if (i < { let t5 = cx.BaseArcadeMachine__scores(this); cx.Generic_List_BaseArcadeMachine_ScoreEntry__get_Count(t5) }) {
+                    { c1_bb = 1; continue 'c1; }
+                } else {
+                    break 'c1;
+                }
+            }
+            1 => {
+                scoreEntry = cx.Facepunch_Pool__Get__ProtoBuf_ArcadeMachine_ScoreEntry();
+                { let t8 = scoreEntry; let t9 = { let t7 = { let t6 = cx.BaseArcadeMachine__scores(this); cx.Generic_List_BaseArcadeMachine_ScoreEntry__get_Item(t6, i) }; cx.BaseArcadeMachine_ScoreEntry__displayName(t7) }; cx.set_ProtoBuf_ArcadeMachine_ScoreEntry__displayName(t8, t9) };
+                { let t12 = scoreEntry; let t13 = { let t11 = { let t10 = cx.BaseArcadeMachine__scores(this); cx.Generic_List_BaseArcadeMachine_ScoreEntry__get_Item(t10, i) }; cx.BaseArcadeMachine_ScoreEntry__playerID(t11) }; cx.set_ProtoBuf_ArcadeMachine_ScoreEntry__playerID(t12, t13) };
+                { let t16 = scoreEntry; let t17 = { let t15 = { let t14 = cx.BaseArcadeMachine__scores(this); cx.Generic_List_BaseArcadeMachine_ScoreEntry__get_Item(t14, i) }; cx.BaseArcadeMachine_ScoreEntry__score(t15) }; cx.set_ProtoBuf_ArcadeMachine_ScoreEntry__score(t16, t17) };
+                { let t20 = { let t19 = { let t18 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__arcadeMachine(t18) }; cx.ProtoBuf_ArcadeMachine__scores(t19) }; let t21 = scoreEntry; cx.Generic_List_ProtoBuf_ArcadeMachine_ScoreEntry__Add(t20, t21) };
+                { c1_bb = 2; continue 'c1; }
+            }
+            2 => {
+                i = i.wrapping_add(1i32);
+                { c1_bb = 0; continue 'c1; }
+            }
+            _ => unreachable!(),
+        }
+    }
+    return;
+}
+
 /// emit: BaseBoat.CheckDriftToShore — `BaseBoat::CheckDriftToShore()` (IL hash 31859ec21daf29d5c4b8a322c4868f1d)
 pub fn emit_BaseBoat__CheckDriftToShore<C: Cx>(cx: &mut C, this: C::R) {
     let mut baseEntity: C::R = C::null();
@@ -6985,6 +7021,13 @@ pub fn emit_Chandelier__ServerInit<C: Cx>(cx: &mut C, this: C::R) {
 /// emit: ChickenCoop.ChickenCoopWorkQueue.RunJob — `ChickenCoop/ChickenCoopWorkQueue::RunJob(ChickenCoop)` (IL hash d1c5b2e301565d85b5549374184fec91)
 pub fn emit_ChickenCoop_ChickenCoopWorkQueue__RunJob<C: Cx>(cx: &mut C, this: C::R, mut entity: C::R) {
     cx.ChickenCoop__QueuedWorkJob(entity);
+    return;
+}
+
+/// emit: ChristmasLights.Save — `ChristmasLights::Save(BaseNetworkable/SaveInfo)` (IL hash 2c1cbc2fbde17228a1bc691d0b724544)
+pub fn emit_ChristmasLights__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
+    cx.StringLights__Save__nv(this, info);
+    { let t1 = { let t0 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__lightString(t0) }; { let t2 = cx.ChristmasLights__animationStyle(this); cx.set_ProtoBuf_LightString__animationStyle(t1, t2) } };
     return;
 }
 
@@ -16209,6 +16252,44 @@ pub fn emit_StorageContainer__OnItemAddedToStack<C: Cx>(cx: &mut C, this: C::R, 
 pub fn emit_StorageContainer__PlayerStoppedLooting<C: Cx>(cx: &mut C, this: C::R, mut player: C::R) {
     cx.BaseEntity__SetFlagLocal(this, 8i32, false, false);
     cx.BaseNetworkable__SendNetworkUpdate(this, 0i32);
+    return;
+}
+
+/// emit: StringLights.Save — `StringLights::Save(BaseNetworkable/SaveInfo)` (IL hash f63408415b898c3e816980b0133778a9)
+pub fn emit_StringLights__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
+    let mut current: C::R = C::null();
+    let mut enumerator: C::R = C::null();
+    let mut stringPoint: C::R = C::null();
+    cx.IOEntity__Save__nv(this, info);
+    { let t0 = cx.BaseNetworkable_SaveInfo__msg(info); { let t1 = cx.Facepunch_Pool__Get__ProtoBuf_LightString(); cx.set_ProtoBuf_Entity__lightString(t0, t1) } };
+    { let t3 = { let t2 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__lightString(t2) }; { let t4 = cx.Facepunch_Pool__Get__Generic_List_ProtoBuf_LightString_StringPoint(); cx.set_ProtoBuf_LightString__points(t3, t4) } };
+    { let t6 = { let t5 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__lightString(t5) }; { let t7 = cx.StringLights__lengthUsed(this); cx.set_ProtoBuf_LightString__lengthUsed(t6, t7) } };
+    enumerator = { let t8 = cx.StringLights__points(this); cx.Generic_List_StringLights_PointEntry__GetEnumerator(t8) };
+    'c1: {
+        let mut c2_bb: u32 = 0;
+        'c2: loop {
+            match c2_bb {
+                0 => {
+                    if cx.Generic_List_Enumerator_StringLights_PointEntry__MoveNext(enumerator) {
+                        { c2_bb = 1; continue 'c2; }
+                    } else {
+                        break 'c2;
+                    }
+                }
+                1 => {
+                    current = cx.Generic_List_Enumerator_StringLights_PointEntry__get_Current(enumerator);
+                    stringPoint = cx.Facepunch_Pool__Get__ProtoBuf_LightString_StringPoint();
+                    { let t9 = cx.StringLights_PointEntry__point(current); cx.set_ProtoBuf_LightString_StringPoint__point(stringPoint, t9) };
+                    { let t10 = cx.StringLights_PointEntry__normal(current); cx.set_ProtoBuf_LightString_StringPoint__normal(stringPoint, t10) };
+                    { let t11 = cx.StringLights_PointEntry__slack(current); cx.set_ProtoBuf_LightString_StringPoint__slack(stringPoint, t11) };
+                    { let t14 = { let t13 = { let t12 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__lightString(t12) }; cx.ProtoBuf_LightString__points(t13) }; let t15 = stringPoint; cx.Generic_List_ProtoBuf_LightString_StringPoint__Add(t14, t15) };
+                    { c2_bb = 0; continue 'c2; }
+                }
+                _ => unreachable!(),
+            }
+        }
+        break 'c1;
+    }
     return;
 }
 
