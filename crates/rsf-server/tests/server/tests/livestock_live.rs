@@ -291,3 +291,25 @@ fn a_trough_brings_its_water_storage() {
     let held: Vec<NetId> = w.resource::<NetIndex>().0.iter().filter(|&(_, &c)| storage(c)).map(|(id, _)| *id).collect();
     assert_eq!(held.len(), 1, "{held:?}");
 }
+
+/// data/scenarios/livestock-find.txt's troughs: vanilla's order there (its vectors' `Query.Server[HitchTrough]`).
+#[test]
+fn troughs_come_in_the_grid_order_a_newcomer_in_the_last_freed_place() {
+    let Some(mut h) = world() else { return };
+    let w = h.sim.world_mut();
+    let put = |w: &mut World, x, z| spawn(w, TROUGH, (x, z));
+    let [a, b, c, d] = [(-36.0, -34.0), (-56.0, -34.0), (-46.0, -24.0), (-46.0, -44.0)].map(|(x, z)| put(w, x, z));
+    let [e, f, g, o] = [(-46.0, -54.0), (-46.0, -14.0), (-21.0, -34.0), (-30.0, -10.0)].map(|(x, z)| put(w, x, z));
+    let y = w.get::<Transform>(a).unwrap().position.y;
+    let ids = |w: &World, es: &[Entity]| es.iter().map(|&e| w.get::<crate::entity::Networkable>(e).unwrap().id.0).collect::<Vec<_>>();
+    let found = |w: &World| crate::livestock::feed::in_sphere(w, "HitchTrough", rsf_physics::v3(-46.0, y, -34.0), 60.0);
+    assert_eq!(found(w), ids(w, &[b, e, a, c, d, g, f, o]));
+    crate::entity::kill::kill(w, a);
+    let n = put(w, -46.0, -24.0);
+    assert_eq!(found(w), ids(w, &[b, e, n, c, d, g, f, o]));
+    crate::entity::kill::kill(w, d);
+    crate::entity::kill::kill(w, g);
+    let p = put(w, -36.0, -34.0);
+    let q = put(w, -46.0, -44.0);
+    assert_eq!(found(w), ids(w, &[b, e, n, c, q, p, f, o]));
+}

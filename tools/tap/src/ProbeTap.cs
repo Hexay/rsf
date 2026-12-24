@@ -122,7 +122,7 @@ namespace Rsf.Tap
                 Fn = fn,
                 Vector = vector,
                 Args = args.ToArray(),
-                Outs = vector != null ? Outs(m) : Array.Empty<(string, int)>(),
+                Outs = vector == null ? Array.Empty<(string, int)>() : vector.Sphere == null ? Outs(m) : Outs(m).Concat(ProbeSphere.Filled(m)).ToArray(),
                 StreamParam = Array.Find(m.GetParameters(), p => typeof(System.IO.Stream).IsAssignableFrom(p.ParameterType))?.Name,
                 Watch = spec.Watch.Select(w => { var (i, s) = Rooted(w); return (w, i, s); }).ToArray(),
                 UserArg = Array.FindIndex(ps, p => typeof(BasePlayer).IsAssignableFrom(p.ParameterType.IsByRef ? p.ParameterType.GetElementType() : p.ParameterType)),

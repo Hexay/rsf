@@ -7,8 +7,8 @@ use rsf_unity::mathf;
 
 use crate::combat::hurt::Combat;
 use crate::deployable::ctx;
-use crate::entity::bounds::world_frame;
-use crate::entity::{NetId, NetIndex};
+use crate::entity::entity_tree_port::get_in_sphere;
+use crate::entity::{NetId, NetIndex, Networkable};
 use crate::loot::LootInventory;
 use crate::populate::tick::PopulationTick;
 use crate::truth::ItemDefinitions;
@@ -22,16 +22,9 @@ fn standing(world: &World, id: u64, class: &str) -> Option<Entity> {
 }
 
 /// `Query.Server.GetInSphere<class>(centre, radius)`: net ids.
-// TODO(exact): vanilla's order is the entity grid's; ours is by id (seen only at equal distances)
 pub fn in_sphere(world: &World, class: &str, centre: rsf_physics::Vec3, radius: f32) -> Vec<u64> {
-    let Some(ix) = world.get_resource::<NetIndex>() else { return Vec::new() };
-    let near = |e: Entity| {
-        let d = world_frame(world, e).0 - centre;
-        d.x * d.x + d.y * d.y + d.z * d.z <= radius * radius
-    };
-    let mut ids: Vec<u64> = ix.0.iter().filter(|&(_, &e)| ctx::is(world, e, class) && near(e)).map(|(id, _)| id.0).collect();
-    ids.sort_unstable();
-    ids
+    let found = get_in_sphere(world, centre, radius, |e| ctx::is(world, e, class));
+    found.into_iter().filter_map(|e| world.get::<Networkable>(e)).map(|n| n.id.0).collect()
 }
 
 /// port: Rust.Ai.Gen2.LivestockAnimal.TroughFullnessOf — `ItemModConsumable.GetIfType(Calories)`,

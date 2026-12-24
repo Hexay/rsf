@@ -40,6 +40,18 @@ fn with_host<R>(world: &World, e: Entity, f: impl FnOnce(&mut Ls) -> R) -> R {
     })
 }
 
+#[invoker("Rust.Ai.Gen2.LivestockAnimal.FindFoodTroughs")]
+fn find_food_troughs(world: &mut World, this: Entity) {
+    let found = with_host(world, this, LivestockFsmEnv::find_food_troughs);
+    answers::put_out("results", V::Json(found.into()));
+}
+
+#[invoker("Rust.Ai.Gen2.LivestockAnimal.FindDrinkBarrels")]
+fn find_drink_barrels(world: &mut World, this: Entity) {
+    let found = with_host(world, this, LivestockFsmEnv::find_drink_barrels);
+    answers::put_out("results", V::Json(found.into()));
+}
+
 #[invoker("Rust.Ai.Gen2.LivestockAnimal.CanEatFrom")]
 fn can_eat_from(world: &mut World, this: Entity, trough: NetId) -> bool {
     let (can, item) = with_host(world, this, |ls| (ls.can_eat_from(trough.0), feed::can_eat_from(world, this, trough.0, &ls.own.params)));
