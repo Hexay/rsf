@@ -23,6 +23,8 @@ namespace Rsf.Tap
         public string[] Statics = Array.Empty<string>();
         /// Statics whose entities also seed the graph (e.g. RF listeners a broadcaster reaches).
         public string[] Roots = Array.Empty<string>();
+        /// `["<Type>", "<radius member of this>"]`: what `Query.Server.GetInSphere<Type>` walks round `this` (ProbeSphere).
+        public string[] Sphere = Array.Empty<string>();
         public bool Clock, Rng, Invokes;
         /// Each entity node carries its disk save (`save`, base64 ProtoBuf.Entity).
         public bool Save;
@@ -89,6 +91,7 @@ namespace Rsf.Tap
                     case "graph": cur.Graph = Array(v); break;
                     case "statics": cur.Statics = Array(v); break;
                     case "roots": cur.Roots = Array(v); break;
+                    case "sphere": cur.Sphere = Array(v); break;
                     case "clock": cur.Clock = Bool(v, "clock"); break;
                     case "rng": cur.Rng = Bool(v, "rng"); break;
                     case "invokes": cur.Invokes = Bool(v, "invokes"); break;
@@ -105,7 +108,7 @@ namespace Rsf.Tap
             {
                 if (s.Like == null) continue;
                 var src = specs.Find(o => o.Fn == s.Like) ?? throw new FormatException($"probes: like = {s.Like}: no such probe");
-                s.State = src.State; s.Graph = src.Graph; s.Statics = src.Statics; s.Roots = src.Roots;
+                s.State = src.State; s.Graph = src.Graph; s.Statics = src.Statics; s.Roots = src.Roots; s.Sphere = src.Sphere;
                 s.Clock = src.Clock; s.Rng = src.Rng; s.Invokes = src.Invokes; s.Save = src.Save;
             }
             foreach (var s in specs)

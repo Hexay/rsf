@@ -47,9 +47,24 @@ pub fn body_children(world: &World, parent: Entity) -> Vec<Entity> {
 /// A parented `child` of a carried type: marked, registered with its parent, its colliders added,
 /// then its car's conditionals refreshed.
 pub fn add(world: &mut World, child: Entity) {
-    let Some(parent) = parent_entity(world, child).filter(|_| carried(world, child)) else { return };
+    let Some(parent) = register(world, child) else { return };
+    super::colliders::add_colliders(world, child);
+    crate::vehicle::conditionals::refresh_car(world, parent);
+}
+
+/// [`add`] for a child that got its colliders as a root and was parented after (`SetParent`): they join the
+/// parent's body. Its conditionals are left to `ModuleEntityAdded`.
+pub fn adopt(world: &mut World, child: Entity) {
+    if register(world, child).is_some() {
+        super::colliders::rebuild_colliders(world, child);
+    }
+}
+
+/// Marks `child` and puts it on its parent's list; the parent, unless it isn't carried or was registered before.
+fn register(world: &mut World, child: Entity) -> Option<Entity> {
+    let parent = parent_entity(world, child).filter(|_| carried(world, child))?;
     if world.get::<BodyChild>(child).is_some() {
-        return;
+        return None;
     }
     world.entity_mut(child).insert(BodyChild);
     match world.get_mut::<BodyChildren>(parent) {
@@ -58,13 +73,16 @@ pub fn add(world: &mut World, child: Entity) {
             world.entity_mut(parent).insert(BodyChildren(vec![child]));
         }
     }
-    super::colliders::add_colliders(world, child);
-    crate::vehicle::conditionals::refresh_car(world, parent);
+    Some(parent)
 }
 
-/// After `parent`'s colliders were placed: its body children's follow.
+/// After `parent`'s colliders were placed: its body children's follow, and the world pose a `Parented` one
+/// keeps in its `Transform`.
 pub fn follow(world: &mut World, parent: Entity) {
     for k in body_children(world, parent) {
+        if let Some((pos, rot)) = crate::children::parenting::world_pose(world, k) {
+            crate::children::parenting::set_pose(world, k, pos, rot);
+        }
         super::colliders::move_colliders(world, k);
     }
 }

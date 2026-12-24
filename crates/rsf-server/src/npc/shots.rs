@@ -13,7 +13,6 @@ use crate::clocks::sentry::scan::trace_all;
 use crate::combat::hit::HitInfo;
 use crate::entity::player::Player;
 use crate::gather::pins::SpawnPins;
-use crate::guns::fired::Modifier;
 use crate::guns::magazine::{Magazine, ammo_def, weapon_fields};
 use crate::truth::ItemDefinitions;
 use crate::truth::projectile::{AmmoDef, WeaponFields};
@@ -144,7 +143,8 @@ impl Shooter {
             hit_entity: Some(x),
             ..Default::default()
         };
-        crate::guns::attack::calculate_damage(&self.ammo.projectile, &mut info, Modifier::of(&self.fields), 1.0);
+        let modifier = crate::guns::attachments::projectile_modifier(world, self.gun, &self.fields);
+        crate::guns::attack::calculate_damage(&self.ammo.projectile, &mut info, modifier, 1.0);
         info.damage_types.scale_all(self.scale);
         process_hit(world, x, &self.ammo, info, false);
     }

@@ -24,7 +24,7 @@ frame_grid = true
 "window.sav" = "8dc72c8417edc6194987bd5634424a27e8e56190bd20dff3bde5b2de84514b75"
 
 [expect]
-max_differ = 19
+max_differ = 16
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -141,15 +141,15 @@ absent = [
     "rpc doimmediatedemolish missing destroy slotmachinestorage @ slotmachinestorage: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_setanimationstyle missing update @ xmas.advanced.lights.deployed: -",
     "rpc sv_requestfile missing destroy slotmachinestorage @ 1module_taxi: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing console gametip.showtoast_translated @ -: -",
+    "rpc doimmediatedemolish missing console gametip.showtoast_translated @ turret_attackheli: -",
 ]
 causes = [
     "ConsoleCommand extra destroy twitchrivals2023_desk @ -: -",
-    "ConsoleCommand missing console gametip.showtoast_translated @ -: -",
     "ConsoleCommand missing destroy lasersight.entity @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: eat → #: no corpse there",
     "rpc begincontrollingbookmark missing destroy spray.decal @ twitchrivals2023_desk: -",
     "rpc dodrop extra rpc updateditemcontainer @ cassetterecorder.weapon: -",
-    "rpc doimmediatedemolish missing console gametip.showtoast_translated @ turret_attackheli: -",
     "rpc moveitem extra rpc updateditemcontainer @ -: -",
     "rpc moveitem missing rpc client_remotecancelledgesture @ -: -",
     "rpc rpc_openloot missing console gametip.showtoast_translated @ turret_attackheli: -",

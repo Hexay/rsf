@@ -103,7 +103,8 @@ every job rounds to f32 (ulp 1/64 s near 48 h), so the per-item interval sets th
 no records: ours' 8–21 ms jobs deduct 12 % over the elapsed time, vanilla's 6 %; 1 job per item
 per frame at 240 fps deducts nothing) and
 livestock `needs` (countdowns, decay, condition, grazing/drinking fill on the recorded AI flags; not
-PersonalSpace or troughs; det runs and `rsf.livestock.live` run the queue themselves, `clocks::needs`:
+PersonalSpace or troughs; det runs, `rsf.livestock.live` replays and a server whose herd can walk (`rsf.ai`,
+`rsf.navmesh` and `rsf.rustnative` all set; else its needs stay as loaded) run the queue themselves, `clocks::needs`:
 every frame, round-robin, on vanilla's 0.1 ms stopwatch, det runs without a budget), NPC vending `timeToNextSalesUpdate` (`HourCheck`'s
 countdown; not the interval's end). Live play and older captures (vending: before 2026-11-04):
 they stay as loaded. Since 2026-11-05 also: the relationship queue's runs (`relations`, per

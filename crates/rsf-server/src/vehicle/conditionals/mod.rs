@@ -52,11 +52,19 @@ fn attached(world: &World, car: Entity, data: &ModuleData, sockets: &[Socket]) -
         if !added.contains(&e) {
             continue;
         }
-        let (Some(p), Some(tf)) = (prefab(world, e), world.get::<crate::entity::Transform>(e)) else { continue };
-        let Some(first) = deduce_socket(sockets, tf.position.into()).filter(|_| data.modules.contains_key(&p)) else { continue };
+        let Some(p) = prefab(world, e).filter(|p| data.modules.contains_key(p)) else { continue };
+        let local = || crate::entity::bounds::local_frame(world, e).0;
+        let Some(first) = recorded_socket(world, e).or_else(|| deduce_socket(sockets, local())) else { continue };
         out.push(Placed { e, prefab: p, first, taken: sockets_taken(world, e) });
     }
     out
+}
+
+/// The socket a module was made at (`AssociatedItemInstance.position`) or saved with.
+/// TODO(exact): a booted save's module deduces its own; the two agree unless the save was edited.
+pub(crate) fn recorded_socket(world: &World, e: Entity) -> Option<usize> {
+    let module = world.get::<crate::entity::saved::Restored>(e)?.0.vehicle_module.as_ref()?;
+    usize::try_from(module.socket_index).ok()
 }
 
 /// port: BaseVehicleModule.GetNumSocketsTaken — its item's `ItemModVehicleModule.socketsTaken`

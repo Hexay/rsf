@@ -175,8 +175,9 @@ impl Containers {
                     return fail(mv);
                 }
                 target = (0..self.0[to].capacity)
-                    .find(|&i| {
-                        !self.0[to].slot_taken(i) && self.can_move_to(defs, &item, parent, to, i, gate)
+                    .find(|&i| match self.0[to].slot(i) {
+                        Some(s) => self.0[to].slots_conflict(defs, &self.0[to].items[s], &item),
+                        None => self.can_move_to(defs, &item, parent, to, i, gate),
                     })
                     .unwrap_or(-1);
             }

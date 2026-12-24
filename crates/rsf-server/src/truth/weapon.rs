@@ -136,6 +136,14 @@ pub struct ModFields {
     pub is_light: bool,
     pub is_silencer: bool,
     pub sight_aim_cone: Modifier,
+    pub projectile_damage: Modifier,
+    pub projectile_distance: Modifier,
+    pub repeat_delay: Modifier,
+}
+
+fn modifier(v: &Value, key: &str) -> Modifier {
+    let m = v.get(key).unwrap_or(&Value::Null);
+    Modifier { enabled: b(m, "enabled", false), offset: f(m, "offset", 0.0), scalar: f(m, "scalar", 1.0) }
 }
 
 /// `BaseLiquidVessel` fields.
@@ -271,14 +279,14 @@ impl WeaponPrefab {
             }),
             water_explosion: is("WaterBall").then(|| s(v, "waterExplosion")).flatten(),
             liquid: super::liquid_weapon::parse(v, chain),
-            weapon_mod: is("ProjectileWeaponMod").then(|| {
-                let m = v.get("sightAimCone").cloned().unwrap_or(Value::Null);
-                ModFields {
-                    needs_on_for_effects: b(v, "needsOnForEffects", false),
-                    is_light: b(v, "isLight", false),
-                    is_silencer: b(v, "isSilencer", false),
-                    sight_aim_cone: Modifier { enabled: b(&m, "enabled", false), offset: f(&m, "offset", 0.0), scalar: f(&m, "scalar", 1.0) },
-                }
+            weapon_mod: is("ProjectileWeaponMod").then(|| ModFields {
+                needs_on_for_effects: b(v, "needsOnForEffects", false),
+                is_light: b(v, "isLight", false),
+                is_silencer: b(v, "isSilencer", false),
+                sight_aim_cone: modifier(v, "sightAimCone"),
+                projectile_damage: modifier(v, "projectileDamage"),
+                projectile_distance: modifier(v, "projectileDistance"),
+                repeat_delay: modifier(v, "repeatDelay"),
             }),
         }
     }

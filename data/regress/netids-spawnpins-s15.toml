@@ -23,12 +23,12 @@ console = false
 "window.sav" = "e9393a14add8b683e013598d21c72eb8e06c49a514be9341df9bb7bac81f9a49"
 
 [expect]
-max_differ = 6
+max_differ = 1
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1742
 max_state_diffs = 116
-max_payload_diffs = 86
+max_payload_diffs = 88
 absent = [
     "rpc clentitythrow missing update @ chainsaw.entity: -",
     "rpc milkcow missing update @ cow: DoDemolish rejected: CanDemolish",
@@ -97,15 +97,13 @@ absent = [
     "rpc rpc_changecode missing rpc updateditemcontainer @ lock.code: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsdismount missing rpc updateditemcontainer @ drumkit.deployed: AntiHack ReloadHack: T-#.#s (paintballgun.entity)",
     "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: RPC_WantsMount: not mounted in the recording [user #]",
-]
-causes = [
-    "ConsoleCommand missing destroy smallcandleset @ -: -",
     "ConsoleCommand missing rpc forceresetrotation @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand missing rpc forceresetrotation @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc onprojectileupdate missing rpc forceresetrotation @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc rpc_wantsmount missing rpc forcepositionto @ minicopter.entity: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc rpc_wantsmount missing rpc forcepositionto @ twitch_rivals_sofa.deployed: RPC_WantsMount: not mounted in the recording [user #]",
 ]
+causes = ["ConsoleCommand missing destroy smallcandleset @ -: -"]
 accepted = [
     "payload≠ 87>86: same-build noise, 86/87/86 on one binary (21706eda0, out/gate/judge-ids.tsv); ceiling at the top of the spread [gate-ceilings-1] — let through: payload≠ 87>86",
     "ballsweep gun aim now exact: residual aimDir ulps spread over more probe fields while actions improve (differ 63->41, 29 causes gone) — let through: probes≠ 1893>1755",
@@ -114,4 +112,5 @@ accepted = [
     "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: probes≠ 1742>345",
     "regress noise: payload≠ 86/86/86/87/87 over 5 runs, ceiling 86→87",
     'RPC was missing on master, now sent; differs by a map note from before the recording, note label "" against absent [fix-wrong-actions-1] — let through: payload≠ 88>87',
+    "6 wrong before, 1 now; #24's ForcePositionTo of a seat change was missing and is now sent, 6.9 mm off (vehicle pose one physics step early, fix-seat-pose follows); #25 leaves the new seat as in vanilla, before it left the old one [stack-1224k] — let through: payload≠ 88>86",
 ]

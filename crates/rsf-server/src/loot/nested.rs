@@ -3,7 +3,12 @@
 //! looted container (`ItemContainer.MarkDirty` → `parent.MarkDirty` → `Item.MarkDirty` → its
 //! container), whose `onDirty` re-sends the panel.
 
-use crate::item::ItemContainer;
+use bevy_ecs::prelude::*;
+
+use crate::gather::give::GiveReason;
+use crate::item::moves::Containers;
+use crate::item::{Item, ItemContainer};
+use crate::truth::ItemDefinitions;
 
 /// port: ItemContainer.FindContainer — `c` itself or a container nested in its items' contents.
 #[crate::probe::hit]
@@ -28,6 +33,37 @@ pub fn container(c: &ItemContainer, uid: u64) -> Option<&ItemContainer> {
         .find_map(|n| container(n, uid))
 }
 
+/// `PlayerInventory.FindContainer` without the open loot: the player's own three, nested included.
+pub fn find(cs: &Containers, uid: u64) -> Option<&ItemContainer> {
+    cs.0.iter().find_map(|c| container(c, uid))
+}
+
+fn first<'a>(c: &'a ItemContainer, want: &impl Fn(&Item) -> bool) -> Option<&'a Item> {
+    c.items.iter().find(|i| want(i)).or_else(|| c.items.iter().filter_map(|i| i.contents.as_deref()).find_map(|n| first(n, want)))
+}
+
+/// `PlayerInventory.FindItemByUID`: main, belt, wear, each with its items' contents.
+pub fn item(cs: &Containers, uid: u64) -> Option<&Item> {
+    cs.0.iter().find_map(|c| first(c, &|i| i.uid == uid))
+}
+
+pub fn item_mut(cs: &mut Containers, uid: u64) -> Option<&mut Item> {
+    let holder = cs.0.iter_mut().find_map(|c| holder_mut(c, uid))?;
+    let i = holder.find(uid)?;
+    Some(&mut holder.items[i])
+}
+
+/// `ItemContainer.parent`: the item whose contents container `uid` is.
+pub fn owner(cs: &Containers, uid: u64) -> Option<&Item> {
+    cs.0.iter().find_map(|c| first(c, &|i| i.contents.as_deref().is_some_and(|n| n.uid == uid)))
+}
+
+/// `Item.parent` of the player's item `uid`, nested included.
+pub fn parent(cs: &Containers, uid: u64) -> Option<&ItemContainer> {
+    let top = cs.0.iter().find(|c| c.find(uid).is_some());
+    top.or_else(|| cs.0.iter().find_map(|c| first(c, &|i| i.contents.as_deref().is_some_and(|n| n.find(uid).is_some())))?.contents.as_deref())
+}
+
 /// The container directly holding item `uid` (`FindItemByUID` → its `parent`), nested included.
 pub fn holder_mut(c: &mut ItemContainer, uid: u64) -> Option<&mut ItemContainer> {
     if c.find(uid).is_some() {
@@ -37,6 +73,32 @@ pub fn holder_mut(c: &mut ItemContainer, uid: u64) -> Option<&mut ItemContainer>
         .iter_mut()
         .filter_map(|i| i.contents.as_deref_mut())
         .find_map(|n| holder_mut(n, uid))
+}
+
+/// Where MoveToContainer without a slot meets an attachment `item` conflicts with, before a free
+/// slot that takes it: the swap's target.
+pub fn conflict_slot(c: &ItemContainer, defs: &ItemDefinitions, item: &Item) -> Option<i32> {
+    let first = (0..c.capacity).find(|&i| match c.slot(i) {
+        Some(s) => c.slots_conflict(defs, &c.items[s], item),
+        None => c.can_accept_item(defs, item, i),
+    })?;
+    c.slot_taken(first).then_some(first)
+}
+
+/// Item.RemoveConflictingSlots, first half: the attachments the arrived item `uid` pushes out of `c`.
+pub fn take_conflicting(c: &mut ItemContainer, defs: &ItemDefinitions, uid: u64) -> Vec<Item> {
+    let Some(new) = c.find(uid).map(|i| c.items[i].clone()) else { return Vec::new() };
+    let out: Vec<u64> = c.items.iter().filter(|i| i.uid != uid && c.slots_conflict(defs, i, &new)).map(|i| i.uid).collect();
+    out.into_iter().filter_map(|i| c.remove(i)).collect()
+}
+
+/// Item.RemoveConflictingSlots, second half: `BasePlayer.GiveItem` of each.
+/// TODO(exact): vanilla gives them before a swap's displaced item lands, so one can take its slot.
+pub fn give_conflicting(world: &mut World, player: Entity, items: Vec<Item>) {
+    for mut item in items {
+        crate::entity::held_parent::on_left_player(world, &mut item);
+        crate::gather::give::give_item(world, player, item, GiveReason::Generic);
+    }
 }
 
 /// port: ItemContainer.MarkDirty's parent chain — whether `c` or any container under it changed

@@ -7,7 +7,7 @@
 use std::collections::HashMap;
 
 use bevy_ecs::prelude::*;
-use rsf_ai::livestock::{Convars, Livestock};
+use rsf_ai::livestock::Livestock;
 use rsf_proto::generated::protobuf::Entity as ProtoEntity;
 
 use super::world_env::WorldEnv;
@@ -72,7 +72,6 @@ pub fn tick(world: &mut World, e: Entity, all: &mut HashMap<u64, Condition>, sta
     let mut o = Livestock {
         genes: super::sync::of(world, e).genes,
         needs: needs.iter().map(|n| n.0).collect(),
-        // TODO(exact): RefreshHusbandryClocks / OnAgeTimerStarted set it at runtime; ours keeps the loaded value
         decay_started: rec.is_some_and(|l| l.decay_started),
         breeding_paused: st.breeding_paused,
         ..Livestock::default()
@@ -82,7 +81,8 @@ pub fn tick(world: &mut World, e: Entity, all: &mut HashMap<u64, Condition>, sta
     o.life.condition_seconds_skipped = st.seconds_skipped;
     let night = crate::metabolism::sun::is_night(world);
     let writes = st.health_writes;
-    o.tick_condition(&mut WorldEnv { world, e, night, writes, pre_spawn: false, out: Default::default() }, &Convars::default(), dt);
+    let cv = super::convars::of(world);
+    o.tick_condition(&mut WorldEnv { world, e, night, writes, pre_spawn: false, out: Default::default() }, &cv, dt);
     *st = Condition {
         breeding_paused: o.breeding_paused,
         unsent_health: o.life.condition_unsent_health,
@@ -108,20 +108,48 @@ pub fn unsent_health(world: &World, e: Entity) -> f32 {
     pin.map_or(0.0, |(bits, _)| f32::from_bits(bits))
 }
 
-/// `e`'s condition state as loaded (a first tick's), with `conditionUnsentHealth = h`; it replaces
-/// any state held for `e`'s net id.
-fn set_unsent_health(world: &mut World, e: Entity, h: f32) -> Result<(), String> {
+/// A vector's recorded field on `e`'s condition state, as loaded until the first one set; the health is
+/// then known, so a tick writes it.
+fn set(world: &mut World, e: Entity, f: impl FnOnce(&mut Condition)) -> Result<(), String> {
     let id = world.get::<Networkable>(e).ok_or("no Networkable")?.id.0;
-    let st = Condition { unsent_health: h, ..Condition::loaded(world, e, id, Start::Pinned(None)) };
-    world.get_resource_mut::<SpawnPins>().ok_or("no SpawnPins")?.clocks.conditions.insert(id, st);
+    let loaded = Condition { health_writes: true, ..Condition::loaded(world, e, id, Start::Known) };
+    f(world.get_resource_mut::<SpawnPins>().ok_or("no SpawnPins")?.clocks.conditions.entry(id).or_insert(loaded));
     Ok(())
+}
+
+fn float(v: &serde_json::Value) -> Result<f32, String> {
+    rsf_vectors::format::f32_of(v).ok_or_else(|| "not a float".to_owned())
 }
 
 crate::probe::inventory::submit! {
     crate::watch::Field {
         path: "conditionUnsentHealth",
         read: |w, e| super::lifecycle::is_livestock(w, e).then(|| crate::probe::V::F32(unsent_health(w, e))),
-        set: Some(|w, e, v| set_unsent_health(w, e, rsf_vectors::format::f32_of(v).ok_or("not a float")?)),
+        set: Some(|w, e, v| float(v).and_then(|v| set(w, e, |c| c.unsent_health = v))),
+    }
+}
+
+crate::probe::inventory::submit! {
+    crate::watch::Field {
+        path: "conditionSecondsSpent",
+        read: |w, e| state(w, e).map(|c| crate::probe::V::F32(c.seconds_spent)),
+        set: Some(|w, e, v| float(v).and_then(|v| set(w, e, |c| c.seconds_spent = v))),
+    }
+}
+
+crate::probe::inventory::submit! {
+    crate::watch::Field {
+        path: "conditionSecondsSkipped",
+        read: |w, e| state(w, e).map(|c| crate::probe::V::F32(c.seconds_skipped)),
+        set: Some(|w, e, v| float(v).and_then(|v| set(w, e, |c| c.seconds_skipped = v))),
+    }
+}
+
+crate::probe::inventory::submit! {
+    crate::watch::Field {
+        path: "breedingPaused",
+        read: |w, e| state(w, e).map(|c| crate::probe::V::Bool(c.breeding_paused)),
+        set: Some(|w, e, v| v.as_bool().ok_or_else(|| "not a bool".to_owned()).and_then(|v| set(w, e, |c| c.breeding_paused = v))),
     }
 }
 

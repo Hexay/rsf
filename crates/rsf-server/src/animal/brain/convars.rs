@@ -48,7 +48,7 @@ pub struct AiConvars {
     /// `rsf.livestock.ai <prefabs.jsonl>`: the shadow's own `rsf.ai` prefab data for its senses
     /// (`rsf.ai` also starts the brains).
     pub livestock_ai: Option<PathBuf>,
-    /// `rsf.livestock.live 1`: the restored herd's FSMs drive it (pose, flags, sends) and its
+    /// `rsf.livestock.live 1` (replays only; a server's herd always is live): the restored herd's FSMs drive it (pose, flags, sends) and its
     /// `herd_state`/`herd_flag` pins are dropped (`brain::livestock`).
     pub livestock_live: bool,
     /// `rsf.wolf.live 0`: Wolf2 brains get no predator graph and stay pinned. On (the default) they

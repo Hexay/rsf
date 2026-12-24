@@ -99,8 +99,9 @@ fn contents_survive_save_and_load() {
     let jug = w.get::<PlayerInventory>(me).unwrap().containers.item(uid).cloned().unwrap();
     let saved = save_item(&jug);
     let loaded = load_item(&saved, w.resource::<ItemDefinitions>()).unwrap();
-    // `dirty` and `unsent` together are vanilla's `dirty`
-    let vanilla = |c: &crate::item::ItemContainer| crate::item::ItemContainer { dirty: c.dirty || c.unsent, unsent: false, ..c.clone() };
-    assert_eq!(loaded.contents.as_deref().map(vanilla), jug.contents.as_deref().map(vanilla));
+    // ItemContainer.Load ends in `dirty = true`; the jug's own mark went with the last inventory send
+    assert!(loaded.contents.as_deref().unwrap().dirty);
+    let settled = |c: &crate::item::ItemContainer| crate::item::ItemContainer { dirty: false, unsent: false, ..c.clone() };
+    assert_eq!(loaded.contents.as_deref().map(settled), jug.contents.as_deref().map(settled));
     assert_eq!(save_item(&loaded), saved);
 }

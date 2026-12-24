@@ -158,14 +158,7 @@ fn consume_fuel_item(world: &mut World, e: Entity) -> bool {
     let Some(uid) = world.get::<LootInventory>(e).and_then(|inv| inv.0.slot(0).map(|i| &inv.0.items[i])).filter(|it| it.amount >= 1).map(|it| it.uid) else {
         return false;
     };
-    let n = crate::plugins::item_hooks::item_use_in(world, e, uid, 1);
-    let Some(mut inv) = world.get_mut::<LootInventory>(e) else { return false };
-    let Some(i) = inv.0.find(uid) else { return false };
-    let gone = crate::item::take::use_item(&mut inv.0.items[i], n);
-    inv.0.dirty = true;
-    if gone {
-        crate::item::removes::queue_loot(world, e, uid);
-    }
+    crate::vehicle::engine::torpedo::use_storage_item(world, e, uid);
     update_has_fuel_flag(world, e);
     true
 }

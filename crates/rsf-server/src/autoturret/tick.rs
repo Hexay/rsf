@@ -9,7 +9,6 @@ use super::{Brain, aim, fire, scan, time};
 use crate::clocks::sentry::fire as sentry_fire;
 use crate::clocks::sentry::geom;
 use crate::clocks::sentry::scan::aim_offset;
-use crate::deployable::ctx;
 use crate::guns::magazine::{Magazine, ammo_def};
 use crate::truth::projectile::WeaponFields;
 
@@ -72,13 +71,12 @@ pub fn target_tick(world: &mut World, e: Entity, b: &mut Brain) {
     }
     let pk = super::scan::peacekeeper(world, e);
     fire::fire_attached_gun(world, e, b, w, pk.then_some(t), 1.0, speed);
-    let flags = ctx::flags(world, w);
     let delay = if f.is_burst_weapon && !f.can_change_fire_modes {
         b.weapon.burst_fired += 1;
         let left = world.get::<Magazine>(w).is_some_and(|m| m.contents > 0);
         if b.weapon.burst_fired < 3 && left {
             let next_attack = world.get::<crate::entity::attack::AttackCooldown>(w).map_or(f32::NEG_INFINITY, |c| c.next_attack_time);
-            crate::guns::fire::scale_repeat_delay(&f, flags, f.repeat_delay).max(next_attack - now as f32)
+            crate::guns::fire::scale_repeat_delay(world, w, &f, f.repeat_delay).max(next_attack - now as f32)
         } else {
             b.weapon.burst_fired = 0;
             (f.repeat_delay * 2.0).max(0.4)
@@ -86,7 +84,7 @@ pub fn target_tick(world: &mut World, e: Entity, b: &mut Brain) {
     } else {
         b.weapon.burst_fired = 0;
         let d = if f.automatic { f.repeat_delay } else { f.repeat_delay * 1.5 };
-        crate::guns::fire::scale_repeat_delay(&f, flags, d)
+        crate::guns::fire::scale_repeat_delay(world, w, &f, d)
     };
     b.next_shot = now + f64::from(delay);
     b.weapon.out_of_ammo_update = true;

@@ -72,16 +72,16 @@ fn a_trough_fills_to_its_ceiling_an_item_at_a_time() {
     let (p, mut stored, mut fullness) = (Params::default(), 0.0, 0.5);
     let worth = 100.0 * 0.0021;
 
-    feed::graze_trough(w, trough, &p, &mut stored, &mut fullness, 0.004);
+    feed::graze_trough(w, e, trough, &p, &mut stored, &mut fullness, 0.004);
     assert_eq!((fullness, stored), (0.5 + 0.004, worth - 0.004));
     assert_eq!(amounts(w, e), [5, 1], "one of the feed, none of the treat");
-    feed::graze_trough(w, trough, &p, &mut stored, &mut fullness, 0.004);
+    feed::graze_trough(w, e, trough, &p, &mut stored, &mut fullness, 0.004);
     assert_eq!(amounts(w, e), [5, 1], "the stored rest first");
-    feed::graze_trough(w, trough, &p, &mut stored, &mut fullness, 10.0);
+    feed::graze_trough(w, e, trough, &p, &mut stored, &mut fullness, 10.0);
     assert!((fullness - 0.8).abs() < 1e-6, "{fullness}: grass alone goes past the ceiling");
     assert_eq!(amounts(w, e), [5, 0], "used up, listed until DoRemoves");
     let left = stored;
-    feed::graze_trough(w, trough, &p, &mut stored, &mut fullness, 10.0);
+    feed::graze_trough(w, e, trough, &p, &mut stored, &mut fullness, 10.0);
     assert_eq!(stored, left, "full");
 }
 
@@ -89,11 +89,11 @@ fn a_trough_fills_to_its_ceiling_an_item_at_a_time() {
 fn an_empty_trough_gives_what_is_stored() {
     let mut h = world();
     let w = h.sim.world_mut();
-    let (_, trough) = holding(w, TROUGH, 0.0, &[(TREAT, 5)]);
+    let (e, trough) = holding(w, TROUGH, 0.0, &[(TREAT, 5)]);
     let p = Params::default();
-    assert_eq!(feed::can_eat_from(w, trough, &p), None);
+    assert_eq!(feed::can_eat_from(w, e, trough, &p), None);
     let mut stored = 0.001;
-    assert_eq!(feed::take_trough_fullness(w, trough, &p, &mut stored, 0.004), 0.001);
+    assert_eq!(feed::take_trough_fullness(w, e, trough, &p, &mut stored, 0.004), 0.001);
     assert_eq!(stored, 0.0);
 }
 
@@ -106,10 +106,10 @@ fn a_thirsty_animal_drinks_its_share_of_fresh_water_only() {
     assert_eq!(drink, 150);
     let (e, barrel) = holding(w, BARREL, 0.0, &[(WATER, 200)]);
     let (_, salt) = holding(w, BARREL, 2.0, &[(SALT, 200)]);
-    assert_eq!(feed::can_drink_from(w, salt, drink), None);
-    feed::consume_from_barrel(w, barrel, drink);
+    assert!(!feed::can_drink_from(w, e, salt, drink));
+    feed::consume_from_barrel(w, e, barrel, drink);
     assert_eq!(amounts(w, e), [50]);
-    feed::consume_from_barrel(w, barrel, drink);
+    feed::consume_from_barrel(w, e, barrel, drink);
     assert_eq!(amounts(w, e), [50], "less than a drink left");
 }
 

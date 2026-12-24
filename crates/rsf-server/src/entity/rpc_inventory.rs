@@ -13,6 +13,7 @@ use crate::building::errors::show_toast;
 use crate::item::{Item, item_flags};
 use crate::item::gate::Gate;
 use crate::item::moves::{BELT, Containers, MAIN, MoveOpts, Moving, WEAR};
+use crate::loot::nested;
 use crate::plugins::action_hooks::MoveArgs;
 use crate::truth::ItemDefinitions;
 
@@ -46,14 +47,15 @@ pub fn move_item(world: &mut World, player: Entity, args: &[u8]) -> NetResult<()
         return Ok(());
     };
     let cs = &inv.containers;
-    let Some((from, i)) = cs.find(uid) else {
+    let (Some(parent), Some(item)) = (nested::parent(cs, uid), nested::item(cs, uid).cloned()) else {
         tracing::debug!(target: "rsf_server::validate", "MoveItem: no item {uid}");
         show_toast(world, player, INVALID_ITEM, &[]);
         return Ok(());
     };
-    let item = cs.0[from].items[i].clone();
-    let locked = item.has_flag(item_flags::IS_LOCKED) || cs.0[from].is_locked();
-    let (max_stack, active, from_uid) = (cs.0[from].max_stackable(&item), inv.active_item == uid, cs.0[from].uid);
+    let locked = item.has_flag(item_flags::IS_LOCKED) || parent.is_locked();
+    let (max_stack, active, from_uid) = (parent.max_stackable(&item), inv.active_item == uid, parent.uid);
+    // None: inside one of the player's items
+    let from = cs.container_of_uid(from_uid);
     let m = MoveArgs { uid, container, slot, amount, modifier };
     if crate::plugins::action_hooks::can_move_item(world, player, &m, None) || locked {
         return Ok(());
@@ -79,29 +81,33 @@ pub fn move_item(world: &mut World, player: Entity, args: &[u8]) -> NetResult<()
         crate::loot::deposit::move_to_loot(world, player, src, 0, uid, -1, item.amount);
         return Ok(());
     }
-    let to = if container == 0 {
-        match ideal_container(world, from, item.itemid) {
+    let to_uid = if container == 0 {
+        match ideal_container(world, player, from, from_uid, &item) {
             Some(c) => c,
-            None => return give_back(world, player, uid, from),
+            None => return give_back(world, player, uid),
         }
     } else {
-        let Some(to) = world
-            .get::<PlayerInventory>(player)
-            .and_then(|i| i.containers.container_of_uid(container))
-        else {
-            match crate::loot::deposit::looted_container(world, player, container) {
-                Some(src) => {
-                    crate::loot::deposit::move_to_loot(world, player, src, container, uid, slot, amount);
-                    server_update(world, player);
-                }
-                None => {
-                    tracing::debug!(target: "rsf_server::validate", "MoveItem: no container {container}");
-                    show_toast(world, player, INVALID_CONTAINER, &[]);
-                }
+        container
+    };
+    let Some(inv) = world.get::<PlayerInventory>(player) else { return Ok(()) };
+    if nested::find(&inv.containers, to_uid).is_none() {
+        match crate::loot::deposit::looted_container(world, player, to_uid) {
+            Some(src) => {
+                crate::loot::deposit::move_to_loot(world, player, src, to_uid, uid, slot, amount);
+                server_update(world, player);
             }
-            return Ok(());
-        };
-        to
+            None => {
+                tracing::debug!(target: "rsf_server::validate", "MoveItem: no container {to_uid}");
+                show_toast(world, player, INVALID_CONTAINER, &[]);
+            }
+        }
+        return Ok(());
+    }
+    let (Some(from), Some(to)) = (from, inv.containers.container_of_uid(to_uid)) else {
+        let m = super::nested_move::Move { uid, from: from_uid, to: to_uid, slot, amount };
+        super::nested_move::run(world, player, &m, &item);
+        server_update(world, player);
+        return Ok(());
     };
     // SplitItem → CreateByItemID takes the next uid only when it splits.
     let split_uid = (item.amount > amount).then(|| world.resource_mut::<NetIds>().take().0);
@@ -119,22 +125,7 @@ pub fn move_item(world: &mut World, player: Entity, args: &[u8]) -> NetResult<()
         }
     });
     let after = item_places(world, player);
-    // Re-parented: a move to another container, and both items of a swap (even within one
-    // container); a plain reposition keeps its parent. The displaced item goes first.
-    let changed: Vec<(u64, bool)> = before
-        .iter()
-        .filter_map(|&(i, c, s)| {
-            let &(_, c2, s2) = after.iter().find(|a| a.0 == i)?;
-            (c2 != c || s2 != s).then_some((i, c2 != c))
-        })
-        .collect();
-    let swap = changed.len() >= 2;
-    let mut moved: Vec<u64> = changed
-        .into_iter()
-        .filter(|&(_, other_container)| other_container || swap)
-        .map(|(i, _)| i)
-        .collect();
-    moved.sort_by_key(|&i| i == uid);
+    let moved = reparented(&before, &after, uid);
     let split = split_uid.and_then(|s| after.iter().find(|a| a.0 == s).copied());
     // A split parked in the source container first gets its held entity there, then swaps:
     // MoveToContainer's RemoveFromContainer + insert re-parent it once more.
@@ -163,6 +154,23 @@ fn split_parks(world: &World, player: Entity, item: &Item, from: usize, to: usiz
         .is_some_and(|s| !cs.can_stack(defs, item, Some(from), &cs.0[to].items[s], &mut Gate::open()))
 }
 
+/// The items of a move (each with its container and slot) that were re-parented: a move to another
+/// container, and both items of a swap (even within one container); a plain reposition keeps its
+/// parent. The displaced item goes first.
+pub(super) fn reparented<C: PartialEq + Copy>(before: &[(u64, C, i32)], after: &[(u64, C, i32)], uid: u64) -> Vec<u64> {
+    let changed: Vec<(u64, bool)> = before
+        .iter()
+        .filter_map(|&(i, c, s)| {
+            let &(_, c2, s2) = after.iter().find(|a| a.0 == i)?;
+            (c2 != c || s2 != s).then_some((i, c2 != c))
+        })
+        .collect();
+    let swap = changed.len() >= 2;
+    let mut moved: Vec<u64> = changed.into_iter().filter(|&(_, other)| other || swap).map(|(i, _)| i).collect();
+    moved.sort_by_key(|&i| i == uid);
+    moved
+}
+
 /// Each of the player's items with its container and slot.
 fn item_places(world: &World, player: Entity) -> Vec<(u64, usize, i32)> {
     world.get::<PlayerInventory>(player).map_or_else(Vec::new, |inv| {
@@ -177,7 +185,7 @@ fn item_places(world: &World, player: Entity) -> Vec<(u64, usize, i32)> {
 
 /// The split/move tail of MoveItem on one inventory.
 #[allow(clippy::too_many_arguments)]
-fn move_within(
+pub(super) fn move_within(
     defs: &ItemDefinitions,
     cs: &mut Containers,
     uid: u64,
@@ -252,35 +260,42 @@ fn merge_back(cs: &mut Containers, uid: u64, from: usize, n: i32) {
     }
 }
 
-/// port: BasePlayer.GetIdealContainer — the player's own branch: wearables with
-/// `equipOnRightClick` to wear (TODO: the flag is not in the truth dump; every wearable is
-/// treated so), main → belt, wear and belt → main.
+/// port: BasePlayer.GetIdealContainer — the player's own branch: the active item's contents where
+/// they accept it (a mod into the gun in hand), wearables with `equipOnRightClick` to wear (TODO: the
+/// flag is not in the truth dump; every wearable is treated so), main → belt, wear and belt → main,
+/// none from inside an item. TODO(exact): `ItemMoveModifier.BackpackOpen`.
 #[crate::probe::hit]
-fn ideal_container(world: &World, from: usize, itemid: i32) -> Option<usize> {
-    let wearable = world
-        .resource::<ItemDefinitions>()
-        .get(itemid)
-        .is_some_and(|d| d.wearable);
-    if wearable && from != WEAR {
-        return Some(WEAR);
+fn ideal_container(world: &World, player: Entity, from: Option<usize>, from_uid: u64, item: &Item) -> Option<u64> {
+    let (inv, defs) = (world.get::<PlayerInventory>(player)?, world.resource::<ItemDefinitions>());
+    let cs = &inv.containers;
+    let held = cs.item(inv.active_item).and_then(|i| i.contents.as_deref());
+    if let Some(c) = held.filter(|c| c.uid != from_uid && c.capacity > 0 && c.can_accept_item(defs, item, -1)) {
+        return Some(c.uid);
+    }
+    let in_worn_backpack = || nested::owner(cs, from_uid).is_some_and(|b| cs.0[WEAR].find(b.uid).is_some());
+    if defs.get(item.itemid).is_some_and(|d| d.wearable) && from != Some(WEAR) && (from.is_some() || !in_worn_backpack()) {
+        return Some(cs.0[WEAR].uid);
     }
     match from {
-        MAIN => Some(BELT),
-        WEAR | BELT => Some(MAIN),
+        Some(MAIN) => Some(cs.0[BELT].uid),
+        Some(WEAR | BELT) => Some(cs.0[MAIN].uid),
         _ => None,
     }
 }
 
 /// `GiveItem(item, modifier)` when no ideal container exists.
-fn give_back(world: &mut World, player: Entity, uid: u64, from: usize) -> NetResult<()> {
-    world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
-        if let Some(mut inv) = world.get_mut::<PlayerInventory>(player)
-            && let Some(item) = inv.containers.0[from].remove(uid)
-            && let Err(item) = inv.containers.give(&defs, item.clone(), None)
-        {
-            _ = inv.containers.0[from].insert(item);
-        }
+fn give_back(world: &mut World, player: Entity, uid: u64) -> NetResult<()> {
+    let given = world.resource_scope(|world, defs: Mut<ItemDefinitions>| {
+        let mut inv = world.get_mut::<PlayerInventory>(player)?;
+        let mut next = inv.containers.clone();
+        let item = next.0.iter_mut().find_map(|c| nested::holder_mut(c, uid))?.remove(uid)?;
+        next.give(&defs, item, None).ok()?;
+        inv.containers = next;
+        Some(())
     });
+    if given.is_some() {
+        super::held_parent::moved_within_player(world, player, uid);
+    }
     server_update(world, player);
     Ok(())
 }

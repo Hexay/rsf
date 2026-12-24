@@ -48,6 +48,32 @@ pub fn bite(world: &mut World, b: &BitePin) {
     let from = pos(attacker.unwrap_or(t));
     let mut info = HitInfo::new_damage(attacker, t, b.damage_type, b.damage, pos(t), from);
     crate::melee::on_attacked(world, t, &mut info);
+    if let Some(a) = attacker.filter(|&a| has_tiger_fsm(world, a)) {
+        deadly_attack_landed(world, a, t);
+    }
+}
+
+/// `TigerFSM` attacks with `State_DeadlyAttack`.
+fn has_tiger_fsm(world: &World, e: Entity) -> bool {
+    world
+        .get::<Networkable>(e)
+        .and_then(|n| world.resource::<crate::truth::Prefabs>().get(n.prefab_id))
+        .is_some_and(|p| p.is("Tiger") || p.is("Panther"))
+}
+
+/// `State_DeadlyAttack.DoDamage` after its `OnAttacked`: the impact sound to the owner's group, a player pushed away.
+fn deadly_attack_landed(world: &mut World, a: Entity, t: Entity) {
+    let sound = world.resource::<crate::truth::StringPool>().get("RPC_PlayNPCAttackImpactSound");
+    crate::entity::rpc::rpc_to_group(world, a, sound, Vec::new());
+    if world.get::<Player>(t).is_none() || crate::npc::is(world, t) {
+        return;
+    }
+    let at = |e: Entity| world.get::<Transform>(e).map_or([0.0; 3], |t| [t.position.x, t.position.y, t.position.z]);
+    let q = crate::entity::bounds::rotation_of(world, a);
+    let q = [q.x, q.y, q.z, q.w];
+    let (right, forward) = (rsf_ai::math::rotate(q, [1.0, 0.0, 0.0]), rsf_ai::math::rotate(q, [0.0, 0.0, 1.0]));
+    let [x, y, z] = rsf_ai::fsm::states::predator::deadly_push(at(a), right, forward, at(t));
+    crate::entity::player_misc::do_push(world, t, crate::math::Vec3 { x, y, z });
 }
 
 /// A livestock attacker with `herd_blow` records: `livestock::kick` lands its blows, so its probed

@@ -5,6 +5,7 @@
 //! `herd_familiar`, tools/tap HerdTap). `TimeSince`s are `Time.time` stamps (ticks' `tt`).
 
 use bevy_ecs::prelude::*;
+use rsf_ai::livestock::Convars;
 use rsf_proto::generated::protobuf::{Entity as ProtoEntity, LivestockAcquaintance};
 
 use super::husbandry::trust;
@@ -15,8 +16,6 @@ use crate::math::mathf;
 
 const MAX_ACQUAINTANCES: usize = 8;
 const PROBATION_TIMEOUT: f32 = 60.0;
-/// `Livestock.familiarityForgetScale`.
-const FORGET_SCALE: f32 = 3.0;
 /// `TrustedNearbyTimeout`: `SenseComponent.maxRefreshIntervalSeconds` × 2.
 const TRUSTED_NEARBY_TIMEOUT: f32 = 2.0;
 /// `IsLeadable`'s flag (Reserved16).
@@ -113,9 +112,10 @@ impl Familiarity {
     /// port: Rust.Ai.Gen2.LivestockAnimal.TickFamiliarity — `elapsed` is `lastFamiliarityTick`, reset with
     /// `lastNeedsTick` in the same job: the needs tick's dt. Whether any acquaintance decayed.
     #[crate::probe::hit]
-    pub fn tick(&mut self, now: f32, elapsed: f32, max_trust: f32) -> bool {
-        let Some(slots) = self.slots.as_mut().filter(|_| elapsed > 0.0) else { return false };
-        let forget = elapsed / FORGET_SCALE;
+    pub fn tick(&mut self, now: f32, elapsed: f32, cv: &Convars) -> bool {
+        let (scale, max_trust) = (cv.familiarity_forget_scale, cv.max_trust);
+        let Some(slots) = self.slots.as_mut().filter(|_| elapsed > 0.0 && scale > 0.0) else { return false };
+        let forget = elapsed / scale;
         let mut decayed = false;
         for a in slots.iter_mut() {
             if a.user != 0 && a.seconds < max_trust && now - a.credited > TRUSTED_NEARBY_TIMEOUT {
@@ -236,8 +236,8 @@ pub fn tick(world: &mut World, e: Entity, at: f32, dt: f32) {
     if world.get::<Familiarity>(e).is_none() && world.get::<Restored>(e).and_then(|r| r.0.livestock_animal.as_deref()).is_none_or(|l| l.acquaintances.is_empty()) {
         return;
     }
-    let max_trust = trust(world)[3];
-    if state(world, e).is_some_and(|mut f| f.tick(at, dt, max_trust)) {
+    let cv = super::convars::of(world);
+    if state(world, e).is_some_and(|mut f| f.tick(at, dt, &cv)) {
         refresh_husbandry_clocks(world, e, at);
     }
 }

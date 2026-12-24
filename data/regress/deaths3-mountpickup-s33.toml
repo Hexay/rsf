@@ -24,7 +24,7 @@ frame_grid = true
 "window.sav" = "36bac9277e56d82950126884973011c7c01a15de8edb55350a273b8fb05dd9b8"
 
 [expect]
-max_differ = 14
+max_differ = 11
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 365
@@ -70,10 +70,11 @@ absent = [
     "rpc playerattack extra rpc signalfromserverex @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc server_adminupdateidentifier extra rpc signalfromserverex @ 1module_taxi: ClanManager.Server_GetInvitations: CallsPerSecond(#)",
     "rpc server_getinvitations extra rpc signalfromserverex @ clan_manager: ClanManager.Server_GetInvitations: CallsPerSecond(#)",
+    "rpc server_getlogs missing rpc client_receiveactionresult @ clan_manager: -",
+    "ConsoleCommand extra rpc signalfromserverex @ -: -",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra rpc signalfromserverex @ -: -",
     "ConsoleCommand extra rpc updatehackprogress @ -: -",
     "ConsoleCommand missing destroy bandage.entity @ -: player hurt: # type # health # [player #]",
     "rpc itemcmd extra rpc client_receiveteaminfo @ -: -",
@@ -82,7 +83,6 @@ causes = [
     "rpc reqlighttoggle missing rpc updateditemcontainer @ -: player hurt: #.# type # health #.# [player #]",
     "rpc requestjoingesture missing update @ player: player hurt: # type # health #.# [player #]",
     "rpc server_getlogs missing effect metal1 @ clan_manager: -",
-    "rpc server_getlogs missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc sv_requestfile missing spawn 50cal.single.entity @ lr300.entity: -",
     "rpc useself extra console chat.add @ syringe_medical.entity: RPC #: IsActiveItem failed",
 ]

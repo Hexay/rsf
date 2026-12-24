@@ -6,7 +6,7 @@ use rsf_plugins::{ContainerSet, EntityWrite, ItemGive, WRITE_FLAGS, WRITE_HEALTH
 
 use crate::combat::corpse::PlayerCorpse;
 use crate::entity::player::Player;
-use crate::entity::{NetId, NetIndex, NetworkDirty, PositionDirty, Transform};
+use crate::entity::{NetId, NetIndex, NetworkDirty, PositionDirty};
 use crate::gather::give::GiveReason;
 use crate::item::ItemContainer;
 use crate::loot::LootInventory;
@@ -22,8 +22,9 @@ pub(super) fn entity(world: &mut World, w: EntityWrite) {
             let to = Vec3::new(w.value[0], w.value[1], w.value[2]);
             if player {
                 crate::entity::antihack::teleport_unrouted(world, e, to);
-            } else if let Some(mut tf) = world.get_mut::<Transform>(e) {
-                tf.position = to;
+            } else {
+                // TODO(exact): inside ServerMgr's player cycle (autoSyncTransforms off) queries see it from the next sync on
+                crate::entity::root_pose::assign_position(world, e, to.into());
                 world.entity_mut(e).insert((PositionDirty, NetworkDirty));
             }
         }

@@ -23,7 +23,7 @@ console = false
 "window.sav" = "5ed92d882d3146a67054390444b3ee5909bd491fd6e72e9dcba055c89218cebe"
 
 [expect]
-max_differ = 77
+max_differ = 75
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
@@ -187,6 +187,8 @@ absent = [
     "rpc playerattack extra rpc forcepositiontoparentoffset @ player: player hurt: # type # health #.# [player #]",
     "rpc rpc_wantsmount extra rpc forcepositiontoparentoffset @ chair.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_getlogs extra rpc forcepositiontoparentoffset @ clan_manager: RPC_WantsMount: IsVisible(#)",
+    "rpc server_createrole missing rpc client_receiveactionresult @ clan_manager: -",
+    "rpc server_invite missing rpc client_receiveactionresult @ clan_manager: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -233,9 +235,7 @@ causes = [
     "rpc rpc_assist missing spawn pistol_revolver.entity @ -: MoveItem: no item #",
     "rpc rpc_reqremovehood extra update @ player: BasePlayer.RPC_ReqRemoveHood: IsVisible(#.#)",
     "rpc selectedrpsoption extra rpc client_remotecancelledgesture @ -: -",
-    "rpc server_createrole missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_getlogs extra destroy pistol_revolver.entity @ clan_manager: -",
-    "rpc server_invite missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_onclientdemorecordingstatechanged extra rpc client_remotecancelledgesture @ -: -",
     "rpc server_onclientdemorecordingstatechanged missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_removepointofinterest missing spawn pistol_revolver.entity @ -: MoveItem: no item #",

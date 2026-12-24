@@ -25,9 +25,18 @@ pub enum Removal {
     Restrictor(Entity),
 }
 
-/// port: ItemManager.RemoveItem of a storage's used-up item, which stays listed until DoRemoves.
+/// port: Item.Remove of a storage's item, once: at 0 and out of its slot now (no save lists it), out of
+/// `itemList` at DoRemoves. It marks nothing dirty.
 #[crate::probe::hit]
 pub fn queue_loot(world: &mut World, storage: Entity, uid: u64) {
+    if let Some(mut c) = world.get_mut::<crate::loot::LootInventory>(storage)
+        && let Some(i) = c.0.find(uid)
+    {
+        if !c.0.items[i].is_valid() {
+            return;
+        }
+        c.0.items[i].set_removed();
+    }
     world.get_resource_or_init::<ItemRemoves>().0.push(Removal::Loot(storage, uid));
 }
 

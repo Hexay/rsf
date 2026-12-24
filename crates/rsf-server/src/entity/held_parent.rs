@@ -4,11 +4,15 @@
 
 use bevy_ecs::prelude::*;
 
-use super::held::{clear_owner_player, set_owner_player, spawn};
+use rsf_physics::Vec3;
+
+use super::held::{attach_to_entity, clear_owner_player, set_owner_player, spawn};
 use super::inventory::PlayerInventory;
 use super::{NetId, NetIndex, kill};
 use crate::item::Item;
-use crate::truth::ItemDefinitions;
+use crate::loot::nested;
+use crate::truth::items::def_flags;
+use crate::truth::{ItemDefinitions, StringPool};
 
 fn player_only(world: &World, itemid: i32) -> bool {
     world
@@ -21,11 +25,7 @@ fn player_only(world: &World, itemid: i32) -> bool {
 /// held entity creates one (`CreateEntity`); then `ParentToPlayer` → SetOwnerPlayer.
 #[crate::probe::hit]
 pub fn on_given_to_player(world: &mut World, player: Entity, item_uid: u64) {
-    let Some((itemid, held)) = world
-        .get::<PlayerInventory>(player)
-        .and_then(|inv| inv.containers.item(item_uid))
-        .map(|i| (i.itemid, i.held_entity))
-    else {
+    let Some((itemid, held)) = item_of(world, player, item_uid).map(|i| (i.itemid, i.held_entity)) else {
         return;
     };
     let mut held = held;
@@ -35,22 +35,64 @@ pub fn on_given_to_player(world: &mut World, player: Entity, item_uid: u64) {
         };
         super::holster::watch_added(world, player);
         held = spawn(world, prefab, item_uid).0;
-        if let Some(mut inv) = world.get_mut::<PlayerInventory>(player)
-            && let Some((c, i)) = inv.containers.find(item_uid)
-        {
-            inv.containers.0[c].items[i].held_entity = held;
-        }
+        set_held_entity(world, player, item_uid, held);
     }
-    if held != 0 {
+    let onto = parent_item(world, player, item_uid);
+    if let Some(gun) = &onto {
+        parent_to_parent(world, player, gun, itemid, NetId(held));
+    } else if held != 0 {
         set_owner_player(world, NetId(held), player);
     }
-    if let Some(item) = world
-        .get::<PlayerInventory>(player)
-        .and_then(|inv| inv.containers.item(item_uid))
-        .cloned()
-    {
+    if let Some(item) = item_of(world, player, item_uid).cloned() {
         super::associated::update_parent(world, &item, Some(player));
-        crate::persist::held_saving::set_parent(world, &item, Some(player));
+        match onto {
+            Some(gun) => crate::persist::held_saving::set_mod_parent(world, &gun),
+            None => crate::persist::held_saving::set_parent(world, &item, Some(player)),
+        }
+    }
+}
+
+fn item_of(world: &World, player: Entity, uid: u64) -> Option<&Item> {
+    nested::item(&world.get::<PlayerInventory>(player)?.containers, uid)
+}
+
+fn set_held_entity(world: &mut World, player: Entity, uid: u64, held: u64) {
+    if let Some(mut inv) = world.get_mut::<PlayerInventory>(player)
+        && let Some(i) = nested::item_mut(&mut inv.containers, uid)
+    {
+        i.held_entity = held;
+    }
+}
+
+/// `item.parentItem`, but for a backpack (`ParentToParent` returns false there).
+fn parent_item(world: &World, player: Entity, uid: u64) -> Option<Item> {
+    let cs = &world.get::<PlayerInventory>(player)?.containers;
+    let i = nested::owner(cs, nested::parent(cs, uid)?.uid)?;
+    let backpack = world.resource::<ItemDefinitions>().get(i.itemid).is_some_and(|d| d.has_flag(def_flags::BACKPACK));
+    (!backpack).then(|| i.clone())
+}
+
+/// `StringPool.Get(ItemModEntity.defaultBone)`, 0 for none.
+pub fn default_bone(world: &World, itemid: i32) -> u32 {
+    let bone = world.resource::<ItemDefinitions>().get(itemid).and_then(|d| d.default_bone.as_deref());
+    bone.map_or(0, |b| world.resource::<StringPool>().get(b))
+}
+
+/// `ItemModEntity.ParentToParent` (onto the parent item's held entity, networked), then
+/// `ItemModSound.OnParentChanged` (the attach sound of a mod put on a weapon).
+/// TODO(exact): a parent item without a held entity leaves the mod's in Limbo.
+fn parent_to_parent(world: &mut World, player: Entity, onto: &Item, itemid: i32, held: NetId) {
+    let of = |world: &World, id: NetId| world.resource::<NetIndex>().0.get(&id).copied();
+    if let (Some(e), Some(parent)) = (of(world, held), of(world, NetId(onto.held_entity))) {
+        let bone = default_bone(world, itemid);
+        attach_to_entity(world, e, parent, bone);
+    }
+    let defs = world.resource::<ItemDefinitions>();
+    let on_weapon = defs.get(onto.itemid).is_some_and(|d| d.category == "Weapon");
+    if let Some(path) = defs.get(itemid).filter(|_| on_weapon).and_then(|d| d.attach_effect.clone())
+        && !super::hierarchy_port::is_npc(world, player)
+    {
+        crate::combat::effects::run_on(world, &path, player, 0, Vec3::ZERO, Vec3::ZERO, 0, 0);
     }
 }
 
@@ -59,20 +101,14 @@ pub fn on_given_to_player(world: &mut World, player: Entity, item_uid: u64) {
 /// `MoveToContainer` (OnParentChanged, which creates a player-only one).
 #[crate::probe::hit]
 pub fn on_split_to_player(world: &mut World, player: Entity, item_uid: u64) {
-    let def = world
-        .get::<PlayerInventory>(player)
-        .and_then(|inv| inv.containers.item(item_uid))
+    let def = item_of(world, player, item_uid)
         .filter(|i| i.held_entity == 0)
         .and_then(|i| world.resource::<ItemDefinitions>().get(i.itemid))
         .filter(|d| !d.player_only_entity)
         .and_then(|d| d.held_entity);
     if let Some(prefab) = def {
         let held = spawn(world, prefab, item_uid).0;
-        if let Some(mut inv) = world.get_mut::<PlayerInventory>(player)
-            && let Some((c, i)) = inv.containers.find(item_uid)
-        {
-            inv.containers.0[c].items[i].held_entity = held;
-        }
+        set_held_entity(world, player, item_uid, held);
     }
     on_given_to_player(world, player, item_uid);
 }
@@ -127,17 +163,9 @@ pub fn swapped_within_player(world: &mut World, player: Entity, items: &[u64]) {
 }
 
 fn left_container(world: &mut World, player: Entity, item_uid: u64) {
-    let Some(mut item) = world
-        .get::<PlayerInventory>(player)
-        .and_then(|inv| inv.containers.item(item_uid))
-        .cloned()
-    else {
+    let Some(mut item) = item_of(world, player, item_uid).cloned() else {
         return;
     };
     on_left_player(world, &mut item);
-    if let Some(mut inv) = world.get_mut::<PlayerInventory>(player)
-        && let Some((c, i)) = inv.containers.find(item_uid)
-    {
-        inv.containers.0[c].items[i].held_entity = item.held_entity;
-    }
+    set_held_entity(world, player, item_uid, item.held_entity);
 }

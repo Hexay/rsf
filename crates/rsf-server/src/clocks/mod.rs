@@ -2,8 +2,8 @@
 //! turrets' idle sweep, monument blockers' decay grace timer, food spoiling, the
 //! livestock needs, NPC vending machines' sales countdown and horse decay; the relationship update
 //! queue's runs (`relation_runs`) and loot refresh countdowns (`loot_countdown`), dung timer restarts (`dung_restart`) for their owners. A replay runs them on the recording's ticks (`rsf.pins` `clock_ticks`, tools/tap
-//! ClockTap); without them (live play, older captures) they stay as loaded, but food spoils on
-//! ours' own queue (`spoil_queue`), and so do det runs' livestock needs (`needs`). See
+//! ClockTap); without them (live play, older captures) they stay as loaded, but food spoils and
+//! livestock needs tick on ours' own queues (`spoil_queue`, `needs`). See
 //! docs/server/PERSISTENCE.md § Disk form.
 
 pub(crate) mod decay;
