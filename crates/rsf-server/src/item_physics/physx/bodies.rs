@@ -59,10 +59,22 @@ pub fn adopt_saved(world: &mut World) {
 
 /// At the scene's first step: every saved body joins, its cells loaded, since vanilla's are all awake at load.
 pub fn adopt_saved_at_load(world: &mut World) {
+    tick_launched_corpses(world);
     super::boat::adopt_loaded(world);
     let points: Vec<(f32, f32)> = saved_candidates(world).into_iter().map(|(_, p)| (p.x, p.z)).collect();
     super::cells::load_around_points(world, points);
     adopt_saved(world);
+}
+
+/// The `syncPosition` tick of the corpses `velocity::loaded_corpse` launched.
+fn tick_launched_corpses(world: &mut World) {
+    let mut q = world.query_filtered::<(Entity, &PhysxBody), Without<PositionTick>>();
+    let launched: Vec<Entity> = q.iter(world).filter(|(_, b)| matches!(b, PhysxBody::Pending { .. })).map(|(e, _)| e).collect();
+    for e in launched {
+        if matches!(kinds::kind(world, e), Some(Kind::Corpse(_))) {
+            net_position::start_with(world, e, net_position::RATE, false);
+        }
+    }
 }
 
 fn saved_candidates(world: &mut World) -> Vec<(Entity, rsf_physics::Vec3)> {

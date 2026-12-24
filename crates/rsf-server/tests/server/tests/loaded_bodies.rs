@@ -14,6 +14,7 @@ const ENTRY: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../out/regress/det-
 const FRAME: Duration = Duration::from_millis(16);
 /// Afloat by the shore: vanilla's drifts 1 m in its first 4 s.
 const ROWBOAT: u64 = 11747;
+const CORPSE: u64 = 21406;
 
 fn boot() -> Sim {
     let mut sim = super::player_water::boot_with(|c| {
@@ -67,4 +68,15 @@ fn a_saved_boat_drifts_until_its_buoyancy_sleeps_it() {
     let rest = at(sim.world(), e);
     run(&mut sim, &mut now, 18.0);
     assert_eq!(at(sim.world(), e), rest);
+}
+
+#[test]
+#[ignore = "needs out/regress/det-ai-short, out/truth/26139947 and out/physics/26139947"]
+fn a_saved_corpse_is_launched_as_a_fresh_one() {
+    let sim = boot();
+    let e = entity(sim.world(), CORPSE);
+    match sim.world().get::<PhysxBody>(e) {
+        Some(&PhysxBody::Pending { v, asleep: false, .. }) => assert!(v[1] > 0.0, "{v:?}"),
+        b => panic!("not launched: {b:?}"),
+    }
 }
