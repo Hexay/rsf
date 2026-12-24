@@ -1146,6 +1146,7 @@ emit_table! {
     "TerrainMeta.OutOfMargin" => emit_TerrainMeta__OutOfMargin, static, (a0 "worldPos": Vec3);
     "TerrainMeta.OutOfMarginPlusTutorialBounds" => emit_TerrainMeta__OutOfMarginPlusTutorialBounds, static, (a0 "worldPos": Vec3);
     "TerrainMeta.get_Center" => emit_TerrainMeta__get_Center, static, ();
+    "TerrainWaterFlowMapBurst.GetFlowDirections" => emit_TerrainWaterFlowMapBurst__GetFlowDirections, static, (a0 "positions3D": Ref out, a1 "results": Ref out, a2 "source": Ref out, a3 "res": I32 out);
     "TimedExplosive.DoStick" => emit_TimedExplosive__DoStick, this, (a0 "position": Vec3, a1 "normal": Vec3, a2 "ent": Ref, a3 "collider": Ref);
     "TimedExplosive.PostServerLoad" => emit_TimedExplosive__PostServerLoad, this, ();
     "TimerSwitch.GetPassthroughAmount" => emit_TimerSwitch__GetPassthroughAmount, this, (a0 "outputSlot": I32);
