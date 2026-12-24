@@ -363,7 +363,8 @@ Never correct `clk[2]` in an existing vector.
 The old tap wrote null for a value it had no form for, whatever it held: plain objects, structs of several fields,
 delegates, `EntityRef` (a path on to its `.uid` was right). A vector line without `enc` comes from it; the fixed tap
 writes `{"$unrecorded": <type>}` there instead, and its nulls are real. `rsf_vectors::lost` drops both as a vector
-loads, so they read as unrecorded everywhere. Which old nulls: `data/vectors/lost-keys.tsv`, by the C# type the key ends on.
+loads, so they read as unrecorded everywhere, but a field `post` marks: vanilla wrote it, so ours must not hold null there.
+Which old nulls: `data/vectors/lost-keys.tsv`, by the C# type the key ends on.
 A vector whose fn, or a recorded direct callee, reads one by its IL (`lost-reads.tsv`) is refused, unless the node's disk
 save carries it, only constructors assign it (the prefab's), or a longer key recorded its parts.
 `tools/vector-lost.py <build> <dirs>` writes both tables; rerun it after adding vectors without `enc`, and per game build.
