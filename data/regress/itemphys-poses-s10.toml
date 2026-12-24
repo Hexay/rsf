@@ -24,7 +24,7 @@ console = false
 "window.sav" = "1a2cd8f6235b854c39d0891a79ad0ebe706f0c28a8c3e640451071dc4e7aa09e"
 
 [expect]
-max_differ = 7
+max_differ = 4
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -155,15 +155,15 @@ absent = [
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: -",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
     "rpc sv_requestfile missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
+    "rpc playerattack missing effect confetticannon blast @ player: player hurt: # type # health # [player #]",
+    "rpc serversetfireworkdesign missing update @ mortarpattern: -",
+    "rpc sv_requestfile missing effect confetticannon blast @ militaryflamethrower.entity: player hurt: # type # health # [player #]",
 ]
 causes = [
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: player hurt: #.# type # health #.# [player #]",
-    "rpc playerattack missing effect confetticannon blast @ player: player hurt: # type # health # [player #]",
     "rpc rpc_startclimb missing update @ player: RPC_StartClimb: not mounted",
     "rpc rpc_wantsmount extra spawn confetticannon.deployed @ 2module_camper: RPC_WantsMount: IsVisible(#)",
-    "rpc serversetfireworkdesign missing update @ mortarpattern: -",
     "rpc setfiring extra rpc client_recievelocalrelationships @ militaryflamethrower.entity: -",
-    "rpc sv_requestfile missing effect confetticannon blast @ militaryflamethrower.entity: player hurt: # type # health # [player #]",
 ]
 accepted = [
     "hurt-trigger players die without wounding and dead players leave the trigger (vanilla EligibleForWounding/RemoveFromTriggers): fewer trigger impacts shift EffectDictionary.LookupEffect draws (randdiff) — let through: differ 70>68",

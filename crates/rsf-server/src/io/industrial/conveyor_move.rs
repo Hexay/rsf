@@ -5,6 +5,7 @@ use bevy_ecs::prelude::*;
 
 use super::conveyor_filter::category;
 use crate::item::container::ItemContainer;
+use crate::item::give::split_data;
 use crate::item::removes::{ItemRemoves, Removal};
 use crate::item::{Item, bp_target};
 use crate::loot::LootInventory;
@@ -180,9 +181,7 @@ pub fn split(world: &mut World, m: &mut Mover, n: i32) -> Option<Item> {
     let mut out = crate::item_create::create(world, src.itemid, n)?;
     out.skin = src.skin;
     src.migrate_ownership(&mut out, n);
-    if bp_target(&src) != 0 {
-        out.instance_data.get_or_insert_with(Default::default).blueprint_target = bp_target(&src);
-    }
+    split_data(world.resource::<ItemDefinitions>().get(src.itemid)?, &src, &mut out);
     put_back(world, m, src);
     Some(out)
 }

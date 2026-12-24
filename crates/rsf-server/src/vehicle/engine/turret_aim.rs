@@ -204,7 +204,7 @@ fn try_reload(world: &mut World, e: Entity, w: Entity) -> bool {
     if let Some(mut x) = world.get_mut::<Turret>(e) {
         x.reload_at = Some(t);
     }
-    let (next, delta) = (world.get::<AttackCooldown>(w).copied().unwrap_or_default().next_attack_time, world.resource::<crate::sim::SimTime>().delta);
+    let (next, delta) = (world.get::<AttackCooldown>(w).copied().unwrap_or_default().next_attack_time, world.resource::<crate::sim::SimTime>().slack_delta());
     let next_attack_time = crate::entity::attack::calculate_cooldown_time(next, f.reload_time, t, 0.1, delta);
     world.entity_mut(w).insert(AttackCooldown { next_attack_time });
     update_ammo_amounts(world, e);

@@ -47,7 +47,27 @@ impl SafeZone {
     pub fn intersects(&self, bounds: &Obb) -> bool {
         match self.shape {
             Shape::Sphere(r) => crate::entity::tick_history::magnitude(bounds.closest_point(self.position) - self.position) < r,
-            Shape::Box(b) => bounds.intersects(&Obb::new(self.position, self.lossy_scale, self.rotation, b)),
+            Shape::Box(b) => bounds.intersects(&self.obb(b)),
+        }
+    }
+
+    fn obb(&self, b: Bounds) -> Obb {
+        Obb::new(self.position, self.lossy_scale, self.rotation, b)
+    }
+
+    /// `triggerCollider.bounds`.
+    pub fn collider_bounds(&self) -> Bounds {
+        match self.shape {
+            Shape::Sphere(_) => Bounds { center: self.center, extents: v3(self.radius, self.radius, self.radius) },
+            Shape::Box(b) => crate::stability::queue::to_bounds(&self.obb(b)),
+        }
+    }
+
+    /// Whether an `OverlapSphere` at `p` finds the trigger.
+    pub fn touches(&self, p: Vec3, radius: f32) -> bool {
+        match self.shape {
+            Shape::Sphere(_) => crate::entity::tick_history::magnitude(p - self.center) <= self.radius + radius,
+            Shape::Box(b) => self.obb(b).distance(p) <= radius,
         }
     }
 }

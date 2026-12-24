@@ -1,6 +1,7 @@
 //! Arcade machines, card tables, darts boards, spinner wheels, Rustige eggs, Frankenstein tables.
 //! Pool tables: `pool`.
 
+pub mod arcade;
 pub mod card_controller_port;
 pub mod card_data_port;
 pub mod card_deck_port;
@@ -50,10 +51,10 @@ pub fn handler(key: &str) -> Option<Handler> {
         "BaseCardGameEntity.RPC_PlayerInput" => tables::card_player_input,
         "BaseCardGameEntity.RPC_Editor_SpawnTestPlayer" => tables::editor_only,
         "BaseCardGameEntity.RPC_Editor_MakeRandomMove" => tables::editor_only,
-        "BaseArcadeMachine.RequestAddScore" => tables::arcade_add_score,
-        "BaseArcadeMachine.BroadcastEntityMessage" => tables::arcade_relay,
-        "BaseArcadeMachine.DestroyMessageFromHost" => tables::arcade_relay,
-        "BaseArcadeMachine.GetSnapshotFromClient" => tables::arcade_relay,
+        "BaseArcadeMachine.RequestAddScore" => arcade::add_score,
+        "BaseArcadeMachine.BroadcastEntityMessage" => arcade::broadcast_entity_message,
+        "BaseArcadeMachine.DestroyMessageFromHost" => arcade::destroy_message_from_host,
+        "BaseArcadeMachine.GetSnapshotFromClient" => arcade::get_snapshot_from_client,
         "FrankensteinTable.CreateFrankenstein" => tables::frank_create,
         "FrankensteinTable.RequestWakeFrankenstein" => tables::frank_wake,
         "FrankensteinTable.RequestSleepFrankenstein" => tables::frank_sleep,
@@ -105,6 +106,7 @@ pub fn server_init(world: &mut World, e: Entity) {
 
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     pool::save(world, e, info, msg);
+    arcade::save(world, e, msg);
 }
 
 pub use pool::on_player_dismounted as pool_player_dismounted;

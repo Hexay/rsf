@@ -140,12 +140,19 @@ impl Agent {
         self.deviation = v;
     }
 
-    /// Not vanilla: `warp` to `pos`, then the same destination re-pathed with the movement
+    /// Not vanilla: put at `pos` as if its last tick ended there. A bare `warp` leaves the previous
+    /// position, and the next idle tick takes the jump for a frame's movement.
+    pub fn place(&mut self, nav: &NavMesh, pos: V3) {
+        self.warp(nav, pos);
+        self.prev = self.next;
+    }
+
+    /// Not vanilla: `place` at `pos`, then the same destination re-pathed with the movement
     /// params the state set (a window's restore moves a mid-walk animal to its saved pose).
     pub fn relocate(&mut self, nav: &NavMesh, pos: V3, time: f32) {
         let dest = self.following.then(|| self.destination());
         let kept = (self.desired, self.acceleration, self.deceleration, self.auto_braking, self.stopping_override);
-        self.warp(nav, pos);
+        self.place(nav, pos);
         if let Some(d) = dest
             && self.set_destination(nav, d, time)
         {

@@ -21,11 +21,11 @@ console = false
 "window.sav" = "f76bdc217c4217538a473ff0efd5e9594fc2b9856bc58bcb11a445398c26619e"
 
 [expect]
-max_differ = 13
+max_differ = 11
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 149
+max_state_diffs = 148
 max_payload_diffs = 121
 absent = [
     "ConsoleCommand missing console chat.add @ -: -",
@@ -152,6 +152,8 @@ absent = [
     "ConsoleCommand missing spawn pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: RPC_WantsMount: IsVisible(#)",
+    "rpc moveitem extra destroy building_planner.entity @ -: player hurt: # type # health # [player #]",
+    "rpc playerattack extra destroy building_planner.entity @ player: player hurt: # type # health # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -161,9 +163,7 @@ causes = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
     "rpc doplace extra position generic_world @ building_planner.entity: -",
     "rpc droprpc extra spawn generic_world @ community: -",
-    "rpc moveitem extra destroy building_planner.entity @ -: player hurt: # type # health # [player #]",
     "rpc onfeedbackreport extra spawn generic_world @ -: -",
-    "rpc playerattack extra destroy building_planner.entity @ player: player hurt: # type # health # [player #]",
     "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: -",
     "rpc serverfractionalreloadinsert extra spawn spear_wooden.entity @ paintballgun.entity: AntiHack ReloadHack: Fractional reload not allowed (paintballgun.entity)",
     "rpc serverpetchicken extra destroy spear_wooden.entity @ simplechicken.entity: -",

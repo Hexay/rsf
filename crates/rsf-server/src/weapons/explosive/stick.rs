@@ -234,6 +234,7 @@ pub fn unstick(world: &mut World, e: Entity) {
     if world.entity_mut(e).take::<Parented>().is_none() {
         return;
     }
+    crate::children::parenting::clear_saved_parent(world, e);
     let next = crate::weapons::body_pins::next_fixed_step(world);
     if let Some(mut b) = world.get_mut::<Body>(e) {
         b.resume();

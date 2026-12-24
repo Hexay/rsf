@@ -34,6 +34,7 @@ pub mod crane_colliders;
 pub mod crane_params;
 pub(crate) mod crude_explosion;
 pub mod death;
+pub mod decay;
 pub mod dismount;
 pub mod dismount_pos;
 pub mod dpv;
@@ -171,6 +172,8 @@ pub struct Vehicle {
     pub animator_steps: u32,
     /// A train engine's `EngineDamageOverTime.recentDamage` (time, amount), here for the same reason.
     pub engine_damage: Vec<(f32, f32)>,
+    /// A train car's decay timer, here for the same reason.
+    pub train_decay: engine::train_decay::TrainDecay,
 }
 
 /// Types the runtime networks but whose movement is not simulated or pinned (AI-driven).
@@ -187,6 +190,7 @@ pub fn restorable(info: &PrefabInfo) -> bool {
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
     let Some(net) = world.get::<Networkable>(e).cloned() else { return };
+    let spawn_origin = crate::entity::bounds::position(world, e).unwrap_or_default();
     engine::train_signal::server_init(world, e);
     horse_inventory::server_init(world, e);
     mounted_weapon::server_init(world, e);
@@ -205,8 +209,11 @@ pub fn server_init(world: &mut World, e: Entity) {
         let kind = Kind::of(info);
         let now = crate::determinism::start::time(world);
         let jitter = UnityRandom::init_state(net.id.0 as i32);
-        world.entity_mut(e).insert(Vehicle { kind, next_update: now, jitter, lockstep: false, safe_zones: Default::default(), drift_status: None, shore_drift_zero: 0.0, last_explosion_spawned: 0.0, animator_steps: 0, engine_damage: Vec::new() });
+        world.entity_mut(e).insert(Vehicle { kind, next_update: now, jitter, lockstep: false, safe_zones: Default::default(), drift_status: None, shore_drift_zero: 0.0, last_explosion_spawned: 0.0, animator_steps: 0, engine_damage: Vec::new(), train_decay: engine::train_decay::TrainDecay { decaying_for: 0.0, last_tick: now, spawn_origin } });
         crate::npc::navbuild::settle::vehicle_server_init(world, e);
+        if matches!(kind, Kind::Bike { .. }) {
+            decay::schedule_decay(world, e, decay::BIKE, "Bike.ServerInit");
+        }
         if kind == Kind::PlayerHelicopter {
             update::heli_server_init(world, e);
         }
@@ -224,6 +231,9 @@ pub fn server_init(world: &mut World, e: Entity) {
         engine::boat_decay::server_init(world, e);
     }
     ballista::server_init(world, e);
+    if prefab(world, e).is_some_and(|i| i.is("HotAirBalloon")) {
+        decay::schedule_decay(world, e, decay::BALLOON, "HotAirBalloon.ServerInit");
+    }
     balloon_ground::server_init(world, e);
     mlrs::server_init(world, e);
     catapult::server_init(world, e);

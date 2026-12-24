@@ -46,7 +46,7 @@ pub fn lifetime(world: &World, fired_time: f32, travel: f32) -> (f32, f32) {
 
 /// `projectile_clientframes / 60` + `projectile_serverframes × max(Δt, smoothΔt, fixedΔt)`.
 pub fn frame_slack(world: &World) -> (f32, f32) {
-    let dt = world.resource::<SimTime>().delta.max(FIXED_DELTA);
+    let dt = world.resource::<SimTime>().slack_delta().max(FIXED_DELTA);
     (CLIENT_FRAMES / 60.0, SERVER_FRAMES * dt)
 }
 

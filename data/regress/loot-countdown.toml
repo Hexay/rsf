@@ -20,7 +20,7 @@ frame_grid = true
 "window.sav" = "973c76b3a6aa8a02b92ddc6b14a9cb84b3fe13212d9d6cb9b37a85e49a2e36b2"
 
 [expect]
-max_differ = 3
+max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -30,9 +30,9 @@ absent = [
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing effect decal_bullet_flesh_exit_01 @ -: player hurt: #.# type # health #.# [player #]",
     "rpc doplace missing effect decal_bullet_flesh_entry_01 @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
-]
-causes = [
     "ConsoleCommand missing rpc directionaldamage @ -: player hurt: #.# type # health #.# [player #]",
     "rpc doplace missing rpc directionaldamage @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
+    "ConsoleCommand extra destroy building_planner.entity @ -: player hurt: #.# type # health #.# [player #]",
 ]
+causes = []
 accepted = ["back on vanilla's pins (no gen2_state records): boar.corpse 32228 now pairs with vanilla's (was missing under live AI) at its death pose (no corpse ragdoll: 6 pose diffs); generic_world 32170's 5 pose diffs gone — let through: state≠ 70>65"]

@@ -24,7 +24,7 @@ console = false
 "window.sav" = "f24793388342e8a6c10e0146be1545d27c18ef8b4109ec10bcbd9b8bb230e507"
 
 [expect]
-max_differ = 16
+max_differ = 17
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 5167
@@ -42,7 +42,6 @@ absent = [
     'rpc doplace extra spawn cassetterecorder.deployed @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "ConsoleCommand extra destroy mp5.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy mortar_shell_basic @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy bear @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy chicken @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra destroy flashlight.entity @ -: player hurt: #.# type # health #.# [player #]",
@@ -66,6 +65,7 @@ absent = [
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
+    "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy mortar_shell_basic @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
@@ -87,4 +87,5 @@ accepted = [
     "seeded NPC held-item mods (flashlight/lasersight under the gun, vanilla's) add members to NPC cells; budgeted UpdateSubscriptions spends networkables.Count, so one viewer group step moves: extra animal/player destroy. A/B on merged master: mods off = old ceiling, on = +1, nothing else differs — let through: differ 30>29",
     "subscription-budget reshuffle from vanilla-grounded NPC group membership (see commit) — let through: differ 30>29",
     "differ 25>22: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …1973 #53 43.051s rpc doplace | missing: rpc updateditemcontainer(own)  extra: - [fix-gatherfarm34-pin] — let through: differ 25>22",
+    "16 wrong before, 17 now; planner 35663 is killed in another player's hand and ours now sends the GroupChange to 8603139 and the two destroys vanilla sends, where before it sent none; vanilla's viewer had left that group at 25.373 s, ours is still subscribed at 25.569 s, a difference in the replay's subscriptions that was there before [stack-1224d] — let through: differ 17>16; cause back: ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
 ]

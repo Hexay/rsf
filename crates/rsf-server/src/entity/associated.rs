@@ -95,6 +95,7 @@ fn set_parent(world: &mut World, e: Entity, parent: Option<(NetId, u32)>) {
         }
         None => {
             world.entity_mut(e).remove::<Child>();
+            crate::children::parenting::clear_saved_parent(world, e);
             super::regroup::grid_group(world, e)
         }
     };

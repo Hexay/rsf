@@ -92,6 +92,16 @@ pub fn set_local(world: &mut World, e: Entity, flag: i32, on: bool) -> bool {
     get(world, e) != old
 }
 
+/// One `StartSetFlags(FlagsUpdateMode.Local)` scope that ends with the flags at `new`: `OnFlagsChanged` runs once.
+pub fn replace_local(world: &mut World, e: Entity, new: i32) {
+    use crate::entity::flags_port::{FlagsUpdateMode, start_set_flags, write_raw};
+    let scope = start_set_flags(world, e, FlagsUpdateMode::Local);
+    if scope.old_flags != new {
+        write_raw(world, e, new);
+        scope.dispose(world);
+    }
+}
+
 /// `using (var s = StartSetFlags(FlagsUpdateMode.SendNetworkUpdate)) s.Set(flag, on)`, vanilla's
 /// flag write (this build has no `SetFlag`): a change is sent with the next updates.
 pub fn set(world: &mut World, e: Entity, flag: i32, on: bool) {

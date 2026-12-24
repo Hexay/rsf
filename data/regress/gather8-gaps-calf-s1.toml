@@ -27,12 +27,12 @@ frame_grid = true
 "window.sav" = "f0f11792abe14310812c31c5c789204031abae197d0e430ed5f0500bf763e463"
 
 [expect]
-max_differ = 12
+max_differ = 8
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 95
-max_payload_diffs = 55
+max_state_diffs = 43
+max_payload_diffs = 52
 absent = [
     "ConsoleCommand extra spawn woodenshield.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/fireworks/mortarpattern.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc endhosting @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -57,17 +57,17 @@ absent = [
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ woodenshield.entity: -",
+    "rpc rpc_openloot missing rpc updateditemcontainer @ cardgameplayerstorage: -",
+    "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc endhosting @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_wantsmount missing rpc beginhosting @ chippyarcademachine: -",
 ]
 causes = [
     "ConsoleCommand extra destroy fuel_storage @ -: -",
     "ConsoleCommand missing destroy fuel_storage @ -: RPC # rejected: MaxDistance(#)",
-    "ConsoleCommand missing rpc endhosting @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/submarine/submarineduo.entity.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc doimmediatedemolish missing console gametip.showtoast_translated @ fuel_storage: RPC # rejected: MaxDistance(#)",
     "rpc moveitem extra destroy fuel_storage @ -: -",
     "rpc rpc_hack extra rpc updateditemcontainer @ codelockedhackablecrate_oilrig: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
-    "rpc rpc_openloot missing rpc updateditemcontainer @ cardgameplayerstorage: -",
-    "rpc rpc_wantsmount missing rpc beginhosting @ chippyarcademachine: -",
-    "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc startfiring extra rpc updateditemcontainer @ waterpistol.entity: -",
     "rpc sv_requestfile missing destroy fuel_storage @ boomboxportable.weapon: RPC # rejected: MaxDistance(#)",
     "rpc throwcontents missing rpc updateditemcontainer @ waterpistol.entity: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",

@@ -105,7 +105,9 @@ fn build_call_observe(world: &mut World, v: &Vector, call: Call, cfg: &Cfg, befo
         }
     }
     if let Some(dt) = v.pre.delta_time() {
-        world.resource_mut::<SimTime>().delta = dt;
+        // det's frames are all alike: its smoothDeltaTime has settled at one
+        let mut time = world.resource_mut::<SimTime>();
+        (time.delta, time.smooth) = (dt, rsf_unity::time::SmoothDelta::steady(dt));
         // inside FixedUpdate `deltaTime` reads `fixedDeltaTime` and `fixedTime` = `Time.time`
         let fixed = (f64::from(dt) == crate::clocks::fixed::FIXED_DT).then(|| v.pre.time()).flatten();
         crate::clocks::fixed::set_step(world, fixed);
@@ -294,7 +296,7 @@ fn build_nodes(world: &mut World, v: &Vector, loaded: Option<&ProtoEntity>) -> R
         crate::lifecycle::server_init(world, e);
         crate::lifecycle::spawned(world, e);
     }
-    Ok(())
+    crate::vehicle::modular_car::vector_items::restore(world, v)
 }
 
 /// A saved node's recorded `transform.rotation` as the quaternion its transform holds: the save

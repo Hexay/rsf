@@ -17,7 +17,7 @@ const DT: f64 = 0.03125;
 /// `SimTime` far from 0, so its f32 seconds round coarser than lockstep's `Time.time`.
 fn world(lockstep: bool) -> World {
     let mut w = World::new();
-    w.insert_resource(SimTime { now: Duration::from_secs_f64(1_000_000.1), frame: 50, delta: DT as f32, grid_tt: None });
+    w.insert_resource(SimTime { now: Duration::from_secs_f64(1_000_000.1), frame: 50, delta: DT as f32, ..Default::default() });
     if lockstep {
         w.insert_resource(StartFrame { frame: 10, dt: DT });
     }

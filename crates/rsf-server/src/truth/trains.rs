@@ -39,6 +39,8 @@ pub struct Spline {
     pub prev: Vec<Link>,
     pub straightest_next: usize,
     pub straightest_prev: usize,
+    pub is_station: bool,
+    pub above_ground_spawn: bool,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -118,6 +120,8 @@ fn spline(s: &Value) -> Spline {
         prev: links(s.get("prev")),
         straightest_next: u("straightestNext"),
         straightest_prev: u("straightestPrev"),
+        is_station: s.get("isStation").and_then(Value::as_bool).unwrap_or(false),
+        above_ground_spawn: s.get("aboveGroundSpawn").and_then(Value::as_bool).unwrap_or(false),
     }
 }
 

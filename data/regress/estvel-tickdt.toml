@@ -25,11 +25,11 @@ frame_grid = true
 "window.sav" = "e8b9c1f4420f1f990041ee5ca3bfea6ab3302957f761e4dd08f29bf4fd56bc68"
 
 [expect]
-max_differ = 29
+max_differ = 27
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1589
-max_state_diffs = 432
+max_state_diffs = 431
 max_payload_diffs = 102
 absent = [
     "ConsoleCommand extra rpc client_domugshot @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
@@ -58,9 +58,10 @@ absent = [
     "ConsoleCommand extra rpc updateitem @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra console gametip.showtoast_translated @ -: -",
+    "rpc rpc_openloot extra rpc rpc_openlootpanel @ marketterminal: -",
 ]
 causes = [
-    "ConsoleCommand extra console gametip.showtoast_translated @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -79,7 +80,6 @@ causes = [
     "rpc onprojectileattack extra rpc updateditemcontainer @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "rpc reload extra rpc client_receiveteaminfo @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "rpc rpc_openloot extra rpc client_receiveteaminfo @ gearbox: -",
-    "rpc rpc_openloot extra rpc rpc_openlootpanel @ marketterminal: -",
     "rpc rpc_reqremovehood extra rpc updateditemcontainer @ player: -",
     "rpc rpc_wantsdismount extra rpc client_receiveteaminfo @ dpv.deployed: DoDemolish rejected: CanDemolish",
     "rpc rpc_wantsmount missing rpc client_receiveteaminfo @ dpv.deployed: RPC_WantsMount: DPV water too shallow (# m)",

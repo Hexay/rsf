@@ -7,7 +7,7 @@ use rsf_proto::generated::global::NetworkableId;
 use rsf_proto::generated::protobuf::PlayerUpdateLoot;
 
 use super::LootInventory;
-use super::player_loot::{LootRef, add_container, container};
+use super::player_loot::{LootRef, add_container, container, take_dirty};
 use super::pickup::can_interact;
 use crate::building::errors::show_toast;
 use crate::entity::bounds::{distance, eyes_position};
@@ -58,7 +58,7 @@ pub fn rpc_open_loot(world: &mut World, player: Entity, target: Entity) -> bool 
     }
     let lootable = super::hackable::is_lootable(world, target).or_else(|| crate::events::supply_drop::is_lootable(world, target)).unwrap_or(s.is_lootable);
     let visible = crate::rpc_surface::guards::test(world, player, target, RPC_OPEN_LOOT, crate::rpc_surface::Guard::IsVisibleTwoWay(3.0));
-    if !visible || !lootable || !can_interact(world, player) {
+    if !visible || !lootable || !can_interact(world, player) || crate::combat::drop_loot::blocked_by_mountable(world, player) {
         return true;
     }
     if crate::deployable::mailbox::player_open_loot(world, target, player).is_none() {
@@ -77,6 +77,14 @@ pub fn player_open_loot(world: &mut World, player: Entity, target: Entity) -> bo
 
 /// [`player_open_loot`] with `panelToOpen` (`None`: the prefab's `panelName`).
 pub fn open_loot_panel(world: &mut World, player: Entity, target: Entity, panel: Option<&str>) -> bool {
+    let opened = open_storage(world, player, target, panel);
+    if crate::deployable::ctx::is(world, target, "ShopFront") {
+        return crate::deployable::display::shopfront::player_open_loot(world, target, player, opened);
+    }
+    opened
+}
+
+fn open_storage(world: &mut World, player: Entity, target: Entity, panel: Option<&str>) -> bool {
     let Some(s) = world
         .get::<Networkable>(target)
         .and_then(|n| world.resource::<Prefabs>().get(n.prefab_id))
@@ -159,13 +167,8 @@ pub(crate) fn send_update(world: &mut World, player: Entity) {
         msg.entity_id = NetworkableId(world.get::<Networkable>(s).map_or(0, |n| n.id.0));
     }
     for c in world.get::<Looting>(player).map(|l| l.containers.clone()).unwrap_or_default() {
-        if let LootRef::Inventory(e) = c {
-            crate::entity::contents_dirty::apply(world, e);
-            if let Some(mut inv) = world.get_mut::<LootInventory>(e) {
-                // Sent as it is now: earlier changes need no update of their own.
-                super::nested::take_dirty(&mut inv.0);
-            }
-        }
+        // Sent as it is now: earlier changes need no update of their own.
+        take_dirty(world, c);
         msg.containers.extend(container(world, c).map(save_container));
     }
     if world.get_mut::<Looting>(player).is_some_and(|mut l| l.send_at.take().is_some()) {
@@ -207,12 +210,16 @@ pub fn clear(world: &mut World, player: Entity) {
     if crate::combat::drop_loot::stopped_looting(world, source) || crate::vehicle::horse_inventory::loot::is_horse(world, source) {
         return;
     }
-    if super::container_io::keeps_open(world, source) || crate::deployable::mailbox::player_stopped_looting(world, source, player) {
+    if super::container_io::keeps_open(world, source)
+        || crate::deployable::mailbox::player_stopped_looting(world, source, player)
+        || !crate::deployable::display::shopfront::player_stopped_looting(world, source, player)
+    {
         return;
     }
     crate::io::fog::player_stopped_looting(world, source);
     crate::deployable::excavator::player_stopped_looting(world, source, player);
     set_open(world, source, false);
+    crate::deployable::car_lift::loot::player_stopped_looting(world, source, player);
     crate::deployable::display::vending_guard::stopped_looting(world, source, player);
     if crate::autoturret::brain(world, source).is_some() {
         crate::autoturret::weapon::player_stopped_looting(world, source);
@@ -244,21 +251,19 @@ pub fn loot_tick(world: &mut World) {
     looters.sort_unstable();
     // ItemContainer.MarkDirty → onDirty → every looter's PlayerLoot.MarkDirty (an upkeep payment,
     // an oven cycle, a backpack's contents inside it: `loot::nested`), once per container.
-    let mut dirty: Vec<(Entity, bool)> = Vec::new();
-    // TODO(exact): only `LootInventory` containers report `onDirty` here.
+    let mut dirty: Vec<(LootRef, bool)> = Vec::new();
+    // TODO(exact): players', corpses' and horses' containers report no `onDirty` here.
     for &(_, p) in &looters {
         let Some(l) = world.get::<Looting>(p) else { continue };
-        let invs: Vec<Entity> = l.containers.iter().filter_map(|c| if let LootRef::Inventory(e) = *c { Some(e) } else { None }).collect();
-        for src in invs {
-            let changed = match dirty.iter().find(|(s, _)| *s == src) {
+        for c in l.containers.clone() {
+            let changed = match dirty.iter().find(|(s, _)| *s == c) {
                 Some(&(_, d)) => d,
                 None => {
-                    crate::entity::contents_dirty::apply(world, src);
-                    let d = world.get_mut::<LootInventory>(src).is_some_and(|mut c| super::nested::take_dirty(&mut c.0));
-                    if d {
+                    let d = take_dirty(world, c);
+                    if d && let LootRef::Inventory(src) = c {
                         crate::deployable::display::on_loot_dirty(world, src);
                     }
-                    dirty.push((src, d));
+                    dirty.push((c, d));
                     d
                 }
             };
@@ -279,7 +284,10 @@ pub fn loot_tick(world: &mut World) {
                     && !crate::combat::corpse_loot::is_corpse(world, src)
                     && !crate::vehicle::horse_inventory::loot::is_horse(world, src))
                 || !crate::deployable::display::vending_invisible::can_be_looted(world, src)
-                || !crate::vehicle::engine::heli_flares::can_be_looted(world, src);
+                || !crate::vehicle::engine::heli_flares::can_be_looted(world, src)
+                || !crate::deployable::car_lift::loot::can_be_looted(world, src)
+                || !crate::base::storage::can_be_looted(world, src, p)
+                || crate::entity::flags_port::is_transferring(world, src);
             if gone || distance(world, src, eyes_position(world, p)) > 3.0 {
                 clear(world, p);
             }

@@ -2,7 +2,6 @@
 //! per-frame agent tick and the navigator's movement tick (`BaseNavigator.Think` → UpdateMovement
 //! → `NPCPlayerNavigator.UpdatePositionAndRotation`), which moves the body.
 
-use rsf_ai::agent::tick::Frame;
 use rsf_ai::math::{V3, add, distance, normalized};
 use rsf_nav::NavMesh;
 use rsf_npc::navigator::{AgentHost, NavType};
@@ -71,9 +70,7 @@ pub(crate) fn sync_spawn_pose(world: &mut bevy_ecs::world::World, e: bevy_ecs::e
 impl Live<'_> {
     /// `RustNavMeshAgent.TickEnabledComponents`' step for this agent.
     pub fn agent_frame(&mut self) {
-        let dt = self.w.resource::<crate::sim::SimTime>().delta;
-        let time = self.now();
-        let fr = Frame { dt, smooth_dt: dt, time };
+        let fr = crate::npc::agent_frame(self.w, self.now());
         if let (true, Some(a), Some(nav)) = (self.b.agent_on, &mut self.b.agent, self.nav) {
             a.tick(nav, fr);
         }

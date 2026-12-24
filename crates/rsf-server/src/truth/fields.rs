@@ -72,6 +72,7 @@ pub struct MeleeFields {
     pub lit_strike_fx: Option<String>,
     pub ai_strike_delay: f32,
     pub attack_radius: f32,
+    pub can_untie_crates: bool,
 }
 
 /// `ResourceEntity` / `TreeEntity` / `OreResourceEntity` fields.
@@ -142,6 +143,8 @@ pub struct Fields {
     pub note_played_stat: Option<String>,
     /// `DestroyOutsideMonument.checkEvery` of a carrier (`destroy_outside`).
     pub destroy_outside_every: Option<f32>,
+    /// ModularCarGarage's platform (`car_lift`).
+    pub car_lift: Option<Box<super::car_lift::CarLiftDef>>,
     /// Set for every `BaseCombatEntity` and `BaseMelee`.
     pub combat: Option<CombatFields>,
     pub melee: Option<MeleeFields>,
@@ -228,6 +231,7 @@ impl Fields {
             lit_strike_fx: s(v, "litStrikeFX"),
             ai_strike_delay: f(v, "aiStrikeDelay", 0.2),
             attack_radius: f(v, "attackRadius", 0.3),
+            can_untie_crates: b(v, "canUntieCrates", false),
         });
         let resource = is("ResourceEntity").then(|| ResourceFields {
             base_protection: s(v, "baseProtection").map(|p| ref_name(&p).to_owned()),
@@ -285,6 +289,7 @@ impl Fields {
             }
         });
         Self {
+            car_lift: None,
             combat,
             melee,
             resource,

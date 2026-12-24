@@ -16,7 +16,7 @@ fn straight() -> SplineData {
 
 fn track(next: Vec<Link>, prev: Vec<Link>) -> Spline {
     let chain = vec![transform::local(Vec3::ZERO, rsf_physics::Quat::IDENTITY)];
-    Spline { path: String::new(), data: 0, chain, rotation: rsf_physics::Quat::IDENTITY, local_scale: Vec3::ONE, next, prev, straightest_next: 0, straightest_prev: 0 }
+    Spline { path: String::new(), data: 0, chain, rotation: rsf_physics::Quat::IDENTITY, local_scale: Vec3::ONE, next, prev, straightest_next: 0, straightest_prev: 0, is_station: false, above_ground_spawn: false }
 }
 
 #[test]

@@ -74,6 +74,10 @@ pub fn run_player(world: &mut World, conn: ConnId, arg: &Arg, admin: bool) -> Op
             crate::combat::commands::kill(world, player);
             None
         }
+        ("apartment", "scheduleddeath") if admin => {
+            crate::entity::scheduled_death::scheduled_death(world, player);
+            None
+        }
         ("global", "injure") if admin => {
             crate::combat::commands::injure(world, player);
             None

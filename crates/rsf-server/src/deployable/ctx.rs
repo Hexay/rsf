@@ -148,8 +148,17 @@ pub fn has(world: &World, e: Entity, flag: i32) -> bool {
     flags(world, e) & flag != 0
 }
 
-/// `SetFlag(flag, on, networkupdate: false)`; `true` when it changed. An entity with nowhere to
-/// keep flags gets `BaseFlags`.
+/// An entity with nowhere to keep flags gets `BaseFlags`.
+fn ensure_flags(world: &mut World, e: Entity) {
+    let placed = world.get::<crate::building::Placed>(e).is_some()
+        || world.get::<crate::base::flags::BaseFlags>(e).is_some()
+        || world.get::<crate::entity::saved::Restored>(e).is_some();
+    if !placed {
+        world.entity_mut(e).insert(crate::base::flags::BaseFlags::default());
+    }
+}
+
+/// `SetFlag(flag, on, networkupdate: false)`; `true` when it changed.
 pub fn set_local(world: &mut World, e: Entity, flag: i32, on: bool) -> bool {
     if let Some(mut h) = world.get_mut::<Held>(e) {
         let new = if on { h.flags | flag } else { h.flags & !flag };
@@ -157,13 +166,18 @@ pub fn set_local(world: &mut World, e: Entity, flag: i32, on: bool) -> bool {
         h.flags = new;
         return changed;
     }
-    let placed = world.get::<crate::building::Placed>(e).is_some()
-        || world.get::<crate::base::flags::BaseFlags>(e).is_some()
-        || world.get::<crate::entity::saved::Restored>(e).is_some();
-    if !placed {
-        world.entity_mut(e).insert(crate::base::flags::BaseFlags::default());
-    }
+    ensure_flags(world, e);
     crate::base::flags::set_local(world, e, flag, on)
+}
+
+/// All of `e`'s flags at once (`base::flags::replace_local`).
+pub fn replace_local(world: &mut World, e: Entity, new: i32) {
+    if let Some(mut h) = world.get_mut::<Held>(e) {
+        h.flags = new;
+        return;
+    }
+    ensure_flags(world, e);
+    crate::base::flags::replace_local(world, e, new);
 }
 
 /// `SetFlag(flag, on)` (`FlagsUpdateMode.SendNetworkUpdate`).

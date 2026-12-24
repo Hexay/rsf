@@ -21,7 +21,7 @@ console = false
 "window.sav" = "73dbd886b890a96c9d13b07bf5c1778eb1042657220c179e2d781ce1dd7040a4"
 
 [expect]
-max_differ = 7
+max_differ = 5
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1519
@@ -98,14 +98,14 @@ absent = [
     "rpc moveitem missing destroy cupboard.tool.deployed @ -: -",
     "rpc moveitem missing destroy cupboard.tool.deployed @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     'rpc moveitem missing effect explosion_underwater_surface_medium @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel"))',
+    "ConsoleCommand extra destroy building_planner.entity @ -: -",
+    'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel"))',
 ]
 causes = [
-    "ConsoleCommand extra destroy building_planner.entity @ -: -",
     "ConsoleCommand extra destroy player_corpse @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy wolf2 @ -: -",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     'ConsoleCommand missing rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
-    'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel"))',
     "rpc moveitem missing destroy stag @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
 ]
 accepted = [

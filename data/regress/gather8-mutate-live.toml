@@ -35,11 +35,11 @@ server = [
 "window.sav" = "5e45c5ce22a4ad2250ef0db728b730aa8d9759fe3fad9ed5f12acda325c8f4b3"
 
 [expect]
-max_differ = 11
+max_differ = 10
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 109
+max_state_diffs = 108
 max_payload_diffs = 80
 absent = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
@@ -61,6 +61,7 @@ absent = [
     "ConsoleCommand missing rpc addui @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_addmarker missing console gametip.showtoast_translated @ -: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "rpc serversetfireworkdesign missing update @ mortarpattern: BasePlayer.PlayerRequestedTutorialStart: CallsPerSecond(#)",
 ]
 causes = [
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -72,7 +73,6 @@ causes = [
     "rpc rpc_reqremovecuffs missing effect decal_bullet_flesh_entry_01 @ player: BasePlayer.RPC_ReqRemoveCuffs: CallsPerSecond(#)",
     "rpc rpc_wantsdismount missing rpc client_setjustattacked @ 2module_camper: player hurt: #.# type # health # [player #]",
     "rpc server_getclanmetadata missing rpc client_recievelocalrelationships @ -: RPC_StartClimb: not mounted",
-    "rpc serversetfireworkdesign missing update @ mortarpattern: BasePlayer.PlayerRequestedTutorialStart: CallsPerSecond(#)",
     "rpc startdurationplace missing effect decal_bullet_flesh_entry_01 @ building_planner.entity: Planner.StartDurationPlace: IsActiveItem",
 ]
 accepted = [

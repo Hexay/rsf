@@ -23,11 +23,11 @@ frame_grid = true
 "window.sav" = "12de9876c1a5d710be1edbcbd0ddf97617e2e2b8b93e634d45bf29e5240645af"
 
 [expect]
-max_differ = 1
+max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 11
 max_state_diffs = 13
 max_payload_diffs = 5
-absent = []
-causes = ["rpc moveitem extra destroy building_planner.entity @ -: -"]
+absent = ["rpc moveitem extra destroy building_planner.entity @ -: -"]
+causes = []

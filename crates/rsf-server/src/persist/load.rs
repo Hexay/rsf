@@ -274,6 +274,7 @@ pub fn post_load(world: &mut World) {
             crate::base::code_lock::post_server_load(world, e);
             crate::deployable::farm::bench::post_server_load(world, e);
             crate::deployable::display::stash::post_server_load(world, e);
+            crate::deployable::display::confetti::post_server_load(world, e);
             crate::vehicle::modular_car::lock::post_server_load(world, e);
         }
     }

@@ -36,7 +36,7 @@ fn saved_time_since_seen(w: &World, info: SaveInfo) -> f32 {
 #[test]
 fn load_then_save_round_trips_under_lockstep() {
     let mut w = World::new();
-    w.insert_resource(SimTime { now: Duration::from_secs(100), frame: 50, delta: 0.03125, grid_tt: None });
+    w.insert_resource(SimTime { now: Duration::from_secs(100), frame: 50, delta: 0.03125, ..Default::default() });
     w.insert_resource(StartFrame { frame: 10, dt: 0.03125 });
     w.insert_resource(RealTimeSkew(5.0));
     contacts::load(&mut w, MANAGER, &manager(2.0));
@@ -48,7 +48,7 @@ fn load_then_save_round_trips_under_lockstep() {
 #[test]
 fn load_then_save_round_trips_off_lockstep() {
     let mut w = World::new();
-    w.insert_resource(SimTime { now: Duration::from_secs(100), frame: 50, delta: 0.03125, grid_tt: None });
+    w.insert_resource(SimTime { now: Duration::from_secs(100), frame: 50, delta: 0.03125, ..Default::default() });
     w.insert_resource(RealTimeSkew(5.0));
     contacts::load(&mut w, MANAGER, &manager(2.0));
     assert_eq!(saved_time_since_seen(&w, SaveInfo::disk(100.0, 50)), 2.0);

@@ -59,6 +59,20 @@ fn locked_door() -> (Builder, u64, u64, bevy_ecs::prelude::Entity) {
 }
 
 #[test]
+fn a_deployed_locks_world_pose_is_its_doors() {
+    let (mut b, f) = base(0.0, 0.0, 85);
+    let (d, out) = door(&mut b, &f);
+    let id = id_of(&d);
+    stand(&mut b, 1, out);
+    let l = id_of(&deploy_lock(&mut b, "lock.code", CODE_LOCK, id));
+    let (d, l) = (entity(&b, id).unwrap(), entity(&b, l).unwrap());
+    let w = b.h.sim.world();
+    let at = |e| crate::entity::bounds::world_frame(w, e).0;
+    assert_ne!(at(d), rsf_physics::Vec3::ZERO);
+    assert_eq!(at(l), at(d));
+}
+
+#[test]
 fn a_code_lock_goes_into_the_doors_lock_slot() {
     let (mut b, f) = base(0.0, 0.0, 85);
     let (d, out) = door(&mut b, &f);

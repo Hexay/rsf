@@ -63,6 +63,7 @@ mod group;
 mod group_invokes;
 mod group_spawns;
 mod hack_ticks;
+mod hit_health;
 mod plant_ticks;
 mod presence_sends;
 mod idmap;

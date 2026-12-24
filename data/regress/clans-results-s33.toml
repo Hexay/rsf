@@ -22,7 +22,7 @@ console = false
 "window.sav" = "c74cf35c1f61e2bc17d00f39c509f6837465a53429258826a978f04d7c946115"
 
 [expect]
-max_differ = 9
+max_differ = 7
 max_unmapped = 2
 max_kicked = 14
 max_unequal_probes = 0
@@ -112,13 +112,13 @@ absent = [
     'ConsoleCommand missing rpc destroyui @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
     "rpc server_addmarker missing console gametip.showtoast_translated @ -: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
+    "ConsoleCommand extra destroy food_pie_generic.entity @ -: player hurt: # type # health # [player #]",
+    "rpc consume extra destroy food_pie_generic.entity @ food_pie_generic.entity: -",
 ]
 causes = [
-    "ConsoleCommand extra destroy food_pie_generic.entity @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc consume extra destroy food_pie_generic.entity @ food_pie_generic.entity: -",
     "rpc ignite missing rpc client_receiveteaminfo @ torch.entity: -",
     "rpc rpc_lootcorpse extra rpc updateditemcontainer @ player_corpse: -",
     "rpc server_clearmapmarkers extra rpc client_receiveteaminfo @ -: ClanManager.Server_CancelInvite: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",

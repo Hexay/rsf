@@ -13,8 +13,9 @@ use crate::entity::{NetId, NetIndex, Networkable, Transform, close_connections, 
 
 pub const ENQUEUE: &str = "JunkPileWater.EnqueueNearPlayersCheck";
 const SITE: &str = "JunkPileWater.UpdateNearbyPlayers";
-/// TODO(exact): SimpleBuoyancyUpdate isn't ported; the fixed-time invoke is cadence only.
-const UPDATE_MOVEMENT: &str = "JunkPileWater.UpdateMovementFixedTick";
+pub const UPDATE_MOVEMENT: &str = "JunkPileWater.UpdateMovementFixedTick";
+/// `updateCullRange` of every junkpile_water prefab (entities.json; the class default is 16).
+const UPDATE_CULL_RANGE: f32 = 96.0;
 /// `BaseEntity.PositionTickRate` (JunkPile doesn't override it, nor `PositionTickFixedTime`).
 const POSITION_TICK_RATE: f32 = 0.1;
 
@@ -24,6 +25,8 @@ struct Slot {
     id: NetId,
     state: JunkPileWaterState,
     sync_position: bool,
+    /// `baseRotation` once its first update set it.
+    base_rotation: Option<rsf_physics::Quat>,
 }
 
 /// `PersistentObjectWorkQueue<IBudgetedFloatingEntity>.workList`, in `Add` order.
@@ -37,7 +40,22 @@ pub fn enqueue_near_players_check(world: &mut World, pile: Entity) {
     let Some(id) = world.get::<Networkable>(pile).map(|n| n.id) else { return };
     let mut list = take_slot::<WorkList>(world);
     if !list.0.iter().any(|s| s.id == id) && junk_port::work_queue_should_add(true, true) {
-        list.0.push(Slot { id, state: JunkPileWaterState::default(), sync_position: false });
+        let state = JunkPileWaterState { update_cull_range: UPDATE_CULL_RANGE, ..Default::default() };
+        list.0.push(Slot { id, state, sync_position: false, base_rotation: None });
+    }
+    put_slot(world, list);
+}
+
+/// port: JunkPileWater.UpdateMovementFixedTick
+#[crate::probe::hit]
+pub fn update_movement_fixed_tick(world: &mut World, pile: Entity) {
+    let Some(id) = world.get::<Networkable>(pile).map(|n| n.id) else { return };
+    if super::junk_sink::is_sinking(world, id) {
+        return;
+    }
+    let mut list = take_slot::<WorkList>(world);
+    if let Some(slot) = list.0.iter_mut().find(|s| s.id == id) {
+        super::junk_buoyancy::update_movement(world, pile, &mut slot.base_rotation);
     }
     put_slot(world, list);
 }

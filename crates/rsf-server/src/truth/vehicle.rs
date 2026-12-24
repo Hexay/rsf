@@ -68,6 +68,10 @@ pub struct VehicleFields {
     pub crane: Option<crane_fields::CraneFields>,
     /// `BaseBoat.preventDecayIndoors` (false off a boat; the Tugboat's is false).
     pub prevent_decay_indoors: bool,
+    /// `TrainCar.decayTimeMultiplier` (1 off a train).
+    pub decay_time_multiplier: f32,
+    /// `TrainCarUnloadable.wagonType` is Ore or Fuel.
+    pub ore_or_fuel_wagon: bool,
     /// `HotAirBalloonArmor.AdditionalHealth` (an equipment entity's only vehicle field).
     pub hab_armor_health: Option<f32>,
     pub clip: SeatClip,
@@ -289,6 +293,8 @@ pub fn parse(v: &Value, chain: &[String]) -> Option<VehicleFields> {
         catapult: super::catapult::parse(v, chain),
         crane: crane_fields::parse(v, chain),
         prevent_decay_indoors: chain.iter().any(|c| c == "BaseBoat") && v.get("preventDecayIndoors").and_then(Value::as_bool).unwrap_or(true),
+        decay_time_multiplier: v.get("decayTimeMultiplier").and_then(Value::as_f64).unwrap_or(1.0) as f32,
+        ore_or_fuel_wagon: matches!(v.get("wagonType").and_then(Value::as_str), Some("Ore" | "Fuel")),
         hab_armor_health: chain.iter().any(|c| c == "HotAirBalloonArmor").then(|| v.get("AdditionalHealth").and_then(Value::as_f64).unwrap_or(100.0) as f32),
         clip: seat_clip(v),
         dismount: dismount(v),

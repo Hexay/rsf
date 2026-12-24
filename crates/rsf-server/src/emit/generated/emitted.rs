@@ -898,6 +898,42 @@ pub fn emit_BaseAIEvent__get_ShouldSetOutputEntityMemory<C: Cx>(cx: &mut C, this
     unreachable!()
 }
 
+/// emit: BaseArcadeMachine.Save — `BaseArcadeMachine::Save(BaseNetworkable/SaveInfo)` (IL hash 043ef843ea298f7a885ed3ee0018deb3)
+pub fn emit_BaseArcadeMachine__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
+    let mut i: i32 = 0i32;
+    let mut scoreEntry: C::R = C::null();
+    cx.BaseVehicle__Save__nv(this, info);
+    { let t0 = cx.BaseNetworkable_SaveInfo__msg(info); { let t1 = cx.Facepunch_Pool__Get__ProtoBuf_ArcadeMachine(); cx.set_ProtoBuf_Entity__arcadeMachine(t0, t1) } };
+    { let t3 = { let t2 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__arcadeMachine(t2) }; { let t4 = cx.Facepunch_Pool__Get__Generic_List_ProtoBuf_ArcadeMachine_ScoreEntry(); cx.set_ProtoBuf_ArcadeMachine__scores(t3, t4) } };
+    i = 0i32;
+    let mut c1_bb: u32 = 0;
+    'c1: loop {
+        match c1_bb {
+            0 => {
+                if (i < { let t5 = cx.BaseArcadeMachine__scores(this); cx.Generic_List_BaseArcadeMachine_ScoreEntry__get_Count(t5) }) {
+                    { c1_bb = 1; continue 'c1; }
+                } else {
+                    break 'c1;
+                }
+            }
+            1 => {
+                scoreEntry = cx.Facepunch_Pool__Get__ProtoBuf_ArcadeMachine_ScoreEntry();
+                { let t8 = scoreEntry; let t9 = { let t7 = { let t6 = cx.BaseArcadeMachine__scores(this); cx.Generic_List_BaseArcadeMachine_ScoreEntry__get_Item(t6, i) }; cx.BaseArcadeMachine_ScoreEntry__displayName(t7) }; cx.set_ProtoBuf_ArcadeMachine_ScoreEntry__displayName(t8, t9) };
+                { let t12 = scoreEntry; let t13 = { let t11 = { let t10 = cx.BaseArcadeMachine__scores(this); cx.Generic_List_BaseArcadeMachine_ScoreEntry__get_Item(t10, i) }; cx.BaseArcadeMachine_ScoreEntry__playerID(t11) }; cx.set_ProtoBuf_ArcadeMachine_ScoreEntry__playerID(t12, t13) };
+                { let t16 = scoreEntry; let t17 = { let t15 = { let t14 = cx.BaseArcadeMachine__scores(this); cx.Generic_List_BaseArcadeMachine_ScoreEntry__get_Item(t14, i) }; cx.BaseArcadeMachine_ScoreEntry__score(t15) }; cx.set_ProtoBuf_ArcadeMachine_ScoreEntry__score(t16, t17) };
+                { let t20 = { let t19 = { let t18 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__arcadeMachine(t18) }; cx.ProtoBuf_ArcadeMachine__scores(t19) }; let t21 = scoreEntry; cx.Generic_List_ProtoBuf_ArcadeMachine_ScoreEntry__Add(t20, t21) };
+                { c1_bb = 2; continue 'c1; }
+            }
+            2 => {
+                i = i.wrapping_add(1i32);
+                { c1_bb = 0; continue 'c1; }
+            }
+            _ => unreachable!(),
+        }
+    }
+    return;
+}
+
 /// emit: BaseBoat.CheckDriftToShore — `BaseBoat::CheckDriftToShore()` (IL hash 31859ec21daf29d5c4b8a322c4868f1d)
 pub fn emit_BaseBoat__CheckDriftToShore<C: Cx>(cx: &mut C, this: C::R) {
     let mut baseEntity: C::R = C::null();
@@ -2858,6 +2894,92 @@ pub fn emit_BaseMission_UpdateMissionValidStateWorkQueue__IsValidToRun<C: Cx>(cx
     unreachable!()
 }
 
+/// emit: BaseModularVehicle.CanMoveFrom — `BaseModularVehicle::CanMoveFrom(BasePlayer,Item)` (IL hash 46a54382fdbf8a719e282e21dafbab21)
+pub fn emit_BaseModularVehicle__CanMoveFrom<C: Cx>(cx: &mut C, this: C::R, mut player: C::R, mut item: C::R) -> C::R {
+    let mut moduleForItem: C::R = C::null();
+    if { let t1 = { let t0 = cx.Item__info(item); cx.UnityEngine_Component__GetComponent__0__Modular_ItemModVehicleChassis(t0) }; let t2 = C::null(); cx.UnityEngine_Object__op_Inequality(t1, t2) } {
+        return { let t3 = cx.Modular_ItemModVehicleChassis__CantMoveChassisError(); cx.PlayerInventory_CanMoveFromResponse__Failure(t3) };
+    }
+    moduleForItem = cx.BaseModularVehicle__GetModuleForItem(this, item);
+    if cx.UnityEngine_Object__op_Inequality(moduleForItem, C::null()) {
+        return { let t4 = cx.BaseVehicleModule__CanBeMovedNow(moduleForItem); let t5 = cx.BaseVehicleModule__CannotBeMovedNowReason(moduleForItem); cx.PlayerInventory_CanMoveFromResponse__new__System_Boolean_Translate_Phrase(t4, t5) };
+    }
+    return cx.PlayerInventory_CanMoveFromResponse__Success();
+    unreachable!()
+}
+
+/// emit: BaseModularVehicle.CouldBeEdited — `BaseModularVehicle::CouldBeEdited()` (IL hash 60bae2764a1c2190bdb46e089d691cc8)
+pub fn emit_BaseModularVehicle__CouldBeEdited<C: Cx>(cx: &mut C, this: C::R) -> bool {
+    if (!cx.BaseMountable__AnyMounted(this) && !cx.BaseModularVehicle__AnyNPCMounted(this)) {
+        return !cx.BaseCombatEntity__IsDead(this);
+    }
+    return false;
+    unreachable!()
+}
+
+/// emit: BaseModularVehicle.CreatePhysicalModuleEntity — `BaseModularVehicle::CreatePhysicalModuleEntity(Item,Rust.Modular.ItemModVehicleModule,System.Int32)` (IL hash f7aec364d79ade346a9189eec3de9968)
+pub fn emit_BaseModularVehicle__CreatePhysicalModuleEntity<C: Cx>(cx: &mut C, this: C::R, mut moduleItem: C::R, mut itemModModule: C::R, mut socketIndex: i32) -> C::R {
+    let mut baseVehicleModule: C::R = C::null();
+    let mut worldPosition: Vec3 = Vec3::ZERO;
+    let mut worldRotation: Quat = rsf_physics::quat(0.0, 0.0, 0.0, 0.0);
+    worldPosition = { let t1 = { let t0 = cx.BaseModularVehicle__moduleSockets(this); cx.Generic_List_Modular_ModularVehicleSocket__get_Item(t0, socketIndex) }; cx.Modular_ModularVehicleSocket__get_WorldPosition(t1) };
+    worldRotation = { let t3 = { let t2 = cx.BaseModularVehicle__moduleSockets(this); cx.Generic_List_Modular_ModularVehicleSocket__get_Item(t2, socketIndex) }; cx.Modular_ModularVehicleSocket__get_WorldRotation(t3) };
+    baseVehicleModule = cx.Modular_ItemModVehicleModule__CreateModuleEntity(itemModModule, this, worldPosition, worldRotation);
+    cx.set_BaseVehicleModule__AssociatedItemInstance(baseVehicleModule, moduleItem);
+    cx.BaseModularVehicle__SetUpModule(this, baseVehicleModule, moduleItem);
+    return baseVehicleModule;
+    unreachable!()
+}
+
+/// emit: BaseModularVehicle.DisablePhysics — `BaseModularVehicle::DisablePhysics()` (IL hash 80e8e1e0569c4400d930966c680d302d)
+pub fn emit_BaseModularVehicle__DisablePhysics<C: Cx>(cx: &mut C, this: C::R) {
+    cx.set_BaseModularVehicle__disablePhysics(this, true);
+    { let t0 = cx.BaseMountable__rigidBody(this); cx.UnityEngine_Rigidbody__set_isKinematic(t0, true) };
+    return;
+}
+
+/// emit: BaseModularVehicle.EnablePhysics — `BaseModularVehicle::EnablePhysics()` (IL hash a59cb7dfce72b0d2d59767126f00af13)
+pub fn emit_BaseModularVehicle__EnablePhysics<C: Cx>(cx: &mut C, this: C::R) {
+    cx.set_BaseModularVehicle__disablePhysics(this, false);
+    { let t0 = cx.BaseMountable__rigidBody(this); cx.UnityEngine_Rigidbody__set_isKinematic(t0, false) };
+    return;
+}
+
+/// emit: BaseModularVehicle.GetModuleForItem — `BaseModularVehicle::GetModuleForItem(Item)` (IL hash 4e05d56b3e6cb674190d64c70bd4efe8)
+pub fn emit_BaseModularVehicle__GetModuleForItem<C: Cx>(cx: &mut C, this: C::R, mut item: C::R) -> C::R {
+    let mut current: C::R = C::null();
+    let mut enumerator: C::R = C::null();
+    if (item == C::null()) {
+        return C::null();
+    }
+    enumerator = { let t0 = cx.BaseModularVehicle__get_AttachedModuleEntities(this); cx.Generic_List_BaseVehicleModule__GetEnumerator(t0) };
+    'c1: {
+        let mut c2_bb: u32 = 0;
+        'c2: loop {
+            match c2_bb {
+                0 => {
+                    if cx.Generic_List_Enumerator_BaseVehicleModule__MoveNext(enumerator) {
+                        { c2_bb = 1; continue 'c2; }
+                    } else {
+                        break 'c2;
+                    }
+                }
+                1 => {
+                    current = cx.Generic_List_Enumerator_BaseVehicleModule__get_Current(enumerator);
+                    if (cx.BaseVehicleModule__AssociatedItemInstance(current) == item) {
+                        return current;
+                    }
+                    { c2_bb = 0; continue 'c2; }
+                }
+                _ => unreachable!(),
+            }
+        }
+        break 'c1;
+    }
+    return C::null();
+    unreachable!()
+}
+
 /// emit: BaseModularVehicle.GetSocket — `BaseModularVehicle::GetSocket(System.Int32)` (IL hash 9684773e431426eb94f42702e1cf460c)
 pub fn emit_BaseModularVehicle__GetSocket<C: Cx>(cx: &mut C, this: C::R, mut index: i32) -> C::R {
     if ((index < 0i32) || (index >= { let t0 = cx.BaseModularVehicle__moduleSockets(this); cx.Generic_List_Modular_ModularVehicleSocket__get_Count(t0) })) {
@@ -2865,6 +2987,136 @@ pub fn emit_BaseModularVehicle__GetSocket<C: Cx>(cx: &mut C, this: C::R, mut ind
     }
     return { let t1 = cx.BaseModularVehicle__moduleSockets(this); cx.Generic_List_Modular_ModularVehicleSocket__get_Item(t1, index) };
     unreachable!()
+}
+
+/// emit: BaseModularVehicle.GetVehicleItem — `BaseModularVehicle::GetVehicleItem(ItemId)` (IL hash a72cbc6dc294fa28de239050a4ded3d3)
+pub fn emit_BaseModularVehicle__GetVehicleItem<C: Cx>(cx: &mut C, this: C::R, mut itemUID: C::R) -> C::R {
+    let mut item: C::R = C::null();
+    item = { let t1 = { let t0 = cx.BaseModularVehicle__get_Inventory(this); cx.Modular_ModularVehicleInventory__get_ChassisContainer(t0) }; let t2 = itemUID; cx.ItemContainer__FindItemByUID(t1, t2) };
+    if (item == C::null()) {
+        item = { let t4 = { let t3 = cx.BaseModularVehicle__get_Inventory(this); cx.Modular_ModularVehicleInventory__get_ModuleContainer(t3) }; let t5 = itemUID; cx.ItemContainer__FindItemByUID(t4, t5) };
+    }
+    return item;
+    unreachable!()
+}
+
+/// emit: BaseModularVehicle.ModuleCanBeAdded — `BaseModularVehicle::ModuleCanBeAdded(Item,System.Int32,System.String&)` (IL hash 3e25e2be6b49f7083224de6601be10b1)
+pub fn emit_BaseModularVehicle__ModuleCanBeAdded<C: Cx>(cx: &mut C, this: C::R, mut moduleItem: C::R, mut socketIndex: i32, failureReason: &mut C::R) -> bool {
+    let mut component: C::R = C::null();
+    let mut socketsTaken: i32 = 0i32;
+    if !cx.BaseNetworkable__get_isServer(this) {
+        *failureReason = cx.str("Can only add modules on server");
+        return false;
+    }
+    if (moduleItem == C::null()) {
+        *failureReason = cx.str("Module item is null");
+        return false;
+    }
+    if ({ let t0 = cx.Item__info(moduleItem); cx.ItemDefinition__category(t0) } != 13i32) {
+        *failureReason = cx.str("Not a component type item");
+        return false;
+    }
+    component = { let t1 = cx.Item__info(moduleItem); cx.UnityEngine_Component__GetComponent__0__Modular_ItemModVehicleModule(t1) };
+    if cx.UnityEngine_Object__op_Equality(component, C::null()) {
+        *failureReason = cx.str("Not the right item module type");
+        return false;
+    }
+    socketsTaken = cx.Modular_ItemModVehicleModule__socketsTaken(component);
+    if (socketIndex < 0i32) {
+        socketIndex = { let t2 = cx.BaseModularVehicle__get_Inventory(this); cx.Modular_ModularVehicleInventory__TryGetFreeSocket__System_Int32(t2, socketsTaken) };
+    }
+    if !{ let t3 = cx.BaseModularVehicle__get_Inventory(this); cx.Modular_ModularVehicleInventory__SocketsAreFree(t3, socketIndex, socketsTaken, moduleItem) } {
+        *failureReason = cx.str("One or more desired sockets already in use");
+        return false;
+    }
+    *failureReason = cx.System_String__Empty();
+    return true;
+    unreachable!()
+}
+
+/// emit: BaseModularVehicle.ModuleEntityAdded — `BaseModularVehicle::ModuleEntityAdded(BaseVehicleModule)` (IL hash e306e4a3960e6580d40cba7f129ccf51)
+pub fn emit_BaseModularVehicle__ModuleEntityAdded<C: Cx>(cx: &mut C, this: C::R, mut addedModule: C::R) {
+    let mut i: i32 = 0i32;
+    let mut index: i32 = 0i32;
+    let mut text: C::R = C::null();
+    if { let t0 = cx.BaseModularVehicle__get_AttachedModuleEntities(this); cx.Generic_List_BaseVehicleModule__Contains(t0, addedModule) } {
+        return;
+    }
+    if (cx.BaseNetworkable__get_isServer(this) && (cx.UnityEngine_Object__op_Equality(this, C::null()) || (cx.BaseCombatEntity__IsDead(this) || cx.BaseNetworkable__get_IsDestroyed(this)))) {
+        if (cx.UnityEngine_Object__op_Inequality(addedModule, C::null()) && !cx.BaseNetworkable__get_IsDestroyed(addedModule)) {
+            cx.BaseNetworkable__Kill(addedModule, 0u8, true);
+        }
+        return;
+    }
+    index = (-1i32);
+    if (cx.BaseNetworkable__get_isServer(this) && (cx.BaseVehicleModule__AssociatedItemInstance(addedModule) != C::null())) {
+        index = { let t1 = cx.BaseVehicleModule__AssociatedItemInstance(addedModule); cx.Item__position(t1) };
+    }
+    if ((index == (-1i32)) && !cx.BaseModularVehicle__TryDeduceSocketIndex(this, addedModule, &mut index)) {
+        text = { let t6 = cx.str("{0}: Couldn't get socket index from position ({1})."); let t7 = { let t2 = cx.System_Object__GetType(this); cx.Reflection_MemberInfo__get_Name(t2) }; let t8 = { let t4 = "UnityEngine.Vector3"; let t5 = { let t3 = cx.UnityEngine_Component__get_transform(addedModule); cx.UnityEngine_Transform__get_position(t3) }; cx.box_(t4, t5) }; cx.System_String__Format__System_String_System_Object_System_Object(t6, t7, t8) };
+        i = 0i32;
+        let mut c1_bb: u32 = 0;
+        'c1: loop {
+            match c1_bb {
+                0 => {
+                    if (i < { let t9 = cx.BaseModularVehicle__moduleSockets(this); cx.Generic_List_Modular_ModularVehicleSocket__get_Count(t9) }) {
+                        { c1_bb = 1; continue 'c1; }
+                    } else {
+                        break 'c1;
+                    }
+                }
+                1 => {
+                    text = { let t23 = text; let t24 = { let t19 = cx.str(" Sqr dist to socket {0} at {1} is {2}."); let t20 = cx.box_("System.Int32", i); let t21 = { let t12 = "UnityEngine.Vector3"; let t13 = { let t11 = { let t10 = cx.BaseModularVehicle__moduleSockets(this); cx.Generic_List_Modular_ModularVehicleSocket__get_Item(t10, i) }; cx.Modular_ModularVehicleSocket__get_WorldPosition(t11) }; cx.box_(t12, t13) }; let t22 = { let t17 = "System.Single"; let t18 = rsf_unity::unity::sqr_magnitude(rsf_unity::unity::sub_v({ let t15 = { let t14 = cx.BaseModularVehicle__moduleSockets(this); cx.Generic_List_Modular_ModularVehicleSocket__get_Item(t14, i) }; cx.Modular_ModularVehicleSocket__get_WorldPosition(t15) }, { let t16 = cx.UnityEngine_Component__get_transform(addedModule); cx.UnityEngine_Transform__get_position(t16) })); cx.box_(t17, t18) }; cx.System_String__Format__System_String_System_Object_System_Object_System_Object(t19, t20, t21, t22) }; cx.System_String__Concat__System_String_System_String(t23, t24) };
+                    { c1_bb = 2; continue 'c1; }
+                }
+                2 => {
+                    i = i.wrapping_add(1i32);
+                    { c1_bb = 0; continue 'c1; }
+                }
+                _ => unreachable!(),
+            }
+        }
+        { let t25 = cx.UnityEngine_Component__get_gameObject(addedModule); cx.UnityEngine_Debug__LogError__System_Object_UnityEngine_Object(text, t25) };
+        return;
+    }
+    if { let t26 = cx.BaseModularVehicle__moduleAddActions(this); cx.Generic_Dictionary_BaseVehicleModule_System_Action__ContainsKey(t26, addedModule) } {
+        let _ = { let t27 = cx.BaseModularVehicle__moduleAddActions(this); cx.Generic_Dictionary_BaseVehicleModule_System_Action__Remove__BaseVehicleModule(t27, addedModule) };
+    }
+    { let t28 = cx.BaseModularVehicle__get_AttachedModuleEntities(this); cx.Generic_List_BaseVehicleModule__Add(t28, addedModule) };
+    cx.BaseVehicleModule__ModuleAdded(addedModule, this, index);
+    { let t30 = this; let t31 = cx.BaseVehicleModule__get_Mass(addedModule); let t32 = cx.BaseVehicleModule__get_CentreOfMass(addedModule); let t33 = { let t29 = cx.UnityEngine_Component__get_transform(addedModule); cx.UnityEngine_Transform__get_position(t29) }; cx.BaseModularVehicle__AddMass(t30, t31, t32, t33) };
+    if (cx.BaseNetworkable__get_isServer(this) && !{ let t34 = cx.BaseModularVehicle__get_Inventory(this); cx.Modular_ModularVehicleInventory__TrySyncModuleInventory(t34, addedModule, index) }) {
+        { let t40 = { let t36 = cx.str("{0}: Unable to add module {1} to socket ({2}). Destroying it."); let t37 = { let t35 = cx.System_Object__GetType(this); cx.Reflection_MemberInfo__get_Name(t35) }; let t38 = cx.UnityEngine_Object__get_name(addedModule); let t39 = cx.box_("System.Int32", index); cx.System_String__Format__System_String_System_Object_System_Object_System_Object(t36, t37, t38, t39) }; let t41 = cx.UnityEngine_Component__get_gameObject(this); cx.UnityEngine_Debug__LogError__System_Object_UnityEngine_Object(t40, t41) };
+        cx.BaseNetworkable__Kill(addedModule, 0u8, true);
+        let _ = { let t42 = cx.BaseModularVehicle__get_AttachedModuleEntities(this); cx.Generic_List_BaseVehicleModule__Remove(t42, addedModule) };
+        return;
+    }
+    cx.BaseModularVehicle__RefreshModulesExcept(this, addedModule);
+    if cx.BaseNetworkable__get_isServer(this) {
+        cx.BaseMountable__UpdateMountFlags(this);
+    }
+    return;
+}
+
+/// emit: BaseModularVehicle.ModuleEntityRemoved — `BaseModularVehicle::ModuleEntityRemoved(BaseVehicleModule)` (IL hash a9e51b1d2c1f475ded4289d83699e68c)
+pub fn emit_BaseModularVehicle__ModuleEntityRemoved<C: Cx>(cx: &mut C, this: C::R, mut removedModule: C::R) {
+    if cx.BaseNetworkable__get_IsDestroyed(this) {
+        return;
+    }
+    if { let t0 = cx.BaseModularVehicle__moduleAddActions(this); cx.Generic_Dictionary_BaseVehicleModule_System_Action__ContainsKey(t0, removedModule) } {
+        { let t2 = removedModule; let t3 = { let t1 = cx.BaseModularVehicle__moduleAddActions(this); cx.Generic_Dictionary_BaseVehicleModule_System_Action__get_Item(t1, removedModule) }; cx.FacepunchBehaviour__CancelInvoke(t2, t3) };
+        let _ = { let t4 = cx.BaseModularVehicle__moduleAddActions(this); cx.Generic_Dictionary_BaseVehicleModule_System_Action__Remove__BaseVehicleModule(t4, removedModule) };
+    }
+    if { let t5 = cx.BaseModularVehicle__get_AttachedModuleEntities(this); cx.Generic_List_BaseVehicleModule__Contains(t5, removedModule) } {
+        { let t7 = this; let t8 = cx.BaseVehicleModule__get_Mass(removedModule); let t9 = cx.BaseVehicleModule__get_CentreOfMass(removedModule); let t10 = { let t6 = cx.UnityEngine_Component__get_transform(removedModule); cx.UnityEngine_Transform__get_position(t6) }; cx.BaseModularVehicle__RemoveMass(t7, t8, t9, t10) };
+        let _ = { let t11 = cx.BaseModularVehicle__get_AttachedModuleEntities(this); cx.Generic_List_BaseVehicleModule__Remove(t11, removedModule) };
+        cx.BaseVehicleModule__ModuleRemoved(removedModule);
+        cx.BaseModularVehicle__RefreshModulesExcept(this, removedModule);
+        if cx.BaseNetworkable__get_isServer(this) {
+            cx.BaseMountable__UpdateMountFlags(this);
+        }
+    }
+    return;
 }
 
 /// emit: BaseModularVehicle.MountEligable — `BaseModularVehicle::MountEligable(BasePlayer)` (IL hash 8b334f1e5fc17a33f4d158027ade4383)
@@ -2879,6 +3131,56 @@ pub fn emit_BaseModularVehicle__MountEligable<C: Cx>(cx: &mut C, this: C::R, mut
         return false;
     }
     return true;
+    unreachable!()
+}
+
+/// emit: BaseModularVehicle.SetUpModule — `BaseModularVehicle::SetUpModule(BaseVehicleModule,Item)` (IL hash 9260e3b8c066a0e9180d13410a8161c2)
+pub fn emit_BaseModularVehicle__SetUpModule<C: Cx>(cx: &mut C, this: C::R, mut moduleEntity: C::R, mut moduleItem: C::R) {
+    { let t0 = cx.Item__get_condition(moduleItem); let t1 = cx.Item__get_maxCondition(moduleItem); cx.BaseCombatEntity__InitializeHealth(moduleEntity, t0, t1) };
+    if ((cx.Item__get_condition(moduleItem) as f64) < (cx.Item__get_maxCondition(moduleItem) as f64)) {
+        cx.BaseNetworkable__SendNetworkUpdate(moduleEntity, 0i32);
+    }
+    return;
+}
+
+/// emit: BaseModularVehicle.VehicleFixedUpdate — `BaseModularVehicle::VehicleFixedUpdate()` (IL hash 5cd73c8a9abf0cb28dd1265288143b91)
+pub fn emit_BaseModularVehicle__VehicleFixedUpdate<C: Cx>(cx: &mut C, this: C::R) {
+    let mut flagsUpdateScope: C::R = C::null();
+    let mut timeWarning: C::R = C::null();
+    timeWarning = { let t0 = cx.str("BaseModularVehicle.VehicleFixedUpdate"); cx.TimeWarning__New(t0, 0i32) };
+    let mut exit0: u32 = 0;
+    's0: {
+        'c1: {
+            cx.GroundVehicle__VehicleFixedUpdate__nv(this);
+            if (cx.BaseModularVehicle__get_IsEditableNow(this) != cx.BaseModularVehicle__prevEditable(this)) {
+                cx.BaseNetworkable__SendNetworkUpdate(this, 0i32);
+                { let t1 = cx.BaseModularVehicle__get_IsEditableNow(this); cx.set_BaseModularVehicle__prevEditable(this, t1) };
+            }
+            flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 2i32);
+            let mut exit1: u32 = 0;
+            's1: {
+                'c2: {
+                    { let t3 = flagsUpdateScope; let t4 = 16384i32; let t5 = { let t2 = cx.BaseMountable__rigidBody(this); cx.UnityEngine_Rigidbody__get_isKinematic(t2) }; let t6 = false; cx.BaseEntity_FlagsUpdateScope__Set(t3, t4, t5, t6) };
+                    break 'c2;
+                }
+            }
+            cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+            break 'c1;
+        }
+    }
+    if timeWarning != C::null() { cx.TimeWarning__Dispose(timeWarning); }
+    return;
+}
+
+/// emit: BaseModularVehicle.get_IsEditableNow — `BaseModularVehicle::get_IsEditableNow()` (IL hash 1eac045c8df4a6a299950e88d608b20b)
+pub fn emit_BaseModularVehicle__get_IsEditableNow<C: Cx>(cx: &mut C, this: C::R) -> bool {
+    if cx.BaseNetworkable__get_isServer(this) {
+        if cx.BaseModularVehicle__inEditableLocation(this) {
+            return cx.BaseModularVehicle__CouldBeEdited(this);
+        }
+        return false;
+    }
+    return false;
     unreachable!()
 }
 
@@ -5844,6 +6146,15 @@ pub fn emit_BaseVehicleModule__AcceptPropagatedDamage<C: Cx>(cx: &mut C, this: C
     return;
 }
 
+/// emit: BaseVehicleModule.CanBeMovedNow — `BaseVehicleModule::CanBeMovedNow()` (IL hash 1c3fc1b735442876ce77184c4b6b878b)
+pub fn emit_BaseVehicleModule__CanBeMovedNow<C: Cx>(cx: &mut C, this: C::R) -> bool {
+    if cx.BaseVehicleModule__get_IsOnAVehicle(this) {
+        return cx.BaseVehicleModule__CanBeMovedNowOnVehicle(this);
+    }
+    return true;
+    unreachable!()
+}
+
 /// emit: BaseVehicleModule.GetNumSocketsTaken — `BaseVehicleModule::GetNumSocketsTaken()` (IL hash 7f69b3d00a7f83ad1c358d7d70cd66ea)
 pub fn emit_BaseVehicleModule__GetNumSocketsTaken<C: Cx>(cx: &mut C, this: C::R) -> i32 {
     if { let t0 = cx.BaseVehicleModule__get_AssociatedItemDef(this); let t1 = C::null(); cx.UnityEngine_Object__op_Equality(t0, t1) } {
@@ -5859,6 +6170,42 @@ pub fn emit_BaseVehicleModule__Hurt<C: Cx>(cx: &mut C, this: C::R, mut info: C::
         { let t0 = cx.BaseVehicleModule__get_Vehicle(this); cx.BaseModularVehicle__ModuleHurt(t0, this, info) };
     }
     cx.BaseVehicle__Hurt__nv(this, info);
+    return;
+}
+
+/// emit: BaseVehicleModule.RefreshConditionals — `BaseVehicleModule::RefreshConditionals(System.Boolean)` (IL hash cac4fd0a8e41673985c5c4ff7f105cba)
+pub fn emit_BaseVehicleModule__RefreshConditionals<C: Cx>(cx: &mut C, this: C::R, mut canGib: bool) {
+    let mut current: C::R = C::null();
+    let mut enumerator: C::R = C::null();
+    if (cx.BaseNetworkable__get_IsDestroyed(this) || (!cx.BaseVehicleModule__get_IsOnAVehicle(this) || !{ let t0 = cx.BaseVehicleModule__get_Vehicle(this); cx.BaseModularVehicle__get_HasInited(t0) })) {
+        return;
+    }
+    enumerator = { let t1 = cx.BaseVehicleModule__conditionals(this); cx.Generic_List_Modular_ConditionalObject__GetEnumerator(t1) };
+    'c1: {
+        let mut c2_bb: u32 = 0;
+        'c2: loop {
+            match c2_bb {
+                0 => {
+                    if cx.Generic_List_Enumerator_Modular_ConditionalObject__MoveNext(enumerator) {
+                        { c2_bb = 1; continue 'c2; }
+                    } else {
+                        break 'c2;
+                    }
+                }
+                1 => {
+                    current = cx.Generic_List_Enumerator_Modular_ConditionalObject__get_Current(enumerator);
+                    cx.BaseVehicleModule__RefreshConditional(this, current, canGib);
+                    { c2_bb = 0; continue 'c2; }
+                }
+                _ => unreachable!(),
+            }
+        }
+        break 'c1;
+    }
+    { let t2 = cx.BaseEntity__Health(this); cx.set_BaseVehicleModule__prevRefreshHealth(this, t2) };
+    { let t4 = this; let t5 = { let t3 = cx.BaseVehicleModule__get_Vehicle(this); cx.BaseCombatEntity__IsDead(t3) }; cx.set_BaseVehicleModule__prevRefreshVehicleIsDead(t4, t5) };
+    { let t7 = this; let t8 = { let t6 = cx.BaseVehicleModule__get_Vehicle(this); cx.BaseModularVehicle__get_IsLockable(t6) }; cx.set_BaseVehicleModule__prevRefreshVehicleIsLockable(t7, t8) };
+    cx.BaseVehicleModule__PostConditionalRefresh(this);
     return;
 }
 
@@ -6985,6 +7332,13 @@ pub fn emit_Chandelier__ServerInit<C: Cx>(cx: &mut C, this: C::R) {
 /// emit: ChickenCoop.ChickenCoopWorkQueue.RunJob — `ChickenCoop/ChickenCoopWorkQueue::RunJob(ChickenCoop)` (IL hash d1c5b2e301565d85b5549374184fec91)
 pub fn emit_ChickenCoop_ChickenCoopWorkQueue__RunJob<C: Cx>(cx: &mut C, this: C::R, mut entity: C::R) {
     cx.ChickenCoop__QueuedWorkJob(entity);
+    return;
+}
+
+/// emit: ChristmasLights.Save — `ChristmasLights::Save(BaseNetworkable/SaveInfo)` (IL hash 2c1cbc2fbde17228a1bc691d0b724544)
+pub fn emit_ChristmasLights__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
+    cx.StringLights__Save__nv(this, info);
+    { let t1 = { let t0 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__lightString(t0) }; { let t2 = cx.ChristmasLights__animationStyle(this); cx.set_ProtoBuf_LightString__animationStyle(t1, t2) } };
     return;
 }
 
@@ -10702,6 +11056,15 @@ pub fn emit_ModularCar__GetMaxForwardSpeed<C: Cx>(cx: &mut C, this: C::R) -> f32
     unreachable!()
 }
 
+/// emit: ModularCar.IsComplete — `ModularCar::IsComplete()` (IL hash c02f59bfefff9510bb86489446305ea4)
+pub fn emit_ModularCar__IsComplete<C: Cx>(cx: &mut C, this: C::R) -> bool {
+    if (cx.ModularCar__HasAnyEngines(this) && cx.BaseVehicle__HasDriverMountPoints(this)) {
+        return !cx.BaseCombatEntity__IsDead(this);
+    }
+    return false;
+    unreachable!()
+}
+
 /// emit: ModularCar.ModuleHurt — `ModularCar::ModuleHurt(BaseVehicleModule,HitInfo)` (IL hash 26f0cccce6d1175951b41d58f03c35a0)
 pub fn emit_ModularCar__ModuleHurt<C: Cx>(cx: &mut C, this: C::R, mut hurtModule: C::R, mut info: C::R) {
     let mut i: i32 = 0i32;
@@ -10919,6 +11282,566 @@ pub fn emit_ModularCar__UpdateClients<C: Cx>(cx: &mut C, this: C::R) {
         arg = (num.wrapping_add((b as i32).wrapping_shl((4i32 as u32))) as u8);
         arg2 = (rsf_emit::rt::f_i32(((cx.ModularCar__GetFuelFraction(this) as f64) * (255.0f32 as f64))) as u8);
         { let t1 = this; let t2 = { let t0 = cx.str("ModularCarUpdate"); cx.RpcTarget__NetworkGroup__System_String(t0) }; let t3 = cx.ModularCar__get_SteerAngle(this); let t4 = arg; let t5 = cx.GroundVehicle__get_DriveWheelVelocity(this); let t6 = arg2; let t7 = cx.ModularCar__GetHandbrakeInput(this); cx.BaseEntity__ClientRPC__RpcTarget_System_Single_System_Byte_System_Single_System_Byte_System_Boolean(t1, t2, t3, t4, t5, t6, t7) };
+    }
+    return;
+}
+
+/// emit: ModularCarGarage.CanBeLooted — `ModularCarGarage::CanBeLooted(BasePlayer)` (IL hash 0f9dfef074fbbe648a28b0bc2272ed1a)
+pub fn emit_ModularCarGarage__CanBeLooted<C: Cx>(cx: &mut C, this: C::R, mut player: C::R) -> bool {
+    if cx.BaseEntity__IsOn(this) {
+        return cx.BaseEntity__CanBeLooted__nv(this, player);
+    }
+    return false;
+    unreachable!()
+}
+
+/// emit: ModularCarGarage.DoServerDestroy — `ModularCarGarage::DoServerDestroy()` (IL hash 1fd080ea74de0469fd5cd1893f1f319f)
+pub fn emit_ModularCarGarage__DoServerDestroy<C: Cx>(cx: &mut C, this: C::R) {
+    if cx.ModularCarGarage__get_HasOccupant(this) {
+        cx.ModularCarGarage__ReleaseOccupant(this);
+        if !cx.ModularCarGarage__get_HasDriveableOccupant(this) {
+            { let t0 = cx.ModularCarGarage__get_carOccupant(this); cx.BaseNetworkable__Kill(t0, 1u8, true) };
+        }
+    }
+    cx.ContainerIOEntity__DoServerDestroy__nv(this);
+    return;
+}
+
+/// emit: ModularCarGarage.FinishDestroyingChassis — `ModularCarGarage::FinishDestroyingChassis()` (IL hash e8bd1462d3cf264fec8632fd261eb860)
+pub fn emit_ModularCarGarage__FinishDestroyingChassis<C: Cx>(cx: &mut C, this: C::R) {
+    let mut flagsUpdateScope: C::R = C::null();
+    if (!cx.ModularCarGarage__get_HasOccupant(this) || { let t1 = cx.ModularCarGarage__get_carOccupant(this); cx.BaseModularVehicle__get_HasAnyModules(t1) }) {
+        return;
+    }
+    { let t2 = cx.ModularCarGarage__get_carOccupant(this); cx.BaseNetworkable__Kill(t2, 1u8, true) };
+    flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 2i32);
+    let mut exit0: u32 = 0;
+    's0: {
+        'c1: {
+            cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 16384i32, false, false);
+            break 'c1;
+        }
+    }
+    cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+    return;
+}
+
+/// emit: ModularCarGarage.FixedUpdate — `ModularCarGarage::FixedUpdate()` (IL hash 2f7d2afa70bb7c92cb43f642a5c6126e)
+pub fn emit_ModularCarGarage__FixedUpdate<C: Cx>(cx: &mut C, this: C::R) {
+    let mut flagsUpdateScope: C::R = C::null();
+    let mut hasAnyContents: bool = false;
+    if (!cx.BaseNetworkable__get_isServer(this) || (cx.ModularCarGarage__magnetSnap(this) == C::null())) {
+        return;
+    }
+    if { let t0 = cx.ModularCarGarage__playerTrigger(this); let t1 = C::null(); cx.UnityEngine_Object__op_Inequality(t0, t1) } {
+        hasAnyContents = { let t2 = cx.ModularCarGarage__playerTrigger(this); cx.TriggerBase__get_HasAnyContents(t2) };
+        if (cx.ModularCarGarage__get_PlayerObstructingLift(this) != hasAnyContents) {
+            flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 2i32);
+            let mut exit0: u32 = 0;
+            's0: {
+                'c1: {
+                    cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 262144i32, hasAnyContents, false);
+                    break 'c1;
+                }
+            }
+            cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+        }
+    }
+    cx.ModularCarGarage__UpdateCarOccupant(this);
+    if (cx.ModularCarGarage__get_HasOccupant(this) && ({ let t3 = cx.ModularCarGarage__get_carOccupant(this); cx.BaseModularVehicle__CouldBeEdited(t3) } && (({ let t4 = cx.ModularCarGarage__get_carOccupant(this); cx.BaseMountable__GetSpeed(t4) } as f64) <= (1.0f32 as f64)))) {
+        if (cx.BaseEntity__IsOn(this) || !{ let t5 = cx.ModularCarGarage__get_carOccupant(this); cx.BaseModularVehicle__IsComplete(t5) }) {
+            if ({ let t6 = cx.ModularCarGarage__lockedOccupant(this); let t7 = C::null(); cx.UnityEngine_Object__op_Equality(t6, t7) } && !{ let t9 = { let t8 = cx.ModularCarGarage__get_carOccupant(this); cx.BaseMountable__rigidBody(t8) }; cx.UnityEngine_Rigidbody__get_isKinematic(t9) }) {
+                { let t11 = this; let t12 = { let t10 = cx.ModularCarGarage__occupantTrigger(this); cx.VehicleLiftOccupantTrigger__get_carOccupant(t10) }; cx.ModularCarGarage__GrabOccupant(t11, t12) };
+            }
+            { let t14 = cx.ModularCarGarage__magnetSnap(this); let t15 = { let t13 = cx.ModularCarGarage__get_carOccupant(this); cx.UnityEngine_Component__get_transform(t13) }; cx.MagnetSnap__FixedUpdate(t14, t15) };
+        }
+        if ({ let t17 = { let t16 = cx.ModularCarGarage__get_carOccupant(this); cx.ModularCar__get_CarLock(t16) }; cx.ModularCarCodeLock__get_HasALock(t17) } && !{ let t19 = { let t18 = cx.ModularCarGarage__get_carOccupant(this); cx.ModularCar__get_CarLock(t18) }; cx.ModularCarCodeLock__CanHaveALock(t19) }) {
+            { let t21 = { let t20 = cx.ModularCarGarage__get_carOccupant(this); cx.ModularCar__get_CarLock(t20) }; cx.ModularCarCodeLock__RemoveLock(t21) };
+        }
+    } else {
+        if (cx.ModularCarGarage__get_HasOccupant(this) && { let t25 = { let t24 = cx.ModularCarGarage__get_carOccupant(this); cx.BaseMountable__rigidBody(t24) }; cx.UnityEngine_Rigidbody__get_isKinematic(t25) }) {
+            cx.ModularCarGarage__ReleaseOccupant(this);
+        }
+    }
+    if (cx.ModularCarGarage__get_HasOccupant(this) && (cx.ModularCarGarage__get_IsDestroyingChassis(this) && { let t28 = cx.ModularCarGarage__get_carOccupant(this); cx.BaseModularVehicle__get_HasAnyModules(t28) })) {
+        cx.ModularCarGarage__StopChassisDestroy(this);
+    }
+    return;
+}
+
+/// emit: ModularCarGarage.GrabOccupant — `ModularCarGarage::GrabOccupant(ModularCar)` (IL hash 3f4b54400e717cb1d5be947c5d6a486e)
+pub fn emit_ModularCarGarage__GrabOccupant<C: Cx>(cx: &mut C, this: C::R, mut occupant: C::R) {
+    if !cx.UnityEngine_Object__op_Equality(occupant, C::null()) {
+        cx.set_ModularCarGarage__lockedOccupant(this, occupant);
+        { let t0 = cx.ModularCarGarage__lockedOccupant(this); cx.BaseModularVehicle__DisablePhysics(t0) };
+    }
+    return;
+}
+
+/// emit: ModularCarGarage.IOStateChanged — `ModularCarGarage::IOStateChanged(System.Int32,System.Int32)` (IL hash 03deb02765ca193814f23701a6190c48)
+pub fn emit_ModularCarGarage__IOStateChanged<C: Cx>(cx: &mut C, this: C::R, mut inputAmount: i32, mut inputSlot: i32) {
+    cx.IOEntity__IOStateChanged__nv(this, inputAmount, inputSlot);
+    cx.ModularCarGarage__RefreshOnOffState(this);
+    return;
+}
+
+/// emit: ModularCarGarage.MoveLift — `ModularCarGarage::MoveLift(ModularCarGarage/VehicleLiftState,System.Single,System.Boolean)` (IL hash 631179202ef81b8fb1bf4957f02cc225)
+pub fn emit_ModularCarGarage__MoveLift<C: Cx>(cx: &mut C, this: C::R, mut desiredLiftState: i32, mut startDelay: f32, mut forced: bool) {
+    if ((cx.ModularCarGarage__vehicleLiftState(this) == desiredLiftState) && !forced) {
+        return;
+    }
+    let _ = cx.ModularCarGarage__vehicleLiftState(this);
+    cx.set_ModularCarGarage__vehicleLiftState(this, desiredLiftState);
+    if cx.BaseNetworkable__get_isServer(this) {
+        cx.ModularCarGarage__UpdateOccupantMode(this);
+        cx.ModularCarGarage__WakeNearbyRigidbodies(this);
+    }
+    if !{ let t0 = cx.UnityEngine_Component__get_gameObject(this); cx.UnityEngine_GameObject__get_activeSelf(t0) } {
+        if { let t1 = cx.ModularCarGarage__vehicleLiftAnim(this); let t2 = C::null(); cx.UnityEngine_Object__op_Inequality(t1, t2) } {
+            { let t5 = { let t3 = cx.ModularCarGarage__vehicleLiftAnim(this); let t4 = cx.ModularCarGarage__animName(this); cx.UnityEngine_Animation__get_Item(t3, t4) }; let t6 = ((if (desiredLiftState == 1i32) { (1.0f32 as f64) } else { (0.0f32 as f64) }) as f32); cx.UnityEngine_AnimationState__set_time(t5, t6) };
+            let _ = { let t7 = cx.ModularCarGarage__vehicleLiftAnim(this); cx.UnityEngine_Animation__Play__0(t7) };
+        }
+    } else {
+        if (desiredLiftState == 1i32) {
+            { let t8 = cx.delegate(this, "ModularCarGarage.MoveLiftUp"); cx.FacepunchBehaviour__Invoke__System_Action_System_Single(this, t8, startDelay) };
+        } else {
+            { let t9 = cx.delegate(this, "ModularCarGarage.MoveLiftDown"); cx.FacepunchBehaviour__Invoke__System_Action_System_Single(this, t9, startDelay) };
+        }
+    }
+    return;
+}
+
+/// emit: ModularCarGarage.MoveLiftDown — `ModularCarGarage::MoveLiftDown()` (IL hash 79943c4531b320913b97dd0bfbfb98b3)
+pub fn emit_ModularCarGarage__MoveLiftDown<C: Cx>(cx: &mut C, this: C::R) {
+    let mut animationState: C::R = C::null();
+    if !{ let t0 = cx.ModularCarGarage__vehicleLiftAnim(this); let t1 = C::null(); cx.UnityEngine_Object__op_Equality(t0, t1) } {
+        animationState = { let t2 = cx.ModularCarGarage__vehicleLiftAnim(this); let t3 = cx.ModularCarGarage__animName(this); cx.UnityEngine_Animation__get_Item(t2, t3) };
+        { let t4 = (((cx.UnityEngine_AnimationState__get_length(animationState) as f64) / (cx.ModularCarGarage__liftMoveTime(this) as f64)) as f32); cx.UnityEngine_AnimationState__set_speed(animationState, t4) };
+        if (!{ let t5 = cx.ModularCarGarage__vehicleLiftAnim(this); cx.UnityEngine_Animation__get_isPlaying(t5) } && ((rsf_unity::unity::distance_v({ let t7 = { let t6 = cx.ModularCarGarage__vehicleLift(this); cx.UnityEngine_Component__get_transform(t6) }; cx.UnityEngine_Transform__get_position(t7) }, cx.ModularCarGarage__downPos(this)) as f64) > (0.01f32 as f64))) {
+            cx.UnityEngine_AnimationState__set_time(animationState, 1.0f32);
+        }
+        let _ = { let t8 = cx.UnityEngine_AnimationState__get_speed(animationState); let t9 = (((t8 as f64) * (-1.0f32 as f64)) as f32); cx.UnityEngine_AnimationState__set_speed(animationState, t9); t9 };
+        let _ = { let t10 = cx.ModularCarGarage__vehicleLiftAnim(this); cx.UnityEngine_Animation__Play__0(t10) };
+    }
+    return;
+}
+
+/// emit: ModularCarGarage.MoveLiftUp — `ModularCarGarage::MoveLiftUp()` (IL hash b4388c32464fea4632cbb5d15e4ca983)
+pub fn emit_ModularCarGarage__MoveLiftUp<C: Cx>(cx: &mut C, this: C::R) {
+    let mut animationState: C::R = C::null();
+    if !{ let t0 = cx.ModularCarGarage__vehicleLiftAnim(this); let t1 = C::null(); cx.UnityEngine_Object__op_Equality(t0, t1) } {
+        animationState = { let t2 = cx.ModularCarGarage__vehicleLiftAnim(this); let t3 = cx.ModularCarGarage__animName(this); cx.UnityEngine_Animation__get_Item(t2, t3) };
+        { let t4 = (((cx.UnityEngine_AnimationState__get_length(animationState) as f64) / (cx.ModularCarGarage__liftMoveTime(this) as f64)) as f32); cx.UnityEngine_AnimationState__set_speed(animationState, t4) };
+        let _ = { let t5 = cx.ModularCarGarage__vehicleLiftAnim(this); cx.UnityEngine_Animation__Play__0(t5) };
+    }
+    return;
+}
+
+/// emit: ModularCarGarage.OnFlagsChanged — `ModularCarGarage::OnFlagsChanged(BaseEntity/Flags,BaseEntity/Flags)` (IL hash d9ec29dc70c65122c6870f7ab16922d2)
+pub fn emit_ModularCarGarage__OnFlagsChanged<C: Cx>(cx: &mut C, this: C::R, mut old: i32, mut next: i32) {
+    cx.BaseEntity__OnFlagsChanged__nv(this, old, next);
+    if cx.BaseNetworkable__get_isServer(this) {
+        cx.ModularCarGarage__UpdateOccupantMode(this);
+    }
+    return;
+}
+
+/// emit: ModularCarGarage.PlayerOpenLoot — `ModularCarGarage::PlayerOpenLoot(BasePlayer,System.String,System.Boolean)` (IL hash 6a34e8813d62987631a73de7041caf2f)
+pub fn emit_ModularCarGarage__PlayerOpenLoot<C: Cx>(cx: &mut C, this: C::R, mut player: C::R, mut panelToOpen: C::R, mut doPositionChecks: bool) -> bool {
+    let mut flag: bool = false;
+    let mut flagsUpdateScope: C::R = C::null();
+    flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 2i32);
+    let mut exit0: u32 = 0;
+    let mut rv0: bool = false;
+    's0: {
+        'c1: {
+            cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 131072i32, false, false);
+            break 'c1;
+        }
+    }
+    cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+    if cx.UnityEngine_Object__op_Equality(player, C::null()) {
+        return false;
+    }
+    flag = cx.ContainerIOEntity__PlayerOpenLoot__nv(this, player, panelToOpen, true);
+    if !flag {
+        return false;
+    }
+    if cx.ModularCarGarage__get_HasEditableOccupant(this) {
+        { let t3 = { let t0 = cx.BasePlayer__get_inventory(player); cx.PlayerInventory__loot(t0) }; let t4 = { let t2 = { let t1 = cx.ModularCarGarage__get_carOccupant(this); cx.BaseModularVehicle__get_Inventory(t1) }; cx.Modular_ModularVehicleInventory__get_ModuleContainer(t2) }; cx.PlayerLoot__AddContainer(t3, t4) };
+        { let t8 = { let t5 = cx.BasePlayer__get_inventory(player); cx.PlayerInventory__loot(t5) }; let t9 = { let t7 = { let t6 = cx.ModularCarGarage__get_carOccupant(this); cx.BaseModularVehicle__get_Inventory(t6) }; cx.Modular_ModularVehicleInventory__get_ChassisContainer(t7) }; cx.PlayerLoot__AddContainer(t8, t9) };
+        { let t11 = { let t10 = cx.BasePlayer__get_inventory(player); cx.PlayerInventory__loot(t10) }; cx.PlayerLoot__SendImmediate(t11) };
+    }
+    let _ = { let t12 = cx.ModularCarGarage__lootingPlayers(this); cx.Generic_HashSet_BasePlayer__Add(t12, player) };
+    cx.ModularCarGarage__RefreshLiftState(this, false);
+    return flag;
+    unreachable!()
+}
+
+/// emit: ModularCarGarage.PlayerStoppedLooting — `ModularCarGarage::PlayerStoppedLooting(BasePlayer)` (IL hash 1c8aca2ff41f1e10508d7a3f994b2355)
+pub fn emit_ModularCarGarage__PlayerStoppedLooting<C: Cx>(cx: &mut C, this: C::R, mut player: C::R) {
+    cx.ContainerIOEntity__PlayerStoppedLooting__nv(this, player);
+    if !cx.ModularCarGarage__get_IsEnteringKeycode(this) {
+        let _ = { let t0 = cx.ModularCarGarage__lootingPlayers(this); cx.Generic_HashSet_BasePlayer__Remove(t0, player) };
+        cx.ModularCarGarage__RefreshLiftState(this, false);
+    }
+    return;
+}
+
+/// emit: ModularCarGarage.RPC_DeselectedLootItem — `ModularCarGarage::RPC_DeselectedLootItem(BaseEntity/RPCMessage)` (IL hash 7e65f3aef98ddb4f9d90059fa56e5d8a)
+pub fn emit_ModularCarGarage__RPC_DeselectedLootItem<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut player: C::R = C::null();
+    player = cx.BaseEntity_RPCMessage__player(msg);
+    if ({ let t4 = { let t3 = cx.BasePlayer__get_inventory(player); cx.PlayerInventory__loot(t3) }; cx.PlayerLoot__IsLooting__0(t4) } && (!{ let t10 = { let t9 = { let t8 = cx.BasePlayer__get_inventory(player); cx.PlayerInventory__loot(t8) }; cx.PlayerLoot__entitySource(t9) }; let t11 = this; cx.UnityEngine_Object__op_Inequality(t10, t11) } && { let t13 = { let t12 = cx.BasePlayer__get_inventory(player); cx.PlayerInventory__loot(t12) }; let t14 = 3i32; cx.PlayerLoot__RemoveContainerAt(t13, t14) })) {
+        { let t16 = { let t15 = cx.BasePlayer__get_inventory(player); cx.PlayerInventory__loot(t15) }; cx.PlayerLoot__SendImmediate(t16) };
+    }
+    return;
+}
+
+/// emit: ModularCarGarage.RPC_DiedWithKeypadOpen — `ModularCarGarage::RPC_DiedWithKeypadOpen(BaseEntity/RPCMessage)` (IL hash ef8752eb26dd6ac7e57a666dfa88b955)
+pub fn emit_ModularCarGarage__RPC_DiedWithKeypadOpen<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut flagsUpdateScope: C::R = C::null();
+    flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 2i32);
+    let mut exit0: u32 = 0;
+    's0: {
+        'c1: {
+            cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 131072i32, false, false);
+            break 'c1;
+        }
+    }
+    cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+    { let t0 = cx.ModularCarGarage__lootingPlayers(this); cx.Generic_HashSet_BasePlayer__Clear(t0) };
+    cx.ModularCarGarage__RefreshLiftState(this, false);
+    return;
+}
+
+/// emit: ModularCarGarage.RPC_OpenEditing — `ModularCarGarage::RPC_OpenEditing(BaseEntity/RPCMessage)` (IL hash 7e2e21a7375025a283bacdf960dcc919)
+pub fn emit_ModularCarGarage__RPC_OpenEditing<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut player: C::R = C::null();
+    player = cx.BaseEntity_RPCMessage__player(msg);
+    if (!cx.UnityEngine_Object__op_Equality(player, C::null()) && !cx.ModularCarGarage__get_LiftIsMoving(this)) {
+        let _ = { let t0 = cx.str(""); cx.ContainerIOEntity__PlayerOpenLoot(this, player, t0, true) };
+        cx.Rust_Analytics_Azure__OnCarOpenEditing(player, this);
+    }
+    return;
+}
+
+/// emit: ModularCarGarage.RPC_RepairItem — `ModularCarGarage::RPC_RepairItem(BaseEntity/RPCMessage)` (IL hash dac844136e492531096ce41b5e74f07e)
+pub fn emit_ModularCarGarage__RPC_RepairItem<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut itemId: C::R = C::null();
+    let mut itemId2: C::R = C::null();
+    let mut player: C::R = C::null();
+    let mut text: C::R = C::null();
+    let mut vehicleItem: C::R = C::null();
+    player = cx.BaseEntity_RPCMessage__player(msg);
+    itemId = { let t0 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__ItemID(t0) };
+    if (cx.UnityEngine_Object__op_Equality(player, C::null()) || !cx.ModularCarGarage__get_HasOccupant(this)) {
+        return;
+    }
+    vehicleItem = { let t1 = cx.ModularCarGarage__get_carOccupant(this); cx.BaseModularVehicle__GetVehicleItem(t1, itemId) };
+    if (vehicleItem != C::null()) {
+        if (!{ let t2 = cx.Item__info(vehicleItem); cx.UnityEngine_ComponentEx__HasComponent__Modular_ItemModVehicleChassis(t2) } && !{ let t3 = cx.Item__info(vehicleItem); cx.UnityEngine_ComponentEx__HasComponent__Modular_ItemModVehicleModule(t3) }) {
+            { let t5 = { let t4 = cx.str("Can't repair {0} as it's not a car part"); cx.System_String__Format__System_String_System_Object(t4, vehicleItem) }; cx.UnityEngine_Debug__Log__System_Object(t5) };
+            return;
+        }
+        cx.RepairBench__RepairAnItem(vehicleItem, player, this, 0.0f32, false);
+        { let t7 = { let t6 = cx.ModularCarGarage__repairEffect(this); cx.ResourceRef_UnityEngine_GameObject__get_resourcePath(t6) }; let t8 = this; let t9 = 0u32; let t10 = rsf_unity::unity::zero(); let t11 = rsf_unity::unity::zero(); let t12 = C::null(); let t13 = false; let t14 = C::null(); let t15 = 0i32; let t16 = 0u32; cx.Effect_server__Run__System_String_BaseEntity_System_UInt32_UnityEngine_Vector3_UnityEngine_Vector3_Network_Connection_System_Boolean_Generic_List_Network_Connection_System_Int32_Effect_Type(t7, t8, t9, t10, t11, t12, t13, t14, t15, t16) };
+    } else {
+        text = { let t17 = cx.System_Object__GetType(this); cx.Reflection_MemberInfo__get_Name(t17) };
+        itemId2 = itemId;
+        { let t20 = { let t18 = cx.str(": Couldn't get item to repair, with ID: "); let t19 = cx.ItemId__ToString(itemId2); cx.System_String__Concat__System_String_System_String_System_String(text, t18, t19) }; cx.UnityEngine_Debug__LogError__System_Object(t20) };
+    }
+    return;
+}
+
+/// emit: ModularCarGarage.RPC_RequestAddLock — `ModularCarGarage::RPC_RequestAddLock(BaseEntity/RPCMessage)` (IL hash 23978c7106da48bd564c2fbe2895207f)
+pub fn emit_ModularCarGarage__RPC_RequestAddLock<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut code: C::R = C::null();
+    let mut itemAmount: C::R = C::null();
+    let mut player: C::R = C::null();
+    if (!cx.ModularCarGarage__get_HasOccupant(this) || { let t3 = { let t2 = cx.ModularCarGarage__get_carOccupant(this); cx.ModularCar__get_CarLock(t2) }; cx.ModularCarCodeLock__get_HasALock(t3) }) {
+        return;
+    }
+    player = cx.BaseEntity_RPCMessage__player(msg);
+    if !cx.UnityEngine_Object__op_Equality(player, C::null()) {
+        code = { let t4 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__String(t4, 256i32, false) };
+        itemAmount = cx.ModularCarGarage__lockResourceCost(this);
+        if (((({ let t11 = cx.BasePlayer__get_inventory(player); let t12 = { let t10 = cx.ItemAmount__itemDef(itemAmount); cx.ItemDefinition__itemid(t10) }; let t13 = false; let t14 = false; cx.PlayerInventory__GetAmount__System_Int32_System_Boolean_System_Boolean(t11, t12, t13, t14) } as f32) as f64) >= (cx.ItemAmount__amount(itemAmount) as f64)) && { let t17 = { let t15 = cx.ModularCarGarage__get_carOccupant(this); cx.ModularCar__get_CarLock(t15) }; let t18 = code; let t19 = { let t16 = cx.BasePlayer__userID(player); cx.EncryptedValue_System_UInt64__op_Implicit__EncryptedValue_System_UInt64(t16) }; cx.ModularCarCodeLock__TryAddALock(t17, t18, t19) }) {
+            let _ = { let t21 = cx.BasePlayer__get_inventory(player); let t22 = C::null(); let t23 = { let t20 = cx.ItemAmount__itemDef(itemAmount); cx.ItemDefinition__itemid(t20) }; let t24 = rsf_unity::mathf::ceil_to_int(cx.ItemAmount__amount(itemAmount)); cx.PlayerInventory__Take(t21, t22, t23, t24) };
+            { let t26 = { let t25 = cx.ModularCarGarage__addRemoveLockEffect(this); cx.ResourceRef_UnityEngine_GameObject__get_resourcePath(t25) }; let t27 = this; let t28 = 0u32; let t29 = rsf_unity::unity::zero(); let t30 = rsf_unity::unity::zero(); let t31 = C::null(); let t32 = false; let t33 = C::null(); let t34 = 0i32; let t35 = 0u32; cx.Effect_server__Run__System_String_BaseEntity_System_UInt32_UnityEngine_Vector3_UnityEngine_Vector3_Network_Connection_System_Boolean_Generic_List_Network_Connection_System_Int32_Effect_Type(t26, t27, t28, t29, t30, t31, t32, t33, t34, t35) };
+        }
+    }
+    return;
+}
+
+/// emit: ModularCarGarage.RPC_RequestNewCode — `ModularCarGarage::RPC_RequestNewCode(BaseEntity/RPCMessage)` (IL hash 7a29ea84d37a78e2f644955425ced6de)
+pub fn emit_ModularCarGarage__RPC_RequestNewCode<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut newCode: C::R = C::null();
+    let mut player: C::R = C::null();
+    if (!cx.ModularCarGarage__get_HasOccupant(this) || !{ let t1 = { let t0 = cx.ModularCarGarage__get_carOccupant(this); cx.ModularCar__get_CarLock(t0) }; cx.ModularCarCodeLock__get_HasALock(t1) }) {
+        return;
+    }
+    player = cx.BaseEntity_RPCMessage__player(msg);
+    if !cx.UnityEngine_Object__op_Equality(player, C::null()) {
+        newCode = { let t2 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__String(t2, 256i32, false) };
+        if { let t5 = { let t3 = cx.ModularCarGarage__get_carOccupant(this); cx.ModularCar__get_CarLock(t3) }; let t6 = newCode; let t7 = { let t4 = cx.BasePlayer__userID(player); cx.EncryptedValue_System_UInt64__op_Implicit__EncryptedValue_System_UInt64(t4) }; cx.ModularCarCodeLock__TrySetNewCode(t5, t6, t7) } {
+            { let t9 = { let t8 = cx.ModularCarGarage__changeLockCodeEffect(this); cx.ResourceRef_UnityEngine_GameObject__get_resourcePath(t8) }; let t10 = this; let t11 = 0u32; let t12 = rsf_unity::unity::zero(); let t13 = rsf_unity::unity::zero(); let t14 = C::null(); let t15 = false; let t16 = C::null(); let t17 = 0i32; let t18 = 0u32; cx.Effect_server__Run__System_String_BaseEntity_System_UInt32_UnityEngine_Vector3_UnityEngine_Vector3_Network_Connection_System_Boolean_Generic_List_Network_Connection_System_Int32_Effect_Type(t9, t10, t11, t12, t13, t14, t15, t16, t17, t18) };
+        }
+    }
+    return;
+}
+
+/// emit: ModularCarGarage.RPC_RequestRemoveLock — `ModularCarGarage::RPC_RequestRemoveLock(BaseEntity/RPCMessage)` (IL hash 26823e6b5fa56632794b50bddfaad7ab)
+pub fn emit_ModularCarGarage__RPC_RequestRemoveLock<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    if (cx.ModularCarGarage__get_HasOccupant(this) && { let t3 = { let t2 = cx.ModularCarGarage__get_carOccupant(this); cx.ModularCar__get_CarLock(t2) }; cx.ModularCarCodeLock__get_HasALock(t3) }) {
+        { let t5 = { let t4 = cx.ModularCarGarage__get_carOccupant(this); cx.ModularCar__get_CarLock(t4) }; cx.ModularCarCodeLock__RemoveLock(t5) };
+        { let t7 = { let t6 = cx.ModularCarGarage__addRemoveLockEffect(this); cx.ResourceRef_UnityEngine_GameObject__get_resourcePath(t6) }; let t8 = this; let t9 = 0u32; let t10 = rsf_unity::unity::zero(); let t11 = rsf_unity::unity::zero(); let t12 = C::null(); let t13 = false; let t14 = C::null(); let t15 = 0i32; let t16 = 0u32; cx.Effect_server__Run__System_String_BaseEntity_System_UInt32_UnityEngine_Vector3_UnityEngine_Vector3_Network_Connection_System_Boolean_Generic_List_Network_Connection_System_Int32_Effect_Type(t7, t8, t9, t10, t11, t12, t13, t14, t15, t16) };
+    }
+    return;
+}
+
+/// emit: ModularCarGarage.RPC_SelectedLootItem — `ModularCarGarage::RPC_SelectedLootItem(BaseEntity/RPCMessage)` (IL hash 3730386baff16abe5a555557ac5c45bd)
+pub fn emit_ModularCarGarage__RPC_SelectedLootItem<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut container: C::R = C::null();
+    let mut container2: C::R = C::null();
+    let mut flag: bool = false;
+    let mut itemUID: C::R = C::null();
+    let mut player: C::R = C::null();
+    let mut result: C::R = C::null();
+    let mut vehicleItem: C::R = C::null();
+    let mut vehicleModuleCamper: C::R = C::null();
+    let mut vehicleModuleStorage: C::R = C::null();
+    player = cx.BaseEntity_RPCMessage__player(msg);
+    itemUID = { let t0 = cx.BaseEntity_RPCMessage__read(msg); cx.Network_NetRead__ItemID(t0) };
+    if (cx.UnityEngine_Object__op_Equality(player, C::null()) || (!{ let t2 = { let t1 = cx.BasePlayer__get_inventory(player); cx.PlayerInventory__loot(t1) }; cx.PlayerLoot__IsLooting__0(t2) } || ({ let t5 = { let t4 = { let t3 = cx.BasePlayer__get_inventory(player); cx.PlayerInventory__loot(t3) }; cx.PlayerLoot__entitySource(t4) }; let t6 = this; cx.UnityEngine_Object__op_Inequality(t5, t6) } || !cx.ModularCarGarage__get_HasOccupant(this)))) {
+        return;
+    }
+    vehicleItem = { let t7 = cx.ModularCarGarage__get_carOccupant(this); cx.BaseModularVehicle__GetVehicleItem(t7, itemUID) };
+    if (vehicleItem == C::null()) {
+        return;
+    }
+    flag = { let t9 = { let t8 = cx.BasePlayer__get_inventory(player); cx.PlayerInventory__loot(t8) }; let t10 = 3i32; cx.PlayerLoot__RemoveContainerAt(t9, t10) };
+    if cx.ModularCarGarage__TryGetModuleForItem(this, vehicleItem, &mut result) {
+        if { vehicleModuleStorage = cx.isinst(result, "VehicleModuleStorage"); vehicleModuleStorage != C::null() } {
+            container = cx.VehicleModuleStorage__GetContainer(vehicleModuleStorage);
+            if !cx.ObjectEx__IsUnityNull__IItemContainerEntity(container) {
+                { let t12 = { let t11 = cx.BasePlayer__get_inventory(player); cx.PlayerInventory__loot(t11) }; let t13 = cx.IItemContainerEntity__get_inventory(container); cx.PlayerLoot__AddContainer(t12, t13) };
+                flag = true;
+            }
+        } else {
+            if { vehicleModuleCamper = cx.isinst(result, "VehicleModuleCamper"); vehicleModuleCamper != C::null() } {
+                container2 = cx.VehicleModuleCamper__GetContainer(vehicleModuleCamper);
+                if !cx.ObjectEx__IsUnityNull__IItemContainerEntity(container2) {
+                    { let t15 = { let t14 = cx.BasePlayer__get_inventory(player); cx.PlayerInventory__loot(t14) }; let t16 = cx.IItemContainerEntity__get_inventory(container2); cx.PlayerLoot__AddContainer(t15, t16) };
+                    flag = true;
+                }
+            }
+        }
+    }
+    if flag {
+        { let t18 = { let t17 = cx.BasePlayer__get_inventory(player); cx.PlayerInventory__loot(t17) }; cx.PlayerLoot__SendImmediate(t18) };
+    }
+    return;
+}
+
+/// emit: ModularCarGarage.RPC_StartDestroyingChassis — `ModularCarGarage::RPC_StartDestroyingChassis(BaseEntity/RPCMessage)` (IL hash 25e747528b4289728b9767b416b9e14e)
+pub fn emit_ModularCarGarage__RPC_StartDestroyingChassis<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    let mut flagsUpdateScope: C::R = C::null();
+    if { let t0 = cx.ModularCarGarage__get_carOccupant(this); cx.BaseModularVehicle__get_HasAnyModules(t0) } {
+        return;
+    }
+    { let t1 = cx.delegate(this, "ModularCarGarage.FinishDestroyingChassis"); cx.FacepunchBehaviour__Invoke__System_Action_System_Single(this, t1, 10.0f32) };
+    flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 2i32);
+    let mut exit0: u32 = 0;
+    's0: {
+        'c1: {
+            cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 16384i32, true, false);
+            break 'c1;
+        }
+    }
+    cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+    return;
+}
+
+/// emit: ModularCarGarage.RPC_StopDestroyingChassis — `ModularCarGarage::RPC_StopDestroyingChassis(BaseEntity/RPCMessage)` (IL hash 89fc585d526cd471532c92b3ac959452)
+pub fn emit_ModularCarGarage__RPC_StopDestroyingChassis<C: Cx>(cx: &mut C, this: C::R, mut msg: C::R) {
+    cx.ModularCarGarage__StopChassisDestroy(this);
+    return;
+}
+
+/// emit: ModularCarGarage.RefreshLiftState — `ModularCarGarage::RefreshLiftState(System.Boolean)` (IL hash d7e673f85aa5ccc3f0908ce41f669e1f)
+pub fn emit_ModularCarGarage__RefreshLiftState<C: Cx>(cx: &mut C, this: C::R, mut forced: bool) {
+    let mut desiredLiftState: i32 = 0i32;
+    desiredLiftState = (((cx.BaseEntity__IsOpen(this) || (cx.ModularCarGarage__get_IsEnteringKeycode(this) || (cx.ModularCarGarage__get_HasEditableOccupant(this) && !cx.ModularCarGarage__get_HasDriveableOccupant(this)))) && true) as i32);
+    cx.ModularCarGarage__MoveLift(this, desiredLiftState, 0.0f32, forced);
+    return;
+}
+
+/// emit: ModularCarGarage.RefreshLoot — `ModularCarGarage::RefreshLoot()` (IL hash 967ac8661da27d954191a957731554ac)
+pub fn emit_ModularCarGarage__RefreshLoot<C: Cx>(cx: &mut C, this: C::R) {
+    let mut current: C::R = C::null();
+    let mut enumerator: C::R = C::null();
+    let mut obj: C::R = C::null();
+    obj = cx.Facepunch_Pool__Get__Generic_List_BasePlayer();
+    { let t0 = cx.ModularCarGarage__lootingPlayers(this); cx.Generic_List_BasePlayer__AddRange(obj, t0) };
+    enumerator = cx.Generic_List_BasePlayer__GetEnumerator(obj);
+    'c1: {
+        let mut c2_bb: u32 = 0;
+        'c2: loop {
+            match c2_bb {
+                0 => {
+                    if cx.Generic_List_Enumerator_BasePlayer__MoveNext(enumerator) {
+                        { c2_bb = 1; continue 'c2; }
+                    } else {
+                        break 'c2;
+                    }
+                }
+                1 => {
+                    current = cx.Generic_List_Enumerator_BasePlayer__get_Current(enumerator);
+                    { let t2 = { let t1 = cx.BasePlayer__get_inventory(current); cx.PlayerInventory__loot(t1) }; cx.PlayerLoot__Clear(t2) };
+                    let _ = { let t3 = cx.str(""); cx.ContainerIOEntity__PlayerOpenLoot(this, current, t3, true) };
+                    { c2_bb = 0; continue 'c2; }
+                }
+                _ => unreachable!(),
+            }
+        }
+        break 'c1;
+    }
+    cx.Facepunch_Pool__FreeUnmanaged__Ref_Generic_List_BasePlayer__BasePlayer(&mut obj);
+    return;
+}
+
+/// emit: ModularCarGarage.RefreshOnOffState — `ModularCarGarage::RefreshOnOffState()` (IL hash 75974f894f107325a8149085f1ff6797)
+pub fn emit_ModularCarGarage__RefreshOnOffState<C: Cx>(cx: &mut C, this: C::R) {
+    let mut flag: bool = false;
+    let mut flagsUpdateScope: C::R = C::null();
+    flag = (!cx.ModularCarGarage__needsElectricity(this) || (cx.IOEntity__currentEnergy(this) >= cx.IOEntity__ConsumptionAmount(this)));
+    if (flag != cx.BaseEntity__IsOn(this)) {
+        flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 2i32);
+        let mut exit0: u32 = 0;
+        's0: {
+            'c1: {
+                cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 2i32, flag, false);
+                break 'c1;
+            }
+        }
+        cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+    }
+    return;
+}
+
+/// emit: ModularCarGarage.ReleaseOccupant — `ModularCarGarage::ReleaseOccupant()` (IL hash 9a5426a4f04378285c1cc089212924fe)
+pub fn emit_ModularCarGarage__ReleaseOccupant<C: Cx>(cx: &mut C, this: C::R) {
+    if cx.ModularCarGarage__get_HasOccupant(this) {
+        { let t0 = cx.ModularCarGarage__get_carOccupant(this); cx.set_BaseModularVehicle__inEditableLocation(t0, false) };
+        { let t1 = cx.ModularCarGarage__get_carOccupant(this); cx.set_BaseModularVehicle__immuneToDecay(t1, false) };
+        if { let t2 = cx.ModularCarGarage__lockedOccupant(this); let t3 = C::null(); cx.UnityEngine_Object__op_Inequality(t2, t3) } {
+            { let t4 = cx.ModularCarGarage__lockedOccupant(this); cx.BaseModularVehicle__EnablePhysics(t4) };
+            cx.set_ModularCarGarage__lockedOccupant(this, C::null());
+        }
+    }
+    return;
+}
+
+/// emit: ModularCarGarage.Save — `ModularCarGarage::Save(BaseNetworkable/SaveInfo)` (IL hash 3c5643ed7d5cb591be7dc582a430767f)
+pub fn emit_ModularCarGarage__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
+    cx.ContainerIOEntity__Save__nv(this, info);
+    { let t0 = cx.BaseNetworkable_SaveInfo__msg(info); { let t1 = cx.Facepunch_Pool__Get__ProtoBuf_VehicleLift(); cx.set_ProtoBuf_Entity__vehicleLift(t0, t1) } };
+    { let t3 = { let t2 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__vehicleLift(t2) }; { let t4 = cx.ModularCarGarage__get_PlatformIsOccupied(this); cx.set_ProtoBuf_VehicleLift__platformIsOccupied(t3, t4) } };
+    { let t6 = { let t5 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__vehicleLift(t5) }; { let t7 = cx.ModularCarGarage__get_HasEditableOccupant(this); cx.set_ProtoBuf_VehicleLift__editableOccupant(t6, t7) } };
+    { let t9 = { let t8 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__vehicleLift(t8) }; { let t10 = cx.ModularCarGarage__get_HasDriveableOccupant(this); cx.set_ProtoBuf_VehicleLift__driveableOccupant(t9, t10) } };
+    { let t12 = { let t11 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__vehicleLift(t11) }; { let t13 = cx.ModularCarGarage__get_OccupantLockState(this); cx.set_ProtoBuf_VehicleLift__occupantLockState(t12, t13) } };
+    return;
+}
+
+/// emit: ModularCarGarage.ServerInit — `ModularCarGarage::ServerInit()` (IL hash 8255a67a3ca7ea6334e9b81f5c767d26)
+pub fn emit_ModularCarGarage__ServerInit<C: Cx>(cx: &mut C, this: C::R) {
+    cx.ContainerIOEntity__ServerInit__nv(this);
+    { let t1 = this; let t2 = { let t0 = cx.ModularCarGarage__vehicleLiftPos(this); cx.MagnetSnap__new(t0) }; cx.set_ModularCarGarage__magnetSnap(t1, t2) };
+    cx.ModularCarGarage__RefreshOnOffState(this);
+    cx.ModularCarGarage__SetOccupantState(this, false, false, false, 0i32, true);
+    cx.ModularCarGarage__RefreshLiftState(this, true);
+    return;
+}
+
+/// emit: ModularCarGarage.SetOccupantState — `ModularCarGarage::SetOccupantState(System.Boolean,System.Boolean,System.Boolean,ModularCarGarage/OccupantLock,System.Boolean)` (IL hash c8ce680f055a5ae3b44343667fd23eb2)
+pub fn emit_ModularCarGarage__SetOccupantState<C: Cx>(cx: &mut C, this: C::R, mut hasOccupant: bool, mut editableOccupant: bool, mut driveableOccupant: bool, mut occupantLockState: i32, mut forced: bool) {
+    let mut hasEditableOccupant: bool = false;
+    if ((cx.ModularCarGarage__get_PlatformIsOccupied(this) == hasOccupant) && ((cx.ModularCarGarage__get_HasEditableOccupant(this) == editableOccupant) && ((cx.ModularCarGarage__get_HasDriveableOccupant(this) == driveableOccupant) && ((cx.ModularCarGarage__get_OccupantLockState(this) == occupantLockState) && !forced)))) {
+        return;
+    }
+    hasEditableOccupant = cx.ModularCarGarage__get_HasEditableOccupant(this);
+    cx.ModularCarGarage__set_PlatformIsOccupied(this, hasOccupant);
+    cx.ModularCarGarage__set_HasEditableOccupant(this, editableOccupant);
+    cx.ModularCarGarage__set_HasDriveableOccupant(this, driveableOccupant);
+    cx.ModularCarGarage__set_OccupantLockState(this, occupantLockState);
+    if cx.BaseNetworkable__get_isServer(this) {
+        cx.ModularCarGarage__UpdateOccupantMode(this);
+        cx.BaseNetworkable__SendNetworkUpdate(this, 0i32);
+        if (hasEditableOccupant && !editableOccupant) {
+            cx.ModularCarGarage__EditableOccupantLeft(this);
+        } else {
+            if (editableOccupant && !hasEditableOccupant) {
+                cx.ModularCarGarage__EditableOccupantEntered(this);
+            }
+        }
+    }
+    cx.ModularCarGarage__RefreshLiftState(this, false);
+    return;
+}
+
+/// emit: ModularCarGarage.StopChassisDestroy — `ModularCarGarage::StopChassisDestroy()` (IL hash 67fe200c6ed7e21b3417e937ecfdf708)
+pub fn emit_ModularCarGarage__StopChassisDestroy<C: Cx>(cx: &mut C, this: C::R) {
+    let mut flagsUpdateScope: C::R = C::null();
+    if { let t0 = cx.delegate(this, "ModularCarGarage.FinishDestroyingChassis"); cx.FacepunchBehaviour__IsInvoking(this, t0) } {
+        { let t1 = cx.delegate(this, "ModularCarGarage.FinishDestroyingChassis"); cx.FacepunchBehaviour__CancelInvoke(this, t1) };
+    }
+    flagsUpdateScope = cx.BaseEntity__StartSetFlags(this, 2i32);
+    let mut exit0: u32 = 0;
+    's0: {
+        'c1: {
+            cx.BaseEntity_FlagsUpdateScope__Set(flagsUpdateScope, 16384i32, false, false);
+            break 'c1;
+        }
+    }
+    cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
+    return;
+}
+
+/// emit: ModularCarGarage.TryGetModuleForItem — `ModularCarGarage::TryGetModuleForItem(Item,BaseVehicleModule&)` (IL hash dce74e518861a79e7cd47c81beb2710c)
+pub fn emit_ModularCarGarage__TryGetModuleForItem<C: Cx>(cx: &mut C, this: C::R, mut item: C::R, result: &mut C::R) -> bool {
+    if !cx.ModularCarGarage__get_HasOccupant(this) {
+        *result = C::null();
+        return false;
+    }
+    *result = { let t0 = cx.ModularCarGarage__get_carOccupant(this); cx.BaseModularVehicle__GetModuleForItem(t0, item) };
+    return cx.UnityEngine_Object__op_Inequality((*result), C::null());
+    unreachable!()
+}
+
+/// emit: ModularCarGarage.UpdateCarOccupant — `ModularCarGarage::UpdateCarOccupant()` (IL hash a8bed707f5ed475cdb7f3c1531eb427a)
+pub fn emit_ModularCarGarage__UpdateCarOccupant<C: Cx>(cx: &mut C, this: C::R) {
+    let mut driveableOccupant: bool = false;
+    let mut editableOccupant: bool = false;
+    let mut occupantLockState: i32 = 0i32;
+    let mut this_arg: C::R = C::null();
+    if cx.BaseNetworkable__get_isServer(this) {
+        if cx.ModularCarGarage__get_HasOccupant(this) {
+            editableOccupant = ((((rsf_unity::unity::sqr_magnitude(rsf_unity::unity::sub_v({ let t2 = { let t1 = cx.ModularCarGarage__get_carOccupant(this); cx.UnityEngine_Component__get_transform(t1) }; cx.UnityEngine_Transform__get_position(t2) }, { let t3 = cx.ModularCarGarage__vehicleLiftPos(this); cx.UnityEngine_Transform__get_position(t3) })) as f64) < (1.0f32 as f64)) && { let t4 = cx.ModularCarGarage__get_carOccupant(this); cx.BaseModularVehicle__CouldBeEdited(t4) }) && !cx.ModularCarGarage__get_PlayerObstructingLift(this));
+            driveableOccupant = { let t5 = cx.ModularCarGarage__get_carOccupant(this); cx.BaseModularVehicle__IsComplete(t5) };
+            { this_arg = this; occupantLockState = (if { let t9 = { let t8 = cx.ModularCarGarage__get_carOccupant(this); cx.ModularCar__get_CarLock(t8) }; cx.ModularCarCodeLock__CanHaveALock(t9) } { (if !{ let t7 = { let t6 = cx.ModularCarGarage__get_carOccupant(this); cx.ModularCar__get_CarLock(t6) }; cx.ModularCarCodeLock__get_HasALock(t7) } { 1i32 } else { 2i32 }) } else { 0i32 }); { let t10 = cx.ModularCarGarage__get_HasOccupant(this); cx.ModularCarGarage__SetOccupantState(this_arg, t10, editableOccupant, driveableOccupant, occupantLockState, false) } };
+        } else {
+            cx.ModularCarGarage__SetOccupantState(this, false, false, false, 0i32, false);
+        }
+    }
+    return;
+}
+
+/// emit: ModularCarGarage.UpdateOccupantMode — `ModularCarGarage::UpdateOccupantMode()` (IL hash 0df8643ca10bcb71b7dd75f809af86be)
+pub fn emit_ModularCarGarage__UpdateOccupantMode<C: Cx>(cx: &mut C, this: C::R) {
+    if cx.ModularCarGarage__get_HasOccupant(this) {
+        { let t0 = cx.ModularCarGarage__get_carOccupant(this); { let t1 = (cx.ModularCarGarage__get_HasEditableOccupant(this) && cx.ModularCarGarage__get_LiftIsUp(this)); cx.set_BaseModularVehicle__inEditableLocation(t0, t1) } };
+        { let t2 = cx.ModularCarGarage__get_carOccupant(this); { let t3 = cx.BaseEntity__IsOn(this); cx.set_BaseModularVehicle__immuneToDecay(t2, t3) } };
     }
     return;
 }
@@ -16212,6 +17135,44 @@ pub fn emit_StorageContainer__PlayerStoppedLooting<C: Cx>(cx: &mut C, this: C::R
     return;
 }
 
+/// emit: StringLights.Save — `StringLights::Save(BaseNetworkable/SaveInfo)` (IL hash f63408415b898c3e816980b0133778a9)
+pub fn emit_StringLights__Save<C: Cx>(cx: &mut C, this: C::R, mut info: C::R) {
+    let mut current: C::R = C::null();
+    let mut enumerator: C::R = C::null();
+    let mut stringPoint: C::R = C::null();
+    cx.IOEntity__Save__nv(this, info);
+    { let t0 = cx.BaseNetworkable_SaveInfo__msg(info); { let t1 = cx.Facepunch_Pool__Get__ProtoBuf_LightString(); cx.set_ProtoBuf_Entity__lightString(t0, t1) } };
+    { let t3 = { let t2 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__lightString(t2) }; { let t4 = cx.Facepunch_Pool__Get__Generic_List_ProtoBuf_LightString_StringPoint(); cx.set_ProtoBuf_LightString__points(t3, t4) } };
+    { let t6 = { let t5 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__lightString(t5) }; { let t7 = cx.StringLights__lengthUsed(this); cx.set_ProtoBuf_LightString__lengthUsed(t6, t7) } };
+    enumerator = { let t8 = cx.StringLights__points(this); cx.Generic_List_StringLights_PointEntry__GetEnumerator(t8) };
+    'c1: {
+        let mut c2_bb: u32 = 0;
+        'c2: loop {
+            match c2_bb {
+                0 => {
+                    if cx.Generic_List_Enumerator_StringLights_PointEntry__MoveNext(enumerator) {
+                        { c2_bb = 1; continue 'c2; }
+                    } else {
+                        break 'c2;
+                    }
+                }
+                1 => {
+                    current = cx.Generic_List_Enumerator_StringLights_PointEntry__get_Current(enumerator);
+                    stringPoint = cx.Facepunch_Pool__Get__ProtoBuf_LightString_StringPoint();
+                    { let t9 = cx.StringLights_PointEntry__point(current); cx.set_ProtoBuf_LightString_StringPoint__point(stringPoint, t9) };
+                    { let t10 = cx.StringLights_PointEntry__normal(current); cx.set_ProtoBuf_LightString_StringPoint__normal(stringPoint, t10) };
+                    { let t11 = cx.StringLights_PointEntry__slack(current); cx.set_ProtoBuf_LightString_StringPoint__slack(stringPoint, t11) };
+                    { let t14 = { let t13 = { let t12 = cx.BaseNetworkable_SaveInfo__msg(info); cx.ProtoBuf_Entity__lightString(t12) }; cx.ProtoBuf_LightString__points(t13) }; let t15 = stringPoint; cx.Generic_List_ProtoBuf_LightString_StringPoint__Add(t14, t15) };
+                    { c2_bb = 0; continue 'c2; }
+                }
+                _ => unreachable!(),
+            }
+        }
+        break 'c1;
+    }
+    return;
+}
+
 /// emit: StrobeLight.UpdateSpeedFlags — `StrobeLight::UpdateSpeedFlags(System.Boolean)` (IL hash 88004b996a3dff5423c8a893563576d6)
 pub fn emit_StrobeLight__UpdateSpeedFlags<C: Cx>(cx: &mut C, this: C::R, mut sendNetworkUpdate: bool) {
     let mut flagsUpdateScope: C::R = C::null();
@@ -16569,6 +17530,78 @@ pub fn emit_ToggleableLightWeapon__SetIsOn<C: Cx>(cx: &mut C, this: C::R, mut is
     }
     cx.BaseEntity_FlagsUpdateScope__System_IDisposable_Dispose(flagsUpdateScope);
     return;
+}
+
+/// emit: TrainCar.AnyPlayersOnTrainCar — `TrainCar::AnyPlayersOnTrainCar()` (IL hash e112e4e45a80a60fa8952a691c37996a)
+pub fn emit_TrainCar__AnyPlayersOnTrainCar<C: Cx>(cx: &mut C, this: C::R) -> bool {
+    let mut enumerator: C::R = C::null();
+    if cx.BaseMountable__AnyMounted(this) {
+        return true;
+    }
+    if ({ let t1 = cx.TrainCar__platformParentTrigger(this); let t2 = C::null(); cx.UnityEngine_Object__op_Inequality(t1, t2) } && { let t3 = cx.TrainCar__platformParentTrigger(this); cx.TriggerBase__get_HasAnyEntityContents(t3) }) {
+        enumerator = { let t5 = { let t4 = cx.TrainCar__platformParentTrigger(this); cx.TriggerBase__entityContents(t4) }; cx.Generic_HashSet_BaseEntity__GetEnumerator(t5) };
+        'c1: {
+            let mut c2_bb: u32 = 0;
+            'c2: loop {
+                match c2_bb {
+                    0 => {
+                        if cx.Generic_HashSet_Enumerator_BaseEntity__MoveNext(enumerator) {
+                            { c2_bb = 1; continue 'c2; }
+                        } else {
+                            break 'c2;
+                        }
+                    }
+                    1 => {
+                        if { let t7 = { let t6 = cx.Generic_HashSet_Enumerator_BaseEntity__get_Current(enumerator); cx.BaseEntity__ToPlayer(t6) }; let t8 = C::null(); cx.UnityEngine_Object__op_Inequality(t7, t8) } {
+                            return true;
+                        }
+                        { c2_bb = 0; continue 'c2; }
+                    }
+                    _ => unreachable!(),
+                }
+            }
+            break 'c1;
+        }
+    }
+    return false;
+    unreachable!()
+}
+
+/// emit: TrainCar.DecayTick — `TrainCar::DecayTick()` (IL hash 015bd29f68f4a51163328ea6d9994469)
+pub fn emit_TrainCar__DecayTick<C: Cx>(cx: &mut C, this: C::R) {
+    let mut flag: bool = false;
+    let mut num: f32 = 0.0f32;
+    let mut num2: f32 = 0.0f32;
+    let mut time: f32 = 0.0f32;
+    if (cx.TrainCar__completeTrain(this) == C::null()) {
+        return;
+    }
+    flag = (cx.BaseVehicle__HasDriver(this) || { let t1 = cx.TrainCar__completeTrain(this); cx.CompleteTrain__AnyPlayersOnTrain(t1) });
+    if flag {
+        cx.set_TrainCar__decayingFor(this, 0.0f32);
+    }
+    num = (((cx.TrainCar__GetDecayMinutes(this, flag) as f64) * (60.0f32 as f64)) as f32);
+    time = cx.UnityEngine_Time__get_time();
+    num2 = (((time as f64) - (cx.TrainCar__lastDecayTick(this) as f64)) as f32);
+    cx.set_TrainCar__lastDecayTick(this, time);
+    if ((num as f64) != (f32::from_bits(0x7f800000) as f64)) {
+        let _ = { let t2 = cx.TrainCar__decayingFor(this); let t3 = (((t2 as f64) + (num2 as f64)) as f32); cx.set_TrainCar__decayingFor(this, t3); t3 };
+        if (((cx.TrainCar__decayingFor(this) as f64) >= (num as f64)) && cx.TrainCar__CanDieFromDecayNow(this)) {
+            cx.TrainCar__ActualDeath(this);
+        }
+    }
+    return;
+}
+
+/// emit: TrainCar.GetDecayMinutes — `TrainCar::GetDecayMinutes(System.Boolean)` (IL hash f3caa2ba3a9f9014e54a791582aad46f)
+pub fn emit_TrainCar__GetDecayMinutes<C: Cx>(cx: &mut C, this: C::R, mut hasPassengers: bool) -> f32 {
+    let mut flag: bool = false;
+    flag = (cx.TrainCar__get_IsAtAStation(this) && ((rsf_unity::unity::distance_v(cx.TrainCar__spawnOrigin(this), { let t0 = cx.UnityEngine_Component__get_transform(this); cx.UnityEngine_Transform__get_position(t0) }) as f64) < (50.0f32 as f64)));
+    if (((hasPassengers || cx.TrainCar__AnyPlayersNearby(this, 30.0f32)) | flag) || cx.TrainCar__get_IsOnAboveGroundSpawnRail(this)) {
+        return f32::from_bits(0x7f800000);
+    }
+    return (((cx.TrainCar__decayminutes() as f64) * (cx.TrainCar__decayTimeMultiplier(this) as f64)) as f32);
+    unreachable!()
 }
 
 /// emit: TrainCar.OnFlagsChanged — `TrainCar::OnFlagsChanged(BaseEntity/Flags,BaseEntity/Flags)` (IL hash c52e40d0584ff2f50f9287b214f52bf8)
@@ -16974,6 +18007,74 @@ pub fn emit_VacuumBreather_QuaternionExtensions__RequiredRotation<C: Cx>(cx: &mu
     }
     return result;
     unreachable!()
+}
+
+/// emit: VehicleLiftOccupantTrigger.OnEntityEnter — `VehicleLiftOccupantTrigger::OnEntityEnter(BaseEntity)` (IL hash 8e9222fcea791105d1278c3b8d661162)
+pub fn emit_VehicleLiftOccupantTrigger__OnEntityEnter<C: Cx>(cx: &mut C, this: C::R, mut ent: C::R) {
+    let mut modularCar: C::R = C::null();
+    cx.TriggerBase__OnEntityEnter__nv(this, ent);
+    if cx.VehicleLiftOccupantTrigger__checkNonModularCarVehicles(this) {
+        if ({ let t0 = cx.VehicleLiftOccupantTrigger__get_vehicleOccupant(this); let t1 = C::null(); cx.UnityEngine_Object__op_Equality(t0, t1) } && cx.BaseNetworkable__get_isServer(ent)) {
+            { let t2 = cx.castclass(ent, "BaseVehicle"); cx.VehicleLiftOccupantTrigger__set_vehicleOccupant(this, t2) };
+        }
+        if ({ let t3 = cx.VehicleLiftOccupantTrigger__get_carOccupant(this); let t4 = C::null(); cx.UnityEngine_Object__op_Equality(t3, t4) } && (cx.BaseNetworkable__get_isServer(ent) && { modularCar = cx.isinst(ent, "ModularCar"); modularCar != C::null() })) {
+            cx.VehicleLiftOccupantTrigger__set_carOccupant(this, modularCar);
+        }
+    } else {
+        if ({ let t5 = cx.VehicleLiftOccupantTrigger__get_carOccupant(this); let t6 = C::null(); cx.UnityEngine_Object__op_Equality(t5, t6) } && cx.BaseNetworkable__get_isServer(ent)) {
+            { let t7 = cx.castclass(ent, "ModularCar"); cx.VehicleLiftOccupantTrigger__set_carOccupant(this, t7) };
+        }
+    }
+    return;
+}
+
+/// emit: VehicleLiftOccupantTrigger.OnEntityLeave — `VehicleLiftOccupantTrigger::OnEntityLeave(BaseEntity)` (IL hash 3d5bd1b82a2abf20b907b69e6e5574f0)
+pub fn emit_VehicleLiftOccupantTrigger__OnEntityLeave<C: Cx>(cx: &mut C, this: C::R, mut ent: C::R) {
+    let mut current: C::R = C::null();
+    let mut enumerator: C::R = C::null();
+    let mut modularCar: C::R = C::null();
+    cx.TriggerBase__OnEntityLeave__nv(this, ent);
+    if (!{ let t0 = cx.VehicleLiftOccupantTrigger__get_carOccupant(this); cx.UnityEngine_Object__op_Equality(t0, ent) } && (!cx.VehicleLiftOccupantTrigger__checkNonModularCarVehicles(this) || !{ let t1 = cx.VehicleLiftOccupantTrigger__get_vehicleOccupant(this); cx.UnityEngine_Object__op_Equality(t1, ent) })) {
+        return;
+    }
+    cx.VehicleLiftOccupantTrigger__set_vehicleOccupant(this, C::null());
+    cx.VehicleLiftOccupantTrigger__set_carOccupant(this, C::null());
+    if ((cx.TriggerBase__entityContents(this) == C::null()) || ({ let t2 = cx.TriggerBase__entityContents(this); cx.Generic_HashSet_BaseEntity__get_Count(t2) } <= 0i32)) {
+        return;
+    }
+    enumerator = { let t3 = cx.TriggerBase__entityContents(this); cx.Generic_HashSet_BaseEntity__GetEnumerator(t3) };
+    'c1: {
+        let mut c2_bb: u32 = 0;
+        'c2: loop {
+            match c2_bb {
+                0 => {
+                    if cx.Generic_HashSet_Enumerator_BaseEntity__MoveNext(enumerator) {
+                        { c2_bb = 1; continue 'c2; }
+                    } else {
+                        break 'c2;
+                    }
+                }
+                1 => {
+                    current = cx.Generic_HashSet_Enumerator_BaseEntity__get_Current(enumerator);
+                    if !cx.UnityEngine_Object__op_Inequality(current, C::null()) {
+                        { c2_bb = 0; continue 'c2; }
+                    }
+                    if cx.VehicleLiftOccupantTrigger__checkNonModularCarVehicles(this) {
+                        { let t4 = cx.castclass(current, "BaseVehicle"); cx.VehicleLiftOccupantTrigger__set_vehicleOccupant(this, t4) };
+                        if { modularCar = cx.isinst(current, "ModularCar"); modularCar != C::null() } {
+                            cx.VehicleLiftOccupantTrigger__set_carOccupant(this, modularCar);
+                        }
+                    } else {
+                        { let t5 = cx.castclass(current, "ModularCar"); cx.VehicleLiftOccupantTrigger__set_carOccupant(this, t5) };
+                    }
+                    break 'c2;
+                }
+                _ => unreachable!(),
+            }
+        }
+        break 'c1;
+    }
+    return;
 }
 
 /// emit: VehicleModuleEngine.Hurt — `VehicleModuleEngine::Hurt(HitInfo)` (IL hash d1a7c6bdc3458e8dbf8ce95d15ebf643)

@@ -23,7 +23,7 @@ console = false
 "window.sav" = "f2caf700fbb1978f56c964972cf5f3451c9d4162d246b8f5d7c7823188c26552"
 
 [expect]
-max_differ = 8
+max_differ = 7
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -125,6 +125,7 @@ absent = [
     "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
     "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
     "rpc server_reloadstart extra destroy mobileinventory.entity @ ballistagun.static.entity: -",
+    "rpc moveitem extra destroy building_planner.entity @ -: -",
 ]
 causes = [
     "ConsoleCommand extra destroy sheep @ -: -",
@@ -132,7 +133,6 @@ causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
     "ConsoleCommand missing rpc rpc_playnpcattackimpactsound @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     'rpc doplace extra effect experiment-start @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
-    "rpc moveitem extra destroy building_planner.entity @ -: -",
     "rpc rpc_cancelpendingwire missing update @ pipetool.entity: -",
     "rpc server_release missing rpc rpc_playnpcattackimpactsound @ ptboat: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
 ]

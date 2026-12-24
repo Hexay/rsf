@@ -136,7 +136,7 @@ impl CarPhysicsEnv for CarEnv<'_> {
         self.car(|px, c| px.sleep(c.id));
     }
     fn is_kinematic(&mut self) -> bool {
-        false
+        super::modular_car::lift_hold::is_kinematic(self.world, self.e)
     }
     fn set_kinematic(&mut self, on: bool) {
         self.car(|px, c| px.set_kinematic(c.id, on));

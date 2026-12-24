@@ -23,11 +23,11 @@ console = false
 "window.sav" = "e277bed81438e7f36e2e1a5e6bedaba5748674ae28b664ada20c1a7cbe836a80"
 
 [expect]
-max_differ = 70
+max_differ = 67
 max_unmapped = 24
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 380
+max_state_diffs = 378
 max_payload_diffs = 50
 absent = [
     "ConsoleCommand extra destroy torch.entity @ -: eat → #: no corpse there",
@@ -115,6 +115,9 @@ absent = [
     "ConsoleCommand extra destroy mobileinventory.entity @ -: -",
     "ConsoleCommand extra destroy mobileinventory.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/attackhelicopter/attackhelicopter.entity.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc itemcmd extra destroy mobileinventory.entity @ -: -",
+    "ConsoleCommand missing destroy rockets_attackheli @ -: rocketStoragePrefab loot RPC: attribute guard",
+    "rpc doimmediatedemolish missing destroy rockets_attackheli @ rockets_attackheli: -",
+    "rpc moveitem missing destroy rockets_attackheli @ -: rocketStoragePrefab loot RPC: attribute guard",
 ]
 causes = [
     "ConsoleCommand extra effect carcollisioneffect @ -: -",
@@ -133,7 +136,6 @@ causes = [
     "ConsoleCommand missing destroy compound_bow.entity @ -: -",
     "ConsoleCommand missing destroy mobilephone.weapon @ -: -",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: player hurt: # type # health #.# [player #]",
-    "ConsoleCommand missing destroy rockets_attackheli @ -: rocketStoragePrefab loot RPC: attribute guard",
     "ConsoleCommand missing destroy syringe_medical.entity @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing effect drink_generic @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/woodenbox/woodbox_deployed.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_clearteam @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -156,12 +158,10 @@ causes = [
     "rpc broadcastsignalfromclient missing destroy mobilephone.weapon @ torch.entity: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "rpc broadcastsignalfromclient missing rpc client_setjustattacked @ car_4mod_01: BaseEntity.BroadcastSignalFromClient: FromOwnerOrMounted",
     "rpc doimmediatedemolish missing destroy mobilephone.weapon @ wall.external.high.adobe: -",
-    "rpc doimmediatedemolish missing destroy rockets_attackheli @ rockets_attackheli: -",
     "rpc itemcmd missing destroy legacybow.entity @ -: eat → #: no corpse there",
     "rpc itemcmd missing destroy mobilephone.weapon @ -: -",
     "rpc moveitem missing destroy mobilephone.weapon @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "rpc moveitem missing destroy pistol_revolver.entity @ -: player hurt: # type # health #.# [player #]",
-    "rpc moveitem missing destroy rockets_attackheli @ -: rocketStoragePrefab loot RPC: attribute guard",
     "rpc moveitem missing rpc signalfromserverex @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate_ghostship.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem missing spawn player @ -: -",
     "rpc rpc_pickupstart missing update @ attackhelicopter.entity: -",

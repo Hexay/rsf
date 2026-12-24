@@ -88,7 +88,7 @@ fn a_pinned_npc_slash_plays_the_flesh_impact_a_bite_none() {
         let b = f.b();
         let userid = f.h.sim.world().get::<Player>(b).unwrap().userid;
         let [x, y, z] = [f.b_pos.x + 1.0, f.b_pos.y, f.b_pos.z];
-        let hit = crate::combat::npc_hits::NpcHit { t: 0.0, userid, point_start: [x, y, z], damage_type: kind, damage: 16.0, killer: None };
+        let hit = crate::combat::npc_hits::NpcHit { t: 0.0, userid, point_start: [x, y, z], damage_type: kind, damage: 16.0, impact: None, killer: None };
         crate::combat::npc_hits::land(f.h.sim.world_mut(), &hit);
         let out = f.h.advance(std::time::Duration::from_millis(1));
         let pool = f.h.sim.world().resource::<crate::truth::StringPool>();
@@ -101,6 +101,33 @@ fn a_pinned_npc_slash_plays_the_flesh_impact_a_bite_none() {
             .collect();
         assert_eq!(names.iter().any(|n| n.ends_with("fleshbloodimpact.prefab")), fx, "type {kind}: {names:?}");
         assert!(f.b_health() < 55.0, "type {kind} landed");
+    }
+}
+
+/// loot-countdown at 1.5: `OnAttacked`'s flinch goes by `PointEnd - PointStart` against the facing. A gun's
+/// `PointEnd` is the hit point, a blast's the closest point: from ahead `Flinch_Chest`, from behind `Flinch_RearTorso`.
+#[test]
+fn a_pinned_npc_hit_flinches_by_where_it_came_from() {
+    for kind in [crate::combat::damage::BULLET, crate::combat::damage::EXPLOSION] {
+        for (side, flinch) in [(3.0, 6), (-3.0, 9)] {
+            let mut f = Fight::new();
+            let b = f.b();
+            let w = f.h.sim.world_mut();
+            let userid = w.get::<Player>(b).unwrap().userid;
+            let from = rsf_physics::Vec3::from(f.b_pos) + crate::combat::player::body_forward(f.h.sim.world(), b) * side;
+            let hit = crate::combat::npc_hits::NpcHit { t: 0.0, userid, point_start: [from.x, from.y + 1.0, from.z], damage_type: kind, damage: 16.0, impact: Some([0.0, 1.0, 0.0]), killer: None };
+            crate::combat::npc_hits::land(f.h.sim.world_mut(), &hit);
+            let out = f.h.advance(std::time::Duration::from_millis(1));
+            let signal = f.h.sim.world().resource::<crate::truth::StringPool>().get("SignalFromServerEx");
+            let sent: Vec<i32> = super::harness::packets(&out, 1)
+                .iter()
+                .filter_map(|p| match p {
+                    rsf_net::Packet::RpcMessage(r) if r.name_id == signal => rsf_net::NetReader::new(&r.args).i32().ok(),
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(sent, [flinch], "type {kind} from {side} m ahead");
+        }
     }
 }
 

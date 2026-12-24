@@ -52,6 +52,10 @@ pub struct BaseFields {
     pub storage_monitorable: bool,
     pub only_one_user: bool,
     pub needs_building_privilege_to_use: bool,
+    pub must_be_mounted_to_use: bool,
+    /// `ShopFront.maxUseAngle`, `ModularVehicleShopFront.maxUseDistance`.
+    pub max_use_angle: f32,
+    pub max_use_distance: f32,
     /// `requireAuthIfNotLocked` of a `StorageContainer` or `ContainerIOEntity`.
     pub require_auth_if_not_locked: Option<bool>,
     /// `ContainerIOEntity.lootPanelName`.
@@ -66,6 +70,7 @@ pub struct BaseFields {
     /// `Door.useCastNoClipChecks` / `BuildingBlock.useCastNoClipChecks`.
     pub use_cast_noclip_checks: bool,
     pub firework: Option<super::firework::FireworkFields>,
+    pub confetti: Option<super::firework::ConfettiFields>,
     pub landmine: Option<super::landmine::LandmineFields>,
     pub gun_trap: Option<super::turret::GunTrapFields>,
     pub flame_turret: Option<super::turret::FlameTurretFields>,
@@ -234,6 +239,9 @@ impl BaseFields {
             storage_monitorable: is("StorageContainer") && b(v, "isMonitorable", false),
             only_one_user: b(v, "onlyOneUser", false),
             needs_building_privilege_to_use: b(v, "needsBuildingPrivilegeToUse", false),
+            must_be_mounted_to_use: b(v, "mustBeMountedToUse", false),
+            max_use_angle: f(v, "maxUseAngle", 27.0),
+            max_use_distance: f(v, "maxUseDistance", 1.5),
             require_auth_if_not_locked: (is("StorageContainer") || is("ContainerIOEntity")).then(|| b(v, "requireAuthIfNotLocked", false)),
             container_io_panel: is("ContainerIOEntity").then(|| s(v, "lootPanelName").unwrap_or_else(|| "generic".into())),
             allowed_construction_items: names(v, "allowedConstructionItems"),
@@ -245,6 +253,7 @@ impl BaseFields {
             storage_allowed_item: if is("StorageContainer") { [item(v, "allowedItem"), item(v, "allowedItem2")] } else { [None, None] },
             use_cast_noclip_checks: b(v, "useCastNoClipChecks", false),
             firework: super::firework::parse(v, chain),
+            confetti: super::firework::parse_confetti(v, chain),
             landmine: super::landmine::parse(v, chain),
             gun_trap: super::turret::parse_gun_trap(v, chain),
             flame_turret: super::turret::parse_flame(v, chain),

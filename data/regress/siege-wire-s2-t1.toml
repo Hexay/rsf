@@ -25,7 +25,7 @@ console = false
 "window.sav" = "c7ef1d4f60de55ee15f1fb7ab1f7c736501948efedfdc6ae5ef83321f3586ba7"
 
 [expect]
-max_differ = 8
+max_differ = 5
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 1757
@@ -41,14 +41,14 @@ absent = [
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     'ConsoleCommand missing effect explosion_underwater_surface_medium @ -: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
+    "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc moveitem extra destroy building_planner.entity @ -: -",
+    "rpc moveitem extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
-    "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra rpc client_receivevalidmissionstates @ -: -",
     'ConsoleCommand extra rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Blocked by Ballista"))',
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "rpc doplace missing rpc updateditemcontainer @ building_planner.entity: player hurt: #.# type # health #.# [player #]",
-    "rpc moveitem extra destroy building_planner.entity @ -: -",
-    "rpc moveitem extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_requesttrees missing rpc client_receivevalidmissionstates @ tree_manager: -",
 ]

@@ -96,8 +96,9 @@ impl GarageEnv for Car {
     fn player_trigger_has_any_contents(&mut self, _id: u64) -> bool {
         false
     }
-    fn refresh_loot(&mut self, _id: u64) {
+    fn refresh_loot(&mut self, _id: u64) -> bool {
         self.loot_refreshes += 1;
+        false
     }
     fn wake_rigidbodies(&mut self, _id: u64, _radius: f32, _mask: i32) {}
     fn lift_anim(&mut self, _id: u64) -> Option<LiftAnim> {

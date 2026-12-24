@@ -23,7 +23,7 @@ console = false
 "window.sav" = "a63ead15387d48aff4b31696563b41101ab8116f9a9efd378cad074182435fb9"
 
 [expect]
-max_differ = 17
+max_differ = 12
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 185
@@ -40,9 +40,14 @@ absent = [
     "ConsoleCommand missing destroy chicken @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'rpc doplace extra destroy chicken @ building_planner.entity: DoPlace rejected: placement Some(("error_lineofsightblocked", "Line of sight blocked"))',
     'rpc moveitem extra destroy pitchfork.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Large Fishing Village"))',
+    "ConsoleCommand extra destroy @ -: player hurt: #.# type # health #.# [player #]",
+    'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    "rpc moveitem extra destroy building_planner.entity @ -: player hurt: #.# type # health #.# [player #]",
+    'rpc moveitem extra spawn foundation @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
+    'rpc server_reloadstart extra destroy @ mortar.entity: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
 ]
 causes = [
-    "ConsoleCommand extra destroy @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     'ConsoleCommand missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Train Tunnel"))',
@@ -51,12 +56,8 @@ causes = [
     'rpc doplace missing destroy building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("error_lineofsightblocked", "Line of sight blocked"))',
     "rpc doplace missing effect frame_place @ building_planner.entity: -",
     'rpc doplace missing spawn building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
-    'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
-    'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
-    "rpc moveitem extra destroy building_planner.entity @ -: player hurt: #.# type # health #.# [player #]",
-    'rpc moveitem extra spawn foundation @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
+    'rpc moveitem missing destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
     'rpc moveitem missing spawn building_planner.entity @ -: DoPlace rejected: placement Some(("error_lineofsightblocked", "Line of sight blocked"))',
-    'rpc server_reloadstart extra destroy @ mortar.entity: DoPlace rejected: placement Some(("", "Blocked by Foundation"))',
     'rpc server_reloadstart missing effect attack @ mortar.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc server_reloadstart missing effect attack @ mortar.entity: player hurt: #.# type # health #.# [player #]",
 ]

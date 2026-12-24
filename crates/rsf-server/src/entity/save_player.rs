@@ -118,6 +118,7 @@ fn save_base_player(
         // Gotcha: set only for disk, but pooled protos reset strings to "" (ResetToPool), so the
         // wire always carries an empty respawnId (out/tap/25675327, every player snapshot).
         respawn_id: Some(String::new()),
+        paintball_color: p.paintball_color,
         ..Default::default()
     };
     if owner {

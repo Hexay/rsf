@@ -26,7 +26,8 @@ pub fn run(world: &mut World, method: &str, sender: Entity) -> bool {
             }
         }
         super::junk_water::ENQUEUE => super::junk_water::enqueue_near_players_check(world, sender),
-        "ScientistNPC.PlayRadioChatter" => chatter::play_radio_chatter(world, sender),
+        super::junk_water::UPDATE_MOVEMENT => super::junk_water::update_movement_fixed_tick(world, sender),
+        "ScientistNPC.PlayRadioChatter"=> chatter::play_radio_chatter(world, sender),
         "ScientistNPC.IdleCheck" => chatter::idle_check(world, sender),
         crate::npc::brain::TICK_MOVEMENT => crate::npc::brain::tick_movement(world, sender),
         crate::npc::brain::TRIGGER_DOWN => crate::npc::brain::trigger_down(world, sender),
@@ -39,7 +40,8 @@ pub fn run(world: &mut World, method: &str, sender: Entity) -> bool {
                 init_spawn_groups(world, i);
             }
         }
-        _ => return false,
+        crate::populate::junkpile::KILL_ME => crate::populate::junkpile::kill_me(world, sender),
+        _ => return super::junk_sink::run_method(world, sender, method),
     }
     true
 }

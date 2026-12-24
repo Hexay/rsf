@@ -3,7 +3,6 @@
 //! (`fsm::Host`) and the patrol bodies' leaves (`ScientistEnv`).
 
 use bevy_ecs::prelude::*;
-use rsf_ai::agent::tick::Frame;
 use rsf_ai::agent::{Agent, NavPath};
 use rsf_ai::animal::eqs::EqsEnv;
 use rsf_ai::animal::env::Gait;
@@ -32,14 +31,13 @@ pub struct Host {
     pub(super) parts: Parts,
     nav: Option<NavMesh>,
     now: f64,
-    dt: f32,
 }
 
 impl Host {
     pub(super) fn new(world: &mut World, e: Entity, parts: Parts, nav: Option<NavMesh>) -> Self {
-        // lockstep's Time.time / deltaTime, as the Gen1 brains
-        let (now, dt) = (f64::from(crate::determinism::start::time(world)), world.resource::<crate::sim::SimTime>().delta);
-        Self { w: std::mem::take(world), e, parts, nav, now, dt }
+        // lockstep's Time.time, as the Gen1 brains
+        let now = f64::from(crate::determinism::start::time(world));
+        Self { w: std::mem::take(world), e, parts, nav, now }
     }
 
     /// The world back, the agent's pose on the body; the parts and the navmesh.
@@ -54,7 +52,7 @@ impl Host {
     /// `RustNavMeshAgent.Tick` after the FSM's. TODO: `TryOpenDoors` after a move.
     pub(super) fn agent_tick(&mut self) {
         if let (Some(a), Some(nav)) = (&mut self.parts.agent, &self.nav) {
-            a.tick(nav, Frame { dt: self.dt, smooth_dt: self.dt, time: self.now as f32 });
+            a.tick(nav, crate::npc::agent_frame(&self.w, self.now as f32));
         }
     }
 

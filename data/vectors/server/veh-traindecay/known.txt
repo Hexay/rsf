@@ -1,0 +1,7 @@
+TrainCar.AnyPlayersOnTrainCar cap#7 # the return agrees; the contents are the same two players, in vanilla's HashSet order (4700, 4696), which ours doesn't model (read by net id)
+TrainCar.AnyPlayersOnTrainCar cap#14 # as cap#7
+TrainCar.AnyPlayersOnTrainCar cap#28 # as cap#7
+TrainCar.AnyPlayersOnTrainCar cap#20 # the return agrees; the driver's own save differs: the bench seats it from the seat's `_mounted`, vanilla's disk save has no `mounted` and a yaw of 180
+TrainCar.DecayTick cap#6 # as AnyPlayersOnTrainCar cap#7
+TrainCar.DecayTick cap#27 # as AnyPlayersOnTrainCar cap#7
+TrainCar.DecayTick cap#21 # as AnyPlayersOnTrainCar cap#20

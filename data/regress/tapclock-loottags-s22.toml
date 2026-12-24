@@ -23,12 +23,12 @@ console = false
 "window.sav" = "a84df3eba5f6ebcd939cd402d209b552a84abae3b2751860fbd4bca1276b794b"
 
 [expect]
-max_differ = 7
+max_differ = 4
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 207
-max_payload_diffs = 105
+max_state_diffs = 124
+max_payload_diffs = 100
 absent = [
     "ConsoleCommand missing destroy @ -: MoveItem: no item #",
     "ConsoleCommand missing destroy lasersight.entity @ -: -",
@@ -122,15 +122,17 @@ absent = [
     "rpc setpressed missing effect handcuffs-break @ detonator.entity: -",
     "rpc sv_requestfile missing rpc cl_updatenearest @ metal_detector.entity: -",
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: -",
+    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ReloadHack: Fractional reload not allowed (lr#.entity)",
+    "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: -",
+    "rpc serverfractionalreloadinsert missing rpc updateditemcontainer @ lr300.entity: AntiHack ReloadHack: Fractional reload not allowed (lr#.entity)",
+    "ConsoleCommand missing destroy lasersight.entity @ -: AntiHack ProjectileHack: Not throwable (hatchet.entity)",
+    "ConsoleCommand missing destroy lasersight.entity @ -: DoImmediateDemolish rejected: CanInteract",
 ]
 causes = [
     "ConsoleCommand missing destroy generic_world @ -: -",
     "ConsoleCommand missing destroy generic_world @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "ConsoleCommand missing destroy lasersight.entity @ -: AntiHack ProjectileHack: Not throwable (hatchet.entity)",
-    "ConsoleCommand missing destroy lasersight.entity @ -: DoImmediateDemolish rejected: CanInteract",
-    "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ReloadHack: Fractional reload not allowed (lr#.entity)",
-    "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: -",
-    "rpc serverfractionalreloadinsert missing rpc updateditemcontainer @ lr300.entity: AntiHack ReloadHack: Fractional reload not allowed (lr#.entity)",
+    "ConsoleCommand missing destroy m92.entity @ -: AntiHack ProjectileHack: Not throwable (hatchet.entity)",
+    "ConsoleCommand missing destroy m92.entity @ -: DoImmediateDemolish rejected: CanInteract",
 ]
 accepted = [
     "rsfbot0 dies in-window by mounting a pool table while wounded (Pooltable.RPC_StartSinglePlayerGame, not ported); the old previous_lives pin copied that in-window life story onto our surviving player — let through: state≠ 395>377",

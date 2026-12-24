@@ -28,7 +28,7 @@ console = false
 "window.sav" = "9da7089877b9f7a9934805633e72cf62c70cce2ad1f8229ed9839aee27d3ad7a"
 
 [expect]
-max_differ = 73
+max_differ = 72
 max_unmapped = 3
 max_kicked = 1
 max_unequal_probes = 1610
@@ -46,6 +46,7 @@ absent = [
     "ConsoleCommand missing rpc destroyui @ -: RPC_PickupStart: MaxDistance(#)",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_removepointofinterest missing destroy bandage.entity @ -: BasePlayer.Server_RemovePointOfInterest: CallsPerSecond(#)",
+    "rpc moveitem extra destroy building_planner.entity @ -: player hurt: # type # health # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy @ -: -",
@@ -94,7 +95,6 @@ causes = [
     "rpc doplace missing spawn player @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner None, active item Some(#) held None)",
     "rpc doplace missing spawn spear_wooden.entity @ building_planner.entity: DoPlace: not the active item (player Some(#), planner Some(#) owner None, active item Some(#) held None)",
     "rpc itemcmd extra destroy pistol_revolver.entity @ -: player died: type None initiator # weapon # [player #]",
-    "rpc moveitem extra destroy building_planner.entity @ -: player hurt: # type # health # [player #]",
     "rpc moveitem extra destroy pistol_revolver.entity @ -: player hurt: # type # health # [player #]",
     "rpc onprojectilericochet missing rpc client_remotecancelledgesture @ -: AntiHack ProjectileHack: Missing ID (#)",
     "rpc pickup missing destroy halloween-wood-collectable @ halloween-wood-collectable: -",
