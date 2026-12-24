@@ -252,6 +252,16 @@ impl NetIds {
         self.known.insert(id.0);
     }
 
+    /// Ends `reserve`: the id is `take`'s again.
+    pub fn unreserve(&mut self, id: NetId) {
+        self.known.remove(&id.0);
+    }
+
+    /// Neither issued, registered nor reserved.
+    pub fn free(&self, id: NetId) -> bool {
+        !self.known.contains(&id.0) && !self.issued.contains(&id.0)
+    }
+
     /// Takes continue after `base` (an entity vanilla spawned back then) until `restore`, passing
     /// over every known or issued id.
     pub fn rebase(&mut self, base: u64) {

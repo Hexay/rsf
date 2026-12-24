@@ -71,7 +71,8 @@ Reference for docs/net/REPLAY.md (read its § Which tool first).
     (SpawnHandler's population tick) from the tap `spawn` record posed by their first `gen2_state`
     (`tap_spawns`). Pinned, not ported: each
     `entity.spawn` line takes the id vanilla's reply named for it (`spawn_ids`, `spawn_ids.rs`;
-    `NetIds::take_next_as`, which passes over ours' own takes when it steps back), so whatever
+    `NetIds::take_next_as`, which passes over ours' own takes when it steps back; reserved from
+    the start, so ours' counter running ahead can't give it away), so whatever
     ours allocated differently before a bot's spawn, the spawned root and every pin keyed by its
     id line up. Likewise a DoPlace takes the uid of the nearest unclaimed fresh world pin of
     its prefab within 0.5 m (`id_pins::before_place`): vanilla's entity of the same placement.
