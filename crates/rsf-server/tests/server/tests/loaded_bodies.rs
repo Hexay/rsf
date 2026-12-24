@@ -77,7 +77,8 @@ fn a_saved_boat_drifts_until_its_buoyancy_sleeps_it() {
 #[ignore = "needs out/regress/det-ai-short, out/truth/26139947 and out/physics/26139947"]
 fn saved_bodies_enter_the_scene_in_file_order() {
     let mut sim = boot();
-    run(&mut sim, &mut Duration::ZERO, 0.2);
+    let mut now = Duration::ZERO;
+    run(&mut sim, &mut now, 0.2);
     let w = sim.world();
     let car = entity(w, CAR);
     let car = w.non_send::<Scene>().cars.iter().find(|c| c.e == car).expect("car").id;
