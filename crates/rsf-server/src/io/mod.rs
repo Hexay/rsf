@@ -212,11 +212,13 @@ pub fn with_io_world<R>(world: &mut World, always: bool, f: impl FnOnce(&mut Io,
     r
 }
 
+/// `Time`. Lockstep's stands at the load's stamps through the start frame (`start::load_time`).
+/// TODO(exact): a window's grid time (`SimTime::grid_tt`) isn't used; its load's stamps precede the grid.
 pub(super) fn clock(world: &World) -> Clock {
+    use crate::determinism::start;
     let t = world.resource::<crate::sim::SimTime>();
-    let time = t.seconds();
-    let delta = t.delta;
-    Clock { realtime: crate::sim::realtime(world), time, frame: t.frame as i32, delta }
+    let time = if world.contains_resource::<start::StartFrame>() { start::time(world) } else { t.seconds() };
+    Clock { realtime: crate::sim::realtime(world), time, frame: t.frame as i32, delta: start::delta(world) }
 }
 
 /// port: IOEntity.SendAdditionalData (+ GetPassthroughAmountForAnySlot), ElectricBattery's —

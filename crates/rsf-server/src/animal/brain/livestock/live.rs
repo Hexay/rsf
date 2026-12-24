@@ -22,6 +22,8 @@ pub(super) struct Writes {
     overgraze: Vec<V3>,
     /// The sense tick's AddFamiliarity calls (host.rs `credits`).
     credits: Vec<(u64, f32, f32)>,
+    /// TryAdoptHome's cupboard (host.rs `adopted`).
+    adopted: Option<u64>,
     /// PlayServerTick's `InvokeRepeating` (true) / `CancelInvoke` (false), in call order.
     montage: Vec<bool>,
     /// `ConsumeFromBarrel` calls (host.rs `drinks`).
@@ -34,7 +36,7 @@ pub(super) fn take(ls: &mut Ls, net: Option<Inputs>, overgraze: Vec<V3>) -> Writ
     flags.extend(ls.flag_changes.drain(..).map(|(bit, on)| (bit as i32, on)));
     let pose = ls.h.parts.agent.as_ref().map(|g| (g.position, g.rotation));
     let (credits, drinks) = (std::mem::take(&mut ls.credits), std::mem::take(&mut ls.drinks));
-    Writes { flags, sends: std::mem::take(&mut ls.h.sends), pose, net, overgraze, credits, montage: std::mem::take(&mut ls.h.montage_invokes), drinks }
+    Writes { flags, sends: std::mem::take(&mut ls.h.sends), pose, net, overgraze, credits, adopted: ls.adopted.take(), montage: std::mem::take(&mut ls.h.montage_invokes), drinks }
 }
 
 /// `w` on `e`: its drink, the owner's flag setters, its RPCs, NPCNetworking, then the agent's pose.
@@ -48,6 +50,9 @@ pub(super) fn apply(world: &mut World, e: Entity, w: Writes) {
     // TODO(exact): vanilla credits inside the sense tick, before the FSM tick's flag sets and sends
     for (user, seconds, at) in w.credits {
         crate::livestock::familiarity::add_at(world, e, user, seconds, at);
+    }
+    if let Some(tc) = w.adopted {
+        crate::livestock::sync::set_home_tc(world, e, tc);
     }
     for (name, args) in w.sends {
         let rpc = world.resource::<StringPool>().get(name);

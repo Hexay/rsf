@@ -4,11 +4,13 @@
 //! --array-check <out dir> | --dump-trees <ids> | --shaders [--material <substr>] |
 //! --prefab <path> [--fields <n>] | --behaviour <script> [--fields <n>] |
 //! --scripts <A,B> | --sky | --items [--truth <items.json>] | --root-scripts <a,b> |
-//! --terrain <scene> | --lift <prefab> --lift-out <file> | --unsaved <prefabs.json> --unsaved-out <file>]
+//! --terrain <scene> | --lift <prefab> --lift-out <file> | --unsaved <prefabs.json> --unsaved-out <file> |
+//! --npc-zones <file>]
 
 mod dump;
 mod items;
 mod lift;
+mod npc_zones;
 mod prefab_dump;
 mod report;
 mod scripts;
@@ -64,6 +66,7 @@ const TAKES_VALUE: &[&str] = &[
     "--lift-out",
     "--unsaved",
     "--unsaved-out",
+    "--npc-zones",
 ];
 
 fn value_of<'a>(args: &'a [String], flag: &str) -> Option<&'a str> {
@@ -121,6 +124,9 @@ fn run() -> Result<(), Box<dyn Error>> {
     }
     if let Some(prefab) = value_of(&args, "--lift") {
         return lift::run(&dir, prefab, value_of(&args, "--lift-out").ok_or("--lift needs --lift-out <file>")?);
+    }
+    if let Some(out) = value_of(&args, "--npc-zones") {
+        return npc_zones::run(&dir, out);
     }
     if let Some(list) = value_of(&args, "--scripts") {
         return scripts::run(&dir, &list.split(',').collect::<Vec<_>>());

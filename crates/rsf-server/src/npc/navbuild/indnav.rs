@@ -100,6 +100,11 @@ pub struct IndMesh {
 }
 
 impl IndMesh {
+    /// `GetBounds()` while the navmesh is valid.
+    pub fn region(&self) -> Option<Bounds> {
+        self.nav.is_some().then_some(self.bounds)
+    }
+
     /// port: Rust.Ai.Gen2.Nav.RustNavmesh.IsBuilt
     #[crate::probe::hit]
     pub fn is_built(&self) -> bool {
@@ -130,7 +135,7 @@ pub fn find_at(meshes: &mut [IndMesh], p: [f32; 3]) -> Option<&mut IndMesh> {
 
 /// [`find_at`]'s index into `meshes`.
 pub fn find_index(meshes: &[IndMesh], p: [f32; 3]) -> Option<usize> {
-    meshes.iter().position(|m| m.nav.is_some() && m.bounds.contains(p))
+    meshes.iter().position(|m| m.region().is_some_and(|b| b.contains(p)))
 }
 
 /// The navmeshes an agent can bind, borrowed for a brain tick: the default and each independent

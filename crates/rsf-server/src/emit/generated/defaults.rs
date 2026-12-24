@@ -132,10 +132,12 @@ impl T_Gen2_LivestockGeneRange for crate::emit::bind::EcsCx<'_> {}
 impl T_Gen2_LivestockNames for crate::emit::bind::EcsCx<'_> {}
 impl T_Gen2_NpcNoiseManager for crate::emit::bind::EcsCx<'_> {}
 impl T_Gen2_NpcShootingComponent for crate::emit::bind::EcsCx<'_> {}
+impl T_Gen2_NpcZone for crate::emit::bind::EcsCx<'_> {}
 impl T_Gen2_SwimmingNPCFSM_State_Deactivate for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_Dictionary_BaseEntity_BoatAI for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_Dictionary_BaseMission_MissionInstance_ListHashSet_UnityEngine_Vector3 for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_Dictionary_BaseVehicleModule_System_Action for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_Dictionary_Door_Nav_RustNavDoorGates_DoorEntry for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_Dictionary_Enumerator_Network_Connection_ServerFileRequestQueue_ConnectionState for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_Dictionary_Enumerator_System_Int32_BasePlayer_FiredProjectile for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_Dictionary_Network_Connection_ServerFileRequestQueue_ConnectionState for crate::emit::bind::EcsCx<'_> {}
@@ -177,6 +179,7 @@ impl T_Generic_List_ClanChangeTracker_ClanChangedEvent for crate::emit::bind::Ec
 impl T_Generic_List_ClanChangeTracker_ClanDisbandedEvent for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ClanChangeTracker_InvitationCreatedEvent for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ClanChangeTracker_MembershipChangedEvent for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_List_Door for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_DungeonBaseInfo for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_ElevatorStatic for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_BaseEntity for crate::emit::bind::EcsCx<'_> {}
@@ -187,6 +190,7 @@ impl T_Generic_List_Enumerator_ClanChangeTracker_ClanChangedEvent for crate::emi
 impl T_Generic_List_Enumerator_ClanChangeTracker_ClanDisbandedEvent for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_ClanChangeTracker_InvitationCreatedEvent for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_ClanChangeTracker_MembershipChangedEvent for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_List_Enumerator_Door for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_HarborCraneContainerPickup_QueuedMove for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_HeldEntity for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_HitchTrough for crate::emit::bind::EcsCx<'_> {}
@@ -197,6 +201,7 @@ impl T_Generic_List_Enumerator_ItemDefinition for crate::emit::bind::EcsCx<'_> {
 impl T_Generic_List_Enumerator_LiquidContainer for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_Modular_ConditionalObject for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_MonumentInfo for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_List_Enumerator_NPCDoorTriggerBox for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_Network_Connection for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_PatrolHelicopterAI_DangerZone for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Enumerator_ProtoBuf_VendingMachine_SellOrder for crate::emit::bind::EcsCx<'_> {}
@@ -227,6 +232,7 @@ impl T_Generic_List_LiquidContainer for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Modular_ConditionalObject for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Modular_ModularVehicleSocket for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_MonumentInfo for crate::emit::bind::EcsCx<'_> {}
+impl T_Generic_List_NPCDoorTriggerBox for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_Network_Connection for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_PatrolHelicopterAI_DangerZone for crate::emit::bind::EcsCx<'_> {}
 impl T_Generic_List_PatrolHelicopterAI_targetinfo for crate::emit::bind::EcsCx<'_> {}
@@ -322,7 +328,6 @@ impl T_Modular_ModularVehicleSocket for crate::emit::bind::EcsCx<'_> {}
 impl T_MonumentInfo for crate::emit::bind::EcsCx<'_> {}
 impl T_NPCApartmentSecurity for crate::emit::bind::EcsCx<'_> {}
 impl T_NameHelper for crate::emit::bind::EcsCx<'_> {}
-impl T_Nav_RustNavDoorGates for crate::emit::bind::EcsCx<'_> {}
 impl T_Nav_RustNavigation for crate::emit::bind::EcsCx<'_> {}
 impl T_Network_Connection_ClientInfo for crate::emit::bind::EcsCx<'_> {}
 impl T_Network_NetRead for crate::emit::bind::EcsCx<'_> {}
@@ -372,6 +377,8 @@ impl T_SamSite_ISamSiteTarget for crate::emit::bind::EcsCx<'_> {}
 impl T_SeedRandom for crate::emit::bind::EcsCx<'_> {}
 impl T_SeekerTarget for crate::emit::bind::EcsCx<'_> {}
 impl T_SmokeGrenadeManager for crate::emit::bind::EcsCx<'_> {}
+impl T_SparseGrid_Door for crate::emit::bind::EcsCx<'_> {}
+impl T_SparseGrid_NPCDoorTriggerBox for crate::emit::bind::EcsCx<'_> {}
 impl T_SpawnFilter for crate::emit::bind::EcsCx<'_> {}
 impl T_SpawnHandler for crate::emit::bind::EcsCx<'_> {}
 impl T_StableObjectArray_BasePlayer for crate::emit::bind::EcsCx<'_> {}

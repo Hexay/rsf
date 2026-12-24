@@ -4,15 +4,17 @@
 //! (`persist::clocks`, `timers::Persistent`).
 
 use bevy_ecs::prelude::*;
-use rsf_ai::livestock::Livestock;
 use rsf_ai::livestock::persist::{PersistEnv, Saved};
+use rsf_ai::livestock::{AgeStage, Livestock};
 use rsf_proto::generated::global::NetworkableId;
 use rsf_proto::generated::protobuf::{Entity as ProtoEntity, LivestockAnimal, LivestockNeed};
 use rsf_proto::generated::unityengine::Vector3;
 
 use super::world_env::{Outputs, WorldEnv};
+use crate::entity::Networkable;
 use crate::entity::save::SaveInfo;
 use crate::entity::saved::Restored;
+use crate::truth::Prefabs;
 
 /// Only `Livestock::save` drives a `WorldEnv` as its `PersistEnv`; the host writes timers and
 /// familiarity itself, and runs Load/DoServerDestroy as `livestock::load` / `lifecycle::on_destroy`.
@@ -73,6 +75,27 @@ pub(super) fn saved_of(r: &LivestockAnimal) -> Saved {
 pub fn save(info: SaveInfo, msg: &mut ProtoEntity) {
     if !info.for_disk {
         msg.livestock_animal = None;
+    }
+}
+
+/// What a fresh FSM's owner `l` is before its first tick: `e`'s prefab stage and species, its sync
+/// vars, its record's `Load` (home, parents, aging). `needs` stay the world's.
+pub fn load_owner(world: &World, e: Entity, l: &mut Livestock) {
+    let info = world.get::<Networkable>(e).and_then(|n| world.get_resource::<Prefabs>()?.get(n.prefab_id));
+    if let Some(f) = info.and_then(|i| i.fields.livestock.as_ref()) {
+        l.age = if f.infant { AgeStage::Infant } else { AgeStage::Adult };
+        l.species = f.species;
+    }
+    // TODO(exact): LeadingPlayer too, once the FSM's owner follows its later changes (lead.rs)
+    let vars = super::sync::of(world, e);
+    l.is_male = vars.is_male;
+    l.home_tc = (vars.home_tc != 0).then_some(vars.home_tc);
+    if let Some(r) = world.get::<Restored>(e).and_then(|r| r.0.livestock_animal.as_deref()) {
+        let needs = l.needs.clone();
+        l.load_saved(&saved_of(r));
+        l.needs = needs;
+        l.is_curious = r.curious;
+        l.decay_started = r.decay_started;
     }
 }
 

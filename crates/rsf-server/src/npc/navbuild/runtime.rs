@@ -49,11 +49,20 @@ pub fn add(world: &mut World, n: IndNav, synchronous: bool) -> Option<usize> {
         ai.ind.push(mesh);
         i
     });
+    let mut added = Vec::new();
     if let (Some(i), true, Some(nav)) = (i, synchronous, ai.nav.as_mut()) {
-        queue::build_now(world, nav.get_mut(), &mut ai.ind, i);
+        added = queue::build_now(world, nav.get_mut(), &mut ai.ind, i);
     }
     tracing::debug!(target: "rsf_server::navbuild", "navbuild add {i:?} sync {synchronous}");
     world.insert_resource(ai);
+    super::doorflags::with_nav(world, |w, g, nav| {
+        if let (Some(i), Some(b)) = (i, w.get_resource::<TileBuilder>()) {
+            for (n, t) in added {
+                g.on_tile_built(w, b.grid(n), t);
+            }
+            g.reassert_in_bounds(w, nav, &b.grid(Some(i)).p.bounds);
+        }
+    });
     i
 }
 
@@ -96,6 +105,16 @@ pub fn on_enable(world: &mut World, e: Entity) {
     let Some(n) = nav_at(world, e, p.position, p.rotation, p.size, p.can_move, p.force_hi_res) else { return };
     if let Some(i) = add(world, n, p.can_move) {
         world.entity_mut(e).insert(OwnNav(i));
+    }
+}
+
+/// The save's entities' [`on_enable`]s, once the default navmesh is there (the builder needs its payload), in uid order.
+/// TODO(exact): vanilla builds each as its record is created, without the colliders of the records after it.
+pub fn restored(world: &mut World) {
+    let mut ids: Vec<(u64, Entity)> = world.query::<(Entity, &Networkable)>().iter(world).map(|(e, n)| (n.id.0, e)).collect();
+    ids.sort_unstable();
+    for (_, e) in ids {
+        on_enable(world, e);
     }
 }
 

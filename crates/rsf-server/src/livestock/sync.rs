@@ -9,6 +9,7 @@ use bevy_ecs::prelude::*;
 use crate::entity::sync_vars;
 
 pub const LEADING_PLAYER: u8 = 3;
+pub const HOME_TC: u8 = 4;
 
 /// The auto-saved vars the server reads.
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -60,10 +61,22 @@ pub fn set_leading(world: &mut World, e: Entity, uid: u64) {
     }
 }
 
+/// port: Rust.Ai.Gen2.LivestockAnimal.HomeTc's setter — as [`set_leading`].
+#[crate::probe::hit]
+pub fn set_home_tc(world: &mut World, e: Entity, uid: u64) {
+    if write_ref(world, e, HOME_TC, uid) {
+        sync_vars::queue(world, e, HOME_TC, layout);
+    }
+}
+
 /// `LeadingPlayer` written into the bytes; `true` when it changed.
 pub fn write_leading(world: &mut World, e: Entity, uid: u64) -> bool {
+    write_ref(world, e, LEADING_PLAYER, uid)
+}
+
+fn write_ref(world: &mut World, e: Entity, var: u8, uid: u64) -> bool {
     let Some(b) = sync_vars::bytes_mut(world, e) else { return false };
-    let Some(range) = ranges(b).map(|r| r[LEADING_PLAYER as usize].clone()) else { return false };
+    let Some(range) = ranges(b).map(|r| r[var as usize].clone()) else { return false };
     if u64_at(b, &range) == uid {
         return false;
     }

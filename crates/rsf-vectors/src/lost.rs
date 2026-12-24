@@ -8,7 +8,7 @@ use std::sync::LazyLock;
 
 use serde_json::{Map, Value};
 
-use crate::format::Vector;
+use crate::format::{Vector, unrecorded};
 use crate::reason;
 
 /// What the fixed tap writes for a value it can't record.
@@ -103,16 +103,21 @@ fn take(old: bool, on: &str, saved: bool, v: &mut Map<String, Value>, into: &mut
     }
 }
 
-/// Drops the unrecorded values; `pre`'s go into `v.lost`.
+/// Drops the unrecorded values; `pre`'s go into `v.lost`. A field `post` marks whole stays: vanilla wrote it, and not null
+/// (check.rs `compare_fields`).
 pub fn drop(v: &mut Vector) {
     let old = v.enc < 3;
     let (mut read, mut written) = (Vec::new(), Vec::new());
-    for (snap, into) in [(&mut v.pre, &mut read), (&mut v.post, &mut written)] {
-        for n in snap.nodes.iter_mut() {
-            take(old, &n.ty, n.save.is_some(), &mut n.v, into);
-        }
-        take(old, "", false, &mut snap.s, into);
+    for n in v.pre.nodes.iter_mut() {
+        take(old, &n.ty, n.save.is_some(), &mut n.v, &mut read);
     }
+    for n in v.post.nodes.iter_mut() {
+        let set: Vec<_> = n.v.iter().filter(|(_, x)| unrecorded(x)).map(|(k, x)| (k.clone(), x.clone())).collect();
+        take(old, &n.ty, n.save.is_some(), &mut n.v, &mut written);
+        n.v.extend(set);
+    }
+    take(old, "", false, &mut v.pre.s, &mut read);
+    take(old, "", false, &mut v.post.s, &mut written);
     take(old, "", false, &mut v.args, &mut read);
     if v.ret.as_ref().is_some_and(|r| marked(r).is_some()) {
         v.ret = None;

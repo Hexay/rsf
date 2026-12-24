@@ -177,6 +177,7 @@ impl Sim {
         // every world has it: LivestockAnimal's statics hang off it (spawn-less worlds idle); before
         // init_restored, whose loaded animals' ServerInit + Load need them
         world.init_resource::<crate::populate::tick::PopulationTick>();
+        crate::npc::brain::load(&mut world);
         crate::lifecycle::init_restored(&mut world);
         crate::events::install(&mut world);
         crate::plugins::boot(&mut world);

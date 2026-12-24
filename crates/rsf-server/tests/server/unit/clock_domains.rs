@@ -50,6 +50,21 @@ fn catapult_never_fired_counts_from_time_zero() {
     assert_eq!(start::time(&w), 1.25);
 }
 
+/// The IO graph's `Time.time` stands at 0 from the load through the start frame: a stamp of the
+/// load (a water catcher's `nextCollect`) is due in vanilla's frame.
+#[test]
+fn io_clock_starts_with_the_start_frame() {
+    let mut w = World::new();
+    w.insert_resource(SimTime { delta: DT as f32, ..Default::default() });
+    let clock = |w: &mut World| rsf_server::io::with_io_world(w, false, |io, _| (io.clock.time, io.clock.delta)).0;
+    assert_eq!(clock(&mut w), 0.0);
+    w.insert_resource(StartFrame { frame: 1, dt: DT });
+    advance(&mut w, 1);
+    assert_eq!(rsf_server::io::with_io_world(&mut w, false, |io, _| (io.clock.time, io.clock.delta)), (0.0, 0.0));
+    advance(&mut w, 1);
+    assert_eq!(clock(&mut w), DT as f32);
+}
+
 /// A loaded player's `mortarCooldown` (`TimeUntil`) and `loadingTimeout` (`RealTimeUntil`) save
 /// what is left of them on vanilla's clocks.
 #[test]

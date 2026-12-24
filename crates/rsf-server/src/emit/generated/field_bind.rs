@@ -557,7 +557,9 @@ impl T_ComputerStation for crate::emit::bind::EcsCx<'_> {
     fn set_ComputerStation__spawnedIo(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ComputerStation", "spawnedIo", v) }
 }
 impl T_ConVar_AI for crate::emit::bind::EcsCx<'_> {
+    fn ConVar_AI__npc_door_trigger_size(&mut self) -> f32 { self.static_get_or("ConVar.AI.npc_door_trigger_size", f32::from_bits(0x3fc00000)) }
     fn ConVar_AI__useUnityNavmesh(&mut self) -> bool { self.static_get("ConVar.AI.useUnityNavmesh") }
+    fn set_ConVar_AI__npc_door_trigger_size(&mut self, v: f32) { self.static_set("ConVar.AI.npc_door_trigger_size", v) }
     fn set_ConVar_AI__useUnityNavmesh(&mut self, v: bool) { self.static_set("ConVar.AI.useUnityNavmesh", v) }
 }
 impl T_ConVar_AntiHack for crate::emit::bind::EcsCx<'_> {
@@ -887,9 +889,14 @@ impl T_Gen2_LivestockGenome for crate::emit::bind::EcsCx<'_> {
     fn Gen2_LivestockGenome__ShiftFor(&mut self, gene_: i32, copy_: i32) -> i32 { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockGenome.ShiftFor", None, |cx| crate::emit::emitted::emit_Gen2_LivestockGenome__ShiftFor(cx, gene_, copy_)) }
     fn Gen2_LivestockGenome__WithAllele(&mut self, genome_: i32, gene_: i32, copy_: i32, allele_: i32) -> i32 { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.LivestockGenome.WithAllele", None, |cx| crate::emit::emitted::emit_Gen2_LivestockGenome__WithAllele(cx, genome_, gene_, copy_, allele_)) }
 }
+impl T_Gen2_NpcZoneComponent for crate::emit::bind::EcsCx<'_> {
+    fn Gen2_NpcZoneComponent__set_zone(&mut self, this: Self::R, value_: Self::R) { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.NpcZoneComponent.set_zone", Some(this), |cx| cx.part_set_of(this, "NpcZoneComponent", "<zone>k__BackingField", value_)) }
+}
 impl T_Gen2_RustNavMeshAgent for crate::emit::bind::EcsCx<'_> {
+    fn Gen2_RustNavMeshAgent__canOpenDoors(&mut self, this: Self::R) -> bool { self.part_get_of(this, "RustNavMeshAgent", "canOpenDoors") }
     fn Gen2_RustNavMeshAgent__desiredSwimDepth(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "RustNavMeshAgent", "desiredSwimDepth") }
     fn Gen2_RustNavMeshAgent__overrideDirectionWS(&mut self, this: Self::R) -> Option<Vec3> { self.part_get_of(this, "RustNavMeshAgent", "overrideDirectionWS") }
+    fn set_Gen2_RustNavMeshAgent__canOpenDoors(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "RustNavMeshAgent", "canOpenDoors", v) }
     fn set_Gen2_RustNavMeshAgent__desiredSwimDepth(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "RustNavMeshAgent", "desiredSwimDepth", v) }
     fn set_Gen2_RustNavMeshAgent__overrideDirectionWS(&mut self, this: Self::R, v: Option<Vec3>) { self.part_set_of(this, "RustNavMeshAgent", "overrideDirectionWS", v) }
 }
@@ -1410,6 +1417,13 @@ impl T_NPCAutoTurret for crate::emit::bind::EcsCx<'_> {
     fn set_NPCAutoTurret__sleeperhostiledelay(&mut self, v: f32) { self.static_set("NPCAutoTurret.sleeperhostiledelay", v) }
     fn set_NPCAutoTurret__useSleeperHostile(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "NPCAutoTurret", "useSleeperHostile", v) }
 }
+impl T_NPCDoorTriggerBox for crate::emit::bind::EcsCx<'_> {
+    fn NPCDoorTriggerBox__AllDoors(&mut self) -> Self::R { self.static_get("NPCDoorTriggerBox.AllDoors") }
+    fn NPCDoorTriggerBox__TryOpenDoorFor(&mut self, this: Self::R, entity_: Self::R) -> bool { rsf_emit::Core::routed(self, "NPCDoorTriggerBox.TryOpenDoorFor", Some(this), |cx| crate::emit::emitted::emit_NPCDoorTriggerBox__TryOpenDoorFor(cx, this, entity_)) }
+    fn NPCDoorTriggerBox__door(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "NPCDoorTriggerBox", "door") }
+    fn set_NPCDoorTriggerBox__AllDoors(&mut self, v: Self::R) { self.static_set("NPCDoorTriggerBox.AllDoors", v) }
+    fn set_NPCDoorTriggerBox__door(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "NPCDoorTriggerBox", "door", v) }
+}
 impl T_NPCNetworking for crate::emit::bind::EcsCx<'_> {
     fn NPCNetworking__get_DesiredSwimDepth(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "NPCNetworking.get_DesiredSwimDepth", Some(this), |cx| cx.part_get_of(this, "NPCNetworking", "<DesiredSwimDepth>k__BackingField")) }
     fn NPCNetworking__get_LookDirection(&mut self, this: Self::R) -> Vec3 { rsf_emit::Core::routed(self, "NPCNetworking.get_LookDirection", Some(this), |cx| cx.part_get_of(this, "NPCNetworking", "<LookDirection>k__BackingField")) }
@@ -1478,6 +1492,14 @@ impl T_NPCTalking_NPCConversationResultAction for crate::emit::bind::EcsCx<'_> {
     fn set_NPCTalking_NPCConversationResultAction__broadcastMessage(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "NPCTalking+NPCConversationResultAction", "broadcastMessage", v) }
     fn set_NPCTalking_NPCConversationResultAction__broadcastRange(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "NPCTalking+NPCConversationResultAction", "broadcastRange", v) }
     fn set_NPCTalking_NPCConversationResultAction__scrapCost(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "NPCTalking+NPCConversationResultAction", "scrapCost", v) }
+}
+impl T_Nav_RustNavDoorGates for crate::emit::bind::EcsCx<'_> {
+    fn Nav_RustNavDoorGates__allDoors(&mut self) -> Self::R { self.static_get("Rust.Ai.Gen2.Nav.RustNavDoorGates.allDoors") }
+    fn Nav_RustNavDoorGates__doorGrid(&mut self) -> Self::R { self.static_get("Rust.Ai.Gen2.Nav.RustNavDoorGates.doorGrid") }
+    fn Nav_RustNavDoorGates__gatesEnabled(&mut self) -> bool { self.static_get("Rust.Ai.Gen2.Nav.RustNavDoorGates.gatesEnabled") }
+    fn set_Nav_RustNavDoorGates__allDoors(&mut self, v: Self::R) { self.static_set("Rust.Ai.Gen2.Nav.RustNavDoorGates.allDoors", v) }
+    fn set_Nav_RustNavDoorGates__doorGrid(&mut self, v: Self::R) { self.static_set("Rust.Ai.Gen2.Nav.RustNavDoorGates.doorGrid", v) }
+    fn set_Nav_RustNavDoorGates__gatesEnabled(&mut self, v: bool) { self.static_set("Rust.Ai.Gen2.Nav.RustNavDoorGates.gatesEnabled", v) }
 }
 impl T_Nav_RustNavmesh for crate::emit::bind::EcsCx<'_> {
     fn Nav_RustNavmesh__get_IsSaveInFlight(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "Rust.Ai.Gen2.Nav.RustNavmesh.get_IsSaveInFlight", Some(this), |cx| cx.part_get_of(this, "RustNavmesh", "<IsSaveInFlight>k__BackingField")) }
