@@ -36,8 +36,8 @@ max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 438
-min_det_prefix = 167
+max_state_diffs = 435
+min_det_prefix = 273
 absent = [
     "det @ draws: first parting: vanilla frame #, draw # of ## (ours #): vanilla State_PlayRandomAnimation.OnStateEnter / ours -",
     "det @ draws: first parting: vanilla frame #, draw # of ## (ours #): vanilla State_Drift.OnStateEnter / ours -",
@@ -59,5 +59,6 @@ absent = [
     "det @ draws: first parting: vanilla frame ###, draw ## of ### (ours ###): vanilla RustNavMeshAgent.SampleConnectedPositions / ours JunkPileWater.UpdateNearbyPlayers",
     "det @ draws: first parting: vanilla frame ###, draw ### of ### (ours ###): vanilla InvokeHandlerBase`#.DoTick / ours InvokeHandlerBase`#.DoTick/PuzzleReset.ResetTick/####################",
     "det @ draws: first parting: vanilla frame ###, draw ## of ### (ours ###): vanilla State_Patrol.TrySetPatrolDestination / ours State_ConsumeAtLocation.OnStateUpdate",
+    "det @ draws: first parting: vanilla frame ###, draw ## of ### (ours ###): vanilla InvokeHandlerBase`#.DoTick/BaseEntity.NetworkPositionTick/##### / ours InvokeHandlerBase`#.DoTick/BaseEntity.NetworkPositionTick/#####",
 ]
-causes = ["det @ draws: first parting: vanilla frame ###, draw ## of ### (ours ###): vanilla InvokeHandlerBase`#.DoTick/BaseEntity.NetworkPositionTick/##### / ours InvokeHandlerBase`#.DoTick/BaseEntity.NetworkPositionTick/#####"]
+causes = ["det @ draws: first parting: vanilla frame ###, draw ## of ### (ours ###): vanilla TimerAIEvent.Reset / ours Trans_ElapsedTimeRandomized.OnStateEnter"]
