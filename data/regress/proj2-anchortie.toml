@@ -24,7 +24,7 @@ console = false
 "window.sav" = "97ad56fd8633908887d178c7506a048c1b6f13d297a472506ba9b4650d611336"
 
 [expect]
-max_differ = 16
+max_differ = 15
 max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 4786
@@ -73,6 +73,7 @@ absent = [
     'ConsoleCommand missing spawn building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     'rpc doplace missing effect explosion_underwater_surface_medium @ building_planner.entity: DoPlace rejected: placement Some(("error_notenoughspace", "Not enough space"))',
+    'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
 ]
 causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
@@ -83,7 +84,6 @@ causes = [
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: -",
     'rpc doplace missing destroy @ building_planner.entity: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
     "rpc doplace missing destroy mortar_shell_basic @ building_planner.entity: -",
-    'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("error_throughwalls", "Placing through walls"))',
     "rpc moveitem extra destroy mortar_shell_basic @ -: -",
     "rpc moveitem missing destroy building_planner.entity @ -: -",
     "rpc moveitem missing destroy building_planner.entity @ -: MoveItem: no item #",

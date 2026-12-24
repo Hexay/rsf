@@ -27,7 +27,7 @@ frame_grid = true
 "window.sav" = "36baad230c4d0b780733a527de34e07ae0bdba8130c39954b7db5b8d5ff6269e"
 
 [expect]
-max_differ = 28
+max_differ = 27
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
@@ -53,9 +53,9 @@ absent = [
     "rpc server_updatemarker missing rpc client_receivemarkers @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc serversetfireworkdesign missing update @ mortarpattern: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'rpc setshellfuselength missing update @ mortarpattern: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
-    "ConsoleCommand extra destroy building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra effect pistolbullet @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on scientistnpc_junkpile_pistol bone #)",
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/scrap heli carrier/scraptransporthelicopter.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing destroy cassetterecorder.weapon @ -: -",

@@ -21,7 +21,7 @@ console = false
 "window.sav" = "423ad9a863f6ce731a3bbb8fe84e8d6d2a0b54f0947d89087e85d51898d07b27"
 
 [expect]
-max_differ = 18
+max_differ = 17
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0

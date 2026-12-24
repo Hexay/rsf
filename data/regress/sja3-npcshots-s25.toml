@@ -24,7 +24,7 @@ console = false
 "window.sav" = "6f5ee610757b0430d405cf16d7c081fe2e251daabef5468a42e9c0b931bfa3bb"
 
 [expect]
-max_differ = 12
+max_differ = 10
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -147,10 +147,10 @@ absent = [
     "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
     "rpc doimmediatedemolish extra console gametip.showtoast_translated @ wall.frame.shopfront.metal: -",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ wall.frame.shopfront.metal: -",
-]
-causes = [
     "ConsoleCommand missing destroy @ -: player hurt: # type # health # [player #]",
     "ConsoleCommand missing destroy @ -: player hurt: # type # health #.# [player #]",
+]
+causes = [
     "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect attack @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing effect decal_bullet_flesh_entry_01 @ -: player hurt: #.# type # health #.# [player #]",

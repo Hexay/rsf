@@ -29,7 +29,7 @@ frame_grid = true
 "window.sav" = "66a6df5009ea14f4ab97a3d8b4896d8f0aa92b51bf396db0cf77e7c179ddece3"
 
 [expect]
-max_differ = 33
+max_differ = 27
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 2
@@ -117,6 +117,11 @@ absent = [
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ marketterminal: -",
     "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: -",
     "rpc swaphotbar missing rpc updateditemcontainer @ -: Signage.UnLockSign: CanUnlockSign",
+    "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
+    "rpc rpc_setendpoint missing rpc client_stoparming @ tincan.alarm.deployed: -",
+    "rpc server_setanimationstyle missing update @ xmas.advanced.lights.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
+    "rpc server_startdeploying missing rpc client_startdeploying @ xmas.advanced.lights.deployed: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_stoparming missing rpc rpc_triggeralarm @ tincan.alarm.deployed: -",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.retro.deployed @ -: -",
@@ -128,7 +133,6 @@ causes = [
     "ConsoleCommand missing rpc client_bodyvelocity @ -: ItemCmd drop: no line of sight feet Vec# { x: #.#, y: #.#, z: -#.# } → eyes Vec# { x: #.#, y: #.#, z: -#.# }",
     "ConsoleCommand missing rpc client_currentclanchanged @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_cockpit_with_engine.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
-    "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc addauthorize missing update @ cupboard.tool.retro.deployed: -",
     "rpc clearlist missing destroy cupboard.tool.retro.deployed @ cupboard.tool.retro.deployed: -",
@@ -139,13 +143,9 @@ causes = [
     "rpc rpc_opendoor missing rpc updateditemcontainer @ door.hinged.industrial_a_c: -",
     "rpc rpc_openturret missing rpc rpc_openlootpanel @ attackhelicopter.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_requestcancelgame extra destroy cupboard.tool.retro.deployed @ pooltable.deployed: -",
-    "rpc rpc_setendpoint missing rpc client_stoparming @ tincan.alarm.deployed: -",
     "rpc server_claim extra update @ ridablehorse: AntiHack ReloadHack: T-#.#s (paintballgun.entity)",
     "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: Ignite/Extinguish: IsActiveItem failed",
     "rpc server_release missing update @ rhib: RHIB.Server_Release: IsVisible(#.#)",
-    "rpc server_setanimationstyle missing update @ xmas.advanced.lights.deployed: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/instruments/piano/piano.deployed.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
-    "rpc server_startdeploying missing rpc client_startdeploying @ xmas.advanced.lights.deployed: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc server_stoparming missing rpc rpc_triggeralarm @ tincan.alarm.deployed: -",
     "rpc setconfig missing update @ hbhfsensor.deployed: -",
     "rpc sv_requestfile missing rpc client_receiveteaminfo @ spraycan.weapon: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/modularcar/module_entities/#module_cockpit_with_engine.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: #.# }, max: Vec# { x: -#.#, y: #.#, z: #.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: #.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: #.# } -> Vec# { x: -#.#, y: #.#, z: #.# }, dt #.# cast # [player #]",
     "rpc trycreateteam extra rpc client_receiveteaminfo @ relationship_manager: -",

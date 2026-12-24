@@ -21,7 +21,7 @@ console = false
 "window.sav" = "371d95987c1e7a3e3f07e7bb8ff6dd56b814750197d96de27f407e5b520e2a30"
 
 [expect]
-max_differ = 9
+max_differ = 7
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 32
@@ -212,6 +212,8 @@ absent = [
     "rpc server_addmarker missing rpc client_receivemarkers @ -: DoDemolish rejected: CanDemolish",
     "rpc playerattack missing rpc client_receiveplayers @ player: AntiHack MeleeHack: Initiator too far away (tick history) (#.# m > #.# m)",
     "rpc rpc_openloot missing rpc client_receiveplayers @ modular_car_1mod_trade: player hurt: #.# type # health #.# [player #]",
+    "rpc server_startdeploying missing rpc client_startdeploying @ electric.fairylights.deployed: player hurt: #.# type # health #.# [player #]",
+    "rpc server_stopdeploying missing rpc client_stopdeploying @ electric.fairylights.deployed: HBHFSensor.SetConfig: IsVisible(#.#)",
 ]
 causes = [
     'ConsoleCommand extra rpc client_batteringramupdate @ -: DoPlace rejected: placement Some(("", "Blocked by Battering Ram"))',
@@ -221,8 +223,6 @@ causes = [
     "rpc moveitem missing rpc client_batteringramupdate @ -: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ crate_underwater_advanced: -",
     "rpc rpc_wantsmount missing effect barricade_spawn @ drumkit.deployed: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc server_startdeploying missing rpc client_startdeploying @ electric.fairylights.deployed: player hurt: #.# type # health #.# [player #]",
-    "rpc server_stopdeploying missing rpc client_stopdeploying @ electric.fairylights.deployed: HBHFSensor.SetConfig: IsVisible(#.#)",
 ]
 accepted = [
     "per-site sim streams (pinned draws identical vs 13fbf47 in 57/58 entries; randdiff: only unpinned draws part): unpinned oilrig hackable-crate loot roll: state 1109→1142, all in codelockedhackablecrate_oilrig contents — let through: state≠ 1142>1109",

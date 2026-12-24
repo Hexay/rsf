@@ -23,7 +23,7 @@ console = false
 "window.sav" = "18ca3907cd838e81c53cc5d2e478eceef338aebfd6f42ee27acec671fd5b4b0b"
 
 [expect]
-max_differ = 21
+max_differ = 19
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -207,6 +207,8 @@ absent = [
     "rpc sv_requestfile missing rpc client_resetline @ syringe_medical.entity: -",
     "rpc useother missing rpc client_resetline @ syringe_medical.entity: RPC #: IsActiveItem failed",
     "rpc useself missing rpc client_resetline @ syringe_medical.entity: -",
+    "rpc doimmediatedemolish missing destroy flares_playerheli @ flares_playerheli: -",
+    "rpc server_updaterole missing destroy flares_playerheli @ clan_manager: eat → #: no corpse there",
 ]
 causes = [
     "ConsoleCommand extra destroy stag @ -: bite # → #: target not spawned",
@@ -215,7 +217,6 @@ causes = [
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: eat → #: no corpse there",
     "ConsoleCommand missing rpc client_recievelocalrelationships @ -: eat → #: no corpse there",
-    "rpc doimmediatedemolish missing destroy flares_playerheli @ flares_playerheli: -",
     "rpc dothrow missing update @ survey_charge: AntiHack EyeHack: Distance (survey_charge on attack with #.#m > #m)",
     "rpc moveitem extra rpc client_recievelocalrelationships @ -: RPC #: IsActiveItem failed",
     "rpc moveitem extra rpc client_recievelocalrelationships @ -: eat → #: no corpse there",
@@ -227,7 +228,6 @@ causes = [
     "rpc server_getclanmetadata extra rpc client_receiveteaminfo @ clan_manager: -",
     "rpc server_updateplayernote missing rpc client_recievelocalrelationships @ relationship_manager: -",
     "rpc server_updateplayernote missing rpc client_recievelocalrelationships @ relationship_manager: eat → #: no corpse there",
-    "rpc server_updaterole missing destroy flares_playerheli @ clan_manager: eat → #: no corpse there",
     "rpc sv_launch missing effect battering-ram-door-open-end @ homing_missile_launcher.entity: SV_Launch: IsActiveItem failed",
 ]
 accepted = [

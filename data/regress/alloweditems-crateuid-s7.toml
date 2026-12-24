@@ -24,7 +24,7 @@ console = false
 "window.sav" = "f4a697f300825dbdc0f5932a3d5db8da699c61d54eddaf29d307774ac69b6107"
 
 [expect]
-max_differ = 40
+max_differ = 39
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -85,6 +85,7 @@ absent = [
     "rpc rpc_wantspush missing update @ magnetcrane.entity: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc sv_requestfile missing update @ magnetcrane.entity: -",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand missing rpc endhosting @ -: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: -",
@@ -98,7 +99,6 @@ causes = [
     "ConsoleCommand missing destroy chicken @ -: -",
     "ConsoleCommand missing destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy hatchet.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing rpc endhosting @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack ProjectileHack: Launch magazine empty (homing_missile_launcher.entity)",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: player died: type None initiator # weapon # [player #]",

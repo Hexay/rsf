@@ -24,7 +24,7 @@ frame_grid = true
 "window.sav" = "5fa2f401b741581c160926143676e07a44e828b7661303647f0519570a740b0f"
 
 [expect]
-max_differ = 5
+max_differ = 1
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -95,14 +95,12 @@ absent = [
     "rpc rpc_openloot extra rpc rpc_openlootpanel @ wall.frame.shopfront.metal: -",
     "rpc serversetfireworkdesign missing update @ mortarpattern: -",
     "rpc sv_requestfile extra console gametip.showtoast_translated @ wall.frame.shopfront.metal: -",
-]
-causes = [
     "ConsoleCommand missing rpc destroyentity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc endhosting @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc moveitem extra rpc updateloot @ -: -",
     "rpc rpc_setendpoint missing rpc client_stoparming @ tincan.alarm.deployed: -",
     "rpc rpc_wantsmount missing rpc beginhosting @ chippyarcademachine: -",
 ]
+causes = ["rpc moveitem extra rpc updateloot @ -: -"]
 accepted = [
     "IsSeatClipping now probed under mount pins: exposes vanilla-only CheckSeatsForClipping/refused-mount calls (unported), previously unprobed — let through: probes≠ 4>0",
     "vanilla kick RPC_WantsMount, probe seq 1007582 user …001 [fix-vehicles34b-pin] — let through: kicked 1>0",

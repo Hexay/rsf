@@ -25,7 +25,7 @@ frame_grid = true
 "window.sav" = "8ebb1225bb3cedffb715d8f13a4a5b47ff4d06313f1333a775f2d6c03aabc913"
 
 [expect]
-max_differ = 29
+max_differ = 27
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 29
@@ -78,6 +78,8 @@ absent = [
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing effect explosion_underwater_surface_medium @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc doplace extra destroy building_planner.entity @ building_planner.entity: player hurt: # type # health # [player #]",
+    "rpc playerattack extra destroy building_planner.entity @ player: player hurt: # type # health # [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy squirrel @ -: -",
@@ -88,13 +90,11 @@ causes = [
     "ConsoleCommand extra spawn generic_world @ -: -",
     "ConsoleCommand missing rpc cl_addpredatorhuntingplayer @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on woodbox_deployed with #.#m > #.#m in #.#s)",
     "ConsoleCommand missing rpc client_receiveteaminfo @ -: DoPlace: not the active item (player Some(#), planner Some(#) owner Some(#), active item Some(#) held None)",
-    "rpc doplace extra destroy building_planner.entity @ building_planner.entity: player hurt: # type # health # [player #]",
     "rpc dragrpc extra rpc client_receiveteaminfo @ community: -",
     "rpc itemcmd missing rpc cl_addpredatorhuntingplayer @ -: -",
     "rpc milkcow missing update @ cow: -",
     "rpc moveitem missing destroy @ -: -",
     "rpc onprojectileupdate extra rpc client_receiveteaminfo @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc playerattack extra destroy building_planner.entity @ player: player hurt: # type # health # [player #]",
     "rpc playerattack extra rpc signalfromserverex @ player: -",
     "rpc requestanimalstats missing update @ cow: -",
     "rpc rpc_lead missing update @ cow: -",

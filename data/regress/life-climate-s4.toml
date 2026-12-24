@@ -24,7 +24,7 @@ console = false
 "window.sav" = "b1d9e16f9b817034dae286cc5ab68e95a4df6d4c79df97e68229d0abb3cc3e2f"
 
 [expect]
-max_differ = 13
+max_differ = 10
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 2781
@@ -60,6 +60,9 @@ absent = [
     "rpc moveitem extra destroy chicken @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing spawn building_planner.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc moveitem extra destroy building_planner.entity @ -: -",
+    'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
+    "rpc rpc_wantsdismount extra destroy building_planner.entity @ mortar.entity: -",
 ]
 causes = [
     'ConsoleCommand extra rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
@@ -69,12 +72,9 @@ causes = [
     "ConsoleCommand missing effect beancan_grenade_explosion @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     'rpc doplace extra rpc updateditemcontainer @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Ferry Terminal"))',
-    "rpc moveitem extra destroy building_planner.entity @ -: -",
-    'rpc moveitem extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "rpc moveitem missing effect beancan_grenade_explosion @ -: player hurt: # type # health #.# [player #]",
     "rpc moveitem missing effect bounce @ -: player hurt: # type # health #.# [player #]",
     "rpc onprojectileupdate extra console chat.add @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc rpc_wantsdismount extra destroy building_planner.entity @ mortar.entity: -",
 ]
 accepted = [
     "capsule sweeps PhysX-exact (anchor/shell probes≠ down); mounted riders' positions shift by ulps, so occlusion/network-visibility timing of players moves (destroy/spawn groups) — let through: differ 46>34",

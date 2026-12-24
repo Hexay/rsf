@@ -22,11 +22,11 @@ console = false
 "window.sav" = "0da85d70621b7d5ef5998fcb493fc485e6f6fec06729b57a418c782a99802558"
 
 [expect]
-max_differ = 1
+max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 35
 max_state_diffs = 15
 max_payload_diffs = 9
-absent = []
-causes = ["rpc moveitem extra destroy building_planner.entity @ -: -"]
+absent = ["rpc moveitem extra destroy building_planner.entity @ -: -"]
+causes = []

@@ -21,7 +21,7 @@ console = false
 "window.sav" = "6359349bdf78c3c4625bda3070232d174416c917daae88b2ec934af1b6e27467"
 
 [expect]
-max_differ = 56
+max_differ = 53
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -316,6 +316,9 @@ absent = [
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: -",
     "ConsoleCommand missing rpc rpc_triggeralarm @ -: player hurt: #.# type # health #.# [player #]",
     "rpc pickuptimer missing rpc rpc_triggeralarm @ generic_world: -",
+    "rpc rpc_setendpoint missing rpc client_stoparming @ tincan.alarm.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "rpc setmode missing destroy mobileinventory.entity @ microphonestand.deployed: player hurt: #.# type # health #.# [player #]",
+    "rpc sv_requestfile missing destroy mobileinventory.entity @ bandage.entity: -",
 ]
 causes = [
     "ConsoleCommand extra destroy spinner.wheel.deployed @ -: -",
@@ -339,7 +342,6 @@ causes = [
     "rpc rpc_lock missing rpc signalfromserverex @ lock.key: player hurt: # type # health #.# [player #]",
     "rpc rpc_pickupstart missing rpc signalfromserverex @ catapult.entity: player hurt: # type # health #.# [player #]",
     "rpc rpc_pickupstart missing rpc signalfromserverex @ fireplace.deployed: player hurt: #.# type # health #.# [player #]",
-    "rpc rpc_setendpoint missing rpc client_stoparming @ tincan.alarm.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_takeclone missing rpc signalfromserverex @ corn.entity: -",
     "rpc rpc_takelock missing rpc signalfromserverex @ lock.key: player hurt: # type # health #.# [player #]",
     "rpc rpc_wantsmount missing rpc signalfromserverex @ ptboat: -",
@@ -348,11 +350,9 @@ causes = [
     "rpc server_setentitycolour missing rpc signalfromserverex @ spraycan.weapon: -",
     "rpc server_startengine missing update @ chainsaw.entity: -",
     "rpc server_startpulling missing rpc signalfromserverex @ catapult.entity: player hurt: # type # health #.# [player #]",
-    "rpc setmode missing destroy mobileinventory.entity @ microphonestand.deployed: player hurt: #.# type # health #.# [player #]",
     "rpc startdurationplace missing rpc signalfromserverex @ building_planner.entity: -",
     "rpc startdurationplace missing rpc signalfromserverex @ building_planner.entity: Planner.StartDurationPlace: IsActiveItem",
     "rpc startreload missing rpc signalfromserverex @ m249.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc sv_requestfile missing destroy mobileinventory.entity @ bandage.entity: -",
     "rpc sv_requestfile missing rpc signalfromserverex @ m249.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc sv_requestfile missing rpc signalfromserverex @ researchtable_deployed: -",
     "rpc sv_requestfile missing rpc updateditemcontainer @ spraycan.weapon: -",

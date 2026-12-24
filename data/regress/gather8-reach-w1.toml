@@ -27,7 +27,7 @@ frame_grid = true
 "window.sav" = "a448962e465b9afd8b163c6edb5d4dbdebd81142693bb2bcaef1d9f92464c39a"
 
 [expect]
-max_differ = 16
+max_differ = 15
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -59,6 +59,7 @@ absent = [
     "rpc rpc_reqcompleteunlockminigame missing effect handcuffs-break @ handcuffs.entity: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
     "rpc rpc_reqstartunlockminigame missing rpc cl_cancelunlockminigame @ handcuffs.entity: -",
     "rpc serverfractionalreloadinsert missing effect handcuffs-break @ pistol_revolver.entity: RPC #: IsActiveItem failed",
+    "rpc server_setanimationstyle missing update @ xmas.advanced.lights.deployed: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
@@ -76,5 +77,4 @@ causes = [
     "rpc rpc_pickupstart missing rpc updateditemcontainer @ repairbench_deployed: DoDemolish rejected: CanDemolish",
     "rpc rpc_wantsmount extra rpc updateloot @ magnetcrane.entity: player hurt: #.# type # health #.# [player #]",
     "rpc sendfilling extra rpc updateditemcontainer @ smallwaterbottle.entity: -",
-    "rpc server_setanimationstyle missing update @ xmas.advanced.lights.deployed: player hurt: #.# type # health #.# [player #]",
 ]

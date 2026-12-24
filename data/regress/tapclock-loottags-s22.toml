@@ -125,12 +125,14 @@ absent = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ReloadHack: Fractional reload not allowed (lr#.entity)",
     "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: -",
     "rpc serverfractionalreloadinsert missing rpc updateditemcontainer @ lr300.entity: AntiHack ReloadHack: Fractional reload not allowed (lr#.entity)",
+    "ConsoleCommand missing destroy lasersight.entity @ -: AntiHack ProjectileHack: Not throwable (hatchet.entity)",
+    "ConsoleCommand missing destroy lasersight.entity @ -: DoImmediateDemolish rejected: CanInteract",
 ]
 causes = [
     "ConsoleCommand missing destroy generic_world @ -: -",
     "ConsoleCommand missing destroy generic_world @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "ConsoleCommand missing destroy lasersight.entity @ -: AntiHack ProjectileHack: Not throwable (hatchet.entity)",
-    "ConsoleCommand missing destroy lasersight.entity @ -: DoImmediateDemolish rejected: CanInteract",
+    "ConsoleCommand missing destroy m92.entity @ -: AntiHack ProjectileHack: Not throwable (hatchet.entity)",
+    "ConsoleCommand missing destroy m92.entity @ -: DoImmediateDemolish rejected: CanInteract",
 ]
 accepted = [
     "rsfbot0 dies in-window by mounting a pool table while wounded (Pooltable.RPC_StartSinglePlayerGame, not ported); the old previous_lives pin copied that in-window life story onto our surviving player — let through: state≠ 395>377",

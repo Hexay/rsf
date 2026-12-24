@@ -26,7 +26,7 @@ frame_grid = true
 "window.sav" = "fdeb8777faf6d2d21e540ea078ba67c2a59cd2ef86f832ad7fc1329d06a5115a"
 
 [expect]
-max_differ = 41
+max_differ = 39
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -71,6 +71,8 @@ absent = [
     "rpc sv_setsweetspotscanning missing rpc cl_updatenearest @ metal_detector.entity: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
     "ConsoleCommand extra destroy cupboard.tool.shockbyte.deployed @ -: -",
     "rpc servertoggleblock missing rpc clientupdateshieldpowertime @ reinforcedwoodshield.entity: AntiHack ReloadHack: Fractional reload not allowed (thompson.entity)",
+    "ConsoleCommand missing rpc endhosting @ -: -",
+    "rpc rpc_wantsmount missing rpc beginhosting @ chippyarcademachine: AntiHack ProjectileHack: Not throwable (skinningknife.entity)",
 ]
 causes = [
     "ConsoleCommand extra destroy cupboard.tool.shockbyte.deployed @ -: RPC_WantsMount: not mounted in the recording [user #]",
@@ -82,7 +84,6 @@ causes = [
     "ConsoleCommand extra spawn drumkit.deployed @ -: DoDemolish rejected: CanDemolish",
     "ConsoleCommand extra spawn ptboat_turret_front @ -: player hurt: # type # health #.# [player #]",
     "ConsoleCommand missing destroy cupboard.tool.shockbyte.deployed @ -: -",
-    "ConsoleCommand missing rpc endhosting @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: # type # health # [player #]",
@@ -102,7 +103,6 @@ causes = [
     "rpc rpc_wantsdismount missing destroy cupboard.tool.shockbyte.deployed @ piano.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsdismount missing rpc updateditemcontainer @ slotmachine: AntiHack ReloadHack: Fractional reload not allowed (homing_missile_launcher.entity)",
     "rpc rpc_wantsmount extra destroy cupboard.tool.shockbyte.deployed @ piano.deployed: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc rpc_wantsmount missing rpc beginhosting @ chippyarcademachine: AntiHack ProjectileHack: Not throwable (skinningknife.entity)",
     "rpc rpc_wantsmount missing rpc updateditemcontainer @ vineswingmountable: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc rpc_wantsmount missing update @ dpv.deployed: RPC_WantsMount: DPV water too shallow (# m)",
     "rpc server_playnote extra rpc updateditemcontainer @ piano.deployed: StaticInstrument.Server_PlayNote: FromMounted",

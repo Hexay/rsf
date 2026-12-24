@@ -23,7 +23,7 @@ console = false
 "window.sav" = "a7d4e45fd10833ffb4962f885c079d9ed0e4299bce5ba9c7a99d53f68ed9b9c4"
 
 [expect]
-max_differ = 21
+max_differ = 18
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
@@ -191,9 +191,11 @@ absent = [
     "rpc sv_requestfile missing rpc client_setjustattacked @ food_pie_generic.entity: PlayerAttack: IsActiveItem failed",
     "rpc sv_requestfile missing rpc hitnotify @ militaryflamethrower.entity: player hurt: #.# type # health #.# [player #]",
     "rpc switchammoto extra rpc client_setjustattacked @ minigun.entity: player hurt: # type # health #.# [player #]",
+    'ConsoleCommand extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Blocked by Battering Ram"))',
+    "rpc doplace extra destroy building_planner.entity @ building_planner.entity: -",
+    'rpc doplace extra destroy building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Battering Ram"))',
 ]
 causes = [
-    'ConsoleCommand extra destroy building_planner.entity @ -: DoPlace rejected: placement Some(("", "Blocked by Battering Ram"))',
     'ConsoleCommand extra destroy pistol_revolver.entity @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Abandoned Military Base"))',
     "ConsoleCommand extra effect decal_bullet_flesh_exit_01 @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy pistol_revolver.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -203,8 +205,6 @@ causes = [
     "ConsoleCommand missing rpc client_setjustattacked @ -: player hurt: #.# type # health #.# [player #]",
     "rpc broadcastsignalfromclient missing rpc client_setjustattacked @ militaryflamethrower.entity: player hurt: #.# type # health # [player #]",
     "rpc changeitemskin missing console gametip.showtoast_translated @ spraycan.weapon: -",
-    "rpc doplace extra destroy building_planner.entity @ building_planner.entity: -",
-    'rpc doplace extra destroy building_planner.entity @ building_planner.entity: DoPlace rejected: placement Some(("", "Blocked by Battering Ram"))',
     "rpc doplace extra destroy building_planner.entity @ building_planner.entity: player hurt: #.# type # health # [player #]",
     "rpc doplace extra effect decal_bullet_flesh_entry_01 @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc reload missing rpc client_setjustattacked @ paintballgun.entity: AntiHack ReloadHack: T-#.#s (paintballgun.entity)",
