@@ -38,6 +38,45 @@ fn a_storages_used_up_item_is_unsaved_at_once_and_listed_until_the_heartbeat() {
     assert!(dirty(&mut world));
 }
 
+/// `Item.UseItem` in the fog machine, the crafter and the conveyor's quick move: `MarkDirty` only while some is left.
+#[test]
+fn an_io_machine_that_uses_an_item_up_marks_nothing_dirty() {
+    use rsf_server::io::{fog, industrial::{conveyor_move, crafter}};
+    let mut world = World::new();
+    world.init_resource::<crate::entity::NetIndex>();
+    world.init_resource::<crate::truth::ItemDefinitions>();
+    let def = crate::truth::ItemDefinition { stackable: 1000, ..Default::default() };
+    let storage = |world: &mut World, uid, slot, amount| {
+        let mut c = ItemContainer::server_initialize(13, 13, 0, 0, Accept::Any);
+        c.items = vec![Item { position: slot, ..Item::new(uid, &def, amount, 0) }];
+        c.dirty = false;
+        world.spawn(LootInventory(c)).id()
+    };
+    let (fogger, crafts) = (storage(&mut world, 1, 0, 3), storage(&mut world, 2, 4, 3));
+    let (from, to) = (storage(&mut world, 3, 0, 3), storage(&mut world, 4, 0, 1));
+    let itemid = world.get::<LootInventory>(fogger).unwrap().0.items[0].itemid;
+    let quick = |w: &mut World, n| {
+        let key = w.get::<LootInventory>(from).unwrap().0.items[0].clone();
+        let mut used_up = false;
+        assert!(conveyor_move::attempt_move(w, &mut used_up, (from, to), &key, 0, n, (0, 12)).0);
+        used_up
+    };
+    let dirty = |w: &mut World, e| std::mem::take(&mut w.get_mut::<LootInventory>(e).unwrap().0.dirty);
+
+    fog::use_slot0(&mut world, fogger, 1);
+    crafter::consume_input_ingredient(&mut world, crafts, itemid, 1.0);
+    assert!(!quick(&mut world, 1));
+    assert_eq!([fogger, crafts, from].map(|e| dirty(&mut world, e)), [true; 3], "some left");
+
+    fog::use_slot0(&mut world, fogger, 2);
+    crafter::consume_input_ingredient(&mut world, crafts, itemid, 2.0);
+    assert!(quick(&mut world, 2));
+    assert_eq!([fogger, crafts, from].map(|e| dirty(&mut world, e)), [false; 3], "used up");
+
+    heartbeat(&mut world);
+    assert_eq!([fogger, crafts, from].map(|e| dirty(&mut world, e)), [true; 3], "out of the list");
+}
+
 #[test]
 fn the_heartbeat_marks_a_removed_items_container_dirty_once() {
     let mut world = World::new();
