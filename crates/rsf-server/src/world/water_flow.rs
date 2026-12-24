@@ -23,7 +23,7 @@ pub fn direction(world: &World, p: Vec3) -> Option<[f32; 2]> {
     let res = height_map(world)?.res();
     let last = res as i32 - 1;
     let (o, s) = (position(&meta), one_over_size(&meta));
-    let cell = |n: f32| cast::f32_i32(n * last as f32).clamp(0, last) as usize;
+    let cell = |n: f32| cast::f32_i32(n * last as f32).clamp(0, last) as usize; // clamp-ok: a map has a cell, last >= 0
     let angle = byte_to_angle(flow_byte(world, res, cell((p.x - o.x) * s.x), cell((p.z - o.z) * s.z), s.x)?);
     Some([angle.sin(), angle.cos()])
 }
@@ -51,5 +51,5 @@ pub fn byte_to_angle(b: u8) -> f32 {
 
 /// port: TerrainWaterFlowMap.AngleToByte
 pub fn angle_to_byte(a: f32) -> u8 {
-    mathf::round_to_int((a.clamp(-PI, PI) + PI) / (PI * 2.0) * 255.0) as u8
+    mathf::round_to_int((a.clamp(-PI, PI) + PI) / (PI * 2.0) * 255.0) as u8 // clamp-ok: consts, -PI < PI
 }
