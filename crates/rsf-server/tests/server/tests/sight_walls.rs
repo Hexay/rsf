@@ -71,7 +71,7 @@ fn through(w: &World, e: Entity) -> (PVec3, f32) {
 
 /// The RPC guards' and the other sight checks, and the loot RPC itself, for a player with its feet at `feet`
 /// who looks at the box.
-fn seen(b: &mut Builder, target: Entity, feet: PVec3) -> [bool; 5] {
+pub(super) fn seen(b: &mut Builder, target: Entity, feet: PVec3) -> [bool; 5] {
     let me = b.player();
     let w = b.h.sim.world_mut();
     crate::entity::antihack::teleport(w, me, feet.into());

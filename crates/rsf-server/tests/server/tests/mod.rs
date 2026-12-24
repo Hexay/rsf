@@ -144,6 +144,7 @@ mod occlusion;
 mod persist;
 mod persist_vanilla;
 mod pins;
+mod plugin_moves;
 mod plugins;
 mod privilege;
 mod privilege_fixture;
