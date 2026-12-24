@@ -82,6 +82,8 @@ Clock records have no `s1` and are not draws.
 Named bodies per fixed step (`BodyStepTap.cs`, `RSF_TAP_BODYSTEPS=<net id,…>`, bodysteps.jsonl): settings, colliders,
 shapes and nearby statics at the first `FixedUpdate`, then the transform and `Sc::BodyCore` at each and the step's
 contact points. `RSF_TAP_BODYSTEPS_ALL=1` adds every awake body and contact pair per step.
+A vehicle's first steps from ServerInit on (`VehicleStepTap.cs`, `RSF_TAP_VEHICLESTEPS=<short name>`, vehiclesteps.txt): script
+calls, Unity's PhysX writes between them, shapes, hulls, wheels, joints.
 
 Group order (`GroupOrderTap.cs`, rand.jsonl): as `SaveRestore.Save` starts and at an `rsf.mark start…` (before
 the mark line), one `{"t","tt","clock":"group_order","group":<id>,"ids":[net ids],"members":[[prefab id, world

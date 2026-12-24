@@ -173,8 +173,10 @@ pub fn create(world: &mut World, car: Entity) {
         .and_then(|m| body.unity_set_mass(m))
         .and_then(|()| if modular { append_owner(world, &mut body, &chain, car) } else { append_hierarchy(world, &mut body, &chain, car) });
     let crane = world.get::<Engine>(car).is_some_and(|en| en.0.kind == rsf_vehicle::Kind::Crane);
+    // a kinematic chassis runs no round
+    let built = built.and_then(|()| body.unity_awake_from_load());
     let built = built.and_then(|()| match frame {
-        Some(f) if crane => body.unity_set_center_of_mass(f.centre_of_mass),
+        Some(f) if crane => crane_server_init(&mut body, &prefab, f.centre_of_mass),
         Some(f) => {
             body.set_cmass_local_pose(Pose { q: f.inertia_rotation, p: f.centre_of_mass });
             body.set_mass_space_inertia_tensor(f.inertia);
@@ -190,6 +192,33 @@ pub fn create(world: &mut World, car: Entity) {
     change_mass(world, car, car, true);
     if modular {
         server_init(world, car);
+    }
+}
+
+/// The crane prefab's `MagnetCrane.OnTriggers`.
+const CRANE_ON_TRIGGERS: [&str; 3] = ["Server/PlayerHurtRearTrigger", "Server/PlayerRepelTrigger", "Server/PlayerHurtFrontTrigger"];
+const CRANE_FUEL_STORAGE: &str = "Server/fuel_storage";
+
+/// port: MagnetCrane.ServerInit's `centerOfMass = COM.localPosition` and `OnTriggers[i].SetActive(false)`, a detach and a
+/// mass round each; then BaseEntity.OnParentSpawning's SetParent of the embedded fuel storage, a round for its collider.
+/// TODO(exact): a loading save destroys that child and parents the saved one instead; an engine start brings the triggers back.
+fn crane_server_init(body: &mut Body, prefab: &BodyPrefab, com: rsf_physics::Vec3) -> Result<(), String> {
+    use rsf_physics::rigid::shape_pose::owner;
+    body.unity_set_center_of_mass(com)?;
+    let at = |body: &Body, path: &str| {
+        let c = prefab.colliders.iter().find(|c| c.path == path)?;
+        body.owners.iter().position(|w| owner(w).is_some_and(|o| o.center == c.shape.center() && o.levels == c.levels))
+    };
+    for path in CRANE_ON_TRIGGERS {
+        if let Some(i) = at(body, path) {
+            body.shapes.swap_remove(i);
+            body.owners.swap_remove(i);
+            body.update_mass_distribution_com(body.unity_com)?;
+        }
+    }
+    match at(body, CRANE_FUEL_STORAGE) {
+        Some(_) => body.update_mass_distribution_com(body.unity_com),
+        None => Ok(()),
     }
 }
 

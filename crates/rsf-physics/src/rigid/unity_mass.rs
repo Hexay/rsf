@@ -25,6 +25,13 @@ impl Body {
         self.update_mass_distribution_com(self.unity_com)
     }
 
+    /// The end of `SetActive(true)` on an instantiated hierarchy, its colliders joined one round each: the Rigidbody's and
+    /// each collider's AwakeFromLoad run UpdateMassDistribution once more. The rounds change only the actor's pose, whose
+    /// rounding they accumulate (tools/tap VehicleStepTap, a MagnetCrane's 43 shapes: 43 + 1 + 43 rounds).
+    pub fn unity_awake_from_load(&mut self) -> Result<(), String> {
+        (0..=self.shapes.len()).try_for_each(|_| self.update_mass_distribution_com(self.unity_com))
+    }
+
     /// `rigidBody.isKinematic = on`: turning it off runs one mass update over the shapes held (the first a car's
     /// chassis gets, BaseModularVehicle.ServerInit).
     pub fn unity_set_kinematic(&mut self, on: bool) -> Result<(), String> {

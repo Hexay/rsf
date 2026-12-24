@@ -38,14 +38,41 @@ namespace Rsf.Tap
 
         [StructLayout(LayoutKind.Sequential)] private struct DlInfo { public IntPtr Fname, Fbase, Sname, Saddr; }
         [DllImport("libc")] private static extern IntPtr mmap(IntPtr addr, UIntPtr len, int prot, int flags, int fd, IntPtr off);
+        [DllImport("libc")] private static extern int mprotect(IntPtr addr, UIntPtr len, int prot);
         [DllImport("libc")] private static extern int dladdr(IntPtr addr, out DlInfo info);
 
         /// Swaps `actor`'s vtable once; every NpRigidDynamic shares one, so the originals are taken from the first.
         internal static void Hook(long actor, Action<string> log)
         {
             if (Hooked.ContainsKey(actor)) return;
-            _log = log;
             var vt = PxIds.P(actor);
+            Prepare(vt, log);
+            var copy = Marshal.AllocHGlobal(VtBytes);
+            var bytes = new byte[VtBytes];
+            Marshal.Copy((IntPtr)vt, bytes, 0, VtBytes);
+            Marshal.Copy(bytes, 0, copy, VtBytes);
+            Patch(copy);
+            Marshal.WriteIntPtr((IntPtr)actor, copy);
+            Hooked[actor] = copy;
+            foreach (var shape in PxShapes.List(actor)) HookShape(shape);
+        }
+
+        /// The class's own vtable instead, so an actor still to be created logs from its first call; the result undoes it.
+        internal static Action HookClass(long actor, Action<string> log)
+        {
+            var vt = PxIds.P(actor);
+            Prepare(vt, log);
+            var bytes = new byte[VtBytes];
+            Marshal.Copy((IntPtr)vt, bytes, 0, VtBytes);
+            var page = vt & ~4095L;
+            if (mprotect((IntPtr)page, (UIntPtr)(ulong)(vt + VtBytes - page), 3) != 0) throw new InvalidOperationException("mprotect");
+            Patch((IntPtr)vt);
+            return () => Marshal.Copy(bytes, 0, (IntPtr)vt, VtBytes);
+        }
+
+        private static void Prepare(long vt, Action<string> log)
+        {
+            _log = log;
             if (_setPoseOrig == null)
             {
                 Base(vt + 0xa0);
@@ -61,18 +88,15 @@ namespace Rsf.Tap
                     foreach (var (slot, name, mode) in new[] { (0x140, "setLinearVelocity", false), (0x150, "setAngularVelocity", false), (0x178, "addForce", true), (0x180, "addTorque", true) })
                         VelSlots.Add((slot, VecHook(vt, slot, name, mode)));
             }
-            var copy = Marshal.AllocHGlobal(VtBytes);
-            var bytes = new byte[VtBytes];
-            Marshal.Copy((IntPtr)vt, bytes, 0, VtBytes);
-            Marshal.Copy(bytes, 0, copy, VtBytes);
-            Marshal.WriteIntPtr(copy, 0xa0, Marshal.GetFunctionPointerForDelegate(_setPose));
-            Marshal.WriteIntPtr(copy, 0xd8, Marshal.GetFunctionPointerForDelegate(_setCmass));
-            Marshal.WriteIntPtr(copy, 0xe8, Marshal.GetFunctionPointerForDelegate(_setMass));
-            Marshal.WriteIntPtr(copy, 0x100, Marshal.GetFunctionPointerForDelegate(_setInertia));
-            foreach (var (slot, stub) in VelSlots) Marshal.WriteIntPtr(copy, slot, stub);
-            Marshal.WriteIntPtr((IntPtr)actor, copy);
-            Hooked[actor] = copy;
-            foreach (var shape in PxShapes.List(actor)) HookShape(shape);
+        }
+
+        private static void Patch(IntPtr vt)
+        {
+            Marshal.WriteIntPtr(vt, 0xa0, Marshal.GetFunctionPointerForDelegate(_setPose));
+            Marshal.WriteIntPtr(vt, 0xd8, Marshal.GetFunctionPointerForDelegate(_setCmass));
+            Marshal.WriteIntPtr(vt, 0xe8, Marshal.GetFunctionPointerForDelegate(_setMass));
+            Marshal.WriteIntPtr(vt, 0x100, Marshal.GetFunctionPointerForDelegate(_setInertia));
+            foreach (var (slot, stub) in VelSlots) Marshal.WriteIntPtr(vt, slot, stub);
         }
 
         /// setLinearVelocity/setAngularVelocity (vec, wake) share addForce/addTorque's (vec, mode, wake) shape: for the
