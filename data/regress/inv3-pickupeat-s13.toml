@@ -98,6 +98,7 @@ absent = [
     "ConsoleCommand missing effect confetticannon blast @ -: player hurt: # type # health # [player #]",
     "rpc blast missing update @ confetticannon.deployed: -",
     "rpc moveitem missing effect confetticannon blast @ -: MoveItem: no item #",
+    "rpc removeselfauthorize missing update @ playerboat_privilege: ShopFront.AcceptClicked: IsVisible(#.#)",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: MoveItem: no container #",
@@ -108,7 +109,7 @@ causes = [
     "ConsoleCommand missing rpc updateditemcontainer @ -: player hurt: # type # health # [player #]",
     "rpc itemcmd missing rpc client_getwoundedinformation @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem extra rpc updateditemcontainer @ -: -",
-    "rpc removeselfauthorize missing update @ playerboat_privilege: ShopFront.AcceptClicked: IsVisible(#.#)",
+    "rpc removeselfauthorize missing update @ playerboat_privilege: RPC #: IsActiveItem failed",
     "rpc server_requesttrees extra spawn smallengine.deployed @ tree_manager: -",
     "rpc trycreateteam extra rpc client_receiveteaminfo @ relationship_manager: -",
 ]
