@@ -200,6 +200,7 @@ impl ItemDefinitions {
                 spoil_item: mod_ref(&r.components, "ItemModFoodSpoiling", "SpoilItem"),
                 consume: super::consume::parse(&r.components).map(Box::new),
                 consumable: super::consume::consumable_effects(&r.components),
+                chicken_coop_food: super::consume::chicken_coop_food(&r.components),
                 biofuel: rsf_io::biofuel::food(&r.category, &r.components),
                 ammo: super::projectile::ammo(&r.components, &r.projectile).map(Box::new),
                 created_cook_time: super::base_items::created_cook_time(
