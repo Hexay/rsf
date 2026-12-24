@@ -108,6 +108,29 @@ fn a_barrel_of_diesel_runs_the_mixed_table_one_tick_per_process_rate() {
 }
 
 #[test]
+fn a_loaded_quarrys_hopper_and_fuel_storage_draw_decay_before_the_next_record() {
+    use crate::persist::disk::DiskOnly;
+    use crate::privilege::{decay::DecayState, decay::DrawnVariance, decay_load};
+    use crate::rand::shared::Shared;
+    let (mut h, e) = quarry();
+    let w = h.sim.world_mut();
+    let q = w.get::<Quarry>(e).unwrap().clone();
+    let at = w.get::<Transform>(e).unwrap().position;
+    let next = crate::entity::spawn::create_prefab(w, CHILDREN[1], at, Vec3::ZERO, Vec3::new(1.0, 1.0, 1.0)).unwrap();
+    for r in [e, next] {
+        w.entity_mut(r).insert(DiskOnly::default());
+    }
+    w.resource_mut::<crate::ServerConfig>().determ.lockstep = 1.0;
+    w.insert_resource(Shared::new(5, 0, Vec::new()));
+    decay_load::install(w);
+    let drawn = |c: Entity| w.get::<DecayState>(c).map(|s| s.variance).or_else(|| w.get::<DrawnVariance>(c).map(|v| v.0));
+    let got = [q.hopper.unwrap(), q.fuel_storage.unwrap(), next].map(drawn);
+    w.insert_resource(Shared::new(5, 0, Vec::new()));
+    let want = [(); 3].map(|()| Some(crate::rand::range(w, "DecayEntity.ServerInit", 0.95, 1.0)));
+    assert_eq!(got, want);
+}
+
+#[test]
 fn no_fuel_leaves_the_engine_off_and_the_disk_save_carries_the_children() {
     let (mut h, e) = quarry();
     let w = h.sim.world_mut();

@@ -18,7 +18,9 @@ pub fn install(world: &mut World) {
         return;
     }
     let map: Vec<_> = world.query_filtered::<(Entity, &Networkable), (With<SceneFields>, Without<DiskOnly>)>().iter(world).map(|(e, n)| (n.id.0, e, n.prefab_id)).collect();
-    let restored: Vec<_> = world.query_filtered::<(Entity, &Networkable), With<DiskOnly>>().iter(world).map(|(e, n)| (e.index(), e, n.prefab_id)).collect();
+    let mut restored: Vec<_> = world.query_filtered::<(Entity, &Networkable), With<DiskOnly>>().iter(world).map(|(e, n)| ((e.index(), 0), e, n.prefab_id)).collect();
+    let made: Vec<_> = restored.iter().flat_map(|&((i, _), e, _)| made_by_record(world, e).into_iter().map(move |(n, c, p)| ((i, n), c, p))).collect();
+    restored.extend(made);
     let prefabs = world.resource::<crate::truth::Prefabs>();
     let (map, restored) = (decay_sorted(prefabs, map), decay_sorted(prefabs, restored));
     for e in map.into_iter().chain(restored) {
@@ -30,6 +32,14 @@ pub fn install(world: &mut World) {
             }
         }
     }
+}
+
+/// The unsaved containers `e`'s own ServerInit spawns before the next record (MiningQuarry.SpawnChildEntities: the
+/// hopper, then the fuel storage), as `(order, entity, prefab)`.
+fn made_by_record(world: &World, e: Entity) -> Vec<(u32, Entity, u32)> {
+    let Some(q) = world.get::<crate::deployable::quarry::Quarry>(e) else { return Vec::new() };
+    let made = [(1, q.hopper), (2, q.fuel_storage)];
+    made.into_iter().filter_map(|(n, c)| Some((n, c?, world.get::<Networkable>(c?)?.prefab_id))).collect()
 }
 
 /// The decay entities among `v` (`(key, entity, prefab)`), by key.
