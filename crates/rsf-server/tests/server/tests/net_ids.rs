@@ -55,6 +55,24 @@ fn a_doplace_takes_the_nearest_fresh_pin_of_its_prefab_once() {
     assert_eq!(place(&mut world, 3.0), 1052, "too far from any pin");
 }
 
+/// hunt-3 s13's lamb 34295: ours' counter was past it at its `entity.spawn` line.
+#[test]
+fn a_spawn_lines_id_waits_for_its_line() {
+    use crate::entity::id_pins::{before_spawn, reserve_spawns};
+    let mut world = bevy_ecs::world::World::new();
+    world.insert_resource(taken(3).0);
+    let mut pins = crate::gather::pins::SpawnPins::default();
+    pins.stream.ids = serde_json::from_value(serde_json::json!({"spawn_ids": [["Lamb 1,2,3", 1029], ["Cow 1,2,3", 1040]]})).unwrap();
+    world.insert_resource(pins);
+    reserve_spawns(&mut world);
+    let take = |w: &mut bevy_ecs::world::World| w.resource_mut::<NetIds>().take().0;
+    assert_eq!([take(&mut world), take(&mut world)], [1028, 1030], "1029 is the lamb's");
+    before_spawn(&mut world, "Lamb 1,2,3");
+    assert_eq!([take(&mut world), take(&mut world)], [1029, 1031]);
+    before_spawn(&mut world, "Cow 1,2,3");
+    assert_eq!([take(&mut world), take(&mut world)], [1040, 1041]);
+}
+
 #[test]
 fn a_registered_id_is_passed_over_after_seal() {
     let (mut ids, _) = taken(1);

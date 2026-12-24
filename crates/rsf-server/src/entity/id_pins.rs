@@ -1,7 +1,7 @@
 //! Replay-only net id pins (docs/net/replay/HOW-IT-WORKS.md § How it works (uid sequence)): where ours can't
 //! reproduce vanilla's `TakeUID` sequence, the recorded ids put ours' counter back on it.
 //! - `spawn_ids`: each `entity.spawn` line's id from vanilla's reply; ours' spawn of the same
-//!   line takes it, whatever ours allocated before.
+//!   line takes it, whatever ours allocated before (reserved from the start: `reserve_spawns`).
 //! - `subfill_ids`: a fill's k-th spawn in SubFill call c takes the k-th uid vanilla's call c
 //!   spawned (`populate::fill`), even one reserved for its pin.
 //! - DoPlace: a placed entity takes the uid of vanilla's at the same spot (`before_place`).
@@ -30,6 +30,9 @@ pub struct IdPins {
     /// Fresh world pins a DoPlace of ours already took (`before_place`).
     #[serde(skip)]
     placed: Vec<u64>,
+    /// `spawn_ids`' ids reserved for their lines (`reserve_spawns`).
+    #[serde(skip)]
+    held: std::collections::HashSet<u64>,
 }
 
 /// Gotcha: under `#[serde(flatten)]` (`StreamPins::ids`) serde_json hands map keys over as strings only.
@@ -71,7 +74,27 @@ pub fn before_spawn(world: &mut World, args: &str) {
     let ids = &mut pins.stream.ids.spawn_ids;
     let Some(i) = ids.iter().position(|(a, _)| a.trim() == args.trim()) else { return };
     let (_, id) = ids.remove(i);
-    world.resource_mut::<NetIds>().take_next_as(id);
+    let held = pins.stream.ids.held.remove(&id);
+    let mut ids = world.resource_mut::<NetIds>();
+    if held {
+        ids.unreserve(NetId(id));
+    }
+    ids.take_next_as(id);
+}
+
+/// Startup: `spawn_ids`' ids wait for their lines: ours' counter ahead of vanilla's would give them
+/// away, and the pins keyed by them would find no entity (hunt-3 s13's lamb).
+pub fn reserve_spawns(world: &mut World) {
+    world.resource_scope(|world, mut pins: Mut<SpawnPins>| {
+        let mut ids = world.resource_mut::<NetIds>();
+        let by_line = &mut pins.stream.ids;
+        for &(_, id) in &by_line.spawn_ids {
+            if ids.free(NetId(id)) {
+                ids.reserve(NetId(id));
+                by_line.held.insert(id);
+            }
+        }
+    });
 }
 
 /// Ours' entity for a pin keyed by vanilla's net id: none when ours' entity under that id is of
@@ -126,4 +149,5 @@ pub fn reserve(world: &mut World, pins: &[WorldPin], placeable: impl Fn(&World, 
     let reserved: Vec<u64> = pins.iter().filter(|p| placeable(world, p) || unmade(p)).map(|p| p.uid).collect();
     let mut ids = world.resource_mut::<NetIds>();
     reserved.into_iter().for_each(|u| ids.reserve(NetId(u)));
+    reserve_spawns(world);
 }
