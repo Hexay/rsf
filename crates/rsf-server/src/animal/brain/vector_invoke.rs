@@ -90,6 +90,11 @@ fn adjust_current_speed(w: &mut World, v: &Vector) -> Out {
     Ok(None)
 }
 
+fn zone_init_shared(w: &mut World, v: &Vector) -> Out {
+    let e = Cx::new(w, v).host()?;
+    crate::npc::sci2::zones::bench_init_shared(w, e).map(|()| None).ok_or_else(|| NO_HOST.into())
+}
+
 macro_rules! invokers {
     ($($tag:literal => $f:ident),* $(,)?) => {$(
         crate::probe::inventory::submit! {
@@ -106,6 +111,7 @@ invokers! {
     "Rust.Ai.Gen2.LivestockAnimal.get_ExpectedFullnessCeiling" => expected_fullness_ceiling,
     "Rust.Ai.Gen2.LivestockAnimal.GeneScale" => gene_scale,
     "Rust.Ai.Gen2.LivestockAnimal.GoodScaleFor" => good_scale_for,
+    "Rust.Ai.Gen2.NpcZoneComponent.InitShared" => zone_init_shared,
     "Rust.Ai.Gen2.RustNavMeshAgent.ShouldRepullSteeringCorners" => should_repull,
     "Rust.Ai.Gen2.RustNavMeshAgent.get_desiredVelocity" => desired_velocity,
     "Rust.Ai.Gen2.RustNavMeshAgent.AdjustCurrentSpeedFromDesiredSpeed" => adjust_current_speed,

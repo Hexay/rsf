@@ -150,7 +150,7 @@ fn attach(world: &mut World, ai: &mut NpcAi) {
         tracing::debug!(target: "rsf_server::npc", "sci2 attach {uid} at {p:?}: bound {bound:?}, agent {}", agent.is_some());
         poses::spawned(world, uid, p);
         crate::npc::brain::agent::sync_spawn_pose(world, e, agent.as_ref());
-        let mut brain = init_shared(world, agent, bound, zones::Kept::init_shared(world, ai, e));
+        let mut brain = init_shared(world, agent, bound, zones::Kept::init_shared(world, &ai.data.npc_zones, e));
         queue::activate(world, e, false);
         if crate::npc::entity_zones::register(world, e, p) {
             set_sleeping(world, e, &mut brain, true);
