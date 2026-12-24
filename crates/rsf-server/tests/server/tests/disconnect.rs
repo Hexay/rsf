@@ -58,6 +58,7 @@ fn shutdown_kicks_everyone() {
 #[test]
 fn silent_player_is_kicked_after_playertimeout() {
     let mut h = Harness::with(|c| c.player_timeout = Duration::from_secs(3));
+    h.ticking = false;
     h.join(1, 11);
     let mut a = TickStream::default();
     h.send(1, tick(&mut a, Vec3::new(0.0, 5.0, 0.0), Vec3::ZERO));
