@@ -6,15 +6,18 @@ use rsf_net::Effect;
 use rsf_physics::Vec3 as PVec3;
 use rsf_proto::generated::global::{EffectData, NetworkableId};
 
+use super::effect_init_port::can_play_impact_effect;
 use super::hit::HitInfo;
 use super::{DamageTypes, damage};
 use crate::entity::bounds::antihack_padding;
 use crate::entity::groups::Groups;
 use crate::entity::visibility::{NetworkRange, VisibilityGrid};
 use crate::entity::{Networkable, Transform};
+use crate::item_physics::live_water::under_still_water;
 use crate::net::{Outbox, SendInfo, encode};
 use crate::truth::{EffectDictionary, Prefabs, StringPool};
 use crate::world::WorldInfo;
+use crate::world::terrain_meta_maps::water_map;
 
 fn proto(v: PVec3) -> rsf_proto::generated::unityengine::Vector3 {
     rsf_proto::generated::unityengine::Vector3 {
@@ -196,10 +199,12 @@ fn is_legal_placement(world: &World, info: &HitInfo, e: Entity) -> bool {
 
 /// port: Effect.server.ImpactEffect(HitInfo,string) — particle and decal from the effect
 /// dictionary (the weapon's majority damage type and the hit material), the weapon's strike
-/// effect, the additive explosion/fire ones. No water test (`CanPlayImpactEffect`) yet.
+/// effect, the additive explosion/fire ones.
 #[crate::probe::hit]
 pub fn impact_effect(world: &mut World, info: &HitInfo, strike_fx: Option<&str>) {
-    if !info.do_hit_effects {
+    let under_water = || under_still_water(world, info.hit_position_world);
+    let has_water_map = water_map(world).is_some();
+    if !info.do_hit_effects || !can_play_impact_effect(world.resource::<StringPool>(), has_water_map, info.hit_material, under_water) {
         return;
     }
     let material = world
