@@ -4469,6 +4469,26 @@ pub fn emit_BasePlayer__RemovePlayerRigidbody<C: Cx>(cx: &mut C, this: C::R) {
     return;
 }
 
+/// emit: BasePlayer.ResetAntiHack — `BasePlayer::ResetAntiHack(BasePlayer,Unity.Collections.NativeArray`1<AntiHack/PlayerState>,Unity.Collections.NativeArray`1<AntiHack/PlayerNoclipState>,Unity.Collections.NativeArray`1<AntiHack/PlayerSpeedhackState>,Unity.Collections.NativeArray`1<AntiHack/PlayerFlyhackState>)` (IL hash 52eb6cc98b2b95659e7b23f059f569ef)
+pub fn emit_BasePlayer__ResetAntiHack<C: Cx>(cx: &mut C, mut player: C::R, mut playerStates: C::R, mut noclipStates: C::R, mut speedhackStates: C::R, mut flyhackStates: C::R) {
+    if (cx.BasePlayer__ActivePlayerInd(player) != (-1i32)) {
+        if cx.Collections_NativeArray_AntiHack_PlayerState__get_IsCreated(playerStates) {
+            { let t0 = cx.BasePlayer__ActivePlayerInd(player); let t1 = cx.default_of("AntiHack+PlayerState"); cx.Collections_NativeArray_AntiHack_PlayerState__set_Item(playerStates, t0, t1) };
+        }
+        if cx.Collections_NativeArray_AntiHack_PlayerNoclipState__get_IsCreated(noclipStates) {
+            { let t2 = cx.BasePlayer__ActivePlayerInd(player); let t3 = cx.default_of("AntiHack+PlayerNoclipState"); cx.Collections_NativeArray_AntiHack_PlayerNoclipState__set_Item(noclipStates, t2, t3) };
+        }
+        if cx.Collections_NativeArray_AntiHack_PlayerSpeedhackState__get_IsCreated(speedhackStates) {
+            { let t4 = cx.BasePlayer__ActivePlayerInd(player); let t5 = cx.default_of("AntiHack+PlayerSpeedhackState"); cx.Collections_NativeArray_AntiHack_PlayerSpeedhackState__set_Item(speedhackStates, t4, t5) };
+        }
+        if cx.Collections_NativeArray_AntiHack_PlayerFlyhackState__get_IsCreated(flyhackStates) {
+            { let t6 = cx.BasePlayer__ActivePlayerInd(player); let t7 = cx.default_of("AntiHack+PlayerFlyhackState"); cx.Collections_NativeArray_AntiHack_PlayerFlyhackState__set_Item(flyhackStates, t6, t7) };
+        }
+    }
+    { let t8 = cx.BasePlayer__rpcHistory(player); cx.Network_TimeAverageValueLookup_System_UInt32__Clear(t8) };
+    return;
+}
+
 /// emit: BasePlayer.ResetWoundingVars — `BasePlayer::ResetWoundingVars()` (IL hash d8a97c36158fc5ce46309490dbe0aca0)
 pub fn emit_BasePlayer__ResetWoundingVars<C: Cx>(cx: &mut C, this: C::R) {
     { let t0 = cx.delegate(this, "BasePlayer.WoundingTick"); cx.FacepunchBehaviour__CancelInvoke(this, t0) };

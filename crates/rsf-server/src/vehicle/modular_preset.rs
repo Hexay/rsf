@@ -6,7 +6,7 @@ use bevy_ecs::prelude::*;
 use rsf_physics::Vec3 as PVec3;
 
 use super::conditionals::data::ModuleData;
-use super::modular_car::{PresetModules, before_module, refresh_after_set_up, set_up_module};
+use super::modular_car::{PresetModules, before_module, set_up_module};
 use crate::building::geom::rot;
 use crate::entity::saved::Restored;
 use crate::entity::{NetworkDirty, Transform};
@@ -53,13 +53,14 @@ pub fn create_module(world: &mut World, car: Entity, module: u32, socket: i32, a
     let m = crate::entity::spawn::create_entity_scaled(world, module, at.0.into(), stored.euler, one, stored)?;
     crate::children::parenting::set_parent(world, m, Some(car), 0, true, false);
     world.entity_mut(m).insert(crate::children::SpawnedBy(car));
-    super::attached_modules::added(world, car, m);
+    crate::entity::child_colliders::adopt(world, m);
+    // AssociatedItemInstance.position, ModuleEntityAdded's index
     if let Some(mut r) = world.get_mut::<Restored>(m) {
         r.0.vehicle_module = Some(Box::new(rsf_proto::generated::protobuf::VehicleModule { socket_index: socket }));
     }
-    world.entity_mut(m).insert(NetworkDirty);
     set_up_module(world, m, condition);
-    refresh_after_set_up(world, m);
+    super::attached_modules::added(world, car, m);
+    world.entity_mut(m).insert(NetworkDirty);
     Some(m)
 }
 

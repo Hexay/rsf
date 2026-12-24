@@ -59,7 +59,21 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, name: u32) -> b
     } else {
         super::engine::pinned_wake::pushed(world, target);
     }
+    motor_rowboat_effect(world, target);
     true
+}
+
+/// `MotorRowboat.DoPushAction`'s effect: `pushWaterEffect` while Flag_Submerged, else `pushLandEffect`.
+fn motor_rowboat_effect(world: &mut World, boat: Entity) {
+    // TODO(exact): Kayak.DoPushAction picks by `buoyancy.timeOutOfWater < 0.1`, which kayaks don't simulate
+    let submerged = crate::base::flags::has(world, boat, crate::base::flags::RESERVED9);
+    let field = if submerged { "pushWaterEffect" } else { "pushLandEffect" };
+    let path = super::prefab(world, boat)
+        .filter(|p| p.is("MotorRowboat"))
+        .and_then(|p| p.fields.vehicle.as_ref()?.effect(field).map(str::to_owned));
+    if let Some(path) = path {
+        crate::combat::effects::run_on(world, &path, boat, 0, rsf_physics::Vec3::ZERO, rsf_physics::Vec3::ZERO, 0, 0);
+    }
 }
 
 crate::probe::inventory::submit! {

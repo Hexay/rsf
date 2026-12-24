@@ -3,7 +3,8 @@
 //! (BaseEntity.cs:4308-4425). A failed guard drops the RPC silently.
 
 use bevy_ecs::prelude::*;
-use rsf_physics::Vec3 as PVec3;
+use rsf_physics::layers::layer;
+use rsf_physics::{Hit, Vec3 as PVec3};
 use rsf_physics::math::unity::normalized_managed as normalized;
 use rsf_physics::vanilla::Obb;
 
@@ -45,7 +46,7 @@ fn obb_trace(obb: &Obb, origin: PVec3, dir: PVec3, max: f32) -> Option<f32> {
 }
 
 /// port: BaseEntity.IsVisible(Ray,int,float) — the ray meets the bounds, and the first physics
-/// hit is the entity itself or lies beyond the bounds entry.
+/// hit is the entity itself, its parent seen through, or lies beyond the bounds entry.
 #[crate::probe::hit]
 fn visible_ray(world: &World, e: Entity, origin: PVec3, dir: PVec3, mask: i32, max: f32) -> bool {
     if !origin.is_finite() || !dir.is_finite() || dir == PVec3::ZERO {
@@ -66,7 +67,23 @@ fn visible_ray(world: &World, e: Entity, origin: PVec3, dir: PVec3, mask: i32, m
     if Some(hit.owner) == me && hit.owner != 0 {
         return true;
     }
-    hit.distance > entry
+    through_parent(world, e, &hit) || hit.distance > entry
+}
+
+/// The hit is the direct parent's, on a Vehicle_Detailed collider or for an entity whose
+/// `VisibilityPassesThroughParent` is set (SimpleLight and ComputerStationIO override it).
+fn through_parent(world: &World, e: Entity, hit: &Hit) -> bool {
+    let is_parent = || {
+        let parent = super::hierarchy_port::get_parent_entity(world, e);
+        parent.and_then(|p| world.get::<Networkable>(p)).is_some_and(|n| owner(n.id) == hit.owner)
+    };
+    hit.owner != 0 && is_parent() && (hit.layer == layer::VEHICLE_DETAILED || passes_through_parent(world, e))
+}
+
+fn passes_through_parent(world: &World, e: Entity) -> bool {
+    let id = world.get::<Networkable>(e).map(|n| n.prefab_id);
+    let info = id.and_then(|id| world.get_resource::<crate::truth::Prefabs>()?.get(id));
+    info.and_then(|i| i.consts.get("visibilityPassesThroughParent")?.as_bool()).unwrap_or(false)
 }
 
 /// port: BaseEntity.IsVisible(Vector3,Vector3,float) — a ray started 1 cm out, at most 0.2 m

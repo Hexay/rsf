@@ -30,6 +30,17 @@ pub fn write(world: &mut World, e: Entity, pos: PVec3, rot: Quat) -> bool {
     moved
 }
 
+/// `transform.position = pos` on any entity, its rotation left alone; its colliders and its children's follow.
+/// TODO(exact): a saved child (no `Parented`) keeps a parent-local `Transform`, `pos` lands in it as it is.
+pub fn assign_position(world: &mut World, e: Entity, pos: PVec3) {
+    if crate::children::parenting::set_world_position(world, e, pos).is_none() {
+        let Some(mut tf) = world.get_mut::<Transform>(e) else { return };
+        tf.position = pos.into();
+    }
+    move_colliders(world, e);
+    carry(world, e);
+}
+
 /// The colliders of what is parented under `root` follow it, parents first. Players follow in
 /// `parent::follow`, body children in `move_colliders`.
 /// TODO(exact): a saved child (`Restored`'s parent, no `Parented`) keeps its colliders where it loaded.
