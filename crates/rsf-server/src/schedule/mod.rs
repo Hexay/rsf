@@ -124,7 +124,7 @@ pub fn add_schedules(world: &mut World) {
                     crate::deployable::display::stash::trigger_step,
                 )
                     .chain(),
-                crate::base::door_push::frame,
+                (crate::base::door_push::frame, crate::vehicle::track_step::before_messages).chain(),
                 dispatch::on_network_message,
                 life_story::update.run_if(resource_exists::<StartFrame>),
             )
