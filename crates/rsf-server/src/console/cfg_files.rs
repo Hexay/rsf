@@ -73,7 +73,7 @@ pub fn read_all_text(path: &Path) -> Result<Option<String>> {
     }
     let bytes = std::fs::read(path)?;
     let utf16 = |b: &[u8], unit: fn([u8; 2]) -> u16| {
-        let units: Vec<u16> = b.chunks_exact(2).map(|c| unit([c[0], c[1]])).collect();
+        let units: Vec<u16> = b.as_chunks::<2>().0.iter().map(|c| unit(*c)).collect();
         String::from_utf16_lossy(&units)
     };
     Ok(Some(match bytes.as_slice() {

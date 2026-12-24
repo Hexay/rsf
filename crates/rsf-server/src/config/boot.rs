@@ -26,8 +26,10 @@ pub fn init_config(args: Vec<String>) -> Result<ServerConfig, String> {
         in_files: HashSet::new(),
     };
     let startup: Vec<(String, String)> = args
-        .chunks_exact(2)
-        .map(|c| (c[0].trim_start_matches('+').to_lowercase(), c[1].clone()))
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|[k, v]| (k.trim_start_matches('+').to_lowercase(), v.clone()))
         .filter(|(k, _)| boot.vars.get(k).is_some())
         .collect();
     // TODO(exact): vanilla ignores a replicated variable on the command line altogether (it runs as the
