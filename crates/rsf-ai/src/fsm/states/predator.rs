@@ -87,11 +87,15 @@ pub fn deadly_attack_do_damage(a: &Attack, e: &mut impl PredatorEnv) {
     e.on_attacked(t, amount, a.damage_type);
     e.client_rpc("RPC_PlayNPCAttackImpactSound");
     if e.non_npc_player(t) {
-        let (me, right, fwd) = (e.owner_position(), e.owner_right(), e.owner_forward());
-        let side = if math::dot(right, math::normalize_xz(math::sub(e.position(t), me))) > 0.0 { right } else { right.map(|x| -x) };
-        let v = math::add(math::add(fwd.map(|x| x * 15.0), side.map(|x| x * 15.0)), [0.0, 3.0, 0.0]);
+        let v = deadly_push(e.owner_position(), e.owner_right(), e.owner_forward(), e.position(t));
         e.do_push(t, v);
     }
+}
+
+/// `State_DeadlyAttack.DoDamage`'s `DoPush` force: 15 m/s forward, 15 to the target's side, 3 up.
+pub fn deadly_push(me: math::V3, right: math::V3, fwd: math::V3, target: math::V3) -> math::V3 {
+    let side = if math::dot(right, math::normalize_xz(math::sub(target, me))) > 0.0 { right } else { right.map(|x| -x) };
+    math::add(math::add(fwd.map(|x| x * 15.0), side.map(|x| x * 15.0)), [0.0, 3.0, 0.0])
 }
 
 /// port: Rust.Ai.Gen2.State_WolfHurt.OnStateEnter

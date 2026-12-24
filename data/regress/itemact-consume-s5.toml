@@ -23,7 +23,7 @@ console = false
 "window.sav" = "2beb92321071e7130c1252e48d0c39f49c58e2bb0c5d13751872dfe7a6ae0cf3"
 
 [expect]
-max_differ = 18
+max_differ = 15
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 599
@@ -117,6 +117,9 @@ absent = [
     "rpc doimmediatedemolish missing destroy modular_car_v8_engine_storage @ modular_car_v8_engine_storage: player hurt: # type # health #.# [player #]",
     "rpc server_startdeploying missing rpc client_startdeploying @ xmas.advanced.lights.deployed: -",
     "rpc server_stopdeploying missing rpc client_stopdeploying @ xmas.advanced.lights.deployed: -",
+    "ConsoleCommand missing effect small-boat-push-land @ -: RPC_WantsMount: IsVisible(#)",
+    "rpc blast missing effect small-boat-push-land @ confetticannon.deployed: ConfettiCannon.Blast: IsVisible(#.#)",
+    "rpc rpc_wantspush missing effect small-boat-push-land @ ptboat: -",
 ]
 causes = [
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
@@ -125,15 +128,12 @@ causes = [
     "ConsoleCommand extra spawn doorcontroller.deployed @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: -",
     "ConsoleCommand missing destroy @ -: SERVER_ReloadStart: attribute guard",
-    "ConsoleCommand missing effect small-boat-push-land @ -: RPC_WantsMount: IsVisible(#)",
     "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: AntiHack CooldownHack: T-#.#s (hatchet.entity)",
     "ConsoleCommand missing rpc updateditemcontainer @ -: -",
     "ConsoleCommand missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Not throwable (torch.entity)",
-    "rpc blast missing effect small-boat-push-land @ confetticannon.deployed: ConfettiCannon.Blast: IsVisible(#.#)",
     "rpc dodrop extra rpc updateditemcontainer @ cassetterecorder.weapon: bite # → #: target not spawned",
     "rpc dothrow extra rpc updateditemcontainer @ cassetterecorder.weapon: -",
     "rpc playerattack missing update @ player: player hurt: # type # health #.# [player #]",
-    "rpc rpc_wantspush missing effect small-boat-push-land @ ptboat: -",
     "rpc rpc_wantspush missing update @ catapult.entity: body #: quiet in vanilla, no whole-window subscriber; starts changed",
     "rpc server_reloadstart missing destroy @ ballistagun.entity: SERVER_ReloadStart: attribute guard",
     "rpc server_requestopenpanel extra spawn pistol_revolver.entity @ rfbroadcaster: -",

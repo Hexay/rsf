@@ -264,6 +264,7 @@ emit_table! {
     "BasePlayer.OnNetworkGroupLeave" => emit_BasePlayer__OnNetworkGroupLeave, this, (a0 "group": Ref);
     "BasePlayer.RadiationProtection" => emit_BasePlayer__RadiationProtection, this, ();
     "BasePlayer.RemovePlayerRigidbody" => emit_BasePlayer__RemovePlayerRigidbody, this, ();
+    "BasePlayer.ResetAntiHack" => emit_BasePlayer__ResetAntiHack, static, (a0 "player": Ref, a1 "playerStates": Ref, a2 "noclipStates": Ref, a3 "speedhackStates": Ref, a4 "flyhackStates": Ref);
     "BasePlayer.ResetWoundingVars" => emit_BasePlayer__ResetWoundingVars, this, ();
     "BasePlayer.SV_ClothingChanged" => emit_BasePlayer__SV_ClothingChanged, this, ();
     "BasePlayer.ScaleDamage" => emit_BasePlayer__ScaleDamage, this, (a0 "info": Hit);
@@ -1146,6 +1147,7 @@ emit_table! {
     "TerrainMeta.OutOfMargin" => emit_TerrainMeta__OutOfMargin, static, (a0 "worldPos": Vec3);
     "TerrainMeta.OutOfMarginPlusTutorialBounds" => emit_TerrainMeta__OutOfMarginPlusTutorialBounds, static, (a0 "worldPos": Vec3);
     "TerrainMeta.get_Center" => emit_TerrainMeta__get_Center, static, ();
+    "TerrainWaterFlowMapBurst.GetFlowDirections" => emit_TerrainWaterFlowMapBurst__GetFlowDirections, static, (a0 "positions3D": Ref out, a1 "results": Ref out, a2 "source": Ref out, a3 "res": I32 out);
     "TimedExplosive.DoStick" => emit_TimedExplosive__DoStick, this, (a0 "position": Vec3, a1 "normal": Vec3, a2 "ent": Ref, a3 "collider": Ref);
     "TimedExplosive.PostServerLoad" => emit_TimedExplosive__PostServerLoad, this, ();
     "TimerSwitch.GetPassthroughAmount" => emit_TimerSwitch__GetPassthroughAmount, this, (a0 "outputSlot": I32);

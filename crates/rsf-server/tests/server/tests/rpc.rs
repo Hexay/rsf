@@ -66,6 +66,25 @@ fn calls_per_second_drops_the_excess() {
     assert_eq!(out.iter().filter(|r| r.0 == ON_RESPAWN_INFORMATION).count(), 1);
 }
 
+/// `TryIncrement` passes a new key's first call uncounted, so a limit of n lets n + 1 through in one frame.
+#[test]
+fn a_rejoin_starts_a_fresh_rpc_history() {
+    let mut h = Harness::new();
+    let mut burst = |conn, t| {
+        h.now = Duration::from_secs(t);
+        h.join(conn, 7);
+        let p = super::damage_fixture::player(&h, conn);
+        let w = h.sim.world_mut();
+        let passed = (0..6).filter(|_| crate::entity::rpc_server::calls_per_second(w, p, 0x7300_00ff, 3)).count();
+        h.now += Duration::from_secs(5);
+        h.disconnect(conn);
+        (p, passed)
+    };
+    let first = burst(1, 20);
+    assert_eq!(first.1, 4);
+    assert_eq!(burst(2, 60), first, "the same sleeper, counted afresh");
+}
+
 #[test]
 fn loot_countdowns_answer_admins_only() {
     let mut h = Harness::new();

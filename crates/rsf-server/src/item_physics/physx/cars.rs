@@ -51,7 +51,7 @@ impl CarPx {
     }
 
     /// Gotcha: its vehicle first (`Vehicle::set_constraint_ids`).
-    fn leave(self, px: &mut rsf_physx::World) {
+    pub(super) fn leave(self, px: &mut rsf_physx::World) {
         drop(self.veh);
         px.remove_dynamic(self.id);
     }
@@ -132,7 +132,7 @@ pub fn sync(world: &mut World) {
     }
 }
 
-fn add(world: &mut World, e: Entity, (v, w): ([f32; 3], [f32; 3]), asleep: bool) -> Result<(), String> {
+pub(super) fn add(world: &mut World, e: Entity, (v, w): ([f32; 3], [f32; 3]), asleep: bool) -> Result<(), String> {
     let body = world.get::<Engine>(e).ok_or("no engine")?.0.car.body.clone();
     let info = crate::vehicle::car_px::fields(world, e).ok_or("no car fields")?;
     let prefab = world.get::<Networkable>(e).map(|n| n.prefab_id).ok_or("no networkable")?;

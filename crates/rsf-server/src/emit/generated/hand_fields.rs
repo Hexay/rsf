@@ -1007,6 +1007,8 @@ macro_rules! T_BasePlayer_generated { () => {
     #[allow(non_snake_case)]
     fn BasePlayer__protectionAgainstNPCs(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BasePlayer", "protectionAgainstNPCs") }
     #[allow(non_snake_case)]
+    fn BasePlayer__rpcHistory(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BasePlayer", "rpcHistory") }
+    #[allow(non_snake_case)]
     fn BasePlayer__set_PlayHeavyLandingAnimation(&mut self, this: Self::R, value_: bool) { rsf_emit::Core::routed(self, "BasePlayer.set_PlayHeavyLandingAnimation", Some(this), |cx| cx.part_set_of(this, "BasePlayer", "<PlayHeavyLandingAnimation>k__BackingField", value_)) }
     #[allow(non_snake_case)]
     fn BasePlayer__set_desyncTimeClamped(&mut self, this: Self::R, value_: f32) { rsf_emit::Core::routed(self, "BasePlayer.set_desyncTimeClamped", Some(this), |cx| crate::emit::emitted::emit_BasePlayer__set_desyncTimeClamped(cx, this, value_)) }
@@ -1110,6 +1112,8 @@ macro_rules! T_BasePlayer_generated { () => {
     fn set_BasePlayer__previousLifeStory(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BasePlayer", "previousLifeStory", v) }
     #[allow(non_snake_case)]
     fn set_BasePlayer__protectionAgainstNPCs(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BasePlayer", "protectionAgainstNPCs", v) }
+    #[allow(non_snake_case)]
+    fn set_BasePlayer__rpcHistory(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BasePlayer", "rpcHistory", v) }
     #[allow(non_snake_case)]
     fn set_BasePlayer__stallProtectionTime(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "BasePlayer", "stallProtectionTime", v) }
     #[allow(non_snake_case)]

@@ -72,14 +72,18 @@ pub(super) fn live(world: &mut World, e: Entity) -> Option<Livestock> {
 }
 
 /// port: Rust.Ai.Gen2.LivestockAnimal.ServerInit — a live snapshot's animal's `JoinPopulation`
-/// (`join`; a disk boot's ran in `init::server_init`); its
+/// and `NeedsQueue.Add` (`join`; a disk boot's ran in `init::server_init`); its
 /// `AutoLoadSyncVars` → `OnSyncVar_AnimalName(null, name)` → `RememberSpecial(name, false)`.
 #[crate::probe::hit]
 pub fn on_load(world: &mut World, e: Entity, join: bool) {
     if !is_livestock(world, e) {
         return;
     }
+    let now = crate::determinism::start::load_time(world);
     let joined = super::statics::with(world, |world, s| {
+        if join {
+            s.needs_queue.add(e, now);
+        }
         if let Some(l) = loaded(world, e, &mut s.specials)
             && join
         {
@@ -91,14 +95,15 @@ pub fn on_load(world: &mut World, e: Entity, join: bool) {
     }
 }
 
-/// port: Rust.Ai.Gen2.LivestockAnimal.DoServerDestroy — after `base.DoServerDestroy()`: LeavePopulation, ForgetSpecial
-// TODO(exact): IsLeading → ReleaseLeaderSpeed and NeedsQueue.Remove stay with lead.rs / the pinned needs queue
+/// port: Rust.Ai.Gen2.LivestockAnimal.DoServerDestroy — after `base.DoServerDestroy()`: NeedsQueue.Remove, LeavePopulation, ForgetSpecial
+// TODO(exact): IsLeading → ReleaseLeaderSpeed stays with lead.rs
 #[crate::probe::hit]
 pub fn on_destroy(world: &mut World, e: Entity) {
     if !is_livestock(world, e) {
         return;
     }
     super::statics::with(world, |world, s| {
+        s.needs_queue.remove(e);
         // the name alone: a throwaway set keeps the read's RememberSpecial off the living table
         let Some(l) = loaded(world, e, &mut Specials::default()) else { return };
         l.leave_population(&mut s.population);

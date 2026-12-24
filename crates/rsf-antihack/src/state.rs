@@ -152,14 +152,6 @@ impl AntiHackState {
         }
     }
 
-    /// port: BasePlayer.ResetAntiHack (BasePlayer.cs:4473): all four states cleared.
-    pub fn reset(&mut self) {
-        self.player = PlayerState::default();
-        self.noclip = NoclipState::default();
-        self.speed = SpeedState::default();
-        self.fly = FlyState::default();
-    }
-
     /// A teleport/respawn: `tickCache.Reset(position)` (BasePlayer.cs:11471).
     pub fn teleport(&mut self, pos: Vec3) {
         self.path.reset(pos);

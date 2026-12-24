@@ -96,6 +96,11 @@ void rsfpx_store_mass_frame(RsfWorld* w, uint32_t id, float inv_mass, const floa
     static_cast<NpRigidDynamic*>(w->bodies[id])->setCMassLocalPoseInternal(t);
 }
 
+// getSolverIterationCounts: position, velocity.
+void rsfpx_solver_iterations(RsfWorld* w, uint32_t id, uint32_t* out) {
+    w->bodies[id]->getSolverIterationCounts(out[0], out[1]);
+}
+
 // 0 BodyCore::mCore, 1 PxsBodyCore::body2Actor, 2 Scene::mLLContext, 3 PxsContext::mTransformCache,
 // 4 the cache array's data pointer in PxsTransformCache, 5 sizeof(PxsCachedTransform),
 // 6 PxsBodyCore::wakeCounter, 7 Scene::mContactDistance, 8 Scene::mBoundsArray.

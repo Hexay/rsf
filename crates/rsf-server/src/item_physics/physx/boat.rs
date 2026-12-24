@@ -4,8 +4,8 @@
 //! returns at `!IsMovingOrOn`. So a fresh unparented one falls and settles on its own colliders (not its
 //! children's: `kinds::build`) from the next FixedUpdate. Its Buoyancy and drag run before each step
 //! (`buoyancy_cycle`, `buoyancy_defs`); a dry pool's stale water volume floats it too. TODO(exact):
-//! thrust and correction forces; one spawned in water, a loaded one and a released one (`RHIB.Server_Release`)
-//! stay kinematic actors. A replay's recorded track of it is a reference only (`reference`), as
+//! thrust and correction forces; one spawned in water, a running server's saved one and a released one
+//! (`RHIB.Server_Release`) stay kinematic actors. A replay's recorded track of it is a reference only (`reference`), as
 //! `item_tracks` are: players can't push it (layer 17 collides with no vehicle layer).
 //! TODO(exact): other dynamic vehicle classes (helis, bikes, snowmobiles) need their own FixedUpdates.
 
@@ -16,6 +16,7 @@ use super::PhysxBody;
 use crate::entity::Networkable;
 use crate::item_physics::net_position;
 use crate::truth::Prefabs;
+use crate::vehicle::attached_modules::live_save;
 
 /// The boat's Rigidbody (components.json) with `ServerInit`'s `centerOfMass`.
 #[derive(Debug, Clone, Copy)]
@@ -25,7 +26,6 @@ pub struct BoatRb {
     pub angular_drag: f32,
     pub sleep: f32,
     pub max_angular: f32,
-    pub iters: (u32, u32),
     /// `CollisionDetectionMode` as `kinds::ccd_flags` takes it.
     pub collision: u32,
     pub com: [f32; 3],
@@ -83,7 +83,6 @@ fn rigidbody(world: &World, e: Entity) -> Option<BoatRb> {
         angular_drag: rb.angular_drag?,
         sleep: rb.sleep_threshold?,
         max_angular: rb.max_angular_velocity?,
-        iters: rb.solver_iterations?,
         collision,
         com: [com.x, com.y, com.z],
         reports: info.is("BaseSubmarine"),
@@ -97,16 +96,40 @@ pub(super) fn held(world: &World, e: Entity) -> Option<BoatRb> {
 }
 
 /// port: BaseBoat.ServerInit — `rigidBody.isKinematic = false` on a PhysX scene, for a fresh boat
-/// out of the water (`WaterFactor` 0): it joins at the next step at rest, its `syncPosition` tick
-/// run by the fixed step.
+/// out of the water (`WaterFactor` 0); a loaded one's points start here, its body at the first step ([`adopt_loaded`]).
 #[crate::probe::hit]
 pub fn server_init(world: &mut World, e: Entity) {
-    if !super::enabled(world) || world.contains_resource::<crate::stability::LoadingSave>() || rigidbody(world, e).is_none() {
+    if !super::enabled(world) {
         return;
     }
-    if crate::vehicle::shore_drift::water_factor(world, e) > 0.0 {
+    if world.contains_resource::<crate::stability::LoadingSave>() {
+        // a running server's save doesn't hold its boats' velocities and Buoyancy state
+        if !live_save(world) {
+            super::buoyancy_start::start_loaded(world, e);
+        }
         return;
     }
+    if rigidbody(world, e).is_none() || crate::vehicle::shore_drift::water_factor(world, e) > 0.0 {
+        return;
+    }
+    join(world, e);
+}
+
+/// The boats of a booted save: vanilla's Rigidbodies are awake at load, afloat or not.
+/// TODO(exact): Tugboat and PlayerBoat (their `SetToKinematic`), Kayak (its Low priority cycle).
+pub(super) fn adopt_loaded(world: &mut World) {
+    let mut q = world.query_filtered::<(Entity, &crate::vehicle::Vehicle), Without<PhysxBody>>();
+    let loaded: Vec<Entity> = q.iter(world).filter(|(_, v)| !v.buoyancy_offsets.is_empty()).map(|(e, _)| e).collect();
+    for e in loaded {
+        let other = ["Tugboat", "PlayerBoat", "Kayak"].iter().any(|t| crate::deployable::ctx::is(world, e, t));
+        if !other && rigidbody(world, e).is_some() {
+            join(world, e);
+        }
+    }
+}
+
+/// `e` joins at the next step at rest, its `syncPosition` tick run by the fixed step.
+fn join(world: &mut World, e: Entity) {
     world.entity_mut(e).insert(PhysxBody::Pending { v: [0.0; 3], w: [0.0; 3], asleep: false });
     let prefab = world.get::<Networkable>(e).map_or(0, |n| n.prefab_id);
     if let Some((rate, _)) = world.resource::<Prefabs>().get(prefab).and_then(|p| p.position_tick) {

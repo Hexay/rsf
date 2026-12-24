@@ -24,7 +24,7 @@ console = false
 "window.sav" = "da23652dad6c524579a4ed93aa98c6fc29466102fa8462c90ce2115775b0c804"
 
 [expect]
-max_differ = 10
+max_differ = 9
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
@@ -94,6 +94,7 @@ absent = [
     "VoiceData missing effect confetticannon blast @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc blast missing update @ confetticannon.deployed: -",
     "rpc rpc_wantsmount missing effect confetticannon blast @ 1module_taxi: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_setmotd missing rpc client_receiveactionresult @ clan_manager: -",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -105,7 +106,6 @@ causes = [
     "rpc moveitem missing destroy building_planner.entity @ -: -",
     "rpc performancereport extra console chat.add @ -: -",
     "rpc server_requesttrees extra destroy pistol_revolver.entity @ tree_manager: player hurt: # type # health # [player #]",
-    "rpc server_setmotd missing rpc client_receiveactionresult @ clan_manager: -",
 ]
 accepted = [
     "differ 19, state≠ 137 (was 18, 137); moveitem #15 destroys building_planner tagged held instead of other: its held/other class at destroy follows the moved update frame; owner admission timing (fix-gridphase follow-up b) [fix-gridphase] — let through: differ 19>18",

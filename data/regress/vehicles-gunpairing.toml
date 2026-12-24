@@ -24,7 +24,7 @@ console = false
 "window.sav" = "e129ffa38d2c8280ce7c180c6879d770ebcfc67d5edc7f311d2efda4cb17ec51"
 
 [expect]
-max_differ = 60
+max_differ = 58
 max_unmapped = 9
 max_kicked = 0
 max_unequal_probes = 3683
@@ -245,6 +245,8 @@ absent = [
     "rpc moveitem extra destroy building_planner.entity @ -: eat → #: no corpse there",
     "rpc rpc_wantsdismount extra destroy @ mortar.entity: -",
     "rpc server_switchammoto extra destroy building_planner.entity @ mortar.entity: player hurt: #.# type # health #.# [player #]",
+    "rpc moveitem missing rpc rpc_playnpcattackimpactsound @ -: player hurt: #.# type # health #.# [player #]",
+    "rpc rpc_wantsmount missing rpc rpc_dopush @ mortar.entity: player hurt: #.# type # health #.# [player #]",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
@@ -292,10 +294,8 @@ causes = [
     "rpc moveitem missing destroy sickle.entity @ -: HackableLockedCrate.RPC_Hack: IsVisible(#.#)",
     "rpc moveitem missing effect bounce @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc moveitem missing rpc client_setjustattacked @ -: eat → #: no corpse there",
-    "rpc moveitem missing rpc rpc_playnpcattackimpactsound @ -: player hurt: #.# type # health #.# [player #]",
     "rpc rpc_use missing effect bounce @ 1module_cockpit: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "rpc rpc_wantsmount missing destroy grenade.beancan.deployed @ drumkit.deployed: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc rpc_wantsmount missing rpc rpc_dopush @ mortar.entity: player hurt: #.# type # health #.# [player #]",
     "rpc server_cancelreload extra update @ ballistagun.static.entity: SERVER_CancelReload: attribute guard",
     "rpc server_switchammoto missing destroy @ mortar.entity: -",
 ]

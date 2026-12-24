@@ -1,0 +1,21 @@
+# TerrainWaterFlowMap.GetFlowDirections on 16x16 grids (rsf.flowdirs x0 z0 step), world 1000/12345.
+# SYSTEM=water-flow FRAMES=auto PER_SHAPE=16 VEC_OUT=<dir> tools/locked.sh vanilla sh tools/vectors-run.sh
+1 ai.think false
+# the whole map: its edge cells, then between them
+8 rsf.flowdirs -500 -500 66.66667
+8 rsf.flowdirs -483 -471 62.3
+9 rsf.flowdirs -455 -492 61.1
+# past the edges
+9 rsf.flowdirs -750 -750 100
+# the south beach, out to sea, inland
+10 rsf.flowdirs -160 -300 7.7
+10 rsf.flowdirs -112 -228 0.49
+11 rsf.flowdirs -499.9 -499.9 5.3
+11 rsf.flowdirs 380 370 7.9
+12 rsf.flowdirs -60 -60 8.1
+# coasts all round
+12 rsf.flowdirs -330 -330 21.7
+13 rsf.flowdirs 0 -330 21.7
+13 rsf.flowdirs -330 0 21.7
+14 rsf.flowdirs 0 0 21.7
+20 rsf.end

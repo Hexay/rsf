@@ -23,7 +23,7 @@ console = false
 "window.sav" = "057600e604ddcccc3cc9de2c4e544ee3267bef5cab312119c2fae8423580bc01"
 
 [expect]
-max_differ = 7
+max_differ = 6
 max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 0
@@ -94,6 +94,7 @@ absent = [
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: DoDemolish rejected: CanDemolish",
     "rpc serversetfireworkdesign missing update @ mortarpattern: -",
+    "rpc server_requestmarkers missing rpc client_receivemarkers @ -: -",
 ]
 causes = [
     "ConsoleCommand extra rpc client_recievelocalrelationships @ -: player hurt: # type # health # [player #]",
@@ -101,7 +102,6 @@ causes = [
     "rpc itemcmd extra rpc signalfromserverex @ -: BaseMelee.CLEntityThrow: IsActiveItem",
     "rpc rpc_reqremovehood extra rpc client_receiveteaminfo @ -: -",
     "rpc rpc_wantsmount missing rpc client_recievelocalrelationships @ 1module_taxi: RPC_WantsMount: IsVisible(#)",
-    "rpc server_requestmarkers missing rpc client_receivemarkers @ -: -",
     "rpc server_requesttrees missing spawn pistol_revolver.entity @ tree_manager: -",
 ]
 accepted = [

@@ -34,8 +34,10 @@ pub fn server_init(world: &mut World, e: Entity) {
     let night = crate::metabolism::sun::is_night(world);
     let uid = world.get::<Networkable>(e).map(|n| n.id.0);
     // the recording tags ServerInit's own draws (IsMale, the special, timers, sleep, familiarity) with the animal
+    let now = if loading { crate::determinism::start::load_time(world) } else { crate::determinism::start::time(world) };
     let init = |world: &mut World| {
         super::statics::with(world, |world, s| {
+            s.needs_queue.add(e, now);
             let languages = s.languages(world);
             let mut l = Livestock { params: f.params, species: f.species, age: if f.infant { AgeStage::Infant } else { AgeStage::Adult }, ..Default::default() };
             l.init_shared();

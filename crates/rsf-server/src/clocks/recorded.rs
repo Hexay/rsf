@@ -19,6 +19,11 @@ impl ClockPins {
         *self.spoil_recorded.get_or_insert(self.recorded && !self.spoil.is_empty())
     }
 
+    /// The livestock needs queue's jobs are recorded: ours runs them, not its own (`needs`).
+    pub fn needs_recorded(&mut self) -> bool {
+        *self.needs_recorded.get_or_insert(self.recorded && !self.needs.is_empty())
+    }
+
     /// `user`'s first recorded `InventoryUpdate` run after `now` (vanilla's game clock): `None`
     /// when the capture has none of theirs, `Some(None)` past their last.
     pub fn inventory_run_after(&self, user: u64, now: f32) -> Option<Option<f32>> {
