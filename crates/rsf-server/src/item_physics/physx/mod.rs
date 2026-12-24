@@ -9,6 +9,7 @@ pub mod boat;
 pub mod buoyancy;
 mod buoyancy_cycle;
 mod buoyancy_defs;
+mod buoyancy_start;
 pub mod car_shapes;
 pub(crate) mod car_trace;
 pub mod cars;

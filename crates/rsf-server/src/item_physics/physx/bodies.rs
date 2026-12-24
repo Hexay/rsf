@@ -59,6 +59,7 @@ pub fn adopt_saved(world: &mut World) {
 
 /// At the scene's first step: every saved body joins, its cells loaded, since vanilla's are all awake at load.
 pub fn adopt_saved_at_load(world: &mut World) {
+    super::boat::adopt_loaded(world);
     let points: Vec<(f32, f32)> = saved_candidates(world).into_iter().map(|(_, p)| (p.x, p.z)).collect();
     super::cells::load_around_points(world, points);
     adopt_saved(world);
