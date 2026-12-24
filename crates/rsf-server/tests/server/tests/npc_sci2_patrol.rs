@@ -32,8 +32,8 @@ fn a_point_below_the_scientists_floor_is_outside_its_zone() {
     let mut c = ZoneComponent::default();
     c.init_shared(&all, [163.638, 27.196 + 0.9, 1342.231]);
     assert_eq!(c.zone, Some(1));
-    assert!(!c.is_point_inside_zone(&all, [167.756_33, 26.267_162, 1342.189_3]), "ours' top point, on the stairs");
-    assert!(c.is_point_inside_zone(&all, [161.301_71, 27.166_68, 1338.951_3]), "the point vanilla walks to");
+    assert!(!c.is_point_inside_zone(&all, [167.756_33, 26.267_162, 1_342.189_3]), "ours' top point, on the stairs");
+    assert!(c.is_point_inside_zone(&all, [161.301_71, 27.166_68, 1_338.951_3]), "the point vanilla walks to");
 }
 
 #[test]

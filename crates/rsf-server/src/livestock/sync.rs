@@ -62,6 +62,7 @@ pub fn set_leading(world: &mut World, e: Entity, uid: u64) {
 }
 
 /// port: Rust.Ai.Gen2.LivestockAnimal.HomeTc's setter — as [`set_leading`].
+#[crate::probe::hit]
 pub fn set_home_tc(world: &mut World, e: Entity, uid: u64) {
     if write_ref(world, e, HOME_TC, uid) {
         sync_vars::queue(world, e, HOME_TC, layout);
