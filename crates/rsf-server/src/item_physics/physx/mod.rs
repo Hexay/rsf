@@ -6,6 +6,7 @@
 pub mod actor_pose;
 mod bodies;
 pub mod boat;
+pub mod boat_forces;
 pub mod buoyancy;
 mod buoyancy_cycle;
 mod buoyancy_defs;

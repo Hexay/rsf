@@ -41,6 +41,15 @@ pub struct BoatDrive {
     pub engine_thrust: f32,
 }
 
+impl BoatDrive {
+    /// The thrust along `transform.forward`, turned by the steering's share of `transform.right`.
+    pub fn thrust(&self, forward: V3, right: V3) -> V3 {
+        let s = (self.steering as f64 * self.steering_scale as f64) as f32;
+        let dir = crate::math::normalized(add(forward, scale(right, s)));
+        scale(dir, (self.gas_pedal as f64 * self.engine_thrust as f64) as f32)
+    }
+}
+
 /// port: BaseBoat.OnServerWake()
 pub fn boat_on_server_wake(env: &mut dyn BoatTickEnv, ent: u64) {
     if env.has_buoyancy(ent) {
@@ -73,9 +82,7 @@ pub fn boat_fixed_update(env: &mut dyn BoatTickEnv, ent: u64, d: &mut BoatDrive,
         let p = env.thrust_point(ent);
         if env.water_test_at(ent, p) {
             let (f, r) = (env.forward(ent), env.right(ent));
-            let s = (d.steering as f64 * d.steering_scale as f64) as f32;
-            let dir = crate::math::normalized(add(f, scale(r, s)));
-            let force = scale(dir, (d.gas_pedal as f64 * d.engine_thrust as f64) as f32);
+            let force = d.thrust(f, r);
             let p = env.thrust_point(ent);
             env.add_force_at_position(ent, force, p);
         }

@@ -3,8 +3,8 @@
 //! CargoShip, PlayerBoat and Tugboat call `SetToKinematic`), and riderless its `VehicleFixedUpdate`
 //! returns at `!IsMovingOrOn`. So a fresh unparented one falls and settles on its own colliders (not its
 //! children's: `kinds::build`) from the next FixedUpdate. Its Buoyancy and drag run before each step
-//! (`buoyancy_cycle`, `buoyancy_defs`); a dry pool's stale water volume floats it too. TODO(exact):
-//! thrust and correction forces; one spawned in water, a running server's saved one and a released one
+//! (`buoyancy_cycle`, `buoyancy_defs`); a dry pool's stale water volume floats it too; its thrust and
+//! correction forces: `boat_forces`. TODO(exact): one spawned in water, a running server's saved one and a released one
 //! (`RHIB.Server_Release`) stay kinematic actors. A replay's recorded track of it is a reference only (`reference`), as
 //! `item_tracks` are: players can't push it (layer 17 collides with no vehicle layer).
 //! TODO(exact): other dynamic vehicle classes (helis, bikes, snowmobiles) need their own FixedUpdates.

@@ -94,6 +94,8 @@ pub trait Env {
     fn client_rpc(&mut self, ent: u64, name: &'static str, arg: Option<bool>);
     /// `WaterLevel.Test(waterloggedPoint.position, waves, volumes, owner)`.
     fn water_test(&mut self, ent: u64) -> bool;
+    /// `BaseBoat.VehicleFixedUpdate`'s `ApplyCorrectionForces` (not `dead`) and thrust on the body.
+    fn boat_forces(&mut self, _boat: &mut crate::boat::Boat, _engine_on: bool, _dead: bool) {}
     /// The vehicle's `GetSpeed()` (its rigid body).
     fn speed(&mut self, ent: u64) -> f32;
     fn has_driver(&mut self, ent: u64) -> bool;
