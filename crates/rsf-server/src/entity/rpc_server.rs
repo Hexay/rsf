@@ -216,6 +216,16 @@ pub fn calls_per_second(world: &mut World, e: Entity, id: u32, limit: u64) -> bo
     }
 }
 
+/// port: BasePlayer.ResetAntiHack (OnDisconnected → RemoveFromPlayerCache): a reconnect into the same player
+/// counts afresh. The AntiHack states stay: `ActivePlayerInd` is already -1 at vanilla's only call, which
+/// skips them (PlayerInit renews them, `antihack_life::reset`).
+#[crate::probe::hit]
+pub fn reset_anti_hack(world: &mut World, player: Entity) {
+    if let Some(mut history) = world.get_mut::<RpcHistory>(player) {
+        history.0.clear();
+    }
+}
+
 pub fn note_once(world: &mut World, id: u32) {
     if !world.get_resource_or_init::<RpcNotes>().0.insert(id) {
         return;
