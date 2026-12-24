@@ -102,6 +102,7 @@ impl<T> Excl<T> {
 }
 
 use crate::entity::{Networkable, Transform};
+use crate::npc::sci2;
 use crate::truth::Prefabs;
 
 /// The brains' shared world: prefab data by class, the default navmesh. Their `Random` draws go
@@ -469,10 +470,18 @@ pub fn frame(world: &mut World) {
     pass_mut(world).at = now;
     hazards::tick(world);
     livestock::frame(world);
-    let Some(mut ai) = world.remove_resource::<Ai>() else { return };
+    let mark = queue::queued(world);
+    let Some(mut ai) = world.remove_resource::<Ai>() else {
+        sci2::attach_new(world);
+        queue::run_list(world, false, |w, e| sci2::run_job(w, e, now).unwrap_or(true));
+        return;
+    };
     let lent = hazards::lend(world, &mut ai);
     let animals = scan::animals(world);
     attach(world, &mut ai, &animals);
+    sci2::attach_new(world);
+    queue::sort_new(world, mark);
+    sci2::apply_wakes(world);
     let mut layers = world.remove_resource::<crate::world::layers::TerrainLayers>();
     let grids = sight::Grids::of(world, &animals);
     let start_pass = start_pass_pins(world, true);
@@ -482,7 +491,7 @@ pub fn frame(world: &mut World) {
             // draws keyed per animal, as RandTap tags vanilla's Gen2 calls
             let uid = world.get::<Networkable>(e).map(|n| n.id.0);
             if world.get::<Brain>(e).is_none()
-                && let Some(ran) = livestock::run_job(world, &ai, &grids, e, now)
+                && let Some(ran) = livestock::run_job(world, &ai, &grids, e, now).or_else(|| sci2::run_job(world, e, now))
             {
                 return ran;
             }

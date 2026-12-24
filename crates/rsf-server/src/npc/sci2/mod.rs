@@ -1,7 +1,7 @@
 //! Live `ScientistNPC2` (Scientist2FSM, rsf-ai `scientist`): the oil rigs' scientists on their
 //! rigs' independent navmeshes. With `+rsf.npc.live 1` each gets a brain at its first frame; per
-//! frame, in ascending net id, the FSM tick (`TickFSMWorkQueue`) then its agent
-//! (`RustNavMeshAgent.Tick`), then the body. See docs/server/AI.md § Scientist2.
+//! frame, at its turn in the animals' `defaultWorkQueue` (`animal::brain::queue`), the FSM tick then
+//! its agent (`RustNavMeshAgent.Tick`), then the body. See docs/server/AI.md § Scientist2.
 
 mod host;
 mod poses;
@@ -18,7 +18,7 @@ use rsf_ai::vision::Sight;
 use rsf_nav::NavMesh;
 
 use crate::animal::brain::gen2::Gen2;
-use crate::animal::brain::{Ai, Excl};
+use crate::animal::brain::{Ai, Excl, queue};
 use crate::entity::{Networkable, Transform};
 use crate::npc::brain::NpcAi;
 use crate::npc::navbuild::indnav::Navs;
@@ -49,8 +49,8 @@ pub struct Sci2Brain {
 
 #[crate::probe::hit]
 /// port: Rust.Ai.Gen2.NpcSleepingComponent.SetSleeping — the flag and `limitNetworking` (asleep:
-/// into Limbo; awake: back to its grid group). TODO: the agent's OnDisable/OnEnable, the FSM's
-/// `_lastTickTime` reset.
+/// into Limbo; awake: back to its grid group), the FSM off or back at its queue's tail.
+/// TODO: the agent's OnDisable/OnEnable, the FSM's `_lastTickTime` reset.
 fn set_sleeping(world: &mut World, e: Entity, brain: &mut Sci2Brain, on: bool) {
     use crate::entity::groups::switch_group;
     use crate::entity::network::send_network_group_change;
@@ -59,6 +59,11 @@ fn set_sleeping(world: &mut World, e: Entity, brain: &mut Sci2Brain, on: bool) {
         return;
     }
     brain.sleeping = on;
+    if on {
+        queue::deactivate(world, e);
+    } else {
+        queue::activate(world, e, false);
+    }
     let group = if on {
         world.entity_mut(e).insert(LimitNetworking);
         crate::entity::visibility::LIMBO_GROUP
@@ -143,6 +148,7 @@ fn attach(world: &mut World, ai: &mut NpcAi) {
         poses::spawned(world, uid, p);
         crate::npc::brain::agent::sync_spawn_pose(world, e, agent.as_ref());
         let mut brain = init_shared(world, agent, bound);
+        queue::activate(world, e, false);
         if crate::npc::entity_zones::register(world, e, p) {
             set_sleeping(world, e, &mut brain, true);
         }
@@ -200,56 +206,66 @@ pub(crate) fn with_gen2<R>(world: &mut World, e: Entity, f: impl FnOnce(&World, 
 }
 
 /// The wakes' transitions applied to their scientists.
-fn apply_wakes(world: &mut World) {
+pub(crate) fn apply_wakes(world: &mut World) {
     for (e, wake) in crate::npc::entity_zones::tick(world) {
         let Some(mut brain) = world.get_entity_mut(e).ok().and_then(|mut m| m.take::<Sci2Brain>()) else { continue };
         set_sleeping(world, e, &mut brain, !wake);
         world.entity_mut(e).insert(brain);
     }
+    poses::record_sleeping(world);
 }
 
-/// The frame's scientists: attach new ones, then tick each in ascending net id.
-pub fn frame(world: &mut World) {
+/// Brains for the frame's new scientists.
+pub(crate) fn attach_new(world: &mut World) {
     if !world.resource::<crate::config::ServerConfig>().ai.npc_live {
         return;
     }
     let Some(mut ai) = world.remove_resource::<NpcAi>() else { return };
     attach(world, &mut ai);
-    apply_wakes(world);
-    let mut brains: Vec<(u64, Entity)> = world.query_filtered::<(Entity, &Networkable), With<Sci2Brain>>().iter(world).map(|(e, n)| (n.id.0, e)).collect();
-    brains.sort_unstable_by_key(|b| b.0);
-    for (uid, e) in brains {
-        if world.get::<crate::combat::hurt::Combat>(e).is_some_and(|c| c.dead) {
-            continue;
-        }
-        if world.get::<Sci2Brain>(e).is_some_and(|b| b.sleeping) {
-            poses::record(world, e, uid);
-            continue;
-        }
-        let Some(mut brain) = world.entity_mut(e).take::<Sci2Brain>() else { continue };
-        let Some(parts) = brain.parts.take().map(Excl::into_inner) else { continue };
-        let bound = parts.bound;
-        let nav = take_nav(&mut ai, bound);
-        let mut h = Host::new(world, e, parts, nav);
+    world.insert_resource(ai);
+}
+
+/// port: FSMComponent.TickFSMWorkQueue.RunJob — scientist `e`'s turn in defaultWorkQueue
+/// (`animal::brain::frame`), then its agent's tick. `None`: no scientist; else whether its RunJob ran.
+// TODO(exact): vanilla's agents tick after both FSM queues and the swimmers (TickEnabledComponents)
+#[crate::probe::hit]
+pub(crate) fn run_job(world: &mut World, e: Entity, now: f64) -> Option<bool> {
+    if !is_brained(world, e) || !world.contains_resource::<NpcAi>() {
+        return None;
+    }
+    let uid = world.get::<Networkable>(e).map_or(0, |n| n.id.0);
+    let queued = queue::runs(world, uid, now);
+    if world.get::<crate::combat::hurt::Combat>(e).is_some_and(|c| c.dead) {
+        return Some(queued);
+    }
+    let mut brain = world.entity_mut(e).take::<Sci2Brain>()?;
+    let parts = brain.parts.take().map(Excl::into_inner)?;
+    let mut ai = world.remove_resource::<NpcAi>()?;
+    let bound = parts.bound;
+    let nav = take_nav(&mut ai, bound);
+    let mut h = Host::new(world, e, parts, nav);
+    let mut net = None;
+    if queued {
         if brain.fsm.current.is_none() {
             graph::start(&mut brain.fsm, &mut h);
         }
         brain.fsm.tick(&mut h);
         // TODO(exact): the scientist's SenseComponent never ticks yet, so no target: its eye looks along the body
-        let net = h.parts.agent.as_ref().map(|a| rsf_ai::networking::Inputs {
+        net = h.parts.agent.as_ref().map(|a| rsf_ai::networking::Inputs {
             eye_rotation: rsf_ai::vision::sight::eye_transform(a.position, a.position, a.rotation, None, a.override_dir.is_some(), false).1,
             desired_swim_depth: a.ext.desired_swim_depth,
             has_target: false,
         });
-        h.agent_tick();
-        let (parts, nav) = h.finish(world);
-        put_nav(&mut ai, bound, nav);
-        brain.parts = Some(Excl::new(parts));
-        world.entity_mut(e).insert(brain);
-        if let Some(i) = net {
-            crate::npc::networking::tick(world, e, &i);
-        }
-        poses::record(world, e, uid);
     }
+    h.agent_tick();
+    let (parts, nav) = h.finish(world);
+    put_nav(&mut ai, bound, nav);
+    brain.parts = Some(Excl::new(parts));
+    world.entity_mut(e).insert(brain);
     world.insert_resource(ai);
+    if let Some(i) = net {
+        crate::npc::networking::tick(world, e, &i);
+    }
+    poses::record(world, e, uid);
+    Some(queued)
 }
