@@ -13,6 +13,7 @@ use crate::combat::hit::HitInfo;
 use crate::truth::Prefabs;
 
 /// port: Rust.Ai.Gen2.LivestockAnimalFSM.OnDied — false: `e`'s FSM doesn't drive it.
+#[crate::probe::hit]
 pub fn on_died(world: &World, e: Entity, info: Option<&HitInfo>) -> bool {
     let now = crate::clocks::vanilla::time(world);
     let live = SHADOW.with_borrow(|s| {
@@ -34,6 +35,7 @@ pub fn on_died(world: &World, e: Entity, info: Option<&HitInfo>) -> bool {
 }
 
 /// port: Rust.Ai.Gen2.State_Dead.OnStateEnter (an `INaturalDeathPose` owner)
+#[crate::probe::hit]
 pub(super) fn enter(env: &mut Ls) -> Status {
     let Some(mut dead) = env.world().resource::<Prefabs>().deaths.get(&env.prefab_id).cloned() else {
         env.start_ragdoll();
