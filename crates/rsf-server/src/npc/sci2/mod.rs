@@ -262,13 +262,13 @@ pub(crate) fn run_job(world: &mut World, e: Entity, now: f64) -> Option<bool> {
     }
     let moved = h.agent_tick();
     let (parts, nav) = h.finish(world);
-    let opens = moved && parts.agent.as_ref().is_some_and(|a| a.p.can_open_doors);
+    let can_open = parts.agent.as_ref().filter(|_| moved).map(|a| a.p.can_open_doors);
     put_nav(&mut ai, bound, nav);
     brain.parts = Some(Excl::new(parts));
     world.entity_mut(e).insert(brain);
     world.insert_resource(ai);
-    if opens {
-        doors::try_open_doors(world, e);
+    if let Some(can_open) = can_open {
+        doors::try_open_doors(world, e, can_open);
     }
     if let Some(i) = net {
         crate::npc::networking::tick(world, e, &i);

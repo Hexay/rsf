@@ -241,7 +241,8 @@ offline in milliseconds (no vanilla, no replay, no gate).
   `rng` (UnityEngine.Random state), `invokes` (pending Invoke names per node), `roots` (statics
   whose entities join the walk's start, e.g. `RFManager._listeners`), `sphere` = `["<Type>", "<radius member>"]`
   (the entities of that type in the grid cells `Query.Server.GetInSphere` walks round `this` join the start; `s`
-  lists them in the grid's order as `Query.Server[Type]`, `out` the `List` params the fn fills), `overrides` (also patch
+  lists them in the grid's order as `Query.Server[Type]`, `out` the `List` params the fn fills; `["grid", "<static SparseGrid>"]` = its `GetNeighboors` round `this`,
+  a third item `"<n>"` = `GetInBounds` of the fn's `Bounds` param expanded by n; `s` key = the static's path), `overrides` (also patch
   every subclass override, recorded as `Sub.Method`), `like` (copy those keys from a probe),
   `save` (each networkable node carries `save` = base64 `ProtoBuf.Entity` of `Save(forDisk)` +
   `PostSave`, `tools/tap/src/EntitySave.cs`, and `save_rt`, the RealTimeSinceStartup it ran at; a node the call killed: `"destroyed":true`, no save,

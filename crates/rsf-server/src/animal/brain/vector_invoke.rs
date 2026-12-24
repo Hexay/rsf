@@ -95,6 +95,12 @@ fn zone_init_shared(w: &mut World, v: &Vector) -> Out {
     crate::npc::sci2::zones::bench_init_shared(w, e).map(|()| None).ok_or_else(|| NO_HOST.into())
 }
 
+fn try_open_doors(w: &mut World, v: &Vector) -> Out {
+    let can_open = agent(w, v, |a, _| a.p.can_open_doors)?;
+    let e = Cx::new(w, v).host()?;
+    ret(V::Bool(crate::npc::sci2::doors::try_open_doors(w, e, can_open)))
+}
+
 macro_rules! invokers {
     ($($tag:literal => $f:ident),* $(,)?) => {$(
         crate::probe::inventory::submit! {
@@ -115,4 +121,5 @@ invokers! {
     "Rust.Ai.Gen2.RustNavMeshAgent.ShouldRepullSteeringCorners" => should_repull,
     "Rust.Ai.Gen2.RustNavMeshAgent.get_desiredVelocity" => desired_velocity,
     "Rust.Ai.Gen2.RustNavMeshAgent.AdjustCurrentSpeedFromDesiredSpeed" => adjust_current_speed,
+    "Rust.Ai.Gen2.RustNavMeshAgent.TryOpenDoors" => try_open_doors,
 }

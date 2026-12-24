@@ -1,0 +1,72 @@
+# Vector probes of data/scenarios/npc-zone-doors.txt (docs/net/PROBES.md § Vectors).
+
+[[probe]]
+fn = "Rust.Ai.Gen2.NpcZoneComponent.InitShared"
+save = true
+clock = true
+ret = true
+state = ["<zone>k__BackingField", "<zone>k__BackingField.transform.position", "@BaseEntity", "@NpcZoneComponent", "transform.localScale", "transform.position", "transform.rotation"]
+rng = true
+invokes = true
+max = 64
+cap = 64
+
+[[probe]]
+fn = "Rust.Ai.Gen2.RustNavMeshAgent.TryOpenDoors"
+save = true
+clock = true
+ret = true
+state = ["@BaseEntity", "@RustNavMeshAgent", "canOpenDoors", "canNpcOpen", "isSecurityDoor", "openAnimLength", "closeAnimLength", "checkPhysBoxesOnOpen", "flags", "transform.position", "transform.rotation"]
+statics = ["ConVar.AI.npc_door_trigger_size"]
+sphere = ["grid", "NPCDoorTriggerBox.AllDoors"]
+rng = true
+invokes = true
+max = 400
+cap = 400
+
+[[probe]]
+fn = "NPCDoorTriggerBox.TryOpenDoorFor"
+save = true
+clock = true
+ret = true
+state = ["canNpcOpen", "isSecurityDoor", "openAnimLength", "closeAnimLength", "checkPhysBoxesOnOpen", "flags", "transform.position", "transform.rotation"]
+statics = ["ConVar.AI.npc_door_trigger_size"]
+rng = true
+invokes = true
+max = 800
+cap = 800
+
+[[probe]]
+fn = "Rust.Ai.Gen2.Nav.RustNavDoorGates.ReassertInBounds"
+save = true
+clock = true
+state = ["IsDestroyed", "canNpcOpen", "isSecurityDoor", "navGateIsGate", "navGateApertureLocal", "navGateApertureRawLocal", "flags", "transform.position", "transform.rotation", "transform.lossyScale"]
+statics = ["ConVar.AI.useUnityNavmesh", "Rust.Ai.Gen2.Nav.RustNavDoorGates.gatesEnabled", "Rust.Ai.Gen2.Nav.RustNavDoorGates.allDoors.Count"]
+sphere = ["grid", "Rust.Ai.Gen2.Nav.RustNavDoorGates.doorGrid", "10"]
+rng = true
+max = 64
+cap = 64
+
+[[probe]]
+fn = "Rust.Ai.Gen2.Nav.RustNavDoorGates.ApplyDoors"
+save = true
+clock = true
+state = ["canNpcOpen", "isSecurityDoor", "navGateIsGate", "navGateApertureLocal", "flags", "transform.position", "transform.rotation"]
+rng = true
+max = 128
+cap = 128
+
+# the writes into the native navmesh: arguments only
+[[probe]]
+fn = "Rust.Ai.Gen2.Nav.RustNavmesh.SetDoorPolyFlags"
+args = ["center", "halfExtents", "axisXZ", "state", "area", "ownerPos", "groupOwnerCount", "maxOutRefs"]
+ret = true
+max = 2000
+cap = 2000
+
+[[probe]]
+fn = "Rust.Ai.Gen2.Nav.RustNavmesh.SetDoorPolyFlagsForRefs"
+args = ["refCount", "state", "center", "halfExtents", "axisXZ"]
+ret = true
+max = 2000
+cap = 2000
