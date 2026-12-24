@@ -20,14 +20,18 @@ use crate::sim::Content;
 const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
 const MAP: &str = "out/m2-26139947-2000/proceduralmap.2000.2026.289";
 const NATIVE: &str = "../rust-builds/26139947/RustDedicated_Data/Plugins/libRustNative.so";
-const COW: &str = "assets/rust.ai/agents/cow/cow.prefab";
+pub(super) const COW: &str = "assets/rust.ai/agents/cow/cow.prefab";
 const TROUGH: &str = "assets/prefabs/deployable/hitch & trough/hitchtrough.deployed.prefab";
 const BARREL: &str = "assets/prefabs/deployable/liquidbarrel/waterbarrel.prefab";
-const BARE: (f32, f32) = (488.0, -200.0);
+pub(super) const BARE: (f32, f32) = (488.0, -200.0);
 const SHORE: (f32, f32) = (-104.0, -566.0);
 const FRAME: Duration = Duration::from_millis(33);
 
-fn world() -> Option<Harness> {
+pub(super) fn world() -> Option<Harness> {
+    world_with(|_| ())
+}
+
+pub(super) fn world_with(change: impl FnOnce(&mut crate::ServerConfig)) -> Option<Harness> {
     let root = std::fs::canonicalize(ROOT).unwrap();
     // a slot's `out` links to the main checkout, whose neighbour is rust-builds
     let out = std::fs::canonicalize(root.join("out")).ok()?;
@@ -49,13 +53,14 @@ fn world() -> Option<Harness> {
         c.ai.prefabs = Some(at("data/ai/prefabs-26139947.jsonl"));
         c.ai.navmesh = Some(nav);
         c.ai.rustnative = Some(native);
+        change(c);
     };
     let h = Harness::on_map(set, content, auth, info);
     assert!(!crate::metabolism::sun::is_night(h.sim.world()), "they feed by day only");
     Some(h)
 }
 
-fn spawn(w: &mut World, path: &str, (x, z): (f32, f32)) -> Entity {
+pub(super) fn spawn(w: &mut World, path: &str, (x, z): (f32, f32)) -> Entity {
     let y = w.resource::<crate::world::WorldInfo>().height.height(x, z);
     let id = w.resource::<crate::truth::Prefabs>().id_of(path).unwrap_or_else(|| panic!("{path}"));
     crate::entity::spawn::create_entity(w, id, Vec3::new(x, y, z), Vec3::ZERO).unwrap()

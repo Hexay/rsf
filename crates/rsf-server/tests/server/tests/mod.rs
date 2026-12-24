@@ -101,6 +101,7 @@ mod item_actions;
 mod life_stats;
 mod liquids;
 mod livestock;
+mod livestock_day;
 mod livestock_feed;
 mod livestock_live;
 mod livestock_needs;

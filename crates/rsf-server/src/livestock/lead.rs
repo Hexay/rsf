@@ -19,8 +19,6 @@ pub const RPC_LEAD: u32 = 3_653_170_552;
 pub(super) const LEADING: i32 = flags::RESERVED7;
 /// `BaseNPC2.IsMounted` (Busy).
 const MOUNTED: i32 = flags::BUSY;
-/// `Livestock.leadBreakDistance`.
-const LEAD_BREAK_DISTANCE: f32 = 7.0;
 
 pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessage) -> Result<bool, RpcError> {
     if msg.name_id != RPC_LEAD {
@@ -115,7 +113,8 @@ pub fn tick_lead(world: &mut World, e: Entity) {
     };
     let (Some(a), Some(b)) = (world.get::<Transform>(p), world.get::<Transform>(e)) else { return };
     let (x, y, z) = (a.position.x - b.position.x, a.position.y - b.position.y, a.position.z - b.position.z);
-    if (x * x + y * y + z * z).sqrt() > LEAD_BREAK_DISTANCE {
+    let breaks = super::convars::of(world).lead_break_distance;
+    if breaks > 0.0 && (x * x + y * y + z * z).sqrt() > breaks {
         stop_leading(world, e);
     }
 }

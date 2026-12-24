@@ -164,8 +164,8 @@ impl Ls {
         }
     }
 
-    pub fn cv(&self) -> Convars {
-        Convars::default()
+    pub fn cv(&self) -> std::sync::Arc<Convars> {
+        crate::livestock::convars::of(self.world())
     }
 
     pub fn has(&self, flag: u32) -> bool {

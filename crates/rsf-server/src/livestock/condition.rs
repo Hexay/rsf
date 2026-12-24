@@ -7,7 +7,7 @@
 use std::collections::HashMap;
 
 use bevy_ecs::prelude::*;
-use rsf_ai::livestock::{Convars, Livestock};
+use rsf_ai::livestock::Livestock;
 use rsf_proto::generated::protobuf::Entity as ProtoEntity;
 
 use super::world_env::WorldEnv;
@@ -72,7 +72,6 @@ pub fn tick(world: &mut World, e: Entity, all: &mut HashMap<u64, Condition>, sta
     let mut o = Livestock {
         genes: super::sync::of(world, e).genes,
         needs: needs.iter().map(|n| n.0).collect(),
-        // TODO(exact): RefreshHusbandryClocks / OnAgeTimerStarted set it at runtime; ours keeps the loaded value
         decay_started: rec.is_some_and(|l| l.decay_started),
         breeding_paused: st.breeding_paused,
         ..Livestock::default()
@@ -82,7 +81,8 @@ pub fn tick(world: &mut World, e: Entity, all: &mut HashMap<u64, Condition>, sta
     o.life.condition_seconds_skipped = st.seconds_skipped;
     let night = crate::metabolism::sun::is_night(world);
     let writes = st.health_writes;
-    o.tick_condition(&mut WorldEnv { world, e, night, writes, pre_spawn: false, out: Default::default() }, &Convars::default(), dt);
+    let cv = super::convars::of(world);
+    o.tick_condition(&mut WorldEnv { world, e, night, writes, pre_spawn: false, out: Default::default() }, &cv, dt);
     *st = Condition {
         breeding_paused: o.breeding_paused,
         unsent_health: o.life.condition_unsent_health,
