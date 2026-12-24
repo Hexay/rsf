@@ -30,20 +30,20 @@ const RECYCLE_BIN_NOT_EMPTY: (&str, &str) = ("workbench.recyclebin.notempty", "E
 /// `WorldItem.NotYourBackPackError`.
 const NOT_YOUR_BACKPACK: (&str, &str) = ("error.notyourbackpack", "Cannot move item: Not your backpack!");
 
-/// port: PlayerInventory.CanMoveItemsFrom — the open loot's `ICanMoveFrom` for the item `player`
-/// takes; false after its toast.
-/// TODO(exact): DroneStorage's sweep, a shop front's trade, GameModeSoftcore's rule.
-#[crate::probe::hit]
-pub fn can_move_items_from(world: &mut World, player: Entity, entity: Entity, item: &Item) -> bool {
+/// MoveItem's `CanMoveItemsFrom` for the item `player` takes out of the open loot; false after its toast.
+pub fn may_take(world: &mut World, player: Entity, entity: Entity, item: &Item) -> bool {
     if !crate::deployable::display::vending_guard::can_move_from(world, entity, player) {
         return false;
     }
-    let Err(reason) = can_move_from(world, player, entity, item) else { return true };
+    let Err(reason) = can_move_items_from(world, player, entity, item) else { return true };
     crate::building::errors::show_toast_overlay(world, player, reason, true, &[]);
     false
 }
 
-fn can_move_from(world: &mut World, player: Entity, entity: Entity, item: &Item) -> CanMoveFromResponse {
+/// port: PlayerInventory.CanMoveItemsFrom — the entity's `ICanMoveFrom` (a vending machine's: [`may_take`]).
+/// TODO(exact): DroneStorage's sweep, a shop front's trade, GameModeSoftcore's rule.
+#[crate::probe::hit(vector = super::move_guards_vector::can_move_items_from)]
+pub(super) fn can_move_items_from(world: &mut World, player: Entity, entity: Entity, item: &Item) -> CanMoveFromResponse {
     if world.get::<Player>(entity).is_some() {
         return player_can_move_from(world, entity, item);
     }
@@ -69,8 +69,8 @@ fn can_move_from(world: &mut World, player: Entity, entity: Entity, item: &Item)
 }
 
 /// port: BasePlayer.CanMoveFrom — a restrained player keeps the item that restrains them.
-#[crate::probe::hit]
-fn player_can_move_from(world: &World, from: Entity, item: &Item) -> CanMoveFromResponse {
+#[crate::probe::hit(vector = super::move_guards_vector::player_can_move_from)]
+pub(super) fn player_can_move_from(world: &World, from: Entity, item: &Item) -> CanMoveFromResponse {
     if !is_restrained_or_surrendering(world, from) {
         return Ok(());
     }

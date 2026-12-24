@@ -3,12 +3,13 @@
 
 use bevy_ecs::prelude::*;
 
-use super::groups::{Groups, SubscriberIndex, destroy_on, queue_for, switch_group_then};
+use super::NetIndex;
+use super::groups::{SubscriberIndex, on_network_subscribers_enter, on_network_subscribers_leave, switch_group_then};
 use super::held::Held;
 use super::networkable_port::NetChildren;
 use super::player::Player;
 use super::save::should_network_to;
-use super::{NetIndex, Networkable};
+use super::transfer_port::get_subscribers;
 
 /// `children` of `e` that are item entities, in add order.
 pub fn of(world: &World, e: Entity) -> Vec<Entity> {
@@ -36,15 +37,10 @@ pub fn switch_group(world: &mut World, e: Entity, group: u32) -> bool {
 /// it, then the same for each child.
 #[crate::probe::hit]
 pub(super) fn on_network_limit_start(world: &mut World, e: Entity) {
-    let Some((id, subs)) = subscribers(world, e) else { return };
-    if subs.is_empty() {
-        return;
-    }
+    let Some(subs) = get_subscribers(world, e).filter(|s| !s.is_empty()) else { return };
     let index = world.resource::<SubscriberIndex>().0.clone();
     let gone: Vec<_> = subs.into_iter().filter(|c| index.get(c).is_some_and(|&v| !should_network_to(world, e, v))).collect();
-    if !gone.is_empty() {
-        destroy_on(world, &gone, id);
-    }
+    on_network_subscribers_leave(world, e, &gone);
     for c in all(world, e) {
         on_network_limit_start(world, c);
     }
@@ -53,10 +49,8 @@ pub(super) fn on_network_limit_start(world: &mut World, e: Entity) {
 /// port: BaseNetworkable.OnNetworkLimitEnd — queued for all its subscribers, then each child.
 #[crate::probe::hit]
 pub(super) fn on_network_limit_end(world: &mut World, e: Entity) {
-    let Some((id, subs)) = subscribers(world, e) else { return };
-    for c in subs {
-        queue_for(world, c, id);
-    }
+    let Some(subs) = get_subscribers(world, e) else { return };
+    on_network_subscribers_enter(world, e, &subs);
     for c in all(world, e) {
         on_network_limit_end(world, c);
     }
@@ -64,10 +58,4 @@ pub(super) fn on_network_limit_end(world: &mut World, e: Entity) {
 
 fn all(world: &World, e: Entity) -> Vec<Entity> {
     world.get::<NetChildren>(e).map_or_else(Vec::new, |c| c.0.clone())
-}
-
-fn subscribers(world: &World, e: Entity) -> Option<(super::NetId, Vec<crate::net::ConnId>)> {
-    let net = world.get::<Networkable>(e)?;
-    let subs = net.group.map(|g| world.resource::<Groups>().subscribers(g).to_vec()).unwrap_or_default();
-    Some((net.id, subs))
 }

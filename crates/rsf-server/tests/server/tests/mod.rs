@@ -139,6 +139,7 @@ mod medical;
 mod metabolism;
 mod metabolism_fixture;
 mod model_state;
+mod move_refusals;
 mod movement;
 mod parenting;
 mod occlusion;

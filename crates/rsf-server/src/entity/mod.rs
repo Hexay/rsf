@@ -43,6 +43,7 @@ pub mod held;
 pub mod held_children;
 pub mod held_parent;
 pub mod move_guards;
+mod move_guards_vector;
 pub mod nested_loot;
 pub mod nested_move;
 pub mod held_port;

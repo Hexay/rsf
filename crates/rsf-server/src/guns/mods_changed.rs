@@ -13,6 +13,7 @@ use crate::entity::invoke_lockstep::{invoke, on_handler};
 use crate::entity::{Networkable, Transform, held_port};
 use crate::guns::magazine::Magazine;
 use crate::item::{Item, ItemContainer};
+use crate::item::contents::created_capacity;
 use crate::item::gate::Gate;
 use crate::item::moves::{MAIN, MoveOpts, Moving};
 use crate::loot::{LootInventory, nested};
@@ -58,15 +59,24 @@ pub fn delayed_mod_setup(world: &mut World, weapon: Entity) {
     }
 }
 
-/// `GetCachedItem().contents != null`.
-/// TODO(exact): an item in no known container (`box_of`) counts as having them.
+/// `GetCachedItem()?.contents != null`; a weapon of no item (an NPC's launcher) has none.
+/// TODO(exact): for an item in no known container (`box_of`), what `ItemModContainer.OnItemCreated` gives its kind.
 fn has_contents(world: &mut World, weapon: Entity) -> bool {
     if let Some(i) = held_port::get_owner_item(world, weapon) {
         return i.contents.is_some();
     }
     let uid = world.get::<Held>(weapon).map_or(0, |h| h.item_uid);
+    if uid == 0 {
+        return false;
+    }
     let item = box_of(world, uid).and_then(|b| find_in(&world.get::<LootInventory>(b)?.0, uid));
-    item.is_none_or(|i| i.contents.is_some())
+    item.map_or_else(|| created_with_contents(world, weapon), |i| i.contents.is_some())
+}
+
+fn created_with_contents(world: &World, weapon: Entity) -> bool {
+    let prefab = world.get::<Networkable>(weapon).map(|n| n.prefab_id);
+    let mut defs = world.resource::<ItemDefinitions>().iter().filter(|d| prefab.is_some() && d.held_entity == prefab);
+    defs.any(|d| d.container.as_deref().and_then(created_capacity).is_some())
 }
 
 /// port: BaseProjectile.ModsChanged — the hook's `Invoke(DelayedModsChanged, 0.1)`.

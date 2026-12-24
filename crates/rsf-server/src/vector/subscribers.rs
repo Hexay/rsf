@@ -18,7 +18,7 @@ inventory::submit! {
         path: "net.group.subscribers.Count",
         read: |w, e| {
             let g = w.get::<Networkable>(e)?.group?;
-            Some(V::Int(w.resource::<Groups>().subscribers(g).len() as i64))
+            Some(V::Int(w.resource::<Groups>().subscriber_list(g)?.len() as i64))
         },
         set: Some(lend),
     }
@@ -32,7 +32,7 @@ inventory::submit! {
         read: |w, e| {
             let g = w.get::<Networkable>(e)?.group?;
             let index = &w.resource::<SubscriberIndex>().0;
-            let players = w.resource::<Groups>().subscribers(g).iter().map(|c| index.get(c).map_or(serde_json::Value::Null, |p| V::ent(w, *p).json()));
+            let players = w.resource::<Groups>().subscriber_list(g)?.iter().map(|c| index.get(c).map_or(serde_json::Value::Null, |p| V::ent(w, *p).json()));
             Some(V::Json(serde_json::Value::Array(players.collect())))
         },
         set: Some(subscribe_players),
@@ -42,6 +42,7 @@ inventory::submit! {
 fn subscribe_players(world: &mut World, e: Entity, v: &serde_json::Value) -> Result<(), String> {
     let ids = v.as_array().ok_or_else(|| format!("not a list: {v}"))?;
     let g = world.get::<Networkable>(e).ok_or("no Networkable")?.group.ok_or("in no group")?;
+    world.resource_mut::<Groups>().open_subscriber_list(g);
     for id in ids {
         let p = crate::vector::net_entity(world, id)?.ok_or("a subscriber without a player")?;
         let n = id.as_u64().ok_or_else(|| format!("not a net id: {id}"))?;
@@ -55,6 +56,7 @@ fn lend(world: &mut World, e: Entity, v: &serde_json::Value) -> Result<(), Strin
     let n = v.as_u64().ok_or_else(|| format!("not a count: {v}"))?;
     let g = world.get::<Networkable>(e).ok_or("no Networkable")?.group.ok_or("in no group")?;
     let mut groups = world.resource_mut::<Groups>();
+    groups.open_subscriber_list(g);
     let have = groups.subscribers(g).len() as u64;
     if have > n {
         return Err(format!("the bench's group {g} has {have} subscribers, vanilla's {n}"));
@@ -63,7 +65,7 @@ fn lend(world: &mut World, e: Entity, v: &serde_json::Value) -> Result<(), Strin
     Ok(())
 }
 
-/// Every connection [`lend`] subscribed, out of every group.
+/// Every connection [`lend`] subscribed, out of every group; no list is left without anyone.
 pub fn release(world: &mut World) {
     let mut groups = world.resource_mut::<Groups>();
     for k in 0.. {
@@ -74,4 +76,5 @@ pub fn release(world: &mut World) {
         }
         gs.into_iter().for_each(|g| groups.unsubscribe(g, conn));
     }
+    groups.drop_empty_subscriber_lists();
 }

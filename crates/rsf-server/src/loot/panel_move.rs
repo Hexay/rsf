@@ -9,7 +9,7 @@ use super::{Looting, clear, mark_dirty};
 use crate::entity::bounds::{distance, eyes_position};
 use crate::entity::inventory::{PlayerInventory, server_update};
 use crate::building::errors::show_toast;
-use crate::entity::move_guards::can_move_items_from;
+use crate::entity::move_guards::may_take;
 use crate::entity::nested_loot;
 use crate::entity::nested_move::Move;
 use crate::entity::rpc_inventory::INVALID_CONTAINER;
@@ -65,7 +65,7 @@ pub fn move_from_loot(world: &mut World, player: Entity, args: &[u8]) -> NetResu
     };
     let locked = root_locked || holder.is_locked() || item.has_flag(item_flags::IS_LOCKED);
     let (from, max_stack) = (holder.uid, holder.max_stackable(&item).max(1));
-    if slot < -1 || locked || !can_move_items_from(world, player, src, &item) {
+    if slot < -1 || locked || !may_take(world, player, src, &item) {
         return Ok(true);
     }
     let take = if amount <= 0 { item.amount } else { amount }.mono_clamp(1, max_stack).min(item.amount);
