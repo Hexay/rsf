@@ -27,10 +27,7 @@ pub fn is_explosion(name: &str) -> bool {
     name.rsplit('/').next().is_some_and(|f| f.to_ascii_lowercase().contains("explosion"))
 }
 
-/// `TriggerHurtNotChild.OnTick`'s `Effect.server.ImpactEffect`: Flesh on the player at its local
-/// `(0, 1, 0)` with no normal.
-pub fn is_trigger_impact(name: &str, fx: &rsf_proto::generated::global::EffectData) -> bool {
-    (name.contains("fleshbloodimpact") || name.contains("decal_stab_flesh"))
-        && (fx.origin.x, fx.origin.y, fx.origin.z) == (0.0, 1.0, 0.0)
-        && (fx.normal.x, fx.normal.y, fx.normal.z) == (0.0, 0.0, 0.0)
+/// `Effect.server.ImpactEffect` on Flesh: see `bite_evidence::OwnHits`.
+pub fn is_flesh_impact(name: &str) -> bool {
+    name.contains("fleshbloodimpact") || name.contains("decal_stab_flesh")
 }
