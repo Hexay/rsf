@@ -148,10 +148,9 @@ pub fn held(world: &mut World, e: Entity, rec: &ProtoEntity) {
     }
 }
 
-/// port: BaseEntity.Load of a `ProjectileWeaponMod` — SetParent onto the saved parent's bone (its
-/// children end up in load order), the flags as saved; no `ownerItemUID` (it is no HeldEntity).
-/// Its record stays for the zoom level, its parent now `Held.owner`.
-/// port: ProjectileWeaponMod.PostServerLoad
+/// What `BaseEntity.Load` (persist::load) leaves of a `ProjectileWeaponMod`: SetParent onto the saved
+/// parent's bone (its children end up in load order), the flags as saved; no `ownerItemUID` (it is no
+/// HeldEntity). Its record stays for the zoom level, its parent now `Held.owner`.
 fn weapon_mod(world: &mut World, e: Entity, rec: &ProtoEntity) {
     if !crate::deployable::ctx::is(world, e, "ProjectileWeaponMod") {
         return;

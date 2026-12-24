@@ -10,9 +10,9 @@ use crate::entity::inventory::PlayerInventory;
 use crate::entity::invoke::Invoke;
 use crate::entity::invoke_handler::invoke_randomized;
 use crate::entity::invoke_lockstep::{invoke, on_handler};
-use crate::entity::{Networkable, Transform, held_children, held_port};
+use crate::entity::{Networkable, Transform, held_port};
 use crate::guns::magazine::Magazine;
-use crate::item::Item;
+use crate::item::{Item, ItemContainer};
 use crate::item::gate::Gate;
 use crate::item::moves::{MAIN, MoveOpts, Moving};
 use crate::loot::{LootInventory, nested};
@@ -39,23 +39,34 @@ pub fn invoke_delayed_mod_setup(world: &mut World, weapon: Entity) {
     }
 }
 
-/// A loaded gun has a `GetCachedItem()` only if its contents loaded a mod (Item.Load marks nothing
-/// dirty itself): vanilla never hooks one that was empty in the save. In a running vanilla's
-/// snapshot (`live`) the hook is long made.
+/// In a running vanilla's snapshot (`live`) the hook is long made; a gun loaded from a save hooks
+/// like a new one, empty or not.
 pub fn post_load(world: &mut World, weapon: Entity, live: bool) {
-    let cached = live || !held_children::of(world, weapon).is_empty();
     if let Some(mut s) = world.get_mut::<ReloadState>(weapon) {
-        s.item_cached = cached;
         s.mods_hooked = live;
     }
 }
 
-/// port: BaseProjectile.DelayedModSetup — hooks the contents of `GetCachedItem()`.
+/// port: BaseProjectile.DelayedModSetup — hooks the contents of `GetCachedItem()`, which is set by then.
 #[crate::probe::hit]
 pub fn delayed_mod_setup(world: &mut World, weapon: Entity) {
-    if let Some(mut s) = world.get_mut::<ReloadState>(weapon) {
-        s.mods_hooked |= s.item_cached;
+    if world.get::<ReloadState>(weapon).is_some_and(|s| !s.mods_hooked)
+        && has_contents(world, weapon)
+        && let Some(mut s) = world.get_mut::<ReloadState>(weapon)
+    {
+        s.mods_hooked = true;
     }
+}
+
+/// `GetCachedItem().contents != null`.
+/// TODO(exact): an item in no known container (`box_of`) counts as having them.
+fn has_contents(world: &mut World, weapon: Entity) -> bool {
+    if let Some(i) = held_port::get_owner_item(world, weapon) {
+        return i.contents.is_some();
+    }
+    let uid = world.get::<Held>(weapon).map_or(0, |h| h.item_uid);
+    let item = box_of(world, uid).and_then(|b| find_in(&world.get::<LootInventory>(b)?.0, uid));
+    item.is_none_or(|i| i.contents.is_some())
 }
 
 /// port: BaseProjectile.ModsChanged — the hook's `Invoke(DelayedModsChanged, 0.1)`.
@@ -138,9 +149,10 @@ fn into_box(world: &mut World, src: Entity, gun: u64, mut item: Item) -> Option<
 /// TODO(exact): not a corpse's or a horse's.
 fn box_of(world: &mut World, uid: u64) -> Option<Entity> {
     let mut q = world.query_filtered::<(Entity, &LootInventory), With<Networkable>>();
-    q.iter(world).find(|(_, l)| holds(&l.0, uid)).map(|(e, _)| e)
+    q.iter(world).find(|(_, l)| find_in(&l.0, uid).is_some()).map(|(e, _)| e)
 }
 
-fn holds(c: &crate::item::ItemContainer, uid: u64) -> bool {
-    c.find(uid).is_some() || c.items.iter().filter_map(|i| i.contents.as_deref()).any(|c| holds(c, uid))
+fn find_in(c: &ItemContainer, uid: u64) -> Option<&Item> {
+    let nested = || c.items.iter().filter_map(|i| i.contents.as_deref()).find_map(|c| find_in(c, uid));
+    c.find(uid).map(|i| &c.items[i]).or_else(nested)
 }

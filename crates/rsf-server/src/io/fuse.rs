@@ -23,7 +23,7 @@ fn loss_per_sec(world: &World, e: Entity) -> f32 {
 pub fn can_move_from(world: &World, e: Entity) -> bool {
     let set = |name: &str| crate::deployable::ctx::prefab(world, e).and_then(|p| p.io.as_ref()?.get(name)?.as_bool()).unwrap_or(false);
     !set("lockInventoryWhenItemPresent")
-        || (set("lockOnlyWithPower") && !crate::deployable::sam::scan::is_powered(world, e))
+        || (set("lockOnlyWithPower") && !crate::emit::live::getters::io_is_powered(world, e))
         || !has_passthrough_item(world, e)
 }
 

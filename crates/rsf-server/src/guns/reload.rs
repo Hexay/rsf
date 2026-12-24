@@ -19,9 +19,7 @@ pub struct ReloadState {
     pub started: bool,
     pub finished: bool,
     pub fractional_inserts: i32,
-    /// `GetCachedItem()` is set; `modsChangedInitialized`; when a free clock's DelayedModSetup is due
-    /// (`guns::mods_changed`).
-    pub item_cached: bool,
+    /// `modsChangedInitialized`; when a free clock's DelayedModSetup is due (`guns::mods_changed`).
     pub mods_hooked: bool,
     pub mods_hook_at: f32,
 }
@@ -34,7 +32,6 @@ impl Default for ReloadState {
             started: false,
             finished: false,
             fractional_inserts: 0,
-            item_cached: true,
             mods_hooked: false,
             mods_hook_at: f32::INFINITY,
         }

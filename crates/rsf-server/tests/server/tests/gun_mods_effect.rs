@@ -145,6 +145,29 @@ fn an_extended_magazine_holds_more_and_empties_when_it_comes_off() {
     assert_eq!((magazine(&h, id), rounds(&h)), ((30, 0), vec![38]));
 }
 
+#[test]
+fn a_gun_saved_with_or_without_a_magazine_still_resizes_after_a_restart() {
+    let mut h = harness();
+    let guns = [(); 2].map(|()| give(&mut h, 1, GUN, 1));
+    let laser = give(&mut h, 1, LASER, 1).0;
+    h.advance(STEP);
+    let full = contents(&h, guns[0].0);
+    move_item(&mut h, laser, full, -1);
+
+    let mut h = restart(h.sim.world(), content());
+    h.join(1, 7);
+    h.wake(1, Vec3::ZERO);
+    h.advance(STEP);
+    let capacities = |h: &Harness| guns.map(|(_, id)| magazine(h, id).0);
+    assert_eq!(capacities(&h), [38, 30]);
+    let main = cs(&h).0[MAIN].uid;
+    move_item(&mut h, laser, main, -1);
+    assert_eq!(capacities(&h), [30, 30]);
+    let empty = contents(&h, guns[1].0);
+    move_item(&mut h, laser, empty, -1);
+    assert_eq!(capacities(&h), [30, 38], "one that was empty in the save");
+}
+
 /// `items` in a box that conn 1 looks into, standing where conn 2's player does (its entity carries it): the box, its container and the uids.
 fn open_box(h: &mut Harness, items: &[i32]) -> (Entity, u64, Vec<u64>) {
     let (me, src) = (player(h, 1), player(h, 2));

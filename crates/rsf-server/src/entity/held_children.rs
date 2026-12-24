@@ -45,7 +45,7 @@ pub(super) fn on_network_limit_start(world: &mut World, e: Entity) {
     if !gone.is_empty() {
         destroy_on(world, &gone, id);
     }
-    for c in of(world, e) {
+    for c in all(world, e) {
         on_network_limit_start(world, c);
     }
 }
@@ -57,9 +57,13 @@ pub(super) fn on_network_limit_end(world: &mut World, e: Entity) {
     for c in subs {
         queue_for(world, c, id);
     }
-    for c in of(world, e) {
+    for c in all(world, e) {
         on_network_limit_end(world, c);
     }
+}
+
+fn all(world: &World, e: Entity) -> Vec<Entity> {
+    world.get::<NetChildren>(e).map_or_else(Vec::new, |c| c.0.clone())
 }
 
 fn subscribers(world: &World, e: Entity) -> Option<(super::NetId, Vec<crate::net::ConnId>)> {
