@@ -4,11 +4,9 @@ use bevy_ecs::prelude::*;
 
 use super::ModularInventory;
 use crate::entity::player_inv_events::CanMoveFromResponse;
-use crate::entity::saved::Restored;
 use crate::item::{Item, ItemContainer};
 use crate::loot::LootInventory;
 use crate::truth::ItemDefinitions;
-use crate::vehicle::attached_modules::attached;
 use crate::vehicle::conditionals::{self, data::ModuleData};
 use crate::vehicle::modular_preset::{create_module, socket_pose};
 
@@ -37,14 +35,10 @@ pub fn module_prefab(world: &World, item: &Item) -> Option<u32> {
 }
 
 /// port: BaseModularVehicle.GetModuleForItem — ours: the attached module whose socket is the item's.
-/// TODO(exact): `conditionals::attached` misses a module made after its car's spawn (never a `BodyChild`), so its
-/// conditionals don't refresh.
 #[crate::probe::hit(vector = super::vector::module_for_item)]
 pub fn get_module_for_item(world: &World, car: Entity, item: &Item) -> Option<Entity> {
     module_prefab(world, item)?;
-    let socket = |m: Entity| world.get::<Restored>(m).and_then(|r| r.0.vehicle_module.as_ref()).map(|v| v.socket_index);
-    let made = attached(world, car).into_iter().find(|&m| socket(m) == Some(item.position));
-    made.or_else(|| conditionals::module_at_socket(world, car, item.position))
+    conditionals::module_at_socket(world, car, item.position)
 }
 
 fn holds_items(world: &World, e: Entity) -> bool {
