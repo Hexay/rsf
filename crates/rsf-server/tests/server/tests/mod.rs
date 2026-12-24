@@ -66,6 +66,7 @@ mod elevator_static;
 mod car_lift;
 mod car_lift_car;
 mod car_lift_rpcs;
+mod car_modules_move;
 mod sight_parent;
 mod sight_walls;
 mod decay;
