@@ -7,7 +7,7 @@ using ActorShapes = Rsf.Tap.PxShapes;
 namespace Rsf.Truth
 {
     /// <summary>
-    /// convexhulls.json (docs/truth/TRUTH-EXTRACTOR.md): `hulls` per convex MeshCollider mesh name on a modular car,
+    /// convexhulls.json (docs/truth/TRUTH-EXTRACTOR.md): `hulls` per convex MeshCollider mesh name on a modular car or the pedal trike,
     /// vanilla's cooked Gu::ConvexHullData read from the PxConvexMesh (PhysX 4.1.2 GuConvexMeshData.h) and
     /// the source mesh's vertices when readable; `cars`: chassis built with 2module_fuel_tank, each with Unity's
     /// Rigidbody mass frame, the actor's raw mass state and its shapes as tools/tap PxShapes.Record words. All f32
@@ -59,6 +59,15 @@ namespace Rsf.Truth
                 cars.Add(Car(car, hulls));
                 car.Kill();
             }
+            var trike = GameManager.server.CreateEntity("assets/content/vehicles/bikes/pedaltrike.prefab", new Vector3(30f * Cars.Length, 900f, 0f), Quaternion.identity);
+            if (trike != null)
+            {
+                trike.Spawn();
+                Physics.SyncTransforms();
+                var rec = Out.Obj();
+                Shapes(trike.GetComponent<Rigidbody>(), rec, hulls);
+                trike.Kill();
+            }
             var root = Out.Obj();
             root["hulls"] = hulls;
             root["cars"] = cars;
@@ -85,6 +94,15 @@ namespace Rsf.Truth
             rec["b2w"] = Words(actor + 0x140, 7);
             rec["inv"] = Words(actor + 0x100, 4);
             rec["cm"] = Words(actor + 0xb0, 7);
+            Shapes(rb, rec, hulls);
+            return rec;
+        }
+
+        /// The body's shapes into `rec`, the cooked hulls among them into `hulls`.
+        private static void Shapes(Rigidbody rb, SortedDictionary<string, object> rec, SortedDictionary<string, object> hulls)
+        {
+            var actor = PxIds.Actor(rb);
+            if (actor == 0) return;
             var cols = new Dictionary<long, Collider>();
             foreach (var c in rb.GetComponentsInChildren<Collider>(true)) cols[PxIds.Native(c)] = c;
             var shapes = new List<object>();
@@ -97,7 +115,6 @@ namespace Rsf.Truth
                 if (!hulls.ContainsKey(mc.sharedMesh.name)) hulls[mc.sharedMesh.name] = Hull(ActorShapes.ConvexMesh(geom), mc.sharedMesh, w);
             }
             rec["shapes"] = shapes;
-            return rec;
         }
 
         /// Gu::ConvexHullData at mesh +0x20: mAABB (CenterExtents), mCenterOfMass, mNbEdges (u16, bit 15 = GRB data),

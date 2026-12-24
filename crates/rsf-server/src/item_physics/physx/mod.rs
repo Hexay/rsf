@@ -25,6 +25,8 @@ mod rides;
 mod saved;
 mod sub_collision;
 pub mod thrown;
+pub mod wheel_ids;
+mod wheel_stand_ins;
 
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -51,6 +53,9 @@ pub enum PhysxBody {
 pub struct Scene {
     /// Gotcha: before `world`: a car's vehicle must drop first.
     pub cars: Vec<cars::CarPx>,
+    /// Gotcha: before `world`, as the cars.
+    stand_ins: wheel_stand_ins::StandIns,
+    wheel_ids: wheel_ids::WheelIds,
     rides: Vec<rides::RidePx>,
     /// Rides whose dynamic actor failed: entity_actors keeps them kinematic.
     rides_failed: bevy_ecs::entity::EntityHashSet,
@@ -99,6 +104,8 @@ fn init(world: &mut World) -> Result<(), String> {
     tracing::info!("physx: scene up ({} world models)", models.prefab_count());
     world.insert_non_send(Scene {
         cars: Vec::new(),
+        stand_ins: Default::default(),
+        wheel_ids: Default::default(),
         rides: Vec::new(),
         rides_failed: Default::default(),
         world: px,
@@ -134,6 +141,7 @@ fn ensure_scene(world: &mut World) -> bool {
 /// its scripts run (its first step brakes, not rolls free).
 pub fn cars_before_fixed_update(world: &mut World) {
     if enabled(world) && !cars::wanted(world).is_empty() && ensure_scene(world) {
+        wheel_ids::sync(world);
         cars::sync(world);
     }
 }
@@ -144,6 +152,7 @@ pub fn simulate(world: &mut World, now: f32) {
     if !ensure_scene(world) {
         return;
     }
+    wheel_ids::sync(world);
     buoyancy::pinned_wakes(world);
     boat::position_ticks(world);
     let awake = |b: &PhysxBody| matches!(b, PhysxBody::Pending { .. } | PhysxBody::Live { asleep: false, .. });
@@ -152,6 +161,9 @@ pub fn simulate(world: &mut World, now: f32) {
         cars::sync(world);
         rides::sync(world);
         entity_actors::sync_entities(world);
+        if let Some(mut s) = world.get_non_send_mut::<Scene>() {
+            s.wheel_ids.step_done();
+        }
         return;
     }
     bodies::remove_gone(world);
@@ -163,12 +175,14 @@ pub fn simulate(world: &mut World, now: f32) {
     entity_actors::sync_entities(world);
     cars::follow_transforms(world);
     rides::follow_transforms(world);
+    wheel_stand_ins::update(world, super::FIXED_DT);
     cars::vehicle_updates(world, super::FIXED_DT);
     buoyancy_defs::vehicle_drag(world, now);
     buoyancy_cycle::cycle(world, now);
     if let Some(mut s) = world.get_non_send_mut::<Scene>() {
         s.world.step(super::FIXED_DT);
         ids::keep_apart(&mut s.world);
+        s.wheel_ids.step_done();
     }
     contact_trace::log_step(world, now);
     bodies::write_back(world, now);

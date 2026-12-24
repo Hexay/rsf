@@ -1,4 +1,4 @@
-//! Truth vehiclebodies.json (tools/truth `VehicleBodyDump`): per PlayerHelicopter, Bike and RidableHorse prefab its
+//! Truth vehiclebodies.json (tools/truth `VehicleBodyDump`): per PlayerHelicopter, Bike, RidableHorse, BatteringRam and MagnetCrane prefab its
 //! colliders in attach order (carbodies.json's record) and its Rigidbody after ServerInit, read off a spawned
 //! instance (research/vehicles/vehicle-bodies.md). Floats as f32 bits.
 
@@ -30,6 +30,10 @@ pub struct RideFrame {
 pub struct RideBody {
     pub prefab: BodyPrefab,
     pub frame: RideFrame,
+    /// Its child Rigidbodies' paths.
+    pub child_bodies: Vec<String>,
+    /// Its Joint components; None: a dump without the count.
+    pub joints: Option<usize>,
 }
 
 impl RideBody {
@@ -78,7 +82,9 @@ pub fn load(world: &World, id_of: &dyn Fn(&str) -> Option<u32>) -> HashMap<u32, 
         let Some(id) = id_of(path) else { continue };
         let Some(frame) = rec.get("live").and_then(frame) else { continue };
         if let Some(prefab) = prefabs.remove(&id) {
-            out.insert(id, RideBody { prefab, frame });
+            let child_bodies = rec.pointer("/live/bodies").and_then(Value::as_object).map(|b| b.keys().cloned().collect()).unwrap_or_default();
+            let joints = rec.get("joints").and_then(Value::as_u64).and_then(|n| usize::try_from(n).ok());
+            out.insert(id, RideBody { prefab, frame, child_bodies, joints });
         }
     }
     out

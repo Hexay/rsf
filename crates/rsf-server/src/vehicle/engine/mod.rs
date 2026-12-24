@@ -208,6 +208,8 @@ fn fixed_step(world: &mut World, dt: f32) {
             rsf_vehicle::engine::check_engine_state(env, v);
             rsf_vehicle::terrain::fixed_update(env, v);
         });
+        #[cfg(feature = "physx")]
+        crate::item_physics::physx::wheel_ids::after_update(world, e);
     }
     crate::vehicle::crane_colliders::animator_step(world);
     crate::deployable::car_lift::fixed_step(world);

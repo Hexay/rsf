@@ -37,6 +37,8 @@ pub struct CarPx {
     pub lock: u8,
     /// `rigidBody.isKinematic` (a car lift holds it).
     pub kinematic: bool,
+    /// Its constraints' ids as last given (`wheel_ids`).
+    ids: Vec<u32>,
 }
 
 impl CarPx {
@@ -46,6 +48,12 @@ impl CarPx {
             car_trace::force(self.uid, px, self.id, &force, &torque);
         }
         px.add_force_torque(self.id, force, torque, 0);
+    }
+
+    /// Gotcha: its vehicle first (`Vehicle::set_constraint_ids`).
+    fn leave(self, px: &mut rsf_physx::World) {
+        drop(self.veh);
+        px.remove_dynamic(self.id);
     }
 }
 
@@ -94,15 +102,9 @@ pub fn sync(world: &mut World) {
     let want = wanted(world);
     let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
     let mut kept_vel = Vec::new();
-    let mut cars = std::mem::take(&mut s.cars);
-    cars.retain(|c| {
-        let keep = want.contains(&c.e);
-        if !keep {
-            s.world.remove_dynamic(c.id);
-        }
-        keep
-    });
+    let (cars, gone): (Vec<_>, Vec<_>) = std::mem::take(&mut s.cars).into_iter().partition(|c| want.contains(&c.e));
     s.cars = cars;
+    gone.into_iter().for_each(|c| c.leave(&mut s.world));
     for e in want {
         let shapes = world.get::<Engine>(e).map(|en| en.0.car.body.shapes.clone()).unwrap_or_default();
         let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
@@ -118,7 +120,7 @@ pub fn sync(world: &mut World) {
             }
             let old = s.cars.remove(i);
             let st = s.world.state(old.id);
-            s.world.remove_dynamic(old.id);
+            old.leave(&mut s.world);
             kept_vel.push((e, st.v, st.w, st.sleeping == 1));
         }
         let kept = kept_vel.iter().find(|k| k.0 == e);
@@ -188,7 +190,7 @@ fn add(world: &mut World, e: Entity, (v, w): ([f32; 3], [f32; 3]), asleep: bool)
         car_trace::setup(uid, &wheels);
         car_trace::shapes(uid, &body);
     }
-    s.cars.push(CarPx { e, uid, id,veh, rigs, hits: vec![WheelOut { in_air: 1, ..Default::default() }; n], controls: vec![(0.0, 0.0, 0.0); n], enabled: vec![true; n], sprung, shapes: body.shapes, pose, start: pose, lock: 0, kinematic: false });
+    s.cars.push(CarPx { e, uid, id,veh, rigs, hits: vec![WheelOut { in_air: 1, ..Default::default() }; n], controls: vec![(0.0, 0.0, 0.0); n], enabled: vec![true; n], sprung, shapes: body.shapes, pose, start: pose, lock: 0, kinematic: false, ids: Vec::new() });
     if crate::vehicle::modular_car::lift_hold::is_kinematic(world, e) {
         super::car_hold::set_kinematic(world, e, true);
     }
@@ -226,8 +228,12 @@ fn terrain_hit(physics: &rsf_physics::PhysicsWorld, r: &WheelRay) -> Option<([f3
 pub fn vehicle_updates(world: &mut World, dt: f32) {
     let physics = world.get_resource::<crate::physics::Physics>().map(|p| p.world.clone());
     let Some(mut s) = world.get_non_send_mut::<Scene>() else { return };
-    let Scene { world: px, cars, .. } = &mut *s;
+    let Scene { world: px, cars, wheel_ids, .. } = &mut *s;
     for c in cars.iter_mut() {
+        if let Some(ids) = wheel_ids.root(c.e).filter(|&ids| ids != c.ids) {
+            c.veh.set_constraint_ids(ids);
+            c.ids = ids.to_vec();
+        }
         if c.kinematic || !c.enabled.iter().any(|&on| on) {
             c.hits.iter_mut().for_each(|h| h.in_air = 1);
             continue;

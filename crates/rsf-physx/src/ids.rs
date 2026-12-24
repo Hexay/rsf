@@ -45,6 +45,16 @@ impl World {
         (r != u32::MAX).then_some(r)
     }
 
+    /// The next body added takes an ID from the top of the range under `UNFORCED_BASE` that no live body holds: the
+    /// pool the other actors draw from never sees it. Only for a body without shapes: PhysX reads the ID for shape
+    /// pairs and queries alone. Call `rigid_base` after the add, so that an ID left over by a failed one is dropped.
+    pub fn reserve_rigid_id(&mut self) {
+        let mut id = UNFORCED_BASE - 1;
+        while !self.force_rigid_id(id) {
+            id -= 1;
+        }
+    }
+
     /// The pool, with at most `top` free IDs.
     pub fn rigid_pool(&self, top: usize) -> Pool {
         let mut buf = vec![0u32; top + 3];
@@ -137,6 +147,63 @@ mod tests {
         assert!(w.rigid_pool(8).free.iter().all(|&id| id >= UNFORCED_BASE));
         let b = w.add_dynamic([0.0, 2.0, 0.0, 0.0, 0.0, 0.0, 1.0], &shape, &Body::kinematic()).unwrap();
         assert_eq!(w.rigid_id(b, false), Some(UNFORCED_BASE + 1));
+    }
+
+    /// Adds and removes over several steps; every actor's ID as it joins, `reserved`: with shapeless bodies among them.
+    fn joining_ids(reserved: bool) -> Vec<Option<u32>> {
+        let mut w = World::new(&SceneCfg::default()).unwrap();
+        w.rigid_base(UNFORCED_BASE);
+        let shape = [Shape::new(Shape::BOX, 0.5, 0.5, 0.5)];
+        let (mut got, mut live, mut held) = (Vec::new(), Vec::new(), Vec::new());
+        for step in 0..6u8 {
+            let at = [f32::from(step) * 4.0, 2.0, 0.0, 0.0, 0.0, 0.0, 1.0];
+            for _ in 0..2 {
+                if reserved {
+                    w.reserve_rigid_id();
+                    let s = w.add_dynamic(at, &[], &Body { body_flags: 0, ..Body::kinematic() }).unwrap();
+                    w.rigid_base(UNFORCED_BASE);
+                    held.push(s);
+                }
+                let d = w.add_dynamic(at, &shape, &Body::kinematic()).unwrap();
+                live.push(d);
+                got.push(w.rigid_id(d, false));
+            }
+            if reserved {
+                let mut ids: Vec<u32> = held.iter().map(|&s| w.rigid_id(s, false).unwrap()).collect();
+                assert!(ids.iter().all(|id| *id < UNFORCED_BASE));
+                ids.sort_unstable();
+                ids.dedup();
+                assert_eq!(ids.len(), held.len(), "no two hold one id");
+                w.remove_dynamic(held.remove(0));
+            }
+            if step % 2 == 1 {
+                w.remove_dynamic(live.remove(1));
+            }
+            w.step(1.0 / 16.0);
+            w.rigid_base(UNFORCED_BASE);
+        }
+        got
+    }
+
+    #[test]
+    fn a_reserved_id_leaves_every_other_actors_id_alone() {
+        let _one = crate::one_world();
+        let without = joining_ids(false);
+        assert_eq!(without.len(), 12);
+        assert_eq!(without, joining_ids(true));
+    }
+
+    #[test]
+    fn a_reserved_id_skips_one_a_recorded_body_holds() {
+        let _one = crate::one_world();
+        let mut w = World::new(&SceneCfg::default()).unwrap();
+        w.rigid_base(UNFORCED_BASE);
+        let add = |w: &mut World| w.add_dynamic([0.0, 2.0, 0.0, 0.0, 0.0, 0.0, 1.0], &[], &Body::kinematic()).unwrap();
+        assert!(w.force_rigid_id(UNFORCED_BASE - 1));
+        let recorded = add(&mut w);
+        w.reserve_rigid_id();
+        let ours = add(&mut w);
+        assert_eq!((w.rigid_id(recorded, false), w.rigid_id(ours, false)), (Some(UNFORCED_BASE - 1), Some(UNFORCED_BASE - 2)));
     }
 }
 

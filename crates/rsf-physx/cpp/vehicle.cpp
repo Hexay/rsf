@@ -1,9 +1,5 @@
 // PxVehicleNoDrive over one of the world's bodies: the WheelCollider spike (research/vehicles/car-sim.md § d3).
-#include "shim.h"
-#include "vehicle/PxVehicleSDK.h"
-#include "vehicle/PxVehicleNoDrive.h"
-#include "vehicle/PxVehicleUpdate.h"
-#include "vehicle/PxVehicleTireFriction.h"
+#include "vehicle.h"
 #include "PxVehicleSuspWheelTire4.h"
 
 extern "C" {
@@ -29,17 +25,6 @@ struct RsfWheelOut {
 struct RsfVehicleOut {
     float lin_vel[3], ang_vel[3];
     uint32_t stay_sleeping, wakeup;
-};
-
-struct RsfVehicle {
-    PxVehicleNoDrive* veh = nullptr;
-    PxBatchQuery* bq = nullptr;
-    PxVehicleDrivableSurfaceToTireFrictionPairs* pairs = nullptr;
-    PxMaterial* material = nullptr;
-    std::vector<PxRaycastQueryResult> results;
-    std::vector<PxRaycastHit> hits;
-    std::vector<PxWheelQueryResult> wheels;
-    uint32_t n = 0;
 };
 
 // Query word0 = the shape's Unity layer (low 5 bits); word1 = body id + 1 on a vehicle's own shapes, which its
@@ -218,6 +203,7 @@ void rsfpx_vehicle_update(RsfVehicle* v, float dt, const float* gravity, RsfWhee
 
 void rsfpx_vehicle_free(RsfVehicle* v) {
     if (!v) return;
+    restore_constraint_ids(v);
     v->bq->release();
     v->pairs->release();
     v->material->release();
