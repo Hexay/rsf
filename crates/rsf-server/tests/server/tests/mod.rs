@@ -77,6 +77,7 @@ mod nested_saves;
 mod net_ids;
 mod notify;
 mod npc_points;
+mod npc_sci2_patrol;
 mod npc_sci2_queue;
 mod npcs;
 mod explosive_fall;

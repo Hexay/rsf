@@ -245,9 +245,8 @@ impl ScientistEnv for Host {
     fn remaining_distance(&mut self) -> f32 {
         self.parts.agent.as_ref().map_or(0.0, Agent::remaining_distance)
     }
-    /// TODO: `NpcZone`s (no truth dump yet); none = every point inside.
-    fn in_zone(&mut self, _: V3) -> bool {
-        true
+    fn in_zone(&mut self, p: V3) -> bool {
+        self.parts.zone.is_point_inside(p)
     }
     fn calculate_path(&mut self, dst: V3) -> Option<NavPath> {
         let (a, nav) = self.agent()?;

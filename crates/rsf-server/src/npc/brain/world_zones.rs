@@ -225,12 +225,14 @@ fn setup_ai(placed: &[Placed], live: &mut [Live]) -> Vec<Zone> {
     out
 }
 
+/// A record's root transform as the world spawns it.
+pub(crate) fn root(p: &PrefabData) -> Local {
+    Local { position: v3(p.position.x, p.position.y, p.position.z), rotation: store(euler3(p.rotation.x, p.rotation.y, p.rotation.z)), scale: v3(p.scale.x, p.scale.y, p.scale.z) }
+}
+
 /// Every zone of the world in `AIInformationZone.zones` order; `labs`: SetupAI ran.
 pub fn build(prefabs: &[PrefabData], monuments: &MonumentZones, labs: bool) -> Vec<Zone> {
-    let place = |p: &PrefabData| {
-        let root = Local { position: v3(p.position.x, p.position.y, p.position.z), rotation: store(euler3(p.rotation.x, p.rotation.y, p.rotation.z)), scale: v3(p.scale.x, p.scale.y, p.scale.z) };
-        Some(Placed { prefab: monuments.get(p.id)?, root })
-    };
+    let place = |p: &PrefabData| Some(Placed { prefab: monuments.get(p.id)?, root: root(p) });
     let placed: Vec<Placed> = prefabs.iter().filter_map(place).collect();
     let mut live = Vec::new();
     for (i, p) in placed.iter().enumerate() {

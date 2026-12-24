@@ -117,6 +117,11 @@ fn world_zones(world: &World) -> Vec<data::Zone> {
     world_zones::build(&info.prefabs, &prefabs.monument_zones, wake_trigger::setup_ai_ran(world))
 }
 
+fn npc_zones(world: &World) -> Vec<rsf_ai::sense::zone::NpcZone> {
+    let (Some(info), Some(prefabs)) = (world.get_resource::<crate::world::WorldInfo>(), world.get_resource::<crate::truth::Prefabs>()) else { return Vec::new() };
+    crate::npc::sci2::zones::build(&info.prefabs, &prefabs.npc_zones)
+}
+
 /// Startup with `rsf.npc.live`: npcs.json (`rsf.npcs`, else the truth dir's), the designs beside
 /// `rsf.rustnative`'s install, the navmesh.
 pub fn init(world: &mut World) {
@@ -130,7 +135,7 @@ pub fn init(world: &mut World) {
         return tracing::warn!("rsf.npc.live: no cfg/ai (set rsf.rustnative or rsf.npc.designs)");
     };
     let data = match data::load(&npcs, &designs, world_zones(world)) {
-        Ok(d) => d,
+        Ok(d) => data::NpcData { npc_zones: npc_zones(world).into(), ..d },
         Err(e) => return tracing::warn!("rsf.npc.live: {e}"),
     };
     let nav = match (ai.rustnative.clone(), ai.navmesh.clone()) {
@@ -138,7 +143,7 @@ pub fn init(world: &mut World) {
         _ => None,
     };
     let ind = crate::npc::navbuild::start(world, nav.as_ref(), &ai);
-    tracing::info!("npc ai: {} brain prefabs, {} zones, navmesh {}", data.classes.len(), data.zones.len(), nav.is_some());
+    tracing::info!("npc ai: {} brain prefabs, {} zones, {} npc zones, navmesh {}", data.classes.len(), data.zones.len(), data.npc_zones.len(), nav.is_some());
     let zones = data.zones.iter().enumerate().map(|(i, z)| z.picker(i)).collect();
     world.insert_resource(sleep::ZoneSleep::new(&data.zones));
     world.insert_resource(NpcAi { data, nav: nav.map(Excl::new), ind, used: Default::default(), zones });

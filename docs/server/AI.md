@@ -208,9 +208,11 @@ rejoins at the tail), before the Gen1 brains (`AIThinkManager`): FSM tick then a
 `FSMComponent.BudgetedUpdate` then `RustNavMeshAgent.TickEnabledComponents`; DetClock runs every
 queued FSM), lockstep's clock.
 The host owns the world for the tick (`std::mem::take`) and the bound navmesh (moved out of
-`NpcAi`). Not wired: senses (HasTarget false, so every target branch short-circuits), blackboard,
-`NpcZone`s (no truth dump: every point inside), `TryOpenDoors`, the `isScientist` eye rotation,
-networked anim flags, moving nav spaces (ghost ships).
+`NpcAi`). A patrol point must lie in the `NpcZone` that held the scientist at its spawn (`sci2/zones.rs`,
+truth npczones.json: the oil rigs' floors). Not wired: `TryOpenDoors`, senses (HasTarget false, so
+every target branch short-circuits; Heavy and Shotgun scientists run the plain graph, theirs differs only
+with a target), blackboard, ghost ships' own `NpcZone`s, the `isScientist` eye rotation, networked anim
+flags, moving nav spaces (ghost ships).
 Sleep (`npc/entity_zones.rs`, npcs.json `entityZones`: an entity prefab's own AIInformationZones and
 WakeAIZs, root space): a ghost ship's zone sleeps at spawn (its WakeAIZ's Init) and every scientist
 spawning in it registers asleep (`NpcSleepingComponent`: no FSM or agent tick, Limbo), so vanilla's

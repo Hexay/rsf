@@ -5,6 +5,7 @@
 
 mod host;
 mod poses;
+pub mod zones;
 
 pub use poses::Sci2Poses;
 
@@ -35,6 +36,7 @@ pub(crate) struct Parts {
     /// `SenseComponent`, as InitShared leaves it (its Tick isn't ported for scientists).
     pub senses: Senses,
     pub sight: Sight,
+    pub zone: zones::Kept,
 }
 
 #[derive(Component)]
@@ -147,7 +149,7 @@ fn attach(world: &mut World, ai: &mut NpcAi) {
         tracing::debug!(target: "rsf_server::npc", "sci2 attach {uid} at {p:?}: bound {bound:?}, agent {}", agent.is_some());
         poses::spawned(world, uid, p);
         crate::npc::brain::agent::sync_spawn_pose(world, e, agent.as_ref());
-        let mut brain = init_shared(world, agent, bound);
+        let mut brain = init_shared(world, agent, bound, zones::Kept::init_shared(world, ai, e));
         queue::activate(world, e, false);
         if crate::npc::entity_zones::register(world, e, p) {
             set_sleeping(world, e, &mut brain, true);
@@ -163,14 +165,14 @@ fn pose(world: &World, e: Entity) -> Option<([f32; 3], [f32; 4])> {
     Some(([tf.position.x, tf.position.y, tf.position.z], [q.x, q.y, q.z, q.w]))
 }
 
-/// The brain as InitShared leaves it: the graph, patrol speed, `SenseComponent.InitShared`.
-fn init_shared(world: &World, agent: Option<Agent>, bound: Option<usize>) -> Sci2Brain {
+/// The brain as InitShared leaves it: the graph, patrol speed, `SenseComponent.InitShared`, its zone.
+fn init_shared(world: &World, agent: Option<Agent>, bound: Option<usize>, zone: zones::Kept) -> Sci2Brain {
     let (fsm, handles) = graph::build::<Host>();
     let patrol = Patrol { speed: 1, ..Patrol::default() };
     // TODO(exact): Scientist2's serialized sense fields (gen2.json: team, timeToForgetSightings, vision) aren't in data/ai
     let mut sight = Sight::default();
     sight.allies.init_shared(crate::clocks::vanilla::time(world));
-    let parts = Parts { agent, bound, patrol, relaxed: false, senses: Senses::default(), sight };
+    let parts = Parts { agent, bound, patrol, relaxed: false, senses: Senses::default(), sight, zone };
     Sci2Brain { fsm, handles, parts: Some(Excl::new(parts)), sleeping: false }
 }
 
@@ -180,7 +182,7 @@ fn init_shared(world: &World, agent: Option<Agent>, bound: Option<usize>) -> Sci
 pub(crate) fn bench_attach(world: &mut World, e: Entity, nav: Option<&NavMesh>, rotation: [f32; 4]) -> bool {
     let Some((p, _)) = pose(world, e).filter(|_| is_sci2(world, e)) else { return false };
     let agent = nav.map(|n| Agent::new(n, agent_params(), p, rotation));
-    let brain = init_shared(world, agent, None);
+    let brain = init_shared(world, agent, None, zones::Kept::default());
     world.entity_mut(e).insert(brain);
     true
 }
