@@ -56,9 +56,11 @@ fn on_body(world: &World, e: Entity, prefab: u32) -> bool {
 }
 
 /// Instantiates `e`'s prefab colliders and triggers where it stands (nothing for a prefab without
-/// any), then re-places its body children's (`child_colliders`).
+/// any; a skinned building block: its skin's), then re-places its body children's (`child_colliders`).
 pub fn add_colliders(world: &mut World, e: Entity) {
-    add_own_colliders(world, e);
+    if !crate::building::skin::add_colliders(world, e) {
+        add_own_colliders(world, e);
+    }
     super::child_colliders::follow(world, e);
 }
 

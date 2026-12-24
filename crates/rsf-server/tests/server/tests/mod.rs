@@ -67,6 +67,7 @@ mod car_lift;
 mod car_lift_car;
 mod car_lift_rpcs;
 mod sight_parent;
+mod sight_walls;
 mod decay;
 mod director;
 mod disconnect;
