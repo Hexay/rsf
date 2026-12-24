@@ -17446,6 +17446,12 @@ pub fn emit_TerrainMeta__get_Center<C: Cx>(cx: &mut C) -> Vec3 {
     unreachable!()
 }
 
+/// emit: TerrainWaterFlowMapBurst.GetFlowDirections — `TerrainWaterFlowMapBurst::GetFlowDirections(Unity.Collections.NativeArray`1<UnityEngine.Vector3>&,Unity.Collections.NativeArray`1<Unity.Mathematics.float3>&,Unity.Collections.NativeArray`1<System.Byte>&,System.Int32&)` (IL hash 7b6dc91512fc66821871cb76231b58bc)
+pub fn emit_TerrainWaterFlowMapBurst__GetFlowDirections<C: Cx>(cx: &mut C, positions3D: &mut C::R, results: &mut C::R, source: &mut C::R, res: &mut i32) {
+    cx.TerrainWaterFlowMapBurst_GetFlowDirections_000072F2_BurstDirectCall__Invoke(&mut *positions3D, &mut *results, &mut *source, &mut *res);
+    return;
+}
+
 /// emit: TimedExplosive.DoStick — `TimedExplosive::DoStick(UnityEngine.Vector3,UnityEngine.Vector3,BaseEntity,UnityEngine.Collider)` (IL hash f8194f83b49311075e20348ebcf7e73d)
 pub fn emit_TimedExplosive__DoStick<C: Cx>(cx: &mut C, this: C::R, mut position: Vec3, mut normal: Vec3, mut ent: C::R, mut collider: C::R) {
     let mut baseCombatEntity: C::R = C::null();

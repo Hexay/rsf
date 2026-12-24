@@ -57,6 +57,25 @@ pub fn sleef_sinf(d: f32) -> f32 {
     s2.mul_add(s * u, s)
 }
 
+/// `burst.Sleef_cosf_u35_avx2` (FMA) for |d| < 125; larger arguments never reach it here.
+pub fn sleef_cosf(d: f32) -> f32 {
+    if d.is_nan() || d.abs() >= 125.0 {
+        return (f64::from(d).cos()) as f32;
+    }
+    let p = d.mul_add(std::f32::consts::FRAC_1_PI, -0.5);
+    let qi = 2 * ((p + if p < 0.0 { -0.5 } else { 0.5 }) as i32) + 1; // as-ok: |d| < 125 above
+    let q = qi as f32;
+    let mut s = q.mul_add(f32::from_bits(0xbfc9_0e00), d);
+    s = q.mul_add(f32::from_bits(0xb86d_5000), s);
+    s = q.mul_add(f32::from_bits(0xb088_5a31), s);
+    let s2 = s * s;
+    let s = if qi & 2 == 0 { -s } else { s };
+    let mut u = s2.mul_add(2.608_316e-6, -0.000_198_106_91);
+    u = s2.mul_add(u, 0.008_333_079);
+    u = s2.mul_add(u, -0.166_666_6);
+    s2.mul_add(s * u, s)
+}
+
 /// Burst's horizontal float4 sum: (x + y) + (z + w).
 fn dot4_pair(a: Quat, b: Quat) -> f32 {
     (a[0] * b[0] + a[1] * b[1]) + (a[2] * b[2] + a[3] * b[3])

@@ -23,16 +23,27 @@ pub struct Condition {
     pub unsent_health: f32,
     pub seconds_spent: f32,
     pub seconds_skipped: f32,
-    /// The window start's `conditionUnsentHealth` is known (pinned) or live mode drives the herd.
+    /// The window start's `conditionUnsentHealth` is known ([`Start`]) or live mode drives the herd.
     pub health_writes: bool,
+}
+
+/// `conditionUnsentHealth` at an animal's first job.
+#[derive(Debug, Clone, Copy)]
+pub enum Start {
+    /// The capture's pin (`conditionUnsentHealth` bits, `DecayStarted`), if it has one.
+    Pinned(Option<(u32, bool)>),
+    /// Ours' own queue has run since `ServerInit`: 0.
+    Known,
 }
 
 impl Condition {
     /// `LoadCondition` (InitCondition keeps a loaded save's value), plus the start pin `start`
     /// (`conditionUnsentHealth` bits, `DecayStarted`).
-    fn loaded(world: &World, e: Entity, id: u64, start: Option<(u32, bool)>) -> Self {
+    fn loaded(world: &World, e: Entity, id: u64, start: Start) -> Self {
         let rec = record(world, e);
-        let live = world.get_resource::<crate::config::ServerConfig>().is_some_and(|c| c.ai.livestock_live);
+        let known = matches!(start, Start::Known);
+        let start = if let Start::Pinned(pin) = start { pin } else { None };
+        let live = known || world.get_resource::<crate::config::ServerConfig>().is_some_and(|c| c.ai.livestock_live);
         match start {
             Some((_, decay)) if decay != rec.is_some_and(|l| l.decay_started) => {
                 tracing::debug!(target: "rsf_server::validate", "livestock {id}: DecayStarted pinned {decay}, the record's differs");
@@ -55,7 +66,7 @@ fn record(world: &World, e: Entity) -> Option<&rsf_proto::generated::protobuf::L
 
 /// `TickCondition(timeSince)` at the head of `TickNeeds`, before the needs decay; `needs` are the
 /// queue's values before this job.
-pub fn tick(world: &mut World, e: Entity, all: &mut HashMap<u64, Condition>, start: Option<(u32, bool)>, id: u64, needs: &Needs, dt: f32) {
+pub fn tick(world: &mut World, e: Entity, all: &mut HashMap<u64, Condition>, start: Start, id: u64, needs: &Needs, dt: f32) {
     let st = all.entry(id).or_insert_with(|| Condition::loaded(world, e, id, start));
     let rec = record(world, e);
     let mut o = Livestock {
@@ -101,7 +112,7 @@ pub fn unsent_health(world: &World, e: Entity) -> f32 {
 /// any state held for `e`'s net id.
 fn set_unsent_health(world: &mut World, e: Entity, h: f32) -> Result<(), String> {
     let id = world.get::<Networkable>(e).ok_or("no Networkable")?.id.0;
-    let st = Condition { unsent_health: h, ..Condition::loaded(world, e, id, None) };
+    let st = Condition { unsent_health: h, ..Condition::loaded(world, e, id, Start::Pinned(None)) };
     world.get_resource_mut::<SpawnPins>().ok_or("no SpawnPins")?.clocks.conditions.insert(id, st);
     Ok(())
 }

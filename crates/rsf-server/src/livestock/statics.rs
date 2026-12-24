@@ -1,6 +1,6 @@
 //! `LivestockAnimal`'s mutable statics, on [`crate::populate::tick::PopulationTick`] (every world
 //! has it): `populationBySpecies`, `LivestockNames`' pack cache with `LivestockLocaleWeights`'
-//! tally, the specials' living/discovered/queued, and `Translate.allServerLanguages`. The specials
+//! tally, the specials' living/discovered/queued, `NeedsQueue` and `Translate.allServerLanguages`. The specials
 //! table itself is truth (`Prefabs::livestock_specials`), lent in for a call.
 
 use bevy_ecs::prelude::*;
@@ -16,6 +16,7 @@ pub struct LivestockStatics {
     pub population: Population,
     pub names: Names,
     pub specials: Specials,
+    pub needs_queue: crate::clocks::needs::NeedsQueue,
     /// truth translations.json's `languages`, read on first use (empty without the file).
     languages: Option<Vec<String>>,
 }

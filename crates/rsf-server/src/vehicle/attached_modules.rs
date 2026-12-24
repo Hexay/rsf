@@ -35,7 +35,8 @@ pub fn loaded(world: &mut World, car: Entity, module: Entity) {
     }
 }
 
-fn live_save(world: &World) -> bool {
+/// Whether the save is a running server's (a replay window's), not a booted one.
+pub fn live_save(world: &World) -> bool {
     world.get_resource::<crate::gather::pins::SpawnPins>().is_some_and(|p| p.live_save)
 }
 

@@ -12,7 +12,8 @@ namespace Rsf.Tap
     /// layers ignoring triggers, one `[rsf-tap] ovl` line per hit; `rsf.insidemesh x y z` —
     /// `AntiHack.IsInsideMesh` at the point; `rsf.insidebuild dx dy dz ox oy oz player` —
     /// `TestIsBuildingInsideSomething` for that deploy point and ray origin (vector probes record them);
-    /// `rsf.noclipat` — `AntiHack.TestNoClipping` and its recheck casts on a path near an entity.
+    /// `rsf.noclipat` — `AntiHack.TestNoClipping` and its recheck casts on a path near an entity;
+    /// `rsf.flowdirs x0 z0 step` — `WaterFlowMap.GetFlowDirections` on a 16×16 grid (ProbeValue.MaxItems points).
     /// </summary>
     internal static class ScenarioPhys
     {
@@ -24,6 +25,22 @@ namespace Rsf.Tap
             add(cmd("insidebuild", "<dx> <dy> <dz> <ox> <oy> <oz> <player>", InsideBuild));
             add(cmd("noclipat", "<player> <ref> <ox> <oy> <oz> <nx> <ny> <nz>", NoClipAt));
             add(cmd("dumpnodes", "<tag> [path under the entity]", DumpNodes));
+            add(cmd("flowdirs", "<x0> <z0> <step>", FlowDirs));
+        }
+
+        private static void FlowDirs(ConsoleSystem.Arg arg)
+        {
+            const int side = 16;
+            var (x0, z0, step) = (arg.GetFloat(0), arg.GetFloat(1), arg.GetFloat(2));
+            using var points = new Unity.Collections.NativeArray<Vector3>(side * side, Unity.Collections.Allocator.Temp);
+            var grid = points;
+            for (var i = 0; i < grid.Length; i++) grid[i] = new Vector3(x0 + i % side * step, 0f, z0 + i / side * step);
+            // by reflection: the tap doesn't reference Unity.Mathematics (float3)
+            var map = TerrainMeta.WaterFlowMap;
+            var all = map.GetType().GetMethod("GetFlowDirections");
+            using var dirs = (IDisposable)all.Invoke(map, new object[] { grid, Unity.Collections.Allocator.Temp });
+            var rivers = (System.Collections.ICollection)HarmonyLib.AccessTools.Field(typeof(TerrainPath), "Rivers").GetValue(TerrainMeta.Path);
+            arg.ReplyWith($"rsf.flowdirs {grid.Length}, {rivers.Count} rivers");
         }
 
         /// Every transform under `path` (default the root): world pos/rot, local pos/rot; a MagnetCrane's
