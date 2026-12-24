@@ -145,7 +145,7 @@ pub fn create_entity_scaled(world: &mut World, prefab: u32, position: Vec3, rota
 /// [`create_entity_scaled`] after `CreateEntity`: `Spawn` (`ServerInit`, the first network update,
 /// children), for a caller that sets fields in between.
 pub fn finish_entity(world: &mut World, e: Entity) {
-    crate::npc::entity_zones::on_spawn(world, e);
+    crate::npc::entity_zones::init_shared(world, e);
     crate::building::unplanned::before_server_init(world, e);
     crate::spawn_group::npc_init_shared(world, e);
     crate::spawn_group::position_tick_spawned(world, e);
@@ -207,6 +207,7 @@ pub fn create_prefab_with(
     world.resource_mut::<NetIndex>().0.insert(id, e);
     super::regroup::update_world_entity_group(world, e);
     super::colliders::add_colliders(world, e);
+    crate::npc::entity_zones::on_enable(world, e);
     crate::npc::navbuild::runtime::on_enable(world, e);
     crate::animal::brain::boot_pose::on_enable(world, e);
     crate::world::destroy_outside_monument_port::enable_spawned(world, e, prefab);

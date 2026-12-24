@@ -37,6 +37,7 @@ pub struct Owner<'a> {
     pub env: OwnEnv<'a>,
     pub fam: &'a mut crate::livestock::familiarity::Familiarity,
     pub credits: &'a mut Vec<(u64, f32, f32)>,
+    pub adopted: &'a mut Option<u64>,
     pub calls: &'a mut Vec<super::defence::MateCall>,
 }
 
@@ -145,7 +146,7 @@ impl Ls {
             world,
             wants_to_be_alone: wants,
         };
-        let o = Owner { o: &mut self.own, env, fam: &mut self.fam, credits: &mut self.credits, calls: &mut self.sensed_calls };
+        let o = Owner { o: &mut self.own, env, fam: &mut self.fam, credits: &mut self.credits, adopted: &mut self.adopted, calls: &mut self.sensed_calls };
         (o, &mut self.h.parts)
     }
 
