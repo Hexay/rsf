@@ -101,6 +101,8 @@ mod item_actions;
 mod life_stats;
 mod liquids;
 mod livestock;
+mod livestock_feed;
+mod livestock_needs;
 mod livestock_timers;
 mod invoke_effects;
 mod junk_pile_effects;
@@ -123,6 +125,10 @@ mod event_world_compare;
 mod npc_world;
 mod npc_world_sci2;
 mod player_water;
+#[cfg(feature = "physx")]
+mod physx_boats;
+#[cfg(feature = "physx")]
+mod loaded_bodies;
 mod mover_colliders;
 mod player_world;
 mod event_world_cases;
@@ -172,4 +178,5 @@ mod voice;
 mod weapons;
 mod weapons_fixture;
 mod wound_pins;
+mod wolf_invokes;
 mod world;

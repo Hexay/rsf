@@ -172,6 +172,8 @@ pub struct Vehicle {
     pub animator_steps: u32,
     /// A train engine's `EngineDamageOverTime.recentDamage` (time, amount), here for the same reason.
     pub engine_damage: Vec<(f32, f32)>,
+    /// A loaded boat's `BuoyancyPoint.randomOffset`s, drawn before its body exists (`physx::boat::server_init`).
+    pub buoyancy_offsets: Vec<f32>,
     /// A train car's decay timer, here for the same reason.
     pub train_decay: engine::train_decay::TrainDecay,
 }
@@ -209,7 +211,8 @@ pub fn server_init(world: &mut World, e: Entity) {
         let kind = Kind::of(info);
         let now = crate::determinism::start::time(world);
         let jitter = UnityRandom::init_state(net.id.0 as i32);
-        world.entity_mut(e).insert(Vehicle { kind, next_update: now, jitter, lockstep: false, safe_zones: Default::default(), drift_status: None, shore_drift_zero: 0.0, last_explosion_spawned: 0.0, animator_steps: 0, engine_damage: Vec::new(), train_decay: engine::train_decay::TrainDecay { decaying_for: 0.0, last_tick: now, spawn_origin } });
+        let train_decay = engine::train_decay::TrainDecay { decaying_for: 0.0, last_tick: now, spawn_origin };
+        world.entity_mut(e).insert(Vehicle { kind, next_update: now, jitter, lockstep: false, safe_zones: Default::default(), drift_status: None, shore_drift_zero: 0.0, last_explosion_spawned: 0.0, animator_steps: 0, engine_damage: Vec::new(), buoyancy_offsets: Vec::new(), train_decay });
         crate::npc::navbuild::settle::vehicle_server_init(world, e);
         if matches!(kind, Kind::Bike { .. }) {
             decay::schedule_decay(world, e, decay::BIKE, "Bike.ServerInit");

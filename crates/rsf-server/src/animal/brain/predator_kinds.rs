@@ -116,7 +116,7 @@ impl PredatorEnv for Predator {
         let w = AllyWrite::Call { ally, action, target };
         match delay {
             None => self.ally_writes.push(w),
-            Some(delay) => self.invokes.push(InvokeOp::Closure { call: w, delay }),
+            Some(delay) => self.queue_invoke(InvokeOp::Closure { call: w, delay }),
         }
     }
 

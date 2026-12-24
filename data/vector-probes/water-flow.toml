@@ -1,0 +1,7 @@
+# The water flow map read at points (data/scenarios/water-flow.txt). Decoded by rsf-server's `world/water_flow.rs`.
+
+[[probe]]
+fn = "TerrainWaterFlowMapBurst.GetFlowDirections"
+clock = true
+args = ["positions3D"]
+cap = 200

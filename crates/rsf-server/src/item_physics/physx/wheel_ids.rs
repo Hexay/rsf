@@ -145,6 +145,14 @@ fn crossing(world: &World, car: Entity, rank: &HashMap<u64, usize>) -> Option<u6
     owners.get(AGGREGATE_SHAPES - 1).copied()
 }
 
+/// Each vehicle a loaded save brings to `AGGREGATE_SHAPES`, after the entity whose colliders do.
+pub(super) fn crossings(world: &mut World, order: &[Entity]) -> Vec<(Entity, Entity)> {
+    let id = |e: Entity| world.get::<Networkable>(e).map(|n| n.id.0);
+    let rank: HashMap<u64, usize> = order.iter().enumerate().filter_map(|(i, &e)| Some((id(e)?, i))).collect();
+    let all: Vec<Entity> = vehicles(world).into_iter().map(|v| v.1).collect();
+    all.into_iter().filter_map(|car| Some((order[*rank.get(&crossing(world, car, &rank)?)?], car))).collect()
+}
+
 /// Before a fixed step's scripts: vehicles gone since the last one free their ids, new ones take theirs, and those
 /// grown past `AGGREGATE_SHAPES` take new ones. TODO(exact): kills and spawns interleave in vanilla's order.
 pub fn sync(world: &mut World) {

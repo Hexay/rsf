@@ -8,9 +8,9 @@ use super::pins::{Needs, Tick};
 use crate::math::mathf;
 use crate::truth::livestock::LivestockFields;
 
-const SLEEPING: u8 = 1;
-const GRAZING: u8 = 2;
-const TROUGH: u8 = 4;
+pub const SLEEPING: u8 = 1;
+pub const GRAZING: u8 = 2;
+pub const TROUGH: u8 = 4;
 pub const DRINKING: u8 = 8;
 
 /// port: MonumentBlocker.DecayTick — the grace timer only: the decay hit past
@@ -44,10 +44,8 @@ pub fn loaded_needs(world: &World, e: Entity) -> Needs {
 }
 
 /// port: Rust.Ai.Gen2.LivestockAnimal.TickNeeds — the countdowns, decay and the grazing/drinking fill, with
-/// the AI's state as recorded (`TickCondition` runs before it: `livestock::condition`). Not
-/// ported: `TickPersonalSpace` (need 1: its
-/// value stays), a trough's fill (`TakeTroughFullness`), and the queue's Familiarity, Frailty and
-/// Lead ticks.
+/// the AI's state as `tick`'s flags (`TickCondition` runs before it: `livestock::condition`; need 1's
+/// `TickPersonalSpace` is `super::needs`'). Not ported: a trough's fill (`TakeTroughFullness`).
 #[crate::probe::hit]
 pub fn tick_needs(needs: &mut Needs, f: &LivestockFields, tick: &Tick, dt: f32) {
     let scale = if tick.has(SLEEPING) { f.sleeping_decay_scale } else { 1.0 };

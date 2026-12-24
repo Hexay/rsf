@@ -137,11 +137,11 @@ impl StateEnv for Predator {
     }
 
     fn invoke(&mut self, action: &'static str, delay: f32) {
-        self.invokes.push(InvokeOp::Add { action, state: self.state, delay });
+        self.queue_invoke(InvokeOp::Add { action, state: self.state, delay });
     }
 
     fn cancel_invoke(&mut self, action: &'static str) {
-        self.invokes.push(InvokeOp::Cancel { action, state: self.state });
+        self.queue_invoke(InvokeOp::Cancel { action, state: self.state });
     }
 
     // `AI.logIssues` (default false) only writes the console

@@ -120,3 +120,8 @@ fn effects_of(consumable: &Value) -> Vec<ConsumableEffect> {
 pub fn consumable_effects(comps: &[Map<String, Value>]) -> Option<Vec<ConsumableEffect>> {
     of_type(comps, "ItemModConsumable").map(|c| effects_of(&Value::Object(c.clone())))
 }
+
+/// `ItemModConsumable.chickenCoopFood`.
+pub fn chicken_coop_food(comps: &[Map<String, Value>]) -> bool {
+    of_type(comps, "ItemModConsumable").and_then(|c| c.get("chickenCoopFood")?.as_bool()).unwrap_or(false)
+}

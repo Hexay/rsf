@@ -81,12 +81,16 @@ pub fn sync(world: &mut World) {
         want.into_iter().filter(|e| !rides.iter().any(|r| r.e == *e)).collect()
     };
     for e in new {
-        if let Err(why) = add(world, e) {
-            let (uid, prefab) = world.get::<Networkable>(e).map_or((0, 0), |n| (n.id.0, n.prefab_id));
-            tracing::warn!("physx ride uid {uid} prefab {prefab}: {why}; kept kinematic");
-            if let Some(mut s) = world.get_non_send_mut::<Scene>() {
-                s.rides_failed.insert(e);
-            }
+        join(world, e);
+    }
+}
+
+pub(super) fn join(world: &mut World, e: Entity) {
+    if let Err(why) = add(world, e) {
+        let (uid, prefab) = world.get::<Networkable>(e).map_or((0, 0), |n| (n.id.0, n.prefab_id));
+        tracing::warn!("physx ride uid {uid} prefab {prefab}: {why}; kept kinematic");
+        if let Some(mut s) = world.get_non_send_mut::<Scene>() {
+            s.rides_failed.insert(e);
         }
     }
 }

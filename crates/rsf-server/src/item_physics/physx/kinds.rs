@@ -108,6 +108,7 @@ fn rigidbody(mass: f32, damping: (f32, f32), sleep: f32, flags: u32, v: [f32; 3]
         stabilization_threshold: 0.01,
         max_angular_velocity: 7.0,
         max_depenetration_velocity: 10.0,
+        // Physics.defaultSolverIterations (Bootstrap.DedicatedServerStartup); some components.json prefabs say 6
         pos_iters: 3,
         vel_iters: 1,
         body_flags: flags,
@@ -262,7 +263,7 @@ pub fn build(s: &Scene, kind: Kind, p: [f32; 3], q: [f32; 4], v: [f32; 3], w: [f
             let moved = super::boat::reparented_shapes(lib, prefab, &parts, p, q);
             let actors = own_parts(&parts, p, q);
             let mut body = rigidbody(rb.mass, (rb.drag, rb.angular_drag), rb.sleep, ccd_flags(rb.collision), v, w);
-            (body.max_angular_velocity, (body.pos_iters, body.vel_iters)) = (rb.max_angular, rb.iters);
+            body.max_angular_velocity = rb.max_angular;
             (body.compute_mass, body.com_pose) = (2, [rb.com[0], rb.com[1], rb.com[2], 0.0, 0.0, 0.0, 1.0]);
             if actors.is_empty() {
                 return Err("no colliders".into());

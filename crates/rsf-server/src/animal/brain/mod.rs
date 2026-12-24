@@ -53,6 +53,7 @@ pub use montage::{PLAY_SERVER_TICK, land_due as land_due_montages, run as run_mo
 pub use predator_invoke::{CLEAN_EXPIRED_FACTS, clean_expired_facts, is_method as is_predator_invoke, land_due as land_due_predator_invokes, run as run_predator_invoke};
 pub use death::on_died;
 pub use hurt::components_hurt;
+pub use livestock::needs as livestock_needs;
 pub use livestock::save_cache as livestock_save_cache;
 pub use livestock::tick_frailty as livestock_tick_frailty;
 pub(crate) use nav_ready::BoundAgent;
