@@ -158,6 +158,7 @@ fn orphans(world: &mut World) {
             continue;
         }
         world.entity_mut(e).remove::<Parented>();
+        crate::children::parenting::clear_saved_parent(world, e);
         if let Some(mut f) = world.get_mut::<EntityFlags>(e) {
             f.0 &= !flags::RESERVED1;
         }

@@ -7,15 +7,20 @@ use bevy_ecs::prelude::*;
 use rsf_net::Packet;
 use rsf_physics::{quat, v3};
 use rsf_proto::generated::global::NetworkableId;
-use rsf_proto::generated::protobuf::ParentInfo;
+use rsf_proto::generated::protobuf::{ItemInstanceData, ParentInfo};
 
 use super::gather::player;
 use super::harness::*;
 use crate::base::slots::Child;
+use crate::entity::associated::update_parent;
+use crate::entity::groups::Groups;
 use crate::entity::held::{Held, Vis};
-use crate::entity::{NetId, NetIndex, Networkable, Transform, kill::kill, saved::Restored, spawn::create_prefab};
+use crate::entity::{NetId, NetIndex, Networkable, Transform, kill::kill, regroup, saved::Restored, spawn::create_prefab};
+use crate::item::Item;
 use crate::math::Vec3;
+use crate::net::ConnId;
 use crate::testing::synthetic::BARREL;
+use crate::truth::{ItemDefinitions, associated::AssociatedDef};
 use crate::weapons::world_object::Parented;
 
 const ATTACH: u32 = 1_563_909_777;
@@ -62,9 +67,7 @@ fn a_killed_slot_child_keeps_its_parents_cell() {
 #[test]
 fn a_killed_restored_child_keeps_its_parents_cell() {
     let n = child_destroys(|w, e, parent| {
-        let mut r = w.get::<Restored>(e).unwrap().clone();
-        r.0.parent = Some(Box::new(ParentInfo { uid: NetworkableId(parent.0), bone: 0 }));
-        w.entity_mut(e).insert(r);
+        restored_under(w, e, parent.0);
     });
     assert_eq!(n, 2);
 }
@@ -104,6 +107,62 @@ fn a_killed_guns_mod_keeps_the_boats_cell() {
         in_turret(w, weapon_mod, gun_id);
     });
     assert_eq!(n, 2);
+}
+
+fn restored_under(w: &mut World, e: Entity, parent: u64) {
+    let mut r = w.get::<Restored>(e).unwrap().clone();
+    r.0.parent = Some(Box::new(ParentInfo { uid: NetworkableId(parent), bone: 0 }));
+    w.entity_mut(e).insert(r);
+}
+
+/// `ItemModAssociatedEntity.UpdateParent` with nobody to parent to: a saved phone leaves its owner's cell
+/// for the origin's (its local pose is zero), and its later kill happens there.
+#[test]
+fn a_restored_associated_entity_unparents_to_the_origins_cell() {
+    let mut p = player();
+    let owner = p.spawn(BARREL, Vec3::new(100.0, 0.0, 0.0));
+    let phone = p.spawn(BARREL, Vec3::ZERO);
+    p.h.advance(Duration::from_secs(1));
+    let w = p.h.sim.world_mut();
+    let scrap = w.resource::<ItemDefinitions>().by_name("scrap").unwrap().itemid;
+    let def = AssociatedDef { prefab: BARREL, auto_create: true, allow_null_parenting: true, allow_held_entity_parenting: false };
+    let defs = w.resource::<ItemDefinitions>().iter().cloned().map(|mut d| {
+        d.associated = (d.itemid == scrap).then_some(def);
+        d
+    });
+    let defs = ItemDefinitions::new(defs.collect::<Vec<_>>());
+    let mut item = Item::new(1, defs.get(scrap).unwrap(), 1, 0);
+    item.instance_data = Some(Box::new(ItemInstanceData { sub_entity: NetworkableId(phone), ..Default::default() }));
+    w.insert_resource(defs);
+    let e = w.resource::<NetIndex>().0[&NetId(phone)];
+    let origin = w.get::<Networkable>(e).unwrap().group.unwrap();
+    restored_under(w, e, owner);
+    regroup::update_world_entity_group(w, e);
+    assert_ne!(w.get::<Networkable>(e).unwrap().group, Some(origin), "the owner's cell is another one");
+    p.h.advance(Duration::from_millis(200));
+    let w = p.h.sim.world_mut();
+    // the map is too small for a viewer of the owner who doesn't see the origin
+    w.resource_mut::<Groups>().unsubscribe(origin, ConnId(1));
+    update_parent(w, &item, None);
+    assert_eq!(w.get::<Networkable>(e).unwrap().group, Some(origin));
+    assert_eq!(destroys(&p.h.advance(Duration::from_millis(5)), phone), 1, "unparented");
+    kill(p.h.sim.world_mut(), e);
+    assert_eq!(destroys(&p.h.advance(Duration::from_millis(5)), phone), 0, "killed at the origin");
+}
+
+/// `UnStick` clears `parentEntity`, also under a parent that lives on (BoatBuildingStation.UnStickExplosives).
+#[test]
+fn an_unstuck_restored_entity_has_no_parent() {
+    let mut p = player();
+    let parent = p.spawn(BARREL, Vec3::new(4.0, 0.0, 0.0));
+    let stuck = p.spawn(BARREL, Vec3::new(5.0, 0.0, 0.0));
+    let w = p.h.sim.world_mut();
+    let [host, e] = [parent, stuck].map(|id| w.resource::<NetIndex>().0[&NetId(id)]);
+    restored_under(w, e, parent);
+    w.entity_mut(e).insert(Parented { parent: host, bone: 0, local_pos: v3(1.0, 0.0, 0.0), local_rot: quat(0.0, 0.0, 0.0, 1.0) });
+    crate::weapons::explosive::stick::unstick(w, e);
+    assert_eq!(crate::children::parent_of(w, e), None);
+    assert!((crate::entity::bounds::world_frame(w, e).0.x - 5.0).abs() < 0.01, "where it is");
 }
 
 #[test]

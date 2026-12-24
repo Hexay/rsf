@@ -22,6 +22,13 @@ use crate::weapons::world_object::Parented;
 #[derive(Component, Debug, Clone, Copy)]
 pub struct BonePose(pub Pose);
 
+/// `parentEntity.Set(null)` on the loaded record: `parent_of` falls back to it once `Child` / `Parented` is gone.
+pub fn clear_saved_parent(world: &mut World, e: Entity) {
+    if let Some(mut r) = world.get_mut::<Restored>(e) {
+        r.0.parent = None;
+    }
+}
+
 /// port: BaseEntity.SetParent(BaseEntity,UInt32,Boolean,Boolean) — the bone's pose from truth
 /// bones.json. TODO: `OnParentChanging` here is Hopper's only (base rigidbody velocity and the other
 /// overrides: their own call sites or unported).
@@ -55,9 +62,7 @@ pub fn set_parent(world: &mut World, e: Entity, parent: Option<Entity>, bone: u3
     crate::determinism::spawnlog::parented(world, e, parent);
     let group = match parent.and_then(|p| Some((p, pose(world, p)?))) {
         None => {
-            if let Some(mut r) = world.get_mut::<Restored>(e) {
-                r.0.parent = None;
-            }
+            clear_saved_parent(world, e);
             if !world_stays {
                 set_pose(world, e, lp, lr);
             }
