@@ -73,6 +73,11 @@ pub fn sight_aim_cone(world: &mut World, gun: Entity) -> (f32, f32) {
     mul_and_sum(world, gun, |m| m.sight_aim_cone)
 }
 
+/// `ProjectileWeaponMod.Mult` of `SelectMagCap`'s scalars.
+pub fn magazine_capacity(world: &mut World, gun: Entity) -> f32 {
+    mul_and_sum(world, gun, |m| m.magazine_capacity).0
+}
+
 /// `ScaleRepeatDelay`'s (scale, offset): `SelectRepeatDelay`.
 pub fn repeat_delay(world: &mut World, gun: Entity) -> (f32, f32) {
     mul_and_sum(world, gun, |m| m.repeat_delay)

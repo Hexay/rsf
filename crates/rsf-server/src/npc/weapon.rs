@@ -35,7 +35,7 @@ pub fn add_mod(world: &mut World, weapon: &mut Item, shortname: &str) -> bool {
         return false;
     }
     if let Some(we) = entity_of(world, weapon.held_entity) {
-        crate::guns::magazine::mods_changed(world, we);
+        crate::guns::mods_changed::mods_changed(world, we);
     }
     if let (Some(me), Some(we)) = (entity_of(world, held_id), entity_of(world, weapon.held_entity)) {
         let bone = crate::entity::held_parent::default_bone(world, itemid);

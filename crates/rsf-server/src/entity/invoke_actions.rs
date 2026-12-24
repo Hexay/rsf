@@ -14,8 +14,6 @@ pub const CADENCE_ONLY: &[(&str, &str)] = &[
     ("BasePlayer.UpdateClanLastSeen", "run by clans::player"),
     ("DynamicNavMesh.FinishBuildingNavmesh", "lands Unity's navmesh build, nothing else"),
     ("BasePlayer.StatSave", "TODO"),
-    ("BaseProjectile.DelayedModSetup", "TODO"),
-    ("BaseProjectile.DelayedModsChanged", "TODO"),
     ("BoatAI.NightCheck", "TODO"),
     ("BoatBuildingStation.CheckAutoClose", "TODO"),
     ("Chicken.QueueEggDropCheck", "TODO: check that animal::chicken lays without it"),
@@ -63,6 +61,8 @@ pub(super) fn run(world: &mut World, a: InvokeAction) -> bool {
         crate::deep_sea::SERVER_TICK => crate::deep_sea::server_tick(world, e),
         crate::deep_sea_terrain::APPLY => crate::deep_sea_terrain::apply(world, e),
         crate::deployable::excavator::arm::PRODUCE => crate::deployable::excavator::arm::produce_resources(world, e),
+        crate::guns::mods_changed::SETUP => crate::guns::mods_changed::delayed_mod_setup(world, e),
+        crate::guns::mods_changed::CHANGED => crate::guns::mods_changed::delayed_mods_changed(world, e),
         "NPCShopKeeper.DelayedSleepEnd" => npc_end_sleeping(world, e),
         crate::npc::shopkeeper::GREETING => {
             crate::npc::shopkeeper::greeting(world, e);

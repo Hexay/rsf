@@ -1,0 +1,152 @@
+# botfarm repro script (docs/net/REPRO.md), bigmap, `up --bots 2`: a gun's mods and PlayerInventory.MoveItem's refusals.
+# Bot 0 fits and pulls an AK's silencer, flashlight, sight and extended magazine (loaded, in a box, main full), draws and
+# holsters it beside bot 1, then is refused: a looted restrained player, gear box, fuse box, workbench bin.
+# Three guns are left for a save: extended magazine, silencer only, no mod.
+god
+only 0 teleport -256 440
+only 1 teleport -253 440
+joined
+wait 3000
+only 1 give -839576748 1
+only 1 give -151838493 100
+only 1 move -839576748 belt
+only 0 clear 12
+only 0 give 1545779598 1
+only 0 console rsf.tag gun BaseProjectile
+only 0 give -1850571427 1
+only 0 give 952603248 1
+only 0 give 442289265 1
+only 0 give 2005491391 1
+only 0 give -1211166256 100
+only 0 give -75944661 1
+only 0 wield 1545779598
+only 0 console rsf.tag pa BasePlayer -256 0 440
+only 0 console rsf.tag pb BasePlayer -253 0 440
+only 0 move -1850571427 1545779598
+only 0 move 952603248 1545779598
+only 0 move 442289265 1545779598
+only 0 wield -75944661
+only 0 wield 1545779598
+only 0 move -1850571427 main
+only 0 move 2005491391 1545779598
+only 0 wield -75944661
+only 0 wield 1545779598
+# rounds past the smaller magazine come out into main
+only 0 console rsf.call gun TopUpAmmo
+only 0 move 2005491391 main
+only 0 move 2005491391 1545779598
+only 0 console rsf.call gun TopUpAmmo
+# a box: a mod out of it into the held gun, then the gun itself in it (its surplus rounds stay in the box)
+only 0 spawn box.wooden.large 2
+only 0 wait 1500
+only 0 move 442289265 main
+only 0 fill box.wooden.large 442289265 1
+only 0 rpc box.wooden.large StorageContainer.RPC_OpenLoot
+only 0 move 442289265 1545779598
+only 0 move 1545779598 loot
+only 0 move 2005491391 main
+only 0 move 2005491391 1545779598
+only 0 move 1545779598 main
+only 0 console inventory.endloot
+# a looted restrained player: the locked cuffs stay, the rest comes; unlocked they come too
+only 0 console rsf.tag cuffs Handcuffs
+only 0 console rsf.call cuffs SetLocked true pb
+only 0 console rsf.call pb SetPlayerFlag IsRestrained true
+only 0 rpc player BasePlayer.RPC_LootPlayer
+only 0 move -839576748 main loot
+only 0 move -151838493 main loot
+only 0 console inventory.endloot
+only 0 console rsf.call cuffs SetLocked false pb
+only 0 console rsf.call pb SetPlayerFlag IsRestrained true
+only 0 rpc player BasePlayer.RPC_LootPlayer
+only 0 move -839576748 main loot
+only 0 console inventory.endloot
+only 0 console rsf.call pb SetPlayerFlag IsRestrained false
+# gear box: open while unpowered, locked once powered with its gear in
+only 0 spawn gearbox 0 -256 446
+only 0 wait 1500
+only 0 console rsf.tag gb ItemRestrictedWheelSwitch
+only 0 give 479143914 2
+only 0 fill gearbox 479143914 1
+only 0 rpc gearbox StorageContainer.RPC_OpenLoot
+only 0 move 479143914 main loot
+only 0 console inventory.endloot
+only 0 fill gearbox 479143914 1
+only 0 console rsf.call gb SetFlagLocal Reserved8 true
+only 0 rpc gearbox StorageContainer.RPC_OpenLoot
+only 0 move 479143914 main loot
+only 0 console inventory.endloot
+# powergrid fuse box: only by a swap
+only 0 spawn powergrid_fusebox_small 0 -262 446
+only 0 wait 1500
+only 0 fill powergrid_fusebox_small -945548410 1
+only 0 rpc powergrid_fusebox_small StorageContainer.RPC_OpenLoot
+only 0 move -945548410 main loot
+only 0 console inventory.endloot
+# workbench: a recycle bin with something in it, then empty
+only 0 console workbench.skipclearancechecks true
+only 0 spawn workbench3.deployed 0 -250 446
+only 0 wait 1500
+only 0 fill workbench3.deployed -286541059 1 2
+only 0 rpc workbench3.deployed StorageContainer.RPC_OpenLoot
+only 0 give -151838493 50
+only 0 move -151838493 -286541059
+only 0 move -286541059 main loot
+only 0 move -151838493 main loot
+only 0 move -286541059 main loot
+only 0 console inventory.endloot
+# main and belt full: the surplus rounds are dropped
+only 0 console inventory.clearinventory
+only 0 wait 1500
+only 0 give 1545779598 1
+only 0 console rsf.tag full BaseProjectile
+only 0 give 2005491391 1
+only 0 wield 1545779598
+only 0 move 2005491391 1545779598
+only 0 console rsf.call full TopUpAmmo
+only 0 console rsf.dumpplayer
+only 0 console inventory.giveid 442289265 1
+only 0 console inventory.giveid 442289265 1
+only 0 console inventory.giveid 442289265 1
+only 0 console inventory.giveid 442289265 1
+only 0 console inventory.giveid 442289265 1
+only 0 console inventory.giveid 442289265 1
+only 0 console inventory.giveid 442289265 1
+only 0 console inventory.giveid 442289265 1
+only 0 console inventory.giveid 442289265 1
+only 0 console inventory.giveid 442289265 1
+only 0 console inventory.giveid 442289265 1
+only 0 console inventory.giveid 442289265 1
+only 0 console inventory.giveid 442289265 1
+only 0 console inventory.giveid 442289265 1
+only 0 console inventory.giveid 442289265 1
+only 0 console inventory.giveid 442289265 1
+only 0 console inventory.giveid 442289265 1
+only 0 console inventory.giveid 442289265 1
+only 0 console inventory.giveid 442289265 1
+only 0 console inventory.giveid 442289265 1
+only 0 console inventory.giveid 442289265 1
+only 0 console inventory.giveid 442289265 1
+only 0 console inventory.giveid 442289265 1
+only 0 console inventory.giveid 442289265 1
+only 0 console inventory.giveid 442289265 1
+only 0 console inventory.giveid 442289265 1
+only 0 console inventory.giveid 442289265 1
+only 0 console inventory.giveid 442289265 1
+only 0 console inventory.giveid 442289265 1
+only 0 rpc box.wooden.large StorageContainer.RPC_OpenLoot
+only 0 move 2005491391 loot
+only 0 wait 1000
+only 0 console inventory.endloot
+# three guns to save
+only 0 console inventory.clearinventory
+only 0 wait 1500
+only 0 give 1545779598 1
+only 0 give 2005491391 1
+only 0 move 2005491391 1545779598
+only 0 give 1318558775 1
+only 0 give -1850571427 1
+only 0 move -1850571427 1318558775
+only 0 give 1588298435 1
+only 0 give 818877484 1
+only 0 wait 3000

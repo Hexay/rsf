@@ -272,6 +272,8 @@ offline in milliseconds (no vanilla, no replay, no gate).
   re-walks pre's nodes (a fn may cut the edges or empty the statics it started from). A call over
   `cap` writes `{"skip":true}` so nesting survives (the replay drops those). PROBES-CONFIG.md § Size limits.
 - `pre.tdbl`: `Time.timeAsDouble` (`clk` holds only its float).
+- `info` on a pre player node: its `Connection.info` (`global.god`), which `replay vectors` takes from the client's Ready in the
+  tap.jsonl beside the probe.jsonl (crates/rsf-vectors/src/client_info.rs); the bench sets it on the lent connection.
 - `unrecorded` on a vector: callees the capture may have lost to inlining (PASSIVE-CAPTURE.md § Gotchas).
 - Capture: `tools/vectors-run.sh` (`SYSTEM=electricity`, `task vectors:capture`, under the vanilla
   lock) runs `data/scenarios/<system>.txt` on a deterministic vanilla (research/determinism-spike.md)

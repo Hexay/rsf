@@ -5,10 +5,15 @@ use crate::probe::{V, inventory};
 use crate::truth::projectile::WeaponFields;
 
 use super::magazine::{Magazine, weapon_fields};
+use super::reload::ReloadState;
 
 crate::part_fields!(Magazine {
     "primaryMagazine.capacity" => |h| h.capacity;
     "primaryMagazine.contents" => |h| h.contents;
+});
+
+crate::part_fields!(ReloadState {
+    "modsChangedInitialized" => |s| s.mods_hooked;
 });
 
 fn scale(w: &bevy_ecs::world::World, e: bevy_ecs::entity::Entity, f: fn(&WeaponFields) -> f32) -> Option<V> {

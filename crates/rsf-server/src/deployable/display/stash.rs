@@ -11,10 +11,8 @@ use crate::base::flags::RESERVED5;
 use crate::deployable::ctx::{self, Rpc};
 use crate::deployable::small::sail_stash_port as port;
 use crate::entity::bounds::{eyes_position, position};
-use crate::entity::groups::{Groups, SubscriberIndex, destroy_on};
 use crate::entity::net_cached::{net_cached, put_slot, take_slot};
 use crate::entity::rpc_server::RpcError;
-use crate::entity::save::should_network_to;
 use crate::entity::saved::LimitNetworking;
 use crate::entity::trigger_frame::prefab_trigger;
 use crate::entity::{NetId, NetIndex, Networkable};
@@ -106,17 +104,7 @@ pub fn remove_from_network_range(world: &mut World, e: Entity) {
     if world.get::<LimitNetworking>(e).is_some() {
         return;
     }
-    let Some(net) = world.get::<Networkable>(e).cloned() else { return };
-    world.entity_mut(e).insert(LimitNetworking);
-    let subs = net.group.map(|g| world.resource::<Groups>().subscribers(g).to_vec()).unwrap_or_default();
-    let index = world.resource::<SubscriberIndex>().0.clone();
-    let gone: Vec<_> = subs
-        .into_iter()
-        .filter(|c| index.get(c).is_some_and(|&v| !should_network_to(world, e, v)))
-        .collect();
-    if !gone.is_empty() {
-        destroy_on(world, &gone, net.id);
-    }
+    crate::entity::held::set_limit_networking(world, e, true);
     crate::entity::regroup::update_world_entity_group(world, e);
 }
 
