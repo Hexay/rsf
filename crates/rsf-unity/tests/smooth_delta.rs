@@ -1,5 +1,6 @@
 //! `Time.smoothDeltaTime` against vanilla's recorded one (data/ai-lives/clock.jsonl, det's fixed
 //! `deltaTime` of 1/32 from a cleared clock).
+#![allow(clippy::unwrap_used)]
 
 use rsf_unity::time::SmoothDelta;
 

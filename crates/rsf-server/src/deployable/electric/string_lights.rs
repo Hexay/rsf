@@ -184,7 +184,7 @@ pub fn add_point(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
     Ok(())
 }
 
-/// port: StringLights.CheckValidPlacement(position, 0.1f, 1218510849)
+/// port: StringLights.CheckValidPlacement(Vector3,float,int)
 #[crate::probe::hit]
 fn valid_placement(world: &World, at: Vec3) -> bool {
     let near = crate::weapons::explosive::radius::vis_entities(world, at, 0.1, PLACEMENT_MASK);
