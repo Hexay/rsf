@@ -87,8 +87,8 @@ and past `reloadTime`: the driver's `InSafeZone` (SERVER-WORLD.md § Safe zones)
 launched nothing tells the driver `TorpedoFireFailed`, at most every 0.5 s) and `LightToggle`
 (the driver's `Reserved5`). The launch (`engine/torpedo.rs`): the storage's last loaded
 torpedo's `ItemModProjectile` prefab via `fire_projectile`, then `UseItem`; a used-up torpedo
-stays listed at 0 until DoRemoves (`removes::queue_loot`), so `HasAmmo`/`Reserved6` still sees
-it. The firing point is truth components.json's `TorpedoFiringPoint` pose (tools/truth
+stays listed at 0, slotless and unsaved, until DoRemoves (`removes::queue_loot`), so `HasAmmo`/`Reserved6`
+still sees it. The firing point is truth components.json's `TorpedoFiringPoint` pose (tools/truth
 `VehicleDump`); `TorpedoServerProjectile.InitializeVelocity`'s turn (`fire_projectile.rs`
 `torpedo_inaccuracy`: `Lerp(shallow, deep, InverseLerp(cutoff, cutoff + 2, depth))` degrees about
 up, a `Vector3Ex.GetWithInaccuracy` draw on the server stream; depth under the ocean at rest).

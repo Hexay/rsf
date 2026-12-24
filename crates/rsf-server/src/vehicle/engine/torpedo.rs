@@ -66,17 +66,19 @@ pub fn use_storage_item(world: &mut World, storage: Entity, uid: u64) {
     use_storage_item_amount(world, storage, uid, 1);
 }
 
-/// `Item.UseItem(amount)` on a storage's item; used up, it is `Remove`d (its held entity
-/// killed) but stays listed at 0 until DoRemoves (`HasAmmo`, Reserved6, still sees it).
+/// `Item.UseItem(amount)` on a storage's item: dirty when some is left; used up, it is `Remove`d (its held
+/// entity killed) and stays listed at 0 until DoRemoves (`HasAmmo`, Reserved6, still sees it).
 pub fn use_storage_item_amount(world: &mut World, storage: Entity, uid: u64, amount: i32) {
     let n = crate::plugins::item_hooks::item_use_in(world, storage, uid, amount);
     let Some(mut c) = world.get_mut::<LootInventory>(storage) else { return };
     let Some(i) = c.0.items.iter().position(|i| i.uid == uid) else { return };
     let used_up = crate::item::take::use_item(&mut c.0.items[i], n);
-    c.0.dirty = true;
-    if used_up {
-        c.0.items[i].amount = 0;
-        let item = c.0.items[i].clone();
+    if !used_up {
+        c.0.dirty |= n > 0;
+        return;
+    }
+    let item = c.0.items[i].clone();
+    if item.position != -1 {
         crate::building::pay::remove_item(world, &item);
         crate::item::removes::queue_loot(world, storage, uid);
     }

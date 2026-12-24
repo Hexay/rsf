@@ -127,7 +127,19 @@ impl Item {
         self.flags & f != 0
     }
 
-    /// port: Item.isBroken — a conditioned item at zero condition.
+    /// The state `Item.Remove` leaves: no amount, no slot; the container lists it until DoRemoves.
+    pub fn set_removed(&mut self) {
+        self.amount = 0;
+        self.position = -1;
+    }
+
+    /// port: Item.IsValid — `removeTime` isn't kept: a listed item has a slot, a removed one doesn't.
+    #[crate::probe::hit]
+    pub fn is_valid(&self) -> bool {
+        self.amount != 0 || self.position != -1
+    }
+
+    /// port: Item.isBroken —a conditioned item at zero condition.
     #[crate::probe::hit]
     pub fn is_broken(&self) -> bool {
         self.condition.is_some_and(|(c, _)| c <= 0.0)
