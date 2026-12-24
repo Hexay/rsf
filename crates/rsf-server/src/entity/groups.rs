@@ -34,6 +34,20 @@ impl Groups {
         self.subscribers.get(&group).map_or(&[], Vec::as_slice)
     }
 
+    /// `Group.subscribers`: null until the group's first subscriber, an empty list after its last.
+    pub fn subscriber_list(&self, group: u32) -> Option<&[ConnId]> {
+        self.subscribers.get(&group).map(Vec::as_slice)
+    }
+
+    /// The vector bench's: a list without anyone in it, and every such list gone again.
+    pub fn open_subscriber_list(&mut self, group: u32) {
+        self.subscribers.entry(group).or_default();
+    }
+
+    pub fn drop_empty_subscriber_lists(&mut self) {
+        self.subscribers.retain(|_, v| !v.is_empty());
+    }
+
     /// Every group `conn` is subscribed to, by id.
     pub fn groups_of(&self, conn: ConnId) -> Vec<u32> {
         self.subscribers
@@ -112,7 +126,9 @@ impl Groups {
     /// port: Network.Visibility.Subscriber.Unsubscribe (`Group.subscribers` is a List)
     #[crate::probe::hit]
     pub fn unsubscribe(&mut self, group: u32, conn: ConnId) {
-        remove(&mut self.subscribers, group, conn);
+        if let Some(v) = self.subscribers.get_mut(&group) {
+            v.retain(|c| *c != conn);
+        }
     }
 }
 
@@ -121,15 +137,6 @@ impl Groups {
 pub fn list_hash_set_remove<T: PartialEq>(v: &mut Vec<T>, x: T) {
     if let Some(i) = v.iter().position(|y| *y == x) {
         v.swap_remove(i);
-    }
-}
-
-fn remove<T: PartialEq>(map: &mut BTreeMap<u32, Vec<T>>, group: u32, x: T) {
-    if let Some(v) = map.get_mut(&group) {
-        v.retain(|y| *y != x);
-        if v.is_empty() {
-            map.remove(&group);
-        }
     }
 }
 
@@ -234,11 +241,11 @@ pub fn switch_group_then(world: &mut World, e: Entity, new: u32, on_change: impl
             Some(o) => diff(g.subscribers(o), g.subscribers(new)),
         }
     };
-    for conn in entered {
-        queue_for(world, conn, id);
+    if old.is_some() || !entered.is_empty() {
+        on_network_subscribers_enter(world, e, &entered);
     }
-    if !left.is_empty() {
-        destroy_on(world, &left, id);
+    if old.is_some() {
+        on_network_subscribers_leave(world, e, &left);
     }
     true
 }
@@ -317,20 +324,29 @@ pub fn leave_visibility(outbox: &mut Outbox, conn: ConnId, group: u32) {
     outbox.send_payload(conn, &GroupDestroy(group), SendInfo::RELIABLE);
 }
 
-/// port: BaseNetworkable.OnNetworkSubscribersEnter (one viewer) — `QueueUpdate(NetworkQueue.Update)`:
+/// port: BaseNetworkable.OnNetworkSubscribersEnter — `QueueUpdate(NetworkQueue.Update)` for each:
 /// the update queue, not the SnapshotQueue.
 #[crate::probe::hit]
-pub fn queue_for(world: &mut World, conn: ConnId, id: NetId) {
-    let Some(&viewer) = world.resource::<SubscriberIndex>().0.get(&conn) else {
-        return;
-    };
-    if let Some(mut sub) = world.get_mut::<Subscriber>(viewer) {
-        sub.update_queue.add(id);
+pub fn on_network_subscribers_enter(world: &mut World, e: Entity, connections: &[ConnId]) {
+    let Some(id) = world.get::<Networkable>(e).map(|n| n.id) else { return };
+    for conn in connections {
+        let Some(&viewer) = world.resource::<SubscriberIndex>().0.get(conn) else { continue };
+        if let Some(mut sub) = world.get_mut::<Subscriber>(viewer) {
+            sub.update_queue.add(id);
+        }
     }
 }
 
 /// port: BaseNetworkable.OnNetworkSubscribersLeave
 #[crate::probe::hit]
+pub fn on_network_subscribers_leave(world: &mut World, e: Entity, connections: &[ConnId]) {
+    let Some(id) = world.get::<Networkable>(e).map(|n| n.id) else { return };
+    if !connections.is_empty() {
+        destroy_on(world, connections, id);
+    }
+}
+
+/// `EntityDestroy` of `id`, mode None, to `conns`.
 pub fn destroy_on(world: &mut World, conns: &[ConnId], id: NetId) {
     let msg = EntityDestroy {
         id: id.0,

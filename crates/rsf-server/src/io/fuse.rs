@@ -18,6 +18,15 @@ fn loss_per_sec(world: &World, e: Entity) -> f32 {
         .unwrap_or(0.0) as f32
 }
 
+/// port: ItemBasedFlowRestrictor.CanMoveFrom
+#[crate::probe::hit]
+pub fn can_move_from(world: &World, e: Entity) -> bool {
+    let set = |name: &str| crate::deployable::ctx::prefab(world, e).and_then(|p| p.io.as_ref()?.get(name)?.as_bool()).unwrap_or(false);
+    !set("lockInventoryWhenItemPresent")
+        || (set("lockOnlyWithPower") && !crate::emit::live::getters::io_is_powered(world, e))
+        || !has_passthrough_item(world, e)
+}
+
 /// port: ItemBasedFlowRestrictor.HasPassthroughItem (GetPassthroughItem)
 /// port: ItemBasedFlowRestrictor.GetPassthroughItem — slot 0's item, valid and not broken.
 #[crate::probe::hit]
