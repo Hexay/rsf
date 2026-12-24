@@ -53,6 +53,8 @@ struct Raw {
     flags: String,
     #[serde(rename = "itemType", default)]
     item_type: String,
+    #[serde(rename = "amountType", default)]
+    amount_type: String,
     condition: Option<RawCondition>,
     #[serde(default)]
     components: Vec<serde_json::Map<String, serde_json::Value>>,
@@ -178,6 +180,7 @@ impl ItemDefinitions {
                 } else {
                     contents::GENERIC
                 },
+                genetics: r.amount_type == "Genetics",
                 max_condition: r.condition.as_ref().filter(|c| c.enabled).map(|c| c.max),
                 condition_max: r.condition.as_ref().map_or(0.0, |c| c.max),
                 found_condition: r.condition.as_ref().and_then(|c| c.found).map_or((1.0, 1.0), |f| (f.min, f.max)),

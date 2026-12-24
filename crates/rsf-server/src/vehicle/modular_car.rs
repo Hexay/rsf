@@ -1,9 +1,14 @@
 //! A spawned `ModularCar`'s items: the `ModularVehicleInventory` (module and chassis containers,
 //! the chassis item), a module item before each preset module's entity (the car's template
 //! children), and the admin bonus (fuel, engine parts). A loaded car's: `modular_load`. Module
-//! editing and the lift are not ported.
+//! editing on a lift: `edit`.
 
+pub mod edit;
+mod lift_fields;
+pub mod lift_hold;
 pub mod lock;
+pub(crate) mod vector;
+pub(crate) mod vector_items;
 
 use bevy_ecs::prelude::*;
 
@@ -114,9 +119,8 @@ pub fn before_module(world: &mut World, car: Entity, module: u32, socket: Option
 }
 
 /// port: BaseModularVehicle.SetUpModule — `InitializeHealth(item condition)` (the template
-/// child's own saved health is the truth run's roll), a network update when below max, and its
-/// OnHealthChanged's RefreshConditionals.
-#[crate::probe::hit]
+/// child's own saved health is the truth run's roll) and a network update when below max.
+#[crate::probe::hit(vector = vector::set_up)]
 pub fn set_up_module(world: &mut World, module: Entity, condition: f32) {
     let max = super::prefab(world, module).map(|i| i.id).and_then(|id| crate::combat::hurt::vehicle_module_max_health(world, id));
     if crate::combat::hurt::store_health(world, module, condition).is_none() {
@@ -126,6 +130,10 @@ pub fn set_up_module(world: &mut World, module: Entity, condition: f32) {
     if max.is_some_and(|m| condition < m) {
         world.entity_mut(module).insert(NetworkDirty);
     }
+}
+
+/// The invoked ModuleEntityAdded's RefreshConditionals, which sees the item's health.
+pub fn refresh_after_set_up(world: &mut World, module: Entity) {
     if let Some(car) = crate::entity::bounds::parent_entity(world, module) {
         super::conditionals::refresh_car(world, car);
         super::conditionals::camper::post_conditional_refresh(world, module);

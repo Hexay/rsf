@@ -95,18 +95,34 @@ pub fn server_init(world: &mut World, e: Entity) {
 /// ItemBasedFlowRestrictor / PowergridFuseBox.RPC_OpenLoot. `false`: `target` has none.
 #[crate::probe::hit]
 pub fn rpc_open_loot(world: &mut World, player: Entity, target: Entity) -> bool {
-    let Some(f) = fields(world, target).filter(|f| !f.own_loot) else { return false };
+    let lift = crate::deployable::car_lift::loot::is_lift(world, target);
+    let Some(f) = fields(world, target).filter(|f| lift || !f.own_loot) else { return false };
     if !crate::rpc_surface::guards::test(world, player, target, panel::RPC_OPEN_LOOT, crate::rpc_surface::Guard::IsVisible(3.0))
         || world.get::<LootInventory>(target).is_none()
         || !super::pickup::can_interact(world, player)
     {
         return true;
     }
-    crate::io::biofuel::player_open_loot(world, target);
-    if f.kind == IoKind::ContainerIo
-        &&(crate::plugins::hooks::can_loot_entity(world, player, target) || !can_open(world, player, target))
-    {
+    if lift {
+        crate::deployable::car_lift::loot::player_open_loot(world, player, target);
         return true;
+    }
+    crate::io::biofuel::player_open_loot(world, target);
+    open(world, player, target, &f);
+    true
+}
+
+/// port: ContainerIOEntity.PlayerOpenLoot — `false`: a gate refused.
+#[crate::probe::hit]
+pub fn player_open_loot(world: &mut World, player: Entity, target: Entity) -> bool {
+    world.get::<LootInventory>(target).is_some() && fields(world, target).is_some_and(|f| open(world, player, target, &f))
+}
+
+fn open(world: &mut World, player: Entity, target: Entity, f: &ContainerIoFields) -> bool {
+    if f.kind == IoKind::ContainerIo
+        && (crate::plugins::hooks::can_loot_entity(world, player, target) || !can_open(world, player, target))
+    {
+        return false;
     }
     panel::clear(world, player);
     super::fridge::on_start_being_looted(world, target, player);
@@ -148,7 +164,8 @@ fn can_open(world: &mut World, player: Entity, e: Entity) -> bool {
         crate::base::toast(world, player, 5, CONTAINER_LOCKED);
         return false;
     }
-    true
+    // PlayerLoot.StartLootingEntity
+    !crate::deployable::ctx::is(world, e, "ModularCarGarage") || crate::deployable::car_lift::loot::can_be_looted(world, e)
 }
 
 /// `PlayerStoppedLooting` of the fuse boxes is empty: `Open` stays set.

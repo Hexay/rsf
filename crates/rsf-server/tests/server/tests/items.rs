@@ -1,11 +1,16 @@
 //! Container operations on plain data: Item.MoveToContainer, SplitItem, CanStack, GiveItem.
 
+use rsf_proto::generated::protobuf::ItemInstanceData;
+
+use crate::clocks::refrigeration::{IN_REFRIGERATED_CONTAINER, REFRIGERATED};
 use crate::item::container::Accept;
 use crate::item::container_flags::{BELT as BELT_FLAG, CLOTHING, IS_PLAYER};
+use crate::item::give::split_item;
+use crate::item::item_flags::IS_LOCKED;
 use crate::item::moves::{BELT, Containers, MAIN, MoveOpts, Moving, WEAR};
 use crate::item::{Item, ItemContainer, OWNERSHIP_BORN};
 use crate::testing::synthetic_truth;
-use crate::truth::ItemDefinitions;
+use crate::truth::{ItemDefinition, ItemDefinitions};
 
 fn defs() -> ItemDefinitions {
     synthetic_truth().items
@@ -145,6 +150,26 @@ fn split_takes_a_new_uid_and_keeps_the_rest() {
         (part.uid, part.amount, c.item(1).unwrap().amount),
         (9, 30, 70)
     );
+}
+
+#[test]
+fn a_split_part_keeps_genes_and_spoiling_but_no_lock() {
+    let def = |itemid, genetics, spoil_hours| ItemDefinition { itemid, stackable: 50, genetics, spoil_hours, ..Default::default() };
+    let (clone, meat, crude) = (def(1, true, None), def(2, false, Some(48.0)), def(3, false, None));
+    let d = ItemDefinitions::new([clone.clone(), meat.clone(), crude.clone()]);
+    let data = ItemInstanceData { data_int: 7, data_float: 90.0, refrigerated_seconds: 5.0, ..Default::default() };
+    let split = |def: &ItemDefinition| {
+        let mut src = Item::new(1, def, 20, 0);
+        src.instance_data = Some(Box::new(data.clone()));
+        src.flags = IS_LOCKED | REFRIGERATED | IN_REFRIGERATED_CONTAINER;
+        let part = split_item(&d, &mut src, 5, 9, None).unwrap();
+        assert_eq!((src.amount, src.flags), (15, IS_LOCKED | REFRIGERATED | IN_REFRIGERATED_CONTAINER));
+        (part.flags, part.instance_data.map(|i| *i))
+    };
+    assert_eq!(split(&clone), (0, Some(ItemInstanceData { data_int: 7, ..Default::default() })));
+    let spoiling = ItemInstanceData { data_float: 90.0, refrigerated_seconds: 5.0, ..Default::default() };
+    assert_eq!(split(&meat), (REFRIGERATED | IN_REFRIGERATED_CONTAINER, Some(spoiling)));
+    assert_eq!(split(&crude), (0, None));
 }
 
 #[test]

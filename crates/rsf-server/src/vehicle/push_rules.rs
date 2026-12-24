@@ -38,7 +38,7 @@ pub fn can_push_now(world: &mut World, pusher: Entity, target: Entity) -> bool {
     } else if is(w, target, "PlayerHelicopter") {
         player_helicopter(w, pusher, target)
     } else if is(w, target, "BaseModularVehicle") {
-        modular_vehicle(w, pusher, target)
+        modular_vehicle(w, pusher, target) && !super::modular_car::lift_hold::is_editable_now(world, target)
     } else if is(w, target, "Ballista") {
         siege_weapon(w, pusher, target) && !gun_mounted(world, target)
     } else if is(w, target, "Catapult") {
@@ -82,8 +82,7 @@ fn ground_vehicle(world: &World, pusher: Entity, target: Entity) -> bool {
         && !is_standing_on_entity(world, pusher, target, DETAILED)
 }
 
-/// port: BaseModularVehicle.CanPushNow — TODO `IsEditableNow` (a car
-/// lift's `inEditableLocation`): never.
+/// port: BaseModularVehicle.CanPushNow — less its `IsEditableNow` (`can_push_now`).
 /// port: ModularCar.CanPushNow
 #[crate::probe::hit]
 fn modular_vehicle(world: &World, pusher: Entity, target: Entity) -> bool {

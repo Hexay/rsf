@@ -1,0 +1,67 @@
+# Modular car lifts (docs/server/VEHICLES.md § Car lift): A, on flat terrain, takes a finished car through opening, power lost
+# midway, a reversal midway, a mount, a player in its zone and the car's death; B, unpowered, a bare chassis
+# up and destroyed on the third try; C, a chassis given its cockpit, a lock, then the lift killed under it; D the
+# lift killed under a bare chassis; E an empty lift up and down, then its clip sampled; F and G keep their cars
+# for the end save (car-lift-load.txt). Run: RSF_TAP_LIFT=1 SYSTEM=car-lift FRAMES=auto PROBES=data/vector-probes/server/car-lift.toml
+1 ai.think false
+32 rsf.spawn A "assets/prefabs/deployable/modular car lift/electrical.modularcarlift.deployed.prefab" 13 -123
+32 rsf.spawn gA assets/prefabs/deployable/playerioents/generators/generator.small.prefab 13 -118
+32 rsf.spawn pA assets/prefabs/player/player.prefab 13 -125.2
+32 rsf.spawn B "assets/prefabs/deployable/modular car lift/electrical.modularcarlift.deployed.prefab" 3 -123 0 2.5
+32 rsf.spawn C "assets/prefabs/deployable/modular car lift/electrical.modularcarlift.deployed.prefab" 23 -123 0 2.5
+32 rsf.spawn gC assets/prefabs/deployable/playerioents/generators/generator.small.prefab 23 -118
+32 rsf.spawn pC assets/prefabs/player/player.prefab 23 -125.2 0 2.5
+32 rsf.spawn D "assets/prefabs/deployable/modular car lift/electrical.modularcarlift.deployed.prefab" 3 -111 0 2.5
+32 rsf.spawn E "assets/prefabs/deployable/modular car lift/electrical.modularcarlift.deployed.prefab" 23 -111 0 2.5
+32 rsf.spawn gE assets/prefabs/deployable/playerioents/generators/generator.small.prefab 28 -107
+32 rsf.spawn pE assets/prefabs/player/player.prefab 23 -113.2 0 2.5
+32 rsf.spawn F "assets/prefabs/deployable/modular car lift/electrical.modularcarlift.deployed.prefab" 13 -111 30 2.5
+32 rsf.spawn gF assets/prefabs/deployable/playerioents/generators/generator.small.prefab 13 -104
+32 rsf.spawn G "assets/prefabs/deployable/modular car lift/electrical.modularcarlift.deployed.prefab" 33 -123 0 2.5
+32 rsf.spawn gG assets/prefabs/deployable/playerioents/generators/generator.small.prefab 33 -118
+40 rsf.wire gA 0 A 0
+40 rsf.wire gC 0 C 0
+40 rsf.wire gE 0 E 0
+40 rsf.wire gF 0 F 0
+40 rsf.wire gG 0 G 0
+64 rsf.spawn cA assets/content/vehicles/modularcar/admin_prefabs/2_modules/car_2mod_01.prefab 13.2 -122.9 97 0.6
+64 rsf.spawn cB assets/content/vehicles/modularcar/car_chassis_3module.entity.prefab 3.1 -123 90 3.1
+64 rsf.spawn cC assets/content/vehicles/modularcar/car_chassis_3module.entity.prefab 23 -122.9 265 3.1
+64 rsf.spawn cD assets/content/vehicles/modularcar/car_chassis_3module.entity.prefab 3 -111 90 3.1
+64 rsf.spawn cF assets/content/vehicles/modularcar/car_chassis_3module.entity.prefab 13 -111 295 3.1
+64 rsf.spawn cG assets/content/vehicles/modularcar/admin_prefabs/2_modules/car_2mod_01.prefab 33 -123 90 3.1
+# A
+300 rsf.call A PlayerOpenLoot pA
+400 rsf.call A PlayerStoppedLooting pA
+464 rsf.call A PlayerOpenLoot pA
+476 rsf.call gA Kill
+560 rsf.spawn gA2 assets/prefabs/deployable/playerioents/generators/generator.small.prefab 13 -117
+564 rsf.wire gA2 0 A 0
+620 rsf.call A PlayerOpenLoot pA
+632 rsf.call A PlayerStoppedLooting pA
+700 rsf.call cA AttemptMount pA False
+760 rsf.call pA EnsureDismounted
+840 rsf.spawn pO assets/prefabs/player/player.prefab 16.1 -123
+900 rsf.call pO Kill
+960 rsf.call A PlayerOpenLoot pA
+1000 rsf.call cA Kill
+# B
+200 rsf.rpcstr B pA RPC_StartDestroyingChassis x
+240 rsf.rpcstr B pA RPC_StopDestroyingChassis x
+280 rsf.rpcstr B pA RPC_StartDestroyingChassis x
+# C
+240 rsf.give cC vehicle.1mod.cockpit.with.engine 1 0
+400 rsf.rpcstr C pC RPC_StartKeycodeEntry x
+440 rsf.rpcstr C pC RPC_DiedWithKeypadOpen x
+480 rsf.give pC metal.fragments 500
+500 rsf.rpcstr C pC RPC_RequestAddLock 1234
+520 rsf.rpcstr C pC RPC_RequestNewCode 4321
+540 rsf.rpcstr C pC RPC_RequestRemoveLock x
+600 rsf.call C Kill
+# D
+300 rsf.call D Kill
+# E
+200 rsf.call E PlayerOpenLoot pE
+300 rsf.call E PlayerStoppedLooting pE
+700 rsf.dumplift E
+1120 rsf.end

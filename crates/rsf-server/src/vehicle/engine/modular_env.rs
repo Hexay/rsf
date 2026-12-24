@@ -11,8 +11,8 @@ use rsf_vehicle::module_storage::StorageEnv;
 use super::env::WorldEnv;
 
 impl ModularEnv for WorldEnv<'_> {
-    fn could_be_edited(&mut self, _ent: u64) -> bool {
-        unimplemented!("BaseModularVehicle.CouldBeEdited")
+    fn could_be_edited(&mut self, ent: u64) -> bool {
+        self.ent(ent).is_some_and(|car| crate::vehicle::modular_car::lift_hold::could_be_edited(self.world, car))
     }
 
     fn attached_modules(&mut self, ent: u64) -> Vec<u64> {

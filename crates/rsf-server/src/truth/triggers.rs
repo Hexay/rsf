@@ -158,7 +158,7 @@ impl Components {
 }
 
 /// The trigger reference fields read (`entity::trigger_port::prefab_layers`).
-pub const REF_FIELDS: [&str; 4] = ["targetTrigger", "myTrigger", "motionTrigger", "DescendingHurtTrigger"];
+pub const REF_FIELDS: [&str; 5] = ["targetTrigger", "myTrigger", "motionTrigger", "DescendingHurtTrigger", "playerTrigger"];
 
 /// One prefab's non-null [`REF_FIELDS`] (entities.json `"<Type>:<GameObject>"`): (field,
 /// reference, index into its `Components::trigger_records`).

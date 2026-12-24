@@ -143,6 +143,8 @@ pub struct Fields {
     pub note_played_stat: Option<String>,
     /// `DestroyOutsideMonument.checkEvery` of a carrier (`destroy_outside`).
     pub destroy_outside_every: Option<f32>,
+    /// ModularCarGarage's platform (`car_lift`).
+    pub car_lift: Option<Box<super::car_lift::CarLiftDef>>,
     /// Set for every `BaseCombatEntity` and `BaseMelee`.
     pub combat: Option<CombatFields>,
     pub melee: Option<MeleeFields>,
@@ -287,6 +289,7 @@ impl Fields {
             }
         });
         Self {
+            car_lift: None,
             combat,
             melee,
             resource,

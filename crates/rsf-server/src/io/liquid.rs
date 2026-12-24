@@ -172,6 +172,15 @@ pub fn mirror(world: &mut World, e: Entity) {
     }
 }
 
+/// `OnItemAddedOrRemoved` now, not at the next [`poll`]: `e`'s slot 0 changed inside a call.
+pub fn sync(world: &mut World, e: Entity) {
+    let Some(id) = super::node_id(world, e) else { return };
+    if slot0_ref(world, e) != node_item(world, id) {
+        let has = slot0(world, e);
+        with_io(world, |io| rsf_io::liquid::set_item(io, id, has));
+    }
+}
+
 /// Per frame, before the IO queues: a container whose slot 0 changed outside the graph tells it.
 pub fn poll(world: &mut World) {
     let nodes: Vec<(u64, Entity)> = {

@@ -296,7 +296,7 @@ fn build_nodes(world: &mut World, v: &Vector, loaded: Option<&ProtoEntity>) -> R
         crate::lifecycle::server_init(world, e);
         crate::lifecycle::spawned(world, e);
     }
-    Ok(())
+    crate::vehicle::modular_car::vector_items::restore(world, v)
 }
 
 /// A saved node's recorded `transform.rotation` as the quaternion its transform holds: the save

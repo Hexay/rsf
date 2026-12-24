@@ -40,6 +40,7 @@ pub fn server_init(world: &mut World, e: Entity) {
     crate::entity::invoke_fixed::server_init(world, e);
     crate::deployable::server_init(world, e);
     crate::io::spawn::server_init(world, e);
+    crate::deployable::car_lift::server_init(world, e);
     crate::loot::fridge::server_init(world, e);
     crate::entity::init_flags::server_init(world, e);
     crate::io::industrial::server_init(world, e);

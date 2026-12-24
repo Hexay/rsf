@@ -34,20 +34,17 @@ fn sources() -> invoke_scan::Sources {
 const IO_OPEN: &[(&str, &str)] = &[
     ("ElectricGenerator.ForcePuzzleReset", "on InvokeHandler (spawn_group::invokes)"),
     ("PhoneController.WatchForDisconnects", "a display timer (deployable::media)"),
-    ("ModularCarGarage.MoveLiftUp", "TODO: the car lift isn't wired"),
-    ("ModularCarGarage.MoveLiftDown", "TODO: the car lift isn't wired"),
-    ("FinishDestroyingChassis", "TODO: the car lift isn't wired"),
 ];
 
 /// rsf-io's own handler: what it queues against `tick::run_invoke`, and what that hands the host
-/// (`Io::host_invokes`) against `io::with_io_lent`.
+/// (`Io::host_invokes`) against `io::with_io_world`.
 #[test]
 fn every_io_invoke_has_an_action() {
     let src = sources();
     let queued = src.reaching("rsf-io/src/invoke.rs", "queue", 2, true, &["rsf-io", "rsf-server/src/io"]);
     let run = [("rsf-io/src/tick.rs", "run_invoke"), ("rsf-io/src/device/virt.rs", "run_invoke")];
     let host = src.pushed("host_invokes");
-    let hosted = [("rsf-server/src/io/mod.rs", "with_io_lent"), ("rsf-server/src/io/device.rs", "host_invoke")];
+    let hosted = [("rsf-server/src/io/mod.rs", "with_io_world"), ("rsf-server/src/io/device.rs", "host_invoke")];
     let mut missing = Vec::new();
     for (scan, to) in [(queued, run), (host, hosted)] {
         let known: BTreeSet<String> = to.iter().flat_map(|(file, name)| src.arms(file, name)).collect();

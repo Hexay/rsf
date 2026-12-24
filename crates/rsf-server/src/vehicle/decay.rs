@@ -58,11 +58,10 @@ fn model<T>(world: &World, e: Entity, f: impl FnOnce(&Model) -> T) -> Option<T> 
 }
 
 /// port: ModularCar.DecayTick
-/// TODO(exact): `immuneToDecay` (a car on a powered lift; the lift is not wired).
 #[crate::probe::hit]
 fn modular_car(world: &mut World, e: Entity) {
     let Some(last_on) = model(world, e, |v| v.car.last_engine_on_time) else { return };
-    if flags::has(world, e, flags::ON) || crate::determinism::start::time(world) < last_on + 600.0 {
+    if flags::has(world, e, flags::ON) || crate::vehicle::modular_car::lift_hold::immune_to_decay(world, e) || crate::determinism::start::time(world) < last_on + 600.0 {
         return;
     }
     if is_dead(world, e) {
