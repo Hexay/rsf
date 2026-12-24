@@ -155,11 +155,14 @@ fn det_frame(world: &World) -> Option<u64> {
 fn run(world: &mut World, f: u64, complete: bool) {
     doorflags::with_nav(world, |w, g, nav| g.reassert_once(w, nav));
     let Some(mut ai) = world.remove_resource::<crate::npc::brain::NpcAi>() else { return };
-    let added = ai.nav.as_mut().map(|nav| queue::tick(world, nav.get_mut(), &mut ai.ind, f)).unwrap_or_default();
+    let landed = ai.nav.as_mut().map(|nav| queue::tick(world, nav.get_mut(), &mut ai.ind, f)).unwrap_or_default();
     world.insert_resource(ai);
     doorflags::with_nav(world, |w, g, nav| {
         if let Some(b) = w.get_resource::<queue::TileBuilder>() {
-            for (n, t) in added {
+            for i in landed.boot {
+                g.reassert_boot(w, nav, &b.grid(Some(i)).p.bounds);
+            }
+            for (n, t) in landed.added {
                 g.on_tile_built(w, b.grid(n), t);
             }
         }
