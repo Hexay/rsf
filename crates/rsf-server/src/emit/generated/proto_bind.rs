@@ -54,6 +54,7 @@ impl T_Facepunch_Pool for crate::emit::bind::EcsCx<'_> {
     fn Facepunch_Pool__Get__ProtoBuf_StabilityEntity(&mut self) -> H { self.new_msg::<P::StabilityEntity>() }
     fn Facepunch_Pool__Get__ProtoBuf_StorageBox(&mut self) -> H { self.new_msg::<P::StorageBox>() }
     fn Facepunch_Pool__Get__ProtoBuf_Telephone(&mut self) -> H { self.new_msg::<P::Telephone>() }
+    fn Facepunch_Pool__Get__ProtoBuf_VehicleLift(&mut self) -> H { self.new_msg::<P::VehicleLift>() }
     fn Facepunch_Pool__Get__ProtoBuf_VendingMachineStats(&mut self) -> H { self.new_msg::<P::VendingMachineStats>() }
     fn Facepunch_Pool__Get__ProtoBuf_VineMountable(&mut self) -> H { self.new_msg::<P::VineMountable>() }
     fn Facepunch_Pool__Get__ProtoBuf_WantedPoster(&mut self) -> H { self.new_msg::<P::WantedPoster>() }
@@ -213,6 +214,7 @@ impl T_ProtoBuf_Entity for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_Entity__stabilityEntity(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.stability_entity) }
     fn ProtoBuf_Entity__storageBox(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.storage_box) }
     fn ProtoBuf_Entity__telephone(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.telephone) }
+    fn ProtoBuf_Entity__vehicleLift(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.vehicle_lift) }
     fn ProtoBuf_Entity__vendingMachine(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.vending_machine) }
     fn ProtoBuf_Entity__vendingMachineStats(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.vending_machine_stats) }
     fn ProtoBuf_Entity__vineMountable(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::Entity| &mut m.vine_mountable) }
@@ -263,6 +265,7 @@ impl T_ProtoBuf_Entity for crate::emit::bind::EcsCx<'_> {
     fn set_ProtoBuf_Entity__stabilityEntity(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.stability_entity, v) }
     fn set_ProtoBuf_Entity__storageBox(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.storage_box, v) }
     fn set_ProtoBuf_Entity__telephone(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.telephone, v) }
+    fn set_ProtoBuf_Entity__vehicleLift(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.vehicle_lift, v) }
     fn set_ProtoBuf_Entity__vendingMachine(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.vending_machine, v) }
     fn set_ProtoBuf_Entity__vendingMachineStats(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.vending_machine_stats, v) }
     fn set_ProtoBuf_Entity__vineMountable(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::Entity| &mut m.vine_mountable, v) }
@@ -569,6 +572,16 @@ impl T_ProtoBuf_VectorList for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_VectorList__new(&mut self) -> H { self.new_msg::<P::VectorList>() }
     fn ProtoBuf_VectorList__vectorPoints(&mut self, this: Self::R) -> Self::R { self.slot_get(this, |m: &mut P::VectorList| &mut m.vector_points) }
     fn set_ProtoBuf_VectorList__vectorPoints(&mut self, this: Self::R, v: Self::R) { self.slot_set(this, |m: &mut P::VectorList| &mut m.vector_points, v) }
+}
+impl T_ProtoBuf_VehicleLift for crate::emit::bind::EcsCx<'_> {
+    fn ProtoBuf_VehicleLift__driveableOccupant(&mut self, this: Self::R) -> bool { self.slot_get(this, |m: &mut P::VehicleLift| &mut m.driveable_occupant) }
+    fn ProtoBuf_VehicleLift__editableOccupant(&mut self, this: Self::R) -> bool { self.slot_get(this, |m: &mut P::VehicleLift| &mut m.editable_occupant) }
+    fn ProtoBuf_VehicleLift__occupantLockState(&mut self, this: Self::R) -> i32 { self.slot_get(this, |m: &mut P::VehicleLift| &mut m.occupant_lock_state) }
+    fn ProtoBuf_VehicleLift__platformIsOccupied(&mut self, this: Self::R) -> bool { self.slot_get(this, |m: &mut P::VehicleLift| &mut m.platform_is_occupied) }
+    fn set_ProtoBuf_VehicleLift__driveableOccupant(&mut self, this: Self::R, v: bool) { self.slot_set(this, |m: &mut P::VehicleLift| &mut m.driveable_occupant, v) }
+    fn set_ProtoBuf_VehicleLift__editableOccupant(&mut self, this: Self::R, v: bool) { self.slot_set(this, |m: &mut P::VehicleLift| &mut m.editable_occupant, v) }
+    fn set_ProtoBuf_VehicleLift__occupantLockState(&mut self, this: Self::R, v: i32) { self.slot_set(this, |m: &mut P::VehicleLift| &mut m.occupant_lock_state, v) }
+    fn set_ProtoBuf_VehicleLift__platformIsOccupied(&mut self, this: Self::R, v: bool) { self.slot_set(this, |m: &mut P::VehicleLift| &mut m.platform_is_occupied, v) }
 }
 impl T_ProtoBuf_VendingMachine for crate::emit::bind::EcsCx<'_> {
     fn ProtoBuf_VendingMachine__inDeepSea(&mut self, this: Self::R) -> bool { self.slot_get(this, |m: &mut P::VendingMachine| &mut m.in_deep_sea) }

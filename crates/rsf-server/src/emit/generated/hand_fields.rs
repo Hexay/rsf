@@ -193,6 +193,13 @@ macro_rules! T_BaseCombatEntity_generated { () => {
         }
     }
     #[allow(non_snake_case)]
+    fn BaseCombatEntity__InitializeHealth(&mut self, this: Self::R, newhealth_: f32, newmax_: f32) {
+        match self.dispatch(this, &["BaseCombatEntity"]) {
+            0 => rsf_emit::Core::routed(self, "BaseCombatEntity.InitializeHealth", Some(this), |cx| crate::emit::emitted::emit_BaseCombatEntity__InitializeHealth(cx, this, newhealth_, newmax_)),
+            _ => rsf_emit::unbound("BaseCombatEntity.InitializeHealth(Single, Single): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
     fn BaseCombatEntity__NotDamagedError(&mut self) -> Self::R { self.static_get("BaseCombatEntity.NotDamagedError") }
     #[allow(non_snake_case)]
     fn BaseCombatEntity__OnHealthChanged(&mut self, this: Self::R, oldvalue_: f32, newvalue_: f32) {
@@ -529,15 +536,60 @@ macro_rules! T_BaseMelee_generated { () => {
 #[allow(unused_macros)]
 macro_rules! T_BaseModularVehicle_generated { () => {
     #[allow(non_snake_case)]
+    fn BaseModularVehicle__CouldBeEdited(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "BaseModularVehicle.CouldBeEdited", Some(this), |cx| crate::emit::emitted::emit_BaseModularVehicle__CouldBeEdited(cx, this)) }
+    #[allow(non_snake_case)]
+    fn BaseModularVehicle__DisablePhysics(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "BaseModularVehicle.DisablePhysics", Some(this), |cx| crate::emit::emitted::emit_BaseModularVehicle__DisablePhysics(cx, this)) }
+    #[allow(non_snake_case)]
+    fn BaseModularVehicle__EnablePhysics(&mut self, this: Self::R) { rsf_emit::Core::routed(self, "BaseModularVehicle.EnablePhysics", Some(this), |cx| crate::emit::emitted::emit_BaseModularVehicle__EnablePhysics(cx, this)) }
+    #[allow(non_snake_case)]
+    fn BaseModularVehicle__GetModuleForItem(&mut self, this: Self::R, item_: Self::R) -> Self::R { rsf_emit::Core::routed(self, "BaseModularVehicle.GetModuleForItem", Some(this), |cx| crate::emit::emitted::emit_BaseModularVehicle__GetModuleForItem(cx, this, item_)) }
+    #[allow(non_snake_case)]
+    fn BaseModularVehicle__GetVehicleItem(&mut self, this: Self::R, itemUID_: Self::R) -> Self::R { rsf_emit::Core::routed(self, "BaseModularVehicle.GetVehicleItem", Some(this), |cx| crate::emit::emitted::emit_BaseModularVehicle__GetVehicleItem(cx, this, itemUID_)) }
+    #[allow(non_snake_case)]
+    fn BaseModularVehicle__IsComplete(&mut self, this: Self::R) -> bool {
+        match self.dispatch(this, &["ModularCar"]) {
+            0 => rsf_emit::Core::routed(self, "ModularCar.IsComplete", Some(this), |cx| crate::emit::emitted::emit_ModularCar__IsComplete(cx, this)),
+            _ => rsf_emit::unbound("BaseModularVehicle.IsComplete(): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
     fn BaseModularVehicle__MountEligable__nv(&mut self, this: Self::R, player_: Self::R) -> bool { rsf_emit::Core::routed(self, "BaseModularVehicle.MountEligable", Some(this), |cx| crate::emit::emitted::emit_BaseModularVehicle__MountEligable(cx, this, player_)) }
+    #[allow(non_snake_case)]
+    fn BaseModularVehicle__SetUpModule(&mut self, this: Self::R, moduleEntity_: Self::R, moduleItem_: Self::R) { rsf_emit::Core::routed(self, "BaseModularVehicle.SetUpModule", Some(this), |cx| crate::emit::emitted::emit_BaseModularVehicle__SetUpModule(cx, this, moduleEntity_, moduleItem_)) }
+    #[allow(non_snake_case)]
+    fn BaseModularVehicle__disablePhysics(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseModularVehicle", "disablePhysics") }
     #[allow(non_snake_case)]
     fn BaseModularVehicle__get_AttachedModuleEntities(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "BaseModularVehicle.get_AttachedModuleEntities", Some(this), |cx| cx.part_get_of(this, "BaseModularVehicle", "<AttachedModuleEntities>k__BackingField")) }
     #[allow(non_snake_case)]
+    fn BaseModularVehicle__get_HasInited(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "BaseModularVehicle.get_HasInited", Some(this), |cx| cx.part_get_of(this, "BaseModularVehicle", "<HasInited>k__BackingField")) }
+    #[allow(non_snake_case)]
+    fn BaseModularVehicle__get_Inventory(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "BaseModularVehicle.get_Inventory", Some(this), |cx| cx.part_get_of(this, "BaseModularVehicle", "<Inventory>k__BackingField")) }
+    #[allow(non_snake_case)]
+    fn BaseModularVehicle__get_IsEditableNow(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "BaseModularVehicle.get_IsEditableNow", Some(this), |cx| crate::emit::emitted::emit_BaseModularVehicle__get_IsEditableNow(cx, this)) }
+    #[allow(non_snake_case)]
     fn BaseModularVehicle__get_TotalMass(&mut self, this: Self::R) -> f32 { rsf_emit::Core::routed(self, "BaseModularVehicle.get_TotalMass", Some(this), |cx| cx.part_get_of(this, "BaseModularVehicle", "<TotalMass>k__BackingField")) }
+    #[allow(non_snake_case)]
+    fn BaseModularVehicle__immuneToDecay(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseModularVehicle", "immuneToDecay") }
+    #[allow(non_snake_case)]
+    fn BaseModularVehicle__inEditableLocation(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseModularVehicle", "inEditableLocation") }
+    #[allow(non_snake_case)]
+    fn BaseModularVehicle__moduleAddActions(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseModularVehicle", "moduleAddActions") }
     #[allow(non_snake_case)]
     fn BaseModularVehicle__moduleSockets(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseModularVehicle", "moduleSockets") }
     #[allow(non_snake_case)]
+    fn BaseModularVehicle__prevEditable(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseModularVehicle", "prevEditable") }
+    #[allow(non_snake_case)]
+    fn set_BaseModularVehicle__disablePhysics(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BaseModularVehicle", "disablePhysics", v) }
+    #[allow(non_snake_case)]
+    fn set_BaseModularVehicle__immuneToDecay(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BaseModularVehicle", "immuneToDecay", v) }
+    #[allow(non_snake_case)]
+    fn set_BaseModularVehicle__inEditableLocation(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BaseModularVehicle", "inEditableLocation", v) }
+    #[allow(non_snake_case)]
+    fn set_BaseModularVehicle__moduleAddActions(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseModularVehicle", "moduleAddActions", v) }
+    #[allow(non_snake_case)]
     fn set_BaseModularVehicle__moduleSockets(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseModularVehicle", "moduleSockets", v) }
+    #[allow(non_snake_case)]
+    fn set_BaseModularVehicle__prevEditable(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BaseModularVehicle", "prevEditable", v) }
 }; }
 #[allow(unused_macros)]
 macro_rules! T_BaseMonoBehaviour_generated { () => {
@@ -572,6 +624,13 @@ macro_rules! T_BaseMountable_generated { () => {
         match self.dispatch(this, &["Ballista", "BaseMountable"]) {
             1 => rsf_emit::Core::routed(self, "BaseMountable.GetMounted", Some(this), |cx| crate::emit::emitted::emit_BaseMountable__GetMounted(cx, this)),
             _ => rsf_emit::unbound("BaseMountable.GetMounted(): an override with no emitted body"),
+        }
+    }
+    #[allow(non_snake_case)]
+    fn BaseMountable__GetSpeed(&mut self, this: Self::R) -> f32 {
+        match self.dispatch(this, &["BaseMountable", "BaseSubmarine", "BaseVehicle", "GroundVehicle"]) {
+            3 => rsf_emit::Core::routed(self, "GroundVehicle.GetSpeed", Some(this), |cx| crate::emit::emitted::emit_GroundVehicle__GetSpeed(cx, this)),
+            _ => rsf_emit::unbound("BaseMountable.GetSpeed(): an override with no emitted body"),
         }
     }
     #[allow(non_snake_case)]
@@ -709,6 +768,7 @@ macro_rules! T_BaseNetworkable_generated { () => {
             129 => rsf_emit::Core::routed(self, "LootContainer.Save", Some(this), |cx| crate::emit::emitted::emit_LootContainer__Save(cx, this, info_)),
             131 => rsf_emit::Core::routed(self, "MLRS.Save", Some(this), |cx| crate::emit::emitted::emit_MLRS__Save(cx, this, info_)),
             140 => rsf_emit::Core::routed(self, "MiningQuarry.Save", Some(this), |cx| crate::emit::emitted::emit_MiningQuarry__Save(cx, this, info_)),
+            144 => rsf_emit::Core::routed(self, "ModularCarGarage.Save", Some(this), |cx| crate::emit::emitted::emit_ModularCarGarage__Save(cx, this, info_)),
             175 => rsf_emit::Core::routed(self, "PowergridManager.Save", Some(this), |cx| crate::emit::emitted::emit_PowergridManager__Save(cx, this, info_)),
             189 => rsf_emit::Core::routed(self, "ResourceEntity.Save", Some(this), |cx| crate::emit::emitted::emit_ResourceEntity__Save(cx, this, info_)),
             190 => rsf_emit::Core::routed(self, "RespawnableLootFridge.Save", Some(this), |cx| crate::emit::emitted::emit_RespawnableLootFridge__Save(cx, this, info_)),
@@ -1133,21 +1193,50 @@ macro_rules! T_BaseVehicleModule_generated { () => {
     #[allow(non_snake_case)]
     fn BaseVehicleModule__AcceptPropagatedDamage(&mut self, this: Self::R, amount_: f32, type_: i32, attacker_: Self::R, useProtection_: bool) { rsf_emit::Core::routed(self, "BaseVehicleModule.AcceptPropagatedDamage", Some(this), |cx| crate::emit::emitted::emit_BaseVehicleModule__AcceptPropagatedDamage(cx, this, amount_, type_, attacker_, useProtection_)) }
     #[allow(non_snake_case)]
+    fn BaseVehicleModule__AssociatedItemInstance(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseVehicleModule", "AssociatedItemInstance") }
+    #[allow(non_snake_case)]
+    fn BaseVehicleModule__CanBeMovedNow(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "BaseVehicleModule.CanBeMovedNow", Some(this), |cx| crate::emit::emitted::emit_BaseVehicleModule__CanBeMovedNow(cx, this)) }
+    #[allow(non_snake_case)]
     fn BaseVehicleModule__GetNumSocketsTaken(&mut self, this: Self::R) -> i32 { rsf_emit::Core::routed(self, "BaseVehicleModule.GetNumSocketsTaken", Some(this), |cx| crate::emit::emitted::emit_BaseVehicleModule__GetNumSocketsTaken(cx, this)) }
+    #[allow(non_snake_case)]
+    fn BaseVehicleModule__PostConditionalRefresh(&mut self, this: Self::R) {
+        match self.dispatch(this, &["BaseVehicleModule", "VehicleModuleCamper"]) {
+            0 => rsf_emit::Core::routed(self, "BaseVehicleModule.PostConditionalRefresh", Some(this), |cx| crate::emit::emitted::emit_BaseVehicleModule__PostConditionalRefresh(cx, this)),
+            _ => rsf_emit::unbound("BaseVehicleModule.PostConditionalRefresh(): an override with no emitted body"),
+        }
+    }
     #[allow(non_snake_case)]
     fn BaseVehicleModule___PropagateDamage_k__BackingField(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseVehicleModule", "<PropagateDamage>k__BackingField") }
     #[allow(non_snake_case)]
     fn BaseVehicleModule___Vehicle_k__BackingField(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseVehicleModule", "<Vehicle>k__BackingField") }
     #[allow(non_snake_case)]
+    fn BaseVehicleModule__conditionals(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "BaseVehicleModule", "conditionals") }
+    #[allow(non_snake_case)]
     fn BaseVehicleModule__get_FirstSocketIndex(&mut self, this: Self::R) -> i32 { rsf_emit::Core::routed(self, "BaseVehicleModule.get_FirstSocketIndex", Some(this), |cx| cx.part_get_of(this, "BaseVehicleModule", "<FirstSocketIndex>k__BackingField")) }
     #[allow(non_snake_case)]
     fn BaseVehicleModule__get_PropagateDamage(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "BaseVehicleModule.get_PropagateDamage", Some(this), |cx| crate::emit::emitted::emit_BaseVehicleModule__get_PropagateDamage(cx, this)) }
     #[allow(non_snake_case)]
+    fn BaseVehicleModule__prevRefreshHealth(&mut self, this: Self::R) -> f32 { self.part_get_of(this, "BaseVehicleModule", "prevRefreshHealth") }
+    #[allow(non_snake_case)]
+    fn BaseVehicleModule__prevRefreshVehicleIsDead(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseVehicleModule", "prevRefreshVehicleIsDead") }
+    #[allow(non_snake_case)]
+    fn BaseVehicleModule__prevRefreshVehicleIsLockable(&mut self, this: Self::R) -> bool { self.part_get_of(this, "BaseVehicleModule", "prevRefreshVehicleIsLockable") }
+    #[allow(non_snake_case)]
     fn BaseVehicleModule__set_PropagateDamage(&mut self, this: Self::R, value_: bool) { rsf_emit::Core::routed(self, "BaseVehicleModule.set_PropagateDamage", Some(this), |cx| cx.part_set_of(this, "BaseVehicleModule", "<PropagateDamage>k__BackingField", value_)) }
+    #[allow(non_snake_case)]
+    fn set_BaseVehicleModule__AssociatedItemInstance(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseVehicleModule", "AssociatedItemInstance", v) }
     #[allow(non_snake_case)]
     fn set_BaseVehicleModule___PropagateDamage_k__BackingField(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BaseVehicleModule", "<PropagateDamage>k__BackingField", v) }
     #[allow(non_snake_case)]
     fn set_BaseVehicleModule___Vehicle_k__BackingField(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseVehicleModule", "<Vehicle>k__BackingField", v) }
+    #[allow(non_snake_case)]
+    fn set_BaseVehicleModule__conditionals(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "BaseVehicleModule", "conditionals", v) }
+    #[allow(non_snake_case)]
+    fn set_BaseVehicleModule__prevRefreshHealth(&mut self, this: Self::R, v: f32) { self.part_set_of(this, "BaseVehicleModule", "prevRefreshHealth", v) }
+    #[allow(non_snake_case)]
+    fn set_BaseVehicleModule__prevRefreshVehicleIsDead(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BaseVehicleModule", "prevRefreshVehicleIsDead", v) }
+    #[allow(non_snake_case)]
+    fn set_BaseVehicleModule__prevRefreshVehicleIsLockable(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "BaseVehicleModule", "prevRefreshVehicleIsLockable", v) }
 }; }
 #[allow(unused_macros)]
 macro_rules! T_ContainerIOEntity_generated { () => {
@@ -1157,6 +1246,7 @@ macro_rules! T_ContainerIOEntity_generated { () => {
     fn ContainerIOEntity__PlayerOpenLoot(&mut self, this: Self::R, player_: Self::R, panelToOpen_: Self::R, doPositionChecks_: bool) -> bool {
         match self.dispatch(this, &["BiofuelGenerator", "ContainerIOEntity", "Fridge", "InvisibleVendingMachine", "ModularCarGarage", "VendingMachine"]) {
             3 => rsf_emit::Core::routed(self, "InvisibleVendingMachine.PlayerOpenLoot", Some(this), |cx| crate::emit::emitted::emit_InvisibleVendingMachine__PlayerOpenLoot(cx, this, player_, panelToOpen_, doPositionChecks_)),
+            4 => rsf_emit::Core::routed(self, "ModularCarGarage.PlayerOpenLoot", Some(this), |cx| crate::emit::emitted::emit_ModularCarGarage__PlayerOpenLoot(cx, this, player_, panelToOpen_, doPositionChecks_)),
             _ => rsf_emit::unbound("ContainerIOEntity.PlayerOpenLoot(BasePlayer, String, Boolean): an override with no emitted body"),
         }
     }
@@ -1334,11 +1424,15 @@ macro_rules! T_IOEntity_generated { () => {
         }
     }
     #[allow(non_snake_case)]
+    fn IOEntity__currentEnergy(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "IOEntity", "currentEnergy") }
+    #[allow(non_snake_case)]
     fn IOEntity__ensureOutputsUpdated(&mut self, this: Self::R) -> bool { self.part_get_of(this, "IOEntity", "ensureOutputsUpdated") }
     #[allow(non_snake_case)]
     fn IOEntity__inputs(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "IOEntity", "inputs") }
     #[allow(non_snake_case)]
     fn IOEntity__outputs(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "IOEntity", "outputs") }
+    #[allow(non_snake_case)]
+    fn set_IOEntity__currentEnergy(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "IOEntity", "currentEnergy", v) }
     #[allow(non_snake_case)]
     fn set_IOEntity__ensureOutputsUpdated(&mut self, this: Self::R, v: bool) { self.part_set_of(this, "IOEntity", "ensureOutputsUpdated", v) }
     #[allow(non_snake_case)]
@@ -1365,6 +1459,8 @@ macro_rules! T_Item_generated { () => {
     #[allow(non_snake_case)]
     fn Item__parent(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Item", "parent") }
     #[allow(non_snake_case)]
+    fn Item__position(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "Item", "position") }
+    #[allow(non_snake_case)]
     fn Item__skin(&mut self, this: Self::R) -> u64 { self.part_get_of(this, "Item", "skin") }
     #[allow(non_snake_case)]
     fn Item__uid(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "Item", "uid") }
@@ -1379,6 +1475,8 @@ macro_rules! T_Item_generated { () => {
     #[allow(non_snake_case)]
     fn set_Item__parent(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Item", "parent", v) }
     #[allow(non_snake_case)]
+    fn set_Item__position(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "Item", "position", v) }
+    #[allow(non_snake_case)]
     fn set_Item__skin(&mut self, this: Self::R, v: u64) { self.part_set_of(this, "Item", "skin", v) }
     #[allow(non_snake_case)]
     fn set_Item__uid(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "Item", "uid", v) }
@@ -1386,11 +1484,15 @@ macro_rules! T_Item_generated { () => {
 #[allow(unused_macros)]
 macro_rules! T_ItemDefinition_generated { () => {
     #[allow(non_snake_case)]
+    fn ItemDefinition__category(&mut self, this: Self::R) -> i32 { self.part_get_of(this, "ItemDefinition", "category") }
+    #[allow(non_snake_case)]
     fn ItemDefinition__get_ItemModWearable(&mut self, this: Self::R) -> Self::R { rsf_emit::Core::routed(self, "ItemDefinition.get_ItemModWearable", Some(this), |cx| cx.part_get_of(this, "ItemDefinition", "<ItemModWearable>k__BackingField")) }
     #[allow(non_snake_case)]
     fn ItemDefinition__get_isHoldable(&mut self, this: Self::R) -> bool { rsf_emit::Core::routed(self, "ItemDefinition.get_isHoldable", Some(this), |cx| cx.part_get_of(this, "ItemDefinition", "<isHoldable>k__BackingField")) }
     #[allow(non_snake_case)]
     fn ItemDefinition__shortname(&mut self, this: Self::R) -> Self::R { self.part_get_of(this, "ItemDefinition", "shortname") }
+    #[allow(non_snake_case)]
+    fn set_ItemDefinition__category(&mut self, this: Self::R, v: i32) { self.part_set_of(this, "ItemDefinition", "category", v) }
     #[allow(non_snake_case)]
     fn set_ItemDefinition__condition(&mut self, this: Self::R, v: Self::R) { self.part_set_of(this, "ItemDefinition", "condition", v) }
     #[allow(non_snake_case)]
