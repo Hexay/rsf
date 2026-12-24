@@ -32,12 +32,13 @@ impl ConvexHull {
     /// The tools/tap PxShapes.Record words of a kind-4 shape after its mesh scale (word 17 on): centre/extents,
     /// mass information, vertex count, vertices.
     pub fn record_tail(&self) -> Vec<u32> {
-        let mut w = self.aabb.to_vec();
-        w.extend(self.mass_info);
-        w.push(self.vertices.len() as u32);
-        w.extend(self.vertices.iter().flatten());
-        w
+        record_tail(&self.aabb, &self.mass_info, self.vertices.as_flattened())
     }
+}
+
+/// [`ConvexHull::record_tail`] of loose words (`vertices`: xyz per hull vertex).
+pub fn record_tail(aabb: &[u32], mass_info: &[u32], vertices: &[u32]) -> Vec<u32> {
+    [aabb, mass_info, &[(vertices.len() / 3) as u32], vertices].concat()
 }
 
 #[derive(bevy_ecs::prelude::Resource, Debug, Clone, Default, PartialEq)]

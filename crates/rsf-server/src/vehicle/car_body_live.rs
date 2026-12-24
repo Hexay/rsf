@@ -152,7 +152,8 @@ pub(super) fn car_body(world: &World, car: Entity) -> Option<Body> {
 
 /// A modular car's or bike's Rigidbody as its instantiation leaves it: the prefab's mass, the actor at the car's pose,
 /// its own colliders and those of the hierarchies already parented under it; a bike's ServerInit then sets its
-/// centre of mass and tensor (vehiclebodies.json `live`). A car without a truth body keeps the default.
+/// centre of mass and tensor (vehiclebodies.json `live`), a crane's only its centre: the tensor stays automatic. A car
+/// without a truth body keeps the default.
 /// A modular car's chassis is kinematic until ServerInit, so its own colliders and InitShared's AddMass run no mass
 /// update; ServerInit's `isKinematic = false` runs the first, then each parented hierarchy's colliders join, one each.
 /// TODO(exact): a `disablePhysics` chassis stays kinematic.
@@ -171,14 +172,18 @@ pub fn create(world: &mut World, car: Entity) {
         .ok_or_else(|| "car prefab: no rigidbody mass".to_owned())
         .and_then(|m| body.unity_set_mass(m))
         .and_then(|()| if modular { append_owner(world, &mut body, &chain, car) } else { append_hierarchy(world, &mut body, &chain, car) });
-    match built {
-        Ok(()) => {
-            if let Some(f) = frame {
-                body.set_cmass_local_pose(Pose { q: f.inertia_rotation, p: f.centre_of_mass });
-                body.set_mass_space_inertia_tensor(f.inertia);
-            }
-            store(world, car, body);
+    let crane = world.get::<Engine>(car).is_some_and(|en| en.0.kind == rsf_vehicle::Kind::Crane);
+    let built = built.and_then(|()| match frame {
+        Some(f) if crane => body.unity_set_center_of_mass(f.centre_of_mass),
+        Some(f) => {
+            body.set_cmass_local_pose(Pose { q: f.inertia_rotation, p: f.centre_of_mass });
+            body.set_mass_space_inertia_tensor(f.inertia);
+            Ok(())
         }
+        None => Ok(()),
+    });
+    match built {
+        Ok(()) => store(world, car, body),
         Err(why) => tracing::debug!("car body: {why}"),
     }
     // InitShared's AddMass(Mass, CentreOfMass, transform.position): a chassis' Mass is its rigidBody.mass
@@ -202,10 +207,11 @@ fn server_init(world: &mut World, car: Entity) {
     }
 }
 
-/// `e` itself or its nearest ancestor that is a modular car with a model, or a bike with a live body.
+/// `e` itself or its nearest ancestor that is a modular car with a model, or a bike or crane with a live body.
 pub fn car_above(world: &World, mut e: Entity) -> Option<Entity> {
+    let holds = |en: &Engine| en.0.kind == rsf_vehicle::Kind::ModularCar || (lives(en.0.kind) && en.0.car.live_body);
     for _ in 0..8 {
-        if world.get::<Engine>(e).is_some_and(|en| en.0.kind == rsf_vehicle::Kind::ModularCar || (en.0.kind == rsf_vehicle::Kind::Bike && en.0.car.live_body)) {
+        if world.get::<Engine>(e).is_some_and(holds) {
             return Some(e);
         }
         e = crate::entity::bounds::parent_entity(world, e)?;

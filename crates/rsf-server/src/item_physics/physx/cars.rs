@@ -16,7 +16,7 @@ use crate::vehicle::engine::Engine;
 /// One simulated car.
 pub struct CarPx {
     pub e: Entity,
-    uid: u64,
+    pub uid: u64,
     pub id: u32,
     pub veh: Vehicle,
     pub rigs: Vec<WheelRig>,

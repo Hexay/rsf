@@ -26,7 +26,7 @@ pub(super) fn log_step(world: &mut World, now: f32) {
     if traced().is_empty() {
         return;
     }
-    let bodies: Vec<(u64, i32)> = world
+    let mut bodies: Vec<(u64, i32)> = world
         .query::<(&Networkable, &PhysxBody)>()
         .iter(world)
         .filter_map(|(n, b)| match *b {
@@ -35,6 +35,7 @@ pub(super) fn log_step(world: &mut World, now: f32) {
         })
         .collect();
     let Some(s) = world.get_non_send::<Scene>() else { return };
+    bodies.extend(s.cars.iter().filter(|c| traced().contains(&c.uid)).filter_map(|c| Some((c.uid, i32::try_from(c.id).ok()?))));
     let pairs = s.world.contacts();
     for (uid, id) in bodies {
         for p in pairs.iter().filter(|p| p.a == id || p.b == id) {

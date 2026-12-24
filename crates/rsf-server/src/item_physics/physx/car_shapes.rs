@@ -136,9 +136,8 @@ impl CarShapes {
     }
 }
 
-/// Collider `c`'s own PhysicMaterial by its part in the collider library (same GameObject levels, layer and shape):
-/// `Some(None)` = the project default, `None` = no such part.
-fn collider_material(library: &ColliderLibrary, prefab: u32, c: &BodyCollider) -> Option<Option<[f32; 5]>> {
+/// Collider `c`'s part of `prefab` in the collider library: same GameObject levels, layer and shape.
+pub fn library_part(library: &ColliderLibrary, prefab: u32, c: &BodyCollider) -> Option<usize> {
     let same = |p: &PartShape| match (p, &c.shape) {
         (PartShape::Box { center, size }, BodyShape::Box { center: at, size: s }) => center == at && size == s,
         (PartShape::Sphere { center, radius }, BodyShape::Sphere { center: at, radius: r }) => center == at && radius == r,
@@ -147,7 +146,12 @@ fn collider_material(library: &ColliderLibrary, prefab: u32, c: &BodyCollider) -
         _ => false,
     };
     let here = |chain: &[Trs]| chain.len() == c.levels.len() && chain.iter().zip(&c.levels).all(|(a, b)| a.position == b.position && a.scale == b.scale);
-    let part = library.prefab(prefab)?.iter().position(|p| p.layer == c.layer && here(&p.chain) && same(&p.shape))?;
+    library.prefab(prefab)?.iter().position(|p| p.layer == c.layer && here(&p.chain) && same(&p.shape))
+}
+
+/// Collider `c`'s own PhysicMaterial: `Some(None)` = the project default, `None` = no library part.
+fn collider_material(library: &ColliderLibrary, prefab: u32, c: &BodyCollider) -> Option<Option<[f32; 5]>> {
+    let part = library_part(library, prefab, c)?;
     Some(library.part_material(prefab, part).map(rsf_physx::statics::baked))
 }
 
