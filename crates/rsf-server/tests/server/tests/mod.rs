@@ -157,6 +157,7 @@ mod metabolism_fixture;
 mod model_state;
 mod mount_pins;
 mod move_refusals;
+mod track_step;
 mod movement;
 mod parenting;
 mod occlusion;
