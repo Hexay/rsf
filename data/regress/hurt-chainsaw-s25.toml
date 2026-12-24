@@ -23,12 +23,12 @@ console = false
 "window.sav" = "c945c2c472c4a67f11392ae0d724f16769d0c03a65da35ed919c4bf3cce0a316"
 
 [expect]
-max_differ = 17
+max_differ = 10
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 112
-max_payload_diffs = 58
+max_state_diffs = 99
+max_payload_diffs = 59
 absent = [
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "ConsoleCommand extra rpc client_setjustattacked @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab, path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
@@ -95,29 +95,33 @@ absent = [
     "rpc server_paintballcolorchanged missing note.inv @ paintballgun.entity: -",
     "ConsoleCommand missing destroy fuel_storage_scrapheli @ -: -",
     "rpc doimmediatedemolish missing destroy fuel_storage_scrapheli @ fuel_storage_scrapheli: -",
+    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
+    "ConsoleCommand missing rpc forceresetrotation @ -: RPC_WantsMount: not mounted in the recording [user #]",
+    "ConsoleCommand missing spawn door.double.hinged.bardoors @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc playerattack extra rpc forceresetrotation @ player: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "rpc rpc_openfuel missing update @ scraptransporthelicopter: fuelStoragePrefab loot RPC: no such child",
+    "rpc rpc_openstorage missing update @ scraptransporthelicopter: flareStoragePrefab loot RPC: vehicle refused",
+    "rpc rpc_wantsdismount extra rpc forceresetrotation @ mlrs.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc rpc_wantsdismount missing rpc forcepositionto @ transporthelipilot: TimerSwitch.SVSwitch: IsVisible(#.#)",
+    "rpc rpc_wantsmount missing rpc forcepositionto @ scraptransporthelicopter: RPC_WantsMount: not mounted in the recording [user #]",
+    "rpc server_requestdata missing rpc forceresetrotation @ timer: IOEntity.Server_RequestData: IsVisible(#.#)",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra spawn mace.entity @ -: -",
     "ConsoleCommand extra spawn pistol_revolver.entity @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "ConsoleCommand missing rpc client_setjustattacked @ -: -",
-    "ConsoleCommand missing rpc forcepositiontoparentoffset @ -: -",
-    "ConsoleCommand missing rpc forceresetrotation @ -: RPC_WantsMount: not mounted in the recording [user #]",
-    "ConsoleCommand missing spawn door.double.hinged.bardoors @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc moveitem extra destroy pistol_revolver.entity @ -: AntiHack ProjectileHack: Bone is invalid (pistolbullet on player bone #)",
-    "rpc playerattack extra rpc forceresetrotation @ player: AntiHack MeleeHack: Entity too far away (#.# m > #.# m in #.# s)",
+    "rpc playerattack missing update @ player: AntiHack MeleeHack: Line of sight entity (segment # Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, blocked by (owner, layer, at, point) Some((#, #, #.#, Vec# { x: #.#, y: #.#, z: -#.# })))",
     "rpc reload extra spawn pistol_revolver.entity @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
-    "rpc rpc_openfuel missing update @ scraptransporthelicopter: fuelStoragePrefab loot RPC: no such child",
-    "rpc rpc_openstorage missing update @ scraptransporthelicopter: flareStoragePrefab loot RPC: vehicle refused",
-    "rpc rpc_wantsdismount extra rpc forceresetrotation @ mlrs.entity: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/content/vehicles/mlrs/mlrs.entity.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc rpc_wantsdismount missing rpc forcepositionto @ transporthelipilot: TimerSwitch.SVSwitch: IsVisible(#.#)",
+    "rpc rpc_openfuel extra update @ scraptransporthelicopter: fuelStoragePrefab loot RPC: no such child",
     "rpc rpc_wantsmount extra update @ scraptransporthelicopter: -",
-    "rpc rpc_wantsmount missing rpc forcepositionto @ scraptransporthelicopter: RPC_WantsMount: not mounted in the recording [user #]",
-    "rpc server_requestdata missing rpc forceresetrotation @ timer: IOEntity.Server_RequestData: IsVisible(#.#)",
+    "rpc rpc_wantsmount missing update @ scraptransporthelicopter: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/misc/junkpile/junkpile_h.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
 ]
 accepted = [
     "inv5: PaintballGun.OnHeldChanged stamps instanceData (colour of the unported Server_PaintballColorChanged: 0 vs vanilla's 1) and locks/bear traps pair more actions; differ down 1-4 each — let through: state≠ 148>147",
     "back on pins (live animals there had no gen2_state records): a pinned chicken gets two extra destroys (pin gap, cause not found), as before the live flag (pinned ceiling 32) — let through: differ 32>31; cause back: ConsoleCommand extra destroy chicken @ -: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity); cause back: rpc reload extra destroy chicken @ pistol_revolver.entity: AntiHack ReloadHack: T-#.#s (pistol_revolver.entity)",
     "differ 23, state≠ 128 (was 23, 127); ToD phase narrowed by probed inventory temperature steps (dateTime/metabolism temperature diffs drop) leaves the last inventory tick's container temperature one ToD step ahead (hour read at the tick, player-22723 item; pre-existing, masked by the old phase); owner fix-metabpin [fix-todphase] — let through: state≠ 128>127",
     'RPC was missing on master, now sent; differs by a map note from before the recording, note label "" against absent [fix-wrong-actions-1] — let through: payload≠ 63>62',
+    "17 wrong before, 10 now; #190's ForcePositionTo of a seat change was missing and is now sent as vanilla does, its y differs by 34 float steps [stack-1224k] — let through: payload≠ 59>58",
 ]

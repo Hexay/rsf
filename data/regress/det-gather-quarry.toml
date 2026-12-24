@@ -36,8 +36,8 @@ max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 625
-min_det_prefix = 156
+max_state_diffs = 510
+min_det_prefix = 161
 absent = [
     "det @ draws: first parting: vanilla frame #, draw # of ## (ours #): vanilla State_PlayRandomAnimation.OnStateEnter / ours -",
     "det @ draws: first parting: vanilla frame #, draw # of ## (ours #): vanilla State_Drift.OnStateEnter / ours -",
@@ -57,5 +57,6 @@ absent = [
     "det @ draws: first parting: vanilla frame ###, draw # of ### (ours ###): vanilla VehicleTerrainHandler.DoTerrainCheck / ours RidableHorse.MovementsUpdate",
     "det @ draws: first parting: vanilla frame ###, draw ### of ### (ours ###): vanilla InvokeHandlerBase`#.DoTick/BaseAIBrain.TickMovement/##### / ours InvokeHandlerBase`#.DoTick/BaseAIBrain.TickMovement/#####",
     "det @ draws: first parting: vanilla frame ###, draw ## of ### (ours ###): vanilla RustNavMeshAgent.SampleConnectedPositions / ours JunkPileWater.UpdateNearbyPlayers",
+    "det @ draws: first parting: vanilla frame ###, draw ### of ### (ours ###): vanilla InvokeHandlerBase`#.DoTick / ours InvokeHandlerBase`#.DoTick/PuzzleReset.ResetTick/####################",
 ]
-causes = ["det @ draws: first parting: vanilla frame ###, draw ### of ### (ours ###): vanilla InvokeHandlerBase`#.DoTick / ours InvokeHandlerBase`#.DoTick/PuzzleReset.ResetTick/####################"]
+causes = ["det @ draws: first parting: vanilla frame ###, draw ## of ### (ours ###): vanilla State_Patrol.TrySetPatrolDestination / ours State_ConsumeAtLocation.OnStateUpdate"]

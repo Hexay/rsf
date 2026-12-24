@@ -25,7 +25,7 @@ frame_grid = true
 "window.sav" = "53c27a85c3883f867d6ba70f6c8ce0b3290d1ab2b1989abeb10bad749b5ed7c1"
 
 [expect]
-max_differ = 33
+max_differ = 30
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 1477
@@ -68,10 +68,12 @@ absent = [
     "rpc server_cancel missing rpc client_resetline @ fishing_rod.entity: -",
     "rpc server_requestcast missing rpc client_resetline @ fishing_rod.entity: -",
     "rpc server_setdir missing effect electric-spotlight-reorient @ electric.spotlight.deployed: -",
+    "ConsoleCommand extra rpc signalfromserverex @ -: -",
+    "rpc playerattack extra rpc signalfromserverex @ player: -",
+    "rpc playerattack extra rpc signalfromserverex @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
 ]
 causes = [
     "ConsoleCommand extra destroy hammer.entity @ -: -",
-    "ConsoleCommand extra rpc signalfromserverex @ -: -",
     "ConsoleCommand missing destroy homing_missile_launcher.entity @ -: RPC #: IsActiveItem failed",
     "ConsoleCommand missing destroy homing_missile_launcher.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing destroy paintballgun.entity @ -: -",
@@ -90,8 +92,6 @@ causes = [
     "rpc moveitem missing rpc clientrpc_receivepaintballcolorchanged @ -: DoDemolish rejected: CanDemolish",
     "rpc moveitem missing rpc updateditemcontainer @ -: -",
     "rpc playerattack extra destroy generic_deploy @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
-    "rpc playerattack extra rpc signalfromserverex @ player: -",
-    "rpc playerattack extra rpc signalfromserverex @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc playerattack missing destroy generic_deploy @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack missing effect lock.code.updated @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc playerattack missing rpc updateditemcontainer @ player: player hurt: # type # health #.# [player #]",
