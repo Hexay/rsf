@@ -1,28 +1,17 @@
 //! BasePlayer's tick-stall timers and the small state predicates ours doesn't model further
-//! (gestures, creative, AI design) (breadth pass, unwired).
+//! (gestures, creative, AI design; unwired).
 
 use bevy_ecs::prelude::*;
 
-use super::player::Player;
+use super::player::{Player, flags, life};
 use super::player_flags::{has_player_flag, pf};
 
 /// `ConVar.AntiHack.rpcstallthreshold` / `rpcstallfade`.
 const RPC_STALL_THRESHOLD: f32 = 0.8;
 const RPC_STALL_FADE: f32 = 2.5;
 
-/// `lastStallTime` and `stallProtectionTime` (0 until set).
-#[derive(Component, Debug, Clone, Copy, Default)]
-pub struct Stall {
-    pub last_stall_time: f32,
-    pub stall_protection_time: f32,
-}
-
 fn time(world: &World) -> f32 {
     super::attack::attack_time(world)
-}
-
-fn stall(world: &World, player: Entity) -> Stall {
-    world.get::<Stall>(player).copied().unwrap_or_default()
 }
 
 /// port: BasePlayer.get_timeSinceLastTick — 0 before the first tick.
@@ -37,36 +26,52 @@ pub fn time_since_last_tick(world: &World, player: Entity) -> f32 {
 /// port: BasePlayer.get_timeSinceLastStall — 60 before any stall.
 #[crate::probe::hit]
 pub fn time_since_last_stall(world: &World, player: Entity) -> f32 {
-    let s = stall(world, player);
-    if s.last_stall_time == 0.0 {
-        return 60.0;
+    match world.get::<Player>(player).map_or(0.0, |p| p.last_stall_time) {
+        0.0 => 60.0,
+        t => time(world) - t,
     }
-    time(world) - s.last_stall_time
 }
 
 /// port: BasePlayer.get_isStalled — no tick for over `rpcstallthreshold` (dead or asleep: never, and the
 /// stall time resets); stamps `lastStallTime`.
 #[crate::probe::hit]
 pub fn is_stalled(world: &mut World, player: Entity) -> bool {
-    let mut s = stall(world, player);
-    if crate::combat::state::is_dead(world, player) || super::player_flags::is_sleeping(world, player) {
-        s.last_stall_time = 0.0;
-        world.entity_mut(player).insert(s);
+    let (now, since) = (time(world), time_since_last_tick(world, player));
+    let Some(mut p) = world.get_mut::<Player>(player) else { return false };
+    if p.lifestate == life::DEAD || p.has(flags::SLEEPING) {
+        p.last_stall_time = 0.0;
         return false;
     }
-    let since = time_since_last_tick(world, player);
-    if s.stall_protection_time <= 0.0 && since != 0.0 && since > RPC_STALL_THRESHOLD {
-        s.last_stall_time = time(world);
-        world.entity_mut(player).insert(s);
-        return true;
+    let stalled = p.stall_protection_time <= 0.0 && since != 0.0 && since > RPC_STALL_THRESHOLD;
+    if stalled {
+        p.last_stall_time = now;
     }
-    false
+    stalled
+}
+
+/// port: BasePlayer.ApplyStallProtection
+/// TODO(exact): its callers, BasePortal.UsePortal (4 s) and SleepingBagCamper.PostPlayerSpawn (2 s), aren't ported.
+#[crate::probe::hit]
+pub fn apply_stall_protection(world: &mut World, player: Entity, time: f32) {
+    if let Some(mut p) = world.get_mut::<Player>(player) {
+        p.stall_protection_time = crate::math::mathf::max(time, p.stall_protection_time);
+    }
+}
+
+/// UpdateConnectedStates' countdown of `stallProtectionTime`, by the frame's `deltaTime` once per admitted update.
+pub fn count_protection_down(world: &mut World, players: &[Entity]) {
+    let delta = world.resource::<crate::sim::SimTime>().delta;
+    for &e in players {
+        if let Some(mut p) = world.get_mut::<Player>(e).filter(|p| p.stall_protection_time > 0.0) {
+            p.stall_protection_time -= delta;
+        }
+    }
 }
 
 /// port: BasePlayer.get_wasStalled — stalled now, or within `rpcstallfade` of the last stall.
 #[crate::probe::hit]
 pub fn was_stalled(world: &mut World, player: Entity) -> bool {
-    if stall(world, player).stall_protection_time <= 0.0 {
+    if world.get::<Player>(player).is_some_and(|p| p.stall_protection_time <= 0.0) {
         if !is_stalled(world, player) {
             return time_since_last_stall(world, player) < RPC_STALL_FADE;
         }
