@@ -40,6 +40,10 @@ pub struct MountPin {
     /// `SV_Descend` mount 0.95 s later).
     #[serde(default)]
     pub after: Option<f32>,
+    /// A rider's mount: when the one `RPC_WantsMount` came that also sent the dismount before it (`MountPlayer`'s
+    /// `EnsureDismounted`).
+    #[serde(default)]
+    pub changes_seat: Option<f64>,
 }
 
 impl MountPin {
@@ -96,6 +100,8 @@ const NEAR_VEHICLE: f32 = 12.0;
 /// How far a pinned mount change may sit from the request that caused it.
 const BEFORE: f64 = 0.2;
 const AFTER: f64 = 1.0;
+/// How much sooner than vanilla's a replayed request may run (one frame).
+const EARLY: f64 = 0.05;
 
 fn clock(world: &World) -> Option<f64> {
     crate::populate::pinned::clock(world)
@@ -180,10 +186,16 @@ pub enum Outcome {
 pub fn pinned_seat(world: &World, userid: u64) -> Option<u32> {
     let t = clock(world)?;
     let q = world.get_resource::<SpawnPins>()?.vehicles.mounts.get(&userid.to_string())?;
-    q.iter()
-        .find(|m| m.t >= t - BEFORE)
-        .filter(|m| m.mounted && m.due(world, t) && m.seat_prefab != 0)
-        .map(|m| m.seat_prefab)
+    let i = q.iter().position(|m| m.t >= t - BEFORE)?;
+    let m = q[i + usize::from(changes_seat(q, i, t))];
+    (m.mounted && m.due(world, t) && m.seat_prefab != 0).then_some(m.seat_prefab)
+}
+
+/// Whether the dismount at `i` is `MountPlayer`'s `EnsureDismounted` for the mount after it, asked for by now (`t`).
+/// `ensure_dismounted` takes it once the mount is accepted.
+fn changes_seat(q: &VecDeque<MountPin>, i: usize, t: f64) -> bool {
+    let (Some(off), Some(on)) = (q.get(i), q.get(i + 1)) else { return false };
+    !off.mounted && on.changes_seat.is_some_and(|asked| t >= asked - EARLY)
 }
 
 /// Whether mounts are pinned: `outcome` never says `Unpinned`.
@@ -206,11 +218,12 @@ pub fn outcome(world: &mut World, userid: u64, mounted: bool) -> Outcome {
     while q.front().is_some_and(|m| m.t < t - BEFORE) {
         q.pop_front();
     }
-    let front = q.front().copied();
-    match front {
+    let i = usize::from(mounted && changes_seat(q, 0, t));
+    let pin = q.get(i).copied();
+    match pin {
         Some(m) if m.mounted == mounted && m.due(world, t) => {
             if let Some(q) = world.resource_mut::<SpawnPins>().vehicles.mounts.get_mut(&userid.to_string()) {
-                q.pop_front();
+                q.remove(i);
             }
             Outcome::Accept { pos: m.pos, seat_prefab: m.seat_prefab, dies: m.dies, parent_prefab: m.parent_prefab }
         }

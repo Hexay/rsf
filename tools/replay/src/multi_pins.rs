@@ -137,7 +137,7 @@ pub fn build(
         "merges": merges,
         "missions": missions::missions(plan, names),
         "vehicle_collisions": vehicles::collisions(plan, span, names),
-        "mounts": vehicles::mounts(g),
+        "mounts": vehicles::mounts(g, names),
         "vehicle_pushes": vehicles::pushes(g, names),
         "vehicle_tracks": vehicle_tracks::tracks(plan, span, names, (saved, &spawned_ids), &aim_ticks::unridden(aim, plan, span), &vehicle_tracks::viewers(g.members.iter().map(|m| &m.plan.session))),
         "saved_fireballs": saved_fires,
