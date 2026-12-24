@@ -34,7 +34,8 @@ pub fn on_rpc_message(world: &mut World, conn: ConnId, data: &[u8]) -> Option<St
     }
 }
 
-/// An unknown target or a connection without a player is dropped.
+/// An unknown target or a connection without a player is dropped, and every RPC of a stalled player
+/// (SV_RPCMessage at `antihack.rpcstallmode` 1), its ClientKeepConnectionAlive included.
 fn route(world: &mut World, conn: ConnId, msg: &RpcMessage) -> Result<(), RpcError> {
     let Some(&target) = world.resource::<NetIndex>().0.get(&NetId(msg.entity)) else {
         return Ok(());
@@ -42,6 +43,9 @@ fn route(world: &mut World, conn: ConnId, msg: &RpcMessage) -> Result<(), RpcErr
     let Some(&player) = world.resource::<SubscriberIndex>().0.get(&conn) else {
         return Ok(());
     };
+    if crate::entity::player_stall::is_stalled(world, player) {
+        return Ok(());
+    }
     if msg.name_id == world.resource::<crate::truth::StringPool>().get("SV_RequestFile") {
         return crate::entity::file_request::sv_request_file(world, conn, target, msg)
             .map_err(|_| RpcError::InHandler("SV_RequestFile"));

@@ -213,19 +213,23 @@ pub fn send_network_update_immediate(world: &mut World, e: Entity) {
 /// port: BasePlayer.NetworkPositionTick → SendNetworkPositions — every frame (Inbound), for
 /// players whose tick moved or turned them (FinalizeTickParallel's `toBroadcastIndices`, not
 /// gated on `serverTickInterval`), EntityPosition to the group's subscribers, the owner
-/// included (with server occlusion: its `unoccludedSubscribers`), ReliableUnordered + Immediate.
-/// Each also `TryScheduleUpdateNetworkGroup`s — a turn alone starts the 5 s group invoke too.
+/// included (with server occlusion: its `unoccludedSubscribers`), stalled ones left out,
+/// ReliableUnordered + Immediate. Each also `TryScheduleUpdateNetworkGroup`s — a turn alone starts the 5 s group invoke too.
 /// TODO(exact): each one's `NpcFireManager.Move` (a burning player's fire stays where it was added).
 #[crate::probe::hit]
 pub fn send_network_positions(
     mut commands: Commands,
-    moved: Query<MovedPlayer, With<PositionDirty>>,
+    mut players: ParamSet<(Query<MovedPlayer, With<PositionDirty>>, Query<&mut Player>)>,
+    index: Res<SubscriberIndex>,
     groups: Res<Groups>,
     occl: Option<Res<Occlusion>>,
     time: Res<SimTime>,
     start: Option<Res<crate::determinism::start::StartFrame>>,
     mut outbox: ResMut<Outbox>,
 ) {
+    let stamp = crate::determinism::start::frame_time_of(start.as_deref(), &time);
+    let mut sends = Vec::new();
+    let moved = players.p0();
     let mut moved: Vec<_> = moved.iter().collect();
     moved.sort_by_key(|(_, n, _, _, _)| n.id);
     for (e, net, tf, p, pending) in moved {
@@ -242,9 +246,16 @@ pub fn send_network_positions(
             .filter(|_| crate::occlusion::supports(p))
             .and_then(|o| o.unoccluded(net.id.0))
             .unwrap_or(groups.subscribers(g));
-        let (pos, parent) = crate::parent::network_position(p, tf);
-        let stamp = crate::determinism::start::frame_time_of(start.as_deref(), &time);
-        send_position(&mut outbox, to, net, (pos, parent), p.view_angles, stamp);
+        sends.push((net.clone(), to, crate::parent::network_position(p, tf), p.view_angles));
+    }
+    let mut viewers = players.p1();
+    for (net, to, at, view_angles) in sends {
+        let mut to = to.to_vec();
+        to.retain(|c| {
+            let viewer = index.0.get(c).and_then(|&v| viewers.get_mut(v).ok());
+            !viewer.is_some_and(|mut p| super::player_stall::is_stalled_at(&mut p, stamp))
+        });
+        send_position(&mut outbox, &to, &net, at, view_angles, stamp);
     }
 }
 
@@ -257,7 +268,7 @@ pub fn send_network_update_position(world: &mut World, e: Entity) {
 }
 
 /// `SendNetworkUpdate_Position` with the entity's `GetNetworkTime` — to the subscribers it
-/// `ShouldNetworkTo` (server occlusion).
+/// `ShouldNetworkTo` (server occlusion) that aren't stalled.
 pub fn send_position_at(world: &mut World, e: Entity, time: f32) {
     let (Some(net), Some(tf)) = (
         world.get::<Networkable>(e).cloned(),
@@ -271,8 +282,13 @@ pub fn send_position_at(world: &mut World, e: Entity, time: f32) {
         let index = &world.resource::<SubscriberIndex>().0;
         world.resource::<Groups>().subscribers(g).iter().map(|c| (*c, index.get(c).copied())).collect()
     };
-    let to: Vec<ConnId> =
-        subs.into_iter().filter(|&(_, v)| !occluded || v.is_none_or(|v| should_network_to(world, e, v))).map(|(c, _)| c).collect();
+    let mut to = Vec::with_capacity(subs.len());
+    for (c, v) in subs {
+        let Some(v) = v else { continue };
+        if (!occluded || should_network_to(world, e, v)) && !super::player_stall::is_stalled(world, v) {
+            to.push(c);
+        }
+    }
     let p = world.get::<Player>(e);
     let (at, rot) = match (p, parented_pose(world, e)) {
         (Some(p), _) => (crate::parent::network_position(p, &tf), p.network_rotation()),
