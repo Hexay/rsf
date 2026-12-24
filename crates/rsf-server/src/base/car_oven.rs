@@ -3,17 +3,24 @@
 use bevy_ecs::prelude::*;
 
 use super::oven;
+use crate::entity::Networkable;
+use crate::probe::{V, inventory};
 use crate::vector::RpcRead;
 use crate::vehicle::camper_loot::module_can_be_looted;
+use crate::watch::Field;
 
 pub fn is(world: &World, e: Entity) -> bool {
     crate::deployable::ctx::is(world, e, "ModularCarOven")
 }
 
+/// `ModuleParent`: vanilla caches it in `moduleParent` at the first read.
+fn module_of(world: &World, e: Entity) -> Option<Entity> {
+    crate::children::parent_of(world, e).filter(|&m| crate::deployable::ctx::is(world, m, "BaseVehicleModule"))
+}
+
 /// `ModuleParent != null && ModuleParent.CanBeLooted(player)`.
 pub fn module_allows(world: &World, e: Entity, player: Entity) -> bool {
-    let module = crate::children::parent_of(world, e).filter(|&m| crate::deployable::ctx::is(world, m, "BaseVehicleModule"));
-    module.is_some_and(|m| module_can_be_looted(world, m, player))
+    module_of(world, e).is_some_and(|m| module_can_be_looted(world, m, player))
 }
 
 /// `WaterLevel.Test(transform.position, waves: true, volumes: false)`.
@@ -24,9 +31,9 @@ pub fn in_water(world: &mut World, e: Entity) -> bool {
 
 /// port: ModularCarOven.SVSwitch — refused by its module or under water, before `BaseOven.SVSwitch`.
 #[crate::probe::port(this = e)]
-pub fn sv_switch(world: &mut World, player: Entity, e: Entity, read: RpcRead) -> rsf_net::NetResult<()> {
+pub fn sv_switch(world: &mut World, player: Entity, e: Entity, msg: RpcRead) -> rsf_net::NetResult<()> {
     if module_allows(world, e, player) && !in_water(world, e) {
-        let on = rsf_net::NetReader::new(&read.0).bool()?;
+        let on = rsf_net::NetReader::new(&msg.0).bool()?;
         oven::sv_switch(world, player, e, on);
     }
     Ok(())
@@ -38,12 +45,30 @@ pub fn stops_after_cook(world: &mut World, e: Entity) -> bool {
     is(world, e) && in_water(world, e)
 }
 
-/// The cook step's end, which `rsf_deploy::ovens::cook` makes of the answer.
+/// The cook step's end, which `rsf_deploy::ovens::cook` makes of the answer. The record has no node for the oven's
+/// module, so its restored position is module-local: the call runs at the recorded world one.
 fn on_cooked_vector(world: &mut World, v: &crate::vector::Vector) -> Result<Option<crate::vector::Json>, String> {
-    use crate::vector::{Cx, FromProbe};
+    use crate::entity::Transform;
+    use crate::vector::{Cx, FromProbe, FromValue};
     let e = Entity::from_probe(&mut Cx::new(world, v), "this")?;
-    if stops_after_cook(world, e) {
+    let node = v.pre.nodes.iter().find(|n| n.id == v.ent).ok_or("no node for this")?;
+    let at = node.v.get("transform.position").and_then(rsf_physics::Vec3::from_value).ok_or("transform.position not recorded")?;
+    let local = std::mem::replace(&mut world.get_mut::<Transform>(e).ok_or("no Transform")?.position, at.into());
+    let stops = stops_after_cook(world, e);
+    world.get_mut::<Transform>(e).ok_or("no Transform")?.position = local;
+    if stops {
         oven::stop_cooking(world, e);
     }
     Ok(None)
+}
+
+inventory::submit! {
+    Field {
+        path: "moduleParent",
+        read: |w, e| is(w, e).then(|| module_of(w, e)).flatten().and_then(|m| w.get::<Networkable>(m)).map(|n| V::Id(n.id.0)),
+        set: Some(|w, e, v| {
+            let parent = module_of(w, e).and_then(|m| w.get::<Networkable>(m)).map(|n| n.id.0);
+            if v.is_null() || v.as_u64() == parent { Ok(()) } else { Err(format!("not its parent {parent:?}")) }
+        }),
+    }
 }

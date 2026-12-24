@@ -113,7 +113,7 @@ pub fn rpc_open_loot(world: &mut World, player: Entity, target: Entity) -> bool 
 }
 
 /// port: ContainerIOEntity.PlayerOpenLoot — `false`: a gate refused.
-#[crate::probe::hit]
+#[crate::probe::port(this = target)]
 pub fn player_open_loot(world: &mut World, player: Entity, target: Entity) -> bool {
     world.get::<LootInventory>(target).is_some() && fields(world, target).is_some_and(|f| open(world, player, target, &f))
 }
@@ -134,11 +134,22 @@ fn open(world: &mut World, player: Entity, target: Entity, f: &ContainerIoFields
     true
 }
 
-/// port: ContainerIOEntity.PlayerOpenLoot's gates — `needsBuildingPrivilegeToUse` needs
-/// `CanBuild` (silent; `requireAuthIfNotLocked` is off with `canRequireAuthIfNoLock`),
-/// `onlyOneUser` while open or `IsTransferring` (Red_Normal "storage.locked"), `CanOpenLootPanel`'s
-/// `CanBeLooted` and lock.
-#[crate::probe::hit]
+/// port: ContainerIOEntity.CanOpenLootPanel — `CanBeLooted`, then a lock's `OnTryToOpen` (Error toast).
+#[crate::probe::port(this = e)]
+fn can_open_loot_panel(world: &mut World, player: Entity, e: Entity) -> bool {
+    if !super::fridge::can_be_looted(world, e) {
+        return false;
+    }
+    if !crate::base::lock::entity_can_open(world, e, player) {
+        crate::base::toast(world, player, 5, CONTAINER_LOCKED);
+        return false;
+    }
+    true
+}
+
+/// `ContainerIOEntity.PlayerOpenLoot`'s gates: `needsBuildingPrivilegeToUse` needs `CanBuild` (silent;
+/// `requireAuthIfNotLocked` is off with `canRequireAuthIfNoLock`), `onlyOneUser` while open or `IsTransferring`
+/// (Red_Normal "storage.locked"), `CanOpenLootPanel`.
 fn can_open(world: &mut World, player: Entity, e: Entity) -> bool {
     let Some(base) = world
         .get::<Networkable>(e)
@@ -154,11 +165,7 @@ fn can_open(world: &mut World, player: Entity, e: Entity) -> bool {
         crate::base::toast(world, player, 1, LOCKED_MESSAGE);
         return false;
     }
-    if !super::fridge::can_be_looted(world, e) {
-        return false;
-    }
-    if !crate::base::lock::entity_can_open(world, e, player) {
-        crate::base::toast(world, player, 5, CONTAINER_LOCKED);
+    if !can_open_loot_panel(world, player, e) {
         return false;
     }
     // port: AutoTurret.OnStartBeingLooted (PlayerLoot.StartLootingEntity, past its Clear): authed players only

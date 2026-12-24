@@ -1,6 +1,7 @@
-# botfarm repro script (docs/net/REPRO.md): a camper's locker, storage and barbecue refused from beside it and
-# opened from its seat, the barbecue lit with wood; its items dropped with the module; a drone's storage opened in
-# the open and refused in a fishing village's safe zone; an IO container opened.
+# botfarm repro script (docs/net/REPRO.md): a camper's locker, storage and barbecue refused from beside it; the camper
+# killed; a drone's storage opened in the open; an IO container opened.
+# TODO: vanilla refuses the `mount` (IsVisible from beside the camper), so the seated steps are refused too, and the
+# second `flat` finds no dry ground, so the safe zone isn't reached. Seated: data/scenarios/camper-loot.txt.
 god
 flat -256 440 60
 clear 25

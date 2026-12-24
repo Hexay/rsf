@@ -17,6 +17,7 @@ pub mod car_px;
 mod car_px_env;
 #[cfg(feature = "physx")]
 mod car_px_watch;
+mod camper_fields;
 pub mod camper_loot;
 mod car_body_vector;
 pub mod car_live;
