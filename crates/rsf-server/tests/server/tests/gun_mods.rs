@@ -24,14 +24,15 @@ use crate::math::Vec3;
 use crate::net::NetCommand;
 use crate::sim::Content;
 
-const GUN: i32 = 9202;
-const LIGHT: i32 = 9203;
+pub(super) const GUN: i32 = 9202;
+pub(super) const LIGHT: i32 = 9203;
 const LASER: i32 = 9204;
-const SCOPE: i32 = 9205;
+pub(super) const SCOPE: i32 = 9205;
 const SILENCER: i32 = 9206;
 const MAGAZINE: i32 = 9207;
-const PLAIN: i32 = 9208;
-const PACK: i32 = 9209;
+pub(super) const PLAIN: i32 = 9208;
+pub(super) const PACK: i32 = 9209;
+pub(super) const VEST: i32 = 9210;
 const ATTACH: &str = "assets/test/mod_attach.fx.prefab";
 
 fn item(id: i32, name: &str, slots: &str, components: Value) -> Value {
@@ -39,7 +40,7 @@ fn item(id: i32, name: &str, slots: &str, components: Value) -> Value {
         "occupySlots": slots, "condition": {"enabled": true, "max": 100.0}, "components": components})
 }
 
-fn harness() -> Harness {
+pub(super) fn content() -> Content {
     let mut files = truth_files();
     let mut entities: Vec<Value> = serde_json::from_str(&files[1]).unwrap();
     let mut items: Vec<Value> = serde_json::from_str(&files[3]).unwrap();
@@ -70,11 +71,19 @@ fn harness() -> Harness {
     pack["flags"] = json!("Backpack");
     pack["category"] = json!("Attire");
     items.push(pack);
+    let mut vest = item(VEST, "test.vest", "0", json!([{"$type": "ItemModWearable"},
+        {"$type": "ItemModContainerArmorSlot", "MinSlots": 1, "MaxSlots": 2, "availableSlots": []}]));
+    vest["category"] = json!("Attire");
+    items.push(vest);
     files[1] = Value::Array(entities).to_string();
     files[3] = Value::Array(items).to_string();
     let mut truth = crate::truth::parse(&files).unwrap();
     truth.pool.insert(ATTACH, 7_100_003);
-    let mut h = Harness::with_content(|_| (), Content { truth, ..Default::default() });
+    Content { truth, ..Default::default() }
+}
+
+pub(super) fn harness() -> Harness {
+    let mut h = Harness::with_content(|_| (), content());
     h.join(1, 7);
     h.join(2, 8);
     h.wake(1, Vec3::ZERO);
@@ -93,7 +102,7 @@ fn gun(h: &mut Harness, conn: u64) -> (u64, u64, u64) {
     (uid, held, contents)
 }
 
-fn move_item(h: &mut Harness, uid: u64, container: u64, slot: i8) -> Vec<NetCommand> {
+pub(super) fn move_item(h: &mut Harness, uid: u64, container: u64, slot: i8) -> Vec<NetCommand> {
     let mut args = [uid.to_le_bytes(), container.to_le_bytes()].concat();
     args.push(slot as u8);
     args.extend([0u8; 8]);

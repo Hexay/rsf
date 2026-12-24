@@ -69,6 +69,7 @@ mod car_lift_rpcs;
 mod decay;
 mod director;
 mod disconnect;
+mod nested_saves;
 mod net_ids;
 mod notify;
 mod npc_points;
