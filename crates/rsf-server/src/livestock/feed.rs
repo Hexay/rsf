@@ -36,6 +36,7 @@ pub fn in_sphere(world: &World, class: &str, centre: rsf_physics::Vec3, radius: 
 
 /// port: Rust.Ai.Gen2.LivestockAnimal.TroughFullnessOf — `ItemModConsumable.GetIfType(Calories)`,
 /// the first such effect, at `TroughFullnessPerCalorie`.
+#[crate::probe::hit]
 fn trough_fullness_of(effects: &[ConsumableEffect], per_calorie: f32) -> f32 {
     effects.iter().find(|x| x.kind == "Calories").map_or(0.0, |x| x.amount) * per_calorie
 }

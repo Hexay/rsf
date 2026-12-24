@@ -122,6 +122,7 @@ pub fn run_own(world: &mut World) {
 /// port: PersistentObjectWorkQueue.RunList — over `LivestockNeedsQueue`; `spent`: the stopwatch passed
 /// the budget, asked after each job. The count is read once: a job that kills its animal moves the
 /// last one into its slot, past the index, and that one waits for the next frame.
+#[crate::probe::hit]
 pub fn run_list(world: &mut World, mut spent: impl FnMut() -> bool) {
     let now = crate::determinism::start::time(world);
     let Some(mut t) = world.get_resource_mut::<PopulationTick>() else { return };

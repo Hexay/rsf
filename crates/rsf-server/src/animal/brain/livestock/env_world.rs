@@ -97,6 +97,7 @@ impl Ls {
 
     /// port: Rust.Ai.Gen2.LivestockAnimal.FindFoodTroughs
     /// port: Rust.Ai.Gen2.LivestockAnimal.FindDrinkBarrels
+    #[crate::probe::hit]
     pub(super) fn w_deployables(&mut self, class: &str, mut usable: impl FnMut(&mut Self, u64) -> bool) -> Vec<u64> {
         let r = self.own.params.consume_search_radius;
         if r <= 0.0 {
@@ -109,6 +110,7 @@ impl Ls {
     }
 
     /// port: Rust.Ai.Gen2.LivestockAnimal.IsDrinkableShore
+    #[crate::probe::hit]
     pub(super) fn w_drinkable_shore(&mut self, p: V3) -> bool {
         if !self.w_topology(p, crate::liquid::water::FRESH_TOPOLOGY) {
             return false;
