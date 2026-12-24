@@ -162,9 +162,9 @@ fn handler_runs(world: &World) -> bool {
     crate::determinism::lockstep_on(world) && world.contains_resource::<InvokeHandler>()
 }
 
-/// Lockstep's handler runs `e`'s `NetworkPositionTick` invoke ([`handler_tick`]), not this clock.
+/// One of lockstep's handlers, frame or fixed time, runs `e`'s `NetworkPositionTick` invoke ([`handler_tick`]), not this clock.
 fn on_handler(world: &World, e: Entity) -> bool {
-    handler_runs(world) && world.resource::<InvokeHandler>().is_invoking(e, crate::npc::poses::NPT)
+    handler_runs(world) && (world.resource::<InvokeHandler>().is_invoking(e, crate::npc::poses::NPT) || crate::entity::invoke_fixed::ticks(world, e))
 }
 
 /// The handler's `NetworkPositionTick` run for a body's or [`LateTick`] animal's [`PositionTick`]
