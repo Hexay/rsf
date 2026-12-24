@@ -68,6 +68,7 @@ mod car_lift_car;
 mod car_lift_rpcs;
 mod car_modules_move;
 mod camper_loot;
+mod seat_choice;
 mod locker_equip;
 mod sight_parent;
 mod sight_walls;
