@@ -132,7 +132,7 @@ fn enter_brain(world: &mut World, e: Entity, agent: &Recorded, hit: Option<&HitI
         Graph::Predator(g) => {
             let (name, mut kind) = {
                 let s = &g.fsm.states[dead.0 as usize];
-                (s.name.clone(), s.data.clone())
+                (s.name.clone(), s.data)
             };
             let mut p = predator_tick::lend(world, e, &ai, g, h);
             status = p.enter(&name, &mut kind, &Payload::default());
