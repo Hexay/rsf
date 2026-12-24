@@ -187,8 +187,8 @@ pub fn create(world: &mut World, car: Entity) {
         .and_then(|m| body.unity_set_mass(m))
         .and_then(|()| if modular { append_owner(world, &mut body, &chain, car) } else { append_hierarchy(world, &mut body, &chain, car) });
     let crane = world.get::<Engine>(car).is_some_and(|en| en.0.kind == rsf_vehicle::Kind::Crane);
-    // a kinematic chassis runs no round
-    let built = built.and_then(|()| body.unity_awake_from_load());
+    // TODO(exact): a bike's or trike's rounds aren't measured; a kinematic chassis runs none
+    let built = built.and_then(|()| if crane { body.unity_awake_from_load() } else { Ok(()) });
     let built = built.and_then(|()| match frame {
         Some(f) if crane => crane_server_init(&mut body, &prefab, f.centre_of_mass),
         Some(f) => {
