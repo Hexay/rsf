@@ -24,6 +24,8 @@ pub(super) struct Writes {
     credits: Vec<(u64, f32, f32)>,
     /// PlayServerTick's `InvokeRepeating` (true) / `CancelInvoke` (false), in call order.
     montage: Vec<bool>,
+    /// `ConsumeFromBarrel` calls (host.rs `drinks`).
+    drinks: Vec<(u64, i32)>,
 }
 
 /// `net`: NPCNetworking.Tick's reads after the FSM tick.
@@ -31,11 +33,15 @@ pub(super) fn take(ls: &mut Ls, net: Option<Inputs>, overgraze: Vec<V3>) -> Writ
     let mut flags = std::mem::take(&mut ls.h.flags);
     flags.extend(ls.flag_changes.drain(..).map(|(bit, on)| (bit as i32, on)));
     let pose = ls.h.parts.agent.as_ref().map(|g| (g.position, g.rotation));
-    Writes { flags, sends: std::mem::take(&mut ls.h.sends), pose, net, overgraze, credits: std::mem::take(&mut ls.credits), montage: std::mem::take(&mut ls.h.montage_invokes) }
+    let (credits, drinks) = (std::mem::take(&mut ls.credits), std::mem::take(&mut ls.drinks));
+    Writes { flags, sends: std::mem::take(&mut ls.h.sends), pose, net, overgraze, credits, montage: std::mem::take(&mut ls.h.montage_invokes), drinks }
 }
 
-/// `w` on `e`: the owner's flag setters, its RPCs, NPCNetworking, then the agent's pose.
+/// `w` on `e`: its drink, the owner's flag setters, its RPCs, NPCNetworking, then the agent's pose.
 pub(super) fn apply(world: &mut World, e: Entity, w: Writes) {
+    for (container, drink) in w.drinks {
+        crate::livestock::feed::consume_from_barrel(world, container, drink);
+    }
     for (bit, on) in w.flags {
         crate::livestock::herd::set_networked_flag(world, e, bit, on);
     }

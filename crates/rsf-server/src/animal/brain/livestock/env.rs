@@ -10,6 +10,7 @@ use rsf_ai::math::V3;
 
 use super::env_owner::combat_dead;
 use super::host::Ls;
+use crate::livestock::feed;
 
 /// One `fn name(&mut self, args) -> T { body }` per line.
 macro_rules! leaves {
@@ -47,8 +48,11 @@ impl LivestockFsmEnv for Ls {
         fn is_starving() -> bool = self.own.is_starving();
         fn is_dependent() -> bool = self.own.is_dependent();
         fn is_protective_of_calf() -> bool = Ls::is_protective_of_calf(self);
-        fn is_grazing_from_trough() -> bool = self.own.grazing_trough.is_some();
-        fn has_trough_food_left() -> bool = self.na("HitchTrough food", false);
+        fn is_grazing_from_trough() -> bool = {
+            let (o, mut e) = self.owner();
+            o.is_grazing_from_trough(&mut e)
+        };
+        fn has_trough_food_left() -> bool = self.own.trough_fullness_stored > 0.0 || self.own.grazing_trough.is_some_and(|t| feed::can_eat_from(self.world(), t, &self.own.params).is_some());
         fn can_breed() -> bool = self.own.is_adult() && self.own.is_male && !self.is_leading() && self.na("LivestockAnimal.CanBreed (male)", false);
         fn needs_food() -> bool = self.own.needs_food();
         fn needs_water() -> bool = self.own.needs_water();
@@ -108,13 +112,16 @@ impl LivestockFsmEnv for Ls {
         fn try_get_herd_centroid() -> Option<V3> = self.herd_centroid();
         fn gather_resting_footprints(around: V3) -> Vec<Footprint> = self.w_footprints(around);
         fn resting_footprint_for(destination: V3, stopping_distance: f32) -> Footprint = self.w_footprint_for(destination, stopping_distance);
-        fn find_food_troughs() -> Vec<u64> = self.w_deployables("HitchTrough");
-        fn find_drink_barrels() -> Vec<u64> = self.w_deployables("LiquidContainer");
-        fn is_drinkable_shore(_p: V3) -> bool = self.na("LivestockAnimal.IsDrinkableShore", false);
-        fn can_eat_from(_source: u64) -> bool = self.na("HitchTrough.CanEatFrom", false);
-        fn is_hitch_trough(_id: u64) -> bool = false;
-        fn can_drink_from(_source: u64) -> bool = self.na("LiquidContainer.CanDrinkFrom", false);
-        fn consume_from_barrel(_source: u64) -> () = self.unported("LivestockAnimal.ConsumeFromBarrel");
+        fn find_food_troughs() -> Vec<u64> = self.w_deployables("HitchTrough", |env, t| env.can_eat_from(t));
+        fn find_drink_barrels() -> Vec<u64> = self.w_deployables("LiquidContainer", |env, c| env.can_drink_from(c));
+        fn is_drinkable_shore(p: V3) -> bool = self.w_drinkable_shore(p);
+        fn can_eat_from(source: u64) -> bool = feed::can_eat_from(self.world(), source, &self.own.params).is_some();
+        fn is_hitch_trough(id: u64) -> bool = super::env_owner::entity_of(self.world(), id).is_some_and(|e| crate::deployable::ctx::is(self.world(), e, "HitchTrough"));
+        fn can_drink_from(source: u64) -> bool = feed::can_drink_from(self.world(), source, self.own.water_for_a_drink()).is_some();
+        fn consume_from_barrel(source: u64) -> () = {
+            let drink = self.own.water_for_a_drink();
+            self.drinks.push((source, drink));
+        };
         fn set_resting(on: bool) -> () = Ls::set_resting(self, on);
         fn set_sleeping(on: bool) -> () = Ls::set_sleeping(self, on);
         fn set_lying_in(on: bool) -> () = Ls::set_lying_in(self, on);

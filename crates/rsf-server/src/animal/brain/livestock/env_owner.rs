@@ -69,7 +69,9 @@ impl LivestockEnv for OwnEnv<'_> {
         if let Some(m) = self.herd.iter().find(|m| m.id == id) {
             return Some(m.position);
         }
-        let p = self.world.get::<Transform>(entity_of(self.world, id)?)?.position;
+        let e = entity_of(self.world, id)?;
+        self.world.get::<Transform>(e)?;
+        let p = crate::entity::bounds::world_frame(self.world, e).0;
         Some([p.x, p.y, p.z])
     }
     fn is_destroyed(&mut self, id: u64) -> bool {

@@ -372,6 +372,7 @@ fn give_back(sh: &mut Shadow, a: &mut Animal, net: Option<rsf_ai::networking::In
     ls.h.flags.clear();
     ls.flag_changes.clear();
     ls.credits.clear();
+    ls.drinks.clear();
     for (n, t) in ls.entered.drain(..) {
         sh.trace.ours(ls.id, &n, t);
     }

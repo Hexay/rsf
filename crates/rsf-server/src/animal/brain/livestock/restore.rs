@@ -193,6 +193,7 @@ pub fn build(world: &World, e: Entity, prefab: Arc<LsPrefab>, speeds: Option<[f3
         nav_ready_at,
         entered: Vec::new(),
         grazes: Vec::new(),
+        drinks: Vec::new(),
         unported: Vec::new(),
         anim: None,
         hit: None,
