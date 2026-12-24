@@ -36,6 +36,7 @@ mod aim_ticks;
 mod align;
 mod allow;
 mod animals;
+mod bite_evidence;
 mod bodies;
 mod calldiff;
 mod causes;

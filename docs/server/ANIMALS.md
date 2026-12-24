@@ -54,7 +54,8 @@ across action windows).
   damage = the RPC's amount, i.e. after the player's protection — exact for a naked player). An
   immortal (`global.god`) player's `Hurt` returns before `DirectionalDamage`, but `OnAttacked`
   still sends `TakeDamageHit` and a flinch: a lone `TakeDamageHit` (no `UpdateMetabolism` in
-  its frame either: cold damage sends both, hunt-13 s31) ≤ 1 s after an animal's
+  its frame either: cold damage sends both, hunt-13 s31; no client's hit on the player in the frame, and
+  no `HitInfo.Init` probes, which name every bite: `tools/replay/src/bite_evidence.rs`) ≤ 1 s after an animal's
   `CL_PlayMontage*` is that animal's bite, unless a wolf stands within 6 m of the player's last
   tick (Wolf2's `State_Attack` plays no montage: `animals::immortal_biter`)
   (damage: the species' bite seen elsewhere, else
