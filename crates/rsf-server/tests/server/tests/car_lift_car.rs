@@ -32,6 +32,7 @@ const GEN: u32 = 0x7500_0006;
 pub(super) const TRUNK: u32 = 0x7500_0007;
 pub(super) const BOX: u32 = 0x7500_0008;
 pub(super) const TANK: u32 = 0x7500_0009;
+pub(super) const LOCKER: u32 = 0x7500_000a;
 pub(super) const TRUNK_ITEM: i32 = 750_007;
 pub(super) const METAL: i32 = 750_010;
 pub(super) const CRUDE: i32 = 750_011;
@@ -59,13 +60,16 @@ fn content() -> Content {
     add(SEAT, "seat", &["ModularCarSeat", "MouseSteerableSeat", "BaseVehicleSeat", "BaseVehicleMountPoint", "BaseMountable"], json!({"startHealth": 100.0}));
     add(TRUNK, "trunk", &[&["VehicleModuleStorage", "VehicleModuleSeating", "BaseVehicleModule"][..], &VEHICLE].concat(), json!({"startHealth": 200.0}));
     add(BOX, "box", &["StorageContainer", "DecayEntity"], json!({"startHealth": 100.0, "inventorySlots": 6}));
+    add(LOCKER, "locker", &["Locker", "StorageContainer", "DecayEntity"], json!({"startHealth": 100.0, "inventorySlots": 42}));
     let tank = json!({"ioType": "LiquidOil", "inputs": [], "outputs": [], "numSlots": 1, "maxStackSize": 2000, "allowedContents": "-1", "startHealth": 100.0});
     add(TANK, "tank", &["LiquidContainerCrude", "LiquidContainer", "ContainerIOEntity", "IOEntity", "DecayEntity"], tank);
     files[1] = Value::Array(list).to_string();
     let mut comps: Value = serde_json::from_str(&files[2]).unwrap();
     // without bounds nothing is ever visible (`guards::visible_ray`)
     let bounds = json!({"center": {"x": 0.0, "y": 1.35, "z": 0.0}, "extents": {"x": 1.5, "y": 1.35, "z": 1.5}});
-    comps["prefabs"].as_array_mut().unwrap().push(json!({"prefabID": LIFT, "path": LIFT_PATH, "bounds": bounds, "components": []}));
+    for (id, path) in [(LIFT, LIFT_PATH), (LOCKER, "assets/test/locker.prefab")] {
+        comps["prefabs"].as_array_mut().unwrap().push(json!({"prefabID": id, "path": path, "bounds": bounds, "components": []}));
+    }
     files[2] = comps.to_string();
     let mut items: Vec<Value> = serde_json::from_str(&files[3]).unwrap();
     for (itemid, name, stack) in [(METAL, "metal.fragments", 1000), (CRUDE, "crude.oil", 500)] {

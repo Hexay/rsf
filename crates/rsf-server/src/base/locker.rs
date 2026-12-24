@@ -50,8 +50,8 @@ fn item_filter(world: &World, item: &Item, slot: i32) -> bool {
     attire(world, item) || slot % SET_SIZE >= ATTIRE_SIZE
 }
 
-/// port: Locker.RPC_Equip — IsVisible(3); a valid set, not already equipping, a live player, the
-/// lock's `OnTryToOpen` (Error toast "Container locked"); a swap that moved anything plays the
+/// port: Locker.RPC_Equip — IsVisible(3); a valid set, not already equipping, a live player,
+/// `CanBeLooted`, the lock's `OnTryToOpen` (Error toast "Container locked"); a swap that moved anything plays the
 /// zipper on `spine3`, sets `IsEquipping` (Reserved1) and clears it 1.5 s later.
 #[crate::probe::hit]
 pub fn rpc_equip(world: &mut World, player: Entity, locker: Entity, args: &[u8]) -> rsf_net::NetResult<()> {
@@ -62,7 +62,7 @@ pub fn rpc_equip(world: &mut World, player: Entity, locker: Entity, args: &[u8])
     if !(0..MAX_GEAR_SETS).contains(&set) || flags::has(world, locker, RESERVED1) {
         return Ok(());
     }
-    if world.get::<Player>(player).is_none_or(|p| p.lifestate != life::ALIVE) {
+    if world.get::<Player>(player).is_none_or(|p| p.lifestate != life::ALIVE) || !super::storage::can_be_looted(world, locker, player) {
         return Ok(());
     }
     if !super::lock::entity_can_open(world, locker, player) {
