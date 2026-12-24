@@ -78,12 +78,26 @@ pub fn default_bone(world: &World, itemid: i32) -> u32 {
     bone.map_or(0, |b| world.resource::<StringPool>().get(b))
 }
 
-/// `ItemModEntity.ParentToParent` (onto the parent item's held entity, networked), then
+/// port: ItemModEntity.ParentToParent of `item` inside `onto` (a gun in a box), networked; not
+/// inside a backpack.
+#[crate::probe::hit]
+pub fn parent_to_item(world: &mut World, onto: &Item, item: &Item) {
+    if world.resource::<ItemDefinitions>().get(onto.itemid).is_some_and(|d| d.has_flag(def_flags::BACKPACK)) {
+        return;
+    }
+    let of = |id: u64| world.resource::<NetIndex>().0.get(&NetId(id)).copied();
+    if let (Some(e), Some(parent)) = (of(item.held_entity), of(onto.held_entity)) {
+        let bone = default_bone(world, item.itemid);
+        attach_to_entity(world, e, parent, bone);
+    }
+}
+
+/// [`parent_to_item`] on a player, then
 /// `ItemModSound.OnParentChanged` (the attach sound of a mod put on a weapon).
 /// TODO(exact): a parent item without a held entity leaves the mod's in Limbo.
 fn parent_to_parent(world: &mut World, player: Entity, onto: &Item, itemid: i32, held: NetId) {
-    let of = |world: &World, id: NetId| world.resource::<NetIndex>().0.get(&id).copied();
-    if let (Some(e), Some(parent)) = (of(world, held), of(world, NetId(onto.held_entity))) {
+    let of = |id: NetId| world.resource::<NetIndex>().0.get(&id).copied();
+    if let (Some(e), Some(parent)) = (of(held), of(NetId(onto.held_entity))) {
         let bone = default_bone(world, itemid);
         attach_to_entity(world, e, parent, bone);
     }

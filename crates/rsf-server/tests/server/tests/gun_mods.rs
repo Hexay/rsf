@@ -26,9 +26,11 @@ use crate::sim::Content;
 
 pub(super) const GUN: i32 = 9202;
 pub(super) const LIGHT: i32 = 9203;
-const LASER: i32 = 9204;
+/// Also makes the magazine 1.25 times as large.
+pub(super) const LASER: i32 = 9204;
 pub(super) const SCOPE: i32 = 9205;
-const SILENCER: i32 = 9206;
+pub(super) const SILENCER: i32 = 9206;
+pub(super) const AMMO: i32 = 9211;
 const MAGAZINE: i32 = 9207;
 pub(super) const PLAIN: i32 = 9208;
 pub(super) const PACK: i32 = 9209;
@@ -48,6 +50,9 @@ pub(super) fn content() -> Content {
         let path = format!("assets/test/{name}.entity.prefab");
         let by = |on: bool, scalar: f32, offset: f32| json!({"enabled": on, "scalar": scalar, "offset": offset});
         entities.push(json!({"prefabID": 2_100_000 + id, "path": path, "type": chain[0], "typeChain": chain, "fields": {"handBone": "r_prop",
+            "isLight": id == LIGHT, "isSilencer": id == SILENCER, "sightAimCone": by(id == SCOPE, 0.25, 0.0),
+            "magazineCapacity": by(id == LASER, 1.25, 0.0),
+            "primaryMagazine": {"ammoType": "item:test.ammo", "capacity": 0, "contents": 0, "definition": {"ammoTypes": "RIFLE_556MM", "builtInSize": 30}},
             "repeatDelay": if id == GUN { json!(0.5) } else { by(id == SILENCER, 0.5, 0.125) },
             "projectileDamage": by(id == SILENCER, 0.75, 1.0), "projectileDistance": by(false, 9.0, 9.0)}}));
         json!({"$type": "ItemModEntity", "entityPrefab": path, "playerOnlyEntity": false})
@@ -66,6 +71,9 @@ pub(super) fn content() -> Content {
         items.push(item(id, name, slots, json!([entity, {"$type": "ItemModSound", "actionType": "OnAttachToWeapon", "effect": ATTACH}])));
     }
     items.push(item(PLAIN, "test.plain", "None", json!([])));
+    let mut ammo = item(AMMO, "test.ammo", "None", json!([]));
+    ammo["stackable"] = json!(128);
+    items.push(ammo);
     let mut pack = item(PACK, "test.pack", "0", json!([{"$type": "ItemModWearable"}, {"$type": "ItemModBackpack", "containerVolumeWhenFilled": 2},
         {"$type": "ItemModContainer", "capacity": 4, "onlyAllowedContents": "Generic", "availableSlots": []}]));
     pack["flags"] = json!("Backpack");

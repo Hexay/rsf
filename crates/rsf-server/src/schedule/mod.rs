@@ -170,12 +170,12 @@ pub fn add_schedules(world: &mut World) {
             (
                 // ServerMgr.Update: FlameTurret, AutoTurret and GunTrap.BudgetedUpdate come before NpcManagers.Tick
                 (crate::deployable::turrets::flame::run_queue, crate::autoturret::update, crate::deployable::turrets::run_queue).chain(),
+                crate::npc::brain::navtiles::frame,
                 crate::animal::puppet::frame,
                 crate::animal::brain::frame,
                 // ServerMgr.Update: SwimmingNPC.BudgetedSwim follows CritterAnimalFSM.BudgetedUpdate
                 crate::animal::swim_tick::frame,
                 crate::npc::brain::frame,
-                crate::npc::sci2::frame,
                 crate::events::dump::late,
                 crate::vehicle::frame,
                 crate::parent::trigger::frame,

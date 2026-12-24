@@ -19,6 +19,18 @@ pub(super) fn spawned(world: &mut World, uid: u64, p: [f32; 3]) {
     }
 }
 
+/// The sleepers' poses: out of the queue, they have no turn to record.
+pub(super) fn record_sleeping(world: &mut World) {
+    if !world.contains_resource::<Sci2Poses>() {
+        return;
+    }
+    let asleep: Vec<(Entity, u64)> =
+        world.query::<(Entity, &super::Sci2Brain, &crate::entity::Networkable)>().iter(world).filter(|(_, b, _)| b.sleeping).map(|(e, _, n)| (e, n.id.0)).collect();
+    for (e, uid) in asleep {
+        record(world, e, uid);
+    }
+}
+
 pub(super) fn record(world: &mut World, e: Entity, uid: u64) {
     let frame = crate::npc::poses::det_frame(world);
     let Some(p) = world.get::<Transform>(e).map(|t| t.position) else { return };

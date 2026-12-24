@@ -72,7 +72,7 @@ fn valid_swap(world: &World, vehicle: Entity, player: Entity, seat: Entity) -> b
 /// port: BaseVehicle.IsSeatVisible — line of sight from the eyes to the seat 0.15 m up the
 /// vehicle; always with `clippingAndVisChecks` off.
 #[crate::probe::hit]
-fn is_seat_visible(world: &World, vehicle: Entity, seat: Entity, player: Entity) -> bool {
+pub(in crate::vehicle) fn is_seat_visible(world: &World, vehicle: Entity, seat: Entity, player: Entity) -> bool {
     let checks = prefab(world, vehicle).and_then(|i| i.fields.vehicle.as_ref()).is_some_and(|v| v.clip.checks);
     if !checks {
         return true;

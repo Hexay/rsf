@@ -5,8 +5,12 @@
 use bevy_ecs::prelude::*;
 use crate::math::cast::MonoClamp;
 
+use crate::entity::flags_port::is_transferring;
+use crate::entity::move_guards;
 use crate::entity::inventory::{PlayerInventory, server_update};
 use crate::entity::player::{Player, flags};
+use crate::entity::player_flags::is_loading_after_transfer;
+use crate::entity::player_stall::is_restrained_or_surrendering;
 use crate::item::Item;
 use crate::item::give::SplitAnswer;
 use crate::item::moves::{BELT, MAIN, MoveOpts, Moving, WEAR};
@@ -18,8 +22,8 @@ use crate::truth::ItemDefinitions;
 /// `StringPool.Get("RPC_LootPlayer")` (BasePlayer.OnRpcMessage).
 pub const RPC_LOOT_PLAYER: u32 = 3_692_395_068;
 
-/// port: BasePlayer.CanBeLooted — someone else, asleep or wounded (no mounts, gestures,
-/// restraints or transfers here).
+/// port: BasePlayer.CanBeLooted — someone else, asleep, wounded, restrained or surrendering; not while
+/// the looter's seat blocks it or the target is transferring.
 #[crate::probe::hit]
 pub fn can_be_looted(world: &mut World, target: Entity, looter: Entity) -> bool {
     crate::plugins::route::can_be_looted(world, target, looter).unwrap_or_else(|| can_be_looted_unrouted(world, target, looter))
@@ -32,10 +36,12 @@ pub fn can_be_looted_unrouted(world: &mut World, target: Entity, looter: Entity)
 
 /// BasePlayer.CanBeLooted's own test.
 fn can_be_looted_vanilla(world: &World, target: Entity, looter: Entity) -> bool {
+    let Some(p) = world.get::<Player>(target) else { return false };
     target != looter
-        && world.get::<Player>(target).is_some_and(|p| {
-            p.has(flags::SLEEPING) || p.has(crate::combat::wounded::WOUNDED)
-        })
+        && !crate::combat::drop_loot::blocked_by_mountable(world, looter)
+        && (p.has(crate::combat::wounded::WOUNDED) || p.has(flags::SLEEPING) || is_restrained_or_surrendering(world, target))
+        && !is_loading_after_transfer(world, target)
+        && !is_transferring(world, target)
 }
 
 /// port: BasePlayer.RPC_LootPlayer (guard IsVisible(3)) — `StartLootingEntity`, the three
@@ -75,7 +81,7 @@ pub fn move_from(world: &mut World, looter: Entity, src: Entity, uid: u64, conta
     else {
         return false;
     };
-    if slot < -1 {
+    if slot < -1 || move_guards::locked_in_player(world, src, uid) || !move_guards::may_take(world, looter, src, &item) {
         return true;
     }
     let take = if amount <= 0 { item.amount } else { amount.mono_clamp(1, item.amount) };

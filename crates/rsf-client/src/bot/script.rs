@@ -56,6 +56,8 @@ pub enum Step {
     Fill(String, i32, u32, i8, bool),
     /// `take <prefab> [count]` (script_loot.rs).
     Take(String, u32),
+    /// `move <itemid> <main|belt|loot|itemid> [loot]` (script_move.rs).
+    Move(i32, String, bool),
     /// `wake`: end sleeping (after a `console respawn`).
     Wake,
     Rpc(String, String, u32),
@@ -180,6 +182,7 @@ fn parse_line(line: &str) -> std::result::Result<Step, String> {
             "beside" => Step::Beside(word(w.next(), line)?),
             "front" => Step::Front(word(w.next(), line)?, num(w.next(), line)?),
             "fill" | "fuel" => Step::Fill(word(w.next(), line)?, num(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?, w.next().map_or(Ok(-1), |s| num(Some(s), line))?, verb == "fuel"),
+            "move" => Step::Move(num(w.next(), line)?, word(w.next(), line)?, w.next() == Some("loot")),
             "wake" => Step::Wake,
             "take" => Step::Take(word(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?),
             "rpc" => Step::Rpc(word(w.next(), line)?, word(w.next(), line)?, w.next().map_or(Ok(0), |s| num(Some(s), line))?),
@@ -259,6 +262,7 @@ async fn run_step(bot: &mut Bot, step: &Step) -> Result<()> {
         Step::Front(prefab, d) => script_ent::front(bot, prefab, *d).await,
         Step::Fill(prefab, item, n, slot, fuel) => script_ent::fill(bot, prefab, *item, *n, *slot, *fuel).await,
         Step::Take(prefab, n) => super::script_loot::take(bot, prefab, *n).await,
+        Step::Move(item, to, from_loot) => super::script_move::run(bot, *item, to, *from_loot).await,
         Step::Wake => bot.wake().await,
         Step::Rpc(prefab, method, id) => script_ent::rpc(bot, prefab, method, *id, RpcArg::None).await,
         Step::RpcStr(prefab, method, text) => script_ent::rpc(bot, prefab, method, 0, RpcArg::Strs(text)).await,

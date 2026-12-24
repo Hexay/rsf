@@ -1,0 +1,25 @@
+# The save of gun-mods.txt, booted: what a loaded gun's capacity does when a mod goes in or out.
+# An AK saved with an extended magazine, an MP5 saved with a silencer, a semi-automatic pistol and a bolt rifle
+# saved with nothing in them.
+god
+wait 4000
+wake
+wield 1545779598
+wait 1000
+move 2005491391 main
+wait 1000
+move 2005491391 1545779598
+wait 1000
+move 2005491391 main
+wield 1318558775
+move 2005491391 1318558775
+wait 1000
+move 2005491391 main
+wield 818877484
+move 2005491391 818877484
+wait 1000
+move 2005491391 main
+wield 1588298435
+move -1850571427 main
+move -1850571427 1588298435
+wait 2000

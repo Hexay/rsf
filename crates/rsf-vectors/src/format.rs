@@ -125,6 +125,9 @@ pub struct Node {
     /// `cachedTime.RealTimeSinceStartup` bits of that `Save()` (captures since 2026-12-22).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub save_rt: Option<Value>,
+    /// Pre only, a saved player's: its `Connection.info`, from the run's tap ([`crate::client_info`]). Absent: not known.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub info: Option<crate::client_info::Info>,
     /// Post only: the call killed it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub destroyed: bool,

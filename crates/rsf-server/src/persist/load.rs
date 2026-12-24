@@ -262,6 +262,7 @@ pub fn post_load(world: &mut World) {
         if let Some(m) = rec.base_player.as_deref().map(|b| b.mounted.0) {
             crate::vehicle::mount::restore_rider(world, e, m);
         }
+        crate::guns::mods_changed::post_load(world, e, live);
         crate::vehicle::ballista::post_load(world, e);
         crate::vehicle::boat_load::post_load(world, e);
         crate::vehicle::base_vehicle::owner::post_load(world, e);

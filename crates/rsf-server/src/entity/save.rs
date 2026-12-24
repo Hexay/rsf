@@ -234,11 +234,14 @@ pub fn should_network_to(world: &mut World, target: Entity, viewer: Entity) -> b
 }
 
 /// port: BaseEntity.ShouldNetworkTo — a `limitNetworking` entity reaches only its parent player;
-/// players and what they hold go through server occlusion.
+/// players and what they hold go through server occlusion; a gun's mod asks the gun.
 #[crate::probe::hit]
 pub fn should_network_to_native(world: &World, target: Entity, viewer: Entity) -> bool {
     if world.get::<LimitNetworking>(target).is_none() {
-        return crate::occlusion::network_to(world, target, viewer);
+        return match super::held_children::holder(world, target) {
+            Some(gun) => should_network_to_native(world, gun, viewer),
+            None => crate::occlusion::network_to(world, target, viewer),
+        };
     }
     // BaseEntity.ShouldNetworkTo's first check: a player limited by a plugin (Vanish) still sees itself.
     if target == viewer {

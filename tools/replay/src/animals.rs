@@ -9,13 +9,13 @@ use capdiff::session::Pkt;
 use rsf_net::{Direction, NetReader, Packet, TickStream};
 use serde::Serialize;
 
-use crate::bite_evidence::{Evidence, hit_id};
+use crate::bite_evidence::{Evidence, OwnHits, hit_id};
 use crate::plan::{Life, Plan};
 use crate::regroups::{self, Regroup};
 
 #[path = "animals_classify.rs"]
 mod classify;
-use classify::{BITE_MONTAGE_WINDOW, IMMORTAL_BITE_REACH, bites_without_montage, is_explosion, is_trigger_impact};
+use classify::{BITE_MONTAGE_WINDOW, IMMORTAL_BITE_REACH, bites_without_montage, is_explosion, is_flesh_impact};
 pub use classify::species_bite;
 
 #[cfg(test)]
@@ -228,6 +228,7 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names, evidence: &Evidence) -> 
     let mut last_montage: Option<(f64, u64)> = None;
     let mut immortal_bites = Vec::new();
     let mut trigger_hits: Vec<f64> = Vec::new();
+    let mut own_hits = OwnHits::default();
     let users = capdiff::session::users(&plan.session.packets);
     let mut ticks = TickStream::default();
     let mut own_pos: Option<[f32; 3]> = None;
@@ -307,9 +308,7 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names, evidence: &Evidence) -> 
                     }
                 }
             }
-            Packet::Effect(fx) if Some(fx.0.entity.0) == own && is_trigger_impact(&names.get(fx.0.pooledstringid), &fx.0) => {
-                trigger_hits.push(p.t);
-            }
+            Packet::Effect(fx) if Some(fx.0.entity.0) == own && is_flesh_impact(&names.get(fx.0.pooledstringid)) => own_hits.impact(p.t),
             Packet::Effect(fx) if is_explosion(&names.get(fx.0.pooledstringid)) => trigger_hits.push(p.t),
             Packet::RpcMessage(r) => {
                 let name = names.get(r.name_id);
@@ -323,22 +322,23 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names, evidence: &Evidence) -> 
                         let args = r.args.iter().map(|b| format!("{b:02x}")).collect();
                         a.rpcs.push(Rpc { t: p.t - t0, name: r.name_id, args });
                     }
-                } else if name == "takedamagehit"
-                    && Some(r.entity) == own
-                    && !client_hits.take(p.t)
-                    && !evidence.probed
-                    && p.t - last_explained > SAME_FRAME
-                    && bite_in_life(p.t)
-                    && let Some(attacker) = immortal_biter(&seen, names, last_montage.filter(|&(t, _)| p.t - t <= BITE_MONTAGE_WINDOW), own_pos)
-                {
-                    // An immortal (god) player's Hurt returns before DirectionalDamage; OnAttacked
-                    // still sends TakeDamageHit, right after the biter's montage.
-                    immortal_bites.push((p.t, attacker));
+                } else if name == "takedamagehit" && Some(r.entity) == own {
+                    let hit = own_hits.hit(p.t);
+                    if !client_hits.take(p.t)
+                        && !evidence.probed
+                        && p.t - last_explained > SAME_FRAME
+                        && bite_in_life(p.t)
+                        && let Some(attacker) = immortal_biter(&seen, names, last_montage.filter(|&(t, _)| p.t - t <= BITE_MONTAGE_WINDOW), own_pos)
+                    {
+                        // An immortal (god) player's Hurt returns before DirectionalDamage; OnAttacked
+                        // still sends TakeDamageHit, right after the biter's montage.
+                        immortal_bites.push((p.t, attacker, hit));
+                    }
                 } else if (name == "directionaldamage" || name == "updatemetabolism") && Some(r.entity) == own {
                     last_explained = p.t;
                     let Some((at, kind, amount)) = directional(&r.args).filter(|_| name == "directionaldamage") else { continue };
                     let Some(attacker) = nearest(&seen, at, 0, ATTACKER_RANGE).filter(|_| ANIMAL_DAMAGE.contains(&kind)) else { continue };
-                    player_bites.push((p.t, attacker, amount as f32, kind));
+                    player_bites.push((p.t, attacker, amount as f32, kind, own_hits.next()));
                 } else if name == "client_setjustattacked"
                     && bite_in_life(p.t)
                     && client_attacked.get(&r.entity).is_none_or(|&t| p.t - t > CLIENT_ATTACK_WINDOW)
@@ -351,18 +351,17 @@ pub fn animals(plan: &Plan, life: &Life, names: &Names, evidence: &Evidence) -> 
             _ => {}
         }
     }
-    // A hurt trigger's hit (siege weapons' `TriggerHurtNotChild`) plays its impact on the player in
-    // the same frame, an explosion its effect, a Bradley's gun its `CLIENT_FireGun` ending at the
-    // player (r30): no bite even with an animal nearby.
-    let triggered = |t: f64| trigger_hits.iter().any(|&h| (h - t).abs() <= SAME_FRAME);
+    // An explosion plays its effect in the hit's frame, a Bradley's gun its `CLIENT_FireGun` ending at
+    // the player (r30), any other hit but an animal's an impact: no bite even with an animal nearby.
+    let triggered = |t: f64, hit: usize| own_hits.impacted(hit) || trigger_hits.iter().any(|&h| (h - t).abs() <= SAME_FRAME);
     let mut bites = Vec::new();
-    for (t, attacker, damage, damage_type) in player_bites.into_iter().filter(|b| !triggered(b.0)) {
+    for (t, attacker, damage, damage_type, _) in player_bites.into_iter().filter(|b| !triggered(b.0, b.4)) {
         bite_damage.entry(seen[&attacker].prefab).or_insert((damage, damage_type));
         if bite_in_life(t) {
             bites.push(Bite { t: t - t0, attacker, target: 0, userid: 0, damage, damage_type, pos: None, victim: 0 });
         }
     }
-    for (t, attacker) in immortal_bites.into_iter().filter(|b| !triggered(b.0)) {
+    for (t, attacker, _) in immortal_bites.into_iter().filter(|b| !triggered(b.0, b.2)) {
         let t = t - t0;
         let (damage, damage_type) = bite_damage
             .get(&seen[&attacker].prefab)

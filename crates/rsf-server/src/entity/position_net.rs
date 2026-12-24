@@ -22,6 +22,15 @@ type Pose = (crate::math::Vec3, crate::math::Vec3);
 pub struct Tick {
     pose: Option<Pose>,
     stopped: u8,
+    written: bool,
+}
+
+/// PhysX wrote the Transform of `e`'s awake Rigidbody this step, which ours doesn't simulate: `hasChanged` is set
+/// though ours' pose stays put (nothing without the handler).
+pub fn body_written(world: &mut World, e: Entity) {
+    if let Some(mut h) = world.get_resource_mut::<InvokeHandler>() {
+        h.npt.entry(e).or_default().written = true;
+    }
 }
 
 /// port: BaseEntity.NetworkPositionTick — a physics body's runs its own state
@@ -36,8 +45,8 @@ pub fn network_position_tick(world: &mut World, e: Entity) {
     let Some(mut h) = world.get_resource_mut::<InvokeHandler>() else { return };
     let t = h.npt.entry(e).or_default();
     // Unity's flag starts set: the first tick always runs
-    let changed = pose.is_some() && pose != t.pose;
-    t.pose = pose;
+    let changed = pose.is_some() && (pose != t.pose || t.written);
+    (t.pose, t.written) = (pose, false);
     tick(world, e, changed);
 }
 

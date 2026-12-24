@@ -6,7 +6,7 @@ use rsf_net::{DestroyMode, EntityDestroy};
 
 use super::OcclusionState;
 use super::pairs::{Info, Pair, Seen};
-use crate::entity::save::send_snapshot;
+use crate::entity::save::{send_snapshot, should_network_to};
 use crate::entity::{Networkable, held};
 use crate::net::{ConnId, Outbox, SendInfo};
 
@@ -59,7 +59,7 @@ pub(crate) fn destroy_on_client(world: &mut World, e: Entity, conn: ConnId) {
 }
 
 /// port: BasePlayer.SendEntitySnapshotsWithChildren for one pair — the entity, then each child
-/// that `ShouldNetworkTo` the viewer.
+/// that `ShouldNetworkTo` the viewer, with its own.
 #[crate::probe::hit]
 fn send_snapshot_with_children(world: &mut World, e: Entity, viewer: Entity) {
     send_snapshot(world, viewer, e);
@@ -67,6 +67,8 @@ fn send_snapshot_with_children(world: &mut World, e: Entity, viewer: Entity) {
         return;
     };
     for child in held::children_of(world, id) {
-        send_snapshot(world, viewer, child);
+        if should_network_to(world, child, viewer) {
+            send_snapshot_with_children(world, child, viewer);
+        }
     }
 }

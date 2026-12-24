@@ -26,16 +26,19 @@ pub const SWAP_HOTBAR: u32 = 4_227_594_113;
 const MODIFIER_ALT: i32 = 2;
 /// `PlayerInventoryErrors.InvalidItem` / `InvalidContainer`.
 const INVALID_ITEM: (&str, &str) = ("error_invaliditem", "Invalid item");
-const INVALID_CONTAINER: (&str, &str) = ("error_invalidcontainer", "Invalid container");
+pub const INVALID_CONTAINER:(&str, &str) = ("error_invalidcontainer", "Invalid container");
 
 /// port: PlayerInventory.MoveItem — args `ItemID, ItemContainerID, Int8 slot, UInt32 amount,
 /// Int32 modifier`. Checks in vanilla's order: slot ≥ -1, the item is one of ours, neither it
-/// nor its container locked (restraint/CanMoveItemsFrom/transfer: none in M2), amount clamped
-/// to [1, MaxStackable], the active item holstered first, the target container ours, unlocked,
+/// nor its container locked, the player unrestrained (which leaves CanMoveItemsFrom nothing to
+/// refuse here), amount clamped to [1, MaxStackable], the active item holstered first, the target container ours, unlocked,
 /// accepting player input; swap only between input-accepting containers. No loot containers or
 /// backpack yet, so an invalid container id resolves via `GetIdealContainer`'s player branch.
 #[crate::probe::hit]
 pub fn move_item(world: &mut World, player: Entity, args: &[u8]) -> NetResult<()> {
+    if super::flags_port::is_transferring(world, player) {
+        return Ok(());
+    }
     let mut r = NetReader::new(args);
     let (uid, container, slot) = (r.u64()?, r.u64()?, i32::from(r.i8()?));
     if slot < -1 {
@@ -52,12 +55,12 @@ pub fn move_item(world: &mut World, player: Entity, args: &[u8]) -> NetResult<()
         show_toast(world, player, INVALID_ITEM, &[]);
         return Ok(());
     };
-    let locked = item.has_flag(item_flags::IS_LOCKED) || parent.is_locked();
+    let refused = item.has_flag(item_flags::IS_LOCKED) || parent.is_locked() || super::player_stall::is_restrained_or_surrendering(world, player);
     let (max_stack, active, from_uid) = (parent.max_stackable(&item), inv.active_item == uid, parent.uid);
     // None: inside one of the player's items
     let from = cs.container_of_uid(from_uid);
     let m = MoveArgs { uid, container, slot, amount, modifier };
-    if crate::plugins::action_hooks::can_move_item(world, player, &m, None) || locked {
+    if crate::plugins::action_hooks::can_move_item(world, player, &m, None) || refused {
         return Ok(());
     }
     if amount <= 0 {
