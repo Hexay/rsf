@@ -56,6 +56,7 @@ pub fn on_spawned(world: &mut World, e: Entity, disk: &ProtoEntity, info: &crate
     if disk.vending_machine.is_some() {
         crate::entity::msg_pool::note_loaded_vending(world);
     }
+    crate::entity::msg_pool::note_loaded_boat(world, disk);
 }
 
 /// port: BaseEntity.Load(LoadInfo) — fromDisk on the server: `Transferring` cleared, a NaN/∞

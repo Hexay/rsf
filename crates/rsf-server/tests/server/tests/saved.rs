@@ -94,14 +94,14 @@ fn prefabs() -> Prefabs {
 }
 
 /// The spawn cell of the harness map: what a joining player subscribes to first.
-fn spawn_group() -> (Vec3, u32) {
+pub(super) fn spawn_group() -> (Vec3, u32) {
     let map = from_bytes(&synthetic_map(SIZE, -20.0, 30.0), SEED).unwrap();
     let pos = find_spawn_point(&map.height, (0.0, 0.0));
     let g = VisibilityGrid::vanilla().group_id(pos, pos.y, NetworkRange::Medium);
     (pos, g)
 }
 
-fn ent(uid: u64, prefab: u32, group: u32, pos: Vec3) -> ProtoEntity {
+pub(super) fn ent(uid: u64, prefab: u32, group: u32, pos: Vec3) -> ProtoEntity {
     ProtoEntity {
         base_networkable: Some(Box::new(BaseNetworkable {
             uid: NetworkableId(uid),
@@ -117,7 +117,7 @@ fn ent(uid: u64, prefab: u32, group: u32, pos: Vec3) -> ProtoEntity {
     }
 }
 
-fn sav_bytes(ents: &[ProtoEntity]) -> Vec<u8> {
+pub(super) fn sav_bytes(ents: &[ProtoEntity]) -> Vec<u8> {
     let mut out = b"SAVR".to_vec();
     out.push(b'D');
     out.extend_from_slice(&1_700_000_000i32.to_le_bytes());
@@ -166,7 +166,7 @@ fn harness() -> Harness {
     Harness::with_content(|_| {}, content)
 }
 
-fn entities(ps: &[Packet]) -> Vec<ProtoEntity> {
+pub(super) fn entities(ps: &[Packet]) -> Vec<ProtoEntity> {
     ps.iter()
         .filter_map(|p| match p {
             Packet::Entities(e) => Some(e.entity.clone()),
@@ -175,7 +175,7 @@ fn entities(ps: &[Packet]) -> Vec<ProtoEntity> {
         .collect()
 }
 
-fn uid(e: &ProtoEntity) -> u64 {
+pub(super) fn uid(e: &ProtoEntity) -> u64 {
     e.base_networkable.as_ref().map_or(0, |b| b.uid.0)
 }
 

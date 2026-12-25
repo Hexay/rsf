@@ -188,6 +188,8 @@ mod restart_property;
 mod rpc;
 mod rpc_errors;
 mod saved;
+mod lock_code_secrets;
+mod disk_only_fields;
 mod schedule;
 mod server_projectile;
 mod shield;

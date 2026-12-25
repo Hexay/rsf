@@ -97,6 +97,16 @@ pub fn get_player_lock_permission(world: &mut World, l: Entity, player: Entity) 
     }
 }
 
+/// [`get_player_lock_permission`] of a locked lock, for a `Save`.
+// TODO(exact): a key lock asks the plugins too (`can_use_locked`).
+pub fn opens_locked(world: &World, l: Entity, player: Entity) -> bool {
+    match world.get::<LockState>(l).map(|s| &s.kind) {
+        Some(Kind::Code(c)) => c.is_authed(user(world, player)),
+        Some(Kind::Key(_)) => key_lock::has_lock_permission(world, l, player),
+        None => false,
+    }
+}
+
 pub fn user(world: &World, player: Entity) -> u64 {
     world
         .get::<crate::entity::player::Player>(player)
