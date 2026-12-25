@@ -84,6 +84,15 @@ impl<H: Host> Fsm<H> {
         }
     }
 
+    /// The `Trans_Cooldown`s that taking `t` spends (a composite forwards to every part).
+    pub fn cooldowns(&self, t: TransId) -> Vec<TransId> {
+        match self.parts(t) {
+            Some(v) => v.into_iter().flat_map(|p| self.cooldowns(p)).collect(),
+            None if matches!(self.trans[t.0 as usize].kind, TransKind::Cooldown { .. }) => vec![t],
+            None => Vec::new(),
+        }
+    }
+
     /// port: Rust.Ai.Gen2.FSMTransitionBase.Evaluate
     /// port: Rust.Ai.Gen2.FSMSlowTransitionBase.EvaluateInternal
     /// (`Init(owner)` only sets `Owner`: ours has none to set.)

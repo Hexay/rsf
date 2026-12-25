@@ -14,7 +14,8 @@ use rsf_physics::{Quat, Vec3 as PVec3};
 use crate::entity::antihack::AntiHack;
 use crate::entity::bounds::world_frame;
 use crate::entity::network::send_network_update_immediate;
-use crate::entity::player::{Player, update_network_group};
+use crate::deployable::ctx;
+use crate::entity::player::{Player, life, update_network_group};
 use crate::entity::{Networkable, Transform, colliders};
 use crate::sim::SimTime;
 
@@ -138,8 +139,8 @@ fn transform_state(world: &mut World, player: Entity, old: Option<Entity>, new: 
 }
 
 /// port: TriggerParent.Unparent's player part after `SetParent(null)`: `UpdateUnparentTime` and
-/// 5 s pauses of the flyhack, speedhack and tick-distance checks. Not ported: the vehicle-noclip
-/// pause (its `TestNoClipping` with the vehicle layer), the clipping dismount, a sleeper's fall.
+/// 5 s pauses of the flyhack, speedhack and tick-distance checks, of the vehicle noclip when a
+/// vehicle is in the way. Not ported: a sleeper's fall.
 #[crate::probe::hit]
 pub fn unparent(world: &mut World, player: Entity) {
     set_parent(world, player, None);
@@ -150,6 +151,27 @@ pub fn unparent(world: &mut World, player: Entity) {
         ah.state.pause_speedhack(5.0);
         ah.state.pause_tick_distance(5.0);
     }
+    if let Some(at) = world.get::<Transform>(player).map(|t| t.position) {
+        crate::vehicle::dismount::pause_vehicle_noclip_at(world, player, at);
+    }
+}
+
+/// TriggerParent.Unparent's end for a player left clipping another entity: to `mountable`'s dismount
+/// position, or dead without one.
+fn clip_dismount(world: &mut World, player: Entity, mountable: Entity) {
+    let Some(to) = crate::vehicle::dismount_pos::get_dismount_position(world, mountable, player) else {
+        // TODO(exact): vanilla's KillPlayerDelayed is an Invoke(0), after the frame's other triggers
+        if world.get::<Player>(player).is_some_and(|p| p.lifestate == life::ALIVE) {
+            crate::combat::commands::suicide(world, player);
+        }
+        return;
+    };
+    crate::vehicle::mount::move_position(world, player, to.into());
+    if let Some(mut p) = world.get_mut::<Player>(player) {
+        p.transform_yaw = 0.0;
+    }
+    send_network_update_immediate(world, player);
+    ctx::rpc_player(world, player, player, "ForcePositionTo", ctx::Args::new().vec3([to.x, to.y, to.z]));
 }
 
 /// A validated move of a parented player: the new `localPosition`; returns its world position.

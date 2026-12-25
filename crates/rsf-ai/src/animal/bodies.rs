@@ -38,8 +38,8 @@ pub(crate) fn dead(r: &Rec) -> Dead {
         forward_clip: clips(r, "forwardMotionDeathAnim.inPlaceAnimation").pop(),
         swimming_clip: clips(r, "swimmingDeathAnim.inPlaceAnimation").pop(),
         ragdoll_below: f(r, "ragdollWhenAnimRemainingTimeIsBelow", 0.5),
-        interp: 0.1,
-        anim: None,
+        interp: super::dead::INTERP,
+        ..Dead::default()
     }
 }
 

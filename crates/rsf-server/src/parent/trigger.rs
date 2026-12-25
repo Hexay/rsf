@@ -6,7 +6,7 @@ use bevy_ecs::prelude::*;
 use rsf_physics::layers::{layer, mask::SERVER_PLAYERS};
 use rsf_physics::{ColliderRef, QueryFilter, Volume};
 
-use super::checks::{obb, shape, should_parent};
+use super::checks::{associated, is_clipping, obb, shape, should_parent};
 use crate::entity::net_cached::{net_cached, with_query};
 use crate::entity::player::{Player, flags, life};
 use crate::entity::Networkable;
@@ -76,13 +76,18 @@ fn parent(world: &mut World, player: Entity, host: Entity) {
 /// port: TriggerParent.Unparent — another trigger the player is in that would take it
 /// (`FindSuitableParent`), else `SetParent(null)` and the AntiHack pauses.
 #[crate::probe::hit]
-fn unparent(world: &mut World, player: Entity, host: Entity) {
+fn unparent(world: &mut World, player: Entity, host: Entity, t: Option<&ParentTrigger>) {
     if super::of(world, player).map(|p| p.entity) != Some(host) {
         return;
     }
-    match find_suitable_parent(world, player) {
-        Some(c) => parent(world, player, c.host),
-        None => super::unparent(world, player),
+    if let Some(c) = find_suitable_parent(world, player) {
+        return parent(world, player, c.host);
+    }
+    super::unparent(world, player);
+    if let Some(m) = t.filter(|t| t.do_clipping_check).and_then(|t| associated(world, host, t))
+        && is_clipping(world, player, Some(m), false)
+    {
+        super::clip_dismount(world, player, m);
     }
 }
 
@@ -126,7 +131,8 @@ fn on_enter(world: &mut World, player: Entity, host: Entity, i: usize) {
 /// port: TriggerParent.OnEntityLeave (a sleeper stays parented when `parentSleepers`).
 #[crate::probe::hit]
 fn leave(world: &mut World, player: Entity, host: Entity, i: usize) {
-    let exclusion = trigger(world, host, i).is_some_and(|t| t.kind == Kind::Exclusion);
+    let t = trigger(world, host, i);
+    let exclusion = t.as_ref().is_some_and(|t| t.kind == Kind::Exclusion);
     if !exclusion {
         crate::plugins::trigger_hooks::entity_leave(world, crate::plugins::trigger_hooks::TriggerKind::Parent, host, player);
     }
@@ -137,8 +143,8 @@ fn leave(world: &mut World, player: Entity, host: Entity, i: usize) {
         return;
     }
     let sleeping = world.get::<Player>(player).is_some_and(|p| p.has(flags::SLEEPING));
-    if !(trigger(world, host, i).is_some_and(|t| t.parent_sleepers) && sleeping) {
-        unparent(world, player, host);
+    if !(t.as_ref().is_some_and(|t| t.parent_sleepers) && sleeping) {
+        unparent(world, player, host, t.as_ref());
     }
 }
 
@@ -251,7 +257,7 @@ fn run_on_tick(world: &mut World, player: Entity, now: f32) {
         if should {
             parent(world, player, k.host);
         } else {
-            unparent(world, player, k.host);
+            unparent(world, player, k.host, Some(&t));
         }
     }
 }

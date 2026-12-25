@@ -11,7 +11,7 @@ use super::super::predator_ground::GroundEnv;
 use crate::probe::V;
 use crate::vector::{Cx, FromValue, Json, Vector, foreign::gene_of};
 
-type Out = Result<Option<Json>, String>;
+pub(super) type Out = Result<Option<Json>, String>;
 
 fn now(world: &World) -> f32 {
     world.resource::<crate::sim::SimTime>().seconds()
@@ -28,7 +28,7 @@ fn this_field<T: FromValue>(v: &Vector, k: &str) -> Result<T, String> {
     n.v.get(k).and_then(T::from_value).ok_or_else(|| format!("this.{k} not recorded"))
 }
 
-fn ret(v: V) -> Out {
+pub(super) fn ret(v: V) -> Out {
     Ok(Some(v.json()))
 }
 
@@ -108,6 +108,7 @@ macro_rules! invokers {
         }
     )*};
 }
+pub(super) use invokers;
 
 invokers! {
     "Rust.Ai.Gen2.LivestockAnimal.ClearHerdDistress" => clear_herd_distress,

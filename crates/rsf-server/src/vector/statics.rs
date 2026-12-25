@@ -4,6 +4,9 @@
 
 use std::path::Path;
 
+use rsf_vectors::Vector;
+use serde_json::Value;
+
 use crate::probe::{V, inventory};
 use crate::watch::Static;
 
@@ -40,6 +43,18 @@ impl Excludes {
             .filter_map(|g| g.split_once("::"))
             .any(|(ty, f)| !ty.contains('*') && !f.trim_matches('*').is_empty() && glob(f, key))
     }
+}
+
+/// (fn, entity field) pairs whose fn never reads the field in vanilla, by its body and its rsre packet's closure.
+const UNREAD_REFS: &[(&str, &str)] = &[
+    ("Rust.Ai.Gen2.State_Dead.OnStateEnter", "lastAttacker"),
+    ("Rust.Ai.Gen2.State_Dead.OnStateEnter", "lastDealtDamageTo"),
+];
+
+/// Whether `v` can run without `key`'s entity: its fn reads no such field ([`UNREAD_REFS`]) and `v` has no node to
+/// build it from. A recorded one is set and compared as any field.
+pub fn unread_ref(v: &Vector, key: &str, val: &Value) -> bool {
+    UNREAD_REFS.contains(&(v.f.as_str(), key)) && val.as_u64().is_some_and(|id| v.pre.node(id).is_none())
 }
 
 /// `*` matches any run of characters.

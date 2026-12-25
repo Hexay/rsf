@@ -62,11 +62,19 @@ fn has_in_parents(world: &World, e: Entity, host: Entity) -> bool {
     false
 }
 
-/// port: TriggerParent.IsClipping without an `associatedMountable`: any collider of the clip mask
-/// in the player's `WorldSpaceBounds`. TriggerParentElevator.IsClipping (`entities_ignored`:
-/// `IgnoreParentEntityColliders`) counts only colliders of no entity.
+/// `associatedMountable`: the host itself on every prefab that sets one, a vehicle module's vehicle once
+/// `BaseVehicleModule.ModuleAdded` ran.
+pub(super) fn associated(world: &World, host: Entity, t: &ParentTrigger) -> Option<Entity> {
+    t.associated_mountable.as_ref()?;
+    Some(crate::vehicle::base_vehicle::vehicle_parent(world, host).unwrap_or(host))
+}
+
+/// port: TriggerParent.IsClipping — any collider of the clip mask in the player's `WorldSpaceBounds`; with an
+/// `associatedMountable` only another entity's (neither the world's nor its own). TriggerParentElevator.IsClipping
+/// (`entities_ignored`: `IgnoreParentEntityColliders`) counts only colliders of no entity.
+/// Not ported: `doExpensivePlayerClippingChecks` (no prefab with a clip test sets it).
 #[crate::probe::hit]
-fn is_clipping(world: &World, player: Entity, entities_ignored: bool) -> bool {
+pub(super) fn is_clipping(world: &World, player: Entity, associated: Option<Entity>, entities_ignored: bool) -> bool {
     let Some(b) = crate::entity::bounds::world_bounds(world, player) else { return false };
     let obb = Obb { center: b.position, rotation: b.rotation, half: b.extents };
     let mut refs = Vec::new();
@@ -75,7 +83,11 @@ fn is_clipping(world: &World, player: Entity, entities_ignored: bool) -> bool {
     if entities_ignored {
         return refs.iter().any(|r| phys.world.describe(*r).is_none_or(|(_, owner)| owner == 0));
     }
-    !refs.is_empty()
+    let Some(own) = associated else { return !refs.is_empty() };
+    refs.iter().any(|r| {
+        let owner = phys.world.describe(*r).and_then(|(_, owner)| entity_of(world, owner));
+        owner.is_some_and(|e| crate::vehicle::ballista::pose::root_parent(world, e) != own)
+    })
 }
 
 /// port: TriggerParent.HasObjUnderFeet — the trace from the pivot (+0.1 up) down the trigger's
@@ -99,8 +111,8 @@ fn excluded(world: &World, player: Entity, p: &Player, batched: bool) -> bool {
     found.is_some_and(|t| (t.ignore_if_on_ladder && crate::entity::standing::on_ladder(world, player)) == batched)
 }
 
-/// port: TriggerParent.ShouldParent (+ Enclosed) for a player. Not ported: swimming off a mesh
-/// trigger, an `associatedMountable` (its clipping exemption and dismount-position test).
+/// port: TriggerParent.ShouldParent (+ Enclosed) for a player. Not ported: a mounted player's
+/// `associatedMountable.HasValidDismountPosition`.
 /// `batched`: RunOnTick's job path, whose clip test is the base one (no virtual `IsClipping`).
 #[crate::probe::hit]
 pub(super) fn should_parent(world: &World, player: Entity, host: Entity, t: &ParentTrigger, bypass_other: bool, batched: bool) -> bool {
@@ -115,11 +127,10 @@ pub(super) fn should_parent(world: &World, player: Entity, host: Entity, t: &Par
     if excluded(world, player, p, batched) {
         return false;
     }
-    // TODO(exact): vanilla tests swimming for box triggers too
-    if t.mesh.is_some() && !t.parent_swimmers && crate::entity::standing::is_swimming(world, player) {
+    if !t.parent_swimmers && crate::entity::standing::is_swimming(world, player) {
         return false;
     }
-    if t.do_clipping_check && is_clipping(world, player, t.ignore_entity_colliders && !batched) {
+    if t.do_clipping_check && is_clipping(world, player, associated(world, host, t), t.ignore_entity_colliders && !batched) {
         return false;
     }
     if t.check_for_obj_under_feet && has_obj_under_feet(world, player, host, t) {
