@@ -24,6 +24,9 @@ give 95950017 1
 give 176787552 1
 give 479143914 1
 give 573926264 1
+give 69511070 1
+give 1381010055 1
+give -1581843485 1
 drop -932201673 10
 give 1401987718 1
 rpc generic_world WorldItem.Pickup
@@ -52,6 +55,7 @@ rpc generic_world WorldItem.PickupTimer
 wait 3200
 rpc generic_world WorldItem.Pickup
 console server.itemdespawn 2
+move -1994909036 worn
 give 2068884361 1
 drop 2068884361 1
 wait 800
