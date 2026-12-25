@@ -4,10 +4,10 @@
 
 use bevy_ecs::prelude::*;
 
-use super::weapon::{add_mod, set_lights_on};
-use crate::entity::held::Held;
+use super::weapon::add_mod;
 use crate::entity::inventory::PlayerInventory;
 use crate::entity::invoke_handler::invoke_randomized;
+use crate::entity::lights::light_toggle;
 use crate::entity::{NetId, NetIndex, Networkable};
 use crate::item::Item;
 use crate::item::moves::BELT;
@@ -62,7 +62,7 @@ pub fn equip_weapon(world: &mut World, npc: Entity) {
         invoke_randomized(world, npc, "HumanNPC.LightCheck", 0.0, 30.0, 5.0);
         light_check(world, npc);
     } else {
-        light_toggle(world, npc);
+        light_toggle(world, npc, true);
         world.entity_mut(npc).insert(LightsOn(true));
     }
 }
@@ -81,17 +81,7 @@ fn put_back(world: &mut World, npc: Entity, item: Item) {
 pub fn light_check(world: &mut World, npc: Entity) {
     let on = world.get::<LightsOn>(npc).is_some_and(|l| l.0);
     if crate::metabolism::sun::is_night(world) != on {
-        light_toggle(world, npc);
+        light_toggle(world, npc, true);
         world.entity_mut(npc).insert(LightsOn(!on));
     }
-}
-
-/// port: BasePlayer.LightToggle(bool) — `mask` true: the held entity's lights flipped. TODO: emissive
-/// wearables and the mounted seat's toggle.
-#[crate::probe::hit]
-pub fn light_toggle(world: &mut World, npc: Entity) {
-    let Some(inv) = world.get::<PlayerInventory>(npc) else { return };
-    let Some(gun) = inv.active().map(|i| i.held_entity).and_then(|id| entity_of(world, id)) else { return };
-    let lit = world.get::<Held>(gun).is_some_and(|h| h.flags & crate::base::flags::RESERVED5 != 0);
-    set_lights_on(world, gun, !lit);
 }

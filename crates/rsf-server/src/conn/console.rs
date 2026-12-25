@@ -111,6 +111,10 @@ pub fn run_player(world: &mut World, conn: ConnId, arg: &Arg, admin: bool) -> Op
             end_loot(world, player);
             None
         }
+        ("inventory", "lighttoggle") => {
+            crate::entity::lights::lighttoggle_sv(world, player);
+            None
+        }
         ("inventory", sub) if admin => super::give::run(world, player, sub, args).flatten(),
         _ => return None,
     })

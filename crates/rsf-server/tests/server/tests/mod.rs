@@ -115,6 +115,7 @@ mod inventory;
 mod inventory_split;
 mod item_actions;
 mod life_stats;
+mod lights;
 mod liquids;
 mod livestock;
 mod livestock_day;

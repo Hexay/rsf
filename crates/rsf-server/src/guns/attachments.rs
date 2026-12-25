@@ -51,6 +51,16 @@ pub fn update_attachments_state(world: &mut World, gun: Entity) {
     }
 }
 
+/// `BasePlayer.LightToggleEntity`'s mod branch: `gun`'s mod `id` flipped; its new `On` and `isLight`.
+pub fn toggle_mod(world: &mut World, gun: Entity, id: u64) -> Option<(bool, bool)> {
+    let (e, m) = mods(world, gun).into_iter().find(|(e, _)| world.get::<Networkable>(*e).is_some_and(|n| n.id.0 == id))?;
+    let mut h = world.get_mut::<Held>(e)?;
+    h.flags ^= ON;
+    let on = h.flags & ON != 0;
+    crate::entity::network::send_network_update(world, e);
+    Some((on, m.is_light))
+}
+
 /// port: ProjectileWeaponMod.MulModValues
 /// With `SumModValues`, over one selector: (scale, offset). A mod with `needsOnForEffects` counts
 /// only while `On` (`IsValid`).

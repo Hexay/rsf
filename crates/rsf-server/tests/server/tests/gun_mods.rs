@@ -35,6 +35,7 @@ const MAGAZINE: i32 = 9207;
 pub(super) const PLAIN: i32 = 9208;
 pub(super) const PACK: i32 = 9209;
 pub(super) const VEST: i32 = 9210;
+pub(super) const LAMP: i32 = 9212;
 const ATTACH: &str = "assets/test/mod_attach.fx.prefab";
 
 fn item(id: i32, name: &str, slots: &str, components: Value) -> Value {
@@ -83,6 +84,9 @@ pub(super) fn content() -> Content {
         {"$type": "ItemModContainerArmorSlot", "MinSlots": 1, "MaxSlots": 2, "availableSlots": []}]));
     vest["category"] = json!("Attire");
     items.push(vest);
+    let mut lamp = item(LAMP, "test.lamp", "0", json!([{"$type": "ItemModWearable", "emissive": true}]));
+    lamp["category"] = json!("Attire");
+    items.push(lamp);
     files[1] = Value::Array(entities).to_string();
     files[3] = Value::Array(items).to_string();
     let mut truth = crate::truth::parse(&files).unwrap();
