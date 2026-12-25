@@ -53,8 +53,16 @@ pub fn arms(world: &World, e: Entity) -> Option<(f32, f32, f32)> {
     (v.kind == Kind::Crane).then_some((v.crane.yaw_state, v.crane.extension_arm_state, v.crane.raise_arm_state))
 }
 
-/// MagnetCrane.VehicleFixedUpdate on `v`'s crane; its `FlagsUpdateScope` closes at the end.
-pub fn fixed_update(env: &mut WorldEnv, v: &mut Vehicle) {
+/// port: MagnetCrane.VehicleFixedUpdate — with BaseVehicle's parts that read no model.
+#[crate::probe::hit]
+pub fn vehicle_fixed_update(world: &mut World, e: Entity) {
+    crate::vehicle::clipping::vehicle_fixed_update(world, e);
+    crate::vehicle::base_vehicle::owner::check_safe_area(world, e);
+    super::with_engine(world, e, fixed_update);
+}
+
+/// The tick on `v`'s crane; its `FlagsUpdateScope` closes at the end.
+fn fixed_update(env: &mut WorldEnv, v: &mut Vehicle) {
     let (mut c, id) = (v.crane, v.id);
     let mut t = Tick { env, v, scope: None };
     crane_vehicle_fixed_update(&mut t, id, &mut c);
