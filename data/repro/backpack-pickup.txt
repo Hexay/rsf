@@ -1,7 +1,8 @@
 # botfarm repro script (docs/net/REPRO.md): backpacks and pickups. A filled worn backpack stays out of main, one in main
 # takes nothing; with main full, dropped scrap and hemp go into the worn one. A backpack on the ground: opened, filled,
 # emptied, filled, picked up without PickupTimer and after 2 s (refused), after 3.5 s while looted (filled, it fits
-# nowhere: dropped again), emptied and picked up while looted, despawned while looted, killed while looted.
+# nowhere: dropped again), emptied and picked up while looted, despawned while looted (4 x itemdespawn), killed while
+# looted. The holds are wall time: don't arm per-call probes (ItemContainer.CanAcceptItem), they halve vanilla's pace.
 wait 500
 console server.itemdespawn 300
 give 2068884361 1
@@ -32,27 +33,30 @@ drop 2068884361 1
 wait 1500
 rpc generic_world WorldItem.RPC_OpenLoot
 move -2099697608 loot
+wait 600
 move -2099697608 main loot
+wait 600
 move -2099697608 loot
+wait 600
 rpc generic_world WorldItem.Pickup
 rpc generic_world WorldItem.PickupTimer
-wait 700
+wait 1500
 rpc generic_world WorldItem.Pickup
 rpc generic_world WorldItem.PickupTimer
-wait 2500
+wait 3200
 rpc generic_world WorldItem.Pickup
 wait 1500
 rpc generic_world WorldItem.RPC_OpenLoot
 move -2099697608 main loot
 rpc generic_world WorldItem.PickupTimer
-wait 2500
+wait 3200
 rpc generic_world WorldItem.Pickup
-console server.itemdespawn 8
+console server.itemdespawn 2
 give 2068884361 1
 drop 2068884361 1
 wait 800
 rpc generic_world WorldItem.RPC_OpenLoot
-wait 8000
+wait 8500
 console server.itemdespawn 300
 give 2068884361 1
 drop 2068884361 1
