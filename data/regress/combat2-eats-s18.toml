@@ -22,7 +22,7 @@ console = false
 "window.sav" = "68327386beff72d6efad8e4c4ff6d02bf216ee61e57d16ffe075d0b587da431e"
 
 [expect]
-max_differ = 18
+max_differ = 17
 max_unmapped = 2
 max_kicked = 0
 max_unequal_probes = 0
@@ -284,6 +284,7 @@ absent = [
     "rpc playerattack missing rpc rpc_playnpcattackimpactsound @ player: player hurt: # type # health # [player #]",
     "rpc server_invite missing rpc rpc_playnpcattackimpactsound @ clan_manager: -",
     "rpc server_receivemugshot missing rpc rpc_playnpcattackimpactsound @ relationship_manager: -",
+    "rpc rpc_assist missing update @ player: -",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: RPC_WantsPush: refused",
@@ -297,7 +298,6 @@ causes = [
     "rpc moveitem extra rpc updateditemcontainer @ -: -",
     "rpc moveitem extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc onprojectilericochet missing rpc updateditemcontainer @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc rpc_assist missing update @ player: -",
     "rpc rpc_requestclear extra rpc updateditemcontainer @ pipetool.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc server_clearmapmarkers extra rpc client_receiveteaminfo @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/boat building platform/boatbuildingstation.deployed.prefab part Some(Aabb { min: Vec# { x: -#.#, y: #.#, z: -#.# }, max: Vec# { x: -#.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: -#.#, y: #.#, z: -#.# }, rotation: Vec# { x: -#.#, y: #.#, z: #.# } }), path Vec# { x: -#.#, y: #.#, z: -#.# } -> Vec# { x: -#.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_createclan extra rpc client_currentclanchanged @ clan_manager: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",

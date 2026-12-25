@@ -23,12 +23,12 @@ console = false
 "window.sav" = "5ed92d882d3146a67054390444b3ee5909bd491fd6e72e9dcba055c89218cebe"
 
 [expect]
-max_differ = 75
+max_differ = 66
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
 max_state_diffs = 152
-max_payload_diffs = 122
+max_payload_diffs = 128
 absent = [
     "ConsoleCommand extra destroy bear @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand extra destroy chainsaw.entity @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -189,30 +189,35 @@ absent = [
     "rpc server_getlogs extra rpc forcepositiontoparentoffset @ clan_manager: RPC_WantsMount: IsVisible(#)",
     "rpc server_createrole missing rpc client_receiveactionresult @ clan_manager: -",
     "rpc server_invite missing rpc client_receiveactionresult @ clan_manager: -",
+    "ConsoleCommand extra destroy generic_world @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
+    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    "ConsoleCommand extra spawn pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "ConsoleCommand missing destroy player @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
+    "rpc moveitem missing spawn 2module_camper @ -: MoveItem: no item #",
+    "rpc rpc_assist missing spawn pistol_revolver.entity @ -: MoveItem: no item #",
+    "rpc selectedrpsoption extra rpc client_remotecancelledgesture @ -: -",
+    "rpc server_onclientdemorecordingstatechanged extra rpc client_remotecancelledgesture @ -: -",
+    "rpc server_removepointofinterest missing spawn pistol_revolver.entity @ -: MoveItem: no item #",
 ]
 causes = [
     "ConsoleCommand extra console chat.add @ -: -",
     "ConsoleCommand extra console chat.add @ -: ClanManager.Server_Invite: CallsPerSecond(#)",
-    "ConsoleCommand extra destroy generic_world @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra destroy hatchet.entity @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: -",
     "ConsoleCommand extra destroy pistol_revolver.entity @ -: RPC_WantsMount: seat taken",
     "ConsoleCommand extra destroy player @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand extra destroy player @ -: RPC_WantsMount: not mounted in the recording [user #]",
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand extra rpc updateditemcontainer @ -: -",
-    "ConsoleCommand extra rpc updateditemcontainer @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra spawn 50cal.single.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand extra spawn bandage.entity @ -: -",
     "ConsoleCommand extra spawn building_planner.entity @ -: -",
     "ConsoleCommand extra spawn hammer.entity @ -: -",
-    "ConsoleCommand extra spawn pistol_revolver.entity @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing console chat.add @ -: -",
     "ConsoleCommand missing destroy @ -: -",
     "ConsoleCommand missing destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand missing destroy chainsaw.entity @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: #.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing destroy player @ -: -",
-    "ConsoleCommand missing destroy player @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: -",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
@@ -229,16 +234,13 @@ causes = [
     "rpc issuepetcommand missing rpc forcepositiontoparentoffset @ player: PatternFirework.SetShellFuseLength: IsVisible(#.#)",
     "rpc issuepetcommandraycast missing destroy @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc moveitem extra rpc updateditemcontainer @ -: MoveItem: no item #",
-    "rpc moveitem missing spawn 2module_camper @ -: MoveItem: no item #",
     "rpc playerattack extra rpc forcepositiontoparentoffset @ player: AntiHack CooldownHack: T-#.#s (spear_wooden.entity)",
     "rpc requestjoingesture missing update @ player: MoveItem: no container #",
-    "rpc rpc_assist missing spawn pistol_revolver.entity @ -: MoveItem: no item #",
     "rpc rpc_reqremovehood extra update @ player: BasePlayer.RPC_ReqRemoveHood: IsVisible(#.#)",
-    "rpc selectedrpsoption extra rpc client_remotecancelledgesture @ -: -",
     "rpc server_getlogs extra destroy pistol_revolver.entity @ clan_manager: -",
-    "rpc server_onclientdemorecordingstatechanged extra rpc client_remotecancelledgesture @ -: -",
     "rpc server_onclientdemorecordingstatechanged missing destroy @ -: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
-    "rpc server_removepointofinterest missing spawn pistol_revolver.entity @ -: MoveItem: no item #",
+    "rpc server_removepointofinterest extra rpc client_clearteam @ -: MoveItem: no item #",
+    "rpc server_requesttrees extra destroy player @ tree_manager: AntiHack NoClip # (level #), collider (layer, owner) Some((#, #)) assets/prefabs/deployable/chinooklockedcrate/codelockedhackablecrate.prefab part Some(Aabb { min: Vec# { x: #.#, y: #.#, z: -#.# }, max: Vec# { x: #.#, y: #.#, z: -#.# } }) at Some(Transform { position: Vec# { x: #.#, y: #.#, z: -#.# }, rotation: Vec# { x: #.#, y: #.#, z: #.# } }), path Vec# { x: #.#, y: #.#, z: -#.# } -> Vec# { x: #.#, y: #.#, z: -#.# }, dt #.# cast # [player #]",
     "rpc server_requesttrees extra rpc client_remotecancelledgesture @ tree_manager: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
     "rpc server_updatemarker extra rpc client_clearteam @ -: -",
     "rpc setshellfuselength extra spawn spear_wooden.entity @ mortarpattern: BasePlayer.RPC_ReqRemoveHood: CallsPerSecond(#)",
@@ -255,4 +257,5 @@ accepted = [
     "differ 94>92: sub-frame phase re-pair after the save gap's end part moved (gf34; packet-driven frames, no persistent grid); first mine-only row conn …9261 #44 8.137s rpc setshellfuselength | missing: -  extra: spawn spear_wooden.entity [fix-gatherfarm34-pin] — let through: differ 94>92",
     "differ 90, state≠ 162 (was 90, 161); critter wakes near viewer per snapshot; vanilla's unseen re-deactivation needs live critters; previous match was accidental via save flag; owner fix-livestock [fix-critters] — let through: state≠ 162>161",
     "80 to 77 wrong; chat.add and item spawns pair with a neighbouring action, sends unchanged; 898 #37 (respawn state re-sent late) comes from the replay's estimated admission phase, the capture has no update_frames [fix-wrong-actions-3] — let through: cause back: ConsoleCommand missing console chat.add @ -: -; cause back: rpc requestjoingesture missing update @ player: MoveItem: no container #; cause back: rpc setshellfuselength extra spawn spear_wooden.entity @ mortarpattern: BasePlayer.RPC_ReqRemoveHood: CallsPerSecond(#)",
+    "75 -> 66 wrong actions; +6 payload≠ are sentry aim directions now sent where they were missing [stack-1225a] — let through: payload≠ 128>122",
 ]

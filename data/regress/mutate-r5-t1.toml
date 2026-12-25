@@ -25,11 +25,11 @@ console = false
 "window.sav" = "19860d57444fab94241969691452a92318da2ed5465a2b2e6da9d3d8e6a015a9"
 
 [expect]
-max_differ = 24
+max_differ = 5
 max_unmapped = 3
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 136
+max_state_diffs = 46
 max_payload_diffs = 59
 absent = [
     "ConsoleCommand missing destroy @ -: -",
@@ -42,10 +42,7 @@ absent = [
     "ConsoleCommand missing rpc destroyui @ -: -",
     "rpc server_addmarker missing console gametip.showtoast_translated @ -: -",
     "rpc server_addmarker missing rpc client_receivemarkers @ -: -",
-]
-causes = [
     "ConsoleCommand extra destroy bandage.entity @ -: player hurt: # type # health # [player #]",
-    "ConsoleCommand extra rpc client_domugshot @ -: -",
     "ConsoleCommand extra rpc forcepositionto @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: -",
     "ConsoleCommand extra rpc updateditemcontainer @ -: ClanManager.Server_SetPlayerRole: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
@@ -56,16 +53,19 @@ causes = [
     "ConsoleCommand missing rpc client_clearteam @ -: MoveItem: no item #",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: AntiHack ForceCastNoClip at wake, inside Some((#, #)) [player #]",
     "ConsoleCommand missing rpc client_receivevalidmissionstates @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    'ConsoleCommand missing rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc ignite missing destroy @ torch.entity: -",
     "rpc itemcmd missing rpc updateditemcontainer @ -: -",
     "rpc moveitem missing destroy @ -: MoveItem: no item #",
     "rpc moveitem missing spawn chair.deployed @ -: -",
     "rpc rpc_lead missing spawn player @ lamb: -",
     "rpc rpc_lootplayer missing update @ player: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "rpc rpc_reqforceswapseat missing spawn spear_wooden.entity @ -: -",
-    "rpc rpc_wantsmount extra spawn spear_wooden.entity @ chair.deployed: RPC_WantsMount: not mounted in the recording [user #]",
     "rpc server_setplayerrole extra rpc updateditemcontainer @ clan_manager: ClanManager.Server_SetPlayerRole: Attempted to read past the end of the BufferStream (EndOfPacket { at: #, need: # })",
     "rpc sv_drink extra spawn lamb @ -: SV_Drink refused at Vec# { x: #.#e-#, y: #.#, z: -#.# } (player at Vec# { x: #.#, y: #.#, z: -#.# })",
+]
+causes = [
+    "ConsoleCommand extra rpc client_domugshot @ -: -",
+    'ConsoleCommand missing rpc updateditemcontainer @ -: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
+    "rpc rpc_reqforceswapseat missing spawn spear_wooden.entity @ -: -",
+    "rpc rpc_wantsmount extra spawn spear_wooden.entity @ chair.deployed: RPC_WantsMount: not mounted in the recording [user #]",
 ]
 accepted = ["previousLife.weaponStats on an already-mismatched life: vanilla has an extra death/respawn at ~1796421377 so its previousLife is a 1.5 s life; ours' previousLife is the 67 s life whose revolver shot (bullet_fired 1, matched on both sides) now also records weaponStats — let through: state≠ 138>136"]

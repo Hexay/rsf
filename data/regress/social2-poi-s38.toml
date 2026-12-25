@@ -21,7 +21,7 @@ console = false
 "window.sav" = "9cccae42f1a6f894f69c74227fc7412553275931d5c7a2f58c9a2dd2c18521fe"
 
 [expect]
-max_differ = 32
+max_differ = 31
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
@@ -208,6 +208,8 @@ absent = [
     "ConsoleCommand missing destroy junkpile_h @ -: -",
     "ConsoleCommand missing destroy junkpile_i @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "rpc consume extra destroy food_pie_generic.entity @ food_pie_generic.entity: -",
+    "ConsoleCommand missing destroy junkpile_g @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "rpc requestanimalstats missing update @ calf: -",
 ]
 causes = [
     "ConsoleCommand extra rpc client_receiveteaminfo @ -: -",
@@ -216,7 +218,7 @@ causes = [
     "ConsoleCommand extra rpc forcepositiontoparentoffset @ -: player died: type None initiator # weapon # [player #]",
     "ConsoleCommand missing destroy junkpile_b @ -: -",
     "ConsoleCommand missing destroy junkpile_b @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
-    "ConsoleCommand missing destroy junkpile_g @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
+    "ConsoleCommand missing destroy junkpile_g @ -: livestock #: no livestock_cond at the window start; TickCondition's health write stays pinned",
     "ConsoleCommand missing destroy junkpile_j @ -: AntiHack ProjectileHack: Missing ID (#)",
     "ConsoleCommand missing effect attack @ -: -",
     "ConsoleCommand missing effect attack @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
@@ -228,7 +230,6 @@ causes = [
     'rpc doplace extra destroy bear @ building_planner.entity: DoPlace rejected: placement Some(("error_throughrock", "Placing through rock"))',
     'rpc doplace missing destroy junkpile_water_b @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Harbor"))',
     "rpc onprojectilericochet missing destroy chair.deployed @ -: AntiHack ProjectileHack: Missing ID (#)",
-    "rpc requestanimalstats missing update @ calf: -",
     "rpc requestserveremoji missing destroy junkpile_a @ -: BaseMelee.CLEntityThrow: IsActiveItem",
     "rpc rpc_pickupstart missing destroy junkpile_h @ calf: -",
     "rpc rpc_wantsdismount extra update @ minicopter.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",

@@ -25,7 +25,7 @@ max_differ = 4
 max_unmapped = 5
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 304
+max_state_diffs = 303
 max_payload_diffs = 99
 absent = [
     "rpc onplayerlanded missing rpc client_setjustattacked @ -: -",
