@@ -98,7 +98,7 @@ fn key_lock_owner_info() -> bool {
 
 /// port: BaseNetworkable.CanUseNetworkCache — `server.netcache` (true), with BasePlayer's (an
 /// admin viewer or the player's own connection: no) and BaseProjectile's (not to its owner)
-/// overrides; `ApartmentRoom`/`RentableShop`'s per-user rules are not ported (treated as cached).
+/// overrides, and `ApartmentRoom`'s and `RentableShop`'s per-user rules ([`super::save_secrets::own_message`]).
 #[crate::probe::hit]
 pub fn can_use(world: &World, target: Entity, viewer: Entity, conn: ConnId) -> bool {
     let chain = world
@@ -125,7 +125,7 @@ pub fn can_use(world: &World, target: Entity, viewer: Entity, conn: ConnId) -> b
         let owner = super::held::owner_player(world, target).and_then(|o| world.get::<Player>(o)?.owner);
         return owner != Some(conn);
     }
-    entity_can_use(world, target)
+    entity_can_use(world, target) && !super::save_secrets::own_message(world, target, viewer)
 }
 
 /// `e`'s cache, if any, as filled at its current pose: a replay pin's correction of a pose vanilla

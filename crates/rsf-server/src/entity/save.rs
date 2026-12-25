@@ -69,6 +69,8 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
         .unwrap_or_default();
     if info.for_disk {
         crate::persist::disk::begin(world, e, &mut msg);
+    } else {
+        super::save_secrets::clear(world, e, info, &mut msg);
     }
     save_base_networkable(net, info, &mut msg);
     let (time, real) = (info.game_time(world), info.real_time(world));
@@ -97,7 +99,7 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
         super::held::save_map(world, e, &mut msg);
         crate::guns::magazine::save(world, e, info, &mut msg);
     }
-    super::world_item::save_world_item(world, e, &mut msg);
+    super::world_item::save_world_item(world, e, info, &mut msg);
     crate::weapons::save(world, e, info, &mut msg);
     crate::liquid::weapon::save(world, e, &mut msg);
     if super::save_chain::flat(world, e, "StabilityEntity") {
@@ -119,6 +121,9 @@ pub fn save(world: &World, e: Entity, info: SaveInfo) -> Option<ProtoEntity> {
         }
     } else if super::save_chain::flat(world, e, "IOEntity") {
         crate::io::save::save(world, e, info, &mut msg);
+    }
+    if crate::deployable::ctx::is(world, e, "PowergridFuseBox") {
+        crate::persist::disk::fuse_box_save(world, e, &mut msg);
     }
     crate::loot::hackable::save(world, e, info, &mut msg);
     crate::npc::save(world, e, time, &mut msg);

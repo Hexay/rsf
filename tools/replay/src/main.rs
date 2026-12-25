@@ -25,6 +25,7 @@
 //! `replay sav near <file.sav> x z r`: saved entities near a point (`sav.rs`).
 //! `replay groups …`: one-sided entity sends, subscription steps and passes (`groups.rs`).
 //! `replay sendcounts <run dir>…`: per paired entity, message counts one side sends ≥3× the other (`sendcounts.rs`).
+//! `replay fields <run dir>…|mine`: field paths of the entity messages only one side ever fills (`fields.rs`).
 //! `replay actions <report.json | dir>`: both sides' messages per action, with times (`actions.rs`).
 //! The default subcommand's flow: `run.rs`.
 //! `replay --build-info`: `{commit, dirty, profile, lto}` as built (botfarm's binary archive).
@@ -52,6 +53,7 @@ mod eggs;
 mod end_save;
 mod events;
 mod fast;
+mod fields;
 mod fire;
 mod firstdiv;
 mod firstdiv_wire;
@@ -84,6 +86,7 @@ mod multi_drive;
 mod multi_pins;
 mod npc_hits;
 mod fire_saved;
+mod paired;
 mod payload;
 mod payload_uids;
 mod phases;
@@ -183,6 +186,7 @@ fn main() -> ExitCode {
         Some("joins") => return joins::main(&args[1..]),
         Some("groups") => return groups::main(&args[1..]),
         Some("sendcounts") => return sendcounts::main(&args[1..]),
+        Some("fields") => return fields::main(&args[1..]),
         Some(sub @ ("probes" | "watch")) => return decode::main(sub, &args[1..]),
         Some("vectors") => return rsf_vectors::cli::main(&args[1..]),
         Some("sav") => return sav::main(&args[1..]),

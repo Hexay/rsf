@@ -200,7 +200,6 @@ pub fn server_init(world: &mut World, e: Entity, id: u64) {
 /// is the generic disk `storageBox`).
 #[crate::probe::hit]
 pub fn save(world: &World, e: Entity, for_disk: bool, msg: &mut ProtoEntity) {
-    if let Some(c) = world.get::<Crafting>(e).filter(|_| for_disk) {
-        msg.industrial_crafter = Some(Box::new(ProtoCrafter { currently_crafting: c.itemid, currently_crafting_amount: c.amount }));
-    }
+    let craft = world.get::<Crafting>(e).filter(|_| for_disk);
+    msg.industrial_crafter = craft.map(|c| Box::new(ProtoCrafter { currently_crafting: c.itemid, currently_crafting_amount: c.amount }));
 }
