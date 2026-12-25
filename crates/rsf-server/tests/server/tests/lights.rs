@@ -104,6 +104,7 @@ fn the_command_switches_the_gun_and_the_lamp() {
 fn falling_asleep_turns_them_off_and_a_sleeper_cannot_switch() {
     let mut l = lit();
     l.command();
+    assert!(l.flag(l.light, ON) && l.lamp_on());
     let me = player(&l.h, 1);
     crate::entity::respawn::start_sleeping(l.h.sim.world_mut(), me);
     assert!(!l.flag(l.light, ON) && !l.lamp_on());
