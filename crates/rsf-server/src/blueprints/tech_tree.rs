@@ -44,6 +44,7 @@ impl Tree {
     }
 
     /// port: TechTreeData.GetEntryNode
+    #[crate::probe::hit]
     fn entry(&self) -> Option<i32> {
         self.nodes.iter().find(|n| n.group == "Entry").map(|n| n.id)
     }
@@ -67,8 +68,8 @@ fn tech_tree_for_level(world: &World, bench: Entity, level: i32) -> Option<Tree>
 
 /// port: Workbench.ScrapForResearch(ItemDefinition,int,int&,Workbench) — `(cost, tax)`.
 /// TODO(exact): a bench upgrade's cost multiplier (upgrades are not modelled) and a game mode's costs.
-#[crate::probe::hit]
-fn scrap_for_research(world: &World, itemid: i32, level: i32) -> (i32, i32) {
+#[crate::probe::hit(vector = super::vector::scrap_for_research)]
+pub fn scrap_for_research(world: &World, itemid: i32, level: i32) -> (i32, i32) {
     let cost = world.resource::<ItemDefinitions>().get(itemid).map_or(0, |d| d.research_cost);
     let rate = world.resource::<ServerConfig>().blueprints.tax_rate(level);
     let tax = if rate > 0.0 { ceil_to_int(cost as f32 * (rate / 100.0)) } else { 0 };
@@ -80,7 +81,7 @@ pub const COST_MULTIPLIER: f32 = 1.0;
 
 /// port: TechTreeData.GetNodesRequiredToUnlock — the items from `node` back to the entry; where paths
 /// join, the one with the least left to pay (the first of equals).
-#[crate::probe::hit]
+#[crate::probe::port(ent = None)]
 fn nodes_required(world: &mut World, player: Entity, tree: &Tree, node: &Node, found: &mut Vec<i32>) {
     found.extend(item_id(world, node));
     if tree.entry() == Some(node.id) {
@@ -144,6 +145,6 @@ pub fn unlock(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
         return Ok(());
     }
     take(world, player, scrap, cost);
-    unlock_list(world, player, &items);
+    unlock_list(world, player, items);
     Ok(())
 }

@@ -24,11 +24,11 @@ const DURATION: f32 = 5.0;
 
 /// port: Workbench.GetScrapForExperiment
 #[crate::probe::hit]
-fn scrap_for_experiment(level: i32) -> i32 {
-    match level {
-        1 => 75,
-        2 => 300,
-        3 => 1000,
+fn scrap_for_experiment(world: &World, e: Entity) -> i32 {
+    match crate::craft::workbench::workbench_level(world, e) {
+        Some(1) => 75,
+        Some(2) => 300,
+        Some(3) => 1000,
         _ => 0,
     }
 }
@@ -96,7 +96,7 @@ pub fn begin(world: &mut World, rpc: &Rpc) -> Result<(), RpcError> {
 /// The scrap in slot 1 used and the blueprint made; `ItemFilter` refuses every slot but the
 /// upgrades', so it drops at the bench.
 fn produce(world: &mut World, e: Entity, target: i32) {
-    let cost = scrap_for_experiment(crate::craft::workbench::workbench_level(world, e).unwrap_or(0));
+    let cost = scrap_for_experiment(world, e);
     let scrap = world.get::<LootInventory>(e).and_then(|i| i.0.slot(1).map(|s| i.0.items[s].clone()));
     let Some(scrap) = scrap.filter(|s| s.amount >= cost) else { return };
     let mut used_up = None;

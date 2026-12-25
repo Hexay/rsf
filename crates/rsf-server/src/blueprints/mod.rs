@@ -8,6 +8,7 @@ pub mod player;
 pub mod research;
 pub mod study;
 pub mod tech_tree;
+pub mod vector;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
