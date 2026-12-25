@@ -145,11 +145,12 @@ fn ideal_slot(world: &World, src: Entity, root: bool, target: &crate::item::Item
         let room = target.slot(1).is_none_or(|i| target.items[i].amount < target.max_stackable(item));
         return (item.itemid == scrap && room).then_some(1);
     }
-    let stacks = item.stackable > 1 && target.items.iter().any(|s| s.itemid == item.itemid && s.amount < target.max_stackable(s));
+    let defs = world.resource::<ItemDefinitions>();
+    let stacks = target.items.iter().any(|s| s.amount < target.max_stackable(s) && s.can_stack(defs, target.max_stackable(s), item));
     if !root || stacks || crate::autoturret::brain(world, src).is_none() {
         return None;
     }
-    Some(crate::autoturret::weapon::ideal_slot(world.resource::<ItemDefinitions>(), target, item)).filter(|&s| s >= 0)
+    Some(crate::autoturret::weapon::ideal_slot(defs, target, item)).filter(|&s| s >= 0)
 }
 
 /// How much of `part` goes in: into `slot`, onto a stack of it there; auto-placed (`slot` -1) onto the last
@@ -157,14 +158,18 @@ fn ideal_slot(world: &World, src: Entity, root: bool, target: &crate::item::Item
 /// `gate`: OnMaxStackable's answers.
 pub fn place(defs: &ItemDefinitions, loot: &mut crate::item::ItemContainer, mut part: Item, slot: i32, gate: &mut crate::item::gate::Gate) -> i32 {
     let mut placed = 0;
-    let bp = crate::item::bp_target(&part);
     loop {
         let c: &crate::item::ItemContainer = loot;
         let stack = c
             .items
             .iter()
             .enumerate()
-            .filter(|(_, s)| (slot == -1 || s.position == slot) && s.itemid == part.itemid && part.stackable > 1 && s.amount < gate.max_stack(c, s) && crate::item::bp_target(s) == bp)
+            .filter(|(_, s)| {
+                (slot == -1 || s.position == slot) && s.itemid == part.itemid && {
+                    let max = gate.max_stack(c, s);
+                    s.amount < max && s.can_stack(defs, max, &part)
+                }
+            })
             .max_by_key(|(_, s)| s.position)
             .map(|(i, _)| i);
         let Some(i) = stack else { break };

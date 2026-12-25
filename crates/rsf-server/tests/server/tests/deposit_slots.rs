@@ -1,5 +1,7 @@
 //! Item.MoveToContainer into a loot container: every branch of the slot argument.
 
+use rsf_proto::generated::protobuf::ItemInstanceData;
+
 use super::base_fixture::*;
 use super::base_harness::*;
 use super::building::id_of;
@@ -47,6 +49,19 @@ fn without_a_slot_the_last_stack_fills_first_and_the_rest_moves_on() {
     let d = def(false, None);
     let mut c = holding(vec![item(1, &d, 45, 0), item(2, &d, 30, 2)]);
     assert_eq!(put(&d, &mut c, item(9, &d, 40, 0), -1), (40, vec![(0, 50), (1, 15), (2, 50)]));
+}
+
+#[test]
+fn only_what_can_stack_joins_a_stack() {
+    let d = def(false, None);
+    let skinned = Item { skin: 7, ..item(9, &d, 10, 0) };
+    assert_eq!(put(&d, &mut holding(vec![item(1, &d, 5, 0)]), skinned, -1), (10, vec![(0, 5), (1, 10)]));
+
+    let d = def(true, None);
+    let genes = |i: Item, data_int| Item { instance_data: Some(Box::new(ItemInstanceData { data_int, ..Default::default() })), ..i };
+    let c = || holding(vec![genes(item(1, &d, 5, 0), 3)]);
+    assert_eq!(put(&d, &mut c(), genes(item(9, &d, 10, 0), 4), -1), (10, vec![(0, 5), (1, 10)]), "other genes");
+    assert_eq!(put(&d, &mut c(), genes(item(9, &d, 10, 0), 3), -1), (10, vec![(0, 15)]), "the same genes");
 }
 
 #[test]
