@@ -3,17 +3,22 @@
 
 use bevy_ecs::prelude::*;
 use rsf_physics::layers::layer::PLAYER_SERVER;
+use rsf_physics::math::unity::normalized_managed;
 use rsf_physics::{Collider, Geom, v3};
 
 use super::blueprints::*;
 use super::craft_fixture::*;
 use super::harness::*;
+use crate::entity::Transform;
+use crate::entity::bounds::{center_point, eyes_position};
 use crate::entity::inventory::PlayerInventory;
+use crate::entity::player::Player;
 use crate::entity::rpc_inventory::MOVE_ITEM;
 use crate::item::ItemContainer;
 use crate::item::container::Accept;
 use crate::loot::LootInventory;
 use crate::loot::panel::RPC_OPEN_LOOT;
+use crate::math::Vec3;
 use crate::net::NetCommand;
 use crate::physics::Physics;
 
@@ -90,6 +95,26 @@ fn research_from_the_panel_costs_scrap_and_leaves_a_blueprint_to_study_there() {
     let out = l.study(l.uid_in(t, 0));
     assert_eq!(Lab::sent(&out), Some(vec![PICKAXE]));
     assert_eq!(l.slot(t, 0), None, "used up in the table");
+}
+
+/// At an angle to the table's axes: a ray exactly along one of them skips a slab in `OBB.Trace`.
+#[test]
+fn research_needs_the_table_in_reach_not_only_in_sight() {
+    let mut l = Lab::new();
+    let t = l.table(50);
+    let mut starts_from = |metres: f32| {
+        let w = l.c.h.sim.world_mut();
+        let table = w.get::<Transform>(t).unwrap().position;
+        let feet = Vec3::new(table.x - 0.6 * metres, table.y, table.z - 0.8 * metres);
+        crate::entity::antihack::teleport(w, l.player, feet);
+        let d = normalized_managed(center_point(w, t) - eyes_position(w, l.player));
+        w.get_mut::<Player>(l.player).unwrap().view_angles =
+            Vec3::new(-d.y.asin().to_degrees(), d.x.atan2(d.z).to_degrees(), 0.0);
+        l.call(t, RESEARCH_RPC, Vec::new());
+        crate::base::flags::has(l.c.h.sim.world(), t, crate::base::flags::ON)
+    };
+    assert!(!starts_from(9.0));
+    assert!(starts_from(2.0));
 }
 
 #[test]
