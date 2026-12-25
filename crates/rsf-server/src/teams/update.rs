@@ -82,7 +82,7 @@ fn connected(world: &World, e: Entity) -> bool {
 }
 
 /// port: BasePlayer.TeamUpdate(bool) — the team as this player sees it; a full update first
-/// refreshes every other member found, then the leader. No tutorials, achievements or pings.
+/// refreshes every other member found, then the leader. No tutorials or achievements.
 #[crate::probe::hit]
 pub fn team_update(world: &mut World, player: Entity, full: bool) {
     let team_id = current_team(world, player);
@@ -106,6 +106,9 @@ pub fn team_update(world: &mut World, player: Entity, full: bool) {
     for &m in &team.members {
         let found = find_player(world, m);
         msg.members.push(member(world, m, found));
+        if found.is_some_and(|p| p != player) {
+            msg.team_pings.extend_from_slice(crate::combat::pings::pings(world, m));
+        }
         if let Some(p) = found.filter(|&p| full && p != player) {
             team_update(world, p, false);
         }

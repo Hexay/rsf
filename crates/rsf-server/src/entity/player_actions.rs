@@ -6,6 +6,7 @@ use rsf_net::{NetReader, RpcMessage};
 
 use super::lights;
 use super::rpc_server::RpcError;
+use crate::combat::pings;
 use crate::rpc_surface::dispatch;
 
 type Handler = fn(&mut World, Entity, &mut NetReader) -> Result<(), RpcError>;
@@ -18,6 +19,8 @@ pub fn on_rpc(world: &mut World, player: Entity, target: Entity, msg: &RpcMessag
     let run: Handler = match decl.method {
         "ReqLightToggle" => lights::req_light_toggle,
         "ReqLightToggleEntity" => lights::req_light_toggle_entity,
+        "Server_AddPing" => pings::add_ping,
+        "Server_RemovePing" => pings::remove_ping,
         _ => return Ok(false),
     };
     if dispatch::conditions(world, player, target, decl, msg)? {

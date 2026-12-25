@@ -61,6 +61,12 @@ pub fn toggle_mod(world: &mut World, gun: Entity, id: u64) -> Option<(bool, bool
     Some((on, m.is_light))
 }
 
+/// port: BaseProjectile.AllowsPingUsage — an unbroken sight that can ping.
+#[crate::probe::hit]
+pub fn allows_ping_usage(world: &mut World, gun: Entity) -> bool {
+    mods(world, gun).into_iter().any(|(e, m)| m.allow_pings && flags(world, e) & crate::base::flags::BROKEN == 0)
+}
+
 /// port: ProjectileWeaponMod.MulModValues
 /// With `SumModValues`, over one selector: (scale, offset). A mod with `needsOnForEffects` counts
 /// only while `On` (`IsValid`).

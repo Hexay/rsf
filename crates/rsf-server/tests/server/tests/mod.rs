@@ -173,6 +173,7 @@ mod movement;
 mod parenting;
 mod occlusion;
 mod persist;
+mod pings;
 mod persist_vanilla;
 mod pins;
 mod plugin_moves;
