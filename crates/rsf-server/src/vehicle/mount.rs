@@ -349,10 +349,17 @@ pub(super) fn vehicle_update_mount_flags(world: &mut World, v: Entity) {
     flags::set(world, v, RESERVED17, driver);
 }
 
+/// `BasePlayer.Save`'s mount on disk: the seat, else its vehicle, whichever has `enableSaving`.
+fn saved_mount(world: &World, seat: Entity) -> Option<Entity> {
+    let saves = |&e: &Entity| crate::persist::held_saving::saves(world, e);
+    Some(seat).filter(saves).or_else(|| super::base_vehicle::vehicle_parent(world, seat).filter(saves))
+}
+
 /// The mount parts of `Save`: a mounted player's `mounted`, a seat's `baseMountable.mounted` (network only).
 pub fn save(world: &World, e: Entity, info: SaveInfo, msg: &mut ProtoEntity) {
     if let (Some(m), Some(bp)) = (world.get::<Mounted>(e), msg.base_player.as_mut()) {
-        bp.mounted = NetworkableId(world.get::<Networkable>(m.seat).map_or(0, |n| n.id.0));
+        let named = if info.for_disk { saved_mount(world, m.seat) } else { Some(m.seat) };
+        bp.mounted = NetworkableId(named.and_then(|s| world.get::<Networkable>(s)).map_or(0, |n| n.id.0));
         return;
     }
     let rider = mounted_on(world, e).and_then(|p| world.get::<Networkable>(p));
