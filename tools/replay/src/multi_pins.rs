@@ -186,7 +186,7 @@ pub fn build(
     out["spawn_ids"] =json!(spawned.into_iter().map(|(_, a, id)| (a, id)).collect::<Vec<_>>());
     out["subfill_ids"] = json!(subfill_ids);
     out["net_prefabs"] = json!(net_prefabs);
-    out["animals"]["eggs"] = json!(crate::eggs::eggs(plan, span, names));
+    out["animals"]["eggs"] = json!(crate::eggs::eggs(plan, span, saved, names));
     out["warm_caches"] = json!(crate::warm_caches::warm_caches(&g.merged));
     let (view, missions) = crate::player_state::player_state(&g.merged);
     (out["player_view_angles"], out["player_missions"]) = (json!(view), json!(missions));

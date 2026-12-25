@@ -99,11 +99,13 @@ void rsfpx_vehicle_pass(RsfWorld* w, uint32_t vehicle_body, uint32_t id) {
     }
 }
 
-void* rsfpx_row_new(RsfWorld* w, uint32_t body, uint32_t id) {
-    if (body >= w->bodies.size() || !w->bodies[body]) return nullptr;
+// `other` UINT32_MAX: the world.
+void* rsfpx_row_new(RsfWorld* w, uint32_t body, uint32_t other, uint32_t id) {
+    const auto live = [&](uint32_t b) { return b < w->bodies.size() && w->bodies[b]; };
+    if (!live(body) || (other != UINT32_MAX && !live(other))) return nullptr;
     static const PxConstraintShaderTable table = {Row::prep, Row::project, Row::draw, PxConstraintFlag::Enum(0)};
     Row* r = new Row();
-    r->con = w->physics->createConstraint(w->bodies[body], nullptr, *r, table, sizeof(r->data));
+    r->con = w->physics->createConstraint(w->bodies[body], other == UINT32_MAX ? nullptr : w->bodies[other], *r, table, sizeof(r->data));
     if (Sc::ConstraintSim* s = sim_of(r->con)) r->own_id = swap_index(s, id);
     return r;
 }

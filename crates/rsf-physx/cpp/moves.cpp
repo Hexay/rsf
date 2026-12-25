@@ -24,6 +24,12 @@ void rsfpx_kinematic_target(RsfWorld* w, uint32_t id, const float* pose) {
     if (PxRigidDynamic* a = body(w, id)) a->setKinematicTarget(pose7(pose));
 }
 
+void rsfpx_set_shape_pose(RsfWorld* w, uint32_t id, uint32_t index, const float* pose) {
+    PxRigidDynamic* a = body(w, id);
+    PxShape* s = nullptr;
+    if (a && a->getShapes(&s, 1, index) == 1) s->setLocalPose(pose7(pose));
+}
+
 void rsfpx_set_kinematic(RsfWorld* w, uint32_t id, uint32_t on) {
     if (PxRigidDynamic* a = body(w, id)) a->setRigidBodyFlag(PxRigidBodyFlag::eKINEMATIC, on != 0);
 }

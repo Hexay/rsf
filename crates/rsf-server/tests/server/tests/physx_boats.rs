@@ -11,6 +11,31 @@ const BOATS: [&str; 3] = [
     "assets/content/vehicles/submarine/submarinesolo.entity.prefab",
 ];
 
+/// `BaseBoat.VehicleFixedUpdate`: a floating RHIB with its engine on and gas given drives along its forward (+z).
+#[test]
+#[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
+fn a_rhib_drives_on_its_thrust() {
+    let mut sim = super::player_water::boot_with(|c| c.physx = true);
+    let w = sim.world_mut();
+    let prefab = w.resource::<crate::truth::Prefabs>().id_of(BOATS[1]).unwrap();
+    let e = crate::entity::spawn::create_entity(w, prefab, Vec3::new(-700.0, 3.0, 0.0), Vec3::ZERO).unwrap();
+    let mut z = [0.0f32; 3];
+    for i in 1..=192u32 {
+        if i > 128 {
+            // SetFlags clears On after each step's forces: no fuel aboard
+            let w = sim.world_mut();
+            crate::base::flags::set(w, e, crate::base::flags::ON, true);
+            crate::vehicle::engine::boat_ai_input(w, e, 0.0, 0.9);
+        }
+        sim.step(Duration::from_micros(62_500) * i, Vec::new());
+        if i % 64 == 0 {
+            z[i as usize / 64 - 1] = sim.world().get::<crate::entity::Transform>(e).unwrap().position.z;
+        }
+    }
+    let (adrift, driven) = (z[1] - z[0], z[2] - z[1]);
+    assert!(driven > adrift.abs() + 5.0, "drifted {adrift} m in 4 s, drove {driven} m");
+}
+
 #[test]
 #[ignore = "needs out/m2-26139947, out/truth/26139947 and out/physics/26139947"]
 fn boats_solve_with_the_servers_default_iterations() {

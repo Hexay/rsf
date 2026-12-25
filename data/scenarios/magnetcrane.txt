@@ -1,0 +1,30 @@
+# MagnetCrane.VehicleFixedUpdate (docs/server/VEHICLES.md): on a flat 40 m square a crane falls 1 m, settles and stands without
+# a driver (its wheels' low-speed timers pass 1 s before 128), then fuel and a driver: any button starts the engine, it idles,
+# drives up to speed, steers both ways at speed, rolls with no button down, brakes against forward and against backward motion,
+# moves each arm to both ends, the driver leaves (the engine stops) and it stands past CarPhysics' 10 s sleep delay.
+# The magnet stays off: ours doesn't port it.
+# Capture: SYSTEM=magnetcrane FRAMES=auto PER_SHAPE=100000 CAP=100000 PROBES=data/vector-probes/server/magnetcrane.toml
+#   tools/locked.sh vanilla tools/vectors-run.sh
+1 ai.think false
+32 rsf.spawn mc "assets/content/vehicles/crane_magnet/magnetcrane.entity.prefab" 92 56 180 1.5
+32 rsf.spawn pl assets/prefabs/player/player.prefab 104 56
+130 rsf.fuel mc 50
+140 rsf.call mc AttemptMount pl False
+142-149/1 rsf.input pl -
+150-151/1 rsf.input pl FORWARD
+152-231/1 rsf.input pl -
+232-431/1 rsf.input pl SPRINT|FORWARD
+432-471/1 rsf.input pl SPRINT|FORWARD|LEFT
+472-511/1 rsf.input pl SPRINT|FORWARD|RIGHT
+512-571/1 rsf.input pl SPRINT|FORWARD
+572-601/1 rsf.input pl -
+602-701/1 rsf.input pl SPRINT|FORWARD
+702-901/1 rsf.input pl SPRINT|BACKWARD
+902-941/1 rsf.input pl SPRINT|FORWARD
+942-961/1 rsf.input pl -
+962-1101/1 rsf.input pl FORWARD|LEFT|FIRE_PRIMARY
+1102-1371/1 rsf.input pl RIGHT|FIRE_SECONDARY
+1372-1641/1 rsf.input pl BACKWARD
+1642-1657/1 rsf.input pl -
+1658 rsf.call pl EnsureDismounted
+2140 rsf.end

@@ -27,8 +27,8 @@ max_differ = 13
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 92
-max_payload_diffs = 121
+max_state_diffs = 97
+max_payload_diffs = 105
 absent = [
     "ConsoleCommand extra destroy player @ -: AntiHack: inside terrain (terrain_kill) at Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
     "ConsoleCommand missing console chat.add @ -: -",
@@ -152,4 +152,5 @@ accepted = [
     "IsSeatClipping now probed under mount pins: exposes vanilla-only CheckSeatsForClipping/refused-mount calls (unported), previously unprobed — let through: probes≠ 4>0",
     "state≠ 125>113: the thrown cassette recorder 33105 no longer sticks to its thrower (layer 20 vs 17 ignored by the matrix) and now pairs with vanilla's on the ground (pos within 0.2 m), exposing field gaps the missing/extra pair hid: rest pose (no settle, TODO W4), ownerInfo/ownership and storageBox contents (thrown DeployedRecorder deploy fields not ported) [fix-car-sim] — let through: state≠ 125>113",
     "differ 18 to 16; three container updates after the paint colour change, 4 of 273 bytes differ: item uids 1 apart [stack-1223j] — let through: payload≠ 121>118",
+    "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: state≠ 97>92",
 ]

@@ -19,24 +19,30 @@ use crate::world::water_volumes::{self, Volume};
 struct LiveWater<'w> {
     world: &'w World,
     volumes: Vec<Volume>,
+    reader: Waves,
 }
 
-/// `WaterLevel.GetWaterInfo(pos, waves, volumes)`.
+/// `WaterLevel.GetWaterInfo(pos, waves, volumes)` in `ServerMgr.Update`.
 pub fn water_info(world: &mut World, pos: Vec3, waves: bool, volumes: bool) -> WaterInfo {
+    water_info_for(world, pos, waves, volumes, Waves::Update)
+}
+
+/// `WaterLevel.GetWaterInfo(pos, waves, volumes)` as `reader` sees the waves.
+pub fn water_info_for(world: &mut World, pos: Vec3, waves: bool, volumes: bool, reader: Waves) -> WaterInfo {
     let vols = if volumes { water_volumes::collect(world) } else { Vec::new() };
-    get_water_info(&LiveWater { world, volumes: vols }, pos, waves, volumes, None)
+    get_water_info(&LiveWater { world, volumes: vols, reader }, pos, waves, volumes, None)
 }
 
 /// `WaterLevel.Test(pos, waves: false, volumes: false)`.
 pub fn under_still_water(world: &World, pos: Vec3) -> bool {
-    get_water_info(&LiveWater { world, volumes: Vec::new() }, pos, false, false, None).is_valid
+    get_water_info(&LiveWater { world, volumes: Vec::new(), reader: Waves::Update }, pos, false, false, None).is_valid
 }
 
 impl WaterQueries for LiveWater<'_> {
     /// `WaterLevel.GetWaterLevel` (waves false: [`TerrainLayers::water_level`]).
     fn water_level(&self, pos: Vec3, waves: bool) -> f32 {
         let Some(layers) = self.world.get_resource::<TerrainLayers>() else { return TERRAIN_Y };
-        if waves { water_points::sample(self.world, &[pos], Waves::Update)[0].water } else { layers.water_level(pos.x, pos.z) }
+        if waves { water_points::sample(self.world, &[pos], self.reader)[0].water } else { layers.water_level(pos.x, pos.z) }
     }
 
     fn terrain_height(&self, pos: Vec3) -> Option<f32> {

@@ -18,8 +18,15 @@ pub enum Surface {
     Frictionless,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
+impl Surface {
+    /// In vanilla's enum order.
+    pub const ALL: [Surface; 6] = [Surface::Default, Surface::Road, Surface::Snow, Surface::Ice, Surface::Sand, Surface::Frictionless];
+}
+
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct Terrain {
+    /// `CurGroundPhysicsMatName`
+    pub material: Option<String>,
     pub surface: Surface,
     pub grounded: bool,
     /// `timeSinceTerrainCheck`'s origin.
@@ -69,10 +76,11 @@ pub fn fixed_update(env: &mut dyn Env, v: &mut Vehicle) {
     traced(env, "VehicleTerrainHandler.DoTerrainCheck", Some(v.id), &[], |env| {
         let r = env.random_range_at("VehicleTerrainHandler.DoTerrainCheck", -0.025, 0.025);
         v.terrain.check = env.time() - r;
-        (v.terrain.surface, v.terrain.grounded) = match env.ground_material(v.id) {
-            Some((name, ice)) => (surface_of(&name, ice), true),
-            None => (Surface::Default, false),
+        let (surface, grounded, name) = match env.ground_material(v.id) {
+            Some((name, ice)) => (surface_of(&name, ice), true, name),
+            None => (Surface::Default, false, "concrete".into()),
         };
+        (v.terrain.surface, v.terrain.grounded, v.terrain.material) = (surface, grounded, Some(name));
     })
 }
 

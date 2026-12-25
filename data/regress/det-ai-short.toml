@@ -35,8 +35,8 @@ max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 395
-min_det_prefix = 364
+max_state_diffs = 377
+min_det_prefix = 481
 absent = [
     "det @ draws: first parting: vanilla frame #, draw # of ## (ours #): vanilla State_PlayRandomAnimation.OnStateEnter / ours -",
     "det @ draws: first parting: vanilla frame #, draw # of ## (ours #): vanilla State_Drift.OnStateEnter / ours -",
@@ -60,5 +60,6 @@ absent = [
     "det @ draws: first parting: vanilla frame ###, draw ## of ### (ours ###): vanilla State_Patrol.TrySetPatrolDestination / ours State_ConsumeAtLocation.OnStateUpdate",
     "det @ draws: first parting: vanilla frame ###, draw ## of ### (ours ###): vanilla InvokeHandlerBase`#.DoTick/BaseEntity.NetworkPositionTick/##### / ours InvokeHandlerBase`#.DoTick/BaseEntity.NetworkPositionTick/####",
     "det @ draws: first parting: vanilla frame ###, draw ## of ### (ours ###): vanilla State_Roam.TrySetRoamDestination / ours Trans_ElapsedTimeRandomized.OnStateEnter",
+    "det @ draws: first parting: vanilla frame ###, draw # of ### (ours ###): vanilla EntityFuelSystem.HasFuel / ours VehicleTerrainHandler.DoTerrainCheck",
 ]
-causes = ["det @ draws: first parting: vanilla frame ###, draw # of ### (ours ###): vanilla EntityFuelSystem.HasFuel / ours VehicleTerrainHandler.DoTerrainCheck"]
+causes = []

@@ -38,6 +38,8 @@ pub struct Body {
     /// `Rigidbody.isKinematic`: no mass update runs while set, whatever joins or leaves (a modular car's chassis
     /// until its ServerInit: gdb on 0x15c2aa0, research/vehicles/car-sim.md § d2 (f)); `unity_set_kinematic`.
     pub kinematic: bool,
+    /// `!automaticInertiaTensor` (native Rigidbody +0xbb), once `unity_set_inertia_tensor` ran.
+    pub explicit_tensor: bool,
 }
 
 const IDENTITY: Pose = Pose { q: Quat::IDENTITY, p: Vec3::ZERO };
@@ -45,7 +47,7 @@ const IDENTITY: Pose = Pose { q: Quat::IDENTITY, p: Vec3::ZERO };
 impl Default for Body {
     fn default() -> Self {
         let z = Vec3::ZERO;
-        Body { shapes: Vec::new(), mass: 0.0, inv_mass: 0.0, inv_inertia: z, cmass: IDENTITY, body2world: IDENTITY, lin_acc: z, ang_acc: z, lin_dv: z, ang_dv: z, lin_vel: z, ang_vel: z, owners: Vec::new(), detached: Vec::new(), unity_com: None, kinematic: false }
+        Body { shapes: Vec::new(), mass: 0.0, inv_mass: 0.0, inv_inertia: z, cmass: IDENTITY, body2world: IDENTITY, lin_acc: z, ang_acc: z, lin_dv: z, ang_dv: z, lin_vel: z, ang_vel: z, owners: Vec::new(), detached: Vec::new(), unity_com: None, kinematic: false, explicit_tensor: false }
     }
 }
 

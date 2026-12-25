@@ -18,15 +18,29 @@ use crate::entity::Networkable;
 
 /// `c`'s shape words on the body (`collider`: the collider's transform chain, root first; `body`: the car's).
 pub fn shape_words(c: &BodyCollider, collider: &[Trs], body: &[Trs]) -> Result<Vec<u32>, String> {
-    let prim = match c.shape {
-        BodyShape::Box { size, .. } => Primitive::Box { size },
-        BodyShape::Sphere { radius, .. } => Primitive::Sphere { radius },
-        BodyShape::Capsule { radius, height, direction, .. } => Primitive::Capsule { radius, height, direction },
-        BodyShape::Mesh { convex: true, hull: Some(ref tail), .. } => return rsf_physics::rigid::attach::convex_shape_words(c.trigger, collider, tail, body),
-        BodyShape::Mesh { .. } => return Err(format!("{}: MeshCollider without a cooked convex hull", c.path)),
-        BodyShape::Wheel => return Err(format!("{}: a WheelCollider has no shape", c.path)),
-    };
-    primitive_words(prim, c.trigger, collider, c.shape.center(), body)
+    if let Some(prim) = primitive(&c.shape) {
+        return primitive_words(prim, c.trigger, collider, c.shape.center(), body);
+    }
+    match c.shape {
+        BodyShape::Mesh { convex: true, hull: Some(ref tail), .. } => rsf_physics::rigid::attach::convex_shape_words(c.trigger, collider, tail, body),
+        BodyShape::Mesh { .. } => Err(format!("{}: MeshCollider without a cooked convex hull", c.path)),
+        _ => Err(format!("{}: a WheelCollider has no shape", c.path)),
+    }
+}
+
+/// The pose Unity hands `c`'s shape, chains as [`shape_words`]'; the words hold it normalized.
+#[cfg(feature = "physx")]
+pub(super) fn shape_pose(c: &BodyCollider, collider: &[Trs], body: &[Trs]) -> (rsf_physics::Vec3, rsf_physics::Quat) {
+    rsf_physics::rigid::attach::local_pose(primitive(&c.shape), collider, c.shape.center(), body)
+}
+
+fn primitive(shape: &BodyShape) -> Option<Primitive> {
+    match *shape {
+        BodyShape::Box { size, .. } => Some(Primitive::Box { size }),
+        BodyShape::Sphere { radius, .. } => Some(Primitive::Sphere { radius }),
+        BodyShape::Capsule { radius, height, direction, .. } => Some(Primitive::Capsule { radius, height, direction }),
+        BodyShape::Mesh { .. } | BodyShape::Wheel => None,
+    }
 }
 
 /// Each conditional of `def` holding collider `i` of `cols` (its GameObject at or above the collider's) with the
@@ -86,15 +100,19 @@ pub(super) fn data(world: &World, e: Entity) -> Option<(u64, BodyPrefab, Option<
     Some((n.id.0, prefab.clone(), d.modules.get(&n.prefab_id).cloned()))
 }
 
-/// The kinds whose Rigidbody is a live `Car::body`: modular cars, and bikes in physx mode (`create`).
+/// The kinds whose Rigidbody is a live `Car::body`: modular cars, and bikes and magnet cranes in physx mode (`create`).
 fn lives(kind: rsf_vehicle::Kind) -> bool {
-    matches!(kind, rsf_vehicle::Kind::ModularCar | rsf_vehicle::Kind::Bike)
+    use rsf_vehicle::Kind;
+    matches!(kind, Kind::ModularCar | Kind::Bike | Kind::Crane)
 }
 
 /// A bike's Rigidbody after `Bike.ServerInit` (`centerOfMass`, `inertiaTensor = customInertiaTensor`).
 fn ride_frame(world: &World, e: Entity) -> Option<super::conditionals::ride_bodies::RideFrame> {
-    let n = world.get::<Networkable>(e)?;
-    Some(world.get_resource::<ModuleData>()?.rides.get(&n.prefab_id)?.frame)
+    Some(ride(world, e)?.frame)
+}
+
+fn ride(world: &World, e: Entity) -> Option<&super::conditionals::ride_bodies::RideBody> {
+    world.get_resource::<ModuleData>()?.rides.get(&world.get::<Networkable>(e)?.prefab_id)
 }
 
 /// `e`'s own attached colliders appended to `body`, one mass round each; none when its shapes are there already. An
@@ -107,7 +125,10 @@ fn append_owner(world: &World, body: &mut Body, body_chain: &[Trs], e: Entity) -
         return Ok(());
     }
     let owner_chain = super::car_sync::chain(world, e);
-    for (i, c) in prefab.colliders.iter().enumerate().filter(|(_, c)| c.attached()) {
+    // a collider under a child Rigidbody (a crane's magnet) is that body's
+    let child_bodies = ride(world, e).map_or(&[][..], |r| &r.child_bodies);
+    let own = |c: &BodyCollider| c.attached() && !child_bodies.iter().any(|b| under(&c.path, b));
+    for (i, c) in prefab.colliders.iter().enumerate().filter(|(_, c)| own(c)) {
         let mut chain = owner_chain.clone();
         chain.extend(c.levels.iter().copied());
         body.shapes.push(shape_words(c, &chain, body_chain)?);
@@ -145,7 +166,8 @@ pub(super) fn car_body(world: &World, car: Entity) -> Option<Body> {
 
 /// A modular car's or bike's Rigidbody as its instantiation leaves it: the prefab's mass, the actor at the car's pose,
 /// its own colliders and those of the hierarchies already parented under it; a bike's ServerInit then sets its
-/// centre of mass and tensor (vehiclebodies.json `live`). A car without a truth body keeps the default.
+/// centre of mass and tensor (vehiclebodies.json `live`), a crane's only its centre: the tensor stays automatic. A car
+/// without a truth body keeps the default.
 /// A modular car's chassis is kinematic until ServerInit, so its own colliders and InitShared's AddMass run no mass
 /// update; ServerInit's `isKinematic = false` runs the first, then each parented hierarchy's colliders join, one each.
 /// TODO(exact): a `disablePhysics` chassis stays kinematic.
@@ -164,20 +186,54 @@ pub fn create(world: &mut World, car: Entity) {
         .ok_or_else(|| "car prefab: no rigidbody mass".to_owned())
         .and_then(|m| body.unity_set_mass(m))
         .and_then(|()| if modular { append_owner(world, &mut body, &chain, car) } else { append_hierarchy(world, &mut body, &chain, car) });
-    match built {
-        Ok(()) => {
-            if let Some(f) = frame {
-                body.set_cmass_local_pose(Pose { q: f.inertia_rotation, p: f.centre_of_mass });
-                body.set_mass_space_inertia_tensor(f.inertia);
-            }
-            store(world, car, body);
+    let crane = world.get::<Engine>(car).is_some_and(|en| en.0.kind == rsf_vehicle::Kind::Crane);
+    // TODO(exact): a bike's or trike's rounds aren't measured; a kinematic chassis runs none
+    let built = built.and_then(|()| if crane { body.unity_awake_from_load() } else { Ok(()) });
+    let built = built.and_then(|()| match frame {
+        Some(f) if crane => crane_server_init(&mut body, &prefab, f.centre_of_mass),
+        Some(f) => {
+            body.set_cmass_local_pose(Pose { q: f.inertia_rotation, p: f.centre_of_mass });
+            body.set_mass_space_inertia_tensor(f.inertia);
+            Ok(())
         }
+        None => Ok(()),
+    });
+    match built {
+        Ok(()) => store(world, car, body),
         Err(why) => tracing::debug!("car body: {why}"),
     }
     // InitShared's AddMass(Mass, CentreOfMass, transform.position): a chassis' Mass is its rigidBody.mass
     change_mass(world, car, car, true);
     if modular {
         server_init(world, car);
+    }
+}
+
+/// The crane prefab's `MagnetCrane.OnTriggers`.
+const CRANE_ON_TRIGGERS: [&str; 3] = ["Server/PlayerHurtRearTrigger", "Server/PlayerRepelTrigger", "Server/PlayerHurtFrontTrigger"];
+const CRANE_FUEL_STORAGE: &str = "Server/fuel_storage";
+
+/// port: MagnetCrane.ServerInit's `centerOfMass = COM.localPosition` and `OnTriggers[i].SetActive(false)`, a detach and a
+/// mass round each; then BaseEntity.OnParentSpawning's SetParent of the embedded fuel storage, a round for its collider.
+/// TODO(exact): a loading save destroys that child and parents the saved one instead; an engine start brings the triggers back.
+#[crate::probe::hit]
+fn crane_server_init(body: &mut Body, prefab: &BodyPrefab, com: rsf_physics::Vec3) -> Result<(), String> {
+    use rsf_physics::rigid::shape_pose::owner;
+    body.unity_set_center_of_mass(com)?;
+    let at = |body: &Body, path: &str| {
+        let c = prefab.colliders.iter().find(|c| c.path == path)?;
+        body.owners.iter().position(|w| owner(w).is_some_and(|o| o.center == c.shape.center() && o.levels == c.levels))
+    };
+    for path in CRANE_ON_TRIGGERS {
+        if let Some(i) = at(body, path) {
+            body.shapes.swap_remove(i);
+            body.owners.swap_remove(i);
+            body.update_mass_distribution_com(body.unity_com)?;
+        }
+    }
+    match at(body, CRANE_FUEL_STORAGE) {
+        Some(_) => body.update_mass_distribution_com(body.unity_com),
+        None => Ok(()),
     }
 }
 
@@ -195,10 +251,11 @@ fn server_init(world: &mut World, car: Entity) {
     }
 }
 
-/// `e` itself or its nearest ancestor that is a modular car with a model, or a bike with a live body.
+/// `e` itself or its nearest ancestor that is a modular car with a model, or a bike or crane with a live body.
 pub fn car_above(world: &World, mut e: Entity) -> Option<Entity> {
+    let holds = |en: &Engine| en.0.kind == rsf_vehicle::Kind::ModularCar || (lives(en.0.kind) && en.0.car.live_body);
     for _ in 0..8 {
-        if world.get::<Engine>(e).is_some_and(|en| en.0.kind == rsf_vehicle::Kind::ModularCar || (en.0.kind == rsf_vehicle::Kind::Bike && en.0.car.live_body)) {
+        if world.get::<Engine>(e).is_some_and(holds) {
             return Some(e);
         }
         e = crate::entity::bounds::parent_entity(world, e)?;

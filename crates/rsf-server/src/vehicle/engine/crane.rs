@@ -1,7 +1,6 @@
 //! `MagnetCrane`'s model ([`model`], its ServerInit and Load), the fixed tick over
-//! `rsf_vehicle::crane_port` and the arm state its Save writes (`vehicle::crane_params::save`).
-//! Ours ports no crane input (`PlayerServerInput`) nor its magnet, so the arms only follow the
-//! tick's wrap (`yawState %= 1`).
+//! `rsf_vehicle::crane_port` and the state its Save writes (`vehicle::crane_params::save`).
+//! Ours ports no magnet.
 
 use bevy_ecs::prelude::*;
 use rsf_physics::Vec3 as PVec3;
@@ -12,6 +11,7 @@ use rsf_vehicle::{Kind, Vehicle, flags};
 
 use super::Engine;
 use super::env::WorldEnv;
+use crate::vehicle::crane_unsimulated;
 
 /// `junkyardcrane.return`
 const RETURN_MESSAGE: (&str, &str) = ("junkyardcrane.return", "Return to the Junkyard. Excessive damage will occur.");
@@ -47,20 +47,35 @@ pub fn model(world: &World, e: Entity, idle_fuel_per_sec: f32, max_fuel_per_sec:
     c
 }
 
-/// The arm state `MagnetCrane.Save` writes: `(yaw, arm1, arm2)`.
-pub fn arms(world: &World, e: Entity) -> Option<(f32, f32, f32)> {
+/// `(yaw, arm1, arm2)`
+type Arms = (f32, f32, f32);
+/// CarPhysics' tank throttles, `(left, right)`
+type Treads = (f32, f32);
+
+/// The state `MagnetCrane.Save` writes.
+pub fn saved_state(world: &World, e: Entity) -> Option<(Arms, Treads)> {
     let v = &world.get::<Engine>(e)?.0;
-    (v.kind == Kind::Crane).then_some((v.crane.yaw_state, v.crane.extension_arm_state, v.crane.raise_arm_state))
+    let treads = v.car.physics.as_ref().map_or((0.0, 0.0), |p| (p.tank_throttle_left, p.tank_throttle_right));
+    (v.kind == Kind::Crane).then_some(((v.crane.yaw_state, v.crane.extension_arm_state, v.crane.raise_arm_state), treads))
 }
 
-/// MagnetCrane.VehicleFixedUpdate on `v`'s crane; its `FlagsUpdateScope` closes at the end.
-pub fn fixed_update(env: &mut WorldEnv, v: &mut Vehicle) {
+/// port: MagnetCrane.VehicleFixedUpdate — with BaseVehicle's parts that read no model.
+#[crate::probe::hit]
+pub fn vehicle_fixed_update(world: &mut World, e: Entity) {
+    crate::vehicle::clipping::vehicle_fixed_update(world, e);
+    crate::vehicle::base_vehicle::owner::check_safe_area(world, e);
+    super::with_engine(world, e, fixed_update);
+}
+
+/// The tick on `v`'s crane; its `FlagsUpdateScope` closes at the end.
+fn fixed_update(env: &mut WorldEnv, v: &mut Vehicle) {
     let (mut c, id) = (v.crane, v.id);
     let mut t = Tick { env, v, scope: None };
     crane_vehicle_fixed_update(&mut t, id, &mut c);
     if let Some((old, on, off)) = t.scope {
         t.env.flags_scope(t.v, old, on, off);
     }
+    c.body = v.crane.body;
     v.crane = c;
 }
 
@@ -82,11 +97,26 @@ impl Tick<'_, '_> {
 }
 
 impl CraneTickEnv for Tick<'_, '_> {
-    fn base_vehicle_fixed_update(&mut self, _ent: u64) {
+    fn base_vehicle_fixed_update(&mut self, _ent: u64, c: &mut Crane) {
         rsf_vehicle::base::stationary_scope(self.env, self.v, false);
+        let (world, e) = (&*self.env.world, self.env.e);
+        c.prev_sleeping = crane_unsimulated::asleep(world, e, c).unwrap_or(false);
+        let velocity = arr(crane_unsimulated::velocity(world, e));
+        if rsf_vehicle::ground_tick::ground_vehicle_fixed_update(self.env, self.v, velocity, &mut c.velocity, &mut c.next_collision_damage_time) {
+            c.damage_queued = 0;
+        }
+        // CarPhysics' GetSpeed reads the world's model, not this tick's copy
+        if let Some(mut en) = self.env.world.get_mut::<Engine>(e) {
+            en.0.crane.velocity = c.velocity;
+        }
     }
 
-    // TODO(exact): Rigidbody.ResetInertiaTensor + the customInertiaTensor blend (physics).
+    #[cfg(feature = "physx")]
+    fn blend_inertia_tensor(&mut self, _ent: u64, custom: V3) {
+        crate::vehicle::crane_body::blend_inertia_tensor(self.env.world, self.env.e, self.v, custom);
+    }
+
+    #[cfg(not(feature = "physx"))]
     fn blend_inertia_tensor(&mut self, _ent: u64, _custom: V3) {}
 
     fn realtime(&mut self) -> f32 {
@@ -97,11 +127,18 @@ impl CraneTickEnv for Tick<'_, '_> {
         crate::item_physics::FIXED_DT
     }
 
-    // TODO(exact): CarPhysics<MagnetCrane>.FixedUpdate (tank treads; physics).
-    fn car_physics_fixed_update(&mut self, _ent: u64) {}
+    fn car_physics_fixed_update(&mut self, _ent: u64) {
+        #[cfg(feature = "physx")]
+        if crate::item_physics::physx::cars::state(self.env.world, self.env.e).is_some() {
+            return crate::vehicle::car_px::fixed_update(self.env, self.v);
+        }
+        crane_unsimulated::fixed_update(self.env, self.v);
+    }
 
-    // TODO(exact): MagnetCrane's sleepingCollider.SetActive(rigidBody.IsSleeping()) (physics).
-    fn sync_sleeping_collider(&mut self, _ent: u64) {}
+    fn sync_sleeping_collider(&mut self, _ent: u64) {
+        #[cfg(feature = "physx")]
+        crate::vehicle::crane_body::sync_sleeping_collider(self.env.world, self.env.e, self.v);
+    }
 
     fn terrain_handler_fixed_update(&mut self, _ent: u64) {
         rsf_vehicle::terrain::fixed_update(self.env, self.v);

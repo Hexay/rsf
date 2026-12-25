@@ -25,11 +25,11 @@ server = ["+rsf.wolf.live 1"]
 "window.sav" = "3cd02d0b6af4778428a1b2967309e807d21db8e6bd9d0aa235fb75d5e9446b10"
 
 [expect]
-max_differ = 4
+max_differ = 0
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 32
+max_state_diffs = 31
 max_payload_diffs = 0
 absent = [
     "rpc onprojectileattack extra rpc signalfromserverex @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on boar with #.#m > #m in #.#s)",
@@ -43,9 +43,8 @@ absent = [
     "rpc onprojectileattack missing effect generic1 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on boar with #.#m > #.#m in #.#s)",
     "rpc onprojectileattack missing effect generic3 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on boar with #.#m > #.#m in #.#s)",
     "rpc onprojectileattack missing effect generic4 @ -: AntiHack ProjectileHack: Entity too far away (pistolbullet on boar with #.#m > #.#m in #.#s)",
-]
-causes = [
     "rpc onprojectileattack extra destroy sheep @ -: -",
     "rpc onprojectileattack missing effect generic4 @ -: -",
     "rpc startreload missing destroy sheep @ pistol_revolver.entity: -",
 ]
+causes = []

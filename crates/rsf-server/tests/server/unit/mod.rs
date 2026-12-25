@@ -120,6 +120,7 @@ mod runtime_sim_thread;
 mod rcon_listener;
 mod rcon_log;
 mod rcon_wire;
+mod spawn_group_boat_ai_avoid;
 mod spawn_group_dungeon_cells;
 mod spawn_group_dungeon_grid;
 mod spawn_group_group_port;

@@ -173,6 +173,24 @@ BaseNetworkable.SendNetworkUpdate* graph parentEnt # a corpse's: BaseCorpse.Save
 # BaseVehicle.GetLocalVelocityServer reads rigidBody.linearVelocity (vehicle/track.rs Track velocity on our side).
 BaseEntity.GetLocalVelocity state rigidBody.linearVelocity
 
+# The crane's tick: its Rigidbody, and what its engine controller, fuel system and CarPhysics keep between ticks.
+MagnetCrane.VehicleFixedUpdate state rigidBody.linearVelocity # GroundVehicle.Velocity
+MagnetCrane.VehicleFixedUpdate state rigidBody.angularVelocity # CarPhysics.lastMovingTime
+MagnetCrane.VehicleFixedUpdate state rigidBody.IsSleeping() # DetermineIfStationary, prevSleeping, CarPhysics
+MagnetCrane.VehicleFixedUpdate state rigidBody.isKinematic
+MagnetCrane.VehicleFixedUpdate state engineController.FuelSystem.pendingFuel # TryUseFuel
+MagnetCrane.VehicleFixedUpdate state engineController.FuelSystem.nextFuelCheckTime # HasFuel, which draws
+MagnetCrane.VehicleFixedUpdate state engineController.FuelSystem.cachedHasFuel
+MagnetCrane.VehicleFixedUpdate state engineController.FuelSystem.fuelStorageInstance.uid
+MagnetCrane.VehicleFixedUpdate state engineController.engineStartingFlag
+MagnetCrane.VehicleFixedUpdate state engineController.waterloggedPoint.position
+MagnetCrane.VehicleFixedUpdate state carPhysics.lastMovingTime # the sleep delay
+MagnetCrane.VehicleFixedUpdate state carPhysics.wasSleeping
+MagnetCrane.VehicleFixedUpdate state carPhysics.<TankThrottleLeft>k__BackingField # Save's treadInput; a sleeping crane keeps it
+MagnetCrane.VehicleFixedUpdate state carPhysics.<TankThrottleRight>k__BackingField
+MagnetCrane.VehicleFixedUpdate state magnetDamage.damageEnabled
+MagnetCrane.VehicleFixedUpdate state damageSinceLastTick.Count # DoCollisionDamage
+
 # GrowIntoAdult → ReplaceWith: CreateEntity takes the next net id, which its return names.
 Rust.Ai.Gen2.LivestockAnimal.GrowIntoAdult statics Network.Net.sv.lastValueGiven
 

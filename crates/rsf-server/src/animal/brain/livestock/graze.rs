@@ -43,8 +43,9 @@ pub(super) fn start_cells(world: &World) -> GrazedCells {
 
 /// Whether a replay's `overgraze` pins still carry the herd's marks: they name no grazer, so only
 /// `rsf.livestock.live` drops them (live.rs `drop_pins`), and a fresh animal's marks would land twice.
+/// A det run records none: its herd marks its own.
 pub(super) fn pinned(world: &World, herd_live: bool) -> bool {
-    !herd_live && world.contains_resource::<crate::gather::pins::SpawnPins>()
+    !herd_live && !crate::determinism::det(world) && world.contains_resource::<crate::gather::pins::SpawnPins>()
 }
 
 /// `grazes` (drained) through `cells`; the positions to mark overgrazed.

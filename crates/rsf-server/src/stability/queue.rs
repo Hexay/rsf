@@ -108,7 +108,7 @@ const NEIGHBOUR_MASK: i32 = -2_010_478_334;
 
 /// port: StabilityEntity.UpdateSurroundingsQueue.NotifyNeighbours — `OnPhysicsNeighbourChanged`
 /// on every entity within `|extents| + 1` of the centre: a stability entity's `StabilityCheck`,
-/// the others' `GroundWatch` (stability entities first; vanilla interleaves in overlap order).
+/// the others' `GroundWatch`, a player's `DelayedServerFall` (stability entities first; vanilla interleaves in overlap order).
 #[crate::probe::hit]
 pub fn notify_neighbours(world: &mut World, b: Bounds) {
     if !world.resource::<ServerConfig>().stability.enabled {
@@ -129,6 +129,9 @@ pub fn notify_neighbours(world: &mut World, b: Bounds) {
     for e in others {
         if world.get_entity(e).is_ok() && world.get::<Stability>(e).is_none() {
             crate::building::ground_watch::on_physics_neighbour_changed(world, e);
+            if world.get::<crate::entity::player::Player>(e).is_some() {
+                crate::entity::player_triggers::on_physics_neighbour_changed(world, e);
+            }
             // A GroundWatch kill: vanilla's later receivers run on a destroyed entity, sending nothing.
             if world.get::<crate::combat::hurt::Combat>(e).is_none_or(|c| !c.dead) && world.get_entity(e).is_ok() {
                 crate::deployable::display::on_physics_neighbour_changed(world, e);

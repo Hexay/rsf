@@ -23,7 +23,7 @@ console = false
 "window.sav" = "e4511068fd6acfb0cb889d501c2257d76c737f8b248b49d3afd056e309022beb"
 
 [expect]
-max_differ = 48
+max_differ = 47
 max_unmapped = 4
 max_kicked = 0
 max_unequal_probes = 1679
@@ -68,6 +68,7 @@ absent = [
     'ConsoleCommand missing spawn building_planner.entity @ -: DoPlace rejected: placement Some(("error_tooclosetoroad", "Placing too close to road"))',
     "rpc doplace missing effect damage @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: -#.# } [player #]",
     "ConsoleCommand extra destroy @ -: AntiHack tick rejected (too_far true): forced to Vec# { x: #.#, y: #.#, z: -#.# } [player #]",
+    'rpc doplace extra destroy cow @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
 ]
 causes = [
     "ConsoleCommand extra destroy building_planner.entity @ -: -",
@@ -98,7 +99,6 @@ causes = [
     "ConsoleCommand missing spawn building_planner.entity @ -: player hurt: #.# type # health #.# [player #]",
     "ConsoleCommand missing spawn cactus-3 @ -: player hurt: #.# type # health #.# [player #]",
     "rpc doimmediatedemolish missing destroy paddlingpool.deployed @ paddlingpool.deployed: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",
-    'rpc doplace extra destroy cow @ building_planner.entity: DoPlace rejected: placement Some(("", "Cannot build this close to Water Treatment Plant"))',
     "rpc doplace missing console gametip.showtoast_translated @ building_planner.entity: -",
     "rpc doplace missing destroy @ building_planner.entity: -",
     "rpc doplace missing destroy building_planner.entity @ building_planner.entity: AntiHack tick rejected (too_far true): forced to Vec# { x: -#.#, y: #.#, z: #.# } [player #]",

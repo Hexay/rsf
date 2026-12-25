@@ -10,6 +10,10 @@ use serde::Serialize;
 
 use crate::plan::{Life, Plan};
 
+#[cfg(test)]
+#[path = "eggs_tests.rs"]
+mod tests;
+
 /// `DropAtRest` → `SettleOnGround` sends the settled position in the spawn's frame
 /// (`Invoke(SendSettledPosition, 0)`); a moving drop's first comes with its 0.1 s position tick.
 const SAME_FRAME: f64 = 0.03;
@@ -28,7 +32,8 @@ pub struct Egg {
 }
 
 /// Each fresh `generic_world` of the life settled at once: only `Chicken.SpawnEgg` drops at rest.
-pub fn eggs(plan: &Plan, life: &Life, names: &Names) -> Vec<Egg> {
+/// One in the window's save is not fresh (physics-corpse-settle: a dropped phone still settling).
+pub fn eggs(plan: &Plan, life: &Life, saved: &HashSet<u64>, names: &Names) -> Vec<Egg> {
     let mut seen = HashSet::new();
     let mut max_uid = 0;
     let mut pending: HashMap<u64, Egg> = HashMap::new();
@@ -41,7 +46,7 @@ pub fn eggs(plan: &Plan, life: &Life, names: &Names) -> Vec<Egg> {
                     continue;
                 }
                 max_uid = n.uid.0;
-                if p.t < life.finish_loading || !names.get(n.prefab_id).ends_with("/generic_world.prefab") {
+                if p.t < life.finish_loading || saved.contains(&n.uid.0) || !names.get(n.prefab_id).ends_with("/generic_world.prefab") {
                     continue;
                 }
                 let (Some(b), Some(item)) =

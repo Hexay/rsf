@@ -9,6 +9,10 @@ use crate::vector::Json;
 
 fn set_mounted(w: &mut World, seat: Entity, v: &Json) -> Result<(), String> {
     let rider = crate::vector::net_entity(w, v)?;
+    // BaseVehicle.SpawnMount's EnableSaving(enableSaving): live, children.json's `saved` carries it
+    if super::super::base_vehicle::vehicle_parent(w, seat).is_some_and(|p| !crate::persist::held_saving::saves(w, p)) {
+        crate::persist::save_list::disable_saving(w, seat);
+    }
     seat_rider(w, seat, rider)
 }
 

@@ -134,7 +134,7 @@ impl Host {
             forced: None,
             set_depth: 0,
             now: crate::clocks::vanilla::time(world),
-            dt: time.delta,
+            dt: crate::determinism::start::delta(world),
             smooth_dt: time.smooth_delta(),
             health: health_fraction(world, e),
             pose,

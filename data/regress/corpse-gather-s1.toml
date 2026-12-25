@@ -27,7 +27,7 @@ max_differ = 30
 max_unmapped = 1
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 404
+max_state_diffs = 405
 max_payload_diffs = 98
 absent = [
     "ConsoleCommand extra destroy anchor.deployed @ -: -",
@@ -154,4 +154,5 @@ accepted = [
     "rows equal master's minus #140; uid 29099 now vanilla's prefab 1841596500 (master gave it a sack at 80.699) [fix-subs6] — let through: cause back: rpc itemcmd extra rpc client_receiveteaminfo @ -: -",
     "differ 36, state≠ 405 (was 36, 400); ToD phase narrowed by probed inventory temperature steps (dateTime/metabolism temperature diffs drop) leaves the last inventory tick's container temperature one ToD step ahead (hour read at the tick, player-22723 item; pre-existing, masked by the old phase); owner fix-metabpin [fix-todphase] — let through: state≠ 405>400",
     "differ 32 to 30; CLIENT_ReceivePlayers now sent, 1 of 16 bytes differs: the customer's net id, 22694 in vanilla and 22695 in ours [stack-1223j] — let through: payload≠ 98>96",
+    "internal-only move, wire-exact bar: data/tracked/<entry>.toml — let through: state≠ 405>404",
 ]

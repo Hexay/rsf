@@ -25,20 +25,21 @@ server = ["+rsf.wolf.live 1"]
 "window.sav" = "cf28645e7a7df045fa8d3b279ef3643de4fe6edbdfd624e60a3aff4e10822f36"
 
 [expect]
-max_differ = 19
+max_differ = 15
 max_unmapped = 0
 max_kicked = 0
 max_unequal_probes = 0
-max_state_diffs = 42
+max_state_diffs = 41
 max_payload_diffs = 42
-absent = []
-causes = [
-    "rpc clproject missing effect beancan_grenade_explosion @ pistol_revolver.entity: -",
+absent = [
     "rpc onprojectileattack extra destroy sheep @ -: -",
     "rpc onprojectileattack missing destroy sheep @ -: -",
+    "rpc startreload missing destroy sheep @ pistol_revolver.entity: -",
+]
+causes = [
+    "rpc clproject missing effect beancan_grenade_explosion @ pistol_revolver.entity: -",
     "rpc onprojectileattack missing effect generic1 @ -: -",
     "rpc onprojectileattack missing effect generic2 @ -: -",
     "rpc onprojectileattack missing effect generic3 @ -: -",
     "rpc onprojectileattack missing effect generic4 @ -: -",
-    "rpc startreload missing destroy sheep @ pistol_revolver.entity: -",
 ]
