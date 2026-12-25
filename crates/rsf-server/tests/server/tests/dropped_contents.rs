@@ -1,9 +1,10 @@
-//! A dropped item with something in it (a backpack): only the disk gets what is inside.
+//! A dropped item with something in it (a backpack): only the disk and whoever picks it up get what is inside.
 
 use std::time::Duration;
 
 use bevy_ecs::prelude::Entity;
-use rsf_net::Packet;
+use rsf_net::{Packet, Payload, RpcMessage};
+use rsf_physics::v3;
 use rsf_proto::generated::protobuf::{Item as ProtoItem, UpdateItem};
 use rsf_proto::{Limits, Message};
 
@@ -11,14 +12,17 @@ use super::gather::{Player, player};
 use super::harness::*;
 use super::persist::restart;
 use super::saved::{entities, uid};
+use crate::entity::inventory::PlayerInventory;
 use crate::entity::save::{SaveInfo, save};
 use crate::entity::world_item::{WorldItem, drop};
 use crate::entity::{NetId, NetIndex, Networkable, NetworkDirty};
 use crate::gather::give::create;
 use crate::item::container::Accept;
 use crate::item::{Item, ItemContainer, Ownership};
+use crate::loot::pickup::PICKUP;
 use crate::math::Vec3;
 use crate::sim::Content;
+use crate::truth::Prefabs;
 
 const SCRAP: i32 = -932_201_673;
 const INSIDE: (i32, i32) = (SCRAP, 5);
@@ -93,4 +97,23 @@ fn the_disk_keeps_what_is_inside_a_dropped_backpack() {
     let w = h.sim.world();
     let e = w.resource::<NetIndex>().0[&NetId(id)];
     assert_eq!(inside(&w.get::<WorldItem>(e).unwrap().0), [INSIDE]);
+}
+
+#[test]
+fn a_picked_up_backpack_has_everything_inside() {
+    let mut p = player();
+    let (e, id) = drop_backpack(&mut p);
+    p.h.advance(Duration::from_millis(150));
+    let item = p.h.sim.world().get::<WorldItem>(e).unwrap().0.uid;
+    let pickup = RpcMessage { entity: id, name_id: PICKUP, args: Vec::new() }.encode().unwrap();
+    let me = p.h.sim.world().resource::<NetIndex>().0[&NetId(A_ID)];
+    // the synthetic prefab has no bounds, and nothing without bounds passes IsVisible; these are the real ones
+    let bounds = rsf_physics::vanilla::Bounds { center: v3(0.0, 0.0, 0.0), extents: v3(0.1, 0.1, 0.1) };
+    let world_item = p.h.sim.world().get::<Networkable>(e).unwrap().prefab_id;
+    p.h.sim.world_mut().resource_mut::<Prefabs>().get_mut(world_item).unwrap().bounds = Some(bounds);
+    p.h.send(1, pickup);
+    let w = p.h.sim.world();
+    assert!(!w.resource::<NetIndex>().0.contains_key(&NetId(id)), "gone from the ground");
+    let inv = w.get::<PlayerInventory>(me).unwrap();
+    assert_eq!(inside(inv.containers.item(item).expect("picked up")), [INSIDE]);
 }
